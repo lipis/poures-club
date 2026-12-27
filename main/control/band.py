@@ -49,6 +49,15 @@ def saved():
   return file_db.data if file_db and file_db.data['edition'] == EDITION else None
 
 
+def band_share():
+  """The picture of a link to the page: the one of the file, or '' without it."""
+  data = saved()
+  if not data:
+    return ''
+  version = data['pictures']['share']['version']
+  return flask.url_for('band_picture', name='share', version=version)
+
+
 def pictures_in(data, names):
   """The pictures of a file, JPEGs in base64: {name: (data, (width, height))}.
   ValueError when one is missing or isn't one."""
@@ -86,13 +95,12 @@ def band_page():
   more = {}
   if data:
     words = band.told(data['words'], lang)
-    share = data['pictures']['share']
     more = {
       'data': data,
       'words': words,
       'waited': max(0, slam_store.today().year - data['since']),
       'description': words['motto'],
-      'og_image': flask.url_for('band_picture', name='share', version=share['version']),
+      'og_image': band_share(),
       'og_image_alt': data['band'],
     }
   return hidden(

@@ -4433,6 +4433,9 @@ class AppTest(unittest.TestCase):
       follow_redirects=True,
     )
 
+  def champ_html(self):
+    return self.client.get(self.at('champ')).get_data(as_text=True)
+
   def champ_file(self, match_id, **pictures):
     import base64
     import io
@@ -4499,7 +4502,8 @@ class AppTest(unittest.TestCase):
     self.assertIn('noindex', response.headers['X-Robots-Tag'])
     html = response.get_data(as_text=True)
     self.assertNotIn('name="champ"', html)
-    picture = re.search(page + r'figure-[0-9a-f]{32}', html)[0]
+    picture = re.search(page + r'figure-[0-9a-f]{32}\.webp', html)[0]
+    self.assertEqual(self.client.get(picture).status_code, 200)
     self.assertEqual(self.put_champ(raw).status_code, 404)
     # For anybody else, the other admins too, it isn't there.
     for user_db in (None, self.alice, self.admin):
@@ -4540,6 +4544,9 @@ class AppTest(unittest.TestCase):
     self.assertIn('is-print', page)
     self.assertNotIn('champ-day"', page)
     self.assertIn('1 από 3', page)
+    shown = '/og/player/%s.png' % champion.username
+    self.assertIn('og:image" content="http://localhost%s"' % shown, self.champ_html())
+    self.assertIn('src="%s"' % shown, self.client.get('/admin/hidden/').get_data(as_text=True))
     good = self.champ_file(ids[1])
     for wrong in (
       b'',
@@ -4576,15 +4583,26 @@ class AppTest(unittest.TestCase):
 
     # The pictures have addresses of their own, which end with the next file.
     self.login(maker)
-    page = self.client.get(self.at('champ')).get_data(as_text=True)
+    page = self.champ_html()
     urls = {}
-    for name, kind in (('photo', 'jpeg'), ('figure', 'webp'), ('front', 'svg+xml')):
-      urls[name] = re.search(self.at('champ') + name + '-[0-9a-f]{32}', page)[0]
+    for name, end, kind in (
+      ('photo', 'jpg', 'jpeg'),
+      ('share', 'jpg', 'jpeg'),
+      ('figure', 'webp', 'webp'),
+      ('front', 'svg', 'svg+xml'),
+    ):
+      urls[name] = re.search(self.at('champ') + name + r'-[0-9a-f]{32}\.' + end, page)[0]
       response = self.client.get(urls[name])
       self.assertEqual(response.mimetype, 'image/%s' % kind)
       self.assertIn("default-src 'none'", response.headers['Content-Security-Policy'])
       self.assertIn('private', response.headers['Cache-Control'])
-    self.assertRegex(page, 'og:image" content="http://localhost%sshare-' % self.at('champ'))
+      self.assertEqual(self.client.get(urls[name][: -len(end)] + 'png').status_code, 404)
+    # A shared link has the picture of the file, and so does the list of the admin.
+    self.assertIn('og:image" content="http://localhost%s"' % urls['share'], page)
+    self.assertIn('og:image:type" content="image/jpeg"', page)
+    listed = self.client.get('/admin/hidden/').get_data(as_text=True)
+    self.assertIn('src="%s"' % urls['share'], listed)
+    self.assertNotIn(shown, listed)
     self.put_champ(json.dumps(good).encode())
     for url in urls.values():
       self.assertEqual(self.client.get(url).status_code, 404, url)
@@ -4689,7 +4707,9 @@ class AppTest(unittest.TestCase):
     self.login(maker)
     self.assertIn('name="band"', self.client.get(url).get_data(as_text=True))
     self.assertIn('on stage', self.put_band(self.band_file(2)).get_data(as_text=True))
-    self.assertIn('href="%s"' % url, self.client.get('/admin/hidden/').get_data(as_text=True))
+    listed = self.client.get('/admin/hidden/').get_data(as_text=True)
+    self.assertIn('href="%s"' % url, listed)
+    self.assertRegex(listed, r'src="%sshare-[0-9a-f]{32}\.jpg"' % url)
     with mock.patch.object(slam_store, 'today', lambda: date(2026, 12, 27)):
       for lang in ('el', 'es', 'da', 'en'):
         self.client.get('/lang/%s/' % lang)

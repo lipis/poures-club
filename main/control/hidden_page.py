@@ -26,8 +26,9 @@ import secret_pages
 import slam_store
 
 from main import app
+from .band import band_share
 from .band import saved as band_file
-from .champ import saved as champ_file
+from .champ import champ_share
 from .family import family_person
 from .history import viewer
 from .my_year import players_of
@@ -62,19 +63,15 @@ ABOUT = {
   'band': ('The band', 'music-note-beamed', ''),
   'champ': ('The champion', '', 'a thumb up on the page of one match'),
 }
-# Their share images: the site draws them, or they are in the file of the page.
+# Their share images: the site draws them, or they came in the file of the page.
 DRAWN = {eggs.RUNS: 'og_my_runs', 'road': 'og_road', 'duo': 'og_duo'}
-FILES = {'band': band_file, 'champ': champ_file}
+FILES = {'band': band_share, 'champ': champ_share}
 
 
 def share_image(key):
   if key in DRAWN:
     return flask.url_for(DRAWN[key])
-  file = FILES[key]() if key in FILES else None
-  if not file:
-    return ''
-  version = file['pictures']['share']['version']
-  return flask.url_for('%s_picture' % key, name='share', version=version)
+  return FILES[key]() if key in FILES else ''
 
 
 def personal(me):

@@ -95,6 +95,22 @@ def pictures_in(data):
   return found
 
 
+def picture_url(file, name):
+  """The address of a picture of the file, with what it is at its end: the tags of a
+  shared link go by that."""
+  version = file['pictures'][name]['version']
+  return flask.url_for('champ_picture', name=name, version=version, kind=champ.PICTURES[name])
+
+
+def champ_share():
+  """The picture of a link to the page: the one of the file, and until there is one that
+  of their profile."""
+  file = saved()
+  if file:
+    return picture_url(file, 'share')
+  return flask.url_for('og_player', username=champ.CHAMP)
+
+
 @ndb.transactional(xg=True)
 def save(data, found):
   """A new file in the place of the old one, with its pictures."""
@@ -240,25 +256,21 @@ def champ_page():
   if not page:
     flask.abort(404)
   words = file['words'][i18n.get_lang()] if file else None
-  link = {}
-  if file:
-    version = file['pictures']['share']['version']
-    link = {
-      'og_image': flask.url_for('champ_picture', name='share', version=version),
-      'og_image_alt': champ_db.name,
-    }
   plays = bool(me and me.key != champ_db.key and bets.can_take_part(me))
+  days = i18n.format_number(page['days'])
   return hidden(
     flask.render_template(
       'champ.html',
       html_class='champ-page',
       title=page_title('champ'),
-      share_title=_('{name}: {n} μέρες στο No. 1', name=champ_db.name, n=page['days']),
+      share_title=_('{name}: {n} μέρες στο No. 1', name=champ_db.name, n=days),
       description=_('Για να γίνεις πρωταθλητής, πρέπει να κερδίσεις τον πρωταθλητή.'),
-      **link,
+      og_image=champ_share(),
+      og_image_alt=champ_db.name,
       champ=champ,
       champ_db=champ_db,
       match_url=match_url,
+      picture_url=picture_url,
       page=page,
       file=file,
       taken=datetime.fromisoformat(file['at']) if file else None,
@@ -271,12 +283,12 @@ def champ_page():
   )
 
 
-@app.route('/@champ/<any(%s):name>-<version>' % ', '.join(champ.PICTURES))
-def champ_picture(name, version):
+@app.route('/@champ/<any(%s):name>-<version>.<kind>' % ', '.join(champ.PICTURES))
+def champ_picture(name, version, kind):
   picture_db = model.RunPicture.get_by_id(PICTURE % name)
-  if not picture_db or picture_db.version != version:
+  if not picture_db or picture_db.version != version or kind != champ.PICTURES[name]:
     flask.abort(404)
-  response = hidden(flask.Response(picture_db.data, mimetype=TYPES[champ.PICTURES[name]]))
+  response = hidden(flask.Response(picture_db.data, mimetype=TYPES[kind]))
   # Every picture has its own address, and a drawing is only ever a picture.
   response.headers['Cache-Control'] = 'private, max-age=31536000, immutable'
   response.headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'"
