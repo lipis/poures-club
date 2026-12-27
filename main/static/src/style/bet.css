@@ -256,6 +256,12 @@
   .bet-nori { fill: color-mix(in srgb, var(--oc-green-9) 35%, var(--oc-black)); }
   .bet-hat { fill: var(--oc-red-8); }
   .bet-fur { fill: var(--oc-white); stroke: var(--oc-gray-3); }
+  .bet-hint {
+    max-width: 34em;
+    margin: 20px auto 0;
+    color: var(--oc-indigo-1);
+    text-wrap: balance;
+  }
 
   .bet-pair {
     display: grid;

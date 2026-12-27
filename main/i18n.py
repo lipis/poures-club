@@ -2887,6 +2887,7 @@ EN = {
   'Ο επόμενος αγώνας μπορεί να τα κρίνει όλα.': 'The next match can settle it all.',
   'Όποιος φτάσει πρώτος τα σετ του, κερδίζει το δείπνο.': 'Whoever reaches their sets first wins the dinner.',
   '{n} σετ ακόμα ως τα {goal}': '{n} more to reach {goal} sets',
+  'Κάθε σούσι είναι ένα σετ που λείπει. Όποιος αδειάσει πρώτος το πιάτο του, κερδίζει.': 'Each piece of sushi is a set still to win. The first empty board wins.',
   'Χριστουγεννιάτικο ιαπωνικό δείπνο': 'A Japanese Christmas dinner',
   'Ιαπωνικό δείπνο': 'A Japanese dinner',
   'Τραπέζι για δύο': 'Table for two',
