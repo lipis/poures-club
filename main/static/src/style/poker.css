@@ -313,18 +313,6 @@
   h2 small {
     margin-left: 4px;
   }
-  .poker-said {
-    display: block;
-    color: var(--ui-subtle);
-    font-weight: 600;
-    &.is-in {
-      color: var(--oc-green-8);
-    }
-    &.is-no,
-    &.is-off {
-      color: var(--oc-red-8);
-    }
-  }
   /* On a phone the name goes over its buttons, and WhatsApp, the one to tap,
      takes what they leave. */
   .is-asked {
@@ -337,8 +325,28 @@
       }
     }
   }
+  /* On the narrowest ones every name does. */
+  @media (max-width: 359px) {
+    .poker-row {
+      justify-content: flex-end;
+    }
+    .poker-row-name {
+      flex: 1 1 calc(100% - 50px);
+    }
+  }
   .poker-add {
     margin-top: 10px;
+  }
+}
+/* What each of them said: on the list, or at the table once it was a yes. */
+.poker-row-name .poker-said {
+  font-weight: 600;
+  &.is-in {
+    color: var(--oc-green-8);
+  }
+  &.is-no,
+  &.is-off {
+    color: var(--oc-red-8);
   }
 }
 /* What leaves for the phones of the list, and when. */
@@ -1003,7 +1011,9 @@
     display: inline-block;
     transition: transform 0.15s;
   }
-
+  .poker-host-row {
+    margin: 10px 0 0;
+  }
 }
 /* The money lines up in every row, with buttons, open or without: the
    chevron has its own place at the end (Lipis, 2026-12-22). */
@@ -1024,6 +1034,10 @@
       margin: 0;
       transform: translateY(-50%);
     }
+  }
+  /* Before a special night starts there is nothing to open. */
+  &.is-coming {
+    padding-right: 0;
   }
 }
 .poker-add {

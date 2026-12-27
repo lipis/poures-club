@@ -41,6 +41,10 @@ class PokerNight(model.Base):
   # (poker_notify.py).
   told = ndb.JsonProperty()
   news_at = ndb.DateTimeProperty()
+  # What the invited said themselves and its host and the admins haven't heard
+  # yet, {member id: 'in' or 'no'}, and when they do.
+  answers = ndb.JsonProperty()
+  answers_at = ndb.DateTimeProperty()
   blinds = ndb.StringProperty(default=poker.BLINDS[0], choices=poker.BLINDS)
   max_buy_in = ndb.IntegerProperty(default=poker.MAX_BUY_IN)  # euros, per buy-in or top-up
   # The max once LATER hours are played (poker.max_now()); 0: it never moves.

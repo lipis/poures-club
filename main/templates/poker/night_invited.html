@@ -1,15 +1,11 @@
-## Invitation only, for its host: who is on the list and what they said, and what
-## leaves for their phones in a while (poker_notify.py). The host answers for them
-## too (Lipis, 2026-12-23). Whoever hasn't answered is one tap away on WhatsApp,
-## with the words and the link ready.
-# macro tap(what, user_db, label, icon, text='')
-  <form method="POST" action="{{act_url}}" data-poker-form>
-    {{action_form.csrf_token}}
-    <input type="hidden" name="do" value="{{what}}">
-    <input type="hidden" name="user" value="{{user_db.key.id()}}">
-    <button type="submit" class="btn btn-default btn-sm" title="{{label}}" aria-label="{{label}}: {{user_db.nickname or user_db.name}}"><span class="bi bi-{{icon}}"></span>{{' ' ~ text if text}}</button>
-  </form>
-# endmacro
+## Invitation only, for its host: who hasn't answered and who said no, and what
+## leaves for their phones in a while (poker_notify.py). Whoever said yes is at the
+## table (Lipis, 2026-12-27). The host answers for them too (Lipis, 2026-12-23),
+## and whoever hasn't answered is one tap away on WhatsApp, with the words and the
+## link ready.
+# from 'poker/tap.html' import tap with context
+# set signs = {'leaves': 'send', 'asked': 'hourglass-split', 'no': 'hand-thumbs-down-fill', 'off': 'x-lg'}
+# set words = {'leaves': _('φεύγει στις {time}', time=news_at.strftime('%H:%M')), 'asked': _('περιμένουμε απάντηση'), 'no': _('αρνήθηκε'), 'off': _('εκτός λίστας')}
 <section class="poker-panel poker-invited">
   <h2><span class="bi bi-envelope-paper"></span> {{_('Προσκλήσεις')}} <small>{{_('μόνο όσοι καλέσεις το ξέρουν')}}</small></h2>
   # if news
@@ -27,28 +23,28 @@
     <ol class="poker-rows">
       # for row in invited
         # set waits = row.state == 'asked' and not night_db.rehearsal
-        <li class="poker-row {{'is-asked' if waits}} {{'is-out' if row.state in ('no', 'off')}}">
+        # set state = 'leaves' if waits and news and not row.told else row.state
+        # set id = row.user.key.id()
+        <li class="poker-row {{'is-asked' if waits}} {{'is-out' if row.state != 'asked'}}">
           <img class="poker-avatar" src="{{row.user.avatar_url_size(96)}}" alt="" width="40" height="40" loading="lazy">
           <span class="poker-row-name">{{row.name}}
-            <small class="poker-said is-{{row.state}}">{{{'in': _('έρχεται'), 'no': _('δεν έρχεται'), 'asked': _('δεν απάντησε ακόμα'), 'off': _('εκτός λίστας')}[row.state]}}{{' · ' ~ _('χωρίς ειδοποιήσεις στο κινητό') if row.deaf and row.state != 'no'}}</small>
+            <small class="poker-said is-{{state}}"><span class="bi bi-{{signs[state]}}"></span> {{words[state]}}{{' · ' ~ _('χωρίς ειδοποιήσεις στο κινητό') if row.deaf and row.state != 'no'}}</small>
           </span>
           # if waits
             # set chat = row.user.whatsapp_url() if current_user.user_db.sees_phone_of(row.user) else ''
             <a class="btn btn-whatsapp btn-sm" href="{{chat or 'https://wa.me/'}}?text={{(invitation ~ ' ' ~ invite_link)|urlencode}}" target="_blank" rel="noopener" aria-label="WhatsApp: {{row.name}}"><span class="bi bi-whatsapp"></span> WhatsApp</a>
           # endif
           # if row.state == 'off'
-            {{tap('guest', row.user, _('Αναίρεση'), 'arrow-counterclockwise', _('Αναίρεση'))}}
+            {{tap('guest', id, row.name, _('Αναίρεση'), 'arrow-counterclockwise', _('Αναίρεση'))}}
           # else
             # if row.state == 'no'
-              {{tap('guest', row.user, _('Κάλεσε ξανά'), 'envelope-arrow-up')}}
+              {{tap('guest', id, row.name, _('Κάλεσε ξανά'), 'envelope-arrow-up')}}
             # endif
-            # if row.state != 'in'
-              {{tap('yes', row.user, _('Θα έρθει'), 'hand-thumbs-up')}}
-            # endif
+            {{tap('yes', id, row.name, _('Θα έρθει'), 'hand-thumbs-up')}}
             # if row.state != 'no'
-              {{tap('no', row.user, _('Δεν θα έρθει'), 'hand-thumbs-down')}}
+              {{tap('no', id, row.name, _('Δεν θα έρθει'), 'hand-thumbs-down')}}
             # endif
-            {{tap('forget', row.user, _('Εκτός λίστας'), 'x-lg')}}
+            {{tap('forget', id, row.name, _('Εκτός λίστας'), 'x-lg')}}
           # endif
         </li>
       # endfor

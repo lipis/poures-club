@@ -17,9 +17,10 @@ Who is who on a night:
 - An invitation only night (`private`) exists only for its host and the members
   the host invited, until it ends (PokerNight.secret). The host alone decides
   the list and runs it: the captain, the founders and the admins find nothing
-  either (Lipis, 2026-12-27). Its link asks who you are, and for whoever isn't
-  on the list its address is a 404. Once it ends it is a night like any other:
-  on the Poker page, in the tables and in the records.
+  either (Lipis, 2026-12-27). The admins only hear who said yes and who said no
+  (poker_notify.py). Its link asks who you are, and for whoever isn't on the
+  list its address is a 404. Once it ends it is a night like any other: on the
+  Poker page, in the tables and in the records.
 - A special night starts as a rehearsal: until its host switches it to the real
   one, it is theirs alone. When its people hear of it is in poker_notify.py.
 - A demo night is for whoever runs the club, one in the whole app: its
@@ -884,6 +885,8 @@ def answer(night_db, user_id, what, now, by_host=False):
     if invited[key] == 'no' and not by_host:
       return 'said-no'
     if what == 'in':
+      if poker.find(db.players, player_id):
+        return None  # a second tap
       poker.add_member(db.players, user_id, now)
       invited[key] = 'asked'
     else:
@@ -897,24 +900,25 @@ def answer(night_db, user_id, what, now, by_host=False):
         del invited[key]
     db.invited = invited
     if not by_host:
-      heard(db, key, what)
+      answered(db, key, what)
 
   return change(night_db, write)[1]
 
 
-def heard(night_db, key, state):
-  """They answered, so they know: also whoever came with the host's link before
-  their phone told them."""
+def answered(night_db, key, state):
+  """They said it themselves, so they know of the night, also whoever came with
+  the host's link before their phone told them."""
   if night_db.special and not night_db.rehearsal:
     import poker_notify
 
-    poker_notify.tell(night_db, {key: state})
+    poker_notify.answered(night_db, key, state)
 
 
 def invited_rows(night_db, off=()):
   """[{'user', 'state', 'told'}] of who was invited, those who haven't answered
   first: 'asked', 'in' or 'no', and 'off' for the ids just taken off the list
-  who still don't know it. told: whether their phone has said anything yet."""
+  who still don't know it. told: whether their invitation is out, the new one
+  for whoever is asked again."""
   ids = [int(key) for key in list(night_db.invited or {}) + list(off)]
   told = (night_db.told or {}).get('people') or {}
   rows = []
@@ -923,7 +927,7 @@ def invited_rows(night_db, off=()):
       key = str(user_db.key.id())
       seated = poker.find(night_db.players, poker.member_id(user_db.key.id()))
       state = 'off' if key in off else 'in' if seated else night_db.invited[key]
-      rows.append({'user': user_db, 'state': state, 'told': key in told})
+      rows.append({'user': user_db, 'state': state, 'told': told.get(key, 'no') != 'no'})
   order = ['asked', 'in', 'no', 'off']
   return sorted(
     rows, key=lambda r: (order.index(r['state']), (r['user'].nickname or r['user'].name).lower())

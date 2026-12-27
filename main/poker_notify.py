@@ -8,6 +8,8 @@ on its list hear on their phones and when. All of it from Lipis, 2026-12-27:
   right by then is never said, so nobody gets a message for nothing.
 - Whoever is on the list hears that they are invited, whatever changes after
   that, and that they are off the list, with no reason given.
+- Its host and the admins hear who said yes and who said no, after the same
+  quiet minutes and all together.
 - What shows on a locked screen never says what the night is.
 - Half an hour before the start whoever is coming hears to hurry up. It doesn't
   start by itself: its host checks everything and presses the big button, and
@@ -35,9 +37,15 @@ SLACK = 5  # seconds more for the task, as no two clocks agree
 HURRY = timedelta(minutes=30)  # before the start: hurry up
 AHEAD = timedelta(minutes=90)  # the hourly job looks this far for the next one
 READY = timedelta(hours=2)  # before the start the big button is there
-TAGS = {'changed': 'changed', 'hurry': 'start', 'ready': 'start', 'start': 'start'}
+TAGS = {
+  'changed': 'changed',
+  'answers': 'answers',
+  'hurry': 'start',
+  'ready': 'start',
+  'start': 'start',
+}
 # Seconds these are worth to a phone that was off; the rest, until the start.
-LATE_TTL = {'out': push.TTL, 'off': push.TTL, 'start': 2 * 60 * 60}
+LATE_TTL = {'out': push.TTL, 'off': push.TTL, 'answers': push.TTL, 'start': 2 * 60 * 60}
 
 
 ###############################################################################
@@ -54,6 +62,7 @@ def clean(night_db):
     dict(player, seat=None) for player in night_db.players if player['user'] in (None, host_id)
   ]
   night_db.actions = []
+  night_db.answers = night_db.answers_at = None
   night_db.status, night_db.closed = 'open', None
   night_db.seconds, night_db.forgotten = None, False
 
@@ -133,6 +142,13 @@ def tell(night_db, people):
   night_db.told = told
 
 
+def answered(night_db, key, state):
+  """They said 'in' or 'no' themselves: they know of the night, and its host and
+  the admins have to hear it (send_answers())."""
+  tell(night_db, {key: state})
+  night_db.answers = dict(night_db.answers or {}, **{key: state})
+
+
 def waiting(night_db):
   """What nobody has heard yet: {'invited': [ids], 'out': [ids], 'changed':
   [what]}, with only what there is. Nothing in a rehearsal."""
@@ -154,13 +170,14 @@ def waiting(night_db):
 def change(night_db, fn, now=None):
   """poker_store.change() for a special night: what its people have to hear of
   the change leaves QUIET seconds after the last one, and what it took back
-  doesn't leave at all. An answer is no news: it holds nobody up."""
+  doesn't leave at all. An answer is no news to them and holds nobody up: it has
+  its own QUIET seconds, for the host and the admins."""
   now = now or datetime.utcnow()
   queued = []
   was = night_db.official, night_db.starts_at
 
   def with_news(db):
-    before = waiting(db), facts(db)
+    before, answers = (waiting(db), facts(db)), db.answers
     error = fn(db)
     if error:
       return error
@@ -175,11 +192,15 @@ def change(night_db, fn, now=None):
       db.news_at = None
     elif after != before or not db.news_at:
       db.news_at = now + timedelta(seconds=QUIET)
-      queued.append(db.news_at)
+      queued.append(send_news)
+    if db.answers and db.answers != answers:
+      db.answers_at = now + timedelta(seconds=QUIET)
+      queued.append(send_answers)
 
   night_db, error = poker_store.save_change(night_db.key, with_news)
-  if not error and queued:
-    deferred.defer(send_news, night_db.key, _countdown=QUIET + SLACK)
+  if not error:
+    for send in queued:
+      deferred.defer(send, night_db.key, _countdown=QUIET + SLACK)
   if not error and (night_db.official, night_db.starts_at) != was:
     plan_hurry(night_db, now)
   return night_db, error
@@ -206,7 +227,8 @@ def with_place(line, night_db, changed):
 
 
 def text(what, night_db, changed=(), before=None):
-  """(title, body) of a message, in the language of the moment."""
+  """(title, body) of a message, in the language of the moment. changed: what is
+  different, or who answered what."""
   _ = i18n.gettext
   if what == 'invited':
     return _('Έχεις πρόσκληση'), _(poker_store.INVITATION)
@@ -214,6 +236,8 @@ def text(what, night_db, changed=(), before=None):
     return _('Είσαι εκτός λίστας'), _('Χωρίς εξηγήσεις. Μίλα με τον οικοδεσπότη.')
   if what == 'off':
     return _('Ακυρώθηκε'), _('Δεν γίνεται τελικά. Ούτε κουβέντα γι’ αυτό.')
+  if what == 'answers':
+    return answers_text(night_db, changed)
   time = poker_store.to_local(night_db.starts_at).strftime('%H:%M')
   if what == 'hurry':
     title = _('Βιάσου, ξεκινάμε στις {time}', time=time)
@@ -226,6 +250,30 @@ def text(what, night_db, changed=(), before=None):
   return _(changed_title(night_db, changed, before or {})), when_and_where(night_db)
 
 
+def answers_text(night_db, said):
+  """Who said what ([(member id, name, 'in' or 'no')]), and how it stands then."""
+  _ = i18n.gettext
+  parts = []
+  if len(said) == 1:
+    ((_key, name, state),) = said
+    if state == 'in':
+      title = _('{name} δέχτηκε την πρόσκληση', name=name)
+    else:
+      title = _('{name} αρνήθηκε την πρόσκληση', name=name)
+  else:
+    title = _('{n} απαντήσεις στην πρόσκληση', n=len(said))
+    for word, state in ((_('Ναι'), 'in'), (_('Όχι'), 'no')):
+      names = [name for _key, name, theirs in said if theirs == state]
+      if names:
+        parts.append('%s: %s' % (word, ', '.join(names)))
+  here = dict(states(night_db), **dict((key, state) for key, _name, state in said))
+  rest = [p for p in night_db.players if str(p['user']) not in here]  # the host, guests
+  left = list(here.values()).count('asked')
+  parts.append(_('Έρχονται: {n}', n=len(rest) + list(here.values()).count('in')))
+  parts.append(_('Περιμένουμε: {n}', n=left) if left else _('Απάντησαν όλοι'))
+  return title, ' · '.join(parts)
+
+
 def changed_title(night_db, changed, before):
   if changed == ['place'] and night_db.place:
     return 'Άλλαξε η γιάφκα' if before.get('place') else 'Βγήκε η γιάφκα'
@@ -236,15 +284,17 @@ def changed_title(night_db, changed, before):
   return 'Κάτι άλλαξε'
 
 
-def script(night_db):
+def script(night_db, somebody):
   """[(when, title, body)]: every message they may ever get, in order. In the
-  rehearsal its host reads them here, as none of them leaves."""
+  rehearsal its host reads them here, as none of them leaves. somebody: (member
+  id, name) of one on the list, who says yes in it."""
   _ = i18n.gettext
   before = dict(facts(night_db), place='-')
   return [
     (when, *text(what, night_db, changed, before))
     for when, what, changed in (
       (_('10 λεπτά μετά την πρόσκληση'), 'invited', ()),
+      (_('10 λεπτά μετά την απάντηση, εσύ και οι admins'), 'answers', [(*somebody, 'in')]),
       (_('10 λεπτά μετά από κάθε αλλαγή, για παράδειγμα'), 'changed', ['when']),
       (_('10 λεπτά αφού βγουν από τη λίστα'), 'out', ()),
       (_('Μισή ώρα πριν'), 'hurry', ()),
@@ -275,6 +325,41 @@ def send_news(night_key, now=None):
   return heard
 
 
+def send_answers(night_key, now=None):
+  """Who said yes and who said no, to its host and to the admins, QUIET seconds
+  after the last of them. An admin who said no hears nothing more of it, like
+  everybody else. Returns how many heard."""
+  club_notify.ensure_config()
+  now = now or datetime.utcnow()
+  night_db, answers = _take_answers(night_key, now)
+  if not answers:
+    return 0
+  here = states(night_db)
+  user_dbs = ndb.get_multi([ndb.Key(model.User, int(key)) for key in answers])
+  names = dict((str(db.key.id()), db.nickname or db.name) for db in user_dbs if db)
+  admin_dbs = model.User.query(model.User.admin == True).fetch()  # noqa: E712
+  heard = 0
+  for key in {night_db.user_key.id()} | {db.key.id() for db in admin_dbs}:
+    said = [(who, names[who], answers[who]) for who in names if who != str(key)]
+    if said and here.get(str(key)) != 'no':
+      heard += _send(night_db, str(key), 'answers', now, said)
+  return heard
+
+
+@ndb.transactional()
+def _take_answers(night_key, now):
+  """(night, the answers nobody has heard yet), only those that still stand:
+  whoever the host moved since is no news. They count as heard from here on."""
+  night_db = night_key.get(use_cache=False)
+  if not night_db or not night_db.answers_at or night_db.answers_at > now:
+    return night_db, None  # another answer since, and a later task has them all
+  here = states(night_db)
+  answers = dict((k, said) for k, said in night_db.answers.items() if here.get(k) == said)
+  night_db.answers = night_db.answers_at = None
+  _put(night_db)
+  return night_db, answers if night_db.status != 'closed' else None
+
+
 @ndb.transactional()
 def _take_news(night_key, now):
   """(night, its news, the facts as they knew them). They count as told from
@@ -301,8 +386,13 @@ def _put(night_db):
 def send_late(now):
   """Every hour: what should have left and didn't, if a task ever gets lost."""
   due = now - timedelta(minutes=5)
-  nights = [night_db for night_db in poker_store.unclosed() if night_db.news_at]
-  return sum(send_news(night_db.key, now) for night_db in nights if night_db.news_at < due)
+  heard = 0
+  for night_db in poker_store.unclosed():
+    if night_db.news_at and night_db.news_at < due:
+      heard += send_news(night_db.key, now)
+    if night_db.answers_at and night_db.answers_at < due:
+      heard += send_answers(night_db.key, now)
+  return heard
 
 
 def _send(night_db, key, what, now, changed=(), before=None):
@@ -312,11 +402,15 @@ def _send(night_db, key, what, now, changed=(), before=None):
   with push.in_lang(user_db):
     title, body = text(what, night_db, changed, before)
     url = link(night_db)
-    if what in ('out', 'off'):
+    if what == 'off' or not poker_store.listed(user_db, night_db):
+      # The night doesn't open for them. Its host is the one to talk to.
       host_db = night_db.user_key.get()
       url = flask.url_for('player_profile', username=host_db.username) if host_db else '/'
-  # The newest of each kind takes the place of the last one on the phone, and rings.
+  # The newest of each kind takes the place of the last one on the phone, and
+  # rings. The answers all stay, as each has its own names.
   tag = 'poker-%s-%s' % (TAGS.get(what, 'invited'), night_db.ref)
+  if what == 'answers':
+    tag += '-%d' % night_db.step
   ttl = LATE_TTL.get(what) or push.ttl_until(night_db.starts_at, now)
   return push.send(user_db, title, body, url, tag=tag, ttl=ttl, again=True)
 

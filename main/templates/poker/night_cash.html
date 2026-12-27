@@ -3,6 +3,7 @@
 # set closed = night_db.status == 'closed'
 
 # from 'poker/seat.html' import seat_card
+# from 'poker/tap.html' import tap with context
 
 # macro hidden(what, player=None)
   {{action_form.csrf_token}}
@@ -64,9 +65,24 @@
   </div>
 # endmacro
 
+## Off the table of an invitation only night: a member who said yes and can't
+## after all is back on the list, as a no, or off it for good. A guest has no
+## invitation to go back to.
+# macro host_taps(p, words=false)
+  # if p.guest
+    <form method="POST" action="{{act_url}}" data-poker-form>
+      {{hidden('leave', p)}}
+      <button type="submit" class="btn btn-default btn-sm" title="{{_('Εκτός λίστας')}}" aria-label="{{_('Εκτός λίστας')}}: {{p.name}}"><span class="bi bi-x-lg"></span></button>
+    </form>
+  # else
+    {{tap('no', p.user, p.name, _('Δεν θα έρθει'), 'hand-thumbs-down', _('Δεν θα έρθει') if words)}}
+    {{tap('forget', p.user, p.name, _('Εκτός λίστας'), 'x-lg', _('Εκτός λίστας') if words)}}
+  # endif
+# endmacro
+
 ## One player's row at the table.
 # macro player_row(p)
-  <li class="poker-row {{'is-out' if p.line.buys and not p.line.playing}} {{'is-me' if p.mine}}">
+  <li class="poker-row {{'is-out' if p.line.buys and not p.line.playing}} {{'is-me' if p.mine}} {{'is-coming' if waits_start}}">
     # if p.seat
       {{seat_card(p, _('Θέση {n}', n=p.seat))}}
     # endif
@@ -75,17 +91,19 @@
       # if p.guest
         <span class="poker-guest">{{_('καλεσμένος')}}</span>
       # endif
-      <small>
-        # if p.line.playing
-          {{_('παίζει')}}
-        # elif p.line.buys
-          {{_('έξω')}}
-        # elif waits_start
-          {{_('έρχεται')}}
-        # else
-          {{_('δεν έκατσε ακόμα')}}
-        # endif
-      </small>
+      # if waits_start
+        <small class="poker-said is-in"><span class="bi bi-hand-thumbs-up-fill"></span> {{_('έρχεται')}}{{' · ' ~ _('χωρίς ειδοποιήσεις στο κινητό') if p.user in deaf}}</small>
+      # else
+        <small>
+          # if p.line.playing
+            {{_('παίζει')}}
+          # elif p.line.buys
+            {{_('έξω')}}
+          # else
+            {{_('δεν έκατσε ακόμα')}}
+          # endif
+        </small>
+      # endif
     </span>
     # if sees_money and p.line.buys
       <span class="poker-row-money">
@@ -97,16 +115,19 @@
         # endif
       </span>
     # endif
-    ## Invitation only: the list has its own buttons, for its members. No money
-    ## before a special night starts.
-    # set can_go = p.can_leave and (p.guest or not night_db.private)
-    # if p.acts and not p.mine and (can_go or not waits_start)
+    # if waits_start
+      ## No money before a special night starts, only who is coming: its host's
+      ## taps are right there, as on the list they came from.
+      # if p.can_leave and not p.mine
+        {{host_taps(p)}}
+      # endif
+    # elif p.acts and not p.mine
       <details class="poker-row-act" id="act-{{p.id}}">
         <summary class="btn btn-default btn-sm poker-act-toggle"><span class="bi bi-hand-index-thumb"></span> <span class="poker-act-name">{{_('Ενέργειες για {name}', name=p.name)}}</span> <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
-        # if not waits_start
-          {{money_forms(p)}}
-        # endif
-        # if can_go
+        {{money_forms(p)}}
+        # if p.can_leave and night_db.private and not p.guest
+          <div class="poker-host-row">{{host_taps(p, true)}}</div>
+        # elif p.can_leave
           <form method="POST" action="{{act_url}}" data-poker-form class="poker-leave">
             {{hidden('leave', p)}}
             <button type="submit" class="btn btn-link btn-sm"><span class="bi bi-x-lg"></span> {{_('Βγάλ’ τον από τη λίστα')}}</button>

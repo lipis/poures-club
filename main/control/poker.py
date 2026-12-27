@@ -199,6 +199,7 @@ def player_view(player, user_dbs):
     'id': player['id'],
     'name': name,
     'guest': not player['user'],
+    'user': player['user'],
     'user_db': user_db,
     'seat': player.get('seat'),
     'table': player.get('table'),
@@ -662,6 +663,8 @@ def host_context(night_db):
     row['name'] = row['user'].nickname or row['user'].name
     row['deaf'] = row['user'].key not in on_keys
   names = dict((str(row['user'].key.id()), row['name']) for row in rows)
+  # Whoever said yes is at the table, not on the list (Lipis, 2026-12-27).
+  left = [row for row in rows if row['state'] != 'in']
   lines = []
   for what in ('invited', 'changed', 'out'):
     if what in news:
@@ -670,11 +673,14 @@ def host_context(night_db):
       people = [names[key] for key in news[what] if key in names] if what != 'changed' else None
       lines.append({'what': what, 'title': title, 'body': body, 'people': people})
   return {
-    'invited': rows,
+    'invited': left,
+    'deaf': [row['user'].key.id() for row in rows if row['state'] == 'in' and row['deaf']],
     'news': lines,
     'news_at': poker_store.to_local(night_db.news_at or datetime.utcnow()),
     'can_go_back': poker_notify.can_go_back(night_db),
-    'script': poker_notify.script(night_db) if night_db.rehearsal else None,
+    'script': poker_notify.script(night_db, next(iter(names.items()), ('', '…')))
+    if night_db.rehearsal
+    else None,
     'start_check': start_check(night_db, rows),
   }
 
@@ -1434,7 +1440,7 @@ def tap(night_db, user_db, what, form, host, now):
       if key in (db.invited or {}):
         db.invited = dict(db.invited, **{key: 'no'})
         if not host:
-          poker_store.heard(db, key, 'no')
+          poker_store.answered(db, key, 'no')
 
     return poker_store.change(night_db, stand_up)[1]
 
