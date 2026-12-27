@@ -12,12 +12,15 @@ import clubs
 import countries
 import garmin_club
 import i18n
+import invites
+import meetings
 import model
 import poker_online
 import push
 import util
 
 from main import app
+from .club import say_in
 
 
 ###############################################################################
@@ -62,7 +65,6 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     default=countries.DEFAULT,
     validate_choice=False,
   )
-  clubs = wtforms.SelectMultipleField('Τα club σου', choices=clubs.choices(), validate_choice=False)
   chess = wtforms.StringField(
     model.User.chess._verbose_name,
     [wtforms.validators.Optional()],
@@ -134,7 +136,11 @@ def check_poker_username(site, username, user_db):
 @app.route('/profile/', methods=['GET', 'POST'])
 @auth.login_required
 def profile():
-  user_db = auth.current_user_db()
+  """The clubs are not in the form: a tap on one is saved at once (tap_club())."""
+  user_db, now = auth.current_user_db(), datetime.datetime.utcnow()
+  stands = invites.stands(user_db, now)
+  # In them or at their door: what is typed for the rest goes.
+  theirs = [key for key in clubs.KEYS if stands[key].how in ('in', 'waits')]
   form = ProfileUpdateForm(obj=user_db)
   if user_db.world_open:
     form.birthday.description = (
@@ -152,7 +158,7 @@ def profile():
     if error:
       form.garmin.errors.append(error)
     # Out of Poker the name goes, whatever it was: an error would have no box to show in.
-    if clubs.POKER in [*(form.clubs.data or []), *user_db.owns]:
+    if clubs.POKER in theirs:
       error = check_poker_username(form.poker_site.data, form.poker_username.data, user_db)
       if error:
         form.poker_username.errors.append(error)
@@ -168,30 +174,25 @@ def profile():
       form.username.errors.append(i18n.gettext('Αυτή η διεύθυνση είναι πιασμένη.'))
 
     if not form.errors:
-      was_in = user_db.club_tags_keys()
       had_garmin = user_db.garmin
       form.poker_site.data, form.poker_username.data = poker_online.answer(
         user_db, form.poker_site.data, form.poker_username.data
       )
       form.populate_obj(user_db)
       user_db.lang = i18n.get_lang()
-      # Tennis is the ranking: only the admin or the Tennis owner changes it. A
-      # club by invitation is left with a tap (save_tap), never by an old page.
-      fixed = (clubs.TENNIS, *clubs.BY_INVITATION)
-      keys = [c for c in user_db.clubs if c not in fixed] + [c for c in was_in if c in fixed]
-      user_db.clubs = clubs.clean(keys, owns=user_db.owns)
       user_db.country = countries.clean(user_db.country)
-      if clubs.CHESS not in user_db.clubs:
+      if clubs.CHESS not in theirs:
         user_db.chess = ''
-      if not set(clubs.GARMIN) & set(user_db.clubs):
+      if not set(clubs.GARMIN) & set(theirs):
         user_db.garmin = ''
-      if clubs.POKER not in user_db.clubs:
+      if clubs.POKER not in theirs:
         user_db.poker_site = user_db.poker_username = ''
-      user_db.race = races.clean(user_db.race, races.can_have(user_db.clubs))
+      user_db.race = races.clean(user_db.race, races.can_have(user_db.club_tags_keys()))
       user_db.put()
-      push.queue_joined(user_db, was_in)
       push.queue_garmin(user_db, had_garmin)
       flask.flash(i18n.gettext('Αποθηκεύτηκε.'), category='success')
+      # It opens the doors they are waiting at.
+      say_in(invites.bring_key(user_db, now))
       # Show them their page with the changes, not the form again.
       return flask.redirect(flask.url_for('player_profile', username=user_db.username))
 
@@ -208,7 +209,9 @@ def profile():
     garmin_clubs=clubs.GARMIN,
     poker=clubs.POKER,
     poker_sites=poker_online.SITES,
-    is_in=user_db.club_tags_keys(),
+    stands=stands,
+    has_key=lambda key: invites.has_key(user_db, key),
+    to_local=meetings.to_local,
     garmin_missing=garmin_club.missing(user_db.garmin),
     races=races.RACES,
     countries=countries.NATIVE,
@@ -226,38 +229,56 @@ class ProfileAutoForm(flask_wtf.FlaskForm):
 @app.route('/profile/auto/', methods=['POST'])
 @auth.login_required
 def profile_auto():
-  """One tap on the profile page, saved at once: a club, the country or
-  the Warcraft race."""
+  """One tap on the profile page, saved at once: a club (also at the end of the
+  tour), the country or the Warcraft race."""
   if not ProfileAutoForm().validate_on_submit():
     flask.abort(400)
   name = flask.request.form.get('name')
   value = flask.request.form.get('value') or ''
-  on = bool(flask.request.form.get('on'))
-  user_key = auth.current_user_key()
-  was_in = auth.current_user_db().club_tags_keys()
-  if not save_tap(user_key, name, value, on):
-    flask.abort(400)
   if name == 'clubs':
-    push.queue_joined(user_key.get(use_cache=False), was_in)
+    how = tap_club(auth.current_user_db(), value, on=bool(flask.request.form.get('on')))
+    if not how:
+      flask.abort(400)
+    return flask.jsonify(saved=True, club=how)
+  if not save_tap(auth.current_user_key(), name, value):
+    flask.abort(400)
   return flask.jsonify(saved=True)
 
 
+def tap_club(user_db, key, on):
+  """On is a knock at the club's door, off takes it back or leaves the club. Returns
+  how they stand with it now (invites.Stand), None for what a tap can't do."""
+  is_in, now = invites.is_member(user_db, key), datetime.datetime.utcnow()
+  # The Agents call you, and only whoever runs the ranking takes a player off it.
+  if key not in clubs.KEYS or (on and key in clubs.BY_INVITATION):
+    return None
+  if is_in and not on:
+    if key == clubs.TENNIS:
+      return None
+    user_db = leave_club(user_db.key, key)
+  elif on:
+    invites.knock(key, user_db, now)
+    user_db = user_db.key.get(use_cache=False)
+  else:
+    invites.walk_away(key, user_db, now)
+  return invites.stand(user_db, key, invites.of(user_db, key, now), now).how
+
+
 @ndb.transactional()
-def save_tap(user_key, name, value, on):
+def leave_club(user_key, key):
+  """What was typed for it (the chess.com name) stays, in case it was a slip."""
+  user_db = user_key.get(use_cache=False)
+  user_db.clubs = clubs.clean(set(user_db.clubs) - {key}, owns=user_db.owns)
+  user_db.put()
+  return user_db
+
+
+@ndb.transactional()
+def save_tap(user_key, name, value):
   user_db = user_key.get(use_cache=False)
   if not user_db:
     return False
-  if name == 'clubs':
-    # Tennis is the ranking: only the admin or the Tennis owner changes it.
-    # A club left by a slip keeps what was typed for it (the chess.com name).
-    if value not in clubs.KEYS or value == clubs.TENNIS:
-      return False
-    # Out by themselves, but in only by invitation (invites.py).
-    if on and value in clubs.BY_INVITATION:
-      return False
-    keys = set(user_db.clubs) | {value} if on else set(user_db.clubs) - {value}
-    user_db.clubs = clubs.clean(keys, owns=user_db.owns)
-  elif name == 'country':
+  if name == 'country':
     user_db.country = countries.clean(value)
   elif name == 'race':
     user_db.race = races.clean(value, races.can_have(user_db.clubs))

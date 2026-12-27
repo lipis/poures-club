@@ -21,17 +21,21 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | | Who they are | What they can do |
 | --- | --- | --- |
 | Visitor | not signed in | look at everything that is public |
-| Prospect | just signed up | join clubs, play poker, look around |
+| Prospect | just signed up | ask to join the clubs, play poker, look around |
 | Member | in the crew: an admin says so, or they are in Tennis | the same, and what is only for the crew, like Panta Rhei |
 | Player | a member of the Tennis club | log matches, bet, enter Slams |
-| Captain | one per club | run that club: its members, its events, a message to everybody |
+| Captain | one per club | run that club: who gets in, its members, its events, a message to everybody |
 | Founder | was there at the start | whatever a captain can, in every club |
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
 
-Sign-in is with Google only. Joining a club is one tap on its page, except for two:
+Sign-in is with Google only. Nobody gets into a club by themselves: one tap on its
+page asks, and its captain hears it on the phone and says yes or no. Whoever asked
+hears the answer on theirs. After a no they can ask again in a week. A founder or an
+admin can answer in the captain's place, but never for themselves. Three things to know:
 
-- **Tennis** is the ranking. Its captain, a founder or an admin puts you on it.
-  Whoever leaves keeps their history, and their page says "Retired".
+- **Marathon and Cycling** open at once to whoever puts in their Garmin.
+- **Tennis** is the ranking, and a yes puts you on it. Whoever leaves keeps their
+  history, and their page says "Retired".
 - **Agents** calls you. A member invites you, you say yes or no, and after a yes
   the captain has the last word. A no changes nothing.
 

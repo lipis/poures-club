@@ -372,9 +372,9 @@
       margin-bottom: 0;
     }
   }
-  /* The Garmin address is long: on the narrowest phones it sits on top of
-     its box instead of pushing it off the screen. */
-  @media (max-width: 359px) {
+  /* The Garmin address is long: on phones it sits on top of its box, or there is no
+     room left to type. */
+  @media (--phone) {
     .account-garmin .input-group {
       display: block;
       .input-group-addon {
@@ -433,6 +433,23 @@
     input:disabled + span {
       cursor: default;
       opacity: .75;
+    }
+    small {
+      color: var(--ui-muted);
+      font-size: 12px;
+    }
+    /* At its door until the captain opens (invites.py). */
+    &[data-stand='waits'] input:checked + span {
+      border-color: var(--oc-yellow-6);
+      border-style: dashed;
+      background: var(--oc-yellow-0);
+      color: var(--ui-text);
+    }
+    .club-pick-waits {
+      text-transform: lowercase;
+    }
+    &:not([data-stand='waits']) .club-pick-waits {
+      display: none;
     }
     .club-owner-mark {
       color: var(--oc-violet-6);
@@ -1031,6 +1048,8 @@
   z-index: 1100;
   bottom: calc(24px + env(safe-area-inset-bottom));
   left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 32px);
   padding: 10px 16px;
   border-radius: 12px;
   background: var(--oc-gray-9);

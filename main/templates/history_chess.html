@@ -95,7 +95,12 @@
       # set my_chess = (me.chess or '').lower() if me and 'chess' in me.club_tags_keys() else ''
       # set joined = me and 'chess' in me.club_tags_keys()
       # set answer = connect_answer('chess') if joined else {}
-      # if not joined or not me.chess or answer.done
+      # if not joined
+        {% call joining.door_card('chess', 'chess', me) %}
+          <h2>{{_('Παίζεις στο chess.com; Μπες στο club!')}}</h2>
+          <p>{{_('Οι παρτίδες σου με την παρέα μετράνε στο Elo του club.')}}</p>
+        {% endcall %}
+      # elif not me.chess or answer.done
         <section class="story-card club-invite" id="join">
           # if answer.done
             <span class="club-invite-icon bi bi-check-square-fill" aria-hidden="true"></span>
@@ -103,7 +108,7 @@
               <h2>{{_('Είσαι κι εσύ στη σκακιέρα')}}</h2>
               <p>{{_('Οι παλιές σου παρτίδες με την παρέα μπαίνουν με την επόμενη εβδομαδιαία ενημέρωση.')}}</p>
             </div>
-          # elif joined
+          # else
             <img class="club-invite-icon" src="/p/img/clubs/chess.svg" alt="">
             <div class="club-invite-text">
               <h2>{{_('Βάλε το όνομά σου στο chess.com')}}</h2>
@@ -112,13 +117,6 @@
             <div class="club-invite-more">
               {{joining.connect_form('chess', answer, _('Βάλε το όνομά σου στο chess.com'), 'chess.com/member/', _('το όνομά σου'))}}
             </div>
-          # else
-            <img class="club-invite-icon" src="/p/img/clubs/chess.svg" alt="">
-            <div class="club-invite-text">
-              <h2>{{_('Παίζεις στο chess.com; Μπες στο club!')}}</h2>
-              <p>{{_('Οι παρτίδες σου με την παρέα μετράνε στο Elo του club.')}}</p>
-            </div>
-            {% call joining.join_button('chess', me) %}{{_('Μπες στο club')}}{% endcall %}
           # endif
         </section>
       # endif

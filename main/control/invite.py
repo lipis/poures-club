@@ -1,7 +1,11 @@
-"""The pages of an invitation to a club nobody gets into by themselves
-(invites.py). It has one of its own, for whoever is invited. The club's page has the
-rest: the members invite there and see who hasn't answered, and whoever runs the
-club opens the door."""
+"""The pages of invites.py: the door of every club, and the invitation.
+
+Whoever runs a club opens its door: on the page where they run its members
+(control/club.py), or for a club by invitation on the club's own page. The header
+says when somebody waits there.
+
+An invitation has a page of its own, for whoever is invited. The club's page has the
+rest: the members invite there and see who hasn't answered."""
 
 from datetime import date
 from datetime import datetime
@@ -158,23 +162,45 @@ def for_page(key, me):
   return dict(shown, mine=reads(mine, now) if mine else None, can_invite=can_invite)
 
 
+def is_at_door(invite, now):
+  """Also whoever was refused a moment ago: it is still theirs to undo."""
+  if invite.state == invites.REFUSED:
+    return leaves_at(invite, now) is not None
+  return invite.state == invites.YES
+
+
+def door(key, me, now):
+  """Who is at a club's door, the ones just refused last. Never themselves: nobody
+  answers for themselves."""
+  rows = []
+  for user_db, invite in invites.everyone(key, now):
+    if user_db.key == me.key or not is_at_door(invite, now):
+      continue
+    refused = invite.state == invites.REFUSED
+    rows.append(
+      {
+        'user': user_db,
+        'by': model.User.get_by_id(invite.by) if invite.by != user_db.key.id() else None,
+        'refused': refused,
+        'leaves': leaves_at(invite, now) if refused else None,
+        'days': max((date.today() - user_db.created.date()).days, 0),
+      }
+    )
+  return sorted(rows, key=lambda row: row['refused'])
+
+
 def guest_list(key, me, now):
   rows = invites.everyone(key, now)
   by_dbs = ndb.get_multi([ndb.Key(model.User, invite.by) for _db, invite in rows])
   decides = invites.decides(me, key)
-  door, sent = [], []
+  sent = []
   for (user_db, invite), by_db in zip(rows, by_dbs):
     if user_db.key == me.key:
       continue  # an admin who is invited: they have their own page for it
     row = {'user': user_db, 'by': by_db, 'state': invites.known(invite, now)}
     leaves = leaves_at(invite, now)
-    at_door = invite.state == invites.YES or (invite.state == invites.REFUSED and leaves)
-    if decides and at_door:
-      # Refused a moment ago: it is still theirs to undo.
-      refused = invite.state == invites.REFUSED
-      days = max((date.today() - user_db.created.date()).days, 0)
-      door.append(dict(row, refused=refused, leaves=leaves if refused else None, days=days))
-      continue
+    if decides and is_at_door(invite, now):
+      continue  # at the door
     if row['state'] == invites.IN:
       continue  # among the members
     if row['state'] in (invites.NO, invites.REFUSED) and not (decides or invite.by == me.key.id()):
@@ -199,7 +225,7 @@ def guest_list(key, me, now):
     and invites.can_ask(me, key, theirs.get(db.key), now)
   ]
   return {
-    'door': sorted(door, key=lambda row: row['refused']),
+    'door': door(key, me, now) if decides else [],
     'sent': sent,
     'others': sorted(others, key=lambda db: (db.nickname or db.name or '').lower()),
     'opens': not invites.needs_captain(key, me.key.id()),
@@ -209,6 +235,13 @@ def guest_list(key, me, now):
 
 def back_to(key, part):
   return flask.redirect(flask.url_for('club_%s' % key) + '#' + part)
+
+
+def door_url(key):
+  """Where whoever runs a club opens its door."""
+  if key in clubs.BY_INVITATION:
+    return flask.url_for('club_%s' % key) + '#requests'
+  return flask.url_for('club_manage', key=key) + '#requests'
 
 
 @app.route('/clubs/<key>/invite/', methods=['POST'])
@@ -231,8 +264,9 @@ def club_invite(key):
 @app.route('/clubs/<key>/requests/<int:user_id>/', methods=['POST'])
 @auth.login_required
 def club_request(key, user_id):
-  """The captain's word on somebody who said yes."""
-  by_invitation_or_404(key)
+  """The captain's word on somebody at the door."""
+  if key not in clubs.KEYS:
+    flask.abort(404)
   me, now = auth.current_user_db(), datetime.utcnow()
   if not invites.decides(me, key):
     flask.abort(403)
@@ -242,45 +276,55 @@ def club_request(key, user_id):
     invites.decide_again(key, me, user_id, now)
   elif said in ('yes', 'no'):
     invite = invites.decide(key, me, user_id, said == 'yes', now)
-    if invite and invite.state == invites.IN:
+    if not invite:
+      flask.flash(_('Κάποιος πρόλαβε. Δες τη λίστα.'), category='warning')
+    elif invite.state == invites.IN:
       user_db = model.User.get_by_id(user_id)
       flask.flash(
         _('{name} είναι μέσα.', name=user_db.nickname or user_db.name), category='success'
       )
   else:
     flask.abort(400)
-  return back_to(key, 'requests')
+  return flask.redirect(door_url(key))
 
 
 ###############################################################################
 # In the header
 ###############################################################################
 def header_door():
-  """The one thing about getting into the Agents that waits for this reader: their
-  own invitation, once it has left, or for the captain how many are at the door,
-  and for the admins while there is no captain. None for everybody else, and on the
+  """The one thing about getting into a club that waits for this reader: their own
+  invitation, once it has left, or for a captain how many are at the door, and for
+  the admins at the doors that have no captain. None for everybody else, and on the
   invitation itself. Never breaks a page."""
   try:
-    me, club = viewer(), clubs.AGENTS
+    me = viewer()
     if not me or flask.request.endpoint == 'club_invitation':
       return None
     now = datetime.utcnow()
-    invite = invites.of(me, club, now)
-    if invite and invite.state == invites.ASKED and invites.is_out(invite, now):
-      return {'invited': True, 'label': _('Έχεις πρόσκληση')}
-    if not (club in me.owns or me.admin):
+    for key in clubs.BY_INVITATION:
+      invite = invites.of(me, key, now)
+      if invite and invite.state == invites.ASKED and invites.is_out(invite, now):
+        url = flask.url_for('club_invitation', key=key)
+        return {'url': url, 'icon': key + '-pill', 'label': _('Έχεις πρόσκληση')}
+    if not (me.owns or me.admin):
       return None
-    waiting = sum(
-      invite.state == invites.YES and user_db.key != me.key
-      for user_db, invite in invites.everyone(club, now)
-    )
-    if not waiting or not (club in me.owns or not invites.captain(club)):
-      return None
-    label = i18n.plural(waiting, 'Κάποιος περιμένει στην πόρτα', '{n} περιμένουν στην πόρτα')
-    return {'waiting': waiting, 'label': 'Agents: ' + label.format(n=waiting)}
+    for key, count in invites.waiting(me, now).items():
+      if key in me.owns or not invites.captain(key):
+        label = i18n.plural(count, 'Κάποιος περιμένει στην πόρτα', '{n} περιμένουν στην πόρτα')
+        return {
+          'url': door_url(key),
+          'icon': next(icon for club, icon, _name in clubs.CLUBS if club == key),
+          'waiting': count,
+          'label': '%s: %s' % (invites.club_name(key), label.format(n=count)),
+        }
+    return None
   except Exception:
     app.logger.exception('invite.header failed')
     return None
 
 
-app.jinja_env.globals.update(header_door=header_door, by_invitation=clubs.BY_INVITATION)
+app.jinja_env.globals.update(
+  header_door=header_door,
+  door_url=door_url,
+  by_invitation=clubs.BY_INVITATION,
+)

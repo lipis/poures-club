@@ -17,6 +17,7 @@ import eggs
 import garmin_club
 import i18n
 import history as club_history
+import invites
 import match_cache
 import meetings
 import mentors
@@ -128,6 +129,7 @@ def clubs():
     owners=club_owners(),
     captain_titles={icon: captains.title(key) for key, icon, _ in club_keys.CLUBS},
     manage=manageable(viewer()),
+    at_door=invites.waiting(viewer(), datetime.utcnow()) if viewer() else {},
   )
 
 

@@ -1,22 +1,56 @@
-## Joining a club on its own page (control/club_join.py).
+## At the door of a club, on its own page (control/club_join.py).
 # import 'macro/one_of.html' as picks
 
-## The button: one tap and they are in, on the same page. Visitors sign in
-## first and come back to it. caller() is what the button says.
-# macro join_button(key, me, class='btn btn-primary')
+## The card of whoever is outside: what the club says to them (caller()) and the one
+## tap that asks for it. Then who opens, or that it was a no.
+# macro door_card(key, icon, me, class='story-card')
+  # set door = club_door(key)
+  <section class="{{class}} club-invite" id="join">
+    <img class="club-invite-icon" src="/p/img/clubs/{{icon}}.svg" alt="">
+    # if door.how == 'out'
+      <div class="club-invite-text">{{caller()}}</div>
+      {{knock(key, me, _('Μπες στο club') if door.opens else _('Ζήτα να μπεις'), stays=not door.opens)}}
+    # else
+      {{at_door(key, door)}}
+    # endif
+  </section>
+# endmacro
+
+## The tap that asks. Visitors sign in first and come back to it. stays: the page is
+## left where it is, as the card itself has the answer.
+# macro knock(key, me, says, stays=true, class='btn btn-primary')
   # if me
-    <form class="club-join" method="POST" action="{{url_for('club_join', key=key)}}">
+    <form class="club-join" method="POST" action="{{url_for('club_join', key=key)}}"{% if stays %} hx-swap="innerHTML show:none"{% endif %}>
       {{club_tap_form().csrf_token}}
-      <button type="submit" class="{{class}}">{{caller()}}</button>
+      <button type="submit" class="{{class}}">{{says}}</button>
     </form>
   # else
-    <a class="{{class}}" href="{{url_for('signin', next=url_for(request.endpoint))}}">{{caller()}}</a>
+    <a class="{{class}}" href="{{url_for('signin', next=url_for(request.endpoint))}}">{{says}}</a>
   # endif
 # endmacro
 
-## What the club still needs from a member who is in: one field, saved here.
-## answer is connect_answer(key). The page stays where it is, so what went
-## wrong shows right under the field.
+## Where they stand after it, with the tap that takes it back while they wait.
+# macro at_door(key, door)
+  <div class="club-invite-text" role="status">
+    # if door.how == 'waits'
+      <h2>{{_('Περιμένεις στην πόρτα')}}</h2>
+      <p>{{_('Τώρα αποφασίζει {the} {title}: {name}.', name=door.captain.nickname or door.captain.name, **captain_words(key)) if door.captain else _('Τώρα αποφασίζουν οι ιδρυτές.')}} {% if door.deaf %}<a href="{{url_for('profile')}}#push">{{_('Άνοιξε τις ειδοποιήσεις και θα το μάθεις και στο κινητό.')}}</a>{% else %}{{_('Θα το μάθεις και στο κινητό.')}}{% endif %}</p>
+    # else
+      <h2>{{_('Η πόρτα έμεινε κλειστή αυτή τη φορά')}}</h2>
+      <p>{{_('Μπορείς να ξαναζητήσεις στις {date}.', date=door.again|date_text('day'))}}</p>
+    # endif
+  </div>
+  # if door.how == 'waits'
+    <form class="club-join" method="POST" action="{{url_for('club_join', key=key)}}" hx-swap="innerHTML show:none">
+      {{club_tap_form().csrf_token}}
+      <button type="submit" class="btn btn-default" name="off" value="1">{{_('Τελικά όχι')}}</button>
+    </form>
+  # endif
+# endmacro
+
+## What the club still needs from a member who is in, or the Garmin that lets them in:
+## one field, saved here. answer is connect_answer(key). The page stays where it is, so
+## what went wrong shows right under the field.
 # macro connect_form(key, answer, label, prefix, placeholder)
   <form class="club-connect" method="POST" action="{{url_for('club_connect', key=key)}}" hx-swap="innerHTML show:none">
     {{club_tap_form().csrf_token}}

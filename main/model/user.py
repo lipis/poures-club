@@ -192,6 +192,13 @@ class User(model.Base):
     only sorts them (task.calculate_rank), so it's never one to show."""
     return self.rank if self.elo > 0 and 0 < (self.rank or 0) < config.MAX_PLAYERS else None
 
+  def put_in(self, club):
+    """Into a club. Tennis is the ranking: the caller counts it again."""
+    if club == clubs.TENNIS:
+      self.put_on_ranking()
+    else:
+      self.clubs = clubs.clean(list(self.clubs) + [club], owns=self.owns)
+
   def put_on_ranking(self):
     """Into Tennis, so on the ranking; they're no longer a Prospect."""
     self.clubs = clubs.clean(list(self.clubs) + [clubs.TENNIS], owns=self.owns)

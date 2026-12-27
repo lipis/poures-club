@@ -446,6 +446,16 @@
       width: 16px;
       height: 16px;
     }
+    /* How many are at its door. */
+    a b {
+      min-width: 18px;
+      padding: 0 5px;
+      border-radius: 6px;
+      background: var(--oc-red-7);
+      color: var(--oc-white);
+      line-height: 18px;
+      text-align: center;
+    }
   }
   .clubs-manage-title {
     flex-basis: 100%;
