@@ -12,6 +12,7 @@ NATIVE = [
   ('dk', 'Danmark'),
   ('de', 'Deutschland'),
   ('ch', 'Schweiz'),
+  ('es', 'España'),
 ]
 
 COUNTRIES = [key for key, _ in NATIVE]
