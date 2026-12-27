@@ -20,7 +20,8 @@ The page is a house to go down through the years: everyone is at the one they
 were born in, each generation on its own floor. What everyone is to everyone
 else is worked out in kin.py, and everyone sees the family from their own side.
 What is coming to each of them is in family_clock.py. Under the house are the
-photos in one stream, year by year. For now only the keeper adds them.
+photos in one stream, year by year. The keeper adds them, and whoever the keeper
+lets (adds_photos()): of those they added they fix the year and take them out.
 
 Until somebody is 16 the keeper does everything for them, in the clubs too, if
 they are in any: they look around and change nothing (looked_after()).
@@ -127,6 +128,15 @@ def younger(person, age, today):
 def looked_after(person, today):
   """Whether somebody is too young to change anything."""
   return younger(person, ON_THEIR_OWN, today)
+
+
+def adds_photos(person, today):
+  return person.is_keeper or (bool(person.db.adds_photos) and not looked_after(person, today))
+
+
+def may_change(person, photo_db, today):
+  """Whether somebody says which year a photo is of, and takes it out."""
+  return person.is_keeper or (photo_db.by == person.id and adds_photos(person, today))
 
 
 def new_keeper(user_db):

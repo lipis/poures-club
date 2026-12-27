@@ -161,7 +161,7 @@
 # endmacro
 
 
-## The fields of a FamilyPerson. A member of the club has only the relation:
+## The fields of a FamilyPerson. A member of the club has only what they are here:
 ## the rest is on their own profile.
 # import 'macro/forms.html' as forms
 # macro fields(form)
@@ -184,6 +184,12 @@
     # if form.phone
       {{forms.input_field(form.phone, value=form.phone.data|phone, type='tel', autocomplete='off', inputmode='tel')}}
     # endif
+  # endif
+  # if form.adds_photos
+    <label class="family-switch">
+      {{form.adds_photos()}}
+      <span><b>{{_(form.adds_photos.label.text)}}</b> <small>{{_(form.adds_photos.description)}}</small></span>
+    </label>
   # endif
 # endmacro
 

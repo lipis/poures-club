@@ -430,6 +430,33 @@
     cursor: pointer;
   }
 }
+.family-switch {
+  display: flex;
+  gap: 12px;
+  margin: 4px 0 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 400;
+  cursor: pointer;
+  input[type='checkbox'] {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--oc-teal-7);
+  }
+  small {
+    display: block;
+    color: var(--oc-gray-7);
+    font-size: 15px;
+  }
+  &:has(:checked) {
+    border-color: var(--oc-teal-6);
+    background: var(--oc-teal-0);
+  }
+}
 .family-remove {
   margin-top: 12px;
   padding-left: 0;
@@ -648,7 +675,7 @@ a.family-mark {
 /* The years are there to write where one is missing, or for all when asked. */
 .is-unknown .form-control,
 .family-timeline:has(.family-fix :checked) .form-control,
-.family-timeline:has(.is-unknown, .family-fix :checked) .family-save {
+.family-timeline:has(.is-unknown .form-control, .family-fix :checked) .family-save {
   display: block;
 }
 

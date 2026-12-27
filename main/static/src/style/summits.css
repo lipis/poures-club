@@ -997,6 +997,9 @@
     background: color-mix(in srgb, var(--oc-gray-9) 65%, transparent);
     color: var(--oc-white);
     font-size: 20px;
+    &[hidden] {
+      display: none;
+    }
   }
   > button {
     position: absolute;

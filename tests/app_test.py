@@ -19731,6 +19731,113 @@ class AppTest(unittest.TestCase):
     self.assertEqual(model.FamilyPhoto.query().count(), 2)
     self.assertEqual(model.FamilyImage.query().count(), 4)
 
+  def test_whoever_the_keeper_lets_adds_family_photos_too(self):
+    import slam_store
+
+    keeper, model = self.start_family(), self.model
+    google, photos = GooglePhotos(self), model.FamilyPhoto
+    google.pick('family', {'20190713_120000.jpg': self.jpeg()})
+    hers = '/family/%d/' % self.rena().key.id()
+    page = lambda path='/family/': self.client.get(path).get_data(as_text=True)
+
+    def let(on=True, **data):
+      self.sign_out()
+      self.login(keeper)
+      data = {'nickname': 'Θεία Ρένα', 'relation': 'aunt', 'email': 'rena@example.com', **data}
+      self.client.post(hers, data={**data, **({'adds_photos': 'y'} if on else {})})
+      self.sign_out()
+      self.google('rena@example.com')
+
+    # Nobody is asked while they are being added.
+    self.assertNotIn('name="adds_photos"', page())
+    self.assertIn('name="adds_photos"', page(hers))
+    let()
+    self.assertIn('value="family"', page())
+    # An old print of hers, and one more with its day.
+    google.created = datetime.now().isoformat() + 'Z'
+    google.pick('family', {'scan.jpg': self.jpeg(), '20240501_120000.jpg': self.jpeg()})
+    old = photos.query(photos.google_id == '20190713_120000.jpg').get()
+    scan = photos.query(photos.google_id == 'scan.jpg').get()
+    self.assertEqual((photos.query().count(), old.by, scan.by), (3, None, self.rena().key.id()))
+    # She says the year of hers and takes them out, and leaves the rest alone.
+    field, base = 'year-%d', '/family/photos/%d/'
+    self.assertEqual(page().count('name="year-'), 2)
+    self.assertNotIn('name="%s"' % field % old.key.id(), page())
+    self.assertEqual(page().count('is-others'), 1)
+    years = {field % scan.key.id(): '1984', field % old.key.id(): '1999'}
+    self.client.post('/family/photos/years/', data=years)
+    self.assertEqual((scan.key.get().taken.year, old.key.get().taken.year), (1984, 2019))
+    delete = lambda db: self.client.post(base % db.key.id() + 'delete/').status_code
+    self.assertEqual((delete(old), delete(scan)), (404, 204))
+    # That is all she may.
+    for path, where in ((hers, ''), ('/family/', ''), ('/google-photos/', 'gus')):
+      self.assertEqual(self.client.post(path, data={'where': where}).status_code, 404, path)
+
+    # The keeper takes it back, or she turns out to be too young.
+    for more in ({'on': False}, {'birthday': '%d-01-01' % (slam_store.today().year - 9)}):
+      let(**more)
+      self.assertNotIn('value="family"', page())
+      self.assertNotIn('name="year-', page())
+      self.assertIn(google.ask('family').status_code, (403, 404))
+      self.assertIn(google.add('family', 0).status_code, (403, 404))
+      self.assertIn(
+        delete(photos.query(photos.google_id == '20240501_120000.jpg').get()), (403, 404)
+      )
+    self.login(keeper)
+    self.assertNotIn('name="adds_photos"', page(hers))
+    self.assertEqual(page().count('name="year-'), 2)
+
+    # A member of the club has the same switch, next to what they are.
+    self.client.post('/family/link/', data={'user_id': self.bob.key.id(), 'relation': 'cousin-m'})
+    his = '/family/%d/' % model.FamilyPerson.get_by('user_key', self.bob.key).key.id()
+    self.client.post(his, data={'relation': 'cousin-m', 'adds_photos': 'y'})
+    self.login(self.bob)
+    google.pick('family', {'20210501_120000.jpg': self.jpeg()})
+    self.assertEqual(photos.query().count(), 3)
+
+  def test_a_family_photo_that_two_of_them_have_comes_in_once(self):
+    import io
+    from PIL import Image
+
+    self.start_family()
+    google, photos = GooglePhotos(self), self.model.FamilyPhoto
+
+    def drawn(name, width=2400, **more):
+      """Rings around somewhere else for every name, as from another phone."""
+      image = Image.radial_gradient('L')
+      spot = sum(map(ord, name)) % 5 * 40
+      image = image.crop((spot, spot // 2, spot + 96, spot // 2 + 64)).resize(
+        (width, width * 2 // 3)
+      )
+      out = io.BytesIO()
+      image.convert('RGB').save(out, 'JPEG', **more)
+      return out.getvalue()
+
+    google.pick(
+      'family', {'20190713_120000.jpg': drawn('cake'), '20190713_120001.jpg': drawn('cake')}
+    )
+    self.assertEqual(photos.query().count(), 2)  # two in a row are two photos
+    # WhatsApp makes it smaller and forgets the hour. Its own is of the same day too.
+    small = {'width': 1600, 'quality': 60}
+    google.pick(
+      'family',
+      {
+        'IMG-20190713-WA0001.jpg': drawn('cake', **small),
+        'IMG-20190713-WA0002.jpg': drawn('dance', **small),
+        'IMG-20200713-WA0001.jpg': drawn('cake', **small),
+      },
+    )
+    self.assertEqual(
+      sorted(db.google_id for db in photos.query())[2:],
+      ['IMG-20190713-WA0002.jpg', 'IMG-20200713-WA0001.jpg'],
+    )
+    # Those that came in before their look was kept are known too.
+    for photo_db in photos.query():
+      photo_db.look = None
+      photo_db.put()
+    google.pick('family', {'IMG-20190713-WA0003.jpg': drawn('cake', **small)})
+    self.assertEqual(photos.query().count(), 4)
+
 
 def slam_store_ids(slam_db):
   """Ids of the matches that count for a Slam."""
