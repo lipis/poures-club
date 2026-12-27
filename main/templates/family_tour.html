@@ -1,0 +1,167 @@
+# extends 'base.html'
+# import 'macro/family.html' as fam with context
+
+## The family's own tour (family_tour.py has the words): the slides of the tour of
+## the clubs (script/site/tour.ts, style/tour.css), each on one of the walls of the
+## house (family-tour.css).
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+## A playable one: a tap plays with them (site/family-toys.ts).
+# macro road(look, figure, goal)
+  <div class="family-road" data-song="{{look}}" style="--share: 0">
+    <button type="button" class="road-toy" data-tour-try aria-label="{{_('Παίξε')}}"><span>{{figure}}</span></button>
+    <span class="road-goal" aria-hidden="true">{{goal}}</span>
+  </div>
+# endmacro
+
+# macro picture(slide)
+  # if slide.art == 'hello'
+    ## Whose house it is opens the door.
+    {{fam.front(others|rejectattr('is_keeper')|list, door=keeper if not person.is_keeper else person)}}
+
+  # elif slide.art == 'house'
+    <div class="tour-floors">
+      <i class="front-roof" aria-hidden="true"></i>
+      # set ns = namespace(year='')
+      # for floor in floors
+        # set living = floor.people + floor.small|map(attribute='person')|list
+        # set born = living|selectattr('birthday')|map(attribute='birthday.year')|list
+        # set ns.year = born|min if born else ns.year
+        <div class="tour-floor" data-look="{{floor.look}}" style="--i: {{loop.index0}}">
+          <b class="floor-year">{{ns.year}}</b>
+          <div>
+            # for one in living
+              <span class="{{'is-you' if one.id == person.id}}" style="--n: {{loop.index0}}">{{fam.face(one)}}</span>
+            # endfor
+            <p>{% for one in living %}<b {% if one.id == person.id %}class="is-you"{% endif %}>{{one.nickname}}</b>{{', ' if not loop.last}}{% endfor %}</p>
+          </div>
+        </div>
+      # endfor
+    </div>
+
+  # elif slide.art == 'roles'
+    <ul class="tour-names" style="--rows: {{roles[:5]|length}}">
+      # for name, whose in roles[:5]
+        <li style="--i: {{loop.index0}}">
+          <span class="names-faces">
+            # for one in whose[:4]
+              {{fam.face(one)}}
+            # endfor
+          </span>
+          <b>{{_(name)}}</b>
+        </li>
+      # endfor
+    </ul>
+
+  # elif slide.art == 'clock'
+    <div class="tour-room" data-look="{{look}}">
+      # if life.toy
+        {{road(life.toy.look, life.toy.figure, life.toy.goal)}}
+      # endif
+      {{fam.clock(clock)}}
+    </div>
+
+  # elif slide.art == 'next'
+    <div class="family-ahead">
+      <ol>
+        # for mark, whose in timeline
+          {{fam.coming(mark, whose)}}
+        # endfor
+      </ol>
+    </div>
+
+  # elif slide.art == 'called' and life and life.toy
+    <div class="tour-callers">
+      # for one in uncles[:6]
+        {{fam.happy(one)}}
+      # endfor
+    </div>
+
+  # elif slide.art == 'called'
+    <div class="tour-called">
+      <div>
+        # for one in callers[:4]
+          <span class="called-by">{{fam.face(one)}}<i aria-hidden="true">{{lives[one.id].toy.figure}}</i><b>{{one.nickname}}</b></span>
+        # endfor
+      </div>
+      <span class="called-hand" aria-hidden="true">👇</span>
+      {{fam.happy(person)}}
+    </div>
+
+  # elif slide.art == 'toys'
+    # set one = toys[0]
+    <div class="tour-toys">
+      <div class="tour-room" data-look="{{one.toy.look}}">
+        <p>{{fam.face(one.person)}} <b>{{one.person.nickname}}</b></p>
+        {{road(one.toy.look, one.toy.figure, one.toy.goal)}}
+      </div>
+      <ol>
+        # for toy in all_toys
+          <li class="{{'is-theirs' if toy.look == one.toy.look}}"><span>{{toy.figure}}</span><b>{{toy.age}}+</b></li>
+        # endfor
+      </ol>
+    </div>
+
+  # elif slide.art == 'photos'
+    <div class="tour-years">
+      # for year, db in photos
+        <figure style="--n: {{loop.index0}}"><img src="{{url_for('family_photo', photo_id=db.key.id(), size='thumb')}}" alt="" loading="lazy"><figcaption>{{year}}</figcaption></figure>
+      # endfor
+    </div>
+
+  # elif slide.art == 'else'
+    <div class="tour-clubs">
+      # for key, icon, name in all_clubs
+        ## No cards for the small ones.
+        # if key != 'poker' or not (life and life.toy)
+          <span><img src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}</span>
+        # endif
+      # endfor
+    </div>
+
+  # elif slide.art == 'end'
+    {{fam.front(people, extra='is-night')}}
+  # endif
+# endmacro
+
+# block content
+  <main class="tour family-tour" data-tour data-tour-pace="1.6" data-signed-in="{{1 if seen_url else 0}}"{% if seen_url %} data-tour-seen="{{seen_url}}"{% endif %}>
+    <header class="tour-top">
+      <div class="tour-bars" aria-hidden="true">
+        # for slide in slides
+          <span></span>
+        # endfor
+      </div>
+      <div class="tour-tools">
+        <span class="tour-count" data-tour-count aria-live="polite">1 / {{slides|length}}</span>
+        <button type="button" class="tour-tool tour-pause" data-tour-pause data-pause-label="{{_('Παύση')}}" data-play-label="{{_('Συνέχεια')}}" aria-label="{{_('Παύση')}}"><span class="bi bi-pause-fill" data-pause></span><span class="bi bi-play-fill" data-play hidden></span></button>
+        <a class="tour-tool tour-close" href="{{url_for('family')}}" data-tour-close aria-label="{{_('Κλείσιμο')}}" title="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg"></span></a>
+      </div>
+    </header>
+
+    # for slide in slides
+      <section class="tour-slide" data-tour-slide="{{slide.art}}" data-look="{{slide.look or look}}" {{'hidden' if not loop.first}}>
+        <div class="tour-inner">
+          <div class="tour-text">
+            <h1 tabindex="-1">{{_(slide.title, **words)}}</h1>
+            <p>{{_(slide.text, **words)}}</p>
+            ## So that they find it again: an icon on their screen. The app opens
+            ## at the house, for whoever is only in the family.
+            # if loop.last
+              <a class="tour-open tour-keep" href="{{url_for('pwa_install_page')}}"><span class="bi bi-phone" aria-hidden="true"></span> {{_('Βάλ’ το στο κινητό σου')}}</a>
+            # endif
+          </div>
+          <div class="tour-art">{{picture(slide)}}</div>
+        </div>
+      </section>
+    # endfor
+
+    <nav class="tour-nav" aria-label="{{_(title)}}">
+      <button type="button" class="tour-prev" data-tour-prev aria-label="{{_('Προηγούμενο')}}" disabled><span class="bi bi-chevron-left"></span></button>
+      <button type="button" class="tour-next" data-tour-next><span data-next>{{_('Επόμενο')}}</span><span data-finish hidden>{{_('Πάμε σπίτι')}}</span> <span class="bi bi-chevron-right"></span></button>
+    </nav>
+  </main>
+# endblock

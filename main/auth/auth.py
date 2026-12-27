@@ -323,21 +323,27 @@ def leave_family():
 def family_sign_in(auth_id, email, verified, picture=''):
   """Before the club's own sign-in: the response for whoever is only in the
   family, None for everybody else."""
-  person_db = family.arrive(auth_id, email, verified, picture)
+  path = urlsplit(flask.session.get('auth-params', {}).get('next') or '').path
+  person_db, to = family.arrive(auth_id, email, verified, picture, path)
   if person_db:
     flask_login.logout_user()
     flask.session.pop('auth-params', None)
     flask.session[FAMILY] = [person_db.key.id(), auth_id]
     flask.session.permanent = True  # they stay in, like the members do
-    return flask.redirect(flask.url_for('family'))
-  # Somebody from the family with another Google account than the one they were
-  # added with must not become a member of the club, where everyone sees them.
-  next_url = flask.session.get('auth-params', {}).get('next') or ''
-  if urlsplit(next_url).path.startswith(flask.url_for('family')) and not (
+    return flask.redirect(to)
+  if to:  # a member of the club: the sign-in goes on, and then there
+    flask.session['auth-params'] = {**flask.session['auth-params'], 'next': to}
+    return None
+  # Somebody from the family with another Google account than the one they came in
+  # with must not become a member of the club, where everyone sees them.
+  if path.startswith(family.HOME) and not (
     model.User.get_by('auth_ids', auth_id) or (verified and email and model.User.with_email(email))
   ):
-    flask.flash(i18n.gettext('Αυτός ο λογαριασμός δεν μπορεί να μπει.'), category='danger')
-    return flask.redirect(flask.url_for('signin', next=flask.url_for('family')))
+    message = 'Αυτός ο λογαριασμός δεν μπορεί να μπει.'
+    if family.INVITATION.match(path):
+      message = 'Αυτή η πρόσκληση άνοιξε ήδη με άλλον λογαριασμό Google. Μπες με εκείνον.'
+    flask.flash(i18n.gettext(message), category='danger')
+    return flask.redirect(flask.url_for('signin', next=family.HOME))
   return None
 
 

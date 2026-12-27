@@ -7,9 +7,10 @@
 // from there; that it was started is saved on the member's account, and the
 // homepage stops offering it.
 // A member's own year (/2026/mine/, templates/my_year.html) is the same kind
-// of slides. data-tour-place is the name its place is kept under (none: it
-// always starts from the beginning) and data-tour-seen where to say that it
-// was started.
+// of slides, and so is the family's own (/family/tour/, templates/family_tour.html).
+// data-tour-place is the name its place is kept under (none: it always starts
+// from the beginning), data-tour-seen where to say that it was started, and
+// data-tour-pace how many times longer than usual a slide stays.
 import {all} from '../common/dom';
 import {visit} from '../common/nav';
 import {pageSignal} from '../common/page';
@@ -56,11 +57,12 @@ const savePlace = (key = '', id = ''): void => {
   }
 };
 
-const readingTime = (slide: HTMLElement): number => {
+const readingTime = (slide: HTMLElement, pace: number): number => {
   const words = all('h1, h1 + p', slide)
     .map((part) => part.textContent?.trim().split(/\s+/).length || 0)
     .reduce((sum, some) => sum + some, 0);
-  return Math.max(SHORTEST_MS, Math.min(LOOK_MS + words * WORD_MS, LONGEST_MS));
+  const time = LOOK_MS + words * WORD_MS;
+  return pace * Math.max(SHORTEST_MS, Math.min(time, LONGEST_MS));
 };
 
 // Try a Warcraft III race on: only the card on the slide changes.
@@ -171,6 +173,7 @@ export const initTour = (): void => {
   const resume = find<HTMLButtonElement>('resume');
   const pause = find<HTMLButtonElement>('pause');
   const signal = pageSignal();
+  const pace = Number(tour.dataset.tourPace) || 1;
   let at = 0;
   let told = tour.dataset.signedIn !== '1';
 
@@ -205,7 +208,7 @@ export const initTour = (): void => {
     if (at === slides.length - 1 || (at === 0 && resume && !resume.hidden)) {
       return;
     }
-    const duration = readingTime(slides[at]);
+    const duration = readingTime(slides[at], pace);
     countdown = [bars[at], next]
       .filter((element) => element !== null)
       .map((element) =>
@@ -308,8 +311,8 @@ export const initTour = (): void => {
       leftThroughLink = !link.hasAttribute('data-tour-close');
       stopCountdown();
     }
-    // Trying a race on: time to look at it.
-    if (target.closest('[data-tour-race]')) startCountdown();
+    // Trying a race on, or playing with a toy: time to look at it.
+    if (target.closest('[data-tour-race], [data-tour-try]')) startCountdown();
     // Buttons and links do their own thing, and so does the top row.
     const holding = event.timeStamp - pressedAt > HOLD_MS;
     if (swiped || holding || target.closest('a, button, .tour-top')) return;

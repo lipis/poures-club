@@ -3,7 +3,7 @@
   # if person.picture
     <img class="family-face" src="{{person.picture}}" alt="" loading="lazy">
   # else
-    <span class="family-face family-letter" aria-hidden="true">{{person.nickname[:1]|upper}}</span>
+    <span class="family-face family-letter" data-tint="{{person.tint}}" aria-hidden="true">{{person.nickname[:1]|upper}}</span>
   # endif
 # endmacro
 
@@ -128,6 +128,33 @@
 # endmacro
 
 
+## The same button, only to look at (family_tour.html).
+# macro happy(one)
+  <span class="family-uncle">
+    {{face(one)}}
+    <span class="uncle-call" aria-hidden="true"><span class="bi bi-telephone-fill"></span></span>
+    <b>{{one.nickname}}</b>
+  </span>
+# endmacro
+
+
+## What is coming to somebody, or to twins, in the colours of their toy.
+# macro coming(mark, people, linked=False)
+  # set toy = lives[people[0].id].toy
+  # set days = (mark.day - today).days
+  <li {% if toy %}data-look="{{toy.look}}"{% endif %}>
+    <{{('a href="%s"'|safe|format(url_for('family_life', username=people[0].username))) if linked else 'div'}} class="family-mark {{'is-big' if mark.is_big}} {{'is-today' if days == 0}}">
+      {% for person in people %}{{face(person)}}{% endfor %}
+      <span class="mark-what">
+        <b>{{people|map(attribute='nickname')|join(', ')}}{{' ' ~ toy.figure if toy}}</b>
+        <span class="mark-title">{{mark.icon}} {{mark.title}}</span>
+      </span>
+      <small><b>{{away(days)}}</b> {{mark.day|date_text('tiny')}}</small>
+    </{{'a' if linked else 'div'}}>
+  </li>
+# endmacro
+
+
 ## How far away a day is.
 # macro away(days)
 {{_('Σήμερα') if days == 0 else _('Αύριο') if days == 1 else _('{n} μέρες', n=days|num)}}
@@ -147,7 +174,9 @@
     <div class="family-ask is-{{asked}}">{{forms.select_field(field)}}</div>
   # endfor
   # if form.nickname
-    {{forms.email_field(form.email, autocomplete='off')}}
+    # if form.email
+      {{forms.email_field(form.email, autocomplete='off')}}
+    # endif
     {{forms.date_field(form.birthday)}}
     # if form.birth_time
       {{forms.input_field(form.birth_time, type='time')}}
@@ -156,4 +185,34 @@
       {{forms.input_field(form.phone, value=form.phone.data|phone, type='tel', autocomplete='off', inputmode='tel')}}
     # endif
   # endif
+# endmacro
+
+
+## The house from the street (family-tour.css): these at its windows and somebody at
+## the door. lit: how many windows have a light on when there is nobody to show.
+# macro front(people, door=None, lit=6, extra='')
+  # set windows = people|length or lit
+  # set across = in_a_row(windows, 5 if windows > 12 else 4 if windows > 6 else 3)
+  <div class="house-front {{extra}}" style="--across: {{across}}; --rows: {{(windows / across)|round(0, 'ceil')|int}}">
+    <i class="front-chimney" aria-hidden="true"></i>
+    <i class="front-roof" aria-hidden="true"></i>
+    <div class="front-wall">
+      <div class="front-windows">
+        # for person in people
+          <span class="front-window" style="--n: {{loop.index0}}" title="{{person.nickname}}">{{face(person)}}</span>
+        # else
+          # for n in range(lit)
+            <span class="front-window" style="--n: {{n}}"></span>
+          # endfor
+        # endfor
+      </div>
+      <span class="front-door">
+        # if door
+          {{face(door)}}
+        # endif
+        <i aria-hidden="true"></i>
+      </span>
+    </div>
+    <span class="front-garden" aria-hidden="true"><i>🌳</i><i>🌷</i><i>🌼</i><i>🐈</i></span>
+  </div>
 # endmacro

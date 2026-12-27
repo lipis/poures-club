@@ -136,6 +136,8 @@ def for_a_few(me):
     who = 'Only whoever is in it, not the other admins'
     url, image = flask.url_for('family'), flask.url_for('og_family')
     pages.append(Page('The family', url, 'house-heart', image, who=who, ways=[menu]))
+    url, ways = flask.url_for('family_tour'), ['the invitations', 'the footer of its guests']
+    pages.append(Page('The family tour', url, 'signpost-split', image, who=who, ways=ways))
   if can_vote(me):
     pages.append(
       Page(

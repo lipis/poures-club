@@ -18390,21 +18390,41 @@ class AppTest(unittest.TestCase):
 
     keeper = self.member_of(family.OWNER, 'tennis', admin=True)
     self.login(keeper)
-    response = self.client.post(
-      '/family/',
-      data={'nickname': 'Θεία Ρένα', 'relation': 'aunt', 'email': 'Rena@example.com'},
-    )
-    self.assertEqual(response.location, '/family/')
+    data = {'nickname': 'Θεία Ρένα', 'relation': 'aunt'}
+    self.assertEqual(self.client.post('/family/', data=data).location, '/family/')
+    # The keeper knows her Google account, so she needs no invitation.
+    data['email'] = 'Rena@example.com'
+    address = '/family/%d/' % self.rena().key.id()
+    self.assertEqual(self.client.post(address, data=data).location, '/family/')
     return keeper
 
   def rena(self):
     return self.model.FamilyPerson.get_by('username', 'theia.rena')
 
+  def invitation(self, username):
+    """Where the invitation of somebody in the family opens."""
+    import family
+
+    person_db = self.model.FamilyPerson.get_by('username', username)
+    return '/family/invitation/%s/' % family.invitation(person_db)
+
+  def come_in(self, username):
+    """Somebody signs in from their invitation."""
+    return self.google(username + '@example.com', next_url=self.invitation(username))
+
   def test_nobody_else_knows_about_the_family(self):
     self.start_family()
     address = '/family/%d/' % self.rena().key.id()
-    addresses = ('/family/', address, '/family/123/', '/family/@theia.rena/', '/family/@nobody/')
-    posts = ('/family/', '/family/link/', address, address + 'remove/')
+    addresses = (
+      '/family/',
+      address,
+      '/family/123/',
+      '/family/@theia.rena/',
+      '/family/@nobody/',
+      '/family/tour/',
+      '/family/@theia.rena/tour/',
+    )
+    posts = ('/family/', '/family/link/', address, address + 'remove/', '/family/tour/seen/')
     self.sign_out()
     for path in addresses:
       self.assertEqual(self.client.get(path).location, '/signin/?next=/family/', path)
@@ -18459,7 +18479,8 @@ class AppTest(unittest.TestCase):
     members = self.model.User.query().count()
     self.sign_out()
     self.heard.clear()
-    self.assertEqual(self.google('rena@example.com').location, '/family/')
+    # The first time there is a tour of the house (control/family.py).
+    self.assertEqual(self.google('rena@example.com').location, '/family/tour/')
     self.assertEqual(self.model.User.query().count(), members)
     self.run_tasks()
     self.assertEqual(self.heard, [])
@@ -18515,13 +18536,15 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get('/family/').status_code, 200)
     self.assertIn('href="/family/"', self.client.get('/').get_data(as_text=True))
     self.assertEqual(self.bob.key.get().clubs, before.clubs)
-    # Added by email, a member keeps their account and is linked as they sign in.
+    # One whose email is known keeps their account and is linked as they sign in, on
+    # their way to the clubs.
     self.login(keeper)
-    self.client.post(
-      '/family/', data={'nickname': 'Caz', 'relation': 'sister', 'email': 'carol@example.com'}
-    )
+    caz = {'nickname': 'Caz', 'relation': 'sister'}
+    self.client.post('/family/', data=caz)
+    address = '/family/%d/' % self.model.FamilyPerson.get_by('username', 'caz').key.id()
+    self.client.post(address, data={**caz, 'email': 'carol@example.com'})
     self.sign_out()
-    self.assertNotEqual(self.google('carol@example.com', sub='carol').location, '/family/')
+    self.assertNotIn('/family/', self.google('carol@example.com', sub='carol').location)
     self.assertEqual(self.client.get('/family/').status_code, 200)
 
   def test_the_picture_of_the_family(self):
@@ -18563,12 +18586,15 @@ class AppTest(unittest.TestCase):
   def test_the_keeper_changes_and_takes_out(self):
     keeper = self.start_family()
     # One nickname for each, and one email.
-    for nickname, email in (('ΘΕΙΑ ΡΕΝΑ', ''), ('Rena', 'rena@example.com'), ('!!', '')):
-      response = self.client.post(
-        '/family/', data={'nickname': nickname, 'relation': 'aunt', 'email': email}
-      )
+    for nickname in ('ΘΕΙΑ ΡΕΝΑ', '!!'):
+      response = self.client.post('/family/', data={'nickname': nickname, 'relation': 'aunt'})
       self.assertEqual(response.status_code, 200, nickname)
     self.assertEqual(self.model.FamilyPerson.query().count(), 2)
+    mam = {'nickname': 'Mam', 'relation': 'mother'}
+    self.client.post('/family/', data=mam)
+    address = '/family/%d/' % self.model.FamilyPerson.get_by('username', 'mam').key.id()
+    response = self.client.post(address, data={**mam, 'email': 'rena@example.com'})
+    self.assertIn('Υπάρχει ήδη στην οικογένεια.', response.get_data(as_text=True))
     address = '/family/%d/' % self.rena().key.id()
     self.assertIn('Θεία Ρένα', self.client.get(address).get_data(as_text=True))
     self.sign_out()
@@ -18596,7 +18622,7 @@ class AppTest(unittest.TestCase):
   def test_everyone_sees_the_family_from_their_own_side(self):
     self.start_family()
     add = lambda **data: self.client.post('/family/', data=data)
-    add(nickname='Mam', relation='mother', email='mam@example.com')
+    add(nickname='Mam', relation='mother')
     add(nickname='Sis', relation='sister')
     sis = self.model.FamilyPerson.get_by('username', 'sis').key.id()
     add(nickname='Kid', relation='niece', nibling_of=sis)
@@ -18634,7 +18660,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('Ανιψιά</span>', page)
     self.assertIn('Πεθερά αδερφής</span>', page)
     self.sign_out()
-    self.google('mam@example.com')
+    self.come_in('mam')
     page = self.client.get('/family/').get_data(as_text=True)
     for text in ('Εσύ', 'Γιος', 'Κόρη', 'Εγγονή', 'Συμπεθέρα', 'Lipis: Θεία'):
       self.assertIn('>%s</span>' % text, page)
@@ -18673,8 +18699,8 @@ class AppTest(unittest.TestCase):
     self.assertEqual(house.count('role="timer"') + house.count('is-now'), 4)
     self.assertNotIn('href="/family/@theia.rena/"', page)
     self.assertIn('href="/family/@baby/"', page[page.index('id="ahead"') :])
-    # The small ones don't come in, so nobody waits for them.
-    self.assertEqual(house.count('Χωρίς email, δεν μπαίνει'), 4)
+    # An invitation to send to everyone, the small ones too. The keeper is in.
+    self.assertEqual(house.count('class="family-send"'), 7)
 
   def test_a_life_in_the_family(self):
     keeper = self.start_family()
@@ -18741,7 +18767,6 @@ class AppTest(unittest.TestCase):
       'relation': 'niece',
       'nibling_of': person('sis').key.id(),
       'birthday': today.replace(year=today.year - 5, day=1).isoformat(),
-      'email': 'kid@example.com',
     }
     add(**kid)
     add(nickname='Bro', relation='brother')
@@ -18775,7 +18800,7 @@ class AppTest(unittest.TestCase):
 
     # The kid has them on top of the page, and the aunt has no number to see.
     self.sign_out()
-    self.google('kid@example.com')
+    self.come_in('kid')
     text = page()
     mine = text[text.index('class="family-mine"') : text.index('class="family-kids"')]
     numbers = {'30690000000%d' % n for n in (1, 2, 3)}
@@ -18866,6 +18891,200 @@ class AppTest(unittest.TestCase):
     house = page('/family/')
     self.assertIn(title['soon'], house)
     self.assertNotIn(title['later'], house)
+
+  def test_an_invitation_lets_in_whoever_comes_first(self):
+    keeper = self.start_family()
+    mam = {'nickname': 'Μαρίκα', 'relation': 'mother'}
+    self.client.post('/family/', data=mam)
+    person = lambda: self.model.FamilyPerson.get_by('username', 'marika')
+    page = lambda path: self.client.get(path).get_data(as_text=True)
+    path, members = self.invitation('marika'), self.model.User.query().count()
+    # The keeper sends it from her card.
+    house = page('/family/')
+    self.assertIn('href="https://wa.me/?text=', house)
+    self.assertIn(path, house)
+    self.assertIn(path, page('/family/%d/' % person().key.id()))
+    # An envelope with her name. Before the sign-in there is nothing about the rest.
+    self.sign_out()
+    response = self.client.get(path)
+    self.assertIn('no-store', response.headers['Cache-Control'])
+    text = response.get_data(as_text=True)
+    for told in ('Μαρίκα', keeper.nickname, 'noindex', path + 'card.jpg', 'auth-google'):
+      self.assertIn(told, text)
+    for secret in ('Ρένα', 'theia.rena', 'wa.me', '@example.com'):
+      self.assertNotIn(secret, text)
+    card = self.client.get(path + 'card.jpg')
+    self.assertEqual((card.status_code, card.mimetype), (200, 'image/jpeg'))
+    self.assertEqual((person().auth_id, person().came), ('', None))
+    wrong = '/family/invitation/0123456789abcdef0123/'
+    self.assertEqual(self.client.get(wrong).location, '/family/')
+    self.assertEqual(self.client.get(wrong + 'card.jpg').status_code, 404)
+
+    # Whoever comes in with it first is her from now on, and no member of the club.
+    self.assertEqual(self.come_in('marika').location, '/family/tour/')
+    self.assertEqual(person().email, 'marika@example.com')
+    self.assertIn('Μαρίκα', page('/family/'))
+    self.assertEqual(self.client.get(path).location, '/family/')
+    # Nobody after her, and it still finds her on another phone.
+    self.sign_out()
+    response = self.google('other@example.com', next_url=path)
+    self.assertEqual(response.location, '/signin/?next=/family/')
+    self.assertIn('Αυτή η πρόσκληση άνοιξε ήδη', page(response.location))
+    self.google('marika@example.com', next_url=path)
+    self.assertIn('Μαρίκα', page('/family/'))
+    self.assertEqual(self.model.User.query().count(), members)
+
+    # Another account needs another invitation, and the first one opens no more.
+    self.sign_out()
+    self.login(keeper)
+    self.assertNotIn(path, page('/family/'))
+    self.client.post('/family/%d/' % person().key.id(), data={**mam, 'email': ''})
+    self.assertEqual((person().auth_id, person().came), ('', None))
+    self.assertNotEqual(self.invitation('marika'), path)
+    self.sign_out()
+    self.assertEqual(self.client.get(path).location, '/family/')
+    self.assertIn('/signin/', self.google('marika@example.com', next_url=path).location)
+    self.assertEqual(self.client.get(self.invitation('marika')).status_code, 200)
+
+  def test_a_parent_opens_the_invitation_of_a_child(self):
+    import slam_store
+
+    keeper = self.start_family()
+    add = lambda **data: self.client.post('/family/', data=data)
+    person = lambda username: self.model.FamilyPerson.get_by('username', username)
+    page = lambda path: self.client.get(path).get_data(as_text=True)
+    add(nickname='Sis', relation='sister')
+    born = slam_store.today() - timedelta(days=4 * 366)
+    add(
+      nickname='Kid', relation='niece', nibling_of=person('sis').key.id(), birthday=born.isoformat()
+    )
+    kid, sis = self.invitation('kid'), self.invitation('sis')
+    self.sign_out()
+    for path, helped in ((kid, True), (sis, False)):
+      self.assertEqual('Φώναξε έναν μεγάλο' in page(path), helped)
+      self.assertEqual('class="road-toy"' in page(path), helped)
+    # On their own phone, with their own account: they are the child now, until they
+    # open theirs. Then the one of the child is good again.
+    self.assertEqual(self.google('sis@example.com', next_url=kid).location, '/family/tour/')
+    self.assertEqual(person('kid').email, 'sis@example.com')
+    self.assertIn('auth-google', page(sis))
+    self.assertEqual(self.google('sis@example.com', next_url=sis).location, '/family/tour/')
+    kid_db = person('kid')
+    self.assertEqual((kid_db.auth_id, kid_db.email, kid_db.came), ('', '', None))
+    self.assertEqual(person('sis').email, 'sis@example.com')
+    self.assertEqual(self.invitation('kid'), kid)
+    # From then on they open it together, on any phone.
+    self.assertIn('href="/family/@kid/tour/"', page(kid))
+    self.assertIn('Γεια σου, Kid!', page('/family/@kid/tour/'))
+    self.sign_out()
+    self.assertEqual(self.google('sis@example.com', next_url=kid).location, kid)
+    self.assertEqual(person('kid').auth_id, '')
+    # That of a grown-up is only theirs.
+    rena = self.invitation('theia.rena')
+    self.assertEqual(self.client.get(rena).location, '/family/')
+    self.assertEqual(self.client.get('/family/@theia.rena/tour/').status_code, 404)
+
+    # Whoever is old enough to have an account is nobody else, whatever they open.
+    self.sign_out()
+    self.login(keeper)
+    born = slam_store.today() - timedelta(days=14 * 366)
+    add(nickname='Teen', relation='nephew', birthday=born.isoformat())
+    self.sign_out()
+    self.assertNotIn('Φώναξε έναν μεγάλο', page(self.invitation('teen')))
+    self.assertEqual(self.come_in('teen').location, '/family/tour/')
+    self.assertEqual(self.client.post('/family/tour/seen/').status_code, 204)
+    self.assertIn('auth-google', page(rena))
+    self.assertEqual(self.google('teen@example.com', next_url=rena).location, '/family/')
+    self.assertEqual(self.rena().auth_id, '')
+
+  def test_a_member_of_the_club_opens_an_invitation(self):
+    keeper = self.start_family()
+    self.bob.clubs = ['tennis']
+    self.bob.put()
+    bro = {'nickname': 'Bro', 'relation': 'brother', 'birthday': '1991-05-05'}
+    self.client.post('/family/', data=bro)
+    self.client.post('/family/link/', data={'user_id': self.carol.key.id(), 'relation': 'sister'})
+    person = lambda user_db: self.model.FamilyPerson.get_by('user_key', user_db.key)
+    page = lambda path: self.client.get(path).get_data(as_text=True)
+    path, members = self.invitation('bro'), self.model.User.query().count()
+    # They are linked as they come in, and stay the member they were.
+    self.sign_out()
+    response = self.google('bob@example.com', sub='bob', next_url=path)
+    self.assertTrue(response.location.endswith('/family/tour/'))
+    self.assertTrue(person(self.bob).came)
+    self.assertEqual(self.model.User.query().count(), members)
+    self.assertEqual(self.bob.key.get().clubs, ['tennis'])
+    self.assertEqual(self.client.get(path).location, '/family/')
+    # Their profile has no birthday, so it is still the one the keeper knows.
+    self.assertIn('>1991</b>', page('/family/'))
+    # Whoever is in a club knows what else there is on the site.
+    self.assertNotIn('data-tour-slide="else"', page('/family/tour/'))
+    self.login(self.alice)
+    self.assertEqual(self.client.get(path).status_code, 404)
+    # One the keeper linked is signed in already: the tour is how they come in.
+    self.login(self.carol)
+    path = self.invitation(self.carol.username)
+    self.assertIn('href="/family/tour/"', page(path))
+    self.assertIn('data-tour-seen="/family/tour/seen/"', page('/family/tour/'))
+    self.assertIsNone(person(self.carol).came)
+    self.assertEqual(self.client.post('/family/tour/seen/').status_code, 204)
+    self.assertTrue(person(self.carol).came)
+    self.assertEqual(self.client.get(path).location, '/family/')
+    self.login(keeper)
+    self.assertNotIn(path, page('/family/'))
+
+  def test_everyone_in_the_family_gets_their_own_tour(self):
+    import family
+    import slam_store
+
+    keeper = self.member_of(family.OWNER, 'tennis', admin=True)
+    self.login(keeper)
+    page = lambda path='/family/tour/': self.client.get(path).get_data(as_text=True)
+    slides = lambda path: re.findall(r'data-tour-slide="(\w+)"', page(path))
+    self.assertEqual(slides('/family/tour/'), ['hello', 'end'])  # nobody is in it yet
+    self.start_family()
+    add = lambda **data: self.client.post('/family/', data=data)
+    person = lambda username: self.model.FamilyPerson.get_by('username', username)
+    add(nickname='Sis', relation='sister', birthday='1984-05-05')
+    born = slam_store.today() - timedelta(days=5 * 366)
+    sis = person('sis').key.id()
+    add(nickname='Kid', relation='niece', nibling_of=sis, birthday=born.isoformat())
+    bro = {'nickname': 'Πέτρος', 'relation': 'brother', 'birthday': '1990-05-05'}
+    add(**bro)
+    # The keeper sees what each of them gets: nothing with nothing in it.
+    tour = {
+      'theia.rena': ['hello', 'house', 'next', 'toys', 'else', 'end'],
+      'petros': ['hello', 'house', 'roles', 'clock', 'next', 'toys', 'else', 'end'],
+      'kid': ['hello', 'house', 'roles', 'clock', 'next', 'else', 'end'],
+    }
+    for username, arts in tour.items():
+      self.assertEqual(slides('/family/@%s/tour/' % username), arts, username)
+    self.assertEqual(slides('/family/@nobody/tour/'), [])
+    # With a number the kid can call him: both hear about it, and he needs no toys.
+    address = '/family/%d/' % person('petros').key.id()
+    self.client.post(address, data={**bro, 'phone': '6900000003'})
+    self.assertEqual(
+      slides('/family/@petros/tour/'), [art.replace('toys', 'called') for art in tour['petros']]
+    )
+    self.assertIn('called', slides('/family/@kid/tour/'))
+    # Each is called by their name, and nothing is marked as seen by the keeper.
+    text = page('/family/@petros/tour/')
+    self.assertIn('Καλώς ήρθες σπίτι, Πέτρο<', text)
+    self.assertNotIn('data-tour-seen', text)
+    self.assertIn('Γεια σου, Kid!', page('/family/@kid/tour/'))
+    self.assertIsNone(person('petros').came)
+
+    self.sign_out()
+    self.come_in('petros')
+    text = page()
+    self.assertIn('data-tour-seen="/family/tour/seen/"', text)
+    self.assertNotIn('6900000003', text)
+    self.assertNotIn('method="POST"', text)
+    self.assertIn('no-store', self.client.get('/family/tour/').headers['Cache-Control'])
+    # It is always there to see again, and nobody who isn't in it hears about it.
+    self.assertIn('href="/family/tour/"', page('/family/'))
+    self.login(self.bob)
+    self.assertNotIn('/family/', page('/tour/'))
 
   def test_the_family_photos_are_one_stream_by_year(self):
     keeper = self.start_family()

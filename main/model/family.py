@@ -27,6 +27,8 @@ class FamilyPerson(model.Base):
   auth_id = ndb.StringProperty(default='')
   google_photo = ndb.StringProperty(default='', indexed=False)
   came = ndb.DateTimeProperty()  # the first time
+  # Goes up when the invitation they were sent shouldn't open any more.
+  invitation = ndb.IntegerProperty(default=0, indexed=False)
   # Taken out. Kept only so that it can be undone, until the next one.
   gone = ndb.BooleanProperty(default=False)
 

@@ -5,7 +5,7 @@
 
 ## The family (family.py): a house with a floor for each generation, what is
 ## coming to them (family_clock.py), and their photos by year. Only its keeper
-## sees the forms, who hasn't come in yet and the way to change somebody.
+## sees the forms, the way to change somebody and the one to invite them.
 
 ## Somebody at the year they were born. The whole of their card leads to their
 ## life, if the birthday is known. One of the small has a toy on it too: their
@@ -30,9 +30,9 @@
         <small class="family-birthday">🎂 {{person.birthday|date_text('day')}} <b>{{fam.away(away)}}</b></small>
       # endif
       # if me.is_keeper and not person.is_keeper
-        ## Nobody expects the small ones to come in.
-        # if not person.user_db and not person.db.came and (person.db.email or not small)
-          <small class="family-waiting">{{_('Δεν έχει μπει ακόμα') if person.db.email else _('Χωρίς email, δεν μπαίνει')}}</small>
+        ## Until they have come in.
+        # if not person.db.came
+          <a class="family-send" href="{{send_to(person)}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> {{_('Στείλε πρόσκληση')}}</a>
         # endif
         <a class="family-edit" href="{{url_for('family_edit', person_id=person.id)}}" title="{{_('Διόρθωση')}}" aria-label="{{_('Διόρθωση')}}: {{person.nickname}}"><span class="bi bi-pencil"></span></a>
       # endif
@@ -110,18 +110,7 @@
             <h3>{{year}}</h3>
             <ol>
               # for mark, people in marks
-                # set toy = lives[people[0].id].toy
-                # set days = (mark.day - today).days
-                <li {% if toy %}data-look="{{toy.look}}"{% endif %}>
-                  <a class="family-mark {{'is-big' if mark.is_big}} {{'is-today' if days == 0}}" href="{{url_for('family_life', username=people[0].username)}}">
-                    {% for person in people %}{{fam.face(person)}}{% endfor %}
-                    <span class="mark-what">
-                      <b>{{people|map(attribute='nickname')|join(', ')}}{{' ' ~ toy.figure if toy}}</b>
-                      <span class="mark-title">{{mark.icon}} {{mark.title}}</span>
-                    </span>
-                    <small><b>{{fam.away(days)}}</b> {{mark.day|date_text('tiny')}}</small>
-                  </a>
-                </li>
+                {{fam.coming(mark, people, linked=true)}}
               # endfor
             </ol>
           </div>
@@ -136,7 +125,7 @@
           {{fam.fields(form)}}
           <button class="btn btn-primary btn-loading"><span class="bi bi-house-heart" aria-hidden="true"></span> {{_('Πρόσθεσε')}}</button>
         </form>
-        <p class="help-block">{{_('Μπαίνουν από το {address} με το Google τους και βλέπουν μόνο την οικογένεια. Δεν γίνονται μέλη σε κανένα club.', address=address)}}</p>
+        <p class="help-block">{{_('Μετά τους στέλνεις την πρόσκλησή τους από την κάρτα τους. Μπαίνουν με το Google τους και βλέπουν μόνο την οικογένεια.')}}</p>
         <details {{'open' if link.errors}}>
           <summary>{{_('Είναι ήδη στους Πουρέδες;')}} <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
           <form method="POST" action="{{url_for('family_link')}}">

@@ -1,0 +1,80 @@
+# extends 'base.html'
+# import 'macro/family.html' as fam with context
+# import 'macro/utils.html' as utils
+
+## Somebody's invitation to the family (control/family.py): an envelope with their
+## name, a tap turns it around and opens it, and what it says comes out
+## (family-post.css). It opens before the sign-in, so there is nothing on it about
+## anybody but them and who sent it.
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+## As big as the name fits: the letters of a line of it, a long one in two.
+# set words = person.nickname.split()
+# set letters = person.nickname|length
+# set line = letters if letters < 13 or words|length < 2 else [words|map('length')|max, (letters / 2)|round(0, 'ceil')|int]|max
+
+# block content
+  <main class="family-post" data-look="{{look}}">
+    <label class="post-envelope" style="--letters: {{line}}">
+      <input type="checkbox" autocomplete="off" aria-label="{{_('Πάτα για να την ανοίξεις')}}">
+      <span class="post-front">
+        <span class="post-from">{{_('Από: {name}', name=keeper.nickname)}}</span>
+        <span class="post-stamp" aria-hidden="true">{{fam.face(keeper)}}</span>
+        ## Not round: nothing on the site is.
+        <svg class="post-mark" viewBox="0 0 200 92" aria-hidden="true">
+          <rect x="4" y="4" width="84" height="84" rx="22"/>
+          <rect x="13" y="13" width="66" height="66" rx="15"/>
+          <path d="M46 28 26 46h7v17h26V46h7z"/>
+          <path d="M94 20c14-10 24 10 38 0s24 10 38 0 16 5 24 0M94 38c14-10 24 10 38 0s24 10 38 0 16 5 24 0M94 56c14-10 24 10 38 0s24 10 38 0 16 5 24 0M94 74c14-10 24 10 38 0s24 10 38 0 16 5 24 0"/>
+        </svg>
+        <span class="post-to">
+          <b>{{person.nickname}}</b>
+          <svg viewBox="0 0 300 16" preserveAspectRatio="none" aria-hidden="true"><path d="M4 10C52 2 96 3 146 8s104 5 150-3" pathLength="1"/></svg>
+          <span>{{_('Μόνο για σένα')}}</span>
+        </span>
+      </span>
+      <span class="post-back" aria-hidden="true">
+        <span class="post-paper"></span>
+        <svg class="post-pocket" viewBox="0 0 300 194" preserveAspectRatio="none"><path class="fold" d="M0 0 138 104q12 8 24 0L300 0v194H0z"/><path class="crease" d="M0 194 124 94M300 194 176 94"/></svg>
+        <svg class="post-flap" viewBox="0 0 300 124" preserveAspectRatio="none"><path d="M0 0h300L164 116q-14 10-28 0z"/></svg>
+        <span class="post-seal"><span class="bi bi-house-heart-fill"></span></span>
+      </span>
+    </label>
+    <p class="post-hint" aria-hidden="true"><span>👆</span> {{_('Πάτα για να την ανοίξεις')}}</p>
+
+    <section class="post-letter">
+      <h1>{{_('{name}, το σπίτι μας είναι έτοιμο', name=person.called)}}</h1>
+      # if toy
+        ## Theirs already: it plays (site/family-toys.ts).
+        <div class="post-toy" data-look="{{toy.look}}">
+          <div class="family-road" data-song="{{toy.look}}" style="--share: 0">
+            <button type="button" class="road-toy" aria-label="{{_('Παίξε')}}"><span>{{toy.figure}}</span></button>
+            <span class="road-goal" aria-hidden="true">🏡</span>
+          </div>
+        </div>
+      # else
+        {{fam.front([])}}
+      # endif
+      <p>{{_('Είναι όλοι μέσα και λείπεις μόνο εσύ!') if toy else _('Έχει όλη την οικογένεια, τα γενέθλια και τις φωτογραφίες μας. Το βλέπουμε μόνο εμείς.')}}</p>
+      <p class="post-sign">{{keeper.nickname}} {{fam.face(keeper)}}</p>
+      # if opens
+        <a class="btn btn-lg btn-primary btn-block post-in" href="{{opens}}">{{_('Πάμε μέσα')}} <span class="bi bi-door-open-fill" aria-hidden="true"></span></a>
+      # else
+        # if helped
+          <p class="post-help">🙋 {{_('Φώναξε έναν μεγάλο να σε βάλει μέσα.')}}</p>
+        # endif
+        {{utils.signin_button('Google', 'google', signin_url)}}
+        <p class="post-small">{{_('Διάλεξε τον λογαριασμό του κινητού σου. Από εδώ και πέρα το σπίτι ανοίγει με αυτόν.')}}</p>
+      # endif
+    </section>
+
+    <div class="lang-switch footer-lang" role="group" aria-label="{{_('Γλώσσα')}}">
+      # for code, name, flag, _locale in languages
+        <a class="{{'active' if get_lang() == code}}" href="{{url_for('set_language', code=code, next=request.full_path)}}" title="{{name}}" hreflang="{{code}}"><span class="fi fi-{{flag}}"></span></a>
+      # endfor
+    </div>
+  </main>
+# endblock

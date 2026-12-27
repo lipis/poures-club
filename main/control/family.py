@@ -1,10 +1,11 @@
 """The family: /family/ (family.py). For everybody else none of these addresses
 exists, the admins too: signed out they lead to the sign-in, whatever they are,
-and signed in they are not found."""
+and signed in they are not found. Only an invitation opens before that."""
 
 from datetime import datetime
 from datetime import timedelta
 import functools
+from urllib.parse import quote
 
 import flask
 import flask_wtf
@@ -13,8 +14,12 @@ import wtforms
 
 import auth
 import avatars
+import clubs
+import config
 import family
+import family_card
 import family_clock
+import family_tour
 import kin
 from i18n import gettext as _
 import model
@@ -75,6 +80,7 @@ READS = {'GET', 'HEAD', 'OPTIONS'}
 NOTES = {
   'club_tour_answer',
   'egg_found',
+  'family_tour_seen',
   'my_year_answer',
   'photo_tapped',
   'pwa_install_state',
@@ -92,7 +98,7 @@ def only_looking():
     return None
   if flask.request.method not in READS:
     flask.abort(403)
-  keeper = next(person for person in family.everyone() if person.is_keeper)
+  keeper = family.keeper(family.everyone())
   flask.flash(_('Αυτό το κάνει για σένα ο {name}.', name=keeper.nickname), category='info')
   return back()
 
@@ -207,15 +213,6 @@ class PersonForm(RelationForm):
     filters=[util.strip_filter],
     description='Γίνεται και το username.',
   )
-  email = wtforms.StringField(
-    'Email',
-    [
-      wtforms.validators.Optional(),
-      wtforms.validators.Email(message='Αυτό δεν μοιάζει με email.'),
-    ],
-    filters=[util.email_filter],
-    description='Του λογαριασμού Google με τον οποίο θα μπαίνει.',
-  )
   birthday = wtforms.DateField('Γενέθλια', [wtforms.validators.Optional()])
 
   def validate_nickname(self, field):
@@ -223,12 +220,6 @@ class PersonForm(RelationForm):
     if not username:
       raise wtforms.validators.ValidationError('Θέλει τουλάχιστον ένα γράμμα.')
     if family.taken(self.people, username, but=self.person and self.person.id):
-      raise wtforms.validators.ValidationError('Υπάρχει ήδη στην οικογένεια.')
-
-  def validate_email(self, field):
-    if field.data and family.email_taken(
-      self.people, field.data, but=self.person and self.person.id
-    ):
       raise wtforms.validators.ValidationError('Υπάρχει ήδη στην οικογένεια.')
 
   def validate_birthday(self, field):
@@ -239,6 +230,15 @@ class PersonForm(RelationForm):
 class EditForm(PersonForm):
   """What somebody's own page or a small one's asks for, so not while adding them."""
 
+  email = wtforms.StringField(
+    'Email',
+    [
+      wtforms.validators.Optional(),
+      wtforms.validators.Email(message='Αυτό δεν μοιάζει με email.'),
+    ],
+    filters=[util.email_filter],
+    description='Ο λογαριασμός Google με τον οποίο μπαίνει. Αν τον σβήσεις, θέλει νέα πρόσκληση.',
+  )
   birth_time = wtforms.TimeField(
     'Ώρα γέννησης',
     [wtforms.validators.Optional()],
@@ -261,6 +261,12 @@ class EditForm(PersonForm):
     if not any(person in uncles for uncles in family.uncles(people, lives).values()):
       del self.phone
 
+  def validate_email(self, field):
+    if field.data and family.email_taken(
+      self.people, field.data, but=self.person and self.person.id
+    ):
+      raise wtforms.validators.ValidationError('Υπάρχει ήδη στην οικογένεια.')
+
 
 class TapForm(flask_wtf.FlaskForm):
   """Only for the CSRF token. It outlasts a page left open for days."""
@@ -278,10 +284,14 @@ def fill(person_db, form):
     person_db.birth_time = form.birth_time.data
   if 'phone' in form:
     person_db.phone = form.phone.data or ''
-  if (form.email.data or '') != person_db.email:
-    # Another account from now on: the old one is out at once.
+  if 'email' in form and (form.email.data or '') != person_db.email:
+    # Another account from now on: the old one is out at once, and the invitation it
+    # came in from opens nothing any more.
+    if person_db.auth_id:
+      person_db.invitation = (person_db.invitation or 0) + 1
     person_db.email = form.email.data or ''
     person_db.auth_id = ''
+    person_db.user_key = None  # they were in the club once
     person_db.google_photo = ''
     person_db.came = None
 
@@ -320,13 +330,18 @@ def at_home():
 ###############################################################################
 # The page
 ###############################################################################
-def private(template, **values):
+def private(template, html_class='', **values):
   """A page that nothing on the way keeps a copy of."""
+  html_class = ('family-page ' + html_class).strip()
   response = flask.make_response(
-    flask.render_template(template, html_class='family-page', panta_rhei=panta_rhei, **values)
+    flask.render_template(template, html_class=html_class, panta_rhei=panta_rhei, **values)
   )
   response.headers['Cache-Control'] = 'private, no-store'
   return response
+
+
+def named(people, username):
+  return next((person for person in people if person.username == username), None)
 
 
 def page(form=None, link=None):
@@ -348,7 +363,7 @@ def page(form=None, link=None):
     lives=lives,
     uncles=family.uncles(people, lives),
     seen={person.id: kin.seen_by(me, person, people) for person in people},
-    keeper=next(person for person in people if person.is_keeper),
+    keeper=family.keeper(people),
     years=family.years(model.FamilyPhoto.query().fetch(), now),
     faces=[person for person in people if person.picture],
     in_a_row=summits.in_a_row,
@@ -357,7 +372,7 @@ def page(form=None, link=None):
     today=slam_store.today(),
     form=form,
     link=link,
-    address=flask.request.host + flask.url_for('family'),
+    send_to=send_to,
   )
 
 
@@ -395,9 +410,8 @@ def og_family():
 def family_life(username):
   """Somebody's whole life running, and what it has come to and is coming to."""
   now = datetime.utcnow()
-  me = family_person()
-  people = family.everyone()
-  person = next((one for one in people if one.username == username), None)
+  people, me = at_home()
+  person = named(people, username)
   lives = family.lives([person], me, now) if person else {}
   life = person and lives.get(person.id)
   if not life:
@@ -408,7 +422,7 @@ def family_life(username):
     person=person,
     me=me,
     seen=kin.seen_by(me, person, people),
-    keeper=next(one for one in people if one.is_keeper),
+    keeper=family.keeper(people),
     life=life,
     look=life.toy.look if life.toy else family_clock.LOOKS[person.relation.row],
     clock=family_clock.clock([person], lives),
@@ -481,7 +495,13 @@ def family_edit(person_id):
     person.db.put()
     flask.flash(_('Αποθηκεύτηκε: {name}.', name=person.nickname), category='success')
     return back()
-  return private('family_edit.html', title='Η οικογένεια', person=person, form=form)
+  return private(
+    'family_edit.html',
+    title='Η οικογένεια',
+    person=person,
+    form=form,
+    invitation_url=invitation_url(person),
+  )
 
 
 @app.route('/family/<int:person_id>/remove/', methods=['POST'])
@@ -513,6 +533,200 @@ def family_undo(person_id):
     person_db.gone = False
     person_db.put()
   return back()
+
+
+###############################################################################
+# The invitations (family.py): the keeper sends them, by hand
+###############################################################################
+def invitation_url(person):
+  return flask.url_for('family_invitation', token=family.invitation(person.db), _external=True)
+
+
+def send_to(person):
+  """The chat with them, with their invitation written in it. Without a number
+  WhatsApp asks who it is for."""
+  text = '%s 💌 %s' % (person.nickname, invitation_url(person))
+  return '%s?text=%s' % (person.chat_url or 'https://wa.me/', quote(text))
+
+
+def invited(token):
+  """(everybody, whose invitation it is or None)."""
+  people = family.everyone()
+  person_db = family.invited([person.db for person in people], token)
+  return people, next((person for person in people if person.db is person_db), None)
+
+
+@app.route('/family/invitation/<token>/')
+def family_invitation(token):
+  """Somebody's envelope. It says their nickname and who it is from, and nothing
+  about anybody else in the family: it opens before the sign-in."""
+  people, person = invited(token)
+  if not person:
+    return back()
+  me, today = family_person(), slam_store.today()
+  # Somebody else's, and they are in the club with another account.
+  if not me and auth.is_logged_in() and not family.unopened(person.db):
+    flask.abort(404)
+  small = family.younger(person, family_clock.GROWN, today)
+  if me and me.id == person.id:
+    if person.db.came:
+      return back()
+    opens = flask.url_for('family_tour')  # a member of the club, signed in already
+  elif me and (me.is_keeper or small):
+    # They open it with a child, or the keeper sees what goes out.
+    opens = flask.url_for('family_tour_of', username=person.username)
+  elif me and not family.younger(me, family_clock.GROWN, today):
+    return back()
+  else:
+    opens = None  # a grown-up may open theirs where a child is signed in
+  life = family.lives([person], person, datetime.utcnow()).get(person.id)
+  toy = life and life.toy
+  service = 'google' if config.CONFIG_DB.has_google else 'gae'
+  return private(
+    'family_invitation.html',
+    'invitation-page',
+    title='Πρόσκληση',
+    share_title=_('{name}, έχεις πρόσκληση', name=person.called),
+    description=_('Είναι μόνο για σένα. Πάτα για να την ανοίξεις.'),
+    og_image=flask.url_for('family_invitation_card', token=token),
+    person=person,
+    keeper=family.keeper(people),
+    toy=toy,
+    helped=family.younger(person, family.ALONE, today),
+    look=toy.look if toy else family_clock.LOOKS[person.relation.row],
+    in_a_row=summits.in_a_row,
+    opens=opens,
+    signin_url=flask.url_for('signin_%s' % service, next=flask.request.path, remember='true'),
+  )
+
+
+@app.route('/family/invitation/<token>/card.jpg')
+def family_invitation_card(token):
+  """The picture its link shows in a chat."""
+  _people, person = invited(token)
+  if not person:
+    flask.abort(404)
+  response = flask.make_response(family_card.draw(person.nickname))
+  response.headers['Content-Type'] = 'image/jpeg'
+  response.headers['Cache-Control'] = 'private, max-age=3600'
+  return response
+
+
+###############################################################################
+# The tour (family_tour.py)
+###############################################################################
+POLAROIDS = 5
+
+
+def tour_of(person, people, me):
+  """Theirs, with everybody in the family as they see them."""
+  now = datetime.utcnow()
+  # Of the hours and the days of the others only what whoever is looking may see.
+  lives = family.lives(people, me, now)
+  life = lives.get(person.id)
+  uncles = family.uncles(people, lives)
+  callers = [one for one in people if person in uncles.get(one.id, []) and person.call_url]
+  mine = [one for one in uncles.get(person.id, []) if one.call_url]
+  roles = {}
+  for one in people:
+    name = kin.seen_by(one, person, people)
+    if name:
+      roles.setdefault(name, []).append(one)
+  timeline = [row for _year, rows in family_clock.timeline(people, lives) for row in rows]
+  floors = family_clock.floors(family.generations(people), lives)
+  toys = [one for floor in floors for one in floor.small]
+  photos = [
+    (year, photo_dbs[0])
+    for year, photo_dbs in family.years(model.FamilyPhoto.query().fetch(), now)
+    if year
+  ]
+  there = {
+    'hello': True,
+    'house': len(floors) > 1,
+    'roles': len(roles) > 1,
+    'clock': bool(life),
+    'next': len(timeline) > 1,
+    'called': bool(callers or mine),
+    'toys': bool(toys),
+    'photos': len(photos) > 1,
+    # Whoever is in a club knows.
+    'else': not (person.user_db and person.user_db.clubs),
+    'end': True,
+  }
+  keeper = family.keeper(people)
+  # A few of them, from the oldest to the latest.
+  step = max(len(photos) / POLAROIDS, 1)
+  photos = [photos[int(n * step)] for n in range(min(len(photos), POLAROIDS))][::-1]
+  return private(
+    'family_tour.html',
+    'tour-page',
+    title='Ξενάγηση στο σπίτι',
+    og_image=flask.url_for('og_family'),
+    slides=family_tour.slides(
+      {art for art, is_there in there.items() if is_there},
+      small=bool(life and life.toy),
+    ),
+    words={
+      'name': person.called,
+      'keeper': keeper.nickname,
+      'founded': config.FOUNDED_YEAR,
+    },
+    person=person,
+    me=me,
+    keeper=keeper,
+    people=people,
+    others=[one for one in people if one.id != person.id],
+    floors=floors,
+    lives=lives,
+    look=life.toy.look if life and life.toy else family_clock.LOOKS[person.relation.row],
+    life=life,
+    clock=family_clock.clock([person], lives),
+    roles=list(roles.items()),
+    timeline=timeline[:4],
+    callers=callers,
+    uncles=mine,
+    toys=toys,
+    all_toys=family_clock.TOYS,
+    photos=photos,
+    all_clubs=clubs.CLUBS,
+    in_a_row=summits.in_a_row,
+    today=slam_store.today(),
+    # Seen once it is theirs and they have started it.
+    seen_url=flask.url_for('family_tour_seen') if person.id == me.id else '',
+  )
+
+
+@app.route('/family/tour/', endpoint='family_tour')
+@family_only
+def family_tour_view():
+  people, me = at_home()
+  return tour_of(me, people, me)
+
+
+@app.route('/family/@<username>/tour/')
+@family_only
+def family_tour_of(username):
+  """That of a small one, for whoever is next to them, and everybody's for the
+  keeper, who sends them there."""
+  people, me = at_home()
+  person = named(people, username)
+  if not person or not (
+    me.is_keeper or family.younger(person, family_clock.GROWN, slam_store.today())
+  ):
+    flask.abort(404)
+  return tour_of(person, people, me)
+
+
+@app.route('/family/tour/seen/', methods=['POST'])
+@family_only
+def family_tour_seen():
+  """A member of the club was signed in before they came here, so this is how they
+  come in. Everybody else has when they signed in."""
+  person_db = family_person().db
+  if not person_db.came and not family_person().is_keeper:
+    person_db.came = datetime.utcnow()
+    person_db.put()
+  return '', 204
 
 
 ###############################################################################
