@@ -15993,9 +15993,11 @@ class AppTest(unittest.TestCase):
     taps = [{'kind': 'in', 'player': pid, 'cents': 2000, 'times': 1} for pid in (rita, guest)]
     taps.append({'kind': 'bust', 'player': guest})
     people = [(rita, ''), (guest, 'Guest')]
-    self.closed_night('freezeout', people, taps, datetime.utcnow() - timedelta(5))
+    night_db = self.closed_night('freezeout', people, taps, datetime.utcnow() - timedelta(5))
+    night_db.place = 'Kitchen'
+    night_db.put()
     self.model.PokerNight(
-      user_key=poker.key, starts_at=datetime.utcnow() + timedelta(2), place='Kalamaria', token='n'
+      user_key=poker.key, starts_at=datetime.utcnow() + timedelta(2), place='Kitchen', token='n'
     ).put()
     game = {
       'White': 'phil',
@@ -16153,7 +16155,8 @@ class AppTest(unittest.TestCase):
       self.assertNotIn('night', self.ads_for(poker), values)
       coming.populate(private=False, special='', demo=False)
       coming.put()
-    self.assertIn('night', self.ads_for(poker))
+    ads = self.ads_for(poker)
+    self.assertNotIn('Kitchen', self.ad(ads['night']))
     # An admin finds it on the pages of the club, and isn't told that they are in it.
     self.assertNotIn('night', self.ads_for(self.admin))
     # A night that is only for show is no news.
@@ -16165,7 +16168,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(last.show['names'], ['Rita'])
     # Nor is where it was, or what was on the table.
     page = self.ad(last)
-    self.assertNotIn('Kalamaria', page)
+    self.assertNotIn('Kitchen', page)
     self.assertNotIn('20', re.sub(r'20\d\d|/[^"]*"', '', page))
 
   def test_the_ads_take_turns(self):
