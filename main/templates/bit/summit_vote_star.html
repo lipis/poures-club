@@ -18,7 +18,14 @@
       # else
         <p>{{_('Αν δεν έρθει, δεν γίνεται summit. Το όχι είναι βέτο, σε πόλεις και ημερομηνίες, και στην ισοπαλία κρίνει το ναι.')}}</p>
       # endif
-      # if vote.can_decide and not vote.is_star and not (vote.cities.final and vote.dates.final)
+      # set over = vote.cities.final and vote.dates.final
+      # if vote.is_star and not over
+        <form method="POST" action="{{url_for('summit_vote_leave')}}">
+          {{form.csrf_token}}
+          <button>{{_('Βγάλε με από την ψηφοφορία')}}</button>
+        </form>
+        <small>{{_('χωρίς ερωτήσεις')}}</small>
+      # elif vote.can_decide and not over
         # if silent
           ## The words and the link are ready, for a phone that hears nothing from us.
           # set chat = star.whatsapp_url() if current_user.user_db.sees_phone_of(star) else ''
@@ -39,6 +46,9 @@
     {{form.csrf_token}}
     <h2><span class="bi bi-star-fill" aria-hidden="true"></span> {{_('Ποιος είναι ο guest star αυτή τη φορά;')}}</h2>
     <p>{{_('Ψηφίζει μαζί με τους ιδρυτές και το όχι είναι βέτο.')}}</p>
+    # if declined
+      <p><b>{{_('{name}: όχι αυτή τη φορά.', name=name_of(declined))}}</b></p>
+    # endif
     <div>
       <select class="form-control" name="user_id" required aria-label="{{_('Ποιον καλείς;')}}">
         <option value="">{{_('Ποιον καλείς;')}}</option>

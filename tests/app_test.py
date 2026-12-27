@@ -21089,6 +21089,52 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     self.assertNotIn('https://wa.me/', self.client.get('/summits/vote/').text)
 
+  def test_the_guest_star_leaves_the_vote_with_no_questions(self):
+    self.vote_with_a_guest_star()
+    leave = '/summits/vote/star/leave/'
+
+    def says(user_db):
+      """What the page tells them, None if it isn't there for them."""
+      self.login(user_db)
+      answer = self.client.get('/summits/vote/')
+      return answer.text if answer.status_code == 200 else None
+
+    self.client.post('/summits/vote/', data={'city': 'zagreb'})
+    self.assertEqual(self.client.post(leave).status_code, 404)  # not the guest star
+    self.assertIn('Βγάλε με από την ψηφοφορία', says(self.bob))
+    self.client.post('/summits/vote/', data={'city': 'zagreb', 'veto': '1'})
+    self.assertIn('Δύσκολα θα περάσει.', says(self.alice))
+
+    self.login(self.bob)
+    self.assertEqual(self.client.post(leave).location, '/')
+    page = self.client.get('/').text
+    self.assertIn('Βγήκες από την ψηφοφορία.', page)
+    self.assertNotIn('/summits/vote/"', page)
+    undo = re.search(r'action="/summits/vote/star/leave/([^"]+)"', page)[1]
+    self.client.post(leave)  # a tap that arrives twice
+    self.assertNotIn('Βγήκες από την ψηφοφορία.', self.client.get('/').text)
+    # The veto is gone with them. Nobody hears of it, and only an admin sees why.
+    self.assertIsNone(says(self.bob))
+    for word in ('Bob', 'Δύσκολα θα περάσει.'):
+      self.assertNotIn(word, says(self.alice))
+    self.assertIn('Bob: όχι αυτή τη φορά.', says(self.admin))
+    self.run_tasks()
+    self.assertEqual(self.heard, [])
+
+    # What they had said comes back with them, until somebody else is picked.
+    self.login(self.bob)
+    self.client.post(leave + undo)
+    self.assertIn('Κρατάς το βέτο', says(self.bob))
+    self.assertIn('Δύσκολα θα περάσει.', says(self.alice))
+    self.login(self.bob)
+    self.client.post(leave)
+    self.login(self.admin)
+    self.client.post('/summits/vote/star/', data={'user_id': self.carol.key.id()})
+    self.client.post('/summits/vote/star/')
+    self.assertNotIn('όχι αυτή τη φορά', says(self.admin))
+    self.login(self.bob)
+    self.assertEqual(self.client.post(leave + undo).status_code, 404)
+
   def test_the_summit_vote_leaves_out_where_we_have_been(self):
     self.vote_open_for(9)
     self.add_summits()

@@ -11,6 +11,7 @@ class SummitBallot(model.Base):
   cities = ndb.StringProperty(repeated=True)  # summit_cities.CITIES
   star_key = ndb.KeyProperty(kind=model.User)  # the guest star
   invited = ndb.DateTimeProperty()  # when the guest star was
+  declined_key = ndb.KeyProperty(kind=model.User)  # who said no, until there is another
   city = ndb.StringProperty()  # the final one
   weekend = ndb.StringProperty()  # the final one's Thursday, 2030-05-02
 

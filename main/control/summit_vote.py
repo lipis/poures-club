@@ -18,7 +18,9 @@ The guest star is somebody else every time. An admin picks them on the page, and
 is no summit without them: their no, to a city or to a weekend, is a veto. The others
 can still vote for it, but it is never ahead, and a tie goes to what the guest star
 wants. They hear of it after invites.QUIET, so that a slip is taken back and nobody
-knows; for a link sent by hand the page opens at once.
+knows; for a link sent by hand the page opens at once. They can leave with one tap, no
+questions asked: what they had said no longer counts and nobody hears of it. Only the
+admins see it on the page, where they can pick somebody else.
 
 Each vote closes after LAST_DAY, unless it is a tie: then it goes on until
 somebody changes their mind. But the votes only advise. Any admin, a voter or not, has
@@ -70,10 +72,13 @@ def here(user_dbs):
   return [db for db in people(user_dbs) if db.active]
 
 
+def member(key):
+  return next(iter(here([key.get()])), None) if key else None
+
+
 def guest_star():
   """Whoever holds the veto this time, None until somebody is picked."""
-  key = ballot().star_key
-  return next(iter(here([key.get()])), None) if key else None
+  return member(ballot().star_key)
 
 
 def can_vote(user_db):
@@ -88,6 +93,11 @@ def is_admin(user_db):
 
 def can_see(user_db):
   return is_admin(user_db) or can_vote(user_db)
+
+
+def is_or_was_star(user_db):
+  """The guest star, or whoever said no while there is no other."""
+  return bool(user_db) and user_db.key in (ballot().star_key, ballot().declined_key)
 
 
 def leaves():
@@ -317,6 +327,7 @@ def summit_vote():
     form=SummitTapForm(),
     sees_all=can_read(me),
     stars=stars() if vote['can_decide'] and not star else [],
+    declined=member(ballot().declined_key),
     leaves=slam_store.to_local(leaves()),
     silent=owes(star, vote['cities'], vote['dates']),
     deaf=vote['can_decide'] and not push.has_devices(star),
@@ -465,13 +476,29 @@ def summit_vote_star():
     flask.abort(400)
   star_key = ndb.Key(model.User, user_id)
   if flask.request.values.get('undo'):
-    change_ballot(star_key=star_key)
+    change_ballot(star_key=star_key, declined_key=None)
     return flask.redirect(back)
   invited = datetime.datetime.utcnow()
-  change_ballot(star_key=star_key, invited=invited)
+  change_ballot(star_key=star_key, invited=invited, declined_key=None)
   wait = (invites.QUIET + invites.SLACK).total_seconds()
   deferred.defer(invite_star, user_id, invited.isoformat(), _countdown=int(wait))
   return flask.redirect(back)
+
+
+@app.route('/summits/vote/star/leave/', methods=['POST'])
+@only_for(is_or_was_star)
+def summit_vote_leave():
+  """The guest star says no, or takes that back."""
+  tapped()
+  me = auth.current_user_db()
+  if flask.request.values.get('undo'):
+    change_ballot(star_key=me.key, declined_key=None)
+    return flask.redirect(flask.url_for('summit_vote'))
+  if me == guest_star():
+    change_ballot(star_key=None, declined_key=me.key)
+    undo = flask.url_for('summit_vote_leave', undo=1)
+    util.flash_undo(_('Βγήκες από την ψηφοφορία.'), _('Αναίρεση'), undo)
+  return flask.redirect(flask.url_for('welcome'))
 
 
 def invite_star(user_id, invited):
