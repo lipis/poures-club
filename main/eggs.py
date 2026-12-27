@@ -111,9 +111,9 @@ def count(user_db):
 
 
 # The personal pages (secret_pages.py) are eggs of their own kind: three taps on the
-# photo of a member on their profile open theirs, if they have opened it to others
-# (Lipis, 2026-12-27). They have their own count, as there are more of them all the
-# time and a closed one can't be found, so 'all of them' stays as it is without them.
+# photo of a member on their profile open theirs, if they have made it public (Lipis,
+# 2026-12-27). They have their own count, as there are more of them all the time and a
+# private one can't be found, so 'all of them' stays as it is without them.
 PAGE = 'page:'
 RUNS = 'runs'  # /42195/, which the sub-3 opens too
 

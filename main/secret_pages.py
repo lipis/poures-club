@@ -11,13 +11,14 @@ code, there is no such page.
 An address always has a dash in it, and a username never does, so it can't be the
 page of a member.
 
-A page starts closed: only the one it is about and the one who made it see it, the
-other admins neither. Whoever it is about opens it to all who have the address with
-one tap on Share, and can close it again (model/secret_page.py).
+Every page starts private: only the one it is about and the one who made it see it, the
+other admins neither. Whoever it is about has one switch on top of it that makes it
+public, and private again (Lipis, 2026-12-27; `open` in model/secret_page.py). A public one
+is there for everybody, and only the profile of its member leads to it (own_pages.py).
 
-Whoever made it can also send a closed one to somebody (Lipis, 2026-12-27). That link
-has a seal behind the words, like /sleepy-potato-k3v9qm2x/, and opens the page for
-whoever has it, while it stays closed for the rest. The seal is worked out from the
+An admin who sees a private one can also send it to somebody (Lipis, 2026-12-27). That
+link has a seal behind the words, like /sleepy-potato-k3v9qm2x/, and opens the page for
+whoever has it, while it stays private for the rest. The seal is worked out from the
 words, so another address takes back every link that was sent.
 
 A new page needs its line in PAGES, its routes under /@<key>/, a line in own_pages.py,
@@ -102,7 +103,7 @@ def some_words(count):
 
 
 def sealed(secret, part, words):
-  """The words of an address and a seal, for a link that opens a closed page. part: how
+  """The words of an address and a seal, for a link that opens a private page. part: how
   the addresses that it opens start in the code, like /@road/."""
   number, letters = _number(secret, 'seal:%s:%s' % (part, words)), ''
   for _ in range(SEAL_LETTERS):
@@ -116,11 +117,11 @@ def is_about(key, user_db):
 
 
 def always_sees(key, user_db):
-  """Whether they see the page also while it is closed."""
+  """Whether they see the page also while it is private."""
   return is_about(key, user_db) or my_runs.is_owner(user_db)
 
 
-def may_share(key, user_db):
-  """Who opens the page and closes it: whoever it is about. Without an account they
-  can't, so whoever made it does."""
+def has_switch(key, user_db):
+  """Who makes the page public, and private again: whoever it is about. Without an account
+  they can't, so whoever made it does."""
   return is_about(key, user_db) or (not PAGES[key] and my_runs.is_owner(user_db))

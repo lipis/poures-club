@@ -1,9 +1,9 @@
-"""The addresses of the personal pages (secret_pages.py), who gets in, the tap that opens
-or closes one, the link that an admin sends, and the form that gives a page another
+"""The addresses of the personal pages (secret_pages.py), who gets in, the switch that
+makes one public, the link that an admin sends, and the form that gives a page another
 address. In the code they are under /@<key>/; here that becomes their words in every
 url_for(), and their words become that in every request.
 
-The link to a closed page has a seal behind the words. Whoever comes with one gets it in
+The link to a private page has a seal behind the words. Whoever comes with one gets it in
 all the addresses of the page too, its pictures and what a chat reads of it, so nobody has
 to be remembered. It opens what the admin had in front of them and what is under it in the
 code, only to look at. Whoever may be there anyway is sent to the address without it."""
@@ -60,7 +60,7 @@ def key_in(address):
   return key if key in secret_pages.PAGES else None
 
 
-# The parts of a page that some more people see, also while it is closed: {how their
+# The parts of a page that some more people see, also while it is private: {how their
 # addresses start in the code: whether somebody does}. See control/band.py.
 ALSO = {}
 
@@ -138,8 +138,16 @@ def key_of(endpoint):
 
 
 def is_open(key):
+  """Whether the page is public."""
   page_db = model.SecretPage.get_by_id(key)
   return bool(page_db and page_db.open)
+
+
+def is_public(endpoint):
+  """Whether an endpoint is a public page. What is under one is as open, but no profile
+  leads there (the bus of control/band.py)."""
+  key = key_of(endpoint)
+  return bool(key) and endpoint == endpoint_of(key) and is_open(key)
 
 
 def may_see(address, user_db):
@@ -179,7 +187,8 @@ def only_who_may():
 
 @app.after_request
 def never_shared_copies(response):
-  """No cache on the way keeps a page or its pictures: they would outlive its closing."""
+  """No cache on the way keeps a page or its pictures: they would still be there once it
+  is private again."""
   if key_of(flask.request.endpoint):
     response.cache_control.public = None
     response.cache_control.private = True
@@ -187,8 +196,7 @@ def never_shared_copies(response):
 
 
 class TapForm(flask_wtf.FlaskForm):
-  """Only for the CSRF token. It outlasts a page left open for days: Share sends the
-  link either way, so the page has to open too."""
+  """Only for the CSRF token. It outlasts a page left open for days."""
 
   class Meta:
     csrf_time_limit = 7 * 24 * 60 * 60  # seconds
@@ -203,49 +211,46 @@ def bar():
     return None
   return {
     'key': key,
-    'open': is_open(key),
-    'mine': secret_pages.may_share(key, me),
+    'public': is_open(key),
+    'switch': secret_pages.has_switch(key, me),
     'alone': not secret_pages.PAGES[key],  # it is about somebody without an account
     'form': TapForm(),
   }
 
 
-def is_closed_page():
-  """Whether this is a page whose address leads nowhere for the others."""
+def is_private_page():
+  """Whether this is a private page, whose address leads nowhere for the others."""
   key = key_of(flask.request.endpoint)
   return bool(key) and not is_open(key)
 
 
 def link_to(endpoint, user_db):
   """The link to a personal page that an admin sends to whoever they want: with a seal
-  while it is closed. Of one about themselves there is none then, because their own Share
-  opens it (macro/secret.html)."""
+  while it is private."""
   key = key_of(endpoint)
   if not key or not user_db or not user_db.admin or not may_open(endpoint, user_db):
     return ''
   words, part = words_of(key), rule_of(endpoint)
   if not is_open(key):
-    if secret_pages.is_about(key, user_db):
-      return ''
     words = sealed_words(part)
   return '%s/%s/%s' % (util.site_root(), words, part[len('%s%s/' % (INNER, key)) :])
 
 
 app.jinja_env.globals['secret_bar'] = bar
-app.jinja_env.globals['secret_closed'] = is_closed_page
+app.jinja_env.globals['secret_private'] = is_private_page
 app.jinja_env.globals['secret_link'] = lambda: link_to(flask.request.endpoint, viewer())
 
 
 @app.route('/profile/page/<any(%s):key>/' % ', '.join(secret_pages.PAGES), methods=['POST'])
 @auth.login_required
 def secret_page_save(key):
-  """Opens the page or closes it. Only whoever it is about, see may_share()."""
-  if not secret_pages.may_share(key, auth.current_user_db()):
+  """The switch of the page: public or private."""
+  if not secret_pages.has_switch(key, auth.current_user_db()):
     flask.abort(404)
   if not TapForm().validate_on_submit():
     flask.abort(400)
   save(key, open=flask.request.form.get('open') == '1')
-  return '', 204
+  return flask.redirect(flask.url_for(endpoint_of(key)))
 
 
 @ndb.transactional
@@ -286,8 +291,8 @@ def secret_page_move(key):
 # The easter egg: three taps on the photo of a member
 ###############################################################################
 def egg_pages():
-  """{key: the username} of the pages an egg opens right now: the open ones, and
-  /42195/, which always is."""
+  """{key: the username} of the pages an egg opens right now: the public ones, and
+  /42195/, which has no switch."""
   pages = {eggs.RUNS: my_runs.OWNER}
   pages.update((key, name) for key, name in secret_pages.PAGES.items() if is_open(key))
   return pages

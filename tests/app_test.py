@@ -3099,16 +3099,25 @@ class AppTest(unittest.TestCase):
       return next((one for one in card if 'href="%s"' % self.at('road') in one), '')
 
     names = maker.nickname, rider.nickname
-    who = 'Only {1}, you and whoever you send it to, until {1} shares it'.format(*names)
+    who = 'Only {1}, you and whoever was sent a link, until {1} makes it public<'.format(*names)
     self.assertIn(who, about_road(maker))
-    who = 'Only {0}, you and whoever {0} sends it to, until you share it'.format(*names)
+    who = 'Only {}, you and whoever was sent a link, until you make it public<'.format(*names)
     self.assertIn(who, about_road(rider))
     self.assertEqual(about_road(self.admin), '')
     self.share('road')
     for user_db in (maker, rider, self.admin):
       card = about_road(user_db)
+      self.assertIn('Public, on the profile of %s<' % names[1], card)
       self.assertIn('Also from three taps on the photo of %s<' % names[1], card)
-      self.assertNotIn('Only', card)
+      self.assertNotIn('bi-lock', card)
+    # The one about somebody without an account is their maker's to open.
+    self.login(maker)
+    page = lambda: self.client.get('/admin/hidden/').get_data(as_text=True)
+    self.assertIn('Only you and whoever was sent a link, until you make it public<', page())
+    self.share('band')
+    self.assertIn('Public, for whoever has the address<', page())
+    # And their own has no switch, only the egg.
+    self.assertIn('Also from three taps on the photo of %s' % names[0], page())
     # Without its member there is no page either.
     rider.active = False
     rider.put()
@@ -3128,19 +3137,17 @@ class AppTest(unittest.TestCase):
     self.login(maker)
     self.assertIn(self.at('band') + 'bus/', self.hidden_links())  # leads to its form
 
-  def test_no_hidden_page_is_forgotten(self):
-    """A page that a member of every club doesn't get to from the homepage, one link after
-    the other, has to be in Admin > Hidden pages (control/hidden_page.py)."""
+  def walk(self):
+    """{the rule of a page: (its address, what it says)} for one page of each kind that a
+    member of every club gets to from the homepage, one link after the other."""
     import html
 
     import flask
 
     import clubs
 
-    maker, _private = self.private_pages()
     self.alice.clubs = [key for key, *_more in clubs.CLUBS]
     self.alice.put()
-    self.submit(maker, self.alice, self.bob, 2, 1, day=date(2025, 5, 4))  # a year to look back at
 
     def rule_of(path):
       with self.app.test_request_context(path):
@@ -3148,19 +3155,29 @@ class AppTest(unittest.TestCase):
 
     self.login(self.alice)
     # Not to be opened: they sign out, or change the language.
-    found, todo = {'/signout/', '/lang/<code>/'}, ['/']
+    found, todo = {'/signout/': ('', ''), '/lang/<code>/': ('', '')}, ['/']
     while todo:
       path = todo.pop()
       rule = rule_of(path)
       if not rule or rule.rule in found:
         continue
-      found.add(rule.rule)
       response = self.client.get(path)
+      text = response.get_data(as_text=True) if response.mimetype == 'text/html' else ''
+      found[rule.rule] = path, text
       if response.location:
         todo.append(response.location)
-      elif response.mimetype == 'text/html':
-        links = re.findall(r'href="(/[^"#]*)', response.get_data(as_text=True))
-        todo += [html.unescape(link) for link in links]
+      else:
+        todo += [html.unescape(link) for link in re.findall(r'href="(/[^"#]*)', text)]
+    return found
+
+  def test_no_hidden_page_is_forgotten(self):
+    """A page that nobody gets to by walking around the site has to be in Admin > Hidden
+    pages (control/hidden_page.py)."""
+    import flask
+
+    maker, _private = self.private_pages()
+    self.submit(maker, self.alice, self.bob, 2, 1, day=date(2025, 5, 4))  # a year to look back at
+    found = self.walk()
 
     self.login(maker)
     listed, forgotten = self.hidden_links(), set()
@@ -3619,7 +3636,7 @@ class AppTest(unittest.TestCase):
     names += [key.id() for key in self.model.RunFilmPart.query().fetch(keys_only=True)]
     return sorted(name for name in names if str(name).startswith('road-'))
 
-  def test_own_page_is_on_the_profile_for_its_member_and_the_admins(self):
+  def test_who_finds_an_own_page_on_the_profile(self):
     import flask
     import control.secret_page
     import my_runs
@@ -3627,32 +3644,56 @@ class AppTest(unittest.TestCase):
     import secret_pages
 
     owners = {name: self.make_user(name, admin=True) for name in own_pages.PAGES}
+    alone, everybody = 'Οι άλλοι δεν τη βλέπουν εδώ.', 'Τη βλέπουν όλοι.'
     for username, own in ((name, own) for name, some in own_pages.PAGES.items() for own in some):
       with self.app.test_request_context():
         page = flask.url_for(own)
       key = control.secret_page.key_of(own)
-      for opened in (False, True) if key else (True,):
+      for public in (False, True) if key else (None,):
         if key:
-          self.share(key, opened)
+          self.share(key, public)
         for user_db in (None, self.alice, self.admin, *owners.values()):
           self.client.get('/signout/')
           if user_db:
             self.login(user_db)
           html = self.client.get('/%s/' % username).get_data(as_text=True)
-          # A closed one only to who sees it anyway: the other admins don't hear of it.
-          may = user_db and user_db.admin
-          if not opened:
-            may = user_db and user_db.username in (username, my_runs.OWNER)
+          mine = bool(user_db) and user_db.username == username
           if own in own_pages.UNTOLD:
-            may = user_db and user_db.username == username
-          seen = self.assertIn if may else self.assertNotIn
-          seen('class="own-page" href="%s"' % page, html)
-          if not may:
-            self.assertNotIn(page, html)
+            may = mine
+          elif public:
+            may = True
+          elif public is None:  # without a switch
+            may = bool(user_db) and user_db.admin
+          else:  # the other admins don't hear of it
+            may = mine or user_db == owners[my_runs.OWNER]
+          with self.subTest(own=own, public=public, who=user_db and user_db.username):
+            seen = re.search(r'class="own-page" href="%s">(.*?)</a>' % page, html, re.S)
+            self.assertEqual(bool(seen), may)
+            if not may:
+              self.assertNotIn(page, html)
+              continue
+            told = public and own not in own_pages.UNTOLD
+            self.assertEqual(alone in seen[1], not told)
+            self.assertEqual(everybody in seen[1], bool(told and mine))
     self.assertLessEqual(set(secret_pages.PAGES.values()) - {None}, set(owners))
     # Whoever has no page yet sees nothing about it.
     self.login(self.alice)
     self.assertNotIn('own-page', self.client.get('/alice/').get_data(as_text=True))
+
+  def test_a_public_page_is_only_on_the_profile_of_its_member(self):
+    """Nothing else on the site says where it is."""
+    import secret_pages
+
+    self.fill_the_pages()
+    addresses = {self.at(key): name for key, name in secret_pages.PAGES.items()}
+    for key in secret_pages.PAGES:
+      self.share(key)
+    seen = [*self.walk().values(), ('/sitemap.xml', self.client.get('/sitemap.xml').text)]
+    self.assertGreater(len(seen), 30)
+    for path, text in seen:
+      for page, name in addresses.items():
+        if not path.startswith(page) and path != '/%s/' % name:
+          self.assertNotIn(page, text, path)
 
   def test_secret_words(self):
     import control.secret_page
@@ -3687,7 +3728,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(util.to_username('some-potato@example.com'.split('@')[0]), 'some.potato')
     self.assertIsNone(control.secret_page.key_of('welcome'))
 
-  def test_sharing_a_secret_page(self):
+  def test_a_member_makes_their_page_public(self):
     from unittest import mock
 
     import my_runs
@@ -3708,7 +3749,7 @@ class AppTest(unittest.TestCase):
         self.login(user_db)
       return self.client.get(url).status_code
 
-    # Closed: the two of them only. The address as it is in the code is nobody's.
+    # Private: the two of them only. The address as it is in the code is nobody's.
     for user_db in (None, self.alice, self.admin):
       for url in everything:
         self.assertEqual(status(user_db, url), 404, url)
@@ -3722,45 +3763,55 @@ class AppTest(unittest.TestCase):
     for other in (page.upper(), page + '/', '/' + page):
       self.assertIn(status(rider, other), (200, 308), other)
 
-    # Only whoever it is about opens it, and closes it again.
+    # Only whoever it is about has the switch, to and fro.
     for user_db in (self.alice, self.admin, maker):
       self.login(user_db)
       self.assertEqual(self.client.post(save, data={'open': '1'}).status_code, 404)
     self.assertEqual(status(None), 404)
     self.login(maker)
     html = self.client.get(page).get_data(as_text=True)
-    self.assertIn('data-secret-page', html)
-    self.assertNotIn('data-secret-share', html)
+    self.assertIn('Ιδιωτική, μέχρι να την κάνει δημόσια', html)
+    self.assertNotIn('role="switch"', html)
     self.assertNotIn('story-box', html)  # its story has the address on it
     self.login(rider)
-    html = self.client.get(page).get_data(as_text=True)
-    self.assertIn('data-secret-share', html)
-    self.assertNotIn('data-secret-close', html)
-    self.assertNotIn('story-box', html)
+
+    def flip():
+      """What the switch says, and then a tap on it."""
+      html = self.client.get(page).get_data(as_text=True)
+      [form] = re.findall(r'<form method="POST" action="%s".*?</form>' % save, html, re.S)
+      name, value = re.search(r'name="(\w+)" value="(\w+)" role="switch"', form).groups()
+      response = self.client.post(save, data={name: value})
+      self.assertEqual((response.status_code, response.location), (302, page))
+      return re.search('aria-checked="([a-z]+)"', form)[1], 'story-box' in html
+
     with mock.patch.dict(self.app.config, WTF_CSRF_ENABLED=True):
       self.assertEqual(self.client.post(save, data={'open': '1'}).status_code, 400)
-    self.assertEqual(self.client.post(save, data={'open': '1'}).status_code, 204)
-    html = self.client.get(page).get_data(as_text=True)
-    self.assertIn('data-secret-close', html)
-    self.assertIn('story-box', html)
+    self.assertEqual(status(None), 404)
+    self.login(rider)
+    self.assertEqual(flip(), ('false', False))
+    self.assertIn('Δημόσια: την ανοίγει όποιος θέλει.', self.client.get(page).text)
     for user_db in (None, self.alice, self.admin):
       for url in everything:
         self.assertEqual(status(user_db, url), 200, url)
         cached = self.client.get(url).headers['Cache-Control']
         self.assertIn('private', cached)
         self.assertNotIn('public', cached)
-      self.assertNotIn('data-secret-page', self.client.get(page).get_data(as_text=True))
+      self.assertNotIn('secret-bar', self.client.get(page).get_data(as_text=True))
     # What a chat finds has the address of the page, never the one in the code.
     self.assertNotIn('/@', self.client.get(page).get_data(as_text=True))
     self.assertIn('og:url" content="http://localhost%s"' % page, self.client.get(page).text)
+    self.login(maker)
+    html = self.client.get(page).get_data(as_text=True)
+    self.assertIn('Δημόσια: την έβαλε στο προφίλ', html)
+    self.assertNotIn('role="switch"', html)
     self.login(rider)
-    self.assertEqual(self.client.post(save, data={'open': '0'}).status_code, 204)
+    self.assertEqual(flip(), ('true', True))
     self.assertEqual(status(None), 404)
 
-    # Without an account whoever made it shares it.
+    # Without an account whoever made it has the switch.
     with mock.patch.dict(secret_pages.PAGES, {'road': None}):
-      self.assertTrue(secret_pages.may_share('road', maker))
-      self.assertFalse(secret_pages.may_share('road', rider))
+      self.assertTrue(secret_pages.has_switch('road', maker))
+      self.assertFalse(secret_pages.has_switch('road', rider))
       self.assertFalse(secret_pages.is_about('road', None))
 
   def test_an_admin_changes_a_secret_address(self):
@@ -3816,14 +3867,15 @@ class AppTest(unittest.TestCase):
         self.assertEqual(status(old + file), 404, file)
     self.assertIn('href="/fluffy-moose/"', self.client.get('/%s/' % road.RIDER).text)
 
-    # Still closed, and Share leaves the address as it is.
+    # Still private, and the switch leaves the address as it is.
     self.login(self.admin)
     self.assertEqual(status('/fluffy-moose/'), 404)
     self.login(rider)
-    self.assertEqual(self.client.post('/profile/page/road/', data={'open': '1'}).status_code, 204)
+    response = self.client.post('/profile/page/road/', data={'open': '1'})
+    self.assertEqual(response.location, '/fluffy-moose/')
     self.login(self.admin)
     self.assertEqual(status('/fluffy-moose/'), 200)
-    # Open, it is any admin's to change, and it stays open. Greek will do too.
+    # Public, it is any admin's to change, and it stays public. Greek will do too.
     self.assertIn('/patata-me-lemoni/', change('Πατάτα με λεμόνι'))
     self.client.get('/signout/')
     self.assertEqual(status('/patata-me-lemoni/'), 200)
@@ -3871,8 +3923,8 @@ class AppTest(unittest.TestCase):
       self.login(user_db)
       yield user_db.username
 
-  def test_an_admin_sends_a_closed_page(self):
-    """Whoever gets the link sees all of that page, and a chat its picture. It stays closed
+  def test_an_admin_sends_a_private_page(self):
+    """Whoever gets the link sees all of that page, and a chat its picture. It stays private
     for the rest."""
     import html
     from unittest import mock
@@ -3910,8 +3962,8 @@ class AppTest(unittest.TestCase):
             if not response.mimetype.startswith('image/'):
               for other in (plain, '/@'):
                 self.assertNotIn(other, response.get_data(as_text=True), url)
-          # It is theirs to look at: they don't open it, fill it or send it on.
-          for tap in ('data-secret-page', 'data-share-link', 'data-share-page', 'type="file"'):
+          # It is theirs to look at: they don't make it public, fill it or send it on.
+          for tap in ('secret-bar', 'data-share-link', 'data-share-page', 'type="file"'):
             self.assertNotIn(tap, page)
           self.assertEqual(self.client.post(link).status_code, 404)
     # A picture to post has the address of the page on it, not the link to it.
@@ -3986,7 +4038,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get(bus).location, self.at('band') + 'bus/')
     self.assertEqual(self.client.get(links['band'] + 'bus/').status_code, 200)
 
-    # Once it is open, so is everybody, and the links that were sent still lead there.
+    # Once it is public, so is everybody, and the links that were sent still lead there.
     self.share('road')
     for who in self.as_everybody_else():
       self.assertEqual(self.client.get(link).location, page, who)
@@ -4032,17 +4084,16 @@ class AppTest(unittest.TestCase):
     self.assertEqual(share_of(maker, self.at('band') + 'bus/'), sent['Inside the bus'])
     self.assertEqual(share_of(maker, '/42195/'), '/42195/')
     self.assertEqual(share_of(maker, '/'), '/')
-    # Their own opens with the Share on top of it, and another admin doesn't hear of it.
-    self.assertIsNone(share_of(rider, page))
-    self.assertIn('data-secret-share', self.client.get(page).text)
-    for user_db in (rider, self.admin):
+    # So does an admin it is about, and the other admins don't hear of it.
+    self.assertEqual(share_of(rider, page), link)
+    for user_db, theirs in ((rider, {'road': link}), (self.admin, {})):
       self.login(user_db)
       sent = self.sent_links()
-      self.assertEqual(self.links_to_the_pages(), {})
+      self.assertEqual(self.links_to_the_pages(), theirs)
       self.assertRegex(sent['Inside the bus'], '^%s-[a-z2-9]{8}/bus/$' % self.at('band')[:-1])
       self.assertEqual(share_of(user_db, sent['Inside the bus']), None)
 
-    # Open, its address does for everybody.
+    # Public, its address does for everybody.
     self.share('road')
     for user_db in (maker, rider, self.admin):
       self.assertEqual(share_of(user_db, page), page)
@@ -4098,7 +4149,7 @@ class AppTest(unittest.TestCase):
     tap = lambda user_db: self.client.post('/profile/photo/%s/' % user_db.username).json
 
     self.assertIn('data-photo', self.client.get('/%s/' % road.RIDER).get_data(as_text=True))
-    # Nothing for a closed page, for who sees it too, nor for whoever has none.
+    # Nothing for a private page, for who sees it too, nor for whoever has none.
     for user_db in (None, self.alice, maker, rider):
       if user_db:
         self.login(user_db)
@@ -4126,7 +4177,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/admin/eggs/').get_data(as_text=True)
     self.assertIn('0 of %d, 1 of 2 pages' % len(eggs.EGGS), page)
     self.assertIn('1 of %d, 1 of 2 pages' % len(eggs.EGGS), page)
-    self.assertNotIn('Closed', page)
+    self.assertNotIn('Private:', page)
     self.login(maker)
     self.assertNotIn(self.at('road'), self.client.get('/potato/').get_data(as_text=True))
     tap(rider)
@@ -4134,7 +4185,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('Βρήκες 1 από τις 2', page)
     self.assertIn(self.at('road'), page)
 
-    # Closed again, it leads nowhere and the other admins don't hear of it.
+    # Private again, it leads nowhere and the other admins don't hear of it.
     self.share('road', False)
     self.login(self.alice)
     self.assertEqual(tap(rider), {})
@@ -4142,7 +4193,7 @@ class AppTest(unittest.TestCase):
     self.assertNotIn(self.at('road'), self.client.get('/potato/').get_data(as_text=True))
     self.assertIn('of 1 pages', self.client.get('/admin/eggs/').get_data(as_text=True))
     self.login(maker)
-    self.assertIn('Closed', self.client.get('/admin/eggs/').get_data(as_text=True))
+    self.assertIn('Private:', self.client.get('/admin/eggs/').get_data(as_text=True))
     self.eggs_for_admins_only()
     self.login(self.alice)
     self.assertEqual(self.client.post('/profile/photo/lipis/').status_code, 404)
@@ -5173,26 +5224,26 @@ class AppTest(unittest.TestCase):
       for part in (url, share, cover):
         self.assertEqual(self.client.get(part).status_code, 404)
 
-    # It is about somebody without an account, so nobody else opens it. Then they see all
-    # of it, but only its maker can change it.
+    # It is about somebody without an account, so its maker has the switch. Then all see
+    # all of it, but only its maker can change it.
     save = '/profile/page/band/'
     for user_db in (self.alice, self.admin):
       self.login(user_db)
       self.assertEqual(self.client.post(save, data={'open': '1'}).status_code, 404)
     self.login(maker)
-    self.assertIn('Closed: only you see it, and whoever gets a link from you.', page)
-    self.assertNotIn('data-secret-share', page)  # the link does, and leaves it closed
-    self.assertEqual(self.client.post(save, data={'open': '1'}).status_code, 204)
+    self.assertIn('Private: only you see it, and whoever gets a link from you.', page)
+    self.assertIn('name="open" value="1" role="switch" aria-checked="false"', page)
+    self.assertEqual(self.client.post(save, data={'open': '1'}).location, url)
     page = self.client.get(url).get_data(as_text=True)
-    self.assertIn('data-secret-share', page)
-    self.assertIn('data-secret-close', page)
+    self.assertIn('Public: whoever has the address can open it.', page)
+    self.assertIn('name="open" value="0" role="switch" aria-checked="true"', page)
     for user_db in (None, self.alice, self.admin):
       self.client.get('/signout/')
       if user_db:
         self.login(user_db)
         self.assertEqual(self.put_band(self.band_file()).status_code, 404)
       page = self.client.get(url).get_data(as_text=True)
-      for hidden in ('name="band"', 'data-secret-page', 'Lipis', '/@'):
+      for hidden in ('name="band"', 'secret-bar', 'Lipis', '/@'):
         self.assertNotIn(hidden, page)
       for part in (share, cover):
         self.assertEqual(self.client.get(part).status_code, 200)
@@ -5232,7 +5283,7 @@ class AppTest(unittest.TestCase):
       self.assertNotIn('Lipis', page[page.index('class="footer"') :])
       # The admins see the bus, not the page of the band.
       self.assertEqual('href="%s"' % stage in page, user_db == maker)
-      self.assertNotIn('data-secret-page', page)  # nor whose page it is
+      self.assertNotIn('secret-bar', page)  # nor whose page it is
       for picture in (cover, stage + 'link.jpg'):
         status = 200 if user_db == maker else 404
         self.assertEqual(self.client.get(picture).status_code, status, picture)
