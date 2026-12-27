@@ -144,6 +144,13 @@ def full_and_thumb(raw):
   return full, _jpeg(thumb), image.size
 
 
+def smaller(raw, size):
+  """The same photo as a JPEG of so many pixels, on its long side."""
+  image = _open(raw)
+  image.thumbnail((size, size), Image.LANCZOS)
+  return _jpeg(image)
+
+
 SPOTS = 16  # across a photo and down it, for its look
 
 

@@ -447,6 +447,7 @@ class AppTest(unittest.TestCase):
 
   def test_the_full_list_follows_every_change(self):
     import match_cache
+    import match_photos
 
     def match(player1_db, player2_db, day):
       match_db = self.model.Match(
@@ -492,7 +493,7 @@ class AppTest(unittest.TestCase):
     match_cache._local.clear()
     self.assertEqual(full(), page)
 
-    # A new name, a match that goes and a member who goes all show at once.
+    # A new name, a photo, a match that goes and a member who goes all show at once.
     self.assertEqual(page.count('<span class="player">Bob</span>'), 66)
     bob = self.bob.key.get()
     bob.nickname = 'Bobby'
@@ -500,6 +501,11 @@ class AppTest(unittest.TestCase):
     page = full()
     self.assertEqual(page.count('<span class="player">Bobby</span>'), 66)
     self.assertNotIn('<span class="player">Bob</span>', page)
+    old = old_dbs[0].key.id()
+    match_photos.save(old, self.alice.key, (b'1', b'2', b'3'), (3, 2))
+    self.assertEqual(full().count('class="match-photos-small"'), 1)
+    match_photos.delete(match_photos.of(old_dbs[0]))
+    self.assertNotIn('class="match-photos-small"', full())
     old_dbs[-1].key.delete()
     self.assertEqual(full().count('class="match-card'), 95)
     bob.key.delete()
@@ -6239,6 +6245,273 @@ class AppTest(unittest.TestCase):
     ).key.id()
     _response, image = self.match_story(friendly_id)
     self.assertEqual(image.convert('RGB').getpixel((4, 0)), match_story.SURFACES['grass'][1])
+
+  def photographed(self, *pairs, day=None):
+    """The ids of new matches, each won by the first of the two."""
+    ids = []
+    for winner_db, loser_db in pairs:
+      self.submit(winner_db, winner_db, loser_db, 2, 1, day=day)
+      ids.append(max(self.model.Match.query(), key=lambda match_db: match_db.created).key.id())
+    self.heard.clear()
+    return ids
+
+  def match_photos(self):
+    """How many are saved: (photos, images)."""
+    return self.model.MatchPhoto.query().count(), self.model.MatchImage.query().count()
+
+  def photos_of(self, match_id, path, size='thumb'):
+    """The addresses of a match's photos on a page. On its own page one by itself is full."""
+    return re.findall(r'src="(/match/%d/photo/[^"]+-%s.jpg)"' % (match_id, size), self.page(path))
+
+  def polaroids(self, match_id):
+    """What is written by hand on each photo of a match."""
+    page = self.page('/match/%d/' % match_id).split('class="match-photo-m')[0]
+    words = [part.split('</a>')[0] for part in page.split('class="polaroid-words">')[1:]]
+    return [re.sub(r'\s+', ' ', re.sub('<[^>]+>', '', text)).strip() for text in words]
+
+  def test_everyone_who_was_at_a_match_has_one_photo_of_it(self):
+    import io
+    from PIL import Image
+
+    google = GooglePhotos(self)
+    match_id, other = self.photographed((self.alice, self.bob), (self.carol, self.alice))
+    url, where = '/match/%d/' % match_id, 'match/%d' % match_id
+    missing, there, button = 'Λείπει η φωτογραφία σου', 'Ήσουν εκεί;', 'value="%s"' % where
+    guest = self.member_of('guest')
+
+    def see(user_db):
+      """(whether theirs is missing, whether it asks if they were there, the button)"""
+      if user_db:
+        self.login(user_db)
+      else:
+        self.client.get('/signout/')
+      page = self.page(url)
+      return missing in page, there in page, button in page
+
+    # The two may, and any member who was there. Whoever only signed in sees nothing of it.
+    for user_db, sees in (
+      (self.alice, (True, False, True)),
+      (self.bob, (True, False, True)),
+      (self.carol, (False, True, True)),
+      (self.admin, (False, True, True)),
+      (guest, (False, False, False)),
+      (None, (False, False, False)),
+    ):
+      self.assertEqual(see(user_db), sees)
+      if user_db:
+        self.assertEqual(google.ask(where).status_code, 302 if sees[2] else 404)
+
+    # One by itself has the score on it.
+    self.login(self.bob)
+    google.pick(where, {'a': self.jpeg()})
+    self.assertEqual(self.match_photos(), (1, 3))
+    self.assertEqual(self.polaroids(match_id), ['Alice 2–1 Bob Bob, από το γήπεδο'])
+    self.assertEqual(len(self.photos_of(match_id, url, 'full')), 1)
+    self.assertEqual(see(self.bob), (False, False, True))
+    self.assertEqual(see(self.alice), (True, False, True))
+
+    # Of more, the two players' come first, and everybody sees them all.
+    for user_db in (self.carol, self.alice, self.admin):
+      self.login(user_db)
+      google.pick(where, {'a': self.jpeg()})
+      self.assertEqual(see(user_db), (False, False, True))
+    self.assertEqual(self.match_photos(), (4, 12))
+    for user_db in (guest, None, self.bob):
+      see(user_db)
+      self.assertEqual(
+        self.polaroids(match_id),
+        [
+          'Alice από το γήπεδο',
+          'Bob από το γήπεδο',
+          'Carol από την εξέδρα',
+          'Admin από την εξέδρα',
+        ],
+      )
+    # Small in the lists, three of them at most: the homepage's, all the matches, and the
+    # ones of the same day.
+    for path in ('/', '/?all=1', '/match/%d/' % other):
+      self.assertEqual(len(self.photos_of(match_id, path, 'small')), 3, path)
+    before = self.photos_of(match_id, url)
+    for size, most in (('full', 1800), ('thumb', 720), ('small', 240)):
+      response = self.client.get(before[1].replace('thumb', size))
+      self.assertEqual((response.status_code, response.mimetype), (200, 'image/jpeg'))
+      self.assertIn('noindex', response.headers['X-Robots-Tag'])
+      self.assertIn('private', response.headers['Cache-Control'])
+      self.assertEqual(max(Image.open(io.BytesIO(response.data)).size), most)
+
+    # Only one each: another takes the place of their own, in every list too.
+    google.pick(where, {'b': self.jpeg(size=(600, 800))})
+    self.assertEqual(self.match_photos(), (4, 12))
+    now = self.photos_of(match_id, url)
+    self.assertEqual([one == two for one, two in zip(before, now)], [True, False, True, True])
+    for address, status in ((before[1], 404), (now[1], 200)):
+      for size in ('full', 'thumb', 'small'):
+        path = address.replace('thumb', size)
+        self.assertEqual(self.client.get(path).status_code, status)
+    self.assertEqual(
+      self.photos_of(match_id, '/', 'small'), [path.replace('thumb', 'small') for path in now[:3]]
+    )
+
+  def test_a_photo_of_a_match_goes_when_they_say_so(self):
+    google = GooglePhotos(self)
+    (match_id,) = self.photographed((self.alice, self.bob))
+    url, where = '/match/%d/' % match_id, 'match/%d' % match_id
+    for user_db in (self.alice, self.bob, self.carol):
+      self.login(user_db)
+      google.pick(where, {'a': self.jpeg()})
+    # Each has a button for their own, and an admin for them all.
+    delete = lambda: re.findall(r'action="(%sphoto/\w+/delete/)"' % url, self.page(url))
+    deletes = {}
+    for user_db, many in ((self.admin, 3), (self.alice, 1), (self.bob, 1), (self.carol, 1)):
+      self.login(user_db)
+      deletes[user_db.username] = delete()
+      self.assertEqual(len(deletes[user_db.username]), many)
+    self.client.get('/signout/')
+    self.assertEqual(delete(), [])
+    alices, bobs, carols = deletes['admin']
+    self.assertEqual((deletes['alice'], deletes['bob']), ([alices], [bobs]))
+    self.assertIn('/signin/', self.client.post(bobs).location)
+    self.login(self.alice)
+    self.assertEqual(self.client.get(alices).status_code, 405)
+    for path in (bobs, carols, url + 'photo/nothing/delete/', '/match/7/photo/x/delete/'):
+      self.assertEqual(self.client.post(path).status_code, 404)
+    self.assertEqual(self.match_photos(), (3, 9))
+    self.assertEqual(self.client.post(alices).location, url)
+    self.assertEqual(self.polaroids(match_id), ['Bob από το γήπεδο', 'Carol από την εξέδρα'])
+    self.assertIn('Λείπει η φωτογραφία σου', self.page(url))
+    self.login(self.admin)
+    self.client.post(carols)
+    self.assertEqual(self.polaroids(match_id), ['Alice 2–1 Bob Bob, από το γήπεδο'])
+    self.client.post(bobs)
+    self.assertEqual(self.match_photos(), (0, 0))
+    self.assertEqual(self.photos_of(match_id, '/', 'small'), [])
+
+  def test_the_photos_of_a_match_go_with_it(self):
+    google = GooglePhotos(self)
+    self.submit(self.carol, self.alice, self.bob, 1, 1, day=date.today() - timedelta(400))
+    match_id = self.model.Match.query().get().key.id()
+    # However old it is. A draw has no winner on it.
+    self.login(self.carol)
+    google.pick('match/%d' % match_id, {'a': self.jpeg()})
+    words = lambda: self.page('/match/%d/' % match_id).split('class="polaroid-words"')[1]
+    self.assertNotIn('is-winner', words().split('</b>')[0])
+    # They stay through a correction of the match, and go with it.
+    self.submit(self.admin, self.alice, self.bob, 2, 1, match_id=match_id)
+    self.assertIn('<span class=is-winner>Alice</span>', words().split('</b>')[0])
+    google.pick('match/%d' % match_id, {'a': self.jpeg()})
+    self.assertEqual(self.match_photos(), (2, 6))
+    self.client.post('/%d/delete/' % match_id)
+    self.assertIsNone(self.model.Match.get_by_id(match_id))
+    self.assertEqual(self.match_photos(), (0, 0))
+
+  def test_the_photos_of_a_deleted_member_go(self):
+    google = GooglePhotos(self)
+    played, watched = self.photographed((self.alice, self.bob), (self.alice, self.carol))
+    for user_db, match_id in (
+      (self.alice, played),
+      (self.carol, played),
+      (self.alice, watched),
+      (self.bob, watched),
+    ):
+      self.login(user_db)
+      google.pick('match/%d' % match_id, {'a': self.jpeg()})
+    self.assertEqual(self.match_photos(), (4, 12))
+    self.login(self.admin)
+    response = self.client.delete(
+      '/api/v1/admin/user/?user_keys=%s' % self.bob.key.urlsafe().decode()
+    )
+    self.assertEqual(response.status_code, 200)
+    # Their matches stay, but not with their face on them, nor what they added elsewhere.
+    self.assertEqual(self.model.Match.query().count(), 2)
+    self.assertEqual(self.polaroids(watched), ['Alice 2–1 Carol Alice, από το γήπεδο'])
+    self.assertEqual(self.match_photos(), (1, 3))
+
+  def test_the_homepage_reminds_each_player_of_their_photo(self):
+    google = GooglePhotos(self)
+    missing = 'class="match-photo-missing"'
+    old, recent, last = (
+      self.photographed((self.alice, self.bob), day=date.today() - timedelta(days))[0]
+      for days in (3, 2, 0)
+    )
+    # The last one first, one at a time, until their own is there. The old ones are left alone.
+    for user_db in (self.alice, self.bob):
+      self.login(user_db)
+      for match_id in (last, recent):
+        page = self.page('/')
+        self.assertEqual(page.count(missing), 1)
+        card = page.split(missing)[1].split('</form>')[0]
+        self.assertIn('value="match/%d"' % match_id, card)
+        # They pick it on the match's page, where it will be.
+        self.assertIn('name="next" value="/match/%d/#google-photos"' % match_id, card)
+        google.pick('match/%d' % match_id, {'a': self.jpeg()})
+      self.assertNotIn(missing, self.page('/'))
+      self.assertIn(missing, self.page('/match/%d/' % old))
+
+    # Only the two who played, not whoever logged it or watched.
+    self.submit(self.carol, self.alice, self.bob, 2, 1)
+    for user_db, sees in ((self.alice, True), (self.carol, False), (self.admin, False)):
+      self.login(user_db)
+      self.assertEqual(missing in self.page('/'), sees)
+    self.client.get('/signout/')
+    self.assertNotIn(missing, self.page('/'))
+    # And not where nobody could add one.
+    self.login(self.alice)
+    self.config.CONFIG_DB.google_client_id = ''
+    self.assertNotIn(missing, self.page('/'))
+    self.assertNotIn(missing, self.page('/match/%d/' % old))
+    self.login(self.carol)
+    self.assertNotIn('Ήσουν εκεί;', self.page('/match/%d/' % old))
+
+  def test_a_player_hears_once_that_their_photo_is_missing(self):
+    from unittest import mock
+    import slam_store
+
+    google = GooglePhotos(self)
+    job = '/admin/cron/match-photos/'
+    cron = lambda: self.client.get(job, headers={'X-Appengine-Cron': 'true'})
+    now = slam_store.today()
+    today = lambda days: mock.patch('slam_store.today', return_value=now + timedelta(days))
+
+    first, second, third = self.photographed(
+      (self.alice, self.bob), (self.carol, self.alice), (self.bob, self.carol)
+    )
+    # Logged now, played long ago: that one stays quiet.
+    self.photographed((self.bob, self.carol), day=date.today() - timedelta(30))
+    # Carol has added hers of both, Bob's is missing from the third. Alice's is from the
+    # stands there, and she still has the other two.
+    for user_db, match_id in ((self.carol, second), (self.carol, third), (self.alice, third)):
+      self.login(user_db)
+      google.pick('match/%d' % match_id, {'a': self.jpeg()})
+    self.heard.clear()
+    self.assertEqual(self.client.get(job).status_code, 403)
+
+    # Not on the same day, nor where nobody could add one, and only once on the next.
+    cron()
+    with today(1):
+      self.config.CONFIG_DB.google_client_id = ''
+      cron()
+      self.assertEqual(self.heard, [])
+      self.config.CONFIG_DB.google_client_id = 'id'
+      cron()
+      heard = {heard.to: heard for heard in self.heard}
+      self.assertEqual((len(self.heard), set(heard)), (2, {'alice', 'bob'}))
+      cron()
+      self.assertEqual(len(self.heard), 2)
+    for to, body, match_id in (
+      ('alice', 'Carol 2-1 Alice, Alice 2-1 Bob', second),
+      ('bob', 'Bob 2-1 Carol, Alice 2-1 Bob', third),
+    ):
+      self.assertEqual(heard[to].title, '📸 Λείπει η φωτογραφία σου')
+      self.assertEqual(heard[to].body, body + '. Αν έχεις μία, βάλ’ τη στον αγώνα.')
+      self.assertEqual(heard[to].url, '/match/%d/#photo' % match_id)
+    self.heard.clear()
+    with today(2):
+      cron()
+    self.assertEqual(self.heard, [])
+    with open(os.path.join(os.path.dirname(__file__), '..', 'main', 'cron.yaml')) as jobs:
+      self.assertIn(
+        job + '\n    schedule: every day 13:00\n    timezone: Europe/Athens', jobs.read()
+      )
 
   def test_install_as_app(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
@@ -20147,9 +20420,12 @@ class AppTest(unittest.TestCase):
     self.add_summits()
     google = GooglePhotos(self)
     places = sys.modules['control.google_photos'].PLACES
-    self.assertEqual(set(places), {'summit', 'cover', 'family', 'photo', 'gus', 'duo', 'dinner'})
+    self.assertEqual(
+      set(places), {'summit', 'cover', 'family', 'photo', 'gus', 'duo', 'dinner', 'match'}
+    )
     bet_db = self.bet_on(self.bob, self.carol)
     self.submit(self.bob, self.bob, self.carol, 3, 0)
+    match_id = self.model.Match.query().get().key.id()
     self.client.get('/signout/')
     names = [
       'summit/vienna',
@@ -20159,6 +20435,7 @@ class AppTest(unittest.TestCase):
       'gus',
       'duo',
       'dinner/%d' % bet_db.key.id(),
+      'match/%d' % match_id,
     ]
     for where in names:
       self.assertEqual(google.ask(where).status_code, 302)
@@ -20167,9 +20444,14 @@ class AppTest(unittest.TestCase):
     odd = ['', 'nothing', 'summit', 'summit/', 'summit/nowhere', 'photo', 'photo/x', 'photo/98765']
     odd += ['dinner', 'dinner/x', 'dinner/0', 'dinner/' + '9' * 30, 'dinner/first']
     odd += ['dinner/0%d' % bet_db.key.id()]
-    for where in names + odd:
+    odd += ['match', 'match/x', 'match/0', 'match/' + '9' * 30, 'match/0%d' % match_id]
+    for where in names[:-1] + odd:
       self.assertEqual(google.ask(where).status_code, 404, where)
       self.assertEqual(google.add(where).status_code, 404, where)
+    # Any member may have been at a match, but not whoever only signed in.
+    self.login(self.member_of('neo'))
+    self.assertEqual(google.ask(names[-1]).status_code, 404)
+    self.assertEqual(google.add(names[-1]).status_code, 404)
     self.login(self.admin)
     for where in odd:
       self.assertEqual(google.ask(where).status_code, 404, where)

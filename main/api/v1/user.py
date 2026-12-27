@@ -9,6 +9,7 @@ import auth
 import bet
 import bets
 import invites
+import match_photos
 import model
 import poker_house
 import util
@@ -75,6 +76,7 @@ def delete_user_dbs(user_db_keys):
     raise exceptions.Conflict(refused)
   usernames = {user_db.username for user_db in ndb.get_multi(user_db_keys) if user_db}
   delete_users(user_db_keys)
+  match_photos.forget(user_db_keys)  # the matches stay, without their faces
   leftover_keys = []
   if usernames & {side.username for side in bet.SIDES}:
     leftover_keys += bets.dinner_keys(bets.FIRST)
