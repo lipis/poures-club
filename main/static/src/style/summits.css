@@ -346,6 +346,32 @@
       font-size: 13px;
     }
   }
+  /* On the big photo, for whoever can change it. */
+  .summit-hero-tools {
+    position: absolute;
+    z-index: 2;
+    top: 14px;
+    right: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    .btn {
+      @media (--phone) {
+        padding: 9px 10px;
+        font-size: 14px;
+      }
+    }
+    .btn:not(.btn-success) {
+      border-color: transparent;
+      background: color-mix(in srgb, var(--oc-gray-9) 60%, transparent);
+      color: var(--oc-white);
+      &:hover,
+      &:focus-within {
+        background: var(--oc-gray-9);
+      }
+    }
+  }
   .summit-hero-photo {
     min-height: clamp(300px, 56vh, 620px);
   }
@@ -452,6 +478,30 @@
     &.is-busy .btn {
       opacity: 0.7;
       pointer-events: none;
+    }
+  }
+  .summit-days {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+    gap: 0 28px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    li {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: 0 12px;
+      padding: 10px 0;
+      font-size: 18px;
+    }
+    .fi {
+      grid-row: span 2;
+      font-size: 26px;
+    }
+    small {
+      color: var(--oc-gray-7);
+      font-size: 15px;
     }
   }
   .summit-day {
@@ -1259,4 +1309,7 @@
 }
 .fi-us {
   background-image: url('~/flag-icons/flags/4x3/us.svg');
+}
+.fi-olympic {
+  background-image: url('/p/img/summits/olympic.svg');
 }

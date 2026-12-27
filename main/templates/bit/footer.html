@@ -20,6 +20,7 @@
         {{_('Στείλε στον')}} <a href="https://lipis.dev" target="_blank" rel="noopener">Lipis</a> {{_('από τα γνωστά κανάλια, κάπως θα τον βρεις.')}}
       </span>
     </p>
+    # if not family_guest()
     <p class="footer-challenges">
       ## A member whose clubs are not tennis gets no Challenges, Slam or Race here,
       ## an admin neither (control/club_home.py).
@@ -33,6 +34,7 @@
       <a href="{{url_for('rules')}}"><span class="bi bi-fw bi-list-ul"></span> {{_('Κανόνες')}}</a>
       <a href="{{url_for('club_tour')}}"><span class="bi bi-fw bi-signpost-split"></span> {{_('Ξενάγηση στα club')}}</a>
     </p>
+    # endif
     # if current_user.id <= 0
     <div class="lang-switch footer-lang" role="group" aria-label="{{_('Γλώσσα')}}">
       # for code, name, flag, _locale in languages
