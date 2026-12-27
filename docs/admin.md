@@ -18,11 +18,14 @@ Google account. Never share a password.
    they have signed in.
 2. **The data.** [Google Cloud > IAM](https://console.cloud.google.com/iam-admin/iam),
    pick the project, **Grant access**, their Google email, role **Owner**, Save.
-   Google may send them an invitation: they aren't in until they accept it.
-3. **The bill.** [Google Cloud > Billing](https://console.cloud.google.com/billing),
+   Google calls it "Owner (Legacy)" and keeps it under Basic > View additional
+   roles; it works as always. They get an invitation by email and aren't in until
+   they accept it.
+3. **The bill.** An unpaid bill takes the site down, and being Owner isn't enough
+   to fix it. [Google Cloud > Billing](https://console.cloud.google.com/billing),
    pick the account, **Account management**, **Add principal**, role **Billing
-   Account Administrator**. Without it nobody can change the card, and an
-   unpaid bill takes the site down.
+   Account Administrator**. That opens everything the account pays for, so the
+   club should have one of its own.
 4. **The code.** On GitHub, the repository's Settings > Collaborators > **Add
    people**. A repository in a personal account has one owner, so that owner also
    names a [successor](https://github.com/settings/admin).
