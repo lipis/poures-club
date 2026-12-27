@@ -207,13 +207,18 @@ def player_required(f):
 ###############################################################################
 @app.route('/signin/')
 def signin():
-  next_url = util.get_next_url()
+  return signin_page(util.get_next_url())
+
+
+def signin_page(next_url, **graph):
+  """graph: what a chat shows of a link that asks who it is (bit/graph.html)."""
   return flask.render_template(
     'auth/auth.html',
     title='Είσοδος',
     html_class='auth',
     next_url=next_url,
     **urls_for_oauth(next_url),
+    **graph,
   )
 
 

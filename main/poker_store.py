@@ -175,7 +175,7 @@ def by_ref(ref):
 
 
 def by_invitation(token):
-  """An invitation only night from its link (control/poker.poker_invitation)."""
+  """An invitation only night from its link (control/poker.sealed_invitation)."""
   night_db = model.PokerNight.query(model.PokerNight.token == token).get()
   return night_db if night_db and night_db.private else None
 
