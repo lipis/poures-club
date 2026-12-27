@@ -104,6 +104,51 @@ class FamilyClockTest(unittest.TestCase):
     )
     self.assertEqual(life(2020, 5, 11).toy.look, 'dino')
 
+  def test_the_schools_open_on_a_weekday(self):
+    for year, day in ((2026, 11), (2027, 13), (2033, 12)):
+      self.assertEqual(family_clock.first_bell(year), date(year, 9, day))
+      self.assertLess(family_clock.first_bell(year).weekday(), 5)
+    # On the day itself they are still to open, and from the next one it is a year.
+    for day, bell in ((11, (2026, 11)), (12, (2027, 13))):
+      found = family_clock.next_bell(date(2026, 9, day))
+      self.assertEqual((found.year, found.day), bell)
+
+  def test_the_first_day_of_school(self):
+    # Whoever is born in the same year starts on the same day, however old.
+    for born in (life(2020, 1, 1), life(2020, 12, 31)):
+      self.assertEqual(born.school.title, 'First day of school')
+      self.assertEqual((born.school.day, born.school.is_day), (date(2026, 9, 11), True))
+      self.assertTrue(born.starts_soon)
+      schools = [mark for mark in born.marks if mark.is_school]
+      self.assertEqual([mark.day.year for mark in schools], [2024, 2026, 2032, 2035])
+    twins = [One(key, kin.BY_KEY['niece']) for key in ('one', 'two')]
+    lives = {'one': life(2020, 1, 1), 'two': life(2020, 12, 31)}
+    together = [
+      (mark.number, [one.id for one in who])
+      for _year, found in family_clock.timeline(twins, lives)
+      for mark, who in found
+      if mark.is_school
+    ]
+    self.assertEqual(together, [(6, ['one', 'two'])])
+    # One that is years away, and none any more.
+    self.assertEqual(life(2017, 3, 1).school.title, 'First day of middle school')
+    self.assertFalse(life(2017, 3, 1).starts_soon)
+    self.assertIsNone(life(2005, 3, 1).school)
+    self.assertFalse(life(2005, 3, 1).starts_soon)
+
+  def test_the_clock_of_a_day_of_school(self):
+    kid = One('kid', kin.BY_KEY['niece'])
+    clock = lambda *birthday, now: family_clock.clock([kid], {'kid': life(*birthday, now=now)})
+    # All day long, as a birthday is.
+    morning = datetime(2026, 9, 11, 5, 0)
+    found = clock(2020, 12, 31, now=morning)
+    self.assertEqual((found.mark.number, found.reached, found.mark.goal), (6, True, '🏫'))
+    self.assertFalse(found.mark.is_big)
+    # On their birthday there is that as well.
+    both = life(2020, 9, 11, now=morning).coming()[:2]
+    self.assertEqual([mark.title for mark in both], ['6 years', 'First day of school'])
+    self.assertEqual(clock(2020, 9, 11, now=morning).mark.goal, '🎂')
+
   def test_a_list_has_the_next_birthday_and_then_only_the_big_ones(self):
     marks = family_clock.picked(life(2012, 9, 1).coming(), most=20)
     birthdays = [mark.number for mark in marks if mark.unit == 'years']
