@@ -13,6 +13,8 @@ from .user_photo import UserPhoto
 from .bet import Bet
 from .bet import BetDinner
 from .bet import BetImage
+from .slip import Slip
+from .slip import SlipGo
 from .push_subscription import PushSubscription
 from .slam import Slam
 from .poker_night import PokerNight

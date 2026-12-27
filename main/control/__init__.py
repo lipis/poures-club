@@ -39,6 +39,7 @@ from .duo import *
 from .rafters import *
 from .band import *
 from .bet import *
+from .slip import *
 from .champ import *
 from .secret_page import *
 from .whats_new import *

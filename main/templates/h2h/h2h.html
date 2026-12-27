@@ -1,6 +1,7 @@
 # extends 'base.html'
 # import 'macro/forms.html' as forms
 # import 'macro/utils.html' as utils
+# from 'macro/slip.html' import coupon_row, slip_table with context
 # from 'macro/rally.html' import rally_mark with context
 
 # block content
@@ -50,6 +51,19 @@
       </div>
     </div>
   </section>
+
+  # set table = slips_on_h2h(player1_db, player2_db)
+  # if table and (table.rows or table.shown)
+    <section class="h2h-section">
+      <h2 class="h2h-title">{{_('Ποιος κερδίζει τον επόμενο αγώνα;')}}</h2>
+      # for row in table.rows
+        {{coupon_row(row)}}
+      # endfor
+      # if table.shown
+        {{slip_table(table, strips=true)}}
+      # endif
+    </section>
+  # endif
 
   # if stats.matches
     # set p1 = stats.p1
