@@ -1,0 +1,271 @@
+/* The page of band.py on a profile (bit/band_stage.html): a small stage. The lights over
+   its photo are the ones at the top of the page, in band.css. Everything in it is as big
+   as its place: the whole width of the page, or the side of a tennis profile. */
+
+.band-stage {
+  --night: color-mix(in srgb, var(--oc-indigo-9) 11%, var(--oc-black));
+  position: relative;
+  display: block;
+  container-type: inline-size;
+  overflow: hidden;
+  margin: 16px 0;
+  border: 2px solid var(--oc-pink-2);
+  border-radius: 18px;
+  background: var(--night);
+  box-shadow:
+    0 0 16px var(--oc-pink-5),
+    0 8px 34px -6px var(--oc-grape-6);
+  color: var(--oc-white);
+  text-decoration: none;
+  transition: box-shadow .25s;
+  &:hover,
+  &:focus {
+    color: var(--oc-white);
+    text-decoration: none;
+    box-shadow:
+      0 0 24px var(--oc-pink-5),
+      0 10px 44px -4px var(--oc-grape-6);
+  }
+
+  /* Only the faces and the sign: the photo is much bigger than its place. */
+  .band-photo {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    mask-image: linear-gradient(var(--oc-black) 76%, transparent);
+    @container (min-width: 620px) {
+      position: absolute;
+      inset: 0;
+      aspect-ratio: auto;
+      mask-image: linear-gradient(
+        to right,
+        color-mix(in srgb, var(--oc-black) 42%, transparent),
+        var(--oc-black) 44%
+      );
+    }
+    /* Not much room for the words yet, so the photo moves away from them. */
+    @container (min-width: 620px) and (max-width: 899px) {
+      left: 13cqi;
+      mask-image: linear-gradient(to right, transparent, var(--oc-black) 44%);
+    }
+    img {
+      position: absolute;
+      top: -4cqi;
+      left: -72cqi;
+      width: 200cqi;
+      max-width: none;
+      height: auto;
+      @container (min-width: 620px) {
+        top: -2cqi;
+        left: 0;
+        width: 100cqi;
+      }
+    }
+  }
+
+  /* From the front row up to the stage, one after the other. */
+  .band-stage-hearts .bi {
+    --rise: -58cqi;
+    position: absolute;
+    right: 5cqi;
+    bottom: -30px;
+    color: var(--oc-pink-4);
+    font-size: 20px;
+    line-height: 1;
+    text-shadow:
+      0 0 6px var(--oc-pink-5),
+      0 0 18px var(--oc-pink-7);
+    opacity: 0;
+    animation: band-heart 9s ease-out infinite;
+    @container (min-width: 620px) {
+      --rise: -26cqi;
+      right: 7cqi;
+      font-size: clamp(20px, 2.2cqi, 36px);
+    }
+    &:nth-child(2) {
+      --sway: -34px;
+      margin-right: 26px;
+      color: var(--oc-grape-3);
+      font-size: 15px;
+      animation-delay: 1.3s;
+    }
+    &:nth-child(3) {
+      --sway: 14px;
+      margin-right: -8px;
+      font-size: 26px;
+      animation-delay: 3.4s;
+    }
+    &:nth-child(4) {
+      --sway: -12px;
+      margin-right: 44px;
+      color: var(--oc-cyan-3);
+      font-size: 16px;
+      animation-delay: 5.1s;
+    }
+    &:nth-child(5) {
+      --sway: 20px;
+      margin-right: 12px;
+      animation-delay: 6.6s;
+    }
+  }
+
+  .band-stage-text {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: -10cqi;
+    padding: 0 18px 16px;
+    @container (min-width: 620px) {
+      justify-content: center;
+      width: 43%;
+      min-height: clamp(270px, 27cqi, 460px);
+      margin: 0;
+      padding: 24px 0 24px 4cqi;
+    }
+    > b {
+      font-family: 'Manrope Variable', sans-serif;
+      font-size: clamp(28px, 8.4cqi, 40px);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      text-shadow:
+        0 0 0.05em var(--oc-pink-2),
+        0 0 0.2em var(--oc-pink-6),
+        0 0 0.55em var(--oc-grape-8);
+      text-wrap: balance;
+      @container (min-width: 620px) {
+        font-size: clamp(34px, 4.6cqi, 76px);
+      }
+    }
+  }
+  .band-stage-love {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    color: var(--oc-pink-1);
+    font-size: clamp(14px, 1.2cqi, 20px);
+    font-weight: 600;
+    text-shadow: 0 0 10px var(--oc-pink-6);
+    .bi {
+      font-size: 1.5em;
+      line-height: 1;
+      text-shadow:
+        0 0 4px var(--oc-pink-4),
+        0 0 14px var(--oc-pink-6);
+      animation: band-beat 2.6s ease-in-out infinite;
+    }
+  }
+  .band-stage-name {
+    margin-top: 10px;
+    color: var(--oc-cyan-0);
+    font-family: 'Manrope Variable', sans-serif;
+    font-size: clamp(18px, 5.4cqi, 24px);
+    font-weight: 700;
+    line-height: 1.15;
+    text-shadow:
+      0 0 0.1em var(--oc-cyan-4),
+      0 0 0.4em var(--oc-cyan-7),
+      0 0 1em var(--oc-blue-8);
+    @container (min-width: 620px) {
+      font-size: clamp(20px, 2.2cqi, 34px);
+    }
+    .bi {
+      font-size: 0.7em;
+    }
+  }
+  .band-stage-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 12px;
+    font-size: clamp(13px, 1cqi, 17px);
+    small {
+      font-size: inherit;
+      opacity: .85;
+    }
+    &:not(:has(*)) {
+      display: none;
+    }
+  }
+}
+
+@keyframes band-heart {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(.5) rotate(-8deg);
+  }
+  8% {
+    opacity: .95;
+  }
+  30% {
+    opacity: .8;
+    transform: translate(calc(var(--sway, -18px) * -.6), calc(var(--rise) * .5)) scale(1) rotate(7deg);
+  }
+  55%,
+  100% {
+    opacity: 0;
+    transform: translate(var(--sway, -18px), var(--rise)) scale(1.1) rotate(-6deg);
+  }
+}
+@keyframes band-beat {
+  0%,
+  16%,
+  40%,
+  100% {
+    transform: none;
+  }
+  8% {
+    transform: scale(1.24);
+  }
+  26% {
+    transform: scale(1.14);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .band-stage-hearts {
+    display: none;
+  }
+  .band-stage-love .bi {
+    animation: none;
+  }
+}
+
+/* From there it grows into the stage of the page (band.css), which is already under it
+   while it fades. The bars of the site stay over both. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.band-stage, .band-hero) {
+    view-transition-name: band-stage;
+  }
+  :root:has(.band-stage, .band-hero) {
+    .topbar {
+      view-transition-name: topbar;
+    }
+    .tabbar {
+      view-transition-name: tabbar;
+    }
+  }
+  ::view-transition-group(band-stage) {
+    overflow: clip;
+    border-radius: 22px;
+    animation-duration: 450ms;
+    animation-timing-function: cubic-bezier(.3, .8, .3, 1);
+  }
+  ::view-transition-old(band-stage) {
+    z-index: 1;
+    animation: band-fade 300ms ease-out both;
+  }
+  ::view-transition-old(band-stage):only-child {
+    animation-duration: 120ms;
+  }
+  ::view-transition-new(band-stage) {
+    animation: none;
+  }
+}
+@keyframes band-fade {
+  to {
+    opacity: 0;
+  }
+}

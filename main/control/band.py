@@ -1,7 +1,8 @@
-"""A friend and their band (band.py). A hidden page: only the list in the admin leads to
-it. Its address is a secret, who gets in is in control/secret_page.py, and only the one
-who made it adds its file, with the form at the bottom. Under it, bus/ is the inside of
-the bus, for whoever gets on it there, and for the admins."""
+"""A friend and their band (band.py). A hidden page: only the list in the admin and their
+own profile (own_pages.py) lead to it. Its address is a secret, who gets in is in
+control/secret_page.py, and only the one who made it adds its file, with the form at the
+bottom. Under it, bus/ is the inside of the bus, for whoever gets on it there, and for the
+admins."""
 
 import base64
 import json
@@ -16,6 +17,7 @@ import i18n
 import model
 import og_cards
 import photo
+import secret_pages
 import slam_store
 
 from main import app
@@ -46,6 +48,16 @@ def saved():
   """What was in the file, or None."""
   file_db = model.RunLog.get_by_id(FILE)
   return file_db.data if file_db and file_db.data['edition'] == EDITION else None
+
+
+def band_stage():
+  """For the small stage on the profile of whoever the page is about
+  (bit/band_stage.html), or None before the page has its file."""
+  data = saved()
+  return data and {'data': data, 'words': band.told(data['words'], i18n.get_lang())}
+
+
+app.jinja_env.globals['band_stage'] = band_stage
 
 
 def band_share():
@@ -109,6 +121,7 @@ def band_page():
       'data': data,
       'words': words,
       'waited': max(0, slam_store.today().year - data['since']),
+      'username': secret_pages.member_of('band'),
       'description': words['motto'],
       'og_image_alt': data['band'],
     }

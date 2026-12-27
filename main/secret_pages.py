@@ -16,6 +16,9 @@ other admins neither. Whoever it is about has one switch on top of it that makes
 public, and private again (Lipis, 2026-12-27; `open` in model/secret_page.py). A public one
 is there for everybody, and only the profile of its member leads to it (own_pages.py).
 
+Whoever it is about is in PAGES, or the one who made it picks them in Admin > Hidden pages
+(Lipis, 2026-12-27; `user_key` there). Until then it is on nobody's profile.
+
 An admin who sees a private one can also send it to somebody (Lipis, 2026-12-27). That
 link has a seal behind the words, like /sleepy-potato-k3v9qm2x/, and opens the page for
 whoever has it, while it stays private for the rest. The seal is worked out from the
@@ -29,13 +32,16 @@ import hashlib
 import hmac
 import secrets
 
+from google.appengine.ext import ndb
+
 import champ
 import duo
+import model
 import my_runs
 import rafters
 import road
 
-# key: the username of whoever it is about, or None if they aren't a member
+# key: the username of whoever it is about, or None: then member_of() knows
 PAGES = {
   'road': road.RIDER,
   'duo': duo.RIDER,
@@ -112,8 +118,33 @@ def sealed(secret, part, words):
   return '%s-%s' % (words, letters)
 
 
+def member_of(key):
+  """The username of whoever the page is about, or None: they may have no account."""
+  if PAGES[key]:
+    return PAGES[key]
+  page_db = model.SecretPage.get_by_id(key)
+  user_db = page_db.user_key.get() if page_db and page_db.user_key else None
+  return user_db.username if user_db and user_db.active else None
+
+
+def members():
+  """{key: the username of whoever each page is about, or None}."""
+  return {key: member_of(key) for key in PAGES}
+
+
+def move(user_key, old_keys):
+  """These accounts were all one person's: their page goes to the one that stays."""
+  for page_db in ndb.get_multi([ndb.Key(model.SecretPage, key) for key in PAGES]):
+    if page_db and page_db.user_key in old_keys:
+      page_db.user_key = user_key
+      page_db.put()
+
+
 def is_about(key, user_db):
-  return bool(PAGES[key] and user_db and user_db.active and user_db.username == PAGES[key])
+  if not user_db or not user_db.active:
+    return False
+  name = member_of(key)
+  return bool(name) and user_db.username == name
 
 
 def always_sees(key, user_db):
@@ -121,7 +152,12 @@ def always_sees(key, user_db):
   return is_about(key, user_db) or my_runs.is_owner(user_db)
 
 
+def picks_member(key, user_db):
+  """Who says whose page it is, when the code doesn't: whoever made it."""
+  return not PAGES[key] and my_runs.is_owner(user_db)
+
+
 def has_switch(key, user_db):
-  """Who makes the page public, and private again: whoever it is about. Without an account
-  they can't, so whoever made it does."""
-  return is_about(key, user_db) or (not PAGES[key] and my_runs.is_owner(user_db))
+  """Who makes the page public, and private again: whoever it is about. They may have no
+  account, so one that isn't in the code has the switch for whoever made it too."""
+  return is_about(key, user_db) or picks_member(key, user_db)

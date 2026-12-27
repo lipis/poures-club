@@ -6,14 +6,16 @@ Whoever is looking finds here only what they may open, and nothing says that the
 more: a private page of a member is a secret for the other admins too.
 
 A new personal page comes in by itself (secret_pages.PAGES), but wants a name in ABOUT.
-Any other hidden page needs its line here. Each has a picture of its own, the one that its
-link has too (og_image): behind the same door as the page, unless it says nothing. Tests
-look for those without a link and for those without a picture."""
+One whose member isn't in the code has a form there, where the one who made it says whose
+it is. Any other hidden page needs its line here. Each has a picture of its own, the one
+that its link has too (og_image): behind the same door as the page, unless it says nothing.
+Tests look for those without a link and for those without a picture."""
 
 import collections
 
 import flask
 from google.appengine.ext import ndb
+from unidecode import unidecode
 
 import auth
 import bet
@@ -71,6 +73,9 @@ ABOUT = {
   'band': ('The band', 'music-note-beamed', ''),
   'champ': ('The champion', '', 'a thumb up on the page of one match'),
 }
+# Some have names in their file, which the code doesn't know: {key: what gives the file}.
+# There `band` is the name of the page, and `name` whoever it is about.
+NAMED = {'band': band_file}
 # Their share images: the site draws them, or they came in the file of the page.
 DRAWN = {eggs.RUNS: 'og_my_runs', 'road': 'og_road', 'duo': 'og_duo', 'rafters': 'og_rafters'}
 FILES = {'band': band_share, 'champ': champ_share}
@@ -84,7 +89,7 @@ def share_image(key):
 
 def personal(me):
   """The pages about one of us, the inside of the bus and The Bet."""
-  whose = {eggs.RUNS: my_runs.OWNER, **secret_pages.PAGES}
+  whose = {eggs.RUNS: my_runs.OWNER, **secret_pages.members()}
   usernames = [username for username in whose.values() if username]
   user_dbs = model.User.query(model.User.username.IN(usernames)).fetch()
   people = {db.username: db for db in user_dbs if db.active}
@@ -94,20 +99,21 @@ def personal(me):
     if (username and not user_db) or not may_open(endpoint, me):
       continue
     name, icon, way = ABOUT.get(key, (key.capitalize(), '', ''))
+    title, person = names_of(key)
     has_switch = key in secret_pages.PAGES
     public = has_switch and is_open(key)
     ways = [way] if way else []
     if user_db:
       theirs = 'three taps on the photo of %s' if public or not has_switch else 'the profile of %s'
       ways.insert(0, theirs % user_db.nickname)
-    who = who_sees(public, user_db, people.get(my_runs.OWNER), me) if has_switch else ''
+    who = who_sees(key, public, user_db, people.get(my_runs.OWNER), me) if has_switch else ''
     pages.append(
       Page(
-        name,
+        title or name,
         flask.url_for(endpoint),
         user_db.avatar_url_size(64) if user_db else icon,
         share_image(key),
-        about=user_db.nickname if user_db else '',
+        about=user_db.nickname if user_db else person,
         who=who,
         ways=ways,
         key=key if has_switch else '',
@@ -128,15 +134,50 @@ def personal(me):
   return pages
 
 
-def who_sees(public, user_db, maker_db, me):
+def names_of(key):
+  """(the name of the page, the name of whoever it is about) as its file has them."""
+  file = NAMED[key]() if key in NAMED else None
+  return (file['band'], file['name']) if file else ('', '')
+
+
+def who_sees(key, public, user_db, maker_db, me):
   """Who sees a page with a switch, and whose the switch is. user_db: who it is about."""
   if public:
     where = 'on the profile of %s' % user_db.nickname if user_db else 'for whoever has the address'
     return 'Public, %s' % where
   others = [db.nickname for db in (user_db, maker_db) if db and db.key != me.key]
   who = 'Only %s and whoever was sent a link' % ', '.join([*others, 'you'])
-  theirs = user_db and user_db.key != me.key
-  return '%s, until %s it public' % (who, '%s makes' % user_db.nickname if theirs else 'you make')
+  switch = 'you make'
+  if user_db and user_db.key != me.key:
+    both = secret_pages.has_switch(key, me)
+    switch = 'one of you makes' if both else '%s makes' % user_db.nickname
+  return '%s, until %s it public' % (who, switch)
+
+
+def words_in(name):
+  """The words of a name in plain Latin letters, so that it is the same in Greek."""
+  return set(unidecode(name.lower()).replace('ph', 'f').split())
+
+
+def namesake(name, user_dbs):
+  """The one of user_dbs with the most words of a name in theirs, or None when there is
+  no such one, or more than one."""
+  scores = [len(words_in(name) & words_in('%s %s' % (db.name, db.nickname))) for db in user_dbs]
+  most = max(scores, default=0)
+  return user_dbs[scores.index(most)] if most and scores.count(most) == 1 else None
+
+
+def picks(me):
+  """{key: (everybody it may be about, who that is, whether somebody has said so)} of the
+  pages whose member `me` picks. Until then it is whoever has the name in the file."""
+  found = {}
+  for key in secret_pages.PAGES:
+    if secret_pages.picks_member(key, me):
+      user_dbs = sorted(model.User.members(), key=lambda db: db.nickname.lower())
+      username = secret_pages.member_of(key)
+      picked = next((db for db in user_dbs if username and db.username == username), None)
+      found[key] = user_dbs, picked or namesake(names_of(key)[1], user_dbs), bool(picked)
+  return found
 
 
 def for_a_few(me):
@@ -283,5 +324,6 @@ def admin_hidden():
     year_dbs=user_dbs,
     longest=LONGEST,
     form=TapForm(),
+    picks=picks(viewer()),
     ideas=secret_pages.some_words(60),
   )
