@@ -1,0 +1,1473 @@
+/* The hidden page of champ.py, in cut paper: the mountain, the racket that speaks, their
+   Elo as a mountain, the weeks at No. 1 and everybody who ever beat them. */
+
+.champ {
+  --sky: var(--oc-blue-2);
+  --rock: var(--oc-indigo-4);
+  --rock-shade: var(--oc-indigo-5);
+  --hill: var(--oc-teal-6);
+  --ground: var(--oc-teal-9);
+  --gold: var(--oc-yellow-4);
+  --ink: color-mix(in srgb, var(--oc-indigo-9) 55%, var(--oc-black));
+  margin-top: 12px;
+  color: var(--oc-gray-9);
+  h2 {
+    margin: 0 0 8px;
+    color: inherit;
+    font-size: clamp(26px, 2.7vw, 46px);
+    line-height: 1.1;
+    text-align: left;
+    text-wrap: balance;
+  }
+  p {
+    margin: 0;
+    font-size: clamp(16px, 1.15vw, 19px);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+  ol,
+  ul,
+  dl {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  > :is(section, header) {
+    position: relative;
+    overflow: hidden;
+    margin: 0 0 18px;
+    border-radius: 22px;
+  }
+  > section {
+    padding: 28px 22px;
+    @media (--tablet-up) {
+      padding: 40px 44px;
+    }
+  }
+
+  /* The mountain -------------------------------------------------------------- */
+  .champ-scene {
+    --at: 50%; /* where they stand */
+    --tall: clamp(400px, 118vw, 560px);
+    position: relative;
+    padding: 24px 20px var(--tall);
+    background: linear-gradient(var(--oc-blue-3), var(--oc-cyan-1) 52%, var(--oc-yellow-1) 84%);
+    @media (--tablet-up) {
+      --at: 75%;
+      --tall: clamp(440px, 47vw, 820px);
+      display: flex;
+      align-items: center;
+      min-height: calc(var(--tall) + 40px);
+      padding: 40px 47% calc(var(--tall) * 0.36) 44px;
+    }
+  }
+  .champ-paper {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    container-type: size;
+    > * {
+      position: absolute;
+    }
+    img {
+      max-width: none;
+    }
+  }
+  .champ-sun {
+    --size: calc(var(--tall) * 0.86);
+    left: var(--at);
+    bottom: calc(var(--tall) * 0.8 - var(--size) / 2);
+    width: var(--size);
+    height: var(--size);
+    transform: translateX(-50%);
+    rect {
+      transform-origin: 50% 50%;
+    }
+    .is-ray {
+      fill: var(--oc-yellow-2);
+      opacity: 0.75;
+      animation: champ-turn 90s linear infinite;
+    }
+    .is-second {
+      animation-delay: -45s;
+    }
+    .is-sun {
+      fill: var(--gold);
+    }
+  }
+  .champ-range {
+    left: var(--at);
+    bottom: 0;
+    width: max(100cqw, 225cqh);
+    height: 100%;
+    transform: translateX(-75%);
+    @media (--phone) {
+      /* The top of it is behind the words. */
+      height: calc(var(--tall) + 60px);
+      width: calc(2.25 * (var(--tall) + 60px));
+    }
+    path {
+      filter: drop-shadow(0 -2px 5px color-mix(in srgb, var(--oc-indigo-9) 16%, transparent));
+    }
+    .is-far {
+      fill: var(--oc-indigo-2);
+    }
+    .is-peak {
+      fill: var(--rock);
+    }
+    .is-shade {
+      fill: var(--rock-shade);
+      filter: none;
+    }
+    .is-snow {
+      fill: var(--oc-white);
+      filter: none;
+    }
+    .is-hill {
+      fill: var(--oc-teal-4);
+    }
+    .is-firs {
+      fill: var(--oc-teal-6);
+    }
+    .is-near {
+      fill: var(--oc-teal-7);
+    }
+  }
+  .champ-cloud {
+    width: clamp(90px, 11cqw, 190px);
+    fill: var(--oc-white);
+    opacity: 0.9;
+    filter: drop-shadow(0 4px 6px color-mix(in srgb, var(--oc-indigo-9) 14%, transparent));
+    animation: champ-drift 26s ease-in-out infinite alternate;
+    &.is-first {
+      top: 6%;
+      left: 40%;
+      @media (--phone) {
+        top: 13%;
+        left: 68%;
+      }
+    }
+    &.is-second {
+      top: 22%;
+      right: -2%;
+      transform: scale(0.8);
+      animation-duration: 34s;
+      @media (--phone) {
+        top: 32%;
+        right: 4%;
+      }
+    }
+    &.is-third {
+      top: 47%;
+      left: -3%;
+      scale: 0.72;
+      animation-duration: 40s;
+      @media (--phone) {
+        display: none;
+      }
+    }
+  }
+  .champ-figure {
+    left: var(--at);
+    bottom: calc(var(--tall) * -0.03);
+    height: var(--tall);
+    transform: translateX(-51.5%);
+    filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--oc-indigo-9) 45%, transparent));
+    img {
+      width: auto;
+      height: 100%;
+    }
+    &.is-print {
+      bottom: calc(var(--tall) * 0.3);
+      height: calc(var(--tall) * 0.6);
+      transform: translateX(-50%) rotate(-2deg);
+      img {
+        border: 10px solid var(--oc-white);
+        border-radius: 12px;
+      }
+    }
+  }
+  .champ-front {
+    bottom: 1.2cqw;
+    left: 50%;
+    width: max(100cqw, 640px);
+    transform: translateX(-50%);
+    img {
+      width: 100%;
+    }
+  }
+  .champ-sign {
+    bottom: 0;
+    left: 3.5%;
+    width: clamp(112px, 17cqw, 270px);
+    img {
+      width: 100%;
+    }
+    @media (--phone) {
+      left: 10px;
+    }
+  }
+  .champ-edge {
+    bottom: -1px;
+    left: 0;
+    width: 100%;
+    height: clamp(20px, 4cqw, 60px);
+    fill: var(--ground);
+  }
+  .champ-title {
+    position: relative;
+    color: var(--ink);
+    h1 {
+      margin: 12px 0 10px;
+      font-size: clamp(50px, 8.6vw, 150px);
+      font-weight: 800;
+      letter-spacing: -0.05em;
+      line-height: 0.9;
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+    }
+    h2 {
+      margin: 0;
+      font-size: clamp(19px, 5.6vw, 22px);
+      letter-spacing: -0.02em;
+      line-height: 1.16;
+      @media (--tablet-up) {
+        font-size: clamp(21px, 2.3vw, 40px);
+      }
+      white-space: pre-line;
+    }
+  }
+  .champ-kicker {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 9px;
+    background: var(--oc-red-7);
+    color: var(--oc-white);
+    font-family: 'Manrope Variable', sans-serif;
+    font-size: clamp(13px, 1.1vw, 18px);
+    font-weight: 800;
+    text-wrap: balance;
+    transform: rotate(-1.4deg);
+  }
+  .champ-ground {
+    display: grid;
+    gap: 26px 56px;
+    padding: 6px 22px 30px;
+    background: var(--ground);
+    color: var(--oc-white);
+    @media (--tablet-up) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+      align-items: center;
+      padding: 14px 44px 44px;
+    }
+  }
+  .champ-story {
+    font-size: clamp(17px, 1.45vw, 24px);
+  }
+  .champ-days {
+    b {
+      display: block;
+      color: var(--gold);
+      font-family: 'Manrope Variable', sans-serif;
+      font-size: clamp(76px, 11vw, 190px);
+      font-weight: 800;
+      letter-spacing: -0.06em;
+      line-height: 0.86;
+    }
+    span {
+      display: block;
+      margin: 8px 0 6px;
+      font-family: 'Manrope Variable', sans-serif;
+      font-size: clamp(22px, 2.2vw, 36px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+  }
+
+  /* The racket ---------------------------------------------------------------- */
+  .champ-court {
+    display: grid;
+    gap: 18px 40px;
+    background: var(--oc-indigo-8);
+    color: var(--oc-white);
+    /* The lines of a court. */
+    &::before {
+      content: '';
+      position: absolute;
+      inset: auto -12% -46% 34%;
+      height: 82%;
+      border: 7px solid color-mix(in srgb, var(--oc-white) 34%, transparent);
+      background: color-mix(in srgb, var(--oc-blue-6) 40%, transparent);
+      transform: skewX(-24deg);
+    }
+    > * {
+      position: relative;
+    }
+    @media (--tablet-up) {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+      grid-template-rows: 1fr auto;
+      min-height: clamp(440px, 39vw, 660px);
+    }
+    h2 {
+      font-size: clamp(30px, 3.7vw, 64px);
+      letter-spacing: -0.04em;
+      line-height: 1.02;
+      span {
+        display: block;
+        color: var(--gold);
+      }
+    }
+  }
+  .champ-no-watch {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-top: 22px;
+  }
+  .champ-watch {
+    flex: none;
+    position: relative;
+    width: 118px;
+    padding: 22px 0;
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 24px;
+      border-radius: 12px;
+      background: var(--oc-gray-8);
+    }
+    > div {
+      display: grid;
+      gap: 1px;
+      position: relative;
+      padding: 12px;
+      border: 5px solid var(--oc-gray-7);
+      border-radius: 26px;
+      background: var(--oc-gray-9);
+      color: var(--oc-gray-5);
+      font-size: 11px;
+      line-height: 1.45;
+      b {
+        color: var(--oc-gray-6);
+        font-family: 'Manrope Variable', sans-serif;
+        font-size: 24px;
+        line-height: 1.1;
+      }
+      span {
+        display: flex;
+        justify-content: space-between;
+      }
+      i {
+        font-style: normal;
+      }
+    }
+  }
+  .champ-swing {
+    position: relative;
+    min-height: 460px;
+    @media (--tablet-up) {
+      grid-row: 1 / 3;
+      grid-column: 2;
+      min-height: 0;
+    }
+  }
+  /* It turns around the middle of its strings, and that is where --x and --y put it. */
+  .champ-racket {
+    --x: 54%;
+    --y: 66%;
+    --long: 500px;
+    position: absolute;
+    top: var(--y);
+    left: var(--x);
+    height: var(--long);
+    margin-top: calc(var(--long) * -0.258);
+    transform: translateX(-50%) rotate(22deg);
+    transform-origin: 50% 25.8%;
+    filter: drop-shadow(-8px 14px 10px color-mix(in srgb, var(--oc-black) 38%, transparent));
+    cursor: pointer;
+    @media (--tablet-up) {
+      --x: 74%;
+      --y: 50%;
+      --long: clamp(480px, 56vw, 980px);
+    }
+    .is-frame,
+    .is-line {
+      fill: none;
+      stroke: var(--oc-gray-0);
+      stroke-width: 19;
+    }
+    .is-line {
+      stroke: var(--oc-red-7);
+      stroke-width: 6;
+      stroke-dasharray: 150 78;
+    }
+    .is-throat {
+      fill: var(--oc-gray-0);
+    }
+    .is-grip {
+      fill: var(--oc-gray-8);
+    }
+    .is-wrap {
+      fill: none;
+      stroke: var(--oc-gray-6);
+      stroke-width: 2.5;
+    }
+    .is-cap {
+      fill: var(--oc-red-7);
+    }
+  }
+  .champ-strings {
+    path {
+      fill: none;
+      stroke: color-mix(in srgb, var(--oc-white) 78%, transparent);
+      stroke-width: 1.8;
+    }
+    .is-one {
+      fill: var(--oc-red-6);
+      stroke: none;
+      opacity: 0.9;
+    }
+    &.is-hit path {
+      animation: champ-buzz 60ms linear 7 alternate;
+    }
+  }
+  .champ-ball {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 44px;
+    &[hidden] {
+      display: none;
+    }
+  }
+  .champ-says {
+    position: relative;
+    min-height: 8.2em;
+    font-size: clamp(18px, 1.3vw, 25px);
+    padding: 16px 18px;
+    border-radius: 18px;
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+    @media (--tablet-up) {
+      width: 47%;
+      min-height: 9.4em;
+    }
+    /* It points at the strings. */
+    &::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 54%;
+      border: 10px solid transparent;
+      border-top: 17px solid var(--oc-white);
+      border-bottom-width: 0;
+      @media (--tablet-up) {
+        top: 52px;
+        left: 100%;
+        border: 10px solid transparent;
+        border-right-width: 0;
+        border-left: 17px solid var(--oc-white);
+      }
+    }
+    b {
+      display: block;
+      color: var(--oc-red-7);
+      font-family: 'Manrope Variable', sans-serif;
+      font-size: clamp(44px, 5vw, 84px);
+      font-weight: 800;
+      letter-spacing: -0.05em;
+      line-height: 1;
+    }
+    &.is-new {
+      animation: champ-pop 320ms cubic-bezier(0.3, 1.6, 0.5, 1);
+    }
+  }
+  .champ-hit {
+    justify-self: start;
+    align-self: end;
+    border: 0;
+    border-radius: 14px;
+    background: var(--oc-lime-4);
+    color: var(--oc-gray-9);
+    font-weight: 700;
+    &:is(:hover, :focus) {
+      background: var(--oc-lime-3);
+      color: var(--oc-gray-9);
+    }
+    @media (--phone) {
+      width: 100%;
+    }
+  }
+
+  /* Their Elo as a mountain --------------------------------------------------- */
+  .champ-view {
+    padding-right: 0;
+    padding-left: 0;
+    background: linear-gradient(var(--oc-blue-2), var(--oc-cyan-1) 46%, var(--oc-yellow-0) 78%);
+    @media (--tablet-up) {
+      padding-right: 0;
+      padding-left: 0;
+    }
+  }
+  .champ-view-text {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+    z-index: 1;
+    padding: 0 22px;
+    color: var(--ink);
+    @media (--tablet-up) {
+      padding: 0 44px;
+    }
+    > div {
+      flex: 1;
+    }
+    p {
+      max-width: 50em;
+    }
+    /* Fingers swipe the cards. */
+    button {
+      display: none;
+      @media (hover: hover) and (--tablet-up) {
+        display: block;
+        flex: none;
+        width: 48px;
+        height: 48px;
+        padding: 0;
+        border: 0;
+        border-radius: 14px;
+        background: var(--ink);
+        color: var(--oc-white);
+        font-size: 18px;
+        line-height: 48px;
+        &[disabled] {
+          opacity: 0.25;
+        }
+      }
+    }
+  }
+  .champ-mountain {
+    position: relative;
+    height: clamp(310px, 33vw, 600px);
+    /* Room for whoever stands on the peak. */
+    margin-top: -14px;
+    padding-top: 64px;
+    overflow: hidden;
+    @media (--phone) {
+      margin-top: -4px;
+    }
+    > div {
+      position: relative;
+      height: 100%;
+      transition: transform 0.6s ease-in-out;
+      @media (--phone) {
+        width: 235%;
+      }
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .is-theirs {
+      fill: var(--rock);
+    }
+    .is-shade {
+      fill: var(--rock-shade);
+    }
+    .is-snow {
+      fill: var(--oc-white);
+    }
+    .is-others {
+      fill: var(--oc-teal-6);
+    }
+    .is-dark {
+      fill: var(--oc-teal-7);
+    }
+  }
+  .champ-hill-name {
+    position: absolute;
+    bottom: 12px;
+    left: 22px;
+    color: var(--oc-white);
+    font-weight: 700;
+    @media (--tablet-up) {
+      left: 44px;
+    }
+  }
+  .champ-flag {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    margin: -44px 0 0 -8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    /* The pole and the flag on it. */
+    &::before {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 7px;
+      width: 2px;
+      height: 36px;
+      border-radius: 1px;
+      background: var(--ink);
+    }
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 18px;
+      left: 9px;
+      width: 25px;
+      height: 18px;
+      background: var(--oc-yellow-5);
+      clip-path: polygon(0 0, 100% 50%, 0 100%);
+      transition: background 0.2s;
+    }
+    &.is-on::after {
+      background: var(--oc-red-7);
+    }
+    &:last-of-type {
+      margin-left: -36px;
+      &::before {
+        right: 7px;
+        left: auto;
+      }
+      &::after {
+        right: 9px;
+        left: auto;
+        clip-path: polygon(100% 0, 0 50%, 100% 100%);
+      }
+    }
+  }
+  .champ-walker {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 46px;
+    height: 46px;
+    margin: -92px 0 0 -23px;
+    border: 3px solid var(--oc-white);
+    border-radius: 14px;
+    box-shadow: 0 6px 14px color-mix(in srgb, var(--ink) 40%, transparent);
+    overflow: hidden;
+    transition:
+      left 0.5s ease-in-out,
+      top 0.5s ease-in-out;
+    pointer-events: none;
+    @media (--phone) {
+      width: 38px;
+      height: 38px;
+      margin: -78px 0 0 -19px;
+    }
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+  .champ-path {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    margin-top: 18px;
+    padding: 4px 22px 14px;
+    scroll-padding: 22px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
+    }
+    @media (--tablet-up) {
+      padding: 4px 44px 14px;
+      scroll-snap-type: none;
+    }
+    li {
+      display: flex;
+      flex: 0 0 min(76vw, 290px);
+      flex-direction: column;
+      padding: 16px 18px;
+      border: 2px solid transparent;
+      border-radius: 16px;
+      background: var(--oc-white);
+      box-shadow: 0 3px 10px color-mix(in srgb, var(--ink) 14%, transparent);
+      scroll-snap-align: start;
+      transition: border-color 0.2s;
+      cursor: pointer;
+      &.is-on {
+        border-color: var(--oc-red-7);
+      }
+      small {
+        color: var(--oc-gray-7);
+        font-size: 13px;
+      }
+      b {
+        margin: 3px 0 6px;
+        font-family: 'Manrope Variable', sans-serif;
+        font-size: 21px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+      }
+      p {
+        font-size: 15px;
+      }
+      a {
+        margin-top: auto;
+        padding-top: 8px;
+        font-weight: 700;
+      }
+    }
+  }
+
+  /* The photo and its match --------------------------------------------------- */
+  .champ-day {
+    display: grid;
+    gap: 28px 56px;
+    align-items: center;
+    background: var(--oc-yellow-1);
+    @media (--tablet-up) {
+      grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
+    }
+    .champ-day-text > p {
+      max-width: 36em;
+    }
+  }
+  .champ-print {
+    justify-self: center;
+    width: min(100%, 400px);
+    margin: 0;
+    padding: 12px 12px 0;
+    border-radius: 6px;
+    background: var(--oc-white);
+    box-shadow: 0 14px 34px color-mix(in srgb, var(--oc-gray-9) 28%, transparent);
+    transform: rotate(-2.4deg);
+    @media (--phone) {
+      width: 88%;
+    }
+    img {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      border-radius: 3px;
+      object-fit: cover;
+      object-position: 50% 62%;
+    }
+    figcaption {
+      padding: 12px 4px 14px;
+      color: var(--oc-orange-8);
+      font-family: Menlo, Monaco, Consolas, 'Courier New', monospace;
+      font-size: clamp(11px, 3.5vw, 14px);
+      text-align: right;
+    }
+  }
+  .champ-board {
+    display: block;
+    max-width: 520px;
+    margin-top: 22px;
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--oc-white);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--oc-gray-9) 14%, transparent);
+    color: inherit;
+    text-decoration: none;
+    > span {
+      display: grid;
+      grid-template: 'face name sets' auto 'face elo sets' auto / 52px minmax(0, 1fr) auto;
+      column-gap: 12px;
+      align-items: center;
+      padding: 12px 16px;
+      + span {
+        border-top: 1px solid var(--oc-gray-2);
+      }
+      img {
+        grid-area: face;
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        object-fit: cover;
+      }
+      strong {
+        grid-area: name;
+        align-self: end;
+        font-size: 18px;
+        line-height: 1.2;
+      }
+      small {
+        grid-area: elo;
+        align-self: start;
+        color: var(--oc-gray-7);
+        font-size: 14px;
+      }
+      i {
+        grid-area: sets;
+        color: var(--oc-gray-6);
+        font-family: 'Manrope Variable', sans-serif;
+        font-size: 42px;
+        font-style: normal;
+        font-weight: 800;
+        line-height: 1;
+      }
+    }
+    .is-winner i {
+      color: var(--oc-gray-9);
+    }
+    .is-up {
+      color: var(--oc-green-9);
+    }
+    .is-down {
+      color: var(--oc-red-8);
+    }
+    em {
+      display: block;
+      padding: 11px 16px;
+      background: var(--ink);
+      color: var(--oc-white);
+      font-style: normal;
+      font-weight: 700;
+      text-align: center;
+    }
+  }
+
+  /* The weeks ----------------------------------------------------------------- */
+  .champ-visits {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px 44px;
+    align-items: center;
+    background: var(--oc-teal-0);
+    @media (--laptop-up) {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+    }
+    dl {
+      display: flex;
+      gap: 14px;
+      margin-top: 20px;
+      @media (--tablet-up) {
+        gap: 28px;
+      }
+      div {
+        display: flex;
+        flex-direction: column-reverse;
+        justify-content: flex-end;
+      }
+      dt {
+        color: var(--oc-gray-7);
+        font-size: clamp(13px, 3.7vw, 14px);
+        font-weight: 500;
+        text-wrap: balance;
+      }
+      dd {
+        margin: 0;
+        font-family: 'Manrope Variable', sans-serif;
+        font-size: clamp(23px, 7.6vw, 32px);
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        line-height: 1.05;
+        white-space: nowrap;
+        @media (--tablet-up) {
+          font-size: clamp(30px, 3.1vw, 56px);
+        }
+      }
+    }
+  }
+  .champ-road {
+    margin: 0;
+    img {
+      width: 100%;
+      border-radius: 18px;
+    }
+    figcaption {
+      margin-top: 10px;
+      font-family: 'Manrope Variable', sans-serif;
+      font-size: clamp(22px, 2.2vw, 36px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      text-align: right;
+      @media (--phone) {
+        text-align: center;
+        text-wrap: balance;
+      }
+    }
+  }
+  .champ-weeks {
+    display: grid;
+    gap: 7px;
+    grid-column: 1 / -1;
+    li {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr) 26px;
+      gap: 8px;
+      align-items: center;
+      font-size: 14px;
+      @media (--phone) {
+        grid-template-columns: 34px minmax(0, 1fr) 18px;
+        padding: 2px 0;
+      }
+      small {
+        color: var(--oc-gray-7);
+        text-align: right;
+      }
+    }
+    div {
+      display: grid;
+      grid-template-columns: repeat(53, minmax(0, 1fr));
+      gap: 4px;
+      @media (--phone) {
+        grid-template-columns: repeat(27, minmax(0, 1fr));
+        gap: 2px;
+      }
+      i {
+        grid-area: 1 / var(--at);
+        @media (--phone) {
+          &.is-late {
+            grid-area: 2 / var(--at-late);
+          }
+        }
+      }
+    }
+  }
+  :is(.champ-weeks, .champ-legend) i {
+    display: block;
+    aspect-ratio: 1;
+    border-radius: 28%;
+    background: color-mix(in srgb, var(--oc-teal-9) 13%, transparent);
+    &.is-won {
+      background: var(--oc-yellow-5);
+    }
+    &.is-lost {
+      background: var(--oc-red-7);
+    }
+  }
+  .champ-legend {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    gap: 6px 20px;
+    color: var(--oc-gray-7);
+    font-size: 14px;
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    i {
+      width: 14px;
+    }
+  }
+
+  /* No. 1 --------------------------------------------------------------------- */
+  > .champ-throne {
+    display: grid;
+    gap: 18px;
+    padding: 0;
+    border-radius: 0;
+    overflow: visible;
+    @media (--laptop-up) {
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    }
+  }
+  :is(.champ-ladder, .champ-cups) {
+    padding: 28px 22px;
+    border-radius: 22px;
+    @media (--tablet-up) {
+      padding: 40px 44px;
+    }
+  }
+  .champ-ladder {
+    border: 1px solid var(--oc-gray-2);
+    background: var(--oc-white);
+    ol {
+      display: grid;
+      gap: 9px;
+      margin: 22px 0 18px;
+    }
+    li {
+      display: grid;
+      grid-template-columns: 9.5em minmax(0, 1fr) 50px;
+      @media (--phone) {
+        grid-template-columns: 118px minmax(0, 1fr) 46px;
+      }
+      gap: 12px;
+      align-items: center;
+      span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      i {
+        display: block;
+        width: var(--part);
+        height: 18px;
+        border-radius: 6px;
+        background: var(--oc-gray-3);
+      }
+      b {
+        font-family: 'Manrope Variable', sans-serif;
+        font-size: 19px;
+        font-weight: 800;
+        text-align: right;
+      }
+    }
+    .is-theirs {
+      padding: 6px 0;
+      span {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 19px;
+        font-weight: 800;
+      }
+      img {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        object-fit: cover;
+      }
+      i {
+        height: 30px;
+        border-radius: 9px;
+        background: var(--oc-yellow-5);
+      }
+      b {
+        font-size: 26px;
+      }
+    }
+  }
+  .champ-next {
+    font-weight: 700;
+  }
+  .champ-cups {
+    display: flex;
+    flex-direction: column;
+    background: var(--oc-yellow-4);
+    h2 {
+      font-size: clamp(24px, 2.2vw, 38px);
+    }
+    ul {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px 12px;
+      margin: auto 0;
+      padding: 22px 0;
+    }
+    li {
+      text-align: center;
+      svg {
+        display: block;
+        width: min(100%, 104px);
+        margin: 0 auto 6px;
+      }
+      b {
+        font-family: 'Manrope Variable', sans-serif;
+        font-size: 22px;
+        font-weight: 800;
+      }
+    }
+    .is-cup {
+      fill: var(--oc-white);
+      stroke: var(--oc-gray-9);
+      stroke-width: 2.6;
+      stroke-linejoin: round;
+    }
+    .is-ear,
+    .is-shine {
+      fill: none;
+      stroke: var(--oc-gray-9);
+      stroke-width: 2.6;
+      stroke-linecap: round;
+    }
+    .is-shine {
+      stroke: var(--oc-yellow-4);
+      stroke-width: 4;
+    }
+    .is-next {
+      opacity: 0.6;
+      .is-cup {
+        fill: none;
+        stroke-dasharray: 5 4;
+      }
+      .is-ear {
+        stroke-dasharray: 5 4;
+      }
+      .is-shine {
+        display: none;
+      }
+    }
+  }
+
+  /* The bets ------------------------------------------------------------------ */
+  .champ-bets {
+    background: var(--oc-red-0);
+    > div {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+    a {
+      display: grid;
+      gap: 14px;
+      padding: 20px;
+      border-radius: 18px;
+      background: var(--oc-white);
+      color: inherit;
+      text-decoration: none;
+    }
+    a > span {
+      display: grid;
+      grid-template: 'face name sets' auto 'face bar bar' auto / 56px minmax(0, 1fr) auto;
+      gap: 6px 14px;
+      align-items: center;
+      img {
+        grid-area: face;
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        object-fit: cover;
+      }
+      strong {
+        grid-area: name;
+        font-size: 18px;
+      }
+      small {
+        grid-area: sets;
+        font-family: 'Manrope Variable', sans-serif;
+        font-size: clamp(19px, 1.6vw, 26px);
+        font-weight: 800;
+      }
+      i {
+        grid-area: bar;
+        height: 14px;
+        border-radius: 5px;
+        background: linear-gradient(var(--oc-gray-5), var(--oc-gray-5)) 0 0 / var(--part) 100% no-repeat var(--oc-gray-2);
+      }
+      &.is-theirs i {
+        background-image: linear-gradient(var(--oc-red-7), var(--oc-red-7));
+      }
+    }
+    em {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      color: var(--oc-red-8);
+      font-size: clamp(16px, 4.8vw, 18px);
+      font-style: normal;
+      font-weight: 800;
+    }
+  }
+  .champ-pieces {
+    display: flex;
+    margin-left: auto;
+    img {
+      width: 58px;
+    }
+  }
+
+  /* Whoever beat them --------------------------------------------------------- */
+  .champ-beat {
+    background: var(--ink);
+    color: var(--oc-white);
+    > h2 {
+      max-width: 17em;
+      font-size: clamp(30px, 4.2vw, 74px);
+      letter-spacing: -0.04em;
+      line-height: 1.02;
+    }
+  }
+  .champ-rivals {
+    display: grid;
+    gap: 10px;
+    margin: 24px 0;
+    li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px 16px;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--oc-white) 8%, transparent);
+      @media (--laptop-up) {
+        grid-template-columns: 210px 110px minmax(0, 1fr);
+      }
+      &.is-me {
+        box-shadow: inset 0 0 0 2px var(--gold);
+      }
+    }
+    li > a {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: inherit;
+      font-size: 18px;
+      img {
+        width: 44px;
+        height: 44px;
+        border-radius: 13px;
+        object-fit: cover;
+      }
+    }
+    li > span {
+      color: var(--gold);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    li > div {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+      grid-column: 1 / -1;
+      gap: 6px;
+      @media (--tablet-up) {
+        grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+      }
+      @media (--laptop-up) {
+        grid-column: 3;
+      }
+      a {
+        padding: 5px 2px;
+        border-radius: 8px;
+        background: var(--gold);
+        color: var(--oc-gray-9);
+        font-size: clamp(12px, 3.6vw, 13px);
+        font-weight: 600;
+        text-align: center;
+        white-space: nowrap;
+        &:hover {
+          background: var(--oc-white);
+          text-decoration: none;
+        }
+      }
+    }
+  }
+  .champ-waiting {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 24px;
+    span {
+      margin-right: 4px;
+      @media (--phone) {
+        flex-basis: 100%;
+      }
+    }
+    a {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px 6px 6px;
+      border-radius: 13px;
+      background: color-mix(in srgb, var(--oc-white) 8%, transparent);
+      color: inherit;
+      font-size: 15px;
+      &.is-me {
+        box-shadow: inset 0 0 0 2px var(--gold);
+      }
+      img {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        object-fit: cover;
+      }
+    }
+  }
+  .champ-bet-him {
+    margin-bottom: 24px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--oc-red-7);
+    color: var(--oc-white);
+    font-weight: 700;
+    @media (--phone) {
+      width: 100%;
+    }
+  }
+  .champ-try {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px 40px;
+    padding: 24px 22px;
+    border-radius: 20px;
+    background: var(--oc-indigo-8);
+    @media (--tablet-up) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding: 28px 32px;
+      > * {
+        grid-column: 1;
+      }
+      > .champ-try-board {
+        grid-row: 1 / 5;
+        grid-column: 2;
+      }
+    }
+    h3 {
+      margin: 0;
+      color: inherit;
+      font-size: clamp(22px, 2vw, 32px);
+      font-weight: 800;
+    }
+    output {
+      min-height: 1.5em;
+      color: var(--gold);
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .btn {
+      justify-self: start;
+      border: 0;
+      border-radius: 14px;
+      background: var(--oc-lime-4);
+      color: var(--oc-gray-9);
+      font-weight: 700;
+      @media (--phone) {
+        width: 100%;
+      }
+    }
+    &.is-won {
+      background: var(--gold);
+      color: var(--oc-gray-9);
+      output {
+        color: inherit;
+      }
+    }
+  }
+  .champ-try-board {
+    display: flex;
+    align-items: center;
+    align-self: center;
+    justify-content: center;
+    gap: clamp(8px, 1.6vw, 18px);
+    font-size: 17px;
+    font-weight: 700;
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: clamp(8px, 1.2vw, 12px);
+    }
+    b {
+      display: grid;
+      place-items: center;
+      width: 1.35em;
+      height: 1.5em;
+      border-radius: 14px;
+      background: var(--oc-white);
+      color: var(--oc-gray-9);
+      font-family: 'Manrope Variable', sans-serif;
+      font-size: clamp(44px, 5vw, 76px);
+      font-weight: 800;
+    }
+    .is-new {
+      animation: champ-pop 300ms cubic-bezier(0.3, 1.6, 0.5, 1);
+    }
+  }
+
+  .champ-end {
+    display: grid;
+    align-items: center;
+    background: var(--ground);
+    color: var(--oc-white);
+    text-align: center;
+    b {
+      display: block;
+      margin-bottom: 10px;
+      font-family: 'Manrope Variable', sans-serif;
+      font-size: clamp(24px, 7.6vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      line-height: 1.04;
+      text-wrap: balance;
+      white-space: pre-line;
+      @media (--tablet-up) {
+        font-size: clamp(34px, 4.6vw, 80px);
+      }
+    }
+    /* Cut at the pocket: the hand with the thumb up is what counts. */
+    &.has-figure {
+      padding-bottom: 0;
+      img {
+        width: min(100%, 420px);
+        aspect-ratio: 1 / 0.98;
+        margin: 18px auto 0;
+        object-fit: cover;
+        object-position: 50% 0;
+      }
+      @media (--tablet-up) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr);
+        gap: 40px;
+        padding-top: 24px;
+        text-align: left;
+        > div {
+          padding-bottom: 24px;
+        }
+        img {
+          width: min(100%, 560px);
+          margin-top: 0;
+        }
+      }
+    }
+  }
+  .champ-update {
+    padding: 16px 22px;
+    border: 1px solid var(--oc-gray-2);
+    border-radius: 16px;
+    background: var(--oc-white);
+    summary {
+      color: var(--oc-gray-7);
+      cursor: pointer;
+    }
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    input[type='file'] {
+      max-width: 100%;
+    }
+  }
+}
+
+@keyframes champ-turn {
+  to {
+    rotate: 90deg;
+  }
+}
+@keyframes champ-drift {
+  to {
+    translate: 38px 0;
+  }
+}
+@keyframes champ-buzz {
+  from {
+    transform: translate(-2.5px, 1.5px);
+  }
+  to {
+    transform: translate(2.5px, -1.5px);
+  }
+}
+@keyframes champ-pop {
+  from {
+    transform: scale(0.86);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .champ * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .champ-sun .is-second {
+    rotate: 45deg;
+  }
+}

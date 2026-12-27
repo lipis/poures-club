@@ -23,6 +23,7 @@ import hashlib
 import hmac
 import secrets
 
+import champ
 import duo
 import my_runs
 import rafters
@@ -34,6 +35,7 @@ PAGES = {
   'duo': duo.RIDER,
   'rafters': rafters.RIDER,
   'band': None,
+  'champ': champ.CHAMP,
 }
 
 FIRST = """

@@ -9,6 +9,7 @@ them have a secret address (secret_pages.py). A new one needs its line here, and
 hidden_pages() in control/admin.py."""
 
 import bet
+import champ
 import duo
 import my_runs
 import rafters
@@ -21,6 +22,7 @@ PAGES = {  # username: the endpoints of their pages
   road.RIDER: ['road_page'],
   duo.RIDER: ['duo_page'],
   rafters.RIDER: ['rafters_page'],
+  champ.CHAMP: ['champ_page'],
 }
 for side in bet.SIDES:
   PAGES.setdefault(side.username, []).append('bet_page')

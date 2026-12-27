@@ -34,12 +34,12 @@ def _record(key, icon, unit, top, decimals=0):
   return {'key': key, 'icon': icon, 'unit': unit, 'decimals': decimals, 'top': top}
 
 
-def _reigns(day_totals, day_start, today, active_days):
+def reigns(day_totals, day_start, today, active_days):
   """[(player, from, until, days)] for every spell at No. 1, using the same
   rule as achievements.days_at_no1."""
   last_elo, last_played = {}, {}
   days = sorted(day_totals)
-  reigns = []
+  spells = []
   for i, day in enumerate(days):
     for player, total in day_totals[day].items():
       last_elo[player] = day_start[day][player] + total
@@ -50,12 +50,12 @@ def _reigns(day_totals, day_start, today, active_days):
     leader = max(active, key=lambda p: last_elo[p])
     until = days[i + 1] if i + 1 < len(days) else today
     held = max(1, (until - day).days)
-    if reigns and reigns[-1][0] == leader and reigns[-1][2] == day:
-      p, start, _, total = reigns[-1]
-      reigns[-1] = (p, start, until, total + held)
+    if spells and spells[-1][0] == leader and spells[-1][2] == day:
+      p, start, _, total = spells[-1]
+      spells[-1] = (p, start, until, total + held)
     else:
-      reigns.append((leader, day, until, held))
-  return reigns
+      spells.append((leader, day, until, held))
+  return spells
 
 
 def records(rows, today, active_days):
@@ -141,7 +141,7 @@ def records(rows, today, active_days):
     {'players': [p], 'value': -t, 'date': d} for d, ts in day_totals.items() for p, t in ts.items()
   ]
 
-  reigns = _reigns(day_totals, day_start, today, active_days)
+  spells = reigns(day_totals, day_start, today, active_days)
 
   players = [
     _record('no1_days', '👑', 'days', _top([{'players': [p], 'value': d} for p, d in no1.items()])),
@@ -149,7 +149,7 @@ def records(rows, today, active_days):
       'no1_reign',
       '🏰',
       'days',
-      _top([{'players': [p], 'value': n, 'date': a, 'until': b} for p, a, b, n in reigns]),
+      _top([{'players': [p], 'value': n, 'date': a, 'until': b} for p, a, b, n in spells]),
     ),
     _record(
       'peak_elo',

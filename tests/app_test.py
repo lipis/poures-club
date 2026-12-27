@@ -4216,6 +4216,217 @@ class AppTest(unittest.TestCase):
     self.put_rafters(json.dumps(dict(self.rafters_file(), goal=9000)).encode())
     self.assertNotIn('data-limit', self.client.get(self.at('rafters')).get_data(as_text=True))
 
+  # The champion ------------------------------------------------------------------
+  def put_champ(self, raw):
+    import io
+
+    return self.client.post(
+      self.at('champ'),
+      data={'champ': (io.BytesIO(raw), 'champ.json')},
+      content_type='multipart/form-data',
+      follow_redirects=True,
+    )
+
+  def champ_file(self, match_id, **pictures):
+    import base64
+    import io
+
+    from PIL import Image
+
+    import champ
+
+    webp = io.BytesIO()
+    Image.new('RGBA', (30, 40)).save(webp, 'WEBP')
+    kinds = {
+      'jpg': self.jpeg((60, 40)),
+      'webp': webp.getvalue(),
+      'svg': b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 30"/>',
+    }
+    raws = {name: kinds[kind] for name, kind in champ.PICTURES.items()} | pictures
+    words = {key: 'Made <up> %s' % key for key in champ.WORDS} | {'total': 'Made <up> {n} balls'}
+    return {
+      'match': match_id,
+      'at': '2026-03-08T10:30',
+      'each': 1000,
+      'words': dict.fromkeys(champ.LANGS, words),
+      'pictures': {name: base64.b64encode(raw).decode() for name, raw in raws.items()},
+    }
+
+  def play_the_champion(self):
+    """Who made the page, who it is about and the ids of their matches: won, lost, won and
+    level, in three weeks."""
+    import champ
+    import my_runs
+
+    maker = self.make_user(my_runs.OWNER, admin=True)
+    champion = self.make_user(champ.CHAMP)
+    for day, other, sets1, sets2 in (
+      (date(2026, 3, 1), self.alice, 3, 0),
+      (date(2026, 3, 8), self.alice, 1, 3),
+      (date(2026, 3, 8), self.bob, 3, 1),
+      (date(2026, 3, 21), self.alice, 2, 2),
+    ):
+      self.submit(maker, champion, other, sets1, sets2, day=day)
+    matches = self.model.Match.query().order(self.model.Match.date, self.model.Match.key)
+    return maker, champion, [match_db.key.id() for match_db in matches]
+
+  def test_champ_starts_closed(self):
+    import champ
+    import my_runs
+
+    maker = self.make_user(my_runs.OWNER, admin=True)
+    self.login(maker)
+    page = self.at('champ')
+    self.assertEqual(self.client.get(page).status_code, 404)  # nobody is on top
+    champion = self.make_user(champ.CHAMP)
+    self.assertEqual(self.client.get(page).status_code, 404)  # and has never played
+    self.submit(maker, champion, self.alice, 3, 1, day=date(2026, 3, 1))
+    raw = json.dumps(self.champ_file(1)).encode()
+
+    self.login(maker)
+    self.assertIn('name="champ"', self.client.get(page).get_data(as_text=True))
+    self.assertIn('The champion is in.', self.put_champ(raw).get_data(as_text=True))
+    self.assertIn('href="%s"' % page, self.client.get('/admin/hidden/').get_data(as_text=True))
+    self.login(champion)
+    response = self.client.get(page)
+    self.assertEqual(response.status_code, 200)
+    self.assertIn('noindex', response.headers['X-Robots-Tag'])
+    html = response.get_data(as_text=True)
+    self.assertNotIn('name="champ"', html)
+    picture = re.search(page + r'figure-[0-9a-f]{32}', html)[0]
+    self.assertEqual(self.put_champ(raw).status_code, 404)
+    # For anybody else, the other admins too, it isn't there.
+    for user_db in (None, self.alice, self.admin):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      for url in (page, picture):
+        self.assertEqual(self.client.get(url).status_code, 404, url)
+      self.assertEqual(self.put_champ(raw).status_code, 404)
+    self.assertNotIn(page, self.client.get('/admin/hidden/').get_data(as_text=True))
+    for url in ('/', '/records/', '/clubs/tennis/', '/whats-new/', '/%s/' % champ.CHAMP):
+      self.assertNotIn(page, self.client.get(url).get_data(as_text=True), url)
+    self.assertNotIn(page, self.client.get('/sitemap.xml').get_data(as_text=True))
+    # Open, it is everybody's, and still nobody else's to change.
+    self.share('champ')
+    for user_db in (None, self.alice, self.admin):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      for url in (page, picture):
+        self.assertEqual(self.client.get(url).status_code, 200, url)
+      self.assertEqual(self.put_champ(raw).status_code, 404)
+
+  def test_champ(self):
+    import bet
+
+    maker, champion, ids = self.play_the_champion()
+    self.login(maker)
+
+    def main(user_db=maker, lang='el'):
+      self.login(user_db)
+      self.client.get('/lang/%s/' % lang)
+      page = self.client.get(self.at('champ')).get_data(as_text=True)
+      return page[page.index('champ-hero') : page.index('class="footer"')]
+
+    # Without a file it stands on its numbers.
+    page = main()
+    self.assertIn('is-print', page)
+    self.assertNotIn('champ-day"', page)
+    self.assertIn('1 από 3', page)
+    good = self.champ_file(ids[1])
+    for wrong in (
+      b'',
+      b'{',
+      b'{"match": 1}',
+      json.dumps(good | {'pictures': {}}).encode(),
+      json.dumps(self.champ_file(ids[1], sign=b'<svg onload="x()"/>')).encode(),
+      json.dumps(self.champ_file(ids[1], figure=self.jpeg((60, 40)))).encode(),
+      json.dumps(self.champ_file(ids[1], photo=b'not a photo')).encode(),
+    ):
+      self.assertIn('This is not a file', self.put_champ(wrong).get_data(as_text=True))
+      self.assertIn('is-print', main())
+
+    self.put_champ(json.dumps(good).encode())
+    for lang in ('el', 'en', 'es', 'da'):
+      page = main(lang=lang)
+      self.assertIn('Made &lt;up&gt; story', page)
+      self.assertNotIn('<up>', page)
+      # Played in three weeks, and each adds as much to the total.
+      self.assertRegex(page, 'Made &lt;up&gt; 3[.,]?000 balls')
+      self.assertIn('<dd>9–6</dd>', page)
+      self.assertEqual(page.count('data-champ-flag'), page.count('data-champ-stop>'))
+      if lang != 'el':
+        self.assertNotRegex(page, '[α-ωά-ώ]', lang)
+    self.assertIn('href="/match/%d/"' % ids[1], page)  # of the photo, and the one lost
+    self.assertIn('/%d</small>' % bet.SIDES[1].goal, page)  # a bet that is on
+    # The game is the other way around for the champion, who has nobody to challenge.
+    page = main()
+    self.assertIn('Δοκίμασε κι εσύ', page)
+    self.assertIn('champ-bet-him', page)
+    page = main(champion)
+    self.assertIn('Δοκίμασε να χάσεις', page)
+    self.assertNotIn('champ-bet-him', page)
+
+    # The pictures have addresses of their own, which end with the next file.
+    self.login(maker)
+    page = self.client.get(self.at('champ')).get_data(as_text=True)
+    urls = {}
+    for name, kind in (('photo', 'jpeg'), ('figure', 'webp'), ('front', 'svg+xml')):
+      urls[name] = re.search(self.at('champ') + name + '-[0-9a-f]{32}', page)[0]
+      response = self.client.get(urls[name])
+      self.assertEqual(response.mimetype, 'image/%s' % kind)
+      self.assertIn("default-src 'none'", response.headers['Content-Security-Policy'])
+      self.assertIn('private', response.headers['Cache-Control'])
+    self.assertRegex(page, 'og:image" content="http://localhost%sshare-' % self.at('champ'))
+    self.put_champ(json.dumps(good).encode())
+    for url in urls.values():
+      self.assertEqual(self.client.get(url).status_code, 404, url)
+
+  def test_the_match_of_the_photo_leads_to_the_champion(self):
+    import eggs
+
+    maker, champion, ids = self.play_the_champion()
+    page = self.at('champ')
+    match, thumb = '/match/%d/' % ids[1], '/match/%d/thumb/' % ids[1]
+
+    def seen(user_db, url=match):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      html = self.client.get(url).get_data(as_text=True)
+      self.assertNotIn(page, html)  # nobody reads the address there
+      return html.count('data-thumb="%sthumb/"' % url)
+
+    # Nowhere without a file, which has the match.
+    self.assertEqual(seen(maker), 0)
+    self.assertEqual(self.client.post(thumb).status_code, 404)
+    self.put_champ(json.dumps(self.champ_file(ids[1])).encode())
+    for user_db in (maker, champion):
+      self.assertEqual(seen(user_db), 1)
+      self.assertEqual(self.client.post(thumb).json, {'url': page})
+      self.assertEqual(self.client.get(thumb).status_code, 405)
+      # Only there: not on another match, nor on the one of somebody else.
+      for other in ids[0], ids[2], ids[3]:
+        self.assertEqual(seen(user_db, '/match/%d/' % other), 0)
+        self.assertEqual(self.client.post('/match/%d/thumb/' % other).status_code, 404)
+    self.assertEqual(self.client.post('/match/1/thumb/').status_code, 404)
+    # Whoever can't open the page hears nothing of it.
+    for user_db in (None, self.alice, self.admin):
+      self.assertEqual(seen(user_db), 0)
+      self.assertEqual(self.client.post(thumb).status_code, 404)
+    self.assertEqual(eggs.pages_of(self.alice.key.get()), {})
+
+    self.share('champ')
+    for user_db in (None, self.alice, champion):
+      self.assertEqual(seen(user_db), 1)
+      self.assertEqual(self.client.post(thumb).json, {'url': page})
+    self.assertEqual(list(eggs.pages_of(self.alice.key.get())), ['champ'])
+    self.assertEqual(eggs.pages_of(champion.key.get()), {})  # their own is no find
+    self.eggs_for_admins_only()
+    self.assertEqual(seen(self.alice), 0)
+    self.assertEqual(self.client.post(thumb).status_code, 404)
+
   def band_file(self, records=1, photos=0):
     import base64
 
