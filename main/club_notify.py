@@ -1,6 +1,5 @@
 """What the club tells its members on their phones (push.py): a match was
-logged with you in it, the ranking every two weeks, challenges and a new
-captain. Slams have their own (slam_notify.py). Never by email (Lipis,
+logged with you in it, the ranking every two weeks, bets and a new captain. Slams have their own (slam_notify.py). Never by email (Lipis,
 2026-12-23: "people don't read emails anymore"): whoever has no device on
 finds it all on the site.
 
@@ -13,6 +12,7 @@ import flask
 from google.appengine.ext import deferred
 from google.appengine.ext import ndb
 
+import bets
 import clubs
 import config
 import i18n
@@ -53,6 +53,9 @@ def match_logged(match_key):
   for user_db, opponent_db in ((player1_db, player2_db), (player2_db, player1_db)):
     if user_db.key != match_db.user_key:  # they logged it themselves
       push.match_logged(match_db, logger_db, user_db, opponent_db)
+  for shown in bets.settled_by(match_db):
+    for user_db in shown.players:
+      push.bet_settled(shown, user_db)
 
 
 ###############################################################################
@@ -130,31 +133,38 @@ def weekly_title(count):
 
 
 ###############################################################################
-# Challenges (challenges.py)
+# Bets (bets.py)
 ###############################################################################
-def queue_challenge(challenge_db):
-  """A new challenge: tell the challenged player. After an answer: tell the
-  challenger whether it was accepted, or the reason it was declined."""
-  deferred.defer(challenge, challenge_db.key)
+def queue_bet(bet_db, by_db):
+  """Call after every step of a bet, with whoever took it."""
+  deferred.defer(bet_moved, bet_db.key, bet_db.status, by_db.key)
 
 
-def challenge(challenge_key):
+def bet_moved(bet_key, status, by_key):
+  """An offer goes to whoever has to answer it, the answer to whoever made it, and a bet
+  that the two agreed on to whoever can set it."""
   ensure_config()
-  import challenges  # noqa: F401 (registers the Challenge model for key.get())
 
-  challenge_db = challenge_key.get()
-  if not challenge_db:
-    return  # already played or gone
-  challenger_db, challenged_db = ndb.get_multi(
-    [challenge_db.challenger_key, challenge_db.challenged_key]
-  )
+  bet_db = bet_key.get()
+  if not bet_db or bet_db.status != status:
+    return  # gone, or one step further already
+  challenger_db, challenged_db = ndb.get_multi([bet_db.challenger_key, bet_db.challenged_key])
   if not challenger_db or not challenged_db:
     return
-  if challenge_db.status == 'open':
-    user_db, other_db = challenged_db, challenger_db
-  else:
-    user_db, other_db = challenger_db, challenged_db
-  push.challenge(challenge_db, user_db, other_db)
+  pair = ((challenger_db, challenged_db), (challenged_db, challenger_db))
+  if status == 'open':
+    news = 'new' if bet_db.turn_key == bet_db.challenged_key else 'counter'
+    for user_db, other_db in pair:
+      if user_db.key == bet_db.turn_key:
+        push.bet(bet_db, user_db, other_db, news)
+    return
+  for user_db, other_db in pair:
+    if user_db.key != by_key:
+      news = {'agreed': 'yes', 'chicken': 'chicken', 'on': 'on'}[status]
+      push.bet(bet_db, user_db, other_db, news)
+  if status == 'agreed':
+    for user_db in bets.setters():
+      push.bet(bet_db, user_db, challenger_db, 'set')
 
 
 ###############################################################################

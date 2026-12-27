@@ -5,6 +5,7 @@ import {initNav} from '../common/nav';
 import {pageSignal} from '../common/page';
 import {initCommon, initCommonPage} from '../common/util';
 import {initAuth} from './auth';
+import {initBets} from './bets';
 import {initBig3} from './big3';
 import {initDuo} from './duo';
 import {initHand} from './hand';
@@ -117,6 +118,7 @@ export const initApp = (): void => {
   initInstall();
   initEggs();
   initSharePage();
+  initBets();
   initPushOnce();
   initPage();
 };

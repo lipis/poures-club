@@ -1,12 +1,15 @@
-"""/the-bet/, two members and a dinner, and /bets/, all the bets (bet.py). Hidden pages: only the list in the
-admin, their own profiles (own_pages.py) and, for one day, the homepage lead to it. Everybody with the address may look."""
-
-import importlib
+"""The bets (bets.py): /bets/ with all of them, a page for each, and the form of an offer.
+/the-bet/ is the first one, which is in code (bet.py)."""
 
 import flask
+import flask_wtf
 
+import auth
 import avatars
 import bet
+import bet_places
+import bets
+import club_notify
 import model
 import og_image
 import seasons
@@ -15,64 +18,43 @@ import slam_store
 from i18n import gettext as _
 
 from main import app
+from .club_home import ranking_url
 from .history import viewer
 from .og import brand
 from .og import face
 from .og import png
 from .road import hidden
 
-PICTURE = 5  # goes up when the picture of the page changes
+PICTURE = 6  # goes up when the share picture of the bets changes
 
 
-app.jinja_env.globals['bet_flags'] = bet.FLAGS
+class BetForm(flask_wtf.FlaskForm):
+  """Only for the CSRF token of the forms."""
 
 
-def players_and_standing(sides=None):
-  """The two of them and bet.standing(), or (None, None) without one of them."""
-  sides = sides or bet.SIDES
-  player_dbs = [model.User.get_by('username', side.username) for side in sides]
-  if not all(player_db and player_db.active for player_db in player_dbs):
-    return None, None
-  first_db, second_db = player_dbs
-  match_dbs = importlib.import_module('control.h2h').h2h_record(first_db, second_db)[0]
-  rows = [
-    (match_db.date, match_db.player1_sets or 0, match_db.player2_sets or 0)
-    if match_db.player1_key == first_db.key
-    else (match_db.date, match_db.player2_sets or 0, match_db.player1_sets or 0)
-    for match_db in reversed(match_dbs)
-  ]
-  return player_dbs, bet.standing(rows, [side.goal for side in sides])
+def show_bets():
+  """Whether whoever is looking gets the links to the bets and hears about them."""
+  return bets.can_see(auth.current_user_db())
 
 
-def score_text(player_dbs, now):
-  return '%s %d-%d %s' % (player_dbs[0].nickname, *now['sets'], player_dbs[1].nickname)
+def food_of(shown):
+  return bet_places.FOODS[bet_places.PLACES[shown.place].food]
 
 
-def picture_url(player_dbs, now):
-  versions = [avatars.version(player_db) for player_db in player_dbs]
-  return flask.url_for('og_bet', v='%d-%d-%d-%d-%d' % (*now['sets'], *versions, PICTURE))
+def bet_url(shown, **kwargs):
+  if not shown.db:
+    return flask.url_for('bet_page', **kwargs)
+  return flask.url_for('bet_view', bet_id=shown.db.key.id(), **kwargs)
 
 
-def on_homepage():
-  """What is on top of the homepage on bet.HOMEPAGE_DAY, for visitors and for the
-  members who play tennis (Lipis, 2026-12-27), or None."""
-  user_db = viewer()
-  if slam_store.today() != bet.HOMEPAGE_DAY:
-    return None
-  if user_db and not (user_db.active and user_db.tennis_first):
-    return None
-  player_dbs, now = players_and_standing()
-  if not player_dbs:
-    return None
-  return {
-    'players': player_dbs,
-    'now': now,
-    'sides': bet.SIDES,
-    'christmas': is_christmas(),
-  }
-
-
-app.jinja_env.globals['bet_on_homepage'] = on_homepage
+app.jinja_env.globals.update(
+  show_bets=show_bets,
+  bet_form=BetForm,
+  bet_url=bet_url,
+  bet_food=food_of,
+  bet_flags=bet.FLAGS,
+  bet_places=bet_places,
+)
 
 
 def is_christmas():
@@ -80,71 +62,370 @@ def is_christmas():
   return today.month == 12 or (today.month, today.day) <= seasons.CHRISTMAS_ENDS
 
 
-@app.route('/the-bet/')
-def bet_page():
-  player_dbs, now = players_and_standing()
-  if not player_dbs:
-    flask.abort(404)
-  score = score_text(player_dbs, now)
-  return hidden(
-    flask.render_template(
-      'bet.html',
-      html_class='bet-page',
-      title='The Bet',
-      share_title='The Bet: %s' % score,
-      description=_('Ένα στοίχημα, δύο παίχτες και ένα δείπνο με σούσι.'),
-      og_image=picture_url(player_dbs, now),
-      og_image_alt=score,
-      bet=bet,
-      players=player_dbs,
-      now=now,
-      christmas=is_christmas(),
-    )
+def score_text(shown):
+  first, second = shown.players
+  return '%s %d-%d %s' % (first.nickname, *shown.now['sets'], second.nickname)
+
+
+def picture_url(shown):
+  """The share picture, with an address that changes whenever the picture does."""
+  versions = [avatars.version(player_db) for player_db in shown.players]
+  left = shown.now['left']
+  v = '%d-%d-%d-%d-%d-%d-%d-%d' % (
+    *(*shown.now['sets'], *left, *versions),
+    *(is_christmas(), PICTURE),
   )
+  if not shown.db:
+    return flask.url_for('og_bet', v=v)
+  v = '%s-%s' % (v, shown.place)
+  return flask.url_for('og_bet_of', bet_id=shown.db.key.id(), v=v)
 
 
+def on_homepage():
+  """The first bet, on top of the homepage on bet.HOMEPAGE_DAY, for visitors and for the
+  members who play tennis (Lipis, 2026-12-27), or None."""
+  if slam_store.today() != bet.HOMEPAGE_DAY or not bets.can_see(viewer()):
+    return None
+  return bets.first()
+
+
+app.jinja_env.globals['bet_on_homepage'] = on_homepage
+app.jinja_env.globals['bet_christmas'] = is_christmas
+
+
+def _tennis_only():
+  """Where a member whose clubs are not tennis ends up from the link of a bet."""
+  flask.flash(_('Στοιχήματα μπαίνουν μόνο ανάμεσα σε παίχτες της κατάταξης.'), category='warning')
+  return flask.redirect(ranking_url())
+
+
+def _gone():
+  flask.flash(_('Αυτό το στοίχημα δεν υπάρχει πια.'), category='warning')
+  return flask.redirect(flask.url_for('bets_page'))
+
+
+###############################################################################
+# All of them, and one
+###############################################################################
 @app.route('/bets/')
 def bets_page():
-  """Every bet: who against whom, and the year that it ended."""
-  rows = [(one, *players_and_standing(one.sides)) for one in bet.BETS]
-  rows = [row for row in rows if row[1]]
-  if not rows:
-    flask.abort(404)
-  return hidden(
-    flask.render_template(
-      'bets.html',
-      html_class='bet-page',
-      title='The Bets',
-      description=_('Τα στοιχήματα των Πουρέδων.'),
-      og_image=picture_url(*players_and_standing()),
-      rows=rows,
-    )
+  if not show_bets():
+    return _tennis_only()
+  me_db = auth.current_user_db()
+  everything = bets.everything()
+  waiting = [shown for shown in everything if bets.to_do(shown, me_db)]
+  of = lambda *stages: [
+    shown for shown in everything if shown.stage in stages and shown not in waiting
+  ]
+  plays = bets.can_take_part(me_db)
+  over = sorted(of('over'), key=lambda shown: shown.now['day'], reverse=True)
+  return flask.render_template(
+    'bets.html',
+    html_class='bets-page',
+    title=_('Στοιχήματα'),
+    description=_('Τα στοιχήματα των Πουρέδων: ποιος με ποιον, για ένα δείπνο.'),
+    groups=[
+      (_('Περιμένουν εσένα'), waiting),
+      (_('Παίζονται'), of('on')),
+      (_('Προτάσεις στο τραπέζι'), of('open', 'agreed')),
+      (_('Κότες της εβδομάδας'), of('chicken')),
+      (_('Κρίθηκαν'), over),
+    ],
+    me_db=me_db,
+    opponents=bets.opponents(me_db) if plays else [],
+    busy={
+      player_db.key: shown
+      for shown in everything
+      if plays and shown.stage != 'over' and bets.is_in(shown, me_db)
+      for player_db in shown.players
+    },
+    full=plays and bets.offers_of(everything, me_db.key) >= bets.MAX_OFFERS,
+    most=bets.MAX_OFFERS,
   )
 
 
-@app.route('/og/the-bet.png')
-def og_bet():
-  player_dbs, now = players_and_standing()
-  if not player_dbs:
+def _page(shown, **kwargs):
+  place = bet_places.PLACES[shown.place]
+  score = score_text(shown)
+  me_db = auth.current_user_db()
+  view, labels = bet_places.window(place)
+  return flask.render_template(
+    'bet.html',
+    html_class='bet-page',
+    title='The Bet',
+    share_title='The Bet: %s' % score,
+    description=_('Ένα στοίχημα, δύο παίχτες και ένα δείπνο.'),
+    og_image=picture_url(shown),
+    og_image_alt=score,
+    shown=shown,
+    place=place,
+    food=food_of(shown),
+    bill=bet_places.bill(place),
+    place_url=bet_places.url(place),
+    map_view=view,
+    map_labels=labels,
+    me_db=me_db,
+    to_do=bets.to_do(shown, me_db),
+    can_delete=may_delete(shown, me_db),
+    **kwargs,
+  )
+
+
+@app.route('/the-bet/')
+def bet_page():
+  shown = bets.first()
+  if not shown:
     flask.abort(404)
-  photos = avatars.many(player_dbs)
+  return hidden(_page(shown))
+
+
+@app.route('/bets/<int:bet_id>/')
+def bet_view(bet_id):
+  if not show_bets():
+    return _tennis_only()
+  shown = bets.by_id(bet_id)
+  return hidden(_page(shown)) if shown else _gone()
+
+
+###############################################################################
+# An offer
+###############################################################################
+def _asked():
+  """(sets, place) of the form, or None when they are not a bet."""
+  form = flask.request.form
+  sets = [form.get('sets1', type=int) or 0, form.get('sets2', type=int) or 0]
+  place = form.get('place_%s' % form.get('food'))
+  return (sets, place) if bets.are_fine(sets, place) else None
+
+
+def _form(player_dbs, sets, place, title, button, action, back, hint=''):
+  """The rules, and under them the sets, the food and the restaurant."""
+  rows = bets.rows_between(*(player_db.key for player_db in player_dbs))
+  return flask.render_template(
+    'bet_offer.html',
+    html_class='bet-offer-page',
+    title=title,
+    players=player_dbs,
+    now=[sum(row[n + 1] for row in rows) for n in (0, 1)],
+    sets=sets,
+    chosen=place,
+    button=button,
+    action=action,
+    back=back,
+    hint=hint,
+    most_sets=bets.MOST_SETS,
+  )
+
+
+def _try_again(url):
+  flask.flash(_('Κάτι λείπει από το στοίχημα. Δοκίμασε ξανά.'), category='danger')
+  return flask.redirect(url)
+
+
+@app.route('/bets/<username>/', methods=['GET', 'POST'])
+@auth.login_required
+def bet_offer(username):
+  if not show_bets():
+    return _tennis_only()
+  me_db = auth.current_user_db()
+  user_db = model.User.get_by('username', username)
+  if not user_db:
+    flask.abort(404)
+  everything = bets.everything()
+  problem = bets.problem(me_db, user_db, everything)
+  if problem == 'exists':
+    return flask.redirect(bet_url(bets.between(everything, me_db.key, user_db.key)))
+  if problem == 'max':
+    text = _('Έχεις ήδη {n} προτάσεις που περιμένουν απάντηση.', n=bets.MAX_OFFERS)
+    flask.flash(text, category='warning')
+    return flask.redirect(flask.url_for('bets_page'))
+  if problem:
+    return _tennis_only()
+  if flask.request.method == 'GET':
+    return _form(
+      [me_db, user_db],
+      bets.even(me_db, user_db),
+      next(iter(bet_places.PLACES)),
+      title=_('Στοίχημα με {name}', name=user_db.nickname or user_db.name),
+      button=_('Στείλε την πρόταση'),
+      action=flask.url_for('bet_offer', username=username),
+      back=flask.url_for('player_profile', username=username),
+      hint=_('Έτσι είναι δίκαιο για τους δυο σας. Άλλαξέ το όπως θέλεις.'),
+    )
+  if not BetForm().validate_on_submit():
+    flask.abort(400)
+  asked = _asked()
+  if not asked:
+    return _try_again(flask.url_for('bet_offer', username=username))
+  bet_db = bets.offer(me_db, user_db, *asked)
+  club_notify.queue_bet(bet_db, auth.current_user_db())
+  flask.flash(
+    _('Η πρόταση για {name} στάλθηκε.', name=user_db.nickname or user_db.name), category='success'
+  )
+  return flask.redirect(flask.url_for('bet_view', bet_id=bet_db.key.id()))
+
+
+@app.route('/bets/<int:bet_id>/change/', methods=['GET', 'POST'])
+@auth.login_required
+def bet_change(bet_id):
+  """The same form, for a bet that is there: another offer from whoever has to answer it,
+  or the last word of whoever sets it, which puts it on."""
+  me_db = auth.current_user_db()
+  shown = bets.by_id(bet_id)
+  to_do = bets.to_do(shown, me_db) if shown else None
+  if not to_do:
+    return _gone()
+  sets_it = to_do == 'set'
+  url = bet_url(shown)
+  if flask.request.method == 'GET':
+    return _form(
+      shown.players,
+      shown.db.sets,
+      shown.place,
+      title=_('Άλλαξε το στοίχημα') if sets_it else _('Αντιπρόταση'),
+      button=_('Βάλε το στοίχημα') if sets_it else _('Στείλε την αντιπρόταση'),
+      action=flask.url_for('bet_change', bet_id=bet_id),
+      back=url,
+    )
+  if not BetForm().validate_on_submit():
+    flask.abort(400)
+  asked = _asked()
+  if not asked:
+    return _try_again(flask.url_for('bet_change', bet_id=bet_id))
+  if sets_it:
+    shown.db.sets, shown.db.place = asked
+    return _put_on(shown)
+  bets.counter(shown.db, *asked)
+  club_notify.queue_bet(shown.db, auth.current_user_db())
+  flask.flash(_('Η αντιπρόταση στάλθηκε.'), category='success')
+  return flask.redirect(url)
+
+
+###############################################################################
+# The answers, one tap each
+###############################################################################
+def may_delete(shown, user_db):
+  """An admin, or whoever waits for an answer and takes their own offer back."""
+  if not shown.db or not user_db:
+    return False
+  waits = shown.stage == 'open' and bets.is_in(shown, user_db)
+  return bool(user_db.admin or (waits and shown.turn.key != user_db.key))
+
+
+def _put_on(shown):
+  bets.put_on(shown.db)
+  shown.db.put()
+  club_notify.queue_bet(shown.db, auth.current_user_db())
+  flask.flash(_('Το στοίχημα ισχύει. Τα λέμε στο γήπεδο!'), category='success')
+  return flask.redirect(bet_url(shown))
+
+
+def _posted(bet_id, needs):
+  """The bet, for a tap that only makes sense while it waits for that."""
+  if not BetForm().validate_on_submit():
+    flask.abort(400)
+  shown = bets.by_id(bet_id)
+  return shown if shown and bets.to_do(shown, auth.current_user_db()) == needs else None
+
+
+@app.route('/bets/<int:bet_id>/yes/', methods=['POST'])
+@auth.login_required
+def bet_yes(bet_id):
+  shown = _posted(bet_id, 'answer')
+  if not shown:
+    return _gone()
+  bets.accept(shown)
+  club_notify.queue_bet(shown.db, auth.current_user_db())
+  flask.flash(
+    _('Το στοίχημα ισχύει. Τα λέμε στο γήπεδο!')
+    if shown.db.status == 'on'
+    else _('Συμφωνήσατε! Τώρα το βάζει ο αρχηγός του τένις ή ένας admin.'),
+    category='success',
+  )
+  return flask.redirect(bet_url(shown))
+
+
+@app.route('/bets/<int:bet_id>/chicken/', methods=['POST'])
+@auth.login_required
+def bet_chicken(bet_id):
+  shown = _posted(bet_id, 'answer')
+  if not shown:
+    return _gone()
+  bets.chicken(shown.db)
+  club_notify.queue_bet(shown.db, auth.current_user_db())
+  return flask.redirect(bet_url(shown))
+
+
+@app.route('/bets/<int:bet_id>/set/', methods=['POST'])
+@auth.login_required
+def bet_set(bet_id):
+  shown = _posted(bet_id, 'set')
+  return _put_on(shown) if shown else _gone()
+
+
+@app.route('/bets/<int:bet_id>/delete/', methods=['POST'])
+@auth.login_required
+def bet_delete(bet_id):
+  """Gone at once, and nobody is told."""
+  if not BetForm().validate_on_submit():
+    flask.abort(400)
+  shown = bets.by_id(bet_id)
+  if not shown:
+    return _gone()
+  if not may_delete(shown, auth.current_user_db()):
+    flask.abort(403)
+  shown.db.key.delete()
+  flask.flash(_('Το στοίχημα σβήστηκε.'), category='success')
+  return flask.redirect(flask.url_for('bets_page'))
+
+
+# The challenges were here before the bets; phones still have links to them.
+@app.route('/challenges/')
+@app.route('/challenges/<path:rest>')
+def challenges_moved(rest=''):
+  return flask.redirect(flask.url_for('bets_page'), 301)
+
+
+###############################################################################
+# The share picture
+###############################################################################
+def _picture(shown):
+  if not shown:
+    flask.abort(404)
+  photos = avatars.many(shown.players)
+  food = food_of(shown)
+  left = [bet_places.left_text(food.pieces[n], shown.now['left'][n]) for n in (0, 1)]
   response = png(
     og_image.bet_card(
       [
         {
           'name': player_db.nickname,
           'photo': face(photos, player_db),
-          'sets': now['sets'][n],
-          'left': now['left'][n],
-          'pieces': now['pieces'][n],
-          'spot': now['spots'][n],
-          'flag': bet.FLAGS[bet.SIDES[n].legend],
+          'sets': shown.now['sets'][n],
+          'left': left[n][0].format(**left[n][1]),
+          'pieces': [food.pieces[n].name] * shown.now['pieces'][n],
+          'climber': food.climbers[n],
+          'spot': shown.now['spots'][n],
+          'flag': bet.FLAGS[shown.legends[n]],
         }
-        for n, player_db in enumerate(player_dbs)
+        for n, player_db in enumerate(shown.players)
       ],
+      house=food.house,
+      kicker=food.short,
+      christmas=is_christmas(),
       brand=brand(),
     ),
     3600,
   )
   response.headers['X-Robots-Tag'] = 'noindex'
   return response
+
+
+@app.route('/og/the-bet.png')
+def og_bet():
+  return _picture(bets.first())
+
+
+@app.route('/og/bet/<int:bet_id>.png')
+def og_bet_of(bet_id):
+  return _picture(bets.by_id(bet_id))

@@ -1,0 +1,75 @@
+# extends 'base.html'
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# from 'macro/bet.html' import csrf, rules with context
+
+# block content
+  <div class="bet bet-offer">
+    <h1 class="bet-title">{{title}}</h1>
+    <section class="pick-card">
+      <h2>{{_('Οι κανόνες')}}</h2>
+      {{rules()}}
+    </section>
+
+    <form method="POST" action="{{action}}">
+      {{csrf()}}
+      <section class="pick-card">
+        <h2>{{_('Πόσα σετ ακόμα')}}</h2>
+        <div class="bet-steps">
+        # for player in players
+          # set n = loop.index0
+          <div class="bet-step" data-bet-step data-now="{{now[n]}}">
+            <img src="{{player.avatar_url_size(96)}}" alt="">
+            <label for="sets{{n + 1}}">
+              <b>{{player.nickname or player.name}}</b>
+              <small data-bet-from>{{now[n]}} → {{now[n] + sets[n]}}</small>
+            </label>
+            <button type="button" class="btn btn-default" data-by="-1" aria-label="{{_('Λιγότερα')}}"><span class="bi bi-dash-lg"></span></button>
+            <input id="sets{{n + 1}}" name="sets{{n + 1}}" type="number" inputmode="numeric" min="1" max="{{most_sets}}" required value="{{sets[n]}}">
+            <button type="button" class="btn btn-default" data-by="1" aria-label="{{_('Περισσότερα')}}"><span class="bi bi-plus-lg"></span></button>
+          </div>
+        # endfor
+        </div>
+        # if hint
+          <p class="pick-hint">{{hint}}</p>
+        # endif
+      </section>
+
+      <section class="pick-card bet-eat">
+        <h2>{{_('Το δείπνο')}}</h2>
+        ## The three restaurants of a food show while it is the one that is ticked (bet.css).
+        <div class="bet-foods">
+          # for key, food in bet_places.FOODS.items()
+            <label class="bet-food">
+              <input type="radio" name="food" value="{{key}}" {{'checked' if bet_places.PLACES[chosen].food == key}}>
+              <span><i>{{food.emoji}}</i> {{_(food.name)}}</span>
+            </label>
+          # endfor
+        </div>
+        # for food_key in bet_places.FOODS
+          <div class="bet-tables" data-food="{{food_key}}">
+            # for key, place in bet_places.of(food_key)
+              <label class="bet-table">
+                <input type="radio" name="place_{{food_key}}" value="{{key}}" {{'checked' if key == chosen or (loop.first and bet_places.PLACES[chosen].food != food_key)}}>
+                <span>
+                  <b>{{place.name}}</b>
+                  <em>{{bet_places.bill(place)}} €</em>
+                  <small>{% for many, what, _price in place.order %}{{'%d × ' % many if many > 1}}{{_(what)}}{{', ' if not loop.last}}{% endfor %}</small>
+                  <small class="bet-table-where"><span class="bi bi-geo-alt" aria-hidden="true"></span> {{_(place.address)}}</small>
+                </span>
+              </label>
+            # endfor
+          </div>
+        # endfor
+      </section>
+
+      <div class="bet-send">
+        <button type="submit" class="btn btn-primary btn-lg">{{button}}</button>
+        <a class="btn btn-link" href="{{back}}">{{_('Άκυρο')}}</a>
+      </div>
+    </form>
+  </div>
+# endblock

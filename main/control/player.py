@@ -8,7 +8,7 @@ import flask
 import achievements
 import auth
 import avatars
-import challenges
+import bets
 import club_elo
 import clubs
 import config
@@ -223,7 +223,7 @@ def player_profile(username):
   badges, my_stats = [], None
   ranked_count = 0
   streaks = {}
-  challenge = None
+  bet = None
   viewer_db = auth.current_user_db()
   if tennis:
     if user_db.seen:
@@ -243,14 +243,11 @@ def player_profile(username):
       'streak_headers:%s' % user_db.key.id(), lambda: streak_headers(user_db, match_dbs)
     )
     rows = result_rows(user_db, viewer_db)
-    if (
-      challenges.can_take_part(viewer_db)
-      and challenges.can_take_part(user_db)
-      and viewer_db.key != user_db.key
-    ):
-      challenge = importlib.import_module('control.challenge').challenge_state(
-        viewer_db, user_db, challenges.all_challenges()
-      )
+    if bets.can_take_part(viewer_db) and viewer_db.key != user_db.key and user_db.is_player:
+      # The bet of the two, or whether the button next to the name can offer one.
+      everything = bets.everything()
+      bet = bets.between(everything, viewer_db.key, user_db.key)
+      bet = bet or bets.problem(viewer_db, user_db, everything) or 'can'
 
   badges = badges + poker_badges(user_db, viewer_db)
 
@@ -289,7 +286,8 @@ def player_profile(username):
     badges=badges,
     my_stats=my_stats,
     streaks=streaks,
-    challenge=challenge,
+    bet=bet,
+    bet_max=bets.MAX_OFFERS,
     whatsapp=whatsapp,
     own_pages=own_pages.on_profile(user_db, viewer_db),
     today=date.today().isoformat(),

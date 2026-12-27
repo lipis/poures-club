@@ -50,7 +50,7 @@ def activity_rows(user_dbs):
   rows = activity.events(
     matches=latest(model.Match, model.Match.created),
     users=user_dbs,
-    challenges=latest(model.Challenge, model.Challenge.modified),
+    bets=latest(model.Bet, model.Bet.modified),
     slams=model.Slam.query().order(-model.Slam.modified).fetch(activity.SIZE * 2),
     nights=model.PokerNight.query().order(-model.PokerNight.modified).fetch(activity.SIZE * 2),
     deleted_nights=latest(model.DeletedNight, model.DeletedNight.created),
@@ -228,7 +228,7 @@ def hidden_pages():
   for key, one in legends.ALL.items():
     ways = ['the photo in the tour'] if key in in_tour else []
     if any(key == side.legend for side in bet.SIDES):
-      ways.append('the easter egg on a flag of the bet')
+      ways.append('the easter egg on a flag of a bet')
     if one in legends.CHESS:
       ways.append('the crossover on the other chess page')
     args = {'key': key}
@@ -252,8 +252,7 @@ def hidden_pages():
   pages.append(('2', 'duo_page', {}, 'og_duo', ''))
   only = 'only the one it is about and the one who made it get in'
   pages.append(('3', 'rafters_page', {}, None, only))
-  pages.append(('The Bet', 'bet_page', {}, 'og_bet', ''))
-  pages.append(('The Bets', 'bets_page', {}, 'og_bet', 'the end of The Bet'))
+  pages.append(('The Bet', 'bet_page', {}, 'og_bet', 'the list of the bets'))
   return pages
 
 

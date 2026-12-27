@@ -48,7 +48,7 @@ PAGES = {
     'Τένις, πόκερ, σκάκι και ό,τι άλλο παίζουμε μαζί.',
   ),
   'whats-new': ('Τι νέο', 'Νέα', 'Ό,τι καινούριο έχει το site, σε μία σελίδα.'),
-  'challenges': ('Προκλήσεις', 'Τένις', 'Προκάλεσε σε αγώνα όποιον δεν παίζεις συχνά.'),
+  'bets-page': ('Στοιχήματα', 'Τένις', 'Put your money where your mouth is.'),
   'app-page': ('Εφαρμογή', 'Στο κινητό', 'Η βαθμολογία στην οθόνη του κινητού σου, με ένα πάτημα.'),
   'default': (
     'Ό,τι παίζεται',
@@ -62,7 +62,7 @@ PAGES = {
 PAGE_CLUBS = {
   'rules': club_keys.TENNIS,
   'progress-page': club_keys.TENNIS,
-  'challenges': club_keys.TENNIS,
+  'bets-page': club_keys.TENNIS,
   'slam-list': club_keys.TENNIS,
   'slam-view': club_keys.TENNIS,
   'race-page': club_keys.TENNIS,

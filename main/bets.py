@@ -1,0 +1,295 @@
+"""Bets between the players of the tennis ranking (Lipis, 2026-12-27: "Put your money
+where your mouth is. We talk on the court"). They took the place of the challenges.
+
+1. A player offers one: how many more sets each has to win against the other, and the
+   dinner for two that the loser pays for (bet_places.py).
+2. The other says yes, or makes an offer of their own and the first one answers, or says
+   Κότα (chicken), which everybody sees for a week. An offer nobody answers goes away.
+3. The captain of the Tennis club or an admin sets it. When one of the two is that
+   already, the yes is enough.
+4. From then on the sets count, with no deadline. The matches say who won (bet.py).
+
+What each has to win is saved as "more sets" until the bet is on, and then as the sets
+against each other in all, so every page shows the same score as their head-to-head."""
+
+import collections
+from datetime import date
+from datetime import datetime
+from datetime import timedelta
+
+from google.appengine.ext import ndb
+
+import bet
+import bet_places
+import clubs
+import match_cache
+import model
+import rating
+import slam_store
+
+OFFER_DAYS = 7  # an offer waits for an answer this long
+CHICKEN_DAYS = 7  # a Κότα stays for everybody to see this long
+MAX_OFFERS = 2  # of one player, waiting for an answer
+MOST_SETS = 100  # more, for one of the two
+IDLE_DAYS = 21  # the homepage suggests a bet after this long without a match
+
+# One bet as the pages show it: db is None for the first one (bet.py), players are the
+# challenger and the challenged, turn is the one of them who has to answer or who said
+# Κότα, goals and now are as in bet.standing(), and stage is open, agreed, chicken, on or
+# over.
+One = collections.namedtuple('One', 'db players turn goals now place stage legends')
+
+
+###############################################################################
+# Who
+###############################################################################
+def can_take_part(user_db):
+  """Only players of the ranking: members wait until they are put on it."""
+  return bool(user_db and user_db.active and user_db.is_player)
+
+
+def can_see(user_db):
+  """Bets are for tennis people (Lipis, 2026-12-23): a member whose clubs are not tennis
+  gets no sign of them. Visitors see tennis as it is, and an admin always gets to one."""
+  return bool(not user_db or user_db.tennis_first or user_db.admin)
+
+
+def can_set(user_db):
+  """Who sets a bet that the two agreed on: the captain of the Tennis club, whoever that
+  is, and the admins (Lipis, 2026-12-27)."""
+  return bool(user_db and user_db.active and (user_db.admin or slam_store.is_captain(user_db)))
+
+
+def setters():
+  """Everybody who can."""
+  admin_dbs = model.User.query(model.User.admin == True).fetch()  # noqa: E712
+  captain_dbs = model.User.query(model.User.owns == clubs.TENNIS).fetch()
+  everybody = {user_db.key: user_db for user_db in admin_dbs + captain_dbs}
+  return [user_db for user_db in everybody.values() if can_set(user_db)]
+
+
+###############################################################################
+# The bets there are
+###############################################################################
+def rows_between(first_key, second_key, but=None):
+  """The matches of the two as bet.py takes them, oldest first. but: the key of one that
+  doesn't count."""
+  rows = []
+  for match_db in reversed(match_cache.player_matches(first_key)):
+    if second_key not in (match_db.player1_key, match_db.player2_key) or match_db.key == but:
+      continue
+    sets = [match_db.player1_sets or 0, match_db.player2_sets or 0]
+    rows.append((match_db.date, *(sets if match_db.player1_key == first_key else sets[::-1])))
+  return rows
+
+
+def is_gone(bet_db, now=None):
+  """An offer that nobody answered, or a Κότα that everybody has seen."""
+  now = now or datetime.utcnow()
+  if bet_db.status == 'open':
+    return bet_db.offered < now - timedelta(OFFER_DAYS)
+  if bet_db.status == 'chicken':
+    return bet_db.answered < now - timedelta(CHICKEN_DAYS)
+  return False
+
+
+def first():
+  """The first bet of all, or None without one of its two."""
+  usernames = [side.username for side in bet.SIDES]
+  found = model.User.query(model.User.username.IN(usernames)).fetch()
+  player_dbs = sorted(
+    (player_db for player_db in found if player_db.active),
+    key=lambda player_db: usernames.index(player_db.username),
+  )
+  if len(player_dbs) < len(usernames):
+    return None
+  goals = [side.goal for side in bet.SIDES]
+  now = bet.standing(rows_between(*(player_db.key for player_db in player_dbs)), goals)
+  stage = 'on' if now['winner'] is None else 'over'
+  legends = [side.legend for side in bet.SIDES]
+  return One(None, player_dbs, None, goals, now, bet.PLACE, stage, legends)
+
+
+def one(bet_db, player_dbs=None):
+  """A saved bet for the pages, or None when it's gone or one of its two left. It keeps
+  going when one of them is off the ranking, but an offer doesn't."""
+  player_dbs = player_dbs or ndb.get_multi([bet_db.challenger_key, bet_db.challenged_key])
+  waits = bet_db.status == 'open'
+  if is_gone(bet_db) or not all(
+    can_take_part(player_db) if waits else player_db and player_db.active
+    for player_db in player_dbs
+  ):
+    return None
+  rows = rows_between(bet_db.challenger_key, bet_db.challenged_key)
+  goals = bet_db.goals or [sum(row[n + 1] for row in rows) + bet_db.sets[n] for n in (0, 1)]
+  now = bet.standing(rows, goals)
+  stage = 'over' if now['winner'] is not None else bet_db.status
+  turn_db = player_dbs[0 if bet_db.turn_key == bet_db.challenger_key else 1]
+  legends = bet.legends([player_db.username for player_db in player_dbs])
+  return One(bet_db, player_dbs, turn_db, goals, now, bet_db.place, stage, legends)
+
+
+def by_id(bet_id):
+  bet_db = model.Bet.get_by_id(bet_id)
+  return one(bet_db) if bet_db else None
+
+
+def everything():
+  """Every bet there is, the newest first, with the first of all at the end."""
+  bet_dbs = sorted(model.Bet.query().fetch(), key=lambda bet_db: bet_db.offered, reverse=True)
+  keys = list({key for bet_db in bet_dbs for key in (bet_db.challenger_key, bet_db.challenged_key)})
+  user_dbs = dict(zip(keys, ndb.get_multi(keys)))
+  found = [
+    one(bet_db, [user_dbs[bet_db.challenger_key], user_dbs[bet_db.challenged_key]])
+    for bet_db in bet_dbs
+  ]
+  return [shown for shown in [*found, first()] if shown]
+
+
+def is_in(shown, user_db):
+  return any(player_db.key == user_db.key for player_db in shown.players)
+
+
+def to_do(shown, user_db):
+  """What this bet waits for from them: 'answer', 'set' or None."""
+  if not user_db:
+    return None
+  if shown.stage == 'open' and shown.turn.key == user_db.key:
+    return 'answer'
+  return 'set' if shown.stage == 'agreed' and can_set(user_db) else None
+
+
+def mine(all_bets, user_db):
+  """What the homepage has for them: whatever waits for them, and their own that are
+  not over."""
+  waiting = [shown for shown in all_bets if to_do(shown, user_db)]
+  own = [shown for shown in all_bets if is_in(shown, user_db) and shown.stage != 'over']
+  return waiting + [shown for shown in own if shown not in waiting]
+
+
+def between(all_bets, key1, key2):
+  """The bet of the two that isn't over, if they have one."""
+  for shown in all_bets:
+    if shown.stage != 'over' and {key1, key2} == {player_db.key for player_db in shown.players}:
+      return shown
+  return None
+
+
+def offers_of(all_bets, user_key):
+  """How many of theirs wait for an answer."""
+  return len(
+    [shown for shown in all_bets if shown.stage == 'open' and shown.db.challenger_key == user_key]
+  )
+
+
+def problem(challenger_db, challenged_db, all_bets):
+  """None if the first may offer the second a bet now, otherwise why not."""
+  if not can_take_part(challenger_db) or not can_take_part(challenged_db):
+    return 'not_player'
+  if challenger_db.key == challenged_db.key:
+    return 'not_player'
+  if between(all_bets, challenger_db.key, challenged_db.key):
+    return 'exists'
+  return 'max' if offers_of(all_bets, challenger_db.key) >= MAX_OFFERS else None
+
+
+def even(first_db, second_db):
+  """The sets that the site suggests to the two."""
+  chance = rating.probability(second_db.elo, first_db.elo)
+  return bet.even(rows_between(first_db.key, second_db.key), chance)
+
+
+###############################################################################
+# What the players, the captain and the admins do
+###############################################################################
+def are_fine(sets, place):
+  """Whether that is a bet: enough sets for both, and a place that is on the list."""
+  return place in bet_places.PLACES and all(1 <= more <= MOST_SETS for more in sets)
+
+
+def offer(challenger_db, challenged_db, sets, place):
+  # Whatever nobody sees anymore goes here: a page that is only looked at saves nothing.
+  ndb.delete_multi([bet_db.key for bet_db in model.Bet.query().fetch() if is_gone(bet_db)])
+  bet_db = model.Bet(
+    challenger_key=challenger_db.key,
+    challenged_key=challenged_db.key,
+    turn_key=challenged_db.key,
+    sets=list(sets),
+    place=place,
+    offered=datetime.utcnow(),
+  )
+  bet_db.put()
+  return bet_db
+
+
+def counter(bet_db, sets, place):
+  """An offer in the place of the one that they had to answer: now the other does."""
+  bet_db.sets, bet_db.place = list(sets), place
+  bet_db.turn_key = bet_db.other(bet_db.turn_key)
+  bet_db.offered = datetime.utcnow()
+  bet_db.put()
+
+
+def accept(shown):
+  """Yes. It is on at once when one of the two could set it anyway."""
+  shown.db.status = 'agreed'
+  shown.db.answered = datetime.utcnow()
+  if any(can_set(player_db) for player_db in shown.players):
+    put_on(shown.db)
+  shown.db.put()
+
+
+def put_on(bet_db):
+  """From now on the sets count. The caller saves it."""
+  rows = rows_between(bet_db.challenger_key, bet_db.challenged_key)
+  bet_db.goals = [sum(row[n + 1] for row in rows) + bet_db.sets[n] for n in (0, 1)]
+  bet_db.status, bet_db.put_on = 'on', datetime.utcnow()
+
+
+def chicken(bet_db):
+  bet_db.status, bet_db.answered = 'chicken', datetime.utcnow()
+  bet_db.put()
+
+
+def settled_by(match_db):
+  """The bets that this match settled, for the notification."""
+  keys = [match_db.player1_key, match_db.player2_key]
+  found = []
+  for shown in everything():
+    player_keys = [player_db.key for player_db in shown.players]
+    if shown.stage == 'over' and set(player_keys) == set(keys):
+      if bet.settled(rows_between(*player_keys, but=match_db.key), shown.goals)[0] is None:
+        found.append(shown)
+  return found
+
+
+###############################################################################
+# Whom to bet with
+###############################################################################
+def opponents(user_db):
+  """Every other player of the ranking, the ones you've played least (or never) first:
+  [(user_db, matches together, last played date or None)]."""
+  counts, last = {}, {}
+  for match_db in match_cache.player_matches(user_db.key):
+    is_first = match_db.player1_key == user_db.key
+    other = match_db.player2_key if is_first else match_db.player1_key
+    counts[other] = counts.get(other, 0) + 1
+    if other not in last or match_db.date > last[other]:
+      last[other] = match_db.date
+  rows = [
+    (player_db, counts.get(player_db.key, 0), last.get(player_db.key))
+    for player_db in model.User.players()
+    if player_db.key != user_db.key and can_take_part(player_db)
+  ]
+  rows.sort(key=lambda r: (r[1], r[2] or date.min, (r[0].nickname or r[0].name).lower()))
+  return rows
+
+
+def should_nudge(user_db, all_bets, today=None):
+  """The homepage's "bet with somebody": players who haven't played for IDLE_DAYS (or
+  ever) and can still make an offer."""
+  if not can_take_part(user_db):
+    return False
+  if user_db.seen and ((today or date.today()) - user_db.seen).days < IDLE_DAYS:
+    return False
+  return offers_of(all_bets, user_db.key) < MAX_OFFERS

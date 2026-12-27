@@ -64,7 +64,7 @@ class AdminUserAPI(flask_restful.Resource):
 def delete_user_dbs(user_db_keys):
   """Deletes members. Their matches, Elo and records stay (other players'
   history needs them; the pages show "Former member", see former.py). What
-  was only theirs goes: open challenges and phone notification sign-ups."""
+  was only theirs goes: their bets and phone notification sign-ups."""
   admin_dbs = model.User.query(model.User.admin == True).fetch()
   refused = admins.refusal(admin_dbs, {key: (False, False) for key in user_db_keys})
   if refused:
@@ -72,12 +72,8 @@ def delete_user_dbs(user_db_keys):
   delete_users(user_db_keys)
   leftover_keys = []
   for user_key in user_db_keys:
-    leftover_keys += model.Challenge.query(model.Challenge.challenger_key == user_key).fetch(
-      keys_only=True
-    )
-    leftover_keys += model.Challenge.query(model.Challenge.challenged_key == user_key).fetch(
-      keys_only=True
-    )
+    leftover_keys += model.Bet.query(model.Bet.challenger_key == user_key).fetch(keys_only=True)
+    leftover_keys += model.Bet.query(model.Bet.challenged_key == user_key).fetch(keys_only=True)
     leftover_keys += model.PushSubscription.query(
       model.PushSubscription.user_key == user_key
     ).fetch(keys_only=True)

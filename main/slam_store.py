@@ -25,6 +25,7 @@ import config
 import former
 import match_cache
 import model
+import reasons
 import slam_race
 import slams
 
@@ -225,7 +226,7 @@ def is_called(user_db):
 
 
 def can_play(user_db):
-  """On the Tennis ranking, the same as for challenges."""
+  """On the Tennis ranking, the same as for the bets."""
   return bool(user_db and user_db.key and user_db.active and user_db.is_player)
 
 
@@ -262,13 +263,11 @@ def people(ids):
 
 
 def reason(key):
-  """(emoji, Greek text) of a drop-out reason: the challenges' own, or the
+  """(emoji, Greek text) of a drop-out reason: one of reasons.py, or the
   one of a member who was deleted."""
   if key == GONE:
     return GONE_REASON[1:]
-  import challenges
-
-  return challenges.reason(key)
+  return reasons.reason(key)
 
 
 def race_closed(year, day=None):

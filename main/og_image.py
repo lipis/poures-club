@@ -699,19 +699,16 @@ def _on_summit(x, y):
 
 @functools.cache
 def _bet_figure(name, width):
-  """The shelter, a climber, a shrimp or a flag: og/bet/ has the drawings of static/img/bet/ as png."""
+  """A house, a climber, something to eat or a flag: og/bet/ has the drawings of
+  static/img/bet/ as png."""
   img = Image.open(os.path.join(ASSETS, 'bet', name + '.png')).convert('RGBA')
   return img.resize((width, round(img.height * width / img.width)), Image.LANCZOS)
 
 
-def _shrimp(_, width):
-  return _bet_figure('shrimp', width)
-
-
 @functools.cache
-def _bet_scene():
-  """The night behind the bet: the red of the dawn behind the mountain, snow and a
-  string of lights. Drawn twice as big, for smooth lines."""
+def _bet_scene(christmas):
+  """The night behind the bet: the red of the dawn behind the mountain, and in the
+  holidays snow and a string of lights. Drawn twice as big, for smooth lines."""
   size = WIDTH * 2, HEIGHT * 2
   img = Image.composite(
     Image.new('RGB', size, BET_NIGHT[1]),
@@ -734,6 +731,8 @@ def _bet_scene():
   foot += [(300, 200), (270, 178), (236, 202), (202, 180), (168, 204), (138, 182), (106, 188)]
   cap = [(172, 146), (206, 140), (394, 140), (428, 146), *foot]
   draw.polygon(twice(cap), fill=(145, 158, 214))
+  if not christmas:
+    return img.resize((WIDTH, HEIGHT), Image.LANCZOS).convert('RGBA')
   flakes = random.Random(12)
   for _ in range(170):
     x, y, wide = flakes.randrange(size[0]), flakes.randrange(size[1]), flakes.choice((5, 6, 8, 11))
@@ -750,8 +749,8 @@ def _bet_scene():
   return img.resize((WIDTH, HEIGHT), Image.LANCZOS).convert('RGBA')
 
 
-def _bet_board(img, x, y, width, pieces, draw_piece):
-  """A wooden board on its two feet, with the sushi that is left on it."""
+def _bet_board(img, x, y, width, pieces):
+  """A wooden board on its two feet, with the pieces that are left on it."""
   draw = ImageDraw.Draw(img)
   wood, grain, edge = BET_WOOD
   for foot in (x + width // 8, x + width * 7 // 8 - 46):
@@ -761,27 +760,27 @@ def _bet_board(img, x, y, width, pieces, draw_piece):
   for n in range(12, 96, 14):
     draw.line([(x + 6, y + n), (x + width - 6, y + n + 6)], fill=grain, width=2)
   if pieces:
-    step = min(82, (width - 24) // pieces)
+    step = min(82, (width - 24) // len(pieces))
     wide = step - 6
-    left = x + (width - step * pieces + 6) // 2
-    for n in range(pieces):
-      piece = draw_piece(n, wide)
+    left = x + (width - step * len(pieces) + 6) // 2
+    for n, name in enumerate(pieces):
+      piece = _nigiri(n, wide) if name == 'nigiri' else _bet_figure(name, wide)
       img.alpha_composite(piece, (left + n * step, y + (98 - piece.height) // 2))
 
 
-def bet_card(sides, brand='Poures Club'):
-  """The Bet (bet.py): the two on their way to the shelter on the mountain, the score
-  under it, and what each has left on their board, shrimps or nigiri. sides are dicts with
-  name, photo, sets, left, pieces, spot and flag."""
-  img = _bet_scene().copy()
+def bet_card(sides, house='shelter', kicker='', christmas=False, brand='Poures Club'):
+  """A bet (bets.py): the two on their way to the house on the mountain, the score under
+  it, and what each has left on their board. sides are dicts with name, photo, sets, left
+  (in words), pieces (their names), climber, spot and flag."""
+  img = _bet_scene(christmas).copy()
   draw = ImageDraw.Draw(img)
-  _header(img, draw, brand, 'Για σούσι', Palette(BET_GOLD, BET_NIGHT[0], WHITE, WHITE))
+  _header(img, draw, brand, kicker, Palette(BET_GOLD, BET_NIGHT[0], WHITE, WHITE))
   mid, size, width = WIDTH // 2, 196, 490
   draw.text((mid, 70), 'The Bet', font=_font('bold', 44), fill=BET_GOLD, anchor='mm')
-  shelter = _bet_figure('shelter', 204)
-  img.alpha_composite(shelter, (mid - 102, 216 - shelter.height))
+  house = _bet_figure(house, 204)
+  img.alpha_composite(house, (mid - 102, 216 - house.height))
   for n, side in enumerate(sides):
-    climber = _bet_figure(('climber', 'climber-second')[n], 72)
+    climber = _bet_figure(side['climber'], 72)
     x, y = _on_summit(*side['spot'])
     img.alpha_composite(climber, (round(x) - 36, round(y) - 75))
     x = (WIDTH - width - 120) * n + 60  # of the board
@@ -791,11 +790,8 @@ def bet_card(sides, brand='Poures Club'):
     img.alpha_composite(flag, (center + size // 2 - 44, 124 + size - 38))
     text, font = _fit(draw, side['name'], 'bold', 40, 320, min_size=26)
     draw.text((center, 338), text, font=font, fill=WHITE, anchor='mt')
-    _bet_board(img, x, 404, width, side['pieces'], _nigiri if n else _shrimp)
-    left = side['left']
-    text = 'Ακόμα %d %s' % (left, 'νιγκίρι' if n else 'γαρίδα' if left == 1 else 'γαρίδες')
-    text = text if left else 'Άδειο πιάτο!'
-    draw.text((x + width // 2, 566), text, font=_font('bold', 30), fill=WHITE, anchor='mm')
+    _bet_board(img, x, 404, width, side['pieces'])
+    draw.text((x + width // 2, 566), side['left'], font=_font('bold', 30), fill=WHITE, anchor='mm')
   score = '%d–%d' % tuple(side['sets'] for side in sides)
   score, font = _fit(draw, score, 'bold', 116, 400)
   shadow = Image.new('RGBA', img.size, (0, 0, 0, 0))

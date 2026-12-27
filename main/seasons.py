@@ -72,6 +72,7 @@ TENNIS_NAMES = {
 # Race. The other clubs' pages stay as they are.
 TENNIS_PAGES = (
   'welcome',
+  'bets_page',
   'club_tennis',
   'match_view',
   'match_submit',
@@ -84,7 +85,7 @@ TENNIS_PAGES = (
   'rules',
   'year_review',
 )
-TENNIS_GROUPS = ('slam_', 'challenge_')
+TENNIS_GROUPS = ('slam_',)
 
 # key: clay, grass, hard or off; name: as the pages show it; until: its last
 # day, a Sunday but for winter's.

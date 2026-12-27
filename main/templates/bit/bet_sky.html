@@ -1,9 +1,11 @@
-## The night behind the score of the bet. Needs christmas.
+## The night behind the score of a bet. Needs shown.
 <div class="bet-sky" aria-hidden="true">
   <i class="bet-sun"></i>
-  # if christmas
+  # if bet_christmas()
     <i class="bet-snow"></i><i class="bet-snow is-near"></i>
     <i class="xmas-lights"></i>
   # endif
-  <b class="bet-lantern">寿<br>司</b><b class="bet-lantern is-right">寿<br>司</b>
+  # for side in ('', 'is-right')
+    <b class="bet-lantern is-{{bet_food(shown).house}} {{side}}">{{bet_food(shown).lantern[0]}}<br>{{bet_food(shown).lantern[1]}}</b>
+  # endfor
 </div>

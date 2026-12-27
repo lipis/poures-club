@@ -1,34 +1,38 @@
-"""The Bet, the hidden page /the-bet/: two members play each other for a sushi dinner.
-Each has a number of sets to reach against the other, and whoever gets there first
-wins it. The sets are the ones of their matches, so a new match moves the score by
-itself, and a corrected one corrects it.
+"""The score of a bet: two players, each with a number of sets to reach against the
+other, and whoever gets there first wins it. The sets are the ones of their matches, so
+a new match moves the score by itself, and a corrected one corrects it.
 
-A shrimp or a nigiri on somebody's board is a set that they still need: the first empty
-board wins. Whoever loses pays for the dinner. The two also climb a mountain with
-their sets, and the first at the top has the old shelter there.
+A piece of food on somebody's board is a set that they still need: the first empty
+board wins, and whoever loses pays for the dinner. The two also climb a mountain with
+their sets, and the first at the top has the house there.
 
-The restaurant, the order and the prices are at the end; the map is
-templates/bit/bet_map.svg, drawn once from OpenStreetMap.
+The first of all the bets is here, in code. The ones that the players make are in
+bets.py, and what is on the boards and on the table in bet_places.py.
 """
 
 import collections
 from datetime import date
 
-# legend is whose fan they are: the flag on their photo opens his page (legends.py),
-# an easter egg.
+# The first bet, the page /the-bet/. legend is whose fan they are: the flag on their
+# photo opens his page (legends.py), an easter egg.
 Side = collections.namedtuple('Side', 'username goal legend')
 SIDES = (Side('mike', 350, 'nole'), Side('lipis', 100, 'rafa'))
-FLAGS = {'nole': 'rs', 'rafa': 'es'}
-
-# Every bet there has been, the newest first, for /bets/ (Lipis, 2026-12-27): the
-# endpoint of its page, its two sides and what it is about. A new one needs its line.
-Bet = collections.namedtuple('Bet', 'endpoint sides prize')
-BETS = (Bet('bet_page', SIDES, 'Δείπνο με σούσι'),)
-
+PLACE = 'tsuru'
 HOMEPAGE_DAY = date(2026, 12, 27)  # when it is on top of the homepage
+
+FLAGS = {'nole': 'rs', 'rafa': 'es'}
 
 BEST_OF = 3  # sets that win a match: as many as one match can bring
 MOST_PIECES = 10  # on a board; with more to go, it is full
+
+
+def legends(usernames):
+  """Whose flag each of the two has: the one that they had in the first bet, or Rafa for
+  the first and Nole for the second. Never the same for both."""
+  fans = {side.username: side.legend for side in SIDES}
+  first, second = (fans.get(username) for username in usernames)
+  first = first or ('nole' if second == 'rafa' else 'rafa')
+  return first, 'nole' if first == 'rafa' else 'rafa'
 
 
 def settled(rows, goals):
@@ -52,7 +56,7 @@ def settled(rows, goals):
 
 def climb(side, left, won):
   """Where on the drawing of the summit (600 x 250, macro/bet.html) a climber
-  stands: (x, y). The last sets are the last steps to the shelter."""
+  stands: (x, y). The last sets are the last steps to the house."""
   if won:
     return (300, 150)
   steps = min(left, MOST_PIECES) / MOST_PIECES
@@ -79,27 +83,21 @@ def standing(rows, goals):
 
 
 ###############################################################################
-# The dinner
+# An even bet
 ###############################################################################
-PLACE = 'Tsuru Japanese Pub & Grill'
-ADDRESS = 'Χρυσοστόμου Σμύρνης 1-3'
-PLACE_URL = 'https://maps.app.goo.gl/T2tewz9BKyi8PVfN7'
-
-# What two people could have: (how many, what, the price of one in euros), from the
-# menu that the place has online for deliveries, in December 2026.
-ORDER = (
-  (1, 'Edamame', 7),
-  (1, 'King Shrimp', 11),
-  (1, 'King Shrimp Tempura Roll', 13),
-  (1, 'Tsuru Roll', 14),
-  (1, 'Fresh Salmon Roll', 12),
-  (2, 'Nigiri Shrimp', 3),
-  (1, 'Sashimi Salmon', 8),
-  (1, 'Sashimi Tuna', 8),
-  (1, 'Dubao', 10),
-  (1, 'Sake, Sho Chiku Bai', 9),
-)
+EVEN_SETS = 20  # that the two have left between them in the bet the site suggests
+LAST_SETS = 30  # of theirs that say how even they are, or their Elo with fewer than
+ENOUGH_SETS = 10
 
 
-def bill():
-  return sum(many * price for many, _, price in ORDER)
+def even(rows, elo_chance):
+  """How many more sets each has to win for a bet that is even: whoever wins more of
+  their sets has more to win. elo_chance: how likely the first is to win one, by Elo."""
+  won = [0, 0]
+  for _day, *sets in reversed(rows):
+    if sum(won) >= LAST_SETS:
+      break
+    won = [won[n] + sets[n] for n in (0, 1)]
+  chance = won[0] / sum(won) if sum(won) >= ENOUGH_SETS else elo_chance
+  first = min(max(round(EVEN_SETS * chance), 1), EVEN_SETS - 1)
+  return first, EVEN_SETS - first

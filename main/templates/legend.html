@@ -229,8 +229,8 @@
         </div>
         # if legend.hand
           <a class="btn btn-lg legend-play-btn" href="{{url_for('club_poker')}}"><span class="bi bi-suit-spade-fill"></span> {{_('Πάμε στο τραπέζι')}}</a>
-        # elif legend.games or show_challenges()
-          <a class="btn btn-lg legend-play-btn" href="{{url_for('club_chess' if legend.games else 'challenge_list')}}"><span class="bi bi-lightning-charge-fill"></span> {{_('Προκάλεσε κάποιον')}}</a>
+        # elif legend.games or show_bets()
+          <a class="btn btn-lg legend-play-btn" href="{{url_for('club_chess' if legend.games else 'bets_page')}}"><span class="bi bi-{{'lightning-charge-fill' if legend.games else 'fork-knife'}}"></span> {{_('Προκάλεσε κάποιον') if legend.games else _('Βάλε ένα στοίχημα')}}</a>
         # endif
       </section>
 

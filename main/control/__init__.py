@@ -35,7 +35,6 @@ from .duo import *
 from .rafters import *
 from .bet import *
 from .whats_new import *
-from .challenge import *
 from .club import *
 from .club_join import *
 from .meeting import *
