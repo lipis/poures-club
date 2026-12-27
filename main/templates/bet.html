@@ -7,6 +7,7 @@
 # from 'macro/bet.html' import csrf, days_text, face, left_text, nag, pieces, polaroid, rules, summit with context
 # from 'macro/slip.html' import on_bet with context
 # import 'macro/google_photos.html' as google with context
+# import 'macro/qr_card.html' as qr with context
 
 # block content
   # set players, now, stage = shown.players, shown.now, shown.stage
@@ -17,6 +18,7 @@
   <div class="bet">
     <section class="bet-night {{'is-waiting' if waits or bets.owes(shown)}}">
       # include 'bit/bet_sky.html'
+      {{qr.button()}}
 
       <h1>The Bet</h1>
       {{summit(shown)}}
@@ -181,4 +183,6 @@
       </section>
     # endif
   </div>
+  ## The QR code of the first one (bet.py), for its two.
+  {{qr.card('bet', 'The Bet', [('', '%d–%d' % (now.sets[0], now.sets[1]))], '%s vs %s' % (first.nickname, second.nickname))}}
 # endblock

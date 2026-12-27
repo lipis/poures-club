@@ -141,6 +141,7 @@
 # endmacro
 
 # import 'macro/secret.html' as secret with context
+# import 'macro/qr_card.html' as qr with context
 
 # block content
   {{secret.bar(rider.name.split()|first)}}
@@ -318,4 +319,8 @@
       # endif
     </div>
   </div>
+  ## Its QR code, for whoever it is about.
+  # set ran = [('stopwatch', garmin.format_time(run.time))] if run else []
+  # set rode = [('bicycle', '%s %s' % ((ride.m / 1000)|num, _('χλμ.')))] if ride else []
+  {{qr.card('duo', rider.nickname, ran + rode)}}
 # endblock

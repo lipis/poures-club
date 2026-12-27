@@ -36,6 +36,7 @@ import poker_stats
 import poker_store
 import poker_tour
 import push
+import qr_code
 import rule_changes
 import seasons
 import slam_store
@@ -1429,27 +1430,13 @@ def poker_link(ref):
   return flask.redirect(night_url(night_db))
 
 
-HOLE = 9  # squares across the middle of an invitation's code, for its glasses
+HOLE = 0.25  # of a side: the middle of an invitation's code, for its glasses
 
 
 def invitation_qr(link):
   """An invitation's code as a picture of its own, with lights and champagne. A
-  quarter of a code can be missing (error='q'), so its middle holds two glasses;
-  its three eyes are drawn by the picture."""
-  import segno
-
-  rows = [list(row) for row in segno.make(link, error='q', micro=False).matrix]
-  size = len(rows)
-  middle = range((size - HOLE) // 2, (size + HOLE) // 2)
-  ends = (range(7), range(size - 7, size))
-
-  def drawn(x, y):
-    eye = (y in ends[0] and (x in ends[0] or x in ends[1])) or (y in ends[1] and x in ends[0])
-    return rows[y][x] and not eye and not (x in middle and y in middle)
-
-  squares = ''.join(
-    'M%d %dh1v1h-1z' % (x, y) for y in range(size) for x in range(size) if drawn(x, y)
-  )
+  quarter of a code can be missing (error='q'), so its middle holds two glasses."""
+  size, squares = qr_code.squares_of(link, 'q', HOLE)
   return flask.render_template('poker/invitation_qr.svg', size=size, squares=squares)
 
 

@@ -42,6 +42,7 @@
 # import 'macro/story.html' as stories with context
 
 # import 'macro/secret.html' as secret with context
+# import 'macro/qr_card.html' as qr with context
 
 # block content
   {{secret.bar(rider.name.split()|first)}}
@@ -362,4 +363,6 @@
       # endif
     </div>
   </div>
+  ## Its QR code, for whoever it is about.
+  {{qr.card('road', rider.nickname, [('person-walking', '%s %s' % (page.run_km|num, _('χλμ.'))), ('bicycle', '%s %s' % (page.ride_km|num, _('χλμ.')))] if page)}}
 # endblock

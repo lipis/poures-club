@@ -3309,6 +3309,8 @@ ES = {
   'Δημόσια: την έχει στο προφίλ {name}, και τη βρίσκουν όλοι.': 'Pública: {name} la tiene en su perfil, y la encuentra todo el mundo.',
   'Ιδιωτική: τη βλέπεις εσύ, {name} και όποιος πάρει σύνδεσμο από εσένα.': 'Privada: la ves tú, {name} y quien reciba un enlace tuyo.',
   'Με αγάπη, από τους μεγαλύτερους fans': 'Con cariño, de los mayores fans',
+  'Όποιος σκανάρει, μπαίνει.': 'Quien lo escanee, entra.',
+  'Επιβάτης': 'Pasajero',
   'Σελίδες της παρέας': 'Páginas de la peña',
   'Βρήκες {n} από τις {total}. Τρία γρήγορα πατήματα σε μια φωτογραφία, και ίσως ανοίξει κάτι.': 'Has encontrado {n} de {total}. Tres toques rápidos en una foto, y quizá se abra algo.',
   'Τη σελίδα τη βλέπει μόνο όποιος μπει εδώ.': 'Solo ve esta página quien tú añadas.',

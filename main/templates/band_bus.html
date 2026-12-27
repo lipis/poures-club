@@ -1,5 +1,6 @@
 # extends 'base.html'
 # import 'macro/band.html' as art
+# import 'macro/qr_card.html' as qr with context
 
 ## The inside of the bus (band.py): old photos on its wall, in order and without
 ## a word. site/band.ts develops them and holds them closer.
@@ -36,8 +37,11 @@
         # if may_leave
           <a class="band-exit" href="{{url_for('band_page')}}" aria-label="{{_('Κατέβα από το λεωφορείο')}}"><span class="bi bi-bell-fill" aria-hidden="true"></span></a>
         # endif
+        {{qr.button()}}
       </section>
       <dialog class="band-close" data-band-close aria-label="{{_('Φωτογραφίες')}}"><button type="button" class="band-print"></button></dialog>
     </div>
   </div>
+  ## Its QR code, for whoever it was made for.
+  {{qr.card('bus', title, [('bus-front-fill', _('Επιβάτης'))])}}
 # endblock

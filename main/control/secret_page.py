@@ -236,14 +236,17 @@ def is_private_page():
 
 
 def link_to(endpoint, user_db):
-  """The link to a personal page that an admin sends to whoever they want: with a seal
-  while it is private."""
-  key = key_of(endpoint)
-  if not key or not user_db or not user_db.admin or not may_open(endpoint, user_db):
+  """The link to a personal page that an admin sends to whoever they want."""
+  if not key_of(endpoint) or not user_db or not user_db.admin or not may_open(endpoint, user_db):
     return ''
-  words, part = words_of(key), rule_of(endpoint)
-  if not is_open(key):
-    words = sealed_words(part)
+  return link_of(endpoint)
+
+
+def link_of(endpoint):
+  """The link that opens a personal page for whoever gets it: with a seal while it is
+  private."""
+  key, part = key_of(endpoint), rule_of(endpoint)
+  words = words_of(key) if is_open(key) else sealed_words(part)
   return '%s/%s/%s' % (util.site_root(), words, part[len('%s%s/' % (INNER, key)) :])
 
 

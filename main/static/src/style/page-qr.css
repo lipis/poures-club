@@ -1,5 +1,5 @@
 /* The QR code of a page, all over the screen (bit/page_qr.html). Its colours
-   are the world of the page's club, from panta-rhei.css. */
+   are the world of the page's club, from panta-rhei.css, or the page's own. */
 .page-qr {
   position: fixed;
   inset: 0;
@@ -31,7 +31,138 @@
   }
 }
 
+/* The pages that are about none of us (LOOKS in control/page_qr.py). */
+.page-qr[data-world='rafa'] {
+  /* The lines of the court, on clay. */
+  --from: var(--oc-orange-9);
+  --to: color-mix(in srgb, var(--oc-orange-9) 62%, var(--oc-gray-9));
+  --shine: var(--oc-yellow-3);
+  --line: color-mix(in srgb, var(--oc-white) 20%, transparent);
+  --pattern:
+    linear-gradient(var(--line), var(--line)) 12% 0 / 5px 100% no-repeat,
+    linear-gradient(var(--line), var(--line)) 88% 0 / 5px 100% no-repeat,
+    linear-gradient(var(--line), var(--line)) 50% 0 / 5px 16% no-repeat,
+    linear-gradient(var(--line), var(--line)) 50% 100% / 5px 16% no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 16% / 100% 5px no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 84% / 100% 5px no-repeat;
+}
+.page-qr[data-world='roger'] {
+  /* Grass, just cut. */
+  --from: var(--oc-green-9);
+  --to: color-mix(in srgb, var(--oc-green-9) 60%, var(--oc-black));
+  --shine: var(--oc-lime-3);
+  --pattern: repeating-linear-gradient(90deg, var(--thread) 0 48px, transparent 48px 96px);
+}
+.page-qr[data-world='nole'] {
+  /* The net. */
+  --from: var(--oc-blue-8);
+  --to: color-mix(in srgb, var(--oc-blue-9) 50%, var(--oc-black));
+  --shine: var(--oc-cyan-2);
+  --pattern:
+    linear-gradient(var(--oc-white), var(--oc-white)) 0 calc(100% - 12vh) / 100% 12px no-repeat,
+    repeating-linear-gradient(0deg, var(--thread) 0 2px, transparent 2px 18px) 0 100% / 100% 12vh no-repeat,
+    repeating-linear-gradient(90deg, var(--thread) 0 2px, transparent 2px 18px) 0 100% / 100% 12vh no-repeat;
+}
+.page-qr[data-world='fedal'] {
+  /* Clay on one side of the net and grass on the other. */
+  --from: var(--oc-orange-9);
+  --to: var(--oc-green-9);
+  --shine: var(--oc-yellow-3);
+  background: linear-gradient(color-mix(in srgb, var(--from) 86%, var(--oc-gray-9)) calc(50% - 4px), var(--oc-white) 0 calc(50% + 4px), color-mix(in srgb, var(--to) 86%, var(--oc-gray-9)) 0);
+}
+.page-qr[data-world='big3'] {
+  /* A stripe for each of them. */
+  --from: var(--oc-gray-8);
+  --to: var(--oc-gray-9);
+  --shine: var(--oc-yellow-4);
+  --pattern: linear-gradient(
+    118deg,
+    transparent 14%,
+    var(--oc-orange-9) 0 26%,
+    transparent 0 44%,
+    var(--oc-green-9) 0 56%,
+    transparent 0 74%,
+    var(--oc-blue-8) 0 86%,
+    transparent 0
+  );
+}
+.page-qr:is([data-world='magnus'], [data-world='kasparov'], [data-world='crossover']) {
+  --from: var(--oc-indigo-8);
+  --to: color-mix(in srgb, var(--oc-indigo-9) 46%, var(--oc-black));
+  --shine: var(--oc-indigo-2);
+  --pattern: repeating-conic-gradient(var(--thread) 0 25%, transparent 0 50%) 0 0 / 88px 88px;
+}
+.page-qr[data-world='kasparov'] {
+  --from: var(--oc-red-9);
+  --to: color-mix(in srgb, var(--oc-red-9) 34%, var(--oc-black));
+  --shine: var(--oc-red-2);
+}
+.page-qr[data-world='crossover'] {
+  /* One on each side of the board. */
+  --to: var(--oc-red-9);
+  --shine: var(--oc-white);
+  background: var(--pattern), linear-gradient(color-mix(in srgb, var(--from) 80%, var(--oc-black)) 50%, color-mix(in srgb, var(--to) 80%, var(--oc-black)) 0);
+}
+.page-qr[data-world='gus'] {
+  /* The line of the bets, on felt. */
+  --from: var(--oc-teal-9);
+  --to: color-mix(in srgb, var(--oc-teal-9) 40%, var(--oc-black));
+  --shine: var(--oc-yellow-4);
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 22px;
+    border: 3px solid color-mix(in srgb, var(--shine) 50%, transparent);
+    border-radius: 120px;
+    pointer-events: none;
+  }
+}
+.page-qr[data-world='teapot'] {
+  /* The cloth under the tea. */
+  --from: var(--oc-orange-8);
+  --to: var(--oc-orange-9);
+  --shine: var(--oc-yellow-2);
+  --thread: color-mix(in srgb, var(--oc-white) 12%, transparent);
+  --pattern: repeating-linear-gradient(0deg, var(--thread) 0 34px, transparent 34px 68px), repeating-linear-gradient(90deg, var(--thread) 0 34px, transparent 34px 68px);
+}
+.page-qr[data-world='eggs'] {
+  /* A painted one. */
+  --from: var(--oc-lime-9);
+  --to: color-mix(in srgb, var(--oc-lime-9) 50%, var(--oc-black));
+  --shine: var(--oc-lime-4);
+  --thread: color-mix(in srgb, var(--oc-lime-4) 22%, transparent);
+  --pattern:
+    linear-gradient(135deg, var(--thread) 25%, transparent 0) 0 0 / 46px 92px,
+    linear-gradient(225deg, var(--thread) 25%, transparent 0) 0 0 / 46px 92px;
+}
+.page-qr[data-world='privacy'] {
+  /* Somebody looks through the blinds. */
+  --from: var(--oc-gray-7);
+  --to: var(--oc-gray-9);
+  --shine: var(--oc-gray-3);
+  --pattern: repeating-linear-gradient(0deg, color-mix(in srgb, var(--oc-black) 26%, transparent) 0 22px, transparent 22px 34px);
+}
+.page-qr:is([data-world='summits'], [data-world='vote']) {
+  --from: var(--oc-indigo-7);
+  --to: color-mix(in srgb, var(--oc-indigo-9) 60%, var(--oc-black));
+  --shine: var(--oc-yellow-4);
+  --rock: color-mix(in srgb, var(--oc-white) 13%, transparent);
+  --pattern:
+    conic-gradient(from 140deg at 20% 76%, var(--rock) 0 80deg, transparent 0),
+    conic-gradient(from 142deg at 76% 70%, var(--rock) 0 76deg, transparent 0),
+    conic-gradient(from 146deg at 48% 8%, var(--rock) 0 68deg, transparent 0);
+}
+.page-qr[data-world='vote'] {
+  /* A letter from abroad. */
+  --from: var(--oc-blue-7);
+  --to: var(--oc-blue-9);
+  --pattern:
+    repeating-linear-gradient(135deg, var(--oc-red-7) 0 22px, var(--oc-white) 22px 44px, var(--oc-blue-7) 44px 66px, var(--oc-white) 66px 88px) 0 0 / 100% 16px no-repeat,
+    repeating-linear-gradient(135deg, var(--oc-red-7) 0 22px, var(--oc-white) 22px 44px, var(--oc-blue-7) 44px 66px, var(--oc-white) 66px 88px) 0 100% / 100% 16px no-repeat;
+}
+
 .page-qr-inner {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -60,6 +191,20 @@
   height: 72px;
   border-radius: 18px;
   object-fit: cover;
+}
+
+/* What that page says, on a sticker. */
+.page-qr-word {
+  margin: 0;
+  padding: 4px 14px;
+  border-radius: 10px;
+  background: var(--shine);
+  color: var(--oc-gray-9);
+  font-family: 'Manrope Variable', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  transform: rotate(-3deg);
 }
 
 /* White all around: a camera needs four squares of it to find the code. */

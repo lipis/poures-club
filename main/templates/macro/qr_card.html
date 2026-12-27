@@ -1,0 +1,316 @@
+## The QR code of a page on a card made for that page: its own scene, what the page is about
+## on a tag, and the potato dressed for it in the middle of the code. Only the one the page
+## was made for finds it (control/page_qr.py). A tap closes it.
+##
+## Every scene is drawn on the same 1080 x 1620, in the look of its page, and goes on past
+## the edges for a longer screen. The white under the code is from 106,496 to 974,1364, and
+## nothing comes on it: a camera finds a code by the white around it. style/qr-card.css puts
+## the words in their place and moves what moves.
+
+# from 'macro/champ.html' import axe
+# from 'macro/potato.html' import potato
+
+## The mountains, with the axe that hits the ball leaning on one of them.
+# macro champ()
+  <g class="qr-turn" style="transform-origin: 896px 214px"><rect x="740" y="58" width="312" height="312" rx="66" fill="var(--oc-yellow-2)" opacity=".55"/><rect x="740" y="58" width="312" height="312" rx="66" fill="var(--oc-yellow-2)" opacity=".55" transform="rotate(45 896 214)"/></g>
+  <rect x="778" y="96" width="236" height="236" rx="84" fill="var(--oc-yellow-4)"/>
+  <g fill="var(--oc-white)"><path d="M-40-60q0-34 38-34 6-46 56-46 44 0 54 40 42-8 48 32 0 28-32 28H-4q-36 0-36-20z"/><path d="M960 366q0-26 30-26 6-36 44-36 36 0 44 32 34-4 36 24 0 24-26 24H988q-28 0-28-18z" opacity=".9"/></g>
+  <path d="M-500 1500L70 372 470 1500z" fill="var(--oc-indigo-4)"/><path d="M70 372L470 1500H120l60-560-84-250z" fill="var(--oc-indigo-5)"/><path d="M70 372L137 560l-36-26-32 48-34-42-30 38-30-22z" fill="var(--oc-white)"/>
+  <path d="M560 1500L1010 410 1560 1500z" fill="var(--oc-indigo-4)"/><path d="M1010 410L1560 1500H1080l-50-520 60-260z" fill="var(--oc-indigo-5)"/><path d="M1010 410L1106 600l-34-24-28 46-36-44-34 40-42-18z" fill="var(--oc-white)"/>
+  <path d="M-500 1300Q-160 1190 180 1230T760 1270T1240 1200T1600 1230V2600H-500z" fill="var(--oc-teal-4)"/>
+  <path d="{% for x in range(-480, 1580, 58) %}M{{x - 27}} 1500V{{1318 - (x * 7) % 44}}l27-{{84 + (x * 13) % 52}} 27 {{84 + (x * 13) % 52}}V1500z{% endfor %}" fill="var(--oc-teal-6)"/>
+  <path d="M-500 1400Q-140 1330 240 1370T860 1360T1600 1390V2600H-500z" fill="var(--oc-teal-9)"/>
+  <path d="M-500 1690Q-40 1560 420 1640T1240 1600T1600 1630V2600H-500zM40 1700V1600h-60l54-70h-34l50-66h-26l46-72 46 72h-26l50 66h-34l54 70h-60v100zM990 1680V1596h-50l46-60h-30l42-56h-22l40-62 40 62h-22l42 56h-30l46 60h-50v84z" fill="color-mix(in srgb, var(--oc-teal-9) 78%, var(--oc-black))"/>
+  <g stroke="var(--oc-white)" stroke-width="7" stroke-linecap="round"><g transform="translate(456 1706) rotate(-16)"><path d="M-46 0a46 46 0 0 1 92 0z" fill="var(--oc-lime-4)" stroke="none"/><path d="M-22-38q18 14 14 36" fill="none"/></g><g transform="translate(616 1716) rotate(14)"><path d="M-46 0a46 46 0 0 1 92 0z" fill="var(--oc-lime-4)" stroke="none"/><path d="M24-36q-20 12-14 34" fill="none"/></g></g>
+  <rect x="100" y="502" width="880" height="880" rx="76" fill="var(--oc-indigo-9)" opacity=".25"/>
+  <rect x="100" y="490" width="880" height="880" rx="76" fill="var(--oc-white)" stroke="var(--oc-lime-4)" stroke-width="12"/>
+# endmacro
+
+## A bib with its pins, at the end of a map of runs.
+# macro runs()
+  <g fill="none" stroke="var(--oc-orange-7)" stroke-width="7" stroke-linecap="round" opacity=".5">
+    # for x, y in ((0, 0), (14, -16), (-12, 18))
+      <path transform="translate({{x}} {{y}})" d="M-300 420C20 300 90 560 40 820S-140 1180 30 1380 300 1640 620 1620 1100 1640 1400 1520M1400 240C1120 380 1010 300 1040 560S1140 900 1050 1120 960 1420 1090 1560 1200 1800 1000 2100M-300-60C40-20 240 40 480 10S900-60 1400 20M-300 1100C-60 1000 20 1080 70 1240S-20 1500 180 1700 480 1800 700 2100"/>
+    # endfor
+  </g>
+  # set way = 'M420 2200C400 1900 40 1760 30 1560S64 1240 40 1060 16 760 60 640 130 600 200 610'
+  <g fill="none" stroke="var(--oc-yellow-5)" stroke-linecap="round"><path d="{{way}}" stroke-width="34" opacity=".18"/><path class="qr-draw" d="{{way}}" pathLength="1" stroke-width="12"/></g>
+  <path d="M78 70h34v500H78zM968 70h34v500h-34z" fill="var(--oc-gray-3)"/><path d="M100 70h12v500h-12zM990 70h12v500h-12z" fill="var(--oc-gray-5)"/>
+  <rect x="50" y="40" width="980" height="116" rx="14" fill="var(--oc-orange-8)"/>
+  <path d="{% for x in range(50, 1030, 40) %}M{{x}} {{40 if loop.index0 % 2 else 60}}h{{[40, 1030 - x]|min}}v20h-{{[40, 1030 - x]|min}}z{% endfor %}" fill="var(--oc-gray-9)"/><path d="{% for x in range(50, 1030, 40) %}M{{x}} {{60 if loop.index0 % 2 else 40}}h{{[40, 1030 - x]|min}}v20h-{{[40, 1030 - x]|min}}z{% endfor %}" fill="var(--oc-white)"/>
+  <rect x="70" y="494" width="940" height="1010" rx="34" fill="var(--oc-black)" opacity=".35"/>
+  <path d="M70 1384V518q0-34 34-34h872q34 0 34 34v866z" fill="var(--oc-white)"/><path d="M70 1384h940v76q0 34-34 34H104q-34 0-34-34z" fill="var(--oc-orange-8)"/>
+  # for x, y, turn in ((104, 520, -42), (976, 520, 222), (104, 1470, 42), (976, 1470, 138))
+    <g transform="translate({{x}} {{y}}) rotate({{turn}})" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M34-10H-24M34 10H-22" stroke="var(--oc-gray-7)" stroke-width="8"/><path d="M34-11H-24M34 9H-22" stroke="var(--oc-gray-3)" stroke-width="4"/><rect x="-46" y="-11" width="24" height="22" rx="10" stroke="var(--oc-gray-7)" stroke-width="7"/><rect x="-46" y="-12" width="24" height="22" rx="10" stroke="var(--oc-gray-3)" stroke-width="3"/><path d="M28-17h12q14 0 14 17t-14 17H28z" fill="var(--oc-gray-4)" stroke="var(--oc-gray-7)" stroke-width="4"/></g>
+  # endfor
+# endmacro
+
+## A sign in the mountains: the runs go by on one side of it and the rides on the other.
+# macro road()
+  <g fill="var(--oc-yellow-1)">
+    # for x, y, big in ((80, 60, 7), (236, 150, 5), (330, 36, 6), (760, 60, 5), (884, 180, 7), (1010, 90, 6), (150, 330, 5), (930, 360, 5), (-90, 120, 6), (1180, 230, 6), (520, -120, 7), (90, -190, 6), (820, -260, 6), (300, -330, 5))
+      <rect x="{{x}}" y="{{y}}" width="{{big}}" height="{{big}}" rx="2"/>
+    # endfor
+  </g>
+  <path d="M560-60a62 62 0 1 0 74 86 58 58 0 0 1-74-86z" fill="var(--oc-yellow-1)"/>
+  <path d="M-500 1500V760l170-130 120 90 210-280 130 170 110-100 150 160 200-140 130 110 150-190 190 240 110-90 220 260v740z" fill="var(--oc-teal-6)" opacity=".35"/>
+  <path d="M-500 1500V960l200-170 130 100 220-210 160 200 330-60 340 60 120-190 190 230 130-110 280 250v540z" fill="var(--oc-teal-7)" opacity=".6"/>
+  <path d="M-500 1500V1200l240-150 180 90 170-170 120 260h660l110-240 180 160 140-90 300 210v240z" fill="var(--oc-teal-8)"/>
+  <path d="M-500 1330Q-100 1240 220 1290T900 1280T1600 1300V2600H-500z" fill="var(--oc-teal-9)"/>
+  <path d="M310 1370h460L1010 2600H70z" fill="var(--oc-gray-8)"/><path d="M540 1390v1300" stroke="var(--oc-white)" stroke-width="12" stroke-dasharray="46 40" opacity=".8"/>
+  <g fill="none" stroke-linecap="round" stroke-width="16"><path class="qr-draw" pathLength="1" d="M150 2600L300 1500Q316 1420 200 1400C60 1380 48 1300 46 1180S58 920 56 780 34 560 32 440C28 270 120 170 330 132" stroke="var(--oc-orange-5)"/><path class="qr-draw" pathLength="1" d="M930 2600L780 1500Q764 1420 880 1400C1020 1380 1032 1300 1034 1180S1022 920 1024 780 1046 560 1048 440C1052 270 960 170 750 132" stroke="var(--oc-cyan-4)"/></g>
+  <path d="M224 1380h34v230h-34zM822 1380h34v230h-34z" fill="var(--oc-gray-5)"/><path d="M246 1380h12v230h-12zM844 1380h12v230h-12z" fill="var(--oc-gray-6)"/>
+  <rect x="76" y="466" width="928" height="928" rx="66" fill="var(--oc-black)" opacity=".3" transform="translate(0 14)"/>
+  <rect x="76" y="466" width="928" height="928" rx="66" fill="var(--oc-teal-8)"/><rect x="98" y="488" width="884" height="884" rx="48" fill="var(--oc-white)"/>
+  <rect x="150" y="1420" width="780" height="104" rx="26" fill="var(--oc-teal-8)" stroke="var(--oc-white)" stroke-width="8"/>
+# endmacro
+
+## A medal for two big days: one half of it ran and the other rode.
+# macro duo()
+  <g fill="none" stroke="var(--oc-white)" opacity=".16" stroke-width="10">
+    # for n in range(7)
+      <rect x="{{ -900 - 62 * n}}" y="{{500 - 62 * n}}" width="{{1000 + 124 * n}}" height="{{700 + 124 * n}}" rx="{{350 + 62 * n}}"/>
+    # endfor
+  </g>
+  <g fill="var(--oc-white)" opacity=".1"><path d="M224 2600L411 1540l130-50 100 60 150-210 90 110 120-160 140 170 100-80 360 260v960z"/><path d="M224 2600L602 460l70-60 80 40 120-150 90 90 120-190 130 160 120-90 270 240v2100z"/></g>
+  # for x, fill, line in ((116, 'var(--oc-orange-6)', 'var(--oc-orange-2)'), (844, 'var(--oc-cyan-6)', 'var(--oc-cyan-1)'))
+    <path d="M{{x}}-1200h120v1760H{{x}}z" fill="{{fill}}"/><path d="M{{x + 26}}-1200v1760M{{x + 94}}-1200v1760" stroke="{{line}}" stroke-width="10"/>
+  # endfor
+  <rect x="62" y="466" width="956" height="956" rx="140" fill="var(--oc-black)" opacity=".28"/>
+  <defs><linearGradient id="qr-gold" x2="1" y2="1"><stop stop-color="var(--oc-yellow-3)"/><stop offset=".45" stop-color="var(--oc-yellow-6)"/><stop offset=".6" stop-color="var(--oc-yellow-3)"/><stop offset="1" stop-color="var(--oc-yellow-7)"/></linearGradient></defs>
+  <rect x="62" y="452" width="956" height="956" rx="140" fill="url(#qr-gold)"/><rect x="84" y="474" width="912" height="912" rx="118" fill="none" stroke="var(--oc-yellow-9)" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 22"/>
+  <rect x="104" y="494" width="872" height="872" rx="100" fill="var(--oc-white)"/>
+# endmacro
+
+## A banner under the roof of the arena, and the old shoes next to it.
+# macro rafters()
+  <path d="M-500 1800h2080v900H-500z" fill="color-mix(in srgb, var(--oc-orange-9) 42%, var(--oc-black))"/><path d="M-500 1796h2080M540 1800v900M-500 1980h2080" stroke="var(--oc-orange-2)" stroke-width="8" opacity=".35"/>
+  <g fill="var(--oc-white)"><path d="M-160-300h90L640 2600H-682zM1150-300h90l522 2900H440z" opacity=".06"/><path d="M-130-300h40L330 2600H-376zM1180-300h40l232 2900H745z" opacity=".07"/></g>
+  <path d="M-500-374h2080v24H-500z" fill="var(--oc-gray-8)"/><path d="M-170-350h110v34q0 20-20 20h-70q-20 0-20-20zM1140-350h110v34q0 20-20 20h-70q-20 0-20-20z" fill="var(--oc-gray-7)"/>
+  <path d="M-500 20h2080v50H-500z" fill="var(--oc-gray-8)"/><path d="M-500 20h2080" stroke="var(--oc-gray-6)" stroke-width="8"/><path d="M-500-90h2080v26H-500z" fill="var(--oc-gray-8)"/><path d="{% for x in range(-500, 1580, 130) %}M{{x}} 20l65-90 65 90{% endfor %}" fill="none" stroke="var(--oc-gray-8)" stroke-width="16"/>
+  <path d="M190 60v80M890 60v80" stroke="var(--oc-gray-4)" stroke-width="8"/>
+  <path d="M56 154h968v1330L540 1604 56 1484z" fill="var(--oc-black)" opacity=".4"/>
+  <path d="M56 136h968v1330L540 1586 56 1466z" fill="var(--oc-red-9)"/><path d="M56 136h110v1357L56 1466zM300 136h104v1416L300 1526zM676 136h104v1390L676 1552zM914 136h110v1330L914 1493z" fill="var(--oc-black)" opacity=".1"/>
+  <path d="M78 150V1449L540 1564 1002 1449V150" fill="none" stroke="var(--oc-yellow-4)" stroke-width="7"/>
+  <rect x="20" y="120" width="1040" height="30" rx="15" fill="var(--oc-gray-5)"/><rect x="20" y="120" width="1040" height="11" rx="5" fill="var(--oc-gray-3)"/>
+  <rect x="104" y="494" width="872" height="872" rx="26" fill="var(--oc-white)"/>
+# endmacro
+
+## A pass for behind the stage.
+# macro band()
+  <defs>
+    # for id, colour in (('qr-pink', 'var(--oc-pink-5)'), ('qr-blue', 'var(--oc-cyan-4)'))
+      <linearGradient id="{{id}}" x2="0" y2="1"><stop stop-color="{{colour}}" stop-opacity=".75"/><stop offset="1" stop-color="{{colour}}" stop-opacity="0"/></linearGradient>
+    # endfor
+  </defs>
+  <path d="M-500-330h2080M-500-280h2080" stroke="var(--oc-gray-8)" stroke-width="12"/><path d="M-500-280{% for x in range(-500, 1580, 80) %}l40-50 40 50{% endfor %}" fill="none" stroke="var(--oc-gray-8)" stroke-width="7"/>
+  <g class="qr-lights"><path d="M-60-260h70L640 1700H-420zM930-260h60l520 1960H700z" fill="url(#qr-pink)"/><path d="M200-260h60L300 1700H-560zM820-260h60l660 1960H800z" fill="url(#qr-blue)"/></g>
+  <path d="M-500 2600V1500{% for x in range(-500, 1600, 100) %}q8-{{54 + (x * 7) % 40}} 48-{{54 + (x * 7) % 40}}t52 {{54 + (x * 7) % 40}}{% endfor %}V2600z" fill="var(--oc-black)"/>
+  <path d="{% for x, y, turn in ((26, 1400, -8), (1044, 1380, 10), (-120, 1420, -14), (1190, 1400, 12)) %}M{{x - 15}} {{y + 220}}L{{x - 13 + turn}} {{y + 30}}l-9-40q-1-9 7-10t10 8l6 24 1-44q1-9 9-9t9 9l2 44 9-30q3-8 10-6t6 11l-9 50L{{x + 19}} {{y + 220}}z{% endfor %}" fill="var(--oc-black)"/>
+  <path d="M-74-296h98v44h-98zM916-296h88v44h-88zM186-296h88v44h-88zM806-296h88v44h-88z" fill="var(--oc-gray-7)"/>
+  <g class="qr-phones" fill="var(--oc-yellow-1)">
+    # for x, y, turn in ((60, 1680, -8), (236, 1624, 6), (372, 1756, -5), (560, 1640, 4), (700, 1770, 9), (846, 1660, -6), (1010, 1730, 5), (150, 1850, 7), (470, 1890, -7), (930, 1900, 6), (-130, 1740, 4), (1190, 1660, -5), (640, 2010, -3), (260, 2030, 5))
+      <rect x="{{x - 11}}" y="{{y - 20}}" width="22" height="40" rx="5" transform="rotate({{turn}} {{x}} {{y}})"/>
+    # endfor
+  </g>
+  <path d="M270-1200L488 60h50L350-1200zM810-1200L592 60h-50L730-1200z" fill="var(--oc-pink-7)"/><path d="M310-1200L513 60M770-1200L567 60" stroke="var(--oc-pink-3)" stroke-width="6" stroke-dasharray="26 18"/>
+  <rect x="60" y="80" width="960" height="1450" rx="66" fill="var(--oc-black)" opacity=".5"/>
+  <rect x="60" y="66" width="960" height="1450" rx="66" fill="color-mix(in srgb, var(--oc-indigo-9) 26%, var(--oc-gray-9))"/>
+  <g fill="none"><rect class="qr-glow" x="74" y="80" width="932" height="1422" rx="54" stroke="var(--oc-pink-5)" stroke-width="8"/><rect x="74" y="80" width="932" height="1422" rx="54" stroke="var(--oc-pink-1)" stroke-width="3"/></g>
+  <rect x="448" y="94" width="184" height="28" rx="14" fill="var(--oc-black)"/><path d="M498 28h84v88q0 14-14 14h-56q-14 0-14-14z" fill="var(--oc-gray-5)"/><path d="M498 28h84v18h-84z" fill="var(--oc-gray-3)"/><rect x="522" y="74" width="36" height="24" rx="8" fill="var(--oc-gray-7)"/>
+  <rect x="104" y="494" width="872" height="872" rx="40" fill="var(--oc-white)"/>
+# endmacro
+
+## A photo on the wall of the bus, under its windows.
+# macro bus()
+  <g fill="none" stroke="var(--oc-grape-7)" stroke-width="9" stroke-linecap="round" opacity=".4">
+    # for x, y in ((-60, 520), (30, 830), (-40, 1180), (26, 1500), (1030, 640), (1110, 940), (1046, 1290), (1120, 1560), (400, 1650), (760, 1690), (120, 1800), (960, 1850), (520, 1900))
+      <path d="M{{x - 34}} {{y}}q18-34 38-8t38-10"/>
+    # endfor
+  </g>
+  <rect x="-300" y="-1200" width="1680" height="1580" rx="60" fill="var(--oc-black)"/>
+  <defs><clipPath id="qr-panes"><path d="M-260-1160h540V326q0 18-18 18H-242q-18 0-18-18zM312-1160h456V326q0 18-18 18H330q-18 0-18-18zM800-1160h540V326q0 18-18 18H818q-18 0-18-18z"/></clipPath></defs>
+  <g clip-path="url(#qr-panes)">
+    <path d="M-300-1200h1700V400H-300z" fill="var(--oc-blue-2)"/><rect x="842" y="-30" width="150" height="150" rx="52" fill="var(--oc-yellow-4)"/>
+    <path d="M-300 400V190h60v-60h70v90h60v-120h50v-50h40v50h30v90h70v-60h80v100h60v-140h70v70h50v-120l30-60 30 60v150h70v-70h90v60h60v-110h70v90h60v-60h80v120h60v-90h70v-50h60v120h80v-70h90v230z" fill="var(--oc-indigo-3)"/>
+    <path d="M-300 290Q0 210 300 262T860 250T1400 260V420H-300z" fill="var(--oc-green-5)"/>
+    <path d="{% for x, y, big in ((-90, 290, 1), (110, 280, 1.3), (226, 300, 0.9), (420, 292, 1.1), (640, 300, 1.4), (740, 290, 0.9), (960, 296, 1.2), (1190, 292, 1)) %}M{{x}} {{y - 120 * big}}l{{34 * big}} {{60 * big}}h{{ -14 * big}}l{{30 * big}} {{56 * big}}h{{ -100 * big}}l{{30 * big}} {{ -56 * big}}h{{ -14 * big}}zM{{x - 7}} {{y - 6}}h14v26h-14z{% endfor %}" fill="var(--oc-green-9)"/>
+    <path d="M-300 344Q100 306 540 330T1400 330V420H-300z" fill="var(--oc-green-7)"/>
+    <path d="M150-1200h90L-60 400h-90zM700-1200h50L460 400h-50zM1240-1200h110L1050 400H940z" fill="var(--oc-white)" opacity=".25"/>
+  </g>
+  <rect x="78" y="476" width="924" height="1096" rx="12" fill="var(--oc-black)" opacity=".4"/><rect x="78" y="462" width="924" height="1096" rx="12" fill="var(--oc-white)"/><rect x="118" y="508" width="844" height="844" fill="none" stroke="var(--oc-gray-2)" stroke-width="4"/>
+  <path d="M-20 508l154-100 34 54L16 562zM936 414l158 92-32 56-160-94z" fill="var(--oc-yellow-2)" opacity=".9"/>
+# endmacro
+
+## A night with lanterns: the board, and what is still on it.
+# macro bet()
+  <defs><radialGradient id="qr-dawn"><stop stop-color="var(--oc-red-7)"/><stop offset=".45" stop-color="var(--oc-red-8)" stop-opacity=".6"/><stop offset="1" stop-color="var(--oc-pink-9)" stop-opacity="0"/></radialGradient></defs>
+  <rect x="-460" y="-240" width="2000" height="1500" rx="700" fill="url(#qr-dawn)"/>
+  <path d="M-500 2600V1240L-90 930 0 846q26-22 54 0L420 1180H660L1026 846q28-22 54 0l90 84 410 310V2600z" fill="color-mix(in srgb, var(--oc-indigo-9) 34%, var(--oc-black))"/>
+  # for x in range(-420, 1500, 240)
+    <rect x="{{x}}" y="1640" width="200" height="250" rx="12" fill="var(--oc-yellow-5)" opacity="{{'0.8' if loop.index0 % 3 else '0.35'}}"/><path d="M{{x + 66}} 1640v250M{{x + 134}} 1640v250M{{x}} 1722h200M{{x}} 1806h200" stroke="color-mix(in srgb, var(--oc-indigo-9) 34%, var(--oc-black))" stroke-width="9"/>
+  # endfor
+  # for x in (120, 960)
+    <g class="qr-swing" style="transform-origin: {{x}}px -40px; animation-delay: {{'-2.2s' if loop.last else '0s'}}">
+      <path d="M{{x}}-1200V80" stroke="var(--oc-gray-6)" stroke-width="5"/>
+      <rect class="qr-glow" x="{{x - 66}}" y="90" width="132" height="230" rx="46" fill="var(--oc-red-7)"/><rect x="{{x - 34}}" y="90" width="68" height="230" rx="30" fill="var(--oc-orange-6)" opacity=".7"/>
+      <path d="M{{x - 64}} 140h128M{{x - 66}} 180h132M{{x - 66}} 230h132M{{x - 64}} 270h128" stroke="var(--oc-red-9)" stroke-width="4" opacity=".6"/>
+      <rect x="{{x - 46}}" y="74" width="92" height="24" rx="8" fill="var(--oc-gray-9)"/><rect x="{{x - 46}}" y="312" width="92" height="24" rx="8" fill="var(--oc-gray-9)"/><path d="M{{x}} 336v54" stroke="var(--oc-yellow-5)" stroke-width="8"/>
+      # for sign in ('寿', '司')
+        <text x="{{x}}" y="{{190 + 78 * loop.index0}}" text-anchor="middle" font-size="68" font-weight="700" fill="var(--oc-yellow-1)">{{sign}}</text>
+      # endfor
+    </g>
+  # endfor
+  <rect x="58" y="462" width="964" height="1000" rx="30" fill="var(--oc-black)" opacity=".4"/>
+  <rect x="58" y="448" width="964" height="1000" rx="30" fill="var(--oc-orange-2)"/><path d="M58 700q400-14 964 6M58 980q500 16 964-8M58 1240q300-16 964 4M58 1404q420 12 964-4M58 474q500 8 964-2" fill="none" stroke="var(--oc-orange-3)" stroke-width="6"/>
+  <rect x="104" y="494" width="872" height="872" rx="20" fill="var(--oc-white)"/>
+  # for fish, fat in (('orange-5', 'orange-1'), ('red-7', 'red-3'), ('yellow-4', 'yellow-6'), ('red-2', 'white'), ('orange-5', 'orange-1'))
+    <g transform="translate({{122 + 172 * loop.index0}} 1366)">
+      <rect x="13" y="42" width="122" height="44" rx="19" fill="var(--oc-white)"/><path d="M4 50C8 26 38 14 74 14s66 12 70 36c1 10-8 12-17 10-34-9-72-9-106 0-9 2-18 0-17-10z" fill="var(--oc-{{fish}})"/>
+      # if loop.index0 == 2
+        <path d="M62 14.5h24V86H62z" fill="var(--oc-gray-9)"/>
+      # else
+        <path d="M34 23q12 16 3 32M58 16q13 18 4 36M84 15q13 18 4 37M108 20q11 14 4 34" fill="none" stroke="var(--oc-{{fat}})" stroke-width="6" stroke-linecap="round"/>
+      # endif
+    </g>
+  # endfor
+  <g stroke-linecap="round"><path d="M700 424L1180 520M694 458L1180 488" stroke="var(--oc-black)" stroke-width="17" opacity=".25" transform="translate(0 12)"/><path d="M700 424L1180 520M694 458L1180 488" stroke="var(--oc-red-9)" stroke-width="16"/><path d="M700 424L760 436M694 458L756 462" stroke="var(--oc-orange-3)" stroke-width="16"/><path d="M1000 484l24 5M996 477l24 1.5" stroke="var(--oc-yellow-5)" stroke-width="16" stroke-linecap="butt"/></g>
+# endmacro
+
+## A table at a taverna: the order, the code on an enamel plate, and what else has come.
+# macro foodie()
+  <path d="{% for x in range(-446, 1580, 108) %}M{{x}}-1300v4000{% endfor %}" stroke="var(--oc-blue-4)" stroke-width="54" opacity=".34"/><path d="{% for y in range(-1294, 2700, 108) %}M-500 {{y}}h2080{% endfor %}" stroke="var(--oc-blue-4)" stroke-width="54" opacity=".34"/>
+  ## A salad, for a longer screen.
+  <g transform="translate(540 -196)">
+    <rect x="-306" y="-136" width="612" height="310" rx="130" fill="var(--oc-blue-9)" opacity=".28"/><rect x="-300" y="-154" width="600" height="310" rx="130" fill="var(--oc-white)" stroke="var(--oc-blue-7)" stroke-width="13"/>
+    <g fill="var(--oc-green-2)" stroke="var(--oc-green-7)" stroke-width="9"><rect x="-236" y="-14" width="104" height="96" rx="42"/><rect x="128" y="-96" width="104" height="96" rx="42"/><rect x="60" y="34" width="110" height="98" rx="42"/></g>
+    <g fill="var(--oc-red-6)"><path d="M-246-24q14-86 104-98 40 60-8 108-52 26-96-10z"/><path d="M144 104q-10-78 62-108 58 38 42 90-48 48-104 18z"/><path d="M-150 116q-14-70 56-86 54 34 38 76-42 40-94 10z"/></g>
+    <g fill="var(--oc-red-3)"><path d="M-222-34q16-54 66-64 14 34-16 60-26 16-50 4z"/><path d="M164 88q0-48 38-64 30 24 20 52-28 26-58 12z"/><path d="M-130 102q-4-38 32-48 28 20 18 40-24 20-50 8z"/></g>
+    <g fill="none" stroke="var(--oc-grape-3)" stroke-width="9"><rect x="-60" y="22" width="130" height="92" rx="44"/><rect x="24" y="-136" width="120" height="84" rx="40"/></g>
+    <path d="M-124-86L90-112 122-14-108 14z" fill="var(--oc-white)"/><path d="M-108 14L122-14V18L-104 48z" fill="var(--oc-gray-3)"/><path d="M-124-86L-108 14l4 34-20-96z" fill="var(--oc-gray-4)"/>
+    <path d="M-80-60l14 6M-38-74l4 14M10-66l14 4M52-84l-2 14M-60-22l14-4M-8-30l12 8M46-40l14-4M84-54l4 14" stroke="var(--oc-green-9)" stroke-width="6" stroke-linecap="round"/>
+    <g fill="var(--oc-gray-8)"><rect x="-190" y="66" width="50" height="42" rx="20"/><rect x="82" y="-60" width="50" height="42" rx="20"/><rect x="-20" y="86" width="50" height="42" rx="20"/></g>
+  </g>
+  # for turn, x, shape in ((-6, 104, 'M-36-200V-90Q-36-50-11-42L-15 330H15L11-42Q36-50 36-90V-200H26V-98H15.5V-200H5.5V-98H-5.5V-200H-15.5V-98H-26V-200z'), (5, 978, 'M-17 330L-13-36H-22V-168Q-20-214 6-224 24-200 24-150V-36H13L17 330z'))
+    <g transform="translate({{x}} 262) rotate({{turn}})"><path d="{{shape}}" transform="translate(4 14)" fill="var(--oc-blue-9)" opacity=".28"/><path d="{{shape}}" fill="var(--oc-gray-4)" stroke="var(--oc-gray-6)" stroke-width="5" stroke-linejoin="round"/><path d="M-3-20V330" stroke="var(--oc-gray-1)" stroke-width="7"/></g>
+  # endfor
+  ## The order, with its clip.
+  <g transform="rotate(-1.4 540 240)">
+    <rect x="196" y="40" width="700" height="450" rx="16" fill="var(--oc-blue-9)" opacity=".26"/><rect x="190" y="26" width="700" height="450" rx="16" fill="var(--oc-white)"/>
+    <path d="M190 98h700M190 152h700M190 206h700M190 260h700M190 314h700M190 368h700M190 422h700" stroke="var(--oc-blue-1)" stroke-width="4"/>
+    <path d="M462 34q0-26 26-26h104q26 0 26 26v30H462z" fill="var(--oc-gray-6)"/><path d="M474 40q0-16 16-16h100q16 0 16 16v36q0 14-14 14H488q-14 0-14-14z" fill="var(--oc-gray-4)"/><path d="M492 40h96" stroke="var(--oc-white)" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  ## The bill, under the plate.
+  <path d="M154 1390H934V1494{% for n in range(15) %}l-26 18-26-18{% endfor %}z" fill="var(--oc-blue-9)" opacity=".26"/><path d="M150 1380H930V1482{% for n in range(15) %}l-26 18-26-18{% endfor %}z" fill="var(--oc-white)"/>
+  <rect x="68" y="480" width="944" height="944" rx="128" fill="var(--oc-blue-9)" opacity=".3"/>
+  <rect x="72" y="462" width="936" height="936" rx="126" fill="var(--oc-white)" stroke="var(--oc-blue-7)" stroke-width="15"/><rect x="91" y="481" width="898" height="898" rx="108" fill="none" stroke="var(--oc-gray-2)" stroke-width="5"/>
+  ## A skewer, with a piece of bread at its end.
+  <g class="qr-serve"><path d="M52 1560L86 1554H1130v12H86z" fill="var(--oc-orange-3)"/>
+    # for kind in ('meat', 'pepper', 'meat', 'tomato', 'meat', 'pepper', 'meat', 'tomato')
+      # set x, lean = 120 + 98 * loop.index0, (-4, 3, -2, 5, -3, 2, 4, -5)[loop.index0]
+      <g transform="translate({{x}} 1560) rotate({{lean}})">
+        # if kind == 'meat'
+          <rect y="-40" width="90" height="80" rx="22" fill="color-mix(in srgb, var(--oc-orange-9) 62%, var(--oc-gray-9))"/><path d="M14-26Q40-36 74-28" fill="none" stroke="var(--oc-orange-6)" stroke-width="8" stroke-linecap="round"/><path d="M20 26L34-12M44 28L58-14M66 24L76-6" stroke="color-mix(in srgb, var(--oc-orange-9) 26%, var(--oc-black))" stroke-width="7" stroke-linecap="round"/>
+        # elif kind == 'pepper'
+          <rect x="6" y="-38" width="78" height="76" rx="18" fill="var(--oc-green-7)"/><path d="M20-24Q44-34 70-26" fill="none" stroke="var(--oc-green-4)" stroke-width="8" stroke-linecap="round"/>
+        # else
+          <rect x="4" y="-37" width="82" height="74" rx="34" fill="var(--oc-red-7)"/><path d="M22-22Q44-32 66-24" fill="none" stroke="var(--oc-red-3)" stroke-width="8" stroke-linecap="round"/>
+        # endif
+      </g>
+    # endfor
+    <g transform="translate(920 1560) rotate(-6)"><path d="M0-42Q2-56 20-56H98Q118-56 120-36V36Q118 56 98 56H20Q2 56 0 42z" fill="color-mix(in srgb, var(--oc-orange-7) 72%, var(--oc-gray-7))"/><path d="M12-34Q14-43 26-43H92Q106-43 107-29V28Q106 43 92 43H26Q14 43 12 33z" fill="color-mix(in srgb, var(--oc-orange-2) 72%, var(--oc-white))"/></g>
+  </g>
+  ## Lemons, olives and the ring of a glass.
+  # for x, y, turn in ((190, 1760, -12), (340, 1856, 20))
+    <g transform="translate({{x}} {{y}}) rotate({{turn}})"><rect x="-66" y="-54" width="140" height="124" rx="60" fill="var(--oc-blue-9)" opacity=".24"/><rect x="-70" y="-66" width="140" height="124" rx="60" fill="var(--oc-yellow-5)"/><rect x="-58" y="-55" width="116" height="102" rx="50" fill="var(--oc-yellow-0)"/><path d="M0-10L-12-46Q0-52 12-46zM10-6L26-42Q40-34 44-20zM12 0L48-8Q52 6 46 18zM8 6L38 26Q28 38 14 42zM-2 8L4 42Q-12 44-24 38zM-10 4L-34 30Q-46 18-48 4zM-12-6L-48-10Q-46-26-34-36z" fill="var(--oc-yellow-4)"/></g>
+  # endfor
+  # for x, y, turn, fill in ((620, 1730, -20, 'green-8'), (700, 1780, 12, 'gray-8'), (610, 1806, 30, 'gray-8'), (520, 1950, -8, 'green-8'))
+    <g transform="translate({{x}} {{y}}) rotate({{turn}})"><rect x="-32" y="-18" width="72" height="54" rx="26" fill="var(--oc-blue-9)" opacity=".24"/><rect x="-36" y="-27" width="72" height="54" rx="26" fill="var(--oc-{{fill}})"/><rect x="14" y="-7" width="13" height="14" rx="6" fill="var(--oc-red-5)"/><path d="M-20-10q8-8 20-8" fill="none" stroke="var(--oc-white)" stroke-width="6" stroke-linecap="round" opacity=".6"/></g>
+  # endfor
+  <path d="M800 1760q90-54 170 0t54 170-130 100-140-90 46-180z" fill="none" stroke="var(--oc-red-9)" stroke-width="13" opacity=".2"/><path d="M1040 1960q14-6 18 8t-12 16q-16 0-16-10t10-14z" fill="var(--oc-red-9)" opacity=".2"/>
+# endmacro
+
+## One of the fireworks.
+# macro burst(x, y, big, fill, spark, wait)
+  <g class="qr-burst" style="transform-origin: {{x}}px {{y}}px; animation-delay: {{wait}}s"><g transform="translate({{x}} {{y}}) scale({{big}})" fill="none" stroke-linecap="round" stroke-width="7"><path d="M0-30V-78M15-26L39-67.5M26-15L67.5-39M30 0H78M26 15L67.5 39M15 26L39 67.5M0 30V78M-15 26L-39 67.5M-26 15L-67.5 39M-30 0H-78M-26-15L-67.5-39M-15-26L-39-67.5" stroke="var(--oc-{{fill}})"/><path d="M15-56L18-68M41-41L50-50M56-15L68-18M56 15L68 18M41 41L50 50M15 56L18 68M-15 56L-18 68M-41 41L-50 50M-56 15L-68 18M-56-15L-68-18M-41-41L-50-50M-15-56L-18-68M0-94V-100M47-81L50-87M81-47L87-50M94 0H100M81 47L87 50M47 81L50 87M0 94V100M-47 81L-50 87M-81 47L-87 50M-94 0H-100M-81-47L-87-50M-47-81L-50-87" stroke="var(--oc-{{spark}})"/></g></g>
+# endmacro
+
+## The last page of a calendar, over the sea of Thessaloniki on the night it comes off.
+# macro year()
+  <g fill="var(--oc-yellow-1)" opacity=".8">
+    # for x, y, big in ((60, 330, 6), (330, 60, 5), (742, 36, 6), (1030, 330, 5), (420, -60, 6), (660, -330, 5), (60, -110, 6), (1010, -60, 5), (330, -310, 6), (-90, 160, 6), (1180, 240, 6))
+      <rect x="{{x}}" y="{{y}}" width="{{big}}" height="{{big}}" rx="2"/>
+    # endfor
+  </g>
+  {{burst(150, 170, 1.35, 'pink-4', 'yellow-3', 0)}}{{burst(944, 214, 1.5, 'cyan-3', 'lime-3', -1.4)}}{{burst(540, -190, 1.6, 'yellow-4', 'orange-3', -2.3)}}{{burst(190, -240, 1.2, 'lime-4', 'cyan-2', -0.7)}}{{burst(900, -230, 1.3, 'grape-3', 'pink-2', -1.9)}}{{burst(1040, 560, 1.1, 'orange-4', 'yellow-2', -2.7)}}{{burst(30, 640, 1.1, 'lime-4', 'cyan-2', -1.1)}}{{burst(-190, 420, 1.6, 'yellow-4', 'pink-3', -0.4)}}{{burst(1290, 460, 1.6, 'pink-4', 'yellow-3', -2)}}
+  <path d="M-500 1620V1546h90v-34h70v34h60v-60h30v-26h40v26h30v60h50v-40h100v24h40v-50h90v40h50v-26h70v46h60v-60h60v60h90v14h220v-30h70v-44h80v44h40v-22h90v36h50v-60h36v-24h34v24h30v60h70v-36h90v36h60v-50h80v50h60v-30h110v106z" fill="color-mix(in srgb, var(--oc-indigo-9) 70%, var(--oc-black))"/>
+  <path d="{% for x in range(-470, 1560, 47) if not 440 < x < 640 %}M{{x}} {{1560 + (x * 7) % 34}}h9v12h-9z{% endfor %}" fill="var(--oc-yellow-3)"/>
+  <path d="M-500 1604H1580V2600H-500z" fill="color-mix(in srgb, var(--oc-indigo-9) 82%, var(--oc-black))"/>
+  # for x, y, wide, fill in ((60, 1640, 90, 'pink-4'), (110, 1676, 120, 'pink-4'), (70, 1716, 80, 'yellow-3'), (930, 1636, 110, 'cyan-3'), (900, 1672, 90, 'lime-3'), (950, 1714, 120, 'cyan-3'), (490, 1634, 100, 'yellow-1'), (506, 1666, 70, 'yellow-1'), (484, 1700, 110, 'yellow-1'), (512, 1738, 60, 'yellow-1'), (270, 1700, 80, 'lime-4'), (320, 1760, 120, 'lime-4'), (730, 1690, 70, 'grape-3'), (690, 1750, 110, 'grape-3'), (150, 1810, 100, 'pink-4'), (860, 1800, 120, 'orange-4'), (500, 1810, 90, 'yellow-4'), (340, 1880, 90, 'cyan-2'), (640, 1900, 120, 'pink-2'), (80, 1930, 120, 'lime-4'), (930, 1920, 90, 'yellow-3'))
+    <rect class="qr-glow" x="{{x}}" y="{{y}}" width="{{wide}}" height="9" rx="4" fill="var(--oc-{{fill}})" opacity=".55"/>
+  # endfor
+  ## The White Tower.
+  <path d="M540 1484v-28l28 8-28 9" fill="var(--oc-red-5)" stroke="var(--oc-gray-3)" stroke-width="4" stroke-linejoin="round"/><path d="M508 1480h10v8h12v-8h20v8h12v-8h10v40h-64zM466 1518h14v10h16v-10h20v10h16v-10h16v10h16v-10h20v10h16v-10h14v26l-6 6v66H472v-66l-6-6z" fill="var(--oc-gray-1)"/><path d="M566 1488h6v32h-6zM594 1528h14v16l-6 6v66h-20v-66z" fill="var(--oc-gray-4)"/><path d="M498 1560h7v13h-7zM537 1558h7v13h-7zM570 1562h7v13h-7zM516 1586h7v13h-7zM554 1588h7v13h-7z" fill="var(--oc-gray-7)"/>
+  <rect x="66" y="404" width="948" height="1052" rx="40" fill="var(--oc-black)" opacity=".35"/>
+  <rect x="78" y="1100" width="924" height="350" rx="36" fill="var(--oc-gray-4)"/><rect x="72" y="1100" width="936" height="338" rx="36" fill="var(--oc-gray-2)"/>
+  <rect x="66" y="390" width="948" height="1036" rx="36" fill="var(--oc-white)"/><path d="M66 494v-68q0-36 36-36h876q36 0 36 36v68z" fill="var(--oc-red-7)"/><path d="M66 482h948v12H66z" fill="var(--oc-red-9)"/>
+  <text x="540" y="463" text-anchor="middle" font-size="68" font-weight="800" letter-spacing="2" fill="var(--oc-white)">31 / 12</text>
+  # for x in (220, 300, 780, 860)
+    <rect x="{{x - 13}}" y="424" width="26" height="30" rx="10" fill="var(--oc-red-9)"/><rect x="{{x - 7}}" y="352" width="14" height="88" rx="7" fill="var(--oc-gray-3)"/><rect x="{{x + 1}}" y="352" width="6" height="88" rx="3" fill="var(--oc-gray-5)"/>
+  # endfor
+# endmacro
+
+## What opens it, on a page without the bar of macro/secret.html.
+# macro button()
+  # if has_card()
+    <button type="button" class="qr-open" data-ask="qr-card" aria-haspopup="dialog" aria-label="QR code"><span class="bi bi-qr-code" aria-hidden="true"></span></button>
+  # endif
+# endmacro
+
+## At the end of the page. look: which of the scenes. name: whose page it is. tags: one or
+## two of (icon, words). line: what is under the name, ours if there is nothing. link: from a
+## page that says itself whose it is (my_year.html), what the code opens.
+# macro card(look, name, tags=[], line='', link='')
+  # set scene = {'champ': champ, 'runs': runs, 'road': road, 'duo': duo, 'rafters': rafters, 'band': band, 'bus': bus, 'bet': bet, 'foodie': foodie, 'year': year}
+  # set code = card_code(link)
+  # if code
+    <dialog class="qr-card" id="qr-card" data-look="{{look}}" data-share-code aria-labelledby="qr-card-name">
+      <div class="qr-card-stage">
+        <svg class="qr-card-scene" viewBox="0 0 1080 1620" aria-hidden="true">
+          {{scene[look]()}}
+        </svg>
+        # if look == 'champ'
+          <div class="qr-card-axe">{{axe('card')}}</div>
+        # elif look == 'rafters'
+          <div class="qr-card-shoes">{% include 'bit/old_shoes.html' %}</div>
+        # endif
+        # if tags
+          <p class="qr-card-tags">
+            # for icon, words in tags
+              <span>{% if icon %}<span class="bi bi-{{icon}}" aria-hidden="true"></span> {% endif %}{{words}}</span>
+            # endfor
+          </p>
+        # endif
+        ## The letters are for the size: a long name fits in a line too, and a long address.
+        <div class="qr-card-words" style="--letters: {{name|length}}">
+          <h2 id="qr-card-name">{{name}}</h2>
+          <p class="qr-card-line">{{line or 'Poures Club, est. %s' % config.FOUNDED_YEAR}}</p>
+        </div>
+        <svg class="qr-card-code" viewBox="0 0 {{code.size}} {{code.size}}" role="img" aria-label="QR code">
+          <defs><linearGradient id="qr-ink" gradientUnits="userSpaceOnUse" x2="0" y2="{{code.size}}"><stop/><stop offset="1"/></linearGradient></defs>
+          <path d="{{code.squares}}" fill="url(#qr-ink)" shape-rendering="crispEdges"/>
+          ## The eyes. No rounder than this: some readers look for their corners.
+          # for x, y in ((0, 0), (code.size - 7, 0), (0, code.size - 7))
+            <path transform="translate({{x}} {{y}})" d="M0 0h7v7H0zM1.5 1Q1 1 1 1.5v4Q1 6 1.5 6h4Q6 6 6 5.5v-4Q6 1 5.5 1zM2.4 2h2.2q.4 0 .4.4v2.2q0 .4-.4.4H2.4q-.4 0-.4-.4V2.4Q2 2 2.4 2z" fill="var(--eye)" fill-rule="evenodd"/>
+          # endfor
+        </svg>
+        <div class="qr-card-potato">{{potato(look, 'card')}}</div>
+        # if code.words
+          <p class="qr-card-link" style="--letters: {{code.words|length}}">{{code.words}}</p>
+        # else
+          <p class="qr-card-link"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Όποιος σκανάρει, μπαίνει.')}}</p>
+        # endif
+      </div>
+    </dialog>
+  # endif
+# endmacro

@@ -1,6 +1,7 @@
 # extends 'base.html'
 # import 'macro/band.html' as art
 # import 'macro/secret.html' as secret with context
+# import 'macro/qr_card.html' as qr with context
 
 ## The hidden page of band.py: everything it says comes from the file of the page, all
 ## but the names of its buttons. site/band.ts drives the bus.
@@ -208,4 +209,7 @@
     # endif
     </div>
   </div>
+  # if data
+    {{qr.card('band', data.name, [('', 'ALL ACCESS')], data.band)}}
+  # endif
 # endblock

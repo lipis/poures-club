@@ -2783,11 +2783,52 @@ class AppTest(unittest.TestCase):
       ('/clubs/agents/', 'agents'),
       ('/rules/', 'tennis'),
       ('/rules/poker/', 'poker'),
-      ('/magnus/', 'chess'),
+      ('/magnus/', 'magnus'),
       ('/%s/' % self.alice.username, self.alice.club_tags_keys()[0]),
     ):
       page = self.client.get(path).get_data(as_text=True)
       self.assertIn('id="page-qr" data-world="%s"' % world, page, path)
+
+  def test_every_hidden_page_has_a_qr_of_its_own(self):
+    """Those of a member have a card (test_the_qr_card_of_a_page), and the rest a look and a
+    potato that no other page has (LOOKS in control/page_qr.py)."""
+    from control.page_qr import LOOKS
+    from control.page_qr import VOTE
+    import flask
+    import own_pages
+    import secret_pages
+
+    maker, _private = self.private_pages()
+    self.login(maker)
+    with self.app.test_request_context('/'):
+      cards = {flask.url_for(one) for pages in own_pages.PAGES.values() for one in pages}
+    cards.update(self.at(key) for key in secret_pages.PAGES)
+    worlds = {}
+    for url in self.hidden_links():
+      page = self.client.get(url).get_data(as_text=True)
+      # Without a Share, or with the code of an invitation in it.
+      if url not in cards and 'data-share-page' in page and 'data-share-code' not in page:
+        worlds[url] = re.search(r'id="page-qr" data-world="([^"]*)"', page)[1]
+    # A demo or the trip of a club looks like the club, and nobody is brought to the family.
+    like_others = ('/poker/', '/slam/', '/summits/race/', '/family/')
+    worlds = {url: world for url, world in worlds.items() if not url.startswith(like_others)}
+    self.assertGreater(len(worlds), 12)
+    self.assertEqual(len(set(worlds.values())), len(worlds), worlds)
+    looks = {look for look, _icon, _words in (*LOOKS.values(), VOTE)}
+    self.assertEqual(set(worlds.values()), looks, worlds)
+    self.assert_drawn(looks, 'page-qr.css', "[data-world='%s']")
+
+  def assert_drawn(self, looks, style, rule):
+    """The looks of a QR code have their colours, and a potato dressed for each."""
+    main = os.path.join(os.path.dirname(__file__), '..', 'main')
+    for path, says in (
+      ('static/src/style/' + style, rule),
+      ('templates/macro/potato.html', "dress == '%s'"),
+    ):
+      with open(os.path.join(main, path), encoding='utf-8') as file:
+        source = file.read()
+      for look in looks:
+        self.assertIn(says % look, source, path)
 
   def test_new_sign_ups_badge(self):
     now = datetime.utcnow()
@@ -4220,6 +4261,99 @@ class AppTest(unittest.TestCase):
         self.assertEqual(self.client.get(new[key]).status_code, 200, (who, key))
     self.login(maker)
     self.assertEqual(self.client.get(old['road']).status_code, 404)
+
+  def qr_link(self, url):
+    """What the code on the card of a page opens for whoever is signed in, None without one."""
+    from unittest import mock
+
+    import qr_code
+
+    with mock.patch.object(qr_code, 'squares_of', wraps=qr_code.squares_of) as drawn:
+      page = self.client.get(url).get_data(as_text=True)
+    cards = page.count('id="qr-card"')
+    self.assertEqual(page.count('data-ask="qr-card"'), cards, url)
+    self.assertEqual(drawn.call_count, cards, url)
+    return drawn.call_args.args[0].removeprefix('http://localhost') if cards else None
+
+  def test_the_qr_card_of_a_page(self):
+    """Only whoever a page was made for has the card. A new page needs one too: its scene in
+    macro/qr_card.html and card() at the end of its template."""
+    import flask
+    import my_runs
+    import own_pages
+    import secret_pages
+
+    maker = self.fill_the_pages()
+    self.put_runs(self.a_run(1, '2026-06-01', 5000))
+    links = {self.at(key): link for key, link in self.links_to_the_pages().items()}
+    links[self.at('band') + 'bus/'] = self.sent_links()['Inside the bus']
+    whose = {self.at(key): {name or my_runs.OWNER} for key, name in secret_pages.PAGES.items()}
+    with self.app.test_request_context('/'):
+      for username, endpoints in own_pages.PAGES.items():
+        for endpoint in endpoints:
+          whose.setdefault(flask.url_for(endpoint), set()).add(username)
+    people = {user_db.username: user_db for user_db in (maker, self.alice, self.admin)}
+    for name in set.union(*whose.values()):
+      people.setdefault(name, self.model.User.get_by('username', name))
+    looks = set()
+    for url, usernames in whose.items():
+      opens = links.get(url, url)  # with a seal, all of these being private
+      for who, user_db in {None: None, **people}.items():
+        self.client.get('/signout/')
+        if user_db:
+          self.login(user_db)
+        theirs = who in usernames
+        with self.subTest(url=url, who=who):
+          self.assertEqual(self.client.get(opens, follow_redirects=True).status_code, 200)
+          for address in {url, opens}:
+            if self.client.get(address).status_code == 200:
+              self.assertEqual(self.qr_link(address), opens if theirs else None)
+        if theirs:
+          page = self.client.get(url).get_data(as_text=True)
+          looks.add(re.search(r'id="qr-card" data-look="(\w+)" data-share-code', page)[1])
+          # A private address leads nowhere, so the card doesn't say it.
+          card = page[page.index('id="qr-card"') :]
+          self.assertEqual('Όποιος σκανάρει, μπαίνει.' in card, opens != url)
+          self.assertEqual('localhost%s<' % url.rstrip('/') in card, opens == url)
+    self.assertEqual(len(looks), len(whose))  # no two alike
+    self.assert_drawn(looks, 'qr-card.css', ".qr-card[data-look='%s']")
+
+  def test_the_qr_card_opens_the_page(self):
+    """While it is private too, for whoever scans it, until the page gets another address."""
+    import road
+
+    maker = self.fill_the_pages()
+    rider = self.model.User.get_by('username', road.RIDER)
+    page = self.at('road')
+    self.login(rider)
+    private = self.qr_link(page)
+    self.share('road')
+    self.assertEqual(self.qr_link(page), page)
+    self.share('road', False)
+    self.assertEqual(self.qr_link(page), private)
+    for who in self.as_everybody_else():
+      self.assertEqual(self.client.get(page).status_code, 404, who)
+      self.assertEqual(self.client.get(private).status_code, 200, who)
+    self.login(maker)
+    self.client.post('/admin/hidden/road/', data={'words': 'fluffy-moose'})
+    self.login(rider)
+    moved = self.qr_link('/fluffy-moose/')
+    for who in self.as_everybody_else():
+      self.assertEqual(self.client.get(private).status_code, 404, who)
+      self.assertEqual(self.client.get(moved).status_code, 200, who)
+
+  def test_the_qr_card_of_a_page_that_somebody_got(self):
+    """It is theirs then, and no longer of whoever has it for somebody without an account."""
+    self.login(self.fill_the_pages())
+    page = self.at('band')
+    link = self.qr_link(page)
+    self.assertTrue(link)
+    self.client.post('/admin/hidden/band/member/', data={'member': self.alice.key.id()})
+    self.assertIsNone(self.qr_link(page))
+    self.login(self.alice)
+    self.assertEqual(self.qr_link(page), link)
+    # The inside of the bus isn't about them.
+    self.assertIsNone(self.qr_link(page + 'bus/'))
 
   def test_who_sends_a_hidden_page(self):
     import road
@@ -6531,6 +6665,7 @@ class AppTest(unittest.TestCase):
       # Only the admins open it, and the homepage is quiet.
       page = self.client.get('/2025/mine/').get_data(as_text=True)
       self.assertIn('bi-eye', page)
+      self.assertIsNone(self.qr_link('/2025/mine/'))  # it would open for nobody yet
       self.login(self.alice)
       self.assertEqual(self.client.get('/2025/mine/').status_code, 404)
       self.assertEqual(self.client.get('/2025/mine/story.png').status_code, 404)
@@ -6581,8 +6716,11 @@ class AppTest(unittest.TestCase):
       self.assertEqual(card.call_args.args, ('Bob',))
       stats = dict(card.call_args.kwargs['stats'])
       self.assertEqual([stats[key] for key in ('Αγώνες', 'Νίκες', 'Σετ')], ['1', '0', '1-2'])
-      # A member's own address is the same as /mine/.
+      # A member's own address is the same as /mine/, with the card that opens it for others.
       self.assertIn('data-tour-seen', self.client.get('/2025/alice/').get_data(as_text=True))
+      for path in ('/2025/alice/', '/2025/mine/'):
+        self.assertEqual(self.qr_link(path), '/2025/alice/')
+      self.assertIsNone(self.qr_link('/2025/bob/'))
       for path in ('/', '/2025/', '/bob/', '/years/', '/sitemap.xml'):
         self.assertNotIn('/2025/bob/', self.client.get(path).get_data(as_text=True), path)
       with self.client.session_transaction() as session:

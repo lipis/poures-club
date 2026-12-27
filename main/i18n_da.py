@@ -3309,6 +3309,8 @@ DA = {
   'Δημόσια: την έχει στο προφίλ {name}, και τη βρίσκουν όλοι.': 'Offentlig: {name} har den på sin profil, og alle kan finde den.',
   'Ιδιωτική: τη βλέπεις εσύ, {name} και όποιος πάρει σύνδεσμο από εσένα.': 'Privat: kun du og {name} kan se den, og alle, der får et link af dig.',
   'Με αγάπη, από τους μεγαλύτερους fans': 'Med kærlighed, fra de største fans',
+  'Όποιος σκανάρει, μπαίνει.': 'Den, der scanner, kommer ind.',
+  'Επιβάτης': 'Passager',
   'Σελίδες της παρέας': 'Bandens sider',
   'Βρήκες {n} από τις {total}. Τρία γρήγορα πατήματα σε μια φωτογραφία, και ίσως ανοίξει κάτι.': 'Du har fundet {n} af {total}. Tre hurtige tryk på et foto, og måske åbner der sig noget.',
   'Τη σελίδα τη βλέπει μόνο όποιος μπει εδώ.': 'Kun dem du sætter på her, ser siden.',

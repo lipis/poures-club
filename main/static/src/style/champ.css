@@ -390,9 +390,6 @@
     --y: 62%;
     --lean: -24deg;
     --long: min(133vw, 500px);
-    --wood: color-mix(in srgb, var(--oc-orange-3) 72%, var(--oc-gray-7));
-    --wood-shade: color-mix(in srgb, var(--oc-orange-4) 58%, var(--oc-gray-8));
-    --leather: color-mix(in srgb, var(--oc-orange-9) 38%, var(--oc-gray-9));
     position: absolute;
     top: var(--y);
     left: var(--x);
@@ -416,80 +413,9 @@
       height: 100%;
       transform-origin: 58% 81%;
     }
-    .is-steel {
-      fill: var(--oc-gray-4);
-    }
-    .is-low {
-      fill: var(--oc-gray-5);
-    }
-    .is-face {
-      fill: var(--oc-gray-6);
-    }
-    .is-glint {
-      fill: var(--oc-gray-2);
-    }
-    .is-edge {
-      fill: var(--oc-white);
-    }
-    .is-fir {
-      fill: var(--oc-gray-6);
-    }
-    .is-rim,
-    .is-ring,
-    .is-holes {
-      fill: none;
-      stroke: var(--oc-gray-6);
-      stroke-width: 26;
-    }
-    .is-ring {
-      stroke: var(--oc-gray-3);
-      stroke-width: 18;
-    }
-    .is-holes {
-      stroke: var(--oc-gray-7);
-      stroke-width: 5;
-      stroke-linecap: round;
-      stroke-dasharray: 0 14.33; /* 58 of them */
-    }
-    .is-wood {
-      fill: var(--wood);
-    }
-    .is-shade {
-      fill: var(--wood-shade);
-    }
-    .is-grip {
-      fill: var(--leather);
-    }
-    .is-tape {
-      fill: var(--oc-red-7);
-    }
-    .is-grain,
-    .is-wrap,
-    .is-lash {
-      fill: none;
-      stroke: var(--wood-shade);
-      stroke-width: 3;
-      stroke-linecap: round;
-    }
-    .is-lash {
-      stroke: var(--leather);
-      stroke-width: 9;
-    }
   }
-  .champ-strings {
-    path {
-      fill: none;
-      stroke: color-mix(in srgb, var(--oc-white) 78%, transparent);
-      stroke-width: 1.8;
-    }
-    .is-one {
-      fill: var(--oc-red-6);
-      stroke: none;
-      opacity: 0.9;
-    }
-    &.is-hit path {
-      animation: champ-buzz 60ms linear 7 alternate;
-    }
+  .is-strings.is-hit path {
+    animation: champ-buzz 60ms linear 7 alternate;
   }
   .champ-ball {
     position: absolute;
@@ -1483,6 +1409,84 @@
     }
     input[type='file'] {
       max-width: 100%;
+    }
+  }
+}
+
+/* The axe itself, on the page and on the card of its code (macro/qr_card.html). */
+.axe {
+  --wood: color-mix(in srgb, var(--oc-orange-3) 72%, var(--oc-gray-7));
+  --wood-shade: color-mix(in srgb, var(--oc-orange-4) 58%, var(--oc-gray-8));
+  --leather: color-mix(in srgb, var(--oc-orange-9) 38%, var(--oc-gray-9));
+  .is-steel {
+    fill: var(--oc-gray-4);
+  }
+  .is-low {
+    fill: var(--oc-gray-5);
+  }
+  .is-face {
+    fill: var(--oc-gray-6);
+  }
+  .is-glint {
+    fill: var(--oc-gray-2);
+  }
+  .is-edge {
+    fill: var(--oc-white);
+  }
+  .is-fir {
+    fill: var(--oc-gray-6);
+  }
+  .is-rim,
+  .is-ring,
+  .is-holes {
+    fill: none;
+    stroke: var(--oc-gray-6);
+    stroke-width: 26;
+  }
+  .is-ring {
+    stroke: var(--oc-gray-3);
+    stroke-width: 18;
+  }
+  .is-holes {
+    stroke: var(--oc-gray-7);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 0 14.33; /* 58 of them */
+  }
+  .is-wood {
+    fill: var(--wood);
+  }
+  .is-shade {
+    fill: var(--wood-shade);
+  }
+  .is-grip {
+    fill: var(--leather);
+  }
+  .is-tape {
+    fill: var(--oc-red-7);
+  }
+  .is-grain,
+  .is-wrap,
+  .is-lash {
+    fill: none;
+    stroke: var(--wood-shade);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+  .is-lash {
+    stroke: var(--leather);
+    stroke-width: 9;
+  }
+  .is-strings {
+    path {
+      fill: none;
+      stroke: color-mix(in srgb, var(--oc-white) 78%, transparent);
+      stroke-width: 1.8;
+    }
+    .is-one {
+      fill: var(--oc-red-6);
+      stroke: none;
+      opacity: 0.9;
     }
   }
 }
