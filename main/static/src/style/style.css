@@ -62,6 +62,7 @@
 @import './bet.css';
 @import './champ.css';
 @import './polaroid.css';
+@import './match-photo.css';
 @import './poker.css';
 @import './poker-invite.css';
 @import './poker-house.css';
@@ -74,6 +75,7 @@
 @import './family-post.css';
 @import './family-desk.css';
 @import './family-tour.css';
+@import './family-years.css';
 @import './panta-rhei.css';
 @import './page-qr.css';
 @import './slam.css';
@@ -86,5 +88,6 @@
 @import './legends.css';
 @import './big3.css';
 @import './eggs.css';
+@import './rally.css';
 @import './nav.css';
 @import './typography.css';

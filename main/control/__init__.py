@@ -15,6 +15,7 @@ from .match_my import *
 from .player import *
 from .h2h import *
 from .match import *
+from .match_photo import *
 from .progress import *
 from .og import *
 from .logo import *
@@ -27,6 +28,7 @@ from .summit_vote import *
 from .world import *
 from .legend import *
 from .egg import *
+from .rally import *
 from .records import *
 from .lang import *
 from .photo import *

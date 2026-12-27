@@ -1,4 +1,5 @@
 # import 'macro/slam.html' as sl with context
+# from 'macro/rally.html' import rally_mark with context
     <div class="match-list">
       # set ns = namespace(last_date=null)
       # for match_db in match_dbs
@@ -35,6 +36,7 @@
         {{sl.label(match_db, 'match-slam')}}
         <div class="match-card court-art {{match_db.surface}}{{' editable' if editable}}">
           <span class="surface-corner {{match_db.surface}}">{{surface_name(match_db.surface)}}</span>
+          {{rally_mark(rally.on_card(match_db)) if rally}}
           <a class="side side-left {{match_db.player1_result}}"{{player_href(player1_db)}}>
             {% call founder_avatar(player1_db) %}<img class="avatar" src="{{player1_db.avatar_url_size(80)}}" alt="">{% endcall %}
             <span class="who">
@@ -50,7 +52,16 @@
               <span class="score-sets">
                 <span class="{{match_db.player1_result}}">{{match_db.player1_sets}}</span><span class="vs">&ndash;</span><span class="{{match_db.player2_result}}">{{match_db.player2_sets}}</span>
               </span>
-              <span class="score-hint">{{_('Αγώνας')}} <span class="bi bi-chevron-right"></span></span>
+              # set photos = match_photos.of(match_db)[:3]
+              # if photos
+                <span class="match-photos-small">
+                  # for photo in photos
+                    <img src="{{match_photo_url(photo, 'small')}}" alt="" loading="lazy">
+                  # endfor
+                </span>
+              # else
+                <span class="score-hint">{{_('Αγώνας')}} <span class="bi bi-chevron-right"></span></span>
+              # endif
             </a>
             # if editable
               <a class="match-edit" href="{{url_for('match_submit', match_id=match_db.key.id())}}" title="{{_('Διόρθωση')}}"><span class="bi bi-pencil"></span> <span class="match-edit-text">{{_('Διόρθωση')}}</span></a>

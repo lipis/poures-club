@@ -120,20 +120,30 @@ RUNS = 'runs'  # /42195/, which the sub-3 opens too
 
 
 @ndb.transactional()
-def found_page(user_key, page, day):
+def note(user_key, find, day):
+  """Notes the day of a find of another kind, one that starts with its own prefix."""
   user_db = user_key.get()
-  if user_db and PAGE + page not in (user_db.eggs or {}):
-    user_db.eggs = {**(user_db.eggs or {}), PAGE + page: day.isoformat()}
+  if user_db and find not in (user_db.eggs or {}):
+    user_db.eggs = {**(user_db.eggs or {}), find: day.isoformat()}
     user_db.put()
+
+
+def days_of(user_db, kind):
+  """{what: the day} of what they found of that kind."""
+  return {
+    egg.removeprefix(kind): date.fromisoformat(day)
+    for egg, day in (user_db.eggs or {}).items()
+    if egg.startswith(kind)
+  }
+
+
+def found_page(user_key, page, day):
+  note(user_key, PAGE + page, day)
 
 
 def pages_of(user_db):
   """{page: the day} of the personal pages they found."""
-  days = {
-    egg.removeprefix(PAGE): date.fromisoformat(day)
-    for egg, day in (user_db.eggs or {}).items()
-    if egg.startswith(PAGE)
-  }
+  days = days_of(user_db, PAGE)
   if RUNS not in days and 'sub3' in (user_db.eggs or {}):
     days[RUNS] = date.fromisoformat(user_db.eggs['sub3'])
   return days

@@ -5,6 +5,8 @@ from .config_auth import ConfigAuth
 from .config import Config
 from .user import User
 from .match import Match
+from .match_photo import MatchImage
+from .match_photo import MatchPhoto
 from .day import Day
 from .elo import Elo
 from .user_photo import UserPhoto

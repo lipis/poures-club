@@ -230,7 +230,7 @@ def change(night_db, fn, now=None):
 ###############################################################################
 def link(night_db):
   """Where every one of them leads: who are you first, then the night."""
-  return flask.url_for('poker_invitation', token=night_db.token)
+  return flask.url_for('sealed_invitation', token=night_db.token)
 
 
 def when_and_where(night_db):

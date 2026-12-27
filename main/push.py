@@ -26,6 +26,7 @@ import bets
 import captains
 import clubs
 import config
+import former
 import garmin_club
 import i18n
 import model
@@ -356,6 +357,41 @@ def match_logged(match_db, logger_db, user_db, opponent_db):
       body += ' · Elo %s%s' % ('+' if elo_diff >= 0 else '', i18n.format_number(round(elo_diff, 1)))
     url = flask.url_for('match_view', match_id=match_db.key.id())
   return send(user_db, title, body, url, tag='match-%s' % match_db.key.id())
+
+
+def photos_missing(today=None):
+  """Once a day, after lunch (cron.yaml): whoever played in a match that was logged
+  yesterday and has added no photo hears about it, in one notification for all their
+  matches (match_photos.py). Returns how many heard."""
+  import match_photos
+  import slam_store
+
+  if not config.CONFIG_DB.has_google:
+    return 0
+  _ = i18n.gettext
+  today = today or slam_store.today()
+  sent = 0
+  for player_key, match_dbs in match_photos.forgotten(today).items():
+    user_db = player_key.get()
+    # The job may run again.
+    if not user_db or not memcache.add('photo-%s-%s' % (player_key.id(), today), 1, time=TTL):
+      continue
+    with in_lang(user_db):
+      matches = ', '.join(
+        '%s %s-%s %s'
+        % (
+          former.member(match_db.player1_key).nickname,
+          match_db.player1_sets,
+          match_db.player2_sets,
+          former.member(match_db.player2_key).nickname,
+        )
+        for match_db in match_dbs
+      )
+      title = '📸 %s' % _('Λείπει η φωτογραφία σου')
+      body = _('{matches}. Αν έχεις μία, βάλ’ τη στον αγώνα.', matches=matches)
+      url = flask.url_for('match_view', match_id=match_dbs[0].key.id()) + '#photo'
+    sent += bool(send(user_db, title, body, url, tag='match-photo'))
+  return sent
 
 
 ###############################################################################

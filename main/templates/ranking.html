@@ -1,3 +1,4 @@
+# from 'macro/rally.html' import rally_mark with context
 <div class="ranking">
     # if ranked_player_dbs or invited_dbs
       <table class="table table-bordered ranking-table">
@@ -12,11 +13,12 @@
           </tr>
         </thead>
         <tbody>
-          # set ns = namespace(last_elo=0, last_db=none)
+          # set ns = namespace(last_elo=0, last_db=none, resting=false)
           # for player_db in ranked_player_dbs
             # if player_db.rank == config.MAX_PLAYERS
+              # set ns.resting = true
               <tr class="section">
-                <th colspan="6">{{_('Ανενεργοί')}}</th>
+                <th colspan="6">{{_('Ανενεργοί')}}{{rally_mark(rally.on_ranking()) if rally}}</th>
               </tr>
             # endif
 
@@ -96,6 +98,9 @@
         </tbody>
       </table>
       <a class="elo-rules-link" href="{{url_for('rules')}}#elo"><span class="bi bi-info-circle"></span> {{_('Πώς κινείται το Elo')}}</a>
+      # if rally and not ns.resting
+        {{rally_mark(rally.on_ranking())}}
+      # endif
     # else
       <div class="empty-state">
         <span class="empty-state-icon">🏆</span>

@@ -26,6 +26,7 @@ from main import app
 from . import club_home
 from .bet import on_homepage
 from .family import family_guest
+from .rally import rally_of
 
 RECENT_MATCHES = 30
 BET_PICKS = 3
@@ -213,6 +214,7 @@ def tennis_home(user_db, own_home=True):
     moves=moves,
     days_seen=days_seen,
     my_recent_dbs=my_recent_dbs,
+    rally=rally_of(user_db, player_dbs),
     bets_waiting=bets_waiting,
     my_bets=my_bets,
     bet_picks=bet_picks,

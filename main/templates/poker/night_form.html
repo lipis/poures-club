@@ -63,7 +63,7 @@
               # endfor
             </div>
             <details class="poker-fold" {{'open' if form.starts_at.errors}}>
-              <summary><b data-start-text>{{start_text(form.starts_at.data)}}</b> {{pencil()}}</summary>
+              <summary><b data-start-text data-late="{{_('{time} μετά τα μεσάνυχτα')}}">{{start_text(form.starts_at.data)}}</b> {{pencil()}}</summary>
               {{form.starts_at(class='form-control', type='datetime-local')}}
               <p class="help-block">{{_('Ώρα Ελλάδας.')}}</p>
             </details>

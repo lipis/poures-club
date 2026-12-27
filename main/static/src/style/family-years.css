@@ -1,0 +1,303 @@
+/* What there is to remember in the years of the family (family_years.py), among their
+   photos (family.css): the births, the round birthdays and the birthday photos.
+   No text under 15px here either. */
+
+/* A year with nothing but a birth in it needs less room: on a wide screen a few of
+   them are next to each other. */
+.family-timeline {
+  display: flex;
+  flex-wrap: wrap;
+  > .family-year,
+  > .family-fix {
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+  > .family-year.is-short {
+    @media (--tablet-up) {
+      flex-basis: 50%;
+      padding-right: 20px;
+    }
+    @media (--desktop-up) {
+      flex-basis: calc(100% / 3);
+    }
+  }
+  /* What is wide leaves no holes around it. */
+  .summit-photos {
+    grid-auto-flow: dense;
+  }
+}
+.family-year-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  h3 {
+    margin-right: 6px;
+    line-height: 32px;
+  }
+}
+.family-round {
+  padding: 4px 10px;
+  border-radius: 9px;
+  background: linear-gradient(120deg, var(--oc-yellow-1), var(--oc-pink-1));
+  color: var(--oc-gray-9);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+/* The photos of a birthday: the first is as large as four, under the bunting. */
+.family-photo.is-party {
+  grid-column: span 2;
+  grid-row: span 2;
+  .summit-photo {
+    display: block;
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      top: 0;
+      right: 0;
+      left: 0;
+      aspect-ratio: 400 / 48;
+      border-radius: 12px 12px 0 0;
+      background: url('/p/img/family/bunting.svg') top / 100% auto no-repeat;
+      filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--oc-gray-9) 35%, transparent));
+      pointer-events: none;
+    }
+  }
+}
+.family-cake {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  max-width: calc(100% - 24px);
+  padding: 7px 13px;
+  border-radius: 11px;
+  background: var(--oc-white);
+  box-shadow: 0 4px 12px -4px var(--oc-gray-9);
+  color: var(--oc-gray-9);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+/* A birth: somebody's face, what happened and when. The HTML is one for all of them, and
+   every time had its own way to say it. */
+.family-birth {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  display: grid;
+  grid-column: span 2;
+  align-items: center;
+  overflow: hidden;
+  min-height: 176px;
+  border-radius: 12px;
+  color: var(--ink);
+  transition: transform 120ms ease-out;
+  &:hover,
+  &:focus-visible {
+    color: var(--ink);
+    text-decoration: none;
+    transform: translateY(-2px);
+  }
+  .birth-words {
+    display: grid;
+    justify-items: start;
+    min-width: 0;
+    overflow-wrap: break-word;
+    > * {
+      max-width: 100%;
+    }
+  }
+  .family-face {
+    display: flex;
+    width: var(--photo);
+    height: var(--photo);
+    margin: 0;
+    border-radius: 0;
+  }
+  .family-relation {
+    margin: 0;
+  }
+}
+
+/* The telegram: strips of paper on a form, their face for a stamp and the day on the
+   postmark. */
+.family-birth[data-news='telegram'] {
+  --form: color-mix(in srgb, var(--oc-yellow-2) 42%, var(--oc-orange-1));
+  --line: color-mix(in srgb, var(--oc-orange-9) 38%, transparent);
+  --ink: color-mix(in srgb, var(--oc-indigo-9) 26%, var(--oc-gray-9));
+  --photo: clamp(66px, 26cqi, 92px);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 13px 16px 14px;
+  border-radius: 5px;
+  background: var(--form);
+  box-shadow: inset 0 0 0 1px var(--line), inset 0 0 0 5px var(--form), inset 0 0 0 6px var(--line);
+  font-family: 'Courier New', Courier, 'Liberation Mono', monospace;
+  text-transform: uppercase;
+  .birth-words {
+    gap: 7px;
+  }
+  .birth-from {
+    margin-bottom: 3px;
+    border-bottom: 3px double var(--line);
+    color: color-mix(in srgb, var(--oc-orange-9) 70%, var(--oc-gray-9));
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+  }
+  b {
+    font-size: clamp(15px, 5.2cqi, 18px);
+    line-height: 1.62;
+    rotate: -0.5deg;
+    + b {
+      margin-left: 10px;
+      rotate: 0.4deg;
+    }
+    span {
+      padding: 2px 7px;
+      background: color-mix(in srgb, var(--oc-white) 88%, var(--oc-yellow-1));
+      box-shadow: 0 1px 2px color-mix(in srgb, var(--oc-gray-9) 26%, transparent);
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+  }
+  .birth-face {
+    order: 1;
+    padding: 5px;
+    border: 4px dashed var(--form);
+    background: var(--oc-white);
+    filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--oc-gray-9) 40%, transparent));
+    rotate: 2.5deg;
+  }
+  .family-face {
+    height: calc(var(--photo) * 1.16);
+  }
+  .birth-day {
+    position: absolute;
+    right: 18px;
+    bottom: 14px;
+    padding: 3px 8px;
+    border: 2px solid currentcolor;
+    border-radius: 7px;
+    color: var(--oc-red-9);
+    font-size: 15px;
+    font-weight: 700;
+    rotate: -5deg;
+    opacity: 0.85;
+  }
+  .family-relation {
+    /* As far as the postmark. */
+    max-width: calc(100cqi - 152px);
+    margin-top: 5px;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font-weight: 400;
+  }
+}
+
+/* The instant photo, in an album, and what is written next to it. */
+.family-birth[data-news='instant'] {
+  --ink: color-mix(in srgb, var(--oc-white) 94%, transparent);
+  --photo: clamp(76px, 31cqi, 132px);
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(14px, 5cqi, 22px);
+  padding: 14px 10px 14px clamp(14px, 5cqi, 22px);
+  background: color-mix(in srgb, var(--oc-orange-9) 16%, var(--oc-gray-8));
+  font-family: var(--font-family-hand);
+  font-size: clamp(17px, 5.4cqi, 21px);
+  line-height: 1.2;
+  .birth-words {
+    gap: 6px;
+  }
+  .birth-face {
+    padding: 8px 8px 26px;
+    background: color-mix(in srgb, var(--oc-yellow-0) 40%, var(--oc-white));
+    box-shadow: 0 8px 18px -6px var(--oc-black);
+    rotate: -4deg;
+  }
+  .family-face {
+    filter: sepia(0.28) saturate(1.25) contrast(0.95);
+  }
+  b {
+    font-size: clamp(20px, 8cqi, 32px);
+    font-weight: 400;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+  .birth-day {
+    opacity: 0.85;
+  }
+  .family-relation {
+    padding: 0;
+    background: none;
+    color: var(--oc-yellow-3);
+    font-size: inherit;
+    font-weight: 400;
+  }
+}
+
+/* The message, and what the rest of the family had to say. */
+.family-birth[data-news='message'] {
+  --ink: var(--oc-gray-9);
+  --photo: clamp(74px, 28cqi, 116px);
+  --chat: color-mix(in srgb, var(--oc-teal-2) 60%, var(--oc-lime-1));
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  padding: 24px 28px 46px 34px;
+  background:
+    conic-gradient(from 90deg at 0 0, var(--oc-white) 45deg, transparent 0) 12px 14px / 14px 14px no-repeat,
+    var(--chat);
+  /* The bubble. */
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 14px 16px 28px 22px;
+    border-radius: 4px 18px 18px;
+    background: var(--oc-white);
+    box-shadow: 0 2px 4px color-mix(in srgb, var(--oc-gray-9) 18%, transparent);
+  }
+  &::after {
+    content: '❤️ 😍 🥳';
+    position: absolute;
+    bottom: 12px;
+    left: 40px;
+    padding: 3px 9px;
+    border: 2px solid var(--chat);
+    border-radius: 12px;
+    background: var(--oc-white);
+    font-size: 16px;
+    line-height: 1.3;
+  }
+  .birth-words {
+    gap: 7px;
+  }
+  .family-face {
+    border-radius: 12px;
+  }
+  b {
+    font-size: clamp(17px, 5.6cqi, 22px);
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .birth-day {
+    position: absolute;
+    right: 28px;
+    bottom: 34px;
+    color: var(--oc-gray-7);
+    font-size: 15px;
+    line-height: 1.3;
+    .bi {
+      color: var(--oc-blue-6);
+      font-size: 18px;
+      vertical-align: -3px;
+    }
+  }
+}
