@@ -1,4 +1,5 @@
 import logging
+import re
 
 import flask
 import werkzeug
@@ -18,6 +19,9 @@ ERRORS = {
   418: ('Είμαι τσαγιέρα', 'Ζήτησες καφέ από τσαγιέρα. Ούτε φρέντο, ούτε φραπέ. Μόνο τσάι.'),
   500: ('Κόπηκε η χορδή', 'Το λάθος είναι δικό μας. Δοκίμασε ξανά σε λίγο.'),
 }
+# What the robots say they are that fetch a link for a chat. An error may get no picture
+# there, so for them our teapot is a page like any other.
+CHATS = re.compile('WhatsApp|facebookexternalhit|Twitterbot|TelegramBot|Viber|Discordbot|Slackbot')
 
 
 @app.errorhandler(400)  # Bad Request
@@ -33,13 +37,14 @@ ERRORS = {
 def error_handler(e):
   code = getattr(e, 'code', 500)
   error_name = getattr(e, 'name', 'Internal Server Error')
+  who = flask.request.headers.get('User-Agent', '')
   logging.error(
     'http.%d %s %s (%s) ua=%r',
     code,
     flask.request.method,
     flask.request.url,
     error_name,
-    flask.request.headers.get('User-Agent', '')[:80],
+    who[:80],
   )
   if code not in (404, 418):
     logging.exception(e)
@@ -54,7 +59,7 @@ def error_handler(e):
     og_image=flask.url_for('og_teapot') if code == 418 else None,
     code=code,
     texts=ERRORS.get(code, ERRORS[500] if code >= 500 else ERRORS[400]),
-  ), code
+  ), 200 if code == 418 and CHATS.search(who) else code
 
 
 @app.route('/coffee/')

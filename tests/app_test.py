@@ -2310,9 +2310,13 @@ class AppTest(unittest.TestCase):
     with mock.patch.object(og_image, 'render', wraps=og_image.render) as render:
       self.assertEqual(self.client.get('/og/vote.png').status_code, 200)
     self.assertEqual([face['name'] for face in render.call_args.kwargs['faces']], ['Alice'])
-    # Only the vote: the summits themselves stay out of it.
-    page = self.client.get('/summits/').headers['Location']
-    self.assertNotIn('/og/vote.png', self.client.get(page).get_data(as_text=True))
+    # Only the vote. The link of a summit doesn't say what it is.
+    self.model.Summit(id='a-name', name='A name', year=2021).put()
+    for link in ('/summits/', '/summits/a-name/'):
+      html = self.client.get(self.client.get(link).location).get_data(as_text=True)
+      self.assertIn('/og/peaks.jpg?v=', html)
+      self.assertNotIn('A name', html)
+    self.assertEqual(self.client.get('/og/peaks.jpg').mimetype, 'image/jpeg')
 
   def test_warcraft_share_image_counts_the_races(self):
     from unittest import mock
@@ -3093,8 +3097,10 @@ class AppTest(unittest.TestCase):
       return next((one for one in card if 'href="%s"' % self.at('road') in one), '')
 
     names = maker.nickname, rider.nickname
-    self.assertIn('Only %s and you, until %s shares it' % (names[1], names[1]), about_road(maker))
-    self.assertIn('Only %s and you, until you share it' % names[0], about_road(rider))
+    who = 'Only {1}, you and whoever you send it to, until {1} shares it'.format(*names)
+    self.assertIn(who, about_road(maker))
+    who = 'Only {0}, you and whoever {0} sends it to, until you share it'.format(*names)
+    self.assertIn(who, about_road(rider))
     self.assertEqual(about_road(self.admin), '')
     self.share('road')
     for user_db in (maker, rider, self.admin):
@@ -3660,6 +3666,20 @@ class AppTest(unittest.TestCase):
       self.assertGreater(len(some), 90)
       self.assertTrue(all(re.fullmatch('[a-z]+', word) for word in some))
     self.assertTrue(all(re.fullmatch('[a-z]+-[a-z]+', some) for some in secret_pages.some_words(9)))
+    # Each part of a page has a seal of its own, and other words another.
+    seals = set()
+    for how in (
+      (b'one', '/@road/', 'sleepy-potato'),
+      (b'two', '/@road/', 'sleepy-potato'),
+      (b'one', '/@duo/', 'sleepy-potato'),
+      (b'one', '/@road/', 'sleepy-tomato'),
+    ):
+      words, _dash, seal = secret_pages.sealed(*how).rpartition('-')
+      self.assertEqual(words, how[-1])
+      self.assertRegex(seal, '^[a-z2-9]{8}$')
+      self.assertEqual(secret_pages.sealed(*how), '%s-%s' % (words, seal))
+      seals.add(seal)
+    self.assertEqual(len(seals), 4)
     # Nobody takes the address of a page as their username.
     self.assertFalse(util.is_valid_username(self.at('road').strip('/')))
     self.assertEqual(util.to_username('some-potato@example.com'.split('@')[0]), 'some.potato')
@@ -3709,14 +3729,12 @@ class AppTest(unittest.TestCase):
     html = self.client.get(page).get_data(as_text=True)
     self.assertIn('data-secret-page', html)
     self.assertNotIn('data-secret-share', html)
-    # An admin's Share of any page would send a link that leads nowhere.
-    self.assertNotIn('data-share-page', html)
-    self.assertIn('data-share-page', self.client.get('/').get_data(as_text=True))
+    self.assertNotIn('story-box', html)  # its story has the address on it
     self.login(rider)
     html = self.client.get(page).get_data(as_text=True)
     self.assertIn('data-secret-share', html)
     self.assertNotIn('data-secret-close', html)
-    self.assertNotIn('story-box', html)  # its story has the address on it
+    self.assertNotIn('story-box', html)
     with mock.patch.dict(self.app.config, WTF_CSRF_ENABLED=True):
       self.assertEqual(self.client.post(save, data={'open': '1'}).status_code, 400)
     self.assertEqual(self.client.post(save, data={'open': '1'}).status_code, 204)
@@ -3733,8 +3751,6 @@ class AppTest(unittest.TestCase):
     # What a chat finds has the address of the page, never the one in the code.
     self.assertNotIn('/@', self.client.get(page).get_data(as_text=True))
     self.assertIn('og:url" content="http://localhost%s"' % page, self.client.get(page).text)
-    self.login(maker)
-    self.assertIn('data-share-page', self.client.get(page).get_data(as_text=True))
     self.login(rider)
     self.assertEqual(self.client.post(save, data={'open': '0'}).status_code, 204)
     self.assertEqual(status(None), 404)
@@ -3812,6 +3828,263 @@ class AppTest(unittest.TestCase):
     self.assertEqual(status('/fluffy-moose/'), 404)
     tapped = self.client.post('/profile/photo/%s/' % road.RIDER).json
     self.assertEqual(tapped, {'url': '/patata-me-lemoni/'})
+
+  def fill_the_pages(self):
+    """Something on each of the personal pages. Whoever made them is signed in."""
+    import champ
+
+    maker, _private = self.private_pages()
+    champion = self.model.User.get_by('username', champ.CHAMP)
+    self.submit(maker, champion, self.alice, 3, 1, day=date(2026, 3, 8))
+    match_db = self.model.Match.query(self.model.Match.date == date(2026, 3, 8)).get()
+    rides, trips = [self.a_ride(5, '2025-08-05', 303000)], [self.a_trip(5, '2025-08-05')]
+    self.login(maker)
+    self.put_road([self.a_run(1, '2025-06-01', 5000)], rides, trips=trips)
+    self.put_duo(json.dumps(self.duo_file()).encode())
+    self.put_rafters(json.dumps(self.rafters_file()).encode())
+    self.put_band(self.band_file(2, photos=2))
+    self.put_champ(json.dumps(self.champ_file(match_db.key.id())).encode())
+    return maker
+
+  def sent_links(self):
+    """{the name of a page: what its Share sends}, in the list of whoever is signed in."""
+    page = self.client.get('/admin/hidden/').get_data(as_text=True)
+    found = re.findall(r'data-send-link="http://localhost([^"]+)" data-title="([^"]+)"', page)
+    self.assertEqual(len(found), page.count('data-send-link'))
+    return {name: link for link, name in found}
+
+  def links_to_the_pages(self):
+    """{the key of a personal page: the link to it} of whoever is signed in."""
+    from control.hidden_page import ABOUT
+    import secret_pages
+
+    sent = self.sent_links()
+    return {key: sent[ABOUT[key][0]] for key in secret_pages.PAGES if ABOUT[key][0] in sent}
+
+  def as_everybody_else(self):
+    """Signed out, and then as a member and as another admin."""
+    self.client.get('/signout/')
+    yield 'nobody'
+    for user_db in (self.alice, self.admin):
+      self.login(user_db)
+      yield user_db.username
+
+  def test_an_admin_sends_a_closed_page(self):
+    """Whoever gets the link sees all of that page, and a chat its picture. It stays closed
+    for the rest."""
+    import html
+    from unittest import mock
+
+    import run_story
+    import secret_pages
+
+    self.fill_the_pages()
+    links = self.links_to_the_pages()
+    self.assertEqual(set(links), set(secret_pages.PAGES))
+    for who in self.as_everybody_else():
+      for key, link in links.items():
+        with self.subTest(who=who, key=key):
+          plain = self.at(key)
+          self.assertRegex(link, '^%s-[a-z2-9]{8}/$' % plain.rstrip('/'))
+          self.assertEqual(self.client.get(plain).status_code, 404)
+          response = self.client.get(link)
+          self.assertEqual(response.status_code, 200)
+          self.assertIn('noindex', response.headers['X-Robots-Tag'])
+          page = response.get_data(as_text=True)
+          # All of it is behind the same link, and nothing says another address.
+          self.assertIn('og:url" content="http://localhost%s"' % link, page)
+          self.assertRegex(page, 'og:image" content="http://localhost%s[^"]+' % link)
+          under = {
+            html.unescape(url.replace('\\/', '/'))
+            for url in re.findall(
+              r'(?<=[^\w/])%s[^"\'()\\ ]+' % link, page.replace('http://localhost', '')
+            )
+          }
+          self.assertTrue(under)
+          for url in {link, *under}:
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200, url)
+            self.assertIn('private', response.headers['Cache-Control'], url)
+            if not response.mimetype.startswith('image/'):
+              for other in (plain, '/@'):
+                self.assertNotIn(other, response.get_data(as_text=True), url)
+          # It is theirs to look at: they don't open it, fill it or send it on.
+          for tap in ('data-secret-page', 'data-share-link', 'data-share-page', 'type="file"'):
+            self.assertNotIn(tap, page)
+          self.assertEqual(self.client.post(link).status_code, 404)
+    # A picture to post has the address of the page on it, not the link to it.
+    with mock.patch.object(run_story, 'runs_story', wraps=run_story.runs_story) as story:
+      self.assertEqual(self.client.get(links['road'] + 'story.jpg').status_code, 200)
+    self.assertEqual(story.call_args.kwargs['link'], 'localhost' + self.at('road')[:-1])
+
+  def test_a_link_opens_only_its_page(self):
+    self.fill_the_pages()
+    links, bus = self.links_to_the_pages(), self.sent_links()['Inside the bus']
+    road, duo, band = links['road'], links['duo'], links['band']
+    seal = lambda link: link.rstrip('/').rpartition('-')[2]
+    status = lambda url: self.client.get(url).status_code
+    cover = re.search(
+      band + r'(cover0-[0-9a-f]{32}\.jpg)',
+      self.client.get(band, follow_redirects=True).text.replace(self.at('band'), band),
+    )[1]
+    for _who in self.as_everybody_else():
+      for wrong in (
+        '/@road/',
+        *('%s-%s/' % (self.at('road')[:-1], one) for one in ('', 'a' * 8, 'ά' * 8, seal(duo))),
+        '%s-%s/' % (self.at('duo')[:-1], seal(road)),
+        road[:-2] + '/',
+        road[:-1] + 'a/',
+        road[:-1] + '-/',
+      ):
+        self.assertEqual(status(wrong), 404, wrong)
+      # However it is typed.
+      self.assertEqual(status(road.upper()), 200)
+      self.assertEqual(self.client.get(road[:-1]).location, 'http://localhost' + road)
+      self.assertEqual(status(band + cover), 200)
+
+    # The bus, and not whose it is.
+    stage = bus.removesuffix('bus/')
+    self.assertNotEqual(stage, band)
+    self.client.get('/signout/')
+    for user_db in (None, self.alice):
+      if user_db:
+        self.login(user_db)
+      self.assertEqual(status(self.at('band') + 'bus/'), 404)
+      page = self.client.get(bus).get_data(as_text=True)
+      photos = re.findall(bus + r'photo\d-[0-9a-f]{32}\.jpg', page)
+      self.assertEqual(len(photos), 2)
+      for url in (*photos, bus + 'link.jpg'):
+        self.assertEqual(self.client.get(url).mimetype, 'image/jpeg', url)
+      for url in (stage, stage + 'link.jpg', stage + cover, bus + cover):
+        self.assertEqual(status(url), 404, url)
+      self.assertNotIn('href="%s"' % stage, page)
+      self.assertNotIn('A &lt;Name&gt;', page)
+      # From the page of the band they get on it too, and back.
+      whole = self.client.get(band).text
+      self.assertIn('data-bus="%sbus/"' % band, whole)
+      self.assertIn('href="%s"' % band, self.client.get(band + 'bus/').text)
+      for one in (page, whole):  # nor who sent it
+        self.assertNotIn('Lipis', one)
+
+  def test_a_link_leads_whoever_is_in_to_the_address_of_the_page(self):
+    import road
+
+    maker = self.fill_the_pages()
+    rider = self.model.User.get_by('username', road.RIDER)
+    links, bus = self.links_to_the_pages(), self.sent_links()['Inside the bus']
+    page, link = self.at('road'), links['road']
+    for user_db in (maker, rider):
+      self.login(user_db)
+      for rest in ('', 'replay.json', 'link.png?v=1&w=%CE%B1'):
+        response = self.client.get(link + rest)
+        self.assertEqual((response.status_code, response.location), (302, page + rest))
+    # The bus is open to the admins. With the link to the page of the band they stay on
+    # that one, or they couldn't get back.
+    self.login(self.admin)
+    self.assertEqual(self.client.get(bus).location, self.at('band') + 'bus/')
+    self.assertEqual(self.client.get(links['band'] + 'bus/').status_code, 200)
+
+    # Once it is open, so is everybody, and the links that were sent still lead there.
+    self.share('road')
+    for who in self.as_everybody_else():
+      self.assertEqual(self.client.get(link).location, page, who)
+      self.assertEqual(self.client.get(page).status_code, 200)
+    self.share('road', False)
+    for who in self.as_everybody_else():
+      self.assertEqual(self.client.get(link).status_code, 200, who)
+      self.assertEqual(self.client.get(page).status_code, 404)
+
+  def test_another_address_takes_back_every_link(self):
+    maker = self.fill_the_pages()
+    old = self.links_to_the_pages()
+    self.client.post('/admin/hidden/road/', data={'words': 'fluffy-moose'})
+    self.client.post('/admin/hidden/band/', data={'words': 'loud-llama'})
+    new = self.links_to_the_pages()
+    self.assertTrue(new['road'].startswith('/fluffy-moose-'))
+    for who in self.as_everybody_else():
+      for key in old:
+        moved = key in ('road', 'band')
+        self.assertEqual(self.client.get(old[key]).status_code, 404 if moved else 200, (who, key))
+        self.assertEqual(self.client.get(new[key]).status_code, 200, (who, key))
+    self.login(maker)
+    self.assertEqual(self.client.get(old['road']).status_code, 404)
+
+  def test_who_sends_a_hidden_page(self):
+    import road
+
+    maker = self.fill_the_pages()
+    rider = self.model.User.get_by('username', road.RIDER)
+    rider.admin = True
+    rider.put()
+    page, sent = self.at('road'), self.sent_links()
+    link = sent['Runs and rides']
+
+    def share_of(user_db, url):
+      """What the Share of the phones' bottom bar sends from there, None without one."""
+      self.login(user_db)
+      html = self.client.get(url).get_data(as_text=True)
+      found = re.search(r'data-share-page (?:data-share-link="http://localhost([^"]+)" )?', html)
+      return found and (found[1] or url)
+
+    self.assertEqual(share_of(maker, page), link)
+    self.assertEqual(share_of(maker, self.at('band') + 'bus/'), sent['Inside the bus'])
+    self.assertEqual(share_of(maker, '/42195/'), '/42195/')
+    self.assertEqual(share_of(maker, '/'), '/')
+    # Their own opens with the Share on top of it, and another admin doesn't hear of it.
+    self.assertIsNone(share_of(rider, page))
+    self.assertIn('data-secret-share', self.client.get(page).text)
+    for user_db in (rider, self.admin):
+      self.login(user_db)
+      sent = self.sent_links()
+      self.assertEqual(self.links_to_the_pages(), {})
+      self.assertRegex(sent['Inside the bus'], '^%s-[a-z2-9]{8}/bus/$' % self.at('band')[:-1])
+      self.assertEqual(share_of(user_db, sent['Inside the bus']), None)
+
+    # Open, its address does for everybody.
+    self.share('road')
+    for user_db in (maker, rider, self.admin):
+      self.assertEqual(share_of(user_db, page), page)
+      self.assertEqual(self.links_to_the_pages()['road'], page)
+    self.login(self.alice)
+    self.assertNotIn('data-share-page', self.client.get(page).text)
+
+    # There is nobody to send these to, or they have invitations of their own.
+    self.login(maker)
+    listed = re.findall(
+      r'class="hidden-page">.*?<b>([^<]+?) *<', self.client.get('/admin/hidden/').text, re.S
+    )
+    alone = ['The family', 'The family tour', 'Η Πρωτοχρονιάτικη Πόκα 2026', 'Easter eggs']
+    self.assertEqual([name for name in listed if name not in self.sent_links()], alone)
+
+  def test_every_link_an_admin_sends_has_a_picture(self):
+    """In a chat, which isn't signed in: not the one that every page has."""
+    import html
+    import io
+
+    from PIL import Image
+
+    maker = self.fill_the_pages()
+    self.put_runs(self.a_run(1, '2026-06-01', 5000))
+    self.make_slam(self.slam_players(4), demo=True, name='Demo Open')
+    self.new_night(maker, demo='y')
+    self.login(maker)
+    sent = self.sent_links()
+    self.assertGreater(len(sent), 20)
+    self.client.get('/signout/')
+    chat = {'User-Agent': 'WhatsApp/2.26.10.5 A'}
+    pictures = set()
+    for name, link in sent.items():
+      with self.subTest(name):
+        response = self.client.get(link, headers=chat, follow_redirects=True)
+        self.assertEqual(response.status_code, 200)
+        picture = re.search('og:image" content="http://localhost([^"]+)', response.text)[1]
+        self.assertNotIn('/og/page/default', picture)
+        response = self.client.get(html.unescape(picture), headers=chat)
+        self.assertEqual(response.status_code, 200)
+        self.assertLess(len(response.data), 600 * 1024)
+        Image.open(io.BytesIO(response.data)).verify()
+        pictures.add(picture)
+    self.assertEqual(len(pictures), len(sent) - 1)  # the summits have one for all
 
   def test_the_photo_of_a_member_opens_their_page(self):
     import eggs
@@ -4873,17 +5146,19 @@ class AppTest(unittest.TestCase):
       for part in (url, share, cover):
         self.assertEqual(self.client.get(part).status_code, 404)
 
-    # It is about somebody without an account, so whoever made it shares it. Then they
-    # see all of it, but only its maker can change it.
+    # It is about somebody without an account, so nobody else opens it. Then they see all
+    # of it, but only its maker can change it.
     save = '/profile/page/band/'
     for user_db in (self.alice, self.admin):
       self.login(user_db)
       self.assertEqual(self.client.post(save, data={'open': '1'}).status_code, 404)
     self.login(maker)
-    self.assertIn('Closed: only you see it.', page)
-    self.assertIn('data-secret-share', page)
+    self.assertIn('Closed: only you see it, and whoever gets a link from you.', page)
+    self.assertNotIn('data-secret-share', page)  # the link does, and leaves it closed
     self.assertEqual(self.client.post(save, data={'open': '1'}).status_code, 204)
-    self.assertIn('data-secret-close', self.client.get(url).get_data(as_text=True))
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('data-secret-share', page)
+    self.assertIn('data-secret-close', page)
     for user_db in (None, self.alice, self.admin):
       self.client.get('/signout/')
       if user_db:
@@ -4913,7 +5188,7 @@ class AppTest(unittest.TestCase):
     # It is a game: the page of the band doesn't link to it.
     self.assertIn('data-bus="%s"' % bus, page)
     self.assertNotIn('href="%s"' % bus, page)
-    self.assertNotIn(stage + 'photo', page)
+    self.assertNotIn(bus + 'photo', page)
 
     for user_db in (maker, self.admin):
       self.client.get('/signout/')
@@ -4921,10 +5196,12 @@ class AppTest(unittest.TestCase):
       response = self.client.get(bus)
       self.assertIn('noindex', response.headers['X-Robots-Tag'])
       page = response.get_data(as_text=True)
-      photos = re.findall(stage + r'photo\d-[0-9a-f]{32}\.jpg', page)
-      names = [url.removeprefix(stage)[:6] for url in photos]
+      photos = re.findall(bus + r'photo\d-[0-9a-f]{32}\.jpg', page)
+      names = [url.removeprefix(bus)[:6] for url in photos]
       self.assertEqual(names, ['photo0', 'photo1'])
       self.assertEqual(self.client.get(photos[1]).mimetype, 'image/jpeg')
+      # Only what hangs in there.
+      self.assertEqual(self.client.get(cover.replace(stage, bus)).status_code, 404)
       self.assertNotIn('Lipis', page[page.index('class="footer"') :])
       # The admins see the bus, not the page of the band.
       self.assertEqual('href="%s"' % stage in page, user_db == maker)
@@ -5175,6 +5452,12 @@ class AppTest(unittest.TestCase):
       self.assertIn('class="teapot"', page)
       self.assertIn('Είμαι τσαγιέρα', page)
       self.assertIn('/og/teapot.jpg"', page)
+      # A chat shows no picture of an error.
+      chat = {'User-Agent': 'WhatsApp/2.26.10.5 A'}
+      response = self.client.get(path, headers=chat)
+      self.assertEqual(response.status_code, 200, path)
+      self.assertIn('/og/teapot.jpg"', response.get_data(as_text=True))
+      self.assertEqual(self.client.get('/no/such/page/', headers=chat).status_code, 404)
     self.assertNotIn('teapot', self.client.get('/no/such/page/').get_data(as_text=True))
     # Where it used to be.
     self.assertTrue(self.client.get('/teapot/').headers['Location'].endswith('/418/'))

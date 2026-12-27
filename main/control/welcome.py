@@ -20,6 +20,7 @@ import poker_tour
 import rating
 import rule_changes
 import slam_store
+import util
 
 from main import app
 from . import club_home
@@ -306,15 +307,9 @@ def rules_poker():
 ###############################################################################
 # Robots and sitemap
 ###############################################################################
-def site_root():
-  if config.PRODUCTION:
-    return config.CANONICAL_ROOT
-  return flask.request.url_root.rstrip('/')
-
-
 @app.route('/robots.txt')
 def robots():
-  response = flask.make_response(flask.render_template('robots.txt', root=site_root()))
+  response = flask.make_response(flask.render_template('robots.txt', root=util.site_root()))
   response.headers['Content-Type'] = 'text/plain; charset=utf-8'
   return response
 
@@ -328,7 +323,7 @@ def sitemap():
   response = flask.make_response(
     flask.render_template(
       'sitemap.xml',
-      root=site_root(),
+      root=util.site_root(),
       lastmod=config.CURRENT_VERSION_DATE.strftime('%Y-%m-%d'),
       player_dbs=[p for p in player_dbs if p.elo > 0 and p.active],
     )

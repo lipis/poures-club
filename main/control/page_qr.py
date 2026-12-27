@@ -15,7 +15,7 @@ import segno
 
 import auth
 import clubs
-import config
+import util
 from main import app
 from .secret_page import key_of
 
@@ -77,9 +77,8 @@ def page_qr():
   page = flask.request.args.get('page', '')
   if not page.startswith('/') or len(page) > LONGEST:
     flask.abort(404)
-  root = config.CANONICAL_ROOT if config.PRODUCTION else flask.request.url_root.rstrip('/')
   out = io.BytesIO()
-  segno.make(root + page, error='h', micro=False).save(
+  segno.make(util.site_root() + page, error='h', micro=False).save(
     out, kind='svg', border=0, xmldecl=False, omitsize=True
   )
   response = flask.make_response(out.getvalue())

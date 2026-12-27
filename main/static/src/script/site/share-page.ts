@@ -3,14 +3,17 @@
 // address is read at the tap, because pages change it as they go (filters,
 // a #section). A page whose own address is no use to others says what to send
 // instead ([data-share-link] and [data-share-text]: an invitation only poker
-// night). A browser that can't share copies it, and the icon says so with a
-// tick.
+// night, a closed personal page). A browser that can't share copies it, and
+// the icon says so with a tick.
+//
+// A button with an address of its own sends that one ([data-send-link]).
 //
 // Held down, it fills the screen with the page's QR code instead
 // (bit/page_qr.html), for somebody standing next to them. The code is asked
 // for as soon as the finger is down, so it is there when the screen opens. A
 // page with a code of its own to hand out opens that box ([data-share-code]).
 import {on} from '../common/dom';
+import {send} from '../common/send';
 
 const HOLD_MS = 450;
 const MOVED_PX = 12; // a finger that goes this far is not holding
@@ -29,29 +32,6 @@ const toShare = (): {url: string; text?: string} => {
   return own?.shareLink
     ? {url: own.shareLink, text: own.shareText}
     : {url: window.location.href};
-};
-
-const share = (button: HTMLElement): void => {
-  const {url, text} = toShare();
-  if (navigator.share) {
-    // Closing the share sheet is no error.
-    navigator
-      .share(text ? {text, url} : {title: document.title, url})
-      .catch(() => undefined);
-    return;
-  }
-  const icon = button.querySelector('.bi');
-  const tick = (copied: boolean): void => {
-    icon?.classList.toggle('bi-check-lg', copied);
-    icon?.classList.toggle('bi-share', !copied);
-  };
-  void navigator.clipboard?.writeText(text ? `${text} ${url}` : url).then(
-    () => {
-      tick(true);
-      window.setTimeout(() => tick(false), 1600);
-    },
-    () => undefined,
-  );
 };
 
 const ownCode = (): HTMLDialogElement | null =>
@@ -127,7 +107,12 @@ export const initSharePage = (): void => {
   );
   on('click', '[data-share-page]', (_event, button) => {
     drop();
-    if (!held) share(button);
+    if (held) return;
+    const {url, text} = toShare();
+    void send(button, url, text);
+  });
+  on('click', '[data-send-link]', (_event, button) => {
+    void send(button, button.dataset.sendLink ?? '');
   });
   on('click', '#page-qr', (_event, box) => {
     if (!held) (box as HTMLDialogElement).close();

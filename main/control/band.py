@@ -23,7 +23,7 @@ from .history import viewer
 from .og import jpg
 from .road import hidden
 from .secret_page import ALSO
-from .secret_page import may_open
+from .secret_page import opens_here
 from .secret_page import page_title
 
 MOST_BYTES = 9 * 1024 * 1024  # of the file, which is saved in one go
@@ -38,11 +38,8 @@ class BandForm(flask_wtf.FlaskForm):
   """Only for the CSRF token: the file is read as it is."""
 
 
-ALSO['band_bus'] = ALSO['og_bus'] = band.can_ride
-# Its photos, not the pictures of the page.
-ALSO['band_picture'] = lambda user_db, name, version: (
-  name.startswith('photo') and band.can_ride(user_db)
-)
+# The inside of the bus, with its photos and its picture.
+ALSO['/@band/bus/'] = band.can_ride
 
 
 def saved():
@@ -133,7 +130,7 @@ def band_page():
 def band_bus():
   """Old photos on the wall of the bus, in the order of the file and without a word."""
   data = saved()
-  may_leave = may_open('band_page', viewer())
+  may_leave = opens_here('band_page')
   if not data:
     # Its file is added on the other page.
     return flask.redirect(flask.url_for('band_page')) if may_leave else flask.abort(404)
@@ -147,6 +144,12 @@ def band_bus():
       may_leave=may_leave,
     )
   )
+
+
+@app.route('/@band/bus/<name>-<version>.jpg')
+def band_photo(name, version):
+  """One of those on the wall."""
+  return band_picture(name, version) if name.startswith('photo') else flask.abort(404)
 
 
 @app.route('/@band/<name>-<version>.jpg')

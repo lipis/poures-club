@@ -31,6 +31,11 @@
                 # endif
               </span>
             </a>
+            # if page.link
+              ## Phones: to somebody (site/share-page.ts). Of a closed page it is a link that
+              ## opens it.
+              <button type="button" data-send-link="{{page.link}}" data-title="{{page.name}}" aria-label="Share {{page.name}}"><span class="bi bi-share" aria-hidden="true"></span><span>Share</span></button>
+            # endif
             # if page.key
               <details>
                 <summary><span class="bi bi-pencil" aria-hidden="true"></span> Change the address</summary>
@@ -40,7 +45,7 @@
                   ## Two other words with every roll (site/secret.ts).
                   <button type="button" class="btn btn-default" data-other-words title="Two other words" aria-label="Two other words"><span class="bi bi-dice-5" aria-hidden="true"></span></button>
                   <button class="btn btn-primary">Save</button>
-                  <small class="text-muted">The old address stops working at once, also for whoever has the link.</small>
+                  <small class="text-muted">The old address stops working at once, and so does every link to it.</small>
                 </form>
               </details>
             # endif

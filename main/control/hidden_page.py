@@ -26,6 +26,7 @@ import my_year
 import poker_store
 import secret_pages
 import slam_store
+import util
 
 from main import app
 from .band import band_share
@@ -42,6 +43,7 @@ from .secret_page import LONGEST
 from .secret_page import TapForm
 from .secret_page import endpoint_of
 from .secret_page import is_open
+from .secret_page import link_to
 from .secret_page import may_open
 from .summit import all_summits
 from .summit_vote import can_vote
@@ -50,11 +52,13 @@ from .tour import RIVAL_PAGES
 # icon: of Bootstrap Icons, or in its place the address of a small picture: somebody's
 # face, a club. image: the address of its share image. about: who it is about. who: who
 # gets in, when the address isn't enough. ways: what leads there. key: of a page whose
-# address can change. closed: whoever it is about hasn't shared it.
+# address can change. closed: whoever it is about hasn't shared it. link: what Share sends,
+# None for the address of the page and '' for no Share: there is nobody to send it to, or it
+# has invitations of its own.
 Page = collections.namedtuple(
   'Page',
-  'name url icon image about who ways key closed',
-  defaults=('', '', '', '', (), '', False),
+  'name url icon image about who ways key closed link',
+  defaults=('', '', '', '', (), '', False, None),
 )
 
 # The personal pages by their key: the name, the icon when it is about nobody with an
@@ -106,15 +110,16 @@ def personal(me):
         ways=ways,
         key=key if key in secret_pages.PAGES else '',
         closed=closed,
+        link=link_to(endpoint, me) if key in secret_pages.PAGES else None,
       )
     )
   # The bus is empty before the band has its file, and only whoever adds that knows.
   sees_band = may_open('band_page', me)
   if may_open('band_bus', me) and (sees_band or band_file()):
-    who = '' if is_open('band') else 'Only the admins, for now'
+    who = '' if is_open('band') else 'Only the admins and whoever they send it to'
     ways = ['the bus on the page of the band'] if sees_band else []
-    url, image = flask.url_for('band_bus'), flask.url_for('og_bus')
-    pages.append(Page('Inside the bus', url, 'bus-front', image, who=who, ways=ways))
+    url, image, link = flask.url_for('band_bus'), flask.url_for('og_bus'), link_to('band_bus', me)
+    pages.append(Page('Inside the bus', url, 'bus-front', image, who=who, ways=ways, link=link))
   if bets.first():
     url, image = flask.url_for('bet_page'), flask.url_for('og_bet')
     pages.append(Page('The Bet', url, 'fork-knife', image, ways=['the list of the bets']))
@@ -123,9 +128,11 @@ def personal(me):
 
 def until_shared(user_db, maker_db, me):
   """Who sees a closed page, and who can open it to the rest."""
+  they = lambda db, verb: 'you %s' % verb if db.key == me.key else '%s %ss' % (db.nickname, verb)
   others = [db.nickname for db in (user_db, maker_db) if db and db.key != me.key]
-  shares = '%s shares' % user_db.nickname if user_db and user_db.key != me.key else 'you share'
-  return 'Only %s, until %s it' % (' and '.join([*others, 'you']), shares)
+  sent = ['whoever %s it to' % they(maker_db, 'send')] if maker_db else []
+  who = 'Only %s' % ' and '.join([', '.join([*others, 'you']), *sent])
+  return '%s, until %s it' % (who, they(user_db, 'share')) if user_db else who
 
 
 def for_a_few(me):
@@ -135,9 +142,10 @@ def for_a_few(me):
   if family_person():
     who = 'Only whoever is in it, not the other admins'
     url, image = flask.url_for('family'), flask.url_for('og_family')
-    pages.append(Page('The family', url, 'house-heart', image, who=who, ways=[menu]))
+    pages.append(Page('The family', url, 'house-heart', image, who=who, ways=[menu], link=''))
     url, ways = flask.url_for('family_tour'), ['the invitations', 'the footer of its guests']
-    pages.append(Page('The family tour', url, 'signpost-split', image, who=who, ways=ways))
+    name, icon = 'The family tour', 'signpost-split'
+    pages.append(Page(name, url, icon, image, who=who, ways=ways, link=''))
   if can_vote(me):
     pages.append(
       Page(
@@ -161,7 +169,7 @@ def for_a_few(me):
   for night_db in poker_store.rehearsals(me) + theirs:
     who = 'Only you' if night_db.rehearsal else 'Only you and whoever you invite'
     name, url, image = admin_name(night_db), night_url(night_db), night_picture(night_db)
-    pages.append(Page(name, url, 'suit-spade', image, who=who, ways=['the Poker page']))
+    pages.append(Page(name, url, 'suit-spade', image, who=who, ways=['the Poker page'], link=''))
   return pages
 
 
@@ -209,6 +217,7 @@ def the_rest():
       url_for('og_eggs'),
       who='Only whoever found half of them, and the admins',
       ways=['their badge'],
+      link='',
     ),
     Page(
       'Privacy', url_for('privacy'), 'file-lock2', url_for('og_privacy'), ways=['Google’s sign-in']
@@ -238,7 +247,11 @@ def hidden_pages():
     ('Demos', 'They tell nobody and count for nothing.', demos()),
     ('The rest', '', the_rest()),
   ]
-  return [group for group in groups if group[-1]]
+  return [(group, about, list(map(with_link, pages))) for group, about, pages in groups if pages]
+
+
+def with_link(page):
+  return page if page.link is not None else page._replace(link=util.site_root() + page.url)
 
 
 app.jinja_env.globals['hidden_pages'] = hidden_pages

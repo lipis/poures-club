@@ -15,6 +15,11 @@ A page starts closed: only the one it is about and the one who made it see it, t
 other admins neither. Whoever it is about opens it to all who have the address with
 one tap on Share, and can close it again (model/secret_page.py).
 
+Whoever made it can also send a closed one to somebody (Lipis, 2026-12-27). That link
+has a seal behind the words, like /sleepy-potato-k3v9qm2x/, and opens the page for
+whoever has it, while it stays closed for the rest. The seal is worked out from the
+words, so another address takes back every link that was sent.
+
 A new page needs its line in PAGES, its routes under /@<key>/, a line in own_pages.py,
 its name in control/hidden_page.py and secret.bar() on top of its template
 (macro/secret.html). Never write its words in the repository."""
@@ -66,14 +71,23 @@ SECOND = """
 """.split()
 
 
+# What a seal is made of: no letters that look like others.
+SEAL = 'abcdefghjkmnpqrstuvwxyz23456789'
+SEAL_LETTERS = 8
+
+
+def _number(secret, text):
+  """A big number that only whoever has the secret key can work out."""
+  return int.from_bytes(hmac.new(secret, text.encode(), hashlib.sha256).digest())
+
+
 def all_words(secret):
   """{key: the two words it starts with}, never the same for two pages."""
   found = {}
   for key in PAGES:
     turn = 0
     while key not in found:
-      text = 'secret-page:%s:%d' % (key, turn)
-      number = int.from_bytes(hmac.new(secret, text.encode(), hashlib.sha256).digest())
+      number = _number(secret, 'secret-page:%s:%d' % (key, turn))
       number, second = divmod(number, len(SECOND))
       words = '%s-%s' % (FIRST[number % len(FIRST)], SECOND[second])
       if words not in found.values():
@@ -85,6 +99,16 @@ def all_words(secret):
 def some_words(count):
   """Random ones, for whoever wants another address."""
   return ['%s-%s' % (secrets.choice(FIRST), secrets.choice(SECOND)) for _ in range(count)]
+
+
+def sealed(secret, part, words):
+  """The words of an address and a seal, for a link that opens a closed page. part: how
+  the addresses that it opens start in the code, like /@road/."""
+  number, letters = _number(secret, 'seal:%s:%s' % (part, words)), ''
+  for _ in range(SEAL_LETTERS):
+    number, letter = divmod(number, len(SEAL))
+    letters += SEAL[letter]
+  return '%s-%s' % (words, letters)
 
 
 def is_about(key, user_db):

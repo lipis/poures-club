@@ -19,6 +19,7 @@ import my_year
 import og_image
 import slam_store
 import summits
+import util
 import year_story
 
 from main import app
@@ -200,7 +201,6 @@ def _slides(user_db, year):
   if not mine:
     picture['username'] = user_db.username
   picture_view = 'my_year_picture' if mine else 'member_year_picture'
-  root = config.CANONICAL_ROOT if config.PRODUCTION else flask.request.url_root.rstrip('/')
   return flask.render_template(
     'my_year.html',
     html_class='tour-page my-year',
@@ -223,7 +223,7 @@ def _slides(user_db, year):
     story_url=flask.url_for(picture_view, **picture),
     story_download=flask.url_for(picture_view, download=1, **picture),
     story_file='poures-%d.png' % year,
-    page_url=root
+    page_url=util.site_root()
     + flask.url_for('year_review', year=year)
     + ('#p-%s' % user_db.username if user_db.is_player else ''),
   )

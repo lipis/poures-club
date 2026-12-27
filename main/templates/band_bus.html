@@ -18,7 +18,7 @@
           # for n in range(data.photos)
             # set one = data.pictures['photo%d' % n]
             <button type="button" class="band-print is-{{n % 6}} {{'is-square' if one.width == one.height}}" data-band-print aria-label="{{_('Φωτογραφία {n}', n=n + 1)}}">
-              <img src="{{url_for('band_picture', name='photo%d' % n, version=one.version)}}" alt="" width="{{one.width}}" height="{{one.height}}">
+              <img src="{{url_for('band_photo', name='photo%d' % n, version=one.version)}}" alt="" width="{{one.width}}" height="{{one.height}}">
             </button>
           # endfor
         </div>

@@ -1,4 +1,5 @@
-# if not current_user.admin and 'family-page' not in (html_class or '') and config.ANALYTICS_ID
+## The address of a closed personal page is nobody else's business.
+# if not current_user.admin and 'family-page' not in (html_class or '') and not secret_closed() and config.ANALYTICS_ID
   <script async src="https://www.googletagmanager.com/gtag/js?id={{config.ANALYTICS_ID}}"></script>
   <script>
     window.dataLayer = window.dataLayer || [];

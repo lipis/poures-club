@@ -84,10 +84,13 @@ PAGES_VERSION = 5
 def og_page_url(html_class, next_url=None):
   """The picture of a page with none of its own. The link of a poker night
   takes a chat app to the sign-in page, which then shows the night's picture,
-  and the link of the founders' vote does the same with their faces."""
+  and the link of the founders' vote does the same with their faces. That of a
+  summit shows only some peaks."""
   next_path = urlsplit(next_url or '').path if html_class == 'auth' else ''
   if next_path.startswith('/summits/vote/'):
     return flask.url_for('og_vote', v=PAGES_VERSION)
+  if next_path.startswith('/summits/'):
+    return flask.url_for('og_peaks', v=PAGES_VERSION)
   if next_path.startswith('/poker/'):
     html_class = 'poker-night-page'
   name = html_class if html_class in PAGES else 'default'
@@ -415,6 +418,14 @@ def og_vote():
     ),
     3600,
   )
+
+
+@app.route('/og/peaks.jpg')
+def og_peaks():
+  """For the link of a summit, or of all of them. Anyone can see this picture, so
+  it says nothing of what is behind it."""
+  title, line = 'Για όσους ήταν εκεί', 'Συνδέσου, για να δεις αν ήσουν.'
+  return jpg(drawn(og_cards.summit_card, title, line, '', None, 2, [], brand()), 86400)
 
 
 # Club pages ------------------------------------------------------------------
