@@ -42,6 +42,18 @@ class BetTest(unittest.TestCase):
     # 8-3, then 3-2: the winner had one to spare.
     self.assertEqual(bet.settled(rows((3, 0), (3, 0), (2, 3), (3, 2)), GOALS)[0], 0)
 
+  def test_whoever_retires_loses(self):
+    played = rows((3, 1), (2, 3), (3, 0), (3, 0), (3, 0))
+    now = bet.standing(played, GOALS, (0, date(2026, 1, 2)))
+    self.assertEqual((now['winner'], now['retired'], now['day']), (1, 0, date(2026, 1, 2)))
+    self.assertEqual((now['sets'], now['left']), ([5, 4], [5, 1]))  # and none of it counts later
+    self.assertFalse(now['one_match'])
+    # Unless they had won it by then.
+    now = bet.standing(played, GOALS, (0, date(2026, 1, 4)))
+    self.assertEqual((now['winner'], now['retired'], now['day']), (0, None, date(2026, 1, 4)))
+    # Before a single match.
+    self.assertEqual(bet.standing([], GOALS, (1, date(2026, 1, 1)))['winner'], 0)
+
   def test_the_days(self):
     self.assertEqual(bet.days(date(2026, 12, 27), date(2026, 12, 27)), 1)  # the day it was set
     self.assertEqual(bet.days(date(2026, 12, 27), date(2027, 1, 12)), 17)

@@ -70,12 +70,22 @@ def climb(side, left, won):
   return (x if side == 0 else 600 - x, y)
 
 
-def standing(rows, goals):
-  """The score: {sets, left, pieces, spots, winner, day, last, one_match}. last is
+def standing(rows, goals, retired=None):
+  """The score: {sets, left, pieces, spots, winner, day, last, one_match, retired}. last is
   the latest match, and one_match says that the next one can settle it. Once somebody has
-  won, on that day, the score is final: their later matches don't count."""
+  won, on that day, the score is final: their later matches don't count.
+
+  retired: (which of the two, the day) when one of them stopped playing. With nobody there
+  yet the other one has won, and the score says who that was."""
+  quitter = None
+  if retired:
+    rows = [row for row in rows if row[0] <= retired[1]]
   winner, played = settled(rows, goals)
   rows = rows[:played]
+  day = None if winner is None else rows[-1][0]
+  if retired and winner is None:
+    quitter, day = retired
+    winner = 1 - quitter
   sets = [sum(row[n + 1] for row in rows) for n in (0, 1)]
   left = [max(0, goals[n] - sets[n]) for n in (0, 1)]
   return {
@@ -84,9 +94,10 @@ def standing(rows, goals):
     'pieces': [min(n, MOST_PIECES) for n in left],
     'spots': [climb(n, left[n], winner == n) for n in (0, 1)],
     'winner': winner,
-    'day': None if winner is None else rows[-1][0],
+    'day': day,
     'last': rows[-1] if rows else None,
     'one_match': winner is None and min(left) <= BEST_OF,
+    'retired': quitter,
   }
 
 

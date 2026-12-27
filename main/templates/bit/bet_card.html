@@ -1,7 +1,7 @@
-## The first bet on top of the homepage (control/bet.py): the score in the middle and what
-## each has left at their side. Once it is over it says who owes the dinner, and for its
-## last day it has the picture of it in the place of the food.
-# from 'macro/bet.html' import days_text, face, left_text, owed, pieces, polaroid, summit with context
+## The bet on top of the tennis homepage until it's finished (bets.on_top): the score in the
+## middle and what each has left at their side. Once it is over it says who owes the dinner
+## or when it is, and for its last day it has the picture of it in the place of the food.
+# from 'macro/bet.html' import days_text, face, left_text, nag, owed, pieces, polaroid, summit with context
 # set shown = bet_on_top
 # if shown
   <a class="bet bet-home bet-night" href="{{bet_url(shown)}}">
@@ -16,7 +16,9 @@
         </span>
       # endfor
       <span class="bet-sets {{'is-long' if shown.now.sets|join|length > 5}}"><b>{{shown.now.sets[0]}}</b><i>–</i><b>{{shown.now.sets[1]}}</b></span>
-      <span class="bet-days">{{days_text(shown)}}</span>
+      # if not bets.is_late(shown)
+        <span class="bet-days">{{days_text(shown)}}</span>
+      # endif
     </span>
     # if shown.dinner
       <span class="bet-home-end">{{_('Το στοίχημα κρίθηκε στις {date}: το κερδίζει ο παίχτης {name}!', date=shown.now.day|date_text, name=shown.players[shown.now.winner].nickname)}}</span>
@@ -37,6 +39,8 @@
             # if not bets.is_in(shown, viewer_db)
               <span>{{_('Έλα κι εσύ, πληρώνεις το δικό σου.')}}</span>
             # endif
+          # elif bets.is_late(shown)
+            {{nag(shown)}}
           # else
             {{owed(shown)}}
           # endif
@@ -44,4 +48,7 @@
       # endif
     # endif
   </a>
+  # if more_bets and show_bets()
+    <a class="bet-home-more" href="{{url_for('bets_page')}}">{{_('Κι άλλα {n} στοιχήματα', n=more_bets) if more_bets > 1 else _('Κι άλλο 1 στοίχημα')}} <span class="bi bi-chevron-right"></span></a>
+  # endif
 # endif

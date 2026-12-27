@@ -4308,9 +4308,9 @@ class AppTest(unittest.TestCase):
       self.assertIn('bet-home', home())  # a visitor
       self.login(self.alice)
       self.assertIn('bet-home', home())
-      self.login(neo)  # no tennis
+      self.login(neo)  # no tennis: it is only on the page of that club
       self.assertNotIn('the-bet', home('/clubs/agents/'))
-      self.assertNotIn('the-bet', home('/clubs/tennis/'))
+      self.assertIn('bet-home', home('/clubs/tennis/'))
       self.login(self.admin)
       self.assertIn('href="/the-bet/"', self.client.get('/admin/hidden/').get_data(as_text=True))
       for url in pages:
@@ -10987,9 +10987,6 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     self.assertEqual([heard for heard in self.heard if heard.url == url], [])
     self.assertIn('4–3', self.page('/bets/'))
-    # A new one between the two can start.
-    self.offer(self.alice, self.bob)
-    self.assertEqual(len(self.saved_bets()), 2)
 
   def bet_on(self, player1, player2):
     """One that both agreed on: whoever is first to 3 sets."""
@@ -11008,6 +11005,215 @@ class AppTest(unittest.TestCase):
     )
     bet_db.put()
     return bet_db
+
+  def on_top_of(self, page):
+    """Where the bet on top of a page leads, or None."""
+    card = re.search(r'<a class="bet bet-home[^>]* href="([^"]+)"', page)
+    return card and card.group(1)
+
+  def test_what_is_not_finished_is_on_top_of_tennis(self):
+    google, neo = GooglePhotos(self), self.member_of('neo', 'poker')
+    everybody = ((None, '/'), (self.alice, '/'), (self.carol, '/'), (neo, '/clubs/tennis/'))
+
+    def on_top():
+      """The same for everybody, and all of them can open it."""
+      found = set()
+      for user_db, path in everybody:
+        self.login(user_db) if user_db else self.client.get('/signout/')
+        page = self.page(path)
+        found.add(self.on_top_of(page))
+        if found != {None}:
+          self.assertIn('The Bet', self.page(self.on_top_of(page)))
+      [url] = found
+      return url
+
+    # Not an offer, nor one that waits for the captain.
+    self.offer(self.alice, self.carol)
+    [offer_db] = self.saved_bets()
+    self.assertIsNone(on_top())
+    self.answer(self.carol, offer_db, 'yes')
+    self.assertIsNone(on_top())
+
+    # The last one that was set, then the dinner that is owed.
+    first_db = self.bet_on(self.alice, self.bob)
+    url = '/bets/%d/' % first_db.key.id()
+    self.assertEqual(on_top(), url)
+    self.login(self.carol)
+    self.assertNotIn('Κι άλλ', self.page('/'))
+    second_db = self.bet_on(self.bob, self.carol)
+    second_db.put_on += timedelta(2)
+    second_db.put()
+    self.assertEqual(on_top(), '/bets/%d/' % second_db.key.id())
+    self.login(self.alice)
+    page = self.page('/')
+    self.assertIn('Κι άλλο 1 στοίχημα', page)
+    self.assertIn('Τα στοιχήματά σου', page)
+    self.submit(self.alice, self.alice, self.bob, 3, 1)
+    self.assertEqual(on_top(), url)
+    self.login(self.bob)
+    page = self.page('/')
+    self.assertEqual(page.count('href="%s"' % url), 1)  # not under his own bets too
+
+    # The one that is owed the longest, and a day with the picture before the next.
+    self.submit(self.bob, self.bob, self.carol, 3, 0, day=date.today() - timedelta(3))
+    self.assertEqual(on_top(), '/bets/%d/' % second_db.key.id())
+    self.login(self.carol)
+    google.pick('dinner/%d' % second_db.key.id(), {'a': self.jpeg()})
+    self.assertEqual(on_top(), '/bets/%d/' % second_db.key.id())
+    dinner_db = self.model.BetDinner.query().get()
+    dinner_db.created -= timedelta(hours=25)
+    dinner_db.put()
+    self.assertEqual(on_top(), url)
+    self.login(self.alice)
+    google.pick('dinner/%d' % first_db.key.id(), {'a': self.jpeg()})
+    for dinner_db in self.model.BetDinner.query().fetch():
+      dinner_db.created -= timedelta(hours=25)
+      dinner_db.put()
+    self.assertIsNone(on_top())
+
+  def test_a_dinner_that_is_late_counts_the_days(self):
+    from unittest import mock
+
+    url, form = self.dinner_owed()
+    nag, after = (
+      'Άντε, κάντε το πια!',
+      lambda days: mock.patch('slam_store.today', return_value=date.today() + timedelta(days)),
+    )
+    for user_db in (None, self.bob):
+      self.login(user_db) if user_db else self.client.get('/signout/')
+      for path in ('/', url):
+        with after(7):  # a week, and not more
+          self.assertNotIn(nag, self.page(path), path)
+        with after(12):
+          page = self.page(path)
+          self.assertIn(nag, page, path)
+          self.assertIn('data-led>12<', page, path)
+    # Once it has a time it doesn't. If they never went, it goes on where it was.
+    self.set_dinner(self.bob, form)
+    for path in ('/', url):
+      with after(12):
+        self.assertNotIn(nag, self.page(path), path)
+    self.set_dinner(self.bob, form, hours=-25)
+    with after(12):
+      self.assertIn(nag, self.page('/'))
+
+  def test_two_people_have_one_bet_at_a_time(self):
+    dave = self.slip_players()
+    url, form = self.dinner_owed()
+    busy = 'Ένα στοίχημα τη φορά'
+
+    # The dinner comes first, also before money on their next match.
+    self.assertEqual(self.offer(self.alice, self.bob).location, url)
+    self.assertIn(busy, self.page(url))
+    self.assertEqual(len(self.saved_bets()), 1)
+    self.login(self.bob)
+    self.assertIn('Χρωστάει δείπνο: Bob', self.page('/alice/'))
+    self.assertNotIn('href="/bets/alice/"', self.page('/bets/') + self.page('/alice/'))
+    self.run_tasks()
+    self.heard.clear()
+    self.say(self.alice, self.alice, self.bob)
+    self.time_passes(hours=1)
+    self.run_tasks()
+    self.assertEqual(self.heard, [])  # Bob can't take it, so he doesn't hear of it
+    self.login(self.bob)
+    forms = self.slip_forms('/alice/bob/', '/bets/match/')
+    self.assertEqual([(form['pick'], form['slip']) for form in forms], [('bob', '0')])
+    GooglePhotos(self).pick('dinner/%d' % self.saved_bets()[0].key.id(), {'a': self.jpeg()})
+    self.offer(self.alice, self.bob)
+    self.assertEqual(len(self.saved_bets()), 2)
+
+    # Anybody else can take it, and then that one comes before a bet of the two.
+    self.say(dave, self.bob, self.alice)
+    [slip_db] = self.saved_slips()
+    self.assertEqual(slip_db.taker_key, dave.key)
+    where = '/bets/#slip-%d' % slip_db.key.id()
+    self.assertEqual(self.offer(self.alice, dave).location, where)
+    self.assertIn(busy, self.page('/bets/'))
+    self.assertIn('href="%s"' % where, self.page('/dave/'))
+    self.assertIn('href="%s"' % where, self.page('/bets/'))
+    self.assertEqual(len(self.saved_bets()), 2)
+
+  def test_nobody_backs_out_of_a_bet(self):
+    self.bob.admin = True
+    self.bob.put()
+    self.offer(self.alice, self.bob)
+    [bet_db] = self.saved_bets()
+    self.answer(self.bob, bet_db, 'yes')
+    delete = '/bets/%d/delete/' % bet_db.key.id()
+    # Not even an admin, when it's their own.
+    for status in ('on', 'over'):
+      for user_db in (self.alice, self.bob, self.carol):
+        self.assertNotIn(delete, self.bet_page(user_db, bet_db), status)
+        self.assertEqual(self.answer(user_db, bet_db, 'delete').status_code, 403)
+      self.submit(self.alice, self.alice, self.bob, 10, 1)
+      self.run_tasks()
+    self.assertIn(delete, self.bet_page(self.admin, bet_db))
+    self.answer(self.admin, bet_db, 'delete')
+    self.assertEqual(self.saved_bets(), [])
+
+  def test_whoever_retires_has_lost_the_bet(self):
+    from unittest import mock
+
+    self.make_captain(self.carol)
+    bet_db = self.bet_on(self.alice, self.bob)
+    self.offer(self.bob, self.admin)
+    agreed_db = self.saved_bets()[-1]
+    agreed_db.status = 'agreed'
+    agreed_db.put()
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.run_tasks()
+    self.heard.clear()
+    url = '/bets/%d/' % bet_db.key.id()
+    take_off = {'user_id': self.alice.key.id(), 'action': 'remove'}
+
+    # A slip of the finger costs nobody a dinner.
+    self.login(self.carol)
+    self.client.post('/clubs/tennis/manage/', data=take_off)
+    self.run_tasks()
+    self.assertEqual(self.saved_bets()[0].status, 'retired')
+    self.login(self.carol)
+    self.client.post('/clubs/tennis/manage/%d/back/' % self.alice.key.id())
+    self.run_tasks()
+    self.assertEqual(self.saved_bets()[0].status, 'on')
+    self.assertIn('Πληρώνει όποιος χάσει', self.page(url))
+
+    self.heard.clear()
+    self.login(self.carol)
+    self.client.post('/clubs/tennis/manage/', data=take_off)
+    self.run_tasks()
+    page = self.page(url)
+    self.assertIn('Alice κρέμασε τη ρακέτα.', page)
+    self.assertIn('Χρωστάει δείπνο: Alice', page)
+    heard = {heard.to: heard.title for heard in self.heard if heard.url == url}
+    self.assertEqual(heard['bob'], 'Κέρδισες το στοίχημα!')
+    self.assertEqual(heard['alice'], 'Το στοίχημα το κέρδισε ο παίχτης Bob')
+    # It is told once.
+    self.heard.clear()
+    self.submit(self.bob, self.bob, self.carol, 2, 0)
+    self.run_tasks()
+    self.assertEqual([heard for heard in self.heard if heard.url == url], [])
+
+    # Back on another day, the dinner is still theirs to pay, whatever they play then.
+    with mock.patch('slam_store.today', return_value=date.today() + timedelta(1)):
+      bet_db = self.saved_bets()[0]
+      bet_db.answered -= timedelta(1)
+      bet_db.put()
+      self.login(self.carol)
+      self.client.post('/clubs/tennis/manage/%d/back/' % self.alice.key.id())
+      self.run_tasks()
+      self.submit(self.alice, self.alice, self.bob, 3, 0)
+      self.run_tasks()
+      self.assertIn('Χρωστάει δείπνο: Alice', self.page(url))
+      self.assertEqual([heard for heard in self.heard if heard.url == url], [])
+
+    # What waited for the captain is gone with them, like an offer.
+    self.login(self.carol)
+    path = '/bets/%d/' % agreed_db.key.id()
+    self.assertEqual(self.client.get(path).status_code, 200)
+    self.client.post(
+      '/clubs/tennis/manage/', data={'user_id': self.bob.key.id(), 'action': 'remove'}
+    )
+    self.assertEqual(self.client.get(path).location, '/bets/')
 
   def dinners(self):
     """How many are saved: (dinners, images)."""
@@ -11175,7 +11381,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(page.count(wants), 2)
     self.assertIn('Τραπέζι για δύο', page)
     home = self.page('/')
-    self.assertLess(home.index('Περιμένουν εσένα'), home.index(url))
+    self.assertLess(home.index('Περιμένουν εσένα'), home.rindex(url))
     self.assertIn('%s θέλει να έρθει στο δείπνο' % self.carol.name, home)
 
     # Either of the two answers: the winner says yes to one, the loser no to the other.
@@ -12115,7 +12321,7 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(left(slip_db))
     self.assertEqual(slips.everything(), [])
 
-  def test_an_admin_can_delete_any_slip(self):
+  def test_an_admin_can_delete_the_slips_of_others(self):
     dave = self.slip_players()
     slip_db = self.slip_on(self.carol, dave, self.alice, self.bob)
     self.login(self.admin)
@@ -12123,6 +12329,13 @@ class AppTest(unittest.TestCase):
     self.tap(self.admin, slip_db, 'delete')
     self.assertEqual(self.saved_slips(), [])
     self.assertEqual(self.about_slips(), [])
+
+    # But not one of their own, once somebody has taken it.
+    slip_db = self.slip_on(self.admin, dave, self.alice, self.bob)
+    self.login(self.admin)
+    self.assertNotIn('/bets/match/%d/delete/' % slip_db.key.id(), self.page('/bets/'))
+    self.tap(self.admin, slip_db, 'delete')
+    self.assertEqual(len(self.saved_slips()), 1)
 
   def test_the_money_is_for_signed_in_tennis_people(self):
     dave = self.slip_players()

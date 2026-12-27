@@ -1,3 +1,4 @@
+import {all} from './dom';
 import {every} from './page';
 
 // A digit of the LED clock: seven segments (top, top right, bottom right,
@@ -32,6 +33,15 @@ export const ledDigit = (digit: number): string => {
   return LED_DIGIT.replace(/<path/g, (path) =>
     LED_LIT[digit].includes(segment++) ? `${path} class="led-on"` : path,
   );
+};
+
+/** The numbers of the page that light up. One that did already has no text left. */
+export const initLeds = (): void => {
+  for (const number of all('[data-led]')) {
+    const digits = number.textContent?.trim() ?? '';
+    if (digits)
+      number.innerHTML = [...digits].map((d) => ledDigit(Number(d))).join('');
+  }
 };
 
 const pad = (n: number): string => (n < 10 ? '0' : '') + n;

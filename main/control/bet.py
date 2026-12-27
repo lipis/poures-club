@@ -22,6 +22,7 @@ import photo
 import poker_store
 import seasons
 import slam_store
+import slips
 import util
 
 from i18n import gettext as _
@@ -29,7 +30,6 @@ from i18n import gettext as _
 from main import app
 from .club_home import ranking_url
 from .google_photos import Place
-from .history import viewer
 from .og import brand
 from .og import face
 from .og import png
@@ -52,6 +52,9 @@ def food_of(shown):
 
 
 def bet_url(shown, **kwargs):
+  """The page of a bet. Money on a match (slips.One) has its place on the one with all."""
+  if isinstance(shown, slips.One):
+    return flask.url_for('bets_page', _anchor='slip-%d' % shown.db.key.id(), **kwargs)
   if not shown.db:
     return flask.url_for('bet_page', **kwargs)
   return flask.url_for('bet_view', bet_id=shown.db.key.id(), **kwargs)
@@ -99,15 +102,13 @@ def picture_url(shown):
   return flask.url_for('og_bet_of', bet_id=shown.db.key.id(), v=v)
 
 
-def on_homepage():
-  """The first bet, on top of the homepage of visitors and of the members who play tennis
-  (Lipis, 2026-12-27), or None once it is an old one."""
-  if not bets.can_see(viewer()) or not bets.is_news(model.BetDinner.get_by_id(bets.FIRST)):
-    return None
-  return bets.first()
-
-
 app.jinja_env.globals['bet_christmas'] = is_christmas
+
+
+def busy_with(user_db, all_bets):
+  """{the key of a player: what the two of them have to finish before another bet}, for the
+  sets or for the money on a match."""
+  return {**slips.busy(slips.everything(), user_db), **bets.busy(all_bets, user_db)}
 
 
 def _tennis_only():
@@ -166,7 +167,7 @@ def bets_page():
     over=over,
     me_db=me_db,
     opponents=bets.opponents(me_db) if plays else [],
-    busy=bets.busy(everything, me_db) if plays else {},
+    busy=busy_with(me_db, everything) if plays else {},
     full=plays and bets.offers_of(everything, me_db.key) >= bets.MAX_OFFERS,
     most=bets.MAX_OFFERS,
   )
@@ -219,8 +220,9 @@ def bet_page():
 @app.route('/bets/<int:bet_id>/')
 def bet_view(bet_id):
   shown = bets.by_id(bet_id)
-  # Its dinner is for every member, whatever they play.
-  if not show_bets() and not (shown and shown.at):
+  # Its dinner is for every member, whatever they play, and it may be on top of the page of
+  # the Tennis club.
+  if not show_bets() and not (shown and shown.stage in ('on', 'over')):
     return _tennis_only()
   return hidden(_page(shown)) if shown else _gone()
 
@@ -270,9 +272,12 @@ def bet_offer(username):
   if not user_db:
     flask.abort(404)
   everything = bets.everything()
+  theirs = busy_with(me_db, everything).get(user_db.key)
+  if theirs:
+    text = _('Ένα στοίχημα τη φορά. Πρώτα τελειώνετε αυτό που έχετε.')
+    flask.flash(text, category='warning')
+    return flask.redirect(bet_url(theirs))
   problem = bets.problem(me_db, user_db, everything)
-  if problem == 'exists':
-    return flask.redirect(bet_url(bets.busy(everything, me_db)[user_db.key]))
   if problem == 'max':
     text = _('Έχεις ήδη {n} προτάσεις που περιμένουν απάντηση.', n=bets.MAX_OFFERS)
     flask.flash(text, category='warning')
@@ -337,11 +342,14 @@ def bet_change(bet_id):
 # The answers, one tap each
 ###############################################################################
 def may_delete(shown, user_db):
-  """An admin, or whoever waits for an answer and takes their own offer back."""
+  """Whoever waits for an answer can take their own offer back. After that there is no way
+  out for the two, admins or not: only an admin who isn't in it can delete a bet, for a
+  mistake."""
   if not shown.db or not user_db:
     return False
-  waits = shown.stage == 'open' and bets.is_in(shown, user_db)
-  return bool(user_db.admin or (waits and shown.turn.key != user_db.key))
+  if bets.is_in(shown, user_db):
+    return shown.stage == 'open' and shown.turn.key != user_db.key
+  return user_db.admin
 
 
 def _put_on(shown):
