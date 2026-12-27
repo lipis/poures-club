@@ -1,0 +1,3 @@
+## The match that is on, in the header of every page (control/live.live_now()):
+## site/live-chip.ts asks for this again every minute.
+<a class="live-chip" id="live-chip" href="{{live.url}}" data-again="{{url_for('live_header')}}" title="{{live.names|join(' – ')}}"><i aria-hidden="true"></i> <b>LIVE</b> <span>{{live.columns[-1][0]|join('–')}}</span></a>

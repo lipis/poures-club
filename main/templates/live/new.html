@@ -1,0 +1,31 @@
+# extends 'base.html'
+## Opening a live match (control/live.py): the two players, and off to the court. Two
+## are picked already, whoever opens it and whoever they played last.
+
+# block content
+  <form class="live-open" method="POST" action="{{url_for('live_new')}}" data-live-pick="{{picked[0] if picked else ''}}">
+    {{form.csrf_token}}
+    # if slam_id
+      <input type="hidden" name="slam_id" value="{{slam_id}}">
+    # endif
+    <h1>{{_('Ποιοι παίζουν;')}}</h1>
+    <div class="lo-players">
+      # for player_db in players
+        <label class="lo-player">
+          <input type="checkbox" name="player" value="{{player_db.key.id()}}" {{'checked' if player_db.key.id() in picked}}>
+          <img src="{{player_db.avatar_url_size(160)}}" alt="" loading="lazy">
+          <span>{{player_db.nickname}}</span>
+        </label>
+      # endfor
+    </div>
+    <div class="lo-foot">
+      <div class="lo-surface" role="radiogroup" aria-label="{{_('Επιφάνεια')}}">
+        # for name in ('hard', 'clay', 'grass')
+          <label class="is-{{name}}"><input type="radio" name="surface" value="{{name}}" {{'checked' if surface == name}}><span>{{surface_name(name)}}</span></label>
+        # endfor
+      </div>
+      <button class="btn btn-primary btn-lg"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Στο γήπεδο')}}</button>
+    </div>
+    <p class="live-note">{{_('Αν δεν παίζεις εσύ, μετράς τους πόντους. Διαιτητή σε κάνει ένας από τους δύο, με ένα πάτημα.')}}</p>
+  </form>
+# endblock

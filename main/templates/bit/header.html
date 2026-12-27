@@ -91,6 +91,11 @@
     </nav>
 
     <div class="topbar-actions">
+      ## The tennis match that is on (control/live.py), but not on its own page.
+      # set live = live_now() if not guest and page not in ('live-page', 'live-chair-page') else none
+      # if live
+        # include 'bit/live_chip.html'
+      # endif
       # set night = header_night()
       # if night
         # include 'bit/night_chip.html'

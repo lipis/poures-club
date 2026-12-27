@@ -28,6 +28,8 @@ import {initFamilyToys} from './family-toys';
 import {initInstall, installPage} from './install';
 import {initImageUpload, initPhotoNudge} from './photo';
 import {initListSearch} from './list-search';
+import {initLive} from './live';
+import {initLiveChip} from './live-chip';
 import {initMatches} from './matches';
 import {initMyRuns} from './my-runs';
 import {initNightChip} from './night-chip';
@@ -121,6 +123,8 @@ export const initPage = (): void => {
   initHomeFab();
   initHouse();
   initListSearch();
+  initLive();
+  initLiveChip();
   initMatches();
   initMyRuns();
   initNightChip();

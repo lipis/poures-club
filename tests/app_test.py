@@ -2614,6 +2614,7 @@ class AppTest(unittest.TestCase):
         '<h2>Slam</h2>',
         '<h2>Race</h2>',
         '<h2>Poures Finals</h2>',
+        'href="/live/"',
         'href="/rules/#elo"',
         'href="/bets/"',
         'href="/profile/"',

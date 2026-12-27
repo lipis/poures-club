@@ -294,6 +294,18 @@
       color: var(--oc-orange-9);
     }
   }
+  /* A tennis fan with the number of their ticket (live_store.py). */
+  .tag-fan {
+    background: var(--oc-lime-1);
+    &:hover {
+      background: var(--oc-lime-2);
+    }
+    a {
+      padding-left: 8px;
+      color: var(--oc-green-9);
+      font-weight: 700;
+    }
+  }
   /* The mentor of the Poures, for life (mentors.py). */
   .tag-mentor {
     background: var(--oc-cyan-0);
@@ -346,6 +358,10 @@
   .tag-named {
     border-color: var(--oc-orange-2);
     background: var(--oc-orange-0);
+  }
+  .tag-fan {
+    border-color: var(--oc-lime-4);
+    background: var(--oc-lime-1);
   }
   .tag-mentor {
     border-color: var(--oc-cyan-2);

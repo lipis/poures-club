@@ -74,6 +74,9 @@
     # endif
 
     <div class="mp-actions">
+      # if match_db.live_key
+        <a class="btn btn-default mp-live" href="{{url_for('live_watch', ref=match_db.live_key.id())}}"><span class="bi bi-broadcast"></span> {{_('Όλος ο αγώνας πόντο πόντο')}}</a>
+      # endif
       <button type="button" class="btn btn-default mp-share" data-share-url="{{share_url}}" data-share-title="{{title}}" data-copied="{{_('Ο σύνδεσμος αντιγράφηκε')}}">
         <span class="bi bi-share"></span> <span data-share-label>{{_('Κοινοποίηση')}}</span>
       </button>

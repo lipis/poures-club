@@ -33,6 +33,9 @@
     {{form.csrf_token}}
 
     <div class="log-main">
+      # if not match_db.key
+        <a class="log-live" href="{{url_for('live_new', slam_id=slam_id or none)}}"><i class="live-dot" aria-hidden="true"></i> <span>{{_('Παίζετε τώρα; Κάντε το live')}}</span> <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+      # endif
       <div class="log-card log-board">
         # set date_value = form.date.data.strftime('%Y-%m-%d') if form.date.data else today.isoformat()
         <div class="log-dates">

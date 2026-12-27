@@ -1,0 +1,464 @@
+"""Tests for the live score of a match (points, games, sets, who serves, the
+ends, the breaks, the numbers and what the umpire says):
+
+python tests/live_score_test.py
+"""
+
+from datetime import datetime
+from datetime import timedelta
+import os
+import random
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main'))
+
+import live_demo  # noqa: E402
+import live_score  # noqa: E402
+from live_score import ENDS  # noqa: E402
+from live_score import FAULT  # noqa: E402
+from live_score import FIX  # noqa: E402
+from live_score import GAME  # noqa: E402
+from live_score import LATE  # noqa: E402
+from live_score import MORE  # noqa: E402
+from live_score import PLAY  # noqa: E402
+from live_score import POINT  # noqa: E402
+from live_score import SERVE  # noqa: E402
+from live_score import SUPER  # noqa: E402
+
+NOW = datetime(2026, 5, 2, 9, 0)
+NAMES = ['Ace', 'Love']
+
+
+class Court:
+  """A match somebody taps, ten seconds between the taps."""
+
+  def __init__(self, server=0):
+    self.actions, self.now = [], NOW
+    if server is not None:
+      self.tap(SERVE, side=server)
+
+  @property
+  def score(self):
+    return live_score.replay(self.actions)
+
+  def tap(self, kind, seconds=10, **values):
+    self.now += timedelta(seconds=seconds)
+    action = dict(values, n=len(self.actions) + 1, kind=kind, at=live_score.stamp(self.now))
+    error = live_score.check(self.score, kind, action)
+    if error:
+      return error
+    self.actions.append(action)
+
+  def points(self, text, **values):
+    """'0011' -> four points, two for each side."""
+    for side in text:
+      self.tap(POINT, side=int(side), **values)
+    return self
+
+  def games(self, text):
+    for side in text:
+      self.tap(GAME, side=int(side))
+    return self
+
+  def call(self):
+    return live_score.call(self.score, NAMES)
+
+
+class PointsTest(unittest.TestCase):
+  def test_a_game(self):
+    court = Court()
+    for side, shown in [('0', ['15', '0']), ('1', ['15', '15']), ('0', ['30', '15'])]:
+      self.assertEqual(court.points(side).score.shown_points(), shown)
+    score = court.points('00').score
+    self.assertEqual((score.games, score.points), ([1, 0], [0, 0]))
+    self.assertEqual(score.serving, 1)
+
+  def test_deuces_are_counted(self):
+    court = Court().points('000111')
+    self.assertEqual(court.score.shown_points(), ['40', '40'])
+    self.assertEqual((court.score.deuce, court.score.at_deuce), (1, True))
+    self.assertEqual(court.points('1').score.shown_points(), ['40', 'Ad'])
+    self.assertEqual((court.score.deuce, court.score.at_deuce), (1, False))
+    self.assertEqual(court.points('0').score.deuce, 2)
+    score = court.points('11').score
+    self.assertEqual((score.games, score.deuces), ([0, 1], 2))
+    self.assertEqual(len(live_score.longest_game(score)['points']), 10)
+
+  def test_break_set_and_match_points(self):
+    court = Court().points('1')
+    self.assertIsNone(court.score.big_point())
+    court.points('11')
+    self.assertEqual(court.score.big_point(), ('break', 1, 3))
+    self.assertEqual(court.points('0').score.big_point(), ('break', 1, 2))
+    # The server's own game point is nobody's news.
+    court = Court().points('000')
+    self.assertEqual(court.score.stake()['count'], 3)
+    self.assertIsNone(court.score.big_point())
+    court = Court().games('00000').points('111')
+    self.assertEqual(court.score.serving, 1)
+    self.assertIsNone(court.score.big_point())
+    court = Court().games('00000').points('000')
+    self.assertEqual(court.score.big_point(), ('set', 0, 3))
+    court = Court().games('00000000000').points('0011010')
+    self.assertEqual(court.score.big_point(), ('match', 0, 1))
+    # Two of them have come and gone by now.
+    count = court.points('1').score.count
+    self.assertEqual((count['match_chances'], count['match_taken']), ([2, 0], [0, 0]))
+
+  def test_a_point_after_the_end_is_not_a_point(self):
+    court = Court().games('0' * 12)
+    self.assertEqual(court.score.winner, 0)
+    self.assertEqual(court.tap(POINT, side=1), 'over')
+    self.assertIsNone(court.score.serving)
+    self.assertIsNone(court.score.pause)
+    self.assertEqual(Court(server=None).tap(POINT, side=1), 'not-started')
+
+
+class SetsTest(unittest.TestCase):
+  def test_a_set_needs_two_clear_games(self):
+    court = Court().games('0101010101')
+    self.assertEqual(court.score.games, [5, 5])
+    self.assertEqual(court.games('0').score.sets, [])
+    score = court.games('0').score
+    self.assertEqual((score.sets[0]['games'], score.games), ([7, 5], [0, 0]))
+    self.assertEqual(score.sets_won, [1, 0])
+
+  def test_a_tie_break(self):
+    court = Court().games('010101010101')
+    self.assertEqual(court.score.tiebreak, 7)
+    self.assertEqual(court.score.serving, 0)
+    # One serve, then two each.
+    servers = []
+    for side in '01010101':
+      servers.append(court.score.serving)
+      court.points(side)
+    self.assertEqual(servers, [0, 1, 1, 0, 0, 1, 1, 0])
+    self.assertEqual(court.score.shown_points(), ['4', '4'])
+    court.points('0101')
+    self.assertEqual(court.score.shown_points(), ['6', '6'])
+    self.assertIsNone(court.score.big_point())
+    self.assertEqual(court.points('1').score.big_point(), ('set', 1, 1))
+    score = court.points('1').score
+    self.assertEqual((score.sets[0]['games'], score.sets[0]['tiebreak']), ([6, 7], [6, 8]))
+    # Whoever received first in the tie-break serves the next set.
+    self.assertEqual(score.serving, 1)
+
+  def test_a_super_tie_break_is_the_last_set(self):
+    court = Court().games('000000')
+    self.assertEqual(court.tap(SUPER), 'no-super')
+    court.games('111111')
+    self.assertTrue(court.score.can_super)
+    court.tap(SUPER)
+    # The break after the set goes on.
+    self.assertEqual(court.score.pause['kind'], 'set')
+    self.assertEqual((court.score.tiebreak, court.score.can_super), (10, False))
+    score = court.points('0' * 9).score
+    self.assertEqual(score.big_point(), ('match', 0, 9))
+    score = court.points('0').score
+    self.assertEqual((score.winner, score.sets_won), (0, [2, 1]))
+    self.assertEqual(live_score.set_result(score.sets[-1], 1), (0, 10))
+
+  def test_one_more_set(self):
+    court = Court().games('0' * 12)
+    self.assertTrue(court.score.can_go_on)
+    court.tap(MORE)
+    self.assertIsNone(court.score.winner)
+    self.assertEqual(court.score.pause['kind'], 'set')
+    score = court.games('0' * 6).score
+    self.assertEqual((score.winner, score.sets_won, score.can_go_on), (0, [3, 0], False))
+    self.assertEqual(court.tap(MORE), 'no-more')
+
+  def test_a_score_by_hand(self):
+    court = Court().games('00').points('01')
+    fix = {'sets': [[6, 4], [3, 2]], 'points': [2, 1], 'server': 1}
+    self.assertIsNone(court.tap(FIX, **fix))
+    score = court.score
+    self.assertEqual((score.sets[0]['games'], score.games), ([6, 4], [3, 2]))
+    self.assertEqual((score.shown_points(), score.serving), (['30', '15'], 1))
+    # A set that is finished by hand opens the next one.
+    court.tap(FIX, sets=[[6, 4], [3, 6]], server=0)
+    self.assertEqual((court.score.sets_won, court.score.games), ([1, 1], [0, 0]))
+    for sets in ([], [[6, 5], [0, 0]], [[7, 3]], [[9, 9]], [[6, 0], [6, 0], [1, 0]], [[3, -1]]):
+      self.assertEqual(court.tap(FIX, sets=sets, server=0), 'score', sets)
+    self.assertEqual(court.tap(FIX, sets=[[0, 0]], points=[4, 2], server=0), 'score')
+
+
+class ServeTest(unittest.TestCase):
+  def test_the_serve_changes_with_the_game(self):
+    court = Court(server=1)
+    self.assertEqual([court.games('0').score.serving for _game in range(4)], [0, 1, 0, 1])
+
+  def test_who_serves_can_be_put_right(self):
+    court = Court().points('0')
+    court.tap(SERVE, side=1)
+    self.assertEqual(court.score.serving, 1)
+    self.assertEqual(court.score.shown_points(), ['15', '0'])
+    self.assertEqual(court.score.book[-1]['server'], 1)
+    court = Court().games('01' * 6).points('01')
+    self.assertEqual(court.score.serving, 1)
+    court.tap(SERVE, side=0)
+    self.assertEqual(court.score.serving, 0)
+
+  def test_faults(self):
+    court = Court()
+    court.tap(FAULT, chair=True)
+    self.assertEqual(court.score.faults, 1)
+    self.assertEqual(court.score.points, [0, 0])
+    court.tap(FAULT, chair=True)
+    self.assertEqual((court.score.faults, court.score.points), (0, [0, 1]))
+    court.tap(FAULT, chair=True)
+    court.points('0')
+    court.points('0', ace=True)
+    # An ace belongs to the server.
+    court.points('1', ace=True)
+    count = court.score.count
+    self.assertEqual((count['doubles'], count['aces']), ([1, 0], [1, 0]))
+    self.assertEqual((count['served'], count['first']), ([4, 0], [2, 0]))
+    self.assertEqual((count['first_won'], count['second_won']), ([1, 0], [1, 0]))
+
+  def test_out_of_time(self):
+    court = Court()
+    court.tap(LATE)
+    self.assertEqual((court.score.faults, court.score.points), (0, [0, 0]))
+    self.assertEqual(court.call(), 'Time violation. Warning, Ace.')
+    court.tap(LATE)
+    self.assertEqual(court.score.faults, 1)
+    self.assertEqual(court.call(), 'Time violation. Fault, Ace.')
+    court.tap(LATE)
+    self.assertEqual(court.score.points, [0, 1])
+    self.assertEqual(court.call(), 'Double fault. Love–fifteen.')
+
+  def test_the_court_the_point_starts_from(self):
+    court = Court()
+    self.assertFalse(court.score.ad_court)
+    self.assertTrue(court.points('0').score.ad_court)
+    self.assertFalse(court.points('1').score.ad_court)
+
+
+class EndsTest(unittest.TestCase):
+  def test_after_the_odd_games(self):
+    court = Court()
+    lefts = [court.games('0' if game % 2 else '1').score.left for game in range(6)]
+    self.assertEqual(lefts, [1, 1, 0, 0, 1, 1])
+
+  def test_after_a_set(self):
+    # 6-1 is seven games: they change. 6-2 is eight: only after the next game.
+    court = Court().games('1000000')
+    self.assertEqual((court.score.left, court.score.turned), (0, True))
+    court = Court().games('11000000')
+    self.assertEqual((court.score.left, court.score.turned), (0, False))
+    self.assertEqual(court.score.pause['kind'], 'set')
+    self.assertEqual(court.games('0').score.left, 1)
+
+  def test_every_six_points_of_a_tie_break(self):
+    court = Court().games('01' * 6)
+    before = court.score.left
+    court.points('01010')
+    self.assertEqual(court.score.left, before)
+    court.points('1')
+    self.assertEqual((court.score.left, court.score.turned), (1 - before, True))
+    self.assertIsNone(court.score.pause)
+    # 7-5 is twelve points: they change once, for the set.
+    court.points('01010')
+    self.assertEqual(court.score.left, 1 - before)
+    court = Court().games('01' * 6).points('010101010100')
+    self.assertEqual(court.score.sets[0]['tiebreak'], [7, 5])
+    self.assertEqual(court.score.left, before)
+
+  def test_turned_by_hand(self):
+    court = Court().games('0')
+    court.tap(ENDS)
+    self.assertEqual(court.score.left, 0)
+    # The break goes on.
+    self.assertTrue(court.score.pause)
+    self.assertEqual(Court(server=None).score.left, 0)
+
+
+class ClockTest(unittest.TestCase):
+  def test_the_breaks(self):
+    court = Court().games('0')
+    pause = court.score.pause
+    self.assertEqual((pause['kind'], pause['seconds']), (ENDS, live_score.CHANGEOVER))
+    later = court.now + timedelta(seconds=20)
+    self.assertEqual(live_score.break_left(court.score, later), 40)
+    self.assertEqual(live_score.break_left(court.score, later + timedelta(minutes=5)), 0)
+    # No rest between the games they don't change ends after.
+    self.assertIsNone(court.games('0').score.pause)
+    self.assertIsNone(live_score.break_left(court.score, later))
+    pause = court.games('0000').score.pause
+    self.assertEqual((pause['kind'], pause['seconds']), ('set', live_score.SET_BREAK))
+    self.assertIsNone(court.points('0').score.pause)
+
+  def test_the_serve_clock_needs_a_chair(self):
+    court = Court().points('0')
+    self.assertIsNone(court.score.clock_from)
+    court.points('0', chair=True)
+    self.assertEqual(court.score.clock_from, court.now)
+    court.tap(PLAY)
+    self.assertIsNone(court.score.clock_from)
+    # After a break it starts when the break is over.
+    court.points('00', chair=True)
+    minute = timedelta(seconds=live_score.CHANGEOVER)
+    self.assertEqual(court.score.clock_from, court.now + minute)
+
+  def test_rallies_and_sets_are_timed(self):
+    court = Court()
+    court.tap(PLAY)
+    court.tap(POINT, seconds=42, side=0)
+    self.assertEqual(court.score.longest_rally, 42)
+    court.tap(PLAY)
+    court.tap(FAULT)
+    court.tap(POINT, seconds=90, side=0)
+    self.assertEqual(court.score.longest_rally, 42)
+    court.games('000000')
+    self.assertEqual(court.score.sets[0]['seconds'], 10 + 42 + 10 + 10 + 90 + 60)
+    self.assertEqual(live_score.seconds_played(court.score, court.now), 222)
+    self.assertEqual(live_score.seconds_played(Court(server=None).score, court.now), 0)
+
+
+class UndoTest(unittest.TestCase):
+  def test_the_last_tap_goes(self):
+    court = Court().points('000')
+    court.tap(PLAY)
+    court.points('0')
+    self.assertEqual(court.score.games, [1, 0])
+    self.assertTrue(live_score.undo(court.actions))
+    self.assertEqual((court.score.games, court.score.points), ([0, 0], [3, 0]))
+    # The ball that was in play goes with the point before it.
+    self.assertTrue(live_score.undo(court.actions))
+    self.assertEqual(court.score.points, [2, 0])
+    for _tap in range(3):
+      self.assertTrue(live_score.undo(court.actions))
+    self.assertIsNone(court.score.started)
+    self.assertFalse(live_score.undo(court.actions))
+
+
+class NumbersTest(unittest.TestCase):
+  def rows(self, score):
+    return dict(
+      (key, (value, of)) for _group, rows in live_score.stats(score) for key, value, of in rows
+    )
+
+  def test_only_what_was_kept(self):
+    self.assertEqual(live_score.stats(Court().score), [])
+    rows = self.rows(Court().games('0011').score)
+    self.assertEqual(sorted(rows), ['games_won', 'held', 'row_games'])
+    self.assertEqual(rows['held'], ([1, 1], [2, 2]))
+    rows = self.rows(Court().points('01').score)
+    self.assertNotIn('first_in', rows)
+    self.assertEqual(rows['points_won'], ([1, 1], [2, 2]))
+
+  def test_breaks_are_saved_and_won(self):
+    court = Court().points('111' + '00' + '1')
+    rows = self.rows(court.score)
+    self.assertEqual(rows['break_won'], ([0, 1], [0, 3]))
+    self.assertEqual(rows['break_saved'], ([2, 0], [3, 0]))
+    self.assertEqual(rows['return_won'], ([0, 4], [0, 6]))
+    self.assertEqual(rows['row_points'], ([2, 3], None))
+
+  def test_set_by_set(self):
+    court = Court().games('0' * 6).points('1111')
+    self.assertEqual(
+      dict(live_score.stats(court.score, 0))['points'], [('games_won', [6, 0], None)]
+    )
+    second = dict(
+      (key, value) for _group, rows in live_score.stats(court.score, 1) for key, value, _of in rows
+    )
+    self.assertEqual((second['points_won'], second['games_won']), ([0, 4], [0, 1]))
+    whole = self.rows(court.score)
+    self.assertEqual((whole['points_won'][0], whole['games_won'][0]), ([0, 4], [6, 1]))
+
+  def test_tie_breaks_point_by_point(self):
+    court = Court().games('01' * 6).points('0010000')
+    self.assertEqual(live_score.tie_breaks(court.score), [(0, [0, 0, 1, 0, 0, 0, 0], [6, 1])])
+    court.points('0')
+    self.assertEqual(live_score.tie_breaks(court.score), [(0, [0, 0, 1, 0, 0, 0, 0, 0], [7, 1])])
+
+  def test_the_chances(self):
+    self.assertAlmostEqual(live_score.point_chance(0.5), 0.5, places=4)
+    for chance in (0.1, 0.35, 0.8):
+      point = live_score.point_chance(chance)
+      self.assertAlmostEqual(live_score.games_chance(point, 0, 0), chance, places=3)
+    score = live_score.replay(Court().games('0' * 12).actions, chance=0.5)
+    self.assertEqual(score.line[-1], 1.0)
+    self.assertEqual(sorted(score.line), score.line)
+    self.assertEqual(score.marks, [6, 12])
+    self.assertAlmostEqual(score.line[0], 0.5, places=3)
+    self.assertGreater(score.line[1], 0.5)
+    self.assertLess(live_score.replay(Court().points('1').actions, chance=0.5).line[-1], 0.5)
+
+
+class UmpireTest(unittest.TestCase):
+  def test_calls(self):
+    court = Court()
+    self.assertEqual(court.call(), 'First set. Ace to serve. Play.')
+    for side, call in [
+      ('0', 'Fifteen–love.'),
+      ('1', 'Fifteen all.'),
+      ('1', 'Fifteen–thirty.'),
+      ('0', 'Thirty all.'),
+      ('0', 'Forty–thirty.'),
+      ('1', 'Deuce.'),
+      ('1', 'Advantage, Love.'),
+      ('1', 'Game, Love. Love leads, one game to love, first set.'),
+    ]:
+      self.assertEqual(court.points(side).call(), call)
+    # The server's points come first.
+    self.assertEqual(court.points('0').call(), 'Love–fifteen.')
+    court.tap(FAULT)
+    self.assertEqual(court.call(), 'Fault.')
+
+  def test_games_sets_and_the_match(self):
+    court = Court()
+    for side, call in [
+      ('0', 'Game, Ace. Ace leads, one game to love, first set.'),
+      ('1', 'Game, Love. One games all, first set.'),
+    ]:
+      self.assertEqual(court.games(side).call(), call)
+    court.games('0101010101')
+    self.assertEqual(court.call(), 'Game, Love. Six games all. Tie-break.')
+    self.assertEqual(court.points('1').call(), 'One–zero, Love.')
+    self.assertEqual(court.points('0').call(), 'One all.')
+    court.points('000000')
+    self.assertEqual(court.call(), 'Game and first set, Ace, seven games to six.')
+    court.games('1111110')
+    self.assertEqual(court.call(), 'Game, Ace. Ace leads, one game to love, third set.')
+    court.games('00000')
+    self.assertEqual(court.call(), 'Game, set and match, Ace. 7–6, 0–6, 6–0.')
+
+
+class WholeMatchTest(unittest.TestCase):
+  def test_a_match_that_plays_itself(self):
+    for seed in range(60):
+      actions = live_demo.play(NOW, chance=random.Random(seed).uniform(0.2, 0.8), seed=seed)
+      score = live_score.replay(actions, chance=0.5)
+      count = score.count
+      with self.subTest(seed=seed):
+        self.assertEqual(max(score.sets_won), 2)
+        self.assertEqual(score.line[-1], float(score.winner == 0))
+        self.assertTrue(all(live_score.set_winner(one['games']) is not None for one in score.sets))
+        self.assertEqual(sum(count['points']), sum(len(game['points']) for game in score.book))
+        self.assertEqual(sum(count['points']), sum(count['served']))
+        self.assertEqual(sum(count['first'] + count['second']), sum(count['served']))
+        self.assertEqual(sum(count['match_taken']), 1)
+        games = [game for game in score.book if not game['tiebreak']]
+        self.assertEqual(sum(game['broke'] for game in games), sum(count['broke']))
+        self.assertEqual(count['broke'], count['break_taken'])
+        servers = [game['server'] for game in score.book]
+        self.assertTrue(all(a != b for a, b in zip(servers, servers[1:])))
+        played = live_score.seconds_played(score, None, ended=score.at)
+        self.assertEqual(played, sum(one['seconds'] for one in score.sets))
+        self.assertTrue(live_score.call(score, NAMES).startswith('Game, set and match'))
+
+  def test_the_future_hasnt_happened(self):
+    actions = live_demo.good_match(NOW)
+    score = live_score.replay(actions)
+    self.assertEqual(len(score.sets), 3)
+    half = live_score.replay(actions, now=NOW + (score.at - NOW) / 2)
+    self.assertIsNone(half.winner)
+    self.assertIsNone(live_score.replay(actions, now=NOW - timedelta(seconds=1)).started)
+
+
+if __name__ == '__main__':
+  unittest.main()

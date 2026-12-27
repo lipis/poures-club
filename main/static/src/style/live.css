@@ -1,0 +1,972 @@
+/* A live match as a broadcast (templates/live/): the screen with its scoreboard, the
+   panels under it, the ticket of a fan and the list of the matches. */
+
+.live-screen {
+  position: relative;
+  overflow: hidden;
+  container-type: inline-size;
+  border-radius: 18px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+}
+.live-stage {
+  height: min(56.25cqw, calc(100dvh - var(--topbar-height) - 40px));
+  min-height: 300px;
+  @media (--phone) {
+    height: 92cqw;
+  }
+}
+.live {
+  margin-top: 16px;
+  @media (--phone) {
+    margin-top: 0;
+    .live-screen {
+      margin-inline: calc(50% - 50vw);
+      border-radius: 0;
+    }
+  }
+}
+
+/* LIVE and the eyes on it. */
+.live-corner {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  gap: 8px;
+  font-size: clamp(12px, 1.25cqw, 20px);
+  font-weight: 800;
+  > span {
+    display: flex;
+    align-items: center;
+    gap: 0.45em;
+    padding: 0.35em 0.7em;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--oc-gray-9) 78%, transparent);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (--phone) {
+    top: 10px;
+    right: 10px;
+  }
+}
+.live-corner .live-on {
+  background: var(--oc-red-8);
+  letter-spacing: 0.05em;
+  i {
+    width: 0.6em;
+    height: 0.6em;
+    border-radius: 0.2em;
+    background: var(--oc-white);
+    animation: live-blink 1.6s ease-in-out infinite;
+  }
+  &.is-off {
+    background: var(--oc-gray-7);
+  }
+}
+
+/* The scoreboard ----------------------------------------------------------- */
+.lb {
+  --cell: 2.3em;
+  position: relative;
+  padding: 10px 14px 12px;
+  font-family: var(--font-family-display);
+  font-size: 19px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.lb-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px 7px;
+  color: var(--oc-gray-4);
+  font-size: 0.68em;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.lb-event {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  height: 2.5em;
+  padding-left: 0.5em;
+  background: color-mix(in srgb, var(--oc-white) 8%, transparent);
+  border-left: 0.25em solid var(--side-0);
+  transition: opacity 0.4s;
+  & + & {
+    margin-top: 3px;
+    border-left-color: var(--side-1);
+  }
+  &.is-lost {
+    opacity: 0.6;
+  }
+}
+.lb-face {
+  width: 1.8em;
+  height: 1.8em;
+  border-radius: 24%;
+  object-fit: cover;
+}
+.lb-flag {
+  flex: none;
+  border-radius: 2px;
+  font-size: 0.85em;
+}
+/* On a phone the flag sits on the corner of the face, so that the name fits. */
+@media (--phone) {
+  .live-screen .lb {
+    --cell: 2.05em;
+  }
+  :is(.live-screen, .ll-tv) .lb-flag {
+    align-self: flex-end;
+    margin: 0 -0.1em 0.45em -1.55em;
+    outline: 2px solid var(--oc-gray-8);
+    font-size: 0.68em;
+  }
+}
+.lb-name {
+  flex: 1 1 0;
+  min-width: 0;
+  container-type: inline-size;
+  text-transform: uppercase;
+  white-space: nowrap;
+  > span {
+    display: block;
+    overflow: hidden;
+    font-size: clamp(0.5em, 100cqw / (var(--letters) * 0.74), 1em);
+    text-overflow: ellipsis;
+  }
+}
+/* A ball for whoever serves. */
+.lb-serve {
+  position: relative;
+  flex: none;
+  width: 0.62em;
+  height: 0.62em;
+  margin-right: 0.3em;
+  .is-serving & {
+    border-radius: 50%;
+    background: var(--oc-lime-4);
+    box-shadow: 0 0 0.5em color-mix(in srgb, var(--oc-lime-4) 60%, transparent);
+  }
+}
+.lb-set,
+.lb-points {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--cell) * 0.78);
+  height: 100%;
+  @media (--phone) {
+    width: calc(var(--cell) * 0.68);
+  }
+}
+.lb-set {
+  color: var(--oc-gray-5);
+  sup {
+    top: -0.55em;
+    font-size: 0.52em;
+  }
+  &.is-taken {
+    color: var(--oc-white);
+  }
+  &.is-now {
+    background: color-mix(in srgb, var(--oc-white) 12%, transparent);
+    color: var(--oc-white);
+  }
+}
+.lb-points {
+  width: var(--cell);
+  font-size: 1em;
+  background: var(--oc-lime-4);
+  color: var(--oc-gray-9);
+  .has-big & {
+    background: var(--oc-yellow-4);
+  }
+}
+.lb-tick {
+  background: none;
+  color: var(--oc-lime-4);
+}
+.lb-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 2em;
+  margin-top: 7px;
+}
+.lb-tag {
+  padding: 0.4em 0.75em;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--oc-white) 14%, transparent);
+  font-size: 0.8em;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  &.is-break {
+    background: var(--oc-orange-6);
+    color: var(--oc-gray-9);
+  }
+  &.is-set {
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+  }
+  &.is-match {
+    background: var(--oc-red-7);
+    animation: live-blink 1.1s ease-in-out infinite;
+  }
+  &.is-over {
+    background: var(--oc-lime-4);
+    color: var(--oc-gray-9);
+  }
+  &.is-news {
+    animation: live-news 4s both;
+  }
+}
+@keyframes live-news {
+  0% {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  8%,
+  85% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.lb-count {
+  min-width: 2.6em;
+  padding: 0.3em 0.55em;
+  border-radius: 7px;
+  background:
+    linear-gradient(var(--oc-teal-7), var(--oc-teal-7)) 0 0 / calc(var(--left, 1) * 100%) 100% no-repeat,
+    color-mix(in srgb, var(--oc-white) 12%, transparent);
+  text-align: center;
+  &.is-last {
+    --bar: var(--oc-red-7);
+    background:
+      linear-gradient(var(--oc-red-7), var(--oc-red-7)) 0 0 / calc(var(--left, 1) * 100%) 100% no-repeat,
+      color-mix(in srgb, var(--oc-white) 12%, transparent);
+  }
+  &.is-out {
+    background: var(--oc-red-8);
+  }
+}
+
+/* Over the stand, from a tablet up, where it hides nobody who plays. */
+@media (--tablet-up) {
+  .live-screen .lb {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    width: 27cqw;
+    padding: 0.55em 0.65em 0.6em;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--oc-gray-9) 92%, transparent);
+    font-size: clamp(14px, 1.5cqw, 27px);
+    &.has-three {
+      width: 31cqw;
+    }
+  }
+  .live-screen .lb-strip {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    margin: 0;
+  }
+  .live-screen .lb-face {
+    display: none;
+  }
+  .live-screen .lb-tag {
+    background-color: color-mix(in srgb, var(--oc-gray-9) 88%, transparent);
+    &.is-break {
+      background-color: var(--oc-orange-6);
+    }
+    &.is-set {
+      background-color: var(--oc-yellow-4);
+    }
+    &.is-match {
+      background-color: var(--oc-red-7);
+    }
+    &.is-over {
+      background-color: var(--oc-lime-4);
+    }
+  }
+  .live-screen .lb-count {
+    background-color: color-mix(in srgb, var(--oc-gray-9) 88%, transparent);
+  }
+}
+/* On the whole screen it is the board of the center court: the court on top, and under
+   it the two faces with huge numbers. --u is a hundredth of its height. The class is on
+   <html> (site/live.ts), because an iPhone has no real full screen for a page. */
+.live-code,
+.live-exit {
+  display: none;
+}
+.live-cinema {
+  overflow: hidden;
+  .live-screen {
+    --u: min(1vh, 0.62vw);
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+  }
+  .live-stage {
+    --s: min(100cqw / 900, 100cqh / 770);
+    --middle: 485;
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+  }
+  .live-exit {
+    display: flex;
+    align-items: center;
+    padding: 0.35em 0.6em;
+    border: 0;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--oc-gray-9) 78%, transparent);
+    color: var(--oc-white);
+  }
+  .live-corner {
+    font-size: max(13px, calc(var(--u) * 2.2));
+  }
+  .live-screen .lb {
+    --cell: 2.15em;
+    position: relative;
+    top: auto;
+    left: auto;
+    flex: none;
+    width: 100%;
+    padding: calc(var(--u) * 1.4) calc(var(--u) * 2.4) calc(var(--u) * 2.4);
+    border-radius: 0;
+    background: var(--oc-gray-9);
+    font-size: calc(var(--u) * 6.4);
+  }
+  .lb-top {
+    padding-bottom: calc(var(--u) * 1.2);
+    font-size: calc(var(--u) * 2.6);
+  }
+  .lb-clock {
+    font-size: 1.35em;
+  }
+  .live-screen .lb-row {
+    height: 2.15em;
+    + .lb-row {
+      margin-top: calc(var(--u) * 0.7);
+    }
+  }
+  .live-screen .lb-face {
+    display: block;
+    width: 1.85em;
+    height: 1.85em;
+  }
+  .live-screen .lb-flag {
+    align-self: flex-end;
+    margin: 0 -0.1em 0.35em -1.75em;
+    outline: 0.1em solid var(--oc-gray-8);
+    font-size: 0.6em;
+  }
+  .lb-set {
+    width: 1.5em;
+    + .lb-set {
+      margin-left: -0.3em;
+    }
+  }
+  .lb-points {
+    width: 2.5em;
+    font-size: 1.15em;
+  }
+  .live-screen .lb-strip {
+    position: absolute;
+    top: auto;
+    bottom: calc(100% + var(--u) * 2);
+    left: calc(var(--u) * 2.4);
+    font-size: calc(var(--u) * 4);
+  }
+  .ls {
+    font-size: clamp(11.5px, min(2.8cqh, 3.1cqw), 34px);
+  }
+  &:has(.live-code) .live-screen .lb {
+    padding-right: calc(var(--u) * 39);
+  }
+  .live-code {
+    position: absolute;
+    right: calc(var(--u) * 2.4);
+    bottom: calc(var(--u) * 2.4);
+    display: block;
+    width: calc(var(--u) * 34);
+    height: calc(var(--u) * 34);
+    border-radius: calc(var(--u) * 1.6);
+  }
+}
+@media (orientation: portrait) {
+  .live-cinema {
+    .live-screen {
+      --u: min(1vh, 1.05vw);
+    }
+    .live-screen .lb,
+    &:has(.live-code) .live-screen .lb {
+      --cell: 1.75em;
+      padding-right: calc(var(--u) * 2.4);
+      font-size: calc(var(--u) * 5.4);
+    }
+    &:has(.live-code) .live-screen {
+      padding-bottom: calc(var(--u) * 26);
+    }
+    .live-code {
+      right: calc(50% - var(--u) * 12);
+      width: calc(var(--u) * 24);
+      height: calc(var(--u) * 24);
+    }
+  }
+}
+
+/* Under the screen ----------------------------------------------------------- */
+.live-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+  .btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    border-radius: 11px;
+    font-weight: 700;
+  }
+  /* Two in a row on a phone, and an odd one out takes the whole row. */
+  @media (--phone) {
+    .btn {
+      flex: 1 1 calc(50% - 4px);
+      justify-content: center;
+      padding-inline: 8px;
+    }
+    .btn-primary {
+      flex-basis: 100%;
+    }
+  }
+}
+.live-panels {
+  --side-0: var(--oc-cyan-7);
+  --side-1: var(--oc-pink-6);
+  display: grid;
+  gap: 18px;
+  align-items: start;
+  margin: 18px 0 32px;
+  @media (--laptop-up) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: repeat(3, auto) 1fr;
+  }
+}
+.live-panel {
+  min-width: 0;
+  padding: 20px 22px 22px;
+  border-radius: var(--ui-radius);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+  h2 {
+    margin: 0 0 14px;
+    font-size: 20px;
+    text-align: left;
+  }
+  h3 {
+    margin: 20px 0 10px;
+    color: var(--ui-muted);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .lc {
+    --ink: var(--oc-gray-8);
+    --paper: var(--oc-white);
+    .lc-plot > svg {
+      height: 190px;
+    }
+  }
+  .ls-row {
+    margin-bottom: 13px;
+    font-size: 15px;
+  }
+  .ls-bar i {
+    height: 7px;
+  }
+  @media (--phone) {
+    padding: 18px 16px 20px;
+  }
+}
+.live-note {
+  margin: 14px 0 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+}
+
+/* The statistics: the match, or one of its sets. */
+.live-tabs {
+  display: flex;
+  gap: 3px;
+  margin-bottom: 14px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--oc-gray-2);
+  label {
+    flex: 1;
+    margin: 0;
+    cursor: pointer;
+  }
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+  span {
+    display: block;
+    padding: 8px 10px;
+    border-radius: 8px;
+    color: var(--ui-muted);
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+  }
+  input:checked + span {
+    background: var(--oc-white);
+    box-shadow: var(--ui-shadow);
+    color: var(--ui-text);
+  }
+  input:focus-visible + span {
+    outline: 2px solid var(--ui-accent);
+  }
+}
+.live-stats {
+  /* The other three stay next to it, packed at the top. */
+  @media (--laptop-up) {
+    grid-row: span 4;
+  }
+  .live-tab + .live-tab {
+    display: none;
+  }
+  &:has(input[value='1']:checked) .live-tab,
+  &:has(input[value='2']:checked) .live-tab,
+  &:has(input[value='3']:checked) .live-tab {
+    display: none;
+  }
+  &:has(input[value='1']:checked) #live-tab-1,
+  &:has(input[value='2']:checked) #live-tab-2,
+  &:has(input[value='3']:checked) #live-tab-3 {
+    display: block;
+  }
+}
+.live-tab-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 700;
+  span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    &:last-child {
+      flex-direction: row-reverse;
+    }
+  }
+  img {
+    width: 34px;
+    height: 34px;
+    border: 2px solid var(--side-0);
+    border-radius: 10px;
+    object-fit: cover;
+  }
+  span:last-child img {
+    border-color: var(--side-1);
+  }
+}
+
+/* The two of them before the match. */
+.live-pair {
+  display: grid;
+  grid-template-columns: minmax(82px, 1fr) auto minmax(82px, 1fr);
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.live-face {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  color: inherit;
+  img {
+    width: 76px;
+    height: 76px;
+    margin-bottom: 6px;
+    border: 3px solid var(--side-0);
+    border-radius: 21px;
+    object-fit: cover;
+  }
+  &:last-child img {
+    border-color: var(--side-1);
+  }
+  b {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  small {
+    color: var(--ui-muted);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}
+.live-met {
+  strong {
+    display: block;
+    font-family: var(--font-family-display);
+    font-size: clamp(27px, 9vw, 34px);
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  span {
+    color: var(--ui-muted);
+    font-size: 13px;
+  }
+}
+
+/* Point by point. */
+.live-book {
+  @media (--laptop-up) {
+    grid-column: 1 / -1;
+  }
+  h3 {
+    display: flex;
+    justify-content: space-between;
+  }
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 56px 130px minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    align-items: baseline;
+    padding: 9px 0;
+    border-top: 1px solid var(--ui-border);
+    @media (--phone) {
+      grid-template-columns: 48px minmax(0, 1fr) auto;
+    }
+  }
+}
+.live-games {
+  color: var(--ui-muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  .is-best {
+    color: var(--ui-text);
+    font-weight: 800;
+  }
+}
+.live-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  font-weight: 600;
+  em {
+    padding: 1px 7px;
+    border-radius: 6px;
+    background: var(--oc-orange-1);
+    color: var(--oc-orange-9);
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+  }
+}
+.lb-ball {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 4px;
+  background: var(--oc-lime-6);
+}
+.live-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  @media (--phone) {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  > span {
+    white-space: nowrap;
+  }
+  small {
+    color: var(--oc-teal-8);
+    font-size: 10.5px;
+    font-weight: 800;
+  }
+  .is-double small {
+    color: var(--oc-red-8);
+  }
+  .is-break,
+  .is-set,
+  .is-match {
+    color: var(--ui-text);
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: var(--oc-orange-5);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+  .is-set {
+    text-decoration-color: var(--oc-yellow-6);
+  }
+  .is-match {
+    text-decoration-color: var(--oc-red-6);
+  }
+}
+.live-odds {
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The people of the stand. */
+.live-count {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 0;
+  color: var(--ui-muted);
+  b {
+    margin-right: 2px;
+    color: var(--ui-text);
+    font-family: var(--font-family-display);
+    font-size: 26px;
+    font-weight: 800;
+  }
+}
+.live-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 10px 4px 4px;
+    border-radius: 9px;
+    background: var(--oc-gray-1);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  img {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    object-fit: cover;
+  }
+  .is-fan {
+    padding-left: 9px;
+    background: var(--oc-lime-1);
+    color: var(--oc-lime-9);
+  }
+}
+
+/* The ticket of a fan. */
+.live-ticket {
+  display: flex;
+  max-width: 560px;
+  margin: 16px 0 0;
+  border-radius: 14px;
+  background: var(--oc-white);
+  box-shadow: var(--ui-shadow);
+  &.is-new {
+    animation: live-tear 0.7s cubic-bezier(0.2, 1.4, 0.5, 1) both;
+  }
+}
+@keyframes live-tear {
+  from {
+    opacity: 0;
+    transform: translateY(24px) rotate(-3deg);
+  }
+}
+.lt-stub {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  width: 122px;
+  padding: 14px 10px;
+  border-radius: 14px 0 0 14px;
+  @media (--phone) {
+    width: 108px;
+  }
+  background: var(--oc-blue-7);
+  color: var(--oc-white);
+  text-align: center;
+  span {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+  b {
+    color: var(--oc-lime-4);
+    font-family: var(--font-family-display);
+    font-size: 42px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  /* Where it tears. */
+  &::after {
+    position: absolute;
+    inset: 6px -2px 6px auto;
+    width: 4px;
+    background: radial-gradient(var(--ui-bg) 2px, transparent 2.5px) 0 0 / 4px 11px;
+    content: '';
+  }
+}
+.lt-body {
+  min-width: 0;
+  padding: 14px 18px;
+  small {
+    color: var(--ui-muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  strong {
+    display: block;
+    font-family: var(--font-family-display);
+    font-size: 19px;
+    font-weight: 800;
+  }
+  p {
+    margin: 2px 0 0;
+    font-size: 14px;
+    text-wrap: pretty;
+  }
+  .btn {
+    max-width: 100%;
+    margin-top: 10px;
+    border-radius: 9px;
+    font-weight: 700;
+    white-space: normal;
+  }
+  @media (--phone) {
+    padding-inline: 15px 12px;
+  }
+}
+
+/* Come and watch: a poster with the QR code, for the screen of a phone. */
+.live-share {
+  --ct-in: var(--oc-blue-7);
+  --ct-out: var(--oc-blue-9);
+  width: min(390px, calc(100vw - 28px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: 22px;
+  background: var(--ct-in);
+  color: var(--oc-white);
+  text-align: center;
+  &[data-surface='clay'] {
+    --ct-in: var(--oc-orange-8);
+    --ct-out: var(--oc-orange-9);
+  }
+  &[data-surface='grass'] {
+    --ct-in: var(--oc-green-8);
+    --ct-out: var(--oc-green-9);
+  }
+  &::backdrop {
+    background: color-mix(in srgb, var(--oc-black) 62%, transparent);
+  }
+}
+.lt-card {
+  margin: 14px 14px 0;
+  padding: 16px 16px 18px;
+  border: 3px solid var(--oc-white);
+  img {
+    display: block;
+    width: min(100%, 44dvh);
+    aspect-ratio: 1;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 16px;
+  }
+}
+.lt-card-top,
+.lt-card-foot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.lt-card-names {
+  margin: 10px 0 14px;
+  font-family: var(--font-family-display);
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-wrap: balance;
+  i {
+    color: var(--oc-lime-4);
+    font-style: normal;
+  }
+}
+.lt-card-line {
+  margin: 14px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.lt-card-link {
+  margin: 0 0 12px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  opacity: 0.85;
+}
+.live-share-actions {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 8px;
+  padding: 14px;
+  .btn {
+    min-height: 46px;
+    border-color: transparent;
+    border-radius: 12px;
+    font-weight: 700;
+  }
+  .btn-primary {
+    background: var(--oc-lime-4);
+    color: var(--oc-gray-9);
+  }
+}

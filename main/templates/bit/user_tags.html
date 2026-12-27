@@ -18,7 +18,10 @@
 ## Found half of the easter eggs (eggs.py): only they see it, it's the way into the
 ## hidden page.
 # set egg_tag = eggs_opened(user_db) and user_db.key and current_user.id == user_db.key.id() and eggs_on()
-# if egg_tag or founder_tag or mentor_tag or user_db.prospect or godfather_tag or club_tags or owned_clubs
+## They came to watch a live match, and they aren't in the Tennis club: a fan, with
+## the number of their ticket (live_store.py).
+# set fan_tag = user_db.fan and not user_db.is_player
+# if fan_tag or egg_tag or founder_tag or mentor_tag or user_db.prospect or godfather_tag or club_tags or owned_clubs
   # set history_url = url_for('history')
   # set club_links = {'tennis': history_url + '#tennis', 'chess': url_for('club_chess'), 'agents': url_for('club_agents'), 'warcraft3': url_for('club_warcraft'), 'marathon': url_for('club_marathon'), 'cycling': url_for('club_cycling'), 'poker': url_for('club_poker')}
   <ul class="user-tags {{tags_class}}">
@@ -43,6 +46,9 @@
     # for key, icon, name in owned_clubs
       <li class="tag-owner"><a href="{{club_links.get(key, url_for('clubs'))}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}{{tag_elo(elos, key)}} <span class="tag-owner-word"><span class="bi bi-lightning-charge-fill"></span> {{captain_title(key)}}</span></a></li>
     # endfor
+    # if fan_tag
+      <li class="tag-fan"><a href="{{url_for('live_home')}}"><span class="bi bi-ticket-perforated"></span> Tennis fan No. {{user_db.fan}}</a></li>
+    # endif
     # for key, icon, name in club_tags if key not in owned_keys
       <li><a href="{{club_links.get(key, url_for('clubs'))}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}{{tag_elo(elos, key)}}</a></li>
     # endfor

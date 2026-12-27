@@ -32,12 +32,13 @@
     </p>
     # else
     <p class="footer-links">
-      ## A member whose clubs are not tennis gets no bets, Slam or Race here,
+      ## A member whose clubs are not tennis gets no bets, live matches, Slam or Race here,
       ## an admin neither (control/club_home.py).
       # if not club_home_tab()
         # if show_bets()
         <a href="{{url_for('bets_page')}}"><span class="bi bi-fw bi-fork-knife"></span> {{_('Στοιχήματα')}}</a>
         # endif
+        <a href="{{url_for('live_home')}}"><span class="bi bi-fw bi-broadcast"></span> Live</a>
         <a href="{{url_for('slam_list')}}"><span class="bi bi-fw bi-diagram-3"></span> Slam</a>
         <a href="{{url_for('race')}}"><span class="bi bi-fw bi-flag"></span> Race</a>
       # endif

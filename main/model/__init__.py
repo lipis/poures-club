@@ -7,6 +7,9 @@ from .user import User
 from .match import Match
 from .match_photo import MatchImage
 from .match_photo import MatchPhoto
+from .live_match import LiveMatch
+from .live_match import LiveCrowd
+from .live_match import Fan
 from .day import Day
 from .elo import Elo
 from .user_photo import UserPhoto

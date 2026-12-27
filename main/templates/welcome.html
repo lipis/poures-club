@@ -10,6 +10,18 @@
     # include 'bit/bet_card.html'
   # endif
   # set nudge_missing = profile_nudge(nudge_db)
+  ## A match is on: its scoreboard comes first, for everybody.
+  # set live = live_now()
+  # if live
+    # import 'live/board.html' as live_board
+    <a class="ll-tv home-live" href="{{live.url}}" data-surface="{{live.live_db.surface}}" data-live-tv="{{url_for('live_tv', ref=live.live_db.ref)}}">
+      {{live_board.board(live)}}
+      <span class="home-live-in">
+        <span class="live-on"><i></i> LIVE</span>
+        <span class="home-live-go">{{_('Κράτα το σκορ') if live.mine else _('Μπες στην κερκίδα')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></span>
+      </span>
+    </a>
+  # endif
   # if me_db
     <section class="home-me">
       <a class="home-me-who" href="{{url_for('player_profile', username=me_db.username)}}">
@@ -43,9 +55,12 @@
         </span>
       </a>
       # if player_dbs|length > 1
-        <a class="btn btn-primary btn-lg home-log" href="{{url_for('match_submit')}}">
-          <span class="bi bi-plus-lg"></span> {{_('Καταγραφή αγώνα')}}
-        </a>
+        <span class="home-play">
+          <a class="btn btn-primary btn-lg home-log" href="{{url_for('match_submit')}}">
+            <span class="bi bi-plus-lg"></span> {{_('Καταγραφή αγώνα')}}
+          </a>
+          <a class="btn btn-default btn-lg home-go-live" href="{{url_for('live_new')}}" title="{{_('Ξεκίνα έναν αγώνα')}}"><i class="live-dot" aria-hidden="true"></i> Live</a>
+        </span>
       # endif
     </section>
   # endif

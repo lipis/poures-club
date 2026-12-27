@@ -584,6 +584,85 @@ def club_match(match_key):
     send(user_db, title, body, url, tag='club-match-%s' % match_db.key.id())
 
 
+def tell_of_live(live_key, find, text, url):
+  """The members that find(live_db) names hear something about a live match that is
+  still on: text(live_db) in their language, and url(ref) opens."""
+  import club_notify
+
+  club_notify.ensure_config()
+  live_db = live_key.get()
+  if not live_db or live_db.status != 'on':
+    return
+  player_dbs = ndb.get_multi(live_db.player_keys)
+  if not all(player_dbs):
+    return
+  for user_db in ndb.get_multi(find(live_db)):
+    if not user_db or not user_db.active:
+      continue
+    with in_lang(user_db):
+      title = 'LIVE: %s – %s' % tuple(player_db.nickname for player_db in player_dbs)
+      body, where = text(live_db), url(live_db.ref)
+    send(user_db, title, body, where, tag='live-chair-%s' % live_db.ref, ttl=1800)
+
+
+def live_opened(live_key):
+  """Somebody else keeps the score of their match: one of the two can make them the
+  umpire with one tap (live_store.appoint())."""
+
+  def text(live_db):
+    opener_db = live_db.user_key.get()
+    return i18n.gettext(
+      '{name} κρατάει το σκορ του αγώνα σας. Να γίνει διαιτητής;',
+      name=opener_db.nickname if opener_db else '',
+    )
+
+  tell_of_live(
+    live_key,
+    lambda live_db: live_db.player_keys,
+    text,
+    lambda ref: flask.url_for('live_chair', ref=ref) + '#pad-umpire',
+  )
+
+
+def live_umpire(live_key):
+  """One of the two players has put them in the umpire's chair."""
+  tell_of_live(
+    live_key,
+    lambda live_db: [live_db.umpire_key] if live_db.umpire_key else [],
+    lambda live_db: i18n.gettext('Σε έβαλαν διαιτητή. Η καρέκλα σε περιμένει.'),
+    lambda ref: flask.url_for('live_chair', ref=ref),
+  )
+
+
+def live_match(live_key):
+  """A match is being played right now (live_store.tell_if_on()): every member with a
+  device on can go and watch it. Those who are in it know. When it ends, the
+  notification with the result (club_match) comes on its own."""
+  import club_notify
+  import live_score
+
+  club_notify.ensure_config()
+  live_db = live_key.get()
+  if not live_db or live_db.status != 'on':
+    return
+  keys = on_keys() - {*live_db.player_keys, live_db.user_key, live_db.umpire_key}
+  fans = [u for u in ndb.get_multi(list(keys)) if u and u.active]
+  player_dbs = ndb.get_multi(live_db.player_keys)
+  if not fans or not all(player_dbs):
+    return
+  score = live_score.replay(live_db.actions)
+  sets = [live_score.set_result(one, 0) for one in score.sets] + [score.games]
+  for user_db in fans:
+    with in_lang(user_db):
+      title = 'LIVE: %s – %s' % tuple(player_db.nickname for player_db in player_dbs)
+      body = '%s · %s' % (
+        ', '.join('%d–%d' % tuple(games) for games in sets),
+        i18n.gettext('Μπες στην κερκίδα'),
+      )
+      url = flask.url_for('live_watch', ref=live_db.ref)
+    send(user_db, title, body, url, tag='live-%s' % live_db.ref, ttl=1800)
+
+
 ###############################################################################
 # A club's meetings (meetings.py), to the club's members only
 ###############################################################################
