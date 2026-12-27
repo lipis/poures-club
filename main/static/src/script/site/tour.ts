@@ -318,7 +318,9 @@ export const initTour = (): void => {
       stopCountdown();
     }
     // Trying a race on, or playing with a toy: time to look at it.
-    if (target.closest('[data-tour-race], [data-tour-try]')) startCountdown();
+    if (target.closest('[data-tour-race], [data-tour-try], .road-toy')) {
+      startCountdown();
+    }
     // Buttons and links do their own thing, and so does the top row.
     const holding = event.timeStamp - pressedAt > HOLD_MS;
     if (swiped || holding || target.closest('a, button, .tour-top')) return;

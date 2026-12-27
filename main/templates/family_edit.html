@@ -14,9 +14,11 @@
         <a class="btn btn-default" href="{{url_for('family_letter', person_id=person.id)}}"><span class="bi bi-envelope-heart" aria-hidden="true"></span> {{_('Στείλε πρόσκληση')}}</a>
       # endif
     </form>
-    <form method="POST" action="{{url_for('family_remove', person_id=person.id)}}">
-      {{undo_form().csrf_token}}
-      <button class="btn btn-link family-remove">{{_('Βγάλε από την οικογένεια')}}</button>
-    </form>
+    # if me.is_keeper
+      <form method="POST" action="{{url_for('family_remove', person_id=person.id)}}">
+        {{undo_form().csrf_token}}
+        <button class="btn btn-link family-remove">{{_('Βγάλε από την οικογένεια')}}</button>
+      </form>
+    # endif
   </section>
 # endblock

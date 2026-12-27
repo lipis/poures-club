@@ -1,18 +1,18 @@
 # extends 'base.html'
 # import 'macro/family.html' as fam with context
 
-## The desk of the keeper (control/family.py): somebody's letter as they will read
-## it, with room for a line, and the two ways it goes. The line is kept as it is
-## written (site/family-letter.ts). On top is whoever hasn't come in yet, to go
+## The desk (control/family.py): somebody's letter as they will read it, with room for
+## a line, and the two ways it goes. The line is kept as it is written
+## (site/family-letter.ts). On top is whoever hasn't come in yet, for the keeper to go
 ## through one after the other, the small ones last: a pen on those with a line in
-## their letter, a tick on those who have been sent theirs.
+## their letter, a tick on those who have been sent theirs. A parent has their kids.
 
 # block content
   <div class="family-room family-desk" data-look="{{look}}">
     <header>
       <a class="room-back" href="{{url_for('family')}}"><span class="bi bi-arrow-left" aria-hidden="true"></span> {{_('Η οικογένεια')}}</a>
       <a class="family-edit desk-look" href="{{invitation_url}}" title="{{_('Δες πώς ανοίγει')}}" aria-label="{{_('Δες πώς ανοίγει')}}"><span class="bi bi-eye"></span></a>
-      <a class="family-edit" href="{{url_for('family_edit', person_id=person.id)}}" title="{{_('Διόρθωση')}}" aria-label="{{_('Διόρθωση')}}: {{person.nickname}}"><span class="bi bi-pencil"></span></a>
+      {{fam.pencil(person)}}
     </header>
     # if letters|length > 1
       <nav class="desk-faces" aria-label="{{_('Προσκλήσεις')}}">

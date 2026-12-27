@@ -8,6 +8,15 @@
 # endmacro
 
 
+## To what is written on somebody's card. The rest of a member is on their own profile, so
+## for their parents nothing of it is here.
+# macro pencil(person)
+  # if me.is_keeper or not person.user_db
+    <a class="family-edit" href="{{url_for('family_edit', person_id=person.id)}}" title="{{_('Διόρθωση')}}" aria-label="{{_('Διόρθωση')}}: {{person.nickname}}"><span class="bi bi-pencil"></span></a>
+  # endif
+# endmacro
+
+
 ## What they are to whoever is looking (kin.seen_by).
 # macro relation(person, seen)
   # if person.id == me.id
@@ -65,13 +74,38 @@
 # endmacro
 
 
-## How far a small one is on the way there. A tap on them plays the next note of
-## their song, and on a birthday they all play the same one (site/family-toys.ts).
-# macro road(toy, clock)
-  <div class="family-road" data-song="{{'birthday' if clock.reached and clock.mark.is_birthday else toy.look}}" style="--share: {{'%.3f' % clock.share}}">
+## The walls of a small one: the look of their age, in the colour they have picked
+## (family-room.css).
+# macro wall(toy)
+data-look="{{toy.look}}"{% if toy.hue %} data-hue="{{toy.hue}}"{% endif %}
+# endmacro
+
+
+## How far a small one is on the way there, or their animal if they have picked one. A tap
+## on them plays the next note of their song, and on a birthday they all play the same one
+## (site/family-toys.ts). goal: where they are going when it isn't the usual.
+# macro road(toy, clock=none, goal='')
+  # set goal = goal or (clock.mark.goal if clock) or toy.goal
+  <div class="family-road{{' has-animal' if toy.is_animal}}" data-song="{{'birthday' if clock and clock.reached and clock.mark.is_birthday else toy.look}}" style="--share: {{'%.3f' % clock.share if clock else 0}}">
     <button type="button" class="road-toy" aria-label="{{_('Παίξε')}}"><span>{{toy.figure}}</span></button>
-    <span class="road-goal" aria-hidden="true">{{clock.mark.goal or toy.goal}}</span>
+    <span class="road-goal" aria-hidden="true">{{goal}}</span>
   </div>
+# endmacro
+
+
+## A drawing on the fridge, under a magnet: their animal, or whoever goes along their road.
+# macro sheet(one, toy, linked=True)
+  <{{('a href="%s#drawing"'|safe|format(url_for('family_life', username=one.person.username))) if linked else 'span'}} class="fridge-sheet is-{{one.surface}}" data-sheet="{{one.sheet}}">
+    <i class="sheet-magnet" aria-hidden="true">{{toy.figure}}</i>
+    <img src="{{url_for('family_drawing', sheet=one.sheet, surface=one.surface)}}" alt="{{_('Ζωγραφιά: {name}', name=one.person.nickname)}}" loading="lazy">
+    {{signed(one)}}
+  </{{'a' if linked else 'span'}}>
+# endmacro
+
+
+## As the small ones sign: their name, and how old they were.
+# macro signed(one)
+<b class="sheet-name">{{one.person.nickname}}{{', %d' % one.age if one.age > 0}}</b>
 # endmacro
 
 
@@ -142,7 +176,7 @@
 # macro coming(mark, people, linked=False)
   # set toy = lives[people[0].id].toy
   # set days = (mark.day - today).days
-  <li {% if toy %}data-look="{{toy.look}}"{% endif %}>
+  <li {% if toy %}{{wall(toy)}}{% endif %}>
     <{{('a href="%s"'|safe|format(url_for('family_life', username=people[0].username))) if linked else 'div'}} class="family-mark {{'is-big' if mark.is_big}} {{'is-today' if days == 0}}">
       {% for person in people %}{{face(person)}}{% endfor %}
       <span class="mark-what">
@@ -193,14 +227,16 @@
 
 
 ## The fields of a FamilyPerson. A member of the club has only what they are here:
-## the rest is on their own profile.
+## the rest is on their own profile. And a parent doesn't say what their kid is.
 # import 'macro/forms.html' as forms
 # macro fields(form)
   {{form.csrf_token}}
   # if form.nickname
     {{forms.text_field(form.nickname, autocomplete='off', maxlength=30)}}
   # endif
-  {{forms.select_field(form.relation)}}
+  # if form.relation
+    {{forms.select_field(form.relation)}}
+  # endif
   # for asked, field in form.asks()
     <div class="family-ask is-{{asked}}">{{forms.select_field(field)}}</div>
   # endfor
@@ -226,25 +262,22 @@
 
 
 ## The letter in somebody's envelope (family-post.css), up to the signature. line:
-## what the keeper has written in it, words of it, or where it is written
+## what the sender has written in it, words of it, or where it is written
 ## (family_letter.html). The rest is the caller's.
 # macro letter(person, toy, line, words=0)
   <section class="post-letter">
     <h1>{{_('{name}, το σπίτι μας είναι έτοιμο', name=person.called)}}</h1>
     # if toy
       ## Theirs already: it plays (site/family-toys.ts).
-      <div class="post-toy" data-look="{{toy.look}}">
-        <div class="family-road" data-song="{{toy.look}}" style="--share: 0">
-          <button type="button" class="road-toy" aria-label="{{_('Παίξε')}}"><span>{{toy.figure}}</span></button>
-          <span class="road-goal" aria-hidden="true">🏡</span>
-        </div>
+      <div class="post-toy" {{wall(toy)}}>
+        {{road(toy, goal='🏡')}}
       </div>
     # else
       {{front([])}}
     # endif
     <p>{{_('Είναι όλοι μέσα και λείπεις μόνο εσύ!') if toy else _('Έχει όλη την οικογένεια, τα γενέθλια και τις φωτογραφίες μας. Το βλέπουμε μόνο εμείς.')}}</p>
     {{line}}
-    <p class="post-sign" style="--n: {{words}}"><span>{{keeper.nickname}}</span> {{face(keeper)}}</p>
+    <p class="post-sign" style="--n: {{words}}"><span>{{sender.nickname}}</span> {{face(sender)}}</p>
     {{caller()}}
   </section>
 # endmacro

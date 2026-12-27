@@ -1,0 +1,49 @@
+# extends 'base.html'
+# import 'macro/family.html' as fam with context
+
+## The table where a small one draws (family_room.py): the sheet of paper, or a wall for a
+## teenager, and next to it all there is to draw with. No words for what a picture says, as
+## not everybody here reads. It moves in site/family-easel.ts, and what they draw hangs on
+## the fridge with one button.
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+## With what the lines on the page are made: the same as in family_room.svg().
+# set table = {
+  'side': room.SIDE,
+  'widths': room.WIDTHS,
+  'stamps': room.STAMPS,
+  'glows': room.GLOWS if night else [],
+  'rubber': room.ink_of(room.RUBBER, night),
+  'full': room.FULL,
+}
+
+# block content
+  <main class="easel is-{{'wall' if night else 'paper'}}" {{fam.wall(toy)}}>
+    <form class="easel-table" method="POST" hx-boost="false" data-easel='{{table|tojson}}' data-artist="{{person.id}}" data-to="{{url_for('family')}}#fridge" data-theirs data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}" data-full="{{_('Γέμισε το χαρτί!')}}">
+      {{tap.csrf_token}}
+      <input type="hidden" name="sheet" value="{{sheet}}">
+      <a class="easel-key easel-close" href="{{url_for('family_life', username=person.username)}}" title="{{_('Κλείσιμο')}}" aria-label="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></a>
+      # include 'bit/tune_in_slot.html'
+      <div class="easel-stand">
+        <div class="easel-sheet" role="img" aria-label="{{_('Ζωγραφιά: {name}', name=person.nickname)}}">{{blank}}</div>
+      </div>
+      <div class="easel-tools">
+        <button type="button" class="easel-key" data-undo title="{{_('Αναίρεση')}}" aria-label="{{_('Αναίρεση')}}" disabled><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span></button>
+        <button type="button" class="easel-key" data-clear title="{{_('Άλλο χαρτί')}}" aria-label="{{_('Άλλο χαρτί')}}" disabled><span class="bi bi-file-earmark" aria-hidden="true"></span></button>
+        <button type="button" class="easel-key" data-size="1" title="{{_('Χοντρό ή λεπτό')}}" aria-label="{{_('Χοντρό ή λεπτό')}}"><i aria-hidden="true"></i></button>
+        <button type="button" class="easel-key" data-tool="{{room.RUBBER}}" aria-pressed="false" title="{{_('Σβήστρα')}}" aria-label="{{_('Σβήστρα')}}"><span class="bi bi-eraser-fill" aria-hidden="true"></span></button>
+        <button type="button" class="easel-key easel-stamp" data-tool="{{toy.figure}}" aria-pressed="false" title="{{_('Σφραγίδα')}}" aria-label="{{_('Σφραγίδα')}}">{{toy.figure}}</button>
+      </div>
+      <div class="easel-box" role="group" aria-label="{{_('Τα χρώματα')}}">
+        # for key, crayon in room.CRAYONS.items()
+          # set name = _('Κιμωλία') if night and key == 'black' else _(crayon.name)
+          <button type="button" class="crayon" data-tool="{{key}}" data-hue="{{key}}" data-ink="{{room.ink_of(key, night)}}" aria-pressed="false" title="{{name}}" aria-label="{{name}}"></button>
+        # endfor
+      </div>
+      <button type="submit" class="easel-hang" title="{{_('Κρέμασέ την στο ψυγείο')}}" disabled><span aria-hidden="true">🧲</span> {{_('Στο ψυγείο!')}}</button>
+    </form>
+  </main>
+# endblock

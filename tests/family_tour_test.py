@@ -46,9 +46,19 @@ class FamilyTourTest(unittest.TestCase):
       self.assertEqual(slide.look, for_all[slide.art].look)
     self.assertEqual(set(family_tour.FOR_SMALL) - set(ALL), set())
 
+  def test_the_parents_and_whoever_adds_photos_hear_what_is_theirs_to_do(self):
+    told = lambda **who: {
+      slide.art: (slide.title, slide.text) for slide in family_tour.slides(set(ALL), False, **who)
+    }
+    plain, parent, adds = told(), told(parent=True), told(adds=True)
+    self.assertEqual({art for art in plain if plain[art] != parent[art]}, {'room'})
+    self.assertEqual(parent['room'], family_tour.FOR_PARENTS)
+    self.assertEqual({art for art in plain if plain[art] != adds[art]}, {'photos'})
+
   def test_every_word_has_its_english_and_only_blanks_that_are_filled(self):
     told = [(slide.title, slide.text) for slide in family_tour.FOR_ALL]
-    for text in [text for pair in told + list(family_tour.FOR_SMALL.values()) for text in pair]:
+    told += [*family_tour.FOR_SMALL.values(), family_tour.FOR_PARENTS, (family_tour.FOR_ADDING,)]
+    for text in [text for pair in told for text in pair]:
       self.assertIn(text, i18n.EN)
       self.assertEqual(set(re.findall(r'\{(\w+)\}', text)) - {'name', 'keeper', 'founded'}, set())
 

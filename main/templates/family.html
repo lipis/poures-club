@@ -6,7 +6,8 @@
 
 ## The family (family.py): a house with a floor for each generation, what is
 ## coming to them (family_clock.py), and their photos by year. Only its keeper
-## sees the forms, the way to change somebody and the one to invite them.
+## sees the forms. The way to change somebody and the one to invite them are for whoever
+## runs their card (family.runs): the keeper, and of a small one the parents.
 
 ## Somebody at the year they were born. The whole of their card leads to their
 ## life, if the birthday is known. One of the small has a toy on it too: their
@@ -17,7 +18,7 @@
     # if person.birthday
       <b class="family-born">{{person.birthday.year}}</b>
     # endif
-    <div class="family-card {{'is-today' if away == 0}} {{'family-toy' if small}}" {% if small %}data-look="{{small.toy.look}}"{% endif %}>
+    <div class="family-card {{'is-today' if away == 0}} {{'family-toy' if small}}" {% if small %}{{fam.wall(small.toy)}}{% endif %}>
       {{fam.face(person)}}
       # if person.id in lives
         <a class="family-name" href="{{url_for('family_life', username=person.username)}}">{{person.nickname}}</a>
@@ -30,7 +31,7 @@
       # elif away is not none
         <small class="family-birthday">🎂 {{person.birthday|date_text('day')}} <b>{{fam.away(away)}}</b></small>
       # endif
-      # if me.is_keeper and not person.is_keeper
+      # if person.id in runs
         ## Until they have come in.
         # if not person.db.came
           <a class="family-send{{' is-sent' if person.db.sent}}" href="{{url_for('family_letter', person_id=person.id)}}">
@@ -41,7 +42,7 @@
             # endif
           </a>
         # endif
-        <a class="family-edit" href="{{url_for('family_edit', person_id=person.id)}}" title="{{_('Διόρθωση')}}" aria-label="{{_('Διόρθωση')}}: {{person.nickname}}"><span class="bi bi-pencil"></span></a>
+        {{fam.pencil(person)}}
       # endif
       # if small
         {{fam.clock(small.clock)}}
@@ -56,20 +57,55 @@
   </li>
 # endmacro
 
+## The fridge of the house (family-room.css), with the latest drawing of each of the small
+## ones. For whoever has nothing on it yet there is a sheet of paper, but only they see it,
+## and whoever does up their room.
+# macro kitchen()
+  # set hung = fridge|length + blank|length
+  # if hung
+    <section class="family-fridge" id="fridge" style="--phone: {{in_a_row(hung, 2)}}; --wide: {{in_a_row(hung, 4 if hung > 6 else 3)}}">
+      # set title = _('Το ψυγείο μας')
+      ## Letters of all colours, as the magnets they are.
+      <h2 aria-label="{{title}}">
+        # for word in title.split()
+          <span aria-hidden="true">{% for letter in word %}<i>{{letter}}</i>{% endfor %}</span>
+        # endfor
+      </h2>
+      <div class="fridge-door">
+        # for one in fridge
+          {{fam.sheet(one, lives[one.person.id].toy)}}
+        # endfor
+        # for person in blank
+          <a class="fridge-sheet is-blank" href="{{url_for('family_draw', username=person.username)}}">
+            <i class="sheet-magnet" aria-hidden="true">{{lives[person.id].toy.figure}}</i>
+            <span class="sheet-paper"><i aria-hidden="true">🖍️</i> {{_('Ζωγράφισε κάτι')}}</span>
+            <b class="sheet-name">{{person.nickname}}</b>
+          </a>
+        # endfor
+      </div>
+    </section>
+  # endif
+# endmacro
+
 # block content
-  <header class="family-hero">
+  # set small = floors|map(attribute='small')|sum(start=[])
+  # set own = lives[me.id].toy if me.id in lives
+  <header class="family-hero"{% if own and own.hue %} data-hue="{{own.hue}}"{% endif %}>
     <div class="hero-art" aria-hidden="true">🏡</div>
     <h1>{{_('Η οικογένεια')}}</h1>
     <p><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Μόνο όσοι είναι εδώ βλέπουν αυτή τη σελίδα.')}}</p>
-    # if timeline or me.is_keeper
+    # if timeline or fridge or blank or me.is_keeper
       <div class="family-ways">
-        ## The very next one. On a phone the rest is far down, under the house, and the
-        ## form of the keeper too.
+        ## The very next one. On a phone the rest is far down, under the house, and so are
+        ## the fridge and the form of the keeper.
         # if timeline
           # set mark, people = timeline[0][1][0]
           <a href="#ahead" hx-boost="false">
             <b>{{people|map(attribute='nickname')|join(', ')}}</b> {{mark.icon}} {{mark.title}} <b>{{fam.away((mark.day - today).days)}}&nbsp;<span class="bi bi-arrow-down" aria-hidden="true"></span></b>
           </a>
+        # endif
+        # if fridge or blank
+          <a {{'class="is-fresh"'|safe if fresh}} href="#fridge" hx-boost="false">🧲 <b>{{_('Καινούρια ζωγραφιά: {names}', names=fresh|map(attribute='person.nickname')|join(', ')) if fresh else _('Το ψυγείο μας')}}&nbsp;<span class="bi bi-arrow-down" aria-hidden="true"></span></b></a>
         # endif
         # if me.is_keeper
           <a class="ways-add" href="#add" hx-boost="false" title="{{_('Βάλε κάποιον στην οικογένεια')}}" aria-label="{{_('Βάλε κάποιον στην οικογένεια')}}"><span class="bi bi-person-plus-fill" aria-hidden="true"></span></a>
@@ -80,15 +116,21 @@
 
   ## The small ones are at the bottom of the house, and they are who everybody
   ## comes for: their faces are up here too, for those who can't read yet as well.
-  ## One who has come in alone has their uncles over them.
-  # set small = floors|map(attribute='small')|sum(start=[])
-  # if uncles.get(me.id, [])|selectattr('call_url')|list
-    <div class="family-mine" data-look="{{lives[me.id].toy.look}}">{{fam.uncles(uncles[me.id])}}</div>
+  ## One who has come in alone has their own room and their uncles over them.
+  # if own
+    <div class="family-mine" {{fam.wall(own)}}>
+      <a class="mine-room" href="{{own_page()}}">
+        <span aria-hidden="true">{{own.figure}}</span>
+        <b>{{_('Το δωμάτιό μου')}}</b>
+        <span class="bi bi-arrow-right" aria-hidden="true"></span>
+      </a>
+      {{fam.uncles(uncles[me.id])}}
+    </div>
   # endif
   # if small
     <nav class="family-kids" aria-label="{{_('Τα παιδιά')}}" style="--phone: {{in_a_row(small|length, 3)}}; --wide: {{in_a_row(small|length, 6)}}">
       # for one in small
-        <a class="family-kid" data-look="{{one.toy.look}}" href="{{url_for('family_life', username=one.person.username)}}">
+        <a class="family-kid" {{fam.wall(one.toy)}} href="{{url_for('family_life', username=one.person.username)}}">
           {{fam.face(one.person)}}
           <span class="kid-toy" aria-hidden="true">{{one.toy.figure}}</span>
           <b>{{one.person.nickname}}</b>
@@ -111,23 +153,26 @@
   # endif
 
   <div class="{{'page-aside' if me.is_keeper or timeline}} family-home">
-    <div class="page-main family-house" data-lift="{{today.year}}">
-      ## The lift goes down through the years, and everyone comes out at theirs
-      ## (site/family.ts).
-      <b class="family-lift" aria-hidden="true" hidden></b>
-      # for floor in floors
-        <ul class="family-floor" data-look="{{floor.look}}">
-          # for person in floor.people
-            {{stop(person)}}
-          # endfor
-          # if floor.clock
-            <li>{{fam.clock(floor.clock, named=true)}}</li>
-          # endif
-          # for one in floor.small
-            {{stop(one.person, one)}}
-          # endfor
-        </ul>
-      # endfor
+    <div class="page-main">
+      <div class="family-house" data-lift="{{today.year}}">
+        ## The lift goes down through the years, and everyone comes out at theirs
+        ## (site/family.ts).
+        <b class="family-lift" aria-hidden="true" hidden></b>
+        # for floor in floors
+          <ul class="family-floor" data-look="{{floor.look}}">
+            # for person in floor.people
+              {{stop(person)}}
+            # endfor
+            # if floor.clock
+              <li>{{fam.clock(floor.clock, named=true)}}</li>
+            # endif
+            # for one in floor.small
+              {{stop(one.person, one)}}
+            # endfor
+          </ul>
+        # endfor
+      </div>
+      {{kitchen()}}
     </div>
 
     # if timeline

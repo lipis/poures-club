@@ -154,19 +154,22 @@ def on_paper(user_dbs):
   return keys
 
 
-def waiting():
-  """(whoever is at the door (family.waiting), {the id of those who are members only on
-  paper: their key}). These are shown as what they are here for, and not as members."""
-  people = family.waiting()
-  keys = on_paper([one.user_db for one in people if one.user_db])
+def waiting(me):
+  """(whoever is at the door of the keeper (family.waiting), {the id of those who are
+  members only on paper: their key}). These are shown as what they are here for, and not
+  as members. Only an admin takes somebody off that list."""
+  people = family.waiting(me.home)
+  is_admin = me.user_db and me.user_db.admin
+  keys = on_paper([one.user_db for one in people if one.user_db]) if is_admin else set()
   leaving = {one.id: one.db.user_key for one in people if one.db.user_key in keys}
   return [family.Person(one.db) if one.id in leaving else one for one in people], leaving
 
 
-def from_member(user_db, taken):
-  """A member of the club, for the door. What their profile says stays there. It is
-  copied only for whoever leaves the members as they go in. taken: as above."""
+def from_member(user_db, home, taken):
+  """A member of the club, for the door of a home. What their profile says stays there. It
+  is copied only for whoever leaves the members as they go in. taken: as above."""
   person_db = model.FamilyPerson(
+    home=home,
     nickname=user_db.nickname or user_db.name,
     username=user_db.username,
     user_key=user_db.key,
@@ -183,10 +186,11 @@ def from_member(user_db, taken):
   return person_db
 
 
-def from_contact(contact, taken):
-  """Somebody new, for the door, called what they are saved as."""
+def from_contact(contact, home, taken):
+  """Somebody new, for the door of a home, called what they are saved as."""
   nickname = nickname_for(contact, taken)
   return model.FamilyPerson(
+    home=home,
     nickname=nickname,
     username=family.username_of(nickname),
     relation=saved_as(contact.name)[0],

@@ -28,11 +28,19 @@ photos in one stream, year by year, with the days worth remembering in each
 of those they added they fix the year and take them out.
 
 Until somebody is 16 the keeper does everything for them, in the clubs too, if
-they are in any: they look around and change nothing (looked_after()).
+they are in any: they look around and change nothing (looked_after()). Their parents
+have the card of their own kids as well, until those are 17 (runs()). And whoever is
+under 18 has a room to do up, in place of a profile (family_room.py).
+
+There is one family for now, and there can be more, each with a keeper of its own.
+All that is of one says so (`home`), and whatever is shown, looked for or changed is
+asked of one home, so nobody ever sees a thing of another family. Only the sign-in
+looks in all of them, to know who somebody is.
 
 The pages are in control/family.py.
 """
 
+from collections import namedtuple
 from datetime import date
 from datetime import datetime
 import hashlib
@@ -43,6 +51,7 @@ from google.appengine.ext import ndb
 
 import config
 import family_clock
+import family_room
 import i18n
 import kin
 import model
@@ -50,11 +59,12 @@ import my_runs
 import panta_rhei
 import util
 
-# Whose family it is. Until the first person is added it goes by the username;
+# Whose the first family is. Until somebody is added it goes by the username;
 # from then on by the account, so taking over the username opens nothing.
 OWNER = my_runs.OWNER
-KEEPER = 'keeper'
+KEEPER = model.family.KEEPER
 ON_THEIR_OWN = 16  # from that birthday on (Lipis, 2026-12-27)
+WITH_PARENTS = 17  # until that one their parents have their card too (the same day)
 ALONE = 13  # who is younger than that has no account: a grown-up signs in for them
 TINTS = 8
 HOME = '/family/'
@@ -68,9 +78,10 @@ class Person:
 
   def __init__(self, db, user_db=None):
     self.db = db
+    self.home = db.home
     self.user_db = user_db if user_db and user_db.active else None
     self.id = db.key.id()
-    self.is_keeper = self.id == KEEPER
+    self.is_keeper = db.is_keeper
     self.relation = kin.KEEPER if self.is_keeper else kin.BY_KEY.get(db.relation, kin.UNKNOWN)
     self.parent = db.parent
     self.spouse = db.spouse
@@ -114,20 +125,24 @@ def _persons(person_dbs):
   return [Person(db, by_key.get(db.user_key)) for db in person_dbs]
 
 
-def in_house():
-  """The FamilyPerson of everybody who is in it now."""
-  return [db for db in model.FamilyPerson.query() if not (db.gone or db.at_door)]
+def _inside(person_dbs):
+  return [db for db in person_dbs if not (db.gone or db.at_door)]
 
 
-def everyone():
-  """Everybody who is in it now."""
-  return _persons(in_house())
+def everywhere():
+  """The FamilyPerson of everybody in any family, only to find who somebody is."""
+  return _inside(model.FamilyPerson.query())
 
 
-def waiting():
+def everyone(home):
+  """Everybody who is in that family now."""
+  return _persons(_inside(model.FamilyPerson.of(home)))
+
+
+def waiting(home):
   """Whoever waits at the door for the keeper to say what they are, in the order they
   came (family_contacts.py). Nobody else knows of them, and no invitation is theirs."""
-  person_dbs = [db for db in model.FamilyPerson.query() if db.at_door and not db.gone]
+  person_dbs = [db for db in model.FamilyPerson.of(home) if db.at_door and not db.gone]
   return _persons(sorted(person_dbs, key=lambda db: db.created or datetime.max))
 
 
@@ -148,13 +163,40 @@ def looked_after(person, today):
   return younger(person, ON_THEIR_OWN, today)
 
 
+def runs(me, person, people, today):
+  """Whether somebody writes the card of another and sends them their invitation: the
+  keeper everybody's, and the parents that of their own kids."""
+  if me.is_keeper or person.is_keeper:
+    return not person.is_keeper
+  parents = {one.id for one in kin.parents_of(person, people)}
+  return me.id in parents and younger(person, WITH_PARENTS, today)
+
+
+def is_theirs(me, person, people, today):
+  """Whether what somebody has made is for another to change as well."""
+  return me.id == person.id or runs(me, person, people, today)
+
+
+def has_room(person, today):
+  """Whether somebody is one of the small ones with a room to do up (family_room.py).
+  Until their birthday is known they have no page to put it on."""
+  return bool(person.birthday) and younger(person, family_clock.GROWN, today)
+
+
+def does_up(me, person, people, today):
+  """Whether somebody does up the room of another: it is theirs, and whoever runs their
+  card gives a hand."""
+  return has_room(person, today) and is_theirs(me, person, people, today)
+
+
 def adds_photos(person, today):
   return person.is_keeper or (bool(person.db.adds_photos) and not looked_after(person, today))
 
 
 def may_change(person, photo_db, today):
   """Whether somebody says which year a photo is of, and takes it out."""
-  return person.is_keeper or (photo_db.by == person.id and adds_photos(person, today))
+  added_it = photo_db.by == person.id and adds_photos(person, today)
+  return photo_db.home == person.home and (person.is_keeper or added_it)
 
 
 def new_keeper(user_db):
@@ -164,14 +206,17 @@ def new_keeper(user_db):
   )
 
 
-def of_member(people, user_db):
-  """Who this member of the club is in the family, or None."""
+def of_member(user_db):
+  """Who this member of the club is in their family, or None."""
   if not user_db or not user_db.key or not user_db.active:
     return None
-  for person in people:
-    if person.user_db and person.user_db.key == user_db.key:
-      return person
-  if user_db.admin and user_db.username == OWNER and not any(p.is_keeper for p in people):
+  theirs = model.FamilyPerson.user_key == user_db.key
+  person_db = min(
+    _inside(model.FamilyPerson.query(theirs)), key=lambda db: db.created, default=None
+  )
+  if person_db:
+    return Person(person_db, user_db)
+  if user_db.admin and user_db.username == OWNER and not model.FamilyPerson.get_by_id(KEEPER):
     return Person(new_keeper(user_db), user_db)
   return None
 
@@ -206,8 +251,14 @@ def lives(people, me, now):
     if person.birthday:
       hidden = person.user_db and not panta_rhei.can_visit(me.user_db, person.user_db)
       hour = None if hidden else person.birth_time
-      found[person.id] = family_clock.Life(person.birthday, hour, now)
+      theirs = {'hue': person.db.hue, 'animal': person.db.animal}
+      found[person.id] = family_clock.Life(person.birthday, hour, now, **theirs)
   return found
+
+
+def life_of(person):
+  """As they see it themselves. None while their birthday isn't known."""
+  return lives([person], person, datetime.utcnow()).get(person.id)
 
 
 def uncles(people, lives):
@@ -230,6 +281,28 @@ def email_taken(people, email, but=None):
   )
 
 
+# sheet: the id of a model.FamilyDrawing. age: how old they were, and surface: what they
+# drew it on (family_room.py).
+Drawing = namedtuple('Drawing', 'sheet person day age surface')
+
+
+def drawing(person, sheet):
+  """One of somebody's, as the pages show it."""
+  day = panta_rhei.to_local(family_room.taken(sheet)).date()
+  age = family_clock.age_on(person.birthday, day)
+  return Drawing(sheet, person, day, age, family_room.surface(age))
+
+
+def fridge(people, today):
+  """The latest drawing of each of the small ones, the newest first."""
+  hung = [
+    drawing(person, person.db.drawing)
+    for person in people
+    if person.db.drawing and has_room(person, today)
+  ]
+  return sorted(hung, key=lambda one: family_room.taken(one.sheet), reverse=True)
+
+
 ###############################################################################
 # The invitations
 ###############################################################################
@@ -244,7 +317,7 @@ def invited(person_dbs, token):
   """Whose invitation it is, or None."""
   for person_db in person_dbs:
     # The keeper is in already, and never needs one.
-    if person_db.key.id() != KEEPER and hmac.compare_digest(
+    if not person_db.is_keeper and hmac.compare_digest(
       invitation(person_db).encode(), token.encode()
     ):
       return person_db
@@ -269,12 +342,13 @@ def letters(people, today):
   return sorted(waiting, key=lambda person: younger(person, family_clock.GROWN, today))
 
 
-def goes_to(person, people, today):
-  """Who gets somebody's letter: they do, and the parents of a small one without an
-  address of their own."""
+def goes_to(person, me, people, today):
+  """Who gets somebody's letter from me: they do, and the parents of a small one without
+  an address of their own. A parent sends it to the other one."""
   if person.email or not younger(person, family_clock.GROWN, today):
     return [person]
-  return kin.parents_of(person, people) or [person]
+  parents = kin.parents_of(person, people)
+  return [one for one in parents if one.id != me.id] or parents or [person]
 
 
 ###############################################################################
@@ -316,11 +390,11 @@ def arrive(auth_id, email, verified, picture='', path=''):
     user_db = next(iter(model.User.with_email(email)), None)
   if user_db and (user_db.outsider or not user_db.active):
     user_db = None
-  person_dbs = in_house()
+  person_dbs = everywhere()
   # A member who is in it already is nobody else, whatever they have opened.
   if user_db and any(db.user_key == user_db.key for db in person_dbs):
     return None, ''
-  person_dbs = [db for db in person_dbs if db.key.id() != KEEPER]
+  person_dbs = [db for db in person_dbs if not db.is_keeper]
   opened = INVITATION.match(path)
   person_db = _whose(person_dbs, auth_id, email, opened and opened[1])
   if not person_db:
