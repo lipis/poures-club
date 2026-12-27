@@ -139,15 +139,14 @@ def profile():
       form.username.errors.append(i18n.gettext('Αυτή η διεύθυνση είναι πιασμένη.'))
 
     if not form.errors:
-      was_player = user_db.is_player
       was_in = user_db.club_tags_keys()
       had_garmin = user_db.garmin
       form.populate_obj(user_db)
       user_db.lang = i18n.get_lang()
-      # Tennis is the ranking: only the admin or the Tennis owner changes it.
-      keys = [c for c in user_db.clubs if c != clubs.TENNIS] + (
-        [clubs.TENNIS] if was_player else []
-      )
+      # Tennis is the ranking: only the admin or the Tennis owner changes it. A
+      # club by invitation is left with a tap (save_tap), never by an old page.
+      fixed = (clubs.TENNIS, *clubs.BY_INVITATION)
+      keys = [c for c in user_db.clubs if c not in fixed] + [c for c in was_in if c in fixed]
       user_db.clubs = clubs.clean(keys, owns=user_db.owns)
       user_db.country = countries.clean(user_db.country)
       if clubs.CHESS not in user_db.clubs:
@@ -173,6 +172,7 @@ def profile():
     chess=clubs.CHESS,
     warcraft=clubs.WARCRAFT,
     garmin_clubs=clubs.GARMIN,
+    is_in=user_db.club_tags_keys(),
     garmin_missing=garmin_club.missing(user_db.garmin),
     races=races.RACES,
     countries=countries.NATIVE,
@@ -215,6 +215,9 @@ def save_tap(user_key, name, value, on):
     # Tennis is the ranking: only the admin or the Tennis owner changes it.
     # A club left by a slip keeps what was typed for it (the chess.com name).
     if value not in clubs.KEYS or value == clubs.TENNIS:
+      return False
+    # Out by themselves, but in only by invitation (invites.py).
+    if on and value in clubs.BY_INVITATION:
       return False
     keys = set(user_db.clubs) | {value} if on else set(user_db.clubs) - {value}
     user_db.clubs = clubs.clean(keys, owns=user_db.owns)

@@ -5907,9 +5907,11 @@ class AppTest(unittest.TestCase):
       'phone': '',
       'username': 'alice',
     }
+    # Nobody puts themselves in (invites.py).
     self.client.post('/profile/', data=dict(data, clubs=['agents']))
-    alice = self.alice.key.get(use_cache=False, use_memcache=False)
-    self.assertIn('agents', alice.clubs)
+    self.assertNotIn('agents', self.stored(self.alice).clubs)
+    self.join_agents(self.alice)
+    alice = self.stored(self.alice)
     page = self.client.get('/clubs/agents/').get_data(as_text=True)
     self.assertIn('href="/alice/"', page)
     self.assertIn('href="/clubs/agents/"', self.client.get('/alice/').get_data(as_text=True))
@@ -5928,10 +5930,12 @@ class AppTest(unittest.TestCase):
       self.assertIn(mode, self.client.get('/clubs/agents/').get_data(as_text=True))
     alice.owns, alice.founder, alice.prospect = [], False, False
     alice.put()
-    # Leaving the club takes them off the page.
+    # Leaving the club takes them off the page. It has no way back, so it takes a tap:
+    # the form of a page that was open for hours doesn't do it.
     self.client.post('/profile/', data=dict(data, clubs=['poker']))
-    alice = self.alice.key.get(use_cache=False, use_memcache=False)
-    self.assertNotIn('agents', alice.clubs)
+    self.assertEqual(sorted(self.stored(self.alice).clubs), ['agents', 'poker'])
+    self.client.post('/profile/auto/', data={'name': 'clubs', 'value': 'agents', 'on': ''})
+    self.assertEqual(self.stored(self.alice).clubs, ['poker'])
     self.assertNotIn('agents-list', self.client.get('/clubs/agents/').get_data(as_text=True))
 
   def join_agents(self, *user_dbs):
@@ -5970,6 +5974,429 @@ class AppTest(unittest.TestCase):
     self.alice.put()
     self.login(self.alice)
     assert_hidden()
+
+  # The Agents, by invitation only (invites.py) ----------------------------------
+  def agents_by_invitation(self):
+    """Their root, two more members and somebody outside, with a clock that only
+    later() moves: what an invitation has to say goes out when it is due."""
+    from importlib import import_module
+    from unittest import mock
+
+    import invites
+
+    self.mock_webpush()
+    self.morpheus = self.member_of('morpheus', 'agents', owns=['agents'])
+    self.trinity = self.member_of('trinity', 'agents')
+    self.tank = self.member_of('tank', 'agents')
+    self.neo = self.member_of('neo', 'chess', prospect=True)
+    self.subscribe(self.morpheus)
+    self.now, self.due = datetime.utcnow(), []
+
+    def defer(function, *args, _countdown=0):
+      self.due.append((self.now + timedelta(seconds=_countdown), function, args))
+
+    for module in (invites, import_module('control.invite')):
+      clock = mock.patch.object(module, 'datetime', wraps=datetime)
+      clock.start().utcnow.side_effect = lambda: self.now
+      self.addCleanup(clock.stop)
+    tasks = mock.patch.object(invites, 'deferred')
+    tasks.start().defer.side_effect = defer
+    self.addCleanup(tasks.stop)
+
+  def later(self, minutes=0, seconds=0):
+    """The time moves on. Returns who heard what in the meantime."""
+    self.now += timedelta(minutes=minutes, seconds=seconds)
+    due = [task for task in self.due if task[0] <= self.now]
+    self.due = [task for task in self.due if task[0] > self.now]
+    self.heard.clear()
+    for _at, function, args in due:
+      function(*args)
+    return sorted((heard.to, heard.title) for heard in self.heard)
+
+  def call_agent(self, by_db, user_db, off=False):
+    self.login(by_db)
+    data = {'user_id': user_db.key.id(), 'off': '1' if off else ''}
+    return self.client.post('/clubs/agents/invite/', data=data)
+
+  def pill(self, user_db, say):
+    self.login(user_db)
+    return self.client.post('/clubs/agents/invitation/', data={'say': say})
+
+  def open_door(self, by_db, user_db, say):
+    self.login(by_db)
+    return self.client.post('/clubs/agents/requests/%d/' % user_db.key.id(), data={'say': say})
+
+  def as_seen_by(self, user_db, path='/clubs/agents/'):
+    self.login(user_db)
+    return self.page(path)
+
+  def scene(self, user_db):
+    """What their invitation says to them: None without one."""
+    self.login(user_db)
+    page = self.client.get('/clubs/agents/invitation/', follow_redirects=True)
+    found = re.search(r'agents-invite is-(\w+)"', page.text)
+    return found and found.group(1)
+
+  def test_agents_nobody_gets_in_by_themselves(self):
+    self.agents_by_invitation()
+    self.bob.founder = True
+    self.bob.put()
+    outside = (self.neo, self.bob, self.admin)
+    for user_db in outside:
+      self.login(user_db)
+      before = self.stored(user_db).clubs
+      self.assertEqual(self.client.post('/clubs/agents/join/').status_code, 404)
+      tap = {'name': 'clubs', 'value': 'agents', 'on': '1'}
+      self.assertEqual(self.client.post('/profile/auto/', data=tap).status_code, 400)
+      # Not a yes to an invitation nobody sent, nor a word for themselves.
+      self.pill(user_db, 'yes')
+      self.open_door(user_db, user_db, 'yes')
+      self.assertEqual(self.stored(user_db).clubs, before, user_db.username)
+      # No button that says they can.
+      page = self.page('/clubs/agents/')
+      self.assertNotIn('/clubs/agents/join/', page)
+      self.assertIn('Μόνος του δεν μπαίνει κανείς.', page)
+      self.assertRegex(self.page('/profile/'), r'value="agents"[^>]* disabled')
+    self.assertIn(
+      'Μόνος του δεν μπαίνει κανείς.', self.app.test_client().get('/clubs/agents/').text
+    )
+    # Not even the captain puts somebody in, or lets in who hasn't said yes.
+    self.login(self.morpheus)
+    add = {'action': 'add', 'user_id': self.neo.key.id()}
+    self.assertEqual(self.client.post('/clubs/agents/manage/', data=add).status_code, 400)
+    back = '/clubs/agents/manage/%d/back/' % self.neo.key.id()
+    self.assertEqual(self.client.post(back).status_code, 404)
+    self.call_agent(self.trinity, self.neo)
+    self.later(minutes=11)
+    self.open_door(self.morpheus, self.neo, 'yes')
+    self.assertEqual(self.stored(self.neo).clubs, ['chess'])
+    # Who is outside doesn't call anybody, unless they run every club.
+    self.assertEqual(self.call_agent(self.neo, self.carol).status_code, 403)
+    self.assertEqual(self.open_door(self.trinity, self.neo, 'yes').status_code, 403)
+    self.assertEqual(self.call_agent(self.bob, self.carol).status_code, 302)
+    self.assertIn('Carol', self.as_seen_by(self.trinity))
+    # The rest of the clubs have no such door.
+    for path in ('invitation/', 'invitation/state/'):
+      self.assertEqual(self.client.get('/clubs/chess/' + path).status_code, 404)
+    self.assertEqual(self.client.post('/clubs/chess/invite/').status_code, 404)
+
+  def test_agents_a_member_calls_and_the_captain_opens(self):
+    self.agents_by_invitation()
+    self.call_agent(self.trinity, self.neo)
+    # Ten minutes to take it back, and nothing shows until then.
+    self.assertIn('φεύγει στις', self.page('/clubs/agents/'))
+    self.assertEqual(self.later(minutes=9), [])
+    page = self.as_seen_by(self.neo)
+    self.assertNotIn('/clubs/agents/invitation/', page)
+    self.assertEqual(self.later(minutes=2), [('neo', 'Ξύπνα, Neo…')])
+    # What shows on a locked screen doesn't say from whom or for what.
+    self.assertEqual(self.heard[0].body, 'Έχεις πρόσκληση. Κόκκινο ή μπλε;')
+    self.assertTrue(self.heard[0].url.endswith('/clubs/agents/invitation/'))
+    self.assertIn('περιμένουμε απάντηση', self.as_seen_by(self.trinity))
+    self.assertNotIn('φεύγει στις', self.page('/clubs/agents/'))
+    # In their header and on the club's page.
+    self.assertIn('agents-pill.svg', self.as_seen_by(self.neo, '/rules/'))
+    self.assertIn('Έχεις πρόσκληση', self.page('/clubs/agents/'))
+    self.assertNotIn('rulebook', self.page('/clubs/agents/'))
+    # It has the club's rules, who calls them and two pills. Reading isn't an answer.
+    page = self.page('/clubs/agents/invitation/')
+    for text in ('Ξύπνα, Neo…', '<b>Trinity</b>', 'Πληρώνεις. Αλλιώς', 'Αρνούμαι', 'Δέχομαι'):
+      self.assertIn(text, page)
+    self.assertEqual(self.scene(self.neo), 'asked')
+    # Yes: they wait, the captain hears at once and nobody else does.
+    self.pill(self.neo, 'yes')
+    self.assertEqual(self.stored(self.neo).clubs, ['chess'])
+    self.assertEqual(self.later(), [('morpheus', 'Neo πήρε το κόκκινο χάπι')])
+    self.assertTrue(self.heard[0].url.endswith('/clubs/agents/#requests'))
+    self.assertEqual(self.scene(self.neo), 'yes')
+    state = self.client.get('/clubs/agents/invitation/state/')
+    self.assertEqual(
+      (state.get_json(), state.headers['Cache-Control']), ({'state': 'yes'}, 'no-store')
+    )
+    self.assertNotIn('rulebook', self.page('/clubs/agents/'))
+    # The special offer is the captain's alone, with how many wait in the header.
+    self.assertNotIn('Ειδική προσφορά', self.as_seen_by(self.trinity))
+    self.assertIn('περιμένει τον root', self.page('/clubs/agents/'))
+    self.assertNotIn('#requests', self.page('/rules/'))
+    self.assertIn('Ειδική προσφορά', self.as_seen_by(self.morpheus))
+    self.assertRegex(self.page('/rules/'), r'href="/clubs/agents/#requests"[^>]*>.*<b>1</b></a>')
+    # In, with everything else they had as it was.
+    self.open_door(self.morpheus, self.neo, 'yes')
+    neo = self.stored(self.neo)
+    self.assertEqual((sorted(neo.clubs), neo.prospect), (['agents', 'chess'], True))
+    self.assertEqual(self.later(), [('neo', 'Access granted'), ('trinity', 'Neo είναι μέσα.')])
+    self.assertEqual(self.scene(self.neo), 'in')
+    self.assertEqual(self.client.get('/clubs/agents/invitation/state/').get_json(), {'state': 'in'})
+    self.assertIn('rulebook.txt', self.page('/clubs/agents/'))
+    self.assertNotIn('Ειδική προσφορά', self.as_seen_by(self.morpheus))
+    self.assertNotIn('#requests', self.page('/rules/'))
+    # A second tap, late: nothing.
+    self.open_door(self.morpheus, self.neo, 'no')
+    self.assertIn('agents', self.stored(self.neo).clubs)
+    self.assertEqual(self.later(minutes=30), [])
+
+  def test_agents_a_no_leaves_everything_as_it_was(self):
+    self.agents_by_invitation()
+    self.call_agent(self.trinity, self.neo)
+    self.later(minutes=11)
+    before = self.stored(self.neo).to_dict(exclude=['modified'])
+    self.pill(self.neo, 'no')
+    self.assertEqual(self.scene(self.neo), 'no')
+    # The wrong pill: ten minutes to say so, and nobody knows.
+    self.assertIn('περιμένουμε απάντηση', self.as_seen_by(self.trinity))
+    self.assertEqual(self.later(minutes=9), [])
+    self.assertIn('Πήρα λάθος χάπι', self.as_seen_by(self.neo, '/clubs/agents/invitation/'))
+    self.pill(self.neo, 'undo')
+    self.assertEqual(self.scene(self.neo), 'asked')
+    self.assertEqual(self.later(minutes=30), [])
+    # No for good: whoever called them hears, and nobody else sees it.
+    self.pill(self.neo, 'no')
+    self.assertEqual(self.later(minutes=11), [('trinity', 'Neo πήρε το μπλε χάπι')])
+    self.assertEqual(self.stored(self.neo).to_dict(exclude=['modified']), before)
+    self.assertNotIn('Πήρα λάθος χάπι', self.as_seen_by(self.neo, '/clubs/agents/invitation/'))
+    self.pill(self.neo, 'undo')
+    self.pill(self.neo, 'yes')
+    self.assertEqual(self.scene(self.neo), 'no')
+    self.assertNotIn('agents-pill.svg', self.page('/rules/'))
+    self.assertIn('πήρε το μπλε χάπι', self.as_seen_by(self.trinity))
+    self.assertIn('πήρε το μπλε χάπι', self.as_seen_by(self.morpheus))
+    self.assertNotIn('πήρε το μπλε χάπι', self.as_seen_by(self.tank))
+    # Anybody in the club can call them again. Yes, and then no after all.
+    self.call_agent(self.tank, self.neo)
+    self.assertEqual(self.later(minutes=11), [('neo', 'Ξύπνα, Neo…')])
+    self.pill(self.neo, 'yes')
+    self.pill(self.neo, 'no')
+    self.assertEqual(self.later(minutes=11), [('tank', 'Neo πήρε το μπλε χάπι')])
+    self.open_door(self.morpheus, self.neo, 'yes')
+    self.assertEqual(self.stored(self.neo).clubs, ['chess'])
+    # A week later it is as if nothing was ever sent.
+    self.later(minutes=8 * 24 * 60)
+    self.assertIsNone(self.scene(self.neo))
+    self.assertNotIn('πήρε το μπλε χάπι', self.as_seen_by(self.tank))
+
+  def test_agents_the_captain_says_no(self):
+    self.agents_by_invitation()
+    self.call_agent(self.trinity, self.neo)
+    self.pill(self.neo, 'yes')  # before the ten minutes: the link was sent by hand
+    self.assertEqual(self.later(), [('morpheus', 'Neo πήρε το κόκκινο χάπι')])
+    self.open_door(self.morpheus, self.neo, 'no')
+    # Ten minutes to change it, and until then only the captain knows.
+    self.assertIn('Αναίρεση', self.page('/clubs/agents/'))
+    self.assertEqual(self.scene(self.neo), 'yes')
+    self.assertIn('περιμένει τον root', self.as_seen_by(self.trinity))
+    self.open_door(self.morpheus, self.neo, 'undo')
+    self.assertNotIn('Αναίρεση', self.page('/clubs/agents/'))
+    self.assertEqual(self.later(minutes=11), [])
+    self.open_door(self.morpheus, self.neo, 'no')
+    self.assertEqual(
+      self.later(minutes=11), [('neo', 'Access denied'), ('trinity', 'Access denied: Neo')]
+    )
+    self.assertEqual(self.scene(self.neo), 'refused')
+    self.assertEqual(self.stored(self.neo).clubs, ['chess'])
+    self.open_door(self.morpheus, self.neo, 'undo')
+    self.pill(self.neo, 'yes')
+    self.assertEqual(self.scene(self.neo), 'refused')
+    # The last word stands for a week, unless the captain is the one who asks.
+    choice = '<option value="%d">Neo</option>' % self.neo.key.id()
+    self.assertNotIn(choice, self.as_seen_by(self.tank))
+    self.call_agent(self.tank, self.neo)
+    self.assertEqual(self.scene(self.neo), 'refused')
+    self.assertIn(choice, self.as_seen_by(self.morpheus))
+    self.later(minutes=8 * 24 * 60)
+    self.assertIn(choice, self.as_seen_by(self.tank))
+    self.call_agent(self.tank, self.neo)
+    self.assertEqual(self.later(minutes=11), [('neo', 'Ξύπνα, Neo…')])
+
+  def test_agents_the_captains_own_invitation_needs_only_a_yes(self):
+    self.agents_by_invitation()
+    self.call_agent(self.morpheus, self.neo)
+    self.later(minutes=11)
+    self.assertNotIn('Τον τελευταίο λόγο', self.as_seen_by(self.neo, '/clubs/agents/invitation/'))
+    self.pill(self.neo, 'yes')
+    self.assertIn('agents', self.stored(self.neo).clubs)
+    self.assertEqual(self.later(), [('morpheus', 'Neo είναι μέσα.')])
+    # Called by the captain of then: it waits for the captain of now.
+    self.call_agent(self.morpheus, self.carol)
+    self.morpheus.owns, self.trinity.owns = [], ['agents']
+    self.morpheus.put()
+    self.trinity.put()
+    self.pill(self.carol, 'yes')
+    self.assertNotIn('agents', self.stored(self.carol).clubs)
+    self.open_door(self.trinity, self.carol, 'yes')
+    self.assertIn('agents', self.stored(self.carol).clubs)
+
+  def test_agents_without_a_captain_and_in_the_captains_place(self):
+    self.agents_by_invitation()
+    self.morpheus.owns = []
+    self.morpheus.put()
+    self.bob.founder = True
+    self.bob.put()
+    self.subscribe(self.admin)
+    # The admins hear, and whoever runs every club opens.
+    self.call_agent(self.trinity, self.neo)
+    self.pill(self.neo, 'yes')
+    self.assertEqual(self.later(), [('admin', 'Neo took the red pill')])
+    self.assertIn(
+      'Τώρα αποφασίζουν οι ιδρυτές.', self.as_seen_by(self.neo, '/clubs/agents/invitation/')
+    )
+    self.assertIn('/clubs/agents/#requests', self.as_seen_by(self.admin, '/rules/'))
+    self.open_door(self.bob, self.neo, 'yes')
+    self.assertIn('agents', self.stored(self.neo).clubs)
+    # An admin who is called isn't their own captain, whether there is one or not.
+    self.call_agent(self.trinity, self.admin)
+    self.pill(self.admin, 'yes')
+    for owns in ([], ['agents']):
+      self.morpheus.owns = owns
+      self.morpheus.put()
+      self.assertNotIn('Ειδική προσφορά', self.as_seen_by(self.admin))
+      self.open_door(self.admin, self.admin, 'yes')
+      self.assertEqual(self.stored(self.admin).clubs, ['tennis'])
+    self.open_door(self.morpheus, self.admin, 'yes')
+    self.assertIn('agents', self.stored(self.admin).clubs)
+
+  def test_agents_an_invitation_is_taken_back(self):
+    self.agents_by_invitation()
+    self.call_agent(self.trinity, self.neo)
+    # Not by another member, and in time nobody ever knows.
+    self.call_agent(self.tank, self.neo, off=True)
+    self.assertEqual(self.scene(self.neo), 'asked')
+    self.call_agent(self.trinity, self.neo, off=True)
+    self.assertIsNone(self.scene(self.neo))
+    self.assertEqual(self.later(minutes=30), [])
+    self.pill(self.neo, 'yes')
+    self.assertEqual((self.stored(self.neo).clubs, self.later()), (['chess'], []))
+    # One invitation each: the second member to call them comes too late.
+    self.call_agent(self.trinity, self.neo)
+    self.call_agent(self.tank, self.neo)
+    self.assertIn('Κάποιος πρόλαβε.', self.page('/clubs/agents/'))
+    self.later(minutes=11)
+    self.assertIn('<b>Trinity</b>', self.as_seen_by(self.neo, '/clubs/agents/invitation/'))
+    # The captain can take back anybody's. Once it is answered it stays.
+    self.call_agent(self.morpheus, self.neo, off=True)
+    self.assertIsNone(self.scene(self.neo))
+    self.call_agent(self.tank, self.neo)
+    self.pill(self.neo, 'yes')
+    self.call_agent(self.tank, self.neo, off=True)
+    self.assertEqual(self.scene(self.neo), 'yes')
+    # Nobody who is in already, and not oneself.
+    for user_db in (self.tank, self.trinity):
+      self.call_agent(self.tank, user_db)
+      self.assertNotIn('φεύγει στις', self.page('/clubs/agents/'))
+
+  def test_agents_invitation_is_for_the_invited(self):
+    self.agents_by_invitation()
+    url = '/clubs/agents/invitation/'
+    # A visitor signs in first, and learns no more than that.
+    page = self.app.test_client().get(url).text
+    self.assertIn('agents-invite is-who', page)
+    self.assertIn('/signin/', page)
+    for hidden in ('Πληρώνεις. Αλλιώς', 'Trinity', 'Morpheus'):
+      self.assertNotIn(hidden, page)
+    self.assertEqual(self.app.test_client().post(url, data={'say': 'yes'}).status_code, 302)
+    # Whoever has none is back on the club's page.
+    self.login(self.neo)
+    response = self.client.get(url)
+    self.assertEqual((response.status_code, response.location), (302, '/clubs/agents/'))
+    self.assertIn('Δεν υπάρχει πρόσκληση για σένα εδώ.', self.page('/clubs/agents/'))
+    # A member sees what they would send, and tries it with nothing to answer.
+    self.login(self.trinity)
+    for look, following in (
+      ('', 'yes'),
+      ('?look=asked', 'yes'),
+      ('?look=yes', 'no'),
+      ('?look=no', 'asked'),
+    ):
+      page = self.page(url + look)
+      self.assertIn('Έτσι τη βλέπουν όσοι καλείς.', page)
+      self.assertNotIn('name="say"', page)
+      self.assertIn('look=%s"' % following, page)
+    self.assertIn('Trinity', self.page(url))
+    self.assertIn('agents-invite is-in', self.page(url + '?look=in'))
+    # An admin from outside invites too, but the rules in it aren't theirs to read.
+    self.assertIn('look=asked', self.as_seen_by(self.trinity))
+    page = self.as_seen_by(self.admin)
+    self.assertIn('id="invite"', page)
+    self.assertNotIn('look=asked', page)
+    self.assertEqual(self.pill(self.trinity, 'maybe').status_code, 400)
+    # The address of that look, sent by hand, is the invitation for whoever has one.
+    self.call_agent(self.trinity, self.neo)
+    self.login(self.neo)
+    page = self.page(url + '?look=no')
+    self.assertIn('name="say" value="yes"', page)
+    # Not for search engines, and with a picture of its own to share.
+    self.assertIn('<meta name="robots" content="noindex">', page)
+    self.assertNotIn(url, self.client.get('/sitemap.xml').text)
+    picture = re.search(r'property="og:image" content="[^"]*?/p/(img/[^"?]+)', page).group(1)
+    path = os.path.join(os.path.dirname(__file__), '..', 'main', 'static', picture)
+    self.assertLess(os.path.getsize(path), 600 * 1024)  # WhatsApp shows nothing over it
+
+  def test_agents_an_invitation_goes_with_its_member(self):
+    import invites
+
+    self.agents_by_invitation()
+    for user_db in (self.neo, self.carol, self.bob):
+      self.call_agent(self.trinity, user_db)
+    kept = lambda: sorted(int(key) for key in self.model.ClubInvites.get_by_id('agents').people)
+    self.assertEqual(len(kept()), 3)
+    # Put in by an admin: there is nothing left to answer.
+    self.login(self.admin)
+    self.save_member(self.carol, clubs=['agents'])
+    self.assertIn('agents', self.stored(self.carol).clubs)
+    self.assertEqual(kept(), sorted([self.neo.key.id(), self.bob.key.id()]))
+    # Deactivated: no answer, no news and no row.
+    neo = self.stored(self.neo)
+    neo.active = False
+    neo.put()
+    self.assertEqual(self.later(minutes=11), [('bob', 'Ξύπνα, Bob…')])
+    self.assertNotIn('Neo', self.as_seen_by(self.trinity).split('id="invite"')[1])
+    self.assertIsNone(invites.answer('agents', neo, True, self.now))
+    # Deleted, and so is the invitation.
+    import_api = __import__('api.v1.user', fromlist=['user'])
+    import_api.delete_user_dbs([self.neo.key])
+    self.assertEqual(kept(), [self.bob.key.id()])
+
+  def test_agents_the_captain_undoes_a_removal(self):
+    self.agents_by_invitation()
+    self.login(self.morpheus)
+    tank = self.tank.key.id()
+    back = '/clubs/agents/manage/%d/back/' % tank
+    remove = {'action': 'remove', 'user_id': tank}
+    self.client.post('/clubs/agents/manage/', data=remove)
+    self.assertEqual(self.stored(self.tank).clubs, [])
+    self.client.post(back)
+    self.assertEqual(self.stored(self.tank).clubs, ['agents'])
+    # Only the undo of what they just did: later there is just the invitation.
+    self.client.post('/clubs/agents/manage/', data=remove)
+    with self.client.session_transaction() as session:
+      session.pop('club-undo')
+    self.assertEqual(self.client.post(back).status_code, 404)
+    self.assertEqual(self.stored(self.tank).clubs, [])
+    page = self.page('/clubs/agents/manage/')
+    self.assertIn('/clubs/agents/#invite', page)
+    self.assertNotIn('value="add"', page)
+
+  def test_agents_invitation_reads_in_every_language(self):
+    import i18n
+
+    self.agents_by_invitation()
+    self.call_agent(self.trinity, self.neo)
+    self.later(minutes=11)
+    looks = ['/clubs/agents/invitation/?look=' + look for look in ('asked', 'yes', 'no', 'in')]
+    self.pill(self.neo, 'yes')
+    for lang in i18n.LANGUAGES[1:]:
+      for user_db, paths in (
+        (self.neo, ['/clubs/agents/', '/clubs/agents/invitation/', '/profile/', '/tour/']),
+        (self.trinity, ['/clubs/agents/'] + looks),
+        (self.morpheus, ['/clubs/agents/', '/clubs/agents/manage/', '/rules/']),
+      ):
+        self.login(user_db)
+        self.client.get('/lang/%s/' % lang)
+        for path in paths:
+          page = self.page(path)
+          for own in ('Ελληνικά', 'Ελλάδα', 'Κύπρος'):  # languages and countries keep theirs
+            page = page.replace(own, '')
+          greek = re.findall(r'[^<>"]*[α-ωά-ώ][^<>"]*', page)
+          self.assertEqual(greek, [], '%s %s' % (lang, path))
 
   def test_agents_page_has_its_second_name_and_its_mentor(self):
     import clubs
@@ -9298,12 +9725,12 @@ class AppTest(unittest.TestCase):
     fresh = lambda db: db.key.get(use_cache=False, use_memcache=False)
     neo = self.member_of('neo')
     # Joining is a tap by a member, never a link.
-    self.assertIn('/signin/?next=/clubs/agents/', self.page('/clubs/agents/'))
-    self.assertEqual(self.client.get('/clubs/agents/join/').status_code, 405)
-    self.client.post('/clubs/agents/join/')
+    self.assertIn('/signin/?next=/clubs/chess/', self.page('/clubs/chess/'))
+    self.assertEqual(self.client.get('/clubs/chess/join/').status_code, 405)
+    self.client.post('/clubs/chess/join/')
     self.assertEqual(fresh(neo).clubs, [])
     self.login(neo)
-    for key in ('agents', 'poker', 'chess', 'marathon', 'cycling', 'warcraft3'):
+    for key in ('poker', 'chess', 'marathon', 'cycling', 'warcraft3'):
       page = '/clubs/%s/' % key
       self.assertIn('action="%sjoin/"' % page, self.page(page))
       response = self.client.post(page + 'join/')
@@ -9313,12 +9740,13 @@ class AppTest(unittest.TestCase):
       self.assertIn('Είσαι μέσα στο club', html)
       self.assertNotIn('action="%sjoin/"' % page, html)
     # A second tap changes nothing and says nothing.
-    self.client.post('/clubs/agents/join/')
-    self.assertNotIn('Είσαι μέσα στο club', self.page('/clubs/agents/'))
+    self.client.post('/clubs/chess/join/')
+    self.assertNotIn('Είσαι μέσα στο club', self.page('/clubs/chess/'))
     self.assertEqual(self.client.post('/clubs/nope/join/').status_code, 404)
-    # Tennis is the ranking: nobody puts themselves in.
-    self.assertEqual(self.client.post('/clubs/tennis/join/').status_code, 404)
-    self.assertNotIn('tennis', fresh(neo).clubs)
+    # Tennis is the ranking and the Agents call you: nobody puts themselves in.
+    for key in ('tennis', 'agents'):
+      self.assertEqual(self.client.post('/clubs/%s/join/' % key).status_code, 404)
+      self.assertNotIn(key, fresh(neo).clubs)
 
   def page(self, path):
     return self.client.get(path).get_data(as_text=True)
@@ -9356,18 +9784,24 @@ class AppTest(unittest.TestCase):
 
   def test_the_tour_ends_with_clubs_to_join(self):
     self.assertNotIn('data-tour-join', self.page('/tour/'))
-    self.login(self.member_of('neo', 'agents', 'poker', owns=['poker']))
+    self.member_of('trinity', 'agents')
+    neo = self.member_of('neo', 'marathon', 'poker', owns=['poker'])
+    self.login(neo)
     page = self.page('/tour/')
-    self.assertIn('data-tour-join="agents" aria-pressed="true"', page)
+    self.assertIn('data-tour-join="marathon" aria-pressed="true"', page)
     self.assertIn('data-tour-join="chess" aria-pressed="false"', page)
-    # Not the ranking, and a captain stays in their club.
-    self.assertNotIn('data-tour-join="tennis"', page)
-    self.assertNotIn('data-tour-join="poker"', page)
+    # Not the ranking, a captain stays in their club, and the Agents call you.
+    for key in ('tennis', 'poker', 'agents'):
+      self.assertNotIn('data-tour-join="%s"' % key, page)
+    tile = lambda html: html.rsplit('/p/img/clubs/agents.svg', 1)[1].split('</small>')[0]
+    self.assertIn('Με πρόσκληση', tile(page))
+    self.join_agents(neo)
+    self.assertIn('Μέσα', tile(self.page('/tour/')))
 
   def test_the_captain_hears_who_joined(self):
     sent = self.mock_webpush()
-    self.alice.owns = ['agents']
-    self.alice.clubs = ['tennis', 'agents']
+    self.alice.owns = ['chess']
+    self.alice.clubs = ['tennis', 'chess']
     self.alice.put()
     self.turn_on_push(self.alice)
     self.run_tasks()
@@ -9376,7 +9810,7 @@ class AppTest(unittest.TestCase):
     self.login(neo)
     # In by a slip and out again before it goes out: no news.
     tap = lambda on: self.client.post(
-      '/profile/auto/', data={'name': 'clubs', 'value': 'agents', 'on': on}
+      '/profile/auto/', data={'name': 'clubs', 'value': 'chess', 'on': on}
     )
     tap('1')
     tap('')
@@ -9384,16 +9818,16 @@ class AppTest(unittest.TestCase):
     self.assertEqual(sent, [])
     # A club without a captain, and then theirs, told once.
     self.client.post('/clubs/poker/join/')
-    self.client.post('/clubs/agents/join/')
+    self.client.post('/clubs/chess/join/')
     self.run_tasks()
     tap('')
     tap('1')
     self.run_tasks()
     self.assertEqual(len(sent), 1)
     news = sent[0][1]
-    self.assertEqual(news['title'], 'Νέο μέλος στο club Agents')
+    self.assertEqual(news['title'], 'Νέο μέλος στο club Σκάκι')
     self.assertEqual(news['body'], 'Neo είναι μέσα.')
-    self.assertTrue(news['url'].endswith('/clubs/agents/manage/'))
+    self.assertTrue(news['url'].endswith('/clubs/chess/manage/'))
 
   def test_push_keys_are_made_once(self):
     import push

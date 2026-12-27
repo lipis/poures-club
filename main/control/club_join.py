@@ -3,8 +3,8 @@
 The join button (macro/club_join.html) puts the member in and brings back the
 same page. Chess needs a chess.com username, Marathon and Cycling a Garmin
 profile: their pages ask for it right there, and it can wait. Tennis is the
-ranking, so its captain or the admin adds people. Leaving a club is on the
-profile."""
+ranking, so its captain or the admin adds people, and the Agents are by
+invitation only (invite.py). Leaving a club is on the profile."""
 
 import flask
 import flask_wtf
@@ -53,7 +53,7 @@ def put_in(user_key, key):
 @auth.login_required
 def club_join(key):
   club = club_for(key)
-  if not club or key == clubs.TENNIS:
+  if not club or key == clubs.TENNIS or key in clubs.BY_INVITATION:
     flask.abort(404)
   if not ClubTapForm().validate_on_submit():
     flask.abort(400)

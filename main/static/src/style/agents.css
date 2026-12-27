@@ -487,6 +487,221 @@
     margin: 0;
     color: var(--oc-green-6);
     font-size: 12px;
+    a {
+      color: var(--oc-green-3);
+      text-decoration: underline;
+    }
+  }
+
+  /* At the door (agents/requests.html): the captain's own card, in the violet
+     of root. */
+  .agents-requests {
+    background:
+      radial-gradient(
+        80% 150% at 0 0,
+        color-mix(in srgb, var(--oc-violet-9) 50%, transparent),
+        transparent
+      ),
+      var(--oc-gray-9);
+    box-shadow:
+      inset 0 0 0 2px var(--oc-violet-4),
+      0 0 40px color-mix(in srgb, var(--oc-violet-5) 32%, transparent);
+    color: var(--oc-violet-1);
+    .agents-prompt {
+      color: var(--oc-violet-3);
+    }
+    h2 {
+      margin: 0 0 14px;
+      color: var(--oc-white);
+      font-family: inherit;
+      font-size: clamp(18px, 5vw, 23px);
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+      text-align: left;
+    }
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 20px;
+      padding: 14px 0;
+      border-top: 1px solid color-mix(in srgb, var(--oc-violet-4) 40%, transparent);
+      &:last-child {
+        padding-bottom: 0;
+      }
+    }
+    .agents-word {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+      form {
+        margin: 0;
+      }
+      button {
+        width: 100%;
+      }
+      @media (--phone) {
+        flex: 1 0 100%;
+        form {
+          flex: 1;
+        }
+      }
+    }
+    .is-refused .agents-caller {
+      opacity: 0.55;
+    }
+    .agents-join,
+    .agents-tap {
+      justify-content: center;
+      min-height: 44px;
+      padding: 8px 22px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .agents-tap {
+      border-color: var(--oc-violet-4);
+      color: var(--oc-violet-1);
+    }
+  }
+  .agents-caller {
+    display: flex;
+    flex: 1 1 300px;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    color: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+    &:hover,
+    &:focus {
+      color: var(--oc-white);
+      text-decoration: none;
+    }
+    img {
+      flex: none;
+      width: 72px;
+      height: 72px;
+      border-radius: 16px;
+      object-fit: cover;
+    }
+    b,
+    small {
+      display: block;
+    }
+    b {
+      color: var(--oc-white);
+      font-size: 19px;
+      overflow-wrap: anywhere;
+    }
+    small {
+      color: var(--oc-violet-2);
+      font-size: 12px;
+    }
+  }
+
+  /* Who gets in: the way for the members, and the word on it for the rest. */
+  .agents-inviting {
+    > form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 0 0 12px;
+    }
+    select {
+      flex: 0 1 300px;
+      min-width: 0;
+      height: 44px;
+      padding: 0 12px;
+      border: 1px solid var(--oc-green-7);
+      border-radius: 10px;
+      background: var(--oc-gray-9);
+      color: var(--oc-green-2);
+      font: inherit;
+      font-size: 16px;
+      @media (--phone) {
+        flex: 1 0 100%;
+      }
+    }
+    .agents-pill {
+      min-height: 44px;
+    }
+    ul {
+      margin: 14px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 0;
+      border-top: 1px solid color-mix(in srgb, var(--oc-green-6) 22%, transparent);
+      form {
+        margin: 0;
+      }
+    }
+    .agents-avatar {
+      flex: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+    }
+    .agents-tap:hover,
+    .agents-tap:focus {
+      text-decoration: none;
+    }
+    /* On a phone the name needs the room, so the two buttons are only their icon. */
+    @media (--phone) {
+      li {
+        gap: 8px;
+        .agents-avatar {
+          margin-right: 4px;
+        }
+        .agents-tap,
+        .agents-seat-leave {
+          justify-content: center;
+          width: 40px;
+          height: 40px;
+          padding: 0;
+          font-size: 16px;
+        }
+        .agents-tap-word {
+          display: none;
+        }
+      }
+    }
+  }
+  .agents-sent {
+    flex: 1;
+    min-width: 0;
+    color: var(--oc-green-2);
+    font-size: 14px;
+    b {
+      color: var(--oc-white);
+      overflow-wrap: anywhere;
+    }
+    small {
+      display: block;
+      color: var(--oc-green-4);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+  }
+  .agents-way-in {
+    .agents-tap {
+      padding: 8px 16px;
+      font-size: 14px;
+      &:hover,
+      &:focus {
+        text-decoration: none;
+      }
+    }
   }
 
   .agents-pill {

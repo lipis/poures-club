@@ -31,6 +31,7 @@ import rule_changes
 from main import app
 
 from .club_home import ranking_url
+from . import invite as invite_pages
 from . import meeting as meeting_pages
 
 
@@ -44,7 +45,7 @@ CLUBS = [
   ('tennis', 'Τένις', 'Από το 2021, με βαθμολογία Elo', '#tennis'),
   ('poker', 'Πόκερ', 'Home games, online και σε όλο τον κόσμο', '/clubs/poker/'),
   ('chess', 'Σκάκι', 'Στο chess.com από το 2012', '/clubs/chess/'),
-  ('agents', 'Agents', 'Αν πληρώνεις για AI agent, είσαι μέσα.', '/clubs/agents/'),
+  ('agents', 'Agents', 'Πληρώνεις για AI agent; Μπαίνεις μόνο με πρόσκληση.', '/clubs/agents/'),
   ('marathon', 'Μαραθώνιος', 'Τα ρεκόρ μας στο τρέξιμο, από το Garmin', '/clubs/marathon/'),
   ('cycling', 'Ποδήλατο', 'Τα ρεκόρ μας στο ποδήλατο, από το Garmin', '/clubs/cycling/'),
   ('warcraft', 'Warcraft III', 'Εκεί που ξεκίνησαν όλα, το {year}', '/clubs/warcraft3/'),
@@ -344,7 +345,7 @@ def club_warcraft():
 
 @app.route('/clubs/agents/')
 def club_agents():
-  """The Agents club: if you pay for an AI agent, you're in."""
+  """The Agents club: for whoever pays for an AI agent, by invitation only."""
   member_dbs = club_keys.member_order(agents_members(), club_keys.AGENTS)
   now = datetime.utcnow()
   is_member = meetings.is_member(viewer(), club_keys.AGENTS)
@@ -354,9 +355,9 @@ def club_agents():
     title='Agents',
     share_title=i18n.gettext('Agents: το club των AI | {brand}', brand=config.BRAND_NAME),
     description=i18n.gettext(
-      'Το club των agents στους Πουρέδες, η Dead Pixel Society: αν πληρώνεις, είσαι μέσα.'
+      'Το club των agents στους Πουρέδες, η Dead Pixel Society. Μπαίνεις μόνο με πρόσκληση.'
     ),
-    og_image=flask.url_for('og_agents', v='%d-pixels' % len(member_dbs)),
+    og_image=flask.url_for('og_agents', v='%d-pills' % len(member_dbs)),
     og_image_alt=i18n.gettext(
       'Το club των Agents στους Πουρέδες: μια πατάτα με μαύρα γυαλιά σε οθόνη με ένα καμένο pixel.'
     ),
@@ -368,10 +369,12 @@ def club_agents():
     mentor=mentors.USERNAME,
     mentor_db=mentors.find(),
     mentor_link=mentors.LINK,
+    door=invite_pages.for_page(club_keys.AGENTS, viewer()),
     # Only for the club's members: None for everybody else.
     meetings=meeting_pages.for_page(club_keys.AGENTS, viewer()),
-    # The rule book is for the members alone, not even for an admin from outside
-    # (Lipis, 2026-12-27).
+    slot=meeting_pages.slot_words(club_keys.AGENTS),
+    # The rule book is for the members, and for the invited in their invitation:
+    # not even for an admin from outside (Lipis, 2026-12-27).
     shows_rules=is_member,
     rabbit=eggs.is_on(viewer()) and eggs.rabbit_is_out(now),
     shaman_says=eggs.shaman_says(now) if is_member else None,

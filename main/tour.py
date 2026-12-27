@@ -121,7 +121,7 @@ STOPS = {
     ),
   ],
   clubs.AGENTS: [
-    ('cover', 'Agents', 'Αν πληρώνεις για AI agent, είσαι μέσα.'),
+    ('cover', 'Agents', 'Πληρώνεις για AI agent; Μπαίνεις μόνο με πρόσκληση.'),
     (
       'terminal',
       'Εσύ δίνεις τις εντολές',
