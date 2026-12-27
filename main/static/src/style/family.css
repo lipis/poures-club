@@ -37,7 +37,7 @@
 .family-hero .family-next {
   display: inline-block;
   margin-top: 14px;
-  padding: 10px 14px;
+  padding: 12px 14px;
   border-radius: 10px;
   background: color-mix(in srgb, var(--oc-white) 18%, transparent);
   color: var(--oc-white);
@@ -332,6 +332,10 @@
 .family-card .family-waiting {
   color: var(--oc-orange-9);
 }
+/* Orange can't be read on the dark wall of a small one. */
+.family-toy .family-waiting {
+  color: var(--soft);
+}
 .family-edit {
   position: absolute;
   z-index: 1;
@@ -521,6 +525,7 @@ a.family-mark {
   margin-bottom: 14px;
   a {
     flex: none;
+    min-width: 44px;
     padding: 9px 14px;
     border: 1px solid var(--ui-border);
     border-radius: 9px;
@@ -528,6 +533,7 @@ a.family-mark {
     color: var(--oc-gray-8);
     font-size: 16px;
     font-weight: 700;
+    text-align: center;
   }
 }
 .family-year {

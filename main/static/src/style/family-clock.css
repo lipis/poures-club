@@ -125,7 +125,7 @@
   max-width: 100%;
   margin: 0 auto;
   color: var(--ink);
-  font-size: clamp(11px, 4.7cqw, 16px);
+  font-size: clamp(13px, 5.2cqw, 16px);
   text-align: center;
   p {
     margin: 0;
@@ -294,8 +294,24 @@
   .is-last-day .clock-time {
     font-size: 1.8em;
   }
+  /* A phone has no room for the hours next to the days. */
+  @media (--phone) {
+    .clock-left {
+      grid-template-columns: auto;
+      justify-items: center;
+    }
+    .clock-left:not(.is-last-day) .clock-time {
+      font-size: 1.3em;
+    }
+  }
   .is-new {
     animation: family-flap 240ms ease-in;
+  }
+}
+/* Nor has half a house, when the days have three digits. */
+.family-floor[data-look='flaps'] .family-clock:has(.clock-days i:nth-child(3)) {
+  @media (--tablet-up) {
+    font-size: min(16px, calc((50cqw - 38px) / 21.4));
   }
 }
 @keyframes family-flap {
@@ -431,7 +447,7 @@
   }
   .family-clock {
     margin-top: 10px;
-    font-size: clamp(11px, 5.2cqw, 16px);
+    font-size: clamp(11px, 5.8cqw, 16px);
     text-align: left;
   }
   .clock-mark {
@@ -1055,7 +1071,7 @@
     position: static;
   }
   .family-clock {
-    font-size: clamp(11px, 4.7cqw, 22px);
+    font-size: clamp(13px, 4.7cqw, 22px);
   }
   .clock-mark {
     font-size: 22px;
@@ -1151,7 +1167,7 @@
       }
     }
     /* On the smallest phones the name goes over its number. */
-    @container (max-width: 265px) {
+    @container (max-width: 300px) {
       flex-wrap: wrap;
       justify-content: flex-end;
       gap: 0;
