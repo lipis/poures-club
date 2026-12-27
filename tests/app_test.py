@@ -981,6 +981,9 @@ class AppTest(unittest.TestCase):
     self.assertIn('data-tour-slide="warcraft3-race"', page)
     self.assertNotIn('data-tour-slide="agents-cover"', page)  # nobody in it yet
     self.assertNotIn('data-tour-slide="dec"', page)
+    # Everyone hears about the summits; only who can see them gets the way in.
+    self.assertIn('data-tour-slide="summits-map"', page)
+    self.assertNotIn('href="/summits/"', page)
     self.assertIn('href="/tour/"', self.client.get('/clubs/').get_data(as_text=True))
     home = self.client.get('/').get_data(as_text=True)
     self.assertNotIn('data-tour-card', home)
@@ -995,6 +998,9 @@ class AppTest(unittest.TestCase):
     self.assertIn('data-tour-slide="agents-cover"', page)
     self.assertIn('<b>Bob</b>', page)
     self.assertNotIn('data-tour-slide="dec"', page)
+    self.assertNotIn('href="/summits/"', page)
+    self.model.Summit(id='porto', name='Porto', year=2012, user_keys=[self.bob.key]).put()
+    self.assertIn('href="/summits/"', self.client.get('/tour/').get_data(as_text=True))
 
     self.login(self.alice)
     self.client.get('/lang/en/')

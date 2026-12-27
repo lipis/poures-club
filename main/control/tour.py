@@ -98,6 +98,7 @@ def club_tour():
     ),
     og_image=og_page_url('clubs-page'),
     slides=slides,
+    summit_map=tour.SUMMIT_MAP,
     close_url=(first and util.is_trusted_url(util.param('next'))) or flask.url_for('clubs'),
     stops=[club for club in club_keys.CLUBS if club[0] in links],
     links=links,
