@@ -1,14 +1,22 @@
-// The hidden page of champ.py: every ball gets another word out of the racket,
-// a walk along the days on the mountain, and a match against the champion with
-// the chances that everybody has.
+// The hidden page of champ.py: the axe cuts every ball in two and says another
+// word, a walk along the days on the mountain, and a match against the champion
+// with the chances that everybody has.
 import {all} from '../common/dom';
 import {later} from '../common/page';
 import {GOLD, storm} from './eggs';
 import {calm} from './my-runs';
-import {pock, wakeSound} from './pock';
+import {CHOP, pock, wakeSound} from './pock';
 
-const BALL_MS = 380; // to the strings
-const AWAY_MS = 620; // and off them
+const BALL_MS = 420; // to the axe
+const SWING_MS = 900; // back, down on the ball, and still again
+const FALL_MS = 950; // of its two halves
+const RISE = 'cubic-bezier(0, 0.6, 0.6, 1)';
+// How high each goes, how much it turns and where it comes down, as a part of the
+// width: both are in.
+const HALVES = [
+  {up: 170, turn: -720, to: 0.1},
+  {up: 60, turn: 375, to: 0.42},
+];
 const SET_MS = 750;
 const SETS = 3; // to win
 
@@ -19,68 +27,100 @@ const again = (element: Element, name: string): void => {
   element.classList.add(name);
 };
 
-const initRacket = (root: HTMLElement): void => {
+const initAxe = (root: HTMLElement): void => {
   const court = root.querySelector<HTMLElement>('[data-champ-court]');
-  const strings = root.querySelector<SVGGElement>('[data-champ-strings]');
+  const axe = root.querySelector<HTMLElement>('[data-champ-axe]');
+  const drawing = axe?.querySelector('svg');
+  const edge = axe?.querySelector('[data-champ-edge]');
+  const strings = axe?.querySelector('[data-champ-strings]');
   const ball = root.querySelector<HTMLElement>('[data-champ-ball]');
   const number = root.querySelector<HTMLElement>('[data-champ-number]');
   const line = root.querySelector<HTMLElement>('[data-champ-line]');
   const hit = root.querySelector<HTMLElement>('[data-champ-hit]');
-  if (!court || !strings || !ball || !number || !line || !hit) return;
+  if (!court || !axe || !drawing || !edge || !strings) return;
+  if (!ball || !number || !line || !hit) return;
   const says: [string, string][] = JSON.parse(court.dataset.says || '[]');
   let at = 0;
   let flying = false;
 
   const speak = (): void => {
-    void pock();
+    void pock(CHOP);
     again(strings, 'is-hit');
     at = (at + 1) % says.length;
     [number.textContent, line.textContent] = says[at];
     if (number.parentElement) again(number.parentElement, 'is-new');
   };
 
-  const swing = async (): Promise<void> => {
+  const chop = async (): Promise<void> => {
     wakeSound();
     if (flying) return;
     if (calm()) return speak();
     flying = true;
+    const halves = [...ball.children];
+    for (const half of halves) {
+      for (const old of half.getAnimations()) old.cancel();
+    }
     ball.hidden = false;
-    // From under the words to the middle of the strings, and away over them.
-    const from = (ball.offsetParent || court).getBoundingClientRect();
-    const head = strings.getBoundingClientRect();
-    const x = head.left + head.width / 2 - from.left - ball.offsetWidth / 2;
-    const y = head.top + head.height / 2 - from.top - ball.offsetHeight / 2;
-    const fly = (steps: string[], duration: number, easing: string) =>
-      ball.animate({transform: steps}, {duration, easing, fill: 'forwards'})
-        .finished;
+    const swing = drawing.animate(
+      [
+        {rotate: '0deg', easing: 'ease-out'},
+        {rotate: '15deg', easing: 'ease-in', offset: 0.3},
+        {rotate: '-9deg', easing: 'ease-out', offset: BALL_MS / SWING_MS},
+        {rotate: '-12deg', easing: 'ease-in-out', offset: 0.6},
+        {rotate: '0deg'},
+      ],
+      SWING_MS,
+    );
+    // Where its edge will be when the ball gets there.
+    const field = (ball.offsetParent || court).getBoundingClientRect();
+    swing.pause();
+    swing.currentTime = BALL_MS;
+    const steel = edge.getBoundingClientRect();
+    swing.currentTime = 0;
+    swing.play();
+    const size = ball.offsetWidth;
+    const x = steel.left + steel.width / 2 - field.left - size / 2;
+    const y = steel.top + steel.height / 2 - field.top - size / 2;
+    const floor = field.height - size;
     try {
-      await fly(
-        [
-          `translate(-120px, ${from.height + 60}px) scale(1.5)`,
-          `translate(${x}px, ${y}px) scale(0.8) rotate(280deg)`,
-        ],
-        BALL_MS,
-        'cubic-bezier(0.3, 0, 0.8, 0.7)',
-      );
+      await ball.animate(
+        {
+          transform: [
+            `translate(-120px, ${field.height + 60}px) scale(1.6) rotate(-360deg)`,
+            `translate(${x}px, ${y}px) scale(1) rotate(0deg)`,
+          ],
+        },
+        {duration: BALL_MS, easing: 'ease-out', fill: 'forwards'},
+      ).finished;
       speak();
-      await fly(
-        [
-          `translate(${x}px, ${y}px) scale(0.8)`,
-          `translate(${x - from.width}px, ${-from.height}px) scale(2) rotate(-500deg)`,
-        ],
-        AWAY_MS,
-        'cubic-bezier(0.2, 0.4, 0.6, 1)',
-      );
+      // They stay on the court until the next ball.
+      halves.forEach((half, n) => {
+        const {up, turn, to} = HALVES[n];
+        const put = (way: number, down: number): string =>
+          `translate(${(field.width * to - x) * way}px, ${down}px) rotate(${turn * way}deg)`;
+        half.animate(
+          [
+            {transform: put(0, 0), easing: RISE},
+            {transform: put(0.45, -up), easing: 'ease-in', offset: 0.36},
+            {transform: put(0.94, floor - y), easing: RISE, offset: 0.78},
+            {
+              transform: put(0.97, floor - y - 14),
+              easing: 'ease-in',
+              offset: 0.9,
+            },
+            {transform: put(1, floor - y)},
+          ],
+          {duration: FALL_MS, fill: 'forwards'},
+        );
+      });
+      await swing.finished;
     } finally {
       flying = false;
-      ball.hidden = true;
     }
   };
 
-  hit.addEventListener('click', () => void swing());
-  root
-    .querySelector('.champ-racket')
-    ?.addEventListener('click', () => void swing());
+  hit.addEventListener('click', () => void chop());
+  axe.addEventListener('click', () => void chop());
 };
 
 const initView = (root: HTMLElement): void => {
@@ -199,7 +239,7 @@ const initTry = (root: HTMLElement): void => {
 export const initChamp = (): void => {
   const root = document.querySelector<HTMLElement>('.champ');
   if (!root) return;
-  initRacket(root);
+  initAxe(root);
   initView(root);
   initTry(root);
 };

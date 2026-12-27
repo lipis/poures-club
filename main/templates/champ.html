@@ -75,18 +75,19 @@
 
     <section class="champ-court" data-champ-court data-says='{{page.says|tojson}}'>
       <div class="champ-court-text">
-        <h2>{{_('Ούτε Garmin, ούτε τίποτα.')}} <span>{{_('Μιλάει η ρακέτα.')}}</span></h2>
+        <h2>{{_('Ούτε Garmin, ούτε τίποτα.')}} <span>{{_('Και με τσεκούρι να παίζει, μας κερδίζει.')}}</span></h2>
         <div class="champ-no-watch">
           {{art.watch(_('Βήματα'), _('Παλμοί'))}}
           <p>{{_('Δεν βρέθηκε ρολόι.')}}</p>
         </div>
       </div>
       <div class="champ-swing">
-        {{art.racket()}}
-        <img class="champ-ball" src="/p/img/seasons/ball.svg" alt="" data-champ-ball hidden>
+        <div class="champ-axe" aria-hidden="true" data-champ-axe>{{art.axe()}}</div>
+        ## It is in two pieces all along: it opens when it finds the axe.
+        <div class="champ-ball" data-champ-ball hidden><img src="/p/img/seasons/ball.svg" alt=""><img src="/p/img/seasons/ball.svg" alt=""></div>
         <p class="champ-says" aria-live="polite"><b data-champ-number>{{page.says[0][0]}}</b> <span data-champ-line>{{page.says[0][1]}}</span></p>
       </div>
-      <button type="button" class="btn btn-lg champ-hit" data-champ-hit><span class="bi bi-hand-index-thumb-fill" aria-hidden="true"></span> <span>{{_('Δώσ’ της μία μπάλα')}}</span></button>
+      <button type="button" class="btn btn-lg champ-hit" data-champ-hit><span class="bi bi-hand-index-thumb-fill" aria-hidden="true"></span> <span>{{_('Δώσ’ του μία μπάλα')}}</span></button>
     </section>
 
     # set height = page.mountain

@@ -132,12 +132,14 @@ def match_url(match):
   return flask.url_for('match_view', match_id=match_db.key.id())
 
 
-def racket_says(numbers):
-  """What the racket has to say, a number and its words each time."""
+def axe_says(numbers):
+  """What the axe has to say, a number and its words each time: the second one comes with
+  the first ball that it cuts."""
   number, day = i18n.format_number, i18n.format_date
   streak, quiet, (won, lost, _level) = numbers['streak'], numbers['unbeaten'], numbers['answers']
   says = [
     (number(numbers['won']), _('νίκες σε {n} αγώνες.', n=number(numbers['matches']))),
+    ('2', _('μισά μπαλάκια. Και τα δύο μέσα.')),
     (
       number(numbers['clean_days']),
       _('από τις {n} μέρες στο γήπεδο δεν με κέρδισε κανείς.', n=number(numbers['court_days'])),
@@ -160,6 +162,7 @@ def racket_says(numbers):
     says.append((number(quiet['days']), _('μέρες χωρίς ήττα. Μετά αφαιρέθηκα.')))
   if won > lost:
     says.append(('%d–%d' % (won, lost), _('με όποιον μόλις με είχε κερδίσει. Δεν ξεχνάω.')))
+  says.append(('1', _('ρακέτα. Την έχω στο σπίτι, για τα δύσκολα.')))
   says.append(('0', _('βήματα, παλμοί και watt. Τι είναι αυτά;')))
   return says
 
@@ -227,7 +230,7 @@ def page_data(champ_db, file):
   worst = next((stop for stop in numbers['moments'] if stop['kind'] == 'worst'), None)
   return {
     **numbers,
-    'says': racket_says(numbers),
+    'says': axe_says(numbers),
     'stops': [(stop, *told(stop, people)) for stop in numbers['moments']],
     'people': people,
     'photo_match': match_db,

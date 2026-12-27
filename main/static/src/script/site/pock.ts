@@ -1,7 +1,10 @@
 // The "pock" of a tennis ball on the strings, for the bell in the header
-// (push.ts). Made on the spot, with no sound file to download: a short knock
-// that drops in pitch, and a tiny burst of noise for the felt.
-const LENGTH = 0.16; // seconds
+// (push.ts), and the "chop" of an axe (champ.ts). Made on the spot, with no sound
+// file to download: a short knock that drops in pitch, and a tiny burst of noise
+// for the felt.
+// From where to where it drops and the noise, in Hz, and how long it takes in seconds.
+const POCK = {high: 720, low: 260, felt: 1800, length: 0.16};
+export const CHOP = {high: 420, low: 120, felt: 1300, length: 0.26};
 const VOLUME = 0.35;
 // A sound that can't start by now has missed its moment.
 const LATE_MS = 250;
@@ -10,7 +13,11 @@ let audio: AudioContext | null = null;
 let quiet = 0;
 
 /** Puts the sound together on any audio context, starting at `at`. */
-export const pockOn = (context: BaseAudioContext, at: number): void => {
+export const pockOn = (
+  context: BaseAudioContext,
+  at: number,
+  {high, low, felt: tone, length} = POCK,
+): void => {
   const out = context.createGain();
   out.gain.value = VOLUME;
   out.connect(context.destination);
@@ -18,14 +25,14 @@ export const pockOn = (context: BaseAudioContext, at: number): void => {
   const knock = context.createOscillator();
   const knockGain = context.createGain();
   knock.type = 'triangle';
-  knock.frequency.setValueAtTime(720, at);
-  knock.frequency.exponentialRampToValueAtTime(260, at + 0.05);
+  knock.frequency.setValueAtTime(high, at);
+  knock.frequency.exponentialRampToValueAtTime(low, at + length / 3.2);
   knockGain.gain.setValueAtTime(0.0001, at);
   knockGain.gain.exponentialRampToValueAtTime(1, at + 0.002);
-  knockGain.gain.exponentialRampToValueAtTime(0.0001, at + LENGTH);
+  knockGain.gain.exponentialRampToValueAtTime(0.0001, at + length);
   knock.connect(knockGain).connect(out);
   knock.start(at);
-  knock.stop(at + LENGTH);
+  knock.stop(at + length);
 
   const frames = Math.ceil(context.sampleRate * 0.02);
   const buffer = context.createBuffer(1, frames, context.sampleRate);
@@ -37,7 +44,7 @@ export const pockOn = (context: BaseAudioContext, at: number): void => {
   const band = context.createBiquadFilter();
   felt.buffer = buffer;
   band.type = 'bandpass';
-  band.frequency.value = 1800;
+  band.frequency.value = tone;
   band.Q.value = 0.8;
   felt.connect(band).connect(out);
   felt.start(at);
@@ -54,7 +61,7 @@ export const wakeSound = (): void => {
 };
 
 /** Plays it, on the page somebody is looking at. Silent if the browser says no. */
-export const pock = async (): Promise<void> => {
+export const pock = async (sound = POCK): Promise<void> => {
   if (document.visibilityState !== 'visible') return;
   // Before the first tap on the page every browser refuses.
   if (navigator.userActivation && !navigator.userActivation.hasBeenActive)
@@ -67,7 +74,7 @@ export const pock = async (): Promise<void> => {
     new Promise((resolve) => window.setTimeout(resolve, LATE_MS)),
   ]);
   if (context.state !== 'running') return;
-  pockOn(context, context.currentTime + 0.01);
+  pockOn(context, context.currentTime + 0.01, sound);
   // Then the phone's sound is let go.
   window.clearTimeout(quiet);
   quiet = window.setTimeout(() => context.suspend().catch(() => {}), 500);

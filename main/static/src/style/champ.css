@@ -1,4 +1,4 @@
-/* The hidden page of champ.py, in cut paper: the mountain, the racket that speaks, their
+/* The hidden page of champ.py, in cut paper: the mountain, the axe that speaks, their
    Elo as a mountain, the weeks at No. 1 and everybody who ever beat them. */
 
 .champ {
@@ -292,7 +292,7 @@
     }
   }
 
-  /* The racket ---------------------------------------------------------------- */
+  /* The axe ------------------------------------------------------------------- */
   .champ-court {
     display: grid;
     gap: 18px 40px;
@@ -307,6 +307,10 @@
       border: 7px solid color-mix(in srgb, var(--oc-white) 34%, transparent);
       background: color-mix(in srgb, var(--oc-blue-6) 40%, transparent);
       transform: skewX(-24deg);
+      /* What falls next to the axe is in. */
+      @media (--phone) {
+        left: -18%;
+      }
     }
     > * {
       position: relative;
@@ -314,7 +318,7 @@
     @media (--tablet-up) {
       grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
       grid-template-rows: 1fr auto;
-      min-height: clamp(440px, 39vw, 660px);
+      min-height: clamp(540px, 46vw, 780px);
     }
     h2 {
       font-size: clamp(30px, 3.7vw, 64px);
@@ -379,49 +383,97 @@
       min-height: 0;
     }
   }
-  /* It turns around the middle of its strings, and that is where --x and --y put it. */
-  .champ-racket {
-    --x: 54%;
-    --y: 66%;
-    --long: 500px;
+  /* It leans around the middle of its strings, and that is where --x and --y put it. The
+     swing (champ.ts) is of the drawing in it, around the hands that would hold it. */
+  .champ-axe {
+    --x: 58%;
+    --y: 62%;
+    --lean: -24deg;
+    --long: min(133vw, 500px);
+    --wood: color-mix(in srgb, var(--oc-orange-3) 72%, var(--oc-gray-7));
+    --wood-shade: color-mix(in srgb, var(--oc-orange-4) 58%, var(--oc-gray-8));
+    --leather: color-mix(in srgb, var(--oc-orange-9) 38%, var(--oc-gray-9));
     position: absolute;
     top: var(--y);
     left: var(--x);
     height: var(--long);
-    margin-top: calc(var(--long) * -0.258);
-    transform: translateX(-50%) rotate(22deg);
-    transform-origin: 50% 25.8%;
+    margin-top: calc(var(--long) * -0.241);
+    transform: translateX(-59%) rotate(var(--lean));
+    transform-origin: 59% 24.1%;
     filter: drop-shadow(-8px 14px 10px color-mix(in srgb, var(--oc-black) 38%, transparent));
     cursor: pointer;
     @media (--tablet-up) {
-      --x: 74%;
-      --y: 50%;
-      --long: clamp(480px, 56vw, 980px);
+      --x: 71%;
+      --y: 64%;
+      --lean: -33deg;
+      --long: clamp(430px, 50vw, 900px);
     }
-    .is-frame,
-    .is-line {
-      fill: none;
-      stroke: var(--oc-gray-0);
-      stroke-width: 19;
+    @media (--laptop-up) {
+      --y: 51%;
     }
-    .is-line {
-      stroke: var(--oc-red-7);
-      stroke-width: 6;
-      stroke-dasharray: 150 78;
+    svg {
+      display: block;
+      height: 100%;
+      transform-origin: 58% 81%;
     }
-    .is-throat {
-      fill: var(--oc-gray-0);
+    .is-steel {
+      fill: var(--oc-gray-4);
     }
-    .is-grip {
-      fill: var(--oc-gray-8);
+    .is-low {
+      fill: var(--oc-gray-5);
     }
-    .is-wrap {
+    .is-face {
+      fill: var(--oc-gray-6);
+    }
+    .is-glint {
+      fill: var(--oc-gray-2);
+    }
+    .is-edge {
+      fill: var(--oc-white);
+    }
+    .is-fir {
+      fill: var(--oc-gray-6);
+    }
+    .is-rim,
+    .is-ring,
+    .is-holes {
       fill: none;
       stroke: var(--oc-gray-6);
-      stroke-width: 2.5;
+      stroke-width: 26;
     }
-    .is-cap {
+    .is-ring {
+      stroke: var(--oc-gray-3);
+      stroke-width: 18;
+    }
+    .is-holes {
+      stroke: var(--oc-gray-7);
+      stroke-width: 5;
+      stroke-linecap: round;
+      stroke-dasharray: 0 14.33; /* 58 of them */
+    }
+    .is-wood {
+      fill: var(--wood);
+    }
+    .is-shade {
+      fill: var(--wood-shade);
+    }
+    .is-grip {
+      fill: var(--leather);
+    }
+    .is-tape {
       fill: var(--oc-red-7);
+    }
+    .is-grain,
+    .is-wrap,
+    .is-lash {
+      fill: none;
+      stroke: var(--wood-shade);
+      stroke-width: 3;
+      stroke-linecap: round;
+    }
+    .is-lash {
+      stroke: var(--leather);
+      stroke-width: 9;
     }
   }
   .champ-strings {
@@ -443,9 +495,20 @@
     position: absolute;
     top: 0;
     left: 0;
-    width: 44px;
+    width: clamp(38px, 3.2vw, 58px);
+    aspect-ratio: 1;
+    pointer-events: none;
     &[hidden] {
       display: none;
+    }
+    /* A half each. */
+    img {
+      position: absolute;
+      inset: 0;
+      clip-path: inset(0 0 50%);
+      + img {
+        clip-path: inset(50% 0 0);
+      }
     }
   }
   .champ-says {
@@ -460,7 +523,7 @@
       width: 47%;
       min-height: 9.4em;
     }
-    /* It points at the strings. */
+    /* It points at the axe. */
     &::after {
       content: '';
       position: absolute;
@@ -470,11 +533,7 @@
       border-top: 17px solid var(--oc-white);
       border-bottom-width: 0;
       @media (--tablet-up) {
-        top: 52px;
-        left: 100%;
-        border: 10px solid transparent;
-        border-right-width: 0;
-        border-left: 17px solid var(--oc-white);
+        left: 76%;
       }
     }
     b {
