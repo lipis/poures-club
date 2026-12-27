@@ -133,6 +133,7 @@
   small {
     font-size: 13px;
     font-weight: 400;
+    letter-spacing: normal;
     color: var(--ui-muted);
   }
 }
@@ -292,17 +293,17 @@
   }
 }
 
-.admin-hidden-link {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  margin: 28px 0 0;
-  font-size: 13px;
-  a {
-    color: var(--ui-muted);
-  }
+/* Every hidden page, one tap away. */
+.admin-hidden-card h3 {
+  margin: 14px 0 8px;
+  color: var(--oc-gray-6);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
 }
-/* Every hidden page with its share image. */
+
+/* And one by one, with its share image. */
 .hidden-pages {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
@@ -321,10 +322,13 @@
     color: var(--oc-gray-9);
     text-decoration: none;
   }
-  img {
+  > a > img {
     display: block;
     width: 100%;
     height: auto;
+    aspect-ratio: 1200 / 630;
+    object-fit: cover;
+    background: var(--oc-gray-1);  /* until it is drawn */
   }
   > a > span {
     display: grid;
@@ -336,13 +340,53 @@
     overflow-wrap: anywhere;
   }
   /* As big as a share image. */
-  .hidden-page-potato {
+  > a > .hidden-page-mark {
     place-items: center;
     aspect-ratio: 1200 / 630;
     padding: 0;
     background: var(--oc-lime-4);
+    color: var(--oc-lime-9);
+    font-size: 56px;
+    line-height: 1;
     img {
-      width: 38%;
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+    }
+  }
+  .hidden-page-who {
+    color: var(--oc-gray-7);
+    .bi {
+      color: var(--ui-subtle);
+    }
+  }
+  b small {
+    color: var(--ui-muted);
+    font-weight: 400;
+  }
+  /* There are many, so a row each: the picture as big as a stamp. */
+  @media (--phone) {
+    > a {
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr);
+      align-items: start;
+      gap: 12px;
+      padding: 12px;
+      > img,
+      > .hidden-page-mark {
+        border-radius: 8px;
+      }
+      > .hidden-page-mark {
+        font-size: 24px;
+        img {
+          width: 32px;
+          height: 32px;
+          border-radius: 8px;
+        }
+      }
+      > :last-child {
+        padding: 0;
+      }
     }
   }
   /* The address of a personal page can change. */
@@ -374,9 +418,6 @@
       transition: none;
     }
   }
-}
-.hidden-more {
-  margin-top: 20px;
 }
 
 /* Every easter egg: how it's found, what it does, who has found it. */
@@ -465,10 +506,6 @@
     background: var(--oc-lime-6);
   }
 }
-.admin-eggs .admin-section small {
-  letter-spacing: normal;
-}
-
 .admin-cloud {
   display: flex;
   flex-wrap: wrap;
@@ -476,6 +513,10 @@
 }
 
 .admin-cloud-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
   padding: 6px 12px;
   border-radius: var(--ui-radius-sm);
   border: 1px solid var(--ui-border);
@@ -490,6 +531,14 @@
   }
   .bi {
     color: var(--ui-subtle);
+  }
+  small {
+    color: var(--ui-muted);
+  }
+  img {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
   }
 }
 

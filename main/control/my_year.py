@@ -175,9 +175,10 @@ def _slides(user_db, year):
   user_db, stats = _year_of(user_db, year)
   viewer_db = auth.current_user_db()
   mine = bool(viewer_db) and user_db.key == viewer_db.key
-  # Closing goes back to where they came from: the trees, their archive.
-  if flask.request.args.get('from') == 'admin' and viewer_db and viewer_db.admin:
-    close_url = flask.url_for('user_list')
+  # Closing goes back to where they came from: the trees, the hidden pages, their archive.
+  came_from = {'admin': 'user_list', 'hidden': 'admin_hidden'}.get(flask.request.args.get('from'))
+  if came_from and viewer_db and viewer_db.admin:
+    close_url = flask.url_for(came_from)
   elif mine:
     close_url = flask.url_for('my_years')
   else:

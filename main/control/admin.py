@@ -2,7 +2,6 @@ from datetime import date
 from datetime import datetime
 from datetime import time
 from datetime import timedelta
-import importlib
 import logging
 
 from google.appengine.ext import ndb
@@ -13,20 +12,17 @@ import wtforms
 import activity
 import admins
 import auth
-import bet
 import birthdays
 import clubs
 import config
 import control_room
 import i18n
 import integrity
-import legends
 import match_cache
 import meetings
 import model
 import poker_store
 import push
-import secret_pages
 import slam_store
 import util
 import task
@@ -36,7 +32,6 @@ from . import club_home
 from .letter import sealed_for
 from .poker import admin_name
 from .poker import day_time
-from .tour import RIVAL_PAGES
 
 
 ###############################################################################
@@ -222,82 +217,6 @@ def admin_check():
     html_class='admin-elo-check',
     result=integrity.check(),
     config_db=model.Config.get_master_db(),
-  )
-
-
-###############################################################################
-# Hidden pages
-###############################################################################
-def hidden_pages():
-  """The pages that only whoever knows the address finds: a list of (name,
-  endpoint, its arguments, the endpoint of its share image or None, how to get
-  in). A new hidden page goes here too."""
-  in_tour = set(RIVAL_PAGES.values())
-  pages = []
-  for key, one in legends.ALL.items():
-    ways = ['the photo in the tour'] if key in in_tour else []
-    if any(key == side.legend for side in bet.SIDES):
-      ways.append('the easter egg on a flag of a bet')
-    if one in legends.CHESS:
-      ways.append('the crossover on the other chess page')
-    args = {'key': key}
-    pages.append((one.name, 'legend', args, 'og_legend', ', '.join(ways)))
-  pages.append(('Magnus × Garry', 'legend_crossover', {}, 'og_crossover', ''))
-  pages.append(('Big 3', 'legend_big3', {}, 'og_big3', ''))
-  teapot = 'its other address /coffee/, the easter egg words 418 and coffee'
-  pages.append(('418, I’m a teapot', 'teapot', {}, None, teapot))
-  pages.append(
-    (
-      'Easter eggs',
-      'egg_page',
-      {},
-      None,
-      'the badge of whoever found half of the easter eggs. Only they and the admins get in',
-    )
-  )
-  sub3 = 'the easter egg on the face at the sub-3, on the Marathon page'
-  pages.append(('42.195', 'my_runs_page', {}, 'og_my_runs', sub3))
-  # The personal ones (secret_pages.py), for whoever may open them: a closed one is a
-  # secret for the other admins too.
-  secrets = importlib.import_module('control.secret_page')
-  taps = 'three taps on the photo of its member, once they share it'
-  for name, endpoint, image, way in (
-    ('Runs and rides', 'road_page', 'og_road', taps),
-    ('Two big days', 'duo_page', 'og_duo', taps),
-    ('The marathons', 'rafters_page', None, taps),
-    ('The band', 'band_page', None, ''),
-    ('Inside the bus', 'band_bus', None, 'the bus on the page of the band'),
-    ('The champion', 'champ_page', None, taps + ', and a thumb up on the page of one match'),
-  ):
-    if secrets.may_open(endpoint, auth.current_user_db()):
-      pages.append((name, endpoint, {}, image, way))
-  pages.append(('The Bet', 'bet_page', {}, 'og_bet', 'the list of the bets'))
-  return pages
-
-
-@app.route('/admin/hidden/')
-@auth.admin_required
-def admin_hidden():
-  slam_db = slam_store.demo()
-  poker_db = poker_store.demo()
-  demos = []
-  if slam_db:
-    demos.append((slam_db.name, 'Demo tournament', flask.url_for('slam_view', ref=slam_db.ref)))
-  if poker_db:
-    demos.append(('Demo poker night', 'Poker', flask.url_for('poker_night', ref=poker_db.ref)))
-  secret_page = importlib.import_module('control.secret_page')
-  return flask.render_template(
-    'admin/admin_hidden.html',
-    title='Hidden pages',
-    html_class='admin-hidden',
-    back_url_for='admin',
-    pages=hidden_pages(),
-    demos=demos,
-    # Those with an address that can change.
-    secret_keys={secret_page.endpoint_of(key): key for key in secret_pages.PAGES},
-    longest=secret_page.LONGEST,
-    form=secret_page.TapForm(),
-    ideas=secret_pages.some_words(60),
   )
 
 
