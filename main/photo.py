@@ -142,3 +142,20 @@ def full_and_thumb(raw):
   thumb = image.copy()
   thumb.thumbnail((THUMB, THUMB), Image.LANCZOS)
   return full, _jpeg(thumb), image.size
+
+
+SPOTS = 16  # across a photo and down it, for its look
+
+
+def look(raw):
+  """What a photo looks like, in a few letters: where it gets lighter from one spot
+  to the next. A copy of it in another size or quality has the same, but for a few."""
+  row = SPOTS + 1
+  spots = _open(raw).convert('L').resize((row, SPOTS), Image.LANCZOS).tobytes()
+  lighter = [spots[n + 1] - spots[n] > 3 for n in range(len(spots) - 1) if (n + 1) % row]
+  return '%064x' % sum(bit << n for n, bit in enumerate(lighter))
+
+
+def alike(look, other):
+  """Whether these are of one photo, and not of two that were taken in a row."""
+  return (int(look, 16) ^ int(other, 16)).bit_count() <= 5

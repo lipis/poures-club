@@ -96,7 +96,7 @@ export const initViewer = (box: HTMLDialogElement): void => {
   const pace = part('[data-viewer="speed"]');
   const tools = part<HTMLFormElement>('.summit-viewer-tools');
   const star = box.querySelector('[data-viewer="cover"]');
-  const bin = part('[data-viewer="delete"]');
+  const bin = box.querySelector<HTMLElement>('[data-viewer="delete"]');
   const signal = pageSignal();
   const quiet = box.animate(null, QUIET_MS);
   let running: Animation[] = [];
@@ -172,10 +172,12 @@ export const initViewer = (box: HTMLDialogElement): void => {
     box.classList.toggle('is-single', links.length < 2);
   };
 
-  const showStar = (): void => {
+  /** What they can do with the photo that shows. It may not be theirs. */
+  const showTools = (): void => {
     const full = Boolean(seen?.matches('.is-cover'));
     star?.setAttribute('aria-pressed', String(full));
     setIcon(star, full ? 'star-fill' : 'star');
+    bin?.toggleAttribute('hidden', Boolean(seen?.matches('.is-others')));
   };
 
   /** By hand it goes straight to the photo, without the name of its day. */
@@ -243,7 +245,7 @@ export const initViewer = (box: HTMLDialogElement): void => {
     layer.hidden = false;
     layers.reverse();
     seen = link;
-    showStar();
+    showTools();
     // Closing it leaves them there, not where they started.
     if (!film) link.scrollIntoView({block: 'nearest'});
     const swapped = (): void => {
@@ -359,14 +361,14 @@ export const initViewer = (box: HTMLDialogElement): void => {
     for (const one of links) {
       one.classList.toggle('is-cover', on && one === link);
     }
-    showStar();
+    showTools();
   };
 
   const drop = async (link: HTMLAnchorElement): Promise<void> => {
     // The next one may be on its way: it must not come while we ask.
     turn += 1;
     at = links.indexOf(link);
-    const {message = '', yes} = bin.dataset;
+    const {message = '', yes} = bin?.dataset ?? {};
     if (!(await askFirst(message, yes, true))) return;
     if (!(await save(link, 'delete'))) return;
     const index = links.indexOf(link);
@@ -451,7 +453,7 @@ export const initViewer = (box: HTMLDialogElement): void => {
 
   const open = (): void => {
     seen = undefined;
-    showStar();
+    showTools();
     box.showModal();
   };
 

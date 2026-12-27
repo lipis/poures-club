@@ -32,6 +32,7 @@ class FamilyPerson(model.Base):
   invitation = ndb.IntegerProperty(default=0, indexed=False)
   line = ndb.StringProperty(default='', indexed=False)  # in it, from the keeper
   sent = ndb.DateTimeProperty(indexed=False)  # the last time it was
+  adds_photos = ndb.BooleanProperty(default=False, indexed=False)  # the keeper lets them
   # Taken out. Kept only so that it can be undone, until the next one.
   gone = ndb.BooleanProperty(default=False)
 
@@ -43,8 +44,10 @@ class FamilyPhoto(ndb.Model):
   # By the clock of whoever took it; none when nobody knows.
   taken = ndb.DateTimeProperty()
   taken_hour = ndb.BooleanProperty(default=False)  # `taken` has the hour too
-  year_only = ndb.BooleanProperty(default=False)  # the keeper said the year
+  year_only = ndb.BooleanProperty(default=False)  # somebody wrote the year
   google_id = ndb.StringProperty()  # what Google Photos calls it
+  by = ndb.IntegerProperty(indexed=False)  # who added it, none for the keeper
+  look = ndb.StringProperty(indexed=False)  # photo.look, to know a copy of it
   created = ndb.DateTimeProperty(auto_now_add=True)
 
 

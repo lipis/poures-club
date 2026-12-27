@@ -113,7 +113,11 @@ FOR_SMALL = {
 }
 
 
-def slides(there, small):
+# Whoever adds photos too (family.adds_photos) hears it here.
+FOR_ADDING = 'Οι φωτογραφίες μας, η μία χρονιά κάτω από την άλλη. Βάζεις κι εσύ τις δικές σου, από το Google Photos.'
+
+
+def slides(there, small, adds=False):
   """Those of somebody's tour, in order. there: the arts there is something to show
   in. Nobody needs the toys who has one, or whom the children call."""
   found = []
@@ -125,5 +129,7 @@ def slides(there, small):
     if small and slide.art in FOR_SMALL:
       title, text = FOR_SMALL[slide.art]
       slide = slide._replace(title=title, text=text)
+    if adds and slide.art == 'photos':
+      slide = slide._replace(text=FOR_ADDING)
     found.append(slide)
   return found

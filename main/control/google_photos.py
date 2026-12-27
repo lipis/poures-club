@@ -2,17 +2,18 @@
 but for the camera on a profile (Lipis, 2026-12-27). Step by step:
 
 1. The button (macro/google_photos.html) asks Google for the permission, once for
-   each member, and never at sign-in. The answer comes to the address sign-in has
+   everyone, and never at sign-in. The answer comes to the address sign-in has
    (auth/google.py), so nothing more has to be set up at Google.
 2. Back on the page the button opens Google's own page to pick in.
 3. site/google-photos.ts asks here until they are done, then for one photo at a
    time.
 
 Whatever takes photos is a Place, next to the pages it is for. What is needed in
-between is in the member's own cookie, for an hour at most.
+between is in their own cookie, for an hour at most.
 """
 
 import base64
+import functools
 import logging
 import time
 
@@ -43,6 +44,8 @@ class Place:
   """Somewhere that takes photos: class SummitPhotos(Place, name='summit'). `ref`
   is which one, where there are many. Together they are its `where`: summit/<ref>."""
 
+  guests = False  # whether it asks may_add of those who are no members too
+
   def __init_subclass__(cls, name):
     super().__init_subclass__()
     PLACES[name] = cls
@@ -72,19 +75,35 @@ class PickForm(flask_wtf.FlaskForm):
     csrf_time_limit = 7 * 24 * 60 * 60  # seconds
 
 
+def who():
+  """A member, by their id, or whoever is only in the family (auth.FAMILY)."""
+  return auth.current_user_id() or flask.session.get(auth.FAMILY)
+
+
+def signed_in(f):
+  """auth.login_required, and those who are only in the family are in too."""
+  for_members = auth.login_required(f)
+
+  @functools.wraps(f)
+  def decorated_function(*args, **kwargs):
+    return (f if who() else for_members)(*args, **kwargs)
+
+  return decorated_function
+
+
 def place_or_404(where):
   name, _slash, ref = (where or '').partition('/')
   place = PLACES[name](ref) if name in PLACES else None
-  if not place or not place.may_add():
+  if not place or not (auth.is_logged_in() or place.guests) or not place.may_add():
     flask.abort(404)
   return place
 
 
 def picking(where):
-  """The picking of this member that is still open for this place, or None. One
-  that is over, or of whoever had the browser before, is forgotten."""
+  """The picking of theirs that is still open for this place, or None. One that
+  is over, or of whoever had the browser before, is forgotten."""
   now = flask.session.get(PICKING)
-  if now and (now['user'] != auth.current_user_id() or now['until'] < time.time()):
+  if now and (now['user'] != who() or now['until'] < time.time()):
     flask.session.pop(PICKING)
     return None
   return now if now and now.get('where') == where else None
@@ -100,7 +119,7 @@ def sorry(back):
 
 
 @app.route('/google-photos/', methods=['POST'])
-@auth.login_required
+@signed_in
 def google_photos_ask():
   where = flask.request.form.get('where')
   place_or_404(where)
@@ -121,7 +140,7 @@ def google_photos_ask():
 
 
 @app.route('/google-photos/back/')
-@auth.login_required
+@signed_in
 def google_photos_back():
   asked = flask.session.pop(ASKED, None)
   if not asked or asked['state'] != flask.request.args.get('state'):
@@ -136,7 +155,7 @@ def google_photos_back():
     logging.exception('google photos')
     return sorry(asked['back'])
   flask.session[PICKING] = {
-    'user': auth.current_user_id(),
+    'user': who(),
     'where': asked['where'],
     'token': token['access_token'],
     'id': session_id,
@@ -152,7 +171,7 @@ def close(now):
 
 
 @app.route('/google-photos/add/', methods=['POST'])
-@auth.login_required
+@signed_in
 def google_photos_add():
   """Without `n`, whether they are done and how many they picked; then the nth of
   them, from 0."""
