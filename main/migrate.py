@@ -36,16 +36,24 @@ def tennis_from_player(config_db):
   logging.info('Tennis club from player: %d members updated', len(changed))
 
 
+# Goes up when util.phone_filter learns to read more: the saved ones go through it again.
+PHONES = 2
+
+
 def phones(config_db):
   """The phones saved before every one was written the same way
-  (util.phone_filter). What isn't a phone stays as it is."""
-  if config_db.phones_done:
+  (util.phone_filter). What isn't a phone stays as it is: the members' list has
+  them under "Phone to fix"."""
+  if (config_db.phones_edition or 0) >= PHONES:
     return
   changed = [
-    user_db for user_db in model.User.query() if util.phone_filter(user_db.phone) != user_db.phone
+    db
+    for kind in (model.User, model.FamilyPerson)
+    for db in kind.query()
+    if util.phone_filter(db.phone) != db.phone
   ]
   if changed:
     ndb.put_multi(changed)
-  config_db.phones_done = True
+  config_db.phones_edition = PHONES
   config_db.put()
-  logging.info('Phones written the same way: %d members updated', len(changed))
+  logging.info('Phones written the same way: %d updated', len(changed))
