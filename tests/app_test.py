@@ -22256,6 +22256,7 @@ class AppTest(unittest.TestCase):
   def test_a_new_record_goes_to_the_team(self):
     from unittest import mock
     import garmin_club
+    import slam_store
 
     self.login(self.alice)
     self.assertEqual(self.client.get('/admin/cron/teams/').status_code, 403)
@@ -22291,6 +22292,24 @@ class AppTest(unittest.TestCase):
       set_record(3, 1450)
       self.assertEqual(self.morning(), [])
       self.assertEqual(self.morning(), [])
+      # Another watch: what it knows from before is nobody's news, in either direction.
+      # From then on its new ones are.
+      self.login(self.bob)
+      old = self.an_outing('2019-05-05 09:00', 5100, 1300, best={5000: 1250})
+      today = slam_store.today().isoformat()
+      new = self.an_outing(today + ' 00:10', 5100, 1250, best={5000: 1200})
+      self.bring(old)
+      self.assertEqual(self.morning(), [])
+      self.bring(old, new)
+      self.assertEqual(self.morning(), [('kenji.drop', 'Νέο ρεκόρ: Bob', '5 χλμ. 20:00')])
+      page = self.page('/bob/')
+      self.assertIn('5 χλμ. <b>20:00</b>', page)
+      self.assertNotIn('10 χλμ. <b>', page)
+      set_record(3, 1100)
+      self.client.post('/profile/auto/', data={'name': 'watch', 'value': 'garmin'})
+      self.assertEqual(self.morning(), [])
+      set_record(3, 1050)
+      self.assertEqual(self.morning(), [('kenji.drop', 'Νέο ρεκόρ: Bob', '5 χλμ. 17:30')])
 
   def test_what_came_to_nothing_goes_for_good(self):
     import teams
