@@ -8,7 +8,6 @@ from datetime import timedelta
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'main'))
 
-import rating
 import stakes
 
 Match = namedtuple('Match', 'date created')
@@ -23,22 +22,15 @@ def played(days, hours=1, logged=0):
 
 class StakesTest(unittest.TestCase):
   def test_the_favorite_costs_more(self):
-    self.assertEqual(stakes.price(1500, 1500), 50)
-    self.assertEqual((stakes.price(1600, 1500), stakes.price(1500, 1600)), (67, 33))
-    self.assertGreater(stakes.price(1700, 1500), stakes.price(1600, 1500))
+    self.assertEqual(stakes.prices(0.5), [50, 50])
+    self.assertEqual((stakes.prices(0.68), stakes.prices(0.32)), ([68, 32], [32, 68]))
     # Nobody plays for nothing.
-    self.assertEqual((stakes.price(3000, 1000), stakes.price(1000, 3000)), (99, 1))
+    self.assertEqual((stakes.prices(1), stakes.prices(0)), ([99, 1], [1, 99]))
 
   def test_the_two_put_in_a_dinner(self):
     self.assertEqual(stakes.POT, 100)
-    for gap in range(-900, 901, 7):
-      self.assertEqual(stakes.price(1500 + gap, 1500) + stakes.price(1500, 1500 + gap), 100, gap)
-
-  def test_the_chance_of_a_match_is_between_a_set_and_the_best_of_three(self):
-    for gap in (20, 100, 300):
-      one_set = rating.probability(1500, 1500 + gap)
-      self.assertGreater(stakes.chance(1500 + gap, 1500), one_set)
-      self.assertLess(stakes.chance(1500 + gap, 1500), one_set**2 * (3 - 2 * one_set))
+    for n in range(1001):
+      self.assertEqual(sum(stakes.prices(n / 1000)), 100, n)
 
   def test_a_comeback_is_never_against_whoever_is_behind(self):
     for owed in range(1, 100):
@@ -68,40 +60,34 @@ class StakesTest(unittest.TestCase):
     self.assertIsNone(stakes.comeback(100, 50))
 
 
-class DecidersTest(unittest.TestCase):
-  def decide(self, matches, *starts):
-    return stakes.deciders(starts or [NOON], matches, datetime.date)
+class TimeTest(unittest.TestCase):
+  def started(self, match_db):
+    return stakes.had_started(match_db, NOON, datetime.date)
 
-  def test_the_next_match_decides(self):
-    before, same_day, later = played(-1), played(0), played(3)
-    self.assertEqual(self.decide([before, same_day, later]), [same_day])
-    self.assertEqual(self.decide([before]), [None])
-
-  def test_what_was_played_before_the_yes_never_counts(self):
+  def test_what_they_had_started_before_the_yes(self):
     # Yesterday's match, logged today after the yes: everybody could know the score.
     late = played(-1, logged=2)
     self.assertEqual(late.date, date(2026, 12, 19))
-    self.assertEqual(self.decide([late]), [None])
-    self.assertEqual(self.decide([late, played(4)]), [played(4)])
-    # The same day, but logged before it, or so soon after it that they were playing already.
-    self.assertEqual(self.decide([played(0, hours=-1)]), [None])
-    self.assertEqual(self.decide([played(0, hours=0.25)]), [None])
+    self.assertTrue(self.started(late))
+    # The same day, but so soon after it that they were playing already.
+    self.assertTrue(self.started(played(0, hours=0.25)))
+    self.assertFalse(self.started(played(0)))
+    self.assertFalse(self.started(played(3)))
+    # What was logged before the yes is in the price.
+    self.assertFalse(self.started(played(0, hours=-1)))
+    self.assertFalse(self.started(played(-1)))
 
-  def test_a_match_that_never_comes(self):
-    self.assertEqual(self.decide([played(stakes.WAIT_DAYS + 1)]), [None])
-    self.assertEqual(len(self.decide([played(stakes.WAIT_DAYS - 1)])), 1)
+  def test_the_next_match(self):
+    def found(*matches):
+      return stakes.next_match(NOON, matches, datetime.date)
 
-  def test_every_comeback_has_a_match_of_its_own(self):
-    first, second = played(1), played(5)
-    again = NOON + timedelta(2)
-    self.assertEqual(self.decide([first, second], NOON, again), [first, second])
-    self.assertEqual(self.decide([first], NOON, again), [first, None])
-    # The first match was a slip of the hand and it's gone: the next one takes its place.
-    self.assertEqual(self.decide([second], NOON, again), [second, None])
-    # A comeback that never came to be played, and then one more.
-    late = NOON + timedelta(100)
-    third = played(101)
-    self.assertEqual(self.decide([first, third], NOON, again, late), [first, None, third])
+    before, same_day, later = played(-1), played(0), played(3)
+    self.assertEqual(found(before, same_day, later), same_day)
+    self.assertIsNone(found(before))
+    self.assertEqual(found(played(-1, logged=2), later), later)
+    # It never comes.
+    self.assertIsNone(found(played(stakes.WAIT_DAYS + 1)))
+    self.assertIsNotNone(found(played(stakes.WAIT_DAYS - 1)))
 
 
 if __name__ == '__main__':

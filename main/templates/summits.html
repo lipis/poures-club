@@ -15,10 +15,10 @@
         </nav>
       </header>
 
-      # if votes_for_summit(current_user.user_db)
+      # if finds_summit_vote(current_user.user_db)
         <a class="vote-door" href="{{url_for('summit_vote')}}">
           <span class="vote-door-art" aria-hidden="true">🗳️</span>
-          <span><b>{{_('Πού πάμε;')}}</b> {{_('Ψήφισε για το επόμενο summit')}}</span>
+          <span><b>{{_('Πού πάμε;')}}</b> {{_('Ψήφισε για το επόμενο summit') if votes_for_summit(current_user.user_db) else _('Η ψηφοφορία για το επόμενο summit')}}</span>
           <span class="bi bi-chevron-right"></span>
         </a>
       # endif

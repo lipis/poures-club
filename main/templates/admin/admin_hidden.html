@@ -36,6 +36,23 @@
               ## opens it.
               <button type="button" data-send-link="{{page.link}}" data-title="{{page.name}}" aria-label="Share {{page.name}}"><span class="bi bi-share" aria-hidden="true"></span><span>Share</span></button>
             # endif
+            # if page.key in picks
+              # set user_dbs, picked, done = picks[page.key]
+              <details {{'open' if not done}}>
+                <summary><span class="bi bi-person-heart" aria-hidden="true"></span> Whose page is it?</summary>
+                <form method="POST" action="{{url_for('secret_page_give', key=page.key)}}">
+                  {{form.csrf_token}}
+                  <select class="form-control" name="member" aria-label="Whose page {{page.name}} is">
+                    <option value="">Nobody in the crew</option>
+                    # for user_db in user_dbs
+                      <option value="{{user_db.key.id()}}" {{'selected' if user_db == picked}}>{{user_db.nickname}}</option>
+                    # endfor
+                  </select>
+                  <button class="btn btn-primary">{{'Save' if done else 'Put it on their profile'}}</button>
+                  <small class="text-muted">They find it on their own profile, and have the switch too.</small>
+                </form>
+              </details>
+            # endif
             # if page.key
               <details>
                 <summary><span class="bi bi-pencil" aria-hidden="true"></span> Change the address</summary>

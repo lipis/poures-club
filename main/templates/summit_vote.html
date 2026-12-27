@@ -5,9 +5,13 @@
     <div class="col-xs-12">
       <header class="history-hero">
         <div class="hero-art" aria-hidden="true">🗳️</div>
-        <div class="history-kicker">{{_('Μόνο για τους ιδρυτές')}}</div>
+        <div class="history-kicker">{{_('Ιδρυτές και guest star')}}</div>
         <h1>{{_('Πού πάμε;')}}</h1>
-        <p>{{_('Το επόμενο summit το αποφασίζουμε εδώ. Ψήφισε όσες πόλεις και ημερομηνίες σου κάνουν, και άλλαξε γνώμη όποτε θες.')}}</p>
+        # if vote.can_vote
+          <p>{{_('Το επόμενο summit το αποφασίζουμε εδώ. Ψήφισε όσες πόλεις και ημερομηνίες σου κάνουν, και άλλαξε γνώμη όποτε θες. Την τελευταία λέξη την έχουν οι admins.')}}</p>
+        # else
+          <p>{{_('Ψηφίζουν οι ιδρυτές και ένας guest star. Εσύ, σαν admin, έχεις την τελευταία λέξη.')}}</p>
+        # endif
         # if hand
           # set units = [
             [_('μέρα'), _('μέρες')],
@@ -22,6 +26,8 @@
         # endif
       </header>
 
+      # include 'bit/summit_vote_star.html'
+
       # if vote.rows
         <h2 class="vote-heading">{{_('Πόλεις')}}</h2>
         <div data-vote-live="{{url_for('summit_vote_live')}}">
@@ -29,7 +35,7 @@
         </div>
       # endif
 
-      # if others and not vote.closed
+      # if others and vote.can_vote and not vote.cities.closed
         <details class="story-card vote-add" {{'open' if not vote.rows or suggested}}>
           <summary><span class="bi bi-plus-lg"></span> {{_('Πρόσθεσε πόλη') if vote.rows else _('Ποιες πόλεις βάζουμε;')}}</summary>
           <form method="POST" action="{{url_for('summit_vote_add')}}">

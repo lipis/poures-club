@@ -59,7 +59,7 @@ def pages_for(user_db):
   whether it is public)]. A private one only if they see it anyway."""
   secrets = importlib.import_module('control.secret_page')
   public = secrets.egg_pages()
-  names = {eggs.RUNS: my_runs.OWNER, **secret_pages.PAGES}
+  names = {eggs.RUNS: my_runs.OWNER, **secret_pages.members()}
   rows = []
   for page, name in names.items():
     if page not in public and not secret_pages.always_sees(page, user_db):

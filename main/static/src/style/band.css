@@ -81,23 +81,6 @@
       }
     }
   }
-  /* The same photo in other light (band.LIGHTS), one after the other over the first one.
-     When all the lights are on, the neon sign has its moments, never more than three in a
-     second. */
-  .band-light {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    animation: band-turn 16s ease-in-out infinite;
-    &.is-pink {
-      animation-delay: 8s;
-    }
-    &.is-off {
-      animation:
-        band-flicker 16s steps(1) infinite,
-        band-start 1.9s steps(1);
-    }
-  }
   .band-hero-text {
     position: relative;
     margin-top: -56px;
@@ -133,6 +116,9 @@
         0 0 0.05em var(--oc-pink-2),
         0 0 0.2em var(--oc-pink-6),
         0 0 0.55em var(--oc-grape-8);
+    }
+    h1 a {
+      color: inherit;
     }
     h2 {
       margin-bottom: 14px;
@@ -930,6 +916,23 @@
   }
 }
 
+/* The same photo in other light (band.LIGHTS), one after the other over the first one.
+   When all the lights are on, the neon sign has its moments, never more than three in a
+   second. */
+.band-light {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: band-turn 16s ease-in-out infinite;
+  &.is-pink {
+    animation-delay: 8s;
+  }
+  &.is-off {
+    animation:
+      band-flicker 16s steps(1) infinite,
+      band-start 1.9s steps(1);
+  }
+}
 @keyframes band-turn {
   0%,
   24%,
@@ -971,8 +974,11 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .band-light {
+    animation: none !important;
+  }
   .band {
-    :is(.band-light, .band-singer, .band-leaf, .band-inside, .band-friends *) {
+    :is(.band-singer, .band-leaf, .band-inside, .band-friends *) {
       animation: none !important;
       transition: none !important;
     }
