@@ -1,0 +1,58 @@
+# extends 'base.html'
+# import 'macro/family.html' as fam with context
+# import 'macro/forms.html' as forms with context
+
+## Whoever waits at the door of the family (control/family_contacts.py), all on one page:
+## what each one is to its keeper. Whoever has an answer goes into the house, and the light
+## goes on in their window. Whose child or whose husband somebody is comes up by itself, with
+## those of this page among the answers (site/family-door.ts).
+
+# block content
+  <div class="family-door">
+    <a class="room-back" href="{{url_for('family')}}"><span class="bi bi-arrow-left" aria-hidden="true"></span> {{_('Η οικογένεια')}}</a>
+    <h1>{{_('Τι σου είναι;')}}</h1>
+    <p>{{_('Μόλις πεις, μπαίνουν στο σπίτι. Μέχρι τότε περιμένουν στην πόρτα και τους βλέπεις μόνο εσύ.')}}</p>
+    <form method="POST" autocomplete="off" data-door>
+      {{tap.csrf_token}}
+      <ul class="door-ones">
+        # for person, form in rows
+          <li class="door-one" data-person="{{person.id}}" data-is="{{form.relation.data or ''}}">
+            {{fam.face(person)}}
+            <div>
+              # if form.nickname
+                <div class="{{'has-error' if form.nickname.errors}}">
+                  {{form.nickname(class='form-control door-name', maxlength=30, **{'aria-label': _('Παρατσούκλι')})}}
+                  {{forms.field_errors(form.nickname)}}
+                </div>
+              # else
+                <b class="door-name">{{person.nickname}} <small>@{{person.username}}</small></b>
+              # endif
+              {{form.relation(class='form-control door-relation', **{'aria-label': '%s: %s' % (_('Τι σου είναι'), person.nickname)})}}
+              # for of, through, from, field in form.questions()
+                <label class="door-whose" data-of="{{of|join(' ')}}" data-through="{{through|join(' ')}}" data-from="{{from}}" hidden>
+                  <span>{{_(field.label.text)}}</span>
+                  {{field(class='form-control')}}
+                </label>
+              # endfor
+              # if form.birthday
+                <div class="{{'has-error' if form.birthday.errors}}">
+                  <label class="door-birthday">
+                    <span aria-hidden="true">🎂</span>
+                    {{form.birthday(class='form-control', type='date', **{'aria-label': _('Γενέθλια')})}}
+                  </label>
+                  {{forms.field_errors(form.birthday)}}
+                </div>
+              # endif
+              # if person.id in leaving
+                <p class="help-block">{{_('Τώρα είναι στα μέλη, χωρίς club. Μόλις πεις, φεύγει από εκεί και μένει μόνο εδώ.')}}</p>
+              # endif
+            </div>
+          </li>
+        # endfor
+      </ul>
+      <div class="door-save">
+        <button class="btn btn-lg btn-primary btn-loading"><span class="bi bi-house-heart-fill" aria-hidden="true"></span> {{_('Βάλε τους στο σπίτι')}}</button>
+      </div>
+    </form>
+  </div>
+# endblock

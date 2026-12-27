@@ -11,6 +11,8 @@ we have (google_contacts.py). Step by step:
 A contact who is a member already never changes what is there, it only fills in what
 is missing. The rest of the contacts are for the admin's eyes: nothing about them is
 kept, and the permission is in their own cookie, for an hour at most.
+
+control/family_contacts.py asks for the same permission, for a page of its own.
 """
 
 import logging
@@ -73,18 +75,29 @@ def where():
   return {'view': view} if member_views.player_view(view) else {}
 
 
-@app.route('/admin/user/contacts/ask/', methods=['POST'])
-@auth.admin_required
-def user_contacts_ask():
-  if not config.CONFIG_DB.has_google:
-    flask.abort(404)
-  if not ContactsForm().validate_on_submit():
-    flask.abort(400)
-  here, other = where(), flask.request.form.get('other')
-  if allowed() and not other:
-    return flask.redirect(flask.url_for('user_contacts', **here))
+def contacts_now():
+  """(the contacts of whoever is looking, whether nobody has turned them on at Google
+  yet). None without the permission, and when Google doesn't open them: then it wants to
+  be asked again."""
+  token = allowed()
+  if not token:
+    return None, False
+  try:
+    return google_contacts.everybody(token), False
+  except google_contacts.GoogleContactsOff:
+    return None, True
+  except google_contacts.GoogleContactsError:
+    logging.exception('google contacts')
+    flask.session.pop(ALLOWED, None)
+    return None, False
+
+
+def ask_google(asked, here):
+  """Off to Google, for the page whose name this is among the PERMISSIONS of
+  auth/google.py. None when Google can't be reached."""
+  other = flask.request.form.get('other')
   state = generate_token()
-  flask.session[ASKED] = {'state': state, 'where': here}
+  flask.session[asked] = {'state': state, 'where': here}
   try:
     return google_contacts_app.authorize_redirect(
       flask.url_for('google_authorized', _external=True),
@@ -94,19 +107,13 @@ def user_contacts_ask():
     )
   except Exception:  # Google can't be reached
     logging.exception('google contacts')
-    return sorry(here)
+    return None
 
 
-def sorry(here):
-  flask.flash('Google didn’t open your contacts. Try again.', category='danger')
-  return flask.redirect(flask.url_for('user_contacts', **here))
-
-
-@app.route('/admin/user/contacts/back/')
-@auth.admin_required
-def user_contacts_back():
-  asked = flask.session.pop(ASKED, None)
-  if not asked or asked['state'] != flask.request.args.get('state'):
+def google_said(asked):
+  """Back from there: (what the page was opened for, whether they said yes)."""
+  question = flask.session.pop(asked, None)
+  if not question or question['state'] != flask.request.args.get('state'):
     flask.abort(404)
   try:
     token = google_contacts_app.authorize_access_token()
@@ -117,8 +124,33 @@ def user_contacts_back():
     }
   except OAuthError, KeyError:
     logging.exception('google contacts')
-    return sorry(asked['where'])
-  return flask.redirect(flask.url_for('user_contacts', **asked['where']))
+    return question['where'], False
+  return question['where'], True
+
+
+@app.route('/admin/user/contacts/ask/', methods=['POST'])
+@auth.admin_required
+def user_contacts_ask():
+  if not config.CONFIG_DB.has_google:
+    flask.abort(404)
+  if not ContactsForm().validate_on_submit():
+    flask.abort(400)
+  here = where()
+  if allowed() and not flask.request.form.get('other'):
+    return flask.redirect(flask.url_for('user_contacts', **here))
+  return ask_google(ASKED, here) or sorry(here)
+
+
+def sorry(here):
+  flask.flash('Google didn’t open your contacts. Try again.', category='danger')
+  return flask.redirect(flask.url_for('user_contacts', **here))
+
+
+@app.route('/admin/user/contacts/back/')
+@auth.admin_required
+def user_contacts_back():
+  here, said_yes = google_said(ASKED)
+  return flask.redirect(flask.url_for('user_contacts', **here)) if said_yes else sorry(here)
 
 
 def groups_of(contacts, members, to_db):
@@ -162,16 +194,10 @@ def user_contacts():
   to_db = model.User.get_by_id(here['to']) if 'to' in here else None
   if to_db and not google_contacts.missing_from(to_db):
     return flask.redirect(flask.url_for('user_update', user_id=to_db.key.id()))
-  token, contacts, off = allowed(), None, False
-  if token:
-    try:
-      contacts = google_contacts.everybody(token)
-    except google_contacts.GoogleContactsError as error:
-      logging.exception('google contacts')
-      off = isinstance(error, google_contacts.GoogleContactsOff)
-      if not off:
-        flask.session.pop(ALLOWED, None)
-        flask.flash('Google didn’t open your contacts. Try again.', category='danger')
+  asked = allowed()
+  contacts, off = contacts_now()
+  if asked and contacts is None and not off:
+    flask.flash('Google didn’t open your contacts. Try again.', category='danger')
   members = google_contacts.Members(model.User.query())
   response = flask.make_response(
     flask.render_template(

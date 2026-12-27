@@ -19,6 +19,7 @@ import config
 import family
 import family_card
 import family_clock
+import family_contacts
 import family_tour
 import family_years
 import i18n
@@ -206,14 +207,6 @@ class LinkForm(flask_wtf.FlaskForm):
   """Somebody who is a member of the club already."""
 
   user_id = wtforms.SelectField('Ποιος', [wtforms.validators.DataRequired()])
-  # The other form on the page has one too: an id of its own.
-  relation = wtforms.SelectField(
-    'Τι σου είναι', [wtforms.validators.DataRequired()], id='link-relation'
-  )
-
-  def __init__(self, **kwargs):
-    super().__init__(**kwargs)
-    self.relation.choices = relations()
 
 
 class PersonForm(RelationForm):
@@ -273,9 +266,11 @@ class EditForm(PersonForm):
   def __init__(self, people, person, **kwargs):
     super().__init__(people, person, **kwargs)
     lives = family.lives(people, person, datetime.utcnow())
-    # Nobody has a button for the rest.
+    # Nobody has a button for the rest. Out of the contacts they may have one too.
     if not any(person in uncles for uncles in family.uncles(people, lives).values()):
-      del self.phone
+      self.phone.description = 'Εκεί ανοίγει η πρόσκληση στο WhatsApp.'
+      if not person.db.phone:
+        del self.phone
     if person.db.auth_id:
       self.email.description = (
         'Ο λογαριασμός Google με τον οποίο μπαίνει. Αν τον σβήσεις, θέλει νέα πρόσκληση.'
@@ -322,17 +317,15 @@ def fill(person_db, form):
     person_db.came = None
 
 
-def save_new(people, person_db):
+def begin():
   """The first one makes the family: from here on it has its keeper."""
-  family.settle(people)
   if not model.FamilyPerson.get_by_id(family.KEEPER):
     family.new_keeper(auth.current_user_db()).put()
-  person_db.put()
 
 
 def outsiders(people):
   """The members of the club who are not in it."""
-  inside = {person.user_db.key for person in people if person.user_db}
+  inside = {person.db.user_key for person in people}
   inside.add(auth.current_user_key())
   user_dbs = [db for db in model.User.members() if db.key not in inside]
   return sorted(user_dbs, key=lambda db: (db.nickname or db.name).lower())
@@ -370,11 +363,12 @@ def named(people, username):
 
 def page(form=None, link=None):
   people, me = at_home()
+  waiting = family_contacts.waiting()[0] if me.is_keeper else []
   if me.is_keeper:
     form = form or PersonForm(people, formdata=None)
     link = link or LinkForm(formdata=None)
     link.user_id.choices = [('', '–')] + [
-      (str(db.key.id()), db.nickname or db.name) for db in outsiders(people)
+      (str(db.key.id()), db.nickname or db.name) for db in outsiders(people + waiting)
     ]
   now, today = datetime.utcnow(), slam_store.today()
   lives = family.lives(people, me, now)
@@ -399,6 +393,7 @@ def page(form=None, link=None):
     today=today,
     form=form,
     link=link,
+    waiting=waiting,
   )
 
 
@@ -468,7 +463,9 @@ def family_add():
     return page(form=form)
   person_db = model.FamilyPerson(nickname='', username='')
   fill(person_db, form)
-  save_new(people, person_db)
+  family.settle(people)
+  begin()
+  person_db.put()
   flask.flash(_('Στην οικογένεια: {name}.', name=person_db.nickname), category='success')
   return back()
 
@@ -476,7 +473,9 @@ def family_add():
 @app.route('/family/link/', methods=['POST'])
 @keeper_only
 def family_link():
-  people = family.everyone()
+  """A member of the club. What they are is asked at the door
+  (control/family_contacts.py), as of whoever comes out of the contacts."""
+  people = family.everyone() + family.waiting()
   form = LinkForm()
   user_dbs = {str(db.key.id()): db for db in outsiders(people)}
   form.user_id.choices = [(user_id, '') for user_id in user_dbs]
@@ -485,16 +484,14 @@ def family_link():
   user_db = user_dbs[form.user_id.data]
   # Added by their email before: it is the same person.
   known = next((p.db for p in people if p.db.email and p.db.email == user_db.email), None)
-  person_db = known or model.FamilyPerson()
-  person_db.nickname = user_db.nickname or user_db.name
-  person_db.username = user_db.username
-  person_db.relation = form.relation.data
-  person_db.user_key = user_db.key
-  # For the day they are not in the club any more.
-  person_db.email = user_db.email if user_db.email_locked else ''
-  save_new(people, person_db)
-  flask.flash(_('Στην οικογένεια: {name}.', name=person_db.nickname), category='success')
-  return back()
+  if known:
+    known.user_key = user_db.key
+    known.put()
+    flask.flash(_('Στην οικογένεια: {name}.', name=user_db.nickname), category='success')
+    return back()
+  begin()
+  family_contacts.from_member(user_db, {person.username for person in people}).put()
+  return flask.redirect(flask.url_for('family_door'))
 
 
 def get_person(people, person_id):

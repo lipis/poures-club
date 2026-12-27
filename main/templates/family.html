@@ -1,6 +1,7 @@
 # extends 'base.html'
 # import 'macro/family.html' as fam with context
 # import 'macro/forms.html' as forms with context
+# import 'macro/google_contacts.html' as contacts with context
 # import 'macro/google_photos.html' as google with context
 
 ## The family (family.py): a house with a floor for each generation, what is
@@ -60,12 +61,20 @@
     <div class="hero-art" aria-hidden="true">🏡</div>
     <h1>{{_('Η οικογένεια')}}</h1>
     <p><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Μόνο όσοι είναι εδώ βλέπουν αυτή τη σελίδα.')}}</p>
-    ## The very next one. On a phone the rest is far down, under the house.
-    # if timeline
-      # set mark, people = timeline[0][1][0]
-      <a class="family-next" href="#ahead" hx-boost="false">
-        <b>{{people|map(attribute='nickname')|join(', ')}}</b> {{mark.icon}} {{mark.title}} <b>{{fam.away((mark.day - today).days)}}&nbsp;<span class="bi bi-arrow-down" aria-hidden="true"></span></b>
-      </a>
+    # if timeline or me.is_keeper
+      <div class="family-ways">
+        ## The very next one. On a phone the rest is far down, under the house, and the
+        ## form of the keeper too.
+        # if timeline
+          # set mark, people = timeline[0][1][0]
+          <a href="#ahead" hx-boost="false">
+            <b>{{people|map(attribute='nickname')|join(', ')}}</b> {{mark.icon}} {{mark.title}} <b>{{fam.away((mark.day - today).days)}}&nbsp;<span class="bi bi-arrow-down" aria-hidden="true"></span></b>
+          </a>
+        # endif
+        # if me.is_keeper
+          <a class="ways-add" href="#add" hx-boost="false" title="{{_('Βάλε κάποιον στην οικογένεια')}}" aria-label="{{_('Βάλε κάποιον στην οικογένεια')}}"><span class="bi bi-person-plus-fill" aria-hidden="true"></span></a>
+        # endif
+      </div>
     # endif
   </header>
 
@@ -86,6 +95,19 @@
         </a>
       # endfor
     </nav>
+  # endif
+
+  ## Those who came out of the contacts and nobody has said what they are.
+  # if waiting
+    <a class="family-waiting" href="{{url_for('family_door')}}">
+      <span class="waiting-faces" aria-hidden="true">
+        # for person in waiting[:5]
+          {{fam.face(person)}}
+        # endfor
+      </span>
+      <span><b>🚪 {{_('Στην πόρτα: {names}', names=waiting|map(attribute='nickname')|join(', '))}}</b> {{_('Πες τι σου είναι ο καθένας, για να μπουν.')}}</span>
+      <span class="bi bi-arrow-right" aria-hidden="true"></span>
+    </a>
   # endif
 
   <div class="{{'page-aside' if me.is_keeper or timeline}} family-home">
@@ -125,8 +147,14 @@
     # endif
 
     # if me.is_keeper
-      <section class="account-panel family-form">
+      <section class="account-panel family-form" id="add">
         <h2>{{_('Βάλε κάποιον στην οικογένεια')}}</h2>
+        # if config.CONFIG_DB.has_google
+          <div class="family-from-google">
+            {{contacts.button(_('Από τις επαφές σου στο Google'), look='btn-primary', to='family_contacts_ask')}}
+            <p class="help-block">{{_('Διάλεξε όσους θέλεις μαζί. Μετά λες τι σου είναι ο καθένας.')}}</p>
+          </div>
+        # endif
         <form method="POST" action="{{url_for('family_add')}}">
           {{fam.fields(form)}}
           <button class="btn btn-primary btn-loading"><span class="bi bi-house-heart" aria-hidden="true"></span> {{_('Πρόσθεσε')}}</button>
@@ -137,7 +165,6 @@
           <form method="POST" action="{{url_for('family_link')}}">
             {{link.csrf_token}}
             {{forms.select_field(link.user_id)}}
-            {{forms.select_field(link.relation)}}
             <button class="btn btn-default btn-loading">{{_('Πρόσθεσε')}}</button>
           </form>
           <p class="help-block">{{_('Βλέπει κι αυτή τη σελίδα. Στα club δεν αλλάζει τίποτα.')}}</p>

@@ -62,6 +62,9 @@
     # if contacts
       <p class="account-subtitle">{{'Only what is missing gets filled in.' if to_db else 'Whoever is a member already only gets what is missing.'}} Nothing they have changes.</p>
     # endif
+    # if not here and (family_person() or {}).is_keeper
+      <p class="account-subtitle"><a href="{{url_for('family_contacts')}}"><span class="bi bi-house-heart" aria-hidden="true"></span> Your family comes in from here</a>, and not as members.</p>
+    # endif
   </div>
 
   # if off
@@ -89,7 +92,7 @@
           <kbd class="ul-kbd" aria-hidden="true">/</kbd>
         </div>
       </div>
-      <form class="contacts" id="contacts" method="POST" action="{{url_for('user_contacts_add')}}" autocomplete="off" novalidate>
+      <form class="contacts" id="contacts" method="POST" action="{{url_for('user_contacts_add')}}" autocomplete="off" novalidate data-add="Add {n}" data-fill="Fill in {n}">
         {{google_contacts_form().csrf_token}}
         # for name, value in here.items()
           <input type="hidden" name="{{name}}" value="{{value}}">

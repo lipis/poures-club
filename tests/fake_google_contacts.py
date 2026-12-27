@@ -16,6 +16,7 @@ def person(
   country='',
   photo='',
   account='',
+  labels=(),
 ):
   """The way Google says it. A phone is a number or (number, type), a birthday (year,
   month, day), with 0 for no year."""
@@ -27,6 +28,9 @@ def person(
     'resourceName': 'people/' + id,
     'metadata': {'sources': [{'type': 'CONTACT', 'id': id}]},
     'photos': rows({'url': photo or 'https://lh3.googleusercontent.com/a', 'default': not photo}),
+    'memberships': rows(
+      *({'contactGroupMembership': {'contactGroupResourceName': label}} for label in labels)
+    ),
     'emailAddresses': rows(*({'value': email} for email in emails)),
     'phoneNumbers': rows(
       *(
@@ -59,11 +63,13 @@ class _Answer:
 class GoogleContacts:
   PAGE = 2  # people in an answer, so that there is always more than one
 
-  def __init__(self, test, *people):
-    """For whoever is signed in at the client of this test, until it is over."""
+  def __init__(self, test, *people, at='/admin/user/contacts/', labels=None):
+    """For whoever is signed in at the client of this test, until it is over. at: the
+    page the contacts are for. labels: {id: name} of those they have at Google."""
     import google_contacts
 
-    self.test, self.client = test, test.client
+    self.test, self.client, self.at = test, test.client, at
+    self.labels = labels or {}
     self.people = {row['resourceName']: row for row in people}
     self.asked = []  # the addresses Google was asked for
     self.refuses = None  # (status, what it says)
@@ -87,12 +93,17 @@ class GoogleContacts:
 
   def _api(self, url, params, headers, **kwargs):
     self.test.assertEqual(headers['Authorization'], 'Bearer tok')
-    self.test.assertIn('birthdays', params['personFields'])
     path = url.split('/v1/')[1]
     self.asked.append(path)
     if self.refuses:
       status, says = self.refuses
       return _Answer({'error': says}, status)
+    if path == 'contactGroups':
+      # It answers 400 to a field that it doesn't know.
+      self.test.assertEqual(set(params), {'groupFields', 'pageSize'})
+      rows = [{'resourceName': id, 'name': name} for id, name in self.labels.items()]
+      return _Answer({'contactGroups': rows} if rows else {})
+    self.test.assertIn('birthdays', params['personFields'])
     if path == 'people:batchGet':
       return _Answer(
         {
@@ -112,7 +123,7 @@ class GoogleContacts:
 
   def ask(self, **here):
     """The button, up to Google or straight to the contacts."""
-    return self.client.post('/admin/user/contacts/ask/', data=here)
+    return self.client.post(self.at + 'ask/', data=here)
 
   def allow(self, response, **answer):
     """Google's permission, all the way back to the contacts."""
@@ -124,14 +135,12 @@ class GoogleContacts:
       '/api/auth/callback/google/',
       query_string={'state': asked['state'][0], **(answer or {'code': 'c'})},
     )
-    self.test.assertIn('/admin/user/contacts/back/', back.location)
+    self.test.assertIn(self.at + 'back/', back.location)
     return self.client.get(back.location)
 
   def page(self, **here):
-    return self.client.get('/admin/user/contacts/', query_string=here).get_data(as_text=True)
+    return self.client.get(self.at, query_string=here).get_data(as_text=True)
 
   def add(self, *ids, **data):
     """The ticked ones. The answer is where the admin lands."""
-    return self.client.post(
-      '/admin/user/contacts/add/', data={'id': ['people/' + id for id in ids], **data}
-    )
+    return self.client.post(self.at + 'add/', data={'id': ['people/' + id for id in ids], **data})
