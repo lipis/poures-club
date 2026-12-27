@@ -20,6 +20,7 @@ import family
 import family_card
 import family_clock
 import family_tour
+import family_years
 import i18n
 from i18n import gettext as _
 import kin
@@ -390,7 +391,7 @@ def page(form=None, link=None):
     uncles=family.uncles(people, lives),
     seen={person.id: kin.seen_by(me, person, people) for person in people},
     keeper=family.keeper(people),
-    years=family.years(photo_dbs, now),
+    years=family_years.history(photo_dbs, people, now),
     adds_photos=family.adds_photos(me, today),
     may_change={db.key.id() for db in photo_dbs if family.may_change(me, db, today)},
     faces=[person for person in people if person.picture],
@@ -736,7 +737,7 @@ def tour_of(person, people, me):
   toys = [one for floor in floors for one in floor.small]
   photos = [
     (year, photo_dbs[0])
-    for year, photo_dbs in family.years(model.FamilyPhoto.query().fetch(), now)
+    for year, photo_dbs in family_years.by_year(model.FamilyPhoto.query().fetch(), now)
     if year
   ]
   there = {

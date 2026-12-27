@@ -21538,6 +21538,64 @@ class AppTest(unittest.TestCase):
     google.pick('family', {'IMG-20190713-WA0003.jpg': drawn('cake', **small)})
     self.assertEqual(photos.query().count(), 4)
 
+  def test_a_birth_is_among_the_family_photos_of_its_year(self):
+    keeper, model = self.start_family(), self.model
+    keeper.nickname, keeper.birthday = 'Ερμής', date(1983, 6, 16)
+    keeper.put()
+    rena = self.rena()
+    rena.birthday = date(1952, 3, 8)
+    rena.put()
+    model.FamilyPerson(nickname='Ίρις', username='iris', relation='niece').put()
+    google = GooglePhotos(self)
+
+    def photos():
+      page = self.client.get('/family/').get_data(as_text=True)
+      return page.split('id="photos"')[1].split('<footer')[0]
+
+    # There is no photo yet, and this is there for everybody.
+    page = photos()
+    self.assertEqual(re.findall(r'<h3>(.+)</h3>', page), ['1983', '1952'])
+    self.assertIn('Γεννήθηκες εσύ!', page)
+    self.assertIn('Γεννήθηκε η Θεία Ρένα στοπ', page)
+    self.assertNotIn('Ίρις', page)
+    self.assertNotIn('data-summit-viewer', page)
+    self.assertIn('value="family"', page)
+
+    google.pick(
+      'family',
+      {
+        name: self.jpeg()
+        for name in ('20120308_120000.jpg', '20120308_150000.jpg', 'IMG-20230616-WA0001.jpg')
+      },
+    )
+    page = photos()
+    self.assertEqual(re.findall(r'<h3>(.+)</h3>', page), ['2023', '2012', '1983', '1952'])
+    # Both photos of that day say whose birthday it is when they are large, and the first
+    # on the page too.
+    self.assertEqual(page.count('data-summit-photo="8 Μαρτίου 2012 · 🎂 Θεία Ρένα, 60"'), 2)
+    self.assertEqual(
+      re.findall(r'"family-cake">(.+?)<', page), ['🎂 Ερμής, 40', '🎂 Θεία Ρένα, 60']
+    )
+    # So does the title of its year in the film.
+    self.assertEqual(page.count('data-card="2012" data-card-small="🎂 Θεία Ρένα, 60"'), 2)
+    self.assertEqual(
+      re.findall(r'"family-round">(.+?)<', page), ['🎂 Ερμής, 40', '🎂 Θεία Ρένα, 60']
+    )
+
+    # She sees the same from her side, and changes nothing.
+    self.sign_out()
+    self.google('rena@example.com')
+    page = photos()
+    self.assertIn('Γεννήθηκες εσύ στοπ', page)
+    self.assertIn('Γεννήθηκε ο Ερμής!', page)
+    self.assertIn('href="/family/@%s/"' % keeper.username, page)
+    self.assertNotIn('value="family"', page)
+    # Whoever is taken out of the family is out of its years too.
+    self.sign_out()
+    self.login(keeper)
+    self.client.post('/family/%d/remove/' % rena.key.id())
+    self.assertNotIn('Ρένα', photos())
+
 
 def slam_store_ids(slam_db):
   """Ids of the matches that count for a Slam."""
