@@ -500,7 +500,7 @@
 .tour-room {
   container-type: inline-size;
   > .family-clock {
-    font-size: clamp(15px, 6.2cqw, 34px);
+    font-size: clamp(15px, min(6.2cqw, 4.4dvh), 34px);
   }
   .clock-mark {
     font-size: clamp(20px, 6cqw, 30px);
@@ -509,7 +509,7 @@
     font-size: 16px;
   }
   .family-road {
-    --figure: clamp(60px, 22cqw, 128px);
+    --figure: clamp(60px, min(22cqw, 20dvh), 128px);
     height: calc(var(--figure) + 26px);
     margin-bottom: 18px;
   }
@@ -729,6 +729,106 @@
     }
     img {
       width: 27px;
+    }
+  }
+}
+
+/* A phone on its side: the picture goes next to the words, as on a computer ------------- */
+@media (max-height: 480px) and (min-width: 640px) {
+  .family-tour {
+    .tour-inner {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      align-items: center;
+      gap: 20px;
+      padding: calc(64px + env(safe-area-inset-top)) max(var(--tour-side), env(safe-area-inset-right)) 74px max(var(--tour-side), env(safe-area-inset-left));
+    }
+    .tour-text {
+      padding: 14px 18px 16px;
+      h1 {
+        font-size: clamp(22px, 3.4vw, 30px);
+      }
+      p {
+        font-size: 17px;
+        line-height: 1.35;
+      }
+    }
+    .house-front {
+      --pane: clamp(24px, (100dvh - 150px) / var(--tall), 60px);
+    }
+    .family-ahead li:nth-child(n + 4) {
+      display: none;
+    }
+    .tour-years figure {
+      width: 25%;
+    }
+    .tour-clubs {
+      gap: 6px;
+      span {
+        padding: 5px 8px;
+        font-size: 16px;
+      }
+      img {
+        width: 28px;
+      }
+    }
+    .tour-room > .family-clock {
+      font-size: clamp(15px, 3.8dvh, 34px);
+    }
+    .tour-toys {
+      gap: 8px;
+      .tour-room {
+        padding: 8px 14px;
+      }
+      .family-road {
+        --figure: 44px;
+      }
+    }
+    /* Who calls on the left, and you on the right. */
+    .tour-called {
+      grid-auto-flow: column;
+      align-items: center;
+      justify-content: center;
+      > div {
+        flex-wrap: wrap;
+        gap: 8px;
+        max-width: 160px;
+      }
+    }
+    .called-hand {
+      rotate: -90deg;
+    }
+    .tour-callers {
+      gap: 10px;
+    }
+    .family-uncle {
+      --size: clamp(76px, min(26dvh, 13vw), 120px);
+    }
+    .called-by {
+      --size: 60px;
+    }
+  }
+  /* The names next to the faces, for a floor of one row. */
+  .tour-floor {
+    --face: 26px;
+    min-height: 0;
+    > div {
+      flex-wrap: nowrap;
+      align-items: center;
+    }
+    span + span {
+      margin-left: calc(var(--face) * -0.3);
+    }
+    p {
+      flex: 1;
+      min-width: 0;
+      margin-left: 8px;
+    }
+  }
+  .tour-names {
+    gap: 7px;
+    li {
+      --face: 40px;
     }
   }
 }
