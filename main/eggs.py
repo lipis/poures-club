@@ -42,6 +42,7 @@ EGGS = {
   'bagel': Egg('The bagel', 'Δίπλα στο μηδέν, σε ένα 3-0.', '/'),
   'sub3': Egg('The sub-3', 'Το πρόσωπο δίπλα στον μαραθώνιο κάτω από τρεις ώρες.', '/42195/'),
   'bet': Egg('A flag on a bet', 'Μια σημαία πάνω σε ένα στοίχημα.', '/bets/'),
+  'seat': Egg('The seat', 'Κάτω από το πρόσωπο απέναντι στον Gus.', '/clubs/poker/'),
   'rabbit': Egg('The white rabbit', 'Τετάρτη βράδυ, μετά τις 22:00.', '/clubs/agents/'),
 }
 
@@ -183,6 +184,12 @@ GUIDE = (
         'bet',
         'Tap the flag on a photo, on any of the bets (/bets/).',
         'The page of the player from there opens. All the bets count as one egg.',
+        (),
+      ),
+      (
+        'seat',
+        'After a poker night and the hand against Gus Hansen, tap the face that played it.',
+        'It turns over: who really sat there in 2007. Not in the demo.',
         (),
       ),
     ),
