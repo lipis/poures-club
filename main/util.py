@@ -7,6 +7,7 @@ import unicodedata
 from google.appengine.datastore.datastore_query import Cursor
 from google.appengine.ext import ndb
 import flask
+from unidecode import unidecode
 
 import config
 import rating
@@ -205,6 +206,11 @@ def slugify(text):
   text = unicodedata.normalize('NFKD', text).encode('ascii', 'ignore').decode('ascii')
   text = str(_slugify_strip_re.sub('', text).strip().lower())
   return _slugify_hyphenate_re.sub('-', text)
+
+
+def to_username(text):
+  """'Νίκος Π.' -> 'nikos.p': in Latin letters, with dots between the words."""
+  return re.sub(r'[\W_]+', '.', unidecode(text.lower())).strip('.')
 
 
 _username_re = re.compile(r'^[a-z0-9]+(?:[\.][a-z0-9]+)*$')

@@ -1,0 +1,19 @@
+# extends 'base.html'
+# import 'macro/family.html' as fam with context
+
+# block content
+  <div class="page-header">
+    <h1>{{person.nickname}}</h1>
+  </div>
+  <section class="account-panel family-form">
+    <form method="POST">
+      <div class="form-columns">{{fam.fields(form)}}</div>
+      <button class="btn btn-primary btn-loading">{{_('Αποθήκευση')}}</button>
+      <a class="btn btn-default" href="{{url_for('family')}}">{{_('Η οικογένεια')}}</a>
+    </form>
+    <form method="POST" action="{{url_for('family_remove', person_id=person.id)}}">
+      {{undo_form().csrf_token}}
+      <button class="btn btn-link family-remove">{{_('Βγάλε από την οικογένεια')}}</button>
+    </form>
+  </section>
+# endblock

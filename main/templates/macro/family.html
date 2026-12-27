@@ -1,0 +1,24 @@
+## Somebody's picture, or their first letter.
+# macro face(person)
+  # if person.picture
+    <img class="family-face" src="{{person.picture}}" alt="" loading="lazy">
+  # else
+    <span class="family-face family-letter" aria-hidden="true">{{person.nickname[:1]|upper}}</span>
+  # endif
+# endmacro
+
+
+## The fields of a FamilyPerson. A member of the club has only the relation:
+## the rest is on their own profile.
+# import 'macro/forms.html' as forms
+# macro fields(form)
+  {{form.csrf_token}}
+  # if form.nickname
+    {{forms.text_field(form.nickname, autocomplete='off', maxlength=30)}}
+  # endif
+  {{forms.select_field(form.relation)}}
+  # if form.nickname
+    {{forms.email_field(form.email, autocomplete='off')}}
+    {{forms.date_field(form.birthday)}}
+  # endif
+# endmacro

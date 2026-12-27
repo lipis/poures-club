@@ -23,6 +23,7 @@ import slam_store
 
 from main import app
 from . import club_home
+from .family import family_guest
 
 RECENT_MATCHES = 30
 CHALLENGE_PICKS = 3
@@ -112,6 +113,8 @@ def rank_moves(player_dbs, history, since=None):
 ###############################################################################
 @app.route('/')
 def welcome():
+  if family_guest():
+    return flask.redirect(flask.url_for('family'))
   user_db = auth.current_user_db()
   if club_home.is_theirs(user_db):
     return club_home.show(user_db)
