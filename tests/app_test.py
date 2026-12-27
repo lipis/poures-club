@@ -21499,6 +21499,25 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.days_of(contract_db), [(date.today().isoformat(), '')])
     self.assertEqual(self.model.Contract.query().count(), 1)
 
+  def test_no_door_is_for_whoever_is_in_a_team(self):
+    import clubs
+
+    self.sign_out()
+    paths = ['/', '/tour/', '/clubs/', *('/clubs/%s/' % key for key in clubs.KEYS)]
+    paths = [path for path in paths if self.client.get(path).status_code == 200]
+    asked = [path for path in paths if 'id="join"' in self.page(path)]
+    self.assertGreater(len(asked), 3)  # a visitor
+    kenji, _ = self.in_team(self.bob)
+    for path in paths:
+      page = self.page(path)
+      self.assertNotIn('id="join"', page, path)
+      self.assertNotIn('href="/signin/', page, path)
+    # Nor do they have a deck of cards, or take the colours of somebody who has.
+    card_back = importlib.import_module('control.card_back')
+    self.assertEqual(self.client.get('/deck/bob.svg').status_code, 200)
+    self.assertEqual(self.client.get('/deck/kenji.drop.svg').status_code, 404)
+    self.assertNotIn(kenji.key.id(), card_back._colours())
+
   def test_they_change_their_own_details(self):
     kenji, _ = self.in_team(self.bob)
     page = self.page('/teams/details/')
