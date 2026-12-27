@@ -14154,6 +14154,9 @@ class AppTest(unittest.TestCase):
     self.assertIn('/og/page/default.png', page)
     self.assertNotIn('Πόκα', page)
     self.assertNotIn('/poker/', page)
+    # Either button there, the page's own or the header's, goes on to it.
+    ways = re.findall(r'href="(/signin/gae/[^"]*)"', page)
+    self.assertEqual([way.split('next=')[-1] for way in ways], [link, link])
     # A night like any other has no such link.
     open_db = self.new_night()
     self.assertEqual(self.client.get('/invitation/%s/' % open_db.token).status_code, 404)

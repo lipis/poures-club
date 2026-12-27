@@ -192,7 +192,8 @@
           <span class="bi bi-box-arrow-right" title="{{_('Έξοδος')}}" aria-label="{{_('Έξοδος')}}"></span>
         </a>
       # else
-        <a class="topbar-signin {{'active' if 'auth' in page}}" href="{{url_for('signin_google' if config.CONFIG_DB.has_google else 'signin_gae')}}?remember=true"><span class="bi bi-box-arrow-in-right"></span> {{_('Είσοδος')}}</a>
+        ## On the sign-in page it goes where the page's own button does.
+        <a class="topbar-signin {{'active' if 'auth' in page}}" href="{{url_for('signin_google' if config.CONFIG_DB.has_google else 'signin_gae', remember='true', next=next_url if page == 'auth' and next_url else none)}}"><span class="bi bi-box-arrow-in-right"></span> {{_('Είσοδος')}}</a>
       # endif
     </div>
   </div>
