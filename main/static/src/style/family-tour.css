@@ -1,0 +1,774 @@
+/* The family's own tour (family_tour.html): the slides of the tour of the clubs
+   (tour.css), each on one of the walls of the house (family-clock.css). A
+   grandmother and a child who has just learned to read are both on it: no text under
+   15px and nothing to tap under 44px. */
+.family-tour {
+  --tour-accent: var(--oc-yellow-4);
+  /* The walls are light, and what is on them there is white. */
+  .tour-top {
+    padding-bottom: 8px;
+    background: linear-gradient(color-mix(in srgb, var(--oc-gray-9) 62%, transparent), transparent);
+  }
+  .tour-nav {
+    @media (--phone) {
+      background: linear-gradient(transparent, color-mix(in srgb, var(--oc-gray-9) 45%, transparent));
+    }
+  }
+  .tour-count {
+    color: var(--oc-white);
+    font-size: 16px;
+  }
+  .tour-tool {
+    width: 46px;
+    height: 46px;
+  }
+  .tour-slide {
+    isolation: isolate;
+    background: var(--room);
+    color: var(--ink);
+    &::before {
+      content: '';
+      position: fixed;
+      z-index: -1;
+      inset: 0;
+      background: var(--paper) 0 0 / var(--paper-size);
+    }
+  }
+  .tour-inner {
+    padding-top: calc(82px + env(safe-area-inset-top));
+    @media (--laptop-up) {
+      padding-top: 96px;
+    }
+    @media (--phone) and (max-height: 700px) {
+      gap: 14px;
+      padding: calc(74px + env(safe-area-inset-top)) var(--tour-side) calc(88px + env(safe-area-inset-bottom));
+    }
+  }
+  .tour-text {
+    padding: 16px 18px 18px;
+    border-radius: 20px;
+    background: var(--glass);
+    @media (--laptop-up) {
+      padding: 32px 36px 34px;
+      border-radius: 28px;
+    }
+    @media (--tablet-up) and (--tablet-down) {
+      padding: 24px 28px 26px;
+    }
+    @media (--phone) and (max-height: 700px) {
+      padding: 12px 16px 14px;
+    }
+    h1 {
+      margin-bottom: 8px;
+      color: var(--ink);
+      font-size: clamp(28px, 4.2vw, 58px);
+      text-wrap: balance;
+      @media (--tablet-up) and (--tablet-down) {
+        font-size: 44px;
+      }
+      @media (--phone) and (max-height: 700px) {
+        margin-bottom: 4px;
+        font-size: 25px;
+      }
+    }
+    p {
+      color: var(--ink);
+      font-size: clamp(18px, 1.6vw, 23px);
+      text-wrap: pretty;
+      @media (--tablet-up) and (--tablet-down) {
+        font-size: 22px;
+      }
+      @media (--phone) and (max-height: 700px) {
+        font-size: 17px;
+        line-height: 1.35;
+      }
+    }
+  }
+  .tour-art > * {
+    max-width: 480px;
+    @media (--tablet-up) {
+      max-width: 600px;
+    }
+  }
+  .tour-keep {
+    margin-top: 12px;
+    font-size: 16px !important;
+    /* In the app they have it already. */
+    @media (display-mode: standalone) {
+      display: none;
+    }
+  }
+  .family-face {
+    margin: 0;
+  }
+}
+/* The tour is over everything. */
+.tour-page .toy-bit {
+  z-index: 1040;
+}
+/* The night and the toys' walls are dark: their glass has to hold white text. */
+.family-tour .tour-slide:is([data-look='moon'], [data-look='rocket'], [data-look='pixel'], [data-look='neon']) .tour-text {
+  background: color-mix(in srgb, var(--oc-gray-9) 48%, transparent);
+}
+
+/* The house from the street ------------------------------------------------------- */
+.house-front {
+  --pane: 58px;
+  --wall: var(--oc-orange-1);
+  position: relative;
+  isolation: isolate;
+  width: fit-content !important;
+  margin: 0 auto;
+  /* As big as fits under the words, or next to them. */
+  .tour-art & {
+    --wide: calc(1.2 * var(--across) + 0.4);
+    --tall: calc(1.2 * var(--rows) + 3.3);
+    --pane: clamp(34px, min((100vw - 104px) / var(--wide), (100dvh - 372px) / var(--tall)), 88px);
+    @media (--laptop-up) {
+      --pane: clamp(40px, min((50vw - 170px) / var(--wide), (100dvh - 220px) / var(--tall)), 92px);
+    }
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    right: -44px;
+    bottom: -8px;
+    left: -44px;
+    height: 14px;
+    border-radius: 7px;
+    background: var(--oc-lime-6);
+  }
+}
+.front-roof {
+  display: block;
+  height: calc(var(--pane) * 1.3);
+  margin: 0 -14px;
+  background: linear-gradient(var(--oc-yellow-3), var(--oc-yellow-3)) center 62% / 22px 18px no-repeat, repeating-linear-gradient(0deg, var(--oc-red-9) 0 2px, transparent 2px 12px), linear-gradient(var(--oc-red-7), var(--oc-red-8));
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.front-chimney {
+  position: absolute;
+  z-index: -1;
+  top: calc(var(--pane) * 0.24);
+  left: 17%;
+  width: calc(var(--pane) * 0.42);
+  height: calc(var(--pane) * 0.8);
+  border-top: 6px solid var(--oc-gray-6);
+  background: var(--oc-red-9);
+  /* Somebody is cooking. */
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 20%;
+    width: 60%;
+    border-radius: 38%;
+    background: color-mix(in srgb, var(--oc-white) 80%, transparent);
+    aspect-ratio: 1;
+    animation: front-smoke 3.4s ease-out infinite;
+  }
+  &::after {
+    animation-delay: 1.7s;
+  }
+}
+@keyframes front-smoke {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(26px, -54px) scale(1.7) rotate(50deg);
+  }
+}
+.front-wall {
+  padding: calc(var(--pane) * 0.24) calc(var(--pane) * 0.3) 0;
+  border: solid var(--oc-white);
+  border-width: 0 5px;
+  background: var(--wall);
+}
+.front-windows {
+  display: grid;
+  grid-template-columns: repeat(var(--across), var(--pane));
+  justify-content: center;
+  gap: calc(var(--pane) * 0.2);
+}
+.front-window {
+  overflow: hidden;
+  border: 4px solid var(--oc-white);
+  border-radius: 22%;
+  background: linear-gradient(var(--oc-yellow-2), var(--oc-yellow-4));
+  aspect-ratio: 1;
+  .family-face {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    font-size: calc(var(--pane) * 0.46);
+  }
+}
+.front-door {
+  position: relative;
+  display: block;
+  width: calc(var(--pane) * 1.36);
+  height: calc(var(--pane) * 1.72);
+  margin: calc(var(--pane) * 0.26) auto 0;
+  border: 5px solid var(--oc-white);
+  border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+  background: linear-gradient(var(--oc-yellow-1), var(--oc-orange-3));
+  perspective: 420px;
+  /* It swings open. */
+  > i {
+    position: absolute;
+    inset: 0;
+    transform: rotateY(-112deg);
+    transform-origin: left;
+    border-radius: 12px 12px 0 0;
+    background: linear-gradient(var(--oc-teal-7), var(--oc-teal-8));
+    box-shadow: inset 0 0 0 calc(var(--pane) * 0.13) color-mix(in srgb, var(--oc-teal-9) 55%, transparent);
+    &::after {
+      content: '';
+      position: absolute;
+      top: 52%;
+      right: 9%;
+      width: 14%;
+      border-radius: 34%;
+      background: var(--oc-yellow-4);
+      aspect-ratio: 1;
+    }
+  }
+  .family-face {
+    position: absolute;
+    right: 6%;
+    bottom: 12%;
+    left: 6%;
+    width: 88%;
+    height: auto;
+    border-radius: 24%;
+    aspect-ratio: 1;
+    font-size: calc(var(--pane) * 0.56);
+  }
+}
+.front-garden {
+  i {
+    position: absolute;
+    bottom: 2px;
+    font-size: calc(var(--pane) * 0.42);
+    font-style: normal;
+    line-height: 1;
+    &:first-child {
+      left: -40px;
+      font-size: calc(var(--pane) * 1.05);
+    }
+    &:nth-child(2) {
+      left: 16%;
+    }
+    &:nth-child(3) {
+      right: 6%;
+    }
+    &:last-child {
+      right: -38px;
+      font-size: calc(var(--pane) * 0.6);
+    }
+  }
+}
+.is-night {
+  --wall: color-mix(in srgb, var(--oc-indigo-8) 70%, var(--oc-gray-9));
+  &::after {
+    background: var(--oc-green-9);
+  }
+  .front-window {
+    box-shadow: 0 0 22px 2px color-mix(in srgb, var(--oc-yellow-4) 60%, transparent);
+  }
+  .front-door {
+    box-shadow: 0 0 26px 2px color-mix(in srgb, var(--oc-yellow-4) 45%, transparent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .front-door > i {
+    animation: front-opens 1.1s 0.7s cubic-bezier(0.4, 0, 0.3, 1.2) backwards;
+  }
+  .front-window .family-face {
+    animation: front-looks 0.45s calc(1.2s + var(--n) * 130ms) cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+  }
+  .is-night .front-window {
+    animation: front-lights 0.3s calc(0.4s + var(--n) * 160ms) backwards;
+  }
+}
+@keyframes front-opens {
+  from {
+    transform: none;
+  }
+}
+@keyframes front-looks {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes front-lights {
+  from {
+    background-color: transparent;
+    box-shadow: none;
+    filter: brightness(0.25);
+  }
+}
+
+/* The house again, cut down the middle: a floor for each generation, and the lift
+   that goes down through the years ------------------------------------------------- */
+.tour-floors {
+  position: relative;
+  padding: 0 12px;
+  .front-roof {
+    height: clamp(36px, 7dvh, 74px);
+    margin: 0 -12px;
+  }
+}
+.tour-floor {
+  --face: clamp(28px, 4.4dvh, 62px);
+  @media (--tablet-up) {
+    --face: clamp(36px, 7dvh, 68px);
+  }
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: clamp(54px, 9dvh, 130px);
+  @media (--tablet-up) {
+    min-height: 13dvh;
+  }
+  padding: clamp(4px, 0.8dvh, 10px) 10px;
+  border: solid var(--oc-white);
+  border-width: 0 5px 5px;
+  background: var(--room);
+  color: var(--ink);
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: var(--paper) 0 0 / var(--paper-size);
+    opacity: 0.45;
+  }
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: clamp(2px, 0.5dvh, 6px);
+  }
+  span {
+    + span {
+      margin-left: calc(var(--face) * -0.14);
+    }
+    &.is-you {
+      z-index: 1;
+    }
+    &.is-you .family-face {
+      border-color: var(--oc-pink-6);
+    }
+  }
+  .family-face {
+    width: var(--face);
+    height: var(--face);
+    border: 3px solid var(--oc-white);
+    border-radius: 28%;
+    box-shadow: 0 3px 8px -3px var(--oc-gray-9);
+    font-size: calc(var(--face) * 0.46);
+  }
+  p {
+    width: 100%;
+    margin: 0;
+    font-size: clamp(15px, 2.2dvh, 18px);
+    line-height: 1.25;
+  }
+  b {
+    font-weight: 600;
+    &.is-you {
+      padding: 0 5px;
+      border-radius: 6px;
+      background: var(--oc-pink-6);
+      color: var(--oc-white);
+      font-weight: 700;
+    }
+  }
+}
+.floor-year {
+  width: 56px;
+  border: 2px solid var(--oc-gray-6);
+  border-radius: 10px;
+  background: linear-gradient(var(--oc-gray-8), var(--oc-gray-9));
+  color: var(--oc-yellow-4);
+  font-family: var(--font-family-display);
+  font-size: 19px;
+  font-weight: 800 !important;
+  line-height: 36px;
+  text-align: center;
+  &:empty {
+    visibility: hidden;
+  }
+}
+
+/* What each of them calls you ------------------------------------------------------- */
+.tour-names {
+  display: grid;
+  container-type: inline-size;
+  gap: clamp(10px, 8dvh / var(--rows), 26px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    /* The fewer they are, the bigger. */
+    --face: clamp(46px, min(15cqw, 30dvh / var(--rows)), 104px);
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    @media (--tablet-up) {
+      --face: clamp(52px, min(15cqw, 44dvh / var(--rows)), 104px);
+    }
+    &:nth-child(even) {
+      flex-direction: row-reverse;
+    }
+  }
+  .names-faces {
+    display: flex;
+    flex: none;
+  }
+  .family-face {
+    width: var(--face);
+    height: var(--face);
+    border: 3px solid var(--oc-white);
+    border-radius: 26%;
+    box-shadow: 0 4px 10px -4px var(--oc-gray-9);
+    font-size: calc(var(--face) * 0.46);
+    + .family-face {
+      margin-left: calc(var(--face) * -0.42);
+    }
+  }
+  /* A letter goes in the part of it that shows. */
+  .family-letter:has(+ .family-face) {
+    padding-right: calc(var(--face) * 0.42);
+  }
+  /* The longest names of all need the room. */
+  @media (max-width: 359px) {
+    li {
+      gap: 14px;
+    }
+    .family-face:nth-child(n + 4) {
+      display: none;
+    }
+    .family-face:nth-child(3) {
+      padding-right: 0;
+    }
+  }
+  li > b {
+    position: relative;
+    min-width: 0;
+    padding: 9px 16px 10px;
+    border-radius: 18px;
+    background: var(--oc-white);
+    box-shadow: 0 5px 12px -5px var(--oc-gray-9);
+    color: var(--oc-gray-9);
+    font-size: clamp(19px, 6.2cqw, 32px);
+    font-weight: 800;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    /* It comes out of their mouth. */
+    &::before {
+      content: '';
+      position: absolute;
+      top: calc(50% - 9px);
+      left: -11px;
+      width: 14px;
+      height: 18px;
+      background: inherit;
+      clip-path: polygon(0 50%, 100% 0, 100% 100%);
+    }
+  }
+  li:nth-child(even) > b::before {
+    right: -11px;
+    left: auto;
+    transform: scaleX(-1);
+  }
+}
+
+/* A clock or a toy, big ------------------------------------------------------------- */
+.tour-room {
+  container-type: inline-size;
+  > .family-clock {
+    font-size: clamp(15px, 6.2cqw, 34px);
+  }
+  .clock-mark {
+    font-size: clamp(20px, 6cqw, 30px);
+  }
+  .clock-when {
+    font-size: 16px;
+  }
+  .family-road {
+    --figure: clamp(60px, 22cqw, 128px);
+    height: calc(var(--figure) + 26px);
+    margin-bottom: 18px;
+  }
+}
+
+/* What is coming, the next few ------------------------------------------------------- */
+.family-tour .family-ahead {
+  margin: 0;
+  ol {
+    gap: 10px;
+    margin: 0;
+  }
+  .family-mark {
+    border-color: transparent;
+    box-shadow: 0 6px 14px -8px var(--oc-gray-9);
+  }
+}
+
+/* The kids call you, or you call the others ------------------------------------------- */
+.tour-callers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px 14px;
+}
+.tour-called {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  > div {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+  }
+}
+.family-tour .family-uncle {
+  --size: clamp(84px, 27vw, 150px);
+  .family-face {
+    margin-bottom: 6px;
+  }
+  b {
+    font-size: 20px;
+  }
+}
+.tour-callers .family-uncle:only-child,
+.tour-called .family-uncle {
+  --size: clamp(120px, 24dvh, 230px);
+}
+.called-by {
+  --size: 64px;
+  @media (--tablet-up) {
+    --size: 92px;
+  }
+  display: grid;
+  position: relative;
+  justify-items: center;
+  width: calc(var(--size) + 10px);
+  .family-face {
+    width: var(--size);
+    height: var(--size);
+    border: 3px solid var(--oc-white);
+    border-radius: 28%;
+    box-shadow: 0 4px 10px -4px var(--oc-gray-9);
+    font-size: calc(var(--size) * 0.44);
+  }
+  i {
+    position: absolute;
+    top: calc(var(--size) * 0.66);
+    right: 0;
+    font-size: calc(var(--size) * 0.4);
+    font-style: normal;
+    line-height: 1;
+  }
+  b {
+    overflow: hidden;
+    max-width: 100%;
+    margin-top: 6px;
+    font-size: 16px;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.called-hand {
+  font-size: 40px;
+  line-height: 1;
+}
+
+/* A toy for every age ------------------------------------------------------------------ */
+.tour-toys {
+  display: grid;
+  gap: 18px;
+  .tour-room {
+    padding: 16px;
+    border-radius: 22px;
+    background: var(--room);
+    box-shadow: 0 14px 28px -14px var(--oc-gray-9);
+    p {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 6px;
+      color: var(--ink);
+      font-size: 20px;
+    }
+    .family-face {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      font-size: 22px;
+    }
+    .family-road {
+      margin-bottom: 0;
+    }
+  }
+  ol {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    justify-items: center;
+    padding: 8px 0 6px;
+    border-radius: 14px;
+    background: var(--glass);
+    color: var(--ink);
+    font-size: 16px;
+    span {
+      font-size: clamp(24px, 7vw, 38px);
+      line-height: 1.15;
+    }
+    &.is-theirs {
+      outline: 3px solid var(--oc-pink-6);
+    }
+  }
+}
+
+/* A photo of a few of the years --------------------------------------------------------- */
+.tour-years {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px 12px;
+  figure {
+    width: clamp(100px, min(38vw, 17dvh), 210px);
+    @media (--laptop-up) {
+      width: clamp(120px, min(15vw, 27dvh), 230px);
+    }
+    margin: 0;
+    padding: 8px 8px 6px;
+    border-radius: 4px;
+    background: var(--oc-white);
+    box-shadow: 0 12px 24px -10px var(--oc-gray-9);
+    color: color-mix(in srgb, var(--oc-indigo-9) 60%, var(--oc-black));
+    font-family: var(--font-family-hand);
+    font-size: 24px;
+    line-height: 1.3;
+    text-align: center;
+    rotate: -3deg;
+    &:nth-child(2n) {
+      rotate: 2.4deg;
+    }
+    &:nth-child(3n) {
+      rotate: -1.2deg;
+    }
+    @media (--phone) {
+      /* As many as fit: three of them, or four on a tall one. */
+      &:nth-child(n + 5) {
+        display: none;
+      }
+    }
+  }
+  img {
+    display: block;
+    width: 100%;
+    border-radius: 2px;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+}
+
+/* What else is on the site --------------------------------------------------------------- */
+.tour-clubs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  @media (--tablet-up) {
+    gap: 12px;
+  }
+  span {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 8px 10px;
+    border-radius: 14px;
+    background: var(--glass);
+    color: var(--ink);
+    font-size: clamp(15px, 4.1vw, 21px);
+    font-weight: 700;
+    line-height: 1.15;
+  }
+  img {
+    flex: none;
+    width: clamp(34px, 5.6dvh, 54px);
+    height: auto;
+    border-radius: 22%;
+  }
+  @media (max-width: 359px) {
+    span {
+      gap: 6px;
+      padding: 7px 6px;
+    }
+    img {
+      width: 27px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* From the top floor down, each comes out of the lift. */
+  .floor-year {
+    animation: floor-stops 0.45s calc(0.5s + var(--i) * 0.8s) cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+  }
+  .tour-floor span {
+    animation: floor-comes 0.4s calc(0.75s + var(--i) * 0.8s + var(--n) * 90ms) cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+  }
+  .tour-floor p {
+    animation: post-shows 0.4s calc(0.8s + var(--i) * 0.8s) backwards;
+  }
+  .tour-names li {
+    animation: floor-comes 0.45s calc(0.4s + var(--i) * 0.55s) cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+  }
+  .tour-years figure {
+    animation: years-fall 0.6s calc(0.3s + var(--n) * 0.35s) cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+  }
+  .called-hand {
+    animation: family-bob 0.5s ease-in-out infinite alternate;
+  }
+}
+@keyframes floor-stops {
+  from {
+    opacity: 0;
+    transform: translateY(-46px);
+  }
+}
+@keyframes floor-comes {
+  from {
+    opacity: 0;
+    transform: translateX(-30px) scale(0.6);
+  }
+}
+@keyframes years-fall {
+  from {
+    opacity: 0;
+    transform: translateY(-70px) rotate(16deg) scale(1.2);
+  }
+}

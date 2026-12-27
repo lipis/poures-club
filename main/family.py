@@ -8,6 +8,12 @@ one nickname, which is their username too, and what they are to the keeper.
 They come in with Google like everyone, and land here (arrive()). A member of
 the club can be in it as well: their account is linked and stays as it is.
 
+Nobody hears about it from the site. The keeper sends each of them an invitation
+of their own, by hand: an envelope with their name (invitation()). Whoever signs
+in from it first is them from then on, so nobody's email has to be known, and
+after them it lets in nobody else. The first time in they get a tour of the house
+(family_tour.py).
+
 The page is a house to go down through the years: everyone is at the one they
 were born in, each generation on its own floor. What everyone is to everyone
 else is worked out in kin.py, and everyone sees the family from their own side.
@@ -23,10 +29,15 @@ The pages are in control/family.py.
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
+import hashlib
+import hmac
+import re
 
 from google.appengine.ext import ndb
 
+import config
 import family_clock
+import i18n
 import kin
 import model
 import my_runs
@@ -38,6 +49,11 @@ import util
 OWNER = my_runs.OWNER
 KEEPER = 'keeper'
 ON_THEIR_OWN = 16  # from that birthday on (Lipis, 2026-12-27)
+ALONE = 13  # who is younger than that has no account: a grown-up signs in for them
+TINTS = 8
+HOME = '/family/'
+TOUR = HOME + 'tour/'
+INVITATION = re.compile(HOME + r'invitation/(\w+)/$')
 
 
 class Person:
@@ -52,13 +68,21 @@ class Person:
     self.relation = kin.KEEPER if self.is_keeper else kin.BY_KEY[db.relation]
     self.parent = db.parent
     self.spouse = db.spouse
+    # What a member has on their profile. The rest is what the keeper wrote.
     shown = self.user_db or db
     self.nickname = shown.nickname
     self.username = shown.username
-    self.birthday = shown.birthday
-    self.birth_time = shown.birth_time
-    self.chat_url = util.whatsapp_url(shown.phone)  # '' without a number
-    self.call_url = util.whatsapp_call_url(shown.phone)
+    self.birthday = shown.birthday or db.birthday
+    self.birth_time = shown.birth_time or db.birth_time
+    phone = shown.phone or db.phone
+    self.chat_url = util.whatsapp_url(phone)  # '' without a number
+    self.call_url = util.whatsapp_call_url(phone)
+
+  @property
+  def called(self):
+    """What to call them, in the language of the moment."""
+    greek = i18n.get_lang() == i18n.DEFAULT
+    return kin.vocative(self.nickname, self.relation.sex) if greek else self.nickname
 
   @property
   def picture(self):
@@ -66,6 +90,11 @@ class Person:
     if self.user_db:
       return self.user_db.avatar_url_size(192)
     return model.user.google_photo_url(self.db.google_photo, 192)
+
+  @property
+  def tint(self):
+    """The colour of that letter, always the same for them (family.css)."""
+    return sum(map(ord, self.username)) % TINTS
 
   def days_to_birthday(self, today):
     day = model.User.next_birthday(self, today)
@@ -80,12 +109,21 @@ def everyone():
   return [Person(db, by_key.get(db.user_key)) for db in person_dbs]
 
 
-def looked_after(person, today):
-  """Whether somebody is too young to change anything. Of the small ones whoever
-  has no birthday yet is too, until the keeper writes it."""
+def keeper(people):
+  return next(person for person in people if person.is_keeper)
+
+
+def younger(person, age, today):
+  """Whether somebody isn't that old yet. Of the small ones whoever has no birthday
+  isn't either, until the keeper writes it."""
   if not person.birthday:
     return person.relation.row > 0
-  return today < panta_rhei.anniversary(person.birthday, ON_THEIR_OWN)
+  return today < panta_rhei.anniversary(person.birthday, age)
+
+
+def looked_after(person, today):
+  """Whether somebody is too young to change anything."""
+  return younger(person, ON_THEIR_OWN, today)
 
 
 def new_keeper(user_db):
@@ -175,31 +213,96 @@ def email_taken(people, email, but=None):
 
 
 ###############################################################################
+# The invitations
+###############################################################################
+def invitation(person_db):
+  """The end of the address of somebody's invitation. It is worked out from the
+  secret key of the site, so nobody can guess it and it is nowhere to be read."""
+  text = 'family-invitation:%s:%d' % (person_db.key.id(), person_db.invitation or 0)
+  return hmac.new(config.SECRET_KEY, text.encode(), hashlib.sha256).hexdigest()[:20]
+
+
+def invited(person_dbs, token):
+  """Whose invitation it is, or None."""
+  for person_db in person_dbs:
+    # The keeper is in already, and never needs one.
+    if person_db.key.id() != KEEPER and hmac.compare_digest(
+      invitation(person_db).encode(), token.encode()
+    ):
+      return person_db
+  return None
+
+
+def unopened(person_db):
+  """Whether an invitation still waits for somebody to be its own."""
+  return not person_db.auth_id and not person_db.user_key
+
+
+###############################################################################
 # Signing in with Google
 ###############################################################################
-def arrive(auth_id, email, verified, picture=''):
-  """A Google account comes in. Returns their FamilyPerson when they are only in
-  the family; None sends them on to the club's own sign-in, as for everyone. The
-  members of the club who are in the family too get linked on the way."""
+def _younger(person_db, age):
+  return younger(Person(person_db), age, panta_rhei.to_local(datetime.utcnow()).date())
+
+
+def _whose(person_dbs, auth_id, email, token):
+  """The one of these that a Google account is, or None: the one who has come in
+  with it before, the one the keeper has written it for, or the one whose
+  invitation it holds."""
+  known = next((db for db in person_dbs if db.auth_id == auth_id), None)
+  asked = invited(person_dbs, token) if token else None
+  # The invitation is good for whoever comes first.
+  free = asked if asked and unopened(asked) else None
+  if known:
+    # A parent who opened the one of their child first, and now their own.
+    if free and _younger(known, ALONE) and not _younger(free, family_clock.GROWN):
+      known.auth_id = known.google_photo = known.email = ''
+      known.came = None
+      known.put()
+      return free
+    return known
+  written = next((db for db in person_dbs if email and db.email == email and not db.auth_id), None)
+  return written or free
+
+
+def arrive(auth_id, email, verified, picture='', path=''):
+  """A Google account comes in, on its way to that path. Returns (their
+  FamilyPerson when they are only in the family, where they go now): the first
+  time that is a tour of the house. Without a FamilyPerson it is on to the club's
+  own sign-in, as for everyone, and '' is wherever they were going. The members of
+  the club who are in the family too get linked on the way."""
   email = email.lower() if verified and email else ''
-  person_dbs = [
-    db for db in model.FamilyPerson.query().fetch() if not db.gone and db.key.id() != KEEPER
-  ]
-  person_db = next((db for db in person_dbs if db.auth_id == auth_id), None) or next(
-    (db for db in person_dbs if email and db.email == email and not db.auth_id), None
-  )
-  if not person_db:
-    return None
   user_db = model.User.get_by('auth_ids', auth_id)
   if not user_db and email:
     user_db = next(iter(model.User.with_email(email)), None)
+  if user_db and not user_db.active:
+    user_db = None
+  person_dbs = [db for db in model.FamilyPerson.query().fetch() if not db.gone]
+  # A member who is in it already is nobody else, whatever they have opened.
+  if user_db and any(db.user_key == user_db.key for db in person_dbs):
+    return None, ''
+  person_dbs = [db for db in person_dbs if db.key.id() != KEEPER]
+  opened = INVITATION.match(path)
+  person_db = _whose(person_dbs, auth_id, email, opened and opened[1])
+  if not person_db:
+    return None, ''
   person_db.auth_id = auth_id
   person_db.google_photo = picture
-  person_db.came = person_db.came or datetime.utcnow()
-  if user_db and user_db.active:
+  person_db.email = email or person_db.email
+  if user_db:
     person_db.user_key = user_db.key
+  # A member on their way to the clubs hasn't seen the family yet.
+  first = not person_db.came and (not user_db or path.startswith(HOME))
+  if first:
+    person_db.came = datetime.utcnow()
   person_db.put()
-  return None if user_db and user_db.active else person_db
+  if user_db:
+    return None, TOUR if first else ''
+  if first:
+    return person_db, TOUR
+  # A grown-up with the envelope of a child: back to it, they open it together.
+  together = opened and not _younger(person_db, family_clock.GROWN)
+  return person_db, path if together else HOME
 
 
 def username_of(nickname):

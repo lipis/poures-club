@@ -355,6 +355,27 @@ class KinTest(unittest.TestCase):
     people = family(mum='mother', kid=('niece', 'nobody'))
     self.check(people, 'kid', {'keeper': 'Θείος', 'mum': None})
 
+  def test_everyone_is_called_as_it_is_said(self):
+    for name, called in (
+      ('Πέτρος', 'Πέτρο'),
+      ('Αντώνης', 'Αντώνη'),
+      ('Κώστας', 'Κώστα'),
+      ('Αλέξανδρος', 'Αλέξανδρε'),
+      ('Κωνσταντίνος', 'Κωνσταντίνε'),
+      ('Μάρκος', 'Μάρκο'),
+      ('Μανώλης', 'Μανώλη'),
+      ('Γιαννάκος', 'Γιαννάκο'),
+      ('Παππούς', 'Παππού'),
+      ('Θείος Πέτρος', 'Θείε Πέτρο'),
+      ('Άρης', 'Άρη'),
+      ('ΠΕΤΡΟΣ', 'ΠΕΤΡΟΣ'),
+      ('Μπάμπης 2', 'Μπάμπη 2'),
+      ('Chris', 'Chris'),
+    ):
+      self.assertEqual(kin.vocative(name, 'm'), called)
+    for name in ('Μαρία', 'Θεία Ρένα', 'Χάρις', 'Αγγελική'):
+      self.assertEqual(kin.vocative(name, 'f'), name)
+
 
 if __name__ == '__main__':
   unittest.main()

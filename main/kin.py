@@ -17,6 +17,7 @@ and `spouse`, or None.
 """
 
 from collections import namedtuple
+import re
 
 # kind: the same for her and for him. row: the generation, the oldest on top.
 Relation = namedtuple('Relation', 'key name kind sex row')
@@ -274,3 +275,33 @@ def seen_by(viewer, person, people):
   if viewer.relation.kind == 'keeper':
     return person.relation.name
   return NAMES.get((kind_between(viewer, person, people), person.relation.sex))
+
+
+###############################################################################
+# How somebody is called
+###############################################################################
+ACCENTED = 'άέήίόύώΐΰ'
+# One of a syllable. Two vowels that sound like one are one.
+SOUND = re.compile('[αεου][ιί]|[οαε][υύ]|[αεηιουωϊϋ%s]' % ACCENTED)
+
+
+def vocative(name, sex):
+  """A Greek name as it is said to whoever has it: Πέτρο, Αντώνη, Αλέξανδρε,
+  Παππού. Those of the women, and what isn't Greek, stay as they are."""
+  if sex != 'm':
+    return name
+  return ' '.join(_vocative(word) for word in name.split())
+
+
+def _vocative(word):
+  if not word.endswith('ς'):
+    return word
+  if word.lower() in ('θείος', 'γιος'):
+    return word[:-2] + 'ε'
+  if word.endswith('ός'):
+    return word[:-2] + 'έ'
+  if word.endswith('ος'):
+    sounds = SOUND.findall(word.lower())
+    far = len(sounds) > 2 and sounds[-3][-1] in ACCENTED
+    return word[:-2] + ('ε' if far or word.endswith('αντίνος') else 'ο')
+  return word[:-1]

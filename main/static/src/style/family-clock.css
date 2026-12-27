@@ -517,7 +517,7 @@
   touch-action: manipulation;
   user-select: none;
 }
-.family-room .family-road:not(.is-played) .road-toy::after {
+:is(.family-room, .post-toy, .tour-room) .family-road:not(.is-played) .road-toy::after {
   content: '👆';
   position: absolute;
   bottom: -6px;
@@ -554,9 +554,10 @@
 .family-school {
   display: flex;
   grid-column: 1 / -1;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0 12px;
   width: 100%;
   margin: 12px 0 0;
   padding: 8px 12px;
@@ -566,6 +567,10 @@
   font-size: 16px;
   font-weight: 600;
   line-height: 1.3;
+  > span {
+    flex: 1;
+    min-width: min-content;
+  }
   b {
     flex: none;
   }

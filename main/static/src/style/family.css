@@ -315,10 +315,39 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--oc-teal-1);
+  background: var(--oc-teal-2);
   color: var(--oc-teal-9);
   font-size: 38px;
   font-weight: 700;
+  /* Everyone has a colour until they have a picture (Person.tint). */
+  &[data-tint='1'] {
+    background: var(--oc-orange-2);
+    color: var(--oc-orange-9);
+  }
+  &[data-tint='2'] {
+    background: var(--oc-grape-2);
+    color: var(--oc-grape-9);
+  }
+  &[data-tint='3'] {
+    background: var(--oc-cyan-2);
+    color: var(--oc-cyan-9);
+  }
+  &[data-tint='4'] {
+    background: var(--oc-pink-2);
+    color: var(--oc-pink-9);
+  }
+  &[data-tint='5'] {
+    background: var(--oc-lime-3);
+    color: var(--oc-green-9);
+  }
+  &[data-tint='6'] {
+    background: var(--oc-violet-2);
+    color: var(--oc-violet-9);
+  }
+  &[data-tint='7'] {
+    background: var(--oc-yellow-3);
+    color: var(--oc-orange-9);
+  }
 }
 .family-relation {
   margin: 4px 0;
@@ -329,12 +358,36 @@
   font-size: 15px;
   font-weight: 700;
 }
-.family-card .family-waiting {
-  color: var(--oc-orange-9);
-}
-/* Orange can't be read on the dark wall of a small one. */
-.family-toy .family-waiting {
-  color: var(--soft);
+/* Whoever hasn't come in yet: a chat opens with their invitation in it. */
+.family-send {
+  display: flex;
+  position: relative;
+  z-index: 1; /* over the link of the whole card */
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: linear-gradient(var(--oc-green-8), var(--oc-green-9));
+  color: var(--oc-white);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  @media (max-width: 359px) {
+    gap: 6px;
+    padding: 8px 4px;
+    font-size: 16px;
+  }
+  &:hover,
+  &:focus-visible {
+    background: var(--oc-green-9);
+    color: var(--oc-white);
+    text-decoration: none;
+  }
 }
 .family-edit {
   position: absolute;
@@ -450,6 +503,9 @@
     + .family-face {
       margin-left: -26px;
       box-shadow: 0 0 0 2px var(--oc-white);
+    }
+    &:has(+ .family-face) {
+      padding-right: 26px;
     }
   }
   .mark-what {

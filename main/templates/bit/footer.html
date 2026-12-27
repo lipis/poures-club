@@ -25,7 +25,11 @@
       </span>
     </p>
     # endif
-    # if not family_guest()
+    # if family_guest()
+    <p class="footer-links">
+      <a href="{{url_for('family_tour')}}"><span class="bi bi-fw bi-signpost-split"></span> {{_('Ξενάγηση στο σπίτι')}}</a>
+    </p>
+    # else
     <p class="footer-links">
       ## A member whose clubs are not tennis gets no bets, Slam or Race here,
       ## an admin neither (control/club_home.py).
