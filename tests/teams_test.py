@@ -149,10 +149,9 @@ class RolesTest(unittest.TestCase):
   def test_every_sport_has_its_roles(self):
     offered = {}
     for sport in teams.SPORTS:
-      keys, medical = teams.OFFERED[sport].split(), teams.MEDICAL[sport].split()
+      offered[sport] = keys = teams.OFFERED[sport].split()
       self.assertEqual(keys[0], 'main')  # the one that is picked before they pick
-      self.assertEqual(len(keys + medical), len(set(keys + medical)))
-      offered[sport] = keys + medical
+      self.assertEqual(len(keys), len(set(keys)))
     # Each role is somewhere, and nothing else is.
     self.assertEqual({key for keys in offered.values() for key in keys}, set(teams.ROLE))
     self.assertEqual(len(teams.ROLE), len(teams.ROLES))
@@ -168,7 +167,7 @@ class RolesTest(unittest.TestCase):
   def test_whatever_they_type(self):
     self.assertEqual(teams.role_of('Ball kid').name, 'Ball kid')
     self.assertEqual(teams.role_key('Ball kid'), 'Ball kid')
-    self.assertEqual(teams.role_key('ΓΙΑΤΡΌΣ'), 'doctor')
+    self.assertEqual(teams.role_key('ΜΗΧΑΝΙΚΌΣ'), 'mechanic')
 
   def test_every_word_has_its_translation(self):
     said = [*teams.SPORTS.values(), *teams.TALKS, *teams.WANTED, teams.role_of('Ball kid').duty]

@@ -63,27 +63,10 @@ Role = collections.namedtuple('Role', 'key icon name duty')
 ROLES = [
   Role('main', 'clipboard2-check', 'Πρώτος προπονητής', 'Φωνάζεις από την κερκίδα'),
   Role('director', 'megaphone', 'Αθλητικός διευθυντής', 'Φωνάζεις από το αυτοκίνητο'),
-  Role('fitness', 'heart-pulse', 'Γυμναστής', 'Μετράς κάμψεις'),
+  Role('fitness', 'person-arms-up', 'Γυμναστής', 'Μετράς κάμψεις'),
   Role('agent', 'briefcase', 'Ατζέντης', 'Κλείνεις τα τουρνουά'),
   Role('pacemaker', 'stopwatch', 'Λαγός', 'Τρέχεις μπροστά μέχρι το 30ό'),
   Role('mechanic', 'tools', 'Μηχανικός', 'Αλλάζεις λάστιχα'),
-  # The medical staff.
-  Role('physio', 'bandaid', 'Φυσικοθεραπευτής', 'Έχεις πάντα πάγο'),
-  Role('doctor', 'prescription2', 'Γιατρός', 'Λες «ξεκούραση» και δεν ακούει κανείς'),
-  Role('nutrition', 'egg-fried', 'Διατροφολόγος', 'Λες όχι στα σουβλάκια'),
-  Role('masseur', 'cup-straw', 'Μασέρ', 'Δίνεις μπουκάλια και μπανάνες'),
-  Role('bones', 'universal-access', 'Ορθοπεδικός', 'Λες «χειρουργείο» και εξαφανίζεται'),
-  Role('heart', 'activity', 'Καρδιολόγος', 'Βλέπεις τον παλμό και δεν σχολιάζεις'),
-  Role('mind', 'chat-heart', 'Ψυχολόγος', 'Ακούς την ίδια ήττα κάθε βδομάδα'),
-  Role('teeth', 'emoji-grimace', 'Οδοντίατρος', 'Φτιάχνεις ό,τι σπάει από τα νεύρα'),
-  Role('eyes', 'eyeglasses', 'Οφθαλμίατρος', 'Ξέρεις αν ήταν μέσα η μπάλα'),
-  Role('feet', 'search-heart', 'Ποδολόγος', 'Μετράς μαύρα νύχια'),
-  Role('skin', 'sun', 'Δερματολόγος', 'Μελετάς το μαύρισμα του ποδηλάτη'),
-  Role('pharmacist', 'capsule-pill', 'Φαρμακοποιός', 'Έχεις αλοιφή για τα πάντα'),
-  Role('numb', 'emoji-dizzy', 'Αναισθησιολόγος', 'Φροντίζεις να μην πονάνε οι ήττες'),
-  Role('sleep', 'moon-stars', 'Προπονητής ύπνου', 'Κλείνεις το φως στις δέκα'),
-  Role('ambulance', 'truck', 'Οδηγός ασθενοφόρου', 'Έχεις τη μηχανή αναμμένη'),
-  # And whoever else is around.
   Role('family', 'house-heart', 'Οικογένεια', 'Χειροκροτάς και στις ήττες'),
   Role('support', 'balloon-heart', 'Υποστήριξη', 'Κουβαλάς τις τσάντες'),
   Role('excuses', 'wind', 'Υπεύθυνος δικαιολογιών', 'Φταίει πάντα ο αέρας'),
@@ -91,18 +74,11 @@ ROLES = [
 ]
 ROLE = {role.key: role for role in ROLES}
 COACHES = 'main', 'fitness'
-# What each sport has to offer, and its medical staff apart: the same for all, and one
-# more with something to look at only there. A member can type any other.
+# The ones each sport has to offer. A member can type any other.
 OFFERED = {
   clubs.TENNIS: 'main fitness agent family support mascot excuses',
   clubs.MARATHON: 'main fitness pacemaker family support mascot excuses',
   clubs.CYCLING: 'main fitness director mechanic family support mascot excuses',
-}
-STAFF = 'physio doctor nutrition masseur bones heart mind teeth %s pharmacist numb sleep ambulance'
-MEDICAL = {
-  clubs.TENNIS: STAFF % 'eyes',
-  clubs.MARATHON: STAFF % 'feet',
-  clubs.CYCLING: STAFF % 'skin',
 }
 
 # What the pages say about whoever hasn't signed yet, another one every day.
@@ -113,7 +89,6 @@ TALKS = [
   'Ζήτησε και πατάτες.',
   'Λέει ότι έχει κι άλλη πρόταση.',
   'Το είδε και δεν απάντησε.',
-  'Περνάει από ιατρικά.',
   'Το σκέφτεται.',
   'Οι συνομιλίες κόλλησαν στο φαγητό.',
   'Ο ατζέντης δεν σηκώνει το τηλέφωνο.',
