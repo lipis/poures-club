@@ -184,12 +184,37 @@
     color: var(--oc-green-2);
   }
 
-  .agents-rules ol {
-    margin: 0 0 20px;
-    padding-left: 22px;
-    color: var(--oc-green-2);
-    font-size: 14px;
-    line-height: 1.7;
+  /* The rule book, for the club's members only: chapters in columns, one
+     count of the rules through all of them. */
+  .agents-rules {
+    --page-column: 380px;
+    --page-column-gap: 36px;
+    .agents-chapter {
+      padding-bottom: 14px;
+    }
+    h2 {
+      margin: 0 0 4px;
+      color: var(--oc-green-6);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 400;
+      letter-spacing: 0;
+      text-align: left;
+    }
+    ol {
+      margin: 0;
+      padding-left: 30px;
+      color: var(--oc-green-2);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    li::marker {
+      color: var(--oc-green-6);
+    }
+    .agents-rule-one {
+      color: var(--oc-white);
+      font-weight: 700;
+    }
   }
 
   /* The mentor in the hero: a name where the others have a number. */

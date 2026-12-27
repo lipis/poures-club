@@ -186,19 +186,56 @@
           <p class="agents-empty">{{_('Κανείς ακόμα. Ξύπνα, Neo…')}}</p>
         # endif
 
-        <div class="agents-rules">
-          <div class="agents-prompt">poures@club:~$ cat rules.txt</div>
-          <ol>
-            <li>{{_('Claude, Codex, Cursor, Gemini, ό,τι θέλεις.')}}</li>
-            <li>{{_('Μόνο αν πληρώνεις. Free δεν μετράει.')}}</li>
-            <li>{{_('Εσύ δίνεις τις εντολές. Ο agent γράφει τον κώδικα.')}}</li>
-          </ol>
-        </div>
-
         # if not joined
           {% call joining.join_button('agents', me, 'agents-pill') %}<span class="bi bi-capsule"></span> {{_('Πάρε το κόκκινο χάπι')}}{% endcall %}
         # endif
       </section>
+
+      ## The rule book: only the club's members see it, or hear that it exists.
+      # if shows_rules
+        <section class="story-card agents-terminal agents-rules" id="rules">
+          <div class="agents-prompt">poures@club:~$ cat rulebook.txt</div>
+          <div class="page-columns">
+            <div class="agents-chapter">
+              <h2># {{_('είσοδος')}}</h2>
+              <ol>
+                <li class="agents-rule-one">{{_('Πληρώνεις. Αλλιώς ούτε που μας μιλάς γι’ αυτά. Free δεν μετράει.')}}</li>
+                <li>{{_('Claude, Codex, Cursor, Gemini, ό,τι θέλεις, αρκεί να ισχύει ο κανόνας 1.')}}</li>
+                <li>{{_('Σταμάτησες να πληρώνεις; Βγαίνεις μόνος σου. Απόδειξη δεν ζητάμε.')}}</li>
+                <li>{{_('Έστω μία φορά έχεις κάψει τα credits της εβδομάδας μέσα σε λίγες ώρες.')}}</li>
+              </ol>
+            </div>
+            <div class="agents-chapter">
+              <h2># {{_('δουλειά')}}</h2>
+              <ol start="5">
+                <li>{{_('Εσύ το έκανες. Ποτέ «κοίτα τι έκανε το Claude μου». Το ξέρουμε όλοι.')}}</li>
+                <li>{{_('Εσύ δίνεις τις εντολές. Ο agent γράφει τον κώδικα.')}}</li>
+                <li>{{_('Ό,τι χαλάσει ο agent σου, το χάλασες εσύ.')}}</li>
+                <li>{{_('Διαβάζεις το diff. Ή τουλάχιστον παραδέχεσαι ότι δεν το διάβασες.')}}</li>
+                <li>{{_('Κωδικοί και κλειδιά δεν μπαίνουν σε prompt. Ποτέ.')}}</li>
+                <li>{{_('Στο production ανεβαίνει μόνο με το δικό σου «ναι».')}}</li>
+              </ol>
+            </div>
+            <div class="agents-chapter">
+              <h2># meeting</h2>
+              <ol start="11">
+                <li>{{_('{weekday} στις {time}, αν το ζητήσει κάποιος. Αλλιώς κοιμόμαστε.', weekday=meetings.weekday, time=meetings.start.strftime('%H:%M'))}}</li>
+                <li>{{_('Είπες «είμαι μέσα»; Έρχεσαι.')}}</li>
+                <li>{{_('Ο shaman έχει τον λόγο. Οι υπόλοιποι περιμένουν.')}}</li>
+                <li>{{_('Μοιράζεσαι οθόνη, αλλιώς δεν έγινε.')}}</li>
+              </ol>
+            </div>
+            <div class="agents-chapter">
+              <h2># {{_('τιμή')}}</h2>
+              <ol start="15">
+                <li>{{_('Το καλό prompt δεν το κρατάς για τον εαυτό σου.')}}</li>
+                <li>{{_('«Ο δικός μου είναι καλύτερος» επιτρέπεται για πέντε λεπτά. Μετά το δείχνεις.')}}</li>
+                <li>{{_('Οι κανόνες μένουν εδώ μέσα.')}}</li>
+              </ol>
+            </div>
+          </div>
+        </section>
+      # endif
 
       ## Out on Wednesday nights (eggs.py). It waits at the edge, runs across
       ## (script/site/eggs.ts), and whoever catches it gets a word.
