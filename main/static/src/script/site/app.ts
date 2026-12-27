@@ -14,7 +14,7 @@ import {initReplay} from './replay';
 import {initRafters} from './rafters';
 import {initRoad} from './road';
 import {initEggs, initEggsPage} from './eggs';
-import {initFamilyClocks} from './family';
+import {initFamilyClocks, initFamilyLift} from './family';
 import {initInstall, installPage} from './install';
 import {initImageUpload, initPhotoNudge} from './photo';
 import {initMatches} from './matches';
@@ -93,6 +93,7 @@ export const initPage = (): void => {
   initHand();
   initEggsPage();
   initFamilyClocks();
+  initFamilyLift();
   initGooglePhotos();
   initH2hPick();
   initHomeFab();

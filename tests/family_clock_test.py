@@ -45,8 +45,8 @@ class FamilyClockTest(unittest.TestCase):
   def test_there_is_something_for_every_age(self):
     self.assertEqual(ahead(2026, 5, 9), ['1,000,000 seconds', '1 month', '1,000 hours', '2 months'])
     self.assertEqual(ahead(2025, 5, 20, most=3), ['1 year', '400 days', '10,000 hours'])
-    self.assertEqual(ahead(2018, 9, 1, most=3), ['400 weeks', '8 years', '70,000 hours'])
-    self.assertEqual(ahead(1944, 3, 3, most=2), ['30,000 days', '83 years'])
+    self.assertEqual(ahead(2018, 9, 1, most=3), ['70,000 hours', '8 years', '3,000 days'])
+    self.assertEqual(ahead(1944, 3, 3, most=2), ['83 years', '1,000 months'])
     # As old as anybody may be.
     self.assertTrue(ahead(1916, 1, 1))
 
@@ -114,36 +114,32 @@ class FamilyClockTest(unittest.TestCase):
     self.assertTrue({1, 2, 3} <= set(months))
 
   def test_a_floor_for_each_generation(self):
-    people = {
-      key: One(key, kin.BY_KEY[key])
-      for key in ('grandmother', 'mother', 'father', 'sister', 'niece', 'nephew', 'son')
-    }
+    rows = [
+      [One(key, kin.BY_KEY[key]) for key in keys]
+      for keys in (['grandmother'], ['father', 'mother'], ['sister'], ['son', 'nephew', 'niece'])
+    ]
     lives = {
       'grandmother': life(1940, 6, 1),
-      'mother': life(1960, 8, 1),
-      'father': life(1960, 7, 1),
-      'niece': life(2024, 1, 1),
-      'nephew': life(2014, 1, 1),
+      'father': life(1955, 7, 1),
+      'mother': life(1960, 6, 1),
       'son': life(2001, 1, 1),
+      'nephew': life(2014, 1, 1),
+      'niece': life(2024, 1, 1),
     }
-    rows = [
-      [[people['grandmother']]],
-      [[people['mother'], people['father']]],
-      [[people['sister']]],
-      [[people['niece']], [people['nephew']], [people['son']]],
-    ]
-    oldest, parents, ours, young = family_clock.floors(rows, lives)
-    looks = [floor.look for floor in (oldest, parents, ours, young)]
-    self.assertEqual(looks, ['pendulum', 'flaps', 'radio', 'phone'])
-    # The clock of a floor is for whoever comes first, and the couple stays one.
-    self.assertEqual([one.id for one in parents.clock.people], ['father'])
-    self.assertEqual(parents.groups, [[people['mother'], people['father']]])
+    floors = family_clock.floors(rows, lives)
+    self.assertEqual([floor.look for floor in floors], ['pendulum', 'flaps', 'radio', 'phone'])
+    ids = lambda people: [one.id for one in people]
+    # The clock of a floor is for whatever comes first to the grown-ups on it.
+    self.assertEqual(ids(floors[1].people), ['father', 'mother'])
+    self.assertEqual(ids(floors[1].clock.people), ['mother'])
     # Nobody's birthday is known here.
-    self.assertIsNone(ours.clock)
-    # The small ones have their own, the eldest first, and the grown-up the floor's.
-    self.assertEqual([one.toy.look for one in young.small], ['pixel', 'duck'])
-    self.assertEqual(young.groups, [[people['son']]])
-    self.assertEqual([one.id for one in young.clock.people], ['son'])
+    self.assertEqual(ids(floors[2].people), ['sister'])
+    self.assertIsNone(floors[2].clock)
+    # Each of the small ones has their own.
+    self.assertEqual(ids(floors[3].people), ['son'])
+    self.assertEqual(ids(floors[3].clock.people), ['son'])
+    self.assertEqual([one.toy.look for one in floors[3].small], ['pixel', 'duck'])
+    self.assertEqual([one.clock.people for one in floors[3].small], [[one] for one in rows[3][1:]])
 
   def test_what_is_coming_to_everyone(self):
     twins = [One(key, kin.BY_KEY['niece']) for key in ('one', 'two')]
@@ -151,12 +147,16 @@ class FamilyClockTest(unittest.TestCase):
     unknown = One('unknown', kin.BY_KEY['aunt'])
     lives = {'one': life(2016, 12, 30), 'two': life(2016, 12, 30), 'baby': life(2026, 4, 1)}
     years = family_clock.timeline([*twins, unknown, baby], lives)
-    self.assertEqual([year for year, _marks in years], [2026, 2027, 2028])
-    marks = [(mark.title, [one.id for one in who]) for _year, found in years for mark, who in found]
-    self.assertIn(('10 years', ['one', 'two']), marks)
-    self.assertNotIn(['one'], [who for _title, who in marks])
-    # No more than the next few of each, the baby has one every other week.
-    self.assertEqual(sum(who == ['baby'] for _title, who in marks), family_clock.EACH)
+    marks = [(mark, [one.id for one in who]) for _year, found in years for mark, who in found]
+    self.assertEqual([mark for mark, _who in marks], sorted(mark for mark, _who in marks))
+    self.assertTrue(all(mark.day.year == year for year, found in years for mark, _who in found))
+    # Twins come to everything together.
+    self.assertIn(('10 years', ['one', 'two']), [(mark.title, who) for mark, who in marks])
+    # Only the next few of each: a baby has something every other week.
+    each = [who for _mark, who in marks]
+    self.assertEqual(each.count(['baby']), family_clock.EACH)
+    self.assertEqual(each.count(['one', 'two']), family_clock.EACH)
+    self.assertEqual(len(each), 2 * family_clock.EACH)
     self.assertEqual(sum(len(found) for _year, found in family_clock.timeline(twins, lives, 2)), 2)
     self.assertEqual(family_clock.timeline([unknown], lives), [])
     self.assertIsNone(family_clock.clock([unknown], lives))

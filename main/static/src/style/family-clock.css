@@ -105,6 +105,13 @@
     background: var(--paper) 0 0 / var(--paper-size);
   }
 }
+/* The glass of the lift runs through every floor. */
+.family-floor::before {
+  background: linear-gradient(90deg, var(--oc-gray-5) 2px, color-mix(in srgb, var(--oc-white) 82%, transparent) 0 calc(100% - 2px), var(--oc-gray-5) 0) center / var(--lift) 100% no-repeat, var(--paper) 0 0 / var(--paper-size);
+  @media (--phone) {
+    background-position: calc((var(--shaft) - var(--lift)) / 2) 0, 0 0;
+  }
+}
 /* Fainter where there is text on it. */
 [data-look]:is(.family-toy, [data-look='moon'], [data-look='dino'], [data-look='rocket'], [data-look='pixel'], [data-look='neon'])::before {
   opacity: 0.5;
@@ -391,42 +398,24 @@
 
 /* The toys ------------------------------------------------------------------- */
 .family-toy {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-content: start;
-  justify-items: start;
-  gap: 4px 14px;
-  overflow: hidden;
-  width: calc(50% - 7px);
   padding: 16px;
   border: 0;
   color: var(--ink);
-  text-align: left;
+  &::before {
+    border-radius: inherit;
+  }
   @media (--phone) {
-    flex: none;
-    width: 100%;
     padding: 14px;
   }
   /* A sticker. */
   > .family-face {
-    grid-row: span 5;
-    align-self: start;
-    width: 78px;
-    height: 78px;
-    margin: 0;
     border: 4px solid var(--oc-white);
     box-shadow: 0 4px 10px -4px var(--oc-gray-9);
     transform: rotate(-4deg);
   }
-  > :not(.family-face, .family-edit) {
-    grid-column: 2;
-  }
   .family-name,
   .family-edit {
     color: inherit;
-  }
-  .family-name {
-    font-size: 20px;
   }
   .family-relation {
     background: var(--glass);
@@ -434,12 +423,6 @@
   }
   small {
     color: var(--soft);
-  }
-  .family-birthday span {
-    display: inline;
-    &:first-child::after {
-      content: '\a0·';
-    }
   }
   .family-clock,
   .family-road {

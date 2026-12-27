@@ -180,7 +180,7 @@ def picked(marks, most=8):
 # people are those the mark is for: twins come to everything together. share is
 # how much of the way from the last mark to this one is behind.
 Clock = namedtuple('Clock', 'mark people left reached share')
-Floor = namedtuple('Floor', 'look groups clock small')
+Floor = namedtuple('Floor', 'look people clock small')
 Small = namedtuple('Small', 'person toy clock')
 EACH = 3  # as many marks of one person as the timeline has room for
 
@@ -209,22 +209,17 @@ def clock(people, lives):
 
 def floors(rows, lives):
   """The house, a floor for each row of family.generations(). The grown-ups of a
-  floor share its clock, and each of the small ones has their own, the eldest
-  first."""
-  toys = {key: life.toy for key, life in lives.items()}
+  floor share its clock, and each of the small ones has their own."""
   house = []
   for row in rows:
-    people = [person for group in row for person in group]
-    groups = [[person for person in group if not toys.get(person.id)] for group in row]
-    grown = [person for group in groups for person in group]
-    small = [
-      Small(person, toys[person.id], clock([person], lives))
-      for person in people
-      if toys.get(person.id)
-    ]
-    small.sort(key=lambda one: lives[one.person.id].start)
-    look = LOOKS[people[0].relation.row]
-    house.append(Floor(look, [group for group in groups if group], clock(grown, lives), small))
+    grown, small = [], []
+    for person in row:
+      toy = lives[person.id].toy if person.id in lives else None
+      if toy:
+        small.append(Small(person, toy, clock([person], lives)))
+      else:
+        grown.append(person)
+    house.append(Floor(LOOKS[row[0].relation.row], grown, clock(grown, lives), small))
   return house
 
 

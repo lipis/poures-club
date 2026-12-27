@@ -278,7 +278,7 @@ def page(form=None, link=None):
     lives=lives,
     seen={person.id: kin.seen_by(me, person, people) for person in people},
     keeper=next(person for person in people if person.is_keeper),
-    years=family.years(model.FamilyPhoto.query().fetch(), people, now),
+    years=family.years(model.FamilyPhoto.query().fetch(), now),
     faces=[person for person in people if person.picture],
     in_a_row=summits.in_a_row,
     tap=TapForm(),

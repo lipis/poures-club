@@ -41,6 +41,11 @@ class KinTest(unittest.TestCase):
     self.assertEqual(everything, ['wife', 'spouse'])
     kinds = {relation.kind for relation in kin.RELATIONS} | {'keeper'}
     exact = {
+      'his parent',
+      'the son',
+      'his wife',
+      'her sibling',
+      'their child',
       'wife',
       'spouse of one here',
       'sibling of the wife',
@@ -210,6 +215,74 @@ class KinTest(unittest.TestCase):
     )
     self.check(people, 'two', {'sis2': 'Γυναίκα', 'sis': 'Κουνιάδα'})
 
+  def test_the_parents_of_a_husband(self):
+    people = family(
+      mum='mother',
+      dad='father',
+      sis='sister',
+      husband='sister-husband',
+      bro='brother',
+      his_mum='sister-mother-in-law',
+      his_dad='sister-father-in-law',
+      niece=('niece', 'sis'),
+      nephew=('nephew', 'husband'),
+      cousin=('niece', 'bro'),
+      stray='niece',
+    )
+    self.check(people, 'keeper', {'his_mum': 'Πεθερά αδερφής', 'his_dad': 'Πεθερός αδερφής'})
+    self.check(
+      people,
+      'his_mum',
+      {
+        'keeper': 'Αδερφός νύφης',
+        'bro': 'Αδερφός νύφης',
+        'sis': 'Νύφη',
+        'husband': 'Γιος',
+        'mum': 'Συμπεθέρα',
+        'dad': 'Συμπέθερος',
+        'niece': 'Εγγονή',
+        'nephew': 'Εγγονός',
+        'cousin': None,
+        'stray': None,
+        'his_dad': None,
+      },
+    )
+    for viewer, relation in (
+      ('husband', 'Μπαμπάς'),
+      ('sis', 'Πεθερός'),
+      ('bro', 'Πεθερός αδερφής'),
+      ('mum', 'Συμπέθερος'),
+      ('niece', 'Παππούς'),
+      ('nephew', 'Παππούς'),
+      ('cousin', None),
+      ('stray', None),
+    ):
+      self.check(people, viewer, {'his_dad': relation})
+
+  def test_whose_parents_they_are_with_two_sisters(self):
+    # One husband, and nobody said whose.
+    people = family(
+      one='sister', two='sister', husband='sister-husband', his_mum='sister-mother-in-law'
+    )
+    self.check(people, 'his_mum', {'husband': 'Γιος', 'one': None, 'keeper': 'Αδερφός νύφης'})
+    self.check(people, 'one', {'his_mum': None})
+    people = family(
+      one='sister', two='sister', husband=('sister-husband', 'two'), his_mum='sister-mother-in-law'
+    )
+    self.check(people, 'one', {'his_mum': 'Πεθερά αδερφής'})
+    self.check(people, 'two', {'his_mum': 'Πεθερά'})
+    self.check(people, 'his_mum', {'one': 'Αδερφή νύφης', 'two': 'Νύφη'})
+    # Two husbands: they can be of either.
+    people = family(
+      one='sister',
+      two='sister',
+      husband=('sister-husband', 'two'),
+      other=('sister-husband', 'one'),
+      his_mum='sister-mother-in-law',
+    )
+    self.check(people, 'his_mum', {'husband': None, 'one': None, 'keeper': 'Αδερφός νύφης'})
+    self.check(people, 'two', {'his_mum': None})
+
   def test_the_side_of_the_wife(self):
     people = family(
       mum='mother',
@@ -254,23 +327,6 @@ class KinTest(unittest.TestCase):
   def test_only_somebody_who_can_be_it_counts_as_a_parent(self):
     people = family(sis='sister', girl=('daughter', 'sis'), mum='mother')
     self.check(people, 'sis', {'girl': 'Ανιψιά'})
-
-  def test_who_stands_next_to_whom(self):
-    people = family(
-      mum='mother',
-      dad='father',
-      sis='sister',
-      husband='sister-husband',
-      bro='brother',
-      wife='wife',
-      gran='grandmother',
-      inlaw='father-in-law',
-    )
-    beside = {name: kin.beside(one, people.values()) for name, one in people.items()}
-    self.assertEqual(
-      {name: one.id for name, one in beside.items() if one},
-      {'dad': 'mum', 'husband': 'sis', 'wife': 'keeper'},
-    )
 
   def test_a_parent_who_is_gone(self):
     people = family(mum='mother', kid=('niece', 'nobody'))

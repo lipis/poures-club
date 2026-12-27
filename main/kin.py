@@ -8,8 +8,8 @@ the page falls back on what they are to the keeper. For a few it matters through
 whom they are family, and that the keeper can say (ASKS): which sister's son he
 is, and with two sisters, whose husband.
 
-The husband of a sister and the wife of a brother are in it too, and nobody else
-from their side. The children of the one are the other's as well.
+The husband of a sister and the wife of a brother are in it too, and from the
+husband's side his parents and nobody else. The children of a couple are of both.
 
 Plain module: no App Engine imports. Tests in tests/kin_test.py. Everybody here
 has an `id`, a `relation` (KEEPER for the keeper) and the ids of their `parent`
@@ -27,6 +27,8 @@ RELATIONS = (
   Relation('brother', 'Αδερφός', 'sibling', 'm', 0),
   Relation('sister-husband', 'Άντρας αδερφής', 'sibling-spouse', 'm', 0),
   Relation('brother-wife', 'Γυναίκα αδερφού', 'sibling-spouse', 'f', 0),
+  Relation('sister-mother-in-law', 'Πεθερά αδερφής', 'sibling-parent-in-law', 'f', -1),
+  Relation('sister-father-in-law', 'Πεθερός αδερφής', 'sibling-parent-in-law', 'm', -1),
   Relation('daughter', 'Κόρη', 'child', 'f', 1),
   Relation('son', 'Γιος', 'child', 'm', 1),
   Relation('niece', 'Ανιψιά', 'nibling', 'f', 1),
@@ -76,6 +78,10 @@ NAMES.update(
     ('great-grandparent', 'm'): 'Προπάππους',
     ('child-in-law', 'f'): 'Νύφη',
     ('child-in-law', 'm'): 'Γαμπρός',
+    ('child-in-law-sibling', 'f'): 'Αδερφή νύφης',
+    ('child-in-law-sibling', 'm'): 'Αδερφός νύφης',
+    ('child-parent-in-law', 'f'): 'Συμπεθέρα',
+    ('child-parent-in-law', 'm'): 'Συμπέθερος',
   }
 )
 
@@ -109,6 +115,13 @@ SEES = {
   },
   'sibling-spouse': {'keeper': 'sibling-in-law', 'child': 'nibling'},
   'spouse of one here': {'sibling': 'sibling-in-law', 'child of one here': 'nibling'},
+  'sibling-parent-in-law': {'keeper': 'child-in-law-sibling', 'parent': 'child-parent-in-law'},
+  'his parent': {
+    'the son': 'child',
+    'his wife': 'child-in-law',
+    'her sibling': 'child-in-law-sibling',
+    'their child': 'grandchild',
+  },
   'spouse': {
     'keeper': 'spouse',
     'sibling': 'sibling-in-law',
@@ -155,6 +168,8 @@ BACK = {
   'nibling': 'aunt',
   'cousin': 'cousin',
   'sibling': 'sibling',
+  'child-in-law-sibling': 'sibling-parent-in-law',
+  'child-parent-in-law': 'child-parent-in-law',
 }
 
 
@@ -191,24 +206,27 @@ def parent_of(person, people):
   return parent and (married_to(parent, people) or parent)
 
 
-def beside(person, people):
-  """Whom somebody is drawn next to: a father next to the mother, and whoever
-  married into the family next to the one they married. None for the rest."""
-  relation = person.relation
-  if relation.kind in ('spouse', 'partner'):
-    key = KEEPER.key
-  else:
-    key = {'father': 'mother', 'father-in-law': 'mother-in-law'}.get(relation.key)
-  if key is None:
-    return married_to(person, people)
-  return next((one for one in people if one.relation.key == key), None)
+def their_son(people):
+  """The ids of the son of those two from a husband's side, and of his wife.
+  With more than one husband in the family nobody knows whose they are."""
+  husbands = [one for one in people if one.relation.key == 'sister-husband']
+  if len(husbands) != 1:
+    return None, None
+  wife = married_to(husbands[0], people)
+  return husbands[0].id, wife and wife.id
 
 
 def known_as(person, people):
   """All that SEES can go by for somebody, the most exact first."""
   relation, parent = person.relation, parent_of(person, people)
   through = parent.relation.kind if parent else None
+  son, wife = their_son(people)
   known = {
+    'his parent': bool(son) and relation.kind == 'sibling-parent-in-law',
+    'the son': person.id == son,
+    'his wife': person.id == wife,
+    'her sibling': bool(wife) and relation.kind == 'sibling',
+    'their child': bool(parent) and parent.id in (son, wife),
     'wife': relation.key == 'wife',
     'spouse of one here': bool(married_to(person, people)),
     'sibling of the wife': relation.kind == 'sibling-in-law'

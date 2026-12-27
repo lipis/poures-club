@@ -8,15 +8,16 @@ one nickname, which is their username too, and what they are to the keeper.
 They come in with Google like everyone, and land here (arrive()). A member of
 the club can be in it as well: their account is linked and stays as it is.
 
-What everyone is to everyone else is worked out in kin.py, and everyone sees the
-family from their own side. What is coming to each of them is in family_clock.py.
-Under it are the years behind, with whoever was born in each and the photos in
-one stream. For now only the keeper adds them.
+The page is a house to go down through the years: everyone is at the one they
+were born in, each generation on its own floor. What everyone is to everyone
+else is worked out in kin.py, and everyone sees the family from their own side.
+What is coming to each of them is in family_clock.py. Under the house are the
+photos in one stream, year by year. For now only the keeper adds them.
 
 The pages are in control/family.py.
 """
 
-from collections import namedtuple
+from datetime import date
 from datetime import datetime
 from datetime import timedelta
 
@@ -33,8 +34,6 @@ import util
 # from then on by the account, so taking over the username opens nothing.
 OWNER = my_runs.OWNER
 KEEPER = 'keeper'
-
-Year = namedtuple('Year', 'year photos born')
 
 
 class Person:
@@ -95,23 +94,14 @@ def of_member(people, user_db):
 
 
 def generations(people):
-  """The rows of the tree, the oldest first: in each, the groups that stand
-  together, one person or a couple. In the keeper's own row they come first. The
-  rest follow in the order they were added, the couples last: on a phone a couple
-  takes the whole width, and this way the others fill theirs."""
-  people = sorted(people, key=lambda p: (not p.is_keeper, p.db.created or datetime.max))
-  beside = {}  # {the id of somebody: whoever stands next to them}
-  for person in people:
-    one = kin.beside(person, people)
-    if one:
-      beside.setdefault(one.id, []).append(person)
-  placed = {person.id for group in beside.values() for person in group}
+  """The floors of the house, the oldest first: on each everybody of that
+  generation, by the day they were born. Last are those whose birthday isn't
+  known, in the order they were added."""
   rows = {}
-  for person in people:
-    if person.id not in placed:
-      rows.setdefault(person.relation.row, []).append([person, *beside.get(person.id, [])])
-  for row in rows.values():
-    row.sort(key=lambda group: (not group[0].is_keeper, len(group)))
+  for person in sorted(
+    people, key=lambda p: (p.birthday or date.max, p.db.created or datetime.max)
+  ):
+    rows.setdefault(person.relation.row, []).append(person)
   return [rows[row] for row in sorted(rows)]
 
 
@@ -137,23 +127,17 @@ def lives(people, me, now):
   return found
 
 
-def years(photo_dbs, people, now):
-  """The years behind, the latest first, each with its photos and whoever was
-  born in it. The photos nobody knows the year of are last, under None. A camera
-  with its clock in the future doesn't know."""
-  photos, born = {}, {}
+def years(photo_dbs, now):
+  """[(year, photos)], the latest first; those nobody knows the year of are
+  last, under None. A camera with its clock in the future doesn't know."""
+  found = {}
   for db in photo_dbs:
     known = db.taken and db.taken <= now + timedelta(days=1)
-    photos.setdefault(db.taken.year if known else None, []).append(db)
-  for dbs in photos.values():
+    found.setdefault(db.taken.year if known else None, []).append(db)
+  for dbs in found.values():
     # Of one with only its year nobody knows the day: after the rest of it.
     dbs.sort(key=lambda db: (not db.year_only, db.taken or db.created), reverse=True)
-  for person in sorted((p for p in people if p.birthday), key=lambda p: p.birthday, reverse=True):
-    born.setdefault(person.birthday.year, []).append(person)
-  return [
-    Year(year, photos.get(year, []), born.get(year, []))
-    for year in sorted(photos.keys() | born.keys(), key=lambda year: year or 0, reverse=True)
-  ]
+  return sorted(found.items(), key=lambda row: row[0] or 0, reverse=True)
 
 
 def taken(people, username, but=None):

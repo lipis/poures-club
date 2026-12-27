@@ -1,6 +1,7 @@
-// The clocks of the family (family_clock.py): the time left, digit by digit, so
-// that each of them can turn its own way (family-clock.css). The server has
-// drawn it all, and draws it again when a day goes by or the moment comes.
+// The family (family.html). The clocks (family_clock.py): the time left, digit
+// by digit, so that each of them can turn its own way (family-clock.css). The
+// server has drawn it all, and draws it again when a day goes by or the moment
+// comes. And the lift of the house, that goes down through the years.
 import {all} from '../common/dom';
 import {ledDigit} from '../common/led';
 import {refresh} from '../common/nav';
@@ -60,4 +61,99 @@ export const initFamilyClocks = (): void => {
   tick();
   every(tick, 250);
   document.addEventListener('visibilitychange', tick, {signal: pageSignal()});
+};
+
+const between = (low: number, value: number, high: number): number =>
+  Math.max(low, Math.min(value, high));
+
+const STANDS = 180; // ms at everyone's year, and less when it is late
+const BEFORE = 9; // it starts from so many years before the oldest
+
+// Until the next full load it stays where it is, and whoever has come out too.
+let at = 0; // from the top of the house to its middle
+const out = new Set<string>();
+
+/** It goes down as far as the screen shows, the years go by in it, and everyone
+ *  comes out at theirs. Whoever asked for less motion finds them all there. */
+export const initFamilyLift = (): void => {
+  const house = document.querySelector<HTMLElement>('[data-lift]');
+  const lift = house?.querySelector<HTMLElement>('.family-lift');
+  const floors = house ? all('.family-floor', house) : [];
+  if (!house || !lift || !floors.length) return;
+  const people = all('.family-stop', house).map((stop) => ({
+    stop,
+    name: stop.querySelector('.family-username')?.textContent || '',
+    year: Number(stop.querySelector('.family-born')?.textContent),
+    at: 0,
+  }));
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const signal = pageSignal();
+  const letOut = (person: (typeof people)[number]): void => {
+    person.stop.classList.add('is-out');
+    out.add(person.name);
+  };
+  for (const person of people) {
+    if (calm || out.has(person.name)) letOut(person);
+  }
+  lift.hidden = false;
+  house.classList.add('has-lift');
+
+  let standing = 0; // until when it stands
+  let before = 0; // the last frame
+  let going = false;
+  const frame = (now: number): void => {
+    if (signal.aborted) return;
+    const top = house.getBoundingClientRect().top;
+    const height = house.offsetHeight;
+    const half = lift.offsetHeight / 2;
+    const first = floors[0].offsetTop + half + 6;
+    const last = height - half - 14;
+    for (const person of people) {
+      // As high as the year is on the card.
+      person.at = person.stop.getBoundingClientRect().top - top + 36;
+    }
+    const shows = innerHeight - top;
+    const to = shows >= height ? last : between(first, innerHeight * 0.86 - top, last);
+    // Never where nobody can see it.
+    at = between(Math.min(-top, to), at || first, Math.max(shows, to));
+    const step = Math.min(now - before, 50) / 1000;
+    before = now;
+    if (now >= standing) {
+      const way = to - at;
+      const speed = between(320, Math.abs(way) * 4, 4000);
+      let next = at + between(-speed * step, way, speed * step);
+      const met = people.find(
+        (person) =>
+          !person.stop.classList.contains('is-out') && person.at > at && person.at <= next,
+      );
+      if (met) {
+        next = met.at;
+        standing = now + (way > innerHeight / 3 ? STANDS / 3 : STANDS);
+      }
+      at = calm ? to : next;
+    }
+    for (const person of people) {
+      if (person.at <= at && !person.stop.classList.contains('is-out')) letOut(person);
+    }
+    lift.style.setProperty('--down', `${at - half}px`);
+    // Between two of them all the years between.
+    const dated = people.filter((person) => person.year);
+    const older = dated.filter((person) => person.at <= at).pop();
+    const younger = dated.find((person) => person.at > at);
+    const from = older || {at: first, year: (dated[0]?.year || 0) - BEFORE};
+    const until = younger || {at: last, year: Number(house.dataset.lift)};
+    const share = between(0, (at - from.at) / (until.at - from.at || 1), 1);
+    lift.textContent = String(Math.floor(from.year + (until.year - from.year) * share));
+    going = at !== to || now < standing;
+    if (going) requestAnimationFrame(frame);
+  };
+  const go = (): void => {
+    if (going) return;
+    going = true;
+    before = performance.now();
+    requestAnimationFrame(frame);
+  };
+  go();
+  addEventListener('scroll', go, {passive: true, signal});
+  addEventListener('resize', go, {passive: true, signal});
 };
