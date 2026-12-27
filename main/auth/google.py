@@ -24,10 +24,10 @@ google = auth.create_oauth_app(google_config, 'google')
 @app.route('/api/auth/callback/google/')
 def google_authorized():
   # Google knows one address to come back to, so it is also the one for whoever
-  # asked for their Google Photos (control/summit_google.py).
+  # asked for their Google Photos (control/google_photos.py).
   asked = flask.session.get('google_photos_state')
   if asked and asked['state'] == flask.request.args.get('state'):
-    return flask.redirect(flask.url_for('summit_google_back', **flask.request.args))
+    return flask.redirect(flask.url_for('google_photos_back', **flask.request.args))
   try:
     token = google.authorize_access_token()
   except OAuthError:

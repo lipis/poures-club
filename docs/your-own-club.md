@@ -89,7 +89,7 @@ Turn on the daily backups too:
 
 1. Sign in with the Google account that owns the project. That makes you admin.
 2. Admin > Sign-in explains how to make the Google keys and takes them.
-   For the Google Photos button of the summits, also turn on the
+   Photos come from Google Photos, so also turn on the
    [Photos Picker API](https://console.cloud.google.com/apis/library/photospicker.googleapis.com).
 3. Pick a second admin and let them into the Google project too:
    [Two admins, always](admin.md#two-admins-always).

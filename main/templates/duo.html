@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/google_photos.html' as google with context
 
 # block head
   <meta name="robots" content="noindex, nofollow">
@@ -301,13 +302,14 @@
       </div>
 
       # if form
-        <details class="story-card run-update">
-          <summary><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Από το Garmin, στις {date}', date=file.until|date_text) if file else _('Το αρχείο ή η φωτογραφία')}}</summary>
+        <details class="story-card run-update" {{'open' if google_picking('duo')}}>
+          <summary><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Από το Garmin, στις {date}', date=file.until|date_text) if file else _('Το αρχείο')}}</summary>
           <form method="POST" action="{{url_for('duo_save')}}" enctype="multipart/form-data">
             {{form.csrf_token}}
-            <input type="file" name="duo" accept=".json,application/json,image/*" required aria-label="{{_('Το αρχείο ή η φωτογραφία')}}">
+            <input type="file" name="duo" accept=".json,application/json" required aria-label="{{_('Το αρχείο')}}">
             <button class="btn btn-primary" data-run-send><span class="bi bi-upload" aria-hidden="true"></span> <span>{{_('Βάλ’ το')}}</span></button>
           </form>
+          {{google.button('duo', _('Άλλαξε φωτογραφία') if photo_version else _('Πρόσθεσε από το Google Photos'), look='btn-default')}}
         </details>
       # endif
     </div>

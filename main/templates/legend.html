@@ -16,6 +16,7 @@
 # endmacro
 
 # import 'bit/legend_parts.html' as parts with context
+# import 'macro/google_photos.html' as google with context
 
 # macro card(one, down=false)
   <span class="legend-card {{'is-red' if one[1] in ('heart', 'diamond')}} {{'is-down' if down}}"><b>{{one[0]}}</b><span class="bi bi-suit-{{one[1]}}-fill"></span></span>
@@ -234,15 +235,8 @@
         # endif
       </section>
 
-      # if form
-        <details class="legend-add" {{'open' if not with_us}}>
-          <summary><span class="bi bi-camera" aria-hidden="true"></span> {{_('Η φωτογραφία σου με τον Gus')}}</summary>
-          <form method="POST" action="{{url_for('legend_photo_save')}}" enctype="multipart/form-data">
-            {{form.csrf_token}}
-            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required aria-label="{{_('Η φωτογραφία σου με τον Gus')}}">
-            <button class="btn btn-primary"><span class="bi bi-upload" aria-hidden="true"></span> {{_('Βάλ’ τη')}}</button>
-          </form>
-        </details>
+      # if can_add
+        {{google.button('gus', _('Η φωτογραφία σου με τον Gus'), look='btn-default')}}
       # endif
 
       <p class="legend-credits">
