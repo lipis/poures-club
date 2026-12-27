@@ -129,7 +129,8 @@ def in_a_row(count, most):
 
 ###############################################################################
 # Where: the flag next to the name. ISO codes of flag-icons, with the
-# country's name in its own language (as in countries.py).
+# country's name in its own language (as in countries.py). One that is in no
+# single country can have the Olympic flag instead.
 ###############################################################################
 COUNTRIES = [
   ('gr', 'Ελλάδα'),
@@ -171,6 +172,7 @@ COUNTRIES = [
   ('tr', 'Türkiye'),
   ('gb', 'United Kingdom'),
   ('us', 'United States'),
+  ('olympic', 'Olympic flag'),
 ]
 
 

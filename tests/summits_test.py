@@ -36,6 +36,15 @@ class SummitsTest(unittest.TestCase):
       self.assertEqual(summits.when(sample(ref), say), members)
     self.assertEqual(summits.years(sample('davos')._replace(year=1999), say), '1999–00')
 
+  def test_every_country_has_its_flag(self):
+    style = os.path.join(os.path.dirname(summits.__file__), 'static', 'src', 'style')
+    css = ''
+    for name in ('theme.css', 'summits.css'):
+      with open(os.path.join(style, name), encoding='utf-8') as file:
+        css += file.read()
+    for code, _ in summits.COUNTRIES:
+      self.assertIn('.fi-%s {' % code, css)
+
   def test_order(self):
     self.assertEqual(sorted(reversed(SAMPLES), key=summits.sort_key), SAMPLES)
     # In the same year the month or the season decides.

@@ -1263,3 +1263,6 @@
 .fi-us {
   background-image: url('~/flag-icons/flags/4x3/us.svg');
 }
+.fi-olympic {
+  background-image: url('/p/img/summits/olympic.svg');
+}
