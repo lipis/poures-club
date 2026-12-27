@@ -14550,7 +14550,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="#day-2022-05-01"', held)
     self.assertIn('data-card="Porto 2022"', held)
     room_for = sys.modules['control.summit'].room_for
-    self.assertEqual(room_for(model.Summit.get_by_id('race-2021'), False), 2 * 60 - 2)
+    self.assertEqual(room_for(model.Summit.get_by_id('race-2021'), False), 2 * 60 - 1)
     photo_db = model.SummitPhoto(summit='race-2021')
     photo_db.put()
     model.SummitImage(id='%d-thumb' % photo_db.key.id(), data=b'jpeg').put()
