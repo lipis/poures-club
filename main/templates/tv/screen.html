@@ -1,0 +1,23 @@
+## What plays the ads (site/tv.ts fills it in): a small TV in a corner, and half of the
+## big screen. The script keeps both as they are when the match changes.
+# macro why()
+  <p class="tv-why" data-tv-why></p>
+# endmacro
+
+# macro skip()
+  <button type="button" class="tv-skip" data-tv-skip><span>{{_('Παράλειψη')}}</span> <span class="bi bi-skip-forward-fill" aria-hidden="true"></span></button>
+# endmacro
+
+# macro window()
+  <aside class="tv-set" id="tv-set" data-keep hidden aria-label="Poures TV">
+    <div class="tv-box"><div class="tv-tube" data-tv-tube></div></div>
+    <div class="tv-under">{{why()}}{{skip()}}</div>
+  </aside>
+# endmacro
+
+# macro split()
+  <aside class="tv-half" id="tv-half" data-keep hidden aria-label="Poures TV">
+    <div class="tv-tube" data-tv-tube></div>
+    <div class="tv-under">{{why()}}<span class="tv-back" data-tv-back></span>{{skip()}}</div>
+  </aside>
+# endmacro

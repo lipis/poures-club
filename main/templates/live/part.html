@@ -4,9 +4,9 @@
 # import 'live/stage.html' as court
 # import 'live/board.html' as board
 # import 'live/scenes.html' as scenes
-# import 'macro/team.html' as box
+# import 'tv/screen.html' as tv
 # set event = score.event or {}
-<div class="live-part" data-tag="{{tag}}" data-now="{{now}}" data-number="{{number}}" data-event="{{event.kind or ''}}" data-side="{{event.side if event.side is defined}}" {{'data-ace' if event.ace}} {{'data-double' if event.double}} {{'data-rally' if score.rally_from}} {{'data-over' if not on}} data-call="{{call}}" data-spoken="{{spoken}}">
+<div class="live-part" data-tag="{{tag}}" data-now="{{now}}" data-number="{{number}}" data-event="{{event.kind or ''}}" data-side="{{event.side if event.side is defined}}" {{'data-ace' if event.ace}} {{'data-double' if event.double}} {{'data-rally' if score.rally_from}} {{'data-over' if not on}} {{'data-umpire' if live_db.has_umpire}} data-pace="{{pace}}" data-call="{{call}}" data-spoken="{{spoken}}">
   <section class="live-screen" data-surface="{{live_db.surface}}" data-state="{{'over' if score.winner is not none else 'rest' if pause else 'play' if score.started else 'warm'}}" {{('data-big="%s"' % big.what)|safe if big}}>
     <div class="live-stage">
       {{court.court(stage, show, spots, stand, umpire_db)}}
@@ -17,6 +17,7 @@
       # if score.winner is not none
         <div class="live-confetti" aria-hidden="true">{% for piece in range(28) %}<i style="--n: {{piece}}"></i>{% endfor %}</div>
       # endif
+      {{tv.split()}}
     </div>
     <div class="live-corner">
       # if on
@@ -29,12 +30,16 @@
       <button type="button" class="live-exit" data-live-full title="{{_('Κλείσιμο')}}"><span class="bi bi-fullscreen-exit" aria-hidden="true"></span></button>
     </div>
     {{board.board(show)}}
+    {{tv.window()}}
     # if on
       <img class="live-code" src="{{url_for('live_code', ref=live_db.ref)}}" alt="{{_('Σκάναρε και μπες στην κερκίδα')}}" width="120" height="120" loading="lazy">
     # endif
   </section>
 
   <div class="live-bar">
+    # if on_tv
+      <a class="btn btn-default" id="live-in" href="{{live_url(live_db)}}"><span class="bi bi-bar-chart-fill" aria-hidden="true"></span> {{_('Όλος ο αγώνας')}}</a>
+    # endif
     # if can_tap
       <a class="btn btn-primary" id="live-keep" href="{{url_for('live_chair', ref=live_db.ref)}}"><span class="bi bi-plus-slash-minus" aria-hidden="true"></span> {{_('Κράτα το σκορ')}}</a>
     # elif can_sit
@@ -43,8 +48,10 @@
     # if match_db
       <a class="btn btn-default" id="live-match" href="{{url_for('match_view', match_id=match_db.key.id())}}"><span class="bi bi-card-list" aria-hidden="true"></span> {{_('Ο αγώνας')}}</a>
     # endif
-    <button type="button" class="btn btn-default" id="live-invite" data-live-share><span class="bi bi-qr-code" aria-hidden="true"></span> {{_('Κάλεσε κόσμο')}}</button>
-    <button type="button" class="btn btn-default" id="live-publish" data-ask="live-story" data-picture-open data-picture="{{story.url}}" aria-haspopup="dialog"><span class="bi bi-instagram" aria-hidden="true"></span> Story</button>
+    # if not on_tv
+      <button type="button" class="btn btn-default" id="live-invite" data-live-share><span class="bi bi-qr-code" aria-hidden="true"></span> {{_('Κάλεσε κόσμο')}}</button>
+      <button type="button" class="btn btn-default" id="live-publish" data-ask="live-story" data-picture-open data-picture="{{story.url}}" aria-haspopup="dialog"><span class="bi bi-instagram" aria-hidden="true"></span> Story</button>
+    # endif
     <button type="button" class="btn btn-default" id="live-full" data-live-full><span class="bi bi-arrows-fullscreen" aria-hidden="true"></span> {{_('Όλη η οθόνη')}}</button>
     # if on
       ## The script keeps it as it is.
@@ -57,138 +64,7 @@
     # endif
   </div>
 
-  <div class="live-panels">
-    # if stat_tabs
-      <section class="live-panel live-stats">
-        <h2>{{_('Στατιστικά')}}</h2>
-        # if stat_tabs|length > 1
-          <div class="live-tabs" role="radiogroup" aria-label="{{_('Στατιστικά')}}">
-            # for name, groups in stat_tabs
-              <label><input type="radio" name="live-tab" value="{{loop.index0}}" {{'checked' if loop.first}} data-keep><span>{{name}}</span></label>
-            # endfor
-          </div>
-        # endif
-        # for name, groups in stat_tabs
-          <div class="live-tab" id="live-tab-{{loop.index0}}">
-            <div class="live-tab-head">
-              # for side in sides
-                <span><img src="{{side.photo}}" alt=""> {{side.name}}</span>
-              # endfor
-            </div>
-            # for group, rows in groups
-              <h3>{{group}}</h3>
-              {{scenes.bars(rows)}}
-            # endfor
-          </div>
-        # endfor
-      </section>
-    # endif
-
-    # if line
-      <section class="live-panel live-chance">
-        <h2>{{_('Πιθανότητες')}}</h2>
-        {{scenes.chance(show, line)}}
-        <p class="live-note">{{_('Ξεκινάνε από το Elo των δύο και αλλάζουν με κάθε πόντο.')}}</p>
-      </section>
-    # endif
-
-    <section class="live-panel live-tape">
-      <h2>{{_('Οι δυο τους')}}</h2>
-      <div class="live-pair">
-        # for side in sides
-          <a class="live-face"{{player_href(side.db)}}>
-            <img src="{{side.photo}}" alt="">
-            <b>{% if side.flag %}<span class="fi fi-{{side.flag}}" aria-hidden="true"></span> {% endif %}{{side.name}}</b>
-            # if side.db.place
-              <small>#{{side.db.place}} · Elo {{side.db.elo|round|int}}</small>
-            # endif
-          </a>
-          # if loop.first
-            <div class="live-met">
-              # if before.count
-                <strong>{{before.sets|join('–')}}</strong>
-                <span>{{_('σε σετ')}} · {{before.count}} {{plural(before.count, 'αγώνας', 'αγώνες')}}</span>
-              # else
-                <strong>0–0</strong>
-                <span>{{_('Πρώτη φορά αντίπαλοι')}}</span>
-              # endif
-            </div>
-          # endif
-        # endfor
-        ## The team of each. Whoever is in the stand has a red line around them.
-        # if boxes[0] or boxes[1]
-          {{box.faces(boxes[0], seated)}}
-          <span class="live-box">{{_('Στο box')}}</span>
-          {{box.faces(boxes[1], seated)}}
-        # endif
-      </div>
-    </section>
-
-    <section class="live-panel live-crowd">
-      <h2>{{_('Η κερκίδα')}}</h2>
-      <p class="live-count">
-        # if on
-          <span><b data-viewers>{{viewers}}</b> {{_('τώρα')}}</span>
-        # endif
-        <span><b>{{crowd.views|num}}</b> {{_('προβολές')}}</span>
-        <span><b>{{crowd.peak|num}}</b> {{_('το πολύ μαζί')}}</span>
-      </p>
-      # if stand
-        <ul class="live-people">
-          # for person in stand[:40]
-            # if person.db
-              <li><img src="{{person.db.avatar_url_size(96)}}" alt=""> {{person.db.nickname}}{% if person.db.outsider %} {{box.flag(person.db)}}{% endif %}</li>
-            # elif person.fan
-              <li class="is-fan"><span class="bi bi-ticket-perforated-fill" aria-hidden="true"></span> Fan {{person.fan}}</li>
-            # else
-              <li class="is-fan"><span class="bi bi-person-fill" aria-hidden="true"></span> {{_('Επισκέπτης')}}</li>
-            # endif
-          # endfor
-        </ul>
-      # endif
-      # if live_db.has_umpire
-        <p class="live-note"><span class="bi bi-clipboard-check" aria-hidden="true"></span> {{_('Στην καρέκλα')}}: {{umpire_db.nickname if umpire_db else live_db.umpire}}</p>
-      # elif on
-        <p class="live-note"><span class="bi bi-clipboard-check" aria-hidden="true"></span> {{_('Στην καρέκλα η πατάτα. Το σκορ κρατάει: {name}', name=opener_db.nickname) if opener_db else _('Στην καρέκλα η πατάτα. Το σκορ το κρατάνε οι δύο παίχτες.')}}</p>
-      # endif
-    </section>
-
-    # if book
-      <section class="live-panel live-book">
-        <h2>{{_('Πόντο πόντο')}}</h2>
-        # for one in book
-          <h3>{{_('Σετ {n}', n=one.number)}}{% if one.done %} <span>{{live_clock(one.done.seconds)}}</span>{% endif %}</h3>
-          <ol>
-            # for game in one.games
-              <li class="{{'is-open' if game.winner is none}} {{'is-break' if game.broke}}">
-                <span class="live-games">
-                  # if game.winner is none
-                    <span class="bi bi-dot" aria-hidden="true"></span>
-                  # elif game.tiebreak
-                    TB
-                  # else
-                    {% for side in (0, 1) %}<b class="{{'is-best' if game.winner == side}}">{{game.games[side]}}</b>{{'–' if loop.first}}{% endfor %}
-                  # endif
-                </span>
-                <span class="live-who">
-                  <span><i class="lb-ball" title="{{_('Σερβίρει')}}"></i>{{names[game.server]}}</span>
-                  # if game.broke
-                    <em>BREAK</em>
-                  # endif
-                </span>
-                <span class="live-points">
-                  # for point in game.points
-                    <span class="{{'is-ace' if point.ace}} {{'is-double' if point.double}} {{'is-%s' % point.big if point.big}}" title="{{'Ace' if point.ace else 'Double fault' if point.double else ''}}">{{point.shown|join('–')}}{% if point.ace %} <small>ACE</small>{% elif point.double %} <small>DF</small>{% endif %}</span>
-                  # endfor
-                </span>
-                # if game.chance is defined
-                  <span class="live-odds" title="{{_('Πιθανότητες')}}: {{names[0]}}">{{(game.chance * 100)|round|int}}%</span>
-                # endif
-              </li>
-            # endfor
-          </ol>
-        # endfor
-      </section>
-    # endif
-  </div>
+  # if not on_tv
+    # include 'live/panels.html'
+  # endif
 </div>

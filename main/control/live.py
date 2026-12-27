@@ -1,4 +1,5 @@
-"""The pages of the live matches: opening one, keeping its score and watching it.
+"""The pages of the live matches: opening one, keeping its score and watching it. They are
+on Poures TV too, which has the list of them all (tv.py).
 
 The rules of the score are in live_score.py, who may do what in live_store.py and
 where everybody stands on the court in live_stage.py. The page of a match and the
@@ -153,11 +154,16 @@ def player_names(live_db):
 ###############################################################################
 # What there is to see
 ###############################################################################
-def show(live_db, now=None):
-  """Everything the pages say about a match, worked out once from its taps."""
+def show(live_db, now=None, as_chair=False):
+  """Everything the pages say about a match, worked out once from its taps. For the stand
+  a break is over when its time is up: with nobody in the chair the next tap can be a whole
+  game away, and the two wouldn't sit on their benches all through it."""
   now = now or datetime.utcnow()
   dbs = former.members(live_db.player_keys)
   score = live_store.score_of(live_db, now, live_db.chance)
+  if not as_chair and score.pause and not live_db.has_umpire and not live_db.demo:
+    if not live_score.break_left(score, now):
+      score.pause = None
   names = [db.nickname for db in dbs]
   points = score.shown_points()
   sides = [
@@ -195,7 +201,15 @@ def show(live_db, now=None):
     'warm_until': epoch(live_db.created) + live_score.WARM_UP,
     'slam': slam_text(live_db),
     'now': epoch(now),
+    'pace': pace_of(taps),
   }
+
+
+def pace_of(taps, last=6):
+  """The seconds from one tap to the next, lately: how often there is something new on the
+  screen. 0 before there have been a few."""
+  times = [live_score.parse(tap['at']) for tap in taps[-last:]]
+  return int((times[-1] - times[0]).total_seconds() / (len(times) - 1)) if len(times) > 2 else 0
 
 
 def columns(score):
@@ -429,11 +443,12 @@ def tag_of(live_db, here, now):
   return '%s.%x' % (live_store.version(live_db, now), people)
 
 
-def part(live_db, user_db, now=None, here=None, as_chair=False, error=None):
-  """The live part of the page of a match, or of its chair."""
+def part(live_db, user_db, now=None, here=None, as_chair=False, error=None, on_tv=False):
+  """The live part of the page of a match, or of its chair. on_tv: for the channel, which
+  has the screen and leaves everything under it to the page of the match."""
   now = now or datetime.utcnow()
   here = live_store.here(live_db) if here is None else here
-  seen = show(live_db, now)
+  seen = show(live_db, now, as_chair)
   values = dict(
     seen,
     show=seen,
@@ -464,6 +479,7 @@ def part(live_db, user_db, now=None, here=None, as_chair=False, error=None):
   people = here if seen['on'] else set(crowd.people)
   return flask.render_template(
     'live/part.html',
+    on_tv=on_tv,
     stage=live_stage,
     spots=live_stage.spots(score),
     stand=stand(people, user_db),
@@ -533,32 +549,12 @@ def ticket_of(user_db):
 
 
 ###############################################################################
-# The list, and opening one
+# Opening one
 ###############################################################################
 @app.route('/live/')
 def live_home():
-  user_db = me_db()
-  now = datetime.utcnow()
-  runs = live_store.runs_club(user_db)
-  fan_dbs = live_store.fans() if runs else []
-  keys = [fan_db.user_key for fan_db in fan_dbs if fan_db.user_key]
-  return flask.render_template(
-    'live/home.html',
-    html_class='live-home',
-    title='Live',
-    description=_('Οι αγώνες της παρέας ζωντανά, πόντο πόντο.'),
-    shows=[dict(show(db, now), viewers=len(live_store.here(db))) for db in live_store.on()],
-    older=[dict(show(db, now), crowd=live_store.crowd(db)) for db in live_store.finished()],
-    can_open=live_store.is_member(user_db),
-    demo_db=live_store.demo() if runs else None,
-    runs=runs,
-    fans=fan_dbs,
-    fan_users={db.key: db for db in ndb.get_multi(keys) if db},
-    fan_count=len(fan_dbs) if runs else live_store.fan_count(),
-    my_fan=ticket_of(user_db),
-    me_db=user_db,
-    form=LiveForm(),
-  )
+  """The matches live on the channel now (tv.py), which shows them all."""
+  return flask.redirect(flask.url_for('tv_home'))
 
 
 @app.route('/live/new/', methods=['GET', 'POST'])
@@ -683,7 +679,8 @@ def live_part(ref):
   here = live_store.here(live_db, viewer)
   if flask.request.args.get('tag') == tag_of(live_db, here, now):
     return no_store(('', 204))
-  return no_store(part(live_db, user_db, now, here, as_chair))
+  on_tv = flask.request.args.get('as') == 'tv'
+  return no_store(part(live_db, user_db, now, here, as_chair, on_tv=on_tv))
 
 
 @app.route('/live/<ref>/tv/')
@@ -772,7 +769,7 @@ def picture_title(live_db, seen):
 
 def short_link(live_db):
   """The address as somebody types it. The one of a demo is nobody else's."""
-  url = flask.url_for('live_home') if live_db.demo else live_url(live_db)
+  url = flask.url_for('tv_home') if live_db.demo else live_url(live_db)
   return util.site_root().split('://')[-1] + url.rstrip('/')
 
 
@@ -1024,7 +1021,7 @@ def end_match(live_db, user_db, what):
       return flask.redirect(flask.url_for('live_chair', ref=live_db.ref))
     live_store.delete(live_db)
     flask.flash(_('Ο αγώνας έφυγε, σαν να μην ξεκίνησε ποτέ.'), category='info')
-    return flask.redirect(flask.url_for('live_home'))
+    return flask.redirect(flask.url_for('tv_home'))
   match_db, found, error = live_store.finish(live_db, user_db.key if user_db else None)
   if error:
     flask.flash(_(ERRORS[error]), category='warning')
@@ -1081,12 +1078,12 @@ def _live_now():
 
 
 def seen_here():
-  """The match of the page that is open, or of the one that asks for its header."""
+  """The match on the page that is open, or on the one that asks for its header."""
   if flask.request.endpoint == 'live_header':
     return flask.request.args.get('here', '')
   if flask.request.endpoint == 'live_watch':
     return flask.request.view_args.get('ref', '')
-  return ''
+  return flask.g.get('on_air', '')  # the page of the channel (tv.py)
 
 
 def my_demo():

@@ -1,0 +1,8 @@
+## The next poker night, in neon.
+<div class="ts-neon ts-box">
+  <p class="ts-head">Poker</p>
+  <p class="ts-top">{{_('απόψε') if show.days == 0 else _('αύριο βράδυ') if show.days == 1 else _('σε {n} μέρες', n=show.days)}}</p>
+  <p class="ts-line">{{show.when}}</p>
+  <p class="ts-suits" aria-hidden="true"><i class="bi bi-suit-spade-fill"></i><i class="bi bi-suit-heart-fill"></i><i class="bi bi-suit-club-fill"></i><i class="bi bi-suit-diamond-fill"></i></p>
+  <p class="ts-note">{{_('Φέρε μαζί το poker face σου.')}}</p>
+</div>

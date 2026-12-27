@@ -339,25 +339,6 @@
     font-size: 48px;
     line-height: 1;
   }
-  .bet-rice {
-    fill: var(--oc-gray-0);
-    stroke: var(--oc-gray-3);
-    stroke-width: 2;
-  }
-  .bet-fish {
-    fill: var(--fish);
-  }
-  .bet-fat {
-    fill: none;
-    stroke: var(--fat);
-    stroke-width: 4;
-    stroke-linecap: round;
-  }
-  .is-salmon { --fish: var(--oc-orange-6); --fat: var(--oc-orange-2); }
-  .is-tuna { --fish: var(--oc-red-8); --fat: var(--oc-red-5); }
-  .is-egg { --fish: var(--oc-yellow-4); }
-  .is-prawn { --fish: var(--oc-orange-1); --fat: var(--oc-red-5); }
-  .bet-nori { fill: color-mix(in srgb, var(--oc-green-9) 35%, var(--oc-black)); }
   .bet-hat { fill: var(--oc-red-8); }
   .bet-fur { fill: var(--oc-white); stroke: var(--oc-gray-3); }
   .bet-hint {
@@ -1341,6 +1322,28 @@
       }
     }
   }
+}
+/* The sushi, here and in the ads of Poures TV. */
+:is(.bet, .ts-food) {
+  .bet-rice {
+    fill: var(--oc-gray-0);
+    stroke: var(--oc-gray-3);
+    stroke-width: 2;
+  }
+  .bet-fish {
+    fill: var(--fish);
+  }
+  .bet-fat {
+    fill: none;
+    stroke: var(--fat);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+  .is-salmon { --fish: var(--oc-orange-6); --fat: var(--oc-orange-2); }
+  .is-tuna { --fish: var(--oc-red-8); --fat: var(--oc-red-5); }
+  .is-egg { --fish: var(--oc-yellow-4); }
+  .is-prawn { --fish: var(--oc-orange-1); --fat: var(--oc-red-5); }
+  .bet-nori { fill: color-mix(in srgb, var(--oc-green-9) 35%, var(--oc-black)); }
 }
 
 /* The ticket of a bet with somebody (macro/bet.html), while a page about them is read: it

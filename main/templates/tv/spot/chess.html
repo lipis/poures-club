@@ -1,0 +1,16 @@
+## The last moves of a real game (site/tv.ts plays them), sold as a sport.
+<div class="ts-board" data-steps="{{show.end.steps|tojson|forceescape}}" aria-hidden="true">
+  # for piece, row, column in show.end.pieces
+    <img src="/p/img/chess/{{piece}}.svg" alt="" style="--row: {{row}}; --column: {{column}}">
+  # endfor
+</div>
+<div class="ts-say">
+  <p class="ts-top">{{_('Σκάκι')}}</p>
+  <p class="ts-head">{{_('Χωρίς ιδρώτα')}}</p>
+  <ul class="ts-score">
+    # for user_db in show.dbs
+      <li class="{{'is-best' if show.won == loop.index0}}"><img src="{{user_db.avatar_url_size(96)}}" alt=""> <span>{{user_db.nickname}}</span> <b>{{'½' if show.won is none else '1' if show.won == loop.index0 else '0'}}</b></li>
+    # endfor
+  </ul>
+  <p class="ts-note">{{_('Παίζεται και με παντόφλες.')}}</p>
+</div>

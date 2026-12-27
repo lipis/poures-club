@@ -1,0 +1,17 @@
+## The news, read by the potato: the last match, or that there is none.
+<img class="ts-pic" src="/p/img/tv/reporter.svg" alt="">
+<div class="ts-say">
+  <p class="ts-top">{{_('Έκτακτο δελτίο')}}</p>
+  # if show.quiet
+    <p class="ts-head">{{_('Δεν έγινε τίποτα')}}</p>
+    <p class="ts-line">{{_('Εδώ και {n} μέρες. Περισσότερα μόλις παίξει κάποιος.', n=show.quiet)}}</p>
+  # else
+    <p class="ts-head">{{_('Ισοπαλία στα γήπεδα') if show.draw else _('Κέρδισε: {name}', name=show.rows[0][0].nickname)}}</p>
+    <ul class="ts-score">
+      # for user_db, sets in show.rows
+        <li class="{{'is-best' if loop.first and not show.draw}}"><img src="{{user_db.avatar_url_size(96)}}" alt=""> <span>{{user_db.nickname}}</span> <b>{{sets}}</b></li>
+      # endfor
+    </ul>
+  # endif
+</div>
+<p class="ts-crawl"><b>LIVE</b> {{_('Μεταδίδει η πατάτα, ζωντανά από το γήπεδο.')}}{% if show.day %} <span>{{show.day|date_text('day')}}</span>{% endif %}</p>

@@ -1,0 +1,17 @@
+## Teleshopping for whoever lost a bet and hasn't paid for the dinner yet, and a table for
+## whoever won it.
+# import 'tv/art.html' as art
+<div class="ts-food" aria-hidden="true">{{art.food(show.pieces, 3)}}</div>
+<div class="ts-say">
+  # if show.owes
+    <p class="ts-top">{{_('Μόνο σήμερα!')}}</p>
+    <p class="ts-head">{{_(show.food.prize)}}</p>
+    <p class="ts-line">{{_('Το έχεις ήδη χάσει. Μένει μόνο να το πληρώσεις!')}}</p>
+    <p class="ts-note">{{_('Μαζί με κάθε δείπνο, δώρο: {name}.', name=show.winner.nickname)}}</p>
+  # else
+    <p class="ts-top">{{show.place.name}}</p>
+    <p class="ts-head">{{_('Πεινάς;')}}</p>
+    <p class="ts-line">{{_('Ο λογαριασμός έχει ήδη όνομα: {name}.', name=show.loser.nickname)}}</p>
+  # endif
+</div>
+<p class="ts-call"><span class="bi bi-telephone-fill" aria-hidden="true"></span> {{show.place.phone or show.place.name}}</p>

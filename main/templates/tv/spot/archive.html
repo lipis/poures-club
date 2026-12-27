@@ -1,0 +1,12 @@
+## The newsreel: a match of this day in another year, in black and white.
+<div class="ts-film">
+  # for user_db, sets in show.rows
+    <figure><img src="{{user_db.avatar_url_size(320)}}" alt=""><figcaption>{{user_db.nickname}} <b>{{sets}}</b></figcaption></figure>
+  # endfor
+</div>
+<div class="ts-say">
+  <p class="ts-top">{{_('Πουρές Επίκαιρα')}}</p>
+  <p class="ts-head">{{show.day.year}}</p>
+  <p class="ts-line">{{_('Σαν σήμερα, {date}', date=show.day|date_text('day')) if show.exact else _('Τέτοιες μέρες, {date}', date=show.day|date_text('day'))}}</p>
+  <p class="ts-note">{{_('Οι ρακέτες άλλαξαν. Οι δικαιολογίες είναι οι ίδιες.')}}</p>
+</div>

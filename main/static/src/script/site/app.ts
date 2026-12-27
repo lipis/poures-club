@@ -11,6 +11,7 @@ import {initBand} from './band';
 import {initBets, initPolaroid} from './bets';
 import {initBig3} from './big3';
 import {initChamp} from './champ';
+import {initCinema} from './cinema';
 import {initContacts} from './contacts';
 import {initDinner} from './dinner';
 import {initDuo} from './duo';
@@ -49,6 +50,7 @@ import {initSummits} from './summits';
 import {initTeams} from './teams';
 import {initTour} from './tour';
 import {initTuneIn} from './tune-in';
+import {initTv} from './tv';
 import {initUserList, initUserMerge} from './user';
 import {initWatch} from './watch';
 
@@ -128,6 +130,7 @@ export const initPage = (): void => {
   initHomeFab();
   initHouse();
   initListSearch();
+  initCinema();
   initLive();
   initMatches();
   initMyRuns();
@@ -158,6 +161,7 @@ export const initPage = (): void => {
   initSummits();
   initTour();
   initTuneIn();
+  initTv();
   initWatch();
 };
 

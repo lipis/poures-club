@@ -1,0 +1,865 @@
+"""Poures TV: what the channel shows between the matches, and in its small window while
+somebody plays (control/tv.py).
+
+There are no advertisers. An ad is the crew's own news dressed up as something from TV: a
+medicine for whoever just lost Elo, the place above yours as a flat for sale, the last
+game of chess, the winner of the last poker tournament. Everything one of them says is
+true.
+
+They are targeted. Each kind has a function here that takes a Viewer and answers with what
+the ad needs, or None when it has nothing to say to them, and each says on the screen why
+it is there. Nobody is asked what they like, and nothing about it is saved: the reasons
+are what the site knows anyway, their clubs, their last match and the two on the court.
+What somebody skips or opens stays in their own browser (site/tv.ts).
+
+They are called spots everywhere, also in the addresses and the classes: a browser that
+blocks ads would block these as well.
+
+An ad only says what its viewer finds on the site too, so it asks the same function as
+the page that it opens. Mind that a TV can hang on a wall: nothing that is a secret, no
+money and nobody's address, whoever is watching.
+
+The words are in templates/tv/spot/<kind>.html, the looks in tv-spots.css.
+"""
+
+import collections
+from datetime import timedelta
+import logging
+import random
+
+import flask
+from google.appengine.ext import ndb
+
+import auth
+import bet_places
+import bets
+import chess_club
+import club_elo
+import clubs
+import config
+import former
+import garmin_club
+from i18n import format_number
+from i18n import gettext as _
+import live_store
+import match_cache
+import model
+import poker_stats
+import poker_store
+import rating
+import slam_store
+import teams
+
+from .bet import bet_url
+from .club_home import birthday_rows
+from .club_home import url_of
+from .h2h import h2h_record
+from .history import garmin_members
+from .history import player_name
+from .progress import elo_history
+from .watch import linked
+
+# Days. A result is news for so long, and whoever hasn't played for RUSTY gets oiled.
+NEWS, SORE, RUSTY = 10, 14, 21
+WEATHER = 30
+BIRTHDAY = 7
+STREAK = 3  # wins in a row that make somebody wanted
+RIVALS = 4  # matches that two people need for a film about them
+SKY = 5  # people on the weather map
+CHESS_MOVES = 6
+MOST = 16  # ads in one go; then the page asks for more
+
+# Whose news it is, in the order that they take turns.
+ME, MINE, COURT, REST = 'me', 'mine', 'court', 'rest'
+
+# sign: what the boards behind the court write, in English as everything on them.
+# title: how the programme calls it. seconds: how long it takes to read.
+Kind = collections.namedtuple('Kind', 'name club sign title seconds build')
+# near: ME and so on. why: the line under it. news: all of it in one line, for the ticker
+# and for whoever can't see it. show: what its template asks for.
+Spot = collections.namedtuple('Spot', 'kind club sign title seconds near url why news show')
+
+KINDS = []
+
+
+def spot(name, club, sign, title, seconds=12):
+  """Puts a function on the list, as the ad of this name."""
+
+  def add(build):
+    KINDS.append(Kind(name, club, sign, title, seconds, build))
+    return build
+
+  return add
+
+
+class Viewer:
+  """Whoever is watching, and what: their account or None, and the match that is on.
+  With `all_of_them` the ones that they have no reason to see come too, with values that
+  could be theirs: for whoever runs Tennis, in a match that plays itself."""
+
+  def __init__(self, user_db=None, live_db=None, all_of_them=False):
+    self.user_db = user_db
+    self.live_db = live_db
+    self.all = all_of_them
+    self.today = slam_store.today()
+    is_in = bool(user_db and not user_db.outsider and not user_db.in_lobby)
+    self.member_db = user_db if is_in else None
+    self.clubs = set(user_db.club_tags_keys()) if is_in else set()
+    self.is_player = clubs.TENNIS in self.clubs
+    # Who their tennis is about: themselves, or the player whose team they are in.
+    self.player_db = self.member_db if self.is_player else self._from_the_box()
+    self.court = list(live_db.player_keys) if live_db else []
+
+  def _from_the_box(self):
+    if not (self.user_db and self.user_db.outsider):
+      return None
+    jobs = teams.of_outsider(self.user_db)
+    return next((job.user for job in jobs if job.is_on and job.sport == clubs.TENNIS), None)
+
+  @property
+  def key(self):
+    return self.player_db.key if self.player_db else None
+
+  def is_me(self, user_db):
+    return bool(self.member_db and user_db and user_db.key == self.member_db.key)
+
+  def near(self, *user_dbs, club=None):
+    """Whose news something about these people is."""
+    keys = {user_db.key for user_db in user_dbs if user_db}
+    if self.key in keys or (self.member_db and self.member_db.key in keys):
+      return ME
+    if keys & set(self.court):
+      return COURT
+    return MINE if club in self.clubs else REST
+
+
+def days_ago(viewer, day):
+  return (viewer.today - day).days
+
+
+def score_of(match_db, key):
+  """The match as one of its two sees it: (their sets, the other's, the other's key,
+  their Elo)."""
+  first = match_db.player1_key == key
+  mine, theirs = match_db.player1_sets or 0, match_db.player2_sets or 0
+  other_key = match_db.player2_key if first else match_db.player1_key
+  diff = match_db.elo1_diff if first else match_db.elo2_diff
+  return (mine, theirs, other_key, diff or 0) if first else (theirs, mine, other_key, diff or 0)
+
+
+def match_show(match_db):
+  """The two and the sets of each, the winner first."""
+  dbs = former.members([match_db.player1_key, match_db.player2_key])
+  rows = list(zip(dbs, [match_db.player1_sets or 0, match_db.player2_sets or 0]))
+  rows.sort(key=lambda row: -row[1])
+  return {
+    'rows': rows,
+    'draw': rows[0][1] == rows[1][1],
+    'day': match_db.date,
+    'surface': match_db.surface,
+  }
+
+
+def match_line(show):
+  (first_db, mine), (second_db, theirs) = show['rows']
+  return '%s – %s %d–%d' % (first_db.nickname, second_db.nickname, mine, theirs)
+
+
+def match_url(match_db):
+  return flask.url_for('match_view', match_id=match_db.key.id())
+
+
+def h2h_url(first_db, second_db):
+  return flask.url_for('h2h', username1=first_db.username, username2=second_db.username)
+
+
+def ranked():
+  """The ranking, without whoever never played."""
+  return [user_db for user_db in model.User.by_rank() if user_db.place and user_db.seen]
+
+
+###############################################################################
+# Tennis
+###############################################################################
+@spot('news', clubs.TENNIS, 'POURES NEWS', 'Έκτακτο δελτίο')
+def news(viewer):
+  """The last match. When there hasn't been one for a while, that is the news."""
+  matches = match_cache.matches()
+  if not matches:
+    return None
+  match_db = matches[-1]
+  show, days = match_show(match_db), days_ago(viewer, match_db.date)
+  dbs = [user_db for user_db, _sets in show['rows']]
+  near = viewer.near(*dbs)
+  if days > NEWS:
+    why = _('Το βλέπεις γιατί και το τίποτα είναι είδηση.')
+    line = _('Καμία είδηση από τα γήπεδα εδώ και {n} μέρες', n=days)
+    return dict(near=REST, url=match_url(match_db), why=why, news=line, quiet=days)
+  why = (
+    _('Το βλέπεις γιατί ήσουν εκεί. Η πατάτα επίσης.')
+    if near == ME and viewer.is_player
+    else _('Το βλέπεις γιατί είναι το τελευταίο νέο από τα γήπεδα.')
+  )
+  return dict(show, near=near, url=match_url(match_db), why=why, news=match_line(show))
+
+
+@spot('medicine', clubs.TENNIS, 'ELODOL', 'Υγεία και Elo')
+def medicine(viewer):
+  """For whoever lost Elo in their last match."""
+  found = match_cache.player_matches(viewer.key)[:1] if viewer.is_player else []
+  lost = 0
+  if found and days_ago(viewer, found[0].date) <= SORE:
+    lost = -round(score_of(found[0], viewer.key)[3])
+  why = _('Το βλέπεις γιατί ο τελευταίος σου αγώνας κόστισε {n} Elo.', n=lost)
+  if lost < 1:
+    if not viewer.all:
+      return None
+    lost, why = 14, for_whom(_('όποιον έχασε τον τελευταίο του αγώνα'))
+  line = _('Elodol, για πόνους στο Elo')
+  return dict(near=ME, url=flask.url_for('rules'), why=why, news=line, lost=lost)
+
+
+@spot('rust', clubs.TENNIS, 'SKOURIOL', 'Το σπίτι και η ρακέτα')
+def rust(viewer):
+  """For whoever hasn't played for weeks."""
+  found = match_cache.player_matches(viewer.key)[:1] if viewer.is_player else []
+  days = days_ago(viewer, found[0].date) if found else 0
+  why = _('Το βλέπεις γιατί έχεις {n} μέρες να παίξεις.', n=days)
+  if days < RUSTY:
+    if not viewer.all:
+      return None
+    days, why = 33, for_whom(_('όποιον έχει τρεις βδομάδες να παίξει'))
+  line = _('Σκουριόλ, για ρακέτες που τρίζουν')
+  return dict(near=ME, url=flask.url_for('live_new'), why=why, news=line, days=days)
+
+
+@spot('movie', clubs.TENNIS, 'COMING SOON', 'Σινεμά')
+def movie(viewer):
+  """The next part of the story of two rivals: theirs, the one of the two on the court, or
+  the longest of all."""
+  met = collections.Counter(
+    frozenset((match_db.player1_key, match_db.player2_key)) for match_db in match_cache.matches()
+  )
+  mine = [(pair, count) for pair, count in met.most_common() if viewer.key in pair]
+  court = frozenset(viewer.court)
+  picks = [(mine[0] if mine else None, ME), ((court, met[court]) if court else None, COURT)]
+  picks.append((met.most_common(1)[0] if met else None, REST))
+  for pick, near in picks:
+    if not pick or pick[1] < RIVALS:
+      continue
+    keys = sorted(pick[0], key=lambda key: (key != viewer.key, key.id()))
+    first_db, second_db = former.members(keys)
+    if not (getattr(first_db, 'username', '') and getattr(second_db, 'username', '')):
+      continue
+    count = pick[1]
+    record = h2h_record(first_db, second_db)
+    on = set(keys) == set(viewer.court)
+    if on:
+      why = _('Το βλέπεις γιατί πρωταγωνιστούν μπροστά στα μάτια σου.')
+    elif near == ME and viewer.is_player:
+      why = _('Το βλέπεις γιατί έχετε παίξει {n} φορές και η ιστορία δεν τελειώνει.', n=count)
+    elif near == ME:
+      why = _('Το βλέπεις γιατί παίζει ο παίχτης σου, και αυτό το έργο δεν τελειώνει.')
+    else:
+      why = _('Το βλέπεις γιατί κανένα άλλο ζευγάρι δεν έχει παίξει τόσες φορές.')
+    names = '%s v %s' % (first_db.nickname, second_db.nickname)
+    return dict(
+      near=near,
+      url=h2h_url(first_db, second_db),
+      why=why,
+      news=_('{names}: Μέρος {n}, σύντομα στα γήπεδα', names=names, n=count + 1),
+      dbs=[first_db, second_db],
+      sets=record[1:],
+      count=count,
+      part=count if on else count + 1,
+      on=on,
+    )
+  return None
+
+
+@spot('estate', clubs.TENNIS, 'POURES HOMES', 'Αγγελίες ακινήτων')
+def estate(viewer):
+  """The place above theirs on the ranking, for sale. Its price is what it takes."""
+  floors = ranked()
+  at = next((n for n, user_db in enumerate(floors) if user_db.key == viewer.key), None)
+  if at is None or len(floors) < 3:
+    return None
+  mine = viewer.is_player
+  # Three floors above and one below, as far as there are any.
+  first = max(0, min(at - 2, len(floors) - 4))
+  show = {'floors': floors[first : first + 4], 'me': floors[at], 'top': at == 0}
+  if at == 0:
+    below_db = floors[1]
+    price = max(1, round(floors[0].elo - below_db.elo))
+    why = _('Το βλέπεις γιατί το No. 1 είσαι εσύ.')
+    line = _('Το ρετιρέ της κατάταξης δεν πωλείται')
+    show.update(other=below_db, price=price)
+  else:
+    above_db = floors[at - 1]
+    price = max(1, round(above_db.elo - floors[at].elo))
+    why = _('Το βλέπεις γιατί μένεις ακριβώς από κάτω.')
+    line = _('Πωλείται το #{n}, {price} Elo', n=at, price=price)
+    show.update(other=above_db, price=price)
+  if not mine:
+    why = _('Το βλέπεις γιατί ο παίχτης σου ψάχνει σπίτι με θέα.')
+  return dict(show, near=ME, url=url_of(clubs.TENNIS), why=why, news=line)
+
+
+@spot('weather', clubs.TENNIS, 'ELO METEO', 'Ο καιρός')
+def weather(viewer):
+  """Who went up and who went down in a month, as a weather map."""
+  history = elo_history()
+  since = (viewer.today - timedelta(WEATHER)).isoformat()
+  changes = {}
+  for user_db in ranked():
+    days = history.get(user_db.key) or []
+    before = [elo for day, elo in days if day < since]
+    if days and days[-1][0] >= since:
+      start = before[-1] if before else config.START_ELO
+      changes[user_db.key] = (user_db, round(days[-1][1] - start))
+  if len(changes) < 3:
+    return None
+  rows = sorted(changes.values(), key=lambda row: -abs(row[1]))
+  first = [key for key in [viewer.key, *viewer.court] if key in changes]
+  picked = [changes[key] for key in dict.fromkeys(first)]
+  picked += [row for row in rows if row not in picked]
+  mine = changes.get(viewer.key)
+  if mine and not viewer.is_player:
+    why = _('Το βλέπεις γιατί κάτω από αυτόν τον ουρανό παίζει ο παίχτης σου.')
+  elif mine and mine[1] < 0:
+    why = _('Το βλέπεις γιατί έξω βρέχει και δεν πήρες ομπρέλα.')
+  elif mine and mine[1] > 0:
+    why = _('Το βλέπεις γιατί πάνω από εσένα έχει λιακάδα.')
+  else:
+    why = _('Το βλέπεις γιατί για κάτι πρέπει να μιλάμε.')
+  best_db, up = max(changes.values(), key=lambda row: row[1])
+  return dict(
+    near=ME if mine else REST,
+    url=flask.url_for('progress'),
+    why=why,
+    news=_('Λιακάδα πάνω από: {name}, {n} Elo', name=best_db.nickname, n='%+d' % up),
+    rows=picked[:SKY],
+    days=WEATHER,
+  )
+
+
+@spot('wanted', clubs.TENNIS, 'WANTED', 'Καταζητούνται')
+def wanted(viewer):
+  """Whoever nobody can stop. The reward is what a set against them is worth."""
+  running = [db for db in ranked() if (db.streak or 0) >= STREAK]
+  fresh = [db for db in running if db.seen and days_ago(viewer, db.seen) <= config.ACTIVE_DAYS]
+  if not fresh:
+    return None
+  user_db = max(fresh, key=lambda db: (db.streak, db.elo))
+  url, reward = flask.url_for('player_profile', username=user_db.username), None
+  if viewer.is_me(user_db):
+    why = _('Το βλέπεις γιατί σε ψάχνουν. Κρύψου.')
+  elif viewer.is_player and viewer.player_db.elo:
+    why = _('Το βλέπεις γιατί κάποιος πρέπει να βάλει ένα τέλος.')
+    url = h2h_url(viewer.player_db, user_db)
+    gain = rating.set_diff(viewer.player_db.elo, user_db.elo, 1, config.K_FACTOR)[0]
+    reward = max(1, round(gain))
+  else:
+    why = _('Το βλέπεις γιατί ίσως ξέρεις κάτι.')
+  return dict(
+    near=ME if reward else viewer.near(user_db, club=clubs.TENNIS),
+    url=url,
+    why=why,
+    news=_('Καταζητείται: {name}, {n} νίκες στη σειρά', name=user_db.nickname, n=user_db.streak),
+    db=user_db,
+    reward=reward,
+  )
+
+
+@spot('watch', clubs.TENNIS, 'PATATEK', 'Η ώρα η καλή')
+def watch(viewer):
+  """The time, as at every tournament: until the next draw when there is one."""
+  slam_db = slam_store.current()
+  show = {'state': '', 'slam': slam_db, 'days': None}
+  url = url_of(clubs.TENNIS)
+  why = _('Το βλέπεις γιατί η ώρα περνάει.')
+  line = _('Ώρα για τένις')
+  if slam_db and not slam_db.demo:
+    url = flask.url_for('slam_view', ref=slam_db.ref)
+    if slam_db.status == 'open' and slam_db.draw_at:
+      days = (slam_store.local_date(slam_db.draw_at) - viewer.today).days
+      if days >= 0:
+        show.update(state='draw', days=days)
+        line = _('Η κλήρωση για το {slam} πλησιάζει', slam=slam_db.name)
+        if viewer.member_db and viewer.member_db.key.id() in slam_db.signed:
+          why = _('Το βλέπεις γιατί δήλωσες συμμετοχή, και η κλήρωση δεν περιμένει κανέναν.')
+    elif slam_db.status == 'playing':
+      show.update(state='on')
+      line = _('{slam}: παίζεται τώρα', slam=slam_db.name)
+  return dict(show, near=MINE if viewer.is_player else REST, url=url, why=why, news=line)
+
+
+@spot('perfume', clubs.TENNIS, 'No. 1', 'Ομορφιά')
+def perfume(viewer):
+  """No. 1, the scent of whoever is on top of the ranking."""
+  top = ranked()[:1]
+  if not top:
+    return None
+  me = viewer.is_me(top[0])
+  why = (
+    _('Το βλέπεις γιατί το φοράς ήδη.') if me else _('Το βλέπεις γιατί δεν πωλείται. Κερδίζεται.')
+  )
+  return dict(
+    near=viewer.near(top[0]),
+    url=flask.url_for('player_profile', username=top[0].username),
+    why=why,
+    news=_('No. 1 αυτή τη στιγμή: {name}', name=top[0].nickname),
+    db=top[0],
+  )
+
+
+@spot('archive', clubs.TENNIS, 'EPIKAIRA', 'Πουρές Επίκαιρα')
+def archive(viewer):
+  """What happened on this day in another year, or in this week."""
+  found = []
+  for match_db in match_cache.matches():
+    years = viewer.today.year - match_db.date.year
+    try:
+      day = match_db.date.replace(year=viewer.today.year)
+    except ValueError:  # 29 February
+      continue
+    # New Year's Eve is close to New Year's Day.
+    for turn in (-1, 0, 1):
+      off = abs((day.replace(year=day.year + turn) - viewer.today).days)
+      if off <= 3 and years + turn >= 1:
+        found.append((off, viewer.key not in (match_db.player1_key, match_db.player2_key), years))
+        found[-1] += (match_db.key.id(), match_db)
+  if not found:
+    return None
+  exact = [row for row in found if row[0] == 0]
+  _off, is_other, years, _id, match_db = min(exact or found, key=lambda row: row[:4])
+  show = match_show(match_db)
+  mine = not is_other and viewer.is_player
+  why = (
+    _('Το βλέπεις γιατί ήσουν εκεί, με λιγότερους πόνους στη μέση.')
+    if mine
+    else _('Το βλέπεις γιατί όλα έχουν ξαναγίνει.')
+  )
+  return dict(
+    show,
+    near=ME if mine else viewer.near(*[db for db, _sets in show['rows']]),
+    url=match_url(match_db),
+    why=why,
+    news='%d: %s' % (match_db.date.year, match_line(show)),
+    exact=bool(exact),
+  )
+
+
+@spot('bet', clubs.TENNIS, 'FREE DINNER', 'Κουζίνα')
+def bet(viewer):
+  """The bet that everybody waits for: who eats for free."""
+  shown = bet_to_show(viewer)
+  if not shown or (shown.stage == 'over' and viewer.is_me(bets.loser(shown))):
+    return None  # they get the one of debt()
+  mine = any(viewer.is_me(player_db) for player_db in shown.players)
+  owed = shown.stage == 'over'
+  if owed and mine:
+    return None
+  if owed:
+    why = _('Το βλέπεις γιατί τα χρέη τιμής λέγονται στην τηλεόραση.')
+    line = _('Χρωστάει δείπνο: {name}', name=bets.loser(shown).nickname)
+  else:
+    why = (
+      _('Το βλέπεις γιατί τον λογαριασμό μπορεί να τον πληρώσεις εσύ.')
+      if mine
+      else _('Το βλέπεις γιατί κάποιος θα φάει τζάμπα, και δεν είσαι εσύ.')
+    )
+    names = ' – '.join(player_db.nickname for player_db in shown.players)
+    line = _('Ποιος κερνάει; {names}', names=names)
+  return dict(
+    near=ME if mine else viewer.near(*shown.players),
+    url=bet_url(shown),
+    why=why,
+    news=line,
+    owed=owed,
+    loser=bets.loser(shown) if owed else None,
+    days=bets.owed_days(shown) if owed else 0,
+    rows=list(zip(shown.players, shown.now['sets'], shown.goals)),
+    **food_show(shown),
+  )
+
+
+@spot('debt', clubs.TENNIS, 'ONLY TODAY', 'Τηλεαγορά')
+def debt(viewer):
+  """For the two of a bet that is over, until the dinner has been eaten: a call to order
+  for one of them, and a table for the other."""
+  shown = bet_to_show(viewer, mine=True)
+  if shown:
+    owes, days = viewer.is_me(bets.loser(shown)), bets.owed_days(shown)
+    if not owes:
+      why = _('Το βλέπεις γιατί κέρδισες, και ακόμα δεν έφαγες.')
+    elif days:
+      why = _('Το βλέπεις γιατί το χρωστάς εδώ και {n} μέρες.', n=days)
+    else:
+      why = _('Το βλέπεις γιατί το χρωστάς. Από σήμερα.')
+    loser_db, winner_db = bets.loser(shown), bets.winner(shown)
+    url = bet_url(shown)
+    food = food_show(shown)
+  elif viewer.all and bets.can_see(viewer.member_db) and len(ranked()) > 1:
+    owes, why = True, for_whom(_('όποιον χρωστάει δείπνο'))
+    winner_db, loser_db = ranked()[:2]
+    url, food = flask.url_for('bets_page'), food_of_place(next(iter(bet_places.PLACES)))
+  else:
+    return None
+  line = _('Μόνο σήμερα: ένα δείπνο που το έχεις ήδη χάσει')
+  if not owes:
+    line = _('Ένα δείπνο σε περιμένει')
+  show = {'owes': owes, 'loser': loser_db, 'winner': winner_db}
+  return dict(show, near=ME, url=url, why=why, news=line, **food)
+
+
+def bet_to_show(viewer, mine=False):
+  """The bet of the ads: with `mine` the one that is over and still owed to the viewer or
+  by them, and without it the one on top of the tennis homepage."""
+  if viewer.member_db and not bets.can_see(viewer.member_db):
+    return None
+  every = bets.everything()
+  if not mine:
+    return bets.on_top([shown for shown in every if not shown.dinner])
+  if not viewer.is_player:
+    return None
+  owed = [shown for shown in every if bets.owes(shown)]
+  return next((shown for shown in owed if any(map(viewer.is_me, shown.players))), None)
+
+
+def food_show(shown):
+  return food_of_place(shown.place)
+
+
+def food_of_place(key):
+  place = bet_places.PLACES[key]
+  food = bet_places.FOODS[place.food]
+  return {'place': place, 'food': food, 'pieces': [piece.name for piece in food.pieces]}
+
+
+###############################################################################
+# The other clubs
+###############################################################################
+@spot('poker', clubs.POKER, 'ALL IN', 'Νυχτερινή ζώνη')
+def poker(viewer):
+  """Who won the last tournament: a name, how many they were and the day. No money, and no
+  name of the night or of its place."""
+  for night_db in reversed(poker_store.played()):
+    first = poker_stats.winners(night_db)
+    if first:
+      break
+  else:
+    return None
+  people = {player['id']: player for player in night_db.players or []}
+  keys = [ndb.Key(model.User, player['user']) for player in people.values() if player['user']]
+  users = {user_db.key.id(): user_db for user_db in ndb.get_multi(keys) if user_db}
+  winners = [people[pid] for pid in first if pid in people]
+  names = [player_name(player, users) for player in winners]
+  user_dbs = [users.get(player['user']) for player in winners]
+  mine = any(viewer.is_me(user_db) for user_db in user_dbs)
+  if mine:
+    why = _('Το βλέπεις γιατί τα chips τα πήρες εσύ. Χαμογέλα.')
+  elif clubs.POKER in viewer.clubs:
+    why = _('Το βλέπεις γιατί έχεις θέση στο ίδιο τραπέζι.')
+  else:
+    why = _('Το βλέπεις γιατί έχεις καλό poker face. Σχεδόν.')
+  day = slam_store.local_date(night_db.starts_at)
+  return dict(
+    near=ME if mine else viewer.near(*user_dbs, club=clubs.POKER),
+    url=flask.url_for('club_poker'),
+    why=why,
+    news=_('Poker: κέρδισε {name}', name=' + '.join(names)),
+    names=names,
+    db=user_dbs[0] if user_dbs else None,
+    count=len(poker_stats.summary(night_db)['players']),
+    day=day,
+  )
+
+
+@spot('night', clubs.POKER, 'POKER NIGHT', 'Απόψε')
+def night(viewer):
+  """The next night of the Poker club, for the club. One that is by invitation stays out
+  of here, also for whoever is invited: they may not be watching alone."""
+  if not poker_store.is_member(viewer.member_db):
+    return None
+  coming = [db for db in poker_store.upcoming_for(viewer.member_db) if not db.secret]
+  coming = [db for db in coming if not db.private and not db.special]
+  if not coming:
+    return None
+  night_db = min(coming, key=lambda db: db.starts_at)
+  days = (slam_store.local_date(night_db.starts_at) - viewer.today).days
+  return dict(
+    near=ME if clubs.POKER in viewer.clubs else REST,
+    url=flask.url_for('club_poker'),
+    why=_('Το βλέπεις γιατί είσαι στο Poker club, και οι καρέκλες μετριούνται.'),
+    news='Poker: %s' % poker_store.when_text(night_db),
+    when=poker_store.when_text(night_db),
+    days=days,
+  )
+
+
+@spot('chess', clubs.CHESS, 'CHECKMATE', 'Αθλητισμός χωρίς ιδρώτα', seconds=14)
+def chess(viewer):
+  """The end of the last game between two of us, move by move."""
+  known = {
+    handle.lower(): member for handle, _x, member in chess_club.handles(club_elo.chess_members())
+  }
+  game = next(iter(chess_club.recent(list(known), 1)), None)
+  if not game:
+    return None
+  end = chess_club.ending(game['moves'], CHESS_MOVES)
+  if not end:
+    return None
+  pair = [known[game['white']], known[game['black']]]
+  mine = any(viewer.is_me(user_db) for user_db in pair)
+  if mine:
+    why = _('Το βλέπεις γιατί έπαιζες κι εσύ. Πάμε πάλι από την αρχή του τέλους.')
+  elif clubs.CHESS in viewer.clubs:
+    why = _('Το βλέπεις γιατί ξέρεις πώς πάει το άλογο.')
+  else:
+    why = _('Το βλέπεις γιατί κάθεσαι ήδη.')
+  won = {'1-0': 0, '0-1': 1}.get(game['result'])
+  names = [user_db.nickname for user_db in pair]
+  line = _('Σκάκι: ισοπαλία, {names}', names=' – '.join(names))
+  if won is not None:
+    line = _('Σκάκι: κέρδισε {name}, με {other}', name=names[won], other=names[1 - won])
+  return dict(
+    near=ME if mine else viewer.near(*pair, club=clubs.CHESS),
+    url=flask.url_for('club_chess'),
+    why=why,
+    news=line,
+    dbs=pair,
+    won=won,
+    day=game['date'],
+    end=end,
+  )
+
+
+def best_of(club, *wanted):
+  """The first of these records of a club that somebody has."""
+  boards = garmin_club.rankings(club, *linked(garmin_members(club)))
+  rows = {board['key']: board for board in boards if board['rows']}
+  key = next((key for key in wanted if key in rows), None)
+  return (key, rows[key]['name'], rows[key]['rows'][0]) if key else (None, '', None)
+
+
+@spot('run', clubs.MARATHON, '42 195 M', 'Γυμναστική στο σαλόνι')
+def run(viewer):
+  key, name, best = best_of(clubs.MARATHON, 'marathon', 'half', '10k', '5k')
+  if not best:
+    return None
+  mine = viewer.is_me(best['member'])
+  if mine:
+    why = _('Το βλέπεις γιατί αυτός ο χρόνος είναι δικός σου. Κάτσε λίγο.')
+  elif clubs.MARATHON in viewer.clubs:
+    why = _('Το βλέπεις γιατί τρέχεις κι εσύ, όταν δεν βλέπεις τηλεόραση.')
+  else:
+    why = _('Το βλέπεις γιατί κάθεσαι πολλή ώρα και βλέπεις τηλεόραση.')
+  metres = {'marathon': 42195, 'half': 21097, '10k': 10000, '5k': 5000}[key]
+  return dict(
+    near=ME if mine else viewer.near(best['member'], club=clubs.MARATHON),
+    url=flask.url_for('club_marathon'),
+    why=why,
+    news='%s: %s, %s' % (_(name), best['shown'], best['member'].nickname),
+    metres=metres,
+    time=best['shown'],
+    db=best['member'],
+  )
+
+
+@spot('ride', clubs.CYCLING, 'GREETINGS', 'Ταξίδια')
+def ride(viewer):
+  key, name, best = best_of(clubs.CYCLING, 'farthest', 'climb')
+  if not best:
+    return None
+  mine = viewer.is_me(best['member'])
+  if mine:
+    why = _('Το βλέπεις γιατί η κάρτα είναι από εσένα.')
+  elif clubs.CYCLING in viewer.clubs:
+    why = _('Το βλέπεις γιατί το ποδήλατό σου ρωτάει πού είσαι.')
+  else:
+    why = _('Το βλέπεις γιατί κάποιος σε σκέφτηκε στην ανηφόρα.')
+  climb = key == 'climb'
+  value = '%s %s' % (format_number(round(best['value'] / (1 if climb else 1000))), best['unit'])
+  return dict(
+    near=ME if mine else viewer.near(best['member'], club=clubs.CYCLING),
+    url=flask.url_for('club_cycling'),
+    why=why,
+    news='%s: %s, %s' % (_(name), value, best['member'].nickname),
+    value=value,
+    climb=climb,
+    db=best['member'],
+    day=best['date'],
+  )
+
+
+@spot('vhs', clubs.WARCRAFT, 'WORK WORK', 'Από το αρχείο')
+def vhs(viewer):
+  founder = bool(viewer.member_db and viewer.member_db.founder)
+  why = (
+    _('Το βλέπεις γιατί ήσουν εκεί, και ακόμα χρωστάς ύπνο.')
+    if founder
+    else _('Το βλέπεις γιατί κάπως πρέπει να άρχισαν όλα.')
+  )
+  line = _('Καλοκαίρι {year}: μπήκαμε για μια ώρα', year=config.FOUNDED_YEAR)
+  return dict(
+    near=ME if founder else viewer.near(club=clubs.WARCRAFT),
+    url=flask.url_for('club_warcraft'),
+    why=why,
+    news=line,
+  )
+
+
+@spot('agents', clubs.AGENTS, '404', '█████', seconds=9)
+def agents(viewer):
+  knows = clubs.AGENTS in viewer.clubs
+  why = _('Ξέρεις γιατί το βλέπεις.') if knows else _('Δεν μπορούμε να σου πούμε γιατί το βλέπεις.')
+  return dict(
+    near=ME if knows else REST,
+    url=flask.url_for('club_agents'),
+    why=why,
+    news=_('Αυτή η διαφήμιση δεν υπάρχει.'),
+  )
+
+
+###############################################################################
+# The crew, and the channel itself
+###############################################################################
+@spot('birthday', None, 'HAPPY BDAY', 'Χρόνια πολλά')
+def birthday(viewer):
+  """The next one, for whoever sees the birthdays."""
+  if not viewer.member_db:
+    return None
+  rows = [row for row in birthday_rows(viewer.member_db) if row[1] <= BIRTHDAY]
+  if not rows:
+    return None
+  _day, away, user_db = rows[0]
+  mine = viewer.is_me(user_db)
+  if mine and not away:
+    why = _('Το βλέπεις γιατί είναι η μέρα σου. Φύσα.')
+  elif mine:
+    why = _('Το βλέπεις γιατί πλησιάζει η μέρα σου. Κάνε ότι δεν το ξέρεις.')
+  elif away:
+    why = _('Το βλέπεις γιατί έχεις ακόμα χρόνο να βρεις δώρο.')
+  else:
+    why = _('Το βλέπεις γιατί δεν έχεις πια χρόνο να βρεις δώρο.')
+  return dict(
+    near=ME if mine else MINE,
+    url=flask.url_for('birthday_list'),
+    why=why,
+    news='%s: %s' % (_('Χρόνια πολλά'), user_db.nickname),
+    db=user_db,
+    away=away,
+  )
+
+
+@spot('umpire', clubs.TENNIS, 'JOB OFFER', 'Μικρές αγγελίες')
+def umpire(viewer):
+  """While somebody plays with nobody in the chair."""
+  live_db = viewer.live_db
+  if not live_db or live_db.has_umpire or live_db.status != 'on':
+    return None
+  if viewer.key in live_db.player_keys:
+    return None
+  # The door of the chair says who can sit in it; without an account there is none.
+  door = 'live_chair' if viewer.user_db and not live_db.demo else 'live_watch'
+  return dict(
+    near=COURT,
+    url=flask.url_for(door, ref=live_db.ref),
+    why=_('Το βλέπεις γιατί η καρέκλα είναι άδεια, και φωνάζεις ήδη out.'),
+    news=_('Ζητείται διαιτητής'),
+  )
+
+
+@spot('winner', None, 'YOU WON!!!', 'Internet του 2002', seconds=10)
+def winner(viewer):
+  """One of those windows that popped up on every page."""
+  views = 0
+  if viewer.live_db and not viewer.live_db.demo:
+    views = live_store.crowd(viewer.live_db).views
+  return dict(
+    near=REST,
+    url='',
+    why=_('Το βλέπεις γιατί το internet ήταν έτσι κάποτε, και μας έλειψε.'),
+    news='',
+    views=views,
+  )
+
+
+@spot('poures', None, 'INSTANT MASH', 'Μαγειρική σε ένα λεπτό')
+def poures(viewer):
+  return dict(
+    near=REST,
+    url=flask.url_for('club_tour'),
+    why=_('Το βλέπεις γιατί κάποιος πρέπει να πληρώσει το κανάλι.'),
+    news='',
+    year=config.FOUNDED_YEAR,
+  )
+
+
+###############################################################################
+# Putting them on
+###############################################################################
+def for_whom(who):
+  """Instead of a reason, for whoever sees all of them."""
+  return _('Στο demo βγαίνουν όλες. Αυτή είναι για {who}.', who=who)
+
+
+def spot_of(kind, viewer):
+  """An ad that is ready to go on, or None. One that breaks is only an ad that nobody
+  sees."""
+  try:
+    found = kind.build(viewer)
+  except Exception:
+    logging.exception('tv.spot failed kind=%s', kind.name)
+    return None
+  if not found:
+    return None
+  about = {name: found.pop(name) for name in ('near', 'url', 'why', 'news')}
+  about['url'] = about['url'] or ''
+  return Spot(
+    kind=kind.name,
+    club=kind.club,
+    sign=kind.sign,
+    title=_(kind.title) if kind.name != 'agents' else kind.title,
+    seconds=kind.seconds,
+    show=found,
+    **about,
+  )
+
+
+def spots(viewer, dice=random):
+  """The ads for a viewer in the order that they go on: one about them, one from their
+  clubs, one about the two on the court and one of the rest, and again from the start. So
+  the first ones are the ones that matter to them, and no two of the same club come one
+  after the other when it can be helped."""
+  piles = {near: [] for near in (ME, MINE, COURT, REST)}
+  for kind in KINDS:
+    ready = spot_of(kind, viewer)
+    if ready:
+      piles[ready.near].append(ready)
+  for pile in piles.values():
+    dice.shuffle(pile)
+  found = []
+  while any(piles.values()) and len(found) < MOST:
+    for pile in piles.values():
+      if pile:
+        last = found[-1].club if found else ''
+        at = next((n for n, one in enumerate(pile) if one.club != last), 0)
+        found.append(pile.pop(at))
+  return found
+
+
+def headlines(found):
+  """What runs along the bottom: the news of the ads, and the top of the ranking."""
+  lines = [one.news for one in found if one.news and one.kind != 'agents']
+  top = ['%d. %s' % (user_db.place, user_db.nickname) for user_db in ranked()[:3]]
+  return lines + ([' · '.join(top)] if top else [])
+
+
+def viewer_now(live_db=None):
+  """Whoever asks for a page now."""
+  user_db = auth.account_db()
+  user_db = user_db if user_db and user_db.key else None
+  demo = bool(live_db and live_db.demo and live_store.runs_club(user_db))
+  return Viewer(user_db, live_db, all_of_them=demo)

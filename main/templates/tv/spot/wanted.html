@@ -1,0 +1,11 @@
+## A poster from the Far West, for whoever nobody can stop.
+<div class="ts-paper ts-box">
+  <p class="ts-head">{{_('Καταζητείται')}}</p>
+  <img class="ts-mug" src="{{show.db.avatar_url_size(320)}}" alt="">
+  <p class="ts-name">{{show.db.nickname}}</p>
+  <p class="ts-line">{{_('Κυκλοφορεί με ρακέτα. {n} νίκες στη σειρά.', n=show.db.streak)}}</p>
+  # if show.reward
+    <p class="ts-price">{{_('Αμοιβή')}}: +{{show.reward}} Elo {{_('το σετ')}}</p>
+  # endif
+  <p class="ts-note">{{_('Μην πλησιάζετε στο φιλέ.')}}</p>
+</div>

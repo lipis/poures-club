@@ -65,6 +65,52 @@ def last_move(moves):
   return square(move.from_square), square(move.to_square), san
 
 
+def ending(moves, count=6):
+  """How a game ended, from its move text, for a board that plays its last moves:
+  {'pieces': [('wQ', row, column)], 'steps': [step]}, row 0 = rank 8. A step has the SAN,
+  who moves where as [(number of the piece, row, column)], two of them when castling, the
+  piece that is taken and the one that a pawn turns into, or None."""
+  import io
+  import chess.pgn
+
+  try:
+    game = chess.pgn.read_game(io.StringIO(moves or ''))
+  except Exception:
+    return None
+  if not game or game.errors:
+    return None
+  nodes = list(game.mainline())
+  if not nodes:
+    return None
+  place = lambda square: (7 - chess.square_rank(square), chess.square_file(square))
+  name = lambda piece: ('w' if piece.color else 'b') + piece.symbol().upper()
+  last = nodes[-count:]
+  board = last[0].parent.board()
+  numbers, pieces, steps = {}, [], []
+  for square, piece in sorted(board.piece_map().items()):
+    numbers[square] = len(pieces)
+    pieces.append((name(piece), *place(square)))
+  for node in last:
+    move, walks = node.move, []
+    taken = move.to_square
+    if board.is_en_passant(move):
+      taken = chess.square(chess.square_file(move.to_square), chess.square_rank(move.from_square))
+    pairs = [(move.from_square, move.to_square)]
+    if board.is_castling(move):
+      taken = None
+      rank = chess.square_rank(move.from_square)
+      short = chess.square_file(move.to_square) > chess.square_file(move.from_square)
+      pairs.append((chess.square(7 if short else 0, rank), chess.square(5 if short else 3, rank)))
+    gone = numbers.pop(taken, None)
+    for start, end in pairs:
+      numbers[end] = numbers.pop(start)
+      walks.append((numbers[end], *place(end)))
+    new = name(chess.Piece(move.promotion, board.turn)) if move.promotion else None
+    steps.append({'san': node.san(), 'walks': walks, 'gone': gone, 'new': new})
+    board.push(move)
+  return {'pieces': pieces, 'steps': steps}
+
+
 PROFILE_API = 'https://api.chess.com/pub/player/%s'
 MEMBER_URL = re.compile(r'/member/([^/?#]+)$')
 
@@ -322,7 +368,7 @@ def eval_bar(entry, result=None):
 
 def recent(names, count=3):
   """The last finished games between us, newest first: dicts with white,
-  black, fen, result, date and url."""
+  black, fen, result, date, url and the text of the moves."""
   load()
   names = set(names)
   done = [
@@ -342,6 +388,7 @@ def recent(names, count=3):
       'result': g['Result'],
       'date': game_date(g),
       'url': g.get('Link'),
+      'moves': g.get('_moves'),
       'last': last_move(g.get('_moves')),
       'eval': eval_bar(evals().get(g.get('Link')), g['Result']),
     }

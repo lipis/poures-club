@@ -1,0 +1,25 @@
+## A luxury watch, square and with the real time (site/tv.ts turns the hands).
+<svg class="ts-pic" viewBox="0 0 200 260" aria-hidden="true">
+  <path class="tw-strap" d="M62 0h76v62H62zM62 198h76v62H62z"/>
+  <path class="tw-holes" d="M97 12h6v8h-6zM97 32h6v8h-6zM97 222h6v8h-6zM97 242h6v8h-6z"/>
+  <rect class="tw-case" x="36" y="56" width="128" height="148" rx="26"/>
+  <rect class="tw-dial" x="48" y="68" width="104" height="124" rx="17"/>
+  <rect class="tw-crown" x="163" y="118" width="13" height="24" rx="4"/>
+  <path class="tw-hours" d="M100 76v12M100 172v12M56 130h12M132 130h12M74 82l3 6M126 82l-3 6M74 178l3-6M126 178l-3-6M56 98l7 3M144 98l-7 3M56 162l7-3M144 162l-7-3"/>
+  <text x="100" y="108" text-anchor="middle">PATATEK</text>
+  <g data-hands transform="translate(100 130)"><path class="tw-hour" d="M0 8V-26"/><path class="tw-minute" d="M0 10V-42"/><path class="tw-second" d="M0 14V-46"/></g>
+</svg>
+<div class="ts-say">
+  <p class="ts-top">Patatek</p>
+  # if show.state == 'draw'
+    <p class="ts-head">{{_('Η κλήρωση δεν περιμένει')}}</p>
+    <p class="ts-line">{{show.slam.name}}: {{_('σήμερα') if show.days == 0 else _('αύριο') if show.days == 1 else _('σε {n} μέρες', n=show.days)}}.</p>
+  # elif show.state == 'on'
+    <p class="ts-head">{{show.slam.name}}</p>
+    <p class="ts-line">{{_('Παίζεται τώρα')}}.</p>
+  # else
+    <p class="ts-head">{{_('Είναι {time}', time='<time data-clock>00:00</time>')|safe}}</p>
+    <p class="ts-line">{{_('Ώρα για τένις.')}}</p>
+  # endif
+  <p class="ts-note">{{_('Ο αντίπαλός σου θα έρθει πάλι δέκα λεπτά αργότερα.')}}</p>
+</div>

@@ -1,0 +1,11 @@
+## The weather: a month of Elo.
+<div class="ts-say">
+  <p class="ts-head">{{_('Ο καιρός στο Elo')}}</p>
+  <p class="ts-top">{{_('Οι τελευταίες {n} μέρες', n=show.days)}}</p>
+</div>
+<ul class="ts-sky">
+  # for user_db, change in show.rows
+    # set sky = 'sun' if change >= 15 else 'cloud-sun' if change > 0 else 'cloud' if change > -5 else 'cloud-rain-heavy' if change > -30 else 'cloud-lightning-rain'
+    <li class="is-{{sky}}"><span class="bi bi-{{sky}}-fill" aria-hidden="true"></span> <img src="{{user_db.avatar_url_size(96)}}" alt=""> <span>{{user_db.nickname}}</span> <b>{{'%+d' % change if change else '0'}}</b></li>
+  # endfor
+</ul>
