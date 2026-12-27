@@ -98,7 +98,7 @@ anything that needs a manual step in the Google Cloud console.
   Sign-in, downloads and live tables need `hx-boost="false"`.
 - **Ask before you show.** Use the check that exists: `sees_phone_of` for phones,
   `sees_money_page` for poker money and the names they play with online,
-  `show_slips()` for the money on a match, `show_poker_rules()` for the poker rules,
+  `show_slips()` for the money on a bet, `show_poker_rules()` for the poker rules,
   `can_see`, `can_read` or `knows` for private pages. Then make sure the sitemap, the
   share pictures and What's new don't give it away.
 - **A share picture has the same door as its page**, and with it goes

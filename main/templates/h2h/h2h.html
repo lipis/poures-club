@@ -2,7 +2,8 @@
 # import 'macro/forms.html' as forms
 # import 'macro/utils.html' as utils
 # import 'macro/team.html' as box
-# from 'macro/slip.html' import coupon_row, slip_table with context
+# from 'macro/bet.html' import row with context
+# from 'macro/slip.html' import on_bet with context
 # from 'macro/rally.html' import rally_mark with context
 
 # block content
@@ -60,16 +61,14 @@
     </div>
   </section>
 
-  # set table = slips_on_h2h(player1_db, player2_db)
-  # if table and (table.rows or table.shown)
-    <section class="h2h-section">
-      <h2 class="h2h-title">{{_('Ποιος κερδίζει τον επόμενο αγώνα;')}}</h2>
-      # for row in table.rows
-        {{coupon_row(row)}}
-      # endfor
-      # if table.shown
-        {{slip_table(table, strips=true)}}
-      # endif
+  ## The bet that the two have on, with the money on it for whoever can see that.
+  # set bet = bet_between(player1_db, player2_db)
+  # if bet
+    # set table = slips_on_bet(bet)
+    <section class="h2h-section bet">
+      <h2 class="h2h-title">{{_('Το στοίχημά τους')}}</h2>
+      {{row(bet)}}
+      {{on_bet(table) if table}}
     </section>
   # endif
 

@@ -188,6 +188,7 @@ def load_config_db():
 
   migrate.tennis_from_player(config.CONFIG_DB)
   migrate.phones(config.CONFIG_DB)
+  migrate.band_page(config.CONFIG_DB)
   app.config.update(
     CONFIG_DB=config.CONFIG_DB,
     SECRET_KEY=config.SECRET_KEY,

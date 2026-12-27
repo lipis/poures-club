@@ -5,30 +5,37 @@
   <div class="row history-page poker-page">
     <div class="col-xs-12">
       <header class="history-hero poker-hero">
-        <div class="hero-art" aria-hidden="true"><img src="/p/img/clubs/poker.svg" alt=""></div>
-        # if launched
-          <div class="history-kicker">{{_('Home games από το {year}', year=first_year)}}</div>
-          <h1>{{_('Πόκερ')}}</h1>
-          <p>{{_('Τα home games μας, κάθε βραδιά ζωντανά από το κινητό του καθενός. Εδώ μένουν το Elo, οι θέσεις και οι βραδιές που παίχτηκαν.')}}</p>
-          <div class="history-totals">
-            <div><b>{{totals.nights|num}}</b><span>{{_('βραδιές')}}</span></div>
-            <div><b>{{totals.tournaments|num}}</b><span>{{_('τουρνουά')}}</span></div>
-            <div><b>{{totals.players|num}}</b><span>{{_('παίχτες')}}</span></div>
-            # if totals.seconds >= 60
-              <div><b>{{totals.seconds|poker_time}}</b><span>{{_('ώρες στο τραπέζι')}}</span></div>
-            # endif
-          </div>
-        # else
-          <div class="history-kicker">{{_('Έρχεται σύντομα')}}</div>
-          <h1>{{_('Πόκερ')}}</h1>
-          <p>{{_('Τα home games μας μπαίνουν στο site. Κάθε βραδιά ζωντανά, από το κινητό του καθενός.')}}</p>
+        ## An invitation comes before anything else, for whoever is asked.
+        # set letter = poker_letter()
+        # if letter
+          # include 'poker/letter.html'
         # endif
-        <nav class="history-toc">
-          <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
-          # if show_poker_rules()
-            <a href="{{url_for('rules_poker')}}"><span class="bi bi-list-ol"></span> {{_('Κανόνες')}}</a>
+        <div class="hero-art" aria-hidden="true"><img src="/p/img/clubs/poker.svg" alt=""></div>
+        <div class="poker-hero-words">
+          # if launched
+            <div class="history-kicker">{{_('Home games από το {year}', year=first_year)}}</div>
+            <h1>{{_('Πόκερ')}}</h1>
+            <p>{{_('Τα home games μας, κάθε βραδιά ζωντανά από το κινητό του καθενός. Εδώ μένουν το Elo, οι θέσεις και οι βραδιές που παίχτηκαν.')}}</p>
+            <div class="history-totals">
+              <div><b>{{totals.nights|num}}</b><span>{{_('βραδιές')}}</span></div>
+              <div><b>{{totals.tournaments|num}}</b><span>{{_('τουρνουά')}}</span></div>
+              <div><b>{{totals.players|num}}</b><span>{{_('παίχτες')}}</span></div>
+              # if totals.seconds >= 60
+                <div><b>{{totals.seconds|poker_time}}</b><span>{{_('ώρες στο τραπέζι')}}</span></div>
+              # endif
+            </div>
+          # else
+            <div class="history-kicker">{{_('Έρχεται σύντομα')}}</div>
+            <h1>{{_('Πόκερ')}}</h1>
+            <p>{{_('Τα home games μας μπαίνουν στο site. Κάθε βραδιά ζωντανά, από το κινητό του καθενός.')}}</p>
           # endif
-        </nav>
+          <nav class="history-toc">
+            <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
+            # if show_poker_rules()
+              <a href="{{url_for('rules_poker')}}"><span class="bi bi-list-ol"></span> {{_('Κανόνες')}}</a>
+            # endif
+          </nav>
+        </div>
       </header>
 
       # if not joined

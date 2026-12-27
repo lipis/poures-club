@@ -207,17 +207,20 @@ def is_captain(user_db):
   return bool(user_db and user_db.key and user_db.active and clubs.TENNIS in (user_db.owns or []))
 
 
-def can_manage(user_db, slam_db=None):
+def can_manage(user_db):
   """Admins and whoever runs the Tennis club (its captain, the founders) create
-  Slams and can do anything a player could do for themselves. A demo is the
-  admins' alone."""
+  Slams, a demo too, and can do anything a player could do for themselves."""
   if not user_db or not user_db.key or not user_db.active:
     return False
-  if user_db.admin:
-    return True
-  if slam_db is not None and slam_db.demo:
+  return bool(user_db.admin or clubs.runs(user_db, clubs.TENNIS))
+
+
+def can_delete(user_db, slam_db):
+  """Before the draw whoever runs it can call it off; after it only an admin.
+  A demo can go at any time: there is only one, and a new one waits for that."""
+  if not can_manage(user_db):
     return False
-  return clubs.runs(user_db, clubs.TENNIS)
+  return bool(slam_db.status == 'open' or slam_db.demo or user_db.admin)
 
 
 def is_called(user_db):
@@ -510,7 +513,7 @@ def may_press(slam_db, user_db, here=None):
   whoever started it, or a manager."""
   if not user_db or not user_db.key:
     return False
-  if can_manage(user_db, slam_db):
+  if can_manage(user_db):
     return True
   if slam_db.draw_started:
     return slam_db.draw_by == user_db.key
@@ -725,9 +728,7 @@ def _mark_sent(slam_key, field, now):
 def can_date(user_db, slam_db):
   """Who can set the date of a draw that has none: whoever is in, and
   whoever runs the Slam."""
-  return bool(
-    can_manage(user_db, slam_db) or (can_play(user_db) and user_db.key.id() in slam_db.signed)
-  )
+  return bool(can_manage(user_db) or (can_play(user_db) and user_db.key.id() in slam_db.signed))
 
 
 def suggested_draw(now=None):

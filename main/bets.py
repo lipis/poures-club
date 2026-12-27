@@ -18,10 +18,10 @@ where your mouth is. We talk on the court"). They took the place of the challeng
 7. The last thing is one picture of the dinner. Until it is there, everybody sees who
    owes it, and after LATE_DAYS in red.
 
-Two people have one bet at a time: they finish it, dinner and all, before the next one,
-which goes for the money on a match too (slips.py). The last one that isn't finished is on
-top of the tennis homepage until it is, and for a day more with the picture. After that it
-is one of the old ones.
+Two people have one bet at a time: they finish it, dinner and all, before the next one, and
+the money that they have on somebody else's (slips.py) counts as one too. The last one that
+isn't finished is on top of the tennis homepage until it is, and for a day more with the
+picture. After that it is one of the old ones.
 
 What each has to win is saved as "more sets" until the bet is on, and then as the sets
 against each other in all, so every page shows the same score as their head-to-head."""
@@ -313,10 +313,20 @@ def problem(challenger_db, challenged_db, all_bets):
   return 'max' if offers_of(all_bets, challenger_db.key) >= MAX_OFFERS else None
 
 
+def one_set(first_db, second_db):
+  """How likely the first is to win a set against the second."""
+  elo_chance = rating.probability(second_db.elo, first_db.elo)
+  return bet.one_set(rows_between(first_db.key, second_db.key), elo_chance)
+
+
 def even(first_db, second_db):
   """The sets that the site suggests to the two."""
-  chance = rating.probability(second_db.elo, first_db.elo)
-  return bet.even(rows_between(first_db.key, second_db.key), chance)
+  return bet.even(one_set(first_db, second_db))
+
+
+def chance(shown):
+  """How likely the first of the two is to win a bet that is on, from where it is now."""
+  return bet.chance(shown.now['left'], one_set(*shown.players))
 
 
 ###############################################################################

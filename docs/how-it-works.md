@@ -137,32 +137,35 @@ the dinner is done, and for a day more with the picture. After more than a week
 without the dinner the days are in big red lights, unless it has a date.
 
 **Two people have one bet at a time.** They finish it, dinner and all, before the
-next one, and that goes for the money on a match too.
+next one, and the money that they have on somebody else's bet counts as one too.
 
 A player can have two offers waiting. The restaurants, with their phones, the
 dishes, the drinks and the prices, are in `main/bet_places.py`.
 
-### Money on the next match
+### Money on a bet
 
-The quick one: who wins the next match of two players. Anybody on the ranking can
-say it, for a match of their own or of two others.
+While a bet is on, anybody on the ranking can say who wins it. Money goes only on a
+bet, never on just a match.
 
-1. **Say who wins.** One tap, on the coupon in `/bets/` or on a head-to-head. It
-   waits up to a week for somebody who is with the other player, and then it's on.
-   Whoever plays can only be with themselves.
+1. **Say who wins.** One tap under the bet: on the homepage, in `/bets/`, on its own
+   page or on the head-to-head of the two. It waits up to a week for somebody who is
+   with the other player, and then it's on. Whoever plays can only be with themselves.
 2. **100 € on the table, always,** as much as a dinner for two. Each puts in the
-   chance that their player has: with a favorite of 68%, 68 € against 32.
-3. **Their next match decides,** within 60 days, and only who wins it. A draw waits
-   for the one after. While the two are on court live, nobody can say it.
+   chance that their player has to win the whole bet from where it is: with a favorite
+   of 68%, 68 € against 32. Every match of the two moves the chances, so what nobody
+   has taken by then goes away.
+3. **The bet decides,** whenever it's over, also when one of the two comes off the
+   ranking. What went in while they were on court already doesn't count, and while they
+   are on court live nobody can.
 4. **Whoever loses treats the other** to that much of their next dinner. No money
    goes through the site.
-5. **A comeback.** Whoever is behind can always have one on the next match of the
-   same two, and the other can't say no. Nobody ever owes more than the 100 €, and
-   whoever got there has the dinner first.
+5. **A comeback.** Whoever is behind can always have one, on any bet that is on, and
+   the other can't say no. Nobody ever owes more than the 100 €, and whoever got there
+   has the dinner first.
 6. **Everybody else is with whoever is behind,** with one tap.
 
-Nobody backs out of one that somebody has taken. How the prices are worked out, and
-on how many matches they were tried, is in `main/stakes.py`.
+Nobody backs out of one that somebody has taken. How the chances are worked out, and
+on how many matches they were tried, is in `main/bet.py`.
 
 ## Slams
 

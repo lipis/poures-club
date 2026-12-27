@@ -1,7 +1,7 @@
 ## What the invitation says and asks (poker/invitation.html, control/poker.py).
 # macro answer(what, label, icon, class, ask='')
   # if preview
-    <a class="btn btn-lg {{class}}" href="{{url_for('poker_preview', ref=night_db.ref, said='in' if what == 'yes' else 'no')}}"><span class="bi bi-{{icon}}"></span> {{label}}</a>
+    <a class="btn btn-lg {{class}}" href="{{url_for('poker_invitation', ref=night_db.ref, said='in' if what == 'yes' else 'no')}}"><span class="bi bi-{{icon}}"></span> {{label}}</a>
   # else
     <form method="POST" action="{{act_url}}" data-poker-form>
       {{action_form.csrf_token}}
@@ -72,7 +72,7 @@
           {{answer('no', _('Αρνούμαι'), 'hand-thumbs-down', 'invite-no', _('Σίγουρα όχι;') ~ ' ' ~ no_again)}}
           <p>{{_('Το όχι δεν θέλει εξηγήσεις.')}} {{no_again}}</p>
         </div>
-      # else
+      # elif state == 'in'
         <div class="invite-answers is-given">
           # if deaf
             <a class="btn btn-default" href="{{url_for('profile')}}#push"><span class="bi bi-bell"></span> {{_('Άνοιξε τις ειδοποιήσεις: αν αλλάξει κάτι, από εκεί θα το μάθεις.')}}</a>

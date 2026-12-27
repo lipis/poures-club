@@ -22,9 +22,10 @@ The short list. If you want to change something here, talk about it first.
   and the scores must be right. The clock and the seats are up to the table.
 - **A bet is always for the same thing:** a dinner for two, up to 100 €. Enough to
   care, and nobody has to agree on more. Only the food and the sets change. Whoever
-  joins them at the table pays for themselves, and whoever won leaves the tip. Money on
-  the next match is for that dinner too: the percentages say what each puts in, and none
-  of it goes through the site.
+  joins them at the table pays for themselves, and whoever won leaves the tip.
+- **"You can make bets only on bets."** The money of the others goes on a bet that is on,
+  not on just any match. It's for a dinner too: the percentages say what each puts in,
+  and none of it goes through the site.
 - **One number at the end of a dinner:** the waiter's. Our prices only say how much of
   it each of them had.
 - **A bet is a bet.** "You play until you die or you retire as a player." Two people
@@ -59,7 +60,7 @@ The short list. If you want to change something here, talk about it first.
   gave it, are for you and the admins, unless you open your Panta Rhei page.
 - Poker amounts stay in the poker club. So do the names its members play with online,
   because a name is enough to look up somebody's results.
-- What somebody puts on a match, wins or owes is for signed-in tennis people. The bill of
+- What somebody puts on a bet, wins or owes is for signed-in tennis people. The bill of
   a dinner is for whoever is at the table.
 - Garmin records count only if they are public there. No public, no data. The file
   of an Apple Watch or of Strava is read on the member's own device: only their runs,

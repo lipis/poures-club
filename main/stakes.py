@@ -1,32 +1,20 @@
-"""The euros of a slip (slips.py): what each side puts in, which match decides it, and
-what a comeback is worth. Everything here is plain numbers, so the tests check that it's
-fair without a datastore."""
+"""The euros of a slip (slips.py): what each side puts in, what a comeback is worth, and
+what was played too early to count. Everything here is plain numbers, so the tests check
+that it's fair without a datastore."""
 
 from datetime import timedelta
 
 import bet_places
-import rating
 
 POT = bet_places.LIMIT  # on the table, always: a dinner for two
-WAIT_DAYS = 60  # a match that hasn't come by then decides nothing
 SHORTEST = timedelta(minutes=20)  # nobody plays a match and logs it sooner than this
+WAIT_DAYS = 60  # what is on a match and not on a bet waits for it this long
 
 
-def chance(elo, other_elo):
-  """Of winning the next match. The Elo knows the chance for one set, and our matches are
-  sometimes one set and sometimes the best of three: halfway between the two.
-
-  Tried on the 494 matches that had a winner until December 2026: whoever put their money
-  on the favorite every single time would be up 21 cents a match. With the chance of one
-  set it would be 3.90 €, and with the best of three they would lose 3.44 €."""
-  one_set = rating.probability(other_elo, elo)
-  best_of_three = one_set**2 * (3 - 2 * one_set)
-  return (one_set + best_of_three) / 2
-
-
-def price(elo, other_elo):
-  """What it costs to be with a player, in euros. The other side puts in the rest."""
-  return min(POT - 1, max(1, round(POT * chance(elo, other_elo))))
+def prices(chance):
+  """What it costs to be with each of the two, in euros. chance: of the first to win."""
+  first = min(POT - 1, max(1, round(POT * chance)))
+  return [first, POT - first]
 
 
 def comeback(owed, cost):
@@ -43,23 +31,16 @@ def comeback(owed, cost):
   return less, min(POT - owed, max(1, round(less * cost / (POT - cost))))
 
 
-def ends(at):
-  """Until when a match can decide what was put in at this moment."""
-  return at + timedelta(WAIT_DAYS)
+def had_started(match, at, day_of):
+  """Whether a match that was logged after this moment had started before it: it is from an
+  earlier day, or it came in too soon. day_of: the day of a moment here."""
+  return at < match.created and (match.date < day_of(at) or match.created <= at + SHORTEST)
 
 
-def deciders(starts, matches, day_of):
-  """Which match decides each go of a slip, or None. starts: when each one was agreed.
-  matches: the ones of the two with a winner, oldest first. Whatever was played before the
-  yes doesn't count, also when it is logged after it, and one that is logged right after
-  the yes had started before it. day_of: the day of a moment here."""
-  found, left = [], list(matches)
-  for at in starts:
-    decider = next(
-      (m for m in left if at + SHORTEST < m.created <= ends(at) and m.date >= day_of(at)),
-      None,
-    )
-    if decider:
-      left = left[left.index(decider) + 1 :]
-    found.append(decider)
-  return found
+def next_match(at, matches, day_of):
+  """The match that decides what is on the next one since this moment, or None. matches: the
+  ones of the two with a winner, oldest first."""
+  last = at + timedelta(WAIT_DAYS)
+  return next(
+    (m for m in matches if at < m.created <= last and not had_started(m, at, day_of)), None
+  )

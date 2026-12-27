@@ -401,7 +401,8 @@ def og_review(year):
 @app.route('/og/vote.png')
 def og_vote():
   """The founders' faces, for the link of their vote. Anyone can see this
-  picture, so it doesn't say what they vote on, nor who voted."""
+  picture, so it doesn't say what they vote on, who voted, or that there is a
+  guest star."""
   founder_dbs = [
     db
     for db in importlib.import_module('control.history').founder_members()

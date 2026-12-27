@@ -6,6 +6,8 @@
 # from 'macro/slip.html' import slip_table with context
 
 # block content
+  ## The money: a Table (control/slip.py) for whoever can see it, or None.
+  # set table = slips_on_homepage(all_bets, bet_on_top)
   # include 'bit/bet_card.html'
   # set nudge_missing = profile_nudge(nudge_db)
   ## A match is on: its scoreboard comes right after the bet, for everybody. The score is in
@@ -99,12 +101,11 @@
         # endfor
       </section>
     # endif
-    # set table = slips_on_homepage()
     # if table and table.shown
       <section class="home-slips">
         <div class="pick-card-head">
           <h2>{{_('Τα λεφτά στο τραπέζι')}}</h2>
-          <a href="{{url_for('bets_page', _anchor='coupon')}}">{{_('Το κουπόνι')}} <span class="bi bi-chevron-right"></span></a>
+          <a href="{{url_for('bets_page')}}">{{_('Όλα τα στοιχήματα')}} <span class="bi bi-chevron-right"></span></a>
         </div>
         {{slip_table(table, strips=true)}}
       </section>

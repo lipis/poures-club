@@ -60,6 +60,7 @@
 @import './band.css';
 @import './band-stop.css';
 @import './band-bus.css';
+@import './band-stage.css';
 @import './bet.css';
 @import './slip.css';
 @import './champ.css';
@@ -72,6 +73,7 @@
 @import './tune-in.css';
 @import './poker.css';
 @import './poker-invite.css';
+@import './poker-letter.css';
 @import './poker-house.css';
 @import './gus.css';
 @import './christmas.css';

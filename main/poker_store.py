@@ -19,7 +19,9 @@ Who is who on a night:
   the list and runs it: the captain, the founders and the admins find nothing
   either (Lipis, 2026-12-27). The admins only hear who said yes and who said no
   (poker_notify.py). Its link asks who you are, and for whoever isn't on the
-  list its address is a 404. Once it ends it is a night like any other: on the
+  list its address is a 404. Until they answer, all that they have of it is the
+  invitation, on the Poker page too (control/poker.letter). After a yes they can
+  always read it again. Once the night ends it is a night like any other: on the
   Poker page, in the tables and in the records.
 - A special night starts as a rehearsal: until its host switches it to the real
   one, it is theirs alone. When its people hear of it is in poker_notify.py. Its
@@ -134,11 +136,14 @@ def upcoming(now=None):
 
 
 def upcoming_for(user_db):
-  """Those of them this visitor may know of, and has a place in."""
+  """Those of them this visitor may know of, and has a place in: an invitation that
+  waits for their answer is no place yet."""
   return [
     night_db
     for night_db in upcoming()
-    if knows(user_db, night_db) and not (night_db.secret and said_no(user_db, night_db))
+    if not night_db.secret
+    or is_host(user_db, night_db)
+    or invitation_state(user_db, night_db) == 'in'
   ]
 
 
@@ -210,6 +215,17 @@ def on_list(user_db, night_db):
     return True
   told = (night_db.told or {}).get('people') or {}
   return str(user_db.key.id()) in told or _holds_link(night_db)
+
+
+def invitation_state(user_db, night_db):
+  """What their invitation says of this visitor, from the moment they may know of it
+  until the night ends: 'asked', then 'in' or 'no'. '' for its host, who has none,
+  and for the rest."""
+  if not night_db.secret or is_host(user_db, night_db) or not on_list(user_db, night_db):
+    return ''
+  if at_table(user_db, night_db):
+    return 'in'
+  return night_db.invited[str(user_db.key.id())]
 
 
 def said_no(user_db, night_db):

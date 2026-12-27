@@ -58,10 +58,15 @@ def match_logged(match_key):
   for user_db, opponent_db in ((player1_db, player2_db), (player2_db, player1_db)):
     if user_db.key != match_db.user_key:  # they logged it themselves
       push.match_logged(match_db, logger_db, user_db, opponent_db)
-  for shown in bets.settled_by(match_db):
+  tell_settled(bets.settled_by(match_db), match_db)
+
+
+def tell_settled(ended, match_db=None):
+  """The bets that are over, to the two that played, and the money on them (slips.py)."""
+  for shown in ended:
     for user_db in shown.players:
       push.bet_settled(shown, user_db)
-  for shown in slips.settled_by(match_db):
+  for shown in slips.settled_by(ended, match_db):
     for user_db in shown.people:
       push.slip_settled(shown, user_db)
 
@@ -180,9 +185,7 @@ def rackets_hung_up():
   ended = bets.retire()
   if ended:
     ensure_config()
-  for shown in ended:
-    for user_db in shown.players:
-      push.bet_settled(shown, user_db)
+    tell_settled(ended)
 
 
 def queue_dinner_time(ref, at, by_db):
@@ -260,7 +263,7 @@ def dinner_added(ref, by_key):
 
 
 ###############################################################################
-# Money on the next match (slips.py)
+# Money on a bet (slips.py)
 ###############################################################################
 SLIP_DELAY = 10 * 60  # time to take a new one back before anybody hears of it
 FAN_DELAY = 2 * 60
@@ -279,7 +282,7 @@ def slip_moved(slip_key, stage, goes):
   if not shown or (shown.stage, len(shown.db.goes)) != (stage, goes):
     return  # gone, or one step further already
   if stage == 'open':
-    if shown.players[1].key not in shown.not_for:
+    if shown.picks[1].key not in shown.not_for:
       push.slip_asks(shown)
   elif shown.comeback:
     push.slip_comeback(shown)
