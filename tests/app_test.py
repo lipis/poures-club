@@ -10732,7 +10732,10 @@ class AppTest(unittest.TestCase):
     self.assertIn('Μπες για να έρθεις', page)
     self.login(stranger)
     self.client.post(form + 'come/')
-    self.assertNotIn(when, self.page(url))
+    self.assertNotIn('id="dinner"', self.page(url))
+    self.in_team(self.carol)  # and is signed in now
+    self.run_tasks()
+    self.assertNotIn('id="dinner"', self.page(url))
 
     # They ask, whatever they play, and it waits for the two.
     self.heard.clear()

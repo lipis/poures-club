@@ -108,9 +108,11 @@
     # endif
 
     ## The dinner that is owed. The two say when it is and who else comes. Every member sees
-    ## it then, and may ask to come. Whoever isn't signed in only hears that there is one.
-    # if runs or (shown.at and bets.owes(shown) and (member or bets.is_open(shown)))
-      # set open = bets.is_open(shown)
+    ## it then, and may ask to come. Whoever isn't signed in only hears that there is one,
+    ## and whoever is, without being a member, doesn't: there is nothing for them to tap.
+    # set open = bets.is_open(shown)
+    # set visitor = not me_db and not current_outsider_db()
+    # if runs or (shown.at and bets.owes(shown) and (member or (open and visitor)))
       # set names = players|map(attribute='nickname')|list
       <section class="bet-deal bet-party" id="dinner">
         <div>
