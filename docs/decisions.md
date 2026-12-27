@@ -21,9 +21,10 @@ The short list. If you want to change something here, talk about it first.
 - **Strict about results and money, easy about the rest.** The pot, the places
   and the scores must be right. The clock and the seats are up to the table.
 - **A bet is always for the same thing:** a dinner for two, up to 100 €. Enough to
-  care, and nobody has to agree on more. Only the food and the sets change. Money on
-  the next match is for that dinner too: the percentages say what each puts in, and
-  none of it goes through the site.
+  care, and nobody has to agree on more. Only the food and the sets change. Whoever
+  joins them at the table pays for themselves. Money on the next match is for that
+  dinner too: the percentages say what each puts in, and none of it goes through the
+  site.
 - **Whoever is behind gets a comeback.** Always, and the rest of the crew is with
   them.
 - **Small and quiet decoration.** Seasons and holidays are a touch, not a

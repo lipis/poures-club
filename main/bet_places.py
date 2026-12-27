@@ -1,10 +1,11 @@
 """What a bet is about (bets.py): four kinds of food, three restaurants of Thessaloniki for
 each, and in each one a whole dinner for two that costs close to LIMIT and never more
-(Lipis, 2026-12-27: "a concrete one", not one of 20 or 30).
+(Lipis, 2026-12-27: "a concrete one", not one of 20 or 30). Every guest at the table adds
+a dinner for one to it, for close to half of that, and pays for it.
 
 The dishes and the prices are from the restaurants' own menus (OWN), or from the menu
 that they have online for deliveries (HOME), in December 2026, rounded to the euro. When
-they change, only the order here does.
+they change, only the order here does. The phones are the ones they take bookings on.
 
 What each food puts on the boards of the two and on top of their mountain is in FOODS: a
 drawing in static/img/bet/, with its png in og/bet/ for the share picture. map.svg there
@@ -89,30 +90,32 @@ def left_text(piece, left):
   return (piece.left_one, {}) if left == 1 else (piece.left, {'n': left})
 
 
-# order: (how many, what, the price of one). A name that isn't Greek stays as the menu has it.
+# order: (how many for the two, how many more for every guest, what, the price of one). A
+# name that isn't Greek stays as the menu has it.
 # link: its own page on Google Maps, where we have it; the rest are searched by name.
 Place = collections.namedtuple(
-  'Place', 'food name address lon lat prices order link', defaults=('',)
+  'Place', 'food name address phone lon lat prices order link', defaults=('',)
 )
 PLACES = {
   'tsuru': Place(
     'sushi',
     'Tsuru Japanese Pub & Grill',
     'Χρυσοστόμου Σμύρνης 1-3',
+    '2310 221799',
     22.94554,
     40.62886,
     HOME,
     (
-      (1, 'Edamame', 7),
-      (1, 'King Shrimp', 11),
-      (1, 'King Shrimp Tempura Roll', 13),
-      (1, 'Tsuru Roll', 14),
-      (1, 'Fresh Salmon Roll', 12),
-      (2, 'Nigiri Shrimp', 3),
-      (1, 'Sashimi Salmon', 8),
-      (1, 'Sashimi Tuna', 8),
-      (1, 'Dubao', 10),
-      (1, 'Sake Sho Chiku Bai', 9),
+      (1, 0, 'Edamame', 7),
+      (1, 0, 'King Shrimp', 11),
+      (1, 1, 'King Shrimp Tempura Roll', 13),
+      (1, 0, 'Tsuru Roll', 14),
+      (1, 1, 'Fresh Salmon Roll', 12),
+      (2, 2, 'Nigiri Shrimp', 3),
+      (1, 1, 'Sashimi Salmon', 8),
+      (1, 0, 'Sashimi Tuna', 8),
+      (1, 0, 'Dubao', 10),
+      (1, 1, 'Sake Sho Chiku Bai', 9),
     ),
     'https://maps.app.goo.gl/T2tewz9BKyi8PVfN7',
   ),
@@ -120,178 +123,192 @@ PLACES = {
     'sushi',
     'Empire Sushi Bar',
     'Οπλοποιού 3',
+    '2310 540495',
     22.93761,
     40.63454,
     OWN,
     (
-      (2, 'Miso Soup', 5),
-      (1, 'Popcorn Shrimps', 8),
-      (1, 'Nigiri Salmon', 7),
-      (1, 'Nigiri Shrimp', 7),
-      (1, 'Sashimi Salmon', 7),
-      (1, 'Sashimi Tuna', 8),
-      (1, 'Dragon Roll', 8),
-      (1, 'Honey Yuzu Roll', 8),
-      (1, 'Samurai Roll', 10),
-      (2, 'Sake', 8),
-      (2, 'Mochi', 4),
+      (2, 1, 'Miso Soup', 5),
+      (1, 0, 'Popcorn Shrimps', 8),
+      (1, 1, 'Nigiri Salmon', 7),
+      (1, 1, 'Nigiri Shrimp', 7),
+      (1, 0, 'Sashimi Salmon', 7),
+      (1, 0, 'Sashimi Tuna', 8),
+      (1, 1, 'Dragon Roll', 8),
+      (1, 0, 'Honey Yuzu Roll', 8),
+      (1, 1, 'Samurai Roll', 10),
+      (2, 1, 'Sake', 8),
+      (2, 1, 'Mochi', 4),
     ),
   ),
   'sushija': Place(
     'sushi',
     'Sushija',
     'Μητροπόλεως 70',
+    '2310 229000',
     22.94602,
     40.62989,
     OWN,
     (
-      (1, 'Edamame', 6),
-      (1, 'Shrimp Tempura', 15),
-      (1, 'Nigiri Salmon', 15),
-      (1, 'Sashimi Tuna', 15),
-      (1, 'Rainbow Rolls', 17),
-      (1, 'Salmon Shrimp Tempura Rolls', 17),
-      (2, 'Asahi', 7),
+      (1, 1, 'Edamame', 6),
+      (1, 0, 'Shrimp Tempura', 15),
+      (1, 1, 'Nigiri Salmon', 15),
+      (1, 0, 'Sashimi Tuna', 15),
+      (1, 0, 'Rainbow Rolls', 17),
+      (1, 1, 'Salmon Shrimp Tempura Rolls', 17),
+      (2, 1, 'Asahi', 7),
     ),
   ),
   'grada': Place(
     'fish',
     'Grada Nuevo',
     'Καλαποθάκη 14',
+    '2310 271074',
     22.93947,
     40.63330,
     OWN,
     (
-      (1, 'Λευκός και μαύρος ταραμάς', 12),
-      (1, 'Παέγια με θαλασσινά για δύο', 75),
-      (2, 'Σορμπέ λάιμ και δυόσμο', 6),
+      (1, 1, 'Λευκός και μαύρος ταραμάς', 12),
+      (1, 0, 'Παέγια με θαλασσινά για δύο', 75),
+      (0, 1, 'Λιγκουίνι με γαρίδες', 30),
+      (2, 1, 'Σορμπέ λάιμ και δυόσμο', 6),
     ),
   ),
   'thalasses': Place(
     'fish',
     '7 Θάλασσες',
     'Καλαποθάκη 10',
+    '2310 233173',
     22.93920,
     40.63335,
     OWN,
     (
-      (1, 'Ψωμί ημέρας', 4),
-      (1, 'Λευκός ταραμάς', 14),
-      (1, 'Χταπόδι σχάρας', 21),
-      (1, 'Γαρίδες σαγανάκι', 18),
-      (1, 'Κριθαρότο με θαλασσινά', 25),
-      (2, 'Ποτήρι λευκό κρασί', 8),
+      (1, 0, 'Ψωμί ημέρας', 4),
+      (1, 1, 'Λευκός ταραμάς', 14),
+      (1, 0, 'Χταπόδι σχάρας', 21),
+      (1, 0, 'Γαρίδες σαγανάκι', 18),
+      (1, 1, 'Κριθαρότο με θαλασσινά', 25),
+      (2, 1, 'Ποτήρι λευκό κρασί', 8),
     ),
   ),
   'marea': Place(
     'fish',
     'Marea Sea Spirit',
     'Μαργαρίτη Λώρη 13',
+    '2310 257696',
     22.94754,
     40.62832,
     HOME,
     (
-      (2, 'Ψωμί', 2),
-      (1, 'Λευκός ταραμάς', 9),
-      (1, 'Baby καλαμάρι', 14),
-      (1, 'Χταπόδι ψητό', 20),
-      (1, 'Κριθαρότο με γαρίδες', 23),
-      (1, 'Λευκό Κτήμα Γεροβασιλείου', 25),
+      (2, 1, 'Ψωμί', 2),
+      (1, 1, 'Λευκός ταραμάς', 9),
+      (1, 1, 'Baby καλαμάρι', 14),
+      (1, 0, 'Χταπόδι ψητό', 20),
+      (1, 1, 'Κριθαρότο με γαρίδες', 23),
+      (1, 0, 'Μπουκάλι λευκό Κτήμα Γεροβασιλείου', 25),
     ),
   ),
   'leonardo': Place(
     'italian',
     'Da Leonardo',
     'Φιλίππου 50, Πυλαία',
+    '2310 323377',
     22.98369,
     40.60021,
     HOME,
     (
-      (1, 'Bruschette di Pomodoro', 8),
-      (1, 'Insalata di Stagione', 12),
-      (1, 'Pappardelle al Ragù di Cinghiale', 18),
-      (1, 'Tagliata di Manzo', 23),
-      (1, 'Κόκκινο ATMA', 26),
-      (2, 'Tiramisù', 5),
+      (1, 1, 'Bruschette di Pomodoro', 8),
+      (1, 1, 'Insalata di Stagione', 12),
+      (1, 0, 'Pappardelle al Ragù di Cinghiale', 18),
+      (1, 1, 'Tagliata di Manzo', 23),
+      (1, 0, 'Μπουκάλι κόκκινο ATMA', 26),
+      (2, 1, 'Tiramisù', 5),
     ),
   ),
   'mangiare': Place(
     'italian',
     'Mangiare',
     'Μητροπόλεως 20',
+    '2310 223739',
     22.93971,
     40.63358,
     OWN,
     (
-      (1, 'Bruschetta Mista', 7),
-      (1, 'Burrata Bloom', 12),
-      (1, 'Pizza Tartufo', 17),
-      (1, 'Ravioli', 15),
-      (1, 'Κόκκινο Primitivo Salento', 36),
-      (2, 'Panna Cotta', 6),
+      (1, 1, 'Bruschetta Mista', 7),
+      (1, 0, 'Burrata Bloom', 12),
+      (1, 1, 'Pizza Tartufo', 17),
+      (1, 1, 'Ravioli', 15),
+      (1, 0, 'Μπουκάλι κόκκινο Primitivo Salento', 36),
+      (2, 1, 'Panna Cotta', 6),
     ),
   ),
   'padella': Place(
     'italian',
     'Padella',
     '25ης Μαρτίου 13',
+    '2311 827777',
     22.95237,
     40.59893,
     HOME,
     (
-      (1, 'Μεσογειακά τυριά και αλλαντικά', 19),
-      (1, 'Insalata Fragola', 9),
-      (1, 'Pizza Burrata', 15),
-      (1, 'Agnolotti με αρνάκι γάλακτος', 13),
-      (1, 'Κόκκινο Τέχνη Αλυπίας', 25),
-      (2, 'Semifreddo Tiramisù', 9),
+      (1, 0, 'Μεσογειακά τυριά και αλλαντικά', 19),
+      (1, 1, 'Insalata Fragola', 9),
+      (1, 1, 'Pizza Burrata', 15),
+      (1, 1, 'Agnolotti με αρνάκι γάλακτος', 13),
+      (1, 0, 'Μπουκάλι κόκκινο Τέχνη Αλυπίας', 25),
+      (2, 1, 'Semifreddo Tiramisù', 9),
     ),
   ),
   'picanha': Place(
     'meat',
     'Picanha Meat and More',
     'Αιγύπτου 3',
+    '2310 555458',
     22.93710,
     40.63498,
     HOME,
     (
-      (1, 'Pao de Alho', 5),
-      (2, 'Coxinha de Frango', 2),
-      (2, 'Pastel', 2),
-      (1, 'Σαλάτα Brasileira', 12),
-      (1, 'Picanha και alcatra για δύο', 49),
-      (1, 'Κόκκινο Takun Cabernet Sauvignon', 25),
+      (1, 1, 'Pao de Alho', 5),
+      (2, 1, 'Coxinha de Frango', 2),
+      (2, 1, 'Pastel', 2),
+      (1, 1, 'Σαλάτα Brasileira', 12),
+      (1, 0, 'Picanha και alcatra για δύο', 49),
+      (0, 1, 'Alcatra Angus Steak 300 g', 28),
+      (1, 0, 'Μπουκάλι κόκκινο Takun Cabernet Sauvignon', 25),
     ),
   ),
   'backroom': Place(
     'meat',
     'The Backroom',
     'Λεωφόρος Νίκης 55',
+    '2310 257781',
     22.94539,
     40.62904,
     HOME,
     (
-      (1, 'Gaucho Pie', 8),
-      (1, 'Σαλάτα Toscana', 9),
-      (1, 'Tomahawk Black Angus 900 g', 70),
-      (2, 'McFarland', 4),
+      (1, 1, 'Gaucho Pie', 8),
+      (1, 1, 'Σαλάτα Toscana', 9),
+      (1, 0, 'Tomahawk Black Angus 900 g', 70),
+      (0, 1, 'Picanha Black Angus 300 g', 26),
+      (2, 1, 'McFarland', 4),
     ),
   ),
   'maestranza': Place(
     'meat',
     'Maestranza',
     'Πτολεμαίων 29Β',
+    '2310 555150',
     22.93995,
     40.63893,
     OWN,
     (
-      (2, 'Προζυμένιο ψωμί', 2),
-      (1, 'Μουχαμάρα', 7),
-      (1, 'Μοσχαρίσιο ταρτάρ', 14),
-      (1, 'Flatbread με πρόβειο κιμά', 12),
-      (1, 'Ribeye Black Angus 400 g', 52),
-      (1, 'Πατάτες baby', 5),
-      (1, 'Φρέσκια σαλάτα', 4),
+      (2, 1, 'Προζυμένιο ψωμί', 2),
+      (1, 1, 'Μουχαμάρα', 7),
+      (1, 1, 'Μοσχαρίσιο ταρτάρ', 14),
+      (1, 1, 'Flatbread με πρόβειο κιμά', 12),
+      (1, 0, 'Ribeye Black Angus 400 g', 52),
+      (1, 1, 'Πατάτες baby', 5),
+      (1, 1, 'Φρέσκια σαλάτα', 4),
     ),
   ),
 }
@@ -302,8 +319,24 @@ def of(food):
   return [(key, place) for key, place in PLACES.items() if place.food == food]
 
 
-def bill(place):
-  return sum(many * price for many, _, price in place.order)
+def table(place, guests=0):
+  """The whole order for the two and the guests: [(how many, what, the price of one)]."""
+  lines = [(two + more * guests, what, price) for two, more, what, price in place.order]
+  return [line for line in lines if line[0]]
+
+
+def bill(place, guests=0):
+  return sum(many * price for many, _, price in table(place, guests))
+
+
+def share(place):
+  """What a guest pays: what they add, so whoever lost still pays only for the two."""
+  return bill(place, 1) - bill(place)
+
+
+def call_url(place):
+  """Calls the restaurant."""
+  return 'tel:+30' + place.phone.replace(' ', '')
 
 
 def url(place):

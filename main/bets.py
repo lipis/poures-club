@@ -8,8 +8,13 @@ where your mouth is. We talk on the court"). They took the place of the challeng
 3. The captain of the Tennis club or an admin sets it. When one of the two is that
    already, the yes is enough.
 4. From then on the sets count, with no deadline. The matches say who won (bet.py).
-5. The last thing is one picture of the dinner. Until it is there, everybody sees who
-   owes it.
+5. Whoever lost pays for the two of them, never more than bet_places.LIMIT. The two say
+   when it is, and that is an open invitation: any member asks to come, and one of the two
+   says yes or no. Every guest adds a dinner for one and pays for it.
+6. The waiter gets the whole order from a QR code, with no prices (control/bet.py).
+7. The last thing is one picture of the dinner. Until it is there, everybody sees who
+   owes it. The bet stays on the homepage until then and for a day more, and after that
+   it is one of the old ones: the first of all for everybody, the others for the two.
 
 What each has to win is saved as "more sets" until the bet is on, and then as the sets
 against each other in all, so every page shows the same score as their head-to-head."""
@@ -25,6 +30,7 @@ from google.appengine.ext import ndb
 import bet
 import bet_places
 import clubs
+import i18n
 import match_cache
 import model
 import rating
@@ -35,18 +41,24 @@ CHICKEN_DAYS = 7  # a Κότα stays for everybody to see this long
 MAX_OFFERS = 2  # of one player, waiting for an answer
 MOST_SETS = 100  # more, for one of the two
 IDLE_DAYS = 21  # the homepage suggests a bet after this long without a match
-OWED_DAYS = 30  # a dinner that is owed stays on the homepage of the two this long
+NEWS_DAYS = 1  # a bet stays on the homepage this long with the picture of its dinner
+MOST_GUESTS = 8  # at the dinner of the two
 
 # One bet as the pages show it: db is None for the first one (bet.py), players are the
 # challenger and the challenged, turn is the one of them who has to answer or who said
 # Κότα, goals and now are as in bet.standing(), and stage is open, agreed, chicken, on or
 # over. started is the day it was set and days is bet.days(), None before that. dinner is
-# the picture that ends it (model.BetDinner), or None.
+# the picture that ends it (model.BetDinner), or None. at is when it is and guests who else
+# wants to come to it.
 One = collections.namedtuple(
   'One',
-  'db players turn goals now place stage legends started days dinner',
-  defaults=(None, None),
+  'db players turn goals now place stage legends started days dinner at guests',
+  defaults=(None, None, None, ()),
 )
+
+# user is None for somebody who is not on the site, answer is what the two said to them.
+Guest = collections.namedtuple('Guest', 'id user answer')
+ASKED, YES, NO = 'asked', 'yes', 'no'
 
 
 ###############################################################################
@@ -111,7 +123,27 @@ def _complete(shown, dinner_dbs):
   if over:
     ref = ref_of(shown.db)
     dinner_db = model.BetDinner.get_by_id(ref) if dinner_dbs is None else dinner_dbs.get(ref)
-  return shown._replace(days=days, dinner=dinner_db)
+  return shown._replace(
+    days=days,
+    dinner=dinner_db if dinner_db and dinner_db.version else None,
+    at=dinner_db.at if dinner_db else None,
+    guests=_guests(dinner_db) if dinner_db else [],
+  )
+
+
+def _guests(dinner_db):
+  """In the order that they asked."""
+  keys = {
+    guest_id: ndb.Key(model.User, int(guest_id))
+    for guest_id in dinner_db.guests
+    if guest_id.isdecimal()
+  }
+  user_dbs = dict(zip(keys, ndb.get_multi(keys.values())))
+  return [
+    Guest(guest_id, user_dbs.get(guest_id), answer)
+    for guest_id, answer in dinner_db.guests.items()
+    if guest_id not in keys or (user_dbs[guest_id] and user_dbs[guest_id].active)
+  ]
 
 
 def first(dinner_dbs=None):
@@ -192,24 +224,22 @@ def is_in(shown, user_db):
 
 
 def to_do(shown, user_db):
-  """What this bet waits for from them: 'answer', 'set' or None."""
+  """What this bet waits for from them: 'answer', 'set', 'guests' (somebody wants to come
+  to the dinner) or None."""
   if not user_db:
     return None
   if shown.stage == 'open' and shown.turn.key == user_db.key:
     return 'answer'
+  if runs_dinner(shown, user_db) and any(guest.answer == ASKED for guest in shown.guests):
+    return 'guests'
   return 'set' if shown.stage == 'agreed' and can_set(user_db) else None
 
 
 def mine(all_bets, user_db):
   """What the homepage has for them: (whatever waits for them, the others of their own
-  that are not over, or whose dinner is still owed)."""
+  that are not old yet)."""
   waiting = [shown for shown in all_bets if to_do(shown, user_db)]
-  own = [
-    shown
-    for shown in all_bets
-    if is_in(shown, user_db)
-    and (shown.stage != 'over' or (owes(shown) and owed_days(shown) < OWED_DAYS))
-  ]
+  own = [shown for shown in all_bets if is_in(shown, user_db) and is_news(shown.dinner)]
   return waiting, [shown for shown in own if shown not in waiting]
 
 
@@ -328,6 +358,23 @@ def owed_days(shown):
   return max((slam_store.today() - shown.now['day']).days, 0)
 
 
+def is_news(dinner_db):
+  """Whether a bet is still for the homepage: until there is a picture of its dinner, and
+  for a day with it."""
+  if not dinner_db or not dinner_db.version:
+    return True
+  return datetime.utcnow() - dinner_db.created < timedelta(NEWS_DAYS)
+
+
+@ndb.transactional()
+def _change_dinner(ref, change):
+  """change() gets the dinner as it is now, or a new one, and it is saved as that leaves
+  it: a guest may answer while the picture comes in."""
+  dinner_db = model.BetDinner.get_by_id(ref, use_cache=False) or model.BetDinner(id=ref)
+  change(dinner_db)
+  dinner_db.put()
+
+
 def may_add_dinner(shown, user_db):
   """The picture is for the two of them to add, or for whoever sets the bets."""
   return bool(
@@ -342,17 +389,157 @@ def dinner_keys(ref):
 
 
 def save_dinner(ref, user_db, images, size):
-  """In the place of the one before. images: the JPEGs of SIZES."""
+  """Its picture, in the place of the one before. images: the JPEGs of SIZES."""
+
+  def change(dinner_db):
+    dinner_db.populate(
+      user_key=user_db.key,
+      version=uuid.uuid4().hex,
+      width=size[0],
+      height=size[1],
+      created=dinner_db.created or datetime.utcnow(),
+    )
+
   # The images first: a dinner that is there can always be shown.
-  *image_keys, dinner_key = dinner_keys(ref)
+  *image_keys, _dinner_key = dinner_keys(ref)
   ndb.put_multi([model.BetImage(key=key, data=data) for key, data in zip(image_keys, images)])
-  model.BetDinner(
-    key=dinner_key,
-    user_key=user_db.key,
-    version=uuid.uuid4().hex,
-    width=size[0],
-    height=size[1],
-  ).put()
+  _change_dinner(ref, change)
+
+
+def delete_picture(ref):
+  """The dinner is owed again, to the same guests."""
+
+  def change(dinner_db):
+    dinner_db.populate(user_key=None, version=None, width=None, height=None, created=None)
+
+  _change_dinner(ref, change)
+  *image_keys, _dinner_key = dinner_keys(ref)
+  ndb.delete_multi(image_keys)
+
+
+###############################################################################
+# The table: when, and who else comes
+###############################################################################
+def runs_dinner(shown, user_db):
+  """The two say when it is and who else comes, for as long as it is owed."""
+  return bool(shown and user_db and owes(shown) and is_in(shown, user_db))
+
+
+def is_member(user_db):
+  """Of any club: anybody can sign in."""
+  return bool(user_db and user_db.active and (user_db.admin or user_db.club_tags_keys()))
+
+
+def coming(shown):
+  """How many guests to count on."""
+  return len([guest for guest in shown.guests if guest.answer == YES])
+
+
+def is_open(shown, now=None):
+  """Whether any member may ask to come: once it has a time, until then."""
+  if not owes(shown) or not shown.at or (now or datetime.utcnow()) >= shown.at:
+    return False
+  return coming(shown) < MOST_GUESTS
+
+
+def guest_of(shown, user_db):
+  """Their place at the table of this bet, or None."""
+  if not shown or not user_db:
+    return None
+  return next((guest for guest in shown.guests if guest.id == str(user_db.key.id())), None)
+
+
+def when_text(shown):
+  """When the dinner is, 'today at 17:30', in Greek time and in the language of the moment."""
+  local = slam_store.to_local(shown.at)
+  days, time = (local.date() - slam_store.today()).days, local.strftime('%H:%M')
+  if days == 0:
+    return i18n.gettext('Σήμερα στις {time}', time=time)
+  if days == 1:
+    return i18n.gettext('Αύριο στις {time}', time=time)
+  return '%s, %s' % (i18n.format_date(local.date(), 'weekday'), time)
+
+
+def set_time(ref, at):
+  """at: UTC, as everything that is saved."""
+
+  def change(dinner_db):
+    dinner_db.at = at
+
+  _change_dinner(ref, change)
+
+
+def ask(shown, user_db):
+  """They want to come. Whether they hadn't asked before: a no is for good."""
+  if not is_open(shown) or not is_member(user_db):
+    return False
+  if is_in(shown, user_db) or guest_of(shown, user_db):
+    return False
+  _seat(ref_of(shown.db), str(user_db.key.id()), ASKED)
+  return True
+
+
+def answer(shown, guest_id, said):
+  """What one of the two says to a guest. Whether it changed anything."""
+  guest = next((guest for guest in shown.guests if guest.id == guest_id), None)
+  full = said == YES and coming(shown) >= MOST_GUESTS
+  if not guest or not guest.user or guest.answer == said or full:
+    return False
+  _seat(ref_of(shown.db), guest_id, said)
+  return True
+
+
+def next_other(shown):
+  """The id of one more guest who is not on the site, None with no place left. It is on
+  the button that adds them, so that a second tap by a slip doesn't add two."""
+  taken = [guest.id for guest in shown.guests]
+  free = ['x%d' % n for n in range(1, MOST_GUESTS + 1) if 'x%d' % n not in taken]
+  return free[0] if free and coming(shown) < MOST_GUESTS else None
+
+
+def add_other(shown, guest_id):
+  if guest_id == next_other(shown):
+    _seat(ref_of(shown.db), guest_id, YES)
+
+
+def _seat(ref, guest_id, said):
+  def change(dinner_db):
+    dinner_db.guests = {**dinner_db.guests, guest_id: said}
+
+  _change_dinner(ref, change)
+
+
+def take_off(ref, *guest_ids):
+  def change(dinner_db):
+    dinner_db.guests = {
+      guest_id: said for guest_id, said in dinner_db.guests.items() if guest_id not in guest_ids
+    }
+
+  _change_dinner(ref, change)
+
+
+def forget_guests(user_ids):
+  """These members are gone, and so are their places at the dinners."""
+  guest_ids = {str(user_id) for user_id in user_ids}
+  for dinner_db in model.BetDinner.query().fetch():
+    if guest_ids & set(dinner_db.guests):
+      take_off(dinner_db.key.id(), *guest_ids)
+
+
+def table_news(ref, at):
+  """Who hears when the dinner is, if that is still the time: (the bet, everybody), once,
+  and after that only the ones at the table, or None."""
+  shown = by_ref(ref)
+  if not shown or not owes(shown) or shown.at != at or at < datetime.utcnow():
+    return None
+  first_time = []
+
+  def change(dinner_db):
+    first_time[:] = [not dinner_db.told]
+    dinner_db.told = True
+
+  _change_dinner(ref, change)
+  return shown, first_time[0]
 
 
 ###############################################################################

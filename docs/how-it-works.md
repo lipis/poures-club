@@ -77,12 +77,20 @@ in town, for close to 100 € and never more. Whoever loses pays.
    the reason.
 5. **It's over** with the match that takes one of them to their number. The bet
    keeps the score and the date of that day, whatever they play afterwards.
-6. **The dinner.** One picture of it, as a Polaroid, is the last thing of a bet.
+6. **The dinner.** Either of the two says when it is, and that is an open
+   invitation: every member hears about it and may ask to come, and one of the two
+   says yes or no. Whoever lost pays for the two of them, and every guest for
+   themselves. The page has the restaurant's phone, and a QR code for the waiter,
+   who sees only what to bring: no prices, and nothing about the bet.
+7. **The picture.** One of the dinner, as a Polaroid, is the last thing of a bet.
    One of the two adds it, or whoever sets the bets. Until then a dark one says
    who owes the dinner and for how many days. `/bets/` has them all on a wall.
 
-A player can have two offers waiting. The restaurants, with the dishes and their
-prices, are in `main/bet_places.py`.
+A bet stays on the homepage of the two until a day after that picture, and the
+first bet of all on everybody's.
+
+A player can have two offers waiting. The restaurants, with their phones, the
+dishes and the prices, are in `main/bet_places.py`.
 
 ### Money on the next match
 

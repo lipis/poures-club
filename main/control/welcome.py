@@ -173,14 +173,14 @@ def tennis_home(user_db, own_home=True):
   )
   ndb.get_multi({k for m in my_recent_dbs for k in (m.player1_key, m.player2_key) if k})
 
-  # Bets: what waits for you and your own, and somebody to bet with when you haven't
-  # played for a while.
+  # Bets: the first of all on top (bit/bet_card.html), what waits for you and your own, and
+  # somebody to bet with when you haven't played for a while.
+  bet_on_top = on_homepage() if own_home else None
   bets_waiting, my_bets, bet_picks = [], [], []
   if bets.can_take_part(me_db) or bets.can_set(me_db):
     everything = bets.everything()
     bets_waiting, my_bets = bets.mine(everything, me_db)
-    # On its day the first bet is on top already (bit/bet_card.html).
-    my_bets = [shown for shown in my_bets if shown.db or not on_homepage()]
+    my_bets = [shown for shown in my_bets if shown.db or not bet_on_top]
     if bets.should_nudge(me_db, everything):
       busy = bets.busy(everything, me_db)
       bet_picks = [r for r in bets.opponents(me_db) if r[0].key not in busy][:BET_PICKS]
@@ -214,6 +214,7 @@ def tennis_home(user_db, own_home=True):
     moves=moves,
     days_seen=days_seen,
     my_recent_dbs=my_recent_dbs,
+    bet_on_top=bet_on_top,
     rally=rally_of(user_db, player_dbs),
     bets_waiting=bets_waiting,
     my_bets=my_bets,

@@ -89,11 +89,24 @@ class PlacesTest(unittest.TestCase):
         self.assertLessEqual(bet_places.bill(place), bet_places.LIMIT, place.name)
         self.assertGreaterEqual(bet_places.bill(place), 90, place.name)
         self.assertTrue(bet_places.url(place).startswith('https://'))
+        self.assertRegex(bet_places.call_url(place), r'^tel:\+30231\d{7}$', place.name)
     self.assertIn(bet.PLACE, bet_places.PLACES)
+
+  def test_every_guest_adds_a_dinner_for_one_and_pays_for_it(self):
+    for place in bet_places.PLACES.values():
+      share = bet_places.share(place)
+      self.assertGreaterEqual(share, 40, place.name)
+      self.assertLessEqual(share, bet_places.LIMIT / 2, place.name)
+      for guests in (0, 1, 8):
+        order = bet_places.table(place, guests)
+        self.assertTrue(all(many > 0 for many, _what, _price in order), place.name)
+        self.assertEqual(
+          bet_places.bill(place, guests), bet_places.bill(place) + guests * share, place.name
+        )
 
   def test_everything_greek_has_its_english(self):
     texts = [text for place in bet_places.PLACES.values() for text in (place.name, place.address)]
-    texts += [what for place in bet_places.PLACES.values() for _many, what, _price in place.order]
+    texts += [line[2] for place in bet_places.PLACES.values() for line in place.order]
     texts += [label[0] for label in bet_places.LABELS]
     for food in bet_places.FOODS.values():
       texts += [food.name, food.prize, food.menu, food.rule]

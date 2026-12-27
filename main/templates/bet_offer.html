@@ -57,7 +57,7 @@
                 <span>
                   <b>{{_(place.name)}}</b>
                   <em>{{bet_places.bill(place)}} €</em>
-                  <small>{% for many, what, _price in place.order %}{{'%d\u00a0×\u00a0' % many if many > 1}}{{_(what)}}{{', ' if not loop.last}}{% endfor %}</small>
+                  <small>{% for many, what, _price in bet_places.table(place) %}{{'%d\u00a0×\u00a0' % many if many > 1}}{{_(what)}}{{', ' if not loop.last}}{% endfor %}</small>
                   <small class="bet-table-where"><span class="bi bi-geo-alt" aria-hidden="true"></span> {{_(place.address)}}</small>
                 </span>
               </label>

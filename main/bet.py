@@ -19,7 +19,6 @@ Side = collections.namedtuple('Side', 'username goal legend')
 SIDES = (Side('mike', 350, 'nole'), Side('lipis', 100, 'rafa'))
 PLACE = 'tsuru'
 STARTED = date(2026, 12, 27)
-HOMEPAGE_DAY = date(2026, 12, 27)  # when it is on top of the homepage
 
 FLAGS = {'nole': 'rs', 'rafa': 'es'}
 

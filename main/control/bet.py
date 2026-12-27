@@ -1,8 +1,13 @@
-"""The bets (bets.py): /bets/ with all of them, a page for each, the form of an offer, and
-the picture of the dinner. /the-bet/ is the first one, which is in code (bet.py)."""
+"""The bets (bets.py): /bets/ with all of them, a page for each, the form of an offer, the
+dinner with its guests and the order for the waiter, and its picture. /the-bet/ is the
+first one, which is in code (bet.py)."""
+
+from datetime import datetime
 
 import flask
 import flask_wtf
+import markupsafe
+import segno
 from google.appengine.ext import ndb
 
 import auth
@@ -14,8 +19,10 @@ import club_notify
 import model
 import og_image
 import photo
+import poker_store
 import seasons
 import slam_store
+import util
 
 from i18n import gettext as _
 
@@ -93,14 +100,13 @@ def picture_url(shown):
 
 
 def on_homepage():
-  """The first bet, on top of the homepage on bet.HOMEPAGE_DAY, for visitors and for the
-  members who play tennis (Lipis, 2026-12-27), or None."""
-  if slam_store.today() != bet.HOMEPAGE_DAY or not bets.can_see(viewer()):
+  """The first bet, on top of the homepage of visitors and of the members who play tennis
+  (Lipis, 2026-12-27), or None once it is an old one."""
+  if not bets.can_see(viewer()) or not bets.is_news(model.BetDinner.get_by_id(bets.FIRST)):
     return None
   return bets.first()
 
 
-app.jinja_env.globals['bet_on_homepage'] = on_homepage
 app.jinja_env.globals['bet_christmas'] = is_christmas
 
 
@@ -166,11 +172,12 @@ def bets_page():
   )
 
 
-def _page(shown, **kwargs):
+def _page(shown):
   place = bet_places.PLACES[shown.place]
   score = score_text(shown)
   me_db = auth.current_user_db()
   view, labels = bet_places.window(place)
+  runs = bets.runs_dinner(shown, me_db)
   return flask.render_template(
     'bet.html',
     html_class='bet-page',
@@ -182,7 +189,7 @@ def _page(shown, **kwargs):
     shown=shown,
     place=place,
     food=food_of(shown),
-    bill=bet_places.bill(place),
+    ref=bets.ref_of(shown.db),
     place_url=bet_places.url(place),
     map_view=view,
     map_labels=labels,
@@ -190,7 +197,14 @@ def _page(shown, **kwargs):
     to_do=bets.to_do(shown, me_db),
     can_delete=may_delete(shown, me_db),
     can_add_dinner=bets.may_add_dinner(shown, me_db),
-    **kwargs,
+    runs=runs,
+    # When it is and who comes is only for the members: anybody can open this page.
+    member=bets.is_member(me_db),
+    guest=bets.guest_of(shown, me_db),
+    time_for_form=time_for_form(shown) if runs else None,
+    page_link=util.site_root() + bet_url(shown),
+    order_url=order_url(shown) if runs else None,
+    order_code=order_code(shown) if runs else None,
   )
 
 
@@ -204,9 +218,10 @@ def bet_page():
 
 @app.route('/bets/<int:bet_id>/')
 def bet_view(bet_id):
-  if not show_bets():
-    return _tennis_only()
   shown = bets.by_id(bet_id)
+  # Its dinner is for every member, whatever they play.
+  if not show_bets() and not (shown and shown.at):
+    return _tennis_only()
   return hidden(_page(shown)) if shown else _gone()
 
 
@@ -387,6 +402,107 @@ def bet_delete(bet_id):
 
 
 ###############################################################################
+# The table: when, who else comes, and the order for the waiter
+###############################################################################
+TIME = '%Y-%m-%dT%H:%M'  # of a datetime-local
+
+
+def time_for_form(shown):
+  """What the form starts with: the time there is, or this evening."""
+  if shown.at:
+    return slam_store.to_local(shown.at).strftime(TIME)
+  return poker_store.suggested_start(datetime.utcnow()).strftime(TIME)
+
+
+def _dinner_of_two(ref):
+  """The bet, for one of the two who say what happens at its dinner."""
+  _check_form()
+  shown = bets.by_ref(ref)
+  if not bets.runs_dinner(shown, auth.current_user_db()):
+    flask.abort(404)
+  return shown
+
+
+@app.route('/bets/dinner/<ref>/time/', methods=['POST'])
+@auth.login_required
+def bet_time(ref):
+  """From now on it is an open invitation (club_notify.dinner_time)."""
+  shown = _dinner_of_two(ref)
+  try:
+    local = datetime.strptime(flask.request.form.get('at', ''), TIME)
+  except ValueError:
+    return flask.redirect(bet_url(shown))
+  at = slam_store.to_utc(local)
+  if at != shown.at:
+    bets.set_time(ref, at)
+    club_notify.queue_dinner_time(ref, at, auth.current_user_db())
+  return flask.redirect(bet_url(shown))
+
+
+@app.route('/bets/dinner/<ref>/come/', methods=['POST'])
+@auth.login_required
+def bet_come(ref):
+  """A member asks for a place at the table, or gives it back (off)."""
+  _check_form()
+  shown, me_db = bets.by_ref(ref), auth.current_user_db()
+  if not shown:
+    flask.abort(404)
+  guest = bets.guest_of(shown, me_db)
+  if not flask.request.form.get('off'):
+    if bets.ask(shown, me_db):
+      club_notify.queue_guest(ref, me_db, bets.ASKED)
+  elif guest and guest.answer != bets.NO and bets.owes(shown):
+    bets.take_off(ref, guest.id)
+    if guest.answer == bets.YES:
+      club_notify.queue_guest(ref, me_db, None)
+  return flask.redirect(bet_url(shown))
+
+
+@app.route('/bets/dinner/<ref>/guests/', methods=['POST'])
+@auth.login_required
+def bet_guests(ref):
+  """One of the two says yes or no to whoever asked, or adds somebody who is not on the
+  site and takes them off again."""
+  shown, form = _dinner_of_two(ref), flask.request.form
+  for said in (bets.YES, bets.NO):
+    guest_id = form.get(said)
+    if guest_id and bets.answer(shown, guest_id, said):
+      club_notify.queue_guest(ref, model.User.get_by_id(int(guest_id)), said)
+  if form.get('other'):
+    bets.add_other(shown, form['other'])
+  if form.get('off', '').startswith('x'):
+    bets.take_off(ref, form['off'])
+  return flask.redirect(bet_url(shown))
+
+
+def order_url(shown):
+  return flask.url_for('bet_order', key=shown.place, people=2 + bets.coming(shown))
+
+
+def order_code(shown):
+  """That page as a QR code, inside the page of the bet: the signal at a table may be bad."""
+  code = segno.make(util.site_root() + order_url(shown), error='m', micro=False)
+  return markupsafe.Markup(code.svg_inline(border=0, omitsize=True, dark='#212529'))
+
+
+@app.route('/order/<key>/<int:people>/')
+def bet_order(key, people):
+  """Only what to bring, for the waiter who scans it, on a phone with no account. No
+  prices, and not a word about the bet or the two, in the address either: the same table
+  is the same page. Always in Greek, and as the restaurant's own menu has it, whatever
+  language the bet is read in."""
+  guests = people - 2
+  if key not in bet_places.PLACES or not 0 <= guests <= bets.MOST_GUESTS:
+    flask.abort(404)
+  place = bet_places.PLACES[key]
+  return hidden(
+    flask.render_template(
+      'bet_order.html', place=place, people=people, dishes=bet_places.table(place, guests)
+    )
+  )
+
+
+###############################################################################
 # The picture of the dinner
 ###############################################################################
 class DinnerPhoto(Place, name='dinner'):
@@ -428,7 +544,7 @@ def bet_dinner_delete(ref):
   shown = bets.by_ref(ref)
   if not bets.may_add_dinner(shown, auth.current_user_db()):
     flask.abort(404)
-  ndb.delete_multi(bets.dinner_keys(ref))
+  bets.delete_picture(ref)
   return flask.redirect(bet_url(shown))
 
 

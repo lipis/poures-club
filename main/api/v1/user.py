@@ -94,6 +94,7 @@ def delete_user_dbs(user_db_keys):
   # And their poker place, whose cards go back in the deck.
   poker_house.forget([user_key.id() for user_key in user_db_keys])
   invites.forget([user_key.id() for user_key in user_db_keys])
+  bets.forget_guests([user_key.id() for user_key in user_db_keys])
 
 
 @ndb.transactional(xg=True)

@@ -1,7 +1,8 @@
-## The first bet on top of the homepage, for one day (control/bet.py): the score in the
-## middle and what each has left at their side.
-# from 'macro/bet.html' import days_text, face, left_text, pieces, summit with context
-# set shown = bet_on_homepage()
+## The first bet on top of the homepage (control/bet.py): the score in the middle and what
+## each has left at their side. Once it is over it says who owes the dinner, and for its
+## last day it has the picture of it in the place of the food.
+# from 'macro/bet.html' import days_text, face, left_text, owed, pieces, polaroid, summit with context
+# set shown = bet_on_top
 # if shown
   <a class="bet bet-home bet-night" href="{{bet_url(shown)}}">
     # include 'bit/bet_sky.html'
@@ -9,7 +10,7 @@
     {{summit(shown)}}
     <span class="bet-score">
       # for player in shown.players
-        <span class="bet-player {{'is-second' if loop.last}}">
+        <span class="bet-player {{'is-second' if loop.last}} {{'is-winner' if shown.now.winner == loop.index0}}">
           {{face(player, shown.legends[loop.index0])}}
           <span>{{player.nickname}}</span>
         </span>
@@ -17,13 +18,30 @@
       <span class="bet-sets {{'is-long' if shown.now.sets|join|length > 5}}"><b>{{shown.now.sets[0]}}</b><i>–</i><b>{{shown.now.sets[1]}}</b></span>
       <span class="bet-days">{{days_text(shown)}}</span>
     </span>
-    # for n in (0, 1)
-      <span class="bet-board {{'is-second' if n}}">
-        <span class="bet-pieces" aria-hidden="true">
-          {{pieces(shown, n)}}
+    # if shown.dinner
+      <span class="bet-home-end">{{_('Το στοίχημα κρίθηκε στις {date}: το κερδίζει ο παίχτης {name}!', date=shown.now.day|date_text, name=shown.players[shown.now.winner].nickname)}}</span>
+      <span class="bet-home-dinner">{{polaroid(shown, big=true)}}</span>
+    # else
+      # for n in (0, 1)
+        <span class="bet-board {{'is-second' if n}}">
+          <span class="bet-pieces" aria-hidden="true">
+            {{pieces(shown, n)}}
+          </span>
+          <span class="bet-left">{{left_text(shown, n)}}</span>
         </span>
-        <span class="bet-left">{{left_text(shown, n)}}</span>
-      </span>
-    # endfor
+      # endfor
+      # if shown.stage == 'over'
+        <span class="bet-home-owed">
+          # if bets.is_open(shown) and bets.is_member(viewer_db)
+            <b>{{bets.when_text(shown)}}, {{_(bet_places.PLACES[shown.place].name)}}</b>
+            # if not bets.is_in(shown, viewer_db)
+              <span>{{_('Έλα κι εσύ, πληρώνεις το δικό σου.')}}</span>
+            # endif
+          # else
+            {{owed(shown)}}
+          # endif
+        </span>
+      # endif
+    # endif
   </a>
 # endif

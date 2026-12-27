@@ -30,14 +30,21 @@ class Bet(model.Base):
 
 
 class BetDinner(ndb.Model):
-  """The picture of the dinner, the last thing of a bet. One for each: the id is the ref
-  of the bet (bets.py). The picture itself is a BetImage, so listing them doesn't load it."""
+  """The dinner of a bet: when it is, who else comes, and its picture, the last thing of a
+  bet. One for each: the id is the ref of the bet (bets.py). The picture itself is a
+  BetImage, so listing them doesn't load it."""
 
-  user_key = ndb.KeyProperty(kind=model.User)  # who added it
-  version = ndb.StringProperty(required=True, indexed=False)
+  at = ndb.DateTimeProperty(indexed=False)
+  told = ndb.BooleanProperty(default=False, indexed=False)  # every member has heard of it
+  # {the id of a member who wants to come, or x1, x2 and so on for whoever is not on the
+  # site: bets.ASKED, and then the YES or NO of the two}
+  guests = ndb.JsonProperty(default={})
+  # Of the picture, once there is one: who added it, and when the first one came.
+  user_key = ndb.KeyProperty(kind=model.User)
+  version = ndb.StringProperty(indexed=False)
   width = ndb.IntegerProperty(indexed=False)
   height = ndb.IntegerProperty(indexed=False)
-  created = ndb.DateTimeProperty(auto_now_add=True)
+  created = ndb.DateTimeProperty()
 
 
 class BetImage(ndb.Model):

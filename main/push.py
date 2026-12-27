@@ -22,6 +22,7 @@ from google.appengine.ext import deferred
 from google.appengine.ext import ndb
 import requests
 
+import bet_places
 import bets
 import captains
 import clubs
@@ -244,6 +245,50 @@ def bet_settled(shown, user_db):
       body = _('Το δείπνο το κερνάς εσύ.')
     url, tag = _bet_page(shown)
   return send(user_db, title, body, url, tag=tag)
+
+
+def _where(shown):
+  return i18n.gettext(bet_places.PLACES[shown.place].name)
+
+
+def dinner_time(shown, user_db):
+  """To whoever is at the table: when it is."""
+  with in_lang(user_db):
+    title, body = i18n.gettext('Ώρα για δείπνο'), '%s, %s' % (bets.when_text(shown), _where(shown))
+    url, tag = _bet_page(shown)
+  return send(user_db, title, body, url, tag=tag, ttl=ttl_until(shown.at), again=True)
+
+
+def dinner_open(shown, user_db):
+  """To every other member: they may come too."""
+  _ = i18n.gettext
+  first_db, second_db = shown.players
+  with in_lang(user_db):
+    title = _('Δείπνο με {name1} και {name2}', name1=first_db.nickname, name2=second_db.nickname)
+    body = '%s, %s. ' % (bets.when_text(shown), _where(shown))
+    body += _('Έλα κι εσύ, πληρώνεις το δικό σου.')
+    url, tag = _bet_page(shown)
+  return send(user_db, title, body, url, tag=tag, ttl=ttl_until(shown.at), again=True)
+
+
+def dinner_guest(shown, user_db, guest_db, said):
+  """Somebody wants to come to the dinner, can't after all (None), or what the two said to
+  them (bets.YES or NO)."""
+  _ = i18n.gettext
+  name = guest_db.nickname or guest_db.name
+  with in_lang(user_db):
+    body = '%s, %s' % (bets.when_text(shown), _where(shown))
+    if said == bets.ASKED:
+      title, body = _('{name} θέλει να έρθει στο δείπνο', name=name), _('Λες ναι ή όχι;')
+    elif said == bets.YES:
+      title = _('Είσαι στο τραπέζι!')
+    elif said == bets.NO:
+      title = _('Δεν χωράει άλλος στο δείπνο αυτή τη φορά.')
+    else:
+      title = _('{name} δεν μπορεί να έρθει στο δείπνο', name=name)
+    url, _tag = _bet_page(shown)
+  tag = 'guest-%s-%s' % (bets.ref_of(shown.db), guest_db.key.id())
+  return send(user_db, title, body, url, tag=tag, ttl=ttl_until(shown.at), again=True)
 
 
 def dinner(shown, user_db):

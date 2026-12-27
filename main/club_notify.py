@@ -25,6 +25,7 @@ import slips
 # Seconds after a match is logged before its notification goes out: time to
 # fix a typo, and for the Elo of the day to be calculated.
 MATCH_DELAY = 10 * 60
+DINNER_DELAY = 60  # the same, after somebody says when a dinner is
 
 
 ###############################################################################
@@ -171,6 +172,48 @@ def bet_moved(bet_key, status, by_key):
   if status == 'agreed':
     for user_db in bets.setters():
       push.bet(bet_db, user_db, challenger_db, 'set')
+
+
+def queue_dinner_time(ref, at, by_db):
+  """Call when one of the two says when their dinner is."""
+  deferred.defer(dinner_time, ref, at, by_db.key, _countdown=DINNER_DELAY)
+
+
+def dinner_time(ref, at, by_key):
+  """The first time, every member hears: it is an open invitation. When it moves, only
+  the ones who are at the table or want to be."""
+  ensure_config()
+  news = bets.table_news(ref, at)
+  if not news:
+    return 0
+  shown, everybody = news
+  table_dbs = [*shown.players, *(guest.user for guest in shown.guests if guest.answer != bets.NO)]
+  table = {user_db.key: user_db for user_db in table_dbs if user_db}
+  sent = sum(push.dinner_time(shown, user_db) for key, user_db in table.items() if key != by_key)
+  if everybody:
+    for user_db in ndb.get_multi(list(push.on_keys() - set(table))):
+      if bets.is_member(user_db):
+        sent += push.dinner_open(shown, user_db)
+  return sent
+
+
+def queue_guest(ref, user_db, said):
+  """Call when somebody asks to come to a dinner, when one of the two answers, and when a
+  guest who was coming can't after all (said is None)."""
+  deferred.defer(guest_moved, ref, user_db.key, said)
+
+
+def guest_moved(ref, user_key, said):
+  """To the two, but for their own answer, which is for the guest."""
+  ensure_config()
+  shown, user_db = bets.by_ref(ref), user_key.get()
+  if not shown or not user_db or not bets.owes(shown):
+    return
+  guest = bets.guest_of(shown, user_db)
+  if (guest.answer if guest else None) != said:
+    return  # something else has happened since
+  for to_db in [user_db] if said in (bets.YES, bets.NO) else shown.players:
+    push.dinner_guest(shown, to_db, user_db, said)
 
 
 def queue_dinner(ref, by_db):
