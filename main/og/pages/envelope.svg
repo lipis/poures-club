@@ -1,0 +1,125 @@
+<!-- An envelope with a seal, and the bottle and the glasses next to it (main/og_cards.py).
+     envelope.jpg is this at 1200x630, and envelope-open.jpg is envelope.svg#open, where a
+     card comes out of it. The words and the lights (lights.svg) go on top. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <style>
+    #open { display: none }
+    #open:target { display: inline }
+    #open:target ~ #sealed { display: none }
+  </style>
+  <defs>
+    <radialGradient id="felt" cx=".5" cy=".56" r=".72"><stop offset="0" stop-color="#37b24d"/><stop offset=".45" stop-color="#2b8a3e"/></radialGradient>
+    <radialGradient id="dark" cx=".5" cy=".56" r=".74"><stop offset=".12" stop-color="#212529" stop-opacity=".1"/><stop offset="1" stop-color="#212529" stop-opacity=".9"/></radialGradient>
+    <radialGradient id="warm"><stop offset="0" stop-color="#ffd43b" stop-opacity=".3"/><stop offset=".5" stop-color="#fcc419" stop-opacity=".11"/><stop offset="1" stop-color="#fcc419" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fab005"/><stop offset=".3" stop-color="#ffe066"/><stop offset=".55" stop-color="#f59f00"/><stop offset=".8" stop-color="#ffe066"/><stop offset="1" stop-color="#fab005"/></linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff9db"/><stop offset="1" stop-color="#fff3bf"/></linearGradient>
+    <linearGradient id="white" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff9db"/></linearGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="16"/></filter>
+    <path id="star" d="M0-14Q1.8-1.8 14 0Q1.8 1.8 0 14Q-1.8 1.8-14 0Q-1.8-1.8 0-14z"/>
+
+    <!-- What is on the invitation's own page too: static/img/christmas/champagne.svg. -->
+    <clipPath id="bowl"><path d="M-25-150C-29-84-22-24-4 6h8C22-24 29-84 25-150z"/></clipPath>
+    <g id="wine"><path d="M-60-104H60V60H-60z" fill="#fcc419"/><path d="M-60-104H60v44H-60z" fill="#ffd43b"/><path d="M-60-109H60v12H-60z" fill="#fff9db"/></g>
+    <g id="glass" stroke="#343a40" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M-16-136C-18-84-14-40-7-14" fill="none" stroke="#fff" stroke-width="5" opacity=".75"/>
+      <path d="M-25-150C-29-84-22-24-4 6h8C22-24 29-84 25-150z" fill="none"/>
+      <path d="M-4 6h8v78c4 9 24 8 26 20h-60c2-12 22-11 26-20z" fill="#f8f9fa"/>
+    </g>
+    <g id="bubbles" fill="#fff9db"><rect x="-3" y="-34" width="6" height="6" rx="3"/><rect x="6" y="-58" width="5" height="5" rx="2.5"/><rect x="-8" y="-66" width="5" height="5" rx="2.5"/><rect x="2" y="-82" width="6" height="6" rx="3"/></g>
+    <g id="glasses">
+      <g transform="translate(-54 0) rotate(13)">
+        <path d="M-25-150C-29-84-22-24-4 6h8C22-24 29-84 25-150z" fill="#fff" opacity=".4"/>
+        <g clip-path="url(#bowl)"><use href="#wine" transform="rotate(-13 0 -96)"/></g>
+        <use href="#bubbles"/><use href="#glass"/>
+      </g>
+      <g transform="translate(54 0) rotate(-13)">
+        <path d="M-25-150C-29-84-22-24-4 6h8C22-24 29-84 25-150z" fill="#fff" opacity=".4"/>
+        <g clip-path="url(#bowl)"><use href="#wine" transform="rotate(13 0 -96)"/></g>
+        <use href="#bubbles" y="-4"/><use href="#glass"/>
+      </g>
+      <path d="M0-182v-26M-28-176l-14-22M28-176l14-22" fill="none" stroke="#fcc419" stroke-width="8" stroke-linecap="round"/>
+    </g>
+    <!-- It has just popped. -->
+    <g id="bottle" stroke="#343a40" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M-17-150h34v44c0 24 29 36 29 74v130c0 9-7 16-16 16h-60c-9 0-16-7-16-16V-32c0-38 29-50 29-74z" fill="#2f9e44"/>
+      <path d="M-34-18c2-22 18-34 23-50v-24" fill="none" stroke="#8ce99a" opacity=".8"/>
+      <path d="M-19-154h38v52c-12 6-26 6-38 0z" fill="#fcc419"/>
+      <path d="M-46 4h92v62h-92z" fill="#fff9db"/>
+      <path d="M0 13l6.5 13.5 14.5 2-10.5 10 2.5 14.5-13-7-13 7 2.5-14.5-10.5-10 14.5-2z" fill="#e03131" stroke="none"/>
+      <path d="M-13-158c-16-6-22-26-8-34-6-16 14-26 21-15 8-13 29-3 22 14 14 8 6 30-9 35z" fill="#fff9db"/>
+      <g transform="translate(6 -4) rotate(9 0 -260)"><path d="M-14-262h28l-4 30h-20z" fill="#ffc078"/><path d="M-19-282h38v20h-38z" fill="#ffd8a8"/></g>
+      <path d="M-48-214l-18-20M50-214l18-20M-54-184h-26M56-184h26" fill="none" stroke="#fcc419" stroke-width="8"/>
+    </g>
+
+    <!-- The wax of the seal, 80 wide, and what is pressed in it. -->
+    <path id="blob" d="M39 5c7-3 12 4 18 5s10 6 10 13 7 11 6 18-7 10-8 17-8 9-14 11-11 6-18 4-13-2-18-8-7-11-9-17-4-12 0-18 3-13 9-16 6-12 14-9 6 2 10 0z"/>
+    <g id="wax">
+      <use href="#blob" y="4" fill="#212529" opacity=".25"/>
+      <use href="#blob" fill="#e03131" stroke="#343a40" stroke-width="4" stroke-linejoin="round"/>
+      <use href="#blob" fill="#c92a2a" transform="translate(40 40) scale(.74) translate(-40 -39)"/>
+      <path d="M16 24c4-6 10-10 18-11" fill="none" stroke="#ff8787" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <path id="spud" d="M10.5 34c-1.2-9.5 5-18 15-19.5 6-.9 9.5 2.6 14.5 2.3 8.5-.5 14.5 5 14.5 13.2 0 9.5-8 16.5-18 17.5-6.5.7-10-1.3-15.5-1.5-6.3-.3-9.8-5.5-10.5-12z"/>
+    <path id="spade" d="M39 21c9 11 17 15 17 24 0 8-8 11-14 6 0 4 2 7 5 9H31c3-2 5-5 5-9-6 5-14 2-14-6 0-9 8-13 17-24z"/>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#felt)"/>
+  <rect width="1200" height="630" fill="url(#dark)"/>
+  <ellipse cx="600" cy="370" rx="560" ry="360" fill="url(#warm)"/>
+  <g fill="#ffe066">
+    <use href="#star" transform="translate(206 262)"/>
+    <use href="#star" transform="translate(226 186) scale(.7)"/>
+    <use href="#star" transform="translate(42 420) scale(.6)"/>
+    <use href="#star" transform="translate(1140 212) scale(1.2)"/>
+    <use href="#star" transform="translate(978 190) scale(.7)"/>
+    <use href="#star" transform="translate(1168 400) scale(.6)"/>
+  </g>
+  <use href="#bottle" transform="translate(152 462) rotate(-17) scale(1.06)"/>
+  <use href="#glasses" transform="translate(1066 456) rotate(5) scale(1.12)"/>
+
+  <g id="open">
+    <g transform="translate(600 366) rotate(-3) translate(-340 -244)">
+      <rect x="6" y="240" width="668" height="420" rx="26" fill="#212529" opacity=".55" filter="url(#soft)"/>
+      <path d="M18 214h644c14 0 17-12 6-21L366 18c-16-10-36-10-52 0L12 193c-11 9-8 21 6 21z" fill="#fcc419" stroke="#343a40" stroke-width="8" stroke-linejoin="round"/>
+      <rect x="4" y="206" width="672" height="460" rx="24" fill="#fab005" stroke="#343a40" stroke-width="8"/>
+      <rect x="24" y="6" width="632" height="460" rx="24" fill="#212529" opacity=".3" filter="url(#soft)"/>
+      <rect x="24" y="0" width="632" height="460" rx="24" fill="url(#white)" stroke="#343a40" stroke-width="8"/>
+      <rect x="40" y="16" width="600" height="430" rx="14" fill="none" stroke="url(#gold)" stroke-width="6"/>
+      <rect x="50" y="26" width="580" height="410" rx="8" fill="none" stroke="url(#gold)" stroke-width="2"/>
+      <g transform="translate(340 312) scale(1.6) translate(-40 -40)">
+        <use href="#wax"/>
+        <use href="#spade" x="1.2" y="2" fill="#a61e4d"/>
+        <use href="#spade" fill="#fa5252"/>
+        <path d="M27 43c1-4 4-7 7-10" fill="none" stroke="#ffc9c9" stroke-width="2.6" stroke-linecap="round"/>
+      </g>
+      <path d="M4 214L312 370c18 10 38 10 56 0L676 214v440H4z" fill="#212529" opacity=".2"/>
+      <path d="M4 222c0-8 6-10 12-7L312 378c18 10 38 10 56 0L664 215c6-3 12-1 12 7v442H4z" fill="url(#paper)" stroke="#343a40" stroke-width="8" stroke-linejoin="round"/>
+      <path d="M22 250L302 394c24 13 52 13 76 0L658 250" fill="none" stroke="url(#gold)" stroke-width="5" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <g id="sealed">
+    <g transform="translate(600 366) rotate(-3) translate(-340 -214)">
+      <rect x="6" y="26" width="668" height="428" rx="26" fill="#212529" opacity=".5" filter="url(#soft)"/>
+      <rect x="4" y="4" width="672" height="428" rx="24" fill="url(#paper)" stroke="#343a40" stroke-width="8"/>
+      <path d="M18 424L262 216M662 424L418 216" fill="none" stroke="#ffe066" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+      <path d="M16 18h648c16 0 18 14 7 23L366 248c-17 12-35 12-52 0L9 41C-2 32 0 18 16 18z" fill="#212529" opacity=".16"/>
+      <path d="M16 4h648c16 0 18 14 7 23L366 234c-17 12-35 12-52 0L9 27C-2 18 0 4 16 4z" fill="url(#white)" stroke="#343a40" stroke-width="8" stroke-linejoin="round"/>
+      <path d="M44 22h592L356 212c-11 7-21 7-32 0z" fill="none" stroke="url(#gold)" stroke-width="5" stroke-linejoin="round"/>
+      <g transform="translate(340 206) scale(1.95) translate(-40 -40)">
+        <use href="#wax"/>
+        <!-- The potato of the logo. -->
+        <g transform="translate(5.5 5.5) scale(1.08) rotate(-12 32 33)">
+          <use href="#spud" x="1" y="2.2" fill="#a61e4d"/>
+          <use href="#spud" fill="#fa5252"/>
+          <path d="M16.5 29c1-5 4.5-8.5 9.5-9.5" fill="none" stroke="#ffc9c9" stroke-width="2.6" stroke-linecap="round"/>
+          <g transform="rotate(12 32 33)" fill="none" stroke="#a61e4d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 26l8 1.5M52 26l-8 1.5M29.5 28.5q2.5-1.5 5 0"/>
+            <path d="M18.5 26h11.5v4.5a4.5 4.5 0 0 1-4.5 4.5h-2.5a4.5 4.5 0 0 1-4.5-4.5zM34 26h11.5v4.5a4.5 4.5 0 0 1-4.5 4.5h-2.5a4.5 4.5 0 0 1-4.5-4.5z" fill="#a61e4d"/>
+            <path d="M27 40.5c3.5 2.4 8 1.8 10.5-1.5"/>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

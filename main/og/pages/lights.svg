@@ -1,0 +1,66 @@
+<!-- The string of lights along the top of a share image (main/og_cards.py): lights.png is
+     this at 1200x180, with nothing behind it. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 180" width="1200" height="180">
+  <style>
+    .r { --glass: #fa5252; --shine: #ffc9c9 }
+    .y { --glass: #fcc419; --shine: #fff3bf }
+    .b { --glass: #339af0; --shine: #d0ebff }
+    .g { --glass: #51cf66; --shine: #d3f9d8 }
+    .o { --glass: #ff922b; --shine: #ffe8cc }
+    .p { --glass: #f06595; --shine: #ffdeeb }
+  </style>
+  <defs>
+    <filter id="glow" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="6"/></filter>
+    <g id="bulb">
+      <path d="M-9 0C-15 11-10 24 0 32C10 24 15 11 9 0z" style="fill: var(--glass)" opacity=".75" filter="url(#glow)"/>
+      <path d="M-5 5C-8 12-5 19 0 24C5 19 8 12 5 5z" style="fill: var(--glass)"/>
+      <path d="M-1.8 8.5C-3.2 12-2.6 16-.4 19" style="stroke: var(--shine)" fill="none" stroke-width="2.6" stroke-linecap="round"/>
+      <rect x="-3.8" y="-2" width="7.6" height="7.6" rx="1.8" fill="#212529"/>
+    </g>
+    <g id="small"><use href="#bulb" transform="scale(1.15)"/></g>
+    <g id="big"><use href="#bulb" transform="scale(2.05)"/></g>
+  </defs>
+  <g>
+    <path d="M-90 96Q120 155 330 30M330 30Q600 122 870 30M870 30Q1080 155 1290 96" fill="none" stroke="#212529" stroke-width="3"/>
+    <use class="o" href="#small" transform="translate(15 114) rotate(2)"/>
+    <use class="p" href="#small" transform="translate(85 113) rotate(-3)"/>
+    <use class="r" href="#small" transform="translate(155 102) rotate(-8)"/>
+    <use class="y" href="#small" transform="translate(225 81) rotate(-12)"/>
+    <use class="b" href="#small" transform="translate(295 50) rotate(-17)"/>
+    <use class="g" href="#small" transform="translate(369 42) rotate(10)"/>
+    <use class="o" href="#small" transform="translate(446 61) rotate(7)"/>
+    <use class="p" href="#small" transform="translate(523 72) rotate(3)"/>
+    <use class="r" href="#small" transform="translate(600 76) rotate(0)"/>
+    <use class="y" href="#small" transform="translate(677 72) rotate(-3)"/>
+    <use class="b" href="#small" transform="translate(754 61) rotate(-7)"/>
+    <use class="g" href="#small" transform="translate(831 42) rotate(-10)"/>
+    <use class="o" href="#small" transform="translate(905 50) rotate(17)"/>
+    <use class="p" href="#small" transform="translate(975 81) rotate(12)"/>
+    <use class="r" href="#small" transform="translate(1045 102) rotate(8)"/>
+    <use class="y" href="#small" transform="translate(1115 113) rotate(3)"/>
+    <use class="b" href="#small" transform="translate(1185 114) rotate(-2)"/>
+  </g>
+  <g>
+    <path d="M-40 -6Q87 79 214 4M214 4Q342 77 470 -10M470 -10Q601 75 732 0M732 0Q859 75 986 -10M986 -10Q1113 77 1240 4" fill="none" stroke="#212529" stroke-width="5"/>
+    <use class="r" href="#big" transform="translate(-8 13) rotate(16)"/>
+    <use class="y" href="#big" transform="translate(55 35) rotate(7)"/>
+    <use class="b" href="#big" transform="translate(119 38) rotate(-4)"/>
+    <use class="g" href="#big" transform="translate(182 20) rotate(-14)"/>
+    <use class="o" href="#big" transform="translate(246 20) rotate(13)"/>
+    <use class="p" href="#big" transform="translate(310 36) rotate(3)"/>
+    <use class="r" href="#big" transform="translate(374 33) rotate(-7)"/>
+    <use class="y" href="#big" transform="translate(438 9) rotate(-17)"/>
+    <use class="b" href="#big" transform="translate(503 9) rotate(16)"/>
+    <use class="g" href="#big" transform="translate(568 31) rotate(6)"/>
+    <use class="o" href="#big" transform="translate(634 34) rotate(-4)"/>
+    <use class="p" href="#big" transform="translate(699 16) rotate(-14)"/>
+    <use class="r" href="#big" transform="translate(764 16) rotate(14)"/>
+    <use class="y" href="#big" transform="translate(827 34) rotate(4)"/>
+    <use class="b" href="#big" transform="translate(891 31) rotate(-7)"/>
+    <use class="g" href="#big" transform="translate(954 9) rotate(-16)"/>
+    <use class="o" href="#big" transform="translate(1018 9) rotate(17)"/>
+    <use class="p" href="#big" transform="translate(1081 33) rotate(7)"/>
+    <use class="r" href="#big" transform="translate(1145 36) rotate(-4)"/>
+    <use class="y" href="#big" transform="translate(1208 20) rotate(-14)"/>
+  </g>
+</svg>

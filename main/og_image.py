@@ -32,10 +32,17 @@ LINE = (255, 255, 255, 34)
 PAD = 80
 
 
+# hand: for what is written by hand.
+FONTS = {
+  'bold': 'Inter-ExtraBold.ttf',
+  'medium': 'Inter-Medium.ttf',
+  'hand': 'Mansalva-Regular.ttf',
+}
+
+
 @functools.cache
 def _font(weight, size):
-  name = 'Inter-ExtraBold.ttf' if weight == 'bold' else 'Inter-Medium.ttf'
-  return ImageFont.truetype(os.path.join(ASSETS, name), size)
+  return ImageFont.truetype(os.path.join(ASSETS, FONTS[weight]), size)
 
 
 @functools.cache

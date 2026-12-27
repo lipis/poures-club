@@ -17634,10 +17634,10 @@ class AppTest(unittest.TestCase):
         response = self.client.get(picture)
       self.assertEqual(response.mimetype, 'image/jpeg')
       self.assertIn('private', response.headers['Cache-Control'])
-      name, *_words, on, _brand = card.call_args.args
+      name, *_words, on = card.call_args.args
       self.assertEqual((name, on), ('Η Πρωτοχρονιάτικη Πόκα 2026', lights))
 
-    # Whoever is asked gets the one of the site, and so does a chat with their link.
+    # Whoever is asked gets the one of the site: theirs would give the link away.
     self.act(url, do='guest', user=str(self.bob.key.id()))
     self.send_news(night_db)
     self.login(self.bob)
@@ -17646,8 +17646,18 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get(picture).status_code, 404)
     self.client.get('/signout/')
     self.assertEqual(self.client.get(picture).status_code, 404)
+    # A chat with the link shows its envelope, and that says nothing else.
     link = '/invitation/%s/' % night_db.token
-    self.assertEqual(shown(self.client.get(link).location), '/og/page/default.png')
+    self.assertEqual(shown(link), link + 'card.jpg')
+    draw = mock.patch.object(
+      og_cards, 'sealed_card', autospec=True, side_effect=og_cards.sealed_card
+    )
+    with self.on_day(date(2026, 12, 30)), draw as card:
+      response = self.client.get(link + 'card.jpg')
+    self.assertEqual(response.mimetype, 'image/jpeg')
+    self.assertIn('private', response.headers['Cache-Control'])
+    self.assertEqual(card.call_args.args, ('Έχεις πρόσκληση', 'Για τα μάτια σου μόνο', True))
+    self.assertEqual(self.client.get('/invitation/nope/card.jpg').status_code, 404)
     # The others have the one of all the nights.
     other_db = self.new_night(self.alice)
     self.assertEqual(shown('/poker/%s/' % other_db.ref), '/og/page/poker-night-page.png')
@@ -17700,15 +17710,22 @@ class AppTest(unittest.TestCase):
       self.login(user_db)
       self.assertEqual(self.client.get(link).status_code, 404)
     # Not signed in yet: the link asks who it is, and says nothing of poker, in
-    # its preview on WhatsApp neither.
+    # its preview on WhatsApp neither. It looks like the sign-in page always does,
+    # without the lights of the poker ones.
     self.client.get('/signout/')
     self.assertEqual(self.client.get('/invitation/nope/').status_code, 404)
-    response = self.client.get(link)
-    self.assertEqual(response.headers['Location'], '/signin/?next=/invitation/%s/' % night_db.token)
-    page = self.client.get(response.headers['Location']).get_data(as_text=True)
-    self.assertIn('/og/page/default.png', page)
-    self.assertNotIn('Πόκα', page)
-    self.assertNotIn('/poker/', page)
+    with self.on_day(date(2026, 12, 30)):
+      response = self.client.get(link)
+      self.assertIn('class="xmas"', self.client.get('/clubs/poker/').get_data(as_text=True))
+    self.assertEqual(response.status_code, 200)
+    self.assertIn('no-store', response.headers['Cache-Control'])
+    self.assertIn('noindex', response.headers['X-Robots-Tag'])
+    page = response.get_data(as_text=True)
+    self.assertIn('<h1>Είσοδος</h1>', page)
+    self.assertIn('og:title" content="Έχεις πρόσκληση"', page)
+    self.assertIn('og:url" content="%s"' % link, page)
+    for word in ('Πρωτοχρον', 'Πόκα', 'πόκερ', '/poker/', 'class="xmas"'):
+      self.assertNotIn(word, page)
     # Either button there, the page's own or the header's, goes on to it.
     ways = re.findall(r'href="(/signin/gae/[^"]*)"', page)
     self.assertEqual([way.split('next=')[-1] for way in ways], [link, link])
@@ -17781,7 +17798,11 @@ class AppTest(unittest.TestCase):
     self.client.get('/signout/')
     link = '/invitation/%s/' % night_db.token
     self.assertEqual(self.client.get(link).headers['Location'], url)
+    # Nothing to hide any more: a chat shows the night's own picture.
+    self.assertEqual(self.client.get(link + 'card.jpg').status_code, 404)
+    self.assertEqual(self.client.get(url + 'link.jpg').mimetype, 'image/jpeg')
     page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('og:image" content="http://localhost%slink.jpg"' % url, page)
     self.assertNotIn('+30', page)  # the money stays in the club
     self.assertIn(name, self.client.get('/clubs/poker/').get_data(as_text=True))
 
