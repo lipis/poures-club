@@ -18,6 +18,7 @@ class Summit(model.Base):
   year_end = ndb.IntegerProperty()  # one entry for several years
   ongoing = ndb.BooleanProperty(default=False)  # "since" its year
   founding = ndb.BooleanProperty(default=False)  # where the Poures Club was established
+  days = ndb.StringProperty(repeated=True)  # each time it was held (summits.days)
   # Not one of the summits: only for who was there (control/summit.py).
   apart = ndb.BooleanProperty(default=False)
   user_key = ndb.KeyProperty(kind=model.User)  # who added it; none for the first ones

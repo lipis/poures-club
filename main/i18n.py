@@ -2127,6 +2127,8 @@ EN = {
   'Όποιος μπει εδώ βλέπει όλα τα summit.': 'Whoever you add sees all the summits.',
   'Τη σελίδα τη βλέπει μόνο όποιος μπει εδώ.': 'Only whoever you add sees this page.',
   'Τις βλέπουν, τις βάζουν και τις βγάζουν μόνο όσοι ήταν εκεί.': 'Only whoever was there sees, adds and removes them.',
+  'Οι μέρες': 'The days',
+  'Ανεβαίνει': 'Uploading',
   'Μπήκες κι εσύ.': 'You’re in too.',
   'Μέσα: {names}.': 'In: {names}.',
   'Μπήκες κι εσύ στο summit.': 'You’re in the summit too.',

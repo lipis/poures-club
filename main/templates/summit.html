@@ -39,12 +39,46 @@
   {%- endif -%}
 # endmacro
 
+## Photos from Google Photos, or `cover`, the big one. After Google's permission
+## the button opens the page to pick in.
+# macro google_form(cover)
+  # set picking = google_picking(row.id, cover)
+  <form class="summit-upload" method="POST" action="{{url_for('summit_google_add', ref=row.id) if picking else url_for('summit_google', ref=row.id)}}" hx-boost="false" {{'data-summit-google' if picking}}>
+    {{form.csrf_token}}
+    # if picking
+      <a class="btn btn-success" href="{{picking.uri}}" target="_blank" rel="noopener">
+        <span class="bi bi-google"></span> <span data-summit-label data-busy="{{_('Ανεβαίνουν')}}">{{_('Διάλεξε στο Google Photos')}}</span>
+      </a>
+    # else
+      # if cover
+        <input type="hidden" name="cover" value="1">
+      # endif
+      <button class="btn btn-default"><span class="bi bi-google"></span> Google Photos</button>
+    # endif
+  </form>
+# endmacro
+
 # block content
   # set db = row.db
   <div class="row history-page summits">
     <div class="col-xs-12">
       <header class="summit-hero {{'summit-hero-photo' if db.cover}}">
         {{cards.picture(row, 'full')}}
+        # if can_cover
+          <div class="summit-hero-tools">
+            <form class="summit-upload" method="POST" action="{{url_for('summit_photo_add', ref=row.id)}}" enctype="multipart/form-data" hx-boost="false" data-summit-upload>
+              {{form.csrf_token}}
+              <input type="hidden" name="cover" value="1">
+              <label class="btn">
+                <span class="bi bi-image"></span> <span data-summit-label data-busy="{{_('Ανεβαίνει')}}" data-failed="{{_('Δεν έγινε. Δοκίμασε ξανά.')}}">{{_('Άλλαξε φωτογραφία')}}</span>
+                <input type="file" name="photos" accept="image/jpeg,image/png,image/webp" class="sr-only">
+              </label>
+            </form>
+            # if config.CONFIG_DB.has_google
+              {{google_form(True)}}
+            # endif
+          </div>
+        # endif
         <div class="summit-hero-text">
           # if not db.apart
             <a class="summit-back" href="{{url_for('summit_list')}}"><span class="bi bi-chevron-left"></span> Summits</a>
@@ -106,6 +140,21 @@
         # endif
       </section>
 
+      # if row.days
+        <section class="story-card" id="days">
+          <h2>{{_('Οι μέρες')}}</h2>
+          <ol class="summit-days">
+            # for one in row.days
+              <li>
+                <span class="fi {{'fi-' ~ one.country if one.country}}" aria-hidden="true"></span>
+                <b>{{one.name}}</b>
+                <small>{{day_name(one.day, True)}}</small>
+              </li>
+            # endfor
+          </ol>
+        </section>
+      # endif
+
       <section class="story-card" id="photos">
         <h2>{{_('Φωτογραφίες')}}</h2>
         <p class="muted">{{_('Τις βλέπουν, τις βάζουν και τις βγάζουν μόνο όσοι ήταν εκεί.') if db.apart else _('Τις βλέπουν, τις βάζουν και τις βγάζουν όσοι έχουν πάει έστω σε ένα summit.')}}</p>
@@ -120,17 +169,7 @@
             <noscript><button class="btn btn-default">{{_('Αποθήκευση')}}</button></noscript>
           </form>
           # if config.CONFIG_DB.has_google
-            # set picking = google_picking(row.id)
-            <form class="summit-upload" method="POST" action="{{url_for('summit_google_add', ref=row.id) if picking else url_for('summit_google', ref=row.id)}}" hx-boost="false" {{'data-summit-google' if picking}}>
-              {{form.csrf_token}}
-              # if picking
-                <a class="btn btn-success" href="{{picking.uri}}" target="_blank" rel="noopener">
-                  <span class="bi bi-google"></span> <span data-summit-label data-busy="{{_('Ανεβαίνουν')}}">{{_('Διάλεξε στο Google Photos')}}</span>
-                </a>
-              # else
-                <button class="btn btn-default"><span class="bi bi-google"></span> Google Photos</button>
-              # endif
-            </form>
+            {{google_form(False)}}
           # endif
           </div>
         # endif

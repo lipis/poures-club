@@ -25,14 +25,16 @@ import photo
 
 from main import app
 from .summit import (
-  MOST_PHOTOS,
   SummitTapForm,
   can_open,
   get_summit,
   photos_of,
   readers_only,
+  room_for,
   save_photo,
+  set_cover,
   summit_url,
+  wants_cover,
 )
 
 PICKING = 'google_photos'
@@ -68,7 +70,7 @@ def summit_google(ref):
   if not config.CONFIG_DB.has_google:
     flask.abort(404)
   state = generate_token()
-  flask.session[ASKED] = {'state': state, 'ref': ref}
+  flask.session[ASKED] = {'state': state, 'ref': ref, 'cover': wants_cover()}
   try:
     return google_photos_app.authorize_redirect(
       flask.url_for('google_authorized', _external=True), state=state
@@ -88,7 +90,8 @@ def summit_google_back():
   summit_db = get_summit(ref)
   if not can_open(auth.current_user_db(), summit_db):
     flask.abort(404)
-  room = MOST_PHOTOS - len(photos_of(summit_db))
+  cover = asked.get('cover', False)
+  room = room_for(summit_db, cover)
   if room < 1:
     return flask.redirect(summit_url(ref))
   try:
@@ -100,12 +103,13 @@ def summit_google_back():
   flask.session[PICKING] = {
     'user': auth.current_user_id(),
     'ref': ref,
+    'cover': cover,
     'token': token['access_token'],
     'id': session_id,
     'uri': uri,
     'until': int(time.time()) + min(int(token.get('expires_in') or 3600), 3600) - 60,
   }
-  return flask.redirect(summit_url(ref))
+  return flask.redirect(flask.url_for('summit_view', ref=ref) if cover else summit_url(ref))
 
 
 @app.route('/summits/<ref>/google/add/', methods=['POST'])
@@ -128,7 +132,11 @@ def summit_google_add(ref):
     return flask.jsonify(error=True)
   failed = 0
   if n < len(items):
-    failed = int(not add_picked(summit_db, now['token'], items[n]))
+    cover = now.get('cover', False)
+    photo_id = add_picked(summit_db, now['token'], items[n], room_for(summit_db, cover))
+    failed = int(not photo_id)
+    if photo_id and cover:
+      set_cover(summit_db, photo_id)
   if failed:
     flask.session[PICKING] = now = {**now, 'failed': now.get('failed', 0) + 1}
   if n + 1 >= len(items):
@@ -139,16 +147,16 @@ def summit_google_add(ref):
   return flask.jsonify(total=len(items))
 
 
-def add_picked(summit_db, token, item):
-  """False when it can't be added. One that is here already, from another tap
-  or another day, isn't added twice."""
-  photo_dbs = photos_of(summit_db)
-  if any(db.google_id == item['id'] for db in photo_dbs):
-    return True
-  if len(photo_dbs) >= MOST_PHOTOS:
-    return False
+def add_picked(summit_db, token, item, room):
+  """The id of its photo, or None when it can't be added. One that is here
+  already, from another tap or another day, isn't added twice."""
+  for photo_db in photos_of(summit_db):
+    if photo_db.google_id == item['id']:
+      return photo_db.key.id()
+  if room < 1:
+    return None
   try:
-    save_photo(
+    return save_photo(
       summit_db,
       google_photos.download(token, item),
       google_photos.taken(token, item, summit_db.lon),
@@ -156,8 +164,13 @@ def add_picked(summit_db, token, item):
     )
   except google_photos.GooglePhotosError, photo.PhotoError, KeyError:
     logging.exception('google photos')
-    return False
-  return True
+    return None
 
 
-app.jinja_env.globals['google_picking'] = picking
+def picking_for(ref, cover):
+  """The button to pick is where they asked: on the big photo or at the photos."""
+  now = picking(ref)
+  return now if now and now.get('cover', False) == cover else None
+
+
+app.jinja_env.globals['google_picking'] = picking_for

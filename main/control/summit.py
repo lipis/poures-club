@@ -109,6 +109,7 @@ def show(summit_db, user_dbs=None):
     'when': summits.when(summit_db, _),
     'people': people([by_key.get(key) for key in summit_db.user_keys]),
     'tagline': summit_db.tagline or '',
+    'days': summits.days(summit_db.days),
   }
 
 
@@ -257,6 +258,10 @@ class SummitTapForm(flask_wtf.FlaskForm):
     csrf_time_limit = 7 * 24 * 60 * 60  # seconds
 
 
+def day_lines(text):
+  return [line.strip() for line in (text or '').splitlines() if line.strip()]
+
+
 class SummitForm(flask_wtf.FlaskForm):
   name = wtforms.StringField(
     'Name',
@@ -284,6 +289,14 @@ class SummitForm(flask_wtf.FlaskForm):
     [wtforms.validators.Optional(), wtforms.validators.Length(max=80)],
     filters=[util.strip_filter],
   )
+
+  days = wtforms.TextAreaField('Days', [wtforms.validators.Optional()])
+
+  def validate_days(self, field):
+    try:
+      summits.days(day_lines(field.data))
+    except ValueError as error:
+      raise wtforms.validators.ValidationError('Not a date and a name: %s' % error) from None
 
   def validate_lat(self, field):
     if self.lon.data is None:
@@ -335,6 +348,7 @@ TEXTS = (
 
 def form_data(summit_db):
   data = {field: getattr(summit_db, field) for field in TEXTS}
+  data['days'] = '\n'.join(summit_db.days)
   data['user_keys'] = [key.id() for key in summit_db.user_keys]
   return data
 
@@ -352,6 +366,7 @@ def summit_form(summit_db=None):
       )
     for field in TEXTS:
       setattr(summit_db, field, form[field].data)
+    summit_db.days = day_lines(form.days.data)
     summit_db.country = form.country.data or ''
     summit_db.period = form.period.data or ''
     known = {db.key for db in user_dbs}
@@ -451,6 +466,27 @@ def save_photo(summit_db, raw, taken, google_id=None):
     taken_hour=taken[1],
     google_id=google_id,
   ).put()
+  return photo_id
+
+
+def wants_cover():
+  """The buttons on the big photo send one to be the cover. Only the admins
+  have them, as with the star on a photo."""
+  if not flask.request.form.get('cover'):
+    return False
+  if not auth.current_user_db().admin:
+    flask.abort(403)
+  return True
+
+
+def room_for(summit_db, cover):
+  """How many more photos fit. A new cover always does."""
+  return 1 if cover else MOST_PHOTOS - len(photos_of(summit_db))
+
+
+def set_cover(summit_db, photo_id):
+  summit_db.cover = photo_id
+  summit_db.put()
 
 
 @app.route('/summits/<ref>/photos/', methods=['POST'])
@@ -460,11 +496,11 @@ def summit_photo_add(ref):
   on the phone, which loses when each was taken, so the start of the file as it
   was comes along in `heads`; without it the form sends the files as they are."""
   summit_db = get_summit(ref)
-  auth.current_user_db()
   if not SummitTapForm().validate_on_submit():
     flask.abort(400)
+  cover = wants_cover()
   added, failed = 0, 0
-  room = MOST_PHOTOS - len(photos_of(summit_db))
+  room = room_for(summit_db, cover)
   heads = flask.request.files.getlist('heads')
   for i, upload in enumerate(flask.request.files.getlist('photos')):
     if not upload.filename:
@@ -478,16 +514,18 @@ def summit_photo_add(ref):
     else:
       taken = photo.taken(raw, upload.filename)
     try:
-      save_photo(summit_db, raw, taken)
+      photo_id = save_photo(summit_db, raw, taken)
     except photo.PhotoError:
       failed += 1
       continue
     added += 1
+    if cover:
+      set_cover(summit_db, photo_id)
   if flask.request.headers.get('X-Photo-Upload'):
     return flask.jsonify(added=added, failed=failed)
   if failed:
     flask.flash(_('Κάποιες φωτογραφίες δεν μπήκαν. Δοκίμασε JPG ή PNG.'), category='danger')
-  return flask.redirect(summit_url(ref))
+  return flask.redirect(flask.url_for('summit_view', ref=ref) if cover else summit_url(ref))
 
 
 def get_photo(ref, photo_id):

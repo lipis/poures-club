@@ -14534,6 +14534,14 @@ class AppTest(unittest.TestCase):
     self.client.post('/admin/summits/new/', data=data)
     race = model.Summit.get_by_id('race-2021')
     self.assertTrue(race.apart)
+    # Each time it was held.
+    where = '/admin/summits/race-2021/'
+    wrong = self.client.post(where, data=dict(data, days='yesterday Rome'))
+    self.assertIn('Not a date and a name: yesterday Rome', wrong.get_data(as_text=True))
+    self.client.post(where, data=dict(data, days='2022-05-01 pt Porto\r\n\r\n2021-10-17 it Rome'))
+    self.assertIn('2022-05-01 pt Porto', self.client.get(where).get_data(as_text=True))
+    held = self.client.get('/summits/race-2021/').get_data(as_text=True)
+    self.assertLess(held.index('17 Οκτωβρίου 2021'), held.index('1 Μαΐου 2022'))
     photo_db = model.SummitPhoto(summit='race-2021')
     photo_db.put()
     model.SummitImage(id='%d-thumb' % photo_db.key.id(), data=b'jpeg').put()
@@ -14726,6 +14734,7 @@ class AppTest(unittest.TestCase):
 
   def test_summit_photos_and_covers_are_for_whoever_has_been_to_one(self):
     import io
+    from unittest import mock
     from PIL import Image
 
     self.add_summits()
@@ -14785,6 +14794,31 @@ class AppTest(unittest.TestCase):
     self.client.post(path + 'delete/')
     self.assertIsNone(model.Summit.get_by_id('madrid').cover)
     self.assertEqual(model.SummitImage.query().count(), 2)
+    # From the big photo: up and on it at once, even with no room for more.
+    with mock.patch.object(sys.modules['control.summit'], 'MOST_PHOTOS', 0):
+      for cover, added in (('', 0), ('1', 1)):
+        data = {'photos': [(io_bytes(raw), 'd.jpg')], 'cover': cover}
+        answer = self.client.post(
+          '/summits/madrid/photos/', data=data, headers={'X-Photo-Upload': '1'}
+        ).get_json()
+        self.assertEqual(answer['added'], added)
+    cover = model.Summit.get_by_id('madrid').cover
+    self.assertEqual(model.SummitPhoto.get_by_id(cover).summit, 'madrid')
+    # Only for an admin: whoever was there adds photos, and has no such button.
+    self.assertIn('summit-hero-tools', self.client.get('/summits/madrid/').get_data(as_text=True))
+    summit_db = model.Summit.get_by_id('madrid')
+    summit_db.user_keys = [self.bob.key]
+    summit_db.put()
+    self.login(self.bob)
+    page = self.client.get('/summits/madrid/').get_data(as_text=True)
+    self.assertNotIn('summit-hero-tools', page)
+    data = {'photos': [(io_bytes(raw), 'e.jpg')], 'cover': '1'}
+    self.assertEqual(self.client.post('/summits/madrid/photos/', data=data).status_code, 403)
+    self.assertEqual(
+      self.client.post('/summits/madrid/google/', data={'cover': '1'}).status_code, 404
+    )  # no Google client here
+    self.login(self.admin)
+    self.client.post(path.replace(str(first.key.id()), str(cover)) + 'delete/')
     self.client.post('/admin/summits/madrid/delete/')
     self.assertIsNone(model.Summit.get_by_id('madrid'))
     self.assertEqual(model.SummitImage.query().count(), 0)
@@ -14958,8 +14992,8 @@ class AppTest(unittest.TestCase):
     def add(n):
       return self.client.post(page + 'google/add/', data={'n': n}).get_json()
 
-    def pick():
-      where = self.client.post(page + 'google/').headers['Location']
+    def pick(**data):
+      where = self.client.post(page + 'google/', data=data).headers['Location']
       asked = parse_qs(urlsplit(where).query)
       # Only the photos, and back to the address that sign-in has.
       self.assertEqual(asked['scope'], [google_photos.SCOPE])
@@ -14998,6 +15032,18 @@ class AppTest(unittest.TestCase):
       # Picked again they aren't doubled.
       pick()
       add(0)
+      self.assertEqual(model.SummitPhoto.query().count(), 2)
+      self.assertIsNone(model.Summit.get_by_id('camp-2014').cover)
+      # From the big photo, one that is here already goes on it.
+      items[:] = [item('plain')]
+      done.clear()
+      self.assertTrue(pick(cover='1').endswith(page))
+      self.assertIn('data-summit-google', html().split('id="photos"')[0])
+      self.assertNotIn('data-summit-google', html().split('id="photos"')[1])
+      done.append(True)
+      self.assertEqual(add(0), {'total': 1})
+      plain_id = photo_dbs['plain'].key.id()
+      self.assertEqual(model.Summit.get_by_id('camp-2014').cover, plain_id)
       self.assertEqual(model.SummitPhoto.query().count(), 2)
       # Somebody else in the same browser starts from the beginning.
       summit_db = model.Summit.get_by_id('porto')

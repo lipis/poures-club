@@ -177,6 +177,28 @@ COUNTRIES = [
 
 
 ###############################################################################
+# The days: one that goes on over the years can say each time it was held, a line
+# for each: the date, maybe a country, and a name. "2021-10-17 it Rome".
+###############################################################################
+def days(lines):
+  """[{'day', 'country', 'name'}], first day first. ValueError with the line
+  that isn't right."""
+  rows = []
+  for line in lines:
+    day, _, name = line.strip().partition(' ')
+    country, _, rest = name.strip().partition(' ')
+    if country not in dict(COUNTRIES):
+      country, rest = '', name
+    try:
+      rows.append({'day': date.fromisoformat(day), 'country': country, 'name': rest.strip()})
+    except ValueError:
+      raise ValueError(line.strip()) from None
+    if not rest.strip():
+      raise ValueError(line.strip())
+  return sorted(rows, key=lambda row: row['day'])
+
+
+###############################################################################
 # The map: static/img/summits/europe.svg, cropped to where the pins are.
 ###############################################################################
 # The edges of the drawing, in degrees. bin/summits_map.mjs draws it with the
