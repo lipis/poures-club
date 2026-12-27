@@ -54,8 +54,9 @@ Any player can bet with any other, always for the same thing: a dinner for two
 in town, for close to 100 € and never more. Whoever loses pays.
 
 1. **The offer.** How many more sets each has to win against the other, and
-   where they eat: three kinds of food, three restaurants for each. The site
-   starts with numbers that are even for the two.
+   where they eat: four kinds of food, three restaurants for each. The site
+   starts with numbers that are even for the two. A meat dinner has a rule of its
+   own: whoever loses also cuts the first bite for the winner.
 2. **The answer.** Yes, another offer, or Κότα (chicken), which everybody sees
    for a week. An offer that nobody answers goes away after a week.
 3. **It's on** once the Tennis captain or an admin sets it. When one of the two
