@@ -5,7 +5,8 @@ spectator, but only one for each") and the reminder for a player who forgot thei
    Google Photos. Another one takes the place of their one before. There is no deadline:
    the old matches can have theirs too.
 2. Nobody checks who was there: a member of the club who says so may add one. Somebody who
-   only signed in may not (User.is_club_member).
+   only signed in may not (User.is_club_member), unless the match was live and they watched
+   it (live_store.watched).
 3. Everybody who sees the match sees them: as Polaroids on its page, the two players'
    first, and small next to the score in the lists.
 4. Until their own is there, each of the two has a dark Polaroid on the match's page and,
@@ -22,6 +23,7 @@ import uuid
 from google.appengine.api import memcache
 from google.appengine.ext import ndb
 
+import live_store
 import match_cache
 import model
 import slam_store
@@ -43,7 +45,15 @@ def played(match_db, user_key):
 
 def may_add(match_db, user_db):
   """Whether they may have a photo there, the first or another in its place."""
-  return bool(match_db and user_db and (played(match_db, user_db.key) or user_db.is_club_member()))
+  return bool(
+    match_db
+    and user_db
+    and (
+      played(match_db, user_db.key)
+      or user_db.is_club_member()
+      or live_store.watched(match_db, user_db)
+    )
+  )
 
 
 def may_delete(photo_db, user_db):

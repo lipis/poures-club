@@ -486,6 +486,37 @@ html {
   }
 }
 
+/* While a tennis match is on (tune-in.css) it is the news of the day: What's new and */
+/* the app wait, and what is only a name makes room for the score. */
+.topbar:has(.tune-in-box) {
+  .topbar-nav {
+    flex-shrink: 0;
+  }
+  :is(.whats-new-chip, .install-chip, .count-chip) {
+    display: none;
+  }
+  &:has(.sign-ups-badge, .night-chip, .meeting-sign) :is(.topbar-brand-name, .account-name) {
+    display: none;
+  }
+  @media (max-width: 1199px) {
+    :is(.topbar-brand-name, .account-name, .sign-ups-badge, .night-chip time) {
+      display: none;
+    }
+  }
+  @media (--tablet-down) {
+    .push-bell {
+      display: none;
+    }
+    .topbar-signin {
+      gap: 0;
+      font-size: 0;
+      .bi {
+        font-size: 17px;
+      }
+    }
+  }
+}
+
 .topbar-signin {
   display: flex;
   align-items: center;

@@ -154,6 +154,12 @@ a.is-waiting:hover .team-tile {
     box-shadow: 0 0 0 1.5px var(--oc-white);
     line-height: 15px;
   }
+  /* In the stand of a live match, right now. */
+  .is-here img {
+    box-shadow:
+      0 0 0 2px var(--oc-white),
+      0 0 0 4px var(--oc-red-6);
+  }
   + .h2h-label,
   .h2h-label + & {
     align-self: center;

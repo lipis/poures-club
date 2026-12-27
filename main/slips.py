@@ -12,7 +12,8 @@ make bets only on bets"). The bets, the ones that two people play, are in bets.p
    when the first one said it. Every match of the two moves the chances, so what nobody
    has taken before their next one goes away.
 3. The bet decides, whenever it is over. If the two were on court already when somebody got
-   in, that somebody may have known more than the site, and the slip doesn't count.
+   in, that somebody may have known more than the site, and the slip doesn't count. While
+   they are on court with the score live (live_store.py), nobody can.
 4. No money goes through the site. Whoever lost treats the other to that much of their
    next dinner, and the other says when they have had it.
 5. Whoever is behind can always have a comeback, on any bet that is on, and the other can't
@@ -279,9 +280,21 @@ def busy(all_slips, user_db):
 Side = collections.namedtuple('Side', 'bet player other euros against can')
 
 
+def on_court(player_dbs):
+  """Whether these two are playing right now, where everybody sees the score."""
+  import live_store  # which needs club_notify, which needs this
+
+  return bool(live_store.of_players([player_db.key for player_db in player_dbs]))
+
+
 def takes_money(bet):
-  """Whether it's on, between two that the Elo knows something about."""
-  return bet.stage == 'on' and all(can_be_picked(player_db) for player_db in bet.players)
+  """Whether it's on, between two that the Elo knows something about, and they aren't on
+  court right now."""
+  return (
+    bet.stage == 'on'
+    and all(can_be_picked(player_db) for player_db in bet.players)
+    and not on_court(bet.players)
+  )
 
 
 def _side(all_slips, me_db, bet, n, cost):

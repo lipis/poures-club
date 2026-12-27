@@ -36,9 +36,9 @@ few members, put them in Tennis and log some matches. Your data is in
     bin/             scripts you run by hand
 
 Every feature starts with a comment on top of its file that says how it works
-and why. Read that first: `rating.py`, `slams.py`, `slam_race.py`, `bets.py`,
-`slips.py`, `poker.py`, `poker_tour.py`, `clubs.py`, `invites.py`, `teams.py`,
-`push.py`.
+and why. Read that first: `rating.py`, `live_score.py`, `slams.py`, `slam_race.py`,
+`bets.py`, `slips.py`, `poker.py`, `poker_tour.py`, `clubs.py`, `invites.py`,
+`teams.py`, `push.py`.
 
 ## The data model
 
@@ -104,10 +104,17 @@ anything that needs a manual step in the Google Cloud console.
   the share pictures and What's new don't give it away.
 - **A share picture has the same door as its page**, and with it goes
   `jpg(..., private=True)`, so that nothing on the way keeps it. They are drawn in
-  `og_image.py` and `og_cards.py`, 1200x630 and under 600 KB, or WhatsApp shows
-  nothing.
+  `og_image.py`, `og_cards.py` and `og_live.py`, 1200x630 and under 600 KB, or
+  WhatsApp shows nothing.
+- **A chat keeps the first picture of a link that it gets.** So nothing goes on it that
+  changes by the minute, such as a live score. That is for a story: `live_story.py`.
+- **A page that covers the header**, as the slides of the tour do, includes
+  `bit/tune_in_slot.html` itself: a live match shows on every page.
 - **Taps can arrive twice.** Every poker button carries `poker.mark()`, and one at the
   dinner of a bet says how many there should be, not one more; keep it.
+- **So can the taps of a live match, and from two phones.** Each says which score it saw
+  (`seen`) and has a mark of its own (`live_store.tap()`). Nothing about the score is
+  saved but the taps: `live_score.replay()` works out the rest.
 - **A changed rule on the poker rules page** adds one to `rule_changes.EDITION`.
   The rules of a member's own place are another thing: `house_rules.py`.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.

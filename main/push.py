@@ -577,20 +577,28 @@ def queue_club_match(match_db):
   deferred.defer(club_match, match_db.key, _countdown=club_notify.MATCH_DELAY)
 
 
+def fans_of(player_keys, but=()):
+  """Who hears about a match of these two, besides them: every active member with a
+  device on, and whoever is in the team of one of them. but: the keys of whoever knows."""
+  import teams
+
+  keys = on_keys() - {*player_keys, *but}
+  fans = [user_db for user_db in ndb.get_multi(list(keys)) if user_db and user_db.active]
+  if any(user_db.outsider for user_db in fans):
+    theirs = teams.keys_of(player_keys)
+    fans = [user_db for user_db in fans if not user_db.outsider or user_db.key in theirs]
+  return fans
+
+
 def club_match(match_key):
   import club_notify
-  import teams
 
   club_notify.ensure_config()
   _ = i18n.gettext
   match_db = match_key.get()
   if not match_db:
     return
-  player_keys = {match_db.player1_key, match_db.player2_key}
-  fans = [u for u in ndb.get_multi(list(on_keys() - player_keys)) if u and u.active]
-  if any(user_db.outsider for user_db in fans):
-    theirs = teams.keys_of(player_keys)
-    fans = [user_db for user_db in fans if not user_db.outsider or user_db.key in theirs]
+  fans = fans_of([match_db.player1_key, match_db.player2_key])
   if not fans:
     return
   player1_db, player2_db = ndb.get_multi([match_db.player1_key, match_db.player2_key])
@@ -613,6 +621,83 @@ def club_match(match_key):
         )
       url = flask.url_for('match_view', match_id=match_db.key.id())
     send(user_db, title, body, url, tag='club-match-%s' % match_db.key.id())
+
+
+def tell_of_live(live_key, find, text, url):
+  """The members that find(live_db) names hear something about a live match that is
+  still on: text(live_db) in their language, and url(ref) opens."""
+  import club_notify
+
+  club_notify.ensure_config()
+  live_db = live_key.get()
+  if not live_db or live_db.status != 'on':
+    return
+  player_dbs = ndb.get_multi(live_db.player_keys)
+  if not all(player_dbs):
+    return
+  for user_db in ndb.get_multi(find(live_db)):
+    if not user_db or not user_db.active:
+      continue
+    with in_lang(user_db):
+      title = 'LIVE: %s – %s' % tuple(player_db.nickname for player_db in player_dbs)
+      body, where = text(live_db), url(live_db.ref)
+    send(user_db, title, body, where, tag='live-chair-%s' % live_db.ref, ttl=1800)
+
+
+def live_opened(live_key):
+  """Somebody else keeps the score of their match: one of the two can make them the
+  umpire with one tap (live_store.appoint())."""
+
+  def text(live_db):
+    opener_db = live_db.user_key.get()
+    return i18n.gettext(
+      '{name} κρατάει το σκορ του αγώνα σας. Να γίνει διαιτητής;',
+      name=opener_db.nickname if opener_db else '',
+    )
+
+  tell_of_live(
+    live_key,
+    lambda live_db: live_db.player_keys,
+    text,
+    lambda ref: flask.url_for('live_chair', ref=ref) + '#pad-umpire',
+  )
+
+
+def live_umpire(live_key):
+  """One of the two players has put them in the umpire's chair."""
+  tell_of_live(
+    live_key,
+    lambda live_db: [live_db.umpire_key] if live_db.umpire_key else [],
+    lambda live_db: i18n.gettext('Σε έβαλαν διαιτητή. Η καρέκλα σε περιμένει.'),
+    lambda ref: flask.url_for('live_chair', ref=ref),
+  )
+
+
+def live_match(live_key):
+  """A match is being played right now (live_store.tell_if_on()): everybody who hears
+  how it ends (club_match) can go and watch it. Those who are in it know."""
+  import club_notify
+  import live_score
+
+  club_notify.ensure_config()
+  live_db = live_key.get()
+  if not live_db or live_db.status != 'on':
+    return
+  fans = fans_of(live_db.player_keys, but=(live_db.user_key, live_db.umpire_key))
+  player_dbs = ndb.get_multi(live_db.player_keys)
+  if not fans or not all(player_dbs):
+    return
+  score = live_score.replay(live_db.actions)
+  sets = [live_score.set_result(one, 0) for one in score.sets] + [score.games]
+  for user_db in fans:
+    with in_lang(user_db):
+      title = 'LIVE: %s – %s' % tuple(player_db.nickname for player_db in player_dbs)
+      body = '%s · %s' % (
+        ', '.join('%d–%d' % tuple(games) for games in sets),
+        i18n.gettext('Μπες στην κερκίδα'),
+      )
+      url = flask.url_for('live_watch', ref=live_db.ref)
+    send(user_db, title, body, url, tag='live-%s' % live_db.ref, ttl=1800)
 
 
 ###############################################################################

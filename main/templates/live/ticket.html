@@ -1,0 +1,16 @@
+## The ticket of a tennis fan (model.Fan): a number, in the order they came.
+<div class="live-ticket" id="live-ticket">
+  <div class="lt-stub" aria-hidden="true"><span>POURES CLUB</span><b>{{'%03d' % ticket_db.number}}</b><span>TENNIS FAN</span></div>
+  <div class="lt-body">
+    <small>{{_('Το εισιτήριό σου')}}</small>
+    <strong>Tennis fan No. {{ticket_db.number}}</strong>
+    # if ticket_db.matches|length > 1
+      <p>{{_('Έχεις δει {n} αγώνες ζωντανά.', n=ticket_db.matches|length)}}</p>
+    # else
+      <p>{{_('Καλώς ήρθες στην κερκίδα. Ο αριθμός είναι δικός σου για πάντα.')}}</p>
+    # endif
+    # if not user_db
+      <a class="btn btn-sm btn-default" hx-boost="false" href="{{url_for('signin', next=live_url(live_db) if live_db else url_for('live_home'))}}"><span class="bi bi-google" aria-hidden="true"></span> {{_('Κράτα το με το Google')}}</a>
+    # endif
+  </div>
+</div>

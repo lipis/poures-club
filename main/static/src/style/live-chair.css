@@ -1,0 +1,897 @@
+/* The umpire's chair (templates/live/chair.html): the scoreboard of the broadcast on
+   top, and under it two halves as big as a thumb needs, light enough for the sun.
+   Nothing of the site around it, and nothing that scrolls. */
+.live-chair-page {
+  .topbar,
+  .tabbar,
+  .footer,
+  .install-card,
+  .season {
+    display: none;
+  }
+  body {
+    padding: 0;
+    overscroll-behavior: none;
+  }
+  .container {
+    width: 100%;
+    max-width: none;
+    padding: 0;
+  }
+  #notifications {
+    position: fixed;
+    z-index: 6;
+    top: calc(env(safe-area-inset-top) + 8px);
+    right: 10px;
+    left: 10px;
+  }
+}
+.live-chair {
+  position: fixed;
+  inset: 0;
+  background: var(--oc-white);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pad {
+  --side-0: var(--oc-cyan-6);
+  --side-1: var(--oc-pink-5);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  background: var(--oc-gray-9);
+  button {
+    border: 0;
+    font: inherit;
+  }
+}
+.pad-form {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The scoreboard --------------------------------------------------------- */
+.pad-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 0;
+}
+.pad-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 48px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 11px;
+  background: var(--oc-gray-8);
+  color: var(--oc-white);
+  font-weight: 700;
+  &:hover,
+  &:focus {
+    background: var(--oc-gray-7);
+    color: var(--oc-white);
+    text-decoration: none;
+  }
+  .bi {
+    font-size: 19px;
+  }
+}
+.pad-by {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--oc-gray-8);
+  button {
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--oc-gray-4);
+    font-size: 15px;
+    font-weight: 700;
+    &[aria-pressed='true'] {
+      background: var(--oc-white);
+      color: var(--oc-gray-9);
+    }
+  }
+}
+.pad .lb {
+  --cell: 2.05em;
+  padding: 8px 12px 10px;
+  color: var(--oc-white);
+  font-size: clamp(17px, 2.4dvh, 24px);
+}
+/* A tap on it opens the score by hand. */
+.pad:has(.pad-fix) .lb {
+  cursor: pointer;
+}
+.pad .lb-strip {
+  align-items: center;
+  min-height: 2.1em;
+}
+/* The clocks of the chair are bigger ones, further down. */
+.pad .lb-count[data-serve],
+.pad:has(.pad-break) .lb-strip > :not(.lb-call) {
+  display: none;
+}
+.pad:has(.pad-break) .lb-strip:not(:has(.lb-call)) {
+  display: none;
+}
+/* What the umpire says out loud now. */
+.lb-call {
+  flex: 1 1 50%;
+  color: var(--oc-gray-3);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  quotes: '“' '”';
+  text-wrap: balance;
+}
+/* Somebody else counts for the two of them: one tap makes them the umpire. */
+.pad .pad-offer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 10px 0;
+  padding: 8px 14px 8px 8px;
+  border-radius: 14px;
+  background: var(--oc-lime-3);
+  color: var(--oc-gray-9);
+  font-size: 17px;
+  font-weight: 700;
+  text-align: left;
+  img {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    object-fit: cover;
+  }
+  .bi {
+    margin-left: auto;
+    font-size: 24px;
+  }
+}
+.pad-form:has(.pad-offer) {
+  background: var(--oc-white);
+  > :is(.pad-top, .lb) {
+    background: var(--oc-gray-9);
+  }
+}
+
+/* The two halves --------------------------------------------------------- */
+.pad-sides {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  gap: 10px;
+  min-height: 0;
+  padding: 10px;
+  background: var(--oc-white);
+}
+.pad-side {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--oc-cyan-1);
+  box-shadow: inset 0 8px 0 var(--side-0);
+  color: var(--oc-gray-9);
+  transition:
+    transform 0.1s,
+    background-color 0.15s;
+  &[data-at='right'] {
+    order: 2;
+  }
+  /* Taps that are still on their way to the club. */
+  &[data-more]::after {
+    position: absolute;
+    top: 18px;
+    right: 12px;
+    padding: 3px 9px;
+    border-radius: 9px;
+    background: var(--oc-gray-9);
+    color: var(--oc-white);
+    font-size: 17px;
+    font-weight: 800;
+    content: attr(data-more);
+  }
+  &.is-1 {
+    background: var(--oc-pink-1);
+    box-shadow: inset 0 8px 0 var(--side-1);
+  }
+  &:active,
+  &.is-tapped {
+    background: var(--oc-lime-3);
+    transform: scale(0.97);
+  }
+  img {
+    width: min(56cqw, 25cqh, 200px);
+    height: min(56cqw, 25cqh, 200px);
+    border-radius: 26%;
+    object-fit: cover;
+  }
+  b {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: clamp(16px, 5.6cqh, 32px);
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &.is-won {
+    background: var(--oc-lime-2);
+  }
+}
+/* Everything in a half goes by the size of the half. */
+.pad-in {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  /* Room on top for the tag of whoever serves. */
+  padding: 46px 6px 12px;
+  > * {
+    flex: none;
+  }
+}
+.pad-serve {
+  position: absolute;
+  top: 17px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px 4px 8px;
+  border-radius: 9px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  font-size: 14px;
+  font-weight: 700;
+}
+.pad-number {
+  font-family: var(--font-family-display);
+  font-size: min(62cqw, 33cqh);
+  font-weight: 800;
+  line-height: 1;
+}
+.pad-what,
+.pad-first {
+  padding: 5px 12px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--oc-gray-9) 8%, transparent);
+  font-size: 15px;
+  font-weight: 700;
+}
+.pad-first {
+  margin-top: 1.5dvh;
+  padding: 9px 16px;
+  font-size: 18px;
+}
+/* In a break on a small phone the word goes first, and then the face. */
+@container (max-height: 150px) {
+  .pad-what {
+    display: none;
+  }
+}
+@container (max-height: 90px) {
+  .pad-in img {
+    display: none;
+  }
+  .pad-number {
+    font-size: 52cqh;
+  }
+}
+.pad-swap {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-radius: 17px;
+  background: var(--oc-gray-9);
+  box-shadow: 0 0 0 6px var(--oc-white);
+  color: var(--oc-white);
+  font-size: 24px;
+}
+
+/* The break: the clock everybody on the bench wants to see. */
+.pad-break {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 16px;
+  padding: 10px 12px 2px;
+  background: var(--oc-white);
+  color: var(--oc-gray-7);
+  line-height: 1.3;
+  time {
+    --bar: var(--oc-teal-8);
+    min-width: 2.7em;
+    padding: 0.12em 0.3em;
+    border-radius: 14px;
+    background: linear-gradient(var(--bar), var(--bar)) 0 0 / calc(var(--left, 1) * 100%) 100% no-repeat, var(--oc-gray-7);
+    color: var(--oc-white);
+    font-family: var(--font-family-display);
+    font-size: clamp(40px, 7.4dvh, 76px);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+    text-align: center;
+    &.is-last {
+      --bar: var(--oc-red-8);
+    }
+    &.is-out {
+      background: var(--oc-red-8);
+      animation: live-blink 1s steps(2, jump-none) 8;
+    }
+  }
+  strong {
+    display: block;
+    color: var(--oc-gray-9);
+    font-size: 18px;
+  }
+  .btn {
+    flex: 1 0 100%;
+    min-height: 44px;
+    margin-top: 6px;
+    border: 1px solid var(--oc-gray-4);
+    border-radius: 11px;
+    font-weight: 700;
+  }
+}
+.pad-ask {
+  margin: 0;
+  padding: 16px 16px 4px;
+  background: var(--oc-white);
+  color: var(--oc-gray-9);
+  font-family: var(--font-family-display);
+  font-size: clamp(20px, 3dvh, 30px);
+  font-weight: 800;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* The row at the thumb ---------------------------------------------------- */
+.pad-keys {
+  display: flex;
+  gap: 8px;
+  padding: 0 10px calc(12px + env(safe-area-inset-bottom));
+  background: var(--oc-white);
+  button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: clamp(54px, 8dvh, 76px);
+    padding: 4px;
+    border-radius: 15px;
+    background: var(--oc-gray-2);
+    color: var(--oc-gray-9);
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.15;
+    @media (max-width: 359px) {
+      font-size: 14.5px;
+    }
+    &:active,
+    &.is-tapped {
+      background: var(--oc-lime-3);
+    }
+    &.is-second {
+      background: var(--oc-orange-6);
+    }
+  }
+  .bi {
+    font-size: 19px;
+  }
+  .pad-undo {
+    background: var(--oc-gray-9);
+    color: var(--oc-white);
+    /* Its longest name has the whole of a small button. */
+    @media (max-width: 359px) {
+      flex-grow: 1.4;
+      .bi {
+        display: block;
+        margin-bottom: 2px;
+        line-height: 1;
+      }
+    }
+    &:active,
+    &.is-tapped {
+      background: var(--oc-gray-7);
+    }
+  }
+  .pad-clock {
+    background: var(--oc-teal-1);
+    color: var(--oc-teal-9);
+    font-variant-numeric: tabular-nums;
+    &:has(time[hidden]) {
+      display: none;
+    }
+    &:has(.is-last) {
+      background: var(--oc-red-1);
+      color: var(--oc-red-9);
+    }
+  }
+  /* Only once the clock is at zero, in the place of the clock. */
+  .pad-late {
+    display: none;
+    background: var(--oc-red-8);
+    color: var(--oc-white);
+  }
+  .pad-clock:has(.is-out) {
+    display: none;
+    + .pad-late {
+      display: block;
+    }
+  }
+}
+.pad-save {
+  padding: 0 10px calc(14px + env(safe-area-inset-bottom));
+  background: var(--oc-white);
+  .btn {
+    width: 100%;
+    min-height: 62px;
+    border-radius: 15px;
+    background: var(--oc-blue-7);
+    font-size: 20px;
+    font-weight: 800;
+  }
+}
+.pad:has(.pad-save) .pad-keys {
+  padding-bottom: 8px;
+}
+.pad-error,
+.pad-lost {
+  position: absolute;
+  z-index: 5;
+  top: calc(env(safe-area-inset-top) + 8px);
+  right: 10px;
+  left: 10px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--oc-red-8);
+  color: var(--oc-white);
+  font-weight: 700;
+  text-align: center;
+}
+.pad-error {
+  animation: live-news 5s both;
+  pointer-events: none;
+}
+.pad-lost {
+  display: none;
+  background: var(--oc-yellow-4);
+  color: var(--oc-gray-9);
+  .is-lost > & {
+    display: block;
+  }
+}
+
+/* The boxes ---------------------------------------------------------------- */
+.pad-menu {
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  form {
+    display: grid;
+  }
+  form > button {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    min-height: 52px;
+    padding: 0 6px;
+    border-bottom: 1px solid var(--oc-gray-2);
+    background: none;
+    color: var(--oc-gray-9);
+    font-size: 17px;
+    font-weight: 600;
+    text-align: left;
+    &.text-danger {
+      color: var(--oc-red-8);
+    }
+  }
+  .btn {
+    width: 100%;
+    margin-top: 14px;
+  }
+}
+.pad-switch {
+  width: 44px;
+  height: 26px;
+  margin-left: auto;
+  border-radius: 9px;
+  background: linear-gradient(var(--oc-white), var(--oc-white)) 3px 3px / 20px 20px no-repeat, var(--oc-gray-4);
+  transition: 0.15s;
+  .is-loud & {
+    background-color: var(--oc-teal-7);
+    background-position: 21px 3px;
+  }
+}
+.pad-surface {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--oc-gray-2);
+  button {
+    min-height: 42px;
+    border-radius: 10px;
+    background: var(--oc-gray-1);
+    color: var(--oc-gray-7);
+    font-size: 15px;
+    font-weight: 700;
+    &[aria-pressed='true'] {
+      background: var(--ui-hard);
+      color: var(--oc-white);
+      &.is-clay {
+        background: var(--ui-clay);
+      }
+      &.is-grass {
+        background: var(--ui-grass);
+      }
+    }
+  }
+}
+.pad-qr {
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  text-align: center;
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .btn {
+    width: 100%;
+    min-height: 46px;
+    margin-top: 10px;
+    border-radius: 12px;
+    font-weight: 700;
+  }
+}
+.pad-code {
+  max-width: 224px;
+  margin: -12px auto 6px;
+}
+/* The members one of the two can pick. */
+.pad-picks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 212px;
+  margin: -6px -6px 0;
+  overflow: auto;
+  outline: 0;
+  button {
+    min-width: 0;
+    border: 0;
+    padding: 6px 2px;
+    border-radius: 12px;
+    background: none;
+    font-size: 13px;
+    font-weight: 600;
+    &:hover,
+    &:focus-visible {
+      background: var(--oc-lime-2);
+    }
+  }
+  img {
+    display: block;
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 4px;
+    border-radius: 15px;
+    object-fit: cover;
+  }
+  span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.pad-fix {
+  width: min(400px, calc(100vw - 24px));
+  padding-inline: 14px;
+  table {
+    width: 100%;
+    table-layout: fixed;
+  }
+  thead th:first-child {
+    width: 27%;
+  }
+  th,
+  td {
+    padding: 4px;
+    text-align: center;
+  }
+  thead th {
+    color: var(--ui-muted);
+    font-size: 13px;
+  }
+  tbody th {
+    max-width: 92px;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+  }
+  select {
+    width: 100%;
+    min-height: 46px;
+    padding: 0;
+    border: 1px solid var(--oc-gray-4);
+    border-radius: 10px;
+    appearance: none;
+    background: var(--oc-white);
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+    text-align-last: center;
+  }
+  fieldset {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin: 10px 0 16px;
+  }
+  legend {
+    margin: 0 0 6px;
+    border: 0;
+    color: var(--ui-muted);
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+  }
+  label {
+    margin: 0;
+    cursor: pointer;
+  }
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+  label span {
+    display: block;
+    padding: 11px 8px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--oc-gray-1);
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+    text-overflow: ellipsis;
+  }
+  :checked + span {
+    background: var(--oc-lime-3);
+  }
+  :focus-visible + span {
+    outline: 2px solid var(--ui-accent);
+  }
+  .btn {
+    width: 100%;
+    margin-top: 8px;
+    border-radius: 12px;
+    font-weight: 700;
+  }
+}
+
+/* An empty chair ------------------------------------------------------------ */
+.chair-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 100dvh;
+  padding: 24px 20px;
+  text-align: center;
+  h1 {
+    margin: 6px 0 0;
+    font-size: 30px;
+  }
+  p {
+    margin: 0 0 12px;
+    font-size: 19px;
+  }
+  form {
+    display: grid;
+    gap: 10px;
+    width: min(340px, 100%);
+    margin-bottom: 14px;
+  }
+  .btn {
+    min-height: 60px;
+    border-radius: 15px;
+    font-weight: 800;
+  }
+}
+.chair-potato {
+  width: 130px;
+  height: 130px;
+}
+
+/* Held sideways, or on a bigger screen: a thumb on each player, left and right, and
+   everything else between them. */
+@media (orientation: landscape) and (min-width: 560px) {
+  .pad-form {
+    display: grid;
+    grid-template-rows: repeat(5, auto) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(312px, 1.4fr) minmax(0, 1fr);
+    column-gap: 6px;
+    padding: 8px 8px 0;
+    background: var(--oc-gray-9);
+    > * {
+      grid-column: 2;
+    }
+  }
+  .pad-sides {
+    display: contents;
+  }
+  .pad-side {
+    grid-row: 1 / -1;
+    grid-column: 1;
+    margin-bottom: calc(8px + env(safe-area-inset-bottom));
+    &[data-at='right'] {
+      grid-column: 3;
+    }
+  }
+  .pad-swap {
+    position: static;
+    justify-self: center;
+    margin: 14px 0 0;
+    background: var(--oc-gray-7);
+    box-shadow: none;
+  }
+  .pad-ask,
+  .pad-break {
+    background: none;
+    color: var(--oc-gray-4);
+  }
+  .pad-ask,
+  .pad-break strong {
+    color: var(--oc-white);
+  }
+  .pad .pad-offer {
+    margin-top: 0;
+  }
+  .pad-top {
+    padding-top: 0;
+  }
+  .pad-keys {
+    grid-row: 7;
+    padding-inline: 6px;
+    background: none;
+    .pad-undo {
+      background: var(--oc-gray-7);
+    }
+  }
+  .pad:has(.pad-save) .pad-side {
+    margin-bottom: 0;
+  }
+  .pad-save {
+    padding-top: 8px;
+    background: none;
+  }
+}
+/* A tablet or a laptop. */
+@media (orientation: landscape) and (min-width: 560px) and (min-height: 561px) {
+  .pad .lb {
+    --cell: 2.3em;
+    padding-block: 2dvh;
+    font-size: clamp(20px, 2vw, 34px);
+  }
+  .lb-call {
+    flex-basis: 100%;
+    margin-top: 1.4dvh;
+    font-size: clamp(22px, min(2.4vw, 3.6dvh), 44px);
+  }
+  .pad-break {
+    gap: 1dvh 24px;
+    font-size: 20px;
+    time {
+      font-size: clamp(60px, 13dvh, 170px);
+    }
+    strong {
+      font-size: 28px;
+    }
+  }
+  .pad .lb-strip {
+    flex-wrap: wrap;
+  }
+  .pad-keys {
+    flex-wrap: wrap;
+    button {
+      flex: 1 0 40%;
+      min-height: 11dvh;
+      font-size: 22px;
+    }
+  }
+  .pad:has(.pad-break) .pad-keys button {
+    flex: 1 1 0;
+    min-height: 9dvh;
+    font-size: 18px;
+  }
+  .pad-serve,
+  .pad-what {
+    font-size: 19px;
+  }
+}
+/* A phone held sideways: only what fits. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .pad-in {
+    padding: 42px 6px 8px;
+  }
+  .pad-what,
+  .pad .lb-top {
+    display: none;
+  }
+  .pad .lb {
+    padding-block: 6px 4px;
+  }
+  .pad-break {
+    flex-wrap: nowrap;
+    padding-block: 4px;
+    font-size: 14px;
+    text-align: left;
+    time {
+      font-size: 34px;
+    }
+    strong {
+      font-size: 16px;
+    }
+    .btn {
+      flex: 0 1 auto;
+      min-height: 40px;
+      margin: 0;
+    }
+  }
+  .pad-keys button {
+    min-height: 48px;
+    font-size: 14px;
+  }
+  .pad-serve {
+    top: 14px;
+    font-size: 13px;
+  }
+}
+/* The top row on the smallest phones, and between two halves. */
+@media (max-width: 359px), (orientation: landscape) and (min-width: 560px) and (max-width: 840px) {
+  .pad-top {
+    gap: 5px;
+    padding-inline: 6px;
+  }
+  .pad-key {
+    gap: 5px;
+    min-width: 42px;
+    padding: 0 8px;
+  }
+  .pad-by button {
+    padding: 0 9px;
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pad *,
+  .pad-error {
+    animation: none;
+    transition: none;
+  }
+}

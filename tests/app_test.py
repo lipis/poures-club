@@ -2715,6 +2715,7 @@ class AppTest(unittest.TestCase):
         '<h2>Slam</h2>',
         '<h2>Race</h2>',
         '<h2>Poures Finals</h2>',
+        'href="/live/"',
         'href="/rules/#elo"',
         'href="/bets/"',
         'href="/profile/"',
@@ -15018,6 +15019,768 @@ class AppTest(unittest.TestCase):
       all(version in icon['src'] for icon in self.client.get('/manifest.json').get_json()['icons'])
     )
 
+  # Live matches (live_store.py, control/live.py) --------------------------------
+  def open_live(self, by=None, players=None, **more):
+    """A live match of alice and bob, opened by alice unless it says otherwise."""
+    pair = players or (self.alice, self.bob)
+    self.login(by or pair[0])
+    data = {'player': [db.key.id() for db in pair], 'surface': 'clay', **more}
+    response = self.client.post('/live/new/', data=data)
+    self.assertEqual(response.status_code, 302, response.get_data(as_text=True)[-2000:])
+    number = int(re.search(r'/live/(\d+)/chair/$', response.location).group(1))
+    return self.model.LiveMatch.get_by_id(number)
+
+  def live_tap(self, live_db, *whats, by=None, client=None, **more):
+    """Taps on the chair's page, one after the other, as its script sends them. The
+    last answer."""
+    if by:
+      self.login(by)
+    for what in whats:
+      data = {'do': what, 'seen': self.fresh(live_db).step, **more}
+      response = (client or self.client).post(
+        '/live/%s/act/' % live_db.ref, data=data, headers={'X-Live': '1'}
+      )
+    return response
+
+  def live_score(self, live_db):
+    """'6–4 3–2 40–30' of a live match, as it is in the datastore."""
+    import live_score
+
+    return live_score.replay(self.fresh(live_db).actions).text()
+
+  def live_ago(self, live_db, **ago):
+    """Everything that has happened in a live match happened so long before."""
+    from datetime import datetime
+    import live_score
+
+    live_db, ago = self.fresh(live_db), timedelta(**ago)
+    for action in live_db.actions:
+      action['at'] = live_score.stamp(live_score.parse(action['at']) - ago)
+    live_db.actions = list(live_db.actions)
+    live_db.touched = (live_db.touched or datetime.utcnow()) - ago
+    live_db.put()
+
+  def test_a_member_opens_a_live_match(self):
+    self.assertIn('/signin/', self.client.get('/live/new/').location)
+    visitor = self.member_of('neo')
+    self.login(visitor)
+    self.assertEqual(self.client.get('/live/new/').status_code, 403)
+    self.assertNotIn('/live/new/', self.page('/live/'))
+    # Whoever plays is one of the two already, and plays with whoever they met last.
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.login(self.alice)
+    page = self.page('/live/new/')
+    for user_db in (self.alice, self.bob):
+      self.assertRegex(page, r'value="%d"[^>]*checked' % user_db.key.id())
+    self.assertNotRegex(page, r'value="%d"[^>]*checked' % self.carol.key.id())
+    good = {'player': [self.alice.key.id(), self.bob.key.id()], 'surface': 'clay'}
+    for wrong in (
+      {'player': [self.alice.key.id()] * 2},
+      {'player': [self.alice.key.id(), visitor.key.id()]},
+      {'player': [self.alice.key.id()]},
+      {'surface': 'ice'},
+    ):
+      response = self.client.post('/live/new/', data={**good, **wrong})
+      self.assertEqual(response.status_code, 400, wrong)
+    first = self.open_live()
+    self.assertEqual((first.number, first.surface, first.status), (1, 'clay', 'on'))
+    # The other one opens it too: it's the same match.
+    self.assertEqual(self.open_live(players=(self.bob, self.alice)).number, 1)
+    # A member of another club can open one for two of the players.
+    rita = self.member_of('rita', 'poker')
+    self.assertEqual(self.open_live(by=rita, players=(self.bob, self.carol)).number, 2)
+
+  def test_the_two_players_keep_the_live_score(self):
+    live_db = self.open_live()
+    chair = '/live/1/chair/'
+    self.assertIn('Ποιος σερβίρει πρώτος;', self.page(chair))
+    # Nothing counts before the first serve.
+    self.assertIn('Πρώτα διάλεξε ποιος σερβίρει.', self.live_tap(live_db, 'game-0').text)
+    self.live_tap(live_db, 'serve-0', left='1')
+    page = self.live_tap(live_db, 'game-0').text
+    self.assertEqual(self.live_score(live_db), '1–0')
+    # The minute of the change of ends has started, and the halves have swapped.
+    self.assertIn('Αλλαγή μεριάς', page)
+    self.assertRegex(page, r'data-length="60"')
+    self.assertRegex(page, r'id="pad-0" data-at="left"')
+    # The two of them count whole games, and whoever wants to, the points.
+    self.assertIn('Πήρε το game', page)
+    self.client.set_cookie('live-by', 'points', path='/live/1/')
+    self.assertNotIn('Πήρε το game', self.page(chair))
+    self.client.delete_cookie('live-by', path='/live/1/')
+    # Bob has it on his phone too.
+    self.live_tap(live_db, 'game-1', by=self.bob)
+    self.assertEqual(self.live_score(live_db), '1–1')
+    # A tap that hasn't seen the last one doesn't count, and says so.
+    page = self.live_tap(live_db, 'game-1', seen=1).text
+    self.assertIn('Το σκορ άλλαξε από άλλο κινητό.', page)
+    self.assertEqual(self.live_score(live_db), '1–1')
+    # The same tap twice, because the first answer got lost, counts once.
+    seen = self.fresh(live_db).step
+    for _try in range(2):
+      page = self.live_tap(live_db, 'point-0', seen=seen, mark='a1').text
+      self.assertNotIn('pad-error', page)
+    self.assertEqual(self.live_score(live_db), '1–1 15–0')
+    self.live_tap(live_db, 'undo')
+    self.assertEqual(self.live_score(live_db), '1–1')
+    for _tap in range(3):
+      self.live_tap(live_db, 'undo')
+    self.assertIn('Δεν υπάρχει κάτι να πάρεις πίσω.', self.live_tap(live_db, 'undo').text)
+    # Nobody else can, but whoever runs Tennis.
+    self.assertEqual(self.live_tap(live_db, 'serve-0', by=self.carol).status_code, 403)
+    self.assertEqual(self.client.get(chair).location, '/live/1/')
+    self.assertEqual(self.client.get('/live/1/live/?as=chair').status_code, 403)
+    self.assertEqual(self.fresh(live_db).step, 8)
+    self.live_tap(live_db, 'serve-0', by=self.admin)
+    self.assertEqual(self.live_score(live_db), '0–0')
+    self.assertEqual(self.app.test_client().get(chair).status_code, 302)
+
+  def test_the_live_score_by_hand(self):
+    live_db = self.open_live()
+    self.live_tap(live_db, 'serve-0', 'game-0')
+    page = self.live_tap(
+      live_db, 'fix', mine=[6, 2, 0], theirs=[4, 1, 0], point0=0, point1=0, server=1
+    ).text
+    self.assertNotIn('pad-error', page)
+    self.assertEqual(self.live_score(live_db), '6–4 2–1')
+    page = self.live_tap(live_db, 'fix', mine=[6, 3], theirs=[5, 0], server=1).text
+    self.assertIn('Αυτό το σκορ δεν βγαίνει στο τένις.', page)
+    self.assertEqual(self.live_score(live_db), '6–4 2–1')
+    self.live_tap(live_db, 'undo')
+    self.assertEqual(self.live_score(live_db), '1–0')
+    # Without the script it is a form like any other.
+    response = self.client.post(
+      '/live/1/act/', data={'do': 'game-0', 'seen': self.fresh(live_db).step}
+    )
+    self.assertEqual((response.status_code, response.location), (302, '/live/1/chair/'))
+    self.assertEqual(self.live_score(live_db), '2–0')
+
+  def test_one_of_the_two_players_appoints_the_umpire(self):
+    # Carol opens the match of two others: she counts for them.
+    live_db = self.open_live(by=self.carol)
+    self.run_tasks()
+    self.assertEqual({one.to for one in self.heard}, {'alice', 'bob'})
+    self.assertIn('Carol', self.heard[0].body)
+    self.assertEqual(self.heard[0].url, '/live/1/chair/#pad-umpire')
+    self.heard.clear()
+    self.live_tap(live_db, 'serve-0', 'point-0')
+    self.assertEqual(self.live_score(live_db), '0–0 15–0')
+    self.assertNotIn('chair', self.fresh(live_db).actions[-1])
+    # Only the two of them say who the umpire is, not whoever runs Tennis.
+    carol = 'appoint-%d' % self.carol.key.id()
+    self.assertNotIn(carol, self.page('/live/1/chair/'))
+    for user_db in (self.carol, self.admin):
+      page = self.live_tap(live_db, carol, by=user_db).text
+      self.assertIn('Διαιτητή βάζει ένας από τους δύο παίχτες.', page)
+      self.assertEqual(self.client.get('/live/1/chair.svg').status_code, 403)
+    self.login(self.bob)
+    self.assertIn('Κάνε διαιτητή: Carol', self.page('/live/1/chair/'))
+    # Not one of the two, and not somebody who isn't a member of anything.
+    visitor = self.member_of('neo')
+    for user_db in (self.alice, visitor):
+      page = self.live_tap(live_db, 'appoint-%d' % user_db.key.id()).text
+      self.assertIn('pad-error', page)
+    self.live_tap(live_db, carol)
+    self.assertEqual(self.fresh(live_db).umpire_key, self.carol.key)
+    self.run_tasks()
+    self.assertEqual([(one.to, one.url) for one in self.heard], [('carol', '/live/1/chair/')])
+    # The chair is taken now. The clock of the serve runs, and the two can still tap.
+    self.assertIn('pad-error', self.live_tap(live_db, 'appoint-%d' % self.admin.key.id()).text)
+    page = self.live_tap(live_db, 'point-1', by=self.carol).text
+    self.assertIn('data-serve', page)
+    self.assertIn('Fifteen all.', page)
+    self.live_tap(live_db, 'point-1', by=self.alice)
+    self.assertEqual(self.live_score(live_db), '0–0 15–30')
+    # Alice takes them down again. Carol keeps counting, as whoever opened it.
+    self.live_tap(live_db, 'stand')
+    self.assertFalse(self.fresh(live_db).has_umpire)
+    self.assertNotIn('Κάνε διαιτητή: Carol', self.page('/live/1/chair/'))
+    self.live_tap(live_db, 'point-0', by=self.carol)
+    self.assertEqual(self.live_score(live_db), '0–0 30–30')
+
+  def test_an_umpire_who_only_umpires(self):
+    live_db = self.open_live()
+    self.assertEqual(self.heard, [])
+    self.live_tap(live_db, 'appoint-%d' % self.carol.key.id(), 'serve-1')
+    self.login(self.carol)
+    # The way in is on the homepage and in the header of every page.
+    self.assertIn('href="/live/1/chair/"', self.page('/'))
+    self.assertIn('data-live="chair"', self.page('/live/1/chair/'))
+    self.live_tap(live_db, 'fault', 'fault', 'ace-0')
+    self.assertEqual(self.live_score(live_db), '0–0 30–0')
+    self.assertEqual(self.live_tap(live_db, 'stand').status_code, 403)
+    self.assertEqual(self.live_tap(live_db, 'point-0').status_code, 403)
+    self.assertEqual(self.live_score(live_db), '0–0 30–0')
+
+  def test_the_code_of_the_umpires_chair(self):
+    live_db = self.open_live()
+    code = self.client.get('/live/1/chair.svg')
+    self.assertEqual((code.status_code, code.headers['Cache-Control']), (200, 'no-store'))
+    # Somebody without an account scans it: a name, and they are the umpire.
+    friend, late = self.app.test_client(), self.app.test_client()
+    self.assertEqual(friend.get('/live/1/chair/?k=nope').location, '/live/1/chair/')
+    self.assertIn('/signin/', friend.get('/live/1/chair/').location)
+    for client in (friend, late):
+      client.get('/live/1/chair/?k=%s' % live_db.token)
+    self.assertIn('Πώς σε λένε;', friend.get('/live/1/chair/').text)
+    friend.post('/live/1/act/', data={'do': 'sit', 'name': '  Ref   Eree '})
+    self.assertEqual(self.fresh(live_db).umpire, 'Ref Eree')
+    self.live_tap(live_db, 'serve-0', 'point-0', client=friend)
+    self.assertEqual(self.live_score(live_db), '0–0 15–0')
+    self.assertIn('Ref Eree', self.page('/live/1/live/'))
+    # The other phone with the same link is late.
+    late.post('/live/1/act/', data={'do': 'sit', 'name': 'Late'})
+    self.assertEqual(self.fresh(live_db).umpire, 'Ref Eree')
+    # Out of the chair, and its old link opens nothing any more.
+    self.live_tap(live_db, 'stand')
+    self.assertEqual(self.live_tap(live_db, 'point-0', client=friend).status_code, 403)
+    self.assertIn('/signin/', late.get('/live/1/chair/?k=%s' % live_db.token).location + '/signin/')
+    self.assertIn('/signin/', late.get('/live/1/chair/').location)
+    self.assertFalse(self.fresh(live_db).has_umpire)
+
+  def test_watching_a_live_match(self):
+    live_db = self.open_live()
+    self.live_tap(live_db, 'serve-0', 'point-0', 'point-1', 'point-1', 'point-1')
+    visitor = self.app.test_client()
+    page = visitor.get('/live/1/').text
+    self.assertIn('BREAK POINTS', page)
+    self.assertNotIn('noindex', page)
+    self.assertIn('LIVE: Alice – Bob', page)
+    # Nothing new, nothing sent; a tap or somebody in the stand, and there is.
+    tag = re.search(r'data-tag="([^"]+)"', visitor.get('/live/1/live/?v=me').text).group(1)
+    again = '/live/1/live/?v=me&tag=' + tag
+    self.assertEqual(visitor.get(again).status_code, 204)
+    self.live_tap(live_db, 'point-1')
+    self.assertEqual(visitor.get(again).status_code, 200)
+    self.assertIn('>1<', re.search(r'data-viewers>\d+<', visitor.get(again).text).group())
+    self.login(self.carol)
+    page = self.page('/live/1/live/')
+    self.assertIn('data-viewers>2<', page)
+    # The members see who is there. Visitors see that somebody is.
+    self.assertRegex(page, r'<li><img[^>]*> Carol</li>')
+    self.assertNotIn('Carol', visitor.get('/live/1/live/?v=me').text)
+    # The two on the court are not in the stand.
+    self.login(self.alice)
+    self.assertIn('data-viewers>2<', self.page('/live/1/live/'))
+    for path in ('/live/1/qr.svg', '/live/1/tv/', '/live/', '/live/header/'):
+      self.assertEqual(visitor.get(path).status_code, 200, path)
+    for path in ('/live/9/', '/live/nope/', '/live/demo-1/', '/live/-1/', '/live/%s/' % ('9' * 30)):
+      self.assertEqual(visitor.get(path).status_code, 404, path)
+
+  def test_the_pages_of_a_live_match_at_every_moment(self):
+    from datetime import datetime
+    import live_demo
+    import live_score
+
+    live_db = self.open_live()
+    start = datetime.utcnow() - timedelta(hours=2)
+    actions = live_demo.good_match(start, 0.5, seed=3)
+    # A super tie-break in the place of the last set, too.
+    sets = [n for n in range(len(actions)) if len(live_score.replay(actions[:n]).sets) == 2][0]
+    last = {'n': sets + 1, 'kind': 'super', 'at': actions[sets - 1]['at']}
+    points = [dict(actions[sets], kind='point', side=n % 3 % 2) for n in range(9)]
+    main = [[], actions[:sets], actions[:sets] + [last] + points, actions]
+    moments = [actions[:n] for n in range(5, len(actions), 41)]
+    moments += [actions[: sets - 1], actions[:sets] + [last]]
+    for lang, some in (('el', main + moments), ('en', main), ('es', main), ('da', main)):
+      self.client.set_cookie('lang', lang)
+      for taps in some:
+        live_db = self.fresh(live_db)
+        live_db.actions, live_db.step = taps, live_db.step + 1
+        live_db.put()
+        with self.subTest(lang=lang, taps=len(taps)):
+          for path in ('/live/1/', '/live/1/live/?as=chair', '/live/1/tv/'):
+            self.assertEqual(self.client.get(path).status_code, 200)
+
+  def test_whoever_watches_becomes_a_tennis_fan(self):
+    live_db = self.open_live()
+    watch = '/live/1/watch/'
+    first, second = self.app.test_client(), self.app.test_client()
+    # A page that opens by itself is nobody. A look at the page isn't enough either.
+    self.assertEqual(first.post(watch, headers={'User-Agent': 'Some-Bot/2'}).status_code, 204)
+    first.get('/live/1/')
+    self.assertEqual(self.model.Fan.query().count(), 0)
+    self.assertIn('Tennis fan No. 1<', first.post(watch).text)
+    self.assertIn('Tennis fan No. 2<', second.post(watch).text)
+    # The same browser comes back.
+    self.assertIn('Tennis fan No. 1<', first.post(watch).text)
+    self.assertIn('Tennis fan No. 1<', first.get('/live/').text)
+    first.set_cookie('fan', '2.made-up')
+    self.assertIn('Tennis fan No. 3<', first.post(watch).text)
+    crowd = self.model.LiveCrowd.get_by_id(1)
+    self.assertEqual((crowd.views, sorted(crowd.people)), (4, ['f1', 'f2', 'f3']))
+    # The Tennis club needs no ticket, and the two who play are no viewers.
+    self.login(self.carol)
+    self.assertEqual(self.client.post(watch).status_code, 204)
+    self.login(self.bob)
+    self.assertEqual(self.client.post(watch).status_code, 204)
+    crowd = self.fresh(crowd)
+    self.assertEqual((crowd.views, len(crowd.people)), (5, 4))
+    # Somebody signs in and keeps the number they had. It makes them no member.
+    neo = self.member_of('neo')
+    with second.session_transaction() as session:
+      session['_user_id'], session['_fresh'] = neo.key.urlsafe(), True
+    self.assertIn('Tennis fan No. 2<', second.post(watch).text)
+    neo = self.fresh(neo)
+    self.assertEqual((neo.fan, neo.clubs, neo.is_player), (2, [], False))
+    self.assertEqual(self.model.Fan.get_by_id(2).user_key, neo.key)
+    self.assertIn('Tennis fan No. 2<', self.page('/neo/'))
+    self.assertNotIn(neo.key, [db.key for db in self.model.User.by_rank()])
+    # On another phone too, and nobody else gets it from the browser he used.
+    self.login(neo)
+    self.assertIn('Tennis fan No. 2<', self.page('/live/'))
+    trinity = self.member_of('trinity', 'poker')
+    with second.session_transaction() as session:
+      session['_user_id'] = trinity.key.urlsafe()
+    self.assertIn('Tennis fan No. 4<', second.post(watch).text)
+    # Whoever runs Tennis sees who they are, and nobody else does.
+    self.assertNotIn('Trinity', self.page('/live/'))
+    self.login(self.admin)
+    self.assertIn('Trinity', self.page('/live/'))
+    # Once it is over there are no new tickets, only views.
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 6, by=self.alice)
+    self.client.post('/live/1/act/', data={'do': 'save'})
+    late = self.app.test_client()
+    self.assertEqual(late.post(watch).status_code, 204)
+    self.assertEqual(self.model.Fan.query().count(), 4)
+    self.assertIn('Tennis fan No. 3<', first.post(watch).text)
+
+  def test_a_live_match_ends_as_a_normal_one(self):
+    import live_store
+
+    live_db = self.open_live(by=self.carol)
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 5, 'game-1')
+    response = self.client.post('/live/1/act/', data={'do': 'save'})
+    self.assertEqual(self.flashes(), ['Δεν έχει τελειώσει κανένα σετ ακόμα.'])
+    self.assertEqual(self.fresh(live_db).status, 'on')
+    # Six–one and two games of the next: only the set counts.
+    self.live_tap(live_db, *['game-0'] * 3)
+    self.client.post('/live/1/act/', data={'do': 'drop'})
+    self.assertIn('Έχει ήδη τελειωμένο σετ.', self.flashes()[0])
+    neo = self.member_of('neo', fan=7)
+    self.model.LiveCrowd(id=1, people=['f7', 'u%d' % self.admin.key.id()], views=5, peak=3).put()
+    before = self.elos()
+    self.login(self.alice)
+    response = self.client.post('/live/1/act/', data={'do': 'save'})
+    self.assertEqual(response.location, '/live/1/')
+    self.run_tasks()
+    match_db = self.model.Match.query().get()
+    self.assertEqual(
+      (match_db.player1_key, match_db.player2_key, match_db.player1_sets, match_db.player2_sets),
+      (self.alice.key, self.bob.key, 1, 0),
+    )
+    self.assertEqual((match_db.surface, match_db.live_key), ('clay', live_db.key))
+    self.assertEqual(match_db.user_key, self.alice.key)
+    self.assertGreater(self.elos()['alice'], before['alice'])
+    # Each page leads to the other, and nobody taps on it any more.
+    match_page = '/match/%d/' % match_db.key.id()
+    self.assertIn('href="/live/1/"', self.page(match_page))
+    page = self.page('/live/1/')
+    self.assertIn('href="%s"' % match_page, page)
+    self.assertIn('FINISHED', page)
+    self.assertEqual(self.client.get('/live/1/chair/').location, '/live/1/')
+    self.live_tap(live_db, 'game-0')
+    self.assertEqual(self.live_score(live_db), '6–1 2–0')
+    self.client.post('/live/1/act/', data={'do': 'save'})
+    self.assertEqual(self.model.Match.query().count(), 1)
+    self.assertEqual(self.client.get('/live/header/').status_code, 204)
+    # Who was there: in the stand, with their ticket or keeping the score.
+    self.assertTrue(live_store.watched(match_db, self.carol))
+    self.assertTrue(live_store.watched(match_db, self.admin))
+    self.assertTrue(live_store.watched(match_db, neo))
+    self.assertFalse(live_store.watched(match_db, self.member_of('trinity', 'poker')))
+    self.assertFalse(live_store.watched(match_db, None))
+    # The broadcast stays when the match is deleted.
+    self.login(self.admin)
+    self.client.post('%sdelete/' % match_page)
+    self.run_tasks()
+    if self.fresh(match_db) is None:
+      self.assertNotIn('href="%s"' % match_page, self.page('/live/1/'))
+
+  def test_whoever_watched_a_live_match_has_a_photo_of_it(self):
+    google = GooglePhotos(self)
+    live_db = self.open_live()
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 6)
+    # Two who are in no club. One of them watches, and signs in with their ticket.
+    fan, other = self.member_of('fan'), self.member_of('other')
+    visitor = self.app.test_client()
+    visitor.post('/live/1/watch/')
+    with visitor.session_transaction() as session:
+      session['_user_id'], session['_fresh'] = fan.key.urlsafe(), True
+    visitor.post('/live/1/watch/')
+    self.client.post('/live/1/act/', data={'do': 'save'})
+    self.run_tasks()
+    match_id = self.model.Match.query().get().key.id()
+    page, where = '/match/%d/' % match_id, 'match/%d' % match_id
+    for user_db, was_there in ((fan, True), (other, False)):
+      self.login(user_db)
+      self.assertEqual('Ήσουν εκεί;' in self.page(page), was_there)
+      self.assertEqual(google.ask(where).status_code, 302 if was_there else 404)
+    self.login(fan)
+    google.pick(where, {'a': self.jpeg()})
+    self.assertEqual(self.polaroids(match_id), ['Alice 1–0 Bob Fan, από την εξέδρα'])
+
+  def test_a_live_match_stays_when_its_people_are_deleted(self):
+    dave = self.make_user('dave')
+    live_db = self.open_live(by=self.carol)
+    self.live_tap(live_db, 'appoint-%d' % dave.key.id(), 'serve-0', *['game-0'] * 6, by=self.alice)
+    for client in (self.client, self.app.test_client()):
+      client.post('/live/1/watch/')
+    self.login(self.admin)
+    self.client.post('/live/1/watch/')
+    keys = ','.join(db.key.urlsafe().decode() for db in (self.bob, self.carol, dave))
+    self.client.delete('/api/v1/admin/user/?user_keys=%s' % keys)
+    self.run_tasks()
+    pages = ('/', '/live/', '/live/1/', '/live/1/tv/', '/live/1/share.jpg', '/live/1/story.jpg')
+    for path in (*pages, '/live/1/chair/', '/live/1/live/?as=chair'):
+      self.assertEqual(self.client.get(path).status_code, 200, path)
+    self.assertIn('Στην καρέκλα: Πρώην μέλος', self.page('/live/1/'))
+    self.client.post('/live/1/act/', data={'do': 'save'})
+    self.run_tasks()
+    for path in pages:
+      self.assertEqual(self.client.get(path).status_code, 200, path)
+    self.assertEqual(self.model.Match.query().count(), 1)
+
+  def test_a_live_match_that_never_was(self):
+    live_db = self.open_live()
+    # It asks first, but only once there is something to lose.
+    self.assertNotIn('btn-confirm', self.page('/live/1/chair/'))
+    self.live_tap(live_db, 'serve-0', 'game-0')
+    self.assertIn('btn-confirm', self.page('/live/1/chair/'))
+    self.assertEqual(
+      self.app.test_client().post('/live/1/act/', data={'do': 'drop'}).status_code, 403
+    )
+    self.assertEqual(self.client.post('/live/1/act/', data={'do': 'drop'}).location, '/live/')
+    self.assertEqual(self.client.get('/live/1/').status_code, 404)
+    self.assertEqual(self.model.Match.query().count(), 0)
+    self.assertIn('QUIET, PLEASE', self.page('/live/'))
+
+  def test_a_live_match_of_a_slam(self):
+    slam_db, _players = self.playing_slam(4)
+    one, two = self.slam_pair(slam_db, '0-0')
+    page = self.live_tap(self.open_live(players=(one, two)), 'serve-0', by=one).text
+    self.assertIn(slam_db.name, page)
+    live_db = self.model.LiveMatch.get_by_id(1)
+    self.live_tap(live_db, *['game-1'] * 12)
+    self.assertIn('Game, set and match', self.page('/live/1/chair/'))
+    self.client.post('/live/1/act/', data={'do': 'save'})
+    self.run_tasks()
+    _slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual(slots['0-0']['winner'], two.key.id())
+
+  def test_live_matches_nobody_closes(self):
+    path, cron = '/admin/cron/live-forgotten/', {'X-Appengine-Cron': 'true'}
+    self.login(self.alice)
+    self.assertEqual(self.client.get(path).status_code, 403)
+    dave, eve = self.make_user('dave'), self.make_user('eve')
+    empty = self.open_live()
+    played = self.open_live(players=(self.carol, dave))
+    self.live_tap(played, 'serve-0', *['game-0'] * 7)
+    decided = self.open_live(players=(self.admin, eve))
+    self.live_tap(decided, 'serve-0', *['game-0'] * 12)
+    self.live_ago(decided, minutes=20)
+    self.client.get(path, headers=cron)
+    self.assertEqual(self.fresh(decided).status, 'over')
+    self.assertEqual([self.fresh(db).status for db in (empty, played)], ['on', 'on'])
+    for live_db in (empty, played):
+      self.live_ago(live_db, hours=4)
+      live_db = self.fresh(live_db)
+      live_db.created = live_db.created - timedelta(hours=4)
+      live_db.put()
+    self.client.get(path, headers=cron)
+    self.assertIsNone(self.fresh(empty))
+    self.assertEqual(self.fresh(played).status, 'over')
+    self.run_tasks()
+    sets = sorted((db.player1_sets, db.player2_sets) for db in self.model.Match.query())
+    self.assertEqual(sets, [(1, 0), (2, 0)])
+    # The time it ended is that of the last tap, not of the job.
+    self.assertLess(self.fresh(played).ended, self.fresh(played).modified - timedelta(hours=3))
+
+  def test_everybody_hears_once_that_a_match_is_live(self):
+    # Everybody has their phone on.
+    self.mock_webpush()
+    keys = self.SUBSCRIPTION['keys']
+    for user_db in (self.alice, self.bob, self.carol, self.admin):
+      self.model.PushSubscription(
+        user_key=user_db.key, endpoint='https://push.example/%s' % user_db.username, **keys
+      ).put()
+    live_db = self.open_live()
+    self.live_tap(live_db, 'appoint-%d' % self.admin.key.id(), 'serve-0', 'game-0')
+    self.run_tasks()
+    self.heard.clear()
+    # Not before they have really played.
+    self.live_tap(live_db, 'game-0')
+    self.run_tasks()
+    self.assertEqual(self.heard, [])
+    self.live_ago(live_db, minutes=5)
+    self.live_tap(live_db, 'game-0', 'game-1')
+    self.run_tasks()
+    self.assertEqual([(one.to, one.url) for one in self.heard], [('carol', '/live/1/')])
+    self.assertEqual(self.heard[0].title, 'LIVE: Alice – Bob')
+
+  def test_a_team_watches_its_player_live(self):
+    """Whoever is in a team hears that their player is on court, has a seat with their
+    face and a ticket, and touches nothing else."""
+    self.mock_webpush()
+    kenji, _ = self.in_team(self.bob)
+    ingrid, _ = self.in_team(self.carol, 'Ingrid Smash', 'no')
+    self.subscribe(kenji, ingrid, self.carol)
+    live_db = self.open_live()
+    self.live_tap(live_db, 'serve-0', 'game-0')
+    self.live_ago(live_db, minutes=5)
+    self.run_tasks()
+    self.heard.clear()
+    self.live_tap(live_db, 'game-0')
+    self.run_tasks()
+    self.assertEqual(sorted(one.to for one in self.heard), ['carol', 'kenji.drop'])
+
+    visitor = self.app.test_client()
+    self.assertIn('href="/kenji.drop/"', visitor.get('/live/1/').text)  # in the box
+    self.assertNotIn('is-here', visitor.get('/live/1/').text)
+    self.as_outsider(kenji)
+    ticket = self.client.post('/live/1/watch/').text
+    self.assertIn('Tennis fan No. 1<', ticket)
+    self.assertNotIn('/signin/', ticket)
+    kenji = self.fresh(kenji)
+    self.assertEqual((kenji.fan, kenji.outsider, kenji.clubs), (1, True, []))
+    page = self.page('/live/1/live/')
+    self.assertIn('Tennis fan No. 1<', page)
+    self.assertNotIn('/live/1/chair/', page)
+    page = visitor.get('/live/1/live/').text
+    self.assertIn('is-here', page)
+    self.assertRegex(page, r'<li><img[^>]*> Kenji Drop\s+<span class="team-flag fi fi-jp"')
+    # The umpire's chair is not for them, whoever shows them its code.
+    chair = self.client.get('/live/1/chair/?k=%s' % live_db.token).location
+    self.assertEqual(self.client.get(chair).location, '/live/1/')
+    self.assertEqual(self.flashes(), ['Όποιος είναι στο box δεν γίνεται διαιτητής.'])
+    self.assertNotIn('/live/1/chair/', self.page('/live/1/live/'))
+    self.client.post('/live/1/act/', data={'do': 'sit', 'name': 'Kenji'})
+    self.assertFalse(self.fresh(live_db).has_umpire)
+
+  def test_nobody_puts_money_on_two_who_are_on_court(self):
+    dave = self.slip_players()
+    self.say(self.carol, self.alice, self.bob)
+    self.login(dave)
+    seen = [form for form in self.slip_forms('/alice/bob/') if form['pick'] == 'bob']
+    live_db = self.open_live()
+    self.login(dave)
+    for path in ('/', '/alice/bob/', '/bets/'):
+      self.assertEqual(self.slip_forms(path), [], path)
+    self.client.post('/bets/money/', data=seen[0])
+    self.assertIn('Κάτι άλλαξε στο μεταξύ', self.flashes()[0])
+    self.assertIsNone(self.saved_slips()[0].taker_key)
+    # It never was, and there is still time.
+    self.login(self.alice)
+    self.client.post('/live/%s/act/' % live_db.ref, data={'do': 'drop'})
+    self.login(dave)
+    self.client.post('/bets/money/', data=seen[0])
+    slip_db = self.saved_slips()[0]
+    self.assertEqual(slip_db.taker_key, dave.key)
+    # The match of today ends the bet, live or not, and a comeback on their next one waits
+    # while they play.
+    self.time_passes(hours=1)
+    live_db = self.open_live()
+    self.live_tap(live_db, 'serve-0', *['game-1'] * 12)
+    self.client.post('/live/%s/act/' % live_db.ref, data={'do': 'save'})
+    self.run_tasks()
+    self.assertEqual(self.shown_slip(slip_db).stage, 'owed')
+    self.put_on(self.alice, self.bob)
+    self.assertTrue(self.comeback_forms(slip_db))
+    self.open_live()
+    self.assertEqual(self.comeback_forms(slip_db), [])
+
+  def tuned_in(self, path, client=None):
+    """Where the header of that page leads for the match that is on, or None."""
+    page = (client or self.client).get(path, follow_redirects=True).text
+    self.assertEqual(page.count('id="tune-in"'), 1, path)
+    found = re.search(r'<a class="tune-in-box[^"]*" href="([^"]+)"', page)
+    return found and found.group(1)
+
+  def test_everybody_tunes_in_from_every_page(self):
+    pages = ('/', '/rules/', '/clubs/', '/clubs/poker/', '/history/', '/live/', '/tour/', '/no/')
+    visitor = self.app.test_client()
+    for path in pages:
+      self.assertIsNone(self.tuned_in(path, visitor), path)
+    kenji, _ = self.in_team(self.bob)
+    neo = self.member_of('neo', 'poker')
+    live_db = self.open_live()
+    self.live_tap(live_db, 'serve-0', 'game-0', 'game-1', 'point-1')
+    for path in pages:
+      self.assertEqual(self.tuned_in(path, visitor), '/live/1/', path)
+      for user_db in (self.carol, neo):
+        self.login(user_db)
+        self.assertEqual(self.tuned_in(path), '/live/1/', path)
+    self.as_outsider(kenji)
+    self.assertEqual(self.tuned_in('/teams/'), '/live/1/')
+    # Where tennis comes first, the homepage has the scoreboard as well: the lobby is where
+    # a fan who signs in opens.
+    for user_db in (self.carol, self.member_of('trinity', fan=1)):
+      self.login(user_db)
+      home = self.page('/')
+      self.assertIn('Μπες στην κερκίδα', home)
+      self.assertIn('data-live-tv="/live/1/tv/"', home)
+    self.assertIn('Είσαι στο lobby.', home)
+    # Whoever keeps the score goes to it, where they already have the whole of it.
+    self.login(self.alice)
+    self.assertEqual(self.tuned_in('/rules/'), '/live/1/chair/')
+    self.assertNotIn('id="tune-in"', self.page('/live/1/chair/'))
+    # Not on its own page, unless there is another one on.
+    self.assertIsNone(self.tuned_in('/live/1/', visitor))
+    self.open_live(players=(self.carol, self.admin))
+    self.assertEqual(self.tuned_in('/live/1/', visitor), '/live/2/')
+    self.assertEqual(self.tuned_in('/live/2/', visitor), '/live/1/')
+    # The most watched of them on every other page.
+    visitor.post('/live/2/watch/')
+    self.assertEqual(self.tuned_in('/rules/', visitor), '/live/2/')
+
+  def test_the_slides_that_cover_the_header_have_the_match_too(self):
+    # A page of slides (.tour) has its own bar on top, in the place of the header.
+    main = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'main')
+    slides = []
+    for folder, _folders, names in os.walk(os.path.join(main, 'templates')):
+      for name in names:
+        with open(os.path.join(folder, name), encoding='utf-8') as template:
+          text = template.read()
+        if '"tour-tools"' in text:
+          slides.append(name)
+          self.assertIn("# include 'bit/tune_in_slot.html'", text, name)
+    self.assertIn('tour.html', slides)
+
+  def test_the_header_follows_a_live_match(self):
+    visitor = self.app.test_client()
+
+    def ask(tag='', here=''):
+      response = visitor.get('/live/header/', query_string={'tag': tag, 'here': here})
+      self.assertEqual(response.headers['Cache-Control'], 'no-store')
+      return response.status_code, ' '.join(re.sub('<[^>]+>', ' ', response.text).split())
+
+    def tag():
+      return re.search(r'data-tag="([^"]+)"', visitor.get('/live/header/').text).group(1)
+
+    # Nothing is on: nothing to send, or an empty place for the one that was.
+    self.assertEqual(ask(), (204, ''))
+    self.assertEqual(ask('1.8.0'), (200, ''))
+    live_db = self.open_live()
+    self.assertEqual(ask()[1], 'LIVE WARM UP Alice 0 0 Bob 0 0 Tune in')
+    self.live_tap(live_db, 'serve-0', 'game-0', 'game-1', 'point-0')
+    seen = tag()
+    self.assertEqual(ask(seen), (204, ''))
+    self.assertEqual(ask(seen, here='1'), (200, ''))
+    self.assertEqual(ask()[1], 'LIVE Alice 1 15 Bob 1 0 Tune in')
+    self.live_tap(live_db, *['point-1'] * 3)
+    self.assertEqual(ask(seen), (200, 'LIVE 2 BREAK POINTS Alice 1 15 Bob 1 40 Tune in'))
+    self.live_tap(live_db, *['point-0'] * 2)
+    self.assertEqual(ask()[1], 'LIVE DEUCE Alice 1 40 Bob 1 40 Tune in')
+    # Game by game there are no points to show.
+    self.live_tap(live_db, *['game-0'] * 5)
+    self.assertEqual(ask()[1], 'LIVE SET BREAK Alice 6 0 Bob 1 0 Tune in')
+    seen = tag()
+    self.client.post('/live/1/act/', data={'do': 'save'})
+    self.assertEqual(ask(seen), (200, ''))
+
+  def live_image(self, path, size):
+    """A picture of a live match, as it is sent, and its bytes."""
+    from io import BytesIO
+    from PIL import Image
+
+    response = self.client.get(path.replace('&amp;', '&'))
+    self.assertEqual(response.headers['Content-Type'], 'image/jpeg', path)
+    self.assertEqual(Image.open(BytesIO(response.data)).size, size)
+    self.assertLess(len(response.data), 600 * 1024)  # else WhatsApp shows no picture
+    return response.data
+
+  def test_the_picture_of_the_link_of_a_live_match(self):
+    def shown():
+      page = self.app.test_client().get('/live/1/').text
+      path = re.search(r'property="og:image" content="https?://[^/]+([^"]+)"', page).group(1)
+      self.assertIn('/live/1/share.jpg', path)
+      return path, self.live_image(path, (1200, 630))
+
+    live_db = self.open_live()
+    warm = shown()
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 8)
+    # A chat keeps the first one that it gets, so it has no score that goes stale.
+    self.assertEqual(shown(), warm)
+    self.client.post('/live/1/act/', data={'do': 'save'})
+    path, picture = shown()
+    self.assertNotEqual(path, warm[0])
+    self.assertNotEqual(picture, warm[1])
+
+  def test_the_story_picture_of_a_live_match(self):
+    live_db = self.open_live()
+
+    def shown(client=None):
+      page = (client or self.client).get('/live/1/').text
+      button = re.search(r'id="live-publish"[^>]*data-picture="([^"]+)"', page).group(1)
+      # The box has the same one, to share and to keep.
+      self.assertIn('data-url="%s"' % button, page)
+      self.assertRegex(
+        page, r'href="[^"]*story\.jpg[^"]*download=1" download="alice-bob-live\.jpg"'
+      )
+      return button, self.live_image(button, (1080, 1920))
+
+    # Everybody who watches can publish it, and it is the match of that moment.
+    seen = [shown(self.app.test_client())]
+    points, sets = ['point-1'] * 3, (['game-0'] * 6, ['game-1'] * 6)
+    for taps in (['serve-0', 'point-0'], points, *sets, ['super', 'point-0']):
+      self.live_tap(live_db, *taps)
+      seen.append(shown())
+      self.assertNotIn(seen[-1][0], [path for path, _picture in seen[:-1]])
+      self.assertNotIn(seen[-1][1], [picture for _path, picture in seen[:-1]])
+    self.client.post('/live/1/act/', data={'do': 'save'})
+    over, picture = shown()
+    self.assertNotIn(picture, [picture for _path, picture in seen])
+    # In the language of whoever reads, and nothing else is asked of the address.
+    self.assertIn('lang=el', over)
+    self.assertNotEqual(self.live_image('/live/1/story.jpg?lang=da', (1080, 1920)), picture)
+    self.assertEqual(self.live_image('/live/1/story.jpg?lang=xx', (1080, 1920)), picture)
+    kept = self.client.get('/live/1/story.jpg?download=1').headers['Content-Disposition']
+    self.assertEqual(kept, 'attachment; filename="alice-bob-live.jpg"')
+
+  def test_who_has_a_match_that_plays_itself(self):
+    for name, values, can in (
+      ('captain', {'owns': ['tennis']}, True),
+      ('founder', {'founder': True}, True),
+      ('chairman', {'owns': ['poker']}, False),
+      ('member', {}, False),
+    ):
+      self.login(self.member_of(name, 'tennis', 'poker', **values))
+      self.assertEqual('action="/live/demo/"' in self.page('/live/'), can, name)
+      self.assertEqual(self.client.post('/live/demo/').status_code, 302 if can else 403, name)
+
+  def test_a_live_match_that_plays_itself(self):
+    for user_db in (None, self.alice):
+      if user_db:
+        self.login(user_db)
+      self.assertNotEqual(self.client.post('/live/demo/').status_code, 200)
+      self.assertEqual(self.model.LiveMatch.query().count(), 0)
+    self.login(self.admin)
+    path = self.client.post('/live/demo/').location
+    self.assertRegex(path, r'^/live/demo-[0-9a-f]{12}/$')
+    self.assertIn('noindex', self.page(path))
+    # It counts for nothing, and only its link finds it. Whoever started it has it in
+    # their own header too, until there is a real one.
+    self.assertEqual(self.client.post(path + 'watch/').status_code, 204)
+    self.assertEqual(self.tuned_in('/rules/'), path)
+    self.assertIn('DEMO', self.client.get('/live/header/').text)
+    other = self.app.test_client()
+    self.assertIsNone(self.tuned_in('/rules/', other))
+    self.assertEqual(other.get('/live/header/').status_code, 204)
+    self.live_image(path + 'story.jpg', (1080, 1920))
+    self.live_image(path + 'share.jpg', (1200, 630))
+    self.login(self.alice)
+    self.assertIsNone(self.tuned_in('/rules/'))
+    self.assertNotIn('demo-', self.page('/live/'))
+    self.assertNotIn(path, self.page('/'))
+    live_db = self.model.LiveMatch.query().get()
+    self.assertEqual(self.live_tap(live_db, 'point-0').status_code, 403)
+    self.login(self.admin)
+    self.live_ago(live_db, hours=5)
+    self.client.post(path + 'act/', data={'do': 'save'})
+    self.run_tasks()
+    self.assertEqual(self.model.Match.query().count(), 0)
+    self.assertEqual(self.heard, [])
+
   # Slam ------------------------------------------------------------------------
   def slam_players(self, count):
     """The first `count` of alice, bob, carol, dave... ranked in that order."""
@@ -24575,6 +25338,7 @@ class AppTest(unittest.TestCase):
       'outsider_details',
       'google_photos_add',
       'google_photos_ask',
+      'live_seen',  # a seat in the stand
       'photo_remove',
       'photo_upload',
       'push_subscription',

@@ -1,0 +1,539 @@
+/* The list of the live matches (templates/live/home.html), opening one
+   (live/new.html), and the match that is on in the header and on the homepage. */
+.live-dot {
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 0.17em;
+  background: var(--oc-red-7);
+  animation: live-blink 1.6s ease-in-out infinite;
+}
+.live-list {
+  margin: 20px 0 40px;
+  h2 {
+    margin: 34px 0 12px;
+    font-size: 21px;
+    text-align: left;
+  }
+}
+.ll-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  h1 {
+    display: flex;
+    align-items: center;
+    gap: 0.35em;
+    margin: 0;
+  }
+  .btn {
+    border-radius: 13px;
+    font-weight: 700;
+  }
+}
+.ll-grid,
+.ll-tvs {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+}
+.ll-grid {
+  @media (--laptop-up) {
+    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  }
+}
+
+/* A match that is on, as a TV with its scoreboard. */
+.ll-tv {
+  --side-0: var(--oc-cyan-6);
+  --side-1: var(--oc-pink-5);
+  --ct-in: var(--oc-blue-7);
+  --ct-out: var(--oc-blue-9);
+  --ct-art: url('/p/img/court-hard.svg');
+  position: relative;
+  display: block;
+  padding: 16px 18px 18px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: linear-gradient(160deg, var(--ct-in), var(--ct-out));
+  color: var(--oc-white);
+  &[data-surface='clay'] {
+    --ct-in: var(--oc-orange-8);
+    --ct-out: var(--oc-orange-9);
+    --ct-art: url('/p/img/court-clay.svg');
+  }
+  &[data-surface='grass'] {
+    --ct-in: var(--oc-green-8);
+    --ct-out: var(--oc-green-9);
+    --ct-art: url('/p/img/court-grass.svg');
+  }
+  &:hover,
+  &:focus {
+    color: var(--oc-white);
+    text-decoration: none;
+  }
+  .lb {
+    padding-bottom: 14px;
+    border-radius: 13px;
+    background: var(--oc-gray-9);
+    font-size: 21px;
+    @media (--phone) {
+      --cell: 2.05em;
+      font-size: 18px;
+    }
+    @media (max-width: 359px) {
+      padding-inline: 9px;
+      font-size: 16px;
+    }
+  }
+  /* The clocks run only on the page of the match, and without them the strip shows
+     when it has something to say. */
+  .lb-clock,
+  .lb-count {
+    display: none;
+  }
+  .lb-strip {
+    min-height: 0;
+    margin-top: 0;
+    &:has(.lb-tag:not(.is-news)) {
+      margin-top: 9px;
+    }
+    .is-news {
+      display: none;
+    }
+  }
+  .live-on {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: var(--oc-red-8);
+    i {
+      width: 8px;
+      height: 8px;
+      border-radius: 3px;
+      background: var(--oc-white);
+      animation: live-blink 1.6s ease-in-out infinite;
+    }
+    &.is-demo {
+      background: var(--oc-violet-7);
+    }
+  }
+}
+.ll-tv-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  font-weight: 800;
+}
+.ll-test {
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  text {
+    fill: var(--oc-white);
+    font-family: var(--font-family-display);
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 5px;
+  }
+  p {
+    margin: 0;
+    padding: 0 16px 22px;
+    color: var(--oc-gray-4);
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+  }
+}
+.ll-fans {
+  padding: 20px 22px;
+  border-radius: var(--ui-radius);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+  p {
+    margin: 0 0 12px;
+    text-wrap: pretty;
+  }
+  .live-ticket {
+    margin: 0 0 18px;
+    box-shadow: 0 0 0 1px var(--ui-border);
+  }
+  .lt-stub::after {
+    background-image: radial-gradient(var(--oc-white) 2px, transparent 2.5px);
+  }
+  summary {
+    margin-bottom: 8px;
+    color: var(--ui-accent);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  ol {
+    max-height: 340px;
+    margin: 0 0 14px;
+    padding: 0;
+    overflow: auto;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    gap: 10px;
+    padding: 6px 0;
+    border-top: 1px solid var(--ui-border);
+    b {
+      min-width: 2.2em;
+      font-variant-numeric: tabular-nums;
+    }
+    small {
+      margin-left: auto;
+      color: var(--ui-muted);
+    }
+  }
+  .btn {
+    border-radius: 10px;
+    font-weight: 700;
+  }
+}
+.ll-demo {
+  display: flex;
+  gap: 8px;
+}
+.ll-count {
+  color: var(--ui-muted);
+  font-size: 17px;
+  font-weight: 700;
+  b {
+    margin-right: 4px;
+    color: var(--ui-text);
+    font-family: var(--font-family-display);
+    font-size: 34px;
+    font-weight: 800;
+  }
+}
+
+/* The broadcasts before. */
+.ll-old {
+  margin: 0;
+  padding: 0;
+  border-radius: var(--ui-radius);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+  list-style: none;
+  li + li {
+    border-top: 1px solid var(--ui-border);
+  }
+  a {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr) auto 76px;
+    align-items: center;
+    gap: 6px 16px;
+    padding: 12px 18px;
+    color: var(--ui-text);
+    &:hover {
+      background: var(--ui-hover);
+      text-decoration: none;
+    }
+    @media (--phone) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding: 12px 14px;
+    }
+  }
+  time,
+  .ll-views {
+    color: var(--ui-muted);
+    font-size: 14px;
+  }
+  .ll-views {
+    text-align: right;
+  }
+  img {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+}
+.ll-names {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  @media (--phone) {
+    grid-row: 2;
+  }
+  > span {
+    overflow: hidden;
+    color: var(--ui-muted);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  > .is-best {
+    color: var(--ui-text);
+    font-weight: 800;
+  }
+}
+.ll-sets {
+  display: flex;
+  gap: 12px;
+  @media (--phone) {
+    grid-row: 2;
+  }
+  > span {
+    display: grid;
+    gap: 4px;
+    line-height: 26px;
+    text-align: center;
+  }
+  b {
+    color: var(--ui-muted);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .is-best {
+    color: var(--ui-text);
+    font-weight: 800;
+  }
+}
+
+/* Opening one ---------------------------------------------------------------- */
+.live-open {
+  max-width: 760px;
+  margin: 20px auto 40px;
+  h1 {
+    margin: 0 0 16px;
+  }
+}
+.lo-players {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px;
+  @media (--phone) {
+    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+    gap: 8px;
+  }
+}
+.lo-player {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 6px 10px;
+  border-radius: 16px;
+  background: var(--ui-card);
+  box-shadow: inset 0 0 0 1px var(--ui-border);
+  text-align: center;
+  cursor: pointer;
+  transition: 0.12s;
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+  img {
+    width: 62px;
+    height: 62px;
+    border-radius: 18px;
+    object-fit: cover;
+  }
+  span {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &:has(:checked) {
+    background: var(--oc-lime-2);
+    box-shadow: inset 0 0 0 3px var(--oc-lime-7);
+  }
+  &:has(:focus-visible) {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: 2px;
+  }
+}
+.lo-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  .btn {
+    min-height: 52px;
+    border-radius: 13px;
+    font-weight: 800;
+  }
+  .btn-primary {
+    flex: 1 1 auto;
+  }
+  @media (--phone) {
+    position: sticky;
+    bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+    z-index: 3;
+    margin-inline: calc(50% - 50vw);
+    padding: 12px 15px;
+    background: color-mix(in srgb, var(--oc-white) 92%, transparent);
+    box-shadow: 0 -1px 0 var(--ui-border);
+    .btn {
+      width: 100%;
+    }
+  }
+}
+.lo-surface {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--oc-gray-2);
+  @media (--phone) {
+    width: 100%;
+  }
+  label {
+    flex: 1;
+    margin: 0;
+    cursor: pointer;
+  }
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+  span {
+    display: block;
+    padding: 9px 16px;
+    border-radius: 9px;
+    color: var(--ui-muted);
+    font-weight: 700;
+    text-align: center;
+  }
+  :checked + span {
+    background: var(--ui-hard);
+    color: var(--oc-white);
+  }
+  .is-clay :checked + span {
+    background: var(--ui-clay);
+  }
+  .is-grass :checked + span {
+    background: var(--ui-grass);
+  }
+}
+
+/* On the homepage: the scoreboard, and the way in on its right. */
+.home-live {
+  display: grid;
+  grid-template-columns: minmax(0, 440px) auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  margin: 16px 0 8px;
+  /* Between the two there is a piece of the court. */
+  &::before {
+    position: absolute;
+    inset: 0;
+    background: var(--ct-art) center 62% / cover no-repeat;
+    content: '';
+    mask-image: linear-gradient(90deg, transparent 35%, black 62%, black 70%, transparent);
+  }
+  > * {
+    position: relative;
+  }
+  @media (--phone) {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+    &::before {
+      display: none;
+    }
+  }
+}
+.home-live-in {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 16px;
+  font-weight: 800;
+  @media (--phone) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  /* The header says it already. */
+  @media (max-width: 359px) {
+    .live-on {
+      display: none;
+    }
+  }
+}
+.home-live-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: 13px;
+  background: var(--oc-white);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--oc-black) 22%, transparent);
+  color: var(--oc-gray-9);
+  font-size: 18px;
+  @media (--phone) {
+    padding: 9px 14px;
+    font-size: 16px;
+    white-space: nowrap;
+  }
+}
+/* Next to "log a match", for the one that starts now. */
+.home-play {
+  display: flex;
+  gap: 8px;
+  @media (--phone) {
+    width: 100%;
+    .btn {
+      padding-inline: 10px;
+      font-size: 16px;
+      white-space: nowrap;
+    }
+    .home-log {
+      flex: 1;
+      width: auto;
+    }
+  }
+  @media (max-width: 359px) {
+    .home-log .bi {
+      display: none;
+    }
+  }
+}
+.home-go-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+/* And on the page that logs one. */
+.log-live {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 16px;
+  border-radius: 13px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  font-weight: 700;
+  .bi {
+    margin-left: auto;
+  }
+  &:hover,
+  &:focus {
+    background: var(--oc-gray-8);
+    color: var(--oc-white);
+    text-decoration: none;
+  }
+}

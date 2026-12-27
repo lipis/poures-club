@@ -1,0 +1,204 @@
+## What changes on the page of the chair (control/live.part()). The two halves are the
+## two players as they stand from the chair, and swap by themselves when they change
+## ends. Every button is one tap on the score: site/live.ts sends it.
+# import 'live/board.html' as board
+# import 'live/potato.html' as potato
+# set by_points = by == 'points' or score.super
+# set over = score.winner is not none
+## The same field in every form of the page, so without an id.
+# set token = form.csrf_token(id=False) if form.csrf_token else ''
+
+## `at`: the hand of whoever sits in the chair, left or right.
+# macro half(side, at)
+  # if over
+    <div class="pad-side is-{{side.side}} {{'is-won' if side.won}}" id="pad-{{side.side}}" data-at="{{at}}" style="view-transition-name: pad-{{side.side}}">
+      <span class="pad-in">
+        <img src="{{side.photo}}" alt="">
+        <b>{{side.name}}</b>
+        <span class="pad-number">{{score.sets_won[side.side]}}</span>
+      </span>
+    </div>
+  # else
+    # set what = 'serve' if not score.started else 'point' if by_points else 'game'
+    <button class="pad-side is-{{side.side}} {{'is-serving' if side.serving}} {{'has-big' if show.big and show.big.side == side.side}}" id="pad-{{side.side}}" data-at="{{at}}" name="do" value="{{what}}-{{side.side}}" style="view-transition-name: pad-{{side.side}}">
+      <span class="pad-in">
+        # if side.serving
+          <span class="pad-serve"><i class="lb-ball" aria-hidden="true"></i> {{_('Σερβίρει')}}</span>
+        # endif
+        <img src="{{side.photo}}" alt="">
+        <b>{{side.name}}</b>
+        # if not score.started
+          <span class="pad-first"><i class="lb-ball" aria-hidden="true"></i> {{_('Σερβίρει')}}</span>
+        # else
+          <span class="pad-number">{{side.points if by_points else score.games[side.side]}}</span>
+          <span class="pad-what">{{_('Πόντος') if by_points else _('Πήρε το game')}}</span>
+        # endif
+      </span>
+    </button>
+  # endif
+# endmacro
+
+<div class="pad" data-tag="{{tag}}" data-now="{{now}}" data-number="{{number}}" data-step="{{live_db.step}}" data-spoken="{{spoken}}" data-voice="{{'off' if live_db.has_umpire else 'on'}}" data-left="{{score.left}}">
+  <form class="pad-form" method="POST" action="{{url_for('live_act', ref=live_db.ref)}}" data-live-form>
+    {{token}}
+    <input type="hidden" name="seen" value="{{live_db.step}}">
+    <header class="pad-top">
+      <a class="pad-key" href="{{live_url(live_db)}}" title="{{_('Δες τη μετάδοση')}}"><span class="bi bi-broadcast" aria-hidden="true"></span> <span data-viewers>{{viewers}}</span></a>
+      # if score.started and not over and not score.super
+        <span class="pad-by" role="group" aria-label="{{_('Πώς μετράς')}}">
+          <button type="button" data-live-by="points" aria-pressed="{{by_points|tojson}}">{{_('Πόντοι')}}</button>
+          <button type="button" data-live-by="games" aria-pressed="{{(not by_points)|tojson}}">Games</button>
+        </span>
+      # endif
+      # if score.started and not over
+        <button type="button" class="pad-key" data-live-open="pad-fix" title="{{_('Γράψε το σκορ με το χέρι')}}"><span class="bi bi-pencil-square" aria-hidden="true"></span></button>
+      # endif
+      <button type="button" class="pad-key" data-live-open="pad-menu" title="{{_('Περισσότερα')}}"><span class="bi bi-three-dots" aria-hidden="true"></span></button>
+    </header>
+    {{board.board(show, call if umpire and score.started and not over else '')}}
+
+    # if error
+      <p class="pad-error" id="pad-error-{{live_db.step}}" role="alert">{{error}}</p>
+    # endif
+
+    # if offer_db and not over
+      ## Somebody else counts for the two of them: one tap makes it official.
+      <button class="pad-offer" name="do" value="appoint-{{offer_db.key.id()}}"><img src="{{offer_db.avatar_url_size(96)}}" alt=""> {{_('Κάνε διαιτητή: {name}', name=offer_db.nickname)}} <span class="bi bi-check-lg" aria-hidden="true"></span></button>
+    # endif
+    # if not score.started
+      <p class="pad-ask">{{_('Ποιος σερβίρει πρώτος;')}}</p>
+    # elif over
+      <p class="pad-ask">{{call}}</p>
+    # elif score.pause
+      <div class="pad-break">
+        <time data-until="{{pause.until}}" data-length="{{pause.seconds}}"></time>
+        <span>
+          <strong>{{_('Διάλειμμα σετ') if pause.kind == 'set' else _('Αλλαγή μεριάς')}}</strong>
+          # if pause.kind == 'set'
+            {{_('Αλλάζετε μεριές') if pause.turned else _('Μένετε στην ίδια μεριά')}}<br>
+          # endif
+          {{_('Σερβίρει: {name}', name=names[score.serving])}}
+        </span>
+        # if score.can_super
+          <button class="btn btn-default" name="do" value="super">{{_('Super tie break')}}</button>
+        # endif
+      </div>
+    # endif
+
+    <div class="pad-sides">
+      # for side in sides
+        {{half(side, 'left' if side.side == score.left else 'right')}}
+      # endfor
+      # if not score.started
+        <button class="pad-swap" name="do" value="ends" title="{{_('Άλλαξε μεριές')}}"><span class="bi bi-arrow-left-right" aria-hidden="true"></span></button>
+      # endif
+    </div>
+
+    # if score.started and not over
+      <div class="pad-keys">
+        # if by_points
+          <button name="do" value="fault" class="{{'is-second' if score.faults}}">{% if score.faults %}{{_('Διπλό λάθος')}}{% else %}{{_('Λάθος σερβίς')}}{% endif %}</button>
+          <button name="do" value="ace-{{score.serving}}">Ace</button>
+          # if serve_until
+            ## The serve clock. A tap means that the ball is in play, and once it is out
+            ## of time the umpire can call it.
+            <button name="do" value="play" class="pad-clock" title="{{_('Η μπάλα παίζεται')}}"><span class="bi bi-stopwatch" aria-hidden="true"></span> <time data-until="{{serve_until}}" data-serve></time></button>
+            <button name="do" value="late" class="pad-late">Time violation</button>
+          # endif
+        # endif
+        <button name="do" value="undo" class="pad-undo" title="{{_('Πάρε το πίσω')}}"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> <span>{{_('Πίσω')}}</span></button>
+      </div>
+    # elif over
+      <div class="pad-keys">
+        # if score.can_go_on
+          <button name="do" value="more">{{_('Παίζουμε κι άλλο σετ')}}</button>
+        # endif
+        <button name="do" value="undo" class="pad-undo"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> <span>{{_('Πίσω')}}</span></button>
+      </div>
+    # endif
+  </form>
+
+  # if over
+    <form class="pad-save" method="POST" action="{{url_for('live_act', ref=live_db.ref)}}">
+      {{token}}
+      <button class="btn btn-primary btn-lg" name="do" value="save"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Τέλος στο demo') if live_db.demo else _('Αποθήκευσε τον αγώνα')}}</button>
+    </form>
+  # endif
+
+  <dialog class="ask pad-menu" id="pad-menu" aria-label="{{_('Περισσότερα')}}">
+    <form method="POST" action="{{url_for('live_act', ref=live_db.ref)}}" data-live-form>
+      {{token}}
+      <input type="hidden" name="seen" value="{{live_db.step}}">
+      # if can_appoint and not live_db.has_umpire
+        <button type="button" data-live-open="pad-umpire"><span class="bi bi-clipboard-check" aria-hidden="true"></span> {{_('Βάλε διαιτητή')}}</button>
+      # endif
+      <button type="button" data-live-open="pad-crowd"><span class="bi bi-qr-code" aria-hidden="true"></span> {{_('Κάλεσε κόσμο')}}</button>
+      # if score.started and not over
+        <button name="do" value="serve-{{1 - score.serving}}"><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Σερβίρει ο άλλος')}}</button>
+        <button name="do" value="ends"><span class="bi bi-arrow-left-right" aria-hidden="true"></span> {{_('Άλλαξε μεριές')}}</button>
+      # endif
+      <button type="button" data-live-voice><span class="bi bi-volume-up" aria-hidden="true"></span> {{_('Το κινητό λέει το σκορ')}} <i class="pad-switch" aria-hidden="true"></i></button>
+      <div class="pad-surface">
+        # for surface in ('hard', 'clay', 'grass')
+          <button name="do" value="surface-{{surface}}" class="is-{{surface}}" aria-pressed="{{(live_db.surface == surface)|tojson}}">{{surface_name(surface)}}</button>
+        # endfor
+      </div>
+      # if live_db.has_umpire and (umpire or can_appoint)
+        <button name="do" value="stand"><span class="bi bi-box-arrow-right" aria-hidden="true"></span> {{_('Σήκω από την καρέκλα') if umpire else _('Σήκωσε τον διαιτητή')}}</button>
+      # endif
+    </form>
+    <form method="POST" action="{{url_for('live_act', ref=live_db.ref)}}">
+      {{token}}
+      # if score.sets and not live_db.demo
+        # if not over
+          <button name="do" value="save"><span class="bi bi-flag" aria-hidden="true"></span> {{_('Τέλος εδώ')}}: {{score.sets_won|join('–')}}</button>
+        # endif
+      # else
+        ## Undo gives a tap back, but not a whole match: once it has started it asks first.
+        <button name="do" value="drop" class="text-danger {{'btn-confirm' if score.started}}" data-message="{{_('Να φύγει αυτός ο αγώνας; Δεν γυρίζει πίσω.')}}" data-yes="{{_('Ξέχνα τον')}}"><span class="bi bi-trash3" aria-hidden="true"></span> {{_('Ξέχνα αυτόν τον αγώνα')}}</button>
+      # endif
+    </form>
+    <button type="button" class="btn btn-default" data-live-close>{{_('Κλείσιμο')}}</button>
+  </dialog>
+
+  <dialog class="ask pad-qr" id="pad-crowd">
+    <p>{{_('Σκάναρε και μπες στην κερκίδα')}}</p>
+    <img src="{{url_for('live_code', ref=live_db.ref)}}" alt="QR code" width="280" height="280" loading="lazy">
+    <button type="button" class="btn btn-primary" data-live-send="{{watch_link}}" data-text="{{names|join(' – ')}}, live"><span class="bi bi-share" aria-hidden="true"></span> {{_('Στείλε το link')}}</button>
+    <button type="button" class="btn btn-default" data-live-close>{{_('Κλείσιμο')}}</button>
+  </dialog>
+
+  # if score.started and not over
+    <dialog class="ask pad-fix" id="pad-fix">
+      <p>{{_('Γράψε το σκορ με το χέρι')}}</p>
+      <form method="POST" action="{{url_for('live_act', ref=live_db.ref)}}" data-live-form>
+        {{token}}
+        <input type="hidden" name="seen" value="{{live_db.step}}">
+        <table>
+          <thead>
+            <tr><th></th>{% for one in fix_sets %}<th>{{_('Σετ {n}', n=loop.index)}}</th>{% endfor %}<th>{{_('Πόντοι')}}</th></tr>
+          </thead>
+          <tbody>
+            # for side in sides
+              <tr>
+                <th>{{side.name}}</th>
+                # for games in fix_sets
+                  <td><select name="{{'mine' if side.side == 0 else 'theirs'}}" data-games aria-label="{{side.name}}, {{_('Σετ {n}', n=loop.index)}}">{% for number in range(8) %}<option value="{{number}}" {{'selected' if games[side.side] == number}}>{{number}}</option>{% endfor %}</select></td>
+                # endfor
+                <td><select name="point{{side.side}}" data-points aria-label="{{side.name}}, {{_('Πόντοι')}}">{% for text in fix_points %}<option value="{{loop.index0}}" {{'selected' if text == side.points}}>{{text}}</option>{% endfor %}</select></td>
+              </tr>
+            # endfor
+          </tbody>
+        </table>
+        <fieldset>
+          <legend>{{_('Σερβίρει')}}</legend>
+          # for side in sides
+            <label><input type="radio" name="server" value="{{side.side}}" {{'checked' if side.serving}}> <span>{{side.name}}</span></label>
+          # endfor
+        </fieldset>
+        <button class="btn btn-primary btn-lg" name="do" value="fix">{{_('Αυτό είναι')}}</button>
+      </form>
+      <button type="button" class="btn btn-default" data-live-close>{{_('Κλείσιμο')}}</button>
+    </dialog>
+  # endif
+</div>

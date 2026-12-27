@@ -90,6 +90,10 @@
       # endfor
     </nav>
 
+    # if page != 'live-chair-page' and 'tour-page' not in page
+      # include 'bit/tune_in_slot.html'
+    # endif
+
     <div class="topbar-actions">
       # set night = header_night()
       # if night

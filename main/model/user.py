@@ -87,6 +87,8 @@ class User(model.Base):
   # ones that opened their door to them (invites.py). Tennis is the ranking.
   founder = ndb.BooleanProperty(default=False, verbose_name='Founder')
   clubs = ndb.StringProperty(repeated=True, verbose_name='Clubs')
+  # The number on their tennis fan's ticket (model.Fan), None without one.
+  fan = ndb.IntegerProperty(indexed=False)
   # One of a kind: the member who came up with the name "Poures". Admin only,
   # and only one member at a time holds it (control/user.py).
   named_poures = ndb.BooleanProperty(default=False, verbose_name='Godfather')

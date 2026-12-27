@@ -79,6 +79,8 @@ TENNIS_PAGES = (
   'player_profile',
   'h2h',
   'h2h_pick',
+  'live_home',
+  'live_new',
   'progress',
   'records',
   'race',

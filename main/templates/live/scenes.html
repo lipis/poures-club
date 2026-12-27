@@ -1,0 +1,143 @@
+## The screens that change by themselves while they rest and after the end, like the
+## graphics of a TV broadcast (site/live.ts turns them): the set that has just ended,
+## its numbers, the match so far, the times, the tie-breaks, the chances and their
+## history. Titles in English, as on the tour.
+# macro faces(show, title, sub='')
+  <header class="ls-head">
+    # for side in show.sides
+      <div class="ls-side"><img src="{{side.photo}}" alt=""><b>{% if side.flag %}<span class="fi fi-{{side.flag}}" aria-hidden="true"></span> {% endif %}{{side.name}}</b></div>
+      # if loop.first
+        <div class="ls-title"><h3>{{title}}</h3>{% if sub %}<p>{{sub}}</p>{% endif %}</div>
+      # endif
+    # endfor
+  </header>
+# endmacro
+
+# macro bars(rows)
+  # for row in rows
+    <div class="ls-row">
+      # for value in row.sides
+        <span class="ls-value {{'is-best' if row.best == loop.index0}}">{{value.text}}{% if value.small %} <small>{{value.small}}</small>{% endif %}</span>
+        # if loop.first
+          <span class="ls-name">{{row.name}}</span>
+        # endif
+      # endfor
+      <span class="ls-bar" aria-hidden="true"><i style="width: {{'%.1f' % row.sides[0].part}}%"></i><i style="width: {{'%.1f' % row.sides[1].part}}%"></i></span>
+    </div>
+  # endfor
+# endmacro
+
+# macro scenes(show, stats, set_stats, line, ties, longest, before)
+  # set score = show.score
+  # if score.sets and (not show.pause or show.pause.kind == 'set')
+    # set last = score.sets[-1]
+    <section class="ls ls-set">
+      {{faces(show, 'SET %d' % score.sets|length if score.winner is none else 'GAME, SET & MATCH')}}
+      <div class="ls-big">
+        # for side in show.sides
+          <span class="{{'is-best' if last.winner == side.side}}">{{last.games[side.side] if score.winner is none else score.sets_won[side.side]}}</span>
+        # endfor
+      </div>
+      # if score.winner is none
+        <p class="ls-note">{% if last.tiebreak %}TIE-BREAK {{last.tiebreak|join('–')}} · {% endif %}{{live_clock(last.seconds)}}</p>
+      # else
+        <p class="ls-note">{% for numbers, small, winner in show.columns %}{{numbers|join('–')}}{{', ' if not loop.last}}{% endfor %} · {{live_clock(show.played)}}</p>
+      # endif
+    </section>
+  # endif
+  # if set_stats and score.sets|length > 1
+    <section class="ls">
+      {{faces(show, 'SET %d' % score.sets|length, 'STATISTICS')}}
+      <div class="ls-rows">{{bars(set_stats)}}</div>
+    </section>
+  # endif
+  # for group, rows in stats
+    <section class="ls">
+      {{faces(show, 'MATCH STATS', group)}}
+      <div class="ls-rows">{{bars(rows)}}</div>
+    </section>
+  # endfor
+  # for number, points, result in ties
+    <section class="ls ls-tie">
+      {{faces(show, 'TIE-BREAK', 'SET %d' % (number + 1))}}
+      <div class="ls-big">
+        # for side in (0, 1)
+          <span class="{{'is-best' if result[side] > result[1 - side]}}">{{result[side]}}</span>
+        # endfor
+      </div>
+      ## One square a point, on the line of whoever won it.
+      <div class="ls-ladder" style="--points: {{points|length}}">
+        # for side in points
+          <i class="of-{{side}}" style="grid-column: {{loop.index}}"></i>
+        # endfor
+      </div>
+    </section>
+  # endfor
+  # if score.sets
+    <section class="ls ls-times">
+      {{faces(show, 'TIMES')}}
+      <div class="ls-tiles">
+        # for one in score.sets
+          <div><b>{{live_clock(one.seconds)}}</b><span>SET {{loop.index}}</span></div>
+        # endfor
+        <div><b>{{live_clock(show.played)}}</b><span>MATCH</span></div>
+        # if longest
+          <div><b>{{longest.points|length}}</b><span>{{_('πόντοι στο πιο μακρύ game')}}</span></div>
+        # endif
+        # if score.deuces
+          <div><b>{{score.deuces}}</b><span>DEUCES</span></div>
+        # endif
+        # if score.longest_rally
+          <div><b>{{live_clock(score.longest_rally)}}</b><span>{{_('το πιο μακρύ ράλι')}}</span></div>
+        # endif
+      </div>
+    </section>
+  # endif
+  # if line
+    <section class="ls ls-chance">
+      {{faces(show, 'WIN CHANCE', _('πόντο πόντο, με βάση το Elo'))}}
+      {{chance(show, line)}}
+    </section>
+  # endif
+  # if before.count
+    <section class="ls">
+      {{faces(show, 'HEAD TO HEAD', '%d %s' % (before.count, plural(before.count, 'αγώνας', 'αγώνες')))}}
+      <div class="ls-big">
+        # for sets in before.sets
+          <span class="{{'is-best' if sets > before.sets[1 - loop.index0]}}">{{sets}}</span>
+        # endfor
+      </div>
+      <p class="ls-note">{{_('σετ μεταξύ τους')}}</p>
+    </section>
+  # endif
+# endmacro
+
+## Side 0's chance to win, from the first point to the last. Over the middle it is
+## theirs, under it the other one's. site/live.ts shows the score of wherever you point.
+# macro chance(show, line)
+  <figure class="lc" data-steps="{{line.steps|tojson|forceescape}}">
+    <figcaption>
+      # for name in show.names
+        <span class="of-{{loop.index0}}"><i aria-hidden="true"></i>{{name}} <b>{{line.chance if loop.first else 100 - line.chance}}%</b></span>
+      # endfor
+    </figcaption>
+    <div class="lc-plot" tabindex="0">
+      <svg viewBox="0 0 {{line.wide}} {{line.high}}" preserveAspectRatio="none" role="img" aria-label="{{_('Πιθανότητες νίκης σε όλο τον αγώνα')}}">
+        # set half = line.high / 2
+        ## Each half is an SVG of its own, and so cuts off what isn't in it.
+        # for top in (0, half)
+          <svg y="{{top}}" width="{{line.wide}}" height="{{half}}" viewBox="0 {{top}} {{line.wide}} {{half}}" preserveAspectRatio="none"><path class="lc-area of-{{loop.index0}}" d="{{line.area}}"/></svg>
+        # endfor
+        <path class="lc-half" d="M0 {{half}}H{{line.wide}}"/>
+        <path class="lc-line" d="{{line.path}}"/>
+      </svg>
+      # for left in line.sets
+        <span class="lc-set" style="left: {{'%.1f' % left}}%">{{_('Σετ {n}', n=loop.index)}}</span>
+      # endfor
+      <span class="lc-end" style="top: {{100 - line.chance}}%"></span>
+      <span class="lc-axis {{'is-under' if line.steps[0][0] >= 50}}">50%</span>
+      <span class="lc-cross" data-keep hidden></span>
+      <output class="lc-tip" data-keep hidden></output>
+    </div>
+  </figure>
+# endmacro

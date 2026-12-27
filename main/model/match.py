@@ -20,6 +20,8 @@ class Match(model.Base):
   elo1_diff = ndb.FloatProperty(default=0)
   elo2_diff = ndb.FloatProperty(default=0)
   comments = ndb.StringProperty(default='', verbose_name='Σχόλια')
+  # The live match it was, if somebody kept the score of it (model.LiveMatch).
+  live_key = ndb.KeyProperty(kind='LiveMatch')
 
   @classmethod
   def get_dbs(cls, order=None, **kwargs):

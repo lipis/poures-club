@@ -1,0 +1,100 @@
+# extends 'base.html'
+# import 'live/board.html' as board
+# import 'live/potato.html' as potato
+## Every live match (control/live.py): what is on, and the ones before it.
+
+# block content
+  <div class="live-list">
+    <header class="ll-head">
+      <h1><i class="live-dot" aria-hidden="true"></i> Live</h1>
+      # if can_open
+        <a class="btn btn-primary btn-lg" href="{{url_for('live_new')}}"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Ξεκίνα έναν αγώνα')}}</a>
+      # endif
+    </header>
+
+    <div class="ll-grid">
+      <div class="ll-tvs">
+        # for show in shows
+          <a class="ll-tv" href="{{live_url(show.live_db)}}" data-surface="{{show.live_db.surface}}" data-live-tv="{{url_for('live_tv', ref=show.live_db.ref)}}">
+            <span class="ll-tv-top"><span class="live-on"><i></i> LIVE</span><span><span class="bi bi-eye-fill" aria-hidden="true"></span> {{show.viewers}}</span></span>
+            {{board.board(show)}}
+          </a>
+        # else
+          ## Nothing on: the test card of the channel, with its umpire on it.
+          <div class="ll-test" role="img" aria-label="{{_('Κανείς δεν παίζει τώρα')}}">
+            <svg viewBox="0 0 640 360" aria-hidden="true">
+              # for color in ('gray-1', 'yellow-4', 'cyan-4', 'green-5', 'grape-5', 'red-6', 'blue-7')
+                <rect x="{{'%.1f' % (loop.index0 * 640 / 7)}}" width="{{'%.1f' % (640 / 7 + 0.5)}}" height="250" style="fill: var(--oc-{{color}})"/>
+              # endfor
+              # for color in ('blue-7', 'gray-9', 'grape-5', 'gray-9', 'cyan-4', 'gray-9', 'gray-1')
+                <rect x="{{'%.1f' % (loop.index0 * 640 / 7)}}" y="250" width="{{'%.1f' % (640 / 7 + 0.5)}}" height="30" style="fill: var(--oc-{{color}})"/>
+              # endfor
+              <rect y="280" width="640" height="80" style="fill: var(--oc-gray-9)"/>
+              <rect x="215" y="35" width="210" height="210" rx="52" style="fill: var(--oc-gray-9)"/>
+              <svg x="235" y="55" width="170" height="170" viewBox="0 0 64 64">{{potato.umpire()}}</svg>
+              <text x="320" y="329" text-anchor="middle">QUIET, PLEASE</text>
+            </svg>
+            <p>{{_('Κανείς δεν παίζει τώρα')}}</p>
+          </div>
+        # endfor
+      </div>
+
+      <aside class="ll-fans">
+        # if my_fan
+          # with ticket_db = my_fan, user_db = me_db, live_db = none
+            # include 'live/ticket.html'
+          # endwith
+        # endif
+        # if fan_count
+          <p class="ll-count"><b>{{fan_count|num}}</b> tennis {{'fan' if fan_count == 1 else 'fans'}}</p>
+        # endif
+        <p>{{_('Όποιος μπει να δει έναν αγώνα παίρνει εισιτήριο με τον δικό του αριθμό. Δεν χρειάζεται λογαριασμός.')}}</p>
+        # if runs
+          # if fans
+            <details>
+              <summary>{{_('Ποιοι είναι')}}</summary>
+              <ol>
+                # for fan_db in fans
+                  # set fan_user = fan_users[fan_db.user_key]
+                  <li><b>{{fan_db.number}}</b> {% if fan_user %}<a href="{{url_for('player_profile', username=fan_user.username)}}">{{fan_user.nickname}}</a>{% else %}{{_('Χωρίς λογαριασμό')}}{% endif %} <small>{{fan_db.matches|length}} {{plural(fan_db.matches|length, 'αγώνας', 'αγώνες')}}</small></li>
+                # endfor
+              </ol>
+            </details>
+          # endif
+          ## A match with two of the players that plays itself, to see how it looks.
+          <form class="ll-demo" method="POST" action="{{url_for('live_start_demo')}}">
+            {{form.csrf_token}}
+            # if demo_db
+              <a class="btn btn-default" href="{{live_url(demo_db)}}"><span class="bi bi-play-btn" aria-hidden="true"></span> Demo</a>
+            # endif
+            <button class="btn btn-default"><span class="bi {{'bi-arrow-clockwise' if demo_db else 'bi-play-btn'}}" aria-hidden="true"></span> {{_('Νέο demo') if demo_db else 'Demo'}}</button>
+          </form>
+        # endif
+      </aside>
+    </div>
+
+    # if older
+      <h2>{{_('Οι προηγούμενες μεταδόσεις')}}</h2>
+      <ul class="ll-old">
+        # for show in older
+          <li>
+            <a href="{{live_url(show.live_db)}}">
+              <time>{{show.live_db.created|date_text('short')}}</time>
+              <span class="ll-names">
+                # for side in show.sides
+                  <span class="{{'is-best' if show.score.sets_won[side.side] > show.score.sets_won[1 - side.side]}}"><img src="{{side.photo}}" alt=""> {{side.name}}</span>
+                # endfor
+              </span>
+              <span class="ll-sets">
+                # for numbers, small, winner in show.columns if winner is not none
+                  <span>{% for number in numbers %}<b class="{{'is-best' if winner == loop.index0}}">{{number}}</b>{% endfor %}</span>
+                # endfor
+              </span>
+              <span class="ll-views"><span class="bi bi-eye" aria-hidden="true"></span> {{show.crowd.views|num}}</span>
+            </a>
+          </li>
+        # endfor
+      </ul>
+    # endif
+  </div>
+# endblock

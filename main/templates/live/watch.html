@@ -1,0 +1,37 @@
+# extends 'base.html'
+## A live match as a broadcast (control/live.py): live/part.html is what changes.
+
+# import 'live/stage.html' as court
+# import 'macro/story.html' as stories with context
+# block head
+  # if live_db.demo
+    <meta name="robots" content="noindex, nofollow">
+  # endif
+# endblock
+
+# block content
+  <div class="live" id="live" data-live="watch" data-part="{{url_for('live_part', ref=live_db.ref)}}" data-watch="{{url_for('live_seen', ref=live_db.ref)}}" data-camera="{{stage.CAMERA|join(',')}}">
+    {{form.csrf_token(id='live-csrf') if form.csrf_token}}
+    <h1 class="sr-only">{{names|join(' – ')}}, live</h1>
+    {{court.scenery(stage)}}
+    <div data-live-part>{{part}}</div>
+  </div>
+
+  <dialog class="live-share" id="live-share" data-surface="{{live_db.surface}}" aria-label="{{_('Κάλεσε κόσμο')}}">
+    <div class="lt-card">
+      <div class="lt-card-top"><span>POURES CLUB</span><span>LIVE TENNIS</span></div>
+      <p class="lt-card-names">{{names[0]}} <i>v</i> {{names[1]}}</p>
+      <img src="{{url_for('live_code', ref=live_db.ref)}}" alt="QR code" width="300" height="300" loading="lazy">
+      <p class="lt-card-line">{{_('Σκάναρε και μπες στην κερκίδα')}}</p>
+      <p class="lt-card-link">{{watch_link|replace('https://', '')|replace('http://', '')}}</p>
+      <div class="lt-card-foot"><span>{{surface_name(live_db.surface)}}</span><span>{{_('Ελεύθερη είσοδος')}}</span></div>
+    </div>
+    <div class="live-share-actions">
+      <button type="button" class="btn btn-primary" data-live-send="{{watch_link}}" data-text="{{names|join(' – ')}}, live"><span class="bi bi-share" aria-hidden="true"></span> {{_('Στείλε το link')}}</button>
+      <button type="button" class="btn btn-default" data-live-close>{{_('Κλείσιμο')}}</button>
+    </div>
+  </dialog>
+
+  ## Its picture is the match as it is at the tap: the button is in the live part.
+  {{stories.story_box('live-story', story, share_title, watch_link, _('Για story και για post'), _('Η Κοινοποίηση αντιγράφει και τον σύνδεσμο του αγώνα. Στο Instagram βάλε το αυτοκόλλητο Link και κάνε επικόλληση.'))}}
+# endblock

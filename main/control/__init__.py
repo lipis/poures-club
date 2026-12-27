@@ -55,6 +55,7 @@ from .page_qr import *
 from .rule_change import *
 from .slam import *
 from .race import *
+from .live import *
 from .poker import *
 from .card_back import *
 from .poker_house import *

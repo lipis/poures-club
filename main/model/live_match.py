@@ -1,0 +1,82 @@
+from google.appengine.ext import ndb
+
+import model
+
+
+class LiveMatch(model.Base):
+  """A tennis match kept live, tap by tap (live_score.py has the rules,
+  live_store.py reads and writes these).
+
+  What was tapped lives in one JSON list, `actions`, and the score is worked out
+  from it. Every change goes through live_store.change(), in a transaction, and
+  bumps `step`, so whoever keeps the score or watches knows when to look again.
+
+  When it is over, the sets they finished become a normal Match. This one stays:
+  it is that match as it was played, point by point.
+
+  A demo (for whoever runs Tennis) has a secret link for an address, tells
+  nobody and never counts for anything."""
+
+  # Its id too: 1, 2, 3..., so that the address stays short and its QR code easy to
+  # scan from the other side of the net. A demo has none.
+  number = ndb.IntegerProperty()
+  user_key = ndb.KeyProperty(kind=model.User)  # who opened it
+  # The two sides, in the order it was opened. Unlike in a Match they never swap.
+  player1_key = ndb.KeyProperty(kind=model.User, required=True)
+  player2_key = ndb.KeyProperty(kind=model.User, required=True)
+  surface = ndb.StringProperty(default='hard', choices=['hard', 'clay', 'grass'])
+  # Player 1's chance to win a set by the Elo of the two when it was opened, for
+  # the line of chances: it mustn't move once the match has changed their Elo.
+  chance = ndb.FloatProperty(default=0.5)
+  # on (from the warm-up) -> over
+  status = ndb.StringProperty(default='on', choices=['on', 'over'])
+  ended = ndb.DateTimeProperty()
+  # The umpire's chair: a member, or only a name for somebody without an account.
+  umpire_key = ndb.KeyProperty(kind=model.User)
+  umpire = ndb.StringProperty(default='')
+  # The chair's link (/live/<id>/chair/?k=<token>, the QR code): whoever has it can
+  # keep the score. A demo's address is its token.
+  token = ndb.StringProperty(default='')
+  # The Slam it counts for, as it was when they started: {'id', 'name', 'round':
+  # [text, blanks], 'final'} (slams.round_label()).
+  slam = ndb.JsonProperty()
+  match_key = ndb.KeyProperty(kind=model.Match)  # what it became
+  told = ndb.BooleanProperty(default=False)  # the members heard that it is on
+  demo = ndb.BooleanProperty(default=False)
+  actions = ndb.JsonProperty(default=[])
+  step = ndb.IntegerProperty(default=0)
+  touched = ndb.DateTimeProperty()  # the last tap
+
+  @property
+  def ref(self):
+    """What goes in its address."""
+    return 'demo-%s' % self.token if self.demo else str(self.key.id())
+
+  @property
+  def player_keys(self):
+    return [self.player1_key, self.player2_key]
+
+  @property
+  def has_umpire(self):
+    return bool(self.umpire_key or self.umpire)
+
+
+class LiveCrowd(model.Base):
+  """Who has watched a live match; same id as the match. It is kept apart so that
+  people who come and go never get in the way of a tap."""
+
+  people = ndb.JsonProperty(default=[])  # 'u<user id>' or 'f<fan number>', once each
+  views = ndb.IntegerProperty(default=0)  # every time somebody opened it
+  peak = ndb.IntegerProperty(default=0)  # the most at once
+
+
+class Fan(model.Base):
+  """A tennis fan: somebody outside the Tennis club who joined a live match to
+  watch it. They get a number, in the order they came, and a ticket with it. No
+  name and nothing else about them, unless they sign in to keep it
+  (live_store.fan_for())."""
+
+  number = ndb.IntegerProperty(required=True)  # and its id
+  user_key = ndb.KeyProperty(kind=model.User)  # once they sign in
+  matches = ndb.JsonProperty(default=[])  # the ids of the live matches they watched
+  seen = ndb.DateTimeProperty()  # the last time they came

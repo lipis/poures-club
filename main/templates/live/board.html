@@ -1,0 +1,84 @@
+## The scoreboard of a live match, as on the tour's own broadcast: flag, name, who
+## serves, the sets, the games and the points. Small over the court, big on a phone and
+## huge on a full screen (live.css); the same rows everywhere.
+# macro row(side, show)
+  <div class="lb-row {{'is-serving' if side.serving}} {{'is-won' if side.won}} {{'is-lost' if show.score.winner is not none and not side.won}} {{'has-big' if show.big and show.big.side == side.side}}">
+    <img class="lb-face" src="{{side.photo}}" alt="">
+    # if side.flag
+      <span class="lb-flag fi fi-{{side.flag}}" aria-hidden="true"></span>
+    # endif
+    <span class="lb-name"><span>{{side.name}}</span></span>
+    <span class="lb-serve" title="{{_('Σερβίρει')}}">{% if side.serving %}<span class="sr-only">{{_('Σερβίρει')}}</span>{% endif %}</span>
+    # for numbers, small, winner in show.columns
+      <span class="lb-set {{'is-now' if winner is none}} {{'is-taken' if winner == side.side}}">{{numbers[side.side]}}{% if small[side.side] is not none %}<sup>{{small[side.side]}}</sup>{% endif %}</span>
+    # endfor
+    # if show.score.by_games and show.score.winner is none
+      ## Nobody counts the points, so there are none to show.
+    # elif show.score.winner is none
+      <span class="lb-points" data-flip="{{side.points}}">{{side.points}}</span>
+    # else
+      <span class="lb-points lb-tick">{% if side.won %}<span class="bi bi-check-lg" aria-hidden="true"></span>{% endif %}</span>
+    # endif
+  </div>
+# endmacro
+
+# macro clock(show)
+  ## The time of the match, going on by itself in the script.
+  <time class="lb-clock" {{('data-since="%d"' % show.started)|safe if show.on and show.started}}>{{live_clock(show.played)}}</time>
+# endmacro
+
+## What the next point is worth, or the break they are in, with its own clock.
+# macro strip(show)
+  # if show.score.winner is not none
+    <span class="lb-tag is-over">GAME, SET &amp; MATCH</span>
+  # elif not show.score.started
+    <span class="lb-tag">WARM-UP</span>
+    <time class="lb-count" data-until="{{show.warm_until}}">5:00</time>
+  # elif show.pause
+    <span class="lb-tag is-rest">{{'SET BREAK' if show.pause.kind == 'set' else 'CHANGE OF ENDS'}}</span>
+    <time class="lb-count" data-until="{{show.pause.until}}" data-length="{{show.pause.seconds}}"></time>
+  # else
+    # if show.big
+      <span class="lb-tag is-{{show.big.what}}">{{show.big.text}}</span>
+    # elif show.score.tiebreak
+      <span class="lb-tag is-tiebreak">{{'SUPER TIE-BREAK' if show.score.super else 'TIE-BREAK'}}</span>
+    # elif show.news
+      ## What just happened; it goes away by itself (live.css).
+      <span class="lb-tag is-news" id="lb-news-{{show.number}}">{{show.news}}</span>
+    # endif
+    # if show.score.faults
+      <span class="lb-tag">2ND SERVE</span>
+    # endif
+    # if show.serve_until
+      <time class="lb-count" data-until="{{show.serve_until}}" data-serve title="Serve clock"></time>
+    # endif
+  # endif
+# endmacro
+
+# macro board(show, call='')
+  ## --letters: the longer name, so that both get smaller together and none is cut.
+  ## call: what the umpire says now, on their own screen.
+  <div class="lb {{'has-three' if show.columns|length > 2}}" style="--letters: {{show.names|map('length')|max}}">
+    <div class="lb-top">
+      <span class="lb-event">
+        # if show.slam
+          {{show.slam.name}} · {{show.slam.round}}
+        # else
+          {{config.BRAND_NAME}}
+        # endif
+      </span>
+      # if show.started
+        {{clock(show)}}
+      # endif
+    </div>
+    # for side in show.sides
+      {{row(side, show)}}
+    # endfor
+    <div class="lb-strip">{{strip(show)}}{% if call %}<q class="lb-call">{{call}}</q>{% endif %}</div>
+  </div>
+# endmacro
+
+## The sign of a match that is on. One that plays itself says so.
+# macro on_air(live_db)
+  <span class="live-on {{'is-demo' if live_db.demo}}"><i></i> {{'DEMO' if live_db.demo else 'LIVE'}}</span>
+# endmacro

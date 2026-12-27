@@ -13,6 +13,19 @@
 # endmacro
 
 
+## The box of a player: a face each, with its flag on the corner. here: the ids of those
+## who are in the stand of a live match.
+# macro faces(jobs, here=())
+  <span class="h2h-box">
+    # for job in jobs
+      <a class="{{'is-here' if job.outsider.key.id() in here}}" href="{{url_for('player_profile', username=job.outsider.username)}}" title="{{job.outsider.nickname}} · {{_(job.role.name)}}"><img src="{{job.outsider.avatar_url_size(64)}}" alt="{{job.outsider.nickname}}">{{flag(job.outsider)}}</a>
+    # else
+      –
+    # endfor
+  </span>
+# endmacro
+
+
 ## where: the sport, unless it is clear.
 # macro work(job, where=None)
   <span class="team-role"><span class="bi bi-{{job.role.icon}}" aria-hidden="true"></span> {{_(job.role.name)}} · {{where or _(job.sport_name)}}</span>

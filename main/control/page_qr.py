@@ -30,6 +30,7 @@ CLUB_OF = {
   'gus': clubs.POKER,
   'h2h': clubs.TENNIS,
   'kasparov': clubs.CHESS,
+  'live': clubs.TENNIS,
   'magnus': clubs.CHESS,
   'match': clubs.TENNIS,
   'nole': clubs.TENNIS,

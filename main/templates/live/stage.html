@@ -1,0 +1,134 @@
+## The court of a live match as a TV camera sees it (live_stage.py): the stand with
+## whoever is watching, the two players where the score puts them, the umpire and the
+## ball, which site/live-stage.ts moves. Everything that matters is in the square in
+## the middle, the only part a phone shows.
+# import 'live/potato.html' as potato
+# macro racket()
+  ## Held on the right, and it swings around the hand (site/live-stage.ts).
+  <g class="ct-racket" transform="translate(48 -44)"><g class="ct-swing">
+    <path class="ct-grip" d="M0 0L16 -20"/>
+    <path class="ct-throat" d="M16 -20Q20 -34 29 -39M16 -20Q30 -20 38 -28"/>
+    <rect class="ct-strings" x="-17" y="-25" width="34" height="50" rx="17" transform="translate(42 -51) rotate(38)"/>
+    <path class="ct-gut" d="M-15 -8H15M-17 0H17M-15 8H15M-7 -22V22M0 -25V25M7 -22V22" transform="translate(42 -51) rotate(38)"/>
+  </g></g>
+# endmacro
+
+# macro player(side, spot, stage)
+  # set x, y, meter = stage.place(spot[0], spot[1])
+  # set size = meter * 1.72
+  ## Bigger when they are near. CSS moves them when the numbers change.
+  <g class="ct-player is-{{spot[2]}} {{'is-near' if y > 450}}" id="ct-player-{{side.side}}" data-x="{{spot[0]}}" data-y="{{spot[1]}}" style="transform: translate({{'%.1f' % x}}px, {{'%.1f' % y}}px) scale({{'%.3f' % (size / 100)}})">
+    ## Always the same, and the script moves it in a rally.
+    <g class="ct-body" data-keep>
+      <rect class="ct-shadow" x="-52" y="-9" width="104" height="18" rx="9"/>
+      {{racket()}}
+      <rect class="ct-frame" x="-54" y="-116" width="108" height="108" rx="26"/>
+      <image href="{{side.photo}}" x="-49" y="-111" width="98" height="98" clip-path="url(#ct-face)" preserveAspectRatio="xMidYMid slice"/>
+      <g class="ct-name">
+        # set wide = [side.name|length * 13 + 26, 74]|max
+        <rect x="{{0 - wide / 2}}" y="-22" width="{{wide}}" height="31" rx="8"/>
+        <text y="1" text-anchor="middle">{{side.name}}</text>
+      </g>
+    </g>
+  </g>
+# endmacro
+
+# macro seat(place, person, number)
+  # set x, y, size = place
+  # if person.db
+    <g class="ct-fan" transform="translate({{'%.1f' % x}} {{'%.1f' % y}}) scale({{'%.3f' % (size / 100)}})"><title>{{person.db.nickname}}</title><image href="{{person.db.avatar_url_size(96)}}" width="100" height="100" clip-path="url(#ct-seat-face)" preserveAspectRatio="xMidYMid slice"/></g>
+  # else
+    ## Somebody without a face for this visitor: a potato, each in a shade of its own.
+    <g class="ct-fan ct-spud ct-spud-{{(person.fan or number) % 4}}" transform="translate({{'%.1f' % x}} {{'%.1f' % y}}) scale({{'%.4f' % (size / 64)}})">
+      # if person.fan
+        <title>No. {{person.fan}}</title>
+      # endif
+      <path d="M8 38C6 20 18 8 34 9s24 12 23 28-10 24-25 24S10 55 8 38z"/>
+      <path class="ct-spud-face" d="M23 32v5M40 32v5M24 46q8 6 16 0"/>
+    </g>
+  # endif
+# endmacro
+
+## What never moves, once in the page (watch.html): the court() below only points at it.
+# macro scenery(stage)
+  # set shapes = stage.court()
+  <svg class="ct-scenery" width="0" height="0" aria-hidden="true">
+    <defs>
+      <clipPath id="ct-face"><rect x="-49" y="-111" width="98" height="98" rx="21"/></clipPath>
+      <clipPath id="ct-seat-face"><rect width="100" height="100" rx="24"/></clipPath>
+      <clipPath id="ct-umpire"><rect x="4" y="3" width="58" height="58" rx="14"/></clipPath>
+      <pattern id="ct-mesh" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 0H7M0 0V7" class="ct-mesh"/></pattern>
+      <linearGradient id="ct-night" x1="0" x2="0" y1="0" y2="1"><stop offset=".22" class="ct-night-top"/><stop offset=".6" class="ct-night-low"/></linearGradient>
+      <radialGradient id="ct-light" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate({{stage.WIDTH / 2}} {{stage.HEIGHT / 2}}) scale({{stage.WIDTH / 2 + stage.ROUND}} {{stage.HEIGHT / 2 + stage.ROUND}})"><stop offset="0" class="ct-light-on"/><stop offset="1" class="ct-light-off"/></radialGradient>
+      <g id="ct-back">
+        ## The seats stop after ROUND, and on the widest screens the dark goes on.
+        # set all = 'x="%d" y="%d" width="%d" height="%d"'|format(-2 * stage.WIDTH, -stage.ROUND, 5 * stage.WIDTH, stage.HEIGHT + 2 * stage.ROUND)
+        <rect class="ct-dark" {{all|safe}}/>
+        <path class="ct-seat" d="{{shapes.far_seats}}"/>
+        <path class="ct-side" d="{{shapes.side_stands}}"/>
+        <path class="ct-seat" d="{{shapes.side_seats}}"/>
+        <rect {{all|safe}} fill="url(#ct-night)"/>
+        <path class="ct-ground" d="{{shapes.ground}}"/>
+        <path class="ct-court" d="{{shapes.court}}"/>
+        <path class="ct-stripes" d="{{shapes.stripes}}"/>
+        <path class="ct-lines" d="{{shapes.lines}}"/>
+        <path class="ct-net-shadow" d="{{shapes.net_shadow}}"/>
+        <rect {{all|safe}} fill="url(#ct-light)"/>
+      </g>
+      <g id="ct-front">
+        <path class="ct-wall" d="{{shapes.side_walls}} {{shapes.back_wall}}"/>
+        <path class="ct-net" d="{{shapes.net}}"/>
+        <path fill="url(#ct-mesh)" d="{{shapes.net}}"/>
+        <path class="ct-band" d="{{shapes.band}} {{shapes.strap}}"/>
+        <path class="ct-posts" d="{{shapes.posts}}"/>
+      </g>
+    </defs>
+  </svg>
+# endmacro
+
+# macro court(stage, show, spots, stand, umpire_db)
+  <svg class="ct" viewBox="0 0 {{stage.WIDTH}} {{stage.HEIGHT}}" aria-hidden="true">
+    <use href="#ct-back"/>
+    <g class="ct-stand" id="ct-stand">
+      # for person in stand[:stage.SEATS * stage.ROWS]
+        {{seat(stage.seats()[loop.index0], person, loop.index)}}
+      # endfor
+    </g>
+    <use href="#ct-front"/>
+    <g class="ct-board {{'is-big' if show.big}}" id="ct-board">
+      # set words = show.big.text if show.big else 'POURES CLUB'
+      # for x in ((800,) if words|length > 14 else (565, 800, 1035))
+        <text x="{{x}}" y="194" text-anchor="middle">{{words}}</text>
+      # endfor
+    </g>
+    {{chair(stage, umpire_db, show.live_db.umpire)}}
+    ## Always in this order: an element that moves in the page can't glide.
+    # for side in show.sides
+      {{player(side, spots[side.side], stage)}}
+    # endfor
+    <g class="ct-ball-shadow" id="ct-ball-shadow" data-keep><rect x="-7" y="-3" width="14" height="6" rx="3"/></g>
+    <g class="ct-ball" id="ct-ball" data-keep><rect x="-9" y="-9" width="18" height="18" rx="9"/><path d="M-6 -6.5q5.5 6.5 0 13M6 -6.5q-5.5 6.5 0 13"/></g>
+  </svg>
+# endmacro
+
+# macro chair(stage, umpire_db, umpire)
+  # set x, y, meter = stage.place(stage.CHAIR, 0)
+  <g class="ct-chair" id="ct-chair" transform="translate({{'%.1f' % x}} {{'%.1f' % y}})">
+    <rect class="ct-shadow" x="-40" y="-7" width="86" height="15" rx="7"/>
+    <path class="ct-chair-legs" d="M-24 0L-15 -92M30 0L21 -92M-22 -18H28M-20 -40H26M-18 -64H24"/>
+    <rect class="ct-chair-seat" x="-27" y="-104" width="60" height="16" rx="6"/>
+    <path class="ct-chair-legs" d="M33 -96V-196"/>
+    <path class="ct-shade" d="M-44 -190Q3 -238 80 -190z"/><path class="ct-shade-stripe" d="M-12 -190Q8 -228 18 -214Q30 -214 48 -190z"/>
+    <g transform="translate(-31 -164)">
+      # if umpire_db
+        <rect class="ct-frame" x="1" y="0" width="64" height="64" rx="17"/>
+        <image href="{{umpire_db.avatar_url_size(160)}}" x="4" y="3" width="58" height="58" clip-path="url(#ct-umpire)" preserveAspectRatio="xMidYMid slice"/>
+      # elif umpire
+        <rect class="ct-frame" x="1" y="0" width="64" height="64" rx="17"/>
+        <text class="ct-umpire-letter" x="33" y="44" text-anchor="middle">{{umpire[0]|upper}}</text>
+      # else
+        {{potato.umpire()}}
+      # endif
+    </g>
+  </g>
+# endmacro
