@@ -19,7 +19,8 @@ on the percentage, who's the favorite", "make it fair and fun", "to pay for the 
 6. Everybody else is with whoever is behind (Lipis: "everybody should support the losing
    part"), with one tap.
 
-Two people have one slip at a time with each other: first the dinner, then the next one.
+Two people have one bet at a time with each other, of these or of the others (bets.py):
+first the dinner, then the next one. Nobody backs out of one that is on.
 Who won isn't saved, as in bets.py: the matches say it, today and after a correction. The
 amounts are for signed-in tennis people, like those of the poker nights for their club."""
 
@@ -44,7 +45,8 @@ HOME_ROWS = 2  # of the others' slips, on the homepage
 # and players the two of the match, the starter's first. picks and euros say with whom each
 # of the people is now and what they put in. owed is what people[behind] owes, or 0 and
 # None. match is the last one that decided something, ends the moment that it stops waiting
-# or being shown, or None, and stage is:
+# or being shown, or None. not_for has the keys of whoever can't take one that waits: they
+# have a bet to finish first with whoever started it (everything()). And stage is:
 #   open   waits for somebody on the other side
 #   on     waits for the match, which is a comeback when that is True
 #   owed   it was played, and the dinner is still to come
@@ -52,7 +54,9 @@ HOME_ROWS = 2  # of the others' slips, on the homepage
 #   eaten  they had the dinner
 #   gone   off the pages for good
 One = collections.namedtuple(
-  'One', 'db stage people players picks euros owed behind match ends comeback'
+  'One',
+  'db stage people players picks euros owed behind match ends comeback not_for',
+  defaults=((),),
 )
 LIVE = ('open', 'owed', 'on')
 STAGES = (*LIVE, 'even', 'eaten')
@@ -154,7 +158,17 @@ def everything():
   """Every slip there is to see, what somebody put money on last first."""
   slip_dbs = model.Slip.query(model.Slip.over == False).fetch()  # noqa: E712
   slip_dbs.sort(key=lambda slip_db: slip_db.goes[-1].at, reverse=True)
-  return [shown for shown in _all(slip_dbs) if _there(shown)]
+  found = [shown for shown in _all(slip_dbs) if _there(shown)]
+  waits = any(shown.stage == 'open' for shown in found)
+  all_bets = bets.everything() if waits else []
+
+  def not_for(starter_db):
+    return {*busy(found, starter_db), *bets.busy(all_bets, starter_db)}
+
+  return [
+    shown._replace(not_for=not_for(shown.people[0])) if shown.stage == 'open' else shown
+    for shown in found
+  ]
 
 
 def by_id(slip_id):
@@ -188,13 +202,14 @@ def is_on(shown, first_db, second_db):
   return {first_db.key, second_db.key} == {player_db.key for player_db in shown.players}
 
 
-def between(all_slips, first_db, second_db):
-  """What the two have with each other that isn't over yet, or None."""
-  pair = {first_db.key, second_db.key}
+def busy(all_slips, user_db):
+  """{the key of somebody: the slip that the two of them have to finish first}."""
+  found = {}
   for shown in all_slips:
-    if shown.stage in ('on', 'owed') and pair == {person.key for person in shown.people}:
-      return shown
-  return None
+    if shown.stage in ('on', 'owed') and is_in(shown, user_db):
+      found.update({person.key: shown for person in shown.people})
+  found.pop(user_db.key, None)
+  return found
 
 
 ###############################################################################
@@ -210,8 +225,7 @@ def side(all_slips, me_db, pick_db, other_db):
   against = None
   for shown in all_slips:  # the one that waits the longest is the last
     if shown.stage == 'open' and [p.key for p in shown.players] == [other_db.key, pick_db.key]:
-      starter_db = shown.people[0]
-      if starter_db.key != me_db.key and not between(all_slips, me_db, starter_db):
+      if me_db.key != shown.people[0].key and me_db.key not in shown.not_for:
         against = shown
   euros = against.euros[1] if against else stakes.price(pick_db.elo, other_db.elo)
   return Side(pick_db, other_db, euros, against, me_db.key != other_db.key)
@@ -401,15 +415,17 @@ def say_eaten(slip_key, eaten):
 
 
 def can_delete(shown, user_db):
-  """Theirs while nobody has taken it, and any of them for an admin."""
-  return bool(user_db.admin or (shown.stage == 'open' and is_in(shown, user_db)))
+  """Theirs while nobody has taken it. After that only an admin who isn't on it, for a
+  mistake."""
+  return shown.stage == 'open' if is_in(shown, user_db) else bool(user_db.admin)
 
 
 @ndb.transactional()
 def delete(shown, user_db):
-  """False when somebody took it at the same moment: then only an admin can."""
+  """False when somebody took it at the same moment: then it's too late for whoever started
+  it."""
   slip_db = shown.db.key.get()
-  if slip_db and slip_db.taker_key and not user_db.admin:
+  if slip_db and slip_db.taker_key and is_in(shown, user_db):
     return False
   shown.db.key.delete()
   return True

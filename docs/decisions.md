@@ -26,6 +26,8 @@ The short list. If you want to change something here, talk about it first.
   joins them at the table pays for themselves. Money on the next match is for that
   dinner too: the percentages say what each puts in, and none of it goes through the
   site.
+- **A bet is a bet.** "You play until you die or you retire as a player." Two people
+  have one at a time, and it's done when the dinner is.
 - **Whoever is behind gets a comeback.** Always, and the rest of the crew is with
   them.
 - **Small and quiet decoration.** Seasons and holidays are a touch, not a

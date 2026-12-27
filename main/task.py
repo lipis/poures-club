@@ -233,6 +233,9 @@ def calculate_rank():
   config_db = model.Config.get_master_db()
   config_db.rank_calculated = datetime.utcnow()
   config_db.put()
+  import club_notify
+
+  club_notify.rackets_hung_up()
 
 
 def task_calculate_sets(player_db):

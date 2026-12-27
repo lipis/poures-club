@@ -78,19 +78,28 @@ in town, for close to 100 € and never more. Whoever loses pays.
 4. **The sets decide.** Only the ones against each other, from the matches. There
    is no deadline. Whoever leaves a set that has started has lost it, whatever
    the reason.
-5. **It's over** with the match that takes one of them to their number. The bet
+5. **Nobody backs out.** Only an offer without an answer can be taken back. Whoever
+   comes off the ranking while a bet is on has lost it. Back on it the same day, it
+   was a mistake, and the bet goes on. An admin can delete a bet that was a
+   mistake, but never one of their own.
+6. **It's over** with the match that takes one of them to their number. The bet
    keeps the score and the date of that day, whatever they play afterwards.
-6. **The dinner.** Either of the two says when it is, and that is an open
+7. **The dinner.** Either of the two says when it is, and that is an open
    invitation: every member hears about it and may ask to come, and one of the two
    says yes or no. Whoever lost pays for the two of them, and every guest for
    themselves. The page has the restaurant's phone, and a QR code for the waiter,
    who sees only what to bring: no prices, and nothing about the bet.
-7. **The picture.** One of the dinner, as a Polaroid, is the last thing of a bet.
+8. **The picture.** One of the dinner, as a Polaroid, is the last thing of a bet.
    One of the two adds it, or whoever sets the bets. Until then a dark one says
    who owes the dinner and for how many days. `/bets/` has them all on a wall.
 
-A bet stays on the homepage of the two until a day after that picture, and the
-first bet of all on everybody's.
+**On top of the tennis page** there is always one bet that isn't finished: the
+dinner that is owed the longest, or else the last bet that was set. It stays until
+the dinner is done, and for a day more with the picture. After more than a week
+without the dinner the days are in big red lights, unless it has a date.
+
+**Two people have one bet at a time.** They finish it, dinner and all, before the
+next one, and that goes for the money on a match too.
 
 A player can have two offers waiting. The restaurants, with their phones, the
 dishes and the prices, are in `main/bet_places.py`.
@@ -114,8 +123,8 @@ say it, for a match of their own or of two others.
    whoever got there has the dinner first.
 6. **Everybody else is with whoever is behind,** with one tap.
 
-Two people have one of these at a time with each other. How the prices are worked
-out, and on how many matches they were tried, is in `main/stakes.py`.
+Nobody backs out of one that somebody has taken. How the prices are worked out, and
+on how many matches they were tried, is in `main/stakes.py`.
 
 ## Slams
 

@@ -10,8 +10,11 @@ class Bet(model.Base):
   challenger_key = ndb.KeyProperty(kind=model.User, required=True)
   challenged_key = ndb.KeyProperty(kind=model.User, required=True)
   # open: turn_key has to answer it. agreed: it waits for whoever sets the bets. on: the
-  # sets count. chicken: turn_key didn't dare.
-  status = ndb.StringProperty(default='open', choices=['open', 'agreed', 'on', 'chicken'])
+  # sets count. chicken: turn_key didn't dare. retired: turn_key left the ranking while it
+  # was on. The last two happened when it was answered.
+  status = ndb.StringProperty(
+    default='open', choices=['open', 'agreed', 'on', 'chicken', 'retired']
+  )
   turn_key = ndb.KeyProperty(kind=model.User, required=True)
   # Of the challenger and of the challenged: how many more sets each has to win and,
   # once it is on, how many against the other in all.
