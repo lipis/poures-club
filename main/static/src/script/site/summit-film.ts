@@ -303,10 +303,10 @@ export const initViewer = (box: HTMLDialogElement): void => {
   };
 
   /** The page behind the photos shows what changed, once they are closed.
-  Photos that are going up do the same when they are done. */
+  Photos that are coming in do the same when they are done. */
   const catchUp = async (): Promise<void> => {
     const free = (): boolean =>
-      !box.open && !document.querySelector('.summit-upload.is-busy');
+      !box.open && !document.querySelector('.google-photos.is-busy');
     if (!changed || signal.aborted || !free()) return;
     // The top of the page is taller with a cover: the photo they were at
     // doesn't move.

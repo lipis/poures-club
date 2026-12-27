@@ -467,19 +467,6 @@
       white-space: nowrap;
     }
   }
-  .summit-uploads {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin: 10px 0 14px;
-  }
-  .summit-upload {
-    margin: 0;
-    &.is-busy .btn {
-      opacity: 0.7;
-      pointer-events: none;
-    }
-  }
   .summit-days {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));

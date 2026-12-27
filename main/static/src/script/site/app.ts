@@ -9,6 +9,7 @@ import {initBand} from './band';
 import {initBets} from './bets';
 import {initBig3} from './big3';
 import {initDuo} from './duo';
+import {initGooglePhotos} from './google-photos';
 import {initHand} from './hand';
 import {initReplay} from './replay';
 import {initRafters} from './rafters';
@@ -90,6 +91,7 @@ export const initPage = (): void => {
   initReplay();
   initHand();
   initEggsPage();
+  initGooglePhotos();
   initH2hPick();
   initHomeFab();
   initMatches();

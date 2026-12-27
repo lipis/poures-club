@@ -1,6 +1,7 @@
 # extends 'base.html'
 # import 'macro/family.html' as fam with context
 # import 'macro/forms.html' as forms with context
+# import 'macro/google_photos.html' as google with context
 
 ## The family (family.py): a row for each generation. Only its keeper sees the
 ## forms, who hasn't come in yet and the way to change somebody.
@@ -74,15 +75,6 @@
         <h2>{{_('Τα χρόνια μας')}}</h2>
         # if years|sum(start=[], attribute=1)|length > 1
           <button type="button" class="btn btn-default" data-summit-play><span class="bi bi-play-fill"></span> {{_('Παίξε την ταινία')}}</button>
-        # endif
-        # if me.is_keeper
-          <form class="summit-upload" method="POST" action="{{url_for('family_photo_add')}}" enctype="multipart/form-data" hx-boost="false" data-summit-upload>
-            {{tap.csrf_token}}
-            <label class="btn btn-primary">
-              <span class="bi bi-images"></span> <span data-summit-label data-busy="{{_('Ανεβαίνουν')}}" data-failed="{{_('Κάποιες δεν ανέβηκαν. Δοκίμασε ξανά.')}}">{{_('Πρόσθεσε φωτογραφίες')}}</span>
-              <input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple class="sr-only">
-            </label>
-          </form>
         # endif
       </div>
 
@@ -160,6 +152,9 @@
         </dialog>
       # elif me.is_keeper
         <p class="muted">{{_('Διάλεξε όσες θέλεις μαζί: κάθε μία πάει μόνη της στη χρονιά της.')}}</p>
+      # endif
+      # if me.is_keeper
+        {{google.button('family', _('Πρόσθεσε κι άλλες φωτογραφίες') if years else _('Πρόσθεσε από το Google Photos'))}}
       # endif
     </section>
   # endif
