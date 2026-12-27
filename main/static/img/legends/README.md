@@ -25,7 +25,8 @@ images.
   https://commons.wikimedia.org/wiki/File:Kasparov-10.jpg
 - kasparov-2.jpg: S.M.S.I., Inc., Owen Williams, The Kasparov Agency, CC BY-SA 3.0,
   https://commons.wikimedia.org/wiki/File:Kasparov-1.jpg
-- gus-1.jpg: Nicolas Richoffer, CC BY-SA 4.0,
+- gus-1.jpg, and gus-face.jpg out of it (poker_gus.py): Nicolas Richoffer,
+  CC BY-SA 4.0,
   https://commons.wikimedia.org/wiki/File:Gus_Hansen_2008.jpg
 
 CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
