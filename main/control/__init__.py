@@ -12,6 +12,7 @@ from .welcome import *
 from .birthday import *
 from .family import *
 from .family_contacts import *
+from .family_room import *
 from .match_my import *
 from .player import *
 from .h2h import *

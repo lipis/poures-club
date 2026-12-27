@@ -90,7 +90,7 @@
       # endfor
     </nav>
 
-    # if page != 'live-chair-page' and 'tour-page' not in page
+    # if page != 'live-chair-page' and 'tour-page' not in page and 'draw-page' not in page
       # include 'bit/tune_in_slot.html'
     # endif
 
@@ -173,6 +173,9 @@
             # if sees_birthdays(me)
               <a class="account-item {{'active' if page == 'birthdays-page'}}" href="{{url_for('birthday_list')}}"><span class="bi bi-fw bi-cake2"></span> {{_('Τα γενέθλιά μας')}}</a>
             # endif
+            # if own_room()
+              <a class="account-item" href="{{own_room()}}"><span class="bi bi-fw bi-palette"></span> {{_('Το δωμάτιό μου')}}</a>
+            # endif
             # if family_person()
               <a class="account-item {{'active' if page == 'family-page'}}" href="{{url_for('family')}}"><span class="bi bi-fw bi-house-heart"></span> {{_('Η οικογένεια')}}</a>
             # endif
@@ -241,13 +244,16 @@
           </div>
         </div>
       # elif guest
-        <a class="account-toggle family-signout" href="{{url_for('signout')}}" hx-boost="false">
+        ## Their face leads to their own page, or home until they have one.
+        <a class="account-toggle family-me" href="{{own_page() or url_for('family')}}" title="{{_('Το δωμάτιό μου') if own_room() else _('Η σελίδα μου')}}">
           # if guest.picture
             <img class="account-avatar" src="{{guest.picture}}" alt="">
+          # else
+            <span class="account-avatar family-letter" data-tint="{{guest.tint}}" aria-hidden="true">{{guest.nickname[:1]|upper}}</span>
           # endif
-          <span class="account-name family-signout-name">{{guest.nickname}}</span>
-          <span class="bi bi-box-arrow-right" title="{{_('Έξοδος')}}" aria-label="{{_('Έξοδος')}}"></span>
+          <span class="account-name">{{guest.nickname}}</span>
         </a>
+        <a class="account-toggle family-signout" href="{{url_for('signout')}}" hx-boost="false" title="{{_('Έξοδος')}}" aria-label="{{_('Έξοδος')}}"><span class="bi bi-box-arrow-right" aria-hidden="true"></span></a>
       # else
         ## On the sign-in page it goes where the page's own button does.
         <a class="topbar-signin {{'active' if 'auth' in page}}" href="{{url_for('signin_google' if config.CONFIG_DB.has_google else 'signin_gae', remember='true', next=next_url if page == 'auth' and next_url else none)}}"><span class="bi bi-box-arrow-in-right"></span> {{_('Είσοδος')}}</a>

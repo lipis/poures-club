@@ -1,14 +1,30 @@
 from google.appengine.ext import ndb
 
+import family_room
 import model
 import util
 
+# The id of whoever keeps the first family. All that was saved before there was a `home`
+# is in it.
+KEEPER = 'keeper'
 
-class FamilyPerson(model.Base):
-  """Somebody in the family (family.py). Not a member of the club: nothing that
-  lists the members can ever find them, because they are not a model.User. The
-  one whose family it is has the id family.KEEPER."""
 
+class AtHome:
+  """What is of one family, and of no other: whatever shows some of it asks here."""
+
+  @classmethod
+  def of(cls, home, *filters):
+    """What was saved before there was a home isn't in the index of it, so it is looked
+    at here."""
+    return [db for db in cls.query(*filters) if db.home == home]
+
+
+class FamilyPerson(AtHome, model.Base):
+  """Somebody in a family (family.py). Not a member of the club: nothing that
+  lists the members can ever find them, because they are not a model.User."""
+
+  # Whose family they are in: the id of its keeper, who has their own here.
+  home = ndb.StringProperty(default=KEEPER)
   nickname = ndb.StringProperty(required=True)
   username = ndb.StringProperty(required=True)  # made from the nickname
   relation = ndb.StringProperty(default='')  # kin.RELATIONS; none for the keeper
@@ -35,20 +51,50 @@ class FamilyPerson(model.Base):
   came = ndb.DateTimeProperty()  # the first time
   # Goes up when the invitation they were sent shouldn't open any more.
   invitation = ndb.IntegerProperty(default=0, indexed=False)
-  line = ndb.StringProperty(default='', indexed=False)  # in it, from the keeper
+  line = ndb.StringProperty(default='', indexed=False)  # in it, by hand
+  sender = ndb.IntegerProperty(indexed=False)  # who it is from, none for the keeper
   sent = ndb.DateTimeProperty(indexed=False)  # the last time it was
   adds_photos = ndb.BooleanProperty(default=False, indexed=False)  # the keeper lets them
+  # The room of a small one (family_room.py): their colour and their animal, and which of
+  # their drawings is on the fridge, by id.
+  hue = ndb.StringProperty(default='', indexed=False)
+  animal = ndb.StringProperty(default='', indexed=False)
+  drawing = ndb.StringProperty(default='', indexed=False)
   # Taken out. Kept only so that it can be undone, until the next one.
   gone = ndb.BooleanProperty(default=False)
+
+  @property
+  def is_keeper(self):
+    return self.key.id() == self.home
 
   def _pre_put_hook(self):
     self.phone = util.phone_filter(self.phone)  # as a member's
 
 
-class FamilyPhoto(ndb.Model):
+class FamilyDrawing(AtHome, ndb.Model):
+  """Something a small one has drawn (family_room.py). The id is that of the sheet of paper,
+  '<their id>-<when they took it, in ms>', so the same one is never hung twice."""
+
+  home = ndb.StringProperty(default=KEEPER)
+  person = ndb.IntegerProperty()
+  lines = ndb.TextProperty()  # as family_room.read() has them
+  created = ndb.DateTimeProperty(auto_now_add=True)
+  # Taken down. Kept only so that it can be undone, until the next one.
+  gone = ndb.BooleanProperty(default=False)
+
+  @classmethod
+  def sheets(cls, person_id, gone=False):
+    """The ids of all that somebody has drawn, the latest first."""
+    query = cls.query(cls.person == person_id, cls.gone == gone)
+    ids = [key.id() for key in query.fetch(keys_only=True)]
+    return sorted(ids, key=family_room.taken, reverse=True)
+
+
+class FamilyPhoto(AtHome, ndb.Model):
   """A photo of the family's timeline. The images are apart (FamilyImage), so
   listing the photos doesn't load them."""
 
+  home = ndb.StringProperty(default=KEEPER)
   # By the clock of whoever took it; none when nobody knows.
   taken = ndb.DateTimeProperty()
   taken_hour = ndb.BooleanProperty(default=False)  # `taken` has the hour too

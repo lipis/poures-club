@@ -260,9 +260,26 @@ const count = (left: number, x: number, y: number): void => {
   ).onfinish = () => bit.remove();
 };
 
-const middle = (element: Element): [number, number] => {
+/** The point in the middle of something on the screen. */
+export const middle = (element: Element): [number, number] => {
   const {left, top, width, height} = element.getBoundingClientRect();
   return [left + width / 2, top + height / 2];
+};
+
+/** For what else they tap in their room: a note of the song of that look, by how
+ *  far in it they are, and what flies out of what they tapped. */
+export const cheer = (
+  look: string,
+  note: number,
+  from: Element,
+  flies: string[],
+): void => {
+  const toy = TOYS[look];
+  if (!toy) return;
+  const song = toy.song.split(' ');
+  void sing(toy, hertz(song[note % song.length]), false);
+  navigator.vibrate?.(12);
+  if (!calm()) fly(flies, ...middle(from), 90);
 };
 
 export const initFamilyToys = (): void => {
@@ -273,7 +290,11 @@ export const initFamilyToys = (): void => {
     const toy = TOYS[road.dataset.song || ''];
     if (!button || !figure || !goal || !toy) continue;
     const song = toy.song.split(' ').map(hertz);
-    const flies = toy.flies.split(' ');
+    // Out of an animal of theirs flies what it goes for, unless it is a birthday.
+    const flown = (): string[] =>
+      road.classList.contains('has-animal') && road.dataset.song !== 'birthday'
+        ? [goal.textContent || '', '✨', goal.textContent || '', '💛']
+        : toy.flies.split(' ');
     let next = 0;
     let back = 0;
 
@@ -295,7 +316,9 @@ export const initFamilyToys = (): void => {
         last ? AGAIN_MS : LEFT_MS,
       );
       if (calm()) return;
-      figure.animate(toy.hop, {duration: 340, easing: 'ease-out'});
+      const flies = flown();
+      const hop = road.classList.contains('has-animal') ? HOP : toy.hop;
+      figure.animate(hop, {duration: 340, easing: 'ease-out'});
       fly([...flies, ...flies], x, y, 80);
       if (toy.counts) count(left, x, y);
       if (!last) return;
@@ -311,7 +334,8 @@ export const initFamilyToys = (): void => {
 
     const room = road.closest<HTMLElement>('.family-room');
     (room || button).addEventListener('click', (event) => {
-      if ((event.target as Element).closest('a')) return;
+      // What is there to do up the room isn't a part of the toy.
+      if ((event.target as Element).closest('a, [data-theirs]')) return;
       // A keyboard doesn't point at anything.
       const [x, y] = event.detail
         ? [event.clientX, event.clientY]

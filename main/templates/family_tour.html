@@ -9,13 +9,7 @@
   <meta name="robots" content="noindex, nofollow">
 # endblock
 
-## A playable one: a tap plays with them (site/family-toys.ts).
-# macro road(look, figure, goal)
-  <div class="family-road" data-song="{{look}}" style="--share: 0">
-    <button type="button" class="road-toy" data-tour-try aria-label="{{_('Παίξε')}}"><span>{{figure}}</span></button>
-    <span class="road-goal" aria-hidden="true">{{goal}}</span>
-  </div>
-# endmacro
+# set walls = fam.wall(life.toy) if life and life.toy else 'data-look="%s"'|safe|format(look)
 
 # macro picture(slide)
   # if slide.art == 'hello'
@@ -57,9 +51,9 @@
     </ul>
 
   # elif slide.art == 'clock'
-    <div class="tour-room" data-look="{{look}}">
+    <div class="tour-room" {{walls}}>
       # if life.toy
-        {{road(life.toy.look, life.toy.figure, life.toy.goal)}}
+        {{fam.road(life.toy)}}
       # endif
       {{fam.clock(clock)}}
     </div>
@@ -94,15 +88,35 @@
   # elif slide.art == 'toys'
     # set one = toys[0]
     <div class="tour-toys">
-      <div class="tour-room" data-look="{{one.toy.look}}">
+      <div class="tour-room" {{fam.wall(one.toy)}}>
         <p>{{fam.face(one.person)}} <b>{{one.person.nickname}}</b></p>
-        {{road(one.toy.look, one.toy.figure, one.toy.goal)}}
+        {{fam.road(one.toy)}}
       </div>
       <ol>
         # for toy in all_toys
           <li class="{{'is-theirs' if toy.look == one.toy.look}}"><span>{{toy.figure}}</span><b>{{toy.age}}+</b></li>
         # endfor
       </ol>
+    </div>
+
+  # elif slide.art == 'room'
+    ## What hangs there already, or one that they could make, as it is made.
+    # set own = life.toy if life
+    <div class="tour-kitchen">
+      <div class="fridge-door">
+        # for one in fridge[:2]
+          {{fam.sheet(one, lives[one.person.id].toy, linked=False)}}
+        # else
+          <span class="fridge-sheet is-paper" data-draws><i class="sheet-magnet" aria-hidden="true">{{(own or toys[0].toy).figure}}</i>{{sample}}</span>
+        # endfor
+      </div>
+      # if own
+        <div class="tour-crayons" aria-hidden="true">
+          # for key in crayons
+            <i class="crayon" data-hue="{{key}}" style="--n: {{loop.index0}}"></i>
+          # endfor
+        </div>
+      # endif
     </div>
 
   # elif slide.art == 'photos'
@@ -144,7 +158,7 @@
     </header>
 
     # for slide in slides
-      <section class="tour-slide" data-tour-slide="{{slide.art}}" data-look="{{slide.look or look}}" {{'hidden' if not loop.first}}>
+      <section class="tour-slide" data-tour-slide="{{slide.art}}" {% if slide.look %}data-look="{{slide.look}}"{% else %}{{walls}}{% endif %} {{'hidden' if not loop.first}}>
         <div class="tour-inner">
           <div class="tour-text">
             <h1 tabindex="-1">{{_(slide.title, **words)}}</h1>

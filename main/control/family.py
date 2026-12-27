@@ -1,15 +1,18 @@
 """The family: /family/ (family.py). For everybody else none of these addresses
-exists, the admins too: signed out they lead to the sign-in, whatever they are,
-and signed in they are not found. Only an invitation opens before that."""
+exists, the admins and the other families too: signed out they lead to the sign-in,
+whatever they are, and signed in they are not found. Only an invitation opens before
+that. The rooms of the small ones are in control/family_room.py."""
 
 from datetime import datetime
 from datetime import timedelta
 import functools
+import itertools
 from urllib.parse import quote
 
 import flask
 import flask_wtf
 from google.appengine.ext import ndb
+from markupsafe import Markup
 import wtforms
 
 import auth
@@ -20,6 +23,7 @@ import family
 import family_card
 import family_clock
 import family_contacts
+import family_room
 import family_tour
 import family_years
 import i18n
@@ -62,7 +66,7 @@ def family_person():
 
   def find():
     if auth.is_logged_in():
-      return family.of_member(family.everyone(), auth.current_user_db())
+      return family.of_member(auth.current_user_db())
     return family_guest()
 
   return once('family_person', auth.current_user_id(), find)
@@ -74,8 +78,26 @@ def looked_after():
   return bool(person) and family.looked_after(person, slam_store.today())
 
 
+def own_page():
+  """The address of their own page in the family, of whoever has one."""
+  person = family_person()
+  if not person or not person.birthday:
+    return ''
+  return flask.url_for('family_life', username=person.username)
+
+
+def own_room():
+  """The same, when it is a room to do up (family_room.py)."""
+  person = family_person()
+  return own_page() if person and family.has_room(person, slam_store.today()) else ''
+
+
 app.jinja_env.globals.update(
-  family_guest=family_guest, family_person=family_person, looked_after=looked_after
+  family_guest=family_guest,
+  family_person=family_person,
+  looked_after=looked_after,
+  own_page=own_page,
+  own_room=own_room,
 )
 
 READS = {'GET', 'HEAD', 'OPTIONS'}
@@ -90,18 +112,34 @@ NOTES = {
 }
 
 
+def small_too(f):
+  """For what is there to change something, and is theirs as well."""
+  f.takes_small = True
+  return f
+
+
 @app.before_request
 def only_looking():
-  """Nothing on the site takes anything from those who are looked after, and the
-  pages that are there to change something are closed to them. What leads to them
-  is hidden too (family.css)."""
+  """Nothing on the site takes anything from those who are looked after, but in
+  their room (small_too), and the pages that are there to change something are closed
+  to them. What leads to them is hidden too (family.css)."""
   rule = flask.request.url_rule
   # Most of the site doesn't have to ask who is looking.
-  if not rule or rule.methods <= READS or rule.endpoint in NOTES or not looked_after():
+  if (
+    not rule
+    or rule.methods <= READS
+    or rule.endpoint in NOTES
+    or getattr(app.view_functions[rule.endpoint], 'takes_small', False)
+    or not looked_after()
+  ):
     return None
   if flask.request.method not in READS:
     flask.abort(403)
-  keeper = family.keeper(family.everyone())
+  person = family_person()
+  # In place of a profile they have a room.
+  if rule.endpoint == 'profile' and own_room():
+    return flask.redirect(own_room())
+  keeper = family.keeper(family.everyone(person.home))
   flask.flash(_('Αυτό το κάνει για σένα ο {name}.', name=keeper.nickname), category='info')
   return back()
 
@@ -150,6 +188,11 @@ def kept_as(asked):
   return 'parent' if asked in ('child', 'nibling') else 'spouse'
 
 
+def kept_in(asked):
+  """The field of the forms that asks it."""
+  return asked.replace('-', '_') + '_of'
+
+
 class RelationForm(flask_wtf.FlaskForm):
   relation = wtforms.SelectField('Τι σου είναι', [wtforms.validators.DataRequired()])
 
@@ -188,13 +231,17 @@ class RelationForm(flask_wtf.FlaskForm):
         field.data = known and known.id
 
   def answer(self, asked):
-    return self[asked.replace('-', '_') + '_of']
+    return self[kept_in(asked)]
 
   def asks(self):
     """[(the question, its field)], those there is something to ask."""
+    if not self.relation:
+      return []
     return [(asked, self.answer(asked)) for asked in kin.ASKS if self.answer(asked).shows]
 
   def relate(self, person_db):
+    if not self.relation:
+      return
     relation = kin.BY_KEY[self.relation.data]
     asked = kin.question(relation)
     person_db.relation = relation.key
@@ -246,7 +293,8 @@ class PersonForm(RelationForm):
 
 
 class EditForm(PersonForm):
-  """What somebody's own page or a small one's asks for, so not while adding them."""
+  """What somebody's own page or a small one's asks for, so not while adding them. A
+  parent has all of it, but for what the keeper says: who is who in the family."""
 
   birth_time = wtforms.TimeField(
     'Ώρα γέννησης',
@@ -263,8 +311,11 @@ class EditForm(PersonForm):
     description='Τα ανίψια καλούν με ένα πάτημα.',
   )
 
-  def __init__(self, people, person, **kwargs):
+  def __init__(self, people, person, me, **kwargs):
     super().__init__(people, person, **kwargs)
+    if not me.is_keeper:
+      for name in ('relation', 'adds_photos', *(kept_in(asked) for asked in kin.ASKS)):
+        delattr(self, name)
     lives = family.lives(people, person, datetime.utcnow())
     # Nobody has a button for the rest. Out of the contacts they may have one too.
     if not any(person in uncles for uncles in family.uncles(people, lives).values()):
@@ -319,8 +370,9 @@ def fill(person_db, form):
 
 def begin():
   """The first one makes the family: from here on it has its keeper."""
-  if not model.FamilyPerson.get_by_id(family.KEEPER):
-    family.new_keeper(auth.current_user_db()).put()
+  me = family_person()
+  if not model.FamilyPerson.get_by_id(me.id):
+    me.db.put()
 
 
 def outsiders(people):
@@ -336,9 +388,10 @@ def back():
 
 
 def at_home():
-  """(everybody, who of them is looking). Before anybody is added the keeper is in
-  it alone."""
-  people, me = family.everyone(), family_person()
+  """(everybody in the family of whoever is looking, which one of them that is). Before
+  anybody is added the keeper is in it alone."""
+  me = family_person()
+  people = family.everyone(me.home)
   if not any(person.is_keeper for person in people):
     people.append(me)
   return people, next(person for person in people if person.id == me.id)
@@ -361,9 +414,17 @@ def named(people, username):
   return next((person for person in people if person.username == username), None)
 
 
+def cards_of(me, people, today):
+  """The ids of those whose card whoever is looking writes."""
+  return {person.id for person in people if family.runs(me, person, people, today)}
+
+
+FRESH = 3  # days that a new drawing is on top of the page for
+
+
 def page(form=None, link=None):
   people, me = at_home()
-  waiting = family_contacts.waiting()[0] if me.is_keeper else []
+  waiting = family_contacts.waiting(me)[0] if me.is_keeper else []
   if me.is_keeper:
     form = form or PersonForm(people, formdata=None)
     link = link or LinkForm(formdata=None)
@@ -372,12 +433,14 @@ def page(form=None, link=None):
     ]
   now, today = datetime.utcnow(), slam_store.today()
   lives = family.lives(people, me, now)
-  photo_dbs = model.FamilyPhoto.query().fetch()
+  photo_dbs = model.FamilyPhoto.of(me.home)
+  generations = family.generations(people)
+  fridge = family.fridge(people, today)
   return private(
     'family.html',
     title='Η οικογένεια',
     og_image=flask.url_for('og_family'),
-    floors=family_clock.floors(family.generations(people), lives),
+    floors=family_clock.floors(generations, lives),
     timeline=family_clock.timeline(people, lives),
     lives=lives,
     uncles=family.uncles(people, lives),
@@ -390,6 +453,14 @@ def page(form=None, link=None):
     in_a_row=summits.in_a_row,
     tap=TapForm(),
     me=me,
+    runs=cards_of(me, people, today),
+    fridge=fridge,
+    fresh=[one for one in fridge if one.person.id != me.id and (today - one.day).days < FRESH],
+    blank=[
+      person
+      for person in itertools.chain(*generations)
+      if not person.db.drawing and family.does_up(me, person, people, today)
+    ],
     today=today,
     form=form,
     link=link,
@@ -426,42 +497,14 @@ def og_family():
   return response
 
 
-@app.route('/family/@<username>/')
-@family_only
-def family_life(username):
-  """Somebody's whole life running, and what it has come to and is coming to."""
-  now = datetime.utcnow()
-  people, me = at_home()
-  person = named(people, username)
-  lives = family.lives([person], me, now) if person else {}
-  life = person and lives.get(person.id)
-  if not life:
-    flask.abort(404)
-  return private(
-    'family_life.html',
-    title=person.nickname,
-    person=person,
-    me=me,
-    seen=kin.seen_by(me, person, people),
-    keeper=family.keeper(people),
-    life=life,
-    look=life.toy.look if life.toy else family_clock.LOOKS[person.relation.row],
-    clock=family_clock.clock([person], lives),
-    uncles=family.uncles(people, lives).get(person.id, []),
-    rows=panta_rhei.reading(life.start, now),
-    coming=family_clock.picked(life.coming()),
-    passed=family_clock.picked(life.passed()),
-  )
-
-
 @app.route('/family/', methods=['POST'], endpoint='family_add')
 @keeper_only
 def family_add():
-  people = family.everyone()
+  people, me = at_home()
   form = PersonForm(people)
   if not form.validate_on_submit():
     return page(form=form)
-  person_db = model.FamilyPerson(nickname='', username='')
+  person_db = model.FamilyPerson(home=me.home, nickname='', username='')
   fill(person_db, form)
   family.settle(people)
   begin()
@@ -475,7 +518,8 @@ def family_add():
 def family_link():
   """A member of the club. What they are is asked at the door
   (control/family_contacts.py), as of whoever comes out of the contacts."""
-  people = family.everyone() + family.waiting()
+  people, me = at_home()
+  people += family.waiting(me.home)
   form = LinkForm()
   user_dbs = {str(db.key.id()): db for db in outsiders(people)}
   form.user_id.choices = [(user_id, '') for user_id in user_dbs]
@@ -490,25 +534,29 @@ def family_link():
     flask.flash(_('Στην οικογένεια: {name}.', name=user_db.nickname), category='success')
     return back()
   begin()
-  family_contacts.from_member(user_db, {person.username for person in people}).put()
+  taken = {person.username for person in people}
+  family_contacts.from_member(user_db, me.home, taken).put()
   return flask.redirect(flask.url_for('family_door'))
 
 
-def get_person(people, person_id):
-  """One of those the keeper added. The keeper has no number."""
-  for person in people:
-    if person.id == person_id:
-      return person
-  flask.abort(404)
+def whose_card(person_id):
+  """(everybody, who is looking, one of those the keeper added), when whoever is looking
+  writes the card of that one (family.runs)."""
+  people, me = at_home()
+  person = next((one for one in people if one.id == person_id), None)
+  if not person or not family.runs(me, person, people, slam_store.today()):
+    flask.abort(404)
+  return people, me, person
 
 
 @app.route('/family/<int:person_id>/', methods=['GET', 'POST'])
-@keeper_only
+@family_only
 def family_edit(person_id):
-  people = family.everyone()
-  person = get_person(people, person_id)
-  # The rest of a member is theirs, on their own profile.
-  form = (RelationForm if person.user_db else EditForm)(people, person)
+  people, me, person = whose_card(person_id)
+  # The rest of a member is theirs, on their own profile. For a parent that is all.
+  if person.user_db and not me.is_keeper:
+    flask.abort(404)
+  form = RelationForm(people, person) if person.user_db else EditForm(people, person, me)
   if form.validate_on_submit():
     family.settle(people)
     if person.user_db:
@@ -525,6 +573,7 @@ def family_edit(person_id):
     title='Η οικογένεια',
     person=person,
     form=form,
+    me=me,
   )
 
 
@@ -535,8 +584,11 @@ def family_remove(person_id):
   somebody else is taken out: then nothing is kept of them."""
   if not flask_wtf.FlaskForm().validate_on_submit():
     flask.abort(400)
-  person = get_person(family.everyone(), person_id)
-  ndb.delete_multi([db.key for db in model.FamilyPerson.query() if db.gone])
+  _people, me, person = whose_card(person_id)
+  for person_db in model.FamilyPerson.of(me.home):
+    if person_db.gone:
+      theirs = model.FamilyDrawing.person == person_db.key.id()
+      ndb.delete_multi([*model.FamilyDrawing.query(theirs).fetch(keys_only=True), person_db.key])
   person.db.gone = True
   person.db.put()
   util.flash_undo(
@@ -553,33 +605,34 @@ def family_undo(person_id):
   if not flask_wtf.FlaskForm().validate_on_submit():
     flask.abort(400)
   person_db = model.FamilyPerson.get_by_id(person_id)
-  if person_db and person_db.gone:
+  if person_db and person_db.gone and person_db.home == family_person().home:
     person_db.gone = False
     person_db.put()
   return back()
 
 
 ###############################################################################
-# The invitations (family.py): the keeper sends them, by hand
+# The invitations (family.py): the keeper sends them, by hand, and the parents those of
+# their own kids
 ###############################################################################
 def invitation_url(person):
   return flask.url_for('family_invitation', token=family.invitation(person.db), _external=True)
 
 
-def ways(person, receivers):
-  """The addresses that take somebody's invitation to these, with its link written
-  in the message. The site sends no mail: that of the keeper opens, and on a
-  computer Gmail, for whoever has it (site/family-letter.ts). Without an address the
-  mail asks who it is for, and without a number WhatsApp does."""
+def ways(person, me, receivers):
+  """The addresses that take somebody's invitation from me to these, with its link
+  written in the message. The site sends no mail: my own opens, and on a computer Gmail,
+  for whoever has it (site/family-letter.ts). Without an address the mail asks who it is
+  for, and without a number WhatsApp does."""
   link = invitation_url(person)
-  # In the language of whoever reads it, and not in that of the keeper.
+  # In the language of whoever reads it, and not in mine.
   account = receivers[0].user_db
   with i18n.speaking(account.lang if account else i18n.DEFAULT):
     subject = quote('%s 💌' % _('{name}, έχεις πρόσκληση', name=person.called))
     # One paragraph: some phones make a mess of the lines of a mail.
     body = quote('%s %s' % (_('Είναι μόνο για σένα. Πάτα για να την ανοίξεις.'), link))
   to = ','.join(quote(one.email, safe='@') for one in receivers if one.email)
-  mine = auth.current_user_db().email or ''
+  mine = me.email
   gmail = 'https://mail.google.com/mail/u/%s/?tf=cm&to=%s&su=%s&body=%s'
   chat = next((one.chat_url for one in receivers if one.chat_url), 'https://wa.me/')
   return {
@@ -591,13 +644,15 @@ def ways(person, receivers):
   }
 
 
-def letter_of(person, people):
-  """What the letter in somebody's envelope is made of (macro/family.html)."""
-  life = family.lives([person], person, datetime.utcnow()).get(person.id)
+def letter_of(person, people, sender=None):
+  """What the letter in somebody's envelope is made of (macro/family.html). It is from
+  whoever writes it now, or has sent it."""
+  life = family.life_of(person)
   toy = life and life.toy
+  wrote = (one for one in people if one.id == person.db.sender)
   return {
     'person': person,
-    'keeper': family.keeper(people),
+    'sender': sender or next(wrote, None) or family.keeper(people),
     'toy': toy,
     'look': toy.look if toy else family_clock.LOOKS[person.relation.row],
     'in_a_row': summits.in_a_row,
@@ -605,36 +660,38 @@ def letter_of(person, people):
 
 
 @ndb.transactional()
-def keep_letter(person_db, line, sent):
-  """What is written is kept while they write, so two of these can meet."""
+def keep(person_db, **values):
+  """What saves itself while they are at it, so two of these can meet."""
   person_db = person_db.key.get(use_cache=False)
-  person_db.line = line
-  if sent:
-    person_db.sent = datetime.utcnow()
+  person_db.populate(**values)
   person_db.put()
 
 
 @app.route('/family/<int:person_id>/letter/', methods=['GET', 'POST'])
-@keeper_only
+@family_only
 def family_letter(person_id):
-  """Somebody's letter as they will read it, with room for the line of the keeper,
-  who sends it from here and goes on to the next one."""
-  people, today = family.everyone(), slam_store.today()
-  person = get_person(people, person_id)
+  """Somebody's letter as they will read it, with room for a line of whoever sends it from
+  here, and goes on to the next one."""
+  people, me, person = whose_card(person_id)
+  today = slam_store.today()
   if flask.request.method == 'POST':
     form = LetterForm()
     if not form.validate_on_submit():
       flask.abort(400)
-    keep_letter(person.db, form.line.data, form.sent.data)
+    values = {'line': form.line.data, 'sender': None if me.is_keeper else me.id}
+    if form.sent.data:
+      values['sent'] = datetime.utcnow()
+    keep(person.db, **values)
     return '', 204
-  letters = family.letters(people, today)
+  runs = cards_of(me, people, today)
+  letters = [one for one in family.letters(people, today) if one.id in runs]
   if not any(one.id == person.id for one in letters):
     return back()
   # The next one to send, after the last again from the top. The small ones wait.
   at = next(n for n, one in enumerate(letters) if one.id == person.id)
   left = [one for one in letters[at + 1 :] + letters[:at] if not one.db.sent]
   small = {one.id for one in letters if family.younger(one, family_clock.GROWN, today)}
-  receivers = family.goes_to(person, people, today)
+  receivers = family.goes_to(person, me, people, today)
   return private(
     'family_letter.html',
     'letter-page',
@@ -643,18 +700,20 @@ def family_letter(person_id):
     small=small,
     next_one=min(left, key=lambda one: one.id in small, default=None),
     receivers=receivers,
-    ways=ways(person, receivers),
+    ways=ways(person, me, receivers),
     invitation_url=invitation_url(person),
     form=LetterForm(obj=person.db),
-    **letter_of(person, people),
+    me=me,
+    **letter_of(person, people, me),
   )
 
 
 def invited(token):
-  """(everybody, whose invitation it is or None)."""
-  people = family.everyone()
-  person_db = family.invited([person.db for person in people], token)
-  return people, next((person for person in people if person.db is person_db), None)
+  """(everybody in their family, whose invitation it is). Of one that opens nothing it is
+  nobody's."""
+  person_db = family.invited(family.everywhere(), token)
+  people = family.everyone(person_db.home) if person_db else []
+  return people, next((one for one in people if one.db.key == person_db.key), None)
 
 
 @app.route('/family/invitation/<token>/')
@@ -665,6 +724,8 @@ def family_invitation(token):
   if not person:
     return back()
   me, today = family_person(), slam_store.today()
+  if me and me.home != person.home:
+    me = None
   # Somebody else's, and they are in the club with another account.
   if not me and auth.is_logged_in() and not family.unopened(person.db):
     flask.abort(404)
@@ -715,7 +776,7 @@ POLAROIDS = 5
 
 def tour_of(person, people, me):
   """Theirs, with everybody in the family as they see them."""
-  now = datetime.utcnow()
+  now, today = datetime.utcnow(), slam_store.today()
   # Of the hours and the days of the others only what whoever is looking may see.
   lives = family.lives(people, me, now)
   life = lives.get(person.id)
@@ -732,7 +793,7 @@ def tour_of(person, people, me):
   toys = [one for floor in floors for one in floor.small]
   photos = [
     (year, photo_dbs[0])
-    for year, photo_dbs in family_years.by_year(model.FamilyPhoto.query().fetch(), now)
+    for year, photo_dbs in family_years.by_year(model.FamilyPhoto.of(me.home), now)
     if year
   ]
   there = {
@@ -743,6 +804,7 @@ def tour_of(person, people, me):
     'next': len(timeline) > 1,
     'called': bool(callers or mine),
     'toys': bool(toys),
+    'room': bool(toys),
     'photos': len(photos) > 1,
     # Whoever is in a club knows.
     'else': not (person.user_db and person.user_db.clubs),
@@ -760,7 +822,9 @@ def tour_of(person, people, me):
     slides=family_tour.slides(
       {art for art, is_there in there.items() if is_there},
       small=bool(life and life.toy),
-      adds=not person.is_keeper and family.adds_photos(person, slam_store.today()),
+      adds=not person.is_keeper and family.adds_photos(person, today),
+      parent=not person.is_keeper
+      and any(family.runs(person, one.person, people, today) for one in toys),
     ),
     words={
       'name': person.called,
@@ -783,10 +847,13 @@ def tour_of(person, people, me):
     uncles=mine,
     toys=toys,
     all_toys=family_clock.TOYS,
+    fridge=family.fridge(people, today),
+    sample=Markup(family_room.svg(family_room.SAMPLE, plays=True)),
+    crayons=family_room.CRAYONS,
     photos=photos,
     all_clubs=clubs.CLUBS,
     in_a_row=summits.in_a_row,
-    today=slam_store.today(),
+    today=today,
     # Seen once it is theirs and they have started it.
     seen_url=flask.url_for('family_tour_seen') if person.id == me.id else '',
   )
@@ -840,15 +907,15 @@ def image_key(photo_id, size):
   return ndb.Key(model.FamilyImage, '%d-%s' % (photo_id, size))
 
 
-def is_here(look, taken, taken_hour):
+def is_here(home, look, taken, taken_hour):
   """Whether a photo of that day is a copy of this one: two of them may have it, and
   for Google the two are not the same."""
   when = model.FamilyPhoto.taken
   if taken:
     day = datetime(taken.year, taken.month, taken.day)
-    photo_dbs = model.FamilyPhoto.query(when >= day, when < day + timedelta(days=1)).fetch()
+    photo_dbs = model.FamilyPhoto.of(home, when >= day, when < day + timedelta(days=1))
   else:
-    photo_dbs = model.FamilyPhoto.query(when == None).fetch()  # noqa: E711
+    photo_dbs = model.FamilyPhoto.of(home, when == None)  # noqa: E711
   for photo_db in photo_dbs:
     # Two that say the second they were taken are one only if it is the same.
     if taken_hour and photo_db.taken_hour and photo_db.taken != taken:
@@ -872,16 +939,16 @@ class FamilyPhotos(Place, name='family'):
 
   def add(self, picked):
     """One that is here already isn't added twice."""
-    if model.FamilyPhoto.query(model.FamilyPhoto.google_id == picked.id).get(keys_only=True):
+    person = family_person()
+    if model.FamilyPhoto.of(person.home, model.FamilyPhoto.google_id == picked.id):
       return
     full, thumb, _size = photo.full_and_thumb(picked.jpeg())
     taken, taken_hour = picked.taken()
     if taken and not picked.says[0] and taken > datetime.now() - SCANNED:
       taken = None  # they write its year
     look = photo.look(thumb)
-    if is_here(look, taken, taken_hour):
+    if is_here(person.home, look, taken, taken_hour):
       return
-    person = family_person()
     photo_id = model.FamilyPhoto.allocate_ids(size=1)[0]
     # The images first: a photo that is listed can always be shown.
     ndb.put_multi(
@@ -892,6 +959,7 @@ class FamilyPhotos(Place, name='family'):
     )
     model.FamilyPhoto(
       id=photo_id,
+      home=person.home,
       taken=taken,
       taken_hour=taken_hour,
       google_id=picked.id,
@@ -911,7 +979,7 @@ def family_photo_years():
   if not TapForm().validate_on_submit():
     flask.abort(400)
   changed = []
-  for photo_db in model.FamilyPhoto.query():
+  for photo_db in model.FamilyPhoto.of(me.home):
     year = flask.request.form.get('year-%d' % photo_db.key.id(), type=int)
     if not year or not FIRST_YEAR <= year <= today.year:
       continue
@@ -939,7 +1007,11 @@ def family_photo_delete(photo_id):
 
 @app.route('/family/photos/<int:photo_id>/<size>.jpg')
 def family_photo(photo_id, size):
-  image_db = image_key(photo_id, size).get() if size in SIZES and family_person() else None
+  me = family_person()
+  photo_db = model.FamilyPhoto.get_by_id(photo_id) if me and size in SIZES else None
+  if not photo_db or photo_db.home != me.home:
+    flask.abort(404)
+  image_db = image_key(photo_id, size).get()
   if not image_db:
     flask.abort(404)
   response = flask.make_response(image_db.data)

@@ -21,8 +21,8 @@
     <label class="post-envelope" style="--letters: {{line}}">
       <input type="checkbox" autocomplete="off" aria-label="{{_('Πάτα για να την ανοίξεις')}}">
       <span class="post-front">
-        <span class="post-from">{{_('Από: {name}', name=keeper.nickname)}}</span>
-        <span class="post-stamp" aria-hidden="true">{{fam.face(keeper)}}</span>
+        <span class="post-from">{{_('Από: {name}', name=sender.nickname)}}</span>
+        <span class="post-stamp" aria-hidden="true">{{fam.face(sender)}}</span>
         ## Not round: nothing on the site is.
         <svg class="post-mark" viewBox="0 0 200 92" aria-hidden="true">
           <rect x="4" y="4" width="84" height="84" rx="22"/>

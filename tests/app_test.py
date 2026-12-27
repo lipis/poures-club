@@ -26628,7 +26628,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(looks, ['flaps', 'radio', 'phone', 'rocket', 'moon'])
     self.assertEqual(house.count('class="family-road"'), 2)
     # The small ones are on top of the page too, over the whole house.
-    top = re.findall(r'class="family-kid" data-look="(\w+)" href="([^"]+)"', page)
+    top = re.findall(r'class="family-kid" data-look="(\w+)"\s+href="([^"]+)"', page)
     self.assertEqual(top, [('rocket', '/family/@kid/'), ('moon', '/family/@baby/')])
     self.assertLess(page.index('class="family-kids"'), page.index('data-lift='))
     self.assertEqual(house.count('role="timer"') + house.count('is-now'), 4)
@@ -26754,7 +26754,7 @@ class AppTest(unittest.TestCase):
     self.sign_out()
     self.google('kid@example.com')
     for path in ('/family/', '/family/@kid/'):
-      for gone in ('family-mine', 'family-uncles', 'wa.me'):
+      for gone in ('family-uncles', 'wa.me'):
         self.assertNotIn(gone, page(path), path)
 
   def test_until_they_are_16_the_keeper_does_everything(self):
@@ -26779,9 +26779,11 @@ class AppTest(unittest.TestCase):
     for birthday in (None, date(today.year - 5, 1, 1), tomorrow):
       born(birthday)
       self.assertIn('data-looked-after', page())
-      # What is there to change something leads to the family, and says who does it.
-      for path in ('/profile/', '/submit/', '/poker/new/'):
-        self.assertEqual(self.client.get(path).location, '/family/', path)
+      # What is there to change something leads to the family, and says who does it. In
+      # place of a profile they have a room, once their birthday is known.
+      room = '/family/@bob/' if birthday else '/family/'
+      for path, to in (('/profile/', room), ('/submit/', '/family/'), ('/poker/new/', '/family/')):
+        self.assertEqual(self.client.get(path).location, to, path)
       self.assertIn('Αυτό το κάνει για σένα ο %s.' % keeper.nickname, page('/family/'))
       self.assertEqual(phone().status_code, 403)
       self.assertEqual(self.client.post('/profile/auto/', data={'name': 'clubs'}).status_code, 403)
@@ -26807,6 +26809,423 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('method="POST"', page('/family/'))
     self.assertEqual(self.client.post('/family/', data={'nickname': 'X'}).status_code, 404)
     self.assertEqual(self.client.get('/profile/').status_code, 302)
+
+  def ago(self, years, day=None):
+    """A birthday, so many years before that day or today, as a form sends it."""
+    import panta_rhei
+    import slam_store
+
+    return panta_rhei.anniversary(day or slam_store.today(), -years).isoformat()
+
+  def test_the_parents_have_the_cards_of_their_own_kids(self):
+    import slam_store
+
+    self.start_family()
+    person = lambda username: self.model.FamilyPerson.get_by('username', username)
+    card = lambda username: '/family/%d/' % person(username).key.id()
+    page = lambda path='/family/': self.client.get(path).get_data(as_text=True)
+    pencils = lambda: set(re.findall(r'class="family-edit" href="([^"]+)"', page()))
+
+    def add(nickname, relation, **data):
+      data = {'nickname': nickname, 'relation': relation, **data}
+      self.assertEqual(self.client.post('/family/', data=data).location, '/family/')
+
+    add('Sis', 'sister')
+    sis = person('sis').key.id()
+    add('Hus', 'sister-husband')
+    add('Bro', 'brother')
+    add('Own', 'daughter', birthday=self.ago(5))
+    # Theirs until the day they are 17.
+    tomorrow = slam_store.today() + timedelta(days=1)
+    for name, born in (
+      ('Kid', self.ago(5)),
+      ('Teen', self.ago(17, tomorrow)),
+      ('Big', self.ago(17)),
+    ):
+      add(name, 'niece', nibling_of=sis, birthday=born)
+    # And one who is in the club: the rest of that one is on their profile.
+    self.put_in_family(self.bob, ('nephew', 'sis'))
+    member = person('bob').key.id()
+    others = ('big', 'own', 'bro', 'sis', 'hus', 'theia.rena', 'bob')
+    self.assertEqual(len(pencils()), 9)  # the keeper has everybody's
+
+    for parent in ('sis', 'hus'):
+      self.sign_out()
+      self.come_in(parent)
+      self.assertEqual(pencils(), {card('kid'), card('teen')}, parent)
+      for username in ('kid', 'teen'):
+        self.assertEqual(self.client.get(card(username)).status_code, 200, username)
+      for username in others:
+        self.assertEqual(self.client.get(card(username)).status_code, 404, username)
+        response = self.client.post(card(username), data={'nickname': 'X', 'relation': 'son'})
+        self.assertEqual(response.status_code, 404, username)
+
+    # All of it is theirs to write, but not who is what in the family, and who is in it.
+    text = page(card('kid'))
+    for name in ('nickname', 'email', 'birthday', 'birth_time'):
+      self.assertIn('name="%s"' % name, text)
+    for name in ('relation', 'nibling_of', 'child_of', 'adds_photos'):
+      self.assertNotIn('name="%s"' % name, text)
+    self.assertNotIn('remove/', text)
+    data = {
+      'nickname': 'Kid',
+      'email': 'New@example.com',
+      'birthday': self.ago(6),
+      'birth_time': '07:45',
+      'relation': 'mother',
+      'nibling_of': person('bro').key.id(),
+      'adds_photos': 'y',
+    }
+    self.assertEqual(self.client.post(card('kid'), data=data).location, '/family/')
+    kid = person('kid')
+    self.assertEqual((kid.email, kid.birthday.isoformat()), ('new@example.com', self.ago(6)))
+    self.assertEqual(kid.birth_time, time(7, 45))
+    self.assertEqual((kid.relation, kid.parent, kid.adds_photos), ('niece', sis, False))
+    self.assertIn('Μετράμε από τις 07:45.', page('/family/@kid/'))
+    self.assertEqual(self.client.post(card('kid') + 'remove/').status_code, 404)
+    self.assertFalse(person('kid').gone)
+
+    # Nobody else has any: not an uncle, not a grown-up kid, and not the small ones.
+    for username in ('bro', 'big', 'teen'):
+      self.sign_out()
+      self.come_in(username)
+      self.assertEqual(pencils(), set(), username)
+      self.assertIn(self.client.get(card('kid')).status_code, (302, 404), username)
+      self.assertIn(self.client.post(card('kid'), data=data).status_code, (403, 404), username)
+    self.assertEqual(member, person('bob').key.id())
+
+  def test_the_small_ones_do_up_their_room(self):
+    import slam_store
+
+    keeper = self.start_family()
+    person = lambda username: self.model.FamilyPerson.get_by('username', username)
+    page = lambda path='/family/@kid/': self.client.get(path).get_data(as_text=True)
+    pick = lambda username, **data: (
+      self.client.post('/family/@%s/room/' % username, data=data).status_code
+    )
+    picked = lambda username='kid': (person(username).hue, person(username).animal)
+
+    def add(nickname, relation, **data):
+      self.client.post('/family/', data={'nickname': nickname, 'relation': relation, **data})
+
+    add('Sis', 'sister')
+    add('Bro', 'brother')
+    sis, bro = person('sis').key.id(), person('bro').key.id()
+    # Not on the day itself, when everybody goes for the cake.
+    some_day = slam_store.today() - timedelta(days=40)
+    add('Kid', 'niece', nibling_of=sis, birthday=self.ago(5, some_day))
+    add('Cousin', 'nephew', nibling_of=bro, birthday=self.ago(8))
+    add('Big', 'niece', nibling_of=sis, birthday=self.ago(18))
+    add('Some', 'nephew', nibling_of=sis)  # nobody knows the birthday yet
+
+    self.sign_out()
+    self.come_in('kid')
+    # Under their face at the top of the page, and wherever a member has a profile.
+    self.assertIn('class="mine-room" href="/family/@kid/"', page('/family/'))
+    self.assertIn('family-me" href="/family/@kid/"', page('/family/'))
+    self.assertEqual(self.client.get('/family/@kid/room/').status_code, 405)
+    self.assertEqual((pick('kid', hue='pink'), pick('kid', animal='🦊')), (204, 204))
+    self.assertEqual(picked(), ('pink', '🦊'))
+    text = page()
+    self.assertIn('data-look="dino" data-hue="pink"', text)
+    road = text[text.index('class="family-road has-animal"') :]
+    self.assertEqual(re.findall('🦊|🍇', road[: road.index('</div>')]), ['🦊', '🍇'])
+    self.assertEqual(re.findall(r'value="([^"]+)"[^>]* aria-pressed="true"', text), ['pink', '🦊'])
+    # The same tap takes it back, and only that.
+    self.assertEqual(pick('kid', hue=''), 204)
+    self.assertEqual(picked(), ('', '🦊'))
+    self.assertNotIn('data-hue="pink"', page('/family/'))
+    for wrong in ({'hue': 'mauve'}, {'animal': '🦠'}, {'animal': '<b>', 'hue': 'red'}):
+      self.assertEqual(pick('kid', **wrong), 400, wrong)
+    self.assertEqual(picked(), ('', '🦊'))
+
+    # Their parents and the keeper give a hand, and for the rest there is only to look.
+    colours = iter(('red', 'blue'))
+    for username, helps in (
+      ('kid', True),
+      ('cousin', False),
+      ('bro', False),
+      ('big', False),
+      ('rena', False),
+      ('sis', True),
+      ('keeper', True),
+    ):
+      self.sign_out()
+      if username == 'keeper':
+        self.login(keeper)
+      elif username in ('rena', 'kid'):
+        self.google(username + '@example.com')
+      else:
+        self.come_in(username)
+      self.assertEqual('class="room-doing"' in page(), helps, username)
+      self.assertEqual(self.client.get('/family/@kid/draw/').status_code == 200, helps, username)
+      before = picked()
+      if helps and username != 'kid':
+        self.assertEqual(pick('kid', hue=next(colours)), 204, username)
+      elif not helps:
+        self.assertEqual(pick('kid', hue='lime'), 404, username)
+        self.assertEqual(picked(), before)
+      # Nobody that of a grown-up, or of somebody with no page to put it on.
+      for other in ('big', 'some', 'sis', 'nobody'):
+        self.assertEqual(pick(other, hue='lime'), 404, (username, other))
+    self.assertEqual(picked(), ('blue', '🦊'))
+    # From outside there is nothing here.
+    self.login(self.admin)
+    self.assertEqual(pick('kid', hue='lime'), 404)
+    self.sign_out()
+    self.assertEqual(pick('kid', hue='lime'), 302)
+    self.assertEqual(picked(), ('blue', '🦊'))
+
+    # A member of the club who is that young has a room too, in the menu.
+    self.login(keeper)
+    self.bob.birthday = date.fromisoformat(self.ago(12))
+    self.bob.put()
+    self.put_in_family(self.bob, 'nephew')
+    self.login(self.bob)
+    self.assertIn('href="/family/@bob/"', page('/clubs/'))
+    self.assertEqual(pick('bob', hue='green'), 204)
+    self.assertIn('data-look="pixel" data-hue="green"', page('/family/@bob/'))
+
+  def test_what_they_draw_hangs_on_the_fridge(self):
+    import family_room
+
+    keeper, drawings = self.start_family(), self.model.FamilyDrawing
+    person = lambda username: self.model.FamilyPerson.get_by('username', username)
+    page = lambda path='/family/': self.client.get(path).get_data(as_text=True)
+    fridge = lambda: re.findall(r'class="fridge-sheet is-(\w+)" data-sheet="([^"]+)"', page())
+    table = lambda username: '/family/@%s/draw/' % username
+    line = ['red', 1, [100, 100, 900, 400]]
+
+    def add(nickname, relation, **data):
+      self.client.post('/family/', data={'nickname': nickname, 'relation': relation, **data})
+
+    def draw(username, lines=(line,), sheet=None):
+      """(the answer, the id it has on the fridge)."""
+      sheet = sheet or re.search(r'name="sheet" value="(\d+)"', page(table(username)))[1]
+      # The way the page sends it.
+      data = {'sheet': sheet, 'lines': lines if isinstance(lines, str) else json.dumps(lines)}
+      path, multipart = table(username), 'multipart/form-data'
+      response = self.client.post(path, data=data, content_type=multipart)
+      return response.status_code, '%d-%s' % (person(username).key.id(), sheet)
+
+    def come(email):
+      self.sign_out()
+      self.google(email + '@example.com')
+
+    add('Sis', 'sister', email='sis@example.com')
+    kids = {'nibling_of': person('sis').key.id()}
+    add('Kid', 'niece', birthday=self.ago(5), email='kid@example.com', **kids)
+    add('Teen', 'nephew', birthday=self.ago(14), email='teen@example.com', **kids)
+    # Until there is something on it, only who can hang something sees it.
+    self.assertEqual(page().count('class="fridge-sheet is-blank"'), 2)
+    come('rena')
+    self.assertNotIn('id="fridge"', page())
+    come('kid')
+    self.assertEqual(page().count('class="fridge-sheet is-blank"'), 1)
+
+    stamp = ['🐰', 2, [1000, 1000]]
+    code, first = draw('kid', [line, stamp])
+    self.assertEqual((code, fridge()), (204, [('paper', first)]))
+    self.assertNotIn('is-blank', page())
+    self.assertNotIn('is-fresh', page())  # they know
+    drawing_db = drawings.get_by_id(first)
+    self.assertEqual(json.loads(drawing_db.lines), [line, stamp])
+    self.assertEqual((drawing_db.home, drawing_db.person), ('keeper', person('kid').key.id()))
+    # The same sheet goes there once, however many times they press.
+    self.assertEqual(draw('kid', [line], first.split('-')[1]), (204, first))
+    self.assertEqual(drawings.query().count(), 1)
+    _code, second = draw('kid')
+    self.assertEqual(fridge(), [('paper', second)])
+    # In their room the last one is in the frame, and then any of them.
+    text = page('/family/@kid/')
+    self.assertIn('M100 100l800 300', text)
+    self.assertIn('/family/drawings/%s/paper.svg' % first, text)
+    self.assertNotIn('/family/drawings/%s/' % second, text.split('id="drawing"')[1].split('<ul')[1])
+    text = page('/family/@kid/?drawing=' + first).split('id="drawing"')[1]
+    self.assertIn('/family/drawings/%s/down/' % first, text)
+
+    # Only a drawing gets in, on a sheet that they took by now, in the last week.
+    now = int(datetime.now().timestamp() * 1000)
+    for wrong in ('', '[]', '{}', '[1]', [['<script>', 1, [1, 1]]], [['red', 1, ['1', 1]]]):
+      self.assertEqual(draw('kid', wrong)[0], 400, wrong)
+    for sheet in ('x', '-1', now + 60_000, now - 8 * 24 * 3600 * 1000):
+      self.assertEqual(draw('kid', sheet=sheet)[0], 400, sheet)
+    self.assertEqual(drawings.query().count(), 2)
+    # The biggest there can be does.
+    path = [-family_room.SIDE, 2 * family_room.SIDE - 1] * (family_room.MOST[1] // 100)
+    code, big = draw('kid', [['red', 1, path]] * 100)
+    self.assertEqual((code, fridge()), (204, [('paper', big)]))
+
+    # A teenager has a wall. The newest is first, and on top of the page for the others.
+    come('teen')
+    _code, wall = draw('teen')
+    self.assertEqual(fridge(), [('wall', wall), ('paper', big)])
+    come('rena')
+    self.assertEqual(fridge(), [('wall', wall), ('paper', big)])
+    self.assertIn('Καινούρια ζωγραφιά: Teen, Kid', page())
+    svg = '/family/drawings/%s/%s.svg'
+    for sheet, surface in ((first, 'paper'), (wall, 'wall')):
+      response = self.client.get(svg % (sheet, surface))
+      self.assertEqual((response.status_code, response.mimetype), (200, 'image/svg+xml'))
+      self.assertIn('private', response.headers['Cache-Control'])
+      self.assertIn("default-src 'none'", response.headers['Content-Security-Policy'])
+    # She looks, and that is all.
+    self.assertNotIn('/down/', page('/family/@kid/'))
+    for path in (
+      table('kid'),
+      '/family/drawings/%s/down/' % big,
+      '/family/drawings/%s/undo/' % big,
+    ):
+      self.assertEqual(self.client.post(path).status_code, 404, path)
+    # And nobody else even that.
+    for user_db in (None, self.admin, self.bob):
+      self.sign_out()
+      if user_db:
+        self.login(user_db)
+      self.assertEqual(self.client.get(svg % (first, 'paper')).status_code, 404)
+      for path in (table('kid'), '/family/drawings/%s/down/' % big):
+        self.assertIn(self.client.post(path).status_code, (302, 404), path)
+    self.assertEqual(drawings.query().count(), 4)
+
+    # Taken down, with one tap to hang it again. The one before it is there meanwhile.
+    come('kid')
+    down = '/family/drawings/%s/down/'
+    response = self.client.post(down % big)
+    self.assertEqual(response.location, '/family/@kid/')
+    text = page('/family/@kid/')
+    self.assertIn('action="/family/drawings/%s/undo/"' % big, text)
+    self.assertEqual(self.client.get(svg % (big, 'paper')).status_code, 404)
+    self.assertEqual(fridge()[1], ('paper', second))
+    self.client.post('/family/drawings/%s/undo/' % big)
+    self.assertEqual(fridge()[1], ('paper', big))
+    # The next one that comes down takes it away for good, and an older one hangs nowhere.
+    self.client.post(down % big)
+    come('sis')
+    self.client.post(down % first)
+    self.assertIsNone(drawings.get_by_id(big))
+    self.assertEqual(fridge()[1], ('paper', second))
+    self.client.post('/family/drawings/%s/undo/' % first)
+    self.assertEqual(fridge()[1], ('paper', second))
+    # Down with all of them, and there is a sheet of paper again.
+    for sheet in (first, second):
+      self.client.post(down % sheet)
+    self.assertEqual(fridge(), [('wall', wall)])
+    self.assertEqual(page().count('class="fridge-sheet is-blank"'), 1)
+
+    # Of very many, the older ones are behind one more tap. They stay there when one of them
+    # is in the frame.
+    kid = person('kid').key.id()
+    many = ['%d-%d' % (kid, now - 10**9 - n) for n in range(14)]
+    for sheet in many:
+      drawings(id=sheet, person=kid, lines='[]').put()
+    for framed, behind, is_open in ((0, 13, ''), (12, 13, ''), (13, 12, 'open')):
+      text = page('/family/@kid/?drawing=' + many[framed])
+      older = text.split('<details %s>' % is_open)[1].split('</details>')[0]
+      self.assertEqual(re.findall(r'/drawings/([\d-]+)/', older), [many[behind]])
+
+    # Whoever is out of the family has nothing on its fridge, and is forgotten in time.
+    self.sign_out()
+    self.login(keeper)
+    teen = person('teen').key.id()
+    self.client.post('/family/%d/remove/' % teen)
+    self.assertEqual(fridge(), [])
+    self.assertEqual(self.client.get(svg % (wall, 'wall')).status_code, 404)
+    self.client.post('/family/%d/undo/' % teen)
+    self.assertEqual(fridge(), [('wall', wall)])
+    self.client.post('/family/%d/remove/' % teen)
+    self.client.post('/family/%d/remove/' % self.rena().key.id())
+    self.assertEqual(drawings.sheets(teen), [])
+
+  def test_one_family_sees_nothing_of_another(self):
+    """There is no page that opens a second one yet, so it is made by hand."""
+    model = self.model
+    keeper = self.start_family()
+    people, now = model.FamilyPerson, int(datetime.now().timestamp() * 1000) - 1000
+    people(
+      id='keeper-2', home='keeper-2', nickname='Carol', username='carol', user_key=self.carol.key
+    ).put()
+    homes = {}
+    for home, name, user_db in (('keeper', 'Kid', keeper), ('keeper-2', 'Zoe', self.carol)):
+      born = date.fromisoformat(self.ago(5))
+      theirs = {'home': home, 'relation': 'daughter', 'birthday': born}
+      kid = people(nickname=name, username=name.lower(), **theirs).put()
+      sheet = '%d-%d' % (kid.id(), now)
+      model.FamilyDrawing(id=sheet, home=home, person=kid.id(), lines='[["red", 1, [5, 5]]]').put()
+      kid_db = kid.get()
+      kid_db.drawing = sheet
+      kid_db.put()
+      photo_id = (
+        model.FamilyPhoto(home=home, taken=datetime(2019, 7, 13), taken_hour=True).put().id()
+      )
+      model.FamilyImage(id='%d-full' % photo_id, data=self.jpeg()).put()
+      waiting = people(home=home, nickname='At ' + name, username='at', at_door=True).put()
+      homes[home] = {
+        'user_db': user_db,
+        'kid': name,
+        'waits': waiting.id(),
+        'names': {
+          name,
+          sheet,
+          '/family/%d/' % kid.id(),
+          '/family/%d/' % waiting.id(),
+          '/family/photos/%d/' % photo_id,
+        },
+        'values': {
+          'person_id': kid.id(),
+          'username': name.lower(),
+          'photo_id': photo_id,
+          'size': 'full',
+          'sheet': sheet,
+          'surface': 'paper',
+        },
+      }
+
+    kept = lambda: {
+      db.key: db.to_dict()
+      for kind in (people, model.FamilyDrawing, model.FamilyPhoto)
+      for db in kind.query()
+    }
+    rules = [rule for rule in self.app.url_map.iter_rules() if rule.rule.startswith('/family/')]
+    for home, other in (('keeper', 'keeper-2'), ('keeper-2', 'keeper')):
+      self.login(homes[home]['user_db'])
+      # Even the keeper finds nothing of the other, at any address.
+      ndb.get_context().clear_cache()
+      before, asked = kept(), 0
+      for rule in rules:
+        if not rule.arguments or 'token' in rule.arguments:
+          continue
+        with self.app.test_request_context():
+          builder = self.app.url_map.bind('localhost')
+          values = {name: homes[other]['values'][name] for name in rule.arguments}
+          path = builder.build(rule.endpoint, values)
+        for method in rule.methods & {'GET', 'POST'}:
+          status = self.client.open(path, method=method, data={'nickname': 'X'}).status_code
+          self.assertIn(status, (302, 404) if path.endswith('/undo/') else (404,), (method, path))
+          asked += 1
+      self.assertGreater(asked, 15)
+      ndb.get_context().clear_cache()
+      self.assertEqual(kept(), before)
+      # Its own is all there, and not a word of the other on any page.
+      for path in ('/family/', '/family/tour/', '/family/door/'):
+        text = self.client.get(path).get_data(as_text=True)
+        for name in homes[other]['names']:
+          self.assertFalse(name in text, (home, path, name))
+      text = self.client.get('/family/').get_data(as_text=True)
+      for name in homes[home]['names'] - {'/family/%d/' % homes[home]['waits']}:
+        self.assertTrue(name in text, (home, name))
+      self.assertIn('At ' + homes[home]['kid'], text)
+
+    # Whom the second one adds is in it, and it is that keeper who invites them.
+    self.client.post('/family/', data={'nickname': 'Mia', 'relation': 'mother'})
+    mia = people.get_by('username', 'mia')
+    self.assertEqual(mia.home, 'keeper-2')
+    self.sign_out()
+    letter = self.client.get(self.invitation('mia')).get_data(as_text=True)
+    self.assertIn('class="post-sign" style="--n: 0"><span>Carol</span>', letter)
+    self.come_in('mia')
+    text = self.client.get('/family/').get_data(as_text=True)
+    self.assertIn('Zoe', text)
+    self.assertNotIn('Kid', text)
 
   def test_the_first_day_of_school_in_the_family(self):
     import family_clock
@@ -27058,7 +27477,7 @@ class AppTest(unittest.TestCase):
     write('sis', 'Κι άλλη')
     self.assertEqual((person('sis').line, person('sis').sent), ('Κι άλλη', sent))
 
-    # Nobody else writes any, or sees who was sent one.
+    # Nobody else writes any, or sees who was sent one, but for the parents of a small one.
     paths = [desk('sis'), desk('kid')]
     self.login(self.admin)
     for path in paths:
@@ -27067,11 +27486,24 @@ class AppTest(unittest.TestCase):
     self.sign_out()
     self.assertIn('/signin/', self.client.get(paths[0]).location)
     self.come_in('sis')
-    for path in paths:
-      self.assertEqual(self.client.get(path).status_code, 404)
-      self.assertEqual(self.client.post(path, data={'line': 'Boo'}).status_code, 404)
-    self.assertNotIn('family-send', page('/family/'))
+    self.assertEqual(self.client.get(paths[0]).status_code, 404)
+    self.assertEqual(self.client.post(paths[0], data={'line': 'Boo'}).status_code, 404)
     self.assertEqual(person('sis').line, 'Κι άλλη')
+    # That is from whoever wrote it last.
+    signs = lambda text: re.search(r'class="post-sign"[^>]*><span>([^<]+)<', text)[1]
+    self.assertEqual(signs(page(self.invitation('kid'))), keeper.nickname)
+    self.assertEqual(signs(page(desk('kid'))), 'Sis')
+    self.assertEqual(
+      re.findall(r'class="family-send[^"]*" href="([^"]+)"', page('/family/')), paths[1:]
+    )
+    self.assertEqual(write('kid', 'Έλα κι εσύ').status_code, 204)
+    self.assertEqual((person('kid').line, person('kid').sender), ('Έλα κι εσύ', sis))
+    self.assertEqual(signs(page(self.invitation('kid'))), 'Sis')
+    self.sign_out()
+    self.login(keeper)
+    self.assertEqual(signs(page(desk('kid'))), keeper.nickname)
+    write('kid', 'Έλα κι εσύ')
+    self.assertIsNone(person('kid').sender)
 
     # Another account gets another letter, not sent to it yet.
     self.sign_out()
@@ -27118,9 +27550,9 @@ class AppTest(unittest.TestCase):
     add(**bro)
     # The keeper sees what each of them gets: nothing with nothing in it.
     tour = {
-      'theia.rena': ['hello', 'house', 'next', 'toys', 'else', 'end'],
-      'petros': ['hello', 'house', 'roles', 'clock', 'next', 'toys', 'else', 'end'],
-      'kid': ['hello', 'house', 'roles', 'clock', 'next', 'else', 'end'],
+      'theia.rena': ['hello', 'house', 'next', 'toys', 'room', 'else', 'end'],
+      'petros': ['hello', 'house', 'roles', 'clock', 'next', 'toys', 'room', 'else', 'end'],
+      'kid': ['hello', 'house', 'roles', 'clock', 'next', 'room', 'else', 'end'],
     }
     for username, arts in tour.items():
       self.assertEqual(slides('/family/@%s/tour/' % username), arts, username)
@@ -27138,6 +27570,13 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('data-tour-seen', text)
     self.assertIn('Γεια σου, Kid!', page('/family/@kid/tour/'))
     self.assertIsNone(person('petros').came)
+    # The room is for whoever has one, for their parents, and for the rest of us.
+    for username, text in (
+      ('kid', 'Έχεις δικό σου δωμάτιο!'),
+      ('sis', 'Για τα παιδιά σου αποφασίζεις εσύ'),
+      ('petros', 'Ό,τι ζωγραφίζουν τα παιδιά κρέμεται εδώ'),
+    ):
+      self.assertIn(text, page('/family/@%s/tour/' % username), username)
 
     self.sign_out()
     self.come_in('petros')
