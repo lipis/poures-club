@@ -3,7 +3,7 @@
 // address is read at the tap, because pages change it as they go (filters,
 // a #section). A page whose own address is no use to others says what to send
 // instead ([data-share-link] and [data-share-text]: an invitation only poker
-// night, a closed personal page). A browser that can't share copies it, and
+// night, a private personal page). A browser that can't share copies it, and
 // the icon says so with a tick.
 //
 // A button with an address of its own sends that one ([data-send-link]).

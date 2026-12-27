@@ -9,7 +9,7 @@ it. A new file takes the place of the old one: it always has everything.
 Whoever waits at the bus stop has a page too, the inside of the bus with old photos on
 the wall. The band's page never says so: it is a game, and the way in is to help them
 on while the door is open (site/band.ts). It is there for the admins as well, also
-while the band's page is closed (can_ride()).
+while the band's page is private (can_ride()).
 """
 
 import re
@@ -65,7 +65,7 @@ def can_add(user_db):
 
 
 def can_ride(user_db):
-  """Who sees the inside of the bus also while the band's page is closed."""
+  """Who sees the inside of the bus also while the band's page is private."""
   return bool(user_db and user_db.active and user_db.admin)
 
 

@@ -371,6 +371,9 @@
     .bi {
       color: var(--ui-subtle);
     }
+    .bi-globe2 {
+      color: var(--oc-teal-7);
+    }
   }
   b small {
     color: var(--ui-muted);
