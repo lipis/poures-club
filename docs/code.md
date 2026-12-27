@@ -89,6 +89,6 @@ anything that needs a manual step in the Google Cloud console.
   icon in `club_home.py`, a stop in `tour.py`, a world in `worlds.py` and a scene
   in `og_scenes.py`. The tests tell you what is missing.
 - **A page made for one member** needs its line in `own_pages.py`, so that they
-  find it on their own profile. Nobody else sees it there.
+  find it on their own profile. There, only the admins get a link to it too.
 - **What's new** is for things members will enjoy, not for admin work.
 - **Python packages**: `uv add`, then the `uv export` line in `pyproject.toml`.

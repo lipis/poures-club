@@ -292,6 +292,7 @@ def player_profile(username):
     challenge=challenge,
     whatsapp=whatsapp,
     own_pages=own_pages.on_profile(user_db, viewer_db),
+    their_pages=own_pages.for_admin(user_db, viewer_db),
     today=date.today().isoformat(),
   )
 

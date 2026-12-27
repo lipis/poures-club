@@ -3307,6 +3307,11 @@ class AppTest(unittest.TestCase):
         html = self.client.get('/%s/' % username).get_data(as_text=True)
         seen = self.assertIn if user_db == owners[username] else self.assertNotIn
         seen('class="own-page" href="%s"' % page, html)
+        # The admins have a small link, and to a closed page only who may open it.
+        admin = user_db and user_db.admin and user_db != owners[username]
+        may = admin and (own != 'rafters_page' or user_db.username == 'lipis')
+        link = 'player-admin-edit" href="%s"' % page
+        (self.assertIn if may else self.assertNotIn)(link, html)
     # Whoever has no page yet sees nothing about it.
     self.login(self.alice)
     self.assertNotIn('own-page', self.client.get('/alice/').get_data(as_text=True))
@@ -3410,10 +3415,10 @@ class AppTest(unittest.TestCase):
       self.assertEqual(response.status_code, 404 if user_db else 200)  # 200: the sign-in
     self.assertEqual(len(self.client.get('/1/replay.json').json['runs']), 1)
 
-    # Nothing leads to it but the list in the admin.
+    # Nothing leads to it but the list in the admin and their profile.
     self.login(self.admin)
     self.assertIn('href="/1/"', self.client.get('/admin/hidden/').get_data(as_text=True))
-    for url in ('/admin/', '/', '/history/', '/clubs/', '/whats-new/', '/%s/' % road.RIDER):
+    for url in ('/admin/', '/', '/history/', '/clubs/', '/whats-new/'):
       self.assertNotIn('"/1/"', self.client.get(url).get_data(as_text=True), url)
     self.assertNotIn('/1/', self.client.get('/sitemap.xml').get_data(as_text=True))
 
