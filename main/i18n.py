@@ -205,6 +205,11 @@ def format_number(value, decimals=0):
   return sign + thousands.join(groups) + (decimal + frac if frac else '')
 
 
+def format_euros(cents):
+  """9850 -> 98,50 €, and 9800 -> 98 €."""
+  return format_number(cents / 100, 2 if cents % 100 else 0) + '\u00a0€'
+
+
 EN = {
   # Navigation and menus
   'Βαθμολογία': 'Ranking',
@@ -3510,6 +3515,38 @@ EN = {
   'Λες ναι ή όχι;': 'Do you say yes or no?',
   'Δεν χωράει άλλος στο δείπνο αυτή τη φορά.': 'There is no more room at the dinner this time.',
   '{name} δεν μπορεί να έρθει στο δείπνο': "{name} can't come to the dinner",
+  # The drinks, the bill and the tip
+  'Όποιος κερδίσει αφήνει το φιλοδώρημα.': 'Whoever wins leaves the tip.',
+  'Διάλεξε τι θα πιεις.': 'Pick what you drink.',
+  'Τι θα πιεις;': 'What will you drink?',
+  'Τι ήπιες;': 'What did you drink?',
+  'Άλλο ποτό': 'Another drink',
+  'Κάτι άλλο': 'Something else',
+  'Τιμή': 'Price',
+  'Πρόσθεσέ το': 'Add it',
+  'Το δικό σου, περίπου {euros}.': 'Yours, about {euros}.',
+  'Άλλαξε την παραγγελία': 'Change the order',
+  'Έτοιμο': 'Done',
+  'Τι πίνετε εσείς οι δύο': 'What the two of you drink',
+  'Τι πίνει το +1': 'What the +1 drinks',
+  'Ήρθε ο λογαριασμός;': 'Is the bill here?',
+  'Ο λογαριασμός': 'The bill',
+  'Μοίρασέ τον': 'Split it',
+  'Μόνο το σύνολο που έγραψε ο σερβιτόρος. Ο καθένας βλέπει τι βάζει.': "Only the waiter's total. Everybody sees what they put in.",
+  'Διόρθωσε τον λογαριασμό': 'Correct the bill',
+  'Δεν ήρθε ακόμα': 'Not here yet',
+  'Ο λογαριασμός: {euros}': 'The bill: {euros}',
+  'Βάζεις {euros}.': 'You put in {euros}.',
+  'για τους δύο': 'for the two of them',
+  'πάνω από τα {limit} €': 'over the {limit} €',
+  'φιλοδώρημα {n}%': 'tip {n}%',
+  'φιλοδώρημα': 'tip',
+  'Φιλοδώρημα: {name}': 'Tip: {name}',
+  'Το φιλοδώρημα των Πουρέδων': 'The Poures tip',
+  'Κέρδισες, οπότε είναι δικό σου. Πόσο αφήνεις;': 'You won, so it is yours. How much do you leave?',
+  'Το φιλοδώρημα είναι δικό σου: 10, 20 ή 30%, εσύ διαλέγεις.': 'The tip is yours: 10, 20 or 30%, you pick.',
+  'σύνολο {euros}': '{euros} in all',
+  'Λείπει μόνο η φωτογραφία': 'Only the picture is missing',
   'Άλλαξε το στοίχημα': 'Change the bet',
   'Στείλε την αντιπρόταση': 'Send the counter-offer',
   'Πόσα σετ ο καθένας, κι όποιος χάσει κερνάει δείπνο για δύο. Ο άλλος δέχεται, κάνει αντιπρόταση ή είναι Κότα.': 'So many sets each, and whoever loses buys dinner for two. The other one accepts, makes a counter-offer or is a Chicken.',
@@ -3543,6 +3580,17 @@ EN = {
   'Γαρίδες σαγανάκι': 'Shrimp saganaki',
   'Κριθαρότο με θαλασσινά': 'Seafood orzotto',
   'Ποτήρι λευκό κρασί': 'Glass of white wine',
+  'Αναψυκτικό': 'Soft drink',
+  'Ξινό νερό': 'Sparkling water',
+  'Νερό': 'Water',
+  'Μπύρα': 'Beer',
+  'Ποτήρι κόκκινο κρασί': 'Glass of red wine',
+  'Ούζο 200 ml': 'Ouzo 200 ml',
+  'Ούζο Πλωμάρι': 'Plomari ouzo',
+  'Ρετσίνα Κεχριμπάρι': 'Kechribari retsina',
+  'Μπουκάλι Takara Sake': 'Bottle of Takara Sake',
+  'Μύθος': 'Mythos',
+  'Βεργίνα Weiss': 'Vergina Weiss',
   'Ψωμί': 'Bread',
   'Baby καλαμάρι': 'Baby squid',
   'Χταπόδι ψητό': 'Roast octopus',

@@ -12,6 +12,7 @@ import {initBets, initPolaroid} from './bets';
 import {initBig3} from './big3';
 import {initChamp} from './champ';
 import {initContacts} from './contacts';
+import {initDinner} from './dinner';
 import {initDuo} from './duo';
 import {initGooglePhotos} from './google-photos';
 import {initGusStory} from './gus';
@@ -136,6 +137,7 @@ export const initPage = (): void => {
   initPokerForm();
   initPokerNames();
   initPolaroid();
+  initDinner();
   initDuo();
   initRafters();
   initRally();

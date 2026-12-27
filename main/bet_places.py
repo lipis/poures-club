@@ -1,11 +1,14 @@
 """What a bet is about (bets.py): four kinds of food, three restaurants of Thessaloniki for
 each, and in each one a whole dinner for two that costs close to LIMIT and never more
 (Lipis, 2026-12-27: "a concrete one", not one of 20 or 30). Every guest at the table adds
-a dinner for one to it, for close to half of that, and pays for it.
+a dinner for one to it, for close to half of that, and pays for it. How the order changes
+from there, and who pays what of the bill, is in bet_order.py.
 
-The dishes and the prices are from the restaurants' own menus (OWN), or from the menu
-that they have online for deliveries (HOME), in December 2026, rounded to the euro. When
-they change, only the order here does. The phones are the ones they take bookings on.
+The dishes, the drinks and the prices are from the restaurants' own menus (OWN), or from
+the menu that they have online for deliveries (HOME), in December 2026, rounded to the
+euro. What a restaurant doesn't have there costs about as much as at the others: all the
+drinks of Grada Nuevo and Maestranza, and water or a soft drink here and there. When they
+change, only the lists here do. The phones are the ones they take bookings on.
 
 What each food puts on the boards of the two and on top of their mountain is in FOODS: a
 drawing in static/img/bet/, with its png in og/bet/ for the share picture. map.svg there
@@ -92,9 +95,10 @@ def left_text(piece, left):
 
 # order: (how many for the two, how many more for every guest, what, the price of one). A
 # name that isn't Greek stays as the menu has it.
+# drinks: (what, the price of one) of the ones to pick from, with those of the order.
 # link: its own page on Google Maps, where we have it; the rest are searched by name.
 Place = collections.namedtuple(
-  'Place', 'food name address phone lon lat prices order link', defaults=('',)
+  'Place', 'food name address phone lon lat prices order drinks link', defaults=('',)
 )
 PLACES = {
   'tsuru': Place(
@@ -116,6 +120,14 @@ PLACES = {
       (1, 0, 'Sashimi Tuna', 8),
       (1, 0, 'Dubao', 10),
       (1, 1, 'Sake Sho Chiku Bai', 9),
+    ),
+    (
+      ('Sake Sho Chiku Bai', 9),
+      ('Asahi', 6),
+      ('Kirin Ichiban', 6),
+      ('Αναψυκτικό', 3),
+      ('Ξινό νερό', 3),
+      ('Νερό', 2),
     ),
     'https://maps.app.goo.gl/T2tewz9BKyi8PVfN7',
   ),
@@ -140,6 +152,15 @@ PLACES = {
       (2, 1, 'Sake', 8),
       (2, 1, 'Mochi', 4),
     ),
+    (
+      ('Sake', 8),
+      ('Asahi', 6),
+      ('Stella Artois', 5),
+      ('Ποτήρι λευκό κρασί', 5),
+      ('Ποτήρι κόκκινο κρασί', 5),
+      ('Αναψυκτικό', 3),
+      ('Νερό', 1),
+    ),
   ),
   'sushija': Place(
     'sushi',
@@ -158,6 +179,12 @@ PLACES = {
       (1, 1, 'Salmon Shrimp Tempura Rolls', 17),
       (2, 1, 'Asahi', 7),
     ),
+    (
+      ('Asahi', 7),
+      ('Μπουκάλι Takara Sake', 35),
+      ('Αναψυκτικό', 3),
+      ('Νερό', 2),
+    ),
   ),
   'grada': Place(
     'fish',
@@ -172,6 +199,13 @@ PLACES = {
       (1, 0, 'Παέγια με θαλασσινά για δύο', 75),
       (0, 1, 'Λιγκουίνι με γαρίδες', 30),
       (2, 1, 'Σορμπέ λάιμ και δυόσμο', 6),
+    ),
+    (
+      ('Ποτήρι λευκό κρασί', 8),
+      ('Ούζο 200 ml', 13),
+      ('Μπύρα', 7),
+      ('Αναψυκτικό', 4),
+      ('Νερό', 3),
     ),
   ),
   'thalasses': Place(
@@ -190,6 +224,14 @@ PLACES = {
       (1, 1, 'Κριθαρότο με θαλασσινά', 25),
       (2, 1, 'Ποτήρι λευκό κρασί', 8),
     ),
+    (
+      ('Ποτήρι λευκό κρασί', 8),
+      ('Ποτήρι κόκκινο κρασί', 9),
+      ('Ούζο 200 ml', 13),
+      ('Stella Artois', 8),
+      ('Αναψυκτικό', 4),
+      ('Νερό', 3),
+    ),
   ),
   'marea': Place(
     'fish',
@@ -206,6 +248,13 @@ PLACES = {
       (1, 0, 'Χταπόδι ψητό', 20),
       (1, 1, 'Κριθαρότο με γαρίδες', 23),
       (1, 0, 'Μπουκάλι λευκό Κτήμα Γεροβασιλείου', 25),
+    ),
+    (
+      ('Μπουκάλι λευκό Κτήμα Γεροβασιλείου', 25),
+      ('Ρετσίνα Κεχριμπάρι', 7),
+      ('Ούζο Πλωμάρι', 8),
+      ('Αναψυκτικό', 3),
+      ('Νερό', 2),
     ),
   ),
   'leonardo': Place(
@@ -224,6 +273,15 @@ PLACES = {
       (1, 0, 'Μπουκάλι κόκκινο ATMA', 26),
       (2, 1, 'Tiramisù', 5),
     ),
+    (
+      ('Μπουκάλι κόκκινο ATMA', 26),
+      ('Menabrea Bionda', 6),
+      ('Μύθος', 3),
+      ('Moscato Toso 187 ml', 7),
+      ('San Pellegrino', 4),
+      ('Αναψυκτικό', 2),
+      ('Νερό', 2),
+    ),
   ),
   'mangiare': Place(
     'italian',
@@ -241,6 +299,15 @@ PLACES = {
       (1, 0, 'Μπουκάλι κόκκινο Primitivo Salento', 36),
       (2, 1, 'Panna Cotta', 6),
     ),
+    (
+      ('Μπουκάλι κόκκινο Primitivo Salento', 36),
+      ('Ποτήρι κόκκινο κρασί', 7),
+      ('Ποτήρι λευκό κρασί', 7),
+      ('Aperol Spritz', 10),
+      ('Stella Artois', 6),
+      ('Αναψυκτικό', 4),
+      ('Νερό', 2),
+    ),
   ),
   'padella': Place(
     'italian',
@@ -257,6 +324,15 @@ PLACES = {
       (1, 1, 'Agnolotti με αρνάκι γάλακτος', 13),
       (1, 0, 'Μπουκάλι κόκκινο Τέχνη Αλυπίας', 25),
       (2, 1, 'Semifreddo Tiramisù', 9),
+    ),
+    (
+      ('Μπουκάλι κόκκινο Τέχνη Αλυπίας', 25),
+      ('Aperol Spritz', 7),
+      ('Peroni', 4),
+      ('Βεργίνα Weiss', 4),
+      ('Αναψυκτικό', 2),
+      ('Ξινό νερό', 3),
+      ('Νερό', 2),
     ),
   ),
   'picanha': Place(
@@ -276,6 +352,15 @@ PLACES = {
       (0, 1, 'Alcatra Angus Steak 300 g', 28),
       (1, 0, 'Μπουκάλι κόκκινο Takun Cabernet Sauvignon', 25),
     ),
+    (
+      ('Μπουκάλι κόκκινο Takun Cabernet Sauvignon', 25),
+      ('Lagunitas IPA', 6),
+      ('Erdinger', 5),
+      ('Heineken', 4),
+      ('Guarana Antarctica', 4),
+      ('Αναψυκτικό', 2),
+      ('Νερό', 2),
+    ),
   ),
   'backroom': Place(
     'meat',
@@ -291,6 +376,14 @@ PLACES = {
       (1, 0, 'Tomahawk Black Angus 900 g', 70),
       (0, 1, 'Picanha Black Angus 300 g', 26),
       (2, 1, 'McFarland', 4),
+    ),
+    (
+      ('McFarland', 4),
+      ('Erdinger Weiss', 4),
+      ('Sol', 4),
+      ('Negroni', 8),
+      ('Αναψυκτικό', 2),
+      ('Νερό', 1),
     ),
   ),
   'maestranza': Place(
@@ -310,6 +403,13 @@ PLACES = {
       (1, 1, 'Πατάτες baby', 5),
       (1, 1, 'Φρέσκια σαλάτα', 4),
     ),
+    (
+      ('Ποτήρι κόκκινο κρασί', 8),
+      ('Ποτήρι λευκό κρασί', 8),
+      ('Μπύρα', 6),
+      ('Αναψυκτικό', 3),
+      ('Νερό', 2),
+    ),
   ),
 }
 
@@ -319,19 +419,18 @@ def of(food):
   return [(key, place) for key, place in PLACES.items() if place.food == food]
 
 
-def table(place, guests=0):
-  """The whole order for the two and the guests: [(how many, what, the price of one)]."""
-  lines = [(two + more * guests, what, price) for two, more, what, price in place.order]
-  return [line for line in lines if line[0]]
+def table(place):
+  """The dinner of the two: [(how many, what, the price of one)]."""
+  return [(two, what, price) for two, _more, what, price in place.order if two]
 
 
-def bill(place, guests=0):
-  return sum(many * price for many, _, price in table(place, guests))
+def bill(place):
+  return sum(many * price for many, _what, price in table(place))
 
 
 def share(place):
-  """What a guest pays: what they add, so whoever lost still pays only for the two."""
-  return bill(place, 1) - bill(place)
+  """About what a guest pays: whatever they add to it."""
+  return sum(more * price for _two, more, _what, price in place.order)
 
 
 def call_url(place):
