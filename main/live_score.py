@@ -820,7 +820,18 @@ def call(score, names):
   if kind == MORE:
     number = ORDINALS[min(len(score.sets), 4)]
     return '%s set.%s' % (number.capitalize(), serves)
+  if kind == FIX:
+    return call_typed(score, names)
   return ''
+
+
+def call_typed(score, names):
+  """The score that somebody typed, as if it had just come to that."""
+  if any(score.points):
+    return call_points(score, names)
+  if any(score.games):
+    return call_games(score, names)
+  return call_set(score, names) if score.sets else ''
 
 
 def call_points(score, names):

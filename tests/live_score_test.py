@@ -683,6 +683,20 @@ class UmpireTest(unittest.TestCase):
     court.games('00000')
     self.assertEqual(court.call(), 'Game, set and match, Ace. 7–6, 0–6, 6–0.')
 
+  def test_a_score_that_somebody_typed(self):
+    court = Court()
+    for values, call in [
+      ({'sets': [[4, 2]], 'points': [0, 3], 'server': 0}, 'Love–forty.'),
+      ({'sets': [[4, 2]], 'points': [0, 3], 'server': 1}, 'Forty–love.'),
+      ({'sets': [[4, 3]], 'server': 0}, 'Ace leads, four games to three, first set.'),
+      ({'sets': [[6, 3], [0, 0]]}, 'Game and first set, Ace, six games to three.'),
+      ({'sets': [[6, 3], [6, 6]], 'points': [2, 2], 'server': 0}, 'Two all.'),
+      ({'sets': [[0, 0]]}, ''),
+      ({'sets': [[6, 3], [6, 0]]}, 'Game, set and match, Ace. 6–3, 6–0.'),
+    ]:
+      self.assertIsNone(court.tap(FIX, **values), call)
+      self.assertEqual(court.call(), call)
+
 
 class WholeMatchTest(unittest.TestCase):
   def test_a_match_that_plays_itself(self):

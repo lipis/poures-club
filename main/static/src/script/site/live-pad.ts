@@ -71,6 +71,8 @@ export class Pad {
   open(id: string): void {
     const box = this.page.root.querySelector<HTMLDialogElement>(`#${id}`);
     if (!box || box.open) return;
+    // The score by hand starts from the one there is now, not from what was typed before.
+    for (const form of all<HTMLFormElement>('form', box)) form.reset();
     // The code of the chair changes whenever somebody stands up.
     const code = box.querySelector<HTMLImageElement>('[data-fresh]');
     if (code) code.src = `${code.dataset.fresh}?at=${Date.now()}`;
