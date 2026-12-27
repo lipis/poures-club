@@ -12,7 +12,8 @@ class LiveMatch(model.Base):
   bumps `step`, so whoever keeps the score or watches knows when to look again.
 
   When it is over, the sets they finished become a normal Match. This one stays:
-  it is that match as it was played, point by point.
+  it is that match as it was counted, tap by tap, and when somebody puts its score
+  right the Match follows (live_store.follow()).
 
   A demo (for whoever runs Tennis) has a secret link for an address, tells
   nobody and never counts for anything."""

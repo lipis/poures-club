@@ -1,0 +1,399 @@
+/* The buttons that keep the score of a live match (templates/live/buttons.html): what the
+   page of the chair (live-chair.css) and the row under the broadcast (live-strip.css) have
+   in common, and the boxes behind them (templates/live/boxes.html). */
+.pad {
+  --side-0: var(--oc-cyan-6);
+  --side-1: var(--oc-pink-5);
+  button {
+    border: 0;
+    font: inherit;
+  }
+}
+.pad-key {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 48px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 11px;
+  background: var(--oc-gray-8);
+  color: var(--oc-white);
+  font-weight: 700;
+  &:hover,
+  &:focus {
+    background: var(--oc-gray-7);
+    color: var(--oc-white);
+    text-decoration: none;
+  }
+  .bi {
+    font-size: 19px;
+  }
+}
+/* Points, games or sets. */
+.pad-by {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--oc-gray-8);
+  button {
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--oc-gray-4);
+    font-size: 15px;
+    font-weight: 700;
+    &[aria-pressed='true'] {
+      background: var(--oc-white);
+      color: var(--oc-gray-9);
+    }
+  }
+}
+.pad-side {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--oc-cyan-1);
+  color: var(--oc-gray-9);
+  transition:
+    transform 0.1s,
+    background-color 0.15s;
+  /* Taps that are still on their way to the club. */
+  &[data-more]::after {
+    position: absolute;
+    top: 18px;
+    right: 12px;
+    padding: 3px 9px;
+    border-radius: 9px;
+    background: var(--oc-gray-9);
+    color: var(--oc-white);
+    font-size: 17px;
+    font-weight: 800;
+    content: attr(data-more);
+  }
+  &.is-1 {
+    background: var(--oc-pink-1);
+  }
+  &:is(button):active,
+  &.is-tapped {
+    background: var(--oc-lime-3);
+    transform: scale(0.97);
+  }
+  img {
+    border-radius: 26%;
+    object-fit: cover;
+  }
+  b {
+    max-width: 100%;
+    overflow: hidden;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &.is-won {
+    background: var(--oc-lime-2);
+  }
+}
+.pad-number {
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  line-height: 1;
+}
+/* Every way a set can end, for whoever won it. */
+.pad-results {
+  display: grid;
+  gap: 4px;
+  button {
+    min-width: 0;
+    min-height: 42px;
+    padding: 0;
+    border-radius: 9px;
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    &:active,
+    &.is-tapped {
+      background: var(--oc-lime-4);
+    }
+    /* The games they have already played say no. */
+    &:disabled {
+      background: color-mix(in srgb, var(--oc-white) 45%, transparent);
+      color: color-mix(in srgb, var(--oc-gray-9) 32%, transparent);
+    }
+  }
+}
+.pad-keys {
+  display: flex;
+  gap: 8px;
+  button {
+    padding: 4px;
+    background: var(--oc-gray-2);
+    color: var(--oc-gray-9);
+    font-weight: 800;
+    line-height: 1.15;
+    &:active,
+    &.is-tapped {
+      background: var(--oc-lime-3);
+    }
+  }
+  .bi {
+    font-size: 19px;
+  }
+}
+.pad-error {
+  position: absolute;
+  z-index: 5;
+  right: 10px;
+  left: 10px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--oc-red-8);
+  color: var(--oc-white);
+  font-weight: 700;
+  text-align: center;
+  animation: live-news 5s both;
+  pointer-events: none;
+}
+/* Whatever they tap in the meantime is sent again by itself. */
+.pad-lost {
+  position: absolute;
+  z-index: 5;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--oc-yellow-4);
+  color: var(--oc-gray-9);
+  font-weight: 700;
+  text-align: center;
+  .is-lost & {
+    display: flex;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pad *,
+  .pad-error {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* The boxes ---------------------------------------------------------------- */
+.pad-menu {
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  form {
+    display: grid;
+  }
+  form > :is(a, button) {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    min-height: 52px;
+    padding: 0 6px;
+    border-bottom: 1px solid var(--oc-gray-2);
+    background: none;
+    color: var(--oc-gray-9);
+    font-size: 17px;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+    &.text-danger {
+      color: var(--oc-red-8);
+    }
+  }
+  .btn {
+    width: 100%;
+    margin-top: 14px;
+  }
+}
+.pad-switch {
+  width: 44px;
+  height: 26px;
+  margin-left: auto;
+  border-radius: 9px;
+  background: linear-gradient(var(--oc-white), var(--oc-white)) 3px 3px / 20px 20px no-repeat, var(--oc-gray-4);
+  transition: 0.15s;
+  .is-loud & {
+    background-color: var(--oc-teal-7);
+    background-position: 21px 3px;
+  }
+}
+.pad-surface {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--oc-gray-2);
+  button {
+    min-height: 42px;
+    border-radius: 10px;
+    background: var(--oc-gray-1);
+    color: var(--oc-gray-7);
+    font-size: 15px;
+    font-weight: 700;
+    &[aria-pressed='true'] {
+      background: var(--ui-hard);
+      color: var(--oc-white);
+      &.is-clay {
+        background: var(--ui-clay);
+      }
+      &.is-grass {
+        background: var(--ui-grass);
+      }
+    }
+  }
+}
+.pad-qr {
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  text-align: center;
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .btn {
+    width: 100%;
+    min-height: 46px;
+    margin-top: 10px;
+    border-radius: 12px;
+    font-weight: 700;
+  }
+}
+.pad-code {
+  max-width: 224px;
+  margin: -12px auto 6px;
+}
+/* The members one of the two can pick. */
+.pad-picks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 212px;
+  margin: -6px -6px 0;
+  overflow: auto;
+  outline: 0;
+  button {
+    min-width: 0;
+    border: 0;
+    padding: 6px 2px;
+    border-radius: 12px;
+    background: none;
+    font-size: 13px;
+    font-weight: 600;
+    &:hover,
+    &:focus-visible {
+      background: var(--oc-lime-2);
+    }
+  }
+  img {
+    display: block;
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 4px;
+    border-radius: 15px;
+    object-fit: cover;
+  }
+  span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.pad-fix {
+  width: min(400px, calc(100vw - 24px));
+  padding-inline: 14px;
+  table {
+    width: 100%;
+    table-layout: fixed;
+  }
+  thead th:first-child {
+    width: 27%;
+  }
+  th,
+  td {
+    padding: 4px;
+    text-align: center;
+  }
+  thead th {
+    color: var(--ui-muted);
+    font-size: 13px;
+  }
+  tbody th {
+    max-width: 92px;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+  }
+  select {
+    width: 100%;
+    min-height: 46px;
+    padding: 0;
+    border: 1px solid var(--oc-gray-4);
+    border-radius: 10px;
+    appearance: none;
+    background: var(--oc-white);
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+    text-align-last: center;
+  }
+  fieldset {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin: 10px 0 16px;
+  }
+  legend {
+    margin: 0 0 6px;
+    border: 0;
+    color: var(--ui-muted);
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+  }
+  label {
+    margin: 0;
+    cursor: pointer;
+  }
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+  label span {
+    display: block;
+    padding: 11px 8px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--oc-gray-1);
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+    text-overflow: ellipsis;
+  }
+  :checked + span {
+    background: var(--oc-lime-3);
+  }
+  :focus-visible + span {
+    outline: 2px solid var(--ui-accent);
+  }
+  .btn {
+    width: 100%;
+    margin-top: 8px;
+    border-radius: 12px;
+    font-weight: 700;
+  }
+}

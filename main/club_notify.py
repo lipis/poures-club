@@ -51,8 +51,8 @@ def queue_match_logged(match_db):
 def match_logged(match_key):
   ensure_config()
   match_db = match_key.get()
-  if not match_db:
-    return  # deleted in the meantime
+  if not match_db or match_db.is_on:
+    return  # deleted in the meantime, or they still play
   logger_db = match_db.user_key.get()
   player1_db, player2_db = ndb.get_multi([match_db.player1_key, match_db.player2_key])
   if not player1_db or not player2_db:

@@ -35,6 +35,9 @@ The short list. If you want to change something here, talk about it first.
   them.
 - **A live match needs nobody extra.** Two players and one phone by the net are enough.
   An umpire, a crowd or a big screen make it better, and nothing waits for them.
+- **In a live match only who won it counts**, every point, game or set in the order they
+  were played, whichever somebody has the time for. Not how they won it: no first and
+  second serve, no aces.
 - **The ads on Poures TV are ours.** They are news of the clubs, with no advertiser behind
   them. They are picked for whoever watches, and nobody fills in what they like.
 - **Small and quiet decoration.** Seasons and holidays are a touch, not a

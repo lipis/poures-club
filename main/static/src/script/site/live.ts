@@ -1,161 +1,31 @@
-// Live matches (control/live.py): the broadcast, and the chair where the score is
-// kept.
+// Live matches (control/live.py): the broadcast. The page of the chair is in live-chair.ts.
 //
-// Both pages ask /live/<ref>/live/?tag=... every few seconds. 204 means nothing has
-// changed; anything else is the live part again, and morph() makes the page look like
-// it. In between the clocks run here. A tap posts its button with fetch and gets the
-// live part of the chair back. Taps go one after the other, each saying which score it
-// saw, so that two phones never count the same point; with no signal the page says so
-// and sends the tap again by itself, with the same mark, so it counts once.
+// The page asks /live/<ref>/live/?tag=... every few seconds. 204 means nothing has changed;
+// anything else is the live part again, and morph() makes the page look like it. What has
+// just happened is played on the court first, and then the score changes.
+//
+// Whoever may keep the score has the buttons right under it (live/strip.html), once they ask
+// for them. Those change as soon as a tap has counted: they don't wait for the ball.
 import {all} from '../common/dom';
 import {morph, parse} from '../common/morph';
-import {refresh, visit} from '../common/nav';
+import {refresh} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
 import {send} from '../common/send';
 import {toggleCinema} from './cinema';
+import {initChair, QUIET} from './live-chair';
 import {Director} from './live-director';
+import {Pad} from './live-pad';
+import {ask, LivePart, stayAwake} from './live-part';
 import {applaud, hush, say, wakeHands} from './live-sound';
 import {Stage} from './live-stage';
 import {wakeSound} from './pock';
 import {watchChannel} from './tv';
 
 const EVERY = 3000;
-const PATIENCE = 8000; // for one answer
-const TAP_PATIENCE = 12_000;
-const AGAIN = 2000; // before a lost tap is sent again
-// Points can come as fast as somebody taps them, to catch up with the match. For the
-// rest, the same button again within this is a slip of the finger.
-const COUNTS = /^(point|game|ace|fault|undo)/;
-const TWICE = 700;
-const HOLD = 900; // the two halves don't change places under a finger that taps
 const VIEW = 2500; // of looking, and it counts as a view
-const LAST_SECONDS = 10;
 const TIME_IS_UP = 1500; // after a break, before we ask how they stand now
 const LINGER = 4 * 60_000; // on the channel, after the last point
-const QUIET = 'Quiet, please.';
-
-interface Answer {
-  status: number;
-  html: string;
-}
-
-/** null when there is no signal. */
-const ask = async (url: string, body?: FormData): Promise<Answer | null> => {
-  const stop = new AbortController();
-  const patience = window.setTimeout(
-    () => stop.abort(),
-    body ? TAP_PATIENCE : PATIENCE,
-  );
-  try {
-    const response = await fetch(url, {
-      method: body ? 'POST' : 'GET',
-      body,
-      credentials: 'same-origin',
-      headers: {'X-Live': '1'},
-      signal: AbortSignal.any?.([stop.signal, pageSignal()]) ?? stop.signal,
-    });
-    return {status: response.status, html: await response.text()};
-  } catch {
-    return null;
-  } finally {
-    window.clearTimeout(patience);
-  }
-};
-
-const two = (value: number): string => String(value).padStart(2, '0');
-
-const clockText = (seconds: number): string => {
-  const hours = Math.floor(seconds / 3600);
-  const rest = `${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`;
-  return hours ? `${hours}:${rest}` : rest;
-};
-
-const countText = (seconds: number): string =>
-  `${Math.floor(seconds / 60)}:${two(seconds % 60)}`;
-
-const write = (element: Element, text: string): void => {
-  if (element.textContent !== text) element.textContent = text;
-};
-
-/** The live part of either page: its clocks, and the news from the server. */
-class LivePart {
-  readonly root: HTMLElement;
-  part: HTMLElement;
-  private offset = 0; // the server's clock minus this one's, in seconds
-  private readonly timesUp = new Set<string>();
-
-  constructor(root: HTMLElement) {
-    this.root = root;
-    this.part = root.querySelector<HTMLElement>('[data-tag]') as HTMLElement;
-    this.setClock();
-  }
-
-  setClock(): void {
-    this.offset = Number(this.part.dataset.now) - Date.now() / 1000;
-  }
-
-  now(): number {
-    return Date.now() / 1000 + this.offset;
-  }
-
-  /** Every clock of the page. Returns true when a break has just run out. */
-  tick(): boolean {
-    let isTime = false;
-    for (const clock of all('[data-since]', this.part)) {
-      const since = Number(clock.dataset.since);
-      write(clock, clockText(Math.max(0, Math.floor(this.now() - since))));
-    }
-    for (const clock of all('[data-until]', this.part)) {
-      const until = clock.dataset.until || '';
-      const left = Math.ceil(Number(until) - this.now());
-      const isServe = clock.dataset.serve !== undefined;
-      const length = Number(clock.dataset.length) || 25;
-      // The clock of the serve waits for the end of a break, and goes away a little
-      // after its own.
-      clock.hidden = isServe && (left > length || left < -4);
-      write(
-        clock,
-        isServe ? String(Math.max(0, left)) : countText(Math.max(0, left)),
-      );
-      clock.classList.toggle('is-last', left <= (isServe ? 5 : LAST_SECONDS));
-      clock.classList.toggle('is-out', left <= 0);
-      clock.style.setProperty(
-        '--left',
-        String(Math.min(1, Math.max(0, left / length))),
-      );
-      if (!isServe && left <= 0 && !this.timesUp.has(until)) {
-        this.timesUp.add(until);
-        isTime = left > -2; // not for a break that was over before the page opened
-      }
-    }
-    return isTime;
-  }
-
-  replace(fresh: HTMLElement): void {
-    morph(this.part, fresh);
-    this.setClock();
-    this.tick();
-  }
-}
-
-/** Keeps the screen on for as long as the page is open. */
-const stayAwake = (): void => {
-  const lock = async (): Promise<void> => {
-    try {
-      await navigator.wakeLock?.request('screen');
-    } catch {
-      // Not allowed now (battery saver, hidden tab): the screen may sleep.
-    }
-  };
-  void lock();
-  document.addEventListener(
-    'visibilitychange',
-    () => {
-      if (!document.hidden) void lock();
-    },
-    {signal: pageSignal()},
-  );
-};
+const KEEP = 'live-keep'; // sessionStorage: whether the buttons are open, by match
 
 const initWatch = (root: HTMLElement): void => {
   const live = new LivePart(root);
@@ -165,30 +35,36 @@ const initWatch = (root: HTMLElement): void => {
   let isCounted = false;
   let isAsking = false;
   let isLoud = false;
+  let turn = 0; // the answers so far: a new one takes the place of what is still on its way
 
   const director = new Director(root, stage, () => live.now());
 
   const news = async (html: string): Promise<void> => {
     const fresh = parse(html);
-    if (!fresh) return;
+    const strip = root.querySelector('.live-strip');
+    const step = Number(fresh?.dataset.step);
+    // Asked before the last tap, and answered after it.
+    if (!fresh || step < Number(strip?.getAttribute('data-step') ?? 0)) return;
+    turn += 1;
+    const mine = turn;
+    const buttons = fresh.querySelector('.live-strip');
+    if (strip && buttons) morph(strip, buttons);
     const before = Number(live.part.dataset.number);
     const after = Number(fresh.dataset.number);
-    const {event, side, ace, double, rally, over} = fresh.dataset;
+    const {event, side, over} = fresh.dataset;
     const isPoint =
       ['point', 'game', 'set', 'match'].includes(event || '') && side !== '';
     if (after !== before) director.news();
-    if (after > before && isPoint && rally === undefined) {
-      await stage.finish({
-        side: Number(side),
-        ace: ace !== undefined,
-        double: double !== undefined,
-      });
-    } else if (after !== before && rally === undefined) stage.stop();
+    // More taps are on their way: the score has to catch up with the match.
+    const isBehind = pad.waiting.length > 1;
+    if (after > before && isPoint && !isBehind) {
+      await stage.finish(Number(side));
+      if (mine !== turn) return;
+    } else if (after !== before) stage.stop();
     live.replace(fresh);
     director.again();
     stage.rest();
-    if (rally !== undefined) stage.play();
-    if (after === before || !isLoud || rally !== undefined) return;
+    if (after === before || !isLoud || isBehind) return;
     if (after < before) say(`Correction. ${fresh.dataset.spoken}`);
     else say(fresh.dataset.spoken || '');
     if (after > before && isPoint) {
@@ -203,8 +79,8 @@ const initWatch = (root: HTMLElement): void => {
   };
 
   const poll = async (isNew = false): Promise<void> => {
-    if (isAsking || document.hidden) return;
-    if (live.part.dataset.over !== undefined) return;
+    if (isAsking || pad.isBusy || document.hidden) return;
+    if (live.part.dataset.over !== undefined && !isNew) return;
     isAsking = true;
     const url = new URL(root.dataset.part || '', window.location.href);
     url.searchParams.set('tag', isNew ? '' : live.part.dataset.tag || '');
@@ -213,6 +89,29 @@ const initWatch = (root: HTMLElement): void => {
     root.classList.toggle('is-lost', !answer);
     if (answer?.status === 200) await news(answer.html);
     isAsking = false;
+  };
+
+  const pad = new Pad({
+    root,
+    show: (html) => void news(html),
+    leave: () => window.location.reload(),
+    again: () => void poll(true),
+  });
+
+  /** The buttons that keep the score, open or not: as they left them in this tab. */
+  const key = `${KEEP}:${root.dataset.part}`;
+  const keep = (isOn: boolean): void => {
+    root.classList.toggle('is-keeping', isOn);
+    sessionStorage.setItem(key, isOn ? 'on' : 'off');
+  };
+  const kept = sessionStorage.getItem(key);
+  if (kept) keep(kept === 'on');
+  const toggleKeep = (): void => {
+    keep(!root.classList.contains('is-keeping'));
+    // The screen makes room for them, and on a small phone that may not be enough.
+    root
+      .querySelector('.live-strip')
+      ?.scrollIntoView({block: 'end', behavior: 'smooth'});
   };
 
   // The view counts once somebody has really looked, and brings a fan's ticket.
@@ -260,14 +159,17 @@ const initWatch = (root: HTMLElement): void => {
     'click',
     (event) => {
       const target = event.target as Element;
-      const button = target.closest<HTMLElement>('button, .live-code');
+      const button = target.closest<HTMLElement>('button, .live-code, a');
       if (target === dialog || button?.matches('[data-live-close]')) {
         dialog?.close();
+      } else if (button?.matches('[data-live-keep]')) {
+        event.preventDefault();
+        toggleKeep();
       } else if (button?.matches('[data-live-share], .live-code')) {
         if (!document.fullscreenElement) dialog?.showModal();
       } else if (button?.matches('[data-live-full]')) void toggleCinema();
       else if (button?.matches('[data-live-sound]')) setSound(button);
-      else if (button?.matches('[data-live-send]')) {
+      else if (button && dialog?.contains(button)) {
         void send(button, button.dataset.liveSend || '', button.dataset.text);
       }
     },
@@ -277,14 +179,12 @@ const initWatch = (root: HTMLElement): void => {
   initChances(root);
   live.tick();
   stage.rest();
-  if (live.part.dataset.rally !== undefined) stage.play();
   stayAwake();
   every(() => {
     if (live.tick()) {
       if (isLoud) say('Time.');
-      // With nobody in the chair the break is over without a tap.
-      if (live.part.dataset.umpire === undefined)
-        later(() => void poll(true), TIME_IS_UP);
+      // For the stand the break is over, without a tap.
+      later(() => void poll(true), TIME_IS_UP);
     }
     director.tick();
   }, 250);
@@ -359,220 +259,6 @@ const initChances = (root: HTMLElement): void => {
     const plot = plotOf(event);
     if (plot) hide(plot);
   });
-};
-
-const initChair = (root: HTMLElement): void => {
-  const live = new LivePart(root);
-  let queue = Promise.resolve();
-  const waiting: string[] = []; // the taps that haven't been answered yet
-  let isAsking = false;
-  let last = {value: '', at: 0};
-  let countedAt = 0; // when a point or a game was last tapped
-  let turnId = 0;
-
-  /** How many taps of a button are still on their way: '+2' on the button itself. */
-  const showWaiting = (): void => {
-    for (const button of all('.pad-side', live.part)) {
-      const value = button.getAttribute('value');
-      const count = waiting.filter((one) => one === value).length;
-      if (count > 1) button.dataset.more = `+${count}`;
-      else delete button.dataset.more;
-    }
-  };
-
-  /** When they change ends, so do their halves, but not under a finger that taps. */
-  const turnEnds = (): void => {
-    window.clearTimeout(turnId);
-    const {left} = live.part.dataset;
-    const halves = all('.pad-side', live.part);
-    const atOf = (half: Element): string =>
-      half.id === `pad-${left}` ? 'left' : 'right';
-    if (halves.every((half) => half.dataset.at === atOf(half))) return;
-    const wait = countedAt + HOLD - Date.now();
-    if (waiting.length > 1 || wait > 0) {
-      turnId = window.setTimeout(turnEnds, Math.max(100, wait));
-      return;
-    }
-    const turn = (): void => {
-      for (const half of halves) half.dataset.at = atOf(half);
-    };
-    if (document.startViewTransition) document.startViewTransition(turn);
-    else turn();
-  };
-
-  const show = (html: string): void => {
-    const fresh = parse(html);
-    if (!fresh) return;
-    const before = Number(live.part.dataset.number);
-    for (const half of all('.pad-side', live.part)) {
-      const again = fresh.querySelector<HTMLElement>(`#${half.id}`);
-      if (again) again.dataset.at = half.dataset.at;
-    }
-    live.replace(fresh);
-    turnEnds();
-    const after = Number(fresh.dataset.number);
-    if (after === before || waiting.length > 1 || !isLoud()) return;
-    const {spoken = ''} = fresh.dataset;
-    say(after < before ? `Correction. ${spoken}` : spoken);
-  };
-
-  // Whose voice it is: the phone's own while nobody sits in the chair, unless they
-  // have said otherwise on this phone.
-  const SOUND = 'live-sound';
-  const isLoud = (): boolean =>
-    (localStorage.getItem(SOUND) ?? live.part.dataset.voice) === 'on';
-
-  /** Something else than the chair came back: it isn't theirs any more (403), or
-   * the page is too old. */
-  const leave = (status: number): void => {
-    const watch = root.querySelector<HTMLAnchorElement>('.pad-top a')?.href;
-    if (status === 403 && watch) void visit(watch);
-    else window.location.reload();
-  };
-
-  const partUrl = (): string => {
-    const {tag = ''} = live.part.dataset;
-    return `${root.dataset.part}?as=chair&tag=${encodeURIComponent(tag)}`;
-  };
-
-  const poll = async (): Promise<void> => {
-    if (isAsking || waiting.length || document.hidden) return;
-    if (document.querySelector('dialog[open]')) return;
-    isAsking = true;
-    const answer = await ask(partUrl());
-    isAsking = false;
-    root.classList.toggle('is-lost', !answer);
-    if (waiting.length || !answer) return;
-    if (answer.status === 200) show(answer.html);
-    else if (answer.status !== 204) leave(answer.status);
-  };
-
-  const tap = async (form: HTMLFormElement, value: string): Promise<void> => {
-    const mark = Math.random().toString(36).slice(2, 14);
-    for (let isLost = false; ; isLost = true) {
-      if (pageSignal().aborted) return;
-      const body = new FormData(form);
-      body.set('do', value);
-      body.set('mark', mark);
-      if (!isLost) body.set('seen', live.part.dataset.step || '');
-      const answer = await ask(form.action, body);
-      if (answer && answer.status < 500) {
-        root.classList.remove('is-lost');
-        if (answer.status === 200) show(answer.html);
-        else leave(answer.status);
-        return;
-      }
-      root.classList.add('is-lost');
-      await new Promise((resolve) => window.setTimeout(resolve, AGAIN));
-    }
-  };
-
-  root.addEventListener('submit', (event) => {
-    const form = event.target as HTMLFormElement;
-    const button = event.submitter as HTMLButtonElement | null;
-    if (!button || form.dataset.liveForm === undefined) return;
-    event.preventDefault();
-    const now = Date.now();
-    const {value} = button;
-    const isAgain = value === last.value && now - last.at < TWICE;
-    if (isAgain && !COUNTS.test(value)) return;
-    last = {value, at: now};
-    if (COUNTS.test(value)) countedAt = now;
-    navigator.vibrate?.(12);
-    if (isLoud()) wakeSound();
-    button.classList.add('is-tapped');
-    later(() => button.classList.remove('is-tapped'), 250);
-    button.closest('dialog')?.close();
-    waiting.push(value);
-    showWaiting();
-    queue = queue
-      .then(() => tap(form, value))
-      .finally(() => {
-        waiting.shift();
-        showWaiting();
-      });
-  });
-
-  const openBox = (id: string): void => {
-    const box = document.querySelector<HTMLDialogElement>(`#${id}`);
-    if (!box || box.open) return;
-    // The code of the chair changes whenever somebody stands up.
-    const code = box.querySelector<HTMLImageElement>('[data-fresh]');
-    if (code) code.src = `${code.dataset.fresh}?at=${Date.now()}`;
-    box.showModal();
-  };
-
-  // The score by hand: whoever types the games finds who serves after them, at 0–0.
-  root.addEventListener('change', (event) => {
-    const box = (event.target as Element).closest<HTMLElement>('.pad-fix');
-    if (!(event.target as HTMLElement).matches('[data-games]') || !box) return;
-    const typed = [
-      ...box.querySelectorAll<HTMLSelectElement>('select[data-games]'),
-    ];
-    const was = typed.flatMap((select) =>
-      [...select.options].filter((option) => option.defaultSelected),
-    );
-    const count = (values: {value: string}[]): number =>
-      values.reduce((sum, one) => sum + Number(one.value), 0);
-    const servers = [
-      ...box.querySelectorAll<HTMLInputElement>('[name=server]'),
-    ];
-    const first = servers.findIndex((server) => server.defaultChecked);
-    const next = (first + count(typed) - count(was)) % 2;
-    servers[Math.abs(next)].checked = true;
-    for (const points of box.querySelectorAll<HTMLSelectElement>(
-      '[data-points]',
-    ))
-      points.value = '0';
-  });
-
-  document.addEventListener(
-    'click',
-    (event) => {
-      const target = event.target as Element;
-      const button = target.closest<HTMLElement>('button');
-      if (target instanceof HTMLDialogElement) target.close();
-      else if (target.closest('.pad .lb')) openBox('pad-fix');
-      else if (button?.dataset.liveOpen) {
-        button.closest('dialog')?.close();
-        openBox(button.dataset.liveOpen);
-      } else if (button?.matches('[data-live-close]')) {
-        button.closest('dialog')?.close();
-      } else if (button?.matches('[data-live-send]')) {
-        void send(button, button.dataset.liveSend || '', button.dataset.text);
-      } else if (button?.dataset.liveBy) {
-        // For this match only, and control/live.py reads it.
-        const path = new URL('..', window.location.href).pathname;
-        // biome-ignore lint/suspicious/noDocumentCookie: the server reads it
-        document.cookie = `live-by=${button.dataset.liveBy}; path=${path}; max-age=86400; samesite=lax`;
-        live.part.dataset.tag = '';
-        void poll();
-      } else if (button?.matches('[data-live-voice]')) {
-        const isOn = !isLoud();
-        localStorage.setItem(SOUND, isOn ? 'on' : 'off');
-        root.classList.toggle('is-loud', isOn);
-        if (isOn) say(QUIET);
-        else hush();
-      }
-    },
-    {signal: pageSignal()},
-  );
-
-  root.classList.toggle('is-loud', isLoud());
-  // From a notification: somebody counts for them, and one of the two says yes.
-  if (window.location.hash === '#pad-umpire') openBox('pad-umpire');
-  live.tick();
-  stayAwake();
-  every(() => {
-    if (!live.tick()) return;
-    navigator.vibrate?.([200, 100, 200]);
-    if (isLoud()) say('Time.');
-  }, 250);
-  every(() => void poll(), EVERY);
-  document.addEventListener('visibilitychange', () => void poll(), {
-    signal: pageSignal(),
-  });
-  pageSignal().addEventListener('abort', hush);
 };
 
 /** Opening a match: two of them play, so a third one takes the place of whoever was

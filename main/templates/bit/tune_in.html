@@ -2,7 +2,7 @@
 ## of the broadcast in two rows, what is at stake on its left, and on its right a piece of the
 ## court, the way in. Whoever keeps the score goes to it, the rest to the stand.
 # set over = live.score.winner is not none
-# set by_games = live.score.by_games
+# set no_points = not live.score.has_points
 # set word = _('Σκορ') if live.mine else 'Tune in'
 # set sets = live.columns|map(attribute=0)|map('join', '–')|join(', ')
 # set letters = live.names|map('length')|max
@@ -16,7 +16,7 @@
       # endif
     </span>
   </span>
-  <span class="tune-in-board {{'has-three' if live.columns|length > 2}} {{'is-tight' if tight}} {{'is-games' if by_games}}" style="--letters: {{letters}}" aria-hidden="true">
+  <span class="tune-in-board {{'has-three' if live.columns|length > 2}} {{'is-tight' if tight}} {{'is-games' if no_points}}" style="--letters: {{letters}}" aria-hidden="true">
     # for side in live.sides
       <span class="tune-in-row {{'is-serving' if side.serving}} {{'is-lost' if over and not side.won}} {{'has-big' if live.big and live.big.side == side.side}}">
         <img src="{{side.db.avatar_url_size(64)}}" alt="" width="18" height="18">
@@ -27,7 +27,7 @@
         # endfor
         # if over
           <span class="tune-in-points is-end">{% if side.won %}<span class="bi bi-check-lg"></span>{% endif %}</span>
-        # elif not by_games
+        # elif not no_points
           <span class="tune-in-points">{{side.points}}</span>
         # endif
       </span>

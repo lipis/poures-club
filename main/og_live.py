@@ -495,5 +495,5 @@ def final_score(sides, columns, title, surface, address):
   sign(img, 'FINAL SCORE', GRAY_9, WIDTH - EDGES, 36, 72)
   right = WIDTH - EDGES - 6
   scoreboard(img, left, right, HEIGHT - 86, sides, columns, title, row=122)
-  way_in(img, surface, address, (left + right) / 2, HEIGHT - 26, 'Point by point')
+  way_in(img, surface, address, (left + right) / 2, HEIGHT - 26, 'Full match')
   return og_image.jpeg(img)

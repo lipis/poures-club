@@ -1,7 +1,7 @@
 // The ball of a live match (templates/live/stage.html). It flies between the two
-// players the way the point went: the umpire's "ball in play" keeps it going until
-// somebody wins the point, and without that every point gets a short rally of its own
-// before the score changes. The camera is the one of live_stage.py, from the page.
+// players the way the point went: when somebody counts every point the rally is on
+// before we hear who won it (live-director.ts), and otherwise the point gets a short one of
+// its own before the score changes. The camera is the one of live_stage.py, from the page.
 import {later, pageSignal} from '../common/page';
 import {pock} from './pock';
 
@@ -10,15 +10,10 @@ interface Point {
   y: number;
   z: number;
 }
-export interface HowItEnded {
-  side: number; // who won the point
-  ace: boolean;
-  double: boolean;
-}
 
 const SHOT_MS = 520;
 const SERVE_MS = 430;
-const LONGEST = 4; // shots in the rally of a point nobody timed
+const LONGEST = 4; // shots in the rally of a point that is over already
 const BASELINE = 11.9;
 const SERVICE_BOX = 5.2;
 
@@ -31,7 +26,7 @@ const random = (from: number, to: number): number =>
 export class Stage {
   private readonly root: HTMLElement;
   private readonly camera: number[];
-  private ending: HowItEnded | null = null;
+  private ending: number | null = null; // who wins the point, once we know
   private playing: Promise<void> | null = null;
   sound = false;
 
@@ -76,6 +71,13 @@ export class Stage {
 
   private server(): number {
     return this.player(1)?.classList.contains('is-serve') ? 1 : 0;
+  }
+
+  /** They are on court, even if nobody has said who serves. */
+  private isOnCourt(): boolean {
+    return Boolean(
+      this.root.querySelector('.ct-player:is(.is-serve, .is-wait)'),
+    );
   }
 
   /** The ball waits next to whoever serves, or goes away when nobody does. */
@@ -156,22 +158,22 @@ export class Stage {
       const isServe = shot === 0;
       const end = this.ending;
       // The last one: whoever won the point hits it past the other, or the other
-      // puts theirs in the net.
+      // puts theirs in the net. Never the serve.
       const isLast =
-        end &&
-        (end.ace || end.double
-          ? isServe
-          : shot >= shots - 1 && (end.side === hitter || Math.random() < 0.6));
+        end !== null &&
+        !isServe &&
+        shot >= shots - 1 &&
+        (end === hitter || Math.random() < 0.6);
       const ms = isServe ? SERVE_MS : SHOT_MS;
-      if (isLast && end.side !== hitter) {
+      if (isLast && end !== hitter) {
         await this.fly(from, null, {x: from.x * 0.6, y: 0, z: 0.35}, ms * 0.6);
         await this.frames(260, (part) =>
           this.draw({x: from.x * 0.6, y: away * 0.3, z: 0.35 * (1 - part)}),
         );
         break;
       }
-      // An ace goes down the middle, a winner to the corner they are not in.
-      const past = isServe ? across * 1.1 : 3.5 * (stands.x > 0 ? -1 : 1);
+      // A winner goes to the corner they are not in.
+      const past = 3.5 * (stands.x > 0 ? -1 : 1);
       const target: Point = {
         x: isLast ? past : isServe ? stands.x : random(-3.2, 3.2),
         y: Math.sign(stands.y) * (isLast ? BASELINE + 5 : BASELINE + 0.6),
@@ -179,7 +181,7 @@ export class Stage {
       };
       const bounce: Point = isServe
         ? {
-            x: across * (isLast ? 0.5 : random(0.8, 3.2)),
+            x: across * random(0.8, 3.2),
             y: -away * SERVICE_BOX,
             z: 0,
           }
@@ -204,14 +206,14 @@ export class Stage {
   }
 
   /** The point is over. Resolves when it is also over on the court. */
-  async finish(how: HowItEnded): Promise<void> {
+  async finish(side: number): Promise<void> {
     if (reduced() || document.hidden) return;
-    this.ending = how;
+    this.ending = side;
     if (this.playing) {
       await this.playing;
       return;
     }
-    if (!this.root.querySelector('.ct-player.is-serve')) return;
+    if (!this.isOnCourt()) return;
     this.playing = this.rally(Math.ceil(random(1, LONGEST)));
     await this.playing;
     this.playing = null;
@@ -220,12 +222,8 @@ export class Stage {
   /** A rally that counts for nothing, while nobody counts. */
   async knock(): Promise<void> {
     if (this.playing || reduced() || document.hidden) return;
-    if (!this.root.querySelector('.ct-player.is-serve')) return;
-    this.ending = {
-      side: Math.random() < 0.5 ? 0 : 1,
-      ace: false,
-      double: false,
-    };
+    if (!this.isOnCourt()) return;
+    this.ending = Math.random() < 0.5 ? 0 : 1;
     this.playing = this.rally(Math.ceil(random(2, 9)));
     await this.playing;
     this.playing = null;
@@ -234,7 +232,6 @@ export class Stage {
 
   /** The point never happened: the ball goes back to the server. */
   stop(): void {
-    if (!this.playing) return;
-    this.ending = {side: this.server(), ace: false, double: false};
+    if (this.playing) this.ending = this.server();
   }
 }

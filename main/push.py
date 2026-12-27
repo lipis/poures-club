@@ -596,7 +596,7 @@ def club_match(match_key):
   club_notify.ensure_config()
   _ = i18n.gettext
   match_db = match_key.get()
-  if not match_db:
+  if not match_db or match_db.is_on:
     return
   fans = fans_of([match_db.player1_key, match_db.player2_key])
   if not fans:

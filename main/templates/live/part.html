@@ -6,7 +6,7 @@
 # import 'live/scenes.html' as scenes
 # import 'tv/screen.html' as tv
 # set event = score.event or {}
-<div class="live-part" data-tag="{{tag}}" data-now="{{now}}" data-number="{{number}}" data-event="{{event.kind or ''}}" data-side="{{event.side if event.side is defined}}" {{'data-ace' if event.ace}} {{'data-double' if event.double}} {{'data-rally' if score.rally_from}} {{'data-over' if not on}} {{'data-umpire' if live_db.has_umpire}} data-pace="{{pace}}" data-call="{{call}}" data-spoken="{{spoken}}">
+<div class="live-part" data-tag="{{tag}}" data-now="{{now}}" data-number="{{number}}" data-step="{{live_db.step}}" data-event="{{event.kind or ''}}" data-side="{{event.side if event.side is defined}}" data-by="{{score.by or ''}}" {{'data-over' if not on}} {{'data-umpire' if live_db.has_umpire}} data-pace="{{pace}}" data-call="{{call}}" data-spoken="{{spoken}}">
   <section class="live-screen" data-surface="{{live_db.surface}}" data-state="{{'over' if score.winner is not none else 'rest' if pause else 'play' if score.started else 'warm'}}" {{('data-big="%s"' % big.what)|safe if big}}>
     <div class="live-stage">
       {{court.court(stage, show, spots, stand, umpire_db)}}
@@ -36,19 +36,23 @@
     # endif
   </section>
 
+  # if can_tap
+    # include 'live/strip.html'
+  # endif
   <div class="live-bar">
-    # if on_tv
+    # if place == 'tv'
       <a class="btn btn-default" id="live-in" href="{{live_url(live_db)}}"><span class="bi bi-bar-chart-fill" aria-hidden="true"></span> {{_('Όλος ο αγώνας')}}</a>
     # endif
     # if can_tap
-      <a class="btn btn-primary" id="live-keep" href="{{url_for('live_chair', ref=live_db.ref)}}"><span class="bi bi-plus-slash-minus" aria-hidden="true"></span> {{_('Κράτα το σκορ')}}</a>
+      ## It opens the buttons in place (live/strip.html).
+      <a class="btn btn-primary" id="live-keep" href="{{url_for('live_chair', ref=live_db.ref) if on else '#live-strip'}}" hx-boost="false" data-live-keep><span class="bi bi-plus-slash-minus" aria-hidden="true"></span> {{_('Κράτα το σκορ') if on else _('Διόρθωσε το σκορ')}}</a>
     # elif can_sit
       <a class="btn btn-default" id="live-sit" href="{{url_for('live_chair', ref=live_db.ref)}}"><span class="bi bi-clipboard-check" aria-hidden="true"></span> {{_('Γίνε διαιτητής')}}</a>
     # endif
     # if match_db
       <a class="btn btn-default" id="live-match" href="{{url_for('match_view', match_id=match_db.key.id())}}"><span class="bi bi-card-list" aria-hidden="true"></span> {{_('Ο αγώνας')}}</a>
     # endif
-    # if not on_tv
+    # if place != 'tv'
       <button type="button" class="btn btn-default" id="live-invite" data-live-share><span class="bi bi-qr-code" aria-hidden="true"></span> {{_('Κάλεσε κόσμο')}}</button>
       <button type="button" class="btn btn-default" id="live-publish" data-ask="live-story" data-picture-open data-picture="{{story.url}}" aria-haspopup="dialog"><span class="bi bi-instagram" aria-hidden="true"></span> Story</button>
     # endif
@@ -64,7 +68,7 @@
     # endif
   </div>
 
-  # if not on_tv
+  # if place != 'tv'
     # include 'live/panels.html'
   # endif
 </div>
