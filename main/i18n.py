@@ -2900,6 +2900,13 @@ EN = {
   'Όλες οι διαδρομές': 'Every route',
   '{runs} τρεξίματα και {rides} ποδηλατάδες από τις {date}. Κάθε γραμμή είναι μία από αυτές τις μέρες.': '{runs} runs and {rides} rides since {date}. Every line is one of those days.',
   'Το αρχείο ή η φωτογραφία': 'The file or the photo',
+  'Από την πρώτη μέρα ως τον μαραθώνιο': 'From the first day to the marathon',
+  'τρεξίματα όλα κι όλα στο ρολόι πριν αρχίσει': 'runs in all on the watch before it began',
+  'μέρες από την αρχή ως τον μαραθώνιο, με {km} χλμ. προπόνηση': 'days from the start to the marathon, with {km} km of training',
+  'το χιλιόμετρο στον μαραθώνιο. Την πρώτη μέρα ήταν {pace}, και μόνο για {km} χλμ.': 'a kilometre in the marathon. On the first day it was {pace}, and only for {km} km',
+  'τα χιλιόμετρα που έτρεξε πιο γρήγορα, εκεί που οι άλλοι σβήνουν': 'the fastest kilometres of the day, right where others fade',
+  'στάσεις ως τον τερματισμό': 'stops before the finish line',
+  'μέρες μετά έτρεχε πάλι: {km} χλμ. σε {time}': 'days later, running again: {km} km in {time}',
   # The hidden page of the bet (bet.py)
   'Ένα στοίχημα, δύο παίχτες και ένα δείπνο με σούσι.': 'One bet, two players and a sushi dinner.',
   'Το στοίχημα κρίθηκε στις {date}: το κερδίζει ο παίχτης {name}!': 'The bet was settled on {date}: {name} wins it!',

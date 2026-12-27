@@ -9,9 +9,15 @@ everything, the years, and the road of the two days, part by part. In it the run
 the ride of those days have their `track`: [seconds from the start, metres, height,
 lat, lon] every few metres. clean() has what else is in it. A new file takes the
 place of the old one.
+
+The file may tell a story too, how the marathon came to be: its few words, a figure
+that changes from what it was on the first day to what it is on the last, and a
+number that changes with it. They are personal, so they are in the file and not here;
+way_to() works out the rest from the runs. site/duo.ts plays it, day by day.
 """
 
 import math
+import re
 
 import garmin_club
 import my_runs
@@ -23,6 +29,22 @@ RUN_PART = 5000  # metres: how the marathon is cut
 RIDE_PART = 20000  # and the ride
 SAME = 0.99  # of a record: the watch and Garmin's records differ a little
 ROAD_POINTS = 600  # of a road from the side
+APART = 60  # days without a run: what comes after them is a new beginning
+WORDS = ('kicker', 'title', 'text', 'before', 'after', 'dial', 'end')
+KINDS = (
+  'skin',
+  'shirt',
+  'shorts',
+  'limb',
+  'shoe',
+  'line',
+  'band',
+  'medal',
+  'glass',
+  'drink',
+  'foam',
+)
+NUMBER = re.compile(r'-?\d+(?:\.\d+)?')
 BESTS = ('1k', 'mile', '5k', '10k', 'half', '40k')
 
 
@@ -98,7 +120,9 @@ def stage(track, size, width=1000):
   height = round(min(max(width * tall, 0.42 * width), 0.8 * width))
   whole, *lines = my_runs.drawing([route, *pieces], width, height, 40)
   heights = [[row[1], row[2]] for row in my_runs.thin(track, ROAD_POINTS)]
-  high, low = road.top_of(heights), min(0, road.low_of(heights))
+  high, low = road.top_of(heights), road.low_of(heights)
+  # From the sea up, but a road that is all high up would be a flat wall.
+  low = min(0, low) if low < high / 2 else low - (high - low) / 2
   return {
     'width': width,
     'height': height,
@@ -111,13 +135,67 @@ def stage(track, size, width=1000):
   }
 
 
+def clean_story(story):
+  """{shapes, dial, el, en}: shapes is [[kind, path, path]], how each part of the
+  figure is on the first and on the last day, inside 240 × 320, dial the number on
+  those two days, in %, and el and en the words (WORDS)."""
+  shapes = []
+  for kind, first, last in story['shapes']:
+    bones = [NUMBER.sub('0', path) for path in (first, last)]
+    # The numbers of one become those of the other, so the rest is the same.
+    if kind not in KINDS or bones[0] != bones[1] or not re.fullmatch('[MLCQZ0 ]+', bones[0]):
+      raise ValueError('Not a shape')
+    shapes.append([kind, first, last])
+  words = {lang: {key: str(story[lang][key])[:400] for key in WORDS} for lang in ('el', 'en')}
+  first, last = map(float, story['dial'])
+  if not math.isfinite(first + last):
+    raise ValueError('Not a number')
+  return {'shapes': shapes, 'dial': [first, last], **words}
+
+
+def way_to(runs, stages):
+  """How the marathon came to be, or None: the runs since they last went APART days
+  without one, and what is worth saying about them and about the day itself."""
+  goal = longest(runs)
+  if not goal or goal['m'] < my_runs.MARATHON:
+    return None
+  day = my_runs.day_of
+  at = runs.index(goal)
+  start = at
+  while start and (day(runs[start]) - day(runs[start - 1])).days < APART:
+    start -= 1
+  if start == at:
+    return None
+  some, first = runs[start : at + 1], runs[start]
+  time = my_runs.marathon_time(goal)
+  after = runs[at + 1] if at + 1 < len(runs) else None
+  way = {
+    'runs': [{'day': (day(run) - day(first)).days, 'm': run['m']} for run in some],
+    'days': (day(goal) - day(first)).days,
+    'km': road.km(some[:-1]),
+    'earlier': start,
+    'first': first,
+    'pace': [first['s'] / first['m'] * 1000, time / my_runs.MARATHON * 1000],
+    'after': after and {'days': (day(after) - day(goal)).days, 'm': after['m'], 's': after['s']},
+    'fastest': None,
+    'stops': None,
+  }
+  stage_of = stages.get(str(goal['id']))
+  if stage_of:
+    whole = [part for part in stage_of['parts'] if part['length'] >= RUN_PART]
+    way['fastest'] = min(whole, key=lambda part: part['s'] / part['length'])
+    way['stops'] = max(0, stage_of['elapsed'] - goal['s'])
+  return way
+
+
 def longest(rows):
   return max(rows, key=lambda row: row['m'], default=None)
 
 
 def clean(data):
   """An uploaded file as (runs, rides, rest), or ValueError. It is {until, runs,
-  rides}, with the runs of my_runs.clean() and the rides of road.clean_ride()."""
+  rides}, with the runs of my_runs.clean() and the rides of road.clean_ride(), and
+  maybe a story."""
   try:
     found = my_runs.clean(data)
     rides = [road.clean_ride(row) for row in data['rides']]
@@ -126,6 +204,7 @@ def clean(data):
       for row in [*data['runs'], *data['rides']]
       if row.get('track')
     }
+    story = clean_story(data['story']) if data.get('story') else None
   except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError) as error:
     raise ValueError('Not a file of runs and rides') from error
   by_time = lambda row: (row['at'], row['id'])
@@ -133,6 +212,7 @@ def clean(data):
   rides = sorted((ride for ride in rides if ride['s'] > 0), key=by_time)
   run, ride = longest(runs), longest(rides)
   rest = {'until': found['until'], 'box': my_runs.map_box(runs), 'stages': {}, 'met': None}
+  rest['story'] = story
   for row, size in ((run, RUN_PART), (ride, RIDE_PART)):
     if row and row['id'] in tracks:
       rest['stages'][str(row['id'])] = stage(tracks[row['id']], size)
