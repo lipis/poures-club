@@ -13,6 +13,8 @@ from .user_photo import UserPhoto
 from .bet import Bet
 from .bet import BetDinner
 from .bet import BetImage
+from .slip import Slip
+from .slip import SlipGo
 from .contract import Contract
 from .contract import Period
 from .push_subscription import PushSubscription

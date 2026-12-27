@@ -3972,8 +3972,8 @@
     {
       "id": "BetImage",
       "type": "rectangle",
-      "x": 1908,
-      "y": 462,
+      "x": 1600,
+      "y": 242,
       "width": 248,
       "height": 116,
       "angle": 0,
@@ -4010,8 +4010,8 @@
     {
       "id": "BetImage-head",
       "type": "line",
-      "x": 1909,
-      "y": 518,
+      "x": 1601,
+      "y": 298,
       "width": 246,
       "height": 55,
       "angle": 0,
@@ -4132,8 +4132,8 @@
     {
       "id": "BetImage-rule",
       "type": "line",
-      "x": 1909,
-      "y": 518,
+      "x": 1601,
+      "y": 298,
       "width": 246,
       "height": 0,
       "angle": 0,
@@ -4178,8 +4178,8 @@
     {
       "id": "BetImage-title",
       "type": "text",
-      "x": 1922,
-      "y": 469,
+      "x": 1614,
+      "y": 249,
       "width": 87,
       "height": 25,
       "angle": 0,
@@ -4217,8 +4217,8 @@
     {
       "id": "BetImage-note",
       "type": "text",
-      "x": 1922,
-      "y": 494,
+      "x": 1614,
+      "y": 274,
       "width": 140.8,
       "height": 17.5,
       "angle": 0,
@@ -4256,8 +4256,8 @@
     {
       "id": "BetImage-pk",
       "type": "text",
-      "x": 1922,
-      "y": 529,
+      "x": 1614,
+      "y": 309,
       "width": 15.25,
       "height": 20,
       "angle": 0,
@@ -4295,8 +4295,8 @@
     {
       "id": "BetImage-names",
       "type": "text",
-      "x": 1948,
-      "y": 528,
+      "x": 1640,
+      "y": 308,
       "width": 32.18,
       "height": 40,
       "angle": 0,
@@ -4334,8 +4334,8 @@
     {
       "id": "BetImage-types",
       "type": "text",
-      "x": 2065.28,
-      "y": 528,
+      "x": 1757.28,
+      "y": 308,
       "width": 76.72,
       "height": 40,
       "angle": 0,
@@ -9510,7 +9510,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b1k"
+      "index": "b1j4"
     },
     {
       "id": "Contract-head",
@@ -9632,7 +9632,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": true,
-      "index": "b1l"
+      "index": "b1jB"
     },
     {
       "id": "Contract-rule",
@@ -9678,7 +9678,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b1m"
+      "index": "b1jH"
     },
     {
       "id": "Contract-title",
@@ -9717,7 +9717,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b1n"
+      "index": "b1jO"
     },
     {
       "id": "Contract-note",
@@ -9756,7 +9756,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b1o"
+      "index": "b1jV"
     },
     {
       "id": "Contract-pk",
@@ -9795,7 +9795,7 @@
       "containerId": null,
       "lineHeight": 1.6666666666666667,
       "autoResize": true,
-      "index": "b1p"
+      "index": "b1jc"
     },
     {
       "id": "Contract-fk",
@@ -9834,7 +9834,7 @@
       "containerId": null,
       "lineHeight": 1.6666666666666667,
       "autoResize": true,
-      "index": "b1q"
+      "index": "b1jj"
     },
     {
       "id": "Contract-names",
@@ -9873,7 +9873,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b1r"
+      "index": "b1jp"
     },
     {
       "id": "Contract-types",
@@ -9912,7 +9912,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b1s"
+      "index": "b1jw"
     },
     {
       "id": "User",
@@ -9999,18 +9999,22 @@
           "type": "arrow"
         },
         {
-          "id": "Contract-User",
+          "id": "AdminLetter-User",
           "type": "arrow"
         },
         {
-          "id": "AdminLetter-User",
+          "id": "Slip-User",
+          "type": "arrow"
+        },
+        {
+          "id": "Contract-User",
           "type": "arrow"
         }
       ],
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b1t"
+      "index": "b1k"
     },
     {
       "id": "User-head",
@@ -10132,7 +10136,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": true,
-      "index": "b1u"
+      "index": "b1l"
     },
     {
       "id": "User-rule",
@@ -10178,7 +10182,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b1v"
+      "index": "b1m"
     },
     {
       "id": "User-title",
@@ -10217,7 +10221,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b1w"
+      "index": "b1n"
     },
     {
       "id": "User-note",
@@ -10256,7 +10260,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b1x"
+      "index": "b1o"
     },
     {
       "id": "User-group1",
@@ -10295,7 +10299,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b1y"
+      "index": "b1p"
     },
     {
       "id": "User-pk",
@@ -10334,7 +10338,7 @@
       "containerId": null,
       "lineHeight": 1.8333333333333333,
       "autoResize": true,
-      "index": "b1z"
+      "index": "b1q"
     },
     {
       "id": "User-names1",
@@ -10373,7 +10377,7 @@
       "containerId": null,
       "lineHeight": 1.375,
       "autoResize": true,
-      "index": "b20"
+      "index": "b1r"
     },
     {
       "id": "User-types1",
@@ -10412,7 +10416,7 @@
       "containerId": null,
       "lineHeight": 1.375,
       "autoResize": true,
-      "index": "b21"
+      "index": "b1s"
     },
     {
       "id": "User-divider1",
@@ -10458,7 +10462,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b22"
+      "index": "b1t"
     },
     {
       "id": "User-group2",
@@ -10497,7 +10501,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b23"
+      "index": "b1u"
     },
     {
       "id": "User-names2",
@@ -10536,7 +10540,7 @@
       "containerId": null,
       "lineHeight": 1.375,
       "autoResize": true,
-      "index": "b24"
+      "index": "b1v"
     },
     {
       "id": "User-types2",
@@ -10575,7 +10579,7 @@
       "containerId": null,
       "lineHeight": 1.375,
       "autoResize": true,
-      "index": "b25"
+      "index": "b1w"
     },
     {
       "id": "User-divider2",
@@ -10621,7 +10625,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b26"
+      "index": "b1x"
     },
     {
       "id": "User-group3",
@@ -10660,7 +10664,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b27"
+      "index": "b1y"
     },
     {
       "id": "User-names3",
@@ -10699,7 +10703,7 @@
       "containerId": null,
       "lineHeight": 1.375,
       "autoResize": true,
-      "index": "b28"
+      "index": "b1z"
     },
     {
       "id": "User-types3",
@@ -10738,7 +10742,7 @@
       "containerId": null,
       "lineHeight": 1.375,
       "autoResize": true,
-      "index": "b29"
+      "index": "b20"
     },
     {
       "id": "User-divider3",
@@ -10784,7 +10788,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b2A"
+      "index": "b21"
     },
     {
       "id": "User-group4",
@@ -10823,7 +10827,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2B"
+      "index": "b22"
     },
     {
       "id": "User-names4",
@@ -10862,7 +10866,7 @@
       "containerId": null,
       "lineHeight": 1.375,
       "autoResize": true,
-      "index": "b2C"
+      "index": "b23"
     },
     {
       "id": "User-types4",
@@ -10901,7 +10905,7 @@
       "containerId": null,
       "lineHeight": 1.375,
       "autoResize": true,
-      "index": "b2D"
+      "index": "b24"
     },
     {
       "id": "User-divider4",
@@ -10947,7 +10951,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b2E"
+      "index": "b25"
     },
     {
       "id": "User-group5",
@@ -10986,7 +10990,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2F"
+      "index": "b26"
     },
     {
       "id": "User-names5",
@@ -11025,7 +11029,7 @@
       "containerId": null,
       "lineHeight": 1.375,
       "autoResize": true,
-      "index": "b2G"
+      "index": "b27"
     },
     {
       "id": "User-types5",
@@ -11064,7 +11068,7 @@
       "containerId": null,
       "lineHeight": 1.375,
       "autoResize": true,
-      "index": "b2H"
+      "index": "b28"
     },
     {
       "id": "Elo-User",
@@ -11135,7 +11139,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2I"
+      "index": "b29"
     },
     {
       "id": "MatchPhoto-User",
@@ -11261,7 +11265,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2J"
+      "index": "b2A"
     },
     {
       "id": "Slam-User",
@@ -11324,7 +11328,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_many",
-      "index": "b2K"
+      "index": "b2B"
     },
     {
       "id": "Bet-User",
@@ -11387,7 +11391,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2L"
+      "index": "b2C"
     },
     {
       "id": "BetDinner-User",
@@ -11450,7 +11454,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2M"
+      "index": "b2D"
     },
     {
       "id": "RuleChange-User",
@@ -11513,7 +11517,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_many",
-      "index": "b2N"
+      "index": "b2E"
     },
     {
       "id": "PokerNight-User",
@@ -11576,7 +11580,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_many",
-      "index": "b2O"
+      "index": "b2F"
     },
     {
       "id": "DeletedNight-User",
@@ -11639,7 +11643,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2P"
+      "index": "b2G"
     },
     {
       "id": "Summit-User",
@@ -11702,7 +11706,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_many",
-      "index": "b2Q"
+      "index": "b2H"
     },
     {
       "id": "SummitPhoto-User",
@@ -11765,7 +11769,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2R"
+      "index": "b2I"
     },
     {
       "id": "UserPhoto-User",
@@ -11828,7 +11832,7 @@
       },
       "startArrowhead": "crowfoot_one",
       "endArrowhead": "crowfoot_one",
-      "index": "b2S"
+      "index": "b2J"
     },
     {
       "id": "PushSubscription-User",
@@ -11891,7 +11895,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2T"
+      "index": "b2K"
     },
     {
       "id": "ClubInvites-User",
@@ -11954,7 +11958,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_many",
-      "index": "b2U"
+      "index": "b2L"
     },
     {
       "id": "Contract-User",
@@ -12017,7 +12021,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2V"
+      "index": "b2LV"
     },
     {
       "id": "AdminLetter-User",
@@ -12080,7 +12084,7 @@
       },
       "startArrowhead": "crowfoot_one",
       "endArrowhead": "crowfoot_many",
-      "index": "b2W"
+      "index": "b2M"
     },
     {
       "id": "Elo-Day",
@@ -12143,7 +12147,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2X"
+      "index": "b2N"
     },
     {
       "id": "MatchPhoto-Match",
@@ -12332,7 +12336,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2Y"
+      "index": "b2O"
     },
     {
       "id": "BetDinner-Bet",
@@ -12395,15 +12399,15 @@
       },
       "startArrowhead": "crowfoot_one",
       "endArrowhead": "crowfoot_one",
-      "index": "b2Z"
+      "index": "b2P"
     },
     {
       "id": "BetImage-BetDinner",
       "type": "arrow",
-      "x": 1907,
-      "y": 538,
-      "width": 58,
-      "height": 0,
+      "x": 1724,
+      "y": 359,
+      "width": 0,
+      "height": 22,
       "angle": 0,
       "strokeColor": "#e67700",
       "backgroundColor": "transparent",
@@ -12429,8 +12433,8 @@
           0
         ],
         [
-          -58,
-          0
+          0,
+          22
         ]
       ],
       "lastCommittedPoint": null,
@@ -12443,8 +12447,8 @@
         "focus": 0,
         "gap": 1,
         "fixedPoint": [
-          -0.004032258064516129,
-          0.6551724137931034
+          0.5001,
+          1.0086206896551724
         ]
       },
       "endBinding": {
@@ -12452,13 +12456,13 @@
         "focus": 0,
         "gap": 1,
         "fixedPoint": [
-          1.0040322580645162,
-          0.7959183673469388
+          0.5001,
+          -0.00510204081632653
         ]
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2a"
+      "index": "b2Q"
     },
     {
       "id": "DeletedNight-PokerNight",
@@ -12521,7 +12525,7 @@
       },
       "startArrowhead": "crowfoot_one",
       "endArrowhead": "crowfoot_one",
-      "index": "b2b"
+      "index": "b2R"
     },
     {
       "id": "PokerHouses-PokerNight",
@@ -12647,7 +12651,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2c"
+      "index": "b2S"
     },
     {
       "id": "SummitImage-SummitPhoto",
@@ -12710,7 +12714,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2d"
+      "index": "b2T"
     },
     {
       "id": "say-Elo",
@@ -12747,7 +12751,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2e"
+      "index": "b2U"
     },
     {
       "id": "say-MatchPhoto",
@@ -12821,7 +12825,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2f"
+      "index": "b2V"
     },
     {
       "id": "say-Slam",
@@ -12858,7 +12862,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2g"
+      "index": "b2W"
     },
     {
       "id": "say-Bet",
@@ -12895,7 +12899,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2h"
+      "index": "b2X"
     },
     {
       "id": "say-BetDinner",
@@ -12932,7 +12936,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2i"
+      "index": "b2Y"
     },
     {
       "id": "say-RuleChange",
@@ -12969,7 +12973,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2j"
+      "index": "b2Z"
     },
     {
       "id": "say-PokerNight",
@@ -13006,7 +13010,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2k"
+      "index": "b2a"
     },
     {
       "id": "say-DeletedNight",
@@ -13043,7 +13047,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2l"
+      "index": "b2b"
     },
     {
       "id": "say-Summit",
@@ -13080,7 +13084,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2m"
+      "index": "b2c"
     },
     {
       "id": "say-SummitPhoto",
@@ -13117,7 +13121,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2n"
+      "index": "b2d"
     },
     {
       "id": "list-surface",
@@ -13150,7 +13154,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b2o"
+      "index": "b2e"
     },
     {
       "id": "list-surface-title",
@@ -13189,7 +13193,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2p"
+      "index": "b2f"
     },
     {
       "id": "list-surface-values",
@@ -13228,7 +13232,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2q"
+      "index": "b2g"
     },
     {
       "id": "list-slam-format",
@@ -13261,7 +13265,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b2r"
+      "index": "b2h"
     },
     {
       "id": "list-slam-format-title",
@@ -13300,7 +13304,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2s"
+      "index": "b2i"
     },
     {
       "id": "list-slam-format-values",
@@ -13339,7 +13343,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2t"
+      "index": "b2j"
     },
     {
       "id": "list-slam-status",
@@ -13372,7 +13376,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b2u"
+      "index": "b2k"
     },
     {
       "id": "list-slam-status-title",
@@ -13411,7 +13415,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2v"
+      "index": "b2l"
     },
     {
       "id": "list-slam-status-values",
@@ -13450,12 +13454,12 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2w"
+      "index": "b2m"
     },
     {
       "id": "list-bet-status",
       "type": "rectangle",
-      "x": 1600,
+      "x": 1908,
       "y": 242,
       "width": 248,
       "height": 58.5,
@@ -13483,12 +13487,12 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b2x"
+      "index": "b2n"
     },
     {
       "id": "list-bet-status-title",
       "type": "text",
-      "x": 1614,
+      "x": 1922,
       "y": 251,
       "width": 73.55,
       "height": 20,
@@ -13522,12 +13526,12 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2y"
+      "index": "b2o"
     },
     {
       "id": "list-bet-status-values",
       "type": "text",
-      "x": 1614,
+      "x": 1922,
       "y": 273,
       "width": 183.65,
       "height": 17.5,
@@ -13561,7 +13565,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2z"
+      "index": "b2p"
     },
     {
       "id": "list-rule-status",
@@ -13594,7 +13598,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b30"
+      "index": "b2q"
     },
     {
       "id": "list-rule-status-title",
@@ -13633,7 +13637,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b31"
+      "index": "b2r"
     },
     {
       "id": "list-rule-status-values",
@@ -13672,7 +13676,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b32"
+      "index": "b2s"
     },
     {
       "id": "list-night-kind",
@@ -13705,7 +13709,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b33"
+      "index": "b2t"
     },
     {
       "id": "list-night-kind-title",
@@ -13744,7 +13748,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b34"
+      "index": "b2u"
     },
     {
       "id": "list-night-kind-values",
@@ -13783,7 +13787,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b35"
+      "index": "b2v"
     },
     {
       "id": "list-night-status",
@@ -13816,7 +13820,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b36"
+      "index": "b2w"
     },
     {
       "id": "list-night-status-title",
@@ -13855,7 +13859,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b37"
+      "index": "b2x"
     },
     {
       "id": "list-night-status-values",
@@ -13894,7 +13898,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b38"
+      "index": "b2y"
     },
     {
       "id": "list-contract-role",
@@ -13927,7 +13931,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b39"
+      "index": "b2yB"
     },
     {
       "id": "list-contract-role-title",
@@ -13966,7 +13970,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b3A"
+      "index": "b2yV"
     },
     {
       "id": "list-contract-role-values",
@@ -14005,7 +14009,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b3B"
+      "index": "b2yp"
     },
     {
       "id": "list-clubs",
@@ -14038,7 +14042,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b3C"
+      "index": "b2z"
     },
     {
       "id": "list-clubs-title",
@@ -14077,7 +14081,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b3D"
+      "index": "b30"
     },
     {
       "id": "list-clubs-values",
@@ -14116,7 +14120,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b3E"
+      "index": "b31"
     },
     {
       "id": "title",
@@ -14153,7 +14157,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b3F"
+      "index": "b32"
     },
     {
       "id": "subtitle",
@@ -14190,7 +14194,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b3G"
+      "index": "b33"
     },
     {
       "id": "key-pk",
@@ -14229,7 +14233,7 @@
       "containerId": null,
       "lineHeight": 1.6666666666666667,
       "autoResize": true,
-      "index": "b3H"
+      "index": "b34"
     },
     {
       "id": "key-pk-text",
@@ -14268,7 +14272,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b3I"
+      "index": "b35"
     },
     {
       "id": "key-fk",
@@ -14307,7 +14311,7 @@
       "containerId": null,
       "lineHeight": 1.6666666666666667,
       "autoResize": true,
-      "index": "b3J"
+      "index": "b36"
     },
     {
       "id": "key-fk-text",
@@ -14346,7 +14350,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b3K"
+      "index": "b37"
     },
     {
       "id": "key-one",
@@ -14392,7 +14396,7 @@
       "startArrowhead": null,
       "endArrowhead": "crowfoot_one",
       "elbowed": false,
-      "index": "b3L"
+      "index": "b38"
     },
     {
       "id": "key-one-text",
@@ -14431,7 +14435,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b3M"
+      "index": "b39"
     },
     {
       "id": "key-many",
@@ -14477,7 +14481,7 @@
       "startArrowhead": null,
       "endArrowhead": "crowfoot_many",
       "elbowed": false,
-      "index": "b3N"
+      "index": "b3A"
     },
     {
       "id": "key-many-text",
@@ -14516,7 +14520,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b3O"
+      "index": "b3B"
     },
     {
       "id": "key-solid",
@@ -14562,7 +14566,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "elbowed": false,
-      "index": "b3P"
+      "index": "b3C"
     },
     {
       "id": "key-solid-text",
@@ -14601,7 +14605,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b3Q"
+      "index": "b3D"
     },
     {
       "id": "key-dashed",
@@ -14647,7 +14651,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "elbowed": false,
-      "index": "b3R"
+      "index": "b3E"
     },
     {
       "id": "key-dashed-text",
@@ -14686,7 +14690,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b3S"
+      "index": "b3F"
     },
     {
       "id": "key-base",
@@ -14725,7 +14729,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b3T"
+      "index": "b3G"
     },
     {
       "id": "logo-tile",
@@ -14758,7 +14762,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b3U"
+      "index": "b3H"
     },
     {
       "id": "logo-potato",
@@ -15008,7 +15012,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": true,
-      "index": "b3V"
+      "index": "b3I"
     },
     {
       "id": "logo-light",
@@ -15250,7 +15254,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": true,
-      "index": "b3W"
+      "index": "b3J"
     },
     {
       "id": "logo-shine",
@@ -15328,7 +15332,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3X"
+      "index": "b3K"
     },
     {
       "id": "logo-dimple1",
@@ -15386,7 +15390,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3Y"
+      "index": "b3L"
     },
     {
       "id": "logo-dimple2",
@@ -15444,7 +15448,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3Z"
+      "index": "b3M"
     },
     {
       "id": "logo-arm-left",
@@ -15490,7 +15494,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3a"
+      "index": "b3N"
     },
     {
       "id": "logo-arm-right",
@@ -15536,7 +15540,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3b"
+      "index": "b3O"
     },
     {
       "id": "logo-bridge",
@@ -15598,7 +15602,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3c"
+      "index": "b3P"
     },
     {
       "id": "logo-lens-left",
@@ -15772,7 +15776,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": true,
-      "index": "b3d"
+      "index": "b3Q"
     },
     {
       "id": "logo-lens-right",
@@ -15946,7 +15950,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": true,
-      "index": "b3e"
+      "index": "b3R"
     },
     {
       "id": "logo-glint-left",
@@ -15992,7 +15996,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3f"
+      "index": "b3S"
     },
     {
       "id": "logo-glint-right",
@@ -16038,7 +16042,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3g"
+      "index": "b3T"
     },
     {
       "id": "logo-smile",
@@ -16120,7 +16124,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3h"
+      "index": "b3U"
     },
     {
       "id": "logo-outline",
@@ -16370,7 +16374,555 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": true,
-      "index": "b3i"
+      "index": "b3V"
+    },
+    {
+      "id": "Slip",
+      "type": "rectangle",
+      "x": 1908,
+      "y": 322,
+      "width": 248,
+      "height": 256,
+      "angle": 0,
+      "strokeColor": "#e67700",
+      "backgroundColor": "#ffffff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Slip"
+      ],
+      "frameId": null,
+      "roundness": {
+        "type": 3,
+        "value": 14
+      },
+      "seed": 1757219276,
+      "version": 1,
+      "versionNonce": 1268161374,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "Slip-User",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "index": "b3W"
+    },
+    {
+      "id": "Slip-head",
+      "type": "line",
+      "x": 1909,
+      "y": 378,
+      "width": 246,
+      "height": 55,
+      "angle": 0,
+      "strokeColor": "transparent",
+      "backgroundColor": "#ffec99",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Slip"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 933227580,
+      "version": 1,
+      "versionNonce": 767603112,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          -42
+        ],
+        [
+          0.2,
+          -45.05
+        ],
+        [
+          0.81,
+          -47.69
+        ],
+        [
+          1.83,
+          -49.92
+        ],
+        [
+          3.25,
+          -51.75
+        ],
+        [
+          5.08,
+          -53.17
+        ],
+        [
+          7.31,
+          -54.19
+        ],
+        [
+          9.95,
+          -54.8
+        ],
+        [
+          13,
+          -55
+        ],
+        [
+          233,
+          -55
+        ],
+        [
+          236.05,
+          -54.8
+        ],
+        [
+          238.69,
+          -54.19
+        ],
+        [
+          240.92,
+          -53.17
+        ],
+        [
+          242.75,
+          -51.75
+        ],
+        [
+          244.17,
+          -49.92
+        ],
+        [
+          245.19,
+          -47.69
+        ],
+        [
+          245.8,
+          -45.05
+        ],
+        [
+          246,
+          -42
+        ],
+        [
+          246,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "polygon": true,
+      "index": "b3X"
+    },
+    {
+      "id": "Slip-rule",
+      "type": "line",
+      "x": 1909,
+      "y": 378,
+      "width": 246,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#e67700",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Slip"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1553546164,
+      "version": 1,
+      "versionNonce": 1513671567,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          246,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "polygon": false,
+      "index": "b3Y"
+    },
+    {
+      "id": "Slip-title",
+      "type": "text",
+      "x": 1922,
+      "y": 329,
+      "width": 34.86,
+      "height": 25,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Slip"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 675475892,
+      "version": 1,
+      "versionNonce": 1986153872,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "Slip",
+      "originalText": "Slip",
+      "fontSize": 20,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3Z"
+    },
+    {
+      "id": "Slip-note",
+      "type": "text",
+      "x": 1922,
+      "y": 354,
+      "width": 168.85,
+      "height": 17.5,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Slip"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 689989055,
+      "version": 1,
+      "versionNonce": 1560279374,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "money on their next match",
+      "originalText": "money on their next match",
+      "fontSize": 14,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3a"
+    },
+    {
+      "id": "Slip-pk",
+      "type": "text",
+      "x": 1922,
+      "y": 389,
+      "width": 15.25,
+      "height": 20,
+      "angle": 0,
+      "strokeColor": "#e67700",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Slip"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1035456984,
+      "version": 1,
+      "versionNonce": 509576771,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "PK",
+      "originalText": "PK",
+      "fontSize": 12,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.6666666666666667,
+      "autoResize": true,
+      "index": "b3b"
+    },
+    {
+      "id": "Slip-fk",
+      "type": "text",
+      "x": 1922,
+      "y": 409,
+      "width": 14.22,
+      "height": 100,
+      "angle": 0,
+      "strokeColor": "#1c7ed6",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Slip"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1575298006,
+      "version": 1,
+      "versionNonce": 1136105756,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "FK\nFK\nFK\nFK\nFK",
+      "originalText": "FK\nFK\nFK\nFK\nFK",
+      "fontSize": 12,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.6666666666666667,
+      "autoResize": true,
+      "index": "b3c"
+    },
+    {
+      "id": "Slip-names",
+      "type": "text",
+      "x": 1948,
+      "y": 388,
+      "width": 87.42,
+      "height": 180,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Slip"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 505023647,
+      "version": 1,
+      "versionNonce": 570560686,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "id\nstarter_key\ntaker_key\nplayer1_key\nplayer2_key\nfan_keys\ngoes\neaten\nover",
+      "originalText": "id\nstarter_key\ntaker_key\nplayer1_key\nplayer2_key\nfan_keys\ngoes\neaten\nover",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3d"
+    },
+    {
+      "id": "Slip-types",
+      "type": "text",
+      "x": 2032.38,
+      "y": 388,
+      "width": 109.62,
+      "height": 180,
+      "angle": 0,
+      "strokeColor": "#868e96",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Slip"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 555077284,
+      "version": 1,
+      "versionNonce": 391386790,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "int\nUser\nUser\nUser\nUser\n[User]\n[at, pick, euros]\ndatetime\nbool",
+      "originalText": "int\nUser\nUser\nUser\nUser\n[User]\n[at, pick, euros]\ndatetime\nbool",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "right",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3e"
+    },
+    {
+      "id": "Slip-User",
+      "type": "arrow",
+      "x": 2032,
+      "y": 579,
+      "width": 204,
+      "height": 82,
+      "angle": 0,
+      "strokeColor": "#e67700",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 694582133,
+      "version": 1,
+      "versionNonce": 5514557,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          51
+        ],
+        [
+          -204,
+          51
+        ],
+        [
+          -204,
+          82
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "elbowed": true,
+      "fixedSegments": null,
+      "startIsSpecial": null,
+      "endIsSpecial": null,
+      "startBinding": {
+        "elementId": "Slip",
+        "focus": 0,
+        "gap": 1,
+        "fixedPoint": [
+          0.5001,
+          1.00390625
+        ]
+      },
+      "endBinding": {
+        "elementId": "User",
+        "focus": 0,
+        "gap": 1,
+        "fixedPoint": [
+          0.9864864864864865,
+          -0.0030120481927710845
+        ]
+      },
+      "startArrowhead": "crowfoot_many",
+      "endArrowhead": "crowfoot_many",
+      "index": "b3f"
+    },
+    {
+      "id": "say-Slip",
+      "type": "text",
+      "x": 2044,
+      "y": 621,
+      "width": 97.76,
+      "height": 17.5,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 527310306,
+      "version": 1,
+      "versionNonce": 978900289,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "everybody on it",
+      "originalText": "everybody on it",
+      "fontSize": 14,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3g"
     }
   ],
   "appState": {

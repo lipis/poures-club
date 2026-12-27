@@ -37,7 +37,8 @@ few members, put them in Tennis and log some matches. Your data is in
 
 Every feature starts with a comment on top of its file that says how it works
 and why. Read that first: `rating.py`, `slams.py`, `slam_race.py`, `bets.py`,
-`poker.py`, `poker_tour.py`, `clubs.py`, `invites.py`, `teams.py`, `push.py`.
+`slips.py`, `poker.py`, `poker_tour.py`, `clubs.py`, `invites.py`, `teams.py`,
+`push.py`.
 
 ## The data model
 
@@ -97,9 +98,9 @@ anything that needs a manual step in the Google Cloud console.
   Sign-in, downloads and live tables need `hx-boost="false"`.
 - **Ask before you show.** Use the check that exists: `sees_phone_of` for phones,
   `sees_money_page` for poker money and the names they play with online,
-  `show_poker_rules()` for the poker rules, `can_see`, `can_read` or `knows` for
-  private pages. Then make sure the sitemap, the share pictures and What's new don't
-  give it away.
+  `show_slips()` for the money on a match, `show_poker_rules()` for the poker rules,
+  `can_see`, `can_read` or `knows` for private pages. Then make sure the sitemap, the
+  share pictures and What's new don't give it away.
 - **A share picture has the same door as its page**, and with it goes
   `jpg(..., private=True)`, so that nothing on the way keeps it. They are drawn in
   `og_image.py` and `og_cards.py`, 1200x630 and under 600 KB, or WhatsApp shows

@@ -73,7 +73,7 @@
           <ul class="ul-list admin-activity-list" id="activity">
             # for row in activity
               # set db = row.db
-              <li class="ul-row" data-kind="{{row.kind}}">
+              <li class="ul-row" data-kind="{{'bets' if row.kind == 'slips' else row.kind}}">
                 # if row.kind == 'matches'
                   # set p1 = users.get(db.player1_key)
                   # set p2 = users.get(db.player2_key)
@@ -127,6 +127,16 @@
                     <span class="ul-text">
                       <span class="ul-title"><b>Meeting</b>{{' · %s' % db.topic if db.topic}}</span>
                       <span class="ul-sub">New, for {{room.day_time(db.starts_at)}}{{' · asked by %s' % (by.nickname or by.name) if by}}</span>
+                    </span>
+                # elif row.kind == 'slips'
+                  # set a, b = users.get(db.starter_key), users.get(db.taker_key)
+                  # set p1, p2 = users.get(db.player1_key), users.get(db.player2_key)
+                  # set said = {'new': 'Money on the table', 'taken': 'Somebody took the other side', 'comeback': 'Goes for a comeback', 'eaten': 'They had the dinner'}
+                  <a class="ul-link" href="{{url_for('bets_page', _anchor='slip-%d' % db.key.id())}}">
+                    <span class="ul-lead"><span class="bi bi-cash-stack"></span></span>
+                    <span class="ul-text">
+                      <span class="ul-title"><b>{{a.nickname or a.name if a else '?'}}</b> <span class="text-muted">vs</span> <b>{{b.nickname or b.name if b else '?'}}</b></span>
+                      <span class="ul-sub">{{said[row.what]}} · {{p1.nickname or p1.name if p1 else '?'}} – {{p2.nickname or p2.name if p2 else '?'}}</span>
                     </span>
                 # else
                   # set a = users.get(db.challenger_key)
