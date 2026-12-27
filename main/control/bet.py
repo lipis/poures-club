@@ -1,8 +1,9 @@
-"""The bets (bets.py): /bets/ with all of them, a page for each, and the form of an offer.
-/the-bet/ is the first one, which is in code (bet.py)."""
+"""The bets (bets.py): /bets/ with all of them, a page for each, the form of an offer, and
+the picture of the dinner. /the-bet/ is the first one, which is in code (bet.py)."""
 
 import flask
 import flask_wtf
+from google.appengine.ext import ndb
 
 import auth
 import avatars
@@ -12,6 +13,7 @@ import bets
 import club_notify
 import model
 import og_image
+import photo
 import seasons
 import slam_store
 
@@ -19,6 +21,7 @@ from i18n import gettext as _
 
 from main import app
 from .club_home import ranking_url
+from .google_photos import Place
 from .history import viewer
 from .og import brand
 from .og import face
@@ -47,10 +50,18 @@ def bet_url(shown, **kwargs):
   return flask.url_for('bet_view', bet_id=shown.db.key.id(), **kwargs)
 
 
+def dinner_url(shown, size='full'):
+  """The picture of its dinner. Every picture has its own address."""
+  ref, version = bets.ref_of(shown.db), shown.dinner.version
+  return flask.url_for('bet_dinner', ref=ref, version=version, size=size)
+
+
 app.jinja_env.globals.update(
+  bets=bets,
   show_bets=show_bets,
   bet_form=BetForm,
   bet_url=bet_url,
+  bet_dinner_url=dinner_url,
   bet_food=food_of,
   bet_flags=bet.FLAGS,
   bet_places=bet_places,
@@ -146,8 +157,8 @@ def bets_page():
       (_('Παίζονται'), of('on')),
       (_('Προτάσεις στο τραπέζι'), of('open', 'agreed')),
       (_('Κότες της εβδομάδας'), of('chicken')),
-      (_('Κρίθηκαν'), over),
     ],
+    over=over,
     me_db=me_db,
     opponents=bets.opponents(me_db) if plays else [],
     busy=bets.busy(everything, me_db) if plays else {},
@@ -179,6 +190,7 @@ def _page(shown, **kwargs):
     me_db=me_db,
     to_do=bets.to_do(shown, me_db),
     can_delete=may_delete(shown, me_db),
+    can_add_dinner=bets.may_add_dinner(shown, me_db),
     **kwargs,
   )
 
@@ -370,9 +382,55 @@ def bet_delete(bet_id):
     return _gone()
   if not may_delete(shown, auth.current_user_db()):
     flask.abort(403)
-  shown.db.key.delete()
+  ndb.delete_multi([shown.db.key, *bets.dinner_keys(bets.ref_of(shown.db))])
   flask.flash(_('Το στοίχημα σβήστηκε.'), category='success')
   return flask.redirect(flask.url_for('bets_page'))
+
+
+###############################################################################
+# The picture of the dinner
+###############################################################################
+class DinnerPhoto(Place, name='dinner'):
+  """The one of a bet that is over, in the place of the one before. ref is bets.ref_of()."""
+
+  def __init__(self, ref):
+    super().__init__(ref)
+    self.shown = bets.by_ref(ref)
+
+  def may_add(self):
+    return bets.may_add_dinner(self.shown, auth.current_user_db())
+
+  def add(self, picked):
+    full, thumb, size = photo.full_and_thumb(picked.jpeg())
+    me_db = auth.current_user_db()
+    bets.save_dinner(self.ref, me_db, (full, thumb), size)
+    if not self.shown.dinner:
+      club_notify.queue_dinner(self.ref, me_db)
+
+
+@app.route('/bets/dinner/<ref>/<version>-<any(full, thumb):size>.jpg')
+def bet_dinner(ref, version, size):
+  shown = bets.by_ref(ref)
+  if not shown or not shown.dinner or shown.dinner.version != version:
+    flask.abort(404)
+  image_db = model.BetImage.get_by_id('%s-%s' % (ref, size))
+  if not image_db:
+    flask.abort(404)
+  response = flask.Response(image_db.data, mimetype='image/jpeg')
+  response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+  response.headers['Cache-Control'] = 'private, max-age=31536000, immutable'
+  return response
+
+
+@app.route('/bets/dinner/<ref>/delete/', methods=['POST'])
+@auth.login_required
+def bet_dinner_delete(ref):
+  _check_form()
+  shown = bets.by_ref(ref)
+  if not bets.may_add_dinner(shown, auth.current_user_db()):
+    flask.abort(404)
+  ndb.delete_multi(bets.dinner_keys(ref))
+  return flask.redirect(bet_url(shown))
 
 
 # The challenges were here before the bets; phones still have links to them.

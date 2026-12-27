@@ -222,19 +222,37 @@ def bet(bet_db, user_db, other_db, news):
   return send(user_db, title, body, url, tag='bet-%s' % bet_db.key.id())
 
 
+def _bet_page(shown):
+  """(the address of a bet, the tag of its notifications)."""
+  if not shown.db:
+    return flask.url_for('bet_page'), 'bet-0'
+  bet_id = shown.db.key.id()
+  return flask.url_for('bet_view', bet_id=bet_id), 'bet-%s' % bet_id
+
+
 def bet_settled(shown, user_db):
   """To both, once a match has settled it (bets.One)."""
   _ = i18n.gettext
   winner_db = shown.players[shown.now['winner']]
-  bet_id = shown.db.key.id() if shown.db else 0
   with in_lang(user_db):
     if user_db.key == winner_db.key:
       title, body = _('Κέρδισες το στοίχημα!'), _('Το δείπνο είναι κερασμένο.')
     else:
       title = _('Το στοίχημα το κέρδισε ο παίχτης {name}', name=winner_db.nickname)
       body = _('Το δείπνο το κερνάς εσύ.')
-    url = flask.url_for('bet_view', bet_id=bet_id) if bet_id else flask.url_for('bet_page')
-  return send(user_db, title, body, url, tag='bet-%s' % bet_id)
+    url, tag = _bet_page(shown)
+  return send(user_db, title, body, url, tag=tag)
+
+
+def dinner(shown, user_db):
+  """The picture of the dinner is in, the last thing of a bet (bets.One)."""
+  _ = i18n.gettext
+  first_db, second_db = shown.players
+  with in_lang(user_db):
+    title = '📸 %s' % _('Η φωτογραφία από το δείπνο')
+    body = '%s %d–%d %s' % (first_db.nickname, *shown.now['sets'], second_db.nickname)
+    url, tag = _bet_page(shown)
+  return send(user_db, title, body, url, tag=tag)
 
 
 def new_captain_text(club_key, by_db):

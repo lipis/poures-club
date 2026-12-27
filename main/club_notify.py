@@ -168,6 +168,21 @@ def bet_moved(bet_key, status, by_key):
       push.bet(bet_db, user_db, challenger_db, 'set')
 
 
+def queue_dinner(ref, by_db):
+  """Call when the first picture of a dinner is in, with whoever added it."""
+  deferred.defer(dinner_added, ref, by_db.key)
+
+
+def dinner_added(ref, by_key):
+  ensure_config()
+  shown = bets.by_ref(ref)
+  if not shown or not shown.dinner:
+    return  # gone again
+  for user_db in shown.players:
+    if user_db.key != by_key:
+      push.dinner(shown, user_db)
+
+
 ###############################################################################
 # Birthdays a week ahead (admins only)
 ###############################################################################

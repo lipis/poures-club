@@ -6,7 +6,7 @@ import {pageSignal} from '../common/page';
 import {initCommon, initCommonPage} from '../common/util';
 import {initAuth} from './auth';
 import {initBand} from './band';
-import {initBets} from './bets';
+import {initBets, initPolaroid} from './bets';
 import {initBig3} from './big3';
 import {initDuo} from './duo';
 import {initGooglePhotos} from './google-photos';
@@ -103,6 +103,7 @@ export const initPage = (): void => {
   initPush();
   initPoker();
   initPokerForm();
+  initPolaroid();
   initDuo();
   initRafters();
   initBand();

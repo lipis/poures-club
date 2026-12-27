@@ -27,3 +27,22 @@ class Bet(model.Base):
 
   def other(self, user_key):
     return self.challenged_key if user_key == self.challenger_key else self.challenger_key
+
+
+class BetDinner(ndb.Model):
+  """The picture of the dinner, the last thing of a bet. One for each: the id is the ref
+  of the bet (bets.py). The picture itself is a BetImage, so listing them doesn't load it."""
+
+  user_key = ndb.KeyProperty(kind=model.User)  # who added it
+  version = ndb.StringProperty(required=True, indexed=False)
+  width = ndb.IntegerProperty(indexed=False)
+  height = ndb.IntegerProperty(indexed=False)
+  created = ndb.DateTimeProperty(auto_now_add=True)
+
+
+class BetImage(ndb.Model):
+  """That picture in one size, keyed '<ref>-<size>'."""
+
+  _use_memcache = False
+  _use_cache = False
+  data = ndb.BlobProperty(required=True)
