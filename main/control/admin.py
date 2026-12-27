@@ -13,6 +13,7 @@ import wtforms
 import activity
 import admins
 import auth
+import bet
 import birthdays
 import clubs
 import config
@@ -51,7 +52,7 @@ def activity_rows(user_dbs):
   rows = activity.events(
     matches=latest(model.Match, model.Match.created),
     users=user_dbs,
-    challenges=latest(model.Challenge, model.Challenge.modified),
+    bets=latest(model.Bet, model.Bet.modified),
     slams=model.Slam.query().order(-model.Slam.modified).fetch(activity.SIZE * 2),
     nights=model.PokerNight.query().order(-model.PokerNight.modified).fetch(activity.SIZE * 2),
     deleted_nights=latest(model.DeletedNight, model.DeletedNight.created),
@@ -228,6 +229,8 @@ def hidden_pages():
   pages = []
   for key, one in legends.ALL.items():
     ways = ['the photo in the tour'] if key in in_tour else []
+    if any(key == side.legend for side in bet.SIDES):
+      ways.append('the easter egg on a flag of a bet')
     if one in legends.CHESS:
       ways.append('the crossover on the other chess page')
     args = {'key': key}
@@ -260,7 +263,7 @@ def hidden_pages():
   ):
     if secrets.may_open(endpoint, auth.current_user_db()):
       pages.append((name, endpoint, {}, image, way))
-  pages.append(('The Bet', 'bet_page', {}, 'og_bet', ''))
+  pages.append(('The Bet', 'bet_page', {}, 'og_bet', 'the list of the bets'))
   return pages
 
 

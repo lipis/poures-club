@@ -1,0 +1,69 @@
+# extends 'base.html'
+
+# from 'macro/bet.html' import bet_button, played_hint, polaroid, row, rules with context
+
+# block content
+  <div class="bet">
+    <header class="bet-hero bet-night">
+      <h1>{{title}}</h1>
+      ## His own words (Lipis, 2026-12-27), the same in every language.
+      <p lang="en">Put your money where your mouth is.<br>We talk on the court.</p>
+    </header>
+
+    # for name, some in groups
+      # if some
+        <h2 class="bet-group">{{name}}</h2>
+        # for shown in some
+          {{row(shown)}}
+        # endfor
+      # endif
+    # endfor
+
+    ## The ones that are over: the album of the dinners, with those still owed in the dark.
+    # if over
+      <h2 class="bet-group">{{_('Κρίθηκαν')}}</h2>
+      <div class="bet-album">
+        # for shown in over
+          <a href="{{bet_url(shown)}}">{{polaroid(shown)}}</a>
+        # endfor
+      </div>
+    # endif
+
+    ## Dealt into as many columns as fit the window (layout.css).
+    <div class="page-columns bet-below">
+      # if opponents
+        <section class="pick-card" id="pick">
+          <div class="pick-card-head">
+            <h2>{{_('Με ποιον να βάλεις στοίχημα')}}</h2>
+            <span class="pick-hint">{{_('Πρώτα όσοι παίζεις λιγότερο')}}</span>
+          </div>
+          # if full
+            <p class="pick-max">{{_('Έχεις ήδη {n} προτάσεις που περιμένουν απάντηση.', n=most)}}</p>
+          # endif
+          <ul class="pick-rows">
+            # for player_db, count, last in opponents
+              <li>
+                <a class="pick-who" href="{{url_for('player_profile', username=player_db.username)}}">
+                  {% call founder_avatar(player_db) %}<img src="{{player_db.avatar_url_size(64)}}" alt="">{% endcall %}
+                  <span>
+                    <strong>{{founder_name(player_db, player_db.nickname or player_db.name)}}</strong>
+                    {{played_hint(count, last)}}
+                  </span>
+                </a>
+                # if player_db.key in busy
+                  <a class="pick-chip" href="{{bet_url(busy[player_db.key])}}">{{_('Σε εξέλιξη')}}</a>
+                # elif not full
+                  {{bet_button(player_db, small=true)}}
+                # endif
+              </li>
+            # endfor
+          </ul>
+        </section>
+      # endif
+      <section class="pick-card">
+        <h2>{{_('Οι κανόνες')}}</h2>
+        {{rules()}}
+      </section>
+    </div>
+  </div>
+# endblock

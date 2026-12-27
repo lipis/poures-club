@@ -18,6 +18,8 @@ The short list. If you want to change something here, talk about it first.
 - **Undo instead of "are you sure?"** Only what is gone for good asks first.
 - **Strict about results and money, easy about the rest.** The pot, the places
   and the scores must be right. The clock and the seats are up to the table.
+- **A bet is always for the same thing:** a dinner for two, up to 100 €. Enough to
+  care, and nobody has to agree on more. Only the food and the sets change.
 - **Small and quiet decoration.** Seasons and holidays are a touch, not a
   costume. Everything Christmas ends on January 7.
 - **Two admins at least, never more than three.** The club goes on whoever is in

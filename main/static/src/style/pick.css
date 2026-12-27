@@ -1,0 +1,177 @@
+/* A card with the players to pick from, on /bets/ and on the homepage, and the small
+   chips and lines in it. */
+.pick-card {
+  background: var(--ui-card);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  box-shadow: var(--ui-shadow);
+  margin: 0 0 14px;
+  padding: 16px 20px;
+  h2 {
+    margin: 0 0 10px;
+    text-align: left;
+    font-size: 16px;
+    font-weight: 800;
+  }
+  @media (--phone) {
+    padding: 14px;
+  }
+}
+
+.pick-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 6px;
+  h2 {
+    margin: 0;
+  }
+  a {
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+
+.pick-hint {
+  color: var(--ui-subtle);
+  font-size: 12px;
+}
+
+/* Phones: the date and the count each get their own line, so a wrap never */
+/* leaves a lonely "·" at the start of the second line. */
+@media (--phone) {
+  .pick-hint-part {
+    display: block;
+  }
+  .pick-hint-sep {
+    display: none;
+  }
+}
+
+.pick-never {
+  color: var(--oc-red-7);
+  font-weight: 700;
+}
+
+.pick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: var(--oc-gray-1);
+  color: var(--oc-gray-7);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  &:hover,
+  &:focus {
+    text-decoration: none;
+  }
+}
+
+.bet-btn {
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+.pick-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  > li + li {
+    border-top: 1px solid var(--ui-border);
+  }
+  > li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+  }
+}
+
+.pick-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--ui-text);
+  text-decoration: none;
+  img {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: var(--oc-gray-2);
+  }
+  > span {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &:hover,
+  &:focus {
+    color: var(--ui-accent);
+    text-decoration: none;
+  }
+}
+
+.pick-max {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: var(--ui-radius-sm);
+  background: var(--oc-gray-1);
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+
+/* Homepage nudge when you haven't played for a while. */
+.bet-nudge {
+  border-color: color-mix(in srgb, var(--oc-red-7) 30%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--oc-red-7) 6%, transparent) 0%, var(--ui-card) 70%);
+  h2 {
+    margin: 0 0 2px;
+  }
+  p {
+    margin: 0;
+    color: var(--ui-muted);
+    font-size: 14px;
+  }
+}
+
+.bet-nudge-text {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.bet-nudge-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--oc-red-7);
+  font-size: 22px;
+  transform: rotate(-8deg);
+}
+
+.pick-all {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
