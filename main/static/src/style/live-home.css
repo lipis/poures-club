@@ -84,6 +84,10 @@
       --cell: 2.05em;
       font-size: 18px;
     }
+    @media (max-width: 359px) {
+      padding-inline: 9px;
+      font-size: 16px;
+    }
   }
   /* The clocks run only on the page of the match, and without them the strip shows
      when it has something to say. */

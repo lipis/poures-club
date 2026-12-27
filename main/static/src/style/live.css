@@ -126,11 +126,19 @@
   .live-screen .lb {
     --cell: 2.05em;
   }
+  .lb-row {
+    gap: 0.35em;
+  }
   :is(.live-screen, .ll-tv) .lb-flag {
     align-self: flex-end;
     margin: 0 -0.1em 0.45em -1.55em;
     outline: 2px solid var(--oc-gray-8);
     font-size: 0.68em;
+  }
+}
+@media (max-width: 359px) {
+  .lb {
+    font-size: 16px;
   }
 }
 .lb-name {
