@@ -3117,12 +3117,17 @@ class AppTest(unittest.TestCase):
       self.assertIn('Public, on the profile of %s<' % names[1], card)
       self.assertIn('Also from three taps on the photo of %s<' % names[1], card)
       self.assertNotIn('bi-lock', card)
-    # The one about somebody without an account is their maker's to open.
+    # The one on nobody's profile is their maker's to open, and stays so on somebody's.
     self.login(maker)
     page = lambda: self.client.get('/admin/hidden/').get_data(as_text=True)
     self.assertIn('Only you and whoever was sent a link, until you make it public<', page())
     self.share('band')
     self.assertIn('Public, for whoever has the address<', page())
+    self.share('band', False)
+    self.client.post('/admin/hidden/band/member/', data={'member': self.alice.key.id()})
+    who = 'Only Alice, you and whoever was sent a link, until one of you makes it public<'
+    self.assertIn(who, page())
+    self.assertIn('From the profile of Alice<', page())
     # And their own has no switch, only the egg.
     self.assertIn('Also from three taps on the photo of %s' % names[0], page())
     # Without its member there is no page either.
@@ -3736,9 +3741,11 @@ class AppTest(unittest.TestCase):
     import secret_pages
 
     self.fill_the_pages()
-    addresses = {self.at(key): name for key, name in secret_pages.PAGES.items()}
     for key in secret_pages.PAGES:
       self.share(key)
+    self.client.post('/admin/hidden/band/member/', data={'member': self.alice.key.id()})
+    addresses = {self.at(key): name for key, name in secret_pages.members().items()}
+    self.assertEqual(addresses[self.at('band')], 'alice')
     seen = [*self.walk().values(), ('/sitemap.xml', self.client.get('/sitemap.xml').text)]
     self.assertGreater(len(seen), 30)
     for path, text in seen:
@@ -3961,10 +3968,12 @@ class AppTest(unittest.TestCase):
   def links_to_the_pages(self):
     """{the key of a personal page: the link to it} of whoever is signed in."""
     from control.hidden_page import ABOUT
+    from control.hidden_page import names_of
     import secret_pages
 
     sent = self.sent_links()
-    return {key: sent[ABOUT[key][0]] for key in secret_pages.PAGES if ABOUT[key][0] in sent}
+    names = {key: names_of(key)[0] or ABOUT[key][0] for key in secret_pages.PAGES}
+    return {key: sent[name] for key, name in names.items() if name in sent}
 
   def as_everybody_else(self):
     """Signed out, and then as a member and as another admin."""
@@ -5604,6 +5613,185 @@ class AppTest(unittest.TestCase):
         self.assertNotIn(hidden, page)
       for part in (share, cover):
         self.assertEqual(self.client.get(part).status_code, 200)
+
+  def test_the_band_on_the_profile_of_its_member(self):
+    """The code doesn't say whose page it is: whoever made it does."""
+    from unittest import mock
+
+    import my_runs
+    import secret_pages
+
+    maker, singer = self.make_user(my_runs.OWNER, admin=True), self.make_user('phoebe')
+    singer.name = 'Foibe Nota'
+    singer.put()
+    outsider = self.make_user('dora')
+    outsider.outsider = True
+    outsider.put()
+    profile, pick, save = '/phoebe/', '/admin/hidden/band/member/', '/profile/page/band/'
+    url = self.at('band')
+    html = lambda path: self.client.get(path).get_data(as_text=True)
+    member = {'member': singer.key.id()}
+
+    def everybody_else(*more):
+      for user_db in (None, self.alice, self.admin, *more):
+        self.client.get('/signout/')
+        if user_db:
+          self.login(user_db)
+        yield user_db and user_db.username
+
+    self.login(maker)
+    listed = html('/admin/hidden/')
+    self.assertIn('<b>The band <small></small></b>', listed)
+    self.assertIn('<option value="">Nobody in the crew</option>', listed)
+    self.assertNotIn(' selected>', listed)
+    # With its first file it goes to the member with that name, and stays where it was put.
+    file = self.band_file() | {'name': 'Φοίβη Νότα'}
+    self.put_band(file)
+    self.assertEqual(secret_pages.member_of('band'), 'phoebe')
+    self.assertIn('band-stage', html(profile))
+    self.assertEqual(self.client.post(pick, data={'member': ''}).location, '/admin/hidden/')
+    self.assertIn('The page is on nobody’s profile now.', html('/admin/hidden/'))
+    self.put_band(file)
+    self.assertIsNone(secret_pages.member_of('band'))
+    # In the list it has the names of its file, and the member with that name is ready.
+    listed = html('/admin/hidden/')
+    self.assertIn('<b>The Band <small>Φοίβη Νότα</small></b>', listed)
+    self.assertIn('<details open>', listed)
+    self.assertIn('<option value="%d" selected>Phoebe</option>' % singer.key.id(), listed)
+    self.assertNotIn('>Dora</option>', listed)
+    self.assertIn('The Band', html('/admin/'))
+    self.assertNotIn('band-stage', html(profile))
+    self.assertIn('<h1>Φοίβη Νότα</h1>', html(url))
+
+    # Nobody else says it, and not of a page that has its member in the code.
+    for who in everybody_else(singer):
+      with self.subTest(who=who):
+        self.assertNotIn(
+          '/phoebe/', self.client.post(pick, data=member).headers.get('Location', '')
+        )
+        self.assertIsNone(secret_pages.member_of('band'))
+        self.assertNotIn(pick, html('/admin/hidden/'))
+    self.login(maker)
+    self.assertEqual(self.client.post('/admin/hidden/road/member/', data=member).status_code, 404)
+    for wrong in ('x', '12345', outsider.key.id()):
+      self.assertEqual(self.client.post(pick, data={'member': wrong}).status_code, 400, wrong)
+    with mock.patch.dict(self.app.config, WTF_CSRF_ENABLED=True):
+      self.assertEqual(self.client.post(pick, data=member).status_code, 400)
+    self.assertIsNone(secret_pages.member_of('band'))
+
+    # Then it is on that profile, for the two of them, and whoever picked it lands there.
+    self.assertEqual(self.client.post(pick, data=member).location, profile)
+    self.assertIn('Here it is, on the profile of Phoebe.', html(profile))
+    for user_db in (maker, singer):
+      self.login(user_db)
+      page = html(profile)
+      self.assertIn('<a class="band-stage" href="%s">' % url, page)
+      self.assertIn('Οι άλλοι δεν τη βλέπουν εδώ.', page)
+      self.assertNotIn('class="own-page"', page)
+      picture = re.search(url + r'hero-[0-9a-f]{32}\.jpg', page)[0]
+      self.assertEqual(self.client.get(picture).status_code, 200)
+      self.assertNotIn(url, html('/alice/'))
+      self.assertIn('<h1><a href="/phoebe/">Φοίβη Νότα</a></h1>', html(url))
+    for who in everybody_else():
+      with self.subTest(who=who):
+        page = html(profile)
+        self.assertNotIn('band-stage', page)
+        self.assertNotIn(url, page)
+        for part in (url, picture):
+          self.assertEqual(self.client.get(part).status_code, 404)
+        self.assertEqual(self.client.post('/profile/photo/phoebe/').json, {})
+    self.login(maker)
+    listed = html('/admin/hidden/')
+    self.assertIn('<b>The Band <small>Phoebe</small></b>', listed)
+    self.assertNotIn('<details open>', listed)
+
+    # They have the switch, and so does whoever made it. Nobody but them adds the file.
+    page = html(url)
+    self.assertIn('Ιδιωτική: τη βλέπεις εσύ, Φοίβη Νότα και όποιος πάρει σύνδεσμο', page)
+    self.assertIn('aria-checked="false">Δημόσια <', page)
+    self.login(singer)
+    page = html(url)
+    self.assertIn('Ιδιωτική: τη βλέπεις εσύ, όποιος την έφτιαξε', page)
+    self.assertIn('aria-checked="false">Δημόσια, στο προφίλ μου <', page)
+    self.assertNotIn('name="band"', page)
+    self.assertNotIn('Lipis', page)
+    self.assertEqual(self.client.post(save, data={'open': '1'}).location, url)
+    self.assertIn('Τη βλέπουν όλοι.', html(profile))
+    for who in everybody_else():
+      with self.subTest(who=who):
+        page = html(profile)
+        self.assertIn('<a class="band-stage" href="%s">' % url, page)
+        self.assertIn('<span class="own-page-new">Νέα</span>', page)
+        self.assertNotIn(
+          'βλέπουν', page[page.index('band-stage') : page.index('</a>', page.index('band-stage'))]
+        )
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(self.client.post('/profile/photo/phoebe/').json, {'url': url})
+    self.login(maker)
+    self.assertIn('Δημόσια: την έχει στο προφίλ Φοίβη Νότα', html(url))
+    self.assertIn('Public, on the profile of Phoebe<', html('/admin/hidden/'))
+    page = self.client.post(pick, data=member, follow_redirects=True).get_data(as_text=True)
+    self.assertIn('Here it is, on the profile of Phoebe, and everyone sees it.', page)
+    self.client.post(save, data={'open': '0'})
+    self.assertIn('Ιδιωτική', html(url))
+
+    # Somebody who left has it no more, and it can come off a profile.
+    singer.active = False
+    singer.put()
+    self.assertIsNone(secret_pages.member_of('band'))
+    self.assertIn('<details open>', html('/admin/hidden/'))
+    self.client.post(pick, data={'member': self.alice.key.id()})
+    self.assertIn('band-stage', html('/alice/'))
+    self.client.post(pick, data={'member': ''})
+    self.assertNotIn('band-stage', html('/alice/'))
+    self.assertIsNone(secret_pages.member_of('band'))
+
+  def test_the_band_finds_its_member_after_a_deploy(self):
+    """Its file was there before a page could be given to anybody."""
+    import migrate
+    import my_runs
+    import secret_pages
+
+    config_db = self.model.Config.get_master_db()
+
+    def after_a_deploy(done=False):
+      config_db.band_given = done
+      migrate.band_page(config_db)
+      self.assertTrue(config_db.band_given)
+      return secret_pages.member_of('band')
+
+    self.assertIsNone(after_a_deploy())  # no file yet
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    self.put_band(self.band_file() | {'name': 'Foibe Nota'})
+    self.assertIsNone(secret_pages.member_of('band'))
+    singer = self.make_user('phoebe')
+    singer.name, singer.nickname = 'Φοίβη', 'Nota'
+    singer.put()
+    self.assertIsNone(after_a_deploy())  # not the whole name
+    singer.name = 'Φοίβη Νότα'
+    singer.put()
+    self.assertIsNone(after_a_deploy(done=True))
+    self.assertEqual(after_a_deploy(), 'phoebe')
+    # Whoever was picked keeps it.
+    self.client.post('/admin/hidden/band/member/', data={'member': self.alice.key.id()})
+    self.assertEqual(after_a_deploy(), 'alice')
+
+  def test_a_namesake(self):
+    """Whose name is most like the one in a file, in any letters."""
+    from secret_pages import namesake
+
+    def some(*names):
+      return [self.model.User(name=name, nickname=nickname) for name, nickname in names]
+
+    two = some(('Φοίβη Νότα', 'Φοίβη'), ('Phoebe Smith', 'Smithy'))
+    self.assertEqual(namesake('Foibe Nota', two), two[0])
+    self.assertEqual(namesake('Phoibe NOTA', two), two[0])
+    self.assertIsNone(namesake('Maria', two))
+    self.assertIsNone(namesake('', two))
+    self.assertIsNone(namesake('Foibe Nota', []))
+    # Only the first name, and there are two: it isn't clear.
+    self.assertIsNone(namesake('Bob Dylan', some(('Bob', 'Bob'), ('Bob', 'Bobby'))))
+    self.assertEqual(namesake('Bob Dylan', some(('Bob', 'B'), ('Al', 'A'))).nickname, 'B')
 
   def test_the_bus_of_the_band(self):
     import my_runs
@@ -13911,6 +14099,23 @@ class AppTest(unittest.TestCase):
     self.assertEqual((alice.owns, alice.clubs), (['poker'], ['tennis', 'poker', 'chess']))
     self.assertEqual(alice.name, 'Alice')
     self.assertEqual((bob.active, bob.owns, bob.clubs), (False, [], []))
+
+  def test_merge_keeps_the_page_about_them(self):
+    import my_runs
+    import secret_pages
+
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    self.client.post('/admin/hidden/band/member/', data={'member': self.bob.key.id()})
+    self.assertEqual(secret_pages.member_of('band'), 'bob')
+    data = {
+      'user_keys': ','.join(u.key.urlsafe().decode() for u in (self.alice, self.bob)),
+      'user_key': self.alice.key.urlsafe().decode(),
+      'name': 'Alice',
+      'username': 'alice',
+      'email': 'alice@example.com',
+    }
+    self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
+    self.assertEqual(secret_pages.member_of('band'), 'alice')
 
   def test_merge_keeps_the_google_email(self):
     # The admin added Bob with one address, he signed in with another.

@@ -8,6 +8,10 @@ makes one public, everybody sees the bar on that profile, and nothing else on th
 leads there but the easter eggs (Lipis, 2026-12-27). Until then, and for those without a
 switch, only the admins who may open the page see it too.
 
+A page whose member isn't in the code comes to the profile of whoever has it
+(secret_pages.member_of()). The one of a band has a small stage there in place of the bar
+(bit/band_stage.html).
+
 A new one needs its line here, and its name in control/hidden_page.py, for the list in
 the admin."""
 
@@ -18,6 +22,7 @@ import foodie
 import my_runs
 import rafters
 import road
+import secret_pages
 
 # Not even the admins hear of these there: finding the way in is a game (band.py).
 UNTOLD = ('band_bus',)
@@ -31,6 +36,13 @@ PAGES = {  # username: the endpoints of their pages
 }
 for side in bet.SIDES:
   PAGES.setdefault(side.username, []).append('bet_page')
+GIVEN = {'band': 'band_page'}  # and those whose member isn't in the code, by their key
+
+
+def pages_of(user_db):
+  """The endpoints of the pages of somebody."""
+  given = [page for key, page in GIVEN.items() if secret_pages.is_about(key, user_db)]
+  return PAGES.get(user_db.username, []) + given
 
 
 def on_profile(user_db, viewer_db, is_public):
@@ -38,7 +50,7 @@ def on_profile(user_db, viewer_db, is_public):
   visitor), if they may open them. is_public(endpoint) is whether the page is."""
   if not user_db.active:
     return []
-  pages = PAGES.get(user_db.username, [])
+  pages = pages_of(user_db)
   me = viewer_db if viewer_db and viewer_db.active else None
   if me and me.key == user_db.key:
     return pages
