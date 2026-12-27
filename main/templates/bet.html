@@ -4,7 +4,7 @@
   <meta name="robots" content="noindex, nofollow">
 # endblock
 
-# from 'macro/bet.html' import csrf, days_text, face, left_text, pieces, polaroid, rules, summit with context
+# from 'macro/bet.html' import csrf, days_text, face, left_text, nag, pieces, polaroid, rules, summit with context
 # import 'macro/google_photos.html' as google with context
 
 # block content
@@ -29,7 +29,7 @@
           </a>
         # endfor
         <p class="bet-sets {{'is-long' if now.sets|join|length > 5}}"><b>{{now.sets[0]}}</b><i>–</i><b>{{now.sets[1]}}</b></p>
-        # if shown.days
+        # if shown.days and not bets.is_late(shown)
           <p class="bet-days">{{days_text(shown)}}</p>
         # endif
       </div>
@@ -45,6 +45,9 @@
         # elif stage == 'chicken'
           {{_('🐔 {name}: Κότα!', name=shown.turn.nickname)}}
         # elif won
+          # if now.retired is not none
+            {{_('{name} κρέμασε τη ρακέτα.', name=players[now.retired].nickname)}}
+          # endif
           {{_('Το στοίχημα κρίθηκε στις {date}: το κερδίζει ο παίχτης {name}!', date=now.day|date_text, name=players[now.winner].nickname)}}
         # elif now.one_match
           {{_('Ο επόμενος αγώνας μπορεί να βγάλει κάποιον στην κορυφή.')}}
@@ -52,6 +55,9 @@
           {{_('Όποιος φτάσει πρώτος στην κορυφή, κερδίζει το καταφύγιο και το δείπνο.') if food.house == 'shelter' else _('Όποιος φτάσει πρώτος στην κορυφή, κερδίζει το δείπνο.')}}
         # endif
       </p>
+      # if bets.is_late(shown)
+        <p>{{nag(shown)}}</p>
+      # endif
 
       <div class="bet-boards">
         # for player in players
@@ -277,8 +283,8 @@
       # endif
     </p>
     # if can_delete
-      ## An admin, or whoever takes an offer of theirs back. Nobody is told. An offer can
-      ## be made again, so only what the two agreed on asks first.
+      ## Whoever takes an offer of theirs back, or an admin with a mistake of others. Nobody
+      ## is told. An offer can be made again, so only what the two agreed on asks first.
       <form class="bet-delete" method="POST" action="{{url_for('bet_delete', bet_id=shown.db.key.id())}}">
         {{csrf()}}
         <button type="submit" class="btn btn-link btn-sm {{'btn-confirm' if stage in ('agreed', 'on', 'over')}}" data-message="{{_('Να σβηστεί το στοίχημα;')}}" data-yes="{{_('Σβήσ’ το')}}"><span class="bi bi-trash3"></span> {{_('Σβήσ’ το')}}</button>
