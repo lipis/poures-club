@@ -13344,7 +13344,7 @@ class AppTest(unittest.TestCase):
     self.login(self.bob)
     page = self.client.get('/slam/new/').get_data(as_text=True)
     self.assertIn('name="draw_at"', page)
-    self.assertNotIn('name="demo"', page)  # demos are the admins' alone
+    self.assertIn('name="demo"', page)
     self.assertIn('/slam/new/', self.client.get('/slams/').get_data(as_text=True))
     # So does a founder, who isn't called for it like he is.
     self.carol.founder = True
@@ -13410,11 +13410,12 @@ class AppTest(unittest.TestCase):
     self.client.post('/slam/%s/edit/' % slam_db.ref, data={'name': 'Renamed', 'fee': '0'})
     slam_db = slam_db.key.get(use_cache=False)
     self.assertEqual((slam_db.name, slam_db.fee), ('Renamed', 30))
-    self.bob.owns = ['tennis']
-    self.bob.put()
+    self.make_captain(self.bob)
     self.login(self.bob)
+    self.assertNotIn('/delete/', self.page('/slam/%s/' % slam_db.ref))
     self.assertEqual(self.client.post('/slam/%s/delete/' % slam_db.ref).status_code, 403)
     self.login(self.admin)
+    self.assertIn('/delete/', self.page('/slam/%s/' % slam_db.ref))
     self.assertEqual(self.client.post('/slam/%s/delete/' % slam_db.ref).status_code, 302)
     self.assertEqual(slam_store.real_slams(), [])
     self.assertEqual(self.client.get('/slam/%s/' % slam_db.ref).status_code, 404)
@@ -14121,29 +14122,28 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post(url + 'start/').status_code, 403)
 
   def test_slam_demo_draw_starts_now_and_tells_nobody(self):
-    alice, bob, carol, dave = self.slam_players(4)
+    alice, bob, carol, dave, eve = self.slam_players(5)
     demo_db = self.make_slam([alice, bob, carol, dave], demo=True, name='Demo Open')
     self.run_tasks()
     told = len(self.heard)
     url = '/slam/demo-%s/' % demo_db.token
     planned = demo_db.draw_at
-    # A demo is the admins' alone: the captain has no button there.
-    bob.owns = ['tennis']
-    bob.put()
+    # Who plays in it has no button for that, whoever runs Tennis does.
     self.login(bob)
     self.assertNotIn('slam-start', self.client.get(url).get_data(as_text=True))
     self.assertEqual(self.client.post(url + 'start/').status_code, 403)
-    # The admin isn't asked twice: a demo tells nobody anything.
-    self.login(self.admin)
+    # The captain isn't asked twice: a demo tells nobody anything.
+    self.make_captain(eve)
+    self.login(eve)
     tool = self.client.get(url).get_data(as_text=True).split('slam-start')[1].split('</div>')[0]
     self.assertIn(url + 'start/', tool)
     self.assertNotIn('btn-confirm', tool)
     self.assertEqual(self.client.post(url + 'start/').status_code, 302)
     self.assertLess(demo_db.key.get(use_cache=False).draw_at, planned - timedelta(days=2))
-    # The draw room is open for whoever has the link, and the admin can draw.
+    # The draw room is open for whoever has the link, and the captain can draw.
     self.login(dave)
     self.assertEqual(self.client.get(url + 'state/').get_json()['phase'], 'waiting')
-    self.login(self.admin)
+    self.login(eve)
     state = self.client.get(url + 'state/').get_json()
     self.assertEqual((state['phase'], state['mine'], state['count']), ('waiting', True, 4))
     self.assertEqual(self.client.post(url + 'draw/').get_json()['phase'], 'live')
@@ -15193,21 +15193,70 @@ class AppTest(unittest.TestCase):
     self.assertEqual((len(self.heard), len(sent)), (heard, pushes))
     self.assertEqual(slam_store.titles(a.key), [])
     self.assertNotIn('player-trophy', self.client.get('/%s/' % a.username).get_data(as_text=True))
-    # Nothing on the site points to it, except for the admins on /slams/.
-    self.assertIn('demo-' + demo_db.token, self.client.get('/slams/').get_data(as_text=True))
-    self.bob.owns = ['tennis']
-    self.bob.put()
-    self.login(self.bob)
-    for path in ('/', '/slams/', '/slam/%s/' % real_db.ref):
-      self.assertNotIn('demo-', self.client.get(path).get_data(as_text=True))
-    # The captain doesn't run demos; the admin deletes it without a trace.
+    # Nothing on the site points to it, except on /slams/ for whoever runs Tennis.
+    self.make_captain(carol)
+    for user_db, found in ((self.admin, ['/slams/']), (carol, ['/slams/']), (self.bob, [])):
+      self.login(user_db)
+      paths = ('/', '/slams/', '/slam/%s/' % real_db.ref)
+      self.assertEqual([path for path in paths if 'demo-' in self.page(path)], found)
+    # A player changes nothing there; the captain deletes it without a trace.
     self.assertEqual(self.client.get(url + 'edit/').status_code, 403)
     self.assertEqual(self.client.post(url + 'delete/').status_code, 403)
-    self.login(self.admin)
+    self.login(carol)
     self.assertEqual(self.client.post(url + 'delete/').status_code, 302)
     self.assertEqual(self.client.get(url).status_code, 404)
     self.assertIsNone(slam_store.demo())
     self.assertEqual(slam_store.running().key, real_db.key)
+
+  def test_slam_demo_is_shared_by_whoever_runs_tennis(self):
+    import slam_store
+
+    captain, founder, other, *players = self.slam_players(7)
+    self.make_captain(captain)
+    founder.founder = True
+    other.populate(clubs=['tennis', 'poker'], owns=['poker'])  # the captain of another club
+    ndb.put_multi([founder, other])
+    real_db = self.make_slam(players, by=captain, name='Real Open')
+    new = '/slam/new/?demo=1'
+    runs = (captain, founder, self.admin)
+    # There is a way to make one on /slams/, with the real one on too.
+    for user_db in runs:
+      self.login(user_db)
+      self.assertIn('href="%s"' % new, self.page('/slams/'))
+      page = self.page(new)
+      self.assertTrue(re.search(r'<input checked[^>]*name="demo"', page))
+      self.assertIn('Demo μπορείς να φτιάξεις.', page)
+    for user_db in (other, players[0]):
+      self.login(user_db)
+      self.assertNotIn('Demo', self.page('/slams/'))
+      self.assertEqual(self.client.get(new).status_code, 403)
+    # Whoever made it, the next one finds it, runs it and deletes it.
+    for maker, user_db in zip(runs, runs[1:] + runs[:1]):
+      with self.subTest(maker=maker.username, by=user_db.username):
+        demo_db = self.make_slam(players, by=maker, demo=True, name='Demo Open')
+        url = '/slam/%s/' % demo_db.ref
+        self.login(other)
+        self.assertNotIn(demo_db.token, self.page('/slams/'))
+        self.assertNotIn('slam-manage-bar', self.page(url))
+        self.assertEqual(self.client.get(url + 'edit/').status_code, 403)
+        for path in ('start/', 'delete/'):
+          self.assertEqual(self.client.post(url + path).status_code, 403)
+        self.login(user_db)
+        self.assertIn('href="%s"' % url, self.page('/slams/'))
+        self.assertEqual(self.client.get(url + 'edit/').status_code, 200)
+        data = {'name': 'Second', 'fee': '0', 'prize': 'winner', 'draw_at': '2099-01-01T21:00'}
+        response = self.client.post('/slam/new/', data=dict(data, demo='y'))
+        self.assertIn('Υπάρχει ήδη ένα demo.', response.get_data(as_text=True))  # one at a time
+        demo_db = self.draw_slam(demo_db, by=user_db)
+        a, _ = self.slam_pair(demo_db, '0-0')
+        self.client.post(url + 'result/', data={'slot': '0-0', 'score': '2-0'})
+        demo_db, slots = self.slam_slots(demo_db)
+        self.assertEqual(slots['0-0']['winner'], a.key.id())
+        # Drawn or not, it can go: the next one waits for that.
+        self.assertIn(url + 'delete/', self.page(url))
+        self.assertEqual(self.client.post(url + 'delete/').status_code, 302)
+        self.assertIsNone(slam_store.demo())
+    self.assertEqual([db.key for db in slam_store.all_slams()], [real_db.key])
 
   def test_slam_notifications_go_to_the_phone(self):
     sent = self.mock_webpush()
@@ -16097,13 +16146,13 @@ class AppTest(unittest.TestCase):
       'places': '4',
     }
 
-    # Before November nothing says "Finals" to whoever runs the Slams.
+    # Before November nothing says "Finals" to whoever runs the Slams, but for a demo.
     with self.on_day(date(2024, 10, 31)):
       self.login(captain)
-      self.assertNotIn('finals=1', self.client.get('/slams/').get_data(as_text=True))
+      self.assertNotIn('/slam/new/?finals=1', self.client.get('/slams/').get_data(as_text=True))
       page = self.client.get('/slam/new/?finals=1').get_data(as_text=True)
       self.assertIn('Τα Finals στήνονται από την 1η Νοεμβρίου ως το τέλος Ιανουαρίου.', page)
-      self.assertNotIn('name="draw_at"', page)
+      self.assertTrue(re.search(r'<input checked[^>]*name="demo"', page))
       self.assertEqual(self.client.post('/slam/new/', data=data).status_code, 200)
       self.assertEqual(slam_store.all_slams(), [])
 
@@ -16150,7 +16199,7 @@ class AppTest(unittest.TestCase):
       response = self.client.post('/slam/new/', data=data)
       self.assertEqual(response.status_code, 200)
       self.assertIn('Τα Finals του Race 2024 έχουν ήδη στηθεί.', response.get_data(as_text=True))
-      self.assertNotIn('finals=1', self.client.get('/slams/').get_data(as_text=True))
+      self.assertNotIn('/slam/new/?finals=1', self.client.get('/slams/').get_data(as_text=True))
       # The Slam list and the Race link to them, and the Race draws the one line they have.
       self.assertIn('slam-now-finals', self.client.get('/slams/').get_data(as_text=True))
       page = self.client.get('/race/').get_data(as_text=True)
@@ -16184,11 +16233,11 @@ class AppTest(unittest.TestCase):
       self.login(captain)
       page = self.client.get('/slam/new/?finals=1').get_data(as_text=True)
       self.assertIn('value="%s"' % slam_store.finals_name(2024), page)
-      self.assertIn('name="draw_at"', page)
+      self.assertFalse(re.search(r'<input checked[^>]*name="demo"', page))
     with self.on_day(date(2025, 2, 1)):
-      self.assertNotIn(
-        'name="draw_at"', self.client.get('/slam/new/?finals=1').get_data(as_text=True)
-      )
+      page = self.client.get('/slam/new/?finals=1').get_data(as_text=True)
+      self.assertIn('Τα Finals στήνονται από την 1η Νοεμβρίου ως το τέλος Ιανουαρίου.', page)
+      self.assertTrue(re.search(r'<input checked[^>]*name="demo"', page))
 
     # The draw is for after the Race: a time before December 1 is turned down.
     this_year = date.today().year
@@ -16514,16 +16563,18 @@ class AppTest(unittest.TestCase):
       'draw_at': when,
       'places': '4',
     }
-    # Out of season an admin can only rehearse them, with the last Race.
+    # Out of season they can only be rehearsed, with the last Race.
+    self.make_captain(players[4])
     with self.on_day(date(2025, 6, 1)):
-      self.login(self.admin)
-      page = self.client.get('/slam/new/?finals=1').get_data(as_text=True)
-      self.assertIn('value="%s"' % slam_store.finals_name(2024), page)
-      self.assertIn('Τα Finals στήνονται από την 1η Νοεμβρίου ως το τέλος Ιανουαρίου.', page)
-      self.assertTrue(re.search(r'<input checked[^>]*name="demo"', page))
-      response = self.client.post('/slam/new/', data=data)
-      self.assertEqual(response.status_code, 200)
-      self.assertEqual(slam_store.all_slams(), [])
+      for user_db in (players[4], self.admin):
+        self.login(user_db)
+        page = self.client.get('/slam/new/?finals=1').get_data(as_text=True)
+        self.assertIn('value="%s"' % slam_store.finals_name(2024), page)
+        self.assertIn('Τα Finals στήνονται από την 1η Νοεμβρίου ως το τέλος Ιανουαρίου.', page)
+        self.assertTrue(re.search(r'<input checked[^>]*name="demo"', page))
+        response = self.client.post('/slam/new/', data=data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(slam_store.all_slams(), [])
     # In the run-up the Race is still on: the real Finals wait for it, their demo doesn't.
     with self.on_day(date(2024, 11, 10)):
       demo_db = self.make_finals(4, demo=True)

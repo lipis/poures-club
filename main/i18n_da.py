@@ -1370,7 +1370,6 @@ DA = {
   'φιναλίστ': 'finalist',
   'Χωρίς πρωταθλητή': 'Ingen mester',
   'Κανένα Slam δεν έχει τελειώσει ακόμα. Ο πρώτος πρωταθλητής θα γραφτεί εδώ.': 'Ingen Slam er slut endnu. Den første mester kommer her.',
-  'Μόνο οι admin το βλέπουν': 'Kun admins ser dette',
   'Υπάρχει ένα demo Slam. Δεν φαίνεται πουθενά στο site: μόνο με το link του.': 'Der er en demo-Slam. Den vises ingen steder på sitet: kun via linket.',
   'Θες να το δοκιμάσεις πρώτα; Φτιάξε ένα demo Slam: δεν ειδοποιεί κανέναν, δεν φαίνεται πουθενά και δεν αγγίζει αγώνες, Elo ή λεφτά.': 'Vil du prøve det først? Lav en demo-Slam: den giver ingen besked, vises ingen steder og rører hverken kampe, Elo eller penge.',
   'Νέο demo': 'Ny demo',

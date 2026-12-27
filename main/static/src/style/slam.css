@@ -2848,10 +2848,6 @@ a.gt-player:focus {
 }
 
 /* The form ------------------------------------------------------------------------ */
-.slam-form-note {
-  color: var(--ui-muted);
-}
-
 .slam-form-formats {
   margin-top: 8px;
   padding-left: 18px;
@@ -2911,6 +2907,11 @@ a.gt-player:focus {
   .help-block {
     margin-bottom: 0;
   }
+}
+
+/* A demo tells nobody anything, so the line about who hears of it goes. */
+.slam-form:has(input[name='demo']:checked) .slam-form-told {
+  display: none;
 }
 
 .slam-switch {

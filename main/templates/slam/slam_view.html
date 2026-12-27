@@ -1070,7 +1070,7 @@
         # endif
         <div class="slam-manage-actions">
           <a class="btn btn-default" href="{{url_for('slam_update', ref=slam_db.ref)}}"><span class="bi bi-pencil"></span> {{_('Αλλαγή')}}</a>
-          # if slam_db.status == 'open' or current_user.admin
+          # if can_delete
             {{action('slam_delete', _('Σβήσιμο'), 'trash3', 'link slam-delete', confirm=_('Σίγουρα θες να σβηστεί αυτό το Slam; Δεν γυρίζει πίσω.'))}}
           # endif
         </div>
