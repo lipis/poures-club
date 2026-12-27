@@ -116,8 +116,8 @@ class UserUpdateForm(flask_wtf.FlaskForm):
     'Phone (WhatsApp)',
     [
       wtforms.validators.Optional(),
-      wtforms.validators.Regexp(
-        util._phone_re, message='Digits with an optional +, e.g. +3069xxxxxxxx.'
+      util.phone_validator(
+        'Not a phone number. Outside Greece it needs its country code, e.g. +44…'
       ),
     ],
     filters=[util.phone_filter],

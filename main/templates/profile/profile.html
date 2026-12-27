@@ -22,7 +22,7 @@
           # endif
         </p>
       </div>
-      {{forms.input_field(form.phone, type='tel', autocomplete='tel', inputmode='tel')}}
+      {{forms.input_field(form.phone, value=form.phone.data|phone, type='tel', autocomplete='tel', inputmode='tel')}}
     </div>
     {{forms.text_field(form.username, autocomplete='off', autocapitalize='none', spellcheck='false', prefix=request.host + '/', **{'data-preview-input': 'username'})}}
     <div class="account-pair">
