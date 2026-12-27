@@ -380,8 +380,8 @@ def admin_cron_slam():
 @app.route('/admin/cron/match-photos/')
 @auth.cron_required
 def admin_cron_match_photos():
-  """Every day at 13:00: the two players of a match that was logged yesterday and has no
-  photo yet hear about it (match_photos.py)."""
+  """Every day at 13:00: whoever played in a match that was logged yesterday and has added
+  no photo of it hears about it (match_photos.py)."""
   import push
 
   line = 'cron.match-photos sent=%d' % push.photos_missing()

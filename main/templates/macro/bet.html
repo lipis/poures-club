@@ -143,7 +143,7 @@
         <span>{{_('εδώ και {n} μέρες', n=n) if n > 1 else _('από χθες') if n else _('από σήμερα')}}</span>
       </span>
     # endif
-    {{words(shown.players, shown.now.sets, shown.now.winner, shown.now.day)}}
+    {{words(shown.players, shown.now.sets, shown.now.winner, shown.now.day|date_text)}}
   </span>
 # endmacro
 

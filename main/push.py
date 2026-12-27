@@ -385,8 +385,8 @@ def match_logged(match_db, logger_db, user_db, opponent_db):
 
 def photos_missing(today=None):
   """Once a day, after lunch (cron.yaml): whoever played in a match that was logged
-  yesterday and has no photo yet hears about it, in one notification for all their matches
-  (match_photos.py). Returns how many heard."""
+  yesterday and has added no photo hears about it, in one notification for all their
+  matches (match_photos.py). Returns how many heard."""
   import match_photos
   import slam_store
 
@@ -411,8 +411,8 @@ def photos_missing(today=None):
         )
         for match_db in match_dbs
       )
-      title = '📸 %s' % _('Λείπει η φωτογραφία')
-      body = _('{matches}. Αν βγάλατε μία, βάλ’ τη στον αγώνα.', matches=matches)
+      title = '📸 %s' % _('Λείπει η φωτογραφία σου')
+      body = _('{matches}. Αν έχεις μία, βάλ’ τη στον αγώνα.', matches=matches)
       url = flask.url_for('match_view', match_id=match_dbs[0].key.id()) + '#photo'
     sent += bool(send(user_db, title, body, url, tag='match-photo'))
   return sent

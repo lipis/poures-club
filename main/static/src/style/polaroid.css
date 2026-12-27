@@ -1,5 +1,5 @@
 /* The dinner of a bet as a Polaroid (macro/bet.html): big at the end of its page, small
-   on the wall of them all in /bets/. The photo of a match is one too (match-photo.css).
+   on the wall of them all in /bets/. The photos of a match are too (match-photo.css).
    What is written on it is handwriting (macro/polaroid.html). */
 
 .polaroid {
@@ -145,23 +145,28 @@
   a {
     color: inherit;
     text-decoration: none;
-    container-type: inline-size;
-    transition: rotate 0.2s, scale 0.2s;
-    rotate: -1.6deg;
-    &:nth-child(2n) {
-      rotate: 1.4deg;
-    }
-    &:nth-child(3n) {
-      rotate: -0.6deg;
-    }
-    &:nth-child(5n) {
-      rotate: 2deg;
-    }
-    &:hover,
-    &:focus {
-      z-index: 1;
-      rotate: 0deg;
-      scale: 1.03;
-    }
+  }
+}
+
+/* On a wall no two of them hang the same. */
+.bet-album a,
+.match-photos.is-wall .match-photo {
+  container-type: inline-size;
+  transition: rotate 0.2s, scale 0.2s;
+  rotate: -1.6deg;
+  &:nth-child(2n) {
+    rotate: 1.4deg;
+  }
+  &:nth-child(3n) {
+    rotate: -0.6deg;
+  }
+  &:nth-child(5n) {
+    rotate: 2deg;
+  }
+  &:hover,
+  &:focus-within {
+    z-index: 1;
+    rotate: 0deg;
+    scale: 1.03;
   }
 }

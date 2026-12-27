@@ -1,12 +1,12 @@
-## What is written by hand on a Polaroid (polaroid.css): who played, the score and the day.
-## winner: 0, 1 or none.
-# macro words(players, sets, winner, day)
+## What is written by hand on a Polaroid (polaroid.css): who played, the score, and more
+## under it. winner: 0, 1 or none.
+# macro words(players, sets, winner, more)
   <span class="polaroid-words">
     <b>
       <span {{'class=is-winner' if winner == 0}}>{{players[0].nickname}}</span>
       <span class="polaroid-sets">{{sets[0]}}–{{sets[1]}}</span>
       <span {{'class=is-winner' if winner == 1}}>{{players[1].nickname}}</span>
     </b>
-    <span>{{day|date_text}}</span>
+    <span>{{more}}</span>
   </span>
 # endmacro

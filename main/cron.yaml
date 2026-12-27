@@ -10,8 +10,8 @@ cron:
     url: /admin/cron/slam/
     schedule: every day 10:00
     timezone: Europe/Athens
-  # The matches that were logged yesterday and have no photo yet: their two
-  # players hear about it once (match_photos.forgotten).
+  # The matches that were logged yesterday: whoever played in one and has added no
+  # photo of it hears about it once (match_photos.forgotten).
   - description: match-photos
     url: /admin/cron/match-photos/
     schedule: every day 13:00

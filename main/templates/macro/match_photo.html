@@ -1,34 +1,56 @@
-## The photo of a match (match_photos.py), as a Polaroid.
+## The photos of a match (match_photos.py), as Polaroids.
 # import 'macro/google_photos.html' as google with context
 # from 'macro/polaroid.html' import words with context
 
-## Without a photo it's a dark one.
-# macro polaroid(match_db, photo=none)
+## With the score by hand. more: what is written under it.
+# macro score(match_db, more)
   # set sets = (match_db.player1_sets, match_db.player2_sets)
-  <span class="polaroid {{'is-big' if photo}}" {% if photo %}style="--shape: {{'%.3f' % (photo.width / photo.height)}}"{% endif %}>
-    # if photo
-      <img class="polaroid-picture" src="{{match_photo_url(photo)}}" width="{{photo.width}}" height="{{photo.height}}" alt="{{_('Η φωτογραφία του αγώνα')}}">
-    # else
-      <span class="polaroid-picture is-dark"><i class="bi bi-camera" aria-hidden="true"></i></span>
-    # endif
-    {{words((member(match_db.player1_key), member(match_db.player2_key)), sets, 0 if sets[0] != sets[1], match_db.date)}}
-  </span>
+  {{words((member(match_db.player1_key), member(match_db.player2_key)), sets, 0 if sets[0] != sets[1], more)}}
 # endmacro
 
-## The place of a photo that is missing, for those who can add it. From the homepage it
-## takes them to the match's page, where the photo will be.
+## One of them. It opens as big as it is. alone: the only one there is.
+# macro polaroid(match_db, photo, alone)
+  # set name = member(photo.user_key).nickname
+  # set seat = _('από το γήπεδο') if match_photos.played(match_db, photo.user_key) else _('από την εξέδρα')
+  <a href="{{match_photo_url(photo)}}" target="_blank" rel="noopener" hx-boost="false" title="{{_('Άνοιγμα σε πλήρες μέγεθος')}}">
+    <span class="polaroid {{'is-big' if alone}}" {% if alone %}style="--shape: {{'%.3f' % (photo.width / photo.height)}}"{% endif %}>
+      <img class="polaroid-picture" src="{{match_photo_url(photo, 'full' if alone else 'thumb')}}" width="{{photo.width}}" height="{{photo.height}}" alt="{{_('Φωτογραφία του αγώνα')}}">
+      # if alone
+        {{score(match_db, name ~ ', ' ~ seat)}}
+      # else
+        <span class="polaroid-words"><b>{{name}}</b> <span>{{seat}}</span></span>
+      # endif
+    </span>
+  </a>
+# endmacro
+
+# macro delete(photo, look, label='')
+  <form method="POST" action="{{url_for('match_photo_delete', match_id=photo.match_key.id(), version=photo.version)}}">
+    {{google_photos_form().csrf_token}}
+    <button type="submit" class="btn {{look}} btn-sm btn-confirm" title="{{_('Διαγραφή')}}" data-message="{{_('Να διαγραφεί η φωτογραφία;')}}" data-yes="{{_('Διαγραφή')}}"><span class="bi bi-trash3"></span> {{label}}</button>
+  </form>
+# endmacro
+
+## The place of a player's own, while it is missing. From the homepage it takes them to the
+## match's page, where the photo will be.
 # macro missing(match_db, on_page=false)
   # set match_id = match_db.key.id()
   # set match_url = url_for('match_view', match_id=match_id)
+  # set dark
+    <span class="polaroid">
+      <span class="polaroid-picture is-dark"><i class="bi bi-camera" aria-hidden="true"></i></span>
+      {{score(match_db, match_db.date|date_text)}}
+    </span>
+  # endset
   <div class="match-photo-missing" id="photo">
     # if on_page
-      {{polaroid(match_db)}}
+      {{dark}}
     # else
-      <a href="{{match_url}}">{{polaroid(match_db)}}</a>
+      <a href="{{match_url}}">{{dark}}</a>
     # endif
     <div>
-      <h2>{{_('Λείπει η φωτογραφία')}}</h2>
-      <p>{{_('Μία μόνο, και τη βλέπουν όλοι.')}}</p>
+      <h2>{{_('Λείπει η φωτογραφία σου')}}</h2>
+      <p>{{_('Μία ο καθένας, και τις βλέπουν όλοι.')}}</p>
       {{google.button('match/%d' % match_id, _('Βάλ’ την τώρα'), back=match_url)}}
     </div>
   </div>
@@ -36,22 +58,35 @@
 
 ## On the match's page, at the end of the scoreboard.
 # macro on_page(match_db)
-  # set photo = match_photos.of(match_db)
-  # set may_add = match_photos.may_add(match_db, current_user.user_db)
-  # if photo
-    <div class="match-photo" id="photo">
-      {{polaroid(match_db, photo)}}
-      # if may_add
-        <div class="match-photo-change">
-          {{google.button('match/%d' % match_db.key.id(), _('Άλλαξε φωτογραφία'), look='btn-default')}}
-          <form method="POST" action="{{url_for('match_photo_delete', match_id=match_db.key.id())}}">
-            {{google_photos_form().csrf_token}}
-            <button type="submit" class="btn btn-link btn-sm btn-confirm" data-message="{{_('Να διαγραφεί η φωτογραφία;')}}" data-yes="{{_('Διαγραφή')}}"><span class="bi bi-trash3"></span> {{_('Διαγραφή')}}</button>
-          </form>
+  # set photos = match_photos.of(match_db)
+  # set me_db = current_user.user_db
+  # set mine = match_photos.by(match_db, me_db.key) if me_db
+  # set where = 'match/%d' % match_db.key.id()
+  # if photos
+    <div class="match-photos {{'is-wall' if photos|length > 1}}">
+      # for photo in photos
+        <div class="match-photo">
+          {{polaroid(match_db, photo, alone=photos|length == 1)}}
+          # if photo != mine and match_photos.may_delete(photo, me_db)
+            {{delete(photo, 'btn-default')}}
+          # endif
         </div>
-      # endif
+      # endfor
     </div>
-  # elif may_add and config.CONFIG_DB.has_google
-    {{missing(match_db, on_page=true)}}
+  # endif
+  # if mine
+    <div class="match-photo-mine" id="photo">
+      {{google.button(where, _('Άλλαξε τη δική σου'), look='btn-default')}}
+      {{delete(mine, 'btn-link', _('Διαγραφή'))}}
+    </div>
+  # elif match_photos.may_add(match_db, me_db) and config.CONFIG_DB.has_google
+    # if match_photos.played(match_db, me_db.key)
+      {{missing(match_db, on_page=true)}}
+    # else
+      <div class="match-photo-mine">
+        <span>{{_('Ήσουν εκεί;')}}</span>
+        {{google.button(where, _('Βάλε μία φωτογραφία'), look='btn-default')}}
+      </div>
+    # endif
   # endif
 # endmacro

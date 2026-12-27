@@ -1,26 +1,61 @@
-/* The photo of a match (macro/match_photo.html): a Polaroid (polaroid.css) lying on the
-   court of its scoreboard, and a dark one where it is missing. */
+/* The photos of a match (macro/match_photo.html): Polaroids (polaroid.css) lying on the
+   court of its scoreboard, and a dark one for a player who hasn't added theirs. */
 
-.match-photo {
+.match-photos {
   display: grid;
-  gap: 22px;
   margin: 40px -8px 6px;
   container-type: inline-size;
   justify-items: center;
-  scroll-margin-top: 100px;
-  /* Back from Google, the Polaroid over the button is in view too. */
-  .google-photos {
-    scroll-margin-top: 78vh;
+  /* More than one: a wall of them, two next to each other, and three once they are many. */
+  &.is-wall {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 22px 4%;
+    margin: 28px 0 8px;
+    .match-photo {
+      width: 47%;
+    }
+    @media (--tablet-up) {
+      &:has(.match-photo:nth-child(5)) .match-photo {
+        width: 30%;
+      }
+    }
   }
 }
-.match-photo-change {
+.match-photo {
+  position: relative;
+  > a {
+    color: inherit;
+    text-decoration: none;
+  }
+  /* An admin takes any of them down. */
+  > form {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    margin: 0;
+  }
+}
+
+/* Under them, for whoever has one there or was there to take one. */
+.match-photo-mine {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 4px 8px;
+  gap: 6px 10px;
+  margin: 24px 0 6px;
+  scroll-margin-top: 78vh;
+  span {
+    font-weight: 600;
+  }
   form {
     margin: 0;
+  }
+  /* Back from Google, the Polaroid over the button is in view too. */
+  .google-photos {
+    scroll-margin-top: 78vh;
   }
 }
 
@@ -61,18 +96,30 @@
   padding: 16px clamp(16px, 4.4vw, 20px) 20px;
 }
 
-/* Next to the score, in the lists. */
-.match-photo-small {
-  width: 48px;
-  height: 52px;
+/* Under the score, in the lists: up to three of them, like a hand of cards. */
+.match-photos-small {
+  --turn: -4deg;
+  display: flex;
+  justify-content: center;
   margin: 7px 0 -3px;
-  padding: 4px 4px 10px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--oc-yellow-0) 18%, var(--oc-white));
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--oc-black) 28%, transparent), 0 4px 8px -2px color-mix(in srgb, var(--oc-black) 34%, transparent);
-  object-fit: cover;
-  rotate: -4deg;
   .match-card:nth-of-type(2n) & {
-    rotate: 3deg;
+    --turn: 3deg;
+  }
+  img {
+    width: 48px;
+    height: 52px;
+    padding: 4px 4px 10px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--oc-yellow-0) 18%, var(--oc-white));
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--oc-black) 28%, transparent), 0 4px 8px -2px color-mix(in srgb, var(--oc-black) 34%, transparent);
+    object-fit: cover;
+    rotate: var(--turn);
+    + img {
+      margin-left: -26px;
+      rotate: calc(var(--turn) + 8deg);
+      + img {
+        rotate: calc(var(--turn) + 16deg);
+      }
+    }
   }
 }
