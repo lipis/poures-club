@@ -4970,6 +4970,38 @@ class AppTest(unittest.TestCase):
       user_db.clubs = ['agents']
       user_db.put()
 
+  def test_agents_rule_book_is_for_its_members(self):
+    def page():
+      return self.client.get('/clubs/agents/').get_data(as_text=True)
+
+    def assert_hidden():
+      html = page()
+      self.assertNotIn('rulebook', html)
+      self.assertNotIn('id="rules"', html)
+      self.assertNotIn('Πληρώνεις. Αλλιώς', html)
+      self.assertNotIn('Εσύ δίνεις τις εντολές', html)
+
+    self.join_agents(self.alice)
+    # Not for visitors, for members of other clubs, or for an admin outside it.
+    assert_hidden()
+    self.login(self.bob)
+    assert_hidden()
+    self.bob.admin = True
+    self.bob.put()
+    self.login(self.bob)
+    assert_hidden()
+    self.login(self.alice)
+    html = page()
+    self.assertIn('rulebook.txt', html)
+    # Paying comes first.
+    first = html.split('id="rules"')[1].split('<li')[1]
+    self.assertIn('Πληρώνεις. Αλλιώς', first)
+    # Leaving the club closes the book.
+    self.alice.clubs = ['poker']
+    self.alice.put()
+    self.login(self.alice)
+    assert_hidden()
+
   def test_agents_page_has_its_second_name_and_its_mentor(self):
     import clubs
 
