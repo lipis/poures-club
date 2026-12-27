@@ -147,9 +147,9 @@
     <div class="col-xs-12">
       <header class="duo-hero">
         <div class="duo-hero-text">
-          <div class="history-kicker">{{_('Δύο μεγάλες μέρες')}}</div>
+          <div class="history-kicker">{{page.motto.kicker if page.motto else _('Δύο μεγάλες μέρες')}}</div>
           <h1><a href="{{url_for('player_profile', username=rider.username)}}">{{rider.name}}</a></h1>
-          <p>{{_('Μία με τα πόδια και μία στη σέλα. Οι υπόλοιπες είναι από κάτω, όλες μαζί.')}}</p>
+          <p class="{{'is-motto' if page.motto}}">{{page.motto.text if page.motto else _('Μία με τα πόδια και μία στη σέλα. Οι υπόλοιπες είναι από κάτω, όλες μαζί.')}}</p>
         </div>
         # if photo_version
           <img src="{{url_for('duo_photo', version=photo_version)}}" alt="{{rider.name}}">
@@ -194,6 +194,37 @@
               {{_('Ανάμεσα στις δύο μέρες πέρασαν {n} μέρες.', n=(ride.day - run.day).days|abs|num)}}
             # endif
           </p>
+        </section>
+      # endif
+
+      # if page.other
+        <section class="duo-other" data-duo-other>
+          # set said = page.other
+          <div class="history-kicker">{{said.kicker}}</div>
+          <div class="duo-talk">
+            # if maker
+              <img src="{{maker.avatar_url_size(96)}}" alt="{{maker.nickname or maker.name}}" width="56" height="56">
+            # endif
+            <h2>{{said.before}} <del>{{said.word}}<svg viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M2 21 C30 12 62 17 96 13 C132 9 166 14 198 8 L193 14 L199 17 L190 20 L196 25 C160 24 128 29 94 27 C62 26 34 33 5 30 L10 26 L1 25 Z"/></svg></del>{{said.after}}</h2>
+          </div>
+          <div class="duo-talk is-reply">
+            <img src="{{rider.avatar_url_size(96)}}" alt="{{rider.name}}" width="56" height="56">
+            <div>
+              <p>{{said.reply}}</p>
+              <p class="duo-saying">{{said.text}}</p>
+            </div>
+          </div>
+          <ol>
+            # for name, text in page.other.steps
+              <li><b>{{name}}</b> {{text}}</li>
+            # endfor
+          </ol>
+          ## It shows once site/duo.ts can paint on it.
+          <div class="duo-canvas" data-duo-canvas hidden>
+            <canvas aria-hidden="true"></canvas>
+            <p>{{said.empty}}<span class="duo-cursor" aria-hidden="true"></span></p>
+            <button type="button" class="run-play" data-duo-clear hidden><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> <span>{{_('Ξανά απ’ την αρχή')}}</span></button>
+          </div>
         </section>
       # endif
 

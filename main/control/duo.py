@@ -44,7 +44,7 @@ REST = 'duo'
 ROWS = 1000
 # Goes up with every change to what duo.clean() makes of a file. Until the file
 # comes again, the page has only what the records say.
-EDITION = 2
+EDITION = 3
 PHOTO = 'duo-photo'  # the model.RunPicture with their photo
 PICTURE = 1  # goes up when the picture of the page changes
 
@@ -109,6 +109,7 @@ def page_data(rider_db):
   runs, rides = (data['runs'], data['rides']) if data else ([], [])
   records, total = duo.records_of(rider_db.garmin)
   run, ride = duo.two_days(records, runs, rides, data and data['stages'])
+  words = lambda name: duo.said_in(data[name], i18n.get_lang()) if data and data[name] else None
   page = {
     'run': run,
     'ride': ride,
@@ -118,10 +119,12 @@ def page_data(rider_db):
     'met': data['met'] if data and run and ride and ride['stage'] else None,
     'file': None,
     'way': None,
+    'other': words('other'),
+    'motto': words('motto'),
   }
   if data and data['story']:
     story = data['story']
-    page['story'] = story | {'words': story['el' if i18n.get_lang() == 'el' else 'en']}
+    page['story'] = story | {'words': duo.said_in(story['words'], i18n.get_lang())}
     page['way'] = duo.way_to(runs, data['stages'])
   if data:
     until = my_runs.date.fromisoformat(data['until'])
@@ -188,6 +191,7 @@ def duo_page(rider_db):
       photo_version=photo_db.version if photo_db else None,
       form=DuoForm() if duo.can_add(viewer()) else None,
       log=my_runs,
+      maker=model.User.get_by('username', my_runs.OWNER) if page['other'] else None,
       garmin=garmin_club,
       page=page,
     )
