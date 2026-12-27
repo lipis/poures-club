@@ -123,7 +123,8 @@
       # else
         <b>{{_('{a} και {b} σετ', a=shown.now.left[0], b=shown.now.left[1])}}</b>
       # endif
-      <span>{{stage_text(shown)}}</span>
+      # set asking = bets.asking(shown, me_db)
+      <span>{{_('{name} θέλει να έρθει στο δείπνο', name=asking[0].user.nickname or asking[0].user.name) if asking else stage_text(shown)}}</span>
     </span>
   </a>
 # endmacro

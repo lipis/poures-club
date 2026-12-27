@@ -230,9 +230,16 @@ def to_do(shown, user_db):
     return None
   if shown.stage == 'open' and shown.turn.key == user_db.key:
     return 'answer'
-  if runs_dinner(shown, user_db) and any(guest.answer == ASKED for guest in shown.guests):
+  if asking(shown, user_db):
     return 'guests'
   return 'set' if shown.stage == 'agreed' and can_set(user_db) else None
+
+
+def asking(shown, user_db):
+  """The guests that wait for a yes or a no from them."""
+  if not runs_dinner(shown, user_db):
+    return []
+  return [guest for guest in shown.guests if guest.answer == ASKED]
 
 
 def mine(all_bets, user_db):

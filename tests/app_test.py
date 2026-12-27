@@ -10743,7 +10743,9 @@ class AppTest(unittest.TestCase):
     page = self.bet_page_at(self.alice, url)
     self.assertEqual(page.count(wants), 2)
     self.assertIn('Τραπέζι για δύο', page)
-    self.assertLess(self.page('/').index('Περιμένουν εσένα'), self.page('/').index(url))
+    home = self.page('/')
+    self.assertLess(home.index('Περιμένουν εσένα'), home.index(url))
+    self.assertIn('%s θέλει να έρθει στο δείπνο' % self.carol.name, home)
 
     # Either of the two answers: the winner says yes to one, the loser no to the other.
     self.heard.clear()
