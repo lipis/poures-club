@@ -63,6 +63,12 @@ def first_bell(year):
   return day + timedelta(days=7 - day.weekday() if day.weekday() > 4 else 0)
 
 
+def next_bell(today):
+  """The next time they open, which may be today."""
+  bell = first_bell(today.year)
+  return bell if today <= bell else first_bell(today.year + 1)
+
+
 ###############################################################################
 # The numbers of a life
 ###############################################################################
@@ -207,8 +213,8 @@ class Life:
 
   @property
   def starts_soon(self):
-    """Within a year."""
-    return bool(self.school) and self.school.day <= panta_rhei.anniversary(self.today, 1)
+    """It is the very next time the schools open."""
+    return bool(self.school) and self.school.day == next_bell(self.today)
 
   def passed(self):
     """The latest first."""

@@ -16530,8 +16530,8 @@ class AppTest(unittest.TestCase):
 
     self.start_family()
     today = slam_store.today()
-    # The next time the schools open, and the one after it.
-    year = today.year + (today > family_clock.first_bell(today.year))
+    # One starts the next time the schools open, the other three years after it.
+    year = family_clock.next_bell(today).year
     for nickname, born in (('Soon', year - 6), ('Later', year - 9)):
       data = {'nickname': nickname, 'relation': 'niece', 'birthday': '%d-03-05' % born}
       self.client.post('/family/', data=data)

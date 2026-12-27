@@ -108,6 +108,10 @@ class FamilyClockTest(unittest.TestCase):
     for year, day in ((2026, 11), (2027, 13), (2033, 12)):
       self.assertEqual(family_clock.first_bell(year), date(year, 9, day))
       self.assertLess(family_clock.first_bell(year).weekday(), 5)
+    # On the day itself they are still to open, and from the next one it is a year.
+    for day, bell in ((11, (2026, 11)), (12, (2027, 13))):
+      found = family_clock.next_bell(date(2026, 9, day))
+      self.assertEqual((found.year, found.day), bell)
 
   def test_the_first_day_of_school(self):
     # Whoever is born in the same year starts on the same day, however old.
