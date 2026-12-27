@@ -191,7 +191,7 @@ def draw_story(rider_db, data, photo):
     hills=[data['heights'][str(row['run']['id'])] for row in mountains],
     hills_line=_('{n} μέτρα ανηφόρα με τα πόδια', n=number(sum(run['up'] for run in runs))),
     brand=brand(),
-    link=story_address(flask.url_for('road_page')),
+    link=story_address('/' + words_of('road')),
   )
 
 
@@ -230,7 +230,7 @@ def draw_journey(rider_db, data, journey, photo):
     photo=photo,
     founder=rider_db.founder,
     brand=brand(),
-    link=story_address(flask.url_for('road_page')),
+    link=story_address('/' + words_of('road')),
   )
 
 

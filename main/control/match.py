@@ -94,8 +94,7 @@ def match_view(match_id):
     meeting=meeting,
     meetings=len(meetings),
     match_dbs=same_day_dbs,
-    share_url=(config.CANONICAL_ROOT if config.PRODUCTION else flask.request.url_root.rstrip('/'))
-    + flask.request.path,
+    share_url=util.site_root() + flask.request.path,
     story_url=story_url(match_db, version),
     story_download=story_url(match_db, version, download=1),
     story_file=story_file(player1_db, player2_db),

@@ -3,8 +3,8 @@
 // sheet leaves it as it was.
 import {on} from '../common/dom';
 import {visit} from '../common/nav';
+import {send} from '../common/send';
 
-const COPIED_MS = 1600;
 let busy = false;
 
 const save = async (form: HTMLFormElement, open: boolean): Promise<boolean> => {
@@ -23,29 +23,6 @@ const save = async (form: HTMLFormElement, open: boolean): Promise<boolean> => {
 };
 
 const again = (): Promise<void> => visit(window.location.pathname);
-
-// Whether it went out. The browser wants the share sheet right at the tap, so
-// this can't wait for the page to open first.
-const send = async (button: HTMLElement): Promise<boolean> => {
-  const url = window.location.origin + window.location.pathname;
-  if (navigator.share) {
-    try {
-      await navigator.share({title: document.title, url});
-      return true;
-    } catch (error) {
-      if ((error as Error).name === 'AbortError') return false;
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(url);
-  } catch {
-    return false;
-  }
-  const label = button.querySelector('span:last-child');
-  if (label) label.textContent = button.dataset.copied || '';
-  await new Promise((done) => window.setTimeout(done, COPIED_MS));
-  return true;
-};
 
 const once = async (run: () => Promise<void>): Promise<void> => {
   if (busy) return;
@@ -81,8 +58,11 @@ export const initSecretPages = (): void => {
     if (!form) return;
     void once(async () => {
       const wasOpen = 'open' in form.dataset;
+      // The browser wants the share sheet right at the tap, so that can't wait for
+      // the page to open first.
       const opening = wasOpen ? Promise.resolve(true) : save(form, true);
-      const sent = await send(button);
+      const {origin, pathname} = window.location;
+      const sent = await send(button, origin + pathname);
       const opened = await opening;
       // Changed their mind, or the signal was lost for a moment.
       if (!wasOpen && !sent) await save(form, false);

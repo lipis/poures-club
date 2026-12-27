@@ -84,6 +84,13 @@ def get_next_url(next_url=''):
   return is_trusted_url(flask.request.referrer)
 
 
+def site_root():
+  """What goes in front of a path in an address that leaves the site."""
+  if config.PRODUCTION:
+    return config.CANONICAL_ROOT
+  return flask.request.url_root.rstrip('/')
+
+
 ###############################################################################
 # Model manipulations
 ###############################################################################

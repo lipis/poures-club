@@ -1,9 +1,15 @@
 """The addresses of the personal pages (secret_pages.py), who gets in, the tap that opens
-or closes one, and the form that gives it another address. In the code they are under
-/@<key>/; here that becomes their words in every url_for(), and their words become that
-in every request."""
+or closes one, the link that an admin sends, and the form that gives a page another
+address. In the code they are under /@<key>/; here that becomes their words in every
+url_for(), and their words become that in every request.
+
+The link to a closed page has a seal behind the words. Whoever comes with one gets it in
+all the addresses of the page too, its pictures and what a chat reads of it, so nobody has
+to be remembered. It opens what the admin had in front of them and what is under it in the
+code, only to look at. Whoever may be there anyway is sent to the address without it."""
 
 import functools
+import hmac
 
 import flask
 import flask_wtf
@@ -48,17 +54,41 @@ def page_title(key):
   return words_of(key).replace('-', ' ').capitalize()
 
 
+def key_in(address):
+  """The key of the page that an address in the code is a part of, or None."""
+  key = address[len(INNER) :].partition('/')[0] if address.startswith(INNER) else None
+  return key if key in secret_pages.PAGES else None
+
+
+# The parts of a page that some more people see, also while it is closed: {how their
+# addresses start in the code: whether somebody does}. See control/band.py.
+ALSO = {}
+
+
+def sealed_words(part):
+  """What the address of a link starts with that opens a part of a page, or all of it:
+  /@road/ is all of that one."""
+  return secret_pages.sealed(config.SECRET_KEY, part, words_of(key_in(part)))
+
+
 def page_at(path):
-  """(key, the rest of the path) of a path like /sleepy-potato/..., or (None, '')."""
+  """(key, the part that its seal opens or '', the rest of the path) of a path like
+  /sleepy-potato/..., or (None, '', '')."""
   first, slash, rest = path.lstrip('/').partition('/')
+  first, rest = first.lower(), rest.lstrip('/')
   # Without its last slash the address is sent to the one that has it, as always. The
   # rest of the site doesn't have to ask the datastore.
   if slash and '-' in first and first not in site_words():
     ndb.get_multi([ndb.Key(model.SecretPage, key) for key in secret_pages.PAGES])  # in one go
     for key in secret_pages.PAGES:
-      if words_of(key) == first.lower():
-        return key, rest.lstrip('/')
-  return None, ''
+      words, whole = words_of(key), '%s%s/' % (INNER, key)
+      if first == words:
+        return key, '', rest
+      if first.startswith(words + '-'):
+        for part in (whole, *(part for part in ALSO if part.startswith(whole))):
+          if hmac.compare_digest(first.encode(), sealed_words(part).encode()):
+            return key, part, rest
+  return None, '', ''
 
 
 real_adapter = app.create_url_adapter
@@ -68,10 +98,15 @@ real_url_for = app.url_for
 def create_url_adapter(request):
   adapter = real_adapter(request)
   if request is not None:
-    key, rest = page_at(request.path)
+    key, request.sealed_part, rest = page_at(request.path)
     if key:
       adapter.path_info = '%s%s/%s' % (INNER, key, rest)
   return adapter
+
+
+def sealed_part():
+  """What the link opens that this request came with, '' without a seal."""
+  return flask.request.sealed_part if flask.has_request_context() else ''
 
 
 def url_for(endpoint, **values):
@@ -80,7 +115,9 @@ def url_for(endpoint, **values):
   key, slash, rest = rest.partition('/')
   # In the path, not in the ?next= of another page.
   if inner and key in secret_pages.PAGES and '?' not in before:
-    return '%s/%s%s%s' % (before, words_of(key), slash, rest)
+    part = sealed_part()
+    words = sealed_words(part) if part and key_in(part) == key else words_of(key)
+    return '%s/%s%s%s' % (before, words, slash, rest)
   return url
 
 
@@ -89,11 +126,15 @@ app.url_for = url_for
 app.jinja_env.globals['url_for'] = url_for
 
 
+def rule_of(endpoint):
+  """The address of an endpoint as it is in the code, '' for none."""
+  rule = next(app.url_map.iter_rules(endpoint), None) if endpoint else None
+  return rule.rule if rule else ''
+
+
 def key_of(endpoint):
   """The key of the page that an endpoint is a part of, or None."""
-  rule = next(app.url_map.iter_rules(endpoint), None) if endpoint else None
-  key = rule.rule[len(INNER) :].partition('/')[0] if rule and rule.rule.startswith(INNER) else None
-  return key if key in secret_pages.PAGES else None
+  return key_in(rule_of(endpoint))
 
 
 def is_open(key):
@@ -101,26 +142,38 @@ def is_open(key):
   return bool(page_db and page_db.open)
 
 
-# The parts of a page that some more people see, also while it is closed: {endpoint:
-# whether they do, of who is looking and what is in the address}. See control/band.py.
-ALSO = {}
-
-
-def may_open(endpoint, user_db, **args):
-  """Whether user_db gets into a page: always, if it isn't one of the secret ones."""
-  key = key_of(endpoint)
+def may_see(address, user_db):
+  """Whether user_db gets into what has this address in the code: always, if it isn't of
+  one of the secret pages."""
+  key = key_in(address)
   if not key or is_open(key) or secret_pages.always_sees(key, user_db):
     return True
-  return endpoint in ALSO and bool(ALSO[endpoint](user_db, **args))
+  return any(address.startswith(part) and sees(user_db) for part, sees in ALSO.items())
+
+
+def may_open(endpoint, user_db):
+  return may_see(rule_of(endpoint), user_db)
+
+
+def opens_here(endpoint):
+  """The same for whoever is looking, also with the link that they came with."""
+  address, part = rule_of(endpoint), sealed_part()
+  return may_see(address, viewer()) or bool(part and address.startswith(part))
 
 
 @app.before_request
 def only_who_may():
   if flask.request.path.startswith(INNER):
     flask.abort(404)
+  endpoint, part = flask.request.endpoint, sealed_part()
   # The rest of the site doesn't have to ask who is looking.
-  endpoint = flask.request.endpoint
-  if key_of(endpoint) and not may_open(endpoint, viewer(), **flask.request.view_args):
+  if not key_of(endpoint):
+    return
+  looks = flask.request.method in ('GET', 'HEAD')
+  if part and looks and may_see(part, viewer()):
+    rest = flask.request.full_path.lstrip('/').partition('/')[2].rstrip('?')
+    return flask.redirect('/%s/%s' % (words_of(key_in(part)), rest))
+  if not (opens_here(endpoint) if looks else may_open(endpoint, viewer())):
     flask.abort(404)
 
 
@@ -163,8 +216,24 @@ def is_closed_page():
   return bool(key) and not is_open(key)
 
 
+def link_to(endpoint, user_db):
+  """The link to a personal page that an admin sends to whoever they want: with a seal
+  while it is closed. Of one about themselves there is none then, because their own Share
+  opens it (macro/secret.html)."""
+  key = key_of(endpoint)
+  if not key or not user_db or not user_db.admin or not may_open(endpoint, user_db):
+    return ''
+  words, part = words_of(key), rule_of(endpoint)
+  if not is_open(key):
+    if secret_pages.is_about(key, user_db):
+      return ''
+    words = sealed_words(part)
+  return '%s/%s/%s' % (util.site_root(), words, part[len('%s%s/' % (INNER, key)) :])
+
+
 app.jinja_env.globals['secret_bar'] = bar
 app.jinja_env.globals['secret_closed'] = is_closed_page
+app.jinja_env.globals['secret_link'] = lambda: link_to(flask.request.endpoint, viewer())
 
 
 @app.route('/profile/page/<any(%s):key>/' % ', '.join(secret_pages.PAGES), methods=['POST'])

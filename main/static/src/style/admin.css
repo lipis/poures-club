@@ -321,6 +321,7 @@
   gap: 16px;
 }
 .hidden-page {
+  position: relative;
   overflow: hidden;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-sm);
@@ -375,8 +376,32 @@
     color: var(--ui-muted);
     font-weight: 400;
   }
-  /* There are many, so a row each: the picture as big as a stamp. */
+  /* Share: only on phones, like the one in the bottom bar (header.css). */
+  > button {
+    display: none;
+  }
+  /* There are many, so a row each: the picture as big as a stamp, and Share under it. */
   @media (--phone) {
+    > button {
+      position: absolute;
+      top: 70px;
+      left: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 96px;
+      height: 40px;
+      border: 1px solid var(--ui-border);
+      border-radius: 8px;
+      background: var(--ui-card);
+      color: var(--oc-gray-8);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    > a:has(+ button) {
+      min-height: 122px;
+    }
     > a {
       display: grid;
       grid-template-columns: 96px minmax(0, 1fr);
