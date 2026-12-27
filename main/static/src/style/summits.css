@@ -467,9 +467,6 @@
       white-space: nowrap;
     }
   }
-  .story-card > .google-photos {
-    margin: 10px 0 14px;
-  }
   .summit-days {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));

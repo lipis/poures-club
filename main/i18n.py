@@ -2199,6 +2199,7 @@ EN = {
   'Οι άλλες φορές': 'The other times',
   'Ποιοι ήταν εκεί': 'Who was there',
   'Πρόσθεσε από το Google Photos': 'Add from Google Photos',
+  'Πρόσθεσε κι άλλες φωτογραφίες': 'Add more photos',
   'Το επόμενο': 'Next',
   'Το προηγούμενο': 'Previous',
   'Φωτογραφία {n}': 'Photo {n}',

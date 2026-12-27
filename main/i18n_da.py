@@ -1937,6 +1937,7 @@ DA = {
   'Οι άλλες φορές': 'De andre gange',
   'Ποιοι ήταν εκεί': 'Hvem var der',
   'Πρόσθεσε από το Google Photos': 'Tilføj fra Google Photos',
+  'Πρόσθεσε κι άλλες φωτογραφίες': 'Tilføj flere billeder',
   'Το επόμενο': 'Næste',
   'Το προηγούμενο': 'Forrige',
   'Φωτογραφία {n}': 'Billede {n}',

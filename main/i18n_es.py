@@ -1937,6 +1937,7 @@ ES = {
   'Οι άλλες φορές': 'Las otras veces',
   'Ποιοι ήταν εκεί': 'Quiénes estuvieron',
   'Πρόσθεσε από το Google Photos': 'Añadir desde Google Photos',
+  'Πρόσθεσε κι άλλες φωτογραφίες': 'Añadir más fotos',
   'Το επόμενο': 'Siguiente',
   'Το προηγούμενο': 'Anterior',
   'Φωτογραφία {n}': 'Foto {n}',

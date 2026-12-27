@@ -15313,6 +15313,7 @@ class AppTest(unittest.TestCase):
     google = GooglePhotos(self)
     for where in (camp, cover):
       self.assertIn('value="%s"' % where, html())
+    self.assertIn('Πρόσθεσε από το Google Photos', html())
     self.assertEqual(google.add(camp).get_json(), {'gone': True})
 
     exif = Image.Exif()
@@ -15339,6 +15340,11 @@ class AppTest(unittest.TestCase):
     self.assertIn('Κάποιες δεν ανέβηκαν', html())  # the one that isn't Google's
     self.assertEqual(google.add(camp).get_json(), {'gone': True})
     self.assertEqual(picking(), [])
+    # For more of them the button is after the last one.
+    self.assertRegex(
+      html().split('data-summit-photo=')[-1],
+      '(?s)value="%s".*Πρόσθεσε κι άλλες φωτογραφίες' % camp,
+    )
     photo_dbs = {db.google_id: db for db in model.SummitPhoto.query()}
     self.assertEqual(set(photo_dbs), {'dated', 'plain'})
     self.assertEqual(photo_dbs['dated'].taken, datetime(2014, 7, 12, 21, 40))
@@ -15703,6 +15709,7 @@ class AppTest(unittest.TestCase):
       self.assertEqual(model.FamilyPhoto.query().count(), 3, again)
     page = self.client.get('/family/').get_data(as_text=True)
     places = [page.index('<h3>%s</h3>' % year) for year in (2024, 2019, 'Ποια χρονιά;')]
+    places.append(page.index('value="family"'))  # and then the button for more
     self.assertEqual(places, sorted(places))
     self.assertIn('13 Ιουλίου 2019', page)
     # The keeper writes the year of the old print; what can't be is left alone.

@@ -76,9 +76,6 @@
         # if years|sum(start=[], attribute=1)|length > 1
           <button type="button" class="btn btn-default" data-summit-play><span class="bi bi-play-fill"></span> {{_('Παίξε την ταινία')}}</button>
         # endif
-        # if me.is_keeper
-          {{google.button('family', _('Πρόσθεσε από το Google Photos'))}}
-        # endif
       </div>
 
       # if years
@@ -155,6 +152,9 @@
         </dialog>
       # elif me.is_keeper
         <p class="muted">{{_('Διάλεξε όσες θέλεις μαζί: κάθε μία πάει μόνη της στη χρονιά της.')}}</p>
+      # endif
+      # if me.is_keeper
+        {{google.button('family', _('Πρόσθεσε κι άλλες φωτογραφίες') if years else _('Πρόσθεσε από το Google Photos'))}}
       # endif
     </section>
   # endif

@@ -150,9 +150,6 @@
       <section class="story-card" id="photos">
         <h2>{{_('Φωτογραφίες')}}</h2>
         <p class="muted">{{_('Τις βλέπουν, τις βάζουν και τις βγάζουν μόνο όσοι ήταν εκεί.') if db.apart else _('Τις βλέπουν, τις βάζουν και τις βγάζουν όσοι έχουν πάει έστω σε ένα summit.')}}</p>
-        # if has_room
-          {{google.button('summit/' ~ row.id, _('Πρόσθεσε από το Google Photos'))}}
-        # endif
         # if photos
           # set count = namespace(n=0)
           # for chapter in story
@@ -211,6 +208,10 @@
               <button type="button" data-viewer="speed" title="{{_('Ταχύτητα')}}" aria-label="{{_('Ταχύτητα')}}">1×</button>
             </div>
           </dialog>
+        # endif
+        ## Last, for whoever got here and has more.
+        # if has_room
+          {{google.button('summit/' ~ row.id, _('Πρόσθεσε κι άλλες φωτογραφίες') if photos else _('Πρόσθεσε από το Google Photos'))}}
         # endif
       </section>
 
