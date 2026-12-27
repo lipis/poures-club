@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/gus_table.html' as table with context
 
 # block head
   <meta name="robots" content="noindex, nofollow">
@@ -7,13 +8,16 @@
 ## Whoever beat Gus Hansen on a night at their place lands here: one of their five
 ## cards goes and any that is free in the deck comes. The one that goes is the last
 ## of the hand, unless they tap another. What the two would make shows under them
-## (site/house.ts).
+## (site/house.ts). First of all it says how they won it.
 # block content
   <div class="poker-night poker-edit">
     <form class="poker-panel house-swap" method="POST" action="." autocomplete="off" hx-swap="innerHTML show:#houses:top" data-house-swap>
       {{form.csrf_token}}
       <span class="poker-kicker"><span class="bi bi-house-door" aria-hidden="true"></span> {{house.name}}{{' · ' ~ night if night}}</span>
       <h1>{{_('Άλλαξε ένα φύλλο')}}</h1>
+      # if gus
+        {{table.recap(gus)}}
+      # endif
       <div class="house-felt">
         <div class="house-hand" role="radiogroup" aria-label="{{_('Φεύγει')}}">
           # for card in house.cards

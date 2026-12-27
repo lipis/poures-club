@@ -9,8 +9,9 @@
 // A member's own year (/2026/mine/, templates/my_year.html) is the same kind
 // of slides, and so is the family's own (/family/tour/, templates/family_tour.html).
 // data-tour-place is the name its place is kept under (none: it always starts
-// from the beginning), data-tour-seen where to say that it was started, and
-// data-tour-pace how many times longer than usual a slide stays.
+// from the beginning), data-tour-seen where to say that it was started,
+// data-tour-pace how many times longer than usual a slide stays, and data-tour-stay
+// on a slide how many seconds that one does: something happens on it.
 import {all} from '../common/dom';
 import {visit} from '../common/nav';
 import {pageSignal} from '../common/page';
@@ -58,6 +59,7 @@ const savePlace = (key = '', id = ''): void => {
 };
 
 const readingTime = (slide: HTMLElement, pace: number): number => {
+  if (slide.dataset.tourStay) return Number(slide.dataset.tourStay) * 1000;
   const words = all('h1, h1 + p', slide)
     .map((part) => part.textContent?.trim().split(/\s+/).length || 0)
     .reduce((sum, some) => sum + some, 0);

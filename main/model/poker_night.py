@@ -80,6 +80,9 @@ class PokerNight(model.Base):
   deal = ndb.JsonProperty()
   players = ndb.JsonProperty(default=[])
   actions = ndb.JsonProperty(default=[])
+  # The one hand against Gus Hansen once it is over, and what everybody shouted
+  # (poker_gus.py).
+  gus = ndb.JsonProperty()
   step = ndb.IntegerProperty(default=0)
 
   by_site = False  # set while the site itself saves it: that is no touch
