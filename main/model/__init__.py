@@ -15,6 +15,8 @@ from .bet import BetDinner
 from .bet import BetImage
 from .slip import Slip
 from .slip import SlipGo
+from .contract import Contract
+from .contract import Period
 from .push_subscription import PushSubscription
 from .slam import Slam
 from .poker_night import PokerNight

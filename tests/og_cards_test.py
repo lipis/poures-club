@@ -6,12 +6,14 @@ import os
 import sys
 from types import SimpleNamespace
 import unittest
+import zipfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main'))
 
 from PIL import Image, ImageChops, ImageDraw
 
 import family_clock
+import flags
 import og_cards
 import og_image
 import summits
@@ -122,6 +124,29 @@ class CardsTest(unittest.TestCase):
     for name, days in (('Al', '1'), (LONG, '12.345')):
       for picture in (None, photo((512, 512))):
         self.opened(og_cards.champ_card(name, 'No. 1', days, 'μέρες στην κορυφή', picture, BRAND))
+
+  def test_the_contract_of_a_team(self):
+    draw = lambda people, name='', signed='': og_cards.contract_card(
+      LONG, 'Συμβόλαιο', LONG, people, name, signed, BRAND
+    )
+    nobody = draw([])
+    for signed in ('', 'Kenji', LONG):
+      alone = draw([(photo(), 'Kenji', 'np')], LONG, signed)
+      self.assertTrue(self.changed(nobody, alone))
+    everybody = [(None if n % 2 else photo(), LONG, 'gb-sct' if n else '') for n in range(9)]
+    for some in (everybody[:2], everybody[:3], everybody[:6]):
+      self.opened(draw(some))
+    # The paper takes six of them.
+    self.assertEqual(draw(everybody), draw(everybody[:6]))
+    # Many roles in one go stay to the left of it.
+    left, _, right, _ = self.changed(
+      nobody, og_cards.contract_card(LONG, LONG * 3, LONG, [], '', '', BRAND)
+    )
+    self.assertTrue(80 <= left < right < 700)
+
+  def test_every_flag_is_there_to_draw(self):
+    with zipfile.ZipFile(os.path.join(og_image.ASSETS, 'flags.zip')) as kept:
+      self.assertEqual(set(kept.namelist()), {key + '.webp' for key, _ in flags.WORLD})
 
 
 if __name__ == '__main__':

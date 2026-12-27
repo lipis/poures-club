@@ -155,7 +155,7 @@ def admin():
 
   now = datetime.utcnow()
   today = date.today()
-  user_dbs = model.User.query().fetch()
+  user_dbs = [db for db in model.User.query() if not db.outsider]
   active_user_dbs = [db for db in user_dbs if db.active]
   activity_dbs, users = activity_rows(user_dbs)
 
@@ -202,7 +202,7 @@ def admin():
 def admin_make_player(user_id):
   """Prospect -> into Tennis (the ranking), in one click."""
   user_db = model.User.get_by_id(user_id)
-  if not user_db:
+  if not user_db or user_db.outsider:
     flask.abort(404)
   me, now = auth.current_user_db(), datetime.utcnow()
   # Whoever asked to get in hears of the yes; the rest are just put in.
@@ -274,11 +274,7 @@ def admin_notify():
       user_dbs = push.reachable()  # a device that is gone was just deleted
 
   on = {db.key for db in user_dbs}
-  off_dbs = [
-    db
-    for db in model.User.query(model.User.active == True)  # noqa: E712
-    if db.key not in on
-  ]
+  off_dbs = [db for db in model.User.members() if db.key not in on]
   return flask.render_template(
     'admin/admin_notify.html',
     title='Send a notification',

@@ -15,7 +15,7 @@ from main import app
 @auth.login_required
 def birthday_list():
   today = slam_store.today()
-  user_dbs = model.User.query(model.User.active == True).fetch()  # noqa: E712
+  user_dbs = model.User.members()
   coming = birthdays.upcoming(user_dbs, today, days=366, most=None)
   return flask.render_template(
     'birthdays.html',

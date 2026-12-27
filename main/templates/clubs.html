@@ -43,6 +43,14 @@
             </span>
             <span class="bi bi-chevron-right"></span>
           </a>
+          <a href="{{url_for('team_list')}}">
+            <span class="bi bi-people"></span>
+            <span class="clubs-next-text">
+              <b>{{_('Οι ομάδες')}}</b>
+              <small>{{_('Προπονητές, ατζέντηδες, συγγενείς')}}</small>
+            </span>
+            <span class="bi bi-chevron-right"></span>
+          </a>
           # if current_user.id > 0
             <a href="{{url_for('profile')}}#clubs">
               <span class="bi bi-plus-lg"></span>

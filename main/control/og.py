@@ -229,7 +229,7 @@ ELO_LABELS = {'chess': 'Elo σκάκι', 'poker': 'Elo πόκερ'}
 @app.route('/og/player/<username>.png')
 def og_player(username):
   user_db = model.User.get_by('username', username)
-  if not user_db:
+  if not user_db or user_db.outsider:  # theirs is another one: og_outsider()
     flask.abort(404)
   # The Elos first: tennis, then chess and poker when they moved from their
   # starting value (issue 237). Alone, the tennis one is just "Elo".

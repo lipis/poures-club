@@ -42,10 +42,8 @@ export const initListSearch = (): void => {
     }
     if (none) none.hidden = shown > 0;
     if (total) {
-      const {total: count, noun} = total.dataset;
-      total.textContent = words.length
-        ? `${shown} of ${count}`
-        : `${count} ${noun}${count === '1' ? '' : 's'}`;
+      const {total: count, text = ''} = total.dataset;
+      total.textContent = words.length ? `${shown} of ${count}` : text;
     }
   };
   input.addEventListener('input', filter);

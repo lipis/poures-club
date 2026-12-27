@@ -301,7 +301,7 @@
             # endfor
           </ul>
           <p class="poker-hidden-note"><span class="bi bi-eye-slash"></span> {{_('Ποιοι είναι μέσα το βλέπουν μόνο τα μέλη του club.')}}</p>
-          # if not signed_in
+          # if not signed_in and not current_outsider_db()
             <a class="btn btn-default poker-join" href="{{url_for('signin', next=request.path)}}"><span class="bi bi-box-arrow-in-right"></span> {{_('Μπες για να δεις αν είσαι μέσα')}}</a>
           # endif
         # elif members

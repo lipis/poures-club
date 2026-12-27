@@ -944,7 +944,7 @@ def invitable(night_db):
   taken |= set(int(key) for key in night_db.invited or {})
   found = [
     (user_db, clubs.POKER in user_db.club_tags_keys())
-    for user_db in model.User.query(model.User.active == True)  # noqa: E712
+    for user_db in model.User.members()
     if user_db.key.id() not in taken
   ]
   return sorted(found, key=lambda f: (not f[1], (f[0].nickname or f[0].name or '').lower()))

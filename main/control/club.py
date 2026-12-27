@@ -195,7 +195,7 @@ def club_manage(key):
   sending = form.action.data == 'send'
   if not sending and form.validate_on_submit():
     member_db = model.User.get_by_id(form.user_id.data or 0)
-    if not member_db or form.action.data not in ACTIONS:
+    if not member_db or member_db.outsider or form.action.data not in ACTIONS:
       flask.abort(400)
     adds = form.action.data == 'add'
     alone = member_db.key == me.key and not invites.opens(me, key)
@@ -229,7 +229,7 @@ def club_manage(key):
   tennis = key == clubs.TENNIS
   # The captain first, then founders, Prospects last; Tennis goes by the ranking.
   member_dbs = clubs.member_order(
-    model.User.query(model.User.active == True),  # noqa: E712
+    model.User.members(),
     key,
     rank=(lambda db: (not db.is_player, db.rank or config.MAX_PLAYERS)) if tennis else None,
   )
@@ -287,7 +287,7 @@ def club_member_back(key, user_id):
   if key in clubs.BY_INVITATION and not undoes:
     flask.abort(404)  # no other way in without an invitation
   member_db = model.User.get_by_id(user_id)
-  if not member_db or not flask_wtf.FlaskForm().validate_on_submit():
+  if not member_db or member_db.outsider or not flask_wtf.FlaskForm().validate_on_submit():
     flask.abort(400)
   if key not in member_db.club_tags_keys():
     member_db.clubs = clubs.clean(list(member_db.clubs) + [key], owns=member_db.owns)

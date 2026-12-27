@@ -128,7 +128,7 @@ def admin_eggs():
   found = {egg: [] for egg in eggs.EGGS}
   found_pages = {page: [] for page, *_ in pages}
   hunters = []
-  user_dbs = [user_db for user_db in model.User.query() if user_db.active]
+  user_dbs = model.User.members()
   for user_db in user_dbs:
     if not user_db.eggs:
       continue

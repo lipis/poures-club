@@ -27,6 +27,7 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Captain | one per club | run that club: who gets in, its members, its events, a message to everybody |
 | Founder | was there at the start | whatever a captain can, in every club |
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
+| Team | not in the crew: comes from outside and signs a member's contract | only watch, and change their own name, photo and flag |
 
 Sign-in is with Google only. Nobody gets into a club by themselves: one tap on its
 page asks, and its captain hears it on the phone and says yes or no. Whoever asked
@@ -175,6 +176,32 @@ member can host.
   poor one and nobody picks it: a card changes only when they beat Gus Hansen.
 
 The site only counts. The money is on the table, in real life.
+
+## Teams
+
+Any member can have a team behind them, for tennis, running or cycling: a coach, an
+agent, a mechanic, a doctor, the family, or whatever else they type. Nobody in it is
+one of the crew.
+
+1. **Hiring.** The member picks the sport and the role, and gives a name, a country and
+   an email. With no name yet, the place says "Wanted".
+2. **Until they sign** they are on the pages already, with how the talks are going.
+   Members see the name; everybody else only the flag, the role and "Secret talks".
+3. **The contract** has four terms and an address of its own, which the member sends,
+   because the site sends no email. Whoever gets it agrees and signs with Google, from
+   that address or from the sign-in page with the email the member gave. One person can
+   be in many teams.
+4. **They only watch.** They change nothing but what is about themselves: name,
+   nickname, photo and flag. The flag is next to their name everywhere, and only teams
+   have one. With notifications on they hear about their own players, and nobody else.
+5. **The days.** Hired, gone and maybe back again: the member keeps the dates, as many
+   periods as there were and as far back as they go. An admin can too.
+6. **The record** is what the member did in those days: matches and Elo in
+   tennis, best times in the other two. It changes nobody's Elo.
+7. **The board.** After three losses in a row it announces that the coach has its
+   full support. When somebody goes, "We part as friends" stays up for a week.
+
+`/teams/` has them all.
 
 ## The rest
 

@@ -59,7 +59,7 @@ def send_all(slam_key, kind, user_ids, data):
     return
   if user_ids is None:
     if kind == 'short':
-      user_dbs = [u for u in model.User.query(model.User.active == True) if slam_store.is_called(u)]  # noqa: E712
+      user_dbs = [u for u in model.User.members() if slam_store.is_called(u)]
     else:
       user_dbs = [u for u in model.User.players() if u.active]
     user_ids = [user_db.key.id() for user_db in user_dbs]
@@ -87,7 +87,7 @@ def send_one(slam_key, kind, user_id, data):
 def queue_setup(year):
   """Asks the Tennis captain and the admins to set the Poures Finals of a year's Race
   up. Returns how many are asked."""
-  user_dbs = [u for u in model.User.query(model.User.active == True) if slam_store.is_called(u)]  # noqa: E712
+  user_dbs = [u for u in model.User.members() if slam_store.is_called(u)]
   for user_db in user_dbs:
     deferred.defer(send_setup, user_db.key.id(), year)
   return len(user_dbs)
