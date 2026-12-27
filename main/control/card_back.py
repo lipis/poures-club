@@ -1,21 +1,16 @@
-"""The back of a member's deck of cards (card_backs.py): the picture, that browsers keep
-until something on it changes, and the words for what is on it. It is next to their
-photo on their page, where a tap opens the words (macro/card_back.html), and on the felt
-of their place if they have a deck there (macro/poker_house.html).
+"""The back of a member's deck of cards (card_backs.py), as a picture that browsers keep
+until something on it changes. It shows only when they play: Gus Hansen holds two of
+their cards face down (macro/gus_table.html).
 
-Their page is public and has all of it already. Nothing that isn't may get in here."""
+Their own page is public and has all that is on it. Nothing that isn't may get in here."""
 
-from collections import namedtuple
 from datetime import date
 import zlib
 
 import flask
 
-from i18n import gettext as _
 import achievements
-import captains
 import card_backs
-import clubs
 import match_cache
 import model
 
@@ -24,16 +19,11 @@ from .slam import slam_titles
 
 METALS = list(card_backs.METALS)  # first, second and third
 
-# url is where the picture is. titles are [(metal, what it is for)], the best first.
-Deck = namedtuple('Deck', 'user back svg url titles')
-
 
 def _colours():
-  """Everybody's two colours, once for each request."""
-  if 'deck_colours' not in flask.g:
-    keys = model.User.query().order(model.User.created).fetch(keys_only=True)
-    flask.g.deck_colours = card_backs.colours([key.id() for key in keys])
-  return flask.g.deck_colours
+  """Everybody's two colours."""
+  keys = model.User.query().order(model.User.created).fetch(keys_only=True)
+  return card_backs.colours([key.id() for key in keys])
 
 
 def _year_ends():
@@ -47,78 +37,57 @@ def _year_ends():
   return match_cache.cached('year_ends', work_out, extra=this_year)
 
 
-def _titles(user_db):
-  """The Slams they won, and the years they ended first, second or third."""
-  titles = [(METALS[0], slam_db.name) for slam_db in slam_titles(user_db)]
-  for year, players in sorted(_year_ends().items(), reverse=True):
+def _stars(user_db):
+  """For the Slams they won, and the years they ended first, second or third."""
+  stars = [METALS[0] for _slam_db in slam_titles(user_db)]
+  for players in _year_ends().values():
     if user_db.key in players[: len(METALS)]:
-      place = players.index(user_db.key) + 1
-      titles.append((METALS[place - 1], _('No. {place} του {year}', place=place, year=year)))
-  return sorted(titles, key=lambda title: METALS.index(title[0]))
+      stars.append(METALS[players.index(user_db.key)])
+  return sorted(stars, key=METALS.index)
 
 
-def deck_of(user_db):
-  user_id, race, titles = user_db.key.id(), user_db.wc3_race, _titles(user_db)
-  back = card_backs.Back(
+def _back(user_db):
+  user_id, race = user_db.key.id(), user_db.wc3_race
+  return card_backs.Back(
     name=card_backs.spelled(user_db.username),
     colours=_colours()[user_id],
     cut=card_backs.pattern(user_id),
     signs=card_backs.signs(user_db.club_tags_keys(), race and race[0]),
-    stars=[metal for metal, _words in titles],
+    stars=_stars(user_db),
     pearls=len(match_cache.player_matches(user_db.key)) // card_backs.PEARL,
     crown=bool(user_db.owned_clubs),
     potato=user_db.founder,
   )
-  svg = card_backs.draw(back)
-  url = flask.url_for(
-    'card_back', username=user_db.username, v='%x' % zlib.crc32(svg.encode('utf-8'))
-  )
-  return Deck(user_db, back, svg, url, titles)
 
 
-def deck_story(deck, tennis_profile=False):
-  """What is on the card, a line for each kind: [[(its picture, its words)]]. A tennis
-  player's page says nothing of the founders (bit/user_tags.html), so the potato stays
-  unexplained there."""
-  user_db, back = deck.user, deck.back
-  race, pearls = user_db.wc3_race, back.pearls
-  signs = [
-    (race[0], '%s: %s' % (name, race[2])) if race and key == clubs.WARCRAFT else (key, _(name))
-    for key, _icon, name in user_db.club_tags
-  ] or [(back.signs[0], _('Μια απλή τράπουλα, ώσπου να έρθει το πρώτο club'))]
-  crowns = [
-    ('crown', '%s · %s' % (captains.title(key), _(name)))
-    for key, _icon, name in user_db.owned_clubs
-  ]
-  lines = [
-    [('colours', _('Δύο χρώματα που μαζί δεν τα έχει κανείς άλλος'))],
-    signs,
-    deck.titles,
-    [('pearls', _('Πέρλες: {n}, μία για κάθε {m} αγώνες', n=pearls, m=card_backs.PEARL))]
-    if pearls
-    else [],
-    crowns,
-    [('potato', _('Ιδρυτής των Πουρέδων'))] if back.potato and not tennis_profile else [],
-    [('morse', _('Γύρω γύρω κάτι γράφει, σε Μορς'))],
-  ]
-  return [[(card_backs.tile(back, part), words) for part, words in line] for line in lines if line]
+def _address(user_db, svg):
+  version = '%x' % zlib.crc32(svg.encode('utf-8'))
+  return flask.url_for('card_back_picture', username=user_db.username, v=version)
 
 
-app.jinja_env.globals.update(deck_of=deck_of, deck_story=deck_story)
+def card_back_css(user_db):
+  """The back of their cards as a CSS background: its colour until the picture is here."""
+  back = _back(user_db)
+  ground = card_backs.GROUNDS[back.colours[0]][0]
+  address = _address(user_db, card_backs.draw(back))
+  return 'url(%s) center / cover border-box %s' % (address, ground)
+
+
+app.jinja_env.globals.update(card_back_css=card_back_css)
 
 
 @app.route('/deck/<username>.svg')
-def card_back(username):
+def card_back_picture(username):
   user_db = model.User.get_by('username', username)
   if not user_db:
     flask.abort(404)
-  deck = deck_of(user_db)
-  response = flask.make_response(deck.svg)
+  svg = card_backs.draw(_back(user_db))
+  response = flask.make_response(svg)
   response.headers['Content-Type'] = 'image/svg+xml'
   # The address changes together with the drawing, so what is at it can stay for good.
   response.headers['Cache-Control'] = (
     'public, max-age=31536000, immutable'
-    if flask.request.full_path == deck.url
+    if flask.request.full_path == _address(user_db, svg)
     else 'public, max-age=300'
   )
   return response

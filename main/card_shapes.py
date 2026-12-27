@@ -172,22 +172,6 @@ MIDDLE = (
   '<path stroke="currentColor" stroke-width="1.6" d="M-26 0H-7M7 0H26M0-4.5L4.5 0 0 4.5-4.5 0z"/>'
 )
 
-# The parts that aren't a sign or a star, each on its own (card_backs.tile()). The Morse
-# takes how long it is, and its marks.
-PARTS = {
-  'colours': '<path d="M-10 0L0-12 10 0 0 12z"/>',
-  'pearls': (
-    '<g stroke="currentColor"><path stroke-width="1.6" d="M-11 0H11"/><path stroke-width="6"'
-    ' stroke-linecap="round" stroke-dasharray="0 8" d="M-8 0H9"/></g>'
-  ),
-  'crown': '<g transform="translate(0 7)">%s</g>' % CROWN,
-  'potato': POTATO,
-  'morse': (
-    '<path fill="none" stroke="currentColor" stroke-width="4.4" d="M-12 0H12" pathLength="%d"'
-    ' stroke-dasharray="%s"/>'
-  ),
-}
-
 # The letters, on a grid of 4 by 6 and for a thick line, like the numbers on a shirt.
 LETTERS = {
   'a': 'M0 6.75V1L1 0H3L4 1V6.75M0 3.6H4',

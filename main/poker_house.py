@@ -35,11 +35,10 @@ NO_SWAP = 'no-swap'
 NOT_HELD = 'not-held'
 TAKEN = 'taken'
 
-# deck: there is one to play with. cards are in order, and hand is their name; both
-# empty until it is dealt. owns: the cards are its own and not on loan. waiting: the ids
-# of the nights whose swap it hasn't used. number: its place in the table, None without
-# a hand.
-House = namedtuple('House', 'user name rules supplies deck cards hand owns waiting number')
+# cards are in order, and hand is their name; both empty until it is dealt. owns:
+# the cards are its own and not on loan. waiting: the ids of the nights whose swap
+# it hasn't used. number: its place in the table, None without a hand.
+House = namedtuple('House', 'user name rules supplies cards hand owns waiting number')
 
 
 ###############################################################################
@@ -71,7 +70,6 @@ def _view(user_db, house, number=None):
     name=poker_store.own_place(user_db.key),
     rules=house_rules.rules(house),
     supplies=house_rules.supplies(house),
-    deck=bool(house.get('deck')),
     cards=cards,
     hand=poker_hands.name(cards) if cards else '',
     owns=bool(house.get('won')),

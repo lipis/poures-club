@@ -122,8 +122,6 @@ class CardBacksTest(unittest.TestCase):
           used, there = set(re.findall(r'href="#(\w+)"', svg)), re.findall(r' id="(\w+)"', svg)
           self.assertEqual(used - set(there), set())
           self.assertEqual(len(there), len(set(there)))
-    for part in (*card_shapes.SIGNS, *card_backs.METALS, *card_shapes.PARTS):
-      self.assertTrue(ElementTree.fromstring(card_backs.tile(PLAIN, part)).findall('.//path'))
 
   def test_a_username_from_before_the_rules(self):
     self.assertEqual(card_backs.spelled('neo.1'), 'neo.1')

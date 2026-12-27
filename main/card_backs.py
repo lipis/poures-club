@@ -30,7 +30,6 @@ from card_shapes import (
   LETTERS,
   MIDDLE,
   MORSE,
-  PARTS,
   POTATO,
   SIGNS,
   STAR,
@@ -255,25 +254,3 @@ def draw(back):
       '</g></svg>',
     )
   )
-
-
-def tile(back, part):
-  """A part of the card on its own, for the words that say what it stands for: one of
-  SIGNS, METALS or PARTS."""
-  ground, _lines, light = GROUNDS[back.colours[0]]
-  second = SECONDS[back.colours[1]]
-  if part in SIGNS:
-    under, colour, shape = ground, light, SIGNS[part]
-  elif part in METALS:
-    under, colour, shape = ground, METALS[part], STAR
-  elif part in ('pearls', 'potato'):  # they are on the plate
-    under, colour, shape = second, ground, PARTS[part]
-  else:
-    under, colour, shape = ground, second, PARTS[part]
-  if part == 'morse':  # how the name starts
-    start = (morse(back.name) * 4)[:7]
-    shape %= (sum(start), ' '.join(map(str, [*start, 99])))
-  return (
-    '<svg viewBox="-16 -16 32 32" aria-hidden="true"><rect x="-16" y="-16" width="32" height="32" '
-    'rx="7" fill="%s"/><g fill="%s" color="%s">%s</g></svg>'
-  ) % (under, colour, colour, shape)

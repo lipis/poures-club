@@ -2,7 +2,6 @@
 # import 'macro/forms.html' as forms
 # import 'macro/utils.html' as utils
 # from 'macro/bet.html' import bet_button, stage_text with context
-# from 'macro/card_back.html' import card_back
 
 # block content
   <div class="page-header">
@@ -39,7 +38,6 @@
     <div class="player-hero-photo" {% if eggs_on() %}data-photo="{{url_for('photo_tapped', username=user_db.username)}}"{% endif %}>
       <img src="{{user_db.avatar_url_size(512)}}" alt="">
     </div>
-    {{card_back(user_db, tennis)}}
 
     <div class="player-stats">
       # if user_db.nickname and user_db.nickname != user_db.name

@@ -69,10 +69,12 @@
   # endif
 # endmacro
 
-## The table with the two of them at it. After the move (done) everything is face up, and
-## the face of whoever played has something under it: a tap turns it over.
+## The table with the two of them at it, and the deck of whoever plays (card_backs.py).
+## After the move (done) everything is face up, and the face of whoever played has
+## something under it: a tap turns it over.
 # macro felt(gus, done)
-  <div class="gus-felt">
+  # set deck_db = gus.player.user_db
+  <div class="gus-felt" {{('style="--back: %s"' % card_back_css(deck_db))|safe if deck_db}}>
     <div class="gus-seat is-gus">
       {{gus_face()}}
       <p class="gus-name"><b>Gus Hansen</b> {{chips(gus.stacks.his, 'is-gus')}}</p>

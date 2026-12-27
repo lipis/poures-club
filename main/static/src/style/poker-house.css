@@ -39,34 +39,6 @@
       grid-column: 2 / span 2;
     }
   }
-  /* The deck is the sixth: six in a row, or three and three. */
-  &:has(> .house-pile) {
-    grid-template-columns: repeat(6, minmax(0, 132px));
-    @container house-felt (max-width: 569px) {
-      grid-template-columns: repeat(3, minmax(0, 118px));
-      > li:nth-child(n) {
-        grid-column: auto;
-      }
-    }
-  }
-}
-/* A deck, face down: the back of whoever lives there on top of the rest. */
-.house-pile {
-  align-self: center;
-  padding: 0 5px 5px 0;
-  img {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: 6.4% / 4.6%;
-    box-shadow:
-      1px 1px 0 var(--oc-gray-4),
-      2px 2px 0 var(--oc-white),
-      3px 3px 0 var(--oc-gray-4),
-      4px 4px 0 var(--oc-white),
-      5px 5px 0 var(--oc-gray-5),
-      8px 14px 14px -6px var(--oc-gray-9);
-  }
 }
 .house-card {
   --top: 28px;
@@ -194,9 +166,6 @@
 /* The form: the hand stays in sight while the answers are tapped. On a phone it
    is a strip under the header, only the drawings; the words are on the buttons. */
 .house-edit {
-  &:not(:has([name='deck'][value='yes']:checked)) .house-pile {
-    display: none;
-  }
   h1 {
     margin-bottom: 2px;
   }
@@ -244,17 +213,6 @@
     }
     .house-card-rule :is(small, b) {
       display: none;
-    }
-    /* The strip is for the rules: the deck lies above it, next to the name. */
-    .house-pile {
-      position: absolute;
-      right: 0;
-      bottom: calc(100% + 14px);
-      width: 54px;
-    }
-    h1,
-    .house-lead {
-      padding-right: 64px;
     }
   }
 }
