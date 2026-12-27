@@ -53,7 +53,7 @@ def clean(data):
   """An uploaded file, or ValueError. It is {until, goal, runs, others, words}: the
   runs of my_runs.clean(), where `said` is what they wrote about one that day, the
   goal of the marathons in seconds, the other sports as {at, kind, m, s} and the
-  words as {language: {WORDS}}."""
+  words as {language: {WORDS}}. It may have a photo too: control/rafters.py."""
   try:
     found = my_runs.clean(data)
     said = {int(row['id']): str(row['said'])[:120] for row in data['runs'] if row.get('said')}

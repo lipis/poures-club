@@ -2,15 +2,19 @@
 page: only the list in the admin and their own profile (own_pages.py) lead to it.
 Only the two of them get in, for anybody else it isn't there."""
 
+import base64
 import json
+import uuid
 
 import flask
 import flask_wtf
+from google.appengine.ext import ndb
 
 import garmin_club
 import i18n
 import model
 import my_runs
+import photo
 import rafters
 import road
 import slam_store
@@ -25,6 +29,7 @@ from .road import hidden
 
 MOST_BYTES = 8 * 1024 * 1024  # of the file
 FILE = 'rafters'  # the model.RunLog with all of it
+PHOTO = 'rafters-photo'  # the model.RunPicture with the photo that came in it
 # Goes up with every change to what rafters.clean() makes of a file. The page then
 # waits for the file again, with the form there to add it.
 EDITION = 1
@@ -45,6 +50,31 @@ def saved():
   """What rafters.clean() found in the file, or None."""
   file_db = model.RunLog.get_by_id(FILE)
   return file_db.data if file_db and file_db.data['edition'] == EDITION else None
+
+
+def photo_in(data):
+  """The photo of the file, a JPEG in base64, as the page shows it: (data, (width,
+  height)), or None. ValueError if it isn't one."""
+  if not data.get('photo'):
+    return None
+  try:
+    full, _thumb, size = photo.full_and_thumb(base64.b64decode(data['photo'], validate=True))
+  except (TypeError, photo.PhotoError) as error:
+    raise ValueError('Not a photo') from error
+  return full, size
+
+
+@ndb.transactional(xg=True)
+def save(data, found):
+  """A new file in the place of the old one, with its photo or without any."""
+  picture = None
+  if found:
+    full, (width, height) = found
+    picture = {'version': uuid.uuid4().hex, 'width': width, 'height': height}
+    model.RunPicture(id=PHOTO, version=picture['version'], data=full).put()
+  else:
+    ndb.Key(model.RunPicture, PHOTO).delete()
+  model.RunLog(id=FILE, data=data | {'edition': EDITION, 'photo': picture}).put()
 
 
 def run_tip(run):
@@ -71,6 +101,7 @@ def page_data(data):
   after = rafters.since(runs, day)
   return {
     'words': data['words'][i18n.get_lang()],
+    'photo': data.get('photo'),
     'until': my_runs.date.fromisoformat(data['until']),
     'limit': data['goal'],
     'lanes': lanes,
@@ -119,6 +150,18 @@ def rafters_page():
   )
 
 
+@app.route('/3/<version>.jpg')
+def rafters_photo(version):
+  rider_or_404()
+  photo_db = model.RunPicture.get_by_id(PHOTO)
+  if not photo_db or photo_db.version != version:
+    flask.abort(404)
+  response = hidden(flask.Response(photo_db.data, mimetype='image/jpeg'))
+  # Every photo has its own address.
+  response.headers['Cache-Control'] = 'private, max-age=31536000, immutable'
+  return response
+
+
 @app.route('/3/', methods=['POST'])
 def rafters_save():
   rider_or_404()
@@ -131,10 +174,11 @@ def rafters_save():
   try:
     if len(raw) > MOST_BYTES:
       raise ValueError('Too big')
-    data = rafters.clean(json.loads(raw))
+    file = json.loads(raw)
+    data, found = rafters.clean(file), photo_in(file)
   except ValueError:
     flask.flash('This is not a file of runs with a marathon.', category='danger')
   else:
-    model.RunLog(id=FILE, data=data | {'edition': EDITION}).put()
+    save(data, found)
     flask.flash('%d runs are in.' % len(data['runs']), category='success')
   return flask.redirect(flask.url_for('rafters_page'))

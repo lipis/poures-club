@@ -3807,6 +3807,24 @@ class AppTest(unittest.TestCase):
         self.assertIn('data-limit="12600"', main)
         self.assertIn('Padel', main)
     self.assertNotRegex(main, '[α-ωά-ώ]')
+    # The photo comes and goes with the file, and only the two see it.
+    import base64
+
+    self.assertNotIn('rafters-photo', main)
+    file = dict(self.rafters_file(), photo=base64.b64encode(self.png()).decode())
+    page = self.put_rafters(json.dumps(file).encode()).get_data(as_text=True)
+    url = re.search(r'/3/[0-9a-f]{32}\.jpg', page)[0]
+    self.assertEqual(self.client.get(url).mimetype, 'image/jpeg')
+    self.client.get('/signout/')
+    self.login(self.alice)
+    self.assertEqual(self.client.get(url).status_code, 404)
+    self.login(self.model.User.get_by('username', my_runs.OWNER))
+    for wrong in ('not base64', base64.b64encode(b'x').decode(), 7):
+      page = self.put_rafters(json.dumps(dict(file, photo=wrong)).encode())
+      self.assertIn('This is not a file', page.get_data(as_text=True))
+    self.assertEqual(self.client.get(url).status_code, 200)
+    self.put_rafters(json.dumps(self.rafters_file()).encode())
+    self.assertEqual(self.client.get(url).status_code, 404)
     # Slower than the goal: there is nothing to play against it.
     self.put_rafters(json.dumps(dict(self.rafters_file(), goal=9000)).encode())
     self.assertNotIn('data-limit', self.client.get('/3/').get_data(as_text=True))

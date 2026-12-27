@@ -159,7 +159,7 @@
     <div class="col-xs-12">
     # if page
       # set words = page.words
-      <header class="rafters-hero">
+      <header class="rafters-hero {{'has-photo' if page.photo}}">
         <div class="rafters-ceiling" aria-hidden="true">
           # for lane in page.lanes[-4:]
             {{banner(lane.run, loop.index)}}
@@ -170,6 +170,9 @@
             <span>{{page.lanes[0].run.at[:4]}}–{{page.last.at[:4]}}</span>
           </div>
         </div>
+        # if page.photo
+          <img class="rafters-photo" src="{{url_for('rafters_photo', version=page.photo.version)}}" alt="{{rider.name}}" width="{{page.photo.width}}" height="{{page.photo.height}}">
+        # endif
         <div class="rafters-text">
           <div class="history-kicker">{{words.kicker}}</div>
           <h1><a href="{{url_for('player_profile', username=rider.username)}}">{{rider.name}}</a></h1>
