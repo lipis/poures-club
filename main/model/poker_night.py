@@ -26,7 +26,8 @@ class PokerNight(model.Base):
   starts_at = ndb.DateTimeProperty(required=True)  # UTC
   place = ndb.StringProperty(default='')
   # Invitation only: {member id: 'asked' or 'no'}; who said yes is among the
-  # players. Nobody else is told, or finds, that the night exists.
+  # players. Nobody else is told, or finds, that the night exists, until it
+  # ends (secret).
   private = ndb.BooleanProperty(default=False)
   invited = ndb.JsonProperty(default={})
   # A night of its own that comes back every year (poker_store.SPECIALS).
@@ -51,7 +52,8 @@ class PokerNight(model.Base):
   demo = ndb.BooleanProperty(default=False)
   # The table's link (/poker/<id>/?k=<token>, the QR code): whoever has it
   # sees the night and can sit down without being in the club. A demo's
-  # address is its token.
+  # address is its token. An invitation only night has a link of its own
+  # (/invitation/<token>/), which opens only for who is on its list.
   token = ndb.StringProperty(default='')
   # Tournaments: the set-up (poker_tour.default_setup() + 'kind'), the
   # clock, the host's own payouts (cents a place) and a deal ({player id:
@@ -76,6 +78,13 @@ class PokerNight(model.Base):
     """A special night counts as the year before the one it starts in, which
     is its id, whatever its date is moved to."""
     return self.key.id() - 1 if self.special else None
+
+  @property
+  def secret(self):
+    """An invitation only night that hasn't ended yet. Once it has, it is a night
+    like any other, also when it is opened again to fix a mistake: `seconds`
+    stays from the first time it closed."""
+    return bool(self.private and self.status != 'closed' and self.seconds is None)
 
   @property
   def ref(self):

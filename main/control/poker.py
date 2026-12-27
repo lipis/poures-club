@@ -96,9 +96,16 @@ def night_url(night_db, **kwargs):
 
 def table_link(night_db):
   """The link for the table (and its QR code)."""
+  if night_db.private:
+    return flask.url_for('poker_invitation', token=night_db.token, _external=True)
   if night_db.demo:
     return flask.url_for('poker_night', ref=night_db.ref, _external=True)
   return flask.url_for('poker_night', ref=night_db.ref, k=night_db.token, _external=True)
+
+
+def shares_invitation(user_db, night_db):
+  """The host alone hands out the link of an invitation only night."""
+  return night_db.secret and poker_store.is_host(user_db, night_db)
 
 
 def money(cents, sign=False):
@@ -545,6 +552,8 @@ def poker_restore(deleted_id):
     return flask.redirect(flask.url_for('club_poker'))
   if not user_db.admin and deleted_db.user_key != user_db.key:
     flask.abort(403)
+  if not poker_store.admins_see(user_db, deleted_db.night):
+    flask.abort(404)
   if not poker_store.restore(deleted_db):
     flask.flash(_('Δεν γύρισε: υπάρχει ήδη νεότερη.'), category='danger')
     return flask.redirect(flask.url_for('club_poker'))
@@ -700,6 +709,8 @@ def live_context(night_db, user_db, error=None):
     'add_guest': open_night
     and (host or (not night_db.private and poker_store.at_table(user_db, night_db))),
     'invited': poker_store.invited_rows(night_db) if night_db.private and host else [],
+    'invite_link': table_link(night_db) if shares_invitation(user_db, night_db) else None,
+    'invitation': _(poker_store.INVITATION),
     'my_invite': (night_db.invited or {}).get(str(user_db.key.id()))
     if night_db.private and user_db
     else None,
@@ -849,6 +860,22 @@ def tour_context(night_db, context, now):
   }
 
 
+@app.route('/invitation/<token>/')
+def poker_invitation(token):
+  """The link of an invitation only night. It opens for whoever is on the list,
+  once we know who they are; for everyone else there is nothing here. Neither
+  the address nor the sign-in page on the way says what it is about."""
+  night_db = poker_store.by_invitation(token)
+  if not night_db:
+    flask.abort(404)
+  user_db = me_db()
+  if night_db.secret and not user_db:
+    return flask.redirect(flask.url_for('signin', next=flask.request.path))
+  if not poker_store.knows(user_db, night_db):
+    flask.abort(404)
+  return flask.redirect(night_url(night_db))
+
+
 @app.route('/poker/<ref>/')
 def poker_night(ref):
   night_db = get_night(ref)
@@ -872,9 +899,10 @@ def poker_night(ref):
       context['host'] or poker_store.at_table(user_db, night_db) or poker_store.is_member(user_db)
     )
   )
+  shows_link = shows_link or shares_invitation(user_db, night_db)
   # The admin links a guest who made an account later (plan point 10).
   link_guests = link_members = None
-  if user_db and user_db.admin and not night_db.demo:
+  if user_db and user_db.admin and not night_db.demo and poker_store.admins_see(user_db, night_db):
     link_guests = [p for p in night_db.players if not p['user']]
     if link_guests:
       taken = set(p['user'] for p in night_db.players if p['user'])
@@ -952,7 +980,7 @@ def poker_link(ref):
   the night to it (plan point 10). Their places, money and the Elo follow."""
   night_db = get_night(ref)
   user_db = auth.current_user_db()
-  if not user_db.admin or night_db.demo:
+  if not user_db.admin or night_db.demo or not poker_store.admins_see(user_db, night_db):
     flask.abort(403)
   if not NightActionForm().validate_on_submit():
     flask.abort(400)
@@ -987,7 +1015,9 @@ def poker_qr(ref):
 
   night_db = get_night(ref)
   user_db = me_db()
-  if night_db.status == 'closed' or night_db.private or not poker_store.can_view(user_db, night_db):
+  if night_db.status == 'closed' or not poker_store.can_view(user_db, night_db):
+    flask.abort(404)
+  if night_db.private and not shares_invitation(user_db, night_db):
     flask.abort(404)
   out = io.BytesIO()
   segno.make(table_link(night_db), error='m').save(
@@ -1394,9 +1424,10 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
 
 
 ###############################################################################
-# Admin > Poker: every night there is, whatever the Poker page shows. Only its
-# date and place change here, or it goes altogether: "if it happened, it
-# happened", so nothing here touches the game (Lipis, 2026-12-24)
+# Admin > Poker: every night there is, whatever the Poker page shows, but for
+# the invitation only ones of others until they end. Only its date and place
+# change here, or it goes altogether: "if it happened, it happened", so nothing
+# here touches the game (Lipis, 2026-12-24)
 ###############################################################################
 def admin_state(night_db, now):
   """(what the admin list says of a night, the colour of its pill)."""
@@ -1452,7 +1483,8 @@ def admin_who(user_db):
 @auth.admin_required
 def admin_poker():
   now = datetime.utcnow()
-  night_dbs, deleted_dbs = poker_store.every_night(), poker_store.deleted(now)
+  me = auth.current_user_db()
+  night_dbs, deleted_dbs = poker_store.every_night(me), poker_store.deleted(me, now)
   keys = [db.user_key for db in night_dbs + deleted_dbs + [db.night for db in deleted_dbs]]
   keys = [key for key in set(keys) if key]
   people = dict(zip(keys, ndb.get_multi(keys)))
@@ -1494,7 +1526,7 @@ class NightBasicsForm(flask_wtf.FlaskForm):
 @auth.admin_required
 def admin_poker_edit(night_id):
   night_db = model.PokerNight.get_by_id(night_id)
-  if not night_db:
+  if not night_db or not poker_store.admins_see(auth.current_user_db(), night_db):
     flask.abort(404)
   now_local = poker_store.to_local(night_db.starts_at).replace(tzinfo=None)
   place = poker_store.place_name(night_db)
@@ -1531,8 +1563,11 @@ def admin_poker_delete(night_id):
   come back, so an Undo is a tap less (Lipis, 2026-12-24)."""
   if not NightActionForm().validate_on_submit():
     flask.abort(400)
+  me = auth.current_user_db()
   night_db = model.PokerNight.get_by_id(night_id)
-  deleted_db = poker_store.delete(night_db, auth.current_user_db()) if night_db else None
+  if night_db and not poker_store.admins_see(me, night_db):
+    flask.abort(404)
+  deleted_db = poker_store.delete(night_db, me) if night_db else None
   if deleted_db:
     undo_url = flask.url_for('admin_poker_restore', deleted_id=deleted_db.key.id())
     util.flash_undo('%s is deleted.' % admin_title(deleted_db.night), 'Undo', undo_url)
@@ -1545,6 +1580,8 @@ def admin_poker_restore(deleted_id):
   if not NightActionForm().validate_on_submit():
     flask.abort(400)
   deleted_db = model.DeletedNight.get_by_id(deleted_id)
+  if deleted_db and not poker_store.admins_see(auth.current_user_db(), deleted_db.night):
+    flask.abort(404)
   if deleted_db and poker_store.restore(deleted_db):
     flask.flash('%s is back.' % admin_title(deleted_db.night), category='success')
   elif deleted_db:

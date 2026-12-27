@@ -45,14 +45,18 @@ def activity_rows(user_dbs):
     return kind.query().order(-order).fetch(activity.SIZE)
 
   # Tournaments and poker nights by last change: a new, drawn or finished one
-  # was just saved. Twice as many, as the demos among them don't show.
+  # was just saved. Twice as many, as the demos among them don't show, and
+  # neither do the invitation only nights of others.
+  me = auth.current_user_db()
+  night_dbs = model.PokerNight.query().order(-model.PokerNight.modified).fetch(activity.SIZE * 2)
+  deleted_dbs = latest(model.DeletedNight, model.DeletedNight.created)
   rows = activity.events(
     matches=latest(model.Match, model.Match.created),
     users=user_dbs,
     challenges=latest(model.Challenge, model.Challenge.modified),
     slams=model.Slam.query().order(-model.Slam.modified).fetch(activity.SIZE * 2),
-    nights=model.PokerNight.query().order(-model.PokerNight.modified).fetch(activity.SIZE * 2),
-    deleted_nights=latest(model.DeletedNight, model.DeletedNight.created),
+    nights=[db for db in night_dbs if poker_store.admins_see(me, db)],
+    deleted_nights=[db for db in deleted_dbs if poker_store.admins_see(me, db.night)],
     meetings=latest(model.Meeting, model.Meeting.created),
   )
   keys = set()
@@ -104,7 +108,8 @@ def coming_up(night_dbs, now):
 
 def room(user_dbs, matches, now):
   """The numbers on top of the Admin home and the list of the clubs."""
-  night_dbs = poker_store.recent()
+  me = auth.current_user_db()
+  night_dbs = [db for db in poker_store.recent() if poker_store.knows(me, db)]
   played = [db.starts_at for db in night_dbs if db.status == 'closed']
   met = [db.starts_at for db in model.Meeting.query() if db.starts_at <= now]
   match_days = [datetime.combine(m.date, time.min) for m in matches]

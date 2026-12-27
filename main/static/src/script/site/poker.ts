@@ -425,7 +425,10 @@ export const initPoker = (): void => {
           await navigator.share(text ? {text, url: link} : {url: link});
           return;
         }
-        await navigator.clipboard.writeText(link);
+        const {text, copyText} = button.dataset;
+        await navigator.clipboard.writeText(
+          text && copyText !== undefined ? `${text} ${link}` : link,
+        );
         button.textContent = button.dataset.done || '';
       } catch {
         // Cancelled, or no clipboard: the link is in the box next to it.

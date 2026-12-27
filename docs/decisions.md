@@ -33,6 +33,10 @@ The short list. If you want to change something here, talk about it first.
 - Poker amounts stay in the poker club.
 - Garmin records count only if they are public there. No public, no data.
 - Private pages answer "not found", so nobody can even tell they exist.
+- An invitation-only poker night is its host's alone: until it ends only the
+  host and the people on the list know of it, not even the captain or the
+  admins, and the invitation doesn't say what it is for. Then it is on the
+  club's page and counts like any other.
 - A message to members isn't kept anywhere.
 - No member data in the repository: code, tests, issues, pictures, anything.
 

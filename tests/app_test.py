@@ -6958,7 +6958,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('href="/clubs/%s/manage/"' % key, page)
 
     # Like the Poker captain, a founder can act as the host of any night.
-    night = types.SimpleNamespace(demo=False, user_key=None)
+    night = types.SimpleNamespace(demo=False, secret=False, user_key=None)
     self.assertTrue(poker_store.is_host(fresh(self.carol), night))
     self.assertFalse(poker_store.is_host(fresh(dave), night))
 
@@ -12898,15 +12898,15 @@ class AppTest(unittest.TestCase):
     demo_db = self.new_night(self.admin, demo='y', kind='cash')
     self.assertEqual(table(demo_db), names('admin', 'alice', 'bob', 'erin') + ['g1', 'g2'])
     self.assertEqual(self.client.post('/poker/%s/delete/' % demo_db.ref).status_code, 302)
-    # Whoever played the last nights comes first. An invitation only night
-    # keeps who was at it to itself.
+    # Whoever played the last nights comes first, an invitation only one that is
+    # over too.
     self.closed_night('cash', [(ids['frank'], '')], [], datetime(2026, 1, 10))
     private_db = self.closed_night('cash', [(ids['dave'], '')], [], datetime(2026, 1, 11))
     private_db.private = True
     private_db.put()
-    self.assertEqual(poker_store.demo_regulars()[0], frank.key.id())
+    self.assertEqual(poker_store.demo_regulars()[:2], [dave.key.id(), frank.key.id()])
     demo_db = self.new_night(self.admin, demo='y')
-    self.assertEqual(table(demo_db), names('admin', 'frank', 'alice', 'bob') + ['g1', 'g2'])
+    self.assertEqual(table(demo_db), names('admin', 'dave', 'frank', 'alice') + ['g1', 'g2'])
     # A real night still starts with its host alone.
     self.assertEqual(table(self.new_night(self.alice)), names('alice'))
 
@@ -13391,6 +13391,16 @@ class AppTest(unittest.TestCase):
 
     self.login(self.admin)
     self.assertIn('/admin/poker/', self.client.get('/admin/').get_data(as_text=True))
+    # Somebody else's invitation only night isn't here before it ends.
+    path = '/admin/poker/%d/' % secret_db.key.id()
+    page = self.client.get('/admin/poker/').get_data(as_text=True)
+    self.assertNotIn(path, page)
+    self.assertNotIn('Invitation only', page)
+    self.assertEqual(self.client.get(path).status_code, 404)
+    self.assertEqual(self.client.post(path + 'delete/').status_code, 404)
+    self.assertNotIn('/poker/2026/', self.client.get('/admin/').get_data(as_text=True))
+    secret_db.status = 'closed'
+    secret_db.put()
     page = self.client.get('/admin/poker/').get_data(as_text=True)
     for night_db in nights:
       self.assertIn('data-href="/admin/poker/%d/"' % night_db.key.id(), page)
@@ -13399,10 +13409,10 @@ class AppTest(unittest.TestCase):
     self.assertIn('Invitation only', page)
     self.assertIn('Finished', page)
     # Where each one is, in the order of the list: what its host typed, their
-    # own place, and nothing while the New Year's game waits for its host.
+    # own place too when they never said where the New Year's game was.
     self.assertEqual(
       re.findall(r'data-label="Yavka"[^>]*>([^<]*)<', page),
-      ['Alicoσπιτο', '–', 'Kalamaria', 'Kalamaria'],
+      ['Alicoσπιτο', 'Alicoσπιτο', 'Kalamaria', 'Kalamaria'],
     )
 
     # Only the date and the place change, on a finished night too.
@@ -13418,7 +13428,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual((saved_db.setup, saved_db.actions), (done_db.setup, done_db.actions))
 
     # Everything goes, a night with money in it too, and counts no more.
-    self.assertEqual([db.key for db in poker_store.played()], [done_db.key])
+    self.assertEqual([db.key for db in poker_store.played()], [done_db.key, secret_db.key])
     for night_db in nights:
       url = '/admin/poker/%d/delete/' % night_db.key.id()
       self.assertEqual(self.client.post(url).status_code, 302)
@@ -13512,8 +13522,8 @@ class AppTest(unittest.TestCase):
     days = lambda n: deleted_db.created + timedelta(days=n)  # noqa: E731
     left = poker_store.days_left
     self.assertEqual([left(deleted_db, days(n)) for n in (0, 0.5, 1, 29.5)], [30, 30, 29, 1])
-    self.assertEqual(len(poker_store.deleted(days(29.9))), 1)
-    self.assertEqual(poker_store.deleted(days(30)), [])
+    self.assertEqual(len(poker_store.deleted(self.admin, days(29.9))), 1)
+    self.assertEqual(poker_store.deleted(self.admin, days(30)), [])
     self.assertEqual(poker_store.clear_deleted(days(29.9)), 0)
     cron = {'X-Appengine-Cron': 'true'}
     self.client.get('/admin/cron/poker/', headers=cron)
@@ -13720,12 +13730,17 @@ class AppTest(unittest.TestCase):
         new_db = self.new_night(self.admin, demo='y')
       else:
         new_db = poker_store.open_new_year(self.bob, datetime(2027, 1, 1))
+      self.login(self.admin)
       self.client.post(back_url)
       self.assertIn('stays deleted', self.client.get('/admin/poker/').get_data(as_text=True))
       self.assertIsNotNone(deleted_db.key.get(use_cache=False))
       self.assertEqual(new_db.key.get(use_cache=False).user_key, new_db.user_key)
-      # The newer one out of the way, it comes back.
-      self.client.post('/admin/poker/%d/delete/' % new_db.key.id())
+      # The newer one out of the way, it comes back. An invitation only one is
+      # for its host to delete.
+      if not old_db.demo:
+        self.login(self.bob)
+      self.client.post('/poker/%s/delete/' % new_db.ref)
+      self.login(self.admin)
       self.client.post(back_url)
       self.assertEqual(old_db.key.get(use_cache=False).user_key, self.admin.key)
       self.assertIsNone(deleted_db.key.get(use_cache=False))
@@ -14014,12 +14029,12 @@ class AppTest(unittest.TestCase):
       self.assertEqual(self.client.get(url).status_code, 200 if listed else 404)
       return listed
 
-    # The host and whoever runs the club know; the rest of the club doesn't,
-    # not even with its token.
-    self.assertEqual(
-      [sees(u) for u in (self.alice, dave, self.bob, carol)], [True, True, False, False]
-    )
-    self.assertEqual(self.client.get(url + '?k=' + night_db.token).status_code, 404)
+    # Only the host knows: not the founders, not the admins, not the rest of
+    # the club, not even with its token.
+    everyone = (self.alice, dave, self.admin, self.bob, carol)
+    self.assertEqual([sees(u) for u in everyone], [True, False, False, False, False])
+    for link in (url + '?k=' + night_db.token, '/invitation/%s/' % night_db.token):
+      self.assertEqual(self.client.get(link).status_code, 404)
     for path in ('live/', 'edit/', 'qr.svg'):
       self.assertEqual(self.client.get(url + path).status_code, 404, path)
     self.assertEqual(self.client.post(url + 'act/', data={'do': 'in'}).status_code, 404)
@@ -14028,8 +14043,6 @@ class AppTest(unittest.TestCase):
 
     # The host asks bob: only he hears, and he isn't in until he says so.
     self.login(self.alice)
-    page = self.client.get(url).get_data(as_text=True)
-    self.assertNotIn(night_db.token, page)
     bob, carols = str(self.bob.key.id()), str(carol.key.id())
     with mock.patch.object(push, 'queue_poker_invite') as told:
       self.assertIn('δεν απάντησε ακόμα', self.act(url, do='guest', user=bob))
@@ -14040,7 +14053,10 @@ class AppTest(unittest.TestCase):
     with mock.patch.object(push, 'send', side_effect=lambda *args, **kw: sent.append(args) or True):
       self.assertTrue(push.poker_invite(night_db.key, self.bob.key.id()))
       self.assertFalse(push.poker_invite(night_db.key, carol.key.id()))
-    self.assertEqual((sent[0][0].key, sent[0][1]), (self.bob.key, name))
+    # The notification says what an invitation says, and not what it is for.
+    self.assertEqual((sent[0][0].key, sent[0][1]), (self.bob.key, 'Έχεις πρόσκληση'))
+    self.assertEqual(sent[0][2], poker_store.INVITATION)
+    self.assertTrue(sent[0][3].endswith(url))
     self.assertEqual([sees(u) for u in (self.bob, carol)], [True, False])
 
     # Bob says no, then yes, then can't after all; he can't invite anyone or
@@ -14048,6 +14064,7 @@ class AppTest(unittest.TestCase):
     self.login(self.bob)
     page = self.client.get(url).get_data(as_text=True)
     self.assertIn('Έχεις πρόσκληση', page)
+    self.assertIn(poker_store.INVITATION, page)
     self.assertNotIn('poker-invited', page)
     self.assertIn('Τελικά έρχομαι', self.act(url, do='no'))
     self.assertEqual(state(), {bob: 'no'})
@@ -14061,23 +14078,162 @@ class AppTest(unittest.TestCase):
     self.act(url, do='leave')
     self.assertEqual(state(), {bob: 'no'})
 
-    # A founder answers for them, and takes an invitation back.
-    self.login(dave)
+    # The host answers for them, and takes an invitation back.
+    self.login(self.alice)
     self.act(url, do='yes', user=bob)
     self.assertTrue(poker_store.at_table(self.bob, night_db.key.get()))
     with mock.patch.object(push, 'queue_poker_invite'):
       self.act(url, do='guest', user=carols)
-    self.assertTrue(sees(carol))
+      self.act(url, do='guest', user=dave.key.id())
+    self.assertEqual([sees(u) for u in everyone], [True, True, False, True, True])
+    # Only the host: a founder on the list is one more player.
     self.login(dave)
+    self.assertNotIn('poker-invited', self.client.get(url).get_data(as_text=True))
+    before = state()
     self.act(url, do='forget', user=carols)
-    self.assertFalse(sees(carol))
+    self.act(url, do='yes', user=carols)
+    self.act(url, do='guest', user=self.admin.key.id())
+    self.assertEqual(state(), before)
+    self.assertEqual(self.client.get(url + 'edit/').status_code, 403)
+    self.assertEqual(self.client.post(url + 'delete/').status_code, 403)
+    self.login(self.alice)
+    self.act(url, do='forget', user=carols)
+    self.act(url, do='forget', user=dave.key.id())
+    self.assertEqual([sees(u) for u in everyone], [True, False, False, True, False])
 
-    # Closed, it is still only theirs.
-    night_db = night_db.key.get()
-    night_db.status = 'closed'
-    night_db.put()
+  def test_poker_the_host_hands_out_the_invitation(self):
+    from datetime import datetime
+    from unittest import mock
+    from urllib.parse import quote
+
+    import poker_store
+    import push
+
+    self.poker_players()
+    self.bob.phone = '+306912345678'
+    self.bob.put()
+    night_db = poker_store.open_new_year(self.alice, datetime(2027, 1, 1))
+    url = '/poker/2026/'
+    link = 'http://localhost/invitation/%s/' % night_db.token
+    words = poker_store.INVITATION
+    for said in ('Μην το πεις σε κανέναν', 'αν δέχεσαι ή όχι', 'Χωρίς ερωτήσεις'):
+      self.assertIn(said, words)
+    self.login(self.alice)
+    with mock.patch.object(push, 'queue_poker_invite'):
+      self.act(url, do='guest', user=self.bob.key.id())
+      live = self.act(url, do='guest', user=self.carol.key.id())
+    # Whoever hasn't answered is a tap away on WhatsApp, straight to their
+    # number if there is one, with the words and the link.
+    text = '?text=' + quote('%s %s' % (words, link), safe='/')
+    self.assertIn('href="https://wa.me/306912345678%s"' % text, live)
+    self.assertIn('href="https://wa.me/%s"' % text, live)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('data-poker-copy="%s" data-text="%s"' % (link, words), page)
+    self.assertIn('data-share-link="%s" data-share-text="%s"' % (link, words), page)
+    self.assertIn('src="%sqr.svg"' % url, page)
+    self.assertEqual(self.client.get(url + 'qr.svg').mimetype, 'image/svg+xml')
+    self.assertEqual(self.act(url, do='yes', user=self.bob.key.id()).count('wa.me'), 1)
+    self.act(url, do='forget', user=self.carol.key.id())
+
+    # Those on the list can't hand it on.
+    self.login(self.bob)
+    self.assertNotIn(night_db.token, self.client.get(url).get_data(as_text=True))
+    self.assertEqual(self.client.get(url + 'qr.svg').status_code, 404)
+    # The link opens for them, and for nobody else who has it.
+    self.assertEqual(self.client.get(link).headers['Location'], url)
+    for user_db in (self.carol, self.admin):
+      self.login(user_db)
+      self.assertEqual(self.client.get(link).status_code, 404)
+    # Not signed in yet: the link asks who it is, and says nothing of poker, in
+    # its preview on WhatsApp neither.
+    self.client.get('/signout/')
+    self.assertEqual(self.client.get('/invitation/nope/').status_code, 404)
+    response = self.client.get(link)
+    self.assertEqual(response.headers['Location'], '/signin/?next=/invitation/%s/' % night_db.token)
+    page = self.client.get(response.headers['Location']).get_data(as_text=True)
+    self.assertIn('/og/page/default.png', page)
+    self.assertNotIn('Πόκα', page)
+    self.assertNotIn('/poker/', page)
+    # A night like any other has no such link.
+    open_db = self.new_night()
+    self.assertEqual(self.client.get('/invitation/%s/' % open_db.token).status_code, 404)
+
+    # The night is quiet for too long: only its host hears.
+    sent = self.mock_webpush()
+    self.subscribe(self.alice, self.bob, self.admin)
+    self.login(self.alice)
+    self.act(url, do='buy', player='u%d' % self.alice.key.id(), amount='20')
+    self.act(url, do='buy', player='u%d' % self.bob.key.id(), amount='20')
+    del sent[:]
+    self.assertEqual(push.poker_quiet(datetime(2027, 1, 1, 12, 30)), 1)
+    self.assertTrue(sent[0][0].endswith('alice'))
+
+  def test_poker_an_invitation_only_night_counts_once_it_ends(self):
+    from datetime import date
+    from datetime import datetime
+    from importlib import import_module
+    from unittest import mock
+
+    import poker_store
+    import push
+
+    self.poker_players()
+    self.carol.clubs = ['poker']
+    self.carol.put()
+    night_db = poker_store.open_new_year(self.alice, datetime(2027, 1, 1))
+    url, name = '/poker/2026/', 'Η Πρωτοχρονιάτικη Πόκα 2026'
+    alice, bob = 'u%d' % self.alice.key.id(), 'u%d' % self.bob.key.id()
+    self.login(self.alice)
+    with mock.patch.object(push, 'queue_poker_invite'):
+      self.act(url, do='guest', user=self.bob.key.id())
+    self.act(url, do='yes', user=self.bob.key.id())
+    self.act(url, do='buy', player=alice, amount='50')
+    self.act(url, do='buy', player=bob, amount='50')
+
+    def club(user_db):
+      self.login(user_db)
+      return self.client.get('/clubs/poker/').get_data(as_text=True)
+
+    # While they play, nobody else finds it, whoever they are.
+    for user_db in (self.carol, self.admin):
+      self.assertNotIn(name, club(user_db))
+      self.assertEqual(self.client.get(url).status_code, 404)
     self.assertEqual(poker_store.played(), [])
-    self.assertEqual([sees(u) for u in (self.alice, self.bob, carol)], [True, True, False])
+
+    self.login(self.alice)
+    self.act(url, do='out', player=bob, custom='80')
+    self.act(url, do='out', player=alice, custom='20')
+    self.act(url, do='close')
+    self.assertEqual(night_db.key.get(use_cache=False).status, 'closed')
+
+    # Over: on the Poker page for all, its money in the tables of the club, in
+    # the year that ended.
+    self.assertEqual([db.key for db in poker_store.played()], [night_db.key])
+    self.assertEqual(poker_store.year_of(night_db), 2026)
+    history = import_module('control.history')
+    with mock.patch.object(history, 'date') as today:
+      today.today.return_value = date(2026, 12, 31)
+      page = club(self.carol)
+      self.assertIn(name, page)
+      before = page.count('+30')
+      today.today.return_value = date(2027, 1, 2)
+      after = club(self.carol).count('+30')
+      self.assertTrue(before > after > 0, (before, after))  # all time has it still
+    self.assertEqual(self.client.get(url).status_code, 200)
+    self.client.get('/signout/')
+    link = '/invitation/%s/' % night_db.token
+    self.assertEqual(self.client.get(link).headers['Location'], url)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertNotIn('+30', page)  # the money stays in the club
+    self.assertIn(name, self.client.get('/clubs/poker/').get_data(as_text=True))
+
+    # Opened again for a mistake, it doesn't hide again, and its list holds.
+    self.login(self.alice)
+    self.act(url, do='reopen')
+    self.assertEqual(night_db.key.get(use_cache=False).status, 'live')
+    self.assertIn(name, club(self.carol))
+    self.act(url, do='in')
+    self.assertFalse(poker_store.at_table(self.carol, night_db.key.get(use_cache=False)))
 
   def test_poker_each_kind_has_its_icon(self):
     self.poker_players()

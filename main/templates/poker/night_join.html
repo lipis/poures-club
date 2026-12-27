@@ -6,7 +6,7 @@
     <section class="poker-panel poker-sit poker-asked">
       <h2>{{_('Είπες ότι δεν έρχεσαι.') if my_invite == 'no' else _('Έχεις πρόσκληση')}}</h2>
       # if my_invite != 'no'
-        <p>{{_('Μόνο με πρόσκληση. Το ξέρουν μόνο όσοι την πήραν.')}}</p>
+        <p>{{invitation}}</p>
       # endif
       <form method="POST" action="{{act_url}}" data-poker-form>
         {{action_form.csrf_token}}

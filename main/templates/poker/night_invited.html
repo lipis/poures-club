@@ -1,5 +1,6 @@
 ## Invitation only: who was asked and what they said. Whoever runs the night
-## answers for them too (Lipis, 2026-12-23).
+## answers for them too (Lipis, 2026-12-23). Whoever hasn't answered is one tap
+## away on WhatsApp, with the words and the link ready.
 # macro answer(what, user_db, label, icon)
   <form method="POST" action="{{act_url}}" data-poker-form>
     {{action_form.csrf_token}}
@@ -13,11 +14,16 @@
   # if invited
     <ol class="poker-rows">
       # for row in invited
-        <li class="poker-row">
+        # set waits = invite_link and row.state == 'asked' and row.user.key != current_user.user_db.key
+        <li class="poker-row {{'is-asked' if waits}}">
           <img class="poker-avatar" src="{{row.user.avatar_url_size(96)}}" alt="" width="40" height="40" loading="lazy">
           <span class="poker-row-name">{{row.user.nickname or row.user.name}}
             <small class="poker-said is-{{row.state}}">{{_('έρχεται') if row.state == 'in' else _('δεν έρχεται') if row.state == 'no' else _('δεν απάντησε ακόμα')}}</small>
           </span>
+          # if waits
+            # set chat = row.user.whatsapp_url() if current_user.user_db.sees_phone_of(row.user) else ''
+            <a class="btn btn-whatsapp btn-sm" href="{{chat or 'https://wa.me/'}}?text={{(invitation ~ ' ' ~ invite_link)|urlencode}}" target="_blank" rel="noopener" aria-label="WhatsApp: {{row.user.nickname or row.user.name}}"><span class="bi bi-whatsapp"></span> WhatsApp</a>
+          # endif
           # if row.state != 'in'
             {{answer('yes', row.user, _('Θα έρθει'), 'hand-thumbs-up')}}
           # endif

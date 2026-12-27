@@ -1,8 +1,9 @@
 """Recent activity on the Admin home: what the members did, never what the
 admins changed (Lipis, 2026-12-22). So no config or profile edits, and
 nobody counts as joined until they have signed in themselves. The one thing the
-site does itself is here too: ending the poker nights nobody closed, invitation
-only ones as well (Lipis, 2026-12-25).
+site does itself is here too: ending the poker nights nobody closed (Lipis,
+2026-12-25). An invitation only night isn't here before it ends: the page
+leaves it out (control/admin.py).
 
 Everything goes by when it happened, not by when it was last saved: the Elo
 calculation saves matches and members all the time."""
@@ -46,7 +47,7 @@ def events(
       add('slams', 'drawn', db.draw_done, db)
       add('slams', 'finished', db.finished, db)
   for db in nights:
-    if not db.demo and not db.private:
+    if not db.demo:
       add('poker', 'new', db.created, db)
       if not db.forgotten:
         add('poker', 'finished', db.closed, db)

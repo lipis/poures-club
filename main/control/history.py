@@ -420,7 +420,7 @@ def club_poker():
   money = None
   if poker_store.sees_money_page(me):
     year = date.today().year
-    this_year = [n for n in played if poker_store.to_local(n.starts_at).year == year]
+    this_year = [n for n in played if poker_store.year_of(n) == year]
     money = {
       'year': year,
       'this_year': [r for r in poker_stats.money_table(this_year) if r['user'] in users],
@@ -431,10 +431,7 @@ def club_poker():
   if money:
     records += [r for r in found['money'] if r['user'] is None or r['user'] in users]
   past = []
-  # Invitation only nights are in no table and no total: whoever was asked
-  # still finds them in the list.
-  shown = sorted(played + poker_store.known_past(me), key=lambda n: n.starts_at)
-  for night_db in reversed(shown[-PAST:]):
+  for night_db in reversed(played[-PAST:]):
     summary = poker_stats.summary(night_db)
     summary['seconds'] = poker_stats.seconds(night_db)
     summary['first'] = [
@@ -467,7 +464,7 @@ def club_poker():
       'players': len(users),
       'seconds': sum(poker_stats.seconds(night_db) for night_db in played),
     },
-    first_year=poker_store.to_local(played[0].starts_at).year if played else None,
+    first_year=poker_store.year_of(played[0]) if played else None,
     poker_when=poker_store.when_text,
     poker_name=poker_store.name_text,
     poker_place=poker_store.place_text,

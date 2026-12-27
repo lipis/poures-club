@@ -466,7 +466,8 @@ def queue_poker_invite(night_db, user_id):
 
 
 def poker_invite(night_key, user_id):
-  """An invitation only night: just this member hears, while it stands."""
+  """An invitation only night: just this member hears, while it stands. What it
+  is for shows only when they open it."""
   import poker_store
 
   _ = i18n.gettext
@@ -475,8 +476,8 @@ def poker_invite(night_key, user_id):
   if not night_db or not user_db or (night_db.invited or {}).get(str(user_id)) != 'asked':
     return False
   with in_lang(user_db):
-    title = poker_store.name_text(night_db) or _('Βραδιά πόκερ')
-    body = _('{when}. Έχεις πρόσκληση: έρχεσαι;', when=poker_store.when_text(night_db))
+    title = _('Έχεις πρόσκληση')
+    body = _(poker_store.INVITATION)
     url = flask.url_for('poker_night', ref=night_db.ref)
   return send(user_db, title, body, url, tag='poker-invite-%s' % night_db.ref)
 
@@ -484,7 +485,7 @@ def poker_invite(night_key, user_id):
 def poker_quiet(now):
   """A night nobody has touched for a while: its host and the admins hear that
   it will close by itself, so that one of them closes it right (Lipis,
-  2026-12-25). Returns how many heard."""
+  2026-12-25). An invitation only one: just its host. Returns how many heard."""
   import poker_store
 
   _ = i18n.gettext
@@ -492,6 +493,7 @@ def poker_quiet(now):
   for night_db in poker_store.remind(now):
     at = poker_store.closes_at(night_db)
     admin_dbs = model.User.query(model.User.admin == True).fetch()  # noqa: E712
+    admin_dbs = [db for db in admin_dbs if poker_store.admins_see(db, night_db)]
     host_db = night_db.user_key.get() if night_db.user_key else None
     people = dict((db.key, db) for db in admin_dbs + ([host_db] if host_db else []))
     for user_db in people.values():

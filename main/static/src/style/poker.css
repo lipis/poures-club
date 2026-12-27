@@ -312,6 +312,18 @@
       color: var(--oc-red-8);
     }
   }
+  /* On a phone the name goes over its buttons, and WhatsApp, the one to tap,
+     takes what they leave. */
+  .is-asked {
+    @media (--phone) {
+      .poker-row-name {
+        flex: 1 1 calc(100% - 50px);
+      }
+      .btn-whatsapp {
+        flex: 1;
+      }
+    }
+  }
   .poker-add {
     margin-top: 10px;
   }
