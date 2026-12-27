@@ -158,7 +158,7 @@
       grid-column: 3;
     }
     .bet-face {
-      width: clamp(68px, 13vw, 150px);
+      width: clamp(min(68px, 18vw), 13vw, 150px);
     }
     img {
       width: 100%;
@@ -199,15 +199,29 @@
     align-items: center;
     margin: 0;
     font-family: var(--font-heading, inherit);
-    font-size: clamp(44px, 9vw, 116px);
+    font-size: clamp(min(44px, 12vw), 9vw, 116px);
     font-weight: 800;
     letter-spacing: -0.05em;
     line-height: 1;
     text-shadow: 0 2px 18px color-mix(in srgb, var(--oc-black) 45%, transparent);
+    /* Three digits for both of them. */
+    &.is-long {
+      font-size: clamp(min(40px, 10.5vw), 8vw, 104px);
+    }
     i {
       font-style: normal;
       opacity: 0.7;
     }
+  }
+  /* Under the score, in line with the names. */
+  .bet-days {
+    grid-area: 1 / 2;
+    align-self: end;
+    margin: 0;
+    color: var(--gold);
+    font-size: clamp(15px, 1.7vw, 21px);
+    font-weight: 700;
+    white-space: nowrap;
   }
   .bet-say {
     margin: 20px auto 24px;

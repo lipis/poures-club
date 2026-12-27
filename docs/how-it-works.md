@@ -59,10 +59,12 @@ in Thessaloniki, for close to 100 € and never more. Whoever loses pays.
 2. **The answer.** Yes, another offer, or Κότα (chicken), which everybody sees
    for a week. An offer that nobody answers goes away after a week.
 3. **It's on** once the Tennis captain or an admin sets it. When one of the two
-   is that already, the yes is enough.
+   is that already, the yes is enough. That is day 1, and its page counts them.
 4. **The sets decide.** Only the ones against each other, from the matches. There
    is no deadline. Whoever leaves a set that has started has lost it, whatever
    the reason.
+5. **It's over** with the match that takes one of them to their number. The bet
+   keeps the score and the date of that day, whatever they play afterwards.
 
 A player can have two offers waiting. The restaurants, with the dishes and their
 prices, are in `main/bet_places.py`.

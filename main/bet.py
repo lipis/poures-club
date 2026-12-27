@@ -18,6 +18,7 @@ from datetime import date
 Side = collections.namedtuple('Side', 'username goal legend')
 SIDES = (Side('mike', 350, 'nole'), Side('lipis', 100, 'rafa'))
 PLACE = 'tsuru'
+STARTED = date(2026, 12, 27)
 HOMEPAGE_DAY = date(2026, 12, 27)  # when it is on top of the homepage
 
 FLAGS = {'nole': 'rs', 'rafa': 'es'}
@@ -36,10 +37,10 @@ def legends(usernames):
 
 
 def settled(rows, goals):
-  """Who won the bet, 0 or 1, and on which day, or (None, None). rows are the
-  matches between the two, oldest first: [(date, sets of 0, sets of 1)]."""
+  """Who won the bet, 0 or 1, and how many of the matches it took, or (None, None). rows
+  are the matches between the two, oldest first: [(date, sets of 0, sets of 1)]."""
   before = [0, 0]
-  for day, *sets in rows:
+  for played, (_day, *sets) in enumerate(rows, 1):
     now = [before[n] + sets[n] for n in (0, 1)]
     there = [n for n in (0, 1) if now[n] >= goals[n]]
     if len(there) == 2:
@@ -47,11 +48,17 @@ def settled(rows, goals):
       # that one, the other was there already.
       winner = 0 if sets[0] > sets[1] else 1
       needed_all = goals[winner] - before[winner] == sets[winner]
-      return (1 - winner if needed_all else winner), day
+      return (1 - winner if needed_all else winner), played
     if there:
-      return there[0], day
+      return there[0], played
     before = now
   return None, None
+
+
+def days(started, until):
+  """Which day of a bet it is, or how many days it took. The day it was set is the first,
+  also when the match that settled it is from before that and was only logged late."""
+  return max((until - started).days, 0) + 1
 
 
 def climb(side, left, won):
@@ -66,17 +73,19 @@ def climb(side, left, won):
 
 def standing(rows, goals):
   """The score: {sets, left, pieces, spots, winner, day, last, one_match}. last is
-  the latest match, and one_match says that the next one can settle it."""
+  the latest match, and one_match says that the next one can settle it. Once somebody has
+  won, on that day, the score is final: their later matches don't count."""
+  winner, played = settled(rows, goals)
+  rows = rows[:played]
   sets = [sum(row[n + 1] for row in rows) for n in (0, 1)]
   left = [max(0, goals[n] - sets[n]) for n in (0, 1)]
-  winner, day = settled(rows, goals)
   return {
     'sets': sets,
     'left': left,
     'pieces': [min(n, MOST_PIECES) for n in left],
     'spots': [climb(n, left[n], winner == n) for n in (0, 1)],
     'winner': winner,
-    'day': day,
+    'day': None if winner is None else rows[-1][0],
     'last': rows[-1] if rows else None,
     'one_match': winner is None and min(left) <= BEST_OF,
   }

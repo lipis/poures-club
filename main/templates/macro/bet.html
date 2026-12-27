@@ -78,6 +78,15 @@
   </span>
 # endmacro
 
+## Under the score: which day of the bet it is, or how many it took.
+# macro days_text(shown)
+  # if shown.stage == 'on'
+    {{_('Μέρα {n}', n=shown.days)}}
+  # else
+    {{_('{n} μέρες', n=shown.days) if shown.days > 1 else _('1 μέρα')}}
+  # endif
+# endmacro
+
 ## Where a bet is, in a few words.
 # macro stage_text(shown)
   # if shown.stage == 'open'
@@ -89,7 +98,7 @@
   # elif shown.stage == 'over'
     {{shown.now.day|date_text}}
   # else
-    {{_('Παίζεται ακόμα')}}
+    {{days_text(shown)}}
   # endif
 # endmacro
 

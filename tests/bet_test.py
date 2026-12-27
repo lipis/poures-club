@@ -31,7 +31,9 @@ class BetTest(unittest.TestCase):
   def test_the_first_one_there_wins_for_good(self):
     now = bet.standing(rows((1, 3), (2, 3), (3, 0), (3, 0), (3, 0)), GOALS)
     self.assertEqual((now['winner'], now['day']), (1, date(2026, 1, 2)))
-    self.assertEqual((now['sets'], now['left']), ([12, 6], [0, 0]))
+    # The score is the one of that day, whatever they play after it.
+    self.assertEqual((now['sets'], now['left']), ([3, 6], [7, 0]))
+    self.assertEqual(now['last'], (date(2026, 1, 2), 2, 3))
     self.assertFalse(now['one_match'])
 
   def test_both_in_the_same_match(self):
@@ -39,6 +41,11 @@ class BetTest(unittest.TestCase):
     self.assertEqual(bet.settled(rows((3, 0), (3, 0), (1, 3), (3, 2)), GOALS)[0], 1)
     # 8-3, then 3-2: the winner had one to spare.
     self.assertEqual(bet.settled(rows((3, 0), (3, 0), (2, 3), (3, 2)), GOALS)[0], 0)
+
+  def test_the_days(self):
+    self.assertEqual(bet.days(date(2026, 12, 27), date(2026, 12, 27)), 1)  # the day it was set
+    self.assertEqual(bet.days(date(2026, 12, 27), date(2027, 1, 12)), 17)
+    self.assertEqual(bet.days(date(2026, 12, 27), date(2026, 12, 20)), 1)  # logged late
 
   def test_the_climb(self):
     first, second = bet.standing(rows((3, 1), (3, 1)), GOALS)['spots']

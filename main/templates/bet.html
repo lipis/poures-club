@@ -4,7 +4,7 @@
   <meta name="robots" content="noindex, nofollow">
 # endblock
 
-# from 'macro/bet.html' import csrf, face, left_text, pieces, rules, summit with context
+# from 'macro/bet.html' import csrf, days_text, face, left_text, pieces, rules, summit with context
 
 # block content
   # set players, now, stage = shown.players, shown.now, shown.stage
@@ -24,7 +24,10 @@
             <span>{{player.nickname}}</span>
           </a>
         # endfor
-        <p class="bet-sets"><b>{{now.sets[0]}}</b><i>–</i><b>{{now.sets[1]}}</b></p>
+        <p class="bet-sets {{'is-long' if now.sets|join|length > 5}}"><b>{{now.sets[0]}}</b><i>–</i><b>{{now.sets[1]}}</b></p>
+        # if shown.days
+          <p class="bet-days">{{days_text(shown)}}</p>
+        # endif
       </div>
       <p class="bet-say">
         # if to_do == 'answer'
@@ -147,6 +150,7 @@
     <p class="bet-more">
       # if stage in ('on', 'over')
         {{_('Το στοίχημα: {name1} {goal1} σετ, {name2} {goal2}.', name1=first.nickname, goal1=shown.goals[0], name2=second.nickname, goal2=shown.goals[1])}}
+        {{_('Μπήκε στις {date}.', date=shown.started|date_text)}}
       # endif
       # if now.last
         {{_('Τελευταίος αγώνας: {date}, {a}-{b}.', date=now.last[0]|date_text, a=now.last[1], b=now.last[2])}}

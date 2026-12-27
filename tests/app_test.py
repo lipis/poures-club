@@ -3360,7 +3360,9 @@ class AppTest(unittest.TestCase):
     for side in bet.SIDES:
       self.assertIn('data-bet-flag="/%s/"' % side.legend, html)
       self.assertEqual(self.client.get('/%s/' % side.legend).status_code, 200)
-    self.assertIn('Παίζεται ακόμα', self.client.get('/bets/').get_data(as_text=True))
+    with mock.patch('slam_store.today', return_value=bet.STARTED + timedelta(4)):
+      for url in ('/bets/', '/the-bet/'):
+        self.assertIn('Μέρα 5', self.client.get(url).get_data(as_text=True), url)
 
     sides = tuple(side._replace(goal=goal) for side, goal in zip(bet.SIDES, (50, 6)))
     with mock.patch.object(bet, 'SIDES', sides):
@@ -8268,6 +8270,10 @@ class AppTest(unittest.TestCase):
     self.answer(self.carol, bet_db, 'set')
     [bet_db] = self.saved_bets()
     self.assertEqual((bet_db.status, bet_db.goals), ('on', [5, 3]))  # they were 2-1
+    self.assertIn('Μέρα 1', self.bet_page(self.bob, bet_db))
+    bet_db.put_on -= timedelta(4)
+    bet_db.put()
+    self.assertIn('Μέρα 5', self.bet_page(self.bob, bet_db))
     self.heard.clear()
     self.run_tasks()
     self.assertEqual(sorted(heard.to for heard in self.heard), ['alice', 'bob'])
@@ -8284,7 +8290,9 @@ class AppTest(unittest.TestCase):
       won, lost = lost, won
     self.assertEqual((won.to, won.title), ('bob', 'Κέρδισες το στοίχημα!'))
     self.assertEqual((lost.to, lost.body), ('alice', 'Το δείπνο το κερνάς εσύ.'))
-    self.assertIn('Πληρώνει: Alice', self.bet_page(self.carol, bet_db))
+    page = self.bet_page(self.carol, bet_db)
+    self.assertIn('Πληρώνει: Alice', page)
+    self.assertIn('5 μέρες', page)
     self.client.get('/signout/')
     page = self.page('/bets/')
     self.assertLess(page.index('Κρίθηκαν'), page.index('4–3'))
@@ -8294,6 +8302,7 @@ class AppTest(unittest.TestCase):
     self.submit(self.bob, self.bob, self.alice, 2, 0)
     self.run_tasks()
     self.assertEqual([heard for heard in self.heard if heard.url == url], [])
+    self.assertIn('4–3', self.page('/bets/'))
     # A new one between the two can start.
     self.offer(self.alice, self.bob)
     self.assertEqual(len(self.saved_bets()), 2)

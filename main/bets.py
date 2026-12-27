@@ -36,8 +36,8 @@ IDLE_DAYS = 21  # the homepage suggests a bet after this long without a match
 # One bet as the pages show it: db is None for the first one (bet.py), players are the
 # challenger and the challenged, turn is the one of them who has to answer or who said
 # Κότα, goals and now are as in bet.standing(), and stage is open, agreed, chicken, on or
-# over.
-One = collections.namedtuple('One', 'db players turn goals now place stage legends')
+# over. started is the day it was set and days is bet.days(), None before that.
+One = collections.namedtuple('One', 'db players turn goals now place stage legends started days')
 
 
 ###############################################################################
@@ -93,6 +93,12 @@ def is_gone(bet_db, now=None):
   return False
 
 
+def _days(started, stage, now):
+  if not started:
+    return None
+  return bet.days(started, now['day'] if stage == 'over' else slam_store.today())
+
+
 def first():
   """The first bet of all, or None without one of its two."""
   usernames = [side.username for side in bet.SIDES]
@@ -107,7 +113,8 @@ def first():
   now = bet.standing(rows_between(*(player_db.key for player_db in player_dbs)), goals)
   stage = 'on' if now['winner'] is None else 'over'
   legends = [side.legend for side in bet.SIDES]
-  return One(None, player_dbs, None, goals, now, bet.PLACE, stage, legends)
+  days = _days(bet.STARTED, stage, now)
+  return One(None, player_dbs, None, goals, now, bet.PLACE, stage, legends, bet.STARTED, days)
 
 
 def one(bet_db, player_dbs=None):
@@ -126,7 +133,9 @@ def one(bet_db, player_dbs=None):
   stage = 'over' if now['winner'] is not None else bet_db.status
   turn_db = player_dbs[0 if bet_db.turn_key == bet_db.challenger_key else 1]
   legends = bet.legends([player_db.username for player_db in player_dbs])
-  return One(bet_db, player_dbs, turn_db, goals, now, bet_db.place, stage, legends)
+  started = slam_store.local_date(bet_db.put_on)
+  days = _days(started, stage, now)
+  return One(bet_db, player_dbs, turn_db, goals, now, bet_db.place, stage, legends, started, days)
 
 
 def by_id(bet_id):
