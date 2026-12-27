@@ -152,9 +152,12 @@ def answered(night_db, key, state):
 
 def number(night_db, user_id):
   """The number on their stamp: the first to say yes is No 1 (Lipis, 2026-12-27).
-  For its host, who only looks at an invitation, the next one to go."""
+  For its host, who only looks at an invitation, the next one to go, and none once
+  the night is over."""
   order = night_db.accepted or []
-  return order.index(str(user_id)) + 1 if str(user_id) in order else len(order) + 1
+  if str(user_id) in order:
+    return order.index(str(user_id)) + 1
+  return len(order) + 1 if night_db.secret else None
 
 
 def _give_numbers(night_db):

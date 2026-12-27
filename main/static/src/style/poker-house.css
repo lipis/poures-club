@@ -593,4 +593,7 @@
 }
 .night-house-new {
   margin: 0 0 14px;
+  .btn {
+    white-space: normal; /* or it is wider than the narrowest phones */
+  }
 }

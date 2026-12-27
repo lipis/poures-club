@@ -31,9 +31,11 @@
         <span class="my-club-text">
           <b class="my-club-name">{{_(club.name)}}</b>
           # if club.on
-            <span class="my-club-on">{{club.on[0]}}</span>
+            # if club.on[0]
+              <span class="my-club-on">{{club.on[0]}}</span>
+            # endif
             # if club.on[1]
-              <span class="my-club-when"><span class="bi bi-calendar-event" aria-hidden="true"></span> {{club.on[1]}}</span>
+              <span class="my-club-when"><span class="bi bi-{{'calendar-event' if club.on[0] else 'envelope-fill'}}" aria-hidden="true"></span> {{club.on[1]}}</span>
             # endif
           # else
             <span class="my-club-on">{{_(club.detail, year=config.FOUNDED_YEAR) if club.detail else _('Σύντομα')}}</span>
