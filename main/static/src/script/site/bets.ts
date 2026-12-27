@@ -1,6 +1,9 @@
 // The two numbers of an offer (bet_offer.html): a tap adds or takes a set, and the
-// small line says which score that is, from the one of today.
+// small line says which score that is, from the one of today. And the picture of the
+// dinner, at the end of a bet (macro/bet.html).
 import {on} from '../common/dom';
+import {pageSignal} from '../common/page';
+import {calm} from './my-runs';
 
 const show = (input: HTMLInputElement): void => {
   const row = input.closest<HTMLElement>('[data-bet-step]');
@@ -22,4 +25,24 @@ export const initBets = (): void => {
   on('input', '[data-bet-step] input', (_event, input) =>
     show(input as HTMLInputElement),
   );
+};
+
+/** Like a real one: it comes out of the dark, once they get to it. */
+export const initPolaroid = (): void => {
+  const picture = document.querySelector<HTMLImageElement>(
+    '.polaroid.is-big img',
+  );
+  if (!picture || calm()) return;
+  picture.classList.add('is-wet');
+  const comeOut = (): void => picture.classList.remove('is-wet');
+  const seen = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return;
+      seen.disconnect();
+      picture.decode().then(comeOut, comeOut);
+    },
+    {threshold: 0.4},
+  );
+  seen.observe(picture);
+  pageSignal().addEventListener('abort', () => seen.disconnect());
 };

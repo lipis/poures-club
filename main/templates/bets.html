@@ -1,6 +1,6 @@
 # extends 'base.html'
 
-# from 'macro/bet.html' import bet_button, played_hint, row, rules with context
+# from 'macro/bet.html' import bet_button, played_hint, polaroid, row, rules with context
 
 # block content
   <div class="bet">
@@ -18,6 +18,16 @@
         # endfor
       # endif
     # endfor
+
+    ## The ones that are over: the album of the dinners, with those still owed in the dark.
+    # if over
+      <h2 class="bet-group">{{_('Κρίθηκαν')}}</h2>
+      <div class="bet-album">
+        # for shown in over
+          <a href="{{bet_url(shown)}}">{{polaroid(shown)}}</a>
+        # endfor
+      </div>
+    # endif
 
     ## Dealt into as many columns as fit the window (layout.css).
     <div class="page-columns bet-below">

@@ -65,6 +65,9 @@ in Thessaloniki, for close to 100 € and never more. Whoever loses pays.
    the reason.
 5. **It's over** with the match that takes one of them to their number. The bet
    keeps the score and the date of that day, whatever they play afterwards.
+6. **The dinner.** One picture of it, as a Polaroid, is the last thing of a bet.
+   One of the two adds it, or whoever sets the bets. Until then a dark one says
+   who owes the dinner and for how many days. `/bets/` has them all on a wall.
 
 A player can have two offers waiting. The restaurants, with the dishes and their
 prices, are in `main/bet_places.py`.

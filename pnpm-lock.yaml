@@ -14,6 +14,9 @@ importers:
       '@fontsource-variable/manrope':
         specifier: 5.3.2
         version: 5.3.2
+      '@fontsource/mansalva':
+        specifier: 6.0.0
+        version: 6.0.0
       bootstrap-icons:
         specifier: 1.13.2
         version: 1.13.2
@@ -112,6 +115,9 @@ packages:
 
   '@fontsource-variable/manrope@5.3.2':
     resolution: {integrity: sha512-j5bkPIJfdCdwLbeqxTn+/eCWEA5MYDC47nQTQI55OaXT6JfjjeHZpSkFpVsEVHaZC9DU63RITWnw0UDoro6raw==}
+
+  '@fontsource/mansalva@6.0.0':
+    resolution: {integrity: sha512-sfd3OD3gn4rRPpzDfZmk9+mSmg69yZbDpZ8IJssSxr/fIzqddk5GQbMS8HFdUKLzdRFc83QFNSTtDyc6HtcBRw==}
 
   '@oxc-project/types@0.163.0':
     resolution: {integrity: sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w==}
@@ -680,6 +686,8 @@ snapshots:
   '@fontsource-variable/inter@5.3.2': {}
 
   '@fontsource-variable/manrope@5.3.2': {}
+
+  '@fontsource/mansalva@6.0.0': {}
 
   '@oxc-project/types@0.163.0': {}
 

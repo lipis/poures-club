@@ -1249,8 +1249,12 @@ class AppTest(unittest.TestCase):
     self.submit(self.bob, self.bob, self.carol, 2, 0)
     self.submit(self.alice, self.alice, self.carol, 2, 1)
     match_db = self.model.Match.query(self.model.Match.player2_key == self.bob.key).get()
+    import bets
+
     for challenger_db in (self.bob, self.alice):
       self.offer(challenger_db, self.carol)
+    for bet_db in self.saved_bets():
+      bets.save_dinner(bets.ref_of(bet_db), self.carol, (b'1', b'2'), (3, 2))
     elos = self.elos()
     self.login(self.admin)
     response = self.client.delete(
@@ -1263,6 +1267,7 @@ class AppTest(unittest.TestCase):
     # Their bets go, the others stay.
     self.assertEqual(self.model.Match.query().count(), 3)
     self.assertEqual(self.model.Bet.query().count(), 1)
+    self.assertEqual(self.dinners(), (1, 2))
     # A later recalculation still counts their matches: nobody's Elo moves.
     self.submit(self.admin, self.alice, self.carol, 1, 1, day=date.today() - timedelta(days=30))
     self.assertEqual(self.model.Match.query().count(), 4)
@@ -8546,6 +8551,140 @@ class AppTest(unittest.TestCase):
     self.offer(self.alice, self.bob)
     self.assertEqual(len(self.saved_bets()), 2)
 
+  def bet_on(self, player1, player2):
+    """One that both agreed on: whoever is first to 3 sets."""
+    now = datetime.utcnow()
+    bet_db = self.model.Bet(
+      challenger_key=player1.key,
+      challenged_key=player2.key,
+      turn_key=player2.key,
+      status='on',
+      sets=[3, 3],
+      goals=[3, 3],
+      place='tsuru',
+      offered=now,
+      answered=now,
+      put_on=now,
+    )
+    bet_db.put()
+    return bet_db
+
+  def dinners(self):
+    """How many are saved: (dinners, images)."""
+    return self.model.BetDinner.query().count(), self.model.BetImage.query().count()
+
+  def test_a_bet_ends_with_one_picture_of_the_dinner(self):
+    from unittest import mock
+
+    google = GooglePhotos(self)
+    bet_db = self.bet_on(self.alice, self.bob)
+    url = '/bets/%d/' % bet_db.key.id()
+    where = 'dinner/%d' % bet_db.key.id()
+    debt, button = 'Χρωστάει δείπνο: Bob', 'value="%s"' % where
+    picture = lambda path: re.search(r'src="(/bets/dinner/[^"]+)"', self.page(path)).group(1)
+
+    # Not before it is over.
+    self.login(self.alice)
+    self.assertNotIn(button, self.page(url))
+    self.assertEqual(google.ask(where).status_code, 404)
+    self.submit(self.alice, self.alice, self.bob, 3, 1)
+    self.run_tasks()
+    self.heard.clear()
+
+    # Everybody sees who owes it. The picture is for the two, or for whoever sets the bets.
+    for user_db, may in (
+      (self.alice, True),
+      (self.bob, True),
+      (self.admin, True),
+      (self.carol, False),
+      (None, False),
+    ):
+      if user_db:
+        self.login(user_db)
+      else:
+        self.client.get('/signout/')
+      page = self.page(url)
+      self.assertIn(debt, page)
+      self.assertIn(debt, self.page('/bets/'))
+      self.assertEqual(button in page, may)
+      if user_db:
+        self.assertEqual(google.ask(where).status_code, 302 if may else 404)
+
+    # The two have it on their homepage too, for a month.
+    self.login(self.bob)
+    self.assertIn(debt, self.page('/'))
+    with mock.patch('slam_store.today', return_value=date.today() + timedelta(31)):
+      self.assertNotIn(debt, self.page('/'))
+      self.assertIn('εδώ και 31 μέρες', self.page(url))
+
+    google.pick(where, {'a': self.jpeg()})
+    self.run_tasks()
+    self.assertEqual(
+      [(heard.to, heard.url, heard.body) for heard in self.heard], [('alice', url, 'Alice 3–1 Bob')]
+    )
+    self.heard.clear()
+    self.assertEqual(self.dinners(), (1, 2))
+    self.assertNotIn(debt, self.page('/'))
+    self.client.get('/signout/')
+    before = picture(url)
+    self.assertTrue(before.endswith('-full.jpg'))
+    self.assertTrue(picture('/bets/').endswith('-thumb.jpg'))
+    for path in (before, picture('/bets/')):
+      response = self.client.get(path)
+      self.assertEqual((response.status_code, response.mimetype), (200, 'image/jpeg'))
+      self.assertIn('noindex', response.headers['X-Robots-Tag'])
+    self.assertNotIn(debt, self.page(url) + self.page('/bets/'))
+
+    # Only one: another takes its place, and nobody is told again.
+    self.login(self.alice)
+    google.pick(where, {'b': self.jpeg(size=(600, 800))})
+    self.run_tasks()
+    self.assertEqual((self.dinners(), self.heard), ((1, 2), []))
+    self.assertEqual(self.client.get(before).status_code, 404)
+    self.assertEqual(self.client.get(picture(url)).status_code, 200)
+
+    delete = '/bets/%s/delete/' % where
+    self.login(self.carol)
+    self.assertEqual(self.client.post(delete).status_code, 404)
+    self.assertEqual(self.dinners(), (1, 2))
+    self.login(self.bob)
+    self.assertEqual(self.client.post(delete).location, url)
+    self.assertEqual(self.dinners(), (0, 0))
+    self.assertIn(debt, self.page(url))
+    # And it goes with its bet.
+    google.pick(where, {'c': self.jpeg()})
+    self.assertEqual(self.dinners(), (1, 2))
+    self.answer(self.admin, bet_db, 'delete')
+    self.assertEqual(self.dinners(), (0, 0))
+
+  def test_the_first_bet_has_a_dinner_too(self):
+    import bet
+
+    google = GooglePhotos(self)
+    first, second = (self.make_user(side.username) for side in bet.SIDES)
+    self.login(first)
+    self.assertEqual(google.ask('dinner/first').status_code, 404)  # nobody has won yet
+    self.model.Match(
+      player1_key=first.key,
+      player2_key=second.key,
+      player1_sets=bet.SIDES[0].goal,
+      player2_sets=0,
+      date=date.today(),
+      surface='hard',
+      user_key=first.key,
+    ).put()
+    self.assertIn('Χρωστάει δείπνο: %s' % second.nickname, self.page('/the-bet/'))
+    google.pick('dinner/first', {'a': self.jpeg()})
+    self.run_tasks()
+    self.assertEqual(
+      [(heard.to, heard.url) for heard in self.heard], [(second.username, '/the-bet/')]
+    )
+    for path in ('/the-bet/', '/bets/'):
+      self.assertIn('src="/bets/dinner/first/', self.page(path))
+    self.login(self.admin)
+    self.client.delete('/api/v1/admin/user/?user_keys=%s' % second.key.urlsafe().decode())
+    self.assertEqual(self.dinners(), (0, 0))
+
   def test_a_counter_offer(self):
     self.offer(self.alice, self.bob, (12, 8), 'tsuru')
     [bet_db] = self.saved_bets()
@@ -15827,7 +15966,10 @@ class AppTest(unittest.TestCase):
     self.add_summits()
     google = GooglePhotos(self)
     places = sys.modules['control.google_photos'].PLACES
-    self.assertEqual(set(places), {'summit', 'cover', 'family', 'photo', 'gus', 'duo'})
+    self.assertEqual(set(places), {'summit', 'cover', 'family', 'photo', 'gus', 'duo', 'dinner'})
+    bet_db = self.bet_on(self.bob, self.carol)
+    self.submit(self.bob, self.bob, self.carol, 3, 0)
+    self.client.get('/signout/')
     names = [
       'summit/vienna',
       'cover/vienna',
@@ -15835,12 +15977,15 @@ class AppTest(unittest.TestCase):
       'photo/%d' % self.bob.key.id(),
       'gus',
       'duo',
+      'dinner/%d' % bet_db.key.id(),
     ]
     for where in names:
       self.assertEqual(google.ask(where).status_code, 302)
       self.assertIn('/signin/', google.add(where).location)
     self.login(self.alice)
     odd = ['', 'nothing', 'summit', 'summit/', 'summit/nowhere', 'photo', 'photo/x', 'photo/98765']
+    odd += ['dinner', 'dinner/x', 'dinner/0', 'dinner/' + '9' * 30, 'dinner/first']
+    odd += ['dinner/0%d' % bet_db.key.id()]
     for where in names + odd:
       self.assertEqual(google.ask(where).status_code, 404, where)
       self.assertEqual(google.add(where).status_code, 404, where)

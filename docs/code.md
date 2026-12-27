@@ -62,7 +62,8 @@ anything that needs a manual step in the Google Cloud console.
 - **Colours** only from `open-color.css` (`var(--oc-*)`), mostly teal and blue.
 - **Icons** only from Bootstrap Icons, flags from `flag-icons`. **No circles**:
   rounded rectangles.
-- **Text** is Inter, headings and big numbers Manrope (`typography.css`).
+- **Text** is Inter, headings and big numbers Manrope, handwriting Mansalva
+  (`typography.css`).
 - **Words**: Greek inside `_()`, with its English in `i18n.py`, Spanish in
   `i18n_es.py` and Danish in `i18n_da.py` in the same change. The long texts of
   the rules and privacy pages are in their templates, once per language.

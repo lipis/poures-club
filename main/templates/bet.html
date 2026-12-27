@@ -4,7 +4,8 @@
   <meta name="robots" content="noindex, nofollow">
 # endblock
 
-# from 'macro/bet.html' import csrf, days_text, face, left_text, pieces, rules, summit with context
+# from 'macro/bet.html' import csrf, days_text, face, left_text, pieces, polaroid, rules, summit with context
+# import 'macro/google_photos.html' as google with context
 
 # block content
   # set players, now, stage = shown.players, shown.now, shown.stage
@@ -115,7 +116,9 @@
             <div class="is-total"><dt>{{_('Για δύο, περίπου')}}</dt><dd>{{bill}} €</dd></div>
           </dl>
           <p class="bet-pays">
-            # if won
+            # if shown.dinner
+              {{_('Πλήρωσε: {name}', name=players[1 - now.winner].nickname)}}
+            # elif won
               {{_('Πληρώνει: {name}', name=players[1 - now.winner].nickname)}}
             # else
               {{_('Πληρώνει όποιος χάσει.')}}
@@ -165,6 +168,25 @@
         {{csrf()}}
         <button type="submit" class="btn btn-link btn-sm {{'btn-confirm' if stage in ('agreed', 'on', 'over')}}" data-message="{{_('Να σβηστεί το στοίχημα;')}}" data-yes="{{_('Σβήσ’ το')}}"><span class="bi bi-trash3"></span> {{_('Σβήσ’ το')}}</button>
       </form>
+    # endif
+
+    ## The last thing of a bet, under everything else.
+    # if won
+      <section class="bet-dinner">
+        {{polaroid(shown, big=true)}}
+        # if can_add_dinner
+          # set ref = bets.ref_of(shown.db)
+          {{google.button('dinner/%s' % ref, _('Άλλαξε φωτογραφία') if shown.dinner else _('Η φωτογραφία από το δείπνο'), look='btn-default' if shown.dinner else 'btn-primary btn-lg')}}
+          # if shown.dinner
+            <form method="POST" action="{{url_for('bet_dinner_delete', ref=ref)}}">
+              {{csrf()}}
+              <button type="submit" class="btn btn-link btn-sm btn-confirm" data-message="{{_('Να διαγραφεί η φωτογραφία;')}}" data-yes="{{_('Διαγραφή')}}"><span class="bi bi-trash3"></span> {{_('Διαγραφή')}}</button>
+            </form>
+          # elif config.CONFIG_DB.has_google
+            <p>{{_('Μία μόνο, και τη βλέπουν όλοι.')}}</p>
+          # endif
+        # endif
+      </section>
     # endif
   </div>
 # endblock
