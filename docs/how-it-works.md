@@ -148,6 +148,9 @@ member can host.
 
 - Everyone at the table follows the night on their phone and taps for
   themselves. The host can tap for anyone.
+- So can the captain, the founders and the admins. Until a night closes they can
+  also give it to another host, link a guest to the account they made, and delete
+  it, with money in it too.
 - Friends without an account join as guests, from a link or a QR code.
 - The site keeps the pot, the clock, the blinds, who is out and who gets paid.
   A night closes only when the money adds up. One that everybody forgot closes

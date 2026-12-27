@@ -186,6 +186,9 @@
               # endif
             </button>
             <a class="btn btn-link" href="{{url_for('poker_night', ref=night_db.ref) if night_db else url_for('club_poker')}}">{{_('Άκυρο')}}</a>
+            # if can_delete
+              <button type="submit" form="poker-delete" class="btn btn-link text-danger btn-loading"><span class="bi bi-trash"></span> {{_('Σβήσε τη βραδιά')}}</button>
+            # endif
           </div>
         </div>
 
@@ -213,6 +216,12 @@
           # endif
         </aside>
       </form>
+      # if can_delete
+        <form method="POST" action="{{url_for('poker_delete', ref=night_db.ref)}}" id="poker-delete">
+          {{form.csrf_token}}
+          <input type="hidden" name="money" value="1">
+        </form>
+      # endif
     </div>
   </div>
 # endblock

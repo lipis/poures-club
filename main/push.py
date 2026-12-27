@@ -693,6 +693,22 @@ def poker_quiet(now):
   return sent
 
 
+def new_host(night_db, user_db, by_db):
+  """Whoever runs the Poker club gave them a night that is coming or on."""
+  import poker_store
+
+  _ = i18n.gettext
+  with in_lang(user_db):
+    title = _('Είσαι ο οικοδεσπότης στο πόκερ')
+    body = _(
+      '{when}. Η βραδιά ήρθε σε σένα από: {name}. Εσύ πατάς για όλους και την κλείνεις.',
+      when=poker_store.when_text(night_db),
+      name=by_db.nickname or by_db.name,
+    )
+    url = flask.url_for('poker_night', ref=night_db.ref)
+  return send(user_db, title, body, url, tag='poker-host-%s' % night_db.ref)
+
+
 def poker_places(today):
   import poker_store
 

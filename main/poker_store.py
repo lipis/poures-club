@@ -7,6 +7,9 @@ Who is who on a night:
   of them can set one up and host it. Whoever runs the club (its owner, the
   founders and the admins) acts as host on every night, the demo too: they
   tap for anyone and have all of the host's buttons.
+- Until a night closes, all of them can do with it what an admin can (Lipis,
+  2026-12-27): give it to another host, link a guest to the account they made,
+  delete it with the money in it (in_charge()).
 - Whoever has the table's link (or scanned its QR code) sees that night and
   can sit down: a member of the site, or a guest with no account.
 - Everyone sees a closed night: who played and the places. Its money is for
@@ -273,6 +276,12 @@ def is_host(user_db, night_db):
   return bool(user_db.admin or night_db.user_key == user_db.key or clubs.runs(user_db, clubs.POKER))
 
 
+def in_charge(user_db, night_db):
+  """Who can do all that an admin can with a night that is coming or on: whoever runs
+  the club (Lipis, 2026-12-27). An invitation only one is its host's alone."""
+  return night_db.status != 'closed' and not night_db.private and runs_club(user_db)
+
+
 def remember(night_db):
   """This browser holds the table's link from now on."""
   seen = dict(flask.session.get(SESSION) or {})
@@ -413,6 +422,32 @@ def change(night_db, fn):
   import poker_notify
 
   return poker_notify.change(night_db, fn)
+
+
+def hosts(night_db, user_db):
+  """Who can take a night over, for the one who gives it away: whoever of its table can
+  host, as they sat down, then the rest of the Poker club and themselves, by name."""
+  club_dbs = sorted([*members(), user_db], key=lambda db: (db.nickname or db.name or '').lower())
+  table_dbs = [db for db in user_dbs(night_db).values() if can_host(db)]
+  found = dict((db.key, db) for db in table_dbs + club_dbs)
+  found.pop(night_db.user_key, None)
+  return list(found.values())
+
+
+def hand_over(night_db, host_db, moves=True):
+  """Another host. A night at the last one's own place moves to theirs, unless this
+  takes back a change that moved nothing. Returns (night_db, error)."""
+  left, home = own_place(night_db.user_key), own_place(host_db.key)
+
+  def give(db):
+    if db.status == 'closed':
+      return poker.CLOSED
+    db.user_key = host_db.key
+    if moves and db.place == left:
+      db.place = home
+    return None
+
+  return change(night_db, give)
 
 
 def waits_start(night_db):
