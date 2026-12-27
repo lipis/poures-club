@@ -59,9 +59,10 @@
       <clipPath id="ct-umpire"><rect x="4" y="3" width="58" height="58" rx="14"/></clipPath>
       <pattern id="ct-mesh" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 0H7M0 0V7" class="ct-mesh"/></pattern>
       <linearGradient id="ct-night" x1="0" x2="0" y1="0" y2="1"><stop offset=".22" class="ct-night-top"/><stop offset=".6" class="ct-night-low"/></linearGradient>
-      <radialGradient id="ct-light" cx=".5" cy=".5" r=".5"><stop offset="0" class="ct-light-on"/><stop offset="1" class="ct-light-off"/></radialGradient>
+      <radialGradient id="ct-light" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate({{stage.WIDTH / 2}} {{stage.HEIGHT / 2}}) scale({{stage.WIDTH / 2 + stage.ROUND}} {{stage.HEIGHT / 2 + stage.ROUND}})"><stop offset="0" class="ct-light-on"/><stop offset="1" class="ct-light-off"/></radialGradient>
       <g id="ct-back">
-        # set all = 'x="%d" y="%d" width="%d" height="%d"'|format(-stage.ROUND, -stage.ROUND, stage.WIDTH + 2 * stage.ROUND, stage.HEIGHT + 2 * stage.ROUND)
+        ## The seats stop after ROUND, and on the widest screens the dark goes on.
+        # set all = 'x="%d" y="%d" width="%d" height="%d"'|format(-2 * stage.WIDTH, -stage.ROUND, 5 * stage.WIDTH, stage.HEIGHT + 2 * stage.ROUND)
         <rect class="ct-dark" {{all|safe}}/>
         <path class="ct-seat" d="{{shapes.far_seats}}"/>
         <path class="ct-side" d="{{shapes.side_stands}}"/>

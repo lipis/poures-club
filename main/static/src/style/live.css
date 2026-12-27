@@ -340,8 +340,8 @@
     border-radius: 0;
   }
   .live-stage {
-    --s: min(100cqw / 900, 100cqh / 770);
-    --middle: 485;
+    --s: min(100cqw / 900, 100cqh / 840);
+    --middle: 430;
     flex: 1 1 0;
     height: auto;
     min-height: 0;
