@@ -1,6 +1,5 @@
 """/the-bet/, two members and a dinner (bet.py). A hidden page: only the list in the
-admin, their own profiles (own_pages.py) and, for one day, the members' homepage lead
-to it. Everybody with the address may look."""
+admin, their own profiles (own_pages.py) and, for one day, the homepage lead to it. Everybody with the address may look."""
 
 import importlib
 
@@ -51,15 +50,22 @@ def picture_url(player_dbs, now):
 
 
 def on_homepage():
-  """(the picture, the score) for the homepage of every member on bet.HOMEPAGE_DAY,
-  or None."""
+  """What is on top of the homepage on bet.HOMEPAGE_DAY, for visitors and for the
+  members who play tennis (Lipis, 2026-12-27), or None."""
   user_db = viewer()
-  if not user_db or not user_db.active or slam_store.today() != bet.HOMEPAGE_DAY:
+  if slam_store.today() != bet.HOMEPAGE_DAY:
+    return None
+  if user_db and not (user_db.active and user_db.tennis_first):
     return None
   player_dbs, now = players_and_standing()
   if not player_dbs:
     return None
-  return picture_url(player_dbs, now), score_text(player_dbs, now)
+  return {
+    'players': player_dbs,
+    'now': now,
+    'goals': [side.goal for side in bet.SIDES],
+    'christmas': is_christmas(),
+  }
 
 
 app.jinja_env.globals['bet_on_homepage'] = on_homepage

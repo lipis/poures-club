@@ -1,5 +1,33 @@
-## The picture of the bet on the members' homepage, for one day (bet.py).
+## The bet on top of the homepage, for one day (bet.py): the score in the middle and
+## what each has left at their side.
+# from 'macro/bet.html' import nigiri
 # set shown_bet = bet_on_homepage()
 # if shown_bet
-  <a class="bet-home" href="{{url_for('bet_page')}}"><img src="{{shown_bet[0]}}" width="1200" height="630" alt="The Bet: {{shown_bet[1]}}"></a>
+  # set now = shown_bet.now
+  <a class="bet bet-home bet-night" href="{{url_for('bet_page')}}">
+    # with christmas = shown_bet.christmas
+      # include 'bit/bet_sky.html'
+    # endwith
+    <h2>The Bet</h2>
+    <span class="bet-score">
+      # for player in shown_bet.players
+        <span class="bet-player {{'is-second' if loop.last}}">
+          <img src="{{player.avatar_url_size(320)}}" alt="">
+          <span>{{player.nickname}}</span>
+        </span>
+      # endfor
+      <span class="bet-sets"><b>{{now.sets[0]}}</b><i>–</i><b>{{now.sets[1]}}</b></span>
+    </span>
+    # for goal in shown_bet.goals
+      # set n = loop.index0
+      <span class="bet-board {{'is-second' if n}}">
+        <span class="bet-pieces" aria-hidden="true">
+          # for piece in range(now.pieces[n])
+            {{nigiri(piece + n, shown_bet.christmas and loop.first)}}
+          # endfor
+        </span>
+        <span class="bet-left">{{_('{n} σετ ακόμα ως τα {goal}', n=now.left[n], goal=goal)}}</span>
+      </span>
+    # endfor
+  </a>
 # endif

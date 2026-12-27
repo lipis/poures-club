@@ -3275,17 +3275,20 @@ class AppTest(unittest.TestCase):
     pages = ('/clubs/', '/clubs/tennis/', '/whats-new/', '/sitemap.xml')
     neo = self.member_of('neo', 'agents')
     on = lambda day: mock.patch.object(slam_store, 'today', return_value=day)
+    home = lambda url='/': self.client.get(url).get_data(as_text=True)
     with on(bet.HOMEPAGE_DAY):
-      self.assertNotIn('the-bet', self.client.get('/').get_data(as_text=True))  # a visitor
-      for user_db, home in ((self.alice, '/'), (neo, '/clubs/agents/')):
-        self.login(user_db)
-        self.assertIn('class="bet-home"', self.client.get(home).get_data(as_text=True))
+      self.assertIn('bet-home', home())  # a visitor
+      self.login(self.alice)
+      self.assertIn('bet-home', home())
+      self.login(neo)  # no tennis
+      self.assertNotIn('the-bet', home('/clubs/agents/'))
+      self.assertNotIn('the-bet', home('/clubs/tennis/'))
       self.login(self.admin)
       self.assertIn('href="/the-bet/"', self.client.get('/admin/hidden/').get_data(as_text=True))
       for url in pages:
         self.assertNotIn('the-bet', self.client.get(url).get_data(as_text=True), url)
     with on(bet.HOMEPAGE_DAY + timedelta(1)):
-      self.assertNotIn('the-bet', self.client.get('/').get_data(as_text=True))
+      self.assertNotIn('the-bet', home())
 
   def test_road_opens_for_everybody(self):
     import my_runs

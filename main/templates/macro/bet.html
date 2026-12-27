@@ -1,0 +1,17 @@
+## A piece of sushi, one of four kinds; in the holidays the first one has a hat.
+# macro nigiri(kind, hat=false)
+  <svg class="bet-piece is-{{['salmon', 'tuna', 'egg', 'prawn'][kind % 4]}}" viewBox="0 0 120 84">
+    <rect class="bet-rice" x="13" y="42" width="94" height="34" rx="15"/>
+    <path class="bet-fish" d="M5 48C8 28 32 20 60 20s52 8 55 28c1 8-6 10-13 8-26-7-58-7-84 0-7 2-14 0-13-8z"/>
+    # if kind % 4 == 2
+      <path class="bet-nori" d="M50 20.4h20V76H50z"/>
+    # else
+      <path class="bet-fat" d="M28 27c5 8 5 16 1 25M47 21c6 9 6 18 2 28M68 20.500c6 9 6 18 2 28.500M88 25c5 8 5 16 2 26"/>
+    # endif
+    # if hat
+      <path class="bet-hat" d="M40 19C44 4 62-4 84 6l-4 7c-4-2-6-1-4 6z"/>
+      <rect class="bet-fur" x="36" y="15" width="45" height="9" rx="4.500"/>
+      <rect class="bet-fur" x="79" y="4" width="11" height="11" rx="4"/>
+    # endif
+  </svg>
+# endmacro
