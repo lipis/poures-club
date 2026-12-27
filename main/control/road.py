@@ -329,7 +329,7 @@ def road_page(rider_db):
   may_add = road.can_add(viewer())
   if not data and not may_add:
     flask.abort(404)
-  page, link = {}, {}
+  page, link = {}, {'og_image': flask.url_for('og_road')}
   if data:
     page = page_data(rider_db, data)
     link = {
@@ -367,8 +367,8 @@ def road_page(rider_db):
 @with_rider
 def og_road(rider_db):
   data = saved()
-  if not data:
-    flask.abort(404)
+  if not data:  # that of their profile, until the page has its file
+    return flask.redirect(flask.url_for('og_player', username=road.RIDER))
   response = png(picture(rider_db, data), 86400)
   response.headers['X-Robots-Tag'] = 'noindex'
   return response

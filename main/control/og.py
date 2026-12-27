@@ -2,10 +2,13 @@
 
 import collections
 from datetime import date
+import hashlib
 import importlib
+import threading
 from urllib.parse import urlsplit
 
 import flask
+from google.appengine.api import memcache
 from google.appengine.ext import ndb
 
 import avatars
@@ -18,6 +21,7 @@ import garmin_club
 import i18n
 import match_cache
 import model
+import og_cards
 import og_image
 import poker_store
 import races
@@ -95,6 +99,49 @@ def png(data, max_age):
   response.headers['Content-Type'] = 'image/png'
   response.headers['Cache-Control'] = 'public, max-age=%d' % max_age
   return response
+
+
+def jpg(data, max_age, private=False):
+  """private: of a page that not everybody opens, so nothing on the way keeps it."""
+  response = flask.make_response(data)
+  response.headers['Content-Type'] = 'image/jpeg'
+  who = 'private' if private else 'public'
+  response.headers['Cache-Control'] = '%s, max-age=%d' % (who, max_age)
+  if private:
+    response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+  return response
+
+
+# How many are drawn at the same time: a page with a lot of them asks for all at once,
+# and an instance is a small one.
+DRAWING = threading.BoundedSemaphore(2)
+KEEP = 7 * 24 * 3600
+
+
+def drawn(card, *args, **kwargs):
+  """What a function that draws makes of these. With the same words, numbers and faces
+  it was drawn before, and memcache has it until the next deploy."""
+  told = repr((card.__name__, args, sorted(kwargs.items())))
+  key = hashlib.sha256(told.encode('utf-8')).hexdigest()
+  key = 'og:%s:%s' % (config.CURRENT_VERSION_ID, key)
+  data = memcache.get(key)
+  if data is None:
+    with DRAWING:
+      data = card(*args, **kwargs)
+    memcache.set(key, data, time=KEEP)
+  return data
+
+
+@app.route('/og/teapot.jpg')
+def og_teapot():
+  line = 'Είμαι τσαγιέρα. Ούτε φρέντο, ούτε φραπέ. Μόνο τσάι.'
+  return jpg(drawn(og_cards.teapot_card, line, brand()), 86400)
+
+
+@app.route('/og/privacy.jpg')
+def og_privacy():
+  line = 'Κανένα προϊόν, καμία επιχείρηση. Ένα site για πλάκα, για τη μικρή μας παρέα.'
+  return jpg(drawn(og_cards.privacy_card, 'Απόρρητο και όροι', line, brand()), 86400)
 
 
 def number(value):

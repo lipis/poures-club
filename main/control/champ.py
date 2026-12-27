@@ -15,6 +15,7 @@ import flask_wtf
 from google.appengine.ext import ndb
 from PIL import Image
 
+import avatars
 import bets
 import champ
 import config
@@ -23,6 +24,7 @@ import former
 import i18n
 import match_cache
 import model
+import og_cards
 import photo
 import slam_store
 
@@ -30,6 +32,9 @@ from i18n import gettext as _
 
 from main import app
 from .history import viewer
+from .og import brand
+from .og import drawn
+from .og import jpg
 from .road import hidden
 from .secret_page import is_open
 from .secret_page import may_open
@@ -103,12 +108,9 @@ def picture_url(file, name):
 
 
 def champ_share():
-  """The picture of a link to the page: the one of the file, and until there is one that
-  of their profile."""
+  """The picture of a link to the page: the one of its file, or og_champ() without it."""
   file = saved()
-  if file:
-    return picture_url(file, 'share')
-  return flask.url_for('og_player', username=champ.CHAMP)
+  return picture_url(file, 'share') if file else flask.url_for('og_champ')
 
 
 @ndb.transactional(xg=True)
@@ -281,6 +283,20 @@ def champ_page():
       form=ChampForm() if champ.can_add(me) else None,
     )
   )
+
+
+@app.route('/@champ/link.jpg')
+def og_champ():
+  """The picture of a link to the page, until it has the one of its file."""
+  champ_db = champ_or_404()
+  page = page_data(champ_db, None)
+  if not page:
+    flask.abort(404)
+  days = i18n.format_number(page['days'])
+  line = 'μέρα στην κορυφή' if page['days'] == 1 else 'μέρες στην κορυφή'
+  photo = avatars.one(champ_db)
+  card = drawn(og_cards.champ_card, champ_db.name, 'No. 1', days, line, photo, brand())
+  return jpg(card, 3600, private=True)
 
 
 @app.route('/@champ/<any(%s):name>-<version>.<kind>' % ', '.join(champ.PICTURES))

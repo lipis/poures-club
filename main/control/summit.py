@@ -18,15 +18,21 @@ from unidecode import unidecode
 import wtforms
 
 import auth
+import avatars
 import i18n
 from i18n import gettext as _
 import model
+import og_cards
 import photo
 import summits
 import util
 
 from main import app
 from .google_photos import Place
+from .og import brand
+from .og import drawn
+from .og import face
+from .og import jpg
 
 MOST_PHOTOS = 60  # of one summit, or of each time it was held
 SIZES = ('full', 'thumb')
@@ -136,6 +142,7 @@ def summit_list():
     'summits.html',
     html_class='summits-page',
     title='Summits',
+    og_image=flask.url_for('og_summits'),
     rows=rows[::-1],  # the latest first
     chart=summits.chart(summit_dbs, [row['name'] for row in rows]),
   )
@@ -161,6 +168,7 @@ def summit_view(ref):
     'summit.html',
     html_class='summit-apart' if summit_db.apart else 'summits-page',
     title=row['name'],
+    og_image=flask.url_for('og_summit', ref=ref),
     row=row,
     photos=photo_dbs,
     story=story,
@@ -178,6 +186,47 @@ def summit_view(ref):
     form=SummitTapForm(),
     has_room=room_for(summit_db) > 0,
   )
+
+
+###############################################################################
+# The picture of a link to them, which opens for whoever opens the page
+###############################################################################
+@app.route('/summits/link.jpg')
+@readers_only
+def og_summits():
+  """The map with all of them."""
+  summit_dbs = all_summits()
+  card = drawn(
+    og_cards.summits_card,
+    'Summits',
+    'The Boys',
+    'Από την Αράχωβα, εκεί που έγινε το Poures Club, μέχρι σήμερα.',
+    summits.chart(summit_dbs, [db.name for db in summit_dbs]),
+    brand(),
+  )
+  return jpg(card, 3600, private=True)
+
+
+@app.route('/summits/<ref>/link.jpg')
+@readers_only
+def og_summit(ref):
+  """Its big photo, or the drawn peaks, and who was there."""
+  summit_db = get_summit(ref)
+  there = people(ndb.get_multi(summit_db.user_keys))
+  photos = avatars.many(there)
+  cover_db = image_key(summit_db.cover, 'full').get() if summit_db.cover else None
+  in_greek = lambda text, **kwargs: text.format(**kwargs)
+  card = drawn(
+    og_cards.summit_card,
+    summit_db.name,
+    summits.when(summit_db, in_greek),
+    summit_db.tagline or summit_db.place or '',
+    cover_db.data if cover_db else None,
+    summit_db.year,
+    [(face(photos, db), db.nickname) for db in there],
+    brand(),
+  )
+  return jpg(card, 3600, private=True)
 
 
 ###############################################################################

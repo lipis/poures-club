@@ -4,10 +4,10 @@ members, and the tools that all of them are drawn with.
 
 What never changes in a picture is a drawing of og/pages/ (og/README.md). The words, the
 numbers and the faces go on top of it when somebody asks for it. They are all JPEGs: a
-chat shows nothing over 600 KB.
+chat shows nothing over 600 KB. drawn() in control/og.py keeps each one.
 """
 
-import math
+import io
 import os
 
 from PIL import Image
@@ -20,8 +20,6 @@ from og_image import HEIGHT
 from og_image import PAD
 from og_image import Palette
 from og_image import WIDTH
-from og_scenes import BLUE_1
-from og_scenes import GRAY_4
 from og_scenes import GRAY_6
 from og_scenes import GRAY_8
 from og_scenes import GRAY_9
@@ -249,7 +247,9 @@ def _named(draw, spots, font):
   for x, y, name, side in spots:
     for dx, dy, anchor in [sides[side], *sides.values()]:
       box = draw.textbbox((x + dx, y + dy), name, font, anchor)
-      inside = MAP + SOFT - 20 < box[0] and box[2] < WIDTH - 8 and 8 < box[1] and box[3] < HEIGHT - 8
+      inside = (
+        MAP + SOFT - 20 < box[0] and box[2] < WIDTH - 8 and 8 < box[1] and box[3] < HEIGHT - 8
+      )
       if inside and all(apart(box, other) for other in taken):
         taken.append(box)
         found.append((x + dx, y + dy, name, anchor))
@@ -299,8 +299,8 @@ SNOW = (
 )
 
 
-def _peaks(tone):
-  sky, far, near = TONES[tone]
+def _peaks(year):
+  sky, far, near = TONES[year % len(TONES)]
   size = WIDTH * 2, HEIGHT * 2
   img = Image.composite(
     Image.new('RGB', size, WHITE),
@@ -315,13 +315,15 @@ def _peaks(tone):
   return img.resize(SIZE, Image.LANCZOS).convert('RGBA')
 
 
-def summit_card(name, when, line, photo, tone, people, brand):
-  """A summit: its photo behind everything, or its peaks, and who was there.
+def summit_card(name, when, line, photo, year, people, brand):
+  """A summit: its photo behind everything, or the peaks of its year, and who was there.
 
   people: [(photo, name)]."""
-  img = _peaks(tone)
   if photo:
-    img = ImageOps.fit(Image.open(photo).convert('RGB'), SIZE, Image.LANCZOS).convert('RGBA')
+    photo = Image.open(io.BytesIO(photo)).convert('RGB')
+    img = ImageOps.fit(photo, SIZE, Image.LANCZOS).convert('RGBA')
+  else:
+    img = _peaks(year)
   # Dark at the bottom for the words, and on a photo a little on top for the club's name.
   shade = Image.linear_gradient('L').resize(SIZE)
   dark = Image.new('RGBA', SIZE, GRAY_9)
@@ -377,7 +379,7 @@ def _arena():
   round_light = Image.radial_gradient('L').resize((1500, 1100), Image.BICUBIC)
   for x, colour, strong in ((400, YELLOW_2, 0.34), (1020, ORANGE_3, 0.26)):
     # 180 is what the gradient has in the middle of its sides.
-    light = round_light.point(lambda v: round(max(0, 180 - v) * strong))
+    light = round_light.point([round(max(0, 180 - v) * strong) for v in range(256)])
     img.paste(colour, (x - 750, -620), light)
   return img.convert('RGBA')
 
@@ -389,9 +391,9 @@ def rafters_card(name, number, years, races, kicker, days, line, photo, face, br
   photo: the one of the page, or None: then it is face, (their picture, their name)."""
   img = _arena()
   if photo:
-    tall = Image.open(photo).convert('RGB')
-    tall = ImageOps.fit(tall, (WIDTH - SIDE, HEIGHT), Image.LANCZOS, centering=(0.5, 0.32))
-    img.paste(tall, (SIDE, 0))
+    photo = Image.open(io.BytesIO(photo)).convert('RGB')
+    size = WIDTH - SIDE, HEIGHT
+    img.paste(ImageOps.fit(photo, size, Image.LANCZOS, centering=(0.5, 0.32)), (SIDE, 0))
   else:
     _faces(img, [(SIDE + 20, 190, *face)], 300, border=8)
   draw = ImageDraw.Draw(img)

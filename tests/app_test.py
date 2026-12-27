@@ -2709,7 +2709,7 @@ class AppTest(unittest.TestCase):
         self.assertEqual(response.headers['X-Robots-Tag'], 'noindex, nofollow')
         page = response.get_data(as_text=True)
         self.assertIn('content="noindex, nofollow"', page)
-        self.assertIn('/og/legend/%s.png' % key, page)
+        self.assertIn('/og/legend/%s.jpg' % key, page)
         self.assertTrue(one.photos)
         for photo in one.photos:  # their licences ask for it
           self.assertIn(photo.author, page)
@@ -2732,7 +2732,13 @@ class AppTest(unittest.TestCase):
     self.assertTrue(self.client.get('/novak/').headers['Location'].endswith('/nole/'))
     self.assertTrue(self.client.get('/hansen/').headers['Location'].endswith('/gus/'))
     for key in legends.ALL:
-      self.assertEqual(self.client.get('/og/legend/%s.png' % key).mimetype, 'image/png')
+      self.assert_old_picture('/og/legend/%s' % key)
+
+  def assert_old_picture(self, address):
+    """It is a photo now, and the links that are already in a chat find it too."""
+    shown = self.client.get(address + '.jpg')
+    self.assertEqual(shown.mimetype, 'image/jpeg')
+    self.assertEqual(self.client.get(address + '.png').data, shown.data)
 
   def test_legend_games(self):
     import legends
@@ -2879,7 +2885,7 @@ class AppTest(unittest.TestCase):
       self.assertNotIn('href="/', main)  # no way out either
       if lang == 'en':
         self.assertNotRegex(main, '[α-ωά-ώ]')
-    self.assertEqual(self.client.get('/og/legend/crossover.png').mimetype, 'image/png')
+    self.assert_old_picture('/og/legend/crossover')
     for path in ('/magnus/', '/kasparov/', '/tour/'):
       self.assertNotIn('href="/crossover/', self.client.get(path).get_data(as_text=True))
 
@@ -2902,10 +2908,9 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/admin/hidden/').get_data(as_text=True)
     for key in (*legends.ALL, 'crossover', 'big3'):
       self.assertIn('href="/%s/"' % key, page)
-      self.assertIn('/og/legend/%s.png' % key, page)
+      self.assertIn('/og/legend/%s.jpg' % key, page)
     self.assertIn('href="/42195/"', page)
     self.assertIn('/og/42195.png', page)
-    # These have no share image.
     for path in ('/418/', '/potato/', '/privacy/', '/summits/'):
       self.assertIn('href="%s"' % path, page)
     self.assertIn('Also from the easter egg word big3<', page)
@@ -2982,6 +2987,71 @@ class AppTest(unittest.TestCase):
     self.admin.founder = True
     self.admin.put()
     self.assertIn('/summits/vote/', self.hidden_links('/admin/'))
+
+  def hidden_pictures(self):
+    """{the address of a page: the one of its picture} in the list of whoever is signed in."""
+    page = self.client.get('/admin/hidden/').get_data(as_text=True)
+    found = re.findall(r'class="hidden-page">\s*<a href="([^"]+)">\s*(?:<img src="([^"]+)")?', page)
+    self.assertEqual([url for url, _ in found], self.hidden_links())
+    return dict(found)
+
+  def test_every_hidden_page_has_a_picture(self):
+    """The same one in the list and in the tags of its link, as big as a chat wants it and
+    light enough to be shown."""
+    import io
+
+    import eggs
+    from PIL import Image
+
+    maker, _private = self.private_pages()
+    self.put_runs(self.a_run(1, '2026-06-01', 5000))
+    self.put_duo(json.dumps(self.duo_file()).encode())
+    self.put_rafters(json.dumps(self.rafters_file()).encode())
+    self.make_slam(self.slam_players(4), demo=True, name='Demo Open')
+    self.new_night(maker, demo='y')
+    self.login(maker)
+    pictures = self.hidden_pictures()
+    self.assertEqual(len([url for url in pictures if '/demo-' in url]), 2)
+    self.assertEqual([url for url, picture in pictures.items() if not picture], [])
+    for url, picture in pictures.items():
+      with self.subTest(url):
+        response = self.client.get(picture, follow_redirects=True)
+        self.assertEqual(response.status_code, 200)
+        image = Image.open(io.BytesIO(response.data))
+        self.assertEqual(response.mimetype, 'image/%s' % image.format.lower())
+        self.assertLess(len(response.data), 600 * 1024)
+        if 'share-' not in picture:  # that one came in the file of the page
+          self.assertEqual(image.size, (1200, 630))
+        page = self.client.get(url).get_data(as_text=True)
+        shown = re.search('og:image" content="http://localhost([^"?]+)', page)[1]
+        self.assertEqual(shown, picture.partition('?')[0])
+
+    # Whoever can't open a page has no picture of it, and who can does. Those under /og/
+    # are for everybody: they say nothing.
+    seeker = self.make_user('seeker')
+    seeker.eggs = {egg: '2026-01-01' for egg in list(eggs.EGGS)[: eggs.OPENS_AT]}
+    seeker.put()
+    pictures = {url: one for url, one in pictures.items() if not one.startswith('/og/')}
+    self.assertGreater(len(pictures), 8)
+    opened = set()
+    for user_db in (self.admin, seeker, None):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      for url, picture in pictures.items():
+        opens = self.client.get(url).status_code == 200
+        sees = self.client.get(picture, follow_redirects=True).mimetype.startswith('image/')
+        self.assertEqual(opens, sees, (user_db and user_db.username, url))
+        if opens:
+          opened.add((user_db.username, url))
+    bus = self.at('band') + 'bus/'
+    self.assertEqual(
+      opened,
+      {
+        *(('admin', url) for url in (bus, '/summits/', '/summits/race/', '/potato/')),
+        ('seeker', '/potato/'),
+      },
+    )
 
   def test_hidden_pages_say_who_gets_in(self):
     import road
@@ -4950,7 +5020,7 @@ class AppTest(unittest.TestCase):
         main = page[page.index('class="row legend') : page.index('class="footer"')]
         self.assertNotRegex(main, '[α-ωά-ώ]')
     self.assertTrue(self.client.get('/big-3/').headers['Location'].endswith('/big3/'))
-    self.assertEqual(self.client.get('/og/legend/big3.png').mimetype, 'image/png')
+    self.assert_old_picture('/og/legend/big3')
 
   def test_legends_are_hidden(self):
     import legends

@@ -966,7 +966,7 @@ def legend_card(key, name, shout, look, brand='Poures Club'):
   draw.text((PAD, 250), text, font=font, fill=WHITE, anchor='lm')
   text, font = _fit(draw, shout, 'bold', 150, WIDTH - HEIGHT + 60)
   draw.text((PAD, 420), text, font=font, fill=SHOUT, anchor='lm')
-  return _png(img)
+  return jpeg(img)
 
 
 def crossover_card(sides, brand='Poures Club'):
@@ -994,7 +994,7 @@ def crossover_card(sides, brand='Poures Club'):
   box = [half - 52, 330 - 52, half + 52, 330 + 52]
   draw.rounded_rectangle(box, radius=26, fill=SHOUT)
   draw.text((half, 326), '×', font=_font('bold', 92), fill=TEXT, anchor='mm')
-  return _png(img)
+  return jpeg(img)
 
 
 def big3_card(rows, brand='Poures Club'):
@@ -1023,7 +1023,7 @@ def big3_card(rows, brand='Poures Club'):
     middle = index * wide + wide // 2
     draw.text((middle, 474), name, WHITE, _font('bold', 46), 'mm')
     draw.text((middle, 556), '%d-%d' % (wins, losses), SHOUT, _font('bold', 92), 'mm')
-  return _png(img)
+  return jpeg(img)
 
 
 # The card of every route: my-runs.css has the same colours for the map on the
@@ -1034,11 +1034,12 @@ ASH = (206, 212, 218)  # oc-gray-4
 ROUTES = 440, 24, 736, 582  # left, top, width, height: where the box of the map goes
 
 
-def routes_light(layers, box, size=(WIDTH, HEIGHT), place=ROUTES):
+def routes_light(layers, box, size=(WIDTH, HEIGHT), place=ROUTES, pen=2):
   """The routes of routes_card() as light on black, in a picture of that size with
-  the box in that place of it (left, top, width, height)."""
+  the box in that place of it (left, top, width, height). pen: how wide a line is."""
   # Drawn at twice the size, for smooth lines.
-  sharp, pen = 2, 4
+  sharp = 2
+  pen *= sharp
   size = size[0] * sharp, size[1] * sharp
   south, west, north, east = box
   left, top, wide, tall = (value * sharp for value in place)
@@ -1073,6 +1074,20 @@ def routes_light(layers, box, size=(WIDTH, HEIGHT), place=ROUTES):
   return Image.merge('RGB', [channel.reduce(sharp) for channel in light])
 
 
+def routes_apart(layers):
+  """As routes_light(), with each layer on a map of its own, one under the other: these
+  are routes of different places."""
+  light, top = Image.new('RGB', (WIDTH, HEIGHT)), 36
+  tall = (HEIGHT - 2 * top) // len(layers)
+  for index, (routes, colour, strength) in enumerate(layers):
+    lats, lons = zip(*(spot for route in routes for spot in route))
+    box = min(lats), min(lons), max(lats), max(lons)
+    place = 690, top + tall * index + 16, WIDTH - 690 - 50, tall - 32
+    line = routes_light([(routes, colour, strength)], box, place=place, pen=4)
+    light = ImageChops.add(light, line)
+  return light
+
+
 def shine(img, light):
   """The light on top of a picture, with a halo around it."""
   halo = light.filter(ImageFilter.GaussianBlur(7)).point([round(v * 0.55) for v in range(256)] * 3)
@@ -1100,7 +1115,8 @@ def routes_card(
   A route is a list of (lat, lon), and the routes may come from a generator, as
   there can be a lot of them. Strength is how much of its colour one line has,
   0 to 1: where many of them pass they pile up and burn brighter. box: the
-  (south, west, north, east) that has to be in sight.
+  (south, west, north, east) that has to be in sight, or None: then each layer has a
+  map of its own.
   big and unit: the number of it all. line: a few words under it.
   ground: the colour behind the map. crowded: so many of them are behind the words
   that they have to step back more.
@@ -1112,7 +1128,7 @@ def routes_card(
   img = Image.composite(
     Image.new('RGB', glow.size, NIGHT), Image.new('RGB', glow.size, ground), glow
   )
-  light = routes_light(layers, box)
+  light = routes_light(layers, box) if box else routes_apart(layers)
   # They step back behind the words.
   fade = Image.linear_gradient('L').rotate(90).resize(light.size)
   steps = (25 + 230 * (at / 160) ** 2 if crowded else 60 + at * 1.5 for at in range(256))

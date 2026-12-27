@@ -47,7 +47,7 @@ ROWS = 1000
 # comes again, the page has only what the records say.
 EDITION = 3
 PHOTO = 'duo-photo'  # the model.RunPicture with their photo
-PICTURE = 1  # goes up when the picture of the page changes
+PICTURE = 2  # goes up when the picture of the page changes
 
 
 class DuoForm(flask_wtf.FlaskForm):
@@ -229,28 +229,38 @@ def picture_response(data):
 @app.route('/@duo/link.png')
 @with_rider
 def og_duo(rider_db):
-  """The picture of a link to the page: all the lines, once they are there, and the
-  two days in numbers. Kept, as it takes a while to draw and a chat doesn't wait."""
+  """The picture of a link to the page: all the lines, once they are there, or those of
+  the two days, and both in numbers. Kept, as it takes a while to draw and a chat
+  doesn't wait."""
   page = page_data(rider_db)
   file, (total, stats) = page['file'], picture_facts(page)
   version = picture_version(rider_db, page)
   picture_db = model.RunPicture.get_by_id(REST)
   if picture_db and picture_db.version == version:
     return picture_response(picture_db.data)
-  layers = []
+  layers, box = [], [0, 0, 1, 1]
+  data = saved() if file else None
+  routes = lambda rows: [my_runs.decode(row['path']) for row in rows]
   if file and file['routes']:
-    data = saved()
-    routes = lambda rows: [my_runs.decode(row['path']) for row in rows]
     is_long = lambda row: row['m'] >= my_runs.MARATHON
     layers = [
       (routes(data['rides']), *WHEELS),
       (routes(row for row in data['runs'] if not is_long(row)), *FEET),
       (routes(row for row in data['runs'] if is_long(row)), *FAR),
     ]
+    box = file['box'] or box
+  elif data:
+    # Only those of the two days: each with all of its light, on a map of its own.
+    days = [
+      ([row for row in rows if row['path'] and str(row['id']) in data['stages']], colour)
+      for rows, (colour, _strength) in ((data['runs'], FAR), (data['rides'], WHEELS))
+    ]
+    layers = [(routes(rows), colour, 1) for rows, colour in days if rows]
+    box = None if layers else box
   face = avatars.one(rider_db)
   drawn = og_image.routes_card(
     layers,
-    (layers and file['box']) or [0, 0, 1, 1],
+    box,
     name=rider_db.name,
     big=dotted(total),
     unit='χλμ.',
