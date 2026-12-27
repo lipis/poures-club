@@ -362,7 +362,8 @@
 }
 
 .account-clubs,
-.account-country {
+.account-country,
+.one-of {
   .account-chess,
   .account-garmin {
     margin-top: 14px;

@@ -28,6 +28,7 @@ import {initListSearch} from './list-search';
 import {initMatches} from './matches';
 import {initMyRuns} from './my-runs';
 import {initNightChip} from './night-chip';
+import {initOneOf} from './one-of';
 import {initPantaRhei} from './panta-rhei';
 import {initPoker, initPokerForm} from './poker';
 import {initProfile} from './profile';
@@ -115,6 +116,7 @@ export const initPage = (): void => {
   initMatches();
   initMyRuns();
   initNightChip();
+  initOneOf();
   initImageUpload();
   initPantaRhei();
   initPhotoNudge();
