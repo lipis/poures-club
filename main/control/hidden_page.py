@@ -6,8 +6,8 @@ Whoever is looking finds here only what they may open, and nothing says that the
 more: a private page of a member is a secret for the other admins too.
 
 A new personal page comes in by itself (secret_pages.PAGES), but wants a name in ABOUT.
-One whose member isn't in the code has a form there, where the one who made it says whose
-it is. Any other hidden page needs its line here. Each has a picture of its own, the one
+One whose member isn't in the code has a form there, where the one who made it can say
+whose it is. Any other hidden page needs its line here. Each has a picture of its own, the one
 that its link has too (og_image): behind the same door as the page, unless it says nothing.
 Tests look for those without a link and for those without a picture."""
 
@@ -15,7 +15,6 @@ import collections
 
 import flask
 from google.appengine.ext import ndb
-from unidecode import unidecode
 
 import auth
 import bet
@@ -154,29 +153,17 @@ def who_sees(key, public, user_db, maker_db, me):
   return '%s, until %s it public' % (who, switch)
 
 
-def words_in(name):
-  """The words of a name in plain Latin letters, so that it is the same in Greek."""
-  return set(unidecode(name.lower()).replace('ph', 'f').split())
-
-
-def namesake(name, user_dbs):
-  """The one of user_dbs with the most words of a name in theirs, or None when there is
-  no such one, or more than one."""
-  scores = [len(words_in(name) & words_in('%s %s' % (db.name, db.nickname))) for db in user_dbs]
-  most = max(scores, default=0)
-  return user_dbs[scores.index(most)] if most and scores.count(most) == 1 else None
-
-
 def picks(me):
   """{key: (everybody it may be about, who that is, whether somebody has said so)} of the
-  pages whose member `me` picks. Until then it is whoever has the name in the file."""
+  pages whose member `me` picks. Until then the one most like the name in the file."""
   found = {}
   for key in secret_pages.PAGES:
     if secret_pages.picks_member(key, me):
       user_dbs = sorted(model.User.members(), key=lambda db: db.nickname.lower())
       username = secret_pages.member_of(key)
       picked = next((db for db in user_dbs if username and db.username == username), None)
-      found[key] = user_dbs, picked or namesake(names_of(key)[1], user_dbs), bool(picked)
+      likely = picked or secret_pages.namesake(names_of(key)[1], user_dbs)
+      found[key] = user_dbs, likely, bool(picked)
   return found
 
 

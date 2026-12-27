@@ -5454,7 +5454,7 @@ class AppTest(unittest.TestCase):
     import secret_pages
 
     maker, singer = self.make_user(my_runs.OWNER, admin=True), self.make_user('phoebe')
-    singer.name = 'Phoebe Nota'
+    singer.name = 'Foibe Nota'
     singer.put()
     outsider = self.make_user('dora')
     outsider.outsider = True
@@ -5476,8 +5476,16 @@ class AppTest(unittest.TestCase):
     self.assertIn('<b>The band <small></small></b>', listed)
     self.assertIn('<option value="">Nobody in the crew</option>', listed)
     self.assertNotIn(' selected>', listed)
+    # With its first file it goes to the member with that name, and stays where it was put.
+    file = self.band_file() | {'name': 'Φοίβη Νότα'}
+    self.put_band(file)
+    self.assertEqual(secret_pages.member_of('band'), 'phoebe')
+    self.assertIn('band-stage', html(profile))
+    self.assertEqual(self.client.post(pick, data={'member': ''}).location, '/admin/hidden/')
+    self.assertIn('The page is on nobody’s profile now.', html('/admin/hidden/'))
+    self.put_band(file)
+    self.assertIsNone(secret_pages.member_of('band'))
     # In the list it has the names of its file, and the member with that name is ready.
-    self.put_band(self.band_file() | {'name': 'Φοίβη Νότα'})
     listed = html('/admin/hidden/')
     self.assertIn('<b>The Band <small>Φοίβη Νότα</small></b>', listed)
     self.assertIn('<details open>', listed)
@@ -5566,13 +5574,43 @@ class AppTest(unittest.TestCase):
     self.assertIn('<details open>', html('/admin/hidden/'))
     self.client.post(pick, data={'member': self.alice.key.id()})
     self.assertIn('band-stage', html('/alice/'))
-    self.assertEqual(self.client.post(pick, data={'member': ''}).location, '/admin/hidden/')
+    self.client.post(pick, data={'member': ''})
     self.assertNotIn('band-stage', html('/alice/'))
     self.assertIsNone(secret_pages.member_of('band'))
 
+  def test_the_band_finds_its_member_after_a_deploy(self):
+    """Its file was there before a page could be given to anybody."""
+    import migrate
+    import my_runs
+    import secret_pages
+
+    config_db = self.model.Config.get_master_db()
+
+    def after_a_deploy(done=False):
+      config_db.band_given = done
+      migrate.band_page(config_db)
+      self.assertTrue(config_db.band_given)
+      return secret_pages.member_of('band')
+
+    self.assertIsNone(after_a_deploy())  # no file yet
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    self.put_band(self.band_file() | {'name': 'Foibe Nota'})
+    self.assertIsNone(secret_pages.member_of('band'))
+    singer = self.make_user('phoebe')
+    singer.name, singer.nickname = 'Φοίβη', 'Nota'
+    singer.put()
+    self.assertIsNone(after_a_deploy())  # not the whole name
+    singer.name = 'Φοίβη Νότα'
+    singer.put()
+    self.assertIsNone(after_a_deploy(done=True))
+    self.assertEqual(after_a_deploy(), 'phoebe')
+    # Whoever was picked keeps it.
+    self.client.post('/admin/hidden/band/member/', data={'member': self.alice.key.id()})
+    self.assertEqual(after_a_deploy(), 'alice')
+
   def test_a_namesake(self):
     """Whose name is most like the one in a file, in any letters."""
-    from control.hidden_page import namesake
+    from secret_pages import namesake
 
     def some(*names):
       return [self.model.User(name=name, nickname=nickname) for name, nickname in names]

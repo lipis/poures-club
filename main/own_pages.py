@@ -8,8 +8,8 @@ makes one public, everybody sees the bar on that profile, and nothing else on th
 leads there but the easter eggs (Lipis, 2026-12-27). Until then, and for those without a
 switch, only the admins who may open the page see it too.
 
-A page whose member isn't in the code (secret_pages.py) comes to the profile of whoever was
-picked. The one of a band has a small stage there in place of the bar
+A page whose member isn't in the code comes to the profile of whoever has it
+(secret_pages.member_of()). The one of a band has a small stage there in place of the bar
 (bit/band_stage.html).
 
 A new one needs its line here, and its name in control/hidden_page.py, for the list in
@@ -34,13 +34,13 @@ PAGES = {  # username: the endpoints of their pages
 }
 for side in bet.SIDES:
   PAGES.setdefault(side.username, []).append('bet_page')
-PICKED = {'band': 'band_page'}  # and those of whoever was picked, by their key
+GIVEN = {'band': 'band_page'}  # and those whose member isn't in the code, by their key
 
 
 def pages_of(user_db):
   """The endpoints of the pages of somebody."""
-  picked = [page for key, page in PICKED.items() if secret_pages.is_about(key, user_db)]
-  return PAGES.get(user_db.username, []) + picked
+  given = [page for key, page in GIVEN.items() if secret_pages.is_about(key, user_db)]
+  return PAGES.get(user_db.username, []) + given
 
 
 def on_profile(user_db, viewer_db, is_public):

@@ -193,6 +193,9 @@ def band_save():
   except ValueError:
     flask.flash('This is not a file of a band.', category='danger')
   else:
+    is_first = not model.RunLog.get_by_id(FILE)
     save(data, found)
+    if is_first:
+      secret_pages.give('band', data['name'])
     flask.flash('The band is on stage.', category='success')
   return flask.redirect(flask.url_for('band_page'))
