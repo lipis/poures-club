@@ -8,21 +8,26 @@ one nickname, which is their username too, and what they are to the keeper.
 They come in with Google like everyone, and land here (arrive()). A member of
 the club can be in it as well: their account is linked and stays as it is.
 
-What everyone is to everyone else is worked out in kin.py, and everyone sees the
-family from their own side. Under it are its photos in one stream, year by year.
-For now only the keeper adds them.
+The page is a house to go down through the years: everyone is at the one they
+were born in, each generation on its own floor. What everyone is to everyone
+else is worked out in kin.py, and everyone sees the family from their own side.
+What is coming to each of them is in family_clock.py. Under the house are the
+photos in one stream, year by year. For now only the keeper adds them.
 
 The pages are in control/family.py.
 """
 
+from datetime import date
 from datetime import datetime
 from datetime import timedelta
 
 from google.appengine.ext import ndb
 
+import family_clock
 import kin
 import model
 import my_runs
+import panta_rhei
 import util
 
 # Whose family it is. Until the first person is added it goes by the username;
@@ -42,10 +47,12 @@ class Person:
     self.is_keeper = self.id == KEEPER
     self.relation = kin.KEEPER if self.is_keeper else kin.BY_KEY[db.relation]
     self.parent = db.parent
+    self.spouse = db.spouse
     shown = self.user_db or db
     self.nickname = shown.nickname
     self.username = shown.username
     self.birthday = shown.birthday
+    self.birth_time = shown.birth_time
 
   @property
   def picture(self):
@@ -87,12 +94,37 @@ def of_member(people, user_db):
 
 
 def generations(people):
-  """The rows of the tree, the oldest first. In the keeper's own row they come
-  first and the rest follow in the order they were added."""
+  """The floors of the house, the oldest first: on each everybody of that
+  generation, by the day they were born. Last are those whose birthday isn't
+  known, in the order they were added."""
   rows = {}
-  for person in sorted(people, key=lambda p: (not p.is_keeper, p.db.created or datetime.max)):
+  for person in sorted(
+    people, key=lambda p: (p.birthday or date.max, p.db.created or datetime.max)
+  ):
     rows.setdefault(person.relation.row, []).append(person)
   return [rows[row] for row in sorted(rows)]
+
+
+def settle(people):
+  """Writes down whose husband or wife somebody is while there is only one it can
+  be, so that adding another sister later leaves nobody in doubt."""
+  for person in people:
+    one = kin.married_to(person, people)
+    if one and person.db.spouse != one.id:
+      person.db.spouse = one.id
+      person.db.put()
+
+
+def lives(people, me, now):
+  """{id: their family_clock.Life}, of those whose birthday is known. The hour a
+  member was born is only for those who can see it on their Panta Rhei."""
+  found = {}
+  for person in people:
+    if person.birthday:
+      hidden = person.user_db and not panta_rhei.can_visit(me.user_db, person.user_db)
+      hour = None if hidden else person.birth_time
+      found[person.id] = family_clock.Life(person.birthday, hour, now)
+  return found
 
 
 def years(photo_dbs, now):

@@ -8,6 +8,78 @@
 # endmacro
 
 
+## What they are to whoever is looking (kin.seen_by).
+# macro relation(person, seen)
+  # if person.id == me.id
+    <span class="family-relation family-you">{{_('Εσύ')}}</span>
+  # elif seen
+    <span class="family-relation">{{_(seen)}}</span>
+  # else
+    ## Not certain from their side: what they are to the keeper.
+    <span class="family-relation">{{keeper.nickname}}: {{_(person.relation.name)}}</span>
+  # endif
+# endmacro
+
+
+## A number, digit by digit: every clock has its own kind (family-clock.css).
+# macro digits(text)
+{% for one in text %}{% if one == ':' %}<em>:</em>{% else %}<i>{{one}}</i>{% endif %}{% endfor %}
+# endmacro
+
+
+## When a mark comes: the day of a birthday, and the second of a number.
+# macro when(mark)
+{{mark.day|date_text if mark.is_birthday else panta_rhei.moment(mark.at)}}
+# endmacro
+
+
+## What is coming next (family_clock.Clock), and to whom when it isn't clear. The
+## seconds run in site/family.ts.
+# macro clock(clock, named=False)
+  # set days = clock.left.days
+  <div class="family-clock">
+    <div class="clock-face">
+      # if named
+        <p class="clock-who">
+          # for person in clock.people
+            {{face(person)}}
+          # endfor
+          <b>{{clock.people|map(attribute='nickname')|join(', ')}}</b>
+        </p>
+      # endif
+      <p class="clock-mark">{{clock.mark.icon}} {{clock.mark.title}}</p>
+      # if clock.reached
+        <p class="clock-left is-now">🎉 {{_('Σήμερα')}} 🎉</p>
+      # else
+        <p class="clock-left {{'is-last-day' if not days}}" role="timer" aria-live="off" data-clock="{{panta_rhei.stamp(clock.mark.at)}}">
+          # if days
+            <span class="clock-digits clock-days">{{digits(days|string)}}</span>
+            <span class="clock-word">{{plural(days, 'μέρα', 'μέρες')}}</span>
+          # endif
+          <span class="clock-digits clock-time">{{digits(panta_rhei.countdown(clock.left))}}</span>
+        </p>
+      # endif
+      <small class="clock-when">{{when(clock.mark)}}</small>
+    </div>
+  </div>
+# endmacro
+
+
+## How far a small one is on the way there.
+# macro road(toy, clock)
+  <div class="family-road" aria-hidden="true" style="--share: {{'%.3f' % clock.share}}">
+    <span>{{toy.figure}}</span>
+    <span>{{clock.mark.icon if clock.mark.is_birthday else toy.goal}}</span>
+  </div>
+# endmacro
+
+
+## How far away a day is.
+# macro away(days)
+{{_('Σήμερα') if days == 0 else _('Αύριο') if days == 1 else _('{n} μέρες', n=days|num)}}
+# endmacro
+
+
 ## The fields of a FamilyPerson. A member of the club has only the relation:
 ## the rest is on their own profile.
 # import 'macro/forms.html' as forms
@@ -17,11 +89,14 @@
     {{forms.text_field(form.nickname, autocomplete='off', maxlength=30)}}
   # endif
   {{forms.select_field(form.relation)}}
-  # if form.parent.choices|length > 1
-    <div class="family-parent">{{forms.select_field(form.parent)}}</div>
-  # endif
+  # for asked, field in form.asks()
+    <div class="family-ask is-{{asked}}">{{forms.select_field(field)}}</div>
+  # endfor
   # if form.nickname
     {{forms.email_field(form.email, autocomplete='off')}}
     {{forms.date_field(form.birthday)}}
+    # if form.birth_time
+      {{forms.input_field(form.birth_time, type='time')}}
+    # endif
   # endif
 # endmacro

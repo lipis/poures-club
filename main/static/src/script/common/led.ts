@@ -26,6 +26,14 @@ const LED_LIT = [
   [0, 1, 2, 3, 5, 6],
 ];
 
+/** One digit with its segments lit, for a clock that is laid out another way. */
+export const ledDigit = (digit: number): string => {
+  let segment = 0;
+  return LED_DIGIT.replace(/<path/g, (path) =>
+    LED_LIT[digit].includes(segment++) ? `${path} class="led-on"` : path,
+  );
+};
+
 const pad = (n: number): string => (n < 10 ? '0' : '') + n;
 
 /** An LED clock counting down to data-countdown: only the days while there are

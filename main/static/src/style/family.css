@@ -1,5 +1,5 @@
-/* The family (family.html): a row of cards for each generation, the oldest on
-   top, with a line from each row to the next. */
+/* The family (family.html): a house with a floor for each generation, the oldest
+   on top. Its rooms and clocks are in family-clock.css. */
 .family-hero {
   position: relative;
   overflow: hidden;
@@ -32,65 +32,278 @@
     }
   }
 }
-.family-row {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 14px;
-  margin: 0 0 32px;
-  padding: 0;
-  list-style: none;
-  + .family-row::before {
-    content: '';
-    position: absolute;
-    top: -26px;
-    left: 50%;
-    width: 2px;
-    height: 20px;
-    border-radius: 2px;
-    background: var(--oc-teal-3);
+.family-hero .family-next {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--oc-white) 18%, transparent);
+  color: var(--oc-white);
+  line-height: 1.35;
+  /* When, and the arrow with it. */
+  b:last-child {
+    white-space: nowrap;
+  }
+  &:hover,
+  &:focus-visible {
+    background: color-mix(in srgb, var(--oc-white) 28%, transparent);
+    text-decoration: none;
   }
 }
+.family-home,
+.family-life {
+  --page-side-min: 360px;
+}
+.family-life {
+  margin-top: 12px;
+}
+.family-house {
+  position: relative;
+  isolation: isolate;
+  margin-bottom: 32px;
+  /* The roof, with a light in the attic, and the chimney behind it. */
+  &::before {
+    content: '';
+    display: block;
+    height: 92px;
+    background: linear-gradient(var(--oc-yellow-3), var(--oc-yellow-3)) center 62px / 26px 20px no-repeat, repeating-linear-gradient(0deg, var(--oc-red-9) 0 2px, transparent 2px 12px), linear-gradient(var(--oc-red-7), var(--oc-red-8));
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    margin: 0 -12px;
+    @media (--phone) {
+      height: 60px;
+      margin: 0 -6px;
+      background-position: center 36px, 0 0, 0 0;
+      background-size: 20px 15px, auto, auto;
+    }
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 14px;
+    left: 22%;
+    width: 30px;
+    height: 50px;
+    border-top: 7px solid var(--oc-gray-6);
+    background: var(--oc-red-9);
+    @media (--phone) {
+      top: 8px;
+      width: 20px;
+      height: 34px;
+      border-top-width: 5px;
+    }
+  }
+}
+/* The years run down the lift in the middle of the house, or along the wall on
+   a phone, and everyone is at theirs: on this side and on the other in turn, and
+   a bit lower there, so that who is older is always higher. */
+.family-house {
+  --shaft: 76px;
+  --lift: 60px;
+  @media (--phone) {
+    --shaft: 50px;
+    --lift: 42px;
+  }
+}
+.family-floor {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--shaft) minmax(0, 1fr);
+  align-items: start;
+  row-gap: 12px;
+  margin: 0;
+  padding: 24px 14px 36px;
+  border: solid var(--oc-white);
+  border-width: 0 6px;
+  list-style: none;
+  > li {
+    grid-column: 1;
+    &:nth-child(even) {
+      grid-column: 3;
+      margin-top: 52px;
+    }
+  }
+  /* The floor under it. */
+  &::after {
+    content: '';
+    position: absolute;
+    right: -6px;
+    bottom: 0;
+    left: -6px;
+    height: 10px;
+    background: var(--board);
+  }
+  @media (--phone) {
+    grid-template-columns: var(--shaft) minmax(0, 1fr);
+    padding: 16px 8px 26px 0;
+    border-width: 0 4px;
+    > li,
+    > li:nth-child(even) {
+      grid-column: 2;
+      margin-top: 0;
+    }
+    &::after {
+      right: -4px;
+      left: -4px;
+      height: 8px;
+    }
+  }
+}
+.family-stop {
+  position: relative;
+}
+/* The year, in the lift. */
+.family-born {
+  position: absolute;
+  top: 22px;
+  left: 100%;
+  width: var(--shaft);
+  color: var(--ink);
+  font-family: var(--font-family-display);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 28px;
+  text-align: center;
+  .family-stop:nth-child(even) & {
+    right: 100%;
+    left: auto;
+  }
+  @media (--phone) {
+    font-size: 15px;
+    .family-stop & {
+      right: 100%;
+      left: auto;
+    }
+  }
+}
+.family-lift {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: calc(50% - var(--lift) / 2);
+  width: var(--lift);
+  transform: translateY(var(--down, 0));
+  border: 2px solid var(--oc-gray-6);
+  border-radius: 10px;
+  background: linear-gradient(var(--oc-gray-8), var(--oc-gray-9));
+  box-shadow: 0 6px 14px -4px var(--oc-gray-9);
+  color: var(--oc-yellow-4);
+  font-family: var(--font-family-display);
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 40px;
+  text-align: center;
+  @media (--phone) {
+    left: calc(4px + (var(--shaft) - var(--lift)) / 2);
+    font-size: 15px;
+    line-height: 32px;
+  }
+}
+/* It hangs from the attic. */
+.family-lift::before {
+  content: '';
+  position: absolute;
+  right: 4px;
+  bottom: 100%;
+  left: 4px;
+  height: calc(var(--down, 0px) - 80px);
+  border: solid var(--oc-gray-7);
+  border-width: 0 1px;
+  @media (--phone) {
+    right: 1px;
+    left: 1px;
+    height: calc(var(--down, 0px) - 54px);
+  }
+}
+/* Until the lift is there they are still in it. */
+.has-lift .family-stop {
+  .family-born {
+    transition: opacity 200ms;
+  }
+  .family-card {
+    transition: opacity 200ms, transform 420ms cubic-bezier(0.2, 1.5, 0.5, 1);
+  }
+  &:not(.is-out) {
+    .family-born {
+      opacity: 0.55;
+    }
+    .family-card {
+      opacity: 0;
+      transform: translateX(70px) scale(0.7);
+    }
+    &:nth-child(even) .family-card {
+      transform: translateX(-70px) scale(0.7);
+    }
+    /* On a phone the lift is on the left of everyone. */
+    @media (--phone) {
+      .family-card.family-card {
+        transform: translateX(-60px) scale(0.7);
+      }
+    }
+  }
+}
+
 .family-card {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: 190px;
-  min-width: 0;
-  padding: 20px 14px 16px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  justify-items: start;
+  gap: 3px 14px;
+  min-height: 108px;
+  padding: 12px 14px 12px 12px;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius);
   background: var(--oc-white);
-  text-align: center;
-  &.is-keeper {
-    border-color: var(--oc-teal-4);
-    background: var(--oc-teal-0);
-  }
-  &.is-today {
+  box-shadow: 0 6px 14px -8px var(--oc-gray-9);
+  &.is-today:not(.family-toy) {
     border-color: var(--oc-pink-4);
     background: linear-gradient(120deg, var(--oc-yellow-0), var(--oc-pink-0));
   }
-  b,
+  &.is-today.family-toy {
+    outline: 3px solid var(--oc-pink-4);
+  }
+  > .family-face {
+    grid-row: span 5;
+    margin: 0;
+    @media (--phone) {
+      width: 68px;
+      height: 68px;
+      border-radius: 17px;
+      font-size: 32px;
+    }
+  }
+  .family-name,
   .family-username {
     overflow: hidden;
     max-width: 100%;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  b {
+  .family-name {
     color: var(--oc-gray-9);
-    font-size: 17px;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  /* The whole card leads to their life. */
+  a.family-name::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
   }
   small {
     color: var(--oc-gray-7);
     font-size: 13px;
+    line-height: 1.35;
   }
-  @media (--phone) {
-    width: calc(50% - 7px);
-    padding: 16px 8px 12px;
+  .family-birthday span {
+    display: inline-block;
+    &:first-child::after {
+      content: '\a0·';
+    }
   }
 }
 .family-face {
@@ -124,6 +337,7 @@
 }
 .family-edit {
   position: absolute;
+  z-index: 1;
   top: 4px;
   right: 4px;
   display: flex;
@@ -136,6 +350,10 @@
 .family-form {
   margin-bottom: 24px;
   padding-bottom: 18px;
+  /* Two of them may not fit next to each other. */
+  form > .btn {
+    margin-bottom: 8px;
+  }
   h2 {
     margin: 0 0 14px;
     font-size: 18px;
@@ -168,13 +386,117 @@
   padding-left: 6px;
 }
 
-/* Whose child: asked only for a child. */
-.family-form form:not(:has(#relation option:is([value='daughter'], [value='son'], [value='niece'], [value='nephew']):checked)) .family-parent {
+/* Through whom they are family: only the question of the relation that is picked. */
+.family-ask {
   display: none;
+}
+.family-form form:has(#relation :is([value='daughter'], [value='son']):checked) .is-child,
+.family-form form:has(#relation :is([value='niece'], [value='nephew']):checked) .is-nibling,
+.family-form form:has(#relation [value='sister-husband']:checked) .is-sister-husband,
+.family-form form:has(#relation [value='brother-wife']:checked) .is-brother-wife {
+  display: block;
 }
 .family-you {
   background: var(--oc-gray-1);
   color: var(--oc-gray-7);
+}
+
+/* What is coming: the same line as that of the photos, but forward. */
+.family-ahead {
+  margin-bottom: 32px;
+  h2 {
+    margin: 0 0 14px;
+    font-size: 28px;
+    text-align: left;
+  }
+  ol {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  [data-look] .family-mark:not(.is-today) {
+    border-color: transparent;
+    background: var(--room);
+    color: var(--ink);
+    small,
+    small b {
+      color: inherit;
+    }
+  }
+}
+.family-mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px 7px 7px;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--oc-white);
+  color: var(--oc-gray-9);
+  line-height: 1.3;
+  .family-face {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    border-radius: 11px;
+    font-size: 20px;
+    /* Twins. */
+    + .family-face {
+      margin-left: -26px;
+      box-shadow: 0 0 0 2px var(--oc-white);
+    }
+  }
+  .mark-what {
+    flex: 1;
+    min-width: 0;
+    b,
+    span {
+      display: block;
+    }
+    b {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+  small {
+    flex: none;
+    color: var(--oc-gray-7);
+    font-size: 13px;
+    text-align: right;
+    b {
+      display: block;
+      color: var(--oc-gray-9);
+      font-size: 14px;
+    }
+  }
+  &.is-big .mark-title {
+    font-size: 17px;
+    font-weight: 800;
+  }
+  &.is-today {
+    border-color: var(--oc-pink-4);
+    background: linear-gradient(120deg, var(--oc-yellow-1), var(--oc-pink-1));
+  }
+}
+.family-life .family-mark {
+  padding-left: 14px;
+  .mark-title {
+    white-space: normal;
+  }
+}
+a.family-mark {
+  transition: transform 120ms ease-out;
+  &:hover,
+  &:focus-visible {
+    color: var(--oc-gray-9);
+    text-decoration: none;
+    transform: translateX(3px);
+  }
 }
 
 /* The photos: a line down the side with the years on it. */

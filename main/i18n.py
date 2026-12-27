@@ -143,14 +143,15 @@ def plural(count, one, many):
 def format_date(value, style='long'):
   """long: 20 Μαΐου 2026 / 20 May 2026; short: 20 Μάι 26 / 20 May 26;
   weekday: Τετάρτη 20 Μαΐου / Wednesday 20 May, and full with its year;
-  day: 20 Μαΐου / 20 May.
+  day: 20 Μαΐου / 20 May; tiny: 20 Μάι / 20 May.
   Spanish says 20 de mayo de 2026 and Danish 20. maj 2026."""
   if not value:
     return ''
   lang = get_lang()
   number = '%d.' % value.day if lang == 'da' else '%d' % value.day
-  if style == 'short':
-    return '%s %s %s' % (number, MONTHS_SHORT[lang][value.month - 1], value.strftime('%y'))
+  if style in ('short', 'tiny'):
+    day = '%s %s' % (number, MONTHS_SHORT[lang][value.month - 1])
+    return day if style == 'tiny' else '%s %s' % (day, value.strftime('%y'))
   of = ' de ' if lang == 'es' else ' '
   day = number + of + MONTHS[lang][value.month - 1]
   if style == 'weekday':
@@ -3134,6 +3135,16 @@ EN = {
   'Νύφη': 'Daughter-in-law',
   'Γαμπρός': 'Son-in-law',
   'Γονιός': 'Parent',
+  'Άντρας αδερφής': "Sister's husband",
+  'Γυναίκα αδερφού': "Brother's wife",
+  'Πεθερά αδερφής': "Sister's mother-in-law",
+  'Πεθερός αδερφής': "Sister's father-in-law",
+  'Αδερφή νύφης': "Daughter-in-law's sister",
+  'Αδερφός νύφης': "Daughter-in-law's brother",
+  'Συμπεθέρα': "Child's mother-in-law",
+  'Συμπέθερος': "Child's father-in-law",
+  'Με ποια είναι': 'Married to',
+  'Με ποιον είναι': 'Married to',
   'Αν είναι κάποιος από εδώ, εκτός από σένα.': 'If it is somebody here, other than you.',
   'Τα χρόνια μας': 'Our years',
   'Χρονιά': 'Year',
@@ -3158,6 +3169,9 @@ EN = {
   'Γίνεται και το username.': 'It becomes the username too.',
   'Τι σου είναι': 'Who they are to you',
   'Του λογαριασμού Google με τον οποίο θα μπαίνει.': 'Of the Google account they will come in with.',
+  'Ώρα γέννησης': 'Time of birth',
+  'Αλλιώς μετράμε από το μεσημέρι.': 'Otherwise we count from noon.',
+  'Βάλε την ώρα': 'Add the time',
   'Θέλει τουλάχιστον ένα γράμμα.': 'It needs at least one letter.',
   'Υπάρχει ήδη στην οικογένεια.': 'Already in the family.',
   'Αυτό δεν μοιάζει με email.': "This doesn't look like an email.",

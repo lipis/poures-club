@@ -11,11 +11,14 @@ class FamilyPerson(model.Base):
   nickname = ndb.StringProperty(required=True)
   username = ndb.StringProperty(required=True)  # made from the nickname
   relation = ndb.StringProperty(default='')  # kin.RELATIONS; none for the keeper
-  # Of a child: the id of their parent, when that is somebody else in the family
-  # than the keeper (kin.py).
+  # Through whom they are family, by id (kin.ASKS): of a child the parent, when
+  # it isn't only the keeper, and of a sibling's husband or wife that sibling.
   parent = ndb.IntegerProperty()
+  spouse = ndb.IntegerProperty()
   email = ndb.StringProperty(default='')  # the Google account they come in with
   birthday = ndb.DateProperty()
+  # In Greek time. Only for the clocks; without it they count from noon.
+  birth_time = ndb.TimeProperty(indexed=False)
   # Those who are members of the club too: the rest comes from there.
   user_key = ndb.KeyProperty(kind=model.User)
   # From Google, on every sign-in ('google_123').

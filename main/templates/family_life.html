@@ -1,0 +1,77 @@
+# extends 'base.html'
+# import 'macro/family.html' as fam with context
+
+## Somebody's life running (family_clock.py), in the look of their generation or
+## of their age. The numbers are Panta Rhei's, and so is the script that runs
+## them (site/panta-rhei.ts).
+
+# macro marks(title, found)
+  # if found
+    <section class="family-ahead">
+      <h2>{{title}}</h2>
+      <ol>
+        # for mark in found
+          # set days = (mark.day - life.today).days
+          <li class="family-mark {{'is-big' if mark.is_big}} {{'is-today' if days == 0}} {{'is-behind' if days < 0}}">
+            <span class="mark-what">
+              <b class="mark-title">{{mark.icon}} {{mark.title}}</b>
+              <span>{{fam.when(mark)}}</span>
+            </span>
+            # if days >= 0
+              <small><b>{{fam.away(days)}}</b></small>
+            # else
+              <span class="bi bi-check-lg" aria-hidden="true"></span>
+            # endif
+          </li>
+        # endfor
+      </ol>
+    </section>
+  # endif
+# endmacro
+
+# block content
+  <div class="page-aside family-life">
+    <div class="page-main family-room" data-look="{{look}}" data-flow="{{panta_rhei.stamp(life.start)}}">
+      <header>
+        <a class="room-back" href="{{url_for('family')}}"><span class="bi bi-arrow-left" aria-hidden="true"></span> {{_('Η οικογένεια')}}</a>
+        # if me.is_keeper and not person.is_keeper
+          <a class="family-edit" href="{{url_for('family_edit', person_id=person.id)}}" title="{{_('Διόρθωση')}}" aria-label="{{_('Διόρθωση')}}: {{person.nickname}}"><span class="bi bi-pencil"></span></a>
+        # endif
+      </header>
+      <div class="room-who">
+        {{fam.face(person)}}
+        <h1>{{person.nickname}}</h1>
+        {{fam.relation(person, seen)}}
+      </div>
+      {{fam.clock(clock)}}
+      # if life.toy
+        {{fam.road(life.toy, clock)}}
+      # endif
+      <div class="room-life" role="timer" aria-live="off" aria-label="{{_('Η ζωή μέχρι τώρα')}}">
+        # for unit, whole, digits, part in rows
+          <p data-flow-unit="{{unit.seconds}}" data-decimals="{{unit.decimals}}">
+            <span>{{_(unit.many)}}</span>
+            <span><b>{{whole|num}}</b><i>{{'.' if get_lang() == 'en' else ','}}{{digits}}</i></span>
+          </p>
+        # endfor
+      </div>
+      <p class="room-from">
+        # if life.hour is not none
+          {{_('Μετράμε από τις {time}.', time=life.hour.strftime('%H:%M'))}}
+        # else
+          {{_('Μετράμε από το μεσημέρι.')}}
+          ## A member has written theirs on Panta Rhei, or can.
+          # if person.id == me.id and panta_rhei.has_world(person.user_db)
+            <a href="{{url_for('panta_rhei')}}">{{_('Βάλε την ώρα')}}</a>
+          # elif me.is_keeper and not person.user_db
+            <a href="{{url_for('family_edit', person_id=person.id)}}#birth_time">{{_('Βάλε την ώρα')}}</a>
+          # endif
+        # endif
+      </p>
+    </div>
+    <div>
+      {{marks(_('Έρχονται'), coming)}}
+      {{marks(_('Πέρασαν'), passed)}}
+    </div>
+  </div>
+# endblock
