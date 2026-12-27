@@ -1,31 +1,16 @@
-# Command Line Scripts
+# Scripts
 
-## Requirements
+Run them from the top of the repository. Each one says on its first lines what it
+does, what it needs and how to run it.
 
-You can install the requirements easily by executing the following scripts using `curl` & `bash`:
+| Script | What it does |
+| --- | --- |
+| `dev.js` | runs the site on your computer: `pnpm dev` |
+| `chess_update.py` | gets the members' new games from chess.com |
+| `chess_evals.py` | works out who was winning at the end of each game |
+| `garmin_snapshot.py` | saves the members' public Garmin records |
+| `tour_scenes.py` | draws the backgrounds of the tour |
+| `summits_map.mjs` | draws the map of the summits |
 
-### [Cloud Shell](https://cloud.google.com/shell/)
-
-All requirements except `yarn` are met, out of the box.
-
-```bash
-curl -o- -L https://yarnpkg.com/install.sh | bash
-```
-
-### macOS — [Homebrew](http://brew.sh/)
-
-```bash
-curl https://raw.githubusercontent.com/gae-init/gae-init/master/bin/requirements_osx_brew.sh | bash
-```
-
-### macOS — [MacPorts](https://www.macports.org/)
-
-```bash
-curl https://raw.githubusercontent.com/gae-init/gae-init/master/bin/requirements_osx_port.sh | bash
-```
-
-### Linux
-
-```bash
-curl https://raw.githubusercontent.com/gae-init/gae-init/master/bin/requirements_linux.sh | bash
-```
+GitHub runs the two chess ones every Monday. The rest are run by hand, when
+something they draw or save has changed.

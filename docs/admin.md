@@ -32,24 +32,61 @@ Google account. Never share a password.
 **Then they try it, on their own:** open Admin, see the backups in Google Cloud
 and find the last deploy on GitHub. Ten minutes now, instead of on a bad day.
 
+On GitHub they can merge, deploy and close issues like you. The repository's
+Settings stay with its owner.
+
 **Somebody stops?** First the new one, all five steps, then take the old one off
 the same places.
+
+## Keep up on GitHub
+
+You don't need to write code to know what is going on.
+
+- **What changed?** The [merged pull requests](https://github.com/lipis/poures-club/pulls?q=is%3Apr+is%3Amerged)
+  are the news: each one says in plain words what it does. Merged means live, a
+  few minutes later.
+- **What is coming?** The [open pull requests](https://github.com/lipis/poures-club/pulls).
+  A draft isn't ready, or waits for a yes.
+- **What do we want?** The [issues](https://github.com/lipis/poures-club/issues),
+  with a label for each club. Open one for an idea or something broken.
+- **Did it go live?** [Actions > Deploy](https://github.com/lipis/poures-club/actions/workflows/deploy.yml):
+  the top line is green.
+- **Hear about it.** Watch > Custom > Pull requests and Issues, on top of the
+  repository. GitHub's phone app has it too.
+
+Everybody on the internet reads all this. No names, phones or anything personal in
+an issue or a comment. A problem that is about a person goes to another admin, in
+private.
+
+To change something yourself, or with an AI agent: [code.md](code.md#send-a-change).
 
 ## Day to day
 
 Everything is under **Admin** in the account menu.
 
+| Page | What it is for |
+| --- | --- |
+| Admin | what the crew did lately, and what waits for you |
+| Members | add, edit, merge or delete a member; admins, founders, captains |
+| Notify | a message to the phones of whoever you pick, if they have notifications on |
+| Players | who is on the tennis ranking |
+| Slams & Finals | every tournament, and a new one |
+| Poker | every night: fix the date and place, delete it, bring it back |
+| Summits | the crew's trips: who was there, the photos |
+| Sign-in | the Google keys |
+| Elo check | whether the ranking adds up |
+
 - **Someone new signs up.** They start as a Prospect. Put them in Tennis if they
   play, or lift the Prospect tag on their page.
 - **Someone will never find the sign-up.** Add them with their Google email. Their
   first sign-in finds the account.
-- **A club needs a captain.** Pick one on the member's page. Captains can hand
-  over to somebody else themselves.
+- **A club needs a captain.** Tick **Owner** next to the club on the member's
+  page. Captains can hand over to somebody else themselves.
 - **Two players agreed on a bet.** It waits on your homepage until you or the Tennis
   captain sets it.
 - **A match is wrong.** Open it and press Edit. The ranking follows by itself.
 - **A poker night was deleted.** It can come back for 30 days, from Admin > Poker.
-- **The Elo looks odd.** Look at `/admin/check/`, then run the recalibration from
+- **The Elo looks odd.** Look at Admin > Elo check, then run the recalibration from
   the Admin home. It takes a while and changes nothing that was right.
 
 Turn on notifications on your phone, or you won't hear when someone joins.
@@ -60,7 +97,7 @@ Merging to `main` tests the code and puts it live in a few minutes. All the
 deploys of a week share one App Engine version, named like `2026-w52`.
 
 **To go back:** GitHub > Actions > Deploy, open the last good run and pick
-**Re-run all jobs**. Then revert the bad change on `main`, or the next merge
+**Re-run all jobs**. GitHub allows it for 30 days after the run. Then revert the bad change on `main`, or the next merge
 brings it back.
 
 **To try a branch:** Actions > Deploy > Run workflow, without **promote**. It goes

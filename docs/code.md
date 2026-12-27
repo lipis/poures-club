@@ -41,12 +41,16 @@ and why. Read that first: `rating.py`, `slams.py`, `slam_race.py`, `bets.py`,
 
 ## Send a change
 
+Not a member of the crew? Fork it and send a pull request from there. For anything
+big, open an issue first.
+
 1. Branch from the latest `main` and name it after the change, like
    `poker-break-color`.
 2. Keep it small. Add tests for anything with logic in it.
 3. Open a pull request that says what changes in plain words, with a picture if
    you can see it. Use made-up players.
-4. The `test` check must pass. Merging puts it live at once.
+4. If it makes a page in `docs/` wrong, fix the page too.
+5. The `test` check must pass. An admin merges it, and that puts it live.
 
 **AI agents, also:** open it as a draft, never push to `main`, and merge only
 when the owner says so. Stick to [decisions.md](decisions.md), and don't add
@@ -92,9 +96,7 @@ anything that needs a manual step in the Google Cloud console.
 - **A new club** needs its line in `clubs.py`; one with a page also needs its
   icon in `club_home.py`, a stop in `tour.py`, a world in `worlds.py` and a scene
   in `og_scenes.py`. The tests tell you what is missing.
-- **A page made for one member** has a secret address of two words and starts closed:
-  see `secret_pages.py` for the lines it needs. Its words, and pictures with them,
-  never go in the repository. An admin can change them, so a picture that has the
-  address on it needs `words_of()` in its version.
+- **Private pages**: read the comment on top of the file before you touch one. Never
+  write in the repository whose it is or where it is.
 - **What's new** is for things members will enjoy, not for admin work.
 - **Python packages**: `uv add`, then the `uv export` line in `pyproject.toml`.
