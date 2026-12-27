@@ -980,6 +980,9 @@ class AppTest(unittest.TestCase):
     self.assertIn('data-tour-slide="warcraft3-race"', page)
     self.assertNotIn('data-tour-slide="agents-cover"', page)  # nobody in it yet
     self.assertNotIn('data-tour-slide="dec"', page)
+    # Everyone hears about the summits; only who can see them gets the way in.
+    self.assertIn('data-tour-slide="summits-map"', page)
+    self.assertNotIn('href="/summits/"', page)
     self.assertIn('href="/tour/"', self.client.get('/clubs/').get_data(as_text=True))
     home = self.client.get('/').get_data(as_text=True)
     self.assertNotIn('data-tour-card', home)
@@ -994,6 +997,9 @@ class AppTest(unittest.TestCase):
     self.assertIn('data-tour-slide="agents-cover"', page)
     self.assertIn('<b>Bob</b>', page)
     self.assertNotIn('data-tour-slide="dec"', page)
+    self.assertNotIn('href="/summits/"', page)
+    self.model.Summit(id='porto', name='Porto', year=2012, user_keys=[self.bob.key]).put()
+    self.assertIn('href="/summits/"', self.client.get('/tour/').get_data(as_text=True))
 
     self.login(self.alice)
     self.client.get('/lang/en/')
@@ -3215,7 +3221,7 @@ class AppTest(unittest.TestCase):
     owners = {name: self.make_user(name, admin=True) for name in own_pages.PAGES}
     for username, own in ((name, own) for name, some in own_pages.PAGES.items() for own in some):
       with self.app.test_request_context():
-        page, picture = flask.url_for(own.page), flask.url_for(own.picture)
+        page = flask.url_for(own)
       for user_db in (None, self.alice, self.admin, *owners.values()):
         self.client.get('/signout/')
         if user_db:
@@ -3223,7 +3229,6 @@ class AppTest(unittest.TestCase):
         html = self.client.get('/%s/' % username).get_data(as_text=True)
         seen = self.assertIn if user_db == owners[username] else self.assertNotIn
         seen('class="own-page" href="%s"' % page, html)
-        seen('src="%s"' % picture, html)
     # Whoever has no page yet sees nothing about it.
     self.login(self.alice)
     self.assertNotIn('own-page', self.client.get('/alice/').get_data(as_text=True))
@@ -3687,6 +3692,28 @@ class AppTest(unittest.TestCase):
       # The marathon in the file took 12,658 seconds, of the 21,000 of the ride.
       self.assertIn('had reached kilometre 78.', page)
       self.assertEqual(self.client.get('/og/2.png').mimetype, 'image/png')
+      # The file may bring a story, in both languages, and no routes but of the two days.
+      self.assertNotIn('data-duo-story', page)
+      data = self.duo_file()
+      data['runs'].insert(0, self.a_run(5, '2025-04-04', 5000))
+      for row in data['runs'] + data['rides']:
+        if 'track' not in row:
+          row['path'] = ''
+      words = {key: 'Made <up> %s' % key for key in duo.WORDS}
+      data['story'] = {
+        'shapes': [['skin', 'M0 0', 'M9 9']],
+        'dial': [5, 0],
+        'el': words,
+        'en': words,
+      }
+      self.put_duo(json.dumps(data).encode())
+      page = main()
+      self.assertIn('Made &lt;up&gt; title', page)
+      self.assertEqual(page.count('data-duo-run='), 2)
+      self.assertNotIn('data-run-replay', page)
+      self.assertNotRegex(page, '[α-ωά-ώ]')
+      self.assertEqual(self.client.get('/og/2.png').mimetype, 'image/png')
+      self.put_duo(json.dumps(self.duo_file()).encode())
     replay = self.client.get('/2/replay.json').json['runs']
     self.assertEqual([run['special'] for run in replay], [False, False, True, False])
 
@@ -5765,9 +5792,10 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.alice.country, 'gr')  # Greece unless they pick another
     page = self.client.get('/profile/').get_data(as_text=True)
     self.assertIn('name="country" value="gr" checked', page)
-    for key in ('gr', 'cy', 'dk', 'de', 'ch'):
+    for key in ('gr', 'cy', 'dk', 'de', 'ch', 'es'):
       self.assertIn('name="country" value="%s"' % key, page)
     self.assertIn('Danmark', page)  # in their own language
+    self.assertRegex(page, r'<span lang="es"><span class="fi fi-es"></span> España')
     data = {
       'nickname': 'Alice',
       'name': 'Alice',

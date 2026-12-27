@@ -24,6 +24,11 @@
   # endif
 # endmacro
 
+## The photos of the made-up summit (static/img/tour/summit/).
+# macro summit_photo(n)
+  {{- '/p/img/tour/summit/%d.jpg?%s' % (n, config.CURRENT_VERSION_ID) -}}
+# endmacro
+
 # macro example()
   <span class="tour-example">{{_('Παράδειγμα')}}</span>
 # endmacro
@@ -290,6 +295,57 @@
       # endfor
     </div>
 
+  # elif slide.id == 'summits-map'
+    ## The frame and the pins of the real map (summits.css), nothing to open.
+    <div class="summits tour-map" style="--ratio: {{summit_map.ratio}}">
+      {{example()}}
+      <div class="summits-map" aria-hidden="true">
+        <img class="summits-land" src="/p/img/summits/europe.svg" alt="" style="width: {{summit_map.width}}%; left: {{summit_map.left}}%; top: {{summit_map.top}}%">
+        # for pin in summit_map.pins
+          <span class="summit-pin summit-pin-{{pin.side}} {{'summit-pin-founding' if loop.first}}" style="left: {{pin.x}}%; top: {{pin.y}}%"><i></i><span>{{pin.name}}</span></span>
+        # endfor
+        <span class="tour-far">
+          # for spot in summit_map.far
+            <span><span class="bi bi-arrow-right"></span> {{spot.name}}</span>
+          # endfor
+        </span>
+      </div>
+    </div>
+
+  # elif slide.id == 'summits-trip'
+    <div class="tour-card tour-trip">
+      {{example()}}
+      <div class="tour-trip-hero">
+        <img src="{{summit_photo(1)}}" alt="" loading="lazy">
+        <span><b>Verbier</b><small><span class="fi fi-ch" aria-hidden="true"></span> {{_('Χειμώνας')}} 2018–19</small></span>
+      </div>
+      <div class="tour-trip-faces" aria-label="{{_('Ποιοι ήταν εκεί')}}">
+        {{face()}}
+        # for name in ('Nadal', 'Federer', 'Djokovic', 'Magnus')
+          {{rival(name)}}
+        # endfor
+      </div>
+      # for photos in ((2, 3), (4, 5))
+        <b class="tour-trip-day">{{_('Μέρα {n}', n=loop.index)}}</b>
+        <div class="tour-trip-photos">
+          # for n in photos
+            <img src="{{summit_photo(n)}}" alt="" loading="lazy">
+          # endfor
+        </div>
+      # endfor
+    </div>
+
+  # elif slide.id == 'summits-film'
+    <div class="tour-credits">
+      <span>{{_('Πρωταγωνιστούν')}}</span>
+      <div>
+        <figure>{{face(160)}}<figcaption>{{you}}</figcaption></figure>
+        # for name in ('Nadal', 'Federer', 'Magnus')
+          <figure>{{rival(name)}}<figcaption>{{name}}</figcaption></figure>
+        # endfor
+      </div>
+    </div>
+
   # elif slide.art == 'end'
     <div class="tour-tiles">
       # for key, icon, name in all_clubs
@@ -346,19 +402,27 @@
       # set club = club_of.get(slide.club)
       # set key = slide.club or 'start'
       # set last_here = loop.last or loop.nextitem.club != slide.club
-      <section class="tour-slide tour-{{key}} tour-art-{{slide.art}}" data-tour-slide="{{slide.id}}" data-club="{{slide.club}}" data-name="{{_(club[2]) if club else ''}}" {{'hidden' if not loop.first}}>
+      <section class="tour-slide tour-{{key}} tour-art-{{slide.art}}" data-tour-slide="{{slide.id}}" data-club="{{slide.club if club}}" data-name="{{_(club[2]) if club else 'Summits' if slide.club else ''}}" {{'hidden' if not loop.first}}>
         # if slide.art == 'cover' and slide.club == 'agents'
           <canvas class="tour-scene" data-tour-rain aria-hidden="true"></canvas>
         # elif slide.art == 'cover' and slide.club == 'tennis'
           <img class="tour-scene" src="/p/img/tour/tennis.svg?{{config.CURRENT_VERSION_ID}}" alt="" loading="lazy">
         # elif slide.art == 'cover' and slide.club in scenes
           <img class="tour-scene" src="/p/img/tour/{{slide.club}}.jpg?{{config.CURRENT_VERSION_ID}}" alt="" loading="lazy">
+        # elif slide.id == 'summits-film'
+          <div class="tour-film" aria-hidden="true">
+            # for n in (1, 3, 4)
+              <img src="{{summit_photo(n)}}" alt="" loading="lazy">
+            # endfor
+          </div>
         # endif
         <div class="tour-inner">
           <div class="tour-text">
             <span class="tour-kicker">
               # if club
                 <img src="/p/img/clubs/{{club[1]}}.svg" alt=""> {{_(club[2])}}
+              # elif slide.club
+                <span aria-hidden="true">⛰️</span> Summits
               # elif founder
                 <img src="/p/img/founder-mark.svg" alt=""> {{_('Ξενάγηση για ιδρυτές')}}
               # else
@@ -369,6 +433,8 @@
             <p>{{_(slide.text, **words)}}</p>
             # if club and last_here
               <a class="tour-open" href="{{links[slide.club]}}">{{_('Άνοιξε τη βαθμολογία') if slide.club == 'tennis' else _('Άνοιξε τη σελίδα του club')}} <span class="bi bi-arrow-right"></span></a>
+            # elif slide.club and last_here and sees_summits(me)
+              <a class="tour-open" href="{{url_for('summit_list')}}">{{_('Δες τα summit')}} <span class="bi bi-arrow-right"></span></a>
             # elif loop.first
               <button type="button" class="tour-open" data-tour-resume hidden>{{_('Συνέχισε από εκεί που ήσουν')}}: <span data-tour-resume-name></span> <span class="bi bi-arrow-right"></span></button>
               <p class="tour-hint">{{_('Προχωράει μόνη της. Πάτα δεξιά για το επόμενο, αριστερά για το προηγούμενο, ή κράτα πατημένο για να σταματήσει.')}}</p>

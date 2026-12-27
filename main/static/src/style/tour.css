@@ -1218,6 +1218,184 @@ canvas.tour-scene {
   }
 }
 
+/* The summits: the map, one of them, and its film. ------------------------ */
+.tour-summits {
+  --from: var(--oc-teal-9);
+  --to: var(--oc-cyan-9);
+}
+.tour-map {
+  position: relative;
+  /* As high as fits, whatever the map's shape. */
+  width: min(100%, calc(42vh * var(--ratio)));
+  @media (--laptop-up) {
+    width: min(100%, calc(74vh * var(--ratio)));
+    max-width: 640px;
+  }
+  /* The right corner has a name in it. */
+  .tour-example {
+    z-index: 3;
+    right: auto;
+    left: 16px;
+  }
+  .summits-map {
+    width: 100%;
+    margin: 0;
+    border: 0;
+    border-radius: 22px;
+    box-shadow: 0 30px 60px -24px color-mix(in srgb, var(--oc-black) 70%, transparent);
+  }
+  /* Few enough for their names to fit on a phone too. */
+  .summits-map .summit-pin > span {
+    display: block;
+  }
+}
+.tour-far {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  > span {
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+    font-size: 13px;
+    font-weight: 700;
+  }
+}
+.tour-trip {
+  padding: 10px;
+  @media (--laptop-up) {
+    max-width: min(560px, 66vh);
+  }
+  .tour-example {
+    z-index: 1;
+  }
+}
+.tour-trip-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  color: var(--oc-white);
+  > img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 5 / 2;
+    object-fit: cover;
+    @media (--phone) {
+      aspect-ratio: 3;
+    }
+  }
+  > span {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 40px 14px 10px;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--oc-gray-9) 80%, transparent));
+  }
+  b {
+    display: block;
+    font-family: var(--font-family-display);
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  small {
+    font-size: 14px;
+    font-weight: 600;
+  }
+}
+.tour-trip-faces {
+  display: flex;
+  gap: 8px;
+  padding: 10px 4px 2px;
+  .tour-face,
+  .founder-avatar {
+    width: 34px;
+    height: 34px;
+  }
+}
+.tour-trip-day {
+  display: block;
+  padding: 6px 4px 4px;
+  font-size: 14px;
+}
+.tour-trip-photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 2;
+    border-radius: 8px;
+    object-fit: cover;
+    @media (--phone) {
+      aspect-ratio: 5 / 2;
+    }
+  }
+}
+/* Slow zooms that fade into each other, like the real film (summit-film.ts). */
+.tour-film {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--oc-black);
+  img {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  img:not(:first-child) {
+    opacity: 0;
+  }
+  &::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      color-mix(in srgb, var(--oc-black) 72%, transparent),
+      color-mix(in srgb, var(--oc-black) 52%, transparent) 55%,
+      color-mix(in srgb, var(--oc-black) 78%, transparent)
+    );
+    content: '';
+  }
+}
+.tour-credits {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  > span {
+    font-size: 18px;
+    font-weight: 600;
+  }
+  > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 32px;
+    @media (--phone) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+  }
+  figure {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    margin: 0;
+  }
+  figcaption {
+    max-width: 100%;
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tour-face,
+  .founder-avatar {
+    width: clamp(56px, 9vw, 130px);
+    height: clamp(56px, 9vw, 130px);
+  }
+}
+
 /* Back and next ------------------------------------------------------------ */
 .tour-nav {
   position: absolute;
@@ -1295,10 +1473,35 @@ canvas.tour-scene {
   .tour-art > * {
     animation: tour-in 0.45s 0.12s ease-out backwards;
   }
+  .tour-film img {
+    animation: tour-film 12s linear infinite;
+    &:nth-child(2) {
+      animation-delay: 4s;
+    }
+    &:nth-child(3) {
+      animation-delay: 8s;
+    }
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .tour-cursor {
     animation: none;
+  }
+}
+/* The next photo lies on top, so one goes only after the next has come. */
+@keyframes tour-film {
+  0% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  8%,
+  38% {
+    opacity: 1;
+  }
+  46%,
+  100% {
+    opacity: 0;
+    transform: scale(1.12);
   }
 }
 @keyframes tour-in {
