@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/google_photos.html' as google with context
 # import 'macro/summits.html' as cards with context
 
 # macro step(row, arrow, label)
@@ -49,25 +50,6 @@
   {%- endif -%}
 # endmacro
 
-## Photos from Google Photos, or `cover`, the big one. After Google's permission
-## the button opens the page to pick in.
-# macro google_form(cover)
-  # set picking = google_picking(row.id, cover)
-  <form class="summit-upload" method="POST" action="{{url_for('summit_google_add', ref=row.id) if picking else url_for('summit_google', ref=row.id)}}" hx-boost="false" {{'data-summit-google' if picking}}>
-    {{form.csrf_token}}
-    # if picking
-      <a class="btn btn-success" href="{{picking.uri}}" target="_blank" rel="noopener">
-        <span class="bi bi-google"></span> <span data-summit-label data-busy="{{_('Ανεβαίνουν')}}">{{_('Διάλεξε στο Google Photos')}}</span>
-      </a>
-    # else
-      # if cover
-        <input type="hidden" name="cover" value="1">
-      # endif
-      <button class="btn btn-default"><span class="bi bi-google"></span> Google Photos</button>
-    # endif
-  </form>
-# endmacro
-
 # block content
   # set db = row.db
   <div class="row history-page summits">
@@ -76,17 +58,7 @@
         {{cards.picture(row, 'full')}}
         # if can_cover
           <div class="summit-hero-tools">
-            <form class="summit-upload" method="POST" action="{{url_for('summit_photo_add', ref=row.id)}}" enctype="multipart/form-data" hx-boost="false" data-summit-upload>
-              {{form.csrf_token}}
-              <input type="hidden" name="cover" value="1">
-              <label class="btn">
-                <span class="bi bi-image"></span> <span data-summit-label data-busy="{{_('Ανεβαίνει')}}" data-failed="{{_('Δεν έγινε. Δοκίμασε ξανά.')}}">{{_('Άλλαξε φωτογραφία')}}</span>
-                <input type="file" name="photos" accept="image/jpeg,image/png,image/webp" class="sr-only">
-              </label>
-            </form>
-            # if config.CONFIG_DB.has_google
-              {{google_form(True)}}
-            # endif
+            {{google.button('cover/' ~ row.id, _('Άλλαξε φωτογραφία'), look='btn-default')}}
           </div>
         # endif
         <div class="summit-hero-text">
@@ -179,19 +151,7 @@
         <h2>{{_('Φωτογραφίες')}}</h2>
         <p class="muted">{{_('Τις βλέπουν, τις βάζουν και τις βγάζουν μόνο όσοι ήταν εκεί.') if db.apart else _('Τις βλέπουν, τις βάζουν και τις βγάζουν όσοι έχουν πάει έστω σε ένα summit.')}}</p>
         # if has_room
-          <div class="summit-uploads">
-          <form class="summit-upload" method="POST" action="{{url_for('summit_photo_add', ref=row.id)}}" enctype="multipart/form-data" hx-boost="false" data-summit-upload>
-            {{form.csrf_token}}
-            <label class="btn btn-primary">
-              <span class="bi bi-images"></span> <span data-summit-label data-busy="{{_('Ανεβαίνουν')}}" data-failed="{{_('Κάποιες δεν ανέβηκαν. Δοκίμασε ξανά.')}}">{{_('Πρόσθεσε φωτογραφίες')}}</span>
-              <input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple class="sr-only">
-            </label>
-            <noscript><button class="btn btn-default">{{_('Αποθήκευση')}}</button></noscript>
-          </form>
-          # if config.CONFIG_DB.has_google
-            {{google_form(False)}}
-          # endif
-          </div>
+          {{google.button('summit/' ~ row.id, _('Πρόσθεσε από το Google Photos'))}}
         # endif
         # if photos
           # set count = namespace(n=0)

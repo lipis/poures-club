@@ -1,0 +1,15 @@
+/* The button for a photo from Google Photos (macro/google_photos.html). */
+.google-photos {
+  margin: 0;
+  /* Back from Google, what it is about is in view too. */
+  scroll-margin-top: 30vh;
+  .btn {
+    max-width: 100%;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  &.is-busy .btn {
+    opacity: 0.7;
+    pointer-events: none;
+  }
+}

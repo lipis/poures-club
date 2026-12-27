@@ -1,6 +1,7 @@
 # extends 'base.html'
 # import 'macro/family.html' as fam with context
 # import 'macro/forms.html' as forms with context
+# import 'macro/google_photos.html' as google with context
 
 ## The family (family.py): a row for each generation. Only its keeper sees the
 ## forms, who hasn't come in yet and the way to change somebody.
@@ -76,13 +77,7 @@
           <button type="button" class="btn btn-default" data-summit-play><span class="bi bi-play-fill"></span> {{_('Παίξε την ταινία')}}</button>
         # endif
         # if me.is_keeper
-          <form class="summit-upload" method="POST" action="{{url_for('family_photo_add')}}" enctype="multipart/form-data" hx-boost="false" data-summit-upload>
-            {{tap.csrf_token}}
-            <label class="btn btn-primary">
-              <span class="bi bi-images"></span> <span data-summit-label data-busy="{{_('Ανεβαίνουν')}}" data-failed="{{_('Κάποιες δεν ανέβηκαν. Δοκίμασε ξανά.')}}">{{_('Πρόσθεσε φωτογραφίες')}}</span>
-              <input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple class="sr-only">
-            </label>
-          </form>
+          {{google.button('family', _('Πρόσθεσε από το Google Photos'))}}
         # endif
       </div>
 
