@@ -1,0 +1,166 @@
+/* The dinner of a bet as a Polaroid (macro/bet.html): big at the end of its page, small
+   on the wall of them all in /bets/. What is written on it is handwriting. */
+
+.polaroid {
+  --paper: color-mix(in srgb, var(--oc-yellow-0) 18%, var(--oc-white));
+  --ink: color-mix(in srgb, var(--oc-indigo-9) 50%, var(--oc-black));
+  --edge: clamp(9px, 5cqi, 13px);
+  position: relative;
+  display: block;
+  padding: var(--edge) var(--edge) 0;
+  border-radius: 3px;
+  background: var(--paper);
+  box-shadow:
+    0 1px 3px color-mix(in srgb, var(--oc-black) 28%, transparent),
+    0 14px 30px -8px color-mix(in srgb, var(--oc-black) 38%, transparent);
+  color: var(--ink);
+  font-family: var(--font-family-hand);
+  font-size: clamp(12px, 8cqi, 17px);
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+  b {
+    font-size: 1.26em;
+    font-weight: 400;
+  }
+
+  .polaroid-picture {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    background: color-mix(in srgb, var(--oc-indigo-9) 18%, var(--oc-black));
+    object-fit: cover;
+    outline: 1px solid color-mix(in srgb, var(--oc-black) 12%, transparent);
+    outline-offset: -1px;
+  }
+  .polaroid-words {
+    display: grid;
+    align-content: center;
+    min-height: 4.6em;
+    margin: 0 calc(var(--edge) / -2);
+    padding: 0.5em 0 0.7em;
+  }
+  .polaroid-sets {
+    white-space: nowrap;
+  }
+  /* Whoever won, underlined with a red pencil. */
+  .is-winner {
+    text-decoration: underline 2px var(--oc-red-7);
+    text-underline-offset: 3px;
+  }
+
+  /* Nobody has paid yet: a picture that hasn't come out. */
+  .is-dark {
+    display: grid;
+    align-content: center;
+    padding: 6%;
+    /* The light of the room on the film. */
+    --gloss: color-mix(in srgb, var(--oc-white) 7%, transparent);
+    background:
+      linear-gradient(118deg, transparent 30%, var(--gloss) 30.4% 46%, transparent 46.4%),
+      linear-gradient(160deg, var(--oc-gray-8), color-mix(in srgb, var(--oc-indigo-9) 20%, var(--oc-black)) 70%);
+    color: var(--oc-gray-3);
+    i {
+      font-size: 3.4em;
+      font-style: normal;
+      line-height: 1.25;
+      opacity: 0.55;
+    }
+  }
+
+  /* The one at the end of a bet keeps the shape of the photo, and all of it. */
+  &.is-big {
+    --edge: clamp(13px, 4.6cqi, 24px);
+    --wide: min(100cqi - 2 * var(--edge) - 20px, 470px, 66vh * var(--shape, 1));
+    width: fit-content;
+    font-size: clamp(17px, 5cqi, 23px);
+    rotate: -1.8deg;
+    b {
+      font-size: 1.36em;
+    }
+    i {
+      font-size: 4.4em;
+    }
+    /* A strip of tape. */
+    &::before {
+      content: '';
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      width: 104px;
+      height: 28px;
+      background: color-mix(in srgb, var(--oc-yellow-2) 66%, transparent);
+      box-shadow: 0 1px 2px color-mix(in srgb, var(--oc-black) 14%, transparent);
+      rotate: 2.6deg;
+      translate: -50%;
+    }
+    .polaroid-picture {
+      width: var(--wide);
+      aspect-ratio: var(--shape, 1);
+      transition: filter 6s cubic-bezier(0.3, 0.4, 0.3, 1);
+      /* It just came out of the camera (site/bets.ts). */
+      &.is-wet {
+        filter: brightness(0.2) contrast(0.7) saturate(0.3) sepia(0.45);
+        transition: none;
+      }
+    }
+    .polaroid-words {
+      width: calc(var(--wide) + var(--edge));
+    }
+  }
+}
+
+/* Under the big one, for whoever may put a picture there. */
+.bet-dinner {
+  display: grid;
+  gap: 16px;
+  margin: 52px 0 10px;
+  container-type: inline-size;
+  justify-items: center;
+  .polaroid {
+    margin-bottom: 16px;
+  }
+  form,
+  p {
+    margin: 0;
+  }
+  /* Back from Google, the Polaroid over the button is in view too. */
+  .google-photos {
+    scroll-margin-top: 78vh;
+  }
+  p {
+    color: var(--ui-muted);
+    font-size: 14px;
+  }
+}
+
+/* The wall: every one of them opens its bet. */
+.bet-album {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(42%, 230px), 1fr));
+  gap: 26px clamp(16px, 2.4vw, 34px);
+  margin: 18px 4px 34px;
+  a {
+    color: inherit;
+    text-decoration: none;
+    container-type: inline-size;
+    transition: rotate 0.2s, scale 0.2s;
+    rotate: -1.6deg;
+    &:nth-child(2n) {
+      rotate: 1.4deg;
+    }
+    &:nth-child(3n) {
+      rotate: -0.6deg;
+    }
+    &:nth-child(5n) {
+      rotate: 2deg;
+    }
+    &:hover,
+    &:focus {
+      z-index: 1;
+      rotate: 0deg;
+      scale: 1.03;
+    }
+  }
+}

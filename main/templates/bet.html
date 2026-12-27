@@ -4,32 +4,49 @@
   <meta name="robots" content="noindex, nofollow">
 # endblock
 
-# from 'macro/bet.html' import nigiri
+# from 'macro/bet.html' import csrf, days_text, face, left_text, pieces, polaroid, rules, summit with context
+# import 'macro/google_photos.html' as google with context
 
 # block content
+  # set players, now, stage = shown.players, shown.now, shown.stage
   # set first, second = players
-  # set won = now.winner is not none
+  # set won = stage == 'over'
+  # set waits = stage in ('open', 'agreed')
   <div class="bet">
-    <section class="bet-night">
+    <section class="bet-night {{'is-waiting' if waits}}">
       # include 'bit/bet_sky.html'
 
       <h1>The Bet</h1>
+      {{summit(shown)}}
       <div class="bet-score">
         # for player in players
-          <a class="bet-player {{'is-second' if loop.last}} {{'is-winner' if now.winner == loop.index0}}" href="{{url_for('player_profile', username=player.username)}}">
-            <img src="{{player.avatar_url_size(320)}}" alt="">
+          <a class="bet-player {{'is-second' if loop.last}} {{'is-winner' if won and now.winner == loop.index0}}" href="{{url_for('player_profile', username=player.username)}}">
+            {{face(player, shown.legends[loop.index0])}}
             <span>{{player.nickname}}</span>
           </a>
         # endfor
-        <p class="bet-sets"><b>{{now.sets[0]}}</b><i>–</i><b>{{now.sets[1]}}</b></p>
+        <p class="bet-sets {{'is-long' if now.sets|join|length > 5}}"><b>{{now.sets[0]}}</b><i>–</i><b>{{now.sets[1]}}</b></p>
+        # if shown.days
+          <p class="bet-days">{{days_text(shown)}}</p>
+        # endif
       </div>
       <p class="bet-say">
-        # if won
+        # if to_do == 'answer'
+          {{_('{name} σου προτείνει ένα στοίχημα. Τι λες;', name=(second if shown.turn == first else first).nickname)}}
+        # elif stage == 'open'
+          {{_('Η πρόταση είναι στο τραπέζι. Απαντάει: {name}.', name=shown.turn.nickname)}}
+        # elif to_do == 'set'
+          {{_('Συμφώνησαν. Το βάζεις;')}}
+        # elif stage == 'agreed'
+          {{_('Συμφώνησαν. Το βάζει ο αρχηγός του τένις ή ένας admin.')}}
+        # elif stage == 'chicken'
+          {{_('🐔 {name}: Κότα!', name=shown.turn.nickname)}}
+        # elif won
           {{_('Το στοίχημα κρίθηκε στις {date}: το κερδίζει ο παίχτης {name}!', date=now.day|date_text, name=players[now.winner].nickname)}}
         # elif now.one_match
-          {{_('Ο επόμενος αγώνας μπορεί να τα κρίνει όλα.')}}
+          {{_('Ο επόμενος αγώνας μπορεί να βγάλει κάποιον στην κορυφή.')}}
         # else
-          {{_('Όποιος φτάσει πρώτος τα σετ του, κερδίζει το δείπνο.')}}
+          {{_('Όποιος φτάσει πρώτος στην κορυφή, κερδίζει το καταφύγιο και το δείπνο.') if food.house == 'shelter' else _('Όποιος φτάσει πρώτος στην κορυφή, κερδίζει το δείπνο.')}}
         # endif
       </p>
 
@@ -38,64 +55,138 @@
           # set n = loop.index0
           <div class="bet-board {{'is-second' if n}}">
             <div class="bet-pieces" aria-hidden="true">
-              # for piece in range(now.pieces[n])
-                {{nigiri(piece + n, christmas and loop.first)}}
-              # else
-                <span class="bet-empty">🥢</span>
-              # endfor
+              {{pieces(shown, n)}}
             </div>
-            <p><b>{{player.nickname}}</b> {{_('{n} σετ ακόμα ως τα {goal}', n=now.left[n], goal=bet.SIDES[n].goal)}}</p>
+            <p><b>{{player.nickname}}</b> {{left_text(shown, n)}}</p>
           </div>
         # endfor
       </div>
-      <p class="bet-hint">{{_('Κάθε σούσι είναι ένα σετ που λείπει. Όποιος αδειάσει πρώτος το πιάτο του, κερδίζει.')}}</p>
+      <p class="bet-hint">{{_('Κάθε σούσι είναι ένα σετ που λείπει. Όποιος αδειάσει πρώτος το πιάτο του, κερδίζει.') if food.house == 'shelter' else _('Κάθε μπουκιά είναι ένα σετ που λείπει. Όποιος αδειάσει πρώτος το πιάτο του, κερδίζει.')}}</p>
     </section>
+
+    ## Before anybody says yes: the rules, what is on the table, and the answers.
+    # if waits
+      <section class="bet-deal">
+        <div>
+          <h2>{{_('Οι κανόνες')}}</h2>
+          {{rules()}}
+        </div>
+        <div>
+          <h2>{{_('Η πρόταση')}}</h2>
+          <ul class="bet-terms">
+            # for player in players
+              <li><b>{{now.left[loop.index0]}}</b> <span>{{_('σετ ακόμα για {name}', name=player.nickname or player.name)}}</span></li>
+            # endfor
+            <li><b>{{food.emoji}}</b> <span>{{_(place.name)}}, {{bill}} €</span></li>
+          </ul>
+          # if to_do == 'answer'
+            <div class="bet-answers">
+              <form method="POST" action="{{url_for('bet_yes', bet_id=shown.db.key.id())}}">
+                {{csrf()}}
+                <button type="submit" class="btn btn-primary btn-lg"><span class="bi bi-check-lg"></span> {{_('Δέχομαι')}}</button>
+              </form>
+              <a class="btn btn-default btn-lg" href="{{url_for('bet_change', bet_id=shown.db.key.id())}}">{{_('Αντιπρόταση')}}</a>
+              <form method="POST" action="{{url_for('bet_chicken', bet_id=shown.db.key.id())}}">
+                {{csrf()}}
+                <button type="submit" class="btn btn-default btn-lg btn-confirm" data-message="{{_('Σίγουρα; Θα το βλέπουν όλοι για μια εβδομάδα.')}}" data-yes="🐔 {{_('Κότα')}}">🐔 {{_('Κότα')}}</button>
+              </form>
+            </div>
+          # elif to_do == 'set'
+            <div class="bet-answers">
+              <form method="POST" action="{{url_for('bet_set', bet_id=shown.db.key.id())}}">
+                {{csrf()}}
+                <button type="submit" class="btn btn-primary btn-lg"><span class="bi bi-check-lg"></span> {{_('Βάλε το στοίχημα')}}</button>
+              </form>
+              <a class="btn btn-default btn-lg" href="{{url_for('bet_change', bet_id=shown.db.key.id())}}">{{_('Άλλαξέ το')}}</a>
+            </div>
+          # endif
+        </div>
+      </section>
+    # endif
 
     <div class="bet-pair">
       <section class="bet-card">
         <div class="bet-card-in">
-          <small>{{_('Χριστουγεννιάτικο ιαπωνικό δείπνο') if christmas else _('Ιαπωνικό δείπνο')}}</small>
+          <small>{{_('Χριστουγεννιάτικο ιαπωνικό δείπνο') if bet_christmas() and food.house == 'shelter' else _(food.menu)}}</small>
           <h2>{{_('Τραπέζι για δύο')}}</h2>
           <dl>
-            # for many, what, price in bet.ORDER
-              <div><dt>{{'%d × ' % many if many > 1}}{{what}}</dt><dd>{{many * price}} €</dd></div>
+            # for many, what, price in place.order
+              <div><dt>{{'%d\u00a0×\u00a0' % many if many > 1}}{{_(what)}}</dt><dd>{{many * price}} €</dd></div>
             # endfor
-            <div class="is-total"><dt>{{_('Για δύο, περίπου')}}</dt><dd>{{bet.bill()}} €</dd></div>
+            <div class="is-total"><dt>{{_('Για δύο, περίπου')}}</dt><dd>{{bill}} €</dd></div>
           </dl>
           <p class="bet-pays">
-            # if won
+            # if shown.dinner
+              {{_('Πλήρωσε: {name}', name=players[1 - now.winner].nickname)}}
+            # elif won
               {{_('Πληρώνει: {name}', name=players[1 - now.winner].nickname)}}
             # else
               {{_('Πληρώνει όποιος χάσει.')}}
             # endif
           </p>
-          <p class="bet-note">{{_('Επίσημο ντύσιμο. Οι τιμές είναι από το μενού του για το σπίτι, Δεκέμβριος 2026.')}}</p>
+          <p class="bet-note">
+            # if not shown.db
+              {{_('Επίσημο ντύσιμο.')}}
+            # endif
+            {{_('Οι τιμές είναι από το μενού του για το σπίτι, Δεκέμβριος 2026.') if place.prices == bet_places.HOME else _('Οι τιμές είναι από το μενού του, Δεκέμβριος 2026.')}}
+          </p>
         </div>
       </section>
 
-      <a class="bet-place" href="{{bet.PLACE_URL}}" target="_blank" rel="noopener">
+      <a class="bet-place" href="{{place_url}}" target="_blank" rel="noopener">
         <span class="bet-map"><span class="bet-map-in">
-          # include 'bit/bet_map.svg'
-          <span class="bet-spot" style="left: 54%; top: 62.4%">{{_('Λευκός Πύργος')}}</span>
-          <span class="bet-spot is-left" style="left: 44%; top: 46.6%">{{_('Αριστοτέλους')}}</span>
-          <span class="bet-spot is-right" style="left: 58.5%; top: 44.6%">{{_('Ροτόντα')}}</span>
-          <span class="bet-spot is-sea" style="left: 24%; top: 74%">{{_('Θερμαϊκός')}}</span>
-          <span class="bet-pin" aria-hidden="true">🍣</span>
+          <svg viewBox="{{map_view}}" aria-hidden="true"><image href="/p/img/bet/map.svg" width="{{bet_places.MAP[0]}}" height="{{bet_places.MAP[1]}}"/></svg>
+          # for text, left, top, side in map_labels
+            <span class="bet-spot {{'is-%s' % side if side}}" style="left: {{left}}%; top: {{top}}%">{{_(text)}}</span>
+          # endfor
+          <span class="bet-pin" aria-hidden="true">{{food.emoji}}</span>
           </span>
           <small>© OpenStreetMap</small>
         </span>
         <span class="bet-where">
-          <b>{{bet.PLACE}}</b>
-          <span>{{_(bet.ADDRESS)}}, {{_('Θεσσαλονίκη')}} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></span>
+          <b>{{_(place.name)}}</b>
+          <span>{{_(place.address)}}, <span class="bet-city">{{_('Θεσσαλονίκη')}} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></span></span>
         </span>
       </a>
     </div>
 
     <p class="bet-more">
+      # if stage in ('on', 'over')
+        {{_('Το στοίχημα: {name1} {goal1} σετ, {name2} {goal2}.', name1=first.nickname, goal1=shown.goals[0], name2=second.nickname, goal2=shown.goals[1])}}
+        {{_('Μπήκε στις {date}.', date=shown.started|date_text)}}
+      # endif
       # if now.last
         {{_('Τελευταίος αγώνας: {date}, {a}-{b}.', date=now.last[0]|date_text, a=now.last[1], b=now.last[2])}}
+        <a href="{{url_for('h2h', username1=first.username, username2=second.username)}}">{{_('Όλοι οι αγώνες τους')}}</a>.
       # endif
-      <a href="{{url_for('h2h', username1=first.username, username2=second.username)}}">{{_('Όλοι οι αγώνες τους')}}</a>
+      <a href="{{url_for('bets_page')}}">{{_('Όλα τα στοιχήματα')}}</a>
     </p>
+    # if can_delete
+      ## An admin, or whoever takes an offer of theirs back. Nobody is told. An offer can
+      ## be made again, so only what the two agreed on asks first.
+      <form class="bet-delete" method="POST" action="{{url_for('bet_delete', bet_id=shown.db.key.id())}}">
+        {{csrf()}}
+        <button type="submit" class="btn btn-link btn-sm {{'btn-confirm' if stage in ('agreed', 'on', 'over')}}" data-message="{{_('Να σβηστεί το στοίχημα;')}}" data-yes="{{_('Σβήσ’ το')}}"><span class="bi bi-trash3"></span> {{_('Σβήσ’ το')}}</button>
+      </form>
+    # endif
+
+    ## The last thing of a bet, under everything else.
+    # if won
+      <section class="bet-dinner">
+        {{polaroid(shown, big=true)}}
+        # if can_add_dinner
+          # set ref = bets.ref_of(shown.db)
+          {{google.button('dinner/%s' % ref, _('Άλλαξε φωτογραφία') if shown.dinner else _('Η φωτογραφία από το δείπνο'), look='btn-default' if shown.dinner else 'btn-primary btn-lg')}}
+          # if shown.dinner
+            <form method="POST" action="{{url_for('bet_dinner_delete', ref=ref)}}">
+              {{csrf()}}
+              <button type="submit" class="btn btn-link btn-sm btn-confirm" data-message="{{_('Να διαγραφεί η φωτογραφία;')}}" data-yes="{{_('Διαγραφή')}}"><span class="bi bi-trash3"></span> {{_('Διαγραφή')}}</button>
+            </form>
+          # elif config.CONFIG_DB.has_google
+            <p>{{_('Μία μόνο, και τη βλέπουν όλοι.')}}</p>
+          # endif
+        # endif
+      </section>
+    # endif
   </div>
 # endblock

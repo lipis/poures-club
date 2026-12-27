@@ -26,12 +26,12 @@
     </p>
     # endif
     # if not family_guest()
-    <p class="footer-challenges">
-      ## A member whose clubs are not tennis gets no Challenges, Slam or Race here,
+    <p class="footer-links">
+      ## A member whose clubs are not tennis gets no bets, Slam or Race here,
       ## an admin neither (control/club_home.py).
       # if not club_home_tab()
-        # if show_challenges()
-        <a href="{{url_for('challenge_list')}}"><span class="bi bi-fw bi-lightning-charge"></span> {{_('Προκλήσεις')}}</a>
+        # if show_bets()
+        <a href="{{url_for('bets_page')}}"><span class="bi bi-fw bi-fork-knife"></span> {{_('Στοιχήματα')}}</a>
         # endif
         <a href="{{url_for('slam_list')}}"><span class="bi bi-fw bi-diagram-3"></span> Slam</a>
         <a href="{{url_for('race')}}"><span class="bi bi-fw bi-flag"></span> Race</a>

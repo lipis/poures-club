@@ -14,7 +14,7 @@ SIZE = 12
 def events(
   matches=(),
   users=(),
-  challenges=(),
+  bets=(),
   slams=(),
   nights=(),
   deleted_nights=(),
@@ -37,10 +37,13 @@ def events(
       add('users', 'connected', db.connected, db)
     elif db.auth_ids:
       add('users', 'joined', db.created, db)
-  for db in challenges:
-    add('challenges', 'new', db.created, db)
-    if db.status != 'open':
-      add('challenges', db.status, db.answered, db)
+  for db in bets:
+    add('bets', 'new', db.created, db)
+    if db.status == 'chicken':
+      add('bets', 'chicken', db.answered, db)
+    elif db.answered and db.answered != db.put_on:
+      add('bets', 'agreed', db.answered, db)
+    add('bets', 'on', db.put_on, db)
   for db in slams:
     if not db.demo:
       add('slams', 'new', db.created, db)

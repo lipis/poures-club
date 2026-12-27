@@ -24,7 +24,7 @@ from .secret_page import key_of
 CLUB_OF = {
   '42195': clubs.MARATHON,
   'big3': clubs.TENNIS,
-  'challenges': clubs.TENNIS,
+  'bets-page': clubs.TENNIS,
   'crossover': clubs.CHESS,
   'fedal': clubs.TENNIS,
   'gus': clubs.POKER,

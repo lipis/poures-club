@@ -42,7 +42,7 @@
 @import './whats-new.css';
 @import './hero-art.css';
 @import './chart.css';
-@import './challenge.css';
+@import './pick.css';
 @import './club.css';
 @import './races.css';
 @import './ask.css';
@@ -56,6 +56,7 @@
 @import './band-stop.css';
 @import './band-bus.css';
 @import './bet.css';
+@import './polaroid.css';
 @import './poker.css';
 @import './poker-invite.css';
 @import './christmas.css';

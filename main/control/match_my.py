@@ -7,7 +7,6 @@ import flask_wtf
 import wtforms
 
 import auth
-import challenges
 import club_notify
 import config
 import former
@@ -279,7 +278,6 @@ def tell_match_logged(match_db):
   remember_surface(auth.current_user_key(), match_db.surface)
   club_notify.queue_match_logged(match_db)
   push.queue_club_match(match_db)
-  challenges.match_logged(match_db)
 
 
 def slam_box(match_id, prefer=None):

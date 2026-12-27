@@ -60,7 +60,7 @@
         <header>
           <h2>Recent activity</h2>
           <nav class="ul-chips" aria-label="Show">
-            # for kind, label in [('all', 'All'), ('users', 'Members'), ('poker', 'Poker'), ('meetings', 'Meetings'), ('matches', 'Matches'), ('slams', 'Tournaments'), ('challenges', 'Challenges')]
+            # for kind, label in [('all', 'All'), ('users', 'Members'), ('poker', 'Poker'), ('meetings', 'Meetings'), ('matches', 'Matches'), ('slams', 'Tournaments'), ('bets', 'Bets')]
               <button type="button" class="ul-chip {{'is-on' if kind == 'all'}}" data-activity="{{kind}}">{{label}}</button>
             # endfor
           </nav>
@@ -127,12 +127,12 @@
                 # else
                   # set a = users.get(db.challenger_key)
                   # set b = users.get(db.challenged_key)
-                  # set one, two = (a, b) if row.what == 'new' else (b, a)
-                  <a class="ul-link" href="{{url_for('challenge_list')}}">
-                    <span class="ul-lead"><span class="bi bi-lightning-charge"></span></span>
+                  # set said = {'new': 'New bet', 'agreed': 'Agreed, waits to be set', 'on': 'The bet is on', 'chicken': 'Chicken'}
+                  <a class="ul-link" href="{{url_for('bet_view', bet_id=db.key.id())}}">
+                    <span class="ul-lead"><span class="bi bi-fork-knife"></span></span>
                     <span class="ul-text">
-                      <span class="ul-title"><b>{{one.nickname or one.name if one else '?'}}</b> <span class="text-muted">{{'challenged' if row.what == 'new' else row.what}}</span> <b>{{two.nickname or two.name if two else '?'}}</b></span>
-                      <span class="ul-sub">{{'New challenge' if row.what == 'new' else 'Challenge %s' % row.what}}{{' · %s' % db.reason if row.what == 'declined' and db.reason}}</span>
+                      <span class="ul-title"><b>{{a.nickname or a.name if a else '?'}}</b> <span class="text-muted">vs</span> <b>{{b.nickname or b.name if b else '?'}}</b></span>
+                      <span class="ul-sub">{{said[row.what]}}</span>
                     </span>
                 # endif
                     <span class="ul-meta">

@@ -1,0 +1,291 @@
+"""What a bet is about (bets.py): three kinds of food, three restaurants of Thessaloniki for
+each, and in each one a whole dinner for two that costs close to LIMIT and never more
+(Lipis, 2026-12-27: "a concrete one", not one of 20 or 30).
+
+The dishes and the prices are from the restaurants' own menus (OWN), or from the menu
+that they have online for deliveries (HOME), in December 2026, rounded to the euro. When
+they change, only the order here does.
+
+What each food puts on the boards of the two and on top of their mountain is in FOODS: a
+drawing in static/img/bet/, with its png in og/bet/ for the share picture. map.svg there
+is the whole city, 3 m to a pixel, and a bet shows the part around its restaurant."""
+
+import collections
+import urllib.parse
+
+LIMIT = 100  # euros, for two
+OWN, HOME = 'own', 'home'
+
+# name: its drawing, or 'nigiri', which has four kinds; left: what a board still has.
+Piece = collections.namedtuple('Piece', 'name left_one left')
+SHRIMP = Piece('shrimp', 'Ακόμα 1 γαρίδα', 'Ακόμα {n} γαρίδες')
+NIGIRI = Piece('nigiri', 'Ακόμα 1 νιγκίρι', 'Ακόμα {n} νιγκίρι')
+SARDINE = Piece('sardine', 'Ακόμα 1 σαρδέλα', 'Ακόμα {n} σαρδέλες')
+PIZZA = Piece('pizza', 'Ακόμα 1 κομμάτι πίτσα', 'Ακόμα {n} κομμάτια πίτσα')
+FARFALLA = Piece('farfalla', 'Ακόμα 1 φαρφάλα', 'Ακόμα {n} φαρφάλες')
+
+# prize: what the bet is for; menu: the small line over the dishes; short: the prize on
+# the share picture; pieces: of the one who offered it and of the other; house and
+# climbers: the drawings on the mountain; lantern: what the two on its sides say.
+Food = collections.namedtuple('Food', 'emoji name prize menu short pieces house climbers lantern')
+FOODS = {
+  'sushi': Food(
+    emoji='🍣',
+    name='Σούσι',
+    prize='Δείπνο με σούσι',
+    menu='Ιαπωνικό δείπνο',
+    short='Για σούσι',
+    pieces=(SHRIMP, NIGIRI),
+    house='shelter',
+    climbers=('climber', 'climber-second'),
+    lantern=('寿', '司'),
+  ),
+  'fish': Food(
+    emoji='🐟',
+    name='Ψάρι',
+    prize='Δείπνο με ψάρι',
+    menu='Ψάρι και θαλασσινά',
+    short='Για ψάρι',
+    pieces=(SHRIMP, SARDINE),
+    house='taverna',
+    climbers=('hiker', 'hiker-second'),
+    lantern=('ΨΑ', 'ΡΙ'),
+  ),
+  'italian': Food(
+    emoji='🍕',
+    name='Ιταλικό',
+    prize='Ιταλικό δείπνο',
+    menu='Ιταλικό δείπνο',
+    short='Για ιταλικό',
+    pieces=(PIZZA, FARFALLA),
+    house='trattoria',
+    climbers=('hiker', 'hiker-second'),
+    lantern=('PIZ', 'ZA'),
+  ),
+}
+
+
+def left_text(piece, left):
+  """What a board still has: (the Greek text, its words), for gettext."""
+  if not left:
+    return 'Άδειο πιάτο!', {}
+  return (piece.left_one, {}) if left == 1 else (piece.left, {'n': left})
+
+
+# order: (how many, what, the price of one). A name that isn't Greek stays as the menu has it.
+# link: its own page on Google Maps, where we have it; the rest are searched by name.
+Place = collections.namedtuple(
+  'Place', 'food name address lon lat prices order link', defaults=('',)
+)
+PLACES = {
+  'tsuru': Place(
+    'sushi',
+    'Tsuru Japanese Pub & Grill',
+    'Χρυσοστόμου Σμύρνης 1-3',
+    22.94554,
+    40.62886,
+    HOME,
+    (
+      (1, 'Edamame', 7),
+      (1, 'King Shrimp', 11),
+      (1, 'King Shrimp Tempura Roll', 13),
+      (1, 'Tsuru Roll', 14),
+      (1, 'Fresh Salmon Roll', 12),
+      (2, 'Nigiri Shrimp', 3),
+      (1, 'Sashimi Salmon', 8),
+      (1, 'Sashimi Tuna', 8),
+      (1, 'Dubao', 10),
+      (1, 'Sake Sho Chiku Bai', 9),
+    ),
+    'https://maps.app.goo.gl/T2tewz9BKyi8PVfN7',
+  ),
+  'empire': Place(
+    'sushi',
+    'Empire Sushi Bar',
+    'Οπλοποιού 3',
+    22.93761,
+    40.63454,
+    OWN,
+    (
+      (2, 'Miso Soup', 5),
+      (1, 'Popcorn Shrimps', 8),
+      (1, 'Nigiri Salmon', 7),
+      (1, 'Nigiri Shrimp', 7),
+      (1, 'Sashimi Salmon', 7),
+      (1, 'Sashimi Tuna', 8),
+      (1, 'Dragon Roll', 8),
+      (1, 'Honey Yuzu Roll', 8),
+      (1, 'Samurai Roll', 10),
+      (2, 'Sake', 8),
+      (2, 'Mochi', 4),
+    ),
+  ),
+  'sushija': Place(
+    'sushi',
+    'Sushija',
+    'Μητροπόλεως 70',
+    22.94602,
+    40.62989,
+    OWN,
+    (
+      (1, 'Edamame', 6),
+      (1, 'Shrimp Tempura', 15),
+      (1, 'Nigiri Salmon', 15),
+      (1, 'Sashimi Tuna', 15),
+      (1, 'Rainbow Rolls', 17),
+      (1, 'Salmon Shrimp Tempura Rolls', 17),
+      (2, 'Asahi', 7),
+    ),
+  ),
+  'grada': Place(
+    'fish',
+    'Grada Nuevo',
+    'Καλαποθάκη 14',
+    22.93947,
+    40.63330,
+    OWN,
+    (
+      (1, 'Λευκός και μαύρος ταραμάς', 12),
+      (1, 'Παέγια με θαλασσινά για δύο', 75),
+      (2, 'Σορμπέ λάιμ και δυόσμο', 6),
+    ),
+  ),
+  'thalasses': Place(
+    'fish',
+    '7 Θάλασσες',
+    'Καλαποθάκη 10',
+    22.93920,
+    40.63335,
+    OWN,
+    (
+      (1, 'Ψωμί ημέρας', 4),
+      (1, 'Λευκός ταραμάς', 14),
+      (1, 'Χταπόδι σχάρας', 21),
+      (1, 'Γαρίδες σαγανάκι', 18),
+      (1, 'Κριθαρότο με θαλασσινά', 25),
+      (2, 'Ποτήρι λευκό κρασί', 8),
+    ),
+  ),
+  'marea': Place(
+    'fish',
+    'Marea Sea Spirit',
+    'Μαργαρίτη Λώρη 13',
+    22.94754,
+    40.62832,
+    HOME,
+    (
+      (2, 'Ψωμί', 2),
+      (1, 'Λευκός ταραμάς', 9),
+      (1, 'Baby καλαμάρι', 14),
+      (1, 'Χταπόδι ψητό', 20),
+      (1, 'Κριθαρότο με γαρίδες', 23),
+      (1, 'Λευκό Κτήμα Γεροβασιλείου', 25),
+    ),
+  ),
+  'leonardo': Place(
+    'italian',
+    'Da Leonardo',
+    'Φιλίππου 50, Πυλαία',
+    22.98369,
+    40.60021,
+    HOME,
+    (
+      (1, 'Bruschette di Pomodoro', 8),
+      (1, 'Insalata di Stagione', 12),
+      (1, 'Pappardelle al Ragù di Cinghiale', 18),
+      (1, 'Tagliata di Manzo', 23),
+      (1, 'Κόκκινο ATMA', 26),
+      (2, 'Tiramisù', 5),
+    ),
+  ),
+  'mangiare': Place(
+    'italian',
+    'Mangiare',
+    'Μητροπόλεως 20',
+    22.93971,
+    40.63358,
+    OWN,
+    (
+      (1, 'Bruschetta Mista', 7),
+      (1, 'Burrata Bloom', 12),
+      (1, 'Pizza Tartufo', 17),
+      (1, 'Ravioli', 15),
+      (1, 'Κόκκινο Primitivo Salento', 36),
+      (2, 'Panna Cotta', 6),
+    ),
+  ),
+  'padella': Place(
+    'italian',
+    'Padella',
+    '25ης Μαρτίου 13',
+    22.95237,
+    40.59893,
+    HOME,
+    (
+      (1, 'Μεσογειακά τυριά και αλλαντικά', 19),
+      (1, 'Insalata Fragola', 9),
+      (1, 'Pizza Burrata', 15),
+      (1, 'Agnolotti με αρνάκι γάλακτος', 13),
+      (1, 'Κόκκινο Τέχνη Αλυπίας', 25),
+      (2, 'Semifreddo Tiramisù', 9),
+    ),
+  ),
+}
+
+
+def of(food):
+  """[(key, place)] of the restaurants for a food."""
+  return [(key, place) for key, place in PLACES.items() if place.food == food]
+
+
+def bill(place):
+  return sum(many * price for many, _, price in place.order)
+
+
+def url(place):
+  """The restaurant on Google Maps."""
+  if place.link:
+    return place.link
+  words = '%s, %s, Θεσσαλονίκη' % (place.name, place.address)
+  return 'https://www.google.com/maps/search/?api=1&query=' + urllib.parse.quote_plus(words)
+
+
+###############################################################################
+# The map
+###############################################################################
+MAP = (3300, 2760)
+WINDOW = (2000, 1440)  # the part of it that a bet shows
+PIN = (50, 56)  # where in it the restaurant is, in %
+
+# What to write on it: the text, where, and on which side of the spot.
+LABELS = (
+  ('Λευκός Πύργος', 22.94838, 40.62637, ''),
+  ('Αριστοτέλους', 22.9409, 40.6325, 'left'),
+  ('Ροτόντα', 22.9529, 40.6333, 'right'),
+  ('Τούμπα', 22.9735, 40.6120, ''),
+  ('Πυλαία', 22.9890, 40.5945, ''),
+  ('Καλαμαριά', 22.9490, 40.5835, ''),
+  ('Θερμαϊκός', 22.9330, 40.6215, 'sea'),
+  ('Θερμαϊκός', 22.9335, 40.6020, 'sea'),
+)
+BEHIND = (8, 16)  # %: a label that near to the pin, at its sides or over its tip, is hidden
+
+
+def on_map(lon, lat):
+  return 1224 + (lon - 22.94554) * 28161, 1018 - (lat - 40.62886) * 37044
+
+
+def window(place):
+  """The part of the map around a restaurant: (its viewBox, [(text, left %, top %, side)])."""
+  x, y = on_map(place.lon, place.lat)
+  width, height = WINDOW
+  left, top = round(x - width * PIN[0] / 100), round(y - height * PIN[1] / 100)
+  labels = []
+  for text, lon, lat, side in LABELS:
+    x, y = on_map(lon, lat)
+    at = (x - left) * 100 / width, (y - top) * 100 / height
+    in_sight = 8 < at[0] < 92 and 5 < at[1] < 95
+    behind = abs(at[0] - PIN[0]) < BEHIND[0] and -BEHIND[1] < at[1] - PIN[1] < 3
+    if in_sight and not behind:
+      labels.append((text, round(at[0], 1), round(at[1], 1), side))
+  return '%d %d %d %d' % (left, top, width, height), labels

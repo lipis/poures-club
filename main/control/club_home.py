@@ -1,7 +1,7 @@
 """Where the site opens for the members whose clubs are not tennis (Lipis,
 2026-12-23): only the menu, the landing and the footer's links change, all of
-tennis stays open to everyone. The one exception is the challenges, which are for tennis people
-(challenges.can_see).
+tennis stays open to everyone. The one exception is the bets, which are for tennis people
+(bets.can_see).
 
 A member of one club lands on that club's page. With more of them, or none
 with a page yet, the homepage lists their clubs and what is on in each.
