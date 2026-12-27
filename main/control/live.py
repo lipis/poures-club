@@ -23,18 +23,20 @@ import markupsafe
 
 import auth
 import avatars
-import config
 import former
 import greek
+import i18n
 from i18n import gettext as _
 import live_qr
 import live_score
 import live_stage
 import live_store
+import live_story
 import match_cache
 import model
 import og_live
 import slam_notify
+import slam_store
 import teams
 import util
 
@@ -44,6 +46,7 @@ from main import app
 
 SURFACES = ('hard', 'clay', 'grass')
 NAME_MAX = 24  # letters of an umpire without an account
+DEMO = 'live-demo'  # flask.session[DEMO]: the demo this browser has started
 # What opens a page by itself is no fan, and nobody's view.
 ROBOTS = re.compile('bot|crawl|spider|preview', re.IGNORECASE)
 BIG = {'match': 'MATCH POINT', 'set': 'SET POINT', 'break': 'BREAK POINT'}
@@ -82,6 +85,7 @@ STATS = {
   'games_won': 'Games',
   'row_games': 'Games στη σειρά',
 }
+STORY_STATS = ('aces', 'break_won', 'points_won', 'held', 'games_won', 'row_games')
 SET_STATS = ('aces', 'doubles', 'first_in', 'first_won', 'second_won', 'break_won', 'points_won')
 STAT_GROUPS = {'serve': 'Σερβίς', 'return': 'Υποδοχή', 'points': 'Πόντοι'}
 
@@ -477,6 +481,7 @@ def part(live_db, user_db, now=None, here=None, as_chair=False, error=None):
     umpire_db=former.members([live_db.umpire_key])[0] if live_db.umpire_key else None,
     opener_db=opener_of(live_db),
     match_db=live_db.match_key.get() if live_db.match_key else None,
+    story=story_of(live_db, now, len(here)),
     ticket_db=ticket_of(user_db),
     **values,
   )
@@ -590,8 +595,9 @@ def live_new():
 @app.route('/live/demo/', methods=['POST'])
 @auth.login_required
 def live_start_demo():
-  """A match that plays itself, for whoever runs Tennis: two of the best players, on
-  any surface. It counts for nothing, and only its link finds it."""
+  """A match that plays itself, for whoever runs Tennis: two of the best players, on any
+  surface. It counts for nothing, and nobody finds it but whoever started it (my_demo)
+  and whoever they give its link to."""
   user_db = me_db()
   if not live_store.runs_club(user_db):
     flask.abort(403)
@@ -599,7 +605,9 @@ def live_start_demo():
   if not LiveForm().validate_on_submit() or len(player_dbs) < 2:
     flask.abort(400)
   keys = [db.key for db in random.sample(player_dbs, 2)]
-  return flask.redirect(live_url(live_store.create_demo(user_db, keys, random.choice(SURFACES))))
+  live_db = live_store.create_demo(user_db, keys, random.choice(SURFACES))
+  flask.session[DEMO] = live_db.ref
+  return flask.redirect(live_url(live_db))
 
 
 def likely_pair(user_db, known):
@@ -636,6 +644,7 @@ def live_watch(ref):
     live_db=live_db,
     part=markupsafe.Markup(part(live_db, user_db, now)),
     watch_link=watch_link(live_db),
+    story=story_of(live_db, now, 0),
     stage=live_stage,
     names=names,
     form=LiveForm(),
@@ -649,9 +658,10 @@ def share_title(live_db, names, score):
 
 
 def share_mark(live_db, score):
-  """Changes with every game, and so does the picture of a new link."""
-  games = [numbers for numbers, _small, _winner in columns(score)]
-  return '%s-%s' % (live_db.status, '-'.join('%d.%d' % tuple(numbers) for numbers in games))
+  """Changes when the picture of a new link does: once, when there is a final score."""
+  if live_db.status == 'on' and score.winner is None:
+    return 'on'
+  return 'over-' + '-'.join('%d.%d' % tuple(numbers) for numbers, _small, _side in columns(score))
 
 
 def share_text(live_db):
@@ -731,30 +741,140 @@ def svg(text, cache):
   return response
 
 
+###############################################################################
+# The pictures: of the link, and for a story
+###############################################################################
+def picture_sides(seen, over):
+  """The two of them, as og_live.py and live_story.py draw them."""
+  photos = avatars.many([side['db'] for side in seen['sides']])
+  has_points = not over and not seen['score'].by_games
+  return [
+    {
+      'name': side['name'],
+      'photo': og.face(photos, side['db']),
+      'flag': side['flag'],
+      'serving': side['serving'] and not over,
+      'points': side['points'] if has_points else None,
+      'won': side['won'] if seen['score'].winner is not None else None,
+    }
+    for side in seen['sides']
+  ]
+
+
+def picture_title(live_db, seen):
+  """The line on top of the scoreboard: the tournament, or the surface and the day."""
+  slam = seen['slam']
+  if slam:
+    return '%s · %s' % (slam['name'], slam['round'])
+  day = slam_store.local_date(seen['score'].started or live_db.created)
+  return '%s · %s' % (i18n.surface_name(live_db.surface), i18n.format_date(day))
+
+
+def short_link(live_db):
+  """The address as somebody types it. The one of a demo is nobody else's."""
+  url = flask.url_for('live_home') if live_db.demo else live_url(live_db)
+  return util.site_root().split('://')[-1] + url.rstrip('/')
+
+
+def is_over(seen):
+  return seen['score'].winner is not None or not seen['on']
+
+
 @app.route('/live/<ref>/share.jpg')
 def live_share(ref):
-  """The picture of the link in a chat: the court, the two of them and the score."""
+  """The picture of the link in a chat. A chat keeps the first one that it gets, so while
+  they play there is no score on it (og_live.py)."""
   live_db = get_live(ref)
   seen = show(live_db)
-  photos = avatars.many([side['db'] for side in seen['sides']])
-  over = seen['score'].winner is not None
-  data = og.drawn(
-    og_live.live_card,
-    [
-      {
-        'name': side['name'],
-        'photo': og.face(photos, side['db']),
-        'serving': side['serving'],
-        'won': side['won'] if over else None,
-      }
-      for side in seen['sides']
-    ],
-    seen['columns'],
-    live_db.surface,
-    seen['on'],
-    config.BRAND_NAME,
-  )
+  over = is_over(seen)
+  sides, link = picture_sides(seen, over), short_link(live_db)
+  if over:
+    title = picture_title(live_db, seen)
+    data = og.drawn(og_live.final_score, sides, seen['columns'], title, live_db.surface, link)
+  else:
+    sides = [{key: side[key] for key in ('name', 'photo', 'flag')} for side in sides]
+    title = picture_title(live_db, seen) if seen['slam'] else ''
+    data = og.drawn(og_live.poster, sides, title, live_db.surface, link, live_db.demo)
   return og.jpg(data, 300)
+
+
+@app.route('/live/<ref>/story.jpg')
+def live_story_picture(ref):
+  """The tall picture of the match as it is now, for a story or a post (live_story.py).
+  lang: the language it is written in, download: sent as a file to keep."""
+  live_db = get_live(ref)
+  if flask.request.args.get('lang') in i18n.LANGUAGES:
+    flask.g.lang = flask.request.args.get('lang')
+  seen = show(live_db)
+  score, over = seen['score'], is_over(seen)
+  sides, title = picture_sides(seen, over), picture_title(live_db, seen)
+  minutes = int(seen['played']) // 60
+  clock = '%d:%02d' % divmod(minutes, 60) if score.started else 'WARM-UP'
+  if over:
+    data = og.drawn(
+      live_story.final,
+      sides,
+      seen['columns'],
+      title,
+      clock,
+      story_stats(score),
+      live_db.surface,
+      live_store.crowd(live_db).peak,
+      short_link(live_db),
+    )
+  else:
+    big = seen['big']
+    data = og.drawn(
+      live_story.live,
+      sides,
+      seen['columns'],
+      title,
+      clock,
+      (big['what'], big['side'], big['text']) if big and big['what'] in BIG else None,
+      live_db.surface,
+      len(live_store.here(live_db)),
+      short_link(live_db),
+      live_db.demo,
+    )
+  response = og.jpg(data, 86400 if over else 60)
+  if flask.request.args.get('download'):
+    response.headers['Content-Disposition'] = 'attachment; filename="%s"' % story_file(live_db)
+  return response
+
+
+def story_stats(score):
+  """A few numbers for the picture of a match that is over: [(name, [side 0's, side 1's],
+  whose is better)]."""
+  found = {
+    key: (values, of) for _group, rows in live_score.stats(score) for key, values, of in rows
+  }
+  best = {row['key']: row['best'] for _group, rows in stat_rows(score) for row in rows}
+  picked = []
+  for key in [key for key in STORY_STATS if key in found][:3]:
+    values, of = found[key]
+    # Of all the points everybody knows how many there were: it's the two together.
+    out_of = of and key != 'points_won'
+    texts = ['%d/%d' % (values[side], of[side]) if out_of else str(values[side]) for side in (0, 1)]
+    picked.append((_(STATS[key]), texts, best[key]))
+  return picked
+
+
+def story_file(live_db):
+  """The name that the picture is saved under."""
+  names = [util.slugify(greek.latin(name)) for name in player_names(live_db)]
+  return '-'.join([name for name in names if name] + ['live']) + '.jpg'
+
+
+def story_of(live_db, now, viewers):
+  """The addresses of the story picture, for its box (macro/story.html). They change with
+  whatever it shows."""
+  version = '%s-%d' % (live_store.version(live_db, now), viewers)
+  args = {'ref': live_db.ref, 'lang': i18n.get_lang(), 'v': version}
+  return {
+    'url': flask.url_for('live_story_picture', **args),
+    'download': flask.url_for('live_story_picture', **args, download=1),
+    'file': story_file(live_db),
+  }
 
 
 ###############################################################################
@@ -920,8 +1040,9 @@ def end_match(live_db, user_db, what):
 # The header, on every page
 ###############################################################################
 def live_now():
-  """The match that is on, for the header and the homepage: the one with the most
-  people watching. Never breaks a page."""
+  """The match that is on, for the header of every page and for the homepage: the one
+  with the most people watching. On the page of a match it is another one that is on at
+  the same time, as at a Slam. Never breaks a page."""
   if 'live_now' not in flask.g:
     try:
       flask.g.live_now = _live_now()
@@ -932,19 +1053,76 @@ def live_now():
 
 
 def _live_now():
-  live_dbs = live_store.on()
+  here = seen_here()
+  live_dbs = [live_db for live_db in live_store.on() if live_db.ref != here]
+  if not live_dbs:
+    live_dbs = [live_db for live_db in [my_demo()] if live_db and live_db.ref != here]
   if not live_dbs:
     return None
   counts = {live_db.key: len(live_store.here(live_db)) for live_db in live_dbs}
   live_db = max(live_dbs, key=lambda live_db: counts[live_db.key])
   user_db = me_db()
+  now = datetime.utcnow()
   # It opens the chair for whoever keeps the score, and the stand for the rest.
   keepers = live_db.player_keys + [live_db.umpire_key or live_db.user_key]
-  is_mine = bool(user_db and user_db.key in keepers)
+  is_mine = bool(user_db and user_db.key in keepers and not live_db.demo)
   url = flask.url_for('live_chair', ref=live_db.ref) if is_mine else live_url(live_db)
+  seen = show(live_db, now)
   return dict(
-    show(live_db), viewers=counts[live_db.key], url=url, mine=is_mine, more=len(live_dbs) - 1
+    seen,
+    viewers=counts[live_db.key],
+    url=url,
+    mine=is_mine,
+    more=len(live_dbs) - 1,
+    stake=stake(seen['score'], seen['pause']),
+    tag='%s.%s.%d' % (live_db.ref, live_store.version(live_db, now), counts[live_db.key]),
+    here=here,
   )
+
+
+def seen_here():
+  """The match of the page that is open, or of the one that asks for its header."""
+  if flask.request.endpoint == 'live_header':
+    return flask.request.args.get('here', '')
+  if flask.request.endpoint == 'live_watch':
+    return flask.request.view_args.get('ref', '')
+  return ''
+
+
+def my_demo():
+  """The demo that this browser has started, for as long as it plays: so its header shows
+  what everybody's does in a real match. Nobody else's does (Lipis, 2026-12-27: "it's
+  always the demo for the captains and for the admins")."""
+  ref = flask.session.get(DEMO)
+  if not ref:
+    return None
+  live_db = live_store.by_ref(ref)
+  if live_db and live_db.status == 'on' and live_store.runs_club(me_db()):
+    if live_store.score_of(live_db, datetime.utcnow()).winner is None:
+      return live_db
+  flask.session.pop(DEMO)
+  return None
+
+
+def stake(score, pause):
+  """What the header writes in turns with LIVE, when there is something: (its kind, its
+  two lines). As short as it gets: the board of the broadcast has all of it."""
+  big = score.big_point()
+  if score.winner is not None:
+    return 'over', ('FINAL', 'SCORE')
+  if not score.started:
+    return 'rest', ('WARM', 'UP')
+  if big:
+    what, _side, count = big
+    word = BIG[what].split()[0]
+    return what, ('%d %s' % (count, word), 'POINTS') if count > 1 else (word, 'POINT')
+  if score.at_deuce:
+    return 'rest', ('DEUCE', str(score.deuce) if score.deuce > 1 else '')
+  if pause:
+    return 'rest', ('SET', 'BREAK') if pause['kind'] == 'set' else ('CHANGE', 'OF ENDS')
+  if score.tiebreak:
+    return 'rest', ('TIE', 'BREAK')
+  return None
 
 
 app.jinja_env.globals.update(
@@ -956,8 +1134,11 @@ app.jinja_env.globals.update(
 
 @app.route('/live/header/')
 def live_header():
-  """The chip of the header again, for a page that stays open."""
-  shown = live_now()
-  if not shown:
+  """What the header shows of the match that is on, for a page that stays open: 204 while
+  nothing has changed, and empty when nothing is on."""
+  seen = live_now()
+  if flask.request.args.get('tag', '') == (seen['tag'] if seen else ''):
     return no_store(('', 204))
-  return no_store(flask.render_template('bit/live_chip.html', live=shown))
+  if not seen:
+    return no_store('')
+  return no_store(flask.render_template('bit/tune_in.html', live=seen))

@@ -77,3 +77,8 @@
     <div class="lb-strip">{{strip(show)}}{% if call %}<q class="lb-call">{{call}}</q>{% endif %}</div>
   </div>
 # endmacro
+
+## The sign of a match that is on. One that plays itself says so.
+# macro on_air(live_db)
+  <span class="live-on {{'is-demo' if live_db.demo}}"><i></i> {{'DEMO' if live_db.demo else 'LIVE'}}</span>
+# endmacro

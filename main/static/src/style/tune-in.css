@@ -1,0 +1,355 @@
+/* The match that is on, in the header of every page (bit/tune_in.html). It takes the room
+   that the header has left, and with less of it says less: of the longest names there are
+   three letters, as on the tour's own boards, then the word goes, and last the faces. */
+.tune-in {
+  flex: 0 1 356px;
+  min-width: 0;
+  container: tune-in / inline-size;
+  &:not(:has(a)) {
+    display: none;
+  }
+  @media (--phone) {
+    flex: 1 1 0;
+  }
+}
+.tune-in-box {
+  --court: var(--oc-blue-7);
+  --high: 44px;
+  display: flex;
+  height: var(--high);
+  overflow: hidden;
+  border-radius: 11px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  font-family: var(--font-family-display);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1.1;
+  transition: box-shadow 0.2s;
+  &[data-surface='clay'] {
+    --court: var(--oc-orange-8);
+  }
+  &[data-surface='grass'] {
+    --court: var(--oc-green-8);
+  }
+  &:hover,
+  &:focus {
+    box-shadow: 0 5px 16px color-mix(in srgb, var(--oc-gray-9) 32%, transparent);
+    color: var(--oc-white);
+    text-decoration: none;
+  }
+}
+
+/* The first time that somebody sees this match, it comes in from the left. */
+.tune-in-box.is-new {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: tune-in-come 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+}
+@keyframes tune-in-come {
+  from {
+    clip-path: inset(0 100% 0 0 round 11px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 11px);
+  }
+}
+
+/* LIVE, and in turns with it what the next point is worth. */
+.tune-in-on {
+  flex: none;
+  width: 52px;
+  overflow: hidden;
+}
+.tune-in-roll {
+  display: block;
+  > span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: var(--high);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+  &:has(.tune-in-stake) {
+    transform: translateY(-50%);
+    @media (prefers-reduced-motion: no-preference) {
+      animation: tune-in-turn 6s cubic-bezier(0.7, 0, 0.2, 1) infinite;
+    }
+  }
+}
+@keyframes tune-in-turn {
+  0%,
+  58% {
+    transform: translateY(-50%);
+  }
+  64%,
+  94% {
+    transform: none;
+  }
+  100% {
+    transform: translateY(-50%);
+  }
+}
+.tune-in-live {
+  background: var(--oc-red-8);
+  i {
+    width: 8px;
+    height: 8px;
+    border-radius: 3px;
+    background: var(--oc-white);
+    animation: live-blink 1.6s ease-in-out infinite;
+  }
+  .is-demo & {
+    background: var(--oc-violet-7);
+  }
+}
+.tune-in-roll > .tune-in-stake {
+  gap: 1px;
+  background: var(--oc-gray-7);
+  font-size: 10px;
+  letter-spacing: 0.01em;
+  b {
+    font-weight: 800;
+    &:empty {
+      display: none;
+    }
+  }
+  &.is-break {
+    background: var(--oc-orange-6);
+    color: var(--oc-gray-9);
+  }
+  &.is-set {
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+  }
+  &.is-match {
+    background: var(--oc-red-7);
+  }
+}
+
+/* The scoreboard. */
+.tune-in-board {
+  --cell: 17px;
+  --points: 30px;
+  --gap: 5px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.tune-in-row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  height: calc(var(--high) / 2);
+  padding-left: 7px;
+  & + & {
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--oc-white) 16%, transparent);
+  }
+  img {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    object-fit: cover;
+  }
+  &.is-lost {
+    opacity: 0.55;
+  }
+}
+.tune-in-name {
+  flex: 1 1 0;
+  min-width: 0;
+  container-type: inline-size;
+  text-transform: uppercase;
+  white-space: nowrap;
+  > span {
+    display: block;
+    overflow: hidden;
+    font-size: clamp(8px, 100cqw / (var(--letters) * 0.76), 13px);
+    text-overflow: ellipsis;
+  }
+}
+/* Whoever serves bounces the ball, twice and once more. */
+.tune-in-ball {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  .is-serving & {
+    border-radius: 50%;
+    background: var(--oc-lime-4);
+    @media (prefers-reduced-motion: no-preference) {
+      animation: tune-in-bounce 2.6s infinite;
+    }
+  }
+}
+@keyframes tune-in-bounce {
+  0%,
+  20%,
+  40%,
+  100% {
+    transform: translateY(5px);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  10%,
+  30% {
+    transform: translateY(-5px);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  }
+  50%,
+  80% {
+    transform: none;
+  }
+}
+.tune-in-set,
+.tune-in-points {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--cell);
+  height: 100%;
+}
+.tune-in-set {
+  margin-left: calc(-1 * var(--gap));
+  color: var(--oc-gray-5);
+  &.is-taken {
+    color: var(--oc-white);
+  }
+  &.is-now {
+    background: color-mix(in srgb, var(--oc-white) 15%, transparent);
+    color: var(--oc-white);
+  }
+  .tune-in-ball + & {
+    margin-left: 0;
+  }
+  .is-games &.is-now {
+    width: 28px;
+    background: var(--oc-lime-4);
+    color: var(--oc-gray-9);
+  }
+}
+.tune-in-points {
+  width: var(--points);
+  margin-left: calc(-1 * var(--gap));
+  background: var(--oc-lime-4);
+  color: var(--oc-gray-9);
+  .has-big & {
+    background: var(--oc-yellow-4);
+  }
+  &.is-end {
+    background: none;
+    color: var(--oc-lime-4);
+  }
+}
+
+/* The way in: the court, with its sideline as the camera sees it. */
+.tune-in-go {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 13px 0 24px;
+  background: linear-gradient(105deg, transparent 9px, var(--oc-white) 9.5px 11.5px, var(--court) 12px);
+  > span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  b {
+    font-weight: 800;
+  }
+  .bi {
+    display: flex;
+    font-size: 15px;
+  }
+  small {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    line-height: 1;
+    .bi {
+      font-size: 10px;
+    }
+  }
+}
+@container tune-in (max-width: 339px) {
+  .is-tight .tune-in-name {
+    > span {
+      display: none;
+    }
+    &::before {
+      content: attr(data-short);
+    }
+  }
+}
+@container tune-in (max-width: 309px) {
+  .has-three {
+    --cell: 15px;
+    --points: 28px;
+    --gap: 4px;
+  }
+  .tune-in-go {
+    padding: 0 9px 0 20px;
+    b {
+      display: none;
+    }
+    .bi {
+      font-size: 19px;
+    }
+  }
+}
+@container tune-in (max-width: 254px) {
+  .tune-in-name {
+    > span {
+      display: none;
+    }
+    &::before {
+      content: attr(data-short);
+    }
+  }
+}
+@container tune-in (max-width: 239px) {
+  .tune-in-on {
+    width: 45px;
+  }
+  .tune-in-roll > .tune-in-stake {
+    font-size: 9px;
+  }
+  .tune-in-board {
+    --cell: 15px;
+    --points: 27px;
+    --gap: 3px;
+  }
+  .tune-in-row img,
+  .has-three .tune-in-set:not(.is-now) {
+    display: none;
+  }
+  .tune-in-go {
+    padding: 0 7px 0 17px;
+  }
+}
+@container tune-in (max-width: 191px) {
+  .tune-in-board {
+    --gap: 2px;
+  }
+  .tune-in-row {
+    padding-left: 5px;
+    font-size: 12px;
+  }
+  .tune-in-set:not(.is-now),
+  .tune-in-go small {
+    display: none;
+  }
+}
+@container tune-in (max-width: 149px) {
+  .tune-in-go {
+    display: none;
+  }
+}

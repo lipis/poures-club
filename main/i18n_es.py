@@ -574,6 +574,7 @@ ES = {
   'Ο πρώτος τους αγώνας': 'Su primer partido',
   'Μεταξύ τους {a}–{b} σετ': 'Entre ellos {a}–{b} en sets',
   'Story για το Instagram': 'Historia para Instagram',
+  'Για story και για post': 'Para una historia y para una publicación',
   'Ο αγώνας σου σε story': 'Tu partido como historia',
   'Κάθε αγώνας έχει μια ψηλή εικόνα για story στο Instagram: το γήπεδο από ψηλά, οι δυο σας και το σκορ στο φιλέ. Οι αγώνες ενός Slam παίζονται νύχτα. Πάτα Story στη σελίδα του αγώνα.': 'Cada partido tiene una imagen vertical para una historia de Instagram: la pista desde arriba, vosotros dos y el marcador en la red. Los partidos de un Slam se juegan de noche. Toca Historia en la página del partido.',
   'Η Κοινοποίηση αντιγράφει και τον σύνδεσμο του αγώνα. Στο Instagram βάλε το αυτοκόλλητο Link και κάνε επικόλληση.': 'Compartir también copia el enlace del partido. En Instagram añade el sticker Enlace y pégalo.',

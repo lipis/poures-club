@@ -264,7 +264,9 @@ def create_demo(user_db, player_keys, surface):
   """A match that plays itself, in the place of the demo before it."""
   old_db = demo()
   now = datetime.utcnow()
-  chance = set_chance(player_keys)
+  # Close enough for three sets, whatever their Elo says: a one-sided match shows little,
+  # and one worth watching takes long to find.
+  chance = min(max(set_chance(player_keys), 0.3), 0.7)
   live_db = model.LiveMatch(
     user_key=user_db.key,
     player1_key=player_keys[0],

@@ -65,8 +65,8 @@ worked out again. The rules on court are on the site, at `/rules/`.
 ## Live matches
 
 Two of the players are on court, and everybody else is in the stands. Any member can
-open the match on their phone, `/live/` lists what is on, and whoever has the link or
-the QR code watches, with no account.
+open the match on their phone, and anybody watches, with no account: from the header of
+every page, which has the score while they play, from `/live/`, or with the QR code.
 
 1. **The score.** The two players keep it themselves, a game at a time, when they
    change ends. Or somebody sits in the umpire's chair and counts every point. One of
@@ -89,6 +89,9 @@ the QR code watches, with no account.
 6. **The end.** The finished sets become a normal match, for the ranking, a bet or a
    Slam like any other. The broadcast stays, point by point. A match that everybody
    forgot ends by itself, three hours after the last tap.
+7. **The pictures.** Anybody can publish the match as it is at that moment, as a story or
+   a post, and afterwards the final score with who won in front. The link has a poster of
+   the two, and the score only once it is final.
 
 ## Bets
 

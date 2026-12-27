@@ -1,0 +1,42 @@
+## The match that is on, in the header of every page (control/live.live_now()): the scoreboard
+## of the broadcast in two rows, what is at stake on its left, and on its right a piece of the
+## court, the way in. Whoever keeps the score goes to it, the rest to the stand.
+# set over = live.score.winner is not none
+# set by_games = live.score.by_games
+# set word = _('Σκορ') if live.mine else 'Tune in'
+# set sets = live.columns|map(attribute=0)|map('join', '–')|join(', ')
+# set letters = live.names|map('length')|max
+# set tight = letters + 3 * live.columns|length > 12
+<a class="tune-in-box {{'is-demo' if live.live_db.demo}}" href="{{live.url}}" data-ref="{{live.live_db.ref}}" data-tag="{{live.tag}}" data-surface="{{live.live_db.surface}}" aria-label="{{'Demo' if live.live_db.demo else 'Live'}}: {{live.names|join(' – ')}}, {{sets}}. {{word}}" title="{{live.names|join(' – ')}}">
+  <span class="tune-in-on" aria-hidden="true">
+    <span class="tune-in-roll">
+      <span class="tune-in-live"><i></i> {{'DEMO' if live.live_db.demo else 'LIVE'}}</span>
+      # if live.stake
+        <span class="tune-in-stake is-{{live.stake[0]}}"><b>{{live.stake[1][0]}}</b> <b>{{live.stake[1][1]}}</b></span>
+      # endif
+    </span>
+  </span>
+  <span class="tune-in-board {{'has-three' if live.columns|length > 2}} {{'is-tight' if tight}} {{'is-games' if by_games}}" style="--letters: {{letters}}" aria-hidden="true">
+    # for side in live.sides
+      <span class="tune-in-row {{'is-serving' if side.serving}} {{'is-lost' if over and not side.won}} {{'has-big' if live.big and live.big.side == side.side}}">
+        <img src="{{side.db.avatar_url_size(64)}}" alt="" width="18" height="18">
+        <span class="tune-in-name" data-short="{{side.name|replace(' ', '')|truncate(3, True, '', 0)}}"><span>{{side.name}}</span></span>
+        <i class="tune-in-ball"></i>
+        # for numbers, small, winner in live.columns
+          <span class="tune-in-set {{'is-now' if winner is none}} {{'is-taken' if winner == side.side}}">{{numbers[side.side]}}</span>
+        # endfor
+        # if over
+          <span class="tune-in-points is-end">{% if side.won %}<span class="bi bi-check-lg"></span>{% endif %}</span>
+        # elif not by_games
+          <span class="tune-in-points">{{side.points}}</span>
+        # endif
+      </span>
+    # endfor
+  </span>
+  <span class="tune-in-go" aria-hidden="true">
+    <span><span class="bi bi-{{'plus-slash-minus' if live.mine else 'play-fill'}}"></span> <b>{{word}}</b></span>
+    # if live.viewers
+      <small><span class="bi bi-eye-fill"></span> {{live.viewers}}</small>
+    # endif
+  </span>
+</a>

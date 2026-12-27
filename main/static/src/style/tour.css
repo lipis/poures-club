@@ -124,6 +124,15 @@
 .tour-pause {
   padding: 0;
 }
+/* A match is on: on a phone it needs the room of the words. The bars show the place too. */
+@media (--phone) {
+  .tour-tools:has(.tune-in-box) {
+    .tour-count,
+    .tour-tool-text {
+      display: none;
+    }
+  }
+}
 .tour-pause {
   font-size: 20px !important;
 }

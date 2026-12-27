@@ -20,7 +20,7 @@
     </div>
     <div class="live-corner">
       # if on
-        <span class="live-on"><i></i> LIVE</span>
+        {{board.on_air(live_db)}}
         <span class="live-eyes" title="{{_('Βλέπουν τώρα')}}"><span class="bi bi-eye-fill" aria-hidden="true"></span> <span data-viewers>{{viewers}}</span></span>
       # else
         <span class="live-on is-off">FINISHED</span>
@@ -44,6 +44,7 @@
       <a class="btn btn-default" id="live-match" href="{{url_for('match_view', match_id=match_db.key.id())}}"><span class="bi bi-card-list" aria-hidden="true"></span> {{_('Ο αγώνας')}}</a>
     # endif
     <button type="button" class="btn btn-default" id="live-invite" data-live-share><span class="bi bi-qr-code" aria-hidden="true"></span> {{_('Κάλεσε κόσμο')}}</button>
+    <button type="button" class="btn btn-default" id="live-publish" data-ask="live-story" data-picture-open data-picture="{{story.url}}" aria-haspopup="dialog"><span class="bi bi-instagram" aria-hidden="true"></span> Story</button>
     <button type="button" class="btn btn-default" id="live-full" data-live-full><span class="bi bi-arrows-fullscreen" aria-hidden="true"></span> {{_('Όλη η οθόνη')}}</button>
     # if on
       ## The script keeps it as it is.

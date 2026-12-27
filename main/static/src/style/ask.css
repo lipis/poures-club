@@ -81,6 +81,7 @@
   .btn {
     flex: 1;
     min-height: 46px;
+    padding-inline: 8px;
     border-radius: 12px;
     font-weight: 700;
   }

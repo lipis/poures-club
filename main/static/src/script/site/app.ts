@@ -29,7 +29,6 @@ import {initInstall, installPage} from './install';
 import {initImageUpload, initPhotoNudge} from './photo';
 import {initListSearch} from './list-search';
 import {initLive} from './live';
-import {initLiveChip} from './live-chip';
 import {initMatches} from './matches';
 import {initMyRuns} from './my-runs';
 import {initNightChip} from './night-chip';
@@ -45,6 +44,7 @@ import {initSlam, initSlamForm} from './slam';
 import {initSummits} from './summits';
 import {initTeams} from './teams';
 import {initTour} from './tour';
+import {initTuneIn} from './tune-in';
 import {initUserList, initUserMerge} from './user';
 import {initWatch} from './watch';
 
@@ -124,7 +124,6 @@ export const initPage = (): void => {
   initHouse();
   initListSearch();
   initLive();
-  initLiveChip();
   initMatches();
   initMyRuns();
   initNightChip();
@@ -150,6 +149,7 @@ export const initPage = (): void => {
   initSlamForm();
   initSummits();
   initTour();
+  initTuneIn();
   initWatch();
 };
 

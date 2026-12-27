@@ -119,6 +119,9 @@
       background: var(--oc-white);
       animation: live-blink 1.6s ease-in-out infinite;
     }
+    &.is-demo {
+      background: var(--oc-violet-7);
+    }
   }
 }
 .ll-tv-top {
@@ -422,41 +425,6 @@
   }
   .is-grass :checked + span {
     background: var(--ui-grass);
-  }
-}
-
-/* In the header, while a match is on. */
-.live-chip {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 11px;
-  border-radius: 9px;
-  background: var(--oc-red-8);
-  color: var(--oc-white);
-  font-size: 14px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  &:hover,
-  &:focus {
-    background: var(--oc-red-9);
-    color: var(--oc-white);
-    text-decoration: none;
-  }
-  i {
-    width: 8px;
-    height: 8px;
-    border-radius: 3px;
-    background: var(--oc-white);
-    animation: live-blink 1.6s ease-in-out infinite;
-  }
-  @media (max-width: 1299px) {
-    span {
-      display: none;
-    }
   }
 }
 

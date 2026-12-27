@@ -574,6 +574,7 @@ DA = {
   'Ο πρώτος τους αγώνας': 'Deres første kamp',
   'Μεταξύ τους {a}–{b} σετ': 'Mellem dem {a}–{b} i sæt',
   'Story για το Instagram': 'Story til Instagram',
+  'Για story και για post': 'Til en story og til et opslag',
   'Ο αγώνας σου σε story': 'Din kamp som story',
   'Κάθε αγώνας έχει μια ψηλή εικόνα για story στο Instagram: το γήπεδο από ψηλά, οι δυο σας και το σκορ στο φιλέ. Οι αγώνες ενός Slam παίζονται νύχτα. Πάτα Story στη σελίδα του αγώνα.': 'Hver kamp har et højt billede til en Instagram-story: banen set fra oven, jer to og resultatet på nettet. Kampene i en Slam spilles om natten. Tryk på Story på kampens side.',
   'Η Κοινοποίηση αντιγράφει και τον σύνδεσμο του αγώνα. Στο Instagram βάλε το αυτοκόλλητο Link και κάνε επικόλληση.': 'Del kopierer også linket til kampen. I Instagram tilføjer du link-stickeren og sætter det ind.',

@@ -1,17 +1,17 @@
-## The story picture of one of the hidden pages (run_story.py): the button, and its
-## box, the same as that of a match (common/share.ts). page is the address that
-## Share copies, for the Link sticker of Instagram.
+## A story picture: the button, and its box, the same as that of a match
+## (common/share.ts). page is the address that Share copies, for the Link sticker of
+## Instagram. heading and note: other words than the usual ones.
 # macro story_button(id)
 <button type="button" class="run-play run-share" data-ask="{{id}}" data-picture-open aria-haspopup="dialog"><span class="bi bi-instagram" aria-hidden="true"></span> <span>Story</span></button>
 # endmacro
 
-# macro story_box(id, story, title, page)
+# macro story_box(id, story, title, page, heading='', note='')
 <dialog class="ask picture-box story-box" id="{{id}}" aria-labelledby="{{id}}-title">
-  <p id="{{id}}-title">{{_('Story για το Instagram')}}</p>
+  <p id="{{id}}-title">{{heading or _('Story για το Instagram')}}</p>
   <a class="picture-view" href="{{story.url}}" target="_blank" rel="noopener" hx-boost="false" title="{{_('Άνοιγμα σε πλήρες μέγεθος')}}">
     <img src="{{story.url}}" alt="{{title}}" width="1080" height="1920" loading="lazy">
   </a>
-  <div class="ask-note">{{_('Η Κοινοποίηση αντιγράφει και τον σύνδεσμο της σελίδας. Στο Instagram βάλε το αυτοκόλλητο Link και κάνε επικόλληση.')}}</div>
+  <div class="ask-note">{{note or _('Η Κοινοποίηση αντιγράφει και τον σύνδεσμο της σελίδας. Στο Instagram βάλε το αυτοκόλλητο Link και κάνε επικόλληση.')}}</div>
   <div class="ask-actions">
     <button type="button" class="btn btn-primary" autofocus data-picture-share data-copy data-url="{{story.url}}" data-file="{{story.file}}" data-title="{{title}}" data-page="{{page}}" data-copied="{{_('Ο σύνδεσμος αντιγράφηκε')}}">
       <span class="bi bi-share"></span> <span data-picture-share-label>{{_('Κοινοποίηση')}}</span>

@@ -430,8 +430,9 @@
       </div>
       <div class="tour-tools">
         <span class="tour-count" data-tour-count aria-live="polite">1 / {{slides|length}}</span>
+        # include 'bit/tune_in_slot.html'
         <button type="button" class="tour-tool tour-pause" data-tour-pause data-pause-label="{{_('Παύση')}}" data-play-label="{{_('Συνέχεια')}}" aria-label="{{_('Παύση')}}"><span class="bi bi-pause-fill" data-pause></span><span class="bi bi-play-fill" data-play hidden></span></button>
-        <button type="button" class="tour-tool" data-tour-skip>{{_('Επόμενο club')}} <span class="bi bi-chevron-double-right"></span></button>
+        <button type="button" class="tour-tool" data-tour-skip aria-label="{{_('Επόμενο club')}}"><span class="tour-tool-text">{{_('Επόμενο club')}}</span> <span class="bi bi-chevron-double-right"></span></button>
         <a class="tour-tool tour-close" href="{{close_url}}" data-tour-close aria-label="{{_('Κλείσιμο')}}" title="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg"></span></a>
       </div>
     </header>

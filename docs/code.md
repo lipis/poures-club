@@ -105,6 +105,10 @@ anything that needs a manual step in the Google Cloud console.
   `jpg(..., private=True)`, so that nothing on the way keeps it. They are drawn in
   `og_image.py`, `og_cards.py` and `og_live.py`, 1200x630 and under 600 KB, or
   WhatsApp shows nothing.
+- **A chat keeps the first picture of a link that it gets.** So nothing goes on it that
+  changes by the minute, such as a live score. That is for a story: `live_story.py`.
+- **A page that covers the header**, as the slides of the tour do, includes
+  `bit/tune_in_slot.html` itself: a live match shows on every page.
 - **Poker taps can arrive twice.** Every button carries `poker.mark()`; keep it.
 - **So can the taps of a live match, and from two phones.** Each says which score it saw
   (`seen`) and has a mark of its own (`live_store.tap()`). Nothing about the score is

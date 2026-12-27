@@ -9,6 +9,9 @@
 // so it is at hand when Share is pressed: a share must start right with
 // the tap.
 //
+// data-picture on the button that opens the box: its picture as it is now, for one
+// that changes while the page is open, such as that of a live match.
+//
 // data-copy: the page's address is copied at the tap as well, and the
 // picture goes alone. For Instagram, which takes a story's link only by its
 // own Link sticker: the address is then ready to paste there.
@@ -38,12 +41,21 @@ export const readyPicture = (root: ParentNode | undefined): void => {
   if (button) void fetchPicture(button);
 };
 
+const renew = (box: HTMLElement, button: HTMLElement, url: string): void => {
+  if (button.dataset.url === url) return;
+  button.dataset.url = url;
+  box.querySelector('.picture-view')?.setAttribute('href', url);
+  box.querySelector('.picture-view img')?.setAttribute('src', url);
+  box.querySelector('a[download]')?.setAttribute('href', `${url}&download=1`);
+};
+
 export const initPictureShare = (): void => {
   on('click', '[data-picture-open]', (_event, opener) => {
-    const button = document
-      .getElementById(opener.dataset.ask || '')
-      ?.querySelector<HTMLElement>('[data-picture-share]');
-    if (button) void fetchPicture(button);
+    const box = document.getElementById(opener.dataset.ask || '');
+    const button = box?.querySelector<HTMLElement>('[data-picture-share]');
+    if (!box || !button) return;
+    if (opener.dataset.picture) renew(box, button, opener.dataset.picture);
+    void fetchPicture(button);
   });
 
   on('click', '[data-picture-share]', (_event, button) => {

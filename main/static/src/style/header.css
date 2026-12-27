@@ -437,8 +437,7 @@ html {
 /* name steps aside sooner, and next to a badge or a meeting What's new is only */
 /* its spark. */
 @media (max-width: 479px) {
-  :is(.topbar-member, .topbar-outsider):has(.whats-new-chip, .install-chip, .count-chip, .night-chip) .topbar-brand-name,
-  .topbar:has(.live-chip) .topbar-brand-name {
+  :is(.topbar-member, .topbar-outsider):has(.whats-new-chip, .install-chip, .count-chip, .night-chip) .topbar-brand-name {
     display: none;
   }
   .topbar-actions:has(.push-bell:not([hidden])):has(.sign-ups-badge, .meeting-sign) .whats-new-text {
@@ -447,7 +446,7 @@ html {
 }
 
 /* A countdown takes the words of the chips next to it, so that the menu fits. */
-.topbar-actions:has(.count-chip, .night-chip, .live-chip) :is(.whats-new-text, .install-chip-text) {
+.topbar-actions:has(.count-chip, .night-chip) :is(.whats-new-text, .install-chip-text) {
   display: none;
 }
 
@@ -464,9 +463,8 @@ html {
     }
   }
 }
-/* And so does a tennis match that is on. */
 @media (max-width: 1199px) {
-  .topbar-actions:has(.night-chip, .live-chip) :is(.count-chip, .install-chip) {
+  .topbar-actions:has(.night-chip) :is(.count-chip, .install-chip) {
     display: none;
   }
 }
@@ -485,6 +483,37 @@ html {
     width: 38px;
     justify-content: center;
     padding: 0;
+  }
+}
+
+/* While a tennis match is on (tune-in.css) it is the news of the day: What's new and */
+/* the app wait, and what is only a name makes room for the score. */
+.topbar:has(.tune-in-box) {
+  .topbar-nav {
+    flex-shrink: 0;
+  }
+  :is(.whats-new-chip, .install-chip, .count-chip) {
+    display: none;
+  }
+  &:has(.sign-ups-badge, .night-chip, .meeting-sign) :is(.topbar-brand-name, .account-name) {
+    display: none;
+  }
+  @media (max-width: 1199px) {
+    :is(.topbar-brand-name, .account-name, .sign-ups-badge, .night-chip time) {
+      display: none;
+    }
+  }
+  @media (--tablet-down) {
+    .push-bell {
+      display: none;
+    }
+    .topbar-signin {
+      gap: 0;
+      font-size: 0;
+      .bi {
+        font-size: 17px;
+      }
+    }
   }
 }
 

@@ -13640,7 +13640,7 @@ class AppTest(unittest.TestCase):
     keys = ','.join(db.key.urlsafe().decode() for db in (self.bob, self.carol, dave))
     self.client.delete('/api/v1/admin/user/?user_keys=%s' % keys)
     self.run_tasks()
-    pages = ('/', '/live/', '/live/1/', '/live/1/tv/', '/live/1/share.jpg')
+    pages = ('/', '/live/', '/live/1/', '/live/1/tv/', '/live/1/share.jpg', '/live/1/story.jpg')
     for path in (*pages, '/live/1/chair/', '/live/1/live/?as=chair'):
       self.assertEqual(self.client.get(path).status_code, 200, path)
     self.assertIn('Στην καρέκλα: Πρώην μέλος', self.page('/live/1/'))
@@ -13798,32 +13798,160 @@ class AppTest(unittest.TestCase):
     self.open_live()
     self.assertEqual(self.comeback_forms(slip_db), [])
 
-  def test_a_live_match_on_the_other_pages(self):
-    self.assertNotIn('live-chip', self.page('/rules/'))
+  def tuned_in(self, path, client=None):
+    """Where the header of that page leads for the match that is on, or None."""
+    page = (client or self.client).get(path, follow_redirects=True).text
+    self.assertEqual(page.count('id="tune-in"'), 1, path)
+    found = re.search(r'<a class="tune-in-box[^"]*" href="([^"]+)"', page)
+    return found and found.group(1)
+
+  def test_everybody_tunes_in_from_every_page(self):
+    pages = ('/', '/rules/', '/clubs/', '/clubs/poker/', '/history/', '/live/', '/tour/', '/no/')
+    visitor = self.app.test_client()
+    for path in pages:
+      self.assertIsNone(self.tuned_in(path, visitor), path)
+    kenji, _ = self.in_team(self.bob)
+    neo = self.member_of('neo', 'poker')
     live_db = self.open_live()
-    self.live_tap(live_db, 'serve-0', 'game-0')
+    self.live_tap(live_db, 'serve-0', 'game-0', 'game-1', 'point-1')
+    for path in pages:
+      self.assertEqual(self.tuned_in(path, visitor), '/live/1/', path)
+      for user_db in (self.carol, neo):
+        self.login(user_db)
+        self.assertEqual(self.tuned_in(path), '/live/1/', path)
+    self.as_outsider(kenji)
+    self.assertEqual(self.tuned_in('/teams/'), '/live/1/')
     self.login(self.carol)
     home = self.page('/')
     self.assertIn('Μπες στην κερκίδα', home)
     self.assertIn('data-live-tv="/live/1/tv/"', home)
-    self.assertRegex(self.page('/rules/'), r'id="live-chip" href="/live/1/"')
-    self.assertNotIn('id="live-chip"', self.page('/live/1/'))
+    # Whoever keeps the score goes to it, where they already have the whole of it.
     self.login(self.alice)
-    self.assertRegex(self.page('/rules/'), r'id="live-chip" href="/live/1/chair/"')
+    self.assertEqual(self.tuned_in('/rules/'), '/live/1/chair/')
+    self.assertNotIn('id="tune-in"', self.page('/live/1/chair/'))
+    # Not on its own page, unless there is another one on.
+    self.assertIsNone(self.tuned_in('/live/1/', visitor))
+    self.open_live(players=(self.carol, self.admin))
+    self.assertEqual(self.tuned_in('/live/1/', visitor), '/live/2/')
+    self.assertEqual(self.tuned_in('/live/2/', visitor), '/live/1/')
+    # The most watched of them on every other page.
+    visitor.post('/live/2/watch/')
+    self.assertEqual(self.tuned_in('/rules/', visitor), '/live/2/')
 
-  def test_the_picture_of_a_live_match(self):
+  def test_the_slides_that_cover_the_header_have_the_match_too(self):
+    # A page of slides (.tour) has its own bar on top, in the place of the header.
+    main = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'main')
+    slides = []
+    for folder, _folders, names in os.walk(os.path.join(main, 'templates')):
+      for name in names:
+        with open(os.path.join(folder, name), encoding='utf-8') as template:
+          text = template.read()
+        if '"tour-tools"' in text:
+          slides.append(name)
+          self.assertIn("# include 'bit/tune_in_slot.html'", text, name)
+    self.assertIn('tour.html', slides)
+
+  def test_the_header_follows_a_live_match(self):
+    visitor = self.app.test_client()
+
+    def ask(tag='', here=''):
+      response = visitor.get('/live/header/', query_string={'tag': tag, 'here': here})
+      self.assertEqual(response.headers['Cache-Control'], 'no-store')
+      return response.status_code, ' '.join(re.sub('<[^>]+>', ' ', response.text).split())
+
+    def tag():
+      return re.search(r'data-tag="([^"]+)"', visitor.get('/live/header/').text).group(1)
+
+    # Nothing is on: nothing to send, or an empty place for the one that was.
+    self.assertEqual(ask(), (204, ''))
+    self.assertEqual(ask('1.8.0'), (200, ''))
+    live_db = self.open_live()
+    self.assertEqual(ask()[1], 'LIVE WARM UP Alice 0 0 Bob 0 0 Tune in')
+    self.live_tap(live_db, 'serve-0', 'game-0', 'game-1', 'point-0')
+    seen = tag()
+    self.assertEqual(ask(seen), (204, ''))
+    self.assertEqual(ask(seen, here='1'), (200, ''))
+    self.assertEqual(ask()[1], 'LIVE Alice 1 15 Bob 1 0 Tune in')
+    self.live_tap(live_db, *['point-1'] * 3)
+    self.assertEqual(ask(seen), (200, 'LIVE 2 BREAK POINTS Alice 1 15 Bob 1 40 Tune in'))
+    self.live_tap(live_db, *['point-0'] * 2)
+    self.assertEqual(ask()[1], 'LIVE DEUCE Alice 1 40 Bob 1 40 Tune in')
+    # Game by game there are no points to show.
+    self.live_tap(live_db, *['game-0'] * 5)
+    self.assertEqual(ask()[1], 'LIVE SET BREAK Alice 6 0 Bob 1 0 Tune in')
+    seen = tag()
+    self.client.post('/live/1/act/', data={'do': 'save'})
+    self.assertEqual(ask(seen), (200, ''))
+
+  def live_image(self, path, size):
+    """A picture of a live match, as it is sent, and its bytes."""
     from io import BytesIO
     from PIL import Image
 
+    response = self.client.get(path.replace('&amp;', '&'))
+    self.assertEqual(response.headers['Content-Type'], 'image/jpeg', path)
+    self.assertEqual(Image.open(BytesIO(response.data)).size, size)
+    self.assertLess(len(response.data), 600 * 1024)  # else WhatsApp shows no picture
+    return response.data
+
+  def test_the_picture_of_the_link_of_a_live_match(self):
+    def shown():
+      page = self.app.test_client().get('/live/1/').text
+      path = re.search(r'property="og:image" content="https?://[^/]+([^"]+)"', page).group(1)
+      self.assertIn('/live/1/share.jpg', path)
+      return path, self.live_image(path, (1200, 630))
+
     live_db = self.open_live()
+    warm = shown()
     self.live_tap(live_db, 'serve-0', *['game-0'] * 8)
-    page = self.app.test_client().get('/live/1/').text
-    path = re.search(r'property="og:image" content="https?://[^/]+([^"]+)"', page).group(1)
-    self.assertIn('/live/1/share.jpg', path)
-    picture = self.client.get(path.replace('&amp;', '&'))
-    self.assertEqual(picture.headers['Content-Type'], 'image/jpeg')
-    self.assertEqual(Image.open(BytesIO(picture.data)).size, (1200, 630))
-    self.assertLess(len(picture.data), 300000)
+    # A chat keeps the first one that it gets, so it has no score that goes stale.
+    self.assertEqual(shown(), warm)
+    self.client.post('/live/1/act/', data={'do': 'save'})
+    path, picture = shown()
+    self.assertNotEqual(path, warm[0])
+    self.assertNotEqual(picture, warm[1])
+
+  def test_the_story_picture_of_a_live_match(self):
+    live_db = self.open_live()
+
+    def shown(client=None):
+      page = (client or self.client).get('/live/1/').text
+      button = re.search(r'id="live-publish"[^>]*data-picture="([^"]+)"', page).group(1)
+      # The box has the same one, to share and to keep.
+      self.assertIn('data-url="%s"' % button, page)
+      self.assertRegex(
+        page, r'href="[^"]*story\.jpg[^"]*download=1" download="alice-bob-live\.jpg"'
+      )
+      return button, self.live_image(button, (1080, 1920))
+
+    # Everybody who watches can publish it, and it is the match of that moment.
+    seen = [shown(self.app.test_client())]
+    points, sets = ['point-1'] * 3, (['game-0'] * 6, ['game-1'] * 6)
+    for taps in (['serve-0', 'point-0'], points, *sets, ['super', 'point-0']):
+      self.live_tap(live_db, *taps)
+      seen.append(shown())
+      self.assertNotIn(seen[-1][0], [path for path, _picture in seen[:-1]])
+      self.assertNotIn(seen[-1][1], [picture for _path, picture in seen[:-1]])
+    self.client.post('/live/1/act/', data={'do': 'save'})
+    over, picture = shown()
+    self.assertNotIn(picture, [picture for _path, picture in seen])
+    # In the language of whoever reads, and nothing else is asked of the address.
+    self.assertIn('lang=el', over)
+    self.assertNotEqual(self.live_image('/live/1/story.jpg?lang=da', (1080, 1920)), picture)
+    self.assertEqual(self.live_image('/live/1/story.jpg?lang=xx', (1080, 1920)), picture)
+    kept = self.client.get('/live/1/story.jpg?download=1').headers['Content-Disposition']
+    self.assertEqual(kept, 'attachment; filename="alice-bob-live.jpg"')
+
+  def test_who_has_a_match_that_plays_itself(self):
+    for name, values, can in (
+      ('captain', {'owns': ['tennis']}, True),
+      ('founder', {'founder': True}, True),
+      ('chairman', {'owns': ['poker']}, False),
+      ('member', {}, False),
+    ):
+      self.login(self.member_of(name, 'tennis', 'poker', **values))
+      self.assertEqual('action="/live/demo/"' in self.page('/live/'), can, name)
+      self.assertEqual(self.client.post('/live/demo/').status_code, 302 if can else 403, name)
 
   def test_a_live_match_that_plays_itself(self):
     for user_db in (None, self.alice):
@@ -13835,10 +13963,18 @@ class AppTest(unittest.TestCase):
     path = self.client.post('/live/demo/').location
     self.assertRegex(path, r'^/live/demo-[0-9a-f]{12}/$')
     self.assertIn('noindex', self.page(path))
-    # It counts for nothing, and only its link finds it.
+    # It counts for nothing, and only its link finds it. Whoever started it has it in
+    # their own header too, until there is a real one.
     self.assertEqual(self.client.post(path + 'watch/').status_code, 204)
-    self.assertEqual(self.client.get('/live/header/').status_code, 204)
+    self.assertEqual(self.tuned_in('/rules/'), path)
+    self.assertIn('DEMO', self.client.get('/live/header/').text)
+    other = self.app.test_client()
+    self.assertIsNone(self.tuned_in('/rules/', other))
+    self.assertEqual(other.get('/live/header/').status_code, 204)
+    self.live_image(path + 'story.jpg', (1080, 1920))
+    self.live_image(path + 'share.jpg', (1200, 630))
     self.login(self.alice)
+    self.assertIsNone(self.tuned_in('/rules/'))
     self.assertNotIn('demo-', self.page('/live/'))
     self.assertNotIn(path, self.page('/'))
     live_db = self.model.LiveMatch.query().get()

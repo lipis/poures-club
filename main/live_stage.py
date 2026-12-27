@@ -3,9 +3,10 @@
 The court is drawn as a TV camera sees it, from high behind one baseline. Meters
 in, pixels of a WIDTH x HEIGHT picture out, so a line, a player and the ball are
 all put down with the same camera, here and in site/live-stage.ts, which gets
-CAMERA from the page. On phones only the SQUARE in the middle shows, so whatever
-matters is inside it, and what is around the court goes on past the picture on every
-side (ROUND), for screens of another shape. Plain module: no App Engine imports.
+CAMERA from the page. (The tall picture for a story has a camera of its own, in
+live_story.py.) On phones only the SQUARE in the middle shows, so whatever matters
+is inside it, and what is around the court goes on past the picture on every side
+(ROUND), for screens of another shape. Plain module: no App Engine imports.
 
 x goes from left to right, y from the net away from the camera, z up. The umpire
 sits on the right of the picture, by the net, so whoever plays on the left of the
@@ -33,95 +34,104 @@ FAR_ROWS = 14  # and the empty ones above them
 SIDE_ROWS, SIDE_STEP = 9, 1.35  # the empty stands along the sides, a seat every so many meters
 
 
-def place(x, y, z=0):
-  """(x, y) of a point on the picture and how many pixels a meter is there."""
-  turn = math.radians(DOWN)
-  ahead, up = y + BACK, HIGH - z
-  depth = ahead * math.cos(turn) + up * math.sin(turn)
-  rise = ahead * math.sin(turn) - up * math.cos(turn)
-  meter = ZOOM / depth
-  return WIDTH / 2 + x * meter, HORIZON - rise * meter, meter
+class Camera:
+  """Meters in, pixels out. It stands so many meters behind the net and up and looks so
+  many degrees down, and what is straight ahead of it is on the pixel (middle, horizon)."""
+
+  def __init__(self, back, high, down, zoom, middle, horizon):
+    self.back, self.high, self.zoom = back, high, zoom
+    self.turn = math.radians(down)
+    self.middle, self.horizon = middle, horizon
+
+  def place(self, x, y, z=0):
+    """(x, y) of a point on the picture and how many pixels a meter is there."""
+    ahead, up = y + self.back, self.high - z
+    depth = ahead * math.cos(self.turn) + up * math.sin(self.turn)
+    rise = ahead * math.sin(self.turn) - up * math.cos(self.turn)
+    meter = self.zoom / depth
+    return self.middle + x * meter, self.horizon - rise * meter, meter
+
+  def path(self, *points):
+    """An SVG path around some points."""
+    return 'M%sZ' % 'L'.join('%.1f %.1f' % self.place(*point)[:2] for point in points)
+
+  def box(self, x1, y1, x2, y2):
+    return self.path((x1, y1), (x2, y1), (x2, y2), (x1, y2))
+
+  def box_up(self, x1, x2, z1, z2):
+    """A shape that stands in the plane of the net."""
+    return self.path((x1, 0, z1), (x2, 0, z1), (x2, 0, z2), (x1, 0, z2))
+
+  def line_across(self, y, half, wide=0.06):
+    return self.box(-half, y - wide, half, y + wide)
+
+  def line_along(self, x, y1, y2, wide=0.045):
+    return self.box(x - wide, y1, x + wide, y2)
+
+  def court(self):
+    """The shapes of a court and what is around it, by name."""
+    lines = [
+      self.line_across(-BASELINE, DOUBLES, 0.07),
+      self.line_across(BASELINE, DOUBLES, 0.07),
+      self.line_across(-SERVICE, SINGLES),
+      self.line_across(SERVICE, SINGLES),
+      self.line_along(0, -SERVICE, SERVICE),
+      self.line_along(0, -BASELINE, -BASELINE + 0.35),
+      self.line_along(0, BASELINE - 0.35, BASELINE),
+    ]
+    for half in (SINGLES, DOUBLES):
+      lines += [self.line_along(side * half, -BASELINE, BASELINE) for side in (-1, 1)]
+    step = BASELINE / 5
+    return {
+      'side_stands': ' '.join(
+        self.path(
+          (side * SIDE_WALL, BACK_WALL, 0),
+          (side * SIDE_WALL, FRONT, 0),
+          (side * (SIDE_WALL + 12), FRONT, 10),
+          (side * (SIDE_WALL + 12), BACK_WALL, 10),
+        )
+        for side in (-1, 1)
+      ),
+      'ground': self.box(-SIDE_WALL, FRONT, SIDE_WALL, BACK_WALL),
+      'court': self.box(-DOUBLES, -BASELINE, DOUBLES, BASELINE),
+      # The way grass is mown.
+      'stripes': ' '.join(
+        self.box(-DOUBLES, -BASELINE + step * band, DOUBLES, -BASELINE + step * (band + 1))
+        for band in range(0, 10, 2)
+      ),
+      'lines': ' '.join(lines),
+      'net': self.path((-POST, 0), (-POST, 0, NET), (0, 0, NET_MIDDLE), (POST, 0, NET), (POST, 0)),
+      'band': self.path(
+        (-POST, 0, NET),
+        (0, 0, NET_MIDDLE),
+        (POST, 0, NET),
+        (POST, 0, NET - 0.13),
+        (0, 0, NET_MIDDLE - 0.13),
+        (-POST, 0, NET - 0.13),
+      ),
+      'strap': self.box_up(-0.03, 0.03, 0, NET_MIDDLE),
+      'posts': ' '.join(self.box_up(x - 0.05, x + 0.05, 0, NET + 0.03) for x in (-POST, POST)),
+      'net_shadow': self.box(-POST, -0.75, POST, 0),
+      'back_wall': self.path(
+        (-SIDE_WALL, BACK_WALL),
+        (SIDE_WALL, BACK_WALL),
+        (SIDE_WALL, BACK_WALL, WALL),
+        (-SIDE_WALL, BACK_WALL, WALL),
+      ),
+      'side_walls': ' '.join(
+        self.path((x, BACK_WALL), (x, FRONT), (x, FRONT, WALL), (x, BACK_WALL, WALL))
+        for x in (-SIDE_WALL, SIDE_WALL)
+      ),
+    }
 
 
-def path(*points):
-  """An SVG path around some points."""
-  return 'M%sZ' % 'L'.join('%.1f %.1f' % place(*point)[:2] for point in points)
-
-
-def box(x1, y1, x2, y2):
-  return path((x1, y1), (x2, y1), (x2, y2), (x1, y2))
-
-
-def line_across(y, half, wide=0.06):
-  return box(-half, y - wide, half, y + wide)
-
-
-def line_along(x, y1, y2, wide=0.045):
-  return box(x - wide, y1, x + wide, y2)
+TV = Camera(BACK, HIGH, DOWN, ZOOM, WIDTH / 2, HORIZON)
+place, path = TV.place, TV.path
 
 
 def court():
   """The shapes that never move, by name."""
-  lines = [
-    line_across(-BASELINE, DOUBLES, 0.07),
-    line_across(BASELINE, DOUBLES, 0.07),
-    line_across(-SERVICE, SINGLES),
-    line_across(SERVICE, SINGLES),
-    line_along(0, -SERVICE, SERVICE),
-    line_along(0, -BASELINE, -BASELINE + 0.35),
-    line_along(0, BASELINE - 0.35, BASELINE),
-  ]
-  for half in (SINGLES, DOUBLES):
-    lines += [line_along(side * half, -BASELINE, BASELINE) for side in (-1, 1)]
-  step = BASELINE / 5
-  return {
-    'far_seats': ' '.join(empty_seats()),
-    'side_stands': ' '.join(
-      path(
-        (side * SIDE_WALL, BACK_WALL, 0),
-        (side * SIDE_WALL, FRONT, 0),
-        (side * (SIDE_WALL + 12), FRONT, 10),
-        (side * (SIDE_WALL + 12), BACK_WALL, 10),
-      )
-      for side in (-1, 1)
-    ),
-    'side_seats': ' '.join(side_seats()),
-    'ground': box(-SIDE_WALL, FRONT, SIDE_WALL, BACK_WALL),
-    'court': box(-DOUBLES, -BASELINE, DOUBLES, BASELINE),
-    # The way grass is mown.
-    'stripes': ' '.join(
-      box(-DOUBLES, -BASELINE + step * band, DOUBLES, -BASELINE + step * (band + 1))
-      for band in range(0, 10, 2)
-    ),
-    'lines': ' '.join(lines),
-    'net': path((-POST, 0), (-POST, 0, NET), (0, 0, NET_MIDDLE), (POST, 0, NET), (POST, 0)),
-    'band': path(
-      (-POST, 0, NET),
-      (0, 0, NET_MIDDLE),
-      (POST, 0, NET),
-      (POST, 0, NET - 0.13),
-      (0, 0, NET_MIDDLE - 0.13),
-      (-POST, 0, NET - 0.13),
-    ),
-    'strap': box_up(-0.03, 0.03, 0, NET_MIDDLE),
-    'posts': ' '.join(box_up(x - 0.05, x + 0.05, 0, NET + 0.03) for x in (-POST, POST)),
-    'net_shadow': box(-POST, -0.75, POST, 0),
-    'back_wall': path(
-      (-SIDE_WALL, BACK_WALL),
-      (SIDE_WALL, BACK_WALL),
-      (SIDE_WALL, BACK_WALL, WALL),
-      (-SIDE_WALL, BACK_WALL, WALL),
-    ),
-    'side_walls': ' '.join(
-      path((x, BACK_WALL), (x, FRONT), (x, FRONT, WALL), (x, BACK_WALL, WALL))
-      for x in (-SIDE_WALL, SIDE_WALL)
-    ),
-  }
-
-
-def box_up(x1, x2, z1, z2):
-  """A shape that stands in the plane of the net."""
-  return path((x1, 0, z1), (x2, 0, z1), (x2, 0, z2), (x1, 0, z2))
+  return dict(TV.court(), far_seats=' '.join(empty_seats()), side_seats=' '.join(side_seats()))
 
 
 def seats():
