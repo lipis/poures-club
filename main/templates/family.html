@@ -21,10 +21,13 @@
               {{fam.face(person)}}
               <b>{{person.nickname}}</b>
               <small class="family-username">@{{person.username}}</small>
-              # if person.relation
-                <span class="family-relation">{{_(person.relation.name)}}</span>
-              # elif not me.is_keeper
-                <span class="family-relation">{{_('Από εδώ μετράμε')}}</span>
+              # if person.id == me.id
+                <span class="family-relation family-you">{{_('Εσύ')}}</span>
+              # elif seen[person.id]
+                <span class="family-relation">{{_(seen[person.id])}}</span>
+              # else
+                ## Not certain from their side: what they are to the keeper.
+                <span class="family-relation">{{keeper.nickname}}: {{_(person.relation.name)}}</span>
               # endif
               # if away == 0
                 <small class="family-birthday">🎂 {{_('Σήμερα')}}<br>{{_('Χρόνια πολλά!')}}</small>
@@ -64,4 +67,100 @@
       </section>
     # endif
   </div>
+
+  # if years or me.is_keeper
+    <section class="family-photos summits" id="photos">
+      <div class="family-photos-head">
+        <h2>{{_('Τα χρόνια μας')}}</h2>
+        # if years|sum(start=[], attribute=1)|length > 1
+          <button type="button" class="btn btn-default" data-summit-play><span class="bi bi-play-fill"></span> {{_('Παίξε την ταινία')}}</button>
+        # endif
+        # if me.is_keeper
+          <form class="summit-upload" method="POST" action="{{url_for('family_photo_add')}}" enctype="multipart/form-data" hx-boost="false" data-summit-upload>
+            {{tap.csrf_token}}
+            <label class="btn btn-primary">
+              <span class="bi bi-images"></span> <span data-summit-label data-busy="{{_('Ανεβαίνουν')}}" data-failed="{{_('Κάποιες δεν ανέβηκαν. Δοκίμασε ξανά.')}}">{{_('Πρόσθεσε φωτογραφίες')}}</span>
+              <input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple class="sr-only">
+            </label>
+          </form>
+        # endif
+      </div>
+
+      # if years
+        # if years|length > 2
+          <nav class="family-years" aria-label="{{_('Τα χρόνια μας')}}">
+            # for year, photos in years
+              <a href="#y{{year or 0}}" hx-boost="false">{{year or '?'}}</a>
+            # endfor
+          </nav>
+        # endif
+        <form class="family-timeline" method="POST" action="{{url_for('family_photo_years')}}">
+          # if me.is_keeper
+            {{tap.csrf_token}}
+            <label class="family-fix"><input type="checkbox" autocomplete="off"> {{_('Διόρθωσε χρονιές')}}</label>
+          # endif
+          # for year, photos in years
+            <div class="family-year {{'is-unknown' if not year}}" id="y{{year or 0}}">
+              <h3>{{year or _('Ποια χρονιά;')}}</h3>
+              <div class="summit-photos">
+                # for db in photos
+                  # set when = (year if db.year_only else db.taken|date_text) if year else ''
+                  <div class="family-photo">
+                    <a class="summit-photo" href="{{url_for('family_photo', photo_id=db.key.id(), size='full')}}" hx-boost="false" target="_blank" data-summit-photo="{{when}}"{% if year %} data-card="{{year}}"{% endif %}>
+                      <img src="{{url_for('family_photo', photo_id=db.key.id(), size='thumb')}}" alt="{{when or _('Φωτογραφίες')}}" loading="lazy">
+                    </a>
+                    # if me.is_keeper
+                      <input class="form-control" type="number" inputmode="numeric" name="year-{{db.key.id()}}" min="1850" max="{{today.year}}" value="{{year or ''}}" placeholder="{{_('Χρονιά')}}" aria-label="{{_('Χρονιά')}}">
+                    # endif
+                  </div>
+                # endfor
+              </div>
+            </div>
+          # endfor
+          # if me.is_keeper
+            <button class="btn btn-primary family-save btn-loading">{{_('Αποθήκευση')}}</button>
+          # endif
+        </form>
+
+        ## The big photos and the film are those of the summits (site/summit-film.ts).
+        <dialog class="summit-viewer" data-summit-viewer aria-label="{{_('Φωτογραφίες')}}">
+          <div class="summit-shot" hidden><img class="summit-shot-back" alt=""><img alt=""></div>
+          <div class="summit-shot" hidden><img class="summit-shot-back" alt=""><img alt=""></div>
+          # if faces
+            <div class="summit-credits" aria-hidden="true">
+              <div>
+                <span>{{_('Πρωταγωνιστούν')}}</span>
+                <div class="summit-cast" style="--phone: {{in_a_row(faces|length, 3)}}; --wide: {{in_a_row(faces|length, 5)}}">
+                  # for person in faces
+                    <figure>
+                      <img src="{{person.picture}}" alt="" loading="lazy">
+                      <figcaption>{{person.nickname}}</figcaption>
+                    </figure>
+                  # endfor
+                </div>
+              </div>
+            </div>
+          # endif
+          <div class="summit-title" data-name="{{_('Η οικογένεια')}}" aria-hidden="true"><b></b><span></span></div>
+          <button type="button" data-viewer="-1" aria-label="{{_('Προηγούμενο')}}"><span class="bi bi-chevron-left"></span></button>
+          <button type="button" data-viewer="1" aria-label="{{_('Επόμενο')}}"><span class="bi bi-chevron-right"></span></button>
+          <button type="button" data-viewer="close" aria-label="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg"></span></button>
+          ## The script needs the form and its bin; only the keeper has a use for them.
+          <form class="summit-viewer-tools" hx-boost="false" data-failed="{{_('Δεν έγινε. Δοκίμασε ξανά.')}}" {{'hidden' if not me.is_keeper}}>
+            # if me.is_keeper
+              {{tap.csrf_token}}
+              <button type="button" data-viewer="delete" data-message="{{_('Να διαγραφεί η φωτογραφία;')}}" data-yes="{{_('Διαγραφή')}}" title="{{_('Διαγραφή')}}" aria-label="{{_('Διαγραφή')}}"><span class="bi bi-trash"></span></button>
+            # endif
+          </form>
+          <div class="summit-viewer-bar">
+            <button type="button" data-viewer="play" data-play="{{_('Συνέχεια')}}" data-pause="{{_('Παύση')}}" aria-label="{{_('Συνέχεια')}}" autofocus><span class="bi bi-play-fill"></span></button>
+            <p data-viewer-when></p>
+            <button type="button" data-viewer="speed" title="{{_('Ταχύτητα')}}" aria-label="{{_('Ταχύτητα')}}">1×</button>
+          </div>
+        </dialog>
+      # elif me.is_keeper
+        <p class="muted">{{_('Διάλεξε όσες θέλεις μαζί: κάθε μία πάει μόνη της στη χρονιά της.')}}</p>
+      # endif
+    </section>
+  # endif
 # endblock

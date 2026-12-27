@@ -167,3 +167,99 @@
   padding-right: 10px;
   padding-left: 6px;
 }
+
+/* Whose child: asked only for a child. */
+.family-form form:not(:has(#relation option:is([value='daughter'], [value='son'], [value='niece'], [value='nephew']):checked)) .family-parent {
+  display: none;
+}
+.family-you {
+  background: var(--oc-gray-1);
+  color: var(--oc-gray-7);
+}
+
+/* The photos: a line down the side with the years on it. */
+.family-photos {
+  margin-bottom: 40px;
+}
+.family-photos-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  h2 {
+    flex: 1 1 200px;
+    margin: 0;
+    font-size: 28px;
+    text-align: left;
+  }
+}
+.family-years {
+  display: flex;
+  overflow-x: auto;
+  gap: 8px;
+  margin-bottom: 14px;
+  a {
+    flex: none;
+    padding: 8px 12px;
+    border: 1px solid var(--ui-border);
+    border-radius: 9px;
+    background: var(--oc-white);
+    color: var(--oc-gray-8);
+    font-weight: 700;
+  }
+}
+.family-year {
+  position: relative;
+  padding: 0 0 18px 24px;
+  border-left: 2px solid var(--oc-teal-3);
+  h3 {
+    margin: 0;
+    font-size: 26px;
+    line-height: 1;
+    text-align: left;
+  }
+  &::before {
+    content: '';
+    position: absolute;
+    top: 6px;
+    left: -8px;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    background: var(--oc-teal-6);
+  }
+  @media (--phone) {
+    padding-left: 16px;
+  }
+}
+.family-photo {
+  min-width: 0;
+  .form-control {
+    display: none;
+    margin-top: 6px;
+  }
+}
+.family-fix {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 6px 0;
+  color: var(--oc-gray-7);
+  font-weight: 600;
+}
+.family-save {
+  display: none;
+  position: sticky;
+  width: fit-content;
+  margin-left: auto; /* clear of the box above the photos */
+  bottom: 12px;
+  @media (--phone) {
+    bottom: calc(var(--tabbar-height, 62px) + 12px + env(safe-area-inset-bottom));
+  }
+}
+/* The years are there to write where one is missing, or for all when asked. */
+.is-unknown .form-control,
+.family-timeline:has(.family-fix :checked) .form-control,
+.family-timeline:has(.is-unknown, .family-fix :checked) .family-save {
+  display: block;
+}

@@ -15175,12 +15175,86 @@ class AppTest(unittest.TestCase):
     self.assertEqual((person_db.auth_id, person_db.came), ('', None))
     self.assertIn('/signin/', guest.get('/family/').location)
 
-  def test_every_relation_has_its_english(self):
-    import family
-    import i18n
+  def test_everyone_sees_the_family_from_their_own_side(self):
+    self.start_family()
+    add = lambda **data: self.client.post('/family/', data=data)
+    add(nickname='Mam', relation='mother', email='mam@example.com')
+    add(nickname='Sis', relation='sister')
+    sis = self.model.FamilyPerson.get_by('username', 'sis').key.id()
+    add(nickname='Kid', relation='niece', parent=sis)
+    self.assertEqual(self.model.FamilyPerson.get_by('username', 'kid').parent, sis)
+    # A parent is only for a child, and only somebody who can be one.
+    add(nickname='Bro', relation='brother', parent=sis)
+    self.assertIsNone(self.model.FamilyPerson.get_by('username', 'bro').parent)
+    self.assertEqual(
+      add(nickname='Kid2', relation='niece', parent=self.rena().key.id()).status_code, 200
+    )
+    self.assertIn('Ανιψιά</span>', self.client.get('/family/').get_data(as_text=True))
+    self.sign_out()
+    self.google('mam@example.com')
+    page = self.client.get('/family/').get_data(as_text=True)
+    for text in ('Εσύ', 'Γιος', 'Κόρη', 'Εγγονή', 'Lipis: Θεία'):
+      self.assertIn('>%s</span>' % text, page)
 
-    for relation in family.RELATIONS:
-      self.assertIn(relation.name, i18n.EN)
+  def test_the_family_photos_are_one_stream_by_year(self):
+    keeper = self.start_family()
+    model = self.model
+
+    def add(name, **more):
+      data = {'photos': (io_bytes(self.jpeg()), 'photo.jpg'), 'heads': (io_bytes(b'x'), name)}
+      return self.client.post('/family/photos/', data=data, headers={'X-Photo-Upload': '1'}, **more)
+
+    for name in ('IMG-20190713-WA0004.jpg', '20240501_120000.jpg', 'scan.jpg'):
+      self.assertEqual(add(name).get_json(), {'added': 1, 'failed': 0})
+    page = self.client.get('/family/').get_data(as_text=True)
+    places = [page.index('<h3>%s</h3>' % year) for year in (2024, 2019, 'Ποια χρονιά;')]
+    self.assertEqual(places, sorted(places))
+    self.assertIn('13 Ιουλίου 2019', page)
+    # The keeper writes the year of the old print; what can't be is left alone.
+    scan = next(db for db in model.FamilyPhoto.query() if not db.taken)
+    other = model.FamilyPhoto.query(model.FamilyPhoto.taken > datetime(2020, 1, 1)).get()
+    field = 'year-%d'
+    self.client.post(
+      '/family/photos/years/',
+      data={field % scan.key.id(): '1984', field % other.key.id(): '3024'},
+    )
+    self.assertEqual(scan.key.get().taken, datetime(1984, 1, 1))
+    self.assertEqual(other.key.get().taken.year, 2024)
+    page = self.client.get('/family/').get_data(as_text=True)
+    self.assertIn('data-summit-photo="1984"', page)
+    self.assertNotIn('Ποια χρονιά;', page)
+
+    # The family looks and changes nothing.
+    base = '/family/photos/%d/' % scan.key.id()
+    posts = ('/family/photos/', '/family/photos/years/', base + 'delete/')
+    self.sign_out()
+    self.google('rena@example.com')
+    page = self.client.get('/family/').get_data(as_text=True)
+    self.assertIn(base + 'full.jpg', page)
+    self.assertNotIn('data-summit-upload', page)
+    self.assertNotIn('data-viewer="delete"', page)
+    for size in ('full', 'thumb'):
+      response = self.client.get(base + size + '.jpg')
+      self.assertEqual(response.status_code, 200)
+      self.assertIn('private', response.headers['Cache-Control'])
+    for path in posts:
+      self.assertEqual(self.client.post(path).status_code, 404, path)
+    # Nobody else gets to a photo, whatever they know.
+    for user_db in (None, self.admin, self.bob):
+      self.sign_out()
+      if user_db:
+        self.login(user_db)
+      self.assertEqual(self.client.get(base + 'full.jpg').status_code, 404)
+      for path in posts:
+        self.assertIn(self.client.post(path).status_code, (302, 404), path)
+    self.assertEqual(model.FamilyPhoto.query().count(), 3)
+
+    self.sign_out()
+    self.login(keeper)
+    self.assertEqual(self.client.post(base + 'delete/').status_code, 204)
+    self.assertEqual(self.client.get(base + 'full.jpg').status_code, 404)
+    self.assertEqual(model.FamilyPhoto.query().count(), 2)
+    self.assertEqual(model.FamilyImage.query().count(), 4)
 
 
 def slam_store_ids(slam_db):

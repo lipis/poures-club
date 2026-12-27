@@ -8,14 +8,19 @@ one nickname, which is their username too, and what they are to the keeper.
 They come in with Google like everyone, and land here (arrive()). A member of
 the club can be in it as well: their account is linked and stays as it is.
 
+What everyone is to everyone else is worked out in kin.py, and everyone sees the
+family from their own side. Under it are its photos in one stream, year by year.
+For now only the keeper adds them.
+
 The pages are in control/family.py.
 """
 
-from collections import namedtuple
 from datetime import datetime
+from datetime import timedelta
 
 from google.appengine.ext import ndb
 
+import kin
 import model
 import my_runs
 import util
@@ -24,32 +29,6 @@ import util
 # from then on by the account, so taking over the username opens nothing.
 OWNER = my_runs.OWNER
 KEEPER = 'keeper'
-
-# What somebody is to the keeper. row: the generation, the oldest on top.
-Relation = namedtuple('Relation', 'key name row')
-RELATIONS = (
-  Relation('mother', 'Μαμά', -1),
-  Relation('father', 'Μπαμπάς', -1),
-  Relation('sister', 'Αδερφή', 0),
-  Relation('brother', 'Αδερφός', 0),
-  Relation('partner', 'Σύντροφος', 0),
-  Relation('spouse', 'Σύζυγος', 0),
-  Relation('daughter', 'Κόρη', 1),
-  Relation('son', 'Γιος', 1),
-  Relation('grandmother', 'Γιαγιά', -2),
-  Relation('grandfather', 'Παππούς', -2),
-  Relation('aunt', 'Θεία', -1),
-  Relation('uncle', 'Θείος', -1),
-  Relation('cousin-f', 'Ξαδέρφη', 0),
-  Relation('cousin-m', 'Ξάδερφος', 0),
-  Relation('niece', 'Ανιψιά', 1),
-  Relation('nephew', 'Ανιψιός', 1),
-  Relation('mother-in-law', 'Πεθερά', -1),
-  Relation('father-in-law', 'Πεθερός', -1),
-  Relation('sister-in-law', 'Κουνιάδα', 0),
-  Relation('brother-in-law', 'Κουνιάδος', 0),
-)
-BY_KEY = {relation.key: relation for relation in RELATIONS}
 
 
 class Person:
@@ -61,7 +40,8 @@ class Person:
     self.user_db = user_db if user_db and user_db.active else None
     self.id = db.key.id()
     self.is_keeper = self.id == KEEPER
-    self.relation = BY_KEY.get(db.relation)
+    self.relation = kin.KEEPER if self.is_keeper else kin.BY_KEY[db.relation]
+    self.parent = db.parent
     shown = self.user_db or db
     self.nickname = shown.nickname
     self.username = shown.username
@@ -111,8 +91,21 @@ def generations(people):
   first and the rest follow in the order they were added."""
   rows = {}
   for person in sorted(people, key=lambda p: (not p.is_keeper, p.db.created or datetime.max)):
-    rows.setdefault(person.relation.row if person.relation else 0, []).append(person)
+    rows.setdefault(person.relation.row, []).append(person)
   return [rows[row] for row in sorted(rows)]
+
+
+def years(photo_dbs, now):
+  """[(year, photos)], the latest first; those nobody knows the year of are
+  last, under None. A camera with its clock in the future doesn't know."""
+  found = {}
+  for db in photo_dbs:
+    known = db.taken and db.taken <= now + timedelta(days=1)
+    found.setdefault(db.taken.year if known else None, []).append(db)
+  for dbs in found.values():
+    # Of one with only its year nobody knows the day: after the rest of it.
+    dbs.sort(key=lambda db: (not db.year_only, db.taken or db.created), reverse=True)
+  return sorted(found.items(), key=lambda row: row[0] or 0, reverse=True)
 
 
 def taken(people, username, but=None):
