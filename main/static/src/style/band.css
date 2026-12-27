@@ -75,6 +75,9 @@
           color-mix(in srgb, var(--oc-black) 52%, transparent) 10%,
           var(--oc-black) 38%
         );
+        img {
+          object-position: 20% 12%;
+        }
       }
     }
   }
