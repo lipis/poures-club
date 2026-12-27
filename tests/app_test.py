@@ -10268,7 +10268,7 @@ class AppTest(unittest.TestCase):
 
     google.allow(google.ask())
     page = google.page()
-    self.assertIn('+30 694 000 0001', page)
+    self.assertIn('+306940000001', page)
     self.assertIn('14 March 1983', page)
     self.assertEqual(page.count('name="year-'), 2)
     self.assertNotIn('people/c4', page)  # no name
@@ -10473,22 +10473,26 @@ class AppTest(unittest.TestCase):
     import migrate
     import util
 
-    for typed, saved, shown in (
-      ('6900000000', '+306900000000', '+30 690 000 0000'),
-      ('690-000 0000', '+306900000000', '+30 690 000 0000'),
-      ('306900000000', '+306900000000', '+30 690 000 0000'),
-      ('0030 690 0000000', '+306900000000', '+30 690 000 0000'),
-      ('+30 (0) 690 0000000', '+306900000000', '+30 690 000 0000'),
-      ('2310123456', '+302310123456', '+30 231 012 3456'),
-      ('+44 7700 900123', '+447700900123', '+44 7700 900123'),
-      ('447400123456', '+447400123456', '+44 7400 123456'),
-      ('+45 32 12 34 56', '+4532123456', '+45 32 12 34 56'),
+    for typed, saved in (
+      ('6900000000', '+306900000000'),
+      ('690-000 0000', '+306900000000'),
+      ('306900000000', '+306900000000'),
+      ('0030 690 0000000', '+306900000000'),
+      ('+30 (0) 690 0000000', '+306900000000'),
+      ('+6900000000', '+306900000000'),
+      ('06900000000', '+306900000000'),
+      ('+30 0690 0000000', '+306900000000'),
+      ('+30 30 6900000000', '+306900000000'),
+      ('2310123456', '+302310123456'),
+      ('+2310123456', '+302310123456'),
+      ('+44 7700 900123', '+447700900123'),
+      ('447400123456', '+447400123456'),
+      ('+45 32 12 34 56', '+4532123456'),
     ):
       self.assertEqual(util.phone_filter(typed), saved)
-      self.assertEqual(util.phone_format(saved), shown)
-      self.assertEqual(util.phone_filter(shown), saved)
+      self.assertEqual(util.phone_filter(saved), saved)
       self.assertTrue(util.is_valid_phone(typed))
-    for typed in ('', None, 'call me', '12', '69000', '+30 690', '69000000001'):
+    for typed in ('', None, 'call me', '12', '69000', '+30 690', '69000000001', '+3069000000001'):
       self.assertFalse(util.is_valid_phone(typed))
       self.assertEqual(util.phone_filter(typed), typed or '')
 
@@ -10504,18 +10508,22 @@ class AppTest(unittest.TestCase):
       self.model.User._pre_put_hook = hook
     self.assertEqual(fresh(self.alice).phone, '690 000 0000')
     config_db = self.model.Config.get_master_db()
-    config_db.phones_done = False
+    config_db.phones_edition = 0
     migrate.phones(config_db)
     self.assertEqual(fresh(self.alice).phone, '+306900000000')
     self.assertEqual(fresh(self.bob).phone, 'ask me')
-    self.assertTrue(config_db.phones_done)
+    self.assertEqual(config_db.phones_edition, migrate.PHONES)
 
-    # The admin and the member see it spaced.
+    # The admin and the member see it as it is saved, and what isn't a phone is on a list.
     self.login(self.admin)
+    page = self.page('/admin/user/?view=bad-phone')
+    self.assertIn('Phone to fix', page)
+    self.assertIn('@bob', page)
+    self.assertNotIn('@alice', page)
     page = self.page('/admin/user/%d/update/' % self.alice.key.id())
-    self.assertIn('value="+30 690 000 0000"', page)
+    self.assertIn('value="+306900000000"', page)
     self.login(self.alice)
-    self.assertIn('value="+30 690 000 0000"', self.page('/profile/'))
+    self.assertIn('value="+306900000000"', self.page('/profile/'))
 
   def test_removing_a_player_keeps_their_history(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)

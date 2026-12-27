@@ -304,14 +304,21 @@ PHONE_REGION = 'GR'
 
 def _parse_phone(phone):
   """The number in what somebody typed, None if there is none. Without a
-  country code it's Greek; one that can't be Greek may only be missing its +
-  (447400123456). Where the country is a guess the number has to be a real
-  one there, else its length is enough."""
+  country code it's Greek, also when the + or the 0 in front is a slip
+  (+694…, 0694…, +30 0694…); one that can't be Greek may only be missing its
+  + (447400123456). A number has to be a real one in its country; of a
+  foreign one with its code the length is enough."""
   phone = (phone or '').replace('(0)', '').strip()
-  if phone.startswith(('+', '00')):
-    tries = [(phone, phonenumbers.is_possible_number)]
+  has_code = phone.startswith(('+', '00'))
+  is_real = phonenumbers.is_valid_number
+  tries = [(phone, is_real)]
+  digits = re.sub(r'[\s+().-]', '', phone)
+  if greek := re.fullmatch(r'(?:0*30)*0*([1-9]\d{9})', digits, re.ASCII):
+    tries.append(('+30' + greek.group(1), is_real))
+  if has_code:
+    tries.append((phone, lambda n: n.country_code != 30 and phonenumbers.is_possible_number(n)))
   else:
-    tries = [(phone, phonenumbers.is_valid_number), ('+' + phone, phonenumbers.is_valid_number)]
+    tries.append(('+' + phone, is_real))
   for text, is_right in tries:
     try:
       number = phonenumbers.parse(text, PHONE_REGION)
@@ -323,21 +330,13 @@ def _parse_phone(phone):
 
 
 def phone_filter(phone):
-  """How every phone is saved: +306941234567, however it was typed. What
-  isn't a phone stays as it is, for is_valid_phone to turn down."""
+  """How every phone is saved and shown: +306941234567, with the country code
+  and no spaces (Lipis, 2026-12-27), however it was typed. What isn't a phone
+  stays as it is, for is_valid_phone to turn down."""
   number = _parse_phone(phone)
   if not number:
     return (phone or '').strip()
   return phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.E164)
-
-
-def phone_format(phone):
-  """How every phone is shown: +30 694 123 4567, spaced the way its own
-  country does it."""
-  number = _parse_phone(phone)
-  if not number:
-    return phone or ''
-  return phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.INTERNATIONAL)
 
 
 def is_valid_phone(phone):

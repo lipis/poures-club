@@ -10,6 +10,8 @@ own, and are in no other.
 
 import datetime
 
+import util
+
 # (key, label, icon, test). icon is a club SVG name when it starts with
 # 'club:', otherwise a Bootstrap Icons name. Main views always show.
 MAIN = [
@@ -73,6 +75,13 @@ ATTENTION = [
   # Worth asking for: the birthday card and WhatsApp need them (issue 245).
   ('no-birthday', 'No birthday', 'cake2', lambda u: u.active and not u.birthday),
   ('no-phone', 'No phone', 'telephone-x', lambda u: u.active and not u.phone),
+  # Saved before we checked them, and we can't tell what it should be.
+  (
+    'bad-phone',
+    'Phone to fix',
+    'telephone-minus',
+    lambda u: u.active and u.phone and not util.is_valid_phone(u.phone),
+  ),
   ('inactive', 'Inactive', 'slash-circle', lambda u: not u.active),
 ]
 
