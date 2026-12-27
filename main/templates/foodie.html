@@ -276,6 +276,22 @@
       </ol>
     </section>
 
+    ## At the stove. foodie.ts lets some more fall from the hand onto the dish. ----
+    # set cook = page.cook
+    # if cook
+      <section class="foodie-cook">
+        <h2>{{cook.title}}</h2>
+        <button type="button" class="foodie-print" data-foodie-cook="{{cook.enough}}" data-hand="{{cook.hand|tojson}}" data-dish="{{cook.dish|tojson}}">
+          <span class="foodie-print-photo">{{picture(cook.picture, foodie_db.nickname)}}</span>
+          <span class="foodie-print-says">{{cook.more}}</span>
+        </button>
+        <div class="foodie-cook-text">
+          <p>{{words.home}}</p>
+          {{stars(5)}}
+        </div>
+      </section>
+    # endif
+
     ## The bill, and what we owe --------------------------------------------------
     <section class="foodie-end">
       <div class="foodie-bill">
@@ -303,7 +319,9 @@
           <cite>{{words.by}}</cite>
         </div>
         <p class="foodie-last">{{_('Τον συστήνουμε ανεπιφύλακτα.')}}</p>
-        <p>{{words.home}}</p>
+        # if not cook
+          <p>{{words.home}}</p>
+        # endif
         <a class="foodie-profile" href="{{file.link}}" target="_blank" rel="noopener"><span class="bi bi-google" aria-hidden="true"></span> <span>{{_('Το προφίλ του στο Google Maps')}}</span> <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
       </div>
     </section>

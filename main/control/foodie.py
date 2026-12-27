@@ -35,8 +35,8 @@ from .secret_page import page_title
 MOST_BYTES = 14 * 1024 * 1024  # of the file
 FILE = 'foodie'  # the model.RunLog with everything but the pictures
 PICTURE = 'foodie-%s.%s'  # the model.RunPicture of each picture, by its version and its kind
-# Goes up with every change to what foodie.clean() makes of a file. The page then waits
-# for the file again, with the form there to add it.
+# Goes up with every change to what foodie.clean() makes of a file, but for a part that a
+# file may be without. The page then waits for the file again, with the form there to add it.
 EDITION = 1
 
 
@@ -137,8 +137,10 @@ def page_data(foodie_db, file):
     name = places[stain['places'][0]]['name']
     return '%s +%d' % (name, many - 1) if many > 1 else name
 
+  cook = file.get('cook')
   return {
     'places': places,
+    'cook': cook and cook | {key: cook[key][lang] for key in ('title', 'more', 'enough')},
     # What script/site/foodie.ts puts on a slip.
     'slips': [
       {key: place[key] for key in ('name', 'stars', 'text', 'link', 'sure')}

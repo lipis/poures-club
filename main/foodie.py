@@ -10,7 +10,8 @@ The plates on the table are cut out of their photos. clean() has all that is in 
 The page makes a menu of the places (menu()), answers where to eat tonight (near()), puts
 a stain on the maps of its paper for every place (stains()) and has a receipt for every
 year (receipts()), with the tennis of that year on it too: those are the only numbers here
-that the site knows by itself."""
+that the site knows by itself. A file may also have a photo of them at the stove (_cook()):
+what they hold in it falls on the dish with a tap."""
 
 import collections
 from datetime import date
@@ -25,7 +26,7 @@ FOODIE = 'geo'
 
 LANGS = ('el', 'en', 'es', 'da')
 # ask, title and story are the order at the top. review is what we say about them, by whom,
-# and home a word about their own table.
+# and home a word about what they cook themselves.
 WORDS = ('ask', 'title', 'story', 'review', 'by', 'home')
 
 # The menu, in its order. The last ones aren't for eating.
@@ -165,11 +166,25 @@ def _map(row):
   }
 
 
+def _cook(row):
+  """The photo of them at the stove: its picture, its title, and what it says under it:
+  more, for some more of what they hold, and enough. hand is where their hand is on it,
+  [x, y], and dish where the food is, [x, y, x, y, tall]: its left end, its right end and
+  how tall it looks in between, all in %."""
+  hand, dish = [float(at) for at in row['hand']], [float(at) for at in row['dish']]
+  (_x, over), (left, start, right, end, _tall) = hand, dish
+  if not (all(0 <= at <= 100 for at in hand + dish) and left < right and over < min(start, end)):
+    raise ValueError('The hand is not over the dish')
+  return {'picture': band.text_of(row['picture'], 40), 'hand': hand, 'dish': dish} | {
+    key: band.in_langs(row[key], 60) for key in ('title', 'more', 'enough')
+  }
+
+
 def clean(data):
   """An uploaded file without its pictures, or ValueError. at is the day it was made, since
   the one of the first thing they sent, home where tonight starts from, link their profile,
   seen how many times their photos were looked at, people how many live in Greece, to go
-  next to it, and the rest is above."""
+  next to it, and the rest is above. Only cook may be missing."""
   try:
     whats = {str(key)[:60]: band.in_langs(said, 80) for key, said in data['whats'].items()}
     places = [_place(row, whats) for row in data['places']]
@@ -193,6 +208,8 @@ def clean(data):
         lang: {key: band.text_of(data['words'][lang][key], 1000) for key in WORDS} for lang in LANGS
       },
     }
+    if data.get('cook'):
+      found['cook'] = _cook(data['cook'])
   except (AttributeError, LookupError, TypeError, ValueError) as error:
     raise ValueError('Not a file of a foodie') from error
   if not found['places'] or not found['top'] or found['since'] > found['at']:
@@ -204,6 +221,7 @@ def pictures(data):
   """{name: its kind} of the pictures that go with a clean file."""
   names = [row['picture'] for part in ('plates', 'top', 'maps') for row in data[part]]
   names += [place['picture'] for place in data['places'] if place['picture']]
+  names += [data['cook']['picture']] if 'cook' in data else []
   return {name: PICTURES.get(name.partition('-')[0], 'jpg') for name in [*names, 'share']}
 
 
