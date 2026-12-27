@@ -9661,7 +9661,7 @@ class AppTest(unittest.TestCase):
   def test_every_food_has_its_page_and_picture(self):
     import bet_places
 
-    for place in ('tsuru', 'grada', 'padella'):
+    for place in ('tsuru', 'grada', 'padella', 'picanha'):
       self.offer(self.alice, self.bob, place=place)
       [bet_db] = self.saved_bets()
       page = self.page('/bets/%d/' % bet_db.key.id())
@@ -9673,6 +9673,19 @@ class AppTest(unittest.TestCase):
       self.assertEqual(picture.mimetype, 'image/png')
       bet_db.key.delete()
       self.assertEqual(self.client.get('/og/bet/%d.png' % bet_db.key.id()).status_code, 404)
+
+  def test_a_dinner_with_a_rule_of_its_own(self):
+    import bet_places
+
+    rule = bet_places.FOODS['meat'].rule
+    self.login(self.alice)
+    # In the form it waits for its food to be ticked.
+    self.assertIn('<li data-food="meat">', self.page('/bets/bob/'))
+    for place, times in (('maestranza', 2), ('tsuru', 0)):  # with the rules and on the menu
+      self.offer(self.alice, self.bob, place=place)
+      [bet_db] = self.saved_bets()
+      self.assertEqual(self.bet_page(self.bob, bet_db).count(rule), times, place)
+      bet_db.key.delete()
 
   def test_a_bet_reads_in_every_language(self):
     import bets

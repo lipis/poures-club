@@ -69,7 +69,7 @@
       <section class="bet-deal">
         <div>
           <h2>{{_('Οι κανόνες')}}</h2>
-          {{rules()}}
+          {{rules([place.food])}}
         </div>
         <div>
           <h2>{{_('Η πρόταση')}}</h2>
@@ -124,6 +124,9 @@
               {{_('Πληρώνει όποιος χάσει.')}}
             # endif
           </p>
+          # if food.rule
+            <p class="bet-rule">{{_(food.rule)}}</p>
+          # endif
           <p class="bet-note">
             # if not shown.db
               {{_('Επίσημο ντύσιμο.')}}

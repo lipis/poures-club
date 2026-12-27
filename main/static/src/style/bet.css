@@ -116,8 +116,10 @@
     &.is-shelter { --paper: var(--oc-red-9); --lit: var(--oc-red-6); }
     &.is-taverna { --paper: var(--oc-blue-9); --lit: var(--oc-blue-6); }
     &.is-trattoria { --paper: var(--oc-green-9); --lit: var(--oc-green-7); }
+    &.is-steakhouse { --paper: color-mix(in srgb, var(--oc-orange-9) 72%, var(--oc-black)); --lit: var(--oc-orange-8); }
     &.is-taverna,
-    &.is-trattoria {
+    &.is-trattoria,
+    &.is-steakhouse {
       font-weight: 800;
       letter-spacing: 0.04em;
     }
@@ -608,6 +610,12 @@
       font-size: 19px;
       font-weight: 800;
     }
+    /* One that only this dinner has (bet_places.Food.rule). */
+    .bet-rule {
+      margin: 0 0 8px;
+      font-weight: 600;
+      text-wrap: balance;
+    }
     .bet-note {
       margin: 0;
       color: var(--oc-gray-7);
@@ -783,8 +791,11 @@
   }
   .bet-foods {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 8px;
+    @media (--phone) {
+      grid-template-columns: 1fr 1fr;
+    }
   }
   .bet-food,
   .bet-table {
@@ -823,17 +834,23 @@
     }
   }
   .bet-tables {
-    display: none;
     gap: 8px;
     margin-top: 12px;
     @media (--laptop-up) {
       grid-template-columns: repeat(3, 1fr);
     }
   }
-  .bet-eat:has([value='sushi']:checked) [data-food='sushi'],
-  .bet-eat:has([value='fish']:checked) [data-food='fish'],
-  .bet-eat:has([value='italian']:checked) [data-food='italian'] {
-    display: grid;
+  /* The restaurants of the food that is ticked, and the rule that its dinner has. */
+  &.bet-offer {
+    [data-food] {
+      display: none;
+    }
+    &:has([value='sushi']:checked) [data-food='sushi'],
+    &:has([value='fish']:checked) [data-food='fish'],
+    &:has([value='italian']:checked) [data-food='italian'],
+    &:has([value='meat']:checked) [data-food='meat'] {
+      display: grid;
+    }
   }
   .bet-table > span {
     grid-template-columns: 1fr auto;
