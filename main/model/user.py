@@ -80,9 +80,8 @@ class User(model.Base):
   # When the member closed the homepage "finish your profile" card (photo and
   # WhatsApp phone, control/photo.py). Kept under its old name.
   photo_hidden = ndb.DateProperty()
-  # Tags (not shown publicly yet): Founder is set by the admin only; clubs are
-  # keys from clubs.CLUBS that members pick themselves (tennis is implied for
-  # players on the ranking).
+  # Tags: Founder is set by the admin only; clubs are keys from clubs.CLUBS, the
+  # ones that opened their door to them (invites.py). Tennis is the ranking.
   founder = ndb.BooleanProperty(default=False, verbose_name='Founder')
   # Prospect (Υποψήφιος): joined the club and wants to get stuck in. Every new
   # sign-up starts as one; it goes when the admin unticks it, makes them a
