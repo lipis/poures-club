@@ -158,6 +158,7 @@ app.jinja_env.globals['founder_avatar'] = founder_avatar
 app.jinja_env.globals['founder_title'] = founder_title
 app.jinja_env.filters['date_text'] = i18n.format_date
 app.jinja_env.filters['num'] = i18n.format_number
+app.jinja_env.filters['euros'] = i18n.format_euros
 app.jinja_env.filters['phone'] = util.phone_format
 
 # Imported after app exists: each of these does `from main import app` to

@@ -105,7 +105,8 @@ anything that needs a manual step in the Google Cloud console.
   `jpg(..., private=True)`, so that nothing on the way keeps it. They are drawn in
   `og_image.py` and `og_cards.py`, 1200x630 and under 600 KB, or WhatsApp shows
   nothing.
-- **Poker taps can arrive twice.** Every button carries `poker.mark()`; keep it.
+- **Taps can arrive twice.** Every poker button carries `poker.mark()`, and one at the
+  dinner of a bet says how many there should be, not one more; keep it.
 - **A changed rule on the poker rules page** adds one to `rule_changes.EDITION`.
   The rules of a member's own place are another thing: `house_rules.py`.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.

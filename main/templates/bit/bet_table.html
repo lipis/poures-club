@@ -1,0 +1,270 @@
+## The table of a bet: its dinner with the guests, the bill, and the menu. A part of bet.html
+## of its own, because it comes again alone whenever somebody at the table changes
+## something (control/bet.py, dinner.ts).
+# from 'macro/bet.html' import csrf, picks, polaroid, receipt with context
+# set players = shown.players
+# set won, going = shown.stage == 'over', bets.is_going(shown)
+# set guests = bets.coming(shown)
+# set people = 2 + guests
+# set two = seat == bet_order.TWO
+# set bill = shown.table.bill if seat
+<span hidden data-step="{{step}}"></span>
+# if alone
+  ## That one is under everything else of the page (dinner.ts).
+  <template data-polaroid>{{polaroid(shown, big=true)}}</template>
+# endif
+
+## The two say when it is and who else comes. Every member sees it then, and may ask to come.
+## Whoever isn't signed in only hears that there is one, and whoever is, without being a
+## member, doesn't: there is nothing for them to tap.
+# set open, begun = bets.is_open(shown), won and bets.has_begun(shown)
+# set visitor = not me_db and not current_outsider_db()
+# if (seat and (going or bill)) or (shown.at and bets.owes(shown) and (member or (open and visitor)))
+  # set names = players|map(attribute='nickname')|list
+  <section class="bet-deal bet-party" id="dinner">
+    <div>
+      <h2>{{_('Το δείπνο')}}</h2>
+      <p class="bet-when">
+        # if shown.at and member
+          <b>{{bets.when_text(shown)}}</b>
+        # endif
+        {{_(place.name)}}
+      </p>
+      # if bill
+        {{receipt(shown, shares, me_db)}}
+      # elif runs
+        <details class="bet-time" id="bet-time" {{'open data-open' if not shown.at}}>
+          <summary>{{_('Άλλαξε την ώρα') if shown.at else _('Πότε;')}}</summary>
+          <form method="POST" action="{{url_for('bet_time', ref=ref)}}" data-closes>
+            {{csrf()}}
+            <input class="form-control" type="datetime-local" name="at" value="{{time_for_form}}" aria-label="{{_('Πότε;')}}" required>
+            <button type="submit" class="btn btn-primary">{{_('Αποθήκευση')}}</button>
+          </form>
+          # if not shown.at
+            <p>{{_('Μόλις βάλεις την ώρα, το μαθαίνουν όλοι οι Πουρέδες και όποιος θέλει ζητάει να έρθει.')}}</p>
+          # endif
+        </details>
+      # endif
+      # if two and going
+        # if not bill
+          <div class="bet-party-do">
+            # if not shown.at or not begun
+              <a class="btn btn-default btn-lg" href="{{bet_places.call_url(place)}}"><span class="bi bi-telephone"></span> {{_('Κλείσε τραπέζι')}} <small>{{place.phone}}</small></a>
+            # endif
+            <button type="button" class="btn btn-primary btn-lg" data-ask="bet-order" aria-haspopup="dialog"><span class="bi bi-qr-code"></span> {{_('QR για τον σερβιτόρο')}}</button>
+          </div>
+        # endif
+        # if begun
+          <details class="bet-total" id="bet-total" {{'open data-open' if shown.at and not bill}}>
+            <summary>{{_('Διόρθωσε τον λογαριασμό') if bill else _('Ήρθε ο λογαριασμός;')}}</summary>
+            <form method="POST" action="{{url_for('bet_bill', ref=ref)}}" data-closes>
+              {{csrf()}}
+              <label><input class="form-control" name="bill" inputmode="decimal" autocomplete="off" pattern="[1-9][0-9]{1,3}([.,][0-9]{1,2})?" value="{{bill|poker_euros if bill}}" aria-label="{{_('Ο λογαριασμός')}}" required> €</label>
+              <button type="submit" class="btn btn-primary">{{_('Μοίρασέ τον')}}</button>
+              # if bill
+                <button type="submit" class="btn btn-default" name="off" value="1" formnovalidate>{{_('Δεν ήρθε ακόμα')}}</button>
+              # endif
+            </form>
+            <p>{{_('Μόνο το σύνολο που έγραψε ο σερβιτόρος. Ο καθένας βλέπει τι βάζει.')}}</p>
+          </details>
+        # endif
+      # elif seat and going and not bill
+        <p class="bet-said">{{_('Είσαι στο τραπέζι!')}}</p>
+        <form method="POST" action="{{url_for('bet_come', ref=ref)}}">
+          {{csrf()}}
+          <button type="submit" class="btn btn-default" name="off" value="1">{{_('Τελικά δεν μπορώ')}}</button>
+        </form>
+      # endif
+    </div>
+
+    # if seat and not two and going
+      <div class="bet-drinks">
+        <h2>{{_('Τι ήπιες;') if bill else _('Τι θα πιεις;')}}</h2>
+        {{picks(ref, seat, bet_order.drinks(order, seat), other=_('Άλλο ποτό'))}}
+        # if not bill
+          <p class="bet-mine">{{_('Το δικό σου, περίπου {euros}.', euros=bets.puts(shown, me_db)|euros)}}</p>
+        # endif
+      </div>
+    # elif bill and going and bets.winner(shown) == me_db
+      ## Theirs to leave and to pick (Lipis, 2026-12-27: "it's actually up to him").
+      <form class="bet-tip" method="POST" action="{{url_for('bet_tip', ref=ref)}}">
+        {{csrf()}}
+        <h2>{{_('Το φιλοδώρημα των Πουρέδων')}}</h2>
+        <p>{{_('Κέρδισες, οπότε είναι δικό σου. Πόσο αφήνεις;')}}</p>
+        <div>
+          # for percent in bet_order.TIPS
+            <button type="submit" class="btn btn-default" name="tip" value="{{percent}}" aria-pressed="{{'true' if percent == bets.tip_of(shown) else 'false'}}"><b>{{percent}}%</b> <small>{{_('σύνολο {euros}', euros=bet_order.with_tip(bill, percent)|euros)}}</small></button>
+          # endfor
+        </div>
+      </form>
+    # endif
+
+    ## The members see who comes, whoever is at the table what each drinks, and the two
+    ## whoever asked as well.
+    # set seen = shown.guests if runs else shown.guests|selectattr('answer', 'equalto', bets.YES)|list
+    # if shown.at and (runs or open or (member and seen and not bill) or (guest and not seat))
+      <div>
+        <h2>{{_('Καλεσμένοι') if seat or not (open or guest) else _('Έλα κι εσύ')}}</h2>
+        # if (open or guest) and (runs or not seat)
+          <p>{{_('Ανοιχτό για κάθε Πουρέ. Ο καθένας πληρώνει το δικό του, περίπου {n} €.', n=bet_places.share(place))}}</p>
+        # endif
+        # if seat
+        # elif not member
+          <a class="btn btn-primary btn-lg" href="{{url_for('signin', next=page_link)}}">{{_('Μπες για να έρθεις')}}</a>
+        # elif guest and guest.answer == bets.NO
+          <p class="bet-said">{{_('Δεν χωράει άλλος αυτή τη φορά.')}}</p>
+        # elif guest or open
+          <form class="bet-answers" method="POST" action="{{url_for('bet_come', ref=ref)}}">
+            {{csrf()}}
+            # if not guest
+              <button type="submit" class="btn btn-primary btn-lg"><span class="bi bi-hand-index-thumb"></span> {{_('Θέλω να έρθω')}}</button>
+            # else
+              <p class="bet-said">{{_('Το ζήτησες. Απαντάει: {name1} ή {name2}.', name1=names[0], name2=names[1])}}</p>
+              <button type="submit" class="btn btn-default" name="off" value="1">{{_('Τελικά δεν μπορώ')}}</button>
+            # endif
+          </form>
+        # endif
+        # if member and (seen or runs)
+          <form class="bet-guests" method="POST" action="{{url_for('bet_guests', ref=ref)}}">
+            {{csrf()}}
+            <ul>
+              # for one in seen
+                # set name = (one.user.nickname or one.user.name) if one.user else '+1'
+                <li class="is-{{one.answer}}">
+                  # if one.user
+                    <img src="{{one.user.avatar_url_size(96)}}" alt="">
+                  # else
+                    <span class="bi bi-person-fill" aria-hidden="true"></span>
+                  # endif
+                  <span>
+                    <b>{{name}}</b>
+                    <small>
+                      # if one.answer != bets.YES
+                        {{_('δεν χωράει') if one.answer == bets.NO else _('θέλει να έρθει')}}
+                      # else
+                        # set has = bet_order.drinks(order, one.id)|selectattr('many')|list if seat else []
+                        # for many, what, _price in has
+                          {{'%d\u00a0×\u00a0' % many if many > 1}}{{_(what)}}{{',' if not loop.last}}
+                        # else
+                          {{_('έρχεται')}}
+                        # endfor
+                      # endif
+                    </small>
+                  </span>
+                  # if runs and one.user
+                    # if one.answer != bets.YES
+                      <button type="submit" class="btn {{'btn-primary' if one.answer == bets.ASKED else 'btn-default'}}" name="yes" value="{{one.id}}" aria-label="{{_('Ναι')}}: {{name}}" {{'disabled' if guests >= bets.MOST_GUESTS}}><span class="bi bi-check-lg"></span></button>
+                    # endif
+                    # if one.answer != bets.NO
+                      <button type="submit" class="btn btn-default" name="no" value="{{one.id}}" aria-label="{{_('Όχι')}}: {{name}}"><span class="bi bi-x-lg"></span></button>
+                    # endif
+                  # elif runs
+                    <button type="submit" class="btn btn-default" name="off" value="{{one.id}}" aria-label="{{_('Βγάλε από τη λίστα')}}: {{name}}"><span class="bi bi-x-lg"></span></button>
+                  # endif
+                </li>
+              # endfor
+            </ul>
+            # if runs
+              <div class="bet-party-do">
+                # if open
+                  <a class="btn btn-whatsapp btn-lg" href="https://wa.me/?text={{(_('Δείπνο με {name1} και {name2}', name1=names[0], name2=names[1]) ~ ': ' ~ bets.when_text(shown) ~ ', ' ~ _(place.name) ~ '. ' ~ _('Έλα κι εσύ, πληρώνεις το δικό σου.') ~ ' ' ~ page_link)|urlencode}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp"></span> {{_('Κάλεσε την παρέα')}}</a>
+                # endif
+                # set other = bets.next_other(shown)
+                # if other
+                  <button type="submit" class="btn btn-default btn-lg" name="other" value="{{other}}"><span class="bi bi-person-plus"></span> {{_('+1 εκτός site')}}</button>
+                # endif
+              </div>
+            # endif
+          </form>
+        # endif
+      </div>
+    # endif
+  </section>
+# endif
+
+<div class="bet-pair">
+  <section class="bet-card">
+    <div class="bet-card-in">
+      <small>{{_('Χριστουγεννιάτικο ιαπωνικό δείπνο') if bet_christmas() and food.house == 'shelter' else _(food.menu)}}</small>
+      <h2>{{_('Τραπέζι για {n}', n=people) if guests else _('Τραπέζι για δύο')}}</h2>
+      <dl class="bet-dishes">
+        # for many, what, price in (bet_order.whole(order) if won else bet_places.table(place))
+          <div><dt>{{'%d\u00a0×\u00a0' % many if many > 1}}{{_(what)}}</dt><dd>{{many * price}} €</dd></div>
+        # endfor
+      </dl>
+      # if two and going
+        <details class="bet-change" id="bet-change">
+          <summary class="btn btn-default"><span><span class="bi bi-pencil"></span> {{_('Άλλαξε την παραγγελία')}}</span> <span><span class="bi bi-check-lg"></span> {{_('Έτοιμο')}}</span></summary>
+          {{picks(ref, seat, bet_order.dishes(order), other=_('Κάτι άλλο'))}}
+          <h3>{{_('Τι πίνετε εσείς οι δύο')}}</h3>
+          {{picks(ref, seat, bet_order.drinks(order, seat))}}
+          # for guest_id in bets.orders_for(shown, me_db)[1:]
+            <h3>{{_('Τι πίνει το +1')}}</h3>
+            {{picks(ref, guest_id, bet_order.drinks(order, guest_id), other=_('Άλλο ποτό'))}}
+          # endfor
+        </details>
+      # endif
+      <dl class="is-total">
+        # if bill
+          <div><dt>{{_('Ο λογαριασμός')}}</dt><dd>{{bill|euros}}</dd></div>
+        # else
+          <div><dt>{{_('Για {n}, περίπου', n=people) if guests else _('Για δύο, περίπου')}}</dt><dd>{{bet_order.total(order) if won else bet_places.bill(place)}} €</dd></div>
+        # endif
+      </dl>
+      ## Who puts what of it: on the receipt once the bill is in.
+      # if guests and not bill
+        # set theirs = shares|selectattr('why', 'equalto', 'guest')|list
+        # set over = shares|selectattr('why', 'equalto', 'over')|list
+        <dl class="bet-split">
+          <div><dt>{{bets.loser(shown).nickname}}</dt><dd>{{shares[0].cents|euros}}</dd></div>
+          # if theirs|map(attribute='cents')|unique|list|length == 1
+            <div><dt>{{_('Κάθε καλεσμένος')}}</dt><dd>{{theirs[0].cents|euros}}</dd></div>
+          # elif seat
+            # for share in theirs
+              <div><dt>{{(share.user.nickname or share.user.name) if share.user else '+1'}}</dt><dd>{{share.cents|euros}}</dd></div>
+            # endfor
+          # else
+            <div><dt>{{_('Κάθε καλεσμένος')}}</dt><dd>~{{bet_places.share(place)}} €</dd></div>
+          # endif
+          <div><dt>{{bets.winner(shown).nickname}}</dt><dd>{{(over[0].cents|euros) ~ ' + ' if over}}{{_('φιλοδώρημα')}}</dd></div>
+        </dl>
+      # elif not bill
+        <p class="bet-pays">
+          # if not won
+            {{_('Πληρώνει όποιος χάσει.')}}
+          # elif shown.dinner
+            {{_('Πλήρωσε: {name}', name=bets.loser(shown).nickname)}}
+          # else
+            {{_('Πληρώνει: {name}', name=bets.loser(shown).nickname)}}
+          # endif
+          <small>{{_('Φιλοδώρημα: {name}', name=bets.winner(shown).nickname) if won else _('Όποιος κερδίσει αφήνει το φιλοδώρημα.')}}</small>
+        </p>
+      # endif
+      # if food.rule
+        <p class="bet-rule">{{_(food.rule)}}</p>
+      # endif
+      <p class="bet-note">
+        # if not shown.db
+          {{_('Επίσημο ντύσιμο.')}}
+        # endif
+        {{_('Οι τιμές είναι από το μενού του για το σπίτι, Δεκέμβριος 2026.') if place.prices == bet_places.HOME else _('Οι τιμές είναι από το μενού του, Δεκέμβριος 2026.')}}
+      </p>
+    </div>
+  </section>
+
+  <a class="bet-place" href="{{place_url}}" target="_blank" rel="noopener">
+    <span class="bet-map"><span class="bet-map-in">
+      <svg viewBox="{{map_view}}" aria-hidden="true"><image href="/p/img/bet/map.svg" width="{{bet_places.MAP[0]}}" height="{{bet_places.MAP[1]}}"/></svg>
+      # for text, left, top, side in map_labels
+        <span class="bet-spot {{'is-%s' % side if side}}" style="left: {{left}}%; top: {{top}}%">{{_(text)}}</span>
+      # endfor
+      <span class="bet-pin" aria-hidden="true">{{food.emoji}}</span>
+      </span>
+      <small>© OpenStreetMap</small>
+    </span>
+    <span class="bet-where">
+      <b>{{_(place.name)}}</b>
+      <span>{{_(place.address)}}, <span class="bet-city">{{_('Θεσσαλονίκη')}} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></span></span>
+    </span>
+  </a>
+</div>
