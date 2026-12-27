@@ -21,7 +21,7 @@ class TourTest(unittest.TestCase):
     stops = list(dict.fromkeys(slide.club for slide in slides if slide.club))
     # After the clubs, with no cover.
     self.assertEqual(stops.pop(), tour.SUMMITS)
-    self.assertEqual(stops.pop(), tour.COACHES)
+    self.assertEqual(stops.pop(), tour.TEAMS)
     self.assertEqual(stops, [key for key in clubs.KEYS if key in OPEN])
     for key in stops:
       self.assertEqual(next(s for s in slides if s.club == key).art, 'cover')

@@ -109,8 +109,7 @@ def _words(img, title, kicker, line, palette, brand, size=92, width=560, top=160
   draw = ImageDraw.Draw(img)
   y = top
   if kicker:
-    font = og_image._font('bold', 22)
-    pill = og_image._caps(kicker)
+    pill, font = og_image._fit(draw, og_image._caps(kicker), 'bold', 22, width, 18)
     og_image._pill(draw, PAD, y, pill, font, palette.accent, palette.accent_text, height=44)
     y += 70
   rows, font = _lines(draw, title, size, width, most)

@@ -10,7 +10,11 @@
         # endif
         <img class="outsider-hero-photo" src="{{user_db.avatar_url_size(256)}}" alt="">
         <div>
-          <div class="history-kicker">{{roles or _('Ομάδες')}}</div>
+          <div class="outsider-hero-roles">
+            # for role in roles or [_('Ομάδες')]
+              <span class="history-kicker">{{role}}</span>
+            # endfor
+          </div>
           <h1>{{title}}</h1>
           # if user_db.nickname != user_db.name
             <p>{{_('Γνωστός ως')}} <b>{{user_db.nickname}}</b></p>

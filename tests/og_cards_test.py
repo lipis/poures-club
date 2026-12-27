@@ -114,9 +114,9 @@ class CardsTest(unittest.TestCase):
       for picture in (None, photo((512, 512))):
         self.opened(og_cards.champ_card(name, 'No. 1', days, 'μέρες στην κορυφή', picture, BRAND))
 
-  def test_the_contract_of_a_coach(self):
+  def test_the_contract_of_a_team(self):
     draw = lambda people, name='', signed='': og_cards.contract_card(
-      LONG, 'Κύριος προπονητής', LONG, people, name, signed, BRAND
+      LONG, 'Συμβόλαιο', LONG, people, name, signed, BRAND
     )
     nobody = draw([])
     for signed in ('', 'Kenji', LONG):
@@ -127,6 +127,11 @@ class CardsTest(unittest.TestCase):
       self.opened(draw(some))
     # The paper takes six of them.
     self.assertEqual(draw(everybody), draw(everybody[:6]))
+    # Many roles in one go stay to the left of it.
+    left, _, right, _ = self.changed(
+      nobody, og_cards.contract_card(LONG, LONG * 3, LONG, [], '', '', BRAND)
+    )
+    self.assertTrue(80 <= left < right < 700)
 
   def test_every_flag_is_there_to_draw(self):
     with zipfile.ZipFile(os.path.join(og_image.ASSETS, 'flags.zip')) as kept:

@@ -545,6 +545,7 @@ a.is-waiting:hover .team-tile {
     flex-direction: column;
     gap: 4px;
     padding: 10px 4px 8px;
+    font-size: 14px;
   }
   .club-svg {
     width: 34px;
@@ -563,7 +564,7 @@ a.is-waiting:hover .team-tile {
   }
   .team-pick > span {
     min-height: 38px;
-    padding: 5px 10px;
+    padding: 5px 8px;
     font-size: 14px;
   }
   .team-hire:has(.team-other:not(:placeholder-shown)) & input:checked + span {
@@ -571,6 +572,34 @@ a.is-waiting:hover .team-tile {
     background: var(--ui-card);
     box-shadow: none;
     color: var(--oc-gray-7);
+  }
+}
+/* One more tap away, so that the list stays short. */
+.team-medical {
+  flex: 1 1 100%;
+  > summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 5px 10px;
+    border: 1px dashed var(--oc-red-3);
+    border-radius: 12px;
+    color: var(--oc-red-8);
+    font-size: 14px;
+    font-weight: 600;
+    .bi-chevron-down {
+      font-size: 11px;
+      transition: transform 0.15s;
+    }
+  }
+  &[open] > summary .bi-chevron-down {
+    transform: rotate(180deg);
+  }
+  .team-picks {
+    gap: 6px;
+    margin: 6px 0 0;
   }
 }
 .team-other {
@@ -593,6 +622,9 @@ a.is-waiting:hover .team-tile {
   display: flex;
   align-items: center;
   gap: 10px;
+  .form-control {
+    padding-inline: 10px 4px;
+  }
   > .fi {
     flex: none;
     width: 40px;
@@ -668,18 +700,49 @@ a.is-waiting:hover .team-tile {
     position: relative;
     min-width: 0;
   }
+  .outsider-hero-roles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    .history-kicker {
+      border-radius: 13px;
+    }
+  }
   .history-toc {
     margin-top: 12px;
   }
+  /* Nothing is written on the flag. */
+  @media (--laptop-up) {
+    &:has(> .outsider-hero-flag) {
+      padding-right: 300px;
+    }
+  }
+  /* The name goes under the photo: it may be a long one. */
   @media (--phone) {
-    align-items: flex-start;
-    gap: 16px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 14px;
     padding: 20px 18px;
     .outsider-hero-photo {
       width: 84px;
       height: 84px;
       border-width: 3px;
       border-radius: 20px;
+    }
+    > div {
+      display: contents;
+    }
+    h1,
+    p,
+    .history-toc {
+      position: relative;
+      grid-column: 1 / -1;
+    }
+    h1 {
+      font-size: clamp(25px, 7.6vw, 34px);
+    }
+    .outsider-hero-roles {
+      position: relative;
     }
   }
 }
@@ -749,6 +812,7 @@ a.is-waiting:hover .team-tile {
 }
 .contract-paper {
   position: relative;
+  overflow: clip; /* the stamp comes down from big: a phone's page would get wider */
   padding: 36px 26px 16px;
   border-radius: 6px;
   background: var(--oc-white);

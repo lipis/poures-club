@@ -1,4 +1,4 @@
-"""The coaches (teams.py): their days, their record and what the board says. Their
+"""The teams (teams.py): the roles, the days, the record and what the board says. Their
 pages are in app_test.py."""
 
 import os
@@ -14,10 +14,10 @@ os.environ['POURES_TESTING'] = '1'
 MAIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main')
 sys.path.insert(0, MAIN)
 
-import teams  # noqa: E402
 import flags  # noqa: E402
 import i18n  # noqa: E402
 import model  # noqa: E402
+import teams  # noqa: E402
 
 TODAY = date(2026, 12, 27)
 Played = namedtuple('Played', 'date result elo_diff')
@@ -36,16 +36,16 @@ def rows(*pairs):
   return [(one.since, one.until) for one in days(*pairs)]
 
 
-def job(*pairs, sport='tennis', kind='main'):
+def job(*pairs, sport='tennis', role='main'):
   contract_db = model.Contract(
     id='ref',
     user_key=model.User(id=1).key,
     outsider_key=model.User(id=2).key,
     sport=sport,
-    kind=kind,
+    role=role,
     periods=days(*pairs),
   )
-  return teams.Job(contract_db, None)
+  return teams.Job(contract_db, None, model.User(id=2))
 
 
 def played(*matches):
@@ -72,7 +72,7 @@ class DaysTest(unittest.TestCase):
       teams.checked(rows(('12-01', ''), ('2009-05-01', '2012-05-01')), TODAY),
       days(('2009-05-01', '2012-05-01'), ('12-01', '')),
     )
-    # Leaving and coming back on the same day is fine, and so is a coach for one day.
+    # Leaving and coming back on the same day is fine, and so is a single day.
     same_day = rows(('01-01', '05-05'), ('05-05', '05-05'), ('05-05', ''))
     self.assertEqual(len(teams.checked(same_day, TODAY)), 3)
 
@@ -145,10 +145,57 @@ class FlagsTest(unittest.TestCase):
       self.assertFalse(flags.clean(wrong))
 
 
-class WordsTest(unittest.TestCase):
-  def test_every_kind_and_sport_has_its_words(self):
-    for name in [kind.name for kind in teams.KINDS] + list(teams.SPORTS.values()):
-      self.assertIn(name, i18n.EN)
+class RolesTest(unittest.TestCase):
+  def test_every_sport_has_its_roles(self):
+    offered = {}
+    for sport in teams.SPORTS:
+      keys, medical = teams.OFFERED[sport].split(), teams.MEDICAL[sport].split()
+      self.assertEqual(keys[0], 'main')  # the one that is picked before they pick
+      self.assertEqual(len(keys + medical), len(set(keys + medical)))
+      offered[sport] = keys + medical
+    # Each role is somewhere, and nothing else is.
+    self.assertEqual({key for keys in offered.values() for key in keys}, set(teams.ROLE))
+    self.assertEqual(len(teams.ROLE), len(teams.ROLES))
+    self.assertEqual(set(teams.COACHES) - set(teams.ROLE), set())
+
+  def test_every_role_has_its_icon(self):
+    icons = os.path.join(MAIN, '..', 'node_modules', 'bootstrap-icons', 'icons')
+    if not os.path.isdir(icons):
+      self.skipTest('no node_modules')
+    for role in [*teams.ROLES, teams.role_of('ball kid')]:
+      self.assertTrue(os.path.isfile(os.path.join(icons, role.icon + '.svg')), role.icon)
+
+  def test_whatever_they_type(self):
+    self.assertEqual(teams.role_of('Ball kid').name, 'Ball kid')
+    self.assertEqual(teams.role_key('Ball kid'), 'Ball kid')
+    self.assertEqual(teams.role_key('ΓΙΑΤΡΌΣ'), 'doctor')
+
+  def test_every_word_has_its_translation(self):
+    said = [*teams.SPORTS.values(), *teams.TALKS, *teams.WANTED, teams.role_of('Ball kid').duty]
+    for role in teams.ROLES:
+      said += [role.name, role.duty]
+    for text in said:
+      self.assertIn(text, i18n.EN)
+
+  def test_another_line_every_day(self):
+    asked, wanted = (
+      teams.Job(model.Contract(id=ref, sport='tennis', role='main', name=name), None)
+      for ref, name in (('abc', 'Luigi'), ('abd', ''))
+    )
+    self.assertIn(asked.talks, teams.TALKS)
+    self.assertIn(wanted.talks, teams.WANTED)
+    self.assertFalse(asked.is_wanted)
+    self.assertTrue(wanted.is_wanted)
+
+  def test_addresses_as_google_sees_them(self):
+    for one, other in (
+      ('Novak.Dinkel@gmail.com', 'novakdinkel@gmail.com'),
+      ('novak+coach@googlemail.com', 'novak@gmail.com'),
+      (' novak@example.com ', 'NOVAK@example.com'),
+    ):
+      self.assertEqual(teams.plain(one), teams.plain(other))
+    # Elsewhere a dot makes somebody else.
+    self.assertNotEqual(teams.plain('no.vak@example.com'), teams.plain('novak@example.com'))
 
 
 if __name__ == '__main__':

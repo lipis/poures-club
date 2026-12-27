@@ -118,10 +118,21 @@
                   </div>
                   ## The ones of the sport they pick (teams.css), and whatever else they think of.
                   # for key in sports
+                    # set is_medical = again.role in medical[key]|map(attribute='key')
+                    # set is_other = again.role in roles[key]|map(attribute='key')
+                    # set picked = again.role if is_medical or is_other else roles[key][0].key
                     <div class="team-picks team-roles is-{{key}}" role="radiogroup" aria-label="{{_('Ρόλος')}}">
                       # for role in roles[key]
-                        {{pick('role-' ~ key, role.key, _(role.name), role.key == again.role if again.role in roles[key]|map(attribute='key') else loop.first, icon=role.icon)}}
+                        {{pick('role-' ~ key, role.key, _(role.name), role.key == picked, icon=role.icon)}}
                       # endfor
+                      <details class="team-medical" {{'open' if is_medical}}>
+                        <summary><span class="bi bi-hospital" aria-hidden="true"></span> {{_('Ιατρικό επιτελείο')}} <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+                        <div class="team-picks">
+                          # for role in medical[key]
+                            {{pick('role-' ~ key, role.key, _(role.name), role.key == picked, icon=role.icon)}}
+                          # endfor
+                        </div>
+                      </details>
                     </div>
                   # endfor
                   <input class="form-control team-other" type="text" name="other" value="{{again.other or ''}}" maxlength="{{longest}}" placeholder="{{_('Κάτι άλλο; Γράψ’ το')}}" aria-label="{{_('Κάτι άλλο; Γράψ’ το')}}" autocomplete="off">

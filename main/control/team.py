@@ -159,6 +159,10 @@ def by_member(jobs):
   return sorted(found.values(), key=lambda team: (-sum(job.is_on for job in team), -len(team)))
 
 
+def roles_by_sport(offered):
+  return {sport: [teams.ROLE[key] for key in keys.split()] for sport, keys in offered.items()}
+
+
 @app.route('/teams/')
 def team_list():
   now = datetime.utcnow()
@@ -184,9 +188,8 @@ def team_list():
     typed=flask.session.pop(TYPED, None) or {},
     sports=teams.SPORTS,
     sport=(picked or [clubs.TENNIS])[0],
-    roles={
-      sport: [teams.ROLE[key] for key in keys.split()] for sport, keys in teams.OFFERED.items()
-    },
+    roles=roles_by_sport(teams.OFFERED),
+    medical=roles_by_sport(teams.MEDICAL),
     longest=teams.LONGEST,
     flags=flags.choices(),
     home=HOME,
@@ -483,8 +486,8 @@ def admin_cron_teams():
 # The page of somebody in a team
 ###############################################################################
 def roles_of(jobs):
-  """'Agent, Mechanic': what somebody does, each thing once."""
-  return ', '.join(dict.fromkeys(_(job.role.name) for job in jobs))
+  """['Agent', 'Mechanic']: what somebody does, each thing once."""
+  return list(dict.fromkeys(_(job.role.name) for job in jobs))
 
 
 def outsider_page(outsider_db):
@@ -593,7 +596,7 @@ def og_outsider(username):
   card = drawn(
     og_cards.contract_card,
     outsider_db.name,
-    roles_of(jobs) or _('Ομάδες'),
+    ', '.join(roles_of(jobs)) or _('Ομάδες'),
     ', '.join(dict.fromkeys(job.user.nickname for job in jobs)),
     pinned(outsider_db),
     outsider_db.nickname,
