@@ -19,6 +19,7 @@ class TourTest(unittest.TestCase):
   def test_clubs_in_club_order_and_each_opens_with_its_cover(self):
     slides = tour.slides(OPEN)
     stops = list(dict.fromkeys(slide.club for slide in slides if slide.club))
+    self.assertEqual(stops.pop(), tour.SUMMITS)  # after the clubs, no cover
     self.assertEqual(stops, [key for key in clubs.KEYS if key in OPEN])
     for key in stops:
       self.assertEqual(next(s for s in slides if s.club == key).art, 'cover')
@@ -50,6 +51,12 @@ class TourTest(unittest.TestCase):
         for text in (slide.title, slide.text):
           if any('α' <= letter <= 'ω' for letter in text):
             self.assertTrue(text in i18n.EN, text)
+
+  def test_the_summits_on_the_map_are_made_up(self):
+    pins = [pin['name'] for pin in tour.SUMMIT_MAP['pins']]
+    far = [spot.name for spot in tour.SUMMIT_MAP['far']]
+    self.assertEqual(sorted(pins + far), sorted(spot.name for spot in tour.SPOTS))
+    self.assertEqual(far, ['Tokyo'])
 
   def test_every_scene_has_its_picture(self):
     # Tennis has a drawing of its own and Agents moving code.

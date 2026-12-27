@@ -1,6 +1,8 @@
 """The tour of the clubs (/tour/, issue 238): story slides, a few for every
 club that is open, as if whoever is looking were its member. Founders get
-their own version, with where it all started and what a founder has.
+their own version, with where it all started and what a founder has. After the
+clubs come the summits: they aren't a club and only whoever has been to one
+sees the real ones, so everything in their slides is made up.
 
 Plain module: no App Engine imports. The words are here and the pictures in
 templates/tour.html: a slide's `art` names the block that draws it. Greek
@@ -11,6 +13,7 @@ import collections
 import datetime
 
 import clubs
+import summits
 
 # Admin > Members marks who saw the tour until this day (Lipis, 2026-12-22).
 MARK_UNTIL = datetime.date(2026, 12, 31)
@@ -151,6 +154,40 @@ STOPS = {
   ],
 }
 
+# The summits, with nothing real in them (Lipis, 2026-12-27: everyone who takes
+# the tour hears about them). The key is no club's: they have their own line.
+SUMMITS = 'summits'
+SUMMIT_SLIDES = [
+  _slide(SUMMITS, *slide)
+  for slide in [
+    (
+      'map',
+      'Κάθε summit στον χάρτη',
+      'Summit λέμε κάθε φορά που η παρέα φεύγει για κάπου. Τα βλέπουν μόνο όσοι έχουν πάει έστω σε ένα.',
+    ),
+    (
+      'trip',
+      'Μια σελίδα για το καθένα',
+      'Ποιοι ήταν εκεί και οι φωτογραφίες όλων μαζί, μέρα με τη μέρα.',
+    ),
+    (
+      'film',
+      'Και στο τέλος γίνεται ταινία',
+      'Πατάς ένα κουμπί και παίζουν όλες οι φωτογραφίες, με τίτλους τέλους για όσους ήταν εκεί.',
+    ),
+  ]
+]
+Spot = collections.namedtuple('Spot', 'name lat lon')
+SPOTS = [
+  Spot('Verbier', 46.096, 7.228),
+  Spot('Porto', 41.158, -8.629),
+  Spot('Malta', 35.899, 14.514),
+  Spot('Stockholm', 59.329, 18.069),
+  Spot('Rome', 41.893, 12.483),
+  Spot('Tokyo', 35.677, 139.650),
+]
+SUMMIT_MAP = summits.chart(SPOTS, [spot.name for spot in SPOTS])
+
 
 def slides(open_keys, founder=False, new=False):
   """The slides in club order, for the clubs in open_keys that have a stop.
@@ -159,4 +196,5 @@ def slides(open_keys, founder=False, new=False):
   for key in clubs.KEYS:
     if key in open_keys:
       found += [_slide(key, art, title, text) for art, title, text in STOPS.get(key, [])]
+  found += SUMMIT_SLIDES
   return found + ([PERKS, END_FOUNDER] if founder else [END])
