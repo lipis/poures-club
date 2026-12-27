@@ -26,7 +26,7 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Player | a member of the Tennis club | log matches, challenge, enter Slams |
 | Captain | one per club | run that club: its members, its events, a message to everybody |
 | Founder | was there at the start | whatever a captain can, in every club |
-| Admin | runs the site | everything |
+| Admin | runs the site: always two of them, never more than three | everything |
 
 Sign-in is with Google only. Joining a club is one tap on its page. Tennis is
 the exception: its captain, a founder or an admin puts you on the ranking. Whoever leaves
