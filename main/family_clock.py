@@ -95,6 +95,11 @@ NUMBERS = {
 }
 
 
+def is_round(age):
+  """Every tenth birthday, and the one that makes a grown-up."""
+  return age % 10 == 0 or age == GROWN
+
+
 class Mark(namedtuple('Mark', 'at number unit')):
   """A moment a life comes to."""
 
@@ -126,10 +131,9 @@ class Mark(namedtuple('Mark', 'at number unit')):
 
   @property
   def is_big(self):
-    """A one with zeros behind it, and of the birthdays every tenth and the one
-    that makes a grown-up."""
+    """A one with zeros behind it, and the round birthdays."""
     if self.unit == 'years':
-      return self.number % 10 == 0 or self.number == GROWN
+      return is_round(self.number)
     return not self.is_day and self.number in POWERS
 
   @property

@@ -20,8 +20,9 @@ The page is a house to go down through the years: everyone is at the one they
 were born in, each generation on its own floor. What everyone is to everyone
 else is worked out in kin.py, and everyone sees the family from their own side.
 What is coming to each of them is in family_clock.py. Under the house are the
-photos in one stream, year by year. The keeper adds them, and whoever the keeper
-lets (adds_photos()): of those they added they fix the year and take them out.
+photos in one stream, year by year, with the days worth remembering in each
+(family_years.py). The keeper adds them, and whoever the keeper lets (adds_photos()):
+of those they added they fix the year and take them out.
 
 Until somebody is 16 the keeper does everything for them, in the clubs too, if
 they are in any: they look around and change nothing (looked_after()).
@@ -31,7 +32,6 @@ The pages are in control/family.py.
 
 from datetime import date
 from datetime import datetime
-from datetime import timedelta
 import hashlib
 import hmac
 import re
@@ -200,19 +200,6 @@ def uncles(people, lives):
     for person in people
     if person.id in lives and lives[person.id].toy
   }
-
-
-def years(photo_dbs, now):
-  """[(year, photos)], the latest first; those nobody knows the year of are
-  last, under None. A camera with its clock in the future doesn't know."""
-  found = {}
-  for db in photo_dbs:
-    known = db.taken and db.taken <= now + timedelta(days=1)
-    found.setdefault(db.taken.year if known else None, []).append(db)
-  for dbs in found.values():
-    # Of one with only its year nobody knows the day: after the rest of it.
-    dbs.sort(key=lambda db: (not db.year_only, db.taken or db.created), reverse=True)
-  return sorted(found.items(), key=lambda row: row[0] or 0, reverse=True)
 
 
 def taken(people, username, but=None):

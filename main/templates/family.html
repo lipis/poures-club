@@ -147,10 +147,11 @@
   </div>
 
   # if years or adds_photos
+    # set shots = years|sum(start=[], attribute='photos')
     <section class="family-photos summits" id="photos">
       <div class="family-photos-head">
         <h2>{{_('Τα χρόνια μας')}}</h2>
-        # if years|sum(start=[], attribute=1)|length > 1
+        # if shots|length > 1
           <button type="button" class="btn btn-default" data-summit-play><span class="bi bi-play-fill"></span> {{_('Παίξε την ταινία')}}</button>
         # endif
       </div>
@@ -158,8 +159,8 @@
       # if years
         # if years|length > 2
           <nav class="family-years" aria-label="{{_('Τα χρόνια μας')}}">
-            # for year, photos in years
-              <a href="#y{{year or 0}}" hx-boost="false">{{year or '?'}}</a>
+            # for one in years
+              <a href="#y{{one.year or 0}}" hx-boost="false">{{one.year or '?'}}</a>
             # endfor
           </nav>
         # endif
@@ -169,16 +170,30 @@
             {{tap.csrf_token}}
             <label class="family-fix"><input type="checkbox" autocomplete="off"> {{_('Διόρθωσε χρονιές')}}</label>
           # endif
-          # for year, photos in years
-            <div class="family-year {{'is-unknown' if not year}}" id="y{{year or 0}}">
-              <h3>{{year or _('Ποια χρονιά;')}}</h3>
+          # for one in years
+            # set year = one.year
+            <div class="family-year {{'is-unknown' if not year}} {{'is-short' if not one.photos}}" id="y{{year or 0}}">
+              <div class="family-year-head">
+                <h3>{{year or _('Ποια χρονιά;')}}</h3>
+                # for birthday in one.round
+                  <span class="family-round">{{birthday.text}}</span>
+                # endfor
+              </div>
               <div class="summit-photos">
-                # for db in photos
+                # for birth in one.births
+                  {{fam.birth(birth, seen[birth.person.id])}}
+                # endfor
+                # for photo in one.photos
+                  # set db = photo.db
                   # set when = (year if db.year_only else db.taken|date_text) if year else ''
+                  # set whose = photo.birthdays|map(attribute='text')|join(' · ')
                   # set own = db.key.id() in may_change
-                  <div class="family-photo">
-                    <a class="summit-photo {{'is-others' if not own}}" href="{{url_for('family_photo', photo_id=db.key.id(), size='full')}}" hx-boost="false" target="_blank" data-summit-photo="{{when}}"{% if year %} data-card="{{year}}"{% endif %}>
+                  <div class="family-photo {{'is-party' if photo.is_first}}">
+                    <a class="summit-photo {{'is-others' if not own}}" href="{{url_for('family_photo', photo_id=db.key.id(), size='full')}}" hx-boost="false" target="_blank" data-summit-photo="{{when}}{{' · ' ~ whose if whose}}"{% if year %} data-card="{{year}}" data-card-small="{{one.text}}"{% endif %}>
                       <img src="{{url_for('family_photo', photo_id=db.key.id(), size='thumb')}}" alt="{{when or _('Φωτογραφίες')}}" loading="lazy">
+                      # if photo.is_first
+                        <b class="family-cake">{{whose}}</b>
+                      # endif
                     </a>
                     # if own
                       <input class="form-control" type="number" inputmode="numeric" name="year-{{db.key.id()}}" min="1850" max="{{today.year}}" value="{{year or ''}}" placeholder="{{_('Χρονιά')}}" aria-label="{{_('Χρονιά')}}">
@@ -192,7 +207,9 @@
             <button class="btn btn-primary family-save btn-loading">{{_('Αποθήκευση')}}</button>
           # endif
         </{{'form' if may_change else 'div'}}>
+      # endif
 
+      # if shots
         ## The big photos and the film are those of the summits (site/summit-film.ts).
         <dialog class="summit-viewer" data-summit-viewer aria-label="{{_('Φωτογραφίες')}}">
           <div class="summit-shot" hidden><img class="summit-shot-back" alt=""><img alt=""></div>
@@ -228,11 +245,11 @@
             <button type="button" data-viewer="speed" title="{{_('Ταχύτητα')}}" aria-label="{{_('Ταχύτητα')}}">1×</button>
           </div>
         </dialog>
-      # else
+      # elif adds_photos
         <p class="muted">{{_('Διάλεξε όσες θέλεις μαζί: κάθε μία πάει μόνη της στη χρονιά της.')}}</p>
       # endif
       # if adds_photos
-        {{google.button('family', _('Πρόσθεσε κι άλλες φωτογραφίες') if years else _('Πρόσθεσε από το Google Photos'))}}
+        {{google.button('family', _('Πρόσθεσε κι άλλες φωτογραφίες') if shots else _('Πρόσθεσε από το Google Photos'))}}
       # endif
     </section>
   # endif
