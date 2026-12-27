@@ -12,11 +12,13 @@ from google.appengine.ext import ndb
 import wtforms
 
 import auth
+import avatars
 import family
 import family_clock
 import kin
 from i18n import gettext as _
 import model
+import og_cards
 import panta_rhei
 import photo
 import slam_store
@@ -26,6 +28,9 @@ import util
 from main import app
 from main import once
 from .google_photos import Place
+from .og import brand
+from .og import drawn
+from .og import jpg
 
 
 ###############################################################################
@@ -303,6 +308,15 @@ def back():
   return flask.redirect(flask.url_for('family'))
 
 
+def at_home():
+  """(everybody, who of them is looking). Before anybody is added the keeper is in
+  it alone."""
+  people, me = family.everyone(), family_person()
+  if not any(person.is_keeper for person in people):
+    people.append(me)
+  return people, next(person for person in people if person.id == me.id)
+
+
 ###############################################################################
 # The page
 ###############################################################################
@@ -316,10 +330,7 @@ def private(template, **values):
 
 
 def page(form=None, link=None):
-  people = family.everyone()
-  me = family_person()
-  if me.is_keeper and not any(person.is_keeper for person in people):
-    people.append(me)
+  people, me = at_home()
   if me.is_keeper:
     form = form or PersonForm(people, formdata=None)
     link = link or LinkForm(formdata=None)
@@ -331,6 +342,7 @@ def page(form=None, link=None):
   return private(
     'family.html',
     title='Η οικογένεια',
+    og_image=flask.url_for('og_family'),
     floors=family_clock.floors(family.generations(people), lives),
     timeline=family_clock.timeline(people, lives),
     lives=lives,
@@ -353,6 +365,29 @@ def page(form=None, link=None):
 @family_only
 def family_view():
   return page()
+
+
+@app.route('/family/link.jpg')
+@family_only
+def og_family():
+  """The house with all of them in it. Nobody else gets it, as with the page."""
+  people, _me = at_home()
+  inside = avatars.many([one.user_db for one in people if one.user_db])
+  outside = avatars.at([one.picture for one in people if not one.user_db and one.picture])
+  face = lambda one: (
+    inside.get(one.user_db.key.id()) if one.user_db else outside.get(one.picture),
+    one.nickname,
+  )
+  floors = [
+    (family_clock.LOOKS[row[0].relation.row], [face(one) for one in row])
+    for row in family.generations(people)
+  ]
+  line = 'Μόνο όσοι είναι εδώ βλέπουν αυτή τη σελίδα.'
+  response = jpg(
+    drawn(og_cards.family_card, 'Η οικογένεια', line, floors, brand()), 0, private=True
+  )
+  response.headers['Cache-Control'] = 'private, no-store'
+  return response
 
 
 @app.route('/family/@<username>/')

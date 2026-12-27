@@ -344,8 +344,8 @@ def initials(name):
   if not parts:
     return '?'
   if len(parts) == 1:
-    return parts[0][:2].upper()
-  return (parts[0][0] + parts[-1][0]).upper()
+    return _caps(parts[0][:2])
+  return _caps(parts[0][0] + parts[-1][0])
 
 
 def _rounded_mask(size, radius):
@@ -450,6 +450,13 @@ def _header(img, draw, brand, kicker='', palette=COURT, icons=None):
 def _png(img):
   out = io.BytesIO()
   img.convert('RGB').save(out, 'PNG', optimize=True)
+  return out.getvalue()
+
+
+def jpeg(img):
+  """For the ones with photos: a quarter of the size of a PNG, and quicker to make."""
+  out = io.BytesIO()
+  img.convert('RGB').save(out, 'JPEG', quality=88, subsampling=0)
   return out.getvalue()
 
 
@@ -705,6 +712,17 @@ def _bet_figure(name, width):
   return img.resize((width, round(img.height * width / img.width)), Image.LANCZOS)
 
 
+def garland(draw, width):
+  """A string of lights along the top of a picture that is drawn twice as big."""
+  hang = lambda x: 12 + 44 * math.sin(math.pi * (x % 400) / 400)
+  draw.line([(x, hang(x)) for x in range(0, width + 1, 8)], fill=(43, 138, 62), width=5)
+  for n, x in enumerate(range(40, width, 80)):
+    y = hang(x)
+    draw.rounded_rectangle([x - 7, y - 2, x + 7, y + 12], radius=3, fill=(43, 138, 62))
+    bulb = BET_BULBS[n % len(BET_BULBS)]
+    draw.rounded_rectangle([x - 12, y + 10, x + 12, y + 44], radius=11, fill=bulb)
+
+
 @functools.cache
 def _bet_scene(christmas):
   """The night behind the bet: the red of the dawn behind the mountain, and in the
@@ -739,13 +757,7 @@ def _bet_scene(christmas):
     light = flakes.randrange(90, 230)
     shade = tuple(round(c + (255 - c) * light / 255) for c in img.getpixel((x, y)))
     draw.rounded_rectangle([x, y, x + wide, y + wide], radius=wide // 3, fill=shade)
-  hang = lambda x: 12 + 44 * math.sin(math.pi * (x % 400) / 400)
-  draw.line([(x, hang(x)) for x in range(0, size[0] + 1, 8)], fill=(43, 138, 62), width=5)
-  for n, x in enumerate(range(40, size[0], 80)):
-    y = hang(x)
-    draw.rounded_rectangle([x - 7, y - 2, x + 7, y + 12], radius=3, fill=(43, 138, 62))
-    bulb = BET_BULBS[n % len(BET_BULBS)]
-    draw.rounded_rectangle([x - 12, y + 10, x + 12, y + 44], radius=11, fill=bulb)
+  garland(draw, size[0])
   return img.resize((WIDTH, HEIGHT), Image.LANCZOS).convert('RGBA')
 
 
@@ -911,6 +923,13 @@ LEGEND_LOOKS = {
   'felt': (27, 93, 77),
 }
 SHOUT = (255, 224, 102)  # oc-yellow-3
+# The part of each photo that goes on the card of the three: left, top and width, so that
+# their heads are as big and as high.
+BIG3_PARTS = {
+  'nole': (0.235, 0.045, 0.4),
+  'rafa': (0.337, 0.098, 0.526),
+  'roger': (0.23, 0.185, 0.58),
+}
 
 
 @functools.cache
@@ -947,7 +966,7 @@ def legend_card(key, name, shout, look, brand='Poures Club'):
   draw.text((PAD, 250), text, font=font, fill=WHITE, anchor='lm')
   text, font = _fit(draw, shout, 'bold', 150, WIDTH - HEIGHT + 60)
   draw.text((PAD, 420), text, font=font, fill=SHOUT, anchor='lm')
-  return _png(img)
+  return jpeg(img)
 
 
 def crossover_card(sides, brand='Poures Club'):
@@ -975,30 +994,36 @@ def crossover_card(sides, brand='Poures Club'):
   box = [half - 52, 330 - 52, half + 52, 330 + 52]
   draw.rounded_rectangle(box, radius=26, fill=SHOUT)
   draw.text((half, 326), '×', font=_font('bold', 92), fill=TEXT, anchor='mm')
-  return _png(img)
+  return jpeg(img)
 
 
 def big3_card(rows, brand='Poures Club'):
-  """The share image of /big3/: the wins and losses of the three.
+  """The share image of /big3/: a third of it each, with their wins and losses.
 
   rows: list of (key, name, wins, losses).
   """
-  img = Image.new('RGBA', (WIDTH, HEIGHT), LEGEND_LOOKS['big3'] + (255,))
+  img = Image.new('RGBA', (WIDTH, HEIGHT))
+  wide, top = WIDTH // 3, 70
+  size = wide, HEIGHT - top
+  # Out of their own colour, which has the name of the club on top and theirs at the bottom.
+  fade = Image.linear_gradient('L').resize(size)
+  fade = fade.point(lambda v: max(0, min(255, v * 7, round((215 - v) * 3))))
+  for index, (key, _, _, _) in enumerate(rows):
+    look = {'rafa': 'clay', 'roger': 'grass', 'nole': 'hard'}[key]
+    img.paste(LEGEND_LOOKS[look], (index * wide, 0, (index + 1) * wide, HEIGHT))
+    photo = Image.open(os.path.join(ASSETS, 'legends', key + '.jpg')).convert('RGB')
+    x, y, part = (value * photo.width for value in BIG3_PARTS[key])
+    box = x, y, x + part, y + part * size[1] / size[0]
+    photo = photo.resize(size, Image.LANCZOS, box=box)
+    photo.putalpha(fade)
+    img.alpha_composite(photo, (index * wide, top))
   draw = ImageDraw.Draw(img)
   _header(img, draw, brand)
-  draw.text((PAD, 205), 'Big 3', font=_font('bold', 110), fill=SHOUT, anchor='lm')
-  gap = 24
-  wide = (WIDTH - PAD * 2 - gap * 2) // 3
-  for index, (key, name, wins, losses) in enumerate(rows):
-    left = PAD + index * (wide + gap)
-    look = {'rafa': 'clay', 'roger': 'grass', 'nole': 'hard'}[key]
-    draw.rounded_rectangle([left, 310, left + wide, 570], radius=28, fill=LEGEND_LOOKS[look])
-    center = left + wide // 2
-    draw.text((center, 370), name, font=_font('bold', 48), fill=WHITE, anchor='mm')
-    draw.text(
-      (center, 480), '%d-%d' % (wins, losses), font=_font('bold', 96), fill=SHOUT, anchor='mm'
-    )
-  return _png(img)
+  for index, (_, name, wins, losses) in enumerate(rows):
+    middle = index * wide + wide // 2
+    draw.text((middle, 474), name, WHITE, _font('bold', 46), 'mm')
+    draw.text((middle, 556), '%d-%d' % (wins, losses), SHOUT, _font('bold', 92), 'mm')
+  return jpeg(img)
 
 
 # The card of every route: my-runs.css has the same colours for the map on the
@@ -1009,11 +1034,12 @@ ASH = (206, 212, 218)  # oc-gray-4
 ROUTES = 440, 24, 736, 582  # left, top, width, height: where the box of the map goes
 
 
-def routes_light(layers, box, size=(WIDTH, HEIGHT), place=ROUTES):
+def routes_light(layers, box, size=(WIDTH, HEIGHT), place=ROUTES, pen=2):
   """The routes of routes_card() as light on black, in a picture of that size with
-  the box in that place of it (left, top, width, height)."""
+  the box in that place of it (left, top, width, height). pen: how wide a line is."""
   # Drawn at twice the size, for smooth lines.
-  sharp, pen = 2, 4
+  sharp = 2
+  pen *= sharp
   size = size[0] * sharp, size[1] * sharp
   south, west, north, east = box
   left, top, wide, tall = (value * sharp for value in place)
@@ -1048,6 +1074,20 @@ def routes_light(layers, box, size=(WIDTH, HEIGHT), place=ROUTES):
   return Image.merge('RGB', [channel.reduce(sharp) for channel in light])
 
 
+def routes_apart(layers):
+  """As routes_light(), with each layer on a map of its own, one under the other: these
+  are routes of different places."""
+  light, top = Image.new('RGB', (WIDTH, HEIGHT)), 36
+  tall = (HEIGHT - 2 * top) // len(layers)
+  for index, (routes, colour, strength) in enumerate(layers):
+    lats, lons = zip(*(spot for route in routes for spot in route))
+    box = min(lats), min(lons), max(lats), max(lons)
+    place = 690, top + tall * index + 16, WIDTH - 690 - 50, tall - 32
+    line = routes_light([(routes, colour, strength)], box, place=place, pen=4)
+    light = ImageChops.add(light, line)
+  return light
+
+
 def shine(img, light):
   """The light on top of a picture, with a halo around it."""
   halo = light.filter(ImageFilter.GaussianBlur(7)).point([round(v * 0.55) for v in range(256)] * 3)
@@ -1075,7 +1115,8 @@ def routes_card(
   A route is a list of (lat, lon), and the routes may come from a generator, as
   there can be a lot of them. Strength is how much of its colour one line has,
   0 to 1: where many of them pass they pile up and burn brighter. box: the
-  (south, west, north, east) that has to be in sight.
+  (south, west, north, east) that has to be in sight, or None: then each layer has a
+  map of its own.
   big and unit: the number of it all. line: a few words under it.
   ground: the colour behind the map. crowded: so many of them are behind the words
   that they have to step back more.
@@ -1087,7 +1128,7 @@ def routes_card(
   img = Image.composite(
     Image.new('RGB', glow.size, NIGHT), Image.new('RGB', glow.size, ground), glow
   )
-  light = routes_light(layers, box)
+  light = routes_light(layers, box) if box else routes_apart(layers)
   # They step back behind the words.
   fade = Image.linear_gradient('L').rotate(90).resize(light.size)
   steps = (25 + 230 * (at / 160) ** 2 if crowded else 60 + at * 1.5 for at in range(256))

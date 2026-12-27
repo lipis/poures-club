@@ -211,6 +211,7 @@ def summit_vote():
     'summit_vote.html',
     html_class='summits-page',
     title='Next summit',
+    og_image=flask.url_for('og_vote'),
     vote=vote,
     casinos=summit_cities.CASINOS,
     others=summit_cities.middle_first(others, vote['homes']),

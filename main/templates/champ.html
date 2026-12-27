@@ -12,7 +12,7 @@
 
 # macro picture(name, alt='', lazy=true)
   # set one = file.pictures[name]
-  <img src="{{url_for('champ_picture', name=name, version=one.version)}}" alt="{{alt}}" width="{{one.width}}" height="{{one.height}}" {{'loading="lazy"'|safe if lazy}}>
+  <img src="{{picture_url(file, name)}}" alt="{{alt}}" width="{{one.width}}" height="{{one.height}}" {{'loading="lazy"'|safe if lazy}}>
 # endmacro
 
 ## Theirs is the one of the photo, everybody else's the one of their profile.

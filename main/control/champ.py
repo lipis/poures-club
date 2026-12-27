@@ -15,6 +15,7 @@ import flask_wtf
 from google.appengine.ext import ndb
 from PIL import Image
 
+import avatars
 import bets
 import champ
 import config
@@ -23,6 +24,7 @@ import former
 import i18n
 import match_cache
 import model
+import og_cards
 import photo
 import slam_store
 
@@ -30,6 +32,9 @@ from i18n import gettext as _
 
 from main import app
 from .history import viewer
+from .og import brand
+from .og import drawn
+from .og import jpg
 from .road import hidden
 from .secret_page import is_open
 from .secret_page import may_open
@@ -93,6 +98,19 @@ def pictures_in(data):
     except (LookupError, TypeError) as error:
       raise ValueError('No picture: %s' % name) from error
   return found
+
+
+def picture_url(file, name):
+  """The address of a picture of the file, with what it is at its end: the tags of a
+  shared link go by that."""
+  version = file['pictures'][name]['version']
+  return flask.url_for('champ_picture', name=name, version=version, kind=champ.PICTURES[name])
+
+
+def champ_share():
+  """The picture of a link to the page: the one of its file, or og_champ() without it."""
+  file = saved()
+  return picture_url(file, 'share') if file else flask.url_for('og_champ')
 
 
 @ndb.transactional(xg=True)
@@ -240,25 +258,21 @@ def champ_page():
   if not page:
     flask.abort(404)
   words = file['words'][i18n.get_lang()] if file else None
-  link = {}
-  if file:
-    version = file['pictures']['share']['version']
-    link = {
-      'og_image': flask.url_for('champ_picture', name='share', version=version),
-      'og_image_alt': champ_db.name,
-    }
   plays = bool(me and me.key != champ_db.key and bets.can_take_part(me))
+  days = i18n.format_number(page['days'])
   return hidden(
     flask.render_template(
       'champ.html',
       html_class='champ-page',
       title=page_title('champ'),
-      share_title=_('{name}: {n} μέρες στο No. 1', name=champ_db.name, n=page['days']),
+      share_title=_('{name}: {n} μέρες στο No. 1', name=champ_db.name, n=days),
       description=_('Για να γίνεις πρωταθλητής, πρέπει να κερδίσεις τον πρωταθλητή.'),
-      **link,
+      og_image=champ_share(),
+      og_image_alt=champ_db.name,
       champ=champ,
       champ_db=champ_db,
       match_url=match_url,
+      picture_url=picture_url,
       page=page,
       file=file,
       taken=datetime.fromisoformat(file['at']) if file else None,
@@ -271,12 +285,26 @@ def champ_page():
   )
 
 
-@app.route('/@champ/<any(%s):name>-<version>' % ', '.join(champ.PICTURES))
-def champ_picture(name, version):
-  picture_db = model.RunPicture.get_by_id(PICTURE % name)
-  if not picture_db or picture_db.version != version:
+@app.route('/@champ/link.jpg')
+def og_champ():
+  """The picture of a link to the page, until it has the one of its file."""
+  champ_db = champ_or_404()
+  page = page_data(champ_db, None)
+  if not page:
     flask.abort(404)
-  response = hidden(flask.Response(picture_db.data, mimetype=TYPES[champ.PICTURES[name]]))
+  days = i18n.format_number(page['days'])
+  line = 'μέρα στην κορυφή' if page['days'] == 1 else 'μέρες στην κορυφή'
+  photo = avatars.one(champ_db)
+  card = drawn(og_cards.champ_card, champ_db.name, 'No. 1', days, line, photo, brand())
+  return jpg(card, 3600, private=True)
+
+
+@app.route('/@champ/<any(%s):name>-<version>.<kind>' % ', '.join(champ.PICTURES))
+def champ_picture(name, version, kind):
+  picture_db = model.RunPicture.get_by_id(PICTURE % name)
+  if not picture_db or picture_db.version != version or kind != champ.PICTURES[name]:
+    flask.abort(404)
+  response = hidden(flask.Response(picture_db.data, mimetype=TYPES[kind]))
   # Every picture has its own address, and a drawing is only ever a picture.
   response.headers['Cache-Control'] = 'private, max-age=31536000, immutable'
   response.headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'"

@@ -50,6 +50,20 @@ def fetch(url):
   return b''
 
 
+def at(urls):
+  """{url: JPEG bytes} of pictures on other sites, b'' for the ones there is none of."""
+  if not urls:
+    return {}
+  cached = memcache.get_multi([_cache_key(url) for url in urls])
+  missing = sorted({url for url in urls if _cache_key(url) not in cached})
+  if missing:
+    with concurrent.futures.ThreadPoolExecutor(WORKERS) as pool:
+      for url, data in zip(missing, pool.map(fetch, missing)):
+        cached[_cache_key(url)] = data
+        memcache.set(_cache_key(url), data, time=KEEP if data else KEEP_MISSING)
+  return {url: cached[_cache_key(url)] for url in urls}
+
+
 def many(user_dbs):
   """{user id: JPEG bytes} for the members whose picture could be found."""
   user_dbs = [db for db in user_dbs if db and db.key]
@@ -57,19 +71,8 @@ def many(user_dbs):
   found = {db.key.id(): db.data for db in ndb.get_multi(uploaded) if db}
 
   urls = {db.key.id(): _remote_url(db) for db in user_dbs if db.key.id() not in found}
-  urls = {user_id: url for user_id, url in urls.items() if url}
-  if not urls:
-    return found
-  cached = memcache.get_multi([_cache_key(url) for url in urls.values()])
-  missing = sorted(set(url for url in urls.values() if _cache_key(url) not in cached))
-  if missing:
-    with concurrent.futures.ThreadPoolExecutor(WORKERS) as pool:
-      for url, data in zip(missing, pool.map(fetch, missing)):
-        cached[_cache_key(url)] = data
-        memcache.set(_cache_key(url), data, time=KEEP if data else KEEP_MISSING)
-  for user_id, url in urls.items():
-    if cached[_cache_key(url)]:
-      found[user_id] = cached[_cache_key(url)]
+  pictures = at([url for url in urls.values() if url])
+  found.update((user_id, pictures[url]) for user_id, url in urls.items() if pictures.get(url))
   return found
 
 

@@ -22,7 +22,8 @@ import slam_store
 from main import app
 from .google_photos import Place
 from .history import viewer
-from .og import png
+from .og import drawn
+from .og import jpg
 
 # The page with a member next to him (model.LegendPhoto).
 WITH_US = 'gus'
@@ -132,11 +133,15 @@ class WithGus(Place, name='gus'):
     ).put()
 
 
+# The .png ones are the addresses they had until December 2026: links in the chats still
+# ask for them.
 @app.route('/og/legend/<any(rafa, roger, nole, fedal, magnus, kasparov, gus):key>.png')
+@app.route('/og/legend/<any(rafa, roger, nole, fedal, magnus, kasparov, gus):key>.jpg')
 def og_legend(key):
   one = legends.ALL[key]
   shout = one.shout or '%d-%d' % legends.FEDAL_SCORE
-  return png(og_image.legend_card(key, one.name, shout, one.look, config.BRAND_NAME), 86400)
+  card = drawn(og_image.legend_card, key, one.name, shout, one.look, config.BRAND_NAME)
+  return jpg(card, 86400)
 
 
 def our_big2():
@@ -182,10 +187,11 @@ def legend_crossover():
 
 
 @app.route('/og/legend/crossover.png')
+@app.route('/og/legend/crossover.jpg')
 def og_crossover():
   # Garry's is his page's photo, only his side of it.
   names = [('magnus.jpg', 'night', 'Magnus'), ('garry.jpg', 'red', 'Garry')]
-  return png(og_image.crossover_card(names, config.BRAND_NAME), 86400)
+  return jpg(drawn(og_image.crossover_card, names, config.BRAND_NAME), 86400)
 
 
 @app.route('/big3/')
@@ -212,6 +218,7 @@ def legend_big_3():
 
 
 @app.route('/og/legend/big3.png')
+@app.route('/og/legend/big3.jpg')
 def og_big3():
   rows = [(row['key'], big3.NAMES[row['key']], row['wins'], row['losses']) for row in big3.table()]
-  return png(og_image.big3_card(rows, config.BRAND_NAME), 86400)
+  return jpg(drawn(og_image.big3_card, rows, config.BRAND_NAME), 86400)

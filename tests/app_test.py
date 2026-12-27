@@ -2151,6 +2151,31 @@ class AppTest(unittest.TestCase):
       'Sitemap: http://localhost/sitemap.xml', self.client.get('/robots.txt').get_data(as_text=True)
     )
 
+  def test_a_picture_is_drawn_once(self):
+    from unittest import mock
+
+    import og_cards
+
+    draw = mock.patch.object(
+      og_cards, 'teapot_card', autospec=True, side_effect=og_cards.teapot_card
+    )
+    with draw as card:
+      first = self.client.get('/og/teapot.jpg')
+      self.assertEqual(self.client.get('/og/teapot.jpg').data, first.data)
+      self.assertEqual(card.call_count, 1)
+      # Another one, as soon as there is something else on it.
+      with mock.patch.object(self.config, 'BRAND_NAME', 'Another Club'):
+        self.assertNotEqual(self.client.get('/og/teapot.jpg').data, first.data)
+      # And for each version of the site, that may draw it in another way.
+      with mock.patch.object(self.config, 'CURRENT_VERSION_ID', 'next'):
+        self.client.get('/og/teapot.jpg')
+      self.assertEqual(card.call_count, 3)
+    self.assertEqual(first.mimetype, 'image/jpeg')
+    self.assertIn('public', first.headers['Cache-Control'])
+    page = self.client.get('/privacy/').get_data(as_text=True)
+    self.assertIn('og:image" content="http://localhost/og/privacy.jpg"', page)
+    self.assertIn('og:image:type" content="image/jpeg"', page)
+
   def test_club_share_images_and_titles(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     self.run_tasks()
@@ -2709,7 +2734,7 @@ class AppTest(unittest.TestCase):
         self.assertEqual(response.headers['X-Robots-Tag'], 'noindex, nofollow')
         page = response.get_data(as_text=True)
         self.assertIn('content="noindex, nofollow"', page)
-        self.assertIn('/og/legend/%s.png' % key, page)
+        self.assertIn('/og/legend/%s.jpg' % key, page)
         self.assertTrue(one.photos)
         for photo in one.photos:  # their licences ask for it
           self.assertIn(photo.author, page)
@@ -2732,7 +2757,13 @@ class AppTest(unittest.TestCase):
     self.assertTrue(self.client.get('/novak/').headers['Location'].endswith('/nole/'))
     self.assertTrue(self.client.get('/hansen/').headers['Location'].endswith('/gus/'))
     for key in legends.ALL:
-      self.assertEqual(self.client.get('/og/legend/%s.png' % key).mimetype, 'image/png')
+      self.assert_old_picture('/og/legend/%s' % key)
+
+  def assert_old_picture(self, address):
+    """It is a photo now, and the links that are already in a chat find it too."""
+    shown = self.client.get(address + '.jpg')
+    self.assertEqual(shown.mimetype, 'image/jpeg')
+    self.assertEqual(self.client.get(address + '.png').data, shown.data)
 
   def test_legend_games(self):
     import legends
@@ -2879,7 +2910,7 @@ class AppTest(unittest.TestCase):
       self.assertNotIn('href="/', main)  # no way out either
       if lang == 'en':
         self.assertNotRegex(main, '[α-ωά-ώ]')
-    self.assertEqual(self.client.get('/og/legend/crossover.png').mimetype, 'image/png')
+    self.assert_old_picture('/og/legend/crossover')
     for path in ('/magnus/', '/kasparov/', '/tour/'):
       self.assertNotIn('href="/crossover/', self.client.get(path).get_data(as_text=True))
 
@@ -2902,10 +2933,9 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/admin/hidden/').get_data(as_text=True)
     for key in (*legends.ALL, 'crossover', 'big3'):
       self.assertIn('href="/%s/"' % key, page)
-      self.assertIn('/og/legend/%s.png' % key, page)
+      self.assertIn('/og/legend/%s.jpg' % key, page)
     self.assertIn('href="/42195/"', page)
     self.assertIn('/og/42195.png', page)
-    # These have no share image.
     for path in ('/418/', '/potato/', '/privacy/', '/summits/'):
       self.assertIn('href="%s"' % path, page)
     self.assertIn('Also from the easter egg word big3<', page)
@@ -2982,6 +3012,71 @@ class AppTest(unittest.TestCase):
     self.admin.founder = True
     self.admin.put()
     self.assertIn('/summits/vote/', self.hidden_links('/admin/'))
+
+  def hidden_pictures(self):
+    """{the address of a page: the one of its picture} in the list of whoever is signed in."""
+    page = self.client.get('/admin/hidden/').get_data(as_text=True)
+    found = re.findall(r'class="hidden-page">\s*<a href="([^"]+)">\s*(?:<img src="([^"]+)")?', page)
+    self.assertEqual([url for url, _ in found], self.hidden_links())
+    return dict(found)
+
+  def test_every_hidden_page_has_a_picture(self):
+    """The same one in the list and in the tags of its link, as big as a chat wants it and
+    light enough to be shown."""
+    import io
+
+    import eggs
+    from PIL import Image
+
+    maker, _private = self.private_pages()
+    self.put_runs(self.a_run(1, '2026-06-01', 5000))
+    self.put_duo(json.dumps(self.duo_file()).encode())
+    self.put_rafters(json.dumps(self.rafters_file()).encode())
+    self.make_slam(self.slam_players(4), demo=True, name='Demo Open')
+    self.new_night(maker, demo='y')
+    self.login(maker)
+    pictures = self.hidden_pictures()
+    self.assertEqual(len([url for url in pictures if '/demo-' in url]), 2)
+    self.assertEqual([url for url, picture in pictures.items() if not picture], [])
+    for url, picture in pictures.items():
+      with self.subTest(url):
+        response = self.client.get(picture, follow_redirects=True)
+        self.assertEqual(response.status_code, 200)
+        image = Image.open(io.BytesIO(response.data))
+        self.assertEqual(response.mimetype, 'image/%s' % image.format.lower())
+        self.assertLess(len(response.data), 600 * 1024)
+        if 'share-' not in picture:  # that one came in the file of the page
+          self.assertEqual(image.size, (1200, 630))
+        page = self.client.get(url).get_data(as_text=True)
+        shown = re.search('og:image" content="http://localhost([^"?]+)', page)[1]
+        self.assertEqual(shown, picture.partition('?')[0])
+
+    # Whoever can't open a page has no picture of it, and who can does. Those under /og/
+    # are for everybody: they say nothing.
+    seeker = self.make_user('seeker')
+    seeker.eggs = {egg: '2026-01-01' for egg in list(eggs.EGGS)[: eggs.OPENS_AT]}
+    seeker.put()
+    pictures = {url: one for url, one in pictures.items() if not one.startswith('/og/')}
+    self.assertGreater(len(pictures), 8)
+    opened = set()
+    for user_db in (self.admin, seeker, None):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      for url, picture in pictures.items():
+        opens = self.client.get(url).status_code == 200
+        sees = self.client.get(picture, follow_redirects=True).mimetype.startswith('image/')
+        self.assertEqual(opens, sees, (user_db and user_db.username, url))
+        if opens:
+          opened.add((user_db.username, url))
+    bus = self.at('band') + 'bus/'
+    self.assertEqual(
+      opened,
+      {
+        *(('admin', url) for url in (bus, '/summits/', '/summits/race/', '/potato/')),
+        ('seeker', '/potato/'),
+      },
+    )
 
   def test_hidden_pages_say_who_gets_in(self):
     import road
@@ -4378,10 +4473,13 @@ class AppTest(unittest.TestCase):
     from unittest import mock
 
     import my_runs
+    import og_cards
     import rafters
     import slam_store
 
-    self.make_user(rafters.RIDER)
+    rider = self.make_user(rafters.RIDER)
+    rider.name = 'Carol Runner'
+    rider.put()
     self.login(self.make_user(my_runs.OWNER, admin=True))
     for raw in (b'', b'{', b'{"runs": []}'):
       self.assertIn('This is not a file', self.put_rafters(raw).get_data(as_text=True))
@@ -4399,6 +4497,20 @@ class AppTest(unittest.TestCase):
         self.assertEqual(main.count('data-m='), 5)
         self.assertIn('data-limit="12600"', main)
         self.assertIn('Padel', main)
+      self.assertIn('og:title" content="Carol Runner: 10 days without a marathon"', page)
+      self.assertIn('og:image" content="http://localhost%slink.jpg"' % self.at('rafters'), page)
+      draw = mock.patch.object(
+        og_cards, 'rafters_card', autospec=True, side_effect=og_cards.rafters_card
+      )
+      with draw as card:
+        self.client.get(self.at('rafters') + 'link.jpg')
+      self.assertEqual(
+        card.call_args.args[:-1],
+        (
+          *('Carol Runner', '42.195', '2024–2025', [('2024', '3:45:04'), ('2025', '3:23:58')]),
+          *('Made <up> kicker', '10', 'μέρες χωρίς μαραθώνιο', None, (None, 'Carol Runner')),
+        ),
+      )
     self.assertNotRegex(main, '[α-ωά-ώ]')
     # The photo comes and goes with the file, and only the two see it.
     import base64
@@ -4408,9 +4520,11 @@ class AppTest(unittest.TestCase):
     page = self.put_rafters(json.dumps(file).encode()).get_data(as_text=True)
     url = re.search(self.at('rafters') + r'[0-9a-f]{32}\.jpg', page)[0]
     self.assertEqual(self.client.get(url).mimetype, 'image/jpeg')
+    self.assertEqual(self.client.get(self.at('rafters') + 'link.jpg').mimetype, 'image/jpeg')
     self.client.get('/signout/')
     self.login(self.alice)
-    self.assertEqual(self.client.get(url).status_code, 404)
+    for picture in (url, self.at('rafters') + 'link.jpg'):
+      self.assertEqual(self.client.get(picture).status_code, 404)
     self.login(self.model.User.get_by('username', my_runs.OWNER))
     for wrong in ('not base64', base64.b64encode(b'x').decode(), 7):
       page = self.put_rafters(json.dumps(dict(file, photo=wrong)).encode())
@@ -4432,6 +4546,9 @@ class AppTest(unittest.TestCase):
       content_type='multipart/form-data',
       follow_redirects=True,
     )
+
+  def champ_html(self):
+    return self.client.get(self.at('champ')).get_data(as_text=True)
 
   def champ_file(self, match_id, **pictures):
     import base64
@@ -4499,7 +4616,8 @@ class AppTest(unittest.TestCase):
     self.assertIn('noindex', response.headers['X-Robots-Tag'])
     html = response.get_data(as_text=True)
     self.assertNotIn('name="champ"', html)
-    picture = re.search(page + r'figure-[0-9a-f]{32}', html)[0]
+    picture = re.search(page + r'figure-[0-9a-f]{32}\.webp', html)[0]
+    self.assertEqual(self.client.get(picture).status_code, 200)
     self.assertEqual(self.put_champ(raw).status_code, 404)
     # For anybody else, the other admins too, it isn't there.
     for user_db in (None, self.alice, self.admin):
@@ -4540,6 +4658,9 @@ class AppTest(unittest.TestCase):
     self.assertIn('is-print', page)
     self.assertNotIn('champ-day"', page)
     self.assertIn('1 από 3', page)
+    shown = self.at('champ') + 'link.jpg'
+    self.assertIn('og:image" content="http://localhost%s"' % shown, self.champ_html())
+    self.assertIn('src="%s"' % shown, self.client.get('/admin/hidden/').get_data(as_text=True))
     good = self.champ_file(ids[1])
     for wrong in (
       b'',
@@ -4576,15 +4697,26 @@ class AppTest(unittest.TestCase):
 
     # The pictures have addresses of their own, which end with the next file.
     self.login(maker)
-    page = self.client.get(self.at('champ')).get_data(as_text=True)
+    page = self.champ_html()
     urls = {}
-    for name, kind in (('photo', 'jpeg'), ('figure', 'webp'), ('front', 'svg+xml')):
-      urls[name] = re.search(self.at('champ') + name + '-[0-9a-f]{32}', page)[0]
+    for name, end, kind in (
+      ('photo', 'jpg', 'jpeg'),
+      ('share', 'jpg', 'jpeg'),
+      ('figure', 'webp', 'webp'),
+      ('front', 'svg', 'svg+xml'),
+    ):
+      urls[name] = re.search(self.at('champ') + name + r'-[0-9a-f]{32}\.' + end, page)[0]
       response = self.client.get(urls[name])
       self.assertEqual(response.mimetype, 'image/%s' % kind)
       self.assertIn("default-src 'none'", response.headers['Content-Security-Policy'])
       self.assertIn('private', response.headers['Cache-Control'])
-    self.assertRegex(page, 'og:image" content="http://localhost%sshare-' % self.at('champ'))
+      self.assertEqual(self.client.get(urls[name][: -len(end)] + 'png').status_code, 404)
+    # A shared link has the picture of the file, and so does the list of the admin.
+    self.assertIn('og:image" content="http://localhost%s"' % urls['share'], page)
+    self.assertIn('og:image:type" content="image/jpeg"', page)
+    listed = self.client.get('/admin/hidden/').get_data(as_text=True)
+    self.assertIn('src="%s"' % urls['share'], listed)
+    self.assertNotIn(shown, listed)
     self.put_champ(json.dumps(good).encode())
     for url in urls.values():
       self.assertEqual(self.client.get(url).status_code, 404, url)
@@ -4689,7 +4821,9 @@ class AppTest(unittest.TestCase):
     self.login(maker)
     self.assertIn('name="band"', self.client.get(url).get_data(as_text=True))
     self.assertIn('on stage', self.put_band(self.band_file(2)).get_data(as_text=True))
-    self.assertIn('href="%s"' % url, self.client.get('/admin/hidden/').get_data(as_text=True))
+    listed = self.client.get('/admin/hidden/').get_data(as_text=True)
+    self.assertIn('href="%s"' % url, listed)
+    self.assertRegex(listed, r'src="%sshare-[0-9a-f]{32}\.jpg"' % url)
     with mock.patch.object(slam_store, 'today', lambda: date(2026, 12, 27)):
       for lang in ('el', 'es', 'da', 'en'):
         self.client.get('/lang/%s/' % lang)
@@ -4772,6 +4906,8 @@ class AppTest(unittest.TestCase):
     self.client.get('/signout/')
     self.login(maker)
     self.assertEqual(self.client.get(bus).location, stage)  # where its file goes
+    self.assertEqual(self.client.get(stage + 'link.jpg').mimetype, 'image/jpeg')
+    self.assertIn(stage + 'link.jpg"', self.client.get(stage).get_data(as_text=True))
     page = self.put_band(self.band_file(photos=2)).get_data(as_text=True)
     cover = re.search(stage + r'cover0-[0-9a-f]{32}\.jpg', page)[0]
     # It is a game: the page of the band doesn't link to it.
@@ -4793,7 +4929,11 @@ class AppTest(unittest.TestCase):
       # The admins see the bus, not the page of the band.
       self.assertEqual('href="%s"' % stage in page, user_db == maker)
       self.assertNotIn('data-secret-page', page)  # nor whose page it is
-      self.assertEqual(self.client.get(cover).status_code, 200 if user_db == maker else 404)
+      for picture in (cover, stage + 'link.jpg'):
+        status = 200 if user_db == maker else 404
+        self.assertEqual(self.client.get(picture).status_code, status, picture)
+      self.assertIn('og:image" content="http://localhost%slink.jpg"' % bus, page)
+      self.assertEqual(self.client.get(bus + 'link.jpg').mimetype, 'image/jpeg')
       self.assertIn('href="%s"' % bus, self.client.get('/admin/hidden/').get_data(as_text=True))
       for url in ('/', '/clubs/', '/whats-new/', '/sitemap.xml'):
         self.assertNotIn(bus, self.client.get(url).get_data(as_text=True), url)
@@ -4801,7 +4941,7 @@ class AppTest(unittest.TestCase):
       self.client.get('/signout/')
       if user_db:
         self.login(user_db)
-      for url in (bus, *photos):
+      for url in (bus, bus + 'link.jpg', *photos):
         self.assertEqual(self.client.get(url).status_code, 404)
 
     # Whoever gets into the page of the band can win the game.
@@ -4933,7 +5073,7 @@ class AppTest(unittest.TestCase):
         main = page[page.index('class="row legend') : page.index('class="footer"')]
         self.assertNotRegex(main, '[α-ωά-ώ]')
     self.assertTrue(self.client.get('/big-3/').headers['Location'].endswith('/big3/'))
-    self.assertEqual(self.client.get('/og/legend/big3.png').mimetype, 'image/png')
+    self.assert_old_picture('/og/legend/big3')
 
   def test_legends_are_hidden(self):
     import legends
@@ -5034,6 +5174,8 @@ class AppTest(unittest.TestCase):
       page = response.get_data(as_text=True)
       self.assertIn('class="teapot"', page)
       self.assertIn('Είμαι τσαγιέρα', page)
+      self.assertIn('/og/teapot.jpg"', page)
+    self.assertNotIn('teapot', self.client.get('/no/such/page/').get_data(as_text=True))
     # Where it used to be.
     self.assertTrue(self.client.get('/teapot/').headers['Location'].endswith('/418/'))
     with self.app.test_request_context('/'):
@@ -5266,6 +5408,10 @@ class AppTest(unittest.TestCase):
       self.assertNotIn('href="/years/"', home)
 
   def test_member_year_hidden_links(self):
+    from unittest import mock
+
+    import og_image
+
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2025, 5, 4))
     with self.on_day(date(2025, 12, 24)):
       # The admins try anyone's before Christmas; it stays closed for the rest.
@@ -5291,9 +5437,19 @@ class AppTest(unittest.TestCase):
       self.assertEqual(self.client.get('/2025/nobody/').status_code, 404)
       self.assertEqual(self.client.get('/2026/bob/').status_code, 404)
       self.login(self.alice)
-      for path in ('/2025/bob/', '/2025/alice/', '/2025/bob/story.png'):
+      for path in ('/2025/bob/', '/2025/alice/', '/2025/bob/story.png', '/2025/bob/link.png'):
         self.assertEqual(self.client.get(path).status_code, 404, path)
     with self.on_day(date(2025, 12, 25)):
+      # A link to it shows whose it is.
+      self.assertIn('/2025/bob/link.png"', self.client.get('/2025/bob/').get_data(as_text=True))
+      with mock.patch.object(og_image, 'player_card', wraps=og_image.player_card) as card:
+        response = self.client.get('/2025/bob/link.png')
+      self.assertEqual(response.mimetype, 'image/png')
+      self.assertEqual(response.headers['X-Robots-Tag'], 'noindex, nofollow')
+      self.assertIn('private', response.headers['Cache-Control'])
+      self.assertEqual(card.call_args.args, ('Bob',))
+      stats = dict(card.call_args.kwargs['stats'])
+      self.assertEqual([stats[key] for key in ('Αγώνες', 'Νίκες', 'Σετ')], ['1', '0', '1-2'])
       # A member's own address is the same as /mine/.
       self.assertIn('data-tour-seen', self.client.get('/2025/alice/').get_data(as_text=True))
       for path in ('/', '/2025/', '/bob/', '/years/', '/sitemap.xml'):
@@ -16666,7 +16822,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual([sees(u) for u in everyone], [True, False, False, False, False])
     for link in (url + '?k=' + night_db.token, '/invitation/%s/' % night_db.token):
       self.assertEqual(self.client.get(link).status_code, 404)
-    for path in ('live/', 'edit/', 'qr.svg'):
+    for path in ('live/', 'edit/', 'qr.svg', 'link.jpg'):
       self.assertEqual(self.client.get(url + path).status_code, 404, path)
     self.assertEqual(self.client.post(url + 'act/', data={'do': 'in'}).status_code, 404)
     self.client.get('/signout/')
@@ -16728,6 +16884,47 @@ class AppTest(unittest.TestCase):
     self.act(url, do='forget', user=carols)
     self.act(url, do='forget', user=dave.key.id())
     self.assertEqual([sees(u) for u in everyone], [True, False, False, True, False])
+
+  def test_poker_the_picture_of_a_special_night(self):
+    from unittest import mock
+
+    import og_cards
+
+    self.poker_players()
+    night_db = self.new_year_night()
+    url, picture = '/poker/2026/', '/poker/2026/link.jpg'
+    shown = lambda path: re.search(  # noqa: E731
+      'og:image" content="http://localhost([^"?]+)', self.client.get(path).get_data(as_text=True)
+    )[1]
+    self.login(self.alice)
+    self.assertEqual(shown(url), picture)
+    # With lights, until the holidays are over.
+    for day, lights in ((date(2026, 12, 30), True), (date(2027, 1, 8), False)):
+      draw = mock.patch.object(
+        og_cards, 'night_card', autospec=True, side_effect=og_cards.night_card
+      )
+      with self.on_day(day), draw as card:
+        response = self.client.get(picture)
+      self.assertEqual(response.mimetype, 'image/jpeg')
+      self.assertIn('private', response.headers['Cache-Control'])
+      name, *_words, on, _brand = card.call_args.args
+      self.assertEqual((name, on), ('Η Πρωτοχρονιάτικη Πόκα 2026', lights))
+
+    # Whoever is asked gets the one of the site, and so does a chat with their link.
+    self.act(url, do='guest', user=str(self.bob.key.id()))
+    self.send_news(night_db)
+    self.login(self.bob)
+    self.assertIn('Επίσημη πρόσκληση', self.client.get(url).get_data(as_text=True))
+    self.assertEqual(shown(url), '/og/page/default.png')
+    self.assertEqual(self.client.get(picture).status_code, 404)
+    self.client.get('/signout/')
+    self.assertEqual(self.client.get(picture).status_code, 404)
+    link = '/invitation/%s/' % night_db.token
+    self.assertEqual(shown(self.client.get(link).location), '/og/page/default.png')
+    # The others have the one of all the nights.
+    other_db = self.new_night(self.alice)
+    self.assertEqual(shown('/poker/%s/' % other_db.ref), '/og/page/poker-night-page.png')
+    self.assertEqual(self.client.get('/poker/%s/link.jpg' % other_db.ref).status_code, 404)
 
   def test_poker_the_host_hands_out_the_invitation(self):
     from datetime import datetime
@@ -17510,6 +17707,62 @@ class AppTest(unittest.TestCase):
     outside()
     self.assertEqual(self.client.get('/summits/').status_code, 404)
 
+  def test_the_picture_of_a_summit(self):
+    from unittest import mock
+
+    import og_cards
+
+    self.add_summits()
+    self.login(self.admin)
+    data = {'name': 'Race', 'year': '2021', 'ongoing': 'y', 'apart': 'y', 'tagline': 'Run'}
+    data['user_keys'] = str(self.carol.key.id())
+    self.client.post('/admin/summits/new/', data=data)
+    draw = lambda name: mock.patch.object(  # noqa: E731
+      og_cards, name, autospec=True, side_effect=getattr(og_cards, name)
+    )
+    page = self.client.get('/summits/').get_data(as_text=True)
+    self.assertIn('og:image" content="http://localhost/summits/link.jpg"', page)
+    with draw('summits_card') as card:
+      response = self.client.get('/summits/link.jpg')
+    self.assertEqual(response.mimetype, 'image/jpeg')
+    self.assertIn('private', response.headers['Cache-Control'])
+    pins = [pin['name'] for pin in card.call_args.args[3]['pins']]
+    self.assertIn('Vienna', pins)
+    self.assertNotIn('Race', pins)
+
+    # The peaks of its year, until it has a big photo.
+    url = '/summits/race-2021/'
+    self.assertIn(url + 'link.jpg', self.client.get(url).get_data(as_text=True))
+    with draw('summit_card') as card:
+      peaks = self.client.get(url + 'link.jpg').data
+    self.assertEqual(
+      card.call_args.args[:-1], ('Race', 'Από το 2021', 'Run', None, 2021, [(None, 'Carol')])
+    )
+    photo_db = self.model.SummitPhoto(summit='race-2021')
+    photo_db.put()
+    self.model.SummitImage(id='%d-full' % photo_db.key.id(), data=self.jpeg((300, 200))).put()
+    race = self.model.Summit.get_by_id('race-2021')
+    race.cover = photo_db.key.id()
+    race.put()
+    self.assertNotEqual(self.client.get(url + 'link.jpg').data, peaks)
+
+    # Each for the ones who open its page.
+    vienna = self.model.Summit.get_by_id('vienna')
+    vienna.user_keys = [self.bob.key]
+    vienna.put()
+    pages = ('/summits/', '/summits/vienna/', url)
+    for user_db, opens in ((self.bob, pages[:2]), (self.carol, pages[2:]), (self.alice, ())):
+      self.login(user_db)
+      for path in pages:
+        for one in (path, path + 'link.jpg'):
+          status = 200 if path in opens else 404
+          self.assertEqual(self.client.get(one).status_code, status, (user_db.username, one))
+    self.client.get('/signout/')
+    for path in pages:
+      self.assertIn('/signin/', self.client.get(path + 'link.jpg').location)
+    self.login(self.admin)
+    self.assertEqual(self.client.get('/summits/nowhere/link.jpg').status_code, 404)
+
   def test_one_apart_is_only_for_who_was_there(self):
     self.add_summits()
     model = self.model
@@ -18270,6 +18523,42 @@ class AppTest(unittest.TestCase):
     self.sign_out()
     self.assertNotEqual(self.google('carol@example.com', sub='carol').location, '/family/')
     self.assertEqual(self.client.get('/family/').status_code, 200)
+
+  def test_the_picture_of_the_family(self):
+    from unittest import mock
+
+    import og_cards
+
+    keeper = self.start_family()
+    rena = self.rena()
+    rena.google_photo = 'https://lh3.googleusercontent.com/a/rena=s96-c'
+    rena.put()
+    face = self.jpeg((192, 192))
+    self.fetch.return_value = face
+    draw = mock.patch.object(
+      og_cards, 'family_card', autospec=True, side_effect=og_cards.family_card
+    )
+    with draw as card:
+      for _ in range(2):  # drawn and fetched once
+        response = self.client.get('/family/link.jpg')
+        self.assertEqual(response.mimetype, 'image/jpeg')
+        self.assertEqual(response.headers['Cache-Control'], 'private, no-store')
+    self.assertEqual(card.call_count, 1)
+    self.assertEqual(self.fetch.call_count, 2)  # theirs and the keeper's
+    floors = card.call_args.args[2]
+    self.assertEqual(
+      floors, [('flaps', [(face, 'Θεία Ρένα')]), ('radio', [(face, keeper.nickname)])]
+    )
+    page = self.client.get('/family/').get_data(as_text=True)
+    self.assertIn('og:image" content="http://localhost/family/link.jpg"', page)
+    # What a chat gets says nothing, and neither does its address.
+    self.sign_out()
+    self.assertEqual(self.client.get('/family/link.jpg').location, '/signin/?next=/family/')
+    page = self.client.get('/family/', follow_redirects=True).get_data(as_text=True)
+    self.assertIn('og:image" content="http://localhost/og/page/default.png', page)
+    self.assertNotIn('/family/link.jpg', page)
+    self.login(self.admin)
+    self.assertEqual(self.client.get('/family/link.jpg').status_code, 404)
 
   def test_the_keeper_changes_and_takes_out(self):
     keeper = self.start_family()

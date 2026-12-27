@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 112">
+  <defs><path id="body" d="M10 60q0-16 16-16h48q16 0 16 16v28q0 18-18 18H28q-18 0-18-18z"/><clipPath id="in"><use href="#body"/></clipPath></defs>
+  <g fill="none" stroke-linecap="butt"><path d="M27 52V31a23 23 0 0 1 46 0v21" stroke="#343a40" stroke-width="16"/><path d="M27 52V31a23 23 0 0 1 46 0v21" stroke="#ced4da" stroke-width="10"/><path d="M24.6 48V31a25.4 25.4 0 0 1 14-22.700" stroke="#f8f9fa" stroke-width="3" stroke-linecap="round"/></g>
+  <use href="#body" fill="#fab005"/>
+  <g clip-path="url(#in)"><use href="#body" fill="#ffd43b" transform="translate(-5 -6)"/><path d="M18 74V62q0-10 10-10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/></g>
+  <use href="#body" fill="none" stroke="#343a40" stroke-width="5" stroke-linejoin="round"/>
+  <g transform="translate(-6.500 13.500) scale(1.765)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10.200 25.800l9 1.600M53.800 25.800l-9 1.600" stroke="#343a40" stroke-width="2.400"/>
+    <path d="M29.500 28.500q2.500-1.500 5 0" fill="none" stroke="#343a40" stroke-width="2.400"/>
+    <path d="M18.500 26h11.500v4.500a4.500 4.500 0 0 1-4.500 4.500h-2.500a4.500 4.500 0 0 1-4.500-4.500zM34 26h11.500v4.500a4.500 4.500 0 0 1-4.500 4.500h-2.500a4.500 4.500 0 0 1-4.500-4.500z" fill="#212529" stroke="#343a40" stroke-width="1.600"/>
+    <path d="M21.500 31.500l3-3.500M37 31.500l3-3.500" stroke="#fff" stroke-width="1.500" opacity=".8"/>
+  </g>
+  <path d="M50 80a6.200 6.200 0 0 1 3.400 11.400l1.800 7.200h-10.400l1.800-7.200a6.200 6.200 0 0 1 3.400-11.400z" fill="#343a40"/>
+</svg>

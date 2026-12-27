@@ -6,7 +6,9 @@ Whoever is looking finds here only what they may open, and nothing says that the
 more: a closed personal page is a secret for the other admins too.
 
 A new personal page comes in by itself (secret_pages.PAGES), but wants a name in ABOUT.
-Any other hidden page needs its line here. A test looks for those without a link."""
+Any other hidden page needs its line here. Each has a picture of its own, the one that its
+link has too (og_image): behind the same door as the page, unless it says nothing. Tests
+look for those without a link and for those without a picture."""
 
 import collections
 
@@ -26,12 +28,15 @@ import secret_pages
 import slam_store
 
 from main import app
+from .band import band_share
 from .band import saved as band_file
-from .champ import saved as champ_file
+from .champ import champ_share
 from .family import family_person
 from .history import viewer
 from .my_year import players_of
+from .og import og_page_url
 from .poker import admin_name
+from .poker import night_picture
 from .poker import night_url
 from .secret_page import LONGEST
 from .secret_page import TapForm
@@ -62,19 +67,15 @@ ABOUT = {
   'band': ('The band', 'music-note-beamed', ''),
   'champ': ('The champion', '', 'a thumb up on the page of one match'),
 }
-# Their share images: the site draws them, or they are in the file of the page.
-DRAWN = {eggs.RUNS: 'og_my_runs', 'road': 'og_road', 'duo': 'og_duo'}
-FILES = {'band': band_file, 'champ': champ_file}
+# Their share images: the site draws them, or they came in the file of the page.
+DRAWN = {eggs.RUNS: 'og_my_runs', 'road': 'og_road', 'duo': 'og_duo', 'rafters': 'og_rafters'}
+FILES = {'band': band_share, 'champ': champ_share}
 
 
 def share_image(key):
   if key in DRAWN:
     return flask.url_for(DRAWN[key])
-  file = FILES[key]() if key in FILES else None
-  if not file:
-    return ''
-  version = file['pictures']['share']['version']
-  return flask.url_for('%s_picture' % key, name='share', version=version)
+  return FILES[key]() if key in FILES else ''
 
 
 def personal(me):
@@ -112,8 +113,8 @@ def personal(me):
   if may_open('band_bus', me) and (sees_band or band_file()):
     who = '' if is_open('band') else 'Only the admins, for now'
     ways = ['the bus on the page of the band'] if sees_band else []
-    url = flask.url_for('band_bus')
-    pages.append(Page('Inside the bus', url, 'bus-front', who=who, ways=ways))
+    url, image = flask.url_for('band_bus'), flask.url_for('og_bus')
+    pages.append(Page('Inside the bus', url, 'bus-front', image, who=who, ways=ways))
   if bets.first():
     url, image = flask.url_for('bet_page'), flask.url_for('og_bet')
     pages.append(Page('The Bet', url, 'fork-knife', image, ways=['the list of the bets']))
@@ -133,7 +134,8 @@ def for_a_few(me):
   menu = 'the account menu'
   if family_person():
     who = 'Only whoever is in it, not the other admins'
-    pages.append(Page('The family', flask.url_for('family'), 'house-heart', who=who, ways=[menu]))
+    url, image = flask.url_for('family'), flask.url_for('og_family')
+    pages.append(Page('The family', url, 'house-heart', image, who=who, ways=[menu]))
   if can_vote(me):
     pages.append(
       Page(
@@ -146,19 +148,18 @@ def for_a_few(me):
       )
     )
   who = 'Only whoever has been to one, and the admins'
-  pages.append(
-    Page('Summits', flask.url_for('summit_list'), 'map', who=who, ways=[menu, 'History'])
-  )
+  url, image = flask.url_for('summit_list'), flask.url_for('og_summits')
+  pages.append(Page('Summits', url, 'map', image, who=who, ways=[menu, 'History']))
   for summit_db in all_summits(apart=True):
     if summit_db.apart:
-      url = flask.url_for('summit_view', ref=summit_db.key.id())
-      who = 'Only who was there, and the admins'
-      pages.append(Page(summit_db.name, url, 'flag', who=who, ways=[menu]))
+      ref, who = summit_db.key.id(), 'Only who was there, and the admins'
+      url, image = flask.url_for('summit_view', ref=ref), flask.url_for('og_summit', ref=ref)
+      pages.append(Page(summit_db.name, url, 'flag', image, who=who, ways=[menu]))
   theirs = [db for db in poker_store.recent() if db.secret and poker_store.is_host(me, db)]
   for night_db in poker_store.rehearsals(me) + theirs:
     who = 'Only you' if night_db.rehearsal else 'Only you and whoever you invite'
-    name, url = admin_name(night_db), night_url(night_db)
-    pages.append(Page(name, url, 'suit-spade', who=who, ways=['the Poker page']))
+    name, url, image = admin_name(night_db), night_url(night_db), night_picture(night_db)
+    pages.append(Page(name, url, 'suit-spade', image, who=who, ways=['the Poker page']))
   return pages
 
 
@@ -196,16 +197,20 @@ def tributes():
 
 def the_rest():
   teapot = ['/coffee/', 'the easter egg words %s' % ' and '.join(eggs.TEAPOT_WORDS[:2])]
+  url_for = flask.url_for
   return [
-    Page('418, I’m a teapot', flask.url_for('teapot'), 'cup-hot', ways=teapot),
+    Page('418, I’m a teapot', url_for('teapot'), 'cup-hot', url_for('og_teapot'), ways=teapot),
     Page(
       'Easter eggs',
-      flask.url_for('egg_page'),
+      url_for('egg_page'),
       'egg',
+      url_for('og_eggs'),
       who='Only whoever found half of them, and the admins',
       ways=['their badge'],
     ),
-    Page('Privacy', flask.url_for('privacy'), 'file-lock2', ways=['Google’s sign-in']),
+    Page(
+      'Privacy', url_for('privacy'), 'file-lock2', url_for('og_privacy'), ways=['Google’s sign-in']
+    ),
   ]
 
 
@@ -213,9 +218,11 @@ def demos():
   slam_db, night_db = slam_store.demo(), poker_store.demo()
   pages = []
   if slam_db:
-    pages.append(Page(slam_db.name, flask.url_for('slam_view', ref=slam_db.ref), 'diagram-3'))
+    url = flask.url_for('slam_view', ref=slam_db.ref)
+    pages.append(Page(slam_db.name, url, 'diagram-3', og_page_url('slam-view')))
   if night_db:
-    pages.append(Page('Demo poker night', night_url(night_db), 'suit-spade'))
+    url, image = night_url(night_db), night_picture(night_db)
+    pages.append(Page('Demo poker night', url, 'suit-spade', image))
   return pages
 
 

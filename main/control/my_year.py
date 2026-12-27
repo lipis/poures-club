@@ -16,11 +16,13 @@ import i18n
 import match_cache
 import model
 import my_year
+import og_image
 import slam_store
 import summits
 import year_story
 
 from main import app
+from .og import png
 from .review import review_of
 
 
@@ -203,6 +205,8 @@ def _slides(user_db, year):
     'my_year.html',
     html_class='tour-page my-year',
     title=i18n.gettext('Το {year} σου με τους Πουρέδες', year=year),
+    og_image=flask.url_for('og_member_year', year=year, username=user_db.username),
+    og_image_alt=user_db.name,
     year=year,
     me=user_db,
     mine=mine,
@@ -236,6 +240,28 @@ def member_year_picture(year, username):
   response = _picture(model.User.get_by('username', username), year)
   response.headers['X-Robots-Tag'] = 'noindex, nofollow'
   return response
+
+
+@app.route('/<int(min=2000, max=2100):year>/<username>/link.png')
+def og_member_year(year, username):
+  """The picture of a link to the slides: whose year, and its numbers."""
+  user_db, stats = _year_of(model.User.get_by('username', username), year)
+  num = i18n.format_number
+  picture = og_image.player_card(
+    user_db.name,
+    nickname=user_db.nickname,
+    photo=avatars.one(user_db),
+    stats=[
+      ('Αγώνες', num(stats['matches'])),
+      ('Νίκες', num(stats['wins'])),
+      ('Σετ', '%d-%d' % (stats['sets_won'], stats['sets_lost'])),
+      ('Elo', num(stats['end_elo'])),
+    ],
+    subtitle='Η χρονιά στο τένις',
+    kicker='Ανασκόπηση %d' % year,
+    brand=config.BRAND_NAME,
+  )
+  return png(picture, 3600, private=True)
 
 
 def _picture(user_db, year):
