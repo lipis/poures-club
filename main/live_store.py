@@ -53,9 +53,11 @@ LIST = 30  # how many finished ones the page lists
 QUIET = timedelta(hours=3)  # without a tap, and a match ends by itself
 DECIDED = timedelta(minutes=15)  # the same once somebody has won it
 TELL_AFTER = timedelta(minutes=3)  # and a finished game: then it is really on
+ENCORE = timedelta(minutes=3)  # the winner stays on Poures TV for so long
 PRESENT_SECONDS = 12  # a viewer who asked for news this recently is "here"
 MAX_PRESENT = 1000  # viewers counted at once
 ON_KEY = 'live:on'
+LAST_KEY = 'live:last'
 SESSION = 'live'  # flask.session[SESSION]: the chair links this browser has opened
 FAN_COOKIE = 'fan'
 FAN_DAYS = 400  # as long as browsers keep a cookie
@@ -83,6 +85,15 @@ def on():
 
 def forget():
   memcache.delete(ON_KEY)
+
+
+def just_ended(now):
+  """The match that ended a moment ago, for the channel. By its last tap: one that ended
+  by itself, hours after they left, is no news."""
+  live_id = memcache.get(LAST_KEY)
+  live_db = model.LiveMatch.get_by_id(live_id) if live_id else None
+  is_new = live_db and live_db.status == 'over' and now - live_db.ended < 2 * ENCORE
+  return live_db if is_new else None
 
 
 def finished():
@@ -442,6 +453,7 @@ def finish(live_db, user_key=None):
     return None, None, error
   if live_db.demo:
     return None, None, None
+  memcache.set(LAST_KEY, live_db.key.id(), time=int(ENCORE.total_seconds()))
   score = score_of(live_db)
   mine, theirs = score.sets_won
   match_db = model.Match(

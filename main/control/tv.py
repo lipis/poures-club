@@ -29,10 +29,11 @@ from main import app
 
 def on_air():
   """The match on the channel: the one with the most people in the stand, or the demo that
-  this browser has started. None when nobody plays."""
+  this browser has started. When nobody plays the last one stays on for a little longer,
+  with its winner and the confetti, and then it is None."""
   live_dbs = live_store.on()
   if not live_dbs:
-    return live.my_demo()
+    return live.my_demo(encore=True) or live_store.just_ended(datetime.utcnow())
   return max(live_dbs, key=lambda live_db: len(live_store.here(live_db)))
 
 
@@ -61,7 +62,11 @@ def tv_home():
     spots=spots,
     headlines=tv_spots.headlines(spots),
     shows=[dict(live.show(db, now), viewers=len(live_store.here(db))) for db in others],
-    older=[dict(live.show(db, now), crowd=live_store.crowd(db)) for db in live_store.finished()],
+    older=[
+      dict(live.show(db, now), crowd=live_store.crowd(db))
+      for db in live_store.finished()
+      if not live_db or db.key != live_db.key
+    ],
     can_open=live_store.is_member(user_db),
     demo_db=live_store.demo() if runs else None,
     runs=runs,

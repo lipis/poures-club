@@ -82,8 +82,21 @@
       width: 42px;
       height: 42px;
     }
+    /* Next to the name, on two lines, so that the screen comes right under it. */
     .btn {
-      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 142px;
+      min-height: 42px;
+      padding: 4px 12px;
+      font-size: 13.5px;
+      line-height: 1.15;
+      text-align: left;
+      white-space: normal;
+      .bi {
+        font-size: 17px;
+      }
     }
   }
 }
@@ -121,6 +134,11 @@
       font-size: 14px;
     }
   }
+  @media (max-width: 359px) {
+    > .tv-under .tv-skip span:not(.bi) {
+      display: none;
+    }
+  }
 }
 /* Its name, over everything that it shows. */
 .tv-bug {
@@ -141,10 +159,15 @@
     width: 1.75em;
     height: 1.75em;
   }
+  /* Not on an old tape, which has its own clock there. */
+  .tv-screen:has(.tv-vhs.is-on) & {
+    visibility: hidden;
+  }
+  /* On a phone it stands right over the screen in the page's title. */
   @media (--phone) {
-    top: 10px;
-    right: 10px;
-    font-size: 12px;
+    :root:not(.live-cinema) & {
+      display: none;
+    }
   }
 }
 /* Between the ads. */
@@ -236,12 +259,12 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  white-space: nowrap;
   p {
     display: inline-block;
     margin: 0;
     padding-left: 100%;
     line-height: 40px;
+    white-space: nowrap;
     /* It has been running for a while, as on every channel. */
     animation: tv-run calc(12s + var(--letters, 200) * 0.13s) -10s linear infinite;
   }
@@ -268,11 +291,27 @@
   h2 {
     margin: 0 0 10px;
   }
+  /* As many lines as fit next to the screen: the rest are in a second column that nobody
+     sees. */
   ol {
-    min-height: 262px;
+    display: flex;
+    flex-flow: column wrap;
+    height: 262px;
     margin: 0 -8px;
     padding: 0;
+    overflow: hidden;
     list-style: none;
+  }
+  li {
+    width: 100%;
+  }
+  @media (--laptop-up) {
+    display: flex;
+    flex-direction: column;
+    ol {
+      flex: 1 1 262px;
+      height: 0;
+    }
   }
   button {
     display: flex;
@@ -297,11 +336,6 @@
     font-size: 14px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-  }
-  @media (--phone) {
-    li:nth-child(n + 7) {
-      display: none;
-    }
   }
   .is-now {
     button {
@@ -499,7 +533,9 @@
     display: none;
   }
 }
+/* A phone on its side has no room for what is only decoration. */
 @media (max-height: 480px) {
+  .live-cinema .tv-bug,
   .live-cinema .tv-set::before,
   .live-cinema .tv-set::after {
     display: none;
@@ -616,7 +652,10 @@
     inset: 0;
     z-index: 2000;
     display: grid;
-    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
+    align-self: stretch;
+    width: 100%;
+    height: 100%;
     margin: 0;
     border-radius: 0;
     > .tv-tube {
@@ -668,6 +707,10 @@
   .live-cinema {
     .live-screen {
       grid-template-rows: minmax(0, 1fr) auto auto;
+    }
+    /* There is enough height for the name to have a place of its own. */
+    .tv-screen {
+      padding-top: max(56px, 6vh);
     }
     .tv-half {
       bottom: calc(var(--u) * 10);

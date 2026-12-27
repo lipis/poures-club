@@ -1086,17 +1086,21 @@ def seen_here():
   return flask.g.get('on_air', '')  # the page of the channel (tv.py)
 
 
-def my_demo():
+def my_demo(encore=False):
   """The demo that this browser has started, for as long as it plays: so its header shows
   what everybody's does in a real match. Nobody else's does (Lipis, 2026-12-27: "it's
-  always the demo for the captains and for the admins")."""
+  always the demo for the captains and for the admins"). encore: and its winner for a
+  while, on the channel."""
   ref = flask.session.get(DEMO)
   if not ref:
     return None
-  live_db = live_store.by_ref(ref)
+  live_db, now = live_store.by_ref(ref), datetime.utcnow()
   if live_db and live_db.status == 'on' and live_store.runs_club(me_db()):
-    if live_store.score_of(live_db, datetime.utcnow()).winner is None:
+    score = live_store.score_of(live_db, now)
+    if score.winner is None:
       return live_db
+    if now - score.at < live_store.ENCORE:
+      return live_db if encore else None
   flask.session.pop(DEMO)
   return None
 

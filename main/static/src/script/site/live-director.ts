@@ -17,9 +17,16 @@ type Shot = 'court' | 'scene' | 'spot';
 
 const COURT = 24_000;
 const SCENE = 9000;
-const FIRST = 5000; // after they have walked to their benches
 const RESTING: Shot[] = ['spot', 'scene', 'scene', 'spot', 'scene', 'court'];
-const PLAYING: Shot[] = ['spot', 'court', 'scene', 'court'];
+const ORDERS: Record<string, Shot[]> = {
+  play: ['spot', 'court', 'scene', 'court'],
+  over: ['scene', 'scene', 'spot', 'court'],
+};
+const FIRST: Record<string, number> = {
+  play: COURT,
+  rest: 5000, // after they have walked to their benches
+  over: 14_000, // the winner, and the confetti
+};
 const LAST_SECONDS = 4; // of a break: the court is back for them
 const SHORT = 9; // seconds of a break that are too few for an ad
 
@@ -54,7 +61,10 @@ export class Director {
     this.root = root;
     this.stage = stage;
     this.clock = clock;
-    this.spots = new Spots(root.dataset.spots || '');
+    const url = root.dataset.spots || '';
+    this.spots = new Spots(url);
+    // Somebody who looks up an old match gets no ads with it.
+    if (!url) return;
     const set = root.querySelector<HTMLElement>('#tv-set');
     const half = root.querySelector<HTMLElement>('#tv-half');
     if (set) this.set = new Tube(set);
@@ -109,7 +119,7 @@ export class Director {
     if (state !== this.state) {
       this.state = state;
       this.turn = 0;
-      this.cut('court', state === 'play' ? COURT : FIRST);
+      this.cut('court', FIRST[state] ?? FIRST.rest);
     }
     const isBig = ['break', 'set', 'match'].includes(big) && state === 'play';
     const left = this.breakLeft();
@@ -138,7 +148,7 @@ export class Director {
   }
 
   private next(left: number | null): void {
-    const order = this.state === 'play' ? PLAYING : RESTING;
+    const order = ORDERS[this.state] ?? RESTING;
     let shot = order[this.turn % order.length];
     this.turn += 1;
     const scenes = all('.ls', this.root).length;

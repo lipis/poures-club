@@ -8,12 +8,12 @@ import {refresh} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
 import {toggleCinema} from './cinema';
 
-const FEW = 8; // left in the queue, and it is time to ask for more
+const FEW = 12; // left in the queue, and it is time to ask for more
 const AGAIN = 20_000; // when there was no answer
 const FADE = 500;
 const IDENT = 2200; // the name of the channel, between two ads
 const IDENTS = 4; // after so many
-const GUIDE = 8; // ads in the programme next to the screen
+const GUIDE = 14; // ads in the programme, as many as fit next to the biggest screen
 const NOW_EVERY = 15_000;
 const STEP = 1400; // from one move on the chessboard to the next
 const TASTE = 'tv-taste';
@@ -78,7 +78,8 @@ export class Spots {
 
   /** Asks for more when there are few left. */
   async fill(): Promise<void> {
-    if (this.queue.length >= FEW || this.isAsking || Date.now() < this.askAt)
+    const isEnough = this.queue.length >= FEW;
+    if (!this.url || isEnough || this.isAsking || Date.now() < this.askAt)
       return;
     this.isAsking = true;
     this.askAt = Date.now() + AGAIN;
