@@ -13606,9 +13606,35 @@ class AppTest(unittest.TestCase):
     if self.fresh(match_db) is None:
       self.assertNotIn('href="%s"' % match_page, self.page('/live/1/'))
 
+  def test_whoever_watched_a_live_match_has_a_photo_of_it(self):
+    google = GooglePhotos(self)
+    live_db = self.open_live()
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 6)
+    # Two who are in no club. One of them watches, and signs in with their ticket.
+    fan, other = self.member_of('fan'), self.member_of('other')
+    visitor = self.app.test_client()
+    visitor.post('/live/1/watch/')
+    with visitor.session_transaction() as session:
+      session['_user_id'], session['_fresh'] = fan.key.urlsafe(), True
+    visitor.post('/live/1/watch/')
+    self.client.post('/live/1/act/', data={'do': 'save'})
+    self.run_tasks()
+    match_id = self.model.Match.query().get().key.id()
+    page, where = '/match/%d/' % match_id, 'match/%d' % match_id
+    for user_db, was_there in ((fan, True), (other, False)):
+      self.login(user_db)
+      self.assertEqual('Ήσουν εκεί;' in self.page(page), was_there)
+      self.assertEqual(google.ask(where).status_code, 302 if was_there else 404)
+    self.login(fan)
+    google.pick(where, {'a': self.jpeg()})
+    self.assertEqual(self.polaroids(match_id), ['Alice 1–0 Bob Fan, από την εξέδρα'])
+
   def test_a_live_match_that_never_was(self):
     live_db = self.open_live()
+    # It asks first, but only once there is something to lose.
+    self.assertNotIn('btn-confirm', self.page('/live/1/chair/'))
     self.live_tap(live_db, 'serve-0', 'game-0')
+    self.assertIn('btn-confirm', self.page('/live/1/chair/'))
     self.assertEqual(
       self.app.test_client().post('/live/1/act/', data={'do': 'drop'}).status_code, 403
     )

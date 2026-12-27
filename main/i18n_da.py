@@ -691,6 +691,8 @@ DA = {
   'Σήκωσε τον διαιτητή': 'Tøm stolen',
   'Τέλος εδώ': 'Slut her',
   'Ξέχνα αυτόν τον αγώνα': 'Glem denne kamp',
+  'Να φύγει αυτός ο αγώνας; Δεν γυρίζει πίσω.': 'Skal kampen glemmes? Det kan ikke fortrydes.',
+  'Ξέχνα τον': 'Glem den',
   'Ο αγώνας έφυγε, σαν να μην ξεκίνησε ποτέ.': 'Kampen er væk, som om den aldrig var begyndt.',
   'Έχει ήδη τελειωμένο σετ. Αποθήκευσέ τον.': 'Den har allerede et færdigt sæt. Gem den.',
   'Το σκορ άλλαξε από άλλο κινητό. Δες το και ξαναπάτα.': 'Stillingen blev ændret fra en anden mobil. Se på den, og tryk igen.',

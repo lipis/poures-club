@@ -691,6 +691,8 @@ ES = {
   'Σήκωσε τον διαιτητή': 'Vaciar la silla',
   'Τέλος εδώ': 'Terminar aquí',
   'Ξέχνα αυτόν τον αγώνα': 'Olvida este partido',
+  'Να φύγει αυτός ο αγώνας; Δεν γυρίζει πίσω.': '¿Olvidar este partido? No se puede deshacer.',
+  'Ξέχνα τον': 'Olvídalo',
   'Ο αγώνας έφυγε, σαν να μην ξεκίνησε ποτέ.': 'El partido se ha ido, como si nunca hubiera empezado.',
   'Έχει ήδη τελειωμένο σετ. Αποθήκευσέ τον.': 'Ya tiene un set terminado. Guárdalo.',
   'Το σκορ άλλαξε από άλλο κινητό. Δες το και ξαναπάτα.': 'El marcador ha cambiado desde otro móvil. Míralo y toca otra vez.',

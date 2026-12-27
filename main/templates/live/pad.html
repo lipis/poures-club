@@ -154,7 +154,8 @@
           <button name="do" value="save"><span class="bi bi-flag" aria-hidden="true"></span> {{_('Τέλος εδώ')}}: {{score.sets_won|join('–')}}</button>
         # endif
       # else
-        <button name="do" value="drop" class="is-danger"><span class="bi bi-trash3" aria-hidden="true"></span> {{_('Ξέχνα αυτόν τον αγώνα')}}</button>
+        ## Undo gives a tap back, but not a whole match: once it has started it asks first.
+        <button name="do" value="drop" class="text-danger {{'btn-confirm' if score.started}}" data-message="{{_('Να φύγει αυτός ο αγώνας; Δεν γυρίζει πίσω.')}}" data-yes="{{_('Ξέχνα τον')}}"><span class="bi bi-trash3" aria-hidden="true"></span> {{_('Ξέχνα αυτόν τον αγώνα')}}</button>
       # endif
     </form>
     <button type="button" class="btn btn-default" data-live-close>{{_('Κλείσιμο')}}</button>

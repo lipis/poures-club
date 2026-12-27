@@ -924,6 +924,8 @@ EN = {
   'Σήκωσε τον διαιτητή': 'Empty the chair',
   'Τέλος εδώ': 'End it here',
   'Ξέχνα αυτόν τον αγώνα': 'Forget this match',
+  'Να φύγει αυτός ο αγώνας; Δεν γυρίζει πίσω.': "Forget this match? It can't be undone.",
+  'Ξέχνα τον': 'Forget it',
   'Ο αγώνας έφυγε, σαν να μην ξεκίνησε ποτέ.': 'The match is gone, as if it never started.',
   'Έχει ήδη τελειωμένο σετ. Αποθήκευσέ τον.': 'It already has a finished set. Save it.',
   'Το σκορ άλλαξε από άλλο κινητό. Δες το και ξαναπάτα.': 'The score changed from another phone. Have a look and tap again.',

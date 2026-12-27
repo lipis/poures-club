@@ -474,7 +474,7 @@
     font-size: 17px;
     font-weight: 600;
     text-align: left;
-    &.is-danger {
+    &.text-danger {
       color: var(--oc-red-8);
     }
   }
