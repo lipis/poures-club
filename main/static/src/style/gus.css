@@ -404,6 +404,7 @@
 .gus-others {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: center;
   gap: 8px 18px;
   margin-top: 2px;
@@ -925,11 +926,11 @@
   }
   .gus {
     .gus-felt {
-      --card: 74px;
+      --card: 54px;
       --face: 104px;
       grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
       align-items: center;
-      gap: 20px 28px;
+      gap: 20px 18px;
       padding: 26px 24px 18px;
       border-width: 8px;
       border-radius: 90px;
@@ -947,9 +948,16 @@
         font-size: 21px;
       }
     }
+    /* The chips and the cards of the two on the same line, whatever they have: nine
+       chips are the tallest tower. */
+    &:has(.gus-seat i) .gus-seat .gus-chips {
+      min-height: 36px;
+    }
+    &:has(.gus-seat .gus-chips) .gus-name {
+      min-height: 50px;
+    }
     .gus-board {
-      grid-template-columns: repeat(5, 74px);
-      gap: 10px;
+      grid-template-columns: repeat(5, var(--card));
     }
     .gus-others,
     .gus-counted {
@@ -991,6 +999,13 @@
   }
 }
 @media (--laptop-up) {
+  .gus .gus-felt {
+    --card: 74px;
+    column-gap: 28px;
+    .gus-board {
+      gap: 10px;
+    }
+  }
   .poker-night > .poker-live > .gus {
     grid-column: 1 / -1;
     grid-row: 1;
