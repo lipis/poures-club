@@ -1,13 +1,18 @@
-"""The hidden page /4/, about a friend with a band: a stage, a bus stop, the door
-where it all began, guitar strings to play and every record.
+"""The hidden page /4/, about a friend with a band: a stage, a bus stop, every record,
+and how it all began, one stop after the other.
 
 As with /1/, /2/ and /3/, nothing of it is in the code. All of it comes in one file
 that the page takes and keeps in the datastore (control/band.py): the names, the
-words, the songs and the pictures. clean() has what is in it. A new file takes the
-place of the old one: it always has everything.
+words, the songs, the pictures and even the letters on the bus. clean() has what is in
+it. A new file takes the place of the old one: it always has everything.
 
 It starts closed: only the one who made it sees it (can_see()), as every page about
 somebody does until it gets a link of its own to share.
+
+Whoever waits at the bus stop has a page too, the inside of the bus with old photos on
+the wall. The band's page never says so: it is a game, and the way in is to help them
+on while the door is open (site/band.ts). It is there for the admins as well
+(can_ride()).
 """
 
 import re
@@ -26,26 +31,46 @@ WORDS = (
   'motto',
   'stop',
   'waiting',
+  'aboard',
+  'records',
+  'story',
+  'house_when',
+  'house',
+  'house_text',
+  'door_when',
   'door',
   'door_text',
   'name',
   'name_text',
+  'show_when',
+  'show',
+  'show_text',
+  'doctor_when',
   'doctor',
   'doctor_text',
+  'universe',
   'strings',
-  'records',
   'people',
+  'next',
   'end',
 )
-PICTURES = ('hero', 'live', 'people', 'share')  # and one for the cover of each record
+# And one for the cover of each record and for each of the old photos.
+PICTURES = ('hero', 'live', 'people', 'share')
 RECORDS = 12  # at most
+PHOTOS = 24
 VIDEO = re.compile(r'[\w-]{11}')
 ICON = re.compile(r'[a-z0-9-]{1,30}')
+OUTLINE = re.compile(r'[MLHVCSQTAZmlhvcsqtaz\d ,.-]{1,60000}')  # the d of an SVG path
 
 
 def can_see(user_db):
   """Only the one who made it, who adds its file too."""
   return my_runs.is_owner(user_db)
+
+
+def can_ride(user_db):
+  """Who may see the inside of the bus."""
+  return can_see(user_db) or bool(user_db and user_db.active and user_db.admin)
 
 
 def text_of(value, most=200):
@@ -99,17 +124,31 @@ def words_of(words):
 
 
 def clean(data):
-  """An uploaded file without its pictures, or ValueError. It is {name, band, since,
-  door, words, years, papers, records, people, quote, links}, where since is the year
-  the wait for the bus began and door the number on it."""
+  """An uploaded file without its pictures, or ValueError. It is {name, band, lettering,
+  since, house, door, show, words, years, papers, records, people, quote, links,
+  photos}: lettering is the name of the band as it is painted on the bus, since the year
+  the wait for that bus began, house and door the numbers on two doors, show a concert
+  they went to and photos how many old ones there are."""
   try:
     if not set(LANGS) <= set(data['words']):
       raise ValueError('A language is missing')
     found = {
       'name': text_of(data['name']),
       'band': text_of(data['band']),
+      'lettering': {
+        'path': matching(OUTLINE, data['lettering']['path']),
+        'width': float(data['lettering']['width']),
+        'height': float(data['lettering']['height']),
+      },
       'since': int(data['since']),
+      'house': text_of(data['house'], 4),
       'door': text_of(data['door'], 4),
+      'show': {
+        'name': text_of(data['show']['name']),
+        'place': text_of(data['show']['place']),
+        'date': text_of(data['show']['date'], 10),
+        'acts': [text_of(act) for act in data['show']['acts']],
+      },
       'words': {str(lang)[:5]: words_of(words) for lang, words in data['words'].items()},
       'years': [
         {'year': int(row['year']), 'text': in_langs(row['text'], 300)} for row in data['years']
@@ -148,6 +187,7 @@ def clean(data):
         }
         for row in data['links']
       ],
+      'photos': min(max(int(data['photos']), 0), PHOTOS),
     }
   except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError) as error:
     raise ValueError('Not a file of a band') from error
@@ -158,7 +198,11 @@ def clean(data):
 
 def pictures(found):
   """The names of all the pictures that a file needs."""
-  return [*PICTURES, *('cover%d' % n for n in range(len(found['records'])))]
+  return [
+    *PICTURES,
+    *('cover%d' % n for n in range(len(found['records']))),
+    *('photo%d' % n for n in range(found['photos'])),
+  ]
 
 
 def length(songs):

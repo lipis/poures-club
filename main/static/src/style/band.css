@@ -1,5 +1,5 @@
-/* The hidden /4/ (band.py): a stage with its lights, a road at night, a door, a
-   guitar and the records. */
+/* The hidden /4/ (band.py): a stage with its lights, the records, two doors, a ticket
+   and a guitar. The bus stop is in band-stop.css. */
 
 .band {
   --night: color-mix(in srgb, var(--oc-indigo-9) 26%, var(--oc-black));
@@ -23,7 +23,7 @@
     max-width: 100%;
     height: auto;
   }
-  :is(.band-hero, .band-stop, .band-doctor, .band-quote, .band-end) {
+  :is(.band-hero, .band-doctor, .band-quote, .band-end) {
     position: relative;
     overflow: hidden;
     margin: 0 0 18px;
@@ -31,7 +31,7 @@
     background: var(--night);
     color: var(--oc-white);
   }
-  :is(.band-door, .band-years, .band-people) {
+  :is(.band-house, .band-flat, .band-show, .band-years, .band-people) {
     margin: 0 0 18px;
     padding: 24px 22px;
     border: 1px solid var(--oc-gray-2);
@@ -139,266 +139,170 @@
     }
   }
 
-  /* The bus stop */
-  .band-stop {
-    display: grid;
-    gap: 14px 24px;
-    padding: 24px 22px 14px;
-    @media (--tablet-up) {
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      padding: 32px 36px 16px;
-    }
-    .band-stop-text p {
-      min-height: 3em;
-      color: var(--oc-gray-4);
-      @media (--tablet-up) {
-        min-height: 1.5em;
+  /* How it all began: one stop of the bus after the other. */
+  .band-story {
+    margin: 34px 0 0;
+    @media (--wide-up) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 18px;
+      > :is(h2, .band-doctor, .band-show) {
+        grid-column: 1 / -1;
       }
     }
-    > small {
-      grid-column: 1 / -1;
-      color: var(--oc-gray-5);
-      font-size: 14px;
+    > h2 {
+      margin-bottom: 16px;
+    }
+    article {
+      display: grid;
+      gap: 26px 44px;
+      align-items: center;
+    }
+    h3 {
+      margin: 0 0 8px;
+      color: inherit;
+      font-size: clamp(24px, 2.2vw, 36px);
+      line-height: 1.12;
+      text-wrap: balance;
     }
   }
-  .band-wave {
-    justify-self: start;
-    border-color: var(--oc-yellow-4);
-    background: var(--oc-yellow-4);
-    color: var(--oc-black);
-    font-weight: 700;
+  .band-tale > p {
+    max-width: 46em;
   }
-  .band-road {
-    grid-column: 1 / -1;
-    position: relative;
+  .band-sign {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 0 14px;
+    padding: 0 12px 0 0;
+    border-radius: 6px;
     overflow: hidden;
-    height: 172px;
-    margin: 0 -22px;
-    @media (--tablet-up) {
-      margin: 0 -36px;
+    background: var(--oc-gray-9);
+    color: var(--oc-yellow-4);
+    font-family: 'Manrope Variable', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 34px;
+    transform: rotate(-1.2deg);
+    .bi {
+      width: 36px;
+      background: var(--oc-yellow-4);
+      color: var(--oc-gray-9);
+      font-size: 18px;
+      text-align: center;
     }
-    border-bottom: 22px solid color-mix(in srgb, var(--oc-white) 9%, var(--night));
-    background: linear-gradient(transparent 60%, color-mix(in srgb, var(--glow) 16%, transparent));
-    &::after {
+  }
+  :is(.band-house, .band-flat) {
+    @media (--tablet-up) {
+      grid-template-columns: clamp(190px, 21vw, 260px) minmax(0, 1fr);
+    }
+  }
+  /* The second door is on the other side, so that the road goes left and right. */
+  .band-flat {
+    @media (--tablet-up) {
+      grid-template-columns: minmax(0, 1fr) clamp(190px, 21vw, 260px);
+      .band-frame {
+        grid-row: span 2;
+        order: 1;
+      }
+    }
+    @media (min-width: 1200px) and (max-width: 1749px) {
+      grid-template-columns: minmax(0, 1fr) clamp(260px, 24vw, 360px) clamp(190px, 18vw, 260px);
+      .band-frame {
+        grid-row: auto;
+      }
+    }
+  }
+  .band-note {
+    position: relative;
+    max-width: 30em;
+    padding: 24px 20px 18px;
+    border-radius: 3px;
+    background: var(--oc-yellow-1);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--oc-black) 16%, transparent);
+    color: var(--oc-gray-9);
+    transform: rotate(1.1deg);
+    &::before {
       content: '';
       position: absolute;
-      inset: auto 0 0;
-      height: 2px;
-      background: repeating-linear-gradient(
-        to right,
-        var(--oc-yellow-4) 0 26px,
-        transparent 26px 56px
-      );
+      top: -10px;
+      left: calc(50% - 44px);
+      width: 88px;
+      height: 22px;
+      background: color-mix(in srgb, var(--oc-yellow-4) 55%, transparent);
+      transform: rotate(-2deg);
     }
-  }
-  .band-bus {
-    position: absolute;
-    bottom: -4px;
-    left: 0;
-    width: 330px;
-    transform: translateX(-120%);
-    &.is-coming {
-      animation: band-comes 1.7s cubic-bezier(0.2, 0.7, 0.3, 1) both;
-    }
-    &:is(.is-here, .is-leaving) {
-      transform: translateX(var(--halt));
-    }
-    &.is-leaving {
-      animation: band-leaves 1.7s cubic-bezier(0.6, 0, 0.9, 0.5) both;
-    }
-    &:is(.is-coming, .is-leaving) .band-wheel {
-      animation: band-rolls 0.5s linear infinite;
-    }
-    &.is-here .band-bus-door {
-      transform: translateX(-34px);
-    }
-    /* On phones it stops with its door next to the pole, its tail out of sight. */
-    --halt: calc(100cqw - 480px);
-    @media (--tablet-up) {
-      --halt: calc(50cqw - 290px);
-    }
-    svg {
-      display: block;
-      width: 100%;
-      height: auto;
-    }
-    text {
-      fill: var(--oc-yellow-4);
-      font: 800 12px 'Manrope Variable', sans-serif;
-      letter-spacing: 0.06em;
-    }
-    .is-body {
-      fill: var(--oc-grape-8);
-    }
-    .is-roof {
-      fill: var(--oc-gray-7);
-    }
-    .is-stripe {
-      fill: var(--oc-grape-5);
-    }
-    .is-window {
-      fill: var(--oc-yellow-2);
-    }
-    .is-sign {
-      fill: var(--oc-black);
-    }
-    .is-light {
-      fill: var(--oc-yellow-3);
-    }
-    .is-door {
-      fill: var(--oc-grape-9);
-      stroke: var(--oc-grape-3);
-    }
-    .band-bus-door {
-      transition: transform 0.35s;
-      path {
-        stroke: var(--oc-grape-3);
-      }
-    }
-    .band-wheel {
-      rect {
-        fill: var(--oc-gray-9);
-        stroke: var(--oc-gray-5);
-        stroke-width: 3;
-      }
-      path {
-        stroke: var(--oc-gray-5);
-        stroke-width: 3;
-      }
-    }
-  }
-  .band-road {
-    container-type: inline-size;
-  }
-  :is(.band-pole, .band-waits) {
-    position: absolute;
-    bottom: 2px;
-    right: 92px;
-    @media (--tablet-up) {
-      right: auto;
-      left: calc(50% + 60px);
-    }
-  }
-  .band-pole {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    b {
-      padding: 5px 10px;
-      border-radius: 8px;
-      background: var(--oc-yellow-4);
-      color: var(--oc-black);
-      font-size: 19px;
-      line-height: 1.1;
-    }
-    i {
-      width: 4px;
-      height: 98px;
-      background: var(--oc-gray-6);
-    }
-  }
-  .band-waits {
-    right: 14px;
-    display: flex;
-    flex-direction: column-reverse;
-    align-items: center;
-    @media (--tablet-up) {
-      right: auto;
-      left: calc(50% + 122px);
-    }
-    span {
-      margin-bottom: 4px;
-      font-size: 13px;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-    .band-creature {
-      width: 40px;
-      animation: band-hops 1.6s ease-in-out infinite;
-    }
-  }
-  .band-creature {
-    display: block;
-    height: auto;
-    fill: none;
-    stroke: var(--oc-white);
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 2;
-    .is-hair,
-    .is-body {
-      fill: var(--night);
-    }
-    .is-eye {
-      fill: var(--oc-white);
-      stroke: none;
+    h4 {
+      margin: 0 0 6px;
+      font-size: clamp(17px, 1.3vw, 21px);
+      line-height: 1.2;
     }
   }
 
-  /* The apartment */
-  .band-door {
-    display: grid;
-    gap: 26px 48px;
-    align-items: center;
-    @media (--tablet-up) {
-      grid-template-columns: clamp(190px, 20vw, 300px) minmax(0, 1fr);
-    }
-    > div {
-      max-width: 46em;
-    }
-    h3 {
-      margin: 22px 0 6px;
-      font-size: clamp(18px, 1.5vw, 24px);
-    }
-  }
+  /* The doors */
   .band-frame {
     position: relative;
     width: 100%;
-    max-width: 210px;
+    max-width: 230px;
     aspect-ratio: 5 / 8;
     margin: 0 auto;
     padding: 0;
-    border: 9px solid var(--oc-gray-7);
-    border-bottom-width: 3px;
-    border-radius: 8px 8px 0 0;
-    background: var(--night);
+    border: 0;
+    background: none;
     cursor: pointer;
     perspective: 900px;
     @media (--tablet-up) {
       max-width: none;
     }
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: 9px solid var(--oc-gray-7);
+      border-bottom-width: 3px;
+      border-radius: 8px 8px 0 0;
+      background: var(--night);
+    }
+  }
+  .band-inside,
+  .band-leaf {
+    position: absolute;
+    inset: 9px 9px 3px;
   }
   .band-inside {
     overflow: hidden;
-    position: absolute;
-    inset: 0;
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    padding-bottom: 8%;
     background: radial-gradient(
-      70% 50% at 50% 100%,
-      color-mix(in srgb, var(--oc-yellow-4) 55%, transparent),
+      90% 56% at 50% 100%,
+      color-mix(in srgb, var(--oc-yellow-4) 62%, transparent),
       transparent
     );
-    .band-creature {
-      width: 26%;
+    svg {
+      display: block;
+      width: 74%;
+      height: auto;
+      margin-bottom: 4%;
     }
   }
   .band-leaf {
-    position: absolute;
-    inset: 0;
     display: flex;
     justify-content: center;
     padding-top: 26%;
-    background: linear-gradient(100deg, var(--oc-red-9), color-mix(in srgb, var(--oc-red-9) 72%, var(--oc-black)));
+    background: linear-gradient(
+      100deg,
+      var(--oc-red-9),
+      color-mix(in srgb, var(--oc-red-9) 72%, var(--oc-black))
+    );
     transform-origin: left;
     transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.3, 1);
     b {
       align-self: flex-start;
       color: var(--oc-yellow-4);
-      font-size: clamp(44px, 4.4vw, 76px);
+      font-family: 'Manrope Variable', sans-serif;
+      font-size: clamp(44px, 4.4vw, 68px);
+      font-weight: 800;
       letter-spacing: -0.02em;
       line-height: 1;
       text-shadow: 0 2px 0 color-mix(in srgb, var(--oc-black) 45%, transparent);
@@ -423,14 +327,261 @@
     }
   }
   .band-frame[aria-expanded='true'] .band-leaf {
-    transform: rotateY(72deg);
+    transform: rotateY(78deg);
+  }
+  /* The house: bricks, white stone around the door and two steps. */
+  .is-house {
+    --brick: color-mix(in srgb, color-mix(in srgb, var(--oc-red-9), var(--oc-orange-9)) 78%, var(--oc-black));
+    --mortar: color-mix(in srgb, var(--oc-orange-1) 46%, var(--brick));
+    overflow: hidden;
+    border-radius: 10px;
+    background:
+      linear-gradient(var(--oc-gray-4), var(--oc-gray-4)) 50% 100% / 82% 4% no-repeat,
+      linear-gradient(var(--oc-gray-5), var(--oc-gray-5)) 50% 96% / 72% 4% no-repeat,
+      linear-gradient(var(--mortar) 2px, transparent 2px) 0 0 / 100% 14px,
+      conic-gradient(from 270deg at 2px 14px, var(--mortar) 90deg, transparent 0) 0 0 / 34px 28px,
+      conic-gradient(from 270deg at 2px 14px, var(--mortar) 90deg, transparent 0) 17px 14px / 34px 28px,
+      var(--brick);
+    &::before {
+      inset: 7% 13% 7.6%;
+      border: 9px solid var(--oc-gray-1);
+      border-bottom: 0;
+      border-radius: 26% 26% 0 0 / 15% 15% 0 0;
+    }
+    :is(.band-inside, .band-leaf) {
+      inset: 20% calc(13% + 9px) 7.6%;
+    }
+    .band-inside {
+      background: var(--night);
+      transition: background 0.3s 0.75s steps(2);
+      svg {
+        flex: none;
+        width: 112%;
+        margin-bottom: 0;
+      }
+    }
+    .band-leaf {
+      padding-top: 30%;
+      background: linear-gradient(100deg, var(--oc-gray-9), var(--oc-black));
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 5% 10% 52%;
+        border: 2px solid var(--oc-gray-7);
+      }
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 54% 10% 5%;
+        border: 2px solid var(--oc-gray-7);
+      }
+      .is-hole {
+        display: none;
+      }
+      .is-knob {
+        top: 47%;
+      }
+    }
+    &[aria-expanded='true'] .band-inside {
+      background: var(--oc-yellow-2);
+    }
+  }
+  /* At first there are only eyes in the dark. */
+  .band-friends {
+    :is(.is-skin, .is-hair, .is-board, .is-tassel) {
+      fill: var(--night);
+      transition: fill 0.3s 0.75s steps(2);
+    }
+    .is-eye {
+      fill: var(--oc-white);
+    }
+    .is-pupil {
+      fill: var(--oc-black);
+    }
+  }
+  [aria-expanded='true'] .band-friends {
+    .is-board {
+      fill: var(--oc-gray-8);
+      &.is-top {
+        fill: var(--oc-gray-9);
+      }
+    }
+    .is-tassel {
+      fill: var(--oc-yellow-5);
+    }
+    g {
+      --face: color-mix(in srgb, var(--oc-orange-2) 62%, var(--oc-white));
+      --hair: color-mix(in srgb, var(--oc-orange-9) 40%, var(--oc-black));
+      &:nth-child(2) {
+        --face: color-mix(in srgb, var(--oc-orange-9) 34%, var(--oc-orange-1));
+        --hair: var(--oc-gray-9);
+      }
+      &:nth-child(3) {
+        --hair: var(--oc-yellow-7);
+      }
+      &:nth-child(4) {
+        --face: color-mix(in srgb, var(--oc-orange-9) 22%, var(--oc-orange-1));
+        --hair: var(--oc-black);
+      }
+      &:nth-child(5) {
+        --face: color-mix(in srgb, var(--oc-orange-9) 62%, var(--oc-orange-2));
+        --hair: var(--oc-black);
+      }
+      &:nth-child(6) {
+        --hair: color-mix(in srgb, var(--oc-orange-9) 74%, var(--oc-black));
+      }
+    }
+    .is-skin {
+      fill: var(--face);
+    }
+    .is-hair {
+      fill: var(--hair);
+    }
+  }
+  .band-creature {
+    overflow: visible;
+    .is-hair {
+      fill: var(--oc-gray-9);
+      stroke: var(--night);
+      stroke-width: 2;
+    }
+    .is-body {
+      fill: var(--oc-grape-7);
+    }
+    .is-legs {
+      fill: var(--oc-gray-8);
+    }
+    .is-eye {
+      fill: var(--oc-white);
+    }
+    .is-pupil,
+    .is-hole {
+      fill: var(--oc-black);
+    }
+    .is-wood {
+      fill: var(--oc-orange-6);
+    }
+    .is-neck {
+      fill: color-mix(in srgb, var(--oc-orange-9) 60%, var(--oc-black));
+    }
+    .is-head {
+      fill: var(--oc-orange-8);
+    }
+  }
+  [aria-expanded='true'] .band-creature {
+    animation: band-hops 0.6s 0.4s steps(4) 6;
+  }
+
+  /* An old ticket, cut with zigzag scissors, with everybody who played on it. */
+  .band-show {
+    @media (--laptop-up) {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    }
+  }
+  .band-ticket {
+    --ink: color-mix(in srgb, var(--oc-indigo-9) 70%, var(--oc-black));
+    --paper: color-mix(in srgb, var(--oc-yellow-1) 72%, var(--oc-orange-1));
+    display: flex;
+    color: var(--ink);
+    filter: drop-shadow(0 5px 7px color-mix(in srgb, var(--oc-black) 22%, transparent));
+    transform: rotate(-1.4deg);
+    > * {
+      padding: 20px;
+      background: var(--grain), var(--paper);
+      mask:
+        conic-gradient(from -45deg at 6px 50%, var(--oc-black) 270deg, transparent 0) 0 0 / 51%
+          12px repeat-y,
+        conic-gradient(from 135deg at calc(100% - 6px) 50%, var(--oc-black) 270deg, transparent 0)
+          100% 0 / 51% 12px repeat-y;
+    }
+    .is-bill {
+      flex: 1;
+      min-width: 0;
+      text-align: center;
+    }
+    small {
+      display: inline-block;
+      padding: 2px 10px;
+      background: var(--oc-red-8);
+      color: var(--paper);
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+    b {
+      display: block;
+      margin: 8px 0 2px;
+      font-family: 'Manrope Variable', sans-serif;
+      font-size: clamp(38px, 4.4vw, 74px);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+    span {
+      font-weight: 700;
+    }
+    ul {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0 12px;
+      margin: 14px 0 0;
+      padding: 12px 0 0;
+      border-top: 2px solid var(--ink);
+      font-family: 'Manrope Variable', sans-serif;
+      font-size: clamp(14px, 1.05vw, 18px);
+      font-weight: 700;
+      line-height: 1.5;
+      list-style: none;
+    }
+    li {
+      &:first-child {
+        width: 100%;
+        color: var(--oc-red-8);
+        font-size: 2.1em;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.15;
+      }
+      &:is(:nth-child(2), :nth-child(3), :nth-child(4)) {
+        font-size: 1.3em;
+        font-weight: 800;
+      }
+    }
+    .is-stub {
+      display: flex;
+      flex: 0 0 74px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-left: -5px;
+      border-left: 2px dashed color-mix(in srgb, var(--ink) 40%, transparent);
+      b {
+        margin: 0;
+        color: var(--oc-red-8);
+        font-size: 22px;
+        letter-spacing: 0.04em;
+        writing-mode: vertical-rl;
+      }
+      i {
+        flex: 1;
+        width: 30px;
+        background: repeating-linear-gradient(
+          var(--ink) 0 2px,
+          transparent 2px 5px,
+          var(--ink) 5px 9px,
+          transparent 9px 11px,
+          var(--ink) 11px 12px,
+          transparent 12px 16px
+        );
+      }
+    }
   }
 
   /* Two kinds of strings */
   .band-doctor {
-    display: grid;
-    gap: 26px 48px;
-    align-items: center;
     padding: 24px 22px;
     @media (--tablet-up) {
       padding: 36px;
@@ -461,6 +612,37 @@
       text-decoration-color: var(--oc-grape-4);
       text-underline-offset: 3px;
     }
+  }
+  .band-universe {
+    display: flex;
+    gap: 3%;
+    height: clamp(120px, 11vw, 190px);
+    i {
+      position: relative;
+      flex: 1;
+      background: linear-gradient(var(--oc-cyan-3), var(--oc-grape-4), var(--oc-cyan-3));
+      clip-path: inset(43% 0 round 7px);
+      animation: band-breathes 11s ease-in-out infinite;
+      /* The strings around it */
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+          repeating-linear-gradient(-24deg, var(--oc-yellow-4) 0 3px, transparent 3px 8px),
+          var(--oc-grape-6);
+      }
+      &.is-loose {
+        animation-name: band-grows;
+        &::after {
+          animation: band-loosens 11s infinite;
+        }
+      }
+    }
+  }
+  .band-under {
+    margin: 12px 0 26px;
+    color: var(--oc-gray-4);
   }
   .band-strings {
     overflow: hidden;
@@ -628,6 +810,7 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
+  /* The years, like the map of a bus line. */
   .band-years {
     ol {
       margin: 0;
@@ -635,27 +818,78 @@
       list-style: none;
     }
     li {
-      display: grid;
-      grid-template-columns: 62px minmax(0, 1fr);
-      gap: 14px;
-      padding: 12px 0;
-      + li {
-        border-top: 1px solid var(--oc-gray-2);
+      position: relative;
+      padding: 0 0 24px 40px;
+      &::before {
+        content: '';
+        position: absolute;
+        top: 12px;
+        bottom: -12px;
+        left: 8px;
+        width: 6px;
+        background: var(--oc-grape-7);
+      }
+      &::after {
+        content: '';
+        position: absolute;
+        top: 3px;
+        left: 0;
+        width: 22px;
+        height: 22px;
+        border: 5px solid var(--oc-grape-7);
+        border-radius: 7px;
+        background: var(--oc-white);
       }
       b {
+        display: block;
+        margin-bottom: 2px;
         color: var(--oc-grape-8);
         font-family: 'Manrope Variable', sans-serif;
         font-size: 22px;
         font-weight: 800;
-        line-height: 1.15;
+        line-height: 1.25;
+      }
+      /* The bus is on its way there. */
+      &:nth-last-child(2)::before {
+        background: repeating-linear-gradient(
+          var(--oc-grape-7) 0 6px,
+          transparent 6px 11px
+        );
+      }
+      &.is-next {
+        padding-bottom: 0;
+        &::before,
+        &::after {
+          content: none;
+        }
+        p {
+          font-weight: 700;
+        }
+        .bi {
+          position: absolute;
+          top: -3px;
+          left: -4px;
+          width: 30px;
+          border-radius: 8px;
+          background: var(--oc-yellow-4);
+          color: var(--oc-black);
+          font-size: 17px;
+          line-height: 30px;
+          text-align: center;
+        }
       }
     }
   }
   .band-people {
+    display: flex;
+    flex-direction: column;
     img {
+      flex: 1;
       width: 100%;
+      min-height: 0;
       margin: 14px 0 16px;
       border-radius: 14px;
+      object-fit: cover;
     }
     ul {
       display: grid;
@@ -690,7 +924,7 @@
       gap: 10px;
     }
   }
-  :is(.band-end, .band-guitar) .btn {
+  :is(.band-end, .band-doctor) .btn {
     border-color: color-mix(in srgb, var(--oc-white) 26%, transparent);
     background: color-mix(in srgb, var(--oc-white) 12%, transparent);
     color: var(--oc-white);
@@ -714,40 +948,58 @@
   }
 }
 
-@keyframes band-comes {
-  from {
-    transform: translateX(-120%);
-  }
-  to {
-    transform: translateX(var(--halt));
-  }
-}
-@keyframes band-leaves {
-  from {
-    transform: translateX(var(--halt));
-  }
-  to {
-    transform: translateX(110cqw);
-  }
-}
-@keyframes band-rolls {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes band-hops {
+/* In and out, and then three of them are free. */
+@keyframes band-breathes {
   0%,
-  60%,
+  20%,
+  40%,
   100% {
-    transform: none;
+    clip-path: inset(43% 0 round 7px);
   }
-  75% {
-    transform: translateY(-7px);
+  10%,
+  30% {
+    clip-path: inset(32% 0 round 7px);
+  }
+}
+@keyframes band-grows {
+  0%,
+  20%,
+  40%,
+  46%,
+  100% {
+    clip-path: inset(43% 0 round 7px);
+  }
+  10%,
+  30% {
+    clip-path: inset(32% 0 round 7px);
+  }
+  62%,
+  92% {
+    clip-path: inset(0 round 7px);
+  }
+}
+@keyframes band-loosens {
+  0%,
+  40%,
+  100% {
+    opacity: 1;
+  }
+  46%,
+  95% {
+    opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .band :is(.band-creature, .band-leaf) {
-    animation: none;
-    transition: none;
+  .band {
+    :is(.band-creature, .band-leaf, .band-inside, .band-friends *, .band-universe *) {
+      animation: none !important;
+      transition: none;
+    }
+    .band-universe .is-loose {
+      clip-path: inset(0 round 7px);
+      &::after {
+        opacity: 0;
+      }
+    }
   }
 }

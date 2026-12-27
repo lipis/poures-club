@@ -1,45 +1,116 @@
-// The hidden /4/ (band.py): a bus that never takes whoever waits for it, a door,
-// six guitar strings and the songs.
+// The hidden /4/ (band.py): the bus that never takes whoever waits for it, the doors,
+// six guitar strings, the songs, and the old photos inside the bus.
+//
+// The game nobody tells you about: while the bus stands there with its door open, a tap
+// on whoever waits helps them on, and it goes to /4/bus/ with them.
 import {all} from '../common/dom';
+import {visit} from '../common/nav';
 import {later, pageSignal} from '../common/page';
 import {animate, calm} from './my-runs';
 
-const DRIVE_MS = 1700; // from the edge of the road to the stop, and away again
-const HALT_MS = 1500;
+const DRIVE_MS = 1900; // from the edge of the road to the stop, and away again
+const HALT_MS = 3400; // with its door open
+const HOPS = 4; // from where they stand to the door
+const HOP_MS = 260;
 
 const initStop = (stop: HTMLElement): void => {
-  const bus = stop.querySelector<HTMLElement>('[data-band-bus]');
-  const said = stop.querySelector<HTMLElement>('[data-band-said]');
-  const wave = stop.querySelector<HTMLButtonElement>('[data-band-wave]');
-  if (!bus || !said || !wave) return;
+  const find = <T extends Element = HTMLElement>(name: string): T | null =>
+    stop.querySelector<T>(`[data-band-${name}]`);
+  const said = find('said');
+  const wave = find<HTMLButtonElement>('wave');
+  const fan = find<HTMLButtonElement>('fan');
+  const door = find<SVGElement>('way-in');
+  if (!said || !wave || !fan || !door) return;
   const buses = JSON.parse(stop.dataset.buses || '[]') as string[];
+  const states = ['is-coming', 'is-here', 'is-leaving'];
   let next = 0;
+  let aboard = false;
+
+  const be = (state = ''): void => {
+    stop.classList.remove(...states);
+    if (state) stop.classList.add(state);
+  };
   const tell = (): void => {
     said.textContent = buses[next % buses.length];
     next += 1;
   };
-  wave.addEventListener('click', () => {
-    if (calm()) {
-      tell();
-      return;
-    }
+  const enter = (): void => void visit(stop.dataset.bus || '');
+  const come = (): void => {
     wave.disabled = true;
-    bus.className = 'band-bus is-coming';
+    be('is-coming');
     later(() => {
-      bus.className = 'band-bus is-here';
+      be('is-here');
       tell();
     }, DRIVE_MS);
     later(() => {
-      bus.className = 'band-bus is-leaving';
+      if (!aboard) be('is-leaving');
     }, DRIVE_MS + HALT_MS);
     later(
       () => {
-        bus.className = 'band-bus';
+        if (aboard) return;
+        be();
         wave.disabled = false;
       },
       2 * DRIVE_MS + HALT_MS,
     );
+  };
+
+  /** One hop after the other up to the door, smaller and smaller. */
+  const board = (): void => {
+    aboard = true;
+    const from = fan.getBoundingClientRect();
+    const to = door.getBoundingClientRect();
+    const x = to.left + to.width / 2 - from.left - from.width / 2;
+    const y = to.bottom - from.bottom;
+    const size = (0.86 * to.height) / from.height;
+    fan.style.transformOrigin = '50% 100%';
+    const steps = Array.from({length: 2 * HOPS + 1}, (_, n) => {
+      const part = n / (2 * HOPS);
+      const up = n % 2 ? 0.16 * from.height : 0;
+      const lean = n % 2 ? (n % 4 === 1 ? -7 : 7) : 0;
+      return {
+        transform: `translate(${x * part}px, ${y * part - up}px) scale(${1 + (size - 1) * part}) rotate(${lean}deg)`,
+      };
+    });
+    fan.animate(steps, {duration: HOPS * HOP_MS, fill: 'forwards'});
+    later(() => {
+      stop.classList.add('is-aboard');
+      said.textContent = stop.dataset.aboard || '';
+    }, HOPS * HOP_MS);
+    later(() => be('is-leaving'), HOPS * HOP_MS + 700);
+    later(enter, HOPS * HOP_MS + 700 + DRIVE_MS);
+  };
+
+  fan.addEventListener('click', () => {
+    if (aboard) return;
+    if (calm()) {
+      enter();
+    } else if (stop.classList.contains('is-here')) {
+      board();
+    } else {
+      fan.animate([{}, {transform: 'translateY(-9%) rotate(-3deg)'}, {}], {
+        duration: 320,
+        easing: 'steps(6)',
+      });
+    }
   });
+  wave.addEventListener('click', () => {
+    if (calm()) tell();
+    else come();
+  });
+
+  if (calm()) return;
+  // The first one comes by itself, once the stop is in sight.
+  const seen = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return;
+      seen.disconnect();
+      if (!wave.disabled) come();
+    },
+    {threshold: 0.6},
+  );
+  seen.observe(stop);
+  pageSignal().addEventListener('abort', () => seen.disconnect());
 };
 
 const initDoor = (door: HTMLElement): void => {
@@ -197,9 +268,64 @@ const initRecords = (records: HTMLElement[]): void => {
   }
 };
 
+// The old photos develop as they come in sight. A tap holds one closer, the next tap
+// takes the next, and after the last one they are back on the wall.
+const initPrints = (prints: HTMLElement[]): void => {
+  const box = document.querySelector<HTMLDialogElement>('[data-band-close]');
+  const near = box?.querySelector('button');
+  if (!box || !near) return;
+  let at = 0;
+  const hold = (n: number): void => {
+    const print = prints[n];
+    if (!print) {
+      box.close();
+      return;
+    }
+    at = n;
+    // A new one each time, so that it comes closer again.
+    near.replaceWith(near);
+    near.className = print.className;
+    near.classList.remove('is-new');
+    near.setAttribute('aria-label', print.getAttribute('aria-label') || '');
+    near.replaceChildren(...all('img', print).map((img) => img.cloneNode()));
+    if (!box.open) box.showModal();
+    near.focus();
+  };
+  for (const [n, print] of prints.entries()) {
+    print.addEventListener('click', () => hold(n));
+  }
+  near.addEventListener('click', () => hold(at + 1));
+  box.addEventListener('click', (event) => {
+    if (event.target === box) box.close();
+  });
+  box.addEventListener('keydown', ({key}) => {
+    if (key === 'ArrowRight') hold(at + 1);
+    if (key === 'ArrowLeft' && at) hold(at - 1);
+  });
+  box.addEventListener('close', () => prints[at].focus());
+
+  if (calm()) return;
+  const seen = new IntersectionObserver(
+    (entries) => {
+      for (const [n, {isIntersecting, target}] of entries.entries()) {
+        if (!isIntersecting) continue;
+        seen.unobserve(target);
+        later(() => target.classList.remove('is-new'), 350 + 450 * n);
+      }
+    },
+    {threshold: 0.35},
+  );
+  for (const print of prints) {
+    print.classList.add('is-new');
+    seen.observe(print);
+  }
+  pageSignal().addEventListener('abort', () => seen.disconnect());
+};
+
 export const initBand = (): void => {
   for (const stop of all('[data-band-stop]')) initStop(stop);
   for (const door of all('[data-band-door]')) initDoor(door);
   for (const box of all('[data-band-strings]')) initStrings(box);
   initRecords(all('[data-band-record]'));
+  initPrints(all('[data-band-print]'));
 };

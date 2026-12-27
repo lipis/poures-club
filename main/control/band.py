@@ -1,6 +1,7 @@
 """/4/, a friend and their band (band.py). A hidden page: only the list in the admin
 leads to it, and for anybody but the one who made it it isn't there. They add its file
-with the form at the bottom."""
+with the form at the bottom. /4/bus/ is the inside of the bus, for whoever gets on it
+there, and for the admins."""
 
 import base64
 import json
@@ -32,8 +33,8 @@ class BandForm(flask_wtf.FlaskForm):
   """Only for the CSRF token: the file is read as it is."""
 
 
-def only_who_may():
-  if not band.can_see(viewer()):
+def only_who(may):
+  if not may(viewer()):
     flask.abort(404)
 
 
@@ -72,7 +73,7 @@ def save(data, found):
 
 @app.route(band.ADDRESS)
 def band_page():
-  only_who_may()
+  only_who(band.can_see)
   data = saved()
   lang = i18n.get_lang()
   more = {}
@@ -100,9 +101,29 @@ def band_page():
   )
 
 
+@app.route(band.ADDRESS + 'bus/')
+def band_bus():
+  """Old photos on the wall of the bus, in the order of the file and without a word."""
+  only_who(band.can_ride)
+  data = saved()
+  may_leave = band.can_see(viewer())
+  if not data:
+    # Its file is added on the other page.
+    return flask.redirect(flask.url_for('band_page')) if may_leave else flask.abort(404)
+  return hidden(
+    flask.render_template(
+      'band_bus.html',
+      html_class='band-page',
+      title=band.told(data['words'], i18n.get_lang())['fan'],
+      data=data,
+      may_leave=may_leave,
+    )
+  )
+
+
 @app.route(band.ADDRESS + '<name>-<version>.jpg')
 def band_picture(name, version):
-  only_who_may()
+  only_who(band.can_ride if name.startswith('photo') else band.can_see)
   picture_db = model.RunPicture.get_by_id(PICTURE % name)
   if not picture_db or picture_db.version != version:
     flask.abort(404)
@@ -114,7 +135,7 @@ def band_picture(name, version):
 
 @app.route(band.ADDRESS, methods=['POST'])
 def band_save():
-  only_who_may()
+  only_who(band.can_see)
   if not BandForm().validate_on_submit():
     flask.abort(400)
   upload = flask.request.files.get('band')
