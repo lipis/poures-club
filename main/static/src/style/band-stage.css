@@ -248,19 +248,38 @@
     }
   }
   ::view-transition-group(band-stage) {
-    overflow: clip;
-    border-radius: 22px;
     animation-duration: 450ms;
     animation-timing-function: cubic-bezier(.3, .8, .3, 1);
   }
   ::view-transition-old(band-stage) {
     z-index: 1;
+    width: auto;
     animation: band-fade 300ms ease-out both;
   }
+  ::view-transition-new(band-stage) {
+    width: auto;
+    animation: none;
+  }
+  /* The small one keeps its size and its glow. The big one is cut to how far the two are. */
+  :root:has(.band-hero)::view-transition-new(band-stage),
+  :root:has(.band-stage)::view-transition-old(band-stage) {
+    overflow: clip;
+    width: 100%;
+    height: 100%;
+    border-radius: 22px;
+    object-fit: cover;
+    object-position: left top;
+  }
+  /* To and from any other page there is only one of each, and it all takes as long as
+     everywhere (nav.css). The bars don't fade: they blur the bar of the other page, which
+     is right under them. */
   ::view-transition-old(band-stage):only-child {
     animation-duration: 120ms;
   }
-  ::view-transition-new(band-stage) {
+  ::view-transition-old(topbar):only-child,
+  ::view-transition-old(tabbar):only-child,
+  ::view-transition-new(topbar):only-child,
+  ::view-transition-new(tabbar):only-child {
     animation: none;
   }
 }
