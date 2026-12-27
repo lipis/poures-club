@@ -93,6 +93,7 @@ anything that needs a manual step in the Google Cloud console.
   in `og_scenes.py`. The tests tell you what is missing.
 - **A page made for one member** has a secret address of two words and starts closed:
   see `secret_pages.py` for the lines it needs. Its words, and pictures with them,
-  never go in the repository.
+  never go in the repository. An admin can change them, so a picture that has the
+  address on it needs `words_of()` in its version.
 - **What's new** is for things members will enjoy, not for admin work.
 - **Python packages**: `uv add`, then the `uv export` line in `pyproject.toml`.

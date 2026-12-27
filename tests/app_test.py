@@ -3333,6 +3333,7 @@ class AppTest(unittest.TestCase):
   def test_secret_words(self):
     import control.secret_page
     import secret_pages
+    import util
 
     words = secret_pages.all_words(b'one')
     self.assertEqual(words, secret_pages.all_words(b'one'))
@@ -3342,10 +3343,10 @@ class AppTest(unittest.TestCase):
       self.assertEqual(len(set(some)), len(some))
       self.assertGreater(len(some), 90)
       self.assertTrue(all(re.fullmatch('[a-z]+', word) for word in some))
+    self.assertTrue(all(re.fullmatch('[a-z]+-[a-z]+', some) for some in secret_pages.some_words(9)))
     # Nobody takes the address of a page as their username.
-    with self.app.test_request_context():
-      self.assertTrue(self.model.User.is_username_reserved(self.at('road').strip('/')))
-      self.assertFalse(self.model.User.is_username_reserved('some-potato'))
+    self.assertFalse(util.is_valid_username(self.at('road').strip('/')))
+    self.assertEqual(util.to_username('some-potato@example.com'.split('@')[0]), 'some.potato')
     self.assertIsNone(control.secret_page.key_of('welcome'))
 
   def test_sharing_a_secret_page(self):
@@ -3427,6 +3428,73 @@ class AppTest(unittest.TestCase):
       self.assertTrue(secret_pages.may_share('road', maker))
       self.assertFalse(secret_pages.may_share('road', rider))
       self.assertFalse(secret_pages.is_about('road', None))
+
+  def test_an_admin_changes_a_secret_address(self):
+    from unittest import mock
+
+    import my_runs
+    import road
+    import secret_pages
+
+    maker = self.make_user(my_runs.OWNER, admin=True)
+    rider = self.make_user(road.RIDER)
+    self.login(maker)
+    self.put_road([self.a_run(1, '2025-06-01', 5000)])
+    old, move = self.at('road'), '/admin/hidden/road/'
+    status = lambda url: self.client.get(url, follow_redirects=True).status_code
+
+    def change(words):
+      page = self.client.post(move, data={'words': words}, follow_redirects=True)
+      self.assertEqual(page.status_code, 200)
+      return page.get_data(as_text=True)
+
+    # Not a member, whoever it is about neither, nor an admin who can't open it.
+    for user_db in (None, self.alice, rider, self.admin):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      self.assertNotEqual(self.client.post(move, data={'words': 'fluffy-moose'}).status_code, 200)
+      self.assertNotIn(move, self.client.get('/admin/hidden/').get_data(as_text=True))
+      self.assertEqual(self.at('road'), old)
+    self.login(maker)
+    with mock.patch.dict(self.app.config, WTF_CSRF_ENABLED=True):
+      self.assertEqual(self.client.post(move, data={'words': 'fluffy-moose'}).status_code, 400)
+    page = self.client.get('/admin/hidden/').get_data(as_text=True)
+    self.assertIn('value="%s"' % old.strip('/'), page)
+    self.assertEqual(page.count('name="words"'), len(secret_pages.PAGES))
+
+    # What it can't be: easy to guess, too long, or some other page, now or from the start.
+    band = self.at('band')
+    self.model.SecretPage(id='band', words='loud-llama').put()
+    for words in ('', 'potato', '42', 'x-' * 30 + 'x', 'whats-new', 'The Bet', band, 'loud-llama'):
+      self.assertIn('alert-danger', change(words), words)
+      self.assertEqual(self.at('road'), old, words)
+
+    # However they type it. The old one is gone for all, with everything under it.
+    self.assertIn('/fluffy-moose/', change(' Fluffy  Moose! '))
+    self.assertEqual(self.at('road'), '/fluffy-moose/')
+    self.assertIn('Fluffy moose |', self.client.get('/fluffy-moose/').text)
+    for user_db in (maker, rider):
+      self.login(user_db)
+      for file in ('', 'replay.json', 'link.png', 'story.jpg'):
+        self.assertEqual(status('/fluffy-moose/' + file), 200, file)
+        self.assertEqual(status(old + file), 404, file)
+    self.assertIn('href="/fluffy-moose/"', self.client.get('/%s/' % road.RIDER).text)
+
+    # Still closed, and Share leaves the address as it is.
+    self.login(self.admin)
+    self.assertEqual(status('/fluffy-moose/'), 404)
+    self.login(rider)
+    self.assertEqual(self.client.post('/profile/page/road/', data={'open': '1'}).status_code, 204)
+    self.login(self.admin)
+    self.assertEqual(status('/fluffy-moose/'), 200)
+    # Open, it is any admin's to change, and it stays open. Greek will do too.
+    self.assertIn('/patata-me-lemoni/', change('Πατάτα με λεμόνι'))
+    self.client.get('/signout/')
+    self.assertEqual(status('/patata-me-lemoni/'), 200)
+    self.assertEqual(status('/fluffy-moose/'), 404)
+    tapped = self.client.post('/profile/photo/%s/' % road.RIDER).json
+    self.assertEqual(tapped, {'url': '/patata-me-lemoni/'})
 
   def test_the_photo_of_a_member_opens_their_page(self):
     import eggs
@@ -3754,6 +3822,11 @@ class AppTest(unittest.TestCase):
       for lang in ('el', 'en', 'el', 'en'):
         picture(self.at('road') + 'story-2024-08-01.jpg', lang=lang)
       self.assertEqual(story.call_count, 2)
+      # And once more when the address changes, as it is on it.
+      self.model.SecretPage(id='road', open=True, words='fluffy-moose').put()
+      picture('/fluffy-moose/story-2024-08-01.jpg', lang='en')
+      self.assertEqual(story.call_count, 3)
+      self.assertEqual(story.call_args.kwargs['link'], 'localhost/fluffy-moose')
     download = picture(self.at('road') + 'story.jpg', download=1).headers['Content-Disposition']
     self.assertEqual(download, 'attachment; filename="1.jpg"')
 
