@@ -9,6 +9,7 @@ import {initBig3} from './big3';
 import {initDuo} from './duo';
 import {initHand} from './hand';
 import {initReplay} from './replay';
+import {initRafters} from './rafters';
 import {initRoad} from './road';
 import {initEggs, initEggsPage} from './eggs';
 import {initInstall, installPage} from './install';
@@ -99,6 +100,7 @@ export const initPage = (): void => {
   initPoker();
   initPokerForm();
   initDuo();
+  initRafters();
   initRoad();
   initRuleChanges();
   initSlam();

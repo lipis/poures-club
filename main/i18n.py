@@ -1,15 +1,26 @@
-"""Two languages, Greek (the source text) and English.
+"""Four languages: Greek (the source text), English, Spanish and Danish.
 
 Templates and views write the Greek text inside _() and the English comes
-from EN below. A string with no English entry is shown in Greek, so a missing
-translation never breaks a page. The flags (/lang/<code>/) save the language on
+from EN below, the Spanish from i18n_es.py and the Danish from i18n_da.py. A
+text missing in one of those two is shown in English, and one with no English in
+Greek, so a missing translation never breaks a page. The flags (/lang/<code>/) save the language on
 the member, so it follows them to every device they sign in on, and in the
 `lang` cookie for visitors. Greek when nobody has picked one.
 """
 
 import flask
 
-LANGUAGES = ('el', 'en')
+from i18n_da import DA
+from i18n_es import ES
+
+LANGUAGES = ('el', 'en', 'es', 'da')
+# What the switch shows: (code, its own name, the flag, the locale of the shares).
+SWITCH = (
+  ('el', 'Ελληνικά', 'gr', 'el_GR'),
+  ('en', 'English', 'gb', 'en_US'),
+  ('es', 'Español', 'es', 'es_ES'),
+  ('da', 'Dansk', 'dk', 'da_DK'),
+)
 DEFAULT = 'el'
 COOKIE = 'lang'
 
@@ -42,14 +53,46 @@ MONTHS = {
     'November',
     'December',
   ],
+  'es': [
+    'enero',
+    'febrero',
+    'marzo',
+    'abril',
+    'mayo',
+    'junio',
+    'julio',
+    'agosto',
+    'septiembre',
+    'octubre',
+    'noviembre',
+    'diciembre',
+  ],
+  'da': [
+    'januar',
+    'februar',
+    'marts',
+    'april',
+    'maj',
+    'juni',
+    'juli',
+    'august',
+    'september',
+    'oktober',
+    'november',
+    'december',
+  ],
 }
 MONTHS_SHORT = {
   'el': ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μάι', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'],
   'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  'es': ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+  'da': ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'],
 }
 WEEKDAYS = {  # Monday first, as date.weekday()
   'el': ['Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο', 'Κυριακή'],
   'en': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+  'es': ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'],
+  'da': ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'],
 }
 
 
@@ -86,8 +129,9 @@ def months_short():
 
 
 def gettext(text, **kwargs):
-  if get_lang() == 'en':
-    text = EN.get(text, text)
+  lang = get_lang()
+  if lang != DEFAULT:
+    text = WORDS[lang].get(text) or EN.get(text, text)
   return text.format(**kwargs) if kwargs else text
 
 
@@ -98,29 +142,36 @@ def plural(count, one, many):
 
 def format_date(value, style='long'):
   """long: 20 Μαΐου 2026 / 20 May 2026; short: 20 Μάι 26 / 20 May 26;
-  weekday: Τετάρτη 20 Μαΐου / Wednesday 20 May; day: 20 Μαΐου / 20 May."""
+  weekday: Τετάρτη 20 Μαΐου / Wednesday 20 May; day: 20 Μαΐου / 20 May.
+  Spanish says 20 de mayo de 2026 and Danish 20. maj 2026."""
   if not value:
     return ''
   lang = get_lang()
-  if style == 'weekday':
-    return '%s %d %s' % (WEEKDAYS[lang][value.weekday()], value.day, MONTHS[lang][value.month - 1])
-  if style == 'day':
-    return '%d %s' % (value.day, MONTHS[lang][value.month - 1])
+  number = '%d.' % value.day if lang == 'da' else '%d' % value.day
   if style == 'short':
-    return '%d %s %s' % (value.day, MONTHS_SHORT[lang][value.month - 1], value.strftime('%y'))
-  return '%d %s %d' % (value.day, MONTHS[lang][value.month - 1], value.year)
+    return '%s %s %s' % (number, MONTHS_SHORT[lang][value.month - 1], value.strftime('%y'))
+  of = ' de ' if lang == 'es' else ' '
+  day = number + of + MONTHS[lang][value.month - 1]
+  if style == 'weekday':
+    return '%s %s' % (WEEKDAYS[lang][value.weekday()], day)
+  if style == 'day':
+    return day
+  return '%s%s%d' % (day, of, value.year)
 
 
 SEPARATORS = {
   # (thousands, decimal), as in CLDR: 1.504,5 in Greek, 1,504.5 in English.
   'el': ('.', ','),
   'en': (',', '.'),
+  'es': ('.', ','),
+  'da': ('.', ','),
 }
 
 
 def format_number(value, decimals=0):
   """Number in the current language: 1.504 / 21,4 in Greek, 1,504 / 21.4
-  in English. Rounds like '%.Nf' and never shows -0."""
+  in English. Spanish leaves four digits together, 1504, as the browser does.
+  Rounds like '%.Nf' and never shows -0."""
   if value is None or value == '':
     return ''
   text = '%.*f' % (decimals, value)
@@ -128,9 +179,10 @@ def format_number(value, decimals=0):
     text = text.lstrip('-')
   sign = '-' if text.startswith('-') else ''
   whole, _, frac = text.lstrip('-').partition('.')
-  thousands, decimal = SEPARATORS[get_lang()]
+  lang = get_lang()
+  thousands, decimal = SEPARATORS[lang]
   groups = []
-  while len(whole) > 3:
+  while len(whole) > 3 and not (lang == 'es' and len(whole) == 4 and not groups):
     groups.insert(0, whole[-3:])
     whole = whole[:-3]
   groups.insert(0, whole)
@@ -2919,6 +2971,33 @@ EN = {
   'τα χιλιόμετρα που έτρεξε πιο γρήγορα, εκεί που οι άλλοι σβήνουν': 'the fastest kilometres of the day, right where others fade',
   'στάσεις ως τον τερματισμό': 'stops before the finish line',
   'μέρες μετά έτρεχε πάλι: {km} χλμ. σε {time}': 'days later, running again: {km} km in {time}',
+  # The hidden page of somebody's marathons (rafters.py)
+  'Ο τελευταίος': 'The last one',
+  'Δευτερόλεπτα μπροστά από το {goal}': 'Seconds ahead of {goal}',
+  'Στο {behind}ο χιλιόμετρο ήταν {less}″ πίσω. Πέρασε μπροστά για τα καλά μόλις στο {turn}ο.': 'At kilometre {behind} it was {less}″ behind. It went ahead for good only at kilometre {turn}.',
+  'Όλοι από την ίδια αφετηρία': 'All from the same start line',
+  'Κάθε μαραθώνιος με τον ρυθμό που είχε τότε, χιλιόμετρο χιλιόμετρο.': 'Every marathon at the pace it had that day, kilometre by kilometre.',
+  '{n} τρεξίματα και {km} χλμ. στις 16 εβδομάδες πριν.': '{n} runs and {km} km in the 16 weeks before.',
+  'Όταν ο πιο γρήγορος τερμάτιζε, εδώ έμεναν ακόμα {km} χλμ.': 'When the fastest one finished, this one still had {km} km to go.',
+  'μέρα χωρίς μαραθώνιο': 'day without a marathon',
+  'μέρες χωρίς μαραθώνιο': 'days without a marathon',
+  'Όλα τα τρεξίματα': 'Every run',
+  'Κάθε γραμμή είναι ένα τρέξιμο, όσο ψηλή όσο μακρύ ήταν. Από κάτω, ό,τι έγραψε τότε στο Garmin.': 'Every line is a run, as tall as it was long. Underneath, the words that went with it on Garmin.',
+  'Διάλεξε ένα': 'Pick one',
+  'Ησυχία. Ούτε ένα τρέξιμο στο ρολόι.': 'Quiet. Not one run on the watch.',
+  'Ο παλιός εναντίον του τωρινού': 'Then against now',
+  'Τα πιο γρήγορα πριν από το μεγάλο διάλειμμα και μετά.': 'The fastest before the long break and after it.',
+  'Ο παλιός κρατάει ακόμα. Τώρα που δεν έχει μαραθώνιους, υπάρχει χρόνος για ρεβάνς.': 'Then is still in front. With no marathons left, there is time for a rematch.',
+  'Ο τωρινός τον έχει περάσει.': 'Now is in front.',
+  'Ισοπαλία, προς το παρόν.': 'A draw, for now.',
+  'Μετά τον τελευταίο': 'After the last one',
+  'το πολύ {km}': '{km} at most',
+  'Περπάτημα': 'Walking',
+  'Κολύμπι': 'Swimming',
+  'Κωπηλασία': 'Rowing',
+  'Άλλα': 'Others',
+  'Από τις {date} ως σήμερα': 'From {date} until today',
+  'Το αρχείο με τα τρεξίματα': 'The file with the runs',
   # The hidden page of the bet (bet.py)
   'Ένα στοίχημα, δύο παίχτες και ένα δείπνο με σούσι.': 'One bet, two players and a sushi dinner.',
   'Το στοίχημα κρίθηκε στις {date}: το κερδίζει ο παίχτης {name}!': 'The bet was settled on {date}: {name} wins it!',
@@ -2943,6 +3022,7 @@ EN = {
   'Όλοι οι αγώνες τους': 'All their matches',
   'Η δική σου σελίδα': 'Your own page',
   'Μόνο εσύ τη βλέπεις εδώ.': 'Only you see it here.',
+  'Το Poures Club, μια παρέα που παίζει μαζί: τένις, πόκερ, σκάκι και ό,τι άλλο βρεθεί.': 'Poures Club, a crew that plays together: tennis, poker, chess and whatever else comes up.',
   # The family (family.py)
   'Η οικογένεια': 'The family',
   'Μόνο όσοι είναι εδώ βλέπουν αυτή τη σελίδα.': 'Only the people here can see this page.',
@@ -3005,6 +3085,9 @@ EN = {
   'Βγάλε από την οικογένεια': 'Take out of the family',
   'Αποθηκεύτηκε: {name}.': 'Saved: {name}.',
 }
+
+# The words of every language but Greek, by the Greek text.
+WORDS = {'en': EN, 'es': ES, 'da': DA}
 
 
 def surface_name(surface):

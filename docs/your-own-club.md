@@ -26,7 +26,7 @@ The repository has our story in it. Yours should have your own.
 - `main/templates/history.html`, the club pages and `rules.html`: write your own.
 - The clubs you want, in `main/clubs.py`. Tennis is wired in deep, so if you don't
   play it, that is the big job.
-- Greek is the original language and English the translation. If you don't need
+- Greek is the original language; English, Spanish and Danish the translations. If you don't need
   Greek, the easy way is to make English the default and leave the Greek alone.
 - The photos have their own licences: see the README next to them.
 
@@ -91,8 +91,10 @@ Turn on the daily backups too:
 2. Admin > Sign-in explains how to make the Google keys and takes them.
    For the Google Photos button of the summits, also turn on the
    [Photos Picker API](https://console.cloud.google.com/apis/library/photospicker.googleapis.com).
-3. Add your friends, put them in Tennis and log the first match.
-4. Write your own house rules before the first argument, not after.
+3. Pick a second admin and let them into the Google project too:
+   [Two admins, always](admin.md#two-admins-always).
+4. Add your friends, put them in Tennis and log the first match.
+5. Write your own house rules before the first argument, not after.
 
 ## 5. Look after your friends' data
 

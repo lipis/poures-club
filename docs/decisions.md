@@ -18,6 +18,8 @@ The short list. If you want to change something here, talk about it first.
   and the scores must be right. The clock and the seats are up to the table.
 - **Small and quiet decoration.** Seasons and holidays are a touch, not a
   costume. Everything Christmas ends on January 7.
+- **Two admins at least, never more than three.** The club goes on whoever is in
+  charge. The same for the Google project that keeps the data.
 - **Captains run their club, founders back them up.** A founder can do all of it
   too, and the site says so whenever they act in somebody else's club.
 
@@ -43,7 +45,8 @@ The short list. If you want to change something here, talk about it first.
 
 ## The look
 
-- Greek and English, nothing else. Greek is the original.
+- Greek, English, Spanish and Danish, everything in all four. Greek is the
+  original. Admin pages are only in English.
 - One palette (Open Color), one icon set (Bootstrap Icons), no circles.
 - The logo is a potato. It belongs to all the clubs, so it carries nothing of
   any one of them.
