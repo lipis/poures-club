@@ -32,9 +32,31 @@ class KinTest(unittest.TestCase):
     self.assertEqual([name for name in kin.NAMES.values() if name not in i18n.EN], [])
 
   def test_what_is_worked_out_has_a_name(self):
-    for kind in [*kin.ALWAYS.values(), *kin.UP.values(), *kin.DOWN.values()]:
+    for kind in {kind for sees in kin.SEES.values() for kind in sees.values()} | set(kin.BACK):
       for sex in 'fm':
         self.assertIn((kind, sex), kin.NAMES)
+
+  def test_the_table_has_no_strangers(self):
+    everything = kin.known_as(family(one='wife')['one'], [])
+    self.assertEqual(everything, ['wife', 'spouse'])
+    kinds = {relation.kind for relation in kin.RELATIONS} | {'keeper'}
+    exact = {
+      'wife',
+      'spouse of one here',
+      'sibling of the wife',
+      'child of the couple',
+      'child of one here',
+      'child of a sibling',
+      'child of an in-law',
+    }
+    for viewer, sees in kin.SEES.items():
+      self.assertEqual({viewer, *sees} - kinds - exact, set())
+
+  def test_everyone_sees_the_keeper_as_something(self):
+    for relation in kin.RELATIONS:
+      people = family(one=relation.key)
+      seen = kin.seen_by(people['one'], people['keeper'], people.values())
+      self.assertIn(seen, kin.NAMES.values(), relation.key)
 
   def test_the_keeper_sees_what_was_picked(self):
     people = family(mum='mother', kid=('nephew', 'sis'), sis='sister')
@@ -175,6 +197,80 @@ class KinTest(unittest.TestCase):
     self.check(people, 'one', {'husband': 'Άντρας αδερφής'})
     self.check(people, 'two', {'husband': 'Άντρας'})
     self.check(people, 'husband', {'one': 'Κουνιάδα', 'two': 'Γυναίκα'})
+
+  def test_two_husbands_and_one_sister(self):
+    people = family(sis='sister', one='sister-husband', two='sister-husband')
+    self.check(people, 'one', {'sis': None, 'two': None})
+    # Once it is known whose the one is, there is nobody left for the other.
+    people = family(sis='sister', one=('sister-husband', 'sis'), two='sister-husband')
+    self.check(people, 'sis', {'one': 'Άντρας', 'two': None})
+    self.check(people, 'one', {'two': None})
+    people = family(
+      sis='sister', sis2='sister', one=('sister-husband', 'sis'), two='sister-husband'
+    )
+    self.check(people, 'two', {'sis2': 'Γυναίκα', 'sis': 'Κουνιάδα'})
+
+  def test_the_side_of_the_wife(self):
+    people = family(
+      mum='mother',
+      sis='sister',
+      wife='wife',
+      inlaw='father-in-law',
+      hers='brother-in-law',
+      hers2='sister-in-law',
+      son=('son', 'wife'),
+      girl='daughter',
+      nephew=('nephew', 'hers'),
+      niece=('niece', 'sis'),
+    )
+    self.check(
+      people,
+      'wife',
+      {
+        'hers': 'Αδερφός',
+        'inlaw': 'Μπαμπάς',
+        'nephew': 'Ανιψιός',
+        'niece': 'Ανιψιά',
+        'sis': 'Κουνιάδα',
+        'mum': 'Πεθερά',
+      },
+    )
+    # In Greek a sister's husband and a husband's brother are not the same.
+    self.check(people, 'hers', {'keeper': 'Άντρας αδερφής', 'wife': 'Αδερφή'})
+    self.check(people, 'hers', {'inlaw': 'Μπαμπάς', 'son': 'Ανιψιός', 'girl': None})
+    self.check(people, 'hers2', {'hers': 'Αδερφός', 'nephew': 'Ανιψιός', 'mum': None})
+    self.check(people, 'sis', {'wife': 'Γυναίκα αδερφού', 'hers': None})
+    self.check(people, 'son', {'hers': 'Θείος', 'nephew': 'Ξάδερφος', 'niece': 'Ξαδέρφη'})
+    self.check(people, 'nephew', {'keeper': 'Θείος', 'wife': 'Θεία', 'hers2': 'Θεία'})
+    self.check(people, 'nephew', {'inlaw': 'Παππούς', 'mum': None, 'sis': None, 'niece': None})
+    self.check(people, 'niece', {'wife': 'Θεία', 'inlaw': None})
+    self.check(people, 'inlaw', {'hers2': 'Κόρη', 'son': 'Εγγονός', 'nephew': 'Εγγονός'})
+
+  def test_the_cousins_of_the_keeper(self):
+    people = family(mum='mother', aunt='aunt', cousin='cousin-f', sis='sister', son='son')
+    self.check(people, 'mum', {'cousin': 'Ανιψιά', 'aunt': None})
+    self.check(people, 'cousin', {'mum': 'Θεία', 'sis': 'Ξαδέρφη', 'aunt': None, 'son': None})
+
+  def test_only_somebody_who_can_be_it_counts_as_a_parent(self):
+    people = family(sis='sister', girl=('daughter', 'sis'), mum='mother')
+    self.check(people, 'sis', {'girl': 'Ανιψιά'})
+
+  def test_who_stands_next_to_whom(self):
+    people = family(
+      mum='mother',
+      dad='father',
+      sis='sister',
+      husband='sister-husband',
+      bro='brother',
+      wife='wife',
+      gran='grandmother',
+      inlaw='father-in-law',
+    )
+    beside = {name: kin.beside(one, people.values()) for name, one in people.items()}
+    self.assertEqual(
+      {name: one.id for name, one in beside.items() if one},
+      {'dad': 'mum', 'husband': 'sis', 'wife': 'keeper'},
+    )
 
   def test_a_parent_who_is_gone(self):
     people = family(mum='mother', kid=('niece', 'nobody'))

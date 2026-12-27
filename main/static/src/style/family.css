@@ -52,6 +52,27 @@
     background: var(--oc-teal-3);
   }
 }
+/* Somebody alone, or a couple with a line between the two. */
+.family-group {
+  display: flex;
+  gap: 14px;
+  min-width: 0;
+  @media (--phone) {
+    width: calc(50% - 7px);
+    &.is-pair {
+      width: 100%;
+    }
+  }
+}
+.family-card + .family-card::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -15px;
+  width: 14px;
+  height: 2px;
+  background: var(--oc-teal-3);
+}
 .family-card {
   position: relative;
   display: flex;
@@ -89,7 +110,7 @@
     font-size: 13px;
   }
   @media (--phone) {
-    width: calc(50% - 7px);
+    flex: 1 1 0;
     padding: 16px 8px 12px;
   }
 }
@@ -168,11 +189,15 @@
   padding-left: 6px;
 }
 
-/* Whose child: asked only for a child. */
-.family-form form:not(:has(#relation option:is([value='daughter'], [value='son'], [value='niece'], [value='nephew']):checked)) .family-parent,
-/* And whose husband or wife: only for a sibling's. */
-.family-form form:not(:has(#relation option:is([value='sister-husband'], [value='brother-wife']):checked)) .family-spouse {
+/* Through whom they are family: only the question of the relation that is picked. */
+.family-ask {
   display: none;
+}
+.family-form form:has(#relation :is([value='daughter'], [value='son']):checked) .is-child,
+.family-form form:has(#relation :is([value='niece'], [value='nephew']):checked) .is-nibling,
+.family-form form:has(#relation [value='sister-husband']:checked) .is-sister-husband,
+.family-form form:has(#relation [value='brother-wife']:checked) .is-brother-wife {
+  display: block;
 }
 .family-you {
   background: var(--oc-gray-1);

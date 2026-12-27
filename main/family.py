@@ -88,18 +88,34 @@ def of_member(people, user_db):
 
 
 def generations(people):
-  """The rows of the tree, the oldest first. In the keeper's own row they come
-  first and the rest follow in the order they were added, each couple together."""
+  """The rows of the tree, the oldest first: in each, the groups that stand
+  together, one person or a couple. In the keeper's own row they come first. The
+  rest follow in the order they were added, the couples last: on a phone a couple
+  takes the whole width, and this way the others fill theirs."""
+  people = sorted(people, key=lambda p: (not p.is_keeper, p.db.created or datetime.max))
+  beside = {}  # {the id of somebody: whoever stands next to them}
+  for person in people:
+    one = kin.beside(person, people)
+    if one:
+      beside.setdefault(one.id, []).append(person)
+  placed = {person.id for group in beside.values() for person in group}
   rows = {}
-  for person in sorted(people, key=lambda p: (not p.is_keeper, p.db.created or datetime.max)):
-    rows.setdefault(person.relation.row, []).append(person)
+  for person in people:
+    if person.id not in placed:
+      rows.setdefault(person.relation.row, []).append([person, *beside.get(person.id, [])])
   for row in rows.values():
-    for person in list(row):
-      sibling = kin.married_to(person, people)
-      if sibling:
-        row.remove(person)
-        row.insert(row.index(sibling) + 1, person)
+    row.sort(key=lambda group: (not group[0].is_keeper, len(group)))
   return [rows[row] for row in sorted(rows)]
+
+
+def settle(people):
+  """Writes down whose husband or wife somebody is while there is only one it can
+  be, so that adding another sister later leaves nobody in doubt."""
+  for person in people:
+    one = kin.married_to(person, people)
+    if one and person.db.spouse != one.id:
+      person.db.spouse = one.id
+      person.db.put()
 
 
 def years(photo_dbs, now):

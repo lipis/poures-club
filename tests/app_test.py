@@ -15477,26 +15477,37 @@ class AppTest(unittest.TestCase):
     add(nickname='Mam', relation='mother', email='mam@example.com')
     add(nickname='Sis', relation='sister')
     sis = self.model.FamilyPerson.get_by('username', 'sis').key.id()
-    add(nickname='Kid', relation='niece', parent=sis)
+    add(nickname='Kid', relation='niece', nibling_of=sis)
     self.assertEqual(self.model.FamilyPerson.get_by('username', 'kid').parent, sis)
     # A parent is only for a child, and only somebody who can be one.
-    add(nickname='Bro', relation='brother', parent=sis)
+    add(nickname='Bro', relation='brother', nibling_of=sis)
     self.assertIsNone(self.model.FamilyPerson.get_by('username', 'bro').parent)
     self.assertEqual(
-      add(nickname='Kid2', relation='niece', parent=self.rena().key.id()).status_code, 200
+      add(nickname='Kid2', relation='niece', nibling_of=self.rena().key.id()).status_code, 200
     )
-    # Her husband stands next to her; with two sisters the page asks whose he is.
-    self.assertNotIn('family-spouse', self.client.get('/family/').get_data(as_text=True))
+    # Her husband stands next to her, wherever he was added.
+    page = lambda: self.client.get('/family/').get_data(as_text=True)
+    add(nickname='Bro2', relation='brother')
     add(nickname='Hus', relation='sister-husband')
-    page = self.client.get('/family/').get_data(as_text=True)
-    places = [page.index('>@%s<' % name) for name in ('sis', 'hus', 'bro')]
-    self.assertEqual(places, sorted(places))
+    self.assertRegex(
+      page(), r'(?s)@lipis<.*@bro<.*@bro2<.*is-pair(?:(?!<li).)*@sis<(?:(?!<li).)*@hus<'
+    )
+    # Nobody asks whose he is while there is only one sister, however many the
+    # brothers. Adding another leaves no doubt, and from then on it asks.
+    self.assertNotIn('is-sister-husband', page())
+    self.assertIn('is-brother-wife', page())
     add(nickname='Sis2', relation='sister')
-    self.assertIn('family-spouse', self.client.get('/family/').get_data(as_text=True))
-    hus = self.model.FamilyPerson.get_by('username', 'hus').key.id()
-    sis2 = self.model.FamilyPerson.get_by('username', 'sis2').key.id()
+    people = {db.username: db for db in self.model.FamilyPerson.query()}
+    self.assertEqual(people['hus'].spouse, sis)
+    self.assertIn('is-sister-husband', page())
+    # The edit page has what is known, and a couple is there once.
+    kid_page = self.client.get('/family/%d/' % people['kid'].key.id()).get_data(as_text=True)
+    self.assertIn('<option selected value="%d">Sis</option>' % sis, kid_page)
+    self.assertNotIn('>Hus</option>', kid_page)
+    sis2 = people['sis2'].key.id()
     self.client.post(
-      '/family/%d/' % hus, data={'nickname': 'Hus', 'relation': 'sister-husband', 'spouse': sis2}
+      '/family/%d/' % people['hus'].key.id(),
+      data={'nickname': 'Hus', 'relation': 'sister-husband', 'sister_husband_of': sis2},
     )
     self.assertEqual(self.model.FamilyPerson.get_by('username', 'hus').spouse, sis2)
     self.assertIn('Ανιψιά</span>', self.client.get('/family/').get_data(as_text=True))

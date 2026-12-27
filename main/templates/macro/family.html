@@ -17,12 +17,9 @@
     {{forms.text_field(form.nickname, autocomplete='off', maxlength=30)}}
   # endif
   {{forms.select_field(form.relation)}}
-  # if form.parent.choices|length > 1
-    <div class="family-parent">{{forms.select_field(form.parent)}}</div>
-  # endif
-  # if form.spouse.choices|length > 1
-    <div class="family-spouse">{{forms.select_field(form.spouse)}}</div>
-  # endif
+  # for asked, field in form.asks()
+    <div class="family-ask is-{{asked}}">{{forms.select_field(field)}}</div>
+  # endfor
   # if form.nickname
     {{forms.email_field(form.email, autocomplete='off')}}
     {{forms.date_field(form.birthday)}}

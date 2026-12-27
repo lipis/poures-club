@@ -3045,6 +3045,7 @@ EN = {
   'Γονιός': 'Parent',
   'Άντρας αδερφής': "Sister's husband",
   'Γυναίκα αδερφού': "Brother's wife",
+  'Με ποια είναι': 'Married to',
   'Με ποιον είναι': 'Married to',
   'Αν είναι κάποιος από εδώ, εκτός από σένα.': 'If it is somebody here, other than you.',
   'Τα χρόνια μας': 'Our years',

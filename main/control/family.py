@@ -76,59 +76,80 @@ def keeper_only(f):
 ###############################################################################
 # The forms
 ###############################################################################
-def person_id_of(value):
-  return int(value) if value and value != 'None' else None
-
-
 def relations():
   return [('', '–')] + [(one.key, _(one.name)) for one in kin.RELATIONS]
+
+
+def through(label, description=''):
+  return wtforms.SelectField(
+    label,
+    [wtforms.validators.Optional()],
+    coerce=lambda value: int(value) if value and value != 'None' else None,
+    description=description,
+  )
+
+
+def kept_as(asked):
+  return 'parent' if asked in ('child', 'nibling') else 'spouse'
 
 
 class RelationForm(flask_wtf.FlaskForm):
   relation = wtforms.SelectField('Τι σου είναι', [wtforms.validators.DataRequired()])
 
-  # For the children only (family.css). With it everyone sees them right.
-  parent = wtforms.SelectField(
-    'Γονιός',
-    [wtforms.validators.Optional()],
-    coerce=person_id_of,
-    description='Αν είναι κάποιος από εδώ, εκτός από σένα.',
-  )
-  # For the husband of a sister and the wife of a brother, with many of them.
-  spouse = wtforms.SelectField(
-    'Με ποιον είναι', [wtforms.validators.Optional()], coerce=person_id_of
-  )
+  # Through whom they are family, a question for each of kin.ASKS. Only the one
+  # of the relation shows (family.css). With it everyone sees them right.
+  child_of = through('Γονιός', 'Αν είναι κάποιος από εδώ, εκτός από σένα.')
+  nibling_of = through('Γονιός', 'Αν είναι κάποιος από εδώ, εκτός από σένα.')
+  sister_husband_of = through('Με ποια είναι')
+  brother_wife_of = through('Με ποιον είναι')
 
-  def __init__(self, people, person_id=None, **kwargs):
-    self.people, self.person_id = people, person_id
-    super().__init__(**kwargs)
+  def __init__(self, people, person=None, **kwargs):
+    self.people, self.person = people, person
+    super().__init__(obj=person and person.db, **kwargs)
     self.relation.choices = relations()
-    if self.parent:
-      self.parent.choices = [('', '–')] + [
-        (person.id, person.nickname)
-        for person in people
-        if person.relation.kind in kin.PARENTS and person.id != person_id
+    for asked in kin.ASKS:
+      # A couple is there once, as the one who was in the family first.
+      one_of = [
+        one
+        for one in sorted(kin.can_be_through(asked, people), key=lambda one: one.nickname.lower())
+        if not kin.married_to(one, people) and not (person and one.id == person.id)
       ]
-    if self.spouse:
-      # One sister has one husband: only with more is there something to ask.
-      self.spouse.choices = [('', '–')]
-      for key in ('sister-husband', 'brother-wife'):
-        siblings = kin.siblings_of(kin.BY_KEY[key], people)
-        if len(siblings) > 1:
-          self.spouse.choices += [(one.id, one.nickname) for one in siblings]
+      field = self.answer(asked)
+      field.choices = [('', '–')] + [(one.id, one.nickname) for one in one_of]
+      # Whose child is always worth asking, whose husband only with more sisters.
+      field.shows = len(one_of) > (1 if kept_as(asked) == 'spouse' else 0)
+      if person and not self.is_submitted() and kin.question(person.relation) == asked:
+        known = kin.parent_of(person, people) or kin.married_to(person, people)
+        field.data = known and known.id
+
+  def answer(self, asked):
+    return self[asked.replace('-', '_') + '_of']
+
+  def asks(self):
+    """[(the question, its field)], those there is something to ask."""
+    return [(asked, self.answer(asked)) for asked in kin.ASKS if self.answer(asked).shows]
+
+  def relate(self, person_db):
+    relation = kin.BY_KEY[self.relation.data]
+    asked = kin.question(relation)
+    person_db.relation = relation.key
+    person_db.parent = person_db.spouse = None
+    if asked:
+      setattr(person_db, kept_as(asked), self.answer(asked).data)
 
 
-class LinkForm(RelationForm):
+class LinkForm(flask_wtf.FlaskForm):
   """Somebody who is a member of the club already."""
-
-  parent = None
-  spouse = None
 
   user_id = wtforms.SelectField('Ποιος', [wtforms.validators.DataRequired()])
   # The other form on the page has one too: an id of its own.
   relation = wtforms.SelectField(
     'Τι σου είναι', [wtforms.validators.DataRequired()], id='link-relation'
   )
+
+  def __init__(self, **kwargs):
+    super().__init__(**kwargs)
+    self.relation.choices = relations()
 
 
 class PersonForm(RelationForm):
@@ -153,23 +174,18 @@ class PersonForm(RelationForm):
     username = family.username_of(field.data)
     if not username:
       raise wtforms.validators.ValidationError('Θέλει τουλάχιστον ένα γράμμα.')
-    if family.taken(self.people, username, but=self.person_id):
+    if family.taken(self.people, username, but=self.person and self.person.id):
       raise wtforms.validators.ValidationError('Υπάρχει ήδη στην οικογένεια.')
 
   def validate_email(self, field):
-    if field.data and family.email_taken(self.people, field.data, but=self.person_id):
+    if field.data and family.email_taken(
+      self.people, field.data, but=self.person and self.person.id
+    ):
       raise wtforms.validators.ValidationError('Υπάρχει ήδη στην οικογένεια.')
 
   def validate_birthday(self, field):
     if field.data and not util.is_valid_birthday(field.data):
       raise wtforms.validators.ValidationError('Αυτή η ημερομηνία δεν γίνεται.')
-
-
-def relate(person_db, form):
-  person_db.relation = form.relation.data
-  kind = kin.BY_KEY[person_db.relation].kind
-  person_db.parent = form.parent.data if kind in kin.CHILDREN else None
-  person_db.spouse = form.spouse.data if kind == 'sibling-spouse' else None
 
 
 class TapForm(flask_wtf.FlaskForm):
@@ -180,7 +196,7 @@ class TapForm(flask_wtf.FlaskForm):
 
 
 def fill(person_db, form):
-  relate(person_db, form)
+  form.relate(person_db)
   person_db.nickname = form.nickname.data
   person_db.username = family.username_of(form.nickname.data)
   person_db.birthday = form.birthday.data
@@ -192,8 +208,9 @@ def fill(person_db, form):
     person_db.came = None
 
 
-def save_new(person_db):
+def save_new(people, person_db):
   """The first one makes the family: from here on it has its keeper."""
+  family.settle(people)
   if not model.FamilyPerson.get_by_id(family.KEEPER):
     family.new_keeper(auth.current_user_db()).put()
   person_db.put()
@@ -223,7 +240,7 @@ def page(form=None, link=None):
     people.append(me)
   if me.is_keeper:
     form = form or PersonForm(people, formdata=None)
-    link = link or LinkForm(people, formdata=None)
+    link = link or LinkForm(formdata=None)
     link.user_id.choices = [('', '–')] + [
       (str(db.key.id()), db.nickname or db.name) for db in outsiders(people)
     ]
@@ -259,12 +276,13 @@ def family_view():
 @app.route('/family/', methods=['POST'], endpoint='family_add')
 @keeper_only
 def family_add():
-  form = PersonForm(family.everyone())
+  people = family.everyone()
+  form = PersonForm(people)
   if not form.validate_on_submit():
     return page(form=form)
   person_db = model.FamilyPerson(nickname='', username='')
   fill(person_db, form)
-  save_new(person_db)
+  save_new(people, person_db)
   flask.flash(_('Στην οικογένεια: {name}.', name=person_db.nickname), category='success')
   return back()
 
@@ -273,7 +291,7 @@ def family_add():
 @keeper_only
 def family_link():
   people = family.everyone()
-  form = LinkForm(people)
+  form = LinkForm()
   user_dbs = {str(db.key.id()): db for db in outsiders(people)}
   form.user_id.choices = [(user_id, '') for user_id in user_dbs]
   if not form.validate_on_submit():
@@ -288,14 +306,14 @@ def family_link():
   person_db.user_key = user_db.key
   # For the day they are not in the club any more.
   person_db.email = user_db.email if user_db.email_locked else ''
-  save_new(person_db)
+  save_new(people, person_db)
   flask.flash(_('Στην οικογένεια: {name}.', name=person_db.nickname), category='success')
   return back()
 
 
-def get_person(person_id):
+def get_person(people, person_id):
   """One of those the keeper added. The keeper has no number."""
-  for person in family.everyone():
+  for person in people:
     if person.id == person_id:
       return person
   flask.abort(404)
@@ -304,14 +322,14 @@ def get_person(person_id):
 @app.route('/family/<int:person_id>/', methods=['GET', 'POST'])
 @keeper_only
 def family_edit(person_id):
-  person = get_person(person_id)
-  if person.user_db:  # the rest is theirs, on their profile
-    form = RelationForm(family.everyone(), person_id, obj=person.db)
-  else:
-    form = PersonForm(family.everyone(), person_id, obj=person.db)
+  people = family.everyone()
+  person = get_person(people, person_id)
+  # The rest of a member is theirs, on their own profile.
+  form = (RelationForm if person.user_db else PersonForm)(people, person)
   if form.validate_on_submit():
+    family.settle(people)
     if person.user_db:
-      relate(person.db, form)
+      form.relate(person.db)
     else:
       fill(person.db, form)
     person.db.put()
@@ -337,7 +355,7 @@ def family_remove(person_id):
   somebody else is taken out: then nothing is kept of them."""
   if not flask_wtf.FlaskForm().validate_on_submit():
     flask.abort(400)
-  person = get_person(person_id)
+  person = get_person(family.everyone(), person_id)
   ndb.delete_multi([db.key for db in model.FamilyPerson.query() if db.gone])
   person.db.gone = True
   person.db.put()

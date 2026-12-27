@@ -15,31 +15,35 @@
     <div class="page-main family-tree">
       # for row in rows
         <ul class="family-row">
-          # for person in row
-            # set away = person.days_to_birthday(today)
-            <li class="family-card {{'is-keeper' if person.is_keeper}} {{'is-today' if away == 0}}">
-              {{fam.face(person)}}
-              <b>{{person.nickname}}</b>
-              <small class="family-username">@{{person.username}}</small>
-              # if person.id == me.id
-                <span class="family-relation family-you">{{_('Εσύ')}}</span>
-              # elif seen[person.id]
-                <span class="family-relation">{{_(seen[person.id])}}</span>
-              # else
-                ## Not certain from their side: what they are to the keeper.
-                <span class="family-relation">{{keeper.nickname}}: {{_(person.relation.name)}}</span>
-              # endif
-              # if away == 0
-                <small class="family-birthday">🎂 {{_('Σήμερα')}}<br>{{_('Χρόνια πολλά!')}}</small>
-              # elif away is not none
-                <small class="family-birthday">🎂 {{person.birthday|date_text('day')}}<br>{{_('Αύριο') if away == 1 else _('{n} μέρες', n=away)}}</small>
-              # endif
-              # if me.is_keeper and not person.is_keeper
-                # if not person.user_db and not person.db.came
-                  <small class="family-waiting">{{_('Δεν έχει μπει ακόμα') if person.db.email else _('Χωρίς email, δεν μπαίνει')}}</small>
-                # endif
-                <a class="family-edit" href="{{url_for('family_edit', person_id=person.id)}}" title="{{_('Διόρθωση')}}" aria-label="{{_('Διόρθωση')}}: {{person.nickname}}"><span class="bi bi-pencil"></span></a>
-              # endif
+          # for group in row
+            <li class="family-group {{'is-pair' if group|length > 1}}">
+              # for person in group
+                # set away = person.days_to_birthday(today)
+                <div class="family-card {{'is-keeper' if person.is_keeper}} {{'is-today' if away == 0}}">
+                  {{fam.face(person)}}
+                  <b>{{person.nickname}}</b>
+                  <small class="family-username">@{{person.username}}</small>
+                  # if person.id == me.id
+                    <span class="family-relation family-you">{{_('Εσύ')}}</span>
+                  # elif seen[person.id]
+                    <span class="family-relation">{{_(seen[person.id])}}</span>
+                  # else
+                    ## Not certain from their side: what they are to the keeper.
+                    <span class="family-relation">{{keeper.nickname}}: {{_(person.relation.name)}}</span>
+                  # endif
+                  # if away == 0
+                    <small class="family-birthday">🎂 {{_('Σήμερα')}}<br>{{_('Χρόνια πολλά!')}}</small>
+                  # elif away is not none
+                    <small class="family-birthday">🎂 {{person.birthday|date_text('day')}}<br>{{_('Αύριο') if away == 1 else _('{n} μέρες', n=away)}}</small>
+                  # endif
+                  # if me.is_keeper and not person.is_keeper
+                    # if not person.user_db and not person.db.came
+                      <small class="family-waiting">{{_('Δεν έχει μπει ακόμα') if person.db.email else _('Χωρίς email, δεν μπαίνει')}}</small>
+                    # endif
+                    <a class="family-edit" href="{{url_for('family_edit', person_id=person.id)}}" title="{{_('Διόρθωση')}}" aria-label="{{_('Διόρθωση')}}: {{person.nickname}}"><span class="bi bi-pencil"></span></a>
+                  # endif
+                </div>
+              # endfor
             </li>
           # endfor
         </ul>
