@@ -3861,6 +3861,12 @@ class AppTest(unittest.TestCase):
     self.assertEqual(response.status_code, 200)
     self.assertIn('noindex', response.headers['X-Robots-Tag'])
     self.assertNotIn('name="rafters"', response.get_data(as_text=True))
+    for lang in ('es', 'da'):  # the file's own words are in English there
+      self.client.get('/lang/%s/' % lang)
+      page = self.client.get('/3/').get_data(as_text=True)
+      self.assertIn('Made &lt;up&gt;', page)
+      self.assertNotRegex(page.replace('Ελληνικά', ''), '[α-ωά-ώ]')
+    self.client.get('/lang/el/')
     self.assertEqual(self.put_rafters(raw).status_code, 404)
     # For anybody else, the other admins too, it isn't there.
     for user_db in (None, self.alice, self.admin):
@@ -6013,7 +6019,9 @@ class AppTest(unittest.TestCase):
     self.assertEqual(response.status_code, 302)
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).country, 'dk')
     # Public only on the chess page (for chess members), never on their own page.
-    self.assertNotIn('fi-dk', self.client.get('/alice/').get_data(as_text=True))
+    own = self.client.get('/alice/').get_data(as_text=True)
+    own = re.sub(r'(?s)<div class="lang-switch.*?</div>', '', own)  # has flags too
+    self.assertNotIn('fi-dk', own)
     self.assertNotIn('Δανία', page)  # flags only, no names
     # Anything outside the list falls back to Greece.
     self.client.post('/profile/', data=dict(data, country='fr'))
