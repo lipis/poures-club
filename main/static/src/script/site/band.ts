@@ -1,5 +1,5 @@
-// The hidden page of band.py: the music, the bus that never takes whoever waits for it,
-// the doors, the songs, and the old photos inside the bus.
+// The hidden page of band.py: the bus that never takes whoever waits for it, the doors,
+// the songs, and the old photos inside the bus.
 //
 // The game nobody tells you about: while the bus stands there with its door open, a tap
 // on whoever waits helps them on, and the page inside the bus opens.
@@ -120,86 +120,9 @@ const initDoor = (door: HTMLElement): void => {
   });
 };
 
-const playerOf = (
-  video: string,
-  title: string,
-  more: string,
-): HTMLIFrameElement => {
-  const player = document.createElement('iframe');
-  player.src = `https://www.youtube-nocookie.com/embed/${video}?playsinline=1&rel=0&${more}`;
-  player.title = title;
-  player.allow = 'autoplay; encrypted-media; picture-in-picture';
-  player.allowFullscreen = true;
-  // It doesn't play for a page that won't say where it is.
-  player.referrerPolicy = 'strict-origin-when-cross-origin';
-  return player;
-};
-
-// There is one sound at a time: whatever starts stops the one before.
-type Sound = {stop: () => void};
-
-// The switch at the top: one song, over and over until it is off. While it plays the
-// switch stays in sight, wherever on the page they are.
-const initMusic = (hero: HTMLElement, sound: Sound): void => {
-  const button = hero.querySelector<HTMLElement>('[data-band-music]');
-  const corner = hero.querySelector<HTMLElement>('[data-band-corner]');
-  const screen = hero.querySelector<HTMLElement>('[data-band-screen]');
-  if (!button || !corner || !screen) return;
-  const {bandMusic: video = ''} = button.dataset;
-  const title = button.querySelector('b')?.textContent || '';
-  // In Safari a tap starts only a player that is there already, so there it waits
-  // behind the photo. Everywhere else nothing of it comes before the tap.
-  const early = navigator.vendor.startsWith('Apple');
-  let on = false;
-
-  const play = (): void => {
-    const player = screen.querySelector('iframe');
-    const order = {event: 'command', func: 'playVideo', args: []};
-    player?.contentWindow?.postMessage(JSON.stringify(order), '*');
-  };
-  const load = (): void => {
-    const player = playerOf(
-      video,
-      title,
-      `enablejsapi=1&loop=1&playlist=${video}&autoplay=${Number(on)}`,
-    );
-    player.addEventListener('load', () => {
-      if (on) play();
-    });
-    screen.replaceChildren(player);
-  };
-  const turn = (to: boolean): void => {
-    on = to;
-    button.setAttribute('aria-checked', String(on));
-    hero.classList.toggle('is-loud', on);
-    if (!on) {
-      sound.stop = () => {};
-      screen.replaceChildren();
-      if (early) load();
-      return;
-    }
-    sound.stop();
-    sound.stop = () => turn(false);
-    if (screen.firstChild) play();
-    else load();
-    screen.scrollIntoView({
-      behavior: calm() ? 'instant' : 'smooth',
-      block: 'nearest',
-    });
-  };
-
-  button.addEventListener('click', () => turn(!on));
-  if (early) load();
-  const seen = new IntersectionObserver((entries) => {
-    // After a quick scroll there are more than one, and the last is how it is now.
-    corner.classList.toggle('is-away', !entries.at(-1)?.isIntersecting);
-  });
-  seen.observe(corner);
-  pageSignal().addEventListener('abort', () => seen.disconnect());
-};
-
-// A song plays in the place of its record's cover.
-const initRecords = (records: HTMLElement[], sound: Sound): void => {
+// A song plays in the place of its record's cover, one at a time.
+const initRecords = (records: HTMLElement[]): void => {
+  let stop = (): void => {};
   for (const record of records) {
     const screen = record.querySelector<HTMLElement>('[data-band-screen]');
     if (!screen) continue;
@@ -207,15 +130,17 @@ const initRecords = (records: HTMLElement[], sound: Sound): void => {
       link.addEventListener('click', (event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey) return;
         event.preventDefault();
-        sound.stop();
-        const player = playerOf(
-          link.dataset.bandVideo || '',
-          link.querySelector('b')?.textContent || '',
-          'autoplay=1',
-        );
+        stop();
+        const player = document.createElement('iframe');
+        player.src = `https://www.youtube-nocookie.com/embed/${link.dataset.bandVideo}?autoplay=1&playsinline=1&rel=0`;
+        player.title = link.querySelector('b')?.textContent || '';
+        player.allow = 'autoplay; encrypted-media; picture-in-picture';
+        player.allowFullscreen = true;
+        // It doesn't play for a page that won't say where it is.
+        player.referrerPolicy = 'strict-origin-when-cross-origin';
         screen.append(player);
         link.classList.add('is-on');
-        sound.stop = () => {
+        stop = () => {
           player.remove();
           link.classList.remove('is-on');
         };
@@ -285,8 +210,6 @@ const initPrints = (prints: HTMLElement[]): void => {
 export const initBand = (): void => {
   for (const stop of all('[data-band-stop]')) initStop(stop);
   for (const door of all('[data-band-door]')) initDoor(door);
-  const sound: Sound = {stop: () => {}};
-  for (const hero of all('[data-band-hero]')) initMusic(hero, sound);
-  initRecords(all('[data-band-record]'), sound);
+  initRecords(all('[data-band-record]'));
   initPrints(all('[data-band-print]'));
 };
