@@ -1,6 +1,9 @@
 // The hidden page of foodie.py: the bell brings a slip with a place to eat tonight,
-// another one each time, and a plate on the table says where it is from.
+// another one each time, and a plate on the table says where it is from. A tap on the
+// photo at the stove lets some more fall from the hand onto the dish.
 import {all} from '../common/dom';
+import {pageSignal} from '../common/page';
+import {calm} from './my-runs';
 import {play, wakeSound} from './pock';
 
 interface Place {
@@ -20,6 +23,15 @@ const NOTES = [
   [5588, 0.05, 0.5],
 ];
 const RING_MS = 1700;
+
+// Of what falls on the dish: how much with every tap, how much stays there, and after how
+// many taps it's enough.
+const PINCH = 36;
+const MOST = 360;
+const ENOUGH = 6;
+// Falling, the way that things do.
+const FALL = 'cubic-bezier(0.33, 0, 0.67, 0.33)';
+const FALL_MS = 640;
 
 const ring = (): void => {
   void play((context, at) => {
@@ -72,6 +84,77 @@ const fitMenu = (menu: HTMLElement): void => {
     seen.observe(title);
     if (title.parentElement) grew.observe(title.parentElement);
   }
+};
+
+/** A pinch falls from the hand of the photo, and stays on the dish. */
+const sprinkle = (photo: HTMLElement, hand: number[], dish: number[]): void => {
+  const [left, start, right, end, tall] = dish;
+  for (let n = 0; n < PINCH; n += 1) {
+    // Anywhere on the dish, which is round and seen from the side.
+    const angle = Math.random() * 2 * Math.PI;
+    const far = Math.sqrt(Math.random()) / 2;
+    const along = 0.5 + far * Math.cos(angle);
+    const x = left + (right - left) * along;
+    const y = start + (end - start) * along + tall * far * Math.sin(angle);
+    const turn = Math.random() * 180;
+    const bit = document.createElement('i');
+    bit.style.left = `${x}%`;
+    bit.style.top = `${y}%`;
+    bit.style.transform = `rotate(${turn}deg)`;
+    photo.append(bit);
+    if (calm()) continue;
+    const across = ((hand[0] - x) / 100) * photo.offsetWidth;
+    const up = ((hand[1] - y) / 100) * photo.offsetHeight;
+    const time = {
+      delay: Math.random() * FALL_MS,
+      duration: FALL_MS * (0.85 + Math.random() * 0.3),
+      fill: 'backwards',
+    } as const;
+    bit.animate({translate: [`0 ${up}px`, '0 0']}, {...time, easing: FALL});
+    bit.animate(
+      {
+        opacity: [0, 1, 1, 1, 1],
+        transform: [
+          `translateX(${across}px) rotate(${turn + 360}deg)`,
+          `rotate(${turn}deg)`,
+        ],
+      },
+      time,
+    );
+  }
+  for (const old of all('i', photo).slice(0, -MOST)) old.remove();
+};
+
+/** The photo at the stove: a pinch by itself the first time it shows, and one more with
+ * every tap. */
+const initCook = (print: HTMLElement): void => {
+  const photo = print.querySelector<HTMLElement>('.foodie-print-photo');
+  const says = print.querySelector<HTMLElement>('.foodie-print-says');
+  if (!photo || !says) return;
+  const hand: number[] = JSON.parse(print.dataset.hand || '[]');
+  const dish: number[] = JSON.parse(print.dataset.dish || '[]');
+  let taps = 0;
+  print.addEventListener('click', () => {
+    sprinkle(photo, hand, dish);
+    taps += 1;
+    if (taps === ENOUGH) says.textContent = print.dataset.foodieCook || '';
+  });
+  if (calm()) return;
+  // All the way from the hand to the dish has to show, between the bars of the site.
+  const way = document.createElement('span');
+  way.style.top = `${hand[1]}%`;
+  way.style.bottom = `${100 - Math.max(dish[1], dish[3])}%`;
+  photo.append(way);
+  const seen = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.intersectionRatio >= 0.9)) return;
+      seen.disconnect();
+      sprinkle(photo, hand, dish);
+    },
+    {threshold: 0.9, rootMargin: '-60px 0px -70px'},
+  );
+  seen.observe(way);
+  pageSignal().addEventListener('abort', () => seen.disconnect());
 };
 
 export const initFoodie = (): void => {
@@ -139,6 +222,8 @@ export const initFoodie = (): void => {
   }
   const menu = root.querySelector<HTMLElement>('.foodie-menu-columns');
   if (menu) fitMenu(menu);
+  const print = root.querySelector<HTMLElement>('[data-foodie-cook]');
+  if (print) initCook(print);
   // One stain of the maps at a time, until a tap anywhere else.
   const stains = all<HTMLDetailsElement>('details.foodie-stain', root);
   root.addEventListener('click', (event) => {
