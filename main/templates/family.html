@@ -12,7 +12,7 @@
 ## own clock, and somebody on the way there.
 # macro stop(person, small=None)
   # set away = person.days_to_birthday(today)
-  <li class="family-stop">
+  <li class="family-stop" data-name="{{person.username}}">
     # if person.birthday
       <b class="family-born">{{person.birthday.year}}</b>
     # endif
@@ -23,12 +23,11 @@
       # else
         <b class="family-name">{{person.nickname}}</b>
       # endif
-      <small class="family-username">@{{person.username}}</small>
       {{fam.relation(person, seen[person.id])}}
       # if away == 0
-        <small class="family-birthday"><span>🎂 {{_('Σήμερα')}}</span> <span>{{_('Χρόνια πολλά!')}}</span></small>
+        <small class="family-birthday">🎂 {{_('Σήμερα')}} <b>{{_('Χρόνια πολλά!')}}</b></small>
       # elif away is not none
-        <small class="family-birthday"><span>🎂 {{person.birthday|date_text('day')}}</span> <span>{{fam.away(away)}}</span></small>
+        <small class="family-birthday">🎂 {{person.birthday|date_text('day')}} <b>{{fam.away(away)}}</b></small>
       # endif
       # if me.is_keeper and not person.is_keeper
         ## Nobody expects the small ones to come in.
@@ -40,6 +39,11 @@
       # if small
         {{fam.clock(small.clock)}}
         {{fam.road(small.toy, small.clock)}}
+        ## One that is years away is only on their own page.
+        # if lives[person.id].starts_soon
+          {{fam.school(lives[person.id], small.clock)}}
+        # endif
+        {{fam.uncles(uncles[person.id])}}
       # endif
     </div>
   </li>
@@ -58,6 +62,25 @@
       </a>
     # endif
   </header>
+
+  ## The small ones are at the bottom of the house, and they are who everybody
+  ## comes for: their faces are up here too, for those who can't read yet as well.
+  ## One who has come in alone has their uncles over them.
+  # set small = floors|map(attribute='small')|sum(start=[])
+  # if uncles.get(me.id, [])|selectattr('call_url')|list
+    <div class="family-mine" data-look="{{lives[me.id].toy.look}}">{{fam.uncles(uncles[me.id])}}</div>
+  # endif
+  # if small
+    <nav class="family-kids" aria-label="{{_('Τα παιδιά')}}" style="--phone: {{in_a_row(small|length, 3)}}; --wide: {{in_a_row(small|length, 6)}}">
+      # for one in small
+        <a class="family-kid" data-look="{{one.toy.look}}" href="{{url_for('family_life', username=one.person.username)}}">
+          {{fam.face(one.person)}}
+          <span class="kid-toy" aria-hidden="true">{{one.toy.figure}}</span>
+          <b>{{one.person.nickname}}</b>
+        </a>
+      # endfor
+    </nav>
+  # endif
 
   <div class="{{'page-aside' if me.is_keeper or timeline}} family-home">
     <div class="page-main family-house" data-lift="{{today.year}}">

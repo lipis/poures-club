@@ -43,9 +43,11 @@
         <h1>{{person.nickname}}</h1>
         {{fam.relation(person, seen)}}
       </div>
+      {{fam.uncles(uncles)}}
       {{fam.clock(clock)}}
       # if life.toy
         {{fam.road(life.toy, clock)}}
+        {{fam.school(life, clock)}}
       # endif
       <div class="room-life" role="timer" aria-live="off" aria-label="{{_('Η ζωή μέχρι τώρα')}}">
         # for unit, whole, digits, part in rows

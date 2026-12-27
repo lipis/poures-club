@@ -354,6 +354,12 @@ def whatsapp_url(phone):
   return 'https://wa.me/%s' % phone_filter(phone).lstrip('+')
 
 
+def whatsapp_call_url(phone):
+  """The same, but it calls instead of opening the chat. WhatsApp knows it on a
+  phone or a tablet, not on a computer."""
+  return whatsapp_url(phone).replace('wa.me/', 'wa.me/call/')
+
+
 ###############################################################################
 # Elo stuff - https://www.geeksforgeeks.org/elo-rating-algorithm/
 ###############################################################################

@@ -262,6 +262,11 @@ def kind_between(viewer, person, people):
   return None
 
 
+def uncles_of(person, people):
+  """Everybody who is certainly an uncle or an aunt of theirs."""
+  return [one for one in people if kind_between(person, one, people) == 'aunt']
+
+
 def seen_by(viewer, person, people):
   """The name of what `person` is to `viewer`, or None when it isn't certain."""
   if viewer.id == person.id:

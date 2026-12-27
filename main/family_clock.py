@@ -1,15 +1,15 @@
 """The clocks of the family (family.py): what everyone is coming to next, worked
 out from their birthday and nothing else.
 
-That is their next birthday, and the next round number of their life: 1,000
-days, 100,000 hours, a billion seconds. Round in tens and nothing cleverer, the
+That is their next birthday, their first day at each school, and the next round
+number of their life: 1,000 days, 100,000 hours, a billion seconds. Round in tens and nothing cleverer, the
 clubs keep their own numbers (worlds.py). The table is one for everyone and it
 starts small, so the younger somebody is the more often there is something: a
 baby has ten weeks and a million seconds, a grandmother a thousand months.
 
 It all goes by the clock of Time Flies (panta_rhei.py). A round number comes on
 its own second. A birthday is the whole day, so it comes at midnight, and so do
-the months.
+the months and the first day of school.
 
 On the page the family is a house with a floor for each generation, and each has
 the wallpaper and the clock of its time: a pendulum, one with flaps, a radio
@@ -23,9 +23,11 @@ birthday is known.
 
 import calendar
 from collections import namedtuple
+from datetime import date
 from datetime import datetime
 from datetime import timedelta
 
+from i18n import gettext as _
 import panta_rhei
 
 MOST_YEARS = 120  # as far as the numbers go: past anybody a birthday can be of
@@ -43,6 +45,22 @@ TOYS = (
   Toy(10, 'pixel', '👾', '🏆'),
   Toy(13, 'neon', '🛹', '🎧'),
 )
+
+
+# The first day at each school, by the age they turn that year: in Greece all who
+# are born in the same year start together.
+SCHOOLS = {
+  4: 'Πρώτη μέρα στο νηπιαγωγείο',
+  6: 'Πρώτη μέρα στο σχολείο',
+  12: 'Πρώτη μέρα στο γυμνάσιο',
+  15: 'Πρώτη μέρα στο λύκειο',
+}
+
+
+def first_bell(year):
+  """The day the schools open, 11 September or the Monday after it."""
+  day = date(year, 9, 11)
+  return day + timedelta(days=7 - day.weekday() if day.weekday() > 4 else 0)
 
 
 ###############################################################################
@@ -79,6 +97,8 @@ class Mark(namedtuple('Mark', 'at number unit')):
   @property
   def title(self):
     """'1.000 μέρες', in the language of the moment."""
+    if self.is_school:
+      return _(SCHOOLS[self.number])
     return panta_rhei.amount(self.number, self.unit)
 
   @property
@@ -90,18 +110,32 @@ class Mark(namedtuple('Mark', 'at number unit')):
     return self.unit == 'years' or (self.unit == 'months' and self.number < 12)
 
   @property
+  def is_school(self):
+    return self.unit == 'school'
+
+  @property
+  def is_day(self):
+    """It is the whole day, and not a moment of it."""
+    return self.is_birthday or self.is_school
+
+  @property
   def is_big(self):
     """A one with zeros behind it, and of the birthdays every tenth and the one
     that makes a grown-up."""
     if self.unit == 'years':
       return self.number % 10 == 0 or self.number == GROWN
-    return not self.is_birthday and self.number in POWERS
+    return not self.is_day and self.number in POWERS
 
   @property
   def icon(self):
     if self.is_birthday:
       return '🎂' if self.unit == 'years' else '🧁'
-    return '🎯'
+    return '🎒' if self.is_school else '🎯'
+
+  @property
+  def goal(self):
+    """What a small one is on the way to. None for a number: to that of their toy."""
+    return '🏫' if self.is_school else self.icon if self.is_birthday else None
 
 
 POWERS = {10**n for n in range(1, 11)}
@@ -137,13 +171,17 @@ class Life:
       for number in numbers:
         mark = Mark(self.at(number, unit), number, unit)
         found[mark.at] = min(mark, found.get(mark.at, mark), key=_rounder)
-    self.marks = [found[at] for at in sorted(found)]
+    # On a birthday as well: these two are both there.
+    schools = [Mark(self.at(age, 'school'), age, 'school') for age in SCHOOLS]
+    self.marks = sorted([*found.values(), *schools], key=lambda mark: mark.at)
 
   def at(self, number, unit):
     if unit == 'years':
       return panta_rhei.midnight(panta_rhei.anniversary(self.birthday, number))
     if unit == 'months':
       return panta_rhei.midnight(months_later(self.birthday, number))
+    if unit == 'school':
+      return panta_rhei.midnight(first_bell(self.birthday.year + number))
     return self.start + timedelta(seconds=number * panta_rhei.BY_KEY[unit].seconds)
 
   @property
@@ -161,6 +199,16 @@ class Life:
   def coming(self):
     """From today on: what came earlier today has the rest of the day."""
     return [mark for mark in self.marks if mark.at >= self.midnight]
+
+  @property
+  def school(self):
+    """Their next first day at a school, or None."""
+    return next((mark for mark in self.coming() if mark.is_school), None)
+
+  @property
+  def starts_soon(self):
+    """Within a year."""
+    return bool(self.school) and self.school.day <= panta_rhei.anniversary(self.today, 1)
 
   def passed(self):
     """The latest first."""

@@ -16228,7 +16228,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.heard, [])
     page = self.client.get('/family/').get_data(as_text=True)
     self.assertIn('Θεία Ρένα', page)
-    self.assertIn('@theia.rena', page)
     self.assertNotIn('Somebody Else', page)
     # Only the family: no menu, and nothing to change in it.
     self.assertNotIn('class="tabbar"', page)
@@ -16385,7 +16384,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/family/').get_data(as_text=True)
     house = page[page.index('data-lift="%d"' % today.year) : page.index('id="ahead"')]
     # On every floor the eldest first, and last whoever nobody knows the birthday of.
-    names = re.findall(r'class="family-username">@([^<]+)<', house)
+    names = re.findall(r'data-name="([^"]+)"', house)
     self.assertEqual(names, ['pap', 'mam', 'theia.rena', 'sis', 'bro', 'lipis', 'kid', 'baby'])
     years = [int(year) for year in re.findall(r'class="family-born">(\d+)<', house)]
     self.assertEqual(len(years), 6)
@@ -16394,6 +16393,10 @@ class AppTest(unittest.TestCase):
     looks = re.findall(r'data-look="(\w+)"', house)
     self.assertEqual(looks, ['flaps', 'radio', 'phone', 'rocket', 'moon'])
     self.assertEqual(house.count('class="family-road"'), 2)
+    # The small ones are on top of the page too, over the whole house.
+    top = re.findall(r'class="family-kid" data-look="(\w+)" href="([^"]+)"', page)
+    self.assertEqual(top, [('rocket', '/family/@kid/'), ('moon', '/family/@baby/')])
+    self.assertLess(page.index('class="family-kids"'), page.index('data-lift='))
     self.assertEqual(house.count('role="timer"') + house.count('is-now'), 4)
     self.assertNotIn('href="/family/@theia.rena/"', page)
     self.assertIn('href="/family/@baby/"', page[page.index('id="ahead"') :])
@@ -16449,6 +16452,96 @@ class AppTest(unittest.TestCase):
     self.login(keeper)
     self.client.post(address + 'remove/')
     self.assertEqual(life('theia.rena').status_code, 404)
+
+  def test_the_small_ones_call_their_uncles(self):
+    import slam_store
+
+    keeper = self.start_family()
+    today = slam_store.today()
+    add = lambda **data: self.client.post('/family/', data=data)
+    page = lambda path='/family/': self.client.get(path).get_data(as_text=True)
+    person = lambda username: self.model.FamilyPerson.get_by('username', username)
+    calls = lambda text: re.findall(r'href="https://wa\.me/call/(\d+)" data-chat="([^"]+)"', text)
+    add(nickname='Sis', relation='sister', birthday='1984-05-05')
+    kid = {
+      'nickname': 'Kid',
+      'relation': 'niece',
+      'nibling_of': person('sis').key.id(),
+      'birthday': today.replace(year=today.year - 5, day=1).isoformat(),
+      'email': 'kid@example.com',
+    }
+    add(**kid)
+    add(nickname='Bro', relation='brother')
+    self.client.post('/family/link/', data={'user_id': self.bob.key.id(), 'relation': 'brother'})
+    # Nobody has a number yet. Only the keeper sees it, and where each is written.
+    life = page('/family/@kid/')
+    self.assertEqual(calls(life), [])
+    address = '/family/%d/' % person('bro').key.id()
+    member = '/admin/user/%d/update/' % self.bob.key.id()
+    self.assertEqual(life.count('is-missing'), 3)
+    for to in ('/profile/', member, address):
+      self.assertIn('href="%s#phone"' % to, life)
+    for to in ('/profile/', member, address):
+      self.assertIn('id="phone"', page(to), to)
+    # That of a member is the one of the club, that of the rest is written here.
+    self.bob.phone, keeper.phone = '+306900000001', '+306900000002'
+    self.bob.put()
+    keeper.put()
+    bro = {'nickname': 'Bro', 'relation': 'brother'}
+    wrong = self.client.post(address, data={**bro, 'phone': '12'})
+    self.assertIn('Αυτό δεν μοιάζει με τηλέφωνο.', wrong.get_data(as_text=True))
+    self.client.post(address, data={**bro, 'phone': '690 000 0003'})
+    self.assertEqual(person('bro').phone, '+306900000003')
+    both = {(number, 'https://wa.me/' + number) for number in ('306900000001', '306900000003')}
+    self.assertEqual(set(calls(page('/family/@kid/'))), both)  # and nobody calls themselves
+    self.assertEqual(set(calls(page())), both)
+    self.assertNotIn('is-missing', page())
+    # Nobody has a button for the rest, so nobody asks for their number.
+    self.assertNotIn('id="phone"', page('/family/%d/' % person('sis').key.id()))
+    self.assertNotIn('family-uncles', page('/family/@sis/'))
+
+    # The kid has them on top of the page, and the aunt has no number to see.
+    self.sign_out()
+    self.google('kid@example.com')
+    text = page()
+    mine = text[text.index('class="family-mine"') : text.index('class="family-kids"')]
+    numbers = {'30690000000%d' % n for n in (1, 2, 3)}
+    self.assertEqual({number for number, _chat in calls(mine)}, numbers)
+    self.assertEqual({number for number, _chat in calls(page('/family/@kid/'))}, numbers)
+    self.assertNotIn('is-missing', text)
+
+    # Without a number there is no button.
+    self.sign_out()
+    self.login(keeper)
+    self.client.post(address, data={**bro, 'phone': ''})
+    self.assertEqual(person('bro').phone, '')
+    for user_db in (self.bob, keeper):
+      user_db.phone = ''
+      user_db.put()
+    self.sign_out()
+    self.google('kid@example.com')
+    for path in ('/family/', '/family/@kid/'):
+      for gone in ('family-mine', 'family-uncles', 'wa.me'):
+        self.assertNotIn(gone, page(path), path)
+
+  def test_the_first_day_of_school_in_the_family(self):
+    import family_clock
+    import slam_store
+
+    self.start_family()
+    today = slam_store.today()
+    # The next time the schools open, and the one after it.
+    year = today.year + (today > family_clock.first_bell(today.year))
+    for nickname, born in (('Soon', year - 6), ('Later', year - 9)):
+      data = {'nickname': nickname, 'relation': 'niece', 'birthday': '%d-03-05' % born}
+      self.client.post('/family/', data=data)
+    page = lambda path: self.client.get(path).get_data(as_text=True)
+    title = {'soon': 'Πρώτη μέρα στο σχολείο', 'later': 'Πρώτη μέρα στο γυμνάσιο'}
+    for name in ('soon', 'later'):
+      self.assertIn(title[name], page('/family/@%s/' % name))
+    house = page('/family/')
+    self.assertIn(title['soon'], house)
+    self.assertNotIn(title['later'], house)
 
   def test_the_family_photos_are_one_stream_by_year(self):
     keeper = self.start_family()

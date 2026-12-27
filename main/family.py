@@ -53,6 +53,8 @@ class Person:
     self.username = shown.username
     self.birthday = shown.birthday
     self.birth_time = shown.birth_time
+    self.chat_url = util.whatsapp_url(shown.phone)  # '' without a number
+    self.call_url = util.whatsapp_call_url(shown.phone)
 
   @property
   def picture(self):
@@ -125,6 +127,16 @@ def lives(people, me, now):
       hour = None if hidden else person.birth_time
       found[person.id] = family_clock.Life(person.birthday, hour, now)
   return found
+
+
+def uncles(people, lives):
+  """{the id of each of the small ones: their uncles and aunts}, for the buttons
+  that call them."""
+  return {
+    person.id: kin.uncles_of(person, people)
+    for person in people
+    if person.id in lives and lives[person.id].toy
+  }
 
 
 def years(photo_dbs, now):

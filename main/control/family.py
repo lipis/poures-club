@@ -193,12 +193,29 @@ class PersonForm(RelationForm):
 
 
 class EditForm(PersonForm):
-  # Only the clock of their life asks for it, so not while adding somebody.
+  """What somebody's own page or a small one's asks for, so not while adding them."""
+
   birth_time = wtforms.TimeField(
     'Ώρα γέννησης',
     [wtforms.validators.Optional()],
     description='Αλλιώς μετράμε από το μεσημέρι.',
   )
+  phone = wtforms.StringField(
+    'Κινητό (WhatsApp)',
+    [
+      wtforms.validators.Optional(),
+      util.phone_validator('Αυτό δεν μοιάζει με τηλέφωνο.'),
+    ],
+    filters=[util.phone_filter],
+    description='Τα ανίψια καλούν με ένα πάτημα.',
+  )
+
+  def __init__(self, people, person, **kwargs):
+    super().__init__(people, person, **kwargs)
+    lives = family.lives(people, person, datetime.utcnow())
+    # Nobody has a button for the rest.
+    if not any(person in uncles for uncles in family.uncles(people, lives).values()):
+      del self.phone
 
 
 class TapForm(flask_wtf.FlaskForm):
@@ -215,6 +232,8 @@ def fill(person_db, form):
   person_db.birthday = form.birthday.data
   if 'birth_time' in form:
     person_db.birth_time = form.birth_time.data
+  if 'phone' in form:
+    person_db.phone = form.phone.data or ''
   if (form.email.data or '') != person_db.email:
     # Another account from now on: the old one is out at once.
     person_db.email = form.email.data or ''
@@ -276,6 +295,7 @@ def page(form=None, link=None):
     floors=family_clock.floors(family.generations(people), lives),
     timeline=family_clock.timeline(people, lives),
     lives=lives,
+    uncles=family.uncles(people, lives),
     seen={person.id: kin.seen_by(me, person, people) for person in people},
     keeper=next(person for person in people if person.is_keeper),
     years=family.years(model.FamilyPhoto.query().fetch(), now),
@@ -304,7 +324,8 @@ def family_life(username):
   me = family_person()
   people = family.everyone()
   person = next((one for one in people if one.username == username), None)
-  life = person and family.lives([person], me, now).get(person.id)
+  lives = family.lives([person], me, now) if person else {}
+  life = person and lives.get(person.id)
   if not life:
     flask.abort(404)
   return private(
@@ -316,7 +337,8 @@ def family_life(username):
     keeper=next(one for one in people if one.is_keeper),
     life=life,
     look=life.toy.look if life.toy else family_clock.LOOKS[person.relation.row],
-    clock=family_clock.clock([person], {person.id: life}),
+    clock=family_clock.clock([person], lives),
+    uncles=family.uncles(people, lives).get(person.id, []),
     rows=panta_rhei.reading(life.start, now),
     coming=family_clock.picked(life.coming()),
     passed=family_clock.picked(life.passed()),

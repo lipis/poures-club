@@ -27,9 +27,9 @@
 # endmacro
 
 
-## When a mark comes: the day of a birthday, and the second of a number.
+## When a mark comes: the day, and of a number the second.
 # macro when(mark)
-{{mark.day|date_text if mark.is_birthday else panta_rhei.moment(mark.at)}}
+{{mark.day|date_text if mark.is_day else panta_rhei.moment(mark.at)}}
 # endmacro
 
 
@@ -65,12 +65,66 @@
 # endmacro
 
 
-## How far a small one is on the way there.
+## How far a small one is on the way there. A tap on them plays the next note of
+## their song, and on a birthday they all play the same one (site/family-toys.ts).
 # macro road(toy, clock)
-  <div class="family-road" aria-hidden="true" style="--share: {{'%.3f' % clock.share}}">
-    <span>{{toy.figure}}</span>
-    <span>{{clock.mark.icon if clock.mark.is_birthday else toy.goal}}</span>
+  <div class="family-road" data-song="{{'birthday' if clock.reached and clock.mark.is_birthday else toy.look}}" style="--share: {{'%.3f' % clock.share}}">
+    <button type="button" class="road-toy" aria-label="{{_('Παίξε')}}"><span>{{toy.figure}}</span></button>
+    <span class="road-goal" aria-hidden="true">{{clock.mark.goal or toy.goal}}</span>
   </div>
+# endmacro
+
+
+## Their next first day at a school, while the clock is still on something else.
+# macro school(life, clock)
+  # if life.school and life.school != clock.mark
+    <p class="family-school">
+      <span>{{life.school.icon}} {{life.school.title}}</span>
+      <b>{{away((life.school.day - life.today).days)}}</b>
+    </p>
+  # endif
+# endmacro
+
+
+## A happy button for each uncle and aunt of a small one, and not a word more: a
+## tap on the face calls them on WhatsApp, or opens the chat on a computer
+## (site/family.ts). The keeper sees who has no number yet, and goes from there to
+## write it.
+# macro uncles(found)
+  # set found = found if me.is_keeper else found|selectattr('call_url')|list
+  # if found
+    <div class="family-uncles">
+      # for one in found
+        # set who = _('Θείος') if one.relation.sex == 'm' else _('Θεία')
+        # if one.call_url and one.id != me.id
+          <a class="family-uncle" href="{{one.call_url}}" data-chat="{{one.chat_url}}" target="_blank" rel="noopener" aria-label="WhatsApp: {{who}} {{one.nickname}}">
+            {{face(one)}}
+            <span class="uncle-call" aria-hidden="true"><span class="bi bi-telephone-fill"></span></span>
+            <b>{{one.nickname}}</b>
+          </a>
+        # elif one.call_url
+          <span class="family-uncle">
+            {{face(one)}}
+            <b>{{_('Εσύ')}}</b>
+          </span>
+        # else
+          ## The number of a member of the club is on their profile.
+          # if one.id == me.id
+            # set to = url_for('profile')
+          # elif one.user_db
+            # set to = url_for('user_update', user_id=one.user_db.key.id())
+          # else
+            # set to = url_for('family_edit', person_id=one.id)
+          # endif
+          <a class="family-uncle is-missing" href="{{to}}#phone" aria-label="{{_('Βάλε κινητό')}}: {{one.nickname}}">
+            {{face(one)}}
+            <span class="uncle-call" aria-hidden="true"><span class="bi bi-plus-lg"></span></span>
+            <b>{{one.nickname}}</b>
+          </a>
+        # endif
+      # endfor
+    </div>
+  # endif
 # endmacro
 
 
@@ -97,6 +151,9 @@
     {{forms.date_field(form.birthday)}}
     # if form.birth_time
       {{forms.input_field(form.birth_time, type='time')}}
+    # endif
+    # if form.phone
+      {{forms.input_field(form.phone, value=form.phone.data|phone, type='tel', autocomplete='off', inputmode='tel')}}
     # endif
   # endif
 # endmacro
