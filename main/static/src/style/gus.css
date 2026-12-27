@@ -302,10 +302,10 @@
   display: flex;
   .gus-card {
     width: var(--card);
-    transform: rotate(-4deg);
+    rotate: -4deg;
     + .gus-card {
       margin-left: calc(var(--card) * -0.16);
-      transform: rotate(4deg);
+      rotate: 4deg;
     }
   }
 }
@@ -371,6 +371,10 @@
   }
   &.is-down::after {
     opacity: 1;
+  }
+  /* One that is about to turn over has its other side up. */
+  &.is-new::after {
+    transform: rotateY(180deg);
   }
 }
 
@@ -776,12 +780,13 @@
     transform: rotateY(180deg);
   }
 }
+/* The easing puts the card on its edge 29% into its turn. */
 @keyframes gus-back {
   0%,
-  49% {
+  29% {
     opacity: 1;
   }
-  50%,
+  30%,
   100% {
     opacity: 0;
   }
