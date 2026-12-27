@@ -11,7 +11,7 @@ Tennis always comes first; the rest are the undercard.
 | Poker | live nights on everybody's phone, an Elo ranking, records |
 | Chess | games between members on chess.com, refreshed every week |
 | Marathon, Cycling | rankings of the members' public Garmin records |
-| Agents | a page for the ones who play with AI |
+| Agents | a page for the ones who play with AI, by invitation only |
 | Warcraft III | where it all started, in 2002 |
 
 Some more are only a name so far: padel, beach volley, 3 on 3.
@@ -28,9 +28,12 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Founder | was there at the start | whatever a captain can, in every club |
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
 
-Sign-in is with Google only. Joining a club is one tap on its page. Tennis is
-the exception: its captain, a founder or an admin puts you on the ranking.
-Whoever leaves the ranking keeps their history, and their page says "Retired".
+Sign-in is with Google only. Joining a club is one tap on its page, except for two:
+
+- **Tennis** is the ranking. Its captain, a founder or an admin puts you on it.
+  Whoever leaves keeps their history, and their page says "Retired".
+- **Agents** calls you. A member invites you, you say yes or no, and after a yes
+  the captain has the last word. A no changes nothing.
 
 ## The tennis ranking
 

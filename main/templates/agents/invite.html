@@ -1,0 +1,62 @@
+## For the members: they invite somebody and see who hasn't answered. How it went
+## shows only to whoever sent it or runs the club (control/invite.py).
+<section class="story-card agents-terminal agents-inviting" id="invite">
+  <div class="agents-prompt">poures@club:~$ ./invite</div>
+  # if door.others
+    <form method="POST" action="{{url_for('club_invite', key='agents')}}" hx-swap="innerHTML show:none">
+      {{club_tap_form().csrf_token}}
+      <select name="user_id" required aria-label="{{_('Ποιον καλείς;')}}">
+        <option value="">{{_('Ποιον καλείς;')}}</option>
+        # for user_db in door.others
+          <option value="{{user_db.key.id()}}">{{user_db.nickname or user_db.name}}</option>
+        # endfor
+      </select>
+      <button class="agents-pill"><span class="bi bi-capsule"></span> {{_('Στείλε πρόσκληση')}}</button>
+    </form>
+  # endif
+  <div class="agents-note">{{_('Φεύγει σε δέκα λεπτά και ως τότε την παίρνεις πίσω.')}} {{_('Όποιος σου πει ναι, μπαίνει αμέσως.') if door.opens else _('Όποιος πει ναι, περιμένει τον root.')}}{% if shows_rules %} <a href="{{url_for('club_invitation', key='agents', look='asked')}}">{{_('Δες την πρόσκληση')}}</a>{% endif %}</div>
+  # if door.sent
+    <ul>
+      # for row in door.sent
+        # set name = row.user.nickname or row.user.name
+        <li>
+          <img class="agents-avatar" src="{{row.user.avatar_url_size(64)}}" alt="">
+          <span class="agents-sent">
+            <b>{{name}}</b>
+            <small>
+              # if row.leaves
+                {{_('φεύγει στις {time}', time=row.leaves.strftime('%H:%M'))}}
+              # elif row.state == 'asked'
+                {{_('περιμένουμε απάντηση')}}
+              # elif row.state == 'yes'
+                {{_('πήρε το κόκκινο χάπι, περιμένει τον root')}}
+              # elif row.state == 'no'
+                {{_('πήρε το μπλε χάπι')}}
+              # else
+                access denied
+              # endif
+              # if row.deaf
+                · {{_('χωρίς ειδοποιήσεις στο κινητό')}}
+              # endif
+              # if row.by
+                · {{_('από: {name}', name=row.by.nickname or row.by.name)}}
+              # endif
+            </small>
+          </span>
+          # if row.state == 'asked'
+            ## The words and the link are ready, for a phone that hears nothing from us.
+            # set chat = row.user.whatsapp_url() if current_user.user_db.sees_phone_of(row.user) else ''
+            <a class="agents-tap" href="{{chat or 'https://wa.me/'}}?text={{(_('Ξύπνα, {name}…', name=name) ~ ' ' ~ door.link)|urlencode}}" target="_blank" rel="noopener" aria-label="WhatsApp: {{name}}"><span class="bi bi-whatsapp"></span> <span class="agents-tap-word">WhatsApp</span></a>
+          # endif
+          # if row.can_take_back
+            <form method="POST" action="{{url_for('club_invite', key='agents')}}" hx-swap="innerHTML show:none">
+              {{club_tap_form().csrf_token}}
+              <input type="hidden" name="user_id" value="{{row.user.key.id()}}">
+              <button class="agents-seat-leave" name="off" value="1" title="{{_('Πάρ’ την πίσω')}}" aria-label="{{_('Πάρ’ την πίσω')}}: {{name}}"><span class="bi bi-x-lg"></span></button>
+            </form>
+          # endif
+        </li>
+      # endfor
+    </ul>
+  # endif
+</section>

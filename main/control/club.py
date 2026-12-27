@@ -1,7 +1,8 @@
 """Club owners run their club's members (Lipis, 2026-12-19: "Title + runs
 members"): add or remove members. Tennis is the ranking, so whoever runs it
 puts members on it (which lifts Prospect) or takes them off. Matches and Elo
-stay with the admin.
+stay with the admin. Nobody is added to a club that is by invitation only: whoever
+runs it calls them, like its other members, and has the last word (invites.py).
 
 The captain can also hand the club over to another of its members (Lipis,
 2026-12-22), who gets a notification, and send a message to everybody in it.
@@ -18,6 +19,7 @@ import captains
 import clubs
 import config
 import i18n
+import invites
 import model
 import push
 import task
@@ -186,6 +188,8 @@ def club_manage(key):
     member_db = model.User.get_by_id(form.user_id.data or 0)
     if not member_db or form.action.data not in ACTIONS:
       flask.abort(400)
+    if form.action.data == 'add' and key in clubs.BY_INVITATION:
+      flask.abort(400)
     if form.action.data == 'captain':
       return hand_over_page(me, club, member_db.key)
     was_in = key in member_db.club_tags_keys()
@@ -194,6 +198,7 @@ def club_manage(key):
     if recount:
       task.task_calculate_rank()
     if was_in and key not in member_db.club_tags_keys():
+      flask.session['club-undo'] = [key, member_db.key.id()]
       name = member_db.nickname or member_db.name
       util.flash_undo(
         i18n.gettext('{name}: εκτός βαθμολογίας.', name=name)
@@ -234,6 +239,7 @@ def club_manage(key):
     title=i18n.gettext('Διαχείριση: {club}', club=i18n.gettext(club[2])),
     club=club,
     tennis=tennis,
+    invites_only=key in clubs.BY_INVITATION,
     form=form,
     owner_db=owner_db,
     me=me,
@@ -257,12 +263,16 @@ def club_member_back(key, user_id):
     flask.abort(404)
   if not can_manage(auth.current_user_db(), key):
     flask.abort(403)
+  undoes = flask.session.pop('club-undo', None) == [key, user_id]
+  if key in clubs.BY_INVITATION and not undoes:
+    flask.abort(404)  # no other way in without an invitation
   member_db = model.User.get_by_id(user_id)
   if not member_db or not flask_wtf.FlaskForm().validate_on_submit():
     flask.abort(400)
   if key not in member_db.club_tags_keys():
     member_db.clubs = clubs.clean(list(member_db.clubs) + [key], owns=member_db.owns)
     member_db.put()
+    invites.forget([user_id])
     if key == clubs.TENNIS:
       task.task_calculate_rank()
   return flask.redirect(flask.url_for('club_manage', key=key) + '#m%d' % user_id)
