@@ -2691,6 +2691,7 @@ ES = {
   'Τη σελίδα τη βλέπει μόνο όποιος μπει εδώ.': 'Solo ve esta página quien tú añadas.',
   'Τις βλέπουν, τις βάζουν και τις βγάζουν μόνο όσοι ήταν εκεί.': 'Solo quienes estuvieron allí las ven, las suben y las quitan.',
   'Οι μέρες': 'Los días',
+  'Άλλες στιγμές': 'Otros momentos',
   'Ανεβαίνει': 'Subiendo',
   'Μπήκες κι εσύ.': 'Tú también estás dentro.',
   'Μέσα: {names}.': 'Dentro: {names}.',

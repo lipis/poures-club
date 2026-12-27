@@ -14,12 +14,18 @@ The file may tell a story too, how the marathon came to be: its few words, a fig
 that changes from what it was on the first day to what it is on the last, and a
 number that changes with it. They are personal, so they are in the file and not here;
 way_to() works out the rest from the runs. site/duo.ts plays it, day by day.
+
+And it may have something to say about them that has no kilometres in it: a short talk
+with the one who made the page, the steps that led there, and an empty canvas that
+anybody can paint on (site/duo.ts). Nothing of the painting is kept. And a motto, to
+go under their name. All of those are only in the file too.
 """
 
 import math
 import re
 
 import garmin_club
+import i18n
 import my_runs
 import road
 
@@ -31,6 +37,10 @@ SAME = 0.99  # of a record: the watch and Garmin's records differ a little
 ROAD_POINTS = 600  # of a road from the side
 APART = 60  # days without a run: what comes after them is a new beginning
 WORDS = ('kicker', 'title', 'text', 'before', 'after', 'dial', 'end')
+MOTTO = ('kicker', 'text')  # under their name
+# The words of what has no kilometres: somebody says before, word and after in one go,
+# and in the answer that word isn't enough and is crossed out.
+OTHER = ('kicker', 'before', 'word', 'after', 'reply', 'text', 'empty')
 KINDS = (
   'skin',
   'shirt',
@@ -135,10 +145,35 @@ def stage(track, size, width=1000):
   }
 
 
+def clean_words(said, keys):
+  """{language: {key: text}}. Greek and English are always there, and said_in() has
+  English for the ones that aren't."""
+  return {
+    lang: {key: str(said[lang][key])[:400] for key in keys}
+    for lang in i18n.LANGUAGES
+    if lang in ('el', 'en') or lang in said
+  }
+
+
+def said_in(said, lang):
+  return said.get(lang) or said['en']
+
+
+def clean_other(other):
+  """{language: {the words of OTHER, steps}}, with steps [[name, text]]."""
+  words = clean_words(other, OTHER)
+  for lang in words:
+    steps = [[str(text)[:200] for text in step] for step in other[lang]['steps']]
+    if not steps or any(len(step) != 2 for step in steps):
+      raise ValueError('Not steps')
+    words[lang]['steps'] = steps
+  return words
+
+
 def clean_story(story):
-  """{shapes, dial, el, en}: shapes is [[kind, path, path]], how each part of the
+  """{shapes, dial, words}: shapes is [[kind, path, path]], how each part of the
   figure is on the first and on the last day, inside 240 × 320, dial the number on
-  those two days, in %, and el and en the words (WORDS)."""
+  those two days, in %, and words those of WORDS in each language."""
   shapes = []
   for kind, first, last in story['shapes']:
     bones = [NUMBER.sub('0', path) for path in (first, last)]
@@ -146,11 +181,10 @@ def clean_story(story):
     if kind not in KINDS or bones[0] != bones[1] or not re.fullmatch('[MLCQZ0 ]+', bones[0]):
       raise ValueError('Not a shape')
     shapes.append([kind, first, last])
-  words = {lang: {key: str(story[lang][key])[:400] for key in WORDS} for lang in ('el', 'en')}
   first, last = map(float, story['dial'])
   if not math.isfinite(first + last):
     raise ValueError('Not a number')
-  return {'shapes': shapes, 'dial': [first, last], **words}
+  return {'shapes': shapes, 'dial': [first, last], 'words': clean_words(story, WORDS)}
 
 
 def way_to(runs, stages):
@@ -195,7 +229,7 @@ def longest(rows):
 def clean(data):
   """An uploaded file as (runs, rides, rest), or ValueError. It is {until, runs,
   rides}, with the runs of my_runs.clean() and the rides of road.clean_ride(), and
-  maybe a story."""
+  maybe a story, the other thing to say and a motto."""
   try:
     found = my_runs.clean(data)
     rides = [road.clean_ride(row) for row in data['rides']]
@@ -205,6 +239,8 @@ def clean(data):
       if row.get('track')
     }
     story = clean_story(data['story']) if data.get('story') else None
+    motto = clean_words(data['motto'], MOTTO) if data.get('motto') else None
+    other = clean_other(data['other']) if data.get('other') else None
   except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError) as error:
     raise ValueError('Not a file of runs and rides') from error
   by_time = lambda row: (row['at'], row['id'])
@@ -213,6 +249,8 @@ def clean(data):
   run, ride = longest(runs), longest(rides)
   rest = {'until': found['until'], 'box': my_runs.map_box(runs), 'stages': {}, 'met': None}
   rest['story'] = story
+  rest['other'] = other
+  rest['motto'] = motto
   for row, size in ((run, RUN_PART), (ride, RIDE_PART)):
     if row and row['id'] in tracks:
       rest['stages'][str(row['id'])] = stage(tracks[row['id']], size)

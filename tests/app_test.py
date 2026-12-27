@@ -3800,9 +3800,17 @@ class AppTest(unittest.TestCase):
         'el': words,
         'en': words,
       }
+      other = {key: 'Other <up> %s' % key for key in duo.OTHER} | {'steps': [['A <step>', 'to it']]}
+      data['other'] = {'el': other, 'en': other}
+      motto = {key: 'Motto <up> %s' % key for key in duo.MOTTO}
+      data['motto'] = {'el': motto, 'en': motto}
+      self.assertNotIn('duo-other', page)
       self.put_duo(json.dumps(data).encode())
       page = main()
       self.assertIn('Made &lt;up&gt; title', page)
+      self.assertRegex(page, '<del>Other &lt;up&gt; word<')
+      self.assertIn('Motto &lt;up&gt; text', page)
+      self.assertIn('A &lt;step&gt;', page)
       self.assertEqual(page.count('data-duo-run='), 2)
       self.assertNotIn('data-run-replay', page)
       self.assertNotRegex(page, '[α-ωά-ώ]')
@@ -15077,7 +15085,21 @@ class AppTest(unittest.TestCase):
     self.client.post(where, data=dict(data, days='2022-05-01 pt Porto\r\n\r\n2021-10-17 it Rome'))
     self.assertIn('2022-05-01 pt Porto', self.client.get(where).get_data(as_text=True))
     held = self.client.get('/summits/race-2021/').get_data(as_text=True)
-    self.assertLess(held.index('17 Οκτωβρίου 2021'), held.index('1 Μαΐου 2022'))
+    self.assertLess(held.index('17 Οκτωβρίου'), held.index('1 Μαΐου'))
+    self.assertNotIn('#day-', held)
+    model.SummitPhoto(summit='race-2021', taken=datetime(2022, 4, 30, 18, 0)).put()
+    held = self.client.get('/summits/race-2021/').get_data(as_text=True)
+    self.assertIn('id="day-2022-05-01"', held)
+    self.assertIn('href="#day-2022-05-01"', held)
+    self.assertIn('data-card="Porto 2022"', held)
+    # One of no such day says its own.
+    self.assertNotIn('Άλλες στιγμές', held)
+    model.SummitPhoto(summit='race-2021', taken=datetime(2023, 8, 1, 12, 0)).put()
+    held = self.client.get('/summits/race-2021/').get_data(as_text=True)
+    self.assertIn('<h3 class="summit-day">Άλλες στιγμές</h3>', held)
+    self.assertIn('data-summit-photo="Τρίτη 1 Αυγούστου 2023', held)
+    room_for = sys.modules['control.summit'].room_for
+    self.assertEqual(room_for(model.Summit.get_by_id('race-2021'), False), 2 * 60 - 2)
     photo_db = model.SummitPhoto(summit='race-2021')
     photo_db.put()
     model.SummitImage(id='%d-thumb' % photo_db.key.id(), data=b'jpeg').put()
