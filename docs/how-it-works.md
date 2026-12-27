@@ -86,12 +86,19 @@ in town, for close to 100 € and never more. Whoever loses pays.
    keeps the score and the date of that day, whatever they play afterwards.
 7. **The dinner.** Either of the two says when it is, and that is an open
    invitation: every member hears about it and may ask to come, and one of the two
-   says yes or no. Whoever lost pays for the two of them, and every guest for
-   themselves. The page has the restaurant's phone, and a QR code for the waiter,
-   who sees only what to bring: no prices, and nothing about the bet.
-8. **The picture.** One of the dinner, as a Polaroid, is the last thing of a bet.
-   One of the two adds it, or whoever sets the bets. Until then a dark one says
-   who owes the dinner and for how many days. `/bets/` has them all on a wall.
+   says yes or no. The page has the restaurant's phone, and a QR code for the
+   waiter, who sees only what to bring: no prices, and nothing about the bet.
+8. **The order.** It starts as a whole dinner for whoever comes, at about 50 € each.
+   Every guest picks what they drink and nothing else. The two can change all the
+   rest, during the dinner too, and the waiter finds what is new on top with its time.
+9. **The bill.** One of the two types one number, the waiter's, and everybody at the
+   table sees what they put. They can correct it, or take it back. Whoever lost pays for
+   the two of them, up to 100 €. Every guest pays for themselves: a part of the food,
+   and what they drank. Whoever won leaves the tip, 10, 20 or 30%, with a bit more to
+   make the total round, and pays what the two had over the 100 €.
+10. **The picture.** One of the dinner, as a Polaroid, is the last thing of a bet.
+    One of the two adds it, or whoever sets the bets. Until then a dark one says
+    who owes the dinner and for how many days. `/bets/` has them all on a wall.
 
 **On top of the tennis page** there is always one bet that isn't finished: the
 dinner that is owed the longest, or else the last bet that was set. It stays until
@@ -102,7 +109,7 @@ without the dinner the days are in big red lights, unless it has a date.
 next one, and that goes for the money on a match too.
 
 A player can have two offers waiting. The restaurants, with their phones, the
-dishes and the prices, are in `main/bet_places.py`.
+dishes, the drinks and the prices, are in `main/bet_places.py`.
 
 ### Money on the next match
 

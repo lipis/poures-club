@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 ## The order of a dinner, for the waiter who scans it (control/bet.py): a page of its own,
-## with nothing else of the site on it and always in Greek.
+## with nothing else of the site on it and always in Greek. It looks again by itself, and
+## whatever they order later comes on top with the time on it.
 <html class="bet-order-page" lang="el">
   <head>
     <meta charset="utf-8">
@@ -12,11 +13,31 @@
   <body>
     <main>
       <h1>Παραγγελία <small>για {{people}} άτομα</small></h1>
-      <ul>
-        # for many, what, _price in dishes
-          <li><b>{{many}}</b> <span>{{what}}</span></li>
-        # endfor
-      </ul>
+      # for when, dishes in tickets
+        # if tickets|length > 1
+          <h2>{{when or 'Από την αρχή'}}</h2>
+        # endif
+        <ul>
+          # for many, what in dishes
+            <li><b>{{many}}</b> <span>{{what}}</span></li>
+          # endfor
+        </ul>
+      # endfor
     </main>
+    <script>
+      // With no signal in the kitchen the order stays as it was: loading the page again
+      // would leave an error in its place.
+      const look = async () => {
+        if (document.hidden) return;
+        try {
+          const response = await fetch(location);
+          if (!response.ok) return;
+          const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+          document.querySelector('main').replaceWith(page.querySelector('main'));
+        } catch {}
+      };
+      setInterval(look, 15000);
+      document.addEventListener('visibilitychange', look);
+    </script>
   </body>
 </html>

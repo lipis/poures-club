@@ -31,6 +31,7 @@ import slam_store
 from i18n import gettext as _
 
 from main import app
+from .bet import ticket_with
 from .history import viewer
 from .og import brand
 from .og import drawn
@@ -207,7 +208,7 @@ def told(stop, people):
   return _('Σήμερα: {elo}', elo=number(stop['elo'])), text
 
 
-def page_data(champ_db, file):
+def page_data(champ_db, file, all_bets=()):
   """What the page has on it, or None before the first match."""
   today, key = slam_store.today(), champ_db.key
   numbers = match_cache.cached(
@@ -244,7 +245,7 @@ def page_data(champ_db, file):
     ),
     'bets': [
       (shown, [player_db.key for player_db in shown.players].index(key))
-      for shown in bets.everything()
+      for shown in all_bets
       if shown.stage in ('on', 'over') and key in [player_db.key for player_db in shown.players]
     ],
   }
@@ -256,12 +257,11 @@ def page_data(champ_db, file):
 @app.route('/@champ/')
 def champ_page():
   champ_db, me = champ_or_404(), viewer()
-  file = saved()
-  page = page_data(champ_db, file)
+  file, all_bets = saved(), bets.everything()
+  page = page_data(champ_db, file, all_bets)
   if not page:
     flask.abort(404)
   words = file['words'][i18n.get_lang()] if file else None
-  plays = bool(me and me.key != champ_db.key and bets.can_take_part(me))
   days = i18n.format_number(page['days'])
   return hidden(
     flask.render_template(
@@ -282,7 +282,7 @@ def champ_page():
       today=slam_store.today(),
       words=words,
       me=me,
-      plays=plays,
+      bet_ticket=ticket_with(champ_db, me, all_bets),
       form=ChampForm() if champ.can_add(me) else None,
     )
   )

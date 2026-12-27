@@ -26,6 +26,7 @@ import slips
 # fix a typo, and for the Elo of the day to be calculated.
 MATCH_DELAY = 10 * 60
 DINNER_DELAY = 60  # the same, after somebody says when a dinner is
+BILL_DELAY = 10  # they are at the table, and look at the bill together
 
 
 ###############################################################################
@@ -224,6 +225,23 @@ def guest_moved(ref, user_key, said):
     return  # something else has happened since
   for to_db in [user_db] if said in (bets.YES, bets.NO) else shown.players:
     push.dinner_guest(shown, to_db, user_db, said)
+
+
+def queue_bill(ref, bill, by_db):
+  """Call when one of the two types the bill, with it in cents."""
+  deferred.defer(bill_in, ref, bill, by_db.key, _countdown=BILL_DELAY)
+
+
+def bill_in(ref, bill, by_key):
+  """To everybody else at the table: each hears only what they put."""
+  ensure_config()
+  shown = bets.by_ref(ref)
+  if not shown or shown.stage != 'over' or shown.table.bill != bill:
+    return  # they typed another one right after it
+  coming = [guest.user for guest in shown.guests if guest.answer == bets.YES]
+  for user_db in [*shown.players, *coming]:
+    if user_db and user_db.key != by_key:
+      push.dinner_bill(shown, user_db)
 
 
 def queue_dinner(ref, by_db):

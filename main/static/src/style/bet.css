@@ -247,6 +247,10 @@
       font-size: 1.4em;
     }
   }
+  /* The bill came in while this page was open. */
+  &:has(.bet-receipt) .bet-nag {
+    display: none;
+  }
   .bet-nag .led-clock {
     --led-height: clamp(56px, 7vw, 84px);
     margin: 0 0 10px;
@@ -573,6 +577,9 @@
     display: grid;
     gap: 18px;
     margin-top: 18px;
+    > * {
+      min-width: 0;
+    }
     @media (--laptop-up) {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
     }
@@ -632,17 +639,60 @@
     }
     .is-total {
       margin-top: 8px;
-      font-size: 21px;
+      div {
+        font-size: clamp(18px, 5.4vw, 21px);
+      }
       dt,
       dd {
         font-weight: 800;
       }
     }
+    .is-total + .bet-rule,
+    .is-total + .bet-note {
+      margin-top: 12px;
+    }
     .bet-pays {
-      margin: 14px 0 6px;
+      margin: 14px 0 10px;
       color: var(--oc-red-9);
       font-size: 19px;
       font-weight: 800;
+      small {
+        display: block;
+        margin-top: 2px;
+        color: var(--oc-gray-8);
+        font-size: 15px;
+        font-weight: 600;
+      }
+    }
+    /* The two change it right there, in the place of the list. */
+    .bet-change {
+      margin-top: 12px;
+      summary {
+        max-width: 100%;
+        list-style: none;
+        white-space: normal;
+        &::-webkit-details-marker {
+          display: none;
+        }
+      }
+      h3 {
+        margin: 22px 0 4px;
+        font-size: 17px;
+        text-align: left;
+      }
+      &[open] {
+        margin-top: 0;
+        summary {
+          margin-bottom: 8px;
+        }
+      }
+      &[open] summary > :first-child,
+      &:not([open]) summary > :last-child {
+        display: none;
+      }
+    }
+    &:has(.bet-change[open]) .bet-dishes {
+      display: none;
     }
     /* What each of them pays: whoever lost, a guest, and whoever won. */
     .bet-split {
@@ -680,6 +730,23 @@
       margin: 0 0 14px;
       text-wrap: pretty;
     }
+    /* What a guest drinks is next to all the rest, and so is the bill when whoever won
+       has the tip and the guests next to it. */
+    @media (--laptop-up) {
+      &:has(> :only-child) {
+        grid-template-columns: 1fr;
+      }
+      &:has(> :nth-child(3)) {
+        grid-template-rows: auto 1fr;
+        > .bet-drinks {
+          grid-row: 1 / span 2;
+          grid-column: 2;
+        }
+        &:has(> .bet-tip) > :first-child {
+          grid-row: 1 / span 2;
+        }
+      }
+    }
   }
   .bet-when {
     b {
@@ -690,7 +757,8 @@
       line-height: 1.15;
     }
   }
-  .bet-time {
+  .bet-time,
+  .bet-total {
     margin-bottom: 16px;
     summary {
       min-height: 36px;
@@ -724,6 +792,201 @@
     }
     small {
       white-space: nowrap;
+    }
+  }
+  .bet-total {
+    margin: 18px 0 0;
+    form {
+      flex-wrap: wrap;
+    }
+    [name='off'] {
+      flex-basis: 100%;
+    }
+    label {
+      display: flex;
+      flex: 1;
+      gap: 8px;
+      align-items: center;
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    input {
+      font-size: 22px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+    p {
+      margin: 0;
+      color: var(--ui-muted);
+    }
+  }
+  /* How many of each: a guest's drinks, and all of the order for the two. */
+  .bet-picks {
+    margin: 0;
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      padding: 6px 0;
+      text-align: left;
+      + li {
+        border-top: 1px solid color-mix(in srgb, currentcolor 12%, transparent);
+      }
+      > span {
+        flex: 1;
+        min-width: 0;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+      }
+    }
+    b {
+      font-weight: 500;
+    }
+    small {
+      font-size: 14px;
+      opacity: 0.7;
+      white-space: nowrap;
+    }
+    output {
+      min-width: 26px;
+      padding: 0;
+      color: inherit;
+      font-size: 18px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+      opacity: 0.45;
+      text-align: center;
+    }
+    .is-on {
+      b,
+      output {
+        font-weight: 800;
+        opacity: 1;
+      }
+    }
+  }
+  .bet-picks .btn,
+  .bet-other .btn {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 12px;
+    font-size: 18px;
+  }
+  .bet-other {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+    input {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      border-radius: 12px;
+      font-size: 16px;
+    }
+    [name='price'] {
+      flex: none;
+      width: 66px;
+      text-align: center;
+    }
+  }
+  .bet-party .bet-mine {
+    margin: 14px 0 0;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  /* The bill, on the paper that it comes on: torn off at the end. */
+  .bet-receipt {
+    --tooth: 9px;
+    max-width: 480px;
+    padding: 20px 18px calc(18px + var(--tooth));
+    background: color-mix(in srgb, var(--oc-yellow-0) 55%, var(--oc-white));
+    color: var(--oc-gray-9);
+    mask:
+      linear-gradient(var(--oc-black) 0 0) top / 100% calc(100% - var(--tooth) + 0.5px) no-repeat,
+      conic-gradient(from -45deg at bottom, transparent, var(--oc-black) 1deg 89deg, transparent 90deg)
+        bottom / calc(2 * var(--tooth)) var(--tooth) repeat-x;
+    > p {
+      margin: 0 0 12px;
+      font-family: var(--font-family-display);
+      font-size: 27px;
+      font-weight: 800;
+      line-height: 1.15;
+      text-align: center;
+    }
+    dl {
+      margin: 0;
+    }
+    div {
+      display: flex;
+      gap: 14px;
+      align-items: baseline;
+      padding: 7px 0;
+      border-top: 2px dashed color-mix(in srgb, var(--oc-gray-9) 18%, transparent);
+    }
+    dt {
+      flex: 1;
+      min-width: 0;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+    small {
+      display: block;
+      color: var(--oc-gray-7);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    dd {
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .is-total {
+      font-size: 21px;
+      dt,
+      dd {
+        font-weight: 800;
+      }
+    }
+    &.is-new {
+      animation: bet-print 1.1s steps(14) both;
+    }
+  }
+  .bet-tip {
+    margin: 0;
+    > div {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .btn {
+      min-width: 0;
+      padding: 12px 4px;
+    }
+    b {
+      display: block;
+      font-family: var(--font-family-display);
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+    small {
+      font-size: 13px;
+      font-weight: 600;
+    }
+    [aria-pressed='true'] {
+      border-color: var(--ui-accent);
+      background: color-mix(in srgb, var(--ui-accent) 12%, var(--ui-card));
+      color: var(--ui-accent);
     }
   }
   .bet-said {
@@ -813,6 +1076,14 @@
     &:hover,
     &:focus {
       text-decoration: none;
+    }
+  }
+  /* The menu is long while the order changes: the map stays on the screen next to it. */
+  .bet-pair:has(.bet-change[open]) .bet-place {
+    @media (--laptop-up) {
+      position: sticky;
+      top: calc(var(--topbar-height) + 18px);
+      max-height: min(860px, 100vh - var(--topbar-height) - 36px);
     }
   }
   .bet-map {
@@ -1072,6 +1343,154 @@
   }
 }
 
+/* The ticket of a bet with somebody (macro/bet.html), while a page about them is read: it
+   comes out of the bottom of the screen on the way down, and stays where the page ends. */
+.bet-ticket {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: block;
+  width: min(100%, 430px);
+  margin-left: auto;
+  filter: drop-shadow(0 0 1px color-mix(in srgb, var(--oc-black) 40%, transparent))
+    drop-shadow(0 -4px 16px color-mix(in srgb, var(--oc-black) 34%, transparent));
+  &,
+  &:is(:hover, :focus) {
+    color: var(--oc-gray-9);
+    text-decoration: none;
+  }
+  @media (--phone) {
+    /* A bit of it is behind the tab bar. */
+    bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) - 8px);
+    width: auto;
+    margin: 0 -7px;
+  }
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: bet-ticket linear both;
+      animation-timeline: scroll(root);
+      animation-range: 15vh 55vh;
+      .bet-stamp:not(.is-empty) {
+        animation: bet-stamp ease-in both;
+        animation-timeline: scroll(root);
+        animation-range: 55vh 70vh;
+      }
+    }
+  }
+  .btn {
+    justify-self: end;
+    border: 0;
+    border-radius: 12px;
+    background: var(--oc-red-7);
+    color: var(--oc-white);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: normal;
+    @media (--phone) {
+      padding: 9px 12px;
+      font-size: 15px;
+    }
+  }
+  &:hover .btn {
+    background: var(--oc-red-8);
+  }
+}
+/* Its top is torn on the teeth of the printer. */
+.bet-ticket-paper {
+  --tooth: 6px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: center;
+  padding: calc(12px + var(--tooth)) 18px 14px;
+  background: var(--oc-white);
+  @media (--phone) {
+    padding: calc(9px + var(--tooth)) 14px 18px;
+  }
+  mask: conic-gradient(from 135deg at top, transparent, var(--oc-black) 1deg 89deg, transparent 90deg) 50% / calc(2 * var(--tooth)) 100%;
+}
+.bet-ticket-sides {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-family: var(--font-family-display);
+  font-size: 34px;
+  line-height: 1;
+  white-space: nowrap;
+  @media (--phone) {
+    gap: 6px;
+    font-size: clamp(23px, 7.4vw, 28px);
+  }
+  &.is-money {
+    font-size: clamp(17px, 5.4vw, 21px);
+  }
+  img {
+    width: 46px;
+    height: 46px;
+    border-radius: 28%;
+    background: var(--oc-gray-1);
+    object-fit: cover;
+    @media (--phone) {
+      width: clamp(30px, 9.6vw, 36px);
+      height: clamp(30px, 9.6vw, 36px);
+    }
+  }
+  b {
+    font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+  i {
+    color: var(--oc-gray-6);
+    font-size: 15px;
+    font-style: normal;
+    font-weight: 700;
+  }
+}
+.bet-ticket-say {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+/* Once a bet is set it's official. Before that there is only the place of the stamp. */
+.bet-stamp {
+  justify-self: end;
+  padding: 4px 12px;
+  border: 3px solid;
+  border-radius: 9px;
+  color: var(--oc-red-7);
+  font-family: var(--font-family-display);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  text-transform: uppercase;
+  white-space: nowrap;
+  rotate: -7deg;
+  @media (--phone) {
+    padding: 3px 8px;
+    font-size: clamp(14px, 4.3vw, 16px);
+  }
+  &.is-empty {
+    border-style: dashed;
+    border-width: 2px;
+    color: var(--oc-gray-6);
+    rotate: none;
+  }
+}
+@keyframes bet-ticket {
+  from { translate: 0 calc(100% + 24px); }
+}
+@keyframes bet-stamp {
+  from { scale: 2.6; opacity: 0; }
+}
+
+/* It comes out of the machine line by line. */
+@keyframes bet-print {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0); }
+}
 @keyframes bet-swing {
   from { transform: rotate(-3deg); }
   to { transform: rotate(3deg); }
@@ -1123,6 +1542,15 @@
     font-size: 0.5em;
     font-weight: 700;
     letter-spacing: 0;
+  }
+  /* What they ordered later, with the time, over what there was. */
+  h2 {
+    margin: 26px 0 0;
+    color: var(--oc-red-9);
+    font-size: clamp(22px, 6vw, 32px);
+    + ul {
+      margin-top: 6px;
+    }
   }
   ul {
     margin: 16px 0 0;
