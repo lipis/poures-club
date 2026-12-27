@@ -21,7 +21,7 @@ from .og import face
 from .og import png
 from .road import hidden
 
-PICTURE = 2  # goes up when the picture of the page changes
+PICTURE = 3  # goes up when the picture of the page changes
 
 
 def players_and_standing():

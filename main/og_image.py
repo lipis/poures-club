@@ -658,7 +658,6 @@ def faceoff(
 
 # The bet ------------------------------------------------------------------------
 BET_NIGHT = ((13, 20, 48), (52, 18, 62))  # the top and the bottom of the sky
-BET_SUN = (201, 42, 42)  # oc-red-9
 BET_GOLD = (255, 224, 102)  # oc-yellow-3
 BET_RICE = (248, 249, 250)  # oc-gray-0
 BET_WOOD = ((255, 216, 168), (244, 199, 145), (110, 48, 18))  # oc-orange-2, its grain, its side
@@ -695,7 +694,7 @@ def _nigiri(kind, width):
 
 @functools.cache
 def _bet_scene():
-  """The night behind the bet: a red sun with its glow, the mountain, snow and a
+  """The night behind the bet: the red of the dawn behind the mountain, snow and a
   string of lights. Drawn twice as big, for smooth lines."""
   size = WIDTH * 2, HEIGHT * 2
   img = Image.composite(
@@ -703,12 +702,12 @@ def _bet_scene():
     Image.new('RGB', size, BET_NIGHT[0]),
     Image.linear_gradient('L').resize(size),
   )
-  sun = [850, 130, 1550, 830]
-  glow = Image.new('L', (WIDTH // 2, HEIGHT // 2), 0)
-  ImageDraw.Draw(glow).rounded_rectangle([side // 4 for side in sun], radius=45, fill=170)
-  img.paste(BET_SUN, mask=glow.filter(ImageFilter.GaussianBlur(24)).resize(size, Image.BICUBIC))
+  # No edge that would cut through the title and the score.
+  glow = Image.new('L', (WIDTH // 4, HEIGHT // 4), 0)
+  ImageDraw.Draw(glow).ellipse([70, 45, 230, 150], fill=225)
+  glow = glow.filter(ImageFilter.GaussianBlur(26)).resize(size, Image.BICUBIC)
+  img.paste((224, 49, 49), mask=glow)
   draw = ImageDraw.Draw(img)
-  draw.rounded_rectangle(sun, radius=190, fill=(224, 49, 49))
   # The mountain, its two sides falling away slower and slower, and its snow.
   side = [(1090 - 1090 * (n / 40) ** 0.62, 600 + 480 * (n / 40) ** 0.5) for n in range(41)]
   other = [(size[0] - x, y) for x, y in reversed(side)]
@@ -753,7 +752,7 @@ def _bet_board(img, x, y, width, pieces):
 
 
 def bet_card(sides, brand='Poures Club'):
-  """The Bet (bet.py): the score of the two in front of a red sun, and the sushi
+  """The Bet (bet.py): the score of the two in front of a red dawn, and the sushi
   that each has left on their board. sides are dicts with name, photo, sets, goal,
   left and pieces."""
   img = _bet_scene().copy()
