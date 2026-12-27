@@ -8,7 +8,8 @@
 //
 // Held down, it fills the screen with the page's QR code instead
 // (bit/page_qr.html), for somebody standing next to them. The code is asked
-// for as soon as the finger is down, so it is there when the screen opens.
+// for as soon as the finger is down, so it is there when the screen opens. A
+// page with a code of its own to hand out opens that box ([data-share-code]).
 import {on} from '../common/dom';
 
 const HOLD_MS = 450;
@@ -53,6 +54,16 @@ const share = (button: HTMLElement): void => {
   );
 };
 
+const ownCode = (): HTMLDialogElement | null =>
+  document.querySelector<HTMLDialogElement>('dialog[data-share-code]');
+
+const openOwnCode = (box: HTMLDialogElement): void => {
+  if (box.open) return;
+  held = true;
+  navigator.vibrate?.(15);
+  box.showModal();
+};
+
 const openCode = (code: HTMLImageElement): void => {
   const box = document.querySelector<HTMLDialogElement>('#page-qr');
   if (!box || box.open) return;
@@ -78,10 +89,15 @@ export const initSharePage = (): void => {
   on('pointerdown', '[data-share-page]', (event) => {
     if (!event.isPrimary || event.button !== 0) return;
     start = {x: event.clientX, y: event.clientY};
+    drop();
+    const own = ownCode();
+    if (own) {
+      timer = window.setTimeout(() => openOwnCode(own), HOLD_MS);
+      return;
+    }
     const {pathname, search, hash} = new URL(toShare().url);
     const code = new Image();
     code.src = `/admin/page-qr.svg?page=${encodeURIComponent(pathname + search + hash)}`;
-    drop();
     timer = window.setTimeout(() => openCode(code), HOLD_MS);
   });
   // A new touch is a new story.
@@ -89,6 +105,14 @@ export const initSharePage = (): void => {
     'pointerdown',
     () => {
       held = false;
+    },
+    {capture: true},
+  );
+  // Its click would also close a box of the page's own, being outside it.
+  document.addEventListener(
+    'click',
+    (event) => {
+      if (held && event.target === ownCode()) event.stopPropagation();
     },
     {capture: true},
   );

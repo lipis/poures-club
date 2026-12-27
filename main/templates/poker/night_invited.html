@@ -55,6 +55,18 @@
     </ol>
   # endif
   # include 'poker/night_add.html'
+  # if script
+    ## Nothing leaves in the demo, so here are the words.
+    <details class="poker-script" id="poker-script">
+      <summary><span class="bi bi-phone-vibrate"></span> {{_('Τι θα ακούσουν στο κινητό')}} <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
+      <dl>
+        # for when, title, body in script
+          <dt>{{when}}</dt>
+          <dd><b>{{title}}</b> {{body}}</dd>
+        # endfor
+      </dl>
+    </details>
+  # endif
   # if can_go_back
     <form method="POST" action="{{act_url}}" data-poker-form>
       {{action_form.csrf_token}}

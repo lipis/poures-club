@@ -2346,8 +2346,15 @@
     .btn-primary {
       flex: 1 0 100%;
     }
-    [data-poker-copy] {
+    [data-poker-copy]:not(.btn-primary) {
       flex: 1;
+    }
+    /* Invitation only: the first one across, the rest share a line. */
+    &.is-only .btn {
+      flex: 1 1 auto;
+      &:first-child {
+        flex: 1 0 100%;
+      }
     }
   }
 }

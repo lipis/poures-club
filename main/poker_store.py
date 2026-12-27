@@ -402,6 +402,12 @@ def change(night_db, fn):
   return poker_notify.change(night_db, fn)
 
 
+def waits_start(night_db):
+  """A special night starts when its host says so (poker_notify.start()), and
+  there is no money on the table before that."""
+  return bool(night_db.special and night_db.status == 'open')
+
+
 def finish(night_db, now):
   """Closes a night that is over, inside a transaction."""
   night_db.status = 'closed'

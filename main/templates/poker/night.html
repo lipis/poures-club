@@ -5,6 +5,10 @@
   <meta name="robots" content="noindex, nofollow">
 # endblock
 
+# macro rules_link(class)
+  <a class="btn btn-default {{class}}" href="{{url_for('rules_poker', night=night_db.ref if night_db.status != 'closed' else none)}}"><span class="bi bi-list-ol"></span> {{_('Κανόνες')}}</a>
+# endmacro
+
 # block content
   <div class="poker-night" data-poker data-live="{{live_url}}" data-act="{{act_url}}" data-step="{{step}}" data-status="{{stage}}" data-made="{{night_db.made}}" {{'data-share-link="%s" data-share-text="%s"'|safe|format(invite_link, invitation) if invite_link}}>
     # if night_db.demo or night_db.rehearsal
@@ -14,6 +18,9 @@
           <form method="POST" action="{{act_url}}">
             {{action_form.csrf_token}}
             <button type="submit" name="do" value="official" class="btn btn-primary"><span class="bi bi-send"></span> {{_('Τέλος το demo, στείλε τις προσκλήσεις')}}</button>
+            # if night_db.status != 'open'
+              <button type="submit" name="do" value="over" class="btn btn-default"><span class="bi bi-arrow-counterclockwise"></span> {{_('Το demo από την αρχή')}}</button>
+            # endif
           </form>
           <small>{{_('Φεύγουν 10 λεπτά μετά την τελευταία σου αλλαγή. Μένουν η λίστα, η γιάφκα και η ώρα. Ό,τι άλλο πάτησες σβήνεται.')}}</small>
         # endif
@@ -61,12 +68,16 @@
       ## The invite: straight to WhatsApp, or the phone's share sheet.
       # if invite_link
         ## Invitation only: the words come with the link wherever it goes.
-        <div class="poker-invite">
+        <div class="poker-invite is-only">
           ## In the demo there is nothing to send yet, only the QR code to look at.
           # if not night_db.rehearsal
             <button type="button" class="btn btn-primary" data-poker-copy="{{invite_link}}" data-text="{{invitation}}" data-copy-text data-done="{{_('Αντιγράφηκε')}}"><span class="bi bi-share"></span> {{_('Στείλε την πρόσκληση')}}</button>
           # endif
+          # if waits_start
+            <a class="btn btn-default" href="{{url_for('poker_preview', ref=night_db.ref)}}"><span class="bi bi-envelope-open"></span> {{_('Δες την πρόσκληση') if night_db.rehearsal else _('Δες τη')}}</a>
+          # endif
           <button type="button" class="btn btn-default" data-ask="poker-qr" title="{{_('QR code της πρόσκλησης')}}"><span class="bi bi-qr-code"></span> QR</button>
+          {{rules_link('')}}
         </div>
       # elif table_link and not can_sit
         # set invite = _('{name}: {when}. Είσαι μέσα;', name=name, when=when) if name else _('Πόκερ, {when}. Είσαι μέσα;', when=when)
@@ -80,8 +91,8 @@
         <a class="btn btn-default btn-sm poker-big-link" href="{{url_for('poker_clock', ref=night_db.ref)}}"><span class="bi bi-display"></span> {{_('Μεγάλο ρολόι')}}</a>
       # endif
       ## The guests get them too, until the night closes.
-      # if shows_rules
-        <a class="btn btn-default btn-sm poker-big-link" href="{{url_for('rules_poker', night=night_db.ref if night_db.status != 'closed' else none)}}"><span class="bi bi-list-ol"></span> {{_('Κανόνες')}}</a>
+      # if shows_rules and not invite_link
+        {{rules_link('btn-sm poker-big-link')}}
       # endif
       # if host
         ## Nobody overrides anybody on their own night, or on the demo.
@@ -107,6 +118,15 @@
       # include 'poker/night_live.html'
     </div>
     # include 'poker/lost.html'
+    ## The start of a special night counts down like the year does: until zero one
+    ## tap stops it, as everybody hears it at once (site/poker.ts).
+    # if waits_start
+      <dialog class="poker-countdown" data-poker-countdown aria-labelledby="poker-countdown-text">
+        <p id="poker-countdown-text">Shuffle up and deal!</p>
+        <b role="timer" aria-live="assertive">10</b>
+        <form method="dialog"><button type="submit" value="stop" class="btn btn-lg" autofocus><span class="bi bi-hand-index-thumb"></span> {{_('Στοπ')}}</button></form>
+      </dialog>
+    # endif
 
     ## Under the night, for admins: the guests.
     # if link_guests
@@ -132,17 +152,24 @@
 
     ## The QR code, for whoever sits next to you: big, in its own box.
     # if table_link
-      <dialog class="ask poker-qr-box" id="poker-qr" aria-labelledby="poker-qr-title" aria-describedby="poker-qr-note">
-        <p id="poker-qr-title">{{_('Το link της πρόσκλησης') if invite_link else _('Το link του τραπεζιού')}}</p>
-        <p class="ask-note" id="poker-qr-note">{{_('Όσο είναι demo, δεν ανοίγει για κανέναν άλλον.') if night_db.rehearsal else _('Ανοίγει μόνο για όσους είναι στη λίστα, με τον λογαριασμό τους. Σε όλους τους άλλους λέει ότι δεν υπάρχει τίποτα εδώ.') if invite_link else _('Όποιος το ανοίξει βλέπει τη βραδιά και κάθεται στο τραπέζι, ακόμα και χωρίς λογαριασμό.')}}</p>
-        <img class="poker-qr" src="{{url_for('poker_qr', ref=night_db.ref)}}" alt="{{_('QR code της πρόσκλησης') if invite_link else _('QR code του τραπεζιού')}}" width="280" height="280" loading="lazy">
-        <div class="input-group">
-          <input type="text" class="form-control" value="{{table_link}}" readonly aria-label="{{_('Το link της πρόσκλησης') if invite_link else _('Το link του τραπεζιού')}}">
-          <span class="input-group-btn">
-            <button type="button" class="btn btn-default" autofocus data-poker-copy="{{table_link}}" {{'data-text="%s" data-copy-text'|safe|format(invitation) if invite_link}} data-done="{{_('Αντιγράφηκε')}}"><span class="bi bi-copy"></span> {{_('Αντιγραφή')}}</button>
-          </span>
+      <dialog class="ask {{'poker-qr-night' if invite_link}}" id="poker-qr" {{'data-share-code' if invite_link}} aria-labelledby="poker-qr-title" aria-describedby="poker-qr-note">
+        # if invite_link
+          <img class="poker-qr" src="{{url_for('poker_qr', ref=night_db.ref)}}" alt="{{_('QR code της πρόσκλησης')}}" width="800" height="1120" loading="lazy">
+        # endif
+        <div class="{{'poker-qr-words' if invite_link}}">
+          <p id="poker-qr-title">{{_('Το link της πρόσκλησης') if invite_link else _('Το link του τραπεζιού')}}</p>
+          <p class="ask-note" id="poker-qr-note">{{_('Όσο είναι demo, δεν ανοίγει για κανέναν άλλον.') if night_db.rehearsal else _('Ανοίγει μόνο για όσους είναι στη λίστα, με τον λογαριασμό τους. Σε όλους τους άλλους λέει ότι δεν υπάρχει τίποτα εδώ.') if invite_link else _('Όποιος το ανοίξει βλέπει τη βραδιά και κάθεται στο τραπέζι, ακόμα και χωρίς λογαριασμό.')}}</p>
+          # if not invite_link
+            <img class="poker-qr" src="{{url_for('poker_qr', ref=night_db.ref)}}" alt="{{_('QR code του τραπεζιού')}}" width="280" height="280" loading="lazy">
+          # endif
+          <div class="input-group">
+            <input type="text" class="form-control" value="{{table_link}}" readonly aria-label="{{_('Το link της πρόσκλησης') if invite_link else _('Το link του τραπεζιού')}}">
+            <span class="input-group-btn">
+              <button type="button" class="btn btn-default" autofocus data-poker-copy="{{table_link}}" {{'data-text="%s" data-copy-text'|safe|format(invitation) if invite_link}} data-done="{{_('Αντιγράφηκε')}}"><span class="bi bi-copy"></span> {{_('Αντιγραφή')}}</button>
+            </span>
+          </div>
+          <button type="button" class="btn btn-link picture-close" data-ask-close>{{_('Κλείσιμο')}}</button>
         </div>
-        <button type="button" class="btn btn-link picture-close" data-ask-close>{{_('Κλείσιμο')}}</button>
       </dialog>
     # endif
 

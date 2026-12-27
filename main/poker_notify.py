@@ -9,6 +9,9 @@ on its list hear on their phones and when. All of it from Lipis, 2026-12-27:
 - Whoever is on the list hears that they are invited, whatever changes after
   that, and that they are off the list, with no reason given.
 - What shows on a locked screen never says what the night is.
+- Half an hour before the start whoever is coming hears to hurry up. It doesn't
+  start by itself: its host checks everything and presses the big button, and
+  that is the last thing they hear.
 
 The night keeps what its people know in `told`, so the news is always worked out
 from there (waiting()) and never twice. Phone notifications only (push.py), in
@@ -29,27 +32,50 @@ import push
 
 QUIET = 10 * 60  # seconds after the last change before anybody hears of it
 SLACK = 5  # seconds more for the task, as no two clocks agree
+HURRY = timedelta(minutes=30)  # before the start: hurry up
+AHEAD = timedelta(minutes=90)  # the hourly job looks this far for the next one
+READY = timedelta(hours=2)  # before the start the big button is there
+TAGS = {'changed': 'changed', 'hurry': 'start', 'ready': 'start', 'start': 'start'}
+# Seconds these are worth to a phone that was off; the rest, until the start.
+LATE_TTL = {'out': push.TTL, 'off': push.TTL, 'start': 2 * 60 * 60}
 
 
 ###############################################################################
 # From the rehearsal to the real night, and back while nobody has heard
 ###############################################################################
-def go_official(night_db, now):
-  """The host's switch. What was clicked in the rehearsal never happened: the
-  money, the start and the answers go, and everyone on the list is asked. The
-  list itself, the place and the time stay as they were left."""
+def clean(night_db):
+  """What was clicked in a rehearsal never happened: the money, the start and
+  the answers go, and everyone on the list is asked. The list itself, the place
+  and the time stay as they were left."""
   host_id = night_db.user_key.id()
+  asked = list(night_db.invited or {}) + [str(p['user']) for p in night_db.players if p['user']]
+  night_db.invited = dict((key, 'asked') for key in asked if key != str(host_id))
+  night_db.players = [
+    dict(player, seat=None) for player in night_db.players if player['user'] in (None, host_id)
+  ]
+  night_db.actions = []
+  night_db.status, night_db.closed = 'open', None
+  night_db.seconds, night_db.forgotten = None, False
+
+
+def start_over(night_db):
+  """The rehearsal from its beginning."""
+
+  def again(db):
+    if not db.rehearsal:
+      return 'not-yours'
+    clean(db)
+
+  return poker_store.change(night_db, again)[1]
+
+
+def go_official(night_db, now):
+  """The host's switch."""
 
   def switch(db):
     if not db.rehearsal:
       return None  # a second tap
-    asked = list(db.invited or {}) + [str(p['user']) for p in db.players if p['user']]
-    db.invited = dict((key, 'asked') for key in asked if key != str(host_id))
-    db.players = [
-      dict(player, seat=None) for player in db.players if player['user'] in (None, host_id)
-    ]
-    db.actions = []
-    db.status, db.closed, db.seconds, db.forgotten = 'open', None, None, False
+    clean(db)
     db.official = now
     db.told = None
 
@@ -131,6 +157,7 @@ def change(night_db, fn, now=None):
   doesn't leave at all. An answer is no news: it holds nobody up."""
   now = now or datetime.utcnow()
   queued = []
+  was = night_db.official, night_db.starts_at
 
   def with_news(db):
     before = waiting(db), facts(db)
@@ -153,6 +180,8 @@ def change(night_db, fn, now=None):
   night_db, error = poker_store.save_change(night_db.key, with_news)
   if not error and queued:
     deferred.defer(send_news, night_db.key, _countdown=QUIET + SLACK)
+  if not error and (night_db.official, night_db.starts_at) != was:
+    plan_hurry(night_db, now)
   return night_db, error
 
 
@@ -169,6 +198,13 @@ def when_and_where(night_db):
   return ' · '.join(part for part in (poker_store.when_text(night_db), place) if part)
 
 
+def with_place(line, night_db, changed):
+  """Where it is, only if its host said so and they know it: a new place has its
+  own message."""
+  place = '' if 'place' in changed else night_db.place
+  return '%s · %s' % (line, i18n.gettext('Γιάφκα: {place}', place=place)) if place else line
+
+
 def text(what, night_db, changed=(), before=None):
   """(title, body) of a message, in the language of the moment."""
   _ = i18n.gettext
@@ -178,6 +214,15 @@ def text(what, night_db, changed=(), before=None):
     return _('Είσαι εκτός λίστας'), _('Χωρίς εξηγήσεις. Μίλα με τον οικοδεσπότη.')
   if what == 'off':
     return _('Ακυρώθηκε'), _('Δεν γίνεται τελικά. Ούτε κουβέντα γι’ αυτό.')
+  time = poker_store.to_local(night_db.starts_at).strftime('%H:%M')
+  if what == 'hurry':
+    title = _('Βιάσου, ξεκινάμε στις {time}', time=time)
+    return title, with_place(_('Σε λίγο shuffle up and deal'), night_db, changed)
+  if what == 'ready':
+    title = _('Ξεκινάμε στις {time}', time=time)
+    return title, _('Τσέκαρέ τα όλα και πάτα το μεγάλο κουμπί.')
+  if what == 'start':
+    return 'Shuffle up and deal!', with_place(_('Ξεκινήσαμε'), night_db, ())
   return _(changed_title(night_db, changed, before or {})), when_and_where(night_db)
 
 
@@ -189,6 +234,25 @@ def changed_title(night_db, changed, before):
     same_day = was == poker_store.to_local(night_db.starts_at).date()
     return 'Άλλαξε η ώρα' if same_day else 'Άλλαξε η μέρα'
   return 'Κάτι άλλαξε'
+
+
+def script(night_db):
+  """[(when, title, body)]: every message they may ever get, in order. In the
+  rehearsal its host reads them here, as none of them leaves."""
+  _ = i18n.gettext
+  before = dict(facts(night_db), place='-')
+  return [
+    (when, *text(what, night_db, changed, before))
+    for when, what, changed in (
+      (_('10 λεπτά μετά την πρόσκληση'), 'invited', ()),
+      (_('10 λεπτά μετά από κάθε αλλαγή, για παράδειγμα'), 'changed', ['when']),
+      (_('10 λεπτά αφού βγουν από τη λίστα'), 'out', ()),
+      (_('Μισή ώρα πριν'), 'hurry', ()),
+      (_('Μισή ώρα πριν, μόνο εσύ'), 'ready', ()),
+      (_('Με το μεγάλο κουμπί'), 'start', ()),
+      (_('10 λεπτά αφού σβήσεις τη βραδιά'), 'off', ()),
+    )
+  ]
 
 
 def send_news(night_key, now=None):
@@ -220,16 +284,18 @@ def _take_news(night_key, now):
     return night_db, None, None  # changed again since, and a later task has it
   news, before = waiting(night_db), (night_db.told or {}).get('facts')
   here = states(night_db)
-  night_db.told = {
-    'people': dict((k, s) for k, s in here.items() if s != 'no' or k in knew(night_db)),
-    'facts': facts(night_db),
-  }
+  people = dict((k, s) for k, s in here.items() if s != 'no' or k in knew(night_db))
+  night_db.told = dict(night_db.told or {}, people=people, facts=facts(night_db))
   night_db.news_at = None
   night_db.step = (night_db.step or 0) + 1
-  night_db.by_site = True
+  _put(night_db)
+  return night_db, news, before
+
+
+def _put(night_db):
+  night_db.by_site = True  # no touch by a person
   night_db.put()
   night_db.by_site = False
-  return night_db, news, before
 
 
 def send_late(now):
@@ -249,10 +315,116 @@ def _send(night_db, key, what, now, changed=(), before=None):
     if what in ('out', 'off'):
       host_db = night_db.user_key.get()
       url = flask.url_for('player_profile', username=host_db.username) if host_db else '/'
-  # Off the list takes the place of the invitation on the phone, and rings.
-  tag = 'poker-%s-%s' % ('changed' if what == 'changed' else 'invited', night_db.ref)
-  ttl = push.TTL if what in ('out', 'off') else push.ttl_until(night_db.starts_at, now)
+  # The newest of each kind takes the place of the last one on the phone, and rings.
+  tag = 'poker-%s-%s' % (TAGS.get(what, 'invited'), night_db.ref)
+  ttl = LATE_TTL.get(what) or push.ttl_until(night_db.starts_at, now)
   return push.send(user_db, title, body, url, tag=tag, ttl=ttl, again=True)
+
+
+###############################################################################
+# Half an hour before, and the big start button
+###############################################################################
+def plan_hurry(night_db, now):
+  """Their call, if its time comes before the hourly job looks again. A task for
+  a start that moved finds that it isn't time, or that it was said."""
+  left = night_db.starts_at - HURRY - now
+  real = night_db.special and not night_db.rehearsal
+  if real and night_db.status == 'open' and timedelta(0) < left <= AHEAD:
+    wait = int(left.total_seconds()) + SLACK
+    deferred.defer(send_hurry, night_db.key, _countdown=wait)
+
+
+def plan_hurries(now):
+  """Every hour."""
+  for night_db in poker_store.unclosed():
+    plan_hurry(night_db, now)
+
+
+def coming(night_db):
+  """Those who said yes, or whose host said it for them once they knew."""
+  here = states(night_db)
+  return [key for key in here if here[key] == 'in' and key in knew(night_db)]
+
+
+def send_hurry(night_key, now=None):
+  """Half an hour to go: whoever is coming has to hurry up, and the host to
+  check everything. Returns how many heard."""
+  club_notify.ensure_config()
+  now = now or datetime.utcnow()
+  night_db = _take_hurry(night_key, now)
+  if not night_db:
+    return 0
+  changed = waiting(night_db).get('changed', ())
+  heard = _send(night_db, str(night_db.user_key.id()), 'ready', now)
+  return heard + sum(_send(night_db, key, 'hurry', now, changed) for key in coming(night_db))
+
+
+@ndb.transactional()
+def _take_hurry(night_key, now):
+  night_db = night_key.get(use_cache=False)
+  if not night_db or night_db.rehearsal or night_db.status != 'open':
+    return None
+  if not night_db.starts_at - HURRY <= now < night_db.starts_at:
+    return None  # it moved, or the tests run their tasks at once
+  if 'when' in waiting(night_db).get('changed', ()):
+    return None  # they hear the new hour in a few minutes, by itself
+  return _once(night_db, 'hurry')
+
+
+def _once(night_db, what):
+  """Inside a transaction: this is said for this start, and only once."""
+  start = night_db.starts_at.isoformat()
+  if (night_db.told or {}).get(what) == start:
+    return None
+  tell(night_db, {})
+  night_db.told = dict(night_db.told, **{what: start})
+  _put(night_db)
+  return night_db
+
+
+def ready(night_db, now):
+  """Whether the big button is there: from a while before the start, and at any
+  time in a rehearsal."""
+  if not night_db.special or night_db.status != 'open':
+    return False
+  return night_db.rehearsal or night_db.starts_at - now <= READY
+
+
+def start(night_db, now):
+  """The host's big button. It never starts by itself: from here on there is
+  money on the table, and everybody who is coming hears it at once."""
+  started = []
+
+  def go(db):
+    started[:] = []
+    if db.status != 'open':
+      return None  # a second tap
+    if not ready(db, now):
+      return 'too-early'
+    if len(db.players) < 2:
+      return 'too-few'
+    db.status = 'live'
+    started.append(not db.rehearsal)
+
+  night_db, error = poker_store.change(night_db, go)
+  if not error and any(started):
+    deferred.defer(send_start, night_db.key)
+  return error
+
+
+def send_start(night_key, now=None):
+  club_notify.ensure_config()
+  now = now or datetime.utcnow()
+  night_db = _take_start(night_key)
+  return sum(_send(night_db, key, 'start', now) for key in coming(night_db)) if night_db else 0
+
+
+@ndb.transactional()
+def _take_start(night_key):
+  night_db = night_key.get(use_cache=False)
+  if not night_db or night_db.rehearsal or night_db.status != 'live':
+    return None
+  return _once(night_db, 'start')
 
 
 ###############################################################################

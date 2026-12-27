@@ -80,6 +80,8 @@
           {{_('παίζει')}}
         # elif p.line.buys
           {{_('έξω')}}
+        # elif waits_start
+          {{_('έρχεται')}}
         # else
           {{_('δεν έκατσε ακόμα')}}
         # endif
@@ -95,12 +97,16 @@
         # endif
       </span>
     # endif
-    # if p.acts and not p.mine
+    ## Invitation only: the list has its own buttons, for its members. No money
+    ## before a special night starts.
+    # set can_go = p.can_leave and (p.guest or not night_db.private)
+    # if p.acts and not p.mine and (can_go or not waits_start)
       <details class="poker-row-act" id="act-{{p.id}}">
         <summary class="btn btn-default btn-sm poker-act-toggle"><span class="bi bi-hand-index-thumb"></span> <span class="poker-act-name">{{_('Ενέργειες για {name}', name=p.name)}}</span> <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
-        {{money_forms(p)}}
-        ## Invitation only: the list has its own buttons, for its members.
-        # if p.can_leave and (p.guest or not night_db.private)
+        # if not waits_start
+          {{money_forms(p)}}
+        # endif
+        # if can_go
           <form method="POST" action="{{act_url}}" data-poker-form class="poker-leave">
             {{hidden('leave', p)}}
             <button type="submit" class="btn btn-link btn-sm"><span class="bi bi-x-lg"></span> {{_('Βγάλ’ τον από τη λίστα')}}</button>
@@ -111,6 +117,9 @@
   </li>
 # endmacro
 
+# if waits_start and start_check
+  # include 'poker/night_start.html'
+# else
 <div class="poker-table">
   <span class="poker-felt-kind bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span>
   <div class="poker-pot">
@@ -146,6 +155,7 @@
     </div>
   # endif
 </div>
+# endif
 
 # if error
   <div class="alert alert-danger poker-error" role="alert"><span class="bi bi-exclamation-triangle"></span> {{error}}</div>
@@ -184,7 +194,7 @@
 # else
 
   ## Me: what I tap for myself (not in yet: night_join.html, on top).
-  # if me
+  # if me and not waits_start
     <section class="poker-panel poker-me">
       <div class="poker-me-head">
         {{who(me, 48)}}
