@@ -9,12 +9,14 @@ needs its line here, and one in hidden_pages() in control/admin.py."""
 import bet
 import duo
 import my_runs
+import rafters
 import road
 
 PAGES = {  # username: the endpoints of their pages
   my_runs.OWNER: ['my_runs_page'],
   road.RIDER: ['road_page'],
   duo.RIDER: ['duo_page'],
+  rafters.RIDER: ['rafters_page'],
 }
 for side in bet.SIDES:
   PAGES.setdefault(side.username, []).append('bet_page')

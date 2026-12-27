@@ -233,9 +233,12 @@
               # else
                 {{form.admin()}}
               # endif
-              <span>Admin <small>{{'You can’t take it off yourself.' if is_me else 'Sees and changes everything.'}}</small></span>
+              <span>Admin <small>{{'You can’t take it off yourself.' if is_me else 'Sees and changes everything. Always two of them, never more than three.'}}</small></span>
             </label>
           </div>
+          # if form.admin.errors
+            <div class="form-group has-error">{{forms.field_errors(form.admin)}}</div>
+          # endif
           # if form.permissions.choices
             <fieldset class="form-group">
               <legend class="control-label">Permissions</legend>

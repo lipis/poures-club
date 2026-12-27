@@ -488,29 +488,32 @@ def stage_map(run, width=300):
 
 
 def under_three(runs):
-  """The fastest marathon under three hours against somebody who runs exactly
-  three: how many seconds ahead it was all along. None while there is none.
+  """The fastest marathon under three hours, against() them. None while there is
+  none."""
+  fast = [run for run in runs if run['m'] >= MARATHON and run['s'] < THREE_HOURS and run['laps']]
+  return against(min(fast, key=lambda run: run['s']), THREE_HOURS) if fast else None
+
+
+def against(run, limit):
+  """A run next to somebody who takes exactly `limit` seconds for it: how many
+  seconds ahead it was all along.
 
   That is by the watch. The finish may have been a little further (EXTRAS), and
-  past the three hours: then the chart goes on to there."""
-  fast = [run for run in runs if run['m'] >= MARATHON and run['s'] < THREE_HOURS and run['laps']]
-  if not fast:
-    return None
-  run = min(fast, key=lambda run: run['s'])
+  past the limit: then the chart goes on to there."""
   ends = lap_ends(run['laps'])
   length, time = ends[-1][1], ends[-1][2]
   points = [
-    {'km': meters / 1000, 'ahead': THREE_HOURS * meters / length - seconds, 'lap': lap}
+    {'km': meters / 1000, 'ahead': limit * meters / length - seconds, 'lap': lap}
     for lap, meters, seconds, _ in ends
   ]
   most = max(points, key=lambda point: point['ahead'])
   least = min(points, key=lambda point: point['ahead'])
   more = None
-  if run.get('extra') and run.get('official', 0) > THREE_HOURS:
+  if run.get('extra') and run.get('official', 0) > limit:
     more = {
       'meters': run['extra'],
       'seconds': run['official'] - time,
-      'ahead': THREE_HOURS - run['official'],
+      'ahead': limit - run['official'],
     }
   top = most['ahead'] + 12
   bottom = min(least['ahead'], more['ahead'] if more else 0, 0) - 12
@@ -525,9 +528,9 @@ def under_three(runs):
     'run': run,
     'more': more,
     'length': length,
-    'spare': THREE_HOURS - time,
-    # How far behind the three hours were at the end of it, in metres.
-    'behind': length * (THREE_HOURS - time) / THREE_HOURS,
+    'spare': limit - time,
+    # How far behind the other one was at the end of it, in metres.
+    'behind': length * (limit - time) / limit,
     'halves': (half, time - half),
     'points': points,
     # What the page plays: metres, seconds, seconds with the stops, and how low

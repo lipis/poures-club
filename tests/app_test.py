@@ -279,6 +279,83 @@ class AppTest(unittest.TestCase):
       db.put()
     self.assertNotIn('only admin', self.client.get('/admin/').get_data(as_text=True))
 
+  def test_there_are_always_two_admins(self):
+    import admins
+
+    self.login(self.admin)
+    delete = '/api/v1/admin/user/?user_keys=%s' % self.bob.key.urlsafe().decode()
+    self.save_member(self.bob, admin='y')
+    self.assertTrue(self.stored(self.bob).admin)
+    # Not by the switches, not by a delete.
+    page = self.save_member(self.bob).get_data(as_text=True)
+    self.assertIn(admins.TOO_FEW, page)
+    page = self.save_member(self.bob, admin='y', active='').get_data(as_text=True)
+    self.assertIn(admins.TOO_FEW, page)
+    response = self.client.delete(delete)
+    self.assertEqual(response.status_code, 409)
+    self.assertEqual(response.get_json()['description'], admins.TOO_FEW)
+    # Nor by a merge of the two.
+    keys = [u.key.urlsafe().decode() for u in (self.admin, self.bob)]
+    data = {'user_keys': ','.join(keys), 'user_key': keys[0], 'name': 'Admin'}
+    data.update(username='admin', email='admin@example.com')
+    self.assertIn('view=admins', self.client.post('/admin/user/merge/', data=data).location)
+    bob = self.stored(self.bob)
+    self.assertTrue(bob.admin and bob.active)
+    # Anything else about them can change.
+    self.save_member(self.bob, admin='y', nickname='Bobby')
+    self.assertEqual(self.stored(self.bob).nickname, 'Bobby')
+    # A third who has never signed in can't step in for anybody.
+    self.not_signed_in(self.carol)
+    self.save_member(self.carol, admin='y', email='carol@example.com')
+    self.assertTrue(self.stored(self.carol).admin)
+    self.assertEqual(self.client.delete(delete).status_code, 409)
+    carol = self.stored(self.carol)
+    carol.auth_ids = ['google_carol']
+    carol.put()
+    self.assertEqual(self.client.delete(delete).status_code, 200)
+
+  def test_there_are_never_more_than_three_admins(self):
+    import admins
+
+    self.login(self.admin)
+    for user_db in (self.bob, self.carol):
+      self.save_member(user_db, admin='y')
+    page = self.save_member(self.alice, admin='y').get_data(as_text=True)
+    self.assertIn(admins.TOO_MANY, page)
+    self.assertFalse(self.stored(self.alice).admin)
+    new = {'name': 'Dan', 'nickname': 'Dan', 'username': 'dan', 'active': 'y', 'admin': 'y'}
+    page = self.client.post('/admin/user/create/', data=new).get_data(as_text=True)
+    self.assertIn(admins.TOO_MANY, page)
+    # A site that already has four keeps them until somebody decides.
+    alice = self.stored(self.alice)
+    alice.admin = True
+    alice.put()
+    self.assertIn('There are 4 admins.', self.client.get('/admin/').get_data(as_text=True))
+    self.save_member(self.alice, admin='y', nickname='Ali')
+    self.assertEqual(self.stored(self.alice).nickname, 'Ali')
+    self.save_member(self.alice)
+    self.assertFalse(self.stored(self.alice).admin)
+    self.assertNotIn('admin-note', self.client.get('/admin/').get_data(as_text=True))
+
+  def test_the_admin_home_asks_for_a_second_who_can_get_in(self):
+    self.login(self.admin)
+    self.bob.admin = True
+    self.not_signed_in(self.bob)
+    page = self.client.get('/admin/').get_data(as_text=True)
+    self.assertIn('Ask Bob to sign in with Google', page)
+
+  def test_google_project_owners_become_admins_while_there_is_room(self):
+    from auth import gae
+    from unittest import mock
+
+    with mock.patch.object(gae.users, 'is_current_user_admin', return_value=True):
+      with self.app.test_request_context('/'):
+        self.assertTrue(gae.is_new_admin())
+        for user_db in (self.bob, self.carol):
+          user_db.admin = True
+          user_db.put()
+        self.assertFalse(gae.is_new_admin())
+
   def test_homepage_matches_come_in_whole_days(self):
     from types import SimpleNamespace
 
@@ -3725,6 +3802,118 @@ class AppTest(unittest.TestCase):
       self.put_duo(json.dumps(self.duo_file()).encode())
     replay = self.client.get('/2/replay.json').json['runs']
     self.assertEqual([run['special'] for run in replay], [False, False, True, False])
+
+  # The marathons of one member --------------------------------------------------
+  def put_rafters(self, raw):
+    import io
+
+    return self.client.post(
+      '/3/',
+      data={'rafters': (io.BytesIO(raw), 'rafters.json')},
+      content_type='multipart/form-data',
+      follow_redirects=True,
+    )
+
+  def rafters_file(self):
+    import rafters
+
+    words = {key: 'Made <up> %s' % key for key in rafters.WORDS}
+    old = dict(self.a_run(1, '2010-05-04', 5000, pace=240), best={}, said='So <slow>')
+    return {
+      'until': '2026-06-30',
+      'goal': 12600,
+      'runs': [
+        old,
+        self.a_run(2, '2024-10-01', 5000, pace=250),
+        self.a_run(3, '2024-11-10', 42200, pace=320),
+        self.a_run(4, '2025-11-09', 42200, pace=290),
+        self.a_run(5, '2026-01-09', 7000),
+      ],
+      'others': [{'at': '2026-02-01 10:00', 'kind': 'paddelball', 'm': 0, 's': 3600}],
+      'words': {'el': words, 'en': words},
+    }
+
+  def test_rafters_is_for_two(self):
+    import my_runs
+    import rafters
+
+    maker = self.make_user(my_runs.OWNER, admin=True)
+    self.login(maker)
+    self.assertEqual(self.client.get('/3/').status_code, 404)  # nobody runs
+    rider = self.make_user(rafters.RIDER)
+    self.assertIn('name="rafters"', self.client.get('/3/').get_data(as_text=True))
+    self.login(rider)
+    self.assertEqual(self.client.get('/3/').status_code, 404)  # nothing there yet
+    self.login(maker)
+    raw = json.dumps(self.rafters_file()).encode()
+    self.assertIn('5 runs are in.', self.put_rafters(raw).get_data(as_text=True))
+
+    self.login(rider)
+    response = self.client.get('/3/')
+    self.assertEqual(response.status_code, 200)
+    self.assertIn('noindex', response.headers['X-Robots-Tag'])
+    self.assertNotIn('name="rafters"', response.get_data(as_text=True))
+    self.assertEqual(self.put_rafters(raw).status_code, 404)
+    # For anybody else, the other admins too, it isn't there.
+    for user_db in (None, self.alice, self.admin):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+        self.assertEqual(self.put_rafters(raw).status_code, 404)
+      self.assertEqual(self.client.get('/3/').status_code, 404)
+    self.assertIn('href="/3/"', self.client.get('/admin/hidden/').get_data(as_text=True))
+    for url in ('/', '/clubs/', '/clubs/marathon/', '/whats-new/', '/%s/' % rafters.RIDER):
+      self.assertNotIn('"/3/"', self.client.get(url).get_data(as_text=True), url)
+    self.assertNotIn('/3/<', self.client.get('/sitemap.xml').get_data(as_text=True))
+
+  def test_rafters(self):
+    from datetime import date
+    from unittest import mock
+
+    import my_runs
+    import rafters
+    import slam_store
+
+    self.make_user(rafters.RIDER)
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    for raw in (b'', b'{', b'{"runs": []}'):
+      self.assertIn('This is not a file', self.put_rafters(raw).get_data(as_text=True))
+    self.put_rafters(json.dumps(self.rafters_file()).encode())
+    with mock.patch.object(slam_store, 'today', lambda: date(2025, 11, 19)):
+      for lang in ('el', 'en'):
+        self.client.get('/lang/%s/' % lang)
+        page = self.client.get('/3/').get_data(as_text=True)
+        main = page[page.index('rafters-hero') : page.index('class="footer"')]
+        self.assertIn('<b>10</b>', main)
+        self.assertIn('Made &lt;up&gt; title', main)
+        self.assertIn('So &lt;slow&gt;', main)
+        self.assertNotIn('<slow>', main)
+        self.assertEqual(main.count('data-race-lane='), 2)
+        self.assertEqual(main.count('data-m='), 5)
+        self.assertIn('data-limit="12600"', main)
+        self.assertIn('Padel', main)
+    self.assertNotRegex(main, '[α-ωά-ώ]')
+    # The photo comes and goes with the file, and only the two see it.
+    import base64
+
+    self.assertNotIn('rafters-photo', main)
+    file = dict(self.rafters_file(), photo=base64.b64encode(self.png()).decode())
+    page = self.put_rafters(json.dumps(file).encode()).get_data(as_text=True)
+    url = re.search(r'/3/[0-9a-f]{32}\.jpg', page)[0]
+    self.assertEqual(self.client.get(url).mimetype, 'image/jpeg')
+    self.client.get('/signout/')
+    self.login(self.alice)
+    self.assertEqual(self.client.get(url).status_code, 404)
+    self.login(self.model.User.get_by('username', my_runs.OWNER))
+    for wrong in ('not base64', base64.b64encode(b'x').decode(), 7):
+      page = self.put_rafters(json.dumps(dict(file, photo=wrong)).encode())
+      self.assertIn('This is not a file', page.get_data(as_text=True))
+    self.assertEqual(self.client.get(url).status_code, 200)
+    self.put_rafters(json.dumps(self.rafters_file()).encode())
+    self.assertEqual(self.client.get(url).status_code, 404)
+    # Slower than the goal: there is nothing to play against it.
+    self.put_rafters(json.dumps(dict(self.rafters_file(), goal=9000)).encode())
+    self.assertNotIn('data-limit', self.client.get('/3/').get_data(as_text=True))
 
   def test_the_link_of_the_road_shares_its_routes(self):
     from unittest import mock
