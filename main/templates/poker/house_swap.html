@@ -1,0 +1,54 @@
+# extends 'base.html'
+# import 'macro/gus_table.html' as table with context
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+## Whoever beat Gus Hansen on a night at their place lands here: one of their five
+## cards goes and any that is free in the deck comes. The one that goes is the last
+## of the hand, unless they tap another. What the two would make shows under them
+## (site/house.ts). First of all it says how they won it.
+# block content
+  <div class="poker-night poker-edit">
+    <form class="poker-panel house-swap" method="POST" action="." autocomplete="off" hx-swap="innerHTML show:#houses:top" data-house-swap>
+      {{form.csrf_token}}
+      <span class="poker-kicker"><span class="bi bi-house-door" aria-hidden="true"></span> {{house.name}}{{' · ' ~ night if night}}</span>
+      <h1>{{_('Άλλαξε ένα φύλλο')}}</h1>
+      # if gus
+        {{table.recap(gus)}}
+      # endif
+      <div class="house-felt">
+        <div class="house-hand" role="radiogroup" aria-label="{{_('Φεύγει')}}">
+          # for card in house.cards
+            # set face = card|poker_card
+            <label class="house-card is-bare {{'is-red' if face.red}}">
+              <input type="radio" name="out" value="{{card}}" aria-label="{{face.name}}" required {{'checked' if loop.last}}>
+              <span class="house-card-mark" aria-hidden="true"><b>{{face.rank}}</b><span class="bi bi-suit-{{face.suit}}-fill"></span></span>
+              <span class="house-card-pip bi bi-suit-{{face.suit}}-fill" aria-hidden="true"></span>
+              <span class="house-card-goes">{{_('Φεύγει')}}</span>
+            </label>
+          # endfor
+        </div>
+      </div>
+      <h2>{{_('Ποιο παίρνεις;')}}</h2>
+      <div class="house-deck" role="radiogroup" aria-label="{{_('Ποιο παίρνεις;')}}">
+        # for card, holder in deck
+          # set face = card|poker_card
+          <label class="{{'is-red' if face.red}}" {{'title="%s"'|safe|format(holder.name) if holder}}>
+            <input type="radio" name="card" value="{{card}}" aria-label="{{face.name}}{{', ' ~ holder.name if holder}}" required {{'disabled' if holder}}>
+            <span aria-hidden="true"><b>{{face.rank}}</b><span class="bi bi-suit-{{face.suit}}-fill"></span>
+              # if holder
+                <img src="{{holder.user.avatar_url_size(48)}}" alt="">
+              # endif
+            </span>
+          </label>
+        # endfor
+      </div>
+      <div class="poker-form-actions house-swap-do">
+        <button type="submit" class="btn btn-primary btn-lg"><span class="bi bi-arrow-left-right" aria-hidden="true"></span> {{_('Κάνε την αλλαγή')}}</button>
+        <p aria-live="polite" data-house-makes="{{makes|tojson|forceescape}}" data-with="{{_('Θα έχεις: {hand}')}}">{{_('Τώρα έχεις: {hand}', hand=house.hand)}}</p>
+      </div>
+    </form>
+  </div>
+# endblock

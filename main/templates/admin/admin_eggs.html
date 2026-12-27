@@ -45,6 +45,22 @@
     <p class="text-muted">Nobody has started yet.</p>
   # endif
 
+  # if against_gus
+    <h2 class="admin-section">Hands against Gus Hansen <small>One after every poker night, for its host. Nobody else sees the score.</small></h2>
+    <ol class="egg-hunters">
+      # for member, hands, won in against_gus
+        <li>
+          <a href="{{url_for('user_update', user_id=member.key.id())}}">
+            <img src="{{member.avatar_url_size(72)}}" alt="" loading="lazy">
+            <b>{{member.name}}</b>
+            <span>{{hands}} {{'hand' if hands == 1 else 'hands'}}: {{won}} won, {{hands - won}} lost</span>
+            <span class="egg-bar" aria-hidden="true"><span style="width: {{(100 * won / hands)|round|int}}%"></span></span>
+          </a>
+        </li>
+      # endfor
+    </ol>
+  # endif
+
   # if pages
     <h2 class="admin-section">Personal pages <small>Tap the photo on the profile of a member three times, quickly. It works while their page is public, and has its own count.</small></h2>
     <div class="egg-cards">

@@ -1,0 +1,41 @@
+## The places and their hands, the best first (poker_house.everyone()), for whoever
+## can have one. A line opens to its five cards and what holds there.
+# import 'macro/poker_house.html' as cards
+<section class="story-card poker-houses" id="houses">
+  <h2>{{_('Οι γιάφκες')}}</h2>
+  # if my_house.waiting and my_house.cards
+    <a class="btn btn-primary btn-lg btn-block house-swap-link" href="{{url_for('poker_house_swap')}}"><span class="bi bi-arrow-left-right" aria-hidden="true"></span> {{_('Άλλαξε ένα φύλλο')}}</a>
+  # endif
+  # if houses
+    <ol class="house-list">
+      # for house in houses
+        # set mine = house.user.key.id() == my_id
+        <li class="{{'me' if mine}}">
+          <details>
+            <summary>
+              <span class="poker-rank-no">{{house.number or ''}}</span>
+              <img class="poker-rank-avatar" src="{{house.user.avatar_url_size(72)}}" alt="" loading="lazy">
+              <span class="house-list-name"><b>{{house.name}}</b><small>{{house.hand or _('Η τράπουλα τελείωσε. Φύλλα με την πρώτη νίκη.')}}</small></span>
+              {{cards.small_hand(house.cards)}}
+              <span class="bi bi-chevron-down" aria-hidden="true"></span>
+            </summary>
+            <div class="house-felt">
+              {{cards.hand(house)}}
+              # if house.supplies
+                <div class="house-supplies">{{cards.supplies(house)}}</div>
+              # endif
+            </div>
+          </details>
+        </li>
+      # endfor
+    </ol>
+  # else
+    <p class="soon">{{_('Καμία γιάφκα δεν έχει κανόνες ακόμα.')}}</p>
+  # endif
+  # if my_house.rules or my_house.supplies
+    <a class="btn btn-default poker-new" href="{{url_for('poker_house_rules')}}"><span class="bi bi-house-door" aria-hidden="true"></span> {{_('Οι κανόνες του σπιτιού μου')}}</a>
+  # else
+    <a class="btn btn-primary poker-new" href="{{url_for('poker_house_rules')}}"><span class="bi bi-house-door" aria-hidden="true"></span> {{_('Βάλε τους κανόνες του σπιτιού σου')}}</a>
+  # endif
+  <p class="poker-rank-note">{{_('Μία τράπουλα για όλες. Μετά από κάθε βραδιά σπίτι σου παίζεις ένα χέρι με τον Gus Hansen, κι αν τον κερδίσεις αλλάζεις ένα φύλλο. Τα πρώτα φύλλα είναι δανεικά ως την πρώτη σου νίκη.')}}</p>
+</section>
