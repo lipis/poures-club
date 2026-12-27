@@ -580,34 +580,6 @@ a.is-waiting:hover .team-tile {
     color: var(--oc-gray-7);
   }
 }
-/* One more tap away, so that the list stays short. */
-.team-medical {
-  flex: 1 1 100%;
-  > summary {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    min-height: 38px;
-    padding: 5px 10px;
-    border: 1px dashed var(--oc-red-3);
-    border-radius: 12px;
-    color: var(--oc-red-8);
-    font-size: 14px;
-    font-weight: 600;
-    .bi-chevron-down {
-      font-size: 11px;
-      transition: transform 0.15s;
-    }
-  }
-  &[open] > summary .bi-chevron-down {
-    transform: rotate(180deg);
-  }
-  .team-picks {
-    gap: 6px;
-    margin: 6px 0 0;
-  }
-}
 .team-other {
   margin-bottom: 18px;
 }

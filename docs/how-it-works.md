@@ -279,8 +279,8 @@ records come from:
 ## Teams
 
 Any member can have a team behind them, for tennis, running or cycling: a coach, an
-agent, a mechanic, a doctor, the family, or whatever else they type. Nobody in it is
-one of the crew.
+agent, a mechanic, the family, or whatever else they type. Nobody in it is one of the
+crew.
 
 1. **Hiring.** The member picks the sport and the role, and gives a name, a country and
    an email. With no name yet, the place says "Wanted".

@@ -25540,7 +25540,7 @@ class AppTest(unittest.TestCase):
   def test_the_sign_in_page_finds_the_contract(self):
     """Whoever signs in there with the email that the member gave."""
     novak = {'name': 'Novak Dinkel', 'country': 'rs', 'email': 'Novak.Dinkel@gmail.com'}
-    address = self.hire(self.bob, role='nutrition', **novak)
+    address = self.hire(self.bob, role='fitness', **novak)
     self.assertEqual(self.contract_at(address).email, 'novak.dinkel@gmail.com')
     self.sign_out()
     self.assertIn('Σε θέλουν σε μια ομάδα;', self.page('/signin/'))
@@ -25660,7 +25660,7 @@ class AppTest(unittest.TestCase):
     whoever typed it and the admins."""
     luigi = {'name': 'Luigi Freno', 'country': 'it', 'email': 'luigi@example.com'}
     address = self.hire(self.bob, 'cycling', 'mechanic', **luigi)
-    wanted = self.hire(self.bob, 'marathon', 'physio')
+    wanted = self.hire(self.bob, 'marathon', 'fitness')
     kenji, _ = self.in_team(self.alice)
     neo = self.member_of('neo')  # still in the lobby
     for path in ('/teams/', '/bob/'):
@@ -26053,7 +26053,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get('/teams/?of=kenji.drop').status_code, 404)
     self.assertEqual(self.step(contract_db, 'end').location, '/teams/?of=bob#team')
     self.assertNotEqual(self.days_of(contract_db), before)
-    data = {'sport': 'cycling', 'role-cycling': 'doctor'}
+    data = {'sport': 'cycling', 'role-cycling': 'director'}
     address = self.client.post('/teams/hire/?of=bob', data=data).location
     self.assertEqual(self.contract_at(address).user_key, self.bob.key)
 
@@ -26260,7 +26260,7 @@ class AppTest(unittest.TestCase):
     import i18n
 
     kenji, _ = self.in_team(self.bob)
-    self.in_team(self.bob, 'Ingrid Smash', 'no', 'cycling', 'physio')
+    self.in_team(self.bob, 'Ingrid Smash', 'no', 'cycling', 'mechanic')
     luigi = {'name': 'Luigi Freno', 'country': 'it', 'email': 'luigi@example.com'}
     refused, asked = self.hire(self.bob, 'marathon', **luigi), self.hire(self.alice, **luigi)
     wanted = self.hire(self.bob, role='mascot')

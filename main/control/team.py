@@ -160,10 +160,6 @@ def by_member(jobs):
   return sorted(found.values(), key=lambda team: (-sum(job.is_on for job in team), -len(team)))
 
 
-def roles_by_sport(offered):
-  return {sport: [teams.ROLE[key] for key in keys.split()] for sport, keys in offered.items()}
-
-
 @app.route('/teams/')
 def team_list():
   now = datetime.utcnow()
@@ -189,8 +185,9 @@ def team_list():
     typed=flask.session.pop(TYPED, None) or {},
     sports=teams.SPORTS,
     sport=(picked or [clubs.TENNIS])[0],
-    roles=roles_by_sport(teams.OFFERED),
-    medical=roles_by_sport(teams.MEDICAL),
+    roles={
+      sport: [teams.ROLE[key] for key in keys.split()] for sport, keys in teams.OFFERED.items()
+    },
     longest=teams.LONGEST,
     flags=flags.choices(),
     home=HOME,
