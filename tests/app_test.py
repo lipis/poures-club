@@ -16356,11 +16356,15 @@ class AppTest(unittest.TestCase):
       data={'nickname': 'Hus', 'relation': 'sister-husband', 'sister_husband_of': sis2},
     )
     self.assertEqual(self.model.FamilyPerson.get_by('username', 'hus').spouse, sis2)
-    self.assertIn('Ανιψιά</span>', self.client.get('/family/').get_data(as_text=True))
+    # Of his side only his parents.
+    add(nickname='Hma', relation='sister-mother-in-law')
+    page = self.client.get('/family/').get_data(as_text=True)
+    self.assertIn('Ανιψιά</span>', page)
+    self.assertIn('Πεθερά αδερφής</span>', page)
     self.sign_out()
     self.google('mam@example.com')
     page = self.client.get('/family/').get_data(as_text=True)
-    for text in ('Εσύ', 'Γιος', 'Κόρη', 'Εγγονή', 'Lipis: Θεία'):
+    for text in ('Εσύ', 'Γιος', 'Κόρη', 'Εγγονή', 'Συμπεθέρα', 'Lipis: Θεία'):
       self.assertIn('>%s</span>' % text, page)
 
   def test_everyone_is_at_the_year_they_were_born(self):

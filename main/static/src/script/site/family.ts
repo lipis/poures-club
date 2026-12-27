@@ -86,6 +86,8 @@ export const initFamilyLift = (): void => {
     year: Number(stop.querySelector('.family-born')?.textContent),
     at: 0,
   }));
+  // It needs somebody's year to start from.
+  if (!people.some((person) => person.year)) return;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const signal = pageSignal();
   const letOut = (person: (typeof people)[number]): void => {
@@ -113,7 +115,8 @@ export const initFamilyLift = (): void => {
       person.at = person.stop.getBoundingClientRect().top - top + 36;
     }
     const shows = innerHeight - top;
-    const to = shows >= height ? last : between(first, innerHeight * 0.86 - top, last);
+    const to =
+      shows >= height ? last : between(first, innerHeight * 0.86 - top, last);
     // Never where nobody can see it.
     at = between(Math.min(-top, to), at || first, Math.max(shows, to));
     const step = Math.min(now - before, 50) / 1000;
@@ -124,7 +127,9 @@ export const initFamilyLift = (): void => {
       let next = at + between(-speed * step, way, speed * step);
       const met = people.find(
         (person) =>
-          !person.stop.classList.contains('is-out') && person.at > at && person.at <= next,
+          !person.stop.classList.contains('is-out') &&
+          person.at > at &&
+          person.at <= next,
       );
       if (met) {
         next = met.at;
@@ -133,7 +138,8 @@ export const initFamilyLift = (): void => {
       at = calm ? to : next;
     }
     for (const person of people) {
-      if (person.at <= at && !person.stop.classList.contains('is-out')) letOut(person);
+      if (person.at <= at && !person.stop.classList.contains('is-out'))
+        letOut(person);
     }
     lift.style.setProperty('--down', `${at - half}px`);
     // Between two of them all the years between.
@@ -143,7 +149,9 @@ export const initFamilyLift = (): void => {
     const from = older || {at: first, year: (dated[0]?.year || 0) - BEFORE};
     const until = younger || {at: last, year: Number(house.dataset.lift)};
     const share = between(0, (at - from.at) / (until.at - from.at || 1), 1);
-    lift.textContent = String(Math.floor(from.year + (until.year - from.year) * share));
+    lift.textContent = String(
+      Math.floor(from.year + (until.year - from.year) * share),
+    );
     going = at !== to || now < standing;
     if (going) requestAnimationFrame(frame);
   };

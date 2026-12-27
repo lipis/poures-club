@@ -235,6 +235,12 @@
     &:nth-child(even) .family-card {
       transform: translateX(-70px) scale(0.7);
     }
+    /* On a phone the lift is on the left of everyone. */
+    @media (--phone) {
+      .family-card.family-card {
+        transform: translateX(-60px) scale(0.7);
+      }
+    }
   }
 }
 
@@ -344,6 +350,10 @@
 .family-form {
   margin-bottom: 24px;
   padding-bottom: 18px;
+  /* Two of them may not fit next to each other. */
+  form > .btn {
+    margin-bottom: 8px;
+  }
   h2 {
     margin: 0 0 14px;
     font-size: 18px;
