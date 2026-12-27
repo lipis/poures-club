@@ -1,6 +1,7 @@
 # extends 'base.html'
 # import 'macro/utils.html' as utils
 # from 'macro/bet.html' import bet_button, played_hint, row with context
+# from 'macro/slip.html' import slip_table with context
 
 # block content
   # if own_home
@@ -69,6 +70,16 @@
             {{row(shown)}}
           # endfor
         # endfor
+      </section>
+    # endif
+    # set table = slips_on_homepage()
+    # if table and table.shown
+      <section class="home-slips">
+        <div class="pick-card-head">
+          <h2>{{_('Τα λεφτά στο τραπέζι')}}</h2>
+          <a href="{{url_for('bets_page')}}">{{_('Όλα τα στοιχήματα')}} <span class="bi bi-chevron-right"></span></a>
+        </div>
+        {{slip_table(table, strips=true)}}
       </section>
     # endif
     # if bet_picks

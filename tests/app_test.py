@@ -10589,6 +10589,594 @@ class AppTest(unittest.TestCase):
       response = self.client.get(url)
       self.assertEqual((response.status_code, response.location), (301, '/bets/'), url)
 
+  # Money on the next match (slips.py) -------------------------------------------
+  def slip_players(self):
+    """Alice and Bob have played, so the Elo knows the two; Dave and Carol only watch."""
+    self.submit(self.alice, self.alice, self.bob, 2, 1, day=date.today() - timedelta(9))
+    return self.make_user('dave')
+
+  def slip_forms(self, path, action):
+    """What each form of a page that posts to action would send, but for the closed ones."""
+    found = re.findall(
+      r'<form method="POST" action="%s">(.*?)</form>' % re.escape(action), self.page(path), re.S
+    )
+    return [
+      dict(re.findall(r'name="(\w+)" value="([^"]*)"', f)) for f in found if ' disabled' not in f
+    ]
+
+  def say(self, by, pick, other, path=None):
+    """A tap on the side of pick, with the euros and the slip that the page has."""
+    self.login(by)
+    names = (pick.username, other.username)
+    forms = self.slip_forms(path or '/%s/%s/' % names, '/bets/match/')
+    form = next(form for form in forms if (form['pick'], form['other']) == names)
+    return self.client.post('/bets/match/', data=form)
+
+  def play(self, player1, player2, sets1, sets2, **more):
+    """A match of today, as the players know it."""
+    import slam_store
+
+    return self.submit(self.alice, player1, player2, sets1, sets2, day=slam_store.today(), **more)
+
+  def tap(self, by, slip_db, what, **form):
+    self.login(by)
+    return self.client.post('/bets/match/%d/%s/' % (slip_db.key.id(), what), data=form)
+
+  def saved_slips(self):
+    ndb.get_context().clear_cache()
+    return self.model.Slip.query().order(self.model.Slip.created).fetch()
+
+  def time_passes(self, **age):
+    """All that there is happened that much earlier."""
+    import match_cache
+
+    age = timedelta(**age)
+    for match_db in self.model.Match.query().fetch():
+      match_db.created -= age
+      match_db.date -= timedelta(age.days)
+      match_db.put()
+    match_cache.invalidate()
+    for slip_db in self.saved_slips():
+      slip_db.created -= age
+      for go in slip_db.goes:
+        go.at -= age
+      if slip_db.eaten:
+        slip_db.eaten -= age
+      slip_db.put()
+
+  def slip_on(self, starter, taker, pick, other):
+    """One that is on since an hour."""
+    self.say(starter, pick, other)
+    self.say(taker, other, pick)
+    self.time_passes(hours=1)
+    self.run_tasks()
+    self.heard.clear()
+    return self.saved_slips()[-1]
+
+  def comeback_forms(self, slip_db):
+    self.login(slip_db.starter_key.get())
+    return self.slip_forms('/bets/', '/bets/match/%d/comeback/' % slip_db.key.id())
+
+  def shown_slip(self, slip_db):
+    import slips
+
+    ndb.get_context().clear_cache()
+    return slips.by_id(slip_db.key.id())
+
+  def about_slips(self):
+    """What was said about them since the last time, without the other notifications."""
+    self.run_tasks()
+    told = sorted(heard for heard in self.heard if '#slip-' in heard.url)
+    self.heard.clear()
+    return told
+
+  def test_money_on_the_next_match(self):
+    import stakes
+
+    dave = self.slip_players()
+    cost = stakes.price(self.stored(self.alice).elo, self.stored(self.bob).elo)
+    self.assertGreater(cost, 50)
+    self.about_slips()
+
+    # Carol is with Alice, and that's all she says: the percentage knows the euros.
+    response = self.say(self.carol, self.alice, self.bob)
+    self.assertEqual(response.location, '/bets/')
+    [slip_db] = self.saved_slips()
+    [go] = slip_db.goes
+    self.assertEqual((go.starter_euros, go.taker_euros), (cost, 100 - cost))
+    self.assertIsNone(slip_db.taker_key)
+    url = '/bets/#slip-%d' % slip_db.key.id()
+    # The one who loses, if you ask her, hears it first, in ten minutes.
+    [told] = self.about_slips()
+    self.assertEqual((told.to, told.url), ('bob', url))
+    self.assertEqual(told.title, 'Carol λέει ότι χάνεις από Alice')
+    self.assertIn('Με %d € είσαι μέσα' % (100 - cost), told.body)
+    self.assertIn('Πάρ’ το πίσω', self.page('/bets/'))
+    self.assertIn('Περιμένει ως', self.page('/'))
+
+    # Dave is with Bob, so the two are in it together and it's on at once.
+    self.login(dave)
+    self.assertIn('Ποιος είναι με Bob;', self.page('/'))
+    self.say(dave, self.bob, self.alice, '/bets/')
+    self.assertIn('Παίζεται! Απέναντι: Carol.', self.page('/bets/'))
+    [slip_db] = self.saved_slips()
+    self.assertEqual(slip_db.taker_key, dave.key)
+    [told] = self.about_slips()
+    self.assertEqual((told.to, told.title), ('carol', 'Dave μπήκε απέναντι'))
+    self.assertIn('Alice – Bob', told.body)
+    # Neither of them has a second one on the same match, nor can take it back.
+    for user_db in (self.carol, dave):
+      self.login(user_db)
+      self.assertEqual(self.slip_forms('/alice/bob/', '/bets/match/'), [])
+      self.tap(user_db, slip_db, 'delete')
+      self.assertEqual(len(self.saved_slips()), 1)
+
+    # The next match decides it: Carol treats Dave to what she put in.
+    self.time_passes(hours=1)
+    self.play(self.bob, self.alice, 2, 0)
+    shown = self.shown_slip(slip_db)
+    self.assertEqual((shown.stage, shown.owed, shown.behind), ('owed', cost, 0))
+    lost, won = self.about_slips()
+    self.assertEqual((lost.to, lost.title), ('carol', 'Κερνάς Dave, %d €' % cost))
+    self.assertEqual(lost.body, 'Alice 0–2 Bob. Θέλεις ρεβάνς;')
+    self.assertEqual((won.to, won.title), ('dave', 'Σε κερνάει Carol, %d €' % cost))
+    for user_db, text in (
+      (self.carol, 'Κερνάς Dave'),
+      (dave, 'Σε κερνάει Carol'),
+      (self.alice, 'Carol κερνάει Dave'),
+    ):
+      self.login(user_db)
+      for path in ('/bets/', '/'):
+        self.assertIn(text, self.page(path), (user_db.username, path))
+
+    # They had it. Only Dave can say so, and take it back.
+    self.assertNotIn('/eaten/', self.page('/bets/'))
+    self.tap(self.carol, slip_db, 'eaten')
+    self.assertIsNone(self.saved_slips()[0].eaten)
+    self.tap(dave, slip_db, 'eaten')
+    self.assertEqual(self.shown_slip(slip_db).stage, 'eaten')
+    self.assertIn('Όχι ακόμα', self.page('/bets/'))
+    self.assertNotIn('slip-strip', self.page('/'))
+    self.tap(dave, slip_db, 'eaten')
+    self.assertEqual(self.shown_slip(slip_db).stage, 'owed')
+    self.assertEqual(self.about_slips(), [])
+
+  def test_whoever_plays_is_with_themselves(self):
+    self.slip_players()
+    self.login(self.alice)
+    [form] = self.slip_forms('/alice/bob/', '/bets/match/')
+    self.assertEqual(form['pick'], 'alice')
+    self.client.post('/bets/match/', data=dict(form, pick='bob', other='alice'))
+    self.assertEqual(self.saved_slips(), [])
+    self.assertIn('Κάτι άλλαξε στο μεταξύ', self.page('/bets/'))
+    # Alice against Bob himself. He hears that she says it to his face.
+    self.say(self.alice, self.alice, self.bob)
+    [told] = self.about_slips()
+    self.assertEqual((told.to, told.title), ('bob', 'Alice λέει ότι σε κερδίζει'))
+    self.login(self.bob)
+    [form] = self.slip_forms('/alice/bob/', '/bets/match/')
+    self.assertEqual(form['pick'], 'bob')
+    self.say(self.bob, self.bob, self.alice)
+    [slip_db] = self.saved_slips()
+    self.assertEqual(slip_db.taker_key, self.bob.key)
+
+  def test_a_bet_is_only_on_players_that_the_elo_knows(self):
+    dave = self.slip_players()
+    self.login(self.carol)
+    for path in ('/alice/dave/', '/dave/carol/'):  # Dave and Carol never played
+      self.assertEqual(self.slip_forms(path, '/bets/match/'), [])
+    sent = {'pick': 'alice', 'other': 'dave', 'euros': 50, 'slip': 0}
+    self.client.post('/bets/match/', data=sent)
+    self.client.post('/bets/match/', data=dict(sent, other='alice'))
+    self.assertEqual(self.client.post('/bets/match/', data=dict(sent, other='x')).status_code, 404)
+    self.assertEqual(self.saved_slips(), [])
+    # Who is off the ranking can't, whoever plays. An admin still sees them all.
+    dave.clubs = ['chess']
+    dave.admin = True
+    dave.put()
+    self.login(dave)
+    self.assertEqual(self.slip_forms('/alice/bob/', '/bets/match/'), [])
+    self.assertNotIn('id="coupon"', self.page('/bets/'))
+
+  def test_the_euros_are_the_ones_they_saw(self):
+    self.slip_players()
+    self.login(self.carol)
+    form = self.slip_forms('/alice/bob/', '/bets/match/')[0]
+    self.client.post('/bets/match/', data=dict(form, euros=int(form['euros']) - 1))
+    self.client.post('/bets/match/', data=dict(form, slip=7))
+    self.client.post('/bets/match/', data={'pick': 'alice', 'other': 'bob'})
+    self.assertEqual(self.saved_slips(), [])
+    # The price stays as it was when the first one said it, also when the Elo moves.
+    self.say(self.alice, self.alice, self.bob)
+    self.play(self.bob, self.carol, 3, 0)
+    self.login(self.bob)
+    [taking] = self.slip_forms('/alice/bob/', '/bets/match/')
+    self.assertEqual(int(taking['euros']), 100 - int(form['euros']))
+    # Taken back in the meantime: the page that Bob still has open does nothing.
+    [slip_db] = self.saved_slips()
+    self.tap(self.alice, slip_db, 'delete')
+    self.assertEqual(self.saved_slips(), [])
+    self.login(self.bob)
+    self.client.post('/bets/match/', data=taking)
+    self.assertEqual(self.saved_slips(), [])
+
+  def test_a_slip_taken_back_in_ten_minutes_was_never_there(self):
+    self.slip_players()
+    self.about_slips()
+    self.say(self.carol, self.alice, self.bob)
+    [slip_db] = self.saved_slips()
+    self.tap(self.bob, slip_db, 'delete')  # not his
+    self.assertEqual(len(self.saved_slips()), 1)
+    self.tap(self.carol, slip_db, 'delete')
+    self.assertEqual(self.saved_slips(), [])
+    self.assertEqual(self.about_slips(), [])
+    # A tap on one that is gone says so.
+    for what in ('fan', 'eaten', 'comeback', 'delete'):
+      self.assertEqual(self.tap(self.carol, slip_db, what).location, '/bets/')
+      self.assertIn('Αυτό το στοίχημα δεν υπάρχει πια.', self.page('/bets/'))
+
+  def test_a_draw_waits_for_the_next_match(self):
+    dave = self.slip_players()
+    slip_db = self.slip_on(self.carol, dave, self.alice, self.bob)
+    self.play(self.alice, self.bob, 1, 1)
+    self.play(self.alice, self.carol, 2, 0)
+    self.assertEqual(self.shown_slip(slip_db).stage, 'on')
+    self.assertEqual(self.about_slips(), [])
+    self.play(self.alice, self.bob, 2, 1)
+    shown = self.shown_slip(slip_db)
+    self.assertEqual((shown.stage, shown.behind), ('owed', 1))
+    self.assertEqual(shown.owed, slip_db.goes[0].taker_euros)
+    # The score was typed the wrong way round: the match says who owes, not the slip.
+    match_db = self.model.Match.query().order(-self.model.Match.created).get()
+    self.play(self.bob, self.alice, 2, 1, match_id=match_db.key.id())
+    self.assertEqual(self.shown_slip(slip_db).behind, 0)
+
+  def test_a_match_that_had_started_does_not_count(self):
+    dave = self.slip_players()
+    self.say(self.carol, self.alice, self.bob)
+    self.say(dave, self.bob, self.alice)
+    self.play(self.bob, self.alice, 2, 0)  # logged a moment later
+    [slip_db] = self.saved_slips()
+    self.assertEqual(self.shown_slip(slip_db).stage, 'on')
+
+  def test_whoever_is_behind_can_come_back(self):
+    dave = self.slip_players()
+    slip_db = self.slip_on(self.carol, dave, self.alice, self.bob)
+    self.play(self.bob, self.alice, 2, 0)
+    self.about_slips()
+    owed = self.shown_slip(slip_db).owed
+    action = '/bets/match/%d/comeback/' % slip_db.key.id()
+    # Dave is ahead and has no say in it.
+    self.login(dave)
+    self.assertEqual(self.slip_forms('/bets/', action), [])
+    self.tap(dave, slip_db, 'comeback', pick='alice', win=0, lose=100)
+    self.assertEqual(self.shown_slip(slip_db).stage, 'owed')
+    # Carol can be with either of the two, and knows what it does.
+    self.login(self.carol)
+    forms = {form['pick']: form for form in self.slip_forms('/bets/', action)}
+    self.assertEqual(sorted(forms), ['alice', 'bob'])
+    for form in forms.values():
+      self.assertLess(int(form['win']), owed)
+      self.assertTrue(owed < int(form['lose']) <= 100)
+    self.client.post(action, data=dict(forms['bob'], win=0, lose=owed + 1))  # not what it said
+    self.assertEqual(self.shown_slip(slip_db).stage, 'owed')
+    self.client.post(action, data=forms['bob'])
+    self.client.post(action, data=forms['bob'])  # a second tap
+    shown = self.shown_slip(slip_db)
+    self.assertEqual((shown.stage, shown.comeback, shown.owed), ('on', True, owed))
+    self.assertEqual(len(shown.db.goes), 2)
+    self.assertEqual([pick.username for pick in shown.picks], ['bob', 'alice'])
+    [told] = self.about_slips()
+    self.assertEqual((told.to, told.title), ('dave', 'Carol θέλει ρεβάνς'))
+    self.assertIn('Αν κερδίσει Bob', told.body)
+    self.assertIn('%s €' % forms['bob']['lose'], told.body)
+
+    # Bob wins again, so this time she was right.
+    self.time_passes(hours=1)
+    self.play(self.bob, self.alice, 2, 1)
+    shown = self.shown_slip(slip_db)
+    left = int(forms['bob']['win'])
+    self.assertEqual(shown.owed, left)
+    self.assertEqual(shown.stage, 'owed' if left else 'even')
+    self.assertEqual(len(self.about_slips()), 2)
+
+  def test_a_comeback_waits_for_the_match_before_it(self):
+    dave = self.slip_players()
+    slip_db = self.slip_on(self.carol, dave, self.alice, self.bob)
+    cost = slip_db.goes[0].starter_euros
+    self.play(self.bob, self.alice, 2, 0)
+    [form, *_] = self.comeback_forms(slip_db)
+    self.tap(self.carol, slip_db, 'comeback', **form)
+    # Somebody deletes the match that Carol lost, so nobody owes anything yet.
+    match_db = self.model.Match.query().order(-self.model.Match.created).get()
+    self.login(self.admin)
+    self.client.post('/%d/delete/' % match_db.key.id())
+    shown = self.shown_slip(slip_db)
+    self.assertEqual((shown.stage, shown.comeback, shown.behind), ('on', False, None))
+    self.assertEqual(shown.euros, [cost, 100 - cost])
+    for user_db in (self.carol, dave, self.alice, self.admin):
+      self.login(user_db)
+      self.assertIn('<strong>%d €</strong>' % cost, self.page('/bets/'))
+      self.page('/')
+    # Logged again: she owes the same, and the comeback is on the match after it.
+    self.play(self.bob, self.alice, 2, 0)
+    shown = self.shown_slip(slip_db)
+    self.assertEqual((shown.stage, shown.comeback, shown.owed), ('on', True, cost))
+
+  def test_a_comeback_until_they_are_even_or_owe_a_dinner(self):
+    import slips
+
+    dave = self.slip_players()
+    slip_db = self.slip_on(self.carol, dave, self.alice, self.bob)
+    slip_db.goes[0].starter_euros = slip_db.goes[0].taker_euros = 50
+    slip_db.put()
+    winner, loser = self.bob, self.alice
+    for owed, stage in ((50, 'owed'), (100, 'owed')):
+      self.play(winner, loser, 2, 0)
+      shown = self.shown_slip(slip_db)
+      self.assertEqual((shown.owed, shown.stage), (owed, stage))
+      options = slips.comebacks(shown, self.stored(self.carol))
+      if owed < 100:
+        self.assertEqual(max(option.lose for option in options), 100)
+        [pick] = [option for option in options if option.player.key == self.alice.key]
+        shown.db.goes.append(
+          self.model.SlipGo(
+            at=datetime.utcnow(), pick_key=self.alice.key, starter_euros=50, taker_euros=50
+          )
+        )
+        shown.db.put()
+        self.time_passes(hours=1)
+    # She owes the whole dinner: no more comebacks, time to have it.
+    self.assertEqual(options, [])
+    self.login(self.carol)
+    self.assertIn('Έφτασες τα 100 €. Ώρα για δείπνο!', self.page('/bets/'))
+    # Had she won the second one, nobody would owe anything.
+    self.about_slips()
+    match_db = self.model.Match.query().order(-self.model.Match.created).get()
+    self.play(loser, winner, 2, 0, match_id=match_db.key.id())
+    shown = self.shown_slip(slip_db)
+    self.assertEqual((shown.owed, shown.stage, shown.behind), (0, 'even', None))
+    self.assertIn('Δεν κερνάει κανείς', self.page('/bets/'))
+
+  def test_a_player_comes_back_only_with_themselves(self):
+    import slips
+
+    self.slip_players()
+    slip_db = self.slip_on(self.alice, self.bob, self.alice, self.bob)
+    self.play(self.bob, self.alice, 2, 0)
+    [option] = slips.comebacks(self.shown_slip(slip_db), self.stored(self.alice))
+    self.assertEqual(option.player.key, self.alice.key)
+    self.assertEqual(slips.comebacks(self.shown_slip(slip_db), self.stored(self.bob)), [])
+
+  def test_everybody_is_with_whoever_is_behind(self):
+    from unittest import mock
+
+    import club_notify
+
+    dave = self.slip_players()
+    slip_db = self.slip_on(self.carol, dave, self.alice, self.bob)
+    self.tap(self.alice, slip_db, 'fan')  # nobody is behind yet
+    self.assertEqual(self.saved_slips()[0].fan_keys, [])
+    self.play(self.bob, self.alice, 2, 0)
+    self.about_slips()
+    self.login(self.alice)
+    self.assertIn('aria-label="Μαζί με Carol"', self.page('/'))
+    self.tap(self.alice, slip_db, 'fan')
+    self.assertEqual(self.saved_slips()[0].fan_keys, [self.alice.key])
+    self.assertNotIn('Μαζί με Carol', self.page('/'))
+    self.assertIn('aria-pressed="true"', self.page('/bets/'))
+    [told] = self.about_slips()
+    self.assertEqual((told.to, told.title), ('carol', 'Alice είναι μαζί σου'))
+    self.login(self.carol)
+    self.assertIn('μαζί σου', self.page('/bets/'))
+    # Not with them, and with them again: it was said already.
+    self.tap(self.alice, slip_db, 'fan')
+    self.assertEqual(self.about_slips(), [])
+    self.tap(self.alice, slip_db, 'fan')
+    self.assertEqual(self.about_slips(), [])
+    # A slip of the finger is never said.
+    self.tap(self.admin, slip_db, 'fan')
+    self.tap(self.admin, slip_db, 'fan')
+    self.assertEqual(self.about_slips(), [])
+    # The two themselves aren't fans of it.
+    for user_db in (self.carol, dave):
+      self.tap(user_db, slip_db, 'fan')
+    self.assertEqual(self.saved_slips()[0].fan_keys, [self.alice.key])
+    with mock.patch.object(club_notify.memcache, 'add', return_value=True):
+      self.assertEqual(self.about_slips(), [])
+
+  def test_their_own_bills_are_on_top_and_the_last_one_first(self):
+    import slips
+
+    dave = self.slip_players()
+    erin = self.make_user('erin')
+    self.submit(self.alice, self.alice, self.carol, 2, 1, day=date.today() - timedelta(8))
+    owed = self.slip_on(self.carol, dave, self.alice, self.bob)
+    self.play(self.bob, self.alice, 2, 0)
+    self.time_passes(hours=1)
+    on = self.slip_on(self.carol, erin, self.carol, self.alice)
+    self.say(erin, self.bob, self.alice)
+    waits = self.saved_slips()[-1]
+
+    def order(user_db, some=slips.in_order):
+      ndb.get_context().clear_cache()
+      found = some(slips.everything(), self.stored(user_db))
+      return [shown.db.key for shown in found]
+
+    # Her dinner, then what she waits for, and then what needs somebody.
+    self.assertEqual(order(self.carol), [owed.key, on.key, waits.key])
+    # She can't take that one, as she has one with Erin already.
+    self.assertEqual(order(self.carol, slips.for_home), [owed.key, on.key])
+    # Bob isn't on any: first the one that needs somebody.
+    self.assertEqual(order(self.bob), [waits.key, owed.key, on.key])
+    # But he can only be with himself, so his homepage has just Carol, who is behind. The
+    # one that says that Alice loses is the first one on hers.
+    self.assertEqual(order(self.bob, slips.for_home), [owed.key])
+    self.assertEqual(order(self.alice, slips.for_home), [waits.key, owed.key])
+    # The comeback of a minute ago is on top of what was on before it.
+    [form, *_] = self.comeback_forms(owed)
+    self.tap(self.carol, owed, 'comeback', **form)
+    self.assertEqual(order(self.carol), [owed.key, on.key, waits.key])
+    self.assertEqual([self.shown_slip(slip).stage for slip in (owed, on)], ['on', 'on'])
+
+  def test_two_people_have_one_dinner_at_a_time(self):
+    dave = self.slip_players()
+    self.submit(self.alice, self.alice, self.carol, 2, 1, day=date.today() - timedelta(8))
+    slip_db = self.slip_on(self.carol, dave, self.alice, self.bob)
+    # Dave waits on another match. Carol can't take it before the first one is over.
+    self.say(dave, self.alice, self.carol)
+    self.login(self.carol)
+    forms = self.slip_forms('/alice/carol/', '/bets/match/')
+    self.assertEqual([(form['pick'], form['slip']) for form in forms], [('carol', '0')])
+    # Bob can, and then it is on the table for the two of them.
+    self.login(self.bob)
+    forms = self.slip_forms('/alice/carol/', '/bets/match/')
+    self.assertEqual([form['slip'] != '0' for form in forms], [False, True])
+    self.play(self.alice, self.bob, 2, 0)
+    self.tap(self.carol, slip_db, 'eaten')
+    self.login(self.carol)
+    [form] = self.slip_forms('/alice/carol/', '/bets/match/')
+    self.assertNotEqual(form['slip'], '0')
+
+  def test_the_first_that_waits_is_the_first_that_plays(self):
+    dave = self.slip_players()
+    self.say(self.carol, self.alice, self.bob)
+    self.time_passes(hours=2)
+    self.say(self.admin, self.alice, self.bob)
+    first_db, second_db = self.saved_slips()
+    self.assertEqual(second_db.starter_key, self.admin.key)
+    self.say(dave, self.bob, self.alice)
+    first_db, second_db = self.saved_slips()
+    self.assertEqual((first_db.taker_key, second_db.taker_key), (dave.key, None))
+
+  def test_slips_leave_the_pages_by_themselves(self):
+    import slips
+
+    dave = self.slip_players()
+
+    def left(slip_db):
+      shown = self.shown_slip(slip_db)
+      return shown and shown.stage
+
+    # Nobody took it in a week.
+    self.say(self.carol, self.alice, self.bob)
+    [slip_db] = self.saved_slips()
+    self.time_passes(days=6)
+    self.assertEqual(left(slip_db), 'open')
+    self.time_passes(days=2)
+    self.assertIsNone(left(slip_db))
+    # The two played before anybody took it.
+    self.say(self.carol, self.alice, self.bob)
+    [slip_db] = self.saved_slips()  # the old one went when the new one came
+    self.time_passes(hours=1)
+    self.play(self.alice, self.bob, 2, 0)
+    self.assertIsNone(left(slip_db))
+    # They never played.
+    slip_db = self.slip_on(self.carol, dave, self.alice, self.bob)
+    self.assertEqual(len(self.saved_slips()), 1)
+    self.time_passes(days=59)
+    self.assertEqual(left(slip_db), 'on')
+    self.time_passes(days=2)
+    self.assertIsNone(left(slip_db))
+    # It's not lost: what was agreed is archived, not deleted.
+    slip_db = self.slip_on(self.carol, dave, self.alice, self.bob)
+    self.assertEqual([slip_db.over for slip_db in self.saved_slips()], [True, False])
+    # A dinner is owed for as long as it takes, and once they had it it stays two weeks.
+    self.play(self.bob, self.alice, 2, 0)
+    self.time_passes(days=100)
+    self.assertEqual(left(slip_db), 'owed')
+    self.tap(dave, slip_db, 'eaten')
+    self.time_passes(days=13)
+    self.assertEqual(left(slip_db), 'eaten')
+    self.time_passes(days=2)
+    self.assertIsNone(left(slip_db))
+    self.assertEqual(slips.everything(), [])
+
+  def test_an_admin_can_delete_any_slip(self):
+    dave = self.slip_players()
+    slip_db = self.slip_on(self.carol, dave, self.alice, self.bob)
+    self.login(self.admin)
+    self.assertIn('/bets/match/%d/delete/' % slip_db.key.id(), self.page('/bets/'))
+    self.tap(self.admin, slip_db, 'delete')
+    self.assertEqual(self.saved_slips(), [])
+    self.assertEqual(self.about_slips(), [])
+
+  def test_the_money_is_for_signed_in_tennis_people(self):
+    dave = self.slip_players()
+    slip_db = self.slip_on(self.carol, dave, self.alice, self.bob)
+    neo = self.member_of('neo', 'agents')
+    pages = ('/', '/bets/', '/alice/bob/', '/whats-new/', '/sitemap.xml', '/clubs/tennis/')
+
+    def money(path):
+      return re.search('slip|κουπόνι|τα λεφτά στο τραπέζι', self.page(path), re.I)
+
+    for user_db in (None, neo):
+      with self.client.session_transaction() as session:
+        session.clear()
+      if user_db:
+        self.login(user_db)
+      for path in pages:
+        self.assertIsNone(money(path), path)
+      for path in ('/bets/match/', '/bets/match/%d/fan/' % slip_db.key.id()):
+        status = self.client.post(path, data={'pick': 'alice', 'other': 'bob'}).status_code
+        self.assertEqual(status, 404 if user_db else 302, path)
+    self.assertEqual(self.saved_slips()[0].fan_keys, [])
+    self.login(self.alice)
+    for path in ('/bets/', '/alice/bob/', '/whats-new/'):
+      self.assertIsNotNone(money(path), path)
+    # Looking never changes anything.
+    for path in ('/bets/match/', '/bets/match/%d/delete/' % slip_db.key.id()):
+      self.assertIn(self.client.get(path).status_code, (404, 405))
+    self.assertEqual(len(self.saved_slips()), 1)
+
+  def test_a_slip_goes_with_whoever_is_on_it(self):
+    from api.v1 import user as user_api
+
+    dave = self.slip_players()
+    self.slip_on(self.carol, dave, self.alice, self.bob)
+    self.login(self.alice)
+    dave.active = False
+    dave.put()
+    self.assertNotIn('class="slip ', self.page('/bets/'))
+    dave.active = True
+    dave.put()
+    self.assertIn('class="slip ', self.page('/bets/'))
+    user_api.delete_user_dbs([dave.key])
+    self.assertEqual(self.saved_slips(), [])
+
+  def test_slips_in_the_recent_activity_of_the_admins(self):
+    dave = self.slip_players()
+    slip_db = self.slip_on(self.carol, dave, self.alice, self.bob)
+    self.play(self.bob, self.alice, 2, 0)
+    self.tap(dave, slip_db, 'eaten')
+    self.login(self.admin)
+    page = self.page('/admin/')
+    rows = page[page.index('id="activity"') : page.index('id="activity-none"')]
+    for text in (
+      'Money on the table · Alice – Bob',
+      'Somebody took the other side',
+      'They had the dinner',
+    ):
+      self.assertIn(text, rows)
+
+  def test_a_slip_reads_in_every_language(self):
+    import i18n
+
+    dave = self.slip_players()
+    self.submit(self.alice, self.alice, self.carol, 2, 1, day=date.today() - timedelta(8))
+    slip_db = self.slip_on(self.carol, dave, self.alice, self.bob)
+    self.play(self.bob, self.alice, 2, 0)
+    self.tap(self.admin, slip_db, 'fan')
+    self.say(self.bob, self.alice, self.carol)
+    self.page('/bets/')  # what the last tap said
+    for lang in i18n.LANGUAGES[1:]:
+      for user_db in (self.carol, dave, self.bob, self.alice, self.admin):
+        self.login(user_db)
+        self.client.get('/lang/%s/' % lang)
+        for path in ('/', '/bets/', '/alice/bob/', '/alice/carol/', '/whats-new/'):
+          page = self.page(path).replace('Ελληνικά', '')
+          self.assertNotRegex(page, '[α-ωά-ώ]', '%s %s' % (lang, path))
+
   # Phone notifications (push.py) ----------------------------------------------
   SUBSCRIPTION = {
     'endpoint': 'https://push.example.com/bob-phone',

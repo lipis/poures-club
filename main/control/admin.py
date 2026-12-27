@@ -53,6 +53,7 @@ def activity_rows(user_dbs):
     matches=latest(model.Match, model.Match.created),
     users=user_dbs,
     bets=latest(model.Bet, model.Bet.modified),
+    slips=latest(model.Slip, model.Slip.modified),
     slams=model.Slam.query().order(-model.Slam.modified).fetch(activity.SIZE * 2),
     nights=[db for db in night_dbs if poker_store.admins_see(me, db)],
     deleted_nights=[db for db in deleted_dbs if poker_store.admins_see(me, db.night)],
@@ -66,6 +67,8 @@ def activity_rows(user_dbs):
       'user_key',
       'challenger_key',
       'challenged_key',
+      'starter_key',
+      'taker_key',
       'champion_key',
     ):
       key = getattr(row['db'], name, None)

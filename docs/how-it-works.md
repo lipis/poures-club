@@ -76,6 +76,28 @@ in town, for close to 100 € and never more. Whoever loses pays.
 A player can have two offers waiting. The restaurants, with the dishes and their
 prices, are in `main/bet_places.py`.
 
+### Money on the next match
+
+The quick one: who wins the next match of two players. Anybody on the ranking can
+say it, for a match of their own or of two others.
+
+1. **Say who wins.** One tap, on the coupon in `/bets/` or on a head-to-head. It
+   waits up to a week for somebody who is with the other player, and then it's on.
+   Whoever plays can only be with themselves.
+2. **100 € on the table, always,** as much as a dinner for two. Each puts in the
+   chance that their player has: with a favorite of 68%, 68 € against 32.
+3. **Their next match decides,** within 60 days, and only who wins it. A draw waits
+   for the one after.
+4. **Whoever loses treats the other** to that much of their next dinner. No money
+   goes through the site.
+5. **A comeback.** Whoever is behind can always have one on the next match of the
+   same two, and the other can't say no. Nobody ever owes more than the 100 €, and
+   whoever got there has the dinner first.
+6. **Everybody else is with whoever is behind,** with one tap.
+
+Two people have one of these at a time with each other. How the prices are worked
+out, and on how many matches they were tried, is in `main/stakes.py`.
+
 ## Slams
 
 A Slam is a real tournament that lasts for weeks. One at a time, run by the

@@ -21,7 +21,11 @@ The short list. If you want to change something here, talk about it first.
 - **Strict about results and money, easy about the rest.** The pot, the places
   and the scores must be right. The clock and the seats are up to the table.
 - **A bet is always for the same thing:** a dinner for two, up to 100 €. Enough to
-  care, and nobody has to agree on more. Only the food and the sets change.
+  care, and nobody has to agree on more. Only the food and the sets change. Money on
+  the next match is for that dinner too: the percentages say what each puts in, and
+  none of it goes through the site.
+- **Whoever is behind gets a comeback.** Always, and the rest of the crew is with
+  them.
 - **Small and quiet decoration.** Seasons and holidays are a touch, not a
   costume. Everything Christmas ends on January 7.
 - **Two admins at least, never more than three.** The club goes on whoever is in
@@ -40,6 +44,7 @@ The short list. If you want to change something here, talk about it first.
   gave it, are for you and the admins, unless you open your Panta Rhei page.
 - Poker amounts stay in the poker club. So do the names its members play with online,
   because a name is enough to look up somebody's results.
+- What somebody puts on a match, wins or owes is for signed-in tennis people.
 - Garmin records count only if they are public there. No public, no data.
 - Private pages answer "not found", so nobody can even tell they exist.
 - What is about one person is theirs: they decide who else sees it, and they can
