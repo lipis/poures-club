@@ -3845,6 +3845,12 @@ class AppTest(unittest.TestCase):
     self.assertEqual(response.status_code, 200)
     self.assertIn('noindex', response.headers['X-Robots-Tag'])
     self.assertNotIn('name="rafters"', response.get_data(as_text=True))
+    for lang in ('es', 'da'):  # the file's own words are in English there
+      self.client.get('/lang/%s/' % lang)
+      page = self.client.get('/3/').get_data(as_text=True)
+      self.assertIn('Made &lt;up&gt;', page)
+      self.assertNotRegex(page.replace('Ελληνικά', ''), '[α-ωά-ώ]')
+    self.client.get('/lang/el/')
     self.assertEqual(self.put_rafters(raw).status_code, 404)
     # For anybody else, the other admins too, it isn't there.
     for user_db in (None, self.alice, self.admin):
