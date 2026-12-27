@@ -20,6 +20,7 @@ import {initInstall, installPage} from './install';
 import {initImageUpload, initPhotoNudge} from './photo';
 import {initMatches} from './matches';
 import {initMyRuns} from './my-runs';
+import {initNightChip} from './night-chip';
 import {initPantaRhei} from './panta-rhei';
 import {initPoker, initPokerForm} from './poker';
 import {initProfile} from './profile';
@@ -100,6 +101,7 @@ export const initPage = (): void => {
   initHomeFab();
   initMatches();
   initMyRuns();
+  initNightChip();
   initImageUpload();
   initPantaRhei();
   initPhotoNudge();

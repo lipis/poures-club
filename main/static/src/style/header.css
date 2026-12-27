@@ -200,6 +200,44 @@ html {
   }
 }
 
+/* The special night, for its host and whoever is invited: a pale box, quiet next */
+/* to the countdowns of everybody. A pause sign until it starts, then a play one. */
+.night-chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--oc-gray-3);
+  border-radius: 9px;
+  background: var(--oc-white);
+  color: var(--oc-gray-7);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  &:hover,
+  &:focus {
+    border-color: var(--oc-gray-5);
+    color: var(--oc-gray-9);
+    text-decoration: none;
+  }
+  .bi {
+    display: flex;
+    color: var(--oc-gray-6);
+    font-size: 17px;
+  }
+  &.is-near,
+  &.is-on,
+  &.is-on .bi {
+    color: var(--oc-gray-9);
+  }
+  &.is-last {
+    color: var(--oc-red-8);
+  }
+}
+
 /* Admins: the new sign-ups of the last days. */
 .sign-ups-badge {
   display: flex;
@@ -384,7 +422,7 @@ html {
 /* name steps aside sooner, and next to a badge or a meeting What's new is only */
 /* its spark. */
 @media (max-width: 479px) {
-  .topbar-member:has(.whats-new-chip, .install-chip, .count-chip) .topbar-brand-name {
+  .topbar-member:has(.whats-new-chip, .install-chip, .count-chip, .night-chip) .topbar-brand-name {
     display: none;
   }
   .topbar-actions:has(.push-bell:not([hidden])):has(.sign-ups-badge, .meeting-sign) .whats-new-text {
@@ -393,8 +431,32 @@ html {
 }
 
 /* A countdown takes the words of the chips next to it, so that the menu fits. */
-.topbar-actions:has(.count-chip) :is(.whats-new-text, .install-chip-text) {
+.topbar-actions:has(.count-chip, .night-chip) :is(.whats-new-text, .install-chip-text) {
   display: none;
+}
+
+/* For its few days the special night comes first. Up to a small laptop the other */
+/* countdowns wait for it to end, and so does the app, which is in the menu too; */
+/* on a bigger screen they are only their number. */
+@media (max-width: 1749px) {
+  .topbar-actions:has(.night-chip) {
+    .count-chip-short {
+      display: inline;
+    }
+    .count-chip-long {
+      display: none;
+    }
+  }
+}
+@media (max-width: 1199px) {
+  .topbar-actions:has(.night-chip) :is(.count-chip, .install-chip) {
+    display: none;
+  }
+}
+@media (max-width: 1099px) {
+  .topbar-actions:has(.night-chip):has(.push-bell:not([hidden])):has(.sign-ups-badge, .meeting-sign) .whats-new-chip {
+    display: none;
+  }
 }
 
 @media (--tablet-up) and (--tablet-down) {
@@ -749,7 +811,8 @@ html {
   .sign-ups-badge .bi {
     display: none;
   }
-  .count-chip {
+  .count-chip,
+  .night-chip {
     gap: 4px;
     padding: 0 7px;
     font-size: 13px;

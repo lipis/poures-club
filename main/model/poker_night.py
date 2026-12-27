@@ -26,11 +26,28 @@ class PokerNight(model.Base):
   starts_at = ndb.DateTimeProperty(required=True)  # UTC
   place = ndb.StringProperty(default='')
   # Invitation only: {member id: 'asked' or 'no'}; who said yes is among the
-  # players. Nobody else is told, or finds, that the night exists.
+  # players. Nobody else is told, or finds, that the night exists, until it
+  # ends (secret).
   private = ndb.BooleanProperty(default=False)
   invited = ndb.JsonProperty(default={})
-  # A night of its own that comes back every year (poker_store.SPECIALS).
+  # A night of its own that comes back every year (poker_store.SPECIALS). It
+  # starts as a rehearsal of itself (Lipis, 2026-12-27): only its host finds it
+  # and can click through all of it, and nobody hears a thing, until they
+  # switch it to the real night (poker_notify.go_official()).
   special = ndb.StringProperty(default='')
+  official = ndb.DateTimeProperty()  # when they did
+  # What its list has heard so far, {'people': {member id: 'asked', 'in' or
+  # 'no'}, 'facts': {...}}, and when what they haven't leaves for their phones
+  # (poker_notify.py).
+  told = ndb.JsonProperty()
+  news_at = ndb.DateTimeProperty()
+  # What the invited said themselves and its host and the admins haven't heard
+  # yet, {member id: 'in' or 'no'}, and when they do.
+  answers = ndb.JsonProperty()
+  answers_at = ndb.DateTimeProperty()
+  # The ids of whoever said yes, in the order they did: the number on the stamp
+  # of their invitation (poker_notify.number()).
+  accepted = ndb.JsonProperty(default=[])
   blinds = ndb.StringProperty(default=poker.BLINDS[0], choices=poker.BLINDS)
   max_buy_in = ndb.IntegerProperty(default=poker.MAX_BUY_IN)  # euros, per buy-in or top-up
   # The max once LATER hours are played (poker.max_now()); 0: it never moves.
@@ -51,7 +68,8 @@ class PokerNight(model.Base):
   demo = ndb.BooleanProperty(default=False)
   # The table's link (/poker/<id>/?k=<token>, the QR code): whoever has it
   # sees the night and can sit down without being in the club. A demo's
-  # address is its token.
+  # address is its token. An invitation only night has a link of its own
+  # (/invitation/<token>/), which opens only for who is on its list.
   token = ndb.StringProperty(default='')
   # Tournaments: the set-up (poker_tour.default_setup() + 'kind'), the
   # clock, the host's own payouts (cents a place) and a deal ({player id:
@@ -76,6 +94,20 @@ class PokerNight(model.Base):
     """A special night counts as the year before the one it starts in, which
     is its id, whatever its date is moved to."""
     return self.key.id() - 1 if self.special else None
+
+  @property
+  def rehearsal(self):
+    """A special night its host hasn't switched to the real one yet. What is
+    clicked in it never happened, its end neither."""
+    return bool(self.special and not self.official)
+
+  @property
+  def secret(self):
+    """An invitation only night that hasn't ended yet. Once it has, it is a night
+    like any other, also when it is opened again to fix a mistake: `seconds`
+    stays from the first time it closed."""
+    over = self.status == 'closed' or self.seconds is not None
+    return bool(self.private and (self.rehearsal or not over))
 
   @property
   def ref(self):

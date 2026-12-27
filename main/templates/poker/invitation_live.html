@@ -1,0 +1,99 @@
+## What the invitation says and asks (poker/invitation.html, control/poker.py).
+# macro answer(what, label, icon, class, ask='')
+  # if preview
+    <a class="btn btn-lg {{class}}" href="{{url_for('poker_preview', ref=night_db.ref, said='in' if what == 'yes' else 'no')}}"><span class="bi bi-{{icon}}"></span> {{label}}</a>
+  # else
+    <form method="POST" action="{{act_url}}" data-poker-form>
+      {{action_form.csrf_token}}
+      <input type="hidden" name="do" value="{{what}}">
+      <button type="submit" class="btn btn-lg {{class}} {{'btn-confirm' if ask}}" {{('data-message="%s" data-yes="%s"')|safe|format(ask, label) if ask}}><span class="bi bi-{{icon}}"></span> {{label}}</button>
+    </form>
+  # endif
+# endmacro
+# set host_name = host_db.nickname or host_db.name if host_db else ''
+# set no_again = _('Μετά μόνο ο οικοδεσπότης μπορεί να σε ξανακαλέσει.')
+
+# if error
+  <div class="alert alert-danger poker-error" role="alert"><span class="bi bi-exclamation-triangle"></span> {{error}}</div>
+# endif
+
+# if state == 'no'
+  ## Nothing of what it was for: it never happened.
+  <section class="invite-gone">
+    <span class="bi bi-wind" aria-hidden="true"></span>
+    <h1>{{_('Δεν υπήρξε ποτέ πρόσκληση.')}}</h1>
+    <p>{{_('Είπες όχι, χωρίς εξηγήσεις. Ούτε κουβέντα σε κανέναν.')}}</p>
+    <p>{{_('Μόνο ο οικοδεσπότης μπορεί να σε ξανακαλέσει.')}}</p>
+  </section>
+# else
+  <article class="invite-card">
+    <span class="invite-corner" aria-hidden="true">A<span class="bi bi-suit-spade-fill"></span></span>
+    <span class="invite-corner is-last" aria-hidden="true">A<span class="bi bi-suit-heart-fill"></span></span>
+    <img class="invite-cheers" src="/p/img/christmas/champagne.svg" alt="" width="120" height="170">
+    <header class="invite-cover">
+      <p class="invite-club">Poures Poker Club</p>
+      <p class="invite-official">{{_('Επίσημη πρόσκληση')}}</p>
+      # if host_db
+        <div class="invite-host">
+          <img class="invite-face" src="{{host_db.avatar_url_size(384)}}" alt="" width="148" height="148">
+          <img class="invite-hat" src="/p/img/christmas/santa-hat.svg" alt="" width="110" height="80">
+        </div>
+        <p class="invite-from"><small>{{_('Σε καλεί')}}</small> {{host_name}}</p>
+      # endif
+      <h1>{{name}}</h1>
+      <p class="invite-reader">{{_('Προς')}} <b>{{reader}}</b>. {{_('Μόνο με πρόσκληση.')}}</p>
+    </header>
+    <div class="invite-inside">
+      <dl class="invite-facts">
+        <div><dt>{{_('Πότε')}}</dt><dd>{{day}}</dd></div>
+        <div><dt>{{_('Ώρα')}}</dt><dd class="invite-time">{{time}}</dd></div>
+        <div class="invite-place"><dt>{{_('Γιάφκα')}}</dt><dd>{{place or '…'}} <small>{{_('Ξέρεις πού είναι.') if place else place_text}}</small><img src="/p/img/christmas/house.svg" alt="" width="70" height="64"></dd></div>
+        <div><dt>Buy-in</dt><dd>{{_('έως {max} €', max=max_now)}} <small>{{_('έως {max} € μετά από {n} ώρες', max=later_max, n=later_hours) if later_max}}</small></dd></div>
+        <div><dt>Blinds</dt><dd>{{night_db.blinds.replace('/', ' / ')}} €</dd></div>
+      </dl>
+      ## The first rule comes first (Lipis, 2026-12-27).
+      <section class="invite-rules">
+        <h2>{{_('Οι κανόνες')}}</h2>
+        <ol>
+          <li>{{_('Ο πρώτος κανόνας του Fight Club: κανείς δεν μιλάει για το Fight Club.')}}</li>
+          <li>{{_('Δεν το λες σε κανέναν.')}}</li>
+          <li>{{_('Δεν φέρνεις κανέναν.')}}</li>
+          <li>{{_('Λες όχι; Ούτε αυτό το λες.')}}</li>
+          <li>{{_('Ό,τι γίνεται στο Fight Club μένει στο Fight Club.')}}</li>
+        </ol>
+      </section>
+      # if state == 'asked'
+        <div class="invite-answers">
+          {{answer('yes', _('Δέχομαι'), 'hand-thumbs-up-fill', 'invite-yes')}}
+          {{answer('no', _('Αρνούμαι'), 'hand-thumbs-down', 'invite-no', _('Σίγουρα όχι;') ~ ' ' ~ no_again)}}
+          <p>{{_('Το όχι δεν θέλει εξηγήσεις.')}} {{no_again}}</p>
+        </div>
+      # else
+        <div class="invite-answers is-given">
+          # if deaf
+            <a class="btn btn-default" href="{{url_for('profile')}}#push"><span class="bi bi-bell"></span> {{_('Άνοιξε τις ειδοποιήσεις: αν αλλάξει κάτι, από εκεί θα το μάθεις.')}}</a>
+          # endif
+          {{answer('no', _('Τελικά δεν έρχομαι'), 'x-lg', 'btn-link invite-out', _('Σίγουρα όχι;') ~ ' ' ~ no_again)}}
+        </div>
+      # endif
+    </div>
+  </article>
+  # if players
+    <section class="poker-panel invite-coming">
+      <h2>{{_('Ποιοι έρχονται')}} <small>{{players|length}}</small></h2>
+      <ul>
+        # for p in players
+          <li>
+            # if p.user_db
+              <img class="poker-avatar" src="{{p.user_db.avatar_url_size(96)}}" alt="" width="40" height="40" loading="lazy">
+            # else
+              <span class="poker-avatar poker-avatar-guest" aria-hidden="true"><span class="bi bi-person"></span></span>
+            # endif
+            <b>{{p.name}}</b>
+          </li>
+        # endfor
+      </ul>
+    </section>
+  # endif
+# endif
+<span hidden data-poker-step="{{step}}" data-poker-status="{{stage}}" data-poker-made="{{night_db.made}}"></span>

@@ -27,9 +27,11 @@ import i18n
 from i18n import gettext as _
 import model
 import poker
+import poker_notify
 import poker_stats
 import poker_store
 import poker_tour
+import push
 import rule_changes
 import util
 
@@ -59,6 +61,12 @@ ERRORS = {
   'no-undo': 'Αυτό δεν παίρνεται πίσω πια.',
   'has-money': 'Έχει ήδη βάλει λεφτά.',
   'gone': 'Η βραδιά δεν υπάρχει πια.',
+  'said-no': 'Είπες όχι. Μόνο ο οικοδεσπότης μπορεί να σε καλέσει ξανά.',
+  'told-already': 'Το έμαθαν ήδη: δεν γυρίζει σε demo.',
+  'no-start': 'Πρώτα ο οικοδεσπότης πατάει το μεγάλο κουμπί.',
+  'too-early': 'Το μεγάλο κουμπί βγαίνει την ώρα που ξεκινάμε.',
+  'edit-only': 'Αυτό αλλάζει μόνο από τις «Αλλαγές».',
+  'too-few': 'Χρειάζονται τουλάχιστον δύο.',
   poker_tour.LATE: 'Το late registration έκλεισε.',
   poker_tour.NO_REBUYS: 'Στο freezeout δεν έχει rebuy.',
   poker_tour.NOT_YET: 'Ως δύο buy-in ο καθένας πριν ξεκινήσει το ρολόι.',
@@ -96,9 +104,16 @@ def night_url(night_db, **kwargs):
 
 def table_link(night_db):
   """The link for the table (and its QR code)."""
+  if night_db.private:
+    return flask.url_for('poker_invitation', token=night_db.token, _external=True)
   if night_db.demo:
     return flask.url_for('poker_night', ref=night_db.ref, _external=True)
   return flask.url_for('poker_night', ref=night_db.ref, k=night_db.token, _external=True)
+
+
+def shares_invitation(user_db, night_db):
+  """The host alone hands out the link of an invitation only night."""
+  return night_db.secret and poker_store.is_host(user_db, night_db)
 
 
 def money(cents, sign=False):
@@ -185,6 +200,7 @@ def player_view(player, user_dbs):
     'id': player['id'],
     'name': name,
     'guest': not player['user'],
+    'user': player['user'],
     'user_db': user_db,
     'seat': player.get('seat'),
     'table': player.get('table'),
@@ -227,6 +243,7 @@ class NightForm(flask_wtf.FlaskForm):
     [wtforms.validators.DataRequired(), wtforms.validators.NumberRange(min=1, max=poker.MAX_LIMIT)],
     default=poker.MAX_BUY_IN,
   )
+  seats = wtforms.BooleanField('Θέσεις')  # a special night's, dealt with the rest
   # A tournament.
   buy_in = wtforms.IntegerField(
     'Buy-in',
@@ -256,11 +273,13 @@ TOUR_FIELDS = ['buy_in', 'stack', 'minutes', 'levels']
 CASH_FIELDS = ['blinds', 'max_buy_in']
 
 
-def night_form(kind, obj=None):
+def night_form(kind, obj=None, special=False):
   """The set-up form of a kind: a cash game's fields or a tournament's."""
   form = NightForm(obj=obj)
   for name in TOUR_FIELDS if kind == 'cash' else CASH_FIELDS:
     delattr(form, name)
+  if not special:
+    del form.seats
   return form
 
 
@@ -455,7 +474,8 @@ def poker_edit(ref):
   if not poker_store.is_host(user_db, night_db):
     flask.abort(403)
   kind = night_db.kind
-  form = night_form(kind, obj=night_db if flask.request.method == 'GET' else None)
+  obj = night_db if flask.request.method == 'GET' else None
+  form = night_form(kind, obj=obj, special=night_db.special)
   del form.demo
   last, others = poker_store.places(user_db, night_db.user_key, but=night_db.key)
   if flask.request.method == 'GET':
@@ -484,6 +504,8 @@ def poker_edit(ref):
         setattr(db, name, value)
       if kind == 'cash' and form.max_buy_in.data != poker_store.max_now(db):
         poker_store.set_max(db, form.max_buy_in.data)
+      if form.seats and form.seats.data:
+        poker.deal_seats(db.players)
 
     poker_store.change(night_db, edit)
     return flask.redirect(night_url(night_db))
@@ -497,6 +519,7 @@ def poker_edit(ref):
     kind=kind,
     kinds=poker.KINDS,
     night_db=night_db,
+    dealt=any(player.get('seat') for player in night_db.players),
     demo_db=None,
     length=form_length(form, kind, night_db.setup),
     breaks=form_breaks(form, kind, night_db.setup),
@@ -512,6 +535,11 @@ def poker_edit(ref):
   )
 
 
+def may_delete(night_db):
+  """From its own page a night with money in it stays, unless none of it is real."""
+  return night_db.demo or night_db.rehearsal or not poker.live(night_db.actions)
+
+
 @app.route('/poker/<ref>/delete/', methods=['POST'])
 @auth.login_required
 def poker_delete(ref):
@@ -522,7 +550,7 @@ def poker_delete(ref):
     flask.abort(400)
   if not poker_store.is_host(user_db, night_db):
     flask.abort(403)
-  if poker.live(night_db.actions) and not night_db.demo:
+  if not may_delete(night_db):
     flask.flash(_(ERRORS['has-money']), category='danger')
     return flask.redirect(night_url(night_db))
   deleted_db = poker_store.delete(night_db, user_db)
@@ -545,6 +573,8 @@ def poker_restore(deleted_id):
     return flask.redirect(flask.url_for('club_poker'))
   if not user_db.admin and deleted_db.user_key != user_db.key:
     flask.abort(403)
+  if not poker_store.admins_see(user_db, deleted_db.night):
+    flask.abort(404)
   if not poker_store.restore(deleted_db):
     flask.flash(_('Δεν γύρισε: υπάρχει ήδη νεότερη.'), category='danger')
     return flask.redirect(flask.url_for('club_poker'))
@@ -585,8 +615,10 @@ def step_of(night_db, now):
   if night_db.status == 'closed':
     return step
   if not night_db.tournament:
-    # The later max comes on without a tap.
-    return step + ('m' if poker_store.max_now(night_db, now) != night_db.max_buy_in else '')
+    # The later max comes on without a tap, and so do the checks and the big
+    # start button of a special night.
+    step += 'm' if poker_store.max_now(night_db, now) != night_db.max_buy_in else ''
+    return step + poker_notify.ready(night_db, now)
   clock = poker_tour.normalize(night_db.clock, night_db.setup, now)
   return '%s-%d%s' % (step, clock['level'], 'b' if clock['break'] else '')
 
@@ -612,6 +644,54 @@ def can_leave(night_db, player_id, own):
   if night_db.tournament:
     return poker_tour.can_leave(night_db.players, night_db.actions, night_db.clock, player_id, own)
   return poker.can_leave(night_db.players, night_db.actions, player_id)
+
+
+def start_check(night_db, rows):
+  """What the host looks over before the big button: where and when, who is
+  coming, who hasn't said, and who won't hear it."""
+  local = poker_store.to_local(night_db.starts_at)
+  user_dbs = poker_store.user_dbs(night_db)
+  return {
+    'time': local.strftime('%H:%M'),
+    'day': '%s %d' % (i18n.format_date(local.date(), 'weekday'), local.year),
+    'place': poker_store.place_name(night_db),
+    'coming': [player_view(player, user_dbs)['name'] for player in night_db.players],
+    'silent': [row['name'] for row in rows if row['state'] == 'asked'],
+    'deaf': [row['name'] for row in rows if row['state'] == 'in' and row['deaf']],
+  }
+
+
+def host_context(night_db):
+  """What the host of an invitation only night has on top: the list, what its
+  people haven't heard yet and when they will, and who has no device to hear
+  it on."""
+  news = poker_notify.waiting(night_db)
+  rows = poker_store.invited_rows(night_db, off=news.get('out', ()))
+  on_keys = push.on_keys() if rows else ()
+  for row in rows:
+    row['name'] = row['user'].nickname or row['user'].name
+    row['deaf'] = row['user'].key not in on_keys
+  names = dict((str(row['user'].key.id()), row['name']) for row in rows)
+  # Whoever said yes is at the table, not on the list (Lipis, 2026-12-27).
+  left = [row for row in rows if row['state'] != 'in']
+  lines = []
+  for what in ('invited', 'changed', 'out'):
+    if what in news:
+      before = (night_db.told or {}).get('facts')
+      title, body = poker_notify.text(what, night_db, news[what], before)
+      people = [names[key] for key in news[what] if key in names] if what != 'changed' else None
+      lines.append({'what': what, 'title': title, 'body': body, 'people': people})
+  return {
+    'invited': left,
+    'deaf': [row['user'].key.id() for row in rows if row['state'] == 'in' and row['deaf']],
+    'news': lines,
+    'news_at': poker_store.to_local(night_db.news_at or datetime.utcnow()),
+    'can_go_back': poker_notify.can_go_back(night_db),
+    'script': poker_notify.script(night_db, next(iter(names.items()), ('', '…')))
+    if night_db.rehearsal
+    else None,
+    'start_check': start_check(night_db, rows),
+  }
 
 
 def live_context(night_db, user_db, error=None):
@@ -699,17 +779,18 @@ def live_context(night_db, user_db, error=None):
     'members': poker_store.invitable(night_db) if host and open_night else [],
     'add_guest': open_night
     and (host or (not night_db.private and poker_store.at_table(user_db, night_db))),
-    'invited': poker_store.invited_rows(night_db) if night_db.private and host else [],
-    'my_invite': (night_db.invited or {}).get(str(user_db.key.id()))
-    if night_db.private and user_db
-    else None,
+    'invite_link': table_link(night_db) if shares_invitation(user_db, night_db) else None,
+    'invitation': _(poker_store.INVITATION),
     'add_self': open_night and not user_db and not my_player,
     'can_close': host and open_night and poker.can_close(night_db.actions),
     'can_reopen': not open_night and poker_store.can_reopen(user_db, night_db),
     'forgotten_hours': poker.FORGOTTEN,
     'timer': night_timer(night_db, now),
     'seconds': None if open_night else poker_stats.seconds(night_db),
-    'can_delete': host and (night_db.demo or not poker.live(night_db.actions)),
+    'can_delete': host and may_delete(night_db),
+    'waits_start': poker_store.waits_start(night_db),
+    'ready': poker_notify.ready(night_db, now),
+    'place_open': bool(poker_store.place_by(night_db)),
     'max_now': max_now,
     'later_max': night_db.later_max if (night_db.later_max or 0) > max_now else 0,
     'later_hours': poker.LATER,
@@ -726,6 +807,8 @@ def live_context(night_db, user_db, error=None):
       black=night_db.tournament,
     ),
     'kind_name': KIND_LABELS[night_db.kind],
+    # When this changes, so does the page around the live part (poker.ts).
+    'stage': night_db.status + (' rehearsal' if night_db.rehearsal else ''),
     'live_url': flask.url_for('poker_live', ref=night_db.ref),
     # A tap says which demo it was meant for: the next one has the same address.
     'act_url': flask.url_for(
@@ -734,7 +817,90 @@ def live_context(night_db, user_db, error=None):
   }
   if night_db.tournament:
     context.update(tour_context(night_db, context, now))
+  if night_db.private and host:
+    context.update(host_context(night_db))
   return context
+
+
+###############################################################################
+# The invitation to an invitation only night
+###############################################################################
+def reads_invitation(user_db, night_db):
+  """'asked', 'in' or 'no' for whoever gets the invitation instead of the night's
+  own page: everyone on its list but its host, until they say yes, and from
+  then until the host starts it. After a no there is only that. '' for the rest,
+  and for everybody once the night is over."""
+  if not night_db.secret or not user_db or night_db.user_key == user_db.key:
+    return ''
+  if poker_store.at_table(user_db, night_db):
+    return 'in' if poker_store.waits_start(night_db) else ''
+  return (night_db.invited or {}).get(str(user_db.key.id()), '')
+
+
+def invitation_context(night_db, user_db, state, error=None):
+  """What the invitation says. Nothing about who else is asked, until they say
+  yes, and nothing about the night either after a no."""
+  now = datetime.utcnow()
+  local = poker_store.to_local(night_db.starts_at)
+  max_now = poker_store.max_now(night_db, now)
+  coming, user_dbs = [], {}
+  if state == 'in':
+    coming, user_dbs = night_db.players, poker_store.user_dbs(night_db)
+  return {
+    'night_db': night_db,
+    'state': state,
+    'host_db': night_db.user_key.get(),
+    'reader': user_db.nickname or user_db.name,
+    'name': poker_store.name_text(night_db) or _('Βραδιά πόκερ'),
+    'day': '%s %d' % (i18n.format_date(local.date(), 'weekday'), local.year),
+    'time': local.strftime('%H:%M'),
+    'place': poker_store.place_name(night_db),
+    'place_text': poker_store.place_text(night_db),
+    'max_now': max_now,
+    'later_max': night_db.later_max if (night_db.later_max or 0) > max_now else 0,
+    'later_hours': poker.LATER,
+    'players': [player_view(player, user_dbs) for player in coming],
+    'number': poker_notify.number(night_db, user_db.key.id()),
+    'deaf': state == 'in' and not push.has_devices(user_db),
+    'error': _(ERRORS[error]) if error in ERRORS else None,
+    'action_form': NightActionForm(),
+    'step': step_of(night_db, now),
+    'stage': state,  # an answer changes the whole page, the start only for those in
+    'live_url': flask.url_for('poker_live', ref=night_db.ref),
+    'act_url': flask.url_for('poker_act', ref=night_db.ref),
+  }
+
+
+def live_part(night_db, user_db, error=None):
+  """The part of the page that every phone asks for again, as this visitor sees
+  it."""
+  state = reads_invitation(user_db, night_db)
+  if state:
+    context = invitation_context(night_db, user_db, state, error)
+    return flask.render_template('poker/invitation_live.html', **context)
+  return flask.render_template('poker/night_live.html', **live_context(night_db, user_db, error))
+
+
+def invitation_page(night_db, user_db, state, preview=False):
+  return flask.render_template(
+    'poker/invitation.html',
+    html_class='poker-invite-page',
+    title=_('Πρόσκληση'),
+    preview=preview,
+    **invitation_context(night_db, user_db, state),
+  )
+
+
+@app.route('/poker/<ref>/invitation/')
+def poker_preview(ref):
+  """The host sees what the people on the list see, and what comes after a yes
+  or a no (?said=). Only to look: nothing is saved."""
+  night_db = get_night(ref)
+  user_db = me_db()
+  if not shares_invitation(user_db, night_db):
+    flask.abort(404)
+  said = flask.request.args.get('said')
+  return invitation_page(night_db, user_db, said if said in ('in', 'no') else 'asked', preview=True)
 
 
 def game_story(night_db, players):
@@ -849,6 +1015,24 @@ def tour_context(night_db, context, now):
   }
 
 
+@app.route('/invitation/<token>/')
+def poker_invitation(token):
+  """The link of an invitation only night. It opens for whoever is on the list,
+  once we know who they are; for everyone else there is nothing here. Neither
+  the address nor the sign-in page on the way says what it is about."""
+  night_db = poker_store.by_invitation(token)
+  if not night_db:
+    flask.abort(404)
+  user_db = me_db()
+  if night_db.secret and not user_db:
+    return flask.redirect(flask.url_for('signin', next=flask.request.path))
+  if poker_store.listed(user_db, night_db):
+    poker_store.remember(night_db)  # they may be here before their phone tells them
+  if not poker_store.knows(user_db, night_db):
+    flask.abort(404)
+  return flask.redirect(night_url(night_db))
+
+
 @app.route('/poker/<ref>/')
 def poker_night(ref):
   night_db = get_night(ref)
@@ -862,6 +1046,9 @@ def poker_night(ref):
     if not user_db:
       return flask.redirect(flask.url_for('signin', next=flask.request.path))
     flask.abort(403)
+  state = reads_invitation(user_db, night_db)
+  if state:
+    return invitation_page(night_db, user_db, state)
   host_db = night_db.user_key.get() if night_db.user_key else None
   context = live_context(night_db, user_db)
   shows_place = poker_store.sees_place(user_db, night_db)
@@ -872,9 +1059,10 @@ def poker_night(ref):
       context['host'] or poker_store.at_table(user_db, night_db) or poker_store.is_member(user_db)
     )
   )
+  shows_link = shows_link or shares_invitation(user_db, night_db)
   # The admin links a guest who made an account later (plan point 10).
   link_guests = link_members = None
-  if user_db and user_db.admin and not night_db.demo:
+  if user_db and user_db.admin and not night_db.demo and poker_store.admins_see(user_db, night_db):
     link_guests = [p for p in night_db.players if not p['user']]
     if link_guests:
       taken = set(p['user'] for p in night_db.players if p['user'])
@@ -892,7 +1080,6 @@ def poker_night(ref):
     when=poker_store.when_text(night_db),
     name=poker_store.name_text(night_db),
     place=poker_store.place_text(night_db) if shows_place else '',
-    place_open=bool(poker_store.place_by(night_db)),
     starts_local=poker_store.to_local(night_db.starts_at),
     table_link=table_link(night_db) if shows_link else None,
     shows_rules=rule_changes.can_join(user_db) or poker_store.reads_rules(user_db, night_db),
@@ -911,15 +1098,76 @@ def poker_live(ref):
   big = flask.request.args.get('view') == 'clock' and night_db.tournament
   if step == step_of(night_db, datetime.utcnow()):
     response = flask.make_response('', 204)
-  else:
+  elif big:
     response = flask.make_response(
-      flask.render_template(
-        'poker/clock_live.html' if big else 'poker/night_live.html',
-        **live_context(night_db, user_db),
-      )
+      flask.render_template('poker/clock_live.html', **live_context(night_db, user_db))
     )
+  else:
+    response = flask.make_response(live_part(night_db, user_db))
   response.headers['Cache-Control'] = 'no-store'
   return response
+
+
+def header_night():
+  """The special night, for the header of its host and of whoever is invited: from
+  their invitation until it ends, a sign and the time (bit/night_chip.html). None
+  for everybody else, after a no, and on the night's own pages, which say it all
+  (Lipis, 2026-12-27). Never breaks a page."""
+  try:
+    user_db = me_db()
+    night_db = poker_store.special_night() if user_db else None
+    if not night_db or not night_db.secret or poker_store.said_no(user_db, night_db):
+      return None
+    if not poker_store.on_list(user_db, night_db):
+      return None
+    pages = (night_url(night_db), flask.url_for('poker_night', ref=night_db.key.id()))
+    if flask.request.path.startswith(pages):
+      return None
+    now = datetime.utcnow()
+    is_on = night_db.status == 'live'
+    timer = night_timer(night_db, now) if is_on else None
+    return {
+      'url': night_url(night_db),
+      'on': is_on,
+      'at': int(night_db.starts_at.replace(tzinfo=UTC).timestamp()),
+      'since': timer['since'] if timer and timer['running'] else None,
+      'text': chip_text(night_db, timer, now),
+    }
+  except Exception:
+    app.logger.exception('poker.header failed')
+    return None
+
+
+def chip_text(night_db, timer, now):
+  """The time in that box: what is left, with the seconds in the last hour, or
+  how long the night has been on. site/night-chip.ts goes on from there."""
+  if night_db.status == 'live':
+    return chip_length(timer['seconds']) if timer else _('Τώρα')
+  left = max(0, int((night_db.starts_at - now).total_seconds()))
+  return chip_length(left) if left >= 3600 else '%02d:%02d' % divmod(left, 60)
+
+
+def chip_length(seconds):
+  days, minutes = seconds // 86400, seconds // 60
+  if days:
+    return _('{n} μέρες', n=days) if days > 1 else _('1 μέρα')
+  hours, minutes = divmod(minutes, 60)
+  return _('{h}ω {m}λ', h=hours, m=minutes) if hours else _('{m}λ', m=minutes)
+
+
+@app.route('/poker/header/')
+def poker_header():
+  """That box alone, for a page that stays open; 204 once there is none."""
+  night = header_night()
+  if night:
+    response = flask.make_response(flask.render_template('bit/night_chip.html', night=night))
+  else:
+    response = flask.make_response('', 204)
+  response.headers['Cache-Control'] = 'no-store'
+  return response
+
+
+app.jinja_env.globals['header_night'] = header_night
 
 
 @app.route('/poker/<ref>/clock/')
@@ -952,7 +1200,7 @@ def poker_link(ref):
   the night to it (plan point 10). Their places, money and the Elo follow."""
   night_db = get_night(ref)
   user_db = auth.current_user_db()
-  if not user_db.admin or night_db.demo:
+  if not user_db.admin or night_db.demo or not poker_store.admins_see(user_db, night_db):
     flask.abort(403)
   if not NightActionForm().validate_on_submit():
     flask.abort(400)
@@ -980,6 +1228,30 @@ def poker_link(ref):
   return flask.redirect(night_url(night_db))
 
 
+HOLE = 9  # squares across the middle of an invitation's code, for its glasses
+
+
+def invitation_qr(link):
+  """An invitation's code as a picture of its own, with lights and champagne. A
+  quarter of a code can be missing (error='q'), so its middle holds two glasses;
+  its three eyes are drawn by the picture."""
+  import segno
+
+  rows = [list(row) for row in segno.make(link, error='q', micro=False).matrix]
+  size = len(rows)
+  middle = range((size - HOLE) // 2, (size + HOLE) // 2)
+  ends = (range(7), range(size - 7, size))
+
+  def drawn(x, y):
+    eye = (y in ends[0] and (x in ends[0] or x in ends[1])) or (y in ends[1] and x in ends[0])
+    return rows[y][x] and not eye and not (x in middle and y in middle)
+
+  squares = ''.join(
+    'M%d %dh1v1h-1z' % (x, y) for y in range(size) for x in range(size) if drawn(x, y)
+  )
+  return flask.render_template('poker/invitation_qr.svg', size=size, squares=squares)
+
+
 @app.route('/poker/<ref>/qr.svg')
 def poker_qr(ref):
   """The table's link as a QR code, for whoever may hand it out."""
@@ -987,13 +1259,19 @@ def poker_qr(ref):
 
   night_db = get_night(ref)
   user_db = me_db()
-  if night_db.status == 'closed' or night_db.private or not poker_store.can_view(user_db, night_db):
+  if night_db.status == 'closed' or not poker_store.can_view(user_db, night_db):
     flask.abort(404)
-  out = io.BytesIO()
-  segno.make(table_link(night_db), error='m').save(
-    out, kind='svg', scale=8, border=2, dark='#212529', light='#ffffff', xmldecl=False
-  )
-  response = flask.make_response(out.getvalue())
+  if night_db.private and not shares_invitation(user_db, night_db):
+    flask.abort(404)
+  if night_db.private:
+    picture = invitation_qr(table_link(night_db))
+  else:
+    out = io.BytesIO()
+    segno.make(table_link(night_db), error='m').save(
+      out, kind='svg', scale=8, border=2, dark='#212529', light='#ffffff', xmldecl=False
+    )
+    picture = out.getvalue()
+  response = flask.make_response(picture)
   response.headers['Content-Type'] = 'image/svg+xml'
   response.headers['Cache-Control'] = 'private, max-age=3600'
   return response
@@ -1039,9 +1317,7 @@ def poker_act(ref):
 
   if flask.request.headers.get('X-Poker'):
     night_db = poker_store.by_ref(ref) or night_db
-    response = flask.make_response(
-      flask.render_template('poker/night_live.html', **live_context(night_db, user_db, error))
-    )
+    response = flask.make_response(live_part(night_db, user_db, error))
     response.headers['Cache-Control'] = 'no-store'
     return response
   if error:
@@ -1081,11 +1357,27 @@ def tap(night_db, user_db, what, form, host, now):
       return 'not-host'
     if night_db.status == 'closed':
       return poker.CLOSED
-    return poker_store.answer(night_db, member_id, 'in' if what == 'yes' else what, now)
+    said = 'in' if what == 'yes' else what
+    return poker_store.answer(night_db, member_id, said, now, by_host=host)
+
+  if what in ('official', 'rehearsal', 'over', 'begin'):
+    # A special night: its host's switch between the rehearsal and the real one,
+    # the rehearsal from its beginning, and the big start button.
+    if not host or not night_db.special:
+      return 'not-host'
+    if what == 'official':
+      return poker_notify.go_official(night_db, now)
+    if what == 'rehearsal':
+      return poker_notify.go_back(night_db)
+    if what == 'over':
+      return poker_notify.start_over(night_db)
+    return poker_notify.start(night_db, now)
 
   if what == 'in':
     if not poker_store.can_sit(user_db, night_db):
       return 'not-yours'
+    if str(user_db.key.id()) in (night_db.invited or {}):
+      return poker_store.answer(night_db, user_db.key.id(), 'in', now, by_host=host)
 
     def sit(db):
       poker.add_member(db.players, user_db.key.id(), now)
@@ -1104,7 +1396,7 @@ def tap(night_db, user_db, what, form, host, now):
         return poker.CLOSED
       if not member_db or not member_db.active:
         return poker.NO_PLAYER
-      return poker_store.invite(night_db, member_id, user_db)
+      return poker_store.invite(night_db, member_id)
     if member_id:
       return seat_member(night_db, member_id, host, now)
     name = poker.guest_name(form.get('name'))
@@ -1154,8 +1446,11 @@ def tap(night_db, user_db, what, form, host, now):
       if not can_leave(db, player['id'], player['id'] == me):
         return 'game-on'
       db.players = poker.remove(db.players, player['id'])
-      if str(player['user']) in (db.invited or {}):
-        db.invited = dict(db.invited, **{str(player['user']): 'no'})
+      key = str(player['user'])
+      if key in (db.invited or {}):
+        db.invited = dict(db.invited, **{key: 'no'})
+        if not host:
+          poker_store.answered(db, key, 'no')
 
     return poker_store.change(night_db, stand_up)[1]
 
@@ -1170,6 +1465,8 @@ def tap(night_db, user_db, what, form, host, now):
     by = me or player['id']
 
     def money_tap(db):
+      if poker_store.waits_start(db):
+        return 'no-start'
       if poker.tapped(db.actions, player['id'], form.get('seen')):
         return poker.TAPPED
       if what == 'buy':
@@ -1197,6 +1494,9 @@ def tap(night_db, user_db, what, form, host, now):
 
   if not host:
     return 'not-host'
+
+  if what in ('seats', 'max') and night_db.special:
+    return 'edit-only'
 
   if what == 'seats':
 
@@ -1394,9 +1694,10 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
 
 
 ###############################################################################
-# Admin > Poker: every night there is, whatever the Poker page shows. Only its
-# date and place change here, or it goes altogether: "if it happened, it
-# happened", so nothing here touches the game (Lipis, 2026-12-24)
+# Admin > Poker: every night there is, whatever the Poker page shows, but for
+# the invitation only ones of others until they end. Only its date and place
+# change here, or it goes altogether: "if it happened, it happened", so nothing
+# here touches the game (Lipis, 2026-12-24)
 ###############################################################################
 def admin_state(night_db, now):
   """(what the admin list says of a night, the colour of its pill)."""
@@ -1418,7 +1719,7 @@ def day_time(value, now):
 
 def admin_name(night_db):
   name = poker_store.name_text(night_db) or KIND_LABELS[night_db.kind]
-  return 'Demo: ' + name if night_db.demo else name
+  return 'Demo: ' + name if night_db.demo or night_db.rehearsal else name
 
 
 def admin_title(night_db):
@@ -1452,7 +1753,8 @@ def admin_who(user_db):
 @auth.admin_required
 def admin_poker():
   now = datetime.utcnow()
-  night_dbs, deleted_dbs = poker_store.every_night(), poker_store.deleted(now)
+  me = auth.current_user_db()
+  night_dbs, deleted_dbs = poker_store.every_night(me), poker_store.deleted(me, now)
   keys = [db.user_key for db in night_dbs + deleted_dbs + [db.night for db in deleted_dbs]]
   keys = [key for key in set(keys) if key]
   people = dict(zip(keys, ndb.get_multi(keys)))
@@ -1494,7 +1796,7 @@ class NightBasicsForm(flask_wtf.FlaskForm):
 @auth.admin_required
 def admin_poker_edit(night_id):
   night_db = model.PokerNight.get_by_id(night_id)
-  if not night_db:
+  if not night_db or not poker_store.admins_see(auth.current_user_db(), night_db):
     flask.abort(404)
   now_local = poker_store.to_local(night_db.starts_at).replace(tzinfo=None)
   place = poker_store.place_name(night_db)
@@ -1531,8 +1833,11 @@ def admin_poker_delete(night_id):
   come back, so an Undo is a tap less (Lipis, 2026-12-24)."""
   if not NightActionForm().validate_on_submit():
     flask.abort(400)
+  me = auth.current_user_db()
   night_db = model.PokerNight.get_by_id(night_id)
-  deleted_db = poker_store.delete(night_db, auth.current_user_db()) if night_db else None
+  if night_db and not poker_store.admins_see(me, night_db):
+    flask.abort(404)
+  deleted_db = poker_store.delete(night_db, me) if night_db else None
   if deleted_db:
     undo_url = flask.url_for('admin_poker_restore', deleted_id=deleted_db.key.id())
     util.flash_undo('%s is deleted.' % admin_title(deleted_db.night), 'Undo', undo_url)
@@ -1545,6 +1850,8 @@ def admin_poker_restore(deleted_id):
   if not NightActionForm().validate_on_submit():
     flask.abort(400)
   deleted_db = model.DeletedNight.get_by_id(deleted_id)
+  if deleted_db and not poker_store.admins_see(auth.current_user_db(), deleted_db.night):
+    flask.abort(404)
   if deleted_db and poker_store.restore(deleted_db):
     flask.flash('%s is back.' % admin_title(deleted_db.night), category='success')
   elif deleted_db:

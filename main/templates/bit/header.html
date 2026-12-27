@@ -78,6 +78,10 @@
     </nav>
 
     <div class="topbar-actions">
+      # set night = header_night()
+      # if night
+        # include 'bit/night_chip.html'
+      # endif
       ## The Agents' coming meeting, once somebody asked for it: only its members get the sign.
       ## The rain of its icon falls until they say "I'm in"; then it is still, with a green mark.
       # set coming = header_meeting()
@@ -192,7 +196,8 @@
           <span class="bi bi-box-arrow-right" title="{{_('Έξοδος')}}" aria-label="{{_('Έξοδος')}}"></span>
         </a>
       # else
-        <a class="topbar-signin {{'active' if 'auth' in page}}" href="{{url_for('signin_google' if config.CONFIG_DB.has_google else 'signin_gae')}}?remember=true"><span class="bi bi-box-arrow-in-right"></span> {{_('Είσοδος')}}</a>
+        ## On the sign-in page it goes where the page's own button does.
+        <a class="topbar-signin {{'active' if 'auth' in page}}" href="{{url_for('signin_google' if config.CONFIG_DB.has_google else 'signin_gae', remember='true', next=next_url if page == 'auth' and next_url else none)}}"><span class="bi bi-box-arrow-in-right"></span> {{_('Είσοδος')}}</a>
       # endif
     </div>
   </div>

@@ -107,7 +107,7 @@ def whats_on(user_db, key):
       return (_('Κανένα Meeting ακόμα'), '')
     return (meeting_db.topic or 'Meeting', poker_store.local_text(meetings.to_local(start)))
   if key == clubs.POKER:
-    night_db = next((n for n in poker_store.upcoming() if poker_store.knows(user_db, n)), None)
+    night_db = next(iter(poker_store.upcoming_for(user_db)), None)
     if not night_db:
       return (_('Καμία βραδιά ακόμα'), '')
     if night_db.status == 'live':
