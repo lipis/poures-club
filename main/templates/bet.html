@@ -84,7 +84,7 @@
               <a class="btn btn-default btn-lg" href="{{url_for('bet_change', bet_id=shown.db.key.id())}}">{{_('Αντιπρόταση')}}</a>
               <form method="POST" action="{{url_for('bet_chicken', bet_id=shown.db.key.id())}}">
                 {{csrf()}}
-                <button type="submit" class="btn btn-default btn-lg">🐔 {{_('Κότα')}}</button>
+                <button type="submit" class="btn btn-default btn-lg btn-confirm" data-message="{{_('Σίγουρα; Θα το βλέπουν όλοι για μια εβδομάδα.')}}" data-yes="🐔 {{_('Κότα')}}">🐔 {{_('Κότα')}}</button>
               </form>
             </div>
           # elif to_do == 'set'
@@ -155,10 +155,11 @@
       <a href="{{url_for('bets_page')}}">{{_('Όλα τα στοιχήματα')}}</a>
     </p>
     # if can_delete
-      ## An admin, or whoever takes an offer of theirs back. Nobody is told.
+      ## An admin, or whoever takes an offer of theirs back. Nobody is told. An offer can
+      ## be made again, so only what the two agreed on asks first.
       <form class="bet-delete" method="POST" action="{{url_for('bet_delete', bet_id=shown.db.key.id())}}">
         {{csrf()}}
-        <button type="submit" class="btn btn-link btn-sm"><span class="bi bi-trash3"></span> {{_('Σβήσ’ το')}}</button>
+        <button type="submit" class="btn btn-link btn-sm {{'btn-confirm' if stage in ('agreed', 'on', 'over')}}" data-message="{{_('Να σβηστεί το στοίχημα;')}}" data-yes="{{_('Σβήσ’ το')}}"><span class="bi bi-trash3"></span> {{_('Σβήσ’ το')}}</button>
       </form>
     # endif
   </div>

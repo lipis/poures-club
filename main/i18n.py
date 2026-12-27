@@ -2929,6 +2929,8 @@ EN = {
   'Οι τιμές είναι από το μενού του για το σπίτι, Δεκέμβριος 2026.': 'The prices are from its delivery menu, December 2026.',
   'Οι τιμές είναι από το μενού του, Δεκέμβριος 2026.': 'The prices are from its own menu, December 2026.',
   'Σβήσ’ το': 'Delete it',
+  'Να σβηστεί το στοίχημα;': 'Delete the bet?',
+  'Σίγουρα; Θα το βλέπουν όλοι για μια εβδομάδα.': 'Sure? Everybody will see it for a week.',
   'Ανοίγει με ένα πάτημα, σε πλήρη οθόνη, και σου στέλνει ειδοποιήσεις για στοιχήματα και αγώνες.': 'Opens in one tap, full screen, and sends you notifications for bets and matches.',
   'Απαντάει: {name}': '{name} has to answer',
   'Συμφώνησαν': 'Agreed',

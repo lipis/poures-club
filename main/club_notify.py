@@ -1,7 +1,8 @@
 """What the club tells its members on their phones (push.py): a match was
-logged with you in it, the ranking every two weeks, bets and a new captain. Slams have their own (slam_notify.py). Never by email (Lipis,
-2026-12-23: "people don't read emails anymore"): whoever has no device on
-finds it all on the site.
+logged with you in it, the ranking every two weeks, bets and a new captain.
+Slams have their own (slam_notify.py). Never by email (Lipis, 2026-12-23:
+"people don't read emails anymore"): whoever has no device on finds it all on
+the site.
 
 Everything here runs in deferred tasks, outside a Flask request."""
 
