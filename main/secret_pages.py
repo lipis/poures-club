@@ -15,9 +15,9 @@ A page starts closed: only the one it is about and the one who made it see it, t
 other admins neither. Whoever it is about opens it to all who have the address with
 one tap on Share, and can close it again (model/secret_page.py).
 
-A new page needs its line in PAGES, its routes under /@<key>/, a line in own_pages.py
-and secret.bar() on top of its template (macro/secret.html). Never write its words in
-the repository."""
+A new page needs its line in PAGES, its routes under /@<key>/, a line in own_pages.py,
+its name in control/hidden_page.py and secret.bar() on top of its template
+(macro/secret.html). Never write its words in the repository."""
 
 import hashlib
 import hmac

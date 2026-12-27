@@ -5,8 +5,8 @@ photo (Lipis, 2026-12-26). The admins see it there too, if they may open the pag
 somebody with two can tell them apart.
 
 This is only the way in: who may open the page itself is up to the page, and most of
-them have a secret address (secret_pages.py). A new one needs its line here, and one in
-hidden_pages() in control/admin.py."""
+them have a secret address (secret_pages.py). A new one needs its line here, and its name
+in control/hidden_page.py, for the list in the admin."""
 
 import bet
 import champ
