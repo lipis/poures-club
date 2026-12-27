@@ -3215,7 +3215,7 @@ class AppTest(unittest.TestCase):
     owners = {name: self.make_user(name, admin=True) for name in own_pages.PAGES}
     for username, own in ((name, own) for name, some in own_pages.PAGES.items() for own in some):
       with self.app.test_request_context():
-        page, picture = flask.url_for(own.page), flask.url_for(own.picture)
+        page = flask.url_for(own)
       for user_db in (None, self.alice, self.admin, *owners.values()):
         self.client.get('/signout/')
         if user_db:
@@ -3223,7 +3223,6 @@ class AppTest(unittest.TestCase):
         html = self.client.get('/%s/' % username).get_data(as_text=True)
         seen = self.assertIn if user_db == owners[username] else self.assertNotIn
         seen('class="own-page" href="%s"' % page, html)
-        seen('src="%s"' % picture, html)
     # Whoever has no page yet sees nothing about it.
     self.login(self.alice)
     self.assertNotIn('own-page', self.client.get('/alice/').get_data(as_text=True))
