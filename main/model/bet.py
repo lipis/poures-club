@@ -10,8 +10,11 @@ class Bet(model.Base):
   challenger_key = ndb.KeyProperty(kind=model.User, required=True)
   challenged_key = ndb.KeyProperty(kind=model.User, required=True)
   # open: turn_key has to answer it. agreed: it waits for whoever sets the bets. on: the
-  # sets count. chicken: turn_key didn't dare.
-  status = ndb.StringProperty(default='open', choices=['open', 'agreed', 'on', 'chicken'])
+  # sets count. chicken: turn_key didn't dare. retired: turn_key left the ranking while it
+  # was on. The last two happened when it was answered.
+  status = ndb.StringProperty(
+    default='open', choices=['open', 'agreed', 'on', 'chicken', 'retired']
+  )
   turn_key = ndb.KeyProperty(kind=model.User, required=True)
   # Of the challenger and of the challenged: how many more sets each has to win and,
   # once it is on, how many against the other in all.
@@ -30,15 +33,18 @@ class Bet(model.Base):
 
 
 class BetDinner(ndb.Model):
-  """The dinner of a bet: when it is, who else comes, and its picture, the last thing of a
-  bet. One for each: the id is the ref of the bet (bets.py). The picture itself is a
-  BetImage, so listing them doesn't load it."""
+  """The dinner of a bet: when it is, who else comes, what they order, the bill, and its
+  picture, the last thing of a bet. One for each: the id is the ref of the bet (bets.py).
+  The picture itself is a BetImage, so listing them doesn't load it."""
 
   at = ndb.DateTimeProperty(indexed=False)
   told = ndb.BooleanProperty(default=False, indexed=False)  # every member has heard of it
   # {the id of a member who wants to come, or x1, x2 and so on for whoever is not on the
   # site: bets.ASKED, and then the YES or NO of the two}
   guests = ndb.JsonProperty(default={})
+  changes = ndb.JsonProperty(default=[])  # of the order, from the one of the site (bet_order.py)
+  bill = ndb.IntegerProperty(indexed=False)  # the number of the waiter, in cents
+  tip = ndb.IntegerProperty(indexed=False)  # in %, once whoever won has picked it
   # Of the picture, once there is one: who added it, and when the first one came.
   user_key = ndb.KeyProperty(kind=model.User)
   version = ndb.StringProperty(indexed=False)

@@ -1,8 +1,10 @@
 """The bets (bets.py): /bets/ with all of them, a page for each, the form of an offer, the
-dinner with its guests and the order for the waiter, and its picture. /the-bet/ is the
-first one, which is in code (bet.py)."""
+dinner with its guests, its order and its bill, and its picture. /the-bet/ is the first
+one, which is in code (bet.py)."""
 
+import collections
 from datetime import datetime
+import zlib
 
 import flask
 import flask_wtf
@@ -13,15 +15,18 @@ from google.appengine.ext import ndb
 import auth
 import avatars
 import bet
+import bet_order
 import bet_places
 import bets
 import club_notify
 import model
 import og_image
 import photo
+import poker
 import poker_store
 import seasons
 import slam_store
+import slips
 import util
 
 from i18n import gettext as _
@@ -29,7 +34,6 @@ from i18n import gettext as _
 from main import app
 from .club_home import ranking_url
 from .google_photos import Place
-from .history import viewer
 from .og import brand
 from .og import face
 from .og import png
@@ -39,7 +43,11 @@ PICTURE = 6  # goes up when the share picture of the bets changes
 
 
 class BetForm(flask_wtf.FlaskForm):
-  """Only for the CSRF token of the forms."""
+  """Only for the CSRF token of the forms. It outlasts a page that is open all through a
+  dinner."""
+
+  class Meta:
+    csrf_time_limit = 7 * 24 * 60 * 60  # seconds
 
 
 def show_bets():
@@ -52,6 +60,9 @@ def food_of(shown):
 
 
 def bet_url(shown, **kwargs):
+  """The page of a bet. Money on a match (slips.One) has its place on the one with all."""
+  if isinstance(shown, slips.One):
+    return flask.url_for('bets_page', _anchor='slip-%d' % shown.db.key.id(), **kwargs)
   if not shown.db:
     return flask.url_for('bet_page', **kwargs)
   return flask.url_for('bet_view', bet_id=shown.db.key.id(), **kwargs)
@@ -71,6 +82,7 @@ app.jinja_env.globals.update(
   bet_dinner_url=dinner_url,
   bet_food=food_of,
   bet_flags=bet.FLAGS,
+  bet_order=bet_order,
   bet_places=bet_places,
 )
 
@@ -99,15 +111,60 @@ def picture_url(shown):
   return flask.url_for('og_bet_of', bet_id=shown.db.key.id(), v=v)
 
 
-def on_homepage():
-  """The first bet, on top of the homepage of visitors and of the members who play tennis
-  (Lipis, 2026-12-27), or None once it is an old one."""
-  if not bets.can_see(viewer()) or not bets.is_news(model.BetDinner.get_by_id(bets.FIRST)):
-    return None
-  return bets.first()
-
-
 app.jinja_env.globals['bet_christmas'] = is_christmas
+
+
+def busy_with(user_db, all_bets):
+  """{the key of a player: what the two of them have to finish before another bet}, for the
+  sets or for the money on a match."""
+  return {**slips.busy(slips.everything(), user_db), **bets.busy(all_bets, user_db)}
+
+
+# The ticket of a bet with one player, on a page about them (macro/bet.html). people are its
+# two, whoever is looking first, and left has the sets that each needs, or the euros of each
+# when money is True: it's about the money on a match (slips.py). state is one of these:
+#   can     whoever is looking may offer one, and max with too many of their offers waiting
+#   answer  it waits for their answer, and set for them to set it
+#   open    it waits for the other's, and agreed for whoever sets it
+#   on, chicken, and lost or won until the dinner is done
+Ticket = collections.namedtuple('Ticket', 'state people left url shown money')
+
+
+def ticket_with(user_db, me_db, all_bets):
+  """The one for me_db, who is reading about user_db: first what waits for them, then what the
+  two have to finish, then a new one. None for whoever can't bet with them."""
+  if not me_db or not bets.can_see(me_db):
+    return None
+  waiting = (
+    shown
+    for shown in reversed(all_bets)  # the oldest first: it's the first to go away
+    if bets.is_in(shown, user_db) and bets.to_do(shown, me_db) in ('answer', 'set')
+  )
+  shown = next(waiting, None) or busy_with(me_db, all_bets).get(user_db.key)
+  if not shown:
+    problem = bets.problem(me_db, user_db, all_bets)
+    if problem == 'not_player':
+      return None
+    url = flask.url_for('bet_offer', username=user_db.username)
+    if problem:
+      url = flask.url_for('bets_page')
+    even = bets.even(me_db, user_db)
+    return Ticket(problem or 'can', [me_db, user_db], even, url, None, False)
+  money = isinstance(shown, slips.One)
+  if money:
+    state, people, left = 'on', shown.people, shown.euros
+    if shown.stage == 'owed':
+      state = 'lost' if slips.is_behind(shown, me_db) else 'won'
+      left = [shown.owed if n == shown.behind else 0 for n in (0, 1)]
+  else:
+    state, people, left = shown.stage, shown.players, shown.now['left']
+    if state == 'over':
+      state = 'lost' if bets.loser(shown).key == me_db.key else 'won'
+    else:
+      state = bets.to_do(shown, me_db) or state
+  if people[1].key == me_db.key:
+    people, left = people[::-1], left[::-1]
+  return Ticket(state, people, left, bet_url(shown), shown, money)
 
 
 def _tennis_only():
@@ -166,18 +223,16 @@ def bets_page():
     over=over,
     me_db=me_db,
     opponents=bets.opponents(me_db) if plays else [],
-    busy=bets.busy(everything, me_db) if plays else {},
+    busy=busy_with(me_db, everything) if plays else {},
     full=plays and bets.offers_of(everything, me_db.key) >= bets.MAX_OFFERS,
     most=bets.MAX_OFFERS,
   )
 
 
 def _page(shown):
-  place = bet_places.PLACES[shown.place]
   score = score_text(shown)
   me_db = auth.current_user_db()
-  view, labels = bet_places.window(place)
-  runs = bets.runs_dinner(shown, me_db)
+  seat = bets.seat_of(shown, me_db)
   return flask.render_template(
     'bet.html',
     html_class='bet-page',
@@ -186,26 +241,47 @@ def _page(shown):
     description=_('Ένα στοίχημα, δύο παίχτες και ένα δείπνο.'),
     og_image=picture_url(shown),
     og_image_alt=score,
-    shown=shown,
-    place=place,
-    food=food_of(shown),
-    ref=bets.ref_of(shown.db),
-    place_url=bet_places.url(place),
-    map_view=view,
-    map_labels=labels,
-    me_db=me_db,
     to_do=bets.to_do(shown, me_db),
     can_delete=may_delete(shown, me_db),
     can_add_dinner=bets.may_add_dinner(shown, me_db),
-    runs=runs,
-    # When it is and who comes is only for the members: anybody can open this page.
-    member=bets.is_member(me_db),
-    guest=bets.guest_of(shown, me_db),
-    time_for_form=time_for_form(shown) if runs else None,
-    page_link=util.site_root() + bet_url(shown),
-    order_url=order_url(shown) if runs else None,
-    order_code=order_code(shown) if runs else None,
+    order_url=order_url(shown) if seat == bet_order.TWO else None,
+    order_code=order_code(shown) if seat == bet_order.TWO else None,
+    **_table(shown),
   )
+
+
+def _table(shown):
+  """What bit/bet_table.html needs, for whoever is looking."""
+  me_db, place = auth.current_user_db(), bet_places.PLACES[shown.place]
+  view, labels = bet_places.window(place)
+  runs, seat, guest = (
+    bets.runs_dinner(shown, me_db),
+    bets.seat_of(shown, me_db),
+    bets.guest_of(shown, me_db),
+  )
+  return {
+    'shown': shown,
+    'place': place,
+    'food': food_of(shown),
+    'ref': bets.ref_of(shown.db),
+    'place_url': bet_places.url(place),
+    'map_view': view,
+    'map_labels': labels,
+    'me_db': me_db,
+    'runs': runs,
+    # When it is and who comes is only for the members: anybody can open this page.
+    'member': bets.is_member(me_db),
+    'guest': guest,
+    # The bill and what each puts are only for whoever is at the table.
+    'seat': seat,
+    'order': bets.order(shown) if shown.stage == 'over' else None,
+    'shares': bets.shares(shown) if shown.stage == 'over' else [],
+    'time_for_form': time_for_form(shown) if runs else None,
+    'page_link': util.site_root() + bet_url(shown),
+    # What the others change shows up by itself (dinner.ts).
+    'live': bets.is_going(shown) and bool(seat or (guest and guest.answer == bets.ASKED)),
+    'step': _step(shown),
+  }
 
 
 @app.route('/the-bet/')
@@ -219,8 +295,9 @@ def bet_page():
 @app.route('/bets/<int:bet_id>/')
 def bet_view(bet_id):
   shown = bets.by_id(bet_id)
-  # Its dinner is for every member, whatever they play.
-  if not show_bets() and not (shown and shown.at):
+  # Its dinner is for every member, whatever they play, and it may be on top of the page of
+  # the Tennis club.
+  if not show_bets() and not (shown and shown.stage in ('on', 'over')):
     return _tennis_only()
   return hidden(_page(shown)) if shown else _gone()
 
@@ -270,9 +347,12 @@ def bet_offer(username):
   if not user_db:
     flask.abort(404)
   everything = bets.everything()
+  theirs = busy_with(me_db, everything).get(user_db.key)
+  if theirs:
+    text = _('Ένα στοίχημα τη φορά. Πρώτα τελειώνετε αυτό που έχετε.')
+    flask.flash(text, category='warning')
+    return flask.redirect(bet_url(theirs))
   problem = bets.problem(me_db, user_db, everything)
-  if problem == 'exists':
-    return flask.redirect(bet_url(bets.busy(everything, me_db)[user_db.key]))
   if problem == 'max':
     text = _('Έχεις ήδη {n} προτάσεις που περιμένουν απάντηση.', n=bets.MAX_OFFERS)
     flask.flash(text, category='warning')
@@ -337,11 +417,14 @@ def bet_change(bet_id):
 # The answers, one tap each
 ###############################################################################
 def may_delete(shown, user_db):
-  """An admin, or whoever waits for an answer and takes their own offer back."""
+  """Whoever waits for an answer can take their own offer back. After that there is no way
+  out for the two, admins or not: only an admin who isn't in it can delete a bet, for a
+  mistake."""
   if not shown.db or not user_db:
     return False
-  waits = shown.stage == 'open' and bets.is_in(shown, user_db)
-  return bool(user_db.admin or (waits and shown.turn.key != user_db.key))
+  if bets.is_in(shown, user_db):
+    return shown.stage == 'open' and shown.turn.key != user_db.key
+  return user_db.admin
 
 
 def _put_on(shown):
@@ -402,9 +485,39 @@ def bet_delete(bet_id):
 
 
 ###############################################################################
-# The table: when, who else comes, and the order for the waiter
+# The table: when, who else comes, what they order, and the bill
 ###############################################################################
 TIME = '%Y-%m-%dT%H:%M'  # of a datetime-local
+
+
+def _step(shown):
+  """Another one whenever something at the table does."""
+  table = shown.table
+  if not table:
+    return ''
+  state = [table.at, table.guests, table.changes, table.bill, table.tip, table.version]
+  state += [bets.has_begun(shown), bets.is_going(shown), shown.now['winner']]
+  return '%08x' % zlib.crc32(repr(state).encode())
+
+
+@app.route('/bets/dinner/<ref>/table/')
+@auth.login_required
+def bet_table(ref):
+  """The table alone, for a page that is open: 204 when it has this one already."""
+  shown = bets.by_ref(ref)
+  if not shown or shown.stage != 'over':
+    flask.abort(404)
+  if flask.request.args.get('step') == _step(shown):
+    return '', 204
+  return hidden(flask.render_template('bit/bet_table.html', alone=True, **_table(shown)))
+
+
+def _again(ref):
+  """The answer to every tap at the table: the table alone for the script of the page
+  (dinner.ts), so that the rest of it stays still, and the whole page without it."""
+  if flask.request.headers.get('X-Table'):
+    return bet_table(ref)
+  return flask.redirect(bet_url(bets.by_ref(ref)))
 
 
 def time_for_form(shown):
@@ -431,12 +544,12 @@ def bet_time(ref):
   try:
     local = datetime.strptime(flask.request.form.get('at', ''), TIME)
   except ValueError:
-    return flask.redirect(bet_url(shown))
+    return _again(ref)
   at = slam_store.to_utc(local)
   if at != shown.at:
     bets.set_time(ref, at)
     club_notify.queue_dinner_time(ref, at, auth.current_user_db())
-  return flask.redirect(bet_url(shown))
+  return _again(ref)
 
 
 @app.route('/bets/dinner/<ref>/come/', methods=['POST'])
@@ -455,7 +568,7 @@ def bet_come(ref):
     bets.take_off(ref, guest.id)
     if guest.answer == bets.YES:
       club_notify.queue_guest(ref, me_db, None)
-  return flask.redirect(bet_url(shown))
+  return _again(ref)
 
 
 @app.route('/bets/dinner/<ref>/guests/', methods=['POST'])
@@ -472,11 +585,64 @@ def bet_guests(ref):
     bets.add_other(shown, form['other'])
   if form.get('off', '').startswith('x'):
     bets.take_off(ref, form['off'])
-  return flask.redirect(bet_url(shown))
+  return _again(ref)
+
+
+@app.route('/bets/dinner/<ref>/order/', methods=['POST'])
+@auth.login_required
+def bet_changes(ref):
+  """A guest says what they drink, and the two what is on the table. The buttons say how
+  many there should be, not one more, so a tap that arrives twice changes nothing."""
+  _check_form()
+  shown, form, now = bets.by_ref(ref), flask.request.form, datetime.utcnow()
+  who = form.get('who')
+  if who not in bets.orders_for(shown, auth.current_user_db()):
+    flask.abort(404)
+  many, _space, what = form.get('put', '').partition(' ')
+  name, price = form.get('name', ''), poker.parse_cents(form.get('price'))
+  if many.isdecimal():
+    bets.change_order(shown, lambda order: bet_order.put(order, who, what, int(many), now))
+  elif name and price:
+    euros = max((price + 50) // 100, 1)
+    bets.change_order(shown, lambda order: bet_order.add(order, who, name, euros, now))
+  return _again(ref)
+
+
+@app.route('/bets/dinner/<ref>/bill/', methods=['POST'])
+@auth.login_required
+def bet_bill(ref):
+  """The number of the waiter, from one of the two. Typing it again corrects it, and off
+  takes it back, when it was too early or only to see what it does."""
+  _check_form()
+  shown, me_db = bets.by_ref(ref), auth.current_user_db()
+  if bet_order.TWO not in bets.orders_for(shown, me_db) or not bets.has_begun(shown):
+    flask.abort(404)
+  cents = poker.parse_cents(flask.request.form.get('bill'))
+  if flask.request.form.get('off'):
+    bets.set_bill(ref, None)
+  elif cents and cents // 100 in bets.BILLS and cents != shown.table.bill:
+    bets.set_bill(ref, cents)
+    club_notify.queue_bill(ref, cents, me_db)
+  return _again(ref)
+
+
+@app.route('/bets/dinner/<ref>/tip/', methods=['POST'])
+@auth.login_required
+def bet_tip(ref):
+  """From whoever won, on their own screen (Lipis, 2026-12-27: "it's actually up to him")."""
+  _check_form()
+  shown, me_db = bets.by_ref(ref), auth.current_user_db()
+  if bet_order.TWO not in bets.orders_for(shown, me_db) or not shown.table.bill:
+    flask.abort(404)
+  tip = flask.request.form.get('tip', type=int)
+  if tip not in bet_order.TIPS or bets.winner(shown).key != me_db.key:
+    flask.abort(404)
+  bets.set_tip(ref, tip)
+  return _again(ref)
 
 
 def order_url(shown):
-  return flask.url_for('bet_order', key=shown.place, people=2 + bets.coming(shown))
+  return flask.url_for('bet_waiter', ref=bets.ref_of(shown.db))
 
 
 def order_code(shown):
@@ -485,19 +651,26 @@ def order_code(shown):
   return markupsafe.Markup(code.svg_inline(border=0, omitsize=True, dark='#212529'))
 
 
-@app.route('/order/<key>/<int:people>/')
-def bet_order(key, people):
+@app.route('/order/<ref>/')
+def bet_waiter(ref):
   """Only what to bring, for the waiter who scans it, on a phone with no account. No
-  prices, and not a word about the bet or the two, in the address either: the same table
-  is the same page. Always in Greek, and as the restaurant's own menu has it, whatever
-  language the bet is read in."""
-  guests = people - 2
-  if key not in bet_places.PLACES or not 0 <= guests <= bets.MOST_GUESTS:
+  prices, and not a word about the bet, the two or their guests. Always in Greek, and as the
+  restaurant's own menu has it, whatever language the bet is read in."""
+  shown = bets.by_ref(ref)
+  if not shown or not bets.is_going(shown):
     flask.abort(404)
-  place = bet_places.PLACES[key]
+  order = bets.order(shown)
+  # After the bill there is nothing more to bring: they only correct what each had.
+  start = None if shown.table.bill else shown.at
   return hidden(
     flask.render_template(
-      'bet_order.html', place=place, people=people, dishes=bet_places.table(place, guests)
+      'bet_order.html',
+      place=order.place,
+      people=2 + len(order.guests),
+      tickets=[
+        (when and slam_store.to_local(when).strftime('%H:%M'), dishes)
+        for when, dishes in bet_order.tickets(order, start)
+      ],
     )
   )
 

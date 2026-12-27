@@ -1,6 +1,7 @@
 # extends 'base.html'
 # import 'macro/champ.html' as art
 # import 'macro/secret.html' as secret with context
+# from 'macro/bet.html' import ticket with context
 
 ## The hidden page of champ.py. Its numbers are worked out from the matches; its words and
 ## its pictures come in a file, and without one it makes do. site/champ.ts hits the balls,
@@ -254,7 +255,7 @@
 
     # if page.bets
       <section class="champ-bets">
-        <h2>{{_('Τα στοιχήματά του')}}</h2>
+        <h2>{{_('Τα επίσημα στοιχήματά του')}}</h2>
         <p>{{_('Όποιος χάσει κερνάει δείπνο.')}}</p>
         <div>
           # for shown, side in page.bets
@@ -325,9 +326,6 @@
           # endfor
         </p>
       # endif
-      # if plays
-        <a class="btn btn-lg champ-bet-him" href="{{url_for('bet_offer', username=champ_db.username)}}"><span class="bi bi-cash-coin" aria-hidden="true"></span> {{_('Βάλε στοίχημα μαζί του')}}</a>
-      # endif
 
       ## The champion tries it from the other side of the net.
       # set himself = me and me.key == champ_db.key
@@ -361,6 +359,8 @@
         {{picture('figure')}}
       # endif
     </section>
+
+    {{ticket(bet_ticket, face)}}
 
     # if form
       <details class="champ-update" {{'open' if not file}}>

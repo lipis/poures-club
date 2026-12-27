@@ -1,6 +1,7 @@
 // Start-up. initApp() runs once per visit; initPage() runs for the first
 // page and again for every page htmx swaps in.
 import {initBootstrap} from '../common/bootstrap';
+import {initLeds} from '../common/led';
 import {initNav} from '../common/nav';
 import {pageSignal} from '../common/page';
 import {initCommon, initCommonPage} from '../common/util';
@@ -11,6 +12,7 @@ import {initBets, initPolaroid} from './bets';
 import {initBig3} from './big3';
 import {initChamp} from './champ';
 import {initContacts} from './contacts';
+import {initDinner} from './dinner';
 import {initDuo} from './duo';
 import {initGooglePhotos} from './google-photos';
 import {initGusStory} from './gus';
@@ -126,6 +128,7 @@ export const initPage = (): void => {
   initNightChip();
   initOneOf();
   initImageUpload();
+  initLeds();
   initPantaRhei();
   initPhotoNudge();
   initProfile();
@@ -134,6 +137,7 @@ export const initPage = (): void => {
   initPokerForm();
   initPokerNames();
   initPolaroid();
+  initDinner();
   initDuo();
   initRafters();
   initRally();

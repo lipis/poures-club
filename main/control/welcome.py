@@ -24,7 +24,7 @@ import util
 
 from main import app
 from . import club_home
-from .bet import on_homepage
+from .bet import busy_with
 from .family import family_guest
 from .rally import rally_of
 
@@ -173,16 +173,17 @@ def tennis_home(user_db, own_home=True):
   )
   ndb.get_multi({k for m in my_recent_dbs for k in (m.player1_key, m.player2_key) if k})
 
-  # Bets: the first of all on top (bit/bet_card.html), what waits for you and your own, and
-  # somebody to bet with when you haven't played for a while.
-  bet_on_top = on_homepage() if own_home else None
+  # Bets: one that isn't finished on top (bit/bet_card.html), what waits for you and your
+  # own, and somebody to bet with when you haven't played for a while.
+  all_bets = bets.everything()
+  bet_on_top = bets.on_top(all_bets)
+  unfinished = [shown for shown in all_bets if bets.is_unfinished(shown)]
   bets_waiting, my_bets, bet_picks = [], [], []
   if bets.can_take_part(me_db) or bets.can_set(me_db):
-    everything = bets.everything()
-    bets_waiting, my_bets = bets.mine(everything, me_db)
-    my_bets = [shown for shown in my_bets if shown.db or not bet_on_top]
-    if bets.should_nudge(me_db, everything):
-      busy = bets.busy(everything, me_db)
+    bets_waiting, my_bets = bets.mine(all_bets, me_db)
+    my_bets = [shown for shown in my_bets if shown is not bet_on_top]
+    if bets.should_nudge(me_db, all_bets):
+      busy = busy_with(me_db, all_bets)
       bet_picks = [r for r in bets.opponents(me_db) if r[0].key not in busy][:BET_PICKS]
 
   return flask.render_template(
@@ -215,6 +216,7 @@ def tennis_home(user_db, own_home=True):
     days_seen=days_seen,
     my_recent_dbs=my_recent_dbs,
     bet_on_top=bet_on_top,
+    more_bets=len([shown for shown in unfinished if shown is not bet_on_top]),
     rally=rally_of(user_db, player_dbs),
     bets_waiting=bets_waiting,
     my_bets=my_bets,
