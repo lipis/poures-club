@@ -146,7 +146,7 @@
     # endif
   </div>
 
-  # if years or me.is_keeper
+  # if years or adds_photos
     <section class="family-photos summits" id="photos">
       <div class="family-photos-head">
         <h2>{{_('Τα χρόνια μας')}}</h2>
@@ -163,8 +163,9 @@
             # endfor
           </nav>
         # endif
-        <{{'form method="POST" action="%s"'|safe % url_for('family_photo_years') if me.is_keeper else 'div'}} class="family-timeline">
-          # if me.is_keeper
+        ## Whoever adds photos writes the year of an old print, the keeper of them all.
+        <{{'form method="POST" action="%s"'|safe % url_for('family_photo_years') if may_change else 'div'}} class="family-timeline">
+          # if may_change
             {{tap.csrf_token}}
             <label class="family-fix"><input type="checkbox" autocomplete="off"> {{_('Διόρθωσε χρονιές')}}</label>
           # endif
@@ -174,11 +175,12 @@
               <div class="summit-photos">
                 # for db in photos
                   # set when = (year if db.year_only else db.taken|date_text) if year else ''
+                  # set own = db.key.id() in may_change
                   <div class="family-photo">
-                    <a class="summit-photo" href="{{url_for('family_photo', photo_id=db.key.id(), size='full')}}" hx-boost="false" target="_blank" data-summit-photo="{{when}}"{% if year %} data-card="{{year}}"{% endif %}>
+                    <a class="summit-photo {{'is-others' if not own}}" href="{{url_for('family_photo', photo_id=db.key.id(), size='full')}}" hx-boost="false" target="_blank" data-summit-photo="{{when}}"{% if year %} data-card="{{year}}"{% endif %}>
                       <img src="{{url_for('family_photo', photo_id=db.key.id(), size='thumb')}}" alt="{{when or _('Φωτογραφίες')}}" loading="lazy">
                     </a>
-                    # if me.is_keeper
+                    # if own
                       <input class="form-control" type="number" inputmode="numeric" name="year-{{db.key.id()}}" min="1850" max="{{today.year}}" value="{{year or ''}}" placeholder="{{_('Χρονιά')}}" aria-label="{{_('Χρονιά')}}">
                     # endif
                   </div>
@@ -186,10 +188,10 @@
               </div>
             </div>
           # endfor
-          # if me.is_keeper
+          # if may_change
             <button class="btn btn-primary family-save btn-loading">{{_('Αποθήκευση')}}</button>
           # endif
-        </{{'form' if me.is_keeper else 'div'}}>
+        </{{'form' if may_change else 'div'}}>
 
         ## The big photos and the film are those of the summits (site/summit-film.ts).
         <dialog class="summit-viewer" data-summit-viewer aria-label="{{_('Φωτογραφίες')}}">
@@ -214,9 +216,8 @@
           <button type="button" data-viewer="-1" aria-label="{{_('Προηγούμενο')}}"><span class="bi bi-chevron-left"></span></button>
           <button type="button" data-viewer="1" aria-label="{{_('Επόμενο')}}"><span class="bi bi-chevron-right"></span></button>
           <button type="button" data-viewer="close" aria-label="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg"></span></button>
-          ## The script needs the form and its bin; only the keeper has a use for them.
-          <form class="summit-viewer-tools" hx-boost="false" data-failed="{{_('Δεν έγινε. Δοκίμασε ξανά.')}}" {{'hidden' if not me.is_keeper}}>
-            # if me.is_keeper
+          <form class="summit-viewer-tools" hx-boost="false" data-failed="{{_('Δεν έγινε. Δοκίμασε ξανά.')}}">
+            # if may_change
               {{tap.csrf_token}}
               <button type="button" data-viewer="delete" data-message="{{_('Να διαγραφεί η φωτογραφία;')}}" data-yes="{{_('Διαγραφή')}}" title="{{_('Διαγραφή')}}" aria-label="{{_('Διαγραφή')}}"><span class="bi bi-trash"></span></button>
             # endif
@@ -227,10 +228,10 @@
             <button type="button" data-viewer="speed" title="{{_('Ταχύτητα')}}" aria-label="{{_('Ταχύτητα')}}">1×</button>
           </div>
         </dialog>
-      # elif me.is_keeper
+      # else
         <p class="muted">{{_('Διάλεξε όσες θέλεις μαζί: κάθε μία πάει μόνη της στη χρονιά της.')}}</p>
       # endif
-      # if me.is_keeper
+      # if adds_photos
         {{google.button('family', _('Πρόσθεσε κι άλλες φωτογραφίες') if years else _('Πρόσθεσε από το Google Photos'))}}
       # endif
     </section>

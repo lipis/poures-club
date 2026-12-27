@@ -158,9 +158,17 @@ class RelationForm(flask_wtf.FlaskForm):
   sister_husband_of = through('Με ποια είναι')
   brother_wife_of = through('Με ποιον είναι')
 
+  adds_photos = wtforms.BooleanField(
+    'Μπορεί να βάζει φωτογραφίες',
+    description='Από το Google Photos. Αλλάζει και σβήνει μόνο όσες έβαλε.',
+  )
+
   def __init__(self, people, person=None, **kwargs):
     self.people, self.person = people, person
     super().__init__(obj=person and person.db, **kwargs)
+    # Not while adding them, and never for whoever changes nothing.
+    if not person or family.looked_after(person, slam_store.today()):
+      del self.adds_photos
     self.relation.choices = relations()
     for asked in kin.ASKS:
       # A couple is there once, as the one who was in the family first.
@@ -369,8 +377,9 @@ def page(form=None, link=None):
     link.user_id.choices = [('', '–')] + [
       (str(db.key.id()), db.nickname or db.name) for db in outsiders(people)
     ]
-  now = datetime.utcnow()
+  now, today = datetime.utcnow(), slam_store.today()
   lives = family.lives(people, me, now)
+  photo_dbs = model.FamilyPhoto.query().fetch()
   return private(
     'family.html',
     title='Η οικογένεια',
@@ -381,12 +390,14 @@ def page(form=None, link=None):
     uncles=family.uncles(people, lives),
     seen={person.id: kin.seen_by(me, person, people) for person in people},
     keeper=family.keeper(people),
-    years=family.years(model.FamilyPhoto.query().fetch(), now),
+    years=family.years(photo_dbs, now),
+    adds_photos=family.adds_photos(me, today),
+    may_change={db.key.id() for db in photo_dbs if family.may_change(me, db, today)},
     faces=[person for person in people if person.picture],
     in_a_row=summits.in_a_row,
     tap=TapForm(),
     me=me,
-    today=slam_store.today(),
+    today=today,
     form=form,
     link=link,
   )
@@ -508,6 +519,8 @@ def family_edit(person_id):
       form.relate(person.db)
     else:
       fill(person.db, form)
+    if 'adds_photos' in form:
+      person.db.adds_photos = form.adds_photos.data
     person.db.put()
     flask.flash(_('Αποθηκεύτηκε: {name}.', name=person.nickname), category='success')
     return back()
@@ -751,6 +764,7 @@ def tour_of(person, people, me):
     slides=family_tour.slides(
       {art for art, is_there in there.items() if is_there},
       small=bool(life and life.toy),
+      adds=not person.is_keeper and family.adds_photos(person, slam_store.today()),
     ),
     words={
       'name': person.called,
@@ -830,10 +844,32 @@ def image_key(photo_id, size):
   return ndb.Key(model.FamilyImage, '%d-%s' % (photo_id, size))
 
 
+def is_here(look, taken, taken_hour):
+  """Whether a photo of that day is a copy of this one: two of them may have it, and
+  for Google the two are not the same."""
+  when = model.FamilyPhoto.taken
+  if taken:
+    day = datetime(taken.year, taken.month, taken.day)
+    photo_dbs = model.FamilyPhoto.query(when >= day, when < day + timedelta(days=1)).fetch()
+  else:
+    photo_dbs = model.FamilyPhoto.query(when == None).fetch()  # noqa: E711
+  for photo_db in photo_dbs:
+    # Two that say the second they were taken are one only if it is the same.
+    if taken_hour and photo_db.taken_hour and photo_db.taken != taken:
+      continue
+    # The first ones came in without it.
+    its_look = photo_db.look or photo.look(image_key(photo_db.key.id(), 'thumb').get().data)
+    if photo.alike(look, its_look):
+      return True
+  return False
+
+
 class FamilyPhotos(Place, name='family'):
+  guests = True
+
   def may_add(self):
     person = family_person()
-    return bool(person and person.is_keeper)
+    return bool(person) and family.adds_photos(person, slam_store.today())
 
   def room(self):
     return AT_ONCE
@@ -845,7 +881,11 @@ class FamilyPhotos(Place, name='family'):
     full, thumb, _size = photo.full_and_thumb(picked.jpeg())
     taken, taken_hour = picked.taken()
     if taken and not picked.says[0] and taken > datetime.now() - SCANNED:
-      taken = None  # the keeper writes its year
+      taken = None  # they write its year
+    look = photo.look(thumb)
+    if is_here(look, taken, taken_hour):
+      return
+    person = family_person()
     photo_id = model.FamilyPhoto.allocate_ids(size=1)[0]
     # The images first: a photo that is listed can always be shown.
     ndb.put_multi(
@@ -854,20 +894,32 @@ class FamilyPhotos(Place, name='family'):
         model.FamilyImage(key=image_key(photo_id, 'thumb'), data=thumb),
       ]
     )
-    model.FamilyPhoto(id=photo_id, taken=taken, taken_hour=taken_hour, google_id=picked.id).put()
+    model.FamilyPhoto(
+      id=photo_id,
+      taken=taken,
+      taken_hour=taken_hour,
+      google_id=picked.id,
+      by=None if person.is_keeper else person.id,
+      look=look,
+    ).put()
 
 
 @app.route('/family/photos/years/', methods=['POST'])
-@keeper_only
+@family_only
 def family_photo_years():
-  """The years the keeper wrote, all in one go: old prints don't say, and a
-  scan says the day it was scanned."""
+  """The years they wrote, all in one go: old prints don't say, and a scan says the
+  day it was scanned."""
+  me, today = family_person(), slam_store.today()
+  if not family.adds_photos(me, today):
+    flask.abort(404)
   if not TapForm().validate_on_submit():
     flask.abort(400)
   changed = []
   for photo_db in model.FamilyPhoto.query():
     year = flask.request.form.get('year-%d' % photo_db.key.id(), type=int)
-    if not year or not FIRST_YEAR <= year <= slam_store.today().year:
+    if not year or not FIRST_YEAR <= year <= today.year:
+      continue
+    if not family.may_change(me, photo_db, today):
       continue
     if not photo_db.taken or photo_db.taken.year != year:
       photo_db.taken, photo_db.taken_hour = datetime(year, 1, 1), False
@@ -878,10 +930,10 @@ def family_photo_years():
 
 
 @app.route('/family/photos/<int:photo_id>/delete/', methods=['POST'])
-@keeper_only
+@family_only
 def family_photo_delete(photo_id):
   photo_db = model.FamilyPhoto.get_by_id(photo_id)
-  if not photo_db:
+  if not photo_db or not family.may_change(family_person(), photo_db, slam_store.today()):
     flask.abort(404)
   if not TapForm().validate_on_submit():
     flask.abort(400)
