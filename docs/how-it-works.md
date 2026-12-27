@@ -21,16 +21,16 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | | Who they are | What they can do |
 | --- | --- | --- |
 | Visitor | not signed in | look at everything that is public |
-| Prospect | just signed up | join clubs, look around |
-| Member | in the crew | the same, and be part of their clubs |
+| Prospect | just signed up | join clubs, play poker, look around |
+| Member | in the crew: an admin says so, or they are in Tennis | the same, and what is only for the crew, like Panta Rhei |
 | Player | a member of the Tennis club | log matches, bet, enter Slams |
 | Captain | one per club | run that club: its members, its events, a message to everybody |
 | Founder | was there at the start | whatever a captain can, in every club |
-| Admin | runs the site: always two of them, never more than three | everything |
+| Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
 
 Sign-in is with Google only. Joining a club is one tap on its page. Tennis is
-the exception: its captain, a founder or an admin puts you on the ranking. Whoever leaves
-the ranking keeps their history, and their page says "Retired".
+the exception: its captain, a founder or an admin puts you on the ranking.
+Whoever leaves the ranking keeps their history, and their page says "Retired".
 
 ## The tennis ranking
 
@@ -51,7 +51,7 @@ worked out again. The rules on court are on the site, at `/rules/`.
 ## Bets
 
 Any player can bet with any other, always for the same thing: a dinner for two
-in Thessaloniki, for close to 100 € and never more. Whoever loses pays.
+in town, for close to 100 € and never more. Whoever loses pays.
 
 1. **The offer.** How many more sets each has to win against the other, and
    where they eat: three kinds of food, three restaurants for each. The site
@@ -87,7 +87,8 @@ Tennis captain, a founder or an admin.
 4. **The end.** The site says who pays whom, in as few payments as possible.
    The winner takes it all, or 70/30 with the runner-up.
 
-Someone drops out? An alternate takes their place, or it's a walkover.
+Whoever runs it can hand out wildcards. Someone drops out? An alternate takes
+their place, or it's a walkover.
 
 ## The Race and the Finals
 
@@ -105,7 +106,8 @@ member can host.
   themselves. The host can tap for anyone.
 - Friends without an account join as guests, from a link or a QR code.
 - The site keeps the pot, the clock, the blinds, who is out and who gets paid.
-  A night closes only when the money adds up.
+  A night closes only when the money adds up. One that everybody forgot closes
+  by itself a day after the last tap.
 - Only tournaments count for the poker Elo. The money never does.
 - Everyone can see who played and who won. Amounts are for the poker club.
 - The club's house rules are for its members, who can suggest a change and
@@ -115,12 +117,14 @@ The site only counts. The money is on the table, in real life.
 
 ## The rest
 
+- **An app on your phone**: the site installs from the browser, no store.
 - **Phone notifications**, for whoever turns them on. The site sends no email.
+- **Four languages**: Greek, English, Spanish and Danish.
 - **Year in review**, for the club and for each player, from Christmas Day.
 - **Birthdays**, day and month, for signed-in members.
 - **Panta Rhei**, your own life counted in seconds, weeks and club numbers.
+- **Summits**, the crew's trips, with a map and photos. Only for those who have
+  been to one, and the admins.
 - **A tour** of the clubs, and pictures to share of matches, draws and players.
 - **Seasonal looks**: the tennis pages follow the tour's surfaces, the poker
   pages put up lights for Christmas. Looks only.
-
-There are a few more things to find. We won't say where.
