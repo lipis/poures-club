@@ -1,5 +1,6 @@
 // The story of the hidden /2/ (duo.py): the days before the marathon, one after the
 // other, with a figure that changes on the way. The slider takes it to any day.
+// And its empty canvas, that anybody can paint on. Nothing of it is kept.
 import {all} from '../common/dom';
 import {pageSignal} from '../common/page';
 import {animate, calm, lang} from './my-runs';
@@ -94,6 +95,164 @@ const initStory = (story: HTMLElement): void => {
   pageSignal().addEventListener('abort', () => seen.disconnect());
 };
 
+// One colour after the other, a new one with every stroke.
+const COLORS = ['blue-7', 'yellow-5', 'red-6', 'teal-6', 'grape-6', 'orange-5'];
+const HAIRS = 34; // of the brush
+const BRUSH = 15; // half of its width, in pixels
+
+type Spot = [number, number]; // from 0 to 1 of the canvas
+type Stroke = {color: string; spots: Spot[]};
+
+// Where each hair is on the brush, how thick it is and how much paint it has.
+const hairs = Array.from({length: HAIRS}, (_, n) => {
+  const angle = n * 2.4;
+  const far = BRUSH * Math.sqrt((n + 0.5) / HAIRS);
+  return {
+    x: far * Math.cos(angle),
+    y: far * Math.sin(angle),
+    wide: 2 + ((n * 7) % 5),
+    paint: 0.35 + ((n * 11) % 6) / 10,
+  };
+});
+
+const initCanvas = (box: HTMLElement): void => {
+  const canvas = box.querySelector('canvas');
+  const clear = box.querySelector<HTMLElement>('[data-duo-clear]');
+  const paint = canvas?.getContext('2d');
+  if (!canvas || !clear || !paint) return;
+  const colors = getComputedStyle(document.documentElement);
+  let strokes: Stroke[] = [];
+  let next = 0;
+  let now: Stroke | null = null;
+  let turn = 0; // changes when a hand takes the brush, so the first stroke stops
+
+  const line = ({color, spots}: Stroke, from: number): void => {
+    const {clientWidth: width, clientHeight: height} = canvas;
+    paint.strokeStyle = color;
+    paint.lineCap = 'round';
+    paint.lineJoin = 'round';
+    for (const hair of hairs) {
+      paint.globalAlpha = hair.paint;
+      paint.lineWidth = hair.wide;
+      paint.beginPath();
+      for (const [x, y] of spots.slice(Math.max(from - 1, 0))) {
+        paint.lineTo(x * width + hair.x, y * height + hair.y);
+      }
+      paint.stroke();
+    }
+  };
+  const size = (): void => {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = canvas.clientWidth * ratio;
+    canvas.height = canvas.clientHeight * ratio;
+    paint.setTransform(ratio, 0, 0, ratio, 0, 0);
+    for (const stroke of strokes) line(stroke, 0);
+  };
+  const begin = (): Stroke => {
+    const color = colors.getPropertyValue(
+      `--oc-${COLORS[next % COLORS.length]}`,
+    );
+    next += 1;
+    const stroke = {color, spots: []};
+    strokes.push(stroke);
+    return stroke;
+  };
+  const add = (stroke: Stroke, spot: Spot): void => {
+    stroke.spots.push(spot);
+    line(stroke, stroke.spots.length - 1);
+  };
+  const spotOf = (event: PointerEvent): Spot => {
+    const {left, top, width, height} = canvas.getBoundingClientRect();
+    return [(event.clientX - left) / width, (event.clientY - top) / height];
+  };
+
+  canvas.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button) return;
+    turn += 1;
+    now = begin();
+    canvas.setPointerCapture(event.pointerId);
+    add(now, spotOf(event));
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (!now || !event.isPrimary) return;
+    add(now, spotOf(event));
+  });
+  // The page scrolls instead: that touch wasn't a stroke.
+  canvas.addEventListener('pointercancel', () => {
+    if (!now) return;
+    strokes = strokes.filter((stroke) => stroke !== now);
+    next -= 1;
+    now = null;
+    size();
+  });
+  canvas.addEventListener('pointerup', () => {
+    if (!now) return;
+    now = null;
+    clear.hidden = false;
+  });
+  clear.addEventListener('click', () => {
+    turn += 1;
+    strokes = [];
+    clear.hidden = true;
+    size();
+  });
+
+  box.hidden = false;
+  const sizes = new ResizeObserver(size);
+  sizes.observe(canvas);
+  // The first stroke is there already, so that it shows what it is for.
+  const first = (part: number): Spot => [
+    0.06 + 0.4 * part,
+    0.42 - 0.2 * Math.sin(part * 5) * (1 - part / 2),
+  ];
+  const seen = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return;
+      seen.disconnect();
+      if (turn) return;
+      const stroke = begin();
+      let time = 0;
+      if (calm()) {
+        for (let n = 0; n <= 40; n += 1) stroke.spots.push(first(n / 40));
+        line(stroke, 0);
+        return;
+      }
+      animate((ms) => {
+        if (turn) return false;
+        time = Math.min(time + ms, 1100);
+        add(stroke, first(time / 1100));
+        return time < 1100;
+      });
+    },
+    {threshold: 0.5},
+  );
+  seen.observe(box);
+  pageSignal().addEventListener('abort', () => {
+    sizes.disconnect();
+    seen.disconnect();
+  });
+};
+
+const initOther = (other: HTMLElement): void => {
+  const box = other.querySelector<HTMLElement>('[data-duo-canvas]');
+  if (box) initCanvas(box);
+  const word = other.querySelector('del');
+  if (!word || calm()) return;
+  // The word is whole until somebody has read it.
+  other.classList.add('is-waiting');
+  const seen = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return;
+      seen.disconnect();
+      other.classList.remove('is-waiting');
+    },
+    {threshold: 1, rootMargin: '0px 0px -20% 0px'},
+  );
+  seen.observe(word);
+  pageSignal().addEventListener('abort', () => seen.disconnect());
+};
+
 export const initDuo = (): void => {
+  for (const other of all('[data-duo-other]')) initOther(other);
   for (const story of all('[data-duo-story]')) initStory(story);
 };
