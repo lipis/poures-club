@@ -125,6 +125,10 @@ class CardsTest(unittest.TestCase):
       for picture in (None, photo((512, 512))):
         self.opened(og_cards.champ_card(name, 'No. 1', days, 'μέρες στην κορυφή', picture, BRAND))
 
+  def test_the_table(self):
+    for name in ('Al', LONG):
+      self.opened(og_cards.foodie_card(name, 'Το τραπέζι στρώνεται.', BRAND))
+
   def test_the_contract_of_a_team(self):
     draw = lambda people, name='', signed='': og_cards.contract_card(
       LONG, 'Συμβόλαιο', LONG, people, name, signed, BRAND

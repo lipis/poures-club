@@ -1,0 +1,1319 @@
+/* The hidden page of foodie.py: a long table with a blue checked cloth, and on it the
+   order, the plates, a skewer, the menu, the paper with the maps, a receipt for every year
+   and the bill. */
+
+.foodie {
+  --check: 20px; /* of the cloth */
+  --thread: color-mix(in srgb, var(--oc-blue-4) 38%, transparent);
+  --edge: 16px; /* of the table around what lies on it */
+  --blue: var(--oc-blue-8);
+  --lemon: var(--oc-yellow-4);
+  --tomato: var(--oc-red-8);
+  --lift: 0 2px 3px color-mix(in srgb, var(--oc-blue-9) 22%, transparent), 0 10px 24px color-mix(in srgb, var(--oc-blue-9) 26%, transparent);
+  --shade: color-mix(in srgb, var(--oc-blue-9) 42%, transparent);
+  position: relative;
+  overflow: clip;
+  margin-top: 12px;
+  padding-bottom: var(--edge);
+  border-radius: 22px;
+  background:
+    repeating-linear-gradient(90deg, var(--thread) 0 var(--check), transparent 0 calc(var(--check) * 2)),
+    repeating-linear-gradient(var(--thread) 0 var(--check), transparent 0 calc(var(--check) * 2)),
+    var(--oc-white);
+  color: var(--oc-gray-9);
+  @media (--tablet-up) {
+    --check: 28px;
+    --edge: 28px;
+  }
+  @media (--laptop-up) {
+    --edge: 44px;
+  }
+  h2 {
+    margin: 0 0 8px;
+    color: inherit;
+    font-size: clamp(26px, 2.7vw, 46px);
+    line-height: 1.08;
+    text-align: left;
+    text-wrap: balance;
+  }
+  p {
+    margin: 0;
+    font-size: clamp(16px, 1.15vw, 19px);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  img,
+  svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+  ol,
+  ul,
+  dl {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  > section {
+    position: relative;
+    margin: var(--edge) var(--edge) 0;
+  }
+
+  /* The clip that holds the paper on the table */
+  .foodie-clip {
+    position: absolute;
+    top: -13px;
+    left: 50%;
+    z-index: 2;
+    width: 62px;
+    margin-left: -31px;
+    filter: drop-shadow(0 3px 3px color-mix(in srgb, var(--oc-black) 30%, transparent));
+    .is-back {
+      fill: var(--oc-gray-6);
+    }
+    .is-front {
+      fill: var(--oc-gray-4);
+    }
+    .is-light {
+      fill: none;
+      stroke: var(--oc-white);
+      stroke-width: 2.5;
+      stroke-linecap: round;
+    }
+  }
+
+  .foodie-stars {
+    display: inline-flex;
+    flex: none;
+    gap: 2px;
+    color: var(--oc-yellow-6);
+    .is-off {
+      color: var(--oc-gray-3);
+    }
+  }
+  /* In red ink, never quite straight */
+  .foodie-stamp {
+    display: inline-block;
+    padding: 2px 8px;
+    border: 2px solid currentcolor;
+    border-radius: 6px;
+    color: var(--tomato);
+    font-family: var(--font-family-display);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    line-height: 1.3;
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: 0.86;
+    transform: rotate(-4deg);
+  }
+
+  /* The order ----------------------------------------------------------------- */
+  .foodie-hero {
+    --tall: clamp(420px, 116vw, 620px); /* of the part with the plates */
+    position: relative;
+    padding: 32px var(--edge) var(--tall);
+    @media (--tablet-up) {
+      display: flex;
+      align-items: center;
+      min-height: clamp(560px, 55vw, 960px);
+      padding: 52px 0 52px var(--edge);
+    }
+  }
+  .foodie-pad {
+    position: relative;
+    z-index: 2;
+    padding: 34px 20px 24px;
+    border-radius: 6px 6px 14px 14px;
+    /* The lines of the pad */
+    background:
+      linear-gradient(var(--oc-white) 74px, transparent 0),
+      repeating-linear-gradient(transparent 0 33px, var(--oc-blue-1) 33px 34px),
+      var(--oc-white);
+    box-shadow: var(--lift);
+    transform: rotate(-0.7deg);
+    @media (--tablet-up) {
+      width: 43%;
+      padding: 42px 34px 34px;
+      transform: rotate(-1.4deg);
+    }
+    h1 {
+      margin: 2px 0 14px;
+      color: var(--blue);
+      font-size: clamp(50px, 15vw, 74px);
+      font-weight: 800;
+      letter-spacing: -0.055em;
+      line-height: 0.94;
+      @media (--tablet-up) {
+        font-size: clamp(54px, 7vw, 132px);
+      }
+    }
+  }
+  .foodie-pad-top {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    padding-bottom: 7px;
+    border-bottom: 2px solid var(--blue);
+    color: var(--blue);
+    font-size: 13px;
+    font-weight: 650;
+  }
+  .foodie-ask {
+    color: var(--oc-gray-7);
+    font-family: var(--font-family-hand);
+    font-size: clamp(24px, 2.3vw, 38px);
+    line-height: 1.2;
+  }
+  .foodie-bell {
+    margin-top: 22px;
+    padding: 14px 22px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--tomato);
+    color: var(--oc-white);
+    font-family: var(--font-family-display);
+    font-size: clamp(18px, 1.5vw, 24px);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    box-shadow: 0 5px 0 var(--oc-red-9);
+    transition: transform 0.1s, box-shadow 0.1s;
+    &:hover,
+    &:focus-visible {
+      background: color-mix(in srgb, var(--oc-red-8) 88%, var(--oc-black));
+      color: var(--oc-white);
+    }
+    &:focus:not(:focus-visible) {
+      outline: 0;
+    }
+    &:active {
+      box-shadow: 0 1px 0 var(--oc-red-9);
+      transform: translateY(4px);
+    }
+    .bi {
+      display: inline-block;
+      margin-right: 4px;
+      transform-origin: 50% 0;
+    }
+    &.is-rung .bi {
+      animation: foodie-ring 0.6s ease-out;
+    }
+  }
+
+  .foodie-dishes {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: var(--tall);
+    @media (--tablet-up) {
+      top: 0;
+      left: 36%;
+      height: auto;
+    }
+  }
+  .foodie-plate {
+    position: absolute;
+    top: var(--tall-y);
+    left: var(--tall-x);
+    width: var(--tall-w);
+    padding: 0;
+    border: 0;
+    background: none;
+    transform: rotate(var(--tall-turn));
+    transition: scale 0.25s ease-out;
+    @media (--tablet-up) {
+      top: var(--y);
+      left: var(--x);
+      width: var(--w);
+      transform: rotate(var(--turn));
+    }
+    img {
+      width: 100%;
+      filter: drop-shadow(0 7px 9px var(--shade));
+    }
+    @media (hover: hover) {
+      &:hover {
+        scale: 1.03;
+      }
+    }
+    &:focus-visible {
+      outline: 3px solid var(--tomato);
+      outline-offset: 4px;
+      border-radius: 40%;
+    }
+  }
+
+  /* What the bell brings, and a stain on the map */
+  .foodie-slip {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 1;
+    width: min(330px, 84%);
+    scroll-margin-block: 14px;
+    transform: translate(-50%, -50%);
+    &[hidden] {
+      display: none;
+    }
+    > div {
+      position: relative;
+      isolation: isolate;
+      padding: 24px 22px 30px;
+      filter: drop-shadow(0 3px 3px var(--shade)) drop-shadow(0 14px 20px var(--shade));
+      transform: rotate(1.6deg);
+      animation: foodie-out 0.5s cubic-bezier(0.2, 1.15, 0.4, 1);
+      /* The paper, torn at its end */
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: var(--oc-white);
+        mask: conic-gradient(from -45deg at bottom, transparent, var(--oc-black) 1deg 89deg, transparent 90deg) 50% / 16px 100%;
+      }
+    }
+    img {
+      width: calc(100% + 24px);
+      max-width: none;
+      margin: -12px -12px 12px;
+      aspect-ratio: 16 / 9;
+      border-radius: 4px;
+      object-fit: cover;
+      &[hidden] {
+        display: none;
+      }
+    }
+    small {
+      color: var(--oc-gray-6);
+      font-family: var(--font-family-hand);
+      font-size: 20px;
+    }
+    h2 {
+      margin: 0 0 4px;
+      font-size: clamp(25px, 2.2vw, 34px);
+      letter-spacing: -0.03em;
+      overflow-wrap: break-word;
+    }
+    blockquote {
+      display: -webkit-box;
+      overflow: hidden;
+      margin: 10px 0 0;
+      padding: 0;
+      border: 0;
+      font-size: 15px;
+      line-height: 1.45;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 7;
+      line-clamp: 7;
+      &:empty {
+        display: none;
+      }
+    }
+    .btn {
+      margin-top: 14px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--oc-blue-1);
+      color: var(--blue);
+      font-weight: 700;
+    }
+    .foodie-stars {
+      font-size: 19px;
+    }
+    .foodie-stamp {
+      font-size: 13px;
+      transform: rotate(-7deg);
+      animation: foodie-stamp 0.28s 0.42s ease-in backwards;
+    }
+    &:not(.is-sure) .foodie-stamp {
+      display: none;
+    }
+  }
+  .foodie-slip-where {
+    margin-bottom: 8px;
+    color: var(--oc-gray-7);
+    font-size: 15px;
+  }
+  .foodie-slip-stars {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* The level: a skewer on its paper ------------------------------------------- */
+  .foodie-skewer {
+    display: grid;
+    gap: 22px;
+    align-items: center;
+    padding: 24px 22px 28px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--oc-orange-1) 62%, var(--oc-white));
+    box-shadow: var(--lift);
+    transform: rotate(0.3deg);
+    @media (--laptop-up) {
+      grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr);
+      gap: 40px;
+      padding: 30px 0 30px 34px;
+    }
+  }
+  .foodie-stick {
+    /* Past the edge of the paper */
+    width: calc(100% + 34px);
+    max-width: none;
+    filter: drop-shadow(0 5px 5px color-mix(in srgb, var(--oc-orange-9) 38%, transparent));
+    @media (--laptop-up) {
+      width: calc(100% + var(--edge) * 0.6);
+    }
+    .is-stick {
+      fill: color-mix(in srgb, var(--oc-orange-4) 62%, var(--oc-gray-6));
+    }
+    .is-meat {
+      fill: color-mix(in srgb, var(--oc-orange-9) 62%, var(--oc-gray-9));
+    }
+    .is-top {
+      fill: none;
+      stroke: color-mix(in srgb, var(--oc-orange-5) 70%, var(--oc-gray-7));
+      stroke-width: 7;
+      stroke-linecap: round;
+    }
+    .is-char {
+      fill: none;
+      stroke: color-mix(in srgb, var(--oc-orange-9) 26%, var(--oc-black));
+      stroke-width: 6;
+      stroke-linecap: round;
+    }
+    .is-raw {
+      .is-meat {
+        fill: var(--oc-red-3);
+      }
+      .is-top {
+        stroke: var(--oc-red-1);
+      }
+    }
+    .is-bread {
+      fill: color-mix(in srgb, var(--oc-orange-7) 72%, var(--oc-gray-7));
+    }
+    .is-crumb {
+      fill: color-mix(in srgb, var(--oc-orange-2) 72%, var(--oc-white));
+    }
+  }
+
+  /* The photos ---------------------------------------------------------------- */
+  .foodie-seen {
+    padding: 26px 18px 22px;
+    border-radius: 18px;
+    background: var(--oc-blue-9);
+    color: var(--oc-white);
+    box-shadow: var(--lift);
+    @media (--tablet-up) {
+      padding: 36px 36px 34px;
+    }
+  }
+  .foodie-seen-text {
+    display: grid;
+    margin-bottom: 24px;
+    @media (--laptop-up) {
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: end;
+      gap: 0 36px;
+    }
+    b {
+      color: var(--lemon);
+      font-family: var(--font-family-display);
+      font-size: clamp(56px, 10.4vw, 168px);
+      font-weight: 800;
+      letter-spacing: -0.06em;
+      line-height: 0.9;
+      @media (--laptop-up) {
+        grid-row: 1 / 3;
+      }
+    }
+    h2 {
+      margin: 10px 0 6px;
+    }
+  }
+  .foodie-prints {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px clamp(7px, 2.6vw, 10px);
+    @media (--tablet-up) {
+      grid-template-columns: repeat(21, minmax(0, 1fr));
+      gap: 18px 14px;
+    }
+    li {
+      &:first-child {
+        grid-column: 1 / -1;
+      }
+      @media (--tablet-up) {
+        grid-column: span 3;
+        &:nth-child(-n + 3) {
+          grid-column: span 7;
+        }
+      }
+    }
+    a {
+      display: block;
+      position: relative;
+      color: var(--oc-white);
+      text-decoration: none;
+    }
+    img {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      border: 4px solid var(--oc-white);
+      border-radius: 9px;
+      object-fit: cover;
+      box-shadow: 0 6px 14px color-mix(in srgb, var(--oc-black) 34%, transparent);
+    }
+    li:first-child img {
+      @media (--phone) {
+        aspect-ratio: 5 / 4;
+      }
+    }
+    li:nth-child(-n + 3) img {
+      @media (--tablet-up) {
+        aspect-ratio: 1;
+        border-width: 7px;
+      }
+    }
+    i {
+      position: absolute;
+      top: -5px;
+      left: -5px;
+      min-width: 26px;
+      padding: 2px 6px;
+      border-radius: 8px;
+      background: var(--lemon);
+      color: var(--oc-gray-9);
+      font-family: var(--font-family-display);
+      font-size: 15px;
+      font-style: normal;
+      font-weight: 800;
+      text-align: center;
+    }
+    li:nth-child(-n + 3) i {
+      @media (--tablet-up) {
+        min-width: 44px;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 24px;
+      }
+    }
+  }
+  .foodie-video {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 1px 4px;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--oc-black) 52%, transparent);
+    font-size: 15px;
+  }
+  .foodie-print-text {
+    display: block;
+    margin-top: 7px;
+    font-size: 13px;
+    line-height: 1.3;
+    strong {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      overflow-wrap: break-word;
+    }
+    small {
+      display: block;
+      color: var(--oc-blue-2);
+      font-size: clamp(11px, 3.1vw, 12px);
+      > * {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+  }
+  .foodie-prints li:nth-child(-n + 3) .foodie-print-text {
+    @media (--tablet-up) {
+      font-size: 17px;
+      small {
+        font-size: 14px;
+      }
+    }
+  }
+  .foodie-prints li:first-child .foodie-print-text {
+    font-size: 17px;
+    small {
+      font-size: 14px;
+    }
+  }
+
+  /* The menu ------------------------------------------------------------------ */
+  .foodie-menu {
+    padding: 34px 22px 26px;
+    border-radius: 8px;
+    background: var(--oc-white);
+    box-shadow: var(--lift);
+    /* Printed all around */
+    outline: 2px solid var(--blue);
+    outline-offset: -11px;
+    @media (--tablet-up) {
+      padding: 50px 50px 40px;
+      outline-offset: -16px;
+    }
+  }
+  .foodie-menu-top {
+    margin-bottom: 24px;
+    @media (--laptop-up) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 4px 36px;
+      align-items: center;
+    }
+    h2 {
+      margin-bottom: 4px;
+      color: var(--blue);
+      font-size: clamp(38px, 5.4vw, 88px);
+      letter-spacing: -0.05em;
+      @media (--laptop-up) {
+        grid-row: 1 / 3;
+      }
+    }
+  }
+  .foodie-sure {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin-top: 8px;
+    color: var(--oc-gray-7);
+    @media (--laptop-up) {
+      flex-wrap: nowrap;
+      margin: 0;
+    }
+  }
+  /* Its pages: next to one another on a phone, to swipe. It is as tall as the one that
+     shows (foodie.ts). */
+  .foodie-menu-columns {
+    display: flex;
+    align-items: flex-start;
+    gap: 26px;
+    overflow: auto hidden;
+    height: var(--tall, auto);
+    margin: 0 -11px;
+    padding: 0 11px;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 0 11px;
+    scrollbar-width: none;
+    transition: height 240ms;
+    @media (--tablet-up) {
+      display: block;
+      overflow: visible;
+      height: auto;
+      margin: 0;
+      padding: 0;
+      column-width: 280px;
+      column-gap: 48px;
+      column-rule: 1px solid var(--oc-blue-2);
+    }
+  }
+  .foodie-kind {
+    flex: 0 0 88%;
+    margin-bottom: 26px;
+    scroll-snap-align: start;
+    @media (--phone) {
+      margin-bottom: 0;
+      &:only-child {
+        flex-basis: 100%;
+      }
+    }
+    h3 {
+      margin: 0 0 10px;
+      padding-bottom: 5px;
+      border-bottom: 2px solid var(--blue);
+      color: var(--blue);
+      font-size: 20px;
+      text-align: left;
+      break-after: avoid;
+    }
+    li {
+      position: relative;
+      margin-bottom: 13px;
+      break-inside: avoid;
+    }
+    li a {
+      display: flex;
+      align-items: baseline;
+      align-items: last baseline;
+      gap: 6px;
+      color: inherit;
+      text-decoration: none;
+      > span:first-child {
+        flex: 1;
+        overflow: hidden;
+        min-width: 0;
+        /* The dots from the last word to the stars. They take no room, so they never go
+           to a line of their own. */
+        &::after {
+          content: '................................................................................';
+          display: inline-block;
+          width: 0;
+          color: var(--oc-blue-4);
+          letter-spacing: 2px;
+          text-indent: 6px;
+          white-space: nowrap;
+        }
+      }
+      &:hover strong {
+        color: var(--blue);
+        text-decoration: underline;
+      }
+    }
+    strong {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+    .foodie-stars {
+      font-size: 11.5px;
+    }
+    small {
+      display: block;
+      color: var(--oc-gray-6);
+      font-size: 13px;
+    }
+    q {
+      display: block;
+      margin-top: 3px;
+      color: var(--oc-gray-7);
+      font-size: 14px;
+      line-height: 1.42;
+      white-space: pre-line;
+    }
+    .foodie-stamp {
+      margin: 6px 0 2px;
+      font-size: 10.5px;
+    }
+    em {
+      display: block;
+      margin-top: 2px;
+      color: var(--tomato);
+      font-family: var(--font-family-hand);
+      font-size: 18px;
+      font-style: normal;
+      line-height: 1.2;
+    }
+  }
+
+  .foodie-rest {
+    margin: 4px 0 8px;
+    color: var(--oc-gray-6);
+    font-size: 13.5px;
+    line-height: 1.6;
+    a {
+      color: var(--oc-gray-8);
+      font-weight: 600;
+    }
+    .foodie-stars {
+      margin-right: 6px;
+      font-size: 10px;
+    }
+  }
+
+  /* The paper with the maps --------------------------------------------------- */
+  .foodie-map {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 34px 24px;
+  }
+  :is(.foodie-map-text, .foodie-years-text) {
+    padding: 20px 22px;
+    border-radius: 14px;
+    background: var(--oc-white);
+    box-shadow: var(--lift);
+  }
+  .foodie-map-text {
+    flex: 1 0 100%;
+    @media (--wide-up) {
+      flex: 0.5 1 0;
+    }
+  }
+  .foodie-beyond {
+    margin-top: 10px;
+    color: var(--oc-gray-7);
+    font-size: 15px;
+    line-height: 1.6;
+    span {
+      margin-right: 10px;
+    }
+    strong {
+      color: var(--oc-gray-9);
+    }
+    a {
+      color: var(--blue);
+    }
+  }
+  .foodie-sheet {
+    position: relative;
+    flex: 1 0 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 12px;
+    border-radius: 6px;
+    background: var(--oc-white);
+    box-shadow: var(--lift);
+    @media (--tablet-up) {
+      /* As tall as the one next to it */
+      flex: var(--ratio) 1 24px;
+    }
+    > div {
+      position: relative;
+      overflow: hidden;
+      outline: 2px solid var(--oc-blue-5);
+      aspect-ratio: var(--ratio);
+      > img {
+        width: 100%;
+        height: 100%;
+      }
+    }
+    figcaption {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      color: var(--blue);
+      font-family: var(--font-family-display);
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.2;
+      a {
+        color: var(--oc-gray-6);
+        font-family: var(--font-family-base);
+        font-size: 11px;
+        font-weight: 400;
+      }
+    }
+  }
+  .foodie-blot {
+    --ink: var(--oc-yellow-7);
+    position: absolute;
+    top: var(--y);
+    left: var(--x);
+    width: calc(var(--size) * 1%);
+    min-width: 24px;
+    color: var(--oc-gray-9);
+    transform: translate(-50%, -50%);
+    svg {
+      width: 100%;
+      overflow: visible;
+      transform: rotate(var(--lean));
+      mix-blend-mode: multiply;
+    }
+    path {
+      fill: color-mix(in srgb, var(--ink) 46%, transparent);
+      stroke: color-mix(in srgb, var(--ink) 78%, var(--oc-gray-9));
+      stroke-opacity: 0.42;
+      stroke-width: 5;
+    }
+    b {
+      position: absolute;
+      top: 50%;
+      left: 100%;
+      z-index: 1;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--oc-white) 82%, transparent);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.35;
+      white-space: nowrap;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+    &.is-left b {
+      right: 100%;
+      left: auto;
+    }
+    &:is(.is-above, .is-below) b {
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    &.is-above b {
+      top: auto;
+      bottom: 100%;
+    }
+    &.is-room-0 b {
+      display: none;
+    }
+    &.is-room-1 b {
+      @media (--phone) {
+        display: none;
+      }
+    }
+    &.is-drink {
+      --ink: var(--oc-pink-9);
+    }
+    &.is-sweet {
+      --ink: color-mix(in srgb, var(--oc-orange-9) 50%, var(--oc-gray-9));
+    }
+    &:is(.is-sleep, .is-walk, .is-other) {
+      --ink: var(--oc-lime-8);
+    }
+  }
+  /* What is there, at the bottom of the map */
+  .foodie-stain {
+    summary {
+      list-style: none;
+      cursor: pointer;
+      &::-webkit-details-marker {
+        display: none;
+      }
+      &:hover {
+        z-index: 3;
+        path {
+          fill: color-mix(in srgb, var(--ink) 72%, transparent);
+        }
+        b {
+          display: block;
+          background: var(--oc-white);
+        }
+      }
+    }
+    &[open] summary {
+      z-index: 3;
+      path {
+        fill: color-mix(in srgb, var(--ink) 82%, transparent);
+      }
+    }
+    ul {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      left: 8px;
+      z-index: 4;
+      overflow-y: auto;
+      max-height: 62%;
+      padding: 4px 14px;
+      border-radius: 12px;
+      background: var(--oc-white);
+      box-shadow: var(--lift);
+      overscroll-behavior: contain;
+    }
+    a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 0;
+      color: inherit;
+      text-decoration: none;
+      > span:first-child {
+        flex: 1;
+        min-width: 0;
+      }
+      &:hover strong {
+        color: var(--blue);
+        text-decoration: underline;
+      }
+    }
+    li + li a {
+      border-top: 1px solid var(--oc-gray-2);
+    }
+    :is(strong, small) {
+      display: block;
+      line-height: 1.3;
+      overflow-wrap: break-word;
+    }
+    small {
+      color: var(--oc-gray-6);
+      font-size: 13px;
+    }
+    .foodie-stars {
+      font-size: 12px;
+    }
+    .bi-chevron-right {
+      color: var(--oc-gray-5);
+      font-size: 13px;
+    }
+  }
+
+  /* The timeline -------------------------------------------------------------- */
+  .foodie-years-text {
+    width: fit-content;
+    margin-bottom: 22px;
+  }
+  .foodie-years ol {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    overflow-x: auto;
+    margin: 0 calc(var(--edge) * -1);
+    padding: 4px var(--edge) 30px;
+    scroll-snap-type: x proximity;
+    scroll-padding: 0 var(--edge);
+    scrollbar-width: none;
+    @media (--laptop-up) {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 20px 18px;
+      overflow: visible;
+      padding-bottom: 10px;
+    }
+    @media (--wide-up) {
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    }
+  }
+  .foodie-receipt {
+    flex: none;
+    position: relative;
+    isolation: isolate;
+    width: 232px;
+    padding: 18px 16px 30px;
+    scroll-snap-align: start;
+    filter: drop-shadow(0 2px 2px var(--shade)) drop-shadow(0 8px 12px color-mix(in srgb, var(--oc-blue-9) 20%, transparent));
+    @media (--laptop-up) {
+      width: auto;
+    }
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: var(--oc-white);
+      mask: conic-gradient(from -45deg at bottom, transparent, var(--oc-black) 1deg 89deg, transparent 90deg) 50% / 14px 100%;
+    }
+    &:nth-child(3n + 1) {
+      transform: rotate(-0.8deg);
+    }
+    &:nth-child(3n) {
+      transform: rotate(0.7deg);
+    }
+    h3 {
+      margin: 0 0 8px;
+      font-size: 34px;
+      letter-spacing: -0.05em;
+      line-height: 1;
+      text-align: center;
+    }
+    ul {
+      padding: 9px 0;
+      border-top: 2px dashed var(--oc-gray-4);
+    }
+    li {
+      display: flex;
+      gap: 9px;
+      margin-bottom: 6px;
+      font-size: 13px;
+      line-height: 1.32;
+      time {
+        flex: none;
+        width: 46px;
+        color: var(--oc-gray-6);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      > span {
+        min-width: 0;
+        font-weight: 600;
+        overflow-wrap: break-word;
+      }
+      small {
+        display: block;
+        color: var(--oc-gray-6);
+        font-size: 12px;
+        font-weight: 400;
+      }
+      &.is-note {
+        margin: -4px 0 7px 55px;
+        color: var(--tomato);
+        font-family: var(--font-family-hand);
+        font-size: 17px;
+        line-height: 1.15;
+      }
+      &:is(.is-none, .is-more) {
+        color: var(--oc-gray-6);
+      }
+    }
+    /* Many of them: one line for each */
+    &.is-long li:not(.is-note, .is-more) {
+      margin-bottom: 1px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+    &.is-long .is-note {
+      margin-block: -2px 2px;
+    }
+    dl {
+      padding-top: 8px;
+      border-top: 2px dashed var(--oc-gray-4);
+      font-size: 14px;
+      font-weight: 700;
+      div {
+        display: flex;
+        justify-content: space-between;
+      }
+    }
+    dd {
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  .foodie-receipt-photo {
+    display: block;
+    margin: 0 -6px 12px;
+    img {
+      width: 100%;
+      aspect-ratio: 5 / 4;
+      border-radius: 5px;
+      object-fit: cover;
+    }
+  }
+
+  /* The bill ------------------------------------------------------------------ */
+  .foodie-end {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+    @media (--tablet-up) {
+      grid-template-columns: minmax(0, 0.78fr) minmax(0, 1fr);
+      gap: 36px;
+      align-items: stretch;
+    }
+  }
+  .foodie-bill {
+    position: relative;
+    isolation: isolate;
+    padding: 28px 22px 112px;
+    filter: drop-shadow(0 2px 2px var(--shade)) drop-shadow(0 10px 16px color-mix(in srgb, var(--oc-blue-9) 24%, transparent));
+    @media (--tablet-up) {
+      padding: 34px 32px 52px;
+      transform: rotate(-0.8deg);
+    }
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: var(--oc-white);
+      mask: conic-gradient(from -45deg at bottom, transparent, var(--oc-black) 1deg 89deg, transparent 90deg) 50% / 18px 100%;
+    }
+    > time {
+      color: var(--oc-gray-6);
+      font-size: 14px;
+    }
+    dl {
+      margin: 14px 0 16px;
+      padding: 12px 0;
+      border-block: 2px dashed var(--oc-gray-4);
+    }
+    dl > div {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-size: clamp(13px, 4vw, 15px);
+      line-height: 1.75;
+      @media (--tablet-up) {
+        font-size: clamp(15px, 1.2vw, 19px);
+      }
+      &.is-total {
+        font-family: var(--font-family-display);
+        font-size: clamp(18px, 1.6vw, 26px);
+        font-weight: 800;
+      }
+    }
+    dt {
+      display: flex;
+      flex: 1;
+      font-weight: inherit;
+      &::after {
+        content: '';
+        flex: 1;
+        min-width: 14px;
+        margin-left: 6px;
+        border-bottom: 2px dotted var(--oc-gray-4);
+        transform: translateY(-7px);
+      }
+    }
+    dd {
+      margin: 0;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    p {
+      font-weight: 600;
+      @media (--tablet-up) {
+        max-width: 60%;
+      }
+    }
+    .foodie-stamp {
+      position: absolute;
+      right: 24px;
+      bottom: 42px;
+      padding: 5px 14px;
+      border-width: 4px;
+      border-radius: 11px;
+      font-size: clamp(18px, 5.6vw, 22px);
+      transform: rotate(-12deg);
+      @media (--tablet-up) {
+        font-size: clamp(20px, 2.2vw, 36px);
+      }
+    }
+  }
+  .foodie-review {
+    padding: 26px 22px 24px;
+    border-radius: 18px;
+    background: var(--lemon);
+    box-shadow: var(--lift);
+    @media (--tablet-up) {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 36px 40px;
+    }
+  }
+  .foodie-review-card {
+    margin: 8px 0 20px;
+    padding: 18px 20px;
+    border-radius: 14px;
+    background: var(--oc-white);
+    .foodie-stars {
+      margin: 10px 0 6px;
+      font-size: 22px;
+    }
+    blockquote {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      font-size: clamp(17px, 1.4vw, 23px);
+      line-height: 1.45;
+    }
+    cite {
+      display: block;
+      margin-top: 8px;
+      color: var(--oc-gray-7);
+      font-family: var(--font-family-hand);
+      font-size: 22px;
+      font-style: normal;
+    }
+  }
+  .foodie-review-who {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: inherit;
+    font-family: var(--font-family-display);
+    font-size: 24px;
+    img {
+      width: 52px;
+      height: 52px;
+      border-radius: 13px;
+      object-fit: cover;
+    }
+  }
+  .foodie-last {
+    margin: 0 0 12px;
+    font-family: var(--font-family-display);
+    font-size: clamp(30px, 9.6vw, 40px);
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 0.98;
+    text-wrap: balance;
+    @media (--tablet-up) {
+      font-size: clamp(36px, 4.4vw, 78px);
+    }
+  }
+  .foodie-profile {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    margin-top: 14px;
+    color: var(--oc-gray-9);
+    font-weight: 700;
+  }
+
+  /* Without its file ---------------------------------------------------------- */
+  .foodie-empty {
+    padding: 60px 0 70px;
+    .foodie-pad {
+      width: min(460px, 100%);
+      margin: 0 auto;
+    }
+  }
+  .foodie-update {
+    position: relative;
+    margin: var(--edge) var(--edge) 0;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--oc-white);
+    summary {
+      cursor: pointer;
+      font-weight: 650;
+    }
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 12px;
+    }
+    input[type='file'] {
+      max-width: 100%;
+    }
+  }
+}
+
+@keyframes foodie-ring {
+  20% {
+    rotate: 24deg;
+  }
+  45% {
+    rotate: -18deg;
+  }
+  70% {
+    rotate: 9deg;
+  }
+}
+/* From under the pad, on its left or on top of it */
+@keyframes foodie-out {
+  from {
+    opacity: 0;
+    transform: translateY(-80%) rotate(-7deg);
+  }
+}
+@media (--tablet-up) {
+  @keyframes foodie-out {
+    from {
+      opacity: 0;
+      transform: translateX(-100%) rotate(-9deg);
+    }
+  }
+}
+@keyframes foodie-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-7deg) scale(2.4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .foodie *,
+  .foodie *::before {
+    animation: none;
+    transition: none;
+  }
+}
