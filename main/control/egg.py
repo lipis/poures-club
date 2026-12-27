@@ -16,11 +16,15 @@ import match_cache
 import meetings
 import model
 import my_runs
+import og_cards
 import secret_pages
 import slam_store
 
 from main import app
 from .history import viewer
+from .og import brand
+from .og import drawn
+from .og import jpg
 
 app.jinja_env.globals['eggs_on'] = lambda: eggs.is_on(viewer())
 app.jinja_env.globals['eggs_opened'] = eggs.has_opened
@@ -80,6 +84,7 @@ def egg_page():
       'potato.html',
       html_class='history-page',
       title='Easter eggs',
+      og_image=flask.url_for('og_eggs'),
       eggs=eggs.EGGS,
       days=days,
       pages=pages,
@@ -91,6 +96,15 @@ def egg_page():
   )
   response.headers['X-Robots-Tag'] = 'noindex, nofollow'
   return response
+
+
+@app.route('/potato/link.jpg')
+def og_eggs():
+  """The picture of the page, for whoever gets into it."""
+  if not eggs.can_open(viewer()):
+    flask.abort(404)
+  line = 'Τα υπόλοιπα μένουν κρυφά μέχρι να τα βρεις. Μην το πεις πουθενά.'
+  return jpg(drawn(og_cards.eggs_card, line, brand()), 86400, private=True)
 
 
 @app.route('/admin/eggs/')

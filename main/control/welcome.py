@@ -229,6 +229,7 @@ def privacy():
     title='Απόρρητο',
     html_class='privacy rules',
     description=i18n.gettext('Τι κρατάμε για σένα στο {brand} και γιατί.', brand=config.BRAND_NAME),
+    og_image=flask.url_for('og_privacy'),
   )
 
 

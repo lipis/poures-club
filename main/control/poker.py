@@ -26,6 +26,7 @@ import auth
 import i18n
 from i18n import gettext as _
 import model
+import og_cards
 import poker
 import poker_notify
 import poker_stats
@@ -33,9 +34,15 @@ import poker_store
 import poker_tour
 import push
 import rule_changes
+import seasons
+import slam_store
 import util
 
 from main import app
+from .og import brand
+from .og import drawn
+from .og import jpg
+from .og import og_page_url
 
 KIND_LABELS = {'cash': 'Cash game', 'freezeout': 'Freezeout', 'rebuy': 'Rebuy'}
 
@@ -100,6 +107,13 @@ def get_night(ref):
 
 def night_url(night_db, **kwargs):
   return flask.url_for('poker_night', ref=night_db.ref, **kwargs)
+
+
+def night_picture(night_db):
+  """The share picture of its page."""
+  if night_db.special in poker_store.SPECIALS:
+    return flask.url_for('og_night', ref=night_db.ref)
+  return og_page_url('poker-night-page')
 
 
 def table_link(night_db):
@@ -1076,6 +1090,7 @@ def poker_night(ref):
     link_members=link_members,
     html_class='poker-night-page',
     title=poker_store.name_text(night_db) or _('Βραδιά πόκερ'),
+    og_image=night_picture(night_db),
     host_db=host_db,
     when=poker_store.when_text(night_db),
     name=poker_store.name_text(night_db),
@@ -1085,6 +1100,25 @@ def poker_night(ref):
     shows_rules=rule_changes.can_join(user_db) or poker_store.reads_rules(user_db, night_db),
     **context,
   )
+
+
+@app.route('/poker/<ref>/link.jpg')
+def og_night(ref):
+  """The picture of a night with a name of its own, only for whoever sees its page. Those
+  who get the invitation instead don't: its link tells nothing."""
+  night_db, user_db = get_night(ref), me_db()
+  sees = poker_store.can_view(user_db, night_db) and not reads_invitation(user_db, night_db)
+  if night_db.special not in poker_store.SPECIALS or not sees:
+    flask.abort(404)
+  card = drawn(
+    og_cards.night_card,
+    poker_store.SPECIALS[night_db.special].format(year=night_db.year),
+    'Μόνο με πρόσκληση',
+    'Μην το πεις σε κανέναν.',
+    seasons.poker_christmas('poker_night', slam_store.today()),
+    brand(),
+  )
+  return jpg(card, 3600, private=True)
 
 
 @app.route('/poker/<ref>/live/')

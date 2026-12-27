@@ -14,11 +14,13 @@ from google.appengine.ext import ndb
 import band
 import i18n
 import model
+import og_cards
 import photo
 import slam_store
 
 from main import app
 from .history import viewer
+from .og import jpg
 from .road import hidden
 from .secret_page import ALSO
 from .secret_page import may_open
@@ -36,7 +38,7 @@ class BandForm(flask_wtf.FlaskForm):
   """Only for the CSRF token: the file is read as it is."""
 
 
-ALSO['band_bus'] = band.can_ride
+ALSO['band_bus'] = ALSO['og_bus'] = band.can_ride
 # Its photos, not the pictures of the page.
 ALSO['band_picture'] = lambda user_db, name, version: (
   name.startswith('photo') and band.can_ride(user_db)
@@ -47,6 +49,26 @@ def saved():
   """What was in the file, or None."""
   file_db = model.RunLog.get_by_id(FILE)
   return file_db.data if file_db and file_db.data['edition'] == EDITION else None
+
+
+def band_share():
+  """The picture of a link to the page: the one of its file, and until there is one the
+  bus at its stop."""
+  data = saved()
+  if not data:
+    return flask.url_for('og_band')
+  version = data['pictures']['share']['version']
+  return flask.url_for('band_picture', name='share', version=version)
+
+
+@app.route('/@band/link.jpg')
+def og_band():
+  return jpg(og_cards.drawing('band'), 86400, private=True)
+
+
+@app.route('/@band/bus/link.jpg')
+def og_bus():
+  return jpg(og_cards.drawing('bus'), 86400, private=True)
 
 
 def pictures_in(data, names):
@@ -86,13 +108,11 @@ def band_page():
   more = {}
   if data:
     words = band.told(data['words'], lang)
-    share = data['pictures']['share']
     more = {
       'data': data,
       'words': words,
       'waited': max(0, slam_store.today().year - data['since']),
       'description': words['motto'],
-      'og_image': flask.url_for('band_picture', name='share', version=share['version']),
       'og_image_alt': data['band'],
     }
   return hidden(
@@ -100,6 +120,7 @@ def band_page():
       'band.html',
       html_class='band-page',
       title='%s | %s' % (data['name'], data['band']) if data else page_title('band'),
+      og_image=band_share(),
       band=band,
       told=lambda value: band.told(value, lang),
       form=BandForm() if may_add else None,
@@ -121,6 +142,7 @@ def band_bus():
       'band_bus.html',
       html_class='band-page',
       title=band.told(data['words'], i18n.get_lang())['fan'],
+      og_image=flask.url_for('og_bus'),
       data=data,
       may_leave=may_leave,
     )

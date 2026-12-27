@@ -1,0 +1,481 @@
+"""The share images of the pages with a look of their own: a teapot, a house with a floor
+for each generation, a map full of pins. og_image.py has those of the clubs and of the
+members, and the tools that all of them are drawn with.
+
+What never changes in a picture is a drawing of og/pages/: some have their SVG next to
+them, and the rest are browser screenshots of what a page has already, as it says below.
+The words, the numbers and the faces go on top of it when somebody asks for it. They are
+all JPEGs: a chat shows nothing over 600 KB. drawn() in control/og.py keeps each one.
+"""
+
+import io
+import os
+
+from PIL import Image
+from PIL import ImageDraw
+from PIL import ImageFilter
+from PIL import ImageOps
+
+import og_image
+from og_image import HEIGHT
+from og_image import PAD
+from og_image import Palette
+from og_image import WIDTH
+from og_scenes import GRAY_6
+from og_scenes import GRAY_8
+from og_scenes import GRAY_9
+from og_scenes import LIME_4
+from og_scenes import RED_7
+from og_scenes import RED_9
+from og_scenes import TEAL_1
+from og_scenes import TEAL_7
+from og_scenes import WHITE
+from og_scenes import YELLOW_4
+from og_scenes import mix
+
+SIZE = WIDTH, HEIGHT
+BLACK = (0, 0, 0)  # oc-black
+YELLOW_1 = (255, 243, 191)  # oc-yellow-1
+YELLOW_2 = (255, 236, 153)  # oc-yellow-2
+LIME_3 = (192, 235, 117)  # oc-lime-3
+TEAL_8 = (9, 146, 104)  # oc-teal-8
+CYAN_9 = (11, 114, 133)  # oc-cyan-9
+ORANGE_3 = (255, 192, 120)  # oc-orange-3
+ORANGE_6 = (253, 126, 20)  # oc-orange-6
+RED_8 = (224, 49, 49)  # oc-red-8
+
+
+###############################################################################
+# What they are made of
+###############################################################################
+def _path(name):
+  return os.path.join(og_image.ASSETS, 'pages', name)
+
+
+def drawing(name):
+  """One that needs nothing on it, as it is: the drawing of its page (band.jpg, bus.jpg),
+  1200x630, without the words and the photos."""
+  with open(_path(name + '.jpg'), 'rb') as file:
+    return file.read()
+
+
+def _open(name, width=None):
+  img = Image.open(_path(name)).convert('RGBA')
+  return img.resize((width, round(img.height * width / img.width)), Image.LANCZOS) if width else img
+
+
+def _put(img, art, x, y, shade=70, drop=16):
+  """A drawing with a soft shadow under it."""
+  shadow = Image.new('RGBA', img.size, (*BLACK, 0))
+  shadow.paste(BLACK, (x, y + drop), art.getchannel('A').point(lambda v: v * shade // 255))
+  img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(14)))
+  img.alpha_composite(art, (x, y))
+
+
+def _slope(top, bottom):
+  """From one colour to the other, corner to corner like the top of a page."""
+  mask = Image.linear_gradient('L').rotate(45, resample=Image.BICUBIC, expand=True)
+  mask = mask.crop((mask.width // 4, mask.height // 4, mask.width * 3 // 4, mask.height * 3 // 4))
+  mask = mask.resize(SIZE, Image.BICUBIC)
+  return Image.composite(Image.new('RGB', SIZE, bottom), Image.new('RGB', SIZE, top), mask).convert(
+    'RGBA'
+  )
+
+
+def _lines(draw, text, size, width, most=2, least=36):
+  """(the lines of a text, their font), as big as they go in so much room."""
+  while True:
+    font = og_image._font('bold', size)
+    rows = og_image._wrap(draw, text, font, width)
+    if len(rows) <= most and max(draw.textlength(row, font=font) for row in rows) <= width:
+      return rows, font
+    if size <= least:
+      return [og_image._fit(draw, row, 'bold', size, width, size)[0] for row in rows[:most]], font
+    size -= 4
+
+
+def _header(img, brand, fill):
+  img.alpha_composite(og_image._logo(56), (PAD, 52))
+  font = og_image._font('bold', 30)
+  ImageDraw.Draw(img).text((PAD + 72, 80), brand, font=font, fill=fill, anchor='lm')
+
+
+def _words(img, title, kicker, line, palette, brand, size=92, width=560, top=160, most=2):
+  """The logo and the name, and under them a pill, a title and a few words. Returns where
+  they end. most: the lines of the title."""
+  _header(img, brand, palette.title)
+  draw = ImageDraw.Draw(img)
+  y = top
+  if kicker:
+    font = og_image._font('bold', 22)
+    pill = og_image._caps(kicker)
+    og_image._pill(draw, PAD, y, pill, font, palette.accent, palette.accent_text, height=44)
+    y += 70
+  rows, font = _lines(draw, title, size, width, most)
+  for row in rows:
+    draw.text((PAD, y), row, font=font, fill=palette.title, anchor='lt')
+    y += round(font.size * 1.04)
+  y += 18
+  font = og_image._font('medium', 32)
+  for row in og_image._wrap(draw, line, font, width)[:3]:
+    draw.text((PAD, y), row, font=font, fill=palette.muted, anchor='lt')
+    y += 44
+  return y
+
+
+def _faces(img, spots, size, border=4):
+  """Framed pictures in a row or in many: [(x, y, photo, name)], one shadow for all."""
+  shadow, frames = (Image.new('RGBA', img.size, (*BLACK, 0)) for _ in range(2))
+  dark, light = ImageDraw.Draw(shadow), ImageDraw.Draw(frames)
+  for x, y, _, _ in spots:
+    box = [x - border, y - border, x + size + border - 1, y + size + border - 1]
+    dark.rounded_rectangle([box[0], box[1] + 6, box[2], box[3] + 6], size // 5, (*BLACK, 110))
+    light.rounded_rectangle(box, size // 6 + border, WHITE)
+  img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(7)))
+  img.alpha_composite(frames)
+  for x, y, photo, name in spots:
+    img.alpha_composite(og_image.avatar(size, photo, name), (x, y))
+
+
+###############################################################################
+# The potato of the logo, as a teapot, in an egg and as a padlock
+###############################################################################
+def teapot_card(line, brand):
+  img = Image.new('RGBA', SIZE, YELLOW_1)
+  img.alpha_composite(_open('teapot.png'), (510, 46))
+  palette = Palette(None, None, TEAL_7, GRAY_8)
+  _words(img, '418', '', line, palette, brand, size=230, width=500, top=168)
+  return og_image.jpeg(img)
+
+
+def eggs_card(line, brand):
+  img = Image.new('RGBA', SIZE, LIME_4)
+  # The ones to find still hide, so only their tops show.
+  egg = _open('asks.png')
+  for n in range(11):
+    img.alpha_composite(egg, (18 + 106 * n, HEIGHT - (70, 46, 60)[n % 3]))
+  _put(img, _open('egg.png'), 724, 26)
+  palette = Palette(GRAY_9, LIME_3, GRAY_9, GRAY_9)
+  _words(img, 'Σσσσ…', 'Easter eggs', line, palette, brand, size=112)
+  return og_image.jpeg(img)
+
+
+def privacy_card(title, line, brand):
+  img = og_image._background(court=False).copy()
+  lock = _open('padlock.png').rotate(-8, Image.BICUBIC, expand=True)
+  _put(img, lock, 716, 56)
+  _words(img, title, 'Open source', line, og_image.COURT, brand)
+  return og_image.jpeg(img)
+
+
+###############################################################################
+# The house of the family: a roof and a floor for each look, 584px wide, all empty
+###############################################################################
+ROOF, FLOOR, BOARD = 92, 160, 10  # the heights in og/pages/house.png
+FLOORS = ('pendulum', 'flaps', 'radio', 'phone')  # as the looks of family_clock.py
+
+
+def _house(looks, tall):
+  """With a floor for each of these looks, each so tall."""
+  art = _open('house.png')
+  img = Image.new('RGBA', (art.width, ROOF + tall * len(looks)), (0, 0, 0, 0))
+  img.paste(art.crop((0, 0, art.width, ROOF)))
+  for n, look in enumerate(looks):
+    top = ROOF + FLOORS.index(look) * FLOOR
+    y = ROOF + tall * n
+    img.paste(art.crop((0, top, art.width, top + tall - BOARD)), (0, y))
+    board = art.crop((0, top + FLOOR - BOARD, art.width, top + FLOOR))
+    img.paste(board, (0, y + tall - BOARD))
+  return img
+
+
+def _in_rows(people, wide, tall, gap=16):
+  """[(x, y, photo, name)] and how big their pictures are, in one row or in two if there
+  are so many that they are bigger like that. From the middle of the room they have."""
+  found = []
+  for rows in (1, 2):
+    some = -(-len(people) // rows)
+    size = min((tall - gap * (rows - 1)) // rows, wide // some - gap)
+    found.append((size, [people[at : at + some] for at in range(0, len(people), some)]))
+  size, rows = max(found, key=lambda one: one[0])
+  step = size + gap
+  return [
+    (step * at - (step * len(row) - gap) // 2, step * n - (step * len(rows) - gap) // 2, *person)
+    for n, row in enumerate(rows)
+    for at, person in enumerate(row)
+  ], size
+
+
+def family_card(title, line, floors, brand):
+  """floors: [(the look of a generation, [(photo, name)])], the oldest on top."""
+  img = _slope(TEAL_8, CYAN_9)
+  palette = Palette(LIME_4, CYAN_9, WHITE, TEAL_1)
+  _words(img, title, '', line, palette, brand, size=84, width=480, top=236, most=1)
+  tall = min(FLOOR, (HEIGHT - 20 - ROOF) // len(floors))
+  house = _house([look for look, _ in floors], tall)
+  left, top = WIDTH - house.width - 32, HEIGHT - house.height
+  _put(img, house, left, top, drop=6)
+  for n, (_, people) in enumerate(floors):
+    spots, size = _in_rows(people, house.width - 70, tall - BOARD - 32)
+    x = left + house.width // 2
+    y = top + ROOF + tall * n + (tall - BOARD) // 2
+    _faces(img, [(x + dx, y + dy, *person) for dx, dy, *person in spots], size)
+  return og_image.jpeg(img)
+
+
+###############################################################################
+# The summits, on static/img/summits/europe.svg, 2100px wide
+###############################################################################
+MAP = 540  # where it starts, from the left
+SOFT = 110  # how much of it comes out of the dark, with no pin on it
+
+
+def _on_map(chart):
+  """(the part of the land that goes from MAP to the edge, what turns a pin of
+  summits.chart() into a point of the card)."""
+  land = _open('europe.png')
+  # The page shows this part of it, in the shape of its own frame.
+  wide = land.width * 100 / chart['width']
+  tall = wide / chart['ratio']
+  x, y = -chart['left'] / 100 * wide, -chart['top'] / 100 * tall
+  # All of that, and as much around it as there is room for.
+  width = WIDTH - MAP
+  zoom = min((width - SOFT) / wide, HEIGHT / tall, 1.6)
+  zoom = max(zoom, width / land.width, HEIGHT / land.height)
+  left = x + wide / 2 - (width + SOFT) / 2 / zoom
+  left = min(max(left, 0), land.width - width / zoom)
+  top = min(max(y + tall / 2 - HEIGHT / 2 / zoom, 0), land.height - HEIGHT / zoom)
+  box = left, top, left + width / zoom, top + HEIGHT / zoom
+  place = lambda pin: (
+    round(MAP + (x + pin['x'] / 100 * wide - left) * zoom),
+    round((y + pin['y'] / 100 * tall - top) * zoom),
+  )
+  return land.resize((width, HEIGHT), Image.LANCZOS, box=box), place
+
+
+def _named(draw, spots, font):
+  """[(x, y, name, the anchor of its text)] of the names that have room next to their
+  pin, without falling on one another. spots: [(x, y, name, its side on the page)]."""
+  sides = {'right': (19, 0, 'lm'), 'left': (-19, 0, 'rm'), 'top': (0, -17, 'mb')}
+  sides['bottom'] = 0, 17, 'mt'
+  apart = lambda a, b: a[2] < b[0] or b[2] < a[0] or a[3] < b[1] or b[3] < a[1]
+  taken = [(x - 13, y - 13, x + 13, y + 13) for x, y, *_ in spots]
+  found = []
+  for x, y, name, side in spots:
+    for dx, dy, anchor in [sides[side], *sides.values()]:
+      box = draw.textbbox((x + dx, y + dy), name, font, anchor)
+      inside = (
+        MAP + SOFT - 20 < box[0] and box[2] < WIDTH - 8 and 8 < box[1] and box[3] < HEIGHT - 8
+      )
+      if inside and all(apart(box, other) for other in taken):
+        taken.append(box)
+        found.append((x + dx, y + dy, name, anchor))
+        break
+  return found
+
+
+def summits_card(title, kicker, line, chart, brand):
+  """chart: the map of summits.chart(), or None with nothing to pin."""
+  img = _slope(TEAL_8, GRAY_9)
+  if chart:
+    part, place = _on_map(chart)
+    # The land comes out of the dark, behind the words.
+    fade = Image.linear_gradient('L').rotate(90).resize((SOFT, HEIGHT))
+    mask = Image.new('L', part.size, 255)
+    mask.paste(fade)
+    part.putalpha(mask)
+    img.alpha_composite(part, (MAP, 0))
+    draw = ImageDraw.Draw(img)
+    font = og_image._font('bold', 22)
+    spots = [(*place(pin), pin['name'], pin['side']) for pin in chart['pins']]
+    for x, y, name, anchor in _named(draw, spots, font):
+      draw.text((x, y), name, GRAY_9, font, anchor, stroke_width=4, stroke_fill=WHITE)
+    for (x, y, _, _), pin in zip(spots, chart['pins']):
+      fill = ORANGE_6 if pin['summit'].founding else TEAL_7
+      draw.rounded_rectangle([x - 11, y - 11, x + 11, y + 11], 7, fill, WHITE, 4)
+  palette = Palette(LIME_4, TEAL_8, WHITE, TEAL_1)
+  _words(img, title, kicker, line, palette, brand, size=100, width=440)
+  return og_image.jpeg(img)
+
+
+# The peaks of a summit without a photo: the sky, the far ones and the near ones of each
+# tone of summits.css, and the shapes of its drawing in parts of the picture.
+TONES = (
+  ((150, 242, 215), (56, 217, 169), TEAL_7),  # oc-teal-2, oc-teal-4
+  ((165, 216, 255), (77, 171, 247), (28, 126, 214)),  # oc-blue-2, oc-blue-4, oc-blue-7
+  ((255, 216, 168), (145, 167, 255), (66, 99, 235)),  # oc-orange-2, oc-indigo-3, oc-indigo-7
+  (YELLOW_2, (59, 201, 219), (16, 152, 173)),  # oc-cyan-4, oc-cyan-7
+  ((197, 246, 250), (81, 207, 102), (47, 158, 68)),  # oc-cyan-1, oc-green-4, oc-green-8
+)
+FAR = (-0.08, 0.72, 0.58), ((0, 1), (0.38, 0.14), (0.52, 0.4), (0.64, 0.26), (1, 1))
+NEAR_ROOM = 0.3, 0.8, 0.74  # left, width, height
+NEAR = NEAR_ROOM, ((0, 1), (0.46, 0), (0.62, 0.26), (0.72, 0.18), (1, 0.78), (1, 1))
+SNOW = (
+  NEAR_ROOM,
+  ((0.33, 0.28), (0.46, 0), (0.584, 0.2), (0.52, 0.17), (0.47, 0.26), (0.41, 0.19)),
+)
+
+
+def _peaks(year):
+  sky, far, near = TONES[year % len(TONES)]
+  size = WIDTH * 2, HEIGHT * 2
+  img = Image.composite(
+    Image.new('RGB', size, WHITE),
+    Image.new('RGB', size, sky),
+    Image.linear_gradient('L').resize(size),
+  )
+  draw = ImageDraw.Draw(img)
+  for ((left, wide, tall), shape), fill in ((FAR, far), (NEAR, near), (SNOW, WHITE)):
+    draw.polygon(
+      [((left + x * wide) * size[0], (1 - tall + y * tall) * size[1]) for x, y in shape], fill
+    )
+  return img.resize(SIZE, Image.LANCZOS).convert('RGBA')
+
+
+def summit_card(name, when, line, photo, year, people, brand):
+  """A summit: its photo behind everything, or the peaks of its year, and who was there.
+
+  people: [(photo, name)]."""
+  if photo:
+    photo = Image.open(io.BytesIO(photo)).convert('RGB')
+    img = ImageOps.fit(photo, SIZE, Image.LANCZOS).convert('RGBA')
+  else:
+    img = _peaks(year)
+  # Dark at the bottom for the words, and on a photo a little on top for the club's name.
+  shade = Image.linear_gradient('L').resize(SIZE)
+  dark = Image.new('RGBA', SIZE, GRAY_9)
+  dark.putalpha(shade.point(lambda v: max(110 - v * 2 if photo else 0, (v - 70) * 1.2)))
+  img.alpha_composite(dark)
+  _header(img, brand, WHITE if photo else GRAY_9)
+  draw = ImageDraw.Draw(img)
+  y = HEIGHT - 52
+  if people:
+    size, gap = 72, 14
+    room = (WIDTH - PAD * 2 + gap) // (size + gap)
+    y -= size
+    spots = [(PAD + (size + gap) * n, y, *person) for n, person in enumerate(people[:room])]
+    _faces(img, spots, size)
+    y -= 26
+  text = ' · '.join(part for part in (when, line) if part)
+  text, font = og_image._fit(draw, text, 'medium', 34, WIDTH - PAD * 2, 26)
+  draw.text((PAD, y), text, font=font, fill=WHITE, anchor='ls')
+  rows, font = _lines(draw, name, 96, WIDTH - PAD * 2)
+  y -= 52
+  for row in reversed(rows):
+    draw.text((PAD, y), row, font=font, fill=WHITE, anchor='ls')
+    y -= round(font.size * 1.06)
+  return og_image.jpeg(img)
+
+
+###############################################################################
+# A night of poker that few know about
+###############################################################################
+def night_card(name, kicker, line, lights, brand):
+  """The scene of the club, with a string of lights in the holidays."""
+  img, palette = og_image._look('poker')
+  _words(img, name, kicker, line, palette, brand, size=80, width=520)
+  if lights:
+    string = Image.new('RGBA', (WIDTH * 2, HEIGHT // 2), (*GRAY_9, 0))
+    og_image.garland(ImageDraw.Draw(string), WIDTH * 2)
+    img.alpha_composite(string.resize((WIDTH, HEIGHT // 4), Image.LANCZOS))
+  return og_image.jpeg(img)
+
+
+###############################################################################
+# The marathons that hang from the ceiling, with bit/old_shoes.html, 320px wide
+###############################################################################
+ARENA = mix(BLACK, RED_9, 0.22)
+BEAM = 72  # how thick it is
+SIGN = 80, 196, 700, 416  # left, top, right, bottom
+SIDE = 800  # where the photo starts
+
+
+def _arena():
+  """Dark, with two lights from above."""
+  img = Image.new('RGB', SIZE, ARENA)
+  round_light = Image.radial_gradient('L').resize((1500, 1100), Image.BICUBIC)
+  for x, colour, strong in ((400, YELLOW_2, 0.34), (1020, ORANGE_3, 0.26)):
+    # 180 is what the gradient has in the middle of its sides.
+    light = round_light.point([round(max(0, 180 - v) * strong) for v in range(256)])
+    img.paste(colour, (x - 750, -620), light)
+  return img.convert('RGBA')
+
+
+def rafters_card(name, number, years, races, kicker, days, line, photo, face, brand):
+  """The top of the page of rafters.py: the last marathons on the ceiling, [(year,
+  time)], the distance under them, and how many days ago the last one was.
+
+  photo: the one of the page, or None: then it is face, (their picture, their name)."""
+  img = _arena()
+  if photo:
+    photo = Image.open(io.BytesIO(photo)).convert('RGB')
+    size = WIDTH - SIDE, HEIGHT
+    img.paste(ImageOps.fit(photo, size, Image.LANCZOS, centering=(0.5, 0.32)), (SIDE, 0))
+  else:
+    _faces(img, [(SIDE + 20, 190, *face)], 300, border=8)
+  draw = ImageDraw.Draw(img)
+  left, top, right, bottom = SIGN
+  # The ropes of the sign go behind the banners.
+  for x in (left + 150, right - 150):
+    draw.rectangle([x, BEAM, x + 2, top], fill=GRAY_6)
+  races, wide, gap = races[-4:], 140, 20
+  start = (left + right - (wide + gap) * len(races) + gap) // 2
+  for n, (year, time) in enumerate(races):
+    x = start + (wide + gap) * n
+    for rope in (x + 18, x + wide - 20):
+      draw.rectangle([rope, BEAM, rope + 1, 92], fill=GRAY_6)
+    cloth = mix(BLACK, RED_9, 0.93 - 0.12 * (len(races) - 1 - n))
+    draw.rounded_rectangle([x, 92, x + wide, 170], 6, cloth)
+    draw.text((x + wide // 2, 113), year, WHITE, og_image._font('medium', 19), 'mm')
+    draw.text((x + wide // 2, 145), time, WHITE, og_image._font('bold', 31), 'mm')
+
+  shadow = Image.new('RGBA', SIZE, (*BLACK, 0))
+  under = [left, top + 16, right, bottom + 16]
+  ImageDraw.Draw(shadow).rounded_rectangle(under, 12, (*BLACK, 150))
+  img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(16)))
+  draw.rounded_rectangle(SIGN, 12, WHITE)
+  middle = (left + right) // 2
+  text, font = og_image._fit(draw, name, 'bold', 32, right - left - 40, 20)
+  draw.text((middle, top + 32), text, GRAY_9, font, 'mm')
+  draw.text((middle, top + 110), number, RED_8, og_image._font('bold', 158), 'mm')
+  draw.text((middle, bottom - 26), years, GRAY_9, og_image._font('bold', 25), 'mm')
+  img.alpha_composite(_open('shoes.png', 190), (right - 130, bottom - 34))
+
+  # The beam has the name of the club on it.
+  draw.rectangle([0, 0, SIDE if photo else WIDTH, BEAM], fill=GRAY_8)
+  img.alpha_composite(og_image._logo(44), (PAD, 14))
+  draw.text((PAD + 58, BEAM // 2), brand, WHITE, og_image._font('bold', 26), 'lm')
+  text, font = og_image._fit(draw, og_image._caps(kicker), 'bold', 20, 440, 14)
+  og_image._pill(draw, PAD, bottom + 28, text, font, YELLOW_4, GRAY_9, height=40, pad=14)
+  days, font = og_image._fit(draw, days, 'bold', 110, 320)
+  draw.text((PAD - 4, HEIGHT - 44), days, YELLOW_4, font, 'ls')
+  after = PAD + draw.textlength(days, font=font) + 18
+  font = og_image._font('bold', 34)
+  for n, row in enumerate(og_image._wrap(draw, line, font, 330)[:2]):
+    draw.text((after, HEIGHT - 122 + 42 * n), row, WHITE, font, 'lt')
+  return og_image.jpeg(img)
+
+
+###############################################################################
+# The one on the mountain
+###############################################################################
+def champ_card(name, kicker, days, line, photo, brand):
+  """Until the page has the pictures of its file: the mountains of its top, and there
+  the face of their profile in a frame."""
+  img = _open('champ.jpg')
+  size = 330
+  tilted = Image.new('RGBA', (size + 80, size + 80), (0, 0, 0, 0))
+  _faces(tilted, [(40, 40, photo, name)], size, border=12)
+  img.alpha_composite(tilted.rotate(2, Image.BICUBIC), (900 - size // 2 - 40, 130))
+  draw = ImageDraw.Draw(img)
+  _header(img, brand, GRAY_9)
+  og_image._pill(draw, PAD, 140, kicker, og_image._font('bold', 40), RED_7, WHITE, height=66)
+  rows, font = _lines(draw, name, 120, 600)
+  y = 232
+  for row in rows:
+    draw.text((PAD, y), row, GRAY_9, font, 'lt')
+    y += round(font.size * 1.02)
+  draw.text((PAD, HEIGHT - 32), days, WHITE, og_image._font('bold', 64), 'ls')
+  after = PAD + draw.textlength(days, font=og_image._font('bold', 64)) + 16
+  draw.text((after, HEIGHT - 32), line, WHITE, og_image._font('bold', 32), 'ls')
+  return og_image.jpeg(img)

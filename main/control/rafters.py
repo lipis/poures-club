@@ -10,10 +10,12 @@ import flask
 import flask_wtf
 from google.appengine.ext import ndb
 
+import avatars
 import garmin_club
 import i18n
 import model
 import my_runs
+import og_cards
 import photo
 import rafters
 import road
@@ -25,6 +27,9 @@ from main import app
 from .history import viewer
 from .my_runs import lap_tips
 from .my_runs import seconds_ahead
+from .og import brand
+from .og import drawn
+from .og import jpg
 from .road import hidden
 from .secret_page import page_title
 
@@ -92,6 +97,10 @@ def run_tip(run):
   )
 
 
+def days_since(run):
+  return max(0, (slam_store.today() - my_runs.day_of(run)).days)
+
+
 def page_data(data):
   runs, others = data['runs'], data['others']
   lanes = rafters.lanes(runs)
@@ -107,7 +116,7 @@ def page_data(data):
     'limit': data['goal'],
     'lanes': lanes,
     'last': last,
-    'days': max(0, (slam_store.today() - day).days),
+    'days': days_since(last),
     'goal': goal,
     'turn': rafters.turn(goal) if goal else None,
     'goal_tips': lap_tips(goal['points'], seconds_ahead) if goal else [],
@@ -136,19 +145,56 @@ def rafters_page():
   may_add = rafters.can_add(viewer())
   if not data and not may_add:
     flask.abort(404)
+  page = page_data(data) if data else None
+  link = {}
+  if page:
+    since = _('μέρα χωρίς μαραθώνιο') if page['days'] == 1 else _('μέρες χωρίς μαραθώνιο')
+    link = {
+      'share_title': '%s: %s %s' % (rider_db.name, i18n.format_number(page['days']), since),
+      'description': page['words']['title'],
+      'og_image_alt': rider_db.name,
+    }
   return hidden(
     flask.render_template(
       'rafters.html',
       html_class='rafters-page',
       title=page_title('rafters'),
+      og_image=flask.url_for('og_rafters'),
       rider=rider_db,
       form=RaftersForm() if may_add else None,
       log=my_runs,
       garmin=garmin_club,
       run_tip=run_tip,
-      page=page_data(data) if data else None,
+      page=page,
+      **link,
     )
   )
+
+
+@app.route('/@rafters/link.jpg')
+def og_rafters():
+  """The top of the page: the marathons on the ceiling and the days since the last one."""
+  rider_db, data = rider_or_404(), saved()
+  if not data:  # that of their profile, until the page has its file
+    return flask.redirect(flask.url_for('og_player', username=rafters.RIDER))
+  runs = rafters.marathons(data['runs'])
+  first, last = runs[0]['at'][:4], runs[-1]['at'][:4]
+  days = days_since(runs[-1])
+  photo_db = model.RunPicture.get_by_id(PHOTO) if data.get('photo') else None
+  card = drawn(
+    og_cards.rafters_card,
+    rider_db.name,
+    '42.195',
+    '%s–%s' % (first, last),
+    [(run['at'][:4], garmin_club.format_time(run['s'])) for run in runs[-4:]],
+    data['words']['el']['kicker'],
+    i18n.format_number(days),
+    'μέρα χωρίς μαραθώνιο' if days == 1 else 'μέρες χωρίς μαραθώνιο',
+    photo_db.data if photo_db else None,
+    (None if photo_db else avatars.one(rider_db), rider_db.name),
+    brand(),
+  )
+  return jpg(card, 3600, private=True)
 
 
 @app.route('/@rafters/<version>.jpg')

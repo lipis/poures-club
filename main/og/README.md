@@ -22,6 +22,9 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
 - `bet/*.png`: the drawings on the share images of the bets (`main/bet_places.py`).
 - `legends/*.jpg`: the photos on the share images of the hidden tributes;
   credits and licences in `static/img/legends/README.md`.
+- `pages/*`: the drawings on the share images of `og_cards.py`, which says where
+  each comes from. An SVG next to a PNG is its source: 660px wide for the teapot,
+  400 for the egg and the padlock, 104 for the small eggs.
 
 `static/img/clubs/agents-invitation.jpg` is what the link of an invitation to the
 Agents shows. It is not drawn here: it is a 1200x630 browser screenshot of `offer()` in

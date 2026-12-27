@@ -51,6 +51,7 @@ def error_handler(e):
     'error.html',
     title=ERRORS.get(code, ERRORS[500] if code >= 500 else ERRORS[400])[0],
     html_class='error-page',
+    og_image=flask.url_for('og_teapot') if code == 418 else None,
     code=code,
     texts=ERRORS.get(code, ERRORS[500] if code >= 500 else ERRORS[400]),
   ), code
