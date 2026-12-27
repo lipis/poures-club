@@ -163,9 +163,9 @@ export const initPoker = (): void => {
   });
 
   // What is around the live part (the badge, the buy-in, the invite) goes by
-  // the night's status: when it starts, closes or opens again, the whole page
-  // is asked for once more, in place. Not while the QR code or a player's
-  // buttons are open: the next round tries again.
+  // the night's status and its host: when it starts, closes, opens again or
+  // changes hands, the whole page is asked for once more, in place. Not while
+  // the QR code or a player's buttons are open: the next round tries again.
   //
   // A new demo takes the old one's place at the same address: that is another
   // page, from its top, and a player's open buttons go with the old one. The

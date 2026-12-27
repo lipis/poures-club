@@ -480,6 +480,25 @@
     color: var(--oc-green-7);
   }
 }
+/* The host, for whoever can give the night to another one: a tap opens the names. */
+.poker-host-name {
+  margin: -10px 0;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--ui-accent);
+  text-align: left;
+  cursor: pointer;
+  .bi-pencil {
+    margin: 0 0 0 2px;
+    color: inherit;
+    font-size: 0.9em;
+  }
+}
+/* Whoever is at the table already, among the names. */
+#poker-hosts .bi-suit-spade-fill {
+  color: var(--oc-green-7);
+}
 .poker-head-tools {
   display: flex;
   flex-wrap: wrap;
@@ -1405,6 +1424,10 @@
   .btn-primary {
     border-radius: 12px;
     font-weight: 800;
+  }
+  /* Apart from the other two: it isn't about the form. */
+  .text-danger {
+    margin-left: auto;
   }
   @media (--phone) {
     .btn {

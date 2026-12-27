@@ -1,5 +1,6 @@
 """What the club tells its members on their phones (push.py): a match was
-logged with you in it, the ranking every two weeks, bets and a new captain.
+logged with you in it, the ranking every two weeks, bets, a new captain and a
+new host.
 Slams have their own (slam_notify.py). Never by email (Lipis, 2026-12-23:
 "people don't read emails anymore"): whoever has no device on finds it all on
 the site.
@@ -357,3 +358,24 @@ def new_captain(user_key, club_key, by_key):
   if not user_db or not by_db or club_key not in user_db.owns:
     return  # it changed hands again in the meantime
   push.new_captain(user_db, club_key, by_db)
+
+
+###############################################################################
+# You're the host of a poker night now
+###############################################################################
+HOST_DELAY = 60  # the Undo is right there on the page
+
+
+def queue_new_host(night_db, by_db):
+  """Call after a night changed hands. The demo tells nobody."""
+  if not night_db.demo and night_db.user_key != by_db.key:
+    deferred.defer(new_host, night_db.key, night_db.user_key, by_db.key, _countdown=HOST_DELAY)
+
+
+def new_host(night_key, user_key, by_key):
+  ensure_config()
+  night_db, user_db, by_db = ndb.get_multi([night_key, user_key, by_key])
+  if not night_db or night_db.user_key != user_key or night_db.status == 'closed':
+    return  # back where it was, in other hands, or over
+  if user_db and by_db:
+    push.new_host(night_db, user_db, by_db)
