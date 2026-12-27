@@ -591,29 +591,23 @@ SOON = timedelta(hours=2)  # a meeting this close to its start is "about to begi
 LATE = timedelta(minutes=30)  # this long after the start, the reminder is no use to anyone
 
 
-def meeting_text(meeting_db, asker_db=None):
-  """(title, body, url) about a club's coming meeting, in the language of
-  the moment: somebody asked for it (asker_db), or it is about to begin."""
+def meeting_line(meeting_db):
+  """Whose coming meeting it is, when and what about, in the language of the moment."""
   import meetings
 
-  _ = i18n.gettext
   local = meetings.to_local(meeting_db.starts_at)
-  club_name = clubs.SECOND_NAMES.get(meeting_db.club) or dict(
-    (key, name) for key, _icon, name in clubs.CLUBS
-  ).get(meeting_db.club, '')
-  when = _(
+  when = i18n.gettext(
     '{day} στις {time}', day=i18n.format_date(local, 'weekday'), time=local.strftime('%H:%M')
   )
-  if asker_db:
-    title = _('{name} ζήτησε Meeting', name=asker_db.nickname or asker_db.name)
-    body = '%s · %s' % (club_name, when)
-    if meeting_db.topic:
-      body += ' · %s' % meeting_db.topic
-    body += '. ' + _('Είσαι μέσα;')
-  else:
-    title = _('{club} στις {time}', club=club_name, time=local.strftime('%H:%M'))
-    body = meeting_db.topic or _('Το Meeting αρχίζει σε λίγο.')
-  return title, body, flask.url_for('club_%s' % meeting_db.club) + '#meetings'
+  return ' · '.join(filter(None, (meetings.club_name(meeting_db.club), when, meeting_db.topic)))
+
+
+def meeting_url(meeting_db, part='meetings'):
+  return flask.url_for('club_%s' % meeting_db.club) + '#' + part
+
+
+def meeting_tag(meeting_db):
+  return 'meeting-%s' % meeting_db.key.id()
 
 
 def queue_meeting_asked(meeting_db):
@@ -625,6 +619,7 @@ def queue_meeting_asked(meeting_db):
 def meeting_asked(meeting_key):
   import meetings
 
+  _ = i18n.gettext
   meeting_db = meeting_key.get()
   asker_db = meeting_db.user_key.get() if meeting_db and meeting_db.user_key else None
   if not asker_db:
@@ -634,10 +629,59 @@ def meeting_asked(meeting_key):
     if user_db.key == asker_db.key:
       continue
     with in_lang(user_db):
-      title, body, url = meeting_text(meeting_db, asker_db)
+      title = _('{name} ζήτησε Meeting', name=asker_db.nickname or asker_db.name)
+      body = '%s. %s' % (meeting_line(meeting_db), _('Είσαι μέσα;'))
+      url = meeting_url(meeting_db)
     ttl = ttl_until(meeting_db.starts_at)
-    sent += bool(send(user_db, title, body, url, tag='meeting-%s' % meeting_db.key.id(), ttl=ttl))
+    sent += bool(send(user_db, title, body, url, tag=meeting_tag(meeting_db), ttl=ttl))
   return sent
+
+
+def queue_shaman_named(meeting_db):
+  """Somebody was nominated for shaman: they hear of it when it is time."""
+  import meetings
+
+  wait = meetings.heard_at(meeting_db) - meeting_db.named_at
+  named_at = meeting_db.named_at.isoformat()
+  deferred.defer(shaman_named, meeting_db.key, named_at, _countdown=int(wait.total_seconds()))
+
+
+def shaman_named(meeting_key, named_at):
+  """Whoever was nominated at that moment hears of it, unless that was taken back,
+  they have answered already or the meeting has begun. True if they did."""
+  import meetings
+
+  _ = i18n.gettext
+  meeting_db, now = meeting_key.get(), datetime.utcnow()
+  if not meeting_db or not meeting_db.named_by or meeting_db.named_at.isoformat() != named_at:
+    return False
+  user_db = meeting_db.shaman_key.get()
+  if not meetings.is_member(user_db, meeting_db.club) or now >= meeting_db.starts_at:
+    return False
+  with in_lang(user_db):
+    title = _('{name} σε προτείνει για shaman', name=meetings.nominator(meeting_db))
+    asked = _('Τουλάχιστον {minutes} λεπτά παρουσίαση. Μπορείς;', minutes=meetings.TALK)
+    body = '%s. %s' % (meeting_line(meeting_db), asked)
+    url = meeting_url(meeting_db, 'shaman')
+  ttl = ttl_until(meeting_db.starts_at, now)
+  return send(user_db, title, body, url, tag=meeting_tag(meeting_db), ttl=ttl, again=True)
+
+
+def soon_text(meeting_db, user_db, now):
+  """What a meeting that is about to begin is about, and what it means for this
+  member: its shaman has the floor, and the others are on mute."""
+  import meetings
+
+  _ = i18n.gettext
+  said = ''
+  if meetings.is_shaman(user_db, meeting_db):
+    said = _('Έχεις τον λόγο, τουλάχιστον {minutes} λεπτά.', minutes=meetings.TALK)
+  elif meetings.has_shaman(meeting_db):
+    shaman_db = meeting_db.shaman_key.get()
+    said = _('Shaman: {name}. Εσύ είσαι σε mute.', name=shaman_db.nickname or shaman_db.name)
+  elif meetings.can_pass(user_db, meeting_db, now) and now >= meetings.heard_at(meeting_db):
+    said = _('{name} σε προτείνει για shaman', name=meetings.nominator(meeting_db)) + '.'
+  return ' · '.join(filter(None, (meeting_db.topic, said))) or _('Το Meeting αρχίζει σε λίγο.')
 
 
 def meetings_soon(now=None):
@@ -654,12 +698,17 @@ def meetings_soon(now=None):
     start, meeting_db = meetings.next_up(club, now)
     if not meeting_db or not now <= start <= now + SOON:
       continue
+    time = meetings.to_local(start).strftime('%H:%M')
     for user_db in meetings.members(club):
       with in_lang(user_db):
-        title, body, url = meeting_text(meeting_db)
-      tag = 'meeting-%s' % meeting_db.key.id()
+        title = i18n.gettext('{club} στις {time}', club=meetings.club_name(club), time=time)
+        body = soon_text(meeting_db, user_db, now)
+        in_seat = meetings.can_pass(user_db, meeting_db, now)
+        url = meeting_url(meeting_db, 'shaman' if in_seat else 'meetings')
       ttl = ttl_until(start + LATE, now)
-      sent += bool(send(user_db, title, body, url, tag=tag, ttl=ttl, again=True))
+      sent += bool(
+        send(user_db, title, body, url, tag=meeting_tag(meeting_db), ttl=ttl, again=True)
+      )
   return sent
 
 

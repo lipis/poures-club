@@ -15,4 +15,7 @@ class Meeting(model.Base):
   topic = ndb.StringProperty(default='')
   link = ndb.StringProperty(default='')  # of the call, a Meet; https only
   shaman_key = ndb.KeyProperty(kind=model.User)
+  named_by = ndb.KeyProperty(kind=model.User)  # who nominated the shaman, until they say yes
+  named_at = ndb.DateTimeProperty()  # UTC
+  passed_keys = ndb.KeyProperty(kind=model.User, repeated=True)  # who said no to the seat
   going_keys = ndb.KeyProperty(kind=model.User, repeated=True)  # who said "I'm in", in that order
