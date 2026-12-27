@@ -468,3 +468,97 @@
     animation: none;
   }
 }
+
+/* On top of the homepage (bit/bet_card.html): the score between the two boards, or
+   over them on a phone. */
+.bet-home.bet-night {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: stretch;
+  overflow: hidden;
+  margin: 12px 0 18px;
+  padding: 50px 12px 16px;
+  border-radius: 22px;
+  background: linear-gradient(var(--night), color-mix(in srgb, var(--oc-grape-9) 45%, var(--oc-black)));
+  color: var(--oc-white);
+  text-align: center;
+  &:hover,
+  &:focus {
+    color: var(--oc-white);
+    text-decoration: none;
+  }
+  h2 {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--gold);
+    font-size: clamp(30px, 3.4vw, 52px);
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .bet-score {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  .bet-sun {
+    top: 56px;
+    width: clamp(170px, 19vw, 260px);
+  }
+  .bet-lantern {
+    display: none;
+  }
+  .bet-pieces {
+    gap: 3px;
+    min-height: 62px;
+    padding: 8px 6px;
+  }
+  .bet-piece {
+    width: 34px;
+  }
+  .bet-left {
+    margin-top: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+  @media (--desktop-up) {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 14px 30px;
+    align-items: center;
+    padding: 58px 34px 24px;
+    .bet-score {
+      grid-area: 2 / 2;
+      gap: 22px;
+      width: auto;
+    }
+    .bet-board {
+      grid-area: 2 / 1;
+      &.is-second {
+        grid-column: 3;
+      }
+    }
+    .bet-sun {
+      top: 76px;
+    }
+    .bet-fuji {
+      height: 45%;
+    }
+    .bet-player img {
+      width: 120px;
+    }
+    .bet-sets {
+      font-size: clamp(76px, 7vw, 108px);
+    }
+    .bet-pieces {
+      min-height: 118px;
+    }
+    .bet-piece {
+      width: clamp(36px, 3vw, 58px);
+    }
+    .bet-left {
+      font-size: 16px;
+    }
+  }
+}

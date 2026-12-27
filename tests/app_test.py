@@ -3270,10 +3270,25 @@ class AppTest(unittest.TestCase):
       play(second, first, 3, 0, date(2026, 1, 4))
       self.assertIn('Πληρώνει: %s' % first.nickname, score()[1])
 
-    self.login(self.admin)
-    self.assertIn('href="/the-bet/"', self.client.get('/admin/hidden/').get_data(as_text=True))
-    for url in ('/', '/clubs/', '/clubs/tennis/', '/whats-new/', '/sitemap.xml'):
-      self.assertNotIn('the-bet', self.client.get(url).get_data(as_text=True), url)
+    import slam_store
+
+    pages = ('/clubs/', '/clubs/tennis/', '/whats-new/', '/sitemap.xml')
+    neo = self.member_of('neo', 'agents')
+    on = lambda day: mock.patch.object(slam_store, 'today', return_value=day)
+    home = lambda url='/': self.client.get(url).get_data(as_text=True)
+    with on(bet.HOMEPAGE_DAY):
+      self.assertIn('bet-home', home())  # a visitor
+      self.login(self.alice)
+      self.assertIn('bet-home', home())
+      self.login(neo)  # no tennis
+      self.assertNotIn('the-bet', home('/clubs/agents/'))
+      self.assertNotIn('the-bet', home('/clubs/tennis/'))
+      self.login(self.admin)
+      self.assertIn('href="/the-bet/"', self.client.get('/admin/hidden/').get_data(as_text=True))
+      for url in pages:
+        self.assertNotIn('the-bet', self.client.get(url).get_data(as_text=True), url)
+    with on(bet.HOMEPAGE_DAY + timedelta(1)):
+      self.assertNotIn('the-bet', home())
 
   def test_road_opens_for_everybody(self):
     import my_runs

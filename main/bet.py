@@ -11,9 +11,12 @@ templates/bit/bet_map.svg, drawn once from OpenStreetMap.
 """
 
 import collections
+from datetime import date
 
 Side = collections.namedtuple('Side', 'username goal')
 SIDES = (Side('mike', 350), Side('lipis', 100))
+
+HOMEPAGE_DAY = date(2026, 12, 27)  # when it is on top of the homepage
 
 BEST_OF = 3  # sets that win a match: as many as one match can bring
 MOST_PIECES = 10  # on a board; with more to go, it is full
