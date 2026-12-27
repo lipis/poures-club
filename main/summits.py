@@ -92,9 +92,20 @@ def belongs(summit, day, today):
   return date(summit.year, 1, 1) <= day <= min(end, today + timedelta(days=1))
 
 
-def story(summit, photos, today):
+# A photo goes to the day of `days` it was taken on, or this close to: they get
+# there before and leave after. Two can be only a week apart.
+AROUND_DAYS = 3
+
+
+def _nearest(held, day):
+  near = min(held, key=lambda row: abs(row['day'] - day))
+  return near if abs(near['day'] - day) <= timedelta(days=AROUND_DAYS) else None
+
+
+def story(summit, photos, today, held=()):
   """[{'day', 'number', 'photos'}], first day first, or one of them with no day
-  for a stream. `number` counts from the first day, unless it is the only one.
+  for a stream. When it was `held` many times (`days`), one for each time with
+  photos instead, with that as `held`, and one for the rest of the photos. `number` counts from the first day, unless it is the only one.
   The photos that don't say when they were taken, or can't be right, come last.
   `photos` are pairs: the photo, and when it was taken or None."""
   dated, rest = [], []
@@ -105,6 +116,15 @@ def story(summit, photos, today):
   dated.sort(key=lambda photo: (photo.taken.date(), not photo.taken_hour, photo.taken))
   shots = [(photo, photo.taken) for photo in dated]
   rest = [(photo, None) for photo in rest]
+  if held:
+    chapters = [{'day': None, 'number': None, 'held': row, 'photos': []} for row in held]
+    others = {'day': None, 'number': None, 'held': None, 'photos': []}
+    for photo, taken in shots:
+      row = _nearest(held, taken.date())
+      chapter = chapters[held.index(row)] if row else others
+      chapter['photos'].append((photo, taken))
+    others['photos'] += rest
+    return [chapter for chapter in chapters + [others] if chapter['photos']]
   if not shots:
     return [{'day': None, 'number': None, 'photos': rest}] if rest else []
   first, last = shots[0][1].date(), shots[-1][1].date()

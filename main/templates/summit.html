@@ -14,7 +14,11 @@
 # endmacro
 
 # macro chapter_name(chapter)
-  {%- if chapter.day -%}
+  {%- if chapter.held -%}
+    {{chapter.held.name}} {{chapter.held.day.year}}
+  {%- elif row.days -%}
+    {{_('Άλλες στιγμές')}}
+  {%- elif chapter.day -%}
     {{(_('Μέρα {n}', n=chapter.number) ~ ' · ') if chapter.number}}{{day_name(chapter.day, many_years)}}
   {%- else -%}
     {{_('Χωρίς ημερομηνία')}}
@@ -23,7 +27,9 @@
 
 ## What the big photo says. In a stream there is no heading, so all of it.
 # macro shot_name(chapter, photo_db, taken)
-  {%- if chapter.day or story|length > 1 -%}
+  {%- if chapter.held -%}
+    {{chapter_name(chapter)}} · {{day_name(taken, False)}}
+  {%- elif chapter.day or story|length > 1 -%}
     {{chapter_name(chapter)}}
   {%- elif taken -%}
     {{day_name(taken, True)}}
@@ -33,7 +39,9 @@
 
 ## What the film says before it: the day, or the year when there are no days.
 # macro card_name(chapter, taken)
-  {%- if chapter.number %} data-card="{{_('Μέρα {n}', n=chapter.number)}}" data-card-small="{{day_name(chapter.day, many_years)}}"
+  {%- if chapter.held %} data-card="{{chapter_name(chapter)}}" data-card-small="{{day_name(chapter.held.day, False)}}"
+  {%- elif row.days %} data-card="{{_('Άλλες στιγμές')}}"
+  {%- elif chapter.number %} data-card="{{_('Μέρα {n}', n=chapter.number)}}" data-card-small="{{day_name(chapter.day, many_years)}}"
   {%- elif chapter.day %} data-card="{{day_name(chapter.day, many_years)}}"
   {%- elif taken %} data-card="{{taken.year}}"
   {%- endif -%}
@@ -145,10 +153,20 @@
           <h2>{{_('Οι μέρες')}}</h2>
           <ol class="summit-days">
             # for one in row.days
+              # set shots = photos_in.get(one.day)
               <li>
-                <span class="fi {{'fi-' ~ one.country if one.country}}" aria-hidden="true"></span>
-                <b>{{one.name}}</b>
-                <small>{{day_name(one.day, True)}}</small>
+                <b class="summit-year">{{one.day.year}}</b>
+                <span>
+                  # if one.country
+                    <span class="fi fi-{{one.country}}" aria-hidden="true"></span>
+                  # endif
+                  <b>{{one.name}}</b>
+                  <small>{{day_name(one.day, False)}}
+                    # if shots
+                      · <a href="#day-{{one.day.isoformat()}}"><span class="bi bi-images"></span> {{shots}}</a>
+                    # endif
+                  </small>
+                </span>
               </li>
             # endfor
           </ol>
@@ -158,7 +176,7 @@
       <section class="story-card" id="photos">
         <h2>{{_('Φωτογραφίες')}}</h2>
         <p class="muted">{{_('Τις βλέπουν, τις βάζουν και τις βγάζουν μόνο όσοι ήταν εκεί.') if db.apart else _('Τις βλέπουν, τις βάζουν και τις βγάζουν όσοι έχουν πάει έστω σε ένα summit.')}}</p>
-        # if photos|length < most_photos
+        # if has_room
           <div class="summit-uploads">
           <form class="summit-upload" method="POST" action="{{url_for('summit_photo_add', ref=row.id)}}" enctype="multipart/form-data" hx-boost="false" data-summit-upload>
             {{form.csrf_token}}
@@ -176,7 +194,9 @@
         # if photos
           # set count = namespace(n=0)
           # for chapter in story
-            # if chapter.day or story|length > 1
+            # if chapter.held
+              <h3 class="summit-day" id="day-{{chapter.held.day.isoformat()}}"><b class="summit-year">{{chapter.held.day.year}}</b> {{chapter.held.name}} <small>{{day_name(chapter.held.day, False)}}</small></h3>
+            # elif chapter.day or story|length > 1
               <h3 class="summit-day">{{chapter_name(chapter)}}</h3>
             # endif
             <div class="summit-photos">
