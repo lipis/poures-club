@@ -1092,6 +1092,68 @@ def poker_live(ref):
   return response
 
 
+def header_night():
+  """The special night, for the header of its host and of whoever is invited: from
+  their invitation until it ends, a sign and the time (bit/night_chip.html). None
+  for everybody else, after a no, and on the night's own pages, which say it all
+  (Lipis, 2026-12-27). Never breaks a page."""
+  try:
+    user_db = me_db()
+    night_db = poker_store.special_night() if user_db else None
+    if not night_db or not night_db.secret or poker_store.said_no(user_db, night_db):
+      return None
+    if not poker_store.on_list(user_db, night_db):
+      return None
+    pages = (night_url(night_db), flask.url_for('poker_night', ref=night_db.key.id()))
+    if flask.request.path.startswith(pages):
+      return None
+    now = datetime.utcnow()
+    is_on = night_db.status == 'live'
+    timer = night_timer(night_db, now) if is_on else None
+    return {
+      'url': night_url(night_db),
+      'on': is_on,
+      'at': int(night_db.starts_at.replace(tzinfo=UTC).timestamp()),
+      'since': timer['since'] if timer and timer['running'] else None,
+      'text': chip_text(night_db, timer, now),
+    }
+  except Exception:
+    app.logger.exception('poker.header failed')
+    return None
+
+
+def chip_text(night_db, timer, now):
+  """The time in that box: what is left, with the seconds in the last hour, or
+  how long the night has been on. site/night-chip.ts goes on from there."""
+  if night_db.status == 'live':
+    return chip_length(timer['seconds']) if timer else _('Τώρα')
+  left = max(0, int((night_db.starts_at - now).total_seconds()))
+  return chip_length(left) if left >= 3600 else '%02d:%02d' % divmod(left, 60)
+
+
+def chip_length(seconds):
+  days, minutes = seconds // 86400, seconds // 60
+  if days:
+    return _('{n} μέρες', n=days) if days > 1 else _('1 μέρα')
+  hours, minutes = divmod(minutes, 60)
+  return _('{h}ω {m}λ', h=hours, m=minutes) if hours else _('{m}λ', m=minutes)
+
+
+@app.route('/poker/header/')
+def poker_header():
+  """That box alone, for a page that stays open; 204 once there is none."""
+  night = header_night()
+  if night:
+    response = flask.make_response(flask.render_template('bit/night_chip.html', night=night))
+  else:
+    response = flask.make_response('', 204)
+  response.headers['Cache-Control'] = 'no-store'
+  return response
+
+
+app.jinja_env.globals['header_night'] = header_night
+
+
 @app.route('/poker/<ref>/clock/')
 def poker_clock(ref):
   """The big clock: a tournament's level, blinds and time on a screen at

@@ -39,9 +39,9 @@ The short list. If you want to change something here, talk about it first.
   Only they open it to whoever has the link, and they can close it again.
 - An invitation-only poker night is its host's alone: until it ends only the
   host and the people on the list know of it, not even the captain or the
-  admins. Its link, its QR code and its notifications don't say what it is for:
-  that shows to the people on the list, once they are signed in. Then it is on
-  the club's page and counts like any other.
+  admins. Its link, its QR code, its notifications and its box in the header
+  don't say what it is for: that shows to the people on the list, once they are
+  signed in. Then it is on the club's page and counts like any other.
 - An invitation takes a yes or a no and never asks why. After a no only the
   host can ask again, and whoever is invited sees who is coming only after a yes.
 - A special night (the New Year's one) starts as a demo of itself: the host

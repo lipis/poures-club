@@ -14899,6 +14899,139 @@ class AppTest(unittest.TestCase):
     night_db.put()
     self.assertEqual(heard(soon), [])
 
+  def test_the_header_shows_the_special_night_to_whoever_is_invited(self):
+    from unittest import mock
+
+    import model
+    import poker_store
+
+    self.poker_players()
+    dave = self.make_user('dave')
+    night_db = self.new_year_night(real=False)
+    url, bob, carol = '/poker/2026/', self.bob.key.id(), self.carol.key.id()
+    # Whatever day the tests run on.
+    tonight = mock.patch.object(
+      poker_store, 'special_night', lambda now=None: model.PokerNight.get_by_id(2027)
+    )
+    tonight.start()
+    self.addCleanup(tonight.stop)
+
+    def tap(user_db, **data):
+      self.login(user_db)
+      return self.act(url, **data)
+
+    def box(user_db, path='/rules/'):
+      self.login(user_db)
+      page = self.client.get(path).get_data(as_text=True)
+      found = re.search(r'<a class="night-chip ?(.*?)".*?bi-(\w+)-fill.*?</a>', page)
+      return found and (found[1], found[2])
+
+    # A rehearsal is the host's alone, whoever is clicked in it.
+    self.login(self.alice)
+    self.act(url, do='guest', user=bob)
+    self.assertEqual(box(self.alice), ('', 'pause'))
+    self.assertIsNone(box(self.bob))
+
+    # For real: everybody invited, once their invitation is out. The same before
+    # and after a yes.
+    tap(self.alice, do='official')
+    tap(self.alice, do='guest', user=carol)
+    self.assertIsNone(box(self.bob))
+    self.send_news(night_db)
+    tap(self.bob, do='yes')
+    for user_db in (self.alice, self.bob, self.carol):
+      self.assertEqual(box(user_db), ('', 'pause'))
+    self.assertIsNone(box(dave))
+    self.assertNotIn('night-chip', self.app.test_client().get('/rules/').text)
+
+    # It leads to the night and says nothing of it, not even what it is.
+    self.login(self.bob)
+    page = self.client.get('/rules/').get_data(as_text=True)
+    part = re.search(r'<a class="night-chip.*?</a>', page)[0]
+    self.assertIn('href="/poker/2026/"', part)
+    self.assertIn('title="Πρόσκληση"', part)
+    for hidden in ('Πόκα', 'πόκερ', 'Alic', '02:00'):
+      self.assertNotIn(hidden, part)
+
+    # Not on the night's own pages.
+    self.assertIsNone(box(self.bob, url))
+    for path in (url, url + 'edit/', url + 'invitation/', '/poker/2027/'):
+      self.assertIsNone(box(self.alice, path))
+
+    # Nothing after a no, or for whoever is taken off the list.
+    tap(self.carol, do='no')
+    self.assertIsNone(box(self.carol))
+    tap(self.alice, do='forget', user=carol)
+    tap(self.alice, do='guest', user=dave.key.id())
+    self.send_news(night_db)
+    self.assertEqual(box(dave), ('', 'pause'))
+    tap(self.alice, do='forget', user=dave.key.id())
+    self.assertIsNone(box(dave))
+
+    # On: until the first buy-in there is no time to count.
+    self.login(self.alice)
+    self.big_button(url)
+    self.assertEqual(box(self.bob), ('is-on', 'play'))
+    part = self.client.get('/poker/header/')
+    self.assertIn('<time>Τώρα</time>', part.text)
+    self.assertNotIn('data-since', part.text)
+    self.assertEqual(part.headers['Cache-Control'], 'no-store')
+    players = [player['id'] for player in night_db.key.get(use_cache=False).players]
+    for player in players:
+      tap(self.alice, do='buy', player=player, amount='20')
+    part = self.client.get('/poker/header/').text
+    self.assertIn('<time>0λ</time>', part)
+    self.assertIn('data-since="', part)
+    for player in players:
+      tap(self.alice, do='out', player=player, custom='20')
+    part = self.client.get('/poker/header/').text
+    self.assertIn('<time>0λ</time>', part)
+    self.assertNotIn('data-since', part)  # everybody is out: it stopped
+
+    # Over: for nobody, not even once it is opened again to fix something.
+    self.login(self.alice)
+    self.act(url, do='close')
+    for _again in range(2):
+      for user_db in (self.alice, self.bob):
+        self.assertIsNone(box(user_db))
+        self.assertEqual(self.client.get('/poker/header/').status_code, 204)
+      tap(self.alice, do='reopen')
+
+  def test_what_the_header_says_of_the_special_night(self):
+    from datetime import datetime
+    from unittest import mock
+
+    import poker_store
+
+    night_db = self.new_year_night()
+    # There is one a year, found without a query in the days around it.
+    for when, found in (
+      (datetime(2026, 11, 30, 12), False),
+      (datetime(2026, 12, 20, 12), True),
+      (datetime(2026, 12, 31, 23), True),
+      (datetime(2027, 1, 8, 12), True),
+      (datetime(2027, 2, 1, 12), False),
+      (datetime(2027, 12, 27, 12), False),
+    ):
+      special_db = poker_store.special_night(when)
+      self.assertEqual(bool(special_db and special_db.key == night_db.key), found, when)
+
+    self.login(self.alice)
+    for left, said, english in (
+      (timedelta(days=4, hours=18), '4 μέρες', '4 days'),
+      (timedelta(days=1, hours=1), '1 μέρα', '1 day'),
+      (timedelta(hours=5, minutes=20, seconds=30), '5ω 20λ', '5h 20m'),
+      (timedelta(minutes=42, seconds=30), '42:', '42:'),
+      (timedelta(minutes=-3), '00:00', '00:00'),
+    ):
+      night_db.starts_at = datetime.utcnow() + left
+      night_db.put()
+      with mock.patch.object(poker_store, 'special_night', return_value=night_db):
+        self.assertIn('<time>' + said, self.client.get('/poker/header/').text)
+        self.client.set_cookie('lang', 'en')
+        self.assertIn('<time>' + english, self.client.get('/poker/header/').text)
+        self.client.set_cookie('lang', 'el')
+
   def test_poker_the_rehearsal_starts_over(self):
     import poker_store
 

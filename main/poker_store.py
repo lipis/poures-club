@@ -92,6 +92,15 @@ def rehearsals(user_db):
   return [night_db for night_db in query if night_db.rehearsal and is_host(user_db, night_db)]
 
 
+def special_night(now=None):
+  """The special night of these days, if somebody has opened it. There is one a
+  year and its id is the year it starts in, so no page waits for a query."""
+  local = to_local(now or datetime.utcnow())
+  if local.month not in (12, 1):
+    return None
+  return model.PokerNight.get_by_id(local.year + (local.month == 12))
+
+
 def every_night(user_db):
   """All of them for Admin > Poker, demos too: the last one made first. An
   invitation only one that hasn't ended is there for its host alone."""
