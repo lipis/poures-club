@@ -82,6 +82,9 @@ Everything is under **Admin** in the account menu.
 
 - **Someone new signs up.** They start as a Prospect. Put them in Tennis if they
   play, or lift the Prospect tag on their page.
+- **Someone asks to join a club.** Its captain hears and answers. You hear only when
+  nobody else would: the club has no captain, or the captain has no notifications on.
+  Admin shows how many are at each door, and you can always open it yourself.
 - **Someone will never find the sign-up.** Add them with their Google email. Their
   first sign-in finds the account.
 - **They are in your phone already.** New member > **From Google Contacts** brings
@@ -97,7 +100,7 @@ Everything is under **Admin** in the account menu.
 - **The Elo looks odd.** Look at Admin > Elo check, then run the recalibration from
   the Admin home. It takes a while and changes nothing that was right.
 
-Turn on notifications on your phone, or you won't hear when someone joins.
+Turn on notifications on your phone, or you won't hear when someone signs up.
 
 ## Deploys
 

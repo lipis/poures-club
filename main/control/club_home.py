@@ -36,6 +36,13 @@ ICONS = {
 ENDPOINTS = {key: 'club_%s' % key for key in ICONS}
 ENDPOINTS[clubs.WARCRAFT] = 'club_warcraft'
 
+
+def page_of(key):
+  """The endpoint of a club's page: Tennis has the homepage, and the ones that are
+  only a name so far are on the page of them all."""
+  return 'welcome' if key == clubs.TENNIS else ENDPOINTS.get(key, 'clubs')
+
+
 # The first place in the menu: a member's only club, or their homepage.
 Tab = collections.namedtuple('Tab', 'endpoint name icon')
 HOME = Tab('welcome', 'Αρχική', 'house')

@@ -1,5 +1,6 @@
 # extends 'base.html'
 # import 'macro/utils.html' as utils
+# import 'macro/club_join.html' as joining
 # from 'macro/bet.html' import bet_button, played_hint, row with context
 
 # block content
@@ -45,6 +46,13 @@
         </a>
       # endif
     </section>
+  # endif
+
+  # if viewer_db and not viewer_db.is_player
+    {% call joining.door_card('tennis', 'tennis', viewer_db, 'home-door') %}
+      <h2>{{_('Παίζεις τένις; Μπες στη βαθμολογία!')}}</h2>
+      <p>{{_('Γράφεις τους αγώνες σου, έχεις Elo και παίζεις στα Slam.')}}</p>
+    {% endcall %}
   # endif
 
   ## Everything that's only for you. On wide screens it gets its own column

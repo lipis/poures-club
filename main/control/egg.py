@@ -17,6 +17,8 @@ import meetings
 import model
 import my_runs
 import og_cards
+import poker_gus
+import poker_store
 import secret_pages
 import slam_store
 
@@ -107,6 +109,15 @@ def og_eggs():
   return jpg(drawn(og_cards.eggs_card, line, brand()), 86400, private=True)
 
 
+def against_gus(user_dbs):
+  """[(member, hands, won)] of whoever has played a hand against Gus Hansen after a
+  night of theirs (poker_gus.py), the most won first. Only collected for now: nobody else
+  sees these numbers (Lipis, 2026-12-27)."""
+  tally = poker_gus.tally(poker_store.played())
+  rows = [(db, *tally[db.key.id()]) for db in user_dbs if db.key.id() in tally]
+  return sorted(rows, key=lambda row: (-row[2], row[1], row[0].name or ''))
+
+
 @app.route('/admin/eggs/')
 @auth.admin_required
 def admin_eggs():
@@ -116,8 +127,9 @@ def admin_eggs():
   found = {egg: [] for egg in eggs.EGGS}
   found_pages = {page: [] for page, *_ in pages}
   hunters = []
-  for user_db in model.User.query().fetch():
-    if not user_db.active or not user_db.eggs:
+  user_dbs = [user_db for user_db in model.User.query() if user_db.active]
+  for user_db in user_dbs:
+    if not user_db.eggs:
       continue
     theirs = eggs.pages_of(user_db)
     hunters.append((user_db, eggs.count(user_db), sum(page in found_pages for page in theirs)))
@@ -145,6 +157,7 @@ def admin_eggs():
     pages=pages,
     found_pages=found_pages,
     hunters=hunters,
+    against_gus=against_gus(user_dbs),
     bagel_url=flask.url_for('match_view', match_id=bagel_db.key.id()) if bagel_db else None,
     rabbit_out=eggs.rabbit_is_out(now),
     rabbit_at=meetings.to_local(meetings.slot_start(clubs.AGENTS, now)),

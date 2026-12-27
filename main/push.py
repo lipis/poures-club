@@ -32,6 +32,7 @@ import model
 import watches
 
 TTL = 24 * 3600  # a notification nobody got within a day is stale
+GUS_TTL = 5 * 60  # and the hand against Gus is over long before that
 
 
 def ttl_until(until, now=None):
@@ -290,38 +291,8 @@ def club_signature(club_key, by_db):
   return '%s · %s' % (by_db.nickname or by_db.name, club)
 
 
-JOINED_DELAY = 2 * 60  # time to take back a club picked by a slip
+JOINED_DELAY = 2 * 60  # time to take back a club tapped by a slip (invites.py)
 JOINED_QUIET = 24 * 3600  # in and out and in again is one piece of news
-
-
-def queue_joined(user_db, was_in):
-  """A member put themselves in clubs they were not in before (was_in): the
-  captain of each one hears about it."""
-  for club_key in user_db.club_tags_keys():
-    if club_key not in was_in:
-      deferred.defer(joined, user_db.key, club_key, _countdown=JOINED_DELAY)
-
-
-def joined(user_key, club_key):
-  if not config.CONFIG_DB_LOADED:
-    config.load_config_db()
-  _ = i18n.gettext
-  user_db = user_key.get()
-  if not user_db or not user_db.active or club_key not in user_db.club_tags_keys():
-    return False
-  owner_dbs = [db for db in model.User.query(model.User.owns == club_key) if db.active]
-  captain_db = clubs.owners(owner_dbs).get(club_key)
-  if not captain_db or captain_db.key == user_key:
-    return False
-  tag = 'joined-%s-%s' % (club_key, user_key.id())
-  if not memcache.add(tag, 1, time=JOINED_QUIET):
-    return False
-  name = next(name for key, _icon, name in clubs.CLUBS if key == club_key)
-  with in_lang(captain_db):
-    title = _('Νέο μέλος στο club {club}', club=_(name))
-    body = _('{name} είναι μέσα.', name=user_db.nickname or user_db.name)
-    url = flask.url_for('club_manage', key=club_key)
-  return send(captain_db, title, body, url, tag=tag)
 
 
 def queue_garmin(user_db, before):
@@ -557,6 +528,26 @@ def poker_places(today):
       url = flask.url_for('poker_edit', ref=night_db.ref)
     sent += bool(send(host_db, title, body, url, tag='poker-place-%s' % night_db.ref))
   return sent
+
+
+def gus_dealt(night_key):
+  """The host of a poker night that is over sat down against Gus Hansen (poker_gus.py):
+  everybody else who was there hears it, to come and shout. Only while it lasts."""
+  import poker_gus
+  import poker_store
+
+  _ = i18n.gettext
+  night_db = night_key.get()
+  if not night_db or not poker_gus.thinking(night_db):
+    return
+  people = poker_store.user_dbs(night_db)
+  host_db = people.pop(int(night_db.gus['player'][1:]), None) or night_db.user_key.get()
+  for user_db in people.values():
+    with in_lang(user_db):
+      title = _('{name} απέναντι στον Gus Hansen', name=host_db.nickname or host_db.name)
+      body = _('Ένα χέρι, μία κίνηση. Έλα να φωνάξεις.')
+      url = flask.url_for('poker_night', ref=night_db.ref, _anchor='gus')
+    send(user_db, title, body, url, tag='poker-gus-%s' % night_db.ref, ttl=GUS_TTL)
 
 
 ###############################################################################

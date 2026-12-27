@@ -1,11 +1,15 @@
-"""Joining a club with one tap, on the club's own page (Lipis, 2026-12-23).
+"""At the door of a club, on the club's own page (Lipis, 2026-12-23 and 27).
 
-The join button (macro/club_join.html) puts the member in and brings back the
-same page. Chess needs a chess.com username, Marathon and Cycling a Garmin
-profile or a file in its place (watch.py): their pages ask for it right there, and
-it can wait. Poker asks where they play online, and "nowhere" will do
-(poker_online.py). Tennis is the ranking, so its captain or the admin adds people,
-and the Agents are by invitation only (invite.py). Leaving a club is on the profile."""
+One tap asks to get in, another takes it back, and both bring back the same page
+(macro/club_join.html). Its captain opens (invites.py). For Marathon and Cycling a
+Garmin profile is the key: whoever puts theirs in, on that page, is in at once.
+
+Once they are in, Chess needs a chess.com username, and Marathon and Cycling a Garmin
+profile or a file in its place (watch.py): their pages ask for it right there, and it
+can wait. Poker asks where they play online, and "nowhere" will do (poker_online.py).
+The Agents are by invitation only (invite.py). Leaving a club is on the profile."""
+
+from datetime import datetime
 
 import flask
 import flask_wtf
@@ -17,6 +21,8 @@ import auth
 import clubs
 import garmin_club
 import i18n
+import invites
+import meetings
 import poker_online
 import push
 import util
@@ -24,7 +30,9 @@ import watches
 
 from main import app
 from .club import club_for
-from .club_home import ENDPOINTS
+from .club import say_in
+from .club_home import page_of
+from .club_home import ranking_url
 from .profile import check_chess
 from .profile import check_garmin
 from .profile import check_poker_username
@@ -39,34 +47,41 @@ class ClubTapForm(flask_wtf.FlaskForm):
 
 
 def club_page(key):
-  return flask.redirect(flask.url_for(ENDPOINTS.get(key, 'clubs')))
+  url = ranking_url() if key == clubs.TENNIS else flask.url_for(page_of(key))
+  return flask.redirect(url)
 
 
-@ndb.transactional()
-def put_in(user_key, key):
-  """Puts the member in the club; returns (member, their clubs before)."""
-  user_db = user_key.get(use_cache=False)
-  was_in = user_db.club_tags_keys()
-  if key not in was_in:
-    user_db.clubs = clubs.clean(list(user_db.clubs) + [key], owns=user_db.owns)
-    user_db.put()
-  return user_db, was_in
+def club_door(key):
+  """The door of a club, for whoever is outside: how they stand (invites.stand()),
+  whether it opens with the knock, and who opens it. Whoever hasn't signed in may
+  well have a Garmin, and that opens the doors of its clubs."""
+  me, now = auth.current_user_db() if auth.is_logged_in() else None, datetime.utcnow()
+  stand = invites.stand(me, key, invites.of(me, key, now), now)
+  waits = stand.how == 'waits'
+  return {
+    'how': stand.how,
+    'again': stand.again and meetings.to_local(stand.again),
+    'opens': stand.how == 'out' and (invites.opens(me, key) if me else key in clubs.GARMIN),
+    'captain': invites.captain(key) if waits else None,
+    'deaf': waits and not push.has_devices(me),
+  }
 
 
 @app.route('/clubs/<key>/join/', methods=['POST'])
 @auth.login_required
 def club_join(key):
-  club = club_for(key)
-  if not club or key == clubs.TENNIS or key in clubs.BY_INVITATION:
+  """They want in, or not any more (off)."""
+  if not club_for(key) or key in clubs.BY_INVITATION:
     flask.abort(404)
   if not ClubTapForm().validate_on_submit():
     flask.abort(400)
-  user_db, was_in = put_in(auth.current_user_key(), key)
-  if key not in was_in:
-    push.queue_joined(user_db, was_in)
-    flask.flash(
-      i18n.gettext('Είσαι μέσα στο club {club}.', club=i18n.gettext(club[2])), category='success'
-    )
+  me, now = auth.current_user_db(), datetime.utcnow()
+  if flask.request.form.get('off'):
+    invites.walk_away(key, me, now)
+  else:
+    invite = invites.knock(key, me, now)
+    if invite and invite.state == invites.IN:
+      say_in([key])
   return club_page(key)
 
 
@@ -79,8 +94,10 @@ def club_connect(key):
     flask.abort(404)
   if not ClubTapForm().validate_on_submit():
     flask.abort(400)
-  user_db = auth.current_user_db()
-  if key not in user_db.club_tags_keys():
+  user_db, now = auth.current_user_db(), datetime.utcnow()
+  stand = invites.stand(user_db, key, invites.of(user_db, key, now), now)
+  # A Garmin is also the key to these clubs, but not after the captain's no.
+  if stand.how != 'in' and (field != 'garmin' or stand.how == 'shut'):
     return club_page(key)
   typed = flask.request.form.get('value') or ''
   if field == 'chess':
@@ -98,6 +115,7 @@ def club_connect(key):
   saved_db = save_need(user_db.key, field, value)
   if field == 'garmin':
     push.queue_garmin(saved_db, before)
+    say_in(invites.bring_key(saved_db, now, club=key))
   flask.session['club-connect'] = {'key': key, 'done': True}
   return club_page(key)
 
@@ -195,5 +213,8 @@ def connect_answer(key):
 
 
 app.jinja_env.globals.update(
-  club_tap_form=ClubTapForm, connect_answer=connect_answer, garmin_told=garmin_told
+  club_tap_form=ClubTapForm,
+  club_door=club_door,
+  connect_answer=connect_answer,
+  garmin_told=garmin_told,
 )

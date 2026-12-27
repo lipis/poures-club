@@ -1,6 +1,7 @@
 """The tour of the clubs: /tour/, full-screen story slides (tour.py)."""
 
 from datetime import date
+from datetime import datetime
 
 import flask
 
@@ -10,7 +11,9 @@ import clubs as club_keys
 import config
 import garmin_club
 import i18n
+import invites
 import match_cache
+import meetings
 import og_scenes
 import races
 import rating
@@ -110,6 +113,10 @@ def club_tour():
     founder=founder,
     founders=founder_members() if founder else [],
     mine=me.club_tags_keys() if me else [],
+    # At the end they knock at the doors they like (invites.py).
+    stands=invites.stands(me, datetime.utcnow()) if me else {},
+    opens=lambda key: invites.opens(me, key),
+    to_local=meetings.to_local,
     words={
       'name': (me.nickname or me.name) if me else '',
       'founded': config.FOUNDED_YEAR,

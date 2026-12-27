@@ -18,6 +18,7 @@ import invites
 import member_views
 import model
 import my_year
+import poker_house
 import poker_online
 import races
 import slam_store
@@ -356,8 +357,8 @@ def user_update(user_id=0):
         user_db.admin = True
         user_db.active = True
       user_db.put()
-      if set(user_db.clubs) & set(clubs.BY_INVITATION):
-        invites.forget([user_db.key.id()])  # the admin put them in
+      # The admin put them in: they are at no door of these any more.
+      invites.forget([user_db.key.id()], user_db.club_tags_keys())
       if user_db.named_poures:
         take_name_off_others(user_db)
       take_clubs_off_others(user_db)
@@ -482,6 +483,7 @@ def user_merge():
     merged_user_db.put()
 
     deprecated_keys = [k for k in user_db_keys if k != merged_user_db.key]
+    poker_house.forget([k.id() for k in deprecated_keys], kept=merged_user_db.key.id())
     merge_user_dbs(merged_user_db, deprecated_keys)
     task.task_calculate_rank()
     return flask.redirect(
@@ -519,4 +521,5 @@ def merge_user_dbs(user_db, deprecated_keys):
     if not deprecated_db.username.startswith('_'):
       deprecated_db.username = '_%s' % deprecated_db.username
   ndb.put_multi(deprecated_dbs + [user_db])
-  invites.forget([key.id() for key in [user_db.key, *deprecated_keys]])
+  invites.forget([key.id() for key in deprecated_keys])
+  invites.forget([user_db.key.id()], user_db.club_tags_keys())

@@ -1,0 +1,212 @@
+## The table of the hand against Gus Hansen (control/gus_hand.py), on the night's page
+## (poker/gus.html) and in its story (poker/gus_story.html). Import it with context.
+
+# set SIGN = {'spade': '♠', 'heart': '♥', 'diamond': '♦', 'club': '♣'}
+
+## A card, (rank, suit). What nobody wrote down is a question mark. at: when it's turned
+## over, in seconds after the move.
+# macro card(one, class='', at=none)
+  # set rank, suit = one or (none, none)
+  <span class="gus-card {{'is-red' if suit in ('heart', 'diamond')}} {{class}}" role="img" aria-label="{{(rank or '?') ~ (SIGN[suit] or '')}}" {{('style="--at: %ss"' % at)|safe if at is not none}}>
+    <b>{{rank or '?'}}</b>
+    # if suit
+      <span class="bi bi-suit-{{suit}}-fill"></span>
+    # elif rank
+      <span class="gus-no-suit">?</span>
+    # endif
+  </span>
+# endmacro
+
+## A card that nobody else sees.
+# macro back()
+  <span class="gus-card is-down" role="img" aria-label="{{_('Κλειστό φύλλο')}}"></span>
+# endmacro
+
+# macro face(p, class='')
+  # if p.user_db
+    <img class="gus-face {{class}}" src="{{p.user_db.avatar_url_size(192)}}" alt="" width="96" height="96">
+  # else
+    <span class="gus-face is-guest {{class}}" aria-hidden="true"><span class="bi bi-person-fill"></span></span>
+  # endif
+# endmacro
+
+# macro gus_face(class='')
+  <img class="gus-face {{class}}" src="/p/img/legends/gus-face.jpg" alt="" width="96" height="96">
+# endmacro
+
+## How many chips, with their tower.
+# macro chips(stack, class='')
+  # if stack
+    <span class="gus-chips {{class}}">
+      # if stack.tower
+        <i style="--tall: {{stack.tower}}" aria-hidden="true"></i>
+      # endif
+      {{stack.text}}</span>
+  # endif
+# endmacro
+
+## All in, Call, Fold: what somebody did, and with how much.
+# macro did(move, class='')
+  <span class="gus-did {{class}}"><b>{{move.what}}</b>{{(' ' ~ move.chips) if move.chips}}</span>
+# endmacro
+
+# macro facts(gus)
+  <ul class="gus-facts">
+    # for icon, text in gus.facts
+      <li><span class="bi bi-{{icon}}" aria-hidden="true"></span> {{text}}</li>
+    # endfor
+  </ul>
+# endmacro
+
+## The rest of the table, by name.
+# macro others(gus)
+  # if gus.stacks.others
+    <ul class="gus-others">
+      # for name, stack in gus.stacks.others
+        <li>{{chips(stack)}} <span>{{name}}</span></li>
+      # endfor
+    </ul>
+  # endif
+# endmacro
+
+## The table with the two of them at it, and the deck of whoever plays (card_backs.py).
+## After the move (done) everything is face up, and the face of whoever played has
+## something under it: a tap turns it over.
+# macro felt(gus, done)
+  # set deck_db = gus.player.user_db
+  <div class="gus-felt" {{('style="--back: %s"' % card_back_css(deck_db))|safe if deck_db}}>
+    <div class="gus-seat is-gus">
+      {{gus_face()}}
+      <p class="gus-name"><b>Gus Hansen</b> {{chips(gus.stacks.his, 'is-gus')}}</p>
+      <div class="gus-pair">
+        # if done
+          {{card(gus.his[0], 'is-new', 2.2)}}
+          {{card(gus.his[1], 'is-new', 2.4)}}
+        # else
+          {{back()}}
+          {{back()}}
+        # endif
+      </div>
+      # if done
+        {{did(gus.reply, 'is-answer')}}
+      # endif
+    </div>
+
+    <div class="gus-board">
+      # for one in gus.board
+        <span class="gus-slot">
+          # if one[0]
+            {{card(one[0], 'is-new' if one[1] == 'new', one[2] if one[1] == 'new' else none)}}
+          # endif
+        </span>
+      # endfor
+    </div>
+
+    <div class="gus-seat is-ours">
+      # if done
+        ## Whose seat it really was.
+        <button type="button" class="gus-turn" data-gus-seat data-tour-try {{'data-gus-counts' if gus.counts}} aria-pressed="false" aria-label="{{gus.player.name}}">
+          {{face(gus.player)}}
+          <span class="gus-real {{'fi fi-%s' % gus.seat.flag if gus.seat.flag}}" aria-hidden="true">
+            # if not gus.seat.flag
+              <span class="bi bi-{{'person-fill' if gus.seat.name else 'question-lg'}}"></span>
+            # endif
+          </span>
+        </button>
+      # else
+        {{face(gus.player)}}
+      # endif
+      <p class="gus-name"><b>{{gus.player.name}}</b> {{chips(gus.stacks.yours, 'is-ours')}}</p>
+      <div class="gus-pair">
+        # for one in gus.yours
+          {{card(one)}}
+        # endfor
+      </div>
+      # if done
+        {{did(gus.did, 'is-move')}}
+      # endif
+    </div>
+    {{others(gus)}}
+    # if gus.stacks.counted
+      <p class="gus-counted">{{gus.stacks.counted}}</p>
+    # endif
+  </div>
+  # if done
+    <p class="gus-was" data-gus-was hidden><b>{{gus.seat.name or _('Κανείς δεν ξέρει')}}</b>
+      # if gus.seat.place
+        <span>{{_('Θέση {n} από {all}', n=gus.seat.place, all=gus.entries|num)}} · {{gus.seat.prize|num}} AUD</span>
+      # endif
+      {{gus.seat_line}}</p>
+  # endif
+# endmacro
+
+## What they did next to what was done in that seat in 2007, and the odds of it.
+# macro same(gus)
+  <div class="gus-same">
+    <ul>
+      <li>{{face(gus.player)}} <span>{{gus.player.name}}</span> {{did(gus.did)}}</li>
+      <li><span class="gus-face is-then" aria-hidden="true">2007</span> <span>{{_('Η ίδια θέση')}}</span> {{did(gus.then)}}</li>
+      <li>{{gus_face()}} <span>Gus Hansen</span> {{did(gus.answer)}}</li>
+    </ul>
+    # if gus.odds
+      # set even = 100 - gus.odds|sum
+      <div class="gus-odds">
+        <span>{{_('Οι πιθανότητες εκείνη τη στιγμή')}}</span>
+        <div aria-hidden="true">
+          # for part, class in ((gus.odds[0], ''), (even, 'is-even'), (gus.odds[1], 'is-gus')) if part
+            <i class="{{class}}" style="width: {{part}}%"></i>
+          # endfor
+        </div>
+        <span><span>{{gus.player.name}} <b>{{gus.odds[0]}}%</b></span>
+          # if even > 1
+            <span>Split {{even}}%</span>
+          # endif
+          <span>Gus <b>{{gus.odds[1]}}%</b></span></span>
+      </div>
+    # endif
+  </div>
+# endmacro
+
+## What the table shouted: the faces behind each of the two moves.
+# macro voices(gus)
+  # for key, move in (('stay', gus.stay), ('go', gus.go)) if gus.shouts[key]
+    <div class="gus-voices is-{{key}}"><b>{{move.what}}</b>
+      # for p in gus.shouts[key]
+        <span class="gus-voice" title="{{p.name}}">{{face(p)}}</span>
+      # endfor
+    </div>
+  # endfor
+# endmacro
+
+# macro clock(gus)
+  <span class="gus-clock"><span class="bi bi-stopwatch" aria-hidden="true"></span> {{_('Το σκέφτηκε {time}', time=gus.clock)}}</span>
+# endmacro
+
+## His book, for whoever beats him.
+# macro book(gus)
+  <a class="gus-book" href="{{gus.book[1]}}" target="_blank" rel="noopener"><span class="bi bi-book-half" aria-hidden="true"></span>
+    <span><b>{{gus.book[0]}}</b> {{_('Το βιβλίο του Gus, με {n} χέρια από εκείνο το τουρνουά.', n=gus.book_has)}}
+      # if gus.in_book
+        {{_('Αυτό εδώ είναι το {n}.', n=gus.in_book)}}
+      # endif
+    </span></a>
+# endmacro
+
+## A hand that was won, in short: what they did, and what Gus did.
+# macro recap(gus)
+  <section class="gus is-recap">
+    {{face(gus.player)}}
+    {{gus_face()}}
+    <div>
+      <p>{{gus.title}}</p>
+      <p>{{did(gus.did, 'is-move')}} <span class="gus-against">Gus {{did(gus.reply, 'is-answer')}}</span></p>
+    </div>
+    {{book(gus)}}
+    {{credit(gus)}}
+  </section>
+# endmacro
+
+## The licence of the photo of Gus asks for it.
+# macro credit(gus)
+  <small class="gus-credit">{{_('Φωτογραφία')}}: <a href="https://commons.wikimedia.org/wiki/File:{{gus.photo.page|urlencode}}" target="_blank" rel="noopener">{{gus.photo.author}}</a>, <a href="{{gus.licence}}" target="_blank" rel="noopener">{{gus.photo.licence}}</a></small>
+# endmacro
