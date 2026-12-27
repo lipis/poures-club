@@ -17,7 +17,8 @@ export const initFamilyLetter = (): void => {
   // As tall as what is in it: it is a letter, not a box.
   const fit = (): void => {
     line.style.height = 'auto';
-    line.style.height = `${line.scrollHeight}px`;
+    const border = line.offsetHeight - line.clientHeight;
+    line.style.height = `${line.scrollHeight + border}px`;
   };
   fit();
   // Again once the handwriting is here.
