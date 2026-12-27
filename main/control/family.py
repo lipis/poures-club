@@ -76,6 +76,10 @@ def keeper_only(f):
 ###############################################################################
 # The forms
 ###############################################################################
+def person_id_of(value):
+  return int(value) if value and value != 'None' else None
+
+
 def relations():
   return [('', '–')] + [(one.key, _(one.name)) for one in kin.RELATIONS]
 
@@ -87,8 +91,12 @@ class RelationForm(flask_wtf.FlaskForm):
   parent = wtforms.SelectField(
     'Γονιός',
     [wtforms.validators.Optional()],
-    coerce=lambda value: int(value) if value and value != 'None' else None,
+    coerce=person_id_of,
     description='Αν είναι κάποιος από εδώ, εκτός από σένα.',
+  )
+  # For the husband of a sister and the wife of a brother, with many of them.
+  spouse = wtforms.SelectField(
+    'Με ποιον είναι', [wtforms.validators.Optional()], coerce=person_id_of
   )
 
   def __init__(self, people, person_id=None, **kwargs):
@@ -101,12 +109,20 @@ class RelationForm(flask_wtf.FlaskForm):
         for person in people
         if person.relation.kind in kin.PARENTS and person.id != person_id
       ]
+    if self.spouse:
+      # One sister has one husband: only with more is there something to ask.
+      self.spouse.choices = [('', '–')]
+      for key in ('sister-husband', 'brother-wife'):
+        siblings = kin.siblings_of(kin.BY_KEY[key], people)
+        if len(siblings) > 1:
+          self.spouse.choices += [(one.id, one.nickname) for one in siblings]
 
 
 class LinkForm(RelationForm):
   """Somebody who is a member of the club already."""
 
   parent = None
+  spouse = None
 
   user_id = wtforms.SelectField('Ποιος', [wtforms.validators.DataRequired()])
   # The other form on the page has one too: an id of its own.
@@ -151,8 +167,9 @@ class PersonForm(RelationForm):
 
 def relate(person_db, form):
   person_db.relation = form.relation.data
-  child = kin.BY_KEY[person_db.relation].kind in kin.CHILDREN
-  person_db.parent = form.parent.data if child else None
+  kind = kin.BY_KEY[person_db.relation].kind
+  person_db.parent = form.parent.data if kind in kin.CHILDREN else None
+  person_db.spouse = form.spouse.data if kind == 'sibling-spouse' else None
 
 
 class TapForm(flask_wtf.FlaskForm):

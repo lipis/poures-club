@@ -42,6 +42,7 @@ class Person:
     self.is_keeper = self.id == KEEPER
     self.relation = kin.KEEPER if self.is_keeper else kin.BY_KEY[db.relation]
     self.parent = db.parent
+    self.spouse = db.spouse
     shown = self.user_db or db
     self.nickname = shown.nickname
     self.username = shown.username
@@ -88,10 +89,16 @@ def of_member(people, user_db):
 
 def generations(people):
   """The rows of the tree, the oldest first. In the keeper's own row they come
-  first and the rest follow in the order they were added."""
+  first and the rest follow in the order they were added, each couple together."""
   rows = {}
   for person in sorted(people, key=lambda p: (not p.is_keeper, p.db.created or datetime.max)):
     rows.setdefault(person.relation.row, []).append(person)
+  for row in rows.values():
+    for person in list(row):
+      sibling = kin.married_to(person, people)
+      if sibling:
+        row.remove(person)
+        row.insert(row.index(sibling) + 1, person)
   return [rows[row] for row in sorted(rows)]
 
 

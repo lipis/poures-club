@@ -14,6 +14,8 @@ class FamilyPerson(model.Base):
   # Of a child: the id of their parent, when that is somebody else in the family
   # than the keeper (kin.py).
   parent = ndb.IntegerProperty()
+  # Of a sibling's husband or wife: the id of that sibling, when there are many.
+  spouse = ndb.IntegerProperty()
   email = ndb.StringProperty(default='')  # the Google account they come in with
   birthday = ndb.DateProperty()
   # Those who are members of the club too: the rest comes from there.

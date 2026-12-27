@@ -15288,6 +15288,20 @@ class AppTest(unittest.TestCase):
     self.assertEqual(
       add(nickname='Kid2', relation='niece', parent=self.rena().key.id()).status_code, 200
     )
+    # Her husband stands next to her; with two sisters the page asks whose he is.
+    self.assertNotIn('family-spouse', self.client.get('/family/').get_data(as_text=True))
+    add(nickname='Hus', relation='sister-husband')
+    page = self.client.get('/family/').get_data(as_text=True)
+    places = [page.index('>@%s<' % name) for name in ('sis', 'hus', 'bro')]
+    self.assertEqual(places, sorted(places))
+    add(nickname='Sis2', relation='sister')
+    self.assertIn('family-spouse', self.client.get('/family/').get_data(as_text=True))
+    hus = self.model.FamilyPerson.get_by('username', 'hus').key.id()
+    sis2 = self.model.FamilyPerson.get_by('username', 'sis2').key.id()
+    self.client.post(
+      '/family/%d/' % hus, data={'nickname': 'Hus', 'relation': 'sister-husband', 'spouse': sis2}
+    )
+    self.assertEqual(self.model.FamilyPerson.get_by('username', 'hus').spouse, sis2)
     self.assertIn('Ανιψιά</span>', self.client.get('/family/').get_data(as_text=True))
     self.sign_out()
     self.google('mam@example.com')

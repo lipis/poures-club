@@ -10,15 +10,15 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 import i18n
 import kin
 
-One = namedtuple('One', 'id relation parent')
+One = namedtuple('One', 'id relation parent spouse')
 
 
 def family(**people):
-  """{name: One}, from name='relation' or name=('relation', 'their parent')."""
-  found = {'keeper': One('keeper', kin.KEEPER, None)}
+  """{name: One}, from name='relation' or name=('relation', 'their parent or spouse')."""
+  found = {'keeper': One('keeper', kin.KEEPER, None, None)}
   for name, what in people.items():
     key, parent = what if isinstance(what, tuple) else (what, None)
-    found[name] = One(name, kin.BY_KEY[key], parent)
+    found[name] = One(name, kin.BY_KEY[key], parent, parent)
   return found
 
 
@@ -121,6 +121,60 @@ class KinTest(unittest.TestCase):
     self.check(people, 'wife', {'keeper': 'Άντρας', 'son': 'Γιος', 'girl': None, 'inlaw': 'Μαμά'})
     self.check(people, 'inlaw', {'keeper': 'Γαμπρός', 'wife': 'Κόρη', 'son': 'Εγγονός'})
     self.check(people, 'gran', {'keeper': 'Εγγονός', 'son': 'Δισέγγονος', 'niece': 'Δισέγγονη'})
+
+  def test_a_sibling_and_their_husband(self):
+    people = family(
+      mum='mother',
+      gran='grandmother',
+      sis='sister',
+      husband='sister-husband',
+      bro='brother',
+      niece=('niece', 'sis'),
+      nephew=('nephew', 'husband'),
+      cousin=('niece', 'bro'),
+      stray='niece',
+      son='son',
+    )
+    self.check(people, 'keeper', {'husband': 'Άντρας αδερφής'})
+    self.check(
+      people,
+      'husband',
+      {
+        'keeper': 'Κουνιάδος',
+        'sis': 'Γυναίκα',
+        'bro': 'Κουνιάδος',
+        'mum': 'Πεθερά',
+        'niece': 'Κόρη',
+        'nephew': 'Γιος',
+        'cousin': 'Ανιψιά',
+        'son': 'Ανιψιός',
+        'stray': None,
+        'gran': None,
+      },
+    )
+    for viewer, relation in (
+      ('sis', 'Άντρας'),
+      ('mum', 'Γαμπρός'),
+      ('bro', 'Άντρας αδερφής'),
+      ('niece', 'Μπαμπάς'),
+      ('nephew', 'Μπαμπάς'),
+      ('cousin', 'Θείος'),
+      ('son', 'Θείος'),
+      ('stray', None),
+    ):
+      self.check(people, viewer, {'husband': relation})
+    self.check(people, 'sis', {'nephew': 'Γιος'})
+    self.check(people, 'niece', {'nephew': 'Αδερφός'})
+    self.check(people, 'mum', {'nephew': 'Εγγονός'})
+
+  def test_with_two_sisters_somebody_has_to_say(self):
+    people = family(one='sister', two='sister', husband='sister-husband')
+    self.check(people, 'one', {'husband': None})
+    self.check(people, 'husband', {'one': None, 'keeper': 'Κουνιάδος'})
+    people = family(one='sister', two='sister', husband=('sister-husband', 'two'))
+    self.check(people, 'one', {'husband': 'Άντρας αδερφής'})
+    self.check(people, 'two', {'husband': 'Άντρας'})
+    self.check(people, 'husband', {'one': 'Κουνιάδα', 'two': 'Γυναίκα'})
 
   def test_a_parent_who_is_gone(self):
     people = family(mum='mother', kid=('niece', 'nobody'))

@@ -169,7 +169,9 @@
 }
 
 /* Whose child: asked only for a child. */
-.family-form form:not(:has(#relation option:is([value='daughter'], [value='son'], [value='niece'], [value='nephew']):checked)) .family-parent {
+.family-form form:not(:has(#relation option:is([value='daughter'], [value='son'], [value='niece'], [value='nephew']):checked)) .family-parent,
+/* And whose husband or wife: only for a sibling's. */
+.family-form form:not(:has(#relation option:is([value='sister-husband'], [value='brother-wife']):checked)) .family-spouse {
   display: none;
 }
 .family-you {
