@@ -2,6 +2,7 @@
 # import 'macro/forms.html' as forms
 # import 'macro/club_join.html' as joining
 # import 'macro/one_of.html' as picks
+# import 'macro/watch.html' as watch
 
 # block profile_content
   <form class="account-panel account-form" data-auto="{{url_for('profile_auto')}}" data-saving="{{_('Αποθηκεύεται…')}}" data-saved="{{_('Αποθηκεύτηκε.')}}" data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}" method="POST" action="{{url_for('profile')}}" novalidate>
@@ -83,14 +84,29 @@
           </div>
           # elif key == garmin_clubs[-1]
           # set garmin_on = picked | select('in', garmin_clubs) | list
-          <div class="account-garmin club-box" id="garmin-box" {{'hidden' if not garmin_on}}>
+          ## What they brought in a file stays theirs, to take away, also out of the clubs.
+          <div class="account-garmin club-box" id="garmin-box" {{'data-stays' if watch_file}} {{'hidden' if not garmin_on and not watch_file}}>
             <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/marathon.svg" alt=""> {{_('Μαραθώνιος')}} · <img class="club-svg" src="/p/img/clubs/cycling.svg" alt=""> {{_('Ποδήλατο')}}</b>
-            {{forms.text_field(form.garmin, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='connect.garmin.com/modern/profile/', placeholder=_('το id σου'))}}
-            # if garmin_missing
-              <p class="garmin-missing"><b>{{joining.garmin_missing_title(garmin_missing)|trim}}.</b> {{joining.garmin_missing_text(garmin_missing)}}</p>
-            # endif
-            {{joining.garmin_steps(linked=garmin_missing != '', open=garmin_missing == 'records')}}
-            {{joining.garmin_public()}}
+            {% call picks.one_of('watch', _('Από πού έρχονται τα ρεκόρ σου'), watch_sources, form.watch.data or 'garmin', watch_waits) %}
+              <div class="one-of-boxes">
+                <div>
+                  {{forms.text_field(form.garmin, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='connect.garmin.com/modern/profile/', placeholder=_('το id σου'))}}
+                  # if garmin_missing
+                    <p class="garmin-missing"><b>{{joining.garmin_missing_title(garmin_missing)|trim}}.</b> {{joining.garmin_missing_text(garmin_missing)}}</p>
+                  # endif
+                  {{joining.garmin_steps(linked=garmin_missing != '', open=garmin_missing == 'records')}}
+                  {{joining.garmin_public()}}
+                </div>
+                # for source in ('apple', 'strava')
+                  <div>
+                    # if watch_file and watch_file.source == source
+                      <p class="watch-has" {{'role="status"'|safe if brought}}><span class="bi bi-check-square-fill" aria-hidden="true"></span> <b>{{watch_count(watch_file)}}.</b> {{_('Τα έφερες στις {date}.', date=watch_file.brought|date_text)}}</p>
+                    # endif
+                    {{watch.file_box(source, watch_file)}}
+                  </div>
+                # endfor
+              </div>
+            {% endcall %}
           </div>
           # elif key == warcraft
           <fieldset class="form-group account-race club-box" id="race-box" {{'hidden' if warcraft not in picked}}>
@@ -170,7 +186,7 @@
       if (chessPick.checked) chessBox.querySelector('input').focus();
     });
   }
-  // The Garmin id shows once Marathon or Cycling is picked.
+  // Where their records come from shows once Marathon or Cycling is picked.
   var garminBox = document.getElementById("garmin-box");
   var garminPicks = [];
   # for key in garmin_clubs
@@ -181,8 +197,9 @@
     garminPicks.forEach(function (pick) {
       pick.addEventListener('change', function () {
         var was = !garminBox.hidden;
-        garminBox.hidden = !garminPicks.some(function (p) { return p.checked; });
-        if (!was && !garminBox.hidden) garminBox.querySelector('input').focus();
+        garminBox.hidden = !('stays' in garminBox.dataset) && !garminPicks.some(function (p) { return p.checked; });
+        var id = garminBox.querySelector('input[type="text"]');
+        if (!was && !garminBox.hidden && id.offsetParent) id.focus();
       });
     });
   }

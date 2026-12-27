@@ -13,7 +13,7 @@ The short list. If you want to change something here, talk about it first.
   rarely changes is a constant in the code.
 - **As few taps as possible, phones first.** Most people are on a phone, next to
   a court or a table.
-- **Photos come from Google Photos, or not at all.** Nobody uploads files. The
+- **Photos come from Google Photos, or not at all.** Nobody uploads them. The
   one exception is a profile picture taken with the phone there and then.
 - **Undo instead of "are you sure?"** Only what is gone for good asks first.
 - **Ten minutes to change your mind.** Nobody hears that they are invited, or that
@@ -40,7 +40,9 @@ The short list. If you want to change something here, talk about it first.
   gave it, are for you and the admins, unless you open your Panta Rhei page.
 - Poker amounts stay in the poker club. So do the names its members play with online,
   because a name is enough to look up somebody's results.
-- Garmin records count only if they are public there. No public, no data.
+- Garmin records count only if they are public there. No public, no data. The file
+  of an Apple Watch or of Strava is read on the member's own device: only their runs,
+  their rides and the total of the rest leave it, never a route or a heart rate.
 - Private pages answer "not found", so nobody can even tell they exist.
 - What is about one person is theirs: they decide who else sees it, and they can
   change their mind.
@@ -55,6 +57,9 @@ The short list. If you want to change something here, talk about it first.
 - Nothing but a match changes the tennis Elo: no bonuses, no decay.
 - Nobody disappears from the past. A member who leaves keeps their results; a
   deleted one shows as "Former member".
+- Everybody's running and cycling records come from one place, never two: Garmin,
+  unless they pick an Apple Watch or Strava. Those two let no site show somebody's
+  numbers to the others, so there the members bring their own file.
 
 ## The look
 

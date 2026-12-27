@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/activity.html' as activity with context
 
 # block head
   <meta name="robots" content="noindex, nofollow">
@@ -26,7 +27,7 @@
     <div class="run-stage-text">
       <div class="history-kicker">{{_('Ο τελευταίος')}}</div>
       <b class="run-stage-big">{{garmin.format_time(run.s)}}</b>
-      <a href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener">{{run.name}}</a>
+      <a {{activity.at(run)|trim|safe}}>{{run.name}}</a>
       <small>{{log.day_of(run)|date_text}}</small>
       <dl>
         <div class="is-best"><dt>{{_('περίσσεψαν')}}</dt><dd>{{goal.spare|num}}″</dd></div>
@@ -38,16 +39,14 @@
         # endif
       </dl>
     </div>
-    # if goal.map
-      <div class="run-stage-map" style="--shape: {{'%.3f' % (goal.map.width / goal.map.height)}}" aria-hidden="true">
-        <svg viewBox="0 0 {{goal.map.width}} {{goal.map.height}}">
-          <defs><path id="rafters-route" d="{{goal.map.path}}" pathLength="1" data-stage-route/></defs>
-          <use class="run-ghost" href="#rafters-route"/>
-          <use class="run-line" href="#rafters-route" data-stage-line/>
-          <rect class="run-me" x="-7" y="-7" width="14" height="14" rx="4.5" data-stage-me/>
-        </svg>
-      </div>
-    # endif
+    <div class="run-stage-map" style="--shape: {{'%.3f' % (goal.map.width / goal.map.height)}}" aria-hidden="true">
+      <svg viewBox="0 0 {{goal.map.width}} {{goal.map.height}}">
+        <defs><path id="rafters-route" d="{{goal.map.path}}" pathLength="1" data-stage-route/></defs>
+        <use class="run-ghost" href="#rafters-route"/>
+        <use class="run-line" href="#rafters-route" data-stage-line/>
+        <rect class="run-me" x="-7" y="-7" width="14" height="14" rx="4.5" data-stage-me/>
+      </svg>
+    </div>
     <div class="run-stage-chart">
       <div class="run-stage-head">
         <div>
@@ -301,7 +300,7 @@
 
     # if form
       <details class="story-card run-update" {{'open' if not page}}>
-        <summary><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Από το Garmin, στις {date}', date=page.until|date_text) if page else _('Το αρχείο με τα τρεξίματα')}}</summary>
+        <summary><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Από το {watch}, στις {date}', watch=page.watch, date=page.until|date_text) if page else _('Το αρχείο με τα τρεξίματα')}}</summary>
         <form method="POST" action="{{url_for('rafters_save')}}" enctype="multipart/form-data">
           {{form.csrf_token}}
           <input type="file" name="rafters" accept=".json,application/json" required aria-label="{{_('Το αρχείο με τα τρεξίματα')}}">

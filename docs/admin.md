@@ -118,7 +118,7 @@ look but don't touch.
 | --- | --- |
 | Every day | ranking, reminders, clean-ups (`main/cron.yaml`) |
 | Every Monday | new chess games, through a pull request that merges itself |
-| By hand | Garmin records: the steps are on top of `bin/garmin_snapshot.py` |
+| By hand | Garmin records: the steps are on top of `bin/garmin_snapshot.py`. Those of an Apple Watch or of Strava come from the members themselves |
 
 The chess job needs one GitHub setting: Settings > Actions > General > "Allow
 GitHub Actions to create and approve pull requests".

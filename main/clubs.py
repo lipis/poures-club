@@ -13,7 +13,7 @@ WARCRAFT = 'warcraft3'
 MARATHON = 'marathon'
 CYCLING = 'cycling'
 POKER = 'poker'
-# Clubs whose personal records come from Garmin Connect (garmin_club.py).
+# Clubs with the personal records of their members' watches (garmin_club.py).
 GARMIN = (MARATHON, CYCLING)
 # Nobody gets into these by themselves: a member invites them and the captain has
 # the last word (invites.py).

@@ -1,0 +1,55 @@
+## Records from the file of an Apple Watch or of Strava (watches.py): how to get it,
+## the button that takes it, and the way out. Their own device reads it
+## (site/watch.ts) and sends only what it found.
+
+# macro file_steps(source)
+  <ol>
+    # if source == 'apple'
+      <li>{{_('Στο iPhone άνοιξε την «Υγεία» και πάτα τη φωτογραφία σου, πάνω δεξιά.')}}</li>
+      <li>{{_('Κάτω κάτω πάτα «Εξαγωγή όλων των δεδομένων Υγείας» και περίμενε λίγα λεπτά.')}}</li>
+      <li>{{_('Φύλαξε το αρχείο στα «Αρχεία» και διάλεξέ το εδώ.')}}</li>
+    # else
+      <li>{{_('Μπες από browser στο')}} <a href="https://www.strava.com/account" target="_blank" rel="noopener">strava.com/account</a>. {{_('Η εφαρμογή δεν το έχει.')}}</li>
+      <li>{{_('Στο «Download your account» πάτα «Get Started» και μετά «Request download».')}}</li>
+      <li>{{_('Σε λίγες ώρες σου έρχεται email. Κατέβασε το αρχείο και διάλεξέ το εδώ.')}}</li>
+    # endif
+  </ol>
+# endmacro
+
+## What we take and who sees it.
+# macro file_kept()
+  <p class="garmin-public"><span class="bi bi-shield-lock" aria-hidden="true"></span> {{_('Το αρχείο δεν φεύγει από τη συσκευή σου. Σε εμάς έρχεται μόνο πότε έγινε κάθε τρέξιμο και ποδήλατο, η απόσταση, ο χρόνος και η ανάβαση, κι από τα άλλα αθλήματα μόνο το σύνολο. Τα ρεκόρ σου τα βλέπουν όλοι, όχι μόνο τα μέλη.')}}</p>
+# endmacro
+
+## All of it for one of the two. mine is what they brought last (model.Watch) or None:
+## once there is something from there, only the button for the next one shows.
+# macro file_box(source, mine)
+  # set here = mine and mine.source == source
+  # set token = undo_form().csrf_token
+  <div class="watch-box" data-watch="{{url_for('watch_bring')}}" data-token="{{token.current_token if token}}" data-saving="{{_('Αποθηκεύεται…')}}" data-file="{{_('Δεν είναι αυτό το αρχείο. Διάλεξε το .zip όπως ήρθε.')}}" data-empty="{{_('Δεν έχει μέσα ούτε τρέξιμο ούτε ποδήλατο.')}}" data-old="{{_('Αυτός ο browser είναι παλιός και δεν το ανοίγει. Δοκίμασε από άλλη συσκευή.')}}" data-broken="{{_('Δεν διαβάστηκε. Δοκίμασε ξανά ή από άλλη συσκευή.')}}" data-lost="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}">
+    # if not here
+      <div class="garmin-steps">{{file_steps(source)}}</div>
+    # endif
+    <div class="watch-do" data-watch-do>
+      <label class="btn {{'btn-default' if here else 'btn-primary'}}">
+        <input class="sr-only" type="file" accept=".zip,.xml,.csv" data-watch-file>
+        <span class="bi bi-file-earmark-arrow-up" aria-hidden="true"></span> {{_('Φέρε τα καινούρια') if here else _('Διάλεξε το αρχείο')}}
+      </label>
+    </div>
+    <div class="watch-wait" data-watch-wait hidden>
+      <progress class="watch-bar" max="100" value="0" aria-label="{{_('Πόσο διαβάστηκε')}}" data-watch-bar></progress>
+      <p><b data-watch-share></b> <span role="status" data-watch-doing>{{_('Το διαβάζει η συσκευή σου. Άσε τη σελίδα ανοιχτή.')}}</span></p>
+    </div>
+    <p class="watch-trouble" role="alert" data-watch-trouble hidden></p>
+    # if here
+      <details class="garmin-steps">
+        <summary><span class="bi bi-info-square"></span> {{_('Πώς βγαίνει το αρχείο και τι κρατάμε')}}</summary>
+        {{file_steps(source)}}
+        {{file_kept()}}
+        <button type="button" class="btn btn-default" data-watch-forget="{{url_for('watch_forget')}}" data-message="{{_('Να σβηστούν όλα όσα έφερες; Φεύγουν και από την κατάταξη.')}}" data-yes="{{_('Σβήσ’ τα')}}"><span class="bi bi-trash" aria-hidden="true"></span> {{_('Σβήσ’ τα όλα')}}</button>
+      </details>
+    # else
+      {{file_kept()}}
+    # endif
+  </div>
+# endmacro

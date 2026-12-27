@@ -266,10 +266,11 @@ def clean(data):
 ###############################################################################
 # The two days
 ###############################################################################
-def records_of(garmin_id, data=None):
-  """(their records on Garmin {key: record}, how many metres in all)."""
+def records_of(whose, data=None):
+  """(their records {key: record}, how many metres in all): those of a Garmin id, or of
+  whoever brought a file (watches.whose()) that is in data."""
   data = garmin_club.load() if data is None else data
-  person = (garmin_id or '').lower()
+  person = (whose or '').lower()
   records = (data.get('people') or {}).get(person) or {}
   keys = {
     (club, key): records.get(str(type_id))

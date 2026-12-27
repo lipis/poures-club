@@ -72,6 +72,12 @@
                 # endif
               </dd>
             </div>
+            # set file = watch_file(user_db)
+            # if file and file.source == user_db.watch
+              <div><dt>Records</dt><dd>{{watch_names[file.source]}}: {{file.runs}} runs and {{file.rides}} rides, from {{file.brought.strftime('%-d %b %Y')}}</dd></div>
+            # elif user_db.garmin
+              <div><dt>Records</dt><dd>Garmin</dd></div>
+            # endif
             # set found = eggs.found_by(user_db)
             <div>
               <dt>Easter eggs</dt>

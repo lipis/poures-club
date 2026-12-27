@@ -8217,6 +8217,407 @@
       "index": "b1j"
     },
     {
+      "id": "Watch",
+      "type": "rectangle",
+      "x": -248,
+      "y": 732,
+      "width": 248,
+      "height": 216,
+      "angle": 0,
+      "strokeColor": "#9c36b5",
+      "backgroundColor": "#ffffff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Watch"
+      ],
+      "frameId": null,
+      "roundness": {
+        "type": 3,
+        "value": 14
+      },
+      "seed": 1814458057,
+      "version": 1,
+      "versionNonce": 696293580,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "Watch-User",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "index": "b1k"
+    },
+    {
+      "id": "Watch-head",
+      "type": "line",
+      "x": -247,
+      "y": 788,
+      "width": 246,
+      "height": 55,
+      "angle": 0,
+      "strokeColor": "transparent",
+      "backgroundColor": "#eebefa",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Watch"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1490725989,
+      "version": 1,
+      "versionNonce": 607989516,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          -42
+        ],
+        [
+          0.2,
+          -45.05
+        ],
+        [
+          0.81,
+          -47.69
+        ],
+        [
+          1.83,
+          -49.92
+        ],
+        [
+          3.25,
+          -51.75
+        ],
+        [
+          5.08,
+          -53.17
+        ],
+        [
+          7.31,
+          -54.19
+        ],
+        [
+          9.95,
+          -54.8
+        ],
+        [
+          13,
+          -55
+        ],
+        [
+          233,
+          -55
+        ],
+        [
+          236.05,
+          -54.8
+        ],
+        [
+          238.69,
+          -54.19
+        ],
+        [
+          240.92,
+          -53.17
+        ],
+        [
+          242.75,
+          -51.75
+        ],
+        [
+          244.17,
+          -49.92
+        ],
+        [
+          245.19,
+          -47.69
+        ],
+        [
+          245.8,
+          -45.05
+        ],
+        [
+          246,
+          -42
+        ],
+        [
+          246,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "polygon": true,
+      "index": "b1l"
+    },
+    {
+      "id": "Watch-rule",
+      "type": "line",
+      "x": -247,
+      "y": 788,
+      "width": 246,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#9c36b5",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Watch"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 27234177,
+      "version": 1,
+      "versionNonce": 774838496,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          246,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "polygon": false,
+      "index": "b1m"
+    },
+    {
+      "id": "Watch-title",
+      "type": "text",
+      "x": -234,
+      "y": 739,
+      "width": 59.38,
+      "height": 25,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Watch"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1877107896,
+      "version": 1,
+      "versionNonce": 929323042,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "Watch",
+      "originalText": "Watch",
+      "fontSize": 20,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b1n"
+    },
+    {
+      "id": "Watch-note",
+      "type": "text",
+      "x": -234,
+      "y": 764,
+      "width": 169.95,
+      "height": 17.5,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Watch"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1383912752,
+      "version": 1,
+      "versionNonce": 1753441546,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "records from a file of theirs",
+      "originalText": "records from a file of theirs",
+      "fontSize": 14,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b1o"
+    },
+    {
+      "id": "Watch-pk",
+      "type": "text",
+      "x": -234,
+      "y": 799,
+      "width": 15.25,
+      "height": 20,
+      "angle": 0,
+      "strokeColor": "#e67700",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Watch"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1584765507,
+      "version": 1,
+      "versionNonce": 371329498,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "PK",
+      "originalText": "PK",
+      "fontSize": 12,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.6666666666666667,
+      "autoResize": true,
+      "index": "b1p"
+    },
+    {
+      "id": "Watch-names",
+      "type": "text",
+      "x": -208,
+      "y": 798,
+      "width": 57.44,
+      "height": 140,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Watch"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1743942046,
+      "version": 1,
+      "versionNonce": 1588136693,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "id\nsource\nrecords\ntotal\nruns\nrides\nbrought",
+      "originalText": "id\nsource\nrecords\ntotal\nruns\nrides\nbrought",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b1q"
+    },
+    {
+      "id": "Watch-types",
+      "type": "text",
+      "x": -65.17,
+      "y": 798,
+      "width": 51.17,
+      "height": 140,
+      "angle": 0,
+      "strokeColor": "#868e96",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Watch"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 278064733,
+      "version": 1,
+      "versionNonce": 340618951,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "User id\nstring\njson\nint\nint\nint\ndate",
+      "originalText": "User id\nstring\njson\nint\nint\nint\ndate",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "right",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b1r"
+    },
+    {
       "id": "User",
       "type": "rectangle",
       "x": 368,
@@ -8293,6 +8694,10 @@
           "type": "arrow"
         },
         {
+          "id": "Watch-User",
+          "type": "arrow"
+        },
+        {
           "id": "ClubInvites-User",
           "type": "arrow"
         },
@@ -8304,7 +8709,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b1k"
+      "index": "b1s"
     },
     {
       "id": "User-head",
@@ -8426,7 +8831,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": true,
-      "index": "b1l"
+      "index": "b1t"
     },
     {
       "id": "User-rule",
@@ -8472,7 +8877,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b1m"
+      "index": "b1u"
     },
     {
       "id": "User-title",
@@ -8511,7 +8916,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b1n"
+      "index": "b1v"
     },
     {
       "id": "User-note",
@@ -8550,7 +8955,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b1o"
+      "index": "b1w"
     },
     {
       "id": "User-group1",
@@ -8589,7 +8994,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b1p"
+      "index": "b1x"
     },
     {
       "id": "User-pk",
@@ -8628,7 +9033,7 @@
       "containerId": null,
       "lineHeight": 1.8333333333333333,
       "autoResize": true,
-      "index": "b1q"
+      "index": "b1y"
     },
     {
       "id": "User-names1",
@@ -8667,7 +9072,7 @@
       "containerId": null,
       "lineHeight": 1.375,
       "autoResize": true,
-      "index": "b1r"
+      "index": "b1z"
     },
     {
       "id": "User-types1",
@@ -8706,7 +9111,7 @@
       "containerId": null,
       "lineHeight": 1.375,
       "autoResize": true,
-      "index": "b1s"
+      "index": "b20"
     },
     {
       "id": "User-divider1",
@@ -8752,7 +9157,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b1t"
+      "index": "b21"
     },
     {
       "id": "User-group2",
@@ -8791,7 +9196,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b1u"
+      "index": "b22"
     },
     {
       "id": "User-names2",
@@ -8799,7 +9204,7 @@
       "x": 676,
       "y": 768,
       "width": 73.95,
-      "height": 154,
+      "height": 176,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -8821,8 +9226,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "name\nnickname\nusername\nphone\ncountry\nbirthday\nbirth_time",
-      "originalText": "name\nnickname\nusername\nphone\ncountry\nbirthday\nbirth_time",
+      "text": "name\nnickname\nusername\nphone\ncountry\nbirthday\nbirth_time\nprospect",
+      "originalText": "name\nnickname\nusername\nphone\ncountry\nbirthday\nbirth_time\nprospect",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "left",
@@ -8830,7 +9235,7 @@
       "containerId": null,
       "lineHeight": 1.375,
       "autoResize": true,
-      "index": "b1v"
+      "index": "b23"
     },
     {
       "id": "User-types2",
@@ -8838,7 +9243,7 @@
       "x": 882.4,
       "y": 768,
       "width": 41.6,
-      "height": 154,
+      "height": 176,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -8860,8 +9265,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "string\nstring\nstring\nstring\nstring\ndate\ntime",
-      "originalText": "string\nstring\nstring\nstring\nstring\ndate\ntime",
+      "text": "string\nstring\nstring\nstring\nstring\ndate\ntime\nbool",
+      "originalText": "string\nstring\nstring\nstring\nstring\ndate\ntime\nbool",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "right",
@@ -8869,7 +9274,7 @@
       "containerId": null,
       "lineHeight": 1.375,
       "autoResize": true,
-      "index": "b1w"
+      "index": "b24"
     },
     {
       "id": "User-divider2",
@@ -8915,7 +9320,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b1x"
+      "index": "b25"
     },
     {
       "id": "User-group3",
@@ -8954,7 +9359,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b1y"
+      "index": "b26"
     },
     {
       "id": "User-names3",
@@ -8993,7 +9398,7 @@
       "containerId": null,
       "lineHeight": 1.375,
       "autoResize": true,
-      "index": "b1z"
+      "index": "b27"
     },
     {
       "id": "User-types3",
@@ -9032,7 +9437,7 @@
       "containerId": null,
       "lineHeight": 1.375,
       "autoResize": true,
-      "index": "b20"
+      "index": "b28"
     },
     {
       "id": "User-divider3",
@@ -9078,7 +9483,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b21"
+      "index": "b29"
     },
     {
       "id": "User-group4",
@@ -9117,7 +9522,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b22"
+      "index": "b2A"
     },
     {
       "id": "User-names4",
@@ -9147,8 +9552,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "clubs\nowns\nfounder\nprospect\npoker_site\npoker_username\nchess\ngarmin\nrace",
-      "originalText": "clubs\nowns\nfounder\nprospect\npoker_site\npoker_username\nchess\ngarmin\nrace",
+      "text": "clubs\nowns\nfounder\npoker_site\npoker_username\nchess\nwatch\ngarmin\nrace",
+      "originalText": "clubs\nowns\nfounder\npoker_site\npoker_username\nchess\nwatch\ngarmin\nrace",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "left",
@@ -9156,7 +9561,7 @@
       "containerId": null,
       "lineHeight": 1.375,
       "autoResize": true,
-      "index": "b23"
+      "index": "b2B"
     },
     {
       "id": "User-types4",
@@ -9186,8 +9591,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "[club]\n[club]\nbool\nbool\nstring\nstring\nstring\nstring\nstring",
-      "originalText": "[club]\n[club]\nbool\nbool\nstring\nstring\nstring\nstring\nstring",
+      "text": "[club]\n[club]\nbool\nstring\nstring\nstring\nstring\nstring\nstring",
+      "originalText": "[club]\n[club]\nbool\nstring\nstring\nstring\nstring\nstring\nstring",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "right",
@@ -9195,7 +9600,7 @@
       "containerId": null,
       "lineHeight": 1.375,
       "autoResize": true,
-      "index": "b24"
+      "index": "b2C"
     },
     {
       "id": "User-divider4",
@@ -9241,7 +9646,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b25"
+      "index": "b2D"
     },
     {
       "id": "User-group5",
@@ -9280,7 +9685,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b26"
+      "index": "b2E"
     },
     {
       "id": "User-names5",
@@ -9319,7 +9724,7 @@
       "containerId": null,
       "lineHeight": 1.375,
       "autoResize": true,
-      "index": "b27"
+      "index": "b2F"
     },
     {
       "id": "User-types5",
@@ -9358,7 +9763,7 @@
       "containerId": null,
       "lineHeight": 1.375,
       "autoResize": true,
-      "index": "b28"
+      "index": "b2G"
     },
     {
       "id": "Elo-User",
@@ -9421,7 +9826,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b29"
+      "index": "b2H"
     },
     {
       "id": "Match-User",
@@ -9484,7 +9889,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2A"
+      "index": "b2I"
     },
     {
       "id": "Slam-User",
@@ -9547,7 +9952,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_many",
-      "index": "b2B"
+      "index": "b2J"
     },
     {
       "id": "Bet-User",
@@ -9610,7 +10015,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2C"
+      "index": "b2K"
     },
     {
       "id": "BetDinner-User",
@@ -9673,7 +10078,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2D"
+      "index": "b2L"
     },
     {
       "id": "RuleChange-User",
@@ -9736,7 +10141,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_many",
-      "index": "b2E"
+      "index": "b2M"
     },
     {
       "id": "PokerNight-User",
@@ -9799,7 +10204,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_many",
-      "index": "b2F"
+      "index": "b2N"
     },
     {
       "id": "DeletedNight-User",
@@ -9862,7 +10267,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2G"
+      "index": "b2O"
     },
     {
       "id": "Summit-User",
@@ -9925,7 +10330,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_many",
-      "index": "b2H"
+      "index": "b2P"
     },
     {
       "id": "SummitPhoto-User",
@@ -9988,7 +10393,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2I"
+      "index": "b2Q"
     },
     {
       "id": "UserPhoto-User",
@@ -10051,7 +10456,7 @@
       },
       "startArrowhead": "crowfoot_one",
       "endArrowhead": "crowfoot_one",
-      "index": "b2J"
+      "index": "b2R"
     },
     {
       "id": "PushSubscription-User",
@@ -10114,7 +10519,70 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2K"
+      "index": "b2S"
+    },
+    {
+      "id": "Watch-User",
+      "type": "arrow",
+      "x": 1,
+      "y": 808,
+      "width": 366,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#9c36b5",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "dashed",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1523330764,
+      "version": 1,
+      "versionNonce": 1550704408,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          366,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "elbowed": true,
+      "fixedSegments": null,
+      "startIsSpecial": null,
+      "endIsSpecial": null,
+      "startBinding": {
+        "elementId": "Watch",
+        "focus": 0,
+        "gap": 1,
+        "fixedPoint": [
+          1.0040322580645162,
+          0.35185185185185186
+        ]
+      },
+      "endBinding": {
+        "elementId": "User",
+        "focus": 0,
+        "gap": 1,
+        "fixedPoint": [
+          -0.0006756756756756757,
+          0.4397590361445783
+        ]
+      },
+      "startArrowhead": "crowfoot_one",
+      "endArrowhead": "crowfoot_one",
+      "index": "b2T"
     },
     {
       "id": "ClubInvites-User",
@@ -10177,7 +10645,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_many",
-      "index": "b2L"
+      "index": "b2U"
     },
     {
       "id": "AdminLetter-User",
@@ -10240,7 +10708,7 @@
       },
       "startArrowhead": "crowfoot_one",
       "endArrowhead": "crowfoot_many",
-      "index": "b2M"
+      "index": "b2V"
     },
     {
       "id": "Elo-Day",
@@ -10303,7 +10771,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2N"
+      "index": "b2W"
     },
     {
       "id": "Match-Slam",
@@ -10366,7 +10834,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2O"
+      "index": "b2X"
     },
     {
       "id": "BetDinner-Bet",
@@ -10429,7 +10897,7 @@
       },
       "startArrowhead": "crowfoot_one",
       "endArrowhead": "crowfoot_one",
-      "index": "b2P"
+      "index": "b2Y"
     },
     {
       "id": "BetImage-BetDinner",
@@ -10492,7 +10960,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2Q"
+      "index": "b2Z"
     },
     {
       "id": "DeletedNight-PokerNight",
@@ -10555,7 +11023,7 @@
       },
       "startArrowhead": "crowfoot_one",
       "endArrowhead": "crowfoot_one",
-      "index": "b2R"
+      "index": "b2a"
     },
     {
       "id": "SummitPhoto-Summit",
@@ -10618,7 +11086,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2S"
+      "index": "b2b"
     },
     {
       "id": "SummitImage-SummitPhoto",
@@ -10681,7 +11149,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2T"
+      "index": "b2c"
     },
     {
       "id": "say-Elo",
@@ -10718,7 +11186,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2U"
+      "index": "b2d"
     },
     {
       "id": "say-Match",
@@ -10755,7 +11223,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2V"
+      "index": "b2e"
     },
     {
       "id": "say-Slam",
@@ -10792,7 +11260,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2W"
+      "index": "b2f"
     },
     {
       "id": "say-Bet",
@@ -10829,7 +11297,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2X"
+      "index": "b2g"
     },
     {
       "id": "say-BetDinner",
@@ -10866,7 +11334,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2Y"
+      "index": "b2h"
     },
     {
       "id": "say-RuleChange",
@@ -10903,7 +11371,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2Z"
+      "index": "b2i"
     },
     {
       "id": "say-PokerNight",
@@ -10940,7 +11408,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2a"
+      "index": "b2j"
     },
     {
       "id": "say-DeletedNight",
@@ -10977,7 +11445,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2b"
+      "index": "b2k"
     },
     {
       "id": "say-Summit",
@@ -11014,7 +11482,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2c"
+      "index": "b2l"
     },
     {
       "id": "say-SummitPhoto",
@@ -11051,7 +11519,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2d"
+      "index": "b2m"
     },
     {
       "id": "list-surface",
@@ -11084,7 +11552,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b2e"
+      "index": "b2n"
     },
     {
       "id": "list-surface-title",
@@ -11123,7 +11591,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2f"
+      "index": "b2o"
     },
     {
       "id": "list-surface-values",
@@ -11162,7 +11630,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2g"
+      "index": "b2p"
     },
     {
       "id": "list-slam-format",
@@ -11195,7 +11663,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b2h"
+      "index": "b2q"
     },
     {
       "id": "list-slam-format-title",
@@ -11234,7 +11702,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2i"
+      "index": "b2r"
     },
     {
       "id": "list-slam-format-values",
@@ -11273,7 +11741,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2j"
+      "index": "b2s"
     },
     {
       "id": "list-slam-status",
@@ -11306,7 +11774,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b2k"
+      "index": "b2t"
     },
     {
       "id": "list-slam-status-title",
@@ -11345,7 +11813,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2l"
+      "index": "b2u"
     },
     {
       "id": "list-slam-status-values",
@@ -11384,7 +11852,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2m"
+      "index": "b2v"
     },
     {
       "id": "list-bet-status",
@@ -11417,7 +11885,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b2n"
+      "index": "b2w"
     },
     {
       "id": "list-bet-status-title",
@@ -11456,7 +11924,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2o"
+      "index": "b2x"
     },
     {
       "id": "list-bet-status-values",
@@ -11495,7 +11963,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2p"
+      "index": "b2y"
     },
     {
       "id": "list-rule-status",
@@ -11528,7 +11996,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b2q"
+      "index": "b2z"
     },
     {
       "id": "list-rule-status-title",
@@ -11567,7 +12035,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2r"
+      "index": "b30"
     },
     {
       "id": "list-rule-status-values",
@@ -11606,7 +12074,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2s"
+      "index": "b31"
     },
     {
       "id": "list-night-kind",
@@ -11639,7 +12107,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b2t"
+      "index": "b32"
     },
     {
       "id": "list-night-kind-title",
@@ -11678,7 +12146,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2u"
+      "index": "b33"
     },
     {
       "id": "list-night-kind-values",
@@ -11717,7 +12185,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2v"
+      "index": "b34"
     },
     {
       "id": "list-night-status",
@@ -11750,7 +12218,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b2w"
+      "index": "b35"
     },
     {
       "id": "list-night-status-title",
@@ -11789,7 +12257,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2x"
+      "index": "b36"
     },
     {
       "id": "list-night-status-values",
@@ -11828,7 +12296,118 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2y"
+      "index": "b37"
+    },
+    {
+      "id": "list-watch",
+      "type": "rectangle",
+      "x": -248,
+      "y": 964,
+      "width": 248,
+      "height": 58.5,
+      "angle": 0,
+      "strokeColor": "#868e96",
+      "backgroundColor": "#ffffff",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "dashed",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-list-watch"
+      ],
+      "frameId": null,
+      "roundness": {
+        "type": 3,
+        "value": 10
+      },
+      "seed": 1830409752,
+      "version": 1,
+      "versionNonce": 1974220546,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "index": "b38"
+    },
+    {
+      "id": "list-watch-title",
+      "type": "text",
+      "x": -234,
+      "y": 973,
+      "width": 80.51,
+      "height": 20,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-list-watch"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 140581320,
+      "version": 1,
+      "versionNonce": 433834443,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "User.watch",
+      "originalText": "User.watch",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b39"
+    },
+    {
+      "id": "list-watch-values",
+      "type": "text",
+      "x": -234,
+      "y": 995,
+      "width": 139.58,
+      "height": 17.5,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-list-watch"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 983676309,
+      "version": 1,
+      "versionNonce": 26282992,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "garmin · apple · strava",
+      "originalText": "garmin · apple · strava",
+      "fontSize": 14,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3A"
     },
     {
       "id": "list-clubs",
@@ -11861,7 +12440,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b2z"
+      "index": "b3B"
     },
     {
       "id": "list-clubs-title",
@@ -11900,7 +12479,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b30"
+      "index": "b3C"
     },
     {
       "id": "list-clubs-values",
@@ -11939,7 +12518,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b31"
+      "index": "b3D"
     },
     {
       "id": "title",
@@ -11976,7 +12555,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b32"
+      "index": "b3E"
     },
     {
       "id": "subtitle",
@@ -12013,7 +12592,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b33"
+      "index": "b3F"
     },
     {
       "id": "key-pk",
@@ -12052,7 +12631,7 @@
       "containerId": null,
       "lineHeight": 1.6666666666666667,
       "autoResize": true,
-      "index": "b34"
+      "index": "b3G"
     },
     {
       "id": "key-pk-text",
@@ -12091,7 +12670,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b35"
+      "index": "b3H"
     },
     {
       "id": "key-fk",
@@ -12130,7 +12709,7 @@
       "containerId": null,
       "lineHeight": 1.6666666666666667,
       "autoResize": true,
-      "index": "b36"
+      "index": "b3I"
     },
     {
       "id": "key-fk-text",
@@ -12169,7 +12748,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b37"
+      "index": "b3J"
     },
     {
       "id": "key-one",
@@ -12215,7 +12794,7 @@
       "startArrowhead": null,
       "endArrowhead": "crowfoot_one",
       "elbowed": false,
-      "index": "b38"
+      "index": "b3K"
     },
     {
       "id": "key-one-text",
@@ -12254,7 +12833,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b39"
+      "index": "b3L"
     },
     {
       "id": "key-many",
@@ -12300,7 +12879,7 @@
       "startArrowhead": null,
       "endArrowhead": "crowfoot_many",
       "elbowed": false,
-      "index": "b3A"
+      "index": "b3M"
     },
     {
       "id": "key-many-text",
@@ -12339,7 +12918,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b3B"
+      "index": "b3N"
     },
     {
       "id": "key-solid",
@@ -12385,7 +12964,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "elbowed": false,
-      "index": "b3C"
+      "index": "b3O"
     },
     {
       "id": "key-solid-text",
@@ -12424,7 +13003,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b3D"
+      "index": "b3P"
     },
     {
       "id": "key-dashed",
@@ -12470,7 +13049,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "elbowed": false,
-      "index": "b3E"
+      "index": "b3Q"
     },
     {
       "id": "key-dashed-text",
@@ -12509,7 +13088,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b3F"
+      "index": "b3R"
     },
     {
       "id": "key-base",
@@ -12548,7 +13127,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b3G"
+      "index": "b3S"
     },
     {
       "id": "logo-tile",
@@ -12581,7 +13160,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b3H"
+      "index": "b3T"
     },
     {
       "id": "logo-potato",
@@ -12831,7 +13410,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": true,
-      "index": "b3I"
+      "index": "b3U"
     },
     {
       "id": "logo-light",
@@ -13073,7 +13652,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": true,
-      "index": "b3J"
+      "index": "b3V"
     },
     {
       "id": "logo-shine",
@@ -13151,7 +13730,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3K"
+      "index": "b3W"
     },
     {
       "id": "logo-dimple1",
@@ -13209,7 +13788,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3L"
+      "index": "b3X"
     },
     {
       "id": "logo-dimple2",
@@ -13267,7 +13846,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3M"
+      "index": "b3Y"
     },
     {
       "id": "logo-arm-left",
@@ -13313,7 +13892,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3N"
+      "index": "b3Z"
     },
     {
       "id": "logo-arm-right",
@@ -13359,7 +13938,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3O"
+      "index": "b3a"
     },
     {
       "id": "logo-bridge",
@@ -13421,7 +14000,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3P"
+      "index": "b3b"
     },
     {
       "id": "logo-lens-left",
@@ -13595,7 +14174,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": true,
-      "index": "b3Q"
+      "index": "b3c"
     },
     {
       "id": "logo-lens-right",
@@ -13769,7 +14348,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": true,
-      "index": "b3R"
+      "index": "b3d"
     },
     {
       "id": "logo-glint-left",
@@ -13815,7 +14394,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3S"
+      "index": "b3e"
     },
     {
       "id": "logo-glint-right",
@@ -13861,7 +14440,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3T"
+      "index": "b3f"
     },
     {
       "id": "logo-smile",
@@ -13943,7 +14522,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3U"
+      "index": "b3g"
     },
     {
       "id": "logo-outline",
@@ -14193,7 +14772,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": true,
-      "index": "b3V"
+      "index": "b3h"
     }
   ],
   "appState": {

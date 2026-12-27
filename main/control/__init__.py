@@ -6,6 +6,7 @@ from .google_contacts import *
 from .admin import *
 from .letter import *
 from .error import *
+from .watch import *
 from .profile import *
 from .welcome import *
 from .birthday import *

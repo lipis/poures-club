@@ -380,8 +380,10 @@
       .input-group-addon {
         display: block;
         width: auto;
+        padding: 6px;
         border-bottom: 0;
         border-radius: 10px 10px 0 0;
+        font-size: 12px;
         text-align: left;
       }
       .form-control {

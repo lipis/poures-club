@@ -2,10 +2,10 @@
 
 The join button (macro/club_join.html) puts the member in and brings back the
 same page. Chess needs a chess.com username, Marathon and Cycling a Garmin
-profile: their pages ask for it right there, and it can wait. Poker asks where
-they play online, and "nowhere" will do (poker_online.py). Tennis is the
-ranking, so its captain or the admin adds people, and the Agents are by
-invitation only (invite.py). Leaving a club is on the profile."""
+profile or a file in its place (watch.py): their pages ask for it right there, and
+it can wait. Poker asks where they play online, and "nowhere" will do
+(poker_online.py). Tennis is the ranking, so its captain or the admin adds people,
+and the Agents are by invitation only (invite.py). Leaving a club is on the profile."""
 
 import flask
 import flask_wtf
@@ -20,6 +20,7 @@ import i18n
 import poker_online
 import push
 import util
+import watches
 
 from main import app
 from .club import club_for
@@ -144,6 +145,8 @@ def save_poker_online(user_key, site, username):
 def save_need(user_key, field, value):
   user_db = user_key.get(use_cache=False)
   setattr(user_db, field, value)
+  if field == 'garmin':
+    user_db.watch = watches.GARMIN
   user_db.put()
   return user_db
 

@@ -416,7 +416,20 @@ class StageTest(unittest.TestCase):
     self.assertEqual(len(drawn['pieces']), 45)
     (left, _), (right, _) = drawn['ends']
     self.assertLess(left, right)
-    self.assertIsNone(my_runs.stage_map(dict(row, path='')))
+
+  def test_without_a_route_it_is_a_lap_of_a_track(self):
+    row = run(1, '2026-01-01', 45000, laps=laps(45000, 300), path='')
+    [row] = log(row)
+    drawn = my_runs.stage_map(row)
+    self.assertEqual(len(drawn['pieces']), 45)
+    self.assertEqual(*drawn['ends'])  # it ends where it starts
+    self.assertGreater(drawn['width'], drawn['height'])
+    [one] = my_runs.wall([row])
+    self.assertTrue(one['route'].startswith('M'))
+    # To the left, as everybody runs it: then what is inside of it counts as more than 0.
+    track = my_runs.track()
+    inside = sum(a[1] * b[0] - b[1] * a[0] for a, b in zip(track, track[1:]))
+    self.assertGreater(inside, 0)
 
   def test_there_is_light_all_day(self):
     [row] = log(run(1, '2026-01-01', 5000, hour='00:00'))

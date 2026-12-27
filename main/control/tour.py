@@ -26,6 +26,7 @@ from .history import open_clubs
 from .history import viewer
 from .og import og_page_url
 from .welcome import poker_elo
+from . import watch as watch_pages
 
 # The opponent in the made-up examples, and their Elo.
 RIVAL_ELO = 1540
@@ -57,12 +58,12 @@ RECORDS = {
 
 def own_records(user_db, club):
   """Their real records with their place in the club, as if they were in it.
-  Empty without a Garmin or with nothing public: the slide keeps its example."""
-  if not (user_db and user_db.garmin):
+  Empty when there are none, or none that is public: the slide keeps its example."""
+  if not user_db:
     return []
-  members = {db.key: db.garmin for db in garmin_members(club) if db.garmin}
-  members[user_db.key] = user_db.garmin
-  boards = garmin_club.rankings(club, [(garmin, key) for key, garmin in members.items()])
+  members = {db.key: db for db in garmin_members(club)} | {user_db.key: user_db}
+  linked, data = watch_pages.linked(members.values())
+  boards = garmin_club.rankings(club, [(whose, db.key) for whose, db in linked], data)
   return garmin_club.places(boards, user_db.key, RECORDS[club])
 
 

@@ -10,7 +10,7 @@ Tennis always comes first; the rest are the undercard.
 | Tennis | ranking, matches, head-to-heads, records, bets, Slams, the Race |
 | Poker | live nights on everybody's phone, an Elo ranking, records |
 | Chess | games between members on chess.com, refreshed every week |
-| Marathon, Cycling | rankings of the members' public Garmin records |
+| Marathon, Cycling | rankings of the members' personal records, from their watches |
 | Agents | a page for the ones who play with AI, by invitation only |
 | Warcraft III | where it all started, in 2002 |
 
@@ -121,6 +121,27 @@ member can host.
   vote on it.
 
 The site only counts. The money is on the table, in real life.
+
+## Running and cycling records
+
+There is a ranking for each distance, for the longest run and ride, for the biggest
+climb and for the kilometres in all. Every member picks the one place that their
+records come from:
+
+| | How they get in |
+| --- | --- |
+| Garmin | you add your profile once, and what is public there comes with the next pull, which an admin does by hand |
+| Apple Watch | you pick the file that the Health app exports |
+| Strava | you pick the file that Strava sends when you ask for a copy of your account |
+
+- **The file stays where it is.** Your own phone or computer reads it and sends a line
+  for each run and each ride: when, how far, how long, the climb and the best time over
+  each distance.
+- **Newer records** need a newer file, whenever you like. It takes the place of the last
+  one, so nothing counts twice.
+- **Indoors, with a motor or typed in by hand** counts in the kilometres and not for a
+  record.
+- **You can delete all of it**, from the same place.
 
 ## The rest
 
