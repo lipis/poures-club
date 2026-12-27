@@ -38,6 +38,7 @@ from unidecode import unidecode
 
 import champ
 import duo
+import foodie
 import model
 import my_runs
 import rafters
@@ -50,6 +51,7 @@ PAGES = {
   'rafters': rafters.RIDER,
   'band': None,
   'champ': champ.CHAMP,
+  'foodie': foodie.FOODIE,
 }
 
 FIRST = """

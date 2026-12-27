@@ -57,6 +57,9 @@ END = _slide(
   'Αυτά είναι τα club μας',
   'Ζήτα όποιο θέλεις και σου ανοίγει ο αρχηγός του. Την ξενάγηση τη βρίσκεις πάντα στη σελίδα με τα club.',
 )
+END_LOCKED = END._replace(
+  text='Δεν παίρνουμε νέα μέλη προς το παρόν. Την ξενάγηση τη βρίσκεις πάντα στη σελίδα με τα club.'
+)
 END_FOUNDER = END._replace(
   title='{years} χρόνια μετά, ακόμα εδώ',
   text='Χωρίς εσάς δεν θα υπήρχε τίποτα από αυτά. Την ξενάγηση τη βρίσκεις πάντα στη σελίδα με τα club.',
@@ -208,4 +211,6 @@ def slides(open_keys, founder=False, new=False):
     if key in open_keys:
       found += [_slide(key, art, title, text) for art, title, text in STOPS.get(key, [])]
   found += [TEAM_SLIDE, *SUMMIT_SLIDES]
-  return found + ([PERKS, END_FOUNDER] if founder else [END])
+  if founder:
+    return [*found, PERKS, END_FOUNDER]
+  return [*found, END if clubs.any_open() else END_LOCKED]

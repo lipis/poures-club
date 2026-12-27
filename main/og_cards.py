@@ -23,6 +23,8 @@ from og_image import HEIGHT
 from og_image import PAD
 from og_image import Palette
 from og_image import WIDTH
+from og_scenes import BLUE_1
+from og_scenes import BLUE_7
 from og_scenes import GRAY_6
 from og_scenes import GRAY_8
 from og_scenes import GRAY_9
@@ -42,6 +44,8 @@ YELLOW_2 = (255, 236, 153)  # oc-yellow-2
 YELLOW_9 = (230, 119, 0)  # oc-yellow-9
 LIME_3 = (192, 235, 117)  # oc-lime-3
 TEAL_8 = (9, 146, 104)  # oc-teal-8
+BLUE_4 = (77, 171, 247)  # oc-blue-4
+GRAY_1 = (241, 243, 245)  # oc-gray-1
 CYAN_9 = (11, 114, 133)  # oc-cyan-9
 ORANGE_3 = (255, 192, 120)  # oc-orange-3
 ORANGE_6 = (253, 126, 20)  # oc-orange-6
@@ -569,4 +573,57 @@ def champ_card(name, kicker, days, line, photo, brand):
   draw.text((PAD, HEIGHT - 32), days, WHITE, og_image._font('bold', 64), 'ls')
   after = PAD + draw.textlength(days, font=og_image._font('bold', 64)) + 16
   draw.text((after, HEIGHT - 32), line, WHITE, og_image._font('bold', 32), 'ls')
+  return og_image.jpeg(img)
+
+
+def _cloth(check=42):
+  """The checked cloth of a taverna, as big as a picture."""
+  img, thread = Image.new('RGBA', SIZE, WHITE), (*BLUE_4, 97)
+  for box in [(x, 0, x + check - 1, HEIGHT) for x in range(0, WIDTH, 2 * check)] + [
+    (0, y, WIDTH, y + check - 1) for y in range(0, HEIGHT, 2 * check)
+  ]:
+    stripe = Image.new('RGBA', SIZE, (0, 0, 0, 0))
+    ImageDraw.Draw(stripe).rectangle(box, thread)
+    img.alpha_composite(stripe)
+  return img
+
+
+def _shapes(size, *shapes):
+  """Rounded shapes with smooth edges, one on top of the other: (box, radius, fill)."""
+  big = 4
+  img = Image.new('RGBA', (size[0] * big, size[1] * big), (0, 0, 0, 0))
+  draw = ImageDraw.Draw(img)
+  for (left, top, right, bottom), radius, fill in shapes:
+    box = [left * big, top * big, right * big - 1, bottom * big - 1]
+    draw.rounded_rectangle(box, radius * big, fill)
+  return img.resize(size, Image.LANCZOS)
+
+
+def foodie_card(name, line, brand):
+  """Until the page has the pictures of its file: the order, an empty plate and what to eat
+  with."""
+  img, rims = _cloth(), ((0, WHITE), (14, BLUE_7), (20, WHITE), (74, GRAY_1), (80, WHITE))
+  plate = _shapes((400, 400), *(((n, n, 400 - n, 400 - n), 150 - n * 0.7, c) for n, c in rims))
+  _put(img, plate.rotate(8, Image.BICUBIC, expand=True), 700, 110)
+  tines = [((x, 0, x + 8, 110), 4, GRAY_6) for x in (6, 20, 34)]
+  fork = *tines, ((6, 80, 42, 140), 16, GRAY_6), ((17, 120, 31, 410), 7, GRAY_6)
+  knife = ((76, 0, 102, 220), 13, GRAY_6), ((82, 180, 98, 410), 8, GRAY_6)
+  tools = _shapes((120, 420), *fork, *knife)
+  _put(img, tools.rotate(-12, Image.BICUBIC, expand=True), 960, 116, drop=8)
+
+  wide, high = 600, 390
+  pad = _shapes((wide, high), ((0, 0, wide, high), 14, WHITE))
+  draw = ImageDraw.Draw(pad)
+  for y in range(118, high - 20, 48):
+    draw.line([0, y, wide, y], BLUE_1, 2)
+  rows, font = _lines(draw, name, 150, wide - 90, most=1)
+  draw.text((44, 214), rows[0], BLUE_7, font, 'ls')
+  line, font = og_image._fit(draw, line, 'hand', 58, wide - 90, 30)
+  draw.text((46, 304), line, GRAY_8, font, 'ls')
+  _put(img, pad.rotate(3, Image.BICUBIC, expand=True), 56, 146)
+  long = round(ImageDraw.Draw(img).textlength(brand, font=og_image._font('bold', 30)))
+  img.alpha_composite(
+    _shapes((long + 110, 88), ((0, 0, long + 110, 88), 22, WHITE)), (PAD - 18, 36)
+  )
+  _header(img, brand, GRAY_9)
   return og_image.jpeg(img)

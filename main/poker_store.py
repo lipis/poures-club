@@ -7,13 +7,14 @@ Who is who on a night:
   of them can set one up and host it. Whoever runs the club (its owner, the
   founders and the admins) acts as host on every night, the demo too: they
   tap for anyone and have all of the host's buttons.
+- Until a night closes, all of them can do with it what an admin can (Lipis,
+  2026-12-27): give it to another host, link a guest to the account they made,
+  delete it with the money in it (in_charge()).
 - Whoever has the table's link (or scanned its QR code) sees that night and
   can sit down: a member of the site, or a guest with no account.
 - Everyone sees a closed night: who played and the places. Its money is for
   the Poker club only: whoever is outside it, a guest or a player of that
-  night too, saw the money while it was on (Lipis, 2026-12-23). A Prospect
-  sees the money of the nights they played or have the link of (plan,
-  point 12).
+  night too, saw the money while it was on (Lipis, 2026-12-23).
 - An invitation only night (`private`) exists only for its host and the members
   the host invited, until it ends (PokerNight.secret). The host alone decides
   the list and runs it: the captain, the founders and the admins find nothing
@@ -250,12 +251,6 @@ def is_member(user_db):
   )
 
 
-def sees_money_page(user_db):
-  """The money tables of the Poker page: Poker members who are no longer
-  Prospects, and admins (plan, point 12)."""
-  return is_member(user_db) and (user_db.admin or not user_db.prospect)
-
-
 def can_host(user_db):
   """Any Poker member can set a night up and host it, and whoever runs the
   club."""
@@ -287,6 +282,12 @@ def is_host(user_db, night_db):
   if night_db.secret:
     return night_db.user_key == user_db.key
   return bool(user_db.admin or night_db.user_key == user_db.key or clubs.runs(user_db, clubs.POKER))
+
+
+def in_charge(user_db, night_db):
+  """Who can do all that an admin can with a night that is coming or on: whoever runs
+  the club (Lipis, 2026-12-27). An invitation only one is its host's alone."""
+  return night_db.status != 'closed' and not night_db.private and runs_club(user_db)
 
 
 def remember(night_db):
@@ -345,12 +346,8 @@ def at_table(user_db, night_db):
 def sees_money(user_db, night_db):
   """While a night is on, everyone who sees it sees the money: it is on the
   table. A closed night's money shows to nobody outside the Poker club, not
-  even to its guests; to a Prospect only if they played or have its link."""
-  if not can_view(user_db, night_db):
-    return False
-  if night_db.status != 'closed' or sees_money_page(user_db):
-    return True
-  return is_member(user_db) and (has_link(night_db) or at_table(user_db, night_db))
+  even to its guests."""
+  return can_view(user_db, night_db) and (night_db.status != 'closed' or is_member(user_db))
 
 
 def guest_me(night_db):
@@ -429,6 +426,32 @@ def change(night_db, fn):
   import poker_notify
 
   return poker_notify.change(night_db, fn)
+
+
+def hosts(night_db, user_db):
+  """Who can take a night over, for the one who gives it away: whoever of its table can
+  host, as they sat down, then the rest of the Poker club and themselves, by name."""
+  club_dbs = sorted([*members(), user_db], key=lambda db: (db.nickname or db.name or '').lower())
+  table_dbs = [db for db in user_dbs(night_db).values() if can_host(db)]
+  found = dict((db.key, db) for db in table_dbs + club_dbs)
+  found.pop(night_db.user_key, None)
+  return list(found.values())
+
+
+def hand_over(night_db, host_db, moves=True):
+  """Another host. A night at the last one's own place moves to theirs, unless this
+  takes back a change that moved nothing. Returns (night_db, error)."""
+  left, home = own_place(night_db.user_key), own_place(host_db.key)
+
+  def give(db):
+    if db.status == 'closed':
+      return poker.CLOSED
+    db.user_key = host_db.key
+    if moves and db.place == left:
+      db.place = home
+    return None
+
+  return change(night_db, give)
 
 
 def waits_start(night_db):
@@ -717,7 +740,7 @@ def replace_demo(new_db):
 
 def demo_regulars():
   """The ids of the Poker members a demo sits down, in order: whoever played
-  the last nights, then the rest as the club lists them, Prospects last."""
+  the last nights, then the rest as the club lists them."""
   member_ids = [db.key.id() for db in clubs.member_order(members(), clubs.POKER)]
   played_ids = [
     player['user']

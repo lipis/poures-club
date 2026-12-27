@@ -1,4 +1,4 @@
-"""Everyone's birthdays: /birthdays/, for signed-in members only (birthdays.py)."""
+"""Everyone's birthdays: /birthdays/, for the members only (birthdays.py)."""
 
 import flask
 
@@ -10,10 +10,14 @@ import summits
 
 from main import app
 
+app.jinja_env.globals['sees_birthdays'] = birthdays.can_see
+
 
 @app.route('/birthdays/')
 @auth.login_required
 def birthday_list():
+  if not birthdays.can_see(auth.current_user_db()):
+    flask.abort(404)
   today = slam_store.today()
   user_dbs = model.User.members()
   coming = birthdays.upcoming(user_dbs, today, days=366, most=None)

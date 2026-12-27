@@ -553,11 +553,9 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
   if isinstance(username, bytes):
     username = username.decode('utf-8')
 
-  # New sign-ups are plain users, not players: the admin or the Tennis owner
-  # adds them to Tennis (the ranking) later. They still start from the club's initial Elo.
+  # New sign-ups are in the lobby (User.in_lobby), not players: whoever runs a club puts
+  # them in it. They still start from the club's initial Elo.
   props.setdefault('permissions', [])
-  # Everyone who joins starts as a Prospect (Lipis): the admin lifts it.
-  props.setdefault('prospect', 'tennis' not in props.get('clubs', []))
   props.setdefault('elo', float(config.START_ELO))
   user_db = model.User(
     name=name,
@@ -570,8 +568,7 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
   )
   user_db.put()
   task.new_user_notification(user_db)
-  # signin_user_db shows a brand-new member the tour, then their own page.
-  flask.session['new-user'] = True
+  flask.session['first-sign-in'] = True
   return user_db
 
 
@@ -589,7 +586,6 @@ def signin_user_db(user_db):
     },
   )
   flask.session.pop('auth-params', None)
-  is_new = flask.session.pop('new-user', False)
   is_first = flask.session.pop('first-sign-in', False)
   if flask_login.login_user(flask_user_db, remember=auth_params['remember']):
     leave_family()
@@ -599,13 +595,9 @@ def signin_user_db(user_db):
       user_db.pick_lang(i18n.cookie_lang())
     user_db.put_async()
     task.sign_in_notification(user_db)
-    if is_new:
-      next_url = flask.url_for('player_profile', username=user_db.username)
-    else:
-      next_url = util.get_next_url(auth_params['next'])
+    next_url = util.get_next_url(auth_params['next'])
     # The first time in opens the tour of the clubs; closing it goes on.
-    # Members the admin added have an account before their first time.
-    if is_new or is_first:
+    if is_first:
       return flask.redirect(flask.url_for('club_tour', first=1, next=next_url))
     return flask.redirect(next_url)
   flask.flash(i18n.gettext('Αυτός ο λογαριασμός δεν μπορεί να μπει.'), category='danger')

@@ -16,7 +16,7 @@ class U:
     self.active = kw.get('active', True)
     self.admin = kw.get('admin', False)
     self.founder = kw.get('founder', False)
-    self.prospect = kw.get('prospect', False)
+    self.in_lobby = kw.get('in_lobby', False)
     self.outsider = kw.get('outsider', False)
     self.auth_ids = kw.get('auth_ids', ['google_1'])
     self.lost_sign_in = kw.get('lost_sign_in', False)
@@ -58,6 +58,11 @@ class MemberViewsTest(unittest.TestCase):
     self.assertEqual(self.counts(attention)['no-phone'], 1)  # Gus is inactive
     self.assertEqual([u.nickname for u in member_views.apply(users, 'no-phone', 'name')], ['Fay'])
 
+  def test_the_lobby_shows_once_somebody_is_in_it(self):
+    users = [*self.users, U('Eve', in_lobby=True), U('Gus', in_lobby=True, active=False)]
+    self.assertEqual(self.counts(member_views.chips(users)[0])['lobby'], 1)
+    self.assertEqual([u.nickname for u in member_views.apply(users, 'lobby', 'name')], ['Eve'])
+
   def test_never_signed_in_view(self):
     users = self.users + [U('Eve', auth_ids=[]), U('Gus', auth_ids=[], active=False)]
     self.assertEqual(self.counts(member_views.chips(users)[1]), {'waiting': 1, 'inactive': 1})
@@ -92,7 +97,7 @@ class MemberViewsTest(unittest.TestCase):
     names = lambda us: [u.nickname for u in us]
     users = [
       U('Zed', player=True, elo=1400, rank=3),
-      U('Eve', prospect=True, player=True, elo=1000, rank=5),
+      U('Eve', in_lobby=True),
       U('Bob', player=True, founder=True, elo=1500, rank=2),
       U('Old', player=True, active=False, elo=1700, rank=1000),
       U('amy'),
@@ -102,11 +107,11 @@ class MemberViewsTest(unittest.TestCase):
     ]
     self.assertEqual(member_views.pick_sort(None), 'smart')
     ordered = member_views.apply(users, 'all', None)
-    # Founders (players by rank first), ranked players, members, prospects, inactive.
+    # Founders (players by rank first), ranked players, members, the lobby, inactive.
     self.assertEqual(names(ordered), ['Bob', 'Abe', 'alice', 'Zed', 'Kim', 'amy', 'Eve', 'Old'])
     self.assertEqual(
       [member_views.group_label(u) for u in ordered],
-      ['Founders', 'Founders', 'Players', 'Players', 'Players', 'Members', 'Prospects', 'Inactive'],
+      [*['Founders'] * 2, *['Players'] * 3, 'Members', 'In the lobby', 'Inactive'],
     )
     # Editing someone does not move them.
     users[1].modified = datetime.datetime(2027, 1, 1)

@@ -1,0 +1,69 @@
+# extends 'base.html'
+
+## The homepage of whoever is in no club, so of every new user (control/lobby.py): where
+## they are, and the clubs with whoever is first in each. Tennis leads, with its first
+## three.
+# block content
+  # include 'live/on_homepage.html'
+  <section class="home-me">
+    <a class="home-me-who" href="{{url_for('profile')}}">
+      <img src="{{viewer_db.avatar_url_size(96)}}" alt="">
+      <span>
+        <span class="hello">{{_('Γεια σου, {name}', name=viewer_db.nickname or viewer_db.name)}}</span>
+        <span class="lobby-where">{{_('Είσαι στο lobby. Διάλεξε ένα club και ζήτα να μπεις.') if clubs_open() else _('Είσαι στο lobby. Τα club είναι κλειδωμένα προς το παρόν, αλλά κοιτάς όσο θες.')}}</span>
+      </span>
+    </a>
+  </section>
+
+  # if birthday_rows
+    <aside class="club-home-cards">
+      # include 'bit/birthdays.html'
+    </aside>
+  # endif
+
+  <div class="home-section-title">
+    <h2>{{_('Ποιος είναι πρώτος στα club μας')}}</h2>
+  </div>
+  <div class="my-clubs lobby-clubs">
+    # for club in rows
+      # set first = club.first[0] if club.first|length == 1
+      # set top = club.first if club.first|length > 1
+      <a class="my-club {{'lobby-main' if loop.first}}" href="{{club.url}}">
+        <img class="club-icon" src="/p/img/clubs/{{club.icon}}.svg" alt="">
+        <span class="my-club-text">
+          <b class="my-club-name">{{_(club.name)}}</b>
+          # if first
+            <span class="lobby-first">
+              <img src="{{first.member.avatar_url_size(64)}}" alt="">
+              <span>{{first.member.nickname or first.member.name}}</span>
+            </span>
+          # else
+            <span class="my-club-on">{{_(club.detail, year=config.FOUNDED_YEAR)}}</span>
+          # endif
+          # if club.waits
+            <span class="my-club-when"><span class="bi bi-door-closed" aria-hidden="true"></span> {{_('Περιμένεις στην πόρτα')}}</span>
+          # endif
+        </span>
+        # if first
+          <span class="lobby-number"><b>{{first.value}}</b> {{_(first.what)}}</span>
+        # endif
+        # if top
+          <span class="lobby-top">
+            # for one in top
+              <span class="lobby-top-one">
+                <span class="lobby-top-face"><img src="{{one.member.avatar_url_size(96)}}" alt=""><b>{{loop.index}}</b></span>
+                <span class="lobby-top-text">
+                  <b>{{one.member.nickname or one.member.name}}</b>
+                  <span>{{one.value}} {{one.what}}</span>
+                </span>
+              </span>
+            # endfor
+          </span>
+        # endif
+        <span class="bi bi-chevron-right my-club-go" aria-hidden="true"></span>
+      </a>
+    # endfor
+  </div>
+
+  # include 'bit/club_home_cards.html'
+# endblock

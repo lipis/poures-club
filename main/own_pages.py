@@ -18,6 +18,7 @@ the admin."""
 import bet
 import champ
 import duo
+import foodie
 import my_runs
 import rafters
 import road
@@ -31,6 +32,7 @@ PAGES = {  # username: the endpoints of their pages
   duo.RIDER: ['duo_page'],
   rafters.RIDER: ['rafters_page'],
   champ.CHAMP: ['champ_page'],
+  foodie.FOODIE: ['foodie_page'],
 }
 for side in bet.SIDES:
   PAGES.setdefault(side.username, []).append('bet_page')

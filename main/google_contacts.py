@@ -21,8 +21,10 @@ import util
 
 SCOPE = 'https://www.googleapis.com/auth/contacts.readonly'
 API = 'https://people.googleapis.com/v1/'
-FIELDS = 'names,nicknames,emailAddresses,phoneNumbers,birthdays,addresses,photos,metadata'
-PAGE = 1000  # contacts in one answer, the most there is
+FIELDS = (
+  'names,nicknames,emailAddresses,phoneNumbers,birthdays,addresses,photos,memberships,metadata'
+)
+PAGE = 1000  # contacts in one answer, or labels: the most there is
 PEOPLE = 50  # asked for by name in one address: Google takes 200, but it gets long
 TIMEOUT = 20
 LEAP = 2000  # stands in for a year nobody wrote down, and has a 29 February
@@ -40,7 +42,7 @@ def _get(path, token, **params):
   try:
     response = requests.get(
       API + path,
-      params={'personFields': FIELDS, **params},
+      params=params,
       headers={'Authorization': 'Bearer ' + token},
       timeout=TIMEOUT,
     )
@@ -59,7 +61,7 @@ def everybody(token):
   people, page = [], None
   while True:
     params = {'pageSize': PAGE, **({'pageToken': page} if page else {})}
-    answer = _get('people/me/connections', token, **params)
+    answer = _get('people/me/connections', token, personFields=FIELDS, **params)
     people += answer.get('connections') or []
     page = answer.get('nextPageToken')
     if not page:
@@ -72,11 +74,21 @@ def some(token, ids):
   """These ones, fresh from Google. Whoever is gone in the meantime is left out."""
   contacts = []
   for start in range(0, len(ids), PEOPLE):
-    answer = _get('people:batchGet', token, resourceNames=ids[start : start + PEOPLE])
+    names = ids[start : start + PEOPLE]
+    answer = _get('people:batchGet', token, personFields=FIELDS, resourceNames=names)
     for row in answer.get('responses') or []:
       # Their name at Google may have changed since we asked for the list.
       contacts.append(Contact(row.get('requestedResourceName'), row.get('person') or {}))
   return [c for c in contacts if c.id in ids and c.name]
+
+
+def labels(token):
+  """{id: name} of the labels they have put on their contacts (Contact.labels).
+
+  https://developers.google.com/people/api/rest/v1/contactGroups/list"""
+  answer = _get('contactGroups', token, groupFields='name', pageSize=PAGE)
+  groups = answer.get('contactGroups') or []
+  return {group['resourceName']: group.get('name') or '' for group in groups}
 
 
 def missing_from(user_db):
@@ -104,6 +116,8 @@ class Contact:
     self.first_name = ' '.join((name.get('givenName') or self.name.split(' ')[0]).split())
     nickname = next(iter(_rows(person, 'nicknames')), {}).get('value') or ''
     self.nickname = ' '.join(nickname.split())
+    groups = (row.get('contactGroupMembership') or {} for row in person.get('memberships') or [])
+    self.labels = {group.get('contactGroupResourceName') for group in groups}
     sources = (person.get('metadata') or {}).get('sources') or []
     # The id of their own Google account, when the two know each other there.
     self.accounts = [s['id'] for s in sources if s.get('type') == 'PROFILE' and s.get('id')]
@@ -211,9 +225,9 @@ class Members:
     found = self._by_name.get(greek.sounds(contact.name)) or []
     return found[0] if len(found) == 1 else None
 
-  def email_for(self, contact):
-    """An email of theirs that no member has, or ''."""
-    return next((email for email in contact.emails if email not in self._by_key), '')
+  def free_emails(self, contact):
+    """Those of their emails that no member has."""
+    return [email for email in contact.emails if email not in self._by_key]
 
   def nickname_for(self, contact):
     """What to call them: their nickname or first name, unless somebody else here is
@@ -231,6 +245,6 @@ class Members:
       knows['phone'] = contact.phone
     if contact.birthday or contact.day:
       knows['birthday'] = contact.birthday
-    if email := self.email_for(contact):
-      knows['email'] = email
+    if emails := self.free_emails(contact):
+      knows['email'] = emails[0]
     return {name: knows[name] for name in missing_from(user_db) if name in knows}

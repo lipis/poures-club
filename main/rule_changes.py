@@ -37,7 +37,7 @@ import poker_store
 # Add one in every pull request that changes the poker rules
 # (templates/rules_poker.html): once it is live, the ideas already decided are
 # deleted.
-EDITION = 6
+EDITION = 7
 
 CLUB = clubs.POKER
 MAX_TEXT = 300
@@ -60,7 +60,7 @@ def is_admin(user_db):
 
 def can_join(user_db):
   """Who sees the poker rules and puts ideas, comments and votes: every Poker
-  member, Prospects too (Lipis, 2026-12-23), the founders and the admins."""
+  member, the founders and the admins (Lipis, 2026-12-23)."""
   return bool(poker_store.is_member(user_db) or is_founder(user_db))
 
 

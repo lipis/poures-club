@@ -45,22 +45,24 @@
     </fieldset>
 
     ## A tap on a club knocks at its door, another one takes it back or leaves the club
-    ## (site/profile.ts). data-stand: how they stand with it (invites.py).
+    ## (site/profile.ts). data-stand: how they stand with it (invites.py). A locked one
+    ## they are not in is no choice, so it isn't there.
     <fieldset class="form-group account-clubs" id="clubs">
       <legend class="control-label">{{_('Τα club σου')}}</legend>
       <div class="club-picks">
         # for key, icon, name in clubs
           # set stand = stands[key]
+          # if stand.how != 'locked'
           # set owned = key in (user_db.owns or [])
           # set closed = key in by_invitation
           ## Only whoever runs the ranking takes a player off it.
-          # set locked = owned or stand.how == 'shut' or (stand.how == 'in' if key == tennis else closed and stand.how != 'in')
-          <label class="club-pick" data-stand="{{stand.how}}" {% if owned %}title="{{_('Εσύ τρέχεις το club: μένεις πάντα μέσα.')}}"{% elif closed and locked %}title="{{_('Με πρόσκληση')}}"{% endif %}>
-            <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if stand.how in ('in', 'waits')}} {{'disabled' if locked}} {% if closed %}data-leave="{{_('Να βγεις από το club {club}; Ξαναμπαίνεις μόνο με πρόσκληση.', club=_(name))}}" data-gone{% elif not has_key(key) %}data-leave="{{_('Να βγεις από το club {club}; Για να ξαναμπείς, το ζητάς από την αρχή.', club=_(name))}}"{% endif %} data-yes="{{_('Βγαίνω')}}">
+          # set fixed = owned or stand.how == 'shut' or (stand.how == 'in' if key == tennis else closed and stand.how != 'in')
+          <label class="club-pick" data-stand="{{stand.how}}" {% if owned %}title="{{_('Εσύ τρέχεις το club: μένεις πάντα μέσα.')}}"{% elif closed and fixed %}title="{{_('Με πρόσκληση')}}"{% endif %}>
+            <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if stand.how in ('in', 'waits')}} {{'disabled' if fixed}} {% if closed %}data-leave="{{_('Να βγεις από το club {club}; Ξαναμπαίνεις μόνο με πρόσκληση.', club=_(name))}}" data-gone{% elif is_locked(key) %}data-leave="{{_('Να βγεις από το club {club}; Ξαναμπαίνεις μόνο αν σε βάλει ο αρχηγός του.', club=_(name))}}" data-gone{% elif not has_key(key) %}data-leave="{{_('Να βγεις από το club {club}; Για να ξαναμπείς, το ζητάς από την αρχή.', club=_(name))}}"{% endif %} data-yes="{{_('Βγαίνω')}}">
             <span><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}
               # if owned
                 <span class="bi bi-lightning-charge-fill club-owner-mark"></span>
-              # elif closed and locked
+              # elif closed and fixed
                 <span class="bi bi-lock-fill"></span>
               # elif stand.again
                 <small>{{_('ξανά στις {date}', date=to_local(stand.again)|date_text('tiny'))}}</small>
@@ -68,6 +70,7 @@
               <small class="club-pick-waits">{{_('Περιμένεις')}}</small>
             </span>
           </label>
+          # endif
           ## What a club asks for sits right under it, once they are in. A Garmin also
           ## opens the doors of its clubs.
           # if key == tennis
@@ -126,9 +129,12 @@
           # endif
         # endfor
       </div>
+      # set hows = stands.values()|map(attribute='how')|list
       <p class="help-block">
-        {{_('Διάλεξε όσα παίζεις με την παρέα και σου ανοίγει ο αρχηγός του καθενός.')}}
-        # if not user_db.garmin
+        # if clubs_open()
+          {{_('Διάλεξε όσα παίζεις με την παρέα και σου ανοίγει ο αρχηγός του καθενός.')}}
+        # endif
+        # if garmin_opens() and not user_db.garmin
           {{_('Στον Μαραθώνιο και στο Ποδήλατο μπαίνεις αμέσως με το Garmin σου.')}}
         # endif
         # if user_db.owns
@@ -136,17 +142,20 @@
         # endif
         # if stands[tennis].how == 'in'
           {{_('Το τένις είναι η βαθμολογία: είσαι μέσα.')}}
-        # else
+        # elif stands[tennis].how != 'locked'
           {{_('Με το Τένις μπαίνεις στη βαθμολογία.')}}
         # endif
-        # for key in by_invitation if stands[key].how != 'in'
+        # for key in by_invitation if stands[key].how in ('out', 'waits', 'shut')
           {{_('Στους Agents μπαίνεις μόνο με πρόσκληση.')}}
         # endfor
+        # if 'locked' in hows
+          {{_('Τα υπόλοιπα club είναι κλειδωμένα προς το παρόν.') if 'in' in hows or 'waits' in hows else _('Τα club είναι κλειδωμένα προς το παρόν.')}}
+        # endif
       </p>
     </fieldset>
 
     # if push_key
-      # set off_text = _('Στοιχήματα και αγώνες στο κινητό') if show_bets() else _('Τα νέα των club στο κινητό')
+      # set off_text = _('Τα νέα των club στο κινητό') if club_home_tab() else _('Στοιχήματα και αγώνες στο κινητό')
       # include 'bit/push_box.html'
     # endif
 

@@ -70,7 +70,7 @@ href="{{url_for('player_profile', username=row.member.username)}}"
           {{watch.file_box(mine.source, mine)}}
         </section>
       ## A Garmin opens this door, so whoever may have one is asked for it right here.
-      # elif not joined and (not me or me.garmin or me.watch != 'garmin' or door.how == 'shut')
+      # elif not joined and (not door.takes_garmin or not me or me.garmin or me.watch != 'garmin')
         {% call joining.door_card(club, page.icon, me) %}
           <h2>{{_('Κρατάς ρεκόρ; Μπες στο club!')}}</h2>
           <p>{{_('Έρχονται από το Garmin, το Apple Watch ή το Strava σου και μπαίνουν στην κατάταξη.')}}</p>
@@ -207,7 +207,7 @@ href="{{url_for('player_profile', username=row.member.username)}}"
         </div>
       # else
         <section class="story-card">
-          <p class="soon">{{_('Κανένα ρεκόρ ακόμα. Μπες στο club και βάλε τα δικά σου.')}}</p>
+          <p class="soon">{{_('Κανένα ρεκόρ ακόμα.')}}</p>
         </section>
       # endif
 

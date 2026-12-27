@@ -236,7 +236,9 @@
           # endif
         </section>
       # elif start is not none
-        # if mine
+        # if not mine
+          <p class="flow-card">{{_('Δεν έχει διαλέξει ακόμα club.')}}</p>
+        # elif clubs_open()
           <a class="flow-card" href="{{url_for('profile')}}#clubs">
             <span class="bi bi-dice-5" aria-hidden="true"></span>
             <span>
@@ -245,8 +247,6 @@
             </span>
             <span class="bi bi-arrow-right" aria-hidden="true"></span>
           </a>
-        # else
-          <p class="flow-card">{{_('Δεν έχει διαλέξει ακόμα club.')}}</p>
         # endif
       # endif
     </div>

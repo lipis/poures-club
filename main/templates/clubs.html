@@ -51,7 +51,7 @@
             </span>
             <span class="bi bi-chevron-right"></span>
           </a>
-          # if current_user.id > 0
+          # if current_user.id > 0 and clubs_open()
             <a href="{{url_for('profile')}}#clubs">
               <span class="bi bi-plus-lg"></span>
               <span class="clubs-next-text">

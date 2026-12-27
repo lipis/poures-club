@@ -21,7 +21,7 @@ def member(key='alice', **values):
   defaults = {
     'active': True,
     'admin': False,
-    'prospect': False,
+    'in_lobby': False,
     'birthday': BORN,
     'birth_time': None,
     'world_open': False,
@@ -97,28 +97,27 @@ class PantaRheiTest(unittest.TestCase):
     self.assertTrue(panta_rhei.can_see(member(birthday=None)))
     self.assertFalse(panta_rhei.can_see(None))
     self.assertFalse(panta_rhei.can_see(member(key=None)))
-    self.assertFalse(panta_rhei.can_see(member(prospect=True)))
-    self.assertTrue(panta_rhei.can_see(member(prospect=True, admin=True)))
+    self.assertFalse(panta_rhei.can_see(member(in_lobby=True)))
     self.assertFalse(panta_rhei.can_see(member(active=False)))
 
   def test_whose_page_opens_for_whom(self):
     alice, bob, admin = member(), member('bob'), member('admin', admin=True)
-    prospect = member('prospect', prospect=True)
+    newcomer = member('newcomer', in_lobby=True)
     self.assertTrue(panta_rhei.can_visit(alice, alice))
     # Closed: only the admins come in.
     self.assertFalse(panta_rhei.can_visit(alice, bob))
     self.assertFalse(panta_rhei.can_visit(None, bob))
     self.assertTrue(panta_rhei.can_visit(admin, bob))
-    # Open: every member, and still no visitor and no Prospect.
+    # Open: every member, and still no visitor and nobody from the lobby.
     bob.world_open = True
     self.assertTrue(panta_rhei.can_visit(alice, bob))
-    for viewer_db in (None, prospect, member(active=False)):
+    for viewer_db in (None, newcomer, member(active=False)):
       self.assertFalse(panta_rhei.can_visit(viewer_db, bob))
-    # Nothing to see: no birthday, a Prospect, or no longer a member.
+    # Nothing to see: no birthday, still in the lobby, or no longer a member.
     for user_db in (
       None,
       member('bob', world_open=True, birthday=None),
-      member('bob', world_open=True, prospect=True),
+      member('bob', world_open=True, in_lobby=True),
       member('bob', world_open=True, active=False),
     ):
       self.assertFalse(panta_rhei.can_visit(alice, user_db))

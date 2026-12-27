@@ -10,19 +10,7 @@
   # set table = slips_on_homepage(all_bets, bet_on_top)
   # include 'bit/bet_card.html'
   # set nudge_missing = profile_nudge(nudge_db)
-  ## A match is on: its scoreboard comes right after the bet, for everybody. The score is in
-  ## the header too, above both.
-  # set live = live_now()
-  # if live
-    # import 'live/board.html' as live_board
-    <a class="ll-tv home-live" href="{{live.url}}" data-surface="{{live.live_db.surface}}" data-live-tv="{{url_for('live_tv', ref=live.live_db.ref)}}">
-      {{live_board.board(live)}}
-      <span class="home-live-in">
-        {{live_board.on_air(live.live_db)}}
-        <span class="home-live-go">{{_('Κράτα το σκορ') if live.mine else _('Μπες στην κερκίδα')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></span>
-      </span>
-    </a>
-  # endif
+  # include 'live/on_homepage.html'
   # if me_db
     <section class="home-me">
       <a class="home-me-who" href="{{url_for('player_profile', username=me_db.username)}}">
@@ -67,7 +55,7 @@
   # endif
 
   # if viewer_db and not viewer_db.is_player
-    {% call joining.door_card('tennis', 'tennis', viewer_db, 'home-door') %}
+    {% call joining.door_card('tennis', 'tennis', viewer_db, 'home-door', note=false) %}
       <h2>{{_('Παίζεις τένις; Μπες στη βαθμολογία!')}}</h2>
       <p>{{_('Γράφεις τους αγώνες σου, έχεις Elo και παίζεις στα Slam.')}}</p>
     {% endcall %}

@@ -1,0 +1,14 @@
+## The scoreboard of the match that is on, for the homepages where tennis comes first: that
+## of tennis, where only an unfinished bet goes above it, and the lobby. The score is in the
+## header of every page too (bit/tune_in.html).
+# set live = live_now()
+# if live
+  # import 'live/board.html' as live_board
+  <a class="ll-tv home-live" href="{{live.url}}" data-surface="{{live.live_db.surface}}" data-live-tv="{{url_for('live_tv', ref=live.live_db.ref)}}">
+    {{live_board.board(live)}}
+    <span class="home-live-in">
+      {{live_board.on_air(live.live_db)}}
+      <span class="home-live-go">{{_('Κράτα το σκορ') if live.mine else _('Μπες στην κερκίδα')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></span>
+    </span>
+  </a>
+# endif

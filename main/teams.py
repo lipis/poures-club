@@ -310,8 +310,8 @@ def refusals(user_db, now):
 # Who may do what
 ###############################################################################
 def can_hire(user_db):
-  """The crew. A Prospect is still at the door."""
-  return bool(user_db and user_db.active and not user_db.outsider and not user_db.prospect)
+  """The crew: whoever is in the lobby isn't in it yet."""
+  return bool(user_db and user_db.active and not user_db.outsider and not user_db.in_lobby)
 
 
 def decides(user_db, contract_db):
@@ -321,22 +321,21 @@ def decides(user_db, contract_db):
 def can_be(user_db):
   """Whether whoever has this account can be in a team: they are in one already, or they
   only signed in once to look around."""
-  if user_db.outsider:
-    return True
-  has_something = user_db.club_tags_keys() or user_db.sets_total
-  return user_db.prospect and not (has_something or user_db.admin or user_db.founder)
+  if not user_db.in_lobby:
+    return user_db.outsider
+  # Somebody from the summits can be in no club, and has something to lose.
+  return not model.Summit.query(model.Summit.user_keys == user_db.key).get(keys_only=True)
 
 
 def newcomer(user_db, name, country, lang):
   """The account of somebody who signs for the first time, not saved yet: a new one, or
-  that of somebody who was at the door and isn't any more."""
+  that of somebody who was in the lobby and isn't any more."""
   user_db = user_db or model.User(username=model.User.free_username(name))
   user_db.populate(
     name=name,
     nickname=name[:LONGEST],
     outsider=True,
     country=country,
-    prospect=False,
     permissions=[],
     elo=0,
     birthday=None,

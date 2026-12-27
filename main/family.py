@@ -9,6 +9,9 @@ one nickname, which is their username too, and what they are to the keeper.
 They come in with Google like everyone, and land here (arrive()). A member of
 the club can be in it as well: their account is linked and stays as it is.
 
+They come in one by one, or many at once out of the contacts of the keeper
+(family_contacts.py). Those wait at the door until the keeper says what each one is.
+
 Nobody hears about it from the site. The keeper sends each of them an invitation
 of their own, by hand: an envelope with their name (invitation()), and in it a
 letter with a line that the keeper has written for them. The small ones get theirs
@@ -68,7 +71,7 @@ class Person:
     self.user_db = user_db if user_db and user_db.active else None
     self.id = db.key.id()
     self.is_keeper = self.id == KEEPER
-    self.relation = kin.KEEPER if self.is_keeper else kin.BY_KEY[db.relation]
+    self.relation = kin.KEEPER if self.is_keeper else kin.BY_KEY.get(db.relation, kin.UNKNOWN)
     self.parent = db.parent
     self.spouse = db.spouse
     # What a member has on their profile. The rest is what the keeper wrote.
@@ -105,12 +108,27 @@ class Person:
     return (day - today).days if day else None
 
 
-def everyone():
-  """Everybody who is in it now."""
-  person_dbs = [db for db in model.FamilyPerson.query().fetch() if not db.gone]
+def _persons(person_dbs):
   user_dbs = ndb.get_multi([db.user_key for db in person_dbs if db.user_key])
   by_key = {user_db.key: user_db for user_db in user_dbs if user_db}
   return [Person(db, by_key.get(db.user_key)) for db in person_dbs]
+
+
+def in_house():
+  """The FamilyPerson of everybody who is in it now."""
+  return [db for db in model.FamilyPerson.query() if not (db.gone or db.at_door)]
+
+
+def everyone():
+  """Everybody who is in it now."""
+  return _persons(in_house())
+
+
+def waiting():
+  """Whoever waits at the door for the keeper to say what they are, in the order they
+  came (family_contacts.py). Nobody else knows of them, and no invitation is theirs."""
+  person_dbs = [db for db in model.FamilyPerson.query() if db.at_door and not db.gone]
+  return _persons(sorted(person_dbs, key=lambda db: db.created or datetime.max))
 
 
 def keeper(people):
@@ -298,7 +316,7 @@ def arrive(auth_id, email, verified, picture='', path=''):
     user_db = next(iter(model.User.with_email(email)), None)
   if user_db and (user_db.outsider or not user_db.active):
     user_db = None
-  person_dbs = [db for db in model.FamilyPerson.query().fetch() if not db.gone]
+  person_dbs = in_house()
   # A member who is in it already is nobody else, whatever they have opened.
   if user_db and any(db.user_key == user_db.key for db in person_dbs):
     return None, ''

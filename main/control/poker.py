@@ -23,6 +23,7 @@ from google.appengine.ext import ndb
 import wtforms
 
 import auth
+import club_notify
 import i18n
 from i18n import gettext as _
 import model
@@ -555,25 +556,30 @@ def poker_edit(ref):
     deepstack=poker_tour.DEEPSTACK,
     minute_picks=poker_tour.MINUTE_PICKS,
     buy_in_picks=poker_tour.BUY_IN_PICKS,
+    # With money in it a night goes from here: on its page a thumb could hit the button
+    # in the middle of the game.
+    can_delete=has_money(night_db) and poker_store.in_charge(user_db, night_db),
   )
 
 
-def may_delete(night_db):
-  """From its own page a night with money in it stays, unless none of it is real."""
-  return night_db.demo or night_db.rehearsal or not poker.live(night_db.actions)
+def has_money(night_db):
+  """Whether real money has been tapped in it."""
+  return not (night_db.demo or night_db.rehearsal) and bool(poker.live(night_db.actions))
 
 
 @app.route('/poker/<ref>/delete/', methods=['POST'])
 @auth.login_required
 def poker_delete(ref):
-  """Only a night with no money tapped yet (or a demo) can go."""
+  """A night with money in it stays, unless whoever is in charge takes it away with the
+  button that says so. The one on its page may be from before the first buy-in."""
   night_db = get_night(ref)
   user_db = auth.current_user_db()
   if not NightActionForm().validate_on_submit():
     flask.abort(400)
   if not poker_store.is_host(user_db, night_db):
     flask.abort(403)
-  if not may_delete(night_db):
+  with_money = 'money' in flask.request.form and poker_store.in_charge(user_db, night_db)
+  if has_money(night_db) and not with_money:
     flask.flash(_(ERRORS['has-money']), category='danger')
     return flask.redirect(night_url(night_db))
   deleted_db = poker_store.delete(night_db, user_db)
@@ -811,7 +817,7 @@ def live_context(night_db, user_db, error=None):
     'forgotten_hours': poker.FORGOTTEN,
     'timer': night_timer(night_db, now),
     'seconds': None if open_night else poker_stats.seconds(night_db),
-    'can_delete': host and may_delete(night_db),
+    'can_delete': host and not has_money(night_db),
     'waits_start': poker_store.waits_start(night_db),
     'ready': poker_notify.ready(night_db, now),
     'place_open': bool(poker_store.place_by(night_db)),
@@ -833,7 +839,12 @@ def live_context(night_db, user_db, error=None):
     'kind_name': KIND_LABELS[night_db.kind],
     'gus': gus_hand.panel(night_db, user_db, now, views),
     # When this changes, so does the page around the live part (poker.ts).
-    'stage': night_db.status + (' rehearsal' if night_db.rehearsal else ''),
+    'stage': '%s%s %d'
+    % (
+      night_db.status,
+      ' rehearsal' if night_db.rehearsal else '',
+      night_db.user_key.id() if night_db.user_key else 0,
+    ),
     'live_url': flask.url_for('poker_live', ref=night_db.ref),
     # A tap says which demo it was meant for: the next one has the same address.
     'act_url': flask.url_for(
@@ -1123,9 +1134,9 @@ def poker_night(ref):
     )
   )
   shows_link = shows_link or shares_invitation(user_db, night_db)
-  # The admin links a guest who made an account later (plan point 10).
+  # A guest who made an account later (plan point 10).
   link_guests = link_members = None
-  if user_db and user_db.admin and not night_db.demo and poker_store.admins_see(user_db, night_db):
+  if may_link(user_db, night_db):
     link_guests = [p for p in night_db.players if not p['user']]
     if link_guests:
       taken = set(p['user'] for p in night_db.players if p['user'])
@@ -1137,6 +1148,9 @@ def poker_night(ref):
     'poker/night.html',
     link_guests=link_guests,
     link_members=link_members,
+    hosts=poker_store.hosts(night_db, user_db)
+    if poker_store.in_charge(user_db, night_db)
+    else None,
     html_class='poker-night-page',
     title=poker_store.name_text(night_db) or _('Βραδιά πόκερ'),
     og_image=night_picture(night_db),
@@ -1328,14 +1342,64 @@ def poker_clock(ref):
   )
 
 
+@app.route('/poker/<ref>/host/', methods=['POST'])
+@auth.login_required
+def poker_host(ref):
+  """A tap on a name and the night has another host, with an Undo (Lipis, 2026-12-27).
+  The new one hears it a minute later (club_notify.py), and the phones at the table
+  ask for the page again by themselves (stage)."""
+  night_db = get_night(ref)
+  user_db = auth.current_user_db()
+  over = night_db.status == 'closed' and poker_store.is_host(user_db, night_db)
+  if not over and not poker_store.in_charge(user_db, night_db):
+    flask.abort(403)
+  if not NightActionForm().validate_on_submit():
+    flask.abort(400)
+  if over:  # while they were looking at the names
+    flask.flash(_(ERRORS[poker.CLOSED]), category='danger')
+    return flask.redirect(night_url(night_db))
+  host_db = member_of(flask.request.values.get('user', type=int))
+  if not poker_store.can_host(host_db):
+    flask.flash(_('Διάλεξε ένα μέλος.'), category='danger')
+    return flask.redirect(night_url(night_db))
+  if host_db.key == night_db.user_key:
+    return flask.redirect(night_url(night_db))  # a second tap
+  was_db = night_db.user_key.get() if night_db.user_key else None
+  was_at = poker_store.place_name(night_db)
+  undo = flask.request.args.get('undo')  # what it takes back: the 'host', or the 'place' too
+  given_db, error = poker_store.hand_over(night_db, host_db, moves=undo != 'host')
+  if error:
+    flask.flash(_(ERRORS[error]), category='danger')
+  elif not undo:
+    text = _('Νέος οικοδεσπότης: {name}.', name=host_db.nickname or host_db.name)
+    if poker_store.place_name(given_db) != was_at:
+      text += ' %s.' % poker_store.place_text(given_db)
+    if poker_store.can_host(was_db):
+      undo = 'place' if given_db.place != night_db.place else 'host'
+      undo_url = flask.url_for('poker_host', ref=ref, user=was_db.key.id(), undo=undo)
+      util.flash_undo(text, _('Αναίρεση'), undo_url)
+    else:
+      flask.flash(text, category='success')
+    club_notify.queue_new_host(given_db, user_db)
+  return flask.redirect(night_url(night_db))
+
+
+def may_link(user_db, night_db):
+  """Whoever is in charge while the night is on, and an admin on any night."""
+  if not user_db or night_db.demo:
+    return False
+  admin = user_db.admin and poker_store.admins_see(user_db, night_db)
+  return bool(admin or poker_store.in_charge(user_db, night_db))
+
+
 @app.route('/poker/<ref>/link/', methods=['POST'])
 @auth.login_required
 def poker_link(ref):
-  """A guest made an account later: only an admin moves their place on
-  the night to it (plan point 10). Their places, money and the Elo follow."""
+  """A guest made an account later, and their place on the night moves to it (plan
+  point 10). Their places, money and the Elo follow."""
   night_db = get_night(ref)
   user_db = auth.current_user_db()
-  if not user_db.admin or night_db.demo or not poker_store.admins_see(user_db, night_db):
+  if not may_link(user_db, night_db):
     flask.abort(403)
   if not NightActionForm().validate_on_submit():
     flask.abort(400)

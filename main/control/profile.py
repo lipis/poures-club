@@ -264,8 +264,9 @@ def tap_club(user_db, key, on):
   """On is a knock at the club's door, off takes it back or leaves the club. Returns
   how they stand with it now (invites.Stand), None for what a tap can't do."""
   is_in, now = invites.is_member(user_db, key), datetime.datetime.utcnow()
-  # The Agents call you, and only whoever runs the ranking takes a player off it.
-  if key not in clubs.KEYS or (on and key in clubs.BY_INVITATION):
+  # The Agents call you, nobody asks a locked club, and only whoever runs the ranking
+  # takes a player off it.
+  if key not in clubs.KEYS or (on and (key in clubs.BY_INVITATION or clubs.is_locked(key))):
     return None
   if is_in and not on:
     if key == clubs.TENNIS:

@@ -58,8 +58,11 @@
           <li><span class="bi bi-coin"></span> Blinds {{night_db.blinds.replace('/', ' / ')}} €</li>
           <li><span class="bi bi-arrow-up-circle"></span> Max buy-in {{max_now}} €{{(' · ' + _('{max} € μετά από {n} ώρες', max=later_max, n=later_hours)) if later_max}}</li>
         # endif
-        # if host_db
-          <li><span class="bi bi-house-door"></span> {{_('Οικοδεσπότης')}}: {{host_db.nickname or host_db.name}}</li>
+        # set host_name = (host_db.nickname or host_db.name) if host_db else _('Πρώην μέλος')
+        # if hosts
+          <li><button type="button" class="poker-host-name" data-ask="poker-hosts" aria-haspopup="dialog"><span class="bi bi-house-door"></span> {{_('Οικοδεσπότης')}}: {{host_name}} <span class="bi bi-pencil" title="{{_('Αλλαγή')}}"></span><span class="sr-only">{{_('Αλλαγή')}}</span></button></li>
+        # elif host_db
+          <li><span class="bi bi-house-door"></span> {{_('Οικοδεσπότης')}}: {{host_name}}</li>
         # endif
       </ul>
       # if night_db.private
@@ -136,11 +139,11 @@
       </dialog>
     # endif
 
-    ## Under the night, for admins: the guests.
+    ## Under the night, for whoever may link them: the guests.
     # if link_guests
       <section class="poker-panel poker-link-guest" id="guests">
         <h2><span class="bi bi-person-check"></span> {{_('Καλεσμένος με λογαριασμό')}}</h2>
-        <p>{{_('Αν ένας καλεσμένος έφτιαξε λογαριασμό, η θέση του στη βραδιά γίνεται του μέλους: λεφτά, θέσεις και Elo. Μόνο για admins.')}}</p>
+        <p>{{_('Αν ένας καλεσμένος έφτιαξε λογαριασμό, η θέση του στη βραδιά γίνεται του μέλους: λεφτά, θέσεις και Elo.')}}</p>
         # for p in link_guests
           <form method="POST" action="{{url_for('poker_link', ref=night_db.ref)}}" class="poker-link-form">
             {{action_form.csrf_token}}
@@ -156,6 +159,33 @@
           </form>
         # endfor
       </section>
+    # endif
+
+    ## Another host, for whoever runs the club: a tap on a name (control/poker.poker_host).
+    # if hosts
+      <dialog class="ask ask-pick" id="poker-hosts" aria-labelledby="poker-hosts-title" aria-describedby="poker-hosts-note">
+        <form method="POST" action="{{url_for('poker_host', ref=night_db.ref)}}">
+          {{action_form.csrf_token}}
+          <p id="poker-hosts-title">{{_('Ποιος είναι ο οικοδεσπότης;')}}</p>
+          <p class="ask-note" id="poker-hosts-note">{{_('Πάτα ένα όνομα και η βραδιά είναι δική του: πατάει για όλους, την αλλάζει και την κλείνει.')}}</p>
+          <ul class="pick-list">
+            # for user_db in hosts
+              <li>
+                <button type="submit" name="user" value="{{user_db.key.id()}}" class="pick-player">
+                  <img src="{{user_db.avatar_url_size(64)}}" alt="" loading="lazy">
+                  <span class="pick-name">{{user_db.nickname or user_db.name}}</span>
+                  # if players|selectattr('user', 'equalto', user_db.key.id())|first
+                    <span class="bi bi-suit-spade-fill" title="{{_('Στο τραπέζι')}}"></span><span class="sr-only">{{_('Στο τραπέζι')}}</span>
+                  # endif
+                </button>
+              </li>
+            # endfor
+          </ul>
+          <div class="ask-actions">
+            <button type="button" class="btn btn-default" data-ask-close autofocus>{{_('Άκυρο')}}</button>
+          </div>
+        </form>
+      </dialog>
     # endif
 
     ## The QR code, for whoever sits next to you: big, in its own box.

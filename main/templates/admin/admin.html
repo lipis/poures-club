@@ -164,14 +164,16 @@
     </div>
 
     <div class="col-md-5">
-      # if wants_dbs
-        <section class="admin-card admin-wants">
+      ## New users: in no club yet (User.in_lobby).
+      # if lobby_dbs
+        <section class="admin-card admin-lobby">
           <header>
-            <h2><span class="bi bi-stars"></span> New members <span class="badge">{{wants_dbs|length}}</span></h2>
+            <h2><span class="bi bi-door-closed"></span> In the lobby <span class="badge">{{lobby_dbs|length}}</span></h2>
+            <a href="{{url_for('user_list', view='lobby', order='-created')}}">Open</a>
           </header>
-          # for user_db in wants_dbs
+          # for user_db in lobby_dbs[:8]
             <div class="admin-action">
-              <img class="admin-wants-avatar" src="{{user_db.avatar_url_size(64)}}" alt="">
+              <img class="admin-action-avatar" src="{{user_db.avatar_url_size(64)}}" alt="">
               <div class="what">
                 <a href="{{url_for('user_update', user_id=user_db.key.id())}}"><strong>{{user_db.name}}</strong></a>
                 <small class="text-muted">{{user_db.email}} &middot; joined {{user_db.created.strftime('%d %b %Y')}}</small>
@@ -223,7 +225,7 @@
           # for day, user_db in birthday_dbs
             # set days = (day - today).days
             <div class="admin-action">
-              <img class="admin-wants-avatar" src="{{user_db.avatar_url_size(64)}}" alt="">
+              <img class="admin-action-avatar" src="{{user_db.avatar_url_size(64)}}" alt="">
               <div class="what">
                 <a href="{{url_for('user_update', user_id=user_db.key.id())}}"><strong>{{user_db.name}}</strong></a>
                 <small class="text-muted">{{day.strftime('%a %d %b')}}</small>

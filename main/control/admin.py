@@ -159,11 +159,9 @@ def admin():
   active_user_dbs = [db for db in user_dbs if db.active]
   activity_dbs, users = activity_rows(user_dbs)
 
-  # New members (Prospects) not in Tennis yet: one click puts them on the ranking.
-  wants_dbs = sorted(
-    [db for db in active_user_dbs if db.prospect and not db.is_player],
-    key=lambda db: db.created,
-    reverse=True,
+  # In no club yet: one click puts them on the ranking.
+  lobby_dbs = sorted(
+    [db for db in active_user_dbs if db.in_lobby], key=lambda db: db.created, reverse=True
   )
 
   # Private birthdays in the next two weeks (admins only, never public).
@@ -189,7 +187,7 @@ def admin():
     today=today,
     activity=activity_dbs,
     users=users,
-    wants_dbs=wants_dbs,
+    lobby_dbs=lobby_dbs,
     birthday_dbs=birthday_dbs,
     admins_note=admins.note(user_dbs),
     seal=sealed_for(auth.current_user_db()),
@@ -200,7 +198,7 @@ def admin():
 @app.route('/admin/user/<int:user_id>/player/', methods=['POST'])
 @auth.admin_required
 def admin_make_player(user_id):
-  """Prospect -> into Tennis (the ranking), in one click."""
+  """Into Tennis (the ranking), in one click."""
   user_db = model.User.get_by_id(user_id)
   if not user_db or user_db.outsider:
     flask.abort(404)

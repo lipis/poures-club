@@ -1,0 +1,112 @@
+"""The lobby: where the site opens for whoever is in no club, so for every new user
+(Lipis, 2026-12-27: "just have one dashboard for the new users, and we'll decide later").
+It says where they are, and has every club with a page of its own next to whoever is
+first in it. All of it is on those pages too, for everybody.
+
+User.in_lobby says who is new. A founder or an admin who is in no club lands here as
+well."""
+
+import collections
+from datetime import datetime
+
+import flask
+from google.appengine.ext import ndb
+
+import chess_club
+import club_elo
+import clubs
+import garmin_club
+import i18n
+import invites
+import model
+import poker_stats
+import poker_store
+
+from . import club_home
+from .history import CLUBS
+from .history import garmin_members
+from .watch import linked
+
+# Whoever is on top of a club, with the number that put them there and what it counts.
+First = collections.namedtuple('First', 'member value what')
+
+# Tennis is the main event, so it shows its first three.
+TOP = 3
+
+# What the first of the watches' clubs is first in: the first of these that somebody has.
+RECORDS = {
+  clubs.MARATHON: ('marathon', 'half', '10k', '5k'),
+  clubs.CYCLING: ('40k', 'climb', 'farthest'),
+}
+
+
+def by_elo(rows):
+  return [First(user_db, i18n.format_number(elo), 'Elo') for user_db, elo in rows if user_db]
+
+
+def tennis():
+  """The top of the ranking, as the ranking has it."""
+  ranked = [db for db in model.User.by_rank() if db.elo > 0 and db.seen]
+  return by_elo([(db, db.elo) for db in ranked])[:TOP]
+
+
+def poker():
+  played = poker_store.played()
+  rows = poker_stats.elo_table(played, *poker_store.elo(played))
+  user_dbs = ndb.get_multi([ndb.Key(model.User, row['user']) for row in rows])
+  return by_elo([(db, row['elo']) for db, row in zip(user_dbs, rows)])[:1]
+
+
+def chess():
+  rows = chess_club.elo_table(chess_club.handles(club_elo.chess_members()))
+  return by_elo([(row['member'], row['elo']) for row in rows])[:1]
+
+
+def record(club):
+  """Whoever has the record that says the most about one of the watches' clubs."""
+  boards = garmin_club.rankings(club, *linked(garmin_members(club)))
+  found = {board['key']: board for board in boards if board['rows']}
+  for key in RECORDS[club]:
+    if key in found:
+      best = found[key]['rows'][0]
+      value = ('%s %s' % (best['shown'], best['unit'])).strip()
+      return [First(best['member'], value, found[key]['name'])]
+  return []
+
+
+FIRST = {
+  clubs.TENNIS: tennis,
+  clubs.POKER: poker,
+  clubs.CHESS: chess,
+  clubs.MARATHON: lambda: record(clubs.MARATHON),
+  clubs.CYCLING: lambda: record(clubs.CYCLING),
+}
+
+
+def rows(user_db):
+  """The clubs that have a page, tennis first."""
+  details = {icon: detail for icon, _name, detail, _url in CLUBS}
+  stands = invites.stands(user_db, datetime.utcnow())
+  return [
+    {
+      'icon': icon,
+      'name': name,
+      'detail': details[icon],
+      'url': club_home.url_of(key),
+      'first': FIRST[key]() if key in FIRST else [],
+      'waits': stands[key].how == 'waits',
+    }
+    for key, icon, name in clubs.CLUBS
+    if key == clubs.TENNIS or key in club_home.ENDPOINTS
+  ]
+
+
+def lobby(user_db):
+  return flask.render_template(
+    'lobby.html',
+    html_class='club-home',
+    title='Αρχική',
+    rows=rows(user_db),
+    viewer_db=user_db,
+    birthday_rows=club_home.birthday_rows(user_db),
+  )

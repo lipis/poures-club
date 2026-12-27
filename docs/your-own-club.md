@@ -100,7 +100,9 @@ Turn on the daily backups too:
    [People API](https://console.cloud.google.com/apis/library/people.googleapis.com) as well.
 3. Pick a second admin and let them into the Google project too:
    [Two admins, always](admin.md#two-admins-always).
-4. Add your friends, put them in Tennis and log the first match.
+4. Add your friends, put them in Tennis and log the first match. The clubs are locked,
+   so nobody gets into one until you put them in. To let people ask, take a club out of
+   `LOCKED` in `main/clubs.py`.
 5. Write what only the admins should know in Admin > The admins' letter, not in
    the repository. The next admin finds it sealed.
 6. Write your own house rules before the first argument, not after.

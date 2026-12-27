@@ -10,7 +10,7 @@ Nothing here can look a name up on the site, so it stays as they typed it.
 
 Whoever knows a name can also find out what it wins and loses: there are pages that
 follow the online tables. So the names are for whoever sees the club's money
-(poker_store.sees_money_page), and your own is for you too. They are never on a
+(poker_store.is_member), and your own is for you too. They are never on a
 member's page, in a share picture or in the API.
 
 Plain module: no App Engine imports.

@@ -11,6 +11,7 @@ from .profile import *
 from .welcome import *
 from .birthday import *
 from .family import *
+from .family_contacts import *
 from .match_my import *
 from .player import *
 from .h2h import *
@@ -42,6 +43,7 @@ from .band import *
 from .bet import *
 from .slip import *
 from .champ import *
+from .foodie import *
 from .secret_page import *
 from .whats_new import *
 from .club import *
