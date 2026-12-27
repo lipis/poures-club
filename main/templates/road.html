@@ -70,7 +70,7 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
               <p class="road-sign">{{face(page.friend)}} {{page.words.sign}}</p>
             # endif
             ## A story has the address of the page on it: only once that opens.
-            # if not secret_closed()
+            # if not secret_private()
               {{stories.story_button('story')}}
             # endif
           </div>
@@ -86,7 +86,7 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
             </dl>
           </div>
         </header>
-        # if not secret_closed()
+        # if not secret_private()
           {{stories.story_box('story', page.share, share_title, url_for('road_page', _external=True))}}
           # for story in page.stories.values()|unique(attribute='id')
             {{stories.story_box(story.id, story, story.title, url_for('road_page', _external=True) + '#trip-' + story.id[6:])}}
@@ -157,7 +157,7 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
                 <div><dt>{{_('ώρες στη σέλα')}}</dt><dd>{{(trip.ride.s / 3600)|num}}</dd></div>
                 <div><dt>{{_('η πιο μεγάλη μέρα')}}</dt><dd>{{(trip.best.m / 1000)|num}} {{_('χλμ.')}}</dd></div>
               </dl>
-              # if story and not secret_closed()
+              # if story and not secret_private()
                 {{stories.story_button(story.id)}}
               # endif
             </div>

@@ -3,7 +3,7 @@ only a few of us know of. All of them are on the Admin home too, one tap away (L
 2026-12-27).
 
 Whoever is looking finds here only what they may open, and nothing says that there is
-more: a closed personal page is a secret for the other admins too.
+more: a private page of a member is a secret for the other admins too.
 
 A new personal page comes in by itself (secret_pages.PAGES), but wants a name in ABOUT.
 Any other hidden page needs its line here. Each has a picture of its own, the one that its
@@ -51,13 +51,13 @@ from .tour import RIVAL_PAGES
 
 # icon: of Bootstrap Icons, or in its place the address of a small picture: somebody's
 # face, a club. image: the address of its share image. about: who it is about. who: who
-# gets in, when the address isn't enough. ways: what leads there. key: of a page whose
-# address can change. closed: whoever it is about hasn't shared it. link: what Share sends,
-# None for the address of the page and '' for no Share: there is nobody to send it to, or it
-# has invitations of its own.
+# gets in, when the address isn't enough. ways: what leads there. key: of a personal page
+# with a switch, whose address can change too. public: whether that one is. link: what Share
+# sends, None for the address of the page and '' for no Share: there is nobody to send it
+# to, or it has invitations of its own.
 Page = collections.namedtuple(
   'Page',
-  'name url icon image about who ways key closed link',
+  'name url icon image about who ways key public link',
   defaults=('', '', '', '', (), '', False, None),
 )
 
@@ -94,11 +94,13 @@ def personal(me):
     if (username and not user_db) or not may_open(endpoint, me):
       continue
     name, icon, way = ABOUT.get(key, (key.capitalize(), '', ''))
-    closed = key in secret_pages.PAGES and not is_open(key)
+    has_switch = key in secret_pages.PAGES
+    public = has_switch and is_open(key)
     ways = [way] if way else []
     if user_db:
-      theirs = 'the profile of %s' if closed else 'three taps on the photo of %s'
+      theirs = 'three taps on the photo of %s' if public or not has_switch else 'the profile of %s'
       ways.insert(0, theirs % user_db.nickname)
+    who = who_sees(public, user_db, people.get(my_runs.OWNER), me) if has_switch else ''
     pages.append(
       Page(
         name,
@@ -106,11 +108,11 @@ def personal(me):
         user_db.avatar_url_size(64) if user_db else icon,
         share_image(key),
         about=user_db.nickname if user_db else '',
-        who=until_shared(user_db, people.get(my_runs.OWNER), me) if closed else '',
+        who=who,
         ways=ways,
-        key=key if key in secret_pages.PAGES else '',
-        closed=closed,
-        link=link_to(endpoint, me) if key in secret_pages.PAGES else None,
+        key=key if has_switch else '',
+        public=public,
+        link=link_to(endpoint, me) if has_switch else None,
       )
     )
   # The bus is empty before the band has its file, and only whoever adds that knows.
@@ -126,13 +128,15 @@ def personal(me):
   return pages
 
 
-def until_shared(user_db, maker_db, me):
-  """Who sees a closed page, and who can open it to the rest."""
-  they = lambda db, verb: 'you %s' % verb if db.key == me.key else '%s %ss' % (db.nickname, verb)
+def who_sees(public, user_db, maker_db, me):
+  """Who sees a page with a switch, and whose the switch is. user_db: who it is about."""
+  if public:
+    where = 'on the profile of %s' % user_db.nickname if user_db else 'for whoever has the address'
+    return 'Public, %s' % where
   others = [db.nickname for db in (user_db, maker_db) if db and db.key != me.key]
-  sent = ['whoever %s it to' % they(maker_db, 'send')] if maker_db else []
-  who = 'Only %s' % ' and '.join([', '.join([*others, 'you']), *sent])
-  return '%s, until %s it' % (who, they(user_db, 'share')) if user_db else who
+  who = 'Only %s and whoever was sent a link' % ', '.join([*others, 'you'])
+  theirs = user_db and user_db.key != me.key
+  return '%s, until %s it public' % (who, '%s makes' % user_db.nickname if theirs else 'you make')
 
 
 def for_a_few(me):

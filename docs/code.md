@@ -96,15 +96,17 @@ anything that needs a manual step in the Google Cloud console.
   `later()` and `pageSignal()` so they stop, and open pages with `visit()`.
   Sign-in, downloads and live tables need `hx-boost="false"`.
 - **Ask before you show.** Use the check that exists: `sees_phone_of` for phones,
-  `sees_money_page` for poker money, `show_poker_rules()` for the poker rules,
-  `can_see`, `can_read` or `knows` for private pages. Then make sure the sitemap,
-  the share pictures and What's new don't give it away.
+  `sees_money_page` for poker money and the names they play with online,
+  `show_poker_rules()` for the poker rules, `can_see`, `can_read` or `knows` for
+  private pages. Then make sure the sitemap, the share pictures and What's new don't
+  give it away.
 - **A share picture has the same door as its page**, and with it goes
   `jpg(..., private=True)`, so that nothing on the way keeps it. They are drawn in
   `og_image.py` and `og_cards.py`, 1200x630 and under 600 KB, or WhatsApp shows
   nothing.
 - **Poker taps can arrive twice.** Every button carries `poker.mark()`; keep it.
-- **A changed poker house rule** adds one to `rule_changes.EDITION`.
+- **A changed rule on the poker rules page** adds one to `rule_changes.EDITION`.
+  The rules of a member's own place are another thing: `house_rules.py`.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
 - **Some clubs have a door** (`clubs.BY_INVITATION`). Members get in through
   `invites.py` alone, so anything else that puts them in a club checks that first.

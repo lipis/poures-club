@@ -1,5 +1,5 @@
 /* Sign in / sign up: one card with the logo, the provider buttons and a */
-/* "keep me signed in" switch. Open Color only, rounded rectangles. */
+/* "keep me signed in" switch (theme.css). Open Color only, rounded rectangles. */
 
 .auth-page {
   max-width: 420px;
@@ -145,37 +145,6 @@
   }
   &:hover {
     background: var(--oc-gray-1);
-  }
-}
-
-.auth-switch {
-  position: relative;
-  flex: 0 0 40px;
-  width: 40px;
-  height: 24px;
-  border-radius: 7px;
-  background: var(--oc-gray-4);
-  transition: background 0.15s;
-  &::after {
-    content: '';
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 18px;
-    height: 18px;
-    border-radius: 5px;
-    background: var(--oc-white);
-    box-shadow: 0 1px 2px color-mix(in srgb, var(--oc-gray-9) 25%, transparent);
-    transition: transform 0.15s;
-  }
-  input:checked + & {
-    background: var(--oc-teal-7);
-  }
-  input:checked + &::after {
-    transform: translateX(16px);
-  }
-  input:focus-visible + & {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--oc-teal-7) 20%, transparent);
   }
 }
 

@@ -28,6 +28,7 @@ from i18n import gettext as _
 import model
 import og_cards
 import poker
+import poker_house
 import poker_notify
 import poker_stats
 import poker_store
@@ -1097,6 +1098,7 @@ def poker_night(ref):
     when=poker_store.when_text(night_db),
     name=poker_store.name_text(night_db),
     place=poker_store.place_text(night_db) if shows_place else '',
+    house=poker_house.at(night_db) if shows_place and night_db.status != 'closed' else None,
     starts_local=poker_store.to_local(night_db.starts_at),
     table_link=table_link(night_db) if shows_link else None,
     shows_rules=rule_changes.can_join(user_db) or poker_store.reads_rules(user_db, night_db),

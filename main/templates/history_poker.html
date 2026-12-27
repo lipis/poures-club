@@ -31,6 +31,38 @@
         </nav>
       </header>
 
+      ## Where they play online: its members are asked until they answer (poker_online.py).
+      # set answer = connect_answer('poker') if joined else {}
+      # if asks_online or answer.done
+        <section class="story-card club-invite" id="online">
+          # if answer.done
+            <span class="club-invite-icon bi bi-check-square-fill" aria-hidden="true"></span>
+            <div class="club-invite-text" role="status">
+              # if answer.done == 'none'
+                <h2>{{_('Εντάξει, δεν σε ξαναρωτάμε')}}</h2>
+                <p>{{_('Αν αρχίσεις, το βάζεις στο προφίλ σου.')}}</p>
+              # else
+                <h2>{{_('Θα σε βρίσκουμε στο {site}', site=poker_site_name(answer.done))}}</h2>
+                <p>{{_('Εκεί σε λένε {name}. Αν αλλάξει, το διορθώνεις στο προφίλ σου.', name=current_user.user_db.poker_username)}}
+                  # if online
+                    <a href="#names">{{_('Δες και τους άλλους')}}</a>
+                  # endif
+                </p>
+              # endif
+            </div>
+          # else
+            <img class="club-invite-icon" src="/p/img/clubs/poker.svg" alt="">
+            <div class="club-invite-text">
+              <h2>{{_('Παίζεις online;')}}</h2>
+              <p>{{_('Πες μας πού και με ποιο όνομα, για να σε βρίσκουμε στα τραπέζια. Το βλέπουν μόνο τα μέλη του club.')}}</p>
+            </div>
+            <div class="club-invite-more">
+              {{joining.poker_online_form(poker_sites, answer)}}
+            </div>
+          # endif
+        </section>
+      # endif
+
       ## While an idea for the rules is open, whoever has a say finds it from here.
       # if rule_ideas is not none
         <a class="rule-changes-link" href="{{url_for('rules_poker')}}#changes">
@@ -83,6 +115,10 @@
             <a class="btn btn-default poker-new" href="{{url_for('poker_new', demo=1)}}"><span class="bi bi-cone-striped"></span> Demo</a>
           # endif
         </section>
+      # endif
+
+      # if my_house
+        # include 'poker/houses.html'
       # endif
 
       # if elo_rows
@@ -284,6 +320,30 @@
           <p class="soon">{{_('Κανείς ακόμα.')}}</p>
         # endif
       </section>
+
+      ## Who is who on the online tables, for the same eyes as the money.
+      # if online
+        <section class="story-card poker-online" id="names">
+          <h2>{{_('Πώς μας λένε online')}}</h2>
+          <p class="poker-rank-note"><span class="bi bi-lock"></span> {{_('Μόνο για τα μέλη του club. Πάτα ένα όνομα και αντιγράφεται.')}}</p>
+          # for site, icon, site_name, member_dbs in online
+            <h3><span class="bi bi-{{icon}}" aria-hidden="true"></span> {{site_name}}</h3>
+            <ul class="poker-seats poker-names">
+              # for member in member_dbs
+                <li>
+                  <button type="button" data-copy-name="{{member.poker_username}}" data-done="{{_('Αντιγράφηκε')}}">
+                    {% call founder_avatar(member) %}<img class="poker-avatar" src="{{member.avatar_url_size(96)}}" alt="" loading="lazy">{% endcall %}
+                    <span class="poker-name">{{founder_name(member, member.nickname or member.name)}}
+                      <span class="poker-name-online" aria-live="polite">{{member.poker_username}}</span>
+                    </span>
+                    <span class="bi bi-copy" aria-hidden="true"></span>
+                  </button>
+                </li>
+              # endfor
+            </ul>
+          # endfor
+        </section>
+      # endif
       </div>
     </div>
   </div>

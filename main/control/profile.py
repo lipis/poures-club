@@ -13,6 +13,7 @@ import countries
 import garmin_club
 import i18n
 import model
+import poker_online
 import push
 import util
 
@@ -73,6 +74,17 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     [wtforms.validators.Optional()],
     filters=[garmin_club.id_filter],
   )
+  poker_site = wtforms.RadioField(
+    model.User.poker_site._verbose_name,
+    choices=[(key, name) for key, _, name in poker_online.SITES],
+    validate_choice=False,
+  )
+  poker_username = wtforms.StringField(
+    model.User.poker_username._verbose_name,
+    [wtforms.validators.Optional()],
+    filters=[poker_online.username_filter],
+    description='Όπως το βλέπουν οι άλλοι παίχτες. Εδώ το βλέπουν μόνο τα μέλη του club.',
+  )
   race = wtforms.RadioField(
     model.User.race._verbose_name,
     choices=races.choices(),
@@ -107,6 +119,18 @@ def check_garmin(garmin_id, user_db):
   return None
 
 
+def check_poker_username(site, username, user_db):
+  """What is wrong with a name on a poker site, or None."""
+  if not username:
+    return None
+  error = poker_online.problem(username)
+  if error:
+    return i18n.gettext(error)
+  if not model.User.is_poker_username_available(site, username, user_db.key):
+    return i18n.gettext('Αυτό το όνομα το έχει βάλει ήδη άλλο μέλος.')
+  return None
+
+
 @app.route('/profile/', methods=['GET', 'POST'])
 @auth.login_required
 def profile():
@@ -127,6 +151,11 @@ def profile():
     error = check_garmin(form.garmin.data, user_db)
     if error:
       form.garmin.errors.append(error)
+    # Out of Poker the name goes, whatever it was: an error would have no box to show in.
+    if clubs.POKER in [*(form.clubs.data or []), *user_db.owns]:
+      error = check_poker_username(form.poker_site.data, form.poker_username.data, user_db)
+      if error:
+        form.poker_username.errors.append(error)
     if not util.is_valid_username(form.username.data):
       form.username.errors.append(
         i18n.gettext('Μόνο μικρά λατινικά γράμματα, αριθμοί και τελείες.')
@@ -141,6 +170,9 @@ def profile():
     if not form.errors:
       was_in = user_db.club_tags_keys()
       had_garmin = user_db.garmin
+      form.poker_site.data, form.poker_username.data = poker_online.answer(
+        user_db, form.poker_site.data, form.poker_username.data
+      )
       form.populate_obj(user_db)
       user_db.lang = i18n.get_lang()
       # Tennis is the ranking: only the admin or the Tennis owner changes it. A
@@ -153,6 +185,8 @@ def profile():
         user_db.chess = ''
       if not set(clubs.GARMIN) & set(user_db.clubs):
         user_db.garmin = ''
+      if clubs.POKER not in user_db.clubs:
+        user_db.poker_site = user_db.poker_username = ''
       user_db.race = races.clean(user_db.race, races.can_have(user_db.clubs))
       user_db.put()
       push.queue_joined(user_db, was_in)
@@ -172,6 +206,8 @@ def profile():
     chess=clubs.CHESS,
     warcraft=clubs.WARCRAFT,
     garmin_clubs=clubs.GARMIN,
+    poker=clubs.POKER,
+    poker_sites=poker_online.SITES,
     is_in=user_db.club_tags_keys(),
     garmin_missing=garmin_club.missing(user_db.garmin),
     races=races.RACES,

@@ -53,17 +53,17 @@ def egg_found(egg):
 
 def pages_for(user_db):
   """The personal pages that somebody may hear of: [(page, its member, its endpoint,
-  whether it is open)]. A closed one only if they see it anyway."""
+  whether it is public)]. A private one only if they see it anyway."""
   secrets = importlib.import_module('control.secret_page')
-  opened = secrets.egg_pages()
+  public = secrets.egg_pages()
   names = {eggs.RUNS: my_runs.OWNER, **secret_pages.PAGES}
   rows = []
   for page, name in names.items():
-    if page not in opened and not secret_pages.always_sees(page, user_db):
+    if page not in public and not secret_pages.always_sees(page, user_db):
       continue
     owner_db = model.User.get_by('username', name) if name else None
     if owner_db and owner_db.active:
-      rows.append((page, owner_db, secrets.endpoint_of(page), page in opened))
+      rows.append((page, owner_db, secrets.endpoint_of(page), page in public))
   return rows
 
 

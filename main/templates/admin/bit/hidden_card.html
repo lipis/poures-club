@@ -16,8 +16,8 @@
               # if page.about
                 <small>{{page.about}}</small>
               # endif
-              # if page.closed
-                <span class="bi bi-lock-fill" role="img" aria-label="Not shared yet"></span>
+              # if page.key and not page.public
+                <span class="bi bi-lock-fill" role="img" aria-label="Private"></span>
               # endif
             </a>
           # endfor
