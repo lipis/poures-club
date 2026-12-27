@@ -5807,7 +5807,9 @@ class AppTest(unittest.TestCase):
     self.assertEqual(response.status_code, 302)
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).country, 'dk')
     # Public only on the chess page (for chess members), never on their own page.
-    self.assertNotIn('fi-dk', self.client.get('/alice/').get_data(as_text=True))
+    own = self.client.get('/alice/').get_data(as_text=True)
+    own = re.sub(r'(?s)<div class="lang-switch.*?</div>', '', own)  # has flags too
+    self.assertNotIn('fi-dk', own)
     self.assertNotIn('Δανία', page)  # flags only, no names
     # Anything outside the list falls back to Greece.
     self.client.post('/profile/', data=dict(data, country='fr'))

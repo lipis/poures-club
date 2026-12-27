@@ -33,8 +33,9 @@
 
 # macro lang_switch(extra_class='')
   <div class="lang-switch {{extra_class}}" role="group" aria-label="{{_('Γλώσσα')}}">
-    <a class="{{'active' if get_lang() == 'el'}}" href="{{url_for('set_language', code='el', next=request.full_path)}}" title="Ελληνικά" hreflang="el"><span class="fi fi-gr"></span></a>
-    <a class="{{'active' if get_lang() == 'en'}}" href="{{url_for('set_language', code='en', next=request.full_path)}}" title="English" hreflang="en"><span class="fi fi-gb"></span></a>
+    # for code, name, flag, _locale in languages
+    <a class="{{'active' if get_lang() == code}}" href="{{url_for('set_language', code=code, next=request.full_path)}}" title="{{name}}" hreflang="{{code}}"><span class="fi fi-{{flag}}"></span></a>
+    # endfor
   </div>
 # endmacro
 

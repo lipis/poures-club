@@ -8,8 +8,12 @@
 <meta name="description" content="{{page_description}}">
 
 <meta property="og:site_name" content="{{config.BRAND_NAME}}">
-<meta property="og:locale" content="{{'en_US' if get_lang() == 'en' else 'el_GR'}}">
-<meta property="og:locale:alternate" content="{{'el_GR' if get_lang() == 'en' else 'en_US'}}">
+# for code, _name, _flag, locale in languages if code == get_lang()
+<meta property="og:locale" content="{{locale}}">
+# endfor
+# for code, _name, _flag, locale in languages if code != get_lang()
+<meta property="og:locale:alternate" content="{{locale}}">
+# endfor
 <meta property="og:type" content="{{og_type or 'website'}}">
 <meta property="og:url" content="{{page_url}}">
 <meta property="og:title" content="{{page_title}}">
