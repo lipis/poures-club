@@ -992,7 +992,7 @@
   .band {
     :is(.band-singer, .band-leaf, .band-inside, .band-friends *, .band-universe *) {
       animation: none !important;
-      transition: none;
+      transition: none !important;
     }
     .band-universe .is-loose {
       clip-path: inset(0 round 7px);
