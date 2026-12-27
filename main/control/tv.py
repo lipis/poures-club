@@ -58,7 +58,8 @@ def tv_home():
       'Το κανάλι της παρέας. Αγώνες ζωντανά, και στα διαλείμματα τα νέα όλων των clubs.'
     ),
     live_db=live_db,
-    part=markupsafe.Markup(live.part(live_db, user_db, now, on_tv=True)) if live_db else None,
+    part=markupsafe.Markup(live.part(live_db, user_db, now, place='tv')) if live_db else None,
+    is_keeping=live_db and live.keeps_from_the_start(user_db, live_db),
     stage=live_stage,
     spots=spots,
     headlines=tv_spots.headlines(spots),

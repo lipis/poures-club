@@ -6,9 +6,13 @@ statistics, the chances and what the umpire says. So a wrong tap is taken back
 by marking it undone, as in poker.py, and nothing can get out of step. Plain
 module: no App Engine imports.
 
-There are two ways to keep the score, and they mix freely:
-- point by point, by an umpire in the chair (or by anyone with a hand free),
-- game by game, by the two players on their own at the change of ends.
+There are three ways to keep the score, and they mix freely, at any moment of it
+(Lipis, 2026-12-27):
+- point by point, by an umpire in the chair or by anyone with a hand free,
+- game by game, by the two players on their own at the change of ends,
+- set by set, by whoever has no time for more.
+Each of them only says who won it, in the order they were played. How they won it
+is nobody's business: there is no first and second serve here, and no aces.
 
 The score goes as on the tour: advantage at deuce, a tie-break to 7 at 6-6, the
 serve changes with every game (in a tie-break after the first point and then
@@ -19,24 +23,26 @@ tie-break to 10 as the last set.
 
 The breaks are the club's own (Lipis, 2026-12-27): CHANGEOVER at a change of
 ends and SET_BREAK after a set. They start by themselves with the tap that
-caused them, and the next tap ends them. Between points runs the SERVE_CLOCK of
-the tour, only while somebody sits in the chair.
+caused them, and the next tap ends them.
 
 Two sides, 0 and 1, in the order the match was made. Actions: {'n': 1..,
 'kind': one of the KINDS, 'side': whose it is, 'at': ISO time in UTC, 'by': who
-tapped it, 'undone': True once taken back} and, by kind:
+tapped it, 'chair': True if it was the umpire, 'undone': True once taken back, 'gone':
+True if something else took its place} and, by kind:
 - serve: `side` serves now. The first one starts the match, a later one corrects
   who serves this game. 'left' is who stands on the left of the chair.
-- play: the ball is in play, so the serve clock stops and the rally is timed.
-- point: `side` won it. 'ace': it was one. 'chair': there was an umpire.
-- fault: the serve was out. The second in a row is a double fault, and a point.
-- late: the server ran out of time: a warning first, a fault from then on.
+- point: `side` won it.
 - game: `side` won the whole game, whatever its points were.
+- set: `side` won the whole set, with these 'games'. It can be the first tap of a
+  match, and then nobody knows who serves until somebody says so, nor for how long
+  they had been playing.
 - ends: the players stand the other way round than the site thinks.
 - super: the last set is a super tie-break.
 - more: the match was over, and they play one more set.
 - fix: the score by hand: 'sets' (the games of every set, the one they play
-  last), 'points' and 'server'.
+  last) and, when somebody counts them, 'points' and 'server'.
+The matches of the first evening have three more, from when the serve counted too:
+see do_fault().
 """
 
 import collections
@@ -44,18 +50,20 @@ from datetime import datetime
 from datetime import timedelta
 import functools
 
-SERVE, PLAY, POINT, FAULT, LATE = 'serve', 'play', 'point', 'fault', 'late'
-GAME, ENDS, SUPER, MORE, FIX = 'game', 'ends', 'super', 'more', 'fix'
-KINDS = [SERVE, PLAY, POINT, FAULT, LATE, GAME, ENDS, SUPER, MORE, FIX]
+SERVE, POINT, GAME, SET = 'serve', 'point', 'game', 'set'
+ENDS, SUPER, MORE, FIX = 'ends', 'super', 'more', 'fix'
+KINDS = [SERVE, POINT, GAME, SET, ENDS, SUPER, MORE, FIX]
 
 CHANGEOVER = 60  # seconds of rest at a change of ends (Lipis, 2026-12-27)
 SET_BREAK = 180  # and after a set (Lipis, 2026-12-27)
-SERVE_CLOCK = 25  # seconds from a point to the next serve, as on the tour
 WARM_UP = 300  # seconds of warm-up before the first serve, as on the tour
 SETS = 2  # sets that win a match
 MOST_SETS = 3  # and with "one more set"
 TIE_BREAK, SUPER_TIE_BREAK = 7, 10
 CALLS = ['0', '15', '30', '40']
+# The ways a set can end, the winner's games first.
+RESULTS = [(6, 0), (6, 1), (6, 2), (6, 3), (6, 4), (7, 5), (7, 6)]
+GAME_LASTS = 60  # seconds at least: a set typed quicker than that was over long before
 
 TIME_FORMAT = '%Y-%m-%dT%H:%M:%S'
 
@@ -114,20 +122,19 @@ class Score:
 
   def __init__(self):
     self.to_win = SETS
-    self.started = None  # the first serve
+    self.started = None  # the first serve, or the end of the first set
+    self.timed = True  # and it says when they really started
     self.at = None  # the last action
+    self.by = None  # what they count: every POINT, GAME or SET, as the last tap did
     self.server = None  # who serves this game (a tie-break: who started it)
     self.left = 0  # who plays on the left of the chair
     self.sets = []  # the finished ones: games, tiebreak, winner, seconds
     self.games = [0, 0]
     self.points = [0, 0]
     self.super = False  # this set is a super tie-break
-    self.faults = 0  # 1: the second serve is next
     self.winner = None
     self.pause = None  # the break they are in: kind, at, seconds
     self.turned = False  # the ends have just changed
-    self.clock_from = None  # when the serve clock started, with somebody in the chair
-    self.rally_from = None  # when the ball went in play
     self.event = None  # what the last tap did, for the umpire's voice
     self.book = []  # every game with its points, for "point by point"
     self.line = []  # side 0's chance to win, from the first serve on, tap by tap
@@ -137,8 +144,8 @@ class Score:
     self.set_counts = collections.defaultdict(new_count)  # the same for each set
     self.runs = {POINT: [0, 0], GAME: [0, 0]}  # in a row, now
     self.deuces = 0  # in the whole match
-    self.longest_rally = 0  # seconds, of the rallies that were timed
     self.set_at = None  # when this set started
+    self.faults, self.lates = 0, [0, 0]  # see do_fault()
 
   # What the score is now ######################################################
   @property
@@ -154,7 +161,7 @@ class Score:
 
   @property
   def serving(self):
-    """Who serves the next point."""
+    """Who serves the next point, or None when nobody has said."""
     if self.server is None or self.winner is not None:
       return None
     if self.tiebreak and (sum(self.points) + 1) // 2 % 2:
@@ -172,11 +179,14 @@ class Score:
     return 0 if self.tiebreak else max(0, min(self.points) - 2)
 
   @property
-  def by_games(self):
-    """The last game came whole and nobody has counted a point since: there are no
-    points to show."""
-    whole = bool(self.book) and self.book[-1].get('whole', False)
-    return whole and not any(self.points) and not self.faults
+  def has_points(self):
+    """Somebody counts the points, or can still start to. Else there are none to show."""
+    return self.by in (None, POINT)
+
+  @property
+  def has_games(self):
+    """The same for the games of the set they play."""
+    return self.by != SET or any(self.games)
 
   @property
   def at_deuce(self):
@@ -196,18 +206,24 @@ class Score:
   def can_go_on(self):
     return self.winner is not None and self.to_win < MOST_SETS
 
+  def all_games(self):
+    """How many games they have played, a tie-break is one too."""
+    return sum(sum(one['games']) for one in self.sets) + sum(self.games)
+
   def changes(self):
     """How many times they have changed ends, by the score alone."""
     played = [one['games'] for one in self.sets] + [self.games]
     ties = [sum(one['tiebreak']) - 1 for one in self.sets if one['tiebreak']]
     ties += [sum(self.points)] if self.tiebreak else []
-    return sum((sum(games) + 1) // 2 for games in played) + sum(points // 6 for points in ties)
+    count = sum((sum(games) + 1) // 2 for games in played) + sum(points // 6 for points in ties)
+    # Nobody walks to the other side once it is over.
+    return count - (self.winner is not None and sum(self.sets[-1]['games']) % 2)
 
   def text(self):
     """'6–4 3–2 40–30', side 0's numbers first."""
     sets = ['%d–%d' % set_result(one, 0) for one in self.sets]
     if self.winner is None:
-      sets += [] if self.super else ['%d–%d' % tuple(self.games)]
+      sets += ['%d–%d' % tuple(self.games)] if self.has_games and not self.super else []
       sets += ['–'.join(self.shown_points())] if any(self.points) else []
     return ' '.join(sets)
 
@@ -250,11 +266,11 @@ class Score:
   def apply(self, action):
     at = parse(action['at'])
     kind = action['kind']
-    if self.started is None and kind not in (SERVE, ENDS):
+    if self.started is None and kind not in (SERVE, SET, ENDS):
       return
-    if kind in (POINT, GAME, FAULT, LATE, MORE):
+    if kind in (POINT, GAME, SET, MORE):
       # They play again, so the break is over.
-      self.pause, self.turned, self.clock_from = None, False, None
+      self.pause, self.turned = None, False
     self.at = at
     getattr(self, 'do_' + kind)(action, at)
 
@@ -263,68 +279,39 @@ class Score:
       self.started = self.set_at = at
       self.left = action.get('left', self.left)
       self.event = {'kind': 'start'}
-      self.server = action['side']
-      return
-    # Later on it says who serves the next point, in a tie-break too.
-    if self.serving != action['side'] and self.winner is None:
-      self.server = other(self.server)
-      if self.book and self.book[-1]['winner'] is None:
-        self.book[-1]['server'] = self.server
-    self.event = {'kind': SERVE}
+    else:
+      self.event = {'kind': SERVE}
+    self.put_server(action['side'])
 
-  def do_play(self, action, at):
-    self.clock_from, self.rally_from = None, at
+  def put_server(self, side):
+    """`side` serves the next point, in a tie-break too."""
+    if self.winner is not None:
+      return
+    if self.server is None:
+      self.server = side
+    if self.serving != side:
+      self.server = other(self.server)
+    if self.book and self.book[-1]['winner'] is None:
+      self.book[-1]['server'] = self.server
 
   def do_ends(self, action, at):
     self.left = other(self.left)
 
-  def do_fault(self, action, at):
-    if self.winner is not None:
-      return
-    self.rally_from = None
-    self.faults += 1
-    if self.faults > 1:
-      self.win_point(other(self.serving), at, dict(action, double=True))
-    else:
-      self.add('faults', self.serving)
-      self.event = {'kind': FAULT}
-
-  def do_late(self, action, at):
-    if self.winner is not None:
-      return
-    server = self.serving
-    self.add('late', server)
-    times = self.count['late'][server]
-    if times > 1:
-      self.do_fault(action, at)
-    if times == 1 or self.event['kind'] == FAULT:
-      self.event = {'kind': LATE, 'side': server, 'times': times}
-
   def do_point(self, action, at):
-    if self.winner is None:
-      self.win_point(action['side'], at, action)
+    if self.winner is None and self.server is not None:
+      self.win_point(action['side'], at)
 
-  def win_point(self, side, at, how):
-    server, second = self.serving, self.faults > 0
-    ace = bool(how.get('ace')) and side == server
-    double = bool(how.get('double'))
-    stake = self.stake()
+  def win_point(self, side, at):
+    server, stake = self.serving, self.stake()
+    self.by = POINT
     self.add('points', side)
     self.add('served', server)
     self.add('served_won', server, side == server)
-    self.add('second' if second else 'first', server)
-    self.add('second_won' if second else 'first_won', server, side == server)
-    self.add('aces', server, ace)
-    self.add('doubles', server, double)
     for what in ('break', 'set', 'match'):
       if stake and stake[what]:
         self.add(what + '_chances', stake['side'])
         self.add(what + '_taken', stake['side'], stake['side'] == side)
     self.in_a_row(POINT, side)
-    if self.rally_from and not double:
-      rally = int((at - self.rally_from).total_seconds())
-      self.longest_rally = max(self.longest_rally, rally)
-    self.rally_from = None
 
     self.points[side] += 1
     self.faults = 0
@@ -334,25 +321,20 @@ class Score:
       {
         'side': side,
         'shown': self.shown_points(),
-        'ace': ace,
-        'double': double,
         'big': marks[0] if marks else None,
         'big_side': stake['side'] if marks else None,
       }
     )
     high, low = max(self.points), min(self.points)
-    self.event = {'kind': POINT, 'side': side, 'ace': ace, 'double': double}
+    self.event = {'kind': POINT, 'side': side}
     if high >= (self.tiebreak or 4) and high - low >= 2:
       self.win_game(side, at)
     elif self.tiebreak and sum(self.points) % 6 == 0:
       self.left, self.turned = other(self.left), True
-    if how.get('chair') and self.winner is None:
-      # After a break the clock of the serve starts when the break ends.
-      rest = self.pause['seconds'] if self.pause else 0
-      self.clock_from = at + timedelta(seconds=rest)
 
   def do_game(self, action, at):
-    if self.winner is None:
+    if self.winner is None and self.server is not None:
+      self.by = GAME
       self.win_game(action['side'], at, whole=True)
 
   def win_game(self, side, at, whole=False):
@@ -366,7 +348,7 @@ class Score:
     self.in_a_row(GAME, side)
     self.games[side] += 1
     game.update(winner=side, broke=broke, whole=whole, games=list(self.games), end=at)
-    self.points, self.faults, self.rally_from = [0, 0], 0, None
+    self.points, self.faults = [0, 0], 0
     self.server = other(self.server)
     turn = sum(self.games) % 2 == 1
     if tiebreak or set_winner(self.games) is not None:
@@ -379,6 +361,27 @@ class Score:
     if turn and self.winner is None:
       self.left, self.turned = other(self.left), True
 
+  def do_set(self, action, at):
+    """The whole of it in one tap. What was counted of it before stays in the numbers."""
+    if self.winner is not None:
+      return
+    if self.started is None:
+      self.started = self.set_at = at
+      self.timed = False
+    changes, played = self.changes(), self.all_games()
+    self.by, self.games = SET, list(action['games'])
+    self.leave_game()
+    if self.server is not None and (self.all_games() - played) % 2:
+      self.server = other(self.server)
+    is_odd = sum(self.games) % 2 == 1
+    self.win_set(action['side'], at)
+    lasted = self.sets[-1]
+    if lasted['seconds'] < GAME_LASTS * sum(lasted['games']):
+      lasted['seconds'] = 0
+    if (self.changes() - changes) % 2:
+      self.left = other(self.left)
+    self.turned = is_odd and self.winner is None
+
   def win_set(self, side, at, tiebreak=None):
     self.sets.append(
       {
@@ -386,7 +389,7 @@ class Score:
         'tiebreak': tiebreak,
         'super': self.super,
         'winner': side,
-        'seconds': int((at - self.set_at).total_seconds()),
+        'seconds': int((at - self.set_at).total_seconds()),  # 0: nobody knows
       }
     )
     self.set_at = at
@@ -414,9 +417,10 @@ class Score:
 
   def do_fix(self, action, at):
     """The score as somebody typed it. The numbers so far stay as they are."""
-    old, changes = self.sets, self.changes()
+    old, changes, played = self.sets, self.changes(), self.all_games()
     self.sets, self.winner = [], None
-    self.games, self.points, self.faults = [0, 0], [0, 0], 0
+    self.games = [0, 0]
+    self.leave_game()
     for number, games in enumerate(action['sets']):
       side = typed_winner(old, number, games)
       if side is None:
@@ -441,14 +445,40 @@ class Score:
       self.super = False  # they play a whole set after all
     if self.winner is None:
       self.points = list(action.get('points') or [0, 0])
-      if self.serving != action['server']:
-        self.server = other(self.server)
+      self.by = POINT if any(self.points) else self.by
+    else:
+      self.pause = None
+    if action.get('server') is not None:
+      self.put_server(action['server'])
+    elif self.server is not None and (self.all_games() - played) % 2:
+      self.server = other(self.server)
     if (self.changes() - changes) % 2:
       self.left = other(self.left)
+    self.event = {'kind': FIX} if self.winner is None else {'kind': 'match', 'side': self.winner}
+
+  def leave_game(self):
+    """Nobody will say how the game they are in ended."""
+    self.points, self.faults = [0, 0], 0
     if self.book and self.book[-1]['winner'] is None:
       self.book.pop()
     self.runs = {POINT: [0, 0], GAME: [0, 0]}
-    self.event = {'kind': FIX}
+
+  # The serve counted too on the first evening, and the matches of it have these taps. Two
+  # faults are still a point, and so is running out of time once too often.
+  def do_fault(self, action, at):
+    if self.winner is None:
+      self.faults += 1
+      if self.faults > 1:
+        self.win_point(other(self.serving), at)
+
+  def do_late(self, action, at):
+    if self.winner is None:
+      self.lates[self.serving] += 1
+      if self.lates[self.serving] > 1:
+        self.do_fault(action, at)
+
+  def do_play(self, action, at):
+    """The ball was in play."""
 
   # Keeping count ##############################################################
   def add(self, what, side, by=1):
@@ -495,36 +525,51 @@ def replay(actions, now=None, chance=None):
   for action in live_actions(actions, now):
     sets = len(score.sets)
     score.apply(action)
-    if point and score.started and (action['kind'] not in (PLAY, ENDS, SERVE) or not score.line):
+    if point and score.started and (not score.line or score.trail[-1] != score.text()):
       score.line.append(win_chance(score, point))
       score.trail.append(score.text())
       if len(score.sets) > sets:
         score.marks.append(len(score.line) - 1)
       if score.book and score.book[-1]['winner'] is not None:
-        score.book[-1]['chance'] = score.line[-1]
+        score.book[-1].setdefault('chance', score.line[-1])
   return score
+
+
+def results(score, side):
+  """How `side` can still win the set they play: its games, side 0's first. A super
+  tie-break is only won."""
+  found = [(1, 0)] if score.super else RESULTS
+  found = [list(one if side == 0 else one[::-1]) for one in found]
+  return [one for one in found if one[0] >= score.games[0] and one[1] >= score.games[1]]
 
 
 def check(score, kind, action):
   """Why this tap can't count now, or None. The words are in control/live.py."""
-  if kind == SERVE:
-    return None if action.get('side') in (0, 1) else 'side'
-  if score.started is None and kind != ENDS:
-    return 'not-started'
-  if kind in (POINT, GAME) and action.get('side') not in (0, 1):
+  side = action.get('side')
+  if kind in (SERVE, POINT, GAME, SET) and side not in (0, 1):
     return 'side'
-  if kind == SUPER:
-    return None if score.can_super else 'no-super'
+  if kind == ENDS:
+    return None
+  if kind not in (SERVE, SET) and score.started is None:
+    return 'not-started'
   if kind == MORE:
     return None if score.can_go_on else 'no-more'
-  if score.winner is not None and kind != ENDS:
+  if kind == FIX:
+    return check_fix(score, action)
+  if score.winner is not None:
     return 'over'
-  return check_fix(score, action) if kind == FIX else None
+  if kind == SUPER:
+    return None if score.can_super else 'no-super'
+  if kind == SET:
+    return None if action.get('games') in results(score, side) else 'score'
+  if kind in (POINT, GAME) and score.server is None:
+    return 'not-started'
+  return None
 
 
 def check_fix(score, action):
   sets, to_win = action.get('sets') or [], score.to_win
-  if not 1 <= len(sets) <= to_win * 2 - 1 or action.get('server') not in (0, 1):
+  if not 1 <= len(sets) <= to_win * 2 - 1 or action.get('server') not in (0, 1, None):
     return 'score'
   won = [0, 0]
   for number, games in enumerate(sets):
@@ -538,6 +583,8 @@ def check_fix(score, action):
     if won[side] == to_win and number < len(sets) - 1:
       return 'score'
   points = action.get('points') or [0, 0]
+  if any(points) and score.server is None and action.get('server') is None:
+    return 'score'
   high, low = max(points), min(points)
   is_super = score.super and not any(sets[-1])
   tiebreak = SUPER_TIE_BREAK if is_super else TIE_BREAK if list(sets[-1]) == [6, 6] else 0
@@ -546,21 +593,44 @@ def check_fix(score, action):
 
 
 def undo(actions):
-  """Takes back the last tap that changed the score. True if there was one."""
-  for action in reversed(actions):
-    if action.get('undone'):
-      continue
+  """Takes back the last tap, and returns it. None if there is nothing left."""
+  action = next((one for one in reversed(actions) if not one.get('undone')), None)
+  if action:
+    # Whatever was taken back before this one was tapped can't come again.
+    for older in actions[: actions.index(action)]:
+      if older.get('undone'):
+        older['gone'] = True
     action['undone'] = True
-    if action['kind'] != PLAY:
-      return True
-  return False
+  return action
+
+
+def undone(actions):
+  """The tap that redo() would put back: undo() took it last, and nothing was tapped
+  since. Or None."""
+  last = None
+  for action in reversed(actions or []):
+    if action.get('gone'):
+      continue
+    if not action.get('undone'):
+      break
+    last = action
+  return last
+
+
+def redo(actions):
+  """Puts back what undo() took, one tap at a time, and returns it."""
+  action = undone(actions)
+  if action:
+    del action['undone']
+  return action
 
 
 ###############################################################################
 # The clocks
 ###############################################################################
 def seconds_played(score, now, ended=None):
-  if not score.started:
+  """0 when nobody knows."""
+  if not score.started or not score.timed:
     return 0
   return max(0, int(((ended or now) - score.started).total_seconds()))
 
@@ -654,23 +724,13 @@ def win_chance(score, point):
 def stats(score, number=None):
   """The numbers of the match, or of its set with this number (from 0), group by
   group, the way the tour lists them: [(group, [(key, [mine, theirs], [out of, out
-  of] or None)])]. Only what was really kept: nothing about the serve until somebody
-  has called a fault or an ace, and nothing about points in a match kept game by
-  game."""
+  of] or None)])]. Only what was really kept: nothing about points in a match kept
+  game by game, and nothing but the games in one kept set by set."""
   whole = number is None
   count = score.count if whole else score.set_counts[number]
-  serve_kept = any(sum(score.count[what]) for what in ('faults', 'aces', 'doubles'))
   serve, back, points = [], [], []
   served, served_won = count['served'], count['served_won']
   if any(served):
-    if serve_kept:
-      serve += [
-        ('aces', count['aces'], None),
-        ('doubles', count['doubles'], None),
-        ('first_in', count['first'], served),
-        ('first_won', count['first_won'], count['first']),
-        ('second_won', count['second_won'], count['second']),
-      ]
     chances, taken = count['break_chances'], count['break_taken']
     faced = chances[::-1]
     serve.append(('break_saved', [faced[side] - taken[other(side)] for side in (0, 1)], faced))
@@ -689,9 +749,10 @@ def stats(score, number=None):
       points.append(('row_points', count['row_point'], None))
   if any(count['service_games']):
     serve.append(('held', count['held'], count['service_games']))
+  if any(games_won(score, number)):
     points.append(('games_won', games_won(score, number), None))
-    if whole:
-      points.append(('row_games', count['row_game'], None))
+  if whole and any(count['row_game']):
+    points.append(('row_games', count['row_game'], None))
   groups = [('serve', serve), ('return', back), ('points', points)]
   return [(group, rows) for group, rows in groups if rows]
 
@@ -743,16 +804,11 @@ def call(score, names):
   """The umpire's words for the last tap, '' when there is nothing to say."""
   event = score.event or {}
   kind, side = event.get('kind'), event.get('side')
+  serves = '' if score.serving is None else ' %s to serve.' % names[score.serving]
   if kind == 'start':
-    return '%s set. %s to serve. Play.' % (ORDINALS[0].capitalize(), names[score.serving])
-  if kind == FAULT:
-    return 'Fault.'
-  if kind == LATE:
-    end = 'Warning' if event['times'] == 1 else 'Fault'
-    return 'Time violation. %s, %s.' % (end, names[side])
+    return '%s set.%s Play.' % (ORDINALS[0].capitalize(), serves)
   if kind == POINT:
-    before = 'Double fault. ' if event.get('double') else ''
-    return before + call_points(score, names)
+    return call_points(score, names)
   if kind == GAME:
     return 'Game, %s. %s' % (names[side], call_games(score, names))
   if kind == 'set':
@@ -760,10 +816,10 @@ def call(score, names):
   if kind == 'match':
     return 'Game, set and match, %s. %s.' % (names[side], ', '.join(call_result(score, side)))
   if kind == SUPER:
-    return 'Super tie-break. %s to serve.' % names[score.serving]
+    return 'Super tie-break.' + serves
   if kind == MORE:
     number = ORDINALS[min(len(score.sets), 4)]
-    return '%s set. %s to serve.' % (number.capitalize(), names[score.serving])
+    return '%s set.%s' % (number.capitalize(), serves)
   return ''
 
 

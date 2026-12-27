@@ -91,6 +91,13 @@ class Match(model.Base):
       else 'draw'
     )
 
+  @property
+  def is_on(self):
+    """It ended too early and they play on (live_store.go_on()), so nobody hears how it
+    went yet."""
+    live_db = self.live_key.get() if self.live_key else None
+    return bool(live_db and live_db.status == 'on')
+
   FIELDS = {
     'user_key': fields.Key,
     'date': fields.DateTime,

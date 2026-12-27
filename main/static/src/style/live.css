@@ -776,9 +776,6 @@
     font-size: 10.5px;
     font-weight: 800;
   }
-  .is-double small {
-    color: var(--oc-red-8);
-  }
   .is-break,
   .is-set,
   .is-match {

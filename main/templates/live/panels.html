@@ -102,7 +102,7 @@
     <section class="live-panel live-book">
       <h2>{{_('Πόντο πόντο')}}</h2>
       # for one in book
-        <h3>{{_('Σετ {n}', n=one.number)}}{% if one.done %} <span>{{live_clock(one.done.seconds)}}</span>{% endif %}</h3>
+        <h3>{{_('Σετ {n}', n=one.number)}}{% if one.done and one.done.seconds %} <span>{{live_clock(one.done.seconds)}}</span>{% endif %}</h3>
         <ol>
           # for game in one.games
             <li class="{{'is-open' if game.winner is none}} {{'is-break' if game.broke}}">
@@ -123,7 +123,7 @@
               </span>
               <span class="live-points">
                 # for point in game.points
-                  <span class="{{'is-ace' if point.ace}} {{'is-double' if point.double}} {{'is-%s' % point.big if point.big}}" title="{{'Ace' if point.ace else 'Double fault' if point.double else ''}}">{{point.shown|join('–')}}{% if point.ace %} <small>ACE</small>{% elif point.double %} <small>DF</small>{% endif %}</span>
+                  <span class="{{'is-%s' % point.big if point.big}}">{{point.shown|join('–')}}</span>
                 # endfor
               </span>
               # if game.chance is defined

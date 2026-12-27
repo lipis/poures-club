@@ -1,0 +1,325 @@
+/* The buttons that keep the score, right under the broadcast (templates/live/strip.html):
+   the two players with the points of each, and between them the way back. The screen gets
+   lower while they are open, so that everything fits without scrolling. The buttons
+   themselves are in live-pad.css. */
+.live-strip {
+  position: relative;
+  display: none;
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 18px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  scroll-margin-block: calc(var(--topbar-height) + 10px) calc(env(safe-area-inset-bottom) + 10px);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  .is-keeping & {
+    display: block;
+  }
+  .pad-form {
+    display: grid;
+    gap: 8px;
+  }
+  .pad-top {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .pad-key {
+    min-width: 44px;
+    padding: 0 10px;
+  }
+  .pad-by {
+    margin-right: auto;
+  }
+  /* What the two halves answer, or what the umpire says now. */
+  .pad-ask {
+    flex: 1 0 100%;
+    order: 1;
+    margin: 0;
+    font-family: var(--font-family-display);
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.25;
+    text-align: center;
+    text-wrap: balance;
+  }
+  /* When it is over there is nothing to switch, and it takes that place. */
+  .pad-top:not(:has(.pad-by)) .pad-ask {
+    flex: 1 1 0;
+    order: 0;
+  }
+  .pad-sides {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pad-side {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 4px 10px;
+    align-items: center;
+    min-height: 104px;
+    padding: 12px;
+    border-radius: 14px;
+    box-shadow: inset 0 5px 0 var(--side-0);
+    text-align: left;
+    &.is-1 {
+      box-shadow: inset 0 5px 0 var(--side-1);
+    }
+    img {
+      width: 56px;
+      height: 56px;
+    }
+    /* In the corner under the number. */
+    &[data-more]::after {
+      top: auto;
+      right: 10px;
+      bottom: 7px;
+      font-size: 14px;
+    }
+  }
+  .strip-who {
+    display: grid;
+    min-width: 0;
+    b {
+      font-size: 19px;
+    }
+    small {
+      color: var(--oc-gray-7);
+      font-size: 14px;
+      font-weight: 600;
+    }
+  }
+  .lb-ball {
+    width: 10px;
+    height: 10px;
+    margin: 0 0 1px 3px;
+    border-radius: 5px;
+  }
+  .pad-number {
+    font-size: 54px;
+  }
+  .pad-results {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    button {
+      font-size: 16px;
+    }
+  }
+  .pad-keys button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 48px;
+    border-radius: 11px;
+    background: var(--oc-gray-7);
+    color: var(--oc-white);
+    font-size: 16px;
+    &:hover {
+      background: var(--oc-gray-6);
+    }
+    /* Longer names, in two lines. */
+    &:not(.pad-undo, .pad-redo) {
+      font-size: 14px;
+    }
+    &.pad-undo {
+      flex-grow: 1.4;
+      background: var(--oc-white);
+      color: var(--oc-gray-9);
+    }
+    &.pad-pencil {
+      flex: 0 0 52px;
+    }
+    &:active,
+    &.is-tapped {
+      background: var(--oc-lime-3);
+      color: var(--oc-gray-9);
+    }
+  }
+  .strip-note {
+    justify-self: center;
+    margin: 0;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: none;
+    color: var(--oc-gray-4);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    text-wrap: balance;
+  }
+  button.strip-note:is(:hover, :focus-visible) {
+    background: var(--oc-gray-8);
+    color: var(--oc-white);
+  }
+  .pad-save {
+    display: grid;
+    justify-items: center;
+    margin-top: 8px;
+    .btn {
+      min-width: min(100%, 340px);
+      min-height: 54px;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 800;
+    }
+  }
+  .pad-error {
+    top: 10px;
+  }
+  /* Over everything that needs a signal: the two halves and the way back don't. */
+  .pad-lost {
+    inset: 0;
+    padding: 4px 12px;
+    font-size: 15px;
+  }
+}
+/* The button that opens them has nothing to say while they are open, and the screen makes
+   room for them. */
+.is-keeping {
+  #live-keep {
+    display: none;
+  }
+  .live-stage {
+    --free: calc(100dvh - var(--topbar-height) - var(--buttons, 250px));
+  }
+  &:has(.pad-save) {
+    --buttons: 312px;
+  }
+}
+@media (--tablet-up) and (--tablet-down) {
+  .live-strip .pad-ask {
+    flex: 1 1 0;
+    order: 0;
+  }
+}
+/* A thumb, or a mouse, on each player, and everything else between them. */
+@media (--laptop-up) {
+  .live-strip {
+    .pad-form {
+      grid-template-columns: minmax(0, 1fr) minmax(344px, 0.9fr) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+      gap: 8px 10px;
+      > * {
+        grid-column: 2;
+      }
+      > .strip-note {
+        grid-column: 1 / -1;
+      }
+    }
+    .pad-sides {
+      display: contents;
+    }
+    .pad-side {
+      grid-row: 1 / span 2;
+      grid-column: 1;
+      min-height: 138px;
+      padding: 14px 20px;
+      &.is-1 {
+        grid-column: 3;
+      }
+      img {
+        width: 78px;
+        height: 78px;
+      }
+    }
+    .strip-who b {
+      font-size: 24px;
+    }
+    .pad-number {
+      font-size: 76px;
+    }
+  }
+}
+@media (--phone) {
+  .live-strip {
+    margin-inline: calc(50% - 50vw);
+    scroll-margin-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 6px);
+    border-radius: 0;
+    /* The face with the number next to it, and the name under them. */
+    .pad-side {
+      grid-template-columns: auto minmax(0, 1fr);
+      min-height: 0;
+      padding: 14px 12px 10px;
+      img {
+        width: 44px;
+        height: 44px;
+      }
+    }
+    .strip-who {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+    .pad-number {
+      justify-self: end;
+      font-size: 48px;
+    }
+    .pad-side:has(.pad-results) {
+      padding-inline: 8px;
+      .strip-who {
+        grid-row: 1;
+        grid-column: 2;
+      }
+    }
+    .pad-results {
+      grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+    }
+  }
+  .is-keeping .live-screen {
+    .live-stage {
+      height: clamp(140px, 100dvh - 548px, 46cqw);
+      min-height: 0;
+    }
+    /* What the umpire says is right over the buttons. */
+    .live-call,
+    .lb-tag.is-news {
+      display: none;
+    }
+    /* What the next point is worth, or the clock of the break, in the place of the first
+       line of the scoreboard: nothing moves under a thumb. */
+    .lb {
+      display: flex;
+      flex-direction: column;
+      padding-top: 4px;
+    }
+    .lb-top,
+    .lb-strip {
+      min-height: 32px;
+      margin: 0;
+      padding: 0 2px;
+      font-size: 13px;
+    }
+    .lb-strip {
+      order: -1;
+      font-size: 15px;
+      &:not(:has(> :not(.is-news))) {
+        display: none;
+      }
+    }
+    .lb:has(.lb-strip > :not(.is-news)) .lb-top {
+      display: none;
+    }
+    /* The small TV: here it has a place of its own, and that is theirs now. */
+    .tv-set.is-aside {
+      display: none;
+    }
+  }
+}
+@media (max-width: 359px) {
+  .live-strip {
+    .pad-top {
+      gap: 6px;
+    }
+    .pad-key {
+      min-width: 40px;
+      padding: 0 8px;
+    }
+    .pad-by button {
+      padding: 0 9px;
+      font-size: 14px;
+    }
+  }
+}

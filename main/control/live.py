@@ -7,6 +7,11 @@ one of its chair ask for their live part every few seconds
 (/live/<ref>/live/?tag=...), 204 while nothing has changed, and site/live.ts puts
 it in place of the one before it. What the umpire says and what the boards write is
 in English in every language, as on the tour.
+
+The score is kept in two places: on the page of the chair, two halves as big as a
+phone, and right under the broadcast, for whoever may and wants to see it as well
+(live/pad.html and live/strip.html, with the same buttons: offers()). They count
+points, games or sets, and whoever holds the phone changes that at any moment.
 """
 
 from datetime import datetime
@@ -59,6 +64,7 @@ ERRORS = {
   'over': 'Ο αγώνας έχει τελειώσει.',
   'not-started': 'Πρώτα διάλεξε ποιος σερβίρει.',
   'no-undo': 'Δεν υπάρχει κάτι να πάρεις πίσω.',
+  'no-redo': 'Δεν υπάρχει κάτι να ξαναβάλεις.',
   'no-set': 'Δεν έχει τελειώσει κανένα σετ ακόμα.',
   'score': 'Αυτό το σκορ δεν βγαίνει στο τένις. Ρίξε του άλλη μια ματιά.',
   'taken': 'Η καρέκλα πιάστηκε μόλις τώρα.',
@@ -68,12 +74,10 @@ ERRORS = {
   'team': 'Όποιος είναι στο box δεν γίνεται διαιτητής.',
 }
 
+# The three ways to keep the score (live_score.py), as the switch has them.
+WAYS = {live_score.POINT: 'Πόντοι', live_score.GAME: 'Games', live_score.SET: 'Σετ'}
+
 STATS = {
-  'aces': 'Aces',
-  'doubles': 'Διπλά λάθη',
-  'first_in': 'Πρώτο σερβίς μέσα',
-  'first_won': 'Πόντοι με το πρώτο σερβίς',
-  'second_won': 'Πόντοι με το δεύτερο σερβίς',
   'break_saved': 'Break points που σώθηκαν',
   'held': 'Games στο σερβίς τους',
   'return_won': 'Πόντοι στην υποδοχή',
@@ -86,8 +90,8 @@ STATS = {
   'games_won': 'Games',
   'row_games': 'Games στη σειρά',
 }
-STORY_STATS = ('aces', 'break_won', 'points_won', 'held', 'games_won', 'row_games')
-SET_STATS = ('aces', 'doubles', 'first_in', 'first_won', 'second_won', 'break_won', 'points_won')
+STORY_STATS = ('break_won', 'points_won', 'held', 'games_won', 'row_games')
+SET_STATS = ('points_won', 'serve_won', 'return_won', 'break_won')
 STAT_GROUPS = {'serve': 'Σερβίς', 'return': 'Υποδοχή', 'points': 'Πόντοι'}
 
 
@@ -156,14 +160,13 @@ def player_names(live_db):
 ###############################################################################
 def show(live_db, now=None, as_chair=False):
   """Everything the pages say about a match, worked out once from its taps. For the stand
-  a break is over when its time is up: with nobody in the chair the next tap can be a whole
-  game away, and the two wouldn't sit on their benches all through it."""
+  a break is over when its time is up: the next tap can be a whole game or a whole set
+  away, and the two wouldn't sit on their benches all through it."""
   now = now or datetime.utcnow()
   dbs = former.members(live_db.player_keys)
   score = live_store.score_of(live_db, now, live_db.chance)
-  if not as_chair and score.pause and not live_db.has_umpire and not live_db.demo:
-    if not live_score.break_left(score, now):
-      score.pause = None
+  if not as_chair and score.pause and not live_score.break_left(score, now):
+    score.pause = None
   names = [db.nickname for db in dbs]
   points = score.shown_points()
   sides = [
@@ -194,10 +197,9 @@ def show(live_db, now=None, as_chair=False):
     'spoken': live_score.call(score, [greek.latin(name) for name in names]),
     'big': big_text(live_db, score),
     'news': news_text(score),
-    'started': epoch(score.started),
+    'started': epoch(score.started) if score.timed else None,
     'played': live_score.seconds_played(score, now, None if is_on else live_db.ended or score.at),
     'pause': pause_of(score) if is_on else None,
-    'serve_until': serve_until(score) if is_on else None,
     'warm_until': epoch(live_db.created) + live_score.WARM_UP,
     'slam': slam_text(live_db),
     'now': epoch(now),
@@ -214,7 +216,7 @@ def pace_of(taps, last=6):
 
 def columns(score):
   """The sets of the scoreboard: (the two numbers, the small ones of a tie-break,
-  who won it), the one they play last."""
+  who won it), the one they play last, unless nobody knows its games."""
   found = []
   for one in score.sets:
     numbers = live_score.set_result(one, 0)
@@ -223,7 +225,7 @@ def columns(score):
     loser = live_score.other(one['winner'])
     small = [small[side] if small and side == loser else None for side in (0, 1)]
     found.append((numbers, small, one['winner']))
-  if score.winner is None and not score.super:
+  if score.winner is None and not score.super and score.has_games:
     found.append((score.games, [None, None], None))
   return found
 
@@ -247,12 +249,6 @@ def news_text(score):
   """What just happened, for the scoreboard, or None."""
   event = score.event or {}
   kind = event.get('kind')
-  if event.get('ace'):
-    return 'ACE'
-  if event.get('double'):
-    return 'DOUBLE FAULT'
-  if kind == live_score.LATE:
-    return 'TIME VIOLATION'
   if kind == live_score.GAME:
     if score.tiebreak:
       return 'TIE-BREAK'
@@ -271,12 +267,6 @@ def pause_of(score):
     'until': start + score.pause['seconds'],
     'seconds': score.pause['seconds'],
   }
-
-
-def serve_until(score):
-  """When the clock of the next serve runs out."""
-  start = epoch(score.clock_from)
-  return start + live_score.SERVE_CLOCK if start else None
 
 
 def slam_text(live_db):
@@ -312,10 +302,7 @@ def stat_rows(score, number=None):
     lines = []
     for key, values, of in rows:
       mine, theirs = side_of(values, of, 0), side_of(values, of, 1)
-      best = None
-      if mine['part'] != theirs['part']:
-        # Fewer is better for one of them only.
-        best = 0 if (mine['part'] > theirs['part']) == (key != 'doubles') else 1
+      best = None if mine['part'] == theirs['part'] else int(mine['part'] < theirs['part'])
       lines.append({'key': key, 'name': _(STATS[key]), 'sides': [mine, theirs], 'best': best})
     found.append((_(STAT_GROUPS[group]), lines))
   return found
@@ -443,35 +430,28 @@ def tag_of(live_db, here, now):
   return '%s.%x' % (live_store.version(live_db, now), people)
 
 
-def part(live_db, user_db, now=None, here=None, as_chair=False, error=None, on_tv=False):
-  """The live part of the page of a match, or of its chair. on_tv: for the channel, which
-  has the screen and leaves everything under it to the page of the match."""
+def part(live_db, user_db, now=None, here=None, place='watch', error=None):
+  """The live part of a page: that of the match ('watch'), its chair ('chair') or the
+  channel ('tv'), which has the screen and leaves everything under it to the page of the
+  match."""
   now = now or datetime.utcnow()
   here = live_store.here(live_db) if here is None else here
-  seen = show(live_db, now, as_chair)
+  seen = show(live_db, now, place == 'chair')
   values = dict(
     seen,
     show=seen,
     tag=tag_of(live_db, here, now),
     viewers=len(here),
     user_db=user_db,
-    can_tap=seen['on'] and live_store.can_tap(user_db, live_db),
+    place=place,
+    can_tap=live_store.can_tap(user_db, live_db),
     can_sit=live_store.can_sit(user_db, live_db),
     error=_(ERRORS.get(error, ERRORS['not-yours'])) if error else None,
   )
-  if as_chair:
-    return flask.render_template(
-      'live/pad.html',
-      umpire=live_store.is_umpire(user_db, live_db),
-      can_appoint=live_store.can_appoint(user_db, live_db),
-      offer_db=offer_for(user_db, live_db),
-      by=counts_by(user_db, live_db),
-      fix_sets=fix_sets(seen['score']),
-      fix_points=fix_points(seen['score']),
-      form=LiveForm(),
-      watch_link=watch_link(live_db),
-      **values,
-    )
+  if values['can_tap']:
+    values.update(pad_of(live_db, user_db, seen, now))
+  if place == 'chair':
+    return flask.render_template('live/pad.html', **values)
   score = seen['score']
   tabs = stat_tabs(score)
   crowd = live_store.crowd(live_db)
@@ -479,7 +459,6 @@ def part(live_db, user_db, now=None, here=None, as_chair=False, error=None, on_t
   people = here if seen['on'] else set(crowd.people)
   return flask.render_template(
     'live/part.html',
-    on_tv=on_tv,
     stage=live_stage,
     spots=live_stage.spots(score),
     stand=stand(people, user_db),
@@ -519,20 +498,97 @@ def offer_for(user_db, live_db):
   return None if had_umpire else opener_of(live_db)
 
 
-def counts_by(user_db, live_db):
-  """How this phone keeps the score: the two players game by game and everybody else
-  point by point, unless they have picked the other one. The cookie is of this match
-  only, and site/live.ts sets it."""
-  by = flask.request.cookies.get('live-by')
-  if by in ('points', 'games'):
+###############################################################################
+# The buttons that keep the score
+###############################################################################
+def pad_of(live_db, user_db, seen, now):
+  """What they are at this moment, on the page of the chair and under the broadcast."""
+  score = seen['score']
+  by = counts_by(user_db, live_db, score)
+  taps = live_store.so_far(live_db, now)
+  return {
+    'form': LiveForm(),
+    'umpire': live_store.is_umpire(user_db, live_db),
+    'can_appoint': live_store.can_appoint(user_db, live_db),
+    'offer_db': offer_for(user_db, live_db),
+    'watch_link': watch_link(live_db),
+    'by': by,
+    'ways': [(way, _(name)) for way, name in WAYS.items()],
+    'question': question(score, by),
+    'offers': offers(seen, by),
+    'can_undo': bool(seen['number']),
+    'can_redo': bool(live_score.undone(taps)),
+    'still_on': live_store.can_go_on(live_db, now),
+    'plays_itself': len(taps) < len(live_db.actions),
+    'fix_sets': fix_sets(score),
+    'fix_points': fix_points(score) if by == live_score.POINT and score.winner is None else [],
+  }
+
+
+def counts_by(user_db, live_db, score):
+  """What this phone counts, every point, game or set: what they have picked for this match
+  (site/live-pad.ts keeps it in a cookie), or else whatever was counted last. At first the
+  two players count games, when they change ends, and everybody else the points."""
+  ref, _dot, by = (flask.request.cookies.get('live-by') or '').rpartition('.')
+  if ref == live_db.ref and by in WAYS:
     return by
-  return 'games' if user_db and user_db.key in live_db.player_keys else 'points'
+  is_theirs = user_db and user_db.key in live_db.player_keys and not live_db.demo
+  return score.by or (live_score.GAME if is_theirs else live_score.POINT)
+
+
+def question(score, by):
+  """What the two halves answer, when it isn't plain, or None."""
+  if score.winner is not None:
+    return None
+  if by == live_score.SET:
+    return None if score.super else _('Πώς τελείωσε το {n}ο σετ;', n=len(score.sets) + 1)
+  if score.server is None:
+    return _('Ποιος σερβίρει;') if score.started else _('Ποιος σερβίρει πρώτος;')
+  return None
+
+
+def offers(seen, by):
+  """What each of the two has on their half: {'do': what the button sends, 'number', 'word'}.
+  For a whole set it is 'results', every way that it can end, and once somebody has won
+  only the number of their sets."""
+  score = seen['score']
+  found = []
+  for side in (0, 1):
+    offer = {'do': None, 'number': '', 'word': '', 'results': []}
+    if score.winner is not None:
+      offer['number'] = str(score.sets_won[side])
+    elif by == live_score.SET and not score.super:
+      offer['results'] = set_results(score, side)
+    elif by == live_score.SET:
+      offer.update(do='set-%d-10' % side, word=_('Πήρε το super tie break'))
+    elif score.server is None:
+      offer.update(do='serve-%d' % side, word=_('Σερβίρει'))
+    elif by == live_score.POINT:
+      points = seen['sides'][side]['points']
+      offer.update(do='point-%d' % side, number=points, word=_('Πόντος'))
+    elif score.super:
+      offer.update(do='game-%d' % side, word=_('Πήρε το super tie break'))
+    else:
+      word = _('Πήρε το tie break') if score.tiebreak else _('Πήρε το game')
+      offer.update(do='game-%d' % side, number=str(score.games[side]), word=word)
+    found.append(offer)
+  return found
+
+
+def set_results(score, side):
+  """[(what the button sends, the games of `side`, those of the other, whether the set can
+  still end like that)]."""
+  still = live_score.results(score, side)
+  return [
+    ('set-%d-%d%d' % (side, *way), *way, list(way if side == 0 else way[::-1]) in still)
+    for way in live_score.RESULTS
+  ]
 
 
 def fix_sets(score):
   """The sets of the box for the score by hand: those so far, the one they play and
   those to come, in case nobody has counted for a while."""
-  sets = [one['games'] for one in score.sets] + [score.games]
+  sets = [one['games'] for one in score.sets] + ([score.games] if score.winner is None else [])
   return sets + [[0, 0]] * (score.to_win * 2 - 1 - len(sets))
 
 
@@ -639,12 +695,19 @@ def live_watch(ref):
     og_image=flask.url_for('live_share', ref=live_db.ref, v=share_mark(live_db, score)),
     live_db=live_db,
     part=markupsafe.Markup(part(live_db, user_db, now)),
+    is_keeping=keeps_from_the_start(user_db, live_db),
     watch_link=watch_link(live_db),
     story=story_of(live_db, now, 0),
     stage=live_stage,
     names=names,
     form=LiveForm(),
   )
+
+
+def keeps_from_the_start(user_db, live_db):
+  """The buttons under the broadcast wait to be asked for, except in a demo, where they are
+  what there is to try."""
+  return live_db.demo and live_store.can_tap(user_db, live_db)
 
 
 def share_title(live_db, names, score):
@@ -671,16 +734,26 @@ def live_part(ref):
   """The live part of a page that is open: 204 while nothing has changed."""
   live_db = get_live(ref)
   user_db = me_db()
-  now = datetime.utcnow()
-  as_chair = flask.request.args.get('as') == 'chair'
-  if as_chair and not live_store.can_tap(user_db, live_db):
+  now, place = datetime.utcnow(), place_of(flask.request.args)
+  if place == 'chair' and not has_chair(user_db, live_db):
     flask.abort(403)
-  viewer = None if as_chair else viewer_of(user_db, live_db)
+  viewer = None if place == 'chair' else viewer_of(user_db, live_db)
   here = live_store.here(live_db, viewer)
   if flask.request.args.get('tag') == tag_of(live_db, here, now):
     return no_store(('', 204))
-  on_tv = flask.request.args.get('as') == 'tv'
-  return no_store(part(live_db, user_db, now, here, as_chair, on_tv=on_tv))
+  return no_store(part(live_db, user_db, now, here, place))
+
+
+def place_of(values):
+  """Which page asks for its live part."""
+  place = values.get('as')
+  return place if place in ('chair', 'tv') else 'watch'
+
+
+def has_chair(user_db, live_db):
+  """The page of the chair is there while they play. Afterwards the score is put right on
+  the page of the match."""
+  return live_db.status == 'on' and live_store.can_tap(user_db, live_db)
 
 
 @app.route('/live/<ref>/tv/')
@@ -744,7 +817,7 @@ def svg(text, cache):
 def picture_sides(seen, over):
   """The two of them, as og_live.py and live_story.py draw them."""
   photos = avatars.many([side['db'] for side in seen['sides']])
-  has_points = not over and not seen['score'].by_games
+  has_points = not over and seen['score'].has_points
   return [
     {
       'name': side['name'],
@@ -807,6 +880,8 @@ def live_story_picture(ref):
   sides, title = picture_sides(seen, over), picture_title(live_db, seen)
   minutes = int(seen['played']) // 60
   clock = '%d:%02d' % divmod(minutes, 60) if score.started else 'WARM-UP'
+  if score.started and not score.timed:
+    clock = ''  # nobody knows when they started
   if over:
     data = og.drawn(
       live_story.final,
@@ -915,7 +990,7 @@ def live_chair(ref):
     live_db=live_db,
     names=player_names(live_db),
     user_db=user_db,
-    part=markupsafe.Markup(part(live_db, user_db, as_chair=True)) if can_tap else None,
+    part=markupsafe.Markup(part(live_db, user_db, place='chair')) if can_tap else None,
     can_appoint=can_appoint,
     umpires=likely_umpires(live_db) if can_appoint else [],
     name_max=NAME_MAX,
@@ -936,8 +1011,8 @@ def likely_umpires(live_db):
 
 @app.route('/live/<ref>/act/', methods=['POST'])
 def live_act(ref):
-  """A tap. The script gets the live part of the chair back, a browser without it
-  goes back to the page."""
+  """A tap. The script gets the live part of its page back, a browser without it goes back
+  to the page."""
   live_db = get_live(ref)
   user_db = me_db()
   if not LiveForm().validate_on_submit():
@@ -948,12 +1023,13 @@ def live_act(ref):
   error = act(live_db, user_db, what, side, flask.request.form)
   live_db = live_store.by_ref(ref) or live_db
   if flask.request.headers.get('X-Live'):
-    if not live_store.can_tap(user_db, live_db):
+    place = place_of(flask.request.form)
+    if place == 'chair' and not has_chair(user_db, live_db):
       return no_store(('', 403))
-    return no_store(part(live_db, user_db, as_chair=True, error=error))
+    return no_store(part(live_db, user_db, place=place, error=error))
   if error:
     flask.flash(_(ERRORS.get(error, ERRORS['not-yours'])), category='danger')
-  is_there = live_store.can_tap(user_db, live_db)
+  is_there = has_chair(user_db, live_db)
   url = flask.url_for('live_chair', ref=ref) if is_there else live_url(live_db)
   return flask.redirect(url)
 
@@ -980,16 +1056,22 @@ def act(live_db, user_db, what, side, form):
     return live_store.appoint(live_db, umpire_db)[1]
   if what == 'surface':
     return live_store.set_surface(live_db, side)[1] if side in SURFACES else 'not-yours'
+  if what == 'still':
+    return live_store.go_on(live_db)[1]
+  if what == 'alone' and live_db.demo:
+    return live_store.play_on(live_db)[1]
   seen, mark = form.get('seen', -1, type=int), (form.get('mark') or '')[:16]
-  if what == 'undo':
-    return live_store.undo(live_db, seen, mark)[1]
-  values = {}
-  if what == 'ace':
-    what, values = live_score.POINT, {'ace': True}
+  if what in ('undo', 'redo'):
+    return live_store.undo(live_db, seen, mark, redo=what == 'redo')[1]
   if what not in live_score.KINDS:
-    return 'not-yours'
+    return 'moved'  # a page that has been open since before the site changed
+  values = {}
+  side, _dash, games = side.partition('-')
   if side in ('0', '1'):
     values['side'] = int(side)
+  if what == live_score.SET and games.isdecimal() and len(games) == 2:
+    # The winner's games first, as they say it.
+    values['games'] = [int(number) for number in (games if side == '0' else games[::-1])]
   if what == live_score.SERVE and form.get('left') in ('0', '1'):
     values['left'] = int(form['left'])
   if what == live_score.FIX:
@@ -1016,7 +1098,8 @@ def end_match(live_db, user_db, what):
   if not live_store.can_tap(user_db, live_db):
     flask.abort(403)
   if what == 'drop':
-    if live_store.score_of(live_db, datetime.utcnow()).sets and not live_db.demo:
+    is_saved = live_db.match_key or live_store.score_of(live_db, datetime.utcnow()).sets
+    if is_saved and not live_db.demo:
       flask.flash(_('Έχει ήδη τελειωμένο σετ. Αποθήκευσέ τον.'), category='warning')
       return flask.redirect(flask.url_for('live_chair', ref=live_db.ref))
     live_store.delete(live_db)

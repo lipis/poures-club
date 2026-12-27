@@ -39,9 +39,9 @@
         # endfor
       </div>
       # if score.winner is none
-        <p class="ls-note">{% if last.tiebreak %}TIE-BREAK {{last.tiebreak|join('–')}} · {% endif %}{{live_clock(last.seconds)}}</p>
+        <p class="ls-note">{% if last.tiebreak %}TIE-BREAK {{last.tiebreak|join('–')}}{% endif %}{{' · ' if last.tiebreak and last.seconds}}{% if last.seconds %}{{live_clock(last.seconds)}}{% endif %}</p>
       # else
-        <p class="ls-note">{% for numbers, small, winner in show.columns %}{{numbers|join('–')}}{{', ' if not loop.last}}{% endfor %} · {{live_clock(show.played)}}</p>
+        <p class="ls-note">{% for numbers, small, winner in show.columns %}{{numbers|join('–')}}{{', ' if not loop.last}}{% endfor %}{% if show.played %} · {{live_clock(show.played)}}{% endif %}</p>
       # endif
     </section>
   # endif
@@ -73,12 +73,14 @@
       </div>
     </section>
   # endfor
-  # if score.sets
+  # if score.sets and show.played
     <section class="ls ls-times">
       {{faces(show, 'TIMES')}}
       <div class="ls-tiles">
         # for one in score.sets
-          <div><b>{{live_clock(one.seconds)}}</b><span>SET {{loop.index}}</span></div>
+          # if one.seconds
+            <div><b>{{live_clock(one.seconds)}}</b><span>SET {{loop.index}}</span></div>
+          # endif
         # endfor
         <div><b>{{live_clock(show.played)}}</b><span>MATCH</span></div>
         # if longest
@@ -86,9 +88,6 @@
         # endif
         # if score.deuces
           <div><b>{{score.deuces}}</b><span>DEUCES</span></div>
-        # endif
-        # if score.longest_rally
-          <div><b>{{live_clock(score.longest_rally)}}</b><span>{{_('το πιο μακρύ ράλι')}}</span></div>
         # endif
       </div>
     </section>

@@ -12,12 +12,10 @@
     # for numbers, small, winner in show.columns
       <span class="lb-set {{'is-now' if winner is none}} {{'is-taken' if winner == side.side}}">{{numbers[side.side]}}{% if small[side.side] is not none %}<sup>{{small[side.side]}}</sup>{% endif %}</span>
     # endfor
-    # if show.score.by_games and show.score.winner is none
-      ## Nobody counts the points, so there are none to show.
-    # elif show.score.winner is none
-      <span class="lb-points" data-flip="{{side.points}}">{{side.points}}</span>
-    # else
+    # if show.score.winner is not none
       <span class="lb-points lb-tick">{% if side.won %}<span class="bi bi-check-lg" aria-hidden="true"></span>{% endif %}</span>
+    # elif show.score.has_points
+      <span class="lb-points" data-flip="{{side.points}}">{{side.points}}</span>
     # endif
   </div>
 # endmacro
@@ -31,6 +29,8 @@
 # macro strip(show)
   # if show.score.winner is not none
     <span class="lb-tag is-over">GAME, SET &amp; MATCH</span>
+  # elif not show.on
+    ## It ended before anybody won it.
   # elif not show.score.started
     <span class="lb-tag">WARM-UP</span>
     <time class="lb-count" data-until="{{show.warm_until}}">5:00</time>
@@ -45,12 +45,9 @@
     # elif show.news
       ## What just happened; it goes away by itself (live.css).
       <span class="lb-tag is-news" id="lb-news-{{show.number}}">{{show.news}}</span>
-    # endif
-    # if show.score.faults
-      <span class="lb-tag">2ND SERVE</span>
-    # endif
-    # if show.serve_until
-      <time class="lb-count" data-until="{{show.serve_until}}" data-serve title="Serve clock"></time>
+    # elif not show.score.has_games
+      ## Nobody counts its games either.
+      <span class="lb-tag">SET {{show.score.sets|length + 1}}</span>
     # endif
   # endif
 # endmacro

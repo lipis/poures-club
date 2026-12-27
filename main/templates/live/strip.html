@@ -1,0 +1,57 @@
+## The buttons that keep the score right under the broadcast (live/part.html), for whoever
+## may: the big screen shows what every tap does. The two stay where the scoreboard has
+## them, whichever end they play from. site/live.ts opens and closes it.
+# import 'live/buttons.html' as buttons with context
+# set over = score.winner is not none
+# set token = form.csrf_token(id=False) if form.csrf_token else ''
+
+# macro half(side)
+  # set offer = offers[side.side]
+  # set tag = 'button' if offer.do else 'div'
+  <{{tag}} class="pad-side is-{{side.side}} {{'is-won' if side.won}}" id="strip-{{'tap' if offer.do else 'sets' if offer.results else 'end'}}-{{side.side}}" data-side="{{side.side}}" {{('name="do" value="%s"' % offer.do)|safe if offer.do}}>
+    <img src="{{side.photo}}" alt="">
+    <span class="strip-who"><b>{{side.name}}{% if side.serving %} <i class="lb-ball" title="{{_('Σερβίρει')}}"></i>{% endif %}</b>{% if offer.word %}<small>{{offer.word}}</small>{% endif %}</span>
+    # if offer.results
+      {{buttons.results(offer)}}
+    # elif offer.number
+      <span class="pad-number">{{offer.number}}</span>
+    # endif
+  </{{tag}}>
+# endmacro
+
+<section class="pad live-strip" id="live-strip" data-step="{{live_db.step}}" hx-boost="false" aria-label="{{_('Κράτα το σκορ')}}">
+  <form class="pad-form" method="POST" action="{{url_for('live_act', ref=live_db.ref)}}" data-live-form>
+    {{token}}
+    <input type="hidden" name="as" value="{{place}}">
+    <input type="hidden" name="seen" value="{{live_db.step}}">
+    <header class="pad-top">
+      # if not over
+        {{buttons.switch()}}
+      # endif
+      <p class="pad-ask">{{question or call}}</p>
+      <button type="button" class="pad-key" data-live-open="pad-menu" title="{{_('Περισσότερα')}}"><span class="bi bi-three-dots" aria-hidden="true"></span></button>
+      <button type="button" class="pad-key" data-live-keep title="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>
+      <p class="pad-lost" role="status"><span class="bi bi-wifi-off" aria-hidden="true"></span> {{_('Χωρίς σήμα. Ό,τι πάτησες θα μετρήσει μόλις γυρίσει.')}}</p>
+    </header>
+    # if error
+      <p class="pad-error" id="pad-error-{{live_db.step}}" role="alert">{{error}}</p>
+    # endif
+    <div class="pad-sides">
+      # for side in sides
+        {{half(side)}}
+      # endfor
+    </div>
+    {{buttons.keys()}}
+    # if plays_itself
+      <p class="strip-note"><span class="bi bi-hand-index-thumb" aria-hidden="true"></span> {{_('Παίζει μόνο του. Με το πρώτο σου πάτημα το παίρνεις εσύ.')}}</p>
+    # elif live_db.demo and not over
+      <button class="strip-note" name="do" value="alone"><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Άφησέ το να παίξει μόνο του')}}</button>
+    # elif live_db.match_key
+      <p class="strip-note"><span class="bi bi-list-ol" aria-hidden="true"></span> {{_('Ό,τι αλλάζεις εδώ περνάει και στη βαθμολογία.')}}</p>
+    # endif
+  </form>
+  # if over
+    # include 'live/end.html'
+  # endif
+  # include 'live/boxes.html'
+</section>

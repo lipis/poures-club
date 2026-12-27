@@ -7,6 +7,9 @@
 // is only a small TV in the corner, now and then. With nobody in it the score takes its
 // time, a whole game or a few: the small TV is always on, half of the screen goes to an ad
 // every now and then, and the two keep playing rallies that count for nothing.
+//
+// When somebody counts every point, the next rally starts by itself about when they must be
+// playing it, and it goes on until we hear who won.
 import {all} from '../common/dom';
 import {later} from '../common/page';
 import {isCinema} from './cinema';
@@ -40,6 +43,8 @@ const UPRIGHT = '(orientation: portrait)';
 const SLOW = 40; // seconds from one tap to the next, and the score takes its time
 const SILENT = 60_000; // nobody has counted for so long
 const KNOCK = [1800, 5200]; // between two rallies that count for nothing
+const RALLY = 8; // seconds that a point lasts, more or less
+const READY = 2.5; // and the least between two of them
 
 export class Director {
   private readonly root: HTMLElement;
@@ -93,9 +98,7 @@ export class Director {
 
   /** The seconds left of the break they are in, or null without one. */
   private breakLeft(): number | null {
-    const clock = this.root.querySelector<HTMLElement>(
-      '.lb-count[data-until]:not([data-serve])',
-    );
+    const clock = this.root.querySelector<HTMLElement>('.lb-count[data-until]');
     return clock && this.state === 'rest'
       ? Number(clock.dataset.until) - this.clock()
       : null;
@@ -133,6 +136,7 @@ export class Director {
     this.playSet(isBig);
     this.countBack();
     this.knock();
+    this.rally();
   }
 
   private cut(shot: Shot, ms: number, spot: HTMLElement | null = null): void {
@@ -227,6 +231,15 @@ export class Director {
     void this.stage.knock().then(() => {
       this.knockAt = Date.now() + wait;
     });
+  }
+
+  private rally(): void {
+    const {by, pace} = this.part.dataset;
+    if (this.state !== 'play' || by !== 'point' || this.isSlow()) return;
+    const quiet = Date.now() - this.newsAt;
+    if (quiet > SILENT) this.stage.stop();
+    else if (quiet > 1000 * Math.max(READY, Number(pace) - RALLY))
+      this.stage.play();
   }
 
   private click(event: Event): void {

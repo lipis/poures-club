@@ -1,0 +1,45 @@
+## What the page of the chair (live/pad.html) and the buttons under the broadcast
+## (live/strip.html) have in common. Every button is one tap on the score, and
+## site/live-pad.ts sends it. Imported with context: control/live.pad_of().
+
+## Points, games or sets: it changes at any moment, and only on this phone.
+# macro switch()
+  <span class="pad-by" role="group" aria-label="{{_('Πώς μετράς')}}">
+    # for way, name in ways
+      <button type="button" data-live-by="{{live_db.ref}}.{{way}}" aria-pressed="{{(way == by)|tojson}}">{{name}}</button>
+    # endfor
+  </span>
+# endmacro
+
+## Every way that a set can end, for whoever won it.
+# macro results(offer)
+  <span class="pad-results">
+    # for do, high, low, can in offer.results
+      <button name="do" value="{{do}}" {{'disabled' if not can}}>{{high}}–{{low}}</button>
+    # endfor
+  </span>
+# endmacro
+
+## What is a tap away at every moment: back, and forward again.
+# macro keys()
+  <div class="pad-keys">
+    # if score.can_super
+      <button name="do" value="super">{{_('Super tie break')}}</button>
+    # endif
+    # if score.can_go_on
+      <button name="do" value="more">{{_('Παίζουμε κι άλλο σετ')}}</button>
+    # endif
+    # if still_on
+      <button name="do" value="still">{{_('Παίζουν ακόμα')}}</button>
+    # endif
+    # if can_undo
+      <button name="do" value="undo" class="pad-undo" title="{{_('Πάρε το πίσω')}}"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> <span>{{_('Πίσω')}}</span></button>
+    # endif
+    # if can_redo
+      <button name="do" value="redo" class="pad-redo" title="{{_('Βάλ’ το ξανά')}}"><span class="bi bi-arrow-clockwise" aria-hidden="true"></span> <span>{{_('Ξανά')}}</span></button>
+    # endif
+    # if score.started
+      <button type="button" class="pad-pencil" data-live-open="pad-fix" title="{{_('Γράψε το σκορ με το χέρι')}}"><span class="bi bi-pencil-square" aria-hidden="true"></span></button>
+    # endif
+  </div>
+# endmacro
