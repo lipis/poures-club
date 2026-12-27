@@ -2,6 +2,20 @@
    live match, a small TV and half of the big screen. The ads themselves are in
    tv-spots.css. */
 
+:root {
+  /* The test card. */
+  --tv-bars: linear-gradient(
+    90deg,
+    var(--oc-gray-5) 0 14.3%,
+    var(--oc-yellow-4) 14.3% 28.6%,
+    var(--oc-cyan-4) 28.6% 42.9%,
+    var(--oc-green-5) 42.9% 57.2%,
+    var(--oc-grape-5) 57.2% 71.5%,
+    var(--oc-red-6) 71.5% 85.8%,
+    var(--oc-blue-7) 85.8%
+  );
+}
+
 .tv-tube {
   position: relative;
   overflow: hidden;
@@ -180,17 +194,8 @@
   align-items: center;
   justify-content: center;
   gap: 14px;
-  /* The test card, falling over the ad before it. */
-  background: linear-gradient(
-    90deg,
-    var(--oc-gray-5) 0 14.3%,
-    var(--oc-yellow-4) 14.3% 28.6%,
-    var(--oc-cyan-4) 28.6% 42.9%,
-    var(--oc-green-5) 42.9% 57.2%,
-    var(--oc-grape-5) 57.2% 71.5%,
-    var(--oc-red-6) 71.5% 85.8%,
-    var(--oc-blue-7) 85.8%
-  );
+  /* It falls over the ad before it. */
+  background: var(--tv-bars);
   clip-path: inset(0 0 100% 0);
   visibility: hidden;
   transition:

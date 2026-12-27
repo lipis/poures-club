@@ -166,6 +166,30 @@ def eggs_card(line, brand):
   return og_image.jpeg(img)
 
 
+BARS = (  # of a test card
+  (173, 181, 189),  # oc-gray-5
+  (255, 212, 59),  # oc-yellow-4
+  (59, 201, 219),  # oc-cyan-4
+  (81, 207, 102),  # oc-green-5
+  (204, 93, 232),  # oc-grape-5
+  (250, 82, 82),  # oc-red-6
+  (28, 126, 214),  # oc-blue-7
+)
+
+
+def tv_card(title, line, brand):
+  """The test card of the channel, with the set in front of it."""
+  img = Image.new('RGBA', SIZE, GRAY_9)
+  draw, left = ImageDraw.Draw(img), 664
+  wide = (WIDTH - left) / len(BARS)
+  for n, fill in enumerate(BARS):
+    draw.rectangle([round(left + wide * n), 0, round(left + wide * (n + 1)) - 1, HEIGHT], fill)
+  _put(img, _open('tv.png').rotate(-5, Image.BICUBIC, expand=True), 672, 40)
+  palette = Palette(LIME_4, GRAY_9, WHITE, BARS[0])
+  _words(img, title, '', line, palette, brand, size=104, width=560, top=216, most=1)
+  return og_image.jpeg(img)
+
+
 def privacy_card(title, line, brand):
   img = og_image._background(court=False).copy()
   lock = _open('padlock.png').rotate(-8, Image.BICUBIC, expand=True)

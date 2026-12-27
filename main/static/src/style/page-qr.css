@@ -31,7 +31,13 @@
   }
 }
 
-/* The pages that are about none of us (LOOKS in control/page_qr.py). */
+/* The channel, and the pages that are about none of us (LOOKS in control/page_qr.py). */
+.page-qr[data-world='tv'] {
+  --from: var(--oc-gray-8);
+  --to: var(--oc-gray-9);
+  --shine: var(--oc-lime-4);
+  --pattern: var(--tv-bars) 0 0 / 100% 14px no-repeat, var(--tv-bars) 0 100% / 100% 8vh no-repeat;
+}
 .page-qr[data-world='rafa'] {
   /* The lines of the court, on clay. */
   --from: var(--oc-orange-9);

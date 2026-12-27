@@ -53,6 +53,7 @@ def tv_home():
     'tv/home.html',
     html_class='tv-page live-page' if live_db else 'tv-page',
     title='Poures TV',
+    og_image=flask.url_for('og_tv'),
     description=_(
       'Το κανάλι της παρέας. Αγώνες ζωντανά, και στα διαλείμματα τα νέα όλων των clubs.'
     ),

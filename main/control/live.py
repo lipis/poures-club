@@ -1128,6 +1128,7 @@ def stake(score, pause):
 
 app.jinja_env.globals.update(
   live_now=live_now,
+  live_here=seen_here,
   live_clock=clock_text,
   live_url=live_url,
 )

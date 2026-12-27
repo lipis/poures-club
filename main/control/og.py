@@ -40,7 +40,6 @@ PAGES = {
   'slam-list': ('Slam', 'Τένις', 'Τα τουρνουά τένις της παρέας και οι πρωταθλητές τους.'),
   'slam-view': ('Slam', 'Τένις', 'Κλήρωση, ταμπλό και αποτελέσματα.'),
   'race-page': ('Race', 'Τένις · Slam', 'Ο δρόμος για τα Poures Finals.'),
-  'live-home': ('Live', 'Τένις', 'Οι αγώνες της παρέας ζωντανά, πόντο πόντο.'),
   'poker-night-page': ('Βραδιά πόκερ', 'Πόκερ', 'Home games με την παρέα.'),
   'history-page': (
     'Ιστορία',
@@ -75,7 +74,6 @@ PAGE_CLUBS = {
   'slam-list': club_keys.TENNIS,
   'slam-view': club_keys.TENNIS,
   'race-page': club_keys.TENNIS,
-  'live-home': club_keys.TENNIS,
   'poker-night-page': club_keys.POKER,
 }
 # Goes up when these pictures change, so chat apps fetch the new ones.
@@ -138,6 +136,12 @@ def drawn(card, *args, **kwargs):
 def og_teapot():
   line = 'Είμαι τσαγιέρα. Ούτε φρέντο, ούτε φραπέ. Μόνο τσάι.'
   return jpg(drawn(og_cards.teapot_card, line, brand()), 86400)
+
+
+@app.route('/og/tv.jpg')
+def og_tv():
+  line = 'Το κανάλι της παρέας. Αγώνες live, και στα διαλείμματα διαφημίσεις μόνο για σένα.'
+  return jpg(drawn(og_cards.tv_card, 'Poures TV', line, brand()), 86400)
 
 
 @app.route('/og/privacy.jpg')
