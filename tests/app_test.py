@@ -8129,8 +8129,10 @@ class AppTest(unittest.TestCase):
     self.assertEqual([heard.to for heard in self.heard], ['alice'])
     self.assertIn('αντιπρόταση', self.heard[0].title)
     # Now it is Alice's turn, and Bob has nothing to answer.
-    self.answer(self.bob, bet_db, 'yes')
-    self.assertEqual(self.client.get(url).location, '/bets/')
+    # The page says so.
+    page = '/bets/%d/' % bet_db.key.id()
+    self.assertEqual(self.answer(self.bob, bet_db, 'yes').location, page)
+    self.assertEqual(self.client.get(url).location, page)
     self.assertEqual(self.saved_bets()[0].status, 'open')
     self.answer(self.alice, bet_db, 'yes')
     self.assertEqual(self.saved_bets()[0].status, 'agreed')
@@ -8194,7 +8196,8 @@ class AppTest(unittest.TestCase):
     bet_db.put()
     self.login(self.bob)
     self.assertNotIn('/bets/%d/' % bet_db.key.id(), self.page('/bets/'))
-    self.answer(self.bob, bet_db, 'yes')
+    self.assertEqual(self.answer(self.bob, bet_db, 'yes').location, '/bets/')
+    self.assertIn('Αυτό το στοίχημα δεν υπάρχει πια', self.page('/bets/'))
     self.assertEqual(self.saved_bets()[0].status, 'open')
     self.offer(self.bob, self.alice)
     [bet_db] = self.saved_bets()

@@ -104,6 +104,23 @@ def _gone():
   return flask.redirect(flask.url_for('bets_page'))
 
 
+def _waits_for(bet_id, *needs):
+  """(the bet, which of these it waits for from whoever is looking). When it doesn't, say
+  because somebody was faster, its page says where it is now."""
+  shown = bets.by_id(bet_id)
+  if not shown:
+    flask.abort(_gone())
+  to_do = bets.to_do(shown, auth.current_user_db())
+  if to_do not in needs:
+    flask.abort(flask.redirect(bet_url(shown)))
+  return shown, to_do
+
+
+def _check_form():
+  if not BetForm().validate_on_submit():
+    flask.abort(400)
+
+
 ###############################################################################
 # All of them, and one
 ###############################################################################
@@ -247,8 +264,7 @@ def bet_offer(username):
       back=flask.url_for('player_profile', username=username),
       hint=_('Έτσι είναι δίκαιο για τους δυο σας. Άλλαξέ το όπως θέλεις.'),
     )
-  if not BetForm().validate_on_submit():
-    flask.abort(400)
+  _check_form()
   asked = _asked()
   if not asked:
     return _try_again(flask.url_for('bet_offer', username=username))
@@ -265,11 +281,7 @@ def bet_offer(username):
 def bet_change(bet_id):
   """The same form, for a bet that is there: another offer from whoever has to answer it,
   or the last word of whoever sets it, which puts it on."""
-  me_db = auth.current_user_db()
-  shown = bets.by_id(bet_id)
-  to_do = bets.to_do(shown, me_db) if shown else None
-  if not to_do:
-    return _gone()
+  shown, to_do = _waits_for(bet_id, 'answer', 'set')
   sets_it = to_do == 'set'
   url = bet_url(shown)
   if flask.request.method == 'GET':
@@ -282,8 +294,7 @@ def bet_change(bet_id):
       action=flask.url_for('bet_change', bet_id=bet_id),
       back=url,
     )
-  if not BetForm().validate_on_submit():
-    flask.abort(400)
+  _check_form()
   asked = _asked()
   if not asked:
     return _try_again(flask.url_for('bet_change', bet_id=bet_id))
@@ -315,20 +326,11 @@ def _put_on(shown):
   return flask.redirect(bet_url(shown))
 
 
-def _posted(bet_id, needs):
-  """The bet, for a tap that only makes sense while it waits for that."""
-  if not BetForm().validate_on_submit():
-    flask.abort(400)
-  shown = bets.by_id(bet_id)
-  return shown if shown and bets.to_do(shown, auth.current_user_db()) == needs else None
-
-
 @app.route('/bets/<int:bet_id>/yes/', methods=['POST'])
 @auth.login_required
 def bet_yes(bet_id):
-  shown = _posted(bet_id, 'answer')
-  if not shown:
-    return _gone()
+  _check_form()
+  shown, _to_do = _waits_for(bet_id, 'answer')
   bets.accept(shown)
   club_notify.queue_bet(shown.db, auth.current_user_db())
   flask.flash(
@@ -343,9 +345,8 @@ def bet_yes(bet_id):
 @app.route('/bets/<int:bet_id>/chicken/', methods=['POST'])
 @auth.login_required
 def bet_chicken(bet_id):
-  shown = _posted(bet_id, 'answer')
-  if not shown:
-    return _gone()
+  _check_form()
+  shown, _to_do = _waits_for(bet_id, 'answer')
   bets.chicken(shown.db)
   club_notify.queue_bet(shown.db, auth.current_user_db())
   return flask.redirect(bet_url(shown))
@@ -354,16 +355,16 @@ def bet_chicken(bet_id):
 @app.route('/bets/<int:bet_id>/set/', methods=['POST'])
 @auth.login_required
 def bet_set(bet_id):
-  shown = _posted(bet_id, 'set')
-  return _put_on(shown) if shown else _gone()
+  _check_form()
+  shown, _to_do = _waits_for(bet_id, 'set')
+  return _put_on(shown)
 
 
 @app.route('/bets/<int:bet_id>/delete/', methods=['POST'])
 @auth.login_required
 def bet_delete(bet_id):
   """Gone at once, and nobody is told."""
-  if not BetForm().validate_on_submit():
-    flask.abort(400)
+  _check_form()
   shown = bets.by_id(bet_id)
   if not shown:
     return _gone()
