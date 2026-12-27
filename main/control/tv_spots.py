@@ -518,7 +518,7 @@ def debt(viewer):
 def bet_to_show(viewer, mine=False):
   """The bet of the ads: with `mine` the one that is over and still owed to the viewer or
   by them, and without it the one on top of the tennis homepage."""
-  if viewer.member_db and not bets.can_see(viewer.member_db):
+  if not bets.can_see(viewer.member_db):
     return None
   every = bets.everything()
   if not mine:
@@ -589,7 +589,8 @@ def night(viewer):
   if not coming:
     return None
   night_db = min(coming, key=lambda db: db.starts_at)
-  days = (slam_store.local_date(night_db.starts_at) - viewer.today).days
+  # One that started last night and goes on is still of tonight.
+  days = max(0, (slam_store.local_date(night_db.starts_at) - viewer.today).days)
   return dict(
     near=ME if clubs.POKER in viewer.clubs else REST,
     url=flask.url_for('club_poker'),
@@ -843,13 +844,13 @@ def spots(viewer, dice=random):
   for pile in piles.values():
     dice.shuffle(pile)
   found = []
-  while any(piles.values()) and len(found) < MOST:
+  while any(piles.values()):
     for pile in piles.values():
       if pile:
         last = found[-1].club if found else ''
         at = next((n for n, one in enumerate(pile) if one.club != last), 0)
         found.append(pile.pop(at))
-  return found
+  return found[:MOST]
 
 
 def headlines(found):

@@ -51,6 +51,7 @@ class CardsTest(unittest.TestCase):
     self.opened(og_cards.teapot_card('Μόνο τσάι.', BRAND))
     self.opened(og_cards.eggs_card('Μην το πεις πουθενά.', BRAND))
     self.opened(og_cards.privacy_card('Απόρρητο και όροι', 'Για πλάκα.', BRAND))
+    self.opened(og_cards.tv_card('Poures TV', 'Όλη μέρα.', BRAND))
 
   def test_an_invitation_sealed_and_open(self):
     sealed = lambda title='.', lights=True: og_cards.sealed_card(title, 'Σσσ.', lights)

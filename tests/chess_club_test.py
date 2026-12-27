@@ -53,6 +53,43 @@ def members(names=NAMES):
 
 
 class ChessClubTest(unittest.TestCase):
+  def test_the_end_of_a_game_step_by_step(self):
+    """The board of an ad on Poures TV: every piece keeps its number while it moves."""
+
+    def after(moves, count=6):
+      """Where each of the pieces that are left stands, as {square: piece}."""
+      end = chess_club.ending(moves, count)
+      board = {n: list(piece) for n, piece in enumerate(end['pieces'])}
+      for step in end['steps']:
+        if step['gone'] is not None:
+          del board[step['gone']]
+        for n, row, column in step['walks']:
+          board[n][1:] = row, column
+        if step['new']:
+          board[step['walks'][0][0]][0] = step['new']
+      return {'abcdefgh'[column] + str(8 - row): name for name, row, column in board.values()}
+
+    mate = '1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0'
+    end = chess_club.ending(mate, 3)
+    self.assertEqual([step['san'] for step in end['steps']], ['Qh5', 'Nf6', 'Qxf7#'])
+    self.assertEqual(len(end['pieces']), 32)
+    board = after(mate)
+    self.assertEqual((board['f7'], board['c4'], len(board)), ('wQ', 'wB', 31))
+    # Two of them move when castling, and en passant takes a pawn from the square behind.
+    board = after('1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O *')
+    self.assertEqual((board['g1'], board['f1'], 'h1' in board), ('wK', 'wR', False))
+    board = after('1. d4 d5 2. Nc3 Nc6 3. Bf4 Bf5 4. Qd2 Qd7 5. O-O-O O-O-O *', 2)
+    self.assertEqual([board[at] for at in ('c1', 'd1', 'c8', 'd8')], ['wK', 'wR', 'bK', 'bR'])
+    board = after('1. e4 a6 2. e5 d5 3. exd6 *')
+    self.assertEqual((board['d6'], 'd5' in board, len(board)), ('wP', False, 31))
+    # A pawn turns into something better.
+    board = after('1. a4 b5 2. axb5 a6 3. bxa6 Nf6 4. a7 Ng8 5. axb8=N *', 1)
+    self.assertEqual(board['b8'], 'wN')
+    # A game that is as short as it gets, and texts that are no game.
+    self.assertEqual(len(chess_club.ending('1. e4 0-1')['steps']), 1)
+    for moves in (None, '', '*', '1. Ke4 *'):
+      self.assertIsNone(chess_club.ending(moves), moves)
+
   def test_summary_counts_finished_games_between_us(self):
     stats = chess_club.summary(chess_club.parse(PGN), NAMES)
     self.assertEqual(stats['games'], 2)
