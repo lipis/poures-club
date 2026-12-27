@@ -124,6 +124,10 @@
         </section>
       # endif
 
+      # if my_house
+        # include 'poker/houses.html'
+      # endif
+
       # if elo_rows
         <section class="story-card poker-elo" id="elo">
           <h2>{{_('Elo του πόκερ')}}</h2>

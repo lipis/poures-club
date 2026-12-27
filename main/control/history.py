@@ -24,6 +24,7 @@ import mentors
 import model
 import my_runs
 import poker_club
+import poker_house
 import poker_online
 import poker_stats
 import poker_store
@@ -413,6 +414,8 @@ def club_poker():
       'new_year': poker_store.to_local(new_year).year - 1 if new_year else None,
       'form': flask_wtf.FlaskForm(),
     }
+  # The places with their rules and their hands: for whoever can have one.
+  has_house = poker_store.can_host(me)
   ratings, per_night = poker_store.elo(played)
   user_ids = set(p['user'] for night_db in played for p in night_db.players or [] if p['user'])
   users = dict(
@@ -458,6 +461,8 @@ def club_poker():
     'history_poker.html',
     rule_ideas=rule_changes.waiting(me),
     nights=nights,
+    houses=poker_house.everyone() if has_house else None,
+    my_house=poker_house.of(me) if has_house else None,
     launched=launched,
     elo_rows=elo_rows,
     money=money,

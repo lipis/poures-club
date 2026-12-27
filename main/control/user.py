@@ -18,6 +18,7 @@ import invites
 import member_views
 import model
 import my_year
+import poker_house
 import poker_online
 import races
 import slam_store
@@ -482,6 +483,7 @@ def user_merge():
     merged_user_db.put()
 
     deprecated_keys = [k for k in user_db_keys if k != merged_user_db.key]
+    poker_house.forget([k.id() for k in deprecated_keys], kept=merged_user_db.key.id())
     merge_user_dbs(merged_user_db, deprecated_keys)
     task.task_calculate_rank()
     return flask.redirect(

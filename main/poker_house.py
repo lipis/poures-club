@@ -1,0 +1,262 @@
+"""The places of the poker club. Every member has their own, by the name the crew
+gives it (poker_store.own_place()), and says what holds in it: five house rules
+and what it has for the game (house_rules.py).
+
+Its hand is a race to the royal flush (Lipis, 2026-12-27). All the places share
+one deck, so no two of them ever have the same card. A place gets five weak cards
+when its owner sets it up, and nobody edits them. For every night that is really
+played there, its owner plays a hand against Gus Hansen, and whoever beats him
+swaps one card for another out of the deck, for good.
+
+The first cards are on loan. With the first win a place's hand is its own, but
+until then whoever wins may take any card of it, and leaves theirs there. Without
+that, ten places would hold the whole deck and nobody could get any further. The
+ones after the tenth have no cards. When one of them wins, it takes those of the
+last to come that hasn't won.
+
+The cards are in poker_hands.py, the pages in control/poker_house.py.
+"""
+
+from collections import namedtuple
+import copy
+from datetime import datetime
+import random
+
+from google.appengine.ext import ndb
+
+import house_rules
+import model
+import poker_hands
+import poker_stats
+import poker_store
+
+# What a swap can stumble on.
+NO_SWAP = 'no-swap'
+NOT_HELD = 'not-held'
+TAKEN = 'taken'
+
+# cards are in order, and hand is their name; both empty until it is dealt. owns:
+# the cards are its own and not on loan. waiting: the ids of the nights whose swap
+# it hasn't used. number: its place in the table, None without a hand.
+House = namedtuple('House', 'user name rules supplies cards hand owns waiting number')
+
+
+###############################################################################
+# Reading them
+###############################################################################
+def _key():
+  return ndb.Key(model.PokerHouses, 'poker')
+
+
+def _saved():
+  houses_db = _key().get()
+  return (houses_db and houses_db.houses) or {}
+
+
+def _users(houses):
+  """{member id: User} of the places that still have somebody in the club."""
+  user_dbs = ndb.get_multi([ndb.Key(model.User, int(user_id)) for user_id in houses])
+  return {str(db.key.id()): db for db in user_dbs if db and poker_store.can_host(db)}
+
+
+def _waiting(house):
+  return house.get('won', [])[len(house.get('swaps', [])) :]
+
+
+def _view(user_db, house, number=None):
+  cards = poker_hands.in_order(house['cards']) if house.get('cards') else []
+  return House(
+    user=user_db,
+    name=poker_store.own_place(user_db.key),
+    rules=house_rules.rules(house),
+    supplies=house_rules.supplies(house),
+    cards=cards,
+    hand=poker_hands.name(cards) if cards else '',
+    owns=bool(house.get('won')),
+    waiting=_waiting(house),
+    number=number,
+  )
+
+
+def everyone():
+  """Every place that is set up, the best hand first. Between two that are worth
+  the same, whoever got there first. Those with no cards are last, by name."""
+  houses = _saved()
+  user_dbs = _users(houses)
+
+  def order(user_id):
+    house = houses[user_id]
+    if not house.get('cards'):
+      return 1, 0, (), poker_store.own_place(user_dbs[user_id].key).lower()
+    kind, ranks = poker_hands.worth(house['cards'])
+    return 0, -kind, tuple(-rank for rank in ranks), house['since']
+
+  return [
+    _view(user_dbs[user_id], houses[user_id], place if houses[user_id].get('cards') else None)
+    for place, user_id in enumerate(sorted(user_dbs, key=order), start=1)
+  ]
+
+
+def of(user_db):
+  """A member's own place, set up or not."""
+  return _view(user_db, _saved().get(str(user_db.key.id())) or {})
+
+
+def _host(night_db):
+  host_db = night_db.user_key.get() if night_db.user_key else None
+  return host_db if poker_store.can_host(host_db) else None
+
+
+def _home(night_db):
+  """Who lives where a night is, None when it is nobody's place. A night keeps only
+  the name of where it is; its host's own comes first."""
+  name = poker_store.place_name(night_db)
+  if not name:
+    return None
+  user_dbs = [_host(night_db), *poker_store.members()]
+  return next((db for db in user_dbs if db and poker_store.own_place(db.key) == name), None)
+
+
+def at(night_db):
+  """The place a night is at, or None."""
+  user_db = _home(night_db)
+  return of(user_db) if user_db else None
+
+
+###############################################################################
+# Changing them
+###############################################################################
+def _change(step):
+  """Runs step() on all the places as they are in the datastore now, and saves
+  them unless it returns None. Whoever left the club gives their cards back
+  first."""
+  saved = _saved()
+  gone = set(saved) - set(_users(saved))
+
+  def save():
+    houses_db = _key().get(use_cache=False) or model.PokerHouses(key=_key())
+    houses = copy.deepcopy(houses_db.houses)
+    for user_id in gone & set(houses):
+      for name in ('cards', 'since', 'won', 'swaps'):
+        houses[user_id].pop(name, None)
+    done = step(houses)
+    if done is not None:
+      houses_db.houses = houses
+      houses_db.put()
+    return done
+
+  return ndb.transaction(save)
+
+
+def _on_loan(houses):
+  """The places with cards that aren't their own yet."""
+  return [house for house in houses.values() if house.get('cards') and not house.get('won')]
+
+
+def _deal(house, houses, now, rng):
+  """Its first five cards, if it has none and there are five left. Returns whether
+  it got them."""
+  held = {card for one in houses.values() for card in one.get('cards', [])}
+  left = [card for card in poker_hands.DECK if card not in held]
+  cards = None if house.get('cards') else poker_hands.weak(left, rng)
+  if cards:
+    house.update(cards=cards, since=now.isoformat())
+  return bool(cards)
+
+
+def save(user_db, rules, supplies, now=None, rng=random):
+  """What holds in a member's place. Returns whether it was dealt its first hand
+  with that."""
+  user_id = str(user_db.key.id())
+
+  def step(houses):
+    house = houses.setdefault(user_id, {})
+    house['rules'] = house_rules.clean(rules)
+    for key, *_words in house_rules.SUPPLIES:
+      house.pop(key, None)
+      if supplies.get(key) is not None:
+        house[key] = supplies[key]
+    return _deal(house, houses, now or datetime.utcnow(), rng)
+
+  return _change(step)
+
+
+def forget(user_ids, kept=None):
+  """These members are on their way out. If they are going to be part of another one,
+  `kept`, their place goes there, unless there is one already."""
+  user_ids = [str(user_id) for user_id in user_ids]
+
+  def step(houses):
+    for user_id in user_ids:
+      house = houses.pop(user_id, None)
+      if house and kept:
+        houses.setdefault(str(kept), house)
+    return True
+
+  if set(user_ids) & set(_saved()):
+    _change(step)
+
+
+def owner(night_db):
+  """Who plays the hand against Gus once a night is over: whoever lives where it
+  was, or its host when that is nobody's place. None when it wasn't really
+  played: a demo, a rehearsal, or not even two with money in it."""
+  if night_db.status != 'closed' or night_db.demo or night_db.rehearsal:
+    return None
+  if len(poker_stats.money_of(night_db)) < 2:
+    return None
+  return _home(night_db) or _host(night_db)
+
+
+def won(night_db, now=None, rng=random):
+  """They beat Gus: their place may swap a card. One for each night, whoever asks
+  again. Returns whether it is theirs now."""
+  user_db = owner(night_db)
+  if not user_db:
+    return False
+  user_id, night_id = str(user_db.key.id()), night_db.key.id()
+
+  def step(houses):
+    if any(night_id in house.get('won', []) for house in houses.values()):
+      return None
+    house = houses.setdefault(user_id, {})
+    house['won'] = [*house.get('won', []), night_id]
+    at = now or datetime.utcnow()
+    if not house.get('cards') and not _deal(house, houses, at, rng) and _on_loan(houses):
+      last = max(_on_loan(houses), key=lambda one: one['since'])
+      house.update(cards=last.pop('cards'), since=at.isoformat())
+      del last['since']
+    return True
+
+  return bool(_change(step))
+
+
+def swap(user_db, out, card, now=None):
+  """One of their cards goes and the one they picked comes, out of the deck or from
+  a place that has it on loan, which gets theirs. Returns what stopped it, or None."""
+  user_id = str(user_db.key.id())
+  stopped = []
+
+  def step(houses):
+    house = houses.get(user_id, {})
+    owned = {one for other in houses.values() if other.get('won') for one in other.get('cards', [])}
+    stopped.clear()
+    if not house.get('cards') or not _waiting(house):
+      stopped.append(NO_SWAP)
+    elif out not in house['cards']:
+      stopped.append(NOT_HELD)
+    elif card not in poker_hands.DECK or card in owned:
+      stopped.append(TAKEN)
+    if stopped:
+      return None
+    for other in _on_loan(houses):
+      if card in other['cards']:
+        other['cards'] = poker_hands.swapped(other['cards'], card, out)
+    at = (now or datetime.utcnow()).isoformat()
+    house['cards'] = poker_hands.swapped(house['cards'], out, card)
+    house['since'] = at
+    house['swaps'] = [*house.get('swaps', []), [out, card, at]]
+    return True
+
+  _change(step)
+  return stopped[0] if stopped else None
