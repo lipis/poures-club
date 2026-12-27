@@ -1,4 +1,3 @@
-from datetime import date
 from datetime import datetime
 from datetime import time
 from datetime import timedelta
@@ -115,11 +114,11 @@ def room(user_dbs, matches, now):
   night_dbs = [db for db in poker_store.recent() if poker_store.knows(me, db)]
   played = [db.starts_at for db in night_dbs if db.status == 'closed']
   met = [db.starts_at for db in model.Meeting.query() if db.starts_at <= now]
-  match_days = [datetime.combine(m.date, time.min) for m in matches]
+  match_days = [slam_store.to_utc(datetime.combine(m.date, time.min)) for m in matches]
   last = {}
   for key, whens in ((clubs.TENNIS, match_days), (clubs.POKER, played), (clubs.AGENTS, met)):
     if whens:
-      last[key] = max(whens)
+      last[key] = slam_store.local_date(max(whens))
   events = coming_up(night_dbs, now)
   counts = [
     (control_room.lately(match_days, now), 'match', 'matches'),
@@ -154,7 +153,7 @@ def admin():
       pass
 
   now = datetime.utcnow()
-  today = date.today()
+  today = slam_store.today()
   user_dbs = [db for db in model.User.query() if not db.outsider]
   active_user_dbs = [db for db in user_dbs if db.active]
   activity_dbs, users = activity_rows(user_dbs)

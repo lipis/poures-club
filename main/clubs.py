@@ -137,8 +137,10 @@ def ls_group(user_db, club):
 def ls_row(user_db, club, today):
   """A member as a line of `ls -l`: links are their clubs, size is their days
   on the site."""
+  import slam_store
+
   group = ls_group(user_db, club)
-  joined = user_db.created.date() if user_db.created else today
+  joined = slam_store.local_date(user_db.created) or today
   return {
     'member': user_db,
     'mode': LS_MODES[group],

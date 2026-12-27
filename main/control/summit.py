@@ -9,7 +9,6 @@ History, only in the account menu of who was there, and being in it doesn't
 open the summits."""
 
 import functools
-from datetime import datetime
 
 import flask
 import flask_wtf
@@ -24,6 +23,7 @@ from i18n import gettext as _
 import model
 import og_cards
 import photo
+import slam_store
 import summits
 import util
 
@@ -163,7 +163,7 @@ def summit_view(ref):
   users = users_of([summit_db] + other_dbs)
   row = show(summit_db, users)
   photo_dbs = photos_of(summit_db)
-  story = summits.story(summit_db, photo_dbs, datetime.now().date(), row['days'])
+  story = summits.story(summit_db, photo_dbs, slam_store.today(), row['days'])
   return flask.render_template(
     'summit.html',
     html_class='summit-apart' if summit_db.apart else 'summits-page',

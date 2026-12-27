@@ -4,7 +4,6 @@ their cards face down (macro/gus_table.html).
 
 Their own page is public and has all that is on it. Nothing that isn't may get in here."""
 
-from datetime import date
 import zlib
 
 import flask
@@ -13,6 +12,7 @@ import achievements
 import card_backs
 import match_cache
 import model
+import slam_store
 
 from main import app
 from .slam import slam_titles
@@ -29,7 +29,7 @@ def _colours():
 
 def _year_ends():
   """{year: [players, by the Elo they ended it with]} for the years that are over."""
-  this_year = date.today().year
+  this_year = slam_store.today().year
 
   def work_out():
     _stats, totals, start = achievements.player_stats(match_cache.rows())

@@ -1,5 +1,3 @@
-from datetime import datetime
-
 from google.appengine.api import wrap_wsgi_app
 import flask
 import flask_wtf
@@ -26,7 +24,6 @@ app.jinja_env.line_statement_prefix = '#'
 app.jinja_env.line_comment_prefix = '##'
 app.jinja_env.globals.update(
   check_form_fields=util.check_form_fields,
-  datetime=datetime,
   _=i18n.gettext,
   plural=i18n.plural,
   get_lang=i18n.get_lang,
@@ -102,10 +99,13 @@ def founder_avatar(user_db, caller):
 def recency_meter(seen):
   """Four small bars after a name in the ranking: more lit, more recent
   their last match (recency.level). No date on show, only on hover."""
-  bars = recency.level(seen)
+  import slam_store
+
+  today = slam_store.today()
+  bars = recency.level(seen, today)
   if not bars:
     return ''
-  days = recency.days_since(seen)
+  days = recency.days_since(seen, today)
   if days == 0:
     title = i18n.gettext('Τελευταίος αγώνας σήμερα')
   elif days == 1:
@@ -137,6 +137,13 @@ def tennis_season():
   )
 
 
+def year_now():
+  """The year in Greece, for the footer."""
+  import slam_store
+
+  return slam_store.today().year
+
+
 def club_elos(user_db):
   """{club key: Elo} of a member, for the club tags (bit/user_tags.html)."""
   import club_elo
@@ -154,6 +161,7 @@ app.jinja_env.globals['player_href'] = player_href
 app.jinja_env.globals['poker_christmas'] = poker_christmas
 app.jinja_env.globals['recency_meter'] = recency_meter
 app.jinja_env.globals['tennis_season'] = tennis_season
+app.jinja_env.globals['year_now'] = year_now
 app.jinja_env.globals['founder_avatar'] = founder_avatar
 app.jinja_env.globals['founder_title'] = founder_title
 app.jinja_env.filters['date_text'] = i18n.format_date
