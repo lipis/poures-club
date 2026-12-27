@@ -1,6 +1,7 @@
 from google.appengine.ext import ndb
 
 import model
+import util
 
 
 class FamilyPerson(model.Base):
@@ -35,6 +36,9 @@ class FamilyPerson(model.Base):
   adds_photos = ndb.BooleanProperty(default=False, indexed=False)  # the keeper lets them
   # Taken out. Kept only so that it can be undone, until the next one.
   gone = ndb.BooleanProperty(default=False)
+
+  def _pre_put_hook(self):
+    self.phone = util.phone_filter(self.phone)  # as a member's
 
 
 class FamilyPhoto(ndb.Model):
