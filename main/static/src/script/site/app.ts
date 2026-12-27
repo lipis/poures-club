@@ -16,6 +16,7 @@ import {initGooglePhotos} from './google-photos';
 import {initHand} from './hand';
 import {initReplay} from './replay';
 import {initRafters} from './rafters';
+import {initRally} from './rally';
 import {initRain} from './rain';
 import {initRoad} from './road';
 import {initEggs, initEggsPage} from './eggs';
@@ -128,6 +129,7 @@ export const initPage = (): void => {
   initPolaroid();
   initDuo();
   initRafters();
+  initRally();
   initRain();
   initBand();
   initChamp();

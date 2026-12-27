@@ -5706,6 +5706,120 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="/match/%d/"' % match_db.key.id(), page)  # the latest bagel
     self.assertIn('/admin/eggs/', self.client.get('/admin/').get_data(as_text=True))
 
+  def rally_day(self):
+    """Today, which a test can't have change on it at midnight in Greece."""
+    from unittest import mock
+
+    import slam_store
+
+    pinned = mock.patch.object(slam_store, 'today', return_value=date.today())
+    pinned.start()
+    self.addCleanup(pinned.stop)
+    return date.today()
+
+  def rally_marks(self, *paths):
+    """[(look, surface, text)] of the marks of the rally on these pages."""
+    pages = ''.join(self.client.get(path).get_data(as_text=True) for path in paths)
+    return re.findall(r'data-rally="(\w+)" data-surface="(\w+)" data-text="([^"]*)"', pages)
+
+  def rally_stop(self, stop):
+    return self.client.post('/profile/rally/%d/' % stop).status_code
+
+  def test_rally(self):
+    import eggs
+
+    today = self.rally_day()
+    self.submit(self.admin, self.alice, self.bob, 2, 1, day=today - timedelta(400), surface='clay')
+    match_db = self.model.Match.query().get()
+    self.submit(self.admin, self.alice, self.carol, 2, 0, day=today - timedelta(30))
+    everywhere = '/', '/alice/bob/', '/bob/alice/', '/match/%d/' % match_db.key.id()
+    old, worn, new = ('old', 'clay', '400'), ('worn', 'clay', 'Ρεβάνς;'), ('new', 'hard', '400')
+
+    # Nothing for a visitor, for a member of another club, or for whoever hasn't played.
+    self.client.get('/signout/')
+    self.assertEqual(self.rally_marks(*everywhere), [])
+    self.assertEqual(self.rally_stop(1), 302)
+    for user_db in (self.member_of('neo', 'agents'), self.make_user('dave')):
+      self.login(user_db)
+      self.assertEqual(self.rally_marks('/clubs/tennis/', *everywhere), [])
+      self.assertEqual(self.rally_stop(1), 404)
+
+    self.login(self.alice)
+    self.assertRegex(
+      self.client.get('/').get_data(as_text=True), r'Ανενεργοί\s*<span class="rally"'
+    )
+    self.assertEqual(self.rally_marks(*everywhere), [old])
+    self.assertEqual([self.rally_stop(stop) for stop in (0, 2, 3, 4)], [404] * 4)
+    self.assertEqual(self.client.get('/profile/rally/1/').status_code, 405)
+    self.assertEqual(self.rally_stop(1), 200)
+    self.assertEqual(self.rally_marks(*everywhere), [old, worn, worn, worn])
+    self.assertEqual([self.rally_stop(stop) for stop in (3, 2, 3)], [404, 200, 404])
+
+    # What is on a page is only for the one it is written for.
+    self.login(self.bob)
+    self.assertEqual(self.rally_marks(*everywhere), [old])
+    self.submit(self.bob, self.bob, self.alice, 3, 2)
+    self.login(self.alice)
+    self.assertEqual(self.rally_marks('/'), [old, new])
+    self.assertEqual(self.rally_marks('/alice/bob/'), [new, worn])
+    self.assertEqual(self.rally_stop(3), 200)
+    self.assertEqual(self.rally_marks(*everywhere), [('can', 'hard', '400')])
+
+    # Kept with the easter eggs, and none of them.
+    alice = self.alice.key.get()
+    self.assertEqual(alice.eggs, {'tennis:%d' % stop: today.isoformat() for stop in (1, 2, 3)})
+    self.assertEqual((eggs.count(alice), eggs.pages_of(alice), eggs.found_by(alice)), (0, {}, []))
+    self.eggs_for_admins_only()
+    self.assertEqual(self.rally_marks(*everywhere), [])
+    self.assertEqual(self.rally_stop(1), 404)
+
+  def test_rally_stays_out_of_the_lists_kept_for_everybody(self):
+    today = self.rally_day()
+    self.submit(self.admin, self.alice, self.bob, 2, 1, day=today - timedelta(800))
+    self.submit(self.admin, self.alice, self.bob, 2, 1, day=today - timedelta(40))
+    last_db = self.model.Match.query().order(-self.model.Match.date).get()
+    for days in range(5, 36):  # so many that their last one is with the older ones
+      self.model.Match(
+        user_key=self.admin.key,
+        date=today - timedelta(days),
+        player1_key=self.bob.key,
+        player2_key=self.carol.key,
+        player1_sets=2,
+      ).put()
+    alice = self.alice.key.get()
+    days = {'tennis:1': today - timedelta(50), 'tennis:2': today - timedelta(45)}
+    alice.eggs = {stop: day.isoformat() for stop, day in days.items()}
+    alice.put()
+    self.login(self.alice)
+    page = self.client.get('/?all=1').get_data(as_text=True)
+    self.assertIn('/match/%d/' % last_db.key.id(), page)
+    self.assertNotIn('data-rally="new"', page)
+    for path in ('/match/%d/' % last_db.key.id(), '/alice/bob/'):
+      self.assertIn(('new', 'hard', '760'), self.rally_marks(path))
+
+  def test_rally_in_the_admin(self):
+    today = self.rally_day()
+    self.submit(self.admin, self.alice, self.bob, 2, 1, day=today - timedelta(400))
+    self.submit(self.admin, self.carol, self.bob, 2, 1, day=today - timedelta(300))
+    self.submit(self.admin, self.alice, self.bob, 2, 1, day=today - timedelta(3))
+    self.login(self.admin)
+    page = self.client.get('/admin/eggs/').get_data(as_text=True)
+    self.assertIn('Nobody has started yet.', page)
+    for user_db, stops in ((self.carol, (20,)), (self.alice, (10, 8, 2))):
+      user_db = user_db.key.get()
+      user_db.eggs = {
+        'tennis:%d' % stop: (today - timedelta(days)).isoformat()
+        for stop, days in enumerate(stops, 1)
+      }
+      user_db.put()
+    page = ' '.join(self.client.get('/admin/eggs/').get_data(as_text=True).split())
+    self.assertNotIn('Nobody has started yet.', page)
+    self.assertIn('Nobody has found one yet.', page)  # it isn't one of the eggs
+    self.assertRegex(page, r'<b>Alice</b> <span>7 days</span>.*<b>Carol</b> <span>1 of 3</span>')
+    self.assertEqual(page.count('<span class="is-found">'), 4)
+    self.login(self.alice)
+    self.assertNotEqual(self.client.get('/admin/eggs/').status_code, 200)
+
   def test_the_admin_page_knows_every_egg_and_word(self):
     import unicodedata
 

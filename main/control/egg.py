@@ -25,6 +25,7 @@ from .history import viewer
 from .og import brand
 from .og import drawn
 from .og import jpg
+from .rally import rally_board
 
 app.jinja_env.globals['eggs_on'] = lambda: eggs.is_on(viewer())
 app.jinja_env.globals['eggs_opened'] = eggs.has_opened
@@ -116,11 +117,12 @@ def admin_eggs():
   found = {egg: [] for egg in eggs.EGGS}
   found_pages = {page: [] for page, *_ in pages}
   hunters = []
-  for user_db in model.User.query().fetch():
-    if not user_db.active or not user_db.eggs:
-      continue
+  user_dbs = [db for db in model.User.query().fetch() if db.active and db.eggs]
+  for user_db in user_dbs:
     theirs = eggs.pages_of(user_db)
-    hunters.append((user_db, eggs.count(user_db), sum(page in found_pages for page in theirs)))
+    counts = eggs.count(user_db), sum(page in found_pages for page in theirs)
+    if any(counts):
+      hunters.append((user_db, *counts))
     for page, day in theirs.items():
       if page in found_pages:
         found_pages[page].append((user_db, day))
@@ -145,6 +147,7 @@ def admin_eggs():
     pages=pages,
     found_pages=found_pages,
     hunters=hunters,
+    rally_rows=rally_board(user_dbs),
     bagel_url=flask.url_for('match_view', match_id=bagel_db.key.id()) if bagel_db else None,
     rabbit_out=eggs.rabbit_is_out(now),
     rabbit_at=meetings.to_local(meetings.slot_start(clubs.AGENTS, now)),

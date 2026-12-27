@@ -12,7 +12,10 @@ const LATE_MS = 250;
 let audio: AudioContext | null = null;
 let quiet = 0;
 
-/** Puts the sound together on any audio context, starting at `at`. */
+/** What puts a sound together on any audio context, starting at `at`. */
+export type Sound = (context: BaseAudioContext, at: number) => void;
+
+/** The knock, the one of the bell unless it's told otherwise. */
 export const pockOn = (
   context: BaseAudioContext,
   at: number,
@@ -60,8 +63,9 @@ export const wakeSound = (): void => {
   }
 };
 
-/** Plays it, on the page somebody is looking at. Silent if the browser says no. */
-export const pock = async (sound = POCK): Promise<void> => {
+/** Plays a sound that is over in `ms`, on the page somebody is looking at. Silent if the
+ * browser says no. */
+export const play = async (sound: Sound, ms = 500): Promise<void> => {
   if (document.visibilityState !== 'visible') return;
   // Before the first tap on the page every browser refuses.
   if (navigator.userActivation && !navigator.userActivation.hasBeenActive)
@@ -74,8 +78,11 @@ export const pock = async (sound = POCK): Promise<void> => {
     new Promise((resolve) => window.setTimeout(resolve, LATE_MS)),
   ]);
   if (context.state !== 'running') return;
-  pockOn(context, context.currentTime + 0.01, sound);
+  sound(context, context.currentTime + 0.01);
   // Then the phone's sound is let go.
   window.clearTimeout(quiet);
-  quiet = window.setTimeout(() => context.suspend().catch(() => {}), 500);
+  quiet = window.setTimeout(() => context.suspend().catch(() => {}), ms);
 };
+
+export const pock = (sound = POCK): Promise<void> =>
+  play((context, at) => pockOn(context, at, sound));

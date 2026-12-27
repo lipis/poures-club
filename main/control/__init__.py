@@ -26,6 +26,7 @@ from .summit_vote import *
 from .world import *
 from .legend import *
 from .egg import *
+from .rally import *
 from .records import *
 from .lang import *
 from .photo import *
