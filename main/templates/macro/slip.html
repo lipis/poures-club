@@ -258,7 +258,23 @@
   </div>
 # endmacro
 
-## The rules, under the coupon.
+## The matches that may be next, and the rules under them.
+# macro coupon(rows)
+  <section class="pick-card slip-coupon" id="coupon">
+    <div class="pick-card-head">
+      <h2>{{_('Το κουπόνι')}}</h2>
+      <span class="pick-hint">{{_('Ποιος κερδίζει τον επόμενο αγώνα;')}}</span>
+    </div>
+    <div class="slip-rows">
+      # for row in rows
+        {{coupon_row(row)}}
+      # endfor
+    </div>
+    <a class="pick-all" href="{{url_for('h2h_pick')}}">{{_('Άλλο ζευγάρι')}} <span class="bi bi-chevron-right"></span></a>
+    {{slip_rules()}}
+  </section>
+# endmacro
+
 # macro slip_rules()
   <ul class="bet-rules">
     <li><span class="bi bi-cash-stack" aria-hidden="true"></span> {{_('Στο τραπέζι είναι πάντα {limit} €, όσο ένα δείπνο για δύο. Βάζεις όσο το ποσοστό του παίχτη σου: 68% να κερδίσει τον αγώνα, 68 €.', limit=stakes.POT)}}</li>

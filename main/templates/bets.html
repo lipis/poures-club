@@ -1,6 +1,18 @@
 # extends 'base.html'
 
 # from 'macro/bet.html' import bet_button, played_hint, polaroid, row, rules with context
+# from 'macro/slip.html' import coupon, slip_table with context
+
+# macro bet_groups(groups)
+  # for name, some in groups
+    # if some
+      <h2 class="bet-group">{{name}}</h2>
+      # for shown in some
+        {{row(shown)}}
+      # endfor
+    # endif
+  # endfor
+# endmacro
 
 # block content
   <div class="bet">
@@ -10,17 +22,17 @@
       <p lang="en">Put your money where your mouth is.<br>We talk on the court.</p>
     </header>
 
-    ## Money on the next match, for signed-in tennis people only.
-    # include 'bit/slips.html'
-
-    # for name, some in groups
-      # if some
-        <h2 class="bet-group">{{name}}</h2>
-        # for shown in some
-          {{row(shown)}}
-        # endfor
-      # endif
-    # endfor
+    {{bet_groups(live)}}
+    ## Money on the next match: a Table (control/slip.py) for whoever can see it, or None.
+    # set table = slips_on_bets_page()
+    # if table and table.shown
+      <h2 class="bet-group">{{_('Τα λεφτά στο τραπέζι')}}</h2>
+      {{slip_table(table)}}
+    # endif
+    {{bet_groups(offers)}}
+    # if table and table.rows
+      {{coupon(table.rows)}}
+    # endif
 
     ## The ones that are over: the album of the dinners, with those still owed in the dark.
     # if over
