@@ -8,6 +8,8 @@ the member, so it follows them to every device they sign in on, and in the
 `lang` cookie for visitors. Greek when nobody has picked one.
 """
 
+import contextlib
+
 import flask
 
 from i18n_da import DA
@@ -122,6 +124,17 @@ def get_lang():
   lang = _user_lang() or cookie_lang() or DEFAULT
   flask.g.lang = lang
   return lang
+
+
+@contextlib.contextmanager
+def speaking(lang):
+  """A part of the page in the language of somebody else."""
+  before = get_lang()
+  flask.g.lang = lang if lang in LANGUAGES else DEFAULT
+  try:
+    yield
+  finally:
+    flask.g.lang = before
 
 
 def months_short():
@@ -3381,6 +3394,12 @@ EN = {
   'Πάμε μέσα': 'Let’s go in',
   'Φώναξε έναν μεγάλο να σε βάλει μέσα.': 'Call a grown-up to let you in.',
   'Διάλεξε τον λογαριασμό του κινητού σου. Από εδώ και πέρα το σπίτι ανοίγει με αυτόν.': 'Pick the account of your phone. From now on it opens the house.',
+  'Γράψε μια γραμμή': 'Write a line',
+  'Η γραμμή σου': 'Your line',
+  'Δες πώς ανοίγει': 'See how it opens',
+  'Στάλθηκε': 'Sent',
+  'Έφυγαν όλες!': 'They’re all on their way!',
+  'Εκεί πάει η πρόσκληση.': 'This is where the invitation goes.',
   'Μετά τους στέλνεις την πρόσκλησή τους από την κάρτα τους. Μπαίνουν με το Google τους και βλέπουν μόνο την οικογένεια.': 'Then you send them their invitation from their card. They come in with their Google account and see only the family.',
   'Ο λογαριασμός Google με τον οποίο μπαίνει. Αν τον σβήσεις, θέλει νέα πρόσκληση.': 'The Google account they come in with. Delete it, and they need a new invitation.',
   'Αυτή η πρόσκληση άνοιξε ήδη με άλλον λογαριασμό Google. Μπες με εκείνον.': 'This invitation has already been opened with another Google account. Sign in with that one.',

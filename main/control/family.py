@@ -20,8 +20,9 @@ import family
 import family_card
 import family_clock
 import family_tour
-import kin
+import i18n
 from i18n import gettext as _
+import kin
 import model
 import og_cards
 import panta_rhei
@@ -213,6 +214,15 @@ class PersonForm(RelationForm):
     filters=[util.strip_filter],
     description='Γίνεται και το username.',
   )
+  email = wtforms.StringField(
+    'Email',
+    [
+      wtforms.validators.Optional(),
+      wtforms.validators.Email(message='Αυτό δεν μοιάζει με email.'),
+    ],
+    filters=[util.email_filter],
+    description='Εκεί πάει η πρόσκληση.',
+  )
   birthday = wtforms.DateField('Γενέθλια', [wtforms.validators.Optional()])
 
   def validate_nickname(self, field):
@@ -220,6 +230,12 @@ class PersonForm(RelationForm):
     if not username:
       raise wtforms.validators.ValidationError('Θέλει τουλάχιστον ένα γράμμα.')
     if family.taken(self.people, username, but=self.person and self.person.id):
+      raise wtforms.validators.ValidationError('Υπάρχει ήδη στην οικογένεια.')
+
+  def validate_email(self, field):
+    if field.data and family.email_taken(
+      self.people, field.data, but=self.person and self.person.id
+    ):
       raise wtforms.validators.ValidationError('Υπάρχει ήδη στην οικογένεια.')
 
   def validate_birthday(self, field):
@@ -230,15 +246,6 @@ class PersonForm(RelationForm):
 class EditForm(PersonForm):
   """What somebody's own page or a small one's asks for, so not while adding them."""
 
-  email = wtforms.StringField(
-    'Email',
-    [
-      wtforms.validators.Optional(),
-      wtforms.validators.Email(message='Αυτό δεν μοιάζει με email.'),
-    ],
-    filters=[util.email_filter],
-    description='Ο λογαριασμός Google με τον οποίο μπαίνει. Αν τον σβήσεις, θέλει νέα πρόσκληση.',
-  )
   birth_time = wtforms.TimeField(
     'Ώρα γέννησης',
     [wtforms.validators.Optional()],
@@ -260,12 +267,21 @@ class EditForm(PersonForm):
     # Nobody has a button for the rest.
     if not any(person in uncles for uncles in family.uncles(people, lives).values()):
       del self.phone
+    if person.db.auth_id:
+      self.email.description = (
+        'Ο λογαριασμός Google με τον οποίο μπαίνει. Αν τον σβήσεις, θέλει νέα πρόσκληση.'
+      )
 
-  def validate_email(self, field):
-    if field.data and family.email_taken(
-      self.people, field.data, but=self.person and self.person.id
-    ):
-      raise wtforms.validators.ValidationError('Υπάρχει ήδη στην οικογένεια.')
+
+class LetterForm(flask_wtf.FlaskForm):
+  """What the keeper writes in somebody's letter, and whether it goes."""
+
+  line = wtforms.StringField(
+    'Η γραμμή σου',
+    [wtforms.validators.Length(max=140)],
+    filters=[lambda text: ' '.join((text or '').split())],
+  )
+  sent = wtforms.BooleanField()
 
 
 class TapForm(flask_wtf.FlaskForm):
@@ -284,11 +300,12 @@ def fill(person_db, form):
     person_db.birth_time = form.birth_time.data
   if 'phone' in form:
     person_db.phone = form.phone.data or ''
-  if 'email' in form and (form.email.data or '') != person_db.email:
+  if (form.email.data or '') != person_db.email:
     # Another account from now on: the old one is out at once, and the invitation it
     # came in from opens nothing any more.
     if person_db.auth_id:
       person_db.invitation = (person_db.invitation or 0) + 1
+      person_db.sent = None
     person_db.email = form.email.data or ''
     person_db.auth_id = ''
     person_db.user_key = None  # they were in the club once
@@ -372,7 +389,6 @@ def page(form=None, link=None):
     today=slam_store.today(),
     form=form,
     link=link,
-    send_to=send_to,
   )
 
 
@@ -500,7 +516,6 @@ def family_edit(person_id):
     title='Η οικογένεια',
     person=person,
     form=form,
-    invitation_url=invitation_url(person),
   )
 
 
@@ -542,11 +557,88 @@ def invitation_url(person):
   return flask.url_for('family_invitation', token=family.invitation(person.db), _external=True)
 
 
-def send_to(person):
-  """The chat with them, with their invitation written in it. Without a number
-  WhatsApp asks who it is for."""
-  text = '%s 💌 %s' % (person.nickname, invitation_url(person))
-  return '%s?text=%s' % (person.chat_url or 'https://wa.me/', quote(text))
+def ways(person, receivers):
+  """The addresses that take somebody's invitation to these, with its link written
+  in the message. The site sends no mail: that of the keeper opens, and on a
+  computer Gmail, for whoever has it (site/family-letter.ts). Without an address the
+  mail asks who it is for, and without a number WhatsApp does."""
+  link = invitation_url(person)
+  # In the language of whoever reads it, and not in that of the keeper.
+  account = receivers[0].user_db
+  with i18n.speaking(account.lang if account else i18n.DEFAULT):
+    subject = quote('%s 💌' % _('{name}, έχεις πρόσκληση', name=person.called))
+    # One paragraph: some phones make a mess of the lines of a mail.
+    body = quote('%s %s' % (_('Είναι μόνο για σένα. Πάτα για να την ανοίξεις.'), link))
+  to = ','.join(quote(one.email, safe='@') for one in receivers if one.email)
+  mine = auth.current_user_db().email or ''
+  gmail = 'https://mail.google.com/mail/u/%s/?tf=cm&to=%s&su=%s&body=%s'
+  chat = next((one.chat_url for one in receivers if one.chat_url), 'https://wa.me/')
+  return {
+    'mail': 'mailto:%s?subject=%s&body=%s' % (to, subject, body),
+    'gmail': gmail % (quote(mine, safe='@'), to, subject, body)
+    if mine.endswith('@gmail.com')
+    else '',
+    'chat': '%s?text=%s' % (chat, quote('%s 💌 %s' % (person.nickname, link))),
+  }
+
+
+def letter_of(person, people):
+  """What the letter in somebody's envelope is made of (macro/family.html)."""
+  life = family.lives([person], person, datetime.utcnow()).get(person.id)
+  toy = life and life.toy
+  return {
+    'person': person,
+    'keeper': family.keeper(people),
+    'toy': toy,
+    'look': toy.look if toy else family_clock.LOOKS[person.relation.row],
+    'in_a_row': summits.in_a_row,
+  }
+
+
+@ndb.transactional()
+def keep_letter(person_db, line, sent):
+  """What is written is kept while they write, so two of these can meet."""
+  person_db = person_db.key.get(use_cache=False)
+  person_db.line = line
+  if sent:
+    person_db.sent = datetime.utcnow()
+  person_db.put()
+
+
+@app.route('/family/<int:person_id>/letter/', methods=['GET', 'POST'])
+@keeper_only
+def family_letter(person_id):
+  """Somebody's letter as they will read it, with room for the line of the keeper,
+  who sends it from here and goes on to the next one."""
+  people, today = family.everyone(), slam_store.today()
+  person = get_person(people, person_id)
+  if flask.request.method == 'POST':
+    form = LetterForm()
+    if not form.validate_on_submit():
+      flask.abort(400)
+    keep_letter(person.db, form.line.data, form.sent.data)
+    return '', 204
+  letters = family.letters(people, today)
+  if not any(one.id == person.id for one in letters):
+    return back()
+  # The next one to send, after the last again from the top. The small ones wait.
+  at = next(n for n, one in enumerate(letters) if one.id == person.id)
+  left = [one for one in letters[at + 1 :] + letters[:at] if not one.db.sent]
+  small = {one.id for one in letters if family.younger(one, family_clock.GROWN, today)}
+  receivers = family.goes_to(person, people, today)
+  return private(
+    'family_letter.html',
+    'letter-page',
+    title='Πρόσκληση',
+    letters=letters,
+    small=small,
+    next_one=min(left, key=lambda one: one.id in small, default=None),
+    receivers=receivers,
+    ways=ways(person, receivers),
+    invitation_url=invitation_url(person),
+    form=LetterForm(obj=person.db),
+    **letter_of(person, people),
+  )
 
 
 def invited(token):
@@ -579,8 +671,6 @@ def family_invitation(token):
     return back()
   else:
     opens = None  # a grown-up may open theirs where a child is signed in
-  life = family.lives([person], person, datetime.utcnow()).get(person.id)
-  toy = life and life.toy
   service = 'google' if config.CONFIG_DB.has_google else 'gae'
   return private(
     'family_invitation.html',
@@ -589,14 +679,10 @@ def family_invitation(token):
     share_title=_('{name}, έχεις πρόσκληση', name=person.called),
     description=_('Είναι μόνο για σένα. Πάτα για να την ανοίξεις.'),
     og_image=flask.url_for('family_invitation_card', token=token),
-    person=person,
-    keeper=family.keeper(people),
-    toy=toy,
     helped=family.younger(person, family.ALONE, today),
-    look=toy.look if toy else family_clock.LOOKS[person.relation.row],
-    in_a_row=summits.in_a_row,
     opens=opens,
     signin_url=flask.url_for('signin_%s' % service, next=flask.request.path, remember='true'),
+    **letter_of(person, people),
   )
 
 

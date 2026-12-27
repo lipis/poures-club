@@ -10,10 +10,11 @@ They come in with Google like everyone, and land here (arrive()). A member of
 the club can be in it as well: their account is linked and stays as it is.
 
 Nobody hears about it from the site. The keeper sends each of them an invitation
-of their own, by hand: an envelope with their name (invitation()). Whoever signs
-in from it first is them from then on, so nobody's email has to be known, and
-after them it lets in nobody else. The first time in they get a tour of the house
-(family_tour.py).
+of their own, by hand: an envelope with their name (invitation()), and in it a
+letter with a line that the keeper has written for them. The small ones get theirs
+last (letters()). Whoever signs in from it first is them from then on, so nobody's
+email has to be known, and after them it lets in nobody else. The first time in
+they get a tour of the house (family_tour.py).
 
 The page is a house to go down through the years: everyone is at the one they
 were born in, each generation on its own floor. What everyone is to everyone
@@ -75,6 +76,7 @@ class Person:
     self.username = shown.username
     self.birthday = shown.birthday or db.birthday
     self.birth_time = shown.birth_time or db.birth_time
+    self.email = db.email or shown.email or ''
     phone = shown.phone or db.phone
     self.chat_url = util.whatsapp_url(phone)  # '' without a number
     self.call_url = util.whatsapp_call_url(phone)
@@ -237,6 +239,27 @@ def invited(person_dbs, token):
 def unopened(person_db):
   """Whether an invitation still waits for somebody to be its own."""
   return not person_db.auth_id and not person_db.user_key
+
+
+def letters(people, today):
+  """Whoever hasn't come in yet, as the keeper goes through them to write to each:
+  the oldest first, and after all the grown-ups the small ones (Lipis, 2026-12-27).
+  By then their parents are in, and open it with them."""
+  waiting = [
+    person
+    for row in generations(people)
+    for person in row
+    if not person.is_keeper and not person.db.came
+  ]
+  return sorted(waiting, key=lambda person: younger(person, family_clock.GROWN, today))
+
+
+def goes_to(person, people, today):
+  """Who gets somebody's letter: they do, and the parents of a small one without an
+  address of their own."""
+  if person.email or not younger(person, family_clock.GROWN, today):
+    return [person]
+  return kin.parents_of(person, people) or [person]
 
 
 ###############################################################################

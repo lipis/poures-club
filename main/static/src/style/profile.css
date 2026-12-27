@@ -1023,7 +1023,7 @@
   margin-bottom: 8px;
 }
 
-/* "Saved" after a tap (site/profile.ts), above the phone's tab bar. */
+/* "Saved" of a form that saves itself (common/saved.ts), above the phone's tab bar. */
 .auto-saved {
   position: fixed;
   z-index: 1100;

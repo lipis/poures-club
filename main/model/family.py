@@ -15,7 +15,8 @@ class FamilyPerson(model.Base):
   # it isn't only the keeper, and of a sibling's husband or wife that sibling.
   parent = ndb.IntegerProperty()
   spouse = ndb.IntegerProperty()
-  email = ndb.StringProperty(default='')  # the Google account they come in with
+  # Where their invitation goes, and then the Google account they come in with.
+  email = ndb.StringProperty(default='')
   birthday = ndb.DateProperty()
   # In Greek time. Only for the clocks; without it they count from noon.
   birth_time = ndb.TimeProperty(indexed=False)
@@ -29,6 +30,8 @@ class FamilyPerson(model.Base):
   came = ndb.DateTimeProperty()  # the first time
   # Goes up when the invitation they were sent shouldn't open any more.
   invitation = ndb.IntegerProperty(default=0, indexed=False)
+  line = ndb.StringProperty(default='', indexed=False)  # in it, from the keeper
+  sent = ndb.DateTimeProperty(indexed=False)  # the last time it was
   # Taken out. Kept only so that it can be undone, until the next one.
   gone = ndb.BooleanProperty(default=False)
 

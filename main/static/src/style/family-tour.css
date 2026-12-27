@@ -167,10 +167,7 @@
     border-radius: 38%;
     background: color-mix(in srgb, var(--oc-white) 80%, transparent);
     aspect-ratio: 1;
-    animation: front-smoke 3.4s ease-out infinite;
-  }
-  &::after {
-    animation-delay: 1.7s;
+    opacity: 0;
   }
 }
 @keyframes front-smoke {
@@ -290,6 +287,15 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .front-chimney {
+    &::before,
+    &::after {
+      animation: front-smoke 3.4s ease-out infinite;
+    }
+    &::after {
+      animation-delay: 1.7s;
+    }
+  }
   .front-door > i {
     animation: front-opens 1.1s 0.7s cubic-bezier(0.4, 0, 0.3, 1.2) backwards;
   }

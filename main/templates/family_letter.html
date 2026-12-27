@@ -1,0 +1,57 @@
+# extends 'base.html'
+# import 'macro/family.html' as fam with context
+
+## The desk of the keeper (control/family.py): somebody's letter as they will read
+## it, with room for a line, and the two ways it goes. The line is kept as it is
+## written (site/family-letter.ts). On top is whoever hasn't come in yet, to go
+## through one after the other, the small ones last: a pen on those with a line in
+## their letter, a tick on those who have been sent theirs.
+
+# block content
+  <div class="family-room family-desk" data-look="{{look}}">
+    <header>
+      <a class="room-back" href="{{url_for('family')}}"><span class="bi bi-arrow-left" aria-hidden="true"></span> {{_('Η οικογένεια')}}</a>
+      <a class="family-edit desk-look" href="{{invitation_url}}" title="{{_('Δες πώς ανοίγει')}}" aria-label="{{_('Δες πώς ανοίγει')}}"><span class="bi bi-eye"></span></a>
+      <a class="family-edit" href="{{url_for('family_edit', person_id=person.id)}}" title="{{_('Διόρθωση')}}" aria-label="{{_('Διόρθωση')}}: {{person.nickname}}"><span class="bi bi-pencil"></span></a>
+    </header>
+    # if letters|length > 1
+      <nav class="desk-faces" aria-label="{{_('Προσκλήσεις')}}">
+        # for one in letters
+          <a class="{{'is-small' if one.id in small}}" href="{{url_for('family_letter', person_id=one.id)}}" title="{{one.nickname}}" aria-label="{{one.nickname}}{{': ' ~ _('Στάλθηκε') if one.db.sent}}" {{'aria-current="page"'|safe if one.id == person.id}}>
+            {{fam.face(one)}}
+            # if one.db.sent
+              <span class="bi bi-check-lg" aria-hidden="true"></span>
+            # elif one.db.line
+              <span class="bi bi-pen-fill" aria-hidden="true"></span>
+            # endif
+          </a>
+        # endfor
+      </nav>
+    # endif
+    <form method="POST" action="{{url_for('family_letter', person_id=person.id)}}" data-letter data-saved="{{_('Αποθηκεύτηκε.')}}" data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}">
+      {{form.csrf_token}}
+      # set line
+        <textarea class="post-line" name="line" rows="1" maxlength="140" autocomplete="off" enterkeyhint="done" aria-label="{{_('Η γραμμή σου')}}" placeholder="✍️ {{_('Γράψε μια γραμμή')}}">{{form.line.data}}</textarea>
+      # endset
+      # call fam.letter(person, toy, line)
+        # if person.db.sent
+          <div class="desk-mark">{{_('Στάλθηκε')}} <b>{{panta_rhei.to_local(person.db.sent).date()|date_text('tiny')}}</b></div>
+        # endif
+      # endcall
+      <div class="desk-send">
+        ## Whose hands it goes to, when that isn't what the letter says.
+        # set mails = receivers|map(attribute='email')|select|join(', ')
+        # if mails or receivers[0].id != person.id
+          <p>📬 {{mails or receivers|map(attribute='nickname')|join(', ')}}</p>
+        # endif
+        <a class="btn btn-lg btn-primary" href="{{ways.mail}}" data-gmail="{{ways.gmail}}" data-letter-send><span class="bi bi-envelope-fill" aria-hidden="true"></span> Email</a>
+        <a class="btn btn-lg desk-chat" href="{{ways.chat}}" target="_blank" rel="noopener" data-letter-send><span class="bi bi-whatsapp" aria-hidden="true"></span> WhatsApp</a>
+      </div>
+    </form>
+    # if next_one
+      <a class="desk-next {{'is-now' if person.db.sent}}" href="{{url_for('family_letter', person_id=next_one.id)}}">{{_('Επόμενο')}}: {{fam.face(next_one)}} {{next_one.nickname}} <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
+    # elif person.db.sent
+      <a class="desk-next is-now" href="{{url_for('family')}}">🎉 {{_('Έφυγαν όλες!')}}</a>
+    # endif
+  </div>
+# endblock

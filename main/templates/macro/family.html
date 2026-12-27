@@ -188,6 +188,31 @@
 # endmacro
 
 
+## The letter in somebody's envelope (family-post.css), up to the signature. line:
+## what the keeper has written in it, words of it, or where it is written
+## (family_letter.html). The rest is the caller's.
+# macro letter(person, toy, line, words=0)
+  <section class="post-letter">
+    <h1>{{_('{name}, το σπίτι μας είναι έτοιμο', name=person.called)}}</h1>
+    # if toy
+      ## Theirs already: it plays (site/family-toys.ts).
+      <div class="post-toy" data-look="{{toy.look}}">
+        <div class="family-road" data-song="{{toy.look}}" style="--share: 0">
+          <button type="button" class="road-toy" aria-label="{{_('Παίξε')}}"><span>{{toy.figure}}</span></button>
+          <span class="road-goal" aria-hidden="true">🏡</span>
+        </div>
+      </div>
+    # else
+      {{front([])}}
+    # endif
+    <p>{{_('Είναι όλοι μέσα και λείπεις μόνο εσύ!') if toy else _('Έχει όλη την οικογένεια, τα γενέθλια και τις φωτογραφίες μας. Το βλέπουμε μόνο εμείς.')}}</p>
+    {{line}}
+    <p class="post-sign" style="--n: {{words}}"><span>{{keeper.nickname}}</span> {{face(keeper)}}</p>
+    {{caller()}}
+  </section>
+# endmacro
+
+
 ## The house from the street (family-tour.css): these at its windows and somebody at
 ## the door. lit: how many windows have a light on when there is nobody to show.
 # macro front(people, door=None, lit=6, extra='')
