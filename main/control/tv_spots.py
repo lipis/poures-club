@@ -493,8 +493,10 @@ def debt(viewer):
     owes, days = viewer.is_me(bets.loser(shown)), bets.owed_days(shown)
     if not owes:
       why = _('Το βλέπεις γιατί κέρδισες, και ακόμα δεν έφαγες.')
-    elif days:
+    elif days > 1:
       why = _('Το βλέπεις γιατί το χρωστάς εδώ και {n} μέρες.', n=days)
+    elif days:
+      why = _('Το βλέπεις γιατί το χρωστάς. Από χθες.')
     else:
       why = _('Το βλέπεις γιατί το χρωστάς. Από σήμερα.')
     loser_db, winner_db = bets.loser(shown), bets.winner(shown)

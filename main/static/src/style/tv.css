@@ -137,18 +137,20 @@
       aspect-ratio: 10 / 9;
     }
   }
+  /* High enough for the longest reason, so that nothing moves when the ad changes. */
   > .tv-under {
-    padding: 10px 14px;
+    min-height: 60px;
+    padding: 8px 14px;
   }
   @media (--phone) {
     margin-inline: calc(50% - 50vw);
     border-radius: 0;
     > .tv-under {
-      min-height: 60px;
+      min-height: 72px;
       font-size: 14px;
     }
   }
-  @media (max-width: 359px) {
+  @media (max-width: 399px) {
     > .tv-under .tv-skip span:not(.bi) {
       display: none;
     }
@@ -407,7 +409,7 @@
   .tv-under {
     align-items: flex-start;
     gap: 8px;
-    min-height: 44px;
+    min-height: 56px;
     padding: 7px 3px 1px 5px;
     font-size: 12.5px;
     line-height: 1.28;
@@ -458,7 +460,7 @@
     flex-direction: column;
     align-items: flex-start;
     padding: 0;
-    font-size: 13.5px;
+    font-size: 13px;
   }
   .tv-why {
     flex: none;
@@ -471,6 +473,15 @@
   }
   &:not(.is-on) .tv-under {
     visibility: hidden;
+  }
+  @media (--phone) {
+    min-height: 130px;
+  }
+  @media (max-width: 374px) {
+    .tv-under {
+      font-size: 12px;
+      line-height: 1.25;
+    }
   }
 }
 @media (--tablet-up) and (--tablet-down) {
