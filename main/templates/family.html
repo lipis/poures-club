@@ -2,53 +2,108 @@
 # import 'macro/family.html' as fam with context
 # import 'macro/forms.html' as forms with context
 
-## The family (family.py): a row for each generation. Only its keeper sees the
-## forms, who hasn't come in yet and the way to change somebody.
+## The family (family.py): a house with a floor for each generation, what is
+## coming to them (family_clock.py), and the years behind. Only its keeper sees
+## the forms, who hasn't come in yet and the way to change somebody.
+
+## Somebody's card. The whole of it leads to their life, if the birthday is known.
+# macro who(person)
+  # set away = person.days_to_birthday(today)
+  {{fam.face(person)}}
+  # if person.id in lives
+    <a class="family-name" href="{{url_for('family_life', username=person.username)}}">{{person.nickname}}</a>
+  # else
+    <b class="family-name">{{person.nickname}}</b>
+  # endif
+  <small class="family-username">@{{person.username}}</small>
+  {{fam.relation(person, seen[person.id])}}
+  # if away == 0
+    <small class="family-birthday"><span>🎂 {{_('Σήμερα')}}</span> <span>{{_('Χρόνια πολλά!')}}</span></small>
+  # elif away is not none
+    <small class="family-birthday"><span>🎂 {{person.birthday|date_text('day')}}</span> <span>{{fam.away(away)}}</span></small>
+  # endif
+  # if me.is_keeper and not person.is_keeper
+    ## Nobody expects the small ones to come in.
+    # if not person.user_db and not person.db.came and (person.db.email or not (lives[person.id] and lives[person.id].toy))
+      <small class="family-waiting">{{_('Δεν έχει μπει ακόμα') if person.db.email else _('Χωρίς email, δεν μπαίνει')}}</small>
+    # endif
+    <a class="family-edit" href="{{url_for('family_edit', person_id=person.id)}}" title="{{_('Διόρθωση')}}" aria-label="{{_('Διόρθωση')}}: {{person.nickname}}"><span class="bi bi-pencil"></span></a>
+  # endif
+# endmacro
+
 # block content
   <header class="family-hero">
     <div class="hero-art" aria-hidden="true">🏡</div>
     <h1>{{_('Η οικογένεια')}}</h1>
     <p><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Μόνο όσοι είναι εδώ βλέπουν αυτή τη σελίδα.')}}</p>
+    ## The very next one. On a phone the rest is far down, under the house.
+    # if timeline
+      # set mark, people = timeline[0][1][0]
+      <a class="family-next" href="#ahead" hx-boost="false">
+        <b>{{people|map(attribute='nickname')|join(', ')}}</b> {{mark.icon}} {{mark.title}} <b>{{fam.away((mark.day - today).days)}}&nbsp;<span class="bi bi-arrow-down" aria-hidden="true"></span></b>
+      </a>
+    # endif
   </header>
 
-  <div class="{{'page-aside' if me.is_keeper}}">
-    <div class="page-main family-tree">
-      # for row in rows
-        <ul class="family-row">
-          # for group in row
-            <li class="family-group {{'is-pair' if group|length > 1}}">
-              # for person in group
-                # set away = person.days_to_birthday(today)
-                <div class="family-card {{'is-keeper' if person.is_keeper}} {{'is-today' if away == 0}}">
-                  {{fam.face(person)}}
-                  <b>{{person.nickname}}</b>
-                  <small class="family-username">@{{person.username}}</small>
-                  # if person.id == me.id
-                    <span class="family-relation family-you">{{_('Εσύ')}}</span>
-                  # elif seen[person.id]
-                    <span class="family-relation">{{_(seen[person.id])}}</span>
-                  # else
-                    ## Not certain from their side: what they are to the keeper.
-                    <span class="family-relation">{{keeper.nickname}}: {{_(person.relation.name)}}</span>
-                  # endif
-                  # if away == 0
-                    <small class="family-birthday">🎂 {{_('Σήμερα')}}<br>{{_('Χρόνια πολλά!')}}</small>
-                  # elif away is not none
-                    <small class="family-birthday">🎂 {{person.birthday|date_text('day')}}<br>{{_('Αύριο') if away == 1 else _('{n} μέρες', n=away)}}</small>
-                  # endif
-                  # if me.is_keeper and not person.is_keeper
-                    # if not person.user_db and not person.db.came
-                      <small class="family-waiting">{{_('Δεν έχει μπει ακόμα') if person.db.email else _('Χωρίς email, δεν μπαίνει')}}</small>
-                    # endif
-                    <a class="family-edit" href="{{url_for('family_edit', person_id=person.id)}}" title="{{_('Διόρθωση')}}" aria-label="{{_('Διόρθωση')}}: {{person.nickname}}"><span class="bi bi-pencil"></span></a>
-                  # endif
-                </div>
+  <div class="{{'page-aside' if me.is_keeper or timeline}} family-home">
+    <div class="page-main family-house">
+      # for floor in floors
+        <div class="family-floor" data-look="{{floor.look}}">
+          # if floor.groups
+            <ul class="family-row">
+              # for group in floor.groups
+                <li class="family-group {{'is-pair' if group|length > 1}}">
+                  # for person in group
+                    <div class="family-card {{'is-today' if person.days_to_birthday(today) == 0}}">{{who(person)}}</div>
+                  # endfor
+                </li>
               # endfor
-            </li>
-          # endfor
-        </ul>
+            </ul>
+          # endif
+          # if floor.clock
+            {{fam.clock(floor.clock, named=true)}}
+          # endif
+          # if floor.small
+            <ul class="family-toys">
+              # for one in floor.small
+                <li class="family-card family-toy" data-look="{{one.toy.look}}">
+                  {{who(one.person)}}
+                  {{fam.clock(one.clock)}}
+                  {{fam.road(one.toy, one.clock)}}
+                </li>
+              # endfor
+            </ul>
+          # endif
+        </div>
       # endfor
     </div>
+
+    # if timeline
+      <section class="family-ahead" id="ahead">
+        <h2>{{_('Έρχονται')}}</h2>
+        # for year, marks in timeline
+          <div class="family-year">
+            <h3>{{year}}</h3>
+            <ol>
+              # for mark, people in marks
+                # set toy = lives[people[0].id].toy
+                # set days = (mark.day - today).days
+                <li {% if toy %}data-look="{{toy.look}}"{% endif %}>
+                  <a class="family-mark {{'is-big' if mark.is_big}} {{'is-today' if days == 0}}" href="{{url_for('family_life', username=people[0].username)}}">
+                    {% for person in people %}{{fam.face(person)}}{% endfor %}
+                    <span class="mark-what">
+                      <b>{{people|map(attribute='nickname')|join(', ')}}{{' ' ~ toy.figure if toy}}</b>
+                      <span class="mark-title">{{mark.icon}} {{mark.title}}</span>
+                    </span>
+                    <small><b>{{fam.away(days)}}</b> {{mark.day|date_text('tiny')}}</small>
+                  </a>
+                </li>
+              # endfor
+            </ol>
+          </div>
+        # endfor
+      </section>
+    # endif
 
     # if me.is_keeper
       <section class="account-panel family-form">
@@ -76,7 +131,7 @@
     <section class="family-photos summits" id="photos">
       <div class="family-photos-head">
         <h2>{{_('Τα χρόνια μας')}}</h2>
-        # if years|sum(start=[], attribute=1)|length > 1
+        # if years|sum(start=[], attribute='photos')|length > 1
           <button type="button" class="btn btn-default" data-summit-play><span class="bi bi-play-fill"></span> {{_('Παίξε την ταινία')}}</button>
         # endif
         # if me.is_keeper
@@ -93,7 +148,7 @@
       # if years
         # if years|length > 2
           <nav class="family-years" aria-label="{{_('Τα χρόνια μας')}}">
-            # for year, photos in years
+            # for year, photos, born in years
               <a href="#y{{year or 0}}" hx-boost="false">{{year or '?'}}</a>
             # endfor
           </nav>
@@ -103,9 +158,17 @@
             {{tap.csrf_token}}
             <label class="family-fix"><input type="checkbox" autocomplete="off"> {{_('Διόρθωσε χρονιές')}}</label>
           # endif
-          # for year, photos in years
+          # for year, photos, born in years
             <div class="family-year {{'is-unknown' if not year}}" id="y{{year or 0}}">
               <h3>{{year or _('Ποια χρονιά;')}}</h3>
+              # for person in born
+                <a class="family-born" href="{{url_for('family_life', username=person.username)}}">
+                  <span aria-hidden="true">👶</span>
+                  {{fam.face(person)}}
+                  <span><b>{{person.nickname}}</b> <small>{{person.birthday|date_text('day')}}</small></span>
+                </a>
+              # endfor
+              # if photos
               <div class="summit-photos">
                 # for db in photos
                   # set when = (year if db.year_only else db.taken|date_text) if year else ''
@@ -119,6 +182,7 @@
                   </div>
                 # endfor
               </div>
+              # endif
             </div>
           # endfor
           # if me.is_keeper

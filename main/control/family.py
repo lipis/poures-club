@@ -12,9 +12,11 @@ import wtforms
 
 import auth
 import family
+import family_clock
 import kin
 from i18n import gettext as _
 import model
+import panta_rhei
 import photo
 import slam_store
 import summits
@@ -188,6 +190,15 @@ class PersonForm(RelationForm):
       raise wtforms.validators.ValidationError('Αυτή η ημερομηνία δεν γίνεται.')
 
 
+class EditForm(PersonForm):
+  # Only the clock of their life asks for it, so not while adding somebody.
+  birth_time = wtforms.TimeField(
+    'Ώρα γέννησης',
+    [wtforms.validators.Optional()],
+    description='Αλλιώς μετράμε από το μεσημέρι.',
+  )
+
+
 class TapForm(flask_wtf.FlaskForm):
   """Only for the CSRF token. It outlasts a page left open for days."""
 
@@ -200,6 +211,8 @@ def fill(person_db, form):
   person_db.nickname = form.nickname.data
   person_db.username = family.username_of(form.nickname.data)
   person_db.birthday = form.birthday.data
+  if 'birth_time' in form:
+    person_db.birth_time = form.birth_time.data
   if (form.email.data or '') != person_db.email:
     # Another account from now on: the old one is out at once.
     person_db.email = form.email.data or ''
@@ -233,6 +246,15 @@ def back():
 ###############################################################################
 # The page
 ###############################################################################
+def private(template, **values):
+  """A page that nothing on the way keeps a copy of."""
+  response = flask.make_response(
+    flask.render_template(template, html_class='family-page', panta_rhei=panta_rhei, **values)
+  )
+  response.headers['Cache-Control'] = 'private, no-store'
+  return response
+
+
 def page(form=None, link=None):
   people = family.everyone()
   me = family_person()
@@ -244,33 +266,59 @@ def page(form=None, link=None):
     link.user_id.choices = [('', '–')] + [
       (str(db.key.id()), db.nickname or db.name) for db in outsiders(people)
     ]
-  response = flask.make_response(
-    flask.render_template(
-      'family.html',
-      html_class='family-page',
-      title='Η οικογένεια',
-      rows=family.generations(people),
-      seen={person.id: kin.seen_by(me, person, people) for person in people},
-      keeper=next(person for person in people if person.is_keeper),
-      years=family.years(model.FamilyPhoto.query().fetch(), datetime.utcnow()),
-      faces=[person for person in people if person.picture],
-      in_a_row=summits.in_a_row,
-      tap=TapForm(),
-      me=me,
-      today=slam_store.today(),
-      form=form,
-      link=link,
-      address=flask.request.host + flask.url_for('family'),
-    )
+  now = datetime.utcnow()
+  lives = family.lives(people, me, now)
+  return private(
+    'family.html',
+    title='Η οικογένεια',
+    floors=family_clock.floors(family.generations(people), lives),
+    timeline=family_clock.timeline(people, lives),
+    lives=lives,
+    seen={person.id: kin.seen_by(me, person, people) for person in people},
+    keeper=next(person for person in people if person.is_keeper),
+    years=family.years(model.FamilyPhoto.query().fetch(), people, now),
+    faces=[person for person in people if person.picture],
+    in_a_row=summits.in_a_row,
+    tap=TapForm(),
+    me=me,
+    today=slam_store.today(),
+    form=form,
+    link=link,
+    address=flask.request.host + flask.url_for('family'),
   )
-  response.headers['Cache-Control'] = 'private, no-store'
-  return response
 
 
 @app.route('/family/', endpoint='family')
 @family_only
 def family_view():
   return page()
+
+
+@app.route('/family/@<username>/')
+@family_only
+def family_life(username):
+  """Somebody's whole life running, and what it has come to and is coming to."""
+  now = datetime.utcnow()
+  me = family_person()
+  people = family.everyone()
+  person = next((one for one in people if one.username == username), None)
+  life = person and family.lives([person], me, now).get(person.id)
+  if not life:
+    flask.abort(404)
+  return private(
+    'family_life.html',
+    title=person.nickname,
+    person=person,
+    me=me,
+    seen=kin.seen_by(me, person, people),
+    keeper=next(one for one in people if one.is_keeper),
+    life=life,
+    look=life.toy.look if life.toy else family_clock.LOOKS[person.relation.row],
+    clock=family_clock.clock([person], {person.id: life}),
+    rows=panta_rhei.reading(life.start, now),
+    coming=family_clock.picked(life.coming()),
+    passed=family_clock.picked(life.passed()),
+  )
 
 
 @app.route('/family/', methods=['POST'], endpoint='family_add')
@@ -325,7 +373,7 @@ def family_edit(person_id):
   people = family.everyone()
   person = get_person(people, person_id)
   # The rest of a member is theirs, on their own profile.
-  form = (RelationForm if person.user_db else PersonForm)(people, person)
+  form = (RelationForm if person.user_db else EditForm)(people, person)
   if form.validate_on_submit():
     family.settle(people)
     if person.user_db:
@@ -335,17 +383,7 @@ def family_edit(person_id):
     person.db.put()
     flask.flash(_('Αποθηκεύτηκε: {name}.', name=person.nickname), category='success')
     return back()
-  response = flask.make_response(
-    flask.render_template(
-      'family_edit.html',
-      html_class='family-page',
-      title='Η οικογένεια',
-      person=person,
-      form=form,
-    )
-  )
-  response.headers['Cache-Control'] = 'private, no-store'
-  return response
+  return private('family_edit.html', title='Η οικογένεια', person=person, form=form)
 
 
 @app.route('/family/<int:person_id>/remove/', methods=['POST'])

@@ -17,6 +17,8 @@ class FamilyPerson(model.Base):
   spouse = ndb.IntegerProperty()
   email = ndb.StringProperty(default='')  # the Google account they come in with
   birthday = ndb.DateProperty()
+  # In Greek time. Only for the clocks; without it they count from noon.
+  birth_time = ndb.TimeProperty(indexed=False)
   # Those who are members of the club too: the rest comes from there.
   user_key = ndb.KeyProperty(kind=model.User)
   # From Google, on every sign-in ('google_123').

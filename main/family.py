@@ -9,26 +9,32 @@ They come in with Google like everyone, and land here (arrive()). A member of
 the club can be in it as well: their account is linked and stays as it is.
 
 What everyone is to everyone else is worked out in kin.py, and everyone sees the
-family from their own side. Under it are its photos in one stream, year by year.
-For now only the keeper adds them.
+family from their own side. What is coming to each of them is in family_clock.py.
+Under it are the years behind, with whoever was born in each and the photos in
+one stream. For now only the keeper adds them.
 
 The pages are in control/family.py.
 """
 
+from collections import namedtuple
 from datetime import datetime
 from datetime import timedelta
 
 from google.appengine.ext import ndb
 
+import family_clock
 import kin
 import model
 import my_runs
+import panta_rhei
 import util
 
 # Whose family it is. Until the first person is added it goes by the username;
 # from then on by the account, so taking over the username opens nothing.
 OWNER = my_runs.OWNER
 KEEPER = 'keeper'
+
+Year = namedtuple('Year', 'year photos born')
 
 
 class Person:
@@ -47,6 +53,7 @@ class Person:
     self.nickname = shown.nickname
     self.username = shown.username
     self.birthday = shown.birthday
+    self.birth_time = shown.birth_time
 
   @property
   def picture(self):
@@ -118,17 +125,35 @@ def settle(people):
       person.db.put()
 
 
-def years(photo_dbs, now):
-  """[(year, photos)], the latest first; those nobody knows the year of are
-  last, under None. A camera with its clock in the future doesn't know."""
+def lives(people, me, now):
+  """{id: their family_clock.Life}, of those whose birthday is known. The hour a
+  member was born is only for those who can see it on their Panta Rhei."""
   found = {}
+  for person in people:
+    if person.birthday:
+      hidden = person.user_db and not panta_rhei.can_visit(me.user_db, person.user_db)
+      hour = None if hidden else person.birth_time
+      found[person.id] = family_clock.Life(person.birthday, hour, now)
+  return found
+
+
+def years(photo_dbs, people, now):
+  """The years behind, the latest first, each with its photos and whoever was
+  born in it. The photos nobody knows the year of are last, under None. A camera
+  with its clock in the future doesn't know."""
+  photos, born = {}, {}
   for db in photo_dbs:
     known = db.taken and db.taken <= now + timedelta(days=1)
-    found.setdefault(db.taken.year if known else None, []).append(db)
-  for dbs in found.values():
+    photos.setdefault(db.taken.year if known else None, []).append(db)
+  for dbs in photos.values():
     # Of one with only its year nobody knows the day: after the rest of it.
     dbs.sort(key=lambda db: (not db.year_only, db.taken or db.created), reverse=True)
-  return sorted(found.items(), key=lambda row: row[0] or 0, reverse=True)
+  for person in sorted((p for p in people if p.birthday), key=lambda p: p.birthday, reverse=True):
+    born.setdefault(person.birthday.year, []).append(person)
+  return [
+    Year(year, photos.get(year, []), born.get(year, []))
+    for year in sorted(photos.keys() | born.keys(), key=lambda year: year or 0, reverse=True)
+  ]
 
 
 def taken(people, username, but=None):
