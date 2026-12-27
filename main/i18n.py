@@ -3875,6 +3875,8 @@ EN = {
   'Δημόσια: την έχει στο προφίλ {name}, και τη βρίσκουν όλοι.': 'Public: {name} has it on their profile, and everyone finds it.',
   'Ιδιωτική: τη βλέπεις εσύ, {name} και όποιος πάρει σύνδεσμο από εσένα.': 'Private: only you, {name} and whoever gets a link from you see it.',
   'Με αγάπη, από τους μεγαλύτερους fans': 'With love, from the biggest fans',
+  'Όποιος σκανάρει, μπαίνει.': 'Whoever scans it gets in.',
+  'Επιβάτης': 'Passenger',
   'Σελίδες της παρέας': 'Pages of the crew',
   'Βρήκες {n} από τις {total}. Τρία γρήγορα πατήματα σε μια φωτογραφία, και ίσως ανοίξει κάτι.': 'You found {n} of {total}. Three quick taps on a photo, and something may open.',
   'Το Poures Club, μια παρέα που παίζει μαζί: τένις, πόκερ, σκάκι και ό,τι άλλο βρεθεί.': 'Poures Club, a crew that plays together: tennis, poker, chess and whatever else comes up.',

@@ -154,6 +154,7 @@
 # endmacro
 
 # import 'macro/secret.html' as secret with context
+# import 'macro/qr_card.html' as qr with context
 
 # block content
   {{secret.bar(rider.name.split()|first)}}
@@ -310,4 +311,6 @@
     # endif
     </div>
   </div>
+  ## Its QR code, for whoever it is about.
+  {{qr.card('rafters', rider.nickname, [('', '%d × 42.195' % page.lanes|length)] if page)}}
 # endblock

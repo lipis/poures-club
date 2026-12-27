@@ -33,36 +33,37 @@
 # endmacro
 
 ## An axe of the mountains in the shape of a tennis racket: the eye of the steel is the
-## head of a racket with its strings, and a branch with two arms holds it.
-# macro axe()
-  <svg viewBox="0 0 400 730">
+## head of a racket with its strings, and a branch with two arms holds it. id: another one
+## for a second axe on the same page.
+# macro axe(id='champ')
+  <svg class="axe" viewBox="0 0 400 730">
     <defs>
-      <path id="champ-ring" d="M236 34c74 0 112 64 112 142 0 92-52 154-112 154S124 268 124 176 162 34 236 34z"/>
-      <path id="champ-steel" d="M168 300C142 273 124 229 124 176 124 128 139 85 167 59 150 74 98 68 44 22 6 104-12 252 22 378 52 324 96 302 168 300z"/>
-      <path id="champ-wood" d="M130 272q-5-15 9-19 12-3 16 9C168 300 192 350 224 392q12 14 24 0C280 350 304 300 317 262q4-12 16-9 14 4 9 19C326 330 296 392 261 442 258 500 250 552 250 606c0 36 4 68 16 100 4 11-3 20-16 17l-44-10c-10-2-16-9-11-21 13-24 17-50 14-86-4-50 0-106 2-164C176 392 146 330 130 272z"/>
-      <clipPath id="champ-strung"><use href="#champ-ring"/></clipPath>
-      <clipPath id="champ-forged"><use href="#champ-steel"/></clipPath>
-      <clipPath id="champ-carved"><use href="#champ-wood"/></clipPath>
+      <path id="{{id}}-ring" d="M236 34c74 0 112 64 112 142 0 92-52 154-112 154S124 268 124 176 162 34 236 34z"/>
+      <path id="{{id}}-steel" d="M168 300C142 273 124 229 124 176 124 128 139 85 167 59 150 74 98 68 44 22 6 104-12 252 22 378 52 324 96 302 168 300z"/>
+      <path id="{{id}}-wood" d="M130 272q-5-15 9-19 12-3 16 9C168 300 192 350 224 392q12 14 24 0C280 350 304 300 317 262q4-12 16-9 14 4 9 19C326 330 296 392 261 442 258 500 250 552 250 606c0 36 4 68 16 100 4 11-3 20-16 17l-44-10c-10-2-16-9-11-21 13-24 17-50 14-86-4-50 0-106 2-164C176 392 146 330 130 272z"/>
+      <clipPath id="{{id}}-strung"><use href="#{{id}}-ring"/></clipPath>
+      <clipPath id="{{id}}-forged"><use href="#{{id}}-steel"/></clipPath>
+      <clipPath id="{{id}}-carved"><use href="#{{id}}-wood"/></clipPath>
     </defs>
     <path class="is-steel" d="M339 112q17 3 31-8 14-7 16 10v124q-2 17-16 10-14-10-31-6z"/>
     <path class="is-face" d="M373 102.5q12-2 13 11.5v124q-1 14-13 11.5z"/>
-    <use class="is-steel" href="#champ-steel"/>
-    <g clip-path="url(#champ-forged)">
+    <use class="is-steel" href="#{{id}}-steel"/>
+    <g clip-path="url(#{{id}}-forged)">
       <path class="is-low" d="M172 40C92 104 82 246 160 320h80V40z"/>
       <path class="is-glint" d="M44 0h30L20 400H-40z"/>
       <path class="is-edge" d="M44 22C6 104-12 252 22 378l26-32C24 250 34 128 66 42z" data-champ-edge/>
       <path class="is-fir" d="M74 134l22 34h-11l17 28h-12l19 32H79v20H69v-20H39l19-32H46l17-28H52z"/>
     </g>
-    <g class="champ-strings" clip-path="url(#champ-strung)" data-champ-strings>
+    <g class="is-strings" clip-path="url(#{{id}}-strung)" data-champ-strings>
       <path d="{% for x in range(138, 338, 14) %}M{{x}} 32v300{% endfor %}"/>
       <path d="{% for y in range(48, 328, 15) %}M122 {{y}}h228{% endfor %}"/>
       <path class="is-one" d="M212 140l34-26h14v132h-26v-98l-22 16z"/>
     </g>
-    <use class="is-rim" href="#champ-ring"/>
-    <use class="is-ring" href="#champ-ring"/>
-    <use class="is-holes" href="#champ-ring"/>
-    <use class="is-wood" href="#champ-wood"/>
-    <g clip-path="url(#champ-carved)">
+    <use class="is-rim" href="#{{id}}-ring"/>
+    <use class="is-ring" href="#{{id}}-ring"/>
+    <use class="is-holes" href="#{{id}}-ring"/>
+    <use class="is-wood" href="#{{id}}-wood"/>
+    <g clip-path="url(#{{id}}-carved)">
       <path class="is-shade" d="M340 250C322 316 290 380 246 436c-4 70-16 124-11 176 4 48 11 78 17 118h60L350 250zM148 254C166 304 192 354 226 399 188 364 158 312 138 260z"/>
       <path class="is-grip" d="M190 516h90v128h-90z"/>
       <path class="is-tape" d="M190 505h90v14h-90z"/>

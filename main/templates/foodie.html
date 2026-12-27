@@ -1,5 +1,6 @@
 # extends 'base.html'
 # import 'macro/foodie.html' as art
+# import 'macro/qr_card.html' as qr with context
 # import 'macro/secret.html' as secret with context
 
 ## The hidden page of foodie.py: a table, from the order to the bill. All of it comes in a
@@ -320,4 +321,5 @@
       </details>
     # endif
   </div>
+  {{qr.card('foodie', foodie_db.nickname, [('', _('ανεπιφύλακτα'))])}}
 # endblock

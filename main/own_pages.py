@@ -12,8 +12,11 @@ A page whose member isn't in the code comes to the profile of whoever has it
 (secret_pages.member_of()). The one of a band has a small stage there in place of the bar
 (bit/band_stage.html).
 
-A new one needs its line here, and its name in control/hidden_page.py, for the list in
-the admin."""
+Each has a QR code on a card drawn for it, and only its member finds the button that opens
+it (macro/qr_card.html).
+
+A new one needs its line here, its name in control/hidden_page.py, for the list in the
+admin, and its card."""
 
 import bet
 import champ

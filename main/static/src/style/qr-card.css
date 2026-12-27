@@ -1,0 +1,446 @@
+/* The QR code of a page on a card made for that page (macro/qr_card.html): all of the
+   screen on a phone, a poster in the middle of a bigger one. --u is one of the 1080 x 1620
+   that every scene is drawn on, so that all of a card gets bigger and smaller together. */
+.qr-card {
+  /* What a look may change: the sky, the ink of the code, the tag and where the words go. */
+  --sky: var(--oc-gray-9);
+  --from: var(--oc-gray-9);
+  --to: var(--oc-black);
+  --eye: var(--from);
+  --words: var(--oc-white);
+  --tag: var(--oc-yellow-4);
+  --on-tag: var(--oc-gray-9);
+  --tag-at: 84;
+  --words-at: 194;
+  --link-at: 1424;
+  position: fixed;
+  inset: 0;
+  /* Not all of a phone on its side. */
+  width: min(100%, 75dvh);
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--sky);
+  color: var(--words);
+  text-align: center;
+  container-type: size;
+  user-select: none;
+  -webkit-user-select: none;
+  @media (--tablet-up) {
+    width: min(94vw, 62dvh);
+    height: min(141vw, 93dvh);
+    border-radius: 28px;
+    box-shadow: 0 30px 90px color-mix(in srgb, var(--oc-black) 55%, transparent);
+  }
+  &::backdrop {
+    background: color-mix(in srgb, var(--oc-black) 72%, transparent);
+  }
+}
+.qr-card-stage {
+  --u: min(calc(100cqw / 1080), calc(100cqh / 1620));
+  position: absolute;
+  top: calc(50% - 810 * var(--u));
+  left: calc(50% - 540 * var(--u));
+  width: calc(1080 * var(--u));
+  height: calc(1620 * var(--u));
+  > * {
+    position: absolute;
+  }
+}
+.qr-card-scene {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Longer than our rule for every picture. */
+  .qr-card & {
+    overflow: visible;
+  }
+}
+.qr-card-words {
+  top: calc(var(--words-at) * var(--u));
+  right: 0;
+  left: 0;
+  h2 {
+    margin: 0;
+    color: inherit;
+    /* As big as fits in one line. */
+    font-size: calc(min(140, 1560 / var(--letters)) * var(--u));
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: calc(158 * var(--u));
+    white-space: nowrap;
+  }
+}
+.qr-card-tags {
+  top: calc(var(--tag-at) * var(--u));
+  right: 0;
+  left: 0;
+  display: flex;
+  gap: calc(26 * var(--u));
+  justify-content: center;
+  margin: 0;
+  > span {
+    padding: calc(12 * var(--u)) calc(30 * var(--u));
+    border-radius: calc(22 * var(--u));
+    background: var(--tag);
+    color: var(--on-tag);
+    font-family: 'Manrope Variable', sans-serif;
+    font-size: calc(58 * var(--u));
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    white-space: nowrap;
+    transform: rotate(-3deg);
+  }
+}
+.qr-card-line {
+  margin: 0;
+  font-size: calc(44 * var(--u));
+  font-weight: 700;
+  line-height: 1.3;
+}
+.qr-card-code {
+  top: calc(560 * var(--u));
+  left: calc(170 * var(--u));
+  width: calc(740 * var(--u));
+  height: calc(740 * var(--u));
+  stop {
+    stop-color: var(--from);
+  }
+  stop + stop {
+    stop-color: var(--to);
+  }
+}
+.qr-card-potato {
+  top: calc(836 * var(--u));
+  left: calc(446 * var(--u));
+  width: calc(188 * var(--u));
+  svg {
+    display: block;
+    overflow: visible;
+  }
+}
+.qr-card-link {
+  top: calc(var(--link-at) * var(--u));
+  right: 0;
+  left: 0;
+  margin: 0;
+  font-size: calc(min(44, 1900 / var(--letters, 1)) * var(--u));
+  font-weight: 700;
+  line-height: calc(61 * var(--u));
+}
+
+.qr-card[data-look='champ'] {
+  --sky: linear-gradient(var(--oc-blue-5), var(--oc-blue-3) 60%);
+  --from: var(--oc-indigo-8);
+  --to: color-mix(in srgb, var(--oc-indigo-9) 52%, var(--oc-black));
+  --words: var(--oc-gray-9);
+  --tag: var(--oc-red-6);
+  --on-tag: var(--oc-white);
+  .qr-card-link {
+    color: var(--oc-white);
+  }
+}
+.qr-card[data-look='runs'] {
+  --night: color-mix(in srgb, var(--oc-gray-9) 82%, var(--oc-black));
+  --sky: radial-gradient(120% 70% at 50% 45%, color-mix(in srgb, var(--oc-red-9) 34%, var(--oc-gray-9)), var(--night));
+  --from: var(--oc-gray-9);
+  --to: color-mix(in srgb, var(--oc-red-9) 60%, var(--oc-black));
+  --eye: var(--oc-orange-9);
+  --tag-at: 48;
+  --words-at: 180;
+  --link-at: 1410;
+}
+.qr-card[data-look='road'] {
+  --night: color-mix(in srgb, var(--oc-teal-9) 34%, var(--oc-black));
+  --sky: linear-gradient(var(--night), color-mix(in srgb, var(--oc-teal-9) 70%, var(--oc-black)) 60%);
+  --from: color-mix(in srgb, var(--oc-teal-9) 80%, var(--oc-black));
+  --to: color-mix(in srgb, var(--oc-teal-9) 40%, var(--oc-black));
+  --eye: var(--oc-cyan-9);
+  --link-at: 1441;
+  .qr-card-tags > span {
+    background: var(--oc-orange-5);
+    + span {
+      background: var(--oc-cyan-4);
+    }
+  }
+}
+.qr-card[data-look='duo'] {
+  --sky: linear-gradient(100deg, color-mix(in srgb, var(--oc-orange-9) 72%, var(--oc-black)) 49.7%, color-mix(in srgb, var(--oc-cyan-9) 62%, var(--oc-black)) 50.3%);
+  --from: color-mix(in srgb, var(--oc-orange-9) 75%, var(--oc-black));
+  --to: color-mix(in srgb, var(--oc-cyan-9) 70%, var(--oc-black));
+  --link-at: 1440;
+}
+.qr-card[data-look='rafters'] {
+  --sky: radial-gradient(100% 60% at 50% 20%, color-mix(in srgb, var(--oc-red-9) 40%, var(--oc-black)), color-mix(in srgb, var(--oc-red-9) 16%, var(--oc-black)));
+  --from: color-mix(in srgb, var(--oc-red-9) 78%, var(--oc-black));
+  --to: color-mix(in srgb, var(--oc-red-9) 30%, var(--oc-black));
+  --eye: var(--oc-red-9);
+  --tag-at: 166;
+  --words-at: 266;
+  --link-at: 1392;
+}
+.qr-card[data-look='band'] {
+  --sky: color-mix(in srgb, var(--oc-indigo-9) 18%, var(--oc-black));
+  --from: var(--oc-pink-9);
+  --to: color-mix(in srgb, var(--oc-indigo-9) 60%, var(--oc-black));
+  --eye: var(--oc-gray-9);
+  --tag: var(--oc-cyan-4);
+  --tag-at: 158;
+  --words-at: 262;
+  --link-at: 1404;
+  h2 {
+    text-shadow: 0 0 calc(30 * var(--u)) var(--oc-pink-6), 0 0 calc(70 * var(--u)) var(--oc-pink-7);
+  }
+}
+.qr-card[data-look='bus'] {
+  --sky: color-mix(in srgb, var(--oc-grape-9) 52%, var(--oc-black));
+  --from: var(--oc-violet-9);
+  --to: color-mix(in srgb, var(--oc-grape-9) 60%, var(--oc-black));
+  --words: var(--oc-gray-8);
+  --tag-at: 330;
+  --words-at: 1352;
+  --link-at: 1474;
+  h2 {
+    font-family: var(--font-family-hand);
+    font-size: calc(min(104, 1500 / var(--letters)) * var(--u));
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: calc(130 * var(--u));
+  }
+  .qr-card-line {
+    display: none;
+  }
+}
+.qr-card[data-look='bet'] {
+  --sky: linear-gradient(color-mix(in srgb, var(--oc-indigo-9) 30%, var(--oc-black)), color-mix(in srgb, var(--oc-grape-9) 45%, var(--oc-black)));
+  --from: var(--oc-gray-9);
+  --to: color-mix(in srgb, var(--oc-red-9) 50%, var(--oc-black));
+  --eye: var(--oc-red-8);
+  --words: var(--oc-yellow-4);
+  --link-at: 1480;
+}
+.qr-card[data-look='foodie'] {
+  --sky: var(--oc-white);
+  --from: color-mix(in srgb, var(--oc-blue-9) 86%, var(--oc-black));
+  --to: color-mix(in srgb, var(--oc-blue-9) 40%, var(--oc-black));
+  --eye: var(--oc-blue-8);
+  --words: var(--oc-gray-8);
+  --words-at: 100;
+  --tag-at: 334;
+  --link-at: 1420;
+  h2 {
+    color: var(--oc-blue-8);
+  }
+  /* In red ink, like the stamp of the page. */
+  .qr-card-tags > span {
+    padding: calc(4 * var(--u)) calc(24 * var(--u));
+    border: calc(7 * var(--u)) solid;
+    border-radius: calc(18 * var(--u));
+    background: none;
+    color: var(--oc-red-8);
+    font-size: calc(48 * var(--u));
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+}
+.qr-card[data-look='year'] {
+  --sky: linear-gradient(color-mix(in srgb, var(--oc-indigo-9) 55%, var(--oc-black)), var(--oc-indigo-8) 52%, var(--oc-grape-6) 86%);
+  --from: var(--oc-indigo-9);
+  --to: color-mix(in srgb, var(--oc-grape-9) 70%, var(--oc-black));
+  --eye: var(--oc-red-8);
+  --tag: var(--oc-lime-4);
+  --tag-at: 34;
+  --words-at: 138;
+  --link-at: 1346;
+  .qr-card-link {
+    color: var(--oc-gray-8);
+  }
+}
+
+/* The axe leans on the mountain, as tall as the words. */
+.qr-card-axe {
+  top: calc(70 * var(--u));
+  left: calc(26 * var(--u));
+  height: calc(430 * var(--u));
+  transform: rotate(9deg);
+  filter: drop-shadow(0 calc(10 * var(--u)) calc(8 * var(--u)) color-mix(in srgb, var(--oc-black) 30%, transparent));
+  svg {
+    display: block;
+    height: 100%;
+  }
+}
+/* They hang from the rod of the banner. */
+.qr-card-shoes {
+  top: calc(128 * var(--u));
+  left: calc(850 * var(--u));
+  width: calc(240 * var(--u));
+  transform-origin: 50% 5%;
+  svg {
+    display: block;
+    width: 100%;
+  }
+}
+
+/* What opens it: on the dark of a page, and in the white bar on top of one. */
+.qr-open {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--oc-white) 16%, transparent);
+  color: var(--oc-white);
+  font-size: 20px;
+  place-items: center;
+  &:hover {
+    background: color-mix(in srgb, var(--oc-white) 26%, transparent);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--oc-white);
+    outline-offset: 2px;
+  }
+}
+.secret-bar .qr-open {
+  margin: -5px 0;
+  border-radius: 9px;
+  background: var(--oc-gray-9);
+  &:hover {
+    background: var(--oc-gray-7);
+  }
+  &:focus-visible {
+    outline-color: var(--oc-blue-6);
+  }
+}
+.bet-night > .qr-open {
+  position: absolute;
+  top: 58px;
+  left: 14px;
+  /* Away from the lanterns. */
+  @media (--tablet-up) {
+    top: auto;
+    right: 24px;
+    bottom: 24px;
+    left: auto;
+  }
+}
+/* Over the bell of the bus. */
+.band-wall > .qr-open {
+  position: absolute;
+  right: 9px;
+  bottom: 104px;
+  @media (--tablet-up) {
+    right: 31px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .qr-card[open] {
+    animation: qr-card-in 0.25s ease-out;
+    .qr-card-potato svg {
+      animation: qr-hop 0.6s 0.25s ease-out;
+    }
+    .qr-card-tags > span {
+      animation: qr-stick 0.35s 0.2s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+      + span {
+        animation-delay: 0.35s;
+      }
+    }
+    .qr-turn {
+      animation: qr-turn 90s linear infinite;
+    }
+    /* A run, a ride: the line goes all the way. */
+    .qr-draw {
+      stroke-dasharray: 1;
+      animation: qr-draw 2.4s 0.2s ease-out backwards;
+    }
+    .qr-swing {
+      animation: qr-swing 3.2s ease-in-out infinite alternate;
+    }
+    .qr-glow {
+      animation: qr-glow 2.6s ease-in-out infinite alternate;
+    }
+    .qr-lights path {
+      animation: qr-lights 2.2s ease-in-out infinite alternate;
+      + path {
+        animation-delay: -2.2s;
+      }
+    }
+    .qr-phones rect {
+      animation: qr-glow 1.8s ease-in-out infinite alternate;
+      &:nth-child(3n) {
+        animation-delay: -0.7s;
+      }
+      &:nth-child(3n + 1) {
+        animation-delay: -1.3s;
+      }
+    }
+    .qr-serve {
+      animation: qr-serve 0.6s 0.2s ease-out backwards;
+    }
+    .qr-burst {
+      animation: qr-burst 3.6s ease-out infinite;
+    }
+    .qr-card-axe {
+      animation: qr-chop 0.45s 0.15s cubic-bezier(0.4, 0, 0.2, 1.4) backwards;
+    }
+    .qr-card-shoes {
+      animation: qr-swing 2.4s ease-in-out infinite alternate;
+    }
+  }
+}
+@keyframes qr-card-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes qr-hop {
+  30% { transform: translateY(-12%) rotate(-8deg); }
+  60% { transform: translateY(0) rotate(5deg); }
+}
+@keyframes qr-stick {
+  from {
+    opacity: 0;
+    transform: rotate(9deg) scale(1.6);
+  }
+}
+@keyframes qr-turn {
+  to { transform: rotate(360deg); }
+}
+@keyframes qr-draw {
+  from { stroke-dashoffset: 1; }
+}
+@keyframes qr-swing {
+  from { transform: rotate(-2.4deg); }
+  to { transform: rotate(2.4deg); }
+}
+@keyframes qr-glow {
+  from { opacity: 0.45; }
+}
+@keyframes qr-lights {
+  from { opacity: 0.35; }
+}
+@keyframes qr-serve {
+  from { transform: translateX(110%); }
+}
+@keyframes qr-burst {
+  from {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+  25% { opacity: 1; }
+  55% { transform: scale(1); }
+  80% { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes qr-chop {
+  from { transform: rotate(-52deg) translateY(-12%); }
+}

@@ -201,6 +201,14 @@
     }
   }
   /* Next to the words, in the colour of glass: the orange one is for the map. */
+  .run-shares {
+    display: flex;
+    gap: 10px;
+    margin-top: 22px;
+    .run-share {
+      margin-top: 0;
+    }
+  }
   .run-share {
     width: fit-content;
     margin-top: 22px;
