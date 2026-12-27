@@ -2,18 +2,21 @@
 # import 'macro/one_of.html' as picks
 
 ## The card of whoever is outside: what the club says to them (caller()) and the one
-## tap that asks for it. Then who opens, or that it was a no.
+## tap that asks for it. Then who opens, or that it was a no. Whoever is in a team only
+## watches: no door for them.
 # macro door_card(key, icon, me, class='story-card')
-  # set door = club_door(key)
-  <section class="{{class}} club-invite" id="join">
-    <img class="club-invite-icon" src="/p/img/clubs/{{icon}}.svg" alt="">
-    # if door.how == 'out'
-      <div class="club-invite-text">{{caller()}}</div>
-      {{knock(key, me, _('Μπες στο club') if door.opens else _('Ζήτα να μπεις'), stays=not door.opens)}}
-    # else
-      {{at_door(key, door)}}
-    # endif
-  </section>
+  # if not current_outsider_db()
+    # set door = club_door(key)
+    <section class="{{class}} club-invite" id="join">
+      <img class="club-invite-icon" src="/p/img/clubs/{{icon}}.svg" alt="">
+      # if door.how == 'out'
+        <div class="club-invite-text">{{caller()}}</div>
+        {{knock(key, me, _('Μπες στο club') if door.opens else _('Ζήτα να μπεις'), stays=not door.opens)}}
+      # else
+        {{at_door(key, door)}}
+      # endif
+    </section>
+  # endif
 # endmacro
 
 ## The tap that asks. Visitors sign in first and come back to it. stays: the page is

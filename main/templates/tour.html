@@ -481,7 +481,9 @@
             # elif loop.last
               # if not me
                 <div class="tour-actions">
-                  <a class="tour-open" href="{{url_for('signin', next=url_for('club_tour', _anchor='clubs'))}}" hx-boost="false"><span class="bi bi-box-arrow-in-right"></span> {{_('Είσοδος')}}</a>
+                  # if not current_outsider_db()
+                    <a class="tour-open" href="{{url_for('signin', next=url_for('club_tour', _anchor='clubs'))}}" hx-boost="false"><span class="bi bi-box-arrow-in-right"></span> {{_('Είσοδος')}}</a>
+                  # endif
                   <button type="button" class="tour-open tour-again" data-tour-again><span class="bi bi-arrow-counterclockwise"></span> {{_('Ξανά από την αρχή')}}</button>
                 </div>
               # endif
