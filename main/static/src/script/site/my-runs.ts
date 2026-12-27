@@ -42,7 +42,7 @@ export const calm = (): boolean =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const lang = (): string => document.documentElement.lang || 'el';
 
-const clockText = (seconds: number): string => {
+export const clockText = (seconds: number): string => {
   const two = (value: number): string =>
     String(Math.floor(value)).padStart(2, '0');
   return `${Math.floor(seconds / 3600)}:${two((seconds / 60) % 60)}:${two(

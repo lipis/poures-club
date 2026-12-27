@@ -3717,6 +3717,100 @@ class AppTest(unittest.TestCase):
     replay = self.client.get('/2/replay.json').json['runs']
     self.assertEqual([run['special'] for run in replay], [False, False, True, False])
 
+  # The marathons of one member --------------------------------------------------
+  def put_rafters(self, raw):
+    import io
+
+    return self.client.post(
+      '/3/',
+      data={'rafters': (io.BytesIO(raw), 'rafters.json')},
+      content_type='multipart/form-data',
+      follow_redirects=True,
+    )
+
+  def rafters_file(self):
+    import rafters
+
+    words = {key: 'Made <up> %s' % key for key in rafters.WORDS}
+    old = dict(self.a_run(1, '2010-05-04', 5000, pace=240), best={}, said='So <slow>')
+    return {
+      'until': '2026-06-30',
+      'goal': 12600,
+      'runs': [
+        old,
+        self.a_run(2, '2024-10-01', 5000, pace=250),
+        self.a_run(3, '2024-11-10', 42200, pace=320),
+        self.a_run(4, '2025-11-09', 42200, pace=290),
+        self.a_run(5, '2026-01-09', 7000),
+      ],
+      'others': [{'at': '2026-02-01 10:00', 'kind': 'paddelball', 'm': 0, 's': 3600}],
+      'words': {'el': words, 'en': words},
+    }
+
+  def test_rafters_is_for_two(self):
+    import my_runs
+    import rafters
+
+    maker = self.make_user(my_runs.OWNER, admin=True)
+    self.login(maker)
+    self.assertEqual(self.client.get('/3/').status_code, 404)  # nobody runs
+    rider = self.make_user(rafters.RIDER)
+    self.assertIn('name="rafters"', self.client.get('/3/').get_data(as_text=True))
+    self.login(rider)
+    self.assertEqual(self.client.get('/3/').status_code, 404)  # nothing there yet
+    self.login(maker)
+    raw = json.dumps(self.rafters_file()).encode()
+    self.assertIn('5 runs are in.', self.put_rafters(raw).get_data(as_text=True))
+
+    self.login(rider)
+    response = self.client.get('/3/')
+    self.assertEqual(response.status_code, 200)
+    self.assertIn('noindex', response.headers['X-Robots-Tag'])
+    self.assertNotIn('name="rafters"', response.get_data(as_text=True))
+    self.assertEqual(self.put_rafters(raw).status_code, 404)
+    # For anybody else, the other admins too, it isn't there.
+    for user_db in (None, self.alice, self.admin):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+        self.assertEqual(self.put_rafters(raw).status_code, 404)
+      self.assertEqual(self.client.get('/3/').status_code, 404)
+    self.assertIn('href="/3/"', self.client.get('/admin/hidden/').get_data(as_text=True))
+    for url in ('/', '/clubs/', '/clubs/marathon/', '/whats-new/', '/%s/' % rafters.RIDER):
+      self.assertNotIn('"/3/"', self.client.get(url).get_data(as_text=True), url)
+    self.assertNotIn('/3/<', self.client.get('/sitemap.xml').get_data(as_text=True))
+
+  def test_rafters(self):
+    from datetime import date
+    from unittest import mock
+
+    import my_runs
+    import rafters
+    import slam_store
+
+    self.make_user(rafters.RIDER)
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    for raw in (b'', b'{', b'{"runs": []}'):
+      self.assertIn('This is not a file', self.put_rafters(raw).get_data(as_text=True))
+    self.put_rafters(json.dumps(self.rafters_file()).encode())
+    with mock.patch.object(slam_store, 'today', lambda: date(2025, 11, 19)):
+      for lang in ('el', 'en'):
+        self.client.get('/lang/%s/' % lang)
+        page = self.client.get('/3/').get_data(as_text=True)
+        main = page[page.index('rafters-hero') : page.index('class="footer"')]
+        self.assertIn('<b>10</b>', main)
+        self.assertIn('Made &lt;up&gt; title', main)
+        self.assertIn('So &lt;slow&gt;', main)
+        self.assertNotIn('<slow>', main)
+        self.assertEqual(main.count('data-race-lane='), 2)
+        self.assertEqual(main.count('data-m='), 5)
+        self.assertIn('data-limit="12600"', main)
+        self.assertIn('Padel', main)
+    self.assertNotRegex(main, '[α-ωά-ώ]')
+    # Slower than the goal: there is nothing to play against it.
+    self.put_rafters(json.dumps(dict(self.rafters_file(), goal=9000)).encode())
+    self.assertNotIn('data-limit', self.client.get('/3/').get_data(as_text=True))
+
   def test_the_link_of_the_road_shares_its_routes(self):
     from unittest import mock
 
