@@ -402,6 +402,8 @@ def _row(img, draw, left, right, y, high, side, number, columns, big):
     x -= wide
     draw.rectangle([x, y, right, y + high], YELLOW_4 if big else LIME_4)
     draw.text((x + wide / 2, middle), side['points'], GRAY_9, digits, 'mm')
+  elif columns and columns[-1][2] is not None:
+    x -= round(high * 0.16)  # so that the points of a tie-break aren't on the edge
   for numbers, points, winner in reversed(columns):
     now = winner is None
     x -= cell + (6 if now else 0)
