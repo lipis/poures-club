@@ -16,6 +16,7 @@ export const initPoker = (): void => {
   if (!live) return;
   const EVERY = 3000;
   const HURRY = 1200; // while a hand against Gus is on the table
+  const PRESS = 1500; // the longest that a finger is taken to be on its way to a tap
   const PATIENCE = 8000; // for one answer
   const TAP_PATIENCE = 15000;
   const AGAIN = 2000; // before a lost tap is sent again
@@ -321,15 +322,17 @@ export const initPoker = (): void => {
   };
 
   // Between a finger going down and coming up nothing is swapped in, or the button
-  // under it would be gone before its tap counts.
-  let pressed = false;
+  // under it would be gone before its tap counts. When a menu opens instead, nothing
+  // says that it came up, so a long press is over by itself.
+  let pressedAt = -PRESS;
+  const pressed = (): boolean => performance.now() - pressedAt < PRESS;
   live.addEventListener('pointerdown', () => {
-    pressed = true;
+    pressedAt = performance.now();
   });
   for (const lifted of ['pointerup', 'pointercancel']) {
     document.addEventListener(
       lifted,
-      () => later(() => (pressed = false), 100), // its click comes right after
+      () => later(() => (pressedAt = -PRESS), 100), // its click comes right after
       {signal: pageSignal()},
     );
   }
@@ -349,7 +352,7 @@ export const initPoker = (): void => {
     const {status, html} = await ask(`${url}${join}step=${step}`);
     polling = false;
     // A tap went out in the meantime: its answer is the newer one.
-    if (taps !== before || pressed) return;
+    if (taps !== before || pressed()) return;
     if (!status || status >= 500) {
       misses += 1;
       if (misses > 1) showLost('view');
