@@ -30,11 +30,12 @@ CHIP = (255, 255, 255, 28)
 LINE = (255, 255, 255, 34)
 
 PAD = 80
+FONTS = {'bold': 'Inter-ExtraBold.ttf', 'hand': 'Mansalva-Regular.ttf'}
 
 
 @functools.cache
 def _font(weight, size):
-  name = 'Inter-ExtraBold.ttf' if weight == 'bold' else 'Inter-Medium.ttf'
+  name = FONTS.get(weight, 'Inter-Medium.ttf')
   return ImageFont.truetype(os.path.join(ASSETS, name), size)
 
 

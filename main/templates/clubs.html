@@ -43,6 +43,14 @@
             </span>
             <span class="bi bi-chevron-right"></span>
           </a>
+          <a href="{{url_for('coach_list')}}">
+            <span class="bi bi-clipboard2-check"></span>
+            <span class="clubs-next-text">
+              <b>{{_('Οι προπονητές')}}</b>
+              <small>{{_('Τένις, τρέξιμο, ποδήλατο')}}</small>
+            </span>
+            <span class="bi bi-chevron-right"></span>
+          </a>
           # if current_user.id > 0
             <a href="{{url_for('profile')}}#clubs">
               <span class="bi bi-plus-lg"></span>

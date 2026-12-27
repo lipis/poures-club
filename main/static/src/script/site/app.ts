@@ -10,6 +10,7 @@ import {initBand} from './band';
 import {initBets, initPolaroid} from './bets';
 import {initBig3} from './big3';
 import {initChamp} from './champ';
+import {initCoaches} from './coaches';
 import {initContacts} from './contacts';
 import {initDuo} from './duo';
 import {initGooglePhotos} from './google-photos';
@@ -99,6 +100,7 @@ export const initPage = (): void => {
   if (html.contains('user-merge')) initUserMerge();
   initAgents();
   initBig3();
+  initCoaches();
   initContacts();
   initReplay();
   initHand();

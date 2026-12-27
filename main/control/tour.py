@@ -7,6 +7,7 @@ import flask
 import auth
 import chess_club
 import clubs as club_keys
+import coaches
 import config
 import garmin_club
 import i18n
@@ -55,6 +56,14 @@ RECORDS = {
 }
 
 
+# Who coaches you in the example: (name, flag, coaches.KIND, coaches.SPORTS).
+STAFF = [
+  ('Nadal', 'es', 'main', club_keys.TENNIS),
+  ('Magnus', 'no', 'fitness', club_keys.MARATHON),
+  ('Gus', 'dk', 'physio', club_keys.CYCLING),
+]
+
+
 def own_records(user_db, club):
   """Their real records with their place in the club, as if they were in it.
   Empty without a Garmin or with nothing public: the slide keeps its example."""
@@ -98,6 +107,11 @@ def club_tour():
     og_image=og_page_url('clubs-page'),
     slides=slides,
     summit_map=tour.SUMMIT_MAP,
+    # The stops that are no club: what they are called, and what goes before it.
+    others={tour.COACHES: ('Προπονητές', '📋'), tour.SUMMITS: ('Summits', '⛰️')},
+    staff=[
+      (name, flag, coaches.KIND[kind], coaches.SPORTS[sport]) for name, flag, kind, sport in STAFF
+    ],
     close_url=(first and util.is_trusted_url(util.param('next'))) or flask.url_for('clubs'),
     stops=[club for club in club_keys.CLUBS if club[0] in links],
     links=links,

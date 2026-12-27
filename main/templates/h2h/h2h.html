@@ -1,6 +1,7 @@
 # extends 'base.html'
 # import 'macro/forms.html' as forms
 # import 'macro/utils.html' as utils
+# import 'macro/coach.html' as coaching
 
 # block content
   ## Wide screens: the two of them on the left, their matches on the right
@@ -35,6 +36,13 @@
       </div>
 
       {{hero_player(player2_db, player2_wins > player1_wins)}}
+
+      ## Under each of them, their coach in tennis.
+      # if bench[0] or bench[1]
+        {{hero_coach(bench[0])}}
+        <span class="h2h-label">{{_('Πάγκος')}}</span>
+        {{hero_coach(bench[1])}}
+      # endif
     </div>
 
     <div class="h2h-odds">
@@ -263,6 +271,15 @@
     # endif
     <span class="h2h-elo"><b>{{player_db.elo|num}}</b> Elo</span>
   </a>
+# endmacro
+
+
+# macro hero_coach(job)
+  # if job
+    <a class="h2h-coach" href="{{url_for('player_profile', username=job.coach.username)}}" title="{{_(job.kind.name)}}"><img src="{{job.coach.avatar_url_size(64)}}" alt=""> {{coaching.name(job.coach)}}</a>
+  # else
+    <span class="h2h-coach">–</span>
+  # endif
 # endmacro
 
 

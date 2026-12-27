@@ -37,7 +37,7 @@ few members, put them in Tennis and log some matches. Your data is in
 
 Every feature starts with a comment on top of its file that says how it works
 and why. Read that first: `rating.py`, `slams.py`, `slam_race.py`, `bets.py`,
-`poker.py`, `poker_tour.py`, `clubs.py`, `invites.py`, `push.py`.
+`poker.py`, `poker_tour.py`, `clubs.py`, `invites.py`, `coaches.py`, `push.py`.
 
 ## The data model
 
@@ -106,6 +106,9 @@ anything that needs a manual step in the Google Cloud console.
 - **Poker taps can arrive twice.** Every button carries `poker.mark()`; keep it.
 - **A changed poker house rule** adds one to `rule_changes.EDITION`.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
+- **Coaches have accounts too**, but they are no members. Whatever goes through
+  everybody asks `User.members()`, never all the users, and `auth.login_required`
+  doesn't let them in. What is theirs as well asks for `auth.account_required`.
 - **Some clubs have a door** (`clubs.BY_INVITATION`). Members get in through
   `invites.py` alone, so anything else that puts them in a club checks that first.
 - **A new club** needs its line in `clubs.py`; one with a page also needs its

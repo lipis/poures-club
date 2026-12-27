@@ -709,14 +709,6 @@
   }
 }
 
-/* Flags of the other Slam winners that no other page has. */
-.fi-ar {
-  background-image: url('~/flag-icons/flags/4x3/ar.svg');
-}
-.fi-ru {
-  background-image: url('~/flag-icons/flags/4x3/ru.svg');
-}
-
 @keyframes b3-fill {
   from {
     transform: scaleX(0);

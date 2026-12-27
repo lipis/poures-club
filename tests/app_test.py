@@ -18,6 +18,7 @@ from datetime import datetime
 from datetime import date
 from datetime import time
 from datetime import timedelta
+from urllib.parse import urlsplit
 
 warnings.simplefilter('ignore')
 os.environ['POURES_TESTING'] = '1'
@@ -6625,9 +6626,6 @@ class AppTest(unittest.TestCase):
   def agents_by_invitation(self):
     """Their root, two more members and somebody outside, with a clock that only
     later() moves: what an invitation has to say goes out when it is due."""
-    from importlib import import_module
-    from unittest import mock
-
     import invites
 
     self.mock_webpush()
@@ -6636,16 +6634,22 @@ class AppTest(unittest.TestCase):
     self.tank = self.member_of('tank', 'agents')
     self.neo = self.member_of('neo', 'chess', prospect=True)
     self.subscribe(self.morpheus)
+    self.stop_the_clock(invites, 'control.invite')
+
+  def stop_the_clock(self, rules, pages):
+    """From now on only later() moves it, for a module and the one with its pages."""
+    from unittest import mock
+
     self.now, self.due = datetime.utcnow(), []
 
     def defer(function, *args, _countdown=0):
       self.due.append((self.now + timedelta(seconds=_countdown), function, args))
 
-    for module in (invites, import_module('control.invite')):
+    for module in (rules, importlib.import_module(pages)):
       clock = mock.patch.object(module, 'datetime', wraps=datetime)
       clock.start().utcnow.side_effect = lambda: self.now
       self.addCleanup(clock.stop)
-    tasks = mock.patch.object(invites, 'deferred')
+    tasks = mock.patch.object(rules, 'deferred')
     tasks.start().defer.side_effect = defer
     self.addCleanup(tasks.stop)
 
@@ -18812,9 +18816,592 @@ class AppTest(unittest.TestCase):
     self.assertEqual(taken(''), (None, False))
 
   ###############################################################################
+  # The coaches (coaches.py)
+  ###############################################################################
+  def hire(self, user_db, sport='tennis', kind='main'):
+    """The address of an invitation they have just made."""
+    self.login(user_db)
+    response = self.client.post('/coaches/hire/', data={'sport': sport, 'kind': kind})
+    self.assertEqual(response.status_code, 302)
+    return response.location
+
+  def sign(self, address, name='Kenji Drop', flag='jp', **google):
+    """Where somebody from outside lands, who says yes to it and goes through Google."""
+    self.client.get('/signout/')
+    yes = self.client.post(address + 'yes/', data={'flag': flag})
+    self.assertIn('/signin/', yes.location)
+    email = '%s@example.com' % name.split()[0].lower()
+    return self.back_from_google(email, address, name=name, **google)
+
+  def back_from_google(self, email, address, **google):
+    response = self.google(email, next_url=address, **google)
+    self.assertEqual(response.status_code, 302)
+    return urlsplit(response.location).path
+
+  def coached(self, user_db, name='Kenji Drop', flag='jp', sport='tennis', kind='main'):
+    """A new coach of theirs, who is signed in now, and what they are to them."""
+    address = self.hire(user_db, sport, kind)
+    self.assertEqual(self.sign(address, name, flag), address)
+    return self.coach_named(name), self.coaching(address)
+
+  def coach_named(self, name):
+    return next((db for db in self.model.User.query() if db.name == name), None)
+
+  def coaching(self, address):
+    key = ndb.Key('Coaching', address.split('/')[-2])
+    return key.get(use_cache=False, use_memcache=False)
+
+  def as_coach(self, coach_db):
+    self.sign_out()
+    with self.client.session_transaction() as session:
+      session['coach'] = coach_db.key.id()
+
+  def step(self, coaching_db, step, **data):
+    return self.client.post('/coaches/%s/%s/' % (coaching_db.key.id(), step), data=data)
+
+  def set_days(self, coaching_db, *pairs):
+    data = {'since': [since for since, _ in pairs], 'until': [until for _, until in pairs]}
+    return self.step(coaching_db, 'days', **data)
+
+  def days_of(self, coaching_db):
+    periods = self.stored(coaching_db).periods
+    return [(one.since.isoformat(), one.until.isoformat() if one.until else '') for one in periods]
+
+  def test_a_coach_signs_with_google_and_a_flag(self):
+    import coaches
+
+    self.stop_the_clock(coaches, 'control.coach')
+    address = self.hire(self.bob)
+    page = self.page(address)
+    self.assertIn('data-coach-send', page)
+    self.assertNotIn('coach-yes', page)
+    self.assertIn('<meta name="robots" content="noindex">', page)
+    # The same job again is the same invitation.
+    self.assertEqual(self.hire(self.bob), address)
+    self.assertNotEqual(self.hire(self.bob, 'cycling'), address)
+
+    self.sign_out()
+    page = self.page(address)
+    self.assertIn('coach-yes', page)
+    self.assertNotIn('data-coach-send', page)
+    self.assertIn('Bob', page)
+    self.assertEqual(self.sign(address), address)
+    kenji = self.coach_named('Kenji Drop')
+    self.assertEqual(
+      (kenji.coach, kenji.country, kenji.nickname, kenji.username, kenji.clubs, kenji.prospect),
+      (True, 'jp', 'Kenji', 'kenji.drop', [], False),
+    )
+    self.assertEqual(self.coaching(address).coach_key, kenji.key)
+    self.assertEqual(self.days_of(self.coaching(address)), [(date.today().isoformat(), '')])
+    page = self.page(address)
+    self.assertIn('coach-stamp', page)
+    self.assertIn('fi-jp', page)
+    self.assertEqual(self.later(), [('bob', '🇯🇵 Kenji υπέγραψε')])
+
+    # From now on they come in as they are, from anywhere, and choose the flag no more.
+    self.sign_out()
+    self.assertEqual(self.back_from_google('kenji@example.com', '/records/'), '/records/')
+    self.assertIn('topbar-coach', self.page('/records/'))
+    self.client.get('/signout/')
+    self.assertNotIn('topbar-coach', self.page('/records/'))
+    # Another member wants them: this time one tap is all.
+    asked = self.hire(self.alice, 'marathon', 'fitness')
+    self.as_coach(kenji)
+    self.assertNotIn('data-coach-flags', self.page(asked))
+    self.assertEqual(self.client.post(asked + 'yes/').location, asked)
+    self.assertEqual(self.coaching(asked).coach_key, kenji.key)
+    page = self.page('/kenji.drop/')
+    self.assertIn('Bob', page)
+    self.assertIn('Alice', page)
+
+  def test_nobody_is_a_coach_without_an_invitation(self):
+    address = self.hire(self.bob)
+    users = lambda: self.model.User.query().count()
+    before = users()
+    # Back from Google without a yes, or with one to something else: nobody new.
+    self.sign_out()
+    self.assertEqual(self.back_from_google('kenji@example.com', address), address)
+    self.assertEqual(users(), before)
+    self.assertIsNone(self.coaching(address).coach_key)
+    # The first one to sign is the one.
+    self.assertEqual(self.sign(address, 'Kenji Drop'), address)
+    self.assertEqual(users(), before + 1)
+    self.sign_out()
+    self.assertEqual(self.client.post(address + 'yes/', data={'flag': 'no'}).location, address)
+    self.assertIn('Αυτή η πρόσκληση δεν ισχύει πια', self.page(address))
+    self.assertEqual(self.back_from_google('ingrid@example.com', address), address)
+    self.assertEqual(users(), before + 1)
+    # Somebody else was faster while Google was asking.
+    other = self.hire(self.alice)
+    self.sign_out()
+    self.client.post(other + 'yes/', data={'flag': 'no'})
+    coaching_db = self.coaching(other)
+    coaching_db.coach_key = self.coach_named('Kenji Drop').key
+    coaching_db.periods = [self.model.Period(since=date.today())]
+    coaching_db.put()
+    self.assertEqual(self.back_from_google('ingrid@example.com', other), other)
+    self.assertEqual(users(), before + 1)
+    # One that was never there.
+    self.assertEqual(self.client.get('/coaches/invitation/nothing/').status_code, 404)
+
+  def test_a_member_is_nobodys_coach(self):
+    address = self.hire(self.bob)
+    self.login(self.alice)
+    self.assertIn('Εσύ παίζεις, δεν προπονείς', self.page(address))
+    self.client.post(address + 'yes/', data={'flag': 'jp'})
+    self.assertIsNone(self.coaching(address).coach_key)
+    # Not even when they weren't signed in: they come in as the member they are.
+    self.assertEqual(self.sign(address, 'Alice'), address)
+    self.assertIsNone(self.coaching(address).coach_key)
+    self.assertFalse(self.stored(self.alice).coach)
+    self.assertIn('Εσύ παίζεις, δεν προπονείς', self.page(address))
+    # Whoever only looked around once can be one, and isn't at the door any more.
+    dora = self.member_of('dora', prospect=True)
+    self.assertEqual(self.sign(address, 'Dora', 'br'), address)
+    dora = self.stored(dora)
+    self.assertEqual((dora.coach, dora.country, dora.prospect), (True, 'br', False))
+    self.assertEqual(self.coaching(address).coach_key, dora.key)
+
+  def test_who_hires(self):
+    neo = self.member_of('neo', 'tennis', prospect=True)
+    for user_db in (neo, None):
+      self.sign_out()
+      if user_db:
+        self.login(user_db)
+      response = self.client.post('/coaches/hire/', data={'sport': 'tennis', 'kind': 'main'})
+      self.assertEqual(response.status_code, 403 if user_db else 302)
+      self.assertNotIn('coach-hire', self.page('/coaches/'))
+    self.login(self.bob)
+    self.assertIn('coach-hire', self.page('/coaches/'))
+    for sport, kind in (('poker', 'main'), ('tennis', 'boss'), ('', '')):
+      response = self.client.post('/coaches/hire/', data={'sport': sport, 'kind': kind})
+      self.assertEqual(response.status_code, 400)
+    self.assertEqual(self.model.Coaching.query().count(), 0)
+
+  def test_a_coach_only_watches(self):
+    """Nothing on the site takes anything from them, but for what is about themselves."""
+    import flask
+
+    kenji, coaching_db = self.coached(self.bob)
+    theirs = {
+      'coach_details',
+      'google_photos_add',
+      'google_photos_ask',
+      'photo_remove',
+      'photo_upload',
+      'push_subscription',
+    }
+    allowed = set()
+    for rule in self.app.url_map.iter_rules():
+      if not rule.methods & {'POST', 'PUT', 'PATCH', 'DELETE'}:
+        continue
+      values = {}
+      for name, converter in rule._converters.items():
+        one_of = getattr(converter, 'items', None)
+        values[name] = min(one_of) if one_of else 1 if converter.weight < 100 else 'x'
+      with self.app.test_request_context('/'):
+        url = flask.url_for(rule.endpoint, **values)
+      if url.startswith(('/family/', '/coaches/invitation/', '/old/', '/_ah/')):
+        continue  # asked for by those who come in there, or not of this site
+      for method in rule.methods & {'POST', 'PUT', 'PATCH', 'DELETE'}:
+        response = self.client.open(url, method=method)
+        if response.location != '/kenji.drop/':
+          allowed.add(rule.endpoint)
+    self.assertEqual(allowed, theirs)
+    # Nor is there a way in for them where the members go.
+    for path in ('/profile/', '/submit/', '/admin/', '/profile/clubs/'):
+      response = self.client.get(path)
+      self.assertIn(response.status_code, (302, 404), path)
+    self.assertEqual(self.client.get('/signin/').location, '/kenji.drop/')
+    self.assertIn('Οι προπονητές μόνο κοιτάνε.', self.page('/kenji.drop/'))
+    self.assertEqual(self.days_of(coaching_db), [(date.today().isoformat(), '')])
+    self.assertEqual(self.model.Coaching.query().count(), 1)
+
+  def test_a_coach_changes_their_own_details(self):
+    kenji, _ = self.coached(self.bob)
+    page = self.page('/coaches/details/')
+    self.assertIn('value="Kenji Drop"', page)
+    data = {'name': 'Kenji Lob', 'nickname': 'Lobster', 'country': 'gb-sct'}
+    more = {'username': 'bob', 'admin': 'y', 'coach': '', 'clubs': ['tennis'], 'elo': 3000}
+    self.assertEqual(
+      self.client.post('/coaches/details/', data=data | more).location, '/kenji.drop/'
+    )
+    kenji = self.stored(kenji)
+    self.assertEqual((kenji.name, kenji.nickname, kenji.country), tuple(data.values()))
+    self.assertEqual(
+      (kenji.username, kenji.admin, kenji.coach, kenji.clubs, kenji.elo),
+      ('kenji.drop', False, True, [], 0),
+    )
+    self.assertIn('fi-gb-sct', self.page('/bob/'))
+    self.client.post('/coaches/details/', data=data | {'country': 'xx'})
+    self.assertEqual(self.stored(kenji).country, 'gb-sct')
+    # Their photo too, and nobody else's.
+    photo = {'photo': (self._image((300, 200)), 'me.jpg')}
+    self.assertEqual(self.client.post('/profile/photo/', data=photo).status_code, 302)
+    self.assertTrue(self.stored(kenji).photo)
+    photo = {'photo': (self._image((300, 200)), 'me.jpg')}
+    url = '/profile/photo/%d/' % self.bob.key.id()
+    self.assertEqual(self.client.post(url, data=photo).status_code, 403)
+    # Nobody else changes any of it, but for an admin.
+    url = '/coaches/details/%d/' % kenji.key.id()
+    self.login(self.bob)
+    self.assertEqual(self.client.get(url).status_code, 404)
+    self.login(self.admin)
+    self.assertEqual(self.client.get('/admin/user/%d/update/' % kenji.key.id()).location, url)
+    self.client.post(url, data=data | {'nickname': 'Boss'})
+    self.assertEqual(self.stored(kenji).nickname, 'Boss')
+
+  def test_a_coach_is_no_member(self):
+    """On none of the pages where the members are, and nowhere to be picked."""
+    import flask
+
+    kenji, _ = self.coached(self.alice, 'Zanzibar Drop', 'ke')
+    self.alice.clubs = ['tennis', 'poker', 'chess', 'marathon', 'cycling']
+    self.alice.put()
+    self.submit(self.admin, self.alice, self.bob, 2, 1)
+    self.login(self.admin)
+    named = set()
+    for rule in self.app.url_map.iter_rules():
+      values = {
+        'year': date.today().year,
+        'username': 'alice',
+        'code': 'el',
+        **(rule.defaults or {}),
+      }
+      if 'GET' not in rule.methods or rule.arguments - set(values):
+        continue
+      if rule.rule.startswith(('/lang/', '/signout/', '/old/', '/_ah/', '/api/', '/og/')):
+        continue
+      with self.app.test_request_context('/'):
+        url = flask.url_for(rule.endpoint, **{k: values[k] for k in rule.arguments})
+      if b'Zanzibar' in self.client.get(url).data:
+        named.add(url)
+    self.assertEqual(named, {'/alice/', '/coaches/'})
+    # Nor in what goes through everybody.
+    self.assertNotIn(kenji.key, [db.key for db in self.model.User.members()])
+    self.assertNotIn(kenji.key, [db.key for db in self.model.User.by_rank()])
+    self.login(self.admin)
+    self.assertNotIn('Zanzibar', self.page('/admin/user/'))
+    self.assertIn('Zanzibar', self.page('/admin/user/?view=coaches'))
+
+  def test_every_list_asks_for_the_members(self):
+    """model.User.active gets the coaches too: whatever goes through everybody asks
+    members(), which doesn't."""
+    main = os.path.join(os.path.dirname(__file__), '..', 'main')
+    found = []
+    for folder, _, files in os.walk(main):
+      for name in files:
+        if name.endswith('.py'):
+          with open(os.path.join(folder, name), encoding='utf-8') as file:
+            found += [name] * len(re.findall(r'User\.active\s*==', file.read()))
+    self.assertEqual(found, [])
+
+  def test_the_days_of_a_coach(self):
+    kenji, coaching_db = self.coached(self.bob)
+    today = date.today()
+    self.submit(self.admin, self.bob, self.alice, 2, 0, day=today - timedelta(days=100))
+    self.submit(self.admin, self.bob, self.alice, 0, 2, day=today - timedelta(days=50))
+    self.login(self.bob)
+    self.assertNotIn('coach-record', self.page('/bob/'))
+    # As far back as it goes, in as many periods as there were.
+    first = (today - timedelta(days=4000)).isoformat(), (today - timedelta(days=60)).isoformat()
+    again = (today - timedelta(days=10)).isoformat(), ''
+    self.assertEqual(self.set_days(coaching_db, again, ('', ''), first).location, '/coaches/#team')
+    self.assertEqual(self.days_of(coaching_db), [first, again])
+    record = '<b class="win">1</b>·<b class="draw">0</b>·<b class="loss">0</b>'
+    for path in ('/bob/', '/coaches/', '/kenji.drop/'):
+      self.assertIn(record, self.page(path), path)
+    # What can't be comes back as they typed it, with what is wrong.
+    self.set_days(coaching_db, first[::-1])
+    page = self.page('/coaches/')
+    self.assertIn('Έφυγε πριν έρθει;', page)
+    self.assertIn('value="%s"' % first[0], page)
+    self.assertNotIn('Έφυγε πριν έρθει;', self.page('/coaches/'))
+    self.assertEqual(self.days_of(coaching_db), [first, again])
+    self.set_days(coaching_db, ('', ''))
+    page = self.page('/coaches/')
+    self.assertIn('Πότε έγινε η πρόσληψη;', page)
+    self.assertEqual(page.count('name="since"'), 2)  # an empty one, and another if they like
+    self.assertEqual(self.days_of(coaching_db), [first, again])
+    # Nothing new: as they were.
+    self.set_days(coaching_db, first, again)
+    self.assertNotIn('Οι μέρες άλλαξαν.', self.page('/coaches/'))
+    self.set_days(coaching_db, first)
+    self.assertIn('Οι μέρες άλλαξαν.', self.page('/coaches/'))
+    self.assertEqual(self.days_of(coaching_db), [first])
+    self.assertNotIn('coach-team', self.page('/bob/'))
+    self.step(coaching_db, 'undo')
+    self.assertEqual(self.days_of(coaching_db), [first, again])
+    # An undo is there once.
+    self.set_days(coaching_db, first)
+    with self.client.session_transaction() as session:
+      session.pop('coach-undo')
+    self.step(coaching_db, 'undo')
+    self.assertEqual(self.days_of(coaching_db), [first])
+
+  def test_we_part_as_friends(self):
+    import coaches
+
+    self.stop_the_clock(coaches, 'control.coach')
+    kenji, coaching_db = self.coached(self.bob)
+    self.later()
+    today = date.today().isoformat()
+    started = (date.today() - timedelta(days=300)).isoformat()
+    self.login(self.bob)
+    self.set_days(coaching_db, (started, ''))
+    self.step(coaching_db, 'end')
+    self.assertEqual(self.days_of(coaching_db), [(started, today)])
+    self.assertIn('Χωρίζουμε σαν φίλοι.', self.page('/bob/'))
+    self.assertIn('Χωρίζουμε σαν φίλοι.', self.page('/kenji.drop/'))
+    self.assertNotIn('coach-team', self.page('/bob/'))
+    # Changed their mind in time: the coach never hears.
+    self.step(coaching_db, 'undo')
+    self.assertEqual(self.days_of(coaching_db), [(started, '')])
+    self.assertEqual(self.later(minutes=11), [])
+    self.step(coaching_db, 'end')
+    self.assertEqual(self.later(minutes=11), [('kenji.drop', 'Χωρίζουμε σαν φίλοι.')])
+    # A week later there is only the line of the past, and a way back.
+    self.now += timedelta(days=8)
+    self.assertNotIn('Χωρίζουμε σαν φίλοι.', self.page('/bob/').split('id="notifications"')[0])
+    for path in ('/coaches/', '/kenji.drop/'):
+      self.assertIn('href="/coaches/#team" title="Αλλαγές"', self.page(path), path)
+      self.assertNotIn('title="Αλλαγές"', self.app.test_client().get(path).text, path)
+    self.step(coaching_db, 'back')
+    back = (self.now + timedelta(hours=3)).date().isoformat()
+    self.assertEqual(self.days_of(coaching_db)[0], (started, today))
+    self.assertIn(self.days_of(coaching_db)[1][0], (back, self.now.date().isoformat()))
+    self.assertEqual(self.later(minutes=11), [('kenji.drop', 'Bob σε θέλει πίσω')])
+    # Off the site for good, with one tap to take it back.
+    self.step(coaching_db, 'remove')
+    self.assertNotIn('Kenji', self.page('/coaches/').split('id="notifications"')[0])
+    self.step(coaching_db, 'undo')
+    self.assertIn('Kenji', self.page('/bob/'))
+    # The same coach again, by a new invitation: one line, one more period.
+    self.step(coaching_db, 'end')
+    self.now += timedelta(days=30)
+    address = self.hire(self.bob)
+    self.as_coach(kenji)
+    self.client.post(address + 'yes/')
+    self.assertEqual(len(self.days_of(self.coaching(address))), 3)
+    self.assertEqual(self.model.Coaching.query().count(), 1)
+
+  def test_the_full_support_of_the_board(self):
+    says = 'Ο προπονητής έχει την πλήρη στήριξη της διοίκησης.'
+    kenji, coaching_db = self.coached(self.bob)
+    self.login(self.bob)
+    today = date.today()
+    self.set_days(coaching_db, ((today - timedelta(days=20)).isoformat(), ''))
+    for days_ago in (30, 9, 6):
+      self.submit(self.admin, self.bob, self.alice, 0, 2, day=today - timedelta(days=days_ago))
+    # Three in a row, but only two of them with this coach.
+    self.assertNotIn(says, self.page('/bob/'))
+    self.submit(self.admin, self.carol, self.bob, 2, 0, day=today - timedelta(days=3))
+    for path in ('/bob/', '/kenji.drop/'):
+      self.assertIn(says, self.page(path), path)
+    self.assertNotIn(says, self.page('/alice/'))
+    self.submit(self.admin, self.bob, self.carol, 2, 0, day=today)
+    self.assertNotIn(says, self.page('/bob/'))
+
+  def test_each_member_decides_about_their_own(self):
+    kenji, coaching_db = self.coached(self.bob)
+    before = self.days_of(coaching_db)
+    self.login(self.alice)
+    for step in ('end', 'back', 'remove', 'undo', 'days'):
+      self.assertEqual(self.step(coaching_db, step).status_code, 404, step)
+    self.assertNotIn(
+      'Kenji', self.page('/coaches/?of=bob').split('id="team"')[1].split('</section>')[0]
+    )
+    self.assertEqual(self.days_of(coaching_db), before)
+    # An admin can, for anybody, and hires for them too.
+    self.login(self.admin)
+    self.assertIn('/coaches/?of=bob', self.page('/bob/'))
+    self.assertIn('Bob: το τεχνικό τιμ', self.page('/coaches/?of=bob'))
+    self.assertEqual(self.client.get('/coaches/?of=kenji.drop').status_code, 404)
+    self.assertEqual(self.step(coaching_db, 'end').location, '/coaches/?of=bob#team')
+    self.assertNotEqual(self.days_of(coaching_db), before)
+    data = {'sport': 'cycling', 'kind': 'physio'}
+    address = self.client.post('/coaches/hire/?of=bob', data=data).location
+    self.assertEqual(self.coaching(address).user_key, self.bob.key)
+
+  def test_a_coach_says_no(self):
+    import coaches
+
+    self.stop_the_clock(coaches, 'control.coach')
+    address = self.hire(self.bob)
+    self.sign_out()
+    self.client.post(address + 'no/')
+    self.assertIn('Χωρίς παρεξήγηση', self.page(address))
+    # For ten minutes only they know.
+    visitor = self.app.test_client()
+    self.assertIn('coach-yes', visitor.get(address).text)
+    self.client.post(address + 'again/')
+    self.assertIn('coach-yes', self.page(address))
+    self.assertEqual(self.later(minutes=11), [])
+    self.client.post(address + 'no/')
+    self.assertEqual(self.later(minutes=11), [('bob', 'Η πρόσκληση γύρισε χωρίς υπογραφή')])
+    self.client.post(address + 'again/')  # too late
+    self.assertIn('Αυτή η πρόσκληση δεν ισχύει πια', visitor.get(address).text)
+    self.login(self.bob)
+    self.assertIn('Είπε όχι.', self.page('/coaches/'))
+    self.now += timedelta(days=8)
+    self.assertNotIn('Είπε όχι.', self.page('/coaches/'))
+    # The member takes one back, and nobody can say yes to it.
+    address = self.hire(self.bob)
+    self.step(self.coaching(address), 'remove')
+    self.sign_out()
+    self.assertEqual(self.client.get(address).status_code, 404)
+    self.assertEqual(self.client.post(address + 'yes/', data={'flag': 'jp'}).location, address)
+
+  def test_a_coach_has_no_seat_at_poker(self):
+    """Not even when somebody else puts them there."""
+    kenji, _ = self.coached(self.alice)
+    kenji = kenji.key.id()
+    self.alice.clubs = ['tennis', 'poker']
+    self.alice.put()
+    self.login(self.alice)
+    night_db = self.new_night()
+    url = '/poker/%d/' % night_db.key.id()
+    self.assertNotIn('Kenji', self.page(url))
+    self.act(url, do='guest', name='Nikos')
+    self.act(url, do='guest', user=kenji)
+    self.login(self.admin)
+    guest = next(one['id'] for one in self.stored(night_db).players if one['name'] == 'Nikos')
+    self.client.post(url + 'link/', data={'player': guest, 'user': kenji})
+    self.assertNotIn('u%d' % kenji, [one['id'] for one in self.stored(night_db).players])
+
+  def test_the_bench_in_a_head_to_head(self):
+    self.submit(self.admin, self.alice, self.bob, 2, 1)
+    self.assertNotIn('h2h-coach', self.page('/alice/bob/'))
+    self.coached(self.bob, 'Ingrid Smash', 'no', sport='cycling')
+    self.assertNotIn('h2h-coach', self.page('/alice/bob/'))
+    self.coached(self.bob)
+    page = self.page('/alice/bob/')
+    self.assertEqual(page.count('<a class="h2h-coach"'), 1)  # only bob has one
+    self.assertIn('fi-jp', page)
+    self.assertNotIn('Ingrid', page)
+
+  def test_a_coach_hears_only_about_their_players(self):
+    self.mock_webpush()
+    kenji, _ = self.coached(self.bob)
+    ingrid, _ = self.coached(self.carol, 'Ingrid Smash', 'no', sport='cycling')
+    self.subscribe(kenji, ingrid)
+    self.heard.clear()
+    self.submit(self.admin, self.bob, self.alice, 2, 1)
+    self.assertEqual(
+      {heard.to for heard in self.heard} & {'kenji.drop', 'ingrid.smash'}, {'kenji.drop'}
+    )
+    self.heard.clear()
+    self.submit(self.admin, self.carol, self.alice, 2, 1)
+    self.assertEqual({heard.to for heard in self.heard} & {'kenji.drop', 'ingrid.smash'}, set())
+
+  def test_an_invitation_speaks_the_language_of_whoever_opens_it(self):
+    address = self.hire(self.bob)
+    self.client.get('/lang/da/')
+    self.sign_out()
+    self.client.delete_cookie('lang')
+    for accepts, says in (
+      ('es-ES,es;q=0.9', 'Bob te quiere en el equipo'),
+      ('ja', 'Bob wants you on the team'),
+      ('el-GR', 'Bob σε θέλει στην ομάδα'),
+      ('', 'Bob vil have dig på holdet'),  # a chat, for its preview
+    ):
+      page = self.client.get(address, headers={'Accept-Language': accepts}).text
+      self.assertIn(says, page, accepts)
+
+  def test_the_coaches_read_in_every_language(self):
+    import i18n
+
+    kenji, _ = self.coached(self.bob)
+    self.coached(self.bob, 'Ingrid Smash', 'no', 'cycling', 'physio')
+    refused, asked = self.hire(self.bob, 'marathon'), self.hire(self.alice)
+    self.sign_out()
+    self.client.post(refused + 'no/')
+    _, over = self.coached(self.carol, 'Amara Lob', 'ke', 'marathon', 'fitness')
+    self.login(self.carol)
+    self.step(over, 'end')
+    signed = '/coaches/invitation/%s/' % _.key.id()
+    everywhere = (
+      '/coaches/',
+      '/bob/',
+      '/carol/',
+      '/kenji.drop/',
+      '/amara.lob/',
+      '/alice/bob/',
+      asked,
+      refused,
+      signed,
+    )
+    for lang in i18n.LANGUAGES[1:]:
+      for who in (self.bob, self.alice, kenji, None):
+        self.sign_out()
+        if who and who.coach:
+          self.as_coach(who)
+        elif who:
+          self.login(who)
+        self.client.get('/lang/%s/' % lang)
+        paths = everywhere + (('/coaches/details/', '/tour/') if who and who.coach else ())
+        for path in paths:
+          page = self.page(path)
+          page = re.sub(r'<option.*?</option>|<footer.*?</footer>', '', page, flags=re.S)
+          for own in ('Ελληνικά', 'Ελλάδα', 'Κύπρος'):
+            page = page.replace(own, '')
+          greek = re.findall(r'[^<>"]*[α-ωά-ώ][^<>"]*', page)
+          self.assertEqual(greek, [], '%s %s %s' % (lang, path, who and who.username))
+
+  def test_the_pictures_of_the_coaches(self):
+    kenji, _ = self.coached(self.bob)
+    address = self.hire(self.alice)
+    self.sign_out()
+    for path in ('/coaches/', '/kenji.drop/', address):
+      picture = re.search(r'property="og:image" content="https?://[^/]+([^"]+)"', self.page(path))[
+        1
+      ]
+      response = self.client.get(picture.replace('&amp;', '&'))
+      self.assertEqual((response.status_code, response.mimetype), (200, 'image/jpeg'), path)
+      self.assertLess(len(response.data), 600 * 1024)
+    self.assertEqual(self.client.get('/og/coach/bob.jpg').status_code, 404)
+    self.assertEqual(self.client.get('/og/player/kenji.drop.png').status_code, 404)
+    self.assertEqual(self.client.get('/og/coaches/nothing.jpg').status_code, 404)
+
+  def test_deleted_and_merged_accounts_with_coaches(self):
+    from api.v1.user import delete_user_dbs
+
+    kenji, first = self.coached(self.bob)
+    ingrid, second = self.coached(self.alice, 'Ingrid Smash', 'no')
+    self.login(self.admin)
+    # Two accounts of the same member: their coaches go to the one that stays.
+    data = {
+      'user_keys': ','.join(u.key.urlsafe().decode() for u in (self.alice, self.bob)),
+      'user_key': self.alice.key.urlsafe().decode(),
+      'name': 'Alice',
+      'username': 'alice',
+      'email': 'alice@example.com',
+    }
+    self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
+    self.assertEqual(self.stored(first).user_key, self.alice.key)
+    page = self.page('/alice/')
+    self.assertIn('Kenji', page)
+    self.assertIn('Ingrid', page)
+    # A coach who is deleted leaves nothing behind.
+    delete_user_dbs([kenji.key])
+    self.assertIsNone(self.stored(first))
+    self.assertNotIn('Kenji', self.page('/alice/'))
+    self.assertEqual(self.page('/coaches/').count('coach-card-head'), 1)
+    # One whose account is closed isn't seen either, and is signed out.
+    self.as_coach(ingrid)
+    self.assertIn('topbar-coach', self.page('/coaches/'))
+    ingrid = self.stored(ingrid)
+    ingrid.active = False
+    ingrid.put()
+    page = self.page('/coaches/')
+    self.assertNotIn('topbar-coach', page)
+    self.assertNotIn('Ingrid', page)
+    self.assertEqual(self.client.get('/ingrid.smash/').status_code, 404)
+
+  ###############################################################################
   # The family
   ###############################################################################
-  def google(self, email, sub=None, verified=True, next_url='/'):
+  def google(self, email, sub=None, verified=True, next_url='/', name='Somebody Else'):
     """Google's answer to a sign-in, all the way through the callback."""
     from unittest import mock
 
@@ -18823,7 +19410,7 @@ class AppTest(unittest.TestCase):
       'sub': sub or email.split('@')[0],
       'email': email,
       'email_verified': verified,
-      'name': 'Somebody Else',
+      'name': name,
       'picture': 'https://lh3.googleusercontent.com/a/face=s96-c',
     }
     with self.client.session_transaction() as session:

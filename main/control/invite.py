@@ -193,7 +193,7 @@ def guest_list(key, me, now):
   theirs = {user_db.key: invite for user_db, invite in rows}
   others = [
     db
-    for db in model.User.query(model.User.active == True)  # noqa: E712
+    for db in model.User.members()
     if db.key != me.key
     and not invites.is_member(db, key)
     and invites.can_ask(me, key, theirs.get(db.key), now)

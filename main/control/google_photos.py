@@ -76,18 +76,19 @@ class PickForm(flask_wtf.FlaskForm):
 
 
 def who():
-  """A member, by their id, or whoever is only in the family (auth.FAMILY)."""
-  return auth.current_user_id() or flask.session.get(auth.FAMILY)
+  """Whose account it is, by its id, or whoever is only in the family (auth.FAMILY)."""
+  return auth.account_id() or flask.session.get(auth.FAMILY)
 
 
 def signed_in(f):
-  """auth.login_required, and those who are only in the family are in too."""
-  for_members = auth.login_required(f)
+  """auth.account_required, and those who are only in the family are in too."""
+  with_account = auth.account_required(f)
 
   @functools.wraps(f)
   def decorated_function(*args, **kwargs):
-    return (f if who() else for_members)(*args, **kwargs)
+    return (f if who() else with_account)(*args, **kwargs)
 
+  decorated_function.takes_coaches = True  # to the places that ask them (Place.guests)
   return decorated_function
 
 

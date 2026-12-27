@@ -333,10 +333,8 @@ def outsiders(people):
   """The members of the club who are not in it."""
   inside = {person.user_db.key for person in people if person.user_db}
   inside.add(auth.current_user_key())
-  user_dbs = model.User.query(model.User.active == True).fetch()  # noqa: E712
-  return sorted(
-    (db for db in user_dbs if db.key not in inside), key=lambda db: (db.nickname or db.name).lower()
-  )
+  user_dbs = [db for db in model.User.members() if db.key not in inside]
+  return sorted(user_dbs, key=lambda db: (db.nickname or db.name).lower())
 
 
 def back():

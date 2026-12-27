@@ -2089,46 +2089,6 @@ textarea.form-control {
   }
 }
 
-/* Language flags (flag-icons by lipis) -------------------------------------- */
-
-.fi {
-  display: inline-block;
-  position: relative;
-  width: 1.333333em;
-  line-height: 1em;
-  background-size: cover;
-  background-position: 50%;
-  background-repeat: no-repeat;
-  &::before {
-    content: '\00a0';
-  }
-}
-.fi-gr {
-  background-image: url('~/flag-icons/flags/4x3/gr.svg');
-}
-.fi-gb {
-  background-image: url('~/flag-icons/flags/4x3/gb.svg');
-}
-/* Countries of residence (main/countries.py). */
-.fi-cy {
-  background-image: url('~/flag-icons/flags/4x3/cy.svg');
-}
-.fi-dk {
-  background-image: url('~/flag-icons/flags/4x3/dk.svg');
-}
-.fi-de {
-  background-image: url('~/flag-icons/flags/4x3/de.svg');
-}
-.fi-ch {
-  background-image: url('~/flag-icons/flags/4x3/ch.svg');
-}
-.fi-es {
-  background-image: url('~/flag-icons/flags/4x3/es.svg');
-}
-.fi-rs {
-  background-image: url('~/flag-icons/flags/4x3/rs.svg');
-}
-
 /* Achievements on the player page --------------------------------------------- */
 
 .badges-card {

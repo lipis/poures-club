@@ -17,6 +17,7 @@ class U:
     self.admin = kw.get('admin', False)
     self.founder = kw.get('founder', False)
     self.prospect = kw.get('prospect', False)
+    self.coach = kw.get('coach', False)
     self.auth_ids = kw.get('auth_ids', ['google_1'])
     self.lost_sign_in = kw.get('lost_sign_in', False)
     self.birthday = kw.get('birthday', datetime.date(1990, 5, 20))

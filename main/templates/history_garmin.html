@@ -1,5 +1,6 @@
 # extends 'base.html'
 # import 'macro/club_join.html' as joining
+# import 'macro/coach.html' as coaching
 
 # block content
   <div class="row history-page garmin-page garmin-{{club}}">
@@ -143,6 +144,18 @@
       # else
         <section class="story-card">
           <p class="soon">{{_('Κανένα ρεκόρ ακόμα. Βάλε το Garmin σου στο προφίλ σου και κάνε τα ρεκόρ σου δημόσια.')}}</p>
+        </section>
+      # endif
+
+      # set bench = coaches_in(club)
+      # if bench
+        <section class="story-card garmin-coaches">
+          <h2>{{_('Προπονητές')}}</h2>
+          <div class="coach-people">
+            # for job in bench
+              {{coaching.person(job, in_club=True)}}
+            # endfor
+          </div>
         </section>
       # endif
 

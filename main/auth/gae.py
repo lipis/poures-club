@@ -23,7 +23,10 @@ def gae_authorized():
     flask.flash('You denied the request to sign in.')
     return flask.redirect(util.get_next_url())
 
-  response = auth.family_sign_in('federated_%s' % gae_user.user_id(), gae_user.email(), True)
+  email = gae_user.email()
+  response = auth.guest_sign_in(
+    'federated_%s' % gae_user.user_id(), email, True, util.create_name_from_email(email)
+  )
   if response:
     return response
   user_db = retrieve_user_from_gae(gae_user)

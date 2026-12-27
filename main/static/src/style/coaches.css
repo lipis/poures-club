@@ -1,0 +1,917 @@
+/* The coaches (coaches.py): the page with everybody's, the contract they sign, their own
+   page, and what the members' pages say about them. */
+
+/* Next to their name ------------------------------------------------------ */
+.coach-flag {
+  flex: none;
+  width: 1.34em;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--oc-gray-9) 14%, transparent);
+  line-height: 1;
+}
+.coach-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  > b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.coach-work {
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 1.35;
+  .bi {
+    color: var(--oc-teal-7);
+  }
+}
+.coach-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.coach-record {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 2px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  b {
+    color: var(--ui-text);
+  }
+  .win {
+    color: var(--ui-win);
+  }
+  .loss {
+    color: var(--ui-loss);
+  }
+  .draw {
+    color: var(--ui-draw);
+  }
+}
+
+/* One line of a list: a photo and what there is to say. */
+.coach-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: var(--ui-text);
+  &:hover,
+  &:focus {
+    color: var(--ui-text);
+    text-decoration: none;
+    .coach-name > b {
+      color: var(--ui-accent);
+    }
+  }
+}
+.coach-person > img,
+.coach-job summary > img {
+  flex: none;
+  align-self: flex-start;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--oc-gray-2);
+  object-fit: cover;
+}
+.coach-person-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Many of them, side by side where there is room. */
+.coach-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 14px 24px;
+  align-items: start;
+  padding: 4px 0 8px;
+}
+/* In a head-to-head, one under each player, and between them what they are. */
+.h2h-coach {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ui-text);
+  font-size: 14px;
+  img {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    object-fit: cover;
+  }
+  + .h2h-label,
+  .h2h-label + & {
+    align-self: center;
+    text-align: center;
+  }
+  @media (--phone) {
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+
+/* What the board says ------------------------------------------------------ */
+.coach-statement {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 18px 0;
+  padding: 16px 18px;
+  border: 1px solid var(--oc-yellow-3);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--oc-yellow-0), var(--oc-white));
+  > img {
+    flex: none;
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+    background: var(--oc-gray-2);
+    object-fit: cover;
+    transform: rotate(-3deg);
+  }
+  > div {
+    min-width: 0;
+  }
+  blockquote {
+    margin: 2px 0 6px;
+    padding: 0;
+    border: 0;
+    color: var(--ui-text);
+    font-family: var(--font-family-display);
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 10px;
+    margin: 0;
+    font-size: 14px;
+  }
+  &.is-farewell {
+    border-color: var(--ui-border);
+    background: linear-gradient(180deg, var(--oc-gray-0), var(--oc-white));
+    > img {
+      filter: grayscale(1);
+    }
+    .coach-statement-kicker {
+      color: var(--ui-muted);
+    }
+  }
+  @media (--phone) {
+    gap: 12px;
+    padding: 14px;
+    > img {
+      align-self: flex-start;
+      width: 56px;
+      height: 56px;
+      border-radius: 13px;
+    }
+    blockquote {
+      font-size: 17px;
+    }
+  }
+}
+.coach-statement-kicker {
+  color: var(--oc-orange-9);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* On a member's page ------------------------------------------------------- */
+.coach-team {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 14px 24px;
+  align-items: start;
+  margin: 18px 0;
+  padding: 16px 18px;
+  border: 1px solid var(--ui-border);
+  border-radius: 16px;
+  background: var(--ui-card);
+  h2 {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    text-align: left;
+  }
+}
+.coach-team-edit {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 8px 10px;
+  color: var(--ui-muted);
+}
+.coach-wanted {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 11px 14px;
+  border: 1px dashed var(--ui-border-strong);
+  border-radius: 12px;
+  color: var(--ui-muted);
+  font-weight: 600;
+  .bi-chevron-right {
+    margin-left: auto;
+    font-size: 12px;
+  }
+  &:hover,
+  &:focus {
+    border-color: var(--oc-teal-5);
+    color: var(--oc-teal-8);
+    text-decoration: none;
+  }
+}
+
+/* Everybody's -------------------------------------------------------------- */
+.coaches-home {
+  .coaches-flags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    .coach-flag {
+      display: block;
+      width: 44px;
+      border-radius: 5px;
+      line-height: 33px;
+      transition: transform 0.15s;
+    }
+    a:hover .coach-flag {
+      transform: translateY(-3px) rotate(-4deg);
+    }
+  }
+  /* In columns, so that a short card leaves no hole under it. */
+  .coach-cards {
+    columns: 300px;
+    column-gap: 16px;
+    margin-bottom: 4px;
+  }
+  .coach-card {
+    display: grid;
+    gap: 14px;
+    margin: 0 0 16px;
+    padding: 18px;
+    break-inside: avoid;
+    .coach-person > img {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+    }
+    .coach-statement {
+      margin: 0;
+    }
+  }
+  .coach-card-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: var(--ui-text);
+    > img {
+      flex: none;
+      width: 76px;
+      height: 76px;
+      border-radius: 18px;
+      background: var(--oc-gray-2);
+      object-fit: cover;
+    }
+    > span {
+      display: grid;
+      justify-items: start;
+      gap: 6px;
+      min-width: 0;
+    }
+    strong {
+      font-family: var(--font-family-display);
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+    }
+    .coach-flag {
+      width: 36px;
+      border-radius: 4px;
+      line-height: 27px;
+    }
+    &:hover,
+    &:focus {
+      color: var(--ui-accent);
+      text-decoration: none;
+    }
+  }
+  .coaches-none p {
+    margin: 4px 0 8px;
+    color: var(--ui-muted);
+  }
+  .coaches-past {
+    margin: 26px 0 20px;
+    h2 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      font-weight: 800;
+      text-align: left;
+    }
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0 12px;
+      padding: 8px 0;
+      border-top: 1px solid var(--ui-border);
+      font-size: 14px;
+      > span {
+        color: var(--ui-muted);
+      }
+    }
+    .coach-edit {
+      margin-left: auto;
+      padding: 2px 8px;
+      color: var(--ui-muted);
+    }
+  }
+}
+
+/* One's own team, where everything is decided. */
+.coach-mine {
+  .story-card& {
+    padding-bottom: 10px;
+  }
+  h2 {
+    margin-bottom: 6px;
+  }
+  summary {
+    list-style: none;
+    cursor: pointer;
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+}
+.coach-job,
+.coach-hire,
+.coach-waits {
+  border-top: 1px solid var(--ui-border);
+}
+.coach-job {
+  > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    > .bi {
+      color: var(--ui-subtle);
+      font-size: 13px;
+      transition: transform 0.15s;
+    }
+  }
+  &[open] > summary > .bi {
+    transform: rotate(180deg);
+  }
+  &.is-past > summary > img {
+    filter: grayscale(1);
+    opacity: 0.75;
+  }
+}
+.coach-job-more {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--oc-gray-0);
+}
+.coach-period {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+  label {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  input {
+    margin-top: 3px;
+    padding-inline: 8px;
+  }
+}
+.coach-another {
+  margin-bottom: 8px;
+  > summary {
+    padding: 4px 0 8px;
+    color: var(--ui-accent);
+    font-size: 14px;
+    font-weight: 600;
+  }
+}
+.coach-hint {
+  .history-page .story-card & {
+    margin: 0 0 10px;
+    color: var(--ui-muted);
+    font-size: 13px;
+  }
+}
+.coach-steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ui-border);
+  .btn-link {
+    color: var(--ui-muted);
+  }
+}
+.coach-waits {
+  .history-page .story-card & {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+    padding: 12px 4px;
+    color: var(--ui-text);
+    > .bi {
+      color: var(--ui-subtle);
+      &:first-child {
+        width: 40px;
+        font-size: 20px;
+        text-align: center;
+      }
+    }
+    > span:not(.bi) {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    small {
+      color: var(--ui-muted);
+    }
+    &:hover,
+    &:focus {
+      text-decoration: none;
+    }
+  }
+}
+.coach-hire {
+  > summary {
+    padding: 12px 0;
+    color: var(--ui-accent);
+    font-weight: 700;
+  }
+  .btn-block {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    height: 46px;
+    margin: 4px 0 12px;
+    border-radius: 12px;
+    font-weight: 700;
+  }
+}
+.coach-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+/* The sports as tiles, with the drawing of their club. */
+.coach-picks.is-sports {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  .coach-pick > span {
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 4px 8px;
+  }
+  .club-svg {
+    width: 34px;
+    height: 34px;
+  }
+}
+.coach-pick {
+  flex: 1 1 auto;
+  margin: 0;
+  font-weight: 600;
+  cursor: pointer;
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 42px;
+    padding: 6px 12px;
+    border: 1px solid var(--ui-border);
+    border-radius: 12px;
+    background: var(--ui-card);
+    color: var(--oc-gray-7);
+    white-space: nowrap;
+  }
+  .club-svg {
+    width: 20px;
+    height: 20px;
+  }
+  input:checked + span {
+    border-color: var(--oc-teal-6);
+    background: var(--oc-teal-0);
+    box-shadow: inset 0 0 0 1px var(--oc-teal-6);
+    color: var(--oc-teal-9);
+  }
+  input:focus-visible + span {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* A coach's own page ------------------------------------------------------- */
+.history-page .coach-hero {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 32px;
+  .coach-hero-photo {
+    flex: none;
+    width: 148px;
+    height: 148px;
+    border: 4px solid var(--oc-white);
+    border-radius: 32px;
+    background: var(--oc-gray-2);
+    object-fit: cover;
+  }
+  h1 {
+    margin: 10px 0 6px;
+    font-size: clamp(28px, 4.4vw, 52px);
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+  }
+  p {
+    margin: 0 0 8px;
+  }
+  > div {
+    position: relative;
+    min-width: 0;
+  }
+  .history-toc {
+    margin-top: 12px;
+  }
+  @media (--phone) {
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px 18px;
+    .coach-hero-photo {
+      width: 84px;
+      height: 84px;
+      border-width: 3px;
+      border-radius: 20px;
+    }
+  }
+}
+/* Their flag, as big as the page. */
+.coach-hero-flag {
+  position: absolute;
+  top: 50%;
+  right: 34px;
+  width: 236px;
+  border-radius: 14px;
+  box-shadow: 0 18px 40px -12px color-mix(in srgb, var(--oc-black) 60%, transparent);
+  line-height: 177px;
+  transform: translateY(-50%) rotate(7deg);
+  @media (--tablet-down) {
+    right: -46px;
+    width: 190px;
+    line-height: 142px;
+    opacity: 0.4;
+  }
+}
+
+/* The contract ------------------------------------------------------------- */
+.coach-desk {
+  display: grid;
+  gap: 28px;
+  justify-content: center;
+  grid-template-columns: minmax(0, 470px);
+  margin: 26px 0 40px;
+  @media (--laptop-up) {
+    &:has(> .coach-send) {
+      grid-template-columns: minmax(0, 470px) minmax(0, 340px);
+      align-items: center;
+      gap: 56px;
+    }
+  }
+}
+.coach-board {
+  --board: color-mix(in srgb, var(--oc-yellow-9) 48%, var(--oc-gray-7));
+  position: relative;
+  padding: 44px 14px 16px;
+  border-radius: 22px;
+  background: linear-gradient(160deg, var(--board), color-mix(in srgb, var(--board) 72%, var(--oc-gray-9)));
+  box-shadow: 0 26px 50px -18px color-mix(in srgb, var(--oc-gray-9) 60%, transparent);
+}
+.coach-clip {
+  position: absolute;
+  z-index: 1;
+  top: -13px;
+  left: 50%;
+  width: 132px;
+  height: 66px;
+  border-radius: 14px 14px 9px 9px;
+  background: linear-gradient(180deg, var(--oc-gray-2), var(--oc-gray-5) 55%, var(--oc-gray-6));
+  box-shadow: 0 5px 10px color-mix(in srgb, var(--oc-black) 35%, transparent), inset 0 1px 0 var(--oc-white);
+  transform: translateX(-50%);
+  &::before {
+    content: '';
+    position: absolute;
+    top: 9px;
+    left: 50%;
+    width: 40px;
+    height: 14px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--oc-gray-9) 70%, transparent);
+    transform: translateX(-50%);
+  }
+}
+.coach-paper {
+  position: relative;
+  padding: 36px 26px 16px;
+  border-radius: 6px;
+  background: var(--oc-white);
+  color: var(--oc-gray-9);
+  > header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--oc-gray-6);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    img {
+      width: 24px;
+      height: 24px;
+    }
+  }
+  @media (--phone) {
+    padding: 34px 16px 12px;
+  }
+}
+.coach-boss {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 16px 0 14px;
+  text-align: center;
+  img {
+    width: 104px;
+    height: 104px;
+    border-radius: 26px;
+    background: var(--oc-gray-2);
+    object-fit: cover;
+  }
+  h1 {
+    margin: 0;
+    font-size: 25px;
+    font-weight: 800;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+}
+.coach-terms {
+  margin: 0 0 18px;
+  > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 9px 2px;
+    border-bottom: 1px dashed var(--oc-gray-4);
+  }
+  dt {
+    color: var(--oc-gray-6);
+    font-weight: 500;
+  }
+  dd {
+    margin: 0;
+    font-weight: 700;
+    text-align: right;
+  }
+}
+.coach-flag-pick {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  margin: 0 0 18px;
+  font-weight: 400;
+  select.form-control {
+    height: 44px;
+    margin: 4px 0;
+    padding-inline: 8px;
+    font-weight: 600;
+  }
+  small {
+    display: block;
+    color: var(--ui-muted);
+    font-size: 13px;
+    line-height: 1.35;
+  }
+}
+.coach-flag-big {
+  flex: none;
+  width: 96px;
+  border-radius: 9px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--oc-gray-9) 14%, transparent), 0 8px 16px -8px color-mix(in srgb, var(--oc-gray-9) 45%, transparent);
+  line-height: 72px;
+  transform: rotate(-4deg);
+  @media (--phone) {
+    width: 76px;
+    line-height: 57px;
+  }
+}
+.coach-flag-text {
+  flex: 1;
+  min-width: 0;
+}
+.coach-yes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 12px;
+  border-radius: 14px;
+  font-size: min(17px, 4.6vw);
+  font-weight: 700;
+  .brand-mark {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    padding: 2px;
+    border-radius: 6px;
+    background: var(--oc-white);
+  }
+}
+.coach-small {
+  margin: 10px 0 0;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+}
+.coach-no {
+  margin-top: 6px;
+  text-align: center;
+  .btn-link {
+    color: var(--ui-muted);
+  }
+}
+.coach-signed {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 10px 2px 16px;
+}
+.coach-signature {
+  padding: 0 6px 4px;
+  border-bottom: 2px solid var(--oc-gray-8);
+  color: var(--oc-blue-9);
+  font-family: var(--font-family-hand);
+  font-size: 34px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.coach-signed-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+.coach-stamp {
+  position: absolute;
+  right: 0;
+  bottom: 38px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border: 3px solid var(--oc-red-7);
+  border-radius: 8px;
+  color: var(--oc-red-7);
+  font-family: var(--font-family-display);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.86;
+  transform: rotate(-11deg);
+  animation: coach-stamp 0.35s 0.35s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+}
+@keyframes coach-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-11deg) scale(2.4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach-stamp {
+    animation: none;
+  }
+}
+.coach-send {
+  h2 {
+    margin: 0 0 8px;
+    font-size: 24px;
+    text-align: left;
+  }
+  .btn-block {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    height: 48px;
+    border-radius: 12px;
+    font-weight: 700;
+  }
+}
+.coach-qr {
+  margin: 22px 0 0;
+  text-align: center;
+  img {
+    border-radius: 14px;
+  }
+  figcaption {
+    margin-top: 6px;
+    color: var(--ui-muted);
+    font-size: 13px;
+  }
+}
+.coach-nothing {
+  max-width: 460px;
+  margin: 60px auto;
+  text-align: center;
+  > span {
+    font-size: 64px;
+    line-height: 1.2;
+  }
+  h1 {
+    margin: 8px 0;
+    font-size: 26px;
+    text-wrap: balance;
+  }
+  p {
+    margin: 0 0 18px;
+    color: var(--ui-muted);
+  }
+}
+
+.coach-details .account-actions {
+  padding-top: 14px;
+}
+.coach-push {
+  padding-bottom: 14px;
+  .form-group {
+    margin: 0;
+  }
+  legend.control-label {
+    color: var(--oc-gray-6);
+  }
+}

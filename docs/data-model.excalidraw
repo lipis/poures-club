@@ -8217,6 +8217,446 @@
       "index": "b1j"
     },
     {
+      "id": "Coaching",
+      "type": "rectangle",
+      "x": 2216,
+      "y": 702,
+      "width": 248,
+      "height": 256,
+      "angle": 0,
+      "strokeColor": "#099268",
+      "backgroundColor": "#ffffff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Coaching"
+      ],
+      "frameId": null,
+      "roundness": {
+        "type": 3,
+        "value": 14
+      },
+      "seed": 1739504368,
+      "version": 1,
+      "versionNonce": 101716555,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "Coaching-User",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "index": "b1k"
+    },
+    {
+      "id": "Coaching-head",
+      "type": "line",
+      "x": 2217,
+      "y": 758,
+      "width": 246,
+      "height": 55,
+      "angle": 0,
+      "strokeColor": "transparent",
+      "backgroundColor": "#96f2d7",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Coaching"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 143505553,
+      "version": 1,
+      "versionNonce": 672775844,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          -42
+        ],
+        [
+          0.2,
+          -45.05
+        ],
+        [
+          0.81,
+          -47.69
+        ],
+        [
+          1.83,
+          -49.92
+        ],
+        [
+          3.25,
+          -51.75
+        ],
+        [
+          5.08,
+          -53.17
+        ],
+        [
+          7.31,
+          -54.19
+        ],
+        [
+          9.95,
+          -54.8
+        ],
+        [
+          13,
+          -55
+        ],
+        [
+          233,
+          -55
+        ],
+        [
+          236.05,
+          -54.8
+        ],
+        [
+          238.69,
+          -54.19
+        ],
+        [
+          240.92,
+          -53.17
+        ],
+        [
+          242.75,
+          -51.75
+        ],
+        [
+          244.17,
+          -49.92
+        ],
+        [
+          245.19,
+          -47.69
+        ],
+        [
+          245.8,
+          -45.05
+        ],
+        [
+          246,
+          -42
+        ],
+        [
+          246,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "polygon": true,
+      "index": "b1l"
+    },
+    {
+      "id": "Coaching-rule",
+      "type": "line",
+      "x": 2217,
+      "y": 758,
+      "width": 246,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#099268",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Coaching"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1676180193,
+      "version": 1,
+      "versionNonce": 133774804,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          246,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "polygon": false,
+      "index": "b1m"
+    },
+    {
+      "id": "Coaching-title",
+      "type": "text",
+      "x": 2230,
+      "y": 709,
+      "width": 83.38,
+      "height": 25,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Coaching"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1513894545,
+      "version": 1,
+      "versionNonce": 1036242083,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "Coaching",
+      "originalText": "Coaching",
+      "fontSize": 20,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b1n"
+    },
+    {
+      "id": "Coaching-note",
+      "type": "text",
+      "x": 2230,
+      "y": 734,
+      "width": 180.59,
+      "height": 17.5,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Coaching"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 575537315,
+      "version": 1,
+      "versionNonce": 63622713,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "what a coach is to a member",
+      "originalText": "what a coach is to a member",
+      "fontSize": 14,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b1o"
+    },
+    {
+      "id": "Coaching-pk",
+      "type": "text",
+      "x": 2230,
+      "y": 769,
+      "width": 15.25,
+      "height": 20,
+      "angle": 0,
+      "strokeColor": "#e67700",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Coaching"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 424434027,
+      "version": 1,
+      "versionNonce": 489721726,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "PK",
+      "originalText": "PK",
+      "fontSize": 12,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.6666666666666667,
+      "autoResize": true,
+      "index": "b1p"
+    },
+    {
+      "id": "Coaching-fk",
+      "type": "text",
+      "x": 2230,
+      "y": 789,
+      "width": 14.22,
+      "height": 40,
+      "angle": 0,
+      "strokeColor": "#1c7ed6",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Coaching"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 420888433,
+      "version": 1,
+      "versionNonce": 1308994289,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "FK\nFK",
+      "originalText": "FK\nFK",
+      "fontSize": 12,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.6666666666666667,
+      "autoResize": true,
+      "index": "b1q"
+    },
+    {
+      "id": "Coaching-names",
+      "type": "text",
+      "x": 2256,
+      "y": 768,
+      "width": 74,
+      "height": 180,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Coaching"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 2000502147,
+      "version": 1,
+      "versionNonce": 1483212698,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "id\nuser_key\ncoach_key\nsport\nkind\nperiods\nrefused\ngone\nchanged",
+      "originalText": "id\nuser_key\ncoach_key\nsport\nkind\nperiods\nrefused\ngone\nchanged",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b1r"
+    },
+    {
+      "id": "Coaching-types",
+      "type": "text",
+      "x": 2361.97,
+      "y": 768,
+      "width": 88.03,
+      "height": 180,
+      "angle": 0,
+      "strokeColor": "#868e96",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Coaching"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1325704128,
+      "version": 1,
+      "versionNonce": 38638011,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "string\nUser\nUser\nclub\nstring\n[since, until]\nbool\nbool\ndatetime",
+      "originalText": "string\nUser\nUser\nclub\nstring\n[since, until]\nbool\nbool\ndatetime",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "right",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b1s"
+    },
+    {
       "id": "User",
       "type": "rectangle",
       "x": 368,
@@ -8297,6 +8737,10 @@
           "type": "arrow"
         },
         {
+          "id": "Coaching-User",
+          "type": "arrow"
+        },
+        {
           "id": "AdminLetter-User",
           "type": "arrow"
         }
@@ -8304,7 +8748,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b1k"
+      "index": "b1t"
     },
     {
       "id": "User-head",
@@ -8426,7 +8870,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": true,
-      "index": "b1l"
+      "index": "b1u"
     },
     {
       "id": "User-rule",
@@ -8472,7 +8916,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b1m"
+      "index": "b1v"
     },
     {
       "id": "User-title",
@@ -8511,14 +8955,14 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b1n"
+      "index": "b1w"
     },
     {
       "id": "User-note",
       "type": "text",
       "x": 463.16,
       "y": 684,
-      "width": 229.14,
+      "width": 306.7,
       "height": 20,
       "angle": 0,
       "strokeColor": "#495057",
@@ -8541,8 +8985,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "a member, in the middle of it all",
-      "originalText": "a member, in the middle of it all",
+      "text": "a member or a coach, in the middle of it all",
+      "originalText": "a member or a coach, in the middle of it all",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "left",
@@ -8550,7 +8994,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b1o"
+      "index": "b1x"
     },
     {
       "id": "User-group1",
@@ -8589,7 +9033,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b1p"
+      "index": "b1y"
     },
     {
       "id": "User-pk",
@@ -8597,7 +9041,7 @@
       "x": 388,
       "y": 769,
       "width": 15.25,
-      "height": 28,
+      "height": 25,
       "angle": 0,
       "strokeColor": "#e67700",
       "backgroundColor": "transparent",
@@ -8626,9 +9070,9 @@
       "textAlign": "left",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 2.3333333333333335,
+      "lineHeight": 2.0833333333333335,
       "autoResize": true,
-      "index": "b1q"
+      "index": "b1z"
     },
     {
       "id": "User-names1",
@@ -8636,7 +9080,7 @@
       "x": 414,
       "y": 768,
       "width": 74.13,
-      "height": 196,
+      "height": 200,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -8658,16 +9102,16 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "id\nemail\nauth_ids\nverified\nconnected\nactive\nadmin",
-      "originalText": "id\nemail\nauth_ids\nverified\nconnected\nactive\nadmin",
+      "text": "id\nemail\nauth_ids\nverified\nconnected\nactive\nadmin\ncoach",
+      "originalText": "id\nemail\nauth_ids\nverified\nconnected\nactive\nadmin\ncoach",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "left",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 1.75,
+      "lineHeight": 1.5625,
       "autoResize": true,
-      "index": "b1r"
+      "index": "b20"
     },
     {
       "id": "User-types1",
@@ -8675,7 +9119,7 @@
       "x": 551.94,
       "y": 768,
       "width": 64.06,
-      "height": 196,
+      "height": 200,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -8697,16 +9141,16 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "int\nstring\n[string]\nbool\ndatetime\nbool\nbool",
-      "originalText": "int\nstring\n[string]\nbool\ndatetime\nbool\nbool",
+      "text": "int\nstring\n[string]\nbool\ndatetime\nbool\nbool\nbool",
+      "originalText": "int\nstring\n[string]\nbool\ndatetime\nbool\nbool\nbool",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "right",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 1.75,
+      "lineHeight": 1.5625,
       "autoResize": true,
-      "index": "b1s"
+      "index": "b21"
     },
     {
       "id": "User-divider1",
@@ -8752,7 +9196,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b1t"
+      "index": "b22"
     },
     {
       "id": "User-group2",
@@ -8791,7 +9235,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b1u"
+      "index": "b23"
     },
     {
       "id": "User-names2",
@@ -8799,7 +9243,7 @@
       "x": 676,
       "y": 768,
       "width": 73.95,
-      "height": 196,
+      "height": 175,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -8828,9 +9272,9 @@
       "textAlign": "left",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 1.75,
+      "lineHeight": 1.5625,
       "autoResize": true,
-      "index": "b1v"
+      "index": "b24"
     },
     {
       "id": "User-types2",
@@ -8838,7 +9282,7 @@
       "x": 882.4,
       "y": 768,
       "width": 41.6,
-      "height": 196,
+      "height": 175,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -8867,9 +9311,9 @@
       "textAlign": "right",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 1.75,
+      "lineHeight": 1.5625,
       "autoResize": true,
-      "index": "b1w"
+      "index": "b25"
     },
     {
       "id": "User-divider2",
@@ -8915,7 +9359,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b1x"
+      "index": "b26"
     },
     {
       "id": "User-group3",
@@ -8954,7 +9398,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b1y"
+      "index": "b27"
     },
     {
       "id": "User-names3",
@@ -8962,7 +9406,7 @@
       "x": 984,
       "y": 768,
       "width": 87.78,
-      "height": 196,
+      "height": 175,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -8991,9 +9435,9 @@
       "textAlign": "left",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 1.75,
+      "lineHeight": 1.5625,
       "autoResize": true,
-      "index": "b1z"
+      "index": "b28"
     },
     {
       "id": "User-types3",
@@ -9001,7 +9445,7 @@
       "x": 1190.4,
       "y": 768,
       "width": 41.6,
-      "height": 196,
+      "height": 175,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -9030,9 +9474,9 @@
       "textAlign": "right",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 1.75,
+      "lineHeight": 1.5625,
       "autoResize": true,
-      "index": "b20"
+      "index": "b29"
     },
     {
       "id": "User-divider3",
@@ -9078,7 +9522,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b21"
+      "index": "b2A"
     },
     {
       "id": "User-group4",
@@ -9117,7 +9561,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b22"
+      "index": "b2B"
     },
     {
       "id": "User-names4",
@@ -9125,7 +9569,7 @@
       "x": 1292,
       "y": 768,
       "width": 62.93,
-      "height": 196,
+      "height": 175,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -9154,9 +9598,9 @@
       "textAlign": "left",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 1.75,
+      "lineHeight": 1.5625,
       "autoResize": true,
-      "index": "b23"
+      "index": "b2C"
     },
     {
       "id": "User-types4",
@@ -9164,7 +9608,7 @@
       "x": 1498.4,
       "y": 768,
       "width": 41.6,
-      "height": 196,
+      "height": 175,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -9193,9 +9637,9 @@
       "textAlign": "right",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 1.75,
+      "lineHeight": 1.5625,
       "autoResize": true,
-      "index": "b24"
+      "index": "b2D"
     },
     {
       "id": "User-divider4",
@@ -9241,7 +9685,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b25"
+      "index": "b2E"
     },
     {
       "id": "User-group5",
@@ -9280,7 +9724,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b26"
+      "index": "b2F"
     },
     {
       "id": "User-names5",
@@ -9288,7 +9732,7 @@
       "x": 1600,
       "y": 768,
       "width": 100.11,
-      "height": 196,
+      "height": 175,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -9317,9 +9761,9 @@
       "textAlign": "left",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 1.75,
+      "lineHeight": 1.5625,
       "autoResize": true,
-      "index": "b27"
+      "index": "b2G"
     },
     {
       "id": "User-types5",
@@ -9327,7 +9771,7 @@
       "x": 1786.4,
       "y": 768,
       "width": 41.6,
-      "height": 196,
+      "height": 175,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -9356,9 +9800,9 @@
       "textAlign": "right",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 1.75,
+      "lineHeight": 1.5625,
       "autoResize": true,
-      "index": "b28"
+      "index": "b2H"
     },
     {
       "id": "Elo-User",
@@ -9421,7 +9865,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b29"
+      "index": "b2I"
     },
     {
       "id": "Match-User",
@@ -9484,7 +9928,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2A"
+      "index": "b2J"
     },
     {
       "id": "Slam-User",
@@ -9547,7 +9991,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_many",
-      "index": "b2B"
+      "index": "b2K"
     },
     {
       "id": "Bet-User",
@@ -9610,7 +10054,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2C"
+      "index": "b2L"
     },
     {
       "id": "BetDinner-User",
@@ -9673,7 +10117,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2D"
+      "index": "b2M"
     },
     {
       "id": "RuleChange-User",
@@ -9736,7 +10180,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_many",
-      "index": "b2E"
+      "index": "b2N"
     },
     {
       "id": "PokerNight-User",
@@ -9799,7 +10243,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_many",
-      "index": "b2F"
+      "index": "b2O"
     },
     {
       "id": "DeletedNight-User",
@@ -9862,7 +10306,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2G"
+      "index": "b2P"
     },
     {
       "id": "Summit-User",
@@ -9925,7 +10369,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_many",
-      "index": "b2H"
+      "index": "b2Q"
     },
     {
       "id": "SummitPhoto-User",
@@ -9988,7 +10432,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2I"
+      "index": "b2R"
     },
     {
       "id": "UserPhoto-User",
@@ -10051,7 +10495,7 @@
       },
       "startArrowhead": "crowfoot_one",
       "endArrowhead": "crowfoot_one",
-      "index": "b2J"
+      "index": "b2S"
     },
     {
       "id": "PushSubscription-User",
@@ -10114,7 +10558,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2K"
+      "index": "b2T"
     },
     {
       "id": "ClubInvites-User",
@@ -10177,7 +10621,70 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_many",
-      "index": "b2L"
+      "index": "b2U"
+    },
+    {
+      "id": "Coaching-User",
+      "type": "arrow",
+      "x": 2215,
+      "y": 808,
+      "width": 366,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#099268",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 130440697,
+      "version": 1,
+      "versionNonce": 356891400,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -366,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "elbowed": true,
+      "fixedSegments": null,
+      "startIsSpecial": null,
+      "endIsSpecial": null,
+      "startBinding": {
+        "elementId": "Coaching",
+        "focus": 0,
+        "gap": 1,
+        "fixedPoint": [
+          -0.004032258064516129,
+          0.4140625
+        ]
+      },
+      "endBinding": {
+        "elementId": "User",
+        "focus": 0,
+        "gap": 1,
+        "fixedPoint": [
+          1.0006756756756756,
+          0.4397590361445783
+        ]
+      },
+      "startArrowhead": "crowfoot_many",
+      "endArrowhead": "crowfoot_one",
+      "index": "b2V"
     },
     {
       "id": "AdminLetter-User",
@@ -10240,7 +10747,7 @@
       },
       "startArrowhead": "crowfoot_one",
       "endArrowhead": "crowfoot_many",
-      "index": "b2M"
+      "index": "b2W"
     },
     {
       "id": "Elo-Day",
@@ -10303,7 +10810,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2N"
+      "index": "b2X"
     },
     {
       "id": "Match-Slam",
@@ -10366,7 +10873,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2O"
+      "index": "b2Y"
     },
     {
       "id": "BetDinner-Bet",
@@ -10429,7 +10936,7 @@
       },
       "startArrowhead": "crowfoot_one",
       "endArrowhead": "crowfoot_one",
-      "index": "b2P"
+      "index": "b2Z"
     },
     {
       "id": "BetImage-BetDinner",
@@ -10492,7 +10999,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2Q"
+      "index": "b2a"
     },
     {
       "id": "DeletedNight-PokerNight",
@@ -10555,7 +11062,7 @@
       },
       "startArrowhead": "crowfoot_one",
       "endArrowhead": "crowfoot_one",
-      "index": "b2R"
+      "index": "b2b"
     },
     {
       "id": "SummitPhoto-Summit",
@@ -10618,7 +11125,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2S"
+      "index": "b2c"
     },
     {
       "id": "SummitImage-SummitPhoto",
@@ -10681,7 +11188,7 @@
       },
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
-      "index": "b2T"
+      "index": "b2d"
     },
     {
       "id": "say-Elo",
@@ -10718,7 +11225,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2U"
+      "index": "b2e"
     },
     {
       "id": "say-Match",
@@ -10755,7 +11262,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2V"
+      "index": "b2f"
     },
     {
       "id": "say-Slam",
@@ -10792,7 +11299,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2W"
+      "index": "b2g"
     },
     {
       "id": "say-Bet",
@@ -10829,7 +11336,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2X"
+      "index": "b2h"
     },
     {
       "id": "say-BetDinner",
@@ -10866,7 +11373,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2Y"
+      "index": "b2i"
     },
     {
       "id": "say-RuleChange",
@@ -10903,7 +11410,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2Z"
+      "index": "b2j"
     },
     {
       "id": "say-PokerNight",
@@ -10940,7 +11447,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2a"
+      "index": "b2k"
     },
     {
       "id": "say-DeletedNight",
@@ -10977,7 +11484,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2b"
+      "index": "b2l"
     },
     {
       "id": "say-Summit",
@@ -11014,7 +11521,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2c"
+      "index": "b2m"
     },
     {
       "id": "say-SummitPhoto",
@@ -11051,7 +11558,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2d"
+      "index": "b2n"
     },
     {
       "id": "list-surface",
@@ -11084,7 +11591,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b2e"
+      "index": "b2o"
     },
     {
       "id": "list-surface-title",
@@ -11123,7 +11630,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2f"
+      "index": "b2p"
     },
     {
       "id": "list-surface-values",
@@ -11162,7 +11669,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2g"
+      "index": "b2q"
     },
     {
       "id": "list-slam-format",
@@ -11195,7 +11702,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b2h"
+      "index": "b2r"
     },
     {
       "id": "list-slam-format-title",
@@ -11234,7 +11741,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2i"
+      "index": "b2s"
     },
     {
       "id": "list-slam-format-values",
@@ -11273,7 +11780,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2j"
+      "index": "b2t"
     },
     {
       "id": "list-slam-status",
@@ -11306,7 +11813,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b2k"
+      "index": "b2u"
     },
     {
       "id": "list-slam-status-title",
@@ -11345,7 +11852,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2l"
+      "index": "b2v"
     },
     {
       "id": "list-slam-status-values",
@@ -11384,7 +11891,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2m"
+      "index": "b2w"
     },
     {
       "id": "list-bet-status",
@@ -11417,7 +11924,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b2n"
+      "index": "b2x"
     },
     {
       "id": "list-bet-status-title",
@@ -11456,7 +11963,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2o"
+      "index": "b2y"
     },
     {
       "id": "list-bet-status-values",
@@ -11495,7 +12002,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2p"
+      "index": "b2z"
     },
     {
       "id": "list-rule-status",
@@ -11528,7 +12035,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b2q"
+      "index": "b30"
     },
     {
       "id": "list-rule-status-title",
@@ -11567,7 +12074,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2r"
+      "index": "b31"
     },
     {
       "id": "list-rule-status-values",
@@ -11606,7 +12113,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2s"
+      "index": "b32"
     },
     {
       "id": "list-night-kind",
@@ -11639,7 +12146,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b2t"
+      "index": "b33"
     },
     {
       "id": "list-night-kind-title",
@@ -11678,7 +12185,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2u"
+      "index": "b34"
     },
     {
       "id": "list-night-kind-values",
@@ -11717,7 +12224,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2v"
+      "index": "b35"
     },
     {
       "id": "list-night-status",
@@ -11750,7 +12257,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b2w"
+      "index": "b36"
     },
     {
       "id": "list-night-status-title",
@@ -11789,7 +12296,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2x"
+      "index": "b37"
     },
     {
       "id": "list-night-status-values",
@@ -11828,7 +12335,118 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b2y"
+      "index": "b38"
+    },
+    {
+      "id": "list-coaching-kind",
+      "type": "rectangle",
+      "x": 2216,
+      "y": 974,
+      "width": 248,
+      "height": 58.5,
+      "angle": 0,
+      "strokeColor": "#868e96",
+      "backgroundColor": "#ffffff",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "dashed",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-list-coaching-kind"
+      ],
+      "frameId": null,
+      "roundness": {
+        "type": 3,
+        "value": 10
+      },
+      "seed": 1317679108,
+      "version": 1,
+      "versionNonce": 1166656902,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "index": "b39"
+    },
+    {
+      "id": "list-coaching-kind-title",
+      "type": "text",
+      "x": 2230,
+      "y": 983,
+      "width": 100.9,
+      "height": 20,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-list-coaching-kind"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1540118876,
+      "version": 1,
+      "versionNonce": 2142298056,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "Coaching.kind",
+      "originalText": "Coaching.kind",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3A"
+    },
+    {
+      "id": "list-coaching-kind-values",
+      "type": "text",
+      "x": 2230,
+      "y": 1005,
+      "width": 135.16,
+      "height": 17.5,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-list-coaching-kind"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 2055872800,
+      "version": 1,
+      "versionNonce": 1752298644,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "main · fitness · physio",
+      "originalText": "main · fitness · physio",
+      "fontSize": 14,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3B"
     },
     {
       "id": "list-clubs",
@@ -11861,7 +12479,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b2z"
+      "index": "b3C"
     },
     {
       "id": "list-clubs-title",
@@ -11900,7 +12518,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b30"
+      "index": "b3D"
     },
     {
       "id": "list-clubs-values",
@@ -11939,7 +12557,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b31"
+      "index": "b3E"
     },
     {
       "id": "title",
@@ -11976,7 +12594,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b32"
+      "index": "b3F"
     },
     {
       "id": "subtitle",
@@ -12013,7 +12631,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b33"
+      "index": "b3G"
     },
     {
       "id": "key-pk",
@@ -12052,7 +12670,7 @@
       "containerId": null,
       "lineHeight": 1.6666666666666667,
       "autoResize": true,
-      "index": "b34"
+      "index": "b3H"
     },
     {
       "id": "key-pk-text",
@@ -12091,7 +12709,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b35"
+      "index": "b3I"
     },
     {
       "id": "key-fk",
@@ -12130,7 +12748,7 @@
       "containerId": null,
       "lineHeight": 1.6666666666666667,
       "autoResize": true,
-      "index": "b36"
+      "index": "b3J"
     },
     {
       "id": "key-fk-text",
@@ -12169,7 +12787,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b37"
+      "index": "b3K"
     },
     {
       "id": "key-one",
@@ -12215,7 +12833,7 @@
       "startArrowhead": null,
       "endArrowhead": "crowfoot_one",
       "elbowed": false,
-      "index": "b38"
+      "index": "b3L"
     },
     {
       "id": "key-one-text",
@@ -12254,7 +12872,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b39"
+      "index": "b3M"
     },
     {
       "id": "key-many",
@@ -12300,7 +12918,7 @@
       "startArrowhead": null,
       "endArrowhead": "crowfoot_many",
       "elbowed": false,
-      "index": "b3A"
+      "index": "b3N"
     },
     {
       "id": "key-many-text",
@@ -12339,7 +12957,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b3B"
+      "index": "b3O"
     },
     {
       "id": "key-solid",
@@ -12385,7 +13003,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "elbowed": false,
-      "index": "b3C"
+      "index": "b3P"
     },
     {
       "id": "key-solid-text",
@@ -12424,7 +13042,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b3D"
+      "index": "b3Q"
     },
     {
       "id": "key-dashed",
@@ -12470,7 +13088,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "elbowed": false,
-      "index": "b3E"
+      "index": "b3R"
     },
     {
       "id": "key-dashed-text",
@@ -12509,7 +13127,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b3F"
+      "index": "b3S"
     },
     {
       "id": "key-base",
@@ -12548,7 +13166,7 @@
       "containerId": null,
       "lineHeight": 1.25,
       "autoResize": true,
-      "index": "b3G"
+      "index": "b3T"
     },
     {
       "id": "logo-tile",
@@ -12581,7 +13199,7 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "index": "b3H"
+      "index": "b3U"
     },
     {
       "id": "logo-potato",
@@ -12831,7 +13449,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": true,
-      "index": "b3I"
+      "index": "b3V"
     },
     {
       "id": "logo-light",
@@ -13073,7 +13691,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": true,
-      "index": "b3J"
+      "index": "b3W"
     },
     {
       "id": "logo-shine",
@@ -13151,7 +13769,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3K"
+      "index": "b3X"
     },
     {
       "id": "logo-dimple1",
@@ -13209,7 +13827,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3L"
+      "index": "b3Y"
     },
     {
       "id": "logo-dimple2",
@@ -13267,7 +13885,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3M"
+      "index": "b3Z"
     },
     {
       "id": "logo-arm-left",
@@ -13313,7 +13931,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3N"
+      "index": "b3a"
     },
     {
       "id": "logo-arm-right",
@@ -13359,7 +13977,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3O"
+      "index": "b3b"
     },
     {
       "id": "logo-bridge",
@@ -13421,7 +14039,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3P"
+      "index": "b3c"
     },
     {
       "id": "logo-lens-left",
@@ -13595,7 +14213,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": true,
-      "index": "b3Q"
+      "index": "b3d"
     },
     {
       "id": "logo-lens-right",
@@ -13769,7 +14387,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": true,
-      "index": "b3R"
+      "index": "b3e"
     },
     {
       "id": "logo-glint-left",
@@ -13815,7 +14433,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3S"
+      "index": "b3f"
     },
     {
       "id": "logo-glint-right",
@@ -13861,7 +14479,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3T"
+      "index": "b3g"
     },
     {
       "id": "logo-smile",
@@ -13943,7 +14561,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": false,
-      "index": "b3U"
+      "index": "b3h"
     },
     {
       "id": "logo-outline",
@@ -14193,7 +14811,7 @@
       "startArrowhead": null,
       "endArrowhead": null,
       "polygon": true,
-      "index": "b3V"
+      "index": "b3i"
     }
   ],
   "appState": {

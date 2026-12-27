@@ -10,8 +10,10 @@ all JPEGs: a chat shows nothing over 600 KB. drawn() in control/og.py keeps each
 
 import io
 import os
+import zipfile
 
 from PIL import Image
+from PIL import ImageChops
 from PIL import ImageDraw
 from PIL import ImageFilter
 from PIL import ImageOps
@@ -378,6 +380,70 @@ def night_card(name, kicker, line, lights, brand):
     string = Image.new('RGBA', (WIDTH * 2, HEIGHT // 2), (*GRAY_9, 0))
     og_image.garland(ImageDraw.Draw(string), WIDTH * 2)
     img.alpha_composite(string.resize((WIDTH, HEIGHT // 4), Image.LANCZOS))
+  return og_image.jpeg(img)
+
+
+###############################################################################
+# The coaches (coaches.py): what they sign, on its clipboard, and their flags
+###############################################################################
+PAPER = 16, 74, 424, 566  # left, top, right and bottom of the paper in og/pages/clipboard.png
+INK = (24, 100, 171)  # oc-blue-9
+GRAY_1 = (241, 243, 245)  # oc-gray-1
+
+
+def _flag(key, wide):
+  """One of flags.WORLD, out of og/flags.zip, which has them all 200px wide."""
+  with zipfile.ZipFile(os.path.join(og_image.ASSETS, 'flags.zip')) as flags:
+    flag = Image.open(io.BytesIO(flags.read(key + '.webp'))).convert('RGBA')
+  size = wide, wide * 3 // 4
+  flag = flag.resize(size, Image.LANCZOS)
+  edge = Image.new('L', (wide * 4, size[1] * 4), 0)
+  ImageDraw.Draw(edge).rounded_rectangle([0, 0, edge.width - 1, edge.height - 1], wide // 3, 255)
+  img = Image.new('RGBA', size, (0, 0, 0, 0))
+  img.paste(flag, (0, 0), ImageChops.multiply(edge.resize(size), flag.getchannel('A')))
+  return img
+
+
+def _with_flags(paper, people, top, tall):
+  """The faces in as many rows as they need, each with its flag on the corner."""
+  left, _, right, _ = PAPER
+  columns = min(len(people), 2)
+  rows, gap = -(-len(people) // columns), 34
+  size = min(196, (right - left - 48 - gap * (columns - 1)) // columns, tall // rows - gap)
+  top += (tall - rows * (size + gap) + gap) // 2
+  spots = []
+  for n, (photo, name, _) in enumerate(people):
+    row, column = divmod(n, columns)
+    some = min(columns, len(people) - row * columns)
+    x = (left + right - some * (size + gap) + gap) // 2 + column * (size + gap)
+    spots.append((x, top + row * (size + gap), photo, name))
+  _faces(paper, spots, size)
+  for (x, y, _, _), (_, _, flag) in zip(spots, people):
+    if flag:
+      _put(paper, _flag(flag, size // 2), x + size * 5 // 8, y + size * 3 // 4, shade=90, drop=3)
+
+
+def contract_card(title, kicker, line, people, name, signed, brand):
+  """people: [(photo, name, flag)], whoever is on the paper, six at most, or nobody yet.
+  name: what it says under one alone. signed: how a coach signed, '' for nobody yet."""
+  img = _slope(TEAL_8, GRAY_9)
+  paper = _open('clipboard.png')
+  draw = ImageDraw.Draw(paper)
+  left, top, right, bottom = PAPER
+  if people:
+    _with_flags(paper, people[:6], top + 24, (216 if name else bottom - top - 60))
+  else:
+    for n, wide in enumerate((180, 300, 260, 310, 220)):
+      y = top + 50 + 44 * n
+      draw.rounded_rectangle([left + 34, y, left + 34 + wide, y + 16], 8, GRAY_1)
+  if name or not people:
+    text, font = og_image._fit(draw, name, 'bold', 40, right - left - 48, 24)
+    draw.text(((left + right) // 2, top + 290), text, GRAY_9, font, 'mm')
+    draw.line([left + 34, bottom - 60, right - 34, bottom - 60], GRAY_6, 2)
+    text, font = og_image._fit(draw, signed or '×', 'hand', 64, right - left - 90, 34)
+    draw.text((left + 44, bottom - 74), text, INK if signed else RED_8, font, 'ls')
+  _put(img, paper.rotate(-4, Image.BICUBIC, expand=True), 690, 0, shade=110)
+  _words(img, title, kicker, line, og_image.COURT, brand, size=80, width=540, most=3)
   return og_image.jpeg(img)
 
 

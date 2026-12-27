@@ -1081,7 +1081,7 @@ def poker_night(ref):
     if link_guests:
       taken = set(p['user'] for p in night_db.players if p['user'])
       link_members = sorted(
-        (db for db in model.User.query(model.User.active == True) if db.key.id() not in taken),  # noqa: E712
+        (db for db in model.User.members() if db.key.id() not in taken),
         key=lambda db: (db.nickname or db.name or '').lower(),
       )
   return flask.render_template(
@@ -1239,8 +1239,8 @@ def poker_link(ref):
   if not NightActionForm().validate_on_submit():
     flask.abort(400)
   guest_id = flask.request.form.get('player', '')
-  member_db = model.User.get_by_id(flask.request.form.get('user', type=int) or 0)
-  if not member_db or not member_db.active:
+  member_db = member_of(flask.request.form.get('user', type=int))
+  if not member_db:
     flask.flash(_('Διάλεξε ένα μέλος.'), category='danger')
     return flask.redirect(night_url(night_db))
 
@@ -1359,14 +1359,19 @@ def poker_act(ref):
   return flask.redirect(night_url(night_db))
 
 
+def member_of(member_id):
+  """Whoever this is, if they can play: none of the coaches (coaches.py) can."""
+  member_db = model.User.get_by_id(member_id) if member_id else None
+  return member_db if member_db and member_db.active and not member_db.coach else None
+
+
 def seat_member(night_db, member_id, host, now):
   """The host puts a member at the table. Returns an error code, or None."""
   if not host:
     return 'not-host'
   if night_db.status == 'closed':
     return poker.CLOSED
-  member_db = model.User.get_by_id(member_id)
-  if not member_db or not member_db.active:
+  if not member_of(member_id):
     return poker.NO_PLAYER
 
   def sit(db):
@@ -1423,12 +1428,11 @@ def tap(night_db, user_db, what, form, host, now):
     # table's link with no account adds themselves.
     member_id = form.get('user', type=int)
     if member_id and night_db.private:
-      member_db = model.User.get_by_id(member_id)
       if not host:
         return 'not-host'
       if night_db.status == 'closed':
         return poker.CLOSED
-      if not member_db or not member_db.active:
+      if not member_of(member_id):
         return poker.NO_PLAYER
       return poker_store.invite(night_db, member_id)
     if member_id:

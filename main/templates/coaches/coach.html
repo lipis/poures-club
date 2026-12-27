@@ -1,0 +1,78 @@
+# extends 'base.html'
+# import 'macro/coach.html' as coaching
+
+# block content
+  <div class="row history-page coaches-home">
+    <div class="col-xs-12">
+      <header class="history-hero coach-hero">
+        # if user_db.country
+          <span class="coach-hero-flag fi fi-{{user_db.country}}" aria-hidden="true"></span>
+        # endif
+        <img class="coach-hero-photo" src="{{user_db.avatar_url_size(256)}}" alt="">
+        <div>
+          <div class="history-kicker">{{_('Προπονητής')}}</div>
+          <h1>{{title}}</h1>
+          # if user_db.nickname != user_db.name
+            <p>{{_('Γνωστός ως')}} <b>{{user_db.nickname}}</b></p>
+          # endif
+          # if not jobs
+            <p>{{_('Χωρίς ομάδα αυτή τη στιγμή. Ακούει προτάσεις.')}}</p>
+          # endif
+          # if is_me or current_user.admin
+            <nav class="history-toc">
+              <a href="{{url_for('coach_details', user_id=none if is_me else user_db.key.id())}}"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Τα στοιχεία σου') if is_me else 'Edit'}}</a>
+            </nav>
+          # endif
+        </div>
+      </header>
+
+      # if jobs or farewells
+        <div class="coach-cards">
+          # for job in jobs
+            <article class="story-card coach-card">
+              {{coaching.person(job, of_member=True)}}
+              # if job in supported
+                {{coaching.statement(job, alone=True)}}
+              # endif
+            </article>
+          # endfor
+          # for job in farewells
+            <article class="story-card coach-card">
+              {{coaching.person(job, of_member=True)}}
+              {{coaching.statement(job, is_farewell=True, alone=True)}}
+            </article>
+          # endfor
+        </div>
+      # endif
+
+      # set over = past|reject('in', farewells)|list
+      # if over
+        <section class="coaches-past">
+          <h2>{{_('Από πού πέρασε')}}</h2>
+          <ul>
+            # for job in over
+              <li>
+                <a href="{{url_for('player_profile', username=job.user.username)}}"><b>{{job.user.nickname}}</b></a>
+                <span>{{_(job.kind.name)}} · {{_(job.sport_name)}}</span>
+                {{coaching.days(job.periods)}}
+                {{coaching.results(job)}}
+                {{coaching.edit(job)}}
+              </li>
+            # endfor
+          </ul>
+        </section>
+      # endif
+
+      <nav class="clubs-next">
+        <a href="{{url_for('coach_list')}}">
+          <span class="bi bi-clipboard2-check"></span>
+          <span class="clubs-next-text">
+            <b>{{_('Οι προπονητές')}}</b>
+            <small>{{_('Όλοι, με τις σημαίες τους')}}</small>
+          </span>
+          <span class="bi bi-chevron-right"></span>
+        </a>
+      </nav>
+    </div>
+  </div>
+# endblock

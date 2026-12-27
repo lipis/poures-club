@@ -23,7 +23,7 @@ def set_language(code):
   if next_url and parsed.query:
     target += '?' + parsed.query
   response = flask.redirect(target)
-  user_db = auth.current_user_db()
+  user_db = auth.account_db()
   if user_db and user_db.key and user_db.picked_lang != code:
     user_db.pick_lang(code)
     user_db.put()

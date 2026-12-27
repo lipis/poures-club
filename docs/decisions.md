@@ -28,10 +28,13 @@ The short list. If you want to change something here, talk about it first.
   charge. The same for the Google project that keeps the data.
 - **Captains run their club, founders back them up.** A founder can do all of it
   too, and the site says so whenever they act in somebody else's club.
+- **Coaches only watch.** They come from outside and touch nothing but their own
+  name, photo and flag. Each member decides about their own, and nobody else's.
 
 ## Privacy
 
 - Emails are for sign-in and the profile picture. Only the admins see them.
+- A coach's name, photo and flag are public. They hear so before they sign.
 - An admin's Google Contacts are only read, while they pick. What a member has
   already is never written over.
 - Phone numbers show only to the people who need them: tennis players, founders
@@ -60,6 +63,7 @@ The short list. If you want to change something here, talk about it first.
 - Greek, English, Spanish and Danish, everything in all four. Greek is the
   original. Admin pages are only in English.
 - One palette (Open Color), one icon set (Bootstrap Icons), no circles.
+- A flag next to a name means a coach. A member's shows only in the chess club.
 - The logo is a potato. It belongs to all the clubs, so it carries nothing of
   any one of them.
 

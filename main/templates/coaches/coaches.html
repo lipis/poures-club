@@ -1,0 +1,173 @@
+# extends 'base.html'
+# import 'macro/coach.html' as coaching
+
+# macro pick(name, value, label, checked, icon=None, image=None)
+  <label class="coach-pick">
+    <input type="radio" name="{{name}}" value="{{value}}" {{'checked' if checked}}>
+    <span>
+      # if image
+        <img class="club-svg" src="/p/img/clubs/{{image}}.svg" alt="">
+      # else
+        <span class="bi bi-{{icon}}" aria-hidden="true"></span>
+      # endif
+      {{label}}
+    </span>
+  </label>
+# endmacro
+
+# macro period(since='', until='')
+  <div class="coach-period">
+    <label><span>{{_('Πρόσληψη')}}</span> <input class="form-control" type="date" name="since" value="{{since}}" min="1950-01-01" max="{{today.isoformat()}}"></label>
+    <label><span>{{_('Αποχώρηση')}}</span> <input class="form-control" type="date" name="until" value="{{until}}" min="1950-01-01" max="{{today.isoformat()}}"></label>
+  </div>
+# endmacro
+
+# macro step(job, what, icon, label, look='btn-default')
+  <form method="POST" action="{{url_for('coach_step', ref=job.ref, step=what)}}">
+    {{tap.csrf_token}}
+    <button type="submit" class="btn btn-sm {{look}}"><span class="bi bi-{{icon}}" aria-hidden="true"></span> {{label}}</button>
+  </form>
+# endmacro
+
+# block content
+  <div class="row history-page coaches-home">
+    <div class="col-xs-12">
+      <header class="history-hero">
+        <div class="hero-art" aria-hidden="true">📋</div>
+        <div class="history-kicker">{{_('Ο πάγκος')}}</div>
+        <h1>{{_(title)}}</h1>
+        <p>{{_('Για το τένις, το τρέξιμο και το ποδήλατο. Έρχονται από έξω, με όποια σημαία θέλουν, και μόνο κοιτάνε.')}}</p>
+        # if everybody
+          <div class="coaches-flags">
+            # for jobs in everybody
+              <a href="{{url_for('player_profile', username=jobs[0].coach.username)}}" title="{{jobs[0].coach.nickname}}">{{coaching.flag(jobs[0].coach)}}<span class="sr-only">{{jobs[0].coach.nickname}}</span></a>
+            # endfor
+          </div>
+        # endif
+      </header>
+
+      <div class="{{'page-aside' if owner_db}}">
+        # if owner_db
+          <section class="story-card coach-mine" id="team">
+            <h2>{{_('Το τεχνικό σου τιμ') if is_mine else _('{name}: το τεχνικό τιμ', name=owner_db.nickname)}}</h2>
+
+            # for job in mine
+              # set wrong = typed if typed.ref == job.ref else {}
+              <details class="coach-job {{'is-past' if not job.is_on}}" {{'open' if wrong}}>
+                <summary>
+                  <img src="{{job.coach.avatar_url_size(96)}}" alt="" loading="lazy">
+                  <span class="coach-person-text">
+                    {{coaching.name(job.coach)}}
+                    {{coaching.work(job)}}
+                    {{coaching.days(job.periods)}}
+                  </span>
+                  <span class="bi bi-chevron-down" aria-hidden="true"></span>
+                </summary>
+                <div class="coach-job-more">
+                  ## As far back as they like. A period with both days empty is gone.
+                  <form method="POST" action="{{url_for('coach_days', ref=job.ref)}}">
+                    {{tap.csrf_token}}
+                    # if wrong
+                      # for since, until in wrong.rows or [('', '')]
+                        {{period(since, until)}}
+                      # endfor
+                      <p class="help-block" role="alert">{{_(wrong.error)}}</p>
+                    # else
+                      # for one in job.periods
+                        {{period(one.since, one.until or '')}}
+                      # endfor
+                    # endif
+                    <details class="coach-another">
+                      <summary><span class="bi bi-plus-lg" aria-hidden="true"></span> {{_('Άλλη μία περίοδος')}}</summary>
+                      {{period()}}
+                    </details>
+                    <p class="coach-hint">{{_('Χωρίς αποχώρηση είναι ακόμα εδώ.')}}</p>
+                    <button type="submit" class="btn btn-primary btn-sm">{{_('Αποθήκευση')}}</button>
+                  </form>
+                  <div class="coach-steps">
+                    # if job.is_on
+                      {{step(job, 'end', 'box-arrow-right', _('Λύση συνεργασίας'))}}
+                    # else
+                      {{step(job, 'back', 'arrow-return-left', _('Επιστροφή'))}}
+                    # endif
+                    {{step(job, 'remove', 'trash3', _('Διαγραφή'), 'btn-link')}}
+                  </div>
+                </div>
+              </details>
+            # endfor
+
+            # for job in invitations
+              # if has_refused(job)
+                <p class="coach-waits"><span class="bi bi-x-lg" aria-hidden="true"></span> <span>{{coaching.work(job)}} <small>{{_('Είπε όχι.')}}</small></span></p>
+              # else
+                <a class="coach-waits" href="{{address(job.ref)}}"><span class="bi bi-envelope-paper" aria-hidden="true"></span> <span>{{coaching.work(job)}} <small>{{_('Περιμένει υπογραφή')}}</small></span> <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+              # endif
+            # endfor
+
+            # if can_hire
+              <details class="coach-hire" {{'open' if not mine|selectattr('is_on')|list and not invitations}}>
+                <summary><span class="bi bi-plus-lg" aria-hidden="true"></span> {{_('Νέος προπονητής')}}</summary>
+                <form method="POST" action="{{url_for('coach_hire', of=None if is_mine else owner_db.username)}}">
+                  {{tap.csrf_token}}
+                  <div class="coach-picks is-sports" role="radiogroup" aria-label="{{_('Άθλημα')}}">
+                    # for key, label in sports.items()
+                      {{pick('sport', key, _(label), key == sport, image=key)}}
+                    # endfor
+                  </div>
+                  <div class="coach-picks" role="radiogroup" aria-label="{{_('Ρόλος')}}">
+                    # for kind in kinds
+                      {{pick('kind', kind.key, _(kind.name), loop.first, icon=kind.icon)}}
+                    # endfor
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-block"><span class="bi bi-envelope-paper" aria-hidden="true"></span> {{_('Φτιάξε την πρόσκληση')}}</button>
+                </form>
+              </details>
+            # endif
+          </section>
+        # endif
+
+        <div class="page-main">
+          # if everybody
+            <div class="coach-cards">
+              # for jobs in everybody
+                # set coach_db = jobs[0].coach
+                <article class="story-card coach-card">
+                  <a class="coach-card-head" href="{{url_for('player_profile', username=coach_db.username)}}">
+                    <img src="{{coach_db.avatar_url_size(160)}}" alt="" loading="lazy">
+                    <span>
+                      <strong>{{coach_db.nickname}}</strong>
+                      {{coaching.flag(coach_db)}}
+                    </span>
+                  </a>
+                  # for job in jobs
+                    {{coaching.person(job, of_member=True)}}
+                  # endfor
+                </article>
+              # endfor
+            </div>
+          # else
+            <section class="story-card coaches-none">
+              <p>{{_('Κανείς δεν έχει προπονητή ακόμα. Κερδίζουμε και χάνουμε μόνοι μας.')}}</p>
+            </section>
+          # endif
+
+          # if past
+            <section class="coaches-past">
+              <h2>{{_('Πέρασαν από εδώ')}}</h2>
+              <ul>
+                # for job in past
+                  <li>
+                    <a href="{{url_for('player_profile', username=job.coach.username)}}">{{coaching.name(job.coach)}}</a>
+                    <span>{{job.user.nickname}} · {{_(job.kind.name)}} · {{_(job.sport_name)}}</span>
+                    {{coaching.days(job.periods)}}
+                    {{coaching.edit(job)}}
+                  </li>
+                # endfor
+              </ul>
+            </section>
+          # endif
+        </div>
+      </div>
+    </div>
+  </div>
+# endblock
