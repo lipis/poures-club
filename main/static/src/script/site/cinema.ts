@@ -7,9 +7,11 @@ import {pageSignal} from '../common/page';
 const CINEMA = 'live-cinema';
 const html = document.documentElement;
 
+export const isCinema = (): boolean => html.classList.contains(CINEMA);
+
 export const toggleCinema = async (): Promise<void> => {
   if (document.fullscreenElement) await document.exitFullscreen();
-  else if (html.classList.contains(CINEMA)) html.classList.remove(CINEMA);
+  else if (isCinema()) html.classList.remove(CINEMA);
   else if (html.requestFullscreen) await html.requestFullscreen();
   else html.classList.add(CINEMA);
 };

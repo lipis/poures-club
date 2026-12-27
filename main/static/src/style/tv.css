@@ -160,7 +160,7 @@
   /* The test card, falling over the ad before it. */
   background: linear-gradient(
     90deg,
-    var(--oc-gray-1) 0 14.3%,
+    var(--oc-gray-5) 0 14.3%,
     var(--oc-yellow-4) 14.3% 28.6%,
     var(--oc-cyan-4) 28.6% 42.9%,
     var(--oc-green-5) 42.9% 57.2%,
@@ -242,7 +242,8 @@
     margin: 0;
     padding-left: 100%;
     line-height: 40px;
-    animation: tv-run calc(12s + var(--letters, 200) * 0.13s) linear infinite;
+    /* It has been running for a while, as on every channel. */
+    animation: tv-run calc(12s + var(--letters, 200) * 0.13s) -10s linear infinite;
   }
   span + span::before {
     margin: 0 18px;
@@ -296,6 +297,11 @@
     font-size: 14px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
+  }
+  @media (--phone) {
+    li:nth-child(n + 7) {
+      display: none;
+    }
   }
   .is-now {
     button {
@@ -383,49 +389,60 @@
   /* The name of the channel, for as long as there is nothing on. */
   background: var(--oc-gray-9) url('/p/img/tv/logo.svg') center / 34% no-repeat;
 }
-/* On a phone it has a place of its own under the scoreboard, and so it stays there. */
-@media (--phone) {
-  :root:not(.live-cinema) .tv-set {
-    grid-area: 3 / 1;
-    place-self: stretch;
-    display: grid;
-    grid-template-columns: 58% minmax(0, 1fr);
-    gap: 12px;
-    align-items: center;
-    width: auto;
-    margin: 0;
-    padding: 0 14px 14px;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    &[hidden] {
-      display: none;
+/* Where the screen is taller than it is wide, it has a place of its own and stays there
+   (live-director.ts): under the scoreboard, or next to it on a tablet. */
+.live-screen .tv-set.is-aside {
+  grid-area: 3 / 1;
+  place-self: stretch;
+  display: grid;
+  grid-template-columns: 58% minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  width: auto;
+  margin: 0;
+  padding: 0 14px 14px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  &[hidden] {
+    display: none;
+  }
+  &::before,
+  &::after {
+    display: none;
+  }
+  .tv-under {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0;
+    font-size: 13.5px;
+  }
+  .tv-why {
+    flex: none;
+  }
+  .tv-skip {
+    min-height: 36px;
+    span:not(.bi) {
+      display: inline;
     }
-    &::before,
-    &::after {
-      display: none;
+  }
+  &:not(.is-on) .tv-under {
+    visibility: hidden;
+  }
+}
+@media (--tablet-up) and (--tablet-down) {
+  :root:not(.live-cinema) .live-screen:has(.tv-set.is-aside) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    .live-stage {
+      grid-column: 1 / -1;
     }
-    .tv-under {
-      flex-direction: column;
-      align-items: flex-start;
-      padding: 0;
-      font-size: 13.5px;
-    }
-    .tv-why {
-      flex: none;
-    }
-    .tv-skip {
-      min-height: 36px;
-      span:not(.bi) {
-        display: inline;
-      }
-    }
-    &:not(.is-on) .tv-under {
-      visibility: hidden;
+    .tv-set {
+      grid-area: 2 / 2;
+      padding: 14px 14px 14px 0;
     }
   }
 }
@@ -436,9 +453,9 @@
   top: 58px;
   right: 14px;
   bottom: 14px;
-  left: calc(31cqw + 28px);
+  left: calc(var(--lb, 27cqw) + 28px);
   display: grid;
-  align-content: center;
+  align-content: end;
   justify-items: center;
   container-type: size;
   opacity: 0;
@@ -448,6 +465,10 @@
     opacity 0.45s,
     transform 0.55s cubic-bezier(0.3, 0, 0.2, 1),
     visibility 0.45s;
+  /* Three sets and a wider scoreboard (live.css). */
+  .live-screen:has(.lb.has-three) & {
+    --lb: 31cqw;
+  }
   &[hidden] {
     display: none;
   }
@@ -458,7 +479,7 @@
   }
   > .tv-tube,
   > .tv-under {
-    width: min(100cqw, (100cqh - 54px) * 16 / 9);
+    width: min(100cqw, (100cqh - var(--under, 54px)) * 16 / 9);
   }
   > .tv-tube {
     aspect-ratio: 16 / 9;
@@ -466,11 +487,22 @@
     box-shadow: 0 12px 36px color-mix(in srgb, var(--oc-black) 50%, transparent);
   }
   > .tv-under {
-    min-height: 54px;
+    min-height: var(--under, 54px);
     padding: 6px 2px 0 6px;
     color: var(--oc-white);
     font-size: clamp(13px, 1.5cqw, 18px);
     text-shadow: 0 1px 3px var(--oc-black);
+  }
+}
+@container (max-width: 480px) {
+  .tv-half .tv-skip span:not(.bi) {
+    display: none;
+  }
+}
+@media (max-height: 480px) {
+  .live-cinema .tv-set::before,
+  .live-cinema .tv-set::after {
+    display: none;
   }
 }
 .tv-back {
@@ -484,7 +516,8 @@
   transform-origin: 0 0;
   transition:
     transform 0.6s cubic-bezier(0.3, 0, 0.2, 1),
-    clip-path 0.6s cubic-bezier(0.3, 0, 0.2, 1);
+    clip-path 0.6s cubic-bezier(0.3, 0, 0.2, 1),
+    opacity 0.45s;
 }
 .live-stage:has(.tv-half.is-on) {
   .ct {
@@ -501,10 +534,23 @@
 }
 @media (--tablet-up) {
   :root.live-cinema .tv-half {
+    --under: max(50px, var(--u) * 6.4);
     top: calc(var(--u) * 7.4);
     right: calc(var(--u) * 2.4);
     bottom: calc(var(--u) * 1.6);
-    left: calc(432 * var(--s) + var(--u) * 5);
+    /* The clock of the break is in the corner under the court. */
+    left: max(432 * var(--s) + var(--u) * 5, var(--u) * 52);
+    > .tv-under {
+      font-size: max(13px, var(--u) * 2.2);
+    }
+  }
+  /* A wide screen has room for it next to LIVE, and not only under it. */
+  @container (min-aspect-ratio: 5/2) {
+    :root.live-cinema .tv-half {
+      top: calc(var(--u) * 2.4);
+      right: 17cqw;
+      justify-items: start;
+    }
   }
   :root.live-cinema .live-stage:has(.tv-half.is-on) .ct {
     transform: translate(
@@ -516,6 +562,11 @@
 }
 /* There is no room for two on a phone: the ad has the stage, over the scoreboard. */
 @media (--phone) {
+  .live-stage:has(.tv-half.is-on) .ct {
+    clip-path: none;
+    opacity: 0;
+    transform: none;
+  }
   .tv-half {
     inset: 0;
     align-content: stretch;
@@ -618,11 +669,8 @@
     .live-screen {
       grid-template-rows: minmax(0, 1fr) auto auto;
     }
-    .tv-set {
-      grid-area: 3 / 1;
-      place-self: center;
-      width: min(100% - 28px, 46cqw);
-      margin: 0 0 calc(var(--u) * 2);
+    .tv-half {
+      bottom: calc(var(--u) * 10);
     }
   }
 }

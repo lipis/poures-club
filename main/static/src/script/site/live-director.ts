@@ -9,6 +9,7 @@
 // every now and then, and the two keep playing rallies that count for nothing.
 import {all} from '../common/dom';
 import {later} from '../common/page';
+import {isCinema} from './cinema';
 import type {Stage} from './live-stage';
 import {learn, Spots, Tube} from './tv';
 
@@ -25,6 +26,9 @@ const SHORT = 9; // seconds of a break that are too few for an ad
 const SET_FIRST = 6000; // before the small TV comes on
 const SET_EVERY = 40_000; // with an umpire
 const SET_AGAIN = 2500; // after something else had the screen
+
+const NARROW = '(max-width: 991px)';
+const UPRIGHT = '(orientation: portrait)';
 
 const SLOW = 40; // seconds from one tap to the next, and the score takes its time
 const SILENT = 60_000; // nobody has counted for so long
@@ -55,6 +59,7 @@ export class Director {
     const half = root.querySelector<HTMLElement>('#tv-half');
     if (set) this.set = new Tube(set);
     if (half) this.half = new Tube(half);
+    this.playSet(false);
     set?.removeAttribute('hidden');
     half?.removeAttribute('hidden');
     root.addEventListener('click', (event) => this.click(event));
@@ -158,11 +163,17 @@ export class Director {
     });
   }
 
-  /** The small TV is there while the court is. */
+  /** The small TV is there while the court is. On a phone and on a tablet it has a place of
+   * its own by the scoreboard, where it is in nobody's way, and there it never stops. */
   private playSet(isBig: boolean): void {
     if (!this.set) return;
     const now = Date.now();
-    if (this.shot !== 'court' || isBig) {
+    const isAside = window.matchMedia(isCinema() ? UPRIGHT : NARROW).matches;
+    this.set.host.classList.toggle('is-aside', isAside);
+    const isHidden = isAside
+      ? this.shot === 'spot'
+      : this.shot !== 'court' || isBig;
+    if (isHidden) {
       if (this.set.spot) this.set.play(null);
       this.setAt = Math.max(this.setAt, now + SET_AGAIN);
       this.writeBoards();
@@ -170,7 +181,8 @@ export class Director {
     }
     if (now < this.setAt) return;
     const wasOn = Boolean(this.set.spot);
-    const spot = wasOn && this.hasUmpire ? null : this.spots.next();
+    const isPause = wasOn && this.hasUmpire && !isAside;
+    const spot = isPause ? null : this.spots.next();
     this.set.play(spot);
     this.setAt = now + (spot ? Number(spot.dataset.seconds) * 1000 : SET_EVERY);
     this.writeBoards();

@@ -784,7 +784,8 @@
     .ts-price {
       font-size: 1.15em;
     }
-    .ts-line {
+    /* Only one of the two fits. */
+    &:has(.ts-price) .ts-line {
       display: none;
     }
   }

@@ -130,13 +130,16 @@
   border-radius: 2px;
   font-size: 0.85em;
 }
-/* On a phone the flag sits on the corner of the face, so that the name fits. */
+/* Where there is little room the flag sits on the corner of the face, so that the name
+   fits. */
 @media (--phone) {
-  .live-screen .lb {
-    --cell: 2.05em;
-  }
   .lb-row {
     gap: 0.35em;
+  }
+}
+@media (--tablet-down) {
+  .live-screen .lb {
+    --cell: 2.05em;
   }
   :is(.live-screen, .ll-tv) .lb-flag {
     align-self: flex-end;
@@ -282,10 +285,11 @@
   }
 }
 
-/* Over the stand, from a tablet up, where it hides nobody who plays. */
-@media (--tablet-up) {
+/* On a wide screen it is over the stand, where it hides nobody who plays. */
+@media (--laptop-up) {
   .live-screen .lb {
     position: absolute;
+    grid-area: 1 / 1;
     top: 14px;
     left: 14px;
     width: 27cqw;
@@ -366,6 +370,7 @@
   .live-screen .lb {
     --cell: 2.15em;
     position: relative;
+    grid-area: 2 / 1;
     top: auto;
     left: auto;
     width: 100%;
