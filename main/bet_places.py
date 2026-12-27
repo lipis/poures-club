@@ -1,4 +1,4 @@
-"""What a bet is about (bets.py): three kinds of food, three restaurants of Thessaloniki for
+"""What a bet is about (bets.py): four kinds of food, three restaurants of Thessaloniki for
 each, and in each one a whole dinner for two that costs close to LIMIT and never more
 (Lipis, 2026-12-27: "a concrete one", not one of 20 or 30).
 
@@ -23,11 +23,16 @@ NIGIRI = Piece('nigiri', 'Ακόμα 1 νιγκίρι', 'Ακόμα {n} νιγκ
 SARDINE = Piece('sardine', 'Ακόμα 1 σαρδέλα', 'Ακόμα {n} σαρδέλες')
 PIZZA = Piece('pizza', 'Ακόμα 1 κομμάτι πίτσα', 'Ακόμα {n} κομμάτια πίτσα')
 FARFALLA = Piece('farfalla', 'Ακόμα 1 φαρφάλα', 'Ακόμα {n} φαρφάλες')
+CHOP = Piece('chop', 'Ακόμα 1 παϊδάκι', 'Ακόμα {n} παϊδάκια')
+STEAK = Piece('steak', 'Ακόμα 1 μπριζόλα', 'Ακόμα {n} μπριζόλες')
 
 # prize: what the bet is for; menu: the small line over the dishes; short: the prize on
 # the share picture; pieces: of the one who offered it and of the other; house and
-# climbers: the drawings on the mountain; lantern: what the two on its sides say.
-Food = collections.namedtuple('Food', 'emoji name prize menu short pieces house climbers lantern')
+# climbers: the drawings on the mountain; lantern: what the two on its sides say; rule: one
+# that only this dinner has.
+Food = collections.namedtuple(
+  'Food', 'emoji name prize menu short pieces house climbers lantern rule', defaults=('',)
+)
 FOODS = {
   'sushi': Food(
     emoji='🍣',
@@ -61,6 +66,18 @@ FOODS = {
     house='trattoria',
     climbers=('hiker', 'hiker-second'),
     lantern=('PIZ', 'ZA'),
+  ),
+  'meat': Food(
+    emoji='🥩',
+    name='Κρέας',
+    prize='Δείπνο με κρέας',
+    menu='Κρέας στα κάρβουνα',
+    short='Για κρέας',
+    pieces=(CHOP, STEAK),
+    house='steakhouse',
+    climbers=('hiker', 'hiker-second'),
+    lantern=('ΚΡΕ', 'ΑΣ'),
+    rule='Όποιος χάσει κόβει και την πρώτη μπουκιά για τον νικητή.',
   ),
 }
 
@@ -230,6 +247,53 @@ PLACES = {
       (2, 'Semifreddo Tiramisù', 9),
     ),
   ),
+  'picanha': Place(
+    'meat',
+    'Picanha Meat and More',
+    'Αιγύπτου 3',
+    22.93710,
+    40.63498,
+    HOME,
+    (
+      (1, 'Pao de Alho', 5),
+      (2, 'Coxinha de Frango', 2),
+      (2, 'Pastel', 2),
+      (1, 'Σαλάτα Brasileira', 12),
+      (1, 'Picanha και alcatra για δύο', 49),
+      (1, 'Κόκκινο Takun Cabernet Sauvignon', 25),
+    ),
+  ),
+  'backroom': Place(
+    'meat',
+    'The Backroom',
+    'Λεωφόρος Νίκης 55',
+    22.94539,
+    40.62904,
+    HOME,
+    (
+      (1, 'Gaucho Pie', 8),
+      (1, 'Σαλάτα Toscana', 9),
+      (1, 'Tomahawk Black Angus 900 g', 70),
+      (2, 'McFarland', 4),
+    ),
+  ),
+  'maestranza': Place(
+    'meat',
+    'Maestranza',
+    'Πτολεμαίων 29Β',
+    22.93995,
+    40.63893,
+    OWN,
+    (
+      (2, 'Προζυμένιο ψωμί', 2),
+      (1, 'Μουχαμάρα', 7),
+      (1, 'Μοσχαρίσιο ταρτάρ', 14),
+      (1, 'Flatbread με πρόβειο κιμά', 12),
+      (1, 'Ribeye Black Angus 400 g', 52),
+      (1, 'Πατάτες baby', 5),
+      (1, 'Φρέσκια σαλάτα', 4),
+    ),
+  ),
 }
 
 
@@ -253,7 +317,7 @@ def url(place):
 ###############################################################################
 # The map
 ###############################################################################
-MAP = (3300, 2760)
+MAP = (3340, 2960)
 WINDOW = (2000, 1440)  # the part of it that a bet shows
 PIN = (50, 56)  # where in it the restaurant is, in %
 
@@ -272,7 +336,7 @@ BEHIND = (8, 16)  # %: a label that near to the pin, at its sides or over its ti
 
 
 def on_map(lon, lat):
-  return 1224 + (lon - 22.94554) * 28161, 1018 - (lat - 40.62886) * 37044
+  return 1264 + (lon - 22.94554) * 28161, 1218 - (lat - 40.62886) * 37044
 
 
 def window(place):
