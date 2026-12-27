@@ -3,8 +3,8 @@ and settling up (/slam/<id>/), the list of Slams (/slams/), and what the
 admins and the Tennis captain do to run one. The rules are in slams.py, the
 datastore side in slam_store.py, the notifications in slam_notify.py.
 
-A demo Slam (admins only) lives at /slam/demo-<token>/: nothing on the site
-links to it and it tells nobody anything.
+A demo Slam lives at /slam/demo-<token>/: only whoever runs the Slams finds it
+on the site (on /slams/), and it tells nobody anything.
 
 The Poures Finals are a Slam with finals_year set: the best of that year's
 Race hold its places and confirm them, nobody else signs up, and the format
@@ -275,7 +275,7 @@ def target_db(slam_db, user_db):
   user_id = flask.request.form.get('user_id', type=int)
   if not user_id or user_id == user_db.key.id():
     return user_db
-  if not slam_store.can_manage(user_db, slam_db):
+  if not slam_store.can_manage(user_db):
     flask.abort(403)
   other_db = model.User.get_by_id(user_id)
   if not other_db:
@@ -297,6 +297,7 @@ def slam_current():
 @app.route('/slams/')
 def slam_list():
   user_db = me_db()
+  manager = slam_store.can_manage(user_db)
   slam_dbs = slam_store.real_slams()
   on_db = slam_store.running()
   finished_dbs = [slam_db for slam_db in slam_dbs if slam_db.status == 'finished']
@@ -322,8 +323,8 @@ def slam_list():
     finals_sizes=slam_race.PLACES,
     finished_dbs=finished_dbs,
     people=people,
-    manager=slam_store.can_manage(user_db),
-    demo_db=slam_store.demo() if user_db and user_db.admin else None,
+    manager=manager,
+    demo_db=slam_store.demo() if manager else None,
     local=slam_store.to_local,
     race_year=slam_store.today().year,
   )
@@ -430,7 +431,7 @@ def slam_create():
   finals_year = slam_race.last_race(today) if is_finals else None
   in_season = slam_race.season(today) is not None
   finals_db = slam_store.finals(finals_year) if is_finals else None
-  # The real ones: in their season, once. An admin can rehearse them any time.
+  # The real ones: in their season, once. A demo of them can be any time.
   finals_open = is_finals and in_season and not finals_db
   field = len(slam_store.race_order(finals_year)) if is_finals else 0
   if is_finals:
@@ -441,7 +442,7 @@ def slam_create():
     # Next Saturday evening, a week ahead at least; named after its year.
     local = slam_store.suggested_draw(now)
     form.name.data = suggested_name(local.date())
-    form.demo.data = bool(flask.request.args.get('demo')) and user_db.admin
+    form.demo.data = bool(flask.request.args.get('demo'))
     if is_finals:
       # The evening the Finals start, when that is still to come.
       first = datetime.combine(slam_race.finals_day(finals_year), local.time())
@@ -449,7 +450,7 @@ def slam_create():
         local = first
       form.name.data = slam_store.finals_name(finals_year)
       form.places.data = slam_race.suggested_places(field)
-      form.demo.data = form.demo.data or (user_db.admin and not finals_open)
+      form.demo.data = form.demo.data or not finals_open
     else:
       # The same money as last time.
       past = [slam_db for slam_db in slam_store.real_slams() if not slam_db.finals_year]
@@ -458,10 +459,10 @@ def slam_create():
         form.fee.data, form.prize.data = last_db.fee or 0, last_db.prize or 'winner'
     form.draw_at.data = local
   on_db = slam_store.running()
-  demo_db = slam_store.demo() if user_db.admin else None
+  demo_db = slam_store.demo()
 
   if form.validate_on_submit():
-    is_demo = bool(form.demo.data) and user_db.admin
+    is_demo = form.demo.data
     draw_at = None if form.later and form.later.data else slam_store.to_utc(form.draw_at.data)
     if is_demo and demo_db:
       form.demo.errors.append(_('Υπάρχει ήδη ένα demo. Σβήσε το πρώτα.'))
@@ -525,7 +526,6 @@ def slam_create():
     on_db=on_db,
     demo_db=demo_db,
     names=None if is_finals else suggested_names(today),
-    can_demo=user_db.admin,
     finals=dict(
       year=finals_year,
       open=finals_open,
@@ -543,7 +543,7 @@ def slam_create():
 @auth.login_required
 def slam_update(ref):
   slam_db = get_slam(ref)
-  if not slam_store.can_manage(auth.current_user_db(), slam_db):
+  if not slam_store.can_manage(auth.current_user_db()):
     flask.abort(403)
   now = datetime.utcnow()
   is_open = slam_db.status == 'open'
@@ -624,7 +624,6 @@ def slam_update(ref):
     slam_db=slam_db,
     on_db=None,
     demo_db=None,
-    can_demo=False,
     from_admin=from_admin(),
     finals=dict(
       year=slam_db.finals_year,
@@ -645,10 +644,7 @@ def slam_delete(ref):
   slam_db = get_slam(ref)
   user_db = auth.current_user_db()
   check_post()
-  # Before the draw whoever runs it can call it off; after it only an admin.
-  if not slam_store.can_manage(user_db, slam_db) or (
-    slam_db.status != 'open' and not user_db.admin
-  ):
+  if not slam_store.can_delete(user_db, slam_db):
     flask.abort(403)
   slam_db.key.delete()
   slam_store.forget()
@@ -759,7 +755,7 @@ def slam_view(ref):
   else:
     slam_db = slam_store.catch_up(slam_db)
 
-  manager = slam_store.can_manage(user_db, slam_db)
+  manager = slam_store.can_manage(user_db)
   player = slam_store.can_play(user_db)
   me = user_db.key.id() if user_db else None
   context = dict(
@@ -767,6 +763,7 @@ def slam_view(ref):
     me_db=user_db,
     me=me,
     manager=manager,
+    can_delete=slam_store.can_delete(user_db, slam_db),
     player=player,
     member=bool(user_db and user_db.is_club_member()),
     form=SlamActionForm(),
@@ -1321,7 +1318,7 @@ def slam_take_back(ref):
   slam_db = get_slam(ref)
   user_db = auth.current_user_db()
   check_post()
-  if not slam_store.can_manage(user_db, slam_db):
+  if not slam_store.can_manage(user_db):
     flask.abort(403)
   who_db = target_db(slam_db, user_db)
   if slam_store.take_back(slam_db.key, who_db.key.id()):
@@ -1376,7 +1373,7 @@ def room_state(slam_db, user_db, here, now):
     now=slam_store.fine_stamp(now),
     draw_at=slam_store.stamp(slam_db.draw_at),
     viewers=len(here),
-    manager=slam_store.can_manage(user_db, slam_db),
+    manager=slam_store.can_manage(user_db),
     # The room counts down this long before the site steps in.
     count_from=slams.COUNTDOWN,
   )
@@ -1520,7 +1517,7 @@ def slam_start(ref):
   slam_db = get_slam(ref)
   user_db = auth.current_user_db()
   check_post()
-  if not slam_store.can_manage(user_db, slam_db):
+  if not slam_store.can_manage(user_db):
     flask.abort(403)
   if slam_store.is_open(slam_db) and not slam_store.draw_ready(slam_db):
     flask.flash(
@@ -1572,7 +1569,7 @@ def slam_dropout_undo(ref):
   slam_db = get_slam(ref)
   user_db = auth.current_user_db()
   check_post()
-  if not slam_store.can_manage(user_db, slam_db):
+  if not slam_store.can_manage(user_db):
     flask.abort(403)
   who_db = target_db(slam_db, user_db)
   if slam_store.undo_drop_out(slam_db.key, who_db.key.id()):
@@ -1595,7 +1592,7 @@ def slam_wildcard(ref):
 
 
 def give_wildcard(slam_db, user_db):
-  if not slam_store.can_manage(user_db, slam_db):
+  if not slam_store.can_manage(user_db):
     flask.abort(403)
   who_db = target_db(slam_db, user_db)
   if not slam_store.can_play(who_db):
@@ -1664,7 +1661,7 @@ def slam_take_over(ref):
   slam_db = get_slam(ref)
   user_db = auth.current_user_db()
   check_post()
-  if not slam_store.can_manage(user_db, slam_db):
+  if not slam_store.can_manage(user_db):
     flask.abort(403)
   who_db = target_db(slam_db, user_db)
   out_db = model.User.get_by_id(flask.request.form.get('out', type=int) or 0)
@@ -1703,7 +1700,7 @@ def slam_change_undo(ref):
   slam_db = get_slam(ref)
   user_db = auth.current_user_db()
   check_post()
-  if not slam_store.can_manage(user_db, slam_db):
+  if not slam_store.can_manage(user_db):
     flask.abort(403)
   if slam_store.undo_change(slam_db.key):
     flask.flash(_('Η τελευταία αλλαγή στο ταμπλό αναιρέθηκε.'), category='success')
@@ -1718,7 +1715,7 @@ def slam_link(ref):
   """A manager marks a match as the Slam match, or takes one out."""
   slam_db = get_slam(ref)
   check_post()
-  if slam_db.demo or not slam_store.can_manage(auth.current_user_db(), slam_db):
+  if slam_db.demo or not slam_store.can_manage(auth.current_user_db()):
     flask.abort(403)
   match_id = flask.request.form.get('match_id', type=int)
   slot_key = flask.request.form.get('slot') or ''
@@ -1752,7 +1749,7 @@ def slam_result(ref):
     flask.abort(400)
   if not spot or (sets_a, sets_b) not in SCORES:
     flask.abort(400)
-  if not (slam_store.can_manage(user_db, slam_db) or user_db.key.id() in (spot[0], spot[1])):
+  if not (slam_store.can_manage(user_db) or user_db.key.id() in (spot[0], spot[1])):
     flask.abort(403)
   if not slam_store.pretend(slam_db.key, slot_key, spot[0], spot[1], sets_a, sets_b):
     flask.flash(_('Αυτός ο αγώνας έχει ήδη κριθεί.'), category='warning')
@@ -1785,7 +1782,7 @@ def slam_log(ref):
   if not spot or (mine, theirs) not in SCORES or surface not in SURFACES:
     flask.abort(400)
   me = user_db.key.id()
-  if me not in (spot[0], spot[1]) and not slam_store.can_manage(user_db, slam_db):
+  if me not in (spot[0], spot[1]) and not slam_store.can_manage(user_db):
     flask.abort(403)
   if slam_db.status != 'playing' or spot[2] not in slams.OPEN_STATES:
     flask.flash(_('Αυτός ο αγώνας έχει ήδη κριθεί.'), category='warning')
@@ -1969,7 +1966,7 @@ def slam_pay(ref):
   payer = flask.request.form.get('payer', type=int)
   receiver = flask.request.form.get('receiver', type=int)
   mark = flask.request.form.get('mark')
-  manager = slam_store.can_manage(user_db, slam_db)
+  manager = slam_store.can_manage(user_db)
   me = user_db.key.id()
   if mark == 'got_all':
     # Everything that was still to come to whoever taps.

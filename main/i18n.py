@@ -1630,7 +1630,6 @@ EN = {
   'φιναλίστ': 'runner-up',
   'Χωρίς πρωταθλητή': 'No champion',
   'Κανένα Slam δεν έχει τελειώσει ακόμα. Ο πρώτος πρωταθλητής θα γραφτεί εδώ.': 'No Slam has finished yet. The first champion goes here.',
-  'Μόνο οι admin το βλέπουν': 'Only admins see this',
   'Υπάρχει ένα demo Slam. Δεν φαίνεται πουθενά στο site: μόνο με το link του.': "There's a demo Slam. It shows nowhere on the site: only by its link.",
   'Θες να το δοκιμάσεις πρώτα; Φτιάξε ένα demo Slam: δεν ειδοποιεί κανέναν, δεν φαίνεται πουθενά και δεν αγγίζει αγώνες, Elo ή λεφτά.': 'Want to try it first? Make a demo Slam: it notifies nobody, shows nowhere and touches no matches, Elo or money.',
   'Νέο demo': 'New demo',

@@ -1370,7 +1370,6 @@ ES = {
   'φιναλίστ': 'finalista',
   'Χωρίς πρωταθλητή': 'Sin campeón',
   'Κανένα Slam δεν έχει τελειώσει ακόμα. Ο πρώτος πρωταθλητής θα γραφτεί εδώ.': 'Aún no ha terminado ningún Slam. El primer campeón va aquí.',
-  'Μόνο οι admin το βλέπουν': 'Esto solo lo ven los admins',
   'Υπάρχει ένα demo Slam. Δεν φαίνεται πουθενά στο site: μόνο με το link του.': 'Hay un Slam de demo. No sale en ningún sitio: solo con su enlace.',
   'Θες να το δοκιμάσεις πρώτα; Φτιάξε ένα demo Slam: δεν ειδοποιεί κανέναν, δεν φαίνεται πουθενά και δεν αγγίζει αγώνες, Elo ή λεφτά.': '¿Quieres probarlo antes? Crea un Slam de demo: no avisa a nadie, no sale en ningún sitio y no toca partidos, Elo ni dinero.',
   'Νέο demo': 'Nueva demo',

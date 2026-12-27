@@ -106,16 +106,16 @@
       <section class="slam-card slam-manage">
         <div class="slam-card-head">
           <h2><span class="bi bi-eye-slash"></span> Demo</h2>
-          <span class="slam-hint">{{_('Μόνο οι admin το βλέπουν')}}</span>
+          <span class="slam-hint">{{_('Μόνο οι admin, οι ιδρυτές και ο αρχηγός του Τένις το βλέπουν')}}</span>
         </div>
         <p>{{_('Υπάρχει ένα demo Slam. Δεν φαίνεται πουθενά στο site: μόνο με το link του.')}}</p>
         <a class="btn btn-default" href="{{slam_url(demo_db)}}">{{demo_db.name}} <span class="bi bi-chevron-right"></span></a>
       </section>
-    # elif current_user.admin
+    # elif manager
       <section class="slam-card slam-manage">
         <div class="slam-card-head">
           <h2><span class="bi bi-eye-slash"></span> Demo</h2>
-          <span class="slam-hint">{{_('Μόνο οι admin το βλέπουν')}}</span>
+          <span class="slam-hint">{{_('Μόνο οι admin, οι ιδρυτές και ο αρχηγός του Τένις το βλέπουν')}}</span>
         </div>
         <p>{{_('Θες να το δοκιμάσεις πρώτα; Φτιάξε ένα demo Slam: δεν ειδοποιεί κανέναν, δεν φαίνεται πουθενά και δεν αγγίζει αγώνες, Elo ή λεφτά.')}} {{_('Το ίδιο και για τα Finals: το demo τους παίρνει το Race όπως είναι τώρα.')}}</p>
         <div class="slam-manage-actions">
