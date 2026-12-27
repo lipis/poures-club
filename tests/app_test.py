@@ -5081,10 +5081,10 @@ class AppTest(unittest.TestCase):
     # The game is the other way around for the champion, who has nobody to challenge.
     page = main()
     self.assertIn('Δοκίμασε κι εσύ', page)
-    self.assertIn('champ-bet-him', page)
+    self.assertIn('class="bet-ticket"', page)
     page = main(champion)
     self.assertIn('Δοκίμασε να χάσεις', page)
-    self.assertNotIn('champ-bet-him', page)
+    self.assertNotIn('class="bet-ticket"', page)
 
     # The pictures have addresses of their own, which end with the next file.
     self.login(maker)
@@ -5124,6 +5124,130 @@ class AppTest(unittest.TestCase):
     for part in ('axe', 'edge', 'strings', 'ball', 'number', 'line', 'hit'):
       self.assertEqual(len(re.findall(r'data-champ-%s\b' % part, page)), 1, part)
     self.assertEqual(page.count('/seasons/ball.svg'), 2)
+
+  def ticket(self, user_db):
+    """The ticket of a bet with the champion, on the page about them: where it leads, what it
+    says, and which stamp is on it. None for whoever gets no ticket."""
+    import i18n
+
+    self.login(user_db) if user_db else self.client.get('/signout/')
+    for lang in reversed(i18n.LANGUAGES):
+      self.client.get('/lang/%s/' % lang)
+      found = re.search(r'<a class="bet-ticket" href="(.+?)">(.+?)</a>', self.champ_html(), re.S)
+      if found and lang != 'el':
+        self.assertNotRegex(found[2], '[α-ωά-ώ]', lang)
+    if not found:
+      return None
+    stamp = re.search('class="bet-stamp (.*?)">(.+?)<', found[2])
+    says = ' '.join(re.sub('<.+?>', ' ', found[2]).split())
+    return found[1], says, stamp and (stamp[2], 'waits' if stamp[1] else 'there')
+
+  def test_a_bet_with_the_champion(self):
+    """From the page about them: what whoever reads it can do, from the offer to the dinner."""
+    import bets
+
+    maker, champion, _ids = self.play_the_champion()
+    self.share('champ')
+    self.make_captain(self.carol)
+    # Only for the players, and nobody bets with themselves.
+    for user_db in (None, self.member_of('neo', 'poker'), champion):
+      self.assertIsNone(self.ticket(user_db))
+    new = '/bets/%s/' % champion.username
+    even = bets.even(self.stored(self.alice), self.stored(champion))
+    url, says, stamp = self.ticket(self.alice)
+    self.assertEqual((url, stamp), (new, None))
+    self.assertIn('%d σετ %d Βάλε στοίχημα' % even, says)
+    url, _says, stamp = self.ticket(maker)  # the two have the first bet of all
+    self.assertEqual((url, stamp), ('/the-bet/', ('Επίσημο', 'there')))
+
+    # An offer isn't official yet. The oldest one is the first to answer.
+    self.offer(self.alice, champion, (5, 8))
+    self.offer(self.bob, champion, (2, 9))
+    first_db, second_db = self.saved_bets()
+    first_url, second_url = ['/bets/%d/' % bet_db.key.id() for bet_db in (first_db, second_db)]
+    url, says, stamp = self.ticket(self.alice)
+    self.assertEqual((url, stamp), (first_url, ('Πρόταση', 'waits')))
+    self.assertIn('5 σετ 8', says)
+    url, says, _stamp = self.ticket(champion)
+    self.assertEqual(url, first_url)
+    self.assertIn('8 σετ 5 Απάντησε Alice σου προτείνει', says)
+
+    # After the yes it waits for the captain or an admin, and then it is.
+    self.answer(champion, first_db, 'yes')
+    url, says, stamp = self.ticket(self.alice)
+    self.assertEqual((url, stamp), (first_url, ('Επίσημο', 'waits')))
+    for user_db in (self.carol, self.admin, maker):
+      url, says, _stamp = self.ticket(user_db)
+      self.assertEqual(url, first_url)
+      self.assertIn('5 σετ 8 Σφράγισέ το', says)
+    self.assertEqual(self.ticket(champion)[0], second_url)
+    self.answer(self.carol, first_db, 'set')
+    self.assertEqual(self.ticket(self.carol)[0], new)
+    url, says, stamp = self.ticket(self.alice)
+    self.assertEqual((url, stamp), (first_url, ('Επίσημο', 'there')))
+    self.assertIn('Μέρα 1.', says)
+
+    self.answer(champion, second_db, 'chicken')
+    self.assertEqual(self.ticket(self.bob)[::2], (second_url, ('🐔 Κότα', 'there')))
+    self.assertIsNone(self.ticket(champion))
+
+    # Then the dinner, and its picture, before the next one.
+    self.submit(self.alice, self.alice, champion, 3, 1)
+    self.assertIn('Ο επόμενος αγώνας σας μπορεί να το κρίνει.', self.ticket(self.alice)[1])
+    self.submit(self.alice, self.alice, champion, 2, 0)
+    url, says, stamp = self.ticket(self.alice)
+    self.assertEqual((url, stamp), (first_url, ('Κέρδισες', 'there')))
+    self.assertIn('0 σετ 7', says)
+    self.assertIn('Πρώτα το δείπνο', says)
+    dinner_db = self.model.BetDinner(id=str(first_db.key.id()), bill=9000)
+    dinner_db.put()
+    self.assertIn('Λείπει μόνο η φωτογραφία.', self.ticket(self.alice)[1])
+    dinner_db.populate(version='1', created=datetime.utcnow())
+    dinner_db.put()
+    self.assertEqual(self.ticket(self.alice)[0], new)
+
+    # Two offers of theirs wait already: first those.
+    self.offer(self.alice, self.bob)
+    self.offer(self.alice, self.carol)
+    url, says, _stamp = self.ticket(self.alice)
+    self.assertEqual(url, '/bets/')
+    self.assertIn('Δες τες', says)
+
+  def test_a_lost_bet_with_the_champion(self):
+    """Whoever lost it reads that too. And off the ranking there is nobody to bet with, only
+    the dinner that is still owed."""
+    _maker, champion, _ids = self.play_the_champion()
+    self.share('champ')
+    for user_db in (self.alice, self.bob):
+      bet_db = self.bet_on(champion, user_db)
+      bet_db.goals = [1, 99]
+      bet_db.put()
+      _url, says, stamp = self.ticket(user_db)
+      self.assertEqual(stamp, ('Κερνάς', 'there'))
+      self.assertIn('Πρώτα το δείπνο', says)
+    champion = self.stored(champion)
+    champion.permissions, champion.clubs = [], []
+    champion.put()
+    self.assertIsNone(self.ticket(self.carol))
+    self.assertEqual(self.ticket(self.alice)[2], ('Κερνάς', 'there'))
+
+  def test_money_with_the_champion(self):
+    """The two have a bet on a match: on theirs, or on the one of two others."""
+    _maker, champion, _ids = self.play_the_champion()
+    self.share('champ')
+    slip_db = self.slip_on(self.alice, champion, self.alice, champion)
+    [go] = slip_db.goes
+    url, says, stamp = self.ticket(self.alice)
+    self.assertEqual((url, stamp), ('/bets/#slip-%d' % slip_db.key.id(), ('Επίσημο', 'there')))
+    self.assertIn('%d € – %d €' % (go.starter_euros, go.taker_euros), says)
+    self.assertIn('Τα κρίνει ο επόμενος αγώνας: Alice – %s.' % champion.nickname, says)
+    self.play(self.alice, champion, 0, 3)
+    _url, says, stamp = self.ticket(self.alice)
+    self.assertEqual(stamp, ('Κερνάς', 'there'))
+    self.assertIn('%d € – 0 €' % go.starter_euros, says)
+
+    self.slip_on(self.carol, champion, self.alice, self.bob)
+    self.assertIn('Τα κρίνει ο επόμενος αγώνας: Alice – Bob.', self.ticket(self.carol)[1])
 
   def test_the_match_of_the_photo_leads_to_the_champion(self):
     import eggs

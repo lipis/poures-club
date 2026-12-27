@@ -1343,6 +1343,149 @@
   }
 }
 
+/* The ticket of a bet with somebody (macro/bet.html), while a page about them is read: it
+   comes out of the bottom of the screen on the way down, and stays where the page ends. */
+.bet-ticket {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: block;
+  width: min(100%, 430px);
+  margin-left: auto;
+  filter: drop-shadow(0 0 1px color-mix(in srgb, var(--oc-black) 40%, transparent))
+    drop-shadow(0 -4px 16px color-mix(in srgb, var(--oc-black) 34%, transparent));
+  &,
+  &:is(:hover, :focus) {
+    color: var(--oc-gray-9);
+    text-decoration: none;
+  }
+  @media (--phone) {
+    /* A bit of it is behind the tab bar. */
+    bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) - 8px);
+    width: auto;
+    margin: 0 -7px;
+  }
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: bet-ticket linear both;
+      animation-timeline: scroll(root);
+      animation-range: 15vh 55vh;
+      .bet-stamp:not(.is-empty) {
+        animation: bet-stamp ease-in both;
+        animation-timeline: scroll(root);
+        animation-range: 55vh 70vh;
+      }
+    }
+  }
+  .btn {
+    justify-self: end;
+    border: 0;
+    border-radius: 12px;
+    background: var(--oc-red-7);
+    color: var(--oc-white);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: normal;
+    @media (--phone) {
+      padding: 9px 12px;
+      font-size: 15px;
+    }
+  }
+  &:hover .btn {
+    background: var(--oc-red-8);
+  }
+}
+/* Its top is torn on the teeth of the printer. */
+.bet-ticket-paper {
+  --tooth: 6px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: center;
+  padding: calc(12px + var(--tooth)) 18px 14px;
+  background: var(--oc-white);
+  @media (--phone) {
+    padding: calc(9px + var(--tooth)) 14px 18px;
+  }
+  mask: conic-gradient(from 135deg at top, transparent, var(--oc-black) 1deg 89deg, transparent 90deg) 50% / calc(2 * var(--tooth)) 100%;
+}
+.bet-ticket-sides {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-family: var(--font-family-display);
+  font-size: 34px;
+  line-height: 1;
+  white-space: nowrap;
+  @media (--phone) {
+    gap: 6px;
+    font-size: clamp(23px, 7.4vw, 28px);
+  }
+  &.is-money {
+    font-size: clamp(17px, 5.4vw, 21px);
+  }
+  img {
+    width: 46px;
+    height: 46px;
+    border-radius: 28%;
+    background: var(--oc-gray-1);
+    object-fit: cover;
+    @media (--phone) {
+      width: clamp(30px, 9.6vw, 36px);
+      height: clamp(30px, 9.6vw, 36px);
+    }
+  }
+  b {
+    font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+  i {
+    color: var(--oc-gray-6);
+    font-size: 15px;
+    font-style: normal;
+    font-weight: 700;
+  }
+}
+.bet-ticket-say {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+/* Once a bet is set it's official. Before that there is only the place of the stamp. */
+.bet-stamp {
+  justify-self: end;
+  padding: 4px 12px;
+  border: 3px solid;
+  border-radius: 9px;
+  color: var(--oc-red-7);
+  font-family: var(--font-family-display);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  text-transform: uppercase;
+  white-space: nowrap;
+  rotate: -7deg;
+  @media (--phone) {
+    padding: 3px 8px;
+    font-size: clamp(14px, 4.3vw, 16px);
+  }
+  &.is-empty {
+    border-style: dashed;
+    border-width: 2px;
+    color: var(--oc-gray-6);
+    rotate: none;
+  }
+}
+@keyframes bet-ticket {
+  from { translate: 0 calc(100% + 24px); }
+}
+@keyframes bet-stamp {
+  from { scale: 2.6; opacity: 0; }
+}
+
 /* It comes out of the machine line by line. */
 @keyframes bet-print {
   from { clip-path: inset(0 0 100% 0); }

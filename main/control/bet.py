@@ -2,6 +2,7 @@
 dinner with its guests, its order and its bill, and its picture. /the-bet/ is the first
 one, which is in code (bet.py)."""
 
+import collections
 from datetime import datetime
 import zlib
 
@@ -117,6 +118,53 @@ def busy_with(user_db, all_bets):
   """{the key of a player: what the two of them have to finish before another bet}, for the
   sets or for the money on a match."""
   return {**slips.busy(slips.everything(), user_db), **bets.busy(all_bets, user_db)}
+
+
+# The ticket of a bet with one player, on a page about them (macro/bet.html). people are its
+# two, whoever is looking first, and left has the sets that each needs, or the euros of each
+# when money is True: it's about the money on a match (slips.py). state is one of these:
+#   can     whoever is looking may offer one, and max with too many of their offers waiting
+#   answer  it waits for their answer, and set for them to set it
+#   open    it waits for the other's, and agreed for whoever sets it
+#   on, chicken, and lost or won until the dinner is done
+Ticket = collections.namedtuple('Ticket', 'state people left url shown money')
+
+
+def ticket_with(user_db, me_db, all_bets):
+  """The one for me_db, who is reading about user_db: first what waits for them, then what the
+  two have to finish, then a new one. None for whoever can't bet with them."""
+  if not me_db or not bets.can_see(me_db):
+    return None
+  waiting = (
+    shown
+    for shown in reversed(all_bets)  # the oldest first: it's the first to go away
+    if bets.is_in(shown, user_db) and bets.to_do(shown, me_db) in ('answer', 'set')
+  )
+  shown = next(waiting, None) or busy_with(me_db, all_bets).get(user_db.key)
+  if not shown:
+    problem = bets.problem(me_db, user_db, all_bets)
+    if problem == 'not_player':
+      return None
+    url = flask.url_for('bet_offer', username=user_db.username)
+    if problem:
+      url = flask.url_for('bets_page')
+    even = bets.even(me_db, user_db)
+    return Ticket(problem or 'can', [me_db, user_db], even, url, None, False)
+  money = isinstance(shown, slips.One)
+  if money:
+    state, people, left = 'on', shown.people, shown.euros
+    if shown.stage == 'owed':
+      state = 'lost' if slips.is_behind(shown, me_db) else 'won'
+      left = [shown.owed if n == shown.behind else 0 for n in (0, 1)]
+  else:
+    state, people, left = shown.stage, shown.players, shown.now['left']
+    if state == 'over':
+      state = 'lost' if bets.loser(shown).key == me_db.key else 'won'
+    else:
+      state = bets.to_do(shown, me_db) or state
+  if people[1].key == me_db.key:
+    people, left = people[::-1], left[::-1]
+  return Ticket(state, people, left, bet_url(shown), shown, money)
 
 
 def _tennis_only():
