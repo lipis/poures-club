@@ -109,7 +109,8 @@ anything that needs a manual step in the Google Cloud console.
   changes by the minute, such as a live score. That is for a story: `live_story.py`.
 - **A page that covers the header**, as the slides of the tour do, includes
   `bit/tune_in_slot.html` itself: a live match shows on every page.
-- **Poker taps can arrive twice.** Every button carries `poker.mark()`; keep it.
+- **Taps can arrive twice.** Every poker button carries `poker.mark()`, and one at the
+  dinner of a bet says how many there should be, not one more; keep it.
 - **So can the taps of a live match, and from two phones.** Each says which score it saw
   (`seen`) and has a mark of its own (`live_store.tap()`). Nothing about the score is
   saved but the taps: `live_score.replay()` works out the rest.

@@ -97,7 +97,7 @@
   # elif shown.stage == 'chicken'
     🐔 {{shown.turn.nickname or shown.turn.name}}
   # elif bets.owes(shown)
-    {{_('Χρωστάει δείπνο: {name}', name=bets.owes(shown).nickname)}}
+    {{_('Λείπει μόνο η φωτογραφία') if shown.table.bill else _('Χρωστάει δείπνο: {name}', name=bets.owes(shown).nickname)}}
   # elif shown.stage == 'over'
     {{shown.now.day|date_text}}
   # else
@@ -129,11 +129,29 @@
   </a>
 # endmacro
 
-## Who owes the dinner, and since when.
+## Who owes the dinner, and since when. Once the bill is in they had it, and only its
+## picture is missing.
 # macro owed(shown)
   # set n = bets.owed_days(shown)
-  <b>{{_('Χρωστάει δείπνο: {name}', name=bets.owes(shown).nickname)}}</b>
-  <span>{{_('εδώ και {n} μέρες', n=n) if n > 1 else _('από χθες') if n else _('από σήμερα')}}</span>
+  # if shown.table.bill
+    <b>{{_('Λείπει μόνο η φωτογραφία')}}</b>
+  # else
+    <b>{{_('Χρωστάει δείπνο: {name}', name=bets.owes(shown).nickname)}}</b>
+    <span>{{_('εδώ και {n} μέρες', n=n) if n > 1 else _('από χθες') if n else _('από σήμερα')}}</span>
+  # endif
+# endmacro
+
+## A dinner that is late: the days go up on an LED clock until they get it done (Lipis,
+## 2026-12-27). Without the script they are plain numbers (common/led.ts).
+# macro nag(shown)
+  # set n = bets.owed_days(shown)
+  <span class="bet-nag">
+    <span class="led-clock led-days" role="img" aria-label="{{_('{n} μέρες', n=n)}}">
+      <span class="led-part"><span class="led-digits" data-led>{{n}}</span> <small>{{_('μέρες')}}</small></span>
+    </span>
+    <b>{{_('Άντε, κάντε το πια!')}}</b>
+    <span>{{_('Χρωστάει δείπνο: {name}', name=bets.owes(shown).nickname)}}</span>
+  </span>
 # endmacro
 
 ## The dinner as a Polaroid, with how the bet ended written on it: the last thing of a bet
@@ -153,6 +171,56 @@
   </span>
 # endmacro
 
+## How many of each, with a plus and a minus. who: whose they are (bet_order.py). other: what
+## to call the line for something that isn't on the list. A button says how many there
+## should be, not one more or less, so whatever arrives twice counts once.
+# macro picks(ref, who, lines, other='')
+  <form class="bet-picks" method="POST" action="{{url_for('bet_changes', ref=ref)}}">
+    {{csrf()}}
+    <input type="hidden" name="who" value="{{who}}">
+    <ul>
+      # for many, what, price in lines
+        <li class="{{'is-on' if many}}" data-pick="{{what}}" data-most="{{bet_order.MOST}}">
+          <span><b>{{_(what)}}</b> <small>{{price}} €</small></span>
+          <button type="submit" class="btn btn-default" name="put" value="{{many - 1}} {{what}}" data-by="-1" aria-label="{{_('Λιγότερα')}}: {{_(what)}}" {{'disabled' if not many}}><span class="bi bi-dash-lg"></span></button>
+          <output>{{many}}</output>
+          <button type="submit" class="btn btn-default" name="put" value="{{many + 1}} {{what}}" data-by="1" aria-label="{{_('Περισσότερα')}}: {{_(what)}}" {{'disabled' if many >= bet_order.MOST}}><span class="bi bi-plus-lg"></span></button>
+        </li>
+      # endfor
+    </ul>
+  </form>
+  # if other
+    <form class="bet-other" method="POST" action="{{url_for('bet_changes', ref=ref)}}">
+      {{csrf()}}
+      <input type="hidden" name="who" value="{{who}}">
+      <input class="form-control" name="name" maxlength="{{bet_order.LONGEST}}" autocomplete="off" placeholder="{{other}}" aria-label="{{other}}" required>
+      <input class="form-control" name="price" inputmode="decimal" autocomplete="off" pattern="[0-9]{1,3}([.,][0-9]{1,2})?" placeholder="€" aria-label="{{_('Τιμή')}}" required>
+      <button type="submit" class="btn btn-default" aria-label="{{_('Πρόσθεσέ το')}}"><span class="bi bi-plus-lg"></span></button>
+    </form>
+  # endif
+# endmacro
+
+## The bill once it's in: what whoever is looking puts, and then everybody at the table.
+# macro receipt(shown, shares, me_db)
+  <div class="bet-receipt">
+    <p>{{_('Βάζεις {euros}.', euros=bets.puts(shown, me_db)|euros)}}</p>
+    <dl>
+      # for share in shares
+        <div>
+          <dt>
+            {{(share.user.nickname or share.user.name) if share.user else '+1'}}
+            # if share.why != 'guest'
+              <small>{{_('για τους δύο') if share.why == 'two' else _('φιλοδώρημα {n}%', n=bets.tip_of(shown)) if share.why == 'tip' else _('πάνω από τα {limit} €', limit=bet_places.LIMIT)}}</small>
+            # endif
+          </dt>
+          <dd>{{share.cents|euros}}</dd>
+        </div>
+      # endfor
+      <div class="is-total"><dt>{{_('Σύνολο')}}</dt><dd>{{shares|sum(attribute='cents')|euros}}</dd></div>
+    </dl>
+  </div>
+# endmacro
+
 ## The rules (Lipis, 2026-12-27), on every page where somebody says yes to a bet. foods:
 ## the ones to add the rule of their own dinner for. The form of an offer has them all, and
 ## shows the one of the food that is ticked (bet.css).
@@ -160,14 +228,16 @@
   <ul class="bet-rules">
     <li><span class="bi bi-hash" aria-hidden="true"></span> {{_('Μετράνε μόνο τα σετ μεταξύ σας. Όποιος φτάσει πρώτος στα δικά του, κερδίζει.')}}</li>
     <li><span class="bi bi-fork-knife" aria-hidden="true"></span> {{_('Όποιος χάσει κερνάει το δείπνο για δύο, ως {limit} €.', limit=bet_places.LIMIT)}}</li>
+    <li><span class="bi bi-cash-coin" aria-hidden="true"></span> {{_('Όποιος κερδίσει αφήνει το φιλοδώρημα.')}}</li>
     <li><span class="bi bi-people" aria-hidden="true"></span> {{_('Όποιος Πουρές θέλει, ζητάει να έρθει κι αυτός. Πληρώνει το δικό του, και αποφασίζετε εσείς οι δύο.')}}</li>
     # for key in foods if bet_places.FOODS[key].rule
       <li data-food="{{key}}"><span class="bi" aria-hidden="true">{{bet_places.FOODS[key].emoji}}</span> {{_(bet_places.FOODS[key].rule)}}</li>
     # endfor
-    <li><span class="bi bi-infinity" aria-hidden="true"></span> {{_('Δεν υπάρχει προθεσμία.')}}</li>
+    <li><span class="bi bi-infinity" aria-hidden="true"></span> {{_('Δεν υπάρχει προθεσμία και δεν κάνει κανείς πίσω. Παίζετε μέχρι θανάτου, ή μέχρι να κρεμάσει κάποιος τη ρακέτα, και τότε το χάνει.')}}</li>
     <li><span class="bi bi-bandaid" aria-hidden="true"></span> {{_('Ξεκίνησε το σετ και χτύπησες; Το έχασες. Τέλος.')}}</li>
     <li><span class="bi bi-door-open" aria-hidden="true"></span> {{_('Πρέπει να φύγεις, για οποιονδήποτε λόγο; Πάλι το έχασες. Μένεις ως την τελευταία μπάλα.')}}</li>
     <li><span class="bi bi-person-check" aria-hidden="true"></span> {{_('Το στοίχημα το βάζει ο αρχηγός του τένις ή ένας admin. Από εκεί και πέρα μετράνε τα σετ.')}}</li>
+    <li><span class="bi bi-1-square" aria-hidden="true"></span> {{_('Ένα στοίχημα τη φορά για τους δυο σας. Πρώτα το δείπνο, μετά το επόμενο.')}}</li>
   </ul>
 # endmacro
 

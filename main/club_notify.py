@@ -26,6 +26,7 @@ import slips
 # fix a typo, and for the Elo of the day to be calculated.
 MATCH_DELAY = 10 * 60
 DINNER_DELAY = 60  # the same, after somebody says when a dinner is
+BILL_DELAY = 10  # they are at the table, and look at the bill together
 
 
 ###############################################################################
@@ -174,6 +175,16 @@ def bet_moved(bet_key, status, by_key):
       push.bet(bet_db, user_db, challenger_db, 'set')
 
 
+def rackets_hung_up():
+  """After the ranking is counted again: whoever isn't on it any more has lost their bets."""
+  ended = bets.retire()
+  if ended:
+    ensure_config()
+  for shown in ended:
+    for user_db in shown.players:
+      push.bet_settled(shown, user_db)
+
+
 def queue_dinner_time(ref, at, by_db):
   """Call when one of the two says when their dinner is."""
   deferred.defer(dinner_time, ref, at, by_db.key, _countdown=DINNER_DELAY)
@@ -216,6 +227,23 @@ def guest_moved(ref, user_key, said):
     push.dinner_guest(shown, to_db, user_db, said)
 
 
+def queue_bill(ref, bill, by_db):
+  """Call when one of the two types the bill, with it in cents."""
+  deferred.defer(bill_in, ref, bill, by_db.key, _countdown=BILL_DELAY)
+
+
+def bill_in(ref, bill, by_key):
+  """To everybody else at the table: each hears only what they put."""
+  ensure_config()
+  shown = bets.by_ref(ref)
+  if not shown or shown.stage != 'over' or shown.table.bill != bill:
+    return  # they typed another one right after it
+  coming = [guest.user for guest in shown.guests if guest.answer == bets.YES]
+  for user_db in [*shown.players, *coming]:
+    if user_db and user_db.key != by_key:
+      push.dinner_bill(shown, user_db)
+
+
 def queue_dinner(ref, by_db):
   """Call when the first picture of a dinner is in, with whoever added it."""
   deferred.defer(dinner_added, ref, by_db.key)
@@ -247,11 +275,12 @@ def queue_slip(slip_db):
 
 def slip_moved(slip_key, stage, goes):
   ensure_config()
-  shown = slips.by_id(slip_key.id())
+  shown = next((shown for shown in slips.everything() if shown.db.key == slip_key), None)
   if not shown or (shown.stage, len(shown.db.goes)) != (stage, goes):
     return  # gone, or one step further already
   if stage == 'open':
-    push.slip_asks(shown)
+    if shown.players[1].key not in shown.not_for:
+      push.slip_asks(shown)
   elif shown.comeback:
     push.slip_comeback(shown)
   else:

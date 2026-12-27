@@ -42,6 +42,18 @@ class BetTest(unittest.TestCase):
     # 8-3, then 3-2: the winner had one to spare.
     self.assertEqual(bet.settled(rows((3, 0), (3, 0), (2, 3), (3, 2)), GOALS)[0], 0)
 
+  def test_whoever_retires_loses(self):
+    played = rows((3, 1), (2, 3), (3, 0), (3, 0), (3, 0))
+    now = bet.standing(played, GOALS, (0, date(2026, 1, 2)))
+    self.assertEqual((now['winner'], now['retired'], now['day']), (1, 0, date(2026, 1, 2)))
+    self.assertEqual((now['sets'], now['left']), ([5, 4], [5, 1]))  # and none of it counts later
+    self.assertFalse(now['one_match'])
+    # Unless they had won it by then.
+    now = bet.standing(played, GOALS, (0, date(2026, 1, 4)))
+    self.assertEqual((now['winner'], now['retired'], now['day']), (0, None, date(2026, 1, 4)))
+    # Before a single match.
+    self.assertEqual(bet.standing([], GOALS, (1, date(2026, 1, 1)))['winner'], 0)
+
   def test_the_days(self):
     self.assertEqual(bet.days(date(2026, 12, 27), date(2026, 12, 27)), 1)  # the day it was set
     self.assertEqual(bet.days(date(2026, 12, 27), date(2027, 1, 12)), 17)
@@ -92,21 +104,25 @@ class PlacesTest(unittest.TestCase):
         self.assertRegex(bet_places.call_url(place), r'^tel:\+30231\d{7}$', place.name)
     self.assertIn(bet.PLACE, bet_places.PLACES)
 
-  def test_every_guest_adds_a_dinner_for_one_and_pays_for_it(self):
+  def test_every_guest_adds_a_dinner_for_one(self):
     for place in bet_places.PLACES.values():
       share = bet_places.share(place)
       self.assertGreaterEqual(share, 40, place.name)
       self.assertLessEqual(share, bet_places.LIMIT / 2, place.name)
-      for guests in (0, 1, 8):
-        order = bet_places.table(place, guests)
-        self.assertTrue(all(many > 0 for many, _what, _price in order), place.name)
-        self.assertEqual(
-          bet_places.bill(place, guests), bet_places.bill(place) + guests * share, place.name
-        )
+
+  def test_every_place_has_drinks_to_pick_from(self):
+    for place in bet_places.PLACES.values():
+      drinks = dict(place.drinks)
+      self.assertEqual(len(drinks), len(place.drinks), place.name)
+      self.assertTrue({'Νερό', 'Αναψυκτικό'} <= set(drinks), place.name)
+      # The one that its dinner comes with is on the list, for as much.
+      ordered = {what: price for _two, _more, what, price in place.order if what in drinks}
+      self.assertEqual({what: drinks[what] for what in ordered}, ordered, place.name)
 
   def test_everything_greek_has_its_english(self):
     texts = [text for place in bet_places.PLACES.values() for text in (place.name, place.address)]
     texts += [line[2] for place in bet_places.PLACES.values() for line in place.order]
+    texts += [line[0] for place in bet_places.PLACES.values() for line in place.drinks]
     texts += [label[0] for label in bet_places.LABELS]
     for food in bet_places.FOODS.values():
       texts += [food.name, food.prize, food.menu, food.rule]

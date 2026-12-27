@@ -6,11 +6,10 @@
 # from 'macro/slip.html' import slip_table with context
 
 # block content
-  # if own_home
-    # include 'bit/bet_card.html'
-  # endif
+  # include 'bit/bet_card.html'
   # set nudge_missing = profile_nudge(nudge_db)
-  ## A match is on: its scoreboard comes first, for everybody.
+  ## A match is on: its scoreboard comes right after the bet, for everybody. The score is in
+  ## the header too, above both.
   # set live = live_now()
   # if live
     # import 'live/board.html' as live_board
