@@ -26,8 +26,9 @@ import summits
 import util
 
 from main import app
+from .google_photos import Place
 
-MOST_PHOTOS = 60  # of one summit
+MOST_PHOTOS = 60  # of one summit, or of each time it was held
 SIZES = ('full', 'thumb')
 
 
@@ -155,13 +156,15 @@ def summit_view(ref):
   users = users_of([summit_db] + other_dbs)
   row = show(summit_db, users)
   photo_dbs = photos_of(summit_db)
+  story = summits.story(summit_db, photo_dbs, datetime.now().date(), row['days'])
   return flask.render_template(
     'summit.html',
     html_class='summit-apart' if summit_db.apart else 'summits-page',
     title=row['name'],
     row=row,
     photos=photo_dbs,
-    story=summits.story(summit_db, photo_dbs, datetime.now().date()),
+    story=story,
+    photos_in={one['held']['day']: len(one['photos']) for one in story if one.get('held')},
     many_years=summits.goes_on(summit_db),
     # On a phone, and where there is more room.
     rows_of=[summits.in_a_row(len(row['people']), most) for most in (3, 5)],
@@ -173,7 +176,7 @@ def summit_view(ref):
     was_there=me.key in summit_db.user_keys,
     absent=absent_from(summit_db, me) if me.admin else [],
     form=SummitTapForm(),
-    most_photos=MOST_PHOTOS,
+    has_room=room_for(summit_db) > 0,
   )
 
 
@@ -441,10 +444,6 @@ def drop_photo(photo_db):
   ndb.delete_multi([image_key(photo_db.key.id(), size) for size in SIZES] + [photo_db.key])
 
 
-def summit_url(ref):
-  return flask.url_for('summit_view', ref=ref) + '#photos'
-
-
 def save_photo(summit_db, raw, taken, google_id=None):
   """Raises photo.PhotoError. `taken` is what photo.taken says."""
   full, thumb, (width, height) = photo.full_and_thumb(raw)
@@ -469,63 +468,50 @@ def save_photo(summit_db, raw, taken, google_id=None):
   return photo_id
 
 
-def wants_cover():
-  """The buttons on the big photo send one to be the cover. Only the admins
-  have them, as with the star on a photo."""
-  if not flask.request.form.get('cover'):
-    return False
-  if not auth.current_user_db().admin:
-    flask.abort(403)
-  return True
+def room_for(summit_db):
+  """How many more photos fit."""
+  return MOST_PHOTOS * max(1, len(summit_db.days)) - len(photos_of(summit_db))
 
 
-def room_for(summit_db, cover):
-  """How many more photos fit. A new cover always does."""
-  return 1 if cover else MOST_PHOTOS - len(photos_of(summit_db))
+class SummitPhotos(Place, name='summit'):
+  def __init__(self, ref):
+    super().__init__(ref)
+    self.summit_db = model.Summit.get_by_id(ref) if ref else None
+
+  def may_add(self):
+    return bool(self.summit_db) and can_open(auth.current_user_db(), self.summit_db)
+
+  def room(self):
+    return room_for(self.summit_db)
+
+  def keep(self, picked):
+    """The id of its photo. One that is here already, from another tap or another
+    day, isn't added twice."""
+    for photo_db in photos_of(self.summit_db):
+      if photo_db.google_id == picked.id:
+        return photo_db.key.id()
+    if self.room() < 1:
+      raise photo.PhotoError('no room')
+    return save_photo(
+      self.summit_db, picked.jpeg(), picked.taken(self.summit_db.lon), google_id=picked.id
+    )
+
+  def add(self, picked):
+    self.keep(picked)
 
 
-def set_cover(summit_db, photo_id):
-  summit_db.cover = photo_id
-  summit_db.put()
+class SummitCover(SummitPhotos, name='cover'):
+  """The big one on top. Only the admins pick it, as with the star on a photo."""
 
+  def may_add(self):
+    return auth.current_user_db().admin and super().may_add()
 
-@app.route('/summits/<ref>/photos/', methods=['POST'])
-@readers_only
-def summit_photo_add(ref):
-  """One or more photos. site/summits.ts sends them one by one, made smaller
-  on the phone, which loses when each was taken, so the start of the file as it
-  was comes along in `heads`; without it the form sends the files as they are."""
-  summit_db = get_summit(ref)
-  if not SummitTapForm().validate_on_submit():
-    flask.abort(400)
-  cover = wants_cover()
-  added, failed = 0, 0
-  room = room_for(summit_db, cover)
-  heads = flask.request.files.getlist('heads')
-  for i, upload in enumerate(flask.request.files.getlist('photos')):
-    if not upload.filename:
-      continue
-    if added >= room:
-      failed += 1
-      continue
-    raw = upload.read()
-    if i < len(heads):
-      taken = photo.taken(heads[i].read(), heads[i].filename)
-    else:
-      taken = photo.taken(raw, upload.filename)
-    try:
-      photo_id = save_photo(summit_db, raw, taken)
-    except photo.PhotoError:
-      failed += 1
-      continue
-    added += 1
-    if cover:
-      set_cover(summit_db, photo_id)
-  if flask.request.headers.get('X-Photo-Upload'):
-    return flask.jsonify(added=added, failed=failed)
-  if failed:
-    flask.flash(_('Κάποιες φωτογραφίες δεν μπήκαν. Δοκίμασε JPG ή PNG.'), category='danger')
-  return flask.redirect(flask.url_for('summit_view', ref=ref) if cover else summit_url(ref))
+  def room(self):
+    return 1
+
+  def add(self, picked):
+    self.summit_db.cover = self.keep(picked)
+    self.summit_db.put()
 
 
 def get_photo(ref, photo_id):

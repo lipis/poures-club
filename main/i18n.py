@@ -142,7 +142,8 @@ def plural(count, one, many):
 
 def format_date(value, style='long'):
   """long: 20 Μαΐου 2026 / 20 May 2026; short: 20 Μάι 26 / 20 May 26;
-  weekday: Τετάρτη 20 Μαΐου / Wednesday 20 May; day: 20 Μαΐου / 20 May.
+  weekday: Τετάρτη 20 Μαΐου / Wednesday 20 May, and full with its year;
+  day: 20 Μαΐου / 20 May.
   Spanish says 20 de mayo de 2026 and Danish 20. maj 2026."""
   if not value:
     return ''
@@ -156,7 +157,8 @@ def format_date(value, style='long'):
     return '%s %s' % (WEEKDAYS[lang][value.weekday()], day)
   if style == 'day':
     return day
-  return '%s%s%d' % (day, of, value.year)
+  long = '%s%s%d' % (day, of, value.year)
+  return '%s %s' % (WEEKDAYS[lang][value.weekday()], long) if style == 'full' else long
 
 
 SEPARATORS = {
@@ -666,7 +668,6 @@ EN = {
   'Το προφίλ μου': 'My profile',
   'Δημόσια σελίδα': 'Public page',
   'Χωρίς δική σου φωτογραφία, έρχεται από το Gravatar, με το email σου.': 'Without your own photo, it comes from Gravatar, using your email.',
-  'Ανέβασε φωτογραφία': 'Upload photo',
   'Κάμερα': 'Camera',
   'Βάλε τη φωτογραφία σου': 'Add your photo',
   'Συμπλήρωσε το προφίλ σου': 'Finish your profile',
@@ -688,7 +689,6 @@ EN = {
   'Μεγέθυνση': 'Zoom',
   'Η φωτογραφία άλλαξε.': 'Photo updated.',
   'Η φωτογραφία αφαιρέθηκε.': 'Photo removed.',
-  'Αυτό δεν άνοιξε σαν φωτογραφία. Δοκίμασε ένα JPG ή PNG.': "That didn't open as a photo. Try a JPG or PNG.",
   'Παρατσούκλι': 'Nickname',
   'Διεύθυνση σελίδας': 'Page address',
   'Ακύρωση': 'Cancel',
@@ -857,7 +857,7 @@ EN = {
   'Η χρονιά σου στο τένις': 'Your year in tennis',
   'Η καλύτερη νίκη, το μεγαλύτερο σερί και το μεγαλύτερο άλμα Elo κάθε παίχτη.': "Every player's best win, longest streak and biggest Elo jump.",
   'Φωτογραφία προφίλ': 'Profile photo',
-  'Ανέβασε τη φωτογραφία σου και κόψ’ την όπως θέλεις. Φαίνεται στη βαθμολογία, στους αγώνες και στις κάρτες.': 'Upload your photo and crop it just how you like. It shows up in the ranking, on matches and on share cards.',
+  'Διάλεξέ τη από το Google Photos ή βγάλε μία με το κινητό, και κόψ’ την όπως θέλεις. Φαίνεται στη βαθμολογία, στους αγώνες και στις κάρτες.': 'Pick one from Google Photos or take one with your phone, and crop it just how you like. It shows up in the ranking, on matches and on share cards.',
   'Μια σελίδα για κάθε αγώνα': 'A page for every match',
   'Σκορ, Elo, πόσες φορές έχετε παίξει μεταξύ σας και οι άλλοι αγώνες της ίδιας μέρας. Πάτα το σκορ σε οποιονδήποτε αγώνα.': 'Score, Elo, how many times you have played each other and the other matches that day. Tap the score on any match.',
   'Δες τον τελευταίο αγώνα': 'See the latest match',
@@ -2180,7 +2180,7 @@ EN = {
   'Τη σελίδα τη βλέπει μόνο όποιος μπει εδώ.': 'Only whoever you add sees this page.',
   'Τις βλέπουν, τις βάζουν και τις βγάζουν μόνο όσοι ήταν εκεί.': 'Only whoever was there sees, adds and removes them.',
   'Οι μέρες': 'The days',
-  'Ανεβαίνει': 'Uploading',
+  'Άλλες στιγμές': 'Other moments',
   'Μπήκες κι εσύ.': 'You’re in too.',
   'Μέσα: {names}.': 'In: {names}.',
   'Μπήκες κι εσύ στο summit.': 'You’re in the summit too.',
@@ -2189,24 +2189,24 @@ EN = {
   'Όλα τα summit στον χάρτη, με τις φωτογραφίες τους και ποιοι ήταν εκεί. Τα βλέπουν όσοι έχουν πάει έστω σε ένα.': 'All the summits on the map, with their photos and who was there. Whoever has been to at least one sees them.',
   'Από την Αράχωβα, εκεί που έγινε το Poures Club, μέχρι σήμερα.': 'From Arachova, where the Poures Club was established, to today.',
   'Όλα τα summit': 'All the summits',
-  'Ανεβαίνουν': 'Uploading',
   '{n} summit στον χάρτη. Ανάμεσά τους και η Αράχωβα, εκεί που έγινε το Poures Club.': '{n} summits on the map. One of them is Arachova, where the Poures Club was established.',
   'Δεν έχουν μπει ακόμα.': 'Not filled in yet.',
   'Δες τα summit': 'See the summits',
   'Εδώ έγινε το Poures Club': 'Where the Poures Club was established',
   'Εξώφυλλο': 'Cover',
   'Κάποιες δεν ανέβηκαν. Δοκίμασε ξανά.': 'Some didn’t upload. Try again.',
-  'Κάποιες φωτογραφίες δεν μπήκαν. Δοκίμασε JPG ή PNG.': 'Some photos weren’t added. Try a JPG or PNG.',
   'Να διαγραφεί η φωτογραφία;': 'Delete the photo?',
   'Οι άλλες φορές': 'The other times',
   'Ποιοι ήταν εκεί': 'Who was there',
-  'Πρόσθεσε φωτογραφίες': 'Add photos',
+  'Πρόσθεσε από το Google Photos': 'Add from Google Photos',
+  'Πρόσθεσε κι άλλες φωτογραφίες': 'Add more photos',
   'Το επόμενο': 'Next',
   'Το προηγούμενο': 'Previous',
   'Φωτογραφία {n}': 'Photo {n}',
   'Μέρα {n}': 'Day {n}',
   'Διάλεξε στο Google Photos': 'Pick in Google Photos',
   'Το Google Photos δεν άνοιξε. Δοκίμασε ξανά.': 'Google Photos didn’t open. Try again.',
+  'Μόνο φωτογραφίες, όχι βίντεο.': 'Only photos, no videos.',
   'Δες την ιστορία': 'Watch the story',
   'Πρωταγωνιστούν': 'Starring',
   'Ταχύτητα': 'Speed',
@@ -2915,8 +2915,6 @@ EN = {
   'Το επόμενο φύλλο': 'Deal the next card',
   'Και η απόδειξη': 'And the proof',
   'Η φωτογραφία σου με τον Gus': 'Your photo with Gus',
-  'Βάλ’ τη': 'Add it',
-  'Αυτό δεν είναι φωτογραφία.': 'That is not a photo.',
   'Πάμε στο τραπέζι': 'To the table',
   'Το πρώτο WPT που έγινε ποτέ': 'The first WPT ever',
   'Bellagio, Λας Βέγκας. Το World Poker Tour ξεκίνησε εκεί, και το πήρε αυτός.': 'Bellagio, Las Vegas. The World Poker Tour started there, and he won it.',
@@ -2963,7 +2961,6 @@ EN = {
   'μαραθώνιοι στη σειρά': 'marathons in a row',
   'Όλες οι διαδρομές': 'Every route',
   '{runs} τρεξίματα και {rides} ποδηλατάδες από τις {date}. Κάθε γραμμή είναι μία από αυτές τις μέρες.': '{runs} runs and {rides} rides since {date}. Every line is one of those days.',
-  'Το αρχείο ή η φωτογραφία': 'The file or the photo',
   'Από την πρώτη μέρα ως τον μαραθώνιο': 'From the first day to the marathon',
   'τρεξίματα όλα κι όλα στο ρολόι πριν αρχίσει': 'runs in all on the watch before it began',
   'μέρες από την αρχή ως τον μαραθώνιο, με {km} χλμ. προπόνηση': 'days from the start to the marathon, with {km} km of training',

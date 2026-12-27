@@ -1,5 +1,6 @@
-"""Player photos: upload (one per player, a new one replaces the old), remove,
-and serve. The image itself lives in model.UserPhoto, resized by photo.py."""
+"""Player photos (one per player, a new one replaces the old): from Google Photos
+or straight from the phone's camera, remove, and serve. The image itself lives in
+model.UserPhoto, resized by photo.py."""
 
 import time
 from datetime import date
@@ -15,6 +16,7 @@ import photo
 import util
 
 from main import app
+from .google_photos import Place
 
 _ = i18n.gettext
 
@@ -128,10 +130,25 @@ def _back():
   return flask.redirect(url)
 
 
+class ProfilePhoto(Place, name='photo'):
+  """Goes to the page, where they choose a square of it, and comes back to
+  photo_upload as one from the camera does."""
+
+  def may_add(self):
+    me = auth.current_user_db()
+    if self.ref == str(me.key.id()):
+      return True
+    return me.admin and self.ref.isdecimal() and bool(model.User.get_by_id(int(self.ref)))
+
+  def add(self, picked):
+    return picked.jpeg()
+
+
 @app.route('/profile/photo/', methods=['POST'])
 @app.route('/profile/photo/<int:user_id>/', methods=['POST'])
 @auth.login_required
 def photo_upload(user_id=0):
+  """The square of a photo, chosen in site/photo.ts."""
   user_db = _user_for_photo(user_id)
   form = PhotoForm()
   if not form.validate_on_submit():
@@ -140,7 +157,7 @@ def photo_upload(user_id=0):
   try:
     data = photo.square_jpeg(upload.read() if upload else b'')
   except photo.PhotoError:
-    flask.flash(_('Αυτό δεν άνοιξε σαν φωτογραφία. Δοκίμασε ένα JPG ή PNG.'), category='danger')
+    flask.flash(_('Δεν έγινε. Δοκίμασε ξανά.'), category='danger')
     return _back()
 
   model.UserPhoto(id=user_db.key.id(), data=data).put()

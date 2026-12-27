@@ -3,6 +3,7 @@ exists, the admins too: signed out they lead to the sign-in, whatever they are,
 and signed in they are not found."""
 
 from datetime import datetime
+from datetime import timedelta
 import functools
 
 import flask
@@ -21,6 +22,7 @@ import summits
 import util
 
 from main import app
+from .google_photos import Place
 
 
 ###############################################################################
@@ -349,54 +351,41 @@ def family_undo(person_id):
 ###############################################################################
 SIZES = ('full', 'thumb')
 FIRST_YEAR = 1850
+AT_ONCE = 200  # Google's permission is for an hour, and each takes a few seconds
+# What doesn't say when it was taken and is this new in Google Photos is an old print
+# that was scanned the other day.
+SCANNED = timedelta(days=30)
 
 
 def image_key(photo_id, size):
   return ndb.Key(model.FamilyImage, '%d-%s' % (photo_id, size))
 
 
-def save_photo(raw, taken, taken_hour):
-  """Raises photo.PhotoError."""
-  full, thumb, _size = photo.full_and_thumb(raw)
-  photo_id = model.FamilyPhoto.allocate_ids(size=1)[0]
-  # The images first: a photo that is listed can always be shown.
-  ndb.put_multi(
-    [
-      model.FamilyImage(key=image_key(photo_id, 'full'), data=full),
-      model.FamilyImage(key=image_key(photo_id, 'thumb'), data=thumb),
-    ]
-  )
-  model.FamilyPhoto(id=photo_id, taken=taken, taken_hour=taken_hour).put()
+class FamilyPhotos(Place, name='family'):
+  def may_add(self):
+    person = family_person()
+    return bool(person and person.is_keeper)
 
+  def room(self):
+    return AT_ONCE
 
-@app.route('/family/photos/', methods=['POST'])
-@keeper_only
-def family_photo_add():
-  """One or more photos. site/summits.ts sends them one by one, made smaller on
-  the phone, with the start of each file as it was in `heads`: it says when the
-  photo was taken."""
-  if not TapForm().validate_on_submit():
-    flask.abort(400)
-  added, failed = 0, 0
-  heads = flask.request.files.getlist('heads')
-  for i, upload in enumerate(flask.request.files.getlist('photos')):
-    if not upload.filename:
-      continue
-    raw = upload.read()
-    if i < len(heads):
-      taken = photo.taken(heads[i].read(), heads[i].filename)
-    else:
-      taken = photo.taken(raw, upload.filename)
-    try:
-      save_photo(raw, *taken)
-      added += 1
-    except photo.PhotoError:
-      failed += 1
-  if flask.request.headers.get('X-Photo-Upload'):
-    return flask.jsonify(added=added, failed=failed)
-  if failed:
-    flask.flash(_('Κάποιες φωτογραφίες δεν μπήκαν. Δοκίμασε JPG ή PNG.'), category='danger')
-  return flask.redirect(flask.url_for('family') + '#photos')
+  def add(self, picked):
+    """One that is here already isn't added twice."""
+    if model.FamilyPhoto.query(model.FamilyPhoto.google_id == picked.id).get(keys_only=True):
+      return
+    full, thumb, _size = photo.full_and_thumb(picked.jpeg())
+    taken, taken_hour = picked.taken()
+    if taken and not picked.says[0] and taken > datetime.now() - SCANNED:
+      taken = None  # the keeper writes its year
+    photo_id = model.FamilyPhoto.allocate_ids(size=1)[0]
+    # The images first: a photo that is listed can always be shown.
+    ndb.put_multi(
+      [
+        model.FamilyImage(key=image_key(photo_id, 'full'), data=full),
+        model.FamilyImage(key=image_key(photo_id, 'thumb'), data=thumb),
+      ]
+    )
+    model.FamilyPhoto(id=photo_id, taken=taken, taken_hour=taken_hour, google_id=picked.id).put()
 
 
 @app.route('/family/photos/years/', methods=['POST'])
