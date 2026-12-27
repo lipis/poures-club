@@ -369,7 +369,7 @@ def tell_trip(trip, rides, lang):
   """What the page needs of a trip: its ride, map, days and the road from the
   side."""
   ride = next(ride for ride in rides if ride['id'] == trip['id'])
-  english = lang == 'en'
+  english = lang != 'el'  # the file has Greek and English names only
   names = [pair[english] for pair in trip['names']]
   length = sum(day['m'] for day in trip['days'])
   so_far, days = 0, []

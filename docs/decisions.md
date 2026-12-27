@@ -45,7 +45,8 @@ The short list. If you want to change something here, talk about it first.
 
 ## The look
 
-- Greek and English, nothing else. Greek is the original.
+- Greek, English, Spanish and Danish, everything in all four. Greek is the
+  original. Admin pages are only in English.
 - One palette (Open Color), one icon set (Bootstrap Icons), no circles.
 - The logo is a potato. It belongs to all the clubs, so it carries nothing of
   any one of them.
