@@ -30,8 +30,17 @@ class PokerNight(model.Base):
   # ends (secret).
   private = ndb.BooleanProperty(default=False)
   invited = ndb.JsonProperty(default={})
-  # A night of its own that comes back every year (poker_store.SPECIALS).
+  # A night of its own that comes back every year (poker_store.SPECIALS). It
+  # starts as a rehearsal of itself (Lipis, 2026-12-27): only its host finds it
+  # and can click through all of it, and nobody hears a thing, until they
+  # switch it to the real night (poker_notify.go_official()).
   special = ndb.StringProperty(default='')
+  official = ndb.DateTimeProperty()  # when they did
+  # What its list has heard so far, {'people': {member id: 'asked', 'in' or
+  # 'no'}, 'facts': {...}}, and when what they haven't leaves for their phones
+  # (poker_notify.py).
+  told = ndb.JsonProperty()
+  news_at = ndb.DateTimeProperty()
   blinds = ndb.StringProperty(default=poker.BLINDS[0], choices=poker.BLINDS)
   max_buy_in = ndb.IntegerProperty(default=poker.MAX_BUY_IN)  # euros, per buy-in or top-up
   # The max once LATER hours are played (poker.max_now()); 0: it never moves.
@@ -80,11 +89,18 @@ class PokerNight(model.Base):
     return self.key.id() - 1 if self.special else None
 
   @property
+  def rehearsal(self):
+    """A special night its host hasn't switched to the real one yet. What is
+    clicked in it never happened, its end neither."""
+    return bool(self.special and not self.official)
+
+  @property
   def secret(self):
     """An invitation only night that hasn't ended yet. Once it has, it is a night
     like any other, also when it is opened again to fix a mistake: `seconds`
     stays from the first time it closed."""
-    return bool(self.private and self.status != 'closed' and self.seconds is None)
+    over = self.status == 'closed' or self.seconds is not None
+    return bool(self.private and (self.rehearsal or not over))
 
   @property
   def ref(self):

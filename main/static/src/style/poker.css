@@ -281,6 +281,18 @@
   border-radius: var(--ui-radius-sm);
   background: var(--oc-yellow-0);
   font-size: 13px;
+  form {
+    margin: 10px 0 6px;
+  }
+  .btn {
+    border-radius: 12px;
+    font-weight: 800;
+    white-space: normal;
+  }
+  small {
+    display: block;
+    color: var(--oc-gray-7);
+  }
 }
 
 /* The night's head: when, where, blinds. */
@@ -308,7 +320,8 @@
     &.is-in {
       color: var(--oc-green-8);
     }
-    &.is-no {
+    &.is-no,
+    &.is-off {
       color: var(--oc-red-8);
     }
   }
@@ -326,6 +339,28 @@
   }
   .poker-add {
     margin-top: 10px;
+  }
+}
+/* What leaves for the phones of the list, and when. */
+.poker-news {
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--oc-yellow-4);
+  border-radius: 12px;
+  background: var(--oc-yellow-0);
+  p {
+    margin: 0;
+  }
+  ul {
+    margin: 4px 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    overflow-wrap: anywhere;
+  }
+  small {
+    color: var(--ui-subtle);
   }
 }
 .poker-asked form + form {

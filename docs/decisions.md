@@ -37,6 +37,10 @@ The short list. If you want to change something here, talk about it first.
   host and the people on the list know of it, not even the captain or the
   admins, and the invitation doesn't say what it is for. Then it is on the
   club's page and counts like any other.
+- A special night (the New Year's one) starts as a demo of itself: the host
+  clicks through everything, and nobody finds it or hears a thing until the host
+  makes it real. After that every change waits ten quiet minutes before it
+  leaves for the phones, and one taken back in the meantime never does.
 - A message to members isn't kept anywhere.
 - No member data in the repository: code, tests, issues, pictures, anything.
 

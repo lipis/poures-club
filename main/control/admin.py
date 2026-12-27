@@ -471,12 +471,14 @@ def admin_cron_poker():
 def admin_cron_poker_forgotten():
   """Every hour: the poker nights nobody closed. First their host and the
   admins hear about it (push.poker_quiet), hours later they close by themselves
-  (poker_store.close_forgotten)."""
+  (poker_store.close_forgotten). The news of a special night leaves by itself;
+  here it is only for a task that got lost (poker_notify.send_late)."""
+  import poker_notify
   import push
 
   now = datetime.utcnow()
   closed, deleted = poker_store.close_forgotten(now)
-  told = push.poker_quiet(now)
+  told = push.poker_quiet(now) + poker_notify.send_late(now)
   line = 'cron.poker-forgotten closed=%d deleted=%d told=%d' % (closed, deleted, told)
   logging.info(line)
   return line

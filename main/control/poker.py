@@ -27,9 +27,11 @@ import i18n
 from i18n import gettext as _
 import model
 import poker
+import poker_notify
 import poker_stats
 import poker_store
 import poker_tour
+import push
 import rule_changes
 import util
 
@@ -59,6 +61,8 @@ ERRORS = {
   'no-undo': 'Αυτό δεν παίρνεται πίσω πια.',
   'has-money': 'Έχει ήδη βάλει λεφτά.',
   'gone': 'Η βραδιά δεν υπάρχει πια.',
+  'said-no': 'Είπες όχι. Μόνο ο οικοδεσπότης μπορεί να σε καλέσει ξανά.',
+  'told-already': 'Το έμαθαν ήδη: δεν γυρίζει σε demo.',
   poker_tour.LATE: 'Το late registration έκλεισε.',
   poker_tour.NO_REBUYS: 'Στο freezeout δεν έχει rebuy.',
   poker_tour.NOT_YET: 'Ως δύο buy-in ο καθένας πριν ξεκινήσει το ρολόι.',
@@ -519,6 +523,11 @@ def poker_edit(ref):
   )
 
 
+def may_delete(night_db):
+  """From its own page a night with money in it stays, unless none of it is real."""
+  return night_db.demo or night_db.rehearsal or not poker.live(night_db.actions)
+
+
 @app.route('/poker/<ref>/delete/', methods=['POST'])
 @auth.login_required
 def poker_delete(ref):
@@ -529,7 +538,7 @@ def poker_delete(ref):
     flask.abort(400)
   if not poker_store.is_host(user_db, night_db):
     flask.abort(403)
-  if poker.live(night_db.actions) and not night_db.demo:
+  if not may_delete(night_db):
     flask.flash(_(ERRORS['has-money']), category='danger')
     return flask.redirect(night_url(night_db))
   deleted_db = poker_store.delete(night_db, user_db)
@@ -623,6 +632,32 @@ def can_leave(night_db, player_id, own):
   return poker.can_leave(night_db.players, night_db.actions, player_id)
 
 
+def host_context(night_db):
+  """What the host of an invitation only night has on top: the list, what its
+  people haven't heard yet and when they will, and who has no device to hear
+  it on."""
+  news = poker_notify.waiting(night_db)
+  rows = poker_store.invited_rows(night_db, off=news.get('out', ()))
+  on_keys = push.on_keys() if rows else ()
+  for row in rows:
+    row['name'] = row['user'].nickname or row['user'].name
+    row['deaf'] = row['user'].key not in on_keys
+  names = dict((str(row['user'].key.id()), row['name']) for row in rows)
+  lines = []
+  for what in ('invited', 'changed', 'out'):
+    if what in news:
+      before = (night_db.told or {}).get('facts')
+      title, body = poker_notify.text(what, night_db, news[what], before)
+      people = [names[key] for key in news[what] if key in names] if what != 'changed' else None
+      lines.append({'what': what, 'title': title, 'body': body, 'people': people})
+  return {
+    'invited': rows,
+    'news': lines,
+    'news_at': poker_store.to_local(night_db.news_at or datetime.utcnow()),
+    'can_go_back': poker_notify.can_go_back(night_db),
+  }
+
+
 def live_context(night_db, user_db, error=None):
   """Everything the live part of the page shows, as this visitor sees it."""
   now = datetime.utcnow()
@@ -708,7 +743,6 @@ def live_context(night_db, user_db, error=None):
     'members': poker_store.invitable(night_db) if host and open_night else [],
     'add_guest': open_night
     and (host or (not night_db.private and poker_store.at_table(user_db, night_db))),
-    'invited': poker_store.invited_rows(night_db) if night_db.private and host else [],
     'invite_link': table_link(night_db) if shares_invitation(user_db, night_db) else None,
     'invitation': _(poker_store.INVITATION),
     'my_invite': (night_db.invited or {}).get(str(user_db.key.id()))
@@ -720,7 +754,7 @@ def live_context(night_db, user_db, error=None):
     'forgotten_hours': poker.FORGOTTEN,
     'timer': night_timer(night_db, now),
     'seconds': None if open_night else poker_stats.seconds(night_db),
-    'can_delete': host and (night_db.demo or not poker.live(night_db.actions)),
+    'can_delete': host and may_delete(night_db),
     'max_now': max_now,
     'later_max': night_db.later_max if (night_db.later_max or 0) > max_now else 0,
     'later_hours': poker.LATER,
@@ -737,6 +771,8 @@ def live_context(night_db, user_db, error=None):
       black=night_db.tournament,
     ),
     'kind_name': KIND_LABELS[night_db.kind],
+    # When this changes, so does the page around the live part (poker.ts).
+    'stage': night_db.status + (' rehearsal' if night_db.rehearsal else ''),
     'live_url': flask.url_for('poker_live', ref=night_db.ref),
     # A tap says which demo it was meant for: the next one has the same address.
     'act_url': flask.url_for(
@@ -745,6 +781,8 @@ def live_context(night_db, user_db, error=None):
   }
   if night_db.tournament:
     context.update(tour_context(night_db, context, now))
+  if night_db.private and host:
+    context.update(host_context(night_db))
   return context
 
 
@@ -871,6 +909,8 @@ def poker_invitation(token):
   user_db = me_db()
   if night_db.secret and not user_db:
     return flask.redirect(flask.url_for('signin', next=flask.request.path))
+  if poker_store.listed(user_db, night_db):
+    poker_store.remember(night_db)  # they may be here before their phone tells them
   if not poker_store.knows(user_db, night_db):
     flask.abort(404)
   return flask.redirect(night_url(night_db))
@@ -1111,11 +1151,22 @@ def tap(night_db, user_db, what, form, host, now):
       return 'not-host'
     if night_db.status == 'closed':
       return poker.CLOSED
-    return poker_store.answer(night_db, member_id, 'in' if what == 'yes' else what, now)
+    said = 'in' if what == 'yes' else what
+    return poker_store.answer(night_db, member_id, said, now, by_host=host)
+
+  if what in ('official', 'rehearsal'):
+    # A special night: its host's switch between the rehearsal and the real one.
+    if not host or not night_db.special:
+      return 'not-host'
+    if what == 'official':
+      return poker_notify.go_official(night_db, now)
+    return poker_notify.go_back(night_db)
 
   if what == 'in':
     if not poker_store.can_sit(user_db, night_db):
       return 'not-yours'
+    if str(user_db.key.id()) in (night_db.invited or {}):
+      return poker_store.answer(night_db, user_db.key.id(), 'in', now, by_host=host)
 
     def sit(db):
       poker.add_member(db.players, user_db.key.id(), now)
@@ -1134,7 +1185,7 @@ def tap(night_db, user_db, what, form, host, now):
         return poker.CLOSED
       if not member_db or not member_db.active:
         return poker.NO_PLAYER
-      return poker_store.invite(night_db, member_id, user_db)
+      return poker_store.invite(night_db, member_id)
     if member_id:
       return seat_member(night_db, member_id, host, now)
     name = poker.guest_name(form.get('name'))
@@ -1184,8 +1235,11 @@ def tap(night_db, user_db, what, form, host, now):
       if not can_leave(db, player['id'], player['id'] == me):
         return 'game-on'
       db.players = poker.remove(db.players, player['id'])
-      if str(player['user']) in (db.invited or {}):
-        db.invited = dict(db.invited, **{str(player['user']): 'no'})
+      key = str(player['user'])
+      if key in (db.invited or {}):
+        db.invited = dict(db.invited, **{key: 'no'})
+        if not host:
+          poker_store.heard(db, key, 'no')
 
     return poker_store.change(night_db, stand_up)[1]
 
@@ -1449,7 +1503,7 @@ def day_time(value, now):
 
 def admin_name(night_db):
   name = poker_store.name_text(night_db) or KIND_LABELS[night_db.kind]
-  return 'Demo: ' + name if night_db.demo else name
+  return 'Demo: ' + name if night_db.demo or night_db.rehearsal else name
 
 
 def admin_title(night_db):

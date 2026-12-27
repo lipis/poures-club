@@ -461,27 +461,6 @@ def meetings_soon(now=None):
 ###############################################################################
 # A special poker night with no place yet: its host, on the day it is due
 ###############################################################################
-def queue_poker_invite(night_db, user_id):
-  deferred.defer(poker_invite, night_db.key, user_id)
-
-
-def poker_invite(night_key, user_id):
-  """An invitation only night: just this member hears, while it stands. What it
-  is for shows only when they open it."""
-  import poker_store
-
-  _ = i18n.gettext
-  night_db = night_key.get()
-  user_db = model.User.get_by_id(user_id)
-  if not night_db or not user_db or (night_db.invited or {}).get(str(user_id)) != 'asked':
-    return False
-  with in_lang(user_db):
-    title = _('Έχεις πρόσκληση')
-    body = _(poker_store.INVITATION)
-    url = flask.url_for('poker_night', ref=night_db.ref)
-  return send(user_db, title, body, url, tag='poker-invite-%s' % night_db.ref)
-
-
 def poker_quiet(now):
   """A night nobody has touched for a while: its host and the admins hear that
   it will close by itself, so that one of them closes it right (Lipis,
