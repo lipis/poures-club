@@ -3985,9 +3985,17 @@ class AppTest(unittest.TestCase):
         'el': words,
         'en': words,
       }
+      other = {key: 'Other <up> %s' % key for key in duo.OTHER} | {'steps': [['A <step>', 'to it']]}
+      data['other'] = {'el': other, 'en': other}
+      motto = {key: 'Motto <up> %s' % key for key in duo.MOTTO}
+      data['motto'] = {'el': motto, 'en': motto}
+      self.assertNotIn('duo-other', page)
       self.put_duo(json.dumps(data).encode())
       page = main()
       self.assertIn('Made &lt;up&gt; title', page)
+      self.assertRegex(page, '<del>Other &lt;up&gt; word<')
+      self.assertIn('Motto &lt;up&gt; text', page)
+      self.assertIn('A &lt;step&gt;', page)
       self.assertEqual(page.count('data-duo-run='), 2)
       self.assertNotIn('data-run-replay', page)
       self.assertNotRegex(page, '[α-ωά-ώ]')
