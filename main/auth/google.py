@@ -20,14 +20,21 @@ google_config = dict(
 
 google = auth.create_oauth_app(google_config, 'google')
 
+# Google knows one address to come back to, so it is also the one for whoever was
+# asked for more than who they are. What is in their session while Google asks them,
+# and the page that takes it from there.
+PERMISSIONS = {
+  'google_photos_state': 'google_photos_back',  # control/google_photos.py
+  'google_contacts_state': 'user_contacts_back',  # control/google_contacts.py
+}
+
 
 @app.route('/api/auth/callback/google/')
 def google_authorized():
-  # Google knows one address to come back to, so it is also the one for whoever
-  # asked for their Google Photos (control/google_photos.py).
-  asked = flask.session.get('google_photos_state')
-  if asked and asked['state'] == flask.request.args.get('state'):
-    return flask.redirect(flask.url_for('google_photos_back', **flask.request.args))
+  for name, back in PERMISSIONS.items():
+    asked = flask.session.get(name)
+    if asked and asked['state'] == flask.request.args.get('state'):
+      return flask.redirect(flask.url_for(back, **flask.request.args))
   try:
     token = google.authorize_access_token()
   except OAuthError:

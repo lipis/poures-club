@@ -96,6 +96,8 @@ Turn on the daily backups too:
 2. Admin > Sign-in explains how to make the Google keys and takes them.
    Photos come from Google Photos, so also turn on the
    [Photos Picker API](https://console.cloud.google.com/apis/library/photospicker.googleapis.com).
+   To add friends from your Google Contacts, the
+   [People API](https://console.cloud.google.com/apis/library/people.googleapis.com) as well.
 3. Pick a second admin and let them into the Google project too:
    [Two admins, always](admin.md#two-admins-always).
 4. Add your friends, put them in Tennis and log the first match.

@@ -1,0 +1,63 @@
+"""Greek names in Latin letters, the way Greeks write them themselves and the way it
+is on their passports (ELOT 743): Δημήτρης is dimitris. unidecode reads them letter
+by letter, as in ancient Greek: demetres.
+
+Plain module: no App Engine imports.
+"""
+
+import re
+import unicodedata
+
+from unidecode import unidecode
+
+_LETTERS = str.maketrans(
+  dict(
+    zip('αβγδεζηικλμνξοπρσςτυφω', 'avgdeziiklmnxoprsstyfo', strict=True),
+    θ='th',
+    χ='ch',
+    ψ='ps',
+  )
+)
+# What two letters together say. The rest go one by one.
+_PAIRS = [
+  (r'(?<=[αεη])υ(?=[θκξπσςτφχψ]|\b)', 'f'),  # Λευτέρης: lefteris
+  (r'(?<=[αεη])υ', 'v'),  # Σταύρος: stavros
+  ('ου', 'ou'),
+  ('γ(?=[γξχ])', 'n'),  # Άγγελος: angelos
+  (r'\bμπ|μπ\b', 'b'),  # Μπάμπης: bampis
+]
+# One name, many ways to write it: Γιάννης, Giannis, Yannis, Yiannis. In this order.
+_SAME = [
+  ('ph', 'f'),
+  ('th', 't'),
+  ('ch|kh|ks|h', 'x'),
+  ('c', 'k'),
+  ('w', 'o'),
+  ('(?<=[ae])u', 'v'),
+  ('ou', 'u'),
+  ('ei|oi|y', 'i'),
+  ('gi(?=[aeou])', 'i'),
+  ('mp|mb|b|f', 'v'),
+  ('nt', 'd'),
+  ('gk|gg|ng', 'g'),
+  (r'(.)\1+', r'\1'),
+]
+
+
+def _all(rules, text):
+  for old, new in rules:
+    text = re.sub(old, new, text)
+  return text
+
+
+def latin(text):
+  """'Χρήστος Μπάμπης' -> 'christos bampis'. Any other alphabet in Latin too."""
+  text = unicodedata.normalize('NFD', text.lower())
+  text = ''.join(c for c in text if not unicodedata.combining(c))
+  return unidecode(_all(_PAIRS, text).translate(_LETTERS)).lower()
+
+
+def sounds(text):
+  """The words of a name, the same however each is written. For telling whether two
+  are the same, never to be shown."""
+  return frozenset(_all(_SAME, word) for word in re.findall('[a-z0-9]+', latin(text)))

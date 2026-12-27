@@ -224,6 +224,7 @@ def signin():
 def signout():
   flask_login.logout_user()
   leave_family()
+  flask.session.pop('google_contacts', None)  # control/google_contacts.py
   return flask.redirect(util.param('next') or flask.url_for('welcome'))
 
 
@@ -372,15 +373,6 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
 
   if isinstance(username, bytes):
     username = username.decode('utf-8')
-  username = util.to_username(username.split('@')[0]) or 'player'
-  if username.isdigit():
-    # /<number>/ is a match page, so page addresses need a letter.
-    username = 'player.' + username
-  new_username = username
-  n = 1
-  while not model.User.is_username_available(new_username):
-    new_username = '%s%d' % (username, n)
-    n += 1
 
   # New sign-ups are plain users, not players: the admin or the Tennis owner
   # adds them to Tennis (the ranking) later. They still start from the club's initial Elo.
@@ -392,7 +384,7 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
     name=name,
     nickname=name,
     email=email,
-    username=new_username,
+    username=model.User.free_username(username.split('@')[0]),
     auth_ids=[auth_id] if auth_id else [],
     verified=verified,
     **props,
