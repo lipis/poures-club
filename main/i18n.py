@@ -1087,6 +1087,7 @@ EN = {
   'Σταμάτησες να πληρώνεις; Βγαίνεις μόνος σου. Απόδειξη δεν ζητάμε.': "Stopped paying? You see yourself out. We don't ask for receipts.",
   'Έστω μία φορά έχεις κάψει τα credits της εβδομάδας μέσα σε λίγες ώρες.': "At least once, you've burned a whole week's credits within a few hours.",
   'Εσύ το έκανες. Ποτέ «κοίτα τι έκανε το Claude μου». Το ξέρουμε όλοι.': 'You did it. Never "look what my Claude did". We all know.',
+  'Ίδια πινέλα, ίδια χρώματα, ένας Πικάσο. Τα εργαλεία τα έχουν όλοι, το χέρι όχι.': 'Same brushes, same colours, one Picasso. Everybody has the tools, not the hand.',
   'Ό,τι χαλάσει ο agent σου, το χάλασες εσύ.': 'Whatever your agent breaks, you broke.',
   'Διαβάζεις το diff. Ή τουλάχιστον παραδέχεσαι ότι δεν το διάβασες.': "You read the diff. Or at least you admit that you didn't.",
   'Κωδικοί και κλειδιά δεν μπαίνουν σε prompt. Ποτέ.': 'Passwords and keys never go in a prompt. Ever.',
