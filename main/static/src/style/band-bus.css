@@ -212,11 +212,11 @@
 
 /* One of them held closer */
 .band-close {
-  width: auto;
+  width: fit-content;
   max-width: none;
   max-height: none;
   margin: auto;
-  padding: 24px;
+  padding: 0;
   overflow: visible;
   border: 0;
   background: none;
@@ -225,7 +225,7 @@
   }
   .band-print {
     display: block;
-    width: min(calc(100vw - 36px), 112dvh);
+    width: min(calc(100vw - 36px), 104dvh);
     padding: 3.4vmin 3.4vmin 12vmin;
     animation: band-closer 0.3s cubic-bezier(0.2, 0.8, 0.3, 1);
     &.is-square {
@@ -294,7 +294,7 @@
     }
   }
   .band-look {
-    transform: translateY(-6px);
+    transform: translateY(-4px);
   }
   > .band-creature {
     bottom: 7%;
@@ -305,12 +305,6 @@
     bottom: 21%;
     left: 13%;
     width: 74%;
-  }
-}
-.band-amp {
-    top: 24%;
-    left: 12%;
-    width: 76%;
   }
 }
 .band-amp {

@@ -250,6 +250,8 @@ def hidden_pages():
   only = 'only the one it is about and the one who made it get in'
   pages.append(('3', 'rafters_page', {}, None, only))
   pages.append(('4', 'band_page', {}, None, 'only the one who made it gets in'))
+  bus = 'the bus on /4/. Only whoever gets in there and the admins get in'
+  pages.append(('4, inside the bus', 'band_bus', {}, None, bus))
   pages.append(('The Bet', 'bet_page', {}, 'og_bet', ''))
   return pages
 

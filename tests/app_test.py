@@ -3913,7 +3913,7 @@ class AppTest(unittest.TestCase):
     self.put_rafters(json.dumps(dict(self.rafters_file(), goal=9000)).encode())
     self.assertNotIn('data-limit', self.client.get('/3/').get_data(as_text=True))
 
-  def band_file(self, records=1):
+  def band_file(self, records=1, photos=0):
     import base64
 
     import band
@@ -3926,8 +3926,11 @@ class AppTest(unittest.TestCase):
     data = {
       'name': 'A <Name>',
       'band': 'The Band',
+      'lettering': {'path': 'M0 0L9.5,-2z', 'width': 10, 'height': 2},
       'since': 2006,
+      'house': '7',
       'door': '9X',
+      'show': {'name': 'S', 'place': 'A <place>', 'date': '1.2.06', 'acts': ['An act', 'Next']},
       'words': words,
       'years': [{'year': 2006, 'text': langs}],
       'papers': [{'year': 2009, 'title': 'P', 'where': 'W', 'url': 'https://example.com/p'}],
@@ -3938,6 +3941,7 @@ class AppTest(unittest.TestCase):
       'people': [{'name': 'N', 'plays': langs}],
       'quote': {'text': 'Q', 'who': 'W', 'url': 'https://example.com/q'},
       'links': [{'name': 'L', 'icon': 'globe2', 'url': 'https://example.com/l'}],
+      'photos': photos,
     }
     picture = base64.b64encode(self.png()).decode()
     return data | {'pictures': dict.fromkeys(band.pictures(data), picture)}
@@ -3966,13 +3970,14 @@ class AppTest(unittest.TestCase):
     self.assertIn('on stage', self.put_band(self.band_file(2)).get_data(as_text=True))
     self.assertIn('href="/4/"', self.client.get('/admin/hidden/').get_data(as_text=True))
     with mock.patch.object(slam_store, 'today', lambda: date(2026, 12, 27)):
-      for lang in ('el', 'en'):
+      for lang in ('el', 'es', 'da', 'en'):
         self.client.get('/lang/%s/' % lang)
         response = self.client.get('/4/')
         page = response.get_data(as_text=True)
         self.assertEqual(response.status_code, 200)
         self.assertIn('noindex', response.headers['X-Robots-Tag'])
-        self.assertIn('<small>20 ', page)
+        self.assertIn('<strong>20</strong>', page)
+        self.assertIn('A &lt;place&gt;', page)
         self.assertIn('A &lt;Name&gt;', page)
         self.assertIn('La &lt;la&gt;', page)
         self.assertIn('1:05', page)
@@ -3980,8 +3985,9 @@ class AppTest(unittest.TestCase):
         self.assertEqual(page.count('data-band-record'), 2)
         # It is about somebody else: the footer names nobody.
         self.assertNotIn('Lipis', page[page.index('class="footer"') :])
-    main = page[page.index('band-hero') : page.index('class="footer"')]
-    self.assertNotRegex(main, '[α-ωά-ώ]')
+        if lang != 'el':  # the file's own words are in English there
+          main = page[page.index('band-hero') : page.index('class="footer"')]
+          self.assertNotRegex(main, '[α-ωά-ώ]')
     share = re.search(r'property="og:image" content="[^"]*(/4/share-[0-9a-f]{32}\.jpg)"', page)[1]
     self.assertIn('property="og:image:type" content="image/jpeg"', page)
     self.assertEqual(self.client.get(share).mimetype, 'image/jpeg')
@@ -4007,6 +4013,45 @@ class AppTest(unittest.TestCase):
       for url in ('/4/', cover):
         self.assertEqual(self.client.get(url).status_code, 404)
 
+  def test_the_bus_of_the_band(self):
+    import my_runs
+
+    maker = self.make_user(my_runs.OWNER, admin=True)
+    self.login(self.admin)
+    self.assertEqual(self.client.get('/4/bus/').status_code, 404)  # nothing there yet
+    self.client.get('/signout/')
+    self.login(maker)
+    self.assertEqual(self.client.get('/4/bus/').location, '/4/')  # where its file goes
+    page = self.put_band(self.band_file(photos=2)).get_data(as_text=True)
+    cover = re.search(r'/4/cover0-[0-9a-f]{32}\.jpg', page)[0]
+    # It is a game: the page of the band doesn't link to it.
+    self.assertIn('data-bus="/4/bus/"', page)
+    self.assertNotIn('href="/4/bus/"', page)
+    self.assertNotIn('/4/photo', page)
+
+    for user_db in (maker, self.admin):
+      self.client.get('/signout/')
+      self.login(user_db)
+      response = self.client.get('/4/bus/')
+      self.assertIn('noindex', response.headers['X-Robots-Tag'])
+      page = response.get_data(as_text=True)
+      photos = re.findall(r'/4/photo\d-[0-9a-f]{32}\.jpg', page)
+      self.assertEqual([url[:9] for url in photos], ['/4/photo0', '/4/photo1'])
+      self.assertEqual(self.client.get(photos[1]).mimetype, 'image/jpeg')
+      self.assertNotIn('Lipis', page[page.index('class="footer"') :])
+      # The admins see the bus, not the page of the band.
+      self.assertEqual('href="/4/"' in page, user_db == maker)
+      self.assertEqual(self.client.get(cover).status_code, 200 if user_db == maker else 404)
+      self.assertIn('href="/4/bus/"', self.client.get('/admin/hidden/').get_data(as_text=True))
+      for url in ('/', '/clubs/', '/whats-new/', '/sitemap.xml'):
+        self.assertNotIn('/4/bus/', self.client.get(url).get_data(as_text=True), url)
+    for user_db in (None, self.alice):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      for url in ('/4/bus/', *photos):
+        self.assertEqual(self.client.get(url).status_code, 404)
+
   def test_a_wrong_band_file(self):
     import my_runs
 
@@ -4024,6 +4069,9 @@ class AppTest(unittest.TestCase):
       dict(good, links=[{'name': 'L', 'icon': 'x', 'url': 'javascript:alert(1)'}]),
       dict(good, links=[{'name': 'L', 'icon': 'x"', 'url': 'https://example.com/'}]),
       dict(good, records=[dict(good['records'][0], songs=[dict(song, video='"><script>')])]),
+      dict(good, lettering=dict(good['lettering'], path='M0 0"><script>')),
+      dict(good, show=dict(good['show'], acts=[''])),
+      dict(good, photos=1),  # and no picture of it
     )
     for file in bad:
       self.assertIn('This is not a file', self.put_band(file).get_data(as_text=True))

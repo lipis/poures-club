@@ -334,7 +334,7 @@
 }
 .band-pole {
   position: absolute;
-  right: 156px;
+  right: 186px;
   bottom: 44px;
   display: flex;
   flex-direction: column;
@@ -376,6 +376,8 @@
     transform: rotate(1.5deg);
   }
   small {
+    width: max-content;
+    max-width: 90px;
     margin-top: 4px;
     padding: 4px 5px;
     background: var(--oc-white);
@@ -385,6 +387,9 @@
     line-height: 1.15;
     text-align: center;
     transform: rotate(-1.5deg);
+    @media (--tablet-up) {
+      max-width: 100%;
+    }
   }
   strong {
     display: block;
@@ -554,7 +559,7 @@
 
 .band-waits {
   position: absolute;
-  right: 6px;
+  right: 26px;
   bottom: 28px;
   width: 126px;
   padding: 0;

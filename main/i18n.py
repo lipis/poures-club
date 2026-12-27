@@ -3085,6 +3085,7 @@ EN = {
   'Άνοιξε την πόρτα': 'Open the door',
   'Παίξε μια συγχορδία': 'Play a chord',
   'Το αρχείο της σελίδας': 'The file of the page',
+  'Κατέβα από το λεωφορείο': 'Get off the bus',
 }
 
 # The words of every language but Greek, by the Greek text.
