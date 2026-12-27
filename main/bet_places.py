@@ -95,7 +95,7 @@ PLACES = {
       (1, 'Sashimi Salmon', 8),
       (1, 'Sashimi Tuna', 8),
       (1, 'Dubao', 10),
-      (1, 'Sake, Sho Chiku Bai', 9),
+      (1, 'Sake Sho Chiku Bai', 9),
     ),
     'https://maps.app.goo.gl/T2tewz9BKyi8PVfN7',
   ),

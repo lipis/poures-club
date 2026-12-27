@@ -85,7 +85,7 @@ class PlacesTest(unittest.TestCase):
     self.assertIn(bet.PLACE, bet_places.PLACES)
 
   def test_everything_greek_has_its_english(self):
-    texts = [place.address for place in bet_places.PLACES.values()]
+    texts = [text for place in bet_places.PLACES.values() for text in (place.name, place.address)]
     texts += [what for place in bet_places.PLACES.values() for _many, what, _price in place.order]
     texts += [label[0] for label in bet_places.LABELS]
     for food in bet_places.FOODS.values():

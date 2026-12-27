@@ -73,7 +73,7 @@
             # for player in players
               <li><b>{{now.left[loop.index0]}}</b> <span>{{_('σετ ακόμα για {name}', name=player.nickname or player.name)}}</span></li>
             # endfor
-            <li><b>{{food.emoji}}</b> <span>{{place.name}}, {{bill}} €</span></li>
+            <li><b>{{food.emoji}}</b> <span>{{_(place.name)}}, {{bill}} €</span></li>
           </ul>
           # if to_do == 'answer'
             <div class="bet-answers">
@@ -107,7 +107,7 @@
           <h2>{{_('Τραπέζι για δύο')}}</h2>
           <dl>
             # for many, what, price in place.order
-              <div><dt>{{'%d × ' % many if many > 1}}{{_(what)}}</dt><dd>{{many * price}} €</dd></div>
+              <div><dt>{{'%d\u00a0×\u00a0' % many if many > 1}}{{_(what)}}</dt><dd>{{many * price}} €</dd></div>
             # endfor
             <div class="is-total"><dt>{{_('Για δύο, περίπου')}}</dt><dd>{{bill}} €</dd></div>
           </dl>
@@ -138,7 +138,7 @@
           <small>© OpenStreetMap</small>
         </span>
         <span class="bet-where">
-          <b>{{place.name}}</b>
+          <b>{{_(place.name)}}</b>
           <span>{{_(place.address)}}, <span class="bet-city">{{_('Θεσσαλονίκη')}} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></span></span>
         </span>
       </a>

@@ -8368,6 +8368,19 @@ class AppTest(unittest.TestCase):
       bet_db.key.delete()
       self.assertEqual(self.client.get('/og/bet/%d.png' % bet_db.key.id()).status_code, 404)
 
+  def test_a_bet_reads_in_every_language(self):
+    import bets
+    import i18n
+
+    bet_db = bets.offer(self.alice, self.bob, (10, 10), 'thalasses')
+    url = '/bets/%d/' % bet_db.key.id()
+    self.login(self.bob)
+    for lang in i18n.LANGUAGES[1:]:
+      self.client.get('/lang/%s/' % lang)
+      for path in ('/', '/bets/', '/bets/carol/', url, url + 'change/'):
+        page = self.page(path).replace('Ελληνικά', '')  # the name of the language itself
+        self.assertNotRegex(page, '[α-ωά-ώ]', '%s %s' % (lang, path))
+
   def test_the_links_of_the_challenges_open_the_bets(self):
     for url in ('/challenges/', '/challenges/bob/'):
       response = self.client.get(url)

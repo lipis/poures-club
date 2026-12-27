@@ -316,7 +316,11 @@
     text-wrap: balance;
   }
 
-  /* All the bets (/bets/), one in each row, under the words that started them. */
+  /* All the bets (/bets/), one in each row, under the words that started them. Your own
+     are on the homepage too, in half its width, so a row goes by the room that it has. */
+  &:has(> .bet-row) {
+    container: bets / inline-size;
+  }
   .bet-title {
     color: inherit;
     font-size: clamp(30px, 4vw, 48px);
@@ -352,7 +356,7 @@
       color: var(--oc-white);
       text-decoration: none;
     }
-    @media (--tablet-up) {
+    @container bets (min-width: 680px) {
       grid-template-columns: auto 1fr auto;
       gap: 24px;
       padding: 22px 28px;
@@ -363,7 +367,7 @@
       gap: 12px;
     }
     .bet-face {
-      width: clamp(46px, 8vw, 92px);
+      width: clamp(46px, 11cqi, 92px);
     }
     img {
       width: 100%;
@@ -378,7 +382,7 @@
       color: var(--oc-indigo-1);
       font-size: 14px;
     }
-    @media (--tablet-up) {
+    @container bets (min-width: 680px) {
       .bet-faces {
         grid-row: auto;
       }
@@ -388,8 +392,11 @@
     }
     b {
       color: var(--oc-white);
-      font-size: clamp(17px, 2.4vw, 28px);
+      font-size: clamp(17px, 3cqi, 28px);
       line-height: 1.25;
+    }
+    .bet-row-place {
+      display: inline-block;
     }
     .bet-versus i {
       color: var(--gold);
@@ -695,7 +702,7 @@
     margin: 20px 0 0;
     text-align: center;
     a {
-      display: inline-block;
+      white-space: nowrap;
     }
   }
 
@@ -707,12 +714,13 @@
   }
   .bet-step {
     display: grid;
-    grid-template-columns: 44px 1fr 44px 62px 44px;
+    /* On a very narrow phone the photo gives its room to the name. */
+    grid-template-columns: minmax(30px, 44px) minmax(56px, 1fr) 44px minmax(48px, 62px) 44px;
     gap: 8px;
     align-items: center;
     padding: 8px 0;
     img {
-      width: 44px;
+      width: 100%;
       aspect-ratio: 1;
       border-radius: 12px;
       object-fit: cover;
