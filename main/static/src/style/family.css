@@ -590,3 +590,19 @@ a.family-mark {
 .family-timeline:has(.is-unknown, .family-fix :checked) .family-save {
   display: block;
 }
+
+/* Whoever is looked after (control/family.py) has nothing to change, on any page. */
+[data-looked-after]
+  :is(
+    form[method='POST'],
+    a[href^='/profile/'],
+    a[href^='/submit/'],
+    a[href^='/poker/new/'],
+    a[href$='/update/'],
+    .club-invite,
+    .flow-hour,
+    .poker-join,
+    .profile-nudge
+  ) {
+  display: none !important;
+}

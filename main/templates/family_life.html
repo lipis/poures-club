@@ -63,7 +63,7 @@
         # else
           {{_('Μετράμε από το μεσημέρι.')}}
           ## A member has written theirs on Panta Rhei, or can.
-          # if person.id == me.id and panta_rhei.has_world(person.user_db)
+          # if person.id == me.id and panta_rhei.has_world(person.user_db) and not looked_after()
             <a href="{{url_for('panta_rhei')}}">{{_('Βάλε την ώρα')}}</a>
           # elif me.is_keeper and not person.user_db
             <a href="{{url_for('family_edit', person_id=person.id)}}#birth_time">{{_('Βάλε την ώρα')}}</a>

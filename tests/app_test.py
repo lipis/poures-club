@@ -17881,6 +17881,57 @@ class AppTest(unittest.TestCase):
       for gone in ('family-mine', 'family-uncles', 'wa.me'):
         self.assertNotIn(gone, page(path), path)
 
+  def test_until_they_are_16_the_keeper_does_everything(self):
+    import slam_store
+
+    keeper = self.start_family()
+    today = slam_store.today()
+    self.bob.clubs = ['tennis']
+    self.bob.put()
+    self.client.post('/family/link/', data={'user_id': self.bob.key.id(), 'relation': 'nephew'})
+    page = lambda path='/': self.client.get(path).get_data(as_text=True)
+    phone = lambda: self.client.post('/profile/phone/', data={'phone': '6900000001'})
+    tomorrow = today + timedelta(days=1)
+
+    def born(day):
+      self.bob.birthday = day
+      self.bob.put()
+
+    self.login(self.bob)
+    # Not 16 yet, or one of the small ones nobody has written a birthday for.
+    tomorrow = date(tomorrow.year - 16, tomorrow.month, tomorrow.day)
+    for birthday in (None, date(today.year - 5, 1, 1), tomorrow):
+      born(birthday)
+      self.assertIn('data-looked-after', page())
+      # What is there to change something leads to the family, and says who does it.
+      for path in ('/profile/', '/submit/', '/poker/new/'):
+        self.assertEqual(self.client.get(path).location, '/family/', path)
+      self.assertIn('Αυτό το κάνει για σένα ο %s.' % keeper.nickname, page('/family/'))
+      self.assertEqual(phone().status_code, 403)
+      self.assertEqual(self.client.post('/profile/auto/', data={'name': 'clubs'}).status_code, 403)
+      self.assertEqual(self.client.post('/submit/').status_code, 403)
+      self.assertEqual(self.bob.key.get().phone, '')
+      # They can look around, and what they have seen is written down.
+      self.assertEqual(self.client.get('/clubs/').status_code, 200)
+      self.assertEqual(self.client.post('/tour/seen/').status_code, 200)
+    # Of the grown-ups nobody has to know.
+    self.login(keeper)
+    person_id = self.model.FamilyPerson.get_by('user_key', self.bob.key).key.id()
+    self.client.post('/family/%d/' % person_id, data={'relation': 'brother'})
+    self.login(self.bob)
+    for birthday in (None, date(today.year - 16, today.month, today.day)):
+      born(birthday)
+      self.assertNotIn('data-looked-after', page())
+      self.assertEqual(self.client.get('/profile/').status_code, 200)
+      self.assertEqual(phone().status_code, 302)
+    self.assertEqual(self.bob.key.get().phone, '+306900000001')
+    # Whoever is only in the family has nothing to change at any age.
+    self.sign_out()
+    self.google('rena@example.com')
+    self.assertNotIn('method="POST"', page('/family/'))
+    self.assertEqual(self.client.post('/family/', data={'nickname': 'X'}).status_code, 404)
+    self.assertEqual(self.client.get('/profile/').status_code, 302)
+
   def test_the_first_day_of_school_in_the_family(self):
     import family_clock
     import slam_store

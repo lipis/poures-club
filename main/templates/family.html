@@ -168,7 +168,7 @@
             # endfor
           </nav>
         # endif
-        <form class="family-timeline" method="POST" action="{{url_for('family_photo_years')}}">
+        <{{'form method="POST" action="%s"'|safe % url_for('family_photo_years') if me.is_keeper else 'div'}} class="family-timeline">
           # if me.is_keeper
             {{tap.csrf_token}}
             <label class="family-fix"><input type="checkbox" autocomplete="off"> {{_('Διόρθωσε χρονιές')}}</label>
@@ -194,7 +194,7 @@
           # if me.is_keeper
             <button class="btn btn-primary family-save btn-loading">{{_('Αποθήκευση')}}</button>
           # endif
-        </form>
+        </{{'form' if me.is_keeper else 'div'}}>
 
         ## The big photos and the film are those of the summits (site/summit-film.ts).
         <dialog class="summit-viewer" data-summit-viewer aria-label="{{_('Φωτογραφίες')}}">
