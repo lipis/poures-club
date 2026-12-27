@@ -32,7 +32,13 @@
       # if me.is_keeper and not person.is_keeper
         ## Until they have come in.
         # if not person.db.came
-          <a class="family-send" href="{{send_to(person)}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> {{_('Στείλε πρόσκληση')}}</a>
+          <a class="family-send{{' is-sent' if person.db.sent}}" href="{{url_for('family_letter', person_id=person.id)}}">
+            # if person.db.sent
+              <span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Στάλθηκε')}} {{panta_rhei.to_local(person.db.sent).date()|date_text('tiny')}}
+            # else
+              <span class="bi bi-envelope-heart-fill" aria-hidden="true"></span> {{_('Στείλε πρόσκληση')}}
+            # endif
+          </a>
         # endif
         <a class="family-edit" href="{{url_for('family_edit', person_id=person.id)}}" title="{{_('Διόρθωση')}}" aria-label="{{_('Διόρθωση')}}: {{person.nickname}}"><span class="bi bi-pencil"></span></a>
       # endif

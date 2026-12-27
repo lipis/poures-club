@@ -10,7 +10,9 @@
       <div class="form-columns">{{fam.fields(form)}}</div>
       <button class="btn btn-primary btn-loading">{{_('Αποθήκευση')}}</button>
       <a class="btn btn-default" href="{{url_for('family')}}">{{_('Η οικογένεια')}}</a>
-      <a class="btn btn-default" href="{{invitation_url}}"><span class="bi bi-envelope-heart" aria-hidden="true"></span> {{_('Δες την πρόσκληση')}}</a>
+      # if not person.db.came
+        <a class="btn btn-default" href="{{url_for('family_letter', person_id=person.id)}}"><span class="bi bi-envelope-heart" aria-hidden="true"></span> {{_('Στείλε πρόσκληση')}}</a>
+      # endif
     </form>
     <form method="POST" action="{{url_for('family_remove', person_id=person.id)}}">
       {{undo_form().csrf_token}}

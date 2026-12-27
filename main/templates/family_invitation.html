@@ -45,21 +45,18 @@
     </label>
     <p class="post-hint" aria-hidden="true"><span>👆</span> {{_('Πάτα για να την ανοίξεις')}}</p>
 
-    <section class="post-letter">
-      <h1>{{_('{name}, το σπίτι μας είναι έτοιμο', name=person.called)}}</h1>
-      # if toy
-        ## Theirs already: it plays (site/family-toys.ts).
-        <div class="post-toy" data-look="{{toy.look}}">
-          <div class="family-road" data-song="{{toy.look}}" style="--share: 0">
-            <button type="button" class="road-toy" aria-label="{{_('Παίξε')}}"><span>{{toy.figure}}</span></button>
-            <span class="road-goal" aria-hidden="true">🏡</span>
-          </div>
-        </div>
-      # else
-        {{fam.front([])}}
+    # set words = person.db.line.split()
+    # set line
+      # if words
+        ## Written while they watch, a word at a time.
+        <p class="post-line">
+          # for word in words
+            <span style="--n: {{loop.index0}}">{{word}}</span>
+          # endfor
+        </p>
       # endif
-      <p>{{_('Είναι όλοι μέσα και λείπεις μόνο εσύ!') if toy else _('Έχει όλη την οικογένεια, τα γενέθλια και τις φωτογραφίες μας. Το βλέπουμε μόνο εμείς.')}}</p>
-      <p class="post-sign">{{keeper.nickname}} {{fam.face(keeper)}}</p>
+    # endset
+    # call fam.letter(person, toy, line, words|length)
       # if opens
         <a class="btn btn-lg btn-primary btn-block post-in" href="{{opens}}">{{_('Πάμε μέσα')}} <span class="bi bi-door-open-fill" aria-hidden="true"></span></a>
       # else
@@ -69,7 +66,7 @@
         {{utils.signin_button('Google', 'google', signin_url)}}
         <p class="post-small">{{_('Διάλεξε τον λογαριασμό του κινητού σου. Από εδώ και πέρα το σπίτι ανοίγει με αυτόν.')}}</p>
       # endif
-    </section>
+    # endcall
 
     <div class="lang-switch footer-lang" role="group" aria-label="{{_('Γλώσσα')}}">
       # for code, name, flag, _locale in languages

@@ -1,0 +1,215 @@
+/* The desk of the family's keeper (family_letter.html): the letter of somebody on
+   the wall of their generation, a line to write in it, and what takes it to them. */
+.family-desk {
+  padding-bottom: 20px;
+  .desk-look {
+    margin-left: auto;
+    margin-right: 10px;
+  }
+  /* A smaller house: the line and the buttons are what it is here for. */
+  .post-letter {
+    display: block;
+    position: relative;
+    animation: none;
+    padding-top: 18px;
+    padding-bottom: 16px;
+    h1 {
+      margin-bottom: 12px;
+      font-size: clamp(23px, 6.4vw, 30px);
+    }
+    p {
+      margin-top: 12px;
+    }
+    .house-front {
+      zoom: 0.5;
+    }
+  }
+}
+
+/* Whoever hasn't come in yet: the small ones are the last, a step apart. */
+.desk-faces {
+  --size: 44px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 9px 6px;
+  margin: 12px 0 16px;
+  @media (--tablet-up) {
+    --size: 56px;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  /* Between the two ends of the header, so that all of it fits on the screen. */
+  @media (--desktop-up) {
+    --size: 50px;
+    gap: 8px;
+    margin: -47px 165px 20px;
+  }
+  a {
+    position: relative;
+    border-radius: 30%;
+    &:not(.is-small) + .is-small {
+      margin-left: 14px;
+    }
+    &[aria-current] {
+      outline: 4px solid var(--oc-pink-6);
+      outline-offset: -1px;
+    }
+    > .bi {
+      position: absolute;
+      right: -6px;
+      bottom: -6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border: 2px solid var(--oc-white);
+      border-radius: 8px;
+      background: var(--oc-indigo-7);
+      color: var(--oc-white);
+      font-size: 12px;
+    }
+    > .bi-check-lg {
+      background: var(--oc-green-8);
+      font-size: 14px;
+    }
+  }
+  .family-face {
+    display: flex;
+    width: var(--size);
+    height: var(--size);
+    margin: 0;
+    border: 3px solid var(--oc-white);
+    border-radius: 30%;
+    box-shadow: 0 4px 10px -4px var(--oc-gray-9);
+    font-size: calc(var(--size) * 0.44);
+  }
+}
+
+/* The line: paper to write on, not a box of a form. */
+textarea.post-line {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 2px dashed color-mix(in srgb, var(--pen) 45%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--oc-white) 70%, transparent);
+  text-align: center;
+  resize: none;
+  &::placeholder {
+    color: color-mix(in srgb, var(--pen) 68%, transparent);
+    font-size: 0.84em;
+    opacity: 1;
+  }
+  &:focus {
+    outline: 0;
+    border-color: var(--oc-blue-7);
+    background: var(--oc-white);
+  }
+}
+
+/* The mark of the post on what has gone, where nothing is written: across from the
+   name at the end. */
+.desk-mark {
+  position: absolute;
+  z-index: 1;
+  bottom: 14px;
+  left: -8px;
+  padding: 5px 12px 6px;
+  border: 3px double currentcolor;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--post-paper) 88%, transparent);
+  color: var(--oc-red-8);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  rotate: -7deg;
+  b {
+    display: block;
+    font-size: 18px;
+    font-weight: 800;
+  }
+}
+
+.desk-send {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: min(100%, 460px);
+  margin: 16px auto 0;
+  p {
+    grid-column: 1 / -1;
+    justify-self: center;
+    margin: 0;
+    padding: 8px 14px;
+    border-radius: 12px;
+    background: var(--glass);
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.4;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 54px;
+    padding: 8px 10px;
+    border-radius: 14px;
+    font-size: 18px;
+    font-weight: 700;
+    @media (max-width: 359px) {
+      gap: 7px;
+      padding: 8px 4px;
+      font-size: 17px;
+    }
+  }
+}
+.desk-chat {
+  border-color: transparent;
+  background: linear-gradient(var(--oc-green-8), var(--oc-green-9));
+  color: var(--oc-white);
+  &:hover,
+  &:focus-visible {
+    background: var(--oc-green-9);
+    color: var(--oc-white);
+  }
+}
+.desk-next {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: min(100%, 460px);
+  min-height: 54px;
+  margin: 10px auto 0;
+  padding: 6px 14px;
+  border-radius: 14px;
+  background: var(--glass);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  &:hover,
+  &:focus-visible {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .family-face {
+    display: flex;
+    width: 34px;
+    height: 34px;
+    margin: 0;
+    border-radius: 10px;
+    font-size: 16px;
+  }
+  /* It has gone, so this is what is left to do. */
+  &.is-now {
+    background: linear-gradient(var(--oc-lime-4), var(--oc-lime-5));
+    color: var(--oc-gray-9);
+  }
+}

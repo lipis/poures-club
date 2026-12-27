@@ -207,6 +207,16 @@ def parent_of(person, people):
   return parent and (married_to(parent, people) or parent)
 
 
+def parents_of(person, people):
+  """The parents of a child, as far as they are known. The keeper is never one of
+  them: of their own children it is only the other parent."""
+  parent = parent_of(person, people)
+  if not parent:
+    return []
+  couples = ((one, married_to(one, people)) for one in people)
+  return [parent] + [one for one, other in couples if other and other.id == parent.id]
+
+
 def their_son(people):
   """The ids of the son of those two from a husband's side, and of his wife.
   With more than one husband in the family nobody knows whose they are."""

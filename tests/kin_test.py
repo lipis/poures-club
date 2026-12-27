@@ -347,6 +347,26 @@ class KinTest(unittest.TestCase):
       found = kin.uncles_of(people[name], people.values())
       self.assertEqual({one.id for one in found}, uncles, name)
 
+  def test_the_parents_of_the_small_ones(self):
+    people = family(
+      sis='sister',
+      husband='sister-husband',
+      bro='brother',
+      hers=('niece', 'sis'),
+      theirs=('nephew', 'husband'),
+      his=('nephew', 'bro'),
+      stray='nephew',
+    )
+    for name, parents in (
+      ('hers', ['sis', 'husband']),
+      ('theirs', ['sis', 'husband']),
+      ('his', ['bro']),
+      ('stray', []),
+      ('sis', []),
+    ):
+      found = kin.parents_of(people[name], people.values())
+      self.assertEqual([one.id for one in found], parents, name)
+
   def test_only_somebody_who_can_be_it_counts_as_a_parent(self):
     people = family(sis='sister', girl=('daughter', 'sis'), mum='mother')
     self.check(people, 'sis', {'girl': 'Ανιψιά'})

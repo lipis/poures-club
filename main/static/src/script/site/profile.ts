@@ -1,6 +1,6 @@
 // /profile/: what changes with a tap (clubs, country, race)
 // saves itself and says so. What is typed waits for the Save button.
-import {later} from '../common/page';
+import {savedNote} from '../common/saved';
 import {askFirst} from '../common/util';
 
 export const initProfile = (): void => {
@@ -8,25 +8,7 @@ export const initProfile = (): void => {
   if (!form) return;
   const token = form.querySelector<HTMLInputElement>('[name=csrf_token]');
 
-  const note = document.createElement('div');
-  note.className = 'auto-saved';
-  note.setAttribute('role', 'status');
-  note.hidden = true;
-  form.append(note);
-  let shown = 0;
-  const say = (text: string, failed = false): void => {
-    shown += 1;
-    const mine = shown;
-    note.textContent = text;
-    note.classList.toggle('is-failed', failed);
-    note.hidden = false;
-    later(
-      () => {
-        if (mine === shown) note.hidden = true;
-      },
-      failed ? 5000 : 1800,
-    );
-  };
+  const say = savedNote(form);
 
   const save = async (
     input: HTMLInputElement,

@@ -358,7 +358,8 @@
   font-size: 15px;
   font-weight: 700;
 }
-/* Whoever hasn't come in yet: a chat opens with their invitation in it. */
+/* Whoever hasn't come in yet: to the letter in their invitation, and quieter once
+   it has gone. */
 .family-send {
   display: flex;
   position: relative;
@@ -372,7 +373,7 @@
   margin-top: 8px;
   padding: 8px 12px;
   border-radius: 12px;
-  background: linear-gradient(var(--oc-green-8), var(--oc-green-9));
+  background: linear-gradient(var(--oc-blue-7), var(--oc-blue-8));
   color: var(--oc-white);
   font-size: 17px;
   font-weight: 700;
@@ -384,9 +385,13 @@
   }
   &:hover,
   &:focus-visible {
-    background: var(--oc-green-9);
+    background: var(--oc-blue-8);
     color: var(--oc-white);
     text-decoration: none;
+  }
+  &.is-sent {
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+    color: var(--ink);
   }
 }
 .family-edit {

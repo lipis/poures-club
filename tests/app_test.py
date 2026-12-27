@@ -18899,11 +18899,11 @@ class AppTest(unittest.TestCase):
     person = lambda: self.model.FamilyPerson.get_by('username', 'marika')
     page = lambda path: self.client.get(path).get_data(as_text=True)
     path, members = self.invitation('marika'), self.model.User.query().count()
-    # The keeper sends it from her card.
-    house = page('/family/')
-    self.assertIn('href="https://wa.me/?text=', house)
-    self.assertIn(path, house)
-    self.assertIn(path, page('/family/%d/' % person().key.id()))
+    # Her card leads the keeper to her letter, and that is where it goes from.
+    desk = '/family/%d/letter/' % person().key.id()
+    self.assertIn('class="family-send" href="%s"' % desk, page('/family/'))
+    self.assertIn('href="%s"' % desk, page('/family/%d/' % person().key.id()))
+    self.assertIn(path, page(desk))
     # An envelope with her name. Before the sign-in there is nothing about the rest.
     self.sign_out()
     response = self.client.get(path)
@@ -18937,8 +18937,10 @@ class AppTest(unittest.TestCase):
     # Another account needs another invitation, and the first one opens no more.
     self.sign_out()
     self.login(keeper)
-    self.assertNotIn(path, page('/family/'))
+    self.assertNotIn(desk, page('/family/'))
+    self.assertEqual(self.client.get(desk).location, '/family/')
     self.client.post('/family/%d/' % person().key.id(), data={**mam, 'email': ''})
+    self.assertIn(self.invitation('marika'), page(desk))
     self.assertEqual((person().auth_id, person().came), ('', None))
     self.assertNotEqual(self.invitation('marika'), path)
     self.sign_out()
@@ -19031,7 +19033,135 @@ class AppTest(unittest.TestCase):
     self.assertTrue(person(self.carol).came)
     self.assertEqual(self.client.get(path).location, '/family/')
     self.login(keeper)
-    self.assertNotIn(path, page('/family/'))
+    self.assertNotIn('/family/%d/letter/' % person(self.carol).key.id(), page('/family/'))
+
+  def test_the_keeper_writes_a_line_and_sends_each_letter(self):
+    import html
+    from urllib.parse import parse_qs
+    from urllib.parse import urlsplit
+
+    import slam_store
+
+    keeper = self.start_family()
+    add = lambda **data: self.client.post('/family/', data=data)
+    person = lambda username: self.model.FamilyPerson.get_by('username', username)
+    page = lambda path: self.client.get(path).get_data(as_text=True)
+    desk = lambda username: '/family/%d/letter/' % person(username).key.id()
+    write = lambda username, line, **more: self.client.post(
+      desk(username), data={'line': line, **more}
+    )
+    # In a language that isn't the one they get it in.
+    self.client.set_cookie('lang', 'en')
+    add(nickname='Sis', relation='sister', email='Sis@example.com')
+    sis = person('sis').key.id()
+    add(nickname='Hus', relation='sister-husband', email='hus@example.com', birthday='1980-05-05')
+    born = slam_store.today() - timedelta(days=5 * 366)
+    add(nickname='Kid', relation='niece', nibling_of=sis, birthday=born.isoformat())
+    add(nickname='Μαρίκα', relation='mother', birthday='1955-05-05')
+
+    def ways(username):
+      """Where the two buttons lead: (who gets the mail, its title, what is in it), and
+      the chat."""
+      text = html.unescape(page(desk(username)))
+      mail, chat = re.findall(r'href="([^"]+)"[^>]* data-letter-send', text)
+      mail = urlsplit(mail)
+      self.assertEqual(mail.scheme, 'mailto')
+      asked = parse_qs(mail.query)
+      return (mail.path, asked['subject'][0], asked['body'][0]), chat
+
+    # The mail of the keeper opens with everything in it, and so does the chat.
+    link = 'http://localhost' + self.invitation('sis')
+    mail, chat = ways('sis')
+    text = 'Είναι μόνο για σένα. Πάτα για να την ανοίξεις. ' + link
+    self.assertEqual(mail, ('sis@example.com', 'Sis, έχεις πρόσκληση 💌', text))
+    self.assertEqual(parse_qs(urlsplit(chat).query)['text'], ['Sis 💌 ' + link])
+    # Without an address it asks. For a small one it goes to both the parents.
+    self.assertEqual(ways('marika')[0][:2], ('', 'Μαρίκα, έχεις πρόσκληση 💌'))
+    mail, _chat = ways('kid')
+    self.assertEqual(sorted(mail[0].split(',')), ['hus@example.com', 'sis@example.com'])
+    self.assertIn(self.invitation('kid'), mail[2])
+    # On a computer Gmail opens, for whoever has it.
+    self.assertIn('data-gmail=""', page(desk('sis')))
+    keeper.email = 'keeper@gmail.com'
+    keeper.put()
+    gmail = re.search(r'data-gmail="([^"]+)"', page(desk('sis')))[1]
+    self.assertIn('/mail/u/keeper@gmail.com/?', gmail)
+    self.assertEqual(parse_qs(urlsplit(html.unescape(gmail)).query)['to'], ['sis@example.com'])
+
+    # The line is in their letter and nowhere else, however it was written.
+    self.assertEqual(write('sis', ' Κάτσε\n<b>δίπλα</b>  μου ').status_code, 204)
+    self.assertEqual((person('sis').line, person('sis').sent), ('Κάτσε <b>δίπλα</b> μου', None))
+    self.assertIn('>Κάτσε &lt;b&gt;δίπλα&lt;/b&gt; μου</textarea>', page(desk('sis')))
+    letter = page(self.invitation('sis'))
+    written = re.findall(r'<span style="--n: (\d+)">([^<]*)</span>', letter)
+    self.assertEqual(written, [('0', 'Κάτσε'), ('1', '&lt;b&gt;δίπλα&lt;/b&gt;'), ('2', 'μου')])
+    self.assertNotIn('class="post-line"', page(self.invitation('kid')))
+    self.assertNotIn('δίπλα', page('/family/'))
+    self.assertEqual(write('sis', 'x' * 141).status_code, 400)
+    self.assertEqual(person('sis').line, 'Κάτσε <b>δίπλα</b> μου')
+
+    # Whoever hasn't come in, from the oldest on, and after all of them the small ones.
+    order = re.findall(r'href="([^"]+)" title="[^"]+" aria-label', page(desk('sis')))
+    order = [url for url in order if url.endswith('/letter/')]
+    self.assertEqual(order, [desk(name) for name in ('marika', 'theia.rena', 'hus', 'sis', 'kid')])
+    follows = lambda username: re.search(
+      r'class="desk-next[^"]*" href="([^"]+)"', page(desk(username))
+    )[1]
+    # From the last of the grown-ups again to the top, until only the small are left.
+    for username, then in (('sis', 'marika'), ('marika', 'theia.rena'), ('theia.rena', 'hus')):
+      self.assertNotIn('desk-mark', page(desk(username)))
+      self.assertEqual(write(username, 'Έλα!', sent='1').status_code, 204)
+      self.assertIn('desk-mark', page(desk(username)))
+      self.assertEqual(follows(username), desk(then))
+    self.assertEqual(page('/family/').count('class="family-send is-sent"'), 3)
+    write('hus', '', sent='1')
+    self.assertEqual(follows('hus'), desk('kid'))
+    write('kid', '', sent='1')
+    self.assertEqual(follows('kid'), '/family/')
+    # Writing after it has gone doesn't take the mark away.
+    sent = person('sis').sent
+    write('sis', 'Κι άλλη')
+    self.assertEqual((person('sis').line, person('sis').sent), ('Κι άλλη', sent))
+
+    # Nobody else writes any, or sees who was sent one.
+    paths = [desk('sis'), desk('kid')]
+    self.login(self.admin)
+    for path in paths:
+      self.assertEqual(self.client.get(path).status_code, 404)
+      self.assertEqual(self.client.post(path, data={'line': 'Boo'}).status_code, 404)
+    self.sign_out()
+    self.assertIn('/signin/', self.client.get(paths[0]).location)
+    self.come_in('sis')
+    for path in paths:
+      self.assertEqual(self.client.get(path).status_code, 404)
+      self.assertEqual(self.client.post(path, data={'line': 'Boo'}).status_code, 404)
+    self.assertNotIn('family-send', page('/family/'))
+    self.assertEqual(person('sis').line, 'Κι άλλη')
+
+    # Another account gets another letter, not sent to it yet.
+    self.sign_out()
+    self.login(keeper)
+    data = {'nickname': 'Sis', 'relation': 'sister', 'email': 'new@example.com'}
+    self.client.post('/family/%d/' % sis, data=data)
+    self.assertIsNone(person('sis').sent)
+    self.assertEqual(ways('sis')[0][0], 'new@example.com')
+
+  def test_a_letter_goes_out_in_the_language_of_whoever_gets_it(self):
+    import html
+    from urllib.parse import unquote
+
+    self.start_family()
+    self.carol.pick_lang('en')
+    self.carol.put()
+    self.client.post('/family/link/', data={'user_id': self.carol.key.id(), 'relation': 'sister'})
+    person_db = self.model.FamilyPerson.get_by('user_key', self.carol.key)
+    page = self.client.get('/family/%d/letter/' % person_db.key.id()).get_data(as_text=True)
+    mail = unquote(html.unescape(re.search(r'href="(mailto:[^"]+)"', page)[1]))
+    # At the address of her account, that the keeper hasn't written anywhere.
+    self.assertIn('mailto:carol@example.com?', mail)
+    self.assertIn('you’re invited', mail)
+    # The rest of the page is still in that of the keeper.
+    self.assertIn('το σπίτι μας είναι έτοιμο', page)
 
   def test_everyone_in_the_family_gets_their_own_tour(self):
     import family
