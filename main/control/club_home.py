@@ -115,7 +115,7 @@ def whats_on(user_db, key):
     return (meeting_db.topic or 'Meeting', poker_store.local_text(meetings.to_local(start)))
   if key == clubs.POKER:
     special_db = poker_store.special_night()
-    if special_db and poker_store.is_asked(user_db, special_db):
+    if special_db and poker_store.invitation_state(user_db, special_db) == 'asked':
       return (None, _('Έχεις γράμμα!'))  # it lies on the club's page
     night_db = next(iter(poker_store.upcoming_for(user_db)), None)
     if not night_db:

@@ -74,7 +74,7 @@
             <button type="button" class="btn btn-primary" data-poker-copy="{{invite_link}}" data-text="{{invitation}}" data-copy-text data-done="{{_('Αντιγράφηκε')}}"><span class="bi bi-share"></span> {{_('Στείλε την πρόσκληση')}}</button>
           # endif
           # if waits_start
-            <a class="btn btn-default" href="{{url_for('poker_preview', ref=night_db.ref)}}"><span class="bi bi-envelope-open"></span> {{_('Δες την πρόσκληση') if night_db.rehearsal else _('Δες τη')}}</a>
+            <a class="btn btn-default" href="{{url_for('poker_invitation', ref=night_db.ref)}}"><span class="bi bi-envelope-open"></span> {{_('Δες την πρόσκληση') if night_db.rehearsal else _('Δες τη')}}</a>
           # endif
           <button type="button" class="btn btn-default" data-ask="poker-qr" title="{{_('QR code της πρόσκλησης')}}"><span class="bi bi-qr-code"></span> QR</button>
           {{rules_link('')}}
@@ -86,6 +86,10 @@
           <button type="button" class="btn btn-default" data-poker-copy="{{table_link}}" data-text="{{invite}}" data-done="{{_('Αντιγράφηκε')}}"><span class="bi bi-share"></span> {{_('Κοινοποίηση')}}</button>
           <button type="button" class="btn btn-default" data-ask="poker-qr" title="{{_('QR code του τραπεζιού')}}"><span class="bi bi-qr-code"></span> QR</button>
         </div>
+      # endif
+      ## Theirs to read again, also when it is all over (Lipis, 2026-12-27).
+      # if keeps_invitation and not invite_link
+        <a class="btn btn-default btn-sm poker-big-link" href="{{url_for('poker_invitation', ref=night_db.ref)}}"><span class="bi bi-envelope-open"></span> {{_('Η πρόσκλησή σου')}}</a>
       # endif
       # if night_db.tournament and night_db.status != 'closed'
         <a class="btn btn-default btn-sm poker-big-link" href="{{url_for('poker_clock', ref=night_db.ref)}}"><span class="bi bi-display"></span> {{_('Μεγάλο ρολόι')}}</a>

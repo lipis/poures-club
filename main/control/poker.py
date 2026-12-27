@@ -855,19 +855,28 @@ def reads_invitation(user_db, night_db):
   own page: everyone on its list but its host, until they say yes, and from
   then until the host starts it. After a no there is only that. '' for the rest,
   and for everybody once the night is over."""
-  if not night_db.secret or not user_db or night_db.user_key == user_db.key:
-    return ''
-  if poker_store.at_table(user_db, night_db):
-    return 'in' if poker_store.waits_start(night_db) else ''
-  return (night_db.invited or {}).get(str(user_db.key.id()), '')
+  state = poker_store.invitation_state(user_db, night_db)
+  return '' if state == 'in' and not poker_store.waits_start(night_db) else state
+
+
+def keeps_invitation(user_db, night_db):
+  """Whether they can read again the invitation they said yes to, once the night's
+  own page took its place: while it is on, and ever after (Lipis, 2026-12-27). Its
+  host too, who until the end has it to look at anyway (poker_invitation)."""
+  return (
+    night_db.private
+    and poker_store.at_table(user_db, night_db)
+    and not reads_invitation(user_db, night_db)
+  )
 
 
 def invitation_context(night_db, user_db, state, error=None):
   """What the invitation says. Nothing about who else is asked, until they say
-  yes, and nothing about the night either after a no."""
+  yes, and nothing about the night either after a no. Read 'again' it is as it was
+  before the start."""
   now = datetime.utcnow()
   local = poker_store.to_local(night_db.starts_at)
-  max_now = poker_store.max_now(night_db, now)
+  max_now = night_db.max_buy_in if state == 'again' else poker_store.max_now(night_db, now)
   coming, user_dbs = [], {}
   if state == 'in':
     coming, user_dbs = night_db.players, poker_store.user_dbs(night_db)
@@ -918,15 +927,21 @@ def invitation_page(night_db, user_db, state, preview=False):
 
 
 @app.route('/poker/<ref>/invitation/')
-def poker_preview(ref):
-  """The host sees what the people on the list see, and what comes after a yes
-  or a no (?said=). Only to look: nothing is saved."""
+def poker_invitation(ref):
+  """The invitation by itself: for whoever reads it again (keeps_invitation), and for
+  the host, who sees what the people on the list see, and what comes after a yes or a
+  no (?said=). Only to look: nothing is saved."""
   night_db = get_night(ref)
   user_db = me_db()
-  if not shares_invitation(user_db, night_db):
+  if shares_invitation(user_db, night_db):
+    said = flask.request.args.get('said')
+    state = said if said in ('in', 'no') else 'asked'
+    return invitation_page(night_db, user_db, state, preview=True)
+  if reads_invitation(user_db, night_db):
+    return flask.redirect(night_url(night_db))  # it is still the night's own page
+  if not keeps_invitation(user_db, night_db):
     flask.abort(404)
-  said = flask.request.args.get('said')
-  return invitation_page(night_db, user_db, said if said in ('in', 'no') else 'asked', preview=True)
+  return invitation_page(night_db, user_db, 'again')
 
 
 def game_story(night_db, players):
@@ -1133,6 +1148,7 @@ def poker_night(ref):
     starts_local=poker_store.to_local(night_db.starts_at),
     table_link=table_link(night_db) if shows_link else None,
     shows_rules=rule_changes.can_join(user_db) or poker_store.reads_rules(user_db, night_db),
+    keeps_invitation=keeps_invitation(user_db, night_db),
     **context,
   )
 
@@ -1239,19 +1255,32 @@ app.jinja_env.globals['header_night'] = header_night
 
 
 def letter():
-  """An invitation that waits for an answer, as the Poker page shows it: a letter on
-  its table (poker/letter.html), until they say yes or no (Lipis, 2026-12-27). While
-  the night is a rehearsal its host alone has it, to see what the others will find."""
+  """The invitation to the special night, as the Poker page shows it: a letter on its
+  table (poker/letter.html), sealed until they say yes or no. After a yes it stays
+  there, open, to read again until the night ends (Lipis, 2026-12-27). While the night
+  is a rehearsal its host alone has it, to see what the others will find, and what they
+  will have after a yes (?said=in)."""
   user_db = me_db()
   night_db = poker_store.special_night() if user_db else None
   if not night_db:
     return None
   tries = night_db.rehearsal and shares_invitation(user_db, night_db)
-  if not tries and not poker_store.is_asked(user_db, night_db):
+  if tries:
+    said = 'in' if flask.request.args.get('said') == 'in' else None
+    state = said or 'asked'
+    url = flask.url_for('poker_invitation', ref=night_db.ref, said=said)
+  else:
+    state = poker_store.invitation_state(user_db, night_db)
+    if reads_invitation(user_db, night_db):
+      url = night_url(night_db)  # it is the night's own page still
+    else:
+      url = flask.url_for('poker_invitation', ref=night_db.ref)
+  if state not in ('asked', 'in'):
     return None
   name = user_db.nickname or user_db.name
   return {
-    'url': flask.url_for('poker_preview', ref=night_db.ref) if tries else night_url(night_db),
+    'url': url,
+    'number': poker_notify.number(night_db, user_db.key.id()) if state == 'in' else None,
     'name': name,
     'letters': by_hand(name),
     'demo': tries,

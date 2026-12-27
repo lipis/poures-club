@@ -19,6 +19,18 @@
   }
 }
 
+/* Read again, next to the night itself. */
+.invite-back {
+  max-width: 1020px;
+  margin: 0 auto 4px;
+  a {
+    display: inline-block;
+    padding: 6px 0;
+    color: color-mix(in srgb, var(--oc-white) 88%, transparent);
+    font-weight: 700;
+  }
+}
+
 .invite {
   display: grid;
   justify-items: center;
@@ -35,6 +47,11 @@
   z-index: 2;
   width: 100%;
   max-width: 1020px;
+  /* The card of the open letter on the Poker page (poker-letter.css). */
+  .is-in &,
+  .is-again & {
+    view-transition-name: poker-letter-card;
+  }
 }
 
 /* The card --------------------------------------------------------------- */

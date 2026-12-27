@@ -1,12 +1,21 @@
-## The envelope of an invitation (poker/invitation.html): what lies under the card
-## that comes out of it, and what lies over it.
+## The envelope of an invitation: what lies under the card that comes out of it, and
+## what lies over it. It opens by itself on its own page (poker/invitation.html), and
+## lies open on the one of the club after a yes (poker/letter.html).
+# macro under()
+    <svg viewBox="0 0 340 224" aria-hidden="true"><rect x="3" y="3" width="334" height="218" rx="13" fill="#fab005" stroke="#343a40" stroke-width="5"/></svg>
+    <svg class="invite-flap is-open" viewBox="0 0 340 140" aria-hidden="true"><path d="M10 138h320c7 0 8-5 3-9L182 9c-8-7-16-7-24 0L7 129c-5 4-4 9 3 9z" fill="#fcc419" stroke="#343a40" stroke-width="5" stroke-linejoin="round"/></svg>
+# endmacro
+
+# macro over()
+    <svg viewBox="0 0 340 224" aria-hidden="true"><path d="M3 10l158 118c6 5 12 5 18 0L337 10v198c0 8-5 13-13 13H16c-8 0-13-5-13-13z" fill="#fff3bf" stroke="#343a40" stroke-width="5" stroke-linejoin="round"/><path d="M13 213l114-95M327 213l-114-95" fill="none" stroke="#ffd43b" stroke-width="5" stroke-linecap="round"/></svg>
+# endmacro
+
 # macro envelope(name)
   <div class="invite-envelope" aria-hidden="true">
-    <svg viewBox="0 0 340 224"><rect x="3" y="3" width="334" height="218" rx="13" fill="#fab005" stroke="#343a40" stroke-width="5"/></svg>
-    <svg class="invite-flap is-open" viewBox="0 0 340 140"><path d="M10 138h320c7 0 8-5 3-9L182 9c-8-7-16-7-24 0L7 129c-5 4-4 9 3 9z" fill="#fcc419" stroke="#343a40" stroke-width="5" stroke-linejoin="round"/></svg>
+    {{under()}}
   </div>
   <div class="invite-envelope is-front" aria-hidden="true">
-    <svg viewBox="0 0 340 224"><path d="M3 10l158 118c6 5 12 5 18 0L337 10v198c0 8-5 13-13 13H16c-8 0-13-5-13-13z" fill="#fff3bf" stroke="#343a40" stroke-width="5" stroke-linejoin="round"/><path d="M9 217l118-99M331 217l-118-99" fill="none" stroke="#ffd43b" stroke-width="5" stroke-linecap="round"/></svg>
+    {{over()}}
     <p class="invite-to"><b>{{name}}</b> {{_('Για τα μάτια σου μόνο')}}</p>
     <svg class="invite-flap" viewBox="0 0 340 140"><path d="M10 2h320c7 0 8 5 3 9L182 131c-8 7-16 7-24 0L7 11c-5-4-4-9 3-9z" fill="#fff9db" stroke="#343a40" stroke-width="5" stroke-linejoin="round"/></svg>
     <svg class="invite-seal" viewBox="0 0 80 80"><path d="M39 5c7-3 12 4 18 5s10 6 10 13 7 11 6 18-7 10-8 17-8 9-14 11-11 6-18 4-13-2-18-8-7-11-9-17-4-12 0-18 3-13 9-16 6-12 14-9 6 2 10 0z" fill="#e03131" stroke="#343a40" stroke-width="4" stroke-linejoin="round"/><path d="M42 14c12 1 21 9 22 21" fill="none" stroke="#ff8787" stroke-width="4" stroke-linecap="round"/><path d="M39 21c9 11 17 15 17 24 0 8-8 11-14 6 0 4 2 7 5 9H31c3-2 5-5 5-9-6 5-14 2-14-6 0-9 8-13 17-24z" fill="#a61e4d"/></svg>

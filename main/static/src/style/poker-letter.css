@@ -1,5 +1,6 @@
 /* The letter on the green table of the Poker page (poker/letter.html). It is dealt
-   there like a card, with somebody's name on it by hand. */
+   there like a card, with somebody's name on it by hand. After a yes it lies there
+   open, smaller and still. */
 .poker-hero:has(.poker-letter) {
   .hero-art {
     display: none;
@@ -154,44 +155,193 @@
     translate: 0 3px;
   }
 }
+
+/* Open: their card, stamped, half out of it. */
+.poker-letter.is-open {
+  --wide: 168px;
+  @media (--tablet-up) {
+    --wide: 240px;
+  }
+  @media (--laptop-up) {
+    --wide: 280px;
+  }
+  .poker-letter-mail {
+    height: calc(var(--wide) * 0.66);
+    margin-top: calc(var(--wide) * 0.38);
+    container-type: inline-size;
+    rotate: -3deg;
+    view-transition-name: none;
+  }
+  svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    &.is-open {
+      top: auto;
+      bottom: calc(100% - 2cqw);
+    }
+  }
+  .poker-letter-open {
+    @media (--phone) {
+      right: -34px;
+    }
+  }
+}
+.poker-letter-pocket {
+  position: absolute;
+  inset: 0;
+  view-transition-name: poker-letter-pocket;
+}
+.poker-letter-card {
+  position: absolute;
+  top: -29cqw;
+  left: 7cqw;
+  width: 86cqw;
+  height: 78cqw;
+  border-radius: 5cqw;
+  background: color-mix(in srgb, var(--oc-yellow-0) 72%, var(--oc-white));
+  box-shadow: 0 0 6cqw color-mix(in srgb, var(--oc-black) 26%, transparent);
+  color: var(--oc-gray-9);
+  view-transition-name: poker-letter-card;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 2.4cqw;
+    border: 1cqw solid var(--oc-yellow-6);
+    border-radius: 3.4cqw;
+  }
+}
+.poker-letter-ace {
+  position: absolute;
+  top: 6cqw;
+  left: 7cqw;
+  display: grid;
+  justify-items: center;
+  font-family: var(--font-family-display);
+  font-size: 9cqw;
+  font-weight: 800;
+  line-height: 1;
+  .bi {
+    font-size: 6cqw;
+  }
+}
+/* In the middle of what the ace leaves. */
+.poker-letter-stamp {
+  position: absolute;
+  top: 10.5cqw;
+  left: 49cqw;
+  padding: 1.6cqw 3cqw;
+  border: 1.4cqw double currentcolor;
+  border-radius: 3cqw;
+  color: var(--oc-red-8);
+  font-family: var(--font-family-display);
+  font-size: 7cqw;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  translate: -50%;
+  rotate: -6deg;
+  b {
+    display: block;
+    font-size: 1.6em;
+    font-weight: 800;
+    line-height: 1;
+    text-transform: none;
+  }
+}
+
 .poker-letter-demo {
   color: color-mix(in srgb, var(--oc-white) 82%, transparent);
   font-size: 14px;
   text-align: center;
   text-wrap: balance;
 }
+/* The demo has both, one at a time. */
+.poker-letter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: -14px;
+  a {
+    padding: 8px 11px;
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--oc-white) 14%, transparent);
+    color: var(--oc-white);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    &[aria-current] {
+      background: var(--oc-white);
+      color: var(--oc-gray-9);
+    }
+  }
+}
 
-/* To and from any other page it is as quick as the page itself (nav.css). */
+/* To and from any other page they are as quick as the page itself (nav.css). */
 ::view-transition-group(poker-letter),
 ::view-transition-old(poker-letter),
 ::view-transition-new(poker-letter),
 ::view-transition-group(poker-letter-inside),
 ::view-transition-old(poker-letter-inside),
-::view-transition-new(poker-letter-inside) {
+::view-transition-new(poker-letter-inside),
+::view-transition-group(poker-letter-card),
+::view-transition-old(poker-letter-card),
+::view-transition-new(poker-letter-card),
+::view-transition-group(poker-letter-pocket),
+::view-transition-old(poker-letter-pocket),
+::view-transition-new(poker-letter-pocket),
+::view-transition-old(poker-letter-bar),
+::view-transition-new(poker-letter-bar) {
   animation-duration: 120ms;
+}
+/* On phones the bar at the bottom stays over the card that grows. Without its blur,
+   or the icons of the page before would show through it as a smudge. */
+.poker-invite-page .tabbar {
+  view-transition-name: poker-letter-bar;
+}
+::view-transition-group(poker-letter-bar) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   /* Dealt across the table, then the words are written over it. Now and then it
      moves a little, three times in all. */
-  .poker-letter-mail {
-    transition:
-      rotate 0.2s ease-out,
-      translate 0.2s ease-out;
-    animation:
-      poker-letter-dealt 0.8s 0.15s cubic-bezier(0.12, 0.75, 0.25, 1) backwards,
-      poker-letter-nudge 7s 3s ease-in-out 3;
-    a:hover &,
-    a:focus-visible & {
+  .poker-letter:not(.is-open) {
+    .poker-letter-mail {
+      transition:
+        rotate 0.2s ease-out,
+        translate 0.2s ease-out;
+      animation:
+        poker-letter-dealt 0.8s 0.15s cubic-bezier(0.12, 0.75, 0.25, 1) backwards,
+        poker-letter-nudge 7s 3s ease-in-out 3;
+    }
+    a:hover .poker-letter-mail,
+    a:focus-visible .poker-letter-mail {
       rotate: 0.5deg;
       translate: 0 -4px;
     }
+    .poker-letter-call {
+      animation: poker-letter-written 0.7s 0.8s ease-in-out backwards;
+    }
+    .poker-letter-open.btn {
+      animation: poker-letter-button 0.35s 1.35s cubic-bezier(0.3, 1.6, 0.6, 1) backwards;
+    }
   }
-  .poker-letter-call {
-    animation: poker-letter-written 0.7s 0.8s ease-in-out backwards;
-  }
-  .poker-letter-open.btn {
-    animation: poker-letter-button 0.35s 1.35s cubic-bezier(0.3, 1.6, 0.6, 1) backwards;
+  /* The open one lies still. Under a mouse its card peeks out a little more. */
+  .poker-letter-card {
+    transition: translate 0.2s ease-out;
+    a:hover &,
+    a:focus-visible & {
+      translate: 0 -3cqw;
+    }
   }
 
   /* A tap: it turns over on its way, and the invitation has its sealed back. */
@@ -213,6 +363,15 @@
     }
     &::view-transition-new(poker-letter-inside) {
       animation: poker-letter-inside 0.5s step-end both;
+    }
+
+    /* A tap on the open one: the card comes out and grows, the envelope falls. */
+    &::view-transition-group(poker-letter-card) {
+      animation-duration: 0.45s;
+      animation-timing-function: cubic-bezier(0.2, 0.8, 0.25, 1);
+    }
+    &::view-transition-old(poker-letter-pocket) {
+      animation: poker-letter-falls 0.3s ease-in both;
     }
   }
 }
@@ -262,6 +421,11 @@
 @keyframes poker-letter-inside {
   0% {
     opacity: 0;
+  }
+}
+@keyframes poker-letter-falls {
+  100% {
+    transform: translateY(100vh) rotate(12deg);
   }
 }
 @keyframes poker-letter-over {

@@ -1,41 +1,62 @@
-## An invitation that waits for an answer, on the table of the Poker page, for whoever
-## has to give it (control/poker.letter()): "You've got mail" (Lipis, 2026-12-27). It
-## says nothing of what it is for. A tap leads to the invitation (poker/invitation.html)
-## and turns it over on the way: its sealed back is the envelope that opens there
-## (poker-letter.css).
-<div class="poker-letter">
+## The invitation, on the table of the Poker page, for whoever is asked
+## (control/poker.letter()): "You've got mail" (Lipis, 2026-12-27). Until they answer
+## it is a sealed letter that says nothing of what it is for. A tap leads to the
+## invitation (poker/invitation.html) and turns it over on the way: its sealed back is
+## the envelope that opens there (poker-letter.css). After a yes it stays, open, and a
+## tap takes their card out of it again.
+# from 'poker/seal.html' import under, over
+
+<div class="poker-letter{{' is-open' if letter.number}}">
   <a href="{{letter.url}}">
-    <b class="poker-letter-call">{{_('Έχεις γράμμα!')}}</b>
-    <span class="poker-letter-mail">
-      <span class="poker-letter-front">
-        <svg viewBox="0 0 340 224" aria-hidden="true">
-          <defs>
-            <pattern id="air-mail" width="38" height="24" patternUnits="userSpaceOnUse" patternTransform="skewX(-34)"><path d="M0 0h12v24H0z" fill="#e03131"/><path d="M19 0h12v24H19z" fill="#1971c2"/></pattern>
-          </defs>
-          <rect x="3" y="3" width="334" height="218" rx="13" fill="#fff9db"/>
-          <rect x="3" y="3" width="334" height="218" rx="13" fill="url(#air-mail)"/>
-          <rect x="16" y="16" width="308" height="192" rx="5" fill="#fff9db"/>
-          <rect x="3" y="3" width="334" height="218" rx="13" fill="none" stroke="#343a40" stroke-width="5"/>
-          <g transform="translate(248 26) rotate(4 31 37)">
-            <path d="M0 0h3.5a2.7 2.7 0 0 0 5.4 0h7a2.7 2.7 0 0 0 5.4 0h7a2.7 2.7 0 0 0 5.4 0h7a2.7 2.7 0 0 0 5.4 0h7a2.7 2.7 0 0 0 5.4 0h3.5v3.47a2.7 2.7 0 0 0 0 5.4v6.93a2.7 2.7 0 0 0 0 5.4v6.93a2.7 2.7 0 0 0 0 5.4v6.93a2.7 2.7 0 0 0 0 5.4v6.93a2.7 2.7 0 0 0 0 5.4v6.93a2.7 2.7 0 0 0 0 5.4v3.47h-3.5a2.7 2.7 0 0 0 -5.4 0h-7a2.7 2.7 0 0 0 -5.4 0h-7a2.7 2.7 0 0 0 -5.4 0h-7a2.7 2.7 0 0 0 -5.4 0h-7a2.7 2.7 0 0 0 -5.4 0h-3.5v-3.47a2.7 2.7 0 0 0 0 -5.4v-6.93a2.7 2.7 0 0 0 0 -5.4v-6.93a2.7 2.7 0 0 0 0 -5.4v-6.93a2.7 2.7 0 0 0 0 -5.4v-6.93a2.7 2.7 0 0 0 0 -5.4v-6.93a2.7 2.7 0 0 0 0 -5.4v-3.47z" fill="#fff" stroke="#343a40" stroke-width="2.2" stroke-linejoin="round"/>
-            <image href="/p/img/logo.svg" x="7" y="7" width="48" height="48"/>
-            <image href="/p/img/christmas/santa-hat.svg" x="4" y="-6" width="42" height="31" transform="rotate(-14 25 9)"/>
-            <text x="31" y="67" text-anchor="middle" fill="#343a40">POURES</text>
-          </g>
-          <g class="poker-letter-mark" transform="rotate(-8 206 50)">
-            <path d="M206 37c5 6 9 8 9 13 0 5-5 6-8 3 0 3 1 5 3 7h-8c2-2 3-4 3-7-3 3-8 2-8-3 0-5 4-7 9-13z"/>
-            <rect x="180" y="24" width="52" height="52" rx="14"/>
-            <rect x="185.5" y="29.5" width="41" height="41" rx="9.5"/>
-            <path d="M238 30q8-6 16 0t16 0M238 42q8-6 16 0t16 0M238 54q8-6 16 0t16 0M238 66q8-6 16 0t16 0"/>
-          </g>
-        </svg>
-        <span class="poker-letter-only">{{_('Για τα μάτια σου μόνο')}}</span>
-        <span class="poker-letter-to" style="--letters: {{letter.letters}}">{{letter.name}}</span>
+    # if letter.number
+      <span class="poker-letter-mail">
+        {{under()}}
+        <span class="poker-letter-card">
+          <span class="poker-letter-ace" aria-hidden="true">A<span class="bi bi-suit-spade-fill"></span></span>
+          <span class="poker-letter-stamp">{{_('Είσαι μέσα')}} <b>{{_('Νο {n}', n=letter.number)}}</b></span>
+        </span>
+        <span class="poker-letter-pocket">
+          {{over()}}
+          <span class="btn poker-letter-open">{{_('Διάβασέ το ξανά')}}</span>
+        </span>
       </span>
-      <span class="btn poker-letter-open">{{_('Άνοιξέ το')}}</span>
-    </span>
+    # else
+      <b class="poker-letter-call">{{_('Έχεις γράμμα!')}}</b>
+      <span class="poker-letter-mail">
+        <span class="poker-letter-front">
+          <svg viewBox="0 0 340 224" aria-hidden="true">
+            <defs>
+              <pattern id="air-mail" width="38" height="24" patternUnits="userSpaceOnUse" patternTransform="skewX(-34)"><path d="M0 0h12v24H0z" fill="#e03131"/><path d="M19 0h12v24H19z" fill="#1971c2"/></pattern>
+            </defs>
+            <rect x="3" y="3" width="334" height="218" rx="13" fill="#fff9db"/>
+            <rect x="3" y="3" width="334" height="218" rx="13" fill="url(#air-mail)"/>
+            <rect x="16" y="16" width="308" height="192" rx="5" fill="#fff9db"/>
+            <rect x="3" y="3" width="334" height="218" rx="13" fill="none" stroke="#343a40" stroke-width="5"/>
+            <g transform="translate(248 26) rotate(4 31 37)">
+              <path d="M0 0h3.5a2.7 2.7 0 0 0 5.4 0h7a2.7 2.7 0 0 0 5.4 0h7a2.7 2.7 0 0 0 5.4 0h7a2.7 2.7 0 0 0 5.4 0h7a2.7 2.7 0 0 0 5.4 0h3.5v3.47a2.7 2.7 0 0 0 0 5.4v6.93a2.7 2.7 0 0 0 0 5.4v6.93a2.7 2.7 0 0 0 0 5.4v6.93a2.7 2.7 0 0 0 0 5.4v6.93a2.7 2.7 0 0 0 0 5.4v6.93a2.7 2.7 0 0 0 0 5.4v3.47h-3.5a2.7 2.7 0 0 0 -5.4 0h-7a2.7 2.7 0 0 0 -5.4 0h-7a2.7 2.7 0 0 0 -5.4 0h-7a2.7 2.7 0 0 0 -5.4 0h-7a2.7 2.7 0 0 0 -5.4 0h-3.5v-3.47a2.7 2.7 0 0 0 0 -5.4v-6.93a2.7 2.7 0 0 0 0 -5.4v-6.93a2.7 2.7 0 0 0 0 -5.4v-6.93a2.7 2.7 0 0 0 0 -5.4v-6.93a2.7 2.7 0 0 0 0 -5.4v-6.93a2.7 2.7 0 0 0 0 -5.4v-3.47z" fill="#fff" stroke="#343a40" stroke-width="2.2" stroke-linejoin="round"/>
+              <image href="/p/img/logo.svg" x="7" y="7" width="48" height="48"/>
+              <image href="/p/img/christmas/santa-hat.svg" x="4" y="-6" width="42" height="31" transform="rotate(-14 25 9)"/>
+              <text x="31" y="67" text-anchor="middle" fill="#343a40">POURES</text>
+            </g>
+            <g class="poker-letter-mark" transform="rotate(-8 206 50)">
+              <path d="M206 37c5 6 9 8 9 13 0 5-5 6-8 3 0 3 1 5 3 7h-8c2-2 3-4 3-7-3 3-8 2-8-3 0-5 4-7 9-13z"/>
+              <rect x="180" y="24" width="52" height="52" rx="14"/>
+              <rect x="185.5" y="29.5" width="41" height="41" rx="9.5"/>
+              <path d="M238 30q8-6 16 0t16 0M238 42q8-6 16 0t16 0M238 54q8-6 16 0t16 0M238 66q8-6 16 0t16 0"/>
+            </g>
+          </svg>
+          <span class="poker-letter-only">{{_('Για τα μάτια σου μόνο')}}</span>
+          <span class="poker-letter-to" style="--letters: {{letter.letters}}">{{letter.name}}</span>
+        </span>
+        <span class="btn poker-letter-open">{{_('Άνοιξέ το')}}</span>
+      </span>
+    # endif
   </a>
   # if letter.demo
     <small class="poker-letter-demo"><span class="bi bi-cone-striped" aria-hidden="true"></span> {{_('Demo: έτσι θα το βρουν όσοι κάλεσες.')}}</small>
+    <nav class="poker-letter-tabs">
+      <a href="{{url_for('club_poker')}}" {{'aria-current="page"'|safe if not letter.number}}>{{_('Πριν απαντήσουν')}}</a>
+      <a href="{{url_for('club_poker', said='in')}}" {{'aria-current="page"'|safe if letter.number}}>{{_('Μετά το ναι')}}</a>
+    </nav>
   # endif
 </div>

@@ -19515,13 +19515,79 @@ class AppTest(unittest.TestCase):
     self.assertIn('Είσαι μέσα', read(look + '?said=in'))
     self.assertIn('Δεν υπήρξε ποτέ πρόσκληση.', read(look + '?said=no'))
     self.assertEqual(night_db.key.get(use_cache=False).step, before)
-    for user_db in (self.bob, self.admin):
-      self.login(user_db)
-      self.assertEqual(self.client.get(look).status_code, 404)
+    self.login(self.admin)
+    self.assertEqual(self.client.get(look).status_code, 404)
     self.client.get('/signout/')
     self.assertEqual(self.client.get(look).status_code, 404)
     open_db = self.new_night()
     self.assertEqual(self.client.get('/poker/%s/invitation/' % open_db.ref).status_code, 404)
+
+  def test_poker_an_invitation_is_there_to_read_again(self):
+    from datetime import datetime
+    from datetime import timedelta
+
+    self.poker_players()
+    dave = self.make_user('dave')
+    night_db = self.new_year_night()
+    url, again = '/poker/2026/', '/poker/2026/invitation/'
+    self.login(self.alice)
+    for user_db in (self.bob, self.carol, dave):
+      self.act(url, do='guest', user=user_db.key.id())
+    self.send_news(night_db)
+    for user_db, said in ((self.bob, 'yes'), (self.carol, 'no')):
+      self.login(user_db)
+      self.act(url, do=said)
+
+    def leads(user_db):
+      """What is at its address for them: a page, another address, or nothing."""
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      response = self.client.get(again)
+      return response.location or response.status_code
+
+    def read(user_db, path):
+      self.login(user_db)
+      return self.client.get(path).get_data(as_text=True)
+
+    # Until the start it is the night's own page, for all of them.
+    everyone = (self.bob, self.carol, dave, self.admin, None)
+    self.assertEqual([leads(user_db) for user_db in everyone], [url, url, url, 404, 404])
+    self.assertNotIn(again, read(self.bob, url))
+
+    # Then whoever said yes gets the table there, and from it their invitation: as it
+    # was, with their stamp, and nothing to answer.
+    self.login(self.alice)
+    self.big_button(url)
+    self.act(url, do='buy', player='u%d' % self.alice.key.id(), amount='20')
+    db = night_db.key.get(use_cache=False)
+    db.actions[0]['at'] = (datetime.utcnow() - timedelta(hours=4)).isoformat(timespec='seconds')
+    db.put()
+    self.assertEqual([leads(user_db) for user_db in everyone], [200, url, url, 404, 404])
+    self.assertIn('href="%s"' % again, read(self.bob, url))
+    page = read(self.bob, again)
+    for said in (
+      '<h1>Η Πρωτοχρονιάτικη Πόκα 2026</h1>',
+      'Παρασκευή 1 Ιανουαρίου 2027',
+      'έως 50 €',
+      'έως 100 € μετά από 3 ώρες',
+      '<b>Νο 1</b>',
+      'Πίσω στη βραδιά',
+    ):
+      self.assertIn(said, page)
+    for gone in ('invite-envelope', 'Τελικά δεν έρχομαι', 'Ποιοι έρχονται', 'data-live='):
+      self.assertNotIn(gone, page)
+
+    # It stays theirs once the night is over. Its host has it too, without a number.
+    self.login(self.alice)
+    self.act(url, do='out', player='u%d' % self.alice.key.id(), custom='20')
+    self.act(url, do='close')
+    everyone += (self.alice,)
+    self.assertEqual([leads(user_db) for user_db in everyone], [200, 404, 404, 404, 404, 200])
+    self.assertIn('<b>Νο 1</b>', read(self.bob, again))
+    self.assertNotIn('invite-stamp', read(self.alice, again))
+    for user_db, has in ((self.bob, True), (self.alice, True), (self.carol, False), (dave, False)):
+      self.assertEqual(again in read(user_db, url), has)
 
   def test_poker_an_invitation_waits_as_a_letter_on_the_poker_page(self):
     self.special_days()
@@ -19536,9 +19602,9 @@ class AppTest(unittest.TestCase):
       self.login(user_db)
       return self.client.get(path).get_data(as_text=True)
 
-    def letter(user_db):
+    def letter(user_db, path='/clubs/poker/'):
       """Where it leads and all that it says, or None."""
-      found = re.search(r'<div class="poker-letter">(.*?)</div>', page(user_db), re.S)
+      found = re.search(r'<div class="poker-letter.*?">(.*?)</div>', page(user_db, path), re.S)
       if not found:
         return None
       link = re.search(r'href="(/poker/.*?)"', found[1])[1]
@@ -19548,14 +19614,18 @@ class AppTest(unittest.TestCase):
       self.login(user_db)
       self.act(url, **data)
 
-    # In a rehearsal its host alone has one, to see what the others will find.
+    # In a rehearsal its host alone has one, to see what the others will find, and
+    # what they will have after a yes.
     everyone = (self.bob, self.carol, dave)
     for user_db in everyone:
       tap(self.alice, do='guest', user=user_db.key.id())
     says = 'Έχεις γράμμα! POURES Για τα μάτια σου μόνο %s Άνοιξέ το'
-    link, said = letter(self.alice)
-    self.assertEqual(link, url + 'invitation/')
-    self.assertEqual(said, says % 'Alice' + ' Demo: έτσι θα το βρουν όσοι κάλεσες.')
+    says_again, again = 'A Είσαι μέσα Νο %d Διάβασέ το ξανά', url + 'invitation/'
+    demo = ' Demo: έτσι θα το βρουν όσοι κάλεσες. Πριν απαντήσουν Μετά το ναι'
+    self.assertEqual(letter(self.alice), (again, says % 'Alice' + demo))
+    self.assertEqual(
+      letter(self.alice, '/clubs/poker/?said=in'), (again + '?said=in', says_again % 1 + demo)
+    )
     self.assertEqual([letter(user_db) for user_db in everyone], [None] * 3)
 
     # For real: whoever is asked, in the club or not, once they may know of it.
@@ -19577,10 +19647,13 @@ class AppTest(unittest.TestCase):
     self.assertIn('Έχεις γράμμα!', page(dave, '/'))
     self.assertNotIn(name, page(dave, '/'))
 
-    # A yes: the night is in the list. A no: there was nothing.
+    # A yes: the night is in the list, and the letter lies there open, to read it
+    # again (?said= is only the rehearsal's). A no: there was nothing.
     tap(self.bob, do='yes')
     tap(dave, do='yes')
-    self.assertIsNone(letter(self.bob))
+    self.assertEqual(letter(self.bob), (url, says_again % 1))
+    self.assertEqual(letter(dave), (url, says_again % 2))
+    self.assertEqual(letter(self.carol, '/clubs/poker/?said=in'), (url, says % 'Carol'))
     self.assertIn(name, page(self.bob))
     self.assertIn(name, page(dave, '/'))
     self.assertNotIn('γράμμα', page(dave, '/'))
@@ -19588,18 +19661,21 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(letter(self.carol))
     self.assertNotIn(name, page(self.carol))
 
-    # Asked again it is back, until the night ends without them.
+    # Asked again it is back, until the night ends without them. Once it starts, the
+    # invitation of whoever said yes has an address of its own.
     tap(self.alice, do='guest', user=self.carol.key.id())
     self.assertEqual(letter(self.carol), (url, says % 'Carol'))
     self.login(self.alice)
     self.big_button(url)
     self.assertEqual(letter(self.carol), (url, says % 'Carol'))
+    self.assertEqual(letter(self.bob), (again, says_again % 1))
     for user_db in (self.alice, self.bob):
       player = 'u%d' % user_db.key.id()
       tap(self.alice, do='buy', player=player, amount='20')
       tap(self.alice, do='out', player=player, custom='20')
     tap(self.alice, do='close')
-    self.assertIsNone(letter(self.carol))
+    for user_db in (self.bob, self.carol, self.alice):
+      self.assertIsNone(letter(user_db))
 
   def test_poker_a_name_fits_on_the_letter(self):
     from importlib import import_module

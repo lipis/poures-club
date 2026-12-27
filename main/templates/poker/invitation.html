@@ -2,7 +2,8 @@
 ## its list sees instead of the night itself: sealed until they open it, a ticket
 ## with its stamp once they say yes, an empty envelope after a no. The card is the
 ## live part, so a new place or hour shows by itself (site/poker.ts); what moves
-## is around it, or every answer would play it again.
+## is around it, or every answer would play it again. Read 'again' next to the night
+## itself, only their stamped card is left, and nothing in it moves.
 # extends 'base.html'
 
 # from 'poker/seal.html' import envelope
@@ -16,8 +17,11 @@
     <p class="poker-demo-note invite-preview"><span class="bi bi-eye"></span> {{_('Έτσι τη βλέπουν όσοι κάλεσες. Εδώ απαντάς για δοκιμή, δεν μετράει.')}}
       <a class="btn btn-default btn-sm" href="{{url_for('poker_night', ref=night_db.ref)}}"><span class="bi bi-arrow-left"></span> {{_('Πίσω στη βραδιά')}}</a>
     </p>
+  # elif state == 'again'
+    <p class="invite-back"><a href="{{url_for('poker_night', ref=night_db.ref)}}"><span class="bi bi-arrow-left" aria-hidden="true"></span> {{_('Πίσω στη βραδιά')}}</a></p>
   # endif
-  <div class="poker-night invite is-{{state}}" {% if not preview %}data-poker data-live="{{live_url}}" data-act="{{act_url}}" data-step="{{step}}" data-status="{{stage}}" data-made="{{night_db.made}}"{% endif %}>
+  # set follows = not preview and state != 'again'
+  <div class="poker-night invite is-{{state}}" {% if follows %}data-poker data-live="{{live_url}}" data-act="{{act_url}}" data-step="{{step}}" data-status="{{stage}}" data-made="{{night_db.made}}"{% endif %}>
     # if state == 'asked'
       {{envelope(reader)}}
     # endif
@@ -25,11 +29,11 @@
       <div data-poker-live hx-boost="false">
         # include 'poker/invitation_live.html'
       </div>
-      # if state == 'in'
+      # if number and state in ('in', 'again')
         <p class="invite-stamp"><span>{{_('Είσαι μέσα')}} <b>{{_('Νο {n}', n=number)}}</b></span></p>
       # endif
     </div>
-    # if not preview
+    # if follows
       # include 'poker/lost.html'
     # endif
   </div>
