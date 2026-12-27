@@ -11,12 +11,15 @@
 // Held down, it fills the screen with the page's QR code instead
 // (bit/page_qr.html), for somebody standing next to them. The code is asked
 // for as soon as the finger is down, so it is there when the screen opens. A
-// page with a code of its own to hand out opens that box ([data-share-code]).
+// page with a code of its own to hand out opens that box ([data-share-code]):
+// the invitation of a night, or the card that a page has for its own member
+// (macro/qr_card.html), who has a button for it too.
 import {on} from '../common/dom';
 import {send} from '../common/send';
 
 const HOLD_MS = 450;
 const MOVED_PX = 12; // a finger that goes this far is not holding
+const TWICE_MS = 400; // the second tap of two on the button doesn't close it again
 
 let timer = 0;
 let start = {x: 0, y: 0};
@@ -102,7 +105,7 @@ export const initSharePage = (): void => {
     const far = Math.hypot(event.clientX - start.x, event.clientY - start.y);
     if (far > MOVED_PX) drop();
   });
-  on('contextmenu', '[data-share-page], #page-qr', (event) =>
+  on('contextmenu', '[data-share-page], #page-qr, .qr-card', (event) =>
     event.preventDefault(),
   );
   on('click', '[data-share-page]', (_event, button) => {
@@ -114,7 +117,12 @@ export const initSharePage = (): void => {
   on('click', '[data-send-link]', (_event, button) => {
     void send(button, button.dataset.sendLink ?? '');
   });
-  on('click', '#page-qr', (_event, box) => {
-    if (!held) (box as HTMLDialogElement).close();
+  let opened = 0;
+  on('click', '[data-ask="qr-card"]', (event) => {
+    opened = event.timeStamp;
+  });
+  on('click', '#page-qr, .qr-card', (event, box) => {
+    if (held || event.timeStamp - opened < TWICE_MS) return;
+    (box as HTMLDialogElement).close();
   });
 };

@@ -30,6 +30,7 @@
 # endmacro
 
 # import 'macro/story.html' as stories with context
+# import 'macro/qr_card.html' as qr with context
 
 # block content
   <div class="row history-page my-runs" data-my-runs>
@@ -52,7 +53,10 @@
                 <span><b>{{_('Σαν σήμερα, {year}', year=run.at[:4])}}</b> {{run.name ~ ', ' if run.name}}{{km(run.m)|trim}} {{_('σε {time}', time=garmin.format_time(run.s))}}</span>
               </a>
             # endfor
-            {{stories.story_button('story')}}
+            <div class="run-shares">
+              {{stories.story_button('story')}}
+              {{qr.button()}}
+            </div>
           </div>
           ## The map is drawn under all of it, around this part.
           <div class="run-map" data-run-map><p data-run-name aria-hidden="true"></p></div>
@@ -565,4 +569,6 @@
       # endif
     </div>
   </div>
+  ## Its QR code, for whoever it is about.
+  {{qr.card('runs', owner.nickname or owner.name, [('', '42.195')])}}
 # endblock

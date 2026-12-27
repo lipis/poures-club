@@ -335,6 +335,8 @@ export const initTour = (): void => {
     'keydown',
     (event) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
+      // The keys are for the box on top, like the QR code of a year.
+      if (document.querySelector('dialog[open]')) return;
       if (event.key === 'ArrowRight') go(1);
       else if (event.key === 'ArrowLeft') go(-1);
       else if (event.key === 'Escape') leave();

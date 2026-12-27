@@ -187,6 +187,7 @@ def _slides(user_db, year):
   else:
     close_url = flask.url_for('year_review', year=year)
   festive = my_year.featured(slam_store.today()) == year
+  early = not my_year.is_ready(year, slam_store.today())
   won = my_year.awards(review_of(year), user_db.key)
   words = words_of(user_db, stats, year)
   parts = picture_parts(user_db, stats, year)
@@ -201,6 +202,11 @@ def _slides(user_db, year):
   if not mine:
     picture['username'] = user_db.username
   picture_view = 'my_year_picture' if mine else 'member_year_picture'
+  # The QR code on their own card, once whoever scans it may look.
+  card_link = ''
+  if mine and not early:
+    their_year = flask.url_for('member_year', year=year, username=user_db.username)
+    card_link = util.site_root() + their_year
   return flask.render_template(
     'my_year.html',
     html_class='tour-page my-year',
@@ -219,7 +225,8 @@ def _slides(user_db, year):
     beaten_db=former.member(stats['best_win']['opponent']) if stats['best_win'] else None,
     run_dbs=[former.member(key) for _day, key in stats['best_run']],
     chart=my_year.chart([stats['start_elo']] + stats['path']),
-    early=not my_year.is_ready(year, slam_store.today()),
+    early=early,
+    card_link=card_link,
     story_url=flask.url_for(picture_view, **picture),
     story_download=flask.url_for(picture_view, download=1, **picture),
     story_file='poures-%d.png' % year,

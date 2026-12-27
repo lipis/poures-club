@@ -26,8 +26,9 @@ whoever has it, while it stays private for the rest. The seal is worked out from
 words, so another address takes back every link that was sent.
 
 A new page needs its line in PAGES, its routes under /@<key>/, a line in own_pages.py,
-its name in control/hidden_page.py and secret.bar() on top of its template
-(macro/secret.html). Never write its words in the repository."""
+its name in control/hidden_page.py, secret.bar() on top of its template (macro/secret.html)
+and a QR code of its own at the end of it (macro/qr_card.html). Never write its words in the
+repository."""
 
 import hashlib
 import hmac

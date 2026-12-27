@@ -1,49 +1,14 @@
 ## The QR code of this page, all over the screen: Share held down
 ## (site/share-page.ts, control/page_qr.py). A tap closes it.
-## The potato of the logo, dressed for the club of the page.
-# macro potato(world)
-  # set skin = ('#69db7c', '#8ce99a', '#2b8a3e') if world == 'agents' else ('#ffa94d', '#ffc078', '#e8590c')
-  <svg viewBox="3 {{'2' if world in ('', 'agents') else '-5'}} 58 58" aria-hidden="true">
-    <g transform="rotate(-12 32 33)"><defs><path id="qr-spud" d="M10.5 34c-1.2-9.5 5-18 15-19.5 6-.9 9.5 2.6 14.5 2.3 8.5-.5 14.5 5 14.5 13.2 0 9.5-8 16.5-18 17.5-6.5.7-10-1.3-15.5-1.5-6.3-.3-9.8-5.5-10.5-12z"/><clipPath id="qr-clip"><use href="#qr-spud"/></clipPath></defs><use href="#qr-spud" fill="{{skin[0]}}"/>
-    <g clip-path="url(#qr-clip)"><use href="#qr-spud" fill="{{skin[1]}}" transform="translate(-2.5 -3)"/><path d="M16.5 29c1-5 4.5-8.5 9.5-9.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>
-    <path transform="rotate(-10 46 24.5)" d="M44 24.5q2 1.8 4 0" fill="none" stroke="{{skin[2]}}" stroke-width="1.7" stroke-linecap="round"/>
-    <path transform="rotate(20 23.5 41.5)" d="M21.5 41.5q2 1.8 4 0" fill="none" stroke="{{skin[2]}}" stroke-width="1.7" stroke-linecap="round"/>
-    <g transform="rotate(12 32 33)"><path d="M8 25.5l12 2M56 25.5l-12 2" stroke="#343a40" stroke-width="2.4" stroke-linecap="round"/><path d="M29.5 28.5q2.5-1.5 5 0" fill="none" stroke="#343a40" stroke-width="2.4" stroke-linecap="round"/><path d="M18.5 26h11.5v4.5a4.5 4.5 0 0 1-4.5 4.5h-2.5a4.5 4.5 0 0 1-4.5-4.5z" fill="#212529" stroke="#343a40" stroke-width="1.6" stroke-linejoin="round"/><path d="M34 26h11.5v4.5a4.5 4.5 0 0 1-4.5 4.5h-2.5a4.5 4.5 0 0 1-4.5-4.5z" fill="#212529" stroke="#343a40" stroke-width="1.6" stroke-linejoin="round"/><path d="M21.5 31.5l3-3.5M37 31.5l3-3.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".8"/><path d="M27 40.5c3.5 2.4 8 1.8 10.5-1.5" fill="none" stroke="#343a40" stroke-width="2.2" stroke-linecap="round"/></g></g>
-    <use href="#qr-spud" fill="none" stroke="#343a40" stroke-width="3" stroke-linejoin="round"/></g>
-    # if world == 'tennis'
-      ## A headband, and the ball.
-      <g stroke="#343a40" stroke-width="2" stroke-linejoin="round"><path d="M13.5 24.5Q31 12.5 51.5 17.5L53.5 22.5Q32 17 11.5 30z" fill="#fff"/><path d="M14.5 27Q32 15 52 20" fill="none" stroke="#1c7ed6"/><rect x="45" y="36" width="14" height="14" rx="7" fill="#c0eb75"/><path d="M47.5 38.5q4.5 4.5 1 10M56.5 38.5q-4.5 4.5-1 10" fill="none" stroke="#fff" stroke-width="1.5"/></g>
-    # elif world == 'poker'
-      ## The dealer's visor.
-      <g stroke="#343a40" stroke-width="2" stroke-linejoin="round"><path d="M14 20Q31 4 50 13L58 22Q33 13 7 30z" fill="#37b24d"/><path d="M14 20Q31 4 50 13L51 17.5Q31 9.5 14 24.5z" fill="#2b8a3e"/></g>
-    # elif world == 'chess'
-      ## The king's crown.
-      <path d="M20 17L15 1l9 5.5L30 -3l7 8 8.5-7L44 14Q32 11 20 17z" fill="#fcc419" stroke="#343a40" stroke-width="2" stroke-linejoin="round"/>
-    # elif world == 'agents'
-      ## The wire behind the ear.
-      <path d="M53 27q5 1 3 5t2 5-2 5 1 5" fill="none" stroke="#343a40" stroke-width="2" stroke-linecap="round"/>
-    # elif world == 'marathon'
-      ## The olive wreath.
-      <g fill="#51cf66" stroke="#2b8a3e" stroke-width="1.2">
-        # for x, y, turn in [(11, 25, -80), (14, 18, -58), (20, 12.5, -38), (27, 9.5, -18), (38, 9.5, 14), (45, 11, 34), (51, 16, 56), (54.5, 22.5, 78)]
-          <path transform="translate({{x}} {{y}}) rotate({{turn}})" d="M-5 0Q0 -5 5 0 0 5 -5 0z"/>
-        # endfor
-      </g>
-    # elif world == 'cycling'
-      ## The helmet.
-      <g stroke="#343a40" stroke-width="2" stroke-linejoin="round"><path d="M10 25Q11 1 34 0 53 0 55 19 32 12 10 25z" fill="#7048e8"/><path d="M20 15Q25 6 33 5M30 13.5Q36 7 43 6.5M43 13Q46 10.5 50 11" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></g>
-    # elif world == 'warcraft3'
-      ## The horns of the Horde.
-      <g stroke="#343a40" stroke-width="2" stroke-linejoin="round"><path d="M15 20Q4 17 6 3 11 11 21 12zM45 10Q55 8 54 -4 63 9 51 18z" fill="#f1f3f5"/><path d="M12 25Q14 6 32 5 50 5 53 20 32 13 12 25z" fill="#868e96"/><path d="M29 5.5l6-.5 1 9-6 .5z" fill="#fcc419"/></g>
-    # endif
-  </svg>
-# endmacro
-
-# set world = page_club(user_db)
+# from 'macro/potato.html' import potato
+# set look = page_look()
+# set world = look[0] if look else page_club(user_db)
 # set icon = page_club_icon(world)
 <dialog class="page-qr" id="page-qr" data-world="{{world}}" aria-labelledby="page-qr-title">
   <div class="page-qr-inner">
-    # if request.endpoint == 'player_profile' and user_db
+    # if look
+      <p class="page-qr-word">{% if look[1] %}<span class="bi bi-{{look[1]}}" aria-hidden="true"></span>{% endif %} {{look[2]}}</p>
+    # elif request.endpoint == 'player_profile' and user_db
       <img class="page-qr-face" src="{{user_db.avatar_url_size(192)}}" alt="" loading="lazy">
     # elif icon
       <img class="page-qr-face" src="/p/img/clubs/{{'agents-rain' if world == 'agents' else icon}}.svg" alt="" loading="lazy">

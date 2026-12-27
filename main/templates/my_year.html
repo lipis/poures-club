@@ -1,4 +1,6 @@
 # extends 'base.html'
+# import 'macro/qr_card.html' as qr with context
+
 ## A member's own year in review (my_year.py has the words): the slides of the
 ## tour of the clubs (templates/tour.html, script/site/tour.ts, style/tour.css)
 ## with their real numbers, and a picture to share at the end.
@@ -130,6 +132,9 @@
             # elif loop.last
               <div class="tour-actions">
                 <button type="button" class="tour-open my-share" data-picture-share data-copy data-url="{{story_url}}" data-file="{{story_file}}" data-title="{{title}}" data-page="{{page_url}}" data-copied="{{_('Ο σύνδεσμος αντιγράφηκε')}}"><span class="bi bi-share"></span> <span data-picture-share-label>{{_('Κοινοποίηση')}}</span></button>
+                # if card_link
+                  <button type="button" class="tour-open" data-ask="qr-card" aria-haspopup="dialog" aria-label="QR code"><span class="bi bi-qr-code" aria-hidden="true"></span></button>
+                # endif
                 <a class="tour-open" href="{{story_download}}" download="{{story_file}}" hx-boost="false"><span class="bi bi-download"></span> {{_('Λήψη')}}</a>
                 <a class="tour-open" href="{{url_for('year_review', year=year)}}"><span class="bi bi-people"></span> {{_('Όλη η παρέα')}}</a>
                 <button type="button" class="tour-open tour-again" data-tour-again><span class="bi bi-arrow-counterclockwise"></span> {{_('Ξανά από την αρχή')}}</button>
@@ -147,4 +152,7 @@
       <button type="button" class="tour-next" data-tour-next><span data-next>{{_('Επόμενο')}}</span><span data-finish hidden>{{_('Τέλος')}}</span> <span class="bi bi-chevron-right"></span></button>
     </nav>
   </main>
+  # if card_link
+    {{qr.card('year', words.name, [('', year), ('', words.matches)], link=card_link)}}
+  # endif
 # endblock

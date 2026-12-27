@@ -1,6 +1,7 @@
 # extends 'base.html'
 # import 'macro/champ.html' as art
 # import 'macro/secret.html' as secret with context
+# import 'macro/qr_card.html' as qr with context
 # from 'macro/bet.html' import ticket with context
 
 ## The hidden page of champ.py. Its numbers are worked out from the matches; its words and
@@ -373,4 +374,6 @@
       </details>
     # endif
   </div>
+  ## Its QR code, for whoever it is about.
+  {{qr.card('champ', champ_db.nickname, [('', 'No. 1')])}}
 # endblock
