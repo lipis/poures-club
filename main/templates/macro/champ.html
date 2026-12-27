@@ -1,0 +1,66 @@
+## The drawings of the page of champ.py, as cut paper. style/champ.css has their colours
+## and what moves.
+
+# macro cloud(cls)
+  <svg class="champ-cloud {{cls}}" viewBox="0 0 150 60"><rect y="28" width="150" height="30" rx="15"/><rect x="26" y="8" width="58" height="44" rx="19"/><rect x="66" y="16" width="52" height="38" rx="16"/></svg>
+# endmacro
+
+## Two of them turn slowly, so its rays do.
+# macro sun()
+  <svg class="champ-sun" viewBox="0 0 400 400"><rect class="is-ray" x="40" y="40" width="320" height="320" rx="60"/><rect class="is-ray is-second" x="40" y="40" width="320" height="320" rx="60"/><rect class="is-sun" x="76" y="76" width="248" height="248" rx="84"/></svg>
+# endmacro
+
+## The two peaks that they stand between. That spot is at 75% of the width: the page
+## puts it behind them (--at in style/champ.css).
+# macro mountains()
+  <svg class="champ-range" viewBox="0 0 1440 640" preserveAspectRatio="xMidYMax slice">
+    <path class="is-far" d="M0 430l92-66 70 34 128-104 96 74 74-42 132 96 104-70 118 62 140-96 126 66 122-84 110 74 128-92v364H0z"/>
+    <path class="is-peak" d="M500 640L812 214l58 52 44-22L1190 640z"/>
+    <path class="is-shade" d="M812 214l58 52 44-22L1190 640H842l64-178-66-92z"/>
+    <path class="is-snow" d="M812 214l58 52 44-22 74 106-40-12-32 34-42-46-34 44-46-36-40 40-30-34-34 14z"/>
+    <path class="is-peak" d="M930 640L1300 116l140 172v352z"/>
+    <path class="is-shade" d="M1300 116l140 172v352h-132l46-236-76-124z"/>
+    <path class="is-snow" d="M1300 116l116 143-36-6-30 40-44-52-34 58-48-42-46 38-36-20z"/>
+    <path class="is-hill" d="M0 508c92-34 190-42 300-22 116 22 212 8 326-24 124-34 232-20 338 4 116 26 214 4 304-24 62-20 118-24 172-16v214H0z"/>
+    <path class="is-firs" d="{% for x in range(8, 1440, 31) %}M{{x - 13}} 640V{{530 - (x * 7) % 23}}l13-{{38 + (x * 13) % 27}} 13 {{38 + (x * 13) % 27}}V640z{% endfor %}"/>
+    <path class="is-near" d="M0 566c150-38 298-30 452-6s300 14 452-14 330-26 536 10v84H0z"/>
+  </svg>
+# endmacro
+
+## Where the ground of the story begins.
+# macro ground()
+  <svg class="champ-edge" viewBox="0 0 1440 60" preserveAspectRatio="none"><path d="M0 60V34C170 8 330 6 520 22s360 18 540 2 280-14 380 8v28z"/></svg>
+# endmacro
+
+# macro racket()
+  <svg class="champ-racket" viewBox="0 0 300 660">
+    <defs><path id="champ-head" d="M150 22c74 0 112 64 112 142 0 92-52 154-112 154S38 256 38 164C38 86 76 22 150 22z"/><clipPath id="champ-strung"><use href="#champ-head"/></clipPath></defs>
+    <path class="is-throat" d="M68 282l66 146v36h32v-36l66-146-30 20-44 102h-16L98 302z"/>
+    <g class="champ-strings" clip-path="url(#champ-strung)" data-champ-strings>
+      <path d="{% for x in range(52, 252, 14) %}M{{x}} 20v300{% endfor %}"/>
+      <path d="{% for y in range(36, 316, 15) %}M36 {{y}}h228{% endfor %}"/>
+      <path class="is-one" d="M126 128l34-26h14v132h-26V136l-22 16z"/>
+    </g>
+    <use class="is-frame" href="#champ-head"/>
+    <use class="is-line" href="#champ-head"/>
+    <path class="is-grip" d="M132 456h36v172q0 12-12 12h-12q-12 0-12-12z"/>
+    <path class="is-wrap" d="{% for y in range(476, 636, 20) %}M132 {{y}}l36-13{% endfor %}"/>
+    <path class="is-cap" d="M127 628h46v10q0 14-14 14h-18q-14 0-14-14z"/>
+  </svg>
+# endmacro
+
+## It has nothing to say.
+# macro watch(steps, heart)
+  <div class="champ-watch" aria-hidden="true">
+    <div>
+      <b>--:--</b>
+      <span>{{steps}} <i>–</i></span>
+      <span>{{heart}} <i>–</i></span>
+      <span>VO₂ max <i>–</i></span>
+    </div>
+  </div>
+# endmacro
+
+# macro cup()
+  <svg viewBox="0 0 60 64" aria-hidden="true"><path class="is-ear" d="M15 12H5q-1 19 15 21M45 12h10q1 19-15 21"/><path class="is-cup" d="M13 5h34v14q0 19-17 22-17-3-17-22z"/><path class="is-shine" d="M20 10v9q0 10 5 14"/><path class="is-cup" d="M27 39h6v9h-6zM19 48h22q3 0 3 3v8H16v-8q0-3 3-3z"/></svg>
+# endmacro

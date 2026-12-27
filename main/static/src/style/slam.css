@@ -2896,6 +2896,10 @@ a.gt-player:focus {
   input:focus-visible + span {
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--slam-color) 30%, transparent);
   }
+  input:disabled + span {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 }
 
 .slam-form-demo {

@@ -1,0 +1,36 @@
+## The invitation to an invitation only night (control/poker.py), what everyone on
+## its list sees instead of the night itself: sealed until they open it, a ticket
+## with its stamp once they say yes, an empty envelope after a no. The card is the
+## live part, so a new place or hour shows by itself (site/poker.ts); what moves
+## is around it, or every answer would play it again.
+# extends 'base.html'
+
+# from 'poker/seal.html' import envelope
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# block content
+  # if preview
+    <p class="poker-demo-note invite-preview"><span class="bi bi-eye"></span> {{_('Έτσι τη βλέπουν όσοι κάλεσες. Εδώ απαντάς για δοκιμή, δεν μετράει.')}}
+      <a class="btn btn-default btn-sm" href="{{url_for('poker_night', ref=night_db.ref)}}"><span class="bi bi-arrow-left"></span> {{_('Πίσω στη βραδιά')}}</a>
+    </p>
+  # endif
+  <div class="poker-night invite is-{{state}}" {% if not preview %}data-poker data-live="{{live_url}}" data-act="{{act_url}}" data-step="{{step}}" data-status="{{stage}}" data-made="{{night_db.made}}"{% endif %}>
+    # if state == 'asked'
+      {{envelope(reader)}}
+    # endif
+    <div class="invite-stage">
+      <div data-poker-live hx-boost="false">
+        # include 'poker/invitation_live.html'
+      </div>
+      # if state == 'in'
+        <p class="invite-stamp"><span>{{_('Είσαι μέσα')}} <b>{{_('Νο {n}', n=number)}}</b></span></p>
+      # endif
+    </div>
+    # if not preview
+      # include 'poker/lost.html'
+    # endif
+  </div>
+# endblock

@@ -3,6 +3,7 @@
 from .user import *
 
 from .admin import *
+from .letter import *
 from .error import *
 from .profile import *
 from .welcome import *
@@ -35,6 +36,7 @@ from .duo import *
 from .rafters import *
 from .band import *
 from .bet import *
+from .champ import *
 from .secret_page import *
 from .whats_new import *
 from .club import *

@@ -3,6 +3,7 @@
 # set closed = night_db.status == 'closed'
 
 # from 'poker/seat.html' import seat_card
+# from 'poker/tap.html' import tap with context
 
 # macro hidden(what, player=None)
   {{action_form.csrf_token}}
@@ -64,9 +65,24 @@
   </div>
 # endmacro
 
+## Off the table of an invitation only night: a member who said yes and can't
+## after all is back on the list, as a no, or off it for good. A guest has no
+## invitation to go back to.
+# macro host_taps(p, words=false)
+  # if p.guest
+    <form method="POST" action="{{act_url}}" data-poker-form>
+      {{hidden('leave', p)}}
+      <button type="submit" class="btn btn-default btn-sm" title="{{_('Εκτός λίστας')}}" aria-label="{{_('Εκτός λίστας')}}: {{p.name}}"><span class="bi bi-x-lg"></span></button>
+    </form>
+  # else
+    {{tap('no', p.user, p.name, _('Δεν θα έρθει'), 'hand-thumbs-down', _('Δεν θα έρθει') if words)}}
+    {{tap('forget', p.user, p.name, _('Εκτός λίστας'), 'x-lg', _('Εκτός λίστας') if words)}}
+  # endif
+# endmacro
+
 ## One player's row at the table.
 # macro player_row(p)
-  <li class="poker-row {{'is-out' if p.line.buys and not p.line.playing}} {{'is-me' if p.mine}}">
+  <li class="poker-row {{'is-out' if p.line.buys and not p.line.playing}} {{'is-me' if p.mine}} {{'is-coming' if waits_start}}">
     # if p.seat
       {{seat_card(p, _('Θέση {n}', n=p.seat))}}
     # endif
@@ -75,15 +91,19 @@
       # if p.guest
         <span class="poker-guest">{{_('καλεσμένος')}}</span>
       # endif
-      <small>
-        # if p.line.playing
-          {{_('παίζει')}}
-        # elif p.line.buys
-          {{_('έξω')}}
-        # else
-          {{_('δεν έκατσε ακόμα')}}
-        # endif
-      </small>
+      # if waits_start
+        <small class="poker-said is-in"><span class="bi bi-hand-thumbs-up-fill"></span> {{_('έρχεται')}}{{' · ' ~ _('χωρίς ειδοποιήσεις στο κινητό') if p.user in deaf}}</small>
+      # else
+        <small>
+          # if p.line.playing
+            {{_('παίζει')}}
+          # elif p.line.buys
+            {{_('έξω')}}
+          # else
+            {{_('δεν έκατσε ακόμα')}}
+          # endif
+        </small>
+      # endif
     </span>
     # if sees_money and p.line.buys
       <span class="poker-row-money">
@@ -95,11 +115,19 @@
         # endif
       </span>
     # endif
-    # if p.acts and not p.mine
+    # if waits_start
+      ## No money before a special night starts, only who is coming: its host's
+      ## taps are right there, as on the list they came from.
+      # if p.can_leave and not p.mine
+        {{host_taps(p)}}
+      # endif
+    # elif p.acts and not p.mine
       <details class="poker-row-act" id="act-{{p.id}}">
         <summary class="btn btn-default btn-sm poker-act-toggle"><span class="bi bi-hand-index-thumb"></span> <span class="poker-act-name">{{_('Ενέργειες για {name}', name=p.name)}}</span> <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
         {{money_forms(p)}}
-        # if p.can_leave
+        # if p.can_leave and night_db.private and not p.guest
+          <div class="poker-host-row">{{host_taps(p, true)}}</div>
+        # elif p.can_leave
           <form method="POST" action="{{act_url}}" data-poker-form class="poker-leave">
             {{hidden('leave', p)}}
             <button type="submit" class="btn btn-link btn-sm"><span class="bi bi-x-lg"></span> {{_('Βγάλ’ τον από τη λίστα')}}</button>
@@ -110,6 +138,9 @@
   </li>
 # endmacro
 
+# if waits_start and start_check
+  # include 'poker/night_start.html'
+# else
 <div class="poker-table">
   <span class="poker-felt-kind bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span>
   <div class="poker-pot">
@@ -145,6 +176,7 @@
     </div>
   # endif
 </div>
+# endif
 
 # if error
   <div class="alert alert-danger poker-error" role="alert"><span class="bi bi-exclamation-triangle"></span> {{error}}</div>
@@ -183,7 +215,7 @@
 # else
 
   ## Me: what I tap for myself (not in yet: night_join.html, on top).
-  # if me
+  # if me and not waits_start
     <section class="poker-panel poker-me">
       <div class="poker-me-head">
         {{who(me, 48)}}
@@ -222,12 +254,16 @@
     </section>
   # endif
 
-  ## Beside the clock on wide screens, right after it on phones.
-  <div class="poker-side">
-  # if add_guest and night_db.private
+  ## Until a special night starts, the list is under the clock and the table beside
+  ## them, so whoever says yes goes from the one to the other. From then on the
+  ## table comes first.
+  # set shows_list = add_guest and night_db.private
+  # if shows_list and waits_start
     # include 'poker/night_invited.html'
   # endif
 
+  ## Beside the clock on wide screens, right after it on phones.
+  <div class="poker-side">
   ## Everyone at the table.
   <section class="poker-panel poker-players">
     <h2>{{_('Στο τραπέζι') if seat_tables|length == 1 else _('Στα τραπέζια')}}
@@ -274,28 +310,35 @@
       # include 'poker/night_add.html'
     # endif
   </section>
+  # if shows_list and not waits_start
+    # include 'poker/night_invited.html'
+  # endif
   # include 'poker/night_log.html'
   </div>
 
-  # if host
+  ## The seats and the max of a special night change only behind the edit button
+  ## on top, for its host too (Lipis, 2026-12-27).
+  # if host and not waits_start
     <section class="poker-panel poker-host">
       <h2><span class="bi bi-house-door"></span> {{_('Οικοδεσπότης')}}</h2>
-      <div class="poker-host-row">
-        <form method="POST" action="{{act_url}}" data-poker-form>
-          {{hidden('seats')}}
-          <button type="submit" class="btn btn-default btn-sm" {{'disabled' if players|length < 2}}><span class="bi bi-shuffle"></span> {{_('Μοίρασε θέσεις') if not dealt else _('Ξαναμοίρασε θέσεις')}}</button>
-        </form>
-        ## A changed max saves itself, so dealing the seats next can't lose it.
-        <form method="POST" action="{{act_url}}" data-poker-form data-poker-autosave class="poker-max-form">
-          {{hidden('max')}}
-          <div class="input-group input-group-sm">
-            <span class="input-group-addon">Max</span>
-            <input type="number" name="max" class="form-control" min="10" max="500" step="10" inputmode="numeric" value="{{max_now}}" aria-label="Max buy-in">
-            <span class="input-group-addon">€</span>
-            <span class="input-group-btn"><button type="submit" class="btn btn-default"><span class="bi bi-check-lg"></span></button></span>
-          </div>
-        </form>
-      </div>
+      # if not night_db.special
+        <div class="poker-host-row">
+          <form method="POST" action="{{act_url}}" data-poker-form>
+            {{hidden('seats')}}
+            <button type="submit" class="btn btn-default btn-sm" {{'disabled' if players|length < 2}}><span class="bi bi-shuffle"></span> {{_('Μοίρασε θέσεις') if not dealt else _('Ξαναμοίρασε θέσεις')}}</button>
+          </form>
+          ## A changed max saves itself, so dealing the seats next can't lose it.
+          <form method="POST" action="{{act_url}}" data-poker-form data-poker-autosave class="poker-max-form">
+            {{hidden('max')}}
+            <div class="input-group input-group-sm">
+              <span class="input-group-addon">Max</span>
+              <input type="number" name="max" class="form-control" min="10" max="500" step="10" inputmode="numeric" value="{{max_now}}" aria-label="Max buy-in">
+              <span class="input-group-addon">€</span>
+              <span class="input-group-btn"><button type="submit" class="btn btn-default"><span class="bi bi-check-lg"></span></button></span>
+            </div>
+          </form>
+        </div>
+      # endif
       # if can_close
         <form method="POST" action="{{act_url}}" data-poker-form>
           {{hidden('close')}}
@@ -311,4 +354,4 @@
 # if closed
   # include 'poker/night_log.html'
 # endif
-<span hidden data-poker-step="{{step}}" data-poker-status="{{night_db.status}}" data-poker-made="{{night_db.made}}"></span>
+<span hidden data-poker-step="{{step}}" data-poker-status="{{stage}}" data-poker-made="{{night_db.made}}"></span>

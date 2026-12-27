@@ -180,7 +180,8 @@ export const initPoker = (): void => {
       if (!now.pokerStatus || !was || now.pokerStatus === was) return false;
       if (document.querySelector('.poker-row-act[open]')) return false;
     }
-    void refresh(another);
+    // An invitation with its answer is another page as well.
+    void refresh(another || root.classList.contains('invite'));
     return true;
   };
 
@@ -338,6 +339,11 @@ export const initPoker = (): void => {
       return;
     }
     misses = 0;
+    // Off the list since then, or the night is gone: so is its page.
+    if (status === 403 || status === 404) {
+      location.reload();
+      return;
+    }
     // A tap that never went stays said for a while, or nobody would know.
     if (lostNow !== 'failed') showLost('');
     else later(() => lostNow === 'failed' && showLost(''), STAYS);
@@ -373,6 +379,29 @@ export const initPoker = (): void => {
     return null;
   };
 
+  // The big start button of a special night counts down first, as everybody
+  // hears it at once. Until zero, Stop (or Esc, or Back) takes it back.
+  const COUNT = 10;
+  const countDown = async (): Promise<boolean> => {
+    const box = root.querySelector<HTMLDialogElement>('[data-poker-countdown]');
+    const number = box?.querySelector('[role="timer"]');
+    if (!box || !number) return true;
+    let left = COUNT;
+    number.textContent = String(left);
+    box.returnValue = '';
+    box.showModal();
+    const timer = every(() => {
+      left -= 1;
+      if (left > 0) number.textContent = String(left);
+      else box.close('go');
+    }, 1000);
+    await new Promise((resolve) =>
+      box.addEventListener('close', resolve, {once: true}),
+    );
+    window.clearInterval(timer);
+    return box.returnValue === 'go';
+  };
+
   // One tap at a time, in the order they were made.
   let queue: Promise<void> = Promise.resolve();
   live.addEventListener('submit', (event: SubmitEvent) => {
@@ -380,6 +409,14 @@ export const initPoker = (): void => {
     const form = target?.closest<HTMLFormElement>('[data-poker-form]');
     if (!form) return;
     event.preventDefault();
+    if (form.dataset.pokerCount === '') {
+      void countDown().then((go) => {
+        if (!go) return;
+        form.dataset.pokerCount = 'done';
+        form.requestSubmit();
+      });
+      return;
+    }
     editedAt = 0;
     const data = new FormData(form, event.submitter);
     const done = form.closest('details')?.id || '';
@@ -425,7 +462,10 @@ export const initPoker = (): void => {
           await navigator.share(text ? {text, url: link} : {url: link});
           return;
         }
-        await navigator.clipboard.writeText(link);
+        const {text, copyText} = button.dataset;
+        await navigator.clipboard.writeText(
+          text && copyText !== undefined ? `${text} ${link}` : link,
+        );
         button.textContent = button.dataset.done || '';
       } catch {
         // Cancelled, or no clipboard: the link is in the box next to it.

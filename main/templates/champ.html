@@ -1,0 +1,375 @@
+# extends 'base.html'
+# import 'macro/champ.html' as art
+# import 'macro/secret.html' as secret with context
+
+## The hidden page of champ.py. Its numbers are worked out from the matches; its words and
+## its pictures come in a file, and without one it makes do. site/champ.ts hits the balls,
+## walks on the mountain and plays the game at the end.
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# macro picture(name, alt='', lazy=true)
+  # set one = file.pictures[name]
+  <img src="{{url_for('champ_picture', name=name, version=one.version)}}" alt="{{alt}}" width="{{one.width}}" height="{{one.height}}" {{'loading="lazy"'|safe if lazy}}>
+# endmacro
+
+## Theirs is the one of the photo, everybody else's the one of their profile.
+# macro face(player_db)
+  # if file and player_db.key == champ_db.key
+    {{picture('face')}}
+  # else
+    <img src="{{player_db.avatar_url_size(112)}}" alt="" loading="lazy">
+  # endif
+# endmacro
+
+# macro diff(value)
+<b class="{{'is-up' if value > 0 else 'is-down' if value < 0}}">{{'+' if value > 0}}{{value|num(1)}}</b>
+# endmacro
+
+## The line of an Elo, as the inside of a path.
+# macro line(points)
+{% for x, y in points %}L{{'%.1f' % x}} {{'%.1f' % y}}{% endfor %}
+# endmacro
+
+# block content
+  {{secret.bar(champ_db.nickname)}}
+  <div class="champ">
+    <header class="champ-hero">
+      <div class="champ-scene">
+        <div class="champ-paper" aria-hidden="true">
+          {{art.sun()}}
+          # for cls in ('is-first', 'is-second', 'is-third')
+            {{art.cloud(cls)}}
+          # endfor
+          {{art.mountains()}}
+          # if file
+            <div class="champ-figure">{{picture('figure', lazy=false)}}</div>
+            <div class="champ-front">{{picture('front', lazy=false)}}</div>
+            <div class="champ-sign">{{picture('sign', lazy=false)}}</div>
+          # else
+            <div class="champ-figure is-print">{{face(champ_db)}}</div>
+          # endif
+          {{art.ground()}}
+        </div>
+        <div class="champ-title">
+          <div class="champ-kicker">{{words.kicker if words else _('Το αδιαφιλονίκητο No. 1')}}</div>
+          <h1><a{{player_href(champ_db)}}>{{champ_db.name}}</a></h1>
+          # if words
+            <h2>{{words.title}}</h2>
+          # endif
+        </div>
+      </div>
+      <div class="champ-ground">
+        # if words
+          <p class="champ-story">{{words.story}}</p>
+        # endif
+        <div class="champ-days">
+          <b>{{page.days|num}}</b>
+          <span>{{_('μέρα στο No. 1') if page.days == 1 else _('μέρες στο No. 1')}}</span>
+          <p>{{_('Από τις {date}. Όλοι οι άλλοι μαζί: {n}.', date=page.first|date_text, n=page.others_days|num)}}</p>
+        </div>
+      </div>
+    </header>
+
+    <section class="champ-court" data-champ-court data-says='{{page.says|tojson}}'>
+      <div class="champ-court-text">
+        <h2>{{_('Ούτε Garmin, ούτε τίποτα.')}} <span>{{_('Μιλάει η ρακέτα.')}}</span></h2>
+        <div class="champ-no-watch">
+          {{art.watch(_('Βήματα'), _('Παλμοί'))}}
+          <p>{{_('Δεν βρέθηκε ρολόι.')}}</p>
+        </div>
+      </div>
+      <div class="champ-swing">
+        {{art.racket()}}
+        <img class="champ-ball" src="/p/img/seasons/ball.svg" alt="" data-champ-ball hidden>
+        <p class="champ-says" aria-live="polite"><b data-champ-number>{{page.says[0][0]}}</b> <span data-champ-line>{{page.says[0][1]}}</span></p>
+      </div>
+      <button type="button" class="btn btn-lg champ-hit" data-champ-hit><span class="bi bi-hand-index-thumb-fill" aria-hidden="true"></span> <span>{{_('Δώσ’ της μία μπάλα')}}</span></button>
+    </section>
+
+    # set height = page.mountain
+    <section class="champ-view" data-champ-view>
+      <div class="champ-view-text">
+        <div>
+          <h2>{{_('Η θέα από κάτω')}}</h2>
+          <p>{{_('Το βουνό είναι το Elo του. Ο λόφος μπροστά είναι ό,τι καλύτερο είχαμε κάθε φορά όλοι οι άλλοι.')}}</p>
+        </div>
+        <button type="button" data-champ-step="-1" aria-label="{{_('Πιο πριν')}}"><span class="bi bi-chevron-left" aria-hidden="true"></span></button>
+        <button type="button" data-champ-step="1" aria-label="{{_('Πιο μετά')}}"><span class="bi bi-chevron-right" aria-hidden="true"></span></button>
+      </div>
+      <div class="champ-mountain">
+        ## On phones it is wider than the screen: it moves so that the walker is on it.
+        <div data-champ-land>
+          <svg viewBox="0 0 {{champ.WIDTH}} {{champ.HEIGHT}}" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <path id="champ-theirs" d="M{{ -champ.MARGIN }} {{champ.HEIGHT}}{{line(height.theirs)|trim}}V{{champ.HEIGHT}}z"/>
+              <path id="champ-others" d="M{{ -champ.MARGIN }} {{champ.HEIGHT}}{{line(height.others)|trim}}V{{champ.HEIGHT}}z"/>
+              <clipPath id="champ-inside"><use href="#champ-theirs"/></clipPath>
+              <clipPath id="champ-under"><use href="#champ-others"/></clipPath>
+              <clipPath id="champ-snow"><path d="M0 0H{{champ.WIDTH}}V{{height.snow|round|int}}{% for x in range(champ.WIDTH, 0, -25) %}L{{x - 12}} {{height.snow|round|int + 9 + (x * 7) % 13}}L{{x - 25}} {{height.snow|round|int - 5}}{% endfor %}z"/></clipPath>
+            </defs>
+            <use class="is-theirs" href="#champ-theirs"/>
+            <use class="is-snow" href="#champ-theirs" clip-path="url(#champ-snow)"/>
+            <g clip-path="url(#champ-inside)"><use class="is-shade" href="#champ-theirs" x="9" y="{{(champ.HEIGHT * 0.17)|round|int}}"/></g>
+            <use class="is-others" href="#champ-others"/>
+            <g clip-path="url(#champ-under)"><use class="is-dark" href="#champ-others" x="-9" y="{{(champ.HEIGHT * 0.13)|round|int}}"/></g>
+          </svg>
+          # for stop, title, text in page.stops
+            <button type="button" class="champ-flag is-{{stop.kind}}" style="left: {{'%.2f' % stop.x}}%; top: {{'%.2f' % stop.y}}%" data-champ-flag aria-label="{{title}}"></button>
+          # endfor
+          <span class="champ-walker" data-champ-walker aria-hidden="true">{{face(champ_db)}}</span>
+        </div>
+        <span class="champ-hill-name" aria-hidden="true">{{_('Όλοι οι άλλοι')}}</span>
+      </div>
+      <ol class="champ-path" tabindex="0" data-champ-stops aria-label="{{_('Η θέα από κάτω')}}">
+        # for stop, title, text in page.stops
+          <li class="is-{{stop.kind}}" data-champ-stop>
+            <small>{{stop.day|date_text}}</small>
+            <b>{{title}}</b>
+            <p>{{text}}</p>
+            # if stop.match
+              <a href="{{match_url(stop.match)}}">{{_('Ο αγώνας')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+            # endif
+          </li>
+        # endfor
+      </ol>
+    </section>
+
+    # if file
+      <section class="champ-day">
+        <figure class="champ-print">
+          {{picture('photo', champ_db.name)}}
+          <figcaption>{{taken|date_text}}, {{taken.strftime('%H:%M')}}</figcaption>
+        </figure>
+        <div class="champ-day-text">
+          <h2>{{_('Κέρδισε. Και ήταν η χειρότερη μέρα του.') if page.worst_day else _('Η μέρα της φωτογραφίας')}}</h2>
+          <p>
+            {{words.photo}}
+            # if page.worst_day
+              {{_('Έχασε {n} Elo, τα πιο πολλά σε μία μέρα.', n=page.worst_day|num)}}
+            # endif
+          </p>
+          # if page.photo_sides
+            <a class="champ-board" href="{{url_for('match_view', match_id=page.photo_match.key.id())}}">
+              # for player_db, sets, elo, elo_diff in page.photo_sides
+                <span class="{{'is-winner' if sets == page.photo_sides|map(attribute=1)|max}}">
+                  {{face(player_db)}}
+                  <strong>{{player_db.nickname}}</strong>
+                  <small>{{elo|num}} {{diff(elo_diff)|trim}}</small>
+                  <i>{{sets}}</i>
+                </span>
+              # endfor
+              <em>{{_('Ο αγώνας εκείνης της μέρας')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></em>
+            </a>
+          # endif
+        </div>
+      </section>
+    # endif
+
+    <section class="champ-visits">
+      <div class="champ-visits-text">
+        <h2>{{words.visits if words else _('Πόσο συχνά παίζει')}}</h2>
+        # if words
+          <p>{{words.visits_text}}</p>
+        # endif
+        <dl>
+          <div><dt>{{_('εβδομάδες από τις {n}', n=page.visits.total|num)}}</dt><dd>{{page.visits.came|num}}</dd></div>
+          <div><dt>{{_('αγώνες')}}</dt><dd>{{page.matches|num}}</dd></div>
+          <div><dt>{{_('σετ')}}</dt><dd>{{page.sets}}–{{page.against}}</dd></div>
+        </dl>
+      </div>
+      # if file
+        <figure class="champ-road">
+          {{picture('road')}}
+          <figcaption>{{words.total.replace('{n}', (page.visits.came * file.each)|num)}}</figcaption>
+        </figure>
+      # endif
+      <ol class="champ-weeks" aria-hidden="true">
+        # for year, weeks in page.visits.rows
+          <li>
+            <b>{{year}}</b>
+            <div>
+              # for week in weeks
+                ## The second half of a year has a line of its own on phones.
+                <i class="{{'is-' ~ week.state if week.state}} {{'is-late' if week.week > 27}}" style="--at: {{week.week}}; --at-late: {{week.week - 27}}" title="{{week.day|date_text}}"></i>
+              # endfor
+            </div>
+            <small>{{weeks|selectattr('state')|list|length}}</small>
+          </li>
+        # endfor
+      </ol>
+      <p class="champ-legend" aria-hidden="true">
+        <span><i class="is-won"></i> {{_('Έπαιξε και δεν έχασε')}}</span>
+        <span><i class="is-lost"></i> {{_('Κάποιος τον κέρδισε')}}</span>
+        <span><i></i> {{_('Ησυχία')}}</span>
+      </p>
+    </section>
+
+    <section class="champ-throne">
+      <div class="champ-ladder">
+        <h2>{{_('Εβδομάδες στο No. 1')}}</h2>
+        <p>{{_('Εκείνοι είχαν ο ένας τον άλλον. Αυτός έχει εμάς.')}}</p>
+        <ol>
+          # for name, weeks in page.ladder
+            <li class="{{'is-theirs' if not name}}" style="--part: {{'%.1f' % (100 * weeks / page.ladder[0][1])}}%">
+              <span>
+                # if not name
+                  {{face(champ_db)}}
+                # endif
+                {{name or champ_db.nickname}}
+              </span>
+              <i aria-hidden="true"></i>
+              <b>{{weeks}}</b>
+            </li>
+          # endfor
+        </ol>
+        # if page.next_great
+          <p class="champ-next">{{_('Αν μείνει πάνω, στις {date} περνάει τον {name}.', date=page.next_great[1]|date_text, name=page.next_great[0])}}</p>
+        # endif
+      </div>
+      <div class="champ-cups">
+        <h2>{{_('No. 1 στο τέλος της χρονιάς')}}</h2>
+        <ul>
+          # for year in page.years
+            <li>{{art.cup()}}<b>{{year}}</b></li>
+          # endfor
+          # if page.on_top and today.year not in page.years
+            <li class="is-next">{{art.cup()}}<b>{{today.year}}</b></li>
+          # endif
+        </ul>
+        # if page.on_top and page.years_in_a_row + 1 == champ.MOST_YEARS
+          <p>{{_('Αν τελειώσει και το {year} εκεί, γίνονται {n} στη σειρά. Στο ATP το έχει κάνει μόνο ο Pete Sampras.', year=today.year, n=champ.MOST_YEARS)}}</p>
+        # elif page.years_in_a_row == champ.MOST_YEARS
+          <p>{{_('{n} στη σειρά, όσα και ο Pete Sampras. Κανείς άλλος στο ATP δεν το έχει κάνει.', n=champ.MOST_YEARS)}}</p>
+        # elif page.years_in_a_row > champ.MOST_YEARS
+          <p>{{_('{n} στη σειρά. Ούτε ο Pete Sampras δεν έφτασε ως εκεί.', n=page.years_in_a_row)}}</p>
+        # elif page.years_in_a_row > 1
+          <p>{{_('{n} στη σειρά.', n=page.years_in_a_row)}}</p>
+        # endif
+      </div>
+    </section>
+
+    # if page.bets
+      <section class="champ-bets">
+        <h2>{{_('Τα στοιχήματά του')}}</h2>
+        <p>{{_('Όποιος χάσει κερνάει δείπνο.')}}</p>
+        <div>
+          # for shown, side in page.bets
+            # set now, over = shown.now, shown.stage == 'over'
+            <a class="{{'is-over' if over}}" href="{{bet_url(shown)}}">
+              # for n in (side, 1 - side)
+                # set player_db = shown.players[n]
+                <span class="{{'is-theirs' if n == side}} {{'is-winner' if over and now.winner == n}}" style="--part: {{'%.1f' % [100 * now.sets[n] / shown.goals[n], 100]|min}}%">
+                  {{face(player_db)}}
+                  <strong>{{player_db.nickname}}</strong>
+                  <small>{{now.sets[n]}}/{{shown.goals[n]}}</small>
+                  <i aria-hidden="true"></i>
+                </span>
+              # endfor
+              # set piece = bet_food(shown).pieces[side].name
+              <em>
+                <span>
+                  # if over and now.winner == side
+                    {{_('Το κέρδισε.')}}
+                  # elif over
+                    {{_('Το έχασε!')}}
+                  # elif now.left[side] == 1
+                    {{_('Του λείπει ένα σετ.')}}
+                  # else
+                    {{_('Του λείπουν {n} σετ.', n=now.left[side])}}
+                  # endif
+                  <span class="bi bi-chevron-right" aria-hidden="true"></span>
+                </span>
+                ## What is left on their side of the table, as on the page of the bet.
+                # if not over and piece != 'nigiri'
+                  <span class="champ-pieces" aria-hidden="true">
+                    # for _piece in range([now.pieces[side], 8]|min)
+                      <img src="/p/img/bet/{{piece}}.svg" alt="" width="120" height="84" loading="lazy">
+                    # endfor
+                  </span>
+                # endif
+              </em>
+            </a>
+          # endfor
+        </div>
+      </section>
+    # endif
+
+    <section class="champ-beat">
+      <h2>{{_('Για να γίνεις πρωταθλητής, πρέπει να κερδίσεις τον πρωταθλητή.')}}</h2>
+      <p>{{_('Έχει γίνει {n} φορές σε {m} αγώνες. Τις ξέρουμε απ’ έξω.', n=page.lost, m=page.matches|num)}}</p>
+      <ol class="champ-rivals">
+        # for row in page.rivals if row.wins
+          # set who = page.people[row.who]
+          <li class="{{'is-me' if me and row.who == me.key}}">
+            <a{{player_href(who)}}>{{face(who)}} <strong>{{who.nickname}}</strong></a>
+            <span>{{_('{n} από {m}', n=row.wins|length, m=row.matches)}}</span>
+            <div>
+              # for match in row.wins
+                <a href="{{match_url(match)}}" title="{{match.against}}–{{match.sets}}">{{match.day|date_text('short')}}</a>
+              # endfor
+            </div>
+          </li>
+        # endfor
+      </ol>
+      # set waiting = page.rivals|rejectattr('wins')|list
+      # if waiting
+        <p class="champ-waiting">
+          <span>{{_('Ακόμα περιμένουν:')}}</span>
+          # for row in waiting
+            # set who = page.people[row.who]
+            <a class="{{'is-me' if me and row.who == me.key}}"{{player_href(who)}}>{{face(who)}} <strong>{{who.nickname}}</strong> 0–{{row.matches}}</a>
+          # endfor
+        </p>
+      # endif
+      # if plays
+        <a class="btn btn-lg champ-bet-him" href="{{url_for('bet_offer', username=champ_db.username)}}"><span class="bi bi-cash-coin" aria-hidden="true"></span> {{_('Βάλε στοίχημα μαζί του')}}</a>
+      # endif
+
+      ## The champion tries it from the other side of the net.
+      # set himself = me and me.key == champ_db.key
+      # if himself
+        # set lost = [_('3–0. Τι περίμενες;'), _('3–1. Μας χάρισες ένα.'), _('3–2. Μας άφησες να το πιστέψουμε.')]
+        # set won = _('Έχασες! Βγάλε screenshot, δεν θα το πιστέψει κανείς.')
+      # else
+        # set lost = [_('3–0. Καλώς ήρθες στην παρέα.'), _('3–1. Ένα σετ είναι ένα σετ. Βάλ’ το κορνίζα.'), _('3–2. Παραλίγο. Έτσι λέμε κι εμείς κάθε φορά.')]
+        # set won = _('Κέρδισες τον πρωταθλητή! Βγάλε screenshot, δεν θα το πιστέψει κανείς.')
+      # endif
+      <div class="champ-try" data-champ-try data-odds="{{'%.4f' % page.odds}}" data-lost="{{lost|tojson|forceescape}}" data-won="{{won}}">
+        <h3>{{_('Δοκίμασε να χάσεις') if himself else _('Δοκίμασε κι εσύ')}}</h3>
+        <p>{{_('Όποιος πάρει πρώτος τρία σετ, κερδίζει. Οι πιθανότητες είναι οι αληθινές: {n} στα 100 σετ είναι δικά μας.', n=(100 * page.odds)|round|int)}}</p>
+        <div class="champ-try-board">
+          <span>{{_('Εμείς') if himself else _('Εσύ')}} <b data-champ-mine>0</b></span>
+          <span><b data-champ-theirs>0</b> {{_('Εσύ') if himself else champ_db.nickname}}</span>
+        </div>
+        <output aria-live="polite" data-champ-result></output>
+        <button type="button" class="btn btn-lg" data-champ-play data-again="{{_('Πάλι')}}"><span class="bi bi-play-fill" aria-hidden="true"></span> <span>{{_('Παίξε')}}</span></button>
+      </div>
+    </section>
+
+    <section class="champ-end {{'has-figure' if file}}">
+      <div>
+        # if words
+          <b>{{words.end}}</b>
+        # endif
+        <p>{{_('Εμείς είμαστε οι Πουρέδες. Αυτός μας κάνει πουρέ.')}}</p>
+      </div>
+      # if file
+        {{picture('figure')}}
+      # endif
+    </section>
+
+    # if form
+      <details class="champ-update" {{'open' if not file}}>
+        <summary><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Το αρχείο της σελίδας')}}</summary>
+        <form method="POST" action="{{url_for('champ_save')}}" enctype="multipart/form-data">
+          {{form.csrf_token}}
+          <input type="file" name="champ" accept=".json,application/json" required aria-label="{{_('Το αρχείο της σελίδας')}}">
+          <button class="btn btn-primary"><span class="bi bi-upload" aria-hidden="true"></span> <span>{{_('Βάλ’ το')}}</span></button>
+        </form>
+      </details>
+    # endif
+  </div>
+# endblock

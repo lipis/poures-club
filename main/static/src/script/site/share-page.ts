@@ -1,12 +1,15 @@
 // The admins' Share in the phones' bottom bar (bit/header.html): it opens the
 // phone's own share sheet with the address of the page they are on. The
 // address is read at the tap, because pages change it as they go (filters,
-// a #section). A browser that can't share copies it, and the icon says so
-// with a tick.
+// a #section). A page whose own address is no use to others says what to send
+// instead ([data-share-link] and [data-share-text]: an invitation only poker
+// night). A browser that can't share copies it, and the icon says so with a
+// tick.
 //
 // Held down, it fills the screen with the page's QR code instead
 // (bit/page_qr.html), for somebody standing next to them. The code is asked
-// for as soon as the finger is down, so it is there when the screen opens.
+// for as soon as the finger is down, so it is there when the screen opens. A
+// page with a code of its own to hand out opens that box ([data-share-code]).
 import {on} from '../common/dom';
 
 const HOLD_MS = 450;
@@ -20,11 +23,21 @@ let held = false;
 
 const drop = (): void => window.clearTimeout(timer);
 
+// What the page wants sent, or the page itself.
+const toShare = (): {url: string; text?: string} => {
+  const own = document.querySelector<HTMLElement>('[data-share-link]')?.dataset;
+  return own?.shareLink
+    ? {url: own.shareLink, text: own.shareText}
+    : {url: window.location.href};
+};
+
 const share = (button: HTMLElement): void => {
-  const url = window.location.href;
+  const {url, text} = toShare();
   if (navigator.share) {
     // Closing the share sheet is no error.
-    navigator.share({title: document.title, url}).catch(() => undefined);
+    navigator
+      .share(text ? {text, url} : {title: document.title, url})
+      .catch(() => undefined);
     return;
   }
   const icon = button.querySelector('.bi');
@@ -32,7 +45,7 @@ const share = (button: HTMLElement): void => {
     icon?.classList.toggle('bi-check-lg', copied);
     icon?.classList.toggle('bi-share', !copied);
   };
-  void navigator.clipboard?.writeText(url).then(
+  void navigator.clipboard?.writeText(text ? `${text} ${url}` : url).then(
     () => {
       tick(true);
       window.setTimeout(() => tick(false), 1600);
@@ -41,12 +54,22 @@ const share = (button: HTMLElement): void => {
   );
 };
 
+const ownCode = (): HTMLDialogElement | null =>
+  document.querySelector<HTMLDialogElement>('dialog[data-share-code]');
+
+const openOwnCode = (box: HTMLDialogElement): void => {
+  if (box.open) return;
+  held = true;
+  navigator.vibrate?.(15);
+  box.showModal();
+};
+
 const openCode = (code: HTMLImageElement): void => {
   const box = document.querySelector<HTMLDialogElement>('#page-qr');
   if (!box || box.open) return;
   held = true;
   navigator.vibrate?.(15);
-  const {host, pathname} = window.location;
+  const {host, pathname} = new URL(toShare().url);
   const title = box.querySelector('h2');
   // "Poker | Poures Club" is Poker: the potato says the rest.
   if (title) title.textContent = document.title.split(' | ')[0].trim();
@@ -66,10 +89,15 @@ export const initSharePage = (): void => {
   on('pointerdown', '[data-share-page]', (event) => {
     if (!event.isPrimary || event.button !== 0) return;
     start = {x: event.clientX, y: event.clientY};
-    const {pathname, search, hash} = window.location;
+    drop();
+    const own = ownCode();
+    if (own) {
+      timer = window.setTimeout(() => openOwnCode(own), HOLD_MS);
+      return;
+    }
+    const {pathname, search, hash} = new URL(toShare().url);
     const code = new Image();
     code.src = `/admin/page-qr.svg?page=${encodeURIComponent(pathname + search + hash)}`;
-    drop();
     timer = window.setTimeout(() => openCode(code), HOLD_MS);
   });
   // A new touch is a new story.
@@ -77,6 +105,14 @@ export const initSharePage = (): void => {
     'pointerdown',
     () => {
       held = false;
+    },
+    {capture: true},
+  );
+  // Its click would also close a box of the page's own, being outside it.
+  document.addEventListener(
+    'click',
+    (event) => {
+      if (held && event.target === ownCode()) event.stopPropagation();
     },
     {capture: true},
   );

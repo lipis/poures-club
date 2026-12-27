@@ -1,0 +1,719 @@
+/* The invitation to a special night (poker/invitation.html). The whole window is
+   the felt; an envelope lies on it, opens by itself, and the card comes out:
+   cream paper, a gold frame and the corners of an ace. On wide screens it is
+   open like a greeting card. The trees and the lights around it are the ones
+   every Poker page wears (christmas.css). */
+.poker-invite-page {
+  --felt-dark: color-mix(in srgb, var(--oc-green-9) 48%, var(--oc-gray-9));
+  --paper: color-mix(in srgb, var(--oc-yellow-0) 72%, var(--oc-white));
+  --gold: var(--oc-yellow-6);
+  --gold-ink: color-mix(in srgb, var(--oc-yellow-9) 46%, var(--oc-gray-8));
+  background: var(--felt-dark);
+  body {
+    background: radial-gradient(
+        90% 620px at 50% 200px,
+        color-mix(in srgb, var(--oc-green-9) 88%, var(--oc-gray-9)),
+        var(--felt-dark)
+      )
+      no-repeat;
+  }
+}
+
+.invite {
+  display: grid;
+  justify-items: center;
+  padding: 14px 0 34px;
+  > * {
+    grid-area: 1 / 1;
+  }
+  > .poker-lost {
+    grid-area: 2 / 1;
+  }
+}
+.invite-stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1020px;
+}
+
+/* The card --------------------------------------------------------------- */
+.invite-card {
+  position: relative;
+  padding: 46px 30px 62px;
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 70% at 50% 0, var(--oc-white), transparent),
+    var(--paper);
+  box-shadow: 0 26px 60px color-mix(in srgb, var(--oc-black) 45%, transparent);
+  color: var(--oc-gray-9);
+  /* The gold frame: a thick line and a thin one inside it. */
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+  }
+  &::before {
+    inset: 9px;
+    border: 3px solid var(--gold);
+    border-radius: 17px;
+  }
+  &::after {
+    inset: 15px;
+    border: 1px solid var(--gold);
+    border-radius: 11px;
+  }
+}
+.invite-corner {
+  position: absolute;
+  top: 24px;
+  left: 26px;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  font-family: var(--font-family-display);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  .bi {
+    margin-top: 3px;
+    font-size: 17px;
+  }
+  &.is-last {
+    top: auto;
+    right: 26px;
+    bottom: 24px;
+    left: auto;
+    color: var(--oc-red-8);
+    transform: rotate(180deg);
+  }
+}
+.invite-cover {
+  text-align: center;
+  h1 {
+    margin: 10px 0 12px;
+    font-size: clamp(23px, 7vw, 38px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+}
+.invite-club {
+  margin: 0;
+  color: var(--gold-ink);
+  font-family: var(--font-family-display);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.invite-official {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+/* The host, big: it is their night. */
+.invite-host {
+  --face: 148px;
+  position: relative;
+  width: var(--face);
+  margin: calc(var(--face) * 0.42) auto 16px;
+  @media (--laptop-up) {
+    --face: 188px;
+  }
+}
+.invite-face {
+  display: block;
+  width: 100%;
+  height: var(--face);
+  border: 4px solid var(--oc-white);
+  border-radius: calc(var(--face) * 0.23);
+  box-shadow:
+    0 0 0 3px var(--gold),
+    0 10px 24px color-mix(in srgb, var(--oc-gray-9) 30%, transparent);
+  object-fit: cover;
+}
+.invite-hat {
+  position: absolute;
+  top: calc(var(--face) * -0.33);
+  left: calc(var(--face) * -0.23);
+  width: calc(var(--face) * 0.87);
+  height: auto;
+  transform: rotate(-15deg);
+}
+.invite-from {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: 21px;
+  font-weight: 800;
+  small {
+    display: block;
+    color: var(--gold-ink);
+    font-size: 13px;
+    font-weight: 700;
+  }
+}
+.invite-reader {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+  b {
+    color: var(--oc-gray-9);
+  }
+}
+
+/* Inside: what, the rules, the answer. */
+.invite-inside {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--gold);
+}
+.invite-facts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 14px 18px;
+  margin: 0;
+  /* Everybody knows the way to the host's little house. */
+  .invite-place {
+    position: relative;
+    grid-column: 1 / -1;
+    padding-right: 84px;
+    img {
+      position: absolute;
+      top: 50%;
+      right: 0;
+      width: 70px;
+      height: auto;
+      transform: translateY(-50%);
+    }
+  }
+  .invite-time {
+    font-size: 26px;
+    line-height: 1;
+  }
+  dt {
+    color: var(--gold-ink);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  dd {
+    margin: 0;
+    font-family: var(--font-family-display);
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.25;
+    small {
+      display: block;
+      color: var(--ui-muted);
+      font-family: var(--font-family-base);
+      font-size: 13px;
+      font-weight: 500;
+    }
+  }
+}
+.invite-rules {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--gold);
+  h2 {
+    margin: 0 0 10px;
+    font-size: 18px;
+  }
+  ol {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: rule;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 26px 1fr;
+    font-size: 15px;
+    line-height: 1.4;
+    counter-increment: rule;
+    &::before {
+      content: counter(rule) '.';
+      color: var(--gold-ink);
+      font-family: var(--font-family-display);
+      font-weight: 800;
+    }
+    &:first-child {
+      font-weight: 800;
+    }
+  }
+}
+.invite-answers {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+  .btn {
+    width: 100%;
+    min-height: 54px;
+    border-radius: 14px;
+    font-weight: 800;
+    white-space: normal;
+  }
+  .invite-yes {
+    border-color: var(--oc-green-9);
+    background: var(--oc-green-9);
+    color: var(--oc-white);
+  }
+  .invite-no {
+    border: 2px solid var(--oc-gray-9);
+    background: transparent;
+    color: var(--oc-gray-9);
+  }
+  .invite-out {
+    min-height: 44px;
+    color: var(--ui-muted);
+    font-size: 15px;
+    font-weight: 700;
+  }
+  p {
+    margin: 2px 0 0;
+    color: var(--ui-muted);
+    font-size: 13px;
+    text-align: center;
+    text-wrap: balance;
+  }
+}
+
+/* The narrowest phones: the date takes a line of its own. */
+@media (max-width: 359px) {
+  .invite-club {
+    letter-spacing: 0.1em;
+  }
+  .invite-facts > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Wide screens: open, the host on the left and the rest on the right. */
+@media (--laptop-up) {
+  .invite-card {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 44px 0 40px;
+    background:
+      linear-gradient(
+        90deg,
+        transparent 44%,
+        color-mix(in srgb, var(--oc-gray-9) 9%, transparent) 49.9%,
+        color-mix(in srgb, var(--oc-white) 90%, transparent) 50.1%,
+        transparent 54%
+      ),
+      var(--paper);
+  }
+  .invite-cover {
+    align-self: center;
+    padding: 0 48px;
+  }
+  .invite-inside {
+    margin: 0;
+    padding: 0 50px 0 46px;
+    border-top: 0;
+  }
+}
+
+/* Two glasses on the corner of the card. */
+.invite-cheers {
+  position: absolute;
+  top: -30px;
+  right: -8px;
+  z-index: 3;
+  width: 78px;
+  height: auto;
+  transform: rotate(8deg);
+  @media (--laptop-up) {
+    top: auto;
+    right: auto;
+    bottom: -34px;
+    left: -54px;
+    width: 148px;
+    transform: rotate(-7deg);
+  }
+}
+
+/* The envelope -------------------------------------------------------------- */
+.invite-envelope {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .invite-envelope {
+    --size: min(340px, 86vw);
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: var(--size);
+    height: calc(var(--size) * 0.66);
+    margin-top: 112px;
+    pointer-events: none;
+    animation: invite-away 0.6s 1.9s ease-in both;
+    @media (--laptop-up) {
+      animation-delay: 1.6s;
+    }
+    svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: auto;
+    }
+    &.is-front {
+      z-index: 3;
+    }
+    .invite-flap {
+      transform-origin: 50% 0;
+      animation: invite-flap 0.2s 1.1s ease-in both;
+      &.is-open {
+        top: auto;
+        bottom: calc(100% - 7px);
+        transform-origin: 50% 100%;
+        animation: invite-flap 0.2s 1.3s ease-out both reverse;
+      }
+    }
+    .invite-seal {
+      top: 38%;
+      left: 50%;
+      width: 24%;
+      margin-left: -12%;
+      animation: invite-seal 0.25s 0.9s ease-in both;
+    }
+  }
+  .invite-to {
+    position: absolute;
+    right: 0;
+    bottom: 6%;
+    left: 0;
+    margin: 0;
+    color: var(--gold-ink);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    b {
+      display: block;
+      color: var(--oc-gray-9);
+      font-family: var(--font-family-display);
+      font-size: 17px;
+      font-weight: 800;
+    }
+  }
+  .invite.is-asked .invite-stage {
+    --from: 0.8;
+    --hidden: 77%; /* of the card, below the envelope */
+    transform-origin: 50% 0;
+    animation: invite-out 0.9s 1.5s cubic-bezier(0.2, 0.8, 0.25, 1) both;
+    @media (--tablet-up) {
+      --from: 0.4;
+      --hidden: 50%;
+    }
+    @media (--laptop-up) {
+      --from: 0.3;
+      --hidden: 0%;
+    }
+  }
+  .invite-stamp {
+    animation: invite-stamp 0.45s 0.35s cubic-bezier(0.3, 1.5, 0.6, 1) both;
+  }
+}
+@keyframes invite-seal {
+  40% {
+    transform: scale(1.18) rotate(8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.5) rotate(40deg);
+  }
+}
+@keyframes invite-flap {
+  100% {
+    transform: scaleY(0);
+  }
+}
+@keyframes invite-out {
+  0% {
+    opacity: 0;
+    transform: translateY(150px) scale(var(--from));
+    clip-path: inset(-80px -80px var(--hidden) -80px);
+  }
+  12% {
+    opacity: 1;
+  }
+  50% {
+    clip-path: inset(-80px -80px var(--hidden) -80px);
+  }
+  99% {
+    clip-path: inset(-80px -80px -80px -80px);
+  }
+  100% {
+    transform: none;
+    clip-path: none;
+  }
+}
+@keyframes invite-away {
+  100% {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(160px);
+  }
+}
+
+/* A yes: the card is their ticket, with its stamp and their number. */
+.invite-stamp {
+  position: absolute;
+  top: 230px;
+  right: 6px;
+  z-index: 3;
+  margin: 0;
+  color: var(--oc-red-8);
+  transform: rotate(-13deg);
+  pointer-events: none;
+  span {
+    display: block;
+    padding: 6px 12px 5px;
+    border: 4px double currentcolor;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--paper) 72%, transparent);
+    font-family: var(--font-family-display);
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: 0.05em;
+    text-align: center;
+    text-transform: uppercase;
+  }
+  b {
+    display: block;
+    font-size: 1.5em;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    text-transform: none;
+  }
+  @media (--laptop-up) {
+    top: 292px;
+    right: auto;
+    left: 38.4%;
+    translate: -50%;
+    span {
+      font-size: 25px;
+    }
+  }
+}
+@keyframes invite-stamp {
+  0% {
+    opacity: 0;
+    transform: rotate(-22deg) scale(2.6);
+  }
+}
+.invite-coming {
+  position: relative; /* over the shadow of the card */
+  margin: 18px 0 0;
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+}
+
+/* A no: there is nothing on the table any more. */
+.invite-gone {
+  padding: 90px 20px 110px;
+  color: var(--oc-white);
+  text-align: center;
+  > .bi {
+    color: color-mix(in srgb, var(--oc-white) 55%, transparent);
+    font-size: 54px;
+  }
+  h1 {
+    margin: 14px 0 12px;
+    color: inherit;
+    font-size: clamp(25px, 7vw, 38px);
+    text-wrap: balance;
+  }
+  p {
+    margin: 0 0 4px;
+    color: color-mix(in srgb, var(--oc-white) 80%, transparent);
+    font-size: 16px;
+  }
+}
+
+/* The host's side -------------------------------------------------------------- */
+/* The felt before the start: when, what to check, and the big button. */
+.poker-start {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding-bottom: 20px;
+  p {
+    max-width: 420px;
+    margin: 6px 0 0;
+    color: color-mix(in srgb, var(--oc-white) 82%, transparent);
+    font-size: 13px;
+    text-wrap: balance;
+  }
+}
+.poker-checks {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  max-width: 440px;
+  margin: 14px 0;
+  padding: 0;
+  font-size: 15px;
+  text-align: left;
+  list-style: none;
+  li {
+    display: grid;
+    grid-template-columns: 24px 1fr;
+    gap: 8px;
+    font-weight: 600;
+  }
+  .bi {
+    color: var(--oc-green-3);
+    font-size: 18px;
+  }
+  .is-missing .bi {
+    color: var(--oc-yellow-4);
+  }
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
+}
+.poker-start-button.btn {
+  min-height: 66px;
+  padding: 12px 26px;
+  border: 3px solid var(--oc-gray-9);
+  border-radius: 20px;
+  background: var(--oc-yellow-5);
+  box-shadow: 0 6px 0 var(--oc-gray-9);
+  color: var(--oc-gray-9);
+  font-family: var(--font-family-display);
+  font-size: clamp(18px, 5.4vw, 24px);
+  font-weight: 800;
+  .bi-suit-heart-fill {
+    color: var(--oc-red-8);
+  }
+  &:hover,
+  &:focus {
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+  }
+  &:active {
+    box-shadow: 0 1px 0 var(--oc-gray-9);
+    transform: translateY(5px);
+  }
+}
+/* Ten, nine, eight: all over the screen, like the one of the year. */
+.poker-countdown {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+  border: 0;
+  background: radial-gradient(
+    70% 60% at 50% 42%,
+    var(--oc-green-8),
+    color-mix(in srgb, var(--oc-green-9) 40%, var(--oc-gray-9))
+  );
+  color: var(--oc-white);
+  text-align: center;
+  &[open] {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+  }
+  p {
+    margin: 0;
+    font-family: var(--font-family-display);
+    font-size: clamp(22px, 6vw, 40px);
+    font-weight: 800;
+  }
+  b {
+    color: var(--oc-yellow-4);
+    font-family: var(--font-family-display);
+    font-size: min(58vw, 52vh);
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+  }
+  .btn {
+    min-width: 200px;
+    min-height: 58px;
+    border-radius: 16px;
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+    font-weight: 800;
+  }
+}
+.poker-script {
+  margin-top: 12px;
+  summary {
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+  &[open] .poker-act-chevron {
+    transform: rotate(180deg);
+  }
+  dl {
+    margin: 10px 0 0;
+  }
+  dt {
+    margin-top: 10px;
+    color: var(--ui-muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  dd {
+    margin: 2px 0 0;
+    font-size: 14px;
+    b {
+      display: block;
+    }
+  }
+}
+
+/* The code to hold up to somebody: a picture of the night (invitation_qr.svg)
+   as big as the phone lets it, the words and the link under it. */
+.poker-qr-night {
+  width: min(400px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  .poker-qr {
+    width: 100%;
+    margin: 0;
+  }
+}
+.poker-qr-words {
+  padding: 16px 18px 14px;
+  p {
+    margin-bottom: 6px;
+  }
+  .ask-note {
+    margin: 0 0 14px;
+  }
+}

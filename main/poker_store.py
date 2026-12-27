@@ -14,9 +14,17 @@ Who is who on a night:
   night too, saw the money while it was on (Lipis, 2026-12-23). A Prospect
   sees the money of the nights they played or have the link of (plan,
   point 12).
-- An invitation only night (`private`) exists only for its host, whoever runs
-  the club and the members the host invited: it has no link, and for everyone
-  else its address is a 404, before, during and after it.
+- An invitation only night (`private`) exists only for its host and the members
+  the host invited, until it ends (PokerNight.secret). The host alone decides
+  the list and runs it: the captain, the founders and the admins find nothing
+  either (Lipis, 2026-12-27). The admins only hear who said yes and who said no
+  (poker_notify.py). Its link asks who you are, and for whoever isn't on the
+  list its address is a 404. Once it ends it is a night like any other: on the
+  Poker page, in the tables and in the records.
+- A special night starts as a rehearsal: until its host switches it to the real
+  one, it is theirs alone. When its people hear of it is in poker_notify.py. Its
+  seats and its max are no tap on its page: they change behind the edit button,
+  with everything else, for its host too (Lipis, 2026-12-27).
 - A demo night is for whoever runs the club, one in the whole app: its
   address is its secret link, it tells nobody and never counts. A new one
   takes the old one's place, at the same address."""
@@ -48,6 +56,12 @@ NEW_YEAR_OPENS = 20  # December: from then on it can be opened
 NEW_YEAR_HOUR = 2  # 1 January, 02:00 Greek time
 NEW_YEAR_LAST = 7  # January: the last day it can still be opened
 NEW_YEAR_MAX = (50, 100)  # euros: at first, and after poker.LATER hours
+# What an invitation says, wherever it is read: the phone's notification,
+# WhatsApp, the page. Not a word of what it is about (Lipis, 2026-12-27).
+INVITATION = (
+  'Μην το πεις σε κανέναν. Αν μπορείς να το διαβάσεις, απάντα αν δέχεσαι ή όχι. '
+  'Χωρίς ερωτήσεις. Ούτε κουβέντα γι’ αυτό.'
+)
 START_HOUR = 20  # when a night starts, unless its host says
 PLACE_DAYS = 2  # the place is confirmed by two days before
 SAME_EVENING = timedelta(hours=12)  # a new demo keeps the table of one played since
@@ -69,15 +83,37 @@ def to_utc(value):
 # Finding nights
 ###############################################################################
 def recent():
-  """The newest nights first, demos left out."""
+  """The newest nights first, demos and rehearsals left out."""
   query = model.PokerNight.query().order(-model.PokerNight.starts_at)
-  return [night_db for night_db in query.fetch(LIST) if not night_db.demo]
+  nights = query.fetch(LIST)
+  return [night_db for night_db in nights if not night_db.demo and not night_db.rehearsal]
 
 
-def every_night():
-  """All of them for Admin > Poker, demos and invitation only ones too: the
-  last one made first."""
-  return sorted(model.PokerNight.query(), key=lambda night_db: night_db.created, reverse=True)
+def rehearsals(user_db):
+  """The special nights this member hosts and hasn't switched to real ones."""
+  query = model.PokerNight.query(model.PokerNight.special.IN(list(SPECIALS)))
+  return [night_db for night_db in query if night_db.rehearsal and is_host(user_db, night_db)]
+
+
+def special_night(now=None):
+  """The special night of these days, if somebody has opened it. There is one a
+  year and its id is the year it starts in, so no page waits for a query."""
+  local = to_local(now or datetime.utcnow())
+  if local.month not in (12, 1):
+    return None
+  return model.PokerNight.get_by_id(local.year + (local.month == 12))
+
+
+def every_night(user_db):
+  """All of them for Admin > Poker, demos too: the last one made first. An
+  invitation only one that hasn't ended is there for its host alone."""
+  nights = [night_db for night_db in model.PokerNight.query() if admins_see(user_db, night_db)]
+  return sorted(nights, key=lambda night_db: night_db.created, reverse=True)
+
+
+def admins_see(user_db, night_db):
+  """Whether this admin finds the night in the admin pages."""
+  return not night_db.secret or is_host(user_db, night_db)
 
 
 def money_in(night_db):
@@ -87,18 +123,22 @@ def money_in(night_db):
   return sum(line['in'] for line in poker.ledger(night_db.players, night_db.actions).values())
 
 
-def known_past(user_db):
-  """The closed invitation only nights this member was asked to."""
-  return [n for n in finished() if n.private and knows(user_db, n)]
-
-
 def upcoming(now=None):
-  """Nights coming or on: open or live, the soonest first. A page shows only
-  those its visitor knows()."""
+  """Nights coming or on: open or live, the soonest first. What a page shows of
+  them is upcoming_for() its visitor."""
   return sorted(
     [night_db for night_db in recent() if night_db.status != 'closed'],
     key=lambda night_db: night_db.starts_at,
   )
+
+
+def upcoming_for(user_db):
+  """Those of them this visitor may know of, and has a place in."""
+  return [
+    night_db
+    for night_db in upcoming()
+    if knows(user_db, night_db) and not (night_db.secret and said_no(user_db, night_db))
+  ]
 
 
 def finished():
@@ -134,19 +174,49 @@ def by_ref(ref):
   return None
 
 
+def by_invitation(token):
+  """An invitation only night from its link (control/poker.poker_invitation)."""
+  night_db = model.PokerNight.query(model.PokerNight.token == token).get()
+  return night_db if night_db and night_db.private else None
+
+
 ###############################################################################
 # Who may see and do what
 ###############################################################################
 def knows(user_db, night_db):
   """Whether this visitor may know that the night exists at all."""
-  if not night_db.private or is_host(user_db, night_db):
+  return not night_db.secret or on_list(user_db, night_db)
+
+
+def listed(user_db, night_db):
+  """The host of an invitation only night, and whoever they invited. In a
+  rehearsal nobody is yet, whatever its host has clicked."""
+  if not user_db or not user_db.key or not user_db.active:
+    return False
+  if night_db.user_key == user_db.key:
     return True
-  return bool(
-    user_db
-    and user_db.key
-    and user_db.active
-    and (str(user_db.key.id()) in (night_db.invited or {}) or at_table(user_db, night_db))
-  )
+  invited = str(user_db.key.id()) in (night_db.invited or {}) or at_table(user_db, night_db)
+  return invited and not night_db.rehearsal
+
+
+def on_list(user_db, night_db):
+  """Those of the list who can know. A special night waits before it tells them
+  (poker_notify.py), so until then it is there only for whoever came with the
+  link its host sent."""
+  if not listed(user_db, night_db):
+    return False
+  if not night_db.special or night_db.user_key == user_db.key:
+    return True
+  told = (night_db.told or {}).get('people') or {}
+  return str(user_db.key.id()) in told or _holds_link(night_db)
+
+
+def said_no(user_db, night_db):
+  """Whoever turned an invitation down. Only the host can ask them again, so for
+  them there is nothing more to do or to follow there."""
+  if not night_db.private or not user_db or not user_db.key or night_db.user_key == user_db.key:
+    return False
+  return (night_db.invited or {}).get(str(user_db.key.id())) == 'no'
 
 
 def members():
@@ -191,11 +261,14 @@ def runs_club(user_db):
 def is_host(user_db, night_db):
   """The night's host, whoever runs the club (its owner, the founders) and
   the admins. A demo: whoever may set one up, so a founder at the table takes
-  over everything there too (Lipis, 2026-12-24)."""
+  over everything there too (Lipis, 2026-12-24). An invitation only night, until
+  it ends: its host and nobody else (Lipis, 2026-12-27)."""
   if not user_db or not user_db.key or not user_db.active:
     return False
   if night_db.demo:
     return can_demo(user_db)
+  if night_db.secret:
+    return night_db.user_key == user_db.key
   return bool(user_db.admin or night_db.user_key == user_db.key or clubs.runs(user_db, clubs.POKER))
 
 
@@ -209,19 +282,23 @@ def remember(night_db):
   flask.session[SESSION] = dict(list(seen.items())[-10:])
 
 
-def has_link(night_db):
-  if night_db.demo:
-    return True  # the demo's address is its link
-  if night_db.private:
-    return False
+def _holds_link(night_db):
   entry = (flask.session.get(SESSION) or {}).get(str(night_db.key.id())) or {}
   return bool(entry.get('key'))
+
+
+def has_link(night_db):
+  """Whoever holds the table's link sees the night. The one of an invitation only
+  night opens nothing by itself."""
+  if night_db.demo:
+    return True  # the demo's address is its link
+  return not night_db.private and _holds_link(night_db)
 
 
 def can_view(user_db, night_db):
   if night_db.demo:
     return True
-  if night_db.private:
+  if night_db.secret:
     return knows(user_db, night_db)
   if night_db.status == 'closed':
     return True
@@ -256,9 +333,7 @@ def sees_money(user_db, night_db):
     return False
   if night_db.status != 'closed' or sees_money_page(user_db):
     return True
-  return is_member(user_db) and (
-    night_db.private or has_link(night_db) or at_table(user_db, night_db)
-  )
+  return is_member(user_db) and (has_link(night_db) or at_table(user_db, night_db))
 
 
 def guest_me(night_db):
@@ -303,7 +378,10 @@ def can_act_for(user_db, night_db, player):
 
 
 def can_sit(user_db, night_db):
-  """Who can say "I'm in": a member of the site who sees the night."""
+  """Who can say "I'm in": a member of the site who sees the night, and is on
+  its list if it has one."""
+  if night_db.private and (not on_list(user_db, night_db) or said_no(user_db, night_db)):
+    return False
   return bool(
     user_db and user_db.key and user_db.active and night_db.status != 'closed'
   ) and can_view(user_db, night_db)
@@ -313,7 +391,7 @@ def can_sit(user_db, night_db):
 # Changing a night
 ###############################################################################
 @ndb.transactional()
-def _change(night_key, fn):
+def save_change(night_key, fn):
   night_db = night_key.get(use_cache=False)
   if not night_db:
     return None, 'gone'
@@ -327,8 +405,19 @@ def _change(night_key, fn):
 
 def change(night_db, fn):
   """Runs fn(night_db) on the night as it is in the datastore now, saving it
-  unless fn returns an error. Returns (night_db, error)."""
-  return _change(night_db.key, fn)
+  unless fn returns an error. Returns (night_db, error). The people on the list
+  of a special night may have to hear of it."""
+  if not night_db.special:
+    return save_change(night_db.key, fn)
+  import poker_notify
+
+  return poker_notify.change(night_db, fn)
+
+
+def waits_start(night_db):
+  """A special night starts when its host says so (poker_notify.start()), and
+  there is no money on the table before that."""
+  return bool(night_db.special and night_db.status == 'open')
 
 
 def finish(night_db, now):
@@ -367,12 +456,13 @@ def reopen(night_db):
 def closes_at(night_db):
   """When it closes by itself (UTC): after poker.FORGOTTEN hours without a tap
   or any other change, counted from its start at the earliest. None: it
-  doesn't. The demo is for playing with, so it stays."""
+  doesn't. The demo is for playing with, so it stays. A rehearsal is there
+  for as long as its night can be played."""
   if night_db.demo or night_db.status == 'closed':
     return None
   # Nights from before 2026-12-25 don't say when they were touched.
   last = max(night_db.touched or night_db.modified, night_db.starts_at)
-  if night_db.special and not poker.live(night_db.actions):
+  if night_db.special and (night_db.rehearsal or not poker.live(night_db.actions)):
     last = max(last, new_year_closes(night_db.key.id()))  # it can still be played
   return last + timedelta(hours=poker.FORGOTTEN)
 
@@ -384,6 +474,8 @@ def is_forgotten(night_db, now):
 
 def is_quiet(night_db, now):
   """Money on the table and nobody has touched it for poker.REMIND hours."""
+  if night_db.rehearsal:
+    return False
   at = closes_at(night_db)
   before = timedelta(hours=poker.FORGOTTEN - poker.REMIND)
   return bool(at and at - before <= now < at and poker.live(night_db.actions))
@@ -419,13 +511,13 @@ def close_forgotten(now):
 
 @ndb.transactional(xg=True)
 def _close_forgotten(night_key, now):
-  """A night with no money in it never happened: it goes with the deleted
-  ones, where an admin can bring it back. Any other closes, and whoever is
-  still in shares what is left."""
+  """A night with no money in it never happened, and a rehearsal neither: it
+  goes with the deleted ones, where an admin can bring it back. Any other
+  closes, and whoever is still in shares what is left."""
   night_db = night_key.get(use_cache=False)
   if not night_db or not is_forgotten(night_db, now):
     return None  # somebody just touched it
-  if not poker.live(night_db.actions):
+  if night_db.rehearsal or not poker.live(night_db.actions):
     _set_aside(night_db, None)
     return 'deleted'
   if not night_db.tournament:
@@ -444,14 +536,21 @@ def _close_forgotten(night_key, now):
 ###############################################################################
 # Deleting a night, and bringing it back
 ###############################################################################
-@ndb.transactional(xg=True)
 def delete(night_db, by_db):
   """Takes a night away from every page and every count, and keeps it aside
   as it is. Returns its model.DeletedNight, None if it was gone already."""
-  night_db = night_db.key.get(use_cache=False)
-  if not night_db:
-    return None
-  return _set_aside(night_db, by_db.key)
+  import poker_notify
+
+  deleted_db = _delete(night_db.key, by_db.key)
+  if deleted_db:
+    poker_notify.queue_off(deleted_db)
+  return deleted_db
+
+
+@ndb.transactional(xg=True)
+def _delete(night_key, by_key):
+  night_db = night_key.get(use_cache=False)
+  return _set_aside(night_db, by_key) if night_db else None
 
 
 def _set_aside(night_db, by_key):
@@ -461,11 +560,12 @@ def _set_aside(night_db, by_key):
   return deleted_db
 
 
-def deleted(now):
-  """The deleted nights that can still come back, the last one first."""
+def deleted(user_db, now):
+  """The deleted nights that can still come back, the last one first, as this
+  admin may know of them."""
   created = model.DeletedNight.created
   query = model.DeletedNight.query(created > now - timedelta(days=KEEP_DAYS))
-  return query.order(-created).fetch()
+  return [db for db in query.order(-created).fetch() if admins_see(user_db, db.night)]
 
 
 def days_left(deleted_db, now):
@@ -479,7 +579,13 @@ def restore(deleted_db):
   those don't come back while there is a newer one."""
   if deleted_db.night.demo and demo():
     return False
-  return _restore(deleted_db.key)
+  if not _restore(deleted_db.key):
+    return False
+  if deleted_db.night.special:
+    import poker_notify
+
+    poker_notify.back(deleted_db)
+  return True
 
 
 @ndb.transactional(xg=True)
@@ -594,13 +700,11 @@ def replace_demo(new_db):
 
 def demo_regulars():
   """The ids of the Poker members a demo sits down, in order: whoever played
-  the last nights, then the rest as the club lists them, Prospects last. An
-  invitation only night says nothing here of who was at it."""
+  the last nights, then the rest as the club lists them, Prospects last."""
   member_ids = [db.key.id() for db in clubs.member_order(members(), clubs.POKER)]
   played_ids = [
     player['user']
     for night_db in finished()
-    if not night_db.private
     for player in night_db.players
     if player['user'] in member_ids
   ]
@@ -680,6 +784,11 @@ def set_max(night_db, euros, now=None):
   night_db.max_buy_in = poker.max_buy_in(euros)
 
 
+def year_of(night_db):
+  """The year a night counts in."""
+  return night_db.year or to_local(night_db.starts_at).year
+
+
 def place_by(night_db):
   """The day a special night's place is confirmed by, while it has none."""
   if not night_db.special or night_db.place or night_db.status != 'open':
@@ -688,7 +797,8 @@ def place_by(night_db):
 
 
 def places_due(today):
-  """The special nights whose place has to be confirmed today."""
+  """The special nights whose place has to be confirmed today. Not in a
+  rehearsal: nothing leaves then, not even for its host."""
   return [night_db for night_db in upcoming() if place_by(night_db) == today]
 
 
@@ -750,60 +860,77 @@ def place_text(night_db):
   return i18n.gettext('Η γιάφκα επιβεβαιώνεται ως {day}', day=i18n.format_date(day, 'weekday'))
 
 
-def invite(night_db, user_id, by_db):
-  """An invitation only night: this member is asked, and only they hear it."""
-  key = str(user_id)
-  new = []
+def invite(night_db, user_id):
+  """The host puts this member on the list, or asks again whoever said no. Back
+  before they heard that they were off it, they are where they were."""
+  key, player_id = str(user_id), poker.member_id(user_id)
 
   def ask(db):
-    if key not in (db.invited or {}) and not poker.find(db.players, poker.member_id(user_id)):
-      db.invited = dict(db.invited or {}, **{key: 'asked'})
-      new.append(key)
+    if poker.find(db.players, player_id):
+      return
+    db.invited = dict(db.invited or {}, **{key: 'asked'})
+    if ((db.told or {}).get('people') or {}).get(key) == 'in':
+      poker.add_member(db.players, user_id, datetime.utcnow())
 
-  night_db, error = change(night_db, ask)
-  if new and user_id != by_db.key.id():
-    import push
-
-    push.queue_poker_invite(night_db, user_id)
-  return error
+  return change(night_db, ask)[1]
 
 
-def answer(night_db, user_id, what, now):
-  """'in', 'no', or 'forget' to take an invitation back."""
-  player_id = poker.member_id(user_id)
+def answer(night_db, user_id, what, now, by_host=False):
+  """'in', 'no', or 'forget': the host takes them off the list. A no stays:
+  after it only the host can ask them again (Lipis, 2026-12-27)."""
+  key, player_id = str(user_id), poker.member_id(user_id)
 
   def write(db):
     invited = dict(db.invited or {})
-    if str(user_id) not in invited:
+    if key not in invited:
       return 'not-yours'
+    if invited[key] == 'no' and not by_host:
+      return 'said-no'
     if what == 'in':
+      if poker.find(db.players, player_id):
+        return None  # a second tap
       poker.add_member(db.players, user_id, now)
-      invited[str(user_id)] = 'asked'
+      invited[key] = 'asked'
     else:
       if poker.find(db.players, player_id):
         if not poker.can_leave(db.players, db.actions, player_id):
           return 'has-money'
         db.players = poker.remove(db.players, player_id)
       if what == 'no':
-        invited[str(user_id)] = 'no'
+        invited[key] = 'no'
       else:
-        del invited[str(user_id)]
+        del invited[key]
     db.invited = invited
+    if not by_host:
+      answered(db, key, what)
 
   return change(night_db, write)[1]
 
 
-def invited_rows(night_db):
-  """[{'user', 'state'}] of who was invited, those who haven't answered
-  first: 'asked', 'no' or 'in'."""
-  ids = [int(key) for key in night_db.invited or {}]
+def answered(night_db, key, state):
+  """They said it themselves, so they know of the night, also whoever came with
+  the host's link before their phone told them."""
+  if night_db.special and not night_db.rehearsal:
+    import poker_notify
+
+    poker_notify.answered(night_db, key, state)
+
+
+def invited_rows(night_db, off=()):
+  """[{'user', 'state', 'told'}] of who was invited, those who haven't answered
+  first: 'asked', 'in' or 'no', and 'off' for the ids just taken off the list
+  who still don't know it. told: whether their invitation is out, the new one
+  for whoever is asked again."""
+  ids = [int(key) for key in list(night_db.invited or {}) + list(off)]
+  told = (night_db.told or {}).get('people') or {}
   rows = []
   for user_db in ndb.get_multi([ndb.Key(model.User, user_id) for user_id in ids]) if ids else []:
     if user_db:
+      key = str(user_db.key.id())
       seated = poker.find(night_db.players, poker.member_id(user_db.key.id()))
-      state = 'in' if seated else night_db.invited[str(user_db.key.id())]
-      rows.append({'user': user_db, 'state': state})
-  order = ['asked', 'in', 'no']
+      state = 'off' if key in off else 'in' if seated else night_db.invited[key]
+      rows.append({'user': user_db, 'state': state, 'told': told.get(key, 'no') != 'no'})
+  order = ['asked', 'in', 'no', 'off']
   return sorted(
     rows, key=lambda r: (order.index(r['state']), (r['user'].nickname or r['user'].name).lower())
   )
@@ -860,13 +987,13 @@ def tournament_groups(night_db):
 
 
 def played():
-  """Every closed real night, cash or tournament, oldest first. Demo nights
-  never count, and an invitation only night stays out of everything everyone
-  sees (known_past())."""
+  """Every closed real night, cash or tournament, oldest first. Demo nights and
+  rehearsals never count. An invitation only night counts from the moment it
+  ends (Lipis, 2026-12-27)."""
   nights = [
     night_db
     for night_db in model.PokerNight.query(model.PokerNight.status == 'closed')
-    if not night_db.demo and not night_db.private
+    if not night_db.demo and not night_db.rehearsal
   ]
   nights.sort(key=lambda night_db: (night_db.starts_at, night_db.key.id()))
   return nights

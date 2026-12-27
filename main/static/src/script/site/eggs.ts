@@ -6,6 +6,8 @@
 // - The flag on a photo of a bet (bet.py) opens the page of a player from there.
 // - Three quick taps on the photo of a member's profile open the page made for
 //   them, if they have shared it (control/secret_page.py).
+// - The thumb up on the page of one match opens the page of whoever has it up
+//   (control/champ.py).
 // - The white rabbit runs across the Agents page on Wednesday nights.
 // - The teapot of the 418 page (error.html) pours when it's tapped.
 import {all, on} from '../common/dom';
@@ -28,7 +30,9 @@ const BOARD = ['--oc-green-7', '--oc-lime-2', '--oc-gray-8'];
 const CHIPS = ['--oc-red-7', '--oc-teal-8', '--oc-gray-9', '--oc-yellow-5'];
 // Tea leaves.
 const TEA = ['--oc-orange-8', '--oc-yellow-8', '--oc-lime-8'];
-const GOLD = ['--oc-yellow-4', '--oc-yellow-5', '--oc-yellow-7'];
+export const GOLD = ['--oc-yellow-4', '--oc-yellow-5', '--oc-yellow-7'];
+// A mountain with the sun on it.
+const PEAKS = ['--oc-indigo-4', '--oc-teal-6', '--oc-yellow-4'];
 // The confetti of a finish line.
 const FINISH = ['--oc-orange-5', '--oc-red-7', '--oc-yellow-4'];
 
@@ -73,7 +77,7 @@ type Bit = {
   colour: string;
 };
 
-const storm = (names: string[], from: 'side' | 'above'): void => {
+export const storm = (names: string[], from: 'side' | 'above'): void => {
   if (still()) return;
   const canvas = document.createElement('canvas');
   canvas.className = 'egg-storm';
@@ -364,8 +368,19 @@ const tapLogo = (event: MouseEvent): void => {
 };
 
 ///////////////////////////////////////////////////////////////////////////////
-// The photo of a member
+// The photo of a member, and a thumb up
 ///////////////////////////////////////////////////////////////////////////////
+// Where they lead is a secret: the server says it, to whoever may go there.
+const askWay = (element: HTMLElement, path = '', dust: string[]): void => {
+  window
+    .fetch(path, {method: 'POST', credentials: 'same-origin'})
+    .then((response) => response.json())
+    .then((page: {url?: string}) => {
+      if (page.url && element.isConnected) open(page.url, dust)();
+    })
+    .catch(() => {});
+};
+
 const PHOTO_TAPS = 3;
 const initPhoto = (): void => {
   const photo = document.querySelector<HTMLElement>('[data-photo]');
@@ -377,16 +392,7 @@ const initPhoto = (): void => {
     last = event.timeStamp;
     if (count < PHOTO_TAPS) return;
     count = 0;
-    window
-      .fetch(photo.dataset.photo || '', {
-        method: 'POST',
-        credentials: 'same-origin',
-      })
-      .then((response) => response.json())
-      .then((page: {url?: string}) => {
-        if (page.url && photo.isConnected) open(page.url, FINISH)();
-      })
-      .catch(() => {});
+    askWay(photo, photo.dataset.photo, FINISH);
   });
 };
 
@@ -509,6 +515,9 @@ export const initEggsPage = (): void => {
   }
   for (const face of all('[data-sub3]')) {
     onTap(face, word('sub3', open('/42195/', FINISH)));
+  }
+  for (const thumb of all('[data-thumb]')) {
+    onTap(thumb, () => askWay(thumb, thumb.dataset.thumb, PEAKS));
   }
   initPhoto();
   initRabbit();

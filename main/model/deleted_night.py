@@ -10,3 +10,6 @@ class DeletedNight(model.Base):
 
   night = ndb.LocalStructuredProperty(model.PokerNight, keep_keys=True)
   user_key = ndb.KeyProperty(kind=model.User)  # who deleted it; None: the site, as nobody played
+  # The people on the list of a special night heard that it is off
+  # (poker_notify.send_off()).
+  told = ndb.BooleanProperty(default=False)

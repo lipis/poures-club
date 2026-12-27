@@ -33,6 +33,7 @@ import task
 
 from main import app
 from . import club_home
+from .letter import sealed_for
 from .poker import admin_name
 from .poker import day_time
 from .tour import RIVAL_PAGES
@@ -48,14 +49,18 @@ def activity_rows(user_dbs):
     return kind.query().order(-order).fetch(activity.SIZE)
 
   # Tournaments and poker nights by last change: a new, drawn or finished one
-  # was just saved. Twice as many, as the demos among them don't show.
+  # was just saved. Twice as many, as the demos among them don't show, and
+  # neither do the invitation only nights of others.
+  me = auth.current_user_db()
+  night_dbs = model.PokerNight.query().order(-model.PokerNight.modified).fetch(activity.SIZE * 2)
+  deleted_dbs = latest(model.DeletedNight, model.DeletedNight.created)
   rows = activity.events(
     matches=latest(model.Match, model.Match.created),
     users=user_dbs,
     bets=latest(model.Bet, model.Bet.modified),
     slams=model.Slam.query().order(-model.Slam.modified).fetch(activity.SIZE * 2),
-    nights=model.PokerNight.query().order(-model.PokerNight.modified).fetch(activity.SIZE * 2),
-    deleted_nights=latest(model.DeletedNight, model.DeletedNight.created),
+    nights=[db for db in night_dbs if poker_store.admins_see(me, db)],
+    deleted_nights=[db for db in deleted_dbs if poker_store.admins_see(me, db.night)],
     meetings=latest(model.Meeting, model.Meeting.created),
   )
   keys = set()
@@ -107,7 +112,8 @@ def coming_up(night_dbs, now):
 
 def room(user_dbs, matches, now):
   """The numbers on top of the Admin home and the list of the clubs."""
-  night_dbs = poker_store.recent()
+  me = auth.current_user_db()
+  night_dbs = [db for db in poker_store.recent() if poker_store.knows(me, db)]
   played = [db.starts_at for db in night_dbs if db.status == 'closed']
   met = [db.starts_at for db in model.Meeting.query() if db.starts_at <= now]
   match_days = [datetime.combine(m.date, time.min) for m in matches]
@@ -185,6 +191,7 @@ def admin():
     wants_dbs=wants_dbs,
     birthday_dbs=birthday_dbs,
     admins_note=admins.note(user_dbs),
+    seal=sealed_for(auth.current_user_db()),
     push_key=push.public_key(),
   )
 
@@ -260,6 +267,7 @@ def hidden_pages():
     ('The marathons', 'rafters_page', None, taps),
     ('The band', 'band_page', None, ''),
     ('Inside the bus', 'band_bus', None, 'the bus on the page of the band'),
+    ('The champion', 'champ_page', None, taps + ', and a thumb up on the page of one match'),
   ):
     if secrets.may_open(endpoint, auth.current_user_db()):
       pages.append((name, endpoint, {}, image, way))
@@ -486,12 +494,16 @@ def admin_cron_poker():
 def admin_cron_poker_forgotten():
   """Every hour: the poker nights nobody closed. First their host and the
   admins hear about it (push.poker_quiet), hours later they close by themselves
-  (poker_store.close_forgotten)."""
+  (poker_store.close_forgotten). The news of a special night leaves by itself;
+  here it is only for a task that got lost (poker_notify.send_late). Its call
+  half an hour before the start is planned here (poker_notify.plan_hurries)."""
+  import poker_notify
   import push
 
   now = datetime.utcnow()
   closed, deleted = poker_store.close_forgotten(now)
-  told = push.poker_quiet(now)
+  told = push.poker_quiet(now) + poker_notify.send_late(now)
+  poker_notify.plan_hurries(now)
   line = 'cron.poker-forgotten closed=%d deleted=%d told=%d' % (closed, deleted, told)
   logging.info(line)
   return line

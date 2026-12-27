@@ -1,0 +1,7 @@
+## The admins' letter, still sealed (letter.py). Needs `seal`, its form.
+<form class="letter-envelope" method="POST" action="{{url_for('admin_letter_open')}}">
+  {{seal.csrf_token}}
+  <span class="letter-flap" aria-hidden="true"></span>
+  <button class="letter-seal" aria-label="Break the seal"><img src="/p/img/logo.svg" alt="" width="44" height="44"></button>
+  <p><b>For the eyes of the admins only</b> <small>Break the seal to read it</small></p>
+</form>

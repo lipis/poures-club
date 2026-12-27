@@ -54,7 +54,9 @@
                     <span class="poker-night-when">{{poker_name(night) or poker_when(night)}}
                       <small>{{poker_when(night) ~ ' · ' if poker_name(night)}}{{poker_place(night) ~ ' · ' if poker_place(night)}}{{('Buy-in %d €' % night.setup.buy_in) if night.tournament else 'Blinds ' ~ night.blinds.replace('/', ' / ') ~ ' €'}} · {{night.players|length}} {{_('μέσα')}}</small>
                     </span>
-                    # if night.status == 'live'
+                    # if night.rehearsal
+                      <span class="poker-status"><span class="bi bi-cone-striped"></span> Demo</span>
+                    # elif night.status == 'live'
                       <span class="poker-status poker-status-live"><span class="bi bi-broadcast"></span> {{_('Παίζεται τώρα')}}</span>
                     # endif
                   </a>

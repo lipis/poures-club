@@ -118,6 +118,21 @@
             </div>
             {{forms.field_errors(form.max_buy_in)}}
           </div>
+          ## A special night's seats: on its page nobody touches them.
+          # if form.seats
+            <div class="form-group">
+              <span class="control-label">{{_(form.seats.label.text)}}</span>
+              <div class="poker-set-control">
+                <div class="slam-seg">
+                  <label>
+                    <input type="checkbox" name="seats" value="y" {{'checked' if form.seats.data}} {{'disabled' if night_db.players|length < 2}}>
+                    <span><i class="bi bi-shuffle" aria-hidden="true"></i> {{_('Μοίρασε θέσεις') if not dealt else _('Ξαναμοίρασε θέσεις')}}</span>
+                  </label>
+                </div>
+                <p class="help-block">{{_('Κλήρωση για όσους είναι στο τραπέζι.') if night_db.players|length > 1 else _('Χρειάζονται τουλάχιστον δύο.')}}</p>
+              </div>
+            </div>
+          # endif
         # else
           {{pick(form.buy_in, buy_in_picks, ' €')}}
           ## Four stacks to tap. Each brings its add-on, which nobody sets

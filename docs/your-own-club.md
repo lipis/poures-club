@@ -99,7 +99,9 @@ Turn on the daily backups too:
 3. Pick a second admin and let them into the Google project too:
    [Two admins, always](admin.md#two-admins-always).
 4. Add your friends, put them in Tennis and log the first match.
-5. Write your own house rules before the first argument, not after.
+5. Write what only the admins should know in Admin > The admins' letter, not in
+   the repository. The next admin finds it sealed.
+6. Write your own house rules before the first argument, not after.
 
 ## 5. Look after your friends' data
 

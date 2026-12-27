@@ -9,7 +9,7 @@ class RunLog(model.Base):
 
   Those with an id that starts with 'road' are of the page of road.py, in parts
   (control/road.py), and with 'duo' of that of duo.py. 'rafters' has everything of
-  that of rafters.py, and 'band' the words of that of band.py."""
+  that of rafters.py, 'band' the words of that of band.py and 'champ' those of champ.py."""
 
   _use_memcache = False
   data = ndb.JsonProperty(compressed=True, required=True)

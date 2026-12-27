@@ -8,6 +8,9 @@
       # if player_db.rank < config.MAX_PLAYERS
         <span class="mp-rank">#{{player_db.rank}}</span>
       # endif
+      # if has_thumb_up(match_db, player_db)
+        <span class="mp-thumb" data-thumb="{{url_for('champ_thumb', match_id=match_db.key.id())}}" aria-hidden="true">👍</span>
+      # endif
     </span>
     <span class="mp-who">
       <span class="mp-nick">
