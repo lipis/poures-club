@@ -2822,4 +2822,9 @@ ES = {
   'Άλλα': 'Otros',
   'Από τις {date} ως σήμερα': 'Desde el {date} hasta hoy',
   'Το αρχείο με τα τρεξίματα': 'El archivo con las carreras',
+  'Κάνε σήμα': 'Hazle una seña',
+  'Άνοιξε την πόρτα': 'Abre la puerta',
+  'Παίξε μια συγχορδία': 'Toca un acorde',
+  'Το αρχείο της σελίδας': 'El archivo de la página',
+  'Κατέβα από το λεωφορείο': 'Bajarse del autobús',
 }
