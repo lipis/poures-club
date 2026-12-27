@@ -9,7 +9,8 @@ class RunLog(model.Base):
 
   Those with an id that starts with 'road' are of the page /1/, in parts
   (control/road.py), and with 'duo' of the page /2/ (control/duo.py). 'rafters'
-  has everything of the page /3/ (control/rafters.py)."""
+  has everything of the page /3/ (control/rafters.py) and 'band' the words of the
+  page /4/ (control/band.py)."""
 
   _use_memcache = False
   data = ndb.JsonProperty(compressed=True, required=True)

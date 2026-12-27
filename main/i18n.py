@@ -3160,6 +3160,11 @@ EN = {
   'Χωρίς email, δεν μπαίνει': "No email, can't come in",
   'Βγάλε από την οικογένεια': 'Take out of the family',
   'Αποθηκεύτηκε: {name}.': 'Saved: {name}.',
+  'Κάνε σήμα': 'Flag it down',
+  'Άνοιξε την πόρτα': 'Open the door',
+  'Παίξε μια συγχορδία': 'Play a chord',
+  'Το αρχείο της σελίδας': 'The file of the page',
+  'Κατέβα από το λεωφορείο': 'Get off the bus',
 }
 
 # The words of every language but Greek, by the Greek text.

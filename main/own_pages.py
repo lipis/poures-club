@@ -13,7 +13,7 @@ import rafters
 import road
 
 PAGES = {  # username: the endpoints of their pages
-  my_runs.OWNER: ['my_runs_page'],
+  my_runs.OWNER: ['my_runs_page', 'band_bus'],
   road.RIDER: ['road_page'],
   duo.RIDER: ['duo_page'],
   rafters.RIDER: ['rafters_page'],

@@ -2898,4 +2898,9 @@ ES = {
   'Τούμπα': 'Toumba',
   'Πυλαία': 'Pylaia',
   'Καλαμαριά': 'Kalamaria',
+  'Κάνε σήμα': 'Hazle una seña',
+  'Άνοιξε την πόρτα': 'Abre la puerta',
+  'Παίξε μια συγχορδία': 'Toca un acorde',
+  'Το αρχείο της σελίδας': 'El archivo de la página',
+  'Κατέβα από το λεωφορείο': 'Bajarse del autobús',
 }
