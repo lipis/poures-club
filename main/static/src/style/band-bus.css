@@ -379,8 +379,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .band-view svg,
-  .band-seat .band-fan,
+  .band-view :is(.is-city, .is-land),
+  .band-seat > .band-fan,
   .band-print,
   .band-prints .band-print,
   .band-close .band-print {

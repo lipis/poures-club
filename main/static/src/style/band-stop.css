@@ -387,7 +387,7 @@
     line-height: 1.15;
     text-align: center;
     transform: rotate(-1.5deg);
-    @media (--tablet-up) {
+    @media (--laptop-up) {
       max-width: 100%;
     }
   }
