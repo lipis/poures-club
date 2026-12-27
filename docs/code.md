@@ -39,6 +39,15 @@ Every feature starts with a comment on top of its file that says how it works
 and why. Read that first: `rating.py`, `slams.py`, `slam_race.py`, `bets.py`,
 `poker.py`, `poker_tour.py`, `clubs.py`, `invites.py`, `push.py`.
 
+## The data model
+
+[Open the drawing in Excalidraw](https://excalidraw.com/#url=https://raw.githubusercontent.com/lipis/poures-club/main/docs/data-model.excalidraw):
+the main models of `main/model/`, their fields and how they connect. Shift+1 shows
+all of it.
+
+The source is [data-model.excalidraw](data-model.excalidraw). When a change makes
+the drawing wrong, open it from the link, fix it and save it over that file.
+
 ## Send a change
 
 Not a member of the crew? Fork it and send a pull request from there. For anything
