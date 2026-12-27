@@ -27,7 +27,7 @@ import util
 
 from main import app
 
-MOST_PHOTOS = 60  # of one summit
+MOST_PHOTOS = 60  # of one summit, or of each time it was held
 SIZES = ('full', 'thumb')
 
 
@@ -155,13 +155,15 @@ def summit_view(ref):
   users = users_of([summit_db] + other_dbs)
   row = show(summit_db, users)
   photo_dbs = photos_of(summit_db)
+  story = summits.story(summit_db, photo_dbs, datetime.now().date(), row['days'])
   return flask.render_template(
     'summit.html',
     html_class='summit-apart' if summit_db.apart else 'summits-page',
     title=row['name'],
     row=row,
     photos=photo_dbs,
-    story=summits.story(summit_db, photo_dbs, datetime.now().date()),
+    story=story,
+    photos_in={one['held']['day']: len(one['photos']) for one in story if one.get('held')},
     many_years=summits.goes_on(summit_db),
     # On a phone, and where there is more room.
     rows_of=[summits.in_a_row(len(row['people']), most) for most in (3, 5)],
@@ -173,7 +175,7 @@ def summit_view(ref):
     was_there=me.key in summit_db.user_keys,
     absent=absent_from(summit_db, me) if me.admin else [],
     form=SummitTapForm(),
-    most_photos=MOST_PHOTOS,
+    has_room=room_for(summit_db, False) > 0,
   )
 
 
@@ -481,7 +483,8 @@ def wants_cover():
 
 def room_for(summit_db, cover):
   """How many more photos fit. A new cover always does."""
-  return 1 if cover else MOST_PHOTOS - len(photos_of(summit_db))
+  most = MOST_PHOTOS * max(1, len(summit_db.days))
+  return 1 if cover else most - len(photos_of(summit_db))
 
 
 def set_cover(summit_db, photo_id):
