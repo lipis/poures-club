@@ -501,6 +501,10 @@
   container-type: inline-size;
   > .family-clock {
     font-size: clamp(15px, min(6.2cqw, 4.4dvh), 34px);
+    /* Three digits with a T− in front of them. */
+    [data-look='rocket'] & {
+      font-size: clamp(15px, min(5.8cqw, 4.4dvh), 32px);
+    }
   }
   .clock-mark {
     font-size: clamp(20px, 6cqw, 30px);
@@ -511,7 +515,7 @@
   .family-road {
     --figure: clamp(60px, min(22cqw, 20dvh), 128px);
     height: calc(var(--figure) + 26px);
-    margin-bottom: 18px;
+    margin-bottom: clamp(18px, 4dvh, 34px);
   }
 }
 
