@@ -668,6 +668,7 @@ def start_check(night_db, rows):
   return {
     'time': local.strftime('%H:%M'),
     'day': '%s %d' % (i18n.format_date(local.date(), 'weekday'), local.year),
+    'late': poker_store.small_hours(local)[0],
     'place': poker_store.place_name(night_db),
     'coming': [player_view(player, user_dbs)['name'] for player in night_db.players],
     'silent': [row['name'] for row in rows if row['state'] == 'asked'],
@@ -868,6 +869,7 @@ def invitation_context(night_db, user_db, state, error=None):
     'name': poker_store.name_text(night_db) or _('Βραδιά πόκερ'),
     'day': '%s %d' % (i18n.format_date(local.date(), 'weekday'), local.year),
     'time': local.strftime('%H:%M'),
+    'late': poker_store.small_hours(local),
     'place': poker_store.place_name(night_db),
     'place_text': poker_store.place_text(night_db),
     'max_now': max_now,

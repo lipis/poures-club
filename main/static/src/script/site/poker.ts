@@ -488,18 +488,25 @@ export const initPokerForm = (): void => {
   const showDay = (): void => {
     const picked = days.find((pick) => pick.checked);
     if (!day || !when) return;
-    // The box has Greek time in it, shown as it is.
-    day.textContent =
-      picked?.dataset.text ||
-      (when.value &&
-        new Date(when.value).toLocaleString(document.documentElement.lang, {
+    // The box has Greek time in it, shown as it is. The small hours say so, as
+    // the server does (poker_store.clock_text()).
+    const typed =
+      when.value &&
+      new Date(when.value)
+        .toLocaleString(document.documentElement.lang, {
           weekday: 'long',
           day: 'numeric',
           month: 'long',
           hour: '2-digit',
           minute: '2-digit',
           hour12: false,
-        }));
+        })
+        .replace(/0[0-5][:.]\d\d$/, (time) =>
+          (day.dataset.late || '{time}')
+            .replace('{time}', time)
+            .replaceAll(' ', '\u00a0'),
+        );
+    day.textContent = picked?.dataset.text || typed;
   };
   for (const pick of days) {
     pick.addEventListener('change', () => {
