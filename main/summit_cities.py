@@ -201,7 +201,10 @@ def been(city, summits):
   )
 
 
-def leaders(counts):
-  """The keys with the most votes; none before the first vote."""
+def leaders(counts, vetoes=(), wanted=()):
+  """The keys with the most votes; none before the first vote. Whatever has a veto is
+  never ahead, and a tie goes to what the guest star wants."""
+  counts = {key: count for key, count in counts.items() if count and key not in vetoes}
   most = max(counts.values(), default=0)
-  return [key for key, count in counts.items() if most and count == most]
+  first = [key for key, count in counts.items() if count == most]
+  return [key for key in first if key in wanted] or first

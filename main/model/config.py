@@ -16,6 +16,8 @@ class Config(model.Base, model.ConfigAuth):
   tennis_from_player_done = ndb.BooleanProperty(default=False)
   # The last rewrite of the saved phones as +306941234567 (migrate.PHONES)
   phones_edition = ndb.IntegerProperty(default=0)
+  # One-time search for the member of a page that had its file already (migrate.py)
+  band_given = ndb.BooleanProperty(default=False, indexed=False)
   # Last time the ranking was recalculated (daily cron or Admin > Run now)
   rank_calculated = ndb.DateTimeProperty(verbose_name='Ranking calculated')
   # Phone notifications (push.py): the club's own VAPID key pair, made on the

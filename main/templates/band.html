@@ -9,11 +9,6 @@
   <meta name="robots" content="noindex, nofollow">
 # endblock
 
-# macro picture(name, alt, when='loading="lazy"')
-  # set one = data.pictures[name]
-  <img src="{{url_for('band_picture', name=name, version=one.version)}}" alt="{{alt}}" width="{{one.width}}" height="{{one.height}}" {{when|safe}}>
-# endmacro
-
 ## A door with a number, and whoever is behind it.
 # macro door(number, kind='')
   <button type="button" class="band-frame {{kind}}" data-band-door aria-expanded="false" aria-label="{{_('Άνοιξε την πόρτα')}}">
@@ -33,15 +28,14 @@
     <div class="col-xs-12">
     # if data
       <header class="band-hero">
-        <div class="band-photo">
-          {{picture('hero', data.name, '')}}
-          # for light in data.lights
-            <div class="band-light is-{{light}}">{{picture(light, '', 'fetchpriority="low"')}}</div>
-          # endfor
-        </div>
+        {{art.photo(data, data.name)}}
         <div class="band-hero-text">
           <div class="history-kicker">{{words.kicker}}</div>
-          <h1>{{data.name}}</h1>
+          # if username
+            <h1><a href="{{url_for('player_profile', username=username)}}">{{data.name}}</a></h1>
+          # else
+            <h1>{{data.name}}</h1>
+          # endif
           <h2>{{data.band}}</h2>
           <p>{{words.line}}</p>
           <blockquote class="band-love"><span class="bi bi-heart-fill" aria-hidden="true"></span> <p>{{words.love}}</p><cite>{{words.fan}}</cite></blockquote>
@@ -82,7 +76,7 @@
         <div class="band-shelf">
           # for record in data.records
             <article class="{{'is-single' if record.songs|length == 1}}" data-band-record>
-              <div class="band-cover" data-band-screen>{{picture('cover%d' % loop.index0, record.title)}}</div>
+              <div class="band-cover" data-band-screen>{{art.picture(data, 'cover%d' % loop.index0, record.title)}}</div>
               <h3><a href="{{record.url}}" target="_blank" rel="noopener">{{record.title}}</a> <small>{{record.year}}</small></h3>
               <ol>
                 # for song in record.songs
@@ -104,7 +98,7 @@
       </section>
 
       <figure class="band-quote">
-        {{picture('live', data.band)}}
+        {{art.picture(data, 'live', data.band)}}
         <figcaption><q lang="en">{{data.quote.text}}</q> <a href="{{data.quote.url}}" target="_blank" rel="noopener">{{data.quote.who}}</a></figcaption>
       </figure>
 
@@ -183,7 +177,7 @@
         </section>
         <section class="band-people">
           <h2>{{words.people}}</h2>
-          {{picture('people', data.band)}}
+          {{art.picture(data, 'people', data.band)}}
           <ul>
             # for one in data.people
               <li><b>{{one.name}}</b> <span>{{told(one.plays)}}</span></li>

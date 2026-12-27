@@ -289,7 +289,7 @@
           # elif state != 'on'
             {{_('Λείπει μόνο η φωτογραφία') ~ '.' if not shown.money and shown.shown.table.bill else _('Πρώτα το δείπνο, και μετά το επόμενο στοίχημα.')}}
           # elif shown.money
-            {{_('Τα λεφτά είναι στο τραπέζι. Τα κρίνει ο επόμενος αγώνας: {match}.', match=shown.shown.players|map(attribute='nickname')|join(' – '))}}
+            {{_('Τα λεφτά είναι στο τραπέζι. Τα κρίνει το στοίχημα {bet}.', bet=shown.shown.on.players|map(attribute='nickname')|join(' – '))}}
           # elif shown.shown.now.one_match
             {{_('Ο επόμενος αγώνας σας μπορεί να το κρίνει.')}}
           # else

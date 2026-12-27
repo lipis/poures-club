@@ -1,0 +1,22 @@
+## The page of band.py on the profile of whoever it is about, in place of the bar of the other
+## pages (player.html): a small stage, with the photo at the top of that page and its lights.
+# import 'macro/band.html' as art
+<a class="band-stage" href="{{address}}">
+  {{art.photo(stage.data, '')}}
+  <span class="band-stage-hearts" aria-hidden="true">
+    # for _ in range(5)
+      <span class="bi bi-heart-fill"></span>
+    # endfor
+  </span>
+  <span class="band-stage-text">
+    <span class="band-stage-love"><span class="bi bi-heart" aria-hidden="true"></span> {{_('Με αγάπη, από τους μεγαλύτερους fans')}}</span>
+    <b>{{stage.words.kicker}}</b>
+    <span class="band-stage-name">{{stage.data.band}} <span class="bi bi-chevron-right" aria-hidden="true"></span></span>
+    <span class="band-stage-state">
+      # if new
+        <span class="own-page-new">{{_('Νέα')}}</span>
+      # endif
+      {{who_sees}}
+    </span>
+  </span>
+</a>

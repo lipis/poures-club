@@ -112,8 +112,8 @@
         <a class="meeting-sign {{'meeting-sign-in' if coming.is_in and not coming.by}}" href="{{url_for('club_agents')}}#{{'shaman' if coming.by else 'meetings'}}" title="{{meeting_label}}" aria-label="{{meeting_label}}"><img src="/p/img/clubs/{{'agents' if coming.is_in else 'agents-rain'}}.svg" alt="">{% if coming.by %}<b>1</b>{% endif %}</a>
       # endif
       ## How long until the next Slam's draw, for the tennis players, and until
-      ## the end of the vote for the next summit and then its first hand, for the
-      ## founders. Phones have room for the sooner one, or for the vote of
+      ## the end of the vote for the next summit and then its first hand, for
+      ## whoever votes. Phones have room for the sooner one, or for the vote of
       ## whoever hasn't voted.
       # set draw = next_draw()
       # set vote_ends = last_vote()

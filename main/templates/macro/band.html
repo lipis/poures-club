@@ -1,5 +1,20 @@
-## The drawings of the hidden page of band.py (band.html, band_bus.html), cut out of paper: every
-## one is only shapes, band-stop.css has their colours and shadows.
+## The pictures of the hidden page of band.py, and its drawings (band.html, band_bus.html), cut out
+## of paper: every one is only shapes, band-stop.css has their colours and shadows.
+
+# macro picture(data, name, alt, when='loading="lazy"')
+  # set one = data.pictures[name]
+  <img src="{{url_for('band_picture', name=name, version=one.version)}}" alt="{{alt}}" width="{{one.width}}" height="{{one.height}}" {{when|safe}}>
+# endmacro
+
+## The photo at the top of the page and, over it, the same one in its other lights.
+# macro photo(data, alt)
+  <div class="band-photo">
+    {{picture(data, 'hero', alt, '')}}
+    # for light in data.lights
+      <div class="band-light is-{{light}}">{{picture(data, light, '', 'fetchpriority="low"')}}</div>
+    # endfor
+  </div>
+# endmacro
 
 # macro cloud(cls)
   <svg class="band-cloud {{cls}}" viewBox="0 0 156 84"><path d="M22 80q-19-1-18-19 2-16 20-15 1-21 24-22 8-20 31-18 21 2 26 20 13-7 24 2 9 8 6 17 17 1 17 17-1 17-19 18z"/></svg>
