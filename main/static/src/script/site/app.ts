@@ -8,6 +8,7 @@ import {initAuth} from './auth';
 import {initBand} from './band';
 import {initBets, initPolaroid} from './bets';
 import {initBig3} from './big3';
+import {initChamp} from './champ';
 import {initDuo} from './duo';
 import {initGooglePhotos} from './google-photos';
 import {initHand} from './hand';
@@ -111,6 +112,7 @@ export const initPage = (): void => {
   initDuo();
   initRafters();
   initBand();
+  initChamp();
   initRoad();
   initRuleChanges();
   initSlam();

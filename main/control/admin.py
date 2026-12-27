@@ -260,6 +260,7 @@ def hidden_pages():
     ('The marathons', 'rafters_page', None, taps),
     ('The band', 'band_page', None, ''),
     ('Inside the bus', 'band_bus', None, 'the bus on the page of the band'),
+    ('The champion', 'champ_page', None, taps + ', and a thumb up on the page of one match'),
   ):
     if secrets.may_open(endpoint, auth.current_user_db()):
       pages.append((name, endpoint, {}, image, way))
