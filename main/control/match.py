@@ -15,6 +15,7 @@ import model
 import util
 
 from main import app
+from .rally import rally_of
 
 
 ###############################################################################
@@ -66,6 +67,8 @@ def match_view(match_id):
 
   parts = story_parts(match_db, player1_db, player2_db, wins1, wins2, len(meetings))
   version = story_version(parts, player1_db, player2_db)
+  me_db = auth.current_user_db() if auth.is_logged_in() else None
+  mine = me_db and me_db.key in (player1_db.key, player2_db.key)
   return flask.render_template(
     'match/match_view.html',
     html_class='match-page',
@@ -82,8 +85,8 @@ def match_view(match_id):
     ),
     og_image_alt=title,
     match_db=match_db,
-    has_bagel=eggs.is_on(auth.current_user_db() if auth.is_logged_in() else None)
-    and eggs.bagel(match_db),
+    has_bagel=eggs.is_on(me_db) and eggs.bagel(match_db),
+    rally=rally_of(me_db) if mine else None,
     player1_db=player1_db,
     player2_db=player2_db,
     logger_db=logger_db

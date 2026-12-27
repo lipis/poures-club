@@ -1,4 +1,5 @@
 # import 'macro/slam.html' as sl with context
+# from 'macro/rally.html' import rally_mark with context
     <div class="match-list">
       # set ns = namespace(last_date=null)
       # for match_db in match_dbs
@@ -35,6 +36,7 @@
         {{sl.label(match_db, 'match-slam')}}
         <div class="match-card court-art {{match_db.surface}}{{' editable' if editable}}">
           <span class="surface-corner {{match_db.surface}}">{{surface_name(match_db.surface)}}</span>
+          {{rally_mark(rally.on_card(match_db)) if rally}}
           <a class="side side-left {{match_db.player1_result}}"{{player_href(player1_db)}}>
             {% call founder_avatar(player1_db) %}<img class="avatar" src="{{player1_db.avatar_url_size(80)}}" alt="">{% endcall %}
             <span class="who">

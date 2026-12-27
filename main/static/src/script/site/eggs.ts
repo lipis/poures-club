@@ -66,7 +66,7 @@ export const found = (egg: string): void => {
 const eggsOn = (): boolean =>
   document.querySelector('.topbar[data-eggs]') !== null;
 
-const still = (): boolean =>
+export const still = (): boolean =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -502,7 +502,7 @@ const initTeapot = (): void => {
 };
 
 // One that sits in a row that is a link.
-const onTap = (egg: HTMLElement, run: () => void): void =>
+export const onTap = (egg: HTMLElement, run: () => void): void =>
   egg.addEventListener('click', (event) => {
     event.preventDefault();
     event.stopPropagation();
