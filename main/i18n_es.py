@@ -948,7 +948,7 @@ ES = {
   'Τώρα αποφασίζει {the} {title}: {name}.': 'Ahora decide el {title}: {name}.',
   'Η πόρτα έμεινε κλειστή αυτή τη φορά': 'Esta vez la puerta sigue cerrada',
   'Μπορείς να ξαναζητήσεις στις {date}.': 'Puedes volver a pedirlo el {date}.',
-  'Στην πόρτα': 'En la puerta',
+  'Ποιος είναι στην πόρτα;': '¿Quién está en la puerta?',
   'Περιμένεις': 'Esperando',
   'Ζήτα το': 'Pídelo',
   'ξανά στις {date}': 'otra vez el {date}',

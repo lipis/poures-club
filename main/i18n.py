@@ -1195,7 +1195,7 @@ EN = {
   'Τώρα αποφασίζει {the} {title}: {name}.': 'Now the {title} decides: {name}.',
   'Η πόρτα έμεινε κλειστή αυτή τη φορά': 'The door stayed shut this time',
   'Μπορείς να ξαναζητήσεις στις {date}.': 'You can ask again on {date}.',
-  'Στην πόρτα': 'At the door',
+  'Ποιος είναι στην πόρτα;': 'Who’s at the door?',
   'Περιμένεις': 'Waiting',
   'Ζήτα το': 'Ask',
   'ξανά στις {date}': 'again on {date}',

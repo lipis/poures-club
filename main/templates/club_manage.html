@@ -69,7 +69,7 @@
       ## Whoever asks to get in (invites.py). A no is theirs to take back for ten minutes.
       # if door
         <section class="cm-card cm-door" id="requests">
-          <h2>{{_('Στην πόρτα')}} <span class="cm-count">{{door|rejectattr('refused')|list|length}}</span></h2>
+          <h2>{{_('Ποιος είναι στην πόρτα;')}} <span class="cm-count">{{door|rejectattr('refused')|list|length}}</span></h2>
           <ul>
             # for row in door
               # set db = row.user

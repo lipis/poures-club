@@ -948,7 +948,7 @@ DA = {
   'Τώρα αποφασίζει {the} {title}: {name}.': 'Nu er det klubbens {title}, {name}, der bestemmer.',
   'Η πόρτα έμεινε κλειστή αυτή τη φορά': 'Døren forblev lukket denne gang',
   'Μπορείς να ξαναζητήσεις στις {date}.': 'Du kan spørge igen den {date}.',
-  'Στην πόρτα': 'Ved døren',
+  'Ποιος είναι στην πόρτα;': 'Hvem står ved døren?',
   'Περιμένεις': 'Venter',
   'Ζήτα το': 'Spørg',
   'ξανά στις {date}': 'igen den {date}',
