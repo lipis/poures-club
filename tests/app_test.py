@@ -3355,8 +3355,11 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(control.secret_page.key_of('welcome'))
 
   def test_sharing_a_secret_page(self):
+    from unittest import mock
+
     import my_runs
     import road
+    import secret_pages
 
     maker = self.make_user(my_runs.OWNER, admin=True)
     rider = self.make_user(road.RIDER)
@@ -3383,7 +3386,8 @@ class AppTest(unittest.TestCase):
         self.assertEqual(status(user_db, url), 404, url)
       self.assertEqual(status(user_db, page.rstrip('/')), 308)
       self.assertTrue(self.client.get(page.rstrip('/')).location.endswith(page))
-    self.assertEqual(status(rider, page.upper()), 200)
+    for other in (page.upper(), page + '/', '/' + page):
+      self.assertIn(status(rider, other), (200, 308), other)
 
     # Only whoever it is about opens it, and closes it again.
     for user_db in (self.alice, self.admin, maker):
@@ -3394,11 +3398,16 @@ class AppTest(unittest.TestCase):
     html = self.client.get(page).get_data(as_text=True)
     self.assertIn('data-secret-page', html)
     self.assertNotIn('data-secret-share', html)
+    # An admin's Share of any page would send a link that leads nowhere.
+    self.assertNotIn('data-share-page', html)
+    self.assertIn('data-share-page', self.client.get('/').get_data(as_text=True))
     self.login(rider)
     html = self.client.get(page).get_data(as_text=True)
     self.assertIn('data-secret-share', html)
     self.assertNotIn('data-secret-close', html)
     self.assertNotIn('story-box', html)  # its story has the address on it
+    with mock.patch.dict(self.app.config, WTF_CSRF_ENABLED=True):
+      self.assertEqual(self.client.post(save, data={'open': '1'}).status_code, 400)
     self.assertEqual(self.client.post(save, data={'open': '1'}).status_code, 204)
     html = self.client.get(page).get_data(as_text=True)
     self.assertIn('data-secret-close', html)
@@ -3413,14 +3422,13 @@ class AppTest(unittest.TestCase):
     # What a chat finds has the address of the page, never the one in the code.
     self.assertNotIn('/@', self.client.get(page).get_data(as_text=True))
     self.assertIn('og:url" content="http://localhost%s"' % page, self.client.get(page).text)
+    self.login(maker)
+    self.assertIn('data-share-page', self.client.get(page).get_data(as_text=True))
     self.login(rider)
     self.assertEqual(self.client.post(save, data={'open': '0'}).status_code, 204)
     self.assertEqual(status(None), 404)
 
     # Without an account whoever made it shares it.
-    import secret_pages
-    from unittest import mock
-
     with mock.patch.dict(secret_pages.PAGES, {'road': None}):
       self.assertTrue(secret_pages.may_share('road', maker))
       self.assertFalse(secret_pages.may_share('road', rider))

@@ -132,9 +132,11 @@
     # set address = url_for(page)
     <a class="own-page" href="{{address}}">
       <span class="bi bi-stars" aria-hidden="true"></span>
-      <b>{{_('Η δική σου σελίδα') if current_user.id == user_db.key.id() else _('Προσωπική σελίδα')}}</b>
-      <span class="own-page-address">{{address}}</span>
-      <small><span class="bi bi-lock" aria-hidden="true"></span> {{_('Οι άλλοι δεν τη βλέπουν εδώ.')}}</small>
+      <span class="own-page-text">
+        <b>{{_('Η δική σου σελίδα') if current_user.id == user_db.key.id() else _('Προσωπική σελίδα')}}</b>
+        <span class="own-page-address">{{address}}</span>
+        <small><span class="bi bi-lock" aria-hidden="true"></span> {{_('Οι άλλοι δεν τη βλέπουν εδώ.')}}</small>
+      </span>
       <span class="bi bi-chevron-right" aria-hidden="true"></span>
     </a>
   # endfor

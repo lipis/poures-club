@@ -68,8 +68,10 @@ export const initSecretPages = (): void => {
       const wasOpen = 'open' in form.dataset;
       const opening = wasOpen ? Promise.resolve(true) : save(form, true);
       const sent = await send(button);
-      await opening;
+      const opened = await opening;
+      // Changed their mind, or the signal was lost for a moment.
       if (!wasOpen && !sent) await save(form, false);
+      else if (!opened) await save(form, true);
       await again();
     });
   });

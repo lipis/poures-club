@@ -42,7 +42,7 @@ def page_at(path):
   if slash and '-' in first:
     for key, words in words_with(config.SECRET_KEY).items():
       if words == first.lower():
-        return key, rest
+        return key, rest.lstrip('/')
   return None, ''
 
 
@@ -86,10 +86,6 @@ def is_open(key):
   return bool(page_db and page_db.open)
 
 
-def is_open_page(endpoint):
-  return is_open(key_of(endpoint))
-
-
 def may_open(endpoint, user_db):
   """Whether user_db gets into a page: always, if it isn't one of the secret ones."""
   key = key_of(endpoint)
@@ -100,7 +96,8 @@ def may_open(endpoint, user_db):
 def only_who_may():
   if flask.request.path.startswith(INNER):
     flask.abort(404)
-  if not may_open(flask.request.endpoint, viewer()):
+  # The rest of the site doesn't have to ask who is looking.
+  if key_of(flask.request.endpoint) and not may_open(flask.request.endpoint, viewer()):
     flask.abort(404)
 
 
@@ -111,6 +108,14 @@ def never_shared_copies(response):
     response.cache_control.public = None
     response.cache_control.private = True
   return response
+
+
+class TapForm(flask_wtf.FlaskForm):
+  """Only for the CSRF token. It outlasts a page left open for days: Share sends the
+  link either way, so the page has to open too."""
+
+  class Meta:
+    csrf_time_limit = 7 * 24 * 60 * 60  # seconds
 
 
 def bar():
@@ -124,12 +129,18 @@ def bar():
     'key': key,
     'open': is_open(key),
     'mine': secret_pages.may_share(key, me),
-    'form': flask_wtf.FlaskForm(),
+    'form': TapForm(),
   }
 
 
+def is_closed_page():
+  """Whether this is a page whose address leads nowhere for the others."""
+  key = key_of(flask.request.endpoint)
+  return bool(key) and not is_open(key)
+
+
 app.jinja_env.globals['secret_bar'] = bar
-app.jinja_env.globals['secret_open'] = lambda: is_open_page(flask.request.endpoint)
+app.jinja_env.globals['secret_closed'] = is_closed_page
 
 
 @app.route('/profile/page/<any(%s):key>/' % ', '.join(secret_pages.PAGES), methods=['POST'])
@@ -138,7 +149,7 @@ def secret_page_save(key):
   """Opens the page or closes it. Only whoever it is about, see may_share()."""
   if not secret_pages.may_share(key, auth.current_user_db()):
     flask.abort(404)
-  if not flask_wtf.FlaskForm().validate_on_submit():
+  if not TapForm().validate_on_submit():
     flask.abort(400)
   model.SecretPage(id=key, open=flask.request.form.get('open') == '1').put()
   return '', 204
