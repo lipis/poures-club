@@ -1,0 +1,41 @@
+## For the captain alone, and for the founders and the admins in the captain's
+## place: whoever took the red pill stands at the door, and this is the last word
+## on them (invites.py). A no is theirs to take back for ten minutes.
+
+## One answer. The page stays where it was tapped, but for a yes: its news is on top.
+# macro word(row, say, class, label)
+  <form method="POST" action="{{url_for('club_request', key='agents', user_id=row.user.key.id())}}"{% if say != 'yes' %} hx-swap="innerHTML show:none"{% endif %}>
+    {{club_tap_form().csrf_token}}
+    <button class="{{class}}" name="say" value="{{say}}" aria-label="{{label}}: {{row.user.nickname or row.user.name}}">{% if say == 'undo' %}<span class="bi bi-arrow-counterclockwise"></span> {% endif %}{{label}}</button>
+  </form>
+# endmacro
+
+<section class="story-card agents-terminal agents-requests" id="requests">
+  <div class="agents-prompt">root@club:~# ./open-door</div>
+  <h2>{{_('Ειδική προσφορά, μόνο για τον root')}}</h2>
+  {{founders.founder_note('agents')}}
+  <ul>
+    # for row in door.door
+      # set name = row.user.nickname or row.user.name
+      <li class="{{'is-refused' if row.refused}}">
+        <a class="agents-caller" href="{{url_for('player_profile', username=row.user.username)}}">
+          <img src="{{row.user.avatar_url_size(128)}}" alt="">
+          <span>
+            <b>{{name}}</b>
+            {{'Access denied' if row.refused else _('Πήρε το κόκκινο χάπι. Ανοίγεις;')}}
+            <small>{% if row.by %}{{_('Πρόσκληση από: {name}', name=row.by.nickname or row.by.name)}} · {% endif %}{{plural(row.days, '1 μέρα στο site', '{n} μέρες στο site').format(n=row.days|num)}}</small>
+          </span>
+        </a>
+        <div class="agents-word">
+          # if row.refused
+            <small>{{_('Θα το μάθει στις {time}', time=row.leaves.strftime('%H:%M'))}}</small>
+            {{word(row, 'undo', 'agents-tap', _('Αναίρεση'))}}
+          # else
+            {{word(row, 'no', 'agents-tap', _('Απόρριψη'))}}
+            {{word(row, 'yes', 'agents-join', _('Έγκριση'))}}
+          # endif
+        </div>
+      </li>
+    # endfor
+  </ul>
+</section>

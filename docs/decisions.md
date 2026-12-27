@@ -16,6 +16,8 @@ The short list. If you want to change something here, talk about it first.
 - **Photos come from Google Photos, or not at all.** Nobody uploads files. The
   one exception is a profile picture taken with the phone there and then.
 - **Undo instead of "are you sure?"** Only what is gone for good asks first.
+- **Ten minutes to change your mind.** Nobody hears that they are invited, or that
+  somebody said no, before that. What was sent by a slip was never sent.
 - **Strict about results and money, easy about the rest.** The pot, the places
   and the scores must be right. The clock and the seats are up to the table.
 - **A bet is always for the same thing:** a dinner for two, up to 100 €. Enough to

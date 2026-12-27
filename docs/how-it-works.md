@@ -11,7 +11,7 @@ Tennis always comes first; the rest are the undercard.
 | Poker | live nights on everybody's phone, an Elo ranking, records |
 | Chess | games between members on chess.com, refreshed every week |
 | Marathon, Cycling | rankings of the members' public Garmin records |
-| Agents | a page for the ones who play with AI |
+| Agents | a page for the ones who play with AI, by invitation only |
 | Warcraft III | where it all started, in 2002 |
 
 Some more are only a name so far: padel, beach volley, 3 on 3.
@@ -28,9 +28,12 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Founder | was there at the start | whatever a captain can, in every club |
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
 
-Sign-in is with Google only. Joining a club is one tap on its page. Tennis is
-the exception: its captain, a founder or an admin puts you on the ranking.
-Whoever leaves the ranking keeps their history, and their page says "Retired".
+Sign-in is with Google only. Joining a club is one tap on its page, except for two:
+
+- **Tennis** is the ranking. Its captain, a founder or an admin puts you on it.
+  Whoever leaves keeps their history, and their page says "Retired".
+- **Agents** calls you. A member invites you, you say yes or no, and after a yes
+  the captain has the last word. A no changes nothing.
 
 ## The tennis ranking
 
@@ -54,8 +57,9 @@ Any player can bet with any other, always for the same thing: a dinner for two
 in town, for close to 100 € and never more. Whoever loses pays.
 
 1. **The offer.** How many more sets each has to win against the other, and
-   where they eat: three kinds of food, three restaurants for each. The site
-   starts with numbers that are even for the two.
+   where they eat: four kinds of food, three restaurants for each. The site
+   starts with numbers that are even for the two. A meat dinner has a rule of its
+   own: whoever loses also cuts the first bite for the winner.
 2. **The answer.** Yes, another offer, or Κότα (chicken), which everybody sees
    for a week. An offer that nobody answers goes away after a week.
 3. **It's on** once the Tennis captain or an admin sets it. When one of the two

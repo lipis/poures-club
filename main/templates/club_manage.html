@@ -47,6 +47,8 @@
           <p>
             # if tennis
               {{_('Όποιος είναι στο Τένις είναι στη βαθμολογία. Βάλε ή βγάλε παίχτες: οι αγώνες και τα Elo τους μένουν.')}}
+            # elif invites_only
+              {{_('Μπαίνουν μόνο με πρόσκληση, και τον τελευταίο λόγο τον έχεις εσύ.')}} <a href="{{url_for('club_' ~ key)}}#invite">{{_('Στείλε πρόσκληση')}}</a>
             # else
               {{_('Πρόσθεσε ή βγάλε μέλη από το club.')}}
             # endif
@@ -107,6 +109,7 @@
         # endif
       </section>
 
+      # if not invites_only
       <section class="cm-card">
         <h2>{{_('Πρόσθεσε στη βαθμολογία') if tennis else _('Πρόσθεσε στο club')}} <span class="cm-count">{{outside|length}}</span></h2>
         # if outside
@@ -125,6 +128,7 @@
           <p class="cm-empty">{{_('Όλοι είναι ήδη μέσα.')}}</p>
         # endif
       </section>
+      # endif
 
       # if heirs
         <details class="cm-card cm-handover">

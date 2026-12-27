@@ -133,6 +133,21 @@ html {
     width: 100%;
     height: 100%;
   }
+  /* How many wait for the captain to open. */
+  b {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 18px;
+    padding: 0 4px;
+    border: 2px solid var(--oc-white);
+    border-radius: 7px;
+    background: var(--oc-violet-7);
+    color: var(--oc-white);
+    font-size: 11px;
+    line-height: 15px;
+    text-align: center;
+  }
   &.meeting-sign-in:after {
     content: '';
     position: absolute;

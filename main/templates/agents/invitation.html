@@ -1,0 +1,140 @@
+## An invitation to the Agents (control/invite.py, invites.py), as in the film. It
+## asks with the rules and two pills. A yes waits at a shut door until the captain
+## opens it, and a no is back in bed, where the site looks as it always does.
+## scene: asked, yes, in, no, refused, or who for a visitor.
+# extends 'base.html'
+# import 'agents/art.html' as art
+# import 'macro/utils.html' as utils
+
+## A line that types itself, after the ones before it. since: letters until then.
+# macro typed(line, since, class='')
+  <p class="agents-typed {{class}}" style="--letters: {{line|length}}; --since: {{since}}">{{caller() if caller else line}}</p>
+# endmacro
+
+## One way out of this page: a button of the form, or for a member who is only
+## looking a link to what comes next.
+# macro take(say, class, next)
+  # if preview
+    <a class="{{class}}" href="{{url_for('club_invitation', key=key, look=next)}}">{{caller()}}</a>
+  # else
+    <button class="{{class}}" name="say" value="{{say}}">{{caller()}}</button>
+  # endif
+# endmacro
+
+# macro face(user_db, class='')
+  <span class="agents-face {{class}}"><img src="{{user_db.avatar_url_size(320)}}" alt=""></span>
+# endmacro
+
+# block head
+  <meta name="robots" content="noindex">
+# endblock
+
+# block content
+  # set host = 'club'
+  # set user = reader|lower|replace(' ', '-')
+  # if scene not in ('no', 'refused')
+    <canvas class="agents-window" data-rain aria-hidden="true"></canvas>
+  # endif
+  # if preview
+    <p class="agents-look"><span class="bi bi-eye-fill"></span> <span>{{_('Έτσι τη βλέπουν όσοι καλείς. Οι απαντήσεις σου εδώ είναι για δοκιμή.')}}</span> <a href="{{url_for('club_agents')}}#invite">{{_('Πίσω στους Agents')}}</a></p>
+  # endif
+
+  <form class="agents-page agents-invite is-{{scene}}" method="POST" action="{{url_for('club_invitation', key=key)}}"{% if scene == 'yes' and not preview %} data-waits="{{url_for('club_invitation_state', key=key)}}"{% endif %}>
+    {{tap.csrf_token}}
+
+    # if scene == 'who'
+      <section class="agents-terminal agents-call">
+        {{typed(_('Ξύπνα…'), 0)}}
+        {{typed(_('Οι Agents σε έχουν…'), 8)}}
+        <h1 class="agents-typed" style="--letters: 14; --since: 28">{{_('Ποιος είσαι;')}}</h1>
+        <div class="agents-who-are-you">{{utils.signin_button('Google', 'google', signin_urls.google_signin_url if config.CONFIG_DB.has_google else signin_urls.gae_signin_url)}}</div>
+      </section>
+
+    # elif scene == 'asked'
+      # set lines = [_('Ξύπνα, {name}…', name=reader), _('Οι Agents σε έχουν…'), _('Ακολούθησε το λευκό κουνέλι.'), _('Τοκ, τοκ, {name}.', name=reader)]
+      <section class="agents-terminal agents-call">
+        # set letters = namespace(typed=0)
+        # for line in lines
+          # if loop.index == 3
+            {% call typed(line, letters.typed) %}<a href="#rules">{{line}}</a>{% endcall %}
+          # else
+            {{typed(line, letters.typed, 'is-last' if loop.last)}}
+          # endif
+          # set letters.typed = letters.typed + line|length + 6
+        # endfor
+        <a class="agents-rabbit" href="#rules" tabindex="-1" aria-hidden="true">
+          # include 'agents/rabbit.html'
+        </a>
+        <div class="agents-from">
+          # if by_db
+            {{face(by_db)}}
+          # endif
+          <h1>
+            # if by_db
+              <small>{{_('Σε καλεί')}}</small>
+              <b>{{by_db.nickname or by_db.name}}</b>
+            # endif
+            <small>{{_('στους Agents, την Dead Pixel Society')}}</small>
+          </h1>
+        </div>
+      </section>
+
+      <section class="agents-terminal agents-rules" id="rules">
+        # include 'agents/rulebook.html'
+      </section>
+
+      <section class="agents-terminal agents-choice" aria-label="{{_('Κόκκινο ή μπλε;')}}">
+        <p class="agents-says">{{_('Αυτή είναι η τελευταία σου ευκαιρία. Μετά δεν υπάρχει επιστροφή.')}} <small>{{_('Καλά, για δέκα λεπτά υπάρχει.')}}</small></p>
+        {{art.offer()}}
+        {% call take('no', 'agents-take is-blue', 'no') %}<b>{{_('Αρνούμαι')}}</b> <span>{{_('Ξυπνάς στο κρεβάτι σου και όλα είναι όπως πριν.')}}</span>{% endcall %}
+        {% call take('yes', 'agents-take is-red', 'yes' if waits else 'in') %}<b>{{_('Δέχομαι')}}</b> <span>{{_('Βλέπεις πόσο βαθιά πάει η τρύπα του κουνελιού.')}} {{_('Τον τελευταίο λόγο τον έχει ο root.') if waits else _('Η πόρτα είναι ήδη ανοιχτή.')}}</span>{% endcall %}
+      </section>
+
+    # elif scene == 'yes'
+      <section class="agents-terminal agents-answer">
+        <div class="agents-prompt">{{user}}@{{host}}:~$ sudo ./enter<br>[sudo] password for root: <span class="agents-cursor" aria-hidden="true">▮</span></div>
+        {{art.door()}}
+        <h1>{{_('Πήρες το κόκκινο χάπι.')}}</h1>
+        # if captain_db
+          <div class="agents-root">
+            {{face(captain_db, 'is-root')}}
+            <p>{{_('Τώρα αποφασίζει ο root: {name}.', name=captain_db.nickname or captain_db.name)}}</p>
+          </div>
+        # else
+          <p>{{_('Τώρα αποφασίζουν οι ιδρυτές.')}}</p>
+        # endif
+        <p>{{_('Μείνε εδώ και θα δεις αν ανοίξει η πόρτα.')}} {% if deaf %}<a href="{{url_for('profile')}}#push">{{_('Άνοιξε τις ειδοποιήσεις και θα το μάθεις και στο κινητό.')}}</a>{% else %}{{_('Θα το μάθεις και στο κινητό.')}}{% endif %}</p>
+        <div class="agents-answer-ways">
+          {% call take('no', 'agents-tap', 'no') %}<span class="bi bi-capsule"></span> {{_('Τελικά όχι')}}{% endcall %}
+        </div>
+      </section>
+
+    # elif scene == 'in'
+      <section class="agents-terminal agents-answer">
+        <div class="agents-prompt">root@{{host}}:~# usermod -aG agents {{user}}<br><b>Access granted</b></div>
+        {{art.door(true)}}
+        <h1>{{_('Καλώς ήρθες στην Dead Pixel Society.')}}</h1>
+        <p>{{_('Η πόρτα άνοιξε. Είσαι μέσα.')}}</p>
+        <div class="agents-answer-ways"><a class="agents-join" href="{{url_for('club_agents')}}">{{_('Μπες')}} <span class="bi bi-arrow-right"></span></a></div>
+      </section>
+
+    # else
+      <section class="agents-morning">
+        {{art.bed()}}
+        # if scene == 'refused'
+          <h1>Access denied.</h1>
+          <p>{{_('Η πόρτα έμεινε κλειστή αυτή τη φορά. Όλα είναι όπως πριν.')}}</p>
+        # else
+          <h1>{{_('Ξύπνησες στο κρεβάτι σου.')}}</h1>
+          <p>{{_('Όλα είναι όπως πριν. Πιστεύεις ό,τι θέλεις.')}}</p>
+        # endif
+        <div class="agents-answer-ways">
+          <a class="btn btn-primary" href="{{url_for('welcome')}}">{{_('Στην αρχική')}}</a>
+          # if undo_until
+            {% call take('undo', 'btn btn-default', 'asked') %}<span class="bi bi-arrow-counterclockwise"></span> {{_('Πήρα λάθος χάπι')}} <small>{{_('μέχρι τις {time}', time=undo_until.strftime('%H:%M'))}}</small>{% endcall %}
+          # endif
+        </div>
+      </section>
+    # endif
+  </form>
+# endblock

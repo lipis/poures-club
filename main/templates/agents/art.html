@@ -1,0 +1,176 @@
+## The drawings of an invitation to the Agents (agents/invitation.html), with the
+## potato of the logo in all of them.
+
+## The potato itself: 64 units wide, like the logo. caller() is its face.
+# macro potato(id)
+  <defs>
+    <path id="{{id}}-spud" d="M10.5 34c-1.2-9.5 5-18 15-19.5 6-.9 9.5 2.6 14.5 2.3 8.5-.5 14.5 5 14.5 13.2 0 9.5-8 16.5-18 17.5-6.5.7-10-1.3-15.5-1.5-6.3-.3-9.8-5.5-10.5-12z"/>
+    <clipPath id="{{id}}-skin"><use href="#{{id}}-spud"/></clipPath>
+  </defs>
+  <g transform="rotate(-12 32 33)">
+    <use href="#{{id}}-spud" fill="var(--oc-orange-4)"/>
+    <g clip-path="url(#{{id}}-skin)">
+      <use href="#{{id}}-spud" fill="var(--oc-orange-3)" transform="translate(-2.5 -3)"/>
+      <path d="M16.5 27c1-4.5 4.5-7.5 9.5-8.5" fill="none" stroke="var(--oc-white)" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>
+      <path transform="rotate(-10 47 22.5)" d="M45 22.5q2 1.8 4 0" fill="none" stroke="var(--oc-orange-9)" stroke-width="1.5" stroke-linecap="round"/>
+      <path transform="rotate(20 22.5 43)" d="M20.5 43q2 1.8 4 0" fill="none" stroke="var(--oc-orange-9)" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+    <use href="#{{id}}-spud" fill="none" stroke="var(--oc-gray-8)" stroke-width="2.2" stroke-linejoin="round"/>
+    <g transform="rotate(12 32 33)">{{caller()}}</g>
+  </g>
+# endmacro
+
+## The offer: in the red armchair, a pill in each hand and both in the glasses.
+## The hands stand over the two buttons, one in each half of the drawing.
+# macro offer()
+  <svg class="agents-offer" viewBox="0 0 480 306" aria-hidden="true">
+    <g stroke="var(--oc-gray-9)" stroke-width="4" stroke-linejoin="round">
+      <path fill="var(--chair)" d="M126 82c0-48 32-74 114-74s114 26 114 74v190H126z"/>
+      <path fill="var(--chair-light)" d="M148 90c0-38 24-60 92-60s92 22 92 60v170H148z"/>
+      <path fill="var(--chair)" d="M94 162c0-19 12-30 29-30s29 11 29 30v110H94zM328 162c0-19 12-30 29-30s29 11 29 30v110h-58z"/>
+      <path fill="var(--chair)" d="M152 236h176v36H152z"/>
+    </g>
+    <path fill="var(--chair-light)" d="M103 164c0-14 8-22 20-22s20 8 20 22v12h-40zM337 164c0-14 8-22 20-22s20 8 20 22v12h-40z"/>
+    <path fill="none" stroke="var(--chair)" stroke-width="3" stroke-linecap="round" d="M196 38l88 88M284 38l-88 88M160 62l62 64M320 62l-62 64M152 126l70-74M328 126l-70-74"/>
+    <g fill="var(--oc-red-7)">
+      # for x, y in ((185, 90), (240, 82), (295, 90), (212, 60), (268, 60))
+        <rect x="{{x - 4}}" y="{{y - 4}}" width="8" height="8" rx="3"/>
+      # endfor
+    </g>
+    <g transform="translate(120 34) scale(3.750)">
+      {% call potato('offer') %}
+        <path d="M6 25.5l13 1.5M58 25.5l-13 1.5" stroke="var(--oc-gray-9)" stroke-width="1.8" stroke-linecap="round" clip-path="url(#offer-skin)"/>
+        <path d="M29.5 28q2.5-1.5 5 0" fill="none" stroke="var(--oc-gray-9)" stroke-width="1.8" stroke-linecap="round"/>
+        <g fill="var(--oc-gray-9)" stroke="var(--oc-gray-8)" stroke-width="1.2">
+          <rect x="16" y="24" width="14.5" height="10.5" rx="4.2"/>
+          <rect x="33.5" y="24" width="14.5" height="10.5" rx="4.2"/>
+        </g>
+        # for side, x, dark, light in (('is-blue', 23.2, 'blue-6', 'blue-3'), ('is-red', 40.7, 'red-7', 'red-4'))
+          <g class="agents-mirror {{side}}">
+            <g transform="translate({{x}} 29.3) rotate(-24)">
+              <rect x="-3.8" y="-1.7" width="7.6" height="3.4" rx="1.7" fill="var(--oc-{{dark}})"/>
+              <path d="M0-1.7h2.100a1.7 1.7 0 0 1 0 3.4H0z" fill="var(--oc-{{light}})"/>
+            </g>
+          </g>
+        # endfor
+        <path d="M26.5 40.5c4 2 8.5 1.6 11.5-1.2" fill="none" stroke="var(--oc-gray-9)" stroke-width="1.8" stroke-linecap="round"/>
+      {% endcall %}
+    </g>
+    # for side, dark, light in (('is-blue', 'blue-7', 'blue-3'), ('is-red', 'red-8', 'red-4'))
+      # set turn = ' transform="translate(480 0) scale(-1 1)"' if side == 'is-red' else ''
+      <g fill="none" stroke-linecap="round"{{turn|safe}}>
+        <path d="M168 188c-24 4-40 22-50 52" stroke="var(--oc-gray-9)" stroke-width="40"/>
+        <path d="M168 188c-24 4-40 22-50 52" stroke="var(--oc-gray-7)" stroke-width="31"/>
+        <path d="M160 181c-20 6-34 22-42 44" stroke="var(--oc-gray-6)" stroke-width="4"/>
+      </g>
+      <path{{turn|safe}} d="M60 256c-7-9-3-20 8-19l70 1c12 0 18 8 15 18-6 22-22 34-48 34-22 0-38-12-45-34z" fill="var(--oc-orange-3)" stroke="var(--oc-gray-8)" stroke-width="7" stroke-linejoin="round"/>
+      <g class="agents-pill-art {{side}}">
+        <g transform="translate({{102 if side == 'is-blue' else 378}} 236) rotate({{-12 if side == 'is-blue' else 12}})">
+          <rect x="-38" y="-15" width="76" height="30" rx="15" fill="var(--oc-{{dark}})"/>
+          <path d="M0-15h23a15 15 0 0 1 0 30H0z" fill="var(--oc-{{light}})"/>
+          <rect x="-27" y="-10" width="52" height="6" rx="3" fill="var(--oc-white)" opacity=".55"/>
+          <rect x="-38" y="-15" width="76" height="30" rx="15" fill="none" stroke="var(--oc-gray-9)" stroke-width="3.5"/>
+        </g>
+      </g>
+      <g{{turn|safe}} fill="var(--oc-orange-3)" stroke="var(--oc-gray-8)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M150 262c4-14 4-26-2-34-6-7-15-3-14 6 1 8 0 14-4 20"/>
+        <path d="M58 262c-7-9-9-20-3-23 7-3 12 4 21 17M72 274c-3-3-5-6-7-9"/>
+      </g>
+    # endfor
+  </svg>
+# endmacro
+
+## The way in, after a yes: shut, with whoever looks through the slot, or open.
+# macro door(open=false)
+  <svg class="agents-door {{'is-open' if open}}" viewBox="0 0 480 306" aria-hidden="true">
+    <path d="M118 292V22c0-8 6-14 14-14h216c8 0 14 6 14 14v270z" fill="var(--oc-gray-8)" stroke="var(--oc-gray-7)" stroke-width="4"/>
+    <path d="M140 292V30h200v262z" fill="var(--oc-gray-9)"/>
+    # if open
+      <path d="M140 292V30h200v262z" fill="var(--oc-green-9)" opacity=".55"/>
+      <g fill="var(--oc-green-4)" font-family="monospace" font-size="17" font-weight="700" text-anchor="middle">
+        # for x, top, glyphs in ((156, 58, 'ΠΑ7ナ0Υ'), (180, 50, 'マ1Ρ3Ε'), (204, 56, 'Σ0ラ'), (228, 49, '9Τ'), (252, 52, 'カ5'), (276, 58, 'Ο1サ'), (300, 50, 'ハ8Π2Υ'), (324, 56, '4ΡワΕ0Σ'))
+          # for glyph in glyphs
+            <text x="{{x}}" y="{{top + loop.index0 * 21}}" opacity="{{'%.2f'|format(0.25 + 0.7 * loop.index / loop.length)}}">{{glyph}}</text>
+          # endfor
+        # endfor
+      </g>
+      <path d="M140 292l-64 14h328l-64-14z" fill="var(--oc-green-6)" opacity=".28"/>
+      <path d="M340 30l84-18v294l-84-14z" fill="var(--oc-gray-7)" stroke="var(--oc-gray-9)" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M356 46l52-11v104l-52 3zM356 164l52-1v118l-52-9z" fill="none" stroke="var(--oc-gray-6)" stroke-width="4" stroke-linejoin="round"/>
+      <rect x="348" y="146" width="9" height="26" rx="4" fill="var(--oc-gray-4)"/>
+      <g transform="translate(150 140) scale(2.8)">
+        {% call potato('open') %}{{shades('open')}}
+          <path d="M25.5 39.5c4 4.6 10 4.2 13.5-1.2" fill="none" stroke="var(--oc-gray-9)" stroke-width="1.8" stroke-linecap="round"/>
+        {% endcall %}
+      </g>
+      <g class="agents-wave" fill="none" stroke-linecap="round">
+        <path d="M300 226c14-6 22-20 25-42" stroke="var(--oc-gray-8)" stroke-width="21"/>
+        <path d="M300 226c14-6 22-20 25-42" stroke="var(--oc-orange-3)" stroke-width="12"/>
+      </g>
+    # else
+      <path d="M134 292V24h212v268" fill="none" stroke="var(--oc-green-6)" stroke-width="5" opacity=".75"/>
+      <path d="M140 292V30h200v262z" fill="var(--oc-gray-7)" stroke="var(--oc-gray-9)" stroke-width="4"/>
+      <g fill="var(--oc-gray-6)">
+        # for y in (42, 128, 268)
+          # for x in (152, 197, 240, 283, 328)
+            <rect x="{{x - 4}}" y="{{y - 4}}" width="8" height="8" rx="3"/>
+          # endfor
+        # endfor
+      </g>
+      <rect x="164" y="62" width="152" height="50" rx="12" fill="var(--oc-gray-9)" stroke="var(--oc-gray-5)" stroke-width="5"/>
+      <svg x="167" y="65" width="146" height="44" viewBox="7 20.8 50 15">
+        {% call potato('shut') %}{{shades('shut')}}{% endcall %}
+      </svg>
+      <rect x="314" y="164" width="12" height="38" rx="6" fill="var(--oc-gray-4)" stroke="var(--oc-gray-9)" stroke-width="3"/>
+      <g transform="translate(240 178)">
+        <rect x="-46" y="-17" width="92" height="34" rx="8" fill="var(--oc-gray-9)" stroke="var(--oc-violet-4)" stroke-width="3"/>
+        <text y="7" fill="var(--oc-violet-3)" font-family="var(--agents-mono)" font-size="20" font-weight="700" text-anchor="middle">root</text>
+      </g>
+      <path d="M112 292h256l22 14H90z" fill="var(--oc-gray-8)"/>
+    # endif
+  </svg>
+# endmacro
+
+## The glasses with nothing in them but the light.
+# macro shades(id)
+  <path d="M6 25.5l13 1.5M58 25.5l-13 1.5" stroke="var(--oc-gray-9)" stroke-width="1.8" stroke-linecap="round" clip-path="url(#{{id}}-skin)"/>
+  <path d="M29.5 28q2.5-1.5 5 0" fill="none" stroke="var(--oc-gray-9)" stroke-width="1.8" stroke-linecap="round"/>
+  <g fill="var(--oc-gray-9)" stroke="var(--oc-gray-8)" stroke-width="1.2">
+    <rect x="16" y="24" width="14.5" height="10.5" rx="4.2"/>
+    <rect x="33.5" y="24" width="14.5" height="10.5" rx="4.2"/>
+  </g>
+  <path d="M20 31.5l4-4.5M37.5 31.5l4-4.5" stroke="var(--oc-white)" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>
+# endmacro
+
+## After a no: back in bed, with the glasses on the little table.
+# macro bed()
+  <svg class="agents-bed" viewBox="0 0 480 260" aria-hidden="true">
+    <rect x="186" y="14" width="112" height="84" rx="10" fill="var(--oc-yellow-1)" stroke="var(--oc-gray-8)" stroke-width="5"/>
+    <path d="M190 84c16-22 36-14 48-6s38 6 56-14v24c0 4-3 7-7 7h-90c-4 0-7-3-7-7z" fill="var(--oc-lime-4)"/>
+    <rect x="256" y="28" width="22" height="22" rx="8" fill="var(--oc-yellow-5)"/>
+    <path d="M242 16v80M188 56h108" stroke="var(--oc-gray-8)" stroke-width="4"/>
+    <path d="M14 238V108c0-10 7-16 16-16s16 6 16 16v130z" fill="var(--oc-orange-9)" stroke="var(--oc-gray-8)" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M330 238v-70c0-8 6-13 13-13s13 5 13 13v70z" fill="var(--oc-orange-9)" stroke="var(--oc-gray-8)" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="42" y="182" width="292" height="40" rx="10" fill="var(--oc-gray-1)" stroke="var(--oc-gray-8)" stroke-width="5"/>
+    <path d="M50 184c-8-24 2-40 24-40h62c18 0 26 16 20 40z" fill="var(--oc-white)" stroke="var(--oc-gray-8)" stroke-width="5" stroke-linejoin="round"/>
+    <g class="is-asleep"><g transform="translate(40 66) scale(2.2)">
+      {% call potato('bed') %}
+        <path d="M18 27.5q3.5 2.6 7 0M38 27.5q3.5 2.6 7 0" fill="none" stroke="var(--oc-gray-8)" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M28.5 37.5q3 2.2 6 0" fill="none" stroke="var(--oc-gray-8)" stroke-width="2.2" stroke-linecap="round"/>
+      {% endcall %}
+    </g></g>
+    <path d="M100 222v-34c0-16 10-26 26-28 34-4 50-18 82-18s70 8 98 22c20 10 28 22 28 42v16z" fill="var(--oc-teal-5)" stroke="var(--oc-gray-8)" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M102 190c0-16 9-27 25-29 32-4 47-17 79-18-20 8-40 26-46 47-3 11-6 20-6 30h-52z" fill="var(--oc-teal-3)"/>
+    <path d="M100 222v-34c0-16 10-26 26-28 34-4 50-18 82-18s70 8 98 22c20 10 28 22 28 42v16z" fill="none" stroke="var(--oc-gray-8)" stroke-width="5" stroke-linejoin="round"/>
+    <g fill="var(--oc-gray-5)" font-family="var(--font-family-display)" font-weight="800"><text x="142" y="88" font-size="19">z</text><text x="158" y="68" font-size="25">z</text></g>
+    <path d="M384 238v-54h78v54z" fill="var(--oc-orange-8)" stroke="var(--oc-gray-8)" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M392 206h62" stroke="var(--oc-gray-8)" stroke-width="4" stroke-linecap="round"/><rect x="416" y="214" width="14" height="6" rx="3" fill="var(--oc-yellow-4)"/>
+    <rect x="376" y="172" width="94" height="14" rx="6" fill="var(--oc-orange-7)" stroke="var(--oc-gray-8)" stroke-width="5"/>
+    <g transform="translate(367 113) scale(1.7)">
+      <path d="M29.5 28q2.5-1.5 5 0M17 26l-3 7M47 26l3 7" fill="none" stroke="var(--oc-gray-9)" stroke-width="1.8" stroke-linecap="round"/>
+      <g fill="var(--oc-gray-9)"><rect x="16" y="24" width="14.5" height="10.5" rx="4.2"/><rect x="33.5" y="24" width="14.5" height="10.5" rx="4.2"/></g>
+      <path d="M20 31.5l4-4.5M37.5 31.5l4-4.5" stroke="var(--oc-white)" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>
+    </g>
+    <path d="M0 240h480" stroke="var(--oc-gray-4)" stroke-width="4" stroke-linecap="round"/>
+  </svg>
+# endmacro

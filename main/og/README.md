@@ -22,3 +22,8 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
 - `bet/*.png`: the drawings on the share images of the bets (`main/bet_places.py`).
 - `legends/*.jpg`: the photos on the share images of the hidden tributes;
   credits and licences in `static/img/legends/README.md`.
+
+`static/img/clubs/agents-invitation.jpg` is what the link of an invitation to the
+Agents shows. It is not drawn here: it is a 1200x630 browser screenshot of `offer()` in
+`templates/agents/art.html` over their green rain, saved as JPG. Take it again
+whenever that drawing changes, and raise the `v` in `control/invite.py`.

@@ -1,6 +1,7 @@
 // /profile/: what changes with a tap (clubs, country, race)
 // saves itself and says so. What is typed waits for the Save button.
 import {later} from '../common/page';
+import {askFirst} from '../common/util';
 
 export const initProfile = (): void => {
   const form = document.querySelector<HTMLFormElement>('form[data-auto]');
@@ -27,7 +28,10 @@ export const initProfile = (): void => {
     );
   };
 
-  const save = async (input: HTMLInputElement, on: boolean): Promise<void> => {
+  const save = async (
+    input: HTMLInputElement,
+    on: boolean,
+  ): Promise<boolean> => {
     const data = new FormData();
     data.set('csrf_token', token?.value || '');
     data.set('name', input.name);
@@ -45,18 +49,32 @@ export const initProfile = (): void => {
         throw new Error(String(response.status));
       }
       say(`✓ ${form.dataset.saved}`);
+      return true;
     } catch {
       say(form.dataset.failed || '', true);
+      return false;
     }
   };
 
   // One at a time, in the order they were tapped.
   let queue: Promise<void> = Promise.resolve();
-  form.addEventListener('change', (event) => {
+  form.addEventListener('change', async (event) => {
     const input = event.target;
     if (!(input instanceof HTMLInputElement)) return;
     if (input.type !== 'checkbox' && input.type !== 'radio') return;
     const on = input.checked;
-    queue = queue.then(() => save(input, on));
+    // A club by invitation: once out, only somebody else brings them back.
+    const {leave, yes} = input.dataset;
+    if (leave && !on) {
+      input.checked = !(await askFirst(leave, yes, true));
+      if (input.checked) return;
+      input.disabled = true;
+    }
+    queue = queue.then(async () => {
+      if ((await save(input, on)) || !leave) return;
+      // Still in: the Save button doesn't do it, so they tap again.
+      input.checked = true;
+      input.disabled = false;
+    });
   });
 };
