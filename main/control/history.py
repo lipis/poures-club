@@ -23,6 +23,7 @@ import mentors
 import model
 import my_runs
 import poker_club
+import poker_online
 import poker_stats
 import poker_store
 import races
@@ -388,11 +389,11 @@ def club_agents():
 def club_poker():
   """The Poker page (step 3 of the poker plan). Everyone sees the Elo ranking
   and the past nights (who played, the places); the Poker members who are no
-  longer Prospects also see the money tables, and the club's members the
-  nights to come. Until the first real night closes it stays the coming
-  soon page, with who is in shown only to the club's members and admins
-  (Lipis, 2026-12-20: "for public until we launch it show the current intro
-  but show the members hidden")."""
+  longer Prospects also see the money tables and the names the others play
+  with online, and the club's members the nights to come. Until the first real
+  night closes it stays the coming soon page, with who is in shown only to the
+  club's members and admins (Lipis, 2026-12-20: "for public until we launch it
+  show the current intro but show the members hidden")."""
   me = viewer()
   owner = club_owners().get('poker')
   played = poker_store.played()
@@ -449,6 +450,7 @@ def club_poker():
   # admins) have it only until the first night they know of, played or to
   # come (Lipis, 2026-12-23).
   peek = None if nights and (past or nights['upcoming']) else poker_club.PEEK
+  members = poker_club.seats(poker_store.members(), [row['user'] for row in elo_rows])
   brand = config.BRAND_NAME
   return flask.render_template(
     'history_poker.html',
@@ -487,11 +489,16 @@ def club_poker():
     og_image_alt=i18n.gettext('Το πόκερ των Πουρέδων: τσόχα, ένα χέρι Texas Hold’em και μάρκες.'),
     peek=peek,
     suit=poker_club.SUIT,
-    members=poker_club.seats(poker_store.members(), [row['user'] for row in elo_rows]),
+    members=members,
     owner=owner,
     show_members=poker_club.can_see(me),
     signed_in=bool(me),
     joined=bool(me) and club_keys.POKER in me.club_tags_keys(),
+    # Where they play online: asked for here, and shown to whoever sees the money.
+    asks_online=poker_online.asks(me),
+    poker_sites=poker_online.SITES,
+    poker_site_name=poker_online.site_name,
+    online=poker_online.by_site(members) if money else [],
   )
 
 

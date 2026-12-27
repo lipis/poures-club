@@ -1,4 +1,5 @@
 ## Joining a club on its own page (control/club_join.py).
+# import 'macro/one_of.html' as picks
 
 ## The button: one tap and they are in, on the same page. Visitors sign in
 ## first and come back to it. caller() is what the button says.
@@ -32,6 +33,27 @@
         <p class="help-block" role="alert">{{answer.error}}</p>
       # endif
     </div>
+  </form>
+# endmacro
+
+## Where a Poker member plays online: one of the two sites with their name on it,
+## or nowhere (poker_online.py). answer is connect_answer('poker').
+# macro poker_online_form(sites, answer)
+  <form class="poker-online-form" method="POST" action="{{url_for('club_poker_online')}}" hx-swap="innerHTML show:none">
+    {{club_tap_form().csrf_token}}
+    {% call picks.one_of('poker_site', _('Παίζεις online;'), sites, answer.site) %}
+      <div class="one-of-box {{'has-error' if answer.error}}">
+        <label for="poker-username">{{_('Το όνομά σου στο τραπέζι')}}</label>
+        <div class="poker-online-row">
+          <input class="form-control" id="poker-username" type="text" name="poker_username" value="{{answer.value or ''}}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+          <button type="submit" class="btn btn-primary">{{_('Αποθήκευση')}}</button>
+        </div>
+        # if answer.error
+          <p class="help-block" role="alert">{{answer.error}}</p>
+        # endif
+      </div>
+    {% endcall %}
+    <button type="submit" class="btn btn-link poker-online-no" name="nowhere" value="1" formnovalidate>{{_('Δεν παίζω online')}}</button>
   </form>
 # endmacro
 

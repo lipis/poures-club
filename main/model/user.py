@@ -119,6 +119,11 @@ class User(model.Base):
   # profile link), for the personal records on /clubs/marathon/ and
   # /clubs/cycling/ (garmin_club.py). Cleared when they leave both clubs.
   garmin = ndb.StringProperty(default='', verbose_name='Garmin Connect')
+  # Poker club: the one site they play on online (a poker_online.SITES key, 'none'
+  # for nowhere, '' until they say) and their name there. Only for whoever sees
+  # the club's money, never on a public page or in the API (poker_online.py).
+  poker_site = ndb.StringProperty(default='', verbose_name='Παίζεις online;')
+  poker_username = ndb.StringProperty(default='', verbose_name='Το όνομά σου στο τραπέζι')
   # The language they last picked with the flags, for the site on all their
   # devices (i18n.get_lang) and their notifications (push.in_lang). There's no
   # field for it on the profile.
@@ -414,6 +419,15 @@ class User(model.Base):
     return not any(
       db.key != self_key and (db.chess or '').lower() == username
       for db in cls.query(cls.clubs == clubs.CHESS)
+    )
+
+  @classmethod
+  def is_poker_username_available(cls, site, username, self_key=None):
+    """No other member plays on this poker site with this name (any case)."""
+    username = username.lower()
+    return not any(
+      db.key != self_key and (db.poker_username or '').lower() == username
+      for db in cls.query(cls.poker_site == site)
     )
 
   @classmethod
