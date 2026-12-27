@@ -1,0 +1,123 @@
+# extends 'base.html'
+# import 'macro/google_contacts.html' as google
+# import 'macro/utils.html' as utils
+
+# macro row(contact, user_db, news)
+  ## Of a member, only what is missing can come in.
+  # set can = news or not (user_db or to_db)
+  <li class="ul-row {{'is-inactive' if not can}}" data-search="{{contact.search}}{{' ' ~ user_db.nickname if user_db}}">
+    <label class="ul-link">
+      <input type="{{'radio' if to_db else 'checkbox'}}" name="id" value="{{contact.id}}" data-name="{{contact.first_name}}"{{' data-member' if user_db or to_db}}{{' checked' if can and to_db and user_db}}{{' disabled' if not can}}>
+      # if user_db
+        <img class="ul-avatar" src="{{user_db.avatar_url_size(96)}}" alt="" loading="lazy">
+      # elif contact.photo
+        <img class="ul-avatar" src="{{contact.photo}}" alt="" loading="lazy" referrerpolicy="no-referrer">
+      # else
+        <span class="ul-avatar" aria-hidden="true">{{contact.name[0]}}</span>
+      # endif
+      <span class="ul-text">
+        <span class="ul-title">
+          <b>{{contact.name}}</b>
+          # if user_db and not to_db
+            <span class="ul-badge you">@{{user_db.username}}</span>
+          # endif
+        </span>
+        <span class="contact-news">
+          # if news and user_db
+            <b>Adds</b>
+          # endif
+          # if 'phone' in news
+            <span><span class="bi bi-telephone" role="img" aria-label="Phone"></span> {{news.phone|phone}}</span>
+          # endif
+          # if 'birthday' in news
+            <span><span class="bi bi-cake2" role="img" aria-label="Birthday"></span> {{news.birthday.strftime('%-d %B %Y') if news.birthday else contact.day.strftime('%-d %B')}}</span>
+          # endif
+          # if 'email' in news
+            <span><span class="bi bi-envelope" role="img" aria-label="Email"></span> {{news.email}}</span>
+          # endif
+          # if not news
+            <span>{{'Nothing missing' if user_db else 'Nothing that is missing' if to_db else 'Only the name'}}</span>
+          # endif
+        </span>
+      </span>
+    </label>
+    # if 'birthday' in news and not news.birthday
+      <label class="contact-year">Born in <input class="form-control" name="year-{{contact.id}}" inputmode="numeric" maxlength="4" placeholder="Year"></label>
+    # endif
+  </li>
+# endmacro
+
+# block content
+  # set name = to_db.nickname or to_db.name if to_db
+  <div class="page-header">
+    <h1>
+      # if to_db
+        {{utils.back_link('Back to %s' % name, 'user_update', user_id=to_db.key.id())}}
+        Who is {{name}} in your contacts?
+      # else
+        {{utils.back_link('Back to the new member', 'user_update', view=here.view)}}
+        {{player_view.title if player_view else 'Members'}} from Google Contacts
+      # endif
+    </h1>
+    # if contacts
+      <p class="account-subtitle">{{'Only what is missing gets filled in.' if to_db else 'Whoever is a member already only gets what is missing.'}} Nothing they have changes.</p>
+    # endif
+  </div>
+
+  # if off
+    <div class="ul-empty">
+      <span class="bi bi-toggle-off"></span>
+      <p>Google keeps the contacts closed until somebody turns on the <b>People API</b> for the site. Once, for all the admins: open it, press <b>Enable</b> and give it a minute.</p>
+      <div class="contacts-ways">
+        <a class="btn btn-primary" href="https://console.cloud.google.com/apis/library/people.googleapis.com?project={{config.APPLICATION_ID}}" target="_blank" rel="noopener">Open it at Google <span class="bi bi-box-arrow-up-right"></span></a>
+        {{google.button('Try again', here)}}
+      </div>
+    </div>
+  # elif contacts is none
+    <div class="ul-empty">
+      <span class="bi bi-person-lines-fill"></span>
+      <p>The site reads your contacts for this page only, and keeps whoever you pick.</p>
+      {{google.button('Open Google Contacts', here, 'btn-primary')}}
+    </div>
+  # else
+    # if contacts
+      ## Out of the form: Enter in the search sends nothing.
+      <div class="ul-toolbar">
+        <div class="ul-search">
+          <span class="bi bi-search"></span>
+          <input type="search" class="form-control" id="ul-search" placeholder="Search name, phone or email" aria-label="Search your contacts">
+          <kbd class="ul-kbd" aria-hidden="true">/</kbd>
+        </div>
+      </div>
+      <form class="contacts" id="contacts" method="POST" action="{{url_for('user_contacts_add')}}" autocomplete="off" novalidate>
+        {{google_contacts_form().csrf_token}}
+        # for name, value in here.items()
+          <input type="hidden" name="{{name}}" value="{{value}}">
+        # endfor
+        <ul class="ul-list ul-columns" id="ul-list">
+          # for title, rows, together in groups if rows
+            <li class="ul-group">
+              # if together
+                <label><input type="checkbox" data-all> {{title}}</label>
+              # else
+                {{title}}
+              # endif
+            </li>
+            # for contact, user_db, news in rows
+              {{row(contact, user_db, news)}}
+            # endfor
+          # endfor
+        </ul>
+        <p class="ul-none" id="ul-none" hidden>No one like that in here.</p>
+        <div class="ul-bulk hidden">
+          <span class="ul-bulk-count"></span>
+          <button class="btn btn-primary btn-loading" data-loading-text="One moment…"></button>
+        </div>
+      </form>
+    # endif
+    <div class="contacts-other">
+      <p>{{'Somebody missing?' if contacts else 'Nobody in these contacts.'}} They may be in another Google account of yours.</p>
+      {{google.button('Another account', here, other=True)}}
+    </div>
+  # endif
+# endblock

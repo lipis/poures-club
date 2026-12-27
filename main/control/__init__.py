@@ -1,6 +1,7 @@
 # Importing a module registers its @app.route pages; gae-init never used blueprints.
 
 from .user import *
+from .google_contacts import *
 
 from .admin import *
 from .letter import *

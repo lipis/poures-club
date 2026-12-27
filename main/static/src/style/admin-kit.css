@@ -730,20 +730,25 @@
   }
 }
 
+/* A row that is ticked, not opened: the whole of it is the label of its box. */
+label.ul-link {
+  margin: 0;
+  font-weight: 400;
+  cursor: pointer;
+  &:has(input:disabled) {
+    cursor: default;
+  }
+  input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--oc-teal-7);
+  }
+}
+
 /* Merge members: tap the one to keep. */
 .user-merge-list {
-  .ul-link {
-    margin: 0;
-    font-weight: 400;
-    cursor: pointer;
-    input {
-      flex: none;
-      width: 18px;
-      height: 18px;
-      margin: 0;
-      accent-color: var(--oc-teal-7);
-    }
-  }
   .ul-badge.keep,
   .ul-badge.drop {
     display: none;

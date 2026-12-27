@@ -1,0 +1,17 @@
+## The way to an admin's own Google Contacts (control/google_contacts.py). `here` is what
+## they are for: {'to': a member's id}, {'view': a club's players} or nothing. With
+## `other` Google asks which account again.
+# macro button(label, here={}, look='btn-default', other=False)
+  # if config.CONFIG_DB.has_google
+    <form class="google-contacts" method="POST" action="{{url_for('user_contacts_ask')}}" hx-boost="false">
+      {{google_contacts_form().csrf_token}}
+      # for name, value in here.items()
+        <input type="hidden" name="{{name}}" value="{{value}}">
+      # endfor
+      # if other
+        <input type="hidden" name="other" value="1">
+      # endif
+      <button class="btn {{look}}"><span class="bi bi-google" aria-hidden="true"></span> {{label}}</button>
+    </form>
+  # endif
+# endmacro

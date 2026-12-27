@@ -1,10 +1,11 @@
 # extends 'base.html'
 # import 'macro/forms.html' as forms
+# import 'macro/google_contacts.html' as google
 # import 'macro/utils.html' as utils
 
 # block content
   # set is_me = current_user.user_db.key == user_db.key
-  <div class="page-header account-page-header">
+  <div class="page-header account-page-header ul-header">
     <h1>
       {{utils.back_link('Back to user list', 'user_list')}}
       {{title}}
@@ -12,6 +13,11 @@
         <span class="account-pill ok">You</span>
       # endif
     </h1>
+    # if not user_db.key
+      {{google.button('From Google Contacts', {'view': new_view} if new_view else {})}}
+    # elif missing_from(user_db)
+      {{google.button('Fill in from Google Contacts', {'to': user_db.key.id()})}}
+    # endif
   </div>
 
   <div class="account-layout user-edit">

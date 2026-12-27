@@ -32,6 +32,8 @@ The short list. If you want to change something here, talk about it first.
 ## Privacy
 
 - Emails are for sign-in and the profile picture. Only the admins see them.
+- An admin's Google Contacts are only read, while they pick. What a member has
+  already is never written over.
 - Phone numbers show only to the people who need them: tennis players, founders
   and admins, and a captain for their own club.
 - Members see the day and month of a birthday. The year, and the hour if you

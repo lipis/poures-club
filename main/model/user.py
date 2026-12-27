@@ -386,6 +386,19 @@ class User(model.Base):
     return not user_keys or self_key in user_keys and not user_keys[1:]
 
   @classmethod
+  def free_username(cls, name):
+    """A username out of a name that nobody has: nikos, then nikos1."""
+    username = util.to_username(name) or 'player'
+    if username.isdigit():
+      # /<number>/ is a match page, so page addresses need a letter.
+      username = 'player.' + username
+    free, n = username, 0
+    while not cls.is_username_available(free):
+      n += 1
+      free = '%s%d' % (username, n)
+    return free
+
+  @classmethod
   def is_garmin_available(cls, garmin_id, self_key=None):
     """No other member has put this Garmin Connect id (any case)."""
     garmin_id = garmin_id.lower()

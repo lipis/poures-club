@@ -28,6 +28,8 @@ from google.appengine.ext import deferred  # noqa: E402
 from google.appengine.ext import ndb  # noqa: E402
 from google.appengine.ext import testbed  # noqa: E402
 
+from fake_google_contacts import GoogleContacts  # noqa: E402
+from fake_google_contacts import person  # noqa: E402
 from fake_google_photos import VIDEO  # noqa: E402
 from fake_google_photos import GooglePhotos  # noqa: E402
 
@@ -9003,6 +9005,149 @@ class AppTest(unittest.TestCase):
       },
     )
     self.assertIn('This is the address of a site page.', response.get_data(as_text=True))
+
+  def test_google_contacts_new_members(self):
+    google = GoogleContacts(
+      self,
+      person(
+        'c1',
+        'Γιώργος Πλάτανος',
+        emails=['platanos@gmail.com'],
+        phones=['694 000 0001'],
+        birthday=(1983, 3, 14),
+      ),
+      person('c2', 'Alice Other', phones=['+4520123456'], birthday=(0, 7, 21)),
+      person('c3', 'Nikos Potamos', nickname='Spud', birthday=(0, 7, 21)),
+      person('c4', phones=['6940000009']),
+    )
+    # Only for the admins.
+    urls = '/admin/user/contacts/', '/admin/user/contacts/back/'
+    self.login(self.alice)
+    for url in urls:
+      self.assertEqual(self.client.get(url).status_code, 403)
+    self.assertEqual(google.ask().status_code, 403)
+    self.assertEqual(google.add('c1').status_code, 403)
+    self.login(self.admin)
+    form = self.client.get('/admin/user/create/').get_data(as_text=True)
+    self.assertIn('/admin/user/contacts/ask/', form)
+    # Without the permission there is nothing but the button, and nothing comes in.
+    self.assertIn('Open Google Contacts', google.page())
+    self.assertIn('/contacts/', google.add('c1').location)
+    self.assertEqual(google.asked, [])
+    self.assertEqual(self.client.get(urls[1] + '?state=x').status_code, 404)
+
+    google.allow(google.ask())
+    page = google.page()
+    self.assertIn('+30 694 000 0001', page)
+    self.assertIn('14 March 1983', page)
+    self.assertEqual(page.count('name="year-'), 2)
+    self.assertNotIn('people/c4', page)  # no name
+    self.assertEqual(self.model.User.query().count(), 4)  # looking adds nobody
+    # While it lasts Google isn't asked again.
+    self.assertEqual(google.ask().location, '/admin/user/contacts/')
+
+    self.heard.clear()
+    response = google.add('c1')
+    user_db = self.model.User.get_by('username', 'giorgos')
+    self.assertEqual(response.location, '/admin/user/%d/update/' % user_db.key.id())
+    self.assertEqual((user_db.name, user_db.nickname), ('Γιώργος Πλάτανος', 'Γιώργος'))
+    self.assertEqual((user_db.email, user_db.phone), ('platanos@gmail.com', '+306940000001'))
+    self.assertEqual(user_db.birthday, date(1983, 3, 14))
+    self.assertTrue(user_db.verified and user_db.active)
+    self.assertFalse(user_db.admin or user_db.prospect or user_db.clubs or user_db.auth_ids)
+    self.assertEqual(self.heard, [])
+    # The page they land on can be saved as it is.
+    self.assertIn('Γιώργος is a member now.', self.client.get(response.location).text)
+
+    # Two more, for tennis. One has a year now; the other name is taken by Alice.
+    data = {'view': 'tennis', 'year-people/c3': '1985'}
+    self.assertEqual(google.add('c2', 'c3', **data).location, '/admin/user/?view=tennis')
+    other = self.model.User.get_by('username', 'alice.other')
+    spud = self.model.User.get_by('username', 'spud')
+    self.assertEqual((other.nickname, other.country), ('Alice Other', 'dk'))
+    self.assertEqual((other.birthday, spud.birthday), (None, date(1985, 7, 21)))
+    self.assertTrue(other.is_player and spud.is_player)
+    self.assertIn('No birthday for Alice Other', self.client.get('/admin/user/').text)
+
+    # Once more, or out of nowhere: nobody twice.
+    google.add('c1', 'c2', 'c3', 'c99')
+    self.assertEqual(self.model.User.query().count(), 7)
+
+  def test_google_contacts_fill_in_what_is_missing(self):
+    self.bob.auth_ids = []
+    self.bob.email = ''
+    self.bob.name = 'Babis Kerasias'
+    self.bob.put()
+    self.carol.phone = '+306940000003'
+    self.carol.birthday = date(1980, 1, 1)
+    self.carol.put()
+    google = GoogleContacts(
+      self,
+      person('c1', 'Whoever', account='alice', phones=['6940000001'], birthday=(0, 5, 6)),
+      person('c2', 'Μπάμπης Κερασιάς', emails=['carol@example.com', 'b@example.com']),
+      person('c3', 'Carol C', phones=['6940000003'], birthday=(1999, 9, 9)),
+      person('c4', 'Someone Else', phones=['6940000004'], emails=['x@example.com']),
+    )
+    self.login(self.admin)
+    google.allow(google.ask())
+    fresh = lambda user_db: user_db.key.get(use_cache=False, use_memcache=False)
+
+    page = google.page()
+    missing = page[page.index('Members with something missing') : page.index('Not members yet')]
+    self.assertIn('@alice', missing)
+    # c2 has Carol's email too, so that is who Google says they are.
+    self.assertNotIn('@bob', page)
+    google.people['people/c2'] = person('c2', 'Μπάμπης Κερασιάς', emails=['b@example.com'])
+    self.assertIn('@bob', google.page())
+
+    google.add('c1', 'c2', 'c3', **{'year-people/c1': '1981'})
+    alice, bob, carol = fresh(self.alice), fresh(self.bob), fresh(self.carol)
+    self.assertEqual((alice.phone, alice.birthday), ('+306940000001', date(1981, 5, 6)))
+    self.assertEqual((alice.name, alice.email), ('Alice', 'alice@example.com'))
+    self.assertEqual((bob.email, bob.verified), ('b@example.com', True))
+    self.assertEqual((carol.phone, carol.birthday), ('+306940000003', date(1980, 1, 1)))
+    self.assertEqual(self.model.User.query().count(), 4)
+    self.assertIn('Alice (phone, birthday)', self.client.get('/admin/user/').text)
+
+    # For one member: whoever the admin says, but not another member.
+    url = '/admin/user/%d/update/' % self.bob.key.id()
+    self.assertIn('Fill in from Google Contacts', self.client.get(url).text)
+    page = google.page(to=self.bob.key.id())
+    self.assertIn('people/c4', page)
+    self.assertNotIn('people/c3', page)
+    self.assertEqual(google.add('c4', to=self.bob.key.id()).location, url)
+    bob = fresh(self.bob)
+    self.assertEqual((bob.phone, bob.email, bob.birthday), ('+306940000004', 'b@example.com', None))
+    self.assertEqual(google.ask(to=999999).status_code, 404)
+    # With nothing missing there is no button and no page.
+    url = '/admin/user/%d/update/' % self.carol.key.id()
+    self.assertNotIn('Google Contacts', self.client.get(url).text)
+    answer = self.client.get('/admin/user/contacts/?to=%d' % self.carol.key.id())
+    self.assertEqual(answer.location, url)
+
+  def test_google_contacts_when_google_says_no(self):
+    google = GoogleContacts(self, person('c1', 'Nikos Potamos'))
+    self.login(self.admin)
+    google.allow(google.ask(), error='access_denied')
+    self.assertIn('didn’t open', google.page())
+    google.allow(google.ask())
+    google.refuses = 403, 'SERVICE_DISABLED'
+    self.assertIn('People API', google.page())
+    google.refuses = 500, 'oops'
+    google.add('c1')
+    self.assertIn('Open Google Contacts', google.page())
+    self.assertEqual(self.model.User.query().count(), 4)
+    google.refuses = None
+    google.allow(google.ask())
+    # Another account: Google asks which one.
+    self.assertIn('prompt=select_account', google.ask(other=1).location)
+    # It is over when they sign out, and never anybody else's.
+    self.client.get('/signout/')
+    self.login(self.admin)
+    self.assertIn('Open Google Contacts', google.page())
+    self.config.CONFIG_DB.google_client_id = ''
+    self.assertEqual(self.client.get('/admin/user/contacts/').status_code, 404)
+    self.assertNotIn('Google Contacts', self.client.get('/admin/user/create/').text)
 
   def test_new_usernames_avoid_site_pages(self):
     import auth

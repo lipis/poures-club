@@ -359,6 +359,8 @@ def user_update(user_id=0):
     user_db=user_db,
     email_locked=email_locked,
     from_player=from_player,
+    # The club's players list a new one was added from.
+    new_view=not user_db.key and flask.request.args.get('view'),
     clubs=clubs.CLUBS,
     races=races.RACES,
     warcraft=clubs.WARCRAFT,

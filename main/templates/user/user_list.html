@@ -216,50 +216,5 @@
     }
   }, {signal: window.page.signal()});
 })();
-(function () {
-  // Quick search over the members on this page.
-  var input = document.getElementById('ul-search');
-  var rows = document.querySelectorAll('#ul-list .ul-row');
-  var groups = document.querySelectorAll('#ul-list .ul-group');
-  var none = document.getElementById('ul-none');
-  var total = document.getElementById('ul-total');
-  if (!input) return;
-  function filter() {
-    var q = input.value.trim().toLowerCase();
-    var shown = 0;
-    rows.forEach(function (row) {
-      var hit = !q || row.dataset.search.indexOf(q) !== -1;
-      row.hidden = !hit;
-      if (hit) shown += 1;
-    });
-    // A group heading hides when none of its members match.
-    groups.forEach(function (group) {
-      var next = group.nextElementSibling;
-      var any = false;
-      while (next && !next.classList.contains('ul-group')) {
-        if (!next.hidden) any = true;
-        next = next.nextElementSibling;
-      }
-      group.hidden = !any;
-    });
-    if (none) none.hidden = shown > 0;
-    if (total) {
-      var all = +total.dataset.total;
-      var noun = total.dataset.noun;
-      total.textContent = q ? shown + ' of ' + all : all + ' ' + noun + (all === 1 ? '' : 's');
-    }
-  }
-  input.addEventListener('input', filter);
-  if (input.value) filter();
-  // "/" jumps to the search, like on GitHub.
-  document.addEventListener('keydown', function (e) {
-    var tag = (e.target.tagName || '').toLowerCase();
-    if (e.key === '/' && tag !== 'input' && tag !== 'textarea' && tag !== 'select' && !e.target.isContentEditable) {
-      e.preventDefault();
-      input.focus();
-      input.select();
-    }
-  }, {signal: window.page.signal()});
-})();
 </script>
 # endblock
