@@ -726,6 +726,12 @@ class AppTest(unittest.TestCase):
   def old_get(self, url):
     return self.client.get('/old' + url)
 
+  def logged_when_played(self):
+    """Every match so far was logged on the evening of its day, not just now."""
+    for match_db in self.model.Match.query():
+      match_db.created = datetime.combine(match_db.date, time(18))
+      match_db.put()
+
   def test_old_site_asks_htmx_for_a_full_load(self):
     # Swapped in place it would show with the live site's styles.
     response = self.client.get('/old/%CE%B1/?a=1', headers={'HX-Request': 'true'})
@@ -734,8 +740,10 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('HX-Redirect', self.old_get('/').headers)
 
   def test_old_site_is_read_only_with_current_data(self):
-    self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2026, 12, 1))
-    self.submit(self.alice, self.carol, self.alice, 1, 0, day=date(2026, 12, 2))
+    with self.on_day(date(2026, 12, 20)):
+      self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2026, 12, 1))
+      self.submit(self.alice, self.carol, self.alice, 1, 0, day=date(2026, 12, 2))
+    self.logged_when_played()
     import old
 
     self.addCleanup(setattr, old, 'today', old.today)
@@ -778,11 +786,7 @@ class AppTest(unittest.TestCase):
     old.FREEZE_DATE = date(2026, 11, 10)
     self.submit(self.alice, self.alice, self.bob, 2, 0, day=date(2026, 11, 5))
     self.submit(self.alice, self.bob, self.carol, 2, 0, day=date(2026, 11, 15))
-    from datetime import datetime
-
-    for match_db in self.model.Match.query():  # logged on the day it was played
-      match_db.created = datetime.combine(match_db.date, datetime.min.time()) + timedelta(hours=18)
-      match_db.put()
+    self.logged_when_played()
     self.submit(
       self.alice, self.alice, self.carol, 1, 0, day=date(2026, 11, 9)
     )  # logged after the freeze
@@ -2744,7 +2748,7 @@ class AppTest(unittest.TestCase):
       page.index('href="/old/"'), page.index('class="wn-review"')
     )  # old site comes first
     self.assertIn(
-      'class="wn-review" href="/%d/"' % day_in_greece().year, page
+      'class="wn-review" href="/%d/"' % whats_new.REVIEW_YEAR, page
     )  # links the Year in review
     cards = page[page.index('<div class="wn-list">') :]
     # One list, no titles, by subject: tournaments, tennis, general, then the crew and its clubs.
@@ -3373,6 +3377,8 @@ class AppTest(unittest.TestCase):
 
     self.login(maker)
     listed, forgotten = self.hidden_links(), set()
+    # What is in there is for everybody, such as What's new after its link in the header goes.
+    sitemap = self.client.get('/sitemap.xml').get_data(as_text=True)
     for rule in self.app.url_map.iter_rules():
       values = rule.defaults or {}
       if rule.rule in found or 'GET' not in rule.methods or rule.arguments - set(values):
@@ -3384,7 +3390,7 @@ class AppTest(unittest.TestCase):
         url = flask.url_for(rule.endpoint, **values)
       response = self.client.get(url)
       is_page = response.status_code in (200, 418) and '<html' in response.text
-      if is_page and url not in listed:
+      if is_page and url not in listed and url + '</loc>' not in sitemap:
         forgotten.add(url)
     # Nobody needs the one once they are in, and whoever runs the Slams finds the other.
     self.assertEqual(forgotten, {'/signin/', '/slam/new/'})
@@ -23785,7 +23791,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get('/poker/%s/link.jpg' % other_db.ref).status_code, 404)
 
   def test_poker_the_host_hands_out_the_invitation(self):
-    from datetime import datetime
     from urllib.parse import quote
 
     import poker_store
@@ -23863,7 +23868,8 @@ class AppTest(unittest.TestCase):
     self.act(url, do='buy', player='u%d' % self.bob.key.id(), amount='20')
     self.run_tasks()
     del sent[:]
-    self.assertEqual(push.poker_quiet(datetime(2027, 1, 1, 12, 30)), 1)
+    late = poker_store.closes_at(night_db.key.get(use_cache=False)) - timedelta(hours=1)
+    self.assertEqual(push.poker_quiet(late), 1)
     self.assertTrue(sent[0][0].endswith('alice'))
 
   def test_poker_an_invitation_only_night_counts_once_it_ends(self):
@@ -23947,7 +23953,7 @@ class AppTest(unittest.TestCase):
 
     self.poker_players()
     alice, bob = 'u%d' % self.alice.key.id(), 'u%d' % self.bob.key.id()
-    year = datetime.utcnow().year
+    year = day_in_greece().year
     # A freezeout: Nikos out first, then bob; alice takes the 60 euros.
     self.closed_night(
       'freezeout',
