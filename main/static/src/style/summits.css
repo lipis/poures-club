@@ -680,8 +680,8 @@
   }
 }
 
-/* The founders' vote for the next summit (/summits/vote/) and its door on
-   /summits/. */
+/* The vote for the next summit (/summits/vote/) and its door on /summits/. The guest
+   star's own color is grape, and red their veto. */
 .summits {
   .vote-door {
     display: flex;
@@ -734,6 +734,134 @@
       opacity: 0.75;
     }
   }
+  /* Their picture, wherever it is. */
+  .avatar.vote-star-face {
+    outline: 2px solid var(--oc-grape-6);
+    outline-offset: 1px;
+    filter: none;
+    opacity: 1;
+  }
+  .vote-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--oc-grape-7);
+    color: var(--oc-white);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+    .bi {
+      font-size: 10px;
+    }
+  }
+  .vote-badge-no {
+    background: var(--oc-red-8);
+  }
+  .vote-star,
+  .vote-star-pick {
+    margin: 0 0 18px;
+    border-color: var(--oc-grape-3);
+    background: var(--oc-grape-0);
+    h2,
+    p {
+      margin: 0;
+      text-align: left;
+    }
+  }
+  .vote-star {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+  }
+  .vote-star-who {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    .avatar {
+      width: 72px;
+      height: 72px;
+      border-radius: 16px;
+      outline-width: 3px;
+    }
+    h2 {
+      margin: 1px 0 5px;
+      font-size: 22px;
+      line-height: 1.1;
+      overflow-wrap: anywhere;
+    }
+    small {
+      color: var(--oc-grape-8);
+      font-size: 12px;
+      font-weight: 700;
+    }
+  }
+  /* What it means, and what an admin does about it. */
+  .vote-star-words {
+    display: flex;
+    flex: 1 1 300px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    p {
+      flex: 1 0 100%;
+    }
+    form {
+      margin: 0;
+    }
+    form button {
+      padding: 6px 0;
+      border: 0;
+      background: none;
+      color: var(--oc-grape-8);
+      font-weight: 700;
+    }
+    small {
+      color: var(--oc-gray-7);
+      font-weight: 400;
+    }
+  }
+  .vote-star-pick {
+    h2 {
+      font-size: 20px;
+      .bi {
+        margin-right: 4px;
+        color: var(--oc-grape-6);
+      }
+    }
+    > div {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0 8px;
+    }
+    select {
+      max-width: 320px;
+    }
+    a {
+      color: var(--oc-grape-8);
+      font-size: 13px;
+    }
+  }
+  .vote-star-says {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-right: 8px;
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+    }
+    > span {
+      display: grid;
+      justify-items: start;
+      gap: 2px;
+      line-height: 1.15;
+    }
+  }
   .vote-pin i {
     top: -12px;
     left: -12px;
@@ -753,6 +881,9 @@
     &.summit-pin-top span { bottom: 13px; }
     &.summit-pin-bottom span { top: 13px; }
     span { display: block; }
+  }
+  .vote-pin-no i {
+    background: var(--oc-red-7);
   }
   .vote-cities {
     display: grid;
@@ -787,6 +918,39 @@
   .vote-city-mine {
     border-color: var(--oc-teal-6);
     box-shadow: 0 0 0 1px var(--oc-teal-6);
+  }
+  .vote-city-no {
+    border-color: var(--oc-red-4);
+    background: var(--oc-red-0);
+    box-shadow: none;
+    h2,
+    h3 {
+      color: var(--oc-gray-6);
+      text-decoration: line-through;
+    }
+    .vote-bar i {
+      background: var(--oc-gray-5);
+    }
+  }
+  .vote-city-final {
+    border-color: var(--oc-orange-6);
+    box-shadow: 0 0 0 2px var(--oc-orange-6);
+  }
+  .vote-city-out {
+    opacity: 0.55;
+  }
+  .vote-city .vote-doubt {
+    color: var(--oc-red-9);
+    font-size: 12px;
+  }
+  .vote-tap-star {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    .btn-primary {
+      border-color: var(--oc-grape-7);
+      background: var(--oc-grape-7);
+    }
   }
   .vote-top {
     display: flex;
@@ -855,6 +1019,7 @@
     font-weight: 700;
   }
   .vote-bar {
+    display: flex;
     overflow: hidden;
     height: 8px;
     border-radius: 4px;
@@ -869,12 +1034,17 @@
   .vote-city-first .vote-bar i {
     background: var(--oc-orange-6);
   }
+  .vote-bar .vote-bar-star,
+  .vote-city-first .vote-bar .vote-bar-star {
+    background: var(--oc-grape-6);
+  }
   /* Its height stays with nobody in it, so the buttons don't move. */
   .vote-faces {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 5px;
-    min-height: 32px;
+    min-height: 40px;
     margin-bottom: auto;
     .avatar {
       width: 32px;
@@ -882,15 +1052,36 @@
       border-radius: 8px;
     }
   }
-  .vote-remove button {
+  .vote-remove button,
+  .vote-final button {
     padding: 4px 0;
     border: 0;
     background: none;
-    color: var(--oc-gray-6);
+    color: var(--oc-gray-7);
     font-size: 13px;
     &:hover,
     &:focus-visible {
       color: var(--oc-red-7);
+    }
+  }
+  .vote-final button {
+    &:hover,
+    &:focus-visible {
+      color: var(--oc-orange-9);
+    }
+  }
+  /* Only an admin's word is missing. */
+  .vote-city-ready .vote-final button {
+    width: 100%;
+    min-height: 44px;
+    border-radius: var(--ui-radius-sm);
+    background: var(--oc-orange-1);
+    color: var(--oc-orange-9);
+    font-size: 14px;
+    font-weight: 700;
+    &:hover,
+    &:focus-visible {
+      background: var(--oc-orange-2);
     }
   }
   .vote-add {

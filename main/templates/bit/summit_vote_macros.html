@@ -1,26 +1,94 @@
-## What the two votes of the founders share (summit_vote_live.html for the
+## What the two votes for the next summit share (summit_vote_live.html for the
 ## cities, summit_vote_dates.html for the dates).
-# macro standing(vote, count, closed, winner)
-  # if count.first|length == 1 and (closed or not count.waiting)
+# macro name_of(db)
+  {{-db.nickname or db.name-}}
+# endmacro
+# macro face(vote, db, size)
+  <img class="avatar {{'vote-star-face' if db == vote.star}}" src="{{db.avatar_url_size(size)}}" alt="{{name_of(db)}}" title="{{name_of(db)}}">
+# endmacro
+## `name` is of the one ahead, and `winner` what we say once it is final.
+# macro standing(vote, count, name, winner)
+  # if count.final
     <b>🎉 {{winner}}</b>
+    <span class="vote-waiting"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Οριστικό')}}</span>
+  # elif count.ready
+    <b>{{_('Μπροστά: {name}', name=name)}}</b>
+    <span class="vote-waiting">{{_('Μένει το οκ ενός admin')}}</span>
   # elif count.first|length > 1 and (vote.days_left < 0 or not count.waiting)
     <b>{{_('Ισοπαλία! Κάποιος πρέπει να αλλάξει γνώμη.')}}</b>
+  # elif count.vetoes|length == count.people|length
+    <b>{{_('Παντού βέτο! Κάποιος πρέπει να αλλάξει γνώμη.')}}</b>
   # else
     <b>{{_('{n} από {all} ψήφισαν', n=vote.voters - count.waiting|length, all=vote.voters)}}</b>
     <span class="vote-waiting">{{_('Λείπουν')}}
       # for db in count.waiting
-        <img class="avatar" src="{{db.avatar_url_size(48)}}" alt="{{db.nickname or db.name}}" title="{{db.nickname or db.name}}">
+        {{face(vote, db, 48)}}
       # endfor
     </span>
   # endif
 # endmacro
-# macro votes(vote, people)
-  <div class="vote-bar" aria-hidden="true"><i style="width: {{100 * people|length / (vote.voters or 1)}}%"></i></div>
+## Who wants a city or a weekend. What the guest star says of it comes first, with
+## their name and a badge.
+# macro votes(vote, row)
+  # set starred = row.veto or vote.star in row.people
+  # set others = row.people|reject('equalto', vote.star)|list
+  <div class="vote-bar" aria-hidden="true"><i style="width: {{100 * others|length / (vote.voters or 1)}}%"></i>{% if starred and not row.veto %}<i class="vote-bar-star" style="width: {{100 / vote.voters}}%"></i>{% endif %}</div>
   <div class="vote-faces">
-    # for db in people
-      <img class="avatar" src="{{db.avatar_url_size(64)}}" alt="{{db.nickname or db.name}}" title="{{db.nickname or db.name}}">
+    # if starred
+      <span class="vote-star-says">
+        <img class="avatar vote-star-face" src="{{vote.star.avatar_url_size(80)}}" alt="">
+        <span><b>{{name_of(vote.star)}}</b>
+          # if row.veto
+            <span class="vote-badge vote-badge-no"><span class="bi bi-x-lg" aria-hidden="true"></span> {{_('Βέτο')}}</span>
+          # else
+            <span class="vote-badge"><span class="bi bi-star-fill" aria-hidden="true"></span> {{_('Μέσα')}}</span>
+          # endif
+        </span>
+      </span>
+    # endif
+    # for db in others
+      {{face(vote, db, 64)}}
     # endfor
   </div>
+# endmacro
+## The buttons: a vote, the guest star's two, and an admin's last word. `field` is what
+## the row is called in the forms, and `yes` what voting for it says.
+# macro buttons(vote, count, row, form, url, field, yes)
+  # if vote.can_vote and not count.closed
+    # if row.veto and not vote.is_star
+      <p class="vote-doubt">{{_('Δύσκολα θα περάσει.')}}</p>
+    # endif
+    <form class="vote-tap {{'vote-tap-star' if vote.is_star}}" method="POST" action="{{url}}" hx-swap="show:none">
+      {{form.csrf_token}}
+      <input type="hidden" name="{{field}}" value="{{row.key}}">
+      # if row.mine
+        <button class="btn btn-primary" name="back" value="1" title="{{_('Πάρ’ την πίσω')}}"><span class="bi bi-{{'star-fill' if vote.is_star else 'check-lg'}}"></span> {{_('Μέσα') if vote.is_star else _('Η ψήφος σου')}}</button>
+      # else
+        <button class="btn btn-default"><span class="bi bi-{{'star' if vote.is_star else 'hand-thumbs-up'}}"></span> {{_('Μέσα') if vote.is_star else yes}}</button>
+      # endif
+      # if vote.is_star
+        # if row.veto
+          <button class="btn btn-danger" name="back" value="1" title="{{_('Πάρε το βέτο πίσω')}}"><span class="bi bi-x-lg"></span> {{_('Βέτο')}}</button>
+        # else
+          <button class="btn btn-default" name="veto" value="1"><span class="bi bi-x-lg"></span> {{_('Βέτο')}}</button>
+        # endif
+      # endif
+    </form>
+  # endif
+  # if vote.can_decide and (row.final or not count.final)
+    <form class="vote-final" method="POST" action="{{url_for('summit_vote_final')}}" hx-swap="show:none">
+      {{form.csrf_token}}
+      <input type="hidden" name="{{field}}" value="{{row.key}}">
+      # if row.final
+        <button name="back" value="1">{{_('Άνοιξε ξανά την ψηφοφορία')}}</button>
+      # else
+        <button>{{_('Κάν’ το οριστικό παρά το βέτο') if row.veto else _('Κάν’ το οριστικό')}}</button>
+      # endif
+    </form>
+  # endif
+# endmacro
+# macro card_class(count, row)
+  {{-'vote-city'}} {{'vote-city-mine' if row.mine}} {{'vote-city-first' if row.first}} {{'vote-city-ready' if row.first and count.ready}} {{'vote-city-no' if row.veto and not row.final}} {{'vote-city-final' if row.final}} {{'vote-city-out' if count.final and not row.final-}}
 # endmacro
 # macro weekend_text(row)
   {{-row.start.day if row.start.month == row.end.month else row.start|date_text('day') + ' '}}–{{' ' if row.start.month != row.end.month}}{{row.end|date_text('day')-}}

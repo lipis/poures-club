@@ -2994,11 +2994,12 @@ class AppTest(unittest.TestCase):
     self.new_year_night(maker)
     self.model.Summit(id='race', name='Race', year=2021, apart=True, user_keys=[maker.key]).put()
     personal = [self.at(key) for key in secret_pages.PAGES]
-    return maker, ['/family/', '/summits/vote/', '/poker/2026/', *personal]
+    return maker, ['/family/', '/poker/2026/', *personal]
 
   def test_hidden_pages_only_for_whoever_may_open_them(self):
     maker, private = self.private_pages()
-    shared = [self.at('band') + 'bus/', '/summits/', '/summits/race/', '/42195/', '/potato/']
+    summits = ['/summits/', '/summits/race/', '/summits/vote/']
+    shared = [self.at('band') + 'bus/', *summits, '/42195/', '/potato/']
     for path in ('/admin/', '/admin/hidden/'):
       self.login(maker)
       links = self.hidden_links(path)
@@ -3014,17 +3015,12 @@ class AppTest(unittest.TestCase):
         self.assertNotIn('"%s"' % url, page, (path, url))
       for word in (
         'family',
-        'vote',
         'the band',
         'New Year',
         'Πρωτοχρονιάτικη',
         'bi-lock-fill" role',
       ):
         self.assertNotIn(word, page, (path, word))
-    # A founder votes, and whoever a page is about knows of it.
-    self.admin.founder = True
-    self.admin.put()
-    self.assertIn('/summits/vote/', self.hidden_links('/admin/'))
 
   def hidden_pictures(self):
     """{the address of a page: the one of its picture} in the list of whoever is signed in."""
@@ -21841,20 +21837,39 @@ class AppTest(unittest.TestCase):
       places = [page.index('/summits/%s/' % ref) for ref in ('vienna', 'madrid', 'malta', 'davos')]
       self.assertEqual(places, sorted(places))
 
-  def test_only_founders_know_about_the_vote_for_the_next_summit(self):
+  def test_only_who_decides_knows_of_the_vote_for_the_next_summit(self):
     self.assertEqual(self.client.get('/summits/vote/').status_code, 302)
-    for user_db in (self.bob, self.admin):
+
+    def exist(user_db):
+      """Whether there are pages, votes and decisions for this member."""
       self.login(user_db)
-      for path in ('/summits/vote/', '/summits/vote/live/'):
-        self.assertEqual(self.client.get(path).status_code, 404)
-      for path in ('', 'cities/', 'cities/remove/'):
-        answer = self.client.post('/summits/vote/' + path, data={'city': 'vienna'})
-        self.assertEqual(answer.status_code, 404)
-    # The admin sees the summits, but no door to the vote.
-    self.assertNotIn('/summits/vote/', self.client.get('/summits/').get_data(as_text=True))
+      vote, get, post = '/summits/vote/', self.client.get, self.client.post
+      return [
+        {get(vote + path).status_code != 404 for path in ('', 'live/', 'live/dates/')},
+        {
+          post(vote + path).status_code != 404
+          for path in ('', 'cities/', 'cities/remove/', 'weekend/')
+        },
+        {post(vote + path).status_code != 404 for path in ('final/', 'star/')},
+      ]
+
+    def door(user_db):
+      self.login(user_db)
+      return re.findall('Πού πάμε;</b> ([^<]+)<', self.client.get('/summits/').text)
+
+    self.assertEqual(exist(self.bob), [{False}] * 3)
+    # An admin has the last word, but no vote.
+    self.assertEqual(exist(self.admin), [{True}, {False}, {True}])
+    self.assertEqual(door(self.admin), ['Η ψηφοφορία για το επόμενο summit'])
+    self.alice.founder = True
+    self.alice.put()
+    self.assertEqual(exist(self.alice), [{True}, {True}, {False}])
+    self.login(self.admin)
+    self.client.post('/summits/vote/star/', data={'user_id': self.bob.key.id()})
+    self.assertEqual(exist(self.bob), [{True}, {True}, {False}])
     self.admin.founder = True
     self.admin.put()
-    self.assertIn('/summits/vote/', self.client.get('/summits/').get_data(as_text=True))
+    self.assertEqual(door(self.admin), ['Ψήφισε για το επόμενο summit'])
 
   def vote_open_for(self, days):
     from unittest import mock
@@ -21893,13 +21908,14 @@ class AppTest(unittest.TestCase):
     self.assertIn('Ισοπαλία!', page())
     vote('zagreb', back=1)
     closed = page()
-    self.assertIn('Πάμε Vienna!', closed)
+    self.assertIn('Μπροστά: Vienna<', closed)
+    self.assertIn('Μένει το οκ ενός admin', closed)
     self.assertIn('Η ψηφοφορία έκλεισε', closed)
     self.assertNotIn('Ψηφίζω', closed)
     vote('zagreb')
     self.client.post('/summits/vote/cities/', data={'city': 'milan'})
     self.assertEqual(self.model.SummitBallot.get_by_id('next').cities, ['vienna', 'zagreb'])
-    self.assertIn('Πάμε Vienna!', page())
+    self.assertIn('Μπροστά: Vienna<', page())
 
   def test_founders_vote_for_the_next_summit(self):
     self.vote_open_for(9)
@@ -21948,7 +21964,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('Ισοπαλία', page())
     post(city='zagreb')
     self.assertEqual(votes(self.bob), ['vienna', 'zagreb'])
-    self.assertIn('Πάμε Zagreb!', page())
+    self.assertIn('Μπροστά: Zagreb<', page())
     post(city='vienna', back='1')
 
     # A city with votes stays on the ballot.
@@ -21956,6 +21972,227 @@ class AppTest(unittest.TestCase):
     self.assertEqual(ballot(), ['zagreb'])
     post(city='zagreb', back='1')
     self.assertIn('1 από 2 ψήφισαν', page())
+
+  def vote_with_a_guest_star(self):
+    """Alice is a founder and Bob the guest star. Returns the weekends."""
+    weekends = self.vote_open_for(9)
+    self.alice.founder = True
+    self.alice.put()
+    self.login(self.admin)
+    self.client.post('/summits/vote/star/', data={'user_id': self.bob.key.id()})
+    self.login(self.alice)
+    self.client.post('/summits/vote/cities/', data={'city': ['vienna', 'zagreb']})
+    return weekends
+
+  def test_the_guest_star_of_a_summit_vote_holds_the_veto(self):
+    first, second = self.vote_with_a_guest_star()[:2]
+    self.run_tasks()
+    self.assertEqual(self.heard, [])  # not before its time
+
+    def post(path='', **data):
+      return self.client.post('/summits/vote/' + path, data=data).status_code
+
+    def page():
+      return self.client.get('/summits/vote/').text
+
+    def bobs():
+      vote_db = self.model.SummitVote.get_by_id(self.bob.key.id(), use_cache=False)
+      return vote_db.cities, vote_db.weekends, vote_db.vetoes
+
+    def changed(tap):
+      """Whether the open phones hear of it."""
+      step = re.search(r'data-vote-step="(\w+)"', page()).group(1)
+      tap()
+      return self.client.get('/summits/vote/live/?step=' + step).status_code == 200
+
+    self.assertIn('Κρατάει το βέτο', page())
+    post(city='vienna')
+    post(city='zagreb')
+    self.login(self.bob)
+    self.assertIn('Κρατάς το βέτο', page())
+    self.assertIn('1 από 2 ψήφισαν', page())
+    self.assertTrue(changed(lambda: post(city='zagreb', veto='1')))
+    self.assertIn('Μπροστά: Vienna<', page())
+    self.assertTrue(changed(lambda: post(city='vienna', veto='1')))
+    self.assertFalse(changed(lambda: post(city='vienna', veto='1')))  # a tap that arrives twice
+    self.assertEqual(bobs(), ([], [], ['zagreb', 'vienna']))
+    self.assertIn('Παντού βέτο!', page())
+    # A yes takes the place of a veto, and the other way round.
+    post(city='zagreb')
+    self.assertEqual(bobs(), (['zagreb'], [], ['vienna']))
+    self.assertIn('Μπροστά: Zagreb<', page())
+    post(city='vienna', back='1')
+    post('weekend/', weekend=first)
+    post('weekend/', weekend=first, veto='1')
+    self.assertEqual(bobs(), (['zagreb'], [], [first]))
+
+    # The others can still vote for it, but it is never ahead.
+    self.login(self.alice)
+    self.assertIn('Δύσκολα θα περάσει.', page())
+    post('weekend/', weekend=first)
+    self.assertNotIn('data-countdown', page())
+    post('weekend/', weekend=second)
+    self.assertIn('data-countdown', page())
+    # Nobody else has a veto.
+    self.assertNotIn('name="veto"', page())
+    self.assertEqual(post(city='zagreb', veto='1'), 403)
+    self.assertIn('Μπροστά: Zagreb<', page())
+
+  def test_an_admin_has_the_last_word_on_the_next_summit(self):
+    first, second = self.vote_with_a_guest_star()[:2]
+    voting, first_hand = 'Ψηφίζουμε για το επόμενο summit', 'Μέχρι το πρώτο χέρι'
+
+    def post(path='', **data):
+      return self.client.post('/summits/vote/' + path, data=data).status_code
+
+    def get(path='/summits/vote/'):
+      return self.client.get(path).text
+
+    post(city='vienna')
+    post('weekend/', weekend=first)
+    self.assertNotIn('οριστικό', get())
+    self.login(self.bob)
+    post(city='vienna', veto='1')
+    self.login(self.admin)
+    self.assertIn('Κάν’ το οριστικό παρά το βέτο', get())
+    self.assertNotIn('Ψηφίζω', get())
+    self.assertEqual(post('final/', city='sofia'), 302)  # not on the ballot
+    self.assertNotIn('Πάμε Sofia!', get())
+    self.assertEqual(post('final/'), 400)
+    self.assertEqual(post('final/', city='vienna'), 302)
+
+    # The vote for the city is over, whatever anybody had said. The dates' goes on.
+    self.login(self.alice)
+    self.assertIn('Πάμε Vienna!', get())
+    self.assertNotIn('Ψηφίζω', get())
+    self.assertIn('Μπορώ', get())
+    post(city='zagreb')
+    post('cities/', city='milan')
+    post('cities/remove/', city='zagreb')
+    self.assertEqual(self.model.SummitBallot.get_by_id('next').cities, ['vienna', 'zagreb'])
+    self.assertEqual(self.model.SummitVote.get_by_id(self.alice.key.id()).cities, ['vienna'])
+    self.assertIn(voting, get('/rules/'))
+    self.login(self.admin)
+    post('final/', weekend=second)
+    self.login(self.alice)
+    self.assertNotIn(voting, get('/rules/'))
+    self.assertIn(first_hand, get('/rules/'))
+    post('weekend/', weekend=second)
+    self.assertEqual(self.model.SummitVote.get_by_id(self.alice.key.id()).weekends, [first])
+
+    # And it can open again.
+    self.login(self.admin)
+    self.assertIn('Άνοιξε ξανά την ψηφοφορία', get())
+    post('final/', weekend=second, back='1')
+    post('final/', city='vienna', back='1')
+    self.login(self.alice)
+    self.assertNotIn('Πάμε', get().replace('Πού πάμε', ''))
+    self.assertIn(voting, get('/rules/'))
+
+  def test_an_admin_picks_the_guest_star(self):
+    from unittest import mock
+
+    import invites
+
+    self.mock_webpush()
+    self.subscribe(self.bob)
+    summit_vote = sys.modules['control.summit_vote']
+    self.stop_the_clock(invites)
+    clock = mock.patch.object(summit_vote, 'datetime', wraps=summit_vote.datetime)
+    self.enterContext(clock).datetime.utcnow.side_effect = lambda: self.now
+    self.enterContext(mock.patch.object(summit_vote, 'deferred', invites.deferred))
+
+    def pick(query='', **data):
+      self.login(self.admin)
+      answer = self.client.post('/summits/vote/star/' + query, data=data)
+      return answer.status_code, self.client.get('/summits/vote/').text
+
+    def bob_sees():
+      """(whether the page opens for him, whether the site tells him of it)."""
+      self.login(self.bob)
+      opens = self.client.get('/summits/vote/').status_code == 200
+      return opens, '/summits/vote/' in self.client.get('/rules/').text
+
+    self.carol.active = False
+    self.carol.put()
+    self.vote_with_a_guest_star()
+    status, page = pick()
+    self.assertIn('Χωρίς guest star προς το παρόν.', page)
+    self.assertEqual(re.findall(r'<option value="(\d+)">', page).count(str(self.bob.key.id())), 1)
+    for user_db in (self.alice, self.carol):  # one votes already, the other is gone
+      self.assertNotIn('<option value="%d">' % user_db.key.id(), page)
+      self.assertEqual(pick(user_id=user_db.key.id())[0], 400)
+    self.assertEqual(bob_sees(), (False, False))
+    self.assertEqual(self.later(minutes=11), [])
+
+    # They hear after ten minutes. Until then only a link sent by hand gets them in.
+    self.assertIn('φεύγει στις', pick(user_id=self.bob.key.id())[1])
+    self.assertEqual(bob_sees(), (True, False))
+    self.assertEqual(self.later(minutes=9), [])
+    self.assertEqual(self.later(minutes=1, seconds=5), [('bob', 'Πού πάμε;')])
+    self.assertEqual(bob_sees(), (True, True))
+    # The undo of a slip isn't one more invitation.
+    undo = re.search(r'action="/summits/vote/star/([^"]+)"', pick()[1])[1]
+    self.assertEqual(bob_sees(), (False, False))
+    self.assertNotIn('φεύγει στις', pick(undo.replace('&amp;', '&'))[1])
+    self.assertEqual(bob_sees(), (True, True))
+    self.assertEqual(self.later(minutes=11), [])
+
+    # Whoever came by the link and voted has nothing to hear.
+    self.assertIn('https://wa.me/', pick(user_id=self.bob.key.id())[1])
+    self.login(self.bob)
+    self.client.post('/summits/vote/', data={'city': 'vienna'})
+    weekend = str(summit_vote.WEEKENDS[0])
+    self.client.post('/summits/vote/weekend/', data={'weekend': weekend, 'veto': '1'})
+    self.assertEqual(self.later(minutes=11), [])
+    self.login(self.admin)
+    self.assertNotIn('https://wa.me/', self.client.get('/summits/vote/').text)
+
+  def test_the_guest_star_leaves_the_vote_with_no_questions(self):
+    self.vote_with_a_guest_star()
+    leave = '/summits/vote/star/leave/'
+
+    def says(user_db):
+      """What the page tells them, None if it isn't there for them."""
+      self.login(user_db)
+      answer = self.client.get('/summits/vote/')
+      return answer.text if answer.status_code == 200 else None
+
+    self.client.post('/summits/vote/', data={'city': 'zagreb'})
+    self.assertEqual(self.client.post(leave).status_code, 404)  # not the guest star
+    self.assertIn('Βγάλε με από την ψηφοφορία', says(self.bob))
+    self.client.post('/summits/vote/', data={'city': 'zagreb', 'veto': '1'})
+    self.assertIn('Δύσκολα θα περάσει.', says(self.alice))
+
+    self.login(self.bob)
+    self.assertEqual(self.client.post(leave).location, '/')
+    page = self.client.get('/').text
+    self.assertIn('Βγήκες από την ψηφοφορία.', page)
+    self.assertNotIn('/summits/vote/"', page)
+    undo = re.search(r'action="/summits/vote/star/leave/([^"]+)"', page)[1]
+    self.client.post(leave)  # a tap that arrives twice
+    self.assertNotIn('Βγήκες από την ψηφοφορία.', self.client.get('/').text)
+    # The veto is gone with them. Nobody hears of it, and only an admin sees why.
+    self.assertIsNone(says(self.bob))
+    for word in ('Bob', 'Δύσκολα θα περάσει.'):
+      self.assertNotIn(word, says(self.alice))
+    self.assertIn('Bob: όχι αυτή τη φορά.', says(self.admin))
+    self.run_tasks()
+    self.assertEqual(self.heard, [])
+
+    # What they had said comes back with them, until somebody else is picked.
+    self.login(self.bob)
+    self.client.post(leave + undo)
+    self.assertIn('Κρατάς το βέτο', says(self.bob))
+    self.assertIn('Δύσκολα θα περάσει.', says(self.alice))
+    self.login(self.bob)
+    self.client.post(leave)
+    self.login(self.admin)
+    self.client.post('/summits/vote/star/', data={'user_id': self.carol.key.id()})
+    self.client.post('/summits/vote/star/')
+    self.assertNotIn('όχι αυτή τη φορά', says(self.admin))
+    self.login(self.bob)
+    self.assertEqual(self.client.post(leave + undo).status_code, 404)
 
   def test_the_summit_vote_leaves_out_where_we_have_been(self):
     self.vote_open_for(9)
@@ -22015,10 +22252,9 @@ class AppTest(unittest.TestCase):
     post(first)  # it closed
     self.assertNotIn('Ισοπαλία!', get())
     self.assertNotIn('Μπορώ', get())
-    self.admin.founder = False
-    self.admin.put()
     self.login(self.admin)
     self.assertEqual(post(first), 404)
+    self.assertIn('data-countdown', get())  # on the page, but not on all of them
     self.assertNotIn('Μέχρι το πρώτο χέρι', get('/rules/'))
 
   def test_the_founders_count_down_to_the_end_of_the_vote(self):
