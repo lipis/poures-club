@@ -1,5 +1,5 @@
-/* Money on the next match (slips.py): every slip is the bill of a restaurant, on the
-   cloth of its table, and the coupon has the matches to pick a winner from. */
+/* Money on a bet (slips.py): the two sides of it to pick from, and every slip as the bill
+   of a restaurant, on the cloth of its table. */
 
 .slip-table {
   --check: color-mix(in srgb, var(--oc-red-7) 13%, transparent);
@@ -203,8 +203,11 @@
   &.is-long {
     font-size: 23px;
   }
+  .is-void & {
+    color: color-mix(in srgb, var(--oc-gray-7) 82%, transparent);
+  }
 }
-.slip:is(.is-even, .is-eaten) :is(.slip-match, .slip-lines, .slip-sum) {
+.slip:is(.is-even, .is-void, .is-eaten) :is(.slip-match, .slip-lines, .slip-sum) {
   opacity: 0.55;
 }
 
@@ -212,6 +215,26 @@
   margin: 0 0 -4px;
   font-weight: 700;
   text-align: center;
+}
+.slip-early {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+  text-align: center;
+}
+/* A comeback on another bet than the first one. */
+.slip-more {
+  display: grid;
+  gap: 12px;
+  summary {
+    color: var(--ui-accent);
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+  }
+  > :not(summary) {
+    margin-top: 12px;
+  }
 }
 .slip-fans {
   display: flex;
@@ -262,7 +285,7 @@
   padding: 0 20px;
 }
 
-/* One of the two of a match, to tap. */
+/* One of the two of a bet, to tap. */
 .slip-side {
   display: flex;
   gap: 10px;
@@ -323,9 +346,12 @@
   }
 }
 
-/* A slip in one line, on the homepage and on a head-to-head. */
+/* A slip in one line, on the homepage and with its bet. */
 .home-slips {
   margin: 18px 0 14px;
+}
+.bet-money {
+  margin-top: 18px;
 }
 .slip-strip {
   display: flex;
@@ -366,19 +392,35 @@
   }
 }
 
-.slip-rows {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
-  gap: 12px 28px;
-  margin: 10px 0 6px;
-}
 .slip-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+  > p {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-weight: 700;
+    text-align: center;
+  }
   form {
     min-width: 0;
     margin: 0;
+  }
+  /* Right after its bet they are the end of its card. */
+  .bet-night + & {
+    padding: 0 12px 12px;
+    border-radius: 0 0 22px 22px;
+    background: color-mix(in srgb, var(--oc-grape-9) 45%, var(--oc-black));
+    color: var(--oc-white);
+  }
+  .bet-night:has(+ &) {
+    margin-bottom: 0;
+    border-radius: 22px 22px 0 0;
+  }
+  /* On the homepage that end is the foot of its mountain. */
+  .bet-home + & {
+    margin-bottom: 18px;
+    background: color-mix(in srgb, var(--oc-indigo-9) 30%, var(--oc-black));
   }
   /* The euros under the name, and the rest under both. */
   .slip-side {
@@ -406,13 +448,5 @@
         font-size: 12px;
       }
     }
-  }
-}
-.slip-coupon {
-  margin-top: 26px;
-  .bet-rules {
-    margin-top: 16px;
-    padding-top: 18px;
-    border-top: 1px solid var(--ui-border);
   }
 }

@@ -1,14 +1,18 @@
 # extends 'base.html'
 
 # from 'macro/bet.html' import bet_button, played_hint, polaroid, row, rules with context
-# from 'macro/slip.html' import coupon, slip_table with context
+# from 'macro/slip.html' import sides, slip_rules, slip_table with context
 
-# macro bet_groups(groups)
+## rows: the two sides of each bet that they can put money on (macro/slip.html).
+# macro bet_groups(groups, rows={})
   # for name, some in groups
     # if some
       <h2 class="bet-group">{{name}}</h2>
       # for shown in some
         {{row(shown)}}
+        # if bets.ref_of(shown.db) in rows
+          {{sides(rows[bets.ref_of(shown.db)])}}
+        # endif
       # endfor
     # endif
   # endfor
@@ -22,17 +26,14 @@
       <p lang="en">Put your money where your mouth is.<br>We talk on the court.</p>
     </header>
 
-    {{bet_groups(live)}}
-    ## Money on the next match: a Table (control/slip.py) for whoever can see it, or None.
-    # set table = slips_on_bets_page()
+    ## The money: a Table (control/slip.py) for whoever can see it, or None.
+    # set table = slips_on_bets_page(all_bets)
+    {{bet_groups(live, table.rows if table else {})}}
     # if table and table.shown
       <h2 class="bet-group">{{_('Τα λεφτά στο τραπέζι')}}</h2>
       {{slip_table(table)}}
     # endif
     {{bet_groups(offers)}}
-    # if table and table.rows
-      {{coupon(table.rows)}}
-    # endif
 
     ## The ones that are over: the album of the dinners, with those still owed in the dark.
     # if over
@@ -79,6 +80,15 @@
         <h2>{{_('Οι κανόνες')}}</h2>
         {{rules()}}
       </section>
+      # if table
+        <section class="pick-card" id="money">
+          <h2>{{_('Λεφτά στα στοιχήματα')}}</h2>
+          # if not table.bets|selectattr('stage', 'equalto', 'on')|list
+            <p class="pick-max">{{_('Τώρα δεν παίζεται κανένα. Μόλις μπει το επόμενο, βάζεις κι εσύ.')}}</p>
+          # endif
+          {{slip_rules()}}
+        </section>
+      # endif
     </div>
   </div>
 # endblock

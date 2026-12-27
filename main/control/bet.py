@@ -60,7 +60,7 @@ def food_of(shown):
 
 
 def bet_url(shown, **kwargs):
-  """The page of a bet. Money on a match (slips.One) has its place on the one with all."""
+  """The page of a bet. The money on one (slips.One) has its place on the page with all."""
   if isinstance(shown, slips.One):
     return flask.url_for('bets_page', _anchor='slip-%d' % shown.db.key.id(), **kwargs)
   if not shown.db:
@@ -115,14 +115,14 @@ app.jinja_env.globals['bet_christmas'] = is_christmas
 
 
 def busy_with(user_db, all_bets):
-  """{the key of a player: what the two of them have to finish before another bet}, for the
-  sets or for the money on a match."""
-  return {**slips.busy(slips.everything(), user_db), **bets.busy(all_bets, user_db)}
+  """{the key of a player: what the two of them have to finish before another bet}, one that
+  they play or the money on somebody else's."""
+  return {**slips.busy(slips.everything(all_bets), user_db), **bets.busy(all_bets, user_db)}
 
 
 # The ticket of a bet with one player, on a page about them (macro/bet.html). people are its
 # two, whoever is looking first, and left has the sets that each needs, or the euros of each
-# when money is True: it's about the money on a match (slips.py). state is one of these:
+# when money is True: it's about the money on a bet (slips.py). state is one of these:
 #   can     whoever is looking may offer one, and max with too many of their offers waiting
 #   answer  it waits for their answer, and set for them to set it
 #   open    it waits for the other's, and agreed for whoever sets it
@@ -221,6 +221,7 @@ def bets_page():
       (_('Κότες της εβδομάδας'), of('chicken')),
     ],
     over=over,
+    all_bets=everything,
     me_db=me_db,
     opponents=bets.opponents(me_db) if plays else [],
     busy=busy_with(me_db, everything) if plays else {},

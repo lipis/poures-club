@@ -1,34 +1,40 @@
-## The cities' part of the founders' vote: site/summits.ts swaps it in.
-# from 'bit/summit_vote_macros.html' import standing, votes
+## The cities' part of the vote for the next summit: site/summits.ts swaps it in.
+# from 'bit/summit_vote_macros.html' import buttons, card_class, standing, votes
+# set count = vote.cities
+# set ahead = vote.rows|selectattr('first')|map(attribute='city.name')|first
 <div data-vote-step="{{vote.step}}">
   <p class="vote-now" role="status">
-    {{standing(vote, vote, vote.closed, _('Πάμε {city}!', city=vote.first[0].name) if vote.first else '')}}
-    <span class="vote-deadline"><span class="bi bi-hourglass-split" aria-hidden="true"></span>
-      # if vote.closed
-        {{_('Η ψηφοφορία έκλεισε στις {day}', day=vote.last_day|date_text('day'))}}
-      # elif vote.days_left > 0
-        {{_('Ψηφίζουμε μέχρι τις {day}', day=vote.last_day|date_text('day'))}} · {{_('1 μέρα') if vote.days_left == 1 else _('{n} μέρες', n=vote.days_left)}}
-      # elif vote.days_left == 0
-        {{_('Τελευταία μέρα για ψήφο!')}}
-      # else
-        {{_('Ψηφίζουμε μέχρι να βγει μία πόλη')}}
-      # endif
-    </span>
+    {{standing(vote, count, ahead, _('Πάμε {city}!', city=ahead))}}
+    # if not count.final
+      <span class="vote-deadline"><span class="bi bi-hourglass-split" aria-hidden="true"></span>
+        # if count.closed
+          {{_('Η ψηφοφορία έκλεισε στις {day}', day=vote.last_day|date_text('day'))}}
+        # elif vote.days_left > 0
+          {{_('Ψηφίζουμε μέχρι τις {day}', day=vote.last_day|date_text('day'))}} · {{_('1 μέρα') if vote.days_left == 1 else _('{n} μέρες', n=vote.days_left)}}
+        # elif vote.days_left == 0
+          {{_('Τελευταία μέρα για ψήφο!')}}
+        # else
+          {{_('Ψηφίζουμε μέχρι να βγει μία πόλη')}}
+        # endif
+      </span>
+    # endif
   </p>
   <div class="summits-layout">
     <div class="summits-side">
       <div class="summits-map" style="--ratio: {{vote.chart.ratio}}">
         <img class="summits-land" src="/p/img/summits/europe.svg" alt="" style="width: {{vote.chart.width}}%; left: {{vote.chart.left}}%; top: {{vote.chart.top}}%">
         # for pin in vote.chart.pins
-          # set count = vote.counts[pin.summit.key]
-          <span class="summit-pin summit-pin-{{pin.side}} vote-pin {{'summit-pin-founding' if pin.summit in vote.first}}" style="left: {{pin.x}}%; top: {{pin.y}}%"><i>{{count or ''}}</i><span>{{pin.name}}</span></span>
+          # set key = pin.summit.key
+          # set first = key in count.first
+          # set veto = key in count.vetoes and not first
+          <span class="summit-pin summit-pin-{{pin.side}} vote-pin {{'vote-pin-no' if veto}} {{'summit-pin-founding' if first}}" style="left: {{pin.x}}%; top: {{pin.y}}%"><i>{{'✕' if veto else count.people[key]|length or ''}}</i><span>{{pin.name}}</span></span>
         # endfor
       </div>
     </div>
     <div class="vote-cities">
       # for row in vote.rows
         # set city = row.city
-        <article class="vote-city {{'vote-city-mine' if row.mine}} {{'vote-city-first' if row.first}}">
+        <article class="{{card_class(count, row)}}">
           <div class="vote-top">
             <h2><span class="fi fi-{{city.country}}" aria-hidden="true"></span> {{city.name}}</h2>
             <b class="vote-count">{{row.people|length}}</b>
@@ -50,23 +56,13 @@
               # endif
             </p>
           # endif
-          {{votes(vote, row.people)}}
-          # if not vote.closed
-          <form method="POST" action="{{url_for('summit_vote_cast')}}" hx-swap="show:none">
-            {{form.csrf_token}}
-            <input type="hidden" name="city" value="{{city.key}}">
-            # if row.mine
-              <button class="btn btn-primary" name="back" value="1" title="{{_('Πάρ’ την πίσω')}}"><span class="bi bi-check-lg"></span> {{_('Η ψήφος σου')}}</button>
-            # else
-              <button class="btn btn-default"><span class="bi bi-hand-thumbs-up"></span> {{_('Ψηφίζω {city}', city=city.name)}}</button>
-            # endif
-          </form>
-          # if not row.people
+          {{votes(vote, row)}}
+          {{buttons(vote, count, row, form, url_for('summit_vote_cast'), 'city', _('Ψηφίζω {city}', city=city.name))}}
+          # if vote.can_vote and not count.closed and not row.people
             <form class="vote-remove" method="POST" action="{{url_for('summit_vote_remove')}}" hx-swap="show:none">
               {{form.csrf_token}}
               <button name="city" value="{{city.key}}">{{_('Βγάλ’ την από τις επιλογές')}}</button>
             </form>
-          # endif
           # endif
         </article>
       # endfor

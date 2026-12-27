@@ -12,6 +12,7 @@ bets.py, and what is on the boards and on the table in bet_places.py.
 
 import collections
 from datetime import date
+import math
 
 # The first bet, the page /the-bet/. legend is whose fan they are: the flag on their
 # photo opens his page (legends.py), an easter egg.
@@ -102,21 +103,42 @@ def standing(rows, goals, retired=None):
 
 
 ###############################################################################
-# An even bet
+# The odds
 ###############################################################################
+LAST_SETS = 30  # of theirs that say how they are today, and their Elo counts as many
 EVEN_SETS = 20  # that the two have left between them in the bet the site suggests
-LAST_SETS = 30  # of theirs that say how even they are, or their Elo with fewer than
-ENOUGH_SETS = 10
 
 
-def even(rows, elo_chance):
-  """How many more sets each has to win for a bet that is even: whoever wins more of
-  their sets has more to win. elo_chance: how likely the first is to win one, by Elo."""
+def one_set(rows, elo_chance):
+  """How likely the first is to win a set against the second: by the last sets of the two,
+  and by the Elo (elo_chance), as much as by LAST_SETS of them. So when they have played
+  only a few it's the Elo that speaks, and later it is half of each.
+
+  Tried on the 535 matches until December 2026: an even bet from every day that two people
+  played, and money on it before each of its matches. Whoever was with the favorite every
+  single time would be down 37 cents a bet, with 100 € on the table, and the favorites of
+  97% won 96% of them. By their last sets alone these won only 86%, and by the Elo alone
+  whoever was with the favorite would be down 1.20 €."""
   won = [0, 0]
   for _day, *sets in reversed(rows):
     if sum(won) >= LAST_SETS:
       break
     won = [won[n] + sets[n] for n in (0, 1)]
-  chance = won[0] / sum(won) if sum(won) >= ENOUGH_SETS else elo_chance
-  first = min(max(round(EVEN_SETS * chance), 1), EVEN_SETS - 1)
+  return (won[0] + LAST_SETS * elo_chance) / (sum(won) + LAST_SETS)
+
+
+def chance(left, set_chance):
+  """How likely the first is to win the bet: to have the sets that they still need before
+  the second has theirs. left: how many each needs, set_chance: of winning one of them."""
+  first, second = left
+  return sum(
+    math.comb(first - 1 + lost, lost) * set_chance**first * (1 - set_chance) ** lost
+    for lost in range(second)
+  )
+
+
+def even(set_chance):
+  """How many more sets each has to win for a bet that is even: whoever wins more of
+  their sets has more to win."""
+  first = min(max(round(EVEN_SETS * set_chance), 1), EVEN_SETS - 1)
   return first, EVEN_SETS - first
