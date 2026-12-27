@@ -811,6 +811,12 @@ EN = {
   'Ο σύνδεσμος αντιγράφηκε': 'Link copied',
   'Την ίδια μέρα': 'Same day',
   'Καταγραφή: {name}': 'Logged by {name}',
+  'Λείπει η φωτογραφία': 'The photo is missing',
+  'Βάλ’ την τώρα': 'Add it now',
+  'Η φωτογραφία του αγώνα': 'The photo of the match',
+  '{matches}. Αν βγάλατε μία, βάλ’ τη στον αγώνα.': '{matches}. If you took one, add it to the match.',
+  'Μια φωτογραφία σε κάθε αγώνα': 'A photo for every match',
+  'Μία μόνο, σαν Polaroid με το σκορ γραμμένο πάνω της. Τη βάζει ένας από τους δύο, από το Google Photos. Αν το ξεχάσετε, σας το θυμίζουμε.': "Only one, as a Polaroid with the score written on it. One of the two adds it, from Google Photos. If you forget, we'll remind you.",
   # Year in review
   'Ανασκόπηση {year}': '{year} in review',
   'Ανασκόπηση χρονιάς': 'Year in review',

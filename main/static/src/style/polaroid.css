@@ -1,5 +1,6 @@
 /* The dinner of a bet as a Polaroid (macro/bet.html): big at the end of its page, small
-   on the wall of them all in /bets/. What is written on it is handwriting. */
+   on the wall of them all in /bets/. The photo of a match is one too (match-photo.css).
+   What is written on it is handwriting (macro/polaroid.html). */
 
 .polaroid {
   --paper: color-mix(in srgb, var(--oc-yellow-0) 18%, var(--oc-white));
@@ -69,7 +70,7 @@
     }
   }
 
-  /* The one at the end of a bet keeps the shape of the photo, and all of it. */
+  /* The big one keeps the shape of the photo, and all of it. */
   &.is-big {
     --edge: clamp(13px, 4.6cqi, 24px);
     --wide: min(100cqi - 2 * var(--edge) - 20px, 470px, 66vh * var(--shape, 1));

@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/match_photo.html' as match_photo with context
 # import 'macro/slam.html' as sl with context
 
 # macro board_row(player_db, sets, result, elo, diff)
@@ -48,6 +49,7 @@
       # if match_db.comments
         <p class="mp-comment"><span class="bi bi-chat"></span> {{match_db.comments}}</p>
       # endif
+      {{match_photo.on_page(match_db)}}
     </section>
 
     # if player1_db.username and player2_db.username

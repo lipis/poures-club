@@ -50,7 +50,12 @@
               <span class="score-sets">
                 <span class="{{match_db.player1_result}}">{{match_db.player1_sets}}</span><span class="vs">&ndash;</span><span class="{{match_db.player2_result}}">{{match_db.player2_sets}}</span>
               </span>
-              <span class="score-hint">{{_('Αγώνας')}} <span class="bi bi-chevron-right"></span></span>
+              # set photo = match_photos.of(match_db)
+              # if photo
+                <img class="match-photo-small" src="{{match_photo_url(photo, 'small')}}" alt="" loading="lazy">
+              # else
+                <span class="score-hint">{{_('Αγώνας')}} <span class="bi bi-chevron-right"></span></span>
+              # endif
             </a>
             # if editable
               <a class="match-edit" href="{{url_for('match_submit', match_id=match_db.key.id())}}" title="{{_('Διόρθωση')}}"><span class="bi bi-pencil"></span> <span class="match-edit-text">{{_('Διόρθωση')}}</span></a>

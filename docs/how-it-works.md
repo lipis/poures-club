@@ -47,6 +47,10 @@ It's the classic Elo of chess with two rules of our own:
   Their Elo stays.
 - The two players, or whoever logged the match, can fix it for 3 days. After
   that, only an admin.
+- **Every match has room for one photo.** One of the two adds it, or whoever
+  logged the match, whenever they like, and everybody sees it. Did they forget?
+  Their homepage says so for 3 days, and their phones once, the day after the match
+  was logged.
 
 Matches are the only truth. Change an old one and everything after it is
 worked out again. The rules on court are on the site, at `/rules/`.

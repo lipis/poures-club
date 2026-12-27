@@ -65,9 +65,9 @@ class Match(model.Base):
 
   @classmethod
   def _post_delete_hook(cls, key, future):
-    import match_cache
+    import match_photos
 
-    match_cache.invalidate()
+    match_photos.delete([key.id()])  # match_cache.invalidate() too
 
   @ndb.ComputedProperty
   def player1_result(self):

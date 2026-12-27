@@ -129,8 +129,8 @@ THUMB = 720
 MOST = 950 * 1000
 
 
-def full_and_thumb(raw):
-  """(full JPEG, thumb JPEG, (width, height) of the full one)."""
+def full_and_thumb(raw, size=THUMB):
+  """(full JPEG, thumb JPEG, (width, height) of the full one). size: of the thumb."""
   image = _open(raw)
   image.thumbnail((FULL, FULL), Image.LANCZOS)
   for quality in (QUALITY, 75, 60, 40):
@@ -140,7 +140,7 @@ def full_and_thumb(raw):
   else:
     raise PhotoError('too big')
   thumb = image.copy()
-  thumb.thumbnail((THUMB, THUMB), Image.LANCZOS)
+  thumb.thumbnail((size, size), Image.LANCZOS)
   return full, _jpeg(thumb), image.size
 
 

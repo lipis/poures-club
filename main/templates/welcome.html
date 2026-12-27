@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/match_photo.html' as match_photo with context
 # import 'macro/utils.html' as utils
 # from 'macro/bet.html' import bet_button, played_hint, row with context
 
@@ -53,6 +54,10 @@
   # if own_home and me_db
     # if birthday_rows
       # include 'bit/birthdays.html'
+    # endif
+    # set no_photo_db = match_photos.missing(my_recent_dbs, me_db) if config.CONFIG_DB.has_google
+    # if no_photo_db
+      <section class="pick-card home-photo court-art {{no_photo_db.surface}}">{{match_photo.missing(no_photo_db)}}</section>
     # endif
     # include 'bit/year_card.html'
     # include 'bit/install_card.html'
