@@ -38,7 +38,7 @@ few members, put them in Tennis and log some matches. Your data is in
 Every feature starts with a comment on top of its file that says how it works
 and why. Read that first: `rating.py`, `live_score.py`, `slams.py`, `slam_race.py`,
 `bets.py`, `slips.py`, `poker.py`, `poker_tour.py`, `clubs.py`, `invites.py`,
-`teams.py`, `push.py`.
+`teams.py`, `push.py`, and `control/tv_spots.py` for the ads of Poures TV.
 
 ## The data model
 
@@ -115,6 +115,10 @@ anything that needs a manual step in the Google Cloud console.
 - **So can the taps of a live match, and from two phones.** Each says which score it saw
   (`seen`) and has a mark of its own (`live_store.tap()`). Nothing about the score is
   saved but the taps: `live_score.replay()` works out the rest.
+- **Nothing in the browser is called an ad**, or a blocker hides it. On Poures TV they are
+  spots, in the addresses and the classes too. A new one is a function in
+  `control/tv_spots.py`, a template in `tv/spot/` and its look in `tv-spots.css`, and it
+  asks the same check as the page that it opens.
 - **A changed rule on the poker rules page** adds one to `rule_changes.EDITION`.
   The rules of a member's own place are another thing: `house_rules.py`.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
