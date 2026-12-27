@@ -1,5 +1,5 @@
-"""A hidden page (secret_pages.py) about a friend with a band: a stage, a bus stop,
-every record, and how it all began, one stop after the other.
+"""A hidden page (secret_pages.py) about a friend with a band: a stage with one song to
+turn on, a bus stop, every record, and how it all began, one stop after the other.
 
 As with the other ones, nothing of it is in the code. All of it comes in one file
 that the page takes and keeps in the datastore (control/band.py): the names, the
@@ -43,8 +43,6 @@ WORDS = (
   'doctor_when',
   'doctor',
   'doctor_text',
-  'universe',
-  'strings',
   'people',
   'next',
   'end',
@@ -106,7 +104,16 @@ def song(row):
     's': int(row['s']),
     'video': matching(VIDEO, row['video']),
     'note': in_langs(row['note'], 300) if row.get('note') else None,
+    'music': bool(row.get('music')),
   }
+
+
+def music(data):
+  """The song for the switch at the top of the page: the one that has `music` in the
+  file, or else the first single of the band (the newest records are first)."""
+  songs = [song for record in data['records'] for song in record['songs']]
+  singles = [record['songs'][0] for record in data['records'] if len(record['songs']) == 1]
+  return next((song for song in songs if song.get('music')), (singles or songs)[-1])
 
 
 def words_of(words):

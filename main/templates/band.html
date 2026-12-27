@@ -3,7 +3,7 @@
 # import 'macro/secret.html' as secret with context
 
 ## The hidden page of band.py: everything it says comes from the file of the page, all
-## but the names of its buttons. site/band.ts drives the bus and plays the strings.
+## but the names of its buttons. site/band.ts drives the bus.
 
 # block head
   <meta name="robots" content="noindex, nofollow">
@@ -32,13 +32,23 @@
   <div class="row band">
     <div class="col-xs-12">
     # if data
-      <header class="band-hero">
-        <div class="band-photo">{{picture('hero', data.name, false)}}</div>
+      # set music = band.music(data)
+      <header class="band-hero" data-band-hero>
+        <div class="band-photo">
+          {{picture('hero', data.name, false)}}
+          <div class="band-screen" data-band-screen></div>
+        </div>
         <div class="band-hero-text">
           <div class="history-kicker">{{words.kicker}}</div>
           <h1>{{data.name}}</h1>
           <h2>{{data.band}}</h2>
           <p>{{words.line}}</p>
+          <div class="band-music" data-band-corner>
+            <button type="button" role="switch" aria-checked="false" data-band-music="{{music.video}}">
+              <span class="band-knob" aria-hidden="true"><span><span class="bi bi-music-note-beamed"></span><i></i><i></i><i></i></span></span>
+              <span><small>{{_('Μουσική')}}</small> <b lang="en">{{music.title}}</b></span>
+            </button>
+          </div>
           <blockquote class="band-love"><span class="bi bi-heart-fill" aria-hidden="true"></span> <p>{{words.love}}</p><cite>{{words.fan}}</cite></blockquote>
         </div>
       </header>
@@ -158,33 +168,12 @@
             {{sign(words.doctor_when)}}
             <h3>{{words.doctor}}</h3>
             <p>{{words.doctor_text}}</p>
-            <ul>
-              # for paper in data.papers
-                <li><b>{{paper.year}}</b> <a href="{{paper.url}}" target="_blank" rel="noopener" lang="en">{{paper.title}}</a> <small>{{paper.where}}</small></li>
-              # endfor
-            </ul>
           </div>
-          <div>
-            ## Nine directions with strings around them: they breathe in and out until
-            ## three come loose and grow.
-            <div class="band-universe" aria-hidden="true">
-              # for n in range(9)
-                <i class="{{'is-loose' if n % 3 == 1}}"></i>
-              # endfor
-            </div>
-            <p class="band-under">{{words.universe}}</p>
-            <div class="band-strings" data-band-strings aria-hidden="true">
-              <svg viewBox="0 0 600 240" preserveAspectRatio="none">
-                # for n in range(6)
-                  <path d="M0 {{20 + 40 * n}}Q300 {{20 + 40 * n}} 600 {{20 + 40 * n}}" style="--w: {{'%.1f' % (4.6 - 0.65 * n)}}px" data-band-string="{{20 + 40 * n}}"/>
-                # endfor
-              </svg>
-            </div>
-            <div class="band-guitar-foot">
-              <p>{{words.strings}}</p>
-              <button type="button" class="btn" data-band-strum><span class="bi bi-music-note-beamed" aria-hidden="true"></span> <span>{{_('Παίξε μια συγχορδία')}}</span></button>
-            </div>
-          </div>
+          <ul>
+            # for paper in data.papers
+              <li><b>{{paper.year}}</b> <a href="{{paper.url}}" target="_blank" rel="noopener" lang="en">{{paper.title}}</a> <small>{{paper.where}}</small></li>
+            # endfor
+          </ul>
         </article>
       </section>
 
