@@ -2884,8 +2884,8 @@ EN = {
   # The hidden page of the bet (bet.py)
   'Ένα στοίχημα, δύο παίχτες και ένα δείπνο με σούσι.': 'One bet, two players and a sushi dinner.',
   'Το στοίχημα κρίθηκε στις {date}: το κερδίζει ο παίχτης {name}!': 'The bet was settled on {date}: {name} wins it!',
-  'Ο επόμενος αγώνας μπορεί να τα κρίνει όλα.': 'The next match can settle it all.',
-  'Όποιος φτάσει πρώτος τα σετ του, κερδίζει το δείπνο.': 'Whoever reaches their sets first wins the dinner.',
+  'Ο επόμενος αγώνας μπορεί να βγάλει κάποιον στην κορυφή.': 'The next match can put someone on the top.',
+  'Όποιος φτάσει πρώτος στην κορυφή, κερδίζει το καταφύγιο και το δείπνο.': 'The first at the top wins the shelter and the dinner.',
   '{n} σετ ακόμα ως τα {goal}': '{n} more to reach {goal} sets',
   'Κάθε σούσι είναι ένα σετ που λείπει. Όποιος αδειάσει πρώτος το πιάτο του, κερδίζει.': 'Each piece of sushi is a set still to win. The first empty board wins.',
   'Χριστουγεννιάτικο ιαπωνικό δείπνο': 'A Japanese Christmas dinner',

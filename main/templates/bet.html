@@ -4,7 +4,7 @@
   <meta name="robots" content="noindex, nofollow">
 # endblock
 
-# from 'macro/bet.html' import nigiri
+# from 'macro/bet.html' import nigiri, summit
 
 # block content
   # set first, second = players
@@ -14,6 +14,7 @@
       # include 'bit/bet_sky.html'
 
       <h1>The Bet</h1>
+      {{summit(now)}}
       <div class="bet-score">
         # for player in players
           <a class="bet-player {{'is-second' if loop.last}} {{'is-winner' if now.winner == loop.index0}}" href="{{url_for('player_profile', username=player.username)}}">
@@ -27,9 +28,9 @@
         # if won
           {{_('Το στοίχημα κρίθηκε στις {date}: το κερδίζει ο παίχτης {name}!', date=now.day|date_text, name=players[now.winner].nickname)}}
         # elif now.one_match
-          {{_('Ο επόμενος αγώνας μπορεί να τα κρίνει όλα.')}}
+          {{_('Ο επόμενος αγώνας μπορεί να βγάλει κάποιον στην κορυφή.')}}
         # else
-          {{_('Όποιος φτάσει πρώτος τα σετ του, κερδίζει το δείπνο.')}}
+          {{_('Όποιος φτάσει πρώτος στην κορυφή, κερδίζει το καταφύγιο και το δείπνο.')}}
         # endif
       </p>
 

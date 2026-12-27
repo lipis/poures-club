@@ -35,6 +35,15 @@ class BetTest(unittest.TestCase):
     # 8-3, then 3-2: the winner had one to spare.
     self.assertEqual(bet.settled(rows((3, 0), (3, 0), (2, 3), (3, 2)), GOALS)[0], 0)
 
+  def test_the_climb(self):
+    first, second = bet.standing(rows((3, 1), (3, 1)), GOALS)['spots']
+    self.assertLess(first[1], 242)  # off the foot of the mountain
+    self.assertGreater(second[0], 300)
+    self.assertGreater(first[0], bet.climb(0, 9, False)[0])  # closer to the top
+    won = bet.standing(rows((1, 3), (2, 3), (3, 0), (3, 0), (3, 0)), GOALS)['spots']
+    self.assertEqual(won[1], (300, 150))  # at the door, and the other isn't
+    self.assertNotEqual(won[0], won[1])
+
   def test_the_bill(self):
     self.assertEqual(bet.bill(), 98)
 

@@ -4,7 +4,8 @@ wins it. The sets are the ones of their matches, so a new match moves the score 
 itself, and a corrected one corrects it.
 
 A piece of sushi on somebody's board is a set that they still need: the first empty
-board wins. Whoever loses pays for the dinner.
+board wins. Whoever loses pays for the dinner. The two also climb a mountain with
+their sets, and the first at the top has the old shelter there.
 
 The restaurant, the order and the prices are at the end; the map is
 templates/bit/bet_map.svg, drawn once from OpenStreetMap.
@@ -41,9 +42,19 @@ def settled(rows, goals):
   return None, None
 
 
+def climb(side, left, won):
+  """Where on the drawing of the summit (600 x 250, macro/bet.html) a climber
+  stands: (x, y). The last sets are the last steps to the shelter."""
+  if won:
+    return (300, 150)
+  steps = min(left, MOST_PIECES) / MOST_PIECES
+  x, y = round(168 - 132 * steps), round(158 + 84 * steps)
+  return (x if side == 0 else 600 - x, y)
+
+
 def standing(rows, goals):
-  """The score: {sets, left, pieces, winner, day, last, one_match}. last is the
-  latest match, and one_match says that the next one can settle it."""
+  """The score: {sets, left, pieces, spots, winner, day, last, one_match}. last is
+  the latest match, and one_match says that the next one can settle it."""
   sets = [sum(row[n + 1] for row in rows) for n in (0, 1)]
   left = [max(0, goals[n] - sets[n]) for n in (0, 1)]
   winner, day = settled(rows, goals)
@@ -51,6 +62,7 @@ def standing(rows, goals):
     'sets': sets,
     'left': left,
     'pieces': [min(n, MOST_PIECES) for n in left],
+    'spots': [climb(n, left[n], winner == n) for n in (0, 1)],
     'winner': winner,
     'day': day,
     'last': rows[-1] if rows else None,

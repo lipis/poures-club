@@ -21,7 +21,7 @@ from .og import face
 from .og import png
 from .road import hidden
 
-PICTURE = 3  # goes up when the picture of the page changes
+PICTURE = 4  # goes up when the picture of the page changes
 
 
 def players_and_standing():
@@ -115,6 +115,7 @@ def og_bet():
           'goal': bet.SIDES[n].goal,
           'left': now['left'][n],
           'pieces': now['pieces'][n],
+          'spot': now['spots'][n],
         }
         for n, player_db in enumerate(player_dbs)
       ],

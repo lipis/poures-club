@@ -692,6 +692,18 @@ def _nigiri(kind, width):
   return img.resize((width, round(img.height / 4)), Image.LANCZOS)
 
 
+def _on_summit(x, y):
+  """A point of the page's drawing of the summit (macro/bet.html), on the card."""
+  return WIDTH / 2 + (x - 300) * 0.91, 212 + (y - 140) * 0.91
+
+
+@functools.cache
+def _bet_figure(name, width):
+  """The shelter or a climber: og/bet/ has the drawings of static/img/bet/ as png."""
+  img = Image.open(os.path.join(ASSETS, 'bet', name + '.png')).convert('RGBA')
+  return img.resize((width, round(img.height * width / img.width)), Image.LANCZOS)
+
+
 @functools.cache
 def _bet_scene():
   """The night behind the bet: the red of the dawn behind the mountain, snow and a
@@ -704,18 +716,20 @@ def _bet_scene():
   )
   # No edge that would cut through the title and the score.
   glow = Image.new('L', (WIDTH // 4, HEIGHT // 4), 0)
-  ImageDraw.Draw(glow).ellipse([70, 45, 230, 150], fill=225)
+  ImageDraw.Draw(glow).ellipse([70, 15, 230, 120], fill=225)
   glow = glow.filter(ImageFilter.GaussianBlur(26)).resize(size, Image.BICUBIC)
   img.paste((224, 49, 49), mask=glow)
   draw = ImageDraw.Draw(img)
-  # The mountain, its two sides falling away slower and slower, and its snow.
-  side = [(1090 - 1090 * (n / 40) ** 0.62, 600 + 480 * (n / 40) ** 0.5) for n in range(41)]
-  other = [(size[0] - x, y) for x, y in reversed(side)]
-  draw.polygon([*side, (0, size[1]), size, *other], fill=(22, 24, 58))
-  foot = [(960, 720), (1040, 690), (1100, 760), (1160, 700), (1220, 770), (1290, 695)]
-  slope = [point for point in side if point[1] < 720]
-  cap = [*reversed(slope), *[(size[0] - x, y) for x, y in slope]]
-  draw.polygon([*cap, (1440, 720), (1365, 750), *reversed(foot)], fill=(145, 158, 214))
+  # The mountain and its snow, on the drawing of the page (macro/bet.html).
+  half = [(300, 140), (206, 140), (172, 146), (130, 172), (70, 212), (0, 250)]
+  half += [(-95, 297), (-220, 345), (-400, 400)]
+  other = lambda points: [(600 - x, y) for x, y in reversed(points)]
+  twice = lambda points: [tuple(2 * side for side in _on_summit(*point)) for point in points]
+  draw.polygon([*twice(half), (0, size[1]), size, *twice(other(half))], fill=(22, 24, 58))
+  foot = [(494, 188), (460, 182), (430, 200), (396, 178), (360, 202), (328, 178)]
+  foot += [(300, 200), (270, 178), (236, 202), (202, 180), (168, 204), (138, 182), (106, 188)]
+  cap = [(172, 146), (206, 140), (394, 140), (428, 146), *foot]
+  draw.polygon(twice(cap), fill=(145, 158, 214))
   flakes = random.Random(12)
   for _ in range(170):
     x, y, wide = flakes.randrange(size[0]), flakes.randrange(size[1]), flakes.choice((5, 6, 8, 11))
@@ -752,15 +766,20 @@ def _bet_board(img, x, y, width, pieces):
 
 
 def bet_card(sides, brand='Poures Club'):
-  """The Bet (bet.py): the score of the two in front of a red dawn, and the sushi
-  that each has left on their board. sides are dicts with name, photo, sets, goal,
-  left and pieces."""
+  """The Bet (bet.py): the two on their way to the shelter on the mountain, the score
+  under it, and the sushi that each has left on their board. sides are dicts with
+  name, photo, sets, goal, left, pieces and spot."""
   img = _bet_scene().copy()
   draw = ImageDraw.Draw(img)
   _header(img, draw, brand, 'Για σούσι', Palette(BET_GOLD, BET_NIGHT[0], WHITE, WHITE))
   mid, size, width = WIDTH // 2, 196, 490
-  draw.text((mid, 92), 'The Bet', font=_font('bold', 58), fill=BET_GOLD, anchor='mm')
+  draw.text((mid, 70), 'The Bet', font=_font('bold', 44), fill=BET_GOLD, anchor='mm')
+  shelter = _bet_figure('shelter', 204)
+  img.alpha_composite(shelter, (mid - 102, 216 - shelter.height))
   for n, side in enumerate(sides):
+    climber = _bet_figure(('climber', 'climber-second')[n], 72)
+    x, y = _on_summit(*side['spot'])
+    img.alpha_composite(climber, (round(x) - 36, round(y) - 75))
     x = (WIDTH - width - 120) * n + 60  # of the board
     center = x + width // 2 - 90 + 180 * n
     _framed(img, avatar(size, side['photo'], side['name']), center - size // 2, 124, border=6)
@@ -770,11 +789,11 @@ def bet_card(sides, brand='Poures Club'):
     text = '%d σετ ακόμα ως τα %d' % (side['left'], side['goal'])
     draw.text((x + width // 2, 566), text, font=_font('bold', 30), fill=WHITE, anchor='mm')
   score = '%d–%d' % tuple(side['sets'] for side in sides)
-  score, font = _fit(draw, score, 'bold', 136, 470)
+  score, font = _fit(draw, score, 'bold', 116, 400)
   shadow = Image.new('RGBA', img.size, (0, 0, 0, 0))
-  ImageDraw.Draw(shadow).text((mid, 236), score, font=font, fill=(0, 0, 0, 150), anchor='mm')
+  ImageDraw.Draw(shadow).text((mid, 342), score, font=font, fill=(0, 0, 0, 150), anchor='mm')
   img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(9)))
-  draw.text((mid, 230), score, font=font, fill=WHITE, anchor='mm')
+  draw.text((mid, 337), score, font=font, fill=WHITE, anchor='mm')
   return _png(img)
 
 

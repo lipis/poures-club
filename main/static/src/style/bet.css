@@ -22,31 +22,46 @@
   .bet-sky {
     position: absolute;
     inset: 0;
-    z-index: -1;
   }
   /* The red of the dawn from behind the mountain, with no edge that would cut
      through the title and the score. */
   .bet-sun {
     position: absolute;
     inset: 0 -10%;
+    z-index: -3;
     background: radial-gradient(
-      ellipse 46% 78% at 50% 72%,
+      ellipse 46% 78% at 50% 46%,
       var(--oc-red-7),
       color-mix(in srgb, var(--oc-red-8) 62%, transparent) 38%,
       color-mix(in srgb, var(--oc-pink-9) 28%, transparent) 70%,
       transparent
     );
   }
-  .bet-fuji {
-    position: absolute;
-    bottom: 0;
-    left: -10%;
-    width: 120%;
-    height: 62%;
-    fill: color-mix(in srgb, var(--oc-indigo-9) 30%, var(--oc-black));
+  /* The top of the mountain, over the score; .bet-slope is the rest of it, behind
+     everything down to the end, with the same scale. */
+  .bet-summit {
+    --rock: color-mix(in srgb, var(--oc-indigo-9) 30%, var(--oc-black));
+    position: relative;
+    display: block;
+    width: min(100%, 460px);
+    margin: 0 auto;
+    svg {
+      display: block;
+      width: 100%;
+      overflow: visible;
+    }
+    .bet-slope {
+      position: absolute;
+      top: calc(100% - 1px);
+      left: -200%;
+      z-index: -2;
+      width: 500%;
+    }
+    path {
+      fill: var(--rock);
+    }
     .bet-snowcap {
-      fill: var(--oc-indigo-3);
-      opacity: 0.3;
+      fill: color-mix(in srgb, var(--oc-indigo-2) 60%, var(--rock));
     }
   }
   .xmas-lights {
@@ -59,6 +74,7 @@
   .bet-snow {
     position: absolute;
     inset: -240px 0 0;
+    z-index: -1;
     background: url('/p/img/christmas/snow.svg') 0 0 / 240px;
     opacity: 0.45;
     animation: bet-fall 16s linear infinite;
@@ -500,6 +516,11 @@
     letter-spacing: -0.04em;
     line-height: 1;
   }
+  .bet-summit {
+    grid-column: 1 / -1;
+    width: min(100%, 340px);
+    margin-top: -8px;
+  }
   .bet-score {
     grid-column: 1 / -1;
     width: 100%;
@@ -527,18 +548,15 @@
     align-items: center;
     padding: 58px 34px 24px;
     .bet-score {
-      grid-area: 2 / 2;
+      grid-area: 3 / 2;
       gap: 22px;
       width: auto;
     }
     .bet-board {
-      grid-area: 2 / 1;
+      grid-area: 3 / 1;
       &.is-second {
         grid-column: 3;
       }
-    }
-    .bet-fuji {
-      height: 45%;
     }
     .bet-player img {
       width: 120px;

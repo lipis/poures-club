@@ -15,3 +15,19 @@
     # endif
   </svg>
 # endmacro
+
+## The top of the mountain, for whoever gets there first: an old shelter, and the two
+## who climb to it, each as high as their sets. The slope goes on under the score.
+# macro summit(now)
+  <span class="bet-summit" aria-hidden="true">
+    <svg class="bet-slope" viewBox="0 0 3000 2600"><path d="M1200 0h600C1990 100 2300 230 3000 330V2600H0V330C700 230 1010 100 1200 0z"/></svg>
+    <svg viewBox="0 0 600 250">
+      <path class="bet-peak" d="M0 250C70 214 130 172 172 146q16-9 34-6h188q18-3 34 6C470 172 530 214 600 250z"/>
+      <path class="bet-snowcap" d="M106 188C132 171 154 157 172 146q16-9 34-6h188q18-3 34 6c18 11 40 25 66 42l-34-6-30 18-34-22-36 24-32-24-28 22-30-22-34 24-34-22-32 18z"/>
+      <image href="/p/img/bet/shelter.svg" x="190" y="13" width="220" height="131"/>
+      # for spot in now.spots
+        <image href="/p/img/bet/climber{{'-second' if loop.last}}.svg" x="{{spot[0] - 38}}" y="{{spot[1] - 80}}" width="76" height="84"/>
+      # endfor
+    </svg>
+  </span>
+# endmacro
