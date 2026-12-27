@@ -106,6 +106,7 @@ class DuoTest(unittest.TestCase):
     story = lambda *shape: {'shapes': [shape], 'dial': [9, 1.5], 'el': words, 'en': words}
     good = story('skin', 'M0 0 L1.5 -2 Z', 'M1 1 L3 4 Z')
     self.assertEqual(duo.clean_story(good)['dial'], [9, 1.5])
+    self.assertEqual(set(duo.clean_story(good)['words']), {'el', 'en'})
     self.assertIsNone(clean([run(1, '2026-01-01', 5000)])[2]['story'])
     for wrong in (
       story('skin', 'M0 0 L1 1', 'M0 0 Q1 1'),
@@ -117,6 +118,20 @@ class DuoTest(unittest.TestCase):
     ):
       with self.assertRaises(ValueError, msg=wrong):
         clean([run(1, '2026-01-01', 5000)], story=wrong)
+
+  def test_the_other_thing_to_say(self):
+    words = dict.fromkeys(duo.OTHER, 'Made up') | {'steps': [['First', 'one'], ['Then', 'two']]}
+    other = {'el': words, 'en': words, 'da': dict(words, word='Opdigtet')}
+    said = clean([run(1, '2026-01-01', 5000)], other=other)[2]['other']
+    self.assertEqual(said['en'], words)
+    # A language without its words has the English ones.
+    self.assertEqual(duo.said_in(said, 'da')['word'], 'Opdigtet')
+    self.assertEqual(duo.said_in(said, 'es')['word'], 'Made up')
+    motto = {lang: dict.fromkeys(duo.MOTTO, 'Made up') for lang in ('el', 'en')}
+    self.assertEqual(clean([run(1, '2026-01-01', 5000)], motto=motto)[2]['motto'], motto)
+    for wrong in ({'el': words}, dict(other, en=dict(words, steps=[['one']])), dict(other, da={})):
+      with self.assertRaises(ValueError, msg=wrong):
+        clean([run(1, '2026-01-01', 5000)], other=wrong)
 
   def test_a_file_that_is_not_one(self):
     good = track(5000, 1500)

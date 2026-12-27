@@ -2807,6 +2807,7 @@ ES = {
   'Τη σελίδα τη βλέπει μόνο όποιος μπει εδώ.': 'Solo ve esta página quien tú añadas.',
   'Τις βλέπουν, τις βάζουν και τις βγάζουν μόνο όσοι ήταν εκεί.': 'Solo quienes estuvieron allí las ven, las suben y las quitan.',
   'Οι μέρες': 'Los días',
+  'Άλλες στιγμές': 'Otros momentos',
   'Ανεβαίνει': 'Subiendo',
   'Μπήκες κι εσύ.': 'Tú también estás dentro.',
   'Μέσα: {names}.': 'Dentro: {names}.',
@@ -2894,4 +2895,9 @@ ES = {
   'Άλλα': 'Otros',
   'Από τις {date} ως σήμερα': 'Desde el {date} hasta hoy',
   'Το αρχείο με τα τρεξίματα': 'El archivo con las carreras',
+  'Κάνε σήμα': 'Hazle una seña',
+  'Άνοιξε την πόρτα': 'Abre la puerta',
+  'Παίξε μια συγχορδία': 'Toca un acorde',
+  'Το αρχείο της σελίδας': 'El archivo de la página',
+  'Κατέβα από το λεωφορείο': 'Bajarse del autobús',
 }

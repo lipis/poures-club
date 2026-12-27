@@ -2807,6 +2807,7 @@ DA = {
   'Τη σελίδα τη βλέπει μόνο όποιος μπει εδώ.': 'Kun dem du sætter på her, ser siden.',
   'Τις βλέπουν, τις βάζουν και τις βγάζουν μόνο όσοι ήταν εκεί.': 'Kun dem der var med, ser dem, lægger dem op og fjerner dem.',
   'Οι μέρες': 'Dagene',
+  'Άλλες στιγμές': 'Andre øjeblikke',
   'Ανεβαίνει': 'Uploader',
   'Μπήκες κι εσύ.': 'Du er også med.',
   'Μέσα: {names}.': 'Med: {names}.',
@@ -2894,4 +2895,9 @@ DA = {
   'Άλλα': 'Andet',
   'Από τις {date} ως σήμερα': 'Fra {date} til i dag',
   'Το αρχείο με τα τρεξίματα': 'Filen med løbeturene',
+  'Κάνε σήμα': 'Vink den ind',
+  'Άνοιξε την πόρτα': 'Åbn døren',
+  'Παίξε μια συγχορδία': 'Spil en akkord',
+  'Το αρχείο της σελίδας': 'Sidens fil',
+  'Κατέβα από το λεωφορείο': 'Stå af bussen',
 }

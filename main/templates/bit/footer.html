@@ -8,11 +8,15 @@
           <small>&copy; {{datetime.today().year}}</small>
         </span>
       </a>
+      ## The page about a friend (/4/) names nobody else.
+      # if html_class != 'band-page'
       <p class="footer-love">
         {{_('φτιαγμένο με')}} <span class="bi bi-heart-fill" aria-label="{{_('αγάπη')}}"></span> {{_('από')}}
         <a href="https://lipis.dev" target="_blank" rel="noopener">Lipis</a>
       </p>
+      # endif
     </div>
+    # if html_class != 'band-page'
     <p class="footer-pitch">
       <span class="bi bi-fw bi-lightbulb"></span>
       <span>
@@ -20,6 +24,7 @@
         {{_('Στείλε στον')}} <a href="https://lipis.dev" target="_blank" rel="noopener">Lipis</a> {{_('από τα γνωστά κανάλια, κάπως θα τον βρεις.')}}
       </span>
     </p>
+    # endif
     # if not family_guest()
     <p class="footer-challenges">
       ## A member whose clubs are not tennis gets no Challenges, Slam or Race here,
