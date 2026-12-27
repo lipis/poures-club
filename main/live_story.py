@@ -150,7 +150,7 @@ def final(sides, columns, title, clock, stats, surface, people, address):
     og_live.figure(img, (440, foot), size, sides[winner], winner, LIME_4, left=True)
     _shout(img, 'GAME, SET & MATCH', 545)
   og_live.scoreboard(img, PAD, WIDTH - PAD, bottom, sides, columns, title, clock)
-  og_live.way_in(img, surface, address, WIDTH / 2, SAFE_BOTTOM, 'Point by point')
+  og_live.way_in(img, surface, address, WIDTH / 2, SAFE_BOTTOM, 'Full match')
   return og_image.jpeg(img)
 
 

@@ -15504,6 +15504,7 @@ class AppTest(unittest.TestCase):
     visitor = self.app.test_client()
     page = visitor.get('/live/1/').text
     self.assertIn('BREAK POINTS', page)
+    self.assertIn('Πόντο πόντο', page)
     self.assertNotIn('noindex', page)
     self.assertIn('LIVE: Alice – Bob', page)
     # Nothing new, nothing sent; a tap or somebody in the stand, and there is.
@@ -15638,6 +15639,9 @@ class AppTest(unittest.TestCase):
     page = self.page('/live/1/')
     self.assertIn('href="%s"' % match_page, page)
     self.assertIn('FINISHED', page)
+    # Nobody counted the points, and the page doesn't say so either.
+    self.assertIn('Τα games ένα ένα', page)
+    self.assertNotIn('Πόντο πόντο', page)
     self.assertEqual(self.client.get('/live/1/chair/').location, '/live/1/')
     self.client.post('/live/1/act/', data={'do': 'save'})
     self.assertEqual(self.model.Match.query().count(), 1)

@@ -725,8 +725,8 @@ def share_mark(live_db, score):
 
 def share_text(live_db):
   if live_db.status == 'on':
-    return _('Παίζουν τώρα. Μπες στην κερκίδα και δες το σκορ πόντο πόντο.')
-  return _('Όλος ο αγώνας, πόντο πόντο, με όλα τα νούμερα.')
+    return _('Παίζουν τώρα. Μπες στην κερκίδα και δες το σκορ live.')
+  return _('Όλος ο αγώνας, με όλα τα νούμερα.')
 
 
 @app.route('/live/<ref>/live/')
