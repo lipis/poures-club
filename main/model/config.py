@@ -14,8 +14,8 @@ class Config(model.Base, model.ConfigAuth):
   elo_recalculate_done = ndb.DateTimeProperty(verbose_name='Elo recalibration done')
   # One-time move from the old 'player' permission to the Tennis club (migrate.py)
   tennis_from_player_done = ndb.BooleanProperty(default=False)
-  # One-time rewrite of the saved phones as +306941234567 (migrate.py)
-  phones_done = ndb.BooleanProperty(default=False)
+  # The last rewrite of the saved phones as +306941234567 (migrate.PHONES)
+  phones_edition = ndb.IntegerProperty(default=0)
   # Last time the ranking was recalculated (daily cron or Admin > Run now)
   rank_calculated = ndb.DateTimeProperty(verbose_name='Ranking calculated')
   # Phone notifications (push.py): the club's own VAPID key pair, made on the
