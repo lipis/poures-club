@@ -3972,8 +3972,8 @@
     {
       "id": "BetImage",
       "type": "rectangle",
-      "x": 1908,
-      "y": 462,
+      "x": 1600,
+      "y": 242,
       "width": 248,
       "height": 116,
       "angle": 0,
@@ -4010,8 +4010,8 @@
     {
       "id": "BetImage-head",
       "type": "line",
-      "x": 1909,
-      "y": 518,
+      "x": 1601,
+      "y": 298,
       "width": 246,
       "height": 55,
       "angle": 0,
@@ -4132,8 +4132,8 @@
     {
       "id": "BetImage-rule",
       "type": "line",
-      "x": 1909,
-      "y": 518,
+      "x": 1601,
+      "y": 298,
       "width": 246,
       "height": 0,
       "angle": 0,
@@ -4178,8 +4178,8 @@
     {
       "id": "BetImage-title",
       "type": "text",
-      "x": 1922,
-      "y": 469,
+      "x": 1614,
+      "y": 249,
       "width": 87,
       "height": 25,
       "angle": 0,
@@ -4217,8 +4217,8 @@
     {
       "id": "BetImage-note",
       "type": "text",
-      "x": 1922,
-      "y": 494,
+      "x": 1614,
+      "y": 274,
       "width": 140.8,
       "height": 17.5,
       "angle": 0,
@@ -4256,8 +4256,8 @@
     {
       "id": "BetImage-pk",
       "type": "text",
-      "x": 1922,
-      "y": 529,
+      "x": 1614,
+      "y": 309,
       "width": 15.25,
       "height": 20,
       "angle": 0,
@@ -4295,8 +4295,8 @@
     {
       "id": "BetImage-names",
       "type": "text",
-      "x": 1948,
-      "y": 528,
+      "x": 1640,
+      "y": 308,
       "width": 32.18,
       "height": 40,
       "angle": 0,
@@ -4334,8 +4334,8 @@
     {
       "id": "BetImage-types",
       "type": "text",
-      "x": 2065.28,
-      "y": 528,
+      "x": 1757.28,
+      "y": 308,
       "width": 76.72,
       "height": 40,
       "angle": 0,
@@ -9966,6 +9966,10 @@
         {
           "id": "AdminLetter-User",
           "type": "arrow"
+        },
+        {
+          "id": "Slip-User",
+          "type": "arrow"
         }
       ],
       "updated": 1,
@@ -12361,10 +12365,10 @@
     {
       "id": "BetImage-BetDinner",
       "type": "arrow",
-      "x": 1907,
-      "y": 538,
-      "width": 58,
-      "height": 0,
+      "x": 1724,
+      "y": 359,
+      "width": 0,
+      "height": 22,
       "angle": 0,
       "strokeColor": "#e67700",
       "backgroundColor": "transparent",
@@ -12390,8 +12394,8 @@
           0
         ],
         [
-          -58,
-          0
+          0,
+          22
         ]
       ],
       "lastCommittedPoint": null,
@@ -12404,8 +12408,8 @@
         "focus": 0,
         "gap": 1,
         "fixedPoint": [
-          -0.004032258064516129,
-          0.6551724137931034
+          0.5001,
+          1.0086206896551724
         ]
       },
       "endBinding": {
@@ -12413,8 +12417,8 @@
         "focus": 0,
         "gap": 1,
         "fixedPoint": [
-          1.0040322580645162,
-          0.7959183673469388
+          0.5001,
+          -0.00510204081632653
         ]
       },
       "startArrowhead": "crowfoot_many",
@@ -13416,7 +13420,7 @@
     {
       "id": "list-bet-status",
       "type": "rectangle",
-      "x": 1600,
+      "x": 1908,
       "y": 242,
       "width": 248,
       "height": 58.5,
@@ -13449,7 +13453,7 @@
     {
       "id": "list-bet-status-title",
       "type": "text",
-      "x": 1614,
+      "x": 1922,
       "y": 251,
       "width": 73.55,
       "height": 20,
@@ -13488,7 +13492,7 @@
     {
       "id": "list-bet-status-values",
       "type": "text",
-      "x": 1614,
+      "x": 1922,
       "y": 273,
       "width": 183.65,
       "height": 17.5,
@@ -16332,6 +16336,554 @@
       "endArrowhead": null,
       "polygon": true,
       "index": "b3V"
+    },
+    {
+      "id": "Slip",
+      "type": "rectangle",
+      "x": 1908,
+      "y": 322,
+      "width": 248,
+      "height": 256,
+      "angle": 0,
+      "strokeColor": "#e67700",
+      "backgroundColor": "#ffffff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Slip"
+      ],
+      "frameId": null,
+      "roundness": {
+        "type": 3,
+        "value": 14
+      },
+      "seed": 1757219276,
+      "version": 1,
+      "versionNonce": 1268161374,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "Slip-User",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "index": "b3W"
+    },
+    {
+      "id": "Slip-head",
+      "type": "line",
+      "x": 1909,
+      "y": 378,
+      "width": 246,
+      "height": 55,
+      "angle": 0,
+      "strokeColor": "transparent",
+      "backgroundColor": "#ffec99",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Slip"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 933227580,
+      "version": 1,
+      "versionNonce": 767603112,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          -42
+        ],
+        [
+          0.2,
+          -45.05
+        ],
+        [
+          0.81,
+          -47.69
+        ],
+        [
+          1.83,
+          -49.92
+        ],
+        [
+          3.25,
+          -51.75
+        ],
+        [
+          5.08,
+          -53.17
+        ],
+        [
+          7.31,
+          -54.19
+        ],
+        [
+          9.95,
+          -54.8
+        ],
+        [
+          13,
+          -55
+        ],
+        [
+          233,
+          -55
+        ],
+        [
+          236.05,
+          -54.8
+        ],
+        [
+          238.69,
+          -54.19
+        ],
+        [
+          240.92,
+          -53.17
+        ],
+        [
+          242.75,
+          -51.75
+        ],
+        [
+          244.17,
+          -49.92
+        ],
+        [
+          245.19,
+          -47.69
+        ],
+        [
+          245.8,
+          -45.05
+        ],
+        [
+          246,
+          -42
+        ],
+        [
+          246,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "polygon": true,
+      "index": "b3X"
+    },
+    {
+      "id": "Slip-rule",
+      "type": "line",
+      "x": 1909,
+      "y": 378,
+      "width": 246,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#e67700",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Slip"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1553546164,
+      "version": 1,
+      "versionNonce": 1513671567,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          246,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "polygon": false,
+      "index": "b3Y"
+    },
+    {
+      "id": "Slip-title",
+      "type": "text",
+      "x": 1922,
+      "y": 329,
+      "width": 34.86,
+      "height": 25,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Slip"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 675475892,
+      "version": 1,
+      "versionNonce": 1986153872,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "Slip",
+      "originalText": "Slip",
+      "fontSize": 20,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3Z"
+    },
+    {
+      "id": "Slip-note",
+      "type": "text",
+      "x": 1922,
+      "y": 354,
+      "width": 168.85,
+      "height": 17.5,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Slip"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 689989055,
+      "version": 1,
+      "versionNonce": 1560279374,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "money on their next match",
+      "originalText": "money on their next match",
+      "fontSize": 14,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3a"
+    },
+    {
+      "id": "Slip-pk",
+      "type": "text",
+      "x": 1922,
+      "y": 389,
+      "width": 15.25,
+      "height": 20,
+      "angle": 0,
+      "strokeColor": "#e67700",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Slip"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1035456984,
+      "version": 1,
+      "versionNonce": 509576771,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "PK",
+      "originalText": "PK",
+      "fontSize": 12,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.6666666666666667,
+      "autoResize": true,
+      "index": "b3b"
+    },
+    {
+      "id": "Slip-fk",
+      "type": "text",
+      "x": 1922,
+      "y": 409,
+      "width": 14.22,
+      "height": 100,
+      "angle": 0,
+      "strokeColor": "#1c7ed6",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Slip"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1575298006,
+      "version": 1,
+      "versionNonce": 1136105756,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "FK\nFK\nFK\nFK\nFK",
+      "originalText": "FK\nFK\nFK\nFK\nFK",
+      "fontSize": 12,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.6666666666666667,
+      "autoResize": true,
+      "index": "b3c"
+    },
+    {
+      "id": "Slip-names",
+      "type": "text",
+      "x": 1948,
+      "y": 388,
+      "width": 87.42,
+      "height": 180,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Slip"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 505023647,
+      "version": 1,
+      "versionNonce": 570560686,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "id\nstarter_key\ntaker_key\nplayer1_key\nplayer2_key\nfan_keys\ngoes\neaten\nover",
+      "originalText": "id\nstarter_key\ntaker_key\nplayer1_key\nplayer2_key\nfan_keys\ngoes\neaten\nover",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3d"
+    },
+    {
+      "id": "Slip-types",
+      "type": "text",
+      "x": 2032.38,
+      "y": 388,
+      "width": 109.62,
+      "height": 180,
+      "angle": 0,
+      "strokeColor": "#868e96",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Slip"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 555077284,
+      "version": 1,
+      "versionNonce": 391386790,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "int\nUser\nUser\nUser\nUser\n[User]\n[at, pick, euros]\ndatetime\nbool",
+      "originalText": "int\nUser\nUser\nUser\nUser\n[User]\n[at, pick, euros]\ndatetime\nbool",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "right",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3e"
+    },
+    {
+      "id": "Slip-User",
+      "type": "arrow",
+      "x": 2032,
+      "y": 579,
+      "width": 204,
+      "height": 82,
+      "angle": 0,
+      "strokeColor": "#e67700",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 694582133,
+      "version": 1,
+      "versionNonce": 5514557,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          51
+        ],
+        [
+          -204,
+          51
+        ],
+        [
+          -204,
+          82
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "elbowed": true,
+      "fixedSegments": null,
+      "startIsSpecial": null,
+      "endIsSpecial": null,
+      "startBinding": {
+        "elementId": "Slip",
+        "focus": 0,
+        "gap": 1,
+        "fixedPoint": [
+          0.5001,
+          1.00390625
+        ]
+      },
+      "endBinding": {
+        "elementId": "User",
+        "focus": 0,
+        "gap": 1,
+        "fixedPoint": [
+          0.9864864864864865,
+          -0.0030120481927710845
+        ]
+      },
+      "startArrowhead": "crowfoot_many",
+      "endArrowhead": "crowfoot_many",
+      "index": "b3f"
+    },
+    {
+      "id": "say-Slip",
+      "type": "text",
+      "x": 2044,
+      "y": 621,
+      "width": 97.76,
+      "height": 17.5,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 527310306,
+      "version": 1,
+      "versionNonce": 978900289,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "everybody on it",
+      "originalText": "everybody on it",
+      "fontSize": 14,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3g"
     }
   ],
   "appState": {

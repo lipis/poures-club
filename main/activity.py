@@ -15,6 +15,7 @@ def events(
   matches=(),
   users=(),
   bets=(),
+  slips=(),
   slams=(),
   nights=(),
   deleted_nights=(),
@@ -44,6 +45,12 @@ def events(
     elif db.answered and db.answered != db.put_on:
       add('bets', 'agreed', db.answered, db)
     add('bets', 'on', db.put_on, db)
+  for db in slips:
+    add('slips', 'new', db.created, db)
+    if db.taker_key:
+      for go in db.goes:
+        add('slips', 'taken' if go is db.goes[0] else 'comeback', go.at, db)
+    add('slips', 'eaten', db.eaten, db)
   for db in slams:
     if not db.demo:
       add('slams', 'new', db.created, db)

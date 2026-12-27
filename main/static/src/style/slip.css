@@ -1,0 +1,418 @@
+/* Money on the next match (slips.py): every slip is the bill of a restaurant, on the
+   cloth of its table, and the coupon has the matches to pick a winner from. */
+
+.slip-table {
+  --check: color-mix(in srgb, var(--oc-red-7) 13%, transparent);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, 264px);
+  gap: 22px 18px;
+  align-items: start;
+  justify-content: center;
+  margin: 12px 0 0;
+  padding: 20px 18px 24px;
+  border-radius: 22px;
+  background:
+    linear-gradient(90deg, var(--check) 50%, transparent 0) 0 0 / 44px 44px,
+    linear-gradient(var(--check) 50%, transparent 0) 0 0 / 44px 44px,
+    var(--oc-white);
+  /* Next to each other on a phone too, and the next one shows that there is more. */
+  &:not(.is-strips) {
+    @media (--phone) {
+      grid-template-columns: none;
+      grid-auto-columns: min(100%, max(84%, 250px));
+      grid-auto-flow: column;
+      gap: 12px;
+      justify-content: start;
+      padding: 14px 12px 20px;
+      overflow-x: auto;
+      scroll-padding: 12px;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+  }
+  &.is-strips {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 8px;
+    padding: 12px;
+    border-radius: 18px;
+  }
+}
+
+.slip {
+  position: relative;
+  scroll-snap-align: start;
+  min-width: 0;
+  filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--oc-black) 16%, transparent))
+    drop-shadow(0 10px 14px color-mix(in srgb, var(--oc-red-9) 16%, transparent));
+  /* The link of a notification ends here. */
+  &:target .slip-paper {
+    background: var(--oc-yellow-0);
+  }
+}
+/* The end of the paper, torn on the teeth of the printer. */
+.slip-paper {
+  --tooth: 7px;
+  display: grid;
+  gap: 12px;
+  padding: 16px 16px calc(16px + var(--tooth));
+  border-radius: 4px 4px 0 0;
+  background: var(--oc-white);
+  color: var(--ui-text);
+  mask: conic-gradient(from -45deg at bottom, transparent, var(--oc-black) 1deg 89deg, transparent 90deg) 50% / calc(2 * var(--tooth)) 100%;
+  form {
+    margin: 0;
+  }
+  .btn {
+    border-radius: 10px;
+    font-weight: 700;
+  }
+}
+
+.slip-match {
+  display: grid;
+  color: inherit;
+  text-align: center;
+  &:hover,
+  &:focus {
+    color: var(--ui-accent);
+    text-decoration: none;
+  }
+  b {
+    font-family: var(--font-family-display);
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+  small {
+    color: var(--ui-muted);
+    font-size: 13px;
+  }
+}
+
+.slip-lines {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 0;
+  list-style: none;
+  border: dashed var(--ui-border);
+  border-width: 2px 0;
+  li {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+}
+/* Whoever is on it, or a free seat. */
+.slip-lines,
+.slip-strip {
+  img,
+  i {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--oc-gray-1);
+    object-fit: cover;
+  }
+  i {
+    display: grid;
+    border: 2px dashed var(--oc-gray-5);
+    background: none;
+    color: var(--oc-gray-6);
+    font-style: normal;
+    font-weight: 800;
+    place-items: center;
+  }
+}
+.slip-who {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+  text-align: left;
+  b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  small {
+    color: var(--ui-muted);
+    font-size: 13px;
+  }
+}
+.slip strong,
+.slip-strip strong,
+.slip-side strong {
+  font-family: var(--font-family-display);
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.slip-sum {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  font-weight: 700;
+  .slip & strong {
+    font-size: 24px;
+  }
+  .slip &.is-due strong {
+    color: var(--oc-red-8);
+  }
+}
+/* What a comeback does, if they win and if not. */
+.slip-ifs {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+  > span {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+  }
+  b {
+    color: var(--ui-text);
+    white-space: nowrap;
+  }
+}
+
+/* It is over: stamped across the paper. */
+.slip-stamp {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  padding: 2px 16px;
+  border: 4px solid;
+  border-radius: 10px;
+  color: color-mix(in srgb, var(--oc-green-8) 82%, transparent);
+  font-family: var(--font-family-display);
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translate(-50%, -50%) rotate(-14deg);
+  pointer-events: none;
+  &.is-long {
+    font-size: 23px;
+  }
+}
+.slip:is(.is-even, .is-eaten) :is(.slip-match, .slip-lines, .slip-sum) {
+  opacity: 0.55;
+}
+
+.slip-ask {
+  margin: 0 0 -4px;
+  font-weight: 700;
+  text-align: center;
+}
+.slip-fans {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-weight: 600;
+  img {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--oc-gray-1);
+    object-fit: cover;
+  }
+  form {
+    margin-left: auto;
+  }
+}
+.slip-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ui-muted);
+  font-size: 13px;
+  .btn-link {
+    padding-right: 0;
+    padding-left: 0;
+  }
+}
+/* In the corner of the bill, for the admins. */
+.slip-delete {
+  position: absolute;
+  top: 6px;
+  right: 4px;
+  .btn {
+    color: var(--oc-gray-5);
+    &:hover,
+    &:focus-visible {
+      color: var(--oc-red-8);
+    }
+  }
+}
+.slip:has(.slip-delete) .slip-match {
+  padding: 0 20px;
+}
+
+/* One of the two of a match, to tap. */
+.slip-side {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 8px 12px 8px 8px;
+  border: 2px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-card);
+  color: var(--ui-text);
+  text-align: left;
+  > img {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: var(--oc-gray-1);
+    object-fit: cover;
+  }
+  &:not(:disabled):hover,
+  &:not(:disabled):focus-visible {
+    border-color: var(--oc-red-6);
+    background: color-mix(in srgb, var(--oc-red-6) 6%, transparent);
+  }
+  &:disabled {
+    background: var(--oc-gray-1);
+    color: var(--ui-muted);
+  }
+  /* Somebody is on the other side already: this one is on at once. */
+  &.is-free {
+    border-color: var(--oc-yellow-6);
+    background: var(--oc-yellow-0);
+    small {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      color: var(--oc-gray-8);
+      font-weight: 600;
+    }
+    small img {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+    }
+  }
+  /* A comeback, on the bill itself: there is less room. */
+  .slip & {
+    gap: 8px;
+    padding: 6px 10px 6px 6px;
+    > img {
+      width: 38px;
+      height: 38px;
+    }
+  }
+  .slip-ifs {
+    font-size: 13px;
+  }
+}
+
+/* A slip in one line, on the homepage and on a head-to-head. */
+.home-slips {
+  margin: 18px 0 14px;
+}
+.slip-strip {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  padding: 0 12px 0 8px;
+  border-radius: 4px;
+  background: var(--oc-white);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--oc-black) 22%, transparent);
+  > a {
+    display: flex;
+    flex: 1;
+    gap: 6px;
+    align-items: center;
+    min-width: 0;
+    padding: 8px 0;
+    color: var(--ui-text);
+    &:hover,
+    &:focus {
+      color: var(--ui-accent);
+      text-decoration: none;
+    }
+  }
+  img,
+  i {
+    width: 34px;
+    height: 34px;
+  }
+  .slip-who {
+    padding-left: 4px;
+  }
+  form {
+    margin: 0;
+  }
+  .btn {
+    border-radius: 10px;
+  }
+}
+
+.slip-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
+  gap: 12px 28px;
+  margin: 10px 0 6px;
+}
+.slip-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  form {
+    min-width: 0;
+    margin: 0;
+  }
+  /* The euros under the name, and the rest under both. */
+  .slip-side {
+    @media (--phone) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0 8px;
+      padding: 8px;
+      > img {
+        width: 38px;
+        height: 38px;
+        grid-row: 1 / 3;
+      }
+      .slip-who {
+        display: contents;
+      }
+      strong {
+        grid-area: 2 / 2;
+        font-size: 17px;
+        line-height: 1.2;
+      }
+      small {
+        grid-area: 3 / 1 / auto / -1;
+        margin-top: 5px;
+        font-size: 12px;
+      }
+    }
+  }
+}
+.slip-coupon {
+  margin-top: 26px;
+  .bet-rules {
+    margin-top: 16px;
+    padding-top: 18px;
+    border-top: 1px solid var(--ui-border);
+  }
+}

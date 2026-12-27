@@ -10,6 +10,7 @@ from datetime import date
 from datetime import timedelta
 
 import flask
+from google.appengine.api import memcache
 from google.appengine.ext import deferred
 from google.appengine.ext import ndb
 
@@ -19,6 +20,7 @@ import config
 import i18n
 import model
 import push
+import slips
 
 # Seconds after a match is logged before its notification goes out: time to
 # fix a typo, and for the Elo of the day to be calculated.
@@ -57,6 +59,9 @@ def match_logged(match_key):
   for shown in bets.settled_by(match_db):
     for user_db in shown.players:
       push.bet_settled(shown, user_db)
+  for shown in slips.settled_by(match_db):
+    for user_db in shown.people:
+      push.slip_settled(shown, user_db)
 
 
 ###############################################################################
@@ -181,6 +186,48 @@ def dinner_added(ref, by_key):
   for user_db in shown.players:
     if user_db.key != by_key:
       push.dinner(shown, user_db)
+
+
+###############################################################################
+# Money on the next match (slips.py)
+###############################################################################
+SLIP_DELAY = 10 * 60  # time to take a new one back before anybody hears of it
+FAN_DELAY = 2 * 60
+FAN_QUIET = 24 * 3600  # with them, not with them and with them again is one piece of news
+
+
+def queue_slip(slip_db):
+  """Call after every step of a slip: a new one, the other side of it, a comeback."""
+  stage, delay = ('on', 0) if slip_db.taker_key else ('open', SLIP_DELAY)
+  deferred.defer(slip_moved, slip_db.key, stage, len(slip_db.goes), _countdown=delay)
+
+
+def slip_moved(slip_key, stage, goes):
+  ensure_config()
+  shown = slips.by_id(slip_key.id())
+  if not shown or (shown.stage, len(shown.db.goes)) != (stage, goes):
+    return  # gone, or one step further already
+  if stage == 'open':
+    push.slip_asks(shown)
+  elif shown.comeback:
+    push.slip_comeback(shown)
+  else:
+    push.slip_taken(shown)
+
+
+def queue_fan(slip_db, user_db):
+  """Call when somebody says that they are with whoever is behind."""
+  deferred.defer(fan_added, slip_db.key, user_db.key, _countdown=FAN_DELAY)
+
+
+def fan_added(slip_key, user_key):
+  ensure_config()
+  shown, user_db = slips.by_id(slip_key.id()), user_key.get()
+  if not shown or not user_db or user_key not in shown.db.fan_keys:
+    return  # not any more
+  tag = 'fan-%s-%s' % (slip_key.id(), user_key.id())
+  if slips.can_be_fan(shown, user_db) and memcache.add(tag, 1, time=FAN_QUIET):
+    push.slip_fan(shown, user_db)
 
 
 ###############################################################################
