@@ -142,7 +142,8 @@ def plural(count, one, many):
 
 def format_date(value, style='long'):
   """long: 20 Μαΐου 2026 / 20 May 2026; short: 20 Μάι 26 / 20 May 26;
-  weekday: Τετάρτη 20 Μαΐου / Wednesday 20 May; day: 20 Μαΐου / 20 May.
+  weekday: Τετάρτη 20 Μαΐου / Wednesday 20 May, and full with its year;
+  day: 20 Μαΐου / 20 May.
   Spanish says 20 de mayo de 2026 and Danish 20. maj 2026."""
   if not value:
     return ''
@@ -156,7 +157,8 @@ def format_date(value, style='long'):
     return '%s %s' % (WEEKDAYS[lang][value.weekday()], day)
   if style == 'day':
     return day
-  return '%s%s%d' % (day, of, value.year)
+  long = '%s%s%d' % (day, of, value.year)
+  return '%s %s' % (WEEKDAYS[lang][value.weekday()], long) if style == 'full' else long
 
 
 SEPARATORS = {

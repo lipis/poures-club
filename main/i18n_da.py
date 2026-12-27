@@ -2731,6 +2731,7 @@ DA = {
   'Τη σελίδα τη βλέπει μόνο όποιος μπει εδώ.': 'Kun dem du sætter på her, ser siden.',
   'Τις βλέπουν, τις βάζουν και τις βγάζουν μόνο όσοι ήταν εκεί.': 'Kun dem der var med, ser dem, lægger dem op og fjerner dem.',
   'Οι μέρες': 'Dagene',
+  'Άλλες στιγμές': 'Andre øjeblikke',
   'Ανεβαίνει': 'Uploader',
   'Μπήκες κι εσύ.': 'Du er også med.',
   'Μέσα: {names}.': 'Med: {names}.',

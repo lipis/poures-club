@@ -10,7 +10,7 @@
 
 ## "Saturday 13 July", with the year when the summit goes on over many.
 # macro day_name(day, year)
-  {{- day|date_text('weekday')}}{{(' %d' % day.year) if year -}}
+  {{- day|date_text('full' if year else 'weekday') -}}
 # endmacro
 
 # macro chapter_name(chapter)
@@ -25,14 +25,16 @@
   {%- endif -%}
 # endmacro
 
-## What the big photo says. In a stream there is no heading, so all of it.
+## What the big photo says. All of it when the heading has no day.
 # macro shot_name(chapter, photo_db, taken)
   {%- if chapter.held -%}
     {{chapter_name(chapter)}} · {{day_name(taken, False)}}
-  {%- elif chapter.day or story|length > 1 -%}
+  {%- elif chapter.day -%}
     {{chapter_name(chapter)}}
   {%- elif taken -%}
     {{day_name(taken, True)}}
+  {%- elif story|length > 1 -%}
+    {{chapter_name(chapter)}}
   {%- endif -%}
   {{- (', ' ~ taken.strftime('%H:%M')) if taken and photo_db.taken_hour -}}
 # endmacro
@@ -163,7 +165,7 @@
                   <b>{{one.name}}</b>
                   <small>{{day_name(one.day, False)}}
                     # if shots
-                      · <a href="#day-{{one.day.isoformat()}}"><span class="bi bi-images"></span> {{shots}}</a>
+                      <a href="#day-{{one.day.isoformat()}}"><span class="bi bi-images"></span> {{shots}}</a>
                     # endif
                   </small>
                 </span>

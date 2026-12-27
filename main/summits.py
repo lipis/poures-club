@@ -104,8 +104,9 @@ def _nearest(held, day):
 
 def story(summit, photos, today, held=()):
   """[{'day', 'number', 'photos'}], first day first, or one of them with no day
-  for a stream. When it was `held` many times (`days`), one for each time with
-  photos instead, with that as `held`, and one for the rest of the photos. `number` counts from the first day, unless it is the only one.
+  for a stream. `number` counts from the first day, unless it is the only one.
+  When it was `held` many times (`days`), one for each time with photos instead,
+  with that as `held`, and one for the rest of the photos.
   The photos that don't say when they were taken, or can't be right, come last.
   `photos` are pairs: the photo, and when it was taken or None."""
   dated, rest = [], []

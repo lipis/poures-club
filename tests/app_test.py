@@ -14746,8 +14746,14 @@ class AppTest(unittest.TestCase):
     self.assertIn('id="day-2022-05-01"', held)
     self.assertIn('href="#day-2022-05-01"', held)
     self.assertIn('data-card="Porto 2022"', held)
+    # One of no such day says its own.
+    self.assertNotIn('Άλλες στιγμές', held)
+    model.SummitPhoto(summit='race-2021', taken=datetime(2023, 8, 1, 12, 0)).put()
+    held = self.client.get('/summits/race-2021/').get_data(as_text=True)
+    self.assertIn('<h3 class="summit-day">Άλλες στιγμές</h3>', held)
+    self.assertIn('data-summit-photo="Τρίτη 1 Αυγούστου 2023', held)
     room_for = sys.modules['control.summit'].room_for
-    self.assertEqual(room_for(model.Summit.get_by_id('race-2021'), False), 2 * 60 - 1)
+    self.assertEqual(room_for(model.Summit.get_by_id('race-2021'), False), 2 * 60 - 2)
     photo_db = model.SummitPhoto(summit='race-2021')
     photo_db.put()
     model.SummitImage(id='%d-thumb' % photo_db.key.id(), data=b'jpeg').put()
