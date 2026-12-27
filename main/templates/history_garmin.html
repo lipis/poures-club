@@ -1,6 +1,7 @@
 # extends 'base.html'
 # import 'macro/club_join.html' as joining
 # import 'macro/one_of.html' as picks
+# import 'macro/team.html' as box
 # import 'macro/watch.html' as watch
 
 ## A row leads to where the record is on Garmin. What came in a file is nowhere else,
@@ -207,6 +208,18 @@ href="{{url_for('player_profile', username=row.member.username)}}"
       # else
         <section class="story-card">
           <p class="soon">{{_('Κανένα ρεκόρ ακόμα. Μπες στο club και βάλε τα δικά σου.')}}</p>
+        </section>
+      # endif
+
+      # set team = teams_in(club)
+      # if team
+        <section class="story-card garmin-teams">
+          <h2>{{_('Οι ομάδες')}}</h2>
+          <div class="team-people">
+            # for job in team
+              {{box.person(job, in_club=True)}}
+            # endfor
+          </div>
         </section>
       # endif
 

@@ -41,6 +41,7 @@ import {initSecretPages} from './secret';
 import {initSharePage} from './share-page';
 import {initSlam, initSlamForm} from './slam';
 import {initSummits} from './summits';
+import {initTeams} from './teams';
 import {initTour} from './tour';
 import {initUserList, initUserMerge} from './user';
 import {initWatch} from './watch';
@@ -104,6 +105,7 @@ export const initPage = (): void => {
   if (html.contains('user-merge')) initUserMerge();
   initAgents();
   initBig3();
+  initTeams();
   initContacts();
   initReplay();
   initHand();

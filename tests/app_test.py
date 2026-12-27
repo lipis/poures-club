@@ -18,6 +18,7 @@ from datetime import datetime
 from datetime import date
 from datetime import time
 from datetime import timedelta
+from urllib.parse import urlsplit
 
 warnings.simplefilter('ignore')
 os.environ['POURES_TESTING'] = '1'
@@ -7122,27 +7123,33 @@ class AppTest(unittest.TestCase):
     self.set_clock()
 
   def set_clock(self):
-    """Only later() moves it: what invites.py has to say goes out when it is due."""
-    from importlib import import_module
+    """For invites.py and all the pages that a door is on."""
     from unittest import mock
 
     import invites
+
+    pages = ('invite', 'club', 'club_join', 'history', 'tour')
+    self.stop_the_clock(invites, *('control.' + name for name in pages))
+    profile = importlib.import_module('control.profile')
+    clock = mock.patch.object(profile, 'datetime', wraps=profile.datetime)
+    clock.start().datetime.utcnow.side_effect = lambda: self.now
+    self.addCleanup(clock.stop)
+
+  def stop_the_clock(self, rules, *pages):
+    """From now on only later() moves it, for a module and those with its pages: what it
+    has to say goes out when it is due."""
+    from unittest import mock
 
     self.now, self.due = datetime.utcnow(), []
 
     def defer(function, *args, _countdown=0):
       self.due.append((self.now + timedelta(seconds=_countdown), function, args))
 
-    pages = ('invite', 'club', 'club_join', 'history', 'tour')
-    for module in (invites, *(import_module('control.' + name) for name in pages)):
+    for module in (rules, *map(importlib.import_module, pages)):
       clock = mock.patch.object(module, 'datetime', wraps=datetime)
       clock.start().utcnow.side_effect = lambda: self.now
       self.addCleanup(clock.stop)
-    profile = import_module('control.profile')
-    clock = mock.patch.object(profile, 'datetime', wraps=profile.datetime)
-    clock.start().datetime.utcnow.side_effect = lambda: self.now
-    self.addCleanup(clock.stop)
-    tasks = mock.patch.object(invites, 'deferred')
+    tasks = mock.patch.object(rules, 'deferred')
     tasks.start().defer.side_effect = defer
     self.addCleanup(tasks.stop)
 
@@ -21524,9 +21531,905 @@ class AppTest(unittest.TestCase):
     self.assertEqual(taken(''), (None, False))
 
   ###############################################################################
+  # The teams (teams.py)
+  ###############################################################################
+  def hire(self, user_db, sport='tennis', role='main', **who):
+    """The address of a contract they have just made. who: a name, a country and an
+    email, for as much as they know."""
+    self.login(user_db)
+    data = {'sport': sport, 'role-%s' % sport: role, **who}
+    response = self.client.post('/teams/hire/', data=data)
+    self.assertEqual(response.status_code, 302)
+    self.assertTrue(response.location.startswith('/teams/contract/'), response.location)
+    return response.location
+
+  def sign(self, address, name='Kenji Drop', flag='jp', **google):
+    """Where somebody from outside lands, who agrees to it and goes through Google."""
+    self.client.get('/signout/')
+    yes = self.client.post(address + 'yes/', data={'flag': flag})
+    self.assertIn('/signin/', yes.location)
+    email = '%s@example.com' % name.split()[0].lower()
+    return self.back_from_google(email, address, name=name, **google)
+
+  def back_from_google(self, email, address, **google):
+    response = self.google(email, next_url=address, **google)
+    self.assertEqual(response.status_code, 302)
+    return urlsplit(response.location).path
+
+  def in_team(self, user_db, name='Kenji Drop', flag='jp', sport='tennis', role='main'):
+    """Somebody new in the team of this member, who is signed in now, and the contract."""
+    address = self.hire(user_db, sport, role)
+    self.assertEqual(self.sign(address, name, flag), address)
+    return self.outsider_named(name), self.contract_at(address)
+
+  def outsider_named(self, name):
+    return next((db for db in self.model.User.query() if db.name == name), None)
+
+  def contract_at(self, address):
+    key = ndb.Key('Contract', address.split('/')[-2])
+    return key.get(use_cache=False, use_memcache=False)
+
+  def as_outsider(self, outsider_db):
+    self.sign_out()
+    with self.client.session_transaction() as session:
+      session['outsider'] = outsider_db.key.id()
+
+  def step(self, contract_db, step, **data):
+    return self.client.post('/teams/%s/%s/' % (contract_db.key.id(), step), data=data)
+
+  def set_days(self, contract_db, *pairs):
+    data = {'since': [since for since, _ in pairs], 'until': [until for _, until in pairs]}
+    return self.step(contract_db, 'days', **data)
+
+  def days_of(self, contract_db):
+    periods = self.stored(contract_db).periods
+    return [(one.since.isoformat(), one.until.isoformat() if one.until else '') for one in periods]
+
+  def test_a_contract_is_signed_with_google(self):
+    import teams
+
+    self.stop_the_clock(teams, 'control.team')
+    address = self.hire(self.bob)
+    page = self.page(address)
+    self.assertIn('data-contract-send', page)
+    self.assertNotIn('contract-yes', page)
+    self.assertIn('<meta name="robots" content="noindex">', page)
+    # The same place again is the same contract.
+    self.assertEqual(self.hire(self.bob), address)
+    self.assertNotEqual(self.hire(self.bob, 'cycling'), address)
+
+    self.sign_out()
+    page = self.page(address)
+    self.assertIn('contract-yes', page)
+    self.assertNotIn('data-contract-send', page)
+    self.assertIn('Bob', page)
+    self.assertIn('Κοιτάς, δεν αγγίζεις.', page)  # the terms
+    self.assertEqual(self.sign(address), address)
+    kenji = self.outsider_named('Kenji Drop')
+    self.assertEqual(
+      (kenji.outsider, kenji.country, kenji.nickname, kenji.username, kenji.clubs, kenji.prospect),
+      (True, 'jp', 'Kenji Drop', 'kenji.drop', [], False),
+    )
+    self.assertEqual(self.contract_at(address).outsider_key, kenji.key)
+    self.assertEqual(self.days_of(self.contract_at(address)), [(date.today().isoformat(), '')])
+    page = self.page(address)
+    self.assertIn('contract-stamp', page)
+    self.assertIn('fi-jp', page)
+    self.assertIn('Καλώς ήρθες στην ομάδα!', page)
+    self.assertEqual(self.later(), [('bob', '🇯🇵 Kenji Drop υπέγραψε')])
+
+    # From now on they come in as they are, from anywhere, and choose the flag no more.
+    self.sign_out()
+    self.assertEqual(self.back_from_google('kenji@example.com', '/records/'), '/records/')
+    self.assertIn('topbar-outsider', self.page('/records/'))
+    self.client.get('/signout/')
+    self.assertNotIn('topbar-outsider', self.page('/records/'))
+    self.assertEqual(self.back_from_google('kenji@example.com', '/'), '/kenji.drop/')
+    # Another member wants them: this time one tap is all.
+    asked = self.hire(self.alice, 'marathon', 'pacemaker')
+    self.as_outsider(kenji)
+    self.assertNotIn('data-flags', self.page(asked))
+    self.assertEqual(self.client.post(asked + 'yes/').location, asked)
+    self.assertEqual(self.contract_at(asked).outsider_key, kenji.key)
+    page = self.page('/kenji.drop/')
+    self.assertIn('Bob', page)
+    self.assertIn('Alice', page)
+
+  def test_the_sign_in_page_finds_the_contract(self):
+    """Whoever signs in there with the email that the member gave."""
+    novak = {'name': 'Novak Dinkel', 'country': 'rs', 'email': 'Novak.Dinkel@gmail.com'}
+    address = self.hire(self.bob, role='nutrition', **novak)
+    self.assertEqual(self.contract_at(address).email, 'novak.dinkel@gmail.com')
+    self.sign_out()
+    self.assertIn('Σε θέλουν σε μια ομάδα;', self.page('/signin/'))
+    before = self.model.User.query().count()
+    # Nobody but them, and Gmail doesn't mind the dots.
+    self.assertNotEqual(self.back_from_google('someone@gmail.com', '/'), address)
+    self.sign_out()
+    self.assertEqual(self.back_from_google('novakdinkel@gmail.com', '/', name='N. D.'), address)
+    # So far they have only read it.
+    self.assertEqual(self.model.User.query().count(), before + 1)
+    page = self.page(address)
+    self.assertNotIn('topbar-outsider', page)
+    self.assertIn('contract-yes', page)
+    self.assertNotIn('data-flags', page)  # bob said where they come from
+    # Google has said who they are already, so one tap is all.
+    self.assertEqual(self.client.post(address + 'yes/').location, address)
+    self.assertIn('topbar-outsider', self.page(address))
+    contract_db = self.contract_at(address)
+    outsider_db = contract_db.outsider_key.get()
+    self.assertEqual(
+      (outsider_db.name, outsider_db.country, outsider_db.email, outsider_db.outsider),
+      ('Novak Dinkel', 'rs', 'novakdinkel@gmail.com', True),
+    )
+    # What bob had typed isn't needed any more.
+    self.assertEqual((contract_db.name, contract_db.country, contract_db.email), ('', '', ''))
+    self.assertNotIn('contract-signer', self._session())
+    # And next time that page is only the way in.
+    self.client.get('/signout/')
+    self.assertEqual(self.back_from_google('novakdinkel@gmail.com', '/'), '/novak.dinkel/')
+
+  def _session(self):
+    with self.client.session_transaction() as session:
+      return dict(session)
+
+  def test_an_address_google_does_not_vouch_for_finds_nothing(self):
+    address = self.hire(self.bob, name='Novak', country='rs', email='novak@example.com')
+    self.sign_out()
+    self.assertNotEqual(self.back_from_google('novak@example.com', '/', verified=False), address)
+    self.assertNotIn('Σε θέλει', self.page('/'))
+
+  def test_hiring_asks_for_three_things(self):
+    self.login(self.bob)
+    page = self.page('/teams/')
+    form = page.split('team-hire')[1].split('</form>')[0]
+    for name in ('name', 'country', 'email'):
+      self.assertIn('name="%s"' % name, form)
+
+    def ask(**who):
+      data = {'sport': 'cycling', 'role-cycling': 'mechanic', 'country': 'it', **who}
+      return self.client.post('/teams/hire/', data=data).location
+
+    for who, says in (
+      ({'name': '', 'email': 'luigi@example.com'}, 'Πώς λέγεται;'),
+      ({'name': 'Luigi', 'email': 'luigi at home'}, 'Αυτό δεν μοιάζει με email.'),
+      ({'name': 'Luigi', 'email': 'alice@example.com'}, 'Αυτό είναι μέλους.'),
+    ):
+      # The page comes back with what they typed, once.
+      self.assertEqual(ask(**who), '/teams/#team')
+      page = self.page('/teams/')
+      self.assertIn(says, page)
+      for value in filter(None, who.values()):
+        self.assertIn('value="%s"' % value, page)
+      self.assertRegex(page, r'value="mechanic" checked')
+      self.assertRegex(page, r'value="it" selected')
+      self.assertNotIn(says, self.page('/teams/'))
+    self.assertEqual(self.model.Contract.query().count(), 0)
+
+    # A name is enough, and so is nothing at all.
+    contract_db = self.contract_at(ask(name=' Luigi  '))
+    self.assertEqual(
+      (contract_db.name, contract_db.country, contract_db.email), ('Luigi', 'it', '')
+    )
+    contract_db = self.contract_at(ask())
+    self.assertEqual((contract_db.name, contract_db.country, contract_db.email), ('', '', ''))
+    # Somebody who is in a team already, or who only looked around once, is fine too.
+    for user_db in (self.make_user('dora'), self.member_of('neo', prospect=True)):
+      user_db.populate(outsider=user_db.username == 'dora', active=True, elo=0)
+      user_db.put()
+      self.assertIn('/teams/contract/', ask(name='X', email=user_db.email))
+
+  def test_any_role_will_do(self):
+    self.login(self.bob)
+
+    def hired(**data):
+      data = {'sport': 'tennis', 'role-tennis': 'main', **data}
+      return self.contract_at(self.client.post('/teams/hire/', data=data).location).role
+
+    self.assertEqual(hired(), 'main')
+    self.assertEqual(hired(other=' Αυτή που   φταίει '), 'Αυτή που φταίει')
+    self.assertEqual(hired(other='ΑΤΖΈΝΤΗΣ'), 'agent')  # one of ours
+    self.assertEqual(hired(other='x' * 50), 'x' * 40)
+    self.assertEqual(hired(other='<i>ball kid</i>'), '<i>ball kid</i>')
+    page = self.page('/bob/')
+    self.assertIn('Αυτή που φταίει · Τένις', page)
+    self.assertIn('&lt;i&gt;ball kid&lt;/i&gt;', page)
+    self.client.get('/lang/en/')
+    self.assertEqual(hired(other='excuse maker'), 'excuse maker')
+    self.assertEqual(hired(other='mechanic'), 'mechanic')
+
+  def test_who_hires(self):
+    neo = self.member_of('neo', 'tennis', prospect=True)
+    data = {'sport': 'tennis', 'role-tennis': 'main'}
+    for user_db in (neo, None):
+      self.sign_out()
+      if user_db:
+        self.login(user_db)
+      response = self.client.post('/teams/hire/', data=data)
+      self.assertEqual(response.status_code, 403 if user_db else 302)
+      self.assertNotIn('team-hire', self.page('/teams/'))
+    self.login(self.bob)
+    self.assertIn('team-hire', self.page('/teams/'))
+    for sport, role in (('poker', 'main'), ('tennis', 'boss'), ('', '')):
+      response = self.client.post('/teams/hire/', data={'sport': sport, 'role-' + sport: role})
+      self.assertEqual(response.status_code, 400)
+    self.assertEqual(self.model.Contract.query().count(), 0)
+
+  def test_whoever_has_not_signed_yet(self):
+    """They are on the pages at once. Their name is for the members, and their email for
+    whoever typed it and the admins."""
+    luigi = {'name': 'Luigi Freno', 'country': 'it', 'email': 'luigi@example.com'}
+    address = self.hire(self.bob, 'cycling', 'mechanic', **luigi)
+    wanted = self.hire(self.bob, 'marathon', 'physio')
+    kenji, _ = self.in_team(self.alice)
+    for path in ('/teams/', '/bob/'):
+      for who in (self.bob, self.alice, self.admin):
+        self.login(who)
+        page = self.page(path)
+        self.assertIn('Luigi Freno', page)
+        self.assertIn('Ζητείται', page)
+        self.assertNotIn('luigi@', page)
+      for who in (kenji, None):
+        self.sign_out()
+        if who:
+          self.as_outsider(who)
+        page = self.page(path)
+        self.assertNotIn('Luigi', page)
+        self.assertNotIn('luigi', page)
+        self.assertIn('Μυστικές διαπραγματεύσεις', page)
+        self.assertIn('fi-it', page)
+        self.assertIn('Μηχανικός · Ποδήλατο', page)
+        self.assertIn('Ζητείται', page)
+        self.assertNotIn(address, page)
+        self.assertNotIn(wanted, page)
+    for who, sees in ((self.bob, True), (self.admin, True), (self.alice, False), (None, False)):
+      self.sign_out()
+      if who:
+        self.login(who)
+      self.assertEqual('luigi@example.com' in self.page(address), sees, who and who.username)
+
+  def test_somebody_is_found_for_the_place(self):
+    address = self.hire(self.bob, 'marathon', 'pacemaker')
+    contract_db = self.contract_at(address)
+    amara = {'name': 'Amara Sprint', 'country': 'ke', 'email': 'amara@example.com'}
+    self.login(self.alice)
+    self.assertEqual(self.step(contract_db, 'who', **amara).status_code, 404)
+    self.login(self.bob)
+    self.assertEqual(self.step(contract_db, 'who', **amara).location, address)
+    page = self.page('/bob/')
+    self.assertIn('Amara Sprint', page)
+    self.assertNotIn('Ζητείται', page)
+    # What can't be comes back as they typed it.
+    self.step(contract_db, 'who', **amara | {'email': 'bob@example.com'})
+    page = self.page(address)
+    self.assertIn('Αυτό είναι μέλους.', page)
+    self.assertIn('value="bob@example.com"', page)
+    self.assertEqual(self.contract_at(address).email, 'amara@example.com')
+    self.sign_out()
+    self.assertEqual(self.back_from_google('amara@example.com', '/'), address)
+    self.client.post(address + 'yes/')
+    self.login(self.bob)
+    self.assertIn('Υπέγραψε!', self.page(address))
+    # Signed: there is nothing to type about them any more.
+    self.step(contract_db, 'who', **amara | {'name': 'Somebody'})
+    self.assertEqual(self.contract_at(address).name, '')
+
+  def test_another_member_wants_them_too(self):
+    import teams
+
+    self.stop_the_clock(teams, 'control.team')
+    kenji, _ = self.in_team(self.bob)
+    self.later()
+    who = {'name': 'Kenji', 'country': 'jp', 'email': 'kenji@example.com'}
+    # A slip of the finger: they never hear of it.
+    self.step(self.contract_at(self.hire(self.alice, **who)), 'remove')
+    self.assertEqual(self.later(minutes=11), [])
+    address = self.hire(self.alice, role='agent', **who)
+    self.assertEqual(self.later(minutes=9), [])
+    self.assertEqual(self.later(minutes=2), [('kenji.drop', 'Alice σε θέλει στην ομάδα')])
+    self.assertNotIn(address, self.page('/kenji.drop/'))
+    self.as_outsider(kenji)
+    self.assertIn('href="%s"' % address, self.page('/kenji.drop/'))
+    self.assertEqual(self.client.post(address + 'yes/').location, address)
+    self.assertEqual(self.later(), [('alice', '🇯🇵 Kenji Drop υπέγραψε')])
+    self.assertNotIn(address, self.page('/kenji.drop/'))
+    roles = re.findall('<span class="history-kicker">(.+?)</span>', self.page('/kenji.drop/'))
+    self.assertEqual(roles, ['Πρώτος προπονητής', 'Ατζέντης'])
+
+  def test_nobody_is_in_a_team_without_a_contract(self):
+    address = self.hire(self.bob)
+    users = lambda: self.model.User.query().count()
+    before = users()
+    # Back from Google without a yes, or with one to something else: nobody new.
+    self.sign_out()
+    self.assertEqual(self.back_from_google('kenji@example.com', address), address)
+    self.assertEqual(users(), before)
+    self.assertIsNone(self.contract_at(address).outsider_key)
+    # The first one to sign is the one.
+    self.assertEqual(self.sign(address, 'Kenji Drop'), address)
+    self.assertEqual(users(), before + 1)
+    self.sign_out()
+    self.assertEqual(self.client.post(address + 'yes/', data={'flag': 'no'}).location, address)
+    self.assertIn('Αυτό το συμβόλαιο δεν ισχύει πια', self.page(address))
+    self.assertEqual(self.back_from_google('ingrid@example.com', address), address)
+    self.assertEqual(users(), before + 1)
+    # Somebody else was faster while Google was asking.
+    other = self.hire(self.alice)
+    self.sign_out()
+    self.client.post(other + 'yes/', data={'flag': 'no'})
+    contract_db = self.contract_at(other)
+    contract_db.outsider_key = self.outsider_named('Kenji Drop').key
+    contract_db.periods = [self.model.Period(since=date.today())]
+    contract_db.put()
+    self.assertEqual(self.back_from_google('ingrid@example.com', other), other)
+    self.assertEqual(users(), before + 1)
+    # One that was never there.
+    self.assertEqual(self.client.get('/teams/contract/nothing/').status_code, 404)
+
+  def test_a_member_is_in_nobodys_team(self):
+    address = self.hire(self.bob)
+    self.login(self.alice)
+    self.assertIn('Εσύ παίζεις', self.page(address))
+    self.client.post(address + 'yes/', data={'flag': 'jp'})
+    self.assertIsNone(self.contract_at(address).outsider_key)
+    # Not even when they weren't signed in: they come in as the member they are.
+    self.assertEqual(self.sign(address, 'Alice'), address)
+    self.assertIsNone(self.contract_at(address).outsider_key)
+    self.assertFalse(self.stored(self.alice).outsider)
+    self.assertIn('Εσύ παίζεις', self.page(address))
+    # Whoever only looked around once can be in one, and isn't at the door any more.
+    dora = self.member_of('dora', prospect=True)
+    self.assertEqual(self.sign(address, 'Dora', 'br'), address)
+    dora = self.stored(dora)
+    self.assertEqual((dora.outsider, dora.country, dora.prospect), (True, 'br', False))
+    self.assertEqual(self.contract_at(address).outsider_key, dora.key)
+
+  def test_whoever_is_in_a_team_only_watches(self):
+    """Nothing on the site takes anything from them, but for what is about themselves."""
+    import flask
+
+    kenji, contract_db = self.in_team(self.bob)
+    theirs = {
+      'outsider_details',
+      'google_photos_add',
+      'google_photos_ask',
+      'photo_remove',
+      'photo_upload',
+      'push_subscription',
+    }
+    allowed = set()
+    for rule in self.app.url_map.iter_rules():
+      if not rule.methods & {'POST', 'PUT', 'PATCH', 'DELETE'}:
+        continue
+      values = {}
+      for name, converter in rule._converters.items():
+        one_of = getattr(converter, 'items', None)
+        values[name] = min(one_of) if one_of else 1 if converter.weight < 100 else 'x'
+      with self.app.test_request_context('/'):
+        url = flask.url_for(rule.endpoint, **values)
+      if url.startswith(('/family/', '/teams/contract/', '/old/', '/_ah/')):
+        continue  # asked for by those who come in there, or not of this site
+      for method in rule.methods & {'POST', 'PUT', 'PATCH', 'DELETE'}:
+        response = self.client.open(url, method=method)
+        if response.location != '/kenji.drop/':
+          allowed.add(rule.endpoint)
+    self.assertEqual(allowed, theirs)
+    # Nor is there a way in for them where the members go.
+    for path in ('/profile/', '/submit/', '/admin/', '/profile/clubs/'):
+      response = self.client.get(path)
+      self.assertIn(response.status_code, (302, 404), path)
+    self.assertEqual(self.client.get('/signin/').location, '/kenji.drop/')
+    self.assertIn('Οι ομάδες μόνο κοιτάνε.', self.page('/kenji.drop/'))
+    self.assertEqual(self.days_of(contract_db), [(date.today().isoformat(), '')])
+    self.assertEqual(self.model.Contract.query().count(), 1)
+
+  def test_no_door_is_for_whoever_is_in_a_team(self):
+    import clubs
+
+    self.sign_out()
+    paths = ['/', '/tour/', '/clubs/', *('/clubs/%s/' % key for key in clubs.KEYS)]
+    paths = [path for path in paths if self.client.get(path).status_code == 200]
+    asked = [path for path in paths if 'id="join"' in self.page(path)]
+    self.assertGreater(len(asked), 3)  # a visitor
+    kenji, _ = self.in_team(self.bob)
+    for path in paths:
+      page = self.page(path)
+      self.assertNotIn('id="join"', page, path)
+      self.assertNotIn('href="/signin/', page, path)
+    # Nor do they have a deck of cards, or take the colours of somebody who has.
+    card_back = importlib.import_module('control.card_back')
+    self.assertEqual(self.client.get('/deck/bob.svg').status_code, 200)
+    self.assertEqual(self.client.get('/deck/kenji.drop.svg').status_code, 404)
+    self.assertNotIn(kenji.key.id(), card_back._colours())
+
+  def test_they_change_their_own_details(self):
+    kenji, _ = self.in_team(self.bob)
+    page = self.page('/teams/details/')
+    self.assertIn('value="Kenji Drop"', page)
+    data = {'name': 'Kenji Lob', 'nickname': 'Lobster', 'country': 'gb-sct'}
+    more = {'username': 'bob', 'admin': 'y', 'outsider': '', 'clubs': ['tennis'], 'elo': 3000}
+    self.assertEqual(self.client.post('/teams/details/', data=data | more).location, '/kenji.drop/')
+    kenji = self.stored(kenji)
+    self.assertEqual((kenji.name, kenji.nickname, kenji.country), tuple(data.values()))
+    self.assertEqual(
+      (kenji.username, kenji.admin, kenji.outsider, kenji.clubs, kenji.elo),
+      ('kenji.drop', False, True, [], 0),
+    )
+    self.assertIn('fi-gb-sct', self.page('/bob/'))
+    self.client.post('/teams/details/', data=data | {'country': 'xx'})
+    self.assertEqual(self.stored(kenji).country, 'gb-sct')
+    # Their photo too, and nobody else's.
+    photo = {'photo': (self._image((300, 200)), 'me.jpg')}
+    self.assertEqual(self.client.post('/profile/photo/', data=photo).status_code, 302)
+    self.assertTrue(self.stored(kenji).photo)
+    photo = {'photo': (self._image((300, 200)), 'me.jpg')}
+    url = '/profile/photo/%d/' % self.bob.key.id()
+    self.assertEqual(self.client.post(url, data=photo).status_code, 403)
+    # Nobody else changes any of it, but for an admin.
+    url = '/teams/details/%d/' % kenji.key.id()
+    self.login(self.bob)
+    self.assertEqual(self.client.get(url).status_code, 404)
+    self.login(self.admin)
+    self.assertEqual(self.client.get('/admin/user/%d/update/' % kenji.key.id()).location, url)
+    self.client.post(url, data=data | {'nickname': 'Boss'})
+    self.assertEqual(self.stored(kenji).nickname, 'Boss')
+
+  def test_whoever_is_in_a_team_is_no_member(self):
+    """On none of the pages where the members are, and nowhere to be picked."""
+    import flask
+
+    kenji, _ = self.in_team(self.alice, 'Zanzibar Drop', 'ke')
+    self.alice.clubs = ['tennis', 'poker', 'chess', 'marathon', 'cycling']
+    self.alice.put()
+    self.submit(self.admin, self.alice, self.bob, 2, 1)
+    self.login(self.admin)
+    named = set()
+    for rule in self.app.url_map.iter_rules():
+      values = {
+        'year': date.today().year,
+        'username': 'alice',
+        'code': 'el',
+        **(rule.defaults or {}),
+      }
+      if 'GET' not in rule.methods or rule.arguments - set(values):
+        continue
+      if rule.rule.startswith(('/lang/', '/signout/', '/old/', '/_ah/', '/api/', '/og/')):
+        continue
+      with self.app.test_request_context('/'):
+        url = flask.url_for(rule.endpoint, **{k: values[k] for k in rule.arguments})
+      if b'Zanzibar' in self.client.get(url).data:
+        named.add(url)
+    self.assertEqual(named, {'/alice/', '/teams/'})
+    # Nor in what goes through everybody.
+    self.assertNotIn(kenji.key, [db.key for db in self.model.User.members()])
+    self.assertNotIn(kenji.key, [db.key for db in self.model.User.by_rank()])
+    self.login(self.admin)
+    self.assertNotIn('Zanzibar', self.page('/admin/user/'))
+    self.assertIn('Zanzibar', self.page('/admin/user/?view=teams'))
+
+  def test_every_list_asks_for_the_members(self):
+    """model.User.active gets whoever is in a team too: whatever goes through everybody
+    asks members(), which doesn't."""
+    main = os.path.join(os.path.dirname(__file__), '..', 'main')
+    found = []
+    for folder, _, files in os.walk(main):
+      for name in files:
+        if name.endswith('.py'):
+          with open(os.path.join(folder, name), encoding='utf-8') as file:
+            found += [name] * len(re.findall(r'User\.active\s*==', file.read()))
+    self.assertEqual(found, [])
+
+  def test_the_days_of_a_contract(self):
+    kenji, contract_db = self.in_team(self.bob)
+    today = date.today()
+    self.submit(self.admin, self.bob, self.alice, 2, 0, day=today - timedelta(days=100))
+    self.submit(self.admin, self.bob, self.alice, 0, 2, day=today - timedelta(days=50))
+    self.login(self.bob)
+    self.assertNotIn('team-record', self.page('/bob/'))
+    # As far back as it goes, in as many periods as there were.
+    first = (today - timedelta(days=4000)).isoformat(), (today - timedelta(days=60)).isoformat()
+    again = (today - timedelta(days=10)).isoformat(), ''
+    self.assertEqual(self.set_days(contract_db, again, ('', ''), first).location, '/teams/#team')
+    self.assertEqual(self.days_of(contract_db), [first, again])
+    record = '<b class="win">1</b>·<b class="draw">0</b>·<b class="loss">0</b>'
+    for path in ('/bob/', '/teams/', '/kenji.drop/'):
+      self.assertIn(record, self.page(path), path)
+    # What can't be comes back as they typed it, with what is wrong.
+    self.set_days(contract_db, first[::-1])
+    page = self.page('/teams/')
+    self.assertIn('Έφυγε πριν έρθει;', page)
+    self.assertIn('value="%s"' % first[0], page)
+    self.assertNotIn('Έφυγε πριν έρθει;', self.page('/teams/'))
+    self.assertEqual(self.days_of(contract_db), [first, again])
+    self.set_days(contract_db, ('', ''))
+    page = self.page('/teams/')
+    self.assertIn('Πότε έγινε η πρόσληψη;', page)
+    self.assertEqual(page.count('name="since"'), 2)  # an empty one, and another if they like
+    self.assertEqual(self.days_of(contract_db), [first, again])
+    # Nothing new: as they were.
+    self.set_days(contract_db, first, again)
+    self.assertNotIn('Οι μέρες άλλαξαν.', self.page('/teams/'))
+    self.set_days(contract_db, first)
+    self.assertIn('Οι μέρες άλλαξαν.', self.page('/teams/'))
+    self.assertEqual(self.days_of(contract_db), [first])
+    self.assertNotIn('player-team', self.page('/bob/'))
+    self.step(contract_db, 'undo')
+    self.assertEqual(self.days_of(contract_db), [first, again])
+    # An undo is there once.
+    self.set_days(contract_db, first)
+    with self.client.session_transaction() as session:
+      session.pop('team-undo')
+    self.step(contract_db, 'undo')
+    self.assertEqual(self.days_of(contract_db), [first])
+
+  def test_we_part_as_friends(self):
+    import teams
+
+    self.stop_the_clock(teams, 'control.team')
+    kenji, contract_db = self.in_team(self.bob)
+    self.later()
+    today = date.today().isoformat()
+    started = (date.today() - timedelta(days=300)).isoformat()
+    self.login(self.bob)
+    self.set_days(contract_db, (started, ''))
+    self.step(contract_db, 'end')
+    self.assertEqual(self.days_of(contract_db), [(started, today)])
+    self.assertIn('Χωρίζουμε σαν φίλοι.', self.page('/bob/'))
+    self.assertIn('Χωρίζουμε σαν φίλοι.', self.page('/kenji.drop/'))
+    self.assertNotIn('player-team', self.page('/bob/'))
+    # Changed their mind in time: whoever left never hears.
+    self.step(contract_db, 'undo')
+    self.assertEqual(self.days_of(contract_db), [(started, '')])
+    self.assertEqual(self.later(minutes=11), [])
+    self.step(contract_db, 'end')
+    self.assertEqual(self.later(minutes=11), [('kenji.drop', 'Χωρίζουμε σαν φίλοι.')])
+    # A week later there is only the line of the past, and a way back.
+    self.now += timedelta(days=8)
+    self.assertNotIn('Χωρίζουμε σαν φίλοι.', self.page('/bob/').split('id="notifications"')[0])
+    for path in ('/teams/', '/kenji.drop/'):
+      self.assertIn('href="/teams/#team" title="Αλλαγές"', self.page(path), path)
+      self.assertNotIn('title="Αλλαγές"', self.app.test_client().get(path).text, path)
+    self.step(contract_db, 'back')
+    back = (self.now + timedelta(hours=3)).date().isoformat()
+    self.assertEqual(self.days_of(contract_db)[0], (started, today))
+    self.assertIn(self.days_of(contract_db)[1][0], (back, self.now.date().isoformat()))
+    self.assertEqual(self.later(minutes=11), [('kenji.drop', 'Bob σε θέλει πίσω')])
+    # Off the site for good, with one tap to take it back.
+    self.step(contract_db, 'remove')
+    self.assertNotIn('Kenji', self.page('/teams/').split('id="notifications"')[0])
+    self.step(contract_db, 'undo')
+    self.assertIn('Kenji', self.page('/bob/'))
+    # The same person in the same place, with a new contract: one line, one more period.
+    self.step(contract_db, 'end')
+    self.now += timedelta(days=30)
+    address = self.hire(self.bob)
+    self.as_outsider(kenji)
+    self.client.post(address + 'yes/')
+    self.assertEqual(len(self.days_of(self.contract_at(address))), 3)
+    self.assertEqual(self.model.Contract.query().count(), 1)
+
+  def test_the_full_support_of_the_board(self):
+    coach, team = ('%s έχει την πλήρη στήριξη' % who for who in ('Ο προπονητής', 'Η ομάδα'))
+    kenji, contract_db = self.in_team(self.bob, role='agent')
+    self.login(self.bob)
+    today = date.today()
+    hired = (today - timedelta(days=20)).isoformat(), ''
+    self.set_days(contract_db, hired)
+    for days_ago in (30, 9, 6):
+      self.submit(self.admin, self.bob, self.alice, 0, 2, day=today - timedelta(days=days_ago))
+    # Three in a row, but only two of them with this one.
+    self.assertNotIn('team-statement', self.page('/bob/'))
+    self.submit(self.admin, self.carol, self.bob, 2, 0, day=today - timedelta(days=3))
+    for path in ('/bob/', '/kenji.drop/'):
+      self.assertIn(team, self.page(path), path)
+    # With a coach around it is about the coach, who always comes first.
+    _, contract_db = self.in_team(self.bob, 'Ingrid Smash', 'no')
+    self.login(self.bob)
+    self.set_days(contract_db, hired)
+    self.assertIn(coach, self.page('/bob/'))
+    self.assertNotIn(team, self.page('/bob/'))
+    self.assertIn(coach, self.page('/ingrid.smash/'))
+    self.assertNotIn('team-statement', self.page('/alice/'))
+    self.submit(self.admin, self.bob, self.carol, 2, 0, day=today)
+    self.assertNotIn('team-statement', self.page('/bob/'))
+
+  def test_each_member_decides_about_their_own(self):
+    kenji, contract_db = self.in_team(self.bob)
+    before = self.days_of(contract_db)
+    self.login(self.alice)
+    for step in ('end', 'back', 'remove', 'undo', 'days', 'who'):
+      self.assertEqual(self.step(contract_db, step).status_code, 404, step)
+    mine = self.page('/teams/?of=bob').split('id="team"')[1].split('</section>')[0]
+    self.assertNotIn('Kenji', mine)
+    self.assertEqual(self.days_of(contract_db), before)
+    # An admin can, for anybody, and hires for them too.
+    self.login(self.admin)
+    self.assertIn('/teams/?of=bob', self.page('/bob/'))
+    self.assertIn('Bob: η ομάδα', self.page('/teams/?of=bob'))
+    self.assertEqual(self.client.get('/teams/?of=kenji.drop').status_code, 404)
+    self.assertEqual(self.step(contract_db, 'end').location, '/teams/?of=bob#team')
+    self.assertNotEqual(self.days_of(contract_db), before)
+    data = {'sport': 'cycling', 'role-cycling': 'doctor'}
+    address = self.client.post('/teams/hire/?of=bob', data=data).location
+    self.assertEqual(self.contract_at(address).user_key, self.bob.key)
+
+  def test_ones_own_team_is_on_the_page_once(self):
+    self.in_team(self.bob)
+    self.in_team(self.alice, 'Ingrid Smash', 'no')
+    for who, cards in ((self.bob, ['Ingrid']), (self.carol, ['Kenji', 'Ingrid']), (None, None)):
+      self.sign_out()
+      if who:
+        self.login(who)
+      page = self.page('/teams/')
+      self.assertEqual(page.count('team-card-head'), len(cards or 'ab'), who)
+      for name in ('Kenji', 'Ingrid'):
+        self.assertEqual(page.count('<b>%s ' % name), 1, name)
+
+  def test_a_contract_comes_back_with_a_no(self):
+    import teams
+
+    self.stop_the_clock(teams, 'control.team')
+    who = {'name': 'Tina Abs', 'country': 'de', 'email': 'tina@example.com'}
+    address = self.hire(self.bob, **who)
+    self.sign_out()
+    self.client.post(address + 'no/')
+    self.assertIn('Χωρίς παρεξήγηση', self.page(address))
+    # For ten minutes only they know.
+    visitor = self.app.test_client()
+    self.assertIn('contract-yes', visitor.get(address).text)
+    self.client.post(address + 'again/')
+    self.assertIn('contract-yes', self.page(address))
+    self.assertEqual(self.later(minutes=11), [])
+    self.client.post(address + 'no/')
+    self.assertEqual(self.later(minutes=11), [('bob', 'Το συμβόλαιο γύρισε χωρίς υπογραφή')])
+    self.client.post(address + 'again/')  # too late
+    self.assertIn('Αυτό το συμβόλαιο δεν ισχύει πια', visitor.get(address).text)
+    self.login(self.bob)
+    self.assertIn('Είπε όχι.', self.page('/teams/'))
+    self.assertNotIn('Tina', self.page('/bob/'))
+    # The sign-in page is only the way in for them again, like for everybody.
+    self.sign_out()
+    self.assertNotEqual(self.back_from_google('tina@example.com', '/'), address)
+    self.now += timedelta(days=8)
+    self.login(self.bob)
+    self.assertNotIn('Είπε όχι.', self.page('/teams/'))
+    # The member takes one back, and nobody can sign it.
+    address = self.hire(self.bob)
+    self.step(self.contract_at(address), 'remove')
+    self.sign_out()
+    self.assertEqual(self.client.get(address).status_code, 404)
+    self.assertEqual(self.client.post(address + 'yes/', data={'flag': 'jp'}).location, address)
+
+  def test_nobody_from_a_team_has_a_seat_at_poker(self):
+    """Not even when somebody else puts them there."""
+    kenji, _ = self.in_team(self.alice)
+    kenji = kenji.key.id()
+    self.alice.clubs = ['tennis', 'poker']
+    self.alice.put()
+    self.login(self.alice)
+    night_db = self.new_night()
+    url = '/poker/%d/' % night_db.key.id()
+    self.assertNotIn('Kenji', self.page(url))
+    self.act(url, do='guest', name='Nikos')
+    self.act(url, do='guest', user=kenji)
+    self.login(self.admin)
+    guest = next(one['id'] for one in self.stored(night_db).players if one['name'] == 'Nikos')
+    self.client.post(url + 'link/', data={'player': guest, 'user': kenji})
+    self.assertNotIn('u%d' % kenji, [one['id'] for one in self.stored(night_db).players])
+
+  def test_the_box_in_a_head_to_head(self):
+    self.submit(self.admin, self.alice, self.bob, 2, 1)
+    self.hire(self.bob, name='Luigi', country='it')  # hasn't signed
+    self.assertNotIn('h2h-box', self.page('/alice/bob/'))
+    self.in_team(self.bob, 'Ingrid Smash', 'no', sport='cycling')
+    self.assertNotIn('h2h-box', self.page('/alice/bob/'))
+    self.in_team(self.bob, role='family')
+    self.sign_out()
+    page = self.page('/alice/bob/')
+    self.assertIn('Στο box', page)
+    self.assertEqual(page.count('fi-jp'), 1)  # only bob has somebody there
+    self.assertIn('Kenji Drop · Οικογένεια', page)
+    self.assertNotIn('Ingrid', page)
+    self.assertNotIn('Luigi', page)
+
+  def test_a_team_hears_only_about_its_player(self):
+    self.mock_webpush()
+    kenji, _ = self.in_team(self.bob, role='excuses')
+    ingrid, _ = self.in_team(self.carol, 'Ingrid Smash', 'no', sport='cycling')
+    self.subscribe(kenji, ingrid)
+    self.heard.clear()
+    self.submit(self.admin, self.bob, self.alice, 2, 1)
+    self.assertEqual(
+      {heard.to for heard in self.heard} & {'kenji.drop', 'ingrid.smash'}, {'kenji.drop'}
+    )
+    self.heard.clear()
+    self.submit(self.admin, self.carol, self.alice, 2, 1)
+    self.assertEqual({heard.to for heard in self.heard} & {'kenji.drop', 'ingrid.smash'}, set())
+
+  def morning(self):
+    """What everybody heard from /admin/cron/teams/."""
+    self.heard.clear()
+    page = self.client.get('/admin/cron/teams/', headers={'X-Appengine-Cron': 'true'})
+    self.assertEqual(page.text, 'ok')
+    return [(heard.to, heard.title, heard.body) for heard in self.heard]
+
+  def test_a_new_record_goes_to_the_team(self):
+    from unittest import mock
+    import garmin_club
+
+    self.login(self.alice)
+    self.assertEqual(self.client.get('/admin/cron/teams/').status_code, 403)
+    with open(os.path.join(os.path.dirname(__file__), '..', 'main', 'cron.yaml')) as cron:
+      self.assertIn(
+        '/admin/cron/teams/\n    schedule: every day 10:15\n    timezone: Europe/Athens',
+        cron.read(),
+      )
+    self.bob.clubs, self.bob.garmin = ['tennis', 'marathon', 'cycling'], 'Bob-Runs'
+    self.bob.put()
+    self.in_team(self.bob, sport='marathon', role='pacemaker')
+    self.in_team(self.bob, 'Ingrid Smash', 'no')  # tennis: none of her business
+    records = {}
+
+    def set_record(type_id, value, day='2026-12-20'):
+      records[str(type_id)] = {'value': value, 'date': day}
+
+    with mock.patch.object(garmin_club, 'load', lambda: {'people': {'bob-runs': records}}):
+      self.assertEqual(self.morning(), [])
+      set_record(3, 1500)
+      set_record(7, 21000)
+      # The first ones Garmin shares are nobody's news, and neither are the same again.
+      self.assertEqual(self.morning(), [])
+      self.assertEqual(self.morning(), [])
+      set_record(3, 1440)
+      set_record(11, 5000)  # on the bike
+      self.assertEqual(self.morning(), [('kenji.drop', 'Νέο ρεκόρ: Bob', '5 χλμ. 24:00')])
+      # Two at once are one message. A worse one, after a correction there, is none.
+      set_record(4, 3000)
+      set_record(7, 30000)
+      (one,) = self.morning()
+      self.assertIn('10 χλμ. 50:00 · Η πιο μεγάλη διαδρομή 30', one[2])
+      set_record(3, 1450)
+      self.assertEqual(self.morning(), [])
+      self.assertEqual(self.morning(), [])
+
+  def test_what_came_to_nothing_goes_for_good(self):
+    import teams
+
+    self.stop_the_clock(teams, 'control.team')
+    who = {'name': 'Tina Abs', 'country': 'de', 'email': 'tina@example.com'}
+    asked, refused = self.hire(self.bob, **who), self.hire(self.bob, 'cycling', **who)
+    kenji, signed = self.in_team(self.alice)
+    self.sign_out()
+    self.client.post(refused + 'no/')
+    left = lambda: {
+      name
+      for name, address in (('asked', asked), ('refused', refused))
+      if self.contract_at(address)
+    }
+    self.morning()
+    self.assertEqual(left(), {'asked', 'refused'})  # bob still sees it
+    self.now += timedelta(days=8)
+    self.morning()
+    self.assertEqual(left(), {'asked'})
+    self.login(self.bob)
+    self.step(self.contract_at(asked), 'remove')
+    self.assertEqual(left(), {'asked'})  # for the undo
+    self.now += timedelta(days=1)
+    self.morning()
+    self.assertEqual(left(), set())
+    self.assertEqual(self.stored(signed).outsider_key, kenji.key)
+
+  def test_a_contract_speaks_the_language_of_whoever_opens_it(self):
+    address = self.hire(self.bob)
+    self.client.get('/lang/da/')
+    self.sign_out()
+    self.client.delete_cookie('lang')
+    for accepts, says in (
+      ('es-ES,es;q=0.9', 'Bob te quiere en el equipo'),
+      ('ja', 'Bob wants you on the team'),
+      ('el-GR', 'Bob σε θέλει στην ομάδα'),
+      ('', 'Bob vil have dig på holdet'),  # a chat, for its preview
+    ):
+      page = self.client.get(address, headers={'Accept-Language': accepts}).text
+      self.assertIn(says, page, accepts)
+
+  def test_the_teams_read_in_every_language(self):
+    import i18n
+
+    kenji, _ = self.in_team(self.bob)
+    self.in_team(self.bob, 'Ingrid Smash', 'no', 'cycling', 'physio')
+    luigi = {'name': 'Luigi Freno', 'country': 'it', 'email': 'luigi@example.com'}
+    refused, asked = self.hire(self.bob, 'marathon', **luigi), self.hire(self.alice, **luigi)
+    wanted = self.hire(self.bob, role='mascot')
+    self.sign_out()
+    self.client.post(refused + 'no/')
+    _, over = self.in_team(self.carol, 'Amara Lob', 'ke', 'marathon', 'pacemaker')
+    self.login(self.carol)
+    self.step(over, 'end')
+    signed = '/teams/contract/%s/' % _.key.id()
+    everywhere = (
+      '/teams/',
+      '/bob/',
+      '/carol/',
+      '/kenji.drop/',
+      '/amara.lob/',
+      '/alice/bob/',
+      asked,
+      refused,
+      wanted,
+      signed,
+    )
+    for lang in i18n.LANGUAGES[1:]:
+      for who in (self.bob, self.alice, kenji, None):
+        self.sign_out()
+        if who and who.outsider:
+          self.as_outsider(who)
+        elif who:
+          self.login(who)
+        self.client.get('/lang/%s/' % lang)
+        more = ('/teams/details/', '/tour/') if who and who.outsider else ()
+        paths = everywhere + (more if who else ('/signin/', '/privacy/'))
+        for path in paths:
+          page = self.page(path)
+          page = re.sub(r'<option.*?</option>|<footer.*?</footer>', '', page, flags=re.S)
+          for own in ('Ελληνικά', 'Ελλάδα', 'Κύπρος'):
+            page = page.replace(own, '')
+          greek = re.findall(r'[^<>"]*[α-ωά-ώ][^<>"]*', page)
+          self.assertEqual(greek, [], '%s %s %s' % (lang, path, who and who.username))
+
+  def test_the_pictures_of_the_teams(self):
+    kenji, _ = self.in_team(self.bob)
+    address = self.hire(self.alice, name='Luigi Freno', country='it')
+    self.sign_out()
+    for path in ('/teams/', '/kenji.drop/', address):
+      page = self.page(path)
+      picture = re.search(r'property="og:image" content="https?://[^/]+([^"]+)"', page)[1]
+      response = self.client.get(picture.replace('&amp;', '&'))
+      self.assertEqual((response.status_code, response.mimetype), (200, 'image/jpeg'), path)
+      self.assertLess(len(response.data), 600 * 1024)
+    self.assertEqual(self.client.get('/og/outsider/bob.jpg').status_code, 404)
+    self.assertEqual(self.client.get('/og/player/kenji.drop.png').status_code, 404)
+    self.assertEqual(self.client.get('/og/teams/nothing.jpg').status_code, 404)
+
+  def test_deleted_and_merged_accounts_with_teams(self):
+    from api.v1.user import delete_user_dbs
+
+    kenji, first = self.in_team(self.bob)
+    ingrid, second = self.in_team(self.alice, 'Ingrid Smash', 'no')
+    self.login(self.admin)
+    # Two accounts of the same member: their teams go to the one that stays.
+    data = {
+      'user_keys': ','.join(u.key.urlsafe().decode() for u in (self.alice, self.bob)),
+      'user_key': self.alice.key.urlsafe().decode(),
+      'name': 'Alice',
+      'username': 'alice',
+      'email': 'alice@example.com',
+    }
+    self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
+    self.assertEqual(self.stored(first).user_key, self.alice.key)
+    page = self.page('/alice/')
+    self.assertIn('Kenji', page)
+    self.assertIn('Ingrid', page)
+    # Somebody who is deleted leaves nothing behind.
+    delete_user_dbs([kenji.key])
+    self.assertIsNone(self.stored(first))
+    self.assertNotIn('Kenji', self.page('/alice/'))
+    self.assertEqual(self.page('/teams/').count('team-card-head'), 1)
+    # One whose account is closed isn't seen either, and is signed out.
+    self.as_outsider(ingrid)
+    self.assertIn('topbar-outsider', self.page('/teams/'))
+    ingrid = self.stored(ingrid)
+    ingrid.active = False
+    ingrid.put()
+    page = self.page('/teams/')
+    self.assertNotIn('topbar-outsider', page)
+    self.assertNotIn('Ingrid', page)
+    self.assertEqual(self.client.get('/ingrid.smash/').status_code, 404)
+
+  ###############################################################################
   # The family
   ###############################################################################
-  def google(self, email, sub=None, verified=True, next_url='/'):
+  def google(self, email, sub=None, verified=True, next_url='/', name='Somebody Else'):
     """Google's answer to a sign-in, all the way through the callback."""
     from unittest import mock
 
@@ -21535,7 +22438,7 @@ class AppTest(unittest.TestCase):
       'sub': sub or email.split('@')[0],
       'email': email,
       'email_verified': verified,
-      'name': 'Somebody Else',
+      'name': name,
       'picture': 'https://lh3.googleusercontent.com/a/face=s96-c',
     }
     with self.client.session_transaction() as session:

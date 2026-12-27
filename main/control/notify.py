@@ -11,9 +11,9 @@ from main import app
 
 def push_bell_key():
   """For the bell in the header: the key a browser needs to turn the
-  notifications on, for the active members only. Never breaks a page."""
+  notifications on, for the active members and the teams. Never breaks a page."""
   try:
-    user_db = auth.current_user_db() if auth.is_logged_in() else None
+    user_db = auth.account_db()
     return push.public_key() if user_db and user_db.active else ''
   except Exception:
     app.logger.exception('push.bell failed')
@@ -24,11 +24,11 @@ app.jinja_env.globals['push_bell_key'] = push_bell_key
 
 
 @app.route('/app/push/', methods=['POST'])
-@auth.login_required
+@auth.account_required
 def push_subscription():
   """{"on": true, "subscription": {...}, "quiet": bool} or {"on": false, "endpoint": "..."}."""
   data = flask.request.get_json(silent=True) or {}
-  user_db = auth.current_user_db()
+  user_db = auth.account_db()
   if data.get('on'):
     if not push.subscribe(user_db, data.get('subscription')):
       flask.abort(400)

@@ -3,6 +3,9 @@
 The club is a few dozen people, so the list loads everyone once and the
 views and counts are worked out here instead of with datastore queries
 (no extra indexes, and every chip can show its number).
+
+Whoever is in somebody's team (teams.py) is no member: they have a view of their
+own, and are in no other.
 """
 
 import datetime
@@ -15,6 +18,7 @@ MAIN = [
   ('founders', 'Founders', 'club:everything', lambda u: u.founder),
   ('admins', 'Admins', 'shield-lock', lambda u: u.admin),
   ('prospects', 'Prospects', 'stars', lambda u: u.prospect),
+  ('teams', 'Teams', 'person-badge', lambda u: True),
 ]
 
 # Views that are a club's players: the list says so in its title and offers
@@ -42,7 +46,7 @@ def addable(user_dbs, view):
   if view not in PLAYER_VIEWS:
     return []
   test = _TESTS[view]
-  out = [u for u in user_dbs if u.active and not test(u)]
+  out = [u for u in user_dbs if u.active and not u.outsider and not test(u)]
   return sorted(out, key=lambda u: ((u.nickname or u.name or '').lower(), (u.name or '').lower()))
 
 
@@ -55,7 +59,7 @@ def new_since(now=None):
 
 
 def is_new(u):
-  return bool(u.active and u.signed_up and u.signed_up >= new_since())
+  return bool(u.active and not u.outsider and u.signed_up and u.signed_up >= new_since())
 
 
 # Things that want a look. They are rare, so they only show when someone
@@ -91,9 +95,15 @@ GROUPS = [
   ('members', 'Members'),
   ('prospects', 'Prospects'),
   ('inactive', 'Inactive'),
+  ('teams', 'Teams'),
 ]
 
-_TESTS = dict((key, test) for key, _, _, test in MAIN + ATTENTION)
+
+def _test(key, test):
+  return lambda u: bool(u.outsider) == (key == 'teams') and test(u)
+
+
+_TESTS = {key: _test(key, test) for key, _, _, test in MAIN + ATTENTION}
 
 # Old links (dashboard, emails, bookmarks) used query filters.
 _LEGACY = [
@@ -121,19 +131,19 @@ def pick_sort(order):
 
 
 def chips(user_dbs):
-  """(main, attention): lists of dicts with key/label/icon/count.
-  Prospects and the attention views only appear when someone is in them."""
+  """(main, attention): lists of dicts with key/label/icon/count. Prospects,
+  teams and the attention views only appear when someone is in them."""
 
   def build(views, keep_empty):
     out = []
-    for key, label, icon, test in views:
-      count = sum(1 for u in user_dbs if test(u))
+    for key, label, icon, _ in views:
+      count = sum(1 for u in user_dbs if _TESTS[key](u))
       if count or keep_empty(key):
         out.append({'key': key, 'label': label, 'icon': icon, 'count': count})
     return out
 
   return (
-    build(MAIN, lambda key: key != 'prospects'),
+    build(MAIN, lambda key: key not in ('prospects', 'teams')),
     build(ATTENTION, lambda key: False),
   )
 
@@ -145,6 +155,8 @@ _GROUP_LABEL = dict(GROUPS)
 
 def group_of(u):
   """The Smart order group key for a member."""
+  if u.outsider:
+    return 'teams'
   if not u.active:
     return 'inactive'
   if u.prospect:

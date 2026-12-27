@@ -42,6 +42,12 @@ cron:
     url: /admin/cron/panta-rhei/
     schedule: every day 11:00
     timezone: Europe/Athens
+  # New personal records of runners and riders go to their teams, and the contracts
+  # that came to nothing go for good (teams.daily). Quiet on most days.
+  - description: teams
+    url: /admin/cron/teams/
+    schedule: every day 10:15
+    timezone: Europe/Athens
   # Half an hour before the Agents' slot (meetings.SLOTS): quiet unless a
   # meeting is on.
   - description: meetings-soon

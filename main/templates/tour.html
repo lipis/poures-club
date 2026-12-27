@@ -294,6 +294,34 @@
       # endfor
     </div>
 
+  # elif slide.id == 'teams-box'
+    ## The clipboard of the contract (teams.css), with everybody on the team.
+    <div class="tour-bench">
+      <div class="contract-board">
+        {{example()}}
+        <span class="contract-clip" aria-hidden="true"></span>
+        <div class="contract-paper">
+          <b class="tour-bench-title">{{_('Η ομάδα σου')}}</b>
+          # for name, flag, role, sport, talks in staff
+            <div class="tour-staff">
+              {{rival(name)}}
+              <span>
+                <span class="team-name"><b>{{name}}</b> <span class="team-flag fi fi-{{flag}}" aria-hidden="true"></span></span>
+                <span class="team-role"><span class="bi bi-{{role.icon}}" aria-hidden="true"></span> {{_(role.name)}} · {{_(sport)}}</span>
+                # if talks
+                  <q class="team-talks">{{_(talks)}}</q>
+                # endif
+              </span>
+            </div>
+          # endfor
+        </div>
+      </div>
+      <div class="tour-board-says">
+        <span class="team-statement-kicker"><span class="bi bi-megaphone-fill" aria-hidden="true"></span> {{_('Ανακοίνωση της διοίκησης')}}</span>
+        <b>{{_('Ο προπονητής έχει την πλήρη στήριξη της διοίκησης.')}}</b>
+      </div>
+    </div>
+
   # elif slide.id == 'summits-map'
     ## The frame and the pins of the real map (summits.css), nothing to open.
     <div class="summits tour-map" style="--ratio: {{summit_map.ratio}}">
@@ -412,7 +440,7 @@
       # set club = club_of.get(slide.club)
       # set key = slide.club or 'start'
       # set last_here = loop.last or loop.nextitem.club != slide.club
-      <section class="tour-slide tour-{{key}} tour-art-{{slide.art}}" data-tour-slide="{{slide.id}}" data-club="{{slide.club if club}}" data-name="{{_(club[2]) if club else 'Summits' if slide.club else ''}}" {{'hidden' if not loop.first}}>
+      <section class="tour-slide tour-{{key}} tour-art-{{slide.art}}" data-tour-slide="{{slide.id}}" data-club="{{slide.club if club}}" data-name="{{_(club[2]) if club else _(others[slide.club][0]) if slide.club else ''}}" {{'hidden' if not loop.first}}>
         # if slide.art == 'cover' and slide.club == 'agents'
           <canvas class="tour-scene" data-rain aria-hidden="true"></canvas>
         # elif slide.art == 'cover' and slide.club == 'tennis'
@@ -432,7 +460,7 @@
               # if club
                 <img src="/p/img/clubs/{{club[1]}}.svg" alt=""> {{_(club[2])}}
               # elif slide.club
-                <span aria-hidden="true">⛰️</span> Summits
+                <span aria-hidden="true">{{others[slide.club][1]}}</span> {{_(others[slide.club][0])}}
               # elif founder
                 <img src="/p/img/founder-mark.svg" alt=""> {{_('Ξενάγηση για ιδρυτές')}}
               # else
@@ -443,6 +471,8 @@
             <p>{{_(slide.text, **words)}}</p>
             # if club and last_here
               <a class="tour-open" href="{{links[slide.club]}}">{{_('Άνοιξε τη βαθμολογία') if slide.club == 'tennis' else _('Άνοιξε τη σελίδα του club')}} <span class="bi bi-arrow-right"></span></a>
+            # elif slide.club == 'teams'
+              <a class="tour-open" href="{{url_for('team_list')}}">{{_('Δες τις ομάδες')}} <span class="bi bi-arrow-right"></span></a>
             # elif slide.club and last_here and sees_summits(me)
               <a class="tour-open" href="{{url_for('summit_list')}}">{{_('Δες τα summit')}} <span class="bi bi-arrow-right"></span></a>
             # elif loop.first
@@ -451,7 +481,9 @@
             # elif loop.last
               # if not me
                 <div class="tour-actions">
-                  <a class="tour-open" href="{{url_for('signin', next=url_for('club_tour', _anchor='clubs'))}}" hx-boost="false"><span class="bi bi-box-arrow-in-right"></span> {{_('Είσοδος')}}</a>
+                  # if not current_outsider_db()
+                    <a class="tour-open" href="{{url_for('signin', next=url_for('club_tour', _anchor='clubs'))}}" hx-boost="false"><span class="bi bi-box-arrow-in-right"></span> {{_('Είσοδος')}}</a>
+                  # endif
                   <button type="button" class="tour-open tour-again" data-tour-again><span class="bi bi-arrow-counterclockwise"></span> {{_('Ξανά από την αρχή')}}</button>
                 </div>
               # endif

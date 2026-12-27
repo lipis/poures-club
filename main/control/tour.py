@@ -17,6 +17,7 @@ import meetings
 import og_scenes
 import races
 import rating
+import teams
 import tour
 import util
 
@@ -57,6 +58,15 @@ RECORDS = {
   club_keys.MARATHON: ('5k', '10k', 'half', 'marathon'),
   club_keys.CYCLING: ('40k', 'climb', 'farthest'),
 }
+
+
+# Your team in the example: (name, flag, teams.ROLE, teams.SPORTS), and what whoever
+# hasn't signed yet is up to, one of teams.TALKS.
+STAFF = [
+  ('Nadal', 'es', 'main', club_keys.TENNIS, ''),
+  ('Gus', 'dk', 'agent', club_keys.TENNIS, ''),
+  ('Magnus', 'no', 'pacemaker', club_keys.MARATHON, 'Ζήτησε και πατάτες.'),
+]
 
 
 def own_records(user_db, club):
@@ -102,6 +112,12 @@ def club_tour():
     og_image=og_page_url('clubs-page'),
     slides=slides,
     summit_map=tour.SUMMIT_MAP,
+    # The stops that are no club: what they are called, and what goes before it.
+    others={tour.TEAMS: ('Ομάδες', '📋'), tour.SUMMITS: ('Summits', '⛰️')},
+    staff=[
+      (name, flag, teams.ROLE[role], teams.SPORTS[sport], talks)
+      for name, flag, role, sport, talks in STAFF
+    ],
     close_url=(first and util.is_trusted_url(util.param('next'))) or flask.url_for('clubs'),
     stops=[club for club in club_keys.CLUBS if club[0] in links],
     links=links,

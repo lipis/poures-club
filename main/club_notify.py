@@ -241,7 +241,7 @@ def birthdays_ahead(today=None):
   start = today + timedelta(7 - today.weekday())
   end = start + timedelta(6)
   found = []
-  for user_db in model.User.query(model.User.active == True):  # noqa: E712
+  for user_db in model.User.members():
     if clubs.TENNIS not in user_db.club_tags_keys():
       continue
     day = user_db.next_birthday(start)

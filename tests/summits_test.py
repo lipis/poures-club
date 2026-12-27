@@ -39,7 +39,7 @@ class SummitsTest(unittest.TestCase):
   def test_every_country_has_its_flag(self):
     style = os.path.join(os.path.dirname(summits.__file__), 'static', 'src', 'style')
     css = ''
-    for name in ('theme.css', 'summits.css'):
+    for name in ('flags.css', 'summits.css'):
       with open(os.path.join(style, name), encoding='utf-8') as file:
         css += file.read()
     for code, _ in summits.COUNTRIES:

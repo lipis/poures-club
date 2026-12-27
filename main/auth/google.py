@@ -45,7 +45,7 @@ def google_authorized():
 
   me = token.get('userinfo') or google.userinfo(token=token)
   auth_id, email, verified = google_account(me)
-  response = auth.family_sign_in(auth_id, email, verified, google_picture(me))
+  response = auth.guest_sign_in(auth_id, email, verified, google_name(me), google_picture(me))
   if response:
     return response
   user_db = retrieve_user_from_google(me)
@@ -66,6 +66,15 @@ def google_picture(response):
   return picture if picture.startswith('https://') else ''
 
 
+def google_name(response):
+  name = response.get('name', '')
+  if not name:
+    given_name = response.get('given_name', '')
+    family_name = response.get('family_name', '')
+    name = ' '.join([given_name, family_name]).strip()
+  return name or 'google_user_%s' % google_account(response)[0]
+
+
 def google_account(response):
   """(auth id, email, whether Google verified it)."""
   # OpenID 'sub' is the same Google account id the old v1 'id' was.
@@ -84,13 +93,7 @@ def retrieve_user_from_google(response):
       user_db.take_google_email(email)  # signin_user_db saves it
     return user_db
 
-  name = response.get('name', '')
-  if not name:
-    given_name = response.get('given_name', '')
-    family_name = response.get('family_name', '')
-    name = ' '.join([given_name, family_name]).strip()
-  if not name:
-    name = 'google_user_%s' % auth_id
+  name = google_name(response)
   return auth.create_user_db(
     auth_id=auth_id,
     name=name,

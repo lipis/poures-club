@@ -1,0 +1,189 @@
+# extends 'base.html'
+# import 'macro/team.html' as box
+# import 'macro/utils.html' as utils
+
+# block head
+  <meta name="robots" content="noindex">
+# endblock
+
+# macro tap_form(url, class='')
+  <form method="POST" action="{{url}}" class="{{class}}">
+    {{tap.csrf_token}}
+    {{caller()}}
+  </form>
+# endmacro
+
+## A line of the contract.
+# macro fact(label, value)
+  <div><dt>{{label}}</dt><dd>{{value}}</dd></div>
+# endmacro
+
+# block content
+  # set asks = scene in ('mine', 'ask')
+  # set signed = scene in ('signed', 'hired')
+  # if asks or signed
+    # set by_hand = current_outsider_db()
+    <div class="contract-desk {{'is-signed' if signed}}">
+      <article class="contract-board">
+        <span class="contract-clip" aria-hidden="true"></span>
+        <div class="contract-paper">
+          <header>
+            <img src="{{logo_url()}}" alt="">
+            <span>{{_('Συμβόλαιο')}}</span>
+          </header>
+          <div class="contract-boss">
+            <img src="{{job.user.avatar_url_size(256)}}" alt="">
+            <h1>{{_('Στην ομάδα: {name}', name=job.user.nickname) if signed else _('{name} σε θέλει στην ομάδα', name=job.user.nickname)}}</h1>
+          </div>
+          <dl class="contract-facts">
+            # if asks and job.db.name and not by_hand
+              {{fact(_('Όνομα'), box.name(job.db, job.db.name))}}
+            # endif
+            {{fact(_('Ρόλος'), _(job.role.name))}}
+            {{fact(_('Άθλημα'), _(job.sport_name))}}
+            {{fact(_('Καθήκοντα'), _(job.role.duty))}}
+            {{fact(_('Διάρκεια'), _('Όσο αντέξει η διοίκηση'))}}
+            {{fact(_('Αμοιβή'), _('Η δόξα'))}}
+          </dl>
+          <h2>{{_('Όροι')}}</h2>
+          <ol class="contract-terms">
+            <li>{{_('Κοιτάς, δεν αγγίζεις. Στο site αλλάζεις μόνο τα δικά σου.')}}</li>
+            <li>{{_('Ακολουθείς τον παίχτη σου, σε νίκες και σε ήττες.')}}</li>
+            <li>{{_('Τις νίκες τις κερδίζει ο παίχτης. Τις ήττες τις χάνει η ομάδα.')}}</li>
+            <li>{{_('Χωρίζουμε πάντα σαν φίλοι.')}}</li>
+          </ol>
+
+          # if signed or by_hand
+            # set hand = job.outsider or by_hand
+            <div class="contract-signed">
+              <span class="contract-signature">{{hand.name}}</span>
+              <span class="contract-signed-line">{{box.name(hand)}} {{'· ' ~ job.periods[-1].since|date_text if signed}}</span>
+              # if signed
+                <span class="contract-stamp" aria-hidden="true">{{_('Υπογράφηκε')}} {{box.flag(hand)}}</span>
+              # endif
+            </div>
+          # endif
+          # if scene == 'ask'
+            <form class="contract-sign" method="POST" action="{{url_for('contract_yes', ref=job.ref)}}" hx-boost="false">
+              {{tap.csrf_token}}
+              ## The member didn't know them well enough to say.
+              # if not by_hand and not job.db.country
+                <label class="flag-pick">
+                  <span class="flag-big fi fi-{{flag}}" data-flag aria-hidden="true"></span>
+                  <span class="flag-text">
+                    <b>{{_('Η σημαία σου')}}</b>
+                    <select class="form-control" name="flag" data-flags>
+                      # for key, label in flags
+                        <option value="{{key}}" {{'selected' if key == flag}}>{{label}}</option>
+                      # endfor
+                    </select>
+                    <small>{{_('Μπαίνει δίπλα στο όνομά σου, παντού.')}}</small>
+                  </span>
+                </label>
+              # endif
+              <button type="submit" class="btn btn-primary btn-block contract-yes">
+                # if is_known
+                  <span class="bi bi-pen" aria-hidden="true"></span> {{_('Συμφωνώ και υπογράφω')}}
+                # else
+                  {{utils.brand_mark('google')}} {{_('Συμφωνώ και υπογράφω')}}
+                # endif
+              </button>
+              # if not by_hand
+                <p class="contract-small">{{_('Υπογράφεις με το Google σου. Στο site φαίνονται το όνομα, η φωτογραφία και η σημαία σου, και τα αλλάζεις όποτε θέλεις.')}} <a href="{{url_for('privacy')}}">{{_('Απόρρητο')}}</a></p>
+              # endif
+            </form>
+            {% call tap_form(url_for('contract_no', ref=job.ref, said='no'), 'contract-no') %}
+              <button type="submit" class="btn btn-link">{{_('Όχι, ευχαριστώ')}}</button>
+            {% endcall %}
+          # endif
+        </div>
+      </article>
+
+      # if scene == 'mine'
+        <aside class="contract-next">
+          <h2>{{_('Το συμβόλαιο είναι έτοιμο')}}</h2>
+          # if job.db.email
+            <p>{{_('Email δεν στέλνουμε, οπότε στείλε εσύ τον σύνδεσμο. Όποιος μπει με το {email} το βρίσκει και χωρίς αυτόν.', email=job.db.email)}}</p>
+          # else
+            <p>{{_('Email δεν στέλνουμε, οπότε στείλε εσύ τον σύνδεσμο. Τη θέση την παίρνει όποιος υπογράψει πρώτος.')}}</p>
+          # endif
+          <button type="button" class="btn btn-primary btn-block" data-contract-send="{{link}}" data-text="{{_('Σε θέλω στην ομάδα. Υπογράφεις εδώ:')}}" data-copied="{{_('Αντιγράφηκε')}}"><span class="bi bi-share" aria-hidden="true"></span> <span>{{_('Στείλε το συμβόλαιο')}}</span></button>
+          <figure class="contract-qr">
+            <img src="{{url_for('contract_qr', ref=job.ref)}}" alt="QR" width="180" height="180">
+            <figcaption>{{_('Αν είναι δίπλα σου, το σκανάρει.')}}</figcaption>
+          </figure>
+          <details class="contract-who" {{'open' if typed}}>
+            <summary><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Άλλαξε τα στοιχεία') if job.db.name else _('Βρήκες κάποιον;')}}</summary>
+            {% call tap_form(url_for('team_who', ref=job.ref)) %}
+              # set who = typed or job.db
+              {{box.who_fields(flags, longest, who.name, who.country or flag, who.email)}}
+              # if typed
+                <p class="help-block" role="alert">{{_(typed.error)}}</p>
+              # endif
+              <button type="submit" class="btn btn-default btn-block">{{_('Αποθήκευση')}}</button>
+            {% endcall %}
+          </details>
+          {% call tap_form(url_for('team_step', ref=job.ref, step='remove'), 'contract-no') %}
+            <button type="submit" class="btn btn-link">{{_('Σκίσ’ το')}}</button>
+          {% endcall %}
+        </aside>
+      # elif scene == 'signed'
+        <aside class="contract-next">
+          <h2>{{_('Καλώς ήρθες στην ομάδα!')}}</h2>
+          <p>{{_('Από εδώ και πέρα κοιτάς. Στη σελίδα σου μετράμε πώς πάει ο παίχτης σου.')}}</p>
+          # set push_key = push_bell_key()
+          # if push_key
+            ## Not a condition, only what they get out of it (site/push.ts).
+            <div class="contract-follow">
+              <h3>{{_('Με τις ειδοποιήσεις μαθαίνεις')}}</h3>
+              <ul>
+                # if job.sport == 'tennis'
+                  <li><span class="bi bi-trophy" aria-hidden="true"></span> {{_('κάθε αγώνα, με το σκορ και το Elo')}}</li>
+                # else
+                  <li><span class="bi bi-stopwatch" aria-hidden="true"></span> {{_('κάθε νέο προσωπικό ρεκόρ')}}</li>
+                # endif
+                <li><span class="bi bi-person-badge" aria-hidden="true"></span> {{_('πότε σε διώχνουν και πότε σε θέλουν πίσω')}}</li>
+              </ul>
+              # set off_text = _('Στο κινητό σου')
+              # include 'bit/push_box.html'
+              <p>{{_('Email δεν στέλνουμε ποτέ.')}}</p>
+            </div>
+          # endif
+          <a class="btn btn-primary btn-block" href="{{url_for('player_profile', username=job.outsider.username)}}">{{_('Η σελίδα σου')}}</a>
+          <a class="btn btn-default btn-block" href="{{url_for('player_profile', username=job.user.username)}}">{{job.user.nickname}}</a>
+        </aside>
+      # elif scene == 'hired'
+        <aside class="contract-next">
+          <h2>{{_('Υπέγραψε!')}}</h2>
+          <a class="btn btn-primary btn-block" href="{{url_for('player_profile', username=job.outsider.username)}}">{{box.name(job.outsider)}}</a>
+          <a class="btn btn-default btn-block" href="{{url_for('team_list')}}#team">{{_('Οι ομάδες')}}</a>
+        </aside>
+      # endif
+    </div>
+  # else
+    <section class="contract-nothing">
+      <span aria-hidden="true">{{'🤝' if scene == 'no' else '📋'}}</span>
+      # if scene == 'no'
+        <h1>{{_('Χωρίς παρεξήγηση')}}</h1>
+        <p>{{_('Η θέση θα είναι εκεί, αν αλλάξεις γνώμη.')}}</p>
+        # if undo_until
+          {% call tap_form(url_for('contract_no', ref=job.ref, said='again')) %}
+            <button type="submit" class="btn btn-default"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Αναίρεση')}}</button>
+          {% endcall %}
+        # endif
+      # elif scene == 'member'
+        <h1>{{_('Εσύ παίζεις')}}</h1>
+        <p>{{_('Στις ομάδες μπαίνουν μόνο άνθρωποι από έξω.')}}</p>
+        <a class="btn btn-default" href="{{url_for('team_list')}}">{{_('Οι ομάδες')}}</a>
+      # elif scene == 'refused'
+        <h1>{{_('Είπε όχι.')}}</h1>
+        <p>{{_('Κι άλλοι θέλουν τη θέση.')}}</p>
+        <a class="btn btn-default" href="{{url_for('team_list')}}#team">{{_('Οι ομάδες')}}</a>
+      # else
+        <h1>{{_('Αυτό το συμβόλαιο δεν ισχύει πια')}}</h1>
+        <p>{{_('Η θέση πιάστηκε ή η διοίκηση άλλαξε γνώμη.')}}</p>
+        <a class="btn btn-default" href="{{url_for('team_list')}}">{{_('Οι ομάδες')}}</a>
+      # endif
+    </section>
+  # endif
+# endblock

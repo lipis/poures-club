@@ -12,6 +12,7 @@ import invites
 import match_photos
 import model
 import poker_house
+import teams
 import util
 
 from main import api_v1
@@ -69,8 +70,8 @@ class AdminUserAPI(flask_restful.Resource):
 def delete_user_dbs(user_db_keys):
   """Deletes members. Their matches, Elo and records stay (other players'
   history needs them; the pages show "Former member", see former.py). What
-  was only theirs goes: their bets, invitations and phone notification sign-ups,
-  and what they brought from their watch."""
+  was only theirs goes: their bets, invitations, team and phone notification
+  sign-ups, and what they brought from their watch."""
   admin_dbs = model.User.query(model.User.admin == True).fetch()
   refused = admins.refusal(admin_dbs, {key: (False, False) for key in user_db_keys})
   if refused:
@@ -96,6 +97,7 @@ def delete_user_dbs(user_db_keys):
   # And their poker place, whose cards go back in the deck.
   poker_house.forget([user_key.id() for user_key in user_db_keys])
   invites.forget([user_key.id() for user_key in user_db_keys])
+  teams.forget(user_db_keys)
 
 
 @ndb.transactional(xg=True)

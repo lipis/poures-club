@@ -1,0 +1,136 @@
+## The teams (teams.py). Whoever is in one has their flag next to their name wherever
+## that is, and nobody else has one there.
+
+# macro flag(outsider_db)
+  # if outsider_db.country
+    <span class="team-flag fi fi-{{outsider_db.country}}" aria-hidden="true"></span>
+  # endif
+# endmacro
+
+
+# macro name(outsider_db, text=None)
+  <span class="team-name"><b>{{text or outsider_db.nickname}}</b> {{flag(outsider_db)}}</span>
+# endmacro
+
+
+## where: the sport, unless it is clear.
+# macro work(job, where=None)
+  <span class="team-role"><span class="bi bi-{{job.role.icon}}" aria-hidden="true"></span> {{_(job.role.name)}} · {{where or _(job.sport_name)}}</span>
+# endmacro
+
+
+# macro days(periods)
+  <span class="team-days">
+    # for one in periods
+      <span>{{one.since|date_text('short')}} – {{one.until|date_text('short') if one.until else _('σήμερα')}}</span>
+    # endfor
+  </span>
+# endmacro
+
+
+## The way to its days, for whoever decides about it.
+# macro edit(job, class='team-edit')
+  # set url = job_edit_url(job)
+  # if url
+    <a class="{{class}}" href="{{url}}" title="{{_('Αλλαγές')}}" aria-label="{{_('Αλλαγές')}}"><span class="bi bi-pencil" aria-hidden="true"></span></a>
+  # endif
+# endmacro
+
+
+## What the member did in the days of whoever has the job, if anything.
+# macro results(job)
+  # set found = job_results(job)
+  # if found.record
+    # set record = found.record
+    <span class="team-record">
+      <span title="{{_('Ν·Ι·Η')}}"><b class="win">{{record.won}}</b>·<b class="draw">{{record.drawn}}</b>·<b class="loss">{{record.lost}}</b></span>
+      <span class="{{'win' if record.elo > 0.5 else 'loss' if record.elo < -0.5 else 'draw'}}">{{'+' if record.elo > 0.5}}{{record.elo|num}} Elo</span>
+    </span>
+  # elif found.bests
+    <span class="team-record">
+      # for best in found.bests
+        <span>{{_(best.name)}} <b>{{best.shown}}</b></span>
+      # endfor
+    </span>
+  # endif
+# endmacro
+
+
+## One line of a list: whoever has the job, or with of_member the one they do it for.
+## in_club: on the page of the club, where it says whose team it is.
+# macro person(job, of_member=False, in_club=False)
+  # set who = job.user if of_member else job.outsider
+  <a class="team-person" href="{{url_for('player_profile', username=who.username)}}">
+    <img src="{{who.avatar_url_size(96)}}" alt="" loading="lazy">
+    <span class="team-person-text">
+      # if of_member
+        <span class="team-name"><b>{{who.nickname}}</b></span>
+      # else
+        {{name(who)}}
+      # endif
+      {{work(job, job.user.nickname if in_club)}}
+      {{days(job.periods)}}
+      {{results(job)}}
+    </span>
+  </a>
+# endmacro
+
+
+## The same for whoever hasn't signed yet, or for a place that nobody is asked for.
+# macro waiting(job)
+  # set url = job_edit_url(job)
+  <{{'a' if url else 'div'}} class="team-person is-waiting"{% if url %} href="{{url}}"{% endif %}>
+    <span class="team-tile" aria-hidden="true"><span class="bi bi-{{job.role.icon}}"></span></span>
+    <span class="team-person-text">
+      # if job.is_wanted
+        <span class="team-name"><b>{{_('Ζητείται')}}</b></span>
+      # else
+        {{name(job.db, name_on(job))}}
+      # endif
+      {{work(job)}}
+      <q class="team-talks">{{_(job.talks)}}</q>
+    </span>
+  </{{'a' if url else 'div'}}>
+# endmacro
+
+
+## What the board says: after LOSSES in a row it stands by whoever is there, and when
+## somebody leaves, that everybody is still friends. alone: under a line that has the rest.
+# macro statement(job, is_farewell=False, alone=False)
+  <aside class="team-statement {{'is-farewell' if is_farewell}}">
+    # if not alone
+      <img src="{{job.outsider.avatar_url_size(128)}}" alt="" loading="lazy">
+    # endif
+    <div>
+      <span class="team-statement-kicker"><span class="bi bi-megaphone-fill" aria-hidden="true"></span> {{_('Ανακοίνωση της διοίκησης')}}</span>
+      # if is_farewell
+        <blockquote>{{_('Χωρίζουμε σαν φίλοι.')}}</blockquote>
+      # elif job.is_coach
+        <blockquote>{{_('Ο προπονητής έχει την πλήρη στήριξη της διοίκησης.')}}</blockquote>
+      # else
+        <blockquote>{{_('Η ομάδα έχει την πλήρη στήριξη της διοίκησης.')}}</blockquote>
+      # endif
+      # if not alone
+        <p><a href="{{url_for('player_profile', username=job.outsider.username)}}">{{name(job.outsider)}}</a> {{days(job.periods[-1:]) if is_farewell else work(job)}}</p>
+      # endif
+    </div>
+  </aside>
+# endmacro
+
+
+## Whoever the member wants, as they know them: that is all a contract asks for. flags:
+## [(key, name)] of them all. The rest is what is there already.
+# macro who_fields(flags, longest, name, country, email)
+  <label class="team-field"><span>{{_('Όνομα')}}</span> <input class="form-control" type="text" name="name" value="{{name}}" maxlength="{{longest}}" autocomplete="off"></label>
+  <label class="team-field"><span>{{_('Εθνικότητα')}}</span>
+    <span class="flag-row">
+      <span class="fi fi-{{country}}" data-flag aria-hidden="true"></span>
+      <select class="form-control" name="country" data-flags>
+        # for key, label in flags
+          <option value="{{key}}" {{'selected' if key == country}}>{{label}}</option>
+        # endfor
+      </select>
+    </span>
+  </label>
+  <label class="team-field"><span>Email</span> <input class="form-control" type="email" name="email" value="{{email}}" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+# endmacro

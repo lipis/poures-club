@@ -304,7 +304,7 @@ def ask(club, by_db, user_id, now):
     return Invite(by_db.key.id(), ASKED, now, False)
 
   user_db = model.User.get_by_id(user_id)
-  if not user_db or user_db.key == by_db.key or is_member(user_db, club):
+  if not user_db or user_db.outsider or user_db.key == by_db.key or is_member(user_db, club):
     return None
   return _change(club, user_id, step, now, by_db)
 

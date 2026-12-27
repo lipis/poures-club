@@ -437,7 +437,7 @@ html {
 /* name steps aside sooner, and next to a badge or a meeting What's new is only */
 /* its spark. */
 @media (max-width: 479px) {
-  .topbar-member:has(.whats-new-chip, .install-chip, .count-chip, .night-chip) .topbar-brand-name {
+  :is(.topbar-member, .topbar-outsider):has(.whats-new-chip, .install-chip, .count-chip, .night-chip) .topbar-brand-name {
     display: none;
   }
   .topbar-actions:has(.push-bell:not([hidden])):has(.sign-ups-badge, .meeting-sign) .whats-new-text {
@@ -587,7 +587,7 @@ html {
     border-radius: 10px;
     object-fit: cover;
   }
-  span {
+  > span {
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -600,6 +600,9 @@ html {
   }
   strong {
     font-size: 15px;
+    .fi {
+      margin-left: 4px;
+    }
   }
   small {
     color: var(--oc-gray-6);

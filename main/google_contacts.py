@@ -80,7 +80,10 @@ def some(token, ids):
 
 
 def missing_from(user_db):
-  """What a member doesn't have that a contact might: ['phone', 'birthday']."""
+  """What a member doesn't have that a contact might: ['phone', 'birthday']. Nobody
+  from the teams is asked for anything."""
+  if user_db.outsider:
+    return []
   names = ['phone', 'birthday'] + ([] if user_db.email_locked else ['email'])
   return [name for name in names if not getattr(user_db, name)]
 
