@@ -2883,9 +2883,19 @@ class AppTest(unittest.TestCase):
     for path in ('/magnus/', '/kasparov/', '/tour/'):
       self.assertNotIn('href="/crossover/', self.client.get(path).get_data(as_text=True))
 
+  def hidden_links(self, path='/admin/hidden/'):
+    """The hidden pages in the list, or on the Admin home, of whoever is signed in."""
+    page = self.client.get(path).get_data(as_text=True)
+    if path == '/admin/hidden/':
+      return re.findall(r'class="hidden-page">\s*<a href="([^"]+)"', page)
+    card = page[page.index('id="hidden"') :]
+    return re.findall(r'class="admin-cloud-link" href="([^"]+)"', card[: card.index('</section>')])
+
   def test_admin_hidden_pages(self):
     import legends
+    import my_runs
 
+    self.make_user(my_runs.OWNER, admin=True)
     self.login(self.alice)
     self.assertNotEqual(self.client.get('/admin/hidden/').status_code, 200)
     self.login(self.admin)
@@ -2895,11 +2905,177 @@ class AppTest(unittest.TestCase):
       self.assertIn('/og/legend/%s.png' % key, page)
     self.assertIn('href="/42195/"', page)
     self.assertIn('/og/42195.png', page)
-    # The 418 and the page of the easter eggs have no share image.
-    self.assertIn('href="/418/"', page)
-    self.assertIn('href="/potato/"', page)
-    # One quiet link at the end of the admin home, none in the menu.
-    self.assertEqual(self.client.get('/admin/').get_data(as_text=True).count('/admin/hidden/'), 1)
+    # These have no share image.
+    for path in ('/418/', '/potato/', '/privacy/', '/summits/'):
+      self.assertIn('href="%s"' % path, page)
+    self.assertIn('Also from the easter egg word big3<', page)
+    # All of them are one tap away from the admin home too, but not in the menu.
+    self.assertEqual(self.hidden_links('/admin/'), [*self.hidden_links(), '/admin/hidden/#years'])
+    self.assertNotIn('/admin/hidden/', self.client.get('/admin/user/').get_data(as_text=True))
+
+  def test_everybodys_year_is_in_the_hidden_pages(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2025, 5, 4))
+    self.login(self.admin)
+    for today, year in (
+      (date(2025, 12, 1), 2025),
+      (date(2026, 1, 7), 2025),
+      (date(2026, 7, 1), 2025),
+    ):
+      with self.on_day(today):
+        page = self.client.get('/admin/hidden/').get_data(as_text=True)
+        years = page[page.index('id="years"') :]
+        for name in ('alice', 'bob'):
+          self.assertEqual(years.count('href="/%d/%s/?from=hidden"' % (year, name)), 1, today)
+        self.assertNotIn('/%d/admin/' % year, years)  # didn't play
+        # And back to the list.
+        slides = self.client.get('/%d/bob/?from=hidden' % year).get_data(as_text=True)
+        self.assertIn('href="/admin/hidden/" data-tour-close', slides)
+        self.login(self.alice)
+        slides = self.client.get('/%d/bob/?from=hidden' % year).get_data(as_text=True)
+        self.assertNotIn('/admin/hidden/', slides)
+        self.login(self.admin)
+
+  def private_pages(self):
+    """Everything that only some of us may open, made up: (who may open all of it, the
+    addresses that not even the other admins hear of)."""
+    import secret_pages
+
+    maker = self.start_family()
+    maker.founder = True
+    maker.put()
+    people = {name: self.make_user(name) for name in filter(None, secret_pages.PAGES.values())}
+    for user_db in people.values():
+      self.submit(maker, maker, user_db, 2, 1)
+    self.login(maker)
+    self.put_band(self.band_file(2))
+    self.new_year_night(maker)
+    self.model.Summit(id='race', name='Race', year=2021, apart=True, user_keys=[maker.key]).put()
+    personal = [self.at(key) for key in secret_pages.PAGES]
+    return maker, ['/family/', '/summits/vote/', '/poker/2026/', *personal]
+
+  def test_hidden_pages_only_for_whoever_may_open_them(self):
+    maker, private = self.private_pages()
+    shared = [self.at('band') + 'bus/', '/summits/', '/summits/race/', '/42195/', '/potato/']
+    for path in ('/admin/', '/admin/hidden/'):
+      self.login(maker)
+      links = self.hidden_links(path)
+      for url in (*private, *shared):
+        self.assertEqual(links.count(url), 1, (path, url))
+      # Nothing tells another admin that there is more.
+      self.login(self.admin)
+      links = self.hidden_links(path)
+      for url in shared:
+        self.assertEqual(links.count(url), 1, (path, url))
+      page = self.client.get(path).get_data(as_text=True)
+      for url in private:
+        self.assertNotIn('"%s"' % url, page, (path, url))
+      for word in (
+        'family',
+        'vote',
+        'the band',
+        'New Year',
+        'Πρωτοχρονιάτικη',
+        'bi-lock-fill" role',
+      ):
+        self.assertNotIn(word, page, (path, word))
+    # A founder votes, and whoever a page is about knows of it.
+    self.admin.founder = True
+    self.admin.put()
+    self.assertIn('/summits/vote/', self.hidden_links('/admin/'))
+
+  def test_hidden_pages_say_who_gets_in(self):
+    import road
+
+    maker, _private = self.private_pages()
+    rider = self.model.User.get_by('username', road.RIDER)
+    rider.admin = True
+    rider.put()
+
+    def about_road(user_db):
+      self.login(user_db)
+      page = self.client.get('/admin/hidden/').get_data(as_text=True)
+      card = page.split('class="hidden-page"')
+      return next((one for one in card if 'href="%s"' % self.at('road') in one), '')
+
+    names = maker.nickname, rider.nickname
+    self.assertIn('Only %s and you, until %s shares it' % (names[1], names[1]), about_road(maker))
+    self.assertIn('Only %s and you, until you share it' % names[0], about_road(rider))
+    self.assertEqual(about_road(self.admin), '')
+    self.share('road')
+    for user_db in (maker, rider, self.admin):
+      card = about_road(user_db)
+      self.assertIn('Also from three taps on the photo of %s<' % names[1], card)
+      self.assertNotIn('Only', card)
+    # Without its member there is no page either.
+    rider.active = False
+    rider.put()
+    self.assertEqual(about_road(maker), '')
+
+  def test_every_link_to_a_hidden_page_opens(self):
+    maker, _private = self.private_pages()
+    self.put_runs(self.a_run(1, '2026-06-01', 5000))
+    for user_db in (maker, self.admin):
+      self.login(user_db)
+      for url in self.hidden_links():
+        status = self.client.get(url).status_code
+        self.assertEqual(status, 418 if url == '/418/' else 200, url)
+    # Nobody gets on the bus before the band has its file.
+    self.model.RunLog.get_by_id('band').key.delete()
+    self.assertNotIn(self.at('band') + 'bus/', self.hidden_links())
+    self.login(maker)
+    self.assertIn(self.at('band') + 'bus/', self.hidden_links())  # leads to its form
+
+  def test_no_hidden_page_is_forgotten(self):
+    """A page that a member of every club doesn't get to from the homepage, one link after
+    the other, has to be in Admin > Hidden pages (control/hidden_page.py)."""
+    import html
+
+    import flask
+
+    import clubs
+
+    maker, _private = self.private_pages()
+    self.alice.clubs = [key for key, *_more in clubs.CLUBS]
+    self.alice.put()
+    self.submit(maker, self.alice, self.bob, 2, 1, day=date(2025, 5, 4))  # a year to look back at
+
+    def rule_of(path):
+      with self.app.test_request_context(path):
+        return flask.request.url_rule
+
+    self.login(self.alice)
+    # Not to be opened: they sign out, or change the language.
+    found, todo = {'/signout/', '/lang/<code>/'}, ['/']
+    while todo:
+      path = todo.pop()
+      rule = rule_of(path)
+      if not rule or rule.rule in found:
+        continue
+      found.add(rule.rule)
+      response = self.client.get(path)
+      if response.location:
+        todo.append(response.location)
+      elif response.mimetype == 'text/html':
+        links = re.findall(r'href="(/[^"#]*)', response.get_data(as_text=True))
+        todo += [html.unescape(link) for link in links]
+
+    self.login(maker)
+    listed, forgotten = self.hidden_links(), set()
+    for rule in self.app.url_map.iter_rules():
+      values = rule.defaults or {}
+      if rule.rule in found or 'GET' not in rule.methods or rule.arguments - set(values):
+        continue
+      # Not a page of the site: the admin, the API, what only a program asks for.
+      if rule.rule.startswith(('/admin/', '/api/', '/_ah/')) or not rule.rule.endswith('/'):
+        continue
+      with self.app.test_request_context('/'):
+        url = flask.url_for(rule.endpoint, **values)
+      response = self.client.get(url)
+      is_page = response.status_code in (200, 418) and '<html' in response.text
+      if is_page and url not in listed:
+        forgotten.add(url)
+    # Nobody needs the one once they are in, and whoever runs the Slams finds the other.
+    self.assertEqual(forgotten, {'/signin/', '/slam/new/'})
 
   # Every run of one member -----------------------------------------------------
   def a_run(self, id, day, meters, pace=300, laps=True, **more):
@@ -2991,8 +3167,8 @@ class AppTest(unittest.TestCase):
     self.assertEqual([run['id'] for run in log_db.data['runs']], [1])
 
     # Nothing says that it is there, except the list in the admin.
-    self.assertIn('href="/42195/"', self.client.get('/admin/hidden/').get_data(as_text=True))
-    for url in ('/admin/', '/', '/history/', '/clubs/', '/clubs/marathon/', '/whats-new/'):
+    self.assertIn('/42195/', self.hidden_links())
+    for url in ('/', '/history/', '/clubs/', '/clubs/marathon/', '/whats-new/'):
       self.assertNotIn('42195', self.client.get(url).get_data(as_text=True), url)
     self.assertNotIn('42195', self.client.get('/sitemap.xml').get_data(as_text=True))
     # And the name alone isn't enough to have such a page.
@@ -3482,7 +3658,8 @@ class AppTest(unittest.TestCase):
     import secret_pages
 
     maker = self.make_user(my_runs.OWNER, admin=True)
-    rider = self.make_user(road.RIDER)
+    people = {name: self.make_user(name) for name in filter(None, secret_pages.PAGES.values())}
+    rider = people[road.RIDER]
     self.login(maker)
     self.put_road([self.a_run(1, '2025-06-01', 5000)])
     old, move = self.at('road'), '/admin/hidden/road/'
@@ -3714,8 +3891,8 @@ class AppTest(unittest.TestCase):
 
     # Nothing leads to it but the list in the admin and their profile.
     self.login(self.admin)
-    self.assertIn(self.at('road'), self.client.get('/admin/hidden/').get_data(as_text=True))
-    for url in ('/admin/', '/', '/history/', '/clubs/', '/whats-new/'):
+    self.assertIn(self.at('road'), self.hidden_links())
+    for url in ('/', '/history/', '/clubs/', '/whats-new/'):
       self.assertNotIn(self.at('road'), self.client.get(url).get_data(as_text=True), url)
     self.assertNotIn(self.at('road'), self.client.get('/sitemap.xml').get_data(as_text=True))
 

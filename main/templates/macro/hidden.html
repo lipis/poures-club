@@ -1,0 +1,9 @@
+## What stands for a hidden page in the lists (control/hidden_page.py): a face, a club or
+## an icon.
+# macro mark(page)
+  # if '/' in page.icon
+    <img src="{{page.icon}}" alt="">
+  # else
+    <span class="bi bi-{{page.icon}}" aria-hidden="true"></span>
+  # endif
+# endmacro

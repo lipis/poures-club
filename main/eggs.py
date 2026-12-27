@@ -233,5 +233,9 @@ GUIDE = (
     ),
   ),
 )
+# The eggs that are a word to type.
+WORDS = tuple(
+  key for section, _intro, items in GUIDE if section.endswith('words') for key, *_more in items
+)
 # These words open the page of an egg: the egg itself is still to be found.
 TEAPOT_WORDS = ('418', 'coffee', 'καφές')

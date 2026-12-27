@@ -229,6 +229,9 @@
     </div>
   </div>
 
+  ## Not for every day, so not in the menu, but here (Lipis).
+  # include 'admin/bit/hidden_card.html'
+
   <h2 class="admin-section">Manage</h2>
   <div class="admin-groups">
     <section class="admin-group">
@@ -248,6 +251,7 @@
       <h3>Tools</h3>
       {{admin_link('Elo check', 'heart-pulse', url_for('admin_check'), 'Read-only health check')}}
       {{admin_link('The admins’ letter', 'envelope-paper', url_for('admin_letter'), 'For the eyes of the admins only')}}
+      {{admin_link('Easter eggs', 'egg', url_for('admin_eggs'), 'Where they are, and who found them')}}
       <a class="admin-link" href="https://github.com/lipis/poures-club/blob/main/docs/admin.md" target="_blank" rel="noopener">
         <span class="icon"><span class="bi bi-fw bi-book"></span></span>
         <span class="text">
@@ -348,9 +352,6 @@
     {{cloud_link('Logs', 'megaphone', 'https://console.cloud.google.com/logs/query?project=%s' % config.APPLICATION_ID)}}
     {{cloud_link('Billing', 'credit-card', 'https://console.cloud.google.com/billing?project=%s' % config.APPLICATION_ID)}}
   </div>
-
-  ## Not for every day, so it's down here and not in the menu (Lipis).
-  <p class="admin-hidden-link"><a href="{{url_for('admin_hidden')}}"><span class="bi bi-eye-slash"></span> Hidden pages</a> <a href="{{url_for('admin_eggs')}}"><span class="bi bi-egg"></span> Easter eggs</a></p>
 # endblock
 
 

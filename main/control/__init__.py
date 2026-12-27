@@ -48,4 +48,5 @@ from .rule_change import *
 from .slam import *
 from .race import *
 from .poker import *
+from .hidden_page import *
 from . import notify
