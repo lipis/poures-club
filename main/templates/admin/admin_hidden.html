@@ -22,17 +22,17 @@
                 <b>{{page.name}} <small>{{page.about}}</small></b>
                 <code>{{page.url}}</code>
                 # if page.who
-                  <small class="hidden-page-who"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{page.who}}</small>
+                  <small class="hidden-page-who"><span class="bi bi-{{'globe2' if page.public else 'lock-fill'}}" aria-hidden="true"></span> {{page.who}}</small>
                 # endif
                 # if page.ways
-                  <small class="text-muted">{{'From' if page.who else 'Also from'}} {{page.ways|join(', ')}}</small>
+                  <small class="text-muted">{{'From' if page.who and not page.public else 'Also from'}} {{page.ways|join(', ')}}</small>
                 # elif not page.who
                   <small class="text-muted">Only by its address</small>
                 # endif
               </span>
             </a>
             # if page.link
-              ## Phones: to somebody (site/share-page.ts). Of a closed page it is a link that
+              ## Phones: to somebody (site/share-page.ts). Of a private page it is a link that
               ## opens it.
               <button type="button" data-send-link="{{page.link}}" data-title="{{page.name}}" aria-label="Share {{page.name}}"><span class="bi bi-share" aria-hidden="true"></span><span>Share</span></button>
             # endif

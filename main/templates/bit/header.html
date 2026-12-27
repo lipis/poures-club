@@ -219,10 +219,10 @@
       <span class="tabbar-label">{{_(label)}}</span>
     </a>
   # endfor
-  ## Admins: send this page to somebody (site/share-page.ts). The address of a closed
+  ## Admins: send this page to somebody (site/share-page.ts). The address of a private
   ## personal page leads them nowhere, so there it is the link that opens it.
-  # set sealed = secret_link() if secret_closed()
-  # if current_user.admin and (sealed or not secret_closed())
+  # set sealed = secret_link() if secret_private()
+  # if current_user.admin and (sealed or not secret_private())
     <button type="button" data-share-page {{'data-share-link="%s"'|safe|format(sealed) if sealed}} aria-label="Share, or hold for the QR code">
       <span class="tabbar-icon"><span class="bi bi-share"></span></span>
       <span class="tabbar-label">Share</span>

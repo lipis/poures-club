@@ -337,7 +337,7 @@
   }
 }
 
-/* On top of a personal page: whether others see it (macro/secret.html). */
+/* On top of a personal page: who sees it, and its switch (macro/secret.html). */
 .secret-bar {
   display: flex;
   flex-wrap: wrap;
@@ -352,7 +352,7 @@
   > .bi {
     color: var(--oc-gray-6);
   }
-  &[data-open] > .bi {
+  > .bi-globe2 {
     color: var(--oc-teal-7);
   }
   p {
@@ -361,10 +361,34 @@
     margin: 0;
     font-size: 14px;
   }
+  /* As tall as the bar, for a finger. */
+  button {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin: -10px -14px;
+    padding: 12px 14px;
+    border: 0;
+    background: none;
+    font-size: 14px;
+    font-weight: 600;
+    /* A row of its own, right under the words. */
+    @media (--phone) {
+      justify-content: space-between;
+      width: calc(100% + 28px);
+      padding-left: 41px;
+    }
+  }
+  form {
+    @media (--phone) {
+      flex: 1 0 100%;
+    }
+  }
 }
 
 /* The bar to the page made for a member, on their profile (own_pages.py). */
 .own-page {
+  position: relative;
   display: flex;
   gap: 10px;
   align-items: center;
@@ -397,6 +421,15 @@
     align-items: center;
     min-width: 0;
   }
+  /* For its first week. */
+  .own-page-new {
+    padding: 0 7px;
+    border-radius: 6px;
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+    font-size: 13px;
+    font-weight: 700;
+  }
   .own-page-address {
     margin-right: auto;
     padding: 0 7px;
@@ -411,8 +444,22 @@
   small {
     font-size: 13px;
     opacity: .85;
+    /* Only the icon, next to the arrow. The words are for whoever listens. */
     @media (--phone) {
-      display: none;
+      position: absolute;
+      right: 38px;
+      > :last-child {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+    }
+  }
+  .own-page-text:has(small) {
+    @media (--phone) {
+      padding-right: 24px;
     }
   }
 }

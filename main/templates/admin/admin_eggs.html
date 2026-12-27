@@ -24,13 +24,13 @@
   # endif
 
   # if pages
-    <h2 class="admin-section">Personal pages <small>Tap the photo on the profile of a member three times, quickly. It works once they have shared their page, and has its own count.</small></h2>
+    <h2 class="admin-section">Personal pages <small>Tap the photo on the profile of a member three times, quickly. It works while their page is public, and has its own count.</small></h2>
     <div class="egg-cards">
-      # for page, member, endpoint, is_open in pages
+      # for page, member, endpoint, public in pages
         # set finds = found_pages[page]
         <section class="egg-card{{' is-found' if finds}}">
           <h3>{{member.nickname or member.name}}</h3>
-          <p class="text-muted">{{'Open: the photo leads to it.' if is_open else 'Closed: nothing happens, and only you and %s know.' % (member.nickname or member.name)}}</p>
+          <p class="text-muted">{{'Public: the photo leads to it.' if public else 'Private: nothing happens, and only you and %s know.' % (member.nickname or member.name)}}</p>
           <a href="{{url_for('player_profile', username=member.username)}}"><span class="bi bi-arrow-right"></span> Open their profile</a>
           <div class="egg-card-finds">
             # if finds

@@ -256,6 +256,9 @@ def player_profile(username):
   if viewer_db and viewer_db.key != user_db.key and viewer_db.sees_phone_of(user_db):
     whatsapp = user_db.whatsapp_url()
 
+  secret_page = importlib.import_module('control.secret_page')
+  own = own_pages.on_profile(user_db, viewer_db, secret_page.is_public)
+
   return flask.render_template(
     'player/player.html',
     title=user_db.name,
@@ -290,9 +293,9 @@ def player_profile(username):
     bet_max=bets.MAX_OFFERS,
     whatsapp=whatsapp,
     own_pages=[
-      page
-      for page in own_pages.on_profile(user_db, viewer_db)
-      if importlib.import_module('control.secret_page').may_open(page, viewer_db)
+      (page, secret_page.is_public(page), secret_page.is_new(page))
+      for page in own
+      if secret_page.may_open(page, viewer_db)
     ],
     today=date.today().isoformat(),
   )
