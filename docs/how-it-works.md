@@ -130,6 +130,12 @@ The site only counts. The money is on the table, in real life.
 
 ## The rest
 
+- **A deck of cards** for every member. Nobody picks its back: the site draws it from
+  what they have done in the club. It has the signs of their clubs, a star for every
+  title and every year they ended in the top three, a pearl for every ten tennis
+  matches, a crown if they run a club and a potato if they are a founder. No two are the
+  same. It is next to their photo, and on the felt of their place if they have a deck
+  there.
 - **An app on your phone**: the site installs from the browser, no store.
 - **Phone notifications**, for whoever turns them on. The site sends no email.
 - **Four languages**: Greek, English, Spanish and Danish.

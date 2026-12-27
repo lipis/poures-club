@@ -1060,10 +1060,10 @@ textarea.form-control {
     }
   }
   @media (--phone) {
-    /* Phones: photo and nickname on one row, the stats full width below. */
+    /* Phones: photo, nickname and card on one row, the stats full width below. */
     .player-hero {
       display: grid;
-      grid-template-columns: 72px minmax(0, 1fr);
+      grid-template-columns: 72px minmax(0, 1fr) auto;
       gap: 12px 14px;
       align-items: center;
     }

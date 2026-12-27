@@ -1,0 +1,25 @@
+## The back of a member's deck of cards (control/card_back.py), next to their photo. A
+## tap opens it big, with what everything on it stands for.
+# macro card_back(user_db, tennis_profile)
+  # set deck = deck_of(user_db)
+  <button type="button" class="player-deck" data-ask="card-back" aria-haspopup="dialog" aria-label="{{_('Η πλάτη της τράπουλας')}}">
+    <img src="{{deck.url}}" width="250" height="350" alt="">
+  </button>
+  <dialog class="ask card-back" id="card-back" aria-labelledby="card-back-title">
+    ## It takes the focus, so that a long box doesn't open at its end.
+    <img src="{{deck.url}}" width="250" height="350" alt="" tabindex="-1" autofocus>
+    <div>
+      <h2 id="card-back-title">{{_('Δεύτερη ίδια δεν υπάρχει')}}</h2>
+      <ul>
+        # for line in deck_story(deck, tennis_profile)
+          <li>
+            # for picture, words in line
+              <span>{{picture|safe}} {{words}}</span>
+            # endfor
+          </li>
+        # endfor
+      </ul>
+      <button type="button" class="btn btn-link picture-close" data-ask-close>{{_('Κλείσιμο')}}</button>
+    </div>
+  </dialog>
+# endmacro

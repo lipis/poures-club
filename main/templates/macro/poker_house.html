@@ -16,8 +16,9 @@
   </li>
 # endmacro
 
-## All five. A place with no cards, as the deck had run out, shows its rules alone;
-## with `all_five` it has a card for each one to come too.
+## All five, and next to them its deck, if it has one, with the back of whoever lives
+## there (card_backs.py). A place with no cards, as the deck had run out, shows its rules
+## alone. The form (`all_five`) has a card for each rule to come and the deck ready.
 # macro hand(house, all_five=False)
   <ol class="house-hand">
     # for n in range(5)
@@ -26,6 +27,9 @@
         {{rule_card(house.cards[n] if house.cards else none, rule)}}
       # endif
     # endfor
+    # if house.deck or all_five
+      <li class="house-pile"><img src="{{deck_of(house.user).url}}" width="250" height="350" alt="" loading="lazy"></li>
+    # endif
   </ol>
 # endmacro
 

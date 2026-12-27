@@ -2095,6 +2095,13 @@ EN = {
   'Τα λεφτά δεν μετράνε: buy-in, rebuys, add-on και έπαθλα δεν αλλάζουν το Elo.': 'Money doesn’t count: buy-ins, rebuys, add-ons and prizes don’t change the Elo.',
   'Σε deal, όσοι ήταν ακόμα μέσα μοιράζονται τη θέση τους σαν ισοπαλία. Οι καλεσμένοι μετράνε σαν παίχτες {start} και δεν κρατάνε Elo.': 'In a deal, the players still in share their place as a tie. Guests count as {start} players and keep no Elo.',
   'Πόκερ | {brand}': 'Poker | {brand}',
+  # The back of a member's deck (card_backs.py)
+  'Η πλάτη της τράπουλας': 'The back of the deck',
+  'Δεύτερη ίδια δεν υπάρχει': 'There is no other like it',
+  'Δύο χρώματα που μαζί δεν τα έχει κανείς άλλος': 'Two colours nobody else has together',
+  'Μια απλή τράπουλα, ώσπου να έρθει το πρώτο club': 'A plain deck, until the first club comes along',
+  'Πέρλες: {n}, μία για κάθε {m} αγώνες': 'Pearls: {n}, one for every {m} matches',
+  'Γύρω γύρω κάτι γράφει, σε Μορς': 'It says something all the way round, in Morse',
   # The poker places: house rules and hands (house_rules.py, poker_hands.py)
   'Οι γιάφκες': 'The Yavkas',
   'Κανόνες του σπιτιού': 'House rules',

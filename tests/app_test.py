@@ -16769,6 +16769,97 @@ class AppTest(unittest.TestCase):
       list(self.model.PokerHouses.get_by_id('poker').houses), [str(self.alice.key.id())]
     )
 
+  def deck_on(self, page, username):
+    """Where a page has the back of this member's deck, None if it hasn't."""
+    found = re.search(r'/deck/%s\.svg\?v=\w+' % username, page)
+    return found and found[0]
+
+  def test_card_back_is_a_picture_of_its_own(self):
+    page_of = lambda username: self.client.get('/%s/' % username).get_data(as_text=True)
+    urls = [self.deck_on(page_of(username), username) for username in ('alice', 'bob')]
+    pictures = []
+    for url in urls:
+      response = self.client.get(url)
+      self.assertEqual((response.status_code, response.mimetype), (200, 'image/svg+xml'))
+      self.assertIn('immutable', response.headers['Cache-Control'])
+      pictures.append(response.data)
+    self.assertNotEqual(*pictures)
+    # It changes with its member and gets a new address. At the old one there is what they
+    # have now, and nobody keeps it for good.
+    self.alice.clubs = ['tennis', 'chess']
+    self.alice.put()
+    self.assertNotEqual(self.deck_on(page_of('alice'), 'alice'), urls[0])
+    response = self.client.get(urls[0])
+    self.assertNotEqual(response.data, pictures[0])
+    self.assertNotIn('immutable', response.headers['Cache-Control'])
+    self.assertEqual(self.client.get('/deck/nobody.svg').status_code, 404)
+
+  def test_card_back_says_what_is_on_it(self):
+    def story(user_db):
+      page = self.client.get('/%s/' % user_db.username).get_data(as_text=True)
+      box = page[page.index('id="card-back"') :]
+      return box[: box.index('</dialog>')]
+
+    neo = self.member_of('neo', 'poker', 'warcraft3', race='orc', owns=['poker'], founder=True)
+    words = story(neo)
+    for said in ('Πόκερ', 'Warcraft III: Orc', 'Πρόεδρος · Πόκερ', 'Ιδρυτής των Πουρέδων'):
+      self.assertIn(said, words)
+    self.assertNotIn('Πέρλες', words)
+    self.assertNotIn('No. ', words)
+    self.assertIn('Μια απλή τράπουλα', story(self.member_of('trinity')))
+    # Tennis: a pearl for every ten matches, and a star for a Slam and for the end of a
+    # year in the first three. The one that isn't over has none yet.
+    today = date.today()
+    self.alice.founder = True
+    self.alice.put()
+    self.model.Slam(
+      name='Autumn Slam',
+      user_key=self.alice.key,
+      draw_at=datetime(2026, 1, 1),
+      status='finished',
+      champion_key=self.bob.key,
+    ).put()
+    for n in range(12):
+      self.model.Match(
+        user_key=self.alice.key,
+        date=today if n == 11 else date(today.year - 1, 5, n + 1),
+        player1_key=self.alice.key,
+        player2_key=self.bob.key,
+        player1_sets=2,
+        elo1=1500.0 + 10 * n,
+        elo2=1500.0 - 10 * n,
+        elo1_diff=10.0,
+        elo2_diff=-10.0,
+      ).put()
+    words = story(self.alice)
+    self.assertIn('Πέρλες: 1, μία για κάθε 10 αγώνες', words)
+    self.assertIn('No. 1 του %d' % (today.year - 1), words)
+    self.assertNotIn('του %d' % today.year, words)
+    self.assertNotIn('Ιδρυτής', words)  # like the rest of a tennis player's page
+    words = story(self.bob)
+    self.assertLess(words.index('Autumn Slam'), words.index('No. 2 του %d' % (today.year - 1)))
+
+  def test_card_back_is_the_deck_of_their_place(self):
+    import poker_house
+
+    self.poker_players()
+    poker_house.save(self.alice, ['smoke-out'], {'deck': True})
+    poker_house.save(self.bob, ['pets-cat'], {'deck': False})
+    night = '/poker/%d/' % self.new_night(place='').key.id()
+    self.login(self.bob)
+    for url in (night, '/clubs/poker/'):
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertTrue(self.deck_on(page, 'alice'), url)
+      self.assertFalse(self.deck_on(page, 'bob'), url)
+    # On the form it is ready for when they say that they have one.
+    page = self.client.get('/poker/house/').get_data(as_text=True)
+    self.assertTrue(self.deck_on(page, 'bob'))
+    # The seats that are face down don't tell whose they are.
+    self.login(self.carol)
+    page = self.client.get('/clubs/poker/').get_data(as_text=True)
+    self.assertIn('poker-seats-hidden', page)
+    self.assertNotIn('/deck/', page)
+
   def test_poker_the_new_year_night_is_opened_from_20_december(self):
     from datetime import date
     from datetime import datetime
