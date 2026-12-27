@@ -1078,6 +1078,14 @@
       text-decoration: none;
     }
   }
+  /* The menu is long while the order changes: the map stays on the screen next to it. */
+  .bet-pair:has(.bet-change[open]) .bet-place {
+    @media (--laptop-up) {
+      position: sticky;
+      top: calc(var(--topbar-height) + 18px);
+      max-height: min(860px, 100vh - var(--topbar-height) - 36px);
+    }
+  }
   .bet-map {
     position: relative;
     display: grid;
