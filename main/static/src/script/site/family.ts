@@ -63,6 +63,15 @@ export const initFamilyClocks = (): void => {
   document.addEventListener('visibilitychange', tick, {signal: pageSignal()});
 };
 
+/** The happy buttons call on WhatsApp. A computer can't do that from a link, so
+ *  there they open the chat. */
+export const initFamilyCalls = (): void => {
+  if (window.matchMedia('(pointer: coarse)').matches) return;
+  for (const call of all<HTMLAnchorElement>('a[data-chat]')) {
+    call.href = call.dataset.chat || call.href;
+  }
+};
+
 const between = (low: number, value: number, high: number): number =>
   Math.max(low, Math.min(value, high));
 
@@ -82,7 +91,7 @@ export const initFamilyLift = (): void => {
   if (!house || !lift || !floors.length) return;
   const people = all('.family-stop', house).map((stop) => ({
     stop,
-    name: stop.querySelector('.family-username')?.textContent || '',
+    name: stop.dataset.name || '',
     year: Number(stop.querySelector('.family-born')?.textContent),
     at: 0,
   }));

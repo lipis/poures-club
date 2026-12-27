@@ -125,7 +125,7 @@
   max-width: 100%;
   margin: 0 auto;
   color: var(--ink);
-  font-size: clamp(11px, 4.7cqw, 16px);
+  font-size: clamp(13px, 5.2cqw, 16px);
   text-align: center;
   p {
     margin: 0;
@@ -136,14 +136,14 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: 17px;
+  font-size: 18px;
   .family-face {
     flex: none;
-    width: 30px;
-    height: 30px;
+    width: 34px;
+    height: 34px;
     margin: 0;
-    border-radius: 9px;
-    font-size: 15px;
+    border-radius: 10px;
+    font-size: 17px;
     + .family-face {
       margin-left: -14px;
     }
@@ -205,7 +205,7 @@
 }
 .clock-when {
   color: var(--soft);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 /* The grandparents': a wooden one on the wall, with its pendulum. */
@@ -294,8 +294,24 @@
   .is-last-day .clock-time {
     font-size: 1.8em;
   }
+  /* A phone has no room for the hours next to the days. */
+  @media (--phone) {
+    .clock-left {
+      grid-template-columns: auto;
+      justify-items: center;
+    }
+    .clock-left:not(.is-last-day) .clock-time {
+      font-size: 1.3em;
+    }
+  }
   .is-new {
     animation: family-flap 240ms ease-in;
+  }
+}
+/* Nor has half a house, when the days have three digits. */
+.family-floor[data-look='flaps'] .family-clock:has(.clock-days i:nth-child(3)) {
+  @media (--tablet-up) {
+    font-size: min(16px, calc((50cqw - 38px) / 21.4));
   }
 }
 @keyframes family-flap {
@@ -431,7 +447,7 @@
   }
   .family-clock {
     margin-top: 10px;
-    font-size: clamp(11px, 5.2cqw, 16px);
+    font-size: clamp(11px, 5.8cqw, 16px);
     text-align: left;
   }
   .clock-mark {
@@ -442,14 +458,23 @@
   }
 }
 
-/* Somebody on their way: --share of it is behind them. */
+/* Somebody on their way: --share of it is behind them, and while somebody plays
+   with them so is --play of what is left (site/family-toys.ts). */
+@property --play {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
 .family-road {
-  --figure: 34px;
+  --figure: 38px;
+  --at: calc(var(--share) + (1 - var(--share)) * var(--play));
   position: relative;
-  height: 48px;
+  height: 54px;
   color: var(--ink);
   font-size: var(--figure);
   line-height: 1;
+  transition: --play 300ms cubic-bezier(0.3, 1.4, 0.6, 1);
+  user-select: none;
   &::before {
     content: '';
     position: absolute;
@@ -458,18 +483,209 @@
     left: 4px;
     height: 6px;
     border-radius: 3px;
-    background: linear-gradient(90deg, var(--ink) calc(var(--share) * 100%), color-mix(in srgb, var(--ink) 25%, transparent) 0);
+    background: linear-gradient(90deg, var(--ink) calc(var(--at) * 100%), color-mix(in srgb, var(--ink) 25%, transparent) 0);
   }
+}
+.road-toy,
+.road-goal {
+  position: absolute;
+  bottom: var(--up, 10px);
+}
+/* Bigger than it looks, for a finger that is still learning, and over the link of
+   the whole card. */
+.road-toy {
+  z-index: 1;
+  left: calc(var(--at) * (100% - 2.3 * var(--figure)) - 14px);
+  margin: -14px 0;
+  padding: 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
   span {
-    position: absolute;
-    bottom: 10px;
-    &:first-child {
-      z-index: 1;
-      left: calc(var(--share) * (100% - 2.3 * var(--figure)));
+    display: block;
+  }
+}
+.road-goal {
+  right: 0;
+}
+/* In their own room any tap plays with them. Until the first one a hand shows it. */
+.family-room:has(.road-toy) {
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+.family-room .family-road:not(.is-played) .road-toy::after {
+  content: '👆';
+  position: absolute;
+  bottom: -6px;
+  left: calc(50% - 0.1em);
+  font-size: 0.62em;
+  animation: family-press 1.3s ease-in-out infinite;
+}
+@keyframes family-press {
+  0%,
+  100% {
+    transform: translateY(24%);
+  }
+  50% {
+    transform: none;
+  }
+}
+/* What flies out of a tap, over the page. */
+.toy-bit {
+  position: fixed;
+  z-index: 1000;
+  font-size: 26px;
+  line-height: 1;
+  pointer-events: none;
+  &.is-count {
+    color: var(--oc-yellow-4);
+    font-family: var(--font-family-display);
+    font-size: 72px;
+    font-weight: 800;
+    text-shadow: 0 2px 10px var(--oc-gray-9);
+  }
+}
+
+/* How far the next first day at a school is. */
+.family-school {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--glass);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  b {
+    flex: none;
+  }
+}
+
+/* The happy buttons: a face to press, and the phone on it rings. Three of them fit
+   next to each other on a card. */
+.family-uncles {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 12px 10px;
+  margin-top: 14px;
+}
+.family-uncle {
+  --size: clamp(52px, calc(33.3cqw - 15px), 84px);
+  position: relative;
+  z-index: 1; /* over the link of the whole card */
+  display: grid;
+  justify-items: center;
+  width: calc(var(--size) + 8px);
+  color: var(--ink);
+  line-height: 1.25;
+  text-align: center;
+  &:hover,
+  &:focus-visible {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .family-face {
+    width: var(--size);
+    height: var(--size);
+    margin: 0 0 5px;
+    border: 4px solid var(--oc-white);
+    border-radius: calc(var(--size) * 0.28);
+    box-shadow: 0 6px 12px -5px var(--oc-gray-9);
+    font-size: calc(var(--size) * 0.42);
+    rotate: -3deg;
+    transition: scale 160ms cubic-bezier(0.2, 2, 0.5, 1), rotate 160ms;
+  }
+  &:nth-child(even) .family-face {
+    rotate: 3deg;
+  }
+  &:is(a):hover .family-face {
+    rotate: 0deg;
+    scale: 1.06;
+  }
+  &:is(a):active .family-face {
+    scale: 0.88;
+  }
+  b {
+    overflow: hidden;
+    max-width: 100%;
+    font-size: 16px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.uncle-call {
+  position: absolute;
+  top: calc(var(--size) * 0.62);
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--size) * 0.46);
+  height: calc(var(--size) * 0.46);
+  border: 3px solid var(--oc-white);
+  border-radius: 34%;
+  background: linear-gradient(var(--oc-green-6), var(--oc-green-8));
+  color: var(--oc-white);
+  font-size: calc(var(--size) * 0.2);
+  .bi-telephone-fill {
+    animation: family-ring 3.6s ease-in-out infinite;
+  }
+  .family-uncle:nth-child(even) & .bi-telephone-fill {
+    animation-delay: 1.2s;
+  }
+}
+.family-uncle.is-missing {
+  .family-face {
+    opacity: 0.6;
+  }
+  .uncle-call {
+    background: var(--oc-orange-8);
+  }
+}
+/* In a room of their own they are as big as they fit, still three in a row. */
+:is(.family-room, .family-mine) .family-uncles {
+  justify-content: center;
+  gap: 14px;
+  margin: 0;
+  .family-uncle {
+    --size: clamp(84px, 32cqw, 140px);
+    b {
+      font-size: 20px;
     }
-    &:last-child {
-      right: 0;
-    }
+  }
+  &:has(> :nth-child(3)) .family-uncle {
+    --size: clamp(68px, 26cqw, 132px);
+  }
+}
+.family-room .family-uncles {
+  margin-bottom: 20px;
+}
+@keyframes family-ring {
+  0%,
+  66%,
+  100% {
+    transform: none;
+  }
+  70%,
+  78%,
+  86% {
+    transform: rotate(-20deg) scale(1.15);
+  }
+  74%,
+  82%,
+  90% {
+    transform: rotate(20deg) scale(1.15);
   }
 }
 
@@ -511,7 +727,7 @@
       }
     }
   }
-  .family-road span:first-child {
+  .road-toy span {
     scale: -1 1;
   }
 }
@@ -554,13 +770,9 @@
   .family-road::before {
     display: none;
   }
-  .family-road span {
+  .road-toy span,
+  .road-goal {
     animation: family-bob 1.4s ease-in-out infinite alternate;
-  }
-}
-.family-toy[data-look='duck'] {
-  .family-road {
-    margin-bottom: -10px;
   }
 }
 .family-toy[data-look='duck']::before {
@@ -595,7 +807,7 @@
       }
     }
   }
-  .family-road span:first-child {
+  .road-toy span {
     scale: -1 1;
     animation: family-bob 0.5s ease-in-out infinite alternate;
   }
@@ -643,12 +855,12 @@
     height: 3px;
     background: repeating-linear-gradient(90deg, var(--oc-gray-5) 0 5px, transparent 5px 12px);
   }
-  .family-road span {
-    bottom: 8px;
-    &:first-child {
-      rotate: 45deg;
-      animation: family-bob 0.9s ease-in-out infinite alternate;
-    }
+  .family-road {
+    --up: 8px;
+  }
+  .road-toy span {
+    rotate: 45deg;
+    animation: family-bob 0.9s ease-in-out infinite alternate;
   }
 }
 
@@ -683,18 +895,16 @@
     }
   }
   .family-road {
-    height: 52px;
+    --up: 16px;
+    height: 58px;
   }
   .family-road::before {
     height: 12px;
     border-radius: 0;
-    background: repeating-linear-gradient(90deg, transparent 0 10px, var(--room) 10px 13px), linear-gradient(90deg, var(--oc-green-5) calc(var(--share) * 100%), var(--oc-gray-7) 0);
+    background: repeating-linear-gradient(90deg, transparent 0 10px, var(--room) 10px 13px), linear-gradient(90deg, var(--oc-green-5) calc(var(--at) * 100%), var(--oc-gray-7) 0);
   }
-  .family-road span {
-    bottom: 16px;
-    &:first-child {
-      animation: family-bob 0.8s steps(2) infinite alternate;
-    }
+  .road-toy span {
+    animation: family-bob 0.8s steps(2) infinite alternate;
   }
 }
 
@@ -714,9 +924,116 @@
   }
   .family-road::before {
     height: 4px;
-    background: linear-gradient(90deg, var(--oc-pink-5) calc(var(--share) * 100%), color-mix(in srgb, var(--oc-white) 25%, transparent) 0);
+    background: linear-gradient(90deg, var(--oc-pink-5) calc(var(--at) * 100%), color-mix(in srgb, var(--oc-white) 25%, transparent) 0);
     box-shadow: 0 0 10px var(--oc-pink-6);
   }
+}
+
+/* The small ones on top of the page, in the colours of their toy: a face to press
+   for each, and it leads to their room. */
+.family-kids {
+  --in-a-row: var(--phone);
+  --gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap);
+  margin-bottom: 24px;
+  @media (--tablet-up) {
+    --in-a-row: var(--wide);
+    --gap: 14px;
+  }
+}
+.family-kid,
+.family-mine {
+  position: relative;
+  isolation: isolate;
+  border-radius: 18px;
+  background: var(--room);
+  color: var(--ink);
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--paper) 0 0 / var(--paper-size);
+    opacity: 0.5;
+  }
+}
+.family-kid {
+  display: grid;
+  flex: 0 0 calc((100% - (var(--in-a-row) - 1) * var(--gap)) / var(--in-a-row));
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  padding: 14px 6px 10px;
+  box-shadow: 0 6px 14px -8px var(--oc-gray-9);
+  font-size: 18px;
+  line-height: 1.3;
+  touch-action: manipulation;
+  &:hover,
+  &:focus-visible {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .family-face {
+    width: min(84px, 100%);
+    height: auto;
+    margin: 0;
+    border: 4px solid var(--oc-white);
+    border-radius: 24px;
+    aspect-ratio: 1;
+    box-shadow: 0 6px 12px -5px var(--oc-gray-9);
+    rotate: -3deg;
+    transition: scale 160ms cubic-bezier(0.2, 2, 0.5, 1);
+    @media (--tablet-up) {
+      width: min(104px, 100%);
+      border-radius: 29px;
+      font-size: 46px;
+    }
+  }
+  &:nth-child(even) .family-face {
+    rotate: 3deg;
+  }
+  &:hover .family-face {
+    scale: 1.06;
+  }
+  &:active .family-face {
+    scale: 0.9;
+  }
+  b {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    @media (--tablet-up) {
+      font-size: 20px;
+    }
+  }
+}
+/* It sits on the corner of the face. */
+.kid-toy {
+  position: absolute;
+  top: 66px;
+  left: min(calc(50% + 14px), calc(100% - 38px));
+  font-size: 34px;
+  line-height: 1;
+  animation: family-bob 1.4s ease-in-out infinite alternate;
+  .family-kid:nth-child(even) & {
+    animation-delay: -0.7s;
+  }
+  @media (--tablet-up) {
+    top: 78px;
+    left: min(calc(50% + 22px), calc(100% - 50px));
+    font-size: 44px;
+  }
+}
+.family-mine {
+  container-type: inline-size;
+  margin-bottom: 14px;
+  padding: 16px 14px 12px;
 }
 
 /* Somebody's own room (family_life.html): their clock, bigger, and their whole
@@ -736,7 +1053,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-height: 40px;
+    min-height: 44px;
   }
   .room-back,
   .family-edit,
@@ -746,49 +1063,57 @@
     color: var(--ink);
   }
   .room-back {
-    padding: 9px 13px;
+    padding: 10px 14px;
+    font-size: 16px;
     font-weight: 600;
   }
   .family-edit {
     position: static;
   }
   .family-clock {
-    font-size: clamp(11px, 4.7cqw, 22px);
+    font-size: clamp(13px, 4.7cqw, 22px);
   }
   .clock-mark {
     font-size: 22px;
   }
   .family-road {
-    --figure: 44px;
-    height: 60px;
+    --figure: clamp(52px, 16cqw, 84px);
+    height: calc(var(--figure) + 24px);
     margin-top: 6px;
   }
 }
 .room-who {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, auto);
   align-items: center;
-  justify-content: center;
-  gap: 4px 16px;
+  justify-items: start;
+  gap: 0 16px;
   width: fit-content;
   max-width: 100%;
   margin: 10px auto 18px;
-  padding: 12px 20px 12px 12px;
+  padding: 12px 22px 12px 12px;
   border-radius: 20px;
   background: var(--glass);
   .family-face {
+    grid-row: span 2;
+    width: 92px;
+    height: 92px;
     margin: 0;
     border: 4px solid var(--oc-white);
+    border-radius: 24px;
     box-shadow: 0 4px 10px -4px var(--oc-gray-9);
   }
   h1 {
+    align-self: end;
     margin: 0;
     color: inherit;
-    font-size: 34px;
+    font-size: clamp(24px, 10cqw, 34px);
+    line-height: 1.2;
     text-align: left;
     overflow-wrap: anywhere;
   }
   .family-relation {
+    align-self: start;
     background: color-mix(in srgb, var(--ink) 12%, transparent);
     color: inherit;
   }
@@ -807,18 +1132,19 @@
     gap: 10px;
     margin: 0;
     padding: 0.16em 0;
-    /* As big as the seconds allow, the longest name with the longest number. */
-    font-size: clamp(16px, calc((100cqw - 90px) / 9.9), 38px);
+    /* As big as the seconds allow, the longest name with the longest number. On a
+       phone they don't line up at the point, so that they can be bigger. */
+    font-size: clamp(16px, calc((100cqw - 116px) / 9.9), 38px);
     line-height: 1.2;
+    @media (--phone) {
+      font-size: clamp(16px, calc((100cqw - 116px) / 7.9), 32px);
+    }
     + p {
       border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
     }
     > span:first-child {
       font-size: 15px;
       font-weight: 600;
-      @media (--phone) {
-        font-size: 12px;
-      }
     }
     > span:last-child {
       font-variant-numeric: tabular-nums;
@@ -836,14 +1162,27 @@
       font-size: 0.56em;
       font-style: normal;
       font-weight: 700;
+      @media (--phone) {
+        width: auto;
+      }
+    }
+    /* On the smallest phones the name goes over its number. */
+    @container (max-width: 300px) {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0;
+      font-size: 26px;
+      > span:first-child {
+        width: 100%;
+      }
     }
   }
 }
 .family-room .room-from {
   width: fit-content;
   margin: 12px 0 0;
-  padding: 5px 11px;
-  font-size: 13px;
+  padding: 6px 12px;
+  font-size: 15px;
   a {
     color: inherit;
     font-weight: 700;
@@ -855,7 +1194,11 @@
 @media (prefers-reduced-motion: reduce) {
   .family-clock::after,
   .family-clock i,
-  .family-road span {
+  .road-toy span,
+  .road-toy::after,
+  .road-goal,
+  .kid-toy,
+  .uncle-call .bi {
     animation: none !important;
   }
 }

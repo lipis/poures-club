@@ -26,6 +26,7 @@ import summits
 import util
 
 from main import app
+from main import once
 from .google_photos import Place
 from .og import brand
 from .og import drawn
@@ -50,12 +51,50 @@ def family_guest():
 
 def family_person():
   """Who the one looking is in the family, or None."""
-  if auth.is_logged_in():
-    return family.of_member(family.everyone(), auth.current_user_db())
-  return family_guest()
+
+  def find():
+    if auth.is_logged_in():
+      return family.of_member(family.everyone(), auth.current_user_db())
+    return family_guest()
+
+  return once('family_person', auth.current_user_id(), find)
 
 
-app.jinja_env.globals.update(family_guest=family_guest, family_person=family_person)
+def looked_after():
+  """Whether the one looking is too young to change anything on the site."""
+  person = family_person()
+  return bool(person) and family.looked_after(person, slam_store.today())
+
+
+app.jinja_env.globals.update(
+  family_guest=family_guest, family_person=family_person, looked_after=looked_after
+)
+
+READS = {'GET', 'HEAD', 'OPTIONS'}
+# What the site writes down by itself while they look around: nothing of theirs.
+NOTES = {
+  'club_tour_answer',
+  'egg_found',
+  'my_year_answer',
+  'photo_tapped',
+  'pwa_install_state',
+}
+
+
+@app.before_request
+def only_looking():
+  """Nothing on the site takes anything from those who are looked after, and the
+  pages that are there to change something are closed to them. What leads to them
+  is hidden too (family.css)."""
+  rule = flask.request.url_rule
+  # Most of the site doesn't have to ask who is looking.
+  if not rule or rule.methods <= READS or rule.endpoint in NOTES or not looked_after():
+    return None
+  if flask.request.method not in READS:
+    flask.abort(403)
+  keeper = next(person for person in family.everyone() if person.is_keeper)
+  flask.flash(_('Αυτό το κάνει για σένα ο {name}.', name=keeper.nickname), category='info')
+  return back()
 
 
 def family_only(f):
@@ -198,12 +237,29 @@ class PersonForm(RelationForm):
 
 
 class EditForm(PersonForm):
-  # Only the clock of their life asks for it, so not while adding somebody.
+  """What somebody's own page or a small one's asks for, so not while adding them."""
+
   birth_time = wtforms.TimeField(
     'Ώρα γέννησης',
     [wtforms.validators.Optional()],
     description='Αλλιώς μετράμε από το μεσημέρι.',
   )
+  phone = wtforms.StringField(
+    'Κινητό (WhatsApp)',
+    [
+      wtforms.validators.Optional(),
+      util.phone_validator('Αυτό δεν μοιάζει με τηλέφωνο.'),
+    ],
+    filters=[util.phone_filter],
+    description='Τα ανίψια καλούν με ένα πάτημα.',
+  )
+
+  def __init__(self, people, person, **kwargs):
+    super().__init__(people, person, **kwargs)
+    lives = family.lives(people, person, datetime.utcnow())
+    # Nobody has a button for the rest.
+    if not any(person in uncles for uncles in family.uncles(people, lives).values()):
+      del self.phone
 
 
 class TapForm(flask_wtf.FlaskForm):
@@ -220,6 +276,8 @@ def fill(person_db, form):
   person_db.birthday = form.birthday.data
   if 'birth_time' in form:
     person_db.birth_time = form.birth_time.data
+  if 'phone' in form:
+    person_db.phone = form.phone.data or ''
   if (form.email.data or '') != person_db.email:
     # Another account from now on: the old one is out at once.
     person_db.email = form.email.data or ''
@@ -288,6 +346,7 @@ def page(form=None, link=None):
     floors=family_clock.floors(family.generations(people), lives),
     timeline=family_clock.timeline(people, lives),
     lives=lives,
+    uncles=family.uncles(people, lives),
     seen={person.id: kin.seen_by(me, person, people) for person in people},
     keeper=next(person for person in people if person.is_keeper),
     years=family.years(model.FamilyPhoto.query().fetch(), now),
@@ -339,7 +398,8 @@ def family_life(username):
   me = family_person()
   people = family.everyone()
   person = next((one for one in people if one.username == username), None)
-  life = person and family.lives([person], me, now).get(person.id)
+  lives = family.lives([person], me, now) if person else {}
+  life = person and lives.get(person.id)
   if not life:
     flask.abort(404)
   return private(
@@ -351,7 +411,8 @@ def family_life(username):
     keeper=next(one for one in people if one.is_keeper),
     life=life,
     look=life.toy.look if life.toy else family_clock.LOOKS[person.relation.row],
-    clock=family_clock.clock([person], {person.id: life}),
+    clock=family_clock.clock([person], lives),
+    uncles=family.uncles(people, lives).get(person.id, []),
     rows=panta_rhei.reading(life.start, now),
     coming=family_clock.picked(life.coming()),
     passed=family_clock.picked(life.passed()),

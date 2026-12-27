@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 ## gae-init line syntax: # starts a statement, ## a comment like this one.
-<html class="{% block html_class %}{{html_class}}{% endblock %}" lang="{{get_lang()}}">
+<html class="{% block html_class %}{{html_class}}{% endblock %}" lang="{{get_lang()}}"{{' data-looked-after'|safe if looked_after()}}>
   <head>
     # include 'bit/meta.html'
     <title>

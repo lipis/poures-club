@@ -15,6 +15,9 @@ else is worked out in kin.py, and everyone sees the family from their own side.
 What is coming to each of them is in family_clock.py. Under the house are the
 photos in one stream, year by year. For now only the keeper adds them.
 
+Until somebody is 16 the keeper does everything for them, in the clubs too, if
+they are in any: they look around and change nothing (looked_after()).
+
 The pages are in control/family.py.
 """
 
@@ -35,6 +38,7 @@ import util
 # from then on by the account, so taking over the username opens nothing.
 OWNER = my_runs.OWNER
 KEEPER = 'keeper'
+ON_THEIR_OWN = 16  # from that birthday on (Lipis, 2026-12-27)
 
 
 class Person:
@@ -54,6 +58,8 @@ class Person:
     self.username = shown.username
     self.birthday = shown.birthday
     self.birth_time = shown.birth_time
+    self.chat_url = util.whatsapp_url(shown.phone)  # '' without a number
+    self.call_url = util.whatsapp_call_url(shown.phone)
 
   @property
   def picture(self):
@@ -73,6 +79,14 @@ def everyone():
   user_dbs = ndb.get_multi([db.user_key for db in person_dbs if db.user_key])
   by_key = {user_db.key: user_db for user_db in user_dbs if user_db}
   return [Person(db, by_key.get(db.user_key)) for db in person_dbs]
+
+
+def looked_after(person, today):
+  """Whether somebody is too young to change anything. Of the small ones whoever
+  has no birthday yet is too, until the keeper writes it."""
+  if not person.birthday:
+    return person.relation.row > 0
+  return today < panta_rhei.anniversary(person.birthday, ON_THEIR_OWN)
 
 
 def new_keeper(user_db):
@@ -126,6 +140,16 @@ def lives(people, me, now):
       hour = None if hidden else person.birth_time
       found[person.id] = family_clock.Life(person.birthday, hour, now)
   return found
+
+
+def uncles(people, lives):
+  """{the id of each of the small ones: their uncles and aunts}, for the buttons
+  that call them."""
+  return {
+    person.id: kin.uncles_of(person, people)
+    for person in people
+    if person.id in lives and lives[person.id].toy
+  }
 
 
 def years(photo_dbs, now):
