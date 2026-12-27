@@ -26,7 +26,7 @@ The repository has our story in it. Yours should have your own.
 - `main/templates/history.html`, the club pages and `rules.html`: write your own.
 - The clubs you want, in `main/clubs.py`. Tennis is wired in deep, so if you don't
   play it, that is the big job.
-- Greek is the original language and English the translation. If you don't need
+- Greek is the original language; English, Spanish and Danish the translations. If you don't need
   Greek, the easy way is to make English the default and leave the Greek alone.
 - The photos have their own licences: see the README next to them.
 

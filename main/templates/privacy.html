@@ -12,6 +12,10 @@
         <h1>{{_('Απόρρητο και όροι')}}</h1>
         # if get_lang() == 'en'
         <p>No product, no business. Just a site for fun, for our little crew, and <a href="https://github.com/lipis/poures-club" target="_blank" rel="noopener">fully open source</a>.</p>
+        # elif get_lang() == 'es'
+        <p>Ni producto ni negocio. Solo un sitio por diversión, para nuestra pequeña peña, y <a href="https://github.com/lipis/poures-club" target="_blank" rel="noopener">totalmente open source</a>.</p>
+        # elif get_lang() == 'da'
+        <p>Intet produkt, ingen forretning. Bare et site for sjov, til vores lille bande, og <a href="https://github.com/lipis/poures-club" target="_blank" rel="noopener">helt open source</a>.</p>
         # else
         <p>Κανένα προϊόν, καμία επιχείρηση. Ένα site για πλάκα, για τη μικρή μας παρέα, και <a href="https://github.com/lipis/poures-club" target="_blank" rel="noopener">εντελώς open source</a>.</p>
         # endif
@@ -25,6 +29,22 @@
           <li>No ads, nothing sold, nothing shared. Cookies only keep you signed in.</li>
           <li>Play fair. It's free and comes as is.</li>
           <li>Want something changed or deleted? Tell <a href="{{url_for('player_profile', username='lipis')}}">Lipis</a>.</li>
+        </ul>
+        # elif get_lang() == 'es'
+        <ul class="rule-list rule-list-columns">
+          <li>Al entrar recibimos tu nombre, email y foto. Nada más, y nunca publicamos nada por ti. De Google Photos, solo las fotos que elijas, y solo cuando las elijas.</li>
+          <li>Tus partidos y tu Elo los ve la peña. El email, el teléfono y el cumpleaños nunca son públicos. Los miembros ven el día y el mes de un cumpleaños. El año, y la hora a la que naciste si la pusiste, solo si decides mostrarlos.</li>
+          <li>Sin anuncios, no vendemos nada, no compartimos nada. Las cookies solo sirven para que sigas dentro.</li>
+          <li>Juega limpio. Es gratis y es como es.</li>
+          <li>¿Quieres que se cambie o se borre algo? Díselo a <a href="{{url_for('player_profile', username='lipis')}}">Lipis</a>.</li>
+        </ul>
+        # elif get_lang() == 'da'
+        <ul class="rule-list rule-list-columns">
+          <li>Når du logger ind, får vi dit navn, din email og dit billede. Det er alt, og vi poster aldrig noget for dig. Fra Google Photos kun de billeder, du vælger, og kun når du gør det.</li>
+          <li>Dine kampe og din Elo kan banden se. Email, telefon og fødselsdag bliver aldrig offentlige. Medlemmerne ser fødselsdagens dag og måned. Året, og dit fødselstidspunkt hvis du har angivet det, kun hvis du vælger at vise dem.</li>
+          <li>Ingen reklamer, intet sælges, intet deles. Cookies holder dig bare logget ind.</li>
+          <li>Spil fair. Det er gratis og er, som det er.</li>
+          <li>Vil du have noget ændret eller slettet? Sig det til <a href="{{url_for('player_profile', username='lipis')}}">Lipis</a>.</li>
         </ul>
         # else
         <ul class="rule-list rule-list-columns">
