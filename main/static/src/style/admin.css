@@ -235,6 +235,10 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .admin-door {
+    color: var(--oc-red-8);
+    font-weight: 700;
+  }
 }
 
 /* Manage links -------------------------------------------------------------- */

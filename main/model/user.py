@@ -80,9 +80,8 @@ class User(model.Base):
   # When the member closed the homepage "finish your profile" card (photo and
   # WhatsApp phone, control/photo.py). Kept under its old name.
   photo_hidden = ndb.DateProperty()
-  # Tags (not shown publicly yet): Founder is set by the admin only; clubs are
-  # keys from clubs.CLUBS that members pick themselves (tennis is implied for
-  # players on the ranking).
+  # Tags: Founder is set by the admin only; clubs are keys from clubs.CLUBS, the
+  # ones that opened their door to them (invites.py). Tennis is the ranking.
   founder = ndb.BooleanProperty(default=False, verbose_name='Founder')
   # Prospect (Υποψήφιος): joined the club and wants to get stuck in. Every new
   # sign-up starts as one; it goes when the admin unticks it, makes them a
@@ -191,6 +190,13 @@ class User(model.Base):
     """Their number on the ranking, or None when they have none. Off it, rank
     only sorts them (task.calculate_rank), so it's never one to show."""
     return self.rank if self.elo > 0 and 0 < (self.rank or 0) < config.MAX_PLAYERS else None
+
+  def put_in(self, club):
+    """Into a club. Tennis is the ranking: the caller counts it again."""
+    if club == clubs.TENNIS:
+      self.put_on_ranking()
+    else:
+      self.clubs = clubs.clean(list(self.clubs) + [club], owns=self.owns)
 
   def put_on_ranking(self):
     """Into Tennis, so on the ranking; they're no longer a Prospect."""

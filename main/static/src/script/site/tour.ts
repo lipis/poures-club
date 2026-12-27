@@ -86,39 +86,42 @@ const initRaces = (tour: HTMLElement): void => {
   }
 };
 
-// The end of the tour: the clubs are buttons, a tap joins and another one
-// takes it back. Poker, Chess and Garmin then offer the page that asks for the
-// rest.
+// The end of the tour: the clubs are buttons, a tap knocks at the door of one and
+// another takes it back (/profile/auto/). Whoever is in is offered the page that asks
+// for the rest, and whoever waits for a Garmin club the one their Garmin opens.
 const initPicks = (tour: HTMLElement): void => {
   const box = tour.querySelector<HTMLElement>('[data-tour-picks]');
   if (!box) return;
   const failed = box.querySelector<HTMLElement>('[data-tour-failed]');
   const token = box.querySelector<HTMLInputElement>('[name=csrf_token]');
-  const buttons = all<HTMLButtonElement>('[data-tour-join]', tour);
-  const isIn = (button: Element): boolean =>
-    button.getAttribute('aria-pressed') === 'true';
-  const showNeeds = (): void => {
-    const mine = buttons
-      .filter(isIn)
-      .map((button) => button.dataset.tourJoin || '');
+  const tiles = all('[data-tour-club]', tour);
+  const settle = (tile: HTMLElement, stand: string): void => {
+    tile.dataset.stand = stand;
+    tile.setAttribute('aria-pressed', String(stand !== 'out'));
     for (const link of all<HTMLAnchorElement>('[data-tour-needs]', box)) {
-      const club = link.dataset.tourNeeds
-        ?.split(' ')
-        .find((key) => mine.includes(key));
-      link.hidden = !club;
-      if (club) link.href = `/clubs/${club}/`;
+      const {tourNeeds = '', tourAt = ''} = link.dataset;
+      const needs = tiles.find(
+        ({dataset}) =>
+          tourNeeds.split(' ').includes(dataset.tourClub || '') &&
+          tourAt.split(' ').includes(dataset.stand || ''),
+      );
+      link.hidden = !needs;
+      if (needs) link.href = `/clubs/${needs.dataset.tourClub}/`;
     }
   };
-  const save = async (button: HTMLButtonElement): Promise<void> => {
-    const on = !isIn(button);
-    button.setAttribute('aria-pressed', String(on));
-    showNeeds();
+  const save = async (tile: HTMLElement): Promise<void> => {
+    const was = tile.dataset.stand || '';
+    const on = was === 'out';
+    settle(
+      tile,
+      !on ? 'out' : tile.dataset.opens === undefined ? 'waits' : 'in',
+    );
     const data = new FormData();
     data.set('csrf_token', token?.value || '');
     data.set('name', 'clubs');
-    data.set('value', button.dataset.tourJoin || '');
+    data.set('value', tile.dataset.tourClub || '');
     data.set('on', on ? '1' : '');
-    let saved = false;
+    let stand = '';
     try {
       const response = await fetch(box.dataset.tourPicks || '', {
         method: 'POST',
@@ -126,20 +129,20 @@ const initPicks = (tour: HTMLElement): void => {
         credentials: 'same-origin',
       });
       // A signed-out session redirects to the sign-in page: not saved.
-      saved = response.ok && !response.redirected;
+      if (response.ok && !response.redirected) {
+        stand = ((await response.json()) as {club?: string}).club || '';
+      }
     } catch {
       // Offline.
     }
-    if (failed) failed.hidden = saved;
-    if (saved) return;
-    button.setAttribute('aria-pressed', String(!on));
-    showNeeds();
+    if (failed) failed.hidden = Boolean(stand);
+    settle(tile, stand || was);
   };
   // One at a time, in the order they were tapped.
   let queue: Promise<void> = Promise.resolve();
-  for (const button of buttons) {
-    button.addEventListener('click', () => {
-      queue = queue.then(() => save(button));
+  for (const tile of tiles.filter((one) => one.matches('button'))) {
+    tile.addEventListener('click', () => {
+      queue = queue.then(() => save(tile));
     });
   }
 };

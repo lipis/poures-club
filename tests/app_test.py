@@ -6443,9 +6443,12 @@ class AppTest(unittest.TestCase):
         'clubs': ['padel', 'chess', 'nope'],
       },
     )
-    alice = self.alice.key.get(use_cache=False, use_memcache=False)
-    self.assertEqual(alice.clubs, ['tennis', 'chess', 'padel'])
+    # The button saves what is typed: a club is a tap, and its captain opens.
+    alice = self.stored(self.alice)
+    self.assertEqual(alice.clubs, ['tennis'])
     self.assertFalse(alice.founder)
+    alice.clubs = ['tennis', 'chess', 'padel']
+    alice.put()
     page = self.client.get('/profile/').get_data(as_text=True)
     self.assertIn('account-card-tags', page)
     # And on their public page.
@@ -6481,19 +6484,19 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/clubs/poker/').get_data(as_text=True)
     self.assertIn('poker-seats-hidden', page)
     self.assertNotIn('href="/alice/"', page)
-    self.assertIn('poker-join', page)
+    self.assertIn('action="/clubs/poker/join/"', page)
     # In the club: who is in, by name.
     self.login(self.alice)
     page = self.client.get('/clubs/poker/').get_data(as_text=True)
     self.assertNotIn('poker-seats-hidden', page)
     self.assertIn('href="/alice/"', page)
     self.assertEqual(page.count('class="poker-avatar"'), 1)
-    self.assertNotIn('poker-join', page)
+    self.assertNotIn('action="/clubs/poker/join/"', page)
     # Admins see them too, and are asked in.
     self.login(self.admin)
     page = self.client.get('/clubs/poker/').get_data(as_text=True)
     self.assertIn('href="/alice/"', page)
-    self.assertIn('poker-join', page)
+    self.assertIn('action="/clubs/poker/join/"', page)
     # A member who is no longer active is not at the table.
     self.alice.active = False
     self.alice.put()
@@ -6678,9 +6681,9 @@ class AppTest(unittest.TestCase):
     # Leaving the club takes them off the page. It has no way back, so it takes a tap:
     # the form of a page that was open for hours doesn't do it.
     self.client.post('/profile/', data=dict(data, clubs=['poker']))
-    self.assertEqual(sorted(self.stored(self.alice).clubs), ['agents', 'poker'])
-    self.client.post('/profile/auto/', data={'name': 'clubs', 'value': 'agents', 'on': ''})
-    self.assertEqual(self.stored(self.alice).clubs, ['poker'])
+    self.assertEqual(self.stored(self.alice).clubs, ['agents'])
+    self.assertEqual(self.tap_club('agents', on=False), 'out')
+    self.assertEqual(self.stored(self.alice).clubs, [])
     self.assertNotIn('agents-list', self.client.get('/clubs/agents/').get_data(as_text=True))
 
   def join_agents(self, *user_dbs):
@@ -6722,28 +6725,36 @@ class AppTest(unittest.TestCase):
 
   # The Agents, by invitation only (invites.py) ----------------------------------
   def agents_by_invitation(self):
-    """Their root, two more members and somebody outside, with a clock that only
-    later() moves: what an invitation has to say goes out when it is due."""
-    from importlib import import_module
-    from unittest import mock
-
-    import invites
-
+    """Their root, two more members and somebody outside."""
     self.mock_webpush()
     self.morpheus = self.member_of('morpheus', 'agents', owns=['agents'])
     self.trinity = self.member_of('trinity', 'agents')
     self.tank = self.member_of('tank', 'agents')
     self.neo = self.member_of('neo', 'chess', prospect=True)
     self.subscribe(self.morpheus)
+    self.set_clock()
+
+  def set_clock(self):
+    """Only later() moves it: what invites.py has to say goes out when it is due."""
+    from importlib import import_module
+    from unittest import mock
+
+    import invites
+
     self.now, self.due = datetime.utcnow(), []
 
     def defer(function, *args, _countdown=0):
       self.due.append((self.now + timedelta(seconds=_countdown), function, args))
 
-    for module in (invites, import_module('control.invite')):
+    pages = ('invite', 'club', 'club_join', 'history', 'tour')
+    for module in (invites, *(import_module('control.' + name) for name in pages)):
       clock = mock.patch.object(module, 'datetime', wraps=datetime)
       clock.start().utcnow.side_effect = lambda: self.now
       self.addCleanup(clock.stop)
+    profile = import_module('control.profile')
+    clock = mock.patch.object(profile, 'datetime', wraps=profile.datetime)
+    clock.start().datetime.utcnow.side_effect = lambda: self.now
+    self.addCleanup(clock.stop)
     tasks = mock.patch.object(invites, 'deferred')
     tasks.start().defer.side_effect = defer
     self.addCleanup(tasks.stop)
@@ -6767,9 +6778,9 @@ class AppTest(unittest.TestCase):
     self.login(user_db)
     return self.client.post('/clubs/agents/invitation/', data={'say': say})
 
-  def open_door(self, by_db, user_db, say):
+  def open_door(self, by_db, user_db, say, key='agents'):
     self.login(by_db)
-    return self.client.post('/clubs/agents/requests/%d/' % user_db.key.id(), data={'say': say})
+    return self.client.post('/clubs/%s/requests/%d/' % (key, user_db.key.id()), data={'say': say})
 
   def as_seen_by(self, user_db, path='/clubs/agents/'):
     self.login(user_db)
@@ -7728,18 +7739,16 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/clubs/cycling/').get_data(as_text=True)
     self.assertIn('Έχεις Garmin; Μπες στο club!', page)
     self.assertIn('action="/clubs/cycling/join/"', page)
-    self.client.post('/profile/', data=dict(data, clubs=['cycling']))
+    self.alice.clubs = ['tennis', 'marathon', 'cycling']
+    self.alice.put()
     page = self.client.get('/clubs/cycling/').get_data(as_text=True)
     self.assertNotIn('Έχεις Garmin; Μπες στο club!', page)
     self.assertIn('action="/clubs/cycling/connect/"', page)
     # A bad id is refused; the profile link is cut down to the id.
-    self.client.post('/profile/', data=dict(data, clubs=['marathon'], garmin='not an id'))
+    self.client.post('/profile/', data=dict(data, garmin='not an id'))
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).garmin, '')
     self.client.post(
-      '/profile/',
-      data=dict(
-        data, clubs=['marathon'], garmin='https://connect.garmin.com/modern/profile/MCJojos'
-      ),
+      '/profile/', data=dict(data, garmin='https://connect.garmin.com/modern/profile/MCJojos')
     )
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).garmin, 'MCJojos')
     page = self.client.get('/clubs/marathon/').get_data(as_text=True)
@@ -7748,19 +7757,24 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('club-invite', page)
     self.assertEqual(self.client.get('/clubs/garmin/ids.json').get_json(), ['mcjojos'])
     # Someone not pulled yet is waiting, not hidden.
-    self.client.post('/profile/', data=dict(data, clubs=['marathon'], garmin='someone-new'))
+    self.client.post('/profile/', data=dict(data, garmin='someone-new'))
     page = self.client.get('/clubs/marathon/').get_data(as_text=True)
     self.assertIn('Περιμένουν το επόμενο τράβηγμα', page)
     self.assertNotIn('Κρυφά ρεκόρ', page)
     # Cycling has no public record of theirs: hidden, not ranked.
-    self.client.post('/profile/', data=dict(data, clubs=['marathon', 'cycling'], garmin='MCJojos'))
+    self.client.post('/profile/', data=dict(data, garmin='MCJojos'))
     page = self.client.get('/clubs/cycling/').get_data(as_text=True)
     self.assertIn('garmin-cycling', page)
     self.assertIn('Κρυφά ρεκόρ', page)
     self.assertNotIn('19:59', page)
-    # Leaving both clubs drops the id.
-    self.client.post('/profile/', data=dict(data, clubs=['poker'], garmin='MCJojos'))
-    self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).garmin, '')
+    # Leaving both clubs drops the id, but not before they save.
+    self.tap_club('marathon', on=False)
+    self.client.post('/profile/', data=dict(data, garmin='MCJojos'))
+    self.assertEqual(self.stored(self.alice).garmin, 'MCJojos')
+    self.tap_club('cycling', on=False)
+    self.assertEqual(self.stored(self.alice).garmin, 'MCJojos')
+    self.client.post('/profile/', data=dict(data, garmin='MCJojos'))
+    self.assertEqual(self.stored(self.alice).garmin, '')
 
   def test_garmin_notice_says_what_is_missing(self):
     import garmin_club
@@ -7828,7 +7842,7 @@ class AppTest(unittest.TestCase):
     add('known')
     self.assertEqual(news(), [])
     # The profile too, but only when it's a new one.
-    form = {'nickname': 'Neo', 'name': 'Neo', 'username': 'neo', 'clubs': ['marathon']}
+    form = {'nickname': 'Neo', 'name': 'Neo', 'username': 'neo'}
     for _ in range(2):
       self.client.post('/profile/', data=dict(form, garmin='neo-bikes'))
     self.assertEqual(news(), ['Neo added their Garmin'])
@@ -7974,11 +7988,13 @@ class AppTest(unittest.TestCase):
     }
     self.assertIn('name="chess"', self.client.get('/profile/').get_data(as_text=True))
     # A chess member is asked for it on the chess page.
-    self.client.post('/profile/', data=dict(data, clubs=['chess']))
+    for user_db in (self.alice, self.bob):
+      user_db.clubs = ['tennis', 'chess']
+      user_db.put()
     self.assertIn('/clubs/chess/connect/', self.client.get('/clubs/chess/').get_data(as_text=True))
     # A pasted profile link becomes the username; it matches trooper8's games.
     response = self.client.post(
-      '/profile/', data=dict(data, clubs=['chess'], chess='https://www.chess.com/member/Trooper8')
+      '/profile/', data=dict(data, chess='https://www.chess.com/member/Trooper8')
     )
     self.assertEqual(response.status_code, 302)
     self.assertEqual(fresh(self.alice).chess, 'trooper8')  # spelled as on chess.com
@@ -7992,7 +8008,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('<a href="/alice/">', page)  # trooper8's row links to Alice's page
     self.assertIn('fi fi-gr chess-flag', page)  # Greece by default
     # Her country of residence shows as a flag here, and only here.
-    self.client.post('/profile/', data=dict(data, clubs=['chess'], chess='trooper8', country='ch'))
+    self.client.post('/profile/', data=dict(data, chess='trooper8', country='ch'))
     page = self.client.get('/clubs/chess/').get_data(as_text=True)
     self.assertIn('fi fi-ch chess-flag', page)
     self.assertNotIn('fi-ch', self.client.get('/alice/').get_data(as_text=True))
@@ -8006,32 +8022,20 @@ class AppTest(unittest.TestCase):
       'phone': '',
       'username': 'bob',
     }
-    self.assertEqual(
-      self.client.post('/profile/', data=dict(bob, clubs=['chess'], chess='trooper8')).status_code,
-      200,
-    )
-    self.assertEqual(
-      self.client.post(
-        '/profile/', data=dict(bob, clubs=['chess'], chess='no spaces!')
-      ).status_code,
-      200,
-    )
-    self.assertEqual(fresh(self.bob).chess, '')
-    # Names chess.com doesn't know are refused.
-    self.assertEqual(
-      self.client.post(
-        '/profile/', data=dict(bob, clubs=['chess'], chess='nobody_here')
-      ).status_code,
-      200,
-    )
+    # And names chess.com doesn't know.
+    for typed in ('trooper8', 'no spaces!', 'nobody_here'):
+      response = self.client.post('/profile/', data=dict(bob, chess=typed))
+      self.assertEqual(response.status_code, 200, typed)
+      self.assertEqual(fresh(self.bob).chess, '')
     # A new member is listed (and their games fetched next time) before any game.
-    self.client.post('/profile/', data=dict(bob, clubs=['chess'], chess='@bobplays'))
+    self.client.post('/profile/', data=dict(bob, chess='@bobplays'))
     self.assertEqual(fresh(self.bob).chess, 'BobPlays')
     self.assertIn('bobplays', self.client.get('/clubs/chess/usernames.json').get_json())
     page = self.client.get('/clubs/chess/').get_data(as_text=True)
     self.assertIn('href="https://www.chess.com/member/BobPlays"', page)
     # Leaving the chess club drops the username.
     self.login(self.alice)
+    self.tap_club('chess', on=False)
     self.client.post('/profile/', data=dict(data, chess='trooper8'))
     self.assertEqual(fresh(self.alice).chess, '')
     self.assertNotIn('<a href="/alice/">', self.client.get('/clubs/chess/').get_data(as_text=True))
@@ -8677,6 +8681,8 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.bob.key.get(use_cache=False, use_memcache=False).race, '')
 
   def test_members_pick_their_own_race(self):
+    self.bob.clubs = ['tennis', 'warcraft3']
+    self.bob.put()
     self.login(self.bob)
     data = {
       'nickname': 'Bob',
@@ -8684,7 +8690,6 @@ class AppTest(unittest.TestCase):
       'email': 'bob@example.com',
       'phone': '',
       'username': 'bob',
-      'clubs': ['warcraft3'],
       'race': 'undead',
     }
     page = self.client.get('/profile/').get_data(as_text=True)
@@ -8692,7 +8697,7 @@ class AppTest(unittest.TestCase):
     self.client.post('/profile/', data=data)
     self.assertEqual(self.bob.key.get(use_cache=False, use_memcache=False).race, 'undead')
     # Leaving the Warcraft III club clears it.
-    data['clubs'] = []
+    self.tap_club('warcraft3', on=False)
     self.client.post('/profile/', data=data)
     self.assertEqual(self.bob.key.get(use_cache=False, use_memcache=False).race, '')
 
@@ -9181,20 +9186,9 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     page = self.client.get('/profile/').get_data(as_text=True)
     self.assertIn('club-owner-mark', page)
-    self.client.post(
-      '/profile/',
-      data={
-        'nickname': 'Alice',
-        'name': 'Alice',
-        'email': 'alice@example.com',
-        'phone': '',
-        'username': 'alice',
-        'clubs': ['chess'],
-      },
-    )
-    self.assertEqual(
-      self.alice.key.get(use_cache=False, use_memcache=False).clubs, ['tennis', 'poker', 'chess']
-    )
+    self.assertRegex(page, r'value="poker" checked disabled')
+    self.assertEqual(self.tap_club('poker', on=False), 'in')
+    self.assertEqual(self.stored(self.alice).clubs, ['tennis', 'poker'])
     # Nor on their own club page.
     self.client.post(
       '/clubs/poker/manage/', data={'user_id': self.alice.key.id(), 'action': 'remove'}
@@ -9588,22 +9582,11 @@ class AppTest(unittest.TestCase):
         'clubs': ['tennis', 'chess'],
       },
     )
-    dan = dan.key.get(use_cache=False, use_memcache=False)
-    self.assertFalse(dan.is_player)
-    self.assertEqual(dan.clubs, ['chess'])
+    self.assertEqual(self.tap_club('tennis'), 'waits')
+    self.assertEqual(self.stored(dan).clubs, [])
     # Players can't take themselves off it either.
     self.login(self.alice)
-    self.client.post(
-      '/profile/',
-      data={
-        'nickname': 'Alice',
-        'name': 'Alice',
-        'email': 'alice@example.com',
-        'phone': '',
-        'username': 'alice',
-        'clubs': ['poker'],
-      },
-    )
+    self.assertIsNone(self.tap_club('tennis', on=False))
     self.assertTrue(self.alice.key.get(use_cache=False, use_memcache=False).is_player)
 
     # New members show on the admin page, one click adds them to Tennis.
@@ -9616,7 +9599,7 @@ class AppTest(unittest.TestCase):
     dan = dan.key.get(use_cache=False, use_memcache=False)
     self.assertTrue(dan.is_player)
     self.assertFalse(dan.prospect)
-    self.assertEqual(dan.clubs, ['tennis', 'chess'])
+    self.assertEqual(dan.clubs, ['tennis'])
     self.assertNotIn('New members', self.client.get('/admin/').get_data(as_text=True))
     # Admins only.
     self.login(self.alice)
@@ -10622,35 +10605,15 @@ class AppTest(unittest.TestCase):
       '/app/push/', json={'on': True, 'subscription': self.SUBSCRIPTION, 'quiet': quiet}
     )
 
-  def test_join_a_club_on_its_page(self):
-    fresh = lambda db: db.key.get(use_cache=False, use_memcache=False)
-    neo = self.member_of('neo')
-    # Joining is a tap by a member, never a link.
-    self.assertIn('/signin/?next=/clubs/chess/', self.page('/clubs/chess/'))
-    self.assertEqual(self.client.get('/clubs/chess/join/').status_code, 405)
-    self.client.post('/clubs/chess/join/')
-    self.assertEqual(fresh(neo).clubs, [])
-    self.login(neo)
-    for key in ('poker', 'chess', 'marathon', 'cycling', 'warcraft3'):
-      page = '/clubs/%s/' % key
-      self.assertIn('action="%sjoin/"' % page, self.page(page))
-      response = self.client.post(page + 'join/')
-      self.assertEqual((response.status_code, response.location), (302, page))
-      self.assertIn(key, fresh(neo).clubs)
-      html = self.page(page)
-      self.assertIn('Είσαι μέσα στο club', html)
-      self.assertNotIn('action="%sjoin/"' % page, html)
-    # A second tap changes nothing and says nothing.
-    self.client.post('/clubs/chess/join/')
-    self.assertNotIn('Είσαι μέσα στο club', self.page('/clubs/chess/'))
-    self.assertEqual(self.client.post('/clubs/nope/join/').status_code, 404)
-    # Tennis is the ranking and the Agents call you: nobody puts themselves in.
-    for key in ('tennis', 'agents'):
-      self.assertEqual(self.client.post('/clubs/%s/join/' % key).status_code, 404)
-      self.assertNotIn(key, fresh(neo).clubs)
-
   def page(self, path):
     return self.client.get(path).get_data(as_text=True)
+
+  def tap_club(self, key, on=True):
+    """A tap on a club, on the profile or at the end of the tour. Returns how they
+    stand with it then, None if it can't be done."""
+    data = {'name': 'clubs', 'value': key, 'on': '1' if on else ''}
+    response = self.client.post('/profile/auto/', data=data)
+    return response.get_json()['club'] if response.status_code == 200 else None
 
   def test_connect_on_the_club_page(self):
     from unittest import mock
@@ -10663,7 +10626,8 @@ class AppTest(unittest.TestCase):
     with mock.patch.object(chess_club, 'lookup', side_effect=[None, 'TheOne']):
       connect('chess', 'theone')  # not in the club
       self.assertFalse(fresh(neo).chess)
-      self.client.post('/clubs/chess/join/')
+      neo.clubs = ['chess', 'marathon']
+      neo.put()
       # Refused: the box comes back with what was typed, once.
       connect('chess', 'theone')
       page = self.page('/clubs/chess/')
@@ -10772,14 +10736,13 @@ class AppTest(unittest.TestCase):
     neo = self.member_of('neo', 'poker')
     self.login(neo)
 
-    def save(club='poker', **data):
-      return self.client.post(
-        '/profile/',
-        data={'name': 'Neo', 'nickname': 'Neo', 'username': 'neo', 'clubs': [club], **data},
-      )
+    def save(**data):
+      form = {'name': 'Neo', 'nickname': 'Neo', 'username': 'neo'}
+      return self.client.post('/profile/', data=dict(form, **data))
 
+    box = lambda page: re.search(r'<div class="account-poker[^>]*>', page).group()
     page = self.page('/profile/')
-    self.assertRegex(page, r'id="poker-box" *>')
+    self.assertNotIn('hidden', box(page))
     self.assertEqual(page.count('name="poker_site"'), 2)
     # The pick alone says nothing: it waits for the button.
     self.assertEqual(page.count('data-waits'), 2)
@@ -10806,22 +10769,19 @@ class AppTest(unittest.TestCase):
     # Out of the club by a slip it waits for them. With the button it goes, even a
     # wrong one, whose box is closed by then.
     save(poker_site='pokerstars', poker_username='TheOne')
-    leave = {'name': 'clubs', 'value': 'poker', 'on': ''}
-    self.client.post('/profile/auto/', data=leave)
+    self.tap_club('poker', on=False)
     self.assertEqual(self.poker_online_of(neo), ('pokerstars', 'TheOne'))
-    self.assertRegex(self.page('/profile/'), r'id="poker-box" hidden')
-    self.assertEqual(
-      save('padel', poker_site='ggpoker', poker_username='neo@example.com').status_code, 302
-    )
+    self.assertIn('hidden', box(self.page('/profile/')))
+    self.assertEqual(save(poker_site='ggpoker', poker_username='neo@example.com').status_code, 302)
     self.assertEqual(self.poker_online_of(neo), ('', ''))
 
   def test_the_poker_captains_name_online(self):
-    # Their club is locked on, so the form doesn't send it.
-    neo = self.member_of('neo', 'poker', owns=['poker'])
+    # A captain is in without having the club among theirs.
+    neo = self.member_of('neo', owns=['poker'])
     self.login(neo)
     data = {'name': 'Neo', 'nickname': 'Neo', 'username': 'neo', 'poker_site': 'pokerstars'}
     page = self.client.post('/profile/', data=dict(data, poker_username='neo@example.com'))
-    self.assertRegex(page.get_data(as_text=True), r'id="poker-box" *>')
+    self.assertRegex(page.get_data(as_text=True), r'id="poker-box"[^>]*data-box-at="in" *>')
     self.assertIn('Αυτό είναι email.', page.get_data(as_text=True))
     self.client.post('/profile/', data=dict(data, poker_username='TheOne'))
     self.assertEqual(self.poker_online_of(neo), ('pokerstars', 'TheOne'))
@@ -10856,58 +10816,432 @@ class AppTest(unittest.TestCase):
     # Out of the club, it goes.
     self.assertEqual(save('pokerstars', 'Bob', 'tennis')[1], ('', ''))
 
-  def test_the_tour_ends_with_clubs_to_join(self):
-    self.assertNotIn('data-tour-join', self.page('/tour/'))
+  # The door of every club (invites.py, control/club_join.py) --------------------
+  def chess_door(self):
+    """Its captain, whose phone is on, and somebody outside."""
+    self.mock_webpush()
+    self.trinity = self.member_of('trinity', owns=['chess'])
+    self.neo = self.member_of('neo')
+    self.subscribe(self.trinity)
+    self.set_clock()
+
+  def knock(self, user_db, key='chess', off=False):
+    self.login(user_db)
+    return self.client.post('/clubs/%s/join/' % key, data={'off': '1'} if off else {})
+
+  def stand(self, user_db, key='chess'):
+    """How they stand with a club, as their profile has it."""
+    page = self.as_seen_by(user_db, '/profile/')
+    chip = r'data-stand="(\w+)"[^>]*>\s*<input type="checkbox" name="clubs" value="%s"' % key
+    return re.search(chip, page).group(1)
+
+  def test_nobody_gets_into_a_club_by_themselves(self):
+    import clubs
+
+    self.chess_door()
+    # It is a tap by a member, never a link.
+    self.assertIn('/signin/?next=/clubs/chess/', self.page('/clubs/chess/'))
+    self.assertEqual(self.client.get('/clubs/chess/join/').status_code, 405)
+    self.assertIn('/signin/', self.client.post('/clubs/chess/join/').location)
+    for key in clubs.KEYS:
+      if key in clubs.BY_INVITATION:
+        continue
+      with self.subTest(key):
+        self.assertEqual(self.stand(self.neo, key), 'out')
+        url = self.knock(self.neo, key).location
+        self.assertEqual(self.stored(self.neo).clubs, [])
+        self.assertEqual(self.stand(self.neo, key), 'waits')
+        if url != '/clubs/':  # it has a page of its own
+          page = self.page(url)
+          self.assertIn('Περιμένεις στην πόρτα', page)
+          self.assertIn('name="off" value="1"', page)
+    for key in ('agents', 'nope'):
+      self.assertEqual(self.knock(self.neo, key).status_code, 404, key)
+    self.app.config['WTF_CSRF_ENABLED'] = True
+    self.addCleanup(self.app.config.update, WTF_CSRF_ENABLED=False)
+    self.assertEqual(self.knock(self.bob).status_code, 400)
+
+  def test_the_captain_opens_the_door(self):
+    self.chess_door()
+    self.assertIn('Ζήτα να μπεις', self.as_seen_by(self.neo, '/clubs/chess/'))
+    self.knock(self.neo)
+    # Who decides, and with no phone on, how to hear of it.
+    page = self.page('/clubs/chess/')
+    self.assertIn('Τώρα αποφασίζει η πρώτη σκακιέρα: Trinity.', page)
+    self.assertIn('href="/profile/#push"', page)
+    self.subscribe(self.neo)
+    self.assertIn('Θα το μάθεις και στο κινητό.', self.page('/clubs/chess/'))
+    self.assertEqual(self.later(minutes=1), [])
+    self.assertEqual(self.later(minutes=1), [('trinity', 'Neo')])
+    self.assertEqual(self.heard[0].body, 'Θέλει να μπει στο club Σκάκι. Εγκρίνεις;')
+    self.assertTrue(self.heard[0].url.endswith('/clubs/chess/manage/#requests'))
+    # In the captain's header, and on top of the page where they run the club.
+    manage = '/clubs/chess/manage/'
+    sign = r'href="%s#requests"[^>]*><img src="/p/img/clubs/chess.svg" alt=""><b>1</b></a>' % manage
+    self.assertRegex(self.as_seen_by(self.trinity, '/rules/'), sign)
+    page = self.page(manage)
+    door, rest = page.split('id="requests"')[1].split('</section>', 1)
+    for text in ('Neo', 'name="say" value="yes"', 'name="say" value="no"'):
+      self.assertIn(text, door)
+    self.assertNotIn('Neo', rest)
+    # Nobody else's business.
+    for user_db in (self.neo, self.alice):
+      response = self.open_door(user_db, self.neo, 'yes', 'chess')
+      self.assertEqual(response.status_code, 403, user_db.username)
+      self.assertNotIn('#requests', self.page('/clubs/'), user_db.username)
+    self.assertEqual(self.open_door(self.trinity, self.neo, 'maybe', 'chess').status_code, 400)
+    self.assertEqual(self.open_door(self.trinity, self.neo, 'yes', 'nope').status_code, 404)
+    self.assertEqual(self.stored(self.neo).clubs, [])
+    response = self.open_door(self.trinity, self.neo, 'yes', 'chess')
+    self.assertEqual(response.location, manage + '#requests')
+    self.assertEqual(self.stored(self.neo).clubs, ['chess'])
+    page = self.page(manage)
+    self.assertIn('Neo είναι μέσα.', page)
+    self.assertNotIn('id="requests"', page)
+    self.assertEqual(self.later(), [('neo', 'Σκάκι')])
+    self.assertEqual(self.heard[0].body, 'Η πόρτα άνοιξε. Είσαι μέσα.')
+    self.assertTrue(self.heard[0].url.endswith('/clubs/chess/'))
+    # A second word, late, from another page of theirs.
+    self.open_door(self.trinity, self.neo, 'no', 'chess')
+    self.assertIn('Κάποιος πρόλαβε.', self.page(manage))
+    self.assertEqual(self.later(minutes=30), [])
+    self.assertEqual(self.stand(self.neo), 'in')
+    self.assertNotIn('action="/clubs/chess/join/"', self.page('/clubs/chess/'))
+
+  def test_a_knock_by_a_slip_is_no_news(self):
+    self.chess_door()
+    self.knock(self.neo)
+    self.knock(self.neo, off=True)
+    self.assertEqual(self.stand(self.neo), 'out')
+    self.assertEqual(self.later(minutes=30), [])
+    self.knock(self.neo)
+    self.knock(self.neo)  # the same one
+    self.assertEqual(self.later(minutes=2), [('trinity', 'Neo')])
+    # Away and back again: they are at the door, and it doesn't ring twice a day.
+    self.knock(self.neo, off=True)
+    self.assertNotIn('id="requests"', self.as_seen_by(self.trinity, '/clubs/chess/manage/'))
+    self.knock(self.neo)
+    self.assertEqual(self.later(minutes=30), [])
+    self.assertIn('id="requests"', self.as_seen_by(self.trinity, '/clubs/chess/manage/'))
+    # They stay there for as long as nobody answers.
+    self.later(minutes=60 * 24 * 60)
+    self.assertEqual(self.stand(self.neo), 'waits')
+
+  def test_the_captains_no_can_be_undone_and_lasts_a_week(self):
+    self.chess_door()
+    manage = '/clubs/chess/manage/'
+    self.knock(self.neo)
+    self.later(minutes=2)
+    self.open_door(self.trinity, self.neo, 'no', 'chess')
+    # Ten minutes to change it, and until then only the captain knows.
+    page = self.page(manage)
+    self.assertIn('Θα το μάθει στις', page)
+    self.assertIn('name="say" value="undo"', page)
+    self.assertNotIn('#requests', self.page('/rules/'))
+    self.assertEqual(self.stand(self.neo), 'waits')
+    self.open_door(self.trinity, self.neo, 'undo', 'chess')
+    self.assertIn('name="say" value="yes"', self.page(manage))
+    self.assertEqual(self.later(minutes=11), [])
+    self.open_door(self.trinity, self.neo, 'no', 'chess')
+    self.assertEqual(self.later(minutes=11), [('neo', 'Σκάκι')])
+    self.assertIn('Η πόρτα έμεινε κλειστή αυτή τη φορά.', self.heard[0].body)
+    self.assertNotIn('id="requests"', self.as_seen_by(self.trinity, manage))
+    self.open_door(self.trinity, self.neo, 'undo', 'chess')  # too late
+    # They ask again when the week is over.
+    self.assertEqual(self.stand(self.neo), 'shut')
+    page = self.page('/clubs/chess/')
+    self.assertIn('Μπορείς να ξαναζητήσεις στις', page)
+    self.assertNotIn('action="/clubs/chess/join/"', page)
+    self.knock(self.neo)
+    self.knock(self.neo, off=True)
+    self.assertEqual(self.tap_club('chess'), 'shut')
+    self.assertEqual(self.later(minutes=30), [])
+    self.later(minutes=7 * 24 * 60)
+    self.assertEqual(self.stand(self.neo), 'out')
+    self.knock(self.neo)
+    self.assertEqual(self.later(minutes=2), [('trinity', 'Neo')])
+
+  def test_the_captain_adds_whoever_is_at_the_door(self):
+    self.chess_door()
+    add = lambda user_db: self.client.post(
+      '/clubs/chess/manage/', data={'action': 'add', 'user_id': user_db.key.id()}
+    )
+    # On a page that was open since before they knocked: it is the yes they wait for.
+    self.knock(self.neo)
+    self.login(self.trinity)
+    add(self.neo)
+    self.assertEqual(self.stored(self.neo).clubs, ['chess'])
+    self.assertEqual(self.later(), [('neo', 'Σκάκι')])
+    self.assertEqual(self.later(minutes=30), [])
+    # After a no the captain is the one who can change it.
+    self.knock(self.bob)
+    self.open_door(self.trinity, self.bob, 'no', 'chess')
+    self.later(minutes=11)
+    self.assertIn('Bob', self.page('/clubs/chess/manage/'))
+    add(self.bob)
+    self.assertEqual(self.stored(self.bob).clubs, ['tennis', 'chess'])
+    self.assertEqual(
+      self.model.ClubInvites.get_by_id('chess').people.keys(), {str(self.neo.key.id())}
+    )
+
+  def test_a_door_without_a_captain(self):
+    self.chess_door()
+    self.carol.founder = True
+    self.carol.put()
+    self.subscribe(self.admin)
+    # The admins hear, and they or a founder open it.
+    self.knock(self.neo, 'warcraft3')
+    self.assertIn('Τώρα αποφασίζουν οι ιδρυτές.', self.page('/clubs/warcraft3/'))
+    self.assertEqual(self.later(minutes=2), [('admin', 'Neo is at the door')])
+    self.assertEqual(self.heard[0].body, 'They want in the Warcraft III club. Approve or reject.')
+    door = '/clubs/warcraft3/manage/#requests'
+    self.assertTrue(self.heard[0].url.endswith(door))
+    self.assertIn(door, self.as_seen_by(self.admin, '/rules/'))
+    self.open_door(self.carol, self.neo, 'yes', 'warcraft3')
+    self.assertEqual(self.stored(self.neo).clubs, ['warcraft3'])
+    self.assertEqual(self.later(), [('neo', 'Warcraft III')])
+    # The captain's phone is off: somebody has to hear.
+    self.model.PushSubscription.of(self.trinity.key)[0].key.delete()
+    self.knock(self.neo)
+    self.assertIn(('admin', 'Neo is at the door'), self.later(minutes=2))
+
+  def test_nobody_opens_a_door_for_themselves(self):
+    self.chess_door()
+    self.carol.founder = True
+    self.carol.put()
+    for user_db in (self.carol, self.admin):
+      with self.subTest(user_db.username):
+        # Whoever runs every club asks its captain too.
+        self.knock(user_db)
+        self.assertEqual(self.stand(user_db), 'waits')
+        self.open_door(user_db, user_db, 'yes', 'chess')
+        add = {'action': 'add', 'user_id': user_db.key.id()}
+        self.assertEqual(self.client.post('/clubs/chess/manage/', data=add).status_code, 400)
+        self.assertEqual(self.stand(user_db), 'waits')
+        # They are not among the ones they can let in or add.
+        page = self.page('/clubs/chess/manage/')
+        self.assertNotIn('requests/%d/' % user_db.key.id(), page)
+        self.assertNotIn('name="user_id" value="%d"' % user_db.key.id(), page)
+        self.assertEqual(self.later(minutes=2), [('trinity', user_db.nickname)])
+        # Without a captain there is nobody to ask.
+        self.assertIn('Μπες στο club', self.page('/clubs/warcraft3/'))
+        self.knock(user_db, 'warcraft3')
+        self.assertEqual(self.stand(user_db, 'warcraft3'), 'in')
+        self.assertEqual(self.later(minutes=2), [])
+    self.open_door(self.carol, self.admin, 'yes', 'chess')
+    self.assertEqual(self.stand(self.admin), 'in')
+
+  def test_a_garmin_opens_marathon_and_cycling(self):
+    self.chess_door()
+    self.trinity.owns = ['chess', 'marathon', 'cycling']
+    self.trinity.put()
+
+    def connect(user_db, key, value):
+      self.login(user_db)
+      self.client.post('/clubs/%s/connect/' % key, data={'value': value})
+      return self.stored(user_db)
+
+    # Whoever has none asks like everybody else, and can still put one in.
+    self.knock(self.neo, 'marathon')
+    self.assertEqual(self.stand(self.neo, 'marathon'), 'waits')
+    self.assertIn('action="/clubs/marathon/connect/"', self.page('/clubs/marathon/'))
+    self.assertEqual(connect(self.neo, 'marathon', 'not an id').clubs, [])
+    neo = connect(self.neo, 'marathon', 'MrAnderson')
+    self.assertEqual((neo.clubs, neo.garmin), (['marathon'], 'MrAnderson'))
+    self.assertIn('Είσαι μέσα στο club Μαραθώνιος.', self.page('/clubs/marathon/'))
+    self.assertEqual(self.later(minutes=2), [('trinity', 'Νέο μέλος στο club Μαραθώνιος')])
+    self.assertEqual(self.heard[0].body, 'Neo είναι μέσα.')
+    self.assertTrue(self.heard[0].url.endswith('/clubs/marathon/manage/#m%d' % neo.key.id()))
+    # From then on the other one is a tap, and the rest are as shut as before.
+    self.assertEqual(self.tap_club('cycling'), 'in')
+    self.assertEqual(self.tap_club('chess'), 'waits')
+    self.assertEqual(self.stored(self.neo).clubs, ['marathon', 'cycling'])
+    # It opens the door of the page they are on, or on their profile the ones they are at.
+    self.assertEqual(connect(self.carol, 'cycling', 'carolrides').clubs, ['tennis', 'cycling'])
+    self.knock(self.bob, 'marathon')
+    form = {'name': 'Bob', 'nickname': 'Bob', 'username': 'bob', 'garmin': 'bobruns'}
+    self.client.post('/profile/', data=form)
+    bob = self.stored(self.bob)
+    self.assertEqual((bob.clubs, bob.garmin), (['tennis', 'marathon'], 'bobruns'))
+    # The captain's no is stronger.
+    self.knock(self.alice, 'cycling')
+    self.open_door(self.trinity, self.alice, 'no', 'cycling')
+    self.assertEqual(connect(self.alice, 'cycling', 'alicerides').clubs, ['tennis'])
+    self.later(minutes=11)
+    self.assertEqual(self.tap_club('cycling'), 'shut')
+    self.assertNotIn('action="/clubs/cycling/connect/"', self.page('/clubs/cycling/'))
+
+  def test_the_door_of_tennis_is_the_ranking(self):
+    self.chess_door()
+    self.alice.owns = ['tennis']
+    self.alice.put()
+    self.neo.prospect = True
+    self.neo.put()
+    # On the ranking's page, for whoever is signed in and not on it.
+    self.assertNotIn('home-door', self.page('/'))
+    self.assertNotIn('home-door', self.as_seen_by(self.alice, '/'))
+    self.assertIn('home-door', self.as_seen_by(self.neo, '/'))
+    self.assertIn('Περιμένεις στην πόρτα', self.page(self.knock(self.neo, 'tennis').location))
+    self.assertFalse(self.stored(self.neo).is_player)
+    self.assertIn(('alice', 'Neo'), self.later(minutes=2))
+    self.open_door(self.alice, self.neo, 'yes', 'tennis')
+    neo = self.stored(self.neo)
+    self.assertEqual((neo.is_player, neo.prospect, neo.clubs), (True, False, ['tennis']))
+    self.assertEqual(self.later(), [('neo', 'Τένις')])
+    self.assertNotIn('home-door', self.as_seen_by(self.neo, '/'))
+    # The admins' button is a yes too.
+    cypher = self.member_of('cypher')
+    self.knock(cypher, 'tennis')
+    self.login(self.admin)
+    self.client.post('/admin/user/%d/player/' % cypher.key.id())
+    self.assertTrue(self.stored(cypher).is_player)
+    # In the captain's place, so the captain hears who came.
+    self.assertEqual(self.later(), [('alice', 'Νέο μέλος στο club Τένις'), ('cypher', 'Τένις')])
+    self.assertEqual(self.later(minutes=30), [])
+
+  def test_whoever_runs_the_clubs_sees_how_many_are_at_each_door(self):
+    self.chess_door()
+    for user_db, key in ((self.neo, 'chess'), (self.bob, 'chess'), (self.bob, 'padel')):
+      self.knock(user_db, key)
+    counted = lambda key, count: (
+      r'href="/clubs/%s/manage/#requests"><img [^>]*> [^<]* <b [^>]*>%d</b>' % (key, count)
+    )
+    page = self.as_seen_by(self.trinity, '/clubs/')
+    self.assertRegex(page, counted('chess', 2))
+    self.assertNotIn('padel/manage/', page)
+    page = self.as_seen_by(self.admin, '/clubs/')
+    self.assertRegex(page, counted('chess', 2))
+    self.assertRegex(page, counted('padel', 1))
+    self.assertIn('href="/clubs/poker/manage/"', page)
+    page = self.page('/admin/')
+    self.assertIn('2 at the door', page)
+    self.assertIn('1 at the door', page)
+    # In the admins' header, only the doors that nobody else opens.
+    page = self.page('/rules/')
+    self.assertIn('/clubs/padel/manage/#requests', page)
+    self.assertNotIn('/clubs/chess/manage/#requests', page)
+    self.assertNotIn('#requests', self.as_seen_by(self.alice, '/clubs/'))
+
+  def test_a_tap_on_a_club_on_the_profile(self):
+    self.chess_door()
+    self.login(self.neo)
+    for on, how in ((True, 'waits'), (True, 'waits'), (False, 'out'), (False, 'out')):
+      self.assertEqual(self.tap_club('chess', on), how)
+    for key, on in (('nope', True), ('nope', False), ('agents', True), ('', True)):
+      self.assertIsNone(self.tap_club(key, on), key)
+    # Out of a club, and then back to its door: it asks before that, unless a Garmin
+    # brings them straight back.
+    self.neo.clubs = ['chess', 'marathon']
+    self.neo.garmin = 'MrAnderson'
+    self.neo.put()
+    page = self.page('/profile/')
+    self.assertRegex(page, r'value="chess" checked[^>]*data-leave="Να βγεις από το club Σκάκι;')
+    self.assertNotRegex(page, r'value="marathon"[^>]*data-leave')
+    self.assertEqual(self.tap_club('chess', on=False), 'out')
+    self.assertEqual(self.tap_club('chess'), 'waits')
+    self.assertEqual(self.tap_club('marathon', on=False), 'out')
+    self.assertEqual(self.tap_club('marathon'), 'in')
+    self.assertEqual(self.stored(self.neo).clubs, ['marathon'])
+
+  def test_the_tour_ends_at_the_doors(self):
+    visitor = self.page('/tour/')
+    self.assertNotRegex(visitor, r'<button[^>]*data-tour-club')
     self.member_of('trinity', 'agents')
     neo = self.member_of('neo', 'marathon', 'poker', owns=['poker'])
-    self.login(neo)
+    self.knock(neo, 'chess')
     page = self.page('/tour/')
-    self.assertIn('data-tour-join="marathon" aria-pressed="true"', page)
-    self.assertIn('data-tour-join="chess" aria-pressed="false"', page)
+    tiles = dict(re.findall(r'data-tour-club="([\w-]+)" data-stand="(\w*)"', page))
+    self.assertEqual(
+      {key: tiles[key] for key in ('poker', 'chess', 'marathon', 'cycling', 'tennis')},
+      {'poker': 'in', 'chess': 'waits', 'marathon': 'in', 'cycling': 'out', 'tennis': 'out'},
+    )
+    # The ones they can knock at or walk away from. The Agents call you.
+    taps = re.findall(r'<button[^>]*data-tour-club="([\w-]+)"', page)
+    self.assertIn('tennis', taps)
+    self.assertFalse({'poker', 'marathon', 'agents'} & set(taps))
+    self.assertNotIn('data-opens', page)
     # What a club asks for is one tap away, until they have answered.
-    self.assertRegex(page, r'href="/clubs/poker/" data-tour-needs="poker" *>')
-    self.assertRegex(page, r'href="/clubs/chess/" data-tour-needs="chess" hidden>')
-    neo.poker_site = 'none'
+    self.assertRegex(page, r'data-tour-needs="poker" data-tour-at="in" *>')
+    self.assertRegex(page, r'data-tour-needs="chess" data-tour-at="in" hidden>')
+    self.assertRegex(page, r'data-tour-needs="marathon cycling" data-tour-at="in waits" *>')
+    neo.poker_site, neo.garmin = 'none', 'MrAnderson'
     neo.put()
-    self.assertNotIn('data-tour-needs="poker"', self.page('/tour/'))
-    # Not the ranking, a captain stays in their club, and the Agents call you.
-    for key in ('tennis', 'poker', 'agents'):
-      self.assertNotIn('data-tour-join="%s"' % key, page)
+    page = self.page('/tour/')
+    self.assertNotIn('data-tour-needs="poker"', page)
+    self.assertNotIn('data-tour-needs="marathon cycling"', page)
+    self.assertRegex(page, r'data-tour-club="cycling" data-stand="out" data-opens')
     tile = lambda html: html.rsplit('/p/img/clubs/agents.svg', 1)[1].split('</small>')[0]
     self.assertIn('Με πρόσκληση', tile(page))
     self.join_agents(neo)
     self.assertIn('Μέσα', tile(self.page('/tour/')))
 
-  def test_the_captain_hears_who_joined(self):
-    sent = self.mock_webpush()
-    self.alice.owns = ['chess']
-    self.alice.clubs = ['tennis', 'chess']
+  def test_a_knock_goes_with_its_member(self):
+    import invites
+
+    self.chess_door()
+    cypher, tank = self.member_of('cypher'), self.member_of('tank')
+    for user_db in (self.neo, self.bob, cypher, tank):
+      self.knock(user_db)
+    self.knock(self.neo, 'padel')
+    kept = lambda key: sorted(int(one) for one in self.model.ClubInvites.get_by_id(key).people)
+    # An admin put them in: there is nothing left to answer, but for the other club.
+    self.login(self.admin)
+    self.save_member(self.neo, clubs=['chess'])
+    self.assertEqual(self.stored(self.neo).clubs, ['chess'])
+    self.assertEqual(kept('chess'), sorted(db.key.id() for db in (self.bob, cypher, tank)))
+    self.assertEqual(kept('padel'), [self.neo.key.id()])
+    # Gone, one way or the other.
+    delete = __import__('api.v1.user', fromlist=['user']).delete_user_dbs
+    delete([tank.key])
+    cypher.active = False
+    cypher.put()
+    self.assertEqual(self.later(minutes=2), [('admin', 'Neo is at the door'), ('trinity', 'Bob')])
+    page = self.as_seen_by(self.trinity, '/clubs/chess/manage/')
+    self.assertEqual(re.findall(r'/requests/(\d+)/', page), [str(self.bob.key.id())] * 2)
+    self.assertIsNone(invites.decide('chess', self.trinity, cypher.key.id(), True, self.now))
+
+  def test_the_doors_read_in_every_language(self):
+    import i18n
+    import invites
+    import push
+
+    self.chess_door()
+    self.alice.owns = ['tennis']
     self.alice.put()
-    self.turn_on_push(self.alice)
-    self.run_tasks()
-    sent.clear()
-    neo = self.member_of('neo')
-    self.login(neo)
-    # In by a slip and out again before it goes out: no news.
-    tap = lambda on: self.client.post(
-      '/profile/auto/', data={'name': 'clubs', 'value': 'chess', 'on': on}
-    )
-    tap('1')
-    tap('')
-    self.run_tasks()
-    self.assertEqual(sent, [])
-    # A club without a captain, and then theirs, told once.
-    self.client.post('/clubs/poker/join/')
-    self.client.post('/clubs/chess/join/')
-    self.run_tasks()
-    tap('')
-    tap('1')
-    self.run_tasks()
-    self.assertEqual(len(sent), 1)
-    news = sent[0][1]
-    self.assertEqual(news['title'], 'Νέο μέλος στο club Σκάκι')
-    self.assertEqual(news['body'], 'Neo είναι μέσα.')
-    self.assertTrue(news['url'].endswith('/clubs/chess/manage/'))
+    self.knock(self.bob)
+    self.knock(self.bob, 'marathon')
+    self.open_door(self.trinity, self.bob, 'no', 'chess')
+    self.later(minutes=11)
+    for user_db in (self.neo, self.carol):
+      self.knock(user_db)
+    self.knock(self.neo, 'tennis')
+    self.open_door(self.trinity, self.carol, 'no', 'chess')
+    pages = ['/clubs/chess/', '/clubs/marathon/', '/clubs/poker/', '/clubs/warcraft3/', '/profile/']
+    pages += ['/tour/', '/']
+    for lang in i18n.LANGUAGES[1:]:
+      for user_db, paths in (
+        (None, pages[:4]),
+        (self.neo, pages),  # waits
+        (self.bob, pages[:-1]),  # had a no
+        (self.trinity, ['/clubs/chess/manage/', '/clubs/', '/rules/']),
+      ):
+        if user_db:
+          self.login(user_db)
+        self.client.get('/lang/%s/' % lang)
+        for path in paths:
+          page = self.page(path)
+          for own in ('Ελληνικά', 'Ελλάδα', 'Κύπρος'):  # languages and countries keep theirs
+            page = page.replace(own, '')
+          greek = re.findall(r'[^<>"]*[α-ωά-ώ][^<>"]*', page)
+          self.assertEqual(greek, [], '%s %s' % (lang, path))
+      self.trinity.lang = lang
+      with push.in_lang(self.trinity):
+        for state in (invites.YES, invites.REFUSED, invites.IN):
+          for mine in (True, False):
+            said = ' '.join(invites.text('chess', state, self.neo, mine))
+            self.assertNotRegex(said, '[α-ωά-ώ]', lang)
+      with self.client.session_transaction() as session:
+        session.clear()
 
   def test_push_keys_are_made_once(self):
     import push
