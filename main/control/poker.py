@@ -28,6 +28,8 @@ from i18n import gettext as _
 import model
 import og_cards
 import poker
+import poker_gus
+import poker_house
 import poker_notify
 import poker_stats
 import poker_store
@@ -39,7 +41,7 @@ import slam_store
 import util
 
 from main import app
-from .og import brand
+from . import gus_hand
 from .og import drawn
 from .og import jpg
 from .og import og_page_url
@@ -87,6 +89,8 @@ ERRORS = {
   'not-started': 'Το ρολόι δεν ξεκίνησε ακόμα.',
   'field-open': 'Οι πληρωμές αλλάζουν όταν κλείσει το late registration.',
   'bad-payouts': 'Οι πληρωμές πρέπει να βγάζουν όλο το pot.',
+  poker_gus.OVER: 'Η κίνηση έγινε, δεν προλαβαίνεις.',
+  poker_gus.NOT_NOW: 'Ο Gus σηκώθηκε από το τραπέζι.',
 }
 
 
@@ -116,10 +120,15 @@ def night_picture(night_db):
   return og_page_url('poker-night-page')
 
 
+def wears_lights():
+  """Whether its pictures wear the lights of the holidays, like its pages do."""
+  return seasons.poker_christmas('poker_night', slam_store.today())
+
+
 def table_link(night_db):
   """The link for the table (and its QR code)."""
   if night_db.private:
-    return flask.url_for('poker_invitation', token=night_db.token, _external=True)
+    return flask.url_for('sealed_invitation', token=night_db.token, _external=True)
   if night_db.demo:
     return flask.url_for('poker_night', ref=night_db.ref, _external=True)
   return flask.url_for('poker_night', ref=night_db.ref, k=night_db.token, _external=True)
@@ -627,7 +636,7 @@ def step_of(night_db, now):
   level or break too, which move on without a tap."""
   step = str(night_db.step or 0)
   if night_db.status == 'closed':
-    return step
+    return step + gus_hand.step(night_db, now)
   if not night_db.tournament:
     # The later max comes on without a tap, and so do the checks and the big
     # start button of a special night.
@@ -668,6 +677,7 @@ def start_check(night_db, rows):
   return {
     'time': local.strftime('%H:%M'),
     'day': '%s %d' % (i18n.format_date(local.date(), 'weekday'), local.year),
+    'late': poker_store.small_hours(local)[0],
     'place': poker_store.place_name(night_db),
     'coming': [player_view(player, user_dbs)['name'] for player in night_db.players],
     'silent': [row['name'] for row in rows if row['state'] == 'asked'],
@@ -821,6 +831,7 @@ def live_context(night_db, user_db, error=None):
       black=night_db.tournament,
     ),
     'kind_name': KIND_LABELS[night_db.kind],
+    'gus': gus_hand.panel(night_db, user_db, now, views),
     # When this changes, so does the page around the live part (poker.ts).
     'stage': night_db.status + (' rehearsal' if night_db.rehearsal else ''),
     'live_url': flask.url_for('poker_live', ref=night_db.ref),
@@ -868,6 +879,7 @@ def invitation_context(night_db, user_db, state, error=None):
     'name': poker_store.name_text(night_db) or _('Βραδιά πόκερ'),
     'day': '%s %d' % (i18n.format_date(local.date(), 'weekday'), local.year),
     'time': local.strftime('%H:%M'),
+    'late': poker_store.small_hours(local),
     'place': poker_store.place_name(night_db),
     'place_text': poker_store.place_text(night_db),
     'max_now': max_now,
@@ -1030,21 +1042,43 @@ def tour_context(night_db, context, now):
 
 
 @app.route('/invitation/<token>/')
-def poker_invitation(token):
+def sealed_invitation(token):
   """The link of an invitation only night. It opens for whoever is on the list,
   once we know who they are; for everyone else there is nothing here. Neither
-  the address nor the sign-in page on the way says what it is about."""
+  the address, nor the sign-in page that it shows first, nor what a chat makes
+  of it says what it is about. The name of this function doesn't start with
+  poker_, or that page would wear the lights of the poker ones (seasons.py)."""
   night_db = poker_store.by_invitation(token)
   if not night_db:
     flask.abort(404)
   user_db = me_db()
   if night_db.secret and not user_db:
-    return flask.redirect(flask.url_for('signin', next=flask.request.path))
+    response = flask.make_response(
+      auth.signin_page(
+        util.get_next_url(flask.request.path),
+        share_title=_('Έχεις πρόσκληση'),
+        description=_('Είναι μόνο για σένα. Πάτα για να την ανοίξεις.'),
+        og_image=flask.url_for('sealed_invitation_card', token=token),
+      )
+    )
+    response.headers['Cache-Control'] = 'private, no-store'
+    response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+    return response
   if poker_store.listed(user_db, night_db):
     poker_store.remember(night_db)  # they may be here before their phone tells them
   if not poker_store.knows(user_db, night_db):
     flask.abort(404)
   return flask.redirect(night_url(night_db))
+
+
+@app.route('/invitation/<token>/card.jpg')
+def sealed_invitation_card(token):
+  """What a chat shows of that link, for as long as it tells nothing: its envelope."""
+  night_db = poker_store.by_invitation(token)
+  if not night_db or not night_db.secret:
+    flask.abort(404)
+  words = 'Έχεις πρόσκληση', 'Για τα μάτια σου μόνο'
+  return jpg(drawn(og_cards.sealed_card, *words, wears_lights()), 3600, private=True)
 
 
 @app.route('/poker/<ref>/')
@@ -1095,6 +1129,7 @@ def poker_night(ref):
     when=poker_store.when_text(night_db),
     name=poker_store.name_text(night_db),
     place=poker_store.place_text(night_db) if shows_place else '',
+    house=poker_house.at(night_db) if shows_place and night_db.status != 'closed' else None,
     starts_local=poker_store.to_local(night_db.starts_at),
     table_link=table_link(night_db) if shows_link else None,
     shows_rules=rule_changes.can_join(user_db) or poker_store.reads_rules(user_db, night_db),
@@ -1115,8 +1150,7 @@ def og_night(ref):
     poker_store.SPECIALS[night_db.special].format(year=night_db.year),
     'Μόνο με πρόσκληση',
     'Μην το πεις σε κανέναν.',
-    seasons.poker_christmas('poker_night', slam_store.today()),
-    brand(),
+    wears_lights(),
   )
   return jpg(card, 3600, private=True)
 
@@ -1245,8 +1279,10 @@ def poker_link(ref):
     return flask.redirect(night_url(night_db))
 
   def link(db):
-    if not poker.link_guest(db.players, db.actions, db.deal, guest_id, member_db.key.id()):
+    new_id = poker.link_guest(db.players, db.actions, db.deal, guest_id, member_db.key.id())
+    if not new_id:
       return 'no-link'
+    poker_gus.renamed(db, guest_id, new_id)
     return None
 
   _db, error = poker_store.change(night_db, link)
@@ -1463,6 +1499,9 @@ def tap(night_db, user_db, what, form, host, now):
       poker_store.reopen(db)
 
     return poker_store.change(night_db, reopen)[1]
+
+  if what in ('gus-deal', 'gus-shout', 'gus-move'):
+    return gus_hand.tap(night_db, user_db, what, form, now)
 
   if night_db.status == 'closed':
     return poker.CLOSED

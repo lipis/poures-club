@@ -45,8 +45,12 @@
     </header>
     <div class="invite-inside">
       <dl class="invite-facts">
-        <div><dt>{{_('Πότε')}}</dt><dd>{{day}}</dd></div>
-        <div><dt>{{_('Ώρα')}}</dt><dd class="invite-time">{{time}}</dd></div>
+        <div><dt>{{_('Πότε')}}</dt><dd>{{day}} <small class="invite-late">{{late[0]}}</small></dd></div>
+        <div><dt>{{_('Ώρα')}}</dt><dd class="invite-time">{{time}}
+          # if late[1]
+            <small class="invite-late"><span class="bi bi-moon-stars-fill" aria-hidden="true"></span> {{late[1]}}</small>
+          # endif
+        </dd></div>
         <div class="invite-place"><dt>{{_('Γιάφκα')}}</dt><dd>{{place or '…'}} <small>{{_('Ξέρεις πού είναι.') if place else place_text}}</small><img src="/p/img/christmas/house.svg" alt="" width="70" height="64"></dd></div>
         <div><dt>Buy-in</dt><dd>{{_('έως {max} €', max=max_now)}} <small>{{_('έως {max} € μετά από {n} ώρες', max=later_max, n=later_hours) if later_max}}</small></dd></div>
         <div><dt>Blinds</dt><dd>{{night_db.blinds.replace('/', ' / ')}} €</dd></div>

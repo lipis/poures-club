@@ -26,6 +26,7 @@ from .summit_vote import *
 from .world import *
 from .legend import *
 from .egg import *
+from .rally import *
 from .records import *
 from .lang import *
 from .photo import *
@@ -50,5 +51,8 @@ from .rule_change import *
 from .slam import *
 from .race import *
 from .poker import *
+from .card_back import *
+from .poker_house import *
+from .gus_story import *
 from .hidden_page import *
 from . import notify

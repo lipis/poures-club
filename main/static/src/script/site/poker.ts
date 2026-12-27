@@ -7,6 +7,7 @@
 // by itself. Without scripts the forms still post and come back.
 import {refresh} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
+import {initGus, showGus} from './gus';
 
 export const initPoker = (): void => {
   const root = document.querySelector<HTMLElement>('[data-poker]');
@@ -14,6 +15,8 @@ export const initPoker = (): void => {
   const live = root.querySelector<HTMLElement>('[data-poker-live]');
   if (!live) return;
   const EVERY = 3000;
+  const HURRY = 1200; // while a hand against Gus is on the table
+  const PRESS = 1500; // the longest that a finger is taken to be on its way to a tap
   const PATIENCE = 8000; // for one answer
   const TAP_PATIENCE = 15000;
   const AGAIN = 2000; // before a lost tap is sent again
@@ -218,6 +221,7 @@ export const initPoker = (): void => {
     shownAt = Date.now();
     tick();
     showFace();
+    showGus(live);
     catchUp();
   };
 
@@ -317,6 +321,22 @@ export const initPoker = (): void => {
     lost.hidden = !what;
   };
 
+  // Between a finger going down and coming up nothing is swapped in, or the button
+  // under it would be gone before its tap counts. When a menu opens instead, nothing
+  // says that it came up, so a long press is over by itself.
+  let pressedAt = -PRESS;
+  const pressed = (): boolean => performance.now() - pressedAt < PRESS;
+  live.addEventListener('pointerdown', () => {
+    pressedAt = performance.now();
+  });
+  for (const lifted of ['pointerup', 'pointercancel']) {
+    document.addEventListener(
+      lifted,
+      () => later(() => (pressedAt = -PRESS), 100), // its click comes right after
+      {signal: pageSignal()},
+    );
+  }
+
   let misses = 0; // questions in a row with no answer
   let taps = 0; // how many were ever sent
   const poll = async (): Promise<void> => {
@@ -332,7 +352,7 @@ export const initPoker = (): void => {
     const {status, html} = await ask(`${url}${join}step=${step}`);
     polling = false;
     // A tap went out in the meantime: its answer is the newer one.
-    if (taps !== before) return;
+    if (taps !== before || pressed()) return;
     if (!status || status >= 500) {
       misses += 1;
       if (misses > 1) showLost('view');
@@ -442,6 +462,9 @@ export const initPoker = (): void => {
   });
 
   every(poll, EVERY);
+  every(() => {
+    if (live.querySelector('[data-gus="thinking"]')) void poll();
+  }, HURRY);
   document.addEventListener(
     'visibilitychange',
     () => {
@@ -473,6 +496,7 @@ export const initPoker = (): void => {
     });
   }
 
+  initGus(live);
   if (root.hasAttribute('data-poker-big')) initBig(root);
 };
 
@@ -512,18 +536,25 @@ export const initPokerForm = (): void => {
   const showDay = (): void => {
     const picked = days.find((pick) => pick.checked);
     if (!day || !when) return;
-    // The box has Greek time in it, shown as it is.
-    day.textContent =
-      picked?.dataset.text ||
-      (when.value &&
-        new Date(when.value).toLocaleString(document.documentElement.lang, {
+    // The box has Greek time in it, shown as it is. The small hours say so, as
+    // the server does (poker_store.clock_text()).
+    const typed =
+      when.value &&
+      new Date(when.value)
+        .toLocaleString(document.documentElement.lang, {
           weekday: 'long',
           day: 'numeric',
           month: 'long',
           hour: '2-digit',
           minute: '2-digit',
           hour12: false,
-        }));
+        })
+        .replace(/0[0-5][:.]\d\d$/, (time) =>
+          (day.dataset.late || '{time}')
+            .replace('{time}', time)
+            .replaceAll(' ', '\u00a0'),
+        );
+    day.textContent = picked?.dataset.text || typed;
   };
   for (const pick of days) {
     pick.addEventListener('change', () => {

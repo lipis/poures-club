@@ -1,0 +1,34 @@
+## What holds in the place of the night, and what to bring (poker_house.py). On a
+## phone, and everywhere once the night is on, it is one line with the drawings, and
+## a tap deals the cards. Whoever lives there gets the way to the form.
+# import 'macro/poker_house.html' as cards
+# set mine = current_user.user_db and current_user.user_db.key == house.user.key
+# if house.rules or house.supplies
+  <section class="poker-panel night-house {{'is-open' if night_db.status == 'open'}}">
+    # if house.rules
+      <input type="checkbox" id="night-house">
+      <label for="night-house">
+        <span class="bi bi-house-door" aria-hidden="true"></span> <b>{{_('Κανόνες του σπιτιού')}}</b>
+        <span class="night-house-signs">
+          # for rule in house.rules
+            <img src="/p/img/house/{{rule.key}}.svg" alt="">
+          # endfor
+        </span>
+        <span class="bi bi-chevron-down" aria-hidden="true"></span>
+      </label>
+    # endif
+    # if house.supplies
+      <div class="house-supplies">{{cards.supplies(house)}}</div>
+    # endif
+    # if house.rules
+      <div class="house-felt">
+        {{cards.hand(house)}}
+      </div>
+    # endif
+    # if mine
+      <a class="btn btn-default btn-sm" href="{{url_for('poker_house_rules', next=request.path)}}"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Οι κανόνες του σπιτιού μου')}}</a>
+    # endif
+  </section>
+# elif mine
+  <p class="night-house-new"><a class="btn btn-default" href="{{url_for('poker_house_rules', next=request.path)}}"><span class="bi bi-house-door" aria-hidden="true"></span> {{_('Βάλε τους κανόνες του σπιτιού σου')}}</a></p>
+# endif

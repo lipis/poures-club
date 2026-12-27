@@ -21,17 +21,21 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | | Who they are | What they can do |
 | --- | --- | --- |
 | Visitor | not signed in | look at everything that is public |
-| Prospect | just signed up | join clubs, play poker, look around |
+| Prospect | just signed up | ask to join the clubs, play poker, look around |
 | Member | in the crew: an admin says so, or they are in Tennis | the same, and what is only for the crew, like Panta Rhei |
 | Player | a member of the Tennis club | log matches, bet, enter Slams |
-| Captain | one per club | run that club: its members, its events, a message to everybody |
+| Captain | one per club | run that club: who gets in, its members, its events, a message to everybody |
 | Founder | was there at the start | whatever a captain can, in every club |
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
 
-Sign-in is with Google only. Joining a club is one tap on its page, except for two:
+Sign-in is with Google only. Nobody gets into a club by themselves: one tap on its
+page asks, and its captain hears it on the phone and says yes or no. Whoever asked
+hears the answer on theirs. After a no they can ask again in a week. A founder or an
+admin can answer in the captain's place, but never for themselves. Three things to know:
 
-- **Tennis** is the ranking. Its captain, a founder or an admin puts you on it.
-  Whoever leaves keeps their history, and their page says "Retired".
+- **Marathon and Cycling** open at once to whoever puts in their Garmin.
+- **Tennis** is the ranking, and a yes puts you on it. Whoever leaves keeps their
+  history, and their page says "Retired".
 - **Agents** calls you. A member invites you, you say yes or no, and after a yes
   the captain has the last word. A no changes nothing.
 
@@ -134,6 +138,16 @@ member can host.
 - The site keeps the pot, the clock, the blinds, who is out and who gets paid.
   A night closes only when the money adds up. One that everybody forgot closes
   by itself a day after the last tap.
+- Once it's closed, whoever lives there plays **one hand against Gus Hansen**, or the
+  host when it was nobody's place: a real hand of the 2007 Aussie Millions, in the seat
+  of whoever was up against him, with their cards and chips. One move, and Gus plays
+  what he played then. The rest of the table watches it live and shouts what to do.
+  It's all chips and no money, and there is a story to share.
+- They play it with **a deck of their own**. Nobody picks its back: the site draws it from
+  what they have done in the club, with the signs of their clubs, a star for every title
+  and every year they ended in the top three, a pearl for every ten tennis matches, a
+  crown if they run a club and a potato if they are a founder. No two are the same, and
+  Gus holds two of its cards face down.
 - Only tournaments count for the poker Elo. The money never does.
 - Everyone can see who played and who won. Amounts are for the poker club.
 - Whoever plays online too says where, PokerStars or GGPoker, never both, and their
@@ -141,6 +155,12 @@ member can host.
   amounts.
 - The club's house rules are for its members, who can suggest a change and
   vote on it.
+- Every member's own place has rules too: smoking, shoes, pets and so on, five
+  at most, because it's poker. Whoever lives there taps them in once and they
+  show on every night there, with whether to bring chips and a deck.
+- The five rules sit on five cards. All the places share one deck, so no two
+  have the same card, and a table ranks them by their hand. The first hand is a
+  poor one and nobody picks it: a card changes only when they beat Gus Hansen.
 
 The site only counts. The money is on the table, in real life.
 

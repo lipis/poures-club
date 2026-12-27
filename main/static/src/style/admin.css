@@ -235,6 +235,10 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .admin-door {
+    color: var(--oc-red-8);
+    font-weight: 700;
+  }
 }
 
 /* Manage links -------------------------------------------------------------- */
@@ -531,6 +535,25 @@
     width: 36px;
     height: 36px;
     border-radius: 8px;
+  }
+}
+.egg-stops {
+  display: grid;
+  grid-column: 2 / -1;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  > span {
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--oc-gray-1);
+    color: var(--ui-muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    &.is-found {
+      background: var(--oc-lime-2);
+      color: var(--oc-lime-9);
+    }
   }
 }
 .egg-bar {

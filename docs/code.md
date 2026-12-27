@@ -105,13 +105,16 @@ anything that needs a manual step in the Google Cloud console.
   `og_image.py` and `og_cards.py`, 1200x630 and under 600 KB, or WhatsApp shows
   nothing.
 - **Poker taps can arrive twice.** Every button carries `poker.mark()`; keep it.
-- **A changed poker house rule** adds one to `rule_changes.EDITION`.
+- **A changed rule on the poker rules page** adds one to `rule_changes.EDITION`.
+  The rules of a member's own place are another thing: `house_rules.py`.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
-- **Some clubs have a door** (`clubs.BY_INVITATION`). Members get in through
-  `invites.py` alone, so anything else that puts them in a club checks that first.
-- **A new club** needs its line in `clubs.py`; one with a page also needs its
-  icon in `club_home.py`, a stop in `tour.py`, a world in `worlds.py` and a scene
-  in `og_scenes.py`. The tests tell you what is missing.
+- **Every club has a door.** Nobody gets in by themselves, only through `invites.py`.
+  Where somebody who runs a club puts a member in directly, `invites.forget()` goes
+  with it.
+- **A new club** needs its line in `clubs.py` and its sign for the back of the cards
+  in `card_shapes.py`; one with a page also needs its icon in `club_home.py`, a stop in
+  `tour.py`, a world in `worlds.py` and a scene in `og_scenes.py`. The tests tell you
+  what is missing.
 - **Private pages**: read the comment on top of the file before you touch one. Never
   write in the repository whose it is or where it is.
 - **What's new** is for things members will enjoy, not for admin work.

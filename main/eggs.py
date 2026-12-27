@@ -42,6 +42,7 @@ EGGS = {
   'bagel': Egg('The bagel', 'Δίπλα στο μηδέν, σε ένα 3-0.', '/'),
   'sub3': Egg('The sub-3', 'Το πρόσωπο δίπλα στον μαραθώνιο κάτω από τρεις ώρες.', '/42195/'),
   'bet': Egg('A flag on a bet', 'Μια σημαία πάνω σε ένα στοίχημα.', '/bets/'),
+  'seat': Egg('The seat', 'Κάτω από το πρόσωπο απέναντι στον Gus.', '/clubs/poker/'),
   'rabbit': Egg('The white rabbit', 'Τετάρτη βράδυ, μετά τις 22:00.', '/clubs/agents/'),
 }
 
@@ -119,20 +120,30 @@ RUNS = 'runs'  # /42195/, which the sub-3 opens too
 
 
 @ndb.transactional()
-def found_page(user_key, page, day):
+def note(user_key, find, day):
+  """Notes the day of a find of another kind, one that starts with its own prefix."""
   user_db = user_key.get()
-  if user_db and PAGE + page not in (user_db.eggs or {}):
-    user_db.eggs = {**(user_db.eggs or {}), PAGE + page: day.isoformat()}
+  if user_db and find not in (user_db.eggs or {}):
+    user_db.eggs = {**(user_db.eggs or {}), find: day.isoformat()}
     user_db.put()
+
+
+def days_of(user_db, kind):
+  """{what: the day} of what they found of that kind."""
+  return {
+    egg.removeprefix(kind): date.fromisoformat(day)
+    for egg, day in (user_db.eggs or {}).items()
+    if egg.startswith(kind)
+  }
+
+
+def found_page(user_key, page, day):
+  note(user_key, PAGE + page, day)
 
 
 def pages_of(user_db):
   """{page: the day} of the personal pages they found."""
-  days = {
-    egg.removeprefix(PAGE): date.fromisoformat(day)
-    for egg, day in (user_db.eggs or {}).items()
-    if egg.startswith(PAGE)
-  }
+  days = days_of(user_db, PAGE)
   if RUNS not in days and 'sub3' in (user_db.eggs or {}):
     days[RUNS] = date.fromisoformat(user_db.eggs['sub3'])
   return days
@@ -183,6 +194,12 @@ GUIDE = (
         'bet',
         'Tap the flag on a photo, on any of the bets (/bets/).',
         'The page of the player from there opens. All the bets count as one egg.',
+        (),
+      ),
+      (
+        'seat',
+        'After a poker night and the hand against Gus Hansen, tap the face that played it.',
+        'It turns over: who really sat there in 2007. Not in the demo.',
         (),
       ),
     ),

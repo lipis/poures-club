@@ -8,7 +8,9 @@ import {every} from '../common/page';
 const LOOK_MS = 12 * 1000;
 
 export const initAgents = (): void => {
-  const door = document.querySelector<HTMLElement>('[data-waits]');
+  const door = document.querySelector<HTMLElement>(
+    '.agents-invite[data-waits]',
+  );
   if (!door) return;
   every(async () => {
     if (document.hidden) return;

@@ -1,5 +1,6 @@
 # extends 'base.html'
 # import 'macro/slam.html' as sl with context
+# from 'macro/rally.html' import rally_mark with context
 
 # macro board_row(player_db, sets, result, elo, diff)
   <a class="mp-row {{result}}"{{player_href(player_db)}}>
@@ -40,7 +41,7 @@
         {{sl.label(match_db)}}
       </div>
       <div class="mp-head">
-        <span>{{_('Παίχτες')}}</span>
+        <span>{{_('Παίχτες')}}{{rally_mark(rally.on_match(match_db)) if rally}}</span>
         <span>{{_('Σετ')}}</span>
       </div>
       {{board_row(player1_db, match_db.player1_sets, match_db.player1_result, match_db.elo1, match_db.elo1_diff)}}

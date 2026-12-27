@@ -37,6 +37,7 @@ SIZE = WIDTH, HEIGHT
 BLACK = (0, 0, 0)  # oc-black
 YELLOW_1 = (255, 243, 191)  # oc-yellow-1
 YELLOW_2 = (255, 236, 153)  # oc-yellow-2
+YELLOW_9 = (230, 119, 0)  # oc-yellow-9
 LIME_3 = (192, 235, 117)  # oc-lime-3
 TEAL_8 = (9, 146, 104)  # oc-teal-8
 CYAN_9 = (11, 114, 133)  # oc-cyan-9
@@ -368,17 +369,42 @@ def summit_card(name, when, line, photo, year, people, brand):
 
 
 ###############################################################################
-# A night of poker that few know about
+# An invitation: its envelope, sealed and open
 ###############################################################################
-def night_card(name, kicker, line, lights, brand):
-  """The scene of the club, with a string of lights in the holidays."""
-  img, palette = og_image._look('poker')
-  _words(img, name, kicker, line, palette, brand, size=80, width=520)
+LEANS = 3  # degrees, around the middle of the envelope
+MIDDLE = WIDTH // 2, 366
+INK = mix(GRAY_9, YELLOW_9, 0.3)
+
+
+def _envelope(name, rows, lights):
+  """One of its two drawings with words on it that lean the way it does, drawn twice as
+  big for smooth edges: [(text, font, colour, how low)]. lights: the string of the
+  holidays over it."""
+  img = _open(name)
   if lights:
-    string = Image.new('RGBA', (WIDTH * 2, HEIGHT // 2), (*GRAY_9, 0))
-    og_image.garland(ImageDraw.Draw(string), WIDTH * 2)
-    img.alpha_composite(string.resize((WIDTH, HEIGHT // 4), Image.LANCZOS))
+    img.alpha_composite(_open('lights.png'))
+  words = Image.new('RGBA', (WIDTH * 2, HEIGHT * 2), (*GRAY_9, 0))
+  draw = ImageDraw.Draw(words)
+  for text, font, colour, y in rows:
+    draw.text((WIDTH, y * 2), text, colour, font, 'mm')
+  words = words.rotate(LEANS, Image.BICUBIC, center=(MIDDLE[0] * 2, MIDDLE[1] * 2))
+  img.alpha_composite(words.resize(SIZE, Image.LANCZOS))
   return og_image.jpeg(img)
+
+
+def sealed_card(title, line, lights):
+  """All that a chat shows of a link that tells nothing."""
+  title = title, og_image._font('hand', 128), GRAY_9, 482
+  return _envelope('envelope.jpg', [title, (line, og_image._font('hand', 80), INK, 546)], lights)
+
+
+def night_card(name, kicker, line, lights):
+  """The page behind it: the card of the night comes out of the envelope."""
+  rows, font = _lines(ImageDraw.Draw(Image.new('L', (1, 1))), name, 108, 1080)
+  words = [(og_image._caps(kicker), og_image._font('bold', 48), INK, 184)]
+  words += [(row, font, GRAY_9, 269 + 31 * (2 * n + 1 - len(rows))) for n, row in enumerate(rows)]
+  words.append((line, og_image._font('hand', 88), INK, 574))
+  return _envelope('envelope-open.jpg', words, lights)
 
 
 ###############################################################################

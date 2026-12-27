@@ -92,7 +92,7 @@
     display: flex;
     justify-content: space-between;
     padding: 0 4px 6px;
-    span:last-child {
+    > span:last-child {
       width: 64px;
       text-align: center;
     }

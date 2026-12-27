@@ -1,0 +1,103 @@
+# extends 'base.html'
+# import 'macro/gus_table.html' as table with context
+# import 'macro/story.html' as stories with context
+
+## The hand against Gus Hansen, played again (control/gus_story.py has the words): the
+## slides of the tour (site/tour.ts, style/tour.css) in the room of gus.css.
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# macro two(gus)
+  <div class="gus-two">
+    {{table.face(gus.player)}}
+    {{table.gus_face()}}
+  </div>
+# endmacro
+
+# macro picture(what)
+  # if what == 'cover'
+    {{two(gus)}}
+    {{table.facts(gus)}}
+    {{table.credit(gus)}}
+
+  # elif what == 'ask'
+    {{table.felt(asked, false)}}
+    <div class="gus-options">
+      # for key, move in (('stay', gus.stay), ('go', gus.go))
+        <div class="gus-option is-{{key}}"><div class="gus-press is-still"><b>{{move.what}}</b> <span>{{move.chips}}</span></div></div>
+      # endfor
+    </div>
+
+  # elif what == 'shouts'
+    <div class="gus-sides">
+      {{table.voices(gus)}}
+    </div>
+
+  # elif what == 'move'
+    ## The hidden attribute goes, and it happens again.
+    <div class="gus-again is-on" style="--over: {{gus.over}}s">
+      {{table.felt(gus, true)}}
+    </div>
+
+  # elif what == 'then'
+    {{table.same(gus)}}
+    # if gus.crowd
+      <p class="gus-said">{{gus.crowd}}</p>
+    # endif
+
+  # elif what == 'end'
+    {{two(gus)}}
+    # if gus.won
+      {{table.book(gus)}}
+    # endif
+  # endif
+# endmacro
+
+# block content
+  <main class="tour gus-story {{'is-won' if gus.won}}" data-tour data-signed-in="0" data-gus-story>
+    <header class="tour-top">
+      <div class="tour-bars" aria-hidden="true">
+        # for _what, _title, _text in slides
+          <span></span>
+        # endfor
+      </div>
+      <div class="tour-tools">
+        <span class="tour-count" data-tour-count aria-live="polite">1 / {{slides|length}}</span>
+        <button type="button" class="tour-tool tour-pause" data-tour-pause data-pause-label="{{_('Παύση')}}" data-play-label="{{_('Συνέχεια')}}" aria-label="{{_('Παύση')}}"><span class="bi bi-pause-fill" data-pause></span><span class="bi bi-play-fill" data-play hidden></span></button>
+        <a class="tour-tool tour-close" href="{{url_for('poker_night', ref=night_db.ref)}}" data-tour-close aria-label="{{_('Κλείσιμο')}}" title="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg"></span></a>
+      </div>
+    </header>
+
+    # for what, title, text in slides
+      <section class="tour-slide is-{{what}}" data-tour-slide="{{what}}" {{('data-tour-stay="%d"' % (gus.over + 4))|safe if what == 'move'}} {{'hidden' if not loop.first}}>
+        <div class="tour-inner">
+          <div class="tour-text">
+            # if loop.first
+              <span class="tour-kicker">{{gus.event}} · {{_('Χέρι {n} από {all}', n=gus.number, all=gus.numbers)}}</span>
+            # endif
+            <h1 tabindex="-1">{{title}}</h1>
+            # if text
+              <p>{{text}}</p>
+            # endif
+            # if loop.last
+              <div class="tour-actions">
+                <button type="button" class="tour-open" data-send-link="{{page}}" data-title="{{share_title}}"><span class="bi bi-share" aria-hidden="true"></span> {{_('Κοινοποίηση')}}</button>
+                <button type="button" class="tour-open" data-ask="gus-story" data-picture-open aria-haspopup="dialog"><span class="bi bi-instagram" aria-hidden="true"></span> Story</button>
+                <button type="button" class="tour-open tour-again" data-tour-again><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Ξανά από την αρχή')}}</button>
+              </div>
+            # endif
+          </div>
+          <div class="tour-art">{{picture(what)}}</div>
+        </div>
+      </section>
+    # endfor
+
+    <nav class="tour-nav" aria-label="{{share_title}}">
+      <button type="button" class="tour-prev" data-tour-prev aria-label="{{_('Προηγούμενο')}}" disabled><span class="bi bi-chevron-left"></span></button>
+      <button type="button" class="tour-next" data-tour-next><span data-next>{{_('Επόμενο')}}</span><span data-finish hidden>{{_('Τέλος')}}</span> <span class="bi bi-chevron-right"></span></button>
+    </nav>
+  </main>
+  {{stories.story_box('gus-story', story, share_title, page)}}
+# endblock

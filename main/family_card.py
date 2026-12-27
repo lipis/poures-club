@@ -12,7 +12,7 @@ import math
 import os
 import re
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 import og_image
 
@@ -33,7 +33,7 @@ STAMP = (32, 201, 151)  # oc-teal-5
 
 
 def _hand(size):
-  return ImageFont.truetype(os.path.join(og_image.ASSETS, 'Mansalva-Regular.ttf'), size)
+  return og_image._font('hand', size)
 
 
 def _rounded(size, box, radius):
