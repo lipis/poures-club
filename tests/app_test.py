@@ -4304,7 +4304,7 @@ class AppTest(unittest.TestCase):
     neo = self.member_of('neo', 'agents')
     on = lambda day: mock.patch.object(slam_store, 'today', return_value=day)
     home = lambda url='/': self.client.get(url).get_data(as_text=True)
-    with on(bet.HOMEPAGE_DAY):
+    with on(bet.STARTED + timedelta(300)):
       self.assertIn('bet-home', home())  # a visitor
       self.login(self.alice)
       self.assertIn('bet-home', home())
@@ -4315,8 +4315,22 @@ class AppTest(unittest.TestCase):
       self.assertIn('href="/the-bet/"', self.client.get('/admin/hidden/').get_data(as_text=True))
       for url in pages:
         self.assertNotIn('the-bet', self.client.get(url).get_data(as_text=True), url)
-    with on(bet.HOMEPAGE_DAY + timedelta(1)):
+
+    # Over, it stays there until a day after the picture of its dinner.
+    with mock.patch.object(bet, 'SIDES', sides):
+      for user_db in (None, self.alice, second):
+        self.login(user_db) if user_db else self.client.get('/signout/')
+        page = home()
+        self.assertIn('Χρωστάει δείπνο: %s' % first.nickname, page)
+        self.assertEqual(page.count('href="/the-bet/"'), 1)  # not under their own bets too
+      GooglePhotos(self).pick('dinner/first', {'a': self.jpeg()})
+      self.client.get('/signout/')
+      self.assertIn('src="/bets/dinner/first/', home())
+      dinner_db = self.model.BetDinner.get_by_id('first')
+      dinner_db.created -= timedelta(hours=25)
+      dinner_db.put()
       self.assertNotIn('the-bet', home())
+      self.assertIn('src="/bets/dinner/first/', self.client.get('/bets/').get_data(as_text=True))
 
   def test_road_opens_for_everybody(self):
     import my_runs
@@ -10615,11 +10629,10 @@ class AppTest(unittest.TestCase):
       if user_db:
         self.assertEqual(google.ask(where).status_code, 302 if may else 404)
 
-    # The two have it on their homepage too, for a month.
+    # The two have it on their homepage too, for as long as it takes.
     self.login(self.bob)
-    self.assertIn(debt, self.page('/'))
     with mock.patch('slam_store.today', return_value=date.today() + timedelta(31)):
-      self.assertNotIn(debt, self.page('/'))
+      self.assertIn(debt, self.page('/'))
       self.assertIn('εδώ και 31 μέρες', self.page(url))
 
     google.pick(where, {'a': self.jpeg()})
@@ -10630,6 +10643,11 @@ class AppTest(unittest.TestCase):
     self.heard.clear()
     self.assertEqual(self.dinners(), (1, 2))
     self.assertNotIn(debt, self.page('/'))
+    self.assertIn('href="%s"' % url, self.page('/'))  # for a day more
+    dinner_db = self.model.BetDinner.query().get()
+    dinner_db.created -= timedelta(hours=25)
+    dinner_db.put()
+    self.assertNotIn('href="%s"' % url, self.page('/'))
     self.client.get('/signout/')
     before = picture(url)
     self.assertTrue(before.endswith('-full.jpg'))
@@ -10654,13 +10672,216 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.dinners(), (1, 2))
     self.login(self.bob)
     self.assertEqual(self.client.post(delete).location, url)
-    self.assertEqual(self.dinners(), (0, 0))
+    self.assertEqual(self.dinners(), (1, 0))  # its guests may still be coming
     self.assertIn(debt, self.page(url))
     # And it goes with its bet.
     google.pick(where, {'c': self.jpeg()})
     self.assertEqual(self.dinners(), (1, 2))
     self.answer(self.admin, bet_db, 'delete')
     self.assertEqual(self.dinners(), (0, 0))
+
+  def dinner_owed(self, place='tsuru'):
+    """Bob lost to Alice: (the page of their bet, the start of what its forms go to)."""
+    bet_db = self.bet_on(self.alice, self.bob)
+    bet_db.place = place
+    bet_db.put()
+    self.submit(self.alice, self.alice, self.bob, 3, 1)
+    self.run_tasks()
+    self.heard.clear()
+    return '/bets/%d/' % bet_db.key.id(), '/bets/dinner/%d/' % bet_db.key.id()
+
+  def set_dinner(self, user_db, form, hours=3):
+    """In so many hours. When it is, as the page of a member says it."""
+    import slam_store
+
+    at = slam_store.to_local(datetime.utcnow() + timedelta(hours=hours))
+    self.login(user_db)
+    self.client.post(form + 'time/', data={'at': at.strftime('%Y-%m-%dT%H:%M')})
+    return 'στις %s' % at.strftime('%H:%M')
+
+  def test_the_dinner_is_open_to_every_member(self):
+    url, form = self.dinner_owed()
+    neo = self.member_of('neo', 'poker')
+    stranger = self.member_of('stranger')  # signed in, and in no club
+    self.make_user('dave')  # has no device on
+    self.subscribe(self.carol, neo, stranger)
+    wants, coming = 'θέλει να έρθει', 'έρχεται'
+
+    # Without a time there is nothing to come to, and only the two say when.
+    for user_db in (self.carol, self.admin):
+      self.set_dinner(user_db, form)
+      self.assertNotIn('id="dinner"', self.page(url))
+      self.client.post(form + 'come/')
+    self.assertEqual(self.model.BetDinner.query().count(), 0)
+    self.assertIn('Πότε;', self.bet_page_at(self.bob, url))
+
+    # The loser sets it: the other one hears when, and every other member that they may come.
+    when = self.set_dinner(self.bob, form)
+    self.run_tasks()
+    heard = {heard.to: heard for heard in self.heard}
+    self.assertEqual(set(heard), {'alice', 'carol', 'neo'})
+    self.assertEqual({one.url for one in self.heard}, {url})
+    self.assertIn(when, heard['alice'].body)
+    self.assertNotIn('Έλα κι εσύ', heard['alice'].body)
+    self.assertIn('Έλα κι εσύ', heard['neo'].body)
+
+    # The time is only for members; anybody else is asked to sign in, or sees nothing.
+    self.client.get('/signout/')
+    page = self.page(url)
+    self.assertNotIn(when, page)
+    self.assertIn('Μπες για να έρθεις', page)
+    self.login(stranger)
+    self.client.post(form + 'come/')
+    self.assertNotIn('id="dinner"', self.page(url))
+    self.in_team(self.carol)  # and is signed in now
+    self.run_tasks()
+    self.assertNotIn('id="dinner"', self.page(url))
+
+    # They ask, whatever they play, and it waits for the two.
+    self.heard.clear()
+    for user_db in (self.carol, neo):
+      page = self.bet_page_at(user_db, url)
+      self.assertIn(when, page)
+      self.assertIn('Θέλω να έρθω', page)
+      for _tap in range(2):
+        self.client.post(form + 'come/')
+      self.assertIn('Το ζήτησες.', self.page(url))
+      self.client.post(form + 'guests/', data={'yes': user_db.key.id()})  # not theirs to say
+      self.assertIn('Το ζήτησες.', self.page(url) if user_db is not neo else 'Το ζήτησες.')
+    self.run_tasks()
+    self.assertEqual(sorted(heard.to for heard in self.heard), ['alice', 'alice', 'bob', 'bob'])
+    page = self.bet_page_at(self.alice, url)
+    self.assertEqual(page.count(wants), 2)
+    self.assertIn('Τραπέζι για δύο', page)
+    home = self.page('/')
+    self.assertLess(home.index('Περιμένουν εσένα'), home.index(url))
+    self.assertIn('%s θέλει να έρθει στο δείπνο' % self.carol.name, home)
+
+    # Either of the two answers: the winner says yes to one, the loser no to the other.
+    self.heard.clear()
+    self.client.post(form + 'guests/', data={'yes': self.carol.key.id()})
+    self.login(self.bob)
+    self.client.post(form + 'guests/', data={'no': neo.key.id()})
+    self.run_tasks()
+    self.assertEqual([heard.to for heard in self.heard], ['carol', 'neo'])
+    page = self.page(url)
+    self.assertIn('Τραπέζι για 3', page)
+    for text in ('<dd>98 €</dd>', '<dd>48 €</dd>', '<dd>0 €</dd>', '<dd>146 €</dd>'):
+      self.assertIn(text, page)
+    self.assertNotIn('Περιμένουν εσένα', self.page('/'))
+    page = self.bet_page_at(neo, url)
+    self.assertIn('Δεν χωράει άλλος αυτή τη φορά.', page)
+    self.assertNotIn('Θέλω να έρθω', page)
+    self.client.post(form + 'come/', data={'off': 1})  # and can't ask again
+    self.client.post(form + 'come/')
+    self.assertIn('Δεν χωράει άλλος αυτή τη φορά.', self.page(url))
+    self.assertEqual(self.page(url).count(coming), 1)  # who comes, and nobody else
+
+    # One more from outside the site, and they can be taken off.
+    self.login(self.alice)
+    for _tap in range(2):
+      self.client.post(form + 'guests/', data={'other': 'x1'})
+    self.assertIn('Τραπέζι για 4', self.page(url))
+    self.client.post(form + 'guests/', data={'off': 'x1'})
+    self.assertIn('Τραπέζι για 3', self.page(url))
+
+    # When it moves, only the ones at the table hear.
+    self.heard.clear()
+    self.set_dinner(self.alice, form, hours=4)
+    self.run_tasks()
+    self.assertEqual(sorted(heard.to for heard in self.heard), ['bob', 'carol'])
+
+    # Carol can't after all.
+    self.heard.clear()
+    self.login(self.carol)
+    self.client.post(form + 'come/', data={'off': 1})
+    self.run_tasks()
+    self.assertEqual(sorted(heard.to for heard in self.heard), ['alice', 'bob'])
+    self.assertIn('Θέλω να έρθω', self.page(url))
+
+    # Once it has started nobody else asks.
+    self.set_dinner(self.bob, form, hours=-1)
+    self.heard.clear()
+    self.run_tasks()
+    self.assertEqual(self.heard, [])
+    self.assertNotIn('Θέλω να έρθω', self.bet_page_at(self.carol, url))
+    self.client.post(form + 'come/')
+    self.assertEqual(self.bet_page_at(self.bob, url).count(wants), 0)
+
+  def bet_page_at(self, user_db, url):
+    self.login(user_db)
+    return self.page(url)
+
+  def test_the_table_fills_and_members_who_leave_give_their_place(self):
+    import bets
+
+    url, form = self.dinner_owed()
+    self.set_dinner(self.bob, form)
+    self.login(self.carol)
+    self.client.post(form + 'come/')
+    self.login(self.bob)
+    for n in range(1, bets.MOST_GUESTS + 2):
+      self.client.post(form + 'guests/', data={'other': 'x%d' % n})
+    self.client.post(form + 'guests/', data={'yes': self.carol.key.id()})
+    full = 'Τραπέζι για %d' % (2 + bets.MOST_GUESTS)
+    self.assertIn(full, self.page(url))
+    self.assertNotIn('Θέλω να έρθω', self.bet_page_at(self.member_of('neo', 'poker'), url))
+    self.login(self.bob)
+    # Whoever isn't on the site has no yes or no, only a place.
+    self.assertEqual(self.client.post(form + 'guests/', data={'no': 'x2'}).status_code, 302)
+    self.assertIn(full, self.page(url))
+    self.client.post(form + 'guests/', data={'off': 'x3'})
+    self.client.post(form + 'guests/', data={'yes': self.carol.key.id()})
+    self.assertIn(full, self.page(url))
+
+    # The picture may come and go, the guests stay.
+    google, where = GooglePhotos(self), form.split('/bets/')[1].rstrip('/')
+    google.pick(where, {'a': self.jpeg()})
+    self.assertNotIn('id="dinner"', self.page(url))
+    self.assertIn(full, self.page(url))
+    self.client.post(form + 'delete/')
+    self.assertIn(full, self.page(url))
+
+    self.login(self.admin)
+    self.client.delete('/api/v1/admin/user/?user_keys=%s' % self.carol.key.urlsafe().decode())
+    [dinner_db] = self.model.BetDinner.query().fetch()
+    self.assertNotIn(str(self.carol.key.id()), dinner_db.guests)
+
+  def test_the_waiter_gets_only_the_order(self):
+    import bet_places
+
+    url, form = self.dinner_owed('marea')
+    self.set_dinner(self.bob, form)
+    order = '/order/marea/2/'
+    for user_db in (self.alice, self.bob):
+      page = self.bet_page_at(user_db, url)
+      self.assertIn('href="%s"' % order, page)
+      self.assertIn('<svg', page[page.index('bet-order-code') :])
+      self.assertIn('href="tel:+302310257696"', page)
+    self.client.post(form + 'guests/', data={'other': 'x1'})
+    self.assertIn('href="/order/marea/3/"', self.page(url))
+    for user_db in (self.carol, self.admin):
+      page = self.bet_page_at(user_db, url)
+      self.assertNotIn('/order/', page)
+      self.assertNotIn('tel:', page)
+
+    # Anybody opens it, in Greek whatever language they read, with no money and no names.
+    self.client.get('/signout/')
+    for lang in ('el', 'en'):
+      self.client.get('/lang/%s/' % lang)
+      response = self.client.get('/order/marea/3/')
+      page = response.get_data(as_text=True)
+      self.assertIn('noindex', page)
+      self.assertIn('Παραγγελία', page)
+      self.assertIn('για 3 άτομα', page)
+      for many, what, _price in bet_places.table(bet_places.PLACES['marea'], 1):
+        self.assertIn('<b>%d</b> <span>%s</span>' % (many, what), page)
+      body = page[page.index('<body') :]
+      for text in ('€', 'href', 'Alice', 'Bob', 'Bet', 'οίχημα'):
+        self.assertNotIn(text, body)
+    for path in ('/order/nowhere/2/', '/order/marea/1/', '/order/marea/11/'):
+      self.assertEqual(self.client.get(path).status_code, 404, path)
+    self.assertNotIn('/order/', self.page('/sitemap.xml'))
 
   def test_the_first_bet_has_a_dinner_too(self):
     import bet
