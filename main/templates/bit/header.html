@@ -208,8 +208,9 @@
       <span class="tabbar-label">{{_(label)}}</span>
     </a>
   # endfor
-  ## Admins: send this page to somebody (site/share-page.ts).
-  # if current_user.admin
+  ## Admins: send this page to somebody (site/share-page.ts). A closed personal page
+  ## leads them nowhere: its own Share opens it first (macro/secret.html).
+  # if current_user.admin and not secret_closed()
     <button type="button" data-share-page aria-label="Share, or hold for the QR code">
       <span class="tabbar-icon"><span class="bi bi-share"></span></span>
       <span class="tabbar-label">Share</span>

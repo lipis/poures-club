@@ -1,4 +1,4 @@
-// The hidden /3/ (rafters.py): the marathons race each other on the same road, and
+// The hidden page of rafters.py: the marathons race each other on the same road, and
 // the timeline of every run plays from the first to the last.
 import {all} from '../common/dom';
 import {later} from '../common/page';

@@ -1,19 +1,16 @@
+## The photo of a member: from Google Photos, or on a phone taken there and then.
+# import 'macro/google_photos.html' as google with context
 # set photo_db_form = photo_form()
 # set photo_user_arg = {} if user_db.key.id() == current_user.id else {'user_id': user_db.key.id()}
 <div class="photo-actions">
-  <form method="POST" action="{{url_for('photo_upload', **photo_user_arg)}}" enctype="multipart/form-data" data-photo-upload="{{photo_box}}" hx-boost="false">
+  ## Opens the camera straight away (front camera first).
+  <form class="photo-camera" method="POST" action="{{url_for('photo_upload', **photo_user_arg)}}" enctype="multipart/form-data" data-photo-upload="{{photo_box}}" hx-boost="false">
     {{photo_db_form.csrf_token}}
     <input type="hidden" name="next" value="{{request.path}}">
-    {# Phones only: opens the camera straight away (front camera first). #}
-    <label class="btn btn-default btn-sm photo-pick photo-camera">
+    <label class="btn btn-default btn-sm photo-pick">
       <span class="bi bi-camera-fill"></span>
       <span>{{_('Κάμερα')}}</span>
       <input type="file" accept="image/*" capture="user" class="sr-only">
-    </label>
-    <label class="btn btn-default btn-sm photo-pick">
-      <span class="bi bi-image"></span>
-      <span data-photo-label>{{_('Άλλαξε φωτογραφία') if user_db.photo else _('Ανέβασε φωτογραφία')}}</span>
-      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only">
     </label>
     <template data-photo-crop>
       <div class="photo-crop" role="dialog" aria-modal="true" aria-labelledby="photo-crop-title">
@@ -34,6 +31,7 @@
       </div>
     </template>
   </form>
+  {{google.button('photo/%d' % user_db.key.id(), 'Google Photos', look='btn-default', more='btn-sm photo-pick')}}
   # if user_db.photo
     <form method="POST" action="{{url_for('photo_remove', **photo_user_arg)}}">
       {{photo_db_form.csrf_token}}

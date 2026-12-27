@@ -8,12 +8,12 @@
   <h2 class="admin-section">Who is hunting</h2>
   # if hunters
     <ol class="egg-hunters">
-      # for member, count in hunters
+      # for member, count, count_pages in hunters
         <li>
           <a href="{{url_for('user_update', user_id=member.key.id())}}">
             <img src="{{member.avatar_url_size(72)}}" alt="" loading="lazy">
             <b>{{member.name}}</b>
-            <span>{{count}} of {{eggs.EGGS|length}}</span>
+            <span>{{count}} of {{eggs.EGGS|length}}{{', %d of %d pages' % (count_pages, pages|length) if count_pages}}</span>
             <span class="egg-bar" aria-hidden="true"><span style="width: {{(100 * count / eggs.EGGS|length)|round|int}}%"></span></span>
           </a>
         </li>
@@ -21,6 +21,30 @@
     </ol>
   # else
     <p class="text-muted">Nobody has found one yet.</p>
+  # endif
+
+  # if pages
+    <h2 class="admin-section">Personal pages <small>Tap the photo on the profile of a member three times, quickly. It works once they have shared their page, and has its own count.</small></h2>
+    <div class="egg-cards">
+      # for page, member, endpoint, is_open in pages
+        # set finds = found_pages[page]
+        <section class="egg-card{{' is-found' if finds}}">
+          <h3>{{member.nickname or member.name}}</h3>
+          <p class="text-muted">{{'Open: the photo leads to it.' if is_open else 'Closed: nothing happens, and only you and %s know.' % (member.nickname or member.name)}}</p>
+          <a href="{{url_for('player_profile', username=member.username)}}"><span class="bi bi-arrow-right"></span> Open their profile</a>
+          <div class="egg-card-finds">
+            # if finds
+              # for finder, day in finds[:8]
+                <img src="{{finder.avatar_url_size(56)}}" alt="{{finder.name}}" title="{{finder.name}}, {{day.strftime('%-d %b')}}" loading="lazy">
+              # endfor
+              <span>{{'%d members, first ' % finds|length if finds|length > 1}}{{finds[0][0].name}} on {{finds[0][1].strftime('%-d %b')}}</span>
+            # else
+              Nobody yet
+            # endif
+          </div>
+        </section>
+      # endfor
+    </div>
   # endif
 
   # for section, intro, items in eggs.GUIDE

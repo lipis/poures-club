@@ -34,6 +34,7 @@ class FamilyPhoto(ndb.Model):
   taken = ndb.DateTimeProperty()
   taken_hour = ndb.BooleanProperty(default=False)  # `taken` has the hour too
   year_only = ndb.BooleanProperty(default=False)  # the keeper said the year
+  google_id = ndb.StringProperty()  # what Google Photos calls it
   created = ndb.DateTimeProperty(auto_now_add=True)
 
 

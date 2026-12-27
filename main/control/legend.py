@@ -7,7 +7,6 @@ them out."""
 import uuid
 
 import flask
-import flask_wtf
 
 import auth
 import big3
@@ -21,15 +20,12 @@ import photo
 import slam_store
 
 from main import app
+from .google_photos import Place
 from .history import viewer
 from .og import png
 
 # The page with a member next to him (model.LegendPhoto).
 WITH_US = 'gus'
-
-
-class WithUsForm(flask_wtf.FlaskForm):
-  """Only for the CSRF token: the photo is read as it is."""
 
 
 def translated(positions):
@@ -51,7 +47,6 @@ def legend(key):
   if crossover:
     photos += [legends.ALL[k].photos[1] for k, _, _ in legends.CROSSOVER.sides if k != key]
   me = viewer()
-  may_add = key == WITH_US and me and me.admin
   response = flask.make_response(
     flask.render_template(
       'legend.html',
@@ -62,7 +57,7 @@ def legend(key):
       legend=one,
       crossover=crossover,
       with_us=with_us(key),
-      form=WithUsForm() if may_add else None,
+      can_add=key == WITH_US and me and me.admin,
       photos=photos,
       legends=legends,
       translated=translated,
@@ -115,32 +110,26 @@ def legend_photo(version):
   return response
 
 
-@app.route('/gus/', methods=['POST'])
-@auth.admin_required
-def legend_photo_save():
+class WithGus(Place, name='gus'):
   """An admin adds the photo of themselves with him, in the place of the one
-  before. The day and the place are read from the photo (its EXIF)."""
-  if not WithUsForm().validate_on_submit():
-    flask.abort(400)
-  upload = flask.request.files.get('photo')
-  raw = upload.read(photo.MAX_UPLOAD + 1) if upload else b''
-  try:
-    full, _thumb, (width, height) = photo.full_and_thumb(raw)
-  except photo.PhotoError:
-    flask.flash(i18n.gettext('Αυτό δεν είναι φωτογραφία.'), category='danger')
-    return flask.redirect(flask.url_for('legend', key=WITH_US))
-  taken, _hour = photo.taken(raw, upload.filename)
-  model.LegendPhoto(
-    id=WITH_US,
-    user_key=auth.current_user_key(),
-    version=uuid.uuid4().hex,
-    data=full,
-    width=width,
-    height=height,
-    taken=taken and taken.date(),
-    place=photo.described(raw),
-  ).put()
-  return flask.redirect(flask.url_for('legend', key=WITH_US) + '#with-us')
+  before. The day and the place are read from it."""
+
+  def may_add(self):
+    return auth.current_user_db().admin
+
+  def add(self, picked):
+    full, _thumb, (width, height) = photo.full_and_thumb(picked.jpeg())
+    taken, _hour = picked.taken()
+    model.LegendPhoto(
+      id=WITH_US,
+      user_key=auth.current_user_key(),
+      version=uuid.uuid4().hex,
+      data=full,
+      width=width,
+      height=height,
+      taken=taken and taken.date(),
+      place=photo.described(picked.head),
+    ).put()
 
 
 @app.route('/og/legend/<any(rafa, roger, nole, fedal, magnus, kasparov, gus):key>.png')

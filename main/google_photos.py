@@ -6,12 +6,13 @@ https://developers.google.com/photos/picker/get-started-picker
 A session is one visit to that page: open it, ask until the picking is done,
 list what was picked, take the bytes, delete it. Every call needs the token of
 whoever picks; it lasts an hour and only their own cookie keeps it
-(control/summit_google.py).
+(control/google_photos.py).
 
 Plain module: no App Engine imports.
 """
 
 from datetime import datetime, timedelta
+import functools
 from urllib.parse import urlsplit
 
 import requests
@@ -24,6 +25,7 @@ TIMEOUT = 20
 # The token goes to Google and to nobody else. Which of these the photos come
 # from isn't in its docs.
 HOSTS = ('.googleusercontent.com', '.google.com', '.googleapis.com')
+GREECE = 24  # degrees east: most of them were taken here
 
 
 class GooglePhotosError(Exception):
@@ -96,26 +98,46 @@ def _bytes(token, url, most):
     raise GooglePhotosError(type(error).__name__) from error
 
 
-def download(token, item):
-  """The photo, already as small as we keep it: a JPEG whatever the phone made."""
-  url = item['mediaFile']['baseUrl'] + '=w%d-h%d' % (photo.FULL, photo.FULL)
-  return _bytes(token, url, photo.MAX_UPLOAD + 1)
+class Photo:
+  """One that was picked, to be had for as long as the token lasts."""
 
+  def __init__(self, token, item):
+    self.id = item['id']
+    self._token = token
+    self._url = item['mediaFile']['baseUrl']
+    self._name = item['mediaFile'].get('filename') or ''
+    self._created = item.get('createTime') or ''
 
-def taken(token, item, lon=None):
-  """photo.taken of a picked one. The camera's own date is in the original, of
-  which the start is enough. Google's is in UTC: moved by where on earth the
-  summit was, good enough for the day but not for the hour."""
-  media = item['mediaFile']
-  try:
-    head = _bytes(token, media['baseUrl'] + '=d', photo.HEAD)
-  except GooglePhotosError:
-    head = b''
-  at, hour = photo.taken(head, media.get('filename') or '')
-  if at:
+  def jpeg(self):
+    """Already as small as we keep it, and a JPEG whatever the phone made."""
+    size = '=w%d-h%d' % (photo.FULL, photo.FULL)
+    return _bytes(self._token, self._url + size, photo.MAX_UPLOAD + 1)
+
+  @functools.cached_property
+  def head(self):
+    """The start of the original, with all that the camera wrote in it but the
+    place, which Google takes out. b'' when it can't be had."""
+    try:
+      return _bytes(self._token, self._url + '=d', photo.HEAD)
+    except GooglePhotosError:
+      return b''
+
+  @functools.cached_property
+  def says(self):
+    """photo.taken: when it was, by the photo itself."""
+    return photo.taken(self.head, self._name)
+
+  def taken(self, lon=None):
+    """The same, with Google's date for one that doesn't say. That is in UTC: moved
+    by where on earth it was, good enough for the day but not for the hour."""
+    at, hour = self.says
+    try:
+      google = datetime.strptime(self._created[:19], '%Y-%m-%dT%H:%M:%S')
+    except ValueError:
+      return at, hour
+    google += timedelta(hours=round((GREECE if lon is None else lon) / 15))
+    # Another day altogether than by the camera's clock: they corrected it there.
+    camera = photo.taken(self.head)[0]
+    if not at or (camera and abs(camera - google) > timedelta(days=2)):
+      return google, False
     return at, hour
-  try:
-    at = datetime.strptime((item.get('createTime') or '')[:19], '%Y-%m-%dT%H:%M:%S')
-  except ValueError:
-    return None, False
-  return at + timedelta(hours=round((lon or 0) / 15)), False

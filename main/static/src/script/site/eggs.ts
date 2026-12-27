@@ -3,6 +3,8 @@
 //   asks for the password. On a keyboard a word works anywhere on the page.
 // - The bagel on a match (eggs.py) rolls away when it's tapped.
 // - The face at the sub-3 on the Marathon page opens a page of runs (my_runs.py).
+// - Three quick taps on the photo of a member's profile open the page made for
+//   them, if they have shared it (control/secret_page.py).
 // - The white rabbit runs across the Agents page on Wednesday nights.
 // - The teapot of the 418 page (error.html) pours when it's tapped.
 import {all, on} from '../common/dom';
@@ -361,6 +363,33 @@ const tapLogo = (event: MouseEvent): void => {
 };
 
 ///////////////////////////////////////////////////////////////////////////////
+// The photo of a member
+///////////////////////////////////////////////////////////////////////////////
+const PHOTO_TAPS = 3;
+const initPhoto = (): void => {
+  const photo = document.querySelector<HTMLElement>('[data-photo]');
+  if (!photo) return;
+  let count = 0;
+  let last = 0;
+  photo.addEventListener('click', (event) => {
+    count = event.timeStamp - last < TAP_GAP_MS ? count + 1 : 1;
+    last = event.timeStamp;
+    if (count < PHOTO_TAPS) return;
+    count = 0;
+    window
+      .fetch(photo.dataset.photo || '', {
+        method: 'POST',
+        credentials: 'same-origin',
+      })
+      .then((response) => response.json())
+      .then((page: {url?: string}) => {
+        if (page.url && photo.isConnected) open(page.url, FINISH)();
+      })
+      .catch(() => {});
+  });
+};
+
+///////////////////////////////////////////////////////////////////////////////
 // The bagel and the rabbit
 ///////////////////////////////////////////////////////////////////////////////
 const rollAway = (bagel: HTMLElement): void => {
@@ -476,6 +505,7 @@ export const initEggsPage = (): void => {
   for (const face of all('[data-sub3]')) {
     onTap(face, word('sub3', open('/42195/', FINISH)));
   }
+  initPhoto();
   initRabbit();
   initTeapot();
   showGods();

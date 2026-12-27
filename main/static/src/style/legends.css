@@ -685,22 +685,8 @@
       font-size: 16px;
     }
   }
-  .legend-add {
+  .google-photos {
     margin-top: 24px;
-    summary {
-      color: var(--oc-gray-7);
-      cursor: pointer;
-    }
-    form {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-      margin-top: 14px;
-    }
-    input[type='file'] {
-      max-width: 100%;
-    }
   }
 
   .legend-numbers {

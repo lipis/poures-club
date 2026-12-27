@@ -1,25 +1,20 @@
-"""The hidden page /4/, about a friend with a band: a stage, a bus stop, every record,
-and how it all began, one stop after the other.
+"""A hidden page (secret_pages.py) about a friend with a band: a stage, a bus stop,
+every record, and how it all began, one stop after the other.
 
-As with /1/, /2/ and /3/, nothing of it is in the code. All of it comes in one file
+As with the other ones, nothing of it is in the code. All of it comes in one file
 that the page takes and keeps in the datastore (control/band.py): the names, the
 words, the songs, the pictures and even the letters on the bus. clean() has what is in
 it. A new file takes the place of the old one: it always has everything.
 
-It starts closed: only the one who made it sees it (can_see()), as every page about
-somebody does until it gets a link of its own to share.
-
 Whoever waits at the bus stop has a page too, the inside of the bus with old photos on
 the wall. The band's page never says so: it is a game, and the way in is to help them
-on while the door is open (site/band.ts). It is there for the admins as well
-(can_ride()).
+on while the door is open (site/band.ts). It is there for the admins as well, also
+while the band's page is closed (can_ride()).
 """
 
 import re
 
 import my_runs
-
-ADDRESS = '/4/'  # the only place that says it
 
 LANGS = ('el', 'en')  # a file needs both, and may have more
 # What the page says, in every language of the file.
@@ -63,14 +58,14 @@ ICON = re.compile(r'[a-z0-9-]{1,30}')
 OUTLINE = re.compile(r'[MLHVCSQTAZmlhvcsqtaz\d ,.-]{1,60000}')  # the d of an SVG path
 
 
-def can_see(user_db):
-  """Only the one who made it, who adds its file too."""
+def can_add(user_db):
+  """Who adds the file: the one who made the page."""
   return my_runs.is_owner(user_db)
 
 
 def can_ride(user_db):
-  """Who may see the inside of the bus."""
-  return can_see(user_db) or bool(user_db and user_db.active and user_db.admin)
+  """Who sees the inside of the bus also while the band's page is closed."""
+  return bool(user_db and user_db.active and user_db.admin)
 
 
 def text_of(value, most=200):

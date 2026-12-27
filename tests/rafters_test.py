@@ -10,6 +10,7 @@ from my_runs_test import run
 
 import my_runs
 import rafters
+import secret_pages
 
 WORDS = {lang: dict.fromkeys(rafters.WORDS, 'x') for lang in ('el', 'en')}
 
@@ -29,10 +30,11 @@ class RaftersTest(unittest.TestCase):
         self.username, self.admin, self.active = username, admin, active
 
     maker, rider = Member(my_runs.OWNER, admin=True), Member(rafters.RIDER)
-    self.assertTrue(rafters.can_see(maker) and rafters.can_add(maker) and rafters.can_see(rider))
+    sees = lambda user_db: secret_pages.always_sees('rafters', user_db)
+    self.assertTrue(sees(maker) and rafters.can_add(maker) and sees(rider))
     self.assertFalse(rafters.can_add(rider))
     for other in (None, Member('else', admin=True), Member(rafters.RIDER, active=False)):
-      self.assertFalse(rafters.can_see(other))
+      self.assertFalse(sees(other))
 
   def test_a_file_needs_a_marathon(self):
     self.assertEqual(len(clean(marathon(1, '2025-01-01', 300))['runs']), 1)
