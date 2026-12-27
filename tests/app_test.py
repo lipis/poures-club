@@ -17153,8 +17153,9 @@ class AppTest(unittest.TestCase):
 
   def test_nobody_else_knows_about_the_family(self):
     self.start_family()
-    addresses = ('/family/', '/family/%d/' % self.rena().key.id(), '/family/123/')
-    posts = ('/family/', '/family/link/', addresses[1], addresses[1] + 'remove/')
+    address = '/family/%d/' % self.rena().key.id()
+    addresses = ('/family/', address, '/family/123/', '/family/@theia.rena/', '/family/@nobody/')
+    posts = ('/family/', '/family/link/', address, address + 'remove/')
     self.sign_out()
     for path in addresses:
       self.assertEqual(self.client.get(path).location, '/signin/?next=/family/', path)
@@ -17257,7 +17258,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post('/family/link/', data=data).location, '/family/')
     page = self.client.get('/family/').get_data(as_text=True)
     self.assertIn('20 Μαΐου', page)
-    self.assertNotIn('1990', page)
+    self.assertIn('>1990</b>', page)
     # Once is enough.
     self.assertEqual(self.client.post('/family/link/', data=data).status_code, 200)
     self.assertEqual(self.model.FamilyPerson.query().count(), 3)
@@ -17314,20 +17315,128 @@ class AppTest(unittest.TestCase):
     add(nickname='Mam', relation='mother', email='mam@example.com')
     add(nickname='Sis', relation='sister')
     sis = self.model.FamilyPerson.get_by('username', 'sis').key.id()
-    add(nickname='Kid', relation='niece', parent=sis)
+    add(nickname='Kid', relation='niece', nibling_of=sis)
     self.assertEqual(self.model.FamilyPerson.get_by('username', 'kid').parent, sis)
     # A parent is only for a child, and only somebody who can be one.
-    add(nickname='Bro', relation='brother', parent=sis)
+    add(nickname='Bro', relation='brother', nibling_of=sis)
     self.assertIsNone(self.model.FamilyPerson.get_by('username', 'bro').parent)
     self.assertEqual(
-      add(nickname='Kid2', relation='niece', parent=self.rena().key.id()).status_code, 200
+      add(nickname='Kid2', relation='niece', nibling_of=self.rena().key.id()).status_code, 200
     )
-    self.assertIn('Ανιψιά</span>', self.client.get('/family/').get_data(as_text=True))
+    page = lambda: self.client.get('/family/').get_data(as_text=True)
+    add(nickname='Bro2', relation='brother')
+    add(nickname='Hus', relation='sister-husband')
+    # Nobody asks whose he is while there is only one sister, however many the
+    # brothers. Adding another leaves no doubt, and from then on it asks.
+    self.assertNotIn('is-sister-husband', page())
+    self.assertIn('is-brother-wife', page())
+    add(nickname='Sis2', relation='sister')
+    people = {db.username: db for db in self.model.FamilyPerson.query()}
+    self.assertEqual(people['hus'].spouse, sis)
+    self.assertIn('is-sister-husband', page())
+    # The edit page has what is known, and a couple is there once.
+    kid_page = self.client.get('/family/%d/' % people['kid'].key.id()).get_data(as_text=True)
+    self.assertIn('<option selected value="%d">Sis</option>' % sis, kid_page)
+    self.assertNotIn('>Hus</option>', kid_page)
+    sis2 = people['sis2'].key.id()
+    self.client.post(
+      '/family/%d/' % people['hus'].key.id(),
+      data={'nickname': 'Hus', 'relation': 'sister-husband', 'sister_husband_of': sis2},
+    )
+    self.assertEqual(self.model.FamilyPerson.get_by('username', 'hus').spouse, sis2)
+    # Of his side only his parents.
+    add(nickname='Hma', relation='sister-mother-in-law')
+    page = self.client.get('/family/').get_data(as_text=True)
+    self.assertIn('Ανιψιά</span>', page)
+    self.assertIn('Πεθερά αδερφής</span>', page)
     self.sign_out()
     self.google('mam@example.com')
     page = self.client.get('/family/').get_data(as_text=True)
-    for text in ('Εσύ', 'Γιος', 'Κόρη', 'Εγγονή', 'Lipis: Θεία'):
+    for text in ('Εσύ', 'Γιος', 'Κόρη', 'Εγγονή', 'Συμπεθέρα', 'Lipis: Θεία'):
       self.assertIn('>%s</span>' % text, page)
+
+  def test_everyone_is_at_the_year_they_were_born(self):
+    import slam_store
+
+    self.start_family()
+    today = slam_store.today()
+    for nickname, relation, birthday in (
+      ('Bro', 'brother', date(1990, 5, 5)),
+      ('Baby', 'niece', today - timedelta(days=40)),
+      ('Kid', 'nephew', today.replace(year=today.year - 7, day=1)),
+      ('Sis', 'sister', date(1984, 5, 5)),
+      ('Mam', 'mother', date(1955, 5, 5)),
+      ('Pap', 'father', date(1950, 5, 5)),
+    ):
+      data = {'nickname': nickname, 'relation': relation, 'birthday': birthday.isoformat()}
+      self.assertEqual(self.client.post('/family/', data=data).location, '/family/')
+    page = self.client.get('/family/').get_data(as_text=True)
+    house = page[page.index('data-lift="%d"' % today.year) : page.index('id="ahead"')]
+    # On every floor the eldest first, and last whoever nobody knows the birthday of.
+    names = re.findall(r'class="family-username">@([^<]+)<', house)
+    self.assertEqual(names, ['pap', 'mam', 'theia.rena', 'sis', 'bro', 'lipis', 'kid', 'baby'])
+    years = [int(year) for year in re.findall(r'class="family-born">(\d+)<', house)]
+    self.assertEqual(len(years), 6)
+    self.assertEqual(years, sorted(years))
+    # A look for each generation, and one for each age of the small ones.
+    looks = re.findall(r'data-look="(\w+)"', house)
+    self.assertEqual(looks, ['flaps', 'radio', 'phone', 'rocket', 'moon'])
+    self.assertEqual(house.count('class="family-road"'), 2)
+    self.assertEqual(house.count('role="timer"') + house.count('is-now'), 4)
+    self.assertNotIn('href="/family/@theia.rena/"', page)
+    self.assertIn('href="/family/@baby/"', page[page.index('id="ahead"') :])
+    # The small ones don't come in, so nobody waits for them.
+    self.assertEqual(house.count('Χωρίς email, δεν μπαίνει'), 4)
+
+  def test_a_life_in_the_family(self):
+    keeper = self.start_family()
+    life = lambda name: self.client.get('/family/@%s/' % name)
+    # Without a birthday there is nothing to count.
+    self.assertEqual(life('theia.rena').status_code, 404)
+    self.assertEqual(life('nobody').status_code, 404)
+    address = '/family/%d/' % self.rena().key.id()
+    data = {
+      'nickname': 'Θεία Ρένα',
+      'relation': 'aunt',
+      'email': 'rena@example.com',
+      'birthday': '1960-03-02',
+    }
+    self.client.post(address, data=data)
+    page = life('theia.rena').get_data(as_text=True)
+    self.assertIn('data-look="flaps"', page)
+    start = datetime(1960, 3, 2, 10) - datetime(1970, 1, 1)
+    self.assertIn('data-flow="%d"' % (start.total_seconds() * 1000), page)
+    self.assertEqual(page.count('data-flow-unit'), 7)
+    self.assertIn('Μετράμε από το μεσημέρι.', page)
+    self.assertIn(address + '#birth_time', page)
+    # The keeper can write the hour, and take it back.
+    self.client.post(address, data={**data, 'birth_time': '07:45'})
+    self.assertEqual(self.rena().birth_time, time(7, 45))
+    self.assertIn('Μετράμε από τις 07:45.', life('theia.rena').get_data(as_text=True))
+    self.assertIn('value="07:45"', self.client.get(address).get_data(as_text=True))
+    self.client.post(address, data={**data, 'birth_time': ''})
+    self.assertIsNone(self.rena().birth_time)
+    # That of a member is on their Panta Rhei, and only for those who can go there.
+    self.bob.birthday, self.bob.birth_time = date(1990, 5, 20), time(14, 35)
+    self.bob.put()
+    self.client.post('/family/link/', data={'user_id': self.bob.key.id(), 'relation': 'brother'})
+    self.assertIn('Μετράμε από τις 14:35.', life('bob').get_data(as_text=True))
+    self.sign_out()
+    self.google('rena@example.com')
+    page = life('bob').get_data(as_text=True)
+    self.assertIn('Μετράμε από το μεσημέρι.', page)
+    self.assertIn('data-look="radio"', page)
+    page = life('theia.rena')
+    self.assertIn('no-store', page.headers['Cache-Control'])
+    self.assertNotIn('family-edit', page.get_data(as_text=True))
+    self.assertNotIn('#birth_time', page.get_data(as_text=True))
+    self.sign_out()
+    self.login(self.bob)
+    self.assertIn('Μετράμε από τις 14:35.', life('bob').get_data(as_text=True))
+    self.sign_out()
+    self.login(keeper)
+    self.client.post(address + 'remove/')
+    self.assertEqual(life('theia.rena').status_code, 404)
 
   def test_the_family_photos_are_one_stream_by_year(self):
     keeper = self.start_family()

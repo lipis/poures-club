@@ -1,0 +1,861 @@
+/* The rooms and the clocks of the family (family_clock.py). A floor of the
+   house has the wallpaper and the clock of its generation, and each of the
+   small ones a toy of their age. The HTML is one for all (macro/family.html):
+   what is here is only how each looks and moves. */
+
+/* --room is the wall, --paper is printed on it and --board is the floor under
+   it. --glass is what text sits on, in --ink and, for the small one, --soft.
+   --shine is what glows. */
+.family-page [data-look] {
+  --paper: none;
+  --paper-size: auto;
+  --glass: var(--oc-white);
+  --ink: var(--oc-gray-9);
+  --soft: var(--oc-gray-7);
+  &[data-look='pendulum'] {
+    --wood: color-mix(in srgb, var(--oc-orange-9) 60%, var(--oc-gray-9));
+    --room: var(--oc-yellow-0);
+    --paper: url('/p/img/family/leaves.svg');
+    --paper-size: 68px;
+    --board: var(--wood);
+    --shine: var(--wood);
+  }
+  &[data-look='flaps'] {
+    --room: var(--oc-orange-3);
+    --paper: url('/p/img/family/seventies.svg');
+    --paper-size: 64px;
+    --board: color-mix(in srgb, var(--oc-orange-8) 45%, var(--oc-gray-9));
+    --shine: var(--oc-orange-9);
+  }
+  &[data-look='radio'] {
+    --room: var(--oc-violet-0);
+    --paper: url('/p/img/family/eighties.svg');
+    --paper-size: 150px;
+    --board: var(--oc-violet-3);
+    --shine: var(--oc-violet-7);
+  }
+  &[data-look='phone'] {
+    --room: linear-gradient(var(--oc-blue-2), var(--oc-cyan-1));
+    --paper: url('/p/img/family/clouds.svg');
+    --paper-size: 260px;
+    --board: var(--oc-lime-6);
+    --shine: var(--oc-blue-7);
+  }
+  &[data-look='moon'] {
+    --room: linear-gradient(160deg, var(--oc-indigo-9), var(--oc-violet-7));
+    --paper: url('/p/img/family/stars.svg');
+    --paper-size: 140px;
+    --glass: color-mix(in srgb, var(--oc-white) 15%, transparent);
+    --ink: var(--oc-white);
+    --soft: var(--oc-indigo-1);
+    --shine: var(--oc-yellow-2);
+  }
+  &[data-look='duck'] {
+    --room: linear-gradient(var(--oc-cyan-0), var(--oc-cyan-1));
+    --glass: color-mix(in srgb, var(--oc-white) 80%, transparent);
+    --soft: var(--oc-cyan-9);
+    --shine: var(--oc-red-7);
+  }
+  &[data-look='dino'] {
+    --room: linear-gradient(160deg, var(--oc-lime-1), var(--oc-green-2));
+    --paper: url('/p/img/family/prints.svg');
+    --paper-size: 116px;
+    --glass: color-mix(in srgb, var(--oc-white) 75%, transparent);
+    --soft: var(--oc-green-9);
+    --shine: var(--oc-green-8);
+  }
+  &[data-look='rocket'] {
+    --room: linear-gradient(200deg, var(--oc-gray-9) 30%, var(--oc-indigo-9));
+    --paper: url('/p/img/family/stars.svg');
+    --paper-size: 110px;
+    --glass: color-mix(in srgb, var(--oc-white) 13%, transparent);
+    --ink: var(--oc-white);
+    --soft: var(--oc-gray-4);
+    --shine: var(--oc-yellow-4);
+  }
+  &[data-look='pixel'] {
+    --room: color-mix(in srgb, var(--oc-gray-9) 82%, var(--oc-indigo-9));
+    --paper: url('/p/img/family/pixels.svg');
+    --paper-size: 132px;
+    --glass: color-mix(in srgb, var(--oc-white) 13%, transparent);
+    --ink: var(--oc-white);
+    --soft: var(--oc-green-3);
+    --shine: var(--oc-green-4);
+  }
+  &[data-look='neon'] {
+    --room: linear-gradient(200deg, var(--oc-gray-9), color-mix(in srgb, var(--oc-grape-9) 55%, var(--oc-gray-9)));
+    --paper: repeating-linear-gradient(90deg, color-mix(in srgb, var(--oc-cyan-4) 26%, transparent) 0 1px, transparent 1px 34px), repeating-linear-gradient(0deg, color-mix(in srgb, var(--oc-pink-4) 26%, transparent) 0 1px, transparent 1px 34px);
+    --glass: color-mix(in srgb, var(--oc-white) 12%, transparent);
+    --ink: var(--oc-white);
+    --soft: var(--oc-pink-2);
+    --shine: var(--oc-cyan-3);
+  }
+}
+.family-floor,
+.family-toy,
+.family-room {
+  isolation: isolate;
+  container-type: inline-size;
+  background: var(--room);
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: var(--paper) 0 0 / var(--paper-size);
+  }
+}
+/* The glass of the lift runs through every floor. */
+.family-floor::before {
+  background: linear-gradient(90deg, var(--oc-gray-5) 2px, color-mix(in srgb, var(--oc-white) 82%, transparent) 0 calc(100% - 2px), var(--oc-gray-5) 0) center / var(--lift) 100% no-repeat, var(--paper) 0 0 / var(--paper-size);
+  @media (--phone) {
+    background-position: calc((var(--shaft) - var(--lift)) / 2) 0, 0 0;
+  }
+}
+/* Fainter where there is text on it. */
+[data-look]:is(.family-toy, [data-look='moon'], [data-look='dino'], [data-look='rocket'], [data-look='pixel'], [data-look='neon'])::before {
+  opacity: 0.5;
+}
+
+/* The clock ------------------------------------------------------------------ */
+/* Everything in it goes by its text size, so that it fits wherever it is. */
+.family-clock {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  color: var(--ink);
+  font-size: clamp(11px, 4.7cqw, 16px);
+  text-align: center;
+  p {
+    margin: 0;
+  }
+}
+.clock-who {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 17px;
+  .family-face {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    margin: 0;
+    border-radius: 9px;
+    font-size: 15px;
+    + .family-face {
+      margin-left: -14px;
+    }
+  }
+}
+.clock-mark {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+/* The days, and beside them their name over the hours. */
+.clock-left {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: end;
+  justify-content: center;
+  justify-items: start;
+  gap: 0.3em 0.75em;
+  padding: 0.6em 0 0.5em;
+  &.is-last-day,
+  &.is-now {
+    grid-template-columns: auto;
+  }
+  &.is-now {
+    font-size: 1.6em;
+    font-weight: 800;
+  }
+}
+.clock-digits {
+  display: inline-flex;
+  gap: 0.09em;
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  i,
+  em {
+    font-style: normal;
+  }
+  em {
+    opacity: 0.6;
+  }
+}
+.clock-days {
+  grid-row: span 2;
+  align-self: center;
+  font-size: 2.75em;
+}
+.clock-time {
+  font-size: 1.2em;
+}
+.is-last-day .clock-time {
+  font-size: 2.1em;
+}
+.clock-word {
+  font-size: 1.05em;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.clock-when {
+  color: var(--soft);
+  font-size: 13px;
+}
+
+/* The grandparents': a wooden one on the wall, with its pendulum. */
+[data-look='pendulum'] {
+  .family-clock {
+    padding: 0.85em 0.85em 3.6em;
+    border-radius: 70px 70px 14px 14px;
+    background: linear-gradient(100deg, var(--wood), color-mix(in srgb, var(--oc-orange-8) 60%, var(--oc-gray-9)) 45%, var(--wood));
+    box-shadow: 0 10px 24px -12px var(--oc-gray-9), inset 0 0 0 2px color-mix(in srgb, var(--oc-orange-5) 35%, transparent);
+    /* The rod and, at its end, the weight. */
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 0.5em;
+      left: calc(50% - 0.65em);
+      width: 1.3em;
+      height: 2.9em;
+      border-radius: 0 0 0.4em 0.4em;
+      background: linear-gradient(var(--oc-yellow-5), var(--oc-yellow-5)) center top / 2px 1.9em no-repeat, linear-gradient(120deg, var(--oc-yellow-3), var(--oc-yellow-7)) center bottom / 1.3em 1.15em no-repeat;
+      transform-origin: top;
+      animation: family-swing 1s ease-in-out infinite alternate;
+    }
+  }
+  .clock-face {
+    padding: 1.4em 1.6em 0.75em;
+    border-radius: 58px 58px 8px 8px;
+    background: var(--oc-yellow-0);
+    box-shadow: inset 0 0 0 2px var(--oc-yellow-6);
+  }
+  .clock-digits,
+  .clock-mark {
+    color: var(--wood);
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+  .clock-left {
+    grid-template-columns: auto;
+    justify-items: center;
+  }
+}
+@keyframes family-swing {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+
+/* The parents': white plastic, black flaps that fall. */
+[data-look='flaps'] {
+  .family-clock {
+    padding: 0.85em 1.4em 0.75em;
+    border-radius: 22px;
+    background: linear-gradient(var(--oc-white), var(--oc-gray-2));
+    box-shadow: 0 12px 26px -12px var(--oc-gray-9), inset 0 -4px 0 var(--oc-gray-3);
+  }
+  .clock-digits i {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.06em;
+    height: 1.42em;
+    border-radius: 0.14em;
+    background: linear-gradient(var(--oc-gray-7) 0 50%, var(--oc-gray-9) 50%);
+    color: var(--oc-white);
+    &::after {
+      content: '';
+      position: absolute;
+      top: calc(50% - 1px);
+      right: 0;
+      left: 0;
+      height: 2px;
+      background: var(--oc-black);
+    }
+  }
+  .clock-digits em {
+    align-self: center;
+  }
+  .clock-time {
+    font-size: 1.1em;
+    i::after {
+      height: 1px;
+    }
+  }
+  .is-last-day .clock-time {
+    font-size: 1.8em;
+  }
+  .is-new {
+    animation: family-flap 240ms ease-in;
+  }
+}
+@keyframes family-flap {
+  from {
+    transform: perspective(160px) rotateX(88deg);
+  }
+}
+
+/* Ours: the radio by the bed, with red lights (common/led.ts). */
+[data-look='radio'] {
+  .family-clock {
+    padding: 0.75em 0.75em 26px;
+    border-radius: 14px;
+    background: linear-gradient(var(--oc-gray-8), var(--oc-gray-9));
+    box-shadow: 0 12px 26px -10px var(--oc-gray-9), inset 0 1px 0 var(--oc-gray-6);
+    color: var(--oc-gray-3);
+    /* The dial. */
+    &::after {
+      content: 'FM 88  92  96  100  104  108';
+      position: absolute;
+      right: 16px;
+      bottom: 7px;
+      left: 16px;
+      overflow: hidden;
+      color: var(--oc-gray-5);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      line-height: 1.2;
+      white-space: pre;
+    }
+  }
+  .clock-face {
+    padding: 0.75em 1.4em 0.6em;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--oc-red-9) 14%, var(--oc-black));
+  }
+  .clock-when {
+    color: var(--oc-gray-5);
+  }
+  .clock-word,
+  .clock-digits,
+  .clock-left.is-now {
+    color: var(--oc-red-6);
+  }
+  .clock-digits {
+    gap: 0.16em;
+  }
+  .led-digit {
+    height: 1em;
+    path {
+      fill: var(--oc-red-6);
+      opacity: 0.12;
+      transition: none;
+    }
+    .led-on {
+      opacity: 1;
+    }
+  }
+}
+
+/* Their children's, grown up: a phone with its screen locked. The toys are in
+   the same room, so only the clock of the room itself. */
+[data-look='phone'] > .family-clock {
+  min-width: 14.5em;
+  padding: 2.1em 1em 1.5em;
+  border: 5px solid var(--oc-gray-9);
+  border-radius: 34px;
+  background: linear-gradient(200deg, var(--oc-violet-7), var(--oc-pink-7) 60%, var(--oc-orange-6));
+  box-shadow: 0 14px 28px -12px var(--oc-gray-9);
+  color: var(--oc-white);
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    left: calc(50% - 38px);
+    width: 76px;
+    border-radius: 6px;
+  }
+  &::before {
+    top: 8px;
+    height: 14px;
+    background: var(--oc-gray-9);
+  }
+  &::after {
+    bottom: 7px;
+    height: 4px;
+    background: var(--oc-white);
+  }
+  .clock-when {
+    color: var(--oc-white);
+  }
+  .clock-digits {
+    font-weight: 500;
+  }
+  .clock-days {
+    font-size: 3.6em;
+  }
+}
+
+/* The toys ------------------------------------------------------------------- */
+.family-toy {
+  padding: 16px;
+  border: 0;
+  color: var(--ink);
+  &::before {
+    border-radius: inherit;
+  }
+  @media (--phone) {
+    padding: 14px;
+  }
+  /* A sticker. */
+  > .family-face {
+    border: 4px solid var(--oc-white);
+    box-shadow: 0 4px 10px -4px var(--oc-gray-9);
+    transform: rotate(-4deg);
+  }
+  .family-name,
+  .family-edit {
+    color: inherit;
+  }
+  .family-relation {
+    background: var(--glass);
+    color: inherit;
+  }
+  small {
+    color: var(--soft);
+  }
+  .family-clock,
+  .family-road {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  .family-clock {
+    margin-top: 10px;
+    font-size: clamp(11px, 5.2cqw, 16px);
+    text-align: left;
+  }
+  .clock-mark {
+    font-size: 20px;
+  }
+  .clock-left {
+    justify-content: start;
+  }
+}
+
+/* Somebody on their way: --share of it is behind them. */
+.family-road {
+  --figure: 34px;
+  position: relative;
+  height: 48px;
+  color: var(--ink);
+  font-size: var(--figure);
+  line-height: 1;
+  &::before {
+    content: '';
+    position: absolute;
+    right: 4px;
+    bottom: 2px;
+    left: 4px;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--ink) calc(var(--share) * 100%), color-mix(in srgb, var(--ink) 25%, transparent) 0);
+  }
+  span {
+    position: absolute;
+    bottom: 10px;
+    &:first-child {
+      z-index: 1;
+      left: calc(var(--share) * (100% - 2.3 * var(--figure)));
+    }
+    &:last-child {
+      right: 0;
+    }
+  }
+}
+
+/* Under one: the night over the cot, and the numbers hang in it. */
+[data-look='moon'] {
+  .clock-left {
+    padding-top: 1.3em;
+  }
+  .clock-days {
+    gap: 0.22em;
+    font-size: 2.25em;
+    i {
+      position: relative;
+      padding: 0.2em 0.26em;
+      border-radius: 0.33em;
+      background: var(--oc-indigo-0);
+      color: var(--oc-indigo-8);
+      transform-origin: center -0.45em;
+      animation: family-sway 2.6s ease-in-out infinite alternate;
+      &:nth-child(2) {
+        background: var(--oc-pink-1);
+        color: var(--oc-pink-8);
+        animation-duration: 3.1s;
+        animation-direction: alternate-reverse;
+      }
+      &:nth-child(3) {
+        background: var(--oc-yellow-1);
+        color: var(--oc-orange-8);
+        animation-duration: 2.9s;
+      }
+      &::before {
+        content: '';
+        position: absolute;
+        bottom: 100%;
+        left: calc(50% - 1px);
+        width: 2px;
+        height: 0.4em;
+        background: color-mix(in srgb, var(--oc-white) 45%, transparent);
+      }
+    }
+  }
+  .family-road span:first-child {
+    scale: -1 1;
+  }
+}
+@keyframes family-sway {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+
+/* One and two: blocks in the bath, and a duckling on its way to its mother. */
+[data-look='duck'] {
+  &::before {
+    background: url('/p/img/family/waves.svg') left bottom / 64px 30px repeat-x;
+  }
+  .clock-days {
+    gap: 0.18em;
+    font-size: 2.1em;
+    i {
+      padding: 0.2em 0.32em;
+      border-radius: 0.26em;
+      background: var(--oc-red-6);
+      box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--oc-black) 18%, transparent), inset 0 0 0 3px color-mix(in srgb, var(--oc-white) 35%, transparent);
+      color: var(--oc-white);
+      animation: family-bob 1.7s ease-in-out infinite alternate;
+      &:nth-child(2) {
+        background: var(--oc-blue-6);
+        rotate: 4deg;
+        animation-delay: -0.6s;
+      }
+      &:nth-child(3) {
+        background: var(--oc-green-7);
+        rotate: -3deg;
+        animation-delay: -1.2s;
+      }
+    }
+  }
+  .family-road::before {
+    display: none;
+  }
+  .family-road span {
+    animation: family-bob 1.4s ease-in-out infinite alternate;
+  }
+}
+.family-toy[data-look='duck'] {
+  .family-road {
+    margin-bottom: -10px;
+  }
+}
+.family-toy[data-look='duck']::before {
+  opacity: 1;
+}
+@keyframes family-bob {
+  from {
+    transform: translateY(2px);
+  }
+  to {
+    transform: translateY(-3px);
+  }
+}
+
+/* Three to five: eggs that are about to hatch. */
+[data-look='dino'] {
+  .clock-days {
+    gap: 0.15em;
+    font-size: 2em;
+    i {
+      padding: 0.44em 0.31em 0.31em;
+      border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+      background: linear-gradient(150deg, var(--oc-white), var(--oc-yellow-2));
+      box-shadow: inset 0 -5px 0 var(--oc-yellow-3), 0 4px 8px -4px var(--oc-green-9);
+      color: var(--oc-green-9);
+      animation: family-hatch 4s ease-in-out infinite;
+      &:nth-child(2) {
+        animation-delay: 1.3s;
+      }
+      &:nth-child(3) {
+        animation-delay: 2.6s;
+      }
+    }
+  }
+  .family-road span:first-child {
+    scale: -1 1;
+    animation: family-bob 0.5s ease-in-out infinite alternate;
+  }
+}
+@keyframes family-hatch {
+  0%,
+  80%,
+  100% {
+    transform: none;
+  }
+  84%,
+  92% {
+    transform: rotate(-7deg);
+  }
+  88%,
+  96% {
+    transform: rotate(7deg);
+  }
+}
+
+/* Six to nine: a countdown as it should be. */
+[data-look='rocket'] {
+  .clock-digits {
+    color: var(--oc-yellow-4);
+    font-family: var(--agents-mono);
+  }
+  .clock-days {
+    gap: 0.15em;
+    font-size: 2.1em;
+    &::before {
+      content: 'T−';
+      align-self: center;
+      color: var(--oc-gray-4);
+      font-size: 0.65em;
+    }
+    i {
+      padding: 0.18em 0.26em;
+      border-radius: 0.24em;
+      background: color-mix(in srgb, var(--oc-white) 10%, transparent);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--oc-white) 22%, transparent);
+    }
+  }
+  .family-road::before {
+    bottom: 24px;
+    height: 3px;
+    background: repeating-linear-gradient(90deg, var(--oc-gray-5) 0 5px, transparent 5px 12px);
+  }
+  .family-road span {
+    bottom: 8px;
+    &:first-child {
+      rotate: 45deg;
+      animation: family-bob 0.9s ease-in-out infinite alternate;
+    }
+  }
+}
+
+/* Ten to twelve: a level, and the bar that fills. */
+[data-look='pixel'] {
+  .clock-digits {
+    font-family: var(--agents-mono);
+  }
+  .clock-time {
+    color: var(--oc-green-4);
+  }
+  .clock-left {
+    padding: 0.95em 0 0.9em;
+  }
+  .clock-days {
+    --tile: var(--oc-green-5);
+    gap: 0.34em;
+    padding: 0 0.13em;
+    font-size: 2em;
+    i {
+      padding: 0.2em 0.24em;
+      background: var(--tile);
+      /* Its corners are a pixel each. */
+      box-shadow: 0 -4px 0 var(--tile), 0 4px 0 var(--tile), -4px 0 0 var(--tile), 4px 0 0 var(--tile);
+      color: var(--oc-gray-9);
+      &:nth-child(2) {
+        --tile: var(--oc-yellow-5);
+      }
+      &:nth-child(3) {
+        --tile: var(--oc-red-5);
+      }
+    }
+  }
+  .family-road {
+    height: 52px;
+  }
+  .family-road::before {
+    height: 12px;
+    border-radius: 0;
+    background: repeating-linear-gradient(90deg, transparent 0 10px, var(--room) 10px 13px), linear-gradient(90deg, var(--oc-green-5) calc(var(--share) * 100%), var(--oc-gray-7) 0);
+  }
+  .family-road span {
+    bottom: 16px;
+    &:first-child {
+      animation: family-bob 0.8s steps(2) infinite alternate;
+    }
+  }
+}
+
+/* Thirteen to seventeen: lights, and a song that plays on. */
+[data-look='neon'] {
+  .clock-digits {
+    font-weight: 700;
+  }
+  .clock-days {
+    color: var(--oc-pink-3);
+    font-size: 3em;
+    text-shadow: 0 0 6px var(--oc-pink-5), 0 0 18px var(--oc-pink-6);
+  }
+  .clock-time {
+    color: var(--oc-cyan-3);
+    text-shadow: 0 0 6px var(--oc-cyan-5), 0 0 16px var(--oc-cyan-6);
+  }
+  .family-road::before {
+    height: 4px;
+    background: linear-gradient(90deg, var(--oc-pink-5) calc(var(--share) * 100%), color-mix(in srgb, var(--oc-white) 25%, transparent) 0);
+    box-shadow: 0 0 10px var(--oc-pink-6);
+  }
+}
+
+/* Somebody's own room (family_life.html): their clock, bigger, and their whole
+   life running under it ------------------------------------------------------- */
+.family-room {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 28px;
+  padding: 18px 24px 22px;
+  border-radius: 22px;
+  color: var(--ink);
+  @media (--phone) {
+    padding: 14px 14px 18px;
+    border-radius: 18px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 40px;
+  }
+  .room-back,
+  .family-edit,
+  .room-from {
+    border-radius: 10px;
+    background: var(--glass);
+    color: var(--ink);
+  }
+  .room-back {
+    padding: 9px 13px;
+    font-weight: 600;
+  }
+  .family-edit {
+    position: static;
+  }
+  .family-clock {
+    font-size: clamp(11px, 4.7cqw, 22px);
+  }
+  .clock-mark {
+    font-size: 22px;
+  }
+  .family-road {
+    --figure: 44px;
+    height: 60px;
+    margin-top: 6px;
+  }
+}
+.room-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 16px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 10px auto 18px;
+  padding: 12px 20px 12px 12px;
+  border-radius: 20px;
+  background: var(--glass);
+  .family-face {
+    margin: 0;
+    border: 4px solid var(--oc-white);
+    box-shadow: 0 4px 10px -4px var(--oc-gray-9);
+  }
+  h1 {
+    margin: 0;
+    color: inherit;
+    font-size: 34px;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .family-relation {
+    background: color-mix(in srgb, var(--ink) 12%, transparent);
+    color: inherit;
+  }
+}
+/* A row for each unit, as on Panta Rhei. */
+.room-life {
+  container-type: inline-size;
+  margin-top: 20px;
+  padding: 8px 16px 10px;
+  border-radius: 16px;
+  background: var(--glass);
+  p {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0;
+    padding: 0.16em 0;
+    /* As big as the seconds allow, the longest name with the longest number. */
+    font-size: clamp(16px, calc((100cqw - 90px) / 9.9), 38px);
+    line-height: 1.2;
+    + p {
+      border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    }
+    > span:first-child {
+      font-size: 15px;
+      font-weight: 600;
+      @media (--phone) {
+        font-size: 12px;
+      }
+    }
+    > span:last-child {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    b {
+      font-weight: 800;
+    }
+    /* Room for the longest decimals, so the numbers line up at the point. */
+    i {
+      display: inline-block;
+      width: 5.3em;
+      color: var(--shine);
+      font-size: 0.56em;
+      font-style: normal;
+      font-weight: 700;
+    }
+  }
+}
+.family-room .room-from {
+  width: fit-content;
+  margin: 12px 0 0;
+  padding: 5px 11px;
+  font-size: 13px;
+  a {
+    color: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .family-clock::after,
+  .family-clock i,
+  .family-road span {
+    animation: none !important;
+  }
+}
