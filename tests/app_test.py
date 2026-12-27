@@ -5421,6 +5421,8 @@ class AppTest(unittest.TestCase):
         {'picture': 'map-1', 'edges': [22.9, 39.9, 23.1, 40.1], 'name': langs('map')}
         | {'by': {'name': 'The streets', 'link': 'https://example.com/streets'}},
       ],
+      'cook': {'picture': 'cook', 'hand': [15, 50], 'dish': [0, 90, 40, 85, 10]}
+      | {key: langs(key) for key in ('title', 'more', 'enough')},
       'words': {lang: {key: 'Made <up> %s' % key for key in foodie.WORDS} for lang in foodie.LANGS},
     }
     raws = {name: kinds[kind] for name, kind in foodie.pictures(file).items()} | pictures
@@ -5503,6 +5505,11 @@ class AppTest(unittest.TestCase):
       self.assertNotRegex(text, '<up>|<good>|<away>')
       self.assertEqual(text.count('class="foodie-receipt '), date.today().year - 2024 + 1)
       self.assertEqual(text.count('class="foodie-stain"'), 2)
+      # What we say about their own cooking is next to the photo of it.
+      cook = text[text.index('foodie-cook') : text.index('foodie-end')]
+      self.assertIn('data-foodie-cook="Made &lt;up&gt; enough"', cook)
+      self.assertIn('Made &lt;up&gt; home', cook)
+      self.assertIn('0.00 €' if lang == 'en' else '0,00 €', text)
       if lang != 'el':
         self.assertNotRegex(text, '[α-ωά-ώ]', lang)
     # What the bell and the plates bring.
@@ -5522,7 +5529,7 @@ class AppTest(unittest.TestCase):
     # The pictures have addresses of their own, which end with the next file.
     text = self.client.get(page).text
     urls = set(re.findall(page + r'[0-9a-f]{32}\.\w+', html.unescape(text))) | {slip['picture']}
-    self.assertEqual(len(urls), 5)
+    self.assertEqual(len(urls), 6)
     for url in urls:
       response = self.client.get(url)
       self.assertIn("default-src 'none'", response.headers['Content-Security-Policy'])
@@ -5530,9 +5537,13 @@ class AppTest(unittest.TestCase):
     shown = re.search(r'og:image" content="http://localhost([^"]+)"', text)[1]
     self.assertIn(shown, urls)
     self.assertIn('src="%s"' % shown, self.client.get('/admin/hidden/').text)
-    self.put_foodie(json.dumps(good).encode())
+    # The next one is without that photo, so the review says it.
+    self.put_foodie(json.dumps({key: good[key] for key in good if key != 'cook'}).encode())
     for url in urls:
       self.assertEqual(self.client.get(url).status_code, 404, url)
+    text = self.client.get(page).text
+    self.assertNotIn('foodie-cook', text)
+    self.assertIn('Made &lt;up&gt; home', text[text.index('foodie-review') :])
 
   def ticket(self, user_db):
     """The ticket of a bet with the champion, on the page about them: where it leads, what it

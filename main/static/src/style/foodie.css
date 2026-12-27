@@ -1084,6 +1084,110 @@
     }
   }
 
+  /* At the stove, with the photo sticking out of its card --------------------- */
+  .foodie-cook {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding: 28px 20px 26px;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--oc-green-9) 74%, var(--oc-gray-9));
+    box-shadow: var(--lift);
+    color: var(--oc-white);
+    @media (--tablet-up) {
+      --out: 44px; /* of the card, above and below */
+      grid-template: 'title print' 1fr 'text print' 1fr / minmax(0, 1fr) clamp(280px, min(33vw, 56vh), 460px);
+      gap: 22px clamp(28px, 5vw, 80px);
+      margin-block: calc(var(--edge) + var(--out));
+      padding: 0 clamp(28px, 5vw, 84px);
+    }
+    h2 {
+      margin: 0;
+      font-size: clamp(38px, 11.6vw, 54px);
+      letter-spacing: -0.045em;
+      line-height: 0.98;
+      @media (--tablet-up) {
+        align-self: end;
+        font-size: clamp(42px, 5.6vw, 92px);
+      }
+    }
+    p {
+      font-size: clamp(17px, 1.5vw, 23px);
+    }
+    .foodie-stars {
+      margin-top: 14px;
+      color: var(--lemon);
+      font-size: clamp(26px, 2.4vw, 38px);
+    }
+  }
+  .foodie-cook-text {
+    max-width: 30em;
+  }
+  .foodie-print {
+    justify-self: center;
+    width: min(100% + 24px, 420px);
+    margin: 0 -12px;
+    padding: 10px 10px 0;
+    border: 0;
+    border-radius: 5px;
+    background: var(--oc-white);
+    box-shadow: var(--lift);
+    color: var(--oc-gray-9);
+    transform: rotate(-1.2deg);
+    @media (--tablet-up) {
+      grid-area: print;
+      width: 100%;
+      margin: calc(var(--out) * -1) 0;
+      padding: 14px 14px 0;
+      transform: rotate(2deg);
+    }
+    &:focus-visible {
+      outline: 3px solid var(--lemon);
+      outline-offset: 3px;
+    }
+  }
+  .foodie-print-photo {
+    display: block;
+    position: relative;
+    overflow: hidden;
+    border-radius: 3px;
+    container-type: inline-size;
+    img {
+      width: 100%;
+    }
+    span {
+      position: absolute;
+      inset-inline: 0;
+    }
+    i {
+      position: absolute;
+      width: 0.95cqw;
+      height: 0.45cqw;
+      border-radius: 70% 20%;
+      background: color-mix(in srgb, var(--oc-lime-8) 62%, var(--oc-gray-7));
+      &:nth-child(3n) {
+        width: 0.7cqw;
+        background: color-mix(in srgb, var(--oc-lime-6) 62%, var(--oc-gray-6));
+      }
+      &:nth-child(5n) {
+        height: 0.65cqw;
+        background: color-mix(in srgb, var(--oc-lime-9) 62%, var(--oc-gray-8));
+      }
+    }
+  }
+  .foodie-print-says {
+    display: block;
+    padding: 8px 4px 10px;
+    font-family: var(--font-family-hand);
+    font-size: 25px;
+    line-height: 1.25;
+    text-align: center;
+    @media (--tablet-up) {
+      padding: 10px 4px 14px;
+      font-size: clamp(24px, 2.2vw, 32px);
+    }
+  }
+
   /* The bill ------------------------------------------------------------------ */
   .foodie-end {
     display: grid;

@@ -15,6 +15,14 @@ MAPS = [
   {'picture': 'map-1', 'edges': [22.9, 39.9, 23.1, 40.1], 'name': IN_LANGS},
   {'picture': 'map-2', 'edges': [20, 35, 28, 42], 'name': IN_LANGS, 'by': None},
 ]
+COOK = {
+  'picture': 'cook',
+  'hand': [15, 50],
+  'dish': [0, 90, 40, 85, 10],
+  'title': IN_LANGS,
+  'more': IN_LANGS,
+  'enough': IN_LANGS,
+}
 
 
 def place(name='Made up', **more):
@@ -67,6 +75,9 @@ class FoodieTest(unittest.TestCase):
     )
     whose = {'name': 'Somebody', 'link': 'https://example.com/'}
     self.assertEqual(foodie.clean(file(maps=[MAPS[0] | {'by': whose}]))['maps'][0]['by'], whose)
+    cooking = foodie.clean(file(cook=COOK))
+    self.assertEqual(cooking['cook'], COOK)
+    self.assertEqual(foodie.pictures(cooking)['cook'], 'jpg')
     words = file()['words']
     for wrong in (
       None,
@@ -87,6 +98,12 @@ class FoodieTest(unittest.TestCase):
       file(plates=[{'picture': 'plate-1', 'place': 0, 'wide': [1, 2, 3]}]),
       file(maps=[MAPS[0] | {'edges': [23.1, 39.9, 22.9, 40.1]}]),
       file(maps=[MAPS[0] | {'by': {'name': 'Somebody', 'link': 'ftp://example.com/'}}]),
+      file(cook={'picture': 'cook'}),
+      file(cook=COOK | {'hand': [15, 88]}),  # lower than an end of the dish
+      file(cook=COOK | {'dish': [40, 90, 0, 85, 10]}),
+      file(cook=COOK | {'dish': [0, 90, 40, 85]}),
+      file(cook=COOK | {'dish': [0, 90, 40, 185, 10]}),
+      file(cook=COOK | {'more': {'el': 'x'}}),
       file(words={'el': words['el']}),
       file(words=words | {'es': {'ask': 'x'}}),
     ):
