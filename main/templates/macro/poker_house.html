@@ -1,0 +1,46 @@
+## The cards of a poker place (poker_house.py), each with one of its house rules.
+
+## `card` is a card of the deck and `rule` a house_rules.Rule; either can be missing.
+# macro rule_card(card, rule)
+  # set face = card|poker_card if card
+  <li class="house-card {{'is-red' if face and face.red}} {{'is-bare' if not rule}}">
+    # if face
+      <span class="house-card-mark" role="img" aria-label="{{face.name}}"><b>{{face.rank}}</b><span class="bi bi-suit-{{face.suit}}-fill"></span></span>
+    # endif
+    <span class="house-card-pip bi bi-suit-{{face.suit if face else 'spade'}}-fill" aria-hidden="true"></span>
+    <span class="house-card-rule">
+      # if rule
+        <img src="/p/img/house/{{rule.key}}.svg" alt=""><small>{{_(rule.topic)}}</small> <b>{{_(rule.text)}}</b>
+      # endif
+    </span>
+  </li>
+# endmacro
+
+## All five. A place with no cards, as the deck had run out, shows its rules alone;
+## with `all_five` it has a card for each one to come too.
+# macro hand(house, all_five=False)
+  <ol class="house-hand">
+    # for n in range(5)
+      # set rule = house.rules[n] if n < house.rules|length else none
+      # if house.cards or rule or all_five
+        {{rule_card(house.cards[n] if house.cards else none, rule)}}
+      # endif
+    # endfor
+  </ol>
+# endmacro
+
+## Only the cards, small, for a line of a list.
+# macro small_hand(cards)
+  <span class="house-small">
+    # for face in cards|map('poker_card')
+      <span class="{{'is-red' if face.red}}" role="img" aria-label="{{face.name}}"><b>{{face.rank}}</b><span class="bi bi-suit-{{face.suit}}-fill"></span></span>
+    # endfor
+  </span>
+# endmacro
+
+## What the place has for the game, and what it doesn't.
+# macro supplies(house)
+  # for key, has, words in house.supplies
+    <span class="house-supply {{'is-missing' if not has}}"><span class="bi bi-{{'check-lg' if has else 'bag-plus'}}" aria-hidden="true"></span> {{_(words)}}</span>
+  # endfor
+# endmacro

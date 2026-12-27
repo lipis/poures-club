@@ -14,6 +14,7 @@ import {initContacts} from './contacts';
 import {initDuo} from './duo';
 import {initGooglePhotos} from './google-photos';
 import {initHand} from './hand';
+import {initHouse} from './house';
 import {initReplay} from './replay';
 import {initRafters} from './rafters';
 import {initRain} from './rain';
@@ -112,6 +113,7 @@ export const initPage = (): void => {
   initGooglePhotos();
   initH2hPick();
   initHomeFab();
+  initHouse();
   initListSearch();
   initMatches();
   initMyRuns();
