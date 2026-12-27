@@ -28,6 +28,7 @@ from i18n import gettext as _
 import model
 import og_cards
 import poker
+import poker_gus
 import poker_house
 import poker_notify
 import poker_stats
@@ -40,6 +41,7 @@ import slam_store
 import util
 
 from main import app
+from . import gus_hand
 from .og import drawn
 from .og import jpg
 from .og import og_page_url
@@ -87,6 +89,8 @@ ERRORS = {
   'not-started': 'Το ρολόι δεν ξεκίνησε ακόμα.',
   'field-open': 'Οι πληρωμές αλλάζουν όταν κλείσει το late registration.',
   'bad-payouts': 'Οι πληρωμές πρέπει να βγάζουν όλο το pot.',
+  poker_gus.OVER: 'Η κίνηση έγινε, δεν προλαβαίνεις.',
+  poker_gus.NOT_NOW: 'Ο Gus σηκώθηκε από το τραπέζι.',
 }
 
 
@@ -632,7 +636,7 @@ def step_of(night_db, now):
   level or break too, which move on without a tap."""
   step = str(night_db.step or 0)
   if night_db.status == 'closed':
-    return step
+    return step + gus_hand.step(night_db, now)
   if not night_db.tournament:
     # The later max comes on without a tap, and so do the checks and the big
     # start button of a special night.
@@ -826,6 +830,7 @@ def live_context(night_db, user_db, error=None):
       black=night_db.tournament,
     ),
     'kind_name': KIND_LABELS[night_db.kind],
+    'gus': gus_hand.panel(night_db, user_db, now, views),
     # When this changes, so does the page around the live part (poker.ts).
     'stage': night_db.status + (' rehearsal' if night_db.rehearsal else ''),
     'live_url': flask.url_for('poker_live', ref=night_db.ref),
@@ -1272,8 +1277,10 @@ def poker_link(ref):
     return flask.redirect(night_url(night_db))
 
   def link(db):
-    if not poker.link_guest(db.players, db.actions, db.deal, guest_id, member_db.key.id()):
+    new_id = poker.link_guest(db.players, db.actions, db.deal, guest_id, member_db.key.id())
+    if not new_id:
       return 'no-link'
+    poker_gus.renamed(db, guest_id, new_id)
     return None
 
   _db, error = poker_store.change(night_db, link)
@@ -1490,6 +1497,9 @@ def tap(night_db, user_db, what, form, host, now):
       poker_store.reopen(db)
 
     return poker_store.change(night_db, reopen)[1]
+
+  if what in ('gus-deal', 'gus-shout', 'gus-move'):
+    return gus_hand.tap(night_db, user_db, what, form, now)
 
   if night_db.status == 'closed':
     return poker.CLOSED

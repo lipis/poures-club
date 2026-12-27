@@ -50,5 +50,6 @@ from .slam import *
 from .race import *
 from .poker import *
 from .poker_house import *
+from .gus_story import *
 from .hidden_page import *
 from . import notify

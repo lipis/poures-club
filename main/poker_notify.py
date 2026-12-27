@@ -52,9 +52,9 @@ LATE_TTL = {'out': push.TTL, 'off': push.TTL, 'answers': push.TTL, 'start': 2 * 
 # From the rehearsal to the real night, and back while nobody has heard
 ###############################################################################
 def clean(night_db):
-  """What was clicked in a rehearsal never happened: the money, the start and
-  the answers go, and everyone on the list is asked. The list itself, the place
-  and the time stay as they were left."""
+  """What was clicked in a rehearsal never happened: the money, the start, the
+  answers and the hand at the end go, and everyone on the list is asked. The list
+  itself, the place and the time stay as they were left."""
   host_id = night_db.user_key.id()
   asked = list(night_db.invited or {}) + [str(p['user']) for p in night_db.players if p['user']]
   night_db.invited = dict((key, 'asked') for key in asked if key != str(host_id))
@@ -65,6 +65,7 @@ def clean(night_db):
   night_db.answers = night_db.answers_at = None
   night_db.status, night_db.closed = 'open', None
   night_db.seconds, night_db.forgotten = None, False
+  night_db.gus = None
 
 
 def start_over(night_db):

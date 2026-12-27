@@ -13,6 +13,7 @@ import {initChamp} from './champ';
 import {initContacts} from './contacts';
 import {initDuo} from './duo';
 import {initGooglePhotos} from './google-photos';
+import {initGusStory} from './gus';
 import {initHand} from './hand';
 import {initHouse} from './house';
 import {initReplay} from './replay';
@@ -111,6 +112,7 @@ export const initPage = (): void => {
   initFamilyLift();
   initFamilyToys();
   initGooglePhotos();
+  initGusStory();
   initH2hPick();
   initHomeFab();
   initHouse();
