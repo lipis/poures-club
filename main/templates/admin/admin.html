@@ -13,6 +13,10 @@
     </p>
   </div>
 
+  # if seal
+    # include 'admin/bit/letter_seal.html'
+  # endif
+
   # if admins_note
     <div class="admin-note">
       <span class="bi bi-shield-exclamation"></span>
@@ -243,6 +247,7 @@
     <section class="admin-group">
       <h3>Tools</h3>
       {{admin_link('Elo check', 'heart-pulse', url_for('admin_check'), 'Read-only health check')}}
+      {{admin_link('The admins’ letter', 'envelope-paper', url_for('admin_letter'), 'For the eyes of the admins only')}}
       <a class="admin-link" href="https://github.com/lipis/poures-club/blob/main/docs/admin.md" target="_blank" rel="noopener">
         <span class="icon"><span class="bi bi-fw bi-book"></span></span>
         <span class="text">

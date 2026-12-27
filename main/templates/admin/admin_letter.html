@@ -1,0 +1,30 @@
+# extends 'admin/admin_base.html'
+# import 'macro/forms.html' as forms with context
+
+# block admin_header
+  <p class="text-muted">What only the admins of the club know. Don't copy it anywhere else.</p>
+# endblock
+
+# block admin_content
+  # if seal
+    # include 'admin/bit/letter_seal.html'
+  # else
+    # if letter_html
+      <article class="letter-paper">
+        {{letter_html}}
+        # if by_db
+          <footer>{{by_db.nickname or by_db.name}}, {{letter_db.modified.strftime('%-d %B %Y')}}</footer>
+        # endif
+      </article>
+    # endif
+    <details class="admin-card letter-edit" {{'open' if form.errors or not letter_html}}>
+      <summary><span class="bi bi-pencil" aria-hidden="true"></span> {{'Change it' if letter_html else 'Write it'}}</summary>
+      <form method="POST" action="{{request.path}}" novalidate>
+        {{form.csrf_token}}
+        {{forms.textarea_field(form.text, rows=18, label='The letter')}}
+        <p class="help-block">{{'# and ## for headings, - for a list, **bold** and `code`.'}}</p>
+        <button class="btn btn-primary btn-loading">Save</button>
+      </form>
+    </details>
+  # endif
+# endblock

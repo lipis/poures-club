@@ -691,6 +691,35 @@ class AppTest(unittest.TestCase):
     ]:
       self.assertEqual(self.client.get(url).status_code, 200, url)
 
+  def test_the_admins_letter(self):
+    url = '/admin/letter/'
+    self.assertNotEqual(self.client.get(url).status_code, 200)
+    self.login(self.alice)
+    self.assertNotEqual(self.client.get(url).status_code, 200)
+    self.assertNotEqual(self.client.post(url, data={'text': 'Mine'}).status_code, 200)
+    self.assertIsNone(self.model.AdminLetter.get_by_id('master'))
+
+    # Whoever writes it has read it.
+    self.login(self.admin)
+    self.assertNotIn('letter-envelope', self.client.get('/admin/').text)
+    self.assertIn('**bold** and `code`.</p>', self.client.get(url).text)
+    self.client.post(url, data={'text': '# Quiet\n- The <b>key</b> is\n  under the **mat**'})
+    page = self.client.get(url).text
+    self.assertIn('<h2>Quiet</h2><ul><li>The &lt;b&gt;key', page)
+    self.assertNotIn('letter-envelope', self.client.get('/admin/').text)
+
+    # The next admin finds it sealed, and can't write over it before reading it.
+    self.bob.admin = True
+    self.bob.put()
+    self.login(self.bob)
+    self.assertIn('letter-envelope', self.client.get('/admin/').text)
+    page = self.client.post(url, data={'text': 'Gone'}).text
+    self.assertIn('letter-envelope', page)
+    self.assertNotIn('Quiet', page)
+    self.assertEqual(self.client.post('/admin/letter/open/').location, url)
+    self.assertIn('Quiet', self.client.get(url).text)
+    self.assertNotIn('letter-envelope', self.client.get('/admin/').text)
+
   def test_poker_rules_page(self):
     self.poker_players()
     self.login(self.alice)
