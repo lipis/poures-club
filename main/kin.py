@@ -51,6 +51,7 @@ RELATIONS = (
 )
 BY_KEY = {relation.key: relation for relation in RELATIONS}
 KEEPER = Relation('', '', 'keeper', 'm', 0)
+UNKNOWN = Relation('', '', '', '', 0)  # of whoever waits at the door (family.waiting)
 
 # {a kind or a relation: the relations of whoever they can be family through}.
 ASKS = {

@@ -12,6 +12,10 @@ class FamilyPerson(model.Base):
   nickname = ndb.StringProperty(required=True)
   username = ndb.StringProperty(required=True)  # made from the nickname
   relation = ndb.StringProperty(default='')  # kin.RELATIONS; none for the keeper
+  # Not in the house yet: the keeper hasn't said what they are. Until then the one
+  # above is what their name says (family_contacts.py).
+  at_door = ndb.BooleanProperty(default=False, indexed=False)
+  contact = ndb.StringProperty(default='', indexed=False)  # their id at Google Contacts
   # Through whom they are family, by id (kin.ASKS): of a child the parent, when
   # it isn't only the keeper, and of a sibling's husband or wife that sibling.
   parent = ndb.IntegerProperty()

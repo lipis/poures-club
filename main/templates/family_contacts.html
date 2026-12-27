@@ -1,0 +1,110 @@
+# extends 'base.html'
+# import 'macro/family.html' as fam with context
+# import 'macro/google_contacts.html' as google
+
+## The Google Contacts of the family's keeper (control/family_contacts.py), to tick as
+## many as they want: a list like that of the admins (user/user_contacts.html), for the
+## same scripts, with whoever looks like family on top.
+
+# macro row(contact, person, user_db, news)
+  # set can = news or not person
+  <li class="ul-row {{'is-inactive' if not can}}" data-search="{{contact.search}}{{' ' ~ person.nickname if person}}">
+    <label class="ul-link">
+      <input type="checkbox" name="id" value="{{contact.id}}" data-name="{{contact.first_name}}"{{' data-member' if person}}{{' disabled' if not can}}>
+      # if person
+        {{fam.face(person)}}
+      # elif contact.photo
+        <img class="family-face" src="{{contact.photo}}" alt="" loading="lazy" referrerpolicy="no-referrer">
+      # else
+        <span class="family-face family-letter" aria-hidden="true">{{contact.name[0]|upper}}</span>
+      # endif
+      <span class="ul-text">
+        <span class="ul-title">
+          <b>{{contact.name}}</b>
+          # if person and person.nickname != contact.name
+            <span class="ul-badge you">{{person.nickname}}</span>
+          # elif user_db
+            <span class="ul-badge you">{{_('Μέλος χωρίς club') if written_down(user_db) else '@' ~ user_db.username}}</span>
+          # endif
+        </span>
+        # if news
+          <span class="contact-news">
+            # if 'birthday' in news
+              <span><span class="bi bi-cake2" role="img" aria-label="{{_('Γενέθλια')}}"></span> {{(news.birthday or contact.day)|date_text('tiny')}}{{' %d' % news.birthday.year if news.birthday}}</span>
+            # endif
+            # if 'phone' in news
+              <span><span class="bi bi-telephone" role="img" aria-label="{{_('Κινητό')}}"></span> {{news.phone|phone}}</span>
+            # endif
+            # if 'email' in news
+              <span class="contact-email"><span class="bi bi-envelope" role="img" aria-label="Email"></span> {{news.email}}</span>
+            # endif
+          </span>
+        # endif
+      </span>
+    </label>
+    # if 'birthday' in news and not news.birthday
+      <label class="contact-year">{{_('Γεννήθηκε το')}} <input class="form-control" name="year-{{contact.id}}" inputmode="numeric" maxlength="4" placeholder="{{_('Χρονιά')}}"></label>
+    # endif
+  </li>
+# endmacro
+
+# block content
+  <div class="family-pick">
+    <a class="room-back" href="{{url_for('family')}}"><span class="bi bi-arrow-left" aria-hidden="true"></span> {{_('Η οικογένεια')}}</a>
+    <h1>{{_('Ποιοι είναι οικογένεια;')}}</h1>
+    # if contacts
+      <p>{{_('Διάλεξε όσους θέλεις μαζί. Μετά λες τι σου είναι ο καθένας.')}}</p>
+    # endif
+
+    # if off
+      <div class="ul-empty">
+        <span class="bi bi-toggle-off" aria-hidden="true"></span>
+        <p>{{_('Το Google κρατάει κλειστές τις επαφές μέχρι να ανάψει κάποιος το People API για το site. Γίνεται μία φορά: άνοιξέ το, πάτα Enable και δώσ’ του ένα λεπτό.')}}</p>
+        <div class="contacts-ways">
+          <a class="btn btn-primary" href="https://console.cloud.google.com/apis/library/people.googleapis.com?project={{config.APPLICATION_ID}}" target="_blank" rel="noopener">{{_('Άνοιξέ το στο Google')}} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></a>
+          {{google.button(_('Δοκίμασε ξανά'), to='family_contacts_ask')}}
+        </div>
+      </div>
+    # elif contacts is none
+      <div class="ul-empty">
+        <span class="bi bi-person-lines-fill" aria-hidden="true"></span>
+        <p>{{_('Το site διαβάζει τις επαφές σου μόνο για αυτή τη σελίδα και κρατάει όσους διαλέξεις.')}}</p>
+        {{google.button(_('Άνοιξε τις επαφές σου'), look='btn-primary', to='family_contacts_ask')}}
+      </div>
+    # else
+      # if contacts
+        ## Out of the form: Enter in the search sends nothing.
+        <div class="ul-search">
+          <span class="bi bi-search" aria-hidden="true"></span>
+          <input type="search" class="form-control" id="ul-search" placeholder="{{_('Ψάξε όνομα, τηλέφωνο ή email')}}" aria-label="{{_('Ψάξε στις επαφές σου')}}">
+        </div>
+        <form class="contacts" id="contacts" method="POST" action="{{url_for('family_contacts_add')}}" autocomplete="off" novalidate data-add="{{_('Βάλε {n}')}}" data-fill="{{_('Συμπλήρωσε {n}')}}">
+          {{google_contacts_form().csrf_token}}
+          <ul class="ul-list ul-columns" id="ul-list">
+            # for title, rows, together in groups if rows
+              <li class="ul-group">
+                # if together and rows|length > 1
+                  <label><input type="checkbox" data-all> {{_(title)}}</label>
+                # else
+                  {{_(title)}}
+                # endif
+              </li>
+              # for contact, person, user_db, news in rows
+                {{row(contact, person, user_db, news)}}
+              # endfor
+            # endfor
+          </ul>
+          <p class="ul-none" id="ul-none" hidden>{{_('Κανένας τέτοιος εδώ.')}}</p>
+          <div class="ul-bulk hidden">
+            <span class="ul-bulk-count"></span>
+            <button class="btn btn-primary btn-loading"></button>
+          </div>
+        </form>
+      # endif
+      <div class="contacts-other">
+        <p>{{_('Λείπει κάποιος; Ίσως είναι σε άλλον λογαριασμό σου.') if contacts else _('Κανένας σε αυτές τις επαφές. Ίσως είναι σε άλλον λογαριασμό σου.')}}</p>
+        {{google.button(_('Άλλος λογαριασμός'), other=True, to='family_contacts_ask')}}
+      </div>
+    # endif
+  </div>
+# endblock

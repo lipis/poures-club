@@ -24242,6 +24242,37 @@ class AppTest(unittest.TestCase):
     """Somebody signs in from their invitation."""
     return self.google(username + '@example.com', next_url=self.invitation(username))
 
+  def put_in_family(self, user_db, relation):
+    """A member of the club, by the keeper: picked, and then let in at the door."""
+    response = self.client.post('/family/link/', data={'user_id': user_db.key.id()})
+    self.assertEqual(response.location, '/family/door/')
+    return self.answer_door(**{user_db.username: relation})
+
+  def answer_door(self, **answers):
+    """The page of the door, saved. answers: {username: what they are to the keeper, or
+    (that, the username of whose child or husband), or {field: value}}."""
+    import kin
+
+    people = {db.username: db for db in self.model.FamilyPerson.query()}
+    data = {}
+    for username, person_db in people.items():
+      if not person_db.at_door:
+        continue
+      answer = answers.pop(username, '')
+      if not isinstance(answer, dict):
+        relation, *through = answer if isinstance(answer, tuple) else (answer,)
+        answer = {'relation': relation}
+        if through:
+          asked = kin.question(kin.BY_KEY[relation]).replace('-', '_')
+          answer[asked + '_of'] = people[through[0]].key.id()
+      if not person_db.user_key:
+        birthday = person_db.birthday.isoformat() if person_db.birthday else ''
+        answer = {'nickname': person_db.nickname, 'birthday': birthday, **answer}
+      answer = {'relation': '', **answer}
+      data.update({'p%d-%s' % (person_db.key.id(), name): it for name, it in answer.items()})
+    self.assertEqual(answers, {}, 'not at the door')
+    return self.client.post('/family/door/', data=data)
+
   def test_nobody_else_knows_about_the_family(self):
     self.start_family()
     address = '/family/%d/' % self.rena().key.id()
@@ -24253,8 +24284,20 @@ class AppTest(unittest.TestCase):
       '/family/@nobody/',
       '/family/tour/',
       '/family/@theia.rena/tour/',
+      '/family/door/',
+      '/family/contacts/',
+      '/family/contacts/back/',
     )
-    posts = ('/family/', '/family/link/', address, address + 'remove/', '/family/tour/seen/')
+    posts = (
+      '/family/',
+      '/family/link/',
+      address,
+      address + 'remove/',
+      '/family/tour/seen/',
+      '/family/door/',
+      '/family/contacts/ask/',
+      '/family/contacts/add/',
+    )
     self.sign_out()
     for path in addresses:
       self.assertEqual(self.client.get(path).location, '/signin/?next=/family/', path)
@@ -24353,12 +24396,12 @@ class AppTest(unittest.TestCase):
     keeper = self.start_family()
     self.bob.birthday = date(1990, 5, 20)
     self.bob.put()
-    data = {'user_id': self.bob.key.id(), 'relation': 'brother'}
-    self.assertEqual(self.client.post('/family/link/', data=data).location, '/family/')
+    self.assertEqual(self.put_in_family(self.bob, 'brother').location, '/family/')
     page = self.client.get('/family/').get_data(as_text=True)
     self.assertIn('20 Μαΐου', page)
     self.assertIn('>1990</b>', page)
     # Once is enough.
+    data = {'user_id': self.bob.key.id()}
     self.assertEqual(self.client.post('/family/link/', data=data).status_code, 200)
     self.assertEqual(self.model.FamilyPerson.query().count(), 3)
     before = self.bob.key.get()
@@ -24376,6 +24419,226 @@ class AppTest(unittest.TestCase):
     self.sign_out()
     self.assertNotIn('/family/', self.google('carol@example.com', sub='carol').location)
     self.assertEqual(self.client.get('/family/').status_code, 200)
+
+  def test_many_come_into_the_family_out_of_google_contacts(self):
+    keeper = self.start_family()
+    keeper.name = 'Lipis Kerasias'
+    keeper.put()
+    people = lambda: {db.username: db for db in self.model.FamilyPerson.query()}
+    text = lambda path='/family/': self.client.get(path).get_data(as_text=True)
+    self.assertNotIn('/family/contacts/', text())  # no Google on the site
+    google = GoogleContacts(
+      self,
+      person('c1', 'Μαμά', emails=['mam@example.com'], birthday=(0, 1, 8)),
+      person('c2', 'Κλειώ Κερασιά', emails=['clio@example.com'], birthday=(1984, 12, 29)),
+      # The small one has the email of a parent.
+      person(
+        'c3',
+        'Άρης Πλάτανος',
+        emails=['clio@example.com'],
+        phones=['6940000002'],
+        birthday=(2019, 5, 2),
+        labels=['g1'],
+      ),
+      person('c4', 'Τέλης Πλάτανος', labels=['g1']),
+      person('c5', 'Υδραυλικός', phones=['6940000005']),
+      person('c6', 'Ρένα Κ', emails=['rena@example.com'], birthday=(1950, 3, 4)),
+      at='/family/contacts/',
+      labels={'g1': 'Οικογένεια'},
+    )
+    # Without the permission there is nothing but the button, and nothing comes in.
+    self.assertIn('/family/contacts/ask/', text())
+    self.assertIn('Άνοιξε τις επαφές σου', google.page())
+    self.assertEqual(google.add('c1').location, '/family/contacts/')
+    self.assertEqual(google.asked, [])
+    google.allow(google.ask())
+    page = google.page()
+    titles = 'Μάλλον δικοί σου', 'Οι υπόλοιποι', 'κάτι τους λείπει', '</ul>'
+    at = [page.index(title) for title in titles]
+    groups = [re.findall(r'people/(\w+)" data-name', page[a:b]) for a, b in zip(at, at[1:])]
+    self.assertEqual(
+      [sorted(group) for group in groups], [['c1', 'c2', 'c3', 'c4'], ['c5'], ['c6']]
+    )
+    self.assertEqual(page.count('name="year-'), 1)
+    self.assertEqual(len(people()), 2)  # looking adds nobody
+
+    self.heard.clear()
+    data = {'year-people/c1': '1955'}
+    self.assertEqual(google.add('c1', 'c2', 'c3', 'c4', 'c6', **data).location, '/family/door/')
+    self.assertEqual(self.heard, [])
+    # Whoever was in the house gets what was missing, and stays in it.
+    self.assertEqual(self.rena().birthday, date(1950, 3, 4))
+    self.assertFalse(self.rena().at_door)
+    wait = {name: db for name, db in people().items() if db.at_door}
+    self.assertEqual(set(wait), {'mama', 'kleio', 'ares', 'teles'})
+    self.assertEqual((wait['mama'].birthday, wait['mama'].relation), (date(1955, 1, 8), 'mother'))
+    self.assertEqual((wait['kleio'].email, wait['kleio'].relation), ('clio@example.com', ''))
+    self.assertEqual((wait['ares'].email, wait['ares'].phone), ('', '+306940000002'))
+    self.assertEqual(self.model.User.query().count(), 5)
+
+    # Until the keeper says what they are nobody else knows of them, themselves either.
+    page = text()
+    self.assertIn('Στην πόρτα: Τέλης, Μαμά, Κλειώ, Άρης', page)
+    self.assertNotIn('data-name="kleio"', page)
+    for path in ('/family/@kleio/', '/family/%d/letter/' % wait['kleio'].key.id()):
+      self.assertEqual(self.client.get(path).status_code, 404, path)
+    self.sign_out()
+    self.assertEqual(self.client.get(self.invitation('kleio')).location, '/family/')
+    self.google('rena@example.com')
+    for path in ('/family/', '/family/@theia.rena/'):
+      self.assertNotRegex(text(path), 'Κλειώ|Μαμά|πόρτα')
+    self.assertEqual(self.client.get('/family/door/').status_code, 404)
+
+    # All of them on one page. Whose child somebody is can be one of those who wait.
+    self.sign_out()
+    self.login(keeper)
+    page = text('/family/door/')
+    self.assertEqual(re.findall(r'data-is="(\w+)">\s*<span class="family-face', page), ['mother'])
+    said = self.answer_door(mama='mother', kleio='sister', ares=('nephew', 'kleio'))
+    self.assertEqual(said.location, '/family/')
+    found = people()
+    self.assertEqual([name for name, db in found.items() if db.at_door], ['teles'])
+    self.assertEqual(found['ares'].parent, found['kleio'].key.id())
+    page = text()
+    self.assertIn('Στην οικογένεια: Μαμά, Κλειώ, Άρης.', page)
+    self.assertIn('Στην πόρτα: Τέλης<', page)
+    self.assertIn('data-name="ares"', page)
+    self.assertIn('Κλειώ', self.client.get(self.invitation('kleio')).text)
+    # Nobody of ours after all.
+    self.assertEqual(self.answer_door(teles='no').location, '/family/')
+    self.assertNotIn('teles', people())
+    self.assertEqual(self.client.get('/family/door/').location, '/family/')
+
+    # Once more: nobody twice, and there is nothing to add to them.
+    google.allow(google.ask())
+    self.assertEqual(len(re.findall(r'people/c[1236]" [^>]* disabled', google.page())), 4)
+    self.assertEqual(google.add('c1', 'c2', 'c3', 'c6').location, '/family/')
+    self.assertEqual(len(people()), 5)
+
+  def test_the_door_of_the_family_says_what_is_wrong(self):
+    self.start_family()
+    google = GoogleContacts(
+      self,
+      person('c1', 'Κλειώ Κερασιά', birthday=(1984, 12, 29)),
+      person('c2', 'Άρης Κερασιάς'),
+      at='/family/contacts/',
+    )
+    google.allow(google.ask())
+    google.add('c1', 'c2')
+    wait = lambda: {db.username: db for db in self.model.FamilyPerson.query() if db.at_door}
+    # Two with one name, or one that somebody in the house has. Then nobody goes in.
+    for nickname, wrong in (('κλειω', 2), ('θεια ρενα', 1), ('', 1)):
+      answer = {'relation': 'brother', 'nickname': nickname}
+      said = self.answer_door(kleio='sister', ares=answer)
+      self.assertEqual((said.status_code, said.text.count('has-error')), (200, wrong), nickname)
+      self.assertEqual(set(wait()), {'kleio', 'ares'})
+    answer = {'relation': 'sister', 'birthday': '2999-01-01'}
+    self.assertIn('Αυτή η ημερομηνία δεν γίνεται.', self.answer_door(kleio=answer).text)
+    # Neither what a member of the club is called, who waits next to them.
+    self.client.post('/family/link/', data={'user_id': str(self.bob.key.id())})
+    said = self.answer_door(kleio='sister', ares={'relation': 'brother', 'nickname': 'Bob'})
+    self.assertEqual((said.status_code, said.text.count('has-error')), (200, 1))
+    self.assertEqual(self.answer_door(bob='no').location, '/family/')
+    # What is written is kept without an answer too, for the next time.
+    self.assertEqual(self.answer_door(ares={'nickname': 'Αρούλης'}).location, '/family/')
+    self.assertEqual(set(wait()), {'kleio', 'aroules'})
+    # Who came to the door after the page opened isn't touched.
+    google.people['people/c3'] = person('c3', 'Μαμά')
+    google.add('c3')
+    mam = wait()['mama']
+    data = {'p%d-relation' % wait()['aroules'].key.id(): 'brother'}
+    data['p%d-nickname' % wait()['aroules'].key.id()] = 'Αρούλης'
+    self.assertEqual(self.client.post('/family/door/', data=data).location, '/family/')
+    self.assertEqual(set(wait()), {'kleio', 'mama'})
+    self.assertEqual(wait()['mama'].modified, mam.modified)
+
+  def test_a_member_on_paper_moves_into_the_family(self):
+    keeper = self.start_family()
+    paper = lambda username, **values: self.member_of(
+      username, nickname=username.title(), auth_ids=[], **values
+    )
+    telis = paper('telis', phone='+306940000001', birthday=date(1980, 2, 3))
+    went = paper('went', phone='+306940000002')
+    self.model.Summit(name='Somewhere', year=2020, user_keys=[went.key]).put()
+    other = paper('other', phone='+306940000003')
+    self.bob.phone = '+306940000004'
+    self.bob.put()
+    google = GoogleContacts(
+      self,
+      person('c1', 'Telis Platanos', phones=['6940000001'], emails=['telis@example.com']),
+      person('c2', 'Went Platanos', phones=['6940000002']),
+      person('c3', 'Other Platanos', phones=['6940000003']),
+      person('c4', 'Bob Platanos', phones=['6940000004'], birthday=(1990, 5, 20)),
+      at='/family/contacts/',
+    )
+    google.allow(google.ask())
+    page = google.page()
+    likely = page[page.index('Μάλλον δικοί σου') : page.index('Οι υπόλοιποι')]
+    self.assertEqual(likely.count('Μέλος χωρίς club'), 3)
+    self.assertNotIn('people/c4', likely)
+    self.assertIn('@bob', page)
+    google.add('c1', 'c2', 'c3', 'c4')
+    person_of = lambda username: self.model.FamilyPerson.get_by('username', username)
+    self.assertEqual(person_of('telis').user_key, telis.key)
+    page = self.client.get('/family/door/').get_data(as_text=True)
+    self.assertEqual(page.count('Τώρα είναι στα μέλη, χωρίς club.'), 2)
+    # The name and the birthday of a real one are on their own profile.
+    self.assertNotIn('name="p%d-nickname"' % person_of('bob').key.id(), page)
+    self.assertIn('name="p%d-nickname"' % person_of('telis').key.id(), page)
+
+    self.answer_door(telis='cousin-m', went='cousin-m', bob='brother', other='no')
+    here = person_of('telis')
+    self.assertIsNone(self.stored(telis))
+    self.assertEqual((here.nickname, here.email), ('Telis', 'telis@example.com'))
+    self.assertEqual((here.phone, here.birthday), ('+306940000001', date(1980, 2, 3)))
+    self.assertIsNone(here.user_key)
+    self.assertIn('Στην οικογένεια: Telis, Went, Bob.', self.client.get('/family/').text)
+    self.assertFalse('Telis' in self.client.get('/admin/user/').text)
+    # They stay whoever has been with us, whoever has signed in and whoever isn't family.
+    self.assertIsNone(person_of('other'))
+    for user_db in (went, self.bob, other):
+      self.assertIsNotNone(self.stored(user_db), user_db.username)
+    self.assertEqual(person_of('went').user_key, went.key)
+    self.assertEqual(person_of('bob').user_key, self.bob.key)
+    self.assertIsNone(self.stored(self.bob).birthday)
+    self.login(self.bob)
+    self.assertEqual(self.client.get('/family/').status_code, 200)
+    self.login(keeper)
+
+  def test_the_contacts_of_the_family_when_google_says_no(self):
+    from unittest import mock
+
+    import google_contacts
+
+    keeper = self.start_family()
+    google = GoogleContacts(self, person('c1', 'Μαμά'), at='/family/contacts/')
+    google.allow(google.ask(), error='access_denied')
+    self.assertIn('Οι επαφές σου δεν άνοιξαν.', google.page())
+    google.allow(google.ask())
+    google.refuses = 403, 'SERVICE_DISABLED'
+    self.assertIn('People API', google.page())
+    google.refuses = 500, 'oops'
+    google.add('c1')
+    self.assertIn('Άνοιξε τις επαφές σου', google.page())
+    self.assertEqual(self.model.FamilyPerson.query().count(), 2)
+    google.refuses = None
+    google.allow(google.ask())
+    # Without the labels it goes by the names.
+    error = google_contacts.GoogleContactsError('oops')
+    with mock.patch.object(google_contacts, 'labels', side_effect=error):
+      self.assertIn('Μάλλον δικοί σου', google.page())
+    self.assertIn('prompt=select_account', google.ask(other=1).location)
+    # The page that brings in members sends the keeper here, and nobody else.
+    self.assertIn('href="/family/contacts/"', self.page('/admin/user/contacts/'))
+    self.assertNotIn(
+      '/family/', self.page('/admin/user/contacts/?view=tennis').split('</header>')[1]
+    )
+    self.login(self.admin)
+    self.assertNotIn('family', self.page('/admin/user/contacts/').lower().split('</head>')[1])
+    self.login(keeper)
+    self.config.CONFIG_DB.google_client_id = ''
+    self.assertEqual(self.client.get('/family/contacts/').status_code, 404)
+    self.assertEqual(google.ask().status_code, 404)
 
   def test_the_picture_of_the_family(self):
     from unittest import mock
@@ -24563,7 +24826,7 @@ class AppTest(unittest.TestCase):
     # That of a member is on their Panta Rhei, and only for those who can go there.
     self.bob.birthday, self.bob.birth_time = date(1990, 5, 20), time(14, 35)
     self.bob.put()
-    self.client.post('/family/link/', data={'user_id': self.bob.key.id(), 'relation': 'brother'})
+    self.put_in_family(self.bob, 'brother')
     self.assertIn('Μετράμε από τις 14:35.', life('bob').get_data(as_text=True))
     self.sign_out()
     self.google('rena@example.com')
@@ -24600,7 +24863,7 @@ class AppTest(unittest.TestCase):
     }
     add(**kid)
     add(nickname='Bro', relation='brother')
-    self.client.post('/family/link/', data={'user_id': self.bob.key.id(), 'relation': 'brother'})
+    self.put_in_family(self.bob, 'brother')
     # Nobody has a number yet. Only the keeper sees it, and where each is written.
     life = page('/family/@kid/')
     self.assertEqual(calls(life), [])
@@ -24659,7 +24922,7 @@ class AppTest(unittest.TestCase):
     today = slam_store.today()
     self.bob.clubs = ['tennis']
     self.bob.put()
-    self.client.post('/family/link/', data={'user_id': self.bob.key.id(), 'relation': 'nephew'})
+    self.put_in_family(self.bob, 'nephew')
     page = lambda path='/': self.client.get(path).get_data(as_text=True)
     phone = lambda: self.client.post('/profile/phone/', data={'phone': '6900000001'})
     tomorrow = today + timedelta(days=1)
@@ -24835,7 +25098,7 @@ class AppTest(unittest.TestCase):
     self.bob.put()
     bro = {'nickname': 'Bro', 'relation': 'brother', 'birthday': '1991-05-05'}
     self.client.post('/family/', data=bro)
-    self.client.post('/family/link/', data={'user_id': self.carol.key.id(), 'relation': 'sister'})
+    self.put_in_family(self.carol, 'sister')
     person = lambda user_db: self.model.FamilyPerson.get_by('user_key', user_db.key)
     page = lambda path: self.client.get(path).get_data(as_text=True)
     path, members = self.invitation('bro'), self.model.User.query().count()
@@ -24983,7 +25246,7 @@ class AppTest(unittest.TestCase):
     self.start_family()
     self.carol.pick_lang('en')
     self.carol.put()
-    self.client.post('/family/link/', data={'user_id': self.carol.key.id(), 'relation': 'sister'})
+    self.put_in_family(self.carol, 'sister')
     person_db = self.model.FamilyPerson.get_by('user_key', self.carol.key)
     page = self.client.get('/family/%d/letter/' % person_db.key.id()).get_data(as_text=True)
     mail = unquote(html.unescape(re.search(r'href="(mailto:[^"]+)"', page)[1]))
@@ -25165,7 +25428,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(page().count('name="year-'), 2)
 
     # A member of the club has the same switch, next to what they are.
-    self.client.post('/family/link/', data={'user_id': self.bob.key.id(), 'relation': 'cousin-m'})
+    self.put_in_family(self.bob, 'cousin-m')
     his = '/family/%d/' % model.FamilyPerson.get_by('user_key', self.bob.key).key.id()
     self.client.post(his, data={'relation': 'cousin-m', 'adds_photos': 'y'})
     self.login(self.bob)

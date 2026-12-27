@@ -11,6 +11,7 @@ from .profile import *
 from .welcome import *
 from .birthday import *
 from .family import *
+from .family_contacts import *
 from .match_my import *
 from .player import *
 from .h2h import *

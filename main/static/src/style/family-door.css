@@ -1,0 +1,314 @@
+/* The way into the family (control/family_contacts.py): the Google Contacts of its
+   keeper to pick from, the door where those wait, and what says so on its page. */
+.family-pick,
+.family-door {
+  margin: 12px 0 32px;
+  h1 {
+    margin: 14px 0 6px;
+    font-size: 34px;
+    letter-spacing: -0.03em;
+    text-align: left;
+    @media (--phone) {
+      font-size: 28px;
+    }
+  }
+  > p {
+    margin: 0 0 18px;
+    color: var(--oc-gray-7);
+    font-size: 17px;
+  }
+  .room-back {
+    display: inline-block;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--oc-teal-1);
+    color: var(--oc-teal-9);
+    font-size: 16px;
+    font-weight: 600;
+  }
+}
+
+/* The list is that of the admins (google-contacts.css), in bigger letters. */
+.family-pick {
+  .ul-search {
+    margin-bottom: 14px;
+    .form-control {
+      height: 48px;
+      font-size: 17px;
+    }
+  }
+  .ul-group {
+    padding: 14px 16px 8px;
+    font-size: 15px;
+    letter-spacing: 0;
+    text-transform: none;
+    label {
+      min-height: 32px;
+    }
+  }
+  .contacts .ul-group input,
+  label.ul-link input {
+    width: 22px;
+    height: 22px;
+  }
+  .ul-title b {
+    font-size: 18px;
+  }
+  .ul-badge,
+  .contact-news,
+  .contact-year {
+    font-size: 15px;
+  }
+  .ul-badge.you {
+    padding: 2px 8px;
+    border-radius: 7px;
+    background: var(--oc-teal-1);
+    color: var(--oc-teal-9);
+  }
+  .family-face {
+    flex: none;
+    width: 52px;
+    height: 52px;
+    margin: 0;
+    border-radius: 14px;
+    font-size: 24px;
+  }
+  .contact-email {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .contact-year .form-control {
+    width: 96px;
+    height: 44px;
+  }
+  .ul-bulk {
+    font-size: 16px;
+    .btn {
+      height: 46px;
+      font-size: 17px;
+    }
+  }
+  /* Nothing of an empty list is left for the search to show. */
+  .ul-list:not(:has(> li:not([hidden]))) {
+    display: none;
+  }
+  .ul-empty {
+    margin-top: 16px;
+    padding: 40px 18px;
+    color: var(--oc-gray-7);
+    font-size: 17px;
+    > .bi {
+      color: var(--oc-teal-7);
+      font-size: 44px;
+    }
+    p {
+      max-width: 460px;
+      margin: 10px auto 18px;
+    }
+  }
+  .contacts-other {
+    font-size: 16px;
+  }
+  .google-contacts .btn,
+  .contacts-ways .btn {
+    min-height: 46px;
+    padding: 11px 18px;
+    font-size: 17px;
+    line-height: 22px;
+  }
+}
+
+/* A window of the house for each of them. What they are turns its light on. */
+.door-ones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  align-items: start;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.door-one {
+  --face: clamp(52px, 18vw, 68px);
+  display: grid;
+  grid-template-columns: var(--face) minmax(0, 1fr);
+  gap: 0 14px;
+  padding: 14px;
+  border: 2px solid var(--oc-gray-3);
+  border-radius: 18px;
+  background: var(--oc-gray-1);
+  transition: background 300ms, border-color 300ms, box-shadow 300ms;
+  .family-face {
+    width: var(--face);
+    height: var(--face);
+    margin: 0;
+    border-radius: 18px;
+    font-size: 32px;
+    filter: saturate(0.25) brightness(0.92);
+    transition: filter 300ms;
+  }
+  .form-control {
+    height: 46px;
+    padding: 8px 12px;
+    border-color: var(--oc-gray-4);
+    border-radius: 11px;
+    background-color: var(--oc-white);
+    font-size: 17px;
+  }
+  .help-block {
+    margin: 8px 0 0;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  &:not([data-is='']) {
+    border-color: var(--oc-yellow-4);
+    background: linear-gradient(160deg, var(--oc-yellow-1), var(--oc-yellow-0));
+    box-shadow: 0 0 26px -4px var(--oc-yellow-3);
+    .family-face {
+      filter: none;
+    }
+    .form-control {
+      border-color: var(--oc-yellow-5);
+    }
+  }
+  &[data-is='no'] {
+    border-color: var(--oc-gray-3);
+    background: transparent;
+    box-shadow: none;
+    .family-face {
+      filter: grayscale(1) opacity(0.5);
+    }
+    .form-control {
+      border-color: var(--oc-gray-4);
+    }
+    .door-birthday,
+    .help-block {
+      display: none;
+    }
+  }
+}
+.door-name {
+  display: block;
+  font-weight: 700;
+  small {
+    color: var(--oc-gray-7);
+    font-size: 15px;
+    font-weight: 400;
+  }
+}
+b.door-name {
+  overflow: hidden;
+  font-size: 20px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+}
+.door-one .door-relation {
+  margin-top: 8px;
+}
+.door-one :is(.door-whose, .door-birthday) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 8px 0 0;
+  color: var(--oc-gray-8);
+  font-size: 16px;
+  font-weight: 600;
+  &[hidden] {
+    display: none;
+  }
+  .form-control {
+    flex: 1 1 130px;
+    width: 0;
+  }
+}
+/* Nobody has said yet whose, and there is more than one it can be. */
+.door-whose .form-control:has([value='']:checked) {
+  border: 2px dashed var(--oc-orange-6);
+}
+.door-one .has-error .form-control {
+  border-color: var(--oc-red-6);
+}
+/* On a phone the bar with the tabs is under it. */
+.door-save {
+  position: sticky;
+  z-index: 5;
+  bottom: 14px;
+  margin-top: 20px;
+  text-align: center;
+  @media (--phone) {
+    bottom: calc(var(--tabbar-height, 62px) + 12px + env(safe-area-inset-bottom));
+  }
+  .btn {
+    min-height: 54px;
+    padding: 12px 26px;
+    border-radius: 14px;
+    font-size: 19px;
+    font-weight: 700;
+    box-shadow: 0 10px 26px -8px var(--oc-gray-9);
+    @media (--phone) {
+      width: 100%;
+    }
+  }
+}
+
+/* On the page of the family, until everybody has gone in. */
+.family-waiting {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+  padding: 12px 16px 12px 12px;
+  border: 2px solid var(--oc-yellow-4);
+  border-radius: 18px;
+  background: linear-gradient(120deg, var(--oc-yellow-1), var(--oc-yellow-0));
+  color: var(--oc-gray-9);
+  font-size: 16px;
+  line-height: 1.35;
+  &:hover,
+  &:focus-visible {
+    background: var(--oc-yellow-1);
+    color: var(--oc-gray-9);
+    text-decoration: none;
+  }
+  > span:nth-child(2) {
+    flex: 1;
+    min-width: 0;
+  }
+  @media (--phone) {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: 14px;
+    > span:nth-child(2) {
+      flex-basis: 100%;
+      order: 1;
+    }
+  }
+  b {
+    display: block;
+    font-size: 18px;
+  }
+  .family-face {
+    flex: none;
+    width: 52px;
+    height: 52px;
+    margin: 0;
+    border: 2px solid var(--oc-white);
+    border-radius: 15px;
+    font-size: 24px;
+    + .family-face {
+      margin-left: -20px;
+    }
+  }
+}
+.waiting-faces {
+  display: flex;
+}
+.family-from-google {
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--ui-border);
+  .btn {
+    font-weight: 600;
+  }
+}
