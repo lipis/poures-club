@@ -16090,8 +16090,9 @@ class AppTest(unittest.TestCase):
           page = self.ad(one, lang)
           self.assertIn('tv-%s"' % kind, page)
           self.assertNotIn('None', page, (kind, lang))
-    # Nobody's browser has a reason to block them.
-    self.assertNotRegex(page, r'["/ -]ads?["/ -]')
+          # Nobody's browser has a reason to block it.
+          names = ' '.join(re.findall(r'(?:class|id|href|src)="([^"]*)"', page))
+          self.assertNotRegex(names, r'\b(ads?|banner|sponsor)\b', (kind, lang))
     # Whoever runs Tennis sees all of them in a match that plays itself.
     demo = self.ads_for(self.admin, live_db, all_of_them=True)
     self.assertLessEqual({'medicine', 'rust', 'debt'}, set(demo))
@@ -16153,6 +16154,8 @@ class AppTest(unittest.TestCase):
       coming.populate(private=False, special='', demo=False)
       coming.put()
     self.assertIn('night', self.ads_for(poker))
+    # An admin finds it on the pages of the club, and isn't told that they are in it.
+    self.assertNotIn('night', self.ads_for(self.admin))
     # A night that is only for show is no news.
     show = [('g%d' % n, 'Show %d' % n) for n in (1, 2)]
     taps = [{'kind': 'in', 'player': pid, 'cents': 2000, 'times': 1} for pid, _name in show]
@@ -16191,6 +16194,27 @@ class AppTest(unittest.TestCase):
         with self.assertLogs(level='ERROR') as logs:
           self.assertTrue(tv_spots.spots(viewer))
     self.assertIn('tv.spot failed kind=broken', logs.output[0])
+
+  def test_what_happened_on_this_day(self):
+    from unittest import mock
+    import slam_store
+
+    for day in (date(2024, 2, 29), date(2023, 12, 30), date(2025, 7, 1), date(2027, 6, 30)):
+      self.submit(self.admin, self.alice, self.bob, 2, 1, day=day)
+    self.run_tasks()
+    for today, line, is_exact in (
+      (date(2028, 2, 29), 'Σαν σήμερα, 29 Φεβρουαρίου', True),
+      (date(2028, 2, 27), 'Τέτοιες μέρες, 29 Φεβρουαρίου', False),
+      (date(2027, 1, 2), 'Τέτοιες μέρες, 30 Δεκεμβρίου', False),
+      (date(2027, 7, 1), 'Σαν σήμερα, 1 Ιουλίου', True),
+      (date(2027, 10, 1), None, False),
+    ):
+      with mock.patch.object(slam_store, 'today', lambda today=today: today):
+        found = self.ads_for().get('archive')
+      self.assertEqual(bool(found), bool(line), today)
+      if found:
+        self.assertEqual(found.show['exact'], is_exact, today)
+        self.assertIn(line, self.ad(found))
 
   def test_an_empty_club_has_a_channel_too(self):
     for user_db in (self.admin, self.alice, self.carol):

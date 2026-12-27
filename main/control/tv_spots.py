@@ -418,17 +418,15 @@ def archive(viewer):
   """What happened on this day in another year, or in this week."""
   found = []
   for match_db in match_cache.matches():
-    years = viewer.today.year - match_db.date.year
-    try:
-      day = match_db.date.replace(year=viewer.today.year)
-    except ValueError:  # 29 February
-      continue
+    is_other = viewer.key not in (match_db.player1_key, match_db.player2_key)
     # New Year's Eve is close to New Year's Day.
-    for turn in (-1, 0, 1):
-      off = abs((day.replace(year=day.year + turn) - viewer.today).days)
-      if off <= 3 and years + turn >= 1:
-        found.append((off, viewer.key not in (match_db.player1_key, match_db.player2_key), years))
-        found[-1] += (match_db.key.id(), match_db)
+    for year in range(viewer.today.year - 1, viewer.today.year + 2):
+      try:
+        off = abs((match_db.date.replace(year=year) - viewer.today).days)
+      except ValueError:  # 29 February
+        continue
+      if off <= 3 and year > match_db.date.year:
+        found.append((off, is_other, year - match_db.date.year, match_db.key.id(), match_db))
   if not found:
     return None
   exact = [row for row in found if row[0] == 0]
@@ -582,7 +580,7 @@ def poker(viewer):
 def night(viewer):
   """The next night of the Poker club, for the club. One that is by invitation stays out
   of here, also for whoever is invited: they may not be watching alone."""
-  if not poker_store.is_member(viewer.member_db):
+  if clubs.POKER not in viewer.clubs or not poker_store.is_member(viewer.member_db):
     return None
   coming = [db for db in poker_store.upcoming_for(viewer.member_db) if not db.secret]
   coming = [db for db in coming if not db.private and not db.special]
@@ -592,7 +590,7 @@ def night(viewer):
   # One that started last night and goes on is still of tonight.
   days = max(0, (slam_store.local_date(night_db.starts_at) - viewer.today).days)
   return dict(
-    near=ME if clubs.POKER in viewer.clubs else REST,
+    near=ME,
     url=flask.url_for('club_poker'),
     why=_('Το βλέπεις γιατί είσαι στο Poker club, και οι καρέκλες μετριούνται.'),
     news='Poker: %s' % poker_store.when_text(night_db),
