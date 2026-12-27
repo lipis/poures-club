@@ -546,3 +546,5 @@ def summit_photo(ref, photo_id, size):
 
 # The account menu links to them for whoever can open them.
 app.jinja_env.globals['account_summits'] = account_summits
+# For the other pages with a link to all of them.
+app.jinja_env.globals['sees_summits'] = can_read
