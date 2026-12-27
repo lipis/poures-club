@@ -1,7 +1,7 @@
 """The addresses of the personal pages (secret_pages.py), who gets in, the switch that
-makes one public, the link that an admin sends, and the form that gives a page another
-address. In the code they are under /@<key>/; here that becomes their words in every
-url_for(), and their words become that in every request.
+makes one public, the link that an admin sends, and the forms that give a page another
+address and say whose it is. In the code they are under /@<key>/; here that becomes their
+words in every url_for(), and their words become that in every request.
 
 The link to a private page has a seal behind the words. Whoever comes with one gets it in
 all the addresses of the page too, its pictures and what a chat reads of it, so nobody has
@@ -223,7 +223,8 @@ def bar():
     'key': key,
     'public': is_open(key),
     'switch': secret_pages.has_switch(key, me),
-    'alone': not secret_pages.PAGES[key],  # it is about somebody without an account
+    'mine': secret_pages.is_about(key, me),
+    'alone': not secret_pages.member_of(key),  # on nobody's profile
     'form': TapForm(),
   }
 
@@ -299,6 +300,28 @@ def secret_page_move(key):
   return flask.redirect(flask.url_for('admin_hidden'))
 
 
+@app.route('/admin/hidden/<any(%s):key>/member/' % ', '.join(secret_pages.PAGES), methods=['POST'])
+@auth.admin_required
+def secret_page_give(key):
+  """Puts the page on the profile of a member, whom only the one who made it picks, and
+  takes them there to see it. With nobody picked it is on no profile."""
+  if not secret_pages.picks_member(key, auth.current_user_db()):
+    flask.abort(404)
+  if not TapForm().validate_on_submit():
+    flask.abort(400)
+  picked = flask.request.form.get('member', '')
+  user_db = next((db for db in model.User.members() if str(db.key.id()) == picked), None)
+  if picked and not user_db:
+    flask.abort(400)
+  save(key, user_key=user_db.key if user_db else None)
+  if not user_db:
+    flask.flash('The page is on nobody’s profile now.', category='success')
+    return flask.redirect(flask.url_for('admin_hidden'))
+  seen = ', and everyone sees it' if is_open(key) else ''
+  flask.flash('Here it is, on the profile of %s%s.' % (user_db.nickname, seen), category='success')
+  return flask.redirect(flask.url_for('player_profile', username=user_db.username))
+
+
 ###############################################################################
 # The easter egg: three taps on the photo of a member
 ###############################################################################
@@ -306,7 +329,7 @@ def egg_pages():
   """{key: the username} of the pages an egg opens right now: the public ones, and
   /42195/, which has no switch."""
   pages = {eggs.RUNS: my_runs.OWNER}
-  pages.update((key, name) for key, name in secret_pages.PAGES.items() if is_open(key))
+  pages.update((key, secret_pages.member_of(key)) for key in secret_pages.PAGES if is_open(key))
   return pages
 
 

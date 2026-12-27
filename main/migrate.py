@@ -7,6 +7,7 @@ from google.appengine.ext import ndb
 
 import clubs
 import model
+import secret_pages
 import util
 
 
@@ -57,3 +58,14 @@ def phones(config_db):
   config_db.phones_edition = PHONES
   config_db.put()
   logging.info('Phones written the same way: %d updated', len(changed))
+
+
+def band_page(config_db):
+  """The page of a band (band.py) got its file before a page could be given to a member.
+  It goes to the one with the name in there, if there is one."""
+  if config_db.band_given:
+    return
+  file_db = model.RunLog.get_by_id('band')
+  secret_pages.give('band', (file_db and file_db.data or {}).get('name', ''))
+  config_db.band_given = True
+  config_db.put()
