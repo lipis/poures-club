@@ -446,7 +446,7 @@ def part(live_db, user_db, now=None, here=None, as_chair=False, error=None):
     line=chance_line(score),
     longest=live_score.longest_game(score),
     before=before(live_db),
-    umpire_db=live_db.umpire_key.get() if live_db.umpire_key else None,
+    umpire_db=former.members([live_db.umpire_key])[0] if live_db.umpire_key else None,
     opener_db=opener_of(live_db),
     match_db=live_db.match_key.get() if live_db.match_key else None,
     ticket_db=ticket_of(user_db),

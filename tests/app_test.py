@@ -13629,6 +13629,27 @@ class AppTest(unittest.TestCase):
     google.pick(where, {'a': self.jpeg()})
     self.assertEqual(self.polaroids(match_id), ['Alice 1–0 Bob Fan, από την εξέδρα'])
 
+  def test_a_live_match_stays_when_its_people_are_deleted(self):
+    dave = self.make_user('dave')
+    live_db = self.open_live(by=self.carol)
+    self.live_tap(live_db, 'appoint-%d' % dave.key.id(), 'serve-0', *['game-0'] * 6, by=self.alice)
+    for client in (self.client, self.app.test_client()):
+      client.post('/live/1/watch/')
+    self.login(self.admin)
+    self.client.post('/live/1/watch/')
+    keys = ','.join(db.key.urlsafe().decode() for db in (self.bob, self.carol, dave))
+    self.client.delete('/api/v1/admin/user/?user_keys=%s' % keys)
+    self.run_tasks()
+    pages = ('/', '/live/', '/live/1/', '/live/1/tv/', '/live/1/share.jpg')
+    for path in (*pages, '/live/1/chair/', '/live/1/live/?as=chair'):
+      self.assertEqual(self.client.get(path).status_code, 200, path)
+    self.assertIn('Στην καρέκλα: Πρώην μέλος', self.page('/live/1/'))
+    self.client.post('/live/1/act/', data={'do': 'save'})
+    self.run_tasks()
+    for path in pages:
+      self.assertEqual(self.client.get(path).status_code, 200, path)
+    self.assertEqual(self.model.Match.query().count(), 1)
+
   def test_a_live_match_that_never_was(self):
     live_db = self.open_live()
     # It asks first, but only once there is something to lose.

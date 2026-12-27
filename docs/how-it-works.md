@@ -7,7 +7,7 @@ Tennis always comes first; the rest are the undercard.
 
 | Club | What it has |
 | --- | --- |
-| Tennis | ranking, matches, head-to-heads, records, bets, Slams, the Race |
+| Tennis | ranking, matches, live broadcasts, head-to-heads, records, bets, Slams, the Race |
 | Poker | live nights on everybody's phone, an Elo ranking, records |
 | Chess | games between members on chess.com, refreshed every week |
 | Marathon, Cycling | rankings of the members' personal records, from their watches |
@@ -21,6 +21,7 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | | Who they are | What they can do |
 | --- | --- | --- |
 | Visitor | not signed in | look at everything that is public |
+| Tennis fan | came to watch a live match | the same, and add a photo of it once they sign in |
 | Prospect | just signed up | ask to join the clubs, play poker, look around |
 | Member | in the crew: an admin says so, or they are in Tennis | the same, and what is only for the crew, like Panta Rhei |
 | Player | a member of the Tennis club | log matches, bet, enter Slams |
@@ -54,12 +55,39 @@ It's the classic Elo of chess with two rules of our own:
 - The two players, or whoever logged the match, can fix it for 3 days. After
   that, only an admin.
 - **A match has room for one photo from each person who was there:** the two
-  players and any member who watched. They add it whenever they like, and everybody
-  sees it. Did a player forget? Their homepage says so for 3 days, and their phone
-  once, the day after the match was logged.
+  players, any member who watched, and a tennis fan who saw it live. They add it
+  whenever they like, and everybody sees it. Did a player forget? Their homepage
+  says so for 3 days, and their phone once, the day after the match was logged.
 
 Matches are the only truth. Change an old one and everything after it is
 worked out again. The rules on court are on the site, at `/rules/`.
+
+## Live matches
+
+Two of the players are on court, and everybody else is in the stands. Any member can
+open the match on their phone, `/live/` lists what is on, and whoever has the link or
+the QR code watches, with no account.
+
+1. **The score.** The two players keep it themselves, a game at a time, when they
+   change ends. Or somebody sits in the umpire's chair and counts every point. One of
+   the two is enough to say who: a member they pick, or whoever scans the code of the
+   chair, with or without an account. The umpire only keeps the score: the two still
+   call their own lines.
+2. **Mistakes.** One tap takes back the last one, whoever made it. If nobody has
+   counted for a while, the score goes in by hand, at any moment.
+3. **The clock.** Five minutes to warm up, one at every change of ends, three after a
+   set. With an umpire there is also the tour's 25 seconds for the serve. The clocks
+   tell the time and nothing more: only the umpire can call a time violation.
+4. **The broadcast.** The court with the two on it, who serves, break, set and match
+   points, which deuce it is, the statistics and the chances of each from their Elo. In
+   a break the screens change by themselves, and on a TV they fill it. When nobody is
+   in the chair, the club's potato is.
+5. **The stands.** Whoever watches takes a seat. If they aren't in the Tennis club they
+   are a **tennis fan**: a ticket with a number of their own, in the order they came,
+   which stays theirs if they sign in. It makes nobody a member of anything.
+6. **The end.** The finished sets become a normal match, for the ranking, a bet or a
+   Slam like any other. The broadcast stays, point by point. A match that everybody
+   forgot ends by itself, three hours after the last tap.
 
 ## Bets
 
