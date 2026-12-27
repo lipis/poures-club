@@ -15,6 +15,7 @@ from google.appengine.ext import ndb
 import avatars
 import duo
 import garmin_club
+import i18n
 import model
 import my_runs
 import og_image
@@ -41,7 +42,7 @@ REST = 'duo'
 ROWS = 1000
 # Goes up with every change to what duo.clean() makes of a file. Until the file
 # comes again, the page has only what the records say.
-EDITION = 1
+EDITION = 2
 PHOTO = 'duo-photo'  # the model.RunPicture with their photo
 PICTURE = 1  # goes up when the picture of the page changes
 
@@ -114,7 +115,12 @@ def page_data(rider_db):
     # Only next to the two days that it is about.
     'met': data['met'] if data and run and ride and ride['stage'] else None,
     'file': None,
+    'way': None,
   }
+  if data and data['story']:
+    story = data['story']
+    page['story'] = story | {'words': story[i18n.get_lang()]}
+    page['way'] = duo.way_to(runs, data['stages'])
   if data:
     until = my_runs.date.fromisoformat(data['until'])
     every = runs + rides
@@ -128,6 +134,8 @@ def page_data(rider_db):
       'rides': len(rides),
       'run_km': road.km(runs),
       'ride_km': road.km(rides),
+      # Without the routes of the rest, there is nothing to see on the big map.
+      'routes': sum(bool(row['path']) for row in every) > len(data['stages']),
       'hours': road.hours(every),
       'climbed': sum(row['up'] for row in every),
       'burned': sum(row['kcal'] for row in every),
@@ -145,7 +153,7 @@ def picture_facts(page):
     stats.append(('Μαραθώνιος', garmin_club.format_time(run['time'])))
   if ride:
     stats.append(('Στη σέλα', '%s χλμ.' % dotted(ride['m'] / 1000)))
-  return (file['run_km'] + file['ride_km'] if file else page['total']), stats
+  return (file['run_km'] + file['ride_km'] if file and file['routes'] else page['total']), stats
 
 
 def dotted(value):
@@ -223,7 +231,7 @@ def og_duo(rider_db):
   if picture_db and picture_db.version == version:
     return picture_response(picture_db.data)
   layers = []
-  if file:
+  if file and file['routes']:
     data = saved()
     routes = lambda rows: [my_runs.decode(row['path']) for row in rows]
     is_long = lambda row: row['m'] >= my_runs.MARATHON
@@ -235,7 +243,7 @@ def og_duo(rider_db):
   face = avatars.one(rider_db)
   drawn = og_image.routes_card(
     layers,
-    (file and file['box']) or [0, 0, 1, 1],
+    (layers and file['box']) or [0, 0, 1, 1],
     name=rider_db.name,
     big=dotted(total),
     unit='χλμ.',

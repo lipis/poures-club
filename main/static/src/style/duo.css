@@ -71,6 +71,215 @@
     }
   }
 
+  /* How the marathon came to be: the words, the figure, the days, the facts. */
+  .duo-story {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    margin: 0 0 18px;
+    padding: 24px 20px;
+    border-radius: 22px;
+    background: linear-gradient(120deg, var(--oc-yellow-1), var(--oc-orange-1));
+    color: var(--oc-gray-9);
+    @media (--tablet-up) {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: 24px 36px;
+      padding: 36px;
+    }
+    h2 {
+      margin: 14px 0 12px;
+      font-size: clamp(38px, 5vw, 88px);
+      letter-spacing: -0.045em;
+      line-height: 1;
+      text-align: left;
+      text-wrap: balance;
+    }
+    p {
+      max-width: 32em;
+      margin: 0;
+      font-size: clamp(17px, 1.5vw, 22px);
+      line-height: 1.45;
+      text-wrap: pretty;
+    }
+    .history-kicker {
+      border-radius: 8px;
+      background: var(--oc-yellow-4);
+    }
+    .run-play {
+      margin-left: auto;
+    }
+  }
+  .duo-figure {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 6px 14px;
+    align-items: center;
+    @media (--tablet-up) {
+      grid-row: span 2;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: end;
+      text-align: center;
+    }
+    svg {
+      display: block;
+      grid-row: span 2;
+      width: 100%;
+      max-height: 420px;
+      margin: 0 auto;
+      overflow: visible;
+    }
+    path {
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      &.is-skin {
+        fill: var(--oc-yellow-5);
+      }
+      &.is-shirt {
+        fill: var(--oc-orange-6);
+      }
+      &.is-shorts {
+        fill: var(--oc-cyan-9);
+      }
+      &.is-limb {
+        fill: none;
+        stroke: var(--oc-yellow-5);
+        stroke-width: 15;
+      }
+      &.is-shoe {
+        fill: none;
+        stroke: var(--oc-red-7);
+        stroke-width: 13;
+      }
+      &.is-line {
+        fill: none;
+        stroke: var(--oc-gray-9);
+        stroke-width: 4;
+      }
+      /* Without length on the first day it doesn't show. */
+      &.is-band {
+        fill: none;
+        stroke: var(--oc-red-6);
+        stroke-width: 8;
+        stroke-linecap: butt;
+        stroke-linejoin: bevel;
+      }
+      &.is-medal {
+        fill: var(--oc-yellow-4);
+      }
+      &.is-glass {
+        fill: color-mix(in srgb, var(--oc-white) 75%, transparent);
+        stroke: var(--oc-gray-6);
+        stroke-width: 3;
+      }
+      &.is-drink {
+        fill: var(--oc-yellow-6);
+      }
+      &.is-foam {
+        fill: var(--oc-white);
+      }
+    }
+  }
+  .duo-dial {
+    align-self: end;
+    font-size: 16px;
+    b {
+      display: block;
+      font-size: clamp(38px, 3.6vw, 60px);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+  }
+  .duo-looks {
+    display: grid;
+    align-self: start;
+    font-size: 18px;
+    font-weight: 700;
+    /* One in the place of the other. */
+    span {
+      grid-area: 1 / 1;
+      opacity: 0;
+      transition: opacity 0.4s;
+      &.is-on {
+        opacity: 1;
+      }
+    }
+  }
+  .duo-way {
+    align-self: end;
+    input {
+      display: block;
+      width: 100%;
+      height: 32px;
+      margin: 4px 0 0;
+      accent-color: var(--oc-orange-7);
+    }
+  }
+  .duo-way-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    align-items: center;
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+  .duo-bars {
+    position: relative;
+    height: clamp(120px, 14vw, 240px);
+    margin: 14px 8px 0;
+    border-bottom: 2px solid var(--oc-orange-3);
+    i {
+      position: absolute;
+      bottom: 0;
+      width: clamp(4px, 0.7vw, 12px);
+      margin-left: calc(clamp(4px, 0.7vw, 12px) / -2);
+      border-radius: 4px 4px 0 0;
+      background: var(--oc-orange-6);
+      transform-origin: bottom;
+      transition: transform 0.35s;
+      &.is-goal {
+        background: var(--oc-red-7);
+      }
+      &.is-ahead {
+        transform: scaleY(0);
+      }
+    }
+  }
+  .duo-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin: 6px 0 0;
+    @media (--tablet-up) {
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    @media (min-width: 1600px) {
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    }
+    dt {
+      font-family: 'Manrope Variable', sans-serif;
+      font-size: clamp(32px, 3.4vw, 56px);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+      text-align: left;
+    }
+    dd {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.35;
+      text-wrap: pretty;
+    }
+  }
+  .duo-story .duo-end {
+    max-width: 44em;
+    font-weight: 700;
+    @media (--tablet-up) {
+      grid-column: 1 / -1;
+    }
+  }
+
   .road-trip-text {
     > a {
       font-size: 20px;

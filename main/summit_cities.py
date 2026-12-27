@@ -78,6 +78,7 @@ HOMES = {
   'dk': Home('CPH', 'Copenhagen', 55.618, 12.656),
   'de': Home('FRA', 'Frankfurt', 50.033, 8.571),
   'ch': Home('GVA', 'Geneva', 46.238, 6.109),
+  'es': Home('MAD', 'Madrid', 40.472, -3.561),
 }
 # The airport (or all of a city's: MIL) to fly to for each city.
 AIRPORTS = {

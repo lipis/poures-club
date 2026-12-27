@@ -85,6 +85,59 @@
   </section>
 # endmacro
 
+## How the marathon came to be, day by day: site/duo.ts moves the figure, the number
+## and the bars. Without it they are as they were on the last day.
+# macro story_of(story, way)
+  # set words = story.words
+  # set top = way.runs|map(attribute='m')|max
+  <section class="duo-story" data-duo-story data-days="{{way.days}}" data-dial="{{story.dial|tojson}}">
+    <div class="duo-story-text">
+      <div class="history-kicker">{{words.kicker}}</div>
+      <h2>{{words.title}}</h2>
+      <p>{{words.text}}</p>
+    </div>
+    <div class="duo-figure">
+      <svg viewBox="0 0 240 320" aria-hidden="true">
+        # for kind, first, last in story.shapes
+          <path class="is-{{kind}}" d="{{last}}" data-first="{{first}}" data-last="{{last}}"/>
+        # endfor
+      </svg>
+      <div class="duo-dial"><b><span data-duo-dial>{{story.dial[1]|num(1)}}</span>%</b> {{words.dial}}</div>
+      <div class="duo-looks"><span data-duo-before>{{words.before}}</span> <span class="is-on" data-duo-after>{{words.after}}</span></div>
+    </div>
+    <div class="duo-way">
+      <div class="duo-way-head">
+        <b>{{_('Μέρα')}} <span data-duo-day>{{way.days}}</span></b>
+        <span><span data-duo-km>{{(way.runs[-1].m / 1000)|num(1)}}</span> {{_('χλμ.')}}</span>
+        <button type="button" class="run-play" data-duo-play><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> <span>{{_('Ξανά απ’ την αρχή')}}</span></button>
+      </div>
+      <div class="duo-bars" aria-hidden="true">
+        # for run in way.runs
+          <i class="{{'is-goal' if loop.last}}" style="left: {{'%.2f' % (100 * run.day / way.days)}}%; height: {{'%.1f' % (100 * run.m / top)}}%" data-duo-run="{{run.day}}" data-m="{{run.m}}"></i>
+        # endfor
+      </div>
+      <input type="range" min="0" max="{{way.days}}" step="any" value="{{way.days}}" data-duo-seek aria-label="{{_('Από την πρώτη μέρα ως τον μαραθώνιο')}}">
+    </div>
+    <dl class="duo-facts">
+      <div><dt>{{way.earlier}}</dt><dd>{{_('τρεξίματα όλα κι όλα στο ρολόι πριν αρχίσει')}}</dd></div>
+      <div><dt>{{way.days}}</dt><dd>{{_('μέρες από την αρχή ως τον μαραθώνιο, με {km} χλμ. προπόνηση', km=way.km|num)}}</dd></div>
+      # if way.pace[1] < way.pace[0]
+        <div><dt>{{garmin.format_time(way.pace[1])}}</dt><dd>{{_('το χιλιόμετρο στον μαραθώνιο. Την πρώτη μέρα ήταν {pace}, και μόνο για {km} χλμ.', pace=garmin.format_time(way.pace[0]), km=(way.first.m / 1000)|num)}}</dd></div>
+      # endif
+      # if way.fastest and way.fastest.from > 21000
+        <div><dt>{{(way.fastest.from / 1000)|num}}–{{(way.fastest.to / 1000)|num}}</dt><dd>{{_('τα χιλιόμετρα που έτρεξε πιο γρήγορα, εκεί που οι άλλοι σβήνουν')}}</dd></div>
+      # endif
+      # if way.stops is not none and way.stops < 60
+        <div><dt>0</dt><dd>{{_('στάσεις ως τον τερματισμό')}}</dd></div>
+      # endif
+      # if way.after and way.after.days < 15
+        <div><dt>+{{way.after.days}}</dt><dd>{{_('μέρες μετά έτρεχε πάλι: {km} χλμ. σε {time}', km=(way.after.m / 1000)|num, time=garmin.format_time(way.after.s))}}</dd></div>
+      # endif
+    </dl>
+    <p class="duo-end">{{words.end}}</p>
+  </section>
+# endmacro
+
 # block content
   # set run = page.run
   # set ride = page.ride
@@ -103,6 +156,10 @@
           <img class="is-face" src="{{rider.avatar_url_size(480)}}" alt="{{rider.name}}">
         # endif
       </header>
+
+      # if page.way
+        {{story_of(page.story, page.way)}}
+      # endif
 
       ## Side by side while there is no road to draw.
       <div class="{{'duo-days' if run and ride and not run.stage and not ride.stage}}">
@@ -160,7 +217,7 @@
         </section>
       # endif
 
-      # if file
+      # if file and file.routes
         <section class="run-hero" data-run-replay="{{url_for('duo_replay')}}" data-months='{{months_short()|tojson}}'>
           <canvas data-run-lines aria-hidden="true"></canvas>
           <canvas data-run-now aria-hidden="true"></canvas>

@@ -127,15 +127,15 @@
     </div>
   </section>
 
-  ## Only for whoever it was made for (own_pages.py). Until its picture is there,
-  ## the card is dark with its words.
-  # for own_page in own_pages
-    <a class="own-page" href="{{url_for(own_page.page)}}">
-      <img src="{{url_for(own_page.picture)}}" width="1200" height="630" alt="">
-      <span class="own-page-text">
-        <b>{{_('Η δική σου σελίδα')}} <span class="bi bi-chevron-right"></span></b>
-        <small><span class="bi bi-lock"></span> {{_('Μόνο εσύ τη βλέπεις εδώ.')}}</small>
-      </span>
+  ## Only for whoever it was made for (own_pages.py).
+  # for page in own_pages
+    # set address = url_for(page)
+    <a class="own-page" href="{{address}}">
+      <span class="bi bi-stars" aria-hidden="true"></span>
+      <b>{{_('Η δική σου σελίδα')}}</b>
+      <span class="own-page-address">{{address}}</span>
+      <small><span class="bi bi-lock" aria-hidden="true"></span> {{_('Μόνο εσύ τη βλέπεις εδώ.')}}</small>
+      <span class="bi bi-chevron-right" aria-hidden="true"></span>
     </a>
   # endfor
 

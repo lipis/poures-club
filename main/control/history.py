@@ -347,6 +347,7 @@ def club_agents():
   """The Agents club: if you pay for an AI agent, you're in."""
   member_dbs = club_keys.member_order(agents_members(), club_keys.AGENTS)
   now = datetime.utcnow()
+  is_member = meetings.is_member(viewer(), club_keys.AGENTS)
   return flask.render_template(
     'history_agents.html',
     html_class='clubs-page',
@@ -369,8 +370,11 @@ def club_agents():
     mentor_link=mentors.LINK,
     # Only for the club's members: None for everybody else.
     meetings=meeting_pages.for_page(club_keys.AGENTS, viewer()),
+    # The rule book is for the members alone, not even for an admin from outside
+    # (Lipis, 2026-12-27).
+    shows_rules=is_member,
     rabbit=eggs.is_on(viewer()) and eggs.rabbit_is_out(now),
-    shaman_says=eggs.shaman_says(now) if meetings.is_member(viewer(), club_keys.AGENTS) else None,
+    shaman_says=eggs.shaman_says(now) if is_member else None,
   )
 
 

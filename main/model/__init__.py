@@ -25,3 +25,6 @@ from .run_film import RunFilm
 from .run_film import RunFilmPart
 from .run_picture import RunPicture
 from .legend_photo import LegendPhoto
+from .family import FamilyPerson
+from .family import FamilyPhoto
+from .family import FamilyImage

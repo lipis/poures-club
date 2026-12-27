@@ -36,6 +36,24 @@ class SummitsTest(unittest.TestCase):
       self.assertEqual(summits.when(sample(ref), say), members)
     self.assertEqual(summits.years(sample('davos')._replace(year=1999), say), '1999–00')
 
+  def test_every_country_has_its_flag(self):
+    style = os.path.join(os.path.dirname(summits.__file__), 'static', 'src', 'style')
+    css = ''
+    for name in ('theme.css', 'summits.css'):
+      with open(os.path.join(style, name), encoding='utf-8') as file:
+        css += file.read()
+    for code, _ in summits.COUNTRIES:
+      self.assertIn('.fi-%s {' % code, css)
+
+  def test_the_days_it_was_held(self):
+    rows = summits.days(['2022-05-01 The hills', '2021-10-17 it Rome'])
+    self.assertEqual([row['name'] for row in rows], ['Rome', 'The hills'])
+    self.assertEqual([row['country'] for row in rows], ['it', ''])
+    self.assertEqual(rows[0]['day'], date(2021, 10, 17))
+    for wrong in ('2021-10-17', '2021-10-17 it', '17/10/2021 Rome', '2021-02-30 Rome'):
+      with self.assertRaisesRegex(ValueError, wrong):
+        summits.days([wrong])
+
   def test_order(self):
     self.assertEqual(sorted(reversed(SAMPLES), key=summits.sort_key), SAMPLES)
     # In the same year the month or the season decides.

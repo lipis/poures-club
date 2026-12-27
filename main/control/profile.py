@@ -39,9 +39,7 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     'Κινητό (WhatsApp)',
     [
       wtforms.validators.Optional(),
-      wtforms.validators.Regexp(
-        util._phone_re, message='Γράψε το κινητό σου, π.χ. 69xxxxxxxx ή +44…'
-      ),
+      util.phone_validator('Γράψε το κινητό σου, π.χ. 69xxxxxxxx ή +44…'),
     ],
     filters=[util.phone_filter],
     description='Μόνο για τα μέλη των Πουρέδων, για να σε βρίσκουν στο WhatsApp. Δεν φαίνεται δημόσια.',
