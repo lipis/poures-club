@@ -86,10 +86,12 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
             </dl>
           </div>
         </header>
-        {{stories.story_box('story', page.share, share_title, url_for('road_page', _external=True))}}
-        # for story in page.stories.values()|unique(attribute='id')
-          {{stories.story_box(story.id, story, story.title, url_for('road_page', _external=True) + '#trip-' + story.id[6:])}}
-        # endfor
+        # if secret_open()
+          {{stories.story_box('story', page.share, share_title, url_for('road_page', _external=True))}}
+          # for story in page.stories.values()|unique(attribute='id')
+            {{stories.story_box(story.id, story, story.title, url_for('road_page', _external=True) + '#trip-' + story.id[6:])}}
+          # endfor
+        # endif
 
         <section class="road-numbers">
           <div class="is-run"><b>{{page.runs|num}}</b> <span>{{_('τρεξίματα')}}</span></div>

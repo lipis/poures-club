@@ -281,7 +281,7 @@ def page_data(rider_db, data):
     'share': story_link('road_story', version, '1.jpg'),
     'stories': stories,
     'version': data['version'],
-    'words': data['words'][lang],
+    'words': data['words']['el' if lang == 'el' else 'en'],
     'photos': photos,
     'of_trips': of_trips,
     'album': album,

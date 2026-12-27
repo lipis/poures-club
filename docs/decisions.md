@@ -33,6 +33,8 @@ The short list. If you want to change something here, talk about it first.
 - Poker amounts stay in the poker club.
 - Garmin records count only if they are public there. No public, no data.
 - Private pages answer "not found", so nobody can even tell they exist.
+- A page made for one member has an address nobody can guess and starts closed.
+  Only they open it to whoever has the link, and they can close it again.
 - A message to members isn't kept anywhere.
 - No member data in the repository: code, tests, issues, pictures, anything.
 
@@ -45,7 +47,8 @@ The short list. If you want to change something here, talk about it first.
 
 ## The look
 
-- Greek and English, nothing else. Greek is the original.
+- Greek, English, Spanish and Danish, everything in all four. Greek is the
+  original. Admin pages are only in English.
 - One palette (Open Color), one icon set (Bootstrap Icons), no circles.
 - The logo is a potato. It belongs to all the clubs, so it carries nothing of
   any one of them.

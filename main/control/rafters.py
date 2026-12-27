@@ -101,7 +101,7 @@ def page_data(data):
   duel = rafters.duel(runs)
   after = rafters.since(runs, day)
   return {
-    'words': data['words'][i18n.get_lang()],
+    'words': data['words']['el' if i18n.get_lang() == 'el' else 'en'],
     'photo': data.get('photo'),
     'until': my_runs.date.fromisoformat(data['until']),
     'limit': data['goal'],
