@@ -2122,6 +2122,9 @@ textarea.form-control {
 .fi-ch {
   background-image: url('~/flag-icons/flags/4x3/ch.svg');
 }
+.fi-es {
+  background-image: url('~/flag-icons/flags/4x3/es.svg');
+}
 
 /* Achievements on the player page --------------------------------------------- */
 
