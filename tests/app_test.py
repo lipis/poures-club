@@ -279,6 +279,83 @@ class AppTest(unittest.TestCase):
       db.put()
     self.assertNotIn('only admin', self.client.get('/admin/').get_data(as_text=True))
 
+  def test_there_are_always_two_admins(self):
+    import admins
+
+    self.login(self.admin)
+    delete = '/api/v1/admin/user/?user_keys=%s' % self.bob.key.urlsafe().decode()
+    self.save_member(self.bob, admin='y')
+    self.assertTrue(self.stored(self.bob).admin)
+    # Not by the switches, not by a delete.
+    page = self.save_member(self.bob).get_data(as_text=True)
+    self.assertIn(admins.TOO_FEW, page)
+    page = self.save_member(self.bob, admin='y', active='').get_data(as_text=True)
+    self.assertIn(admins.TOO_FEW, page)
+    response = self.client.delete(delete)
+    self.assertEqual(response.status_code, 409)
+    self.assertEqual(response.get_json()['description'], admins.TOO_FEW)
+    # Nor by a merge of the two.
+    keys = [u.key.urlsafe().decode() for u in (self.admin, self.bob)]
+    data = {'user_keys': ','.join(keys), 'user_key': keys[0], 'name': 'Admin'}
+    data.update(username='admin', email='admin@example.com')
+    self.assertIn('view=admins', self.client.post('/admin/user/merge/', data=data).location)
+    bob = self.stored(self.bob)
+    self.assertTrue(bob.admin and bob.active)
+    # Anything else about them can change.
+    self.save_member(self.bob, admin='y', nickname='Bobby')
+    self.assertEqual(self.stored(self.bob).nickname, 'Bobby')
+    # A third who has never signed in can't step in for anybody.
+    self.not_signed_in(self.carol)
+    self.save_member(self.carol, admin='y', email='carol@example.com')
+    self.assertTrue(self.stored(self.carol).admin)
+    self.assertEqual(self.client.delete(delete).status_code, 409)
+    carol = self.stored(self.carol)
+    carol.auth_ids = ['google_carol']
+    carol.put()
+    self.assertEqual(self.client.delete(delete).status_code, 200)
+
+  def test_there_are_never_more_than_three_admins(self):
+    import admins
+
+    self.login(self.admin)
+    for user_db in (self.bob, self.carol):
+      self.save_member(user_db, admin='y')
+    page = self.save_member(self.alice, admin='y').get_data(as_text=True)
+    self.assertIn(admins.TOO_MANY, page)
+    self.assertFalse(self.stored(self.alice).admin)
+    new = {'name': 'Dan', 'nickname': 'Dan', 'username': 'dan', 'active': 'y', 'admin': 'y'}
+    page = self.client.post('/admin/user/create/', data=new).get_data(as_text=True)
+    self.assertIn(admins.TOO_MANY, page)
+    # A site that already has four keeps them until somebody decides.
+    alice = self.stored(self.alice)
+    alice.admin = True
+    alice.put()
+    self.assertIn('There are 4 admins.', self.client.get('/admin/').get_data(as_text=True))
+    self.save_member(self.alice, admin='y', nickname='Ali')
+    self.assertEqual(self.stored(self.alice).nickname, 'Ali')
+    self.save_member(self.alice)
+    self.assertFalse(self.stored(self.alice).admin)
+    self.assertNotIn('admin-note', self.client.get('/admin/').get_data(as_text=True))
+
+  def test_the_admin_home_asks_for_a_second_who_can_get_in(self):
+    self.login(self.admin)
+    self.bob.admin = True
+    self.not_signed_in(self.bob)
+    page = self.client.get('/admin/').get_data(as_text=True)
+    self.assertIn('Ask Bob to sign in with Google', page)
+
+  def test_google_project_owners_become_admins_while_there_is_room(self):
+    from auth import gae
+    from unittest import mock
+
+    with mock.patch.object(gae.users, 'is_current_user_admin', return_value=True):
+      with self.app.test_request_context('/'):
+        self.assertTrue(gae.is_new_admin())
+        for user_db in (self.bob, self.carol):
+          user_db.admin = True
+          user_db.put()
+        self.assertFalse(gae.is_new_admin())
+
   def test_homepage_matches_come_in_whole_days(self):
     from types import SimpleNamespace
 

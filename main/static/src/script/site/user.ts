@@ -69,8 +69,11 @@ const initUserDeleteBtn = (): void => {
       (error, result) => {
         if (error || !result) {
           for (const input of boxes(':disabled')) input.disabled = false;
+          // 409: the site says why, like when it would leave one admin.
+          const refused = error as {error_code?: number; description?: string};
           showNotification(
-            (button.dataset.error || '').replace('{users}', count),
+            (refused?.error_code === 409 && refused.description) ||
+              (button.dataset.error || '').replace('{users}', count),
             'danger',
           );
           return;
