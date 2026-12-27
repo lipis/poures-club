@@ -49,12 +49,17 @@
       <div class="club-picks">
         # for key, icon, name in clubs
           # set owned = key in (user_db.owns or [])
-          # set locked = key == tennis or owned
-          <label class="club-pick" {% if owned %}title="{{_('Εσύ τρέχεις το club: μένεις πάντα μέσα.')}}"{% endif %}>
-            <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if owned or (ranked if key == tennis else key in picked)}} {{'disabled' if locked}}>
+          ## Out of these by themselves, but in only by invitation (invites.py).
+          # set closed = key in by_invitation
+          # set outside = closed and key not in is_in
+          # set locked = key == tennis or owned or outside
+          <label class="club-pick" {% if owned %}title="{{_('Εσύ τρέχεις το club: μένεις πάντα μέσα.')}}"{% elif outside %}title="{{_('Με πρόσκληση')}}"{% endif %}>
+            <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if owned or (ranked if key == tennis else key in (is_in if closed else picked))}} {{'disabled' if locked}} {% if closed and not locked %}data-leave="{{_('Να βγεις από το club {club}; Ξαναμπαίνεις μόνο με πρόσκληση.', club=_(name))}}" data-yes="{{_('Βγαίνω')}}"{% endif %}>
             <span><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}
               # if owned
                 <span class="bi bi-lightning-charge-fill club-owner-mark"></span>
+              # elif outside
+                <span class="bi bi-lock-fill"></span>
               # endif
             </span>
           </label>
@@ -102,6 +107,9 @@
           {{_('Το τένις είναι η βαθμολογία: είσαι μέσα.')}}
         # else
           {{_('Το τένις είναι η βαθμολογία. Σε βάζει ο αρχηγός του τένις, ένας ιδρυτής ή ο admin.')}}
+        # endif
+        # if by_invitation | reject('in', is_in) | list
+          {{_('Στους Agents μπαίνεις μόνο με πρόσκληση.')}}
         # endif
       </p>
     </fieldset>

@@ -1,0 +1,10 @@
+## For whoever isn't in. There is no button to join: a member has to call them.
+<div class="agents-way-in">
+  # if door.mine == 'asked'
+    <a class="agents-pill" href="{{url_for('club_invitation', key='agents')}}"><span class="bi bi-capsule"></span> {{_('Έχεις πρόσκληση')}}</a>
+  # elif door.mine == 'yes'
+    <a class="agents-tap" href="{{url_for('club_invitation', key='agents')}}"><span class="bi bi-door-closed"></span> {{_('Περιμένεις στην πόρτα')}}</a>
+  # else
+    <div class="agents-note"><span class="bi bi-lock-fill"></span> {{_('Μόνος του δεν μπαίνει κανείς. Μέλος καλεί, ο root ανοίγει.')}}</div>
+  # endif
+</div>

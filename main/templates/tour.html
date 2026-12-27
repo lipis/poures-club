@@ -348,7 +348,7 @@
   # elif slide.art == 'end'
     <div class="tour-tiles">
       # for key, icon, name in all_clubs
-        # if me and key != 'tennis' and key not in (me.owns or [])
+        # if me and key != 'tennis' and key not in by_invitation and key not in (me.owns or [])
           ## One tap and they are in; another one takes it back.
           <button type="button" class="tour-tile" data-tour-join="{{key}}" aria-pressed="{{'true' if key in mine else 'false'}}"><img src="/p/img/clubs/{{icon}}.svg" alt=""><span>{{_(name)}}</span>
             <small class="tour-tile-in"><span class="bi bi-check-lg"></span> {{_('Μέσα')}}</small>
@@ -360,6 +360,8 @@
               <small><span class="bi bi-check-lg"></span> {{_('Μέσα')}}</small>
             # elif key not in links
               <small>{{_('Σύντομα')}}</small>
+            # elif key in by_invitation
+              <small><span class="bi bi-lock-fill"></span> {{_('Με πρόσκληση')}}</small>
             # endif
           </span>
         # endif
@@ -403,7 +405,7 @@
       # set last_here = loop.last or loop.nextitem.club != slide.club
       <section class="tour-slide tour-{{key}} tour-art-{{slide.art}}" data-tour-slide="{{slide.id}}" data-club="{{slide.club if club}}" data-name="{{_(club[2]) if club else 'Summits' if slide.club else ''}}" {{'hidden' if not loop.first}}>
         # if slide.art == 'cover' and slide.club == 'agents'
-          <canvas class="tour-scene" data-tour-rain aria-hidden="true"></canvas>
+          <canvas class="tour-scene" data-rain aria-hidden="true"></canvas>
         # elif slide.art == 'cover' and slide.club == 'tennis'
           <img class="tour-scene" src="/p/img/tour/tennis.svg?{{config.CURRENT_VERSION_ID}}" alt="" loading="lazy">
         # elif slide.art == 'cover' and slide.club in scenes

@@ -15,6 +15,9 @@ CYCLING = 'cycling'
 POKER = 'poker'
 # Clubs whose personal records come from Garmin Connect (garmin_club.py).
 GARMIN = (MARATHON, CYCLING)
+# Nobody gets into these by themselves: a member invites them and the captain has
+# the last word (invites.py).
+BY_INVITATION = (AGENTS,)
 
 # (key, icon, name); icon is main/static/img/clubs/<icon>.svg
 # Tennis, poker, chess, agents, the endurance ones, Warcraft III last, and

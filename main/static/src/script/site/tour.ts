@@ -12,7 +12,7 @@
 // was started.
 import {all} from '../common/dom';
 import {visit} from '../common/nav';
-import {every, pageSignal} from '../common/page';
+import {pageSignal} from '../common/page';
 import {readyPicture} from '../common/share';
 
 // How much of the screen, from the left, goes back instead of on.
@@ -25,8 +25,6 @@ const LOOK_MS = 3000;
 const WORD_MS = 200;
 const SHORTEST_MS = 5000;
 const LONGEST_MS = 9000;
-const RAIN = 'ΠΟΥΡΕΣアカサタナハマヤラワ0123456789';
-const RAIN_SIZE = 18;
 
 // The page before this one was the homepage: closing the tour goes there.
 let fromHome = false;
@@ -63,46 +61,6 @@ const readingTime = (slide: HTMLElement): number => {
     .map((part) => part.textContent?.trim().split(/\s+/).length || 0)
     .reduce((sum, some) => sum + some, 0);
   return Math.max(SHORTEST_MS, Math.min(LOOK_MS + words * WORD_MS, LONGEST_MS));
-};
-
-// Digital rain behind the Agents cover, drawn only while it's on screen.
-const initRain = (tour: HTMLElement): void => {
-  const canvas = tour.querySelector<HTMLCanvasElement>('[data-tour-rain]');
-  const pen = canvas?.getContext('2d');
-  if (!canvas || !pen) return;
-  let drops: number[] = [];
-  const frame = () => {
-    if (!canvas.offsetWidth || document.hidden) return;
-    if (
-      canvas.width !== canvas.offsetWidth ||
-      canvas.height !== canvas.offsetHeight
-    ) {
-      canvas.width = canvas.offsetWidth;
-      canvas.height = canvas.offsetHeight;
-      const rows = canvas.height / RAIN_SIZE;
-      drops = Array.from(
-        {length: Math.ceil(canvas.width / RAIN_SIZE)},
-        () => Math.random() * rows,
-      );
-      // It has been raining for a while.
-      for (let i = 0; i < 40; i += 1) rain();
-    }
-    if (!still) rain();
-  };
-  const rain = () => {
-    pen.fillStyle = 'rgba(33, 37, 41, 0.14)'; // oc-gray-9
-    pen.fillRect(0, 0, canvas.width, canvas.height);
-    pen.font = `${RAIN_SIZE}px monospace`;
-    drops.forEach((drop, i) => {
-      pen.fillStyle = Math.random() < 0.06 ? '#d3f9d8' : '#40c057'; // oc-green-1, oc-green-6
-      const glyph = RAIN[Math.floor(Math.random() * RAIN.length)];
-      pen.fillText(glyph, i * RAIN_SIZE, drop * RAIN_SIZE);
-      const out = drop * RAIN_SIZE > canvas.height && Math.random() > 0.97;
-      drops[i] = out ? 0 : drop + 1;
-    });
-  };
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  every(frame, 60);
 };
 
 // Try a Warcraft III race on: only the card on the slide changes.
@@ -382,7 +340,6 @@ export const initTour = (): void => {
     {signal},
   );
 
-  initRain(tour);
   initRaces(tour);
   initPicks(tour);
 

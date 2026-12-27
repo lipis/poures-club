@@ -80,8 +80,8 @@ class BetTest(unittest.TestCase):
 
 
 class PlacesTest(unittest.TestCase):
-  def test_three_foods_with_three_places_for_close_to_the_limit(self):
-    self.assertEqual(len(bet_places.FOODS), 3)
+  def test_four_foods_with_three_places_for_close_to_the_limit(self):
+    self.assertEqual(len(bet_places.FOODS), 4)
     for food in bet_places.FOODS:
       found = bet_places.of(food)
       self.assertEqual(len(found), 3, food)
@@ -96,7 +96,7 @@ class PlacesTest(unittest.TestCase):
     texts += [what for place in bet_places.PLACES.values() for _many, what, _price in place.order]
     texts += [label[0] for label in bet_places.LABELS]
     for food in bet_places.FOODS.values():
-      texts += [food.name, food.prize, food.menu]
+      texts += [food.name, food.prize, food.menu, food.rule]
       texts += [bet_places.left_text(piece, left)[0] for piece in food.pieces for left in (0, 1, 5)]
     for text in texts:
       if re.search('[Ͱ-Ͽ]', text):

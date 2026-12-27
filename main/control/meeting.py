@@ -81,6 +81,12 @@ def rows(meeting_dbs, user_db, now):
   ]
 
 
+def slot_words(club):
+  """When the club meets, for a sentence about it: the weekday and the hour."""
+  weekday, at = meetings.SLOTS[club]
+  return {'weekday': i18n.WEEKDAYS[i18n.get_lang()][weekday], 'time': at.strftime('%H:%M')}
+
+
 def for_page(club, user_db):
   """What the club's page shows of its meetings to this member: None when
   they are not theirs to see, else the next slot, its meeting when it is on,
@@ -92,7 +98,6 @@ def for_page(club, user_db):
   older = meetings.older(meetings.of(club), now)
   return {
     'start': meetings.to_local(start),
-    'weekday': i18n.WEEKDAYS[i18n.get_lang()][meetings.SLOTS[club][0]],
     'row': rows([meeting_db], user_db, now)[0] if meeting_db else None,
     'can_ask': meetings.is_member(user_db, club),
     'older': rows(older[: meetings.OLDER], user_db, now),

@@ -14,6 +14,7 @@ import countries
 import config
 import eggs
 import garmin_club
+import invites
 import member_views
 import model
 import my_year
@@ -332,6 +333,8 @@ def user_update(user_id=0):
         user_db.admin = True
         user_db.active = True
       user_db.put()
+      if set(user_db.clubs) & set(clubs.BY_INVITATION):
+        invites.forget([user_db.key.id()])  # the admin put them in
       if user_db.named_poures:
         take_name_off_others(user_db)
       take_clubs_off_others(user_db)
@@ -489,3 +492,4 @@ def merge_user_dbs(user_db, deprecated_keys):
     if not deprecated_db.username.startswith('_'):
       deprecated_db.username = '_%s' % deprecated_db.username
   ndb.put_multi(deprecated_dbs + [user_db])
+  invites.forget([key.id() for key in [user_db.key, *deprecated_keys]])

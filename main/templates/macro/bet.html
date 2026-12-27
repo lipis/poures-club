@@ -153,11 +153,16 @@
   </span>
 # endmacro
 
-## The rules (Lipis, 2026-12-27), on every page where somebody says yes to a bet.
-# macro rules()
+## The rules (Lipis, 2026-12-27), on every page where somebody says yes to a bet. foods:
+## the ones to add the rule of their own dinner for. The form of an offer has them all, and
+## shows the one of the food that is ticked (bet.css).
+# macro rules(foods=())
   <ul class="bet-rules">
     <li><span class="bi bi-hash" aria-hidden="true"></span> {{_('Μετράνε μόνο τα σετ μεταξύ σας. Όποιος φτάσει πρώτος στα δικά του, κερδίζει.')}}</li>
     <li><span class="bi bi-fork-knife" aria-hidden="true"></span> {{_('Όποιος χάσει κερνάει το δείπνο για δύο, ως {limit} €.', limit=bet_places.LIMIT)}}</li>
+    # for key in foods if bet_places.FOODS[key].rule
+      <li data-food="{{key}}"><span class="bi" aria-hidden="true">{{bet_places.FOODS[key].emoji}}</span> {{_(bet_places.FOODS[key].rule)}}</li>
+    # endfor
     <li><span class="bi bi-infinity" aria-hidden="true"></span> {{_('Δεν υπάρχει προθεσμία.')}}</li>
     <li><span class="bi bi-bandaid" aria-hidden="true"></span> {{_('Ξεκίνησε το σετ και χτύπησες; Το έχασες. Τέλος.')}}</li>
     <li><span class="bi bi-door-open" aria-hidden="true"></span> {{_('Πρέπει να φύγεις, για οποιονδήποτε λόγο; Πάλι το έχασες. Μένεις ως την τελευταία μπάλα.')}}</li>
