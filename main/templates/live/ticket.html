@@ -10,7 +10,7 @@
       <p>{{_('Καλώς ήρθες στην κερκίδα. Ο αριθμός είναι δικός σου για πάντα.')}}</p>
     # endif
     # if not user_db
-      <a class="btn btn-sm btn-default" hx-boost="false" href="{{url_for('signin', next=live_url(live_db) if live_db else url_for('live_home'))}}"><span class="bi bi-google" aria-hidden="true"></span> {{_('Κράτα το με το Google')}}</a>
+      <a class="btn btn-sm btn-default" hx-boost="false" href="{{url_for('signin', next=live_url(live_db) if live_db else url_for('tv_home'))}}"><span class="bi bi-google" aria-hidden="true"></span> {{_('Κράτα το με το Google')}}</a>
     # endif
   </div>
 </div>

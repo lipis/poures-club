@@ -2,7 +2,7 @@
 ## the header, or with the buttons of the full-screen stories (.tour), which cover it.
 ## site/tune-in.ts keeps the score, and puts a match here if one starts while they read.
 # set live = live_now()
-<div class="tune-in" id="tune-in" data-again="{{url_for('live_header', here=request.view_args.ref if html_class == 'live-page')}}">
+<div class="tune-in" id="tune-in" data-again="{{url_for('live_header', here=live_here() or none)}}">
   # if live
     # include 'bit/tune_in.html'
   # endif

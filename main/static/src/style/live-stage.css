@@ -446,7 +446,7 @@
   gap: 1.05em;
 }
 
-@media (--tablet-up) {
+@media (--laptop-up) {
   :root:not(.live-cinema) .live-screen:has(.ls.is-on) .lb {
     left: 50%;
     min-width: 0;

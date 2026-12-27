@@ -24,7 +24,7 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   credits and licences in `static/img/legends/README.md`.
 - `pages/*`: the drawings on the share images of `og_cards.py`, which says where
   each comes from. An SVG next to a PNG is its source: 660px wide for the teapot,
-  400 for the egg and the padlock, 104 for the small eggs, 440 for the clipboard of
+  500 for the TV, 400 for the egg and the padlock, 104 for the small eggs, 440 for the clipboard of
   the teams. The envelope and the lights say how they are taken in their own SVG.
 - `flags.zip`: every flag of `flag-icons` (MIT) for the names of the teams, the 4x3
   SVGs as 200x150 WebP pictures (quality 75), stored as they are. After a new version

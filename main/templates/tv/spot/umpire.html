@@ -1,0 +1,9 @@
+## A small ad in the newspaper, while the chair is empty.
+# import 'live/potato.html' as potato
+<div class="ts-page ts-box">
+  <p class="ts-top">{{_('Μικρές αγγελίες')}}</p>
+  <p class="ts-head">{{_('Ζητείται διαιτητής')}}</p>
+  <p class="ts-line"><svg viewBox="0 0 64 64" aria-hidden="true">{{potato.umpire()}}</svg> {{_('Μόνιμη θέση σε ψηλή καρέκλα, με θέα όλο το γήπεδο. Η πατάτα κουράστηκε.')}}</p>
+  <p class="ts-note">{{_('Πες το σε έναν από τους δύο παίχτες.')}}</p>
+</div>
+<div class="ts-more" aria-hidden="true">{% for wide in (92, 78, 96, 60, 0, 88, 94, 72, 97, 45, 0, 90, 80, 95, 66, 0, 84, 93, 70, 98, 88, 52) %}<i style="--wide: {{wide}}%"></i>{% endfor %}</div>

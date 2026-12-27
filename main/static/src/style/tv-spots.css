@@ -1,0 +1,2097 @@
+/* The ads of Poures TV (templates/tv/spot/), each as if somebody else had made it. All of
+   them are for a screen of any size: the small TV next to a match, half of a big one, or
+   a whole wall. So everything is measured by the ad itself. The letters have three sizes,
+   for a wide screen, a small one and one that is about as tall as it is wide, and --fit
+   makes them smaller when a name is long (site/tv.ts). */
+
+.tv-spot {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container: spot / size;
+  background: var(--oc-gray-9);
+  color: var(--ink, var(--oc-white));
+  opacity: 0;
+  transition: opacity 0.4s;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  &.is-on {
+    opacity: 1;
+  }
+  &:hover,
+  &:focus {
+    color: var(--ink, var(--oc-white));
+    text-decoration: none;
+  }
+  &:focus-visible {
+    outline: 3px solid var(--oc-lime-4);
+    outline-offset: -3px;
+  }
+  text {
+    font-family: var(--font-family-display);
+    font-weight: 800;
+  }
+}
+.ts-in {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 0 5cqw;
+  padding: 5cqh 6cqw;
+  font-size: calc(min(2.4cqw, 4.3cqh) * var(--fit, 1));
+  line-height: 1.25;
+  text-align: left;
+  :where(p, ul, figure) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+/* What some of them are printed on: site/tv.ts keeps the words inside it. */
+.ts-box {
+  position: relative;
+}
+.ts-pic {
+  display: block;
+  width: 100%;
+  height: 80cqh;
+  min-height: 0;
+  object-fit: contain;
+}
+.ts-say {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75em;
+  min-width: 0;
+}
+.ts-top {
+  font-size: 1.2em;
+  font-weight: 800;
+}
+.ts-head {
+  max-width: 100%;
+  font-family: var(--font-family-display);
+  font-size: 3.2em;
+  font-weight: 800;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.ts-line {
+  font-size: 1.55em;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+.ts-note {
+  font-size: 1em;
+  line-height: 1.35;
+  opacity: 0.8;
+}
+@container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+  .ts-in {
+    gap: 0 4cqw;
+    padding: 5cqh 5cqw;
+    font-size: calc(min(5.4cqw, 9.6cqh) * var(--fit, 1));
+  }
+  .ts-say {
+    gap: 0.4em;
+  }
+  .ts-top {
+    font-size: 0.95em;
+  }
+  .ts-head {
+    font-size: 1.95em;
+  }
+  .ts-line {
+    font-size: 1.12em;
+    line-height: 1.2;
+  }
+  .ts-note {
+    display: none;
+  }
+}
+@container spot (max-aspect-ratio: 3/2) {
+  .ts-in {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 3cqh 0;
+    padding: 6cqh 6cqw;
+    font-size: calc(min(4.1cqw, 4.5cqh) * var(--fit, 1));
+    text-align: center;
+  }
+  .ts-pic {
+    height: 100%;
+  }
+  .ts-say {
+    align-items: center;
+    gap: 0.6em;
+  }
+  .ts-top {
+    font-size: 1em;
+  }
+  .ts-head {
+    font-size: 2.3em;
+  }
+  .ts-line {
+    font-size: 1.2em;
+  }
+  .ts-note {
+    font-size: 0.85em;
+  }
+}
+/* What is drawn (templates/tv/art.html). */
+.ta-line {
+  stroke: var(--oc-gray-8);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* The two of something, with a number each. */
+.ts-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35em;
+  width: 100%;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.3em 0.6em 0.3em 0.35em;
+    border-radius: 0.4em;
+    background: color-mix(in srgb, var(--oc-black) 24%, transparent);
+    font-size: 1.5em;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  img {
+    width: 1.8em;
+    height: 1.8em;
+    border-radius: 24%;
+    object-fit: cover;
+  }
+  span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  b {
+    font-family: var(--font-family-display);
+    font-size: 1.25em;
+    font-weight: 800;
+  }
+  .is-best b {
+    color: var(--best, var(--oc-lime-4));
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    gap: 0.2em;
+    li {
+      padding-block: 0.15em;
+      font-size: 1.08em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    li {
+      font-size: 1.2em;
+    }
+  }
+}
+
+/* The news ------------------------------------------------------------------- */
+.tv-news {
+  background: linear-gradient(115deg, var(--oc-indigo-9), var(--oc-blue-8) 60%, var(--oc-cyan-7));
+  &::before {
+    position: absolute;
+    inset: -20% -10%;
+    background: repeating-linear-gradient(
+      115deg,
+      transparent 0 9cqw,
+      color-mix(in srgb, var(--oc-white) 6%, transparent) 9cqw 18cqw
+    );
+    animation: ts-drift 14s linear infinite;
+    content: '';
+  }
+  .ts-in {
+    padding-bottom: 15cqh;
+  }
+  .ts-pic {
+    align-self: end;
+    height: 76cqh;
+    margin-bottom: -4cqh;
+    object-position: bottom;
+  }
+  .ts-top {
+    padding: 0.25em 0.7em;
+    border-radius: 0.25em;
+    background: var(--oc-red-7);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    animation: live-blink 1.6s steps(2, jump-none) infinite;
+  }
+  @container spot (max-width: 420px) {
+    .ts-head {
+      font-size: 1.6em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-pic {
+      height: 100%;
+      margin: 0;
+    }
+  }
+}
+.ts-crawl {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  height: 11cqh;
+  padding: 0 1.2em 0 0;
+  overflow: hidden;
+  background: var(--oc-white);
+  color: var(--oc-gray-9);
+  font-size: 1.15em;
+  font-weight: 700;
+  white-space: nowrap;
+  b {
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    padding: 0 1em;
+    background: var(--oc-red-7);
+    color: var(--oc-white);
+  }
+  span {
+    margin-left: auto;
+    color: var(--oc-gray-7);
+  }
+  @container spot (max-width: 420px) {
+    font-size: 0.8em;
+  }
+  @container spot (max-width: 420px) or (max-aspect-ratio: 3/2) {
+    span {
+      display: none;
+    }
+  }
+}
+@keyframes ts-drift {
+  to {
+    transform: translateX(18cqw);
+  }
+}
+
+/* Elodol ----------------------------------------------------------------------- */
+.tv-medicine {
+  --ink: var(--oc-gray-9);
+  background: radial-gradient(circle at 25% 45%, var(--oc-white) 20%, var(--oc-teal-1) 75%);
+  .ts-in {
+    padding-bottom: 20cqh;
+  }
+  .ts-pic {
+    height: 66cqh;
+    animation: ts-breathe 4s ease-in-out infinite;
+  }
+  .ts-top {
+    color: var(--oc-teal-7);
+    font-family: var(--font-family-display);
+    font-size: 1.9em;
+  }
+  .ts-head {
+    color: var(--oc-teal-9);
+  }
+  .ts-line b {
+    color: var(--oc-red-7);
+  }
+  .ts-note {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 0.7em 6cqw;
+    background: var(--oc-teal-9);
+    color: var(--oc-white);
+    text-align: center;
+    opacity: 1;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-in {
+      padding-bottom: 5cqh;
+    }
+    .ts-pic {
+      height: 80cqh;
+    }
+    .ts-top {
+      font-size: 1.1em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-pic {
+      height: 100%;
+    }
+    .ts-top {
+      font-size: 1.3em;
+    }
+  }
+}
+@keyframes ts-breathe {
+  50% {
+    transform: translateY(-1.5cqh) rotate(-1.5deg);
+  }
+}
+
+/* Σκουριόλ --------------------------------------------------------------------- */
+.tv-rust {
+  --ink: var(--oc-gray-9);
+  background: var(--oc-yellow-4);
+  &::before {
+    position: absolute;
+    inset: -60cqh -30cqw;
+    background: repeating-conic-gradient(
+      from 0deg at 36% 50%,
+      var(--oc-yellow-5) 0 9deg,
+      transparent 9deg 18deg
+    );
+    animation: ts-turn 60s linear infinite;
+    content: '';
+    transform-origin: 36% 50%;
+  }
+  .ts-top {
+    padding: 0.15em 0.6em;
+    border-radius: 0.3em;
+    background: var(--oc-blue-7);
+    color: var(--oc-white);
+    font-family: var(--font-family-display);
+    font-size: 1.6em;
+    font-style: italic;
+  }
+  .ts-head {
+    color: var(--oc-red-8);
+    font-style: italic;
+  }
+  .ta-spray {
+    animation: live-blink 0.7s steps(2, jump-none) infinite;
+  }
+  @container spot (max-width: 420px) {
+    .ts-top {
+      font-size: 1em;
+    }
+  }
+}
+@keyframes ts-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.ts-stamp {
+  position: absolute;
+  bottom: 6cqh;
+  left: 27cqw;
+  display: grid;
+  justify-items: center;
+  max-width: 8.5em;
+  padding: 0.5em 0.7em;
+  border: 0.2em solid var(--oc-white);
+  border-radius: 0.8em;
+  background: var(--oc-red-7);
+  color: var(--oc-white);
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  transform: rotate(-9deg);
+  b {
+    font-family: var(--font-family-display);
+    font-size: 2.6em;
+    font-weight: 800;
+    line-height: 1;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    bottom: 3cqh;
+    left: 2cqw;
+    padding: 0.4em 0.5em;
+    font-size: 0.72em;
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    top: 9cqh;
+    bottom: auto;
+    left: 9cqw;
+  }
+}
+
+/* The film --------------------------------------------------------------------- */
+.tv-movie {
+  background: var(--oc-black);
+  .ts-in {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: end;
+    text-align: center;
+  }
+  .ts-say {
+    align-items: center;
+    gap: 0.45em;
+    text-shadow: 0 0.1em 0.5em var(--oc-black);
+  }
+  .ts-top {
+    letter-spacing: 0.35em;
+    text-indent: 0.35em;
+    text-transform: uppercase;
+  }
+  .ts-head {
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    i {
+      color: var(--oc-red-6);
+      font-size: 0.7em;
+      font-weight: 500;
+    }
+  }
+  .ts-part {
+    color: var(--oc-red-5);
+    font-family: var(--font-family-display);
+    font-size: 1.9em;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+  .ts-line {
+    font-style: italic;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-line {
+      display: none;
+    }
+    .ts-top {
+      letter-spacing: 0.15em;
+    }
+    .ts-part {
+      font-size: 1.25em;
+    }
+  }
+}
+.ts-poster {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  &::after {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(transparent 20%, color-mix(in srgb, var(--oc-black) 82%, transparent) 68%, var(--oc-black)),
+      linear-gradient(90deg, transparent 47%, var(--oc-black) 49.6% 50.4%, transparent 53%);
+    content: '';
+  }
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 25%;
+    filter: contrast(1.15) saturate(0.6);
+    animation: ts-closer 14s linear both;
+    & + img {
+      filter: contrast(1.15) saturate(0.6) hue-rotate(-12deg) brightness(0.9);
+    }
+  }
+}
+@keyframes ts-closer {
+  to {
+    transform: scale(1.14);
+  }
+}
+
+/* The flat --------------------------------------------------------------------- */
+.tv-estate {
+  --ink: var(--oc-gray-9);
+  background: linear-gradient(var(--oc-cyan-3), var(--oc-cyan-0) 70%, var(--oc-lime-3) 70% 100%);
+  .ts-top {
+    padding: 0.2em 0.7em;
+    border-radius: 0.25em;
+    background: var(--oc-red-7);
+    color: var(--oc-white);
+    text-transform: uppercase;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-line {
+      display: none;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+    .ts-note {
+      display: none;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) and (min-aspect-ratio: 1/1) {
+    .ts-in {
+      grid-template: minmax(0, 1fr) / minmax(0, 0.9fr) minmax(0, 1fr);
+      gap: 0 4cqw;
+      text-align: left;
+    }
+    .ts-say {
+      align-items: flex-start;
+    }
+    .ts-head {
+      font-size: 2em;
+    }
+  }
+}
+.ts-price {
+  color: var(--oc-red-8);
+  font-family: var(--font-family-display);
+  font-size: 2.3em;
+  font-weight: 800;
+  line-height: 1;
+}
+.ts-flats {
+  display: grid;
+  grid-auto-rows: 1fr;
+  align-self: end;
+  width: 100%;
+  height: 84cqh;
+  margin-bottom: -5cqh;
+  border: 0.35em solid var(--oc-gray-8);
+  border-bottom: 0;
+  border-radius: 0.5em 0.5em 0 0;
+  background: var(--oc-orange-2);
+  li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 7%;
+    min-height: 0;
+    padding: 0 6%;
+    & + li {
+      border-top: 0.3em solid var(--oc-gray-8);
+    }
+  }
+  b {
+    width: 1.4em;
+    font-family: var(--font-family-display);
+    font-size: 1.9em;
+    font-weight: 800;
+    text-align: center;
+  }
+  em {
+    position: absolute;
+    right: 3%;
+    padding: 0.35em 0.6em;
+    border: 0.15em solid var(--oc-gray-8);
+    background: var(--oc-yellow-4);
+    color: var(--oc-red-8);
+    font-size: 1.1em;
+    font-style: normal;
+    font-weight: 800;
+    text-transform: uppercase;
+    transform: rotate(-5deg);
+  }
+  .is-me {
+    background: var(--oc-orange-4);
+  }
+  .is-sale {
+    background: var(--oc-yellow-1);
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    li:nth-child(n + 4) {
+      display: none;
+    }
+    b {
+      font-size: 1.3em;
+    }
+    em {
+      right: 2%;
+      padding: 0.25em 0.4em;
+      font-size: 0.68em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    grid-row: 2;
+    height: 100%;
+    margin-bottom: -6cqh;
+  }
+  @container spot (max-aspect-ratio: 3/2) and (min-aspect-ratio: 1/1) {
+    grid-row: 1;
+    height: 88cqh;
+    .ts-window:nth-of-type(3) {
+      display: none;
+    }
+    em {
+      right: 2%;
+      padding: 0.25em 0.4em;
+      font-size: 0.68em;
+    }
+  }
+}
+.ts-window {
+  flex: 0 1 auto;
+  height: 66%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 0.22em solid var(--oc-gray-8);
+  border-radius: 0.3em;
+  background: linear-gradient(135deg, var(--oc-cyan-1) 48%, var(--oc-white) 48% 58%, var(--oc-cyan-1) 58%);
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+/* The weather ------------------------------------------------------------------ */
+.tv-weather {
+  background: linear-gradient(160deg, var(--oc-blue-8), var(--oc-blue-5) 55%, var(--oc-cyan-4));
+  .ts-in {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  }
+  .ts-top {
+    font-weight: 600;
+    opacity: 0.9;
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+  }
+}
+.ts-sky {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45em;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    padding: 0.35em 0.8em;
+    border-radius: 0.6em;
+    background: color-mix(in srgb, var(--oc-white) 20%, transparent);
+    font-size: 1.45em;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .bi {
+    width: 1.2em;
+    font-size: 1.7em;
+    line-height: 1;
+    text-align: center;
+  }
+  :is(.is-sun, .is-cloud-sun) .bi {
+    color: var(--oc-yellow-4);
+  }
+  .is-sun .bi {
+    animation: ts-turn 16s linear infinite;
+  }
+  .is-cloud-lightning-rain .bi {
+    animation: live-blink 1.3s steps(2, jump-none) infinite;
+  }
+  img {
+    width: 1.8em;
+    height: 1.8em;
+    border-radius: 24%;
+    object-fit: cover;
+  }
+  span:not(.bi) {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  b {
+    font-family: var(--font-family-display);
+    font-size: 1.15em;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    gap: 0.25em;
+    li {
+      gap: 0.4em;
+      padding: 0.15em 0.45em;
+      font-size: 1em;
+    }
+    li:nth-child(n + 5),
+    img {
+      display: none;
+    }
+    .bi {
+      font-size: 1.3em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    align-content: center;
+    li {
+      font-size: 1.15em;
+    }
+  }
+}
+
+/* Wanted ----------------------------------------------------------------------- */
+.tv-wanted {
+  --ink: var(--oc-gray-9);
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--oc-orange-9) 55%, var(--oc-gray-9)) 0 11cqw,
+    color-mix(in srgb, var(--oc-orange-9) 48%, var(--oc-gray-9)) 11cqw 11.4cqw
+  );
+  .ts-in {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 4cqh 9cqw;
+  }
+  .ts-head {
+    grid-column: 1 / -1;
+    justify-self: center;
+    font-size: 4.2em;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .ts-name {
+    font-size: 2.6em;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .ts-price {
+    padding: 0.15em 0;
+    border-block: 0.1em solid var(--oc-gray-9);
+    color: inherit;
+    font-family: inherit;
+    font-size: 1.9em;
+    line-height: 1.15;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-in {
+      padding: 4cqh 5cqw;
+    }
+    .ts-head {
+      font-size: 2em;
+    }
+    .ts-name {
+      font-size: 1.5em;
+    }
+    .ts-price {
+      font-size: 1.15em;
+    }
+    /* Only one of the two fits. */
+    &:has(.ts-price) .ts-line {
+      display: none;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      grid-template-rows: minmax(0, 1fr);
+      padding: 4cqh 8cqw;
+    }
+    .ts-head {
+      font-size: 2.6em;
+    }
+    .ts-name {
+      font-size: 1.7em;
+    }
+    .ts-price {
+      font-size: 1.3em;
+    }
+  }
+}
+.ts-paper {
+  display: grid;
+  grid-template-rows: auto repeat(4, auto);
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  gap: 0.5em 2.4em;
+  height: 92cqh;
+  padding: 1em 2.4em;
+  border-radius: 0.3em;
+  background:
+    radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--oc-orange-6) 34%, transparent), transparent 30%),
+    radial-gradient(circle at 88% 82%, color-mix(in srgb, var(--oc-orange-7) 40%, transparent), transparent 34%),
+    var(--oc-yellow-1);
+  box-shadow: 0 0.6em 2em color-mix(in srgb, var(--oc-black) 45%, transparent);
+  font-family: Georgia, 'Times New Roman', serif;
+  transform: rotate(-1.2deg);
+  :is(.ts-head, .ts-line, .ts-note) {
+    font-family: inherit;
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    grid-auto-rows: auto;
+    justify-items: center;
+    padding: 1em;
+  }
+}
+.ts-mug {
+  grid-row: 2 / -1;
+  height: 58cqh;
+  aspect-ratio: 1;
+  border: 0.35em solid var(--oc-gray-9);
+  object-fit: cover;
+  filter: sepia(0.85) contrast(1.1);
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    height: 52cqh;
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    grid-row: 2;
+    height: 100%;
+    min-height: 0;
+  }
+}
+
+/* Patatek ---------------------------------------------------------------------- */
+.tv-watch {
+  background: radial-gradient(circle at 27% 50%, var(--oc-gray-7), var(--oc-gray-9) 62%);
+  .ts-top {
+    color: var(--oc-yellow-3);
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 1.7em;
+    font-weight: 400;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+  }
+  .ts-head {
+    font-weight: 600;
+  }
+  .ts-line {
+    font-weight: 400;
+  }
+  .ts-pic {
+    height: 100cqh;
+    margin-block: -5cqh;
+  }
+  @container spot (max-width: 420px) {
+    .ts-top {
+      font-size: 1.05em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-pic {
+      height: 100%;
+      margin: 0;
+    }
+  }
+}
+.tw-strap {
+  fill: color-mix(in srgb, var(--oc-orange-9) 62%, var(--oc-gray-9));
+}
+.tw-holes {
+  fill: color-mix(in srgb, var(--oc-black) 45%, transparent);
+}
+.tw-case,
+.tw-crown {
+  fill: var(--oc-yellow-5);
+  stroke: var(--oc-yellow-8);
+  stroke-width: 2;
+}
+.tw-dial {
+  fill: var(--oc-gray-9);
+  stroke: var(--oc-yellow-7);
+  stroke-width: 2;
+}
+.tw-hours {
+  stroke: var(--oc-yellow-2);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.tv-watch svg text {
+  fill: var(--oc-yellow-2);
+  font-size: 9px;
+  letter-spacing: 1.5px;
+}
+[data-hands] path {
+  fill: none;
+  stroke: var(--oc-white);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+[data-hands] .tw-hour {
+  transform: rotate(var(--hour, 300deg));
+}
+[data-hands] .tw-minute {
+  stroke-width: 3.5;
+  transform: rotate(var(--minute, 60deg));
+}
+[data-hands] .tw-second {
+  stroke: var(--oc-lime-4);
+  stroke-width: 1.8;
+  animation: ts-turn 60s steps(60) var(--second, 0s) infinite;
+}
+
+/* No. 1 ------------------------------------------------------------------------ */
+.tv-perfume {
+  background: var(--oc-black);
+  .ts-back {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 30%;
+    filter: grayscale(1) contrast(1.15) brightness(0.55);
+    animation: ts-closer 14s linear both;
+  }
+  .ts-in::before {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--oc-black) 70%, transparent), transparent 75%);
+    content: '';
+  }
+  .ts-pic {
+    position: relative;
+    height: 88cqh;
+    filter: drop-shadow(0 0 3cqh color-mix(in srgb, var(--oc-yellow-4) 45%, transparent));
+  }
+  .ts-head {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 5em;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+  }
+  .ts-top {
+    color: var(--oc-yellow-2);
+    font-size: 1.35em;
+    font-weight: 500;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+  }
+  .ts-line {
+    font-size: 1.35em;
+    font-style: italic;
+    font-weight: 400;
+  }
+  .ts-note {
+    font-size: 1.3em;
+    font-weight: 700;
+    opacity: 1;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-head {
+      font-size: 2.7em;
+    }
+    .ts-top {
+      font-size: 0.85em;
+      letter-spacing: 0.15em;
+    }
+    .ts-line {
+      display: none;
+    }
+    .ts-note {
+      display: block;
+      font-size: 1em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-pic {
+      height: 100%;
+    }
+    .ts-head {
+      font-size: 3em;
+    }
+    .ts-top,
+    .ts-line,
+    .ts-note {
+      font-size: 1.05em;
+    }
+  }
+}
+
+/* The newsreel ----------------------------------------------------------------- */
+.tv-archive {
+  background: var(--oc-gray-9);
+  color: var(--oc-gray-1);
+  &::after {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, transparent 21.8%, color-mix(in srgb, var(--oc-white) 35%, transparent) 21.9% 22%, transparent 22.1% 73%, color-mix(in srgb, var(--oc-white) 25%, transparent) 73.1% 73.2%, transparent 73.3%),
+      radial-gradient(ellipse at center, transparent 52%, var(--oc-black) 102%);
+    animation: ts-scratch 0.9s steps(5) infinite;
+    content: '';
+    pointer-events: none;
+  }
+  .ts-in {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    animation: ts-shake 0.5s steps(3) infinite;
+  }
+  .ts-top {
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .ts-head {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 5.4em;
+    font-weight: 400;
+    line-height: 0.95;
+  }
+  .ts-line {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-style: italic;
+    font-weight: 400;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-head {
+      font-size: 2.8em;
+    }
+    .ts-top {
+      letter-spacing: 0.04em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ts-head {
+      font-size: 3em;
+    }
+  }
+}
+.ts-film {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3cqw;
+  figure {
+    display: grid;
+    gap: 0.5em;
+    justify-items: center;
+    min-width: 0;
+  }
+  img {
+    width: min(100%, 58cqh);
+    aspect-ratio: 4 / 5;
+    border: 0.35em solid var(--oc-gray-1);
+    object-fit: cover;
+    filter: grayscale(1) contrast(1.25) brightness(1.05);
+  }
+  figcaption {
+    max-width: 100%;
+    font-size: 1.35em;
+    font-weight: 700;
+    text-align: center;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    figcaption {
+      font-size: 0.95em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    img {
+      width: min(100%, 27cqh);
+    }
+    figcaption {
+      font-size: 1.1em;
+    }
+  }
+}
+@keyframes ts-scratch {
+  20% {
+    background-position:
+      14cqw 0,
+      0 0;
+  }
+  40% {
+    background-position:
+      -9cqw 0,
+      0 0;
+  }
+  60% {
+    background-position:
+      31cqw 0,
+      0 0;
+  }
+  80% {
+    background-position:
+      5cqw 0,
+      0 0;
+  }
+}
+@keyframes ts-shake {
+  33% {
+    transform: translate(0.12cqw, -0.2cqh);
+  }
+  66% {
+    transform: translate(-0.1cqw, 0.15cqh);
+  }
+}
+
+/* The dinner of a bet, and whoever hasn't paid for it --------------------------- */
+.tv-bet {
+  background: radial-gradient(circle at 26% 50%, var(--oc-orange-6), var(--oc-red-7) 70%);
+  .ts-head {
+    color: var(--oc-yellow-3);
+  }
+}
+.ts-food {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2cqh 1cqw;
+  align-items: center;
+  height: 78cqh;
+  svg {
+    width: 100%;
+    height: 36cqh;
+    min-height: 0;
+    animation: ts-hop 1.6s ease-in-out infinite;
+    &:nth-child(2n) {
+      animation-delay: -0.8s;
+    }
+    &:nth-child(3) {
+      animation-delay: -0.4s;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    grid-template-columns: repeat(4, 1fr);
+    height: 100%;
+    svg {
+      height: 100%;
+      max-height: 26cqh;
+    }
+  }
+}
+@keyframes ts-hop {
+  50% {
+    transform: translateY(-2.4cqh) rotate(5deg);
+  }
+}
+.ts-race {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4em;
+  width: 100%;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.35em 0.7em 0.35em 0.4em;
+    border-radius: 0.4em;
+    background:
+      linear-gradient(var(--oc-yellow-4), var(--oc-yellow-4)) 0 100% / var(--part) 0.24em no-repeat,
+      color-mix(in srgb, var(--oc-black) 26%, transparent);
+    font-size: 1.45em;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  img {
+    width: 1.8em;
+    height: 1.8em;
+    border-radius: 24%;
+    object-fit: cover;
+  }
+  span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  b {
+    font-family: var(--font-family-display);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    gap: 0.2em;
+    li {
+      padding-block: 0.15em 0.3em;
+      font-size: 1.05em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    li {
+      font-size: 1.15em;
+    }
+  }
+}
+.tv-debt {
+  background: repeating-conic-gradient(from 0deg at 28% 44%, var(--oc-grape-7) 0 10deg, var(--oc-pink-7) 10deg 20deg);
+  .ts-in {
+    padding-bottom: 24cqh;
+  }
+  .ts-food {
+    height: 62cqh;
+    svg {
+      height: 30cqh;
+    }
+    svg:nth-child(3) {
+      grid-column: 1 / -1;
+    }
+  }
+  .ts-top {
+    padding: 0.2em 0.7em;
+    border-radius: 0.3em;
+    background: var(--oc-yellow-4);
+    color: var(--oc-red-8);
+    font-size: 1.7em;
+    text-transform: uppercase;
+    transform: rotate(-3deg);
+    animation: ts-pulse 0.9s ease-in-out infinite;
+  }
+  .ts-head {
+    font-style: italic;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-top {
+      font-size: 1.05em;
+    }
+    .ts-line {
+      font-size: 0.95em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-food {
+      grid-template-columns: repeat(3, 1fr);
+      height: 100%;
+      svg:nth-child(3) {
+        grid-column: auto;
+      }
+    }
+    .ts-top {
+      font-size: 1.2em;
+    }
+  }
+}
+@keyframes ts-pulse {
+  50% {
+    transform: rotate(-3deg) scale(1.08);
+  }
+}
+.ts-call {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  height: 17cqh;
+  background: var(--oc-yellow-4);
+  color: var(--oc-gray-9);
+  font-family: var(--font-family-display);
+  font-size: 2.7em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  .bi {
+    animation: ts-ring 1.2s ease-in-out infinite;
+  }
+  @container spot (max-width: 420px) {
+    font-size: 1.5em;
+  }
+}
+@keyframes ts-ring {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  10%,
+  30%,
+  50% {
+    transform: rotate(-16deg);
+  }
+  20%,
+  40% {
+    transform: rotate(16deg);
+  }
+}
+
+/* Poker -------------------------------------------------------------------------- */
+.tv-poker {
+  background: radial-gradient(circle at 30% 42%, var(--oc-green-7), var(--oc-green-9) 48%, var(--oc-gray-9) 100%);
+  .ts-top {
+    color: var(--oc-yellow-3);
+  }
+}
+.ts-cards {
+  position: relative;
+  height: 74cqh;
+  @container spot (max-aspect-ratio: 3/2) {
+    height: 100%;
+  }
+}
+.ts-card {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  box-sizing: border-box;
+  height: 100%;
+  aspect-ratio: 5 / 7;
+  padding: 0.6em;
+  border-radius: 0.8em;
+  background: var(--oc-white);
+  box-shadow: 0 0.5em 1.4em color-mix(in srgb, var(--oc-black) 40%, transparent);
+  color: var(--oc-gray-9);
+  transform: translateX(-42%) rotate(6deg);
+  animation: ts-deal 0.7s 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  &.is-back {
+    background:
+      repeating-linear-gradient(45deg, transparent 0 0.5em, color-mix(in srgb, var(--oc-white) 30%, transparent) 0.5em 0.7em),
+      var(--oc-red-8);
+    border: 0.45em solid var(--oc-white);
+    transform: translateX(-66%) rotate(-9deg);
+    animation-delay: 0.1s;
+  }
+  b {
+    display: flex;
+    align-items: center;
+    gap: 0.05em;
+    justify-self: start;
+    font-family: var(--font-family-display);
+    font-size: 2.1em;
+    font-weight: 800;
+    line-height: 1;
+    i {
+      font-size: 0.75em;
+    }
+  }
+  b:last-child {
+    justify-self: end;
+    transform: rotate(180deg);
+  }
+  img {
+    max-width: 100%;
+    height: 84%;
+    aspect-ratio: 1;
+    margin: auto;
+    border-radius: 24%;
+    object-fit: cover;
+  }
+  > i {
+    margin: auto;
+    font-size: 6em;
+    line-height: 1;
+  }
+}
+@keyframes ts-deal {
+  from {
+    opacity: 0;
+    transform: translate(60%, -70cqh) rotate(80deg);
+  }
+}
+.tv-night {
+  --glow: var(--oc-pink-5);
+  background:
+    linear-gradient(color-mix(in srgb, var(--oc-black) 45%, transparent), color-mix(in srgb, var(--oc-black) 70%, transparent)),
+    repeating-linear-gradient(transparent 0 6.6cqh, var(--oc-gray-9) 6.6cqh 7.4cqh),
+    repeating-linear-gradient(90deg, var(--oc-indigo-9) 0 11.6cqw, var(--oc-gray-9) 11.6cqw 12cqw);
+  .ts-in {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+  .ts-head,
+  .ts-top {
+    color: var(--oc-white);
+    text-shadow:
+      0 0 0.06em var(--glow),
+      0 0 0.18em var(--glow),
+      0 0 0.5em var(--glow);
+  }
+  .ts-head {
+    font-size: 6.4em;
+    font-weight: 600;
+    line-height: 1;
+    animation: ts-flicker 5s linear infinite;
+  }
+  .ts-top {
+    --glow: var(--oc-cyan-5);
+    font-size: 2.6em;
+  }
+  .ts-line {
+    margin-top: 0.6em;
+  }
+  @container spot (max-width: 420px) {
+    .ts-head {
+      font-size: 3.1em;
+    }
+    .ts-top {
+      font-size: 1.5em;
+    }
+  }
+}
+.ts-suits {
+  display: flex;
+  justify-content: center;
+  gap: 0.8em;
+  margin: 0.5em 0;
+  font-size: 2em;
+  line-height: 1;
+  i {
+    filter: drop-shadow(0 0 0.25em var(--oc-red-6));
+    color: var(--oc-red-3);
+  }
+  i:nth-child(odd) {
+    filter: drop-shadow(0 0 0.25em var(--oc-cyan-6));
+    color: var(--oc-cyan-2);
+  }
+  @container spot (max-width: 420px) {
+    font-size: 1.2em;
+  }
+}
+@keyframes ts-flicker {
+  0%,
+  41%,
+  43%,
+  46%,
+  48%,
+  100% {
+    opacity: 1;
+  }
+  42%,
+  47% {
+    opacity: 0.35;
+  }
+}
+
+/* Chess -------------------------------------------------------------------------- */
+.tv-chess {
+  background: linear-gradient(120deg, var(--oc-gray-8), var(--oc-gray-9));
+  .ts-top {
+    color: var(--oc-lime-4);
+  }
+  /* A board on top of its words would be as big as a stamp. */
+  @container spot (max-aspect-ratio: 3/2) and (min-aspect-ratio: 5/6) {
+    .ts-in {
+      grid-template: minmax(0, 1fr) / minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 0 4cqw;
+      text-align: left;
+    }
+    .ts-say {
+      align-items: flex-start;
+    }
+    .ts-head {
+      font-size: 1.9em;
+    }
+  }
+}
+.ts-board {
+  position: relative;
+  justify-self: center;
+  height: 88cqh;
+  max-width: 100%;
+  aspect-ratio: 1;
+  border-radius: 0.4em;
+  background: conic-gradient(var(--oc-green-7) 25%, var(--oc-gray-1) 0 50%, var(--oc-green-7) 0 75%, var(--oc-gray-1) 0)
+    0 0 / 25% 25%;
+  img {
+    position: absolute;
+    top: calc(var(--row) * 12.5%);
+    left: calc(var(--column) * 12.5%);
+    width: 12.5%;
+    height: 12.5%;
+    transition:
+      top 0.45s ease-in-out,
+      left 0.45s ease-in-out,
+      opacity 0.3s 0.2s;
+  }
+  .is-gone {
+    opacity: 0;
+  }
+  .is-last {
+    background: color-mix(in srgb, var(--oc-yellow-4) 65%, transparent);
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    height: min(100%, 88cqw);
+  }
+  @container spot (max-aspect-ratio: 3/2) and (min-aspect-ratio: 5/6) {
+    width: 100%;
+    height: auto;
+  }
+}
+
+/* The run: nothing but type --------------------------------------------------------- */
+.tv-run {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--oc-black) 72%, transparent), transparent 78%),
+    url('/p/img/tour/marathon.jpg') 100% 50% / cover;
+  .ts-in {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    text-align: left;
+  }
+  .ts-say {
+    align-items: flex-start;
+    gap: 0;
+  }
+  .ts-head {
+    font-size: 5.2em;
+    font-style: italic;
+    letter-spacing: -0.02em;
+    line-height: 1.02;
+    text-transform: uppercase;
+    animation: ts-rush 0.5s cubic-bezier(0.1, 0.8, 0.3, 1) backwards;
+    &:nth-child(1) {
+      animation-delay: 0.3s;
+    }
+    &:nth-child(2) {
+      color: var(--oc-yellow-4);
+      animation-delay: 1.4s;
+    }
+    &:nth-child(3) {
+      animation-delay: 2.5s;
+    }
+  }
+  .ts-line {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    margin-top: 0.8em;
+    img {
+      width: 1.9em;
+      height: 1.9em;
+      border-radius: 24%;
+      object-fit: cover;
+    }
+  }
+  @container spot (max-width: 420px) {
+    .ts-head {
+      font-size: 2.6em;
+    }
+  }
+}
+@keyframes ts-rush {
+  from {
+    opacity: 0;
+    transform: translateX(-60cqw) skewX(-20deg);
+  }
+}
+
+/* The postcard ---------------------------------------------------------------------- */
+.tv-ride {
+  --ink: var(--oc-gray-9);
+  background: repeating-linear-gradient(135deg, var(--oc-cyan-7) 0 4cqh, var(--oc-cyan-6) 4cqh 8cqh);
+  .ts-in {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 5cqh 5cqw;
+  }
+  .ts-line,
+  .ts-name {
+    font-family: Mansalva, cursive;
+    font-weight: 400;
+  }
+  .ts-line {
+    font-size: 1.45em;
+    line-height: 1.15;
+  }
+  .ts-name {
+    font-size: 2.3em;
+    line-height: 1.1;
+  }
+  /* Its text starts under the stamp. */
+  .ts-say {
+    align-self: stretch;
+    justify-content: flex-end;
+    gap: 0.5em;
+    padding: 6.8em 0 0.3em;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-line {
+      display: none;
+    }
+    .ts-name {
+      font-size: 1.7em;
+    }
+    .ts-say {
+      padding: 0;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      grid-template-rows: minmax(0, 1fr);
+    }
+    .ts-line {
+      font-size: 1.3em;
+    }
+    .ts-name {
+      font-size: 1.7em;
+    }
+    .ts-say {
+      padding: 0;
+    }
+  }
+}
+.ts-post {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1.6em;
+  height: 86cqh;
+  padding: 1em 1.6em 1em 1em;
+  box-sizing: border-box;
+  border-radius: 0.3em;
+  background: var(--oc-gray-0);
+  box-shadow: 0 0.5em 1.8em color-mix(in srgb, var(--oc-black) 40%, transparent);
+  transform: rotate(-1.6deg);
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 0.7em;
+    padding: 0.6em;
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    gap: 0.6em;
+  }
+}
+.ts-view {
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  background: url('/p/img/tour/cycling.jpg') 78% 50% / cover;
+  p {
+    padding: 0.5em 0.7em;
+    color: var(--oc-white);
+    font-family: Mansalva, cursive;
+    font-size: 1.45em;
+    line-height: 1.05;
+    text-shadow: 0 0.06em 0.3em color-mix(in srgb, var(--oc-black) 55%, transparent);
+    transform: rotate(-3deg);
+  }
+  b {
+    display: block;
+    color: var(--oc-yellow-4);
+    font-family: var(--font-family-display);
+    font-size: 2.4em;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  @container spot (max-width: 420px) {
+    p {
+      font-size: 1.05em;
+    }
+    b {
+      font-size: 1.9em;
+    }
+  }
+}
+.ts-mark {
+  position: absolute;
+  top: 1.2em;
+  right: 1.4em;
+  padding: 0.45em;
+  background: radial-gradient(circle at 50% 50%, transparent 0.16em, var(--oc-white) 0.17em) -0.3em -0.3em / 0.6em 0.6em;
+  box-shadow: 0 0 0.35em color-mix(in srgb, var(--oc-black) 28%, transparent);
+  transform: rotate(4deg);
+  img {
+    display: block;
+    width: 4.3em;
+    height: 5em;
+    object-fit: cover;
+    filter: saturate(0.75) contrast(1.05);
+  }
+  @container spot (max-width: 420px) {
+    top: 0.8em;
+    right: 0.8em;
+    img {
+      width: 3.6em;
+      height: 4.2em;
+    }
+  }
+}
+
+/* The tape ----------------------------------------------------------------------------- */
+.tv-vhs {
+  background: url('/p/img/tour/warcraft3.jpg') 100% 0 / cover;
+  &::before,
+  &::after {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: repeating-linear-gradient(
+      transparent 0 2px,
+      color-mix(in srgb, var(--oc-black) 32%, transparent) 2px 4px
+    );
+    content: '';
+    pointer-events: none;
+  }
+  &::after {
+    inset: auto 0 0;
+    height: 9cqh;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--oc-white) 38%, transparent), transparent);
+    animation: ts-track 5s linear infinite;
+  }
+  .ts-in {
+    grid-template-columns: minmax(0, 1fr);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--oc-indigo-9) 85%, transparent) 30%, transparent 85%);
+    text-align: left;
+  }
+  .ts-head,
+  .ts-line,
+  .ts-osd {
+    text-shadow:
+      0.05em 0 0 color-mix(in srgb, var(--oc-red-6) 75%, transparent),
+      -0.05em 0 0 color-mix(in srgb, var(--oc-cyan-5) 75%, transparent);
+  }
+  .ts-head {
+    font-size: 4em;
+  }
+  .ts-say {
+    align-items: flex-start;
+  }
+  @container spot (max-width: 420px) {
+    .ts-head {
+      font-size: 2.1em;
+    }
+  }
+}
+.ts-tape {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  height: 88cqh;
+}
+.ts-osd {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--agents-mono, monospace);
+  font-size: 1.9em;
+  font-weight: 700;
+  line-height: 1.1;
+  @container spot (max-width: 420px) {
+    font-size: 1.05em;
+  }
+}
+@keyframes ts-track {
+  from {
+    transform: translateY(12cqh);
+  }
+  to {
+    transform: translateY(-112cqh);
+  }
+}
+
+/* █████ --------------------------------------------------------------------------------- */
+.tv-agents {
+  --ink: var(--oc-green-5);
+  background:
+    repeating-linear-gradient(transparent 0 3px, color-mix(in srgb, var(--oc-green-9) 22%, transparent) 3px 4px),
+    var(--oc-black);
+  font-family: var(--agents-mono, monospace);
+  .ts-in {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-content: center;
+    gap: 1.4em;
+    text-align: left;
+  }
+  .ts-head {
+    position: relative;
+    padding-right: 0.2em;
+    font-family: inherit;
+    font-weight: 700;
+    line-height: 1.15;
+    &::before,
+    &::after {
+      position: absolute;
+      inset: 0 0.2em 0 0;
+      color: var(--oc-red-6);
+      content: attr(data-text) / '';
+      animation: ts-glitch 2.6s steps(1) infinite;
+      mix-blend-mode: screen;
+    }
+    &::after {
+      color: var(--oc-cyan-5);
+      animation-delay: -1.1s;
+      animation-direction: reverse;
+    }
+  }
+  .ts-line {
+    font-weight: 400;
+    i {
+      display: inline-block;
+      width: 0.55em;
+      height: 1em;
+      margin-left: 0.25em;
+      background: currentColor;
+      vertical-align: -0.15em;
+      animation: live-blink 1s steps(2, jump-none) infinite;
+    }
+  }
+}
+@keyframes ts-glitch {
+  0%,
+  100% {
+    clip-path: inset(100% 0 0);
+  }
+  6% {
+    clip-path: inset(18% 0 58%);
+    transform: translateX(-0.12em);
+  }
+  9% {
+    clip-path: inset(64% 0 12%);
+    transform: translateX(0.16em);
+  }
+  12%,
+  54% {
+    clip-path: inset(100% 0 0);
+    transform: none;
+  }
+  57% {
+    clip-path: inset(38% 0 40%);
+    transform: translateX(0.1em);
+  }
+  60% {
+    clip-path: inset(100% 0 0);
+  }
+}
+
+/* The birthday --------------------------------------------------------------------------- */
+.tv-birthday {
+  background: linear-gradient(150deg, var(--oc-pink-6), var(--oc-grape-7));
+  .ts-in {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr) minmax(0, 0.6fr);
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+    .ts-say {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+}
+.ts-confetti {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  g {
+    animation: ts-fall 1.4s calc(var(--n) * 0.07s) cubic-bezier(0.3, 0, 0.5, 1) backwards;
+  }
+}
+@keyframes ts-fall {
+  from {
+    transform: translate(12px, -100px);
+  }
+}
+.ts-guest {
+  width: 100%;
+  max-height: 60cqh;
+  aspect-ratio: 1;
+  border: 0.4em solid var(--oc-white);
+  border-radius: 24%;
+  object-fit: cover;
+  transform: rotate(4deg);
+  @container spot (max-aspect-ratio: 3/2) {
+    justify-self: center;
+    width: min(100%, 40cqh);
+  }
+}
+
+/* The small ad ----------------------------------------------------------------------------- */
+.tv-umpire {
+  --ink: var(--oc-gray-9);
+  background: var(--oc-gray-2);
+  font-family: Georgia, 'Times New Roman', serif;
+  .ts-in {
+    grid-template: minmax(0, 1fr) / minmax(0, 1.9fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .ts-top {
+    padding-bottom: 0.4em;
+    border-bottom: 0.2em double var(--oc-gray-9);
+    font-size: 1.3em;
+    letter-spacing: 0.12em;
+    text-align: center;
+    text-transform: uppercase;
+  }
+  .ts-head {
+    font-family: inherit;
+    text-align: center;
+  }
+  .ts-line {
+    font-weight: 400;
+    text-align: left;
+    svg {
+      float: left;
+      width: 4.6em;
+      height: 4.6em;
+      margin: 0 0.6em 0 0;
+      filter: grayscale(1);
+    }
+  }
+  .ts-note {
+    font-size: 1.25em;
+    font-style: italic;
+    font-weight: 700;
+    text-align: center;
+    opacity: 1;
+  }
+  @container spot (max-width: 420px) {
+    .ts-line svg {
+      width: 2.8em;
+      height: 2.8em;
+    }
+    .ts-top {
+      font-size: 0.8em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ts-more {
+      display: none;
+    }
+  }
+}
+.ts-page {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1em;
+  padding: 1em 1.4em;
+  border: 0.2em solid var(--oc-gray-9);
+  background: var(--oc-gray-0);
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    gap: 0.35em;
+    padding: 0.4em 0.7em;
+  }
+}
+/* What the rest of the page says, from as far as the camera is. */
+.ts-more {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6cqh;
+  overflow: hidden;
+  opacity: 0.45;
+  i {
+    flex: none;
+    width: var(--wide);
+    height: 2.4cqh;
+    background: var(--oc-gray-6);
+  }
+}
+
+/* You won!!! --------------------------------------------------------------------------------- */
+.tv-winner {
+  --ink: var(--oc-gray-9);
+  background: var(--oc-teal-8);
+  .ts-in {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    padding: 7cqh 9cqw;
+  }
+  .ts-say {
+    align-items: center;
+    justify-content: center;
+    padding: 0 1em;
+    text-align: center;
+  }
+  .ts-head {
+    color: var(--oc-red-7);
+    animation: ts-flash 0.6s steps(1) infinite;
+  }
+}
+.ts-pop {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 86cqh;
+  border: 0.22em solid;
+  border-color: var(--oc-gray-0) var(--oc-gray-7) var(--oc-gray-7) var(--oc-gray-0);
+  background: var(--oc-gray-4);
+  box-shadow: 0.5em 0.5em 0 color-mix(in srgb, var(--oc-black) 35%, transparent);
+  @container spot (max-aspect-ratio: 3/2) {
+    height: 84cqh;
+  }
+}
+.ts-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0.2em;
+  padding: 0.25em 0.3em 0.25em 0.6em;
+  background: linear-gradient(90deg, var(--oc-blue-9), var(--oc-blue-5));
+  color: var(--oc-white);
+  font-size: 1.25em;
+  font-weight: 700;
+  .bi {
+    padding: 0.2em 0.35em;
+    background: var(--oc-gray-4);
+    color: var(--oc-gray-9);
+    font-size: 0.75em;
+    line-height: 1;
+  }
+  @container spot (max-width: 420px) {
+    font-size: 0.8em;
+  }
+}
+.ts-key {
+  padding: 0.4em 1.2em;
+  border: 0.15em solid;
+  border-color: var(--oc-gray-0) var(--oc-gray-7) var(--oc-gray-7) var(--oc-gray-0);
+  background: var(--oc-gray-3);
+  font-size: 1.4em;
+  font-weight: 700;
+  @container spot (max-width: 420px) {
+    font-size: 1em;
+  }
+}
+@keyframes ts-flash {
+  50% {
+    color: var(--oc-blue-7);
+  }
+}
+
+/* The mash ------------------------------------------------------------------------------------- */
+.tv-poures {
+  --ink: var(--oc-gray-9);
+  background: radial-gradient(circle at 26% 50%, var(--oc-lime-2), var(--oc-lime-5) 70%);
+  .ts-top {
+    font-family: var(--font-family-display);
+    font-size: 1.7em;
+  }
+  .ts-head {
+    color: var(--oc-red-8);
+  }
+  .ts-pic {
+    height: 88cqh;
+    animation: ts-breathe 3s ease-in-out infinite;
+  }
+  @container spot (min-width: 421px) and (min-aspect-ratio: 3/2) {
+    .ts-head {
+      font-size: 2.8em;
+    }
+  }
+  @container spot (max-width: 420px) {
+    .ts-top {
+      font-size: 1.05em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-pic {
+      height: 100%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-spot,
+  .tv-spot *,
+  .tv-spot::before,
+  .tv-spot::after,
+  .tv-spot *::before,
+  .tv-spot *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .tv-agents .ts-head::before,
+  .tv-agents .ts-head::after {
+    display: none;
+  }
+}

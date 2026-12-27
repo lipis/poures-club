@@ -2007,6 +2007,40 @@ textarea.form-control {
     font-size: 14px;
     font-weight: 600;
   }
+  /* The channel, next to what is on it: only the TV on a phone. */
+  .home-tv {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    align-self: flex-start;
+    margin: -8px auto -8px 14px;
+    padding: 3px 10px 3px 3px;
+    border-radius: 11px;
+    color: var(--ui-text);
+    img {
+      transition: transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1);
+    }
+    &:hover,
+    &:focus {
+      background: var(--ui-hover);
+      color: var(--ui-text);
+      text-decoration: none;
+      img {
+        transform: rotate(-7deg) scale(1.06);
+      }
+    }
+    @media (--phone) {
+      margin-left: 8px;
+      padding: 3px;
+      span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+    }
+  }
   /* The way into /progress/ (it has no header tab): a tinted pill. */
   .home-progress-link {
     display: inline-flex;

@@ -1,0 +1,750 @@
+/* Poures TV (templates/tv/): the programme of the channel, and what of it is next to a
+   live match, a small TV and half of the big screen. The ads themselves are in
+   tv-spots.css. */
+
+:root {
+  /* The test card. */
+  --tv-bars: linear-gradient(
+    90deg,
+    var(--oc-gray-5) 0 14.3%,
+    var(--oc-yellow-4) 14.3% 28.6%,
+    var(--oc-cyan-4) 28.6% 42.9%,
+    var(--oc-green-5) 42.9% 57.2%,
+    var(--oc-grape-5) 57.2% 71.5%,
+    var(--oc-red-6) 71.5% 85.8%,
+    var(--oc-blue-7) 85.8%
+  );
+}
+
+.tv-tube {
+  position: relative;
+  overflow: hidden;
+  background: var(--oc-black);
+}
+/* Why this one, and the way out of it. */
+.tv-under {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--oc-gray-3);
+  font-size: 15px;
+  line-height: 1.3;
+}
+.tv-why {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  text-wrap: pretty;
+}
+.tv-skip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.45em;
+  min-height: 34px;
+  padding: 0 0.85em;
+  border: 0;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--oc-white) 14%, transparent);
+  color: var(--oc-white);
+  font-weight: 700;
+  &:hover {
+    background: color-mix(in srgb, var(--oc-white) 24%, transparent);
+  }
+}
+
+/* The page of the channel ---------------------------------------------------- */
+.tv-page h2 {
+  margin: 34px 0 12px;
+  font-size: 21px;
+  text-align: left;
+}
+.tv-page .ll-grid {
+  margin: 0 0 40px;
+  > .ll-fans {
+    margin-top: 34px;
+  }
+}
+.tv-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 20px 0 16px;
+  h1 {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+  }
+  img {
+    width: 54px;
+    height: 54px;
+  }
+  .btn {
+    border-radius: 13px;
+    font-weight: 700;
+  }
+  @media (--phone) {
+    margin: 14px 0 12px;
+    h1 {
+      gap: 10px;
+      font-size: 26px;
+    }
+    img {
+      width: 42px;
+      height: 42px;
+    }
+    /* Next to the name, on two lines, so that the screen comes right under it. */
+    .btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 142px;
+      min-height: 42px;
+      padding: 4px 12px;
+      font-size: 13.5px;
+      line-height: 1.15;
+      text-align: left;
+      white-space: normal;
+      .bi {
+        font-size: 17px;
+      }
+    }
+  }
+}
+.tv {
+  display: grid;
+  gap: 18px 24px;
+  @media (--laptop-up) {
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 300px);
+  }
+}
+.tv-screen {
+  position: relative;
+  align-self: start;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  > .tv-tube {
+    aspect-ratio: 16 / 9;
+    max-height: calc(100dvh - var(--topbar-height) - 190px);
+    min-height: 300px;
+    width: 100%;
+    @media (--phone) {
+      aspect-ratio: 10 / 9;
+    }
+  }
+  /* High enough for the longest reason, so that nothing moves when the ad changes. */
+  > .tv-under {
+    min-height: 60px;
+    padding: 8px 14px;
+  }
+  @media (--phone) {
+    margin-inline: calc(50% - 50vw);
+    border-radius: 0;
+    > .tv-under {
+      min-height: 72px;
+      font-size: 14px;
+    }
+  }
+  @media (max-width: 399px) {
+    > .tv-under .tv-skip span:not(.bi) {
+      display: none;
+    }
+  }
+}
+/* Its name, over everything that it shows. */
+.tv-bug {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.3em 0.7em 0.3em 0.35em;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--oc-gray-9) 72%, transparent);
+  font-family: var(--font-family-display);
+  font-size: 15px;
+  font-weight: 800;
+  pointer-events: none;
+  img {
+    width: 1.75em;
+    height: 1.75em;
+  }
+  /* Not on an old tape, which has its own clock there. */
+  .tv-screen:has(.tv-vhs.is-on) & {
+    visibility: hidden;
+  }
+  /* On a phone it stands right over the screen in the page's title. */
+  @media (--phone) {
+    :root:not(.live-cinema) & {
+      display: none;
+    }
+  }
+}
+/* Between the ads. */
+.tv-ident {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  /* It falls over the ad before it. */
+  background: var(--tv-bars);
+  clip-path: inset(0 0 100% 0);
+  visibility: hidden;
+  transition:
+    clip-path 0.45s cubic-bezier(0.7, 0, 0.2, 1),
+    visibility 0.45s;
+  img {
+    width: min(26%, 190px);
+    filter: drop-shadow(0 8px 0 color-mix(in srgb, var(--oc-black) 26%, transparent));
+  }
+  b {
+    padding: 0.15em 0.6em;
+    border-radius: 0.3em;
+    background: var(--oc-gray-9);
+    font-family: var(--font-family-display);
+    font-size: clamp(22px, 4vw, 46px);
+    font-weight: 800;
+  }
+  &.is-on {
+    clip-path: inset(0);
+    visibility: visible;
+    img {
+      animation: tv-hello 2.2s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    }
+  }
+}
+@keyframes tv-hello {
+  0% {
+    transform: scale(0.4) rotate(-14deg);
+  }
+  35% {
+    transform: none;
+  }
+  60% {
+    transform: rotate(5deg);
+  }
+  75% {
+    transform: rotate(-4deg);
+  }
+}
+.tv-exit {
+  display: none;
+}
+
+/* What runs along the bottom. */
+.tv-ticker {
+  display: flex;
+  align-items: stretch;
+  height: 40px;
+  background: var(--oc-lime-4);
+  color: var(--oc-gray-9);
+  font-weight: 700;
+  time {
+    display: flex;
+    flex: none;
+    align-items: center;
+    padding: 0 14px;
+    background: var(--oc-gray-9);
+    color: var(--oc-lime-4);
+    font-family: var(--font-family-display);
+    font-size: 18px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.tv-lines {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  p {
+    display: inline-block;
+    margin: 0;
+    padding-left: 100%;
+    line-height: 40px;
+    white-space: nowrap;
+    /* It has been running for a while, as on every channel. */
+    animation: tv-run calc(12s + var(--letters, 200) * 0.13s) -10s linear infinite;
+  }
+  span + span::before {
+    margin: 0 18px;
+    color: var(--oc-green-8);
+    content: '●' / '';
+    font-size: 0.6em;
+    vertical-align: 0.2em;
+  }
+}
+@keyframes tv-run {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* The programme, to the second. */
+.tv-guide {
+  padding: 18px 20px 16px;
+  border-radius: var(--ui-radius);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+  h2 {
+    margin: 0 0 10px;
+  }
+  /* As many lines as fit next to the screen: the rest are in a second column that nobody
+     sees. */
+  ol {
+    display: flex;
+    flex-flow: column wrap;
+    height: 262px;
+    margin: 0 -8px;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+  }
+  li {
+    width: 100%;
+  }
+  @media (--laptop-up) {
+    display: flex;
+    flex-direction: column;
+    ol {
+      flex: 1 1 262px;
+      height: 0;
+    }
+  }
+  button {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    width: 100%;
+    padding: 8px;
+    border: 0;
+    border-radius: 9px;
+    background: none;
+    color: var(--ui-text);
+    font-weight: 600;
+    text-align: left;
+    &:hover {
+      background: var(--ui-hover);
+    }
+  }
+  time {
+    flex: none;
+    width: 62px;
+    color: var(--ui-muted);
+    font-size: 14px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .is-now {
+    button {
+      background: var(--oc-lime-2);
+      font-weight: 800;
+    }
+    time {
+      color: var(--oc-red-8);
+      font-size: 12px;
+      font-weight: 800;
+    }
+  }
+  p {
+    margin: 12px 0 0;
+    color: var(--ui-muted);
+    font-size: 14px;
+  }
+}
+
+/* Next to a match: the small TV ------------------------------------------------- */
+.tv-set {
+  position: relative;
+  z-index: 1;
+  grid-area: 1 / 1;
+  place-self: end start;
+  width: clamp(210px, 23cqw, 380px);
+  margin: 14px;
+  padding: 7px;
+  border: 2px solid var(--oc-gray-7);
+  border-radius: 16px;
+  background: var(--oc-gray-8);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--oc-black) 45%, transparent);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(24px) scale(0.92);
+  transform-origin: 20% 100%;
+  transition:
+    opacity 0.35s,
+    transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1),
+    visibility 0.35s;
+  &.is-on {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+  /* Its antennas. */
+  &::before,
+  &::after {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    width: 3px;
+    height: 34px;
+    border-radius: 2px;
+    background: var(--oc-gray-5);
+    content: '';
+    transform: rotate(-32deg);
+    transform-origin: 50% 100%;
+  }
+  &::after {
+    height: 40px;
+    transform: rotate(38deg);
+  }
+  .tv-under {
+    align-items: flex-start;
+    gap: 8px;
+    min-height: 56px;
+    padding: 7px 3px 1px 5px;
+    font-size: 12.5px;
+    line-height: 1.28;
+  }
+  .tv-skip {
+    min-height: 30px;
+    padding: 0 0.7em;
+    border-radius: 8px;
+    font-size: 13px;
+    span:not(.bi) {
+      display: none;
+    }
+  }
+}
+.tv-box .tv-tube {
+  aspect-ratio: 16 / 9;
+  border-radius: 9px;
+  /* The name of the channel, for as long as there is nothing on. */
+  background: var(--oc-gray-9) url('/p/img/tv/logo.svg') center / 34% no-repeat;
+}
+/* Where the screen is taller than it is wide, it has a place of its own and stays there
+   (live-director.ts): under the scoreboard, or next to it on a tablet. */
+.live-screen .tv-set.is-aside {
+  grid-area: 3 / 1;
+  place-self: stretch;
+  display: grid;
+  grid-template-columns: 58% minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  width: auto;
+  margin: 0;
+  padding: 0 14px 14px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  &[hidden] {
+    display: none;
+  }
+  &::before,
+  &::after {
+    display: none;
+  }
+  .tv-under {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0;
+    font-size: 13px;
+  }
+  .tv-why {
+    flex: none;
+  }
+  .tv-skip {
+    min-height: 36px;
+    span:not(.bi) {
+      display: inline;
+    }
+  }
+  &:not(.is-on) .tv-under {
+    visibility: hidden;
+  }
+  @media (--phone) {
+    min-height: 130px;
+  }
+  @media (max-width: 374px) {
+    .tv-under {
+      font-size: 12px;
+      line-height: 1.25;
+    }
+  }
+}
+@media (--tablet-up) and (--tablet-down) {
+  :root:not(.live-cinema) .live-screen:has(.tv-set.is-aside) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    .live-stage {
+      grid-column: 1 / -1;
+    }
+    .tv-set {
+      grid-area: 2 / 2;
+      padding: 14px 14px 14px 0;
+    }
+  }
+}
+
+/* Half of the screen -------------------------------------------------------------- */
+.tv-half {
+  position: absolute;
+  top: 58px;
+  right: 14px;
+  bottom: 14px;
+  left: calc(var(--lb, 27cqw) + 28px);
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  container-type: size;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(8%);
+  transition:
+    opacity 0.45s,
+    transform 0.55s cubic-bezier(0.3, 0, 0.2, 1),
+    visibility 0.45s;
+  /* Three sets and a wider scoreboard (live.css). */
+  .live-screen:has(.lb.has-three) & {
+    --lb: 31cqw;
+  }
+  &[hidden] {
+    display: none;
+  }
+  &.is-on {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+  > .tv-tube,
+  > .tv-under {
+    width: min(100cqw, (100cqh - var(--under, 54px)) * 16 / 9);
+  }
+  > .tv-tube {
+    aspect-ratio: 16 / 9;
+    border-radius: 16px;
+    box-shadow: 0 12px 36px color-mix(in srgb, var(--oc-black) 50%, transparent);
+  }
+  > .tv-under {
+    min-height: var(--under, 54px);
+    padding: 6px 2px 0 6px;
+    color: var(--oc-white);
+    font-size: clamp(13px, 1.5cqw, 18px);
+    text-shadow: 0 1px 3px var(--oc-black);
+  }
+}
+@container (max-width: 480px) {
+  .tv-half .tv-skip span:not(.bi) {
+    display: none;
+  }
+}
+/* A phone on its side has no room for what is only decoration. */
+@media (max-height: 480px) {
+  .live-cinema .tv-bug,
+  .live-cinema .tv-set::before,
+  .live-cinema .tv-set::after {
+    display: none;
+  }
+}
+.tv-back {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* The match goes on in the corner under its scoreboard. */
+.live-stage .ct {
+  clip-path: inset(-120vh -120vw round 0);
+  transform-origin: 0 0;
+  transition:
+    transform 0.6s cubic-bezier(0.3, 0, 0.2, 1),
+    clip-path 0.6s cubic-bezier(0.3, 0, 0.2, 1),
+    opacity 0.45s;
+}
+.live-stage:has(.tv-half.is-on) {
+  .ct {
+    clip-path: inset(0 round 60px);
+    transform: translate(
+        calc(14px - 50cqw + 800 * var(--s)),
+        calc(50cqh - 14px + (var(--middle, 450) - 243) * var(--s))
+      )
+      scale(0.27);
+  }
+  .live-call {
+    display: none;
+  }
+}
+@media (--tablet-up) {
+  :root.live-cinema .tv-half {
+    --under: max(50px, var(--u) * 6.4);
+    top: calc(var(--u) * 7.4);
+    right: calc(var(--u) * 2.4);
+    bottom: calc(var(--u) * 1.6);
+    /* The clock of the break is in the corner under the court. */
+    left: max(432 * var(--s) + var(--u) * 5, var(--u) * 52);
+    > .tv-under {
+      font-size: max(13px, var(--u) * 2.2);
+    }
+  }
+  /* A wide screen has room for it next to LIVE, and not only under it. */
+  @container (min-aspect-ratio: 5/2) {
+    :root.live-cinema .tv-half {
+      top: calc(var(--u) * 2.4);
+      right: 17cqw;
+      justify-items: start;
+    }
+  }
+  :root.live-cinema .live-stage:has(.tv-half.is-on) .ct {
+    transform: translate(
+        calc(var(--u) * 2.4 - 50cqw + 800 * var(--s)),
+        calc(var(--u) * 2.4 - 50cqh + var(--middle) * var(--s))
+      )
+      scale(0.27);
+  }
+}
+/* There is no room for two on a phone: the ad has the stage, over the scoreboard. */
+@media (--phone) {
+  .live-stage:has(.tv-half.is-on) .ct {
+    clip-path: none;
+    opacity: 0;
+    transform: none;
+  }
+  .tv-half {
+    inset: 0;
+    align-content: stretch;
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding-top: 42px;
+    box-sizing: border-box;
+    background: var(--oc-gray-9);
+    transform: none;
+    &::before {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      font-family: var(--font-family-display);
+      font-size: 14px;
+      font-weight: 800;
+      content: 'Poures TV';
+    }
+    > .tv-tube,
+    > .tv-under {
+      box-sizing: border-box;
+      width: 100%;
+    }
+    > .tv-tube {
+      aspect-ratio: auto;
+      border-radius: 0;
+    }
+    > .tv-under {
+      min-height: 52px;
+      padding: 6px 10px 6px 14px;
+      font-size: 13px;
+    }
+  }
+}
+
+/* On the whole screen (site/cinema.ts) --------------------------------------------- */
+.live-cinema {
+  .tv-set {
+    place-self: end;
+    width: 25cqw;
+    margin: calc(var(--u) * 2);
+    .tv-under {
+      font-size: max(12px, calc(var(--u) * 1.7));
+    }
+  }
+  .tv-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: grid;
+    grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
+    align-self: stretch;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+    > .tv-tube {
+      aspect-ratio: auto;
+      max-height: none;
+      min-height: 0;
+    }
+    > .tv-under {
+      padding: 0 1.2em;
+      min-height: 3.2em;
+      font-size: clamp(13px, 2vh, 28px);
+    }
+  }
+  .tv-bug {
+    font-size: clamp(13px, 2.3vh, 34px);
+  }
+  .tv-ticker {
+    height: 6vh;
+    font-size: clamp(14px, 2.5vh, 36px);
+    time {
+      font-size: 1.2em;
+    }
+    p {
+      line-height: 6vh;
+    }
+  }
+  .tv-full {
+    display: none;
+  }
+  .tv-exit {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    display: block;
+    padding: 0.35em 0.6em;
+    border: 0;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--oc-gray-9) 72%, transparent);
+    color: var(--oc-white);
+    font-size: clamp(14px, 2vh, 26px);
+    opacity: 0.35;
+    &:hover,
+    &:focus {
+      opacity: 1;
+    }
+  }
+}
+@media (orientation: portrait) {
+  .live-cinema {
+    .live-screen {
+      grid-template-rows: minmax(0, 1fr) auto auto;
+    }
+    /* There is enough height for the name to have a place of its own. */
+    .tv-screen {
+      padding-top: max(56px, 6vh);
+    }
+    .tv-half {
+      bottom: calc(var(--u) * 10);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-lines p {
+    padding-left: 14px;
+    animation: none;
+  }
+  .tv-ident,
+  .tv-ident img,
+  .tv-set,
+  .tv-half,
+  .live-stage .ct {
+    animation: none !important;
+    transition: none !important;
+  }
+}

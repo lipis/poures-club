@@ -1,0 +1,19 @@
+## The ranking as a block of flats: the one above theirs is for sale.
+<ul class="ts-flats" aria-hidden="true">
+  # for user_db in show.floors
+    <li class="{{'is-me' if user_db.key == show.me.key}} {{'is-sale' if user_db.key == show.other.key and not show.top}}"><b>{{user_db.place}}</b><span class="ts-window"><img src="{{user_db.avatar_url_size(96)}}" alt=""></span><span class="ts-window"></span><span class="ts-window"></span>{% if user_db.key == show.other.key and not show.top %}<em>{{_('Πωλείται')}}</em>{% endif %}</li>
+  # endfor
+</ul>
+<div class="ts-say">
+  # if show.top
+    <p class="ts-top">{{_('Ρετιρέ')}}</p>
+    <p class="ts-head">{{_('Δεν πωλείται')}}</p>
+    <p class="ts-line">{{_('Μένεις ήδη εκεί. Από κάτω χτυπάνε την πόρτα: {name}, {n} Elo πιο κάτω.', name=show.other.nickname, n=show.price)}}</p>
+  # else
+    <p class="ts-top">{{_('Πωλείται')}}</p>
+    <p class="ts-head">{{_('Το #{n} της κατάταξης', n=show.other.place)}}</p>
+    <p class="ts-price">{{show.price|num}} Elo</p>
+    <p class="ts-line">{{_('Μένει ήδη κάποιος: {name}. Δεν ξέρει τίποτα.', name=show.other.nickname)}}</p>
+  # endif
+  <p class="ts-note">{{_('Χωρίς ασανσέρ: ανεβαίνεις σετ σετ.')}}</p>
+</div>

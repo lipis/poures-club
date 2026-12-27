@@ -11,7 +11,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>{{root}}{{url_for('live_home')}}</loc>
+    <loc>{{root}}{{url_for('tv_home')}}</loc>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
   </url>

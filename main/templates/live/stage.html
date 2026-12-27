@@ -96,9 +96,10 @@
     </g>
     <use href="#ct-front"/>
     <g class="ct-board {{'is-big' if show.big}}" id="ct-board">
-      # set words = show.big.text if show.big else 'POURES CLUB'
-      # for x in ((800,) if words|length > 14 else (565, 800, 1035))
-        <text x="{{x}}" y="194" text-anchor="middle">{{words}}</text>
+      ## The two at the sides also carry the name of the ad that is on (site/tv.ts).
+      # set big = show.big.text if show.big
+      # for x in ((800,) if big and big|length > 14 else (565, 800, 1035))
+        <text x="{{x}}" y="194" text-anchor="middle">{{big or ('POURES TV' if x == 800 else 'POURES CLUB')}}</text>
       # endfor
     </g>
     {{chair(stage, umpire_db, show.live_db.umpire)}}

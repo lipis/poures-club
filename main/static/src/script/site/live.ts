@@ -9,12 +9,15 @@
 // and sends the tap again by itself, with the same mark, so it counts once.
 import {all} from '../common/dom';
 import {morph, parse} from '../common/morph';
-import {visit} from '../common/nav';
+import {refresh, visit} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
 import {send} from '../common/send';
+import {toggleCinema} from './cinema';
+import {Director} from './live-director';
 import {applaud, hush, say, wakeHands} from './live-sound';
 import {Stage} from './live-stage';
 import {wakeSound} from './pock';
+import {watchChannel} from './tv';
 
 const EVERY = 3000;
 const PATIENCE = 8000; // for one answer
@@ -25,10 +28,10 @@ const AGAIN = 2000; // before a lost tap is sent again
 const COUNTS = /^(point|game|ace|fault|undo)/;
 const TWICE = 700;
 const HOLD = 900; // the two halves don't change places under a finger that taps
-const SCREEN = 9000; // how long each of the changing screens stays
-const FIRST_SCREEN = 5000; // after they have walked to their benches
 const VIEW = 2500; // of looking, and it counts as a view
 const LAST_SECONDS = 10;
+const TIME_IS_UP = 1500; // after a break, before we ask how they stand now
+const LINGER = 4 * 60_000; // on the channel, after the last point
 const QUIET = 'Quiet, please.';
 
 interface Answer {
@@ -163,27 +166,7 @@ const initWatch = (root: HTMLElement): void => {
   let isAsking = false;
   let isLoud = false;
 
-  // The changing screens of a break, and then the court again.
-  let screen = -1;
-  let turnAt = 0;
-  const showScreen = (): void => {
-    all('.ls', live.part).forEach((element, index) => {
-      element.classList.toggle('is-on', index === screen);
-    });
-  };
-  const turn = (): void => {
-    const state =
-      live.part.querySelector<HTMLElement>('.live-screen')?.dataset.state;
-    const count = all('.ls', live.part).length;
-    if (state === 'play' || !count) {
-      screen = -1;
-      turnAt = Date.now() + FIRST_SCREEN;
-    } else if (Date.now() >= turnAt) {
-      screen = screen + 1 >= count ? -1 : screen + 1;
-      turnAt = Date.now() + SCREEN;
-    }
-    showScreen();
-  };
+  const director = new Director(root, stage, () => live.now());
 
   const news = async (html: string): Promise<void> => {
     const fresh = parse(html);
@@ -193,6 +176,7 @@ const initWatch = (root: HTMLElement): void => {
     const {event, side, ace, double, rally, over} = fresh.dataset;
     const isPoint =
       ['point', 'game', 'set', 'match'].includes(event || '') && side !== '';
+    if (after !== before) director.news();
     if (after > before && isPoint && rally === undefined) {
       await stage.finish({
         side: Number(side),
@@ -201,7 +185,7 @@ const initWatch = (root: HTMLElement): void => {
       });
     } else if (after !== before && rally === undefined) stage.stop();
     live.replace(fresh);
-    showScreen();
+    director.again();
     stage.rest();
     if (rally !== undefined) stage.play();
     if (after === before || !isLoud || rally !== undefined) return;
@@ -218,15 +202,14 @@ const initWatch = (root: HTMLElement): void => {
     }
   };
 
-  const poll = async (): Promise<void> => {
+  const poll = async (isNew = false): Promise<void> => {
     if (isAsking || document.hidden) return;
     if (live.part.dataset.over !== undefined) return;
     isAsking = true;
-    const {tag = ''} = live.part.dataset;
-    const who = isCounted ? `&v=${visitor}` : '';
-    const answer = await ask(
-      `${root.dataset.part}?tag=${encodeURIComponent(tag)}${who}`,
-    );
+    const url = new URL(root.dataset.part || '', window.location.href);
+    url.searchParams.set('tag', isNew ? '' : live.part.dataset.tag || '');
+    if (isCounted) url.searchParams.set('v', visitor);
+    const answer = await ask(url.href);
     root.classList.toggle('is-lost', !answer);
     if (answer?.status === 200) await news(answer.html);
     isAsking = false;
@@ -273,22 +256,6 @@ const initWatch = (root: HTMLElement): void => {
     wakeHands();
     say(QUIET);
   };
-  const setFull = async (): Promise<void> => {
-    const board = live.part.querySelector<HTMLElement>('.live-screen');
-    if (!board) return;
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else if (board.requestFullscreen) await board.requestFullscreen();
-    // An iPhone gives the whole screen only to films: the page makes room itself.
-    else document.documentElement.classList.toggle('live-cinema');
-  };
-  document.addEventListener(
-    'fullscreenchange',
-    () => {
-      const isFull = Boolean(document.fullscreenElement);
-      document.documentElement.classList.toggle('live-cinema', isFull);
-    },
-    {signal: pageSignal()},
-  );
   document.addEventListener(
     'click',
     (event) => {
@@ -298,7 +265,7 @@ const initWatch = (root: HTMLElement): void => {
         dialog?.close();
       } else if (button?.matches('[data-live-share], .live-code')) {
         if (!document.fullscreenElement) dialog?.showModal();
-      } else if (button?.matches('[data-live-full]')) void setFull();
+      } else if (button?.matches('[data-live-full]')) void toggleCinema();
       else if (button?.matches('[data-live-sound]')) setSound(button);
       else if (button?.matches('[data-live-send]')) {
         void send(button, button.dataset.liveSend || '', button.dataset.text);
@@ -306,23 +273,34 @@ const initWatch = (root: HTMLElement): void => {
     },
     {signal: pageSignal()},
   );
-  pageSignal().addEventListener('abort', () =>
-    document.documentElement.classList.remove('live-cinema'),
-  );
 
   initChances(root);
-  turnAt = Date.now() + FIRST_SCREEN;
   live.tick();
   stage.rest();
   if (live.part.dataset.rally !== undefined) stage.play();
   stayAwake();
   every(() => {
-    if (live.tick() && isLoud) say('Time.');
-    turn();
+    if (live.tick()) {
+      if (isLoud) say('Time.');
+      // With nobody in the chair the break is over without a tap.
+      if (live.part.dataset.umpire === undefined)
+        later(() => void poll(true), TIME_IS_UP);
+    }
+    director.tick();
   }, 250);
   every(() => void poll(), EVERY);
   document.addEventListener('visibilitychange', () => void poll(), {
     signal: pageSignal(),
+  });
+
+  // On the channel the next match, or the programme, comes on by itself: a while after
+  // the last point, and soon when this one has been called off.
+  let turnsAt = 0;
+  watchChannel(root, (on) => {
+    const isOver = live.part.dataset.over !== undefined;
+    if (!isOver && on) return; // more people are at another match, and we stay here
+    turnsAt ||= Date.now() + (isOver ? LINGER : 2 * EVERY);
+    if (Date.now() >= turnsAt || (isOver && on)) void refresh(true);
   });
 };
 

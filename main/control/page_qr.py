@@ -4,8 +4,8 @@ For the admins, holding Share in the phones' bottom bar (site/share-page.ts) fil
 screen with the code of the page they are on (bit/page_qr.html). The screen wears the look
 of the page's club, the worlds of panta-rhei.css, and the potato in the middle dresses for
 it: a visor for poker, a crown for chess. On a member's page it is the look of their first
-club. A page that is about none of us has a look, a potato and a word of its own (LOOKS). A
-page of no one club keeps the potato as it is on the logo.
+club. The channel, and a page that is about none of us, has a look, a potato and a word of
+its own (LOOKS). A page of no one club keeps the potato as it is on the logo.
 
 A page made for a member (own_pages.py) has a card of its own instead, with a scene drawn
 only for that page (macro/qr_card.html), and nobody finds it but the member: from the
@@ -55,9 +55,11 @@ CLUB_OF = {
 CLUB_OF_SECRET = dict.fromkeys(('road', 'duo', 'rafters'), clubs.MARATHON)
 ICONS = {key: icon for key, icon, _name in clubs.CLUBS}
 TEAPOT = ('teapot', 'cup-hot-fill', '418')
-# The pages about none of us, by the first word of their address too: {it: (the look in
-# page-qr.css and macro/potato.html, an icon of Bootstrap Icons, what is next to it)}.
+# The channel and the pages about none of us, by the first word of their address too: {it:
+# (the look in page-qr.css and macro/potato.html, an icon of Bootstrap Icons, what is next
+# to it)}.
 LOOKS = {
+  'tv': ('tv', 'broadcast', 'ON AIR'),
   **{key: (key, '', one.shout) for key, one in legends.ALL.items()},
   'fedal': ('fedal', '', '%d-%d' % legends.FEDAL_SCORE),
   'big3': ('big3', 'trophy-fill', '%d Grand Slam' % sum(legends.SLAM_TITLES.values())),

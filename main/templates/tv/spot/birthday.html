@@ -1,0 +1,10 @@
+# import 'tv/art.html' as art
+{{art.confetti()}}
+<img class="ts-pic" src="/p/img/tv/cake.svg" alt="">
+<div class="ts-say">
+  <p class="ts-top">{{_('Σήμερα') if show.away == 0 else _('Αύριο') if show.away == 1 else _('Σε {n} μέρες', n=show.away)}}</p>
+  <p class="ts-head">{{show.db.nickname}}</p>
+  <p class="ts-line">{{_('Χρόνια πολλά!') if show.away == 0 else _('Αρχίστε να μαζεύετε κεριά.')}}</p>
+  <p class="ts-note">{{_('Τα κεριά δεν μετράνε στο Elo.')}}</p>
+</div>
+<img class="ts-guest" src="{{show.db.avatar_url_size(320)}}" alt="">

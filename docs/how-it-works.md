@@ -67,7 +67,7 @@ worked out again. The rules on court are on the site, at `/rules/`.
 
 Two of the players are on court, and everybody else is in the stands. Any member can
 open the match on their phone, and anybody watches, with no account: from the header of
-every page, which has the score while they play, from `/live/`, or with the QR code.
+every page, which has the score while they play, from `/tv/`, or with the QR code.
 
 1. **The score.** The two players keep it themselves, a game at a time, when they
    change ends. Or somebody sits in the umpire's chair and counts every point. One of
@@ -93,6 +93,28 @@ every page, which has the score while they play, from `/live/`, or with the QR c
 7. **The pictures.** Anybody can publish the match as it is at that moment, as a story or
    a post, and afterwards the final score with who won in front. The link has a poster of
    the two, and the score only once it is final.
+
+## Poures TV
+
+The crew's own channel, at `/tv/`. It's on all day, for everybody.
+
+1. **A match comes first.** When one starts the channel turns to it by itself, and with
+   two on at once, to the one with more people in the stands. The winner stays on for
+   three minutes, and then the programme goes on.
+2. **The programme is ads, and every ad is news.** The last match is the evening news,
+   the place above yours on the ranking is a flat for sale, two rivals get the poster of
+   a film, and the end of the last game of chess is sport without the sweat. Every club
+   with a page has its own. Nobody pays for them, and what they say is true.
+3. **They are for whoever is watching**, from what the site knows already: which clubs
+   they are in, how their last match went, who is on court. Each one says why you see
+   it. What you skip comes later the next time and what you open comes sooner, and only
+   your own browser remembers that.
+4. **During a match** they play on a small TV in the corner, and in a break they take
+   turns with the statistics on the big screen. With an umpire the small TV comes on now
+   and then, because there is something new every minute. With nobody in the chair the
+   score takes its time, so they never stop.
+5. **An ad gives nothing away.** It says what whoever watches can find on the site
+   anyway, and never money or an address, because a TV can hang on a wall.
 
 ## Bets
 

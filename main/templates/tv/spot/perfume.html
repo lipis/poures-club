@@ -1,0 +1,10 @@
+## No. 1, and whoever wears it.
+# import 'tv/art.html' as art
+<img class="ts-back" src="{{show.db.avatar_url_size(640)}}" alt="">
+{{art.bottle()}}
+<div class="ts-say">
+  <p class="ts-head">No. 1</p>
+  <p class="ts-top">Eau de tennis</p>
+  <p class="ts-line">{{_('Νότες από χώμα, γρασίδι και {elo} Elo.', elo=show.db.elo|num)}}</p>
+  <p class="ts-note">{{_('Το φοράει: {name}', name=show.db.nickname)}}</p>
+</div>

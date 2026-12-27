@@ -44,7 +44,7 @@
       <li class="tag-owner"><a href="{{club_links.get(key, url_for('clubs'))}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}{{tag_elo(elos, key)}} <span class="tag-owner-word"><span class="bi bi-lightning-charge-fill"></span> {{captain_title(key)}}</span></a></li>
     # endfor
     # if fan_tag
-      <li class="tag-fan"><a href="{{url_for('live_home')}}"><span class="bi bi-ticket-perforated"></span> Tennis fan No. {{user_db.fan}}</a></li>
+      <li class="tag-fan"><a href="{{url_for('tv_home')}}"><span class="bi bi-ticket-perforated"></span> Tennis fan No. {{user_db.fan}}</a></li>
     # endif
     # for key, icon, name in club_tags if key not in owned_keys
       <li><a href="{{club_links.get(key, url_for('clubs'))}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}{{tag_elo(elos, key)}}</a></li>

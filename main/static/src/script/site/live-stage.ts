@@ -217,6 +217,21 @@ export class Stage {
     this.playing = null;
   }
 
+  /** A rally that counts for nothing, while nobody counts. */
+  async knock(): Promise<void> {
+    if (this.playing || reduced() || document.hidden) return;
+    if (!this.root.querySelector('.ct-player.is-serve')) return;
+    this.ending = {
+      side: Math.random() < 0.5 ? 0 : 1,
+      ace: false,
+      double: false,
+    };
+    this.playing = this.rally(Math.ceil(random(2, 9)));
+    await this.playing;
+    this.playing = null;
+    this.rest();
+  }
+
   /** The point never happened: the ball goes back to the server. */
   stop(): void {
     if (!this.playing) return;

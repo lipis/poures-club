@@ -1,0 +1,13 @@
+## The poster of the next film about two rivals.
+<div class="ts-poster" aria-hidden="true">
+  # for user_db in show.dbs
+    <img src="{{user_db.avatar_url_size(320)}}" alt="">
+  # endfor
+</div>
+<div class="ts-say">
+  <p class="ts-top">{{_('Τώρα στα γήπεδα') if show.on else _('Σύντομα στα γήπεδα')}}</p>
+  <p class="ts-head">{{show.dbs[0].nickname}} <i>v</i> {{show.dbs[1].nickname}}</p>
+  <p class="ts-part">{{_('Μέρος {n}', n=show.part)}}</p>
+  <p class="ts-line">{{_('Αυτή τη φορά είναι προσωπικό.')}}</p>
+  <p class="ts-note">{{_('Μέχρι τώρα: {sets} σετ.', sets=show.sets|join('–'))}} {{_('Κατάλληλο για όλους. Περιέχει τάι μπρέικ.')}}</p>
+</div>

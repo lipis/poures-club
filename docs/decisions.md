@@ -35,6 +35,8 @@ The short list. If you want to change something here, talk about it first.
   them.
 - **A live match needs nobody extra.** Two players and one phone by the net are enough.
   An umpire, a crowd or a big screen make it better, and nothing waits for them.
+- **The ads on Poures TV are ours.** They are news of the clubs, with no advertiser behind
+  them. They are picked for whoever watches, and nobody fills in what they like.
 - **Small and quiet decoration.** Seasons and holidays are a touch, not a
   costume. Everything Christmas ends on January 7.
 - **Two admins at least, never more than three.** The club goes on whoever is in
@@ -74,6 +76,8 @@ The short list. If you want to change something here, talk about it first.
 - Anybody can watch a live match. Only the members see who else is watching; to the rest
   they are fans with a number, and about a fan the site keeps nothing but that number and
   what they watched, until they sign in.
+- An ad on Poures TV says why you see it, and nothing that you can't find on the site
+  yourself. What you skip or open stays in your browser.
 - A message to members isn't kept anywhere.
 - No member data in the repository: code, tests, issues, pictures, anything.
 - What is hidden on the site stays hidden in the docs, the issues and the pull

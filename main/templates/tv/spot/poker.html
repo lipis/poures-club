@@ -1,0 +1,11 @@
+## Who won the last poker tournament, as the ace of a new deck.
+<div class="ts-cards" aria-hidden="true">
+  <span class="ts-card is-back"></span>
+  <span class="ts-card"><b>A<i class="bi bi-suit-spade-fill"></i></b>{% if show.db %}<img src="{{show.db.avatar_url_size(320)}}" alt="">{% else %}<i class="bi bi-suit-spade-fill"></i>{% endif %}<b>A<i class="bi bi-suit-spade-fill"></i></b></span>
+</div>
+<div class="ts-say">
+  <p class="ts-top">{{_('Το τελευταίο τουρνουά')}}</p>
+  <p class="ts-head">{{show.names|join(' + ')}}</p>
+  <p class="ts-line">{{_('{n} στο τραπέζι, και όλα τα chips σε μία καρέκλα.', n=show.count) if show.names|length == 1 else _('{n} στο τραπέζι, και τα chips στα δύο.', n=show.count) if show.names|length == 2 else _('{n} στο τραπέζι, και μοιρασιά στο τέλος.', n=show.count)}}</p>
+  <p class="ts-note">{{show.day|date_text}}</p>
+</div>

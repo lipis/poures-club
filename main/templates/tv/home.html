@@ -1,0 +1,129 @@
+# extends 'base.html'
+# import 'live/board.html' as board
+# import 'live/stage.html' as court
+## Poures TV (control/tv.py): the match that is on, or the programme of the channel, and
+## under it every other match.
+
+# block head
+  # if live_db and live_db.demo
+    <meta name="robots" content="noindex, nofollow">
+  # endif
+# endblock
+
+# block content
+  <header class="tv-head">
+    <h1><img src="/p/img/tv/logo.svg" alt="" width="54" height="54"> Poures TV</h1>
+    # if can_open
+      <a class="btn btn-primary btn-lg" href="{{url_for('live_new')}}"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Ξεκίνα έναν αγώνα')}}</a>
+    # endif
+  </header>
+
+  # if live_db
+    <div class="live" id="live" data-live="watch" data-part="{{url_for('live_part', ref=live_db.ref, **{'as': 'tv'})}}" data-watch="{{url_for('live_seen', ref=live_db.ref)}}" data-spots="{{url_for('tv_more', live=live_db.ref)}}" data-camera="{{stage.CAMERA|join(',')}}" data-tv-now="{{url_for('tv_now')}}" data-on="{{live_db.ref}}">
+      {{form.csrf_token(id='live-csrf') if form.csrf_token}}
+      {{court.scenery(stage)}}
+      <div data-live-part>{{part}}</div>
+    </div>
+  # else
+    ## The programme. The first ads are here already, and the script asks for more.
+    <div class="tv" id="tv" data-tv data-spots="{{url_for('tv_more')}}" data-tv-now="{{url_for('tv_now')}}" data-on="">
+      <template data-tv-first>
+        # include 'tv/spots.html'
+      </template>
+      <section class="tv-screen" aria-label="Poures TV">
+        <div class="tv-tube" data-tv-tube>
+          <div class="tv-ident is-on" aria-hidden="true"><img src="/p/img/tv/logo.svg" alt=""><b>Poures TV</b></div>
+        </div>
+        <span class="tv-bug" aria-hidden="true"><img src="/p/img/tv/logo.svg" alt=""> Poures TV</span>
+        <button type="button" class="tv-exit" data-tv-full title="{{_('Κλείσιμο')}}"><span class="bi bi-fullscreen-exit" aria-hidden="true"></span></button>
+        <div class="tv-under">
+          <p class="tv-why" data-tv-why></p>
+          <button type="button" class="tv-skip" data-tv-skip title="{{_('Παράλειψη')}}"><span>{{_('Παράλειψη')}}</span> <span class="bi bi-skip-forward-fill" aria-hidden="true"></span></button>
+          <button type="button" class="tv-skip tv-full" data-tv-full title="{{_('Όλη η οθόνη')}}"><span class="bi bi-arrows-fullscreen" aria-hidden="true"></span></button>
+        </div>
+        <div class="tv-ticker">
+          <time data-clock></time>
+          <div class="tv-lines"><p style="--letters: {{headlines|map('length')|sum}}">{% for line in headlines %}<span>{{line}}</span>{% endfor %}</p></div>
+        </div>
+      </section>
+      <aside class="tv-guide">
+        <h2>{{_('Το πρόγραμμα')}}</h2>
+        <ol data-tv-guide></ol>
+        <p>{{_('Μόλις ξεκινήσει ένας αγώνας, το κανάλι γυρίζει εκεί μόνο του.')}}</p>
+      </aside>
+    </div>
+  # endif
+
+  # if shows
+    <h2>{{_('Παίζονται τώρα')}}</h2>
+    <div class="ll-tvs">
+      # for show in shows
+        <a class="ll-tv" href="{{live_url(show.live_db)}}" data-surface="{{show.live_db.surface}}" data-live-tv="{{url_for('live_tv', ref=show.live_db.ref)}}">
+          <span class="ll-tv-top"><span class="live-on"><i></i> LIVE</span><span><span class="bi bi-eye-fill" aria-hidden="true"></span> {{show.viewers}}</span></span>
+          {{board.board(show)}}
+        </a>
+      # endfor
+    </div>
+  # endif
+
+  <div class="ll-grid">
+    # if older
+      <section>
+        <h2>{{_('Οι προηγούμενες μεταδόσεις')}}</h2>
+        <ul class="ll-old">
+          # for show in older
+            <li>
+              <a href="{{live_url(show.live_db)}}">
+                <time>{{show.live_db.created|date_text('short')}}</time>
+                <span class="ll-names">
+                  # for side in show.sides
+                    <span class="{{'is-best' if show.score.sets_won[side.side] > show.score.sets_won[1 - side.side]}}"><img src="{{side.photo}}" alt=""> {{side.name}}</span>
+                  # endfor
+                </span>
+                <span class="ll-sets">
+                  # for numbers, small, winner in show.columns if winner is not none
+                    <span>{% for number in numbers %}<b class="{{'is-best' if winner == loop.index0}}">{{number}}</b>{% endfor %}</span>
+                  # endfor
+                </span>
+                <span class="ll-views"><span class="bi bi-eye" aria-hidden="true"></span> {{show.crowd.views|num}}</span>
+              </a>
+            </li>
+          # endfor
+        </ul>
+      </section>
+    # endif
+
+    <aside class="ll-fans">
+      # if my_fan and not live_db
+        # with ticket_db = my_fan, user_db = me_db, live_db = none
+          # include 'live/ticket.html'
+        # endwith
+      # endif
+      # if fan_count
+        <p class="ll-count"><b>{{fan_count|num}}</b> tennis {{'fan' if fan_count == 1 else 'fans'}}</p>
+      # endif
+      <p>{{_('Όποιος μπει να δει έναν αγώνα παίρνει εισιτήριο με τον δικό του αριθμό. Δεν χρειάζεται λογαριασμός.')}}</p>
+      # if runs
+        # if fans
+          <details>
+            <summary>{{_('Ποιοι είναι')}}</summary>
+            <ol>
+              # for fan_db in fans
+                # set fan_user = fan_users[fan_db.user_key]
+                <li><b>{{fan_db.number}}</b> {% if fan_user %}<a href="{{url_for('player_profile', username=fan_user.username)}}">{{fan_user.nickname}}</a>{% else %}{{_('Χωρίς λογαριασμό')}}{% endif %} <small>{{fan_db.matches|length}} {{plural(fan_db.matches|length, 'αγώνας', 'αγώνες')}}</small></li>
+              # endfor
+            </ol>
+          </details>
+        # endif
+        ## A match with two of the players that plays itself, to see how it looks.
+        <form class="ll-demo" method="POST" action="{{url_for('live_start_demo')}}">
+          {{form.csrf_token}}
+          # if demo_db
+            <a class="btn btn-default" href="{{live_url(demo_db)}}"><span class="bi bi-play-btn" aria-hidden="true"></span> Demo</a>
+          # endif
+          <button class="btn btn-default"><span class="bi {{'bi-arrow-clockwise' if demo_db else 'bi-play-btn'}}" aria-hidden="true"></span> {{_('Νέο demo') if demo_db else 'Demo'}}</button>
+        </form>
+      # endif
+    </aside>
+  </div>
+# endblock

@@ -1,0 +1,12 @@
+## A postcard from the longest ride, or from the highest one.
+<div class="ts-post ts-box">
+  <div class="ts-view ts-box"><p>{{_('Χαιρετίσματα από τα')}} <b>{{show.value}}</b></p></div>
+  <div class="ts-say ts-box">
+    <p class="ts-line">{{_('Η θέα είναι ωραία, τα πόδια όχι. Μην περιμένετε για φαγητό.')}}</p>
+    <p class="ts-name">{{show.db.nickname}}</p>
+    # if show.day
+      <p class="ts-note">{{show.day|date_text}}</p>
+    # endif
+  </div>
+  <span class="ts-mark" aria-hidden="true"><img src="{{show.db.avatar_url_size(160)}}" alt=""></span>
+</div>
