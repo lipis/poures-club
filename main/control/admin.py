@@ -33,6 +33,7 @@ import task
 
 from main import app
 from . import club_home
+from .letter import sealed_for
 from .poker import admin_name
 from .poker import day_time
 from .tour import RIVAL_PAGES
@@ -185,6 +186,7 @@ def admin():
     wants_dbs=wants_dbs,
     birthday_dbs=birthday_dbs,
     admins_note=admins.note(user_dbs),
+    seal=sealed_for(auth.current_user_db()),
     push_key=push.public_key(),
   )
 

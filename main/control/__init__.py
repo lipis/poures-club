@@ -3,6 +3,7 @@
 from .user import *
 
 from .admin import *
+from .letter import *
 from .error import *
 from .profile import *
 from .welcome import *

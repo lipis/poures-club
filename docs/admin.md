@@ -75,6 +75,7 @@ Everything is under **Admin** in the account menu.
 | Summits | the crew's trips: who was there, the photos |
 | Sign-in | the Google keys |
 | Elo check | whether the ranking adds up |
+| The admins' letter | what only the admins need to know; you find it sealed the first time you open Admin, and any admin can change it |
 
 - **Someone new signs up.** They start as a Prospect. Put them in Tennis if they
   play, or lift the Prospect tag on their page.
