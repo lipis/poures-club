@@ -1,0 +1,271 @@
+/* The letter on the green table of the Poker page (poker/letter.html). It is dealt
+   there like a card, with somebody's name on it by hand. */
+.poker-hero:has(.poker-letter) {
+  .hero-art {
+    display: none;
+  }
+  @media (--tablet-up) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 40px;
+    padding-block: 26px 38px;
+    .poker-letter {
+      grid-area: 1 / 2;
+      margin: 0;
+    }
+    /* Its corner is taken: no tree there (christmas.css). */
+    &::after {
+      display: none;
+    }
+  }
+  @media (--laptop-up) {
+    padding-right: 64px;
+  }
+}
+.poker-letter {
+  --wide: min(300px, 78vw);
+  display: grid;
+  justify-items: center;
+  gap: 26px;
+  margin-bottom: 36px;
+  @media (--laptop-up) {
+    --wide: 350px;
+  }
+  a,
+  a:hover,
+  a:focus {
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    color: inherit;
+    text-decoration: none;
+  }
+  /* A press has no frame around it: the letter would leave it behind. */
+  a:focus:not(:focus-visible) {
+    outline: 0;
+  }
+}
+.poker-letter-call {
+  color: var(--oc-yellow-3);
+  font-family: var(--font-family-hand);
+  font-size: min(10vw, 46px);
+  font-weight: 400;
+  line-height: 1.15;
+  white-space: nowrap;
+  rotate: -4deg;
+}
+.poker-letter-mail {
+  position: relative;
+  display: block;
+  width: var(--wide);
+  rotate: 2.5deg;
+  view-transition-name: poker-letter;
+}
+.poker-letter-front {
+  position: relative;
+  display: block;
+  aspect-ratio: 340 / 224;
+  container-type: inline-size;
+  filter: drop-shadow(0 12px 12px color-mix(in srgb, var(--oc-black) 34%, transparent));
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  text {
+    font-family: var(--font-family-display);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+}
+.poker-letter-mark {
+  fill: none;
+  stroke: var(--oc-gray-8);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  opacity: 0.72;
+  path:first-of-type {
+    fill: var(--oc-gray-8);
+    stroke: none;
+  }
+}
+.poker-letter-only {
+  position: absolute;
+  top: 11.5cqw;
+  left: 9cqw;
+  max-width: 35cqw;
+  padding: 1cqw 2cqw;
+  border: 0.8cqw solid currentcolor;
+  border-radius: 1.8cqw;
+  color: var(--oc-red-8);
+  font-family: var(--font-family-display);
+  font-size: 3.7cqw;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  text-align: center;
+  text-transform: uppercase;
+  text-wrap: balance;
+  rotate: -5deg;
+}
+/* As big as it fits: --letters is how wide it is (control/poker.by_hand). */
+.poker-letter-to {
+  position: absolute;
+  bottom: 13cqw;
+  left: 11cqw;
+  max-width: 84cqw;
+  overflow-wrap: anywhere;
+  color: color-mix(in srgb, var(--oc-indigo-9) 62%, var(--oc-black));
+  font-family: var(--font-family-hand);
+  font-size: min(18cqw, calc(120cqw / var(--letters)));
+  line-height: 1.05;
+  &::after {
+    content: '';
+    display: block;
+    height: 3cqw;
+    background: currentcolor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M0 6.6C28-.6 68-.8 99 4.4 66 3.2 30 3.8 0 6.6zM27 10C46 4.6 72 4.4 91 6.8 70 7.2 48 8 27 10z'/%3E%3C/svg%3E")
+      0 0 / 100% 100%;
+  }
+}
+.poker-letter-open.btn {
+  position: absolute;
+  right: -10px;
+  bottom: -18px;
+  min-height: 48px;
+  padding: 9px 18px;
+  border: 3px solid var(--oc-gray-9);
+  border-radius: 15px;
+  background: var(--oc-yellow-5);
+  box-shadow: 0 4px 0 var(--oc-gray-9);
+  color: var(--oc-gray-9);
+  font-family: var(--font-family-display);
+  font-size: 18px;
+  font-weight: 800;
+  a:hover & {
+    background: var(--oc-yellow-4);
+  }
+  a:active & {
+    box-shadow: 0 1px 0 var(--oc-gray-9);
+    translate: 0 3px;
+  }
+}
+.poker-letter-demo {
+  color: color-mix(in srgb, var(--oc-white) 82%, transparent);
+  font-size: 14px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* To and from any other page it is as quick as the page itself (nav.css). */
+::view-transition-group(poker-letter),
+::view-transition-old(poker-letter),
+::view-transition-new(poker-letter),
+::view-transition-group(poker-letter-inside),
+::view-transition-old(poker-letter-inside),
+::view-transition-new(poker-letter-inside) {
+  animation-duration: 120ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Dealt across the table, then the words are written over it. Now and then it
+     moves a little, three times in all. */
+  .poker-letter-mail {
+    transition:
+      rotate 0.2s ease-out,
+      translate 0.2s ease-out;
+    animation:
+      poker-letter-dealt 0.8s 0.15s cubic-bezier(0.12, 0.75, 0.25, 1) backwards,
+      poker-letter-nudge 7s 3s ease-in-out 3;
+    a:hover &,
+    a:focus-visible & {
+      rotate: 0.5deg;
+      translate: 0 -4px;
+    }
+  }
+  .poker-letter-call {
+    animation: poker-letter-written 0.7s 0.8s ease-in-out backwards;
+  }
+  .poker-letter-open.btn {
+    animation: poker-letter-button 0.35s 1.35s cubic-bezier(0.3, 1.6, 0.6, 1) backwards;
+  }
+
+  /* A tap: it turns over on its way, and the invitation has its sealed back. */
+  .poker-invite-page {
+    &::view-transition-group(poker-letter) {
+      animation-duration: 0.5s;
+    }
+    &::view-transition-old(poker-letter) {
+      animation: poker-letter-over 0.22s ease-in both;
+      mix-blend-mode: normal;
+    }
+    &::view-transition-new(poker-letter) {
+      animation: poker-letter-over 0.28s 0.22s ease-out both reverse;
+      --turn: -90deg;
+      mix-blend-mode: normal;
+    }
+    &::view-transition-new(poker-letter):only-child {
+      animation: none;
+    }
+    &::view-transition-new(poker-letter-inside) {
+      animation: poker-letter-inside 0.5s step-end both;
+    }
+  }
+}
+/* Unseen until it moves: while the page fades in, the letter is over it and the
+   edge of the table doesn't hide it. */
+@keyframes poker-letter-dealt {
+  0% {
+    opacity: 0;
+    transform: translate(125%, -40%) rotate(70deg);
+  }
+  1% {
+    opacity: 1;
+  }
+}
+@keyframes poker-letter-nudge {
+  0%,
+  90%,
+  100% {
+    transform: none;
+  }
+  92% {
+    transform: rotate(-2.4deg);
+  }
+  94% {
+    transform: rotate(2deg);
+  }
+  96% {
+    transform: rotate(-1.4deg);
+  }
+  98% {
+    transform: rotate(0.8deg);
+  }
+}
+@keyframes poker-letter-written {
+  0% {
+    clip-path: inset(-20% 100% -20% -5%);
+  }
+  100% {
+    clip-path: inset(-20% -5% -20% -5%);
+  }
+}
+@keyframes poker-letter-button {
+  0% {
+    transform: scale(0);
+  }
+}
+@keyframes poker-letter-inside {
+  0% {
+    opacity: 0;
+  }
+}
+@keyframes poker-letter-over {
+  100% {
+    transform: perspective(1100px) rotateY(var(--turn, 90deg));
+  }
+}

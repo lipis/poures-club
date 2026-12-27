@@ -19,8 +19,9 @@ Who is who on a night:
   the list and runs it: the captain, the founders and the admins find nothing
   either (Lipis, 2026-12-27). The admins only hear who said yes and who said no
   (poker_notify.py). Its link asks who you are, and for whoever isn't on the
-  list its address is a 404. Once it ends it is a night like any other: on the
-  Poker page, in the tables and in the records.
+  list its address is a 404. Until they answer, all that they have of it is the
+  invitation, on the Poker page too (control/poker.letter). Once it ends it is a
+  night like any other: on the Poker page, in the tables and in the records.
 - A special night starts as a rehearsal: until its host switches it to the real
   one, it is theirs alone. When its people hear of it is in poker_notify.py. Its
   seats and its max are no tap on its page: they change behind the edit button,
@@ -134,11 +135,14 @@ def upcoming(now=None):
 
 
 def upcoming_for(user_db):
-  """Those of them this visitor may know of, and has a place in."""
+  """Those of them this visitor may know of, and has a place in: an invitation that
+  waits for their answer is no place yet (is_asked)."""
   return [
     night_db
     for night_db in upcoming()
-    if knows(user_db, night_db) and not (night_db.secret and said_no(user_db, night_db))
+    if not night_db.secret
+    or is_host(user_db, night_db)
+    or (knows(user_db, night_db) and at_table(user_db, night_db))
   ]
 
 
@@ -210,6 +214,17 @@ def on_list(user_db, night_db):
     return True
   told = (night_db.told or {}).get('people') or {}
   return str(user_db.key.id()) in told or _holds_link(night_db)
+
+
+def is_asked(user_db, night_db):
+  """Whether an invitation waits for their yes or no, from the moment they may know
+  of it until the night ends."""
+  return (
+    bool(night_db.secret and on_list(user_db, night_db))
+    and not is_host(user_db, night_db)
+    and not at_table(user_db, night_db)
+    and not said_no(user_db, night_db)
+  )
 
 
 def said_no(user_db, night_db):

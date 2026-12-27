@@ -1238,6 +1238,44 @@ def poker_header():
 app.jinja_env.globals['header_night'] = header_night
 
 
+def letter():
+  """An invitation that waits for an answer, as the Poker page shows it: a letter on
+  its table (poker/letter.html), until they say yes or no (Lipis, 2026-12-27). While
+  the night is a rehearsal its host alone has it, to see what the others will find."""
+  user_db = me_db()
+  night_db = poker_store.special_night() if user_db else None
+  if not night_db:
+    return None
+  tries = night_db.rehearsal and shares_invitation(user_db, night_db)
+  if not tries and not poker_store.is_asked(user_db, night_db):
+    return None
+  name = user_db.nickname or user_db.name
+  return {
+    'url': flask.url_for('poker_preview', ref=night_db.ref) if tries else night_url(night_db),
+    'name': name,
+    'letters': by_hand(name),
+    'demo': tries,
+  }
+
+
+def by_hand(name):
+  """How wide a name is on that letter, in small letters: a capital takes one and a
+  half. A long name goes in two lines, and both have to fit under the stamp."""
+
+  def width(words):
+    text = ' '.join(words)
+    return len(text) + sum(letter.isupper() for letter in text) / 2
+
+  words = name.split()
+  if width(words) <= 12:
+    return width(words)
+  halves = [(words[:i], words[i:]) for i in range(1, len(words) + 1)]
+  return max(11, min(max(map(width, half)) for half in halves))
+
+
+app.jinja_env.globals['poker_letter'] = letter
+
+
 @app.route('/poker/<ref>/clock/')
 def poker_clock(ref):
   """The big clock: a tournament's level, blinds and time on a screen at

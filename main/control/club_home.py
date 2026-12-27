@@ -107,13 +107,16 @@ def cards():
 
 def whats_on(user_db, key):
   """(what, when) of the next thing in one of the member's clubs, or None
-  for a club that has no calendar."""
+  for a club that has no calendar. Without a what it is a letter for them."""
   if key in meetings.CLUBS:
     start, meeting_db = meetings.next_up(key, datetime.utcnow())
     if not meeting_db:
       return (_('Κανένα Meeting ακόμα'), '')
     return (meeting_db.topic or 'Meeting', poker_store.local_text(meetings.to_local(start)))
   if key == clubs.POKER:
+    special_db = poker_store.special_night()
+    if special_db and poker_store.is_asked(user_db, special_db):
+      return (None, _('Έχεις γράμμα!'))  # it lies on the club's page
     night_db = next(iter(poker_store.upcoming_for(user_db)), None)
     if not night_db:
       return (_('Καμία βραδιά ακόμα'), '')

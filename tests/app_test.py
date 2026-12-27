@@ -16649,6 +16649,19 @@ class AppTest(unittest.TestCase):
       self.assertIsNone(poker_notify.go_official(night_db, datetime.utcnow()))
     return night_db
 
+  def special_days(self):
+    """The days around the New Year's night of 2026, whatever day the tests run on."""
+    from unittest import mock
+
+    import model
+    import poker_store
+
+    days = mock.patch.object(
+      poker_store, 'special_night', lambda now=None: model.PokerNight.get_by_id(2027)
+    )
+    days.start()
+    self.addCleanup(days.stop)
+
   def send_news(self, night_db):
     """The quiet minutes after the last change are over. How many heard."""
     import poker_notify
@@ -19502,6 +19515,100 @@ class AppTest(unittest.TestCase):
     open_db = self.new_night()
     self.assertEqual(self.client.get('/poker/%s/invitation/' % open_db.ref).status_code, 404)
 
+  def test_poker_an_invitation_waits_as_a_letter_on_the_poker_page(self):
+    self.special_days()
+    self.poker_players()
+    dave = self.make_user('dave')
+    dave.clubs = ['poker', 'chess']
+    dave.put()
+    night_db = self.new_year_night(real=False)
+    url, name = '/poker/2026/', 'Η Πρωτοχρονιάτικη Πόκα 2026'
+
+    def page(user_db, path='/clubs/poker/'):
+      self.login(user_db)
+      return self.client.get(path).get_data(as_text=True)
+
+    def letter(user_db):
+      """Where it leads and all that it says, or None."""
+      found = re.search(r'<div class="poker-letter">(.*?)</div>', page(user_db), re.S)
+      if not found:
+        return None
+      link = re.search(r'href="(/poker/.*?)"', found[1])[1]
+      return link, ' '.join(re.sub(r'<.*?>', ' ', found[1]).split())
+
+    def tap(user_db, **data):
+      self.login(user_db)
+      self.act(url, **data)
+
+    # In a rehearsal its host alone has one, to see what the others will find.
+    everyone = (self.bob, self.carol, dave)
+    for user_db in everyone:
+      tap(self.alice, do='guest', user=user_db.key.id())
+    says = 'Έχεις γράμμα! POURES Για τα μάτια σου μόνο %s Άνοιξέ το'
+    link, said = letter(self.alice)
+    self.assertEqual(link, url + 'invitation/')
+    self.assertEqual(said, says % 'Alice' + ' Demo: έτσι θα το βρουν όσοι κάλεσες.')
+    self.assertEqual([letter(user_db) for user_db in everyone], [None] * 3)
+
+    # For real: whoever is asked, in the club or not, once they may know of it.
+    tap(self.alice, do='official')
+    for user_db in everyone:
+      tap(self.alice, do='guest', user=user_db.key.id())
+    self.assertEqual([letter(user_db) for user_db in everyone], [None] * 3)
+    self.assertIn('Καμία βραδιά ακόμα', page(dave, '/'))
+    self.send_news(night_db)
+    for user_db, reader in ((self.bob, 'Bob'), (self.carol, 'Carol'), (dave, 'Dave')):
+      self.assertEqual(letter(user_db), (url, says % reader))
+      self.assertNotIn(name, page(user_db))  # only the letter says what it is
+    for user_db in (self.alice, self.admin):
+      self.assertIsNone(letter(user_db))
+    self.client.get('/signout/')
+    self.assertNotIn('poker-letter', self.client.get('/clubs/poker/').get_data(as_text=True))
+
+    # The home page of a member with more clubs has it in the club's row.
+    self.assertIn('Έχεις γράμμα!', page(dave, '/'))
+    self.assertNotIn(name, page(dave, '/'))
+
+    # A yes: the night is in the list. A no: there was nothing.
+    tap(self.bob, do='yes')
+    tap(dave, do='yes')
+    self.assertIsNone(letter(self.bob))
+    self.assertIn(name, page(self.bob))
+    self.assertIn(name, page(dave, '/'))
+    self.assertNotIn('γράμμα', page(dave, '/'))
+    tap(self.carol, do='no')
+    self.assertIsNone(letter(self.carol))
+    self.assertNotIn(name, page(self.carol))
+
+    # Asked again it is back, until the night ends without them.
+    tap(self.alice, do='guest', user=self.carol.key.id())
+    self.assertEqual(letter(self.carol), (url, says % 'Carol'))
+    self.login(self.alice)
+    self.big_button(url)
+    self.assertEqual(letter(self.carol), (url, says % 'Carol'))
+    for user_db in (self.alice, self.bob):
+      player = 'u%d' % user_db.key.id()
+      tap(self.alice, do='buy', player=player, amount='20')
+      tap(self.alice, do='out', player=player, custom='20')
+    tap(self.alice, do='close')
+    self.assertIsNone(letter(self.carol))
+
+  def test_poker_a_name_fits_on_the_letter(self):
+    from importlib import import_module
+
+    by_hand = import_module('control.poker').by_hand
+    for name, width in (
+      ('Bob', 3.5),
+      ('Maximiliano', 11.5),
+      ('ΜΑΞΙΜΟΣ', 10.5),  # capitals are wider
+      ('ALEXANDROS', 15),
+      ('Παπακωνσταντίνου', 16.5),  # one word stays on one line
+      ('Χρυσόστομος Παπαδόπουλος', 12.5),  # two lines, as wide as the longest
+      ('Juan Carlos Ferrero', 12),
+      ('Maria Kolimpa', 11),  # and not so big that they climb on the stamp
+    ):
+      self.assertEqual(by_hand(name), width, name)
+
   def test_poker_whoever_said_yes_is_at_the_table_and_not_on_the_list(self):
     self.poker_players()
     night_db = self.new_year_night()
@@ -19996,21 +20103,11 @@ class AppTest(unittest.TestCase):
     self.assertEqual(heard(soon), [])
 
   def test_the_header_shows_the_special_night_to_whoever_is_invited(self):
-    from unittest import mock
-
-    import model
-    import poker_store
-
+    self.special_days()
     self.poker_players()
     dave = self.make_user('dave')
     night_db = self.new_year_night(real=False)
     url, bob, carol = '/poker/2026/', self.bob.key.id(), self.carol.key.id()
-    # Whatever day the tests run on.
-    tonight = mock.patch.object(
-      poker_store, 'special_night', lambda now=None: model.PokerNight.get_by_id(2027)
-    )
-    tonight.start()
-    self.addCleanup(tonight.stop)
 
     def tap(user_db, **data):
       self.login(user_db)
@@ -20159,6 +20256,7 @@ class AppTest(unittest.TestCase):
     self.assertTrue(poker_store.at_table(self.bob, fresh()))
 
   def test_poker_an_invitation_only_night_is_known_only_to_the_invited(self):
+    self.special_days()
     carol = self.carol
     dave = self.make_user('dave')
     for user_db in (self.alice, self.bob, carol, dave):
@@ -20174,15 +20272,17 @@ class AppTest(unittest.TestCase):
     import poker_store
 
     def sees(user_db):
+      """What the Poker page has for them: the night, or a letter to answer."""
       self.login(user_db)
-      listed = name in self.client.get('/clubs/poker/').get_data(as_text=True)
-      self.assertEqual(self.client.get(url).status_code, 200 if listed else 404)
-      return listed
+      page = self.client.get('/clubs/poker/').get_data(as_text=True)
+      found = 'night' if name in page else 'letter' if 'class="poker-letter"' in page else None
+      self.assertEqual(self.client.get(url).status_code, 200 if found else 404)
+      return found
 
     # Only the host knows: not the founders, not the admins, not the rest of
     # the club, not even with its token.
     everyone = (self.alice, dave, self.admin, self.bob, carol)
-    self.assertEqual([sees(u) for u in everyone], [True, False, False, False, False])
+    self.assertEqual([sees(u) for u in everyone], ['night', None, None, None, None])
     for link in (url + '?k=' + night_db.token, '/invitation/%s/' % night_db.token):
       self.assertEqual(self.client.get(link).status_code, 404)
     for path in ('live/', 'edit/', 'qr.svg', 'link.jpg'):
@@ -20199,7 +20299,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(len(night_db.key.get().players), 1)
     self.send_news(night_db)
     self.assertIn('περιμένουμε απάντηση', self.client.get(url).get_data(as_text=True))
-    self.assertEqual([sees(u) for u in (self.bob, carol)], [True, False])
+    self.assertEqual([sees(u) for u in (self.bob, carol)], ['letter', None])
 
     # Bob says yes, then can't after all; he can't invite anyone or answer for
     # others.
@@ -20232,7 +20332,7 @@ class AppTest(unittest.TestCase):
     self.act(url, do='guest', user=carols)
     self.act(url, do='guest', user=dave.key.id())
     self.send_news(night_db)
-    self.assertEqual([sees(u) for u in everyone], [True, True, False, True, True])
+    self.assertEqual([sees(u) for u in everyone], ['night', 'letter', None, 'night', 'letter'])
     # Only the host: a founder on the list is one more player.
     self.login(dave)
     self.assertNotIn('poker-invited', self.client.get(url).get_data(as_text=True))
@@ -20246,7 +20346,7 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     self.act(url, do='forget', user=carols)
     self.act(url, do='forget', user=dave.key.id())
-    self.assertEqual([sees(u) for u in everyone], [True, False, False, True, False])
+    self.assertEqual([sees(u) for u in everyone], ['night', None, None, 'night', None])
 
   def test_poker_the_picture_of_a_special_night(self):
     from unittest import mock
