@@ -1,8 +1,10 @@
 from google.appengine.ext import ndb
 import flask
 import flask_restful
+from werkzeug import exceptions
 
 from api import helpers
+import admins
 import auth
 import model
 import util
@@ -63,6 +65,10 @@ def delete_user_dbs(user_db_keys):
   """Deletes members. Their matches, Elo and records stay (other players'
   history needs them; the pages show "Former member", see former.py). What
   was only theirs goes: open challenges and phone notification sign-ups."""
+  admin_dbs = model.User.query(model.User.admin == True).fetch()
+  refused = admins.refusal(admin_dbs, {key: (False, False) for key in user_db_keys})
+  if refused:
+    raise exceptions.Conflict(refused)
   delete_users(user_db_keys)
   leftover_keys = []
   for user_key in user_db_keys:

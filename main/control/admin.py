@@ -10,6 +10,7 @@ import flask_wtf
 import wtforms
 
 import activity
+import admins
 import auth
 import birthdays
 import clubs
@@ -160,10 +161,6 @@ def admin():
     (day, db) for day, _, db in birthdays.upcoming(active_user_dbs, today, days=14, most=None)
   ]
 
-  # A lone admin is a single point of failure: once the club has more than
-  # a couple of active members, nudge to make someone else admin too.
-  lone_admin = len(active_user_dbs) > 2 and sum(1 for db in active_user_dbs if db.admin) <= 1
-
   matches = match_cache.matches()
   stats = dict(
     users=len(user_dbs),
@@ -184,7 +181,7 @@ def admin():
     users=users,
     wants_dbs=wants_dbs,
     birthday_dbs=birthday_dbs,
-    lone_admin=lone_admin,
+    admins_note=admins.note(user_dbs),
     push_key=push.public_key(),
   )
 
@@ -250,6 +247,8 @@ def hidden_pages():
   pages.append(('42.195', 'my_runs_page', {}, 'og_my_runs', sub3))
   pages.append(('1', 'road_page', {}, 'og_road', ''))
   pages.append(('2', 'duo_page', {}, 'og_duo', ''))
+  only = 'only the one it is about and the one who made it get in'
+  pages.append(('3', 'rafters_page', {}, None, only))
   pages.append(('The Bet', 'bet_page', {}, 'og_bet', ''))
   return pages
 
