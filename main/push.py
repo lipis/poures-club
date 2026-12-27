@@ -31,6 +31,7 @@ import former
 import garmin_club
 import i18n
 import model
+import slips
 import watches
 
 TTL = 24 * 3600  # a notification nobody got within a day is stale
@@ -322,23 +323,26 @@ def _slip_page(shown):
   return '%s#%s' % (flask.url_for('bets_page'), tag), tag
 
 
+def _on(shown):
+  """The two that the money is on, as 'Alice – Bob'."""
+  return ' – '.join(player_db.nickname for player_db in shown.on.players)
+
+
 def slip_asks(shown):
-  """Somebody put money on a slip (slips.One) and waits: the one who loses, if you ask
+  """Somebody put money on a bet (slips.One) and waits: the one who loses it, if you ask
   them, hears it first."""
   _ = i18n.gettext
-  starter_db = shown.people[0]
-  player_db, user_db = shown.players
+  player_db, user_db = shown.picks
   with in_lang(user_db):
-    if starter_db.key == player_db.key:
-      title = _('{name} λέει ότι σε κερδίζει', name=starter_db.nickname)
-    else:
-      title = _(
-        '{name} λέει ότι χάνεις από {player}',
-        name=starter_db.nickname,
-        player=player_db.nickname,
-      )
+    title = _(
+      '{name} λέει ότι χάνεις από {player}',
+      name=shown.people[0].nickname,
+      player=player_db.nickname,
+    )
     theirs, yours = shown.euros
-    body = _('Βάζει {theirs} €. Με {yours} € είσαι μέσα.', theirs=theirs, yours=yours)
+    body = _(
+      'Βάζει {theirs} € στο στοίχημά σας. Με {yours} € είσαι μέσα.', theirs=theirs, yours=yours
+    )
     url, tag = _slip_page(shown)
   return send(user_db, title, body, url, tag=tag)
 
@@ -350,10 +354,10 @@ def slip_taken(shown):
   with in_lang(user_db):
     title = _('{name} μπήκε απέναντι', name=other_db.nickname)
     body = _(
-      '{yours} € εσύ, {theirs} € απέναντι. Κρίνεται στον επόμενο αγώνα: {match}.',
+      '{yours} € εσύ, {theirs} € απέναντι. Τα κρίνει το στοίχημα {bet}.',
       yours=shown.euros[0],
       theirs=shown.euros[1],
-      match='%s – %s' % tuple(player_db.nickname for player_db in shown.players),
+      bet=_on(shown),
     )
     url, tag = _slip_page(shown)
   return send(user_db, title, body, url, tag=tag)
@@ -372,7 +376,8 @@ def slip_comeback(shown):
       if win
       else _('Αν κερδίσει {player}, είστε πάτσι. Αλλιώς σε κερνάει {lose} €.')
     )
-    body = text.format(player=shown.picks[shown.behind].nickname, win=win, lose=lose)
+    text = text.format(player=shown.picks[shown.behind].nickname, win=win, lose=lose)
+    body = '%s. %s' % (_on(shown), text)
     url, tag = _slip_page(shown)
   return send(user_db, title, body, url, tag=tag)
 
@@ -389,23 +394,27 @@ def slip_fan(shown, fan_db):
 
 
 def slip_settled(shown, user_db):
-  """To both, once a match has decided it."""
+  """To both, once the bet is over, or when the money doesn't count."""
   _ = i18n.gettext
   other_db = next(person for person in shown.people if person.key != user_db.key)
-  first_db, second_db = shown.players
-  match_db = shown.match
-  sets = [match_db.player1_sets, match_db.player2_sets]
-  if match_db.player1_key != first_db.key:
-    sets.reverse()
   with in_lang(user_db):
-    body = '%s %d–%d %s' % (first_db.nickname, *sets, second_db.nickname)
-    if shown.behind is None:
-      title = _('Πάτσι με {name}!', name=other_db.nickname)
-    elif shown.people[shown.behind].key == user_db.key:
-      title = _('Κερνάς {name}, {n} €', name=other_db.nickname, n=shown.owed)
-      body = _('{score}. Θέλεις ρεβάνς;', score=body)
+    if shown.early:
+      if shown.behind is None:
+        title = _('Τα λεφτά με {name} δεν μετράνε', name=other_db.nickname)
+      else:
+        title = _('Η ρεβάνς με {name} δεν μετράει', name=other_db.nickname)
+      body = '%s. %s' % (_on(shown), _('Ήταν ήδη στο γήπεδο'))
     else:
-      title = _('Σε κερνάει {name}, {n} €', name=other_db.nickname, n=shown.owed)
+      first_db, second_db = shown.on.players
+      body = '%s %d–%d %s' % (first_db.nickname, *shown.on.score, second_db.nickname)
+      if shown.behind is None:
+        title = _('Πάτσι με {name}!', name=other_db.nickname)
+      elif shown.people[shown.behind].key == user_db.key:
+        title = _('Κερνάς {name}, {n} €', name=other_db.nickname, n=shown.owed)
+        if slips.comebacks(shown, user_db, bets.everything()):
+          body = _('{score}. Θέλεις ρεβάνς;', score=body)
+      else:
+        title = _('Σε κερνάει {name}, {n} €', name=other_db.nickname, n=shown.owed)
     url, tag = _slip_page(shown)
   return send(user_db, title, body, url, tag=tag)
 

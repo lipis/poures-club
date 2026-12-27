@@ -68,17 +68,37 @@ class BetTest(unittest.TestCase):
     self.assertEqual(won[1], (300, 150))  # at the door, and the other isn't
     self.assertNotEqual(won[0], won[1])
 
-  def test_an_even_bet(self):
-    # By Elo until they have played enough, and then by their own sets.
-    self.assertEqual(bet.even([], 0.5), (10, 10))
-    self.assertEqual(bet.even(rows((3, 0)), 0.7), (14, 6))
-    self.assertEqual(bet.even(rows(*[(3, 1)] * 4), 0.1), (15, 5))
+  def test_the_chance_of_a_set(self):
+    # By the Elo, until there are sets of theirs to go by. Later it is half of each.
+    self.assertEqual(bet.one_set([], 0.7), 0.7)
+    self.assertAlmostEqual(bet.one_set(rows((3, 0)), 0.5), 18 / 33)
+    self.assertAlmostEqual(bet.one_set(rows(*[(3, 0)] * 10), 0.5), 0.75)
     # Only the last ones say how they are today.
     before = [(0, 3)] * 40
-    self.assertEqual(bet.even(rows(*before, *[(2, 1)] * 10), 0.5), (13, 7))
+    self.assertAlmostEqual(bet.one_set(rows(*before, *[(2, 1)] * 10), 0.5), 35 / 60)
+    self.assertAlmostEqual(bet.one_set(rows(*before), 0.5), 0.25)
+
+  def test_the_chance_of_a_bet(self):
+    self.assertAlmostEqual(bet.chance([1, 1], 0.7), 0.7)
+    # The first two sets, or two of three.
+    self.assertAlmostEqual(bet.chance([2, 2], 0.7), 0.7**2 + 2 * 0.7**2 * 0.3)
+    self.assertAlmostEqual(bet.chance([1, 2], 0.5), 0.75)
+    self.assertAlmostEqual(bet.chance([5, 5], 0.5), 0.5)
+    # One of the two wins it, and each set brings whoever won it closer.
+    for left in ((1, 9), (10, 10), (100, 3), (350, 100)):
+      for set_chance in (0.03, 0.4, 0.9):
+        chance = bet.chance(left, set_chance)
+        self.assertAlmostEqual(chance + bet.chance(left[::-1], 1 - set_chance), 1)
+        self.assertLessEqual(bet.chance((left[0] + 1, left[1]), set_chance), chance)
+    self.assertGreater(bet.chance([3, 5], 0.4), bet.chance([4, 5], 0.4))
+
+  def test_an_even_bet(self):
+    self.assertEqual(bet.even(0.5), (10, 10))
+    self.assertEqual(bet.even(0.7), (14, 6))
     # Whoever never won a set can still win the bet.
-    self.assertEqual(bet.even(rows(*before), 0.5), (1, 19))
-    self.assertEqual(bet.even([], 0.999), (19, 1))
+    self.assertEqual((bet.even(0.001), bet.even(0.999)), ((1, 19), (19, 1)))
+    for n in range(10, 91):
+      self.assertAlmostEqual(bet.chance(bet.even(n / 100), n / 100), 0.5, delta=0.2, msg=n)
 
   def test_a_flag_each(self):
     first, second = (side.username for side in bet.SIDES)
