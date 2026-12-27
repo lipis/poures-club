@@ -6,7 +6,8 @@ on the site.
 Everyone gets their own. The people in it are the real ones, as seen from their
 side (kin.py), the clock is theirs, and whoever has nieces and nephews learns what
 the button with their face does. The small ones have other words, and their toy to
-play with. The parents can see that of a child together with them, and the keeper
+play with, and hear that they have a room (family_room.py). Their parents hear what is
+theirs to do. They can see the tour of a child together with them, and the keeper
 that of everybody, to know what they get.
 
 It moves like the tour of the clubs (site/tour.ts), only slower: a grandmother
@@ -67,6 +68,12 @@ FOR_ALL = (
     'Το παιχνίδι αλλάζει όσο μεγαλώνουν και κάθε πάτημα παίζει μια νότα. Δοκίμασέ το.',
   ),
   Slide(
+    'room',
+    'flaps',
+    'Το ψυγείο μας',
+    'Ό,τι ζωγραφίζουν τα παιδιά κρέμεται εδώ, να το βλέπουμε όλοι.',
+  ),
+  Slide(
     'photos',
     'radio',
     'Τα χρόνια μας',
@@ -105,6 +112,10 @@ FOR_SMALL = {
     'Εδώ βλέπεις ποιος έχει γενέθλια και πόσες μέρες θέλει ακόμα.',
   ),
   'called': ('Κάλεσε όποιον θέλεις', 'Πατάς ένα πρόσωπο και χτυπάει το τηλέφωνό του. Έτσι απλά.'),
+  'room': (
+    'Έχεις δικό σου δωμάτιο!',
+    'Διάλεξε χρώμα και ζώο, και ζωγράφισε κάτι. Θα κρεμαστεί στο ψυγείο, να το δούμε όλοι.',
+  ),
   'else': (
     'Κι οι μεγάλοι παίζουν!',
     'Δίπλα μένουν οι Πουρέδες: ο {keeper} και η παρέα του. Αυτά είναι τα παιχνίδια τους.',
@@ -113,11 +124,16 @@ FOR_SMALL = {
 }
 
 
+# The parents of a small one, who has a room (family.runs): theirs to write as well.
+FOR_PARENTS = (
+  'Για τα παιδιά σου αποφασίζεις εσύ',
+  'Με το μολύβι στην κάρτα τους αλλάζεις ό,τι θέλεις. Στο δωμάτιό τους διαλέγετε χρώμα και ζώο, και ό,τι ζωγραφίζουν κρέμεται στο ψυγείο μας.',
+)
 # Whoever adds photos too (family.adds_photos) hears it here.
 FOR_ADDING = 'Οι φωτογραφίες μας, η μία χρονιά κάτω από την άλλη. Βάζεις κι εσύ τις δικές σου, από το Google Photos.'
 
 
-def slides(there, small, adds=False):
+def slides(there, small, adds=False, parent=False):
   """Those of somebody's tour, in order. there: the arts there is something to show
   in. Nobody needs the toys who has one, or whom the children call."""
   found = []
@@ -128,6 +144,9 @@ def slides(there, small, adds=False):
       continue
     if small and slide.art in FOR_SMALL:
       title, text = FOR_SMALL[slide.art]
+      slide = slide._replace(title=title, text=text)
+    if parent and slide.art == 'room':
+      title, text = FOR_PARENTS
       slide = slide._replace(title=title, text=text)
     if adds and slide.art == 'photos':
       slide = slide._replace(text=FOR_ADDING)

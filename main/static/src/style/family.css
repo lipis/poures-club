@@ -481,14 +481,19 @@
   padding-left: 0;
   color: var(--oc-red-8);
 }
-.family-signout .account-name:first-child {
-  padding-left: 9px;
+/* Whoever is only in the family: their face and the way out, on every page. */
+.topbar :is(.family-me, .family-signout) {
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  color: var(--oc-gray-9);
+  font-size: 16px;
+}
+.family-me .family-letter {
+  font-size: 18px;
 }
 .family-signout {
-  min-width: 40px;
-  justify-content: center;
-  padding-right: 10px;
-  padding-left: 6px;
+  padding: 0;
 }
 
 /* Through whom they are family: only the question of the relation that is picked. */
@@ -701,10 +706,11 @@ a.family-mark {
   display: block;
 }
 
-/* Whoever is looked after (control/family.py) has nothing to change, on any page. */
+/* Whoever is looked after (control/family.py) has nothing to change on any page, but in
+   their own room. */
 [data-looked-after]
   :is(
-    form[method='POST'],
+    form[method='POST']:not([data-theirs], .alert-undo),
     a[href^='/profile/'],
     a[href^='/submit/'],
     a[href^='/poker/new/'],

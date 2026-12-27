@@ -104,6 +104,26 @@ class FamilyClockTest(unittest.TestCase):
     )
     self.assertEqual(life(2020, 5, 11).toy.look, 'dino')
 
+  def test_a_toy_has_what_they_have_picked_for_their_room(self):
+    toy = lambda *birthday, **picked: family_clock.Life(date(*birthday), None, NOW, **picked).toy
+    plain = toy(2021, 1, 1)
+    self.assertEqual((plain.hue, plain.is_animal), ('', False))
+    self.assertEqual(toy(2021, 1, 1, hue='pink'), plain._replace(hue='pink'))
+    fox = toy(2021, 1, 1, animal='🦊')
+    self.assertEqual((fox.look, fox.figure, fox.goal), (plain.look, '🦊', '🍇'))
+    self.assertTrue(fox.is_animal)
+    # It stays when the rest changes with their age, and goes when they have grown up.
+    self.assertEqual(toy(2010, 1, 1, animal='🦊').figure, '🦊')
+    self.assertIsNone(toy(2008, 5, 10, hue='pink', animal='🦊'))
+    # One that isn't in the box any more is none at all.
+    self.assertEqual(toy(2021, 1, 1, hue='mauve', animal='🦠'), plain)
+
+  def test_how_old_somebody_was_on_a_day(self):
+    on = lambda *day: family_clock.age_on(date(2016, 2, 29), date(*day))
+    self.assertEqual([on(2016, 2, 29), on(2017, 2, 28), on(2017, 3, 1)], [0, 0, 1])
+    self.assertEqual([on(2020, 2, 28), on(2020, 2, 29)], [3, 4])
+    self.assertLess(on(2015, 12, 31), 0)
+
   def test_the_schools_open_on_a_weekday(self):
     for year, day in ((2026, 11), (2027, 13), (2033, 12)):
       self.assertEqual(family_clock.first_bell(year), date(year, 9, day))

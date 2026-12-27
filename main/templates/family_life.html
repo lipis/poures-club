@@ -3,7 +3,8 @@
 
 ## Somebody's life running (family_clock.py), in the look of their generation or
 ## of their age. The numbers are Panta Rhei's, and so is the script that runs
-## them (site/panta-rhei.ts).
+## them (site/panta-rhei.ts). Of a small one it is a room, and whoever does it up has the
+## crayons, the animals and the paper on top (family_room.py, site/family-room.ts).
 
 # macro marks(title, found)
   # if found
@@ -29,13 +30,85 @@
   # endif
 # endmacro
 
+## Three things to do, and the first two are done with one tap in the box under them. The
+## same tap takes it back.
+# macro doing(toy)
+  # set crayon = toy.hue or 'yellow'
+  # set beside = ['red', 'blue', 'yellow']|reject('equalto', crayon)|list
+  <form class="room-doing" method="POST" action="{{url_for('family_room', username=person.username)}}" hx-boost="false" data-theirs data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}">
+    {{tap.csrf_token}}
+    <div class="doing-ways">
+      <button type="button" data-opens="crayons" aria-controls="crayons" aria-expanded="false">
+        <span class="doing-crayons" aria-hidden="true"><i class="crayon" data-hue="{{beside[0]}}"></i><i class="crayon" data-hue="{{crayon}}"></i><i class="crayon" data-hue="{{beside[1]}}"></i></span>
+        <b>{{_('Το χρώμα μου')}}</b>
+      </button>
+      <button type="button" data-opens="animals" aria-controls="animals" aria-expanded="false">
+        <span class="doing-animal" aria-hidden="true">{{toy.figure if toy.is_animal else '🐾'}}</span>
+        <b>{{_('Το ζώο μου')}}</b>
+      </button>
+      <a href="{{url_for('family_draw', username=person.username)}}">
+        <span class="doing-paper" aria-hidden="true">{{sample}}</span>
+        <b>{{_('Ζωγραφίζω')}}</b>
+      </a>
+    </div>
+    <div class="doing-box is-crayons" id="crayons" role="group" aria-label="{{_('Το χρώμα μου')}}" hidden>
+      # for key, crayon in room.CRAYONS.items()
+        <button type="button" class="crayon" name="hue" value="{{key}}" data-hue="{{key}}" aria-pressed="{{'true' if key == toy.hue else 'false'}}" aria-label="{{_(crayon.name)}}" title="{{_(crayon.name)}}"></button>
+      # endfor
+    </div>
+    <div class="doing-box is-animals" id="animals" role="group" aria-label="{{_('Το ζώο μου')}}" hidden>
+      # for figure, goal in room.ANIMALS.items()
+        <button type="button" name="animal" value="{{figure}}" data-goal="{{goal}}" aria-pressed="{{'true' if toy.is_animal and figure == toy.figure else 'false'}}">{{figure}}</button>
+      # endfor
+    </div>
+  </form>
+# endmacro
+
+## All they have drawn: the latest in a frame, where it draws itself again, and the rest
+## under it, each a tap away from the frame.
+# macro thumbs(some)
+  <ul style="--phone: {{in_a_row(some|length, 4)}}; --wide: {{in_a_row(some|length, 6)}}" aria-label="{{_('Οι ζωγραφιές')}}">
+    # for one in some
+      <li><a href="{{url_for('family_life', username=person.username, drawing=one.sheet)}}#drawing"><img src="{{url_for('family_drawing', sheet=one.sheet, surface=one.surface)}}" alt="{{one.day|date_text}}" title="{{one.day|date_text}}" loading="lazy"></a></li>
+    # endfor
+  </ul>
+# endmacro
+
+# macro drawn()
+  <section class="room-art is-{{framed.surface}}" id="drawing" data-theirs>
+    <figure>
+      <button type="button" class="art-frame" data-draws aria-label="{{_('Ζωγραφιά: {name}', name=person.nickname)}}">{{art}}</button>
+      <figcaption>
+        {{fam.signed(framed)}}
+        <span>{{framed.day|date_text('tiny')}} {{framed.day.year}}</span>
+        # if is_theirs
+          <form method="POST" action="{{url_for('family_drawing_down', sheet=framed.sheet)}}" data-theirs>
+            {{tap.csrf_token}}
+            <button title="{{_('Κατέβασέ τη')}}" aria-label="{{_('Κατέβασέ τη')}}"><span class="bi bi-trash" aria-hidden="true"></span></button>
+          </form>
+        # endif
+      </figcaption>
+    </figure>
+    # if drawings
+      {{thumbs(drawings[:first])}}
+    # endif
+    # if drawings[first:]
+      <details {{'open' if is_old}}>
+        <summary>{{_('Όλες οι ζωγραφιές')}} <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+        {{thumbs(drawings[first:])}}
+      </details>
+    # endif
+  </section>
+# endmacro
+
 # block content
+  # set toy = life.toy
   <div class="page-aside family-life">
-    <div class="page-main family-room" data-look="{{look}}" data-flow="{{panta_rhei.stamp(life.start)}}">
+    <div class="page-main family-room" {% if toy %}{{fam.wall(toy)}} data-figure="{{plain.figure}}" data-goal="{{plain.goal}}" data-goes-to="{{clock.mark.goal or ''}}"{% else %}data-look="{{look}}"{% endif %} data-flow="{{panta_rhei.stamp(life.start)}}">
       <header>
         <a class="room-back" href="{{url_for('family')}}"><span class="bi bi-arrow-left" aria-hidden="true"></span> {{_('Η οικογένεια')}}</a>
-        # if me.is_keeper and not person.is_keeper
-          <a class="family-edit" href="{{url_for('family_edit', person_id=person.id)}}" title="{{_('Διόρθωση')}}" aria-label="{{_('Διόρθωση')}}: {{person.nickname}}"><span class="bi bi-pencil"></span></a>
+        # if person.id in runs
+          {{fam.pencil(person)}}
         # endif
       </header>
       <div class="room-who">
@@ -43,11 +116,17 @@
         <h1>{{person.nickname}}</h1>
         {{fam.relation(person, seen)}}
       </div>
+      # if does_up
+        {{doing(toy)}}
+      # endif
       {{fam.uncles(uncles)}}
       {{fam.clock(clock)}}
-      # if life.toy
-        {{fam.road(life.toy, clock)}}
+      # if toy
+        {{fam.road(toy, clock)}}
         {{fam.school(life, clock)}}
+      # endif
+      # if framed
+        {{drawn()}}
       # endif
       <div class="room-life" role="timer" aria-live="off" aria-label="{{_('Η ζωή μέχρι τώρα')}}">
         # for unit, whole, digits, part in rows
@@ -65,7 +144,7 @@
           ## A member has written theirs on Panta Rhei, or can.
           # if person.id == me.id and panta_rhei.has_world(person.user_db) and not looked_after()
             <a href="{{url_for('panta_rhei')}}">{{_('Βάλε την ώρα')}}</a>
-          # elif me.is_keeper and not person.user_db
+          # elif person.id in runs and not person.user_db
             <a href="{{url_for('family_edit', person_id=person.id)}}#birth_time">{{_('Βάλε την ώρα')}}</a>
           # endif
         # endif

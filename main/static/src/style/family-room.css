@@ -1,0 +1,957 @@
+/* The rooms of the small ones in the family, as they do them up (family_room.py): the
+   walls in their colour, the crayons and the animals to pick from, the table where they
+   draw, and the fridge of the house where it all hangs. */
+
+/* Each crayon of the box: --hue is what it leaves, --deep is it at night. */
+[data-hue='red'] {
+  --hue: var(--oc-red-6);
+  --deep: var(--oc-red-9);
+}
+[data-hue='orange'] {
+  --hue: var(--oc-orange-5);
+  --deep: var(--oc-orange-9);
+}
+[data-hue='yellow'] {
+  --hue: var(--oc-yellow-4);
+  --deep: var(--oc-yellow-9);
+}
+[data-hue='lime'] {
+  --hue: var(--oc-lime-5);
+  --deep: var(--oc-lime-9);
+}
+[data-hue='green'] {
+  --hue: var(--oc-green-7);
+  --deep: var(--oc-green-9);
+}
+[data-hue='cyan'] {
+  --hue: var(--oc-cyan-4);
+  --deep: var(--oc-cyan-9);
+}
+[data-hue='blue'] {
+  --hue: var(--oc-blue-7);
+  --deep: var(--oc-blue-9);
+}
+[data-hue='violet'] {
+  --hue: var(--oc-violet-6);
+  --deep: var(--oc-violet-9);
+}
+[data-hue='grape'] {
+  --hue: var(--oc-grape-6);
+  --deep: var(--oc-grape-9);
+}
+[data-hue='pink'] {
+  --hue: var(--oc-pink-4);
+  --deep: var(--oc-pink-9);
+}
+[data-hue='brown'] {
+  --hue: color-mix(in srgb, var(--oc-orange-9) 50%, var(--oc-gray-6));
+  --deep: color-mix(in srgb, var(--oc-orange-9) 45%, var(--oc-gray-9));
+}
+[data-hue='black'] {
+  --hue: var(--oc-gray-7);
+  --deep: var(--oc-gray-8);
+}
+
+/* The walls. Each age keeps its own look (family-clock.css), light or dark. */
+.family-page [data-look][data-hue] {
+  --room: linear-gradient(160deg, color-mix(in srgb, var(--hue) 24%, var(--oc-white)), color-mix(in srgb, var(--hue) 48%, var(--oc-white)));
+  --glass: color-mix(in srgb, var(--oc-white) 75%, transparent);
+  --soft: color-mix(in srgb, var(--deep) 50%, var(--oc-gray-9));
+  --shine: color-mix(in srgb, var(--deep) 55%, var(--oc-gray-9));
+  &:is([data-look='moon'], [data-look='rocket'], [data-look='pixel'], [data-look='neon']) {
+    --room: linear-gradient(160deg, color-mix(in srgb, var(--deep) 45%, var(--oc-gray-9)), color-mix(in srgb, var(--deep) 66%, var(--oc-gray-9)));
+    --glass: color-mix(in srgb, var(--oc-black) 22%, transparent);
+    --soft: color-mix(in srgb, var(--hue) 18%, var(--oc-white));
+    --shine: color-mix(in srgb, var(--hue) 38%, var(--oc-white));
+  }
+  /* The bar of its level is cut out of it, so it is one colour. */
+  &[data-look='pixel'] {
+    --room: color-mix(in srgb, var(--deep) 58%, var(--oc-gray-9));
+  }
+  /* What is printed on them goes with them. */
+  &::before {
+    mix-blend-mode: luminosity;
+  }
+  .clock-time {
+    color: var(--shine);
+    text-shadow: none;
+  }
+}
+/* The paint itself, still running at the top. */
+:is(.family-room, .family-toy, .family-kid, .family-mine)[data-hue]::after {
+  --run: 30px;
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: var(--run);
+  border-radius: inherit;
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+  background: var(--hue);
+  mask: url('/p/img/family/drips.svg') 0 0 / calc(4 * var(--run)) var(--run) repeat-x;
+}
+.family-kid[data-hue]::after {
+  --run: 20px;
+}
+.family-room[data-hue] {
+  padding-top: 38px;
+  &::after {
+    --run: 44px;
+  }
+}
+/* It runs down the wall when they pick another one (site/family-room.ts). */
+.room-paint {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: calc(100% + 59px);
+  background: var(--room);
+  mask: linear-gradient(var(--oc-black), var(--oc-black)) top / 100% calc(100% - 59px) no-repeat, url('/p/img/family/drips.svg') bottom left / 240px 60px repeat-x;
+  animation: room-paint 900ms cubic-bezier(0.5, 0, 0.6, 1) both;
+}
+@keyframes room-paint {
+  from {
+    transform: translateY(-100%);
+  }
+}
+/* The page in the colour of whoever is looking. */
+.family-hero[data-hue] {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--deep) 70%, var(--oc-gray-9)), color-mix(in srgb, var(--deep) 50%, var(--oc-gray-9)));
+}
+
+/* An animal looks to the left, and goes to the right. Nothing else of their age does. */
+.family-road.has-animal {
+  .road-toy span {
+    rotate: none;
+    scale: -1 1;
+    animation: family-bob 0.6s ease-in-out infinite alternate;
+  }
+}
+
+/* A crayon ------------------------------------------------------------------------------ */
+.crayon {
+  display: block;
+  position: relative;
+  min-width: 0;
+  height: var(--crayon);
+  padding: 0;
+  border: 0;
+  background: none;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 50%;
+    width: calc(var(--crayon) * 0.46);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--oc-black) 26%, transparent), transparent 28% 58%, color-mix(in srgb, var(--oc-white) 48%, transparent) 66% 76%, transparent 86%), linear-gradient(transparent 36%, color-mix(in srgb, var(--oc-black) 45%, transparent) 0 39%, transparent 0 42%, color-mix(in srgb, var(--oc-black) 45%, transparent) 0 44%, transparent 0), linear-gradient(var(--hue) 30%, color-mix(in srgb, var(--hue) 78%, var(--oc-white)) 0);
+    clip-path: polygon(40% 0, 60% 0, 76% 24%, 76% 27%, 100% 27%, 100% var(--end, 100%), 0 var(--end, 100%), 0 27%, 24% 27%, 24% 24%);
+    translate: -50% 0;
+  }
+}
+/* On a wall at night the last one is chalk. */
+.easel.is-wall .crayon[data-hue='black'] {
+  --hue: var(--oc-gray-1);
+}
+/* In their box: the front of it hides half of each, and the one in use stands out. They end
+   behind it. */
+:is(.doing-box.is-crayons, .easel-box) {
+  --crayon: clamp(74px, 22cqw, 116px);
+  --end: 86%;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px 0;
+  .crayon {
+    cursor: pointer;
+    touch-action: manipulation;
+    &::before {
+      transition: translate 200ms cubic-bezier(0.2, 1.8, 0.5, 1);
+      translate: -50% 7%;
+    }
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 63% -0.5px 0;
+      background: linear-gradient(var(--oc-yellow-6) 3px, transparent 0), linear-gradient(var(--oc-yellow-4), var(--oc-yellow-5));
+    }
+    &:nth-child(6n + 1)::after {
+      border-radius: 6px 0 0 10px;
+    }
+    &:nth-child(6n)::after {
+      border-radius: 0 6px 10px 0;
+    }
+    &:hover::before {
+      translate: -50% 1%;
+    }
+    &[aria-pressed='true']::before {
+      translate: -50% -14%;
+    }
+    &:focus-visible {
+      outline: 0;
+      &::after {
+        box-shadow: inset 0 0 0 3px var(--oc-gray-9);
+      }
+    }
+  }
+}
+
+/* What there is to do in a room --------------------------------------------------------- */
+.room-doing {
+  margin: 0 0 20px;
+  cursor: default;
+}
+.doing-ways {
+  display: grid;
+  /* The last one is a single word, and has room for it. */
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(max-content, 1fr);
+  gap: 10px;
+  @container (max-width: 290px) {
+    gap: 6px;
+  }
+  > * {
+    display: grid;
+    position: relative;
+    grid-template-rows: 1fr auto;
+    justify-items: center;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 12px 6px 10px;
+    border: 0;
+    border-radius: 20px;
+    background: linear-gradient(var(--oc-white), var(--oc-gray-1));
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--ink) 34%, transparent);
+    color: var(--oc-gray-9);
+    font: inherit;
+    font-size: 16px;
+    line-height: 1.2;
+    text-align: center;
+    touch-action: manipulation;
+    transition: translate 90ms, box-shadow 90ms;
+    @media (--tablet-up) {
+      font-size: 19px;
+    }
+    @container (max-width: 290px) {
+      padding-right: 2px;
+      padding-left: 2px;
+      font-size: 15px;
+    }
+    &:hover,
+    &:focus-visible {
+      color: var(--oc-gray-9);
+      text-decoration: none;
+    }
+    &:active,
+    &[aria-expanded='true'] {
+      box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 34%, transparent);
+      translate: 0 4px;
+    }
+    /* What it opens is out of it. */
+    &[aria-expanded='true']::after {
+      content: '';
+      position: absolute;
+      bottom: -13px;
+      width: 26px;
+      height: 14px;
+      background: var(--oc-gray-1);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+    }
+  }
+}
+.doing-crayons,
+.doing-animal,
+.doing-paper {
+  --size: clamp(56px, 17cqw, 96px);
+  display: grid;
+  height: var(--size);
+}
+.doing-crayons {
+  --crayon: calc(var(--size) * 0.86);
+  grid-auto-flow: column;
+  align-items: end;
+  .crayon {
+    width: calc(var(--crayon) * 0.4);
+    &:first-child {
+      rotate: -14deg;
+    }
+    &:nth-child(2) {
+      z-index: 1;
+      margin-bottom: calc(var(--size) * 0.1);
+    }
+    &:last-child {
+      rotate: 14deg;
+    }
+  }
+}
+.doing-animal {
+  place-items: center;
+  font-size: calc(var(--size) * 0.76);
+  line-height: 1;
+}
+.doing-paper {
+  align-items: center;
+  svg {
+    width: calc(var(--size) * 0.86);
+    border: 2px solid var(--oc-gray-3);
+    border-radius: 6px;
+    box-shadow: 0 3px 6px -3px var(--oc-gray-9);
+    rotate: -4deg;
+  }
+}
+.doing-box {
+  margin-top: 20px;
+  &.is-crayons {
+    max-width: 560px;
+    margin-right: auto;
+    margin-left: auto;
+    padding-top: 6px;
+  }
+  &.is-animals {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    padding: 6px;
+    border-radius: 20px;
+    background: var(--glass);
+    @media (--phone) {
+      margin-right: -8px;
+      margin-left: -8px;
+      padding: 4px;
+    }
+    @container (min-width: 500px) {
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+    }
+    @container (min-width: 680px) {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+    button {
+      min-width: 0;
+      min-height: 46px;
+      padding: 0;
+      border: 0;
+      border-radius: 14px;
+      background: none;
+      font-size: clamp(30px, 9.6cqw, 40px);
+      line-height: 1.35;
+      touch-action: manipulation;
+      transition: scale 160ms cubic-bezier(0.2, 2, 0.5, 1);
+      &:hover {
+        scale: 1.14;
+      }
+      &:active {
+        scale: 0.86;
+      }
+      &[aria-pressed='true'] {
+        background: var(--oc-white);
+        box-shadow: 0 0 0 3px var(--shine);
+      }
+      &:focus-visible {
+        outline: 3px solid var(--ink);
+      }
+    }
+  }
+  &[hidden] {
+    display: none;
+  }
+}
+
+/* What they have drawn ------------------------------------------------------------------ */
+.room-art {
+  margin-top: 22px;
+  scroll-margin-top: calc(var(--topbar-height) + 12px);
+  figure {
+    width: min(100%, 440px);
+    margin: 0 auto;
+  }
+  figcaption {
+    display: flex;
+    align-items: center;
+    gap: 2px 12px;
+    min-height: 44px;
+    margin-top: 8px;
+    padding: 2px 4px 2px 14px;
+    border-radius: 14px;
+    background: var(--glass);
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.25;
+    > span {
+      flex: 1;
+    }
+    .sheet-name {
+      font-size: 24px;
+    }
+    form button {
+      width: 44px;
+      height: 44px;
+      border: 0;
+      background: none;
+      color: inherit;
+      font-size: 18px;
+    }
+  }
+  ul {
+    --in-a-row: var(--phone);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+    @media (--tablet-up) {
+      --in-a-row: var(--wide);
+    }
+    li {
+      flex: 0 0 calc((100% - (var(--in-a-row) - 1) * 12px) / var(--in-a-row));
+      max-width: 130px;
+      rotate: -2deg;
+      &:nth-child(even) {
+        rotate: 2deg;
+      }
+    }
+    img {
+      display: block;
+      width: 100%;
+      border: 3px solid var(--oc-white);
+      border-radius: 4px;
+      background: var(--oc-white);
+      box-shadow: 0 6px 12px -6px var(--oc-gray-9);
+      aspect-ratio: 1;
+    }
+  }
+  summary {
+    width: fit-content;
+    min-height: 44px;
+    margin: 16px auto 0;
+    padding: 10px 18px;
+    border-radius: 14px;
+    background: var(--glass);
+    font-weight: 700;
+    line-height: 24px;
+    list-style: none;
+    cursor: pointer;
+  }
+  [open] summary .bi {
+    rotate: 180deg;
+  }
+}
+.art-frame {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--oc-orange-8) 60%, var(--oc-gray-8)), color-mix(in srgb, var(--oc-orange-9) 50%, var(--oc-gray-9)) 50%, color-mix(in srgb, var(--oc-orange-8) 60%, var(--oc-gray-8)));
+  box-shadow: 0 16px 26px -14px var(--oc-gray-9), inset 0 0 0 2px color-mix(in srgb, var(--oc-orange-4) 40%, transparent);
+  touch-action: manipulation;
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 2px;
+    aspect-ratio: 1;
+  }
+  .is-wall & {
+    background: var(--oc-gray-9);
+  }
+  &:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+  }
+}
+/* It draws itself: --at is when a line starts, and --for how long it takes. */
+.is-playing g > * {
+  opacity: 0;
+  animation: art-line var(--for) linear var(--at) forwards;
+}
+.is-playing g > path {
+  stroke-dasharray: 1 1.5;
+}
+.is-playing g > text {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation-name: art-stamp;
+  animation-duration: 200ms;
+}
+@keyframes art-line {
+  from {
+    opacity: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes art-stamp {
+  from {
+    opacity: 1;
+    scale: 1.7;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The fridge ---------------------------------------------------------------------------- */
+:is(.family-fridge, .tour-kitchen) {
+  --enamel: linear-gradient(90deg, var(--oc-teal-2), color-mix(in srgb, var(--oc-teal-1) 70%, var(--oc-white)) 12% 80%, var(--oc-teal-2));
+  --steel: linear-gradient(90deg, var(--oc-gray-5), var(--oc-white) 45%, var(--oc-gray-6));
+}
+.family-fridge {
+  --in-a-row: var(--phone);
+  position: relative;
+  margin: 0 0 40px;
+  padding-bottom: 12px;
+  border-radius: 34px 34px 14px 14px;
+  background: var(--enamel);
+  box-shadow: 0 20px 30px -20px var(--oc-gray-9), inset 0 -12px 0 var(--oc-gray-8);
+  scroll-margin-top: calc(var(--topbar-height) + 12px);
+  @media (--tablet-up) {
+    --in-a-row: var(--wide);
+  }
+  /* The freezer on top has the magnets that are letters. */
+  h2 {
+    position: relative;
+    margin: 0;
+    padding: 24px 64px 20px 28px;
+    border-bottom: 5px solid var(--oc-teal-4);
+    font-size: clamp(30px, 8vw, 44px);
+    font-weight: 800;
+    letter-spacing: 0;
+    line-height: 1.1;
+    text-align: left;
+    span {
+      display: inline-block;
+      margin-right: 0.18em;
+    }
+    i {
+      display: inline-block;
+      font-style: normal;
+      filter: drop-shadow(0 3px 1px color-mix(in srgb, var(--oc-gray-9) 38%, transparent));
+      &:nth-child(5n + 1) {
+        color: var(--oc-red-7);
+        rotate: -6deg;
+      }
+      &:nth-child(5n + 2) {
+        color: var(--oc-blue-7);
+        rotate: 5deg;
+      }
+      &:nth-child(5n + 3) {
+        color: var(--oc-green-8);
+        rotate: -3deg;
+      }
+      &:nth-child(5n + 4) {
+        color: var(--oc-orange-8);
+        rotate: 7deg;
+      }
+      &:nth-child(5n) {
+        color: var(--oc-grape-7);
+        rotate: -5deg;
+      }
+    }
+  }
+}
+.fridge-door {
+  display: flex;
+  position: relative;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 34px 18px;
+  padding: 40px 58px 34px 24px;
+  @media (--phone) {
+    gap: 30px 12px;
+    padding: 36px 38px 28px 14px;
+  }
+}
+.family-fridge h2::after,
+.fridge-door::before {
+  content: '';
+  position: absolute;
+  right: 20px;
+  width: 14px;
+  border-radius: 7px;
+  background: var(--steel);
+  box-shadow: 0 4px 8px -3px var(--oc-gray-9);
+  @media (--phone) {
+    right: 12px;
+    width: 12px;
+  }
+}
+.family-fridge h2::after {
+  bottom: 14px;
+  height: 38px;
+}
+.fridge-door::before {
+  top: 14px;
+  height: min(130px, 46%);
+}
+.fridge-sheet {
+  display: block;
+  position: relative;
+  flex: 0 0 calc((100% - (var(--in-a-row, 2) - 1) * 18px) / var(--in-a-row, 2));
+  max-width: 250px;
+  padding: 8px 8px 4px;
+  border-radius: 3px;
+  background: var(--oc-white);
+  box-shadow: 0 10px 16px -10px var(--oc-gray-9);
+  color: var(--oc-gray-9);
+  text-align: center;
+  rotate: -2deg;
+  transition: rotate 200ms, scale 200ms cubic-bezier(0.2, 1.8, 0.5, 1);
+  @media (--phone) {
+    flex-basis: calc((100% - (var(--in-a-row, 2) - 1) * 12px) / var(--in-a-row, 2));
+  }
+  &:nth-child(even) {
+    rotate: 1.6deg;
+  }
+  &:is(a):hover,
+  &:is(a):focus-visible {
+    color: var(--oc-gray-9);
+    rotate: 0deg;
+    scale: 1.04;
+    text-decoration: none;
+  }
+  :is(img, svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
+.sheet-magnet {
+  position: absolute;
+  z-index: 1;
+  top: -20px;
+  left: 50%;
+  font-size: 38px;
+  font-style: normal;
+  line-height: 1;
+  filter: drop-shadow(0 4px 2px color-mix(in srgb, var(--oc-gray-9) 45%, transparent));
+  translate: -50% 0;
+}
+.sheet-name {
+  display: block;
+  overflow: hidden;
+  font-family: var(--font-family-hand);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  @media (--phone) {
+    font-size: 19px;
+  }
+}
+.sheet-paper {
+  display: grid;
+  align-content: center;
+  aspect-ratio: 1;
+  border: 3px dashed var(--oc-gray-4);
+  border-radius: 10px;
+  color: var(--oc-gray-7);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  i {
+    display: block;
+    font-size: 44px;
+    font-style: normal;
+    line-height: 1.2;
+  }
+}
+.family-ways {
+  flex-wrap: wrap;
+  /* One under the other, as wide as the hand that holds it. */
+  @media (--phone) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    a {
+      grid-column: 1 / -1;
+    }
+    .ways-add:not(:first-child) {
+      grid-area: 1 / 2;
+    }
+    &:has(.ways-add) a:first-child:not(.ways-add) {
+      grid-area: 1 / 1;
+    }
+  }
+  .is-fresh {
+    background: var(--oc-yellow-3);
+    color: var(--oc-gray-9);
+    b {
+      white-space: normal;
+    }
+    &:hover,
+    &:focus-visible {
+      background: var(--oc-yellow-4);
+      color: var(--oc-gray-9);
+    }
+  }
+}
+
+/* A small one who has come in alone: their room first, and then whom they can call. */
+.mine-room {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 10px 18px 10px 14px;
+  border-radius: 18px;
+  background: var(--oc-white);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--ink) 34%, transparent);
+  color: var(--oc-gray-9);
+  font-size: clamp(18px, 6.4cqw, 28px);
+  line-height: 1.2;
+  &:hover,
+  &:focus-visible {
+    color: var(--oc-gray-9);
+    text-decoration: none;
+  }
+  &:active {
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 34%, transparent);
+    translate: 0 4px;
+  }
+  > span:first-child {
+    font-size: 1.8em;
+    line-height: 1;
+  }
+  b {
+    flex: 1;
+  }
+}
+.family-mine[data-hue] {
+  padding-top: 26px;
+}
+.family-mine .mine-room + .family-uncles {
+  margin-top: 20px;
+}
+
+/* The table ------------------------------------------------------------------------------ */
+.draw-page {
+  overflow: hidden;
+  overscroll-behavior: none;
+  .install-sheet {
+    display: none;
+  }
+}
+.easel {
+  position: fixed;
+  z-index: 1035;
+  inset: 0;
+  overflow: hidden;
+  background: var(--room);
+  color: var(--ink);
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.easel-table {
+  display: grid;
+  grid-template: 'close live hang' auto 'stand stand stand' minmax(0, 1fr) 'tools tools tools' auto 'box box box' auto / auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  height: 100%;
+  padding: calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+  /* On its side, or on a computer, all there is to draw with is next to the paper. */
+  @media (orientation: landscape) {
+    grid-template: 'stand close live' auto 'stand tools tools' auto 'stand box box' auto 'stand hang hang' auto 'stand . .' minmax(0, 1fr) / minmax(0, 1fr) auto clamp(230px, 28vw, 370px);
+    column-gap: 14px;
+    @media (min-height: 560px) {
+      row-gap: 22px;
+    }
+  }
+  .tune-in {
+    grid-area: live;
+  }
+}
+.easel-stand {
+  display: grid;
+  grid-area: stand;
+  place-items: center;
+  height: 100%;
+  container-type: size;
+}
+.easel-sheet {
+  overflow: hidden;
+  width: min(100cqw, 100cqh);
+  border-radius: 6px;
+  aspect-ratio: 1;
+  box-shadow: 0 12px 26px -12px var(--oc-gray-9);
+  cursor: crosshair;
+  touch-action: none;
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+}
+.easel-tools {
+  display: flex;
+  grid-area: tools;
+  justify-content: center;
+  gap: 8px;
+}
+.easel-key {
+  display: grid;
+  flex: 0 1 60px;
+  place-items: center;
+  min-width: 44px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--oc-white);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--ink) 34%, transparent);
+  color: var(--oc-gray-8);
+  font-size: 24px;
+  line-height: 1;
+  touch-action: manipulation;
+  &:hover,
+  &:focus-visible {
+    color: var(--oc-gray-9);
+  }
+  &:active,
+  &[aria-pressed='true'] {
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 34%, transparent);
+    translate: 0 3px;
+  }
+  &[aria-pressed='true'] {
+    background: var(--oc-yellow-3);
+  }
+  &:disabled {
+    color: var(--oc-gray-5);
+  }
+}
+.easel-close {
+  grid-area: close;
+  width: 52px;
+}
+.easel-stamp {
+  font-size: 32px;
+}
+/* As thick as the line it makes. */
+[data-size] i {
+  display: block;
+  width: 34px;
+  height: 5px;
+  border-radius: 10px;
+  background: var(--ink-now, currentcolor);
+  rotate: -24deg;
+  transition: height 160ms;
+}
+[data-size='1'] i {
+  height: 12px;
+}
+[data-size='2'] i {
+  height: 24px;
+}
+.easel-table > .easel-box {
+  --crayon: clamp(48px, 9dvh, 104px);
+  grid-area: box;
+  width: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+  @media (orientation: landscape) {
+    --crayon: clamp(50px, 14dvh, 120px);
+  }
+}
+/* A wall is drawn on at night. */
+.easel.is-wall .easel-key:not([aria-pressed='true']) {
+  background: var(--oc-gray-8);
+  color: var(--oc-gray-1);
+  &:disabled {
+    color: var(--oc-gray-6);
+  }
+}
+.easel-hang {
+  grid-area: hang;
+  height: 52px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(var(--oc-pink-7), var(--oc-pink-8));
+  box-shadow: 0 4px 0 var(--oc-pink-9);
+  color: var(--oc-white);
+  font: inherit;
+  font-size: 19px;
+  font-weight: 800;
+  touch-action: manipulation;
+  &:active {
+    box-shadow: 0 1px 0 var(--oc-pink-9);
+    translate: 0 3px;
+  }
+  &:disabled {
+    background: color-mix(in srgb, var(--oc-gray-6) 60%, var(--oc-white));
+    box-shadow: 0 4px 0 var(--oc-gray-6);
+    color: var(--oc-gray-9);
+  }
+}
+.is-hanging .easel-sheet {
+  animation: easel-hang 700ms cubic-bezier(0.5, -0.3, 0.7, 1) forwards;
+}
+@keyframes easel-hang {
+  to {
+    opacity: 0;
+    scale: 0.3;
+    translate: 0 -70%;
+    rotate: -8deg;
+  }
+}
+
+.fridge-sheet.is-landing {
+  animation: sheet-lands 900ms cubic-bezier(0.3, 1.3, 0.5, 1) 300ms backwards;
+  .sheet-magnet {
+    animation: magnet-lands 380ms cubic-bezier(0.4, 1.7, 0.6, 1) 1100ms backwards;
+  }
+}
+@keyframes sheet-lands {
+  from {
+    opacity: 0;
+    scale: 1.5;
+    rotate: 14deg;
+    translate: 0 -120px;
+  }
+}
+@keyframes magnet-lands {
+  from {
+    opacity: 0;
+    scale: 2.6;
+  }
+}
+
+/* In the tour --------------------------------------------------------------------------- */
+.tour-kitchen {
+  display: grid;
+  gap: 22px;
+  .fridge-door {
+    --in-a-row: 2;
+    border-radius: 28px;
+    background: var(--enamel);
+    box-shadow: 0 20px 30px -20px var(--oc-gray-9);
+  }
+  .fridge-sheet:last-child:first-of-type {
+    flex-basis: min(76%, 34dvh);
+  }
+}
+.tour-crayons {
+  --crayon: clamp(48px, 15vw, 82px);
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  /* Next to the buttons there is no room for them. */
+  @media (max-height: 620px) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-paint,
+  .is-playing g > *,
+  .is-hanging .easel-sheet,
+  .is-landing,
+  .is-landing .sheet-magnet,
+  .has-animal .road-toy span {
+    animation: none !important;
+  }
+}

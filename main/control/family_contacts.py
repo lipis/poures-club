@@ -32,6 +32,7 @@ from .family import TapForm
 from .family import at_home
 from .family import back
 from .family import begin
+from .family import family_person
 from .family import keeper_only
 from .family import kept_as
 from .family import private
@@ -77,8 +78,8 @@ def family_contacts_back():
 def known_ones():
   """Everybody in the house and at the door, to tell who of the contacts they are."""
   members = google_contacts.Members(model.User.query())
-  people, _me = at_home()
-  return family_contacts.Family(people + family.waiting(), members)
+  people, me = at_home()
+  return family_contacts.Family(people + family.waiting(me.home), members)
 
 
 def labels_of_family():
@@ -151,7 +152,7 @@ def family_contacts_add():
     return sorry()
 
   begin()
-  known, came, filled = known_ones(), 0, []
+  known, home, came, filled = known_ones(), family_person().home, 0, []
   year = lambda contact: flask.request.form.get('year-' + contact.id)
   # The oldest first: they are asked first too, and whose child somebody is comes after.
   # An email that a parent and a child have is of the parent.
@@ -162,9 +163,9 @@ def family_contacts_add():
     if person:
       person_db = person.db
     elif user_db:
-      person_db = family_contacts.from_member(user_db, taken)
+      person_db = family_contacts.from_member(user_db, home, taken)
     else:
-      person_db = family_contacts.from_contact(contact, taken)
+      person_db = family_contacts.from_contact(contact, home, taken)
     news = known.news(contact, person, year(contact))
     went_in = [name for name, value in news.items() if value and not getattr(person_db, name)]
     for name in went_in:
@@ -255,7 +256,8 @@ def called_apart(people, rows):
 @keeper_only
 def family_door():
   """All who wait, on one page: what each one is, and whoever has an answer goes in."""
-  people, (waiting, leaving) = family.everyone(), family_contacts.waiting()
+  people, me = at_home()
+  waiting, leaving = family_contacts.waiting(me)
   if not waiting:
     return back()
   rows = [(person, DoorForm(people, waiting, person)) for person in waiting]

@@ -14,7 +14,8 @@ the months and the first day of school.
 On the page the family is a house with a floor for each generation, and each has
 the wallpaper and the clock of its time: a pendulum, one with flaps, a radio
 with red numbers, a phone. Whoever is under 18 has a clock of their own, a toy
-that changes as they grow.
+that changes as they grow. What they pick for their room is on it too: the colour of
+the walls, and their animal in place of who goes along the road (family_room.py).
 
 No App Engine imports here; tests in tests/family_clock_test.py. Everybody has
 an `id` and a `relation` (kin.py), and `lives` is {id: Life} of those whose
@@ -27,6 +28,7 @@ from datetime import date
 from datetime import datetime
 from datetime import timedelta
 
+import family_room
 from i18n import gettext as _
 import panta_rhei
 
@@ -35,8 +37,9 @@ GROWN = 18
 
 # The looks are in family-clock.css. {the generation (kin.Relation.row): its look}
 LOOKS = {-2: 'pendulum', -1: 'flaps', 0: 'radio', 1: 'phone'}
-# From what age on, its look, and who goes towards what until the number comes.
-Toy = namedtuple('Toy', 'age look figure goal')
+# From what age on, its look, and who goes towards what until the number comes. hue: the
+# colour of its walls, when they have picked one. is_animal: so is who goes.
+Toy = namedtuple('Toy', 'age look figure goal hue is_animal', defaults=('', False))
 TOYS = (
   Toy(0, 'moon', '🐑', '🌙'),
   Toy(1, 'duck', '🐥', '🦆'),
@@ -93,6 +96,11 @@ NUMBERS = {
     *_on(1000 * MILLION, 500 * MILLION, 'seconds'),
   ),
 }
+
+
+def age_on(birthday, day):
+  years = day.year - birthday.year
+  return years - (panta_rhei.anniversary(birthday, years) > day)
 
 
 def is_round(age):
@@ -165,12 +173,14 @@ def months_later(day, months):
 
 class Life:
   """hour is that of their birth, in Greek time. None is noon, so that nothing
-  is more than half a day off."""
+  is more than half a day off. hue and animal: what a small one has picked."""
 
-  def __init__(self, birthday, hour, now):
+  def __init__(self, birthday, hour, now, hue='', animal=''):
     self.birthday = birthday
     self.hour = hour
     self.now = now
+    self.hue = hue
+    self.animal = animal
     self.start = panta_rhei.to_utc(
       datetime.combine(birthday, panta_rhei.NOON if hour is None else hour)
     )
@@ -196,15 +206,20 @@ class Life:
 
   @property
   def age(self):
-    years = self.today.year - self.birthday.year
-    return years - (panta_rhei.anniversary(self.birthday, years) > self.today)
+    return age_on(self.birthday, self.today)
 
   @property
   def toy(self):
     """None for the grown-ups."""
     if self.age >= GROWN:
       return None
-    return [toy for toy in TOYS if toy.age <= max(self.age, 0)][-1]
+    toy = [toy for toy in TOYS if toy.age <= max(self.age, 0)][-1]
+    if self.hue in family_room.CRAYONS:
+      toy = toy._replace(hue=self.hue)
+    if self.animal in family_room.ANIMALS:
+      goal = family_room.ANIMALS[self.animal]
+      toy = toy._replace(figure=self.animal, goal=goal, is_animal=True)
+    return toy
 
   def coming(self):
     """From today on: what came earlier today has the rest of the day."""
