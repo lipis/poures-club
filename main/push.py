@@ -1,4 +1,4 @@
-"""Phone notifications (Web Push) for challenges, matches and club meetings.
+"""Phone notifications (Web Push) for bets, matches and club meetings.
 
 A member turns them on with one tap on the bell in the header or on
 /profile/ (control/notify.py); each
@@ -22,6 +22,7 @@ from google.appengine.ext import deferred
 from google.appengine.ext import ndb
 import requests
 
+import bets
 import captains
 import clubs
 import config
@@ -185,28 +186,73 @@ def in_lang(user_db):
 ###############################################################################
 # What gets sent
 ###############################################################################
-def challenge(challenge_db, user_db, other_db):
-  """The challenged player while it's open, the challenger once answered."""
-  import challenges
-
+def bet(bet_db, user_db, other_db, news):
+  """What happened to a bet with other_db. news is new (they offered it), counter, yes,
+  chicken, set (somebody has to set it) or on."""
   _ = i18n.gettext
+  name = other_db.nickname or other_db.name
   with in_lang(user_db):
-    if challenge_db.status == 'open':
-      title = _('{name} σε προκαλεί σε αγώνα', name=other_db.nickname)
-      body = _('Πες ναι ή όχι.')
-      url = flask.url_for('challenge_list')
-    elif challenge_db.status == 'accepted':
-      title = _('{name} δέχτηκε την πρόκλησή σου', name=other_db.nickname)
-      body = _('Κανονίστε μέρα και γήπεδο.')
-      url = flask.url_for('player_profile', username=other_db.username)
+    title, body = {
+      'new': (
+        _('{name} σου βάζει στοίχημα', name=name),
+        _('Δέχεσαι, κάνεις αντιπρόταση ή είσαι Κότα;'),
+      ),
+      'counter': (
+        _('{name} κάνει αντιπρόταση στο στοίχημα', name=name),
+        _('Δέχεσαι, κάνεις αντιπρόταση ή είσαι Κότα;'),
+      ),
+      'yes': (
+        _('{name} δέχτηκε το στοίχημα', name=name),
+        _('Τώρα το βάζει ο αρχηγός του τένις ή ένας admin.'),
+      ),
+      'chicken': (
+        _('🐔 {name}: Κότα!', name=name),
+        _('Δεν δέχτηκε το στοίχημα. Θα φαίνεται για μια εβδομάδα.'),
+      ),
+      'set': (
+        _('Ένα στοίχημα σε περιμένει'),
+        _('Συμφώνησαν. Το βάζεις;'),
+      ),
+      'on': (
+        _('Το στοίχημα με τον παίχτη {name} ισχύει', name=name),
+        _('Από τώρα μετράνε τα σετ. Τα λέμε στο γήπεδο!'),
+      ),
+    }[news]
+    url = flask.url_for('bet_view', bet_id=bet_db.key.id())
+  return send(user_db, title, body, url, tag='bet-%s' % bet_db.key.id())
+
+
+def _bet_page(shown):
+  """(the address of a bet, the tag of its notifications)."""
+  if not shown.db:
+    return flask.url_for('bet_page'), 'bet-0'
+  bet_id = shown.db.key.id()
+  return flask.url_for('bet_view', bet_id=bet_id), 'bet-%s' % bet_id
+
+
+def bet_settled(shown, user_db):
+  """To both, once a match has settled it (bets.One)."""
+  _ = i18n.gettext
+  winner_db = shown.players[shown.now['winner']]
+  with in_lang(user_db):
+    if user_db.key == winner_db.key:
+      title, body = _('Κέρδισες το στοίχημα!'), _('Το δείπνο είναι κερασμένο.')
     else:
-      emoji, reason = challenges.reason(challenge_db.reason)
-      title = _(
-        '{name} είπε όχι: {emoji} {reason}', name=other_db.nickname, emoji=emoji, reason=_(reason)
-      )
-      body = _('Την επόμενη φορά.')
-      url = flask.url_for('challenge_list')
-  return send(user_db, title, body, url, tag='challenge-%s' % challenge_db.key.id())
+      title = _('Το στοίχημα το κέρδισε ο παίχτης {name}', name=winner_db.nickname)
+      body = _('Το δείπνο το κερνάς εσύ.')
+    url, tag = _bet_page(shown)
+  return send(user_db, title, body, url, tag=tag)
+
+
+def dinner(shown, user_db):
+  """The picture of the dinner is in, the last thing of a bet (bets.One)."""
+  _ = i18n.gettext
+  first_db, second_db = shown.players
+  with in_lang(user_db):
+    title = '📸 %s' % _('Η φωτογραφία από το δείπνο')
+    body = '%s %d–%d %s' % (first_db.nickname, *shown.now['sets'], second_db.nickname)
+    url, tag = _bet_page(shown)
+  return send(user_db, title, body, url, tag=tag)
 
 
 def new_captain_text(club_key, by_db):
@@ -642,13 +688,11 @@ def to_admins(title, body, url, tag, skip=None):
 
 def test(user_db):
   """Right after turning them on, so the member sees that it works."""
-  import challenges
-
   _ = i18n.gettext
   with in_lang(user_db):
     title = _('Οι ειδοποιήσεις άνοιξαν')
-    if challenges.can_see(user_db):
-      body = _('Θα μαθαίνεις εδώ για προκλήσεις και αγώνες.')
+    if bets.can_see(user_db):
+      body = _('Θα μαθαίνεις εδώ για στοιχήματα και αγώνες.')
     else:
       body = _('Θα μαθαίνεις εδώ τα νέα των club.')
     url = flask.url_for('profile')

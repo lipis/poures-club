@@ -1,6 +1,6 @@
 # extends 'base.html'
 # import 'macro/utils.html' as utils
-# import 'macro/challenge.html' as ch with context
+# from 'macro/bet.html' import bet_button, played_hint, row with context
 
 # block content
   # if own_home
@@ -56,23 +56,25 @@
     # endif
     # include 'bit/year_card.html'
     # include 'bit/install_card.html'
-    # if my_challenge_dbs
-      <section class="ch-card ch-home">
-        <div class="ch-card-head">
-          <h2>{{ch.mine_title(my_challenge_dbs, me_db)}}</h2>
-          <a href="{{url_for('challenge_list')}}">{{_('Όλες')}} <span class="bi bi-chevron-right"></span></a>
-        </div>
-        <ul class="ch-list">
-          # for challenge_db in my_challenge_dbs
-            {{ch.row(challenge_db, me_db)}}
+    # if bets_waiting or my_bets
+      <section class="bet home-bets">
+        # for name, some in ((_('Περιμένουν εσένα'), bets_waiting), (_('Τα στοιχήματά σου'), my_bets)) if some
+          <div class="pick-card-head">
+            <h2>{{name}}</h2>
+            # if loop.first
+              <a href="{{url_for('bets_page')}}">{{_('Όλα τα στοιχήματα')}} <span class="bi bi-chevron-right"></span></a>
+            # endif
+          </div>
+          # for shown in some
+            {{row(shown)}}
           # endfor
-        </ul>
+        # endfor
       </section>
     # endif
-    # if challenge_picks
-      <section class="ch-card ch-nudge">
-        <div class="ch-nudge-text">
-          <span class="ch-nudge-icon" aria-hidden="true">⚡</span>
+    # if bet_picks
+      <section class="pick-card bet-nudge">
+        <div class="bet-nudge-text">
+          <span class="bet-nudge-icon" aria-hidden="true">🍣</span>
           <div>
             <h2>
               # if days_seen is none
@@ -81,24 +83,24 @@
                 {{_('Έχεις {weeks} εβδομάδες χωρίς ματς', weeks=days_seen // 7)}}
               # endif
             </h2>
-            <p>{{_('Προκάλεσε κάποιον που δεν παίζεις συχνά.')}}</p>
+            <p>{{_('Βάλε στοίχημα με κάποιον που δεν παίζεις συχνά.')}}</p>
           </div>
         </div>
-        <ul class="ch-pick">
-          # for player_db, count, last in challenge_picks
+        <ul class="pick-rows">
+          # for player_db, count, last in bet_picks
             <li>
-              <a class="ch-pick-who" href="{{url_for('player_profile', username=player_db.username)}}">
+              <a class="pick-who" href="{{url_for('player_profile', username=player_db.username)}}">
                 <img src="{{player_db.avatar_url_size(64)}}" alt="">
                 <span>
                   <strong>{{founder_name(player_db, player_db.nickname or player_db.name)}}</strong>
-                  {{ch.played_hint(count, last)}}
+                  {{played_hint(count, last)}}
                 </span>
               </a>
-              {{ch.challenge_button(player_db, small=true)}}
+              {{bet_button(player_db, small=true)}}
             </li>
           # endfor
         </ul>
-        <a class="ch-more" href="{{url_for('challenge_list')}}#pick">{{_('Δες όλους')}} <span class="bi bi-chevron-right"></span></a>
+        <a class="pick-all" href="{{url_for('bets_page')}}#pick">{{_('Δες όλους')}} <span class="bi bi-chevron-right"></span></a>
       </section>
     # endif
     # include 'bit/tour_card.html'

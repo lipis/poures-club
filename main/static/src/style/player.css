@@ -61,6 +61,53 @@
   color: var(--oc-green-4);
 }
 
+/* The buttons next to the name. */
+.player-view .page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  h1 {
+    margin-right: auto;
+  }
+}
+
+.player-chip {
+  padding: 7px 12px;
+  font-size: 14px;
+}
+
+/* WhatsApp chat with this player, for club members only (player.html). */
+.player-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.player-whatsapp {
+  background: color-mix(in srgb, var(--oc-green-6) 12%, transparent);
+  color: var(--oc-green-9);
+  &:hover,
+  &:focus {
+    background: color-mix(in srgb, var(--oc-green-6) 20%, transparent);
+    color: var(--oc-green-9);
+  }
+}
+
+/* Admins only: a quiet pencil, there on every member's page (player.html). */
+.player-admin-edit {
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  background: transparent;
+  color: var(--oc-gray-6);
+  &:hover,
+  &:focus {
+    background: var(--oc-gray-1);
+    color: var(--oc-blue-8);
+  }
+}
+
 .player-view {
   .player-avatar {
     float: right;
@@ -357,6 +404,9 @@
     background: color-mix(in srgb, var(--oc-white) 18%, transparent);
     font-size: 13px;
     white-space: nowrap;
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
   }
   small {
     font-size: 13px;

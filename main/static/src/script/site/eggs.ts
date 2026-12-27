@@ -3,6 +3,7 @@
 //   asks for the password. On a keyboard a word works anywhere on the page.
 // - The bagel on a match (eggs.py) rolls away when it's tapped.
 // - The face at the sub-3 on the Marathon page opens a page of runs (my_runs.py).
+// - The flag on a photo of a bet (bet.py) opens the page of a player from there.
 // - Three quick taps on the photo of a member's profile open the page made for
 //   them, if they have shared it (control/secret_page.py).
 // - The white rabbit runs across the Agents page on Wednesday nights.
@@ -501,6 +502,10 @@ export const initEggsPage = (): void => {
       found('bagel');
       rollAway(bagel);
     });
+  }
+  for (const flag of all('[data-bet-flag]')) {
+    const path = flag.dataset.betFlag || '';
+    onTap(flag, word('bet', open(path, path === '/rafa/' ? CLAY : HARD)));
   }
   for (const face of all('[data-sub3]')) {
     onTap(face, word('sub3', open('/42195/', FINISH)));

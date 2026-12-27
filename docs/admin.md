@@ -45,6 +45,8 @@ Everything is under **Admin** in the account menu.
   first sign-in finds the account.
 - **A club needs a captain.** Pick one on the member's page. Captains can hand
   over to somebody else themselves.
+- **Two players agreed on a bet.** It waits on your homepage until you or the Tennis
+  captain sets it.
 - **A match is wrong.** Open it and press Edit. The ranking follows by itself.
 - **A poker night was deleted.** It can come back for 30 days, from Admin > Poker.
 - **The Elo looks odd.** Look at `/admin/check/`, then run the recalibration from

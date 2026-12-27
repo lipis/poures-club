@@ -1,5 +1,26 @@
-## A piece of sushi, one of four kinds; in the holidays the first one has a hat.
-# macro nigiri(kind, hat=false)
+## The pieces that the pages of the bets share (bets.py).
+
+# macro csrf()
+  {{bet_form().csrf_token}}
+# endmacro
+
+## The photo of one of the two, with the flag that is an easter egg (eggs.ts).
+# macro face(player, legend)
+  <span class="bet-face">
+    <img src="{{player.avatar_url_size(320)}}" alt="">
+    <span class="fi fi-{{bet_flags[legend]}}" {% if eggs_on() %}data-bet-flag="{{url_for('legend', key=legend)}}"{% endif %}></span>
+  </span>
+# endmacro
+
+## A hat, for the first piece of a board in the holidays.
+# macro hat()
+  <path class="bet-hat" d="M40 19C44 4 62-4 84 6l-4 7c-4-2-6-1-4 6z"/>
+  <rect class="bet-fur" x="36" y="15" width="45" height="9" rx="4.500"/>
+  <rect class="bet-fur" x="79" y="4" width="11" height="11" rx="4"/>
+# endmacro
+
+## A piece of sushi, one of four kinds.
+# macro nigiri(kind, with_hat=false)
   <svg class="bet-piece is-{{['salmon', 'tuna', 'egg', 'prawn'][kind % 4]}}" viewBox="0 0 120 84">
     <rect class="bet-rice" x="13" y="42" width="94" height="34" rx="15"/>
     <path class="bet-fish" d="M5 48C8 28 32 20 60 20s52 8 55 28c1 8-6 10-13 8-26-7-58-7-84 0-7 2-14 0-13-8z"/>
@@ -8,10 +29,154 @@
     # else
       <path class="bet-fat" d="M28 27c5 8 5 16 1 25M47 21c6 9 6 18 2 28M68 20.500c6 9 6 18 2 28.500M88 25c5 8 5 16 2 26"/>
     # endif
-    # if hat
-      <path class="bet-hat" d="M40 19C44 4 62-4 84 6l-4 7c-4-2-6-1-4 6z"/>
-      <rect class="bet-fur" x="36" y="15" width="45" height="9" rx="4.500"/>
-      <rect class="bet-fur" x="79" y="4" width="11" height="11" rx="4"/>
-    # endif
+    {{hat() if with_hat}}
   </svg>
+# endmacro
+
+## Every other piece is a drawing of static/img/bet/.
+# macro drawing(name, with_hat=false)
+  <svg class="bet-piece" viewBox="0 0 120 84">
+    <image href="/p/img/bet/{{name}}.svg" width="120" height="84"/>
+    {{hat() if with_hat}}
+  </svg>
+# endmacro
+
+## What is left on the board of the n-th of the two.
+# macro pieces(shown, n)
+  # set piece = bet_food(shown).pieces[n]
+  # for kind in range(shown.now.pieces[n])
+    # if piece.name == 'nigiri'
+      {{nigiri(kind, bet_christmas() and loop.first)}}
+    # else
+      {{drawing(piece.name, bet_christmas() and loop.first)}}
+    # endif
+  # else
+    <span class="bet-empty">{{'🥢' if bet_food(shown).house == 'shelter' else '🍴'}}</span>
+  # endfor
+# endmacro
+
+## The same in words.
+# macro left_text(shown, n)
+  # set text, words = bet_places.left_text(bet_food(shown).pieces[n], shown.now.left[n])
+  {{_(text, **words)}}
+# endmacro
+
+## The top of the mountain, for whoever gets there first: the house, and the two who
+## climb to it, each as high as their sets. The slope goes on under the score.
+# macro summit(shown)
+  # set food = bet_food(shown)
+  <span class="bet-summit" aria-hidden="true">
+    <svg class="bet-slope" viewBox="0 0 3000 2600"><path d="M1200 0h600C1990 100 2300 230 3000 330L6000 700V2600H-3000V700L0 330C700 230 1010 100 1200 0z"/></svg>
+    <svg viewBox="0 0 600 250">
+      <path class="bet-peak" d="M0 250C70 214 130 172 172 146q16-9 34-6h188q18-3 34 6C470 172 530 214 600 250z"/>
+      <path class="bet-snowcap" d="M106 188C132 171 154 157 172 146q16-9 34-6h188q18-3 34 6c18 11 40 25 66 42l-34-6-30 18-34-22-36 24-32-24-28 22-30-22-34 24-34-22-32 18z"/>
+      <image href="/p/img/bet/{{food.house}}.svg" x="190" y="13" width="220" height="131"/>
+      # for spot in shown.now.spots
+        <image href="/p/img/bet/{{food.climbers[loop.index0]}}.svg" x="{{spot[0] - 38}}" y="{{spot[1] - 80}}" width="76" height="84"/>
+      # endfor
+    </svg>
+  </span>
+# endmacro
+
+## Under the score: which day of the bet it is, or how many it took.
+# macro days_text(shown)
+  # if shown.stage == 'on'
+    {{_('Μέρα {n}', n=shown.days)}}
+  # else
+    {{_('{n} μέρες', n=shown.days) if shown.days > 1 else _('1 μέρα')}}
+  # endif
+# endmacro
+
+## Where a bet is, in a few words.
+# macro stage_text(shown)
+  # if shown.stage == 'open'
+    {{_('Απαντάει: {name}', name=shown.turn.nickname or shown.turn.name)}}
+  # elif shown.stage == 'agreed'
+    {{_('Συμφώνησαν')}}
+  # elif shown.stage == 'chicken'
+    🐔 {{shown.turn.nickname or shown.turn.name}}
+  # elif bets.owes(shown)
+    {{_('Χρωστάει δείπνο: {name}', name=bets.owes(shown).nickname)}}
+  # elif shown.stage == 'over'
+    {{shown.now.day|date_text}}
+  # else
+    {{days_text(shown)}}
+  # endif
+# endmacro
+
+## One bet in a list.
+# macro row(shown)
+  <a class="bet-row bet-night is-{{shown.stage}}" href="{{bet_url(shown)}}">
+    <span class="bet-faces">
+      # for player in shown.players
+        {{face(player, shown.legends[loop.index0])}}
+      # endfor
+    </span>
+    <span class="bet-versus">
+      <b>{{shown.players[0].nickname}} <i>vs</i> {{shown.players[1].nickname}}</b>
+      <span>{{bet_food(shown).emoji}} {{_(bet_food(shown).prize)}}, <span class="bet-row-place">{{_(bet_places.PLACES[shown.place].name)}}</span></span>
+    </span>
+    <span class="bet-end">
+      # if shown.stage in ('on', 'over')
+        <b>{{shown.now.sets[0]}}–{{shown.now.sets[1]}}</b>
+      # else
+        <b>{{_('{a} και {b} σετ', a=shown.now.left[0], b=shown.now.left[1])}}</b>
+      # endif
+      <span>{{stage_text(shown)}}</span>
+    </span>
+  </a>
+# endmacro
+
+## The dinner as a Polaroid, with how the bet ended written on it: the last thing of a bet
+## (Lipis, 2026-12-27). Until there is a picture it is a dark one that says who owes it.
+# macro polaroid(shown, big=false)
+  # set owes, sets, dinner = bets.owes(shown), shown.now.sets, shown.dinner
+  <span class="polaroid {{'is-big' if big}}" {% if big and dinner %}style="--shape: {{'%.3f' % (dinner.width / dinner.height)}}"{% endif %}>
+    # if dinner
+      <img class="polaroid-picture" src="{{bet_dinner_url(shown, 'full' if big else 'thumb')}}" width="{{dinner.width}}" height="{{dinner.height}}" alt="{{_('Το δείπνο')}}" loading="lazy">
+    # else
+      # set n = bets.owed_days(shown)
+      <span class="polaroid-picture is-dark">
+        <i aria-hidden="true">{{bet_food(shown).emoji}}</i>
+        <b>{{_('Χρωστάει δείπνο: {name}', name=owes.nickname)}}</b>
+        <span>{{_('εδώ και {n} μέρες', n=n) if n > 1 else _('από χθες') if n else _('από σήμερα')}}</span>
+      </span>
+    # endif
+    <span class="polaroid-words">
+      <b>
+        <span {{'class=is-winner' if shown.now.winner == 0}}>{{shown.players[0].nickname}}</span>
+        <span class="polaroid-sets">{{sets[0]}}–{{sets[1]}}</span>
+        <span {{'class=is-winner' if shown.now.winner == 1}}>{{shown.players[1].nickname}}</span>
+      </b>
+      <span>{{shown.now.day|date_text}}</span>
+    </span>
+  </span>
+# endmacro
+
+## The rules (Lipis, 2026-12-27), on every page where somebody says yes to a bet.
+# macro rules()
+  <ul class="bet-rules">
+    <li><span class="bi bi-hash" aria-hidden="true"></span> {{_('Μετράνε μόνο τα σετ μεταξύ σας. Όποιος φτάσει πρώτος στα δικά του, κερδίζει.')}}</li>
+    <li><span class="bi bi-fork-knife" aria-hidden="true"></span> {{_('Όποιος χάσει κερνάει το δείπνο για δύο, ως {limit} €.', limit=bet_places.LIMIT)}}</li>
+    <li><span class="bi bi-infinity" aria-hidden="true"></span> {{_('Δεν υπάρχει προθεσμία.')}}</li>
+    <li><span class="bi bi-bandaid" aria-hidden="true"></span> {{_('Ξεκίνησε το σετ και χτύπησες; Το έχασες. Τέλος.')}}</li>
+    <li><span class="bi bi-door-open" aria-hidden="true"></span> {{_('Πρέπει να φύγεις, για οποιονδήποτε λόγο; Πάλι το έχασες. Μένεις ως την τελευταία μπάλα.')}}</li>
+    <li><span class="bi bi-person-check" aria-hidden="true"></span> {{_('Το στοίχημα το βάζει ο αρχηγός του τένις ή ένας admin. Από εκεί και πέρα μετράνε τα σετ.')}}</li>
+  </ul>
+# endmacro
+
+## Opens the form of an offer; nothing is sent before its end.
+# macro bet_button(user_db, small=false)
+  <a class="btn {{'btn-sm btn-default' if small else 'btn-primary'}} bet-btn" href="{{url_for('bet_offer', username=user_db.username)}}">
+    <span class="bi bi-fork-knife"></span> {{_('Στοίχημα')}}
+  </a>
+# endmacro
+
+## When the two last played, next to somebody to bet with.
+# macro played_hint(count, last)
+  # if not count
+    <span class="pick-hint pick-never">{{_('δεν έχετε παίξει ποτέ')}}</span>
+  # else
+    <span class="pick-hint"><span class="pick-hint-part">{{_('τελευταίο ματς {date}', date=last|date_text('short'))}}</span><span class="pick-hint-sep"> · </span><span class="pick-hint-part">{{count}} {{plural(count, 'αγώνας', 'αγώνες')}}</span></span>
+  # endif
 # endmacro

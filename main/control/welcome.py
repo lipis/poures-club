@@ -8,7 +8,7 @@ from google.appengine.ext import ndb
 import markupsafe
 
 import auth
-import challenges
+import bets
 import chess_club
 import clubs
 import config
@@ -23,10 +23,11 @@ import slam_store
 
 from main import app
 from . import club_home
+from .bet import on_homepage
 from .family import family_guest
 
 RECENT_MATCHES = 30
-CHALLENGE_PICKS = 3
+BET_PICKS = 3
 
 
 MOVES_DAYS = 30
@@ -170,17 +171,17 @@ def tennis_home(user_db, own_home=True):
   )
   ndb.get_multi({k for m in my_recent_dbs for k in (m.player1_key, m.player2_key) if k})
 
-  # Challenges: your own on top, and a nudge to challenge someone you rarely
-  # play when you haven't played for a while.
-  my_challenge_dbs, challenge_picks = [], []
-  if challenges.can_take_part(me_db):
-    challenge_dbs = challenges.all_challenges()
-    my_challenge_dbs = challenges.mine(challenge_dbs, me_db.key)
-    if challenges.should_nudge(me_db, challenge_dbs):
-      busy = {c.other(me_db.key) for c in my_challenge_dbs}
-      challenge_picks = [r for r in challenges.opponents(me_db) if r[0].key not in busy][
-        :CHALLENGE_PICKS
-      ]
+  # Bets: what waits for you and your own, and somebody to bet with when you haven't
+  # played for a while.
+  bets_waiting, my_bets, bet_picks = [], [], []
+  if bets.can_take_part(me_db) or bets.can_set(me_db):
+    everything = bets.everything()
+    bets_waiting, my_bets = bets.mine(everything, me_db)
+    # On its day the first bet is on top already (bit/bet_card.html).
+    my_bets = [shown for shown in my_bets if shown.db or not on_homepage()]
+    if bets.should_nudge(me_db, everything):
+      busy = bets.busy(everything, me_db)
+      bet_picks = [r for r in bets.opponents(me_db) if r[0].key not in busy][:BET_PICKS]
 
   return flask.render_template(
     'welcome.html',
@@ -211,8 +212,9 @@ def tennis_home(user_db, own_home=True):
     moves=moves,
     days_seen=days_seen,
     my_recent_dbs=my_recent_dbs,
-    my_challenge_dbs=my_challenge_dbs,
-    challenge_picks=challenge_picks,
+    bets_waiting=bets_waiting,
+    my_bets=my_bets,
+    bet_picks=bet_picks,
   )
 
 

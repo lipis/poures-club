@@ -6,6 +6,8 @@ from werkzeug import exceptions
 from api import helpers
 import admins
 import auth
+import bet
+import bets
 import model
 import util
 
@@ -64,20 +66,22 @@ class AdminUserAPI(flask_restful.Resource):
 def delete_user_dbs(user_db_keys):
   """Deletes members. Their matches, Elo and records stay (other players'
   history needs them; the pages show "Former member", see former.py). What
-  was only theirs goes: open challenges and phone notification sign-ups."""
+  was only theirs goes: their bets and phone notification sign-ups."""
   admin_dbs = model.User.query(model.User.admin == True).fetch()
   refused = admins.refusal(admin_dbs, {key: (False, False) for key in user_db_keys})
   if refused:
     raise exceptions.Conflict(refused)
+  usernames = {user_db.username for user_db in ndb.get_multi(user_db_keys) if user_db}
   delete_users(user_db_keys)
   leftover_keys = []
+  if usernames & {side.username for side in bet.SIDES}:
+    leftover_keys += bets.dinner_keys(bets.FIRST)
   for user_key in user_db_keys:
-    leftover_keys += model.Challenge.query(model.Challenge.challenger_key == user_key).fetch(
-      keys_only=True
-    )
-    leftover_keys += model.Challenge.query(model.Challenge.challenged_key == user_key).fetch(
-      keys_only=True
-    )
+    for bet_key in (
+      *model.Bet.query(model.Bet.challenger_key == user_key).fetch(keys_only=True),
+      *model.Bet.query(model.Bet.challenged_key == user_key).fetch(keys_only=True),
+    ):
+      leftover_keys += [bet_key, *bets.dinner_keys(str(bet_key.id()))]
     leftover_keys += model.PushSubscription.query(
       model.PushSubscription.user_key == user_key
     ).fetch(keys_only=True)

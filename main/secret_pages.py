@@ -1,11 +1,15 @@
 """The personal pages with a secret address: two funny words, like /sleepy-potato/,
 so that whoever has one can't guess the next (Lipis, 2026-12-27).
 
-The words of a page are worked out from its key and the secret key of the site, so
-they are the same every time and nowhere to be read: not here, not in the datastore.
-In the code a page lives under /@<key>/ with everything of it (its pictures too), and
-control/secret_page.py swaps that for its words, both ways. Asked for as it is in
-the code, there is no such page.
+The words a page starts with are worked out from its key and the secret key of the
+site, so they are the same every time and nowhere to be read. An admin can give it
+others (Admin > Hidden pages), and those are only in the datastore. In the code a page
+lives under /@<key>/ with everything of it (its pictures too), and
+control/secret_page.py swaps that for its words, both ways. Asked for as it is in the
+code, there is no such page.
+
+An address always has a dash in it, and a username never does, so it can't be the
+page of a member.
 
 A page starts closed: only the one it is about and the one who made it see it, the
 other admins neither. Whoever it is about opens it to all who have the address with
@@ -17,6 +21,7 @@ the repository."""
 
 import hashlib
 import hmac
+import secrets
 
 import duo
 import my_runs
@@ -60,7 +65,7 @@ SECOND = """
 
 
 def all_words(secret):
-  """{key: its two words}, never the same for two pages."""
+  """{key: the two words it starts with}, never the same for two pages."""
   found = {}
   for key in PAGES:
     turn = 0
@@ -73,6 +78,11 @@ def all_words(secret):
         found[key] = words
       turn += 1
   return found
+
+
+def some_words(count):
+  """Random ones, for whoever wants another address."""
+  return ['%s-%s' % (secrets.choice(FIRST), secrets.choice(SECOND)) for _ in range(count)]
 
 
 def is_about(key, user_db):

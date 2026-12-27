@@ -5,7 +5,6 @@ from datetime import date
 import flask
 
 import auth
-import challenges
 import chess_club
 import clubs as club_keys
 import config
@@ -107,7 +106,6 @@ def club_tour():
     you=(me.nickname or me.name) if me else i18n.gettext('Εσύ'),
     all_clubs=club_keys.CLUBS,
     club_of={club[0]: club for club in club_keys.CLUBS},
-    challenge_reasons=challenges.REASONS[:3],
     founder=founder,
     founders=founder_members() if founder else [],
     mine=me.club_tags_keys() if me else [],

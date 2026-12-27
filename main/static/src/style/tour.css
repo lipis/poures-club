@@ -690,13 +690,13 @@ canvas.tour-scene {
 .tour-answers {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   margin-top: 16px;
   span:not(.bi) {
-    padding: 8px 14px;
+    padding: 8px 10px;
     border-radius: 11px;
     background: var(--oc-gray-1);
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 700;
   }
   .yes {

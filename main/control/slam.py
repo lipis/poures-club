@@ -24,12 +24,12 @@ import wtforms
 
 import auth
 import avatars
-import challenges
 import club_notify
 import config
 import i18n
 from i18n import gettext as _
 import model
+import reasons
 import seasons
 import slam_notify
 import slam_race
@@ -782,7 +782,7 @@ def slam_view(ref):
       slam_db.fee or 0,
       slam_db.prize,
     ),
-    reasons=challenges.REASONS,
+    reasons=reasons.REASONS,
     left_dbs=slam_store.left_dbs(slam_db) if slam_db.status == 'open' else [],
     min_players=slams.MIN_PLAYERS,
     draw_minutes=slams.DRAW_WINDOW // 60,
@@ -1281,7 +1281,7 @@ def slam_leave(ref):
   gave = bool(slam_db.finals_year) and who_db.key.id() in slam_store.holders(slam_db)
   # The withdraw box sends why; a plain "not playing" has no reason.
   reason = flask.request.form.get('reason')
-  if reason not in challenges.REASON_KEYS:
+  if reason not in reasons.REASON_KEYS:
     reason = None
   if not slam_store.leave(slam_db.key, who_db.key.id(), reason=reason):
     flask.flash(_('Οι συμμετοχές έκλεισαν.'), category='warning')
@@ -1552,7 +1552,7 @@ def slam_dropout(ref):
   check_post()
   who_db = target_db(slam_db, user_db)
   reason = flask.request.form.get('reason')
-  if reason not in challenges.REASON_KEYS:
+  if reason not in reasons.REASON_KEYS:
     flask.flash(_('Διάλεξε έναν λόγο.'), category='warning')
   elif not slam_store.drop_out(slam_db.key, who_db.key.id(), reason, user_db.key.id()):
     flask.flash(_('Δεν γίνεται: δεν είναι πια μέσα στο Slam.'), category='warning')
@@ -1669,7 +1669,7 @@ def slam_take_over(ref):
   who_db = target_db(slam_db, user_db)
   out_db = model.User.get_by_id(flask.request.form.get('out', type=int) or 0)
   reason = flask.request.form.get('reason')
-  if reason not in challenges.REASON_KEYS:
+  if reason not in reasons.REASON_KEYS:
     reason = None
   if not out_db or not slam_store.can_play(who_db):
     flask.flash(_('Στα Slam παίζουν μόνο οι παίχτες της κατάταξης.'), category='warning')

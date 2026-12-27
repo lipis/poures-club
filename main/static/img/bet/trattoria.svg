@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 190">
+<path fill="#343a40" d="M58 170h204l10 20H48z"/>
+<path fill="#868e96" d="M46 158h228v12H46z"/><path fill="#adb5bd" d="M46 158h228v4H46z"/>
+<path fill="#1e5c2e" d="M36 158c-13-20-14-74 2-122 16 48 15 102 2 122zM280 158c-13-20-14-74 2-122 16 48 15 102 2 122z"/>
+<path fill="#2b8a3e" d="M33 150c-9-22-8-62 4-104 3 40 3 80 1 108zM277 150c-9-22-8-62 4-104 3 40 3 80 1 108z"/>
+<path fill="#f1f3f5" d="M38 32c5 10 8 20 10 30-5-3-8 2-11 1s-6 1-9-1c2-11 5-20 10-30zM282 32c5 10 8 20 10 30-5-3-8 2-11 1s-6 1-9-1c2-11 5-20 10-30z"/>
+<path fill="#ffc078" d="M66 62h188v96H66z"/><path fill="#f59f4c" d="M226 62h28v96h-28z"/>
+<path fill="#c2410c" d="M54 66c22-8 40-22 54-42h104c14 20 32 34 54 42 4 2 3 7-1 7H55c-4 0-5-5-1-7z"/>
+<path fill="none" stroke="#8f2f08" stroke-width="3" stroke-linecap="round" d="M118 34c-8 14-19 25-32 34M142 34c-4 13-8 24-15 34M178 34c4 13 8 24 15 34M202 34c8 14 19 25 32 34M160 34v34"/>
+<path fill="#f1f3f5" d="M104 22h112c7 10 14 19 23 26-6 7-13-1-20 4s-13 4-19-1-13 6-21 4-10-7-18-3-13 4-19-1-13 3-20 0-11 4-19 1c8-9 15-18 21-30z"/>
+<path fill="#8f2f08" d="M100 17h120c4 0 4 9 0 9H100c-4 0-4-9 0-9z"/>
+<path fill="#2b8a3e" d="M78 106h11v32H78zM117 106h11v32h-11zM192 106h11v32h-11zM231 106h11v32h-11z"/>
+<path fill="#40c057" d="M80 109h7v5h-7zM80 117h7v5h-7zM80 125h7v5h-7zM119 109h7v5h-7zM119 117h7v5h-7zM119 125h7v5h-7zM194 109h7v5h-7zM194 117h7v5h-7zM194 125h7v5h-7zM233 109h7v5h-7zM233 117h7v5h-7zM233 125h7v5h-7z"/>
+<path fill="#ffe066" d="M89 106h28v32H89zM203 106h28v32h-28z"/><path fill="#ffec99" d="M89 106h14v32H89zM203 106h14v32h-14z"/>
+<path stroke="#7a4119" stroke-width="3" d="M103 106v32M89 122h28M217 106v32M203 122h28"/>
+<path fill="#e03131" d="M84 138h38v7H84zM198 138h38v7h-38z"/><path fill="#2b8a3e" d="M86 134h34v5H86zM200 134h34v5h-34z"/>
+<path fill="#6b3816" d="M140 158v-38c0-10 9-18 20-18s20 8 20 18v38z"/><path fill="#ffd43b" d="M147 122c1-7 6-12 13-12s12 5 13 12z"/><path fill="#8a4b1f" d="M145 127h13v27h-13zM162 127h13v27h-13z"/><rect x="157" y="138" width="6" height="6" rx="2" fill="#ffd43b"/>
+<path fill="#2f9e44" d="M70 80h20v10c0 12-20 12-20 0z"/><path fill="#f8f9fa" d="M90 80h20v10c0 12-20 12-20 0z"/><path fill="#e03131" d="M110 80h20v10c0 12-20 12-20 0z"/><path fill="#2f9e44" d="M130 80h20v10c0 12-20 12-20 0z"/><path fill="#f8f9fa" d="M150 80h20v10c0 12-20 12-20 0z"/><path fill="#e03131" d="M170 80h20v10c0 12-20 12-20 0z"/><path fill="#2f9e44" d="M190 80h20v10c0 12-20 12-20 0z"/><path fill="#f8f9fa" d="M210 80h20v10c0 12-20 12-20 0z"/><path fill="#e03131" d="M230 80h20v10c0 12-20 12-20 0z"/>
+<path fill="#8f2f08" d="M66 74h188v7H66z"/>
+</svg>

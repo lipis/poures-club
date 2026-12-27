@@ -177,7 +177,7 @@ def profile():
     races=races.RACES,
     countries=countries.NATIVE,
     today=datetime.date.today(),
-    # Phone notifications: every active member (club matches for all, challenges
+    # Phone notifications: every active member (club matches for all, bets
     # and Slams for the players).
     push_key=push.public_key() if user_db.active else '',
   )

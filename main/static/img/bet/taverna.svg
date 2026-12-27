@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 190">
+<path fill="#343a40" d="M58 170h204l10 20H48z"/>
+<path fill="#868e96" d="M46 158h228v12H46z"/><path fill="#adb5bd" d="M46 158h228v4H46z"/>
+<path fill="#dee2e6" d="M206 44h20v26h-20z"/><path fill="#adb5bd" d="M219 44h7v26h-7z"/>
+<path fill="#f1f3f5" d="M201 36c2-6 28-7 30 0 1 4 1 10-3 10-3 0-4 3-7 3s-4-2-7-1-5 2-7 0-6 0-6-12z"/>
+<path fill="#f8f9fa" d="M66 74h188v84H66z"/><path fill="#dee2e6" d="M226 74h28v84h-28z"/>
+<path fill="#e9ecef" d="M58 64h204v14H58z"/><path fill="#ced4da" d="M58 74h204v4H58z"/>
+<path fill="#5c2f12" d="M126 48h6v18h-6zM186 48h6v18h-6z"/>
+<rect x="106" y="22" width="106" height="34" rx="9" fill="#1864ab"/><rect x="110" y="26" width="98" height="26" rx="6" fill="#1c7ed6"/>
+<path fill="#fff" d="M127 39c9-10 30-12 45-2l15-8c-3 7-3 13 0 20l-15-8c-15 10-36 8-45-2z"/><rect x="137" y="35" width="5" height="5" rx="2" fill="#1864ab"/>
+<path fill="#f1f3f5" d="M103 24c2-9 112-9 114 0 1 5-1 8-5 8-5 0-6-3-11-3s-7 4-13 3-6-3-12-3-8 3-13 3-7-3-13-3-7 4-13 3-6-3-12-3-6 3-11 3-9 1-11-8z"/>
+<path fill="#f1f3f5" d="M60 57h200q12 0 12 10q-7 9-14 0q-7 -4-14 0q-7 9-14 0q-7 -4-14 0q-7 9-14 0q-7 -4-14 0q-7 9-14 0q-7 -4-14 0q-7 9-14 0q-7 -4-14 0q-7 9-14 0q-7 -4-14 0q-7 9-14 0q-7 -4-14 0q-7 9-14 0q-7 -4-14 0q0-10 12-10z"/>
+<path fill="#1864ab" d="M78 104h11v34H78zM117 104h11v34h-11zM192 104h11v34h-11zM231 104h11v34h-11z"/>
+<path fill="#1c7ed6" d="M80 107h7v5h-7zM80 115h7v5h-7zM80 123h7v5h-7zM80 131h7v4h-7zM119 107h7v5h-7zM119 115h7v5h-7zM119 123h7v5h-7zM119 131h7v4h-7zM194 107h7v5h-7zM194 115h7v5h-7zM194 123h7v5h-7zM194 131h7v4h-7zM233 107h7v5h-7zM233 115h7v5h-7zM233 123h7v5h-7zM233 131h7v4h-7z"/>
+<path fill="#ffe066" d="M89 104h28v34H89zM203 104h28v34h-28z"/><path fill="#ffec99" d="M89 104h14v34H89zM203 104h14v34h-14z"/>
+<path stroke="#1864ab" stroke-width="3" d="M103 104v34M89 121h28M217 104v34M203 121h28"/>
+<path fill="#1864ab" d="M140 104h40v54h-40z"/><path fill="#1c7ed6" d="M144 108h14v22h-14zM162 108h14v22h-14zM144 134h14v20h-14zM162 134h14v20h-14z"/><rect x="157" y="129" width="6" height="6" rx="2" fill="#ffd43b"/>
+<path fill="#1c7ed6" d="M70 84h20v10c0 12-20 12-20 0z"/><path fill="#f8f9fa" d="M90 84h20v10c0 12-20 12-20 0z"/><path fill="#1c7ed6" d="M110 84h20v10c0 12-20 12-20 0z"/><path fill="#f8f9fa" d="M130 84h20v10c0 12-20 12-20 0z"/><path fill="#1c7ed6" d="M150 84h20v10c0 12-20 12-20 0z"/><path fill="#f8f9fa" d="M170 84h20v10c0 12-20 12-20 0z"/><path fill="#1c7ed6" d="M190 84h20v10c0 12-20 12-20 0z"/><path fill="#f8f9fa" d="M210 84h20v10c0 12-20 12-20 0z"/><path fill="#1c7ed6" d="M230 84h20v10c0 12-20 12-20 0z"/>
+<path fill="#1864ab" d="M68 80h184v6H68z"/>
+</svg>
