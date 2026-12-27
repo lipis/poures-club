@@ -46,7 +46,7 @@ from .secret_page import is_open
 from .secret_page import link_to
 from .secret_page import may_open
 from .summit import all_summits
-from .summit_vote import can_vote
+from .summit_vote import can_see
 from .tour import RIVAL_PAGES
 
 # icon: of Bootstrap Icons, or in its place the address of a small picture: somebody's
@@ -150,14 +150,14 @@ def for_a_few(me):
     url, ways = flask.url_for('family_tour'), ['the invitations', 'the footer of its guests']
     name, icon = 'The family tour', 'signpost-split'
     pages.append(Page(name, url, icon, image, who=who, ways=ways, link=''))
-  if can_vote(me):
+  if can_see(me):
     pages.append(
       Page(
         'The vote for the next summit',
         flask.url_for('summit_vote'),
         'check2-square',
         flask.url_for('og_vote'),
-        who='Only the founders',
+        who='Only the founders, their guest star and the admins',
         ways=['the summits', 'the header'],
       )
     )

@@ -93,7 +93,14 @@ class SummitCitiesTest(unittest.TestCase):
   def test_leaders(self):
     self.assertEqual(summit_cities.leaders({}), [])
     self.assertEqual(summit_cities.leaders({'a': 0, 'b': 0}), [])
-    self.assertEqual(summit_cities.leaders({'a': 2, 'b': 1, 'c': 2}), ['a', 'c'])
+    votes = {'a': 2, 'b': 1, 'c': 2, 'd': 0}
+    self.assertEqual(summit_cities.leaders(votes), ['a', 'c'])
+    # A veto counts for more than any vote, and a yes of the guest star breaks a tie.
+    self.assertEqual(summit_cities.leaders(votes, vetoes=['a']), ['c'])
+    self.assertEqual(summit_cities.leaders(votes, vetoes=['a', 'c']), ['b'])
+    self.assertEqual(summit_cities.leaders(votes, vetoes=['a', 'b', 'c']), [])
+    self.assertEqual(summit_cities.leaders(votes, wanted=['b', 'c']), ['c'])
+    self.assertEqual(summit_cities.leaders(votes, wanted=['b']), ['a', 'c'])
 
 
 if __name__ == '__main__':

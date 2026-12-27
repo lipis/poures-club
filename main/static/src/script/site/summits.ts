@@ -1,5 +1,5 @@
-// A summit's page (/summits/<id>/): its photos (summit-film.ts). And the founders'
-// vote for the next one (/summits/vote/), which follows along.
+// A summit's page (/summits/<id>/): its photos (summit-film.ts). And the vote for
+// the next one (/summits/vote/), which follows along.
 import htmx from 'htmx.org';
 import {all} from '../common/dom';
 import {ledCountdown} from '../common/led';

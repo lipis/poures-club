@@ -1,0 +1,53 @@
+## The guest star, on top of the vote for the next summit, or the choice of one for an
+## admin while there is none.
+# from 'bit/summit_vote_macros.html' import name_of
+# set star = vote.star
+# if star
+  <section class="story-card vote-star">
+    <div class="vote-star-who">
+      <img class="avatar vote-star-face" src="{{star.avatar_url_size(160)}}" alt="">
+      <div>
+        <small>{{_('Guest star')}}</small>
+        <h2>{{name_of(star)}}</h2>
+        <span class="vote-badge"><span class="bi bi-star-fill" aria-hidden="true"></span> {{_('Κρατάς το βέτο') if vote.is_star else _('Κρατάει το βέτο')}}</span>
+      </div>
+    </div>
+    <div class="vote-star-words">
+      # if vote.is_star
+        <p>{{_('Χωρίς εσένα δεν γίνεται summit. Το όχι σου είναι βέτο, σε πόλεις και ημερομηνίες, και στην ισοπαλία κρίνει το ναι σου.')}}</p>
+      # else
+        <p>{{_('Αν δεν έρθει, δεν γίνεται summit. Το όχι είναι βέτο, σε πόλεις και ημερομηνίες, και στην ισοπαλία κρίνει το ναι.')}}</p>
+      # endif
+      # if vote.can_decide and not vote.is_star and not (vote.cities.final and vote.dates.final)
+        # if silent
+          ## The words and the link are ready, for a phone that hears nothing from us.
+          # set chat = star.whatsapp_url() if current_user.user_db.sees_phone_of(star) else ''
+          <a class="btn btn-default" href="{{chat or 'https://wa.me/'}}?text={{(_('Πού πάμε;') ~ ' ' ~ _('Ψήφισε! Είσαι ο guest star και το όχι σου είναι βέτο.') ~ ' ' ~ link)|urlencode}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp"></span> {{_('Στείλε την πρόσκληση')}}</a>
+        # endif
+        <form method="POST" action="{{url_for('summit_vote_star')}}">
+          {{form.csrf_token}}
+          <button>{{_('Πάρε την πρόσκληση πίσω') if leaves else _('Άλλαξε guest star')}}</button>
+        </form>
+        # if silent and (leaves or deaf)
+          <small>{{_('χωρίς ειδοποιήσεις στο κινητό') if deaf else _('φεύγει στις {time}', time=leaves.strftime('%H:%M'))}}</small>
+        # endif
+      # endif
+    </div>
+  </section>
+# elif vote.can_decide
+  <form class="story-card vote-star-pick" method="POST" action="{{url_for('summit_vote_star')}}">
+    {{form.csrf_token}}
+    <h2><span class="bi bi-star-fill" aria-hidden="true"></span> {{_('Ποιος είναι ο guest star αυτή τη φορά;')}}</h2>
+    <p>{{_('Ψηφίζει μαζί με τους ιδρυτές και το όχι είναι βέτο.')}}</p>
+    <div>
+      <select class="form-control" name="user_id" required aria-label="{{_('Ποιον καλείς;')}}">
+        <option value="">{{_('Ποιον καλείς;')}}</option>
+        # for db in stars
+          <option value="{{db.key.id()}}">{{name_of(db)}}</option>
+        # endfor
+      </select>
+      <button class="btn btn-default">{{_('Κάλεσε')}}</button>
+    </div>
+    <a href="{{url_for('user_update')}}">{{_('Δεν είναι στη λίστα; Πρώτα μπαίνει στα μέλη.')}}</a>
+  </form>
+# endif

@@ -421,6 +421,15 @@ def new_captain(user_db, club_key, by_db):
   return send(user_db, title, body, url, tag='captain-%s' % club_key)
 
 
+def summit_star(user_db):
+  """They are the guest star of the vote for the next summit (control/summit_vote.py)."""
+  with in_lang(user_db):
+    title = i18n.gettext('Πού πάμε;')
+    body = i18n.gettext('Ψήφισε! Είσαι ο guest star και το όχι σου είναι βέτο.')
+    url = flask.url_for('summit_vote')
+  return send(user_db, title, body, url, tag='summit-star')
+
+
 def club_signature(club_key, by_db):
   """What a message to a club says on top, in the language of the moment: the
   title of its captain, or the name of a founder or an admin who isn't."""
