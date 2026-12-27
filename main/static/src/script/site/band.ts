@@ -190,8 +190,9 @@ const initMusic = (hero: HTMLElement, sound: Sound): void => {
 
   button.addEventListener('click', () => turn(!on));
   if (early) load();
-  const seen = new IntersectionObserver(([{isIntersecting}]) => {
-    corner.classList.toggle('is-away', !isIntersecting);
+  const seen = new IntersectionObserver((entries) => {
+    // After a quick scroll there are more than one, and the last is how it is now.
+    corner.classList.toggle('is-away', !entries.at(-1)?.isIntersecting);
   });
   seen.observe(corner);
   pageSignal().addEventListener('abort', () => seen.disconnect());
