@@ -157,6 +157,7 @@ app.jinja_env.globals['founder_avatar'] = founder_avatar
 app.jinja_env.globals['founder_title'] = founder_title
 app.jinja_env.filters['date_text'] = i18n.format_date
 app.jinja_env.filters['num'] = i18n.format_number
+app.jinja_env.filters['phone'] = util.phone_format
 
 # Imported after app exists: each of these does `from main import app` to
 # register its routes. Flask's circular import, the gae-init way (no blueprints).
@@ -184,6 +185,7 @@ def load_config_db():
   import migrate
 
   migrate.tennis_from_player(config.CONFIG_DB)
+  migrate.phones(config.CONFIG_DB)
   app.config.update(
     CONFIG_DB=config.CONFIG_DB,
     SECRET_KEY=config.SECRET_KEY,

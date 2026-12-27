@@ -329,6 +329,8 @@ class User(model.Base):
     # Whoever takes their birthday off takes the hour with it.
     if not self.birthday:
       self.birth_time = None
+    # One way to write a phone, wherever it comes from.
+    self.phone = util.phone_filter(self.phone)
 
   @classmethod
   def _post_delete_hook(cls, key, future):

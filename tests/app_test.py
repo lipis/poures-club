@@ -7338,6 +7338,54 @@ class AppTest(unittest.TestCase):
     migrate.tennis_from_player(config_db)
     self.assertEqual(self.carol.key.get(use_cache=False, use_memcache=False).clubs, ['tennis'])
 
+  def test_phones_are_all_written_the_same_way(self):
+    import migrate
+    import util
+
+    for typed, saved, shown in (
+      ('6900000000', '+306900000000', '+30 690 000 0000'),
+      ('690-000 0000', '+306900000000', '+30 690 000 0000'),
+      ('306900000000', '+306900000000', '+30 690 000 0000'),
+      ('0030 690 0000000', '+306900000000', '+30 690 000 0000'),
+      ('+30 (0) 690 0000000', '+306900000000', '+30 690 000 0000'),
+      ('2310123456', '+302310123456', '+30 231 012 3456'),
+      ('+44 7700 900123', '+447700900123', '+44 7700 900123'),
+      ('447400123456', '+447400123456', '+44 7400 123456'),
+      ('+45 32 12 34 56', '+4532123456', '+45 32 12 34 56'),
+    ):
+      self.assertEqual(util.phone_filter(typed), saved)
+      self.assertEqual(util.phone_format(saved), shown)
+      self.assertEqual(util.phone_filter(shown), saved)
+      self.assertTrue(util.is_valid_phone(typed))
+    for typed in ('', None, 'call me', '12', '69000', '+30 690', '69000000001'):
+      self.assertFalse(util.is_valid_phone(typed))
+      self.assertEqual(util.phone_filter(typed), typed or '')
+
+    # Saved before the rule: put right by themselves, once.
+    fresh = lambda user_db: user_db.key.get(use_cache=False, use_memcache=False)
+    hook = self.model.User._pre_put_hook
+    self.model.User._pre_put_hook = lambda user_db: None
+    try:
+      self.alice.phone, self.bob.phone = '690 000 0000', 'ask me'
+      self.alice.put()
+      self.bob.put()
+    finally:
+      self.model.User._pre_put_hook = hook
+    self.assertEqual(fresh(self.alice).phone, '690 000 0000')
+    config_db = self.model.Config.get_master_db()
+    config_db.phones_done = False
+    migrate.phones(config_db)
+    self.assertEqual(fresh(self.alice).phone, '+306900000000')
+    self.assertEqual(fresh(self.bob).phone, 'ask me')
+    self.assertTrue(config_db.phones_done)
+
+    # The admin and the member see it spaced.
+    self.login(self.admin)
+    page = self.page('/admin/user/%d/update/' % self.alice.key.id())
+    self.assertIn('value="+30 690 000 0000"', page)
+    self.login(self.alice)
+    self.assertIn('value="+30 690 000 0000"', self.page('/profile/'))
+
   def test_removing_a_player_keeps_their_history(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     self.bob.clubs = ['tennis', 'chess']

@@ -123,7 +123,7 @@
             # endif
             <div class="form-group {{'has-error' if form.phone.errors}}">
               <label class="control-label" for="phone">Phone</label>
-              {{form.phone(class='form-control', type='tel', autocomplete='off', inputmode='tel')}}
+              {{form.phone(value=form.phone.data|phone, class='form-control', type='tel', autocomplete='off', inputmode='tel')}}
               {{forms.field_errors(form.phone)}}
             </div>
           </div>
