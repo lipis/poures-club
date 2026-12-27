@@ -22,7 +22,7 @@
           # endif
         </p>
       </div>
-      {{forms.input_field(form.phone, type='tel', autocomplete='tel', inputmode='tel')}}
+      {{forms.input_field(form.phone, value=form.phone.data|phone, type='tel', autocomplete='tel', inputmode='tel')}}
     </div>
     {{forms.text_field(form.username, autocomplete='off', autocapitalize='none', spellcheck='false', prefix=request.host + '/', **{'data-preview-input': 'username'})}}
     <div class="account-pair">
@@ -35,7 +35,7 @@
         # for key, native in countries
           <label class="club-pick country-pick">
             <input type="radio" name="country" value="{{key}}" {{'checked' if form.country.data == key}}>
-            <span lang="{{'el' if key in ('gr', 'cy') else 'da' if key == 'dk' else 'de'}}"><span class="fi fi-{{key}}"></span> {{native}}</span>
+            <span lang="{{'el' if key in ('gr', 'cy') else 'da' if key == 'dk' else 'es' if key == 'es' else 'de'}}"><span class="fi fi-{{key}}"></span> {{native}}</span>
           </label>
         # endfor
       </div>

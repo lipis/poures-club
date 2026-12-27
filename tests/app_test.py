@@ -3216,7 +3216,7 @@ class AppTest(unittest.TestCase):
     owners = {name: self.make_user(name, admin=True) for name in own_pages.PAGES}
     for username, own in ((name, own) for name, some in own_pages.PAGES.items() for own in some):
       with self.app.test_request_context():
-        page, picture = flask.url_for(own.page), flask.url_for(own.picture)
+        page = flask.url_for(own)
       for user_db in (None, self.alice, self.admin, *owners.values()):
         self.client.get('/signout/')
         if user_db:
@@ -3224,7 +3224,6 @@ class AppTest(unittest.TestCase):
         html = self.client.get('/%s/' % username).get_data(as_text=True)
         seen = self.assertIn if user_db == owners[username] else self.assertNotIn
         seen('class="own-page" href="%s"' % page, html)
-        seen('src="%s"' % picture, html)
     # Whoever has no page yet sees nothing about it.
     self.login(self.alice)
     self.assertNotIn('own-page', self.client.get('/alice/').get_data(as_text=True))
@@ -3688,6 +3687,28 @@ class AppTest(unittest.TestCase):
       # The marathon in the file took 12,658 seconds, of the 21,000 of the ride.
       self.assertIn('had reached kilometre 78.', page)
       self.assertEqual(self.client.get('/og/2.png').mimetype, 'image/png')
+      # The file may bring a story, in both languages, and no routes but of the two days.
+      self.assertNotIn('data-duo-story', page)
+      data = self.duo_file()
+      data['runs'].insert(0, self.a_run(5, '2025-04-04', 5000))
+      for row in data['runs'] + data['rides']:
+        if 'track' not in row:
+          row['path'] = ''
+      words = {key: 'Made <up> %s' % key for key in duo.WORDS}
+      data['story'] = {
+        'shapes': [['skin', 'M0 0', 'M9 9']],
+        'dial': [5, 0],
+        'el': words,
+        'en': words,
+      }
+      self.put_duo(json.dumps(data).encode())
+      page = main()
+      self.assertIn('Made &lt;up&gt; title', page)
+      self.assertEqual(page.count('data-duo-run='), 2)
+      self.assertNotIn('data-run-replay', page)
+      self.assertNotRegex(page, '[α-ωά-ώ]')
+      self.assertEqual(self.client.get('/og/2.png').mimetype, 'image/png')
+      self.put_duo(json.dumps(self.duo_file()).encode())
     replay = self.client.get('/2/replay.json').json['runs']
     self.assertEqual([run['special'] for run in replay], [False, False, True, False])
 
@@ -4971,6 +4992,38 @@ class AppTest(unittest.TestCase):
       user_db.clubs = ['agents']
       user_db.put()
 
+  def test_agents_rule_book_is_for_its_members(self):
+    def page():
+      return self.client.get('/clubs/agents/').get_data(as_text=True)
+
+    def assert_hidden():
+      html = page()
+      self.assertNotIn('rulebook', html)
+      self.assertNotIn('id="rules"', html)
+      self.assertNotIn('Πληρώνεις. Αλλιώς', html)
+      self.assertNotIn('Εσύ δίνεις τις εντολές', html)
+
+    self.join_agents(self.alice)
+    # Not for visitors, for members of other clubs, or for an admin outside it.
+    assert_hidden()
+    self.login(self.bob)
+    assert_hidden()
+    self.bob.admin = True
+    self.bob.put()
+    self.login(self.bob)
+    assert_hidden()
+    self.login(self.alice)
+    html = page()
+    self.assertIn('rulebook.txt', html)
+    # Paying comes first.
+    first = html.split('id="rules"')[1].split('<li')[1]
+    self.assertIn('Πληρώνεις. Αλλιώς', first)
+    # Leaving the club closes the book.
+    self.alice.clubs = ['poker']
+    self.alice.put()
+    self.login(self.alice)
+    assert_hidden()
+
   def test_agents_page_has_its_second_name_and_its_mentor(self):
     import clubs
 
@@ -5734,9 +5787,10 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.alice.country, 'gr')  # Greece unless they pick another
     page = self.client.get('/profile/').get_data(as_text=True)
     self.assertIn('name="country" value="gr" checked', page)
-    for key in ('gr', 'cy', 'dk', 'de', 'ch'):
+    for key in ('gr', 'cy', 'dk', 'de', 'ch', 'es'):
       self.assertIn('name="country" value="%s"' % key, page)
     self.assertIn('Danmark', page)  # in their own language
+    self.assertRegex(page, r'<span lang="es"><span class="fi fi-es"></span> España')
     data = {
       'nickname': 'Alice',
       'name': 'Alice',
@@ -7338,6 +7392,54 @@ class AppTest(unittest.TestCase):
     self.carol.put()
     migrate.tennis_from_player(config_db)
     self.assertEqual(self.carol.key.get(use_cache=False, use_memcache=False).clubs, ['tennis'])
+
+  def test_phones_are_all_written_the_same_way(self):
+    import migrate
+    import util
+
+    for typed, saved, shown in (
+      ('6900000000', '+306900000000', '+30 690 000 0000'),
+      ('690-000 0000', '+306900000000', '+30 690 000 0000'),
+      ('306900000000', '+306900000000', '+30 690 000 0000'),
+      ('0030 690 0000000', '+306900000000', '+30 690 000 0000'),
+      ('+30 (0) 690 0000000', '+306900000000', '+30 690 000 0000'),
+      ('2310123456', '+302310123456', '+30 231 012 3456'),
+      ('+44 7700 900123', '+447700900123', '+44 7700 900123'),
+      ('447400123456', '+447400123456', '+44 7400 123456'),
+      ('+45 32 12 34 56', '+4532123456', '+45 32 12 34 56'),
+    ):
+      self.assertEqual(util.phone_filter(typed), saved)
+      self.assertEqual(util.phone_format(saved), shown)
+      self.assertEqual(util.phone_filter(shown), saved)
+      self.assertTrue(util.is_valid_phone(typed))
+    for typed in ('', None, 'call me', '12', '69000', '+30 690', '69000000001'):
+      self.assertFalse(util.is_valid_phone(typed))
+      self.assertEqual(util.phone_filter(typed), typed or '')
+
+    # Saved before the rule: put right by themselves, once.
+    fresh = lambda user_db: user_db.key.get(use_cache=False, use_memcache=False)
+    hook = self.model.User._pre_put_hook
+    self.model.User._pre_put_hook = lambda user_db: None
+    try:
+      self.alice.phone, self.bob.phone = '690 000 0000', 'ask me'
+      self.alice.put()
+      self.bob.put()
+    finally:
+      self.model.User._pre_put_hook = hook
+    self.assertEqual(fresh(self.alice).phone, '690 000 0000')
+    config_db = self.model.Config.get_master_db()
+    config_db.phones_done = False
+    migrate.phones(config_db)
+    self.assertEqual(fresh(self.alice).phone, '+306900000000')
+    self.assertEqual(fresh(self.bob).phone, 'ask me')
+    self.assertTrue(config_db.phones_done)
+
+    # The admin and the member see it spaced.
+    self.login(self.admin)
+    page = self.page('/admin/user/%d/update/' % self.alice.key.id())
+    self.assertIn('value="+30 690 000 0000"', page)
+    self.login(self.alice)
+    self.assertIn('value="+30 690 000 0000"', self.page('/profile/'))
 
   def test_removing_a_player_keeps_their_history(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)

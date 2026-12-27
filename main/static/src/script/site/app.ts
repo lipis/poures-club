@@ -6,6 +6,7 @@ import {pageSignal} from '../common/page';
 import {initCommon, initCommonPage} from '../common/util';
 import {initAuth} from './auth';
 import {initBig3} from './big3';
+import {initDuo} from './duo';
 import {initHand} from './hand';
 import {initReplay} from './replay';
 import {initRoad} from './road';
@@ -97,6 +98,7 @@ export const initPage = (): void => {
   initPush();
   initPoker();
   initPokerForm();
+  initDuo();
   initRoad();
   initRuleChanges();
   initSlam();

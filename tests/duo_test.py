@@ -79,6 +79,45 @@ class DuoTest(unittest.TestCase):
     still = [*track(10000, 3000), [3600, 10000, 5, 36.7, 18.5]]
     self.assertEqual(duo.stage(still, 5000)['elapsed'], 3600)
 
+  def test_the_way_to_the_marathon(self):
+    day = lambda number, when, meters, **more: run(number, when, meters, **more)
+    runs, _, rest = clean(
+      [
+        day(1, '2024-05-01', 5000),
+        day(2, '2025-01-01', 5000),
+        day(3, '2025-02-01', 20000),
+        day(4, '2025-03-01', 42490, track=track(42490, 15100)),
+        day(5, '2025-03-05', 6000),
+      ]
+    )
+    way = duo.way_to(runs, rest['stages'])
+    self.assertEqual((way['earlier'], way['days'], way['km']), (1, 59, 25))
+    self.assertEqual([one['day'] for one in way['runs']], [0, 31, 59])
+    self.assertEqual((way['first']['id'], way['after']['days']), (2, 4))
+    self.assertIsNotNone(way['fastest'])
+    # Without the road of the day there is less to say.
+    self.assertIsNone(duo.way_to(runs, {})['stops'])
+    # No marathon, or one out of the blue.
+    self.assertIsNone(duo.way_to(runs[:3], {}))
+    self.assertIsNone(duo.way_to([runs[0], runs[3]], {}))
+
+  def test_a_story(self):
+    words = dict.fromkeys(duo.WORDS, 'Made up')
+    story = lambda *shape: {'shapes': [shape], 'dial': [9, 1.5], 'el': words, 'en': words}
+    good = story('skin', 'M0 0 L1.5 -2 Z', 'M1 1 L3 4 Z')
+    self.assertEqual(duo.clean_story(good)['dial'], [9, 1.5])
+    self.assertIsNone(clean([run(1, '2026-01-01', 5000)])[2]['story'])
+    for wrong in (
+      story('skin', 'M0 0 L1 1', 'M0 0 Q1 1'),
+      story('else', 'M0 0', 'M0 0'),
+      story('skin', 'M0 0"', 'M0 0"'),
+      story('skin', 'M0 0'),
+      dict(good, en={}),
+      dict(good, dial=['nan', 1]),
+    ):
+      with self.assertRaises(ValueError, msg=wrong):
+        clean([run(1, '2026-01-01', 5000)], story=wrong)
+
   def test_a_file_that_is_not_one(self):
     good = track(5000, 1500)
     for wrong in ([[0, 0, 0, 0, 0]], good[::-1], [['a'] * 5] * 2, [row[:3] for row in good]):
