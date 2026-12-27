@@ -3441,7 +3441,6 @@ EN = {
   'Δίπλα μένουν οι Πουρέδες: ο {keeper} και η παρέα του. Αυτά είναι τα παιχνίδια τους.': 'Next door live the Poures: {keeper} and friends. These are their games.',
   'Αυτό ήταν!': 'That’s it!',
   'Το σπίτι είναι πάντα ανοιχτό για σένα.': 'The house is always open for you.',
-  'Μουσική': 'Music',
   'Κάνε σήμα': 'Flag it down',
   'Άνοιξε την πόρτα': 'Open the door',
   'Το αρχείο της σελίδας': 'The file of the page',

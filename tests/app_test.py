@@ -5126,9 +5126,7 @@ class AppTest(unittest.TestCase):
         self.assertIn('1:05', page)
         self.assertNotIn('<la>', page)
         self.assertEqual(page.count('data-band-record'), 2)
-        # One song to turn on, and nothing plays before that.
-        self.assertIn('aria-checked="false" data-band-music="abc-EFG_123"', page)
-        self.assertNotIn('<iframe', page)
+        self.assertNotIn('<iframe', page)  # nothing plays before they tap a song
         # It is about somebody else: the footer names nobody.
         self.assertNotIn('Lipis', page[page.index('class="footer"') :])
         if lang != 'el':  # the file's own words are in English there
@@ -5149,8 +5147,22 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get(cover).status_code, 404)
     self.assertEqual(self.client.get(share).status_code, 404)
 
-    # For anybody else, the other admins too, it isn't there.
+    # A file may have the first photo in other light too.
+    file = self.band_file()
+    hero = file['pictures']['hero']
+    file['pictures'] |= {'off': hero, 'blue': hero, 'green': hero}
+    page = self.put_band(file).get_data(as_text=True)
+    self.assertEqual(re.findall(r'band-light is-(\w+)', page), ['blue', 'off'])
+    self.assertEqual(self.client.get(re.search(picture % 'off', page)[0]).status_code, 200)
+    # One that was saved before that has only the photo.
+    file_db = self.model.RunLog.get_by_id('band')
+    del file_db.data['lights']
+    file_db.put()
     page = self.client.get(url).get_data(as_text=True)
+    self.assertNotIn('band-light', page)
+    self.assertRegex(page, picture % 'hero')
+
+    # For anybody else, the other admins too, it isn't there.
     share = re.search(picture % 'share', page)[0]
     cover = re.search(picture % 'cover0', page)[0]
     for user_db in (None, self.alice, self.admin):

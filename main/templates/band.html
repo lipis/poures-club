@@ -9,9 +9,9 @@
   <meta name="robots" content="noindex, nofollow">
 # endblock
 
-# macro picture(name, alt, lazy=true)
+# macro picture(name, alt, when='loading="lazy"')
   # set one = data.pictures[name]
-  <img src="{{url_for('band_picture', name=name, version=one.version)}}" alt="{{alt}}" width="{{one.width}}" height="{{one.height}}" {{'loading="lazy"'|safe if lazy}}>
+  <img src="{{url_for('band_picture', name=name, version=one.version)}}" alt="{{alt}}" width="{{one.width}}" height="{{one.height}}" {{when|safe}}>
 # endmacro
 
 ## A door with a number, and whoever is behind it.
@@ -32,23 +32,18 @@
   <div class="row band">
     <div class="col-xs-12">
     # if data
-      # set music = band.music(data)
-      <header class="band-hero" data-band-hero>
+      <header class="band-hero">
         <div class="band-photo">
-          {{picture('hero', data.name, false)}}
-          <div class="band-screen" data-band-screen></div>
+          {{picture('hero', data.name, '')}}
+          # for light in data.lights
+            <div class="band-light is-{{light}}">{{picture(light, '', 'fetchpriority="low"')}}</div>
+          # endfor
         </div>
         <div class="band-hero-text">
           <div class="history-kicker">{{words.kicker}}</div>
           <h1>{{data.name}}</h1>
           <h2>{{data.band}}</h2>
           <p>{{words.line}}</p>
-          <div class="band-music" data-band-corner>
-            <button type="button" role="switch" aria-checked="false" data-band-music="{{music.video}}">
-              <span class="band-knob" aria-hidden="true"><span><span class="bi bi-music-note-beamed"></span><i></i><i></i><i></i></span></span>
-              <span><small>{{_('Μουσική')}}</small> <b lang="en">{{music.title}}</b></span>
-            </button>
-          </div>
           <blockquote class="band-love"><span class="bi bi-heart-fill" aria-hidden="true"></span> <p>{{words.love}}</p><cite>{{words.fan}}</cite></blockquote>
         </div>
       </header>

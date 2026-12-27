@@ -1,5 +1,5 @@
-"""A hidden page (secret_pages.py) about a friend with a band: a stage with one song to
-turn on, a bus stop, every record, and how it all began, one stop after the other.
+"""A hidden page (secret_pages.py) about a friend with a band: a stage whose lights go up
+and down, a bus stop, every record, and how it all began, one stop after the other.
 
 As with the other ones, nothing of it is in the code. All of it comes in one file
 that the page takes and keeps in the datastore (control/band.py): the names, the
@@ -49,6 +49,9 @@ WORDS = (
 )
 # And one for the cover of each record and for each of the old photos.
 PICTURES = ('hero', 'live', 'people', 'share')
+# A file may have the photo at the top in other light too: only the blue ones, only the
+# pink ones, and with the neon sign off. Then the lights go round (band.css).
+LIGHTS = ('blue', 'pink', 'off')
 RECORDS = 12  # at most
 PHOTOS = 24
 VIDEO = re.compile(r'[\w-]{11}')
@@ -104,16 +107,7 @@ def song(row):
     's': int(row['s']),
     'video': matching(VIDEO, row['video']),
     'note': in_langs(row['note'], 300) if row.get('note') else None,
-    'music': bool(row.get('music')),
   }
-
-
-def music(data):
-  """The song for the switch at the top of the page: the one that has `music` in the
-  file, or else the first single of the band (the newest records are first)."""
-  songs = [song for record in data['records'] for song in record['songs']]
-  singles = [record['songs'][0] for record in data['records'] if len(record['songs']) == 1]
-  return next((song for song in songs if song.get('music')), (singles or songs)[-1])
 
 
 def words_of(words):
@@ -190,6 +184,7 @@ def clean(data):
         for row in data['links']
       ],
       'photos': min(max(int(data['photos']), 0), PHOTOS),
+      'lights': [light for light in LIGHTS if light in data['pictures']],
     }
   except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError) as error:
     raise ValueError('Not a file of a band') from error
@@ -202,6 +197,7 @@ def pictures(found):
   """The names of all the pictures that a file needs."""
   return [
     *PICTURES,
+    *found.get('lights', ()),
     *('cover%d' % n for n in range(len(found['records']))),
     *('photo%d' % n for n in range(found['photos'])),
   ]
