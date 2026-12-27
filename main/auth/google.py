@@ -37,6 +37,10 @@ def google_authorized():
     return flask.redirect(flask.url_for('signin', next=util.get_next_url()))
 
   me = token.get('userinfo') or google.userinfo(token=token)
+  auth_id, email, verified = google_account(me)
+  response = auth.family_sign_in(auth_id, email, verified, google_picture(me))
+  if response:
+    return response
   user_db = retrieve_user_from_google(me)
   if user_db:
     # Kept fresh on every Google sign-in; an uploaded photo still wins.
@@ -55,12 +59,18 @@ def google_picture(response):
   return picture if picture.startswith('https://') else ''
 
 
-def retrieve_user_from_google(response):
+def google_account(response):
+  """(auth id, email, whether Google verified it)."""
   # OpenID 'sub' is the same Google account id the old v1 'id' was.
   auth_id = 'google_%s' % (response.get('sub') or response['id'])
   email = response.get('email', '')
-  # Only an address Google verified can join an existing member's account.
   verified = bool(email) and response.get('email_verified', response.get('verified_email', True))
+  return auth_id, email, bool(verified)
+
+
+def retrieve_user_from_google(response):
+  # Only an address Google verified can join an existing member's account.
+  auth_id, email, verified = google_account(response)
   user_db = model.User.get_by('auth_ids', auth_id)
   if user_db:
     if verified:
@@ -79,5 +89,5 @@ def retrieve_user_from_google(response):
     name=name,
     username=email or name,
     email=email,
-    verified=bool(verified),
+    verified=verified,
   )

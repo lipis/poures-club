@@ -3,13 +3,13 @@ from datetime import datetime
 import flask
 import flask_login
 import functools
-import re
-import unidecode
+from urllib.parse import urlsplit
 
 from authlib.integrations.flask_client import OAuth, OAuthError
 from google.appengine.ext import ndb
 
 import config
+import family
 import i18n
 import model
 import task
@@ -223,6 +223,7 @@ def signin():
 @app.route('/signout/')
 def signout():
   flask_login.logout_user()
+  leave_family()
   return flask.redirect(util.param('next') or flask.url_for('welcome'))
 
 
@@ -309,6 +310,38 @@ def signin_oauth(oauth_app, scheme=None):
 
 
 ###############################################################################
+# The family (family.py): they are not members, so flask-login never knows them
+###############################################################################
+FAMILY = 'family'  # flask.session[FAMILY]: [the id of their FamilyPerson, their Google account]
+
+
+def leave_family():
+  if flask.session.pop(FAMILY, None):
+    flask.session.permanent = False
+
+
+def family_sign_in(auth_id, email, verified, picture=''):
+  """Before the club's own sign-in: the response for whoever is only in the
+  family, None for everybody else."""
+  person_db = family.arrive(auth_id, email, verified, picture)
+  if person_db:
+    flask_login.logout_user()
+    flask.session.pop('auth-params', None)
+    flask.session[FAMILY] = [person_db.key.id(), auth_id]
+    flask.session.permanent = True  # they stay in, like the members do
+    return flask.redirect(flask.url_for('family'))
+  # Somebody from the family with another Google account than the one they were
+  # added with must not become a member of the club, where everyone sees them.
+  next_url = flask.session.get('auth-params', {}).get('next') or ''
+  if urlsplit(next_url).path.startswith(flask.url_for('family')) and not (
+    model.User.get_by('auth_ids', auth_id) or (verified and email and model.User.with_email(email))
+  ):
+    flask.flash(i18n.gettext('Αυτός ο λογαριασμός δεν μπορεί να μπει.'), category='danger')
+    return flask.redirect(flask.url_for('signin', next=flask.url_for('family')))
+  return None
+
+
+###############################################################################
 # User related stuff
 ###############################################################################
 def create_user_db(auth_id, name, username, email='', verified=False, **props):
@@ -333,8 +366,7 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
 
   if isinstance(username, bytes):
     username = username.decode('utf-8')
-  username = unidecode.unidecode(username.split('@')[0].lower()).strip()
-  username = re.sub(r'[\W_]+', '.', username).strip('.') or 'player'
+  username = util.to_username(username.split('@')[0]) or 'player'
   if username.isdigit():
     # /<number>/ is a match page, so page addresses need a letter.
     username = 'player.' + username
@@ -383,6 +415,7 @@ def signin_user_db(user_db):
   is_new = flask.session.pop('new-user', False)
   is_first = flask.session.pop('first-sign-in', False)
   if flask_login.login_user(flask_user_db, remember=auth_params['remember']):
+    leave_family()
     # Picked before they signed in: theirs from now on, unless they have one.
     if not user_db.picked_lang and i18n.cookie_lang():
       user_db.pick_lang(i18n.cookie_lang())

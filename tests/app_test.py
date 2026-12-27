@@ -4,6 +4,7 @@ pip install -r test-requirements.txt
 python -m unittest discover -s tests -p '*_test.py'
 """
 
+import importlib
 import json
 import os
 import re
@@ -14980,6 +14981,286 @@ class AppTest(unittest.TestCase):
       self.login(self.alice)
       for path in (page + 'google/', page + 'google/add/'):
         self.assertEqual(self.client.post(path).status_code, 404)
+
+  ###############################################################################
+  # The family
+  ###############################################################################
+  def google(self, email, sub=None, verified=True, next_url='/'):
+    """Google's answer to a sign-in, all the way through the callback."""
+    from unittest import mock
+
+    google = importlib.import_module('auth.google')
+    claims = {
+      'sub': sub or email.split('@')[0],
+      'email': email,
+      'email_verified': verified,
+      'name': 'Somebody Else',
+      'picture': 'https://lh3.googleusercontent.com/a/face=s96-c',
+    }
+    with self.client.session_transaction() as session:
+      session['auth-params'] = {'next': next_url, 'remember': True}
+    client = mock.Mock()
+    client.authorize_access_token.return_value = {'userinfo': claims}
+    with mock.patch.object(google, 'google', client):
+      return self.client.get('/api/auth/callback/google/')
+
+  def sign_out(self):
+    with self.client.session_transaction() as session:
+      session.clear()
+
+  def start_family(self):
+    """Its keeper, signed in, with one person already in it."""
+    import family
+
+    keeper = self.member_of(family.OWNER, 'tennis', admin=True)
+    self.login(keeper)
+    response = self.client.post(
+      '/family/',
+      data={'nickname': 'Θεία Ρένα', 'relation': 'aunt', 'email': 'Rena@example.com'},
+    )
+    self.assertEqual(response.location, '/family/')
+    return keeper
+
+  def rena(self):
+    return self.model.FamilyPerson.get_by('username', 'theia.rena')
+
+  def test_nobody_else_knows_about_the_family(self):
+    self.start_family()
+    addresses = ('/family/', '/family/%d/' % self.rena().key.id(), '/family/123/')
+    posts = ('/family/', '/family/link/', addresses[1], addresses[1] + 'remove/')
+    self.sign_out()
+    for path in addresses:
+      self.assertEqual(self.client.get(path).location, '/signin/?next=/family/', path)
+    for path in posts:
+      self.assertIn('/signin/', self.client.post(path).location, path)
+    # Not even the other admins, anywhere.
+    self.alice.founder = True
+    self.alice.put()
+    for user_db in (self.admin, self.alice):
+      self.login(user_db)
+      for path in addresses:
+        self.assertEqual(self.client.get(path).status_code, 404, path)
+      for path in posts:
+        self.assertEqual(self.client.post(path).status_code, 404, path)
+      pages = [
+        '/',
+        '/whats-new/',
+        '/clubs/',
+        '/history/',
+        '/birthdays/',
+        '/sitemap.xml',
+        '/robots.txt',
+      ]
+      if user_db.admin:
+        pages += [
+          '/admin/',
+          '/admin/user/',
+          '/admin/hidden/',
+          '/admin/notify/',
+          '/api/v1/admin/user/',
+        ]
+      for path in pages:
+        text = self.client.get(path).get_data(as_text=True).lower()
+        for secret in ('ρένα', 'rena', '/family/', 'οικογένεια'):
+          self.assertNotIn(secret, text, (path, secret))
+    self.assertEqual(self.client.get('/theia.rena/').status_code, 404)
+    # Taking over the username opens nothing: it goes by the account now.
+    import family
+
+    keeper = self.model.User.get_by('username', family.OWNER)
+    keeper.username = 'somebody'
+    keeper.put()
+    self.admin.username = family.OWNER
+    self.admin.put()
+    self.login(self.admin)
+    self.assertEqual(self.client.get('/family/').status_code, 404)
+    self.login(keeper)
+    self.assertEqual(self.client.get('/family/').status_code, 200)
+
+  def test_the_family_comes_in_with_google_and_joins_no_club(self):
+    self.start_family()
+    members = self.model.User.query().count()
+    self.sign_out()
+    self.heard.clear()
+    self.assertEqual(self.google('rena@example.com').location, '/family/')
+    self.assertEqual(self.model.User.query().count(), members)
+    self.run_tasks()
+    self.assertEqual(self.heard, [])
+    page = self.client.get('/family/').get_data(as_text=True)
+    self.assertIn('Θεία Ρένα', page)
+    self.assertIn('@theia.rena', page)
+    self.assertNotIn('Somebody Else', page)
+    # Only the family: no menu, and nothing to change in it.
+    self.assertNotIn('class="tabbar"', page)
+    self.assertNotIn('<form method="POST"', page)
+    self.assertNotIn('rena@example.com', page)
+    self.assertEqual(self.client.get('/').location, '/family/')
+    address = '/family/%d/' % self.rena().key.id()
+    self.assertEqual(self.client.get(address).status_code, 404)
+    self.assertEqual(self.client.post(address + 'remove/').status_code, 404)
+    for path in ('/profile/', '/birthdays/', '/panta-rhei/', '/admin/'):
+      self.assertIn('/signin/', self.client.get(path).location, path)
+    # It is their Google account from now on, whatever its email says.
+    self.client.get('/signout/')
+    self.assertIn('/signin/', self.client.get('/family/').location)
+    self.assertEqual(self.google('new@example.com', sub='rena').location, '/family/')
+    # A member who signs in on the same phone takes their place.
+    self.google('bob@example.com', sub='bob')
+    self.assertEqual(self.client.get('/family/').status_code, 404)
+
+  def test_the_wrong_google_account_makes_no_member_out_of_the_family(self):
+    self.start_family()
+    self.sign_out()
+    members = self.model.User.query().count()
+    # Not hers, or one with her email that Google didn't check.
+    for email, verified in (('other@example.com', True), ('rena@example.com', False)):
+      response = self.google(email, sub='x', verified=verified, next_url='/family/')
+      self.assertEqual(response.location, '/signin/?next=/family/')
+    self.assertEqual(self.model.User.query().count(), members)
+    # From anywhere else it is a new member of the club, as always.
+    self.google('other@example.com', sub='x')
+    self.assertEqual(self.model.User.query().count(), members + 1)
+    self.assertEqual(self.client.get('/family/').status_code, 404)
+
+  def test_a_member_of_the_club_is_in_the_family_too(self):
+    keeper = self.start_family()
+    self.bob.birthday = date(1990, 5, 20)
+    self.bob.put()
+    data = {'user_id': self.bob.key.id(), 'relation': 'brother'}
+    self.assertEqual(self.client.post('/family/link/', data=data).location, '/family/')
+    page = self.client.get('/family/').get_data(as_text=True)
+    self.assertIn('20 Μαΐου', page)
+    self.assertNotIn('1990', page)
+    # Once is enough.
+    self.assertEqual(self.client.post('/family/link/', data=data).status_code, 200)
+    self.assertEqual(self.model.FamilyPerson.query().count(), 3)
+    before = self.bob.key.get()
+    self.login(self.bob)
+    self.assertEqual(self.client.get('/family/').status_code, 200)
+    self.assertIn('href="/family/"', self.client.get('/').get_data(as_text=True))
+    self.assertEqual(self.bob.key.get().clubs, before.clubs)
+    # Added by email, a member keeps their account and is linked as they sign in.
+    self.login(keeper)
+    self.client.post(
+      '/family/', data={'nickname': 'Caz', 'relation': 'sister', 'email': 'carol@example.com'}
+    )
+    self.sign_out()
+    self.assertNotEqual(self.google('carol@example.com', sub='carol').location, '/family/')
+    self.assertEqual(self.client.get('/family/').status_code, 200)
+
+  def test_the_keeper_changes_and_takes_out(self):
+    keeper = self.start_family()
+    # One nickname for each, and one email.
+    for nickname, email in (('ΘΕΙΑ ΡΕΝΑ', ''), ('Rena', 'rena@example.com'), ('!!', '')):
+      response = self.client.post(
+        '/family/', data={'nickname': nickname, 'relation': 'aunt', 'email': email}
+      )
+      self.assertEqual(response.status_code, 200, nickname)
+    self.assertEqual(self.model.FamilyPerson.query().count(), 2)
+    address = '/family/%d/' % self.rena().key.id()
+    self.assertIn('Θεία Ρένα', self.client.get(address).get_data(as_text=True))
+    self.sign_out()
+    self.google('rena@example.com')
+    guest = self.app.test_client()
+    with self.client.session_transaction() as session:
+      kept = dict(session)
+    with guest.session_transaction() as session:
+      session.update(kept)
+    self.assertEqual(guest.get('/family/').status_code, 200)
+    self.sign_out()
+    self.login(keeper)
+    self.client.post(address + 'remove/')
+    self.assertIn('/signin/', guest.get('/family/').location)
+    self.assertEqual(guest.get('/').status_code, 200)
+    self.client.post(address + 'undo/')
+    self.assertEqual(guest.get('/family/').status_code, 200)
+    # Another email is another account: the old one is no longer theirs.
+    data = {'nickname': 'Rena', 'relation': 'aunt', 'email': 'rena2@example.com'}
+    self.assertEqual(self.client.post(address, data=data).location, '/family/')
+    person_db = self.model.FamilyPerson.get_by('username', 'rena')
+    self.assertEqual((person_db.auth_id, person_db.came), ('', None))
+    self.assertIn('/signin/', guest.get('/family/').location)
+
+  def test_everyone_sees_the_family_from_their_own_side(self):
+    self.start_family()
+    add = lambda **data: self.client.post('/family/', data=data)
+    add(nickname='Mam', relation='mother', email='mam@example.com')
+    add(nickname='Sis', relation='sister')
+    sis = self.model.FamilyPerson.get_by('username', 'sis').key.id()
+    add(nickname='Kid', relation='niece', parent=sis)
+    self.assertEqual(self.model.FamilyPerson.get_by('username', 'kid').parent, sis)
+    # A parent is only for a child, and only somebody who can be one.
+    add(nickname='Bro', relation='brother', parent=sis)
+    self.assertIsNone(self.model.FamilyPerson.get_by('username', 'bro').parent)
+    self.assertEqual(
+      add(nickname='Kid2', relation='niece', parent=self.rena().key.id()).status_code, 200
+    )
+    self.assertIn('Ανιψιά</span>', self.client.get('/family/').get_data(as_text=True))
+    self.sign_out()
+    self.google('mam@example.com')
+    page = self.client.get('/family/').get_data(as_text=True)
+    for text in ('Εσύ', 'Γιος', 'Κόρη', 'Εγγονή', 'Lipis: Θεία'):
+      self.assertIn('>%s</span>' % text, page)
+
+  def test_the_family_photos_are_one_stream_by_year(self):
+    keeper = self.start_family()
+    model = self.model
+
+    def add(name, **more):
+      data = {'photos': (io_bytes(self.jpeg()), 'photo.jpg'), 'heads': (io_bytes(b'x'), name)}
+      return self.client.post('/family/photos/', data=data, headers={'X-Photo-Upload': '1'}, **more)
+
+    for name in ('IMG-20190713-WA0004.jpg', '20240501_120000.jpg', 'scan.jpg'):
+      self.assertEqual(add(name).get_json(), {'added': 1, 'failed': 0})
+    page = self.client.get('/family/').get_data(as_text=True)
+    places = [page.index('<h3>%s</h3>' % year) for year in (2024, 2019, 'Ποια χρονιά;')]
+    self.assertEqual(places, sorted(places))
+    self.assertIn('13 Ιουλίου 2019', page)
+    # The keeper writes the year of the old print; what can't be is left alone.
+    scan = next(db for db in model.FamilyPhoto.query() if not db.taken)
+    other = model.FamilyPhoto.query(model.FamilyPhoto.taken > datetime(2020, 1, 1)).get()
+    field = 'year-%d'
+    self.client.post(
+      '/family/photos/years/',
+      data={field % scan.key.id(): '1984', field % other.key.id(): '3024'},
+    )
+    self.assertEqual(scan.key.get().taken, datetime(1984, 1, 1))
+    self.assertEqual(other.key.get().taken.year, 2024)
+    page = self.client.get('/family/').get_data(as_text=True)
+    self.assertIn('data-summit-photo="1984"', page)
+    self.assertNotIn('Ποια χρονιά;', page)
+
+    # The family looks and changes nothing.
+    base = '/family/photos/%d/' % scan.key.id()
+    posts = ('/family/photos/', '/family/photos/years/', base + 'delete/')
+    self.sign_out()
+    self.google('rena@example.com')
+    page = self.client.get('/family/').get_data(as_text=True)
+    self.assertIn(base + 'full.jpg', page)
+    self.assertNotIn('data-summit-upload', page)
+    self.assertNotIn('data-viewer="delete"', page)
+    for size in ('full', 'thumb'):
+      response = self.client.get(base + size + '.jpg')
+      self.assertEqual(response.status_code, 200)
+      self.assertIn('private', response.headers['Cache-Control'])
+    for path in posts:
+      self.assertEqual(self.client.post(path).status_code, 404, path)
+    # Nobody else gets to a photo, whatever they know.
+    for user_db in (None, self.admin, self.bob):
+      self.sign_out()
+      if user_db:
+        self.login(user_db)
+      self.assertEqual(self.client.get(base + 'full.jpg').status_code, 404)
+      for path in posts:
+        self.assertIn(self.client.post(path).status_code, (302, 404), path)
+    self.assertEqual(model.FamilyPhoto.query().count(), 3)
+
+    self.sign_out()
+    self.login(keeper)
+    self.assertEqual(self.client.post(base + 'delete/').status_code, 204)
+    self.assertEqual(self.client.get(base + 'full.jpg').status_code, 404)
+    self.assertEqual(model.FamilyPhoto.query().count(), 2)
+    self.assertEqual(model.FamilyImage.query().count(), 4)
 
 
 def slam_store_ids(slam_db):
