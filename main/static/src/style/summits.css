@@ -467,19 +467,6 @@
       white-space: nowrap;
     }
   }
-  .summit-uploads {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin: 10px 0 14px;
-  }
-  .summit-upload {
-    margin: 0;
-    &.is-busy .btn {
-      opacity: 0.7;
-      pointer-events: none;
-    }
-  }
   .summit-days {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
@@ -491,22 +478,42 @@
       display: grid;
       grid-template-columns: auto 1fr;
       align-items: center;
-      gap: 0 12px;
+      gap: 0 16px;
       padding: 10px 0;
       font-size: 18px;
     }
-    .fi {
-      grid-row: span 2;
-      font-size: 26px;
-    }
     small {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 10px;
       color: var(--oc-gray-7);
       font-size: 15px;
     }
   }
+  .summit-year {
+    color: var(--oc-teal-8);
+    font-family: var(--font-family-display);
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
   .summit-day {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
     margin: 22px 0 0;
     font-size: 20px;
+    .summit-year {
+      font-size: 28px;
+    }
+    small {
+      color: var(--oc-gray-7);
+      font-family: var(--font-family-base);
+      font-size: 15px;
+      letter-spacing: 0;
+    }
   }
   .summit-photos {
     display: grid;

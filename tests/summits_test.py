@@ -114,6 +114,32 @@ class StoryTest(unittest.TestCase):
       [(1, date(2014, 7, 12), 'abc'), (3, date(2014, 7, 14), 'd'), (None, None, 'xyz')],
     )
 
+  def test_each_photo_goes_to_the_time_it_was_held(self):
+    held = summits.days(['2014-05-07 pt Porto', '2014-05-14 it Rome', '2016-10-02 fr Paris'])
+    photos = [
+      Photo(name, taken, True, datetime(2024, 1, 1, 0, i))
+      for i, (name, taken) in enumerate(
+        [
+          ('a', datetime(2014, 5, 14, 9, 0)),
+          ('b', datetime(2014, 5, 10, 23, 0)),  # the week between: the nearest
+          ('c', datetime(2014, 5, 11, 1, 0)),
+          ('d', datetime(2015, 8, 1, 12, 0)),  # none was near
+          ('e', None),
+          ('f', datetime(2014, 5, 5, 12, 0)),
+        ]
+      )
+    ]
+    goes_on = sample('camp-2014')._replace(ongoing=True)
+    told = summits.story(goes_on, photos, date(2024, 1, 2), held)
+    self.assertEqual(
+      [
+        (c['held'] and c['held']['name'], ''.join(photo.name for photo, _ in c['photos']))
+        for c in told
+      ],
+      [('Porto', 'fb'), ('Rome', 'ca'), (None, 'de')],
+    )
+    self.assertEqual(summits.story(goes_on, [], date(2024, 1, 2), held), [])
+
   def test_only_the_photos_say_if_it_is_day_by_day(self):
     # The same for one that goes on over the years and for one that was once.
     for ref, year in (('stockholm', 2016), ('tokyo', 2016), ('camp-2014', 2014)):

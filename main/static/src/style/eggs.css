@@ -1,8 +1,13 @@
 /* The easter eggs (script/site/eggs.ts, eggs.py). */
 
-.topbar-brand {
+/* Quick taps on these don't zoom the page. */
+.topbar-brand,
+[data-photo] {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+[data-photo] {
+  user-select: none;
 }
 
 /* Court dust and gold, over everything. */
@@ -326,6 +331,9 @@
     margin: 0;
     padding: 0;
     list-style: none;
+    p + & {
+      margin-top: 14px;
+    }
     a {
       display: flex;
       align-items: center;

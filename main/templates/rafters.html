@@ -154,7 +154,10 @@
   </li>
 # endmacro
 
+# import 'macro/secret.html' as secret with context
+
 # block content
+  {{secret.bar(rider.name.split()|first)}}
   <div class="row history-page my-runs rafters" data-my-runs>
     <div class="col-xs-12">
     # if page

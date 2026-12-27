@@ -44,14 +44,33 @@ class LanguagesTest(unittest.TestCase):
 
   def test_dates(self):
     for lang, said in (
-      ('el', ['2 Μαΐου 2026', 'Σάββατο 2 Μαΐου', '2 Μαΐου', '2 Μάι 26', '2 Μάι']),
-      ('en', ['2 May 2026', 'Saturday 2 May', '2 May', '2 May 26', '2 May']),
-      ('es', ['2 de mayo de 2026', 'sábado 2 de mayo', '2 de mayo', '2 may 26', '2 may']),
-      ('da', ['2. maj 2026', 'lørdag 2. maj', '2. maj', '2. maj 26', '2. maj']),
+      (
+        'el',
+        ['2 Μαΐου 2026', 'Σάββατο 2 Μαΐου', '2 Μαΐου', '2 Μάι 26', '2 Μάι', 'Σάββατο 2 Μαΐου 2026'],
+      ),
+      (
+        'en',
+        ['2 May 2026', 'Saturday 2 May', '2 May', '2 May 26', '2 May', 'Saturday 2 May 2026'],
+      ),
+      (
+        'es',
+        [
+          '2 de mayo de 2026',
+          'sábado 2 de mayo',
+          '2 de mayo',
+          '2 may 26',
+          '2 may',
+          'sábado 2 de mayo de 2026',
+        ],
+      ),
+      (
+        'da',
+        ['2. maj 2026', 'lørdag 2. maj', '2. maj', '2. maj 26', '2. maj', 'lørdag 2. maj 2026'],
+      ),
     ):
       with self.subTest(lang):
         self.speak(lang)
-        styles = ('long', 'weekday', 'day', 'short', 'tiny')
+        styles = ('long', 'weekday', 'day', 'short', 'tiny', 'full')
         self.assertEqual([i18n.format_date(DAY, style) for style in styles], said)
 
   def test_numbers(self):

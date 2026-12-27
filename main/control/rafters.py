@@ -1,6 +1,6 @@
-"""/3/, the marathons of one member and every run of theirs (rafters.py). A hidden
+"""The marathons of one member and every run of theirs (rafters.py). A hidden
 page: only the list in the admin and their own profile (own_pages.py) lead to it.
-Only the two of them get in, for anybody else it isn't there."""
+Its address is a secret, and who gets in is in control/secret_page.py."""
 
 import base64
 import json
@@ -26,6 +26,7 @@ from .history import viewer
 from .my_runs import lap_tips
 from .my_runs import seconds_ahead
 from .road import hidden
+from .secret_page import page_title
 
 MOST_BYTES = 8 * 1024 * 1024  # of the file
 FILE = 'rafters'  # the model.RunLog with all of it
@@ -41,7 +42,7 @@ class RaftersForm(flask_wtf.FlaskForm):
 
 def rider_or_404():
   rider_db = model.User.get_by('username', rafters.RIDER)
-  if not rider_db or not rider_db.active or not rafters.can_see(viewer()):
+  if not rider_db or not rider_db.active:
     flask.abort(404)
   return rider_db
 
@@ -128,7 +129,7 @@ def page_data(data):
   }
 
 
-@app.route('/3/')
+@app.route('/@rafters/')
 def rafters_page():
   rider_db = rider_or_404()
   data = saved()
@@ -139,7 +140,7 @@ def rafters_page():
     flask.render_template(
       'rafters.html',
       html_class='rafters-page',
-      title='3',
+      title=page_title('rafters'),
       rider=rider_db,
       form=RaftersForm() if may_add else None,
       log=my_runs,
@@ -150,7 +151,7 @@ def rafters_page():
   )
 
 
-@app.route('/3/<version>.jpg')
+@app.route('/@rafters/<version>.jpg')
 def rafters_photo(version):
   rider_or_404()
   photo_db = model.RunPicture.get_by_id(PHOTO)
@@ -162,7 +163,7 @@ def rafters_photo(version):
   return response
 
 
-@app.route('/3/', methods=['POST'])
+@app.route('/@rafters/', methods=['POST'])
 def rafters_save():
   rider_or_404()
   if not rafters.can_add(viewer()):

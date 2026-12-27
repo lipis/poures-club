@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/google_photos.html' as google with context
 # import 'macro/summits.html' as cards with context
 
 # macro step(row, arrow, label)
@@ -10,52 +11,43 @@
 
 ## "Saturday 13 July", with the year when the summit goes on over many.
 # macro day_name(day, year)
-  {{- day|date_text('weekday')}}{{(' %d' % day.year) if year -}}
+  {{- day|date_text('full' if year else 'weekday') -}}
 # endmacro
 
 # macro chapter_name(chapter)
-  {%- if chapter.day -%}
+  {%- if chapter.held -%}
+    {{chapter.held.name}} {{chapter.held.day.year}}
+  {%- elif row.days -%}
+    {{_('Άλλες στιγμές')}}
+  {%- elif chapter.day -%}
     {{(_('Μέρα {n}', n=chapter.number) ~ ' · ') if chapter.number}}{{day_name(chapter.day, many_years)}}
   {%- else -%}
     {{_('Χωρίς ημερομηνία')}}
   {%- endif -%}
 # endmacro
 
-## What the big photo says. In a stream there is no heading, so all of it.
+## What the big photo says. All of it when the heading has no day.
 # macro shot_name(chapter, photo_db, taken)
-  {%- if chapter.day or story|length > 1 -%}
+  {%- if chapter.held -%}
+    {{chapter_name(chapter)}} · {{day_name(taken, False)}}
+  {%- elif chapter.day -%}
     {{chapter_name(chapter)}}
   {%- elif taken -%}
     {{day_name(taken, True)}}
+  {%- elif story|length > 1 -%}
+    {{chapter_name(chapter)}}
   {%- endif -%}
   {{- (', ' ~ taken.strftime('%H:%M')) if taken and photo_db.taken_hour -}}
 # endmacro
 
 ## What the film says before it: the day, or the year when there are no days.
 # macro card_name(chapter, taken)
-  {%- if chapter.number %} data-card="{{_('Μέρα {n}', n=chapter.number)}}" data-card-small="{{day_name(chapter.day, many_years)}}"
+  {%- if chapter.held %} data-card="{{chapter_name(chapter)}}" data-card-small="{{day_name(chapter.held.day, False)}}"
+  {%- elif row.days %} data-card="{{_('Άλλες στιγμές')}}"
+  {%- elif chapter.number %} data-card="{{_('Μέρα {n}', n=chapter.number)}}" data-card-small="{{day_name(chapter.day, many_years)}}"
   {%- elif chapter.day %} data-card="{{day_name(chapter.day, many_years)}}"
   {%- elif taken %} data-card="{{taken.year}}"
   {%- endif -%}
-# endmacro
-
-## Photos from Google Photos, or `cover`, the big one. After Google's permission
-## the button opens the page to pick in.
-# macro google_form(cover)
-  # set picking = google_picking(row.id, cover)
-  <form class="summit-upload" method="POST" action="{{url_for('summit_google_add', ref=row.id) if picking else url_for('summit_google', ref=row.id)}}" hx-boost="false" {{'data-summit-google' if picking}}>
-    {{form.csrf_token}}
-    # if picking
-      <a class="btn btn-success" href="{{picking.uri}}" target="_blank" rel="noopener">
-        <span class="bi bi-google"></span> <span data-summit-label data-busy="{{_('Ανεβαίνουν')}}">{{_('Διάλεξε στο Google Photos')}}</span>
-      </a>
-    # else
-      # if cover
-        <input type="hidden" name="cover" value="1">
-      # endif
-      <button class="btn btn-default"><span class="bi bi-google"></span> Google Photos</button>
-    # endif
-  </form>
 # endmacro
 
 # block content
@@ -66,17 +58,7 @@
         {{cards.picture(row, 'full')}}
         # if can_cover
           <div class="summit-hero-tools">
-            <form class="summit-upload" method="POST" action="{{url_for('summit_photo_add', ref=row.id)}}" enctype="multipart/form-data" hx-boost="false" data-summit-upload>
-              {{form.csrf_token}}
-              <input type="hidden" name="cover" value="1">
-              <label class="btn">
-                <span class="bi bi-image"></span> <span data-summit-label data-busy="{{_('Ανεβαίνει')}}" data-failed="{{_('Δεν έγινε. Δοκίμασε ξανά.')}}">{{_('Άλλαξε φωτογραφία')}}</span>
-                <input type="file" name="photos" accept="image/jpeg,image/png,image/webp" class="sr-only">
-              </label>
-            </form>
-            # if config.CONFIG_DB.has_google
-              {{google_form(True)}}
-            # endif
+            {{google.button('cover/' ~ row.id, _('Άλλαξε φωτογραφία'), look='btn-default')}}
           </div>
         # endif
         <div class="summit-hero-text">
@@ -145,10 +127,20 @@
           <h2>{{_('Οι μέρες')}}</h2>
           <ol class="summit-days">
             # for one in row.days
+              # set shots = photos_in.get(one.day)
               <li>
-                <span class="fi {{'fi-' ~ one.country if one.country}}" aria-hidden="true"></span>
-                <b>{{one.name}}</b>
-                <small>{{day_name(one.day, True)}}</small>
+                <b class="summit-year">{{one.day.year}}</b>
+                <span>
+                  # if one.country
+                    <span class="fi fi-{{one.country}}" aria-hidden="true"></span>
+                  # endif
+                  <b>{{one.name}}</b>
+                  <small>{{day_name(one.day, False)}}
+                    # if shots
+                      <a href="#day-{{one.day.isoformat()}}"><span class="bi bi-images"></span> {{shots}}</a>
+                    # endif
+                  </small>
+                </span>
               </li>
             # endfor
           </ol>
@@ -158,25 +150,12 @@
       <section class="story-card" id="photos">
         <h2>{{_('Φωτογραφίες')}}</h2>
         <p class="muted">{{_('Τις βλέπουν, τις βάζουν και τις βγάζουν μόνο όσοι ήταν εκεί.') if db.apart else _('Τις βλέπουν, τις βάζουν και τις βγάζουν όσοι έχουν πάει έστω σε ένα summit.')}}</p>
-        # if photos|length < most_photos
-          <div class="summit-uploads">
-          <form class="summit-upload" method="POST" action="{{url_for('summit_photo_add', ref=row.id)}}" enctype="multipart/form-data" hx-boost="false" data-summit-upload>
-            {{form.csrf_token}}
-            <label class="btn btn-primary">
-              <span class="bi bi-images"></span> <span data-summit-label data-busy="{{_('Ανεβαίνουν')}}" data-failed="{{_('Κάποιες δεν ανέβηκαν. Δοκίμασε ξανά.')}}">{{_('Πρόσθεσε φωτογραφίες')}}</span>
-              <input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple class="sr-only">
-            </label>
-            <noscript><button class="btn btn-default">{{_('Αποθήκευση')}}</button></noscript>
-          </form>
-          # if config.CONFIG_DB.has_google
-            {{google_form(False)}}
-          # endif
-          </div>
-        # endif
         # if photos
           # set count = namespace(n=0)
           # for chapter in story
-            # if chapter.day or story|length > 1
+            # if chapter.held
+              <h3 class="summit-day" id="day-{{chapter.held.day.isoformat()}}"><b class="summit-year">{{chapter.held.day.year}}</b> {{chapter.held.name}} <small>{{day_name(chapter.held.day, False)}}</small></h3>
+            # elif chapter.day or story|length > 1
               <h3 class="summit-day">{{chapter_name(chapter)}}</h3>
             # endif
             <div class="summit-photos">
@@ -229,6 +208,10 @@
               <button type="button" data-viewer="speed" title="{{_('Ταχύτητα')}}" aria-label="{{_('Ταχύτητα')}}">1×</button>
             </div>
           </dialog>
+        # endif
+        ## Last, for whoever got here and has more.
+        # if has_room
+          {{google.button('summit/' ~ row.id, _('Πρόσθεσε κι άλλες φωτογραφίες') if photos else _('Πρόσθεσε από το Google Photos'))}}
         # endif
       </section>
 

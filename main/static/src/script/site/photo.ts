@@ -1,7 +1,8 @@
-// Photo upload. Picking a file opens a square crop window (drag to move;
-// pinch, wheel or the slider to zoom). Saving sends only the chosen square,
-// with a progress bar over the photo (#37). Without canvas support the
-// original goes up and the server centre-crops it.
+// A member's photo, from Google Photos (google-photos.ts) or the phone's camera. It
+// opens in a square crop window (drag to move; pinch, wheel or the slider to zoom).
+// Saving sends only the chosen square, with a progress bar over the photo (#37).
+// A photo the browser can't show goes up as it is and the server centre-crops it.
+import {pageSignal} from '../common/page';
 
 // The server stores 336px; send twice that so it has room to resize well.
 const CROP_OUTPUT = 672;
@@ -11,7 +12,12 @@ interface Point {
   top: number;
 }
 
-function uploadPhoto(form: HTMLFormElement, box: Element, file: File): void {
+// Resolves only when it didn't go up: otherwise the page is loaded again.
+function uploadPhoto(
+  form: HTMLFormElement,
+  box: Element,
+  photo: Blob,
+): Promise<void> {
   let bar = box.querySelector<HTMLElement>('.photo-progress');
   if (!bar) {
     bar = document.createElement('div');
@@ -29,7 +35,7 @@ function uploadPhoto(form: HTMLFormElement, box: Element, file: File): void {
   show(0);
 
   const data = new FormData(form);
-  data.set('photo', file, file.name || 'photo.jpg');
+  data.set('photo', photo, 'photo.jpg');
   const xhr = new XMLHttpRequest();
   xhr.open('POST', form.action);
   xhr.setRequestHeader('X-Photo-Upload', '1');
@@ -45,18 +51,21 @@ function uploadPhoto(form: HTMLFormElement, box: Element, file: File): void {
     const next = xhr.response?.next;
     window.location.href = next || window.location.href;
   });
-  xhr.addEventListener('error', () => {
-    // Offline or the connection dropped: nothing changed, try again.
-    box.classList.remove('is-uploading');
+  return new Promise((resolve) => {
+    xhr.addEventListener('error', () => {
+      // Offline or the connection dropped: nothing changed, try again.
+      box.classList.remove('is-uploading');
+      resolve();
+    });
+    xhr.send(data);
   });
-  xhr.send(data);
 }
 
 // Shows the crop window for file; calls done(blob) with the square, or
 // done(null) if cancelled.
 function cropPhoto(
   template: HTMLTemplateElement,
-  file: File,
+  file: Blob,
   done: (result: Blob | null) => void,
 ): void {
   const overlay = template.content.firstElementChild?.cloneNode(
@@ -74,16 +83,19 @@ function cropPhoto(
   let top = 0;
   let pinch: number | null = null;
 
+  const signal = pageSignal();
   const close = (result: Blob | null): void => {
+    signal.removeEventListener('abort', leave);
     URL.revokeObjectURL(url);
     overlay.remove();
     document.documentElement.classList.remove('photo-crop-open');
     document.removeEventListener('keydown', onKey);
     done(result);
   };
+  const leave = (): void => close(null);
   const onKey = (event: KeyboardEvent): void => {
     if (event.key === 'Escape') {
-      close(null);
+      leave();
     }
   };
 
@@ -183,12 +195,10 @@ function cropPhoto(
 
   overlay.addEventListener('click', (event) => {
     if (event.target === overlay) {
-      close(null);
+      leave();
     }
   });
-  overlay
-    .querySelector('[data-crop-cancel]')
-    ?.addEventListener('click', () => close(null));
+  overlay.querySelector('[data-crop-cancel]')?.addEventListener('click', leave);
   overlay
     .querySelector('[data-crop-save]')
     ?.addEventListener('click', (event) => {
@@ -223,59 +233,35 @@ function cropPhoto(
   document.body.appendChild(overlay);
   document.documentElement.classList.add('photo-crop-open');
   document.addEventListener('keydown', onKey);
+  // The back button, with the window open.
+  signal.addEventListener('abort', leave);
   img.src = url;
   overlay.querySelector<HTMLElement>('.photo-crop-dialog')?.focus();
 }
 
+/** They choose a square of it, and that becomes the photo of whoever's page this
+ * is. Resolves only when it doesn't: they changed their mind, or it didn't go up. */
+export const addPhoto = async (file: Blob): Promise<void> => {
+  const form = document.querySelector<HTMLFormElement>('[data-photo-upload]');
+  const box = form && document.querySelector(form.dataset.photoUpload || '');
+  const template = form?.querySelector<HTMLTemplateElement>(
+    'template[data-photo-crop]',
+  );
+  if (!form || !box || !template) return;
+  const square = await new Promise<Blob | null>((done) => {
+    cropPhoto(template, file, done);
+  });
+  if (square) await uploadPhoto(form, box, square);
+};
+
 export const initImageUpload = (): void => {
   document
-    .querySelectorAll<HTMLFormElement>('[data-photo-upload]')
-    .forEach((form) => {
-      // The gallery picker, and on phones the camera button next to it.
-      const inputs =
-        form.querySelectorAll<HTMLInputElement>('input[type=file]');
-      const box = document.querySelector(form.dataset.photoUpload || '');
-      const template = form.querySelector<HTMLTemplateElement>(
-        'template[data-photo-crop]',
-      );
-      if (
-        !inputs.length ||
-        !box ||
-        !window.FormData ||
-        !window.XMLHttpRequest
-      ) {
-        return;
-      }
-      const canCrop =
-        template &&
-        'content' in template &&
-        window.URL &&
-        HTMLCanvasElement.prototype.toBlob;
-
-      const onPick = (input: HTMLInputElement): void => {
+    .querySelectorAll<HTMLInputElement>('[data-photo-upload] input[type=file]')
+    .forEach((input) => {
+      input.addEventListener('change', () => {
         const file = input.files?.[0];
         input.value = '';
-        if (!file) {
-          return;
-        }
-        if (!canCrop || !template) {
-          uploadPhoto(form, box, file);
-          return;
-        }
-        cropPhoto(template, file, (blob) => {
-          if (blob) {
-            uploadPhoto(
-              form,
-              box,
-              blob === file
-                ? file
-                : new File([blob], 'photo.jpg', {type: 'image/jpeg'}),
-            );
-          }
-        });
-      };
-      inputs.forEach((input) => {
-        input.addEventListener('change', () => onPick(input));
+        if (file) void addPhoto(file);
       });
     });
 };

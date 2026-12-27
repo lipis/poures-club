@@ -672,8 +672,8 @@
       outline-offset: 2px;
     }
   }
-  /* The camera button is for phones and tablets: a laptop's file picker */
-  /* ignores capture, so there it would just repeat the upload button. */
+  /* The camera button is for phones and tablets: a laptop ignores capture and */
+  /* would open its files. */
   .photo-camera {
     display: none;
     @media (hover: none) and (pointer: coarse) {
