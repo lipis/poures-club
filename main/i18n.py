@@ -2995,6 +2995,7 @@ EN = {
   'Όλοι οι αγώνες τους': 'All their matches',
   'Η δική σου σελίδα': 'Your own page',
   'Μόνο εσύ τη βλέπεις εδώ.': 'Only you see it here.',
+  'Το Poures Club, μια παρέα που παίζει μαζί: τένις, πόκερ, σκάκι και ό,τι άλλο βρεθεί.': 'Poures Club, a crew that plays together: tennis, poker, chess and whatever else comes up.',
   # The family (family.py)
   'Η οικογένεια': 'The family',
   'Μόνο όσοι είναι εδώ βλέπουν αυτή τη σελίδα.': 'Only the people here can see this page.',
