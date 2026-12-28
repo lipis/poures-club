@@ -1,6 +1,9 @@
 ## The live part of a poker night: the phones ask for it again every few
 ## seconds and every tap gets it back (control/poker.py, site/poker.ts).
 # include 'poker/night_join.html'
+# if house and night_db.status == 'open'
+  # include 'poker/night_house.html'
+# endif
 # if gus
   # include 'poker/gus.html'
 # endif

@@ -6,6 +6,10 @@
   # if my_house.waiting and my_house.cards
     <a class="btn btn-primary btn-lg btn-block house-swap-link" href="{{url_for('poker_house_swap')}}"><span class="bi bi-arrow-left-right" aria-hidden="true"></span> {{_('Άλλαξε ένα φύλλο')}}</a>
   # endif
+  ## Whoever set theirs up before all three were there says it here.
+  # if my_house.unsaid and (my_house.rules or my_house.cards)
+    {{cards.ask_kit(my_house, url_for('poker_house_rules'), club_tap_form().csrf_token)}}
+  # endif
   # if houses
     <ol class="house-list">
       # for house in houses
@@ -21,8 +25,13 @@
             </summary>
             <div class="house-felt">
               {{cards.hand(house)}}
-              # if house.supplies
-                <div class="house-supplies">{{cards.supplies(house)}}</div>
+              # set said = house.supplies|rejectattr('has', 'none')|list
+              # if said
+                <div class="house-supplies">
+                  # for thing in said
+                    {{cards.supply(thing)}}
+                  # endfor
+                </div>
               # endif
             </div>
           </details>
@@ -32,7 +41,7 @@
   # else
     <p class="soon">{{_('Καμία γιάφκα δεν έχει κανόνες ακόμα.')}}</p>
   # endif
-  # if my_house.rules or my_house.supplies
+  # if my_house.rules
     <a class="btn btn-default poker-new" href="{{url_for('poker_house_rules')}}"><span class="bi bi-house-door" aria-hidden="true"></span> {{_('Οι κανόνες του σπιτιού μου')}}</a>
   # else
     <a class="btn btn-primary poker-new" href="{{url_for('poker_house_rules')}}"><span class="bi bi-house-door" aria-hidden="true"></span> {{_('Βάλε τους κανόνες του σπιτιού σου')}}</a>

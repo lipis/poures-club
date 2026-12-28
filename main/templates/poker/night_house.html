@@ -1,9 +1,15 @@
-## What holds in the place of the night, and what to bring (poker_house.py). On a
-## phone, and everywhere once the night is on, it is one line with the drawings, and
-## a tap deals the cards. Whoever lives there gets the way to the form.
+## What holds in the place of the night (poker_house.py). On a phone, and everywhere
+## once the night is on, it is one line with the drawings, and a tap deals the cards.
+## Until it starts this is in the live part, with what the house covers for the game.
+## Whoever lives there says so right here, once, and gets the way to the form.
 # import 'macro/poker_house.html' as cards
 # set mine = current_user.user_db and current_user.user_db.key == house.user.key
-# if house.rules or house.supplies
+
+# macro to_form()
+  <a class="btn btn-default {{'btn-sm' if house.rules}}" href="{{url_for('poker_house_rules', next=url_for('poker_night', ref=night_db.ref))}}"><span class="bi bi-{{'pencil' if house.rules else 'house-door'}}" aria-hidden="true"></span> {{_('Οι κανόνες του σπιτιού μου') if house.rules else _('Βάλε τους κανόνες του σπιτιού σου')}}</a>
+# endmacro
+
+# if house.rules or supplies or asks_supplies
   <section class="poker-panel night-house {{'is-open' if night_db.status == 'open'}}">
     # if house.rules
       <input type="checkbox" id="night-house">
@@ -16,9 +22,13 @@
         </span>
         <span class="bi bi-chevron-down" aria-hidden="true"></span>
       </label>
+    # else
+      <b class="night-house-name"><span class="bi bi-house-door" aria-hidden="true"></span> {{house.name}}</b>
     # endif
-    # if house.supplies
-      <div class="house-supplies">{{cards.supplies(house)}}</div>
+    # if asks_supplies
+      {{cards.ask_kit(house, act_url, action_form.csrf_token ~ '<input type="hidden" name="do" value="has">'|safe, live=True)}}
+    # elif supplies
+      # include 'poker/night_supplies.html'
     # endif
     # if house.rules
       <div class="house-felt">
@@ -26,9 +36,9 @@
       </div>
     # endif
     # if mine
-      <a class="btn btn-default btn-sm" href="{{url_for('poker_house_rules', next=request.path)}}"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Οι κανόνες του σπιτιού μου')}}</a>
+      {{to_form()}}
     # endif
   </section>
 # elif mine
-  <p class="night-house-new"><a class="btn btn-default" href="{{url_for('poker_house_rules', next=request.path)}}"><span class="bi bi-house-door" aria-hidden="true"></span> {{_('Βάλε τους κανόνες του σπιτιού σου')}}</a></p>
+  <p class="night-house-new">{{to_form()}}</p>
 # endif

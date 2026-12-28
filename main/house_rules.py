@@ -1,12 +1,16 @@
 """The house rules of a poker place, picked with taps by whoever lives there
 (Lipis, 2026-12-27): five at most, as many as the cards of a hand, so that each
-rule is on a card. They belong to the place and not to one of its nights. What
-the place has for the game, chips and a deck, comes on top of the five: whoever
-is invited reads what to bring.
+rule is on a card. They belong to the place and not to one of its nights.
+
+On top of the five, what the house covers: a proper deck, chips and a poker mat
+(Lipis, 2026-12-28: "deck chips mat"). What it has is there on every night at that
+place. What it hasn't is brought by whoever of the table taps first, on the page of
+the night, and nobody hears a word about it.
 
 A rule is saved as 'topic-option', and main/static/img/house/ has a drawing with
-that name. One of each topic, as two answers to the same question would fight.
-To take a rule away, delete it here: a place that had it simply loses it.
+that name, and one for each of the three things. One of each topic, as two answers
+to the same question would fight. To take a rule away, delete it here: a place that
+had it simply loses it.
 
 Plain module: no App Engine imports. poker_house.py saves them; tests in
 tests/house_rules_test.py.
@@ -82,13 +86,11 @@ TOPICS = (
     (('all', 'Όλοι μαζί'), ('out', 'Όποιος βγει πρώτος'), ('leave', 'Άσ’ τα όπως είναι')),
   ),
 )
-# (key, the question to its owner, what the guests read when it has it, and when not)
-SUPPLIES = (
-  ('chips', 'Έχεις μάρκες;', 'Έχει μάρκες', 'Φέρε μάρκες'),
-  ('deck', 'Έχεις τράπουλα;', 'Έχει τράπουλα', 'Φέρε τράπουλα'),
-)
+# (key, name) of what a night needs, in the order they always show.
+SUPPLIES = (('deck', 'Τράπουλα'), ('chips', 'Μάρκες'), ('mat', 'Τσόχα'))
 
 Rule = namedtuple('Rule', 'key topic text')
+Supply = namedtuple('Supply', 'key name has')  # has: None until its owner says
 RULES = {
   '%s-%s' % (topic, option): Rule('%s-%s' % (topic, option), name, text)
   for topic, name, options in TOPICS
@@ -111,10 +113,5 @@ def rules(house):
 
 
 def supplies(house):
-  """[(key, whether the place has it, the words)], nothing about what its owner
-  hasn't said."""
-  return [
-    (key, house[key], yes if house[key] else no)
-    for key, _question, yes, no in SUPPLIES
-    if (house or {}).get(key) is not None
-  ]
+  """The three things, and whether the place has each."""
+  return [Supply(key, name, (house or {}).get(key)) for key, name in SUPPLIES]
