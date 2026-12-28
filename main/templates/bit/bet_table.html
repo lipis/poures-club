@@ -36,7 +36,7 @@
     </form>
   # endif
 
-  <form class="bet-company" method="POST" action="{{url_for('bet_guest_list', ref=ref)}}">
+  <form class="bet-company" method="POST" action="{{url_for('bet_guest_list', ref=ref)}}" data-many>
     {{csrf()}}
     <div>
       # for user_db, said in company[:8]
@@ -70,8 +70,8 @@
             <button type="submit" class="btn btn-default" name="refuse" value="{{one.id}}" aria-label="{{_('Βγάλε από τη λίστα')}}: {{one.name}}"><span class="bi bi-x-lg"></span></button>
           </form>
           <div>
-            # if not comes
-              <a class="btn btn-whatsapp" href="{{bet_whatsapp(shown, one)}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp"></span> {{_('Στείλε την πρόσκληση')}}</a>
+            # if not comes or phase == bets.SET
+              <a class="btn btn-whatsapp" href="{{bet_whatsapp(shown, one)}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp"></span> {{_('Στείλε πότε και πού') if comes else _('Στείλε την πρόσκληση')}}</a>
             # endif
             {{glasses(ref, place, bet_order.glass(order, one.id), who=one.id)}}
           </div>

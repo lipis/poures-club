@@ -363,7 +363,7 @@ def _table(shown):
     'company': bets.company(shown) if runs else [],
     'unaware': _unaware(shown) if runs else [],
     # What the others change shows up by itself (dinner.ts).
-    'live': bets.is_going(shown) and bool(stands),
+    'live': bets.is_going(shown) and bool(stands or may_ask),
     'step': _step(shown),
   }
 
@@ -637,9 +637,9 @@ def bet_seat(ref, key):
 
 
 def whatsapp(shown, guest=None):
-  """Opens WhatsApp with the invitation to the dinner written in it: to the chat of one guest,
-  or to whichever one of the two picks there. The link of somebody who isn't on the site is
-  only theirs."""
+  """Opens WhatsApp with the invitation to the dinner written in it: in the chat of one guest,
+  or in whichever one of the two picks there. Whoever comes already only gets when and where.
+  The link of somebody who isn't on the site is only theirs."""
   me_db, phone, link = auth.current_user_db(), None, util.site_root() + bet_url(shown)
   if guest and guest.key:
     path = flask.url_for('bet_seat', ref=bets.ref_of(shown.db), key=guest.key)
@@ -647,13 +647,14 @@ def whatsapp(shown, guest=None):
   elif guest and guest.user and me_db.sees_phone_of(guest.user):
     phone = guest.user.phone
   first_db, second_db = shown.players
+  text = _('Δείπνο με {name1} και {name2}', name1=first_db.nickname, name2=second_db.nickname)
   where = _(bet_places.PLACES[shown.place].name)
-  text = '%s: %s. %s %s' % (
-    _('Δείπνο με {name1} και {name2}', name1=first_db.nickname, name2=second_db.nickname),
-    '%s, %s' % (bets.when_text(shown), where) if bets.phase(shown) == bets.SET else where,
-    _('Έλα κι εσύ, πληρώνεις το δικό σου. Πες μας μόνο τι πίνεις:'),
-    link,
-  )
+  if bets.phase(shown) == bets.SET:
+    where = '%s, %s' % (bets.when_text(shown), where)
+  text = '%s: %s. ' % (text, where)
+  if not guest or not bets.comes(shown, guest):
+    text += _('Έλα κι εσύ, πληρώνεις το δικό σου. Πες μας μόνο τι πίνεις:') + ' '
+  text += link
   chat = util.whatsapp_url(phone) or 'https://wa.me/'
   return '%s?text=%s' % (chat, urllib.parse.quote(text, safe=''))
 
@@ -803,7 +804,7 @@ def bet_bill(ref):
     bets.set_bill(ref, None)
   elif cents and cents // 100 in bets.BILLS and cents != shown.table.bill:
     bets.set_bill(ref, cents)
-    club_notify.queue_bill(ref, cents, me)
+    club_notify.queue_bill(ref, cents, auth.current_user_db())
   return _again(ref)
 
 

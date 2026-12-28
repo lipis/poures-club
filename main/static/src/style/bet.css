@@ -880,6 +880,10 @@
       font-style: normal;
       line-height: 30px;
     }
+    /* Somebody just sat down. */
+    .is-new {
+      animation: bet-sit 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    }
     /* They haven't said yes yet. */
     .is-waiting {
       img,
@@ -1040,12 +1044,15 @@
 
   /* The members, to pick with a tap on their face. */
   .bet-company {
-    margin: 0;
+    margin: 0 0 10px;
     > div,
     details > div {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
       gap: 10px 4px;
+      @media (--laptop-up) {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+      }
     }
     button {
       position: relative;
@@ -1911,6 +1918,13 @@
   from { clip-path: inset(0 0 100% 0); }
   to { clip-path: inset(0); }
 }
+@keyframes bet-sit {
+  from { opacity: 0; transform: scale(0.5); }
+}
+/* What the waiter hasn't seen yet. */
+@keyframes bet-lit {
+  from { background: var(--oc-yellow-4); }
+}
 @keyframes bet-swing {
   from { transform: rotate(-3deg); }
   to { transform: rotate(3deg); }
@@ -1995,6 +2009,17 @@
     font-weight: 800;
     line-height: 1;
     text-align: right;
+  }
+  /* When the table is for, until they sit at it. */
+  p {
+    margin: 10px 0 0;
+    font-size: clamp(19px, 5.4vw, 27px);
+    font-weight: 600;
+    text-align: center;
+  }
+  .is-new {
+    border-radius: 10px;
+    animation: bet-lit 12s ease-in both;
   }
 }
 

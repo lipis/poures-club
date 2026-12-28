@@ -159,6 +159,10 @@ def _guests(dinner_db):
   ]
 
 
+def _no_phones(dinner_db):
+  return bet_guests.save(bet_guests.forget_phones(bet_guests.load(dinner_db.guests)))
+
+
 def first(dinner_dbs=None):
   """The first bet of all, or None without one of its two."""
   usernames = [side.username for side in bet.SIDES]
@@ -504,6 +508,7 @@ def save_dinner(ref, user_db, images, size):
       width=size[0],
       height=size[1],
       created=dinner_db.created or datetime.utcnow(),
+      guests=_no_phones(dinner_db),
     )
 
   # The images first: a dinner that is there can always be shown.
@@ -923,6 +928,7 @@ def change_order(shown, change):
 def set_bill(ref, cents):
   def change(dinner_db):
     dinner_db.bill = cents
+    dinner_db.guests = _no_phones(dinner_db)
 
   _change_dinner(ref, change)
 

@@ -31,7 +31,7 @@ KEEPS = (INVITED, YES)  # a place at the table
 # and was where they were before. at: since when, None from before it was saved. told:
 # whoever had to hear of it has. Only somebody who isn't on the site has a name, how the two
 # call them, a key, the secret of their link, and a phone to send it to, which is kept until
-# they answer. user: the member (bets.py).
+# the dinner is over. user: the member (bets.py).
 Guest = collections.namedtuple(
   'Guest', 'id said at told was name key phone user', defaults=(None,) * 5
 )
@@ -114,7 +114,7 @@ def _without(guests, guest_id):
 
 
 def _moved(guest, said, now):
-  return guest._replace(said=said, at=now, told=False, was=guest.said, phone=None)
+  return guest._replace(said=said, at=now, told=False, was=guest.said)
 
 
 def _back(guest):
@@ -185,6 +185,11 @@ def cant(guests, guest_id, now, start=None):
   if guest.said == NO:  # so nobody has to hear of anything
     return _with(guests, guest._replace(said=CANT, told=True))
   return _with(guests, _moved(guest, CANT, now))
+
+
+def forget_phones(guests):
+  """The dinner is over, and there is nothing more to send to anybody."""
+  return {guest_id: guest._replace(phone=None) for guest_id, guest in guests.items()}
 
 
 def heard(guests, guest_id, said, at, now, start=None):

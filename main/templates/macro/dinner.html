@@ -24,7 +24,7 @@
       <ul class="{{'is-second' if loop.last}}">
         # for seat in side
           # set kind = bet_order.glass(order, seat.who) if with_drinks
-          <li class="{{'is-waiting' if not seat.comes}}">
+          <li class="{{'is-waiting' if not seat.comes}}" data-seat="{{seat.who}} {{seat.comes}}">
             {{picture(seat.user)}}
             <small>{{seat.name}}</small>
             <i aria-hidden="true">{{bet_places.glass(order.place, kind) if kind else '🍽️'}}</i>

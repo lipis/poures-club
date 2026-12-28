@@ -195,7 +195,8 @@ class BetGuestsTest(unittest.TestCase):
     self.assertTrue(self.do(bet_guests.come, guest_id))
     guest = self.guests[guest_id]
     self.assertEqual((guest.name, guest.key, guest.said), ('Nikos', 'k-Nikos', YES))
-    self.assertIsNone(guest.phone)  # it was only for the invitation
+    self.assertTrue(guest.phone)  # they may have to hear when it is
+    self.assertIsNone(bet_guests.forget_phones(self.guests)[guest_id].phone)
     self.assertTrue(self.hears(guest_id))
     self.assertEqual(self.add('Eleni'), 'x2')
     self.assertTrue(self.do(bet_guests.refuse, 'x2'))
