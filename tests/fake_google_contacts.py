@@ -63,12 +63,13 @@ class _Answer:
 class GoogleContacts:
   PAGE = 2  # people in an answer, so that there is always more than one
 
-  def __init__(self, test, *people, at='/admin/user/contacts/', labels=None):
+  def __init__(self, test, *people, at='/admin/user/contacts/', back='', labels=None):
     """For whoever is signed in at the client of this test, until it is over. at: the
-    page the contacts are for. labels: {id: name} of those they have at Google."""
+    page the contacts are for. back: where Google sends them, when it isn't under it. labels: {id: name} of those they have at Google."""
     import google_contacts
 
     self.test, self.client, self.at = test, test.client, at
+    self.back = back or at + 'back/'
     self.labels = labels or {}
     self.people = {row['resourceName']: row for row in people}
     self.asked = []  # the addresses Google was asked for
@@ -135,7 +136,7 @@ class GoogleContacts:
       '/api/auth/callback/google/',
       query_string={'state': asked['state'][0], **(answer or {'code': 'c'})},
     )
-    self.test.assertIn(self.at + 'back/', back.location)
+    self.test.assertIn(self.back, back.location)
     return self.client.get(back.location)
 
   def page(self, **here):

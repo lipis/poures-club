@@ -201,7 +201,7 @@
           </div>
         # endif
         <form method="POST" action="{{url_for('family_add')}}">
-          {{fam.fields(form)}}
+          {{fam.fields(form, contacts=contacts.pick('family'))}}
           <button class="btn btn-primary btn-loading"><span class="bi bi-house-heart" aria-hidden="true"></span> {{_('Πρόσθεσε')}}</button>
         </form>
         <p class="help-block">{{_('Μετά τους στέλνεις την πρόσκλησή τους από την κάρτα τους. Μπαίνουν με το Google τους και βλέπουν μόνο την οικογένεια.')}}</p>

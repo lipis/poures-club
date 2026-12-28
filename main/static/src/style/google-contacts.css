@@ -1,5 +1,6 @@
-/* People from an admin's Google Contacts: the button (macro/google_contacts.html) and
-   the page they are picked on (user/user_contacts.html). */
+/* People from somebody's Google Contacts: the buttons (macro/google_contacts.html), the
+   page where an admin picks many (user/user_contacts.html), and the sheet with them over
+   a form (bit/contact_pick.html). */
 .google-contacts {
   margin: 0;
 }
@@ -95,4 +96,130 @@
   margin-top: 24px;
   color: var(--oc-gray-6);
   text-align: center;
+}
+
+/* A field with the button to them next to it. */
+.field-beside {
+  display: flex;
+  gap: 8px;
+  .form-control {
+    flex: 1;
+    min-width: 0;
+  }
+}
+.contact-pick {
+  flex: none;
+  font-weight: 600;
+}
+
+/* What just came in from there, until they have seen it. */
+.is-from-contacts {
+  animation: from-contacts 2.4s ease-out;
+}
+@keyframes from-contacts {
+  0%,
+  50% {
+    box-shadow: 0 0 0 2px var(--oc-teal-5);
+    background-color: var(--oc-teal-0);
+  }
+}
+.contact-ask-year {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 8px 0 0;
+  color: var(--oc-gray-7);
+  font-size: 14px;
+  font-weight: 600;
+  .form-control {
+    width: 84px;
+    text-align: center;
+  }
+}
+
+/* On a phone it comes up from the bottom and has most of the screen. */
+.contact-sheet {
+  width: min(480px, calc(100vw - 32px));
+  height: min(680px, calc(100dvh - 48px));
+  padding: 0;
+  overflow: hidden;
+  @media (--phone) {
+    width: 100vw;
+    max-width: none;
+    height: calc(100dvh - 48px);
+    margin: auto 0 0;
+    border-radius: 18px 18px 0 0;
+  }
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  p {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  .ul-search {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 0 16px 12px;
+    background: var(--oc-white);
+    .bi {
+      left: 30px;
+      top: 22px;
+    }
+  }
+  .ul-list {
+    margin: 0;
+    border-width: 1px 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .ul-link {
+    width: 100%;
+    border: 0;
+    background: none;
+    text-align: left;
+    &:hover:enabled,
+    &:focus-visible {
+      background: var(--oc-teal-0);
+    }
+  }
+  .contacts-other {
+    margin: 0;
+    padding: 20px 16px 28px;
+    p {
+      margin-bottom: 10px;
+    }
+  }
+}
+.contact-sheet-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 8px 6px 16px;
+  h2 {
+    margin: 0;
+    font-size: 18px;
+    outline: 0;
+  }
+}
+.contact-sheet-close {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--oc-gray-6);
+  font-size: 18px;
+}
+.contact-sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.contact-sheet-says {
+  padding-top: 30%;
+  color: var(--oc-gray-6);
 }

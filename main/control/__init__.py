@@ -2,6 +2,7 @@
 
 from .user import *
 from .google_contacts import *
+from .contact_pick import *
 
 from .admin import *
 from .letter import *

@@ -1,5 +1,6 @@
-// The search over a list of people (#ul-search): Admin > Members, and the Google
-// Contacts of an admin. Accents don't matter, and Greek letters find Latin ones.
+// The search over a list of people (#ul-search): Admin > Members, and Google Contacts,
+// on a page of their own or in the sheet of a form (site/contact-pick.ts). Accents don't
+// matter, and Greek letters find Latin ones.
 import {all} from '../common/dom';
 import {pageSignal} from '../common/page';
 
@@ -12,24 +13,31 @@ const plain = (text: string): string =>
 const latin = (text: string): string =>
   Array.from(text, (c) => LATIN[GREEK.indexOf(c)] ?? c).join('');
 
-export const initListSearch = (): void => {
-  const input = document.querySelector<HTMLInputElement>('#ul-search');
+/** Which of the rows have a word in them, as it is or in Latin letters. */
+export const finds = (search: string): ((typed: string) => boolean) => {
+  const text = plain(search);
+  return (typed) => {
+    const word = plain(typed);
+    return text.includes(word) || text.includes(latin(word));
+  };
+};
+
+export const initListSearch = (root: ParentNode = document): void => {
+  const input = root.querySelector<HTMLInputElement>('#ul-search');
   if (!input) return;
-  const rows = all('#ul-list .ul-row').map((row) => ({
+  const rows = all('#ul-list .ul-row', root).map((row) => ({
     row,
-    text: plain(row.dataset.search || ''),
+    has: finds(row.dataset.search || ''),
   }));
-  const groups = all('#ul-list .ul-group');
-  const none = document.getElementById('ul-none');
-  const total = document.getElementById('ul-total');
+  const groups = all('#ul-list .ul-group', root);
+  const none = root.querySelector<HTMLElement>('#ul-none');
+  const total = root.querySelector<HTMLElement>('#ul-total');
 
   const filter = (): void => {
-    const words = plain(input.value).split(/\s+/).filter(Boolean);
+    const words = input.value.split(/\s+/).filter(Boolean);
     let shown = 0;
-    for (const {row, text} of rows) {
-      row.hidden = !words.every(
-        (word) => text.includes(word) || text.includes(latin(word)),
-      );
+    for (const {row, has} of rows) {
+      row.hidden = !words.every(has);
       if (!row.hidden) shown += 1;
     }
     // A group heading hides when none of its members match.
@@ -50,6 +58,7 @@ export const initListSearch = (): void => {
   // Back in the box, what they type next takes the place of the last name.
   input.addEventListener('focus', () => input.select());
   if (input.value) filter();
+  if (root !== document) return;
 
   // "/" jumps to the search, like on GitHub.
   document.addEventListener(

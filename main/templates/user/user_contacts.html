@@ -4,10 +4,10 @@
 
 # macro row(contact, user_db, news)
   ## Of a member, only what is missing can come in.
-  # set can = news or not (user_db or to_db)
+  # set can = news or not user_db
   <li class="ul-row {{'is-inactive' if not can}}" data-search="{{contact.search}}{{' ' ~ user_db.nickname if user_db}}">
     <label class="ul-link">
-      <input type="{{'radio' if to_db else 'checkbox'}}" name="id" value="{{contact.id}}" data-name="{{contact.first_name}}"{{' data-member' if user_db or to_db}}{{' checked' if can and to_db and user_db}}{{' disabled' if not can}}>
+      <input type="checkbox" name="id" value="{{contact.id}}" data-name="{{contact.first_name}}"{{' data-member' if user_db}}{{' disabled' if not can}}>
       # if user_db
         <img class="ul-avatar" src="{{user_db.avatar_url_size(96)}}" alt="" loading="lazy">
       # elif contact.photo
@@ -18,7 +18,7 @@
       <span class="ul-text">
         <span class="ul-title">
           <b>{{contact.name}}</b>
-          # if user_db and not to_db
+          # if user_db
             <span class="ul-badge you">@{{user_db.username}}</span>
           # endif
         </span>
@@ -36,7 +36,7 @@
             <span><span class="bi bi-envelope" role="img" aria-label="Email"></span> {{news.email}}</span>
           # endif
           # if not news
-            <span>{{'Nothing missing' if user_db else 'Nothing that is missing' if to_db else 'Only the name'}}</span>
+            <span>{{'Nothing missing' if user_db else 'Only the name'}}</span>
           # endif
         </span>
       </span>
@@ -48,19 +48,13 @@
 # endmacro
 
 # block content
-  # set name = to_db.nickname or to_db.name if to_db
   <div class="page-header">
     <h1>
-      # if to_db
-        {{utils.back_link('Back to %s' % name, 'user_update', user_id=to_db.key.id())}}
-        Who is {{name}} in your contacts?
-      # else
-        {{utils.back_link('Back to the new member', 'user_update', view=here.view)}}
-        {{player_view.title if player_view else 'Members'}} from Google Contacts
-      # endif
+      {{utils.back_link('Back to the new member', 'user_update', view=here.view)}}
+      {{player_view.title if player_view else 'Members'}} from Google Contacts
     </h1>
     # if contacts
-      <p class="account-subtitle">{{'Only what is missing gets filled in.' if to_db else 'Whoever is a member already only gets what is missing.'}} Nothing they have changes.</p>
+      <p class="account-subtitle">Whoever is a member already only gets what is missing. Nothing they have changes.</p>
     # endif
     # if not here and (family_person() or {}).is_keeper
       <p class="account-subtitle"><a href="{{url_for('family_contacts')}}"><span class="bi bi-house-heart" aria-hidden="true"></span> Your family comes in from here</a>, and not as members.</p>
