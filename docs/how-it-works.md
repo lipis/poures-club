@@ -59,6 +59,13 @@ It's the classic Elo of chess with two rules of our own:
   players, any member who watched, and a tennis fan who saw it live. They add it
   whenever they like, and everybody sees it. Did a player forget? Their homepage
   says so for 3 days, and their phone once, the day after the match was logged.
+- **It has a press conference too.** The reporter of Poures TV asks each of the two
+  one question, by how it went for them, and one line answers it. Nobody has to and
+  nobody is reminded. Everybody reads it, and they can change it or take it back.
+- **The story of a match is the front page of our own newspaper:** a headline from how
+  it went, a little cheeky, the photos, the score and what the two told the press. What
+  there isn't leaves its room to the rest, so a match with nothing but its score fills
+  the page as well. The same picture is good for a story and for a post.
 
 Matches are the only truth. Change an old one and everything after it is
 worked out again. The rules on court are on the site, at `/rules/`.
@@ -98,8 +105,9 @@ every page, which has the score while they play, from `/tv/`, or with the QR cod
    one tap and it goes on. A match that everybody forgot ends by itself, three hours
    after the last tap.
 8. **The pictures.** Anybody can publish the match as it is at that moment, as a story or
-   a post, and afterwards the final score with who won in front. The link has a poster of
-   the two, and the score only once it is final.
+   a post, and afterwards the final score with who won in front, or its front page once
+   somebody adds a photo or talks to the press. The link has a poster of the two, and the
+   score only once it is final.
 
 ## Poures TV
 

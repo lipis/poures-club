@@ -36,9 +36,10 @@ few members, put them in Tennis and log some matches. Your data is in
     bin/             scripts you run by hand
 
 Every feature starts with a comment on top of its file that says how it works
-and why. Read that first: `rating.py`, `live_score.py`, `slams.py`, `slam_race.py`,
-`bets.py`, `slips.py`, `poker.py`, `poker_tour.py`, `clubs.py`, `invites.py`,
-`teams.py`, `push.py`, and `control/tv_spots.py` for the ads of Poures TV.
+and why. Read that first: `rating.py`, `live_score.py`, `match_story.py`, `press.py`,
+`slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `poker.py`, `poker_tour.py`,
+`clubs.py`, `invites.py`, `teams.py`, `push.py`, and `control/tv_spots.py` for the ads of
+Poures TV.
 
 ## The data model
 
@@ -111,6 +112,8 @@ anything that needs a manual step in the Google Cloud console.
   WhatsApp shows nothing.
 - **A chat keeps the first picture of a link that it gets.** So nothing goes on it that
   changes by the minute, such as a live score. That is for a story: `live_story.py`.
+- **A name goes into a headline as it is**, with no article and for whoever it is. A new
+  one is a line in `headlines.py`, with its translations like any other text.
 - **A page that covers the header**, as the slides of the tour do, includes
   `bit/tune_in_slot.html` itself: a live match shows on every page.
 - **Taps can arrive twice.** Every poker button carries `poker.mark()`, and one at the

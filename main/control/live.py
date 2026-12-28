@@ -39,8 +39,10 @@ import live_stage
 import live_store
 import live_story
 import match_cache
+import match_photos
 import model
 import og_live
+import press
 import slam_notify
 import slam_store
 import teams
@@ -939,7 +941,11 @@ def story_file(live_db):
 
 def story_of(live_db, now, viewers):
   """The addresses of the story picture, for its box (macro/story.html). They change with
-  whatever it shows."""
+  whatever it shows. Once the match is over and somebody added a photo or told the press
+  something, it is the one of its page, which has them on it."""
+  match_db = live_db.match_key.get() if live_db.status == 'over' and live_db.match_key else None
+  if match_db and (match_photos.of(match_db) or press.of(match_db)):
+    return importlib.import_module('control.match').story_of(match_db)
   version = '%s-%d' % (live_store.version(live_db, now), viewers)
   args = {'ref': live_db.ref, 'lang': i18n.get_lang(), 'v': version}
   return {

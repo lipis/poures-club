@@ -6,12 +6,21 @@ import re
 import zlib
 
 import auth
+import avatars
 import config
 import eggs
 import former
+import greek
+import headlines
 import i18n
+import live_score
+import live_store
 import match_cache
+import match_photos
+import match_story
 import model
+import og_image
+import press
 import util
 
 from main import app
@@ -65,8 +74,6 @@ def match_view(match_id):
   same_day_dbs.reverse()
   ndb.get_multi({k for m in same_day_dbs for k in (m.player1_key, m.player2_key) if k})
 
-  parts = story_parts(match_db, player1_db, player2_db, wins1, wins2, len(meetings))
-  version = story_version(parts, player1_db, player2_db)
   me_db = auth.current_user_db() if auth.is_logged_in() else None
   mine = me_db and me_db.key in (player1_db.key, player2_db.key)
   return flask.render_template(
@@ -98,96 +105,172 @@ def match_view(match_id):
     meetings=len(meetings),
     match_dbs=same_day_dbs,
     share_url=util.site_root() + flask.request.path,
-    story_url=story_url(match_db, version),
-    story_download=story_url(match_db, version, download=1),
-    story_file=story_file(player1_db, player2_db),
+    story=story_of(match_db),
   )
 
 
 ###############################################################################
 # The story picture
 ###############################################################################
-def story_parts(match_db, player1_db, player2_db, wins1, wins2, meetings):
-  """What the story picture of a match says, in the reader's language: all
-  that match_story.story() takes but the photos and the address. The winner
-  stands on the far side of the net."""
+PHOTOS = 3  # on it at most
+
+
+def issue_of(match_db):
+  """The newspaper has come out once for every match there was, this one included."""
+  order = match_cache.match_order(match_db)
+  return sum(match_cache.match_order(db) <= order for db in match_cache.matches())
+
+
+def sets_of(match_db):
+  """The games of each set, the winner's first, if somebody kept the score of it live."""
+  live_db = match_db.live_key.get() if match_db.live_key else None
+  if not live_db:
+    return []
+  score = live_store.score_of(live_db)
+  side = 0 if live_db.player1_key == match_db.player1_key else 1
+  if (score.sets_won[side], score.sets_won[1 - side]) != (
+    match_db.player1_sets,
+    match_db.player2_sets,
+  ):
+    return []  # it was put right by hand since
+  return [live_score.set_result(one, side) for one in score.sets]
+
+
+def headline_of(match_db, player_dbs, champion, sets):
+  """(what the newspaper writes over it, the name in it that gets the marker)."""
+  order = match_cache.match_order(match_db)
+  theirs = [
+    [db for db in match_cache.player_matches(key) if match_cache.match_order(db) < order]
+    for key in (match_db.player1_key, match_db.player2_key)
+  ]
+  names = [
+    None if isinstance(db, former.FormerMember) else headlines.short(drawable(db))
+    for db in player_dbs
+  ]
+  kinds = headlines.found(match_db, *theirs, champion, sets)
+  line, n = headlines.pick(match_db.key.id(), kinds, *names)
+  winner, loser = names
+  text = i18n.gettext(line, winner=winner, loser=loser, n=n)
+  return text, winner if '{winner}' in line else ''
+
+
+def drawable(player_db):
+  return og_image._plain(player_db.nickname) or '?'
+
+
+def story_parts(match_db, player_dbs):
+  """What the story picture of a match says, in the reader's language: all that
+  match_story.story() takes but the photos themselves and the address. The winner stands on
+  the far side of the net."""
+  _ = i18n.gettext
   sets1, sets2 = match_db.player1_sets, match_db.player2_sets
+  names = {db.key: drawable(db) for db in player_dbs}
 
   def player(player_db, diff, won):
     diff = int(round(diff))
     elo = 'Elo %s' % ('+%d' % diff if diff > 0 else '%d' % diff)
     line = '#%d · %s' % (player_db.place, elo) if player_db.place else elo
-    return dict(name=player_db.nickname, line=line, won=won)
+    return dict(name=names[player_db.key], line=line, won=won)
 
   slam = importlib.import_module('control.slam').slam_label(match_db)
-  winner_key = match_db.player1_key if sets1 > sets2 else match_db.player2_key
-  champion = bool(slam and slam['final'] and sets1 != sets2 and slam['champion_key'] == winner_key)
+  champion = bool(
+    slam and slam['final'] and sets1 != sets2 and slam['champion_key'] == match_db.player1_key
+  )
+  sets = sets_of(match_db)
+  headline, star = headline_of(match_db, player_dbs, champion, sets)
+  h2h_dbs, wins1, wins2 = importlib.import_module('control.h2h').h2h_record(*player_dbs)
+  score = _('Μεταξύ τους {a}–{b} σετ', a=wins1, b=wins2)
+
+  photo_dbs = match_photos.of(match_db)[:PHOTOS]
+  takers = [drawable(db) for db in former.members([db.user_key for db in photo_dbs])]
+  credit = _('Φωτογραφία: {names}') if len(photo_dbs) == 1 else _('Φωτογραφίες: {names}')
+  said = [(quote_db, og_image._plain(quote_db.answer)) for quote_db in press.of(match_db)]
   return dict(
-    far=player(player1_db, match_db.elo1_diff, sets1 > sets2),
-    near=player(player2_db, match_db.elo2_diff, sets2 > sets1),
+    far=player(player_dbs[0], match_db.elo1_diff, sets1 > sets2),
+    near=player(player_dbs[1], match_db.elo2_diff, sets2 > sets1),
     score=(sets1, sets2),
+    headline=headline,
+    star=star,
     surface=match_db.surface,
-    facts='%s · %s' % (i18n.surface_name(match_db.surface), i18n.format_date(match_db.date)),
-    rivalry=i18n.gettext('Μεταξύ τους {a}–{b} σετ', a=wins1, b=wins2)
-    if meetings > 1
-    else i18n.gettext('Ο πρώτος τους αγώνας'),
+    strip=[
+      _('Φύλλο {n}', n=issue_of(match_db)),
+      i18n.format_date(match_db.date),
+      i18n.surface_name(match_db.surface),
+      _('Τιμή: ένα μπαλάκι'),
+    ],
+    rivalry=score if len(h2h_dbs) > 1 else _('Ο πρώτος τους αγώνας'),
+    comment=og_image._plain(match_db.comments),
+    sets=sets,
+    photos=[(photo_db.key.id(), photo_db.version) for photo_db in photo_dbs],
+    credit=credit.format(names=', '.join(takers)) if photo_dbs else '',
+    quotes=[
+      dict(
+        user_id=quote_db.user_key.id(),
+        name=names[quote_db.user_key],
+        question=_(quote_db.question),
+        answer=_('«{line}»', line=line),
+      )
+      for quote_db, line in said
+      if line
+    ],
+    press=_('Συνέντευξη Τύπου'),
     slam=dict(name=slam['name'], round=slam['round']) if slam else None,
-    win=i18n.gettext('Πρωταθλητής') if champion else i18n.gettext('Νίκη'),
+    champion=_('Πρωταθλητής') if champion else '',
     brand=config.BRAND_NAME,
   )
 
 
-def story_version(parts, player1_db, player2_db):
-  """Changes whenever the story picture would look different: its words, or
-  a photo. For the address of the picture, so that a browser keeps its copy
-  until then."""
+def story_of(match_db):
+  """The addresses of the story picture, for its box (macro/story.html). They change
+  whenever it would look different: with its words, a photo or a face."""
+  player_dbs = former.members([match_db.player1_key, match_db.player2_key])
   seen = '%r|%s' % (
-    sorted(parts.items(), key=lambda item: item[0]),
-    importlib.import_module('control.player').share_version(player1_db, player2_db),
+    sorted(story_parts(match_db, player_dbs).items()),
+    importlib.import_module('control.player').share_version(*player_dbs),
   )
-  return '%08x' % (zlib.crc32(seen.encode('utf-8')) & 0xFFFFFFFF)
+  version = '%08x' % (zlib.crc32(seen.encode()) & 0xFFFFFFFF)
+  args = {'match_id': match_db.key.id(), 'lang': i18n.get_lang(), 'v': version}
+  return {
+    'url': flask.url_for('match_story_picture', **args),
+    'download': flask.url_for('match_story_picture', **args, download=1),
+    'file': story_file(player_dbs),
+  }
 
 
-def story_url(match_db, version, **kwargs):
-  return flask.url_for(
-    'match_story', match_id=match_db.key.id(), lang=i18n.get_lang(), v=version, **kwargs
-  )
+def story_file(player_dbs):
+  """The name that the picture is saved under."""
+  names = [util.slugify(greek.latin(player_db.nickname or '')) for player_db in player_dbs]
+  return '%s.jpg' % ('-'.join(name for name in names if name) or 'match')
 
 
-def story_file(player1_db, player2_db):
-  """The name the story picture is saved under."""
-  names = [util.slugify(player_db.nickname or '') for player_db in (player1_db, player2_db)]
-  return '%s.png' % ('-'.join(name for name in names if name) or 'match')
+def front_page(photos, **parts):
+  """match_story.story() with the photos of these: (id, version)."""
+  keys = [match_photos.image_keys(photo_id)[0] for photo_id, _version in photos]
+  images = [image_db.data for image_db in ndb.get_multi(keys) if image_db]
+  return match_story.story(photos=images, **parts)
 
 
-@app.route('/match/<int:match_id>/story.png')
-def match_story(match_id):
-  """The story picture of a match (match_story.py): tall, for an Instagram
-  story. lang: the language it is written in (else the reader's); download:
-  sent as a file to keep."""
-  import avatars
-  import match_story as story
-
+@app.route('/match/<int:match_id>/story.jpg')
+def match_story_picture(match_id):
+  """The story picture of a match (match_story.py): tall, for an Instagram story. lang: the
+  language it is written in (else the reader's); download: sent as a file to keep."""
+  og = importlib.import_module('control.og')
   match_db = model.Match.get_by_id(match_id)
   if not match_db:
     flask.abort(404)
   if flask.request.args.get('lang') in i18n.LANGUAGES:
     flask.g.lang = flask.request.args.get('lang')
-  player1_db, player2_db = former.members([match_db.player1_key, match_db.player2_key])
-  h2h_dbs, wins1, wins2 = importlib.import_module('control.h2h').h2h_record(player1_db, player2_db)
-  parts = story_parts(match_db, player1_db, player2_db, wins1, wins2, len(h2h_dbs))
-  photos = avatars.many([player1_db, player2_db])
-  for side, player_db in (('far', player1_db), ('near', player2_db)):
-    parts[side]['photo'] = photos.get(player_db.key.id()) if player_db.key else None
-  data = story.story(link=re.sub(r'^www\.', '', flask.request.host), **parts)
-  response = flask.make_response(data)
-  response.headers['Content-Type'] = 'image/png'
-  # The address changes with the picture (v), so a copy can be kept long.
-  response.headers['Cache-Control'] = 'public, max-age=%d' % (
-    86400 if flask.request.args.get('v') else 300
-  )
+  player_dbs = former.members([match_db.player1_key, match_db.player2_key])
+  parts = story_parts(match_db, player_dbs)
+  faces = avatars.many(player_dbs)
+  for side, player_db in zip((parts['far'], parts['near']), player_dbs):
+    side['photo'] = faces.get(player_db.key.id())
+  for quote in parts['quotes']:
+    quote['photo'] = faces.get(quote.pop('user_id'))
+  data = og.drawn(front_page, link=re.sub(r'^www\.', '', flask.request.host), **parts)
+  # The address changes with the picture (v), so a copy can be kept long. With their photos
+  # on it only the browser may, as with the photos themselves.
+  response = og.jpg(data, 86400 if flask.request.args.get('v') else 300, bool(parts['photos']))
   if flask.request.args.get('download'):
-    response.headers['Content-Disposition'] = 'attachment; filename="%s"' % story_file(
-      player1_db, player2_db
-    )
+    response.headers['Content-Disposition'] = 'attachment; filename="%s"' % story_file(player_dbs)
   return response

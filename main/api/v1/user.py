@@ -12,6 +12,7 @@ import invites
 import match_photos
 import model
 import poker_house
+import press
 import teams
 import util
 
@@ -79,6 +80,7 @@ def delete_user_dbs(user_db_keys):
   usernames = {user_db.username for user_db in ndb.get_multi(user_db_keys) if user_db}
   delete_users(user_db_keys)
   match_photos.forget(user_db_keys)  # the matches stay, without their faces
+  press.forget(user_db_keys)  # and without their words
   leftover_keys = []
   if usernames & {side.username for side in bet.SIDES}:
     leftover_keys += bets.dinner_keys(bets.FIRST)

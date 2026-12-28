@@ -12,6 +12,7 @@ import io
 import math
 import os
 import random
+import re
 import unicodedata
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
@@ -32,11 +33,12 @@ LINE = (255, 255, 255, 34)
 PAD = 80
 
 
-# hand: for what is written by hand.
+# hand: for what is written by hand. news: for a headline, in capitals.
 FONTS = {
   'bold': 'Inter-ExtraBold.ttf',
   'medium': 'Inter-Medium.ttf',
   'hand': 'Mansalva-Regular.ttf',
+  'news': 'SofiaSansExtraCondensed-Black.ttf',
 }
 
 
@@ -74,11 +76,24 @@ def _background(width=WIDTH, height=HEIGHT, court=True):
   return img
 
 
+# A Greek letter with what is over it, taken apart.
+GREEK_ACCENTS = re.compile('([\u0370-\u03ff])[\u0300-\u036f]+')
+
+
 def _caps(text):
-  # Greek capitals drop the accents (Παίκτης -> ΠΑΙΚΤΗΣ).
-  text = unicodedata.normalize('NFD', text)
-  text = ''.join(c for c in text if unicodedata.category(c) != 'Mn')
-  return text.upper()
+  # Greek capitals drop the accents (Παίκτης -> ΠΑΙΚΤΗΣ), the others keep theirs (año -> AÑO).
+  text = GREEK_ACCENTS.sub(r'\1', unicodedata.normalize('NFD', text))
+  return unicodedata.normalize('NFC', text).upper()
+
+
+# What the fonts have no letters for: emojis, above all.
+STRANGE = re.compile('[^ -~\u00a0-\u024f\u0370-\u03ff\u2010-\u2027\u20ac]+')
+
+
+def _plain(text):
+  """Somebody's own words with only what can be drawn, on one line."""
+  text = unicodedata.normalize('NFC', re.sub(r'\s+', ' ', text or ''))
+  return re.sub(' +', ' ', STRANGE.sub(' ', text)).strip()
 
 
 def _fit(draw, text, weight, size, max_width, min_size=36):
@@ -385,9 +400,8 @@ def avatar(size, photo=None, name='', radius=None):
       fill=WHITE,
       anchor='mm',
     )
-  out = Image.new('RGBA', (size, size), (0, 0, 0, 0))
-  out.paste(tile, (0, 0), _rounded_mask(size, radius))
-  return out
+  tile.putalpha(_rounded_mask(size, radius))
+  return tile
 
 
 def _framed(img, picture, x, y, border=8):

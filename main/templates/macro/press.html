@@ -1,0 +1,52 @@
+## The press conference after a match (press.py), on its page.
+
+## The reporter of Poures TV asks, and one line answers. mine: what they have said already.
+# macro question(match_db, asked, mine)
+  <form class="press-form" method="POST" action="{{url_for('match_press', match_id=match_db.key.id())}}" hx-swap="innerHTML show:none">
+    {{google_photos_form().csrf_token}}
+    <label class="press-asks" for="press-answer">
+      <img src="/p/img/tv/reporter.svg" alt="" width="84" height="84">
+      <span>{{_(asked)}}</span>
+    </label>
+    <div class="press-line">
+      <input class="form-control" id="press-answer" name="answer" value="{{mine.answer if mine}}" maxlength="{{press.MOST}}" placeholder="{{_('Μία γραμμή φτάνει')}}" autocomplete="off" enterkeyhint="send"{{'' if mine else ' required'}}>
+      <button type="submit" class="btn btn-primary">{{_('Στείλε')}}</button>
+    </div>
+    <p>{{_('Άσ’ το κενό για να το πάρεις πίσω.') if mine else _('Το διαβάζουν όλοι, εδώ και στο story.')}}</p>
+  </form>
+# endmacro
+
+# macro on_page(match_db)
+  # set quotes = press.of(match_db)
+  # set me_db = current_user.user_db
+  # set plays = me_db and match_photos.played(match_db, me_db.key)
+  # if quotes or plays
+    <section class="mp-card press" id="press">
+      <h2 class="mp-label"><span class="bi bi-mic-fill" aria-hidden="true"></span> {{_('Συνέντευξη Τύπου')}}</h2>
+      # for quote in quotes
+        # set player_db = member(quote.user_key)
+        # set is_mine = me_db and quote.user_key == me_db.key
+        <figure class="press-quote">
+          <img src="{{player_db.avatar_url_size(88)}}" alt="" width="44" height="44">
+          <figcaption><b>{{player_db.nickname}}</b> <span>{{_(quote.question)}}</span></figcaption>
+          # if me_db and me_db.admin and not is_mine
+            <form method="POST" action="{{url_for('match_press_delete', match_id=match_db.key.id(), user_id=quote.user_key.id())}}" hx-swap="innerHTML show:none">
+              {{google_photos_form().csrf_token}}
+              <button type="submit" class="btn btn-link btn-sm btn-confirm" title="{{_('Διαγραφή')}}" data-message="{{_('Να διαγραφεί η δήλωση;')}}" data-yes="{{_('Διαγραφή')}}"><span class="bi bi-trash3"></span></button>
+            </form>
+          # endif
+          <blockquote>{{_('«{line}»', line=quote.answer)}}</blockquote>
+        </figure>
+        # if is_mine
+          <details class="press-again">
+            <summary><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Αλλαγή')}}</summary>
+            {{question(match_db, quote.question, quote)}}
+          </details>
+        # endif
+      # endfor
+      # if plays and me_db.key not in quotes|map(attribute='user_key')|list
+        {{question(match_db, press.question(match_db, me_db.key, slam_label(match_db)), none)}}
+      # endif
+    </section>
+  # endif
+# endmacro

@@ -1,6 +1,8 @@
 # extends 'base.html'
 # import 'macro/match_photo.html' as match_photo with context
+# import 'macro/press.html' as press_card with context
 # import 'macro/slam.html' as sl with context
+# import 'macro/story.html' as stories with context
 # from 'macro/rally.html' import rally_mark with context
 
 # macro board_row(player_db, sets, result, elo, diff)
@@ -73,6 +75,8 @@
     </a>
     # endif
 
+    {{press_card.on_page(match_db)}}
+
     <div class="mp-actions">
       # if match_db.live_key
         <a class="btn btn-default mp-live" href="{{url_for('live_watch', ref=match_db.live_key.id())}}"><span class="bi bi-broadcast"></span> {{_('Όλος ο αγώνας')}}</a>
@@ -93,24 +97,10 @@
       # endif
     </div>
 
-    ## The story picture (control/match.py match_story): tall, for an Instagram
-    ## story. Share hands the picture to the phone's share menu and copies the
-    ## match's link at the same tap (common/share.ts): Instagram takes a
-    ## story's link only by its own Link sticker, so it is ready to paste there.
-    <dialog class="ask picture-box story-box" id="match-story" aria-labelledby="match-story-title">
-      <p id="match-story-title">{{_('Story για το Instagram')}}</p>
-      <a class="picture-view" href="{{story_url}}" target="_blank" rel="noopener" hx-boost="false" title="{{_('Άνοιγμα σε πλήρες μέγεθος')}}">
-        <img src="{{story_url}}" alt="{{title}}" width="1080" height="1920" loading="lazy">
-      </a>
-      <div class="ask-note">{{_('Η Κοινοποίηση αντιγράφει και τον σύνδεσμο του αγώνα. Στο Instagram βάλε το αυτοκόλλητο Link και κάνε επικόλληση.')}}</div>
-      <div class="ask-actions">
-        <button type="button" class="btn btn-primary" autofocus data-picture-share data-copy data-url="{{story_url}}" data-file="{{story_file}}" data-title="{{title}}" data-page="{{share_url}}" data-copied="{{_('Ο σύνδεσμος αντιγράφηκε')}}">
-          <span class="bi bi-share"></span> <span data-picture-share-label>{{_('Κοινοποίηση')}}</span>
-        </button>
-        <a class="btn btn-default" href="{{story_download}}" download="{{story_file}}" hx-boost="false"><span class="bi bi-download"></span> {{_('Λήψη')}}</a>
-      </div>
-      <button type="button" class="btn btn-link picture-close" data-ask-close>{{_('Κλείσιμο')}}</button>
-    </dialog>
+    ## The story picture (control/match.py): Share hands it to the phone's share menu and
+    ## copies the match's link at the same tap (common/share.ts). Instagram takes a story's
+    ## link only by its own Link sticker, so it is ready to paste there.
+    {{stories.story_box('match-story', story, title, share_url, _('Για story και για post'), _('Η Κοινοποίηση αντιγράφει και τον σύνδεσμο του αγώνα. Στο Instagram βάλε το αυτοκόλλητο Link και κάνε επικόλληση.'))}}
 
     # if match_dbs
       <section class="mp-day">
