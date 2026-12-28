@@ -492,7 +492,7 @@ def waits():
     asked = [db for db in model.Contract.query() if not db.gone and state(db) == ASKED]
     for contract_db in sorted(asked, key=lambda db: db.changed):
       worker_db = wanted_db(contract_db)
-      if worker_db and can_sign(worker_db, contract_db):
+      if worker_db:
         found[worker_db.key.id()] = contract_db.key.id(), contract_db.changed
     memcache.set(WAITS, found, time=3600)
   return found
@@ -563,11 +563,11 @@ def with_email(email):
 
 
 def wanted_db(contract_db):
-  """Whoever it waits for, when they have an account that could hear of it."""
-  if not contract_db.worker_key:
-    return with_email(contract_db.email)
-  worker_db = contract_db.worker_key.get()
-  return worker_db if worker_db and worker_db.active else None
+  """Whoever it waits for, when they are here already and can sign it."""
+  key = contract_db.worker_key
+  worker_db = key.get() if key else with_email(contract_db.email)
+  is_here = bool(worker_db) and worker_db.active
+  return worker_db if is_here and can_sign(worker_db, contract_db) else None
 
 
 @ndb.transactional(xg=True)

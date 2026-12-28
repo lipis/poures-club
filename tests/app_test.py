@@ -26884,6 +26884,29 @@ class AppTest(unittest.TestCase):
     self.assertEqual((contract_db.name, contract_db.email), ('', ''))
     self.assertEqual(contract_db.worker_key, self.alice.key)
 
+  def test_an_admin_signs_what_is_for_them(self):
+    """They decide about every contract, and one that is for them asks them like anybody."""
+    yes = 'action="%syes/"'
+    for_admin = self.hire(self.bob, 'cycling', 'mechanic', email=self.admin.email)
+    for_nobody = self.hire(self.bob, 'cycling', 'agent', email='nobody@example.com')
+    self.login(self.admin)
+    page = self.page(for_nobody)
+    self.assertIn('Kenji Drop', page)
+    self.assertNotIn(yes % for_nobody, page)
+    page = self.page(for_admin)
+    self.assertIn('Bob σε θέλει στην ομάδα', page)
+    self.assertIn(yes % for_admin, page)
+    self.client.post(for_admin + 'yes/')
+    self.assertEqual(self.contract_at(for_admin).worker_key, self.admin.key)
+    # Their own is for somebody else, whatever email it has by now.
+    mine = self.hire(self.admin, email='nobody@example.com')
+    contract_db = self.contract_at(mine)
+    contract_db.email = self.admin.email
+    contract_db.put()
+    page = self.page(mine)
+    self.assertNotIn(yes % mine, page)
+    self.assertNotIn('/p/img/contract.svg', page)
+
   def test_nobody_types_a_role(self):
     """There are six in a sport to tap. Those that somebody has from when there were more
     keep their name, and a seat."""

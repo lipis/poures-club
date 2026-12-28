@@ -671,7 +671,8 @@ def scene_of(contract_db, now):
   """What the contract is to whoever opens it. That it is for them comes first, as an admin
   decides about all of them."""
   me, account_db = auth.current_user_db(), auth.account_db()
-  is_theirs = bool(account_db) and account_db.key == contract_db.worker_key
+  wanted_db = teams.wanted_db(contract_db) if account_db else None
+  is_theirs = bool(wanted_db) and wanted_db.key == account_db.key
   real = teams.state(contract_db)
   if real == teams.ON:
     if is_theirs:
