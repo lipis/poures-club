@@ -560,6 +560,9 @@
     align-items: center;
     gap: 10px;
   }
+  .house-supplies {
+    margin-top: 16px;
+  }
 }
 
 /* A no: there is nothing on the table any more. */

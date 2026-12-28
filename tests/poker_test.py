@@ -293,6 +293,23 @@ class ForgottenTest(unittest.TestCase):
     self.assertEqual([a['cents'] for a in actions if a.get('auto')], [1500, 1500])
 
 
+class BringTest(unittest.TestCase):
+  def test_the_first_to_say_so_brings_it(self):
+    brings = poker.bring(None, 'mat', 'u1', True)
+    self.assertEqual(brings, {'mat': 'u1'})
+    # The same tap again, somebody who was late, and them taking it back.
+    for player_id, yes in (('u1', True), ('u2', True), ('u2', False)):
+      self.assertEqual(poker.bring(brings, 'mat', player_id, yes), brings)
+    self.assertEqual(poker.bring(brings, 'mat', 'u1', False), {})
+    self.assertEqual(poker.bring({}, 'mat', 'u1', False), {})
+
+  def test_whoever_leaves_the_table_brings_nothing(self):
+    players = table('Alice', 'nikos')
+    brings = {'deck': 'u1', 'chips': 'g1', 'mat': 'u9'}
+    self.assertEqual(poker.still_brought(brings, players), {'deck': 'u1', 'chips': 'g1'})
+    self.assertEqual(poker.still_brought(None, players), {})
+
+
 class LinkTest(unittest.TestCase):
   def test_link_guest(self):
     players = table('Alice')
@@ -301,13 +318,14 @@ class LinkTest(unittest.TestCase):
     poker.add_money(players, actions, guest['id'], 2000, 50, guest['id'], NOW)
     poker.add_money(players, actions, 'u1', 2000, 50, 'u1', NOW)
     guest_id = guest['id']
-    deal = {guest_id: 1000}
-    self.assertEqual(poker.link_guest(players, actions, deal, guest_id, 7), 'u7')
+    deal, brings = {guest_id: 1000}, {'mat': guest_id, 'deck': 'u1'}
+    self.assertEqual(poker.link_guest(players, actions, deal, guest_id, 7, brings), 'u7')
     self.assertEqual(poker.find(players, 'u7')['user'], 7)
     self.assertIsNone(poker.find(players, guest_id))
     self.assertEqual([a['player'] for a in actions], ['u7', 'u1'])
     self.assertEqual(actions[0]['by'], 'u7')
     self.assertEqual(deal, {'u7': 1000})
+    self.assertEqual(brings, {'mat': 'u7', 'deck': 'u1'})
     # Not a guest, or the member is already there: nothing moves.
     self.assertIsNone(poker.link_guest(players, actions, None, 'u1', 9))
     other = poker.add_guest(players, 'Petros', NOW)

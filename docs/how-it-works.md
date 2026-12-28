@@ -255,7 +255,10 @@ member can host.
   vote on it.
 - Every member's own place has rules too: smoking, shoes, pets and so on, five
   at most, because it's poker. Whoever lives there taps them in once and they
-  show on every night there, with whether to bring chips and a deck.
+  show on every night there.
+- Next to them is what the house covers: **a proper deck, chips and a poker mat**. If
+  something is missing, whoever is coming can tap that they bring it, on the page of the
+  night. From then on everybody sees that it's covered, and nobody is asked any more.
 - The five rules sit on five cards. All the places share one deck, so no two
   have the same card, and a table ranks them by their hand. The first hand is a
   poor one and nobody picks it: a card changes only when they beat Gus Hansen.
