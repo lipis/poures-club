@@ -1,6 +1,7 @@
-"""People out of an admin's own Google Contacts (Lipis, 2026-12-27): what Google knows
-about them, who of them is a member already, and what that member is missing. The
-pages are in control/google_contacts.py.
+"""People out of somebody's own Google Contacts (Lipis, 2026-12-27): what Google knows
+about them, who of them is a member already, and what that member is missing. One goes
+in a form with control/contact_pick.py, and an admin brings in many at once with
+control/google_contacts.py.
 
 https://developers.google.com/people/api/rest/v1/people.connections/list
 
@@ -124,7 +125,9 @@ class Contact:
     self.emails = _emails(person)
     self.phones, self.phone = _phones(person)
     self.birthday, self.day = _birthday(person)
-    self.country = _country(person, self.phone)
+    self.countries = _countries(person, self.phone)
+    known = (code for code in self.countries if code in countries.COUNTRIES)
+    self.country = next(known, countries.DEFAULT)
     photos = (row for row in _rows(person, 'photos') if not row.get('default'))
     photo = next(photos, {}).get('url') or ''
     self.photo = photo if photo.startswith('https://') else ''
@@ -185,13 +188,12 @@ def _birthday(person):
   return None, day
 
 
-def _country(person, phone):
-  """Where they live, by their address or else by their number."""
+def _countries(person, phone):
+  """Where they live, by their addresses and then by their number: ['gr']."""
   codes = [row.get('countryCode') for row in _rows(person, 'addresses')]
   if phone:
     codes.append(phonenumbers.region_code_for_number(phonenumbers.parse(phone)))
-  known = (code.lower() for code in codes if code and code.lower() in countries.COUNTRIES)
-  return next(known, countries.DEFAULT)
+  return [code.lower() for code in codes if code]
 
 
 class Members:
@@ -201,10 +203,12 @@ class Members:
     self._by_key = {}  # a Google account, an email or a phone: whose it is
     self._by_name = {}  # the words of a full name: who has it
     self._called = set()  # the words of what each one is called
+    self.usernames = set()
     for user_db in sorted(user_dbs, key=lambda user_db: not user_db.active):
       self.add(user_db)
 
   def add(self, user_db):
+    self.usernames.add(user_db.username)
     if not user_db.active and user_db.username.startswith('_'):
       return  # merged into another member
     for key in [*user_db.auth_ids, user_db.email, user_db.phone]:
@@ -222,6 +226,11 @@ class Members:
     for key in [*accounts, *contact.emails, *contact.phones]:
       if key in self._by_key:
         return self._by_key[key]
+    return self.called(contact)
+
+  def called(self, contact):
+    """The same, only by the name: for whoever doesn't see the emails and the phones of
+    the members."""
     found = self._by_name.get(greek.sounds(contact.name)) or []
     return found[0] if len(found) == 1 else None
 

@@ -24,6 +24,7 @@ import wtforms
 
 import auth
 import club_notify
+import google_contacts
 import i18n
 from i18n import gettext as _
 import model
@@ -44,6 +45,8 @@ import util
 
 from main import app
 from . import gus_hand
+from .contact_pick import Picker
+from .contact_pick import Row
 from .og import drawn
 from .og import jpg
 from .og import og_page_url
@@ -113,6 +116,20 @@ def get_night(ref):
 
 def night_url(night_db, **kwargs):
   return flask.url_for('poker_night', ref=night_db.ref, **kwargs)
+
+
+class GuestPicker(Picker, name='poker'):
+  """A guest is only a name, for one night. A member is written as the club calls them,
+  so that the box finds them (site/poker.ts) and they don't sit down as a guest."""
+
+  def __init__(self):
+    self.members = google_contacts.Members(model.User.members())
+
+  def row(self, contact):
+    user_db = self.members.called(contact)
+    if user_db:
+      return Row({'name': user_db.nickname}, '@' + user_db.username)
+    return Row({'name': poker.guest_name(contact.nickname or contact.first_name)})
 
 
 def night_picture(night_db):

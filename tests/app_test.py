@@ -11538,21 +11538,157 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.model.User.query().count(), 4)
     self.assertIn('Alice (phone, birthday)', self.client.get('/admin/user/').text)
 
-    # For one member: whoever the admin says, but not another member.
-    url = '/admin/user/%d/update/' % self.bob.key.id()
-    self.assertIn('Fill in from Google Contacts', self.client.get(url).text)
-    page = google.page(to=self.bob.key.id())
-    self.assertIn('people/c4', page)
-    self.assertNotIn('people/c3', page)
-    self.assertEqual(google.add('c4', to=self.bob.key.id()).location, url)
-    bob = fresh(self.bob)
-    self.assertEqual((bob.phone, bob.email, bob.birthday), ('+306940000004', 'b@example.com', None))
-    self.assertEqual(google.ask(to=999999).status_code, 404)
-    # With nothing missing there is no button and no page.
-    url = '/admin/user/%d/update/' % self.carol.key.id()
-    self.assertNotIn('Google Contacts', self.client.get(url).text)
-    answer = self.client.get('/admin/user/contacts/?to=%d' % self.carol.key.id())
-    self.assertEqual(answer.location, url)
+    # On the page of each: the button, as long as something is missing.
+    button = 'data-contacts="/contacts/member/"'
+    page = self.client.get('/admin/user/%d/update/' % self.bob.key.id()).text
+    self.assertIn(button, page)
+    self.assertIn('data-who="%d"' % self.bob.key.id(), page)
+    page = self.client.get('/admin/user/%d/update/' % self.carol.key.id()).text
+    self.assertNotIn(button, page)
+
+  def sheet(self, *people, name='member', path='/admin/user/create/'):
+    """The Google Contacts of whoever is signed in, open over the form of a page. What
+    it gives back reads them again: {id: (its fields, who they are here, where to)}."""
+    from html import unescape
+
+    at = '/contacts/%s/' % name
+    google = GoogleContacts(self, *people, at=at, back='/contacts/back/')
+    self.assertIn('data-contacts="%s"' % at, self.client.get(path).text)
+    # No permission yet: only the way to Google, and back to the same page.
+    self.assertIn('data-go', google.page())
+    back = google.allow(google.ask(next=path))
+    # The sheet opens by itself then.
+    self.assertEqual(urlsplit(back.location)[2:], (path, '', 'from-contacts'))
+
+    def rows():
+      page = google.page()
+      self.assertNotIn('data-go', page)
+      return {
+        id: (json.loads(unescape(fields)), who, url)
+        for id, fields, who, url in re.findall(
+          r'data-pick="people/(\w+)" data-fields="(.*?)" data-who="(\d*)" data-url="(.*?)"', page
+        )
+      }
+
+    return google, rows
+
+  def test_a_new_member_from_the_contacts(self):
+    self.bob.birthday = None
+    self.bob.put()
+    self.login(self.admin)
+    count = self.model.User.query().count()
+    google, rows = self.sheet(
+      person(
+        'c1',
+        'Γιώργος Πλάτανος',
+        emails=['platanos@example.com'],
+        phones=['694 000 0001'],
+        birthday=(1983, 3, 14),
+        country='DK',
+      ),
+      person('c2', 'Bob Other', birthday=(0, 2, 29)),
+      person('c3', 'Bob B', emails=['bob@example.com'], birthday=(1980, 1, 2)),
+      person('c4', phones=['6940000009']),
+    )
+    found = rows()
+    self.assertEqual(set(found), {'c1', 'c2', 'c3'})  # the last has no name
+    fields = {
+      'nickname': 'Γιώργος',
+      'name': 'Γιώργος Πλάτανος',
+      'username': 'giorgos',
+      'country': 'dk',
+      'email': 'platanos@example.com',
+      'phone': '+306940000001',
+      'birthday': '1983-03-14',
+    }
+    self.assertEqual(found['c1'], (fields, '', ''))
+    # The page asks for the year.
+    self.assertEqual(found['c2'][0]['birthday'], '--02-29')
+    self.assertNotEqual(found['c2'][0]['username'], 'bob')
+    # A member already: what is missing, on their own page.
+    news, who, url = found['c3']
+    self.assertEqual(news['birthday'], '1980-01-02')
+    self.assertNotIn('email', news)
+    self.assertEqual(who, str(self.bob.key.id()))
+    self.assertEqual(url, '/admin/user/%s/update/' % who)
+    self.assertEqual(self.model.User.query().count(), count)  # looking adds nobody
+    # Sent as it is, it is a member.
+    self.client.post('/admin/user/create/', data={**fields, 'active': 'y'})
+    user_db = self.model.User.get_by('username', 'giorgos')
+    self.assertEqual((user_db.phone, user_db.birthday), ('+306940000001', date(1983, 3, 14)))
+    # And isn't there to be added again.
+    self.assertEqual(rows()['c1'], ({}, str(user_db.key.id()), ''))
+
+  def test_who_picks_from_their_contacts(self):
+    google = GoogleContacts(
+      self, person('c1', 'Nikos Potamos'), at='/contacts/member/', back='/contacts/back/'
+    )
+    for name in 'member', 'poker', 'team':
+      self.sign_out()
+      answer = self.client.get('/contacts/%s/' % name)
+      self.assertIn('/signin/', answer.location)
+      self.login(self.alice)
+      expected = 404 if name == 'member' else 200
+      self.assertEqual(self.client.get('/contacts/%s/' % name).status_code, expected, name)
+      self.assertEqual(
+        self.client.post('/contacts/%s/ask/' % name).status_code, 404 if name == 'member' else 302
+      )
+    self.assertEqual(self.client.get('/contacts/nobody/').status_code, 404)
+    self.assertEqual(self.client.get('/contacts/back/?state=x').status_code, 404)
+    # Whoever waits in the lobby adds nobody.
+    dan = self.member_of('dan')
+    self.login(dan)
+    self.assertTrue(dan.in_lobby)
+    for name in 'poker', 'team':
+      self.assertEqual(self.client.get('/contacts/%s/' % name).status_code, 404, name)
+
+    self.login(self.admin)
+    # Never to another site.
+    back = google.allow(google.ask(next='https://example.com/'), error='access_denied')
+    self.assertNotIn('example.com', back.location)
+    self.assertNotIn('#', back.location)
+    self.assertIn('Your contacts didn’t open.', self.client.get('/').text)
+    self.assertIn('data-go', google.page())
+    google.refuses = 403, 'SERVICE_DISABLED'
+    google.allow(google.ask(next='/teams/'))
+    self.assertIn('People API', google.page())
+    # Without the keys of Google there is no button.
+    self.config.CONFIG_DB.google_client_id = ''
+    self.assertEqual(self.client.get('/contacts/member/').status_code, 404)
+    self.assertNotIn('data-contacts', self.client.get('/admin/user/create/').text)
+
+  def test_a_guest_and_a_coach_from_the_contacts(self):
+    self.poker_players()
+    night_db = self.new_night()
+    people = (
+      person('c1', 'Σταύρος Αστεριάδης', nickname='Stav', phones=['6940000001'], country='PT'),
+      person('c2', 'Nikos Potamos', emails=['nikos@example.com']),
+      person('c3', 'Μπομπ Κερασιάς'),
+      # Only an admin hears whose email it is.
+      person('c4', 'Somebody Else', emails=['bob@example.com']),
+    )
+    self.bob.name = 'Bob Kerasias'
+    self.bob.put()
+    google, rows = self.sheet(*people, name='poker', path='/poker/%s/' % night_db.ref)
+    # A guest is only a name, and a member the one that the box finds.
+    names = {id: row[0] for id, row in rows().items()}
+    self.assertEqual(
+      names,
+      {
+        'c1': {'name': 'Stav'},
+        'c2': {'name': 'Nikos'},
+        'c3': {'name': 'Bob'},
+        'c4': {'name': 'Somebody'},
+      },
+    )
+    self.assertEqual(google.page().count('>@bob<'), 1)
+    self.client.get('/signout/')
+    self.login(self.alice)
+    _, rows = self.sheet(*people, name='team', path='/teams/')
+    found = rows()
+    self.assertEqual(found['c1'][0], {'name': 'Σταύρος Αστεριάδης', 'country': 'pt'})
+    self.assertEqual(found['c2'][0], {'name': 'Nikos Potamos', 'email': 'nikos@example.com'})
+    self.assertEqual(found['c3'][0], {})  # the teams come from outside
 
   def test_google_contacts_when_google_says_no(self):
     google = GoogleContacts(self, person('c1', 'Nikos Potamos'))
@@ -27123,6 +27259,28 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get('/family/').status_code, 200)
     self.login(keeper)
 
+  def test_one_from_the_contacts_in_the_form_of_the_family(self):
+    self.start_family()
+    _, rows = self.sheet(
+      person('c1', 'Μαμά', phones=['6940000001'], birthday=(0, 1, 8)),
+      person('c2', 'Ρένα Κ', emails=['rena@example.com'], birthday=(1950, 3, 4)),
+      name='family',
+      path='/family/',
+    )
+    found = rows()
+    fields = found['c1'][0]
+    self.assertEqual((fields['phone'], fields['birthday']), ('+306940000001', '--01-08'))
+    self.assertTrue(fields['nickname'] and fields['relation'])
+    address = '/family/%d/' % self.rena().key.id()
+    news, who, url = found['c2']
+    self.assertEqual((news, url), ({'birthday': '1950-03-04'}, address))
+    self.assertIn('data-who="%s"' % who, self.client.get(address).text)
+    # The number stays with them.
+    self.client.post('/family/', data={**fields, 'birthday': '1955-01-08'})
+    self.assertEqual(
+      [db.phone for db in self.model.FamilyPerson.query() if db.phone], ['+306940000001']
+    )
+
   def test_the_contacts_of_the_family_when_google_says_no(self):
     from unittest import mock
 
@@ -27406,7 +27564,9 @@ class AppTest(unittest.TestCase):
     self.assertEqual(set(calls(page())), both)
     self.assertNotIn('is-missing', page())
     # Nobody has a button for the rest, so nobody asks for their number.
-    self.assertNotIn('id="phone"', page('/family/%d/' % person('sis').key.id()))
+    # It is there for a number out of the contacts, but nobody is asked.
+    asks = page('/family/%d/' % person('sis').key.id())
+    self.assertRegex(asks, re.compile(r'<div hidden>(?:(?!</div>).)*id="phone"', re.DOTALL))
     self.assertNotIn('family-uncles', page('/family/@sis/'))
 
     # The kid has them on top of the page, and the aunt has no number to see.

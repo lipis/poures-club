@@ -88,10 +88,11 @@ Everything is under **Admin** in the account menu.
   somebody is at a door already, Admin says so, and either of you can answer.
 - **Someone will never find the sign-up.** Add them with their Google email. Their
   first sign-in finds the account.
-- **They are in your phone already.** New member > **From Google Contacts** brings
-  them in with their phone, birthday and email. A member with something missing has
-  the button on their page too: it never changes what is there. Google asks you
-  first, and nothing else from your contacts is kept.
+- **They are in your phone already.** New member > **Contacts**, next to the nickname,
+  fills in the form from your Google Contacts: name, phone, birthday and email. For more
+  than one at once there is **Many from Google Contacts**. A member with something
+  missing has a button on their page too, and it never changes what is there. Google asks
+  you first, and nothing else from your contacts is kept.
 - **A club needs a captain.** Tick **Owner** next to the club on the member's
   page. Captains can hand over to somebody else themselves.
 - **Two players agreed on a bet.** It waits on your homepage until you or the Tennis
