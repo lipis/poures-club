@@ -52,9 +52,9 @@
   # endif
 # endmacro
 
-# macro board(show, call='')
+# macro board(show, viewers=none)
   ## --letters: the longer name, so that both get smaller together and none is cut.
-  ## call: what the umpire says now, on their own screen.
+  ## viewers: on the page of the chair, which has a line of its own for what goes on now.
   <div class="lb {{'has-three' if show.columns|length > 2}}" style="--letters: {{show.names|map('length')|max}}">
     <div class="lb-top">
       <span class="lb-event">
@@ -64,6 +64,9 @@
           {{config.BRAND_NAME}}
         # endif
       </span>
+      # if viewers is not none
+        <span class="lb-eyes" title="{{_('Βλέπουν τώρα')}}"><span class="bi bi-eye-fill" aria-hidden="true"></span> <span data-viewers>{{viewers}}</span></span>
+      # endif
       # if show.started
         {{clock(show)}}
       # endif
@@ -71,7 +74,9 @@
     # for side in show.sides
       {{row(side, show)}}
     # endfor
-    <div class="lb-strip">{{strip(show)}}{% if call %}<q class="lb-call">{{call}}</q>{% endif %}</div>
+    # if viewers is none
+      <div class="lb-strip">{{strip(show)}}</div>
+    # endif
   </div>
 # endmacro
 

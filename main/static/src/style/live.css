@@ -38,6 +38,7 @@
   top: 14px;
   right: 14px;
   display: flex;
+  align-items: center;
   gap: 8px;
   font-size: clamp(12px, 1.25cqw, 20px);
   font-weight: 800;
@@ -332,8 +333,7 @@
 /* On the whole screen it is the board of the center court: the court on top, and under
    it the two faces with huge numbers. --u is a hundredth of its height. The class is on
    <html> (site/live.ts), because an iPhone has no real full screen for a page. */
-.live-code,
-.live-exit {
+.live-code {
   display: none;
 }
 .live-cinema {
@@ -354,15 +354,6 @@
     --middle: 430;
     height: auto;
     min-height: 0;
-  }
-  .live-exit {
-    display: flex;
-    align-items: center;
-    padding: 0.35em 0.6em;
-    border: 0;
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--oc-gray-9) 78%, transparent);
-    color: var(--oc-white);
   }
   .live-corner {
     font-size: max(13px, calc(var(--u) * 2.2));
@@ -455,6 +446,7 @@
     display: block;
     width: calc(var(--u) * 34);
     height: calc(var(--u) * 34);
+    overflow: hidden;
     border-radius: calc(var(--u) * 1.6);
   }
 }
@@ -930,9 +922,19 @@
 }
 
 /* Come and watch: a poster with the QR code, for the screen of a phone. */
-.live-share {
+:is(.live-share, .lt-pass) {
   --ct-in: var(--oc-blue-7);
   --ct-out: var(--oc-blue-9);
+  &[data-surface='clay'] {
+    --ct-in: var(--oc-orange-8);
+    --ct-out: var(--oc-orange-9);
+  }
+  &[data-surface='grass'] {
+    --ct-in: var(--oc-green-8);
+    --ct-out: var(--oc-green-9);
+  }
+}
+.live-share {
   width: min(390px, calc(100vw - 28px));
   max-height: calc(100dvh - 24px);
   margin: auto;
@@ -943,14 +945,6 @@
   background: var(--ct-in);
   color: var(--oc-white);
   text-align: center;
-  &[data-surface='clay'] {
-    --ct-in: var(--oc-orange-8);
-    --ct-out: var(--oc-orange-9);
-  }
-  &[data-surface='grass'] {
-    --ct-in: var(--oc-green-8);
-    --ct-out: var(--oc-green-9);
-  }
   &::backdrop {
     background: color-mix(in srgb, var(--oc-black) 62%, transparent);
   }
@@ -959,13 +953,90 @@
   margin: 14px 14px 0;
   padding: 16px 16px 18px;
   border: 3px solid var(--oc-white);
-  img {
-    display: block;
+  .lt-code {
     width: min(100%, 44dvh);
-    aspect-ratio: 1;
-    height: auto;
     margin: 0 auto;
     border-radius: 16px;
+  }
+}
+/* A code, with whoever is in the hole that it leaves in the middle (live_qr.py). */
+.lt-code {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  > :first-child {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+.lt-faces {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.2%;
+  svg& {
+    inset: 39%;
+  }
+  img {
+    width: 14.5%;
+    aspect-ratio: 1;
+    border-radius: 26%;
+    object-fit: cover;
+  }
+  i {
+    width: 7%;
+    aspect-ratio: 1;
+    background: url('/p/img/seasons/ball.svg') no-repeat center / contain;
+  }
+}
+/* The pass of the umpire, with the slot of its strap: whoever scans it sits in the chair. */
+.lt-pass {
+  position: relative;
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 26px 14px 14px;
+  border-radius: 18px;
+  background: var(--ct-in);
+  color: var(--oc-white);
+  &::before {
+    position: absolute;
+    top: 9px;
+    left: calc(50% - 24px);
+    width: 48px;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--oc-white);
+    content: '';
+  }
+  .lt-code {
+    border-radius: 12px;
+  }
+  small {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  b {
+    display: block;
+    margin: 1px 0 6px;
+    font-family: var(--font-family-display);
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  p {
+    margin: 0 0 8px;
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: left;
+    text-wrap: pretty;
   }
 }
 .lt-card-top,

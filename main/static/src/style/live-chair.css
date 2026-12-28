@@ -1,7 +1,8 @@
-/* The umpire's chair (templates/live/chair.html): the scoreboard of the broadcast on
-   top, and under it two halves as big as a thumb needs, light enough for the sun.
-   Nothing of the site around it, and nothing that scrolls. The buttons themselves are in
-   live-pad.css. */
+/* The umpire's chair (templates/live/chair.html): who keeps the score, the scoreboard of
+   the broadcast, one line for what goes on now, one that says what to tap, and two halves as
+   big as a thumb needs, light enough for the sun. Nothing of the site around it, nothing
+   that scrolls, and every line has its height also when it is empty, so that nothing ever
+   moves under a thumb. The buttons themselves are in live-pad.css. */
 .live-chair-page {
   .topbar,
   .tabbar,
@@ -27,6 +28,7 @@
   }
 }
 .live-chair {
+  --now: clamp(46px, 8.6dvh, 84px);
   position: fixed;
   inset: 0;
   background: var(--oc-white);
@@ -39,6 +41,7 @@
     height: 100%;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
     background: var(--oc-gray-9);
+    color: var(--oc-white);
   }
   .pad-form {
     display: flex;
@@ -46,78 +49,103 @@
     flex-direction: column;
     min-height: 0;
   }
-
-  /* The scoreboard ------------------------------------------------------- */
   .pad-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px 10px 0;
+    padding: 6px 8px 0;
   }
+
+  /* The scoreboard: a tap on it opens the score by hand. */
   .lb {
     --cell: 2.05em;
-    padding: 8px 12px 10px;
+    padding: 8px 12px 0;
     color: var(--oc-white);
-    font-size: clamp(17px, 2.4dvh, 24px);
-  }
-  /* A tap on it opens the score by hand. */
-  .pad:has(.pad-fix) .lb {
+    font-size: clamp(17px, 2.5dvh, 24px);
     cursor: pointer;
   }
-  .lb-strip {
-    align-items: center;
-    min-height: 2.1em;
-  }
-  /* The clock of the break is a bigger one, further down. */
-  .pad:has(.pad-break) .lb-strip > :not(.lb-call) {
-    display: none;
-  }
-  .pad:has(.pad-break) .lb-strip:not(:has(.lb-call)) {
-    display: none;
-  }
-  /* What the umpire says out loud now. */
-  .lb-call {
-    flex: 1 1 50%;
-    color: var(--oc-gray-3);
-    font-size: 15px;
-    font-weight: 600;
-    line-height: 1.25;
-    quotes: '“' '”';
-    text-wrap: balance;
-  }
-  /* Somebody else counts for the two of them: one tap makes them the umpire. */
-  .pad-offer {
+  .lb-eyes {
     display: flex;
+    gap: 0.4em;
+    margin-left: auto;
+  }
+
+  /* What goes on now --------------------------------------------------------- */
+  .pad-now {
+    display: flex;
+    flex: none;
     align-items: center;
-    gap: 10px;
-    margin: 10px 10px 0;
-    padding: 8px 14px 8px 8px;
-    border-radius: 14px;
-    background: var(--oc-lime-3);
-    color: var(--oc-gray-9);
-    font-size: 17px;
-    font-weight: 700;
-    text-align: left;
-    img {
-      width: 40px;
-      height: 40px;
-      border-radius: 11px;
-      object-fit: cover;
+    justify-content: center;
+    gap: 12px;
+    height: var(--now);
+    padding: 0 12px;
+    line-height: 1.2;
+    q {
+      color: var(--oc-gray-3);
+      font-size: clamp(15px, 2.4dvh, 22px);
+      font-weight: 600;
+      quotes: '“' '”';
+      text-wrap: balance;
     }
-    .bi {
-      margin-left: auto;
-      font-size: 24px;
+    .lb-tag {
+      flex: none;
+      font-size: clamp(14px, 2.2dvh, 20px);
+      font-weight: 800;
+    }
+    p {
+      margin: 0;
+    }
+    b,
+    small {
+      display: block;
+    }
+    b {
+      font-size: clamp(16px, 2.6dvh, 24px);
+      font-weight: 800;
+    }
+    small {
+      color: var(--oc-gray-4);
+      font-size: clamp(13px, 2dvh, 18px);
     }
   }
-  .pad-form:has(.pad-offer) {
-    background: var(--oc-white);
-    > :is(.pad-top, .lb) {
-      background: var(--oc-gray-9);
+  /* The clock that everybody on the bench wants to see. */
+  .pad-clock {
+    --bar: var(--oc-teal-8);
+    min-width: 2.5em;
+    padding: 0 0.22em;
+    border-radius: 0.24em;
+    background: linear-gradient(var(--bar), var(--bar)) 0 0 / calc(var(--left, 1) * 100%) 100% no-repeat, var(--oc-gray-7);
+    font-family: var(--font-family-display);
+    font-size: calc(var(--now) * 0.66);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+    text-align: center;
+    &.is-last {
+      --bar: var(--oc-red-8);
+    }
+    &.is-out {
+      background: var(--oc-red-8);
+      animation: live-blink 1s steps(2, jump-none) 8;
     }
   }
 
-  /* The two halves ------------------------------------------------------- */
+  /* What to tap --------------------------------------------------------------- */
+  .pad-way {
+    padding: 0 10px 10px;
+  }
+  .pad-ask {
+    flex: none;
+    height: calc(1.25em + 14px);
+    padding: 12px 10px 0;
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+    font-size: clamp(17px, 3dvh, 28px);
+    line-height: 1.25;
+    text-align: center;
+    @media (max-width: 359px) {
+      font-size: 16px;
+    }
+  }
+
+  /* The two halves ------------------------------------------------------------- */
   .pad-sides {
     position: relative;
     display: flex;
@@ -127,8 +155,10 @@
     padding: 10px;
     background: var(--oc-white);
   }
+  /* Everything in a half goes by the size of the half, and has its place in it. */
   .pad-side {
     flex: 1 1 0;
+    container-type: size;
     border-radius: 20px;
     box-shadow: inset 0 8px 0 var(--side-0);
     &.is-1 {
@@ -138,25 +168,23 @@
       order: 2;
     }
     img {
-      width: min(56cqw, 25cqh, 200px);
-      height: min(56cqw, 25cqh, 200px);
+      width: min(52cqw, 22cqh, 220px);
+      height: min(52cqw, 22cqh, 220px);
     }
     b {
-      font-size: clamp(16px, 5.6cqh, 32px);
+      font-size: clamp(16px, 5cqh, 32px);
+      line-height: 1.2;
     }
   }
-  /* Everything in a half goes by the size of the half. */
   .pad-in {
     position: absolute;
     inset: 0;
-    container-type: size;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    /* Room on top for the tag of whoever serves. */
-    padding: 46px 6px 12px;
+    gap: 1.2cqh;
+    padding: 46px 6px 10px;
     > * {
       flex: none;
     }
@@ -166,8 +194,7 @@
     top: 17px;
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 11px 4px 8px;
+    padding: 4px 11px 4px 9px;
     border-radius: 9px;
     background: var(--oc-gray-9);
     color: var(--oc-white);
@@ -175,173 +202,174 @@
     font-weight: 700;
   }
   .pad-number {
-    font-size: min(62cqw, 33cqh);
+    height: 1em;
+    font-size: min(58cqw, 26cqh);
+    /* Nobody has served yet: whoever they tap gets the ball. */
+    &:empty::before {
+      display: block;
+      width: 0.62em;
+      height: 0.62em;
+      margin-top: 0.19em;
+      background: url('/p/img/seasons/ball.svg') no-repeat center / contain;
+      content: '';
+    }
   }
-  .pad-what,
-  .pad-first {
-    padding: 5px 12px;
+  .is-won .pad-number:empty::before {
+    display: none;
+  }
+  .pad-what {
+    padding: 4px 12px;
     border-radius: 9px;
     background: color-mix(in srgb, var(--oc-gray-9) 8%, transparent);
-    font-size: 15px;
+    font-size: clamp(14px, 3.6cqh, 20px);
     font-weight: 700;
-  }
-  .pad-first {
-    margin-top: 1.5dvh;
-    padding: 9px 16px;
-    font-size: 18px;
+    &:empty {
+      display: none;
+    }
   }
   /* The results of a set take what the face leaves. */
-  .pad-in:has(.pad-results) {
-    justify-content: flex-start;
-    padding: 20px 8px 8px;
-    img {
-      width: min(34cqw, 18cqh);
-      height: min(34cqw, 18cqh);
+  .has-results {
+    .pad-in {
+      justify-content: flex-start;
+      padding: 20px 8px 8px;
+      > img {
+        width: min(34cqw, 16cqh);
+        height: min(34cqw, 16cqh);
+      }
     }
-  }
-  .pad-results {
-    flex: 1 1 0;
-    grid-auto-rows: minmax(0, 1fr);
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-    width: 100%;
-    max-width: 340px;
-    min-height: 0;
-    margin-top: 6px;
-    button {
+    .pad-results {
+      flex: 1 1 0;
+      grid-auto-rows: minmax(0, 1fr);
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      width: 100%;
+      max-width: 340px;
       min-height: 0;
-      border-radius: 12px;
-      font-size: clamp(16px, 6.4cqh, 34px);
-    }
-    /* The one that is left takes the whole row. */
-    button:last-child {
-      grid-column: 1 / -1;
+      margin-top: 6px;
+      button {
+        min-height: 0;
+        border-radius: 12px;
+        font-size: clamp(16px, 5.4cqh, 34px);
+      }
+      /* The one that is left takes the whole row. */
+      button:last-child {
+        grid-column: 1 / -1;
+      }
     }
   }
-  /* In a break on a small phone the word goes first, and then the face. */
-  @container (max-height: 150px) {
+  /* When it is over their numbers make room for the button that saves it. */
+  .pad-sides:has(.pad-save) {
+    .pad-in {
+      padding-bottom: 76px;
+    }
+    img {
+      width: 18cqh;
+      height: 18cqh;
+    }
+    .pad-number {
+      font-size: 19cqh;
+    }
+  }
+  /* On a small phone with the bars of its browser the word goes, and the face stands next
+     to the name. */
+  @container (max-height: 240px) {
     .pad-what {
       display: none;
     }
+    .pad-number {
+      font-size: min(58cqw, 32cqh);
+    }
+    .has-results .pad-in {
+      padding-top: 14px;
+      > img {
+        display: none;
+      }
+    }
+    .has-results .pad-results {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin-top: 0;
+    }
   }
-  @container (max-height: 90px) {
-    .pad-in img {
-      display: none;
+  @container (max-height: 185px) {
+    .pad-side:not(.has-results) .pad-in {
+      flex-flow: row wrap;
+      align-content: center;
+      gap: 2px 8px;
+      > b {
+        max-width: calc(100% - 26cqh);
+      }
     }
     .pad-number {
-      font-size: 52cqh;
+      flex-basis: 100%;
+      font-size: 38cqh;
+      text-align: center;
+      &:empty::before {
+        margin-inline: auto;
+      }
+    }
+    .pad-sides:has(.pad-save) .pad-number {
+      display: none;
     }
   }
+  @container (max-height: 150px) {
+    .has-results .pad-results {
+      grid-template-columns: repeat(4, 1fr);
+      button {
+        font-size: 14px;
+      }
+      button:last-child {
+        grid-column: span 2;
+      }
+    }
+  }
+  /* Before the first ball: the two halves are where the players stand. */
   .pad-swap {
     position: absolute;
-    z-index: 1;
-    top: 50%;
+    z-index: 2;
+    top: 27px;
     left: 50%;
-    width: 56px;
-    height: 56px;
-    margin: -28px 0 0 -28px;
-    border-radius: 17px;
-    background: var(--oc-gray-9);
-    box-shadow: 0 0 0 6px var(--oc-white);
-    color: var(--oc-white);
-    font-size: 24px;
-  }
-
-  /* The break: the clock everybody on the bench wants to see. */
-  .pad-break {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
-    gap: 4px 16px;
-    padding: 10px 12px 2px;
-    background: var(--oc-white);
-    color: var(--oc-gray-7);
-    line-height: 1.3;
-    time {
-      --bar: var(--oc-teal-8);
-      min-width: 2.7em;
-      padding: 0.12em 0.3em;
-      border-radius: 14px;
-      background: linear-gradient(var(--bar), var(--bar)) 0 0 / calc(var(--left, 1) * 100%) 100% no-repeat, var(--oc-gray-7);
-      color: var(--oc-white);
-      font-family: var(--font-family-display);
-      font-size: clamp(40px, 7.4dvh, 76px);
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      line-height: 1.15;
-      text-align: center;
-      &.is-last {
-        --bar: var(--oc-red-8);
-      }
-      &.is-out {
-        background: var(--oc-red-8);
-        animation: live-blink 1s steps(2, jump-none) 8;
-      }
-    }
-    strong {
-      display: block;
-      color: var(--oc-gray-9);
-      font-size: 18px;
-    }
-  }
-  .pad-ask {
-    margin: 0;
-    padding: 16px 16px 4px;
-    background: var(--oc-white);
-    color: var(--oc-gray-9);
-    font-family: var(--font-family-display);
-    font-size: clamp(20px, 3dvh, 30px);
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 14px;
+    background: var(--oc-gray-9);
+    box-shadow: 0 0 0 5px var(--oc-white);
+    color: var(--oc-white);
+    font-size: 16px;
     font-weight: 800;
-    text-align: center;
-    text-wrap: balance;
+    white-space: nowrap;
+    translate: -50%;
+  }
+  .pad-save {
+    position: absolute;
+    z-index: 2;
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
+    min-height: 64px;
+    font-size: 20px;
   }
 
-  /* The row at the thumb ------------------------------------------------- */
+  /* The row at the thumb ------------------------------------------------------- */
   .pad-keys {
-    padding: 0 10px calc(12px + env(safe-area-inset-bottom));
+    padding: 0 10px calc(10px + env(safe-area-inset-bottom));
     background: var(--oc-white);
     button {
-      flex: 1 1 0;
-      min-width: 0;
-      min-height: clamp(54px, 8dvh, 76px);
+      min-height: clamp(54px, 8.4dvh, 78px);
       border-radius: 15px;
-      font-size: 16px;
-      @media (max-width: 359px) {
-        font-size: 14.5px;
+      @media (min-width: 360px) {
+        font-size: clamp(15px, 1.9dvh, 20px);
       }
     }
     .pad-undo {
-      flex-grow: 1.6;
       background: var(--oc-gray-9);
       color: var(--oc-white);
-      &:active,
-      &.is-tapped {
-        background: var(--oc-gray-7);
-      }
-    }
-    .pad-pencil {
-      flex: 0 0 62px;
     }
   }
-  .pad-save {
-    padding: 0 10px calc(14px + env(safe-area-inset-bottom));
-    background: var(--oc-white);
-    .btn {
-      width: 100%;
-      min-height: 62px;
-      border-radius: 15px;
-      background: var(--oc-blue-7);
-      font-size: 20px;
-      font-weight: 800;
-    }
-  }
-  .pad:has(.pad-save) .pad-keys {
-    padding-bottom: 8px;
-  }
-  .pad-error {
-    top: calc(env(safe-area-inset-top) + 8px);
-  }
+  .pad-error,
   .pad-lost {
     top: calc(env(safe-area-inset-top) + 8px);
     right: 10px;
@@ -349,7 +377,102 @@
   }
 }
 
-/* An empty chair ------------------------------------------------------------ */
+/* Between two faces next to their names there is only room for its icon. */
+@media (orientation: portrait) and (max-height: 600px) {
+  .live-chair .pad-swap span:not(.bi) {
+    display: none;
+  }
+}
+/* The smallest phones, with the bars of their browser: every line gives a little. */
+@media (orientation: portrait) and (max-height: 520px) {
+  .live-chair {
+    --now: 38px;
+    .pad-top {
+      padding-top: 3px;
+    }
+    .lb {
+      padding-top: 4px;
+      font-size: 15px;
+    }
+    .lb-top {
+      display: none;
+    }
+    .pad-way {
+      height: 38px;
+      padding-bottom: 6px;
+    }
+    .pad-ask {
+      height: 27px;
+      padding-top: 6px;
+    }
+    .pad-sides {
+      padding: 7px 10px;
+    }
+    .pad-in {
+      padding-top: 40px;
+    }
+    .pad-serve {
+      top: 13px;
+      padding-block: 2px;
+    }
+    .pad-keys button {
+      min-height: 50px;
+    }
+    .pad-swap {
+      top: 34px;
+    }
+  }
+}
+
+/* Nobody has counted for a while, and the stand claps (site/live-claps.ts): it comes over the
+   halves, and the scoreboard above says what everybody sees. */
+.chair-silent {
+  position: absolute;
+  z-index: 4;
+  right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  left: 10px;
+  display: grid;
+  gap: 8px;
+  padding: 22px 18px 18px;
+  border-radius: 22px;
+  background: var(--oc-lime-4);
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--oc-black) 45%, transparent);
+  color: var(--oc-gray-9);
+  text-align: center;
+  &[hidden] {
+    display: none;
+  }
+  p {
+    margin: 0;
+    font-family: var(--font-family-display);
+    font-size: clamp(26px, 8vw, 40px);
+    font-weight: 800;
+    line-height: 1.15;
+  }
+  > span {
+    margin-bottom: 8px;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .btn {
+    min-height: 60px;
+    border-color: transparent;
+    border-radius: 15px;
+    font-weight: 800;
+    white-space: normal;
+  }
+  .btn-primary {
+    background: var(--oc-gray-9);
+    color: var(--oc-white);
+  }
+  @media (--tablet-up) {
+    right: calc(50% - 260px);
+    left: calc(50% - 260px);
+  }
+}
+
+/* Whoever comes with the code of the chair (templates/live/seat.html) --------- */
 .chair-empty {
   display: flex;
   flex-direction: column;
@@ -384,18 +507,36 @@
   height: 130px;
 }
 
+@media (--tablet-up) and (min-height: 700px) {
+  .live-chair {
+    .pad-way {
+      height: 62px;
+    }
+    .pad-by button {
+      height: 42px;
+      padding: 0 20px;
+      font-size: 18px;
+    }
+    .pad-extra {
+      height: 48px;
+      padding: 0 20px;
+      font-size: 18px;
+    }
+  }
+}
 /* Held sideways, or on a bigger screen: a thumb on each player, left and right, and
    everything else between them. */
 @media (orientation: landscape) and (min-width: 560px) {
   .live-chair {
     .pad-form {
       display: grid;
-      grid-template-rows: repeat(5, auto) minmax(0, 1fr) auto;
-      grid-template-columns: minmax(0, 1fr) minmax(312px, 1.4fr) minmax(0, 1fr);
+      grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
+      grid-template-columns: minmax(0, 1fr) minmax(342px, 1.4fr) minmax(0, 1fr);
       column-gap: 6px;
       padding: 8px 8px 0;
-      background: var(--oc-gray-9);
-      > * {
+      > *,
+      .pad-swap,
+      .pad-save {
         grid-column: 2;
       }
     }
@@ -410,95 +551,88 @@
         grid-column: 3;
       }
     }
+    .pad-top {
+      grid-row: 1;
+      padding-top: 0;
+    }
+    .lb {
+      grid-row: 2;
+    }
+    .pad-now {
+      grid-row: 3;
+    }
+    .pad-ask {
+      grid-row: 4;
+      align-self: center;
+      height: auto;
+      padding: 0 10px;
+      background: none;
+      color: var(--oc-white);
+      text-wrap: balance;
+    }
+    .pad-way {
+      grid-row: 5;
+    }
     .pad-swap {
       position: static;
+      grid-row: 6;
       justify-self: center;
-      margin: 14px 0 0;
+      margin-bottom: 10px;
       background: var(--oc-gray-7);
       box-shadow: none;
+      translate: none;
     }
-    .pad-ask,
-    .pad-break {
-      background: none;
-      color: var(--oc-gray-4);
-    }
-    .pad-ask,
-    .pad-break strong {
-      color: var(--oc-white);
-    }
-    .pad-offer {
-      margin-top: 0;
-    }
-    .pad-top {
-      padding-top: 0;
+    .pad-save {
+      position: static;
+      grid-row: 6;
+      margin: 0 6px 10px;
     }
     .pad-keys {
       grid-row: 7;
       padding-inline: 6px;
       background: none;
-      .pad-undo {
+      button {
         background: var(--oc-gray-7);
+        color: var(--oc-white);
       }
-    }
-    .pad:has(.pad-save) .pad-side {
-      margin-bottom: 0;
-    }
-    .pad-save {
-      padding-top: 8px;
-      background: none;
+      .pad-undo {
+        background: var(--oc-white);
+        color: var(--oc-gray-9);
+      }
     }
   }
 }
 /* A tablet or a laptop. */
 @media (orientation: landscape) and (min-width: 560px) and (min-height: 561px) {
   .live-chair {
+    --now: 16dvh;
     .lb {
       --cell: 2.3em;
-      padding-block: 2dvh;
+      padding-block: 2dvh 0;
       font-size: clamp(20px, 2vw, 34px);
     }
-    .lb-call {
-      flex-basis: 100%;
-      margin-top: 1.4dvh;
-      font-size: clamp(22px, min(2.4vw, 3.6dvh), 44px);
-    }
-    .pad-break {
-      gap: 1dvh 24px;
-      font-size: 20px;
-      time {
-        font-size: clamp(60px, 13dvh, 170px);
+    .pad-now {
+      q {
+        font-size: clamp(20px, min(2.2vw, 3.6dvh), 40px);
       }
-      strong {
+      b {
         font-size: 28px;
       }
+      small {
+        font-size: 20px;
+      }
     }
-    .lb-strip {
-      flex-wrap: wrap;
+    .pad-ask {
+      font-size: clamp(22px, min(2.4vw, 4dvh), 42px);
     }
     .pad-keys {
       flex-wrap: wrap;
       button {
-        flex: 1 0 40%;
-        min-height: 11dvh;
-        font-size: 22px;
-      }
-      .pad-pencil {
-        flex: 0 0 96px;
-      }
-      .pad-undo {
-        flex-basis: 30%;
-      }
-      .pad-redo {
-        flex-basis: 20%;
+        min-height: 9.5dvh;
+        font-size: 20px;
       }
     }
-    .pad:has(.pad-break) .pad-keys button:not(.pad-pencil) {
-      flex: 1 1 0;
-      min-height: 9dvh;
-      font-size: 18px;
-    }
-    .pad-serve,
-    .pad-what {
+    .pad-serve {
       font-size: 19px;
     }
   }
@@ -506,54 +640,41 @@
 /* A phone held sideways: only what fits. */
 @media (orientation: landscape) and (max-height: 560px) {
   .live-chair {
+    --now: 44px;
     .pad-in {
       padding: 42px 6px 8px;
     }
-    .pad-in:has(.pad-results) img,
+    .has-results .pad-in > img,
     .pad-what,
     .lb-top {
       display: none;
     }
     .lb {
-      padding-block: 6px 4px;
+      padding-block: 4px 0;
     }
-    .pad-break {
-      flex-wrap: nowrap;
-      padding-block: 4px;
-      font-size: 14px;
-      text-align: left;
-      time {
-        font-size: 34px;
-      }
-      strong {
-        font-size: 16px;
-      }
+    .pad-role.is-mine small,
+    .pad-back ~ .pad-invite,
+    .pad-keys :is(.pad-undo, .pad-wrong) > .bi {
+      display: none;
     }
     .pad-keys button {
       min-height: 48px;
-      font-size: 14px;
+    }
+    .pad-way {
+      height: 40px;
+      padding-bottom: 6px;
+    }
+    .pad-swap {
+      min-height: 36px;
+      margin-bottom: 6px;
+    }
+    .pad-save {
+      min-height: 48px;
+      margin-bottom: 6px;
     }
     .pad-serve {
       top: 14px;
       font-size: 13px;
-    }
-  }
-}
-/* The top row on the smallest phones, and between two halves. */
-@media (max-width: 359px), (orientation: landscape) and (min-width: 560px) and (max-width: 840px) {
-  .live-chair {
-    .pad-top {
-      gap: 5px;
-      padding-inline: 6px;
-    }
-    .pad-key {
-      gap: 5px;
-      min-width: 42px;
-      padding: 0 8px;
-    }
-    .pad-by button {
-      padding: 0 9px;
-      font-size: 14px;
     }
   }
 }

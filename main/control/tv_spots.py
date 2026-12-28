@@ -767,6 +767,7 @@ def umpire(viewer):
     url=flask.url_for(door, ref=live_db.ref),
     why=_('Το βλέπεις γιατί η καρέκλα είναι άδεια, και φωνάζεις ήδη out.'),
     news=_('Ζητείται διαιτητής'),
+    is_free=live_store.can_help(viewer.user_db, live_db),
   )
 
 

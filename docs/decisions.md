@@ -40,6 +40,12 @@ The short list. If you want to change something here, talk about it first.
   them.
 - **A live match needs nobody extra.** Two players and one phone by the net are enough.
   An umpire, a crowd or a big screen make it better, and nothing waits for them.
+- **Nobody has to learn how to be an umpire.** It takes somebody who knows the rules of
+  tennis and has never seen the page. They are in the chair at once, the next thing to tap
+  is always there in words, nothing on the page moves, and every tap can be taken back.
+- **Whoever is in the ranking helps with the score of a live match**, with an umpire in
+  the chair or without one, and can take the chair too. They know the game, so nobody has
+  to pick them. Their way in is a quiet one, because everybody is there for the match.
 - **In a live match only who won it counts**, every point, game or set in the order they
   were played, whichever somebody has the time for. Not how they won it: no first and
   second serve, no aces.
@@ -96,7 +102,8 @@ The short list. If you want to change something here, talk about it first.
   with them.
 - Anybody can watch a live match. Only the members see who else is watching; to the rest
   they are fans with a number, and about a fan the site keeps nothing but that number and
-  what they watched, until they sign in.
+  what they watched, until they sign in. Of an umpire who isn't on the site it keeps only
+  the name, and not the number that the chair was sent to.
 - An ad on Poures TV says why you see it, and nothing that you can't find on the site
   yourself. What you skip or open stays in your browser.
 - A message to members isn't kept anywhere.

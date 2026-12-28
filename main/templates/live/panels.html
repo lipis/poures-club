@@ -94,7 +94,10 @@
     # if live_db.has_umpire
       <p class="live-note"><span class="bi bi-clipboard-check" aria-hidden="true"></span> {{_('Στην καρέκλα')}}: {{umpire_db.nickname if umpire_db else live_db.umpire}}</p>
     # elif on
-      <p class="live-note"><span class="bi bi-clipboard-check" aria-hidden="true"></span> {{_('Στην καρέκλα η πατάτα. Το σκορ κρατάει: {name}', name=opener_db.nickname) if opener_db else _('Στην καρέκλα η πατάτα. Το σκορ το κρατάνε οι δύο παίχτες.')}}</p>
+      <p class="live-note"><span class="bi bi-clipboard-check" aria-hidden="true"></span> {{_('Στην καρέκλα η πατάτα. Το σκορ κρατάει: {name}', name=counter_db.nickname) if counter_db else _('Στην καρέκλα η πατάτα. Το σκορ το κρατάνε οι δύο παίχτες.')}}</p>
+    # endif
+    # if helping
+      <p class="live-note"><span class="bi bi-people-fill" aria-hidden="true"></span> {{helping}}</p>
     # endif
   </section>
 

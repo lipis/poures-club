@@ -8,11 +8,16 @@ import {pageSignal} from '../common/page';
 const PATIENCE = 8000; // for one answer
 const TAP_PATIENCE = 12_000;
 const LAST_SECONDS = 10;
+// The numbers that somebody waits for. A new one rolls into its place.
+const NUMBERS = '.pad-number, .lb-points, .lb-set.is-now';
 
 export interface Answer {
   status: number;
   html: string;
+  claps: number; // of the stand, while nobody counts (live-claps.ts)
 }
+
+const isStill = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** null when there is no signal. */
 export const ask = async (
@@ -32,7 +37,11 @@ export const ask = async (
       headers: {'X-Live': '1'},
       signal: AbortSignal.any?.([stop.signal, pageSignal()]) ?? stop.signal,
     });
-    return {status: response.status, html: await response.text()};
+    return {
+      status: response.status,
+      html: await response.text(),
+      claps: Number(response.headers.get('X-Claps')),
+    };
   } catch {
     return null;
   } finally {
@@ -55,6 +64,37 @@ const write = (element: Element, text: string): void => {
   if (element.textContent !== text) element.textContent = text;
 };
 
+/** Why a tap didn't count stays until they have read it, whatever comes in the meantime. */
+const keepError = (old: Element, fresh: Element): void => {
+  const error = old.querySelector('.pad-error');
+  const isRead = error
+    ?.getAnimations()
+    .every(({playState}) => playState === 'finished');
+  if (!error || isRead || fresh.querySelector('.pad-error')) return;
+  fresh.querySelector('.pad-form')?.append(error.cloneNode(true));
+};
+
+/** Makes a part of the page look like a new one. What stays doesn't even blink. */
+export const change = (old: Element, fresh: Element): void => {
+  const was = new Map(all(NUMBERS, old).map((one) => [one, one.textContent]));
+  keepError(old, fresh);
+  morph(old, fresh);
+  if (isStill.matches) return;
+  for (const [one, text] of was) {
+    if (one.textContent === text || !one.isConnected) continue;
+    one.animate(
+      [
+        {opacity: 0, translate: '0 30%'},
+        {opacity: 1, translate: '0'},
+      ],
+      {
+        duration: 220,
+        easing: 'ease-out',
+      },
+    );
+  }
+};
+
 /** The live part of either page: its clocks, and the news from the server. */
 export class LivePart {
   readonly root: HTMLElement;
@@ -74,6 +114,12 @@ export class LivePart {
 
   now(): number {
     return Date.now() / 1000 + this.offset;
+  }
+
+  /** Whoever counts has been away for so long that the stand claps. */
+  get isSilent(): boolean {
+    const from = Number(this.part.dataset.silent);
+    return from > 0 && this.now() >= from;
   }
 
   /** Every clock of the page. Returns true when a break has just run out. */
@@ -101,7 +147,7 @@ export class LivePart {
   }
 
   replace(fresh: HTMLElement): void {
-    morph(this.part, fresh);
+    change(this.part, fresh);
     this.setClock();
     this.tick();
   }

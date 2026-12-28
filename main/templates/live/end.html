@@ -1,12 +1,10 @@
-## Somebody has won: the match is saved with one tap, and a demo starts over.
-# if live_db.demo
-  <form class="pad-save" method="POST" action="{{url_for('live_start_demo')}}">
+## Somebody has won: the match is saved with one tap, and a demo starts over. The button is
+## where the thumb is (live/pad.html, live/strip.html), and this is its form.
+# if over and (on or live_db.demo)
+  <form id="pad-end" method="POST" action="{{url_for('live_start_demo') if live_db.demo else url_for('live_act', ref=live_db.ref)}}">
     {{token}}
-    <button class="btn btn-primary btn-lg"><span class="bi bi-arrow-clockwise" aria-hidden="true"></span> {{_('Νέο demo')}}</button>
-  </form>
-# elif on
-  <form class="pad-save" method="POST" action="{{url_for('live_act', ref=live_db.ref)}}">
-    {{token}}
-    <button class="btn btn-primary btn-lg" name="do" value="save"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Αποθήκευσε τον αγώνα')}}</button>
+    # if not live_db.demo
+      <input type="hidden" name="do" value="save">
+    # endif
   </form>
 # endif

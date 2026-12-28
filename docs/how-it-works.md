@@ -80,7 +80,8 @@ worked out again. The rules on court are on the site, at `/rules/`.
 
 Two of the players are on court, and everybody else is in the stands. Any member can
 open the match on their phone, and anybody watches, with no account: from the header of
-every page, which has the score while they play, from `/tv/`, or with the QR code.
+every page, which has the score while they play, from `/tv/`, or with the QR code. In the
+ranking whoever is on court has a ball on their face.
 
 1. **The score.** There are three ways to keep it: point by point, game by game or set
    by set, always in the order they were played. Anybody can switch between them in the
@@ -89,31 +90,43 @@ every page, which has the score while they play, from `/tv/`, or with the QR cod
    counts: there is no first and second serve, and there are no aces.
 2. **Who keeps it.** The two players, the umpire, whoever opened the match and whoever
    runs Tennis, each from their own phone: right under the broadcast, or on a page with
-   big buttons and nothing else. One of the two players is enough to say who the umpire
-   is: a member they pick, or whoever scans the code of the chair, with or without an
-   account. The umpire only keeps the score: the two still call their own lines.
-3. **Mistakes.** One tap takes back the last one, whoever made it, and another puts it
-   back. If nobody has counted for a while, the score goes in by hand. When the match is
-   over it can still be put right: by its players for as long as any other match, and by
-   whoever runs Tennis at any time. The ranking and the Slam follow.
-4. **The clock.** Five minutes to warm up, one at every change of ends, three after a
+   big buttons and nothing else. One line there always says what to tap next. Every
+   other player of the ranking can help, from a quiet button under the broadcast, and
+   nobody has to ask or to answer. When two people tap the same point it counts once,
+   and the page says who helped.
+3. **The umpire.** One of the two players says who it is, or whoever runs Tennis. A
+   member hears on the phone that the chair is theirs, and has nothing to accept.
+   Somebody who isn't on the site gets it with a QR code, or in a message on WhatsApp.
+   Every other player of the ranking can also just sit down, in an empty chair or in the
+   place of whoever is in it. The umpire leaves at any moment: somebody else takes the
+   chair, or the score goes back to the two. They only keep the score: the players still
+   call their own lines.
+4. **Asleep in the chair.** When nobody has counted for a while, a slow clap starts in
+   the stands. Whoever watches can join in, the phone of the umpire claps as well, and a
+   notification asks them what the score is. Whoever can help writes it for them.
+5. **Mistakes.** One tap takes back the last one, whoever made it, and another puts it
+   back. The score also goes in by hand, after a few games that nobody counted or for a
+   match that was on already. When it is over it can still be put right: by its players
+   for as long as any other match, and by whoever runs Tennis at any time. The ranking
+   and the Slam follow.
+6. **The clock.** Five minutes to warm up, one at every change of ends, three after a
    set. The clocks tell the time and nothing more.
-5. **The broadcast.** The court with the two on it, who serves, break, set and match
+7. **The broadcast.** The court with the two on it, who serves, break, set and match
    points, which deuce it is, the statistics and the chances of each from their Elo. In
    a break the screens change by themselves, and on a TV they fill it. When nobody is
    in the chair, the club's potato is.
-6. **The stands.** Whoever watches takes a seat. If they aren't in the Tennis club they
+8. **The stands.** Whoever watches takes a seat. If they aren't in the Tennis club they
    are a **tennis fan**: a ticket with a number of their own, in the order they came,
    which stays theirs if they sign in. It makes nobody a member of anything. The team of
    a player hears that they are on court, and has their box.
-7. **The end.** The finished sets become a normal match, for the ranking, a bet or a
+9. **The end.** The finished sets become a normal match, for the ranking, a bet or a
    Slam like any other. The broadcast stays, as it was counted. If it ended too early,
    one tap and it goes on. A match that everybody forgot ends by itself, three hours
    after the last tap.
-8. **The pictures.** Anybody can publish the match as it is at that moment, as a story or
-   a post, and afterwards the final score with who won in front. It is the front page
-   instead when the match was for a bet, or once somebody adds a photo or talks to the
-   press. The link has a poster of the two, and the score only once it is final.
+10. **The pictures.** Anybody can publish the match as it is at that moment, as a story
+    or a post, and afterwards the final score with who won in front. It is the front page
+    instead when the match was for a bet, or once somebody adds a photo or talks to the
+    press. The link has a poster of the two, and the score only once it is final.
 
 ## Poures TV
 

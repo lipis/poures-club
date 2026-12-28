@@ -135,6 +135,7 @@
     width: 100%;
     @media (--phone) {
       aspect-ratio: 10 / 9;
+      max-height: calc(100dvh - var(--topbar-height) - 292px);
     }
   }
   /* High enough for the longest reason, so that nothing moves when the ad changes. */
@@ -145,14 +146,21 @@
   @media (--phone) {
     margin-inline: calc(50% - 50vw);
     border-radius: 0;
+    /* The reason, on two lines at most, and under it the two buttons. */
     > .tv-under {
-      min-height: 72px;
+      display: grid;
+      grid-template: 36px 38px / repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      align-items: center;
       font-size: 14px;
-    }
-  }
-  @media (max-width: 399px) {
-    > .tv-under .tv-skip span:not(.bi) {
-      display: none;
+      line-height: 1.28;
+      .tv-why {
+        grid-column: 1 / -1;
+      }
+      :is(.tv-skip, .tv-full) {
+        justify-content: center;
+        height: 100%;
+      }
     }
   }
 }
@@ -237,8 +245,33 @@
     transform: rotate(-4deg);
   }
 }
-.tv-exit {
-  display: none;
+/* The whole screen, in words, and the way out of it at the same place (site/cinema.ts). */
+.tv-full {
+  flex: none;
+  min-height: 34px;
+  padding: 0 0.95em;
+  border: 0;
+  border-radius: 9px;
+  background: var(--oc-white);
+  color: var(--oc-gray-9);
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: opacity 0.4s;
+  &:hover {
+    background: var(--oc-lime-3);
+  }
+  .bi {
+    margin-right: 0.3em;
+  }
+  .tv-out {
+    display: none;
+  }
+  @media (max-width: 340px) {
+    .bi {
+      display: none;
+    }
+  }
 }
 
 /* What runs along the bottom. */
@@ -683,6 +716,9 @@
       padding: 0 1.2em;
       min-height: 3.2em;
       font-size: clamp(13px, 2vh, 28px);
+      @media (--phone) {
+        padding-block: 8px;
+      }
     }
   }
   .tv-bug {
@@ -699,23 +735,21 @@
     }
   }
   .tv-full {
-    display: none;
+    min-height: max(34px, 2.2em);
+    font-size: clamp(16px, 2.2vh, 26px);
+    .tv-in {
+      display: none;
+    }
+    .tv-out {
+      display: inline;
+    }
   }
-  .tv-exit {
-    position: absolute;
-    top: 14px;
-    left: 14px;
-    display: block;
-    padding: 0.35em 0.6em;
-    border: 0;
-    border-radius: 9px;
-    background: color-mix(in srgb, var(--oc-gray-9) 72%, transparent);
-    color: var(--oc-white);
-    font-size: clamp(14px, 2vh, 26px);
-    opacity: 0.35;
-    &:hover,
-    &:focus {
-      opacity: 1;
+  /* It goes after a while, and comes back with any touch. */
+  &.is-still {
+    cursor: none;
+    .tv-full:not(:focus-visible) {
+      opacity: 0;
+      pointer-events: none;
     }
   }
 }

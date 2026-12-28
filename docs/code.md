@@ -119,8 +119,9 @@ anything that needs a manual step in the Google Cloud console.
 - **Taps can arrive twice.** Every poker button carries `poker.mark()`, and one at the
   dinner of a bet says how many there should be, not one more; keep it.
 - **So can the taps of a live match, and from two phones.** Each says which score it saw
-  (`seen`) and has a mark of its own (`live_store.tap()`). Nothing about the score is
-  saved but the taps: `live_score.replay()` works out the rest.
+  (`seen`) and has a mark of its own (`live_store.tap()`), and one that says again what
+  somebody else has just said waits for a second tap (`live_score.already()`). Nothing
+  about the score is saved but the taps: `live_score.replay()` works out the rest.
 - **Nothing in the browser is called an ad**, or a blocker hides it. On Poures TV they are
   spots, in the addresses and the classes too. A new one is a function in
   `control/tv_spots.py`, a template in `tv/spot/` and its look in `tv-spots.css`, and it

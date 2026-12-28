@@ -27,8 +27,8 @@ caused them, and the next tap ends them.
 
 Two sides, 0 and 1, in the order the match was made. Actions: {'n': 1..,
 'kind': one of the KINDS, 'side': whose it is, 'at': ISO time in UTC, 'by': who
-tapped it, 'chair': True if it was the umpire, 'undone': True once taken back, 'gone':
-True if something else took its place} and, by kind:
+tapped it, 'chair': True if it was the umpire, 'undone': True once taken back, 'back':
+who took it back and when, 'gone': True if something else took its place} and, by kind:
 - serve: `side` serves now. The first one starts the match, a later one corrects
   who serves this game. 'left' is who stands on the left of the chair.
 - point: `side` won it.
@@ -40,9 +40,14 @@ True if something else took its place} and, by kind:
 - super: the last set is a super tie-break.
 - more: the match was over, and they play one more set.
 - fix: the score by hand: 'sets' (the games of every set, the one they play
-  last) and, when somebody counts them, 'points' and 'server'.
+  last) and, when somebody counts them, 'points' and 'server'. It can be the first
+  tap too, of a match that was on before anybody opened it here.
 The matches of the first evening have three more, from when the serve counted too:
 see do_fault().
+
+Anybody who knows how to can count along with whoever is counting (Lipis, 2026-12-28).
+Two people who saw the same ball say so one after the other, and it counts once:
+already().
 """
 
 import collections
@@ -64,8 +69,16 @@ CALLS = ['0', '15', '30', '40']
 # The ways a set can end, the winner's games first.
 RESULTS = [(6, 0), (6, 1), (6, 2), (6, 3), (6, 4), (7, 5), (7, 6)]
 GAME_LASTS = 60  # seconds at least: a set typed quicker than that was over long before
+# Nobody plays another point, game or set in so few seconds. A bit too long costs somebody
+# one more tap, and a bit too short a wrong score.
+SAME = {POINT: 15, GAME: 75, SET: 300}
 
 TIME_FORMAT = '%Y-%m-%dT%H:%M:%S'
+
+# What somebody else has just said, so a tap that says it again doesn't count: `by` and
+# `side` as in an action, and `kind`, or UNDO.
+Already = collections.namedtuple('Already', 'by kind side')
+UNDO, REDO = 'undo', 'redo'
 
 
 def stamp(value):
@@ -266,7 +279,7 @@ class Score:
   def apply(self, action):
     at = parse(action['at'])
     kind = action['kind']
-    if self.started is None and kind not in (SERVE, SET, ENDS):
+    if self.started is None and kind not in (SERVE, SET, ENDS, FIX):
       return
     if kind in (POINT, GAME, SET, MORE):
       # They play again, so the break is over.
@@ -417,6 +430,10 @@ class Score:
 
   def do_fix(self, action, at):
     """The score as somebody typed it. The numbers so far stay as they are."""
+    if self.started is None:
+      self.started = self.set_at = at
+      # They had been playing for a while, and nobody knows since when.
+      self.timed = not any(map(any, [*action['sets'], action.get('points') or []]))
     old, changes, played = self.sets, self.changes(), self.all_games()
     self.sets, self.winner = [], None
     self.games = [0, 0]
@@ -454,6 +471,9 @@ class Score:
       self.server = other(self.server)
     if (self.changes() - changes) % 2:
       self.left = other(self.left)
+    if self.all_games() != played:
+      # They have played since the break they were in.
+      self.pause, self.turned = None, False
     self.event = {'kind': FIX} if self.winner is None else {'kind': 'match', 'side': self.winner}
 
   def leave_game(self):
@@ -550,7 +570,7 @@ def check(score, kind, action):
     return 'side'
   if kind == ENDS:
     return None
-  if kind not in (SERVE, SET) and score.started is None:
+  if kind not in (SERVE, SET, FIX) and score.started is None:
     return 'not-started'
   if kind == MORE:
     return None if score.can_go_on else 'no-more'
@@ -590,6 +610,46 @@ def check_fix(score, action):
   tiebreak = SUPER_TIE_BREAK if is_super else TIE_BREAK if list(sets[-1]) == [6, 6] else 0
   won_it = high >= tiebreak and high - low > 1 if tiebreak else high > 4 or (high == 4 and low != 3)
   return 'score' if low < 0 or won_it else None
+
+
+def already(actions, kind, by, now):
+  """What somebody other than `by` has just said, when this tap would say it again: they
+  both saw the same ball. A point is the same as whatever was tapped a moment ago, and a
+  whole game or set as the last one that ended, however it was counted. None when this is
+  news. The score by hand always is: it says how they stand."""
+
+  def is_same(who, at, kind):
+    waited = (now - parse(at)).total_seconds()
+    return who and who != by and waited < SAME[kind]
+
+  if kind == UNDO:
+    for action in actions:
+      who, at = action.get('back') or (None, None)
+      if who and is_same(who, at, POINT):
+        return Already(who, UNDO, None)
+    return None
+  taps = live_actions(actions)
+  if kind in (FIX, REDO) or not taps:
+    return None
+  if kind in (GAME, SET):
+    ended = last_end(taps, kind)
+    if ended and is_same(ended.get('by'), ended['at'], kind):
+      return Already(ended['by'], kind if 'side' in ended else ended['kind'], ended.get('side'))
+  last = taps[-1]
+  if is_same(last.get('by'), last['at'], POINT):
+    return Already(last['by'], last['kind'], last.get('side'))
+  return None
+
+
+def last_end(taps, kind):
+  """The tap that ended the last game, or the last set."""
+  score, before, found = Score(), 0, None
+  for tap in taps:
+    score.apply(tap)
+    count = len(score.sets) if kind == SET else score.all_games()
+    if count != before:
+      before, found = count, tap
+  return found
 
 
 def undo(actions):

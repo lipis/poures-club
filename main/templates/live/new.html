@@ -9,6 +9,7 @@
       <input type="hidden" name="slam_id" value="{{slam_id}}">
     # endif
     <h1>{{_('Ποιοι παίζουν;')}}</h1>
+    <p class="lo-how">{{_('Στο γήπεδο πατάς όποιον παίρνει τον πόντο, και όλοι βλέπουν το σκορ ζωντανά.')}}</p>
     <div class="lo-players">
       # for player_db in players
         <label class="lo-player">
@@ -24,8 +25,7 @@
           <label class="is-{{name}}"><input type="radio" name="surface" value="{{name}}" {{'checked' if surface == name}}><span>{{surface_name(name)}}</span></label>
         # endfor
       </div>
-      <button class="btn btn-primary btn-lg"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Στο γήπεδο')}}</button>
+      <button class="btn btn-primary btn-lg"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Ξεκίνα τον αγώνα')}}</button>
     </div>
-    <p class="live-note">{{_('Αν δεν παίζεις εσύ, μετράς τους πόντους. Διαιτητή σε κάνει ένας από τους δύο, με ένα πάτημα.')}}</p>
   </form>
 # endblock

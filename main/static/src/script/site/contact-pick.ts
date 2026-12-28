@@ -25,9 +25,11 @@ const SAID_YES = '#from-contacts'; // in the address, straight from Google
 const NO_YEAR = '--'; // in front of a birthday that is only a day and a month
 
 // While the page is open: the sheets it has had, so that the next one is there at once,
-// and what the last pick wrote, to go when they pick somebody else.
+// what the last pick wrote, to go when they pick somebody else, and whoever has come back
+// here until their button is on the page.
 let sheets = new Map<string, string>();
 let written = new Map<string, string>();
+let back: (Waiting & {saidYes: boolean}) | null = null;
 
 const here = (): string => location.pathname + location.search;
 
@@ -389,14 +391,24 @@ const open = async (
 };
 
 /** They are back from Google, or here for somebody they picked on another page. */
-const carryOn = (): void => {
+const comeBack = (): void => {
   const saidYes = location.hash === SAID_YES;
   if (saidYes) history.replaceState(history.state, '', here());
   const waiting = takeWaiting();
-  if (waiting?.path !== here()) return;
-  const {contacts, at, typed, pick} = waiting;
+  back = waiting?.path === here() ? {...waiting, saidYes} : null;
+  carryOn();
+};
+
+/** They are back, and the form that they left isn't on the page yet. Whoever brings it
+ * calls carryOn(), as the box of the umpire does (live-pad.ts). */
+export const isFormMissing = (): boolean => !!back;
+
+export const carryOn = (): void => {
+  if (!back) return;
+  const {contacts, at, typed, pick, saidYes} = back;
   const button = buttonsOf(contacts)[at];
   if (!button) return;
+  back = null;
   let box = button.closest('details');
   while (box) {
     box.open = true;
@@ -410,7 +422,7 @@ const carryOn = (): void => {
 export const initContactPick = (): void => {
   sheets = new Map();
   written = new Map();
-  carryOn();
+  comeBack();
   document.addEventListener(
     'click',
     (event) => {

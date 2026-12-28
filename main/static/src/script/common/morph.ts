@@ -1,14 +1,15 @@
 // Makes one piece of the page look like another, touching only what differs. What
 // stays keeps its element, so CSS can move it to its new place, and a picture isn't
 // loaded again. Children are matched by id, then in order. Whatever a script draws by
-// itself carries data-keep, and is left alone. A box that is open stays open.
+// itself carries data-keep, and is left alone. What somebody has opened stays open.
 const same = (a: Node, b: Node): boolean =>
   a.nodeName === b.nodeName &&
   (!(a instanceof Element) || a.id === (b as Element).id);
 
 const morphAttributes = (old: Element, fresh: Element): void => {
+  const canOpen = old.matches('dialog, details');
   for (const {name} of Array.from(old.attributes)) {
-    if (name === 'open' && old instanceof HTMLDialogElement) continue;
+    if (name === 'open' && canOpen) continue;
     if (!fresh.hasAttribute(name)) old.removeAttribute(name);
   }
   for (const {name, value} of Array.from(fresh.attributes)) {

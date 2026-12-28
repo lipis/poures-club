@@ -70,6 +70,17 @@ const update = (slot: HTMLElement, html: string): void => {
   });
 };
 
+/** Whoever is on court right now has a small mark in the ranking (ranking.html). */
+const markPlaying = (slot: HTMLElement): void => {
+  const playing = slot.querySelector('a')?.dataset.playing?.split(' ') || [];
+  for (const row of all('[data-player]')) {
+    row.classList.toggle(
+      'is-playing',
+      playing.includes(row.dataset.player || ''),
+    );
+  }
+};
+
 const initHeader = (slot: HTMLElement): void => {
   let askedAt = Date.now();
   let looks = 0;
@@ -79,7 +90,9 @@ const initHeader = (slot: HTMLElement): void => {
     const url = new URL(slot.dataset.again || '', location.href);
     url.searchParams.set('tag', box()?.dataset.tag || '');
     const html = await again(url.href);
-    if (html !== null) update(slot, html);
+    if (html === null) return;
+    update(slot, html);
+    markPlaying(slot);
   };
   const first = box();
   if (first) welcome(first);

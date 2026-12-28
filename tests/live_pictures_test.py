@@ -1,8 +1,10 @@
 """The pictures of a live match (main/og_live.py and main/live_story.py), also with more
-on them than there usually is, and the camera that sees the court (main/live_stage.py)."""
+on them than there usually is, its QR codes (main/live_qr.py), and the camera that sees the
+court (main/live_stage.py)."""
 
 import io
 import os
+import re
 import sys
 import unittest
 
@@ -10,6 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 
 from PIL import Image, ImageChops
 
+import live_qr
 import live_stage
 import live_story
 import og_live
@@ -128,6 +131,24 @@ class LivePicturesTest(unittest.TestCase):
     for people in (0, 1, 5000):
       data = live_story.live(two(), THREE, TITLE, '1:14', None, 'grass', people, ADDRESS)
       self.opened(data, TALL)
+
+
+class CodeTest(unittest.TestCase):
+  def test_the_middle_of_a_code_is_empty(self):
+    """The page puts the faces there. A third of a code can be missing, and a camera has
+    enough to do."""
+    for link in (ADDRESS, 'https://%s/chair/?k=0123456789ab' % ADDRESS):
+      for hole in (live_qr.FACES, live_qr.UMPIRE):
+        self.assertLessEqual(hole[0] * hole[1], 0.1)
+        code = live_qr.svg(link, 'clay', hole)
+        middle = int(re.search(r'viewBox="-3 -3 (\d+)', code).group(1)) / 2 - live_qr.MARGIN
+        across, along = (2 * middle * part / 2 for part in hole)
+        lines = re.findall(r'M(\S+) (\S+)h(\d+\.\d+)', code)
+        self.assertGreater(len(lines), 100)
+        for x, y, wide in lines:
+          left, right = float(x) - middle, float(x) + float(wide) - middle
+          is_beside = right < -across or left > across
+          self.assertTrue(is_beside or abs(float(y) - middle) > along, (x, y, wide))
 
 
 class CameraTest(unittest.TestCase):

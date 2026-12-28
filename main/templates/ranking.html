@@ -1,4 +1,12 @@
 # from 'macro/rally.html' import rally_mark with context
+## Whoever is on court right now has a small green mark. While the page stays open it follows
+## the header (tune-in.ts), and there is the way to the match.
+# set playing = (live_now() or {}).get('playing', [])
+
+# macro face(player_db)
+  <span class="rank-face">{% call founder_avatar(player_db) %}<img src="{{player_db.avatar_url_size(80)}}">{% endcall %}<span class="rank-ball" title="{{_('Παίζει τώρα')}}"></span></span>
+# endmacro
+
 <div class="ranking">
     # if ranked_player_dbs or invited_dbs
       <table class="table table-bordered ranking-table">
@@ -23,7 +31,7 @@
             # endif
 
             # set active = player_db.rank < config.MAX_PLAYERS
-            <tr class="{{'inactive' if player_db.elo and player_db.rank >= config.MAX_PLAYERS}}">
+            <tr class="{{'inactive' if player_db.elo and player_db.rank >= config.MAX_PLAYERS}} {{'is-playing' if player_db.username in playing}}" data-player="{{player_db.username}}">
               <td class="rank">
                 # if active
                   <span class="rank-badge rank-{{player_db.rank}}">{{player_db.rank}}</span>
@@ -46,7 +54,7 @@
               <td class="name">
                 {{recency_meter(player_db.seen)}}
                 <a{{player_href(player_db)}}>
-                  {% call founder_avatar(player_db) %}<img src="{{player_db.avatar_url_size(80)}}">{% endcall %}
+                  {{face(player_db)}}
                   # if player_db.key == current_user.user_db.key
                     <strong>{{founder_name(player_db, player_db.nickname)}}</strong>
                   # else
@@ -54,6 +62,7 @@
                   # endif
                   <small class="hidden-xs">({{player_db.name}})</small>
                 </a>
+                <span class="rank-now">{{_('Παίζει τώρα')}}</span>
               </td>
               <td class="streak-cell">
                 # if player_db.streak
@@ -79,15 +88,16 @@
               <th colspan="6">{{_('Καλεσμένοι')}}</th>
             </tr>
             # for player_db in invited_dbs
-              <tr class="inactive invited">
+              <tr class="inactive invited {{'is-playing' if player_db.username in playing}}" data-player="{{player_db.username}}">
                 <td class="rank"><span class="rank-badge">&ndash;</span></td>
                 <td class="move"></td>
                 <td class="name">
                   <a{{player_href(player_db)}}>
-                    {% call founder_avatar(player_db) %}<img src="{{player_db.avatar_url_size(80)}}">{% endcall %}
+                    {{face(player_db)}}
                     {{founder_name(player_db, player_db.nickname)}}
                     <small class="hidden-xs">({{player_db.name}})</small>
                   </a>
+                  <span class="rank-now">{{_('Παίζει τώρα')}}</span>
                 </td>
                 <td class="streak-cell"></td>
                 <td class="gap hidden-xs"></td>

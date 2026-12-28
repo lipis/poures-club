@@ -52,3 +52,46 @@
     border: 0 !important;
   }
 }
+
+/* Whoever is on court right now: a ball on the corner of their face and, where there is
+   room, the words in the place of their full name. */
+.ranking {
+  .rank-face {
+    position: relative;
+    display: inline-flex;
+    vertical-align: middle;
+  }
+  .rank-ball,
+  .rank-now {
+    display: none;
+  }
+  .is-playing .rank-ball {
+    position: absolute;
+    right: 0;
+    bottom: -5px;
+    display: block;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: url('/p/img/seasons/ball.svg') no-repeat center / 14px var(--ui-card);
+  }
+  .is-playing .name small {
+    display: none;
+  }
+  .is-playing .rank-now {
+    display: inline;
+    margin-left: 4px;
+    color: var(--oc-green-8);
+    font-size: 12px;
+    font-weight: 700;
+    /* On phones the ball says it, and the words are for whoever listens to the page. */
+    @media (--phone) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+}

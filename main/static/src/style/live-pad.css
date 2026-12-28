@@ -1,38 +1,144 @@
 /* The buttons that keep the score of a live match (templates/live/buttons.html): what the
    page of the chair (live-chair.css) and the row under the broadcast (live-strip.css) have
-   in common, and the boxes behind them (templates/live/boxes.html). */
+   in common, and the boxes behind them (templates/live/boxes.html, umpire.html). */
 .pad {
   --side-0: var(--oc-cyan-6);
   --side-1: var(--oc-pink-5);
-  button {
+  :where(button) {
     border: 0;
     font: inherit;
   }
 }
-.pad-key {
+
+/* Who keeps the score ------------------------------------------------------ */
+.pad-top {
   display: flex;
-  flex: none;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-width: 48px;
+  gap: 6px;
+  /* The page behind the way back has it too. */
+  @media (max-width: 359px) {
+    .pad-back ~ .pad-invite {
+      display: none;
+    }
+  }
+}
+:is(.pad-back, .pad-invite, .pad-close) {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
   height: 44px;
-  padding: 0 12px;
-  border-radius: 11px;
+  padding: 0;
+  border-radius: 12px;
   background: var(--oc-gray-8);
   color: var(--oc-white);
-  font-weight: 700;
+  font-size: 20px;
   &:hover,
   &:focus {
     background: var(--oc-gray-7);
     color: var(--oc-white);
     text-decoration: none;
   }
-  .bi {
-    font-size: 19px;
+}
+.pad-role {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  height: 48px;
+  p {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    line-height: 1.25;
+  }
+  b,
+  small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  b {
+    font-size: 16px;
+    font-weight: 800;
+  }
+  small {
+    color: var(--oc-gray-4);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  @media (max-width: 359px) {
+    gap: 7px;
+    b {
+      font-size: 14.5px;
+    }
+    small {
+      font-size: 12px;
+    }
   }
 }
-/* Points, games or sets. */
+.pad-face {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  object-fit: cover;
+}
+.pad-letter {
+  display: grid;
+  place-items: center;
+  background: var(--oc-gray-7);
+  font-size: 20px;
+  font-weight: 800;
+}
+/* Somebody is there, looking at the match right now. */
+.pad-there {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 3px;
+  background: var(--oc-green-5);
+}
+.pad-act {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--oc-gray-7);
+  color: var(--oc-white);
+  font-size: 15px;
+  font-weight: 800;
+  &:hover {
+    background: var(--oc-gray-6);
+  }
+  @media (--phone) {
+    padding: 0 12px;
+  }
+  /* There is something to do: nobody is in the chair, or whoever is there has to hear it.
+     Whoever could sit in it themselves knows. */
+  &[value^='appoint'],
+  &.is-next {
+    background: var(--oc-lime-4);
+    color: var(--oc-gray-9);
+  }
+  @media (max-width: 359px) {
+    padding: 0 9px;
+    font-size: 14px;
+  }
+}
+
+/* Points, games or sets, and whatever they can do only now and then --------- */
+.pad-way {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+}
 .pad-by {
   display: flex;
   gap: 3px;
@@ -40,28 +146,59 @@
   border-radius: 11px;
   background: var(--oc-gray-8);
   button {
-    height: 38px;
-    padding: 0 14px;
+    height: 28px;
+    padding: 0 12px;
     border-radius: 8px;
     background: transparent;
     color: var(--oc-gray-4);
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 700;
     &[aria-pressed='true'] {
-      background: var(--oc-white);
-      color: var(--oc-gray-9);
+      background: var(--oc-gray-6);
+      color: var(--oc-white);
     }
   }
 }
+.pad-extra {
+  flex: none;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 11px;
+  background: var(--oc-lime-4);
+  color: var(--oc-gray-9);
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+/* The longest pair of the two, on the smallest phone. */
+@media (max-width: 359px) {
+  .pad-way:has(.pad-extra) {
+    gap: 5px;
+    button {
+      padding-inline: 8px;
+      font-size: 12.5px;
+    }
+  }
+}
+/* What to tap now. */
+.pad-ask {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The two players ---------------------------------------------------------- */
 .pad-side {
   position: relative;
   min-width: 0;
-  padding: 0;
   overflow: hidden;
   background: var(--oc-cyan-1);
   color: var(--oc-gray-9);
   transition:
-    transform 0.1s,
+    scale 0.1s,
     background-color 0.15s;
   /* Taps that are still on their way to the club. */
   &[data-more]::after {
@@ -79,10 +216,13 @@
   &.is-1 {
     background: var(--oc-pink-1);
   }
-  &:is(button):active,
+  &.is-won {
+    background: var(--oc-lime-2);
+  }
+  &:has(.pad-tap:active),
   &.is-tapped {
     background: var(--oc-lime-3);
-    transform: scale(0.97);
+    scale: 0.97;
   }
   img {
     border-radius: 26%;
@@ -95,55 +235,157 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  &.is-won {
-    background: var(--oc-lime-2);
+}
+/* The button lies over all of it. */
+.pad-tap {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  background: none;
+  &:focus-visible {
+    outline: 3px solid var(--oc-gray-9);
+    outline-offset: -8px;
+    border-radius: 18px;
+  }
+}
+.pad-serve {
+  visibility: hidden;
+  &.is-on {
+    visibility: visible;
+  }
+  .lb-ball {
+    width: 11px;
+    height: 11px;
+    border-radius: 6px;
+    background: var(--oc-lime-4);
   }
 }
 .pad-number {
   font-family: var(--font-family-display);
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
 }
-/* Every way a set can end, for whoever won it. */
+/* Every way a set can end, for whoever won it: they take the place of the number. */
 .pad-results {
-  display: grid;
-  gap: 4px;
-  button {
-    min-width: 0;
-    min-height: 42px;
-    padding: 0;
-    border-radius: 9px;
-    background: var(--oc-white);
-    color: var(--oc-gray-9);
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    &:active,
-    &.is-tapped {
-      background: var(--oc-lime-4);
-    }
-    /* The games they have already played say no. */
-    &:disabled {
-      background: color-mix(in srgb, var(--oc-white) 45%, transparent);
-      color: color-mix(in srgb, var(--oc-gray-9) 32%, transparent);
+  display: none;
+}
+.has-results {
+  .pad-results {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    gap: 4px;
+    button {
+      min-width: 0;
+      min-height: 42px;
+      padding: 0;
+      border-radius: 9px;
+      background: var(--oc-white);
+      color: var(--oc-gray-9);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      &:active,
+      &.is-tapped {
+        background: var(--oc-lime-4);
+      }
+      /* The games they have already played say no. */
+      &:disabled {
+        background: color-mix(in srgb, var(--oc-white) 45%, transparent);
+        color: color-mix(in srgb, var(--oc-gray-9) 32%, transparent);
+      }
     }
   }
+  .pad-in > :is(.pad-number, .pad-what, .pad-serve) {
+    display: none;
+  }
 }
+.pad-save {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
+  border-radius: 15px;
+  background: var(--oc-blue-7);
+  color: var(--oc-white);
+  font-size: 18px;
+  font-weight: 800;
+  &:hover {
+    background: var(--oc-blue-8);
+  }
+}
+
+/* The way back, the score by hand and the rest ------------------------------ */
 .pad-keys {
   display: flex;
+  flex: none;
   gap: 8px;
   button {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 0;
     padding: 4px;
     background: var(--oc-gray-2);
     color: var(--oc-gray-9);
+    font-size: 15px;
     font-weight: 800;
     line-height: 1.15;
+    > span:not(.bi) {
+      min-width: 0;
+    }
+    /* Always there, so that the rest stays where it is. */
+    &:disabled {
+      opacity: 0.4;
+    }
     &:active,
     &.is-tapped {
       background: var(--oc-lime-3);
+      color: var(--oc-gray-9);
     }
   }
   .bi {
     font-size: 19px;
+  }
+  .pad-undo {
+    flex-grow: 1.55;
+    small {
+      display: block;
+      overflow: hidden;
+      font-size: 12px;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      opacity: 0.75;
+    }
+    /* Somebody else's tap. */
+    img {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      object-fit: cover;
+      vertical-align: -2.5px;
+    }
+  }
+  :is(.pad-redo, .pad-more) {
+    flex: 0 0 46px;
+  }
+  @media (max-width: 359px) {
+    gap: 6px;
+    button {
+      font-size: 13.5px;
+    }
+    :is(.pad-undo, .pad-wrong) > .bi {
+      display: none;
+    }
+    :is(.pad-redo, .pad-more) {
+      flex-basis: 40px;
+    }
   }
 }
 .pad-error {
@@ -155,11 +397,22 @@
   padding: 12px 16px;
   border-radius: 12px;
   background: var(--oc-red-8);
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--oc-black) 38%, transparent);
   color: var(--oc-white);
   font-weight: 700;
   text-align: center;
   animation: live-news 5s both;
   pointer-events: none;
+  /* As wide as its words, where there is room. */
+  @media (--tablet-up) {
+    width: fit-content;
+    margin-inline: auto;
+  }
+  /* Nothing is wrong: somebody else was quicker. */
+  &.is-said {
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+  }
 }
 /* Whatever they tap in the meantime is sent again by itself. */
 .pad-lost {
@@ -181,17 +434,71 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pad *,
-  .pad-error {
+  .pad * {
     animation: none;
     transition: none;
   }
+  .pad .pad-error {
+    animation: pad-error 5s both;
+  }
+}
+/* It only goes away. */
+@keyframes pad-error {
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Only the keyboard gets a ring around its button. */
+:is(.pad-box, .live-silent, .chair-silent, .live-share) .btn:focus:not(:focus-visible) {
+  outline: 0;
 }
 
 /* The boxes ---------------------------------------------------------------- */
-.pad-menu {
+.pad-box {
   max-height: calc(100dvh - 24px);
   overflow: auto;
+  overscroll-behavior: contain;
+  :where(button) {
+    border: 0;
+    font: inherit;
+  }
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 8px;
+    border-radius: 13px;
+    font-weight: 700;
+  }
+  .btn-default {
+    background: var(--oc-gray-1);
+  }
+  /* On a phone they come from below, where the thumb is, and the scoreboard stays in
+     sight over them. */
+  @media (--phone) and (orientation: portrait) {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    padding: 20px 16px calc(14px + env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+    transform: translateY(50%);
+  }
+}
+@starting-style {
+  .pad-box[open] {
+    @media (--phone) and (orientation: portrait) {
+      transform: translateY(50%);
+    }
+  }
+}
+.pad-menu {
   form {
     display: grid;
   }
@@ -213,7 +520,6 @@
     }
   }
   .btn {
-    width: 100%;
     margin-top: 14px;
   }
 }
@@ -254,56 +560,106 @@
     }
   }
 }
-.pad-qr {
-  max-height: calc(100dvh - 24px);
-  overflow: auto;
-  text-align: center;
-  img {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1;
+
+/* Who the umpire is from now on: a tap on a face, or the pass of the chair. */
+.pu {
+  scroll-margin-top: 24px;
+  outline: 0;
+  > p {
+    margin-bottom: 14px;
   }
-  .btn {
-    width: 100%;
-    min-height: 46px;
-    margin-top: 10px;
-    border-radius: 12px;
+  > .pu-why {
+    margin-top: -8px;
+    color: var(--ui-muted);
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .btn-whatsapp + .lt-pass {
+    margin-block: 14px 20px;
+  }
+}
+.pu-guest {
+  summary {
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+  form {
+    display: grid;
+    padding: 12px 2px 4px;
+    text-align: left;
+  }
+  label {
+    margin: 4px 0;
+    font-size: 14px;
     font-weight: 700;
   }
+  .form-control {
+    min-height: 46px;
+    margin-bottom: 6px;
+    border-radius: 12px;
+    font-size: 16px;
+  }
+  .contact-pick {
+    width: auto;
+    min-height: 46px;
+    margin: 0 0 6px;
+    border-radius: 12px;
+    font-size: 15px;
+  }
 }
-.pad-code {
-  max-width: 224px;
-  margin: -12px auto 6px;
+.pu-two {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  margin-bottom: 10px;
+  padding: 0 16px;
+  border-radius: 13px;
+  background: var(--oc-gray-1);
+  color: var(--oc-gray-9);
+  font-weight: 700;
+  text-align: left;
+  .bi {
+    font-size: 21px;
+  }
+  &:hover {
+    background: var(--oc-lime-2);
+  }
 }
-/* The members one of the two can pick. */
-.pad-picks {
+.pu-faces {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  gap: 4px;
   max-height: 212px;
-  margin: -6px -6px 0;
+  margin: 0 -6px 12px;
   overflow: auto;
-  outline: 0;
+  overscroll-behavior: contain;
   button {
+    position: relative;
     min-width: 0;
-    border: 0;
     padding: 6px 2px;
-    border-radius: 12px;
+    border-radius: 13px;
     background: none;
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 600;
     &:hover,
     &:focus-visible {
       background: var(--oc-lime-2);
     }
+    &:active,
+    &.is-tapped {
+      background: var(--oc-lime-4);
+    }
   }
   img {
     display: block;
-    width: 54px;
-    height: 54px;
+    width: 58px;
+    height: 58px;
     margin: 0 auto 4px;
-    border-radius: 15px;
+    border-radius: 16px;
     object-fit: cover;
   }
   span {
@@ -312,59 +668,100 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* On the corner of the face. */
+  .pad-there {
+    position: absolute;
+    top: 4px;
+    left: calc(50% + 21px);
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    border: 2px solid var(--oc-white);
+    border-radius: 5px;
+  }
 }
+
+/* The score by hand: plus and minus. */
 .pad-fix {
-  width: min(400px, calc(100vw - 24px));
-  padding-inline: 14px;
-  table {
-    width: 100%;
-    table-layout: fixed;
+  @media (--tablet-up) {
+    width: 420px;
   }
-  thead th:first-child {
-    width: 27%;
+  p {
+    margin-bottom: 14px;
   }
-  th,
-  td {
-    padding: 4px;
-    text-align: center;
+}
+.fix-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 62px minmax(0, 1fr);
+  align-items: center;
+  margin-bottom: 8px;
+  text-align: center;
+  &[hidden] {
+    display: none;
   }
-  thead th {
+  > span:not([class]) {
     color: var(--ui-muted);
-    font-size: 13px;
-  }
-  tbody th {
-    max-width: 92px;
-    overflow: hidden;
-    text-align: left;
-    text-overflow: ellipsis;
-  }
-  select {
-    width: 100%;
-    min-height: 46px;
-    padding: 0;
-    border: 1px solid var(--oc-gray-4);
-    border-radius: 10px;
-    appearance: none;
-    background: var(--oc-white);
-    font-size: 18px;
+    font-size: 14px;
     font-weight: 700;
-    text-align: center;
-    text-align-last: center;
   }
-  fieldset {
+}
+.fix-names {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 62px;
+  margin-bottom: 12px;
+  > span:not([class]) {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-    margin: 10px 0 16px;
+    justify-items: center;
+    gap: 4px;
+    color: var(--oc-gray-9);
+    font-size: 16px;
   }
-  legend {
-    margin: 0 0 6px;
-    border: 0;
-    color: var(--ui-muted);
-    font-size: 13px;
-    font-weight: 700;
+  img {
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    object-fit: cover;
+  }
+  b {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.fix-step {
+  display: grid;
+  /* There is always room for two numbers between them, also on the smallest phone. */
+  grid-template-columns: minmax(0, 46px) minmax(32px, 1fr) minmax(0, 46px);
+  align-items: center;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--oc-gray-1);
+  output {
+    padding: 0;
+    font-family: var(--font-family-display);
+    font-size: 25px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
     text-align: center;
   }
+  button {
+    height: 48px;
+    border-radius: 14px;
+    background: var(--oc-gray-2);
+    color: var(--oc-gray-9);
+    font-size: 19px;
+    &:active {
+      background: var(--oc-lime-4);
+    }
+    &:disabled {
+      opacity: 0.32;
+    }
+  }
+}
+.fix-serves {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 62px;
   label {
     margin: 0;
     cursor: pointer;
@@ -375,25 +772,24 @@
   }
   label span {
     display: block;
-    padding: 11px 8px;
-    overflow: hidden;
-    border-radius: 10px;
+    padding: 11px 6px;
+    border-radius: 13px;
     background: var(--oc-gray-1);
-    font-size: 16px;
+    color: var(--ui-muted);
+    font-size: 15px;
     font-weight: 700;
-    text-align: center;
-    text-overflow: ellipsis;
+  }
+  .lb-ball {
+    background: var(--oc-gray-4);
   }
   :checked + span {
-    background: var(--oc-lime-3);
+    background: var(--oc-gray-9);
+    color: var(--oc-white);
+    .lb-ball {
+      background: var(--oc-lime-4);
+    }
   }
   :focus-visible + span {
     outline: 2px solid var(--ui-accent);
-  }
-  .btn {
-    width: 100%;
-    margin-top: 8px;
-    border-radius: 12px;
-    font-weight: 700;
   }
 }
