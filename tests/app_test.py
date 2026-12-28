@@ -11739,7 +11739,17 @@ class AppTest(unittest.TestCase):
     found = rows()
     self.assertEqual(found['c1'][0], {'name': 'Σταύρος Αστεριάδης', 'country': 'pt'})
     self.assertEqual(found['c2'][0], {'name': 'Nikos Potamos', 'email': 'nikos@example.com'})
-    self.assertEqual(found['c3'][0], {})  # the teams come from outside
+    # A member is a member there too: only which one goes in the name.
+    self.assertEqual(found['c3'][0], {'name': '@bob'})
+    self.assertEqual(found['c4'][0], {'name': 'Somebody Else', 'email': 'bob@example.com'})
+    data = {'sport': 'tennis', 'role': 'main', 'country': 'gr'}
+    hire = lambda **who: self.client.post('/teams/hire/', data=data | who).location
+    self.assertEqual(hire(name='@bob'), '/teams/?sport=tennis#box')
+    self.assertEqual(self.contract_at(self.asked_by(self.alice)).worker_key, self.bob.key)
+    self.member_of('neo')  # who is only in the lobby
+    for nobody in ('@nobody', '@neo'):
+      self.assertEqual(hire(name=nobody), '/teams/?seat=tennis-main#seat')
+      self.assertIn('Δεν υπάρχει τέτοιο μέλος.', self.page('/teams/?seat=tennis-main'))
 
   def test_google_contacts_when_google_says_no(self):
     google = GoogleContacts(self, person('c1', 'Nikos Potamos'))
@@ -16649,6 +16659,7 @@ class AppTest(unittest.TestCase):
     self.mock_webpush()
     kenji, _ = self.in_team(self.bob)
     ingrid, _ = self.in_team(self.carol, 'Ingrid Smash', 'no')
+    self.second_job(self.bob, self.carol, role='second')
     self.subscribe(kenji, ingrid, self.carol)
     live_db = self.open_live()
     self.live_tap(live_db, 'serve-0', 'game-0')
@@ -16681,6 +16692,16 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('/live/1/chair/', self.page('/live/1/live/'))
     self.client.post('/live/1/act/', data={'do': 'sit', 'name': 'Kenji'})
     self.assertFalse(self.fresh(live_db).has_umpire)
+    # Who else is in the box is for everybody, and that a member of it is here for the
+    # members.
+    self.login(self.carol)
+    self.client.post('/live/1/watch/')
+    here = lambda page: re.findall(r'class="is-here" href="/(.+?)/"', page)
+    page = visitor.get('/live/1/live/').text
+    self.assertIn('href="/carol/"', page)
+    self.assertEqual(here(page), ['kenji.drop'])
+    self.login(self.alice)
+    self.assertEqual(here(self.page('/live/1/live/')), ['kenji.drop', 'carol'])
 
   def test_nobody_puts_money_on_two_who_are_on_court(self):
     dave = self.slip_players()
@@ -26628,6 +26649,14 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.sign(address, name), address)
     return self.outsider_named(name)
 
+  def second_job(self, user_db, member_db, sport='tennis', role='main'):
+    """The address of the contract that another member has signed with this one."""
+    self.tap_on(user_db, member_db, sport=sport, role=role)
+    address = self.asked_by(user_db)
+    self.login(member_db)
+    self.client.post(address + 'yes/')
+    return address
+
   def asked_by(self, user_db):
     """The address of the last contract that this member sent."""
     contract_dbs = self.model.Contract.query(self.model.Contract.user_key == user_db.key)
@@ -26682,7 +26711,7 @@ class AppTest(unittest.TestCase):
       (kenji.outsider, kenji.country, kenji.nickname, kenji.username, kenji.clubs, kenji.in_lobby),
       (True, 'jp', 'Kenji Drop', 'kenji.drop', [], False),
     )
-    self.assertEqual(self.contract_at(address).outsider_key, kenji.key)
+    self.assertEqual(self.contract_at(address).worker_key, kenji.key)
     self.assertEqual(self.days_of(self.contract_at(address)), [(day_in_greece().isoformat(), '')])
     page = self.page(address)
     self.assertIn('contract-stamp', page)
@@ -26703,7 +26732,7 @@ class AppTest(unittest.TestCase):
     self.as_outsider(kenji)
     self.assertNotIn('data-flags', self.page(asked))
     self.assertEqual(self.client.post(asked + 'yes/').location, asked)
-    self.assertEqual(self.contract_at(asked).outsider_key, kenji.key)
+    self.assertEqual(self.contract_at(asked).worker_key, kenji.key)
     page = self.page('/kenji.drop/')
     self.assertIn('Bob', page)
     self.assertIn('Alice', page)
@@ -26730,7 +26759,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post(address + 'yes/').location, address)
     self.assertIn('topbar-outsider', self.page(address))
     contract_db = self.contract_at(address)
-    outsider_db = contract_db.outsider_key.get()
+    outsider_db = contract_db.worker_key.get()
     self.assertEqual(
       (outsider_db.name, outsider_db.country, outsider_db.email, outsider_db.outsider),
       ('Novak Dinkel', 'rs', 'novakdinkel@gmail.com', True),
@@ -26760,7 +26789,7 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('action="/teams/hire/"', page)  # there is nobody to hire yet
     self.assertIn('href="/teams/?seat=tennis-main#seat"', page)
     seat = '/teams/?seat=cycling-mechanic'
-    form = self.page(seat).split('action="/teams/hire/"')[1].split('</form>')[0]
+    form = self.page(seat).split('Νέο πρόσωπο')[1].split('</form>')[0]
     for name in ('name', 'country', 'email'):
       self.assertIn('name="%s"' % name, form)
 
@@ -26771,7 +26800,6 @@ class AppTest(unittest.TestCase):
     for who, says in (
       ({'name': '', 'email': 'luigi@example.com'}, 'Πώς λέγεται;'),
       ({'name': 'Luigi', 'email': 'luigi at home'}, 'Αυτό δεν μοιάζει με email.'),
-      ({'name': 'Luigi', 'email': 'alice@example.com'}, 'Αυτό είναι μέλους.'),
     ):
       # The seat is open again with what they typed, once.
       self.assertEqual(ask(**who), seat + '#seat')
@@ -26790,10 +26818,71 @@ class AppTest(unittest.TestCase):
     )
     # Somebody who only looked around once is fine too.
     self.assertIn('/teams/contract/', ask(name='X', email=self.member_of('neo').email))
-    # And somebody who has signed before is no news: one tap in the list does the same.
+    # Nobody is their own mechanic.
+    count = self.model.Contract.query().count()
+    self.assertEqual(ask(name='X', email='bob@example.com'), '/teams/?sport=cycling#box')
+    self.assertIn('Κανείς δεν προσλαμβάνει τον εαυτό του.', self.page('/teams/'))
+    self.assertEqual(self.model.Contract.query().count(), count)
+
+  def test_nobody_learns_whose_an_email_is(self):
+    """Whoever has it finds the contract by it, with the account they have. Only an admin
+    hires them there and then."""
+    import teams
+
+    self.stop_the_clock(teams, 'control.team')
     dora = self.member_of('dora', outsider=True)
-    self.assertEqual(ask(name='X', email=dora.email), '/teams/?sport=cycling#box')
-    self.assertEqual(self.contract_at(self.asked_by(self.bob)).outsider_key, dora.key)
+    nobody = {'name': 'X', 'country': 'gr', 'email': 'nobody@example.com'}
+    asked = {}
+    for username in ('nobody', 'alice', 'dora'):
+      somebody = nobody | {'email': username + '@example.com'}
+      address = asked[username] = self.hire(self.bob, 'cycling', 'mechanic', **somebody)
+      contract_db = self.contract_at(address)
+      self.assertEqual((contract_db.name, contract_db.worker_key), ('X', None))
+      for path in (address, '/bob/', '/teams/?sport=cycling'):
+        page = self.page(path).split('id="staff"')[0]
+        for text in ('Alice', 'Dora', '/alice/', '/dora/'):
+          self.assertNotIn(text, page, path)
+    self.assertEqual(
+      self.later(minutes=11),
+      [('alice', 'Bob σε θέλει στην ομάδα'), ('dora', 'Bob σε θέλει στην ομάδα')],
+    )
+    for who, come_in in ((self.alice, self.login), (dora, self.as_outsider)):
+      self.sign_out()
+      come_in(who)
+      page, address = self.page('/%s/' % who.username), asked[who.username]
+      self.assertIn('/p/img/contract.svg', page)
+      self.assertIn('class="team-start is-offer" href="%s"' % address, page)
+      self.assertNotIn(asked['nobody'], page)
+      self.client.post(address + 'yes/')
+      self.assertEqual(self.contract_at(address).worker_key, who.key)
+      page = self.page('/%s/' % who.username)
+      self.assertNotIn('/p/img/contract.svg', page)
+      self.assertNotIn('is-offer', page)
+    # What is only for the list isn't for a member, whose email it can be by now.
+    listed = self.enlist(self.bob, name='X')
+    contract_db = self.contract_at(listed)
+    contract_db.email = self.carol.email
+    contract_db.put()
+    self.login(self.carol)
+    page = self.page('/carol/')
+    self.assertNotIn('/p/img/contract.svg', page)
+    self.assertNotIn('is-offer', page)
+
+    # An admin knows it already.
+    self.login(self.admin)
+    for who in (dora, self.alice):
+      data = nobody | {'sport': 'tennis', 'role': 'main', 'email': who.email}
+      address = self.client.post('/teams/hire/', data=data).location
+      self.assertEqual(address, '/teams/?sport=tennis#box')
+      self.assertEqual(self.contract_at(self.asked_by(self.admin)).worker_key, who.key)
+    contract_db = self.contract_at(self.hire(self.bob, 'marathon', **nobody))
+    self.step(contract_db, 'who', **nobody | {'email': self.alice.email})
+    self.assertIsNone(self.stored(contract_db).worker_key)
+    self.login(self.admin)
+    self.step(contract_db, 'who', **nobody | {'email': self.alice.email})
+    contract_db = self.stored(contract_db)
+    self.assertEqual((contract_db.name, contract_db.email), ('', ''))
+    self.assertEqual(contract_db.worker_key, self.alice.key)
 
   def test_nobody_types_a_role(self):
     """There are six in a sport to tap. Those that somebody has from when there were more
@@ -26891,7 +26980,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.sign(address, 'Tina Abs'), address)
     contract_db, tina = self.contract_at(address), self.outsider_named('Tina Abs')
     self.assertEqual(
-      (contract_db.user_key, contract_db.role, contract_db.outsider_key),
+      (contract_db.user_key, contract_db.role, contract_db.worker_key),
       (self.carol.key, 'fitness', tina.key),
     )
     # Bob takes off somebody that nobody wanted.
@@ -26917,11 +27006,12 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.model.Contract.query().count(), 1)
     self.assertEqual(self.sign(address, 'Tina Abs'), address)
     self.login(self.alice)
-    self.assertEqual(add(), '/tina.abs/')
+    self.assertEqual(add(), '/teams/#staff')
+    self.assertIn('Είναι ήδη στη λίστα.', self.page('/teams/'))
     # What can't be comes back as they typed it.
     for wrong, says in (
       ({'name': '', 'email': 'luigi@example.com'}, 'Πώς λέγεται;'),
-      ({'name': 'Luigi', 'email': 'bob@example.com'}, 'Αυτό είναι μέλους.'),
+      ({'name': 'Luigi', 'email': 'luigi at home'}, 'Αυτό δεν μοιάζει με email.'),
     ):
       self.assertEqual(add(**wrong), '/teams/#staff')
       page = self.page('/teams/')
@@ -26930,11 +27020,18 @@ class AppTest(unittest.TestCase):
       self.assertIn('value="%s"' % wrong['email'], page)
       self.assertRegex(page, r'name="sport" value="cycling" checked')
       self.assertNotIn(says, self.page('/teams/'))
+    # A member needs nobody to add them: they are the first ones in every seat.
+    self.assertEqual(add(name='Bob', email='bob@example.com'), '/teams/?seat=cycling-main#seat')
+    page = self.page('/teams/?seat=cycling-main')
+    self.assertIn('Τα μέλη τα βρίσκεις πρώτα πρώτα σε κάθε θέση.', page)
+    self.assertIn('value="u%d"' % self.bob.key.id(), page)
     self.assertEqual(self.model.Contract.query().count(), 1)
-    # Whoever remembers the email only later has nothing to tell her.
+    # Whoever remembers the email only later hears the same, and has nothing to tell her.
     self.later()
     address = self.enlist(self.bob, name='Tina')
-    self.assertEqual(self.step(self.contract_at(address), 'who', **tina).location, address)
+    for there in (tina, {'name': 'Alice', 'country': 'gr', 'email': 'alice@example.com'}):
+      self.assertEqual(self.step(self.contract_at(address), 'who', **there).location, address)
+      self.assertEqual(self.contract_at(address).name, 'Tina')
     self.assertEqual(self.later(minutes=11), [])
 
   def test_somebody_signs_before_anybody_hires_them(self):
@@ -26965,7 +27062,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('Το συμβόλαιο έφυγε. Τώρα το σκέφτεται: Luigi Freno', self.page('/teams/'))
     asked = self.contract_at(self.asked_by(self.alice))
     self.assertEqual(
-      (asked.sport, asked.role, asked.outsider_key), ('cycling', 'mechanic', luigi.key)
+      (asked.sport, asked.role, asked.worker_key), ('cycling', 'mechanic', luigi.key)
     )
     self.step(asked, 'remove')
     self.assertEqual(self.later(minutes=11), [])
@@ -27056,6 +27153,12 @@ class AppTest(unittest.TestCase):
       page = self.page('/%s/' % username)
       self.assertEqual('Κατάταξη προπονητών' in page, bool(place), username)
       self.assertIn('<b class="">%s</b>' % (place or 1), page, username)
+    # A member with a second job is in it with the rest.
+    self.second_job(self.alice, self.carol, role='second')
+    places = re.findall(r'staff-place">(\d+)<.*?<b>(.+?)</b>', self.page('/teams/'), flags=re.S)
+    self.assertEqual(places, [('1', 'Smash'), ('2', 'Carol'), ('3', 'Drop')])
+    job = self.page('/carol/').split('<h2>Δεύτερη δουλειά</h2>')[1]
+    self.assertIn('<b class="win">1</b>·<b class="draw">0</b>·<b class="loss">0</b>', job)
 
   def test_a_contract_from_when_a_name_could_wait(self):
     """Whoever signs one of those says where they come from."""
@@ -27113,10 +27216,12 @@ class AppTest(unittest.TestCase):
     self.assertIn('Amara Sprint', page)
     self.assertNotIn('Splint', page)
     # What can't be comes back as they typed it.
-    self.step(contract_db, 'who', **amara | {'email': 'bob@example.com'})
+    self.step(contract_db, 'who', **amara | {'email': 'amara at home'})
     page = self.page(address)
-    self.assertIn('Αυτό είναι μέλους.', page)
-    self.assertIn('value="bob@example.com"', page)
+    self.assertIn('Αυτό δεν μοιάζει με email.', page)
+    self.assertIn('value="amara at home"', page)
+    self.step(contract_db, 'who', **amara | {'email': 'bob@example.com'})
+    self.assertIn('Κανείς δεν προσλαμβάνει τον εαυτό του.', self.page(address))
     self.assertEqual(self.contract_at(address).email, 'amara@example.com')
     self.sign_out()
     self.assertEqual(self.back_from_google('amara@example.com', '/'), address)
@@ -27159,7 +27264,7 @@ class AppTest(unittest.TestCase):
     self.sign_out()
     self.assertEqual(self.back_from_google('kenji@example.com', address), address)
     self.assertEqual(users(), before)
-    self.assertIsNone(self.contract_at(address).outsider_key)
+    self.assertIsNone(self.contract_at(address).worker_key)
     # The first one to sign is the one.
     self.assertEqual(self.sign(address, 'Kenji Drop'), address)
     self.assertEqual(users(), before + 1)
@@ -27173,7 +27278,7 @@ class AppTest(unittest.TestCase):
     self.sign_out()
     self.client.post(other + 'yes/')
     contract_db = self.contract_at(other)
-    contract_db.outsider_key = self.outsider_named('Kenji Drop').key
+    contract_db.worker_key = self.outsider_named('Kenji Drop').key
     contract_db.periods = [self.model.Period(since=day_in_greece())]
     contract_db.put()
     self.assertEqual(self.back_from_google('ingrid@example.com', other), other)
@@ -27181,24 +27286,241 @@ class AppTest(unittest.TestCase):
     # One that was never there.
     self.assertEqual(self.client.get('/teams/contract/nothing/').status_code, 404)
 
-  def test_a_member_is_in_nobodys_team(self):
-    address = self.hire(self.bob, name='Dora', country='br')
+  def test_a_member_has_a_second_job(self):
+    """One tap hires another member, and one tap is their yes. They are a member first:
+    nothing about their account changes."""
+    import teams
+
+    self.stop_the_clock(teams, 'control.team')
+    before = self.stored(self.alice).to_dict()
+    # A slip of the finger: she never hears of it.
+    self.tap_on(self.bob, self.alice, sport='marathon', role='main')
+    self.assertIn('Το συμβόλαιο έφυγε. Τώρα το σκέφτεται: Alice', self.page('/teams/'))
+    self.step(self.contract_at(self.asked_by(self.bob)), 'remove')
+    self.assertEqual(self.later(minutes=11), [])
+    seat = {'sport': 'marathon', 'role': 'main'}
+    self.assertEqual(
+      self.tap_on(self.bob, self.alice, **seat).location, '/teams/?sport=marathon#box'
+    )
+    self.tap_on(self.bob, self.alice, **seat)  # twice is once
+    self.assertEqual(self.model.Contract.query().count(), 1)
+    self.assertEqual(self.later(minutes=11), [('alice', 'Bob σε θέλει στην ομάδα')])
+    address = self.asked_by(self.bob)
+    page = self.page(address)
+    self.assertIn('Alice το βλέπει ήδη', page)
+    self.assertNotIn('contract-who', page)  # there is nothing to type about her
+    self.assertIn('Alice', self.page('/bob/'))
+
+    # Only she finds it on her page, and she isn't in the list yet.
+    self.assertNotIn(address, self.page('/alice/'))
     self.login(self.alice)
-    self.assertIn('Εσύ παίζεις', self.page(address))
-    self.client.post(address + 'yes/')
-    self.assertIsNone(self.contract_at(address).outsider_key)
-    # Not even when they weren't signed in: they come in as the member they are.
+    self.assertIn('class="team-start is-offer" href="%s"' % address, self.page('/alice/'))
+    self.assertNotIn('Δεύτερη δουλειά', self.page('/alice/'))
+    self.assertNotIn('<article class="staff-card', self.page('/teams/'))
+    page = self.page(address)
+    self.assertIn('Πρώτα μέλος. Αυτή είναι η δεύτερη δουλειά σου.', page)
+    for text in ('data-flags', 'Κοιτάς, δεν αγγίζεις.', 'Υπογράφεις με το Google σου.'):
+      self.assertNotIn(text, page)
+    self.assertEqual(self.client.post(address + 'yes/').location, address)
+    self.assertEqual(self.later(), [('bob', '🥔 Alice υπέγραψε')])
+    page = self.page(address)
+    self.assertIn('contract-stamp', page)
+    self.assertIn('Η δεύτερη δουλειά σου είναι στη σελίδα σου.', page)
+    self.assertNotIn('/teams/details/', page)
+    self.assertEqual(self.stored(self.alice).to_dict(), before)
+    self.assertEqual(self.client.get('/teams/details/').status_code, 404)
+
+    # Her own page is as it was, with the job on it, and she is on the pages of the teams.
+    page = self.page('/alice/')
+    self.assertNotIn('is-offer', page)
+    job = page.split('<h2>Δεύτερη δουλειά</h2>')[1].split('</section>')[0]
+    self.assertIn('href="/bob/"', job)
+    self.assertIn('Πρώτος προπονητής</span>', job)
+    self.assertIn('Φτιάξε την ομάδα σου', page)  # she can have one herself
+    self.sign_out()
+    self.assertIn('<h2>Δεύτερη δουλειά</h2>', self.page('/alice/'))
+    self.assertRegex(self.page('/bob/'), r'<b>Alice</b>\s+<span class="team-flag fi fi-poures"')
+    card = self.page('/teams/').split('<article class="staff-card')[1].split('</article>')[0]
+    self.assertIn('href="/alice/"', card)
+    self.assertIn('fi-poures', card)
+    self.assertIn('<span>Bob</span>', card)
+    # She is there for the others to hire, for as long as she has the job.
+    self.login(self.carol)
+    self.assertIn(
+      'value="u%d"' % self.alice.key.id(), self.page('/teams/').split('"staff-hire"')[1]
+    )
+    self.login(self.bob)
+    self.step(self.contract_at(address), 'end')
+    self.assertEqual(self.later(minutes=11), [('alice', 'Χωρίζουμε σαν φίλοι.')])
+    self.assertNotIn('<article class="staff-card', self.page('/teams/'))
+    self.assertNotIn('Δεύτερη δουλειά', self.page('/alice/'))
+    self.assertEqual(self.stored(self.alice).to_dict(), before)
+
+  def test_the_members_come_first(self):
+    """In every seat, a face each: whoever does it for somebody else already, then those
+    who do the sport, and then the rest by name."""
+    many = importlib.import_module('control.team').FACES
+    self.member_of('neo')  # still in the lobby
+    dave, eve = self.member_of('dave', 'marathon'), self.member_of('eve', 'marathon', 'poker')
+    self.in_the_list(self.bob)
+    self.login(self.bob)
+
+    def faces(seat):
+      picks = self.page('/teams/?seat=' + seat).split('class="crew-picks"')[1].split('</form>')[0]
+      return re.findall(r'class="crew-face".*?<span>(.+?)</span>', picks, flags=re.S)
+
+    self.assertEqual(faces('marathon-main'), ['Dave', 'Eve', 'Admin', 'Alice', 'Carol'])
+    self.assertEqual(faces('tennis-agent'), ['Admin', 'Alice', 'Carol', 'Dave', 'Eve'])
+    for rank, user_db in enumerate((self.carol, self.alice), 1):  # in tennis by their ranking
+      user_db.populate(elo=1000.0, rank=rank)
+      user_db.put()
+    self.assertEqual(faces('tennis-agent'), ['Carol', 'Alice', 'Admin', 'Dave', 'Eve'])
+    self.tap_on(self.alice, self.carol, sport='marathon', role='second')
+    self.tap_on(self.bob, eve, sport='marathon', role='press')
+    # Whoever has only been asked hasn't done it yet, and nobody sits in two seats.
+    self.assertEqual(faces('marathon-main'), ['Dave', 'Admin', 'Alice', 'Carol'])
+    self.login(self.carol)
+    self.client.post(self.asked_by(self.alice) + 'yes/')
+    self.login(self.bob)
+    self.assertEqual(faces('marathon-main'), ['Carol', 'Dave', 'Admin', 'Alice'])
+    self.assertEqual(faces('marathon-agent'), ['Dave', 'Admin', 'Alice', 'Carol'])
+    # A tap shows the rest, when there are many.
+    page = self.page('/teams/?seat=marathon-main')
+    self.assertNotIn('Όλα τα μέλη', page)
+    for number in range(many):
+      self.member_of('zoe%d' % number, 'poker')
+    page = self.page('/teams/?seat=marathon-main').split('class="crew-picks"')[1]
+    first, rest = page.split('</form>')[0].split('Όλα τα μέλη')
+    self.assertEqual(first.count('class="crew-face"'), many)
+    self.assertEqual(rest.count('class="crew-face"'), 4)
+    # The staff is under them, without the members who are in it.
+    staff = page.split('Από το επιτελείο')[1].split('Νέο πρόσωπο')[0]
+    self.assertIn('Kenji Drop', staff)
+    self.assertNotIn('Carol', staff)
+    # Nobody is in their own team, and nobody hires somebody from the lobby.
+    count = self.model.Contract.query().count()
+    self.assertEqual(self.tap_on(dave, dave).location, '/teams/?sport=tennis#box')
+    self.assertIn('Κανείς δεν προσλαμβάνει τον εαυτό του.', self.page('/teams/'))
+    self.assertEqual(self.tap_on(self.bob, self.member_of('zed')).status_code, 404)
+    self.assertEqual(self.model.Contract.query().count(), count)
+
+  def test_a_member_signs_on_the_way_in(self):
+    """Whoever reads it before they sign in goes through Google like everybody, and comes
+    in as the member they are."""
+    address = self.hire(self.bob, name='Dora', country='br')
+    users, before = self.model.User.query().count(), self.stored(self.alice).to_dict()
     self.assertEqual(self.sign(address, 'Alice'), address)
-    self.assertIsNone(self.contract_at(address).outsider_key)
-    self.assertFalse(self.stored(self.alice).outsider)
-    self.assertIn('Εσύ παίζεις', self.page(address))
-    # Whoever only looked around once can be in one, and isn't in the lobby any more.
+    page = self.page(address)
+    self.assertIn('contract-stamp', page)
+    self.assertNotIn('topbar-outsider', page)
+    self.assertEqual(self.contract_at(address).worker_key, self.alice.key)
+    after = self.stored(self.alice).to_dict()
+    self.assertEqual((after['outsider'], after['country']), (False, before['country']))
+    self.assertEqual((after['clubs'], after['career']), (before['clubs'], None))
+    self.assertEqual(self.model.User.query().count(), users)
+    # One tap for whoever is in already, and nobody is in their own team.
+    address = self.hire(self.bob, 'cycling', name='Dora', country='br')
+    self.assertNotIn('Πρώτα μέλος.', self.page(address))
+    self.sign_out()
+    self.sign(address, 'Bob')
+    self.assertIsNone(self.contract_at(address).worker_key)
+    self.login(self.carol)
+    self.client.post(address + 'yes/')
+    self.assertEqual(self.contract_at(address).worker_key, self.carol.key)
+    # An admin decides about all of them, and still reads those that are for them.
+    self.tap_on(self.bob, self.admin, sport='cycling', role='agent')
+    address = self.asked_by(self.bob)
+    self.login(self.alice)
+    self.assertIn('Αυτό το συμβόλαιο δεν ισχύει πια', self.page(address))  # it is for one
+    self.client.post(address + 'yes/')
+    self.assertEqual(self.days_of(self.contract_at(address)), [])
+    self.login(self.admin)
+    self.assertIn('contract-yes', self.page(address))
+    self.client.post(address + 'yes/')
+    self.assertIn('contract-stamp', self.page(address))
+    # For the list a member needs none.
+    address = self.enlist(self.bob, name='Dora', country='br')
+    self.login(self.alice)
+    self.assertIn('Εσένα σε έχουμε ήδη', self.page(address))
+    self.client.post(address + 'yes/')
+    self.assertEqual(self.sign(address, 'Alice'), address)
+    self.assertIsNone(self.contract_at(address).worker_key)
+    # Whoever only looked around once comes from outside, and isn't in the lobby any more.
     dora = self.member_of('dora')
     self.assertTrue(dora.in_lobby)
     self.assertEqual(self.sign(address, 'Dora'), address)
     dora = self.stored(dora)
     self.assertEqual((dora.outsider, dora.country, dora.in_lobby), (True, 'br', False))
-    self.assertEqual(self.contract_at(address).outsider_key, dora.key)
+    self.assertEqual(self.contract_at(address).worker_key, dora.key)
+
+  def test_a_contract_waits_in_the_header(self):
+    """Of whoever it is for, once it has left. The page of it has none."""
+    import teams
+
+    self.stop_the_clock(teams, 'control.team')
+    kenji = self.in_the_list(self.carol)
+    sign = lambda path='/teams/': '/p/img/contract.svg' in self.page(path)
+    self.tap_on(self.bob, self.alice, sport='tennis', role='press')
+    self.tap_on(self.bob, kenji)
+    asked = {
+      name: '/teams/contract/%s/' % db.key.id()
+      for db in self.model.Contract.query(self.model.Contract.user_key == self.bob.key)
+      for name in [db.worker_key.get().username]
+    }
+    comes_in = {
+      'alice': lambda: self.login(self.alice),
+      'kenji.drop': lambda: self.as_outsider(kenji),
+    }
+    for name, come_in in comes_in.items():
+      come_in()
+      self.assertFalse(sign(), name)
+    self.later(minutes=11)
+    for who in (self.bob, self.carol, None):
+      self.sign_out()
+      if who:
+        self.login(who)
+      self.assertFalse(sign(), who and who.username)
+    for name, come_in in comes_in.items():
+      self.sign_out()
+      come_in()
+      self.assertTrue(sign(), name)
+      self.assertIn('href="%s" title="Bob σε θέλει στην ομάδα"' % asked[name], self.page('/teams/'))
+      self.assertFalse(sign(asked[name]), name)
+    self.client.post(asked['kenji.drop'] + 'yes/')
+    self.assertFalse(sign())
+    self.sign_out()
+    self.login(self.alice)
+    self.client.post(asked['alice'] + 'no/')
+    self.assertFalse(sign())
+    self.client.post(asked['alice'] + 'again/')
+    self.now += timedelta(minutes=11)
+    self.assertTrue(sign())
+    # Taken back, it is gone from there too.
+    self.login(self.bob)
+    self.step(self.contract_at(asked['alice']), 'remove')
+    self.login(self.alice)
+    self.assertFalse(sign())
+
+  def test_that_a_member_is_wanted_is_for_the_members(self):
+    self.tap_on(self.bob, self.alice, sport='tennis', role='partner')
+    address = self.asked_by(self.bob)
+    neo = self.member_of('neo')  # still in the lobby
+    kenji = self.in_the_list(self.carol)
+    self.login(self.carol)
+    for path in ('/teams/', '/bob/'):
+      page = self.page(path)
+      self.assertNotIn('Μυστικ', page)
+      self.assertIn(self.alice.avatar_url_size(256).split('?')[0], page)  # her photo
+    for who, sign_in in ((kenji, self.as_outsider), (neo, self.login), (None, None)):
+      self.sign_out()
+      if who:
+        sign_in(who)
+      for path in ('/teams/', '/bob/'):
+        page = self.page(path)
+        self.assertRegex(page, 'Μυστικό<|Μυστικές διαπραγματεύσεις<', path)
+        for text in ('Alice', '/alice/', self.alice.avatar_url_size(256).split('?')[0], address):
+          self.assertNotIn(text, page, (path, who and who.username))
+        self.assertIn('fi-poures', page)  # that it is one of us is no secret
 
   def test_whoever_is_in_a_team_only_watches(self):
     """Nothing on the site takes anything from them, but for what is about themselves."""
@@ -27696,6 +28018,11 @@ class AppTest(unittest.TestCase):
       self.assertEqual(self.morning(), [])
       set_record(3, 1050)
       self.assertEqual(self.morning(), [('kenji.drop', 'Νέο ρεκόρ: Bob', '5 χλμ. 17:30')])
+      # A member with a second job there hears of them too, from the next one on.
+      self.second_job(self.bob, self.carol, 'marathon')
+      self.assertEqual(self.morning(), [])
+      set_record(3, 1040)
+      self.assertEqual([one[0] for one in self.morning()], ['carol', 'kenji.drop'])
 
   def test_what_came_to_nothing_goes_for_good(self):
     import teams
@@ -27722,7 +28049,7 @@ class AppTest(unittest.TestCase):
     self.now += timedelta(days=1)
     self.morning()
     self.assertEqual(left(), set())
-    self.assertEqual(self.stored(signed).outsider_key, kenji.key)
+    self.assertEqual(self.stored(signed).worker_key, kenji.key)
 
   def test_a_contract_speaks_the_language_of_whoever_opens_it(self):
     address = self.hire(self.bob)
@@ -27756,6 +28083,9 @@ class AppTest(unittest.TestCase):
     self.login(self.carol)
     self.step(over, 'end')
     signed = '/teams/contract/%s/' % _.key.id()
+    second = self.second_job(self.alice, self.bob, role='press')
+    self.tap_on(self.carol, self.alice, sport='cycling', role='agent')
+    wanted = self.asked_by(self.carol)
     everywhere = (
       '/teams/',
       '/bob/',
@@ -27768,6 +28098,8 @@ class AppTest(unittest.TestCase):
       listed,
       in_talks,
       signed,
+      second,
+      wanted,
       '/pierre.silence/',
       '/teams/?seat=tennis-fitness',
       '/teams/?job=%s' % kenjis.key.id(),
@@ -27793,6 +28125,7 @@ class AppTest(unittest.TestCase):
 
   def test_the_pictures_of_the_teams(self):
     kenji, _ = self.in_team(self.bob)
+    self.second_job(self.bob, self.carol, role='press')
     address = self.hire(self.alice, name='Luigi Freno', country='it')
     listed = self.enlist(self.alice, name='Tina Abs', country='de')
     self.sign_out()
@@ -27812,6 +28145,8 @@ class AppTest(unittest.TestCase):
     kenji, first = self.in_team(self.bob)
     ingrid, second = self.in_team(self.alice, 'Ingrid Smash', 'no')
     listed = self.enlist(self.bob, name='Tina Abs')
+    between = self.second_job(self.bob, self.alice, role='press')
+    with_carol = self.second_job(self.carol, self.bob, role='press')
     self.login(self.admin)
     # Two accounts of the same member: their teams go to the one that stays.
     data = {
@@ -27824,6 +28159,9 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
     self.assertEqual(self.stored(first).user_key, self.alice.key)
     self.assertEqual(self.contract_at(listed).by_key, self.alice.key)
+    self.assertEqual(self.contract_at(with_carol).worker_key, self.alice.key)
+    self.assertIsNone(self.contract_at(between))  # nobody is in their own team
+    self.step(self.contract_at(with_carol), 'remove')
     page = self.page('/alice/')
     self.assertIn('Kenji', page)
     self.assertIn('Ingrid', page)

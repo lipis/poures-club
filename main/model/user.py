@@ -21,8 +21,8 @@ NO_MATCH = date(2020, 1, 1)
 
 
 class Career(ndb.Model):
-  """What somebody in a team says about their work, or before that whoever put them in the
-  list (teams.py)."""
+  """What somebody from outside says about their work, or before that whoever put them in
+  the list (teams.py)."""
 
   sport = ndb.StringProperty()  # teams.SPORTS
   role = ndb.StringProperty()  # teams.ROLES
@@ -46,8 +46,9 @@ class User(model.Base):
   connected = ndb.DateTimeProperty()
   active = ndb.BooleanProperty(default=True)
   admin = ndb.BooleanProperty(default=False)
-  # In somebody's team (teams.py): from outside, not a member. They sign in on their own
-  # (auth.outsider_sign_in), and whatever goes through everybody asks members().
+  # From outside, for somebody's team (teams.py), and not a member. They sign in on their
+  # own (auth.outsider_sign_in), and whatever goes through everybody asks members(). A
+  # member who is in a team has nothing about it here.
   outsider = ndb.BooleanProperty(default=False)
   career = ndb.LocalStructuredProperty(Career)  # theirs, None of a member
   # gae-init's permission strings. There's no 'player' one any more: the
@@ -121,8 +122,8 @@ class User(model.Base):
   # where their age shows. Only they turn it on or off (control/world.py).
   world_open = ndb.BooleanProperty(default=False)
   # Country of residence (countries.COUNTRIES key, Greece by default). Public only
-  # as a flag next to their name on the Chess page (Lipis asked). Of whoever is in a team
-  # it is any flag (flags.WORLD), next to their name everywhere.
+  # as a flag next to their name on the Chess page (Lipis asked). Of an outsider it is any
+  # flag (flags.WORLD), next to their name everywhere.
   country = ndb.StringProperty(default=countries.DEFAULT, verbose_name='Χώρα διαμονής')
   # chess.com username of a chess club member, as they typed it; matched in
   # lower case with the games on /clubs/chess/ (chess_club.py).

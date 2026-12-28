@@ -1,15 +1,17 @@
-## The teams (teams.py). Whoever is in one has their flag next to their name wherever
-## that is, and nobody else has one there.
+## The teams (teams.py). Whoever comes from outside has their flag next to their name
+## wherever that is. A member has none, and here they have that of the club.
 
-# macro flag(outsider_db)
-  # if outsider_db.country
-    <span class="team-flag fi fi-{{outsider_db.country}}" aria-hidden="true"></span>
+## who: a model.User, or a model.Contract with what somebody typed.
+# macro flag(who)
+  # set code = flag_of(who)
+  # if code
+    <span class="team-flag fi fi-{{code}}" aria-hidden="true"></span>
   # endif
 # endmacro
 
 
-# macro name(outsider_db, text=None)
-  <span class="team-name"><b>{{text or outsider_db.nickname}}</b> {{flag(outsider_db)}}</span>
+# macro name(who, text=None)
+  <span class="team-name"><b>{{text or who.nickname}}</b> {{flag(who)}}</span>
 # endmacro
 
 
@@ -18,7 +20,7 @@
 # macro faces(jobs, here=())
   <span class="h2h-box">
     # for job in jobs
-      <a class="{{'is-here' if job.outsider.key.id() in here}}" href="{{url_for('player_profile', username=job.outsider.username)}}" title="{{job.outsider.nickname}} · {{_(job.role.name)}}"><img src="{{job.outsider.avatar_url_size(64)}}" alt="{{job.outsider.nickname}}">{{flag(job.outsider)}}</a>
+      <a class="{{'is-here' if job.worker.key.id() in here}}" href="{{url_for('player_profile', username=job.worker.username)}}" title="{{job.worker.nickname}} · {{_(job.role.name)}}"><img src="{{job.worker.avatar_url_size(64)}}" alt="{{job.worker.nickname}}">{{flag(job.worker)}}</a>
     # else
       –
     # endfor
@@ -77,7 +79,7 @@
 ## One line of a list: whoever has the job, or with of_member the one they do it for.
 ## in_club: on the page of the club, where it says whose team it is.
 # macro person(job, of_member=False, in_club=False)
-  # set who = job.user if of_member else job.outsider
+  # set who = job.user if of_member else job.worker
   <a class="team-person" href="{{url_for('player_profile', username=who.username)}}">
     <img src="{{who.avatar_url_size(96)}}" alt="" loading="lazy">
     <span class="team-person-text">
@@ -97,14 +99,15 @@
 ## The same for whoever hasn't signed yet.
 # macro waiting(job)
   # set url = job_edit_url(job)
+  # set who = worker_on(job)
   <{{'a' if url else 'div'}} class="team-person is-waiting"{% if url %} href="{{url}}"{% endif %}>
-    # if job.outsider
-      <img src="{{job.outsider.avatar_url_size(96)}}" alt="" loading="lazy">
+    # if who
+      <img src="{{who.avatar_url_size(96)}}" alt="" loading="lazy">
     # else
       <span class="team-tile" aria-hidden="true"><span class="bi bi-{{job.role.icon}}"></span></span>
     # endif
     <span class="team-person-text">
-      {{name(job.outsider or job.db, name_on(job))}}
+      {{name(job.worker or job.db, name_on(job))}}
       {{work(job)}}
       <q class="team-talks">{{_(job.talks)}}</q>
     </span>
@@ -112,19 +115,26 @@
 # endmacro
 
 
+## A contract that waits for whoever reads this, on their own page.
+# macro offer(job)
+  <a class="team-start is-offer" href="{{url_for('contract', ref=job.ref)}}"><span class="bi bi-pen" aria-hidden="true"></span> <span><b>{{wants_you(job)}}</b> {{work(job)}}</span> <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+# endmacro
+
+
 ## One of the six seats of a box: whoever sits there, whoever thinks about it, or nobody.
 ## url: where a tap goes. picked: it is the one that is open under the box.
 # macro seat(role, job=None, url=None, picked=False)
   # set state = 'is-empty' if not job else 'is-on' if job.is_on else 'is-asked'
+  # set who = worker_on(job) if job
   <{{'a' if url else 'div'}} class="box-seat {{state}} {{'is-picked' if picked}}"{% if url %} href="{{url}}"{% endif %} title="{{_(role.name)}}">
     <span class="box-seat-back">
-      # if job and job.outsider
-        <img src="{{job.outsider.avatar_url_size(256)}}" alt="" loading="lazy">
+      # if who
+        <img src="{{who.avatar_url_size(256)}}" alt="" loading="lazy">
       # else
         <span class="bi bi-{{role.icon}}" aria-hidden="true"></span>
       # endif
       # if job
-        {{flag(job.outsider or job.db)}}
+        {{flag(job.worker or job.db)}}
       # elif url
         <span class="box-seat-add bi bi-plus-lg" aria-hidden="true"></span>
       # endif
@@ -166,7 +176,7 @@
 
 ## Somebody of the staff. The coaches have a place, by the Elo of their players.
 # macro staff_card(person, stand, tap, of=None)
-  # set who = person.outsider
+  # set who = person.worker
   # set url = url_for('player_profile', username=who.username) if who else job_edit_url(person.offer)
   # set tag = 'a' if url else 'span'
   <article class="staff-card {{'is-offer' if person.offer}}">
@@ -179,7 +189,7 @@
       # if person.place
         <span class="staff-place">{{person.place}}</span>
       # endif
-      {{flag(person)}}
+      {{flag(person.who)}}
     </{{tag}}>
     <div class="staff-text">
       <{{tag}} class="staff-name"{% if url %} href="{{url}}"{% endif %}>{{full_name(person.name)}}</{{tag}}>
@@ -245,7 +255,7 @@
 # macro statement(job, is_farewell=False, alone=False)
   <aside class="team-statement {{'is-farewell' if is_farewell}}">
     # if not alone
-      <img src="{{job.outsider.avatar_url_size(128)}}" alt="" loading="lazy">
+      <img src="{{job.worker.avatar_url_size(128)}}" alt="" loading="lazy">
     # endif
     <div>
       <span class="team-statement-kicker"><span class="bi bi-megaphone-fill" aria-hidden="true"></span> {{_('Ανακοίνωση της διοίκησης')}}</span>
@@ -257,7 +267,7 @@
         <blockquote>{{_('Η ομάδα έχει την πλήρη στήριξη της διοίκησης.')}}</blockquote>
       # endif
       # if not alone
-        <p><a href="{{url_for('player_profile', username=job.outsider.username)}}">{{name(job.outsider)}}</a> {{days(job.periods[-1:]) if is_farewell else work(job)}}</p>
+        <p><a href="{{url_for('player_profile', username=job.worker.username)}}">{{name(job.worker)}}</a> {{days(job.periods[-1:]) if is_farewell else work(job)}}</p>
       # endif
     </div>
   </aside>

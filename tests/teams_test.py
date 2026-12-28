@@ -40,12 +40,12 @@ def job(*pairs, sport='tennis', role='main'):
   contract_db = model.Contract(
     id='ref',
     user_key=model.User(id=1).key,
-    outsider_key=model.User(id=2).key,
+    worker_key=model.User(id=2).key,
     sport=sport,
     role=role,
     periods=days(*pairs),
   )
-  return teams.Job(contract_db, outsider_db=model.User(id=2))
+  return teams.Job(contract_db, worker_db=model.User(id=2))
 
 
 def played(*matches):
@@ -106,24 +106,25 @@ class RecordTest(unittest.TestCase):
     self.assertIsNone(teams.record(matches, days(('12-20', ''))))
 
   def test_the_coaches_have_a_ranking(self):
-    def coach(number, **more):
-      one = job(('01-01', ''), **more)
-      one.user, one.outsider = model.User(id=100), model.User(id=number)
-      return one
-
-    first, second, twice, too = coach(1), coach(2), coach(3, role='second'), coach(3)
-    agent, runner = coach(4, role='agent'), coach(5, sport='marathon')
-    nobody_yet, asked = coach(6), coach(7)
-    asked.is_open = True
+    first, second = job(('01-01', '')), job(('01-01', ''))
+    twice, before = job(('06-01', ''), role='second'), job(('01-01', '05-31'))
+    agent, runner = job(('01-01', ''), role='agent'), job(('01-01', ''), sport='marathon')
+    nobody_yet = job(('12-26', ''))
     records = {
       first: teams.Record(1, 3, 0, -20.5),
       second: teams.Record(5, 1, 2, 30.0),
       twice: teams.Record(4, 0, 0, 25.0),
-      too: teams.Record(1, 1, 1, 6.0),
+      before: teams.Record(1, 1, 1, 6.0),
+      agent: teams.Record(9, 0, 0, 99.0),
     }
-    jobs = [first, second, twice, too, agent, runner, nobody_yet, asked]
+    everybody = [[first], [second], [twice, before], [agent], [runner], [nobody_yet]]
+    people = [
+      teams.person_of(model.User(id=number), jobs) for number, jobs in enumerate(everybody, 1)
+    ]
+    offer = job()
+    people.append(teams.Person('tennis', 'main', [], offer=offer))
     # Whoever has no match in their days has no place, and neither has anybody but a coach.
-    places = teams.ranking(jobs, lambda one: records.get(one))
+    places = teams.ranking(people, records.get)
     self.assertEqual(
       {key.id(): place for key, place in places.items()},
       {
@@ -132,7 +133,7 @@ class RecordTest(unittest.TestCase):
         1: (3, teams.Record(1, 3, 0, -20.5)),
       },
     )
-    self.assertEqual(teams.ranking(jobs, lambda one: None), {})
+    self.assertEqual(teams.ranking(people, lambda one: None), {})
 
   def test_the_board_speaks_after_three_losses(self):
     main = job(('11-01', ''))

@@ -78,8 +78,8 @@ class FlaskUser(AnonymousUser):
 @login_manager.user_loader
 def load_user(key):
   user_db = ndb.Key(urlsafe=key).get()
-  # Deactivated while signed in, or in somebody's team by now: signed out from the next
-  # page on.
+  # Deactivated while signed in, or from outside by now (teams.py): signed out from the
+  # next page on.
   if user_db and user_db.active and not user_db.outsider:
     return FlaskUser(user_db)
   return None
@@ -386,8 +386,9 @@ def family_sign_in(auth_id, email, verified, picture=''):
 
 
 ###############################################################################
-# The teams (teams.py): whoever is in one has an account, but flask-login never knows
-# them either, so whatever is for the members is closed to them
+# The teams (teams.py): whoever is in one from outside has an account, but flask-login
+# never knows them either, so whatever is for the members is closed to them. A member who
+# is in one signs in like all the others
 ###############################################################################
 OUTSIDER = 'outsider'  # flask.session[OUTSIDER]: the id of their User
 # flask.session[SIGNS], while Google asks who they are: the contract they agreed to, the
@@ -448,11 +449,13 @@ def signer_of(auth_id, email, verified, name, picture=''):
 
 
 def account_of(signer):
-  """(their account or None, whether they can be in a team with it)."""
+  """(their account or None, whether they come from outside with it)."""
   user_db = model.User.get_by('auth_ids', signer['auth_id'])
   if not user_db and signer['email']:
     user_db = next(iter(model.User.with_email(signer['email'])), None)
-  return user_db, not user_db or (user_db.active and teams.can_be(user_db))
+  if not user_db:
+    return None, True
+  return user_db, user_db.active and (user_db.outsider or teams.looks_around(user_db))
 
 
 def keep(user_db, signer):
@@ -467,8 +470,8 @@ def sign_contract(ref, signer, flag, lang):
   """They agree to it, and are in: with an account of their own from now on, if they had
   none. Nothing happens when somebody else was faster."""
   contract_db = teams.by_ref(ref)
-  user_db, can_be = account_of(signer)
-  if not contract_db or not can_be:
+  user_db, is_outside = account_of(signer)
+  if not contract_db or not is_outside:
     return
   is_new = not user_db or not user_db.outsider
   if is_new:
@@ -484,23 +487,27 @@ def sign_contract(ref, signer, flag, lang):
 
 
 def outsider_sign_in(auth_id, email, verified, name, picture=''):
-  """The response for whoever is in a team, and for whoever has a contract to sign. None
-  for everybody else."""
+  """The response for whoever is in a team from outside, and for whoever has a contract to
+  sign. None for everybody else, and for the members: what they agreed to counts, and they
+  go on to it through their own door."""
   next_url = flask.session.get('auth-params', {}).get('next')
   path = urlsplit(next_url or '').path
   ref, flag, lang = flask.session.pop(SIGNS, None) or ('', '', '')
   signer = signer_of(auth_id, email, verified, name, picture)
-  user_db, can_be = account_of(signer)
-  if not can_be:
-    return None  # a member
-  if path == teams.address(ref) and teams.is_open(ref):  # they have agreed to it already
+  user_db, is_outside = account_of(signer)
+  agreed = path == teams.address(ref) and teams.is_open(ref)
+  if not is_outside:
+    if agreed and user_db.active:
+      teams.say_yes(ref, user_db)
+    return None
+  if agreed:
     sign_contract(ref, signer, flag, lang)
     return flask.redirect(path)
 
   # The contract they came from, or one that waits for them.
   to = path if path.startswith(teams.CONTRACTS) else ''
   if not to:
-    waiting = teams.waiting_for(signer['email'], user_db.key if user_db else None)
+    waiting = teams.waiting_for(signer['email'], user_db)
     to = next((teams.address(job.ref) for job in waiting), '')
   if user_db and user_db.outsider:
     keep(user_db, signer)

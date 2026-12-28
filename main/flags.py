@@ -1,4 +1,4 @@
-"""Every flag that somebody in a team can have (teams.py): all the countries, and the
+"""Every flag that somebody from outside can have (teams.py): all the countries, and the
 places that have a flag of their own next to them, as flag-icons has them. Whoever wants
 another country's is welcome to it (Lipis, 2026-12-27): it is only for fun.
 

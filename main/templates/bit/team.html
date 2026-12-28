@@ -1,6 +1,10 @@
 ## A member's team (teams.py), on their page: what the board has to say, who they are,
-## and who hasn't signed yet.
+## and who hasn't signed yet. Under it, for a member who is in somebody's team too, their
+## second job. Whoever wants them is on top, for them alone.
 # import 'macro/team.html' as box
+# for job in team.offers
+  {{box.offer(job)}}
+# endfor
 # if team.supported
   {{box.statement(team.supported)}}
 # endif
@@ -22,4 +26,12 @@
   </section>
 # elif team.can_start
   <a class="team-start" href="{{team.edit_url}}"><span class="bi bi-person-plus" aria-hidden="true"></span> <span>{{_('Φτιάξε την ομάδα σου')}}</span> <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+# endif
+# if team.second
+  <section class="player-team">
+    <h2>{{_('Δεύτερη δουλειά')}}</h2>
+    # for job in team.second
+      {{box.person(job, of_member=True)}}
+    # endfor
+  </section>
 # endif

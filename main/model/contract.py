@@ -26,8 +26,9 @@ class Contract(model.Base):
   name = ndb.StringProperty(default='', indexed=False)
   country = ndb.StringProperty(default='', indexed=False)  # flags.WORLD
   email = ndb.StringProperty(default='')
-  # Whoever signed it, or is asked to and has an account already.
-  outsider_key = ndb.KeyProperty(kind=model.User)
+  # Whoever signed it, or is asked to and has an account already: another member, or
+  # somebody from outside. The datastore has its first name, from when it was only those.
+  worker_key = ndb.KeyProperty('outsider_key', kind=model.User)
   refused = ndb.BooleanProperty(default=False)  # they said no to it
   # The oldest first, and none before they sign.
   periods = ndb.LocalStructuredProperty(Period, repeated=True)
@@ -37,3 +38,15 @@ class Contract(model.Base):
   told = ndb.StringProperty(default='', indexed=False)
   # The member's personal records that they know of, and the `watch` those came from.
   seen = ndb.JsonProperty(default={})
+
+  def _post_put_hook(self, future):
+    import teams
+
+    # Until a transaction is over, everybody else still reads what was there.
+    ndb.get_context().call_on_commit(teams.forget_waits)
+
+  @classmethod
+  def _post_delete_hook(cls, key, future):
+    import teams
+
+    teams.forget_waits()

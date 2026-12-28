@@ -9,6 +9,11 @@
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--oc-gray-9) 14%, transparent);
   line-height: 1;
 }
+/* A member has none, and here they have the club's own (teams.flag_of). */
+.fi-poures {
+  background-color: var(--oc-lime-4);
+  background-image: url('/p/img/logo.svg');
+}
 .team-name {
   display: inline-flex;
   align-items: center;
@@ -701,6 +706,71 @@ a.is-waiting:hover .team-tile {
   gap: 24px 36px;
   @media (--laptop-up) {
     grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  }
+}
+/* The members, before everybody else. */
+.crew-picks {
+  margin-bottom: 22px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--ui-border);
+  summary {
+    display: table;
+    margin: 10px auto 0;
+    padding: 6px 12px;
+    color: var(--ui-muted);
+    font-weight: 700;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    .bi {
+      font-size: 12px;
+    }
+  }
+  details[open] > summary {
+    display: none;
+  }
+}
+.crew-faces {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  @media (--tablet-up) {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  details & {
+    margin-top: 6px;
+  }
+}
+.crew-face {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 7px;
+  padding: 10px 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: none;
+  font-size: 13px;
+  font-weight: 700;
+  > img {
+    width: 100%;
+    max-width: 72px;
+    aspect-ratio: 1;
+    border-radius: 18px;
+    background: var(--oc-gray-2);
+    object-fit: cover;
+  }
+  > span {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &:hover,
+  &:focus-visible {
+    border-color: var(--ui-accent);
+    background: var(--oc-blue-0);
   }
 }
 .box-fit {

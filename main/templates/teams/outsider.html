@@ -79,7 +79,7 @@
 
       ## Another member wants them too: only they see it.
       # for job in offers
-        <a class="team-start is-offer" href="{{url_for('contract', ref=job.ref)}}"><span class="bi bi-pen" aria-hidden="true"></span> <span><b>{{wants_you(job)}}</b> {{box.work(job)}}</span> <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+        {{box.offer(job)}}
       # endfor
 
       <div class="staff-columns">

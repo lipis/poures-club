@@ -21,8 +21,13 @@
   <a class="box-panel-close" href="{{own_url(sport=sport)}}" title="{{_('Κλείσιμο')}}" aria-label="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></a>
 # endmacro
 
-## Under the box, for an empty seat: whoever of the staff can take it, one tap each, or
-## somebody new.
+## A member who can take the seat, one tap each.
+# macro face(person)
+  <button type="submit" class="crew-face" name="person" value="{{person.id}}"><img src="{{person.worker.avatar_url_size(128)}}" alt="" loading="lazy"> <span>{{person.worker.nickname}}</span></button>
+# endmacro
+
+## Under the box, for an empty seat: the members first, then whoever of the staff can take
+## it, or somebody new.
 # macro hire_panel()
   # set again = typed if typed.ref == 'seat' else {}
   <section class="story-card box-panel" id="seat">
@@ -35,6 +40,29 @@
         <q class="team-talks">{{_(wanted_line(role))}}</q>
       </div>
     </header>
+    # if crew
+      <form class="crew-picks" method="POST" action="{{url_for('team_hire', of=of)}}">
+        {{tap.csrf_token}}
+        <input type="hidden" name="sport" value="{{sport}}">
+        <input type="hidden" name="role" value="{{role.key}}">
+        <h3>{{_('Πρώτα οι δικοί μας')}}</h3>
+        <div class="crew-faces">
+          # for person in crew[:faces]
+            {{face(person)}}
+          # endfor
+        </div>
+        # if crew|length > faces
+          <details>
+            <summary>{{_('Όλα τα μέλη')}} <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+            <div class="crew-faces">
+              # for person in crew[faces:]
+                {{face(person)}}
+              # endfor
+            </div>
+          </details>
+        # endif
+      </form>
+    # endif
     <div class="box-panel-columns">
       # if fits
         <form method="POST" action="{{url_for('team_hire', of=of)}}">
@@ -44,13 +72,13 @@
           <h3>{{_('Από το επιτελείο')}}</h3>
           # for person in fits
             <button type="submit" class="box-fit" name="person" value="{{person.id}}">
-              # if person.outsider
-                <img src="{{person.outsider.avatar_url_size(96)}}" alt="" loading="lazy">
+              # if person.worker
+                <img src="{{person.worker.avatar_url_size(96)}}" alt="" loading="lazy">
               # else
                 <span class="team-tile" aria-hidden="true"><span class="bi bi-{{person.role.icon}}"></span></span>
               # endif
               <span class="team-person-text">
-                {{box.name(person, person.name)}}
+                {{box.name(person.who, person.name)}}
                 {{box.work(person)}}
               </span>
               <span class="bi bi-pen" aria-hidden="true"></span>
@@ -80,10 +108,10 @@
     {{close()}}
     <div class="box-panel-columns">
       <div>
-        <a class="team-person" href="{{url_for('player_profile', username=job.outsider.username)}}">
-          <img src="{{job.outsider.avatar_url_size(256)}}" alt="">
+        <a class="team-person" href="{{url_for('player_profile', username=job.worker.username)}}">
+          <img src="{{job.worker.avatar_url_size(256)}}" alt="">
           <span class="team-person-text">
-            {{box.name(job.outsider)}}
+            {{box.name(job.worker)}}
             {{box.work(job)}}
             {{box.days(job.periods)}}
             {{box.results(job)}}
@@ -129,12 +157,12 @@
         <div class="box-hero-text">
           <div class="history-kicker">{{_('Στο box')}}</div>
           <h1>{{_(title)}}</h1>
-          <p>{{_('Έξι θέσεις πίσω από κάθε παίχτη: μπροστά οι προπονητές, πίσω ο ατζέντης και ο υπεύθυνος τύπου. Έρχονται από έξω και μόνο κοιτάνε.')}}</p>
+          <p>{{_('Έξι θέσεις πίσω από κάθε παίχτη: μπροστά οι προπονητές, πίσω ο ατζέντης και ο υπεύθυνος τύπου. Μέλη με δεύτερη δουλειά, ή άνθρωποι από έξω που μόνο κοιτάνε.')}}</p>
         </div>
-        # if outsider_dbs
+        # if worker_dbs
           <div class="teams-flags">
-            # for outsider_db in outsider_dbs
-              <a href="{{url_for('player_profile', username=outsider_db.username)}}" title="{{outsider_db.nickname}}">{{box.flag(outsider_db)}}<span class="sr-only">{{outsider_db.nickname}}</span></a>
+            # for worker_db in worker_dbs
+              <a href="{{url_for('player_profile', username=worker_db.username)}}" title="{{worker_db.nickname}}">{{box.flag(worker_db)}}<span class="sr-only">{{worker_db.nickname}}</span></a>
             # endfor
           </div>
         # endif
@@ -164,10 +192,10 @@
             # if former or refusals
               <ul class="box-former">
                 # for job in former
-                  <li><a class="{{'active' if picked and picked.ref == job.ref}}" href="{{job_edit_url(job)}}">{{box.name(job.outsider)}} <small>{{_(job.role.name)}} · {{job.periods[-1].until|date_text('short')}}</small></a></li>
+                  <li><a class="{{'active' if picked and picked.ref == job.ref}}" href="{{job_edit_url(job)}}">{{box.name(job.worker)}} <small>{{_(job.role.name)}} · {{job.periods[-1].until|date_text('short')}}</small></a></li>
                 # endfor
                 # for job in refusals
-                  <li>{{box.name(job.outsider or job.db, name_on(job))}} <small>{{_(job.role.name)}} · {{_('Είπε όχι.')}}</small></li>
+                  <li>{{box.name(job.worker or job.db, name_on(job))}} <small>{{_(job.role.name)}} · {{_('Είπε όχι.')}}</small></li>
                 # endfor
               </ul>
             # endif
@@ -244,7 +272,8 @@
               <div class="box-seats">
                 # for one, jobs in theirs
                   # for job in jobs
-                    {{box.seat(one, job, url_for('player_profile', username=job.outsider.username) if job.outsider else job_edit_url(job))}}
+                    # set who = worker_on(job)
+                    {{box.seat(one, job, url_for('player_profile', username=who.username) if who else job_edit_url(job))}}
                   # else
                     {{box.seat(one)}}
                   # endfor
@@ -261,7 +290,7 @@
           <ul>
             # for job in past
               <li>
-                <a href="{{url_for('player_profile', username=job.outsider.username)}}">{{box.name(job.outsider)}}</a>
+                <a href="{{url_for('player_profile', username=job.worker.username)}}">{{box.name(job.worker)}}</a>
                 <span>{{job.user.nickname}} · {{_(job.role.name)}} · {{_(job.sport_name)}}</span>
                 {{box.days(job.periods)}}
                 {{box.edit(job)}}

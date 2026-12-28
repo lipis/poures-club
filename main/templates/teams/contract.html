@@ -22,7 +22,6 @@
   # set asks = scene in ('mine', 'ask')
   # set signed = scene in ('signed', 'hired')
   # if asks or signed
-    # set by_hand = current_outsider_db()
     <div class="contract-desk {{'is-signed' if signed}}">
       <article class="contract-board">
         <span class="contract-clip" aria-hidden="true"></span>
@@ -43,8 +42,8 @@
             # endif
           </div>
           <dl class="contract-facts">
-            # if asks and not by_hand
-              {{fact(_('Όνομα'), box.name(job.outsider or job.db, job.db.name))}}
+            # if asks and not hand_db
+              {{fact(_('Όνομα'), box.name(job.worker or job.db, job.db.name))}}
             # endif
             {{fact(_('Ρόλος'), _(job.role.name))}}
             {{fact(_('Άθλημα'), _(job.sport_name))}}
@@ -54,14 +53,18 @@
           </dl>
           <h2>{{_('Όροι')}}</h2>
           <ol class="contract-terms">
-            <li>{{_('Κοιτάς, δεν αγγίζεις. Στο site αλλάζεις μόνο τα δικά σου.')}}</li>
+            # if is_second
+              <li>{{_('Πρώτα μέλος. Αυτή είναι η δεύτερη δουλειά σου.')}}</li>
+            # else
+              <li>{{_('Κοιτάς, δεν αγγίζεις. Στο site αλλάζεις μόνο τα δικά σου.')}}</li>
+            # endif
             <li>{{_('Ακολουθείς τον παίχτη σου, σε νίκες και σε ήττες.')}}</li>
             <li>{{_('Τις νίκες τις κερδίζει ο παίχτης. Τις ήττες τις χάνει η ομάδα.')}}</li>
             <li>{{_('Χωρίζουμε πάντα σαν φίλοι.')}}</li>
           </ol>
 
-          # if signed or by_hand
-            # set hand = job.outsider or by_hand
+          # if signed or hand_db
+            # set hand = hand_db or job.worker
             <div class="contract-signed">
               <span class="contract-signature">{{hand.name}}</span>
               <span class="contract-signed-line">{{box.name(hand)}} {{'· ' ~ job.periods[-1].since|date_text if signed}}</span>
@@ -73,7 +76,7 @@
           # if scene == 'ask'
             <form class="contract-sign" method="POST" action="{{url_for('contract_yes', ref=job.ref)}}" hx-boost="false">
               {{tap.csrf_token}}
-              # if not by_hand and not job.outsider and not job.db.country
+              # if not hand_db and not job.worker and not job.db.country
                 <label class="flag-pick">
                   <span class="flag-big fi fi-{{flag}}" data-flag aria-hidden="true"></span>
                   <span class="flag-text">
@@ -88,13 +91,13 @@
                 </label>
               # endif
               <button type="submit" class="btn btn-primary btn-block contract-yes">
-                # if is_known
+                # if hand_db or is_known
                   <span class="bi bi-pen" aria-hidden="true"></span> {{_('Συμφωνώ και υπογράφω')}}
                 # else
                   {{utils.brand_mark('google')}} {{_('Συμφωνώ και υπογράφω')}}
                 # endif
               </button>
-              # if not by_hand
+              # if not hand_db and not is_second
                 <p class="contract-small">{{_('Υπογράφεις με το Google σου. Στο site φαίνονται το όνομα, η φωτογραφία και η σημαία σου, και τα αλλάζεις όποτε θέλεις.')}} <a href="{{url_for('privacy')}}">{{_('Απόρρητο')}}</a></p>
               # endif
             </form>
@@ -108,8 +111,8 @@
       # if scene == 'mine'
         <aside class="contract-next">
           <h2>{{_('Το συμβόλαιο είναι έτοιμο')}}</h2>
-          # if job.outsider
-            <p>{{_('{name} το βλέπει ήδη, στη σελίδα και στο κινητό. Με τον σύνδεσμο πάει πιο γρήγορα.', name=job.outsider.nickname)}}</p>
+          # if job.worker
+            <p>{{_('{name} το βλέπει ήδη, στη σελίδα και στο κινητό. Με τον σύνδεσμο πάει πιο γρήγορα.', name=job.worker.nickname)}}</p>
           # else
             # if not job.user
               <p>{{_('Από τώρα είναι στη λίστα, για όποιον θέλει να προσλάβει.')}}</p>
@@ -136,7 +139,7 @@
             # set back = _('{name}: το box', name=job.user.nickname)
           # endif
           <a class="btn btn-default btn-block" href="{{back_url}}">{{back}}</a>
-          # if knows and not job.outsider
+          # if knows and not job.worker
             <details class="contract-who" {{'open' if typed}}>
               <summary><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Άλλαξε τα στοιχεία')}}</summary>
               {% call tap_form(url_for('team_who', ref=job.ref)) %}
@@ -155,14 +158,20 @@
         </aside>
       # elif scene == 'signed'
         <aside class="contract-next">
-          # if job.user
+          # if is_second
             <h2>{{_('Καλώς ήρθες στην ομάδα!')}}</h2>
-            <p>{{_('Από εδώ και πέρα κοιτάς. Στη σελίδα σου μετράμε πώς πάει ο παίχτης σου.')}}</p>
+            <p>{{_('Η δεύτερη δουλειά σου είναι στη σελίδα σου. Εκεί μετράμε πώς πάει ο παίχτης σου.')}}</p>
+            <a class="btn btn-primary btn-block" href="{{url_for('player_profile', username=job.worker.username)}}"><span class="bi bi-person" aria-hidden="true"></span> {{_('Η σελίδα μου')}}</a>
           # else
-            <h2>{{_('Καλώς ήρθες στο επιτελείο!')}}</h2>
-            <p>{{_('Σε βλέπουν όλοι στη λίστα. Όποιος σε θέλει, στέλνει συμβόλαιο.')}}</p>
+            # if job.user
+              <h2>{{_('Καλώς ήρθες στην ομάδα!')}}</h2>
+              <p>{{_('Από εδώ και πέρα κοιτάς. Στη σελίδα σου μετράμε πώς πάει ο παίχτης σου.')}}</p>
+            # else
+              <h2>{{_('Καλώς ήρθες στο επιτελείο!')}}</h2>
+              <p>{{_('Σε βλέπουν όλοι στη λίστα. Όποιος σε θέλει, στέλνει συμβόλαιο.')}}</p>
+            # endif
+            <a class="btn btn-primary btn-block" href="{{url_for('outsider_details')}}"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Φτιάξε το προφίλ σου')}}</a>
           # endif
-          <a class="btn btn-primary btn-block" href="{{url_for('outsider_details')}}"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Φτιάξε το προφίλ σου')}}</a>
           # set push_key = push_bell_key()
           # if push_key
             ## Not a condition, only what they get out of it (site/push.ts).
@@ -192,7 +201,7 @@
       # elif scene == 'hired'
         <aside class="contract-next">
           <h2>{{_('Υπέγραψε!')}}</h2>
-          <a class="btn btn-primary btn-block" href="{{url_for('player_profile', username=job.outsider.username)}}">{{box.name(job.outsider)}}</a>
+          <a class="btn btn-primary btn-block" href="{{url_for('player_profile', username=job.worker.username)}}">{{box.name(job.worker)}}</a>
           <a class="btn btn-default btn-block" href="{{url_for('team_list')}}">{{_('Οι ομάδες')}}</a>
         </aside>
       # endif
@@ -209,8 +218,8 @@
           {% endcall %}
         # endif
       # elif scene == 'member'
-        <h1>{{_('Εσύ παίζεις')}}</h1>
-        <p>{{_('Στις ομάδες μπαίνουν μόνο άνθρωποι από έξω.')}}</p>
+        <h1>{{_('Εσένα σε έχουμε ήδη')}}</h1>
+        <p>{{_('Τα μέλη δεν χρειάζονται συμβόλαιο για τη λίστα. Όποιος φτιάχνει ομάδα, βλέπει πρώτα εσένα.')}}</p>
         <a class="btn btn-default" href="{{url_for('team_list')}}">{{_('Οι ομάδες')}}</a>
       # elif scene == 'refused'
         <h1>{{_('Είπε όχι.')}}</h1>

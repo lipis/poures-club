@@ -391,8 +391,8 @@ def viewer_of(user_db, live_db):
 
 def stand(here, user_db):
   """The people of the stand: members with their face, for the members only, whoever is
-  in a team with theirs, which everybody knows, and the rest by the number on their
-  ticket."""
+  in a team from outside with theirs, which everybody knows, and the rest by the number on
+  their ticket."""
   ids = sorted(int(who[1:]) for who in here if who[0] == 'u')
   sees_faces = live_store.is_member(user_db)
   found = []
@@ -413,13 +413,13 @@ def boxes(live_db):
   found = memcache.get(key)
   if found is None:
     found = [
-      [(job.outsider.key, job.db.role) for job in teams.box(db)]
+      [(job.worker.key, job.db.role) for job in teams.box(db)]
       for db in former.members(live_db.player_keys)
     ]
     memcache.set(key, found, time=300)
   dbs = {db.key: db for db in ndb.get_multi([key for box in found for key, _role in box]) if db}
   return [
-    [{'outsider': dbs[key], 'role': teams.role_of(role)} for key, role in box if key in dbs]
+    [{'worker': dbs[key], 'role': teams.role_of(role)} for key, role in box if key in dbs]
     for box in found
   ]
 
@@ -457,12 +457,14 @@ def part(live_db, user_db, now=None, here=None, place='watch', error=None):
   crowd = live_store.crowd(live_db)
   # When it is over, everybody who was there takes a seat again.
   people = here if seen['on'] else set(crowd.people)
+  seats = stand(people, user_db)
   return flask.render_template(
     'live/part.html',
     stage=live_stage,
     spots=live_stage.spots(score),
-    stand=stand(people, user_db),
-    seated={int(who[1:]) for who in people if who[0] == 'u'},
+    stand=seats,
+    # A box shows who of it is here, as far as the stand tells the same to this reader.
+    seated={one['db'].key.id() for one in seats if one['db']},
     boxes=boxes(live_db),
     crowd=crowd,
     stats=tabs[0][1] if tabs else [],
