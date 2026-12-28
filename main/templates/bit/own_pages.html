@@ -1,0 +1,29 @@
+## A page made for them (own_pages.py): everybody sees the bar of a public one.
+# for page, public, new in own_pages
+  # set address = url_for(page)
+  # set mine = current_user.id == user_db.key.id()
+  # set who_sees
+    # if not public
+      <small><span class="bi bi-lock" aria-hidden="true"></span> <span>{{_('Οι άλλοι δεν τη βλέπουν εδώ.')}}</span></small>
+    # elif mine
+      <small><span class="bi bi-globe2" aria-hidden="true"></span> <span>{{_('Τη βλέπουν όλοι.')}}</span></small>
+    # endif
+  # endset
+  # set stage = band_stage() if page == 'band_page' else None
+  # if stage
+    # include 'bit/band_stage.html'
+  # else
+    <a class="own-page" href="{{address}}">
+      <span class="bi bi-stars" aria-hidden="true"></span>
+      <span class="own-page-text">
+        <b>{{_('Η δική σου σελίδα') if mine else _('Προσωπική σελίδα')}}</b>
+        # if new
+          <span class="own-page-new">{{_('Νέα')}}</span>
+        # endif
+        <span class="own-page-address">{{address}}</span>
+        {{who_sees}}
+      </span>
+      <span class="bi bi-chevron-right" aria-hidden="true"></span>
+    </a>
+  # endif
+# endfor

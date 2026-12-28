@@ -9,7 +9,7 @@
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--oc-gray-9) 14%, transparent);
   line-height: 1;
 }
-/* A member has none, and here they have the club's own (teams.flag_of). */
+/* The club's own, for a member who hasn't picked another one (teams.flag_of). */
 .fi-poures {
   background-color: var(--oc-lime-4);
   background-image: url('/p/img/logo.svg');
@@ -277,6 +277,24 @@ a.is-waiting:hover .team-tile {
     text-align: left;
   }
 }
+/* The teams that they are in, under all of theirs. */
+.second-job {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr));
+  gap: 14px 18px;
+  margin: 18px 0;
+  padding: 0;
+  > h2 {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    text-align: left;
+  }
+  .athlete {
+    margin: 0;
+  }
+}
 .player-team-edit {
   position: absolute;
   top: 8px;
@@ -467,6 +485,9 @@ a.is-waiting:hover .team-tile {
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--ui-text);
   text-align: center;
   &:hover,
@@ -586,6 +607,7 @@ a.is-waiting:hover .team-tile {
     color: color-mix(in srgb, var(--oc-white) 72%, transparent);
   }
   a.box-seat:hover .box-seat-back,
+  button.box-seat:hover .box-seat-back,
   .is-picked .box-seat-back {
     border-color: var(--oc-lime-3);
   }
@@ -805,6 +827,158 @@ a.is-waiting:hover .team-tile {
   &:focus-visible {
     border-color: var(--ui-accent);
     background: var(--oc-blue-0);
+  }
+}
+
+/* Somebody asks for a seat, or has asked for one. */
+.team-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--oc-yellow-3);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--oc-yellow-0), var(--oc-white));
+  color: var(--ui-text);
+  img {
+    flex: none;
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: var(--oc-gray-2);
+    object-fit: cover;
+  }
+}
+.team-ask-text {
+  display: grid;
+  flex: 1 1 170px;
+  min-width: 0;
+  line-height: 1.35;
+  > a {
+    color: var(--ui-text);
+    font-size: 17px;
+  }
+}
+.team-ask-do {
+  display: flex;
+  gap: 8px;
+  .btn {
+    min-width: 84px;
+    border-radius: 11px;
+    font-weight: 700;
+  }
+}
+/* One suggestion with its reason, and the next one a tap away. */
+.team-idea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+  margin-bottom: 20px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--oc-indigo-0);
+  &[hidden] {
+    display: none;
+  }
+  img,
+  .team-tile {
+    width: 88px;
+    height: 88px;
+    border-radius: 20px;
+  }
+  img {
+    background: var(--oc-gray-2);
+    object-fit: cover;
+  }
+  .team-tile {
+    font-size: 32px;
+    line-height: 85px;
+  }
+  @media (--phone) {
+    gap: 12px 14px;
+    padding: 14px;
+    img,
+    .team-tile {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+    }
+    .team-tile {
+      font-size: 24px;
+      line-height: 61px;
+    }
+  }
+}
+.team-idea-text {
+  display: grid;
+  flex: 1 1 190px;
+  min-width: 0;
+  > small {
+    color: var(--oc-indigo-8);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+  .team-name {
+    font-family: var(--font-family-display);
+    font-size: 22px;
+    line-height: 1.25;
+    > b {
+      font-weight: 800;
+    }
+  }
+  .team-talks {
+    color: var(--ui-text);
+    font-size: 15px;
+    line-height: 1.4;
+  }
+}
+.team-idea-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  .btn {
+    border-radius: 11px;
+    font-weight: 700;
+  }
+}
+/* Whoever works for somebody finds another player to work for (bit/take.html). */
+.take {
+  margin: 0 0 22px;
+  scroll-margin-top: 90px;
+  > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+  > .box-panel {
+    margin-top: 12px;
+  }
+  /* Next to the heading, as the button of the staff. */
+  .boxes > &,
+  .athletes > & {
+    @media (--tablet-up) {
+      margin: -56px 0 14px;
+      > summary {
+        display: flex;
+        width: max-content;
+        margin-left: auto;
+      }
+    }
+  }
+  .athletes > & {
+    @media (--tablet-up) {
+      margin-block: -49px 7px;
+    }
   }
 }
 
@@ -1589,7 +1763,8 @@ a.staff-name:hover {
         grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
         gap: 0 18px;
         > h2,
-        > p {
+        > p,
+        > .take {
           grid-column: 1 / -1;
         }
       }
@@ -1664,6 +1839,36 @@ a.staff-name:hover {
   &:focus {
     color: var(--ui-accent);
     text-decoration: none;
+  }
+}
+/* On court right now. */
+.athlete-live {
+  margin: 4px 0 2px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: var(--oc-red-7);
+  color: var(--oc-white);
+  font-size: 13px;
+  font-weight: 800;
+  &:hover,
+  &:focus {
+    background: var(--oc-red-8);
+    color: var(--oc-white);
+    text-decoration: none;
+  }
+}
+.athlete-do {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  .btn {
+    border-radius: 10px;
+    font-weight: 700;
+  }
+  .btn-link {
+    color: var(--ui-muted);
   }
 }
 /* How the last ones went, the newest first. */

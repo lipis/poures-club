@@ -1,0 +1,38 @@
+## The box of a member in a sport: whoever asks for a seat, the seats, and whoever has left.
+## For the page of the teams and for the tennis profile (control/team.py, box_of).
+# import 'macro/team.html' as box
+<section class="box-mine">
+  <header>
+    <h2>{{_('Το box σου') if is_mine else _('{name}: το box', name=owner_db.nickname)}}</h2>
+    # if sports|length > 1
+      <nav class="box-sports" aria-label="{{_('Άθλημα')}}">
+        # for key in sports
+          <a class="{{'active' if key == sport}}" href="{{own_url(sport=key)}}">{{_(all_sports[key])}}</a>
+        # endfor
+      </nav>
+    # endif
+  </header>
+  # for job in applicants
+    {{box.applicant(job, tap, at)}}
+  # endfor
+  <div class="box-seats">
+    # for one, jobs in seats
+      # for job in jobs
+        {{box.seat(one, job, job_edit_url(job), picked=picked and picked.ref == job.ref)}}
+      # else
+        # set is_open = role and role.key == one.key
+        {{box.seat(one, url=own_url(sport=sport) if is_open else own_url(seat=sport ~ '-' ~ one.key) if can_hire else none, picked=is_open)}}
+      # endfor
+    # endfor
+  </div>
+  # if former or refusals
+    <ul class="box-former">
+      # for job in former
+        <li><a class="{{'active' if picked and picked.ref == job.ref}}" href="{{job_edit_url(job)}}">{{box.name(job.worker)}} <small>{{_(job.role.name)}} · {{job.periods[-1].until|date_text('short')}}</small></a></li>
+      # endfor
+      # for job in refusals
+        <li>{{box.name(job.worker or job.db, name_on(job))}} <small>{{_(job.role.name)}} · {{_('Είπε όχι.')}}</small></li>
+      # endfor
+    </ul>
+  # endif
+</section>

@@ -1,5 +1,5 @@
 ## The teams (teams.py). Whoever comes from outside has their flag next to their name
-## wherever that is. A member has none, and here they have that of the club.
+## wherever that is. A member has that of their tennis nationality, here and in tennis.
 
 ## who: a model.User, or a model.Contract with what somebody typed.
 # macro flag(who)
@@ -83,11 +83,7 @@
   <a class="team-person" href="{{url_for('player_profile', username=who.username)}}">
     <img src="{{who.avatar_url_size(96)}}" alt="" loading="lazy">
     <span class="team-person-text">
-      # if of_member
-        <span class="team-name"><b>{{who.nickname}}</b></span>
-      # else
-        {{name(who)}}
-      # endif
+      {{name(who)}}
       {{work(job, job.user.nickname if in_club)}}
       {{days(job.periods)}}
       {{results(job)}}
@@ -122,11 +118,13 @@
 
 
 ## One of the six seats of a box: whoever sits there, whoever thinks about it, or nobody.
-## url: where a tap goes. picked: it is the one that is open under the box.
-# macro seat(role, job=None, url=None, picked=False)
+## url: where a tap goes. picked: it is the one that is open under the box. ask: whoever
+## looks can ask for it, in the form around the seats (bit/tennis_box.html).
+# macro seat(role, job=None, url=None, picked=False, ask=False)
   # set state = 'is-empty' if not job else 'is-on' if job.is_on else 'is-asked'
   # set who = worker_on(job) if job
-  <{{'a' if url else 'div'}} class="box-seat {{state}} {{'is-picked' if picked}}"{% if url %} href="{{url}}"{% endif %} title="{{_(role.name)}}">
+  # set tag = 'button' if ask else 'a' if url else 'div'
+  <{{tag}} class="box-seat {{state}} {{'is-picked' if picked}}"{% if ask %} type="submit" name="role" value="{{role.key}}"{% elif url %} href="{{url}}"{% endif %} title="{{_(role.name)}}">
     <span class="box-seat-back">
       # if who
         <img src="{{who.avatar_url_size(256)}}" alt="" loading="lazy">
@@ -135,13 +133,122 @@
       # endif
       # if job
         {{flag(job.worker or job.db)}}
-      # elif url
+      # elif url or ask
         <span class="box-seat-add bi bi-plus-lg" aria-hidden="true"></span>
       # endif
     </span>
     <b class="box-seat-name">{{name_on(job, short=True) if job else _('Ζητείται')}}</b>
     <small class="box-seat-role">{{_(role.name)}}</small>
-  </{{'a' if url else 'div'}}>
+  </{{tag}}>
+# endmacro
+
+
+## One tap that changes something: a form with nothing else in it. caller() is what it says.
+# macro tap_form(url, tap, class='btn btn-default')
+  <form method="POST" action="{{url}}">
+    {{tap.csrf_token}}
+    <button type="submit" class="{{class}}">{{caller()}}</button>
+  </form>
+# endmacro
+
+
+## Somebody asks for a seat in the box: for the player to say yes or no.
+# macro applicant(job, tap, at)
+  <article class="team-ask">
+    <a href="{{url_for('player_profile', username=job.worker.username)}}" tabindex="-1" aria-hidden="true"><img src="{{job.worker.avatar_url_size(128)}}" alt=""></a>
+    <div class="team-ask-text">
+      <a href="{{url_for('player_profile', username=job.worker.username)}}">{{name(job.worker)}}</a>
+      <span>{{_('Ζητάει θέση στο box.')}}</span>
+      {{work(job)}}
+    </div>
+    <div class="team-ask-do">
+      {% call tap_form(url_for('team_answer', ref=job.ref, said='yes', at=at), tap, 'btn btn-primary') %}<span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Ναι')}}{% endcall %}
+      {% call tap_form(url_for('team_answer', ref=job.ref, said='no', at=at), tap) %}{{_('Όχι')}}{% endcall %}
+    </div>
+  </article>
+# endmacro
+
+
+## The same for whoever has asked: the player thinks about it, or has said no.
+# macro application(job, tap, at)
+  <article class="team-ask">
+    <a href="{{url_for('player_profile', username=job.user.username)}}" tabindex="-1" aria-hidden="true"><img src="{{job.user.avatar_url_size(128)}}" alt="" loading="lazy"></a>
+    <div class="team-ask-text">
+      <a href="{{url_for('player_profile', username=job.user.username)}}">{{name(job.user)}}</a>
+      <q class="team-talks">{{_(job.talks) if job.is_open else _('Είπε όχι.')}}</q>
+      {{work(job)}}
+    </div>
+    # if job.is_open
+      <div class="team-ask-do">
+        {% call tap_form(url_for('team_work', ref=job.ref, step='withdraw', at=at), tap) %}{{_('Το παίρνω πίσω')}}{% endcall %}
+      </div>
+    # endif
+  </article>
+# endmacro
+
+
+## One suggestion out of a few (scout.py), with the reason. The next one comes with a tap
+## (teams.ts). who: whose name and flag it is. face: their account, None for whoever hasn't
+## signed yet. caller() is what to do about it.
+# macro idea(idea, who, text, face, first, more)
+  <article class="team-idea" data-idea {{'hidden' if not first}}>
+    # if face
+      <a href="{{url_for('player_profile', username=face.username)}}"><img src="{{face.avatar_url_size(256)}}" alt=""></a>
+    # else
+      <span class="team-tile" aria-hidden="true"><span class="bi bi-clipboard2-check"></span></span>
+    # endif
+    <div class="team-idea-text">
+      <small>{{_('Μια πρόταση')}}</small>
+      {{name(who, text)}}
+      <q class="team-talks">{{_(idea.text, **idea.values)}}</q>
+    </div>
+    <div class="team-idea-do">
+      {{caller()}}
+      # if more
+        <button type="button" class="btn btn-default" data-idea-next><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Άλλη')}}</button>
+      # endif
+    </div>
+  </article>
+# endmacro
+
+
+## Somebody they work for: whether they play right now, the days, how it goes, and what the
+## board says about it (statement: that of supported or of farewells). Whoever has the job
+## finds the notebook here, and the way out.
+# macro athlete(job, tap, statement='')
+  # set url = url_for('player_profile', username=job.user.username)
+  # set last = last_results(job)
+  # set court = on_court().get(job.user.key.id()) if job.is_on and job.sport == 'tennis'
+  # set mine = works_there(job)
+  <article class="story-card athlete">
+    <a class="athlete-face" href="{{url}}" tabindex="-1" aria-hidden="true"><img src="{{job.user.avatar_url_size(256)}}" alt="" loading="lazy"></a>
+    <div class="athlete-text">
+      <a class="athlete-name" href="{{url}}">{{name(job.user)}}</a>
+      # if court
+        <a class="athlete-live" href="{{court}}"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Παίζει τώρα')}}</a>
+      # endif
+      {{work(job)}}
+      {{days(job.periods)}}
+      {{results(job)}}
+      # if last
+        <span class="athlete-last" title="{{_('Τελευταίοι {n} αγώνες', n=last|length)}}">
+          # for one in last
+            <span class="is-{{one}}">{{_('Ν') if one == 'win' else _('Η') if one == 'loss' else '='}}</span>
+          # endfor
+        </span>
+      # endif
+      # if mine and job.is_on
+        <div class="athlete-do">
+          # if job.sport == 'tennis'
+            <a class="btn btn-default btn-sm" href="{{url}}#notebook"><span class="bi bi-journal-text" aria-hidden="true"></span> {{_('Σημειωματάριο')}}</a>
+          # endif
+          {% call tap_form(url_for('team_work', ref=job.ref, step='leave', at='me'), tap, 'btn btn-link btn-sm') %}{{_('Αποχώρηση')}}{% endcall %}
+        </div>
+      # endif
+    </div>
+    {{edit(job)}}
+    {{statement}}
+  </article>
 # endmacro
 
 

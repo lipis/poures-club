@@ -1,40 +1,14 @@
+## The page of a member who doesn't play tennis: their clubs, and what there is of them in
+## the rest of the site. Whoever plays has a tennis profile (player/tennis.html).
 # extends 'base.html'
-# import 'macro/forms.html' as forms
-# import 'macro/utils.html' as utils
-# from 'macro/bet.html' import bet_button, stage_text with context
 
 # block content
   <div class="page-header">
-    <h1>
-      {{title}}
-      # if user_db.sets_total and not user_db.is_player
-        <span class="player-retired" title="{{_('Δεν είναι πια στην κατάταξη. Οι αγώνες του μένουν στην ιστορία.')}}">🏁 {{_('Αποσυρμένος')}}</span>
-      # endif
-    </h1>
+    <h1>{{title}}</h1>
     <div class="player-header-actions">
-      # if bet == 'can'
-        {{bet_button(user_db)}}
-      # elif bet == 'max'
-        <a class="pick-chip player-chip" href="{{url_for('bets_page')}}" title="{{_('Έχεις ήδη {n} προτάσεις που περιμένουν απάντηση.', n=bet_max)}}"><span class="bi bi-fork-knife"></span> {{_('Στοίχημα')}}</a>
-      # elif bet and bet != 'not_player'
-        ## Money on a match says no more here: not everybody sees it.
-        <a class="pick-chip player-chip" href="{{bet_url(bet)}}"><span class="bi bi-fork-knife"></span> {{_('Στοίχημα')}} · {{stage_text(bet)|trim if bet.place else _('Σε εξέλιξη')}}</a>
-      # endif
-      # if whatsapp
-        <a class="pick-chip player-chip player-whatsapp" href="{{whatsapp}}" target="_blank" rel="noopener" title="{{_('Μόνο τα μέλη των Πουρέδων βλέπουν αυτό το κουμπί.')}}"><span class="bi bi-whatsapp"></span> WhatsApp</a>
-      # endif
-      # if current_user.admin
-        <a class="pick-chip player-chip player-admin-edit" href="{{url_for('user_update', user_id=user_db.key.id(), back='player')}}" title="{{_('Διόρθωση')}}" aria-label="{{_('Διόρθωση')}}"><span class="bi bi-pencil"></span></a>
-      # endif
+      # include 'bit/player_chips.html'
     </div>
   </div>
-  ## Wide screens: who they are on the left, their tennis (chart, results) on
-  ## the right (player.css, .player-layout).
-  # set tennis_side
-    {{self.player_tennis()}}
-  # endset
-  <div class="player-layout{{' has-main' if tennis_side|trim}}">
-  <div class="player-side">
   <section class="player-hero">
     <div class="player-hero-photo" {% if eggs_on() %}data-photo="{{url_for('photo_tapped', username=user_db.username)}}"{% endif %}>
       <img src="{{user_db.avatar_url_size(512)}}" alt="">
@@ -45,110 +19,16 @@
         <p class="player-nick">{{_('Γνωστός ως')}} <strong>{{user_db.nickname}}</strong></p>
       # endif
       # set tags_class = 'player-tags'
-      # set tennis_profile = tennis
       # include 'bit/user_tags.html'
-      # set trophies = slam_titles(user_db)
-      # if trophies
-        <div class="player-trophies">
-          # for slam_db in trophies
-            <a class="player-trophy" href="{{slam_url(slam_db)}}" title="{{_('Πρωταθλητής')}}: {{slam_db.name}}"><span class="bi bi-{{'award-fill' if slam_db.finals_year else 'trophy-fill'}}"></span> <span>{{slam_db.name}}</span></a>
-          # endfor
-        </div>
-      # endif
-      # if tennis
-      <div class="player-stat-grid">
-        # if user_db.rank and user_db.rank < config.MAX_PLAYERS
-          <div class="player-stat stat-rank">
-            <span class="stat-label">{{_('Κατάταξη')}}</span>
-            <b>#{{user_db.rank}}</b>
-            # if ranked_count
-              <span class="stat-sub">{{_('από {n} παίχτες', n=ranked_count)}}</span>
-            # endif
-          </div>
-        # endif
-        # if user_db.elo > 0
-          <div class="player-stat">
-            <span class="stat-label">Elo</span>
-            <b>{{user_db.elo|num}}</b>
-            <span class="stat-sub">{{_('βαθμοί')}}</span>
-          </div>
-        # endif
-        # if user_db.sets_total
-          # set won_pct = 100 * user_db.sets_won / user_db.sets_total
-          <div class="player-stat stat-sets">
-            <span class="stat-label">{{_('Σετ')}}</span>
-            <b>{{won_pct|num(0)}}%</b>
-            <span class="stat-bar" title="{{user_db.sets_won}} – {{user_db.sets_lost}}"><span style="width: {{'%.1f' % won_pct}}%"></span></span>
-            <span class="stat-sub"><span class="win">{{user_db.sets_won}}</span> – <span class="loss">{{user_db.sets_lost}}</span> {{_('κερδισμένα')}}</span>
-          </div>
-        # endif
-        # if user_db.streak
-          # set n = user_db.streak|abs
-          <div class="player-stat {{'stat-win' if user_db.streak > 0 else 'stat-loss'}}">
-            <span class="stat-label">{{_('Φόρμα')}}</span>
-            <b>{{'🔥' if user_db.streak > 0 else '🥶'}} {{n}}</b>
-            <span class="stat-sub">
-              # if user_db.streak > 0
-                {{_('νίκη στη σειρά') if n == 1 else _('νίκες στη σειρά')}}
-              # else
-                {{_('ήττα στη σειρά') if n == 1 else _('ήττες στη σειρά')}}
-              # endif
-            </span>
-          </div>
-        # endif
-        # if user_db.seen and match_dbs
-          <div class="player-stat">
-            <span class="stat-label">{{_('Τελευταίο ματς')}}</span>
-            <b>
-              # if days_seen == 0
-                {{_('Σήμερα')}}
-              # elif days_seen == 1
-                {{_('Χθες')}}
-              # else
-                {{_('{days} μέρες', days=days_seen)}}
-              # endif
-            </b>
-            <span class="stat-sub">{{user_db.seen|date_text('short')}}</span>
-          </div>
-        # endif
-      </div>
-      # endif
     </div>
   </section>
 
+  # include 'bit/team_news.html'
   # include 'bit/team.html'
 
-  ## A page made for them (own_pages.py): everybody sees the bar of a public one.
-  # for page, public, new in own_pages
-    # set address = url_for(page)
-    # set mine = current_user.id == user_db.key.id()
-    # set who_sees
-      # if not public
-        <small><span class="bi bi-lock" aria-hidden="true"></span> <span>{{_('Οι άλλοι δεν τη βλέπουν εδώ.')}}</span></small>
-      # elif mine
-        <small><span class="bi bi-globe2" aria-hidden="true"></span> <span>{{_('Τη βλέπουν όλοι.')}}</span></small>
-      # endif
-    # endset
-    # set stage = band_stage() if page == 'band_page' else None
-    # if stage
-      # include 'bit/band_stage.html'
-    # else
-      <a class="own-page" href="{{address}}">
-        <span class="bi bi-stars" aria-hidden="true"></span>
-        <span class="own-page-text">
-          <b>{{_('Η δική σου σελίδα') if mine else _('Προσωπική σελίδα')}}</b>
-          # if new
-            <span class="own-page-new">{{_('Νέα')}}</span>
-          # endif
-          <span class="own-page-address">{{address}}</span>
-          {{who_sees}}
-        </span>
-        <span class="bi bi-chevron-right" aria-hidden="true"></span>
-      </a>
-    # endif
-  # endfor
+  # include 'bit/own_pages.html'
 
-  # if user_db.founder and not tennis
+  # if user_db.founder
     <section class="founder-card">
       <span class="founder-card-art" aria-hidden="true">🥔</span>
       <div class="founder-card-text">
@@ -164,206 +44,18 @@
     </section>
   # endif
 
-  # if badges or my_stats
+  # if poker_badges
     <section class="badges-card">
       <h2>{{_('Διακρίσεις')}}</h2>
-      # if my_stats
-        <div class="badge-stats">
-          <div><b>{{my_stats.matches}}</b><span>{{_('Αγώνες')}}</span></div>
-          <div><b><span class="win">{{my_stats.wins}}</span>·<span class="draw">{{my_stats.draws}}</span>·<span class="loss">{{my_stats.losses}}</span></b><span>{{_('Ν·Ι·Η')}}</span></div>
-          <div><b>{{my_stats.best_win_streak}}</b><span>{{_('Καλύτερο σερί')}}</span></div>
-          <div><b>{{my_stats.peak_elo|num}}</b><span>{{_('Ψηλότερο Elo')}}</span></div>
-          # if my_stats.rival
-            <a class="badge-stat-link" href="{{url_for('h2h', username1=user_db.username, username2=my_stats.rival.username)}}" title="{{user_db.nickname}} vs {{my_stats.rival.nickname}}">
-              <b>vs {{my_stats.rival.nickname or my_stats.rival.name}} <span class="bi bi-chevron-right"></span></b><span>{{_('Συχνότερος αντίπαλος ({n})', n=my_stats.rival_matches)}}</span>
-            </a>
-          # endif
-        </div>
-      # endif
-      # if badges
-        <div class="badge-grid">
-          # for badge in badges
-            <div class="badge-tile tier-{{badge.tier}}">
-              <span class="badge-icon">{{badge.icon}}</span>
-              <span class="badge-text">
-                <span class="badge-title">{{badge.title}}</span>
-                <span class="badge-detail">{{badge.detail}}</span>
-              </span>
-            </div>
-          # endfor
-        </div>
-      # else
-        <p class="text-muted">{{_('Καμία διάκριση ακόμα. Ώρα για τένις!')}}</p>
-      # endif
-    </section>
-  # endif
-
-  </div>
-  # if tennis_side|trim
-    <div class="player-main">{{tennis_side}}</div>
-  # endif
-  </div>
-# endblock
-
-# block player_tennis
-  # if recent_players
-    <section class="recent-chart" id="recent-chart">
-      <div class="recent-head">
-        <div>
-          <h2>{{_('Πρόσφατη πορεία')}}</h2>
-          <p>{{_('Το Elo του {name} δίπλα στους πιο κοντινούς στη βαθμολογία.', name=user_db.nickname or user_db.name)}}</p>
-        </div>
-        <div class="seg" id="recent-range" role="group" aria-label="{{_('Περίοδος')}}" data-remember="recent-range">
-          <button type="button" data-value="30">{{_('1 μήνας')}}</button>
-          <button type="button" data-value="91">{{_('3 μήνες')}}</button>
-          <button type="button" data-value="182" class="is-active">{{_('6 μήνες')}}</button>
-          <button type="button" data-value="365">{{_('1 χρόνος')}}</button>
-        </div>
-      </div>
-      <div class="chart-legend recent-legend" id="recent-legend"></div>
-      <div class="chart-plot recent-plot" id="recent-plot">
-        <svg role="img" aria-label="{{_('Πρόσφατη πορεία')}}"></svg>
-        <div class="chart-tip"></div>
-      </div>
+      # set badges = poker_badges
+      # include 'bit/badges.html'
     </section>
   # endif
 
   ## Whoever is in no club has the lobby for all of this (lobby.html).
   # set is_me = current_user.id == user_db.key.id()
-  # if not match_dbs and (tennis or (is_me and not user_db.founder and not user_db.in_lobby))
-    # set tour = [
-      ('club_tour', 'signpost-split', 'Ξενάγηση στα club', 'Τι παίζεται στο καθένα, σε λίγα λεπτά.'),
-      ('welcome', 'trophy', 'Βαθμολογία', 'Ποιος είναι πρώτος τώρα και οι τελευταίοι αγώνες.'),
-      ('progress', 'graph-up', 'Εξέλιξη', 'Το Elo όλων μέρα με τη μέρα.'),
-      ('history', 'book', 'Ιστορία', 'Οι Πουρέδες από το {year} και τα ρεκόρ του club.'),
-      ('rules', 'list-ul', 'Κανόνες', 'Πώς μετράνε οι αγώνες και οι βαθμοί.'),
-      ('h2h_pick', 'people', 'Head-to-head', 'Διάλεξε δύο παίχτες και δες ποιος κερδίζει.'),
-    ]
-    <section class="club-tour">
-      <div class="club-tour-head">
-        <span class="club-tour-icon" aria-hidden="true">🎾</span>
-        <div>
-          # if is_me and not tennis
-            <h2>{{_('Καλώς ήρθες στους Πουρέδες!')}}</h2>
-            <p>{{_('Ρίξε μια ματιά στο club.')}}</p>
-          # elif is_me
-            <h2>{{_('Καλώς ήρθες στους Πουρέδες!')}}</h2>
-            <p>{{_('Δεν έχεις αγώνες ακόμα. Μέχρι τότε, ρίξε μια ματιά στο club.')}}</p>
-          # else
-            <h2>{{_('{name} δεν έχει αγώνες ακόμα', name=user_db.nickname or user_db.name)}}</h2>
-            <p>{{_('Μέχρι τότε, ρίξε μια ματιά στο club.')}}</p>
-          # endif
-        </div>
-      </div>
-      <div class="club-tour-grid">
-        # for endpoint, icon, label, text in tour
-          <a class="club-tour-tile" href="{{ranking_url() if endpoint == 'welcome' else url_for(endpoint)}}">
-            <span class="bi bi-{{icon}}"></span>
-            <span class="club-tour-text">
-              <b>{{_(label)}}</b>
-              <span>{{_(text, year=config.FOUNDED_YEAR)}}</span>
-            </span>
-            <span class="bi bi-chevron-right club-tour-go"></span>
-          </a>
-        # endfor
-      </div>
-    </section>
-  # endif
-
-  # if match_dbs
-    <h2 class="results-title">{{_('Αποτελέσματα')}}</h2>
-
-    <table class="table table-bordered table-hover results">
-      <thead>
-        <tr>
-          <th class="col-xs-1 hidden-xs">{{_('Αποτέλεσμα')}}</th>
-          <th class="col-xs-1">{{_('Σκορ')}}</th>
-          <th class="col-xs-1">Elo</th>
-          <th class="col-xs-4">{{_('Αντίπαλος')}}</th>
-          <th class="col-xs-1">{{_('Ημερομηνία')}}</th>
-          <th class="col-xs-1 hidden-xs">H2H</th>
-        </tr>
-      </thead>
-        ## One row per match, a long streak in a group of its own: see
-        ## result_rows() and row_groups() in control/player.py.
-        # set match_title = _('Αγώνας')
-        # set edit_title = _('Διόρθωση')
-        # for run, rows in row_groups
-          <tbody{{' class="streak"'|safe if run}}>
-          # if run
-            <tr class="streak-head streak-{{run.result}}">
-              <td colspan="6">
-                <span class="streak-icon">{{'🔥' if run.result == 'win' else '🥶'}}</span>
-                <strong>{{_('{n} νίκες στη σειρά', n=run.count) if run.result == 'win' else _('{n} ήττες στη σειρά', n=run.count)}}</strong>
-                <span class="streak-meta">
-                  {{'+' if run.elo > 0}}{{run.elo|num(1)}} Elo
-                  · {{run.first|date_text('short')}} – {{run.last|date_text('short')}}
-                </span>
-              </td>
-            </tr>
-          # endif
-          # for row in rows
-          <tr class="row-link surface-row-{{row.surface}}" data-href="{{row.href}}">
-            <td class="{{row.result}}-bg text-center hidden-xs has-corner not-link"><span class="surface-corner {{row.surface}}">{{row.surface_label}}</span><a class="score-link" href="{{row.match_url}}">{{row.result_text}}</a></td>
-            <td class="score not-link {{row.result}}-bg has-corner-xs"><span class="surface-corner {{row.surface}} visible-xs-block">{{row.surface_label}}</span>
-              <a class="score-link" href="{{row.match_url}}" title="{{match_title}}">
-                  {{row.won}} &ndash; {{row.lost}}
-              </a>
-            </td>
-              <td class="elo {{row.elo_class}}">{{row.elo_text}}</td>
-            <td class="name not-link">
-              {{row.opponent}}
-            </td>
-            <td class="text-center text-nowrap result-date">
-              {{row.date_text}}
-              # if row.edit_url
-                <a class="not-link result-edit" href="{{row.edit_url}}" title="{{edit_title}}"><span class="bi bi-pencil"></span></a>
-              # endif
-            </td>
-            <td class="text-center hidden-xs"><span class="h2h-go">H2H <span class="bi bi-chevron-right"></span></span></td>
-          </tr>
-          # endfor
-          </tbody>
-        # endfor
-    </table>
-  # endif
-# endblock
-
-# block scripts
-  # if recent_players
-<script>
-(function () {
-  // Open Color: this player in gray-9, the others in the /progress/ colours.
-  var COLORS = ['#adb5bd', '#1c7ed6', '#f76707', '#12b886', '#f59f00', '#f06595', '#2f9e44', '#7950f2', '#fa5252'];
-  var NUM = new Intl.NumberFormat(document.documentElement.lang || 'el', {maximumFractionDigits: 0});
-  var PLAYERS = {{recent_players|tojson}};
-  var ME = {{user_db.username|tojson}};
-  var legend = document.getElementById('recent-legend');
-  PLAYERS.forEach(function (p) {
-    p.me = p.username === ME;
-    p.color = p.me ? '#212529' : COLORS[p.slot];
-    var chip = document.createElement('a');
-    chip.className = 'chart-chip' + (p.me ? ' is-me' : '');
-    chip.href = p.url;
-    var sw = document.createElement('span');
-    sw.className = 'chart-chip-sw';
-    sw.style.background = p.color;
-    var name = document.createElement('span');
-    name.textContent = p.name;
-    var elo = document.createElement('span');
-    elo.className = 'chart-chip-elo';
-    elo.textContent = NUM.format(p.elo);
-    chip.append(sw, name, elo);
-    chip.addEventListener('mouseenter', function () { chart.highlight(p.username); });
-    chip.addEventListener('mouseleave', function () { chart.highlight(null); });
-    legend.appendChild(chip);
-  });
-  var range = window.initSeg(document.getElementById('recent-range'), function (value) { chart.setRange(parseInt(value, 10)); });
-  var chart = window.EloChart(document.getElementById('recent-plot'), {
-    players: PLAYERS, today: {{today|tojson}}, months: {{months_short()|tojson}},
-    range: parseInt(range, 10), labels: true,
-  });
-})();
-</script>
+  # if is_me and not user_db.founder and not user_db.in_lobby
+    # set plays = false
+    # include 'bit/club_steps.html'
   # endif
 # endblock

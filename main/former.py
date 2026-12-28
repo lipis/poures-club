@@ -31,6 +31,7 @@ class FormerMember:
   sets_total = 0
   streak = 0
   seen = None
+  country = ''  # no flag next to them
 
   def __init__(self, key=None):
     self.key = key

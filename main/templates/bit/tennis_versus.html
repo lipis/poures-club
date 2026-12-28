@@ -1,0 +1,27 @@
+## Whoever looks against this player, from the side of whoever looks (control/tennis.py,
+## versus): how many they have won, and what the next set says and is worth.
+# set rival = versus.rival
+# set tally = rival.tally if rival
+<section class="story-card tennis-versus">
+  <a class="tennis-versus-score" href="{{url_for('h2h', username1=versus.me.username, username2=user_db.username)}}">
+    <img src="{{versus.me.avatar_url_size(128)}}" alt="{{versus.me.nickname}}">
+    <b title="{{_('Νίκες')}}">{{tally.won if tally else 0}}<small>–</small>{{tally.lost if tally else 0}}</b>
+    <img src="{{user_db.avatar_url_size(128)}}" alt="{{user_db.nickname}}">
+  </a>
+  <div class="tennis-versus-text">
+    <b>
+      # if not tally
+        {{_('Δεν έχετε παίξει ποτέ.')}}
+      # elif tally.won > tally.lost
+        {{_('Έχεις το πάνω χέρι.')}}
+      # elif tally.won < tally.lost
+        {{_('Ώρα για ρεβάνς.')}}
+      # else
+        {{_('Είστε ισόπαλοι.')}}
+      # endif
+    </b>
+    <span class="tennis-versus-bar" aria-hidden="true"><span style="width: {{'%.1f' % (100 * versus.chance)}}%"></span></span>
+    <span>{{_('Το επόμενο σετ το παίρνεις με {n}% και αξίζει +{elo} Elo.', n=(100 * versus.chance)|num(0), elo=versus.gain|num(0))}}</span>
+  </div>
+  <a class="btn btn-default" href="{{url_for('h2h', username1=versus.me.username, username2=user_db.username)}}">{{_('Head-to-head')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+</section>

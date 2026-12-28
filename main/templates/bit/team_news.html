@@ -1,0 +1,15 @@
+## What there is to say about a team on the page of its member: whoever wants them in
+## another one and whoever they have asked, for them alone, and then what the board says.
+# import 'macro/team.html' as box
+# for job in team.offers
+  {{box.offer(job)}}
+# endfor
+# for job in team.applications
+  {{box.application(job, tap, 'me')}}
+# endfor
+# if team.supported
+  {{box.statement(team.supported)}}
+# endif
+# for job in team.farewells
+  {{box.statement(job, is_farewell=True)}}
+# endfor

@@ -1,6 +1,7 @@
 # extends 'base.html'
 # import 'macro/forms.html' as forms
 # import 'macro/utils.html' as utils
+# import 'macro/team.html' as box
 
 # block content
   <div class="page-header account-page-header">
@@ -26,6 +27,9 @@
           <span><b>#{{user_db.rank}}</b> {{_('Κατάταξη')}}</span>
           <span><b>{{user_db.elo|num}}</b> Elo</span>
         </div>
+      # endif
+      # if user_db.plays_tennis
+        <a class="btn btn-default btn-block account-card-tennis" href="{{url_for('tennis_edit')}}">{{box.flag(user_db)}} {{_('Τενιστικό προφίλ')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
       # endif
       # set tags_class = 'account-card-tags'
       # include 'bit/user_tags.html'

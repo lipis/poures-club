@@ -54,6 +54,7 @@ import {initSharePage} from './share-page';
 import {initSlam, initSlamForm} from './slam';
 import {initSummits} from './summits';
 import {initTeams} from './teams';
+import {initTennisProfile} from './tennis-profile';
 import {initTour} from './tour';
 import {initTuneIn} from './tune-in';
 import {initTv} from './tv';
@@ -120,6 +121,7 @@ export const initPage = (): void => {
   initAgents();
   initBig3();
   initTeams();
+  initTennisProfile();
   initContactPick();
   initContacts();
   initReplay();

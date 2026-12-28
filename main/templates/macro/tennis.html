@@ -1,0 +1,37 @@
+## The tennis profile (tennis_profile.py).
+# import 'macro/team.html' as box
+
+## The top of the profile, and of the page that changes it: there it follows every tap
+## (tennis-profile.ts looks for the data-my-…). hero: control/tennis.py, hero_of. chip: what
+## there is over the name. photo: what else goes on the photo. caller() has the buttons,
+## and numbers the row at the bottom.
+# macro hero(user_db, hero, chip='', numbers='', photo='')
+  <header class="history-hero staff-hero tennis-hero">
+    <span class="staff-hero-flag fi fi-{{hero.flag}}" data-my-flag aria-hidden="true"></span>
+    <img class="staff-hero-photo" src="{{user_db.avatar_url_size(512)}}" alt="" {{photo}}>
+    <div class="staff-hero-text">
+      {{chip}}
+      <h1 class="staff-name">{{box.full_name(user_db.name)}}</h1>
+      <p>
+        <span class="team-flag fi fi-{{hero.flag}}" data-my-flag aria-hidden="true"></span>
+        <span data-nation="{{hero.flag}}" data-my-nation>{{hero.nation}}</span>
+        <span data-my-hand {{'hidden' if not hero.hand}}>{{_(hero.hand.says) if hero.hand}}</span>
+        <span data-my-backhand {{'hidden' if not hero.backhand}}>{{_(hero.backhand.says) if hero.backhand}}</span>
+      </p>
+      {{caller()}}
+    </div>
+    {{numbers}}
+  </header>
+# endmacro
+
+
+## One of the numbers under the name.
+# macro number(value, label, look='')
+  <li><b class="{{look}}">{{value}}</b> <span>{{label}}</span></li>
+# endmacro
+
+
+## Won, drawn and lost.
+# macro tally(one)
+  <span class="tennis-tally" title="{{_('Ν·Ι·Η')}}"><b class="win">{{one.won}}</b>·<b class="draw">{{one.drawn}}</b>·<b class="loss">{{one.lost}}</b></span>
+# endmacro

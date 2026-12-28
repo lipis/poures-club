@@ -142,6 +142,11 @@
           <span class="h2h-tape-label"></span>
           <span class="h2h-tape-side h2h-right">{{player2_db.nickname}} <img src="{{player2_db.avatar_url_size(80)}}" alt=""></span>
         </div>
+        ## What they say of themselves (tennis_profile.py).
+        # set one, two = tennis_hero(player1_db), tennis_hero(player2_db)
+        # for key, label in (('hand', _('Χέρι')), ('backhand', _('Μπακχάντ'))) if one[key] or two[key]
+          {{tape(label, _(one[key].name) if one[key] else '–', _(two[key].name) if two[key] else '–', 0)}}
+        # endfor
         {{tape(_('Αγώνες που κέρδισε'), p1.wins, p2.wins, cmp(p1.wins, p2.wins))}}
         # if stats.draws
           <div class="h2h-tape-row h2h-tape-note">{{_('Ισοπαλίες')}}: <b>{{stats.draws}}</b></div>
@@ -279,6 +284,7 @@
       # if player_db.rank < config.MAX_PLAYERS
         <span class="h2h-rank">#{{player_db.rank}}</span>
       # endif
+      {{box.flag(player_db)}}
     </span>
     <span class="h2h-nick">{{founder_name(player_db, player_db.nickname)}}</span>
     # if player_db.name != player_db.nickname

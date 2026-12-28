@@ -3,6 +3,7 @@
 # import 'macro/press.html' as press_card with context
 # import 'macro/slam.html' as sl with context
 # import 'macro/story.html' as stories with context
+# import 'macro/team.html' as box
 # from 'macro/rally.html' import rally_mark with context
 
 # macro board_row(player_db, sets, result, elo, diff)
@@ -18,7 +19,7 @@
     </span>
     <span class="mp-who">
       <span class="mp-nick">
-        {{founder_name(player_db, player_db.nickname)}}
+        {{founder_name(player_db, player_db.nickname)}} {{box.flag(player_db)}}
         # if result == 'win'
           <span class="mp-win-tag">{{_('Νίκη')}}</span>
         # endif

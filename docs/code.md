@@ -38,8 +38,8 @@ few members, put them in Tennis and log some matches. Your data is in
 Every feature starts with a comment on top of its file that says how it works
 and why. Read that first: `rating.py`, `live_score.py`, `match_story.py`, `press.py`,
 `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `poker.py`, `poker_tour.py`,
-`clubs.py`, `invites.py`, `teams.py`, `push.py`, and `control/tv_spots.py` for the ads of
-Poures TV.
+`clubs.py`, `invites.py`, `tennis_profile.py`, `teams.py`, `push.py`, and
+`control/tv_spots.py` for the ads of Poures TV.
 
 ## The data model
 
@@ -136,7 +136,11 @@ anything that needs a manual step in the Google Cloud console.
   contract knows (`Contract.worker_key`).
 - **A contract may have no member on it**, when it is only for the list that everybody
   hires from. Whatever is about somebody's team asks `teams.everyone()`, never all the
-  contracts.
+  contracts. It may also be no contract yet, when somebody has only asked for the seat
+  (`Contract.applied`): that is for the two of them alone, in `teams.applicants()` and
+  `teams.applications()`.
+- **The flag next to a name** is `teams.flag_of()`, whoever it is. `User.country` of a member
+  is where they live, and not for the pages of tennis.
 - **Nobody gets into a club by themselves**, only through `invites.py`, and not even
   there while the club is in `clubs.LOCKED`. Where somebody who runs a club puts a
   member in directly, `invites.forget()` goes with it.

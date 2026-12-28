@@ -1,155 +1,6 @@
 # extends 'base.html'
 # import 'macro/team.html' as box
 
-# set of = none if is_mine or not owner_db else owner_db.username
-
-# macro period(since='', until='')
-  <div class="team-period">
-    <label><span>{{_('Ημέρα πρόσληψης')}}</span> <input class="form-control" type="date" name="since" value="{{since}}" min="1950-01-01" max="{{today.isoformat()}}"></label>
-    <label><span>{{_('Ημέρα αποχώρησης')}}</span> <input class="form-control" type="date" name="until" value="{{until}}" min="1950-01-01" max="{{today.isoformat()}}"></label>
-  </div>
-# endmacro
-
-# macro step(job, what, icon, label, look='btn-default')
-  <form method="POST" action="{{url_for('team_step', ref=job.ref, step=what)}}">
-    {{tap.csrf_token}}
-    <button type="submit" class="btn btn-sm {{look}}"><span class="bi bi-{{icon}}" aria-hidden="true"></span> {{label}}</button>
-  </form>
-# endmacro
-
-# macro close()
-  <a class="box-panel-close" href="{{own_url(sport=sport)}}" title="{{_('Κλείσιμο')}}" aria-label="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></a>
-# endmacro
-
-## A member who can take the seat, one tap each.
-# macro face(person)
-  <button type="submit" class="crew-face" name="person" value="{{person.id}}"><img src="{{person.worker.avatar_url_size(128)}}" alt="" loading="lazy"> <span>{{person.worker.nickname}}</span></button>
-# endmacro
-
-## Under the box, for an empty seat: the members first, then whoever of the staff can take
-## it, or somebody new.
-# macro hire_panel()
-  # set again = typed if typed.ref == 'seat' else {}
-  <section class="story-card box-panel" id="seat">
-    {{close()}}
-    <header>
-      <span class="box-panel-icon bi bi-{{role.icon}}" aria-hidden="true"></span>
-      <div>
-        <small>{{_('Ζητείται')}}</small>
-        <h2>{{_(role.name)}}</h2>
-        <q class="team-talks">{{_(wanted_line(role))}}</q>
-      </div>
-    </header>
-    # if crew
-      <form class="crew-picks" method="POST" action="{{url_for('team_hire', of=of)}}">
-        {{tap.csrf_token}}
-        <input type="hidden" name="sport" value="{{sport}}">
-        <input type="hidden" name="role" value="{{role.key}}">
-        <h3>{{_('Πρώτα οι δικοί μας')}}</h3>
-        <div class="crew-faces">
-          # for person in crew[:faces]
-            {{face(person)}}
-          # endfor
-        </div>
-        # if crew|length > faces
-          <details>
-            <summary>{{_('Όλα τα μέλη')}} <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
-            <div class="crew-faces">
-              # for person in crew[faces:]
-                {{face(person)}}
-              # endfor
-            </div>
-          </details>
-        # endif
-      </form>
-    # endif
-    <div class="box-panel-columns">
-      # if fits
-        <form method="POST" action="{{url_for('team_hire', of=of)}}">
-          {{tap.csrf_token}}
-          <input type="hidden" name="sport" value="{{sport}}">
-          <input type="hidden" name="role" value="{{role.key}}">
-          <h3>{{_('Από το επιτελείο')}}</h3>
-          # for person in fits
-            <button type="submit" class="box-fit" name="person" value="{{person.id}}">
-              # if person.worker
-                <img src="{{person.worker.avatar_url_size(96)}}" alt="" loading="lazy">
-              # else
-                <span class="team-tile" aria-hidden="true"><span class="bi bi-{{person.role.icon}}"></span></span>
-              # endif
-              <span class="team-person-text">
-                {{box.name(person.who, person.name)}}
-                {{box.work(person)}}
-              </span>
-              <span class="bi bi-pen" aria-hidden="true"></span>
-            </button>
-          # endfor
-        </form>
-      # endif
-      <form method="POST" action="{{url_for('team_hire', of=of)}}">
-        {{tap.csrf_token}}
-        <input type="hidden" name="sport" value="{{sport}}">
-        <input type="hidden" name="role" value="{{role.key}}">
-        <h3>{{_('Νέο πρόσωπο')}}</h3>
-        {{box.who_fields(flags, longest, again.name or '', again.country or home, again.email or '')}}
-        # if again
-          <p class="team-wrong" role="alert">{{_(again.error)}}</p>
-        # endif
-        <button type="submit" class="btn btn-primary btn-block"><span class="bi bi-pen" aria-hidden="true"></span> {{_('Φτιάξε το συμβόλαιο')}}</button>
-      </form>
-    </div>
-  </section>
-# endmacro
-
-## Under the box, for somebody who has signed: how it goes, parting, and the days.
-# macro job_panel(job)
-  # set wrong = typed if typed.ref == job.ref else {}
-  <section class="story-card box-panel" id="seat">
-    {{close()}}
-    <div class="box-panel-columns">
-      <div>
-        <a class="team-person" href="{{url_for('player_profile', username=job.worker.username)}}">
-          <img src="{{job.worker.avatar_url_size(256)}}" alt="">
-          <span class="team-person-text">
-            {{box.name(job.worker)}}
-            {{box.work(job)}}
-            {{box.days(job.periods)}}
-            {{box.results(job)}}
-          </span>
-        </a>
-        <div class="team-steps">
-          # if job.is_on
-            {{step(job, 'end', 'box-arrow-right', _('Λύση συνεργασίας'))}}
-          # else
-            {{step(job, 'back', 'arrow-return-left', _('Επιστροφή'))}}
-          # endif
-          {{step(job, 'remove', 'trash3', _('Διαγραφή'), 'btn-link')}}
-        </div>
-      </div>
-      ## As far back as they like. A period with both days empty is gone.
-      <form method="POST" action="{{url_for('team_days', ref=job.ref)}}">
-        {{tap.csrf_token}}
-        # if wrong
-          # for since, until in wrong.rows or [('', '')]
-            {{period(since, until)}}
-          # endfor
-          <p class="team-wrong" role="alert">{{_(wrong.error)}}</p>
-        # else
-          # for one in job.periods
-            {{period(one.since, one.until or '')}}
-          # endfor
-        # endif
-        <details class="team-another">
-          <summary><span class="bi bi-plus-lg" aria-hidden="true"></span> {{_('Άλλη μία περίοδος')}}</summary>
-          {{period()}}
-        </details>
-        <p class="team-hint">{{_('Χωρίς αποχώρηση είναι ακόμα εδώ.')}}</p>
-        <button type="submit" class="btn btn-primary btn-sm">{{_('Αποθήκευση')}}</button>
-      </form>
-    </div>
-  </section>
-# endmacro
-
 # block content
   <div class="row history-page teams-home">
     <div class="col-xs-12">
@@ -168,46 +19,11 @@
         # endif
 
         # if owner_db
-          <section class="box-mine">
-            <header>
-              <h2>{{_('Το box σου') if is_mine else _('{name}: το box', name=owner_db.nickname)}}</h2>
-              # if sports|length > 1
-                <nav class="box-sports" aria-label="{{_('Άθλημα')}}">
-                  # for key in sports
-                    <a class="{{'active' if key == sport}}" href="{{own_url(sport=key)}}">{{_(all_sports[key])}}</a>
-                  # endfor
-                </nav>
-              # endif
-            </header>
-            <div class="box-seats">
-              # for one, jobs in seats
-                # for job in jobs
-                  {{box.seat(one, job, job_edit_url(job), picked=picked and picked.ref == job.ref)}}
-                # else
-                  # set is_open = role and role.key == one.key
-                  {{box.seat(one, url=own_url(sport=sport) if is_open else own_url(seat=sport ~ '-' ~ one.key) if can_hire else none, picked=is_open)}}
-                # endfor
-              # endfor
-            </div>
-            # if former or refusals
-              <ul class="box-former">
-                # for job in former
-                  <li><a class="{{'active' if picked and picked.ref == job.ref}}" href="{{job_edit_url(job)}}">{{box.name(job.worker)}} <small>{{_(job.role.name)}} · {{job.periods[-1].until|date_text('short')}}</small></a></li>
-                # endfor
-                # for job in refusals
-                  <li>{{box.name(job.worker or job.db, name_on(job))}} <small>{{_(job.role.name)}} · {{_('Είπε όχι.')}}</small></li>
-                # endfor
-              </ul>
-            # endif
-          </section>
+          # include 'bit/box.html'
         # endif
       </header>
 
-      # if role
-        {{hire_panel()}}
-      # elif picked
-        {{job_panel(picked)}}
-      # endif
+      # include 'bit/box_panel.html'
 
       # set again = typed if typed.ref == 'staff' else {}
       # set count = groups|map(attribute=1)|map('length')|sum
@@ -260,9 +76,11 @@
         </section>
       # endif
 
-      # if boxes
+      # if boxes or takes
         <section class="boxes">
           <h2>{{_('Τα box')}}</h2>
+          # set take_at = 'teams'
+          # include 'bit/take.html'
           # for member_db, sport_name, theirs in boxes
             <article class="story-card boxes-row">
               <a class="boxes-player" href="{{url_for('player_profile', username=member_db.username)}}">

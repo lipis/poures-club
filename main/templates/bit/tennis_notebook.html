@@ -1,0 +1,12 @@
+## What a coach has written down (tennis_profile.notes): only the player and whoever sits in
+## their box see it (control/tennis.py, sees_notebook). It lies open, on two pages.
+<section class="tennis-notebook" id="notebook">
+  <h2>{{_('Σημειωματάριο')}} <small><span class="bi bi-lock" aria-hidden="true"></span> {{_('Το βλέπει μόνο το box.')}}</small></h2>
+  <ul>
+    # for icon, text, advice in notes
+      <li><span class="bi bi-{{icon}}" aria-hidden="true"></span> {{text}} <q>{{advice}}</q></li>
+    # else
+      <li><span class="bi bi-pencil" aria-hidden="true"></span> <q>{{_('Άδειο ακόμα. Θέλει μερικούς αγώνες.')}}</q></li>
+    # endfor
+  </ul>
+</section>

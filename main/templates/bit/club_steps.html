@@ -1,0 +1,39 @@
+## A page with nothing on it yet: what there is to see in the club until then. is_me: it is
+## their own. plays: they are in tennis, without a match yet.
+# set tour = [
+  ('club_tour', 'signpost-split', 'Ξενάγηση στα club', 'Τι παίζεται στο καθένα, σε λίγα λεπτά.'),
+  ('welcome', 'trophy', 'Βαθμολογία', 'Ποιος είναι πρώτος τώρα και οι τελευταίοι αγώνες.'),
+  ('progress', 'graph-up', 'Εξέλιξη', 'Το Elo όλων μέρα με τη μέρα.'),
+  ('history', 'book', 'Ιστορία', 'Οι Πουρέδες από το {year} και τα ρεκόρ του club.'),
+  ('rules', 'list-ul', 'Κανόνες', 'Πώς μετράνε οι αγώνες και οι βαθμοί.'),
+  ('h2h_pick', 'people', 'Head-to-head', 'Διάλεξε δύο παίχτες και δες ποιος κερδίζει.'),
+]
+<section class="club-tour">
+  <div class="club-tour-head">
+    <span class="club-tour-icon" aria-hidden="true">🎾</span>
+    <div>
+      # if is_me and not plays
+        <h2>{{_('Καλώς ήρθες στους Πουρέδες!')}}</h2>
+        <p>{{_('Ρίξε μια ματιά στο club.')}}</p>
+      # elif is_me
+        <h2>{{_('Καλώς ήρθες στους Πουρέδες!')}}</h2>
+        <p>{{_('Δεν έχεις αγώνες ακόμα. Μέχρι τότε, ρίξε μια ματιά στο club.')}}</p>
+      # else
+        <h2>{{_('{name} δεν έχει αγώνες ακόμα', name=user_db.nickname or user_db.name)}}</h2>
+        <p>{{_('Μέχρι τότε, ρίξε μια ματιά στο club.')}}</p>
+      # endif
+    </div>
+  </div>
+  <div class="club-tour-grid">
+    # for endpoint, icon, label, text in tour
+      <a class="club-tour-tile" href="{{ranking_url() if endpoint == 'welcome' else url_for(endpoint)}}">
+        <span class="bi bi-{{icon}}"></span>
+        <span class="club-tour-text">
+          <b>{{_(label)}}</b>
+          <span>{{_(text, year=config.FOUNDED_YEAR)}}</span>
+        </span>
+        <span class="bi bi-chevron-right club-tour-go"></span>
+      </a>
+    # endfor
+  </div>
+</section>

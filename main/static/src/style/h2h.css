@@ -47,6 +47,21 @@
       transition: transform 0.15s, box-shadow 0.15s;
     }
   }
+  /* On the corner, as on the seats of a box (teams.css). */
+  .h2h-photo .team-flag {
+    position: absolute;
+    right: -9px;
+    bottom: -7px;
+    width: 34px;
+    border-radius: 4px;
+    box-shadow: 0 0 0 2px var(--oc-white);
+    line-height: 25px;
+    @media (--phone) {
+      right: -8px;
+      width: 25px;
+      line-height: 19px;
+    }
+  }
   .leads .h2h-photo img {
     box-shadow: 0 0 0 3px var(--oc-white), 0 0 0 5px var(--oc-teal-5);
   }
@@ -246,6 +261,13 @@
       b {
         font-size: 16px;
       }
+    }
+  }
+  /* The score between two photos and their flags. */
+  @media (max-width: 359px) {
+    .h2h-sets {
+      gap: 4px;
+      font-size: 30px;
     }
   }
 

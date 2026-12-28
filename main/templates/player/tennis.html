@@ -1,0 +1,268 @@
+## The page of everybody who plays: their tennis, like the ATP does it (tennis_profile.py and
+## control/tennis.py), and what else they do in the club at the end.
+# extends 'base.html'
+# import 'macro/team.html' as box
+# import 'macro/tennis.html' as pro
+# from 'macro/bet.html' import bet_button, stage_text with context
+
+# set chip
+  # if court_url
+    <a class="history-kicker tennis-live" href="{{court_url}}"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Παίζει τώρα')}}</a>
+  # elif user_db.sets_total and not user_db.is_player
+    <span class="history-kicker player-retired" title="{{_('Δεν είναι πια στην κατάταξη. Οι αγώνες του μένουν στην ιστορία.')}}">🏁 {{_('Αποσυρμένος')}}</span>
+  # elif match_dbs and not user_db.place
+    <span class="history-kicker">{{_('Εκτός κατάταξης')}}</span>
+  # elif not match_dbs
+    <span class="history-kicker">{{_('Καλεσμένος')}}</span>
+  # else
+    <span class="history-kicker">{{_('Τενιστικό προφίλ')}}</span>
+  # endif
+# endset
+
+# set numbers
+  <ul class="staff-numbers">
+    # if user_db.place
+      {{pro.number('#%d'|format(user_db.place), _('από {n} παίχτες', n=ranked_count))}}
+    # endif
+    # if user_db.elo > 0
+      {{pro.number(user_db.elo|num, 'Elo')}}
+    # endif
+    # if lines
+      # set now, ever = lines[0][2].now, lines[0][2].ever
+      {{pro.number('%d·%d·%d'|format(now.won, now.drawn, now.lost), _('Ν·Ι·Η το {year}', year=today.year))}}
+      {{pro.number('%d·%d·%d'|format(ever.won, ever.drawn, ever.lost), _('Ν·Ι·Η στην καριέρα'))}}
+    # endif
+    # if my_stats
+      {{pro.number(my_stats.peak_elo|num, _('Ψηλότερο Elo'))}}
+    # endif
+    # if user_db.streak
+      # set n = user_db.streak|abs
+      {{pro.number(('🔥 ' if user_db.streak > 0 else '🥶 ') ~ n, plural(n, 'νίκη στη σειρά', 'νίκες στη σειρά') if user_db.streak > 0 else plural(n, 'ήττα στη σειρά', 'ήττες στη σειρά'), 'is-win' if user_db.streak > 0 else 'is-loss')}}
+    # endif
+  </ul>
+# endset
+
+# block content
+  <div class="row history-page teams-home tennis-page">
+    <div class="col-xs-12">
+      # set photo
+        {% if eggs_on() %}data-photo="{{url_for('photo_tapped', username=user_db.username)}}"{% endif %}
+      # endset
+      {% call pro.hero(user_db, hero, chip, numbers, photo) %}
+        <div class="tennis-do">
+          # if edit_url
+            <a class="btn" href="{{edit_url}}"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Τενιστικό προφίλ') if not is_me else _('Φτιάξε το προφίλ σου') if not user_db.tennis_flag else _('Αλλαγές')}}</a>
+          # endif
+          # if bet == 'can'
+            {{bet_button(user_db)}}
+          # elif bet == 'max'
+            <a class="pick-chip player-chip" href="{{url_for('bets_page')}}" title="{{_('Έχεις ήδη {n} προτάσεις που περιμένουν απάντηση.', n=bet_max)}}"><span class="bi bi-fork-knife"></span> {{_('Στοίχημα')}}</a>
+          # elif bet and bet != 'not_player'
+            ## Money on a match says no more here: not everybody sees it.
+            <a class="pick-chip player-chip" href="{{bet_url(bet)}}"><span class="bi bi-fork-knife"></span> {{_('Στοίχημα')}} · {{stage_text(bet)|trim if bet.place else _('Σε εξέλιξη')}}</a>
+          # endif
+          # include 'bit/player_chips.html'
+        </div>
+      {% endcall %}
+
+      # include 'bit/team_news.html'
+
+      # if versus
+        # include 'bit/tennis_versus.html'
+      # endif
+
+      ## Next to the matches, or under them where there is no room (layout.css).
+      <div class="page-aside">
+        # if has_box
+          # include 'bit/tennis_box.html'
+        # endif
+
+        <div class="page-main">
+          # if not match_dbs
+            # set plays = true
+            # include 'bit/club_steps.html'
+          # else
+            <section class="tennis-results" id="results">
+              <h2>{{_('Πρόσφατοι αγώνες') if more_matches else _('Αγώνες')}}</h2>
+              # include 'player/results.html'
+              # if more_matches
+                <a class="btn btn-default btn-block" href="{{url_for('player_profile', username=user_db.username, all=1, _anchor='results')}}">{{_('Όλοι οι αγώνες')}} ({{match_dbs|length}})</a>
+              # endif
+            </section>
+
+            <section class="story-card tennis-lines">
+              <h2>{{_('Νίκες και ήττες')}}</h2>
+              <table>
+                <thead>
+                  <tr>
+                    <th></th>
+                    <th>{{today.year}}</th>
+                    <th class="tennis-share is-now"></th>
+                    <th>{{_('Καριέρα')}}</th>
+                    <th class="tennis-share"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  # for what, surface, line in lines
+                    <tr>
+                      <th>{% if surface %}<span class="tennis-surface {{surface}}" aria-hidden="true"></span> {% endif %}{{what}}</th>
+                      # for one in (line.now, line.ever)
+                        <td>{% if one.played %}{{pro.tally(one)}}{% else %}–{% endif %}</td>
+                        <td class="tennis-share {{'is-now' if loop.first}}">{% if one.played %}{{one.share|num(0)}}%{% endif %}</td>
+                      # endfor
+                    </tr>
+                  # endfor
+                </tbody>
+              </table>
+            </section>
+          # endif
+
+          # if recent_players
+          <section class="recent-chart" id="recent-chart">
+            <div class="recent-head">
+              <div>
+                <h2>{{_('Πρόσφατη πορεία')}}</h2>
+                <p>{{_('Το Elo του {name} δίπλα στους πιο κοντινούς στη βαθμολογία.', name=user_db.nickname or user_db.name)}}</p>
+              </div>
+              <div class="seg" id="recent-range" role="group" aria-label="{{_('Περίοδος')}}" data-remember="recent-range">
+                <button type="button" data-value="30">{{_('1 μήνας')}}</button>
+                <button type="button" data-value="91">{{_('3 μήνες')}}</button>
+                <button type="button" data-value="182" class="is-active">{{_('6 μήνες')}}</button>
+                <button type="button" data-value="365">{{_('1 χρόνος')}}</button>
+              </div>
+            </div>
+            <div class="chart-legend recent-legend" id="recent-legend"></div>
+            <div class="chart-plot recent-plot" id="recent-plot">
+              <svg role="img" aria-label="{{_('Πρόσφατη πορεία')}}"></svg>
+              <div class="chart-tip"></div>
+            </div>
+          </section>
+          # endif
+        </div>
+
+        # if facts or is_me
+          <section class="story-card tennis-facts">
+            <h2>{{_('Στοιχεία')}}</h2>
+            <dl>
+              # for what, answer, url in facts
+                <div><dt>{{what}}</dt> <dd>{% if url %}<a href="{{url}}">{{answer}}</a>{% else %}{{answer}}{% endif %}</dd></div>
+              # endfor
+            </dl>
+            # if is_me and not (hero.hand and hero.backhand and hero.shot)
+              <a class="btn btn-default btn-block" href="{{edit_url}}">{{_('Με ποιο χέρι παίζεις;')}}</a>
+            # endif
+          </section>
+        # endif
+
+        # if rivals
+          <section class="story-card tennis-rivals">
+            <h2>{{_('Αντίπαλοι')}}</h2>
+            # for one, rival_db in rivals
+              # set href = url_for('h2h', username1=user_db.username, username2=rival_db.username) if rival_db.username
+              <{{'a' if href else 'div'}} class="tennis-rival"{% if href %} href="{{href}}"{% endif %}>
+                <img src="{{rival_db.avatar_url_size(80)}}" alt="" loading="lazy">
+                <span class="team-name"><b>{{rival_db.nickname}}</b> {{box.flag(rival_db)}}</span>
+                {{pro.tally(one.tally)}}
+                <span title="Elo" class="tennis-elo {{'win' if one.elo > 0.5 else 'loss' if one.elo < -0.5 else 'draw'}}">{{'+' if one.elo > 0.5}}{{one.elo|num}}</span>
+              </{{'a' if href else 'div'}}>
+            # endfor
+          </section>
+        # endif
+      </div>
+
+      # if notes is not none
+        # include 'bit/tennis_notebook.html'
+      # endif
+
+      ## In somebody else's box.
+      # set second = team.theirs
+      # include 'bit/second_job.html'
+
+      # set trophies = slam_titles(user_db)
+      # set badges = badges + poker_badges
+      # if badges or trophies
+        <section class="badges-card">
+          <h2>{{_('Τίτλοι και διακρίσεις')}}</h2>
+          # if trophies
+            <div class="player-trophies">
+              # for slam_db in trophies
+                <a class="player-trophy" href="{{slam_url(slam_db)}}" title="{{_('Πρωταθλητής')}}: {{slam_db.name}}"><span class="bi bi-{{'award-fill' if slam_db.finals_year else 'trophy-fill'}}"></span> <span>{{slam_db.name}}</span></a>
+              # endfor
+            </div>
+          # endif
+          # if badges
+            # include 'bit/badges.html'
+          # endif
+        </section>
+      # endif
+
+      ## Whatever else they do in the club, as on the page of everybody else.
+      # set off_court
+        # set tags_class = 'player-tags'
+        # set tennis_profile = true
+        # include 'bit/user_tags.html'
+        # include 'bit/own_pages.html'
+        # include 'bit/team.html'
+      # endset
+      # if off_court|trim
+        <section class="tennis-off" id="off-court">
+          <h2>{{_('Εκτός γηπέδου')}}</h2>
+          {{off_court}}
+        </section>
+      # endif
+
+      # if around[0] or around[1]
+        <nav class="tennis-around" aria-label="{{_('Κατάταξη')}}">
+          # for other in around
+            # if other
+              <a href="{{url_for('player_profile', username=other.username)}}">
+                <span class="bi bi-chevron-{{'left' if loop.first else 'right'}}" aria-hidden="true"></span>
+                <img src="{{other.avatar_url_size(80)}}" alt="" loading="lazy">
+                <span><small>#{{other.place}} {{box.flag(other)}}</small> <b>{{other.nickname}}</b></span>
+              </a>
+            # endif
+          # endfor
+        </nav>
+      # endif
+    </div>
+  </div>
+# endblock
+
+# block scripts
+  # if recent_players
+<script>
+(function () {
+  // Open Color: this player in gray-9, the others in the /progress/ colours.
+  var COLORS = ['#adb5bd', '#1c7ed6', '#f76707', '#12b886', '#f59f00', '#f06595', '#2f9e44', '#7950f2', '#fa5252'];
+  var NUM = new Intl.NumberFormat(document.documentElement.lang || 'el', {maximumFractionDigits: 0});
+  var PLAYERS = {{recent_players|tojson}};
+  var ME = {{user_db.username|tojson}};
+  var legend = document.getElementById('recent-legend');
+  PLAYERS.forEach(function (p) {
+    p.me = p.username === ME;
+    p.color = p.me ? '#212529' : COLORS[p.slot];
+    var chip = document.createElement('a');
+    chip.className = 'chart-chip' + (p.me ? ' is-me' : '');
+    chip.href = p.url;
+    var sw = document.createElement('span');
+    sw.className = 'chart-chip-sw';
+    sw.style.background = p.color;
+    var name = document.createElement('span');
+    name.textContent = p.name;
+    var elo = document.createElement('span');
+    elo.className = 'chart-chip-elo';
+    elo.textContent = NUM.format(p.elo);
+    chip.append(sw, name, elo);
+    chip.addEventListener('mouseenter', function () { chart.highlight(p.username); });
+    chip.addEventListener('mouseleave', function () { chart.highlight(null); });
+    legend.appendChild(chip);
+  });
+  var range = window.initSeg(document.getElementById('recent-range'), function (value) { chart.setRange(parseInt(value, 10)); });
+  var chart = window.EloChart(document.getElementById('recent-plot'), {
+    players: PLAYERS, today: {{today.isoformat()|tojson}}, months: {{months_short()|tojson}},
+    range: parseInt(range, 10), labels: true,
+  });
+})();
+</script>
+  # endif
+# endblock

@@ -7,7 +7,6 @@ import flask
 import achievements
 import auth
 import avatars
-import bets
 import club_elo
 import clubs
 import config
@@ -23,7 +22,6 @@ import task
 from i18n import gettext as _
 
 from main import app
-from .bet import busy_with
 
 
 def display_name(user_db):
@@ -216,44 +214,13 @@ def player_profile(username):
     task.calculate_sets(user_db)
 
   # Members who don't play tennis (no Tennis club, not on the ranking, no
-  # matches) get a page with their tags and clubs only, no tennis stats.
-  # Everyone who does, on the ranking, inactive or retired, gets a tennis
-  # profile: nothing about the Poures themselves, like Founder or Godfather
-  # (Lipis, 2026-12-22).
+  # matches) get a page with their tags and clubs. Everyone who does, on the
+  # ranking, inactive or retired, gets a tennis profile (control/tennis.py):
+  # nothing about the Poures themselves, like Founder or Godfather (Lipis,
+  # 2026-12-22).
   tennis = bool(match_dbs) or user_db.plays_tennis
-  days_seen = 0
-  recent_players = []
-  rows = []
-  badges, my_stats = [], None
-  ranked_count = 0
-  streaks = {}
-  bet = None
   viewer_db = auth.current_user_db()
-  if tennis:
-    if user_db.seen:
-      days_seen = (slam_store.today() - user_db.seen).days
-
-    # Recent Elo of this player next to the players ranked closest to them.
-    # (control.progress is shadowed by its view function in the package.)
-    progress_module = importlib.import_module('control.progress')
-    player_dbs = model.User.players()
-    recent_players = progress_module.nearest_players(
-      progress_module.chart_players(player_dbs), user_db
-    )
-
-    badges, my_stats = player_achievements(user_db)
-    ranked_count = len([u for u in player_dbs if 0 < u.rank < config.MAX_PLAYERS])
-    streaks = match_cache.cached(
-      'streak_headers:%s' % user_db.key.id(), lambda: streak_headers(user_db, match_dbs)
-    )
-    rows = result_rows(user_db, viewer_db)
-    if bets.can_take_part(viewer_db) and viewer_db.key != user_db.key and user_db.is_player:
-      # The bet of the two, or whether the button next to the name can offer one.
-      everything = bets.everything()
-      bet = busy_with(viewer_db, everything).get(user_db.key)
-      bet = bet or bets.problem(viewer_db, user_db, everything) or 'can'
-
-  badges = badges + poker_badges(user_db, viewer_db)
+  today = slam_store.today()
 
   # Members only: the phone never reaches visitors, share cards or the API.
   whatsapp = ''
@@ -263,20 +230,30 @@ def player_profile(username):
   secret_page = importlib.import_module('control.secret_page')
   own = own_pages.on_profile(user_db, viewer_db, secret_page.is_public)
 
+  if tennis:
+    more = importlib.import_module('control.tennis').page_of(user_db, viewer_db)
+  else:
+    more = {'team': team_module.team(user_db)}
   return flask.render_template(
-    'player/player.html',
+    'player/tennis.html' if tennis else 'player/player.html',
     title=user_db.name,
-    founder_years=founder_years(slam_store.today()),
+    founder_years=founder_years(today),
     html_class='player-view',
     description=player_description(user_db, match_dbs, tennis),
-    tennis=tennis,
     share_title=player_share_title(user_db),
     og_type='profile',
     og_image=flask.url_for(
       'og_player',
       username=username,
       v='-'.join(
-        v for v in (share_version(user_db), clubs_version(user_db), club_elo.version(user_db)) if v
+        v
+        for v in (
+          share_version(user_db),
+          clubs_version(user_db),
+          club_elo.version(user_db),
+          user_db.tennis_flag,
+        )
+        if v
       ),
     ),
     og_image_alt=_(
@@ -286,23 +263,15 @@ def player_profile(username):
     else _('Η κάρτα του {name} και τα club του.', name=user_db.nickname),
     user_db=user_db,
     match_dbs=match_dbs,
-    row_groups=row_groups(rows, streaks),
-    days_seen=days_seen,
-    ranked_count=ranked_count,
-    recent_players=recent_players,
-    badges=badges,
-    my_stats=my_stats,
-    streaks=streaks,
-    bet=bet,
-    bet_max=bets.MAX_OFFERS,
+    poker_badges=poker_badges(user_db, viewer_db),
     whatsapp=whatsapp,
-    team=team_module.team(user_db),
     own_pages=[
       (page, secret_page.is_public(page), secret_page.is_new(page))
       for page in own
       if secret_page.may_open(page, viewer_db)
     ],
-    today=slam_store.today().isoformat(),
+    today=today,
+    **more,
   )
 
 
@@ -340,9 +309,9 @@ def streak_headers(user_db, match_dbs):
 ###############################################################################
 # A match seen from one player's side. Plain values, worked out once per
 # change of the matches: reading a Match property hundreds of times a page
-# is slow.
+# is slow. gap: how much more Elo the other one had that day.
 Played = collections.namedtuple(
-  'Played', 'match_db match_id date surface opponent_key result won lost elo_diff'
+  'Played', 'match_db match_id date surface opponent_key result won lost elo_diff gap'
 )
 ResultRow = collections.namedtuple(
   'ResultRow',
@@ -373,6 +342,7 @@ def played_matches(user_db):
           won=sets[0] if result == 'win' else sets[1],
           lost=sets[1] if result == 'win' else sets[0],
           elo_diff=(match_db.elo2_diff if second else match_db.elo1_diff) or 0,
+          gap=((match_db.elo2 or 0) - (match_db.elo1 or 0)) * (-1 if second else 1),
         )
       )
     return played
@@ -409,11 +379,11 @@ def can_edit_check(viewer_db):
   )
 
 
-def result_rows(user_db, viewer_db):
-  """A row of the results table for every match, newest first. A long
-  career is hundreds of rows, so whatever repeats (the opponent's name and
-  photo, the links, the words) is worked out once and not once per row."""
-  played_list = played_matches(user_db)
+def result_rows(user_db, viewer_db, most=None):
+  """A row of the results table for every match, or for the last `most`, newest
+  first. A long career is hundreds of rows, so whatever repeats (the opponent's
+  name and photo, the links, the words) is worked out once and not once per row."""
+  played_list = played_matches(user_db)[:most]
   opponent_keys = list({played.opponent_key for played in played_list})
   opponent_cell = flask.get_template_attribute('player/opponent.html', 'opponent')
   opponents = {}

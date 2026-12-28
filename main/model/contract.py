@@ -29,7 +29,9 @@ class Contract(model.Base):
   # Whoever signed it, or is asked to and has an account already: another member, or
   # somebody from outside. The datastore has its first name, from when it was only those.
   worker_key = ndb.KeyProperty('outsider_key', kind=model.User)
-  refused = ndb.BooleanProperty(default=False)  # they said no to it
+  # It was their own idea: they asked for the seat, and the player says yes or no.
+  applied = ndb.BooleanProperty(default=False)
+  refused = ndb.BooleanProperty(default=False)  # whoever was asked said no to it
   # The oldest first, and none before they sign.
   periods = ndb.LocalStructuredProperty(Period, repeated=True)
   gone = ndb.BooleanProperty(default=False)  # taken off, for as long as there is an undo

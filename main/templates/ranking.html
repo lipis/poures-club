@@ -1,4 +1,5 @@
 # from 'macro/rally.html' import rally_mark with context
+# import 'macro/team.html' as box
 ## Whoever is on court right now has a small green mark. While the page stays open it follows
 ## the header (tune-in.ts), and there is the way to the match.
 # set playing = (live_now() or {}).get('playing', [])
@@ -60,6 +61,7 @@
                   # else
                     {{founder_name(player_db, player_db.nickname)}}
                   # endif
+                  {{box.flag(player_db)}}
                   <small class="hidden-xs">({{player_db.name}})</small>
                 </a>
                 <span class="rank-now">{{_('Παίζει τώρα')}}</span>
@@ -94,7 +96,7 @@
                 <td class="name">
                   <a{{player_href(player_db)}}>
                     {{face(player_db)}}
-                    {{founder_name(player_db, player_db.nickname)}}
+                    {{founder_name(player_db, player_db.nickname)}} {{box.flag(player_db)}}
                     <small class="hidden-xs">({{player_db.name}})</small>
                   </a>
                   <span class="rank-now">{{_('Παίζει τώρα')}}</span>

@@ -108,10 +108,10 @@
       # if door
         <a class="meeting-sign" href="{{door.url}}" title="{{door.label}}" aria-label="{{door.label}}"><img src="/p/img/clubs/{{door.icon}}.svg" alt="">{% if door.waiting %}<b>{{door.waiting}}</b>{% endif %}</a>
       # endif
-      ## A contract that waits for them to sign it (teams.py).
+      ## A contract that waits for them to sign it, or somebody who asks for a seat in their
+      ## box (teams.py).
       # if contract
-        # set wanted = _('{name} σε θέλει στην ομάδα', name=contract[1].nickname)
-        <a class="meeting-sign" href="{{url_for('contract', ref=contract[0].key.id())}}" title="{{wanted}}" aria-label="{{wanted}}"><img src="/p/img/contract.svg" alt=""></a>
+        <a class="meeting-sign" href="{{contract.url}}" title="{{contract.text}}" aria-label="{{contract.text}}"><img src="/p/img/contract.svg" alt=""></a>
       # endif
       ## The Agents' coming meeting, once somebody asked for it: only its members get the sign.
       ## The rain of its icon falls until they say "I'm in"; then it is still, with a green mark.

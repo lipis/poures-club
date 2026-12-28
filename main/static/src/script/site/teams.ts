@@ -1,6 +1,6 @@
-// The teams: sending a contract, and the flags. The one they pick shows next to its list,
-// and the names are in the language of whoever reads them: the server knows only what each
-// country calls itself (flags.py).
+// The teams: sending a contract, the suggestions one after the other, and the flags. The
+// one they pick shows next to its list, and the names are in the language of whoever reads
+// them: the server knows only what each country calls itself (flags.py).
 import {all} from '../common/dom';
 import {send} from '../common/send';
 
@@ -30,16 +30,35 @@ const translate = (list: HTMLSelectElement, nameOf: Namer): void => {
   list.value = value;
 };
 
+/** The next suggestion takes the place of the one they saw (scout.py). */
+const initIdeas = (): void => {
+  for (const button of all('[data-idea-next]')) {
+    button.addEventListener('click', () => {
+      const ideas = all('[data-idea]', button.closest('form') ?? document);
+      const at = ideas.findIndex((idea) => !idea.hidden);
+      ideas[at].hidden = true;
+      const next = ideas[(at + 1) % ideas.length];
+      next.hidden = false;
+      next.querySelector<HTMLElement>('[data-idea-next]')?.focus();
+    });
+  }
+};
+
 export const initTeams = (): void => {
   const button = document.querySelector<HTMLElement>('[data-contract-send]');
   button?.addEventListener('click', () => {
     const {contractSend, text} = button.dataset;
     if (contractSend) send(button, contractSend, text);
   });
+  initIdeas();
   const nameOf = namer();
-  for (const nation of all<HTMLElement>('[data-nation]'))
-    nation.textContent =
-      nameOf(nation.dataset.nation ?? '') ?? nation.textContent;
+  for (const nation of all('[data-nation]')) {
+    const own = nation.textContent || '';
+    const name = nameOf(nation.dataset.nation ?? '');
+    nation.textContent = name ?? own;
+    // What the country calls itself: the search over them all finds it too.
+    if (name && name !== own) nation.title = own;
+  }
   for (const list of all<HTMLSelectElement>('[data-flags]')) {
     const flag = list.closest('label')?.querySelector('[data-flag]');
     translate(list, nameOf);
