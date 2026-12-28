@@ -18007,10 +18007,11 @@ class AppTest(unittest.TestCase):
     # Back and forward again, and to the end and back from it.
     self.live_tap(live_db, 'undo', 'redo', **watch)
     self.assertEqual(len(live_score.live_actions(self.fresh(live_db).actions)), len(taps))
-    # They stop for a minute, and the stand claps. Nobody's phone rings.
+    # They stop for longer than any break, as it is another match every time and that point
+    # may have brought one on, and the stand claps. Nobody's phone rings.
     clap = lambda: self.client.post(path + 'clap/', data={'times': 2}).headers['X-Claps']
     self.assertEqual(clap(), '0')
-    self.live_ago(live_db, minutes=1)
+    self.live_ago(live_db, minutes=5)
     self.assertEqual(clap(), '2')
     self.run_tasks()
     self.assertEqual(self.heard, [])
