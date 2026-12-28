@@ -283,7 +283,7 @@ def _says(shown, who, stands, may_ask):
   if stands == bet_order.TWO:
     if phase == bets.ON:
       return _('Καλή όρεξη! Δείξτε το QR στον σερβιτόρο, και τα υπόλοιπα είναι δικά μου.')
-    needs = next(step for step, done in bets.steps(shown, who).items() if not done)
+    needs = bets.next_step(shown, who)
     if needs == bets.TIME and shown.at:
       return _('Δεν έγινε το δείπνο; Πες μου άλλη μέρα, και το κανονίζω ξανά.')
     if needs == bets.TABLE and bets.booking(shown):
@@ -360,6 +360,7 @@ def _table(shown):
     'says': _says(shown, who, stands, may_ask) if over else '',
     'sides': bets.sides(shown, who, me_db if may_ask else None) if over else [],
     'steps': bets.steps(shown, who) if runs else {},
+    'next_step': bets.next_step(shown, who) if runs else None,
     'evenings': [(at.strftime(TIME), at) for at in bets.evenings()] if runs else [],
     'time_for_form': time_for_form(shown) if runs else None,
     'company': bets.company(shown) if runs else [],

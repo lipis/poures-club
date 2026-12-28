@@ -136,7 +136,7 @@
 ## One of the few things that the two do (bets.steps). Only the next one is open, and the ones
 ## behind it say in a word what they said. news: something in it waits for them.
 # macro step(name, title, said='', news=false)
-  # set next = name == (steps.items()|rejectattr(1)|first)[0]
+  # set next = name == next_step
   <li class="{{'is-next' if next else 'is-done' if steps[name]}}">
     <details id="step-{{name}}" data-stay {{'open data-open' if next or news}}>
       <summary>
@@ -285,7 +285,7 @@
     <div class="{{'bet-hall' if two}}">
       <h2>{{_('Το δείπνο')}}</h2>
       <p class="bet-when">
-        # if member and phase in (bets.SET, bets.ON)
+        # if member and shown.at and phase in (bets.SET, bets.ON)
           <b>{{bets.when_text(shown)}}</b>
         # endif
         {{_(place.name)}}

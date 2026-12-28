@@ -762,6 +762,14 @@ def steps(shown, who):
   }
 
 
+def next_step(shown, who):
+  """The one that the club asks them for: another day when theirs went by without a dinner,
+  or the first that isn't done."""
+  if shown.at and phase(shown) == PLAN:
+    return TIME
+  return next(step for step, done in steps(shown, who).items() if not done)
+
+
 ###############################################################################
 # The guests, one step at a time (bet_guests.py)
 ###############################################################################

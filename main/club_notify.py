@@ -250,16 +250,13 @@ def dinners_today():
   """Cron, every morning: whoever goes to a dinner today hears about it, and whoever hasn't
   answered is asked once more. Returns how many notifications left."""
   ensure_config()
-  sent, now = 0, datetime.utcnow()
-  for dinner_db in model.BetDinner.query(model.BetDinner.at > now).fetch():
-    if slam_store.local_date(dinner_db.at) != slam_store.today():
+  sent = 0
+  for shown in bets.everything():
+    if bets.phase(shown) != bets.SET or slam_store.local_date(shown.at) != slam_store.today():
       continue
-    ref, at = dinner_db.key.id(), dinner_db.at
-    shown = bets.by_ref(ref)
-    if shown and bets.owes(shown):
-      plan_start(ref, at)
-      for user_db in _table(shown, bet_guests.KEEPS):
-        sent += push.dinner_today(shown, user_db)
+    plan_start(bets.ref_of(shown.db), shown.at)
+    for user_db in _table(shown, bet_guests.KEEPS):
+      sent += push.dinner_today(shown, user_db)
   return sent
 
 
