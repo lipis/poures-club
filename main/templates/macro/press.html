@@ -45,7 +45,7 @@
         # endif
       # endfor
       # if plays and me_db.key not in quotes|map(attribute='user_key')|list
-        {{question(match_db, press.question(match_db, me_db.key, slam_label(match_db)), none)}}
+        {{question(match_db, press.question(match_db, me_db.key, stake_of(match_db)), none)}}
       # endif
     </section>
   # endif

@@ -29,6 +29,8 @@ import markupsafe
 
 import auth
 import avatars
+import bet_places
+import bets
 import former
 import greek
 import i18n
@@ -834,10 +836,16 @@ def picture_sides(seen, over):
 
 
 def picture_title(live_db, seen):
-  """The line on top of the scoreboard: the tournament, or the surface and the day."""
+  """The line on top of the scoreboard: the tournament, the bet that the two have on, or the
+  surface and the day."""
   slam = seen['slam']
   if slam:
     return '%s · %s' % (slam['name'], slam['round'])
+  if not live_db.demo and bets.can_see(me_db()):
+    place = bets.playing_for(live_db.player_keys)
+    if place:
+      prize = bet_places.FOODS[bet_places.PLACES[place].food].prize
+      return 'The Bet · %s' % _(prize)
   day = slam_store.local_date(seen['score'].started or live_db.created)
   return '%s · %s' % (i18n.surface_name(live_db.surface), i18n.format_date(day))
 
@@ -941,11 +949,13 @@ def story_file(live_db):
 
 def story_of(live_db, now, viewers):
   """The addresses of the story picture, for its box (macro/story.html). They change with
-  whatever it shows. Once the match is over and somebody added a photo or told the press
-  something, it is the one of its page, which has them on it."""
+  whatever it shows. Once the match is over, and it was for a bet or somebody added a photo or
+  told the press something, it is the one of its page, which has them on it."""
   match_db = live_db.match_key.get() if live_db.status == 'over' and live_db.match_key else None
-  if match_db and (match_photos.of(match_db) or press.of(match_db)):
-    return importlib.import_module('control.match').story_of(match_db)
+  if match_db:
+    page = importlib.import_module('control.match')
+    if page.bet_of(match_db) or match_photos.of(match_db) or press.of(match_db):
+      return page.story_of(match_db)
   version = '%s-%d' % (live_store.version(live_db, now), viewers)
   args = {'ref': live_db.ref, 'lang': i18n.get_lang(), 'v': version}
   return {

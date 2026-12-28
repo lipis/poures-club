@@ -733,6 +733,11 @@ def _bet_figure(name, width):
   return img.resize((width, round(img.height * width / img.width)), Image.LANCZOS)
 
 
+def _food(name, width, number=0):
+  """A piece of what they play for. number: which one it is, for the four kinds of nigiri."""
+  return _nigiri(number, width) if name == 'nigiri' else _bet_figure(name, width)
+
+
 def garland(draw, width):
   """A string of lights along the top of a picture that is drawn twice as big."""
   hang = lambda x: 12 + 44 * math.sin(math.pi * (x % 400) / 400)
@@ -797,7 +802,7 @@ def _bet_board(img, x, y, width, pieces):
     wide = step - 6
     left = x + (width - step * len(pieces) + 6) // 2
     for n, name in enumerate(pieces):
-      piece = _nigiri(n, wide) if name == 'nigiri' else _bet_figure(name, wide)
+      piece = _food(name, wide, n)
       img.alpha_composite(piece, (left + n * step, y + (98 - piece.height) // 2))
 
 

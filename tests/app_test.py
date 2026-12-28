@@ -6975,6 +6975,17 @@ class AppTest(unittest.TestCase):
       players = former.members([match_db.player1_key, match_db.player2_key])
       return importlib.import_module('control.match').story_parts(match_db, players)
 
+  def kinds_of(self, parts):
+    """The kinds of headlines.LINES that the headline on a story is of."""
+    import headlines
+
+    names = dict(winner=parts['far']['name'], loser=parts['near']['name'])
+    return [
+      kind
+      for kind, lines in headlines.LINES.items()
+      if any(line.format(n=n, **names) == parts['headline'] for line in lines for n in range(10))
+    ]
+
   def story_address(self, match_id):
     """The address of the story picture in the box on the match's page."""
     box = self.page('/match/%d/' % match_id).split('id="match-story"')[1]
@@ -7034,9 +7045,13 @@ class AppTest(unittest.TestCase):
     day = i18n.format_date(match_db.date)
     self.assertEqual(parts['strip'], ['Φύλλο 1', day, 'Χώμα', 'Τιμή: ένα μπαλάκι'])
     self.assertIn(parts['headline'], headlines.LINES['first'])
-    empty = dict(star='', slam=None, champion='', comment='', sets=[], photos=[], quotes=[])
+    empty = dict(star='', champion='', special='', comment='', sets=[], photos=[], quotes=[])
     self.assertEqual({name: parts[name] for name in empty}, empty)
-    self.assertEqual((parts['rivalry'], parts['credit']), ('Ο πρώτος τους αγώνας', ''))
+    self.assertEqual((parts['event'], parts['bet'], parts['credit']), (None, None, ''))
+    self.assertEqual(parts['rivalry'], 'Ο πρώτος τους αγώνας')
+    # The newspaper has a name in every language.
+    names = [self.story_parts(match_id, lang)['name'] for lang in i18n.LANGUAGES]
+    self.assertEqual(names, ['Η Πατάτα', 'The Potato', 'La Patata', 'Kartoflen'])
     # Another match between them: the picture says so, at a new address. Its headline and
     # its number stay as they were.
     self.submit(self.bob, self.alice, self.bob, 0, 2, comments='6–4 😎  6–4\n')
@@ -7054,28 +7069,18 @@ class AppTest(unittest.TestCase):
     )
 
   def test_the_headline_of_a_match_is_from_what_they_had_played_until_then(self):
-    import headlines
-
     ids = []
     for ago, sets in ((50, (0, 2)), (40, (1, 2)), (30, (0, 1)), (20, (2, 1)), (10, (2, 0))):
       day = day_in_greece() - timedelta(ago)
       self.submit(self.alice, self.alice, self.bob, *sets, day=day)
-      ids.append(max(self.model.Match.query(), key=lambda db: db.created).key.id())
+      ids.append(self.last_match().key.id())
     kinds = []
     for match_id in ids:
       parts = self.story_parts(match_id)
-      said, star = parts['headline'], parts['star']
-      names = dict(winner=parts['far']['name'], loser=parts['near']['name'])
-      (kind,) = [
-        kind
-        for kind, lines in headlines.LINES.items()
-        for line in lines
-        for n in ((1, 2, 3, 4, 5) if '{n}' in line else (0,))
-        if line.format(n=n, **names) == said
-      ]
-      kinds.append(kind)
+      kinds += self.kinds_of(parts)
       # The winner's name has the marker, where the headline has it.
-      self.assertEqual(star, names['winner'] if names['winner'] in said else '')
+      winner = parts['far']['name']
+      self.assertEqual(parts['star'], winner if winner in parts['headline'] else '')
     self.assertEqual(kinds, ['first', 'tight', 'short', 'first_win', 'sweep'])
     # The name goes with whoever is deleted, and the match stays.
     self.login(self.admin)
@@ -7087,35 +7092,174 @@ class AppTest(unittest.TestCase):
       self.assertEqual(self.match_story(match_id)[0].status_code, 200)
 
   def test_match_story_of_a_slam_is_a_night_session(self):
-    import headlines
-
     slam_db, players = self.playing_slam(4)
     slam_db = self.play_slam_out(slam_db)
     self.assertEqual(slam_db.status, 'finished')
     semi_id, final_id = slam_db.links['0-0'][0], slam_db.links['1-0'][0]
-    # The Slam's name and the round; the winner of the final is the champion.
+    # The Slam's name and the stage; the winner of the final is the champion.
     semi, final = self.story_parts(semi_id), self.story_parts(final_id)
-    self.assertEqual(semi['slam'], dict(name='Poures Open', round='Semi-final'))
-    self.assertEqual(semi['champion'], '')
-    self.assertEqual(final['slam'], dict(name='Poures Open', round='Final'))
-    self.assertEqual(final['champion'], 'Πρωταθλητής')
-    champion = slam_db.champion_key.get().nickname
-    self.assertEqual((final['far']['name'], final['star']), (champion, champion))
-    self.assertIn(
-      final['headline'], [line.format(winner=champion) for line in headlines.LINES['title']]
-    )
-    # The press asks where the cup will go.
-    asked = 'Πού θα μπει το κύπελλο;'
-    self.assertEqual(self.press_of(final_id, slam_db.champion_key.get())[1], [asked])
-    self.assertNotIn(asked, self.page('/match/%d/' % semi_id))
+    champion_db = slam_db.champion_key.get()
+    for parts, stage, champion, special, kind in (
+      (semi, 'Semi-final', '', '', 'semi_final'),
+      (final, 'Final', 'Πρωταθλητής', 'Έκτακτο παράρτημα', 'title'),
+    ):
+      self.assertEqual(parts['event'], dict(name='Poures Open', line=stage, night=True))
+      self.assertEqual((parts['champion'], parts['special']), (champion, special))
+      self.assertEqual(self.kinds_of(parts), [kind])
+    self.assertEqual((final['far']['name'], final['star']), (champion_db.nickname,) * 2)
+    # The press knows it too, and asks only whoever won.
+    for match_id, asked in (
+      (semi_id, 'Κοιμάσαι πριν από ένα Final;'),
+      (final_id, 'Πού θα μπει το κύπελλο;'),
+    ):
+      match_db = self.model.Match.get_by_id(match_id)
+      won, lost = match_db.player1_key.get(), match_db.player2_key.get()
+      self.assertEqual(self.press_of(match_id, won)[1], [asked])
+      self.assertNotEqual(self.press_of(match_id, lost)[1], [asked])
     # The ground is dark there. A match outside the Slam keeps the day look.
     self.submit(players[0], players[0], players[1], 1, 0, surface='grass')
-    friendly_id = max(self.model.Match.query(), key=lambda db: db.created).key.id()
-    self.assertIsNone(self.story_parts(friendly_id)['slam'])
+    friendly_id = self.last_match().key.id()
+    self.assertFalse(self.story_parts(friendly_id)['event']['night'])
     corner = lambda match_id: sum(
       self.match_story(match_id)[1].crop((0, 0, 200, 200)).resize((1, 1)).getpixel((0, 0))
     )
     self.assertLess(corner(final_id) * 2, corner(friendly_id))
+
+  def test_a_match_that_took_somebody_further_in_a_slam(self):
+    import importlib
+
+    slam_db, _players = self.playing_slam(8)
+    first_db, second_db = self.slam_pair(slam_db, '0-0')
+    # A draw is played again, and after the first round nobody is in the final yet.
+    for sets, stake in (((1, 1), {}), ((2, 0), {'through': 0})):
+      self.submit(first_db, first_db, second_db, *sets)
+      match_db = self.last_match()
+      with self.app.test_request_context('/'):
+        self.assertEqual(importlib.import_module('control.match').stake_of(match_db), stake)
+      parts = self.story_parts(match_db.key.id())
+      self.assertEqual(parts['event']['line'], 'Quarter-final')
+      self.assertEqual((parts['champion'], parts['special']), ('', ''))
+
+  def test_the_story_of_a_day_with_more_people_has_its_tournament(self):
+    day = day_in_greece() - timedelta(3)
+    self.submit(self.alice, self.alice, self.bob, 2, 1, day=day)
+    match_id = self.last_match().key.id()
+    self.assertIsNone(self.story_parts(match_id)['event'])
+    before = self.story_address(match_id)
+    # The same two again are not one, and neither is another day.
+    self.submit(self.bob, self.bob, self.alice, 1, 0, day=day)
+    self.submit(self.carol, self.carol, self.alice, 1, 0)
+    self.assertIsNone(self.story_parts(match_id)['event'])
+    self.submit(self.carol, self.carol, self.alice, 1, 0, day=day)
+    event = dict(name='Τουρνουά', line='3 παίχτες · 3 αγώνες', night=False)
+    self.assertEqual(self.story_parts(match_id)['event'], event)
+    self.assertNotEqual(self.story_address(match_id), before)
+    self.assertEqual(self.match_story(match_id)[0].status_code, 200)
+
+  def test_the_story_of_a_match_says_what_it_did_for_the_bet(self):
+    asks = lambda match_id, user_db: self.press_of(match_id, user_db)[1]
+    play = lambda *match: (self.submit(self.admin, *match), self.last_match().key.id())[1]
+    before = play(self.alice, self.bob, 2, 1)
+    self.put_on(self.alice, self.bob, more=5)
+    shrimp, nigiri = ['shrimp', 'nigiri'], ['nigiri', 'shrimp']
+    ids = []
+    for match, left, pieces, kind in (
+      ((self.alice, self.bob, 2, 0), [3, 5], shrimp, 'bet_point'),
+      ((self.bob, self.alice, 1, 0), [4, 3], nigiri, 'bet_alive'),
+      ((self.alice, self.bob, 1, 1), [2, 3], shrimp, 'draw'),
+      ((self.bob, self.alice, 2, 1), [1, 1], nigiri, 'bet_point'),
+    ):
+      ids.append(play(*match))
+      # The two of the match, the winner first, each with the sets and the food of theirs.
+      parts = self.story_parts(ids[-1])
+      bet = dict(
+        name='The Bet',
+        prize='Δείπνο με σούσι',
+        note='Σετ που μένουν',
+        left=left,
+        pieces=pieces,
+        winner=None,
+      )
+      self.assertEqual((parts['bet'], parts['special']), (bet, ''))
+      self.assertEqual(self.kinds_of(parts), [kind])
+      self.assertEqual(self.match_story(ids[-1])[0].status_code, 200)
+
+    # The one that settles it is a special edition, and the press asks about the dinner.
+    ids.append(play(self.alice, self.bob, 1, 0))
+    parts = self.story_parts(ids[-1])
+    self.assertEqual((parts['bet']['winner'], parts['bet']['note']), (0, 'Το κερδίζει'))
+    self.assertEqual((parts['special'], parts['champion']), ('Έκτακτο παράρτημα', ''))
+    self.assertIn('bet', self.kinds_of(parts))
+    self.assertEqual(asks(ids[-1], self.alice), ['Τι θα παραγγείλεις;'])
+    self.assertEqual(asks(ids[-1], self.bob), ['Έφερες πορτοφόλι;'])
+    self.assertEqual(self.match_story(ids[-1])[0].status_code, 200)
+
+    # It counted for the bet only from the day that this was on until it was over, and what
+    # it says of it stays.
+    after = play(self.bob, self.alice, 2, 0)
+    for match_id in (before, after):
+      self.assertIsNone(self.story_parts(match_id)['bet'])
+    self.assertEqual(self.story_parts(ids[0])['bet']['left'], [3, 5])
+
+  def test_whoever_loses_the_match_can_win_the_bet_with_it(self):
+    for sets, kind in (((1, 2), 'bet_lost'), ((1, 1), 'bet_draw')):
+      # Alice needs one set more, and Bob many.
+      bet_db = self.put_on(self.alice, self.bob, more=1)
+      bet_db.goals = [bet_db.goals[0], bet_db.goals[1] + 10]
+      bet_db.put()
+      self.submit(self.admin, self.alice, self.bob, *sets)
+      match_id = self.last_match().key.id()
+      parts = self.story_parts(match_id)
+      won = parts['near' if parts['bet']['winner'] else 'far']['name']
+      self.assertEqual((won, parts['special']), ('Alice', 'Έκτακτο παράρτημα'))
+      self.assertIn(kind, self.kinds_of(parts))
+      self.assertEqual(self.match_story(match_id)[0].status_code, 200)
+      # After a draw the press has other questions.
+      asked = [self.press_of(match_id, user_db)[1][0] for user_db in (self.alice, self.bob)]
+      dinner = ['Τι θα παραγγείλεις;', 'Έφερες πορτοφόλι;']
+      self.assertEqual(asked == dinner, kind == 'bet_lost')
+
+  def test_the_first_bet_of_all_is_on_the_stories_too(self):
+    import bet
+
+    first, second = (self.make_user(side.username) for side in bet.SIDES)
+    seen = []
+    for day in (bet.STARTED - timedelta(1), bet.STARTED):
+      self.submit(first, first, second, 2, 1, day=day)
+      seen.append(self.story_parts(self.last_match().key.id())['bet'])
+    # From the day that it started, and with the sets from before that.
+    self.assertIsNone(seen[0])
+    left = [side.goal - sets for side, sets in zip(bet.SIDES, (4, 2))]
+    self.assertEqual(seen[1]['left'], left)
+
+  def test_a_bet_that_somebody_retired_from_stays_on_its_stories(self):
+    bet_db, match_dbs = self.put_on(self.alice, self.bob, more=9), []
+    for _ in range(2):
+      self.submit(self.alice, self.alice, self.bob, 2, 0)
+      match_dbs.append(self.last_match())
+    # Between the two of them.
+    bet_db.populate(status='retired', turn_key=self.bob.key, answered=match_dbs[1].created)
+    bet_db.put()
+    before, after = (self.story_parts(match_db.key.id())['bet'] for match_db in match_dbs)
+    self.assertEqual((before['left'], before['winner'], after), ([7, 9], None, None))
+
+  def test_only_whoever_sees_the_bets_has_them_on_a_story(self):
+    self.put_on(self.alice, self.bob)
+    self.submit(self.alice, self.alice, self.bob, 2, 0)
+    match_id, seen = self.last_match().key.id(), {}
+    for who, user_db in (
+      ('visitor', None),
+      ('player', self.carol),
+      ('poker', self.member_of('neo', 'poker')),
+    ):
+      self.login(user_db) if user_db else self.client.get('/signout/')
+      response, _image = self.match_story(match_id, v='1')
+      cache = response.headers['Cache-Control']
+      seen[who] = response.data, self.story_address(match_id), cache.split(',')[0]
+    self.assertEqual(seen['visitor'], seen['player'])
+    self.assertEqual((seen['visitor'][2], seen['poker'][2]), ('public', 'private'))
+    for one, other in zip(seen['visitor'][:2], seen['poker'][:2]):
+      self.assertNotEqual(one, other)
 
   def photographed(self, *pairs, day=None):
     """The ids of new matches, each won by the first of the two."""
@@ -16433,6 +16577,36 @@ class AppTest(unittest.TestCase):
     # Put right by hand, it has no games that say something else.
     self.submit(self.admin, self.alice, self.bob, 2, 0, match_id=match_id)
     self.assertEqual(self.story_parts(match_id)['sets'], [])
+
+  def test_a_live_match_that_a_bet_waits_for(self):
+    import importlib
+    from unittest import mock
+
+    live, live_db = importlib.import_module('control.live'), self.open_live()
+
+    def title(user_db=None):
+      """Over the scoreboard, on its pictures."""
+      with self.app.test_request_context('/'), mock.patch.object(live, 'me_db') as me:
+        me.return_value = user_db
+        return live.picture_title(live_db, live.show(live_db))
+
+    def published():
+      page = self.app.test_client().get('/live/1/').text
+      return re.search(r'id="live-publish"[^>]*data-picture="([^"]+)"', page).group(1)
+
+    self.assertTrue(title().startswith('Χώμα · '))
+    self.put_on(self.alice, self.bob)
+    for user_db in (None, self.carol):
+      self.assertEqual(title(user_db), 'The Bet · Δείπνο με σούσι')
+    self.assertTrue(title(self.member_of('neo', 'poker')).startswith('Χώμα · '))
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 12)
+    self.assertIn('/live/1/story.jpg', published())
+    # Once it is over the front page says what it did for the bet, here who won that.
+    self.client.post('/live/1/act/', data={'do': 'save'})
+    self.run_tasks()
+    match_id = self.last_match().key.id()
+    self.assertEqual(self.story_parts(match_id)['bet']['winner'], 0)
+    self.assertEqual(published().replace('&amp;', '&'), self.story_address(match_id))
 
   def test_who_has_a_match_that_plays_itself(self):
     for name, values, can in (

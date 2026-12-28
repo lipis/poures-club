@@ -1,19 +1,26 @@
 """The story picture of a match: tall, 1080x1920 (9:16), the size of an Instagram story.
-It's the front page of the club's own newspaper, lying on the court: a headline from how
-the match went (headlines.py), its photos (match_photos.py), the score, and what the two
-told the press (press.py). What there is lays out the page:
+It's the front page of "Η Πατάτα", the club's own newspaper (Lipis, 2026-12-28), lying on
+the court: a headline from how the match went (headlines.py), its photos (match_photos.py),
+the score, and what the two told the press (press.py). What there is lays out the page:
 
   one photo that lies down, or more of them: over the scoreboard, as on TV
   one that stands up: next to the court from above, with the two on its ends and the
     score hung on its net
   none: the two of them are the photo, on both sides of the net
 
-A match of a Slam is a night session: the court is lit in the dark, the Slam's name goes
-over the headline with the trophy, and the winner is in the gold of the seeds.
+Under its name the page says what the match was for:
+
+  a Slam and its stage: a night session, with the court lit in the dark, and the winner in
+    the gold of the seeds
+  a day with more people on the court: its tournament
+  a bet (bets.py): the food and the sets that each of the two still needs, or who won it. A
+    piece of that food is on the court, next to the ball
+
+The final of a Slam and the match that settles a bet are a special edition, with a stamp.
 
 Drawn on request like the share images and with their tools (og_image.py). Nothing here
-knows about matches or Slams: control/match.py hands in the names and the lines, already in
-the reader's language.
+knows about matches, Slams or bets: control/match.py hands in the names and the lines,
+already in the reader's language.
 
 Instagram lays its own buttons over the top and the bottom of a story, and cuts a post to
 4:5. The page is between TOP and BOTTOM, so one picture is good for both. The stories of the
@@ -27,6 +34,7 @@ import math
 import random
 
 from PIL import Image
+from PIL import ImageChops
 from PIL import ImageDraw
 from PIL import ImageFilter
 from PIL import ImageOps
@@ -88,6 +96,9 @@ PRESS = 246  # what they said, under the photo
 GAP = 24
 PRINTS = 10  # between two photos
 BALL = 168
+FOOD = 250  # the piece next to it, when the match was for a bet
+BAND = 62  # what the match was for, under the name of the newspaper
+BET = 92
 
 
 ###############################################################################
@@ -111,6 +122,16 @@ def _plate(img, box, radius, fill, blur=18, drop=12, shade=70):
   img.alpha_composite(patch, (left - room, top - room))
 
 
+def _drop(img, figure, x, y):
+  """Something that lies on the court, with its shadow."""
+  room = 42
+  patch = Image.new('RGBA', (figure.width + 2 * room, figure.height + 2 * room + 18), (0, 0, 0, 0))
+  patch.paste((0, 0, 0, 130), (room, room + 18), figure.getchannel('A'))
+  patch = patch.filter(ImageFilter.GaussianBlur(14))
+  patch.alpha_composite(figure, (room, room))
+  img.alpha_composite(patch, (x - room, y - room))
+
+
 @functools.cache
 def _ball(size):
   """A tennis ball: drawn bigger and scaled down, for a smooth edge."""
@@ -130,11 +151,11 @@ def _ball(size):
 
 
 @functools.lru_cache(maxsize=2)
-def _court(surface, slam):
+def _court(surface, night):
   """The empty court of a surface with its net, by day or as a Slam's night."""
   inside, around = SURFACES.get(surface) or SURFACES['hard']
   size = (WIDTH, HEIGHT)
-  top, bottom = (NIGHT, DARK) if slam else (around, tuple(int(c * 0.82) for c in around))
+  top, bottom = (NIGHT, DARK) if night else (around, tuple(int(c * 0.82) for c in around))
   img = Image.composite(
     Image.new('RGB', size, bottom),
     Image.new('RGB', size, top),
@@ -144,7 +165,7 @@ def _court(surface, slam):
   scale = (NEAR - FAR) / LENGTH
   left, right = (WIDTH - BREADTH * scale) / 2, (WIDTH + BREADTH * scale) / 2
   net = (FAR + NEAR) / 2
-  if slam:
+  if night:
     # The floodlights: the ground is lit around the court.
     light = Image.new('RGBA', size, (0, 0, 0, 0))
     ImageDraw.Draw(light).rounded_rectangle(
@@ -271,7 +292,7 @@ def _lay(img, mask, sheet, drop, blur, shade):
 
 
 @functools.lru_cache(maxsize=1)
-def _ground(surface, slam):
+def _ground(surface, night):
   """A piece of the court from up close, the lines as wide as they are next to a
   newspaper, with the other pages already on it. One is kept: they are 6 MB each."""
   inside, around = SURFACES.get(surface) or SURFACES['hard']
@@ -286,7 +307,7 @@ def _ground(surface, slam):
   ):
     draw.line(points, fill=colour, width=wide)
   img = img.resize((WIDTH, HEIGHT), Image.BOX)
-  if slam:
+  if night:
     # The floodlights reach the page, and not much further.
     dark = Image.new('L', (WIDTH // 8, HEIGHT // 8), 232)
     ImageDraw.Draw(dark).ellipse([-12, 24, 147, 216], fill=60)
@@ -371,7 +392,7 @@ def _head(draw, text, top, high, star, marker):
 def _cut(photo, size):
   """The photo in that size. Faces are over the middle of a photo, more so when it stands
   up."""
-  middle = 0.42 if photo.width > photo.height else 0.3
+  middle = 0.42 if photo.width > photo.height else 0.18
   return ImageOps.fit(photo, size, Image.LANCZOS, centering=(0.5, middle))
 
 
@@ -442,38 +463,55 @@ def _crown(img, x, y, photo, colour):
   img.alpha_composite(crown, (max(0, x - photo // 8), max(0, y - photo // 4)))
 
 
-def _from_above(size, far, near, score, surface, slam):
+def _tall(photo, lines):
+  """How high a player is there: the photo, and over its end the plate."""
+  pad = round(photo * 0.072)
+  line = max(24, photo * 3 // 25) + pad if lines else 0
+  return round(photo * 0.95) + max(30, photo // 4) + line + 2 * pad + 2
+
+
+def _from_above(size, far, near, score, surface, night):
   """The court with the two on it, the winner on the far side of the net."""
   wide, high = size
-  accent = GOLD if slam else LIME
+  accent = GOLD if night else LIME
   # As much of the ground around the court as there is room for.
   across = BREADTH * (NEAR - FAR) / LENGTH + 2 * POST + 40
   scale = min(wide / across, high / (NEAR - FAR + 80))
   left, top = (WIDTH - wide / scale) / 2, (FAR + NEAR - high / scale) / 2
   box = left, top, left + wide / scale, top + high / scale
-  img = _court(surface, bool(slam)).resize(size, Image.LANCZOS, box)
+  img = _court(surface, night).resize(size, Image.LANCZOS, box)
   draw = ImageDraw.Draw(img)
   plate = min(high * 0.15, wide * 0.36)
   half = (high - plate) / 2
-  photo = round(min(wide * 0.5, (half - 44) / 1.7))
-  # The two are as far from the net as from the ends of the picture.
+  # As big as they get between the net and the end of the court. Where that is small, their
+  # names are enough.
+  photo, lines = next(
+    (
+      (photo, lines)
+      for lines, least in ((True, 84), (False, 50))
+      for photo in range(round(wide * 0.5), least, -2)
+      if _tall(photo, lines) <= half - 30
+    ),
+    (50, False),
+  )
   for player, start in ((far, 0), (near, high / 2 + plate / 2)):
-    y = round(start + (half - photo * 1.6) / 2 + 2)
-    _player(img, draw, player, y, photo, accent, gap=-photo // 20, room=wide - 40)
+    y = round(start + (half - _tall(photo, lines)) / 2)
+    shown = player if lines else dict(player, line='')
+    _player(img, draw, shown, y, photo, accent, gap=-photo // 20, room=wide - 40)
     if player.get('won'):
       _crown(img, (wide - photo) // 2, y, photo, accent)
   _score(img, draw, score, high / 2, plate, accent)
   return img.convert('RGB')
 
 
-def _over_the_net(size, far, near, surface, slam):
+def _over_the_net(size, far, near, surface, night):
   """The two of them, big, with the net in between: the court turned on its side, from so
   close that its outer lines are off the picture."""
   wide, high = size
-  accent, long = GOLD if slam else LIME, NEAR - FAR
+  accent, long = GOLD if night else LIME, NEAR - FAR
   scale = 1.06 * max(high / (long * BREADTH / LENGTH), wide / long)
   left, top = (FAR + NEAR - wide / scale) / 2, (WIDTH - high / scale) / 2
-  court = _court(surface, bool(slam)).transpose(Image.ROTATE_90)
+  court = _court(surface, night).transpose(Image.ROTATE_90)
   img = court.resize(size, Image.LANCZOS, (left, top, left + wide / scale, top + high / scale))
   photo = round(min(wide * 0.4, high * 0.7))
   border, y = photo // 25, round((high - photo * 0.86) / 2)
@@ -571,34 +609,118 @@ def _quotes(page, quotes, title, top, bottom):
       draw.text((x, top + 74 + row * font.size * 1.18), line, DARK, font, 'lt')
 
 
-def _masthead(page, brand, link, strip, slam):
-  """The name of the newspaper, the small line under it, and the Slam. Returns where it
-  ends."""
+###############################################################################
+# Its name, and what the match was for
+###############################################################################
+def _stamp(page, text, x, y, room):
+  """A rubber stamp around that point, pressed by hand: a word on each line."""
+  words, big = _caps(text).split(), _font('news', 138)
+  # Three times as big first, for smooth lines.
+  wide = round(max(big.getlength(word) for word in words)) + 108
+  high = 126 * len(words) + 84
+  ink = Image.new('L', (wide, high), 0)
+  draw = ImageDraw.Draw(ink)
+  draw.rounded_rectangle([6, 6, wide - 7, high - 7], 24, outline=255, width=13)
+  for number, word in enumerate(words):
+    draw.text((wide / 2, 45 + 126 * (number + 0.5)), word, 255, big, 'mm')
+  ink = ink.rotate(7, Image.BICUBIC, True)
+  scale = max(3, ink.width / room)
+  ink = ink.resize((round(ink.width / scale), round(ink.height / scale)), Image.LANCZOS)
+  # It doesn't leave as much of it everywhere.
+  size = ink.width // 3 + 1, ink.height // 3 + 1
+  worn = Image.frombytes('L', size, random.Random(3).randbytes(size[0] * size[1]))
+  worn = worn.resize(ink.size, Image.BICUBIC).point(lambda v: 255 if v > 74 else 150)
+  spot = round(x - ink.width / 2), round(y - ink.height / 2)
+  page.paste(RED, spot, ImageChops.multiply(ink, worn))
+
+
+def _masthead(page, name, motto, link, strip, special):
+  """The name of the newspaper and the small line under it. Returns where it ends."""
   draw = ImageDraw.Draw(page)
-  right = EDGE + INSIDE
+  right, bold, small = EDGE + INSIDE, _font('bold', 32), _font('medium', 25)
   logo = og_image._logo(74)
   page.paste(logo, (EDGE, 28), logo)
-  draw.text((EDGE + 92, 66), _caps(brand), DARK, _font('news', 98), 'lm')
-  draw.text((right, 68), link, DARK, _font('bold', 32), 'rm')
+  name, font = _fit(draw, _caps(name), 'news', 98, INSIDE - 420, 60)
+  draw.text((EDGE + 92, 66), name, DARK, font, 'lm')
+  draw.text((right, 68 if special else 50), link, DARK, bold, 'rm')
+  if not special:
+    draw.text((right, 89), motto, GRAY_7, _font('medium', 24), 'rm')
   draw.rectangle([EDGE, 116, right, 121], fill=DARK)
-  small = _font('medium', 25)
   room = INSIDE - sum(draw.textlength(text, font=small) for text in strip)
   x = EDGE
   for text in strip:
     draw.text((x, 143), text, DARK, small, 'lm')
     x += draw.textlength(text, font=small) + room / max(1, len(strip) - 1)
   draw.rectangle([EDGE, 164, right, 165], fill=DARK)
-  if not slam:
-    return 182
-  draw.rectangle([EDGE, 182, right, 244], fill=NIGHT)
-  cup = slam_poster._trophy(38)
-  page.paste(cup, (EDGE + 16, 194), cup)
-  text, font = _fit(draw, _caps(slam['round']), 'news', 44, INSIDE / 2 - 20, 26)
-  draw.text((right - 18, 214), text, WHITE, font, 'rm')
-  room = INSIDE - draw.textlength(text, font=font) - 110
-  text, font = _fit(draw, _caps(slam['name']), 'news', 50, room, 26)
-  draw.text((EDGE + 66, 214), text, GOLD, font, 'lm')
-  return 260
+  if special:
+    # In what is left between the two.
+    start = EDGE + 92 + draw.textlength(name, font=font)
+    end = right - draw.textlength(link, font=bold)
+    _stamp(page, special, (start + end) / 2, 68, end - start - 24)
+  return 182
+
+
+def _band(page, top, name, line, fill, ink):
+  """The tournament: its trophy, its name, and what this match was in it."""
+  draw = ImageDraw.Draw(page)
+  right, middle = EDGE + INSIDE, top + BAND / 2 + 1
+  draw.rectangle([EDGE, top, right, top + BAND], fill=fill)
+  cup = slam_poster._trophy(38, ink)
+  page.paste(cup, (EDGE + 16, top + 12), cup)
+  line, font = _fit(draw, _caps(line), 'news', 44, INSIDE / 2 - 20, 26)
+  draw.text((right - 18, middle), line, WHITE, font, 'rm')
+  room = INSIDE - draw.textlength(line, font=font) - 110
+  name, font = _fit(draw, _caps(name), 'news', 50, room, 26)
+  draw.text((EDGE + 66, middle), name, ink, font, 'lm')
+  return top + BAND
+
+
+def _wager(page, top, bet, two):
+  """The bet that the match counted for, in the night of its own page: the food and the sets
+  that each of the two still needs. In gold once it is over, with whoever won it."""
+  draw = ImageDraw.Draw(page)
+  right, middle, over = EDGE + INSIDE, top + BET // 2, bet['winner'] is not None
+  dark, light = og_image.BET_NIGHT[1], og_image.BET_GOLD
+  if over:
+    draw.rectangle([EDGE, top, right, top + BET], fill=light)
+  else:
+    sky = Image.linear_gradient('L').rotate(90).resize((INSIDE + 1, BET + 1))
+    night = [Image.new('RGB', sky.size, colour) for colour in og_image.BET_NIGHT]
+    page.paste(Image.composite(*reversed(night), sky), (EDGE, top))
+  ink = dark if over else WHITE
+  name, font = _caps(bet['name']), _font('news', 54)
+  draw.text((EDGE + 18, middle + 1), name, ink if over else light, font, 'lm')
+  start = EDGE + 36 + draw.textlength(name, font=font)
+
+  # From the right end to the left: a face and what it has, the far one's the other way.
+  x = right - 16
+  for number in [bet['winner']] if over else (1, 0):
+    player = two[number]
+    face = og_image.avatar(60, player.get('photo'), player['name'], 12)
+    if over:
+      row = [face, _fit(draw, _caps(player['name']), 'news', 60, 300, 28)]
+    else:
+      food = og_image._food(bet['pieces'][number], 62)
+      row = [face, (str(bet['left'][number]), _font('news', 62)), food]
+    for thing in row if number or over else row[::-1]:
+      if isinstance(thing, tuple):
+        draw.text((x, middle + 1), thing[0], ink, thing[1], 'rm')
+        x -= draw.textlength(thing[0], font=thing[1])
+      else:
+        x -= thing.width
+        page.paste(thing, (round(x), middle - thing.height // 2), thing)
+      x -= 11
+    x -= 0 if over or not number else 11  # between the two
+
+  # Both in the same size. Who won comes right after 'won by'.
+  notes, room = (bet['prize'], bet['note']), x - start - 8
+  size = min(25, max(17, int(25 * room / _longest(draw, notes, _font('medium', 25)))))
+  at, anchor = (x - 4, 'rm') if over else (start, 'lm')
+  for text, side in zip(notes, (-0.64, 0.64)):
+    text, font = _fit(draw, text, 'medium', size, room, size)
+    colour = QUIET if side > 0 and not over else ink
+    draw.text((at, middle + side * size), text, colour, font, anchor)
+  return top + BET
 
 
 ###############################################################################
@@ -619,9 +741,12 @@ def story(
   credit='',
   quotes=(),
   press='',
-  slam=None,
+  event=None,
   champion='',
-  brand='',
+  bet=None,
+  special='',
+  name='',
+  motto='',
   link='',
 ):
   """JPEG bytes. Whatever isn't there leaves its room to the rest.
@@ -633,17 +758,31 @@ def story(
   comment: a line of whoever logged the match. sets: the games of each, [(6, 4), (7, 5)].
   photos: JPEGs. credit: who took them. quotes: dicts of name, photo, question and answer,
   two at most, and press the title over them.
-  slam: None, or dict(name, round). champion: what to call the winner of its final.
+  event: None, or the tournament it was in: dict(name, line, night), the line is the stage
+  that it was, and at night they play a Slam. champion: what to call the winner of its final.
+  bet: None, or dict(name, prize, note, left, pieces, winner). left: the sets that each of the
+  two still needs, and pieces: their food, the far one's first. winner: 0 or 1, None while it
+  is on. note: what the numbers are, or the name when somebody won.
+  special: the words on the stamp of a special edition.
+  name, motto: of the newspaper. link: where it comes from.
   """
   page = Image.new('RGB', PAGE, PAPER)
   draw = ImageDraw.Draw(page)
-  right, accent = EDGE + INSIDE, GOLD if slam else LIME
+  night = bool(event and event['night'])
+  right, accent = EDGE + INSIDE, GOLD if night else LIME
   photos = [Image.open(io.BytesIO(photo)).convert('RGB') for photo in photos]
   small = _font('medium', 32)
   said, *more = og_image._wrap(draw, comment, small, INSIDE) or ['']
-  notes = [_fit(draw, line, 'medium', 32, INSIDE, 32)[0] for line in (said, ' '.join(more)) if line]
+  # With a press conference under it there is room for one line.
+  lines = [comment] if quotes else [said, ' '.join(more)]
+  notes = [_fit(draw, line, 'medium', 32, INSIDE, 32)[0] for line in lines if line]
 
-  top = _masthead(page, brand, link, strip, slam)
+  top = _masthead(page, name, motto, link, strip, special)
+  if event:
+    colours = (NIGHT, GOLD) if night else (DARK, LIME)
+    top = _band(page, top, event['name'], event['line'], *colours) + (8 if bet else 20)
+  if bet:
+    top = _wager(page, top, bet, (far, near)) + 20
   bottom = FOOT - (PRESS + 14 if quotes else 18)
   # What the photos leave, the headline takes.
   room = bottom - top - 18 - 42 * len(notes)
@@ -662,13 +801,13 @@ def story(
     wide = _beside(photos, bottom - y)[1]
     _photos(page, photos, [[number] for number in range(len(photos))], wide, y, bottom)
     size = INSIDE - wide - GAP, bottom - y
-    court = _from_above(size, far, near, score, surface, slam)
+    court = _from_above(size, far, near, score, surface, night)
     page.paste(court, (EDGE + wide + GAP, y))
   else:
     if photos:
       _photos(page, photos, rows, INSIDE, y, bottom - BOARD)
     else:
-      two = _over_the_net((INSIDE, bottom - BOARD - y), far, near, surface, slam)
+      two = _over_the_net((INSIDE, bottom - BOARD - y), far, near, surface, night)
       page.paste(two, (EDGE, y))
     _board(page, far, near, score, sets, champion, bottom - BOARD, accent)
   if quotes:
@@ -682,11 +821,13 @@ def story(
   text, font = _fit(draw, credit, 'medium', 25, room, 20)
   draw.text((right - 150, FOOT + 28), text, GRAY_7, font, 'rm')
 
-  img = _ground(surface, bool(slam)).copy()
+  img = _ground(surface, night).copy()
   mask = _sheet().rotate(TURN, Image.BICUBIC, True)
   _lay(img, mask, page.rotate(TURN, Image.BICUBIC, True, fillcolor=PAPER), 3, 6, 70)
   img = img.convert('RGBA')
   x, y = WIDTH - 44 - BALL, BOTTOM - 80
-  _plate(img, [x, y, x + BALL, y + BALL], BALL // 2, LIME + (0,), 14, 18, 130)  # its shadow
-  img.alpha_composite(_ball(BALL).rotate(-24, Image.BICUBIC), (x, y))
+  if bet:
+    food = og_image._food(bet['pieces'][bet['winner'] or 0], FOOD)
+    _drop(img, food.rotate(10, Image.BICUBIC, True), x - FOOD + 4, y + 26)
+  _drop(img, _ball(BALL).rotate(-24, Image.BICUBIC), x, y)
   return og_image.jpeg(img)

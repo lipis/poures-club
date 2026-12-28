@@ -8,9 +8,9 @@ import press
 
 from main import app
 from .google_photos import PickForm
-from .slam import slam_label
+from .match import stake_of
 
-app.jinja_env.globals.update(press=press)
+app.jinja_env.globals.update(press=press, stake_of=stake_of)
 
 
 def match_or_404(match_id):
@@ -27,7 +27,7 @@ def match_or_404(match_id):
 def match_press(match_id):
   match_db = match_or_404(match_id)
   answer = flask.request.form.get('answer', '')
-  if not press.save(match_db, auth.current_user_key(), answer, slam_label(match_db)):
+  if not press.save(match_db, auth.current_user_key(), answer, stake_of(match_db)):
     flask.abort(404)
   return flask.redirect(flask.url_for('match_view', match_id=match_id))
 

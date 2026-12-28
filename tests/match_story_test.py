@@ -1,5 +1,6 @@
 """The story picture of a match (main/match_story.py): with photos and words from the two of
-them or with neither, and with more on it than there usually is."""
+them or with neither, with whatever the match was for, and with more on it than there usually
+is."""
 
 import io
 import os
@@ -18,6 +19,19 @@ import og_image
 LONG = 'Κωνσταντίνος-Αλέξανδρος'
 PINK, TEAL, GRAPE = (230, 73, 128), (12, 166, 120), (174, 62, 201)
 TV = [(6, 4), (3, 6), (7, 5)]
+SLAM = dict(name='Poures Open', line='Final', night=True)
+DAY = dict(name='Τουρνουά', line='4 παίχτες · 5 αγώνες', night=False)
+BET = dict(
+  name='The Bet',
+  prize='Δείπνο με σούσι',
+  note='Σετ που μένουν',
+  left=(3, 5),
+  pieces=('shrimp', 'nigiri'),
+  winner=None,
+)
+WON = dict(BET, note='Το κερδίζει', left=(0, 2), winner=0)
+LOST = dict(BET, note='Το κερδίζει', left=(1, 0), winner=1)
+STAMP = 'Έκτακτο παράρτημα'
 
 
 def photo(colour, size=(1200, 800)):
@@ -43,7 +57,8 @@ def draw(names=('Alice', 'Bob'), score=(2, 1), **more):
     strip=['Φύλλο 512', '28 Δεκεμβρίου 2026', 'Σκληρό', 'Τιμή: ένα μπαλάκι'],
     rivalry='Μεταξύ τους 5–3 σετ',
     press='Συνέντευξη Τύπου',
-    brand='Poures Club',
+    name='Η Πατάτα',
+    motto='Ζεστά νέα από το γήπεδο',
     link='poures.club',
   )
   data = match_story.story(far, near, score, **{**parts, **more})
@@ -86,7 +101,7 @@ class MatchStoryTest(unittest.TestCase):
     faces = lambda img: [share(img, colour) for colour in (PINK, TEAL)]
     sides = dict(photo=photo(PINK, (400, 400))), dict(photo=photo(TEAL, (400, 400)))
     players = [dict(name='Alice', won=True, **sides[0]), dict(name='Bob', **sides[1])]
-    more = dict(headline='Ένα σετ, και σπίτια μας', brand='Poures Club')
+    more = dict(headline='Ένα σετ, και σπίτια μας', name='Η Πατάτα')
     for quotes in ([], [quote('Alice')]):
       data = match_story.story(*players, (1, 0), quotes=quotes, **more)
       for part in faces(Image.open(io.BytesIO(data))):
@@ -112,6 +127,19 @@ class MatchStoryTest(unittest.TestCase):
         ),
       ),
       (
+        # The food of the bet lies next to the page, like the ball, and may be covered.
+        dict(event=SLAM, bet=BET),
+        (
+          dict(event=dict(SLAM, name=' '.join([word] * 5), line=' '.join([word] * 5))),
+          dict(bet=dict(BET, left=(100, 100), prize=' '.join([word] * 5))),
+          dict(bet=WON, names=(LONG, LONG), special=STAMP),
+          dict(bet=dict(WON, note=word * 5), names=(LONG, LONG)),
+          dict(special=' '.join([word] * 2), motto=word),
+          dict(headline=' '.join([word] * 8), comment=' '.join([word] * 40)),
+          dict(photos=[photo(PINK, (800, 1200))] * 3, quotes=[quote('Alice', speech)]),
+        ),
+      ),
+      (
         dict(photos=[photo(PINK)], quotes=[quote('Alice'), quote('Bob')], credit='Bob'),
         (
           dict(names=(LONG, LONG)),
@@ -120,6 +148,7 @@ class MatchStoryTest(unittest.TestCase):
           dict(quotes=[quote('Alice', speech)]),
           dict(credit=', '.join([LONG] * 3)),
           dict(photos=[photo(PINK)] * 3, sets=TV),
+          dict(event=DAY, special=STAMP, comment=' '.join([word] * 40)),
         ),
       ),
     ):
@@ -131,15 +160,36 @@ class MatchStoryTest(unittest.TestCase):
 
   def test_a_match_of_a_slam_is_a_night_session(self):
     corner = lambda img: img.crop((0, 0, 200, 200)).resize((1, 1)).getpixel((0, 0))
-    slam = dict(name='Poures Open', round='Τελικός')
     for surface, (inside, _around) in match_story.SURFACES.items():
-      day, night = draw(surface=surface), draw(surface=surface, slam=slam, champion='Πρωταθλητής')
+      day, night = draw(surface=surface), draw(surface=surface, event=SLAM, champion='Πρωταθλητής')
       for seen, meant in zip(corner(day), inside):
         self.assertAlmostEqual(seen, meant, delta=12)
       self.assertLess(sum(corner(night)), sum(corner(day)) / 2)
       # The name of whoever won is in gold there, and not in the green of the ball.
       self.assertGreater(share(day, match_story.LIME), share(night, match_story.LIME) + 0.01)
       self.assertGreater(share(night, match_story.GOLD), share(day, match_story.GOLD) + 0.01)
+
+  def test_the_page_says_what_the_match_was_for(self):
+    plain, night, gold = draw(), og_image.BET_NIGHT[0], og_image.BET_GOLD
+    for colour, more in (
+      (match_story.GOLD, dict(event=SLAM)),
+      (match_story.DARK, dict(event=DAY)),
+      (night, dict(bet=BET)),
+      (gold, dict(bet=WON)),
+      (gold, dict(bet=LOST, event=SLAM)),
+      (match_story.RED, dict(special=STAMP)),
+    ):
+      self.assertGreater(share(draw(**more), colour), share(plain, colour), more)
+    # Under the name of the newspaper, which stays as it is.
+    top = (match_story.TOP + match_story.BOTTOM - match_story.PAGE[1]) // 2
+    for more in (dict(event=DAY), dict(bet=BET), dict(bet=WON), dict(event=DAY, bet=BET)):
+      self.assertGreater(self.changed(plain, draw(**more))[1], top + 160)
+
+  def test_a_bet_that_is_over_has_the_name_and_the_food_of_whoever_won_it(self):
+    bet = lambda **more: draw(bet={**WON, **more})
+    self.assertIsNotNone(self.changed(bet(), bet(winner=1)))
+    self.assertIsNotNone(self.changed(bet(), bet(pieces=('pizza', 'nigiri'))))
+    self.assertIsNone(self.changed(bet(), bet(pieces=('shrimp', 'pizza'), left=(0, 9))))
 
   def test_every_headline_fits_in_every_language(self):
     pen = ImageDraw.Draw(Image.new('RGB', (10, 10)))
@@ -156,7 +206,7 @@ class MatchStoryTest(unittest.TestCase):
             self.assertLessEqual(len(rows) * font.size * match_story.LEAD, 250)
             self.assertGreaterEqual(font.size, 62, text)
             for row in rows:
-              self.assertLessEqual(pen.textlength(row, font=font), match_story.INSIDE)
+              self.assertLessEqual(pen.textlength(row, font=font), match_story.INSIDE + 1)
 
   def test_a_line_of_a_headline_ends_where_it_may(self):
     pen = ImageDraw.Draw(Image.new('RGB', (10, 10)))

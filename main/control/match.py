@@ -7,7 +7,8 @@ import zlib
 
 import auth
 import avatars
-import config
+import bet_places
+import bets
 import eggs
 import former
 import greek
@@ -113,6 +114,7 @@ def match_view(match_id):
 # The story picture
 ###############################################################################
 PHOTOS = 3  # on it at most
+SPECIAL = {'title', 'bet', 'bet_lost', 'bet_draw'}  # headlines.LINES of a special edition
 
 
 def issue_of(match_db):
@@ -136,7 +138,41 @@ def sets_of(match_db):
   return [live_score.set_result(one, side) for one in score.sets]
 
 
-def headline_of(match_db, player_dbs, champion, sets):
+def event_of(match_db, slam):
+  """The tournament that it was in: a Slam, or the one of its day, as the homepage has it."""
+  if slam:
+    return dict(name=slam['name'], line=slam['round'], night=True)
+  same_day = [db for db in match_cache.matches() if db.date == match_db.date]
+  day = importlib.import_module('control.welcome').day_infos([same_day]).get(match_db.date)
+  if not day or not day['tournament']:
+    return None
+  many = i18n.gettext('{n} παίχτες', n=day['players']), i18n.gettext('{n} αγώνες', n=day['matches'])
+  return dict(name=i18n.gettext('Τουρνουά'), line=' · '.join(many), night=False)
+
+
+def bet_of(match_db):
+  """The bet that it counted for, as it stood right after it, for whoever sees the bets."""
+  played = bets.played_for(match_db) if bets.can_see(auth.current_user_db()) else None
+  if not played:
+    return None
+  now, food = played.now, bet_places.FOODS[bet_places.PLACES[played.place].food]
+  sides = [played.keys.index(key) for key in (match_db.player1_key, match_db.player2_key)]
+  return dict(
+    name='The Bet',
+    prize=i18n.gettext(food.prize),
+    note=i18n.gettext('Σετ που μένουν' if now['winner'] is None else 'Το κερδίζει'),
+    left=[now['left'][side] for side in sides],
+    pieces=[food.pieces[side].name for side in sides],
+    winner=None if now['winner'] is None else sides.index(now['winner']),
+  )
+
+
+def stake_of(match_db):
+  slam = importlib.import_module('control.slam').slam_label(match_db)
+  return headlines.at_stake(match_db, slam, bet_of(match_db))
+
+
+def headline_of(match_db, player_dbs, stake, sets):
   """(what the newspaper writes over it, the name in it that gets the marker)."""
   order = match_cache.match_order(match_db)
   theirs = [
@@ -147,7 +183,7 @@ def headline_of(match_db, player_dbs, champion, sets):
     None if isinstance(db, former.FormerMember) else headlines.short(drawable(db))
     for db in player_dbs
   ]
-  kinds = headlines.found(match_db, *theirs, champion, sets)
+  kinds = headlines.found(match_db, *theirs, stake, sets)
   line, n = headlines.pick(match_db.key.id(), kinds, *names)
   winner, loser = names
   text = i18n.gettext(line, winner=winner, loser=loser, n=n)
@@ -172,12 +208,9 @@ def story_parts(match_db, player_dbs):
     line = '#%d · %s' % (player_db.place, elo) if player_db.place else elo
     return dict(name=names[player_db.key], line=line, won=won)
 
-  slam = importlib.import_module('control.slam').slam_label(match_db)
-  champion = bool(
-    slam and slam['final'] and sets1 != sets2 and slam['champion_key'] == match_db.player1_key
-  )
-  sets = sets_of(match_db)
-  headline, star = headline_of(match_db, player_dbs, champion, sets)
+  slam, bet = importlib.import_module('control.slam').slam_label(match_db), bet_of(match_db)
+  stake, sets = headlines.at_stake(match_db, slam, bet), sets_of(match_db)
+  headline, star = headline_of(match_db, player_dbs, stake, sets)
   h2h_dbs, wins1, wins2 = importlib.import_module('control.h2h').h2h_record(*player_dbs)
   score = _('Μεταξύ τους {a}–{b} σετ', a=wins1, b=wins2)
 
@@ -214,9 +247,12 @@ def story_parts(match_db, player_dbs):
       if line
     ],
     press=_('Συνέντευξη Τύπου'),
-    slam=dict(name=slam['name'], round=slam['round']) if slam else None,
-    champion=_('Πρωταθλητής') if champion else '',
-    brand=config.BRAND_NAME,
+    event=event_of(match_db, slam),
+    champion=_('Πρωταθλητής') if 'title' in stake else '',
+    bet=bet,
+    special=_('Έκτακτο παράρτημα') if SPECIAL & stake.keys() else '',
+    name=_('Η Πατάτα'),
+    motto=_('Ζεστά νέα από το γήπεδο'),
   )
 
 
@@ -269,8 +305,10 @@ def match_story_picture(match_id):
     quote['photo'] = faces.get(quote.pop('user_id'))
   data = og.drawn(front_page, link=re.sub(r'^www\.', '', flask.request.host), **parts)
   # The address changes with the picture (v), so a copy can be kept long. With their photos
-  # on it only the browser may, as with the photos themselves.
-  response = og.jpg(data, 86400 if flask.request.args.get('v') else 300, bool(parts['photos']))
+  # on it only the browser may, as with the photos themselves, and also without the bet that
+  # the others see.
+  private = bool(parts['photos']) or not bets.can_see(auth.current_user_db())
+  response = og.jpg(data, 86400 if flask.request.args.get('v') else 300, private)
   if flask.request.args.get('download'):
     response.headers['Content-Disposition'] = 'attachment; filename="%s"' % story_file(player_dbs)
   return response

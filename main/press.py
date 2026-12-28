@@ -1,7 +1,8 @@
 """The press conference after a match (Lipis, 2026-12-28).
 
 1. Each of the two who played gets one question on the page of the match, by how it went for
-   them. The reporter of Poures TV asks it, always the same one: there is nothing to pick.
+   them and what it was for. The reporter of Poures TV asks it, always the same one: there is
+   nothing to pick.
 2. The answer is one line. Nobody has to give one, nobody is reminded and there is no
    deadline: the old matches can have theirs too. Until somebody says something, only the
    two of them see that there is a press conference.
@@ -22,8 +23,12 @@ import model
 MOST = 100  # letters
 
 QUESTIONS = {
-  # The final of a Slam.
+  # The final of a Slam, and a place in it.
   'title': ('Πού θα μπει το κύπελλο;',),
+  'semi_final': ('Κοιμάσαι πριν από ένα Final;',),
+  # It settled a bet: for whoever won that, and for the other.
+  'eats': ('Τι θα παραγγείλεις;',),
+  'pays': ('Έφερες πορτοφόλι;',),
   'win': (
     'Ποιο ήταν το μυστικό;',
     'Πού κρίθηκε;',
@@ -48,15 +53,19 @@ def _id(match_db, user_key):
   return '%s-%s' % (match_db.key.id(), user_key.id())
 
 
-def question(match_db, user_key, slam=None):
-  """What one of the two is asked. slam: the label of the match, if it's of a Slam
-  (control/slam.py)."""
+def question(match_db, user_key, stake=()):
+  """What one of the two is asked. stake: what the match was for (headlines.at_stake)."""
+  won = match_db.player1_key == user_key  # the winner is always the first
   if match_db.player1_sets == match_db.player2_sets:
     kind = 'draw'
-  elif match_db.player1_key != user_key:  # the winner is always the first
-    kind = 'loss'
+  elif won and 'title' in stake:
+    kind = 'title'
+  elif 'bet' in stake or 'bet_lost' in stake:
+    kind = 'eats' if won == ('bet' in stake) else 'pays'
+  elif won and 'semi_final' in stake:
+    kind = 'semi_final'
   else:
-    kind = 'title' if slam and slam['final'] and slam['champion_key'] == user_key else 'win'
+    kind = 'win' if won else 'loss'
   asked = QUESTIONS[kind]
   return asked[zlib.crc32(_id(match_db, user_key).encode()) % len(asked)]
 
@@ -75,7 +84,7 @@ def clean(answer):
   return ' '.join(answer.split()).strip('"“”„«» ')[:MOST].strip()
 
 
-def save(match_db, user_key, answer, slam=None):
+def save(match_db, user_key, answer, stake=()):
   """In the place of what they said before. Returns False if they may not."""
   if not match_photos.played(match_db, user_key):
     return False
@@ -86,7 +95,7 @@ def save(match_db, user_key, answer, slam=None):
       id=quote_id,
       match_key=match_db.key,
       user_key=user_key,
-      question=question(match_db, user_key, slam),
+      question=question(match_db, user_key, stake),
     )
     quote_db.answer = answer
     quote_db.put()

@@ -69,6 +69,10 @@ One = collections.namedtuple(
 Guest = collections.namedtuple('Guest', 'id user answer')
 ASKED, YES, NO = 'asked', 'yes', 'no'
 
+# What a match did for the bet of its two players: their keys in the order of the bet, its
+# place, and now as in bet.standing(), right after the match.
+Played = collections.namedtuple('Played', 'keys place now')
+
 
 ###############################################################################
 # Who
@@ -102,13 +106,15 @@ def setters():
 ###############################################################################
 # The bets there are
 ###############################################################################
-def rows_between(first_key, second_key, but=None):
+def rows_between(first_key, second_key, but=None, until=None):
   """The matches of the two as bet.py takes them, oldest first. but: the key of one that
-  doesn't count."""
+  doesn't count. until: the last one that does."""
   rows = []
   for match_db in reversed(match_cache.player_matches(first_key)):
     if second_key not in (match_db.player1_key, match_db.player2_key) or match_db.key == but:
       continue
+    if until and match_cache.match_order(match_db) > match_cache.match_order(until):
+      break
     sets = [match_db.player1_sets or 0, match_db.player2_sets or 0]
     rows.append((match_db.date, *(sets if match_db.player1_key == first_key else sets[::-1])))
   return rows
@@ -414,6 +420,45 @@ def settled_by(match_db):
       if bet.settled(rows_between(*player_keys, but=match_db.key), shown.goals)[0] is None:
         found.append(shown)
   return found
+
+
+def _on(keys, at, day):
+  """The bets that these two had put on before that moment, and that day for the first one of
+  all, also when they are over: [(the two in the order of the bet, their goals, its place)]."""
+  had = [
+    ([bet_db.challenger_key, bet_db.challenged_key], bet_db.goals, bet_db.place)
+    for bet_db in model.Bet.query().fetch()
+    if {bet_db.challenger_key, bet_db.challenged_key} == set(keys)
+    and bet_db.put_on
+    and bet_db.put_on < at
+    and (bet_db.status != 'retired' or at < bet_db.answered)
+  ]
+  found = {db.username: db.key for db in ndb.get_multi(keys) if db and db.active}
+  if day >= bet.STARTED and set(found) == {side.username for side in bet.SIDES}:
+    sides = [found[side.username] for side in bet.SIDES]
+    had.append((sides, [side.goal for side in bet.SIDES], bet.PLACE))
+  return had
+
+
+def played_for(match_db):
+  """The bet that a match counted for: a Played, or None. It did when it was logged after the
+  two had put the bet on, up to the one that settled it. now is how the bet stood right after
+  it, so an old match always says the same."""
+  keys, logged = [match_db.player1_key, match_db.player2_key], match_db.created or datetime.min
+  for player_keys, goals, place in _on(keys, logged, match_db.date):
+    rows = rows_between(*player_keys, until=match_db)
+    if bet.settled(rows[:-1], goals)[0] is None:
+      return Played(player_keys, place, bet.standing(rows, goals))
+  return None
+
+
+def playing_for(keys):
+  """The place (bet_places.py) of the bet that these two have on, or None: for a match that is
+  still being played."""
+  for player_keys, goals, place in _on(keys, datetime.utcnow(), slam_store.today()):
+    if bet.settled(rows_between(*player_keys), goals)[0] is None:
+      return place
+  return None
 
 
 ###############################################################################
