@@ -397,11 +397,17 @@
   padding: 12px 16px;
   border-radius: 12px;
   background: var(--oc-red-8);
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--oc-black) 38%, transparent);
   color: var(--oc-white);
   font-weight: 700;
   text-align: center;
   animation: live-news 5s both;
   pointer-events: none;
+  /* As wide as its words, where there is room. */
+  @media (--tablet-up) {
+    width: fit-content;
+    margin-inline: auto;
+  }
   /* Nothing is wrong: somebody else was quicker. */
   &.is-said {
     background: var(--oc-white);

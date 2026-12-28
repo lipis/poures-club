@@ -16871,7 +16871,7 @@ class AppTest(unittest.TestCase):
       return error and error.group(2)
 
     self.assertIsNone(tap('point-0', self.carol))
-    said = 'Carol μόλις έγραψε «Πόντος: Alice». Αν είναι καινούργιο, ξαναπάτα.'
+    said = 'Carol μόλις έγραψε «Πόντος: Alice». Κι άλλο; Ξαναπάτα.'
     # The page of the other one may have the new score by then, or not yet.
     step = self.fresh(live_db).step
     for seen in (step, step - 1):
@@ -16894,7 +16894,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.live_score(live_db), '1–0')
     # Both saw a wrong one, and both take it back.
     self.assertIsNone(tap('undo', dave))
-    said = 'Dave μόλις το πήρε πίσω. Αν θες κι άλλο, ξαναπάτα.'
+    said = 'Dave μόλις το πήρε πίσω. Κι άλλο; Ξαναπάτα.'
     self.assertEqual(tap('undo', self.carol), said)
     self.assertEqual(self.live_score(live_db), '0–0 40–30')
     self.assertIsNone(tap('undo', dave))

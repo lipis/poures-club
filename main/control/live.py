@@ -98,10 +98,10 @@ TAPS = {
 
 # And when somebody else has just said the same (live_score.Already).
 ALREADY = {
-  live_score.UNDO: '{name} μόλις το πήρε πίσω. Αν θες κι άλλο, ξαναπάτα.',
+  live_score.UNDO: '{name} μόλις το πήρε πίσω. Κι άλλο; Ξαναπάτα.',
   'sit': 'Στην καρέκλα μόλις κάθισε: {name}.',
 }
-SAID = '{name} μόλις έγραψε «{what}». Αν είναι καινούργιο, ξαναπάτα.'
+SAID = '{name} μόλις έγραψε «{what}». Κι άλλο; Ξαναπάτα.'
 
 STATS = {
   'break_saved': 'Break points που σώθηκαν',

@@ -221,8 +221,15 @@
     background: var(--oc-gray-8);
     color: var(--oc-white);
   }
+  /* Over whoever keeps the score, and what to tap stays in sight. */
   .pad-error {
     top: 10px;
+    padding-block: 7px;
+    font-size: 15px;
+    line-height: 1.35;
+    @media (--tablet-up) {
+      padding-block: 14px;
+    }
   }
   /* Over everything that needs a signal: the two players and the way back don't. */
   .pad-lost {
