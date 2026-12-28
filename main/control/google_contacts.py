@@ -1,18 +1,19 @@
-"""New members out of an admin's own Google Contacts, and what is missing from the ones
-we have (google_contacts.py). Step by step:
+"""Many new members at once out of an admin's own Google Contacts, and what is missing
+from the ones we have (google_contacts.py). Step by step:
 
-1. The button (macro/google_contacts.html) is on the page of a new member, and on that
-   of a member with something missing. It asks Google for the permission, never at
-   sign-in. The answer comes to the address sign-in has (auth/google.py).
+1. The button (macro/google_contacts.html) is on the page of a new member. It asks
+   Google for the permission, never at sign-in. The answer comes to the address sign-in
+   has (auth/google.py).
 2. The page lists their contacts and says next to each one what would come in. They
-   tick as many as they want, or just one for the member they came from (`to`).
+   tick as many as they want.
 3. Only those are asked for again, and saved. Nobody hears about it.
 
 A contact who is a member already never changes what is there, it only fills in what
 is missing. The rest of the contacts are for the admin's eyes: nothing about them is
 kept, and the permission is in their own cookie, for an hour at most.
 
-control/family_contacts.py asks for the same permission, for a page of its own.
+control/family_contacts.py asks for the same permission, for a page of its own, and so
+does control/contact_pick.py, for one contact in a form.
 """
 
 import logging
@@ -65,13 +66,9 @@ def allowed():
 
 
 def where():
-  """What the page was opened for, for its address: a member to fill in, a club's
-  players the new ones will be, or nothing."""
-  to, view = util.param('to', int), util.param('view')
-  if to:
-    if not model.User.get_by_id(to):
-      flask.abort(404)
-    return {'to': to}
+  """What the page was opened for, for its address: a club's players the new ones will
+  be, or nothing."""
+  view = util.param('view')
   return {'view': view} if member_views.player_view(view) else {}
 
 
@@ -99,11 +96,13 @@ def ask_google(asked, here):
   state = generate_token()
   flask.session[asked] = {'state': state, 'where': here}
   try:
+    # Google opens the account they sign in with, or asks which one has the contacts.
+    email = auth.current_user_db().email
+    hint = {'login_hint': email} if email else {}
     return google_contacts_app.authorize_redirect(
       flask.url_for('google_authorized', _external=True),
       state=state,
-      # The contacts are in another account than the one Google would pick.
-      **({'prompt': 'select_account'} if other else {}),
+      **({'prompt': 'select_account'} if other else hint),
     )
   except Exception:  # Google can't be reached
     logging.exception('google contacts')
@@ -153,22 +152,9 @@ def user_contacts_back():
   return flask.redirect(flask.url_for('user_contacts', **here)) if said_yes else sorry(here)
 
 
-def groups_of(contacts, members, to_db):
+def groups_of(contacts, members):
   """[(title, [(contact, the member they are or None, what would come in)], whether one
   tick is for all)], the ones to look at first on top."""
-  if to_db:
-    likely, rest = [], []
-    called = greek.sounds('%s %s' % (to_db.name, to_db.nickname))
-    for contact in contacts:
-      user_db = members.who(contact)
-      if user_db and user_db.key != to_db.key:
-        continue  # somebody else we know
-      is_likely = user_db or any(len(w) > 2 for w in called & greek.sounds(contact.name))
-      row = contact, user_db, members.news(contact, to_db)
-      (likely if is_likely else rest).append(row)
-    # The one we are sure about, then who has something for them.
-    likely.sort(key=lambda row: (not row[1], not row[2]))
-    return [('Looks like them', likely, False), ('Everybody else', rest, False)]
   missing, new, full = [], [], []
   nobody = model.User()
   for contact in contacts:
@@ -191,9 +177,6 @@ def user_contacts():
   if not config.CONFIG_DB.has_google:
     flask.abort(404)
   here = where()
-  to_db = model.User.get_by_id(here['to']) if 'to' in here else None
-  if to_db and not google_contacts.missing_from(to_db):
-    return flask.redirect(flask.url_for('user_update', user_id=to_db.key.id()))
   asked = allowed()
   contacts, off = contacts_now()
   if asked and contacts is None and not off:
@@ -205,10 +188,9 @@ def user_contacts():
       html_class='user-contacts',
       title='From Google Contacts',
       here=here,
-      to_db=to_db,
       player_view=member_views.player_view(here.get('view')),
       contacts=contacts,
-      groups=groups_of(contacts or [], members, to_db),
+      groups=groups_of(contacts or [], members),
       off=off,
     )
   )
@@ -260,7 +242,7 @@ def user_contacts_add():
       flask.flash('That was over an hour ago. Ask Google again.', category='danger')
     return flask.redirect(flask.url_for('user_contacts', **here))
   try:
-    contacts = google_contacts.some(token, ids[:1] if 'to' in here else ids)
+    contacts = google_contacts.some(token, ids)
   except google_contacts.GoogleContactsError:
     logging.exception('google contacts')
     return sorry(here)
@@ -271,7 +253,7 @@ def user_contacts_add():
   nobody = model.User()
   added, filled, no_year = [], {}, []
   for contact in contacts:
-    user_db = model.User.get_by_id(here['to']) if 'to' in here else members.who(contact)
+    user_db = members.who(contact)
     news = members.news(contact, user_db or nobody)
     if 'birthday' in news and not news['birthday']:
       news['birthday'] = contact.born_in(flask.request.form.get('year-' + contact.id))
@@ -304,9 +286,8 @@ def user_contacts_add():
 
   # One person: to their page, where the rest of it is. More: to the list.
   touched = [db.key for db in added] + list(filled)
-  if 'to' in here or len(touched) == 1:
-    user_id = here.get('to') or touched[0].id()
-    return flask.redirect(flask.url_for('user_update', user_id=user_id))
+  if len(touched) == 1:
+    return flask.redirect(flask.url_for('user_update', user_id=touched[0].id()))
   if player_view:
     return flask.redirect(flask.url_for('user_list', view=here['view']))
   return flask.redirect(flask.url_for('user_list', order='-modified'))

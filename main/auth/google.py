@@ -26,6 +26,7 @@ google = auth.create_oauth_app(google_config, 'google')
 PERMISSIONS = {
   'google_photos_state': 'google_photos_back',  # control/google_photos.py
   'google_contacts_state': 'user_contacts_back',  # control/google_contacts.py
+  'contact_pick_state': 'contacts_sheet_back',  # control/contact_pick.py
   'family_contacts_state': 'family_contacts_back',  # control/family_contacts.py
 }
 

@@ -26,6 +26,7 @@ import avatars
 import clubs
 import config
 import flags
+import google_contacts
 import i18n
 from i18n import gettext as _
 import meetings
@@ -36,6 +37,8 @@ import teams
 import util
 
 from main import app
+from .contact_pick import Picker
+from .contact_pick import Row
 from .og import brand
 from .og import drawn
 from .og import jpg
@@ -83,6 +86,30 @@ class WhoForm(TeamTapForm):
     for user_db in model.User.with_email(field.data):
       if user_db.active and not teams.can_be(user_db):
         raise wtforms.ValidationError('Αυτό είναι μέλους. Οι ομάδες έρχονται από έξω.')
+
+
+class HirePicker(Picker, name='team'):
+  """Whoever they want, out of their contacts: what WhoForm asks for."""
+
+  @staticmethod
+  def may_pick():
+    return teams.can_hire(auth.current_user_db())
+
+  def __init__(self):
+    self.members = google_contacts.Members(model.User.members())
+
+  def row(self, contact):
+    user_db = self.members.called(contact)
+    if user_db:  # the teams come from outside
+      return Row({}, '@' + user_db.username)
+    flag = next((code for code in contact.countries if flags.clean(code)), '')
+    return Row(
+      {
+        'name': contact.name[: teams.LONGEST].strip(),
+        'country': flag,
+        'email': next(iter(contact.emails), ''),
+      }
+    )
 
 
 @app.template_global('job_results')

@@ -424,14 +424,21 @@ class User(model.Base):
     return not user_keys or self_key in user_keys and not user_keys[1:]
 
   @classmethod
-  def free_username(cls, name):
-    """A username out of a name that nobody has: nikos, then nikos1."""
+  def free_username(cls, name, taken=None):
+    """A username out of a name that nobody has: nikos, then nikos1. taken: everybody's,
+    for whoever asks for many names at once."""
+
+    def is_free(username):
+      if taken is None:
+        return cls.is_username_available(username)
+      return username not in taken and not cls.is_username_reserved(username)
+
     username = util.to_username(name) or 'player'
     if username.isdigit():
       # /<number>/ is a match page, so page addresses need a letter.
       username = 'player.' + username
     free, n = username, 0
-    while not cls.is_username_available(free):
+    while not is_free(free):
       n += 1
       free = '%s%d' % (username, n)
     return free

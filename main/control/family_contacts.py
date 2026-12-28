@@ -210,6 +210,7 @@ class DoorForm(PersonForm):
       nobody, *house = field.choices
       field.choices = [nobody, *((id, name, {'data-is': is_[id]}) for id, name in house), *others]
     del self.email
+    del self.phone  # what they came in with
     if 'adds_photos' in self:
       del self.adds_photos
     # The rest of a member is theirs, on their own profile.

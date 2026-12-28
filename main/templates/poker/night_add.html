@@ -1,12 +1,13 @@
 ## Who else is in: one box for members and guests (site/poker.ts). Type a
 ## few letters and Enter adds the marked one; the box stays ready for the next.
 ## The host's Poker members are one tap away; the rest show up when typed.
+# import 'macro/google_contacts.html' as contacts
 <form method="POST" action="{{act_url}}" data-poker-form data-poker-add class="poker-add">
   {{action_form.csrf_token}}
   <input type="hidden" name="do" value="guest">
   <div class="input-group">
     <input type="text" id="poker-add-name" name="name" class="form-control" maxlength="30" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="{{_('Μέλος ή καλεσμένος') if members else _('Όνομα καλεσμένου')}}" aria-label="{{_('Μέλος ή καλεσμένος') if members else _('Όνομα καλεσμένου')}}">
-    <span class="input-group-btn"><button type="submit" class="btn btn-default" data-add-guest><span class="bi bi-person-plus"></span> {{_('Κάλεσε')}}</button></span>
+    <span class="input-group-btn">{{contacts.pick('poker', short=True)}}<button type="submit" class="btn btn-default" data-add-guest><span class="bi bi-person-plus"></span> {{_('Κάλεσε')}}</button></span>
   </div>
   # if members
     <div class="poker-add-members">

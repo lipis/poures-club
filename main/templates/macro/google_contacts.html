@@ -1,9 +1,10 @@
-## The way to an admin's own Google Contacts (control/google_contacts.py). `here` is what
-## they are for: {'to': a member's id}, {'view': a club's players} or nothing. With
-## `other` Google asks which account again. `to` is the page that asks.
-# macro button(label, here={}, look='btn-default', other=False, to='user_contacts_ask')
+## The way to somebody's own Google Contacts, for many at once
+## (control/google_contacts.py). `here` is what they are for: {'view': a club's players}
+## or nothing. With `other` Google asks which account again. `to` is the page that asks,
+## and `more` what its address needs.
+# macro button(label, here={}, look='btn-default', other=False, to='user_contacts_ask', more={})
   # if config.CONFIG_DB.has_google
-    <form class="google-contacts" method="POST" action="{{url_for(to)}}" hx-boost="false">
+    <form class="google-contacts" method="POST" action="{{url_for(to, **more)}}" hx-boost="false">
       {{google_contacts_form().csrf_token}}
       # for name, value in here.items()
         <input type="hidden" name="{{name}}" value="{{value}}">
@@ -13,5 +14,21 @@
       # endif
       <button class="btn {{look}}"><span class="bi bi-google" aria-hidden="true"></span> {{label}}</button>
     </form>
+  # endif
+# endmacro
+
+
+## One of them for the form this is in, next to the name: a tap writes in it what Google
+## knows (control/contact_pick.py). name: the Picker of the form. short: only the sign,
+## where there is no room. who: the id of whoever the form is about, when they are here
+## already: then only what is empty is written. form: its id, when this is outside of it.
+## english: on the pages of the admins, what it says.
+# macro pick(name, short=False, who=0, form='', english='')
+  # if picks_contacts(name)
+    # set title = 'From your Google Contacts' if english else _('Από τις επαφές σου στο Google')
+    <button type="button" class="btn btn-default contact-pick" data-contacts="{{url_for('contacts_sheet', name=name)}}" data-wait="{{'One moment…' if english else _('Μισό λεπτό…')}}" data-sorry="{{'Your contacts didn’t open. Try again.' if english else _('Οι επαφές σου δεν άνοιξαν. Δοκίμασε ξανά.')}}" data-close="{{'Close' if english else _('Κλείσιμο')}}" data-who="{{who or ''}}"{% if form %} form="{{form}}"{% endif %} title="{{title}}"{% if short %} aria-label="{{title}}"{% endif %}>
+      <span class="bi bi-google" aria-hidden="true"></span>{% if not short %} {{english or _('Επαφές')}}{% endif %}
+
+    </button>
   # endif
 # endmacro
