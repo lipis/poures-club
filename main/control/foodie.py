@@ -156,6 +156,7 @@ def page_data(foodie_db, file):
     'slips': {number: slip(places[number], file) for number in told},
     'top': [photo | {'day': date.fromisoformat(photo['day'])} for photo in file['top']],
     'tonight': tonight,
+    'board': foodie.board(places, file['home'], today),
     'read': foodie.most_read(places),
     'views': sum(place.get('views', 0) for place in places),
     'menu': foodie.menu(places),

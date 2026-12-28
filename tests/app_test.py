@@ -5629,6 +5629,38 @@ class AppTest(unittest.TestCase):
     self.assertEqual(re.findall('<s>(.+?)</s>', napkin), ['Worse &lt;1&gt;'])
     self.assertIn('<q>Never &lt;again&gt;</q>', napkin)
 
+  def test_foodie_board(self):
+    """Two of their favourites every week, when there are enough of them in town."""
+    import foodie
+    import my_runs
+
+    self.make_user(foodie.FOODIE)
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    page, file = self.at('foodie'), self.foodie_file()
+    self.put_foodie(json.dumps(file).encode())
+    self.assertNotIn('foodie-board', self.client.get(page).text)
+    grill = file['places'][0]
+    few = [grill | {'name': 'Grill <%d>' % n, 'id': 'g%d' % n} for n in range(2)]
+    tables = [
+      grill | {'name': 'Θ <%d>' % n, 'id': 't%d' % n, 'kind': 'table', 'picture': ''}
+      for n in range(3)
+    ]
+    file['places'] = [*few, *tables, *file['places'][2:]]
+    file['top'][0]['place'] = 5
+    self.put_foodie(json.dumps(file).encode())
+    for lang in foodie.LANGS:
+      self.client.get('/lang/%s/' % lang)
+      text = self.client.get(page).text
+      board = text[text.index('class="foodie-board"') : text.index('class="foodie-skewer"')]
+      self.assertRegex(board, r'<strong><span class="foodie-theta">Θ</span> &lt;\d&gt;</strong>')
+      self.assertRegex(board, r'<strong>Grill &lt;\d&gt;</strong>')
+      self.assertEqual(board.count('<q>It&#39;s &lt;good&gt;</q>'), 2)
+      self.assertEqual((board.count('foodie-pinned'), board.count('class="foodie-chalk"')), (1, 1))
+      self.assertEqual('εβδομάδα' in board, lang == 'el')
+      said = re.sub('<[^>]*>', '', board).replace('Θ', '')
+      self.assertEqual(bool(re.search('[α-ωά-ώ]', said)), lang == 'el', said)
+      self.assertNotIn('{', said)
+
   def test_foodie_long_year(self):
     import foodie
     import my_runs

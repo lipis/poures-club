@@ -127,6 +127,51 @@
       </section>
     # endif
 
+    ## The board, with two others every Monday --------------------------------------
+    # set board = page.board
+    # if board
+      # set theta = '<span class="foodie-theta">Θ</span>'|safe
+      <section class="foodie-board">
+        <div class="foodie-board-top">
+          <h2>{{_('Αυτή την εβδομάδα ο {name} προτείνει', name=foodie_db.nickname)}}</h2>
+          <p>{{board.start|date_text('tiny')}} – {{board.end|date_text('tiny')}}</p>
+        </div>
+        <ul>
+          # for number, text in board.picks
+            # set place = page.places[number]
+            <li>
+              <a href="{{place.link}}" target="_blank" rel="noopener">
+                <span class="foodie-pick-head">
+                  <strong>{{place.name|e|replace('Θ', theta)}}</strong>
+                  <span>
+                    {{stars(place.stars)}}
+                    # if place.sure
+                      {{stamp(_('ανεπιφύλακτα'))}}
+                    # endif
+                    <small>{{place.said}}{{', ' ~ place.where if place.where}}</small>
+                  </span>
+                </span>
+                # if place.picture
+                  <span class="foodie-pinned">{{picture(place.picture)}}</span>
+                # else
+                  {{art.chalk(place.kind, number)}}
+                # endif
+                # if text
+                  <q>{{text|e|replace('Θ', theta)}}</q>
+                # endif
+                <span class="foodie-pick-go"><span class="bi bi-geo-alt-fill" aria-hidden="true"></span> {{_('Πώς πάμε;')}}</span>
+              </a>
+            </li>
+          # endfor
+        </ul>
+        <div class="foodie-board-says">
+          <p>{{_(board.says, name=foodie_db.nickname)}}</p>
+          <small>{{_('Από Δευτέρα, άλλα δύο.')}}</small>
+        </div>
+        {{art.ledge()}}
+      </section>
+    # endif
+
     ## The level ------------------------------------------------------------------
     # set level = page.level
     <section class="foodie-skewer">
