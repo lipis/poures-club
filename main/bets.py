@@ -10,11 +10,13 @@ where your mouth is. We talk on the court"). They took the place of the challeng
 4. From then on the sets count, with no deadline and no way out: "You play until you die
    or you retire as a player." The matches say who won (bet.py), and whoever leaves the
    ranking before that has lost.
-5. Whoever lost pays for the two of them, never more than bet_places.LIMIT. The two say
-   when it is, and that is an open invitation: any member asks to come, and one of the two
-   says yes or no. Every guest adds a dinner for one and pays for it.
-6. What the table orders, for the waiter with no prices, and who pays what of the bill, with
-   the tip of whoever won, is in bet_order.py.
+5. Whoever lost pays for the two of them, never more than bet_places.LIMIT, and leaves the
+   tip. From here the club is the one who takes care of it (Lipis, 2026-12-28: "Should be
+   happening seamlessly with our agents"). Everybody says what they drink and nothing else.
+   The two also say when it is and whom they invite, any other member may ask to come, and
+   every guest pays for themselves (bet_guests.py).
+6. What the table orders, for the waiter with no prices, and who pays what of the bill is
+   worked out in bet_order.py. Somebody at the table may take all of the bill.
 7. The last thing is one picture of the dinner. Until it is there, everybody sees who
    owes it, and after LATE_DAYS in red.
 
@@ -29,12 +31,15 @@ against each other in all, so every page shows the same score as their head-to-h
 import collections
 from datetime import date
 from datetime import datetime
+from datetime import time
 from datetime import timedelta
+import secrets
 import uuid
 
 from google.appengine.ext import ndb
 
 import bet
+import bet_guests
 import bet_order
 import bet_places
 import clubs
@@ -51,23 +56,19 @@ MOST_SETS = 100  # more, for one of the two
 IDLE_DAYS = 21  # the homepage suggests a bet after this long without a match
 NEWS_DAYS = 1  # a bet stays on the homepage this long with the picture of its dinner
 LATE_DAYS = 7  # after more than these without its dinner, a bet gets impatient
-MOST_GUESTS = 8  # at the dinner of the two
 
 # One bet as the pages show it: db is None for the first one (bet.py), players are the
 # challenger and the challenged, turn is the one of them who has to answer or who said
 # Κότα, goals and now are as in bet.standing(), and stage is open, agreed, chicken, on or
 # over. started is the day it was set and days is bet.days(), None before that. dinner is
-# the picture that ends it (model.BetDinner), or None. at is when it is and guests who else
-# wants to come to it. table is all that is saved of it, once the bet is over.
+# the picture that ends it (model.BetDinner), or None. at is when it is, and guests are the
+# ones with a place at it, or without (bet_guests.Guest, with their user). table is all that
+# is saved of it, once the bet is over.
 One = collections.namedtuple(
   'One',
   'db players turn goals now place stage legends started days dinner at guests table',
   defaults=(None, None, None, (), None),
 )
-
-# user is None for somebody who is not on the site, answer is what the two said to them.
-Guest = collections.namedtuple('Guest', 'id user answer')
-ASKED, YES, NO = 'asked', 'yes', 'no'
 
 
 ###############################################################################
@@ -145,18 +146,23 @@ def _complete(shown, dinner_dbs):
 
 
 def _guests(dinner_db):
-  """In the order that they asked."""
+  """In the order that they came."""
+  found = bet_guests.load(dinner_db.guests)
   keys = {
     guest_id: ndb.Key(model.User, int(guest_id))
-    for guest_id in dinner_db.guests
-    if guest_id.isdecimal()
+    for guest_id, guest in found.items()
+    if not bet_guests.is_outside(guest)
   }
   user_dbs = dict(zip(keys, ndb.get_multi(keys.values())))
   return [
-    Guest(guest_id, user_dbs.get(guest_id), answer)
-    for guest_id, answer in dinner_db.guests.items()
-    if guest_id not in keys or (user_dbs[guest_id] and user_dbs[guest_id].active)
+    guest._replace(user=user_dbs.get(guest.id))
+    for guest in found.values()
+    if guest.id not in keys or (user_dbs[guest.id] and user_dbs[guest.id].active)
   ]
+
+
+def _no_phones(dinner_db):
+  return bet_guests.save(bet_guests.forget_phones(bet_guests.load(dinner_db.guests)))
 
 
 def first(dinner_dbs=None):
@@ -242,13 +248,15 @@ def is_in(shown, user_db):
 
 def to_do(shown, user_db):
   """What this bet waits for from them: 'answer', 'set', 'guests' (somebody wants to come
-  to the dinner) or None."""
+  to the dinner), 'come' (they are invited to it) or None."""
   if not user_db:
     return None
   if shown.stage == 'open' and shown.turn.key == user_db.key:
     return 'answer'
   if asking(shown, user_db):
     return 'guests'
+  if owes(shown) and stand(shown, id_of(user_db)) == bet_guests.INVITED:
+    return 'come'
   return 'set' if shown.stage == 'agreed' and can_set(user_db) else None
 
 
@@ -256,7 +264,7 @@ def asking(shown, user_db):
   """The guests that wait for a yes or a no from them."""
   if not runs_dinner(shown, user_db):
     return []
-  return [guest for guest in shown.guests if guest.answer == ASKED]
+  return [guest for guest in shown.guests if guest.said == bet_guests.ASKED]
 
 
 def mine(all_bets, user_db):
@@ -265,6 +273,20 @@ def mine(all_bets, user_db):
   waiting = [shown for shown in all_bets if to_do(shown, user_db)]
   own = [shown for shown in all_bets if is_in(shown, user_db) and is_news(shown.dinner)]
   return waiting, [shown for shown in own if shown not in waiting]
+
+
+def dinners_of(user_db):
+  """The bets whose dinner they are invited to or go to. Every member may, and for the ones
+  whose clubs are not tennis this is all there is of a bet on their homepage (can_see)."""
+  who = id_of(user_db)
+  found = [
+    by_ref(dinner_db.key.id())
+    for dinner_db in model.BetDinner.query().fetch()
+    if who in dinner_db.guests and not dinner_db.version
+  ]
+  return [
+    shown for shown in found if shown and owes(shown) and stand(shown, who) in bet_guests.KEEPS
+  ]
 
 
 def is_unfinished(shown):
@@ -432,16 +454,34 @@ def owed_days(shown):
   return max((slam_store.today() - shown.now['day']).days, 0)
 
 
+PLAN, SET, ON, PAID = 'plan', 'set', 'on', 'paid'
+
+
+def phase(shown, now=None):
+  """How far the dinner of a bet that is over has come: PLAN without a day, or when that went
+  by and they had none, SET with a day, ON from the start of it, and PAID with the bill."""
+  if shown.stage != 'over':
+    return None
+  if shown.table.bill:
+    return PAID
+  now = now or datetime.utcnow()
+  if shown.at and now < shown.at:
+    return SET
+  if shown.dinner or (shown.at and now < shown.at + timedelta(NEWS_DAYS)):
+    return ON
+  return PLAN
+
+
 def is_planned(shown):
   """Whether it has a time, and still a day after it, for the picture."""
-  return bool(owes(shown) and shown.at and datetime.utcnow() < shown.at + timedelta(NEWS_DAYS))
+  return bool(owes(shown) and phase(shown) in (SET, ON))
 
 
 def is_late(shown):
   """Whether it's time to get it done already (Lipis, 2026-12-27)."""
-  if not owes(shown) or shown.table.bill:  # they had it, and only the picture is missing
+  if not owes(shown) or phase(shown) != PLAN:  # with the bill in, only the picture is missing
     return False
-  return owed_days(shown) > LATE_DAYS and not is_planned(shown)
+  return owed_days(shown) > LATE_DAYS
 
 
 def is_news(dinner_db):
@@ -484,6 +524,7 @@ def save_dinner(ref, user_db, images, size):
       width=size[0],
       height=size[1],
       created=dinner_db.created or datetime.utcnow(),
+      guests=_no_phones(dinner_db),
     )
 
   # The images first: a dinner that is there can always be shown.
@@ -504,8 +545,13 @@ def delete_picture(ref):
 
 
 ###############################################################################
-# The table: when, and who else comes
+# The table: who comes, and when
 ###############################################################################
+def id_of(user_db):
+  """How a member is called in what is saved of a dinner."""
+  return str(user_db.key.id())
+
+
 def runs_dinner(shown, user_db):
   """The two say when it is and who else comes, for as long as it is owed."""
   return bool(shown and user_db and owes(shown) and is_in(shown, user_db))
@@ -516,119 +562,324 @@ def is_member(user_db):
   return bool(user_db and user_db.active and (user_db.admin or user_db.club_tags_keys()))
 
 
+def _start(shown):
+  """What the order and the news of the guests go by. None without a day, and when that went
+  by without a dinner."""
+  return shown.at if phase(shown) != PLAN else None
+
+
+def as_two(shown, guest):
+  """Where a guest is for the two, and for everybody else at the table."""
+  return bet_guests.by_two(guest, datetime.utcnow(), _start(shown))
+
+
+def comes(shown, guest):
+  return as_two(shown, guest) == bet_guests.YES
+
+
 def coming(shown):
   """How many guests to count on."""
-  return len([guest for guest in shown.guests if guest.answer == YES])
+  return len([guest for guest in shown.guests if comes(shown, guest)])
 
 
-def is_open(shown, now=None):
-  """Whether any member may ask to come: once it has a time, until then."""
-  if not owes(shown) or not shown.at or (now or datetime.utcnow()) >= shown.at:
-    return False
-  return coming(shown) < MOST_GUESTS
-
-
-def guest_of(shown, user_db):
+def guest_of(shown, who):
   """Their place at the table of this bet, or None."""
-  if not shown or not user_db:
-    return None
-  return next((guest for guest in shown.guests if guest.id == str(user_db.key.id())), None)
+  return next((guest for guest in shown.guests if guest.id == who), None) if shown else None
+
+
+def stand(shown, who):
+  """Where somebody is as far as they know: TWO, one of the states of bet_guests.py, or None
+  for whoever has nothing to do with this dinner."""
+  if any(id_of(player_db) == who for player_db in shown.players):
+    return bet_order.TWO
+  guest = guest_of(shown, who)
+  return guest and bet_guests.by_guest(guest, datetime.utcnow(), _start(shown))
+
+
+def is_out(shown, guest):
+  """Whether the others know where a guest is by now."""
+  return bet_guests.is_out(guest, datetime.utcnow(), _start(shown))
+
+
+def has_place(shown):
+  return bet_guests.taken({guest.id: guest for guest in shown.guests}) < bet_guests.MOST
+
+
+def is_open(shown):
+  """Whether any member may ask to come: from the end of the bet until the dinner starts."""
+  return bool(owes(shown) and phase(shown) in (PLAN, SET) and has_place(shown))
+
+
+def company(shown):
+  """[(a member, where they are for the two)] of everybody that the two may invite, whoever
+  plays with them the most first. Whoever asked to come waits for an answer somewhere else."""
+  games = collections.Counter()
+  for player_db in shown.players:
+    for match_db in match_cache.player_matches(player_db.key):
+      games.update((match_db.player1_key, match_db.player2_key))
+  said = {guest.id: as_two(shown, guest) for guest in shown.guests}
+  rows = [
+    (user_db, said.get(id_of(user_db)))
+    for user_db in model.User.members()
+    if is_member(user_db) and not is_in(shown, user_db)
+  ]
+  return sorted(
+    (row for row in rows if row[1] != bet_guests.ASKED),
+    key=lambda row: (
+      -games[row[0].key],
+      not row[0].founder,
+      (row[0].nickname or row[0].name).lower(),
+    ),
+  )
+
+
+# A chair at the table. comes: somebody sits on it, and isn't only invited or asking.
+Seat = collections.namedtuple('Seat', 'who name user comes')
+
+
+def sides(shown, who, asks_db=None):
+  """The table from above: [Seat] of its two sides, with the two of the bet in the middle of
+  them, across from each other. The two also see whom they wait for, and everybody else only
+  who comes and their own chair. asks_db: a member who has none and may ask for one."""
+  mine = stand(shown, who)
+
+  def waits(guest):
+    if mine == bet_order.TWO:
+      return as_two(shown, guest) == bet_guests.INVITED
+    return guest.id == who and mine in (bet_guests.INVITED, bet_guests.ASKED)
+
+  guests = [
+    Seat(guest.id, name_of(shown, guest.id), guest.user, comes(shown, guest))
+    for guest in shown.guests
+    if comes(shown, guest) or waits(guest)
+  ]
+  if asks_db:
+    guests.append(Seat(who, asks_db.nickname or asks_db.name, asks_db, False))
+  found = []
+  for n, player_db in enumerate(shown.players):
+    side = guests[n::2]
+    middle = Seat(id_of(player_db), player_db.nickname or player_db.name, player_db, True)
+    side.insert(len(side) // 2, middle)
+    found.append(side)
+  return found
 
 
 def when_text(shown):
   """When the dinner is, 'today at 17:30', in Greek time and in the language of the moment."""
   local = slam_store.to_local(shown.at)
-  days, time = (local.date() - slam_store.today()).days, local.strftime('%H:%M')
+  days, clock = (local.date() - slam_store.today()).days, local.strftime('%H:%M')
   if days == 0:
-    return i18n.gettext('Σήμερα στις {time}', time=time)
+    return i18n.gettext('Σήμερα στις {time}', time=clock)
   if days == 1:
-    return i18n.gettext('Αύριο στις {time}', time=time)
-  return '%s, %s' % (i18n.format_date(local.date(), 'weekday'), time)
+    return i18n.gettext('Αύριο στις {time}', time=clock)
+  return '%s, %s' % (i18n.format_date(local.date(), 'weekday'), clock)
+
+
+def day_text(day):
+  """The same for one of evenings(), without the time."""
+  days = (day - slam_store.today()).days
+  if days < 2:
+    return i18n.gettext('Αύριο') if days else i18n.gettext('Σήμερα')
+  return i18n.format_date(day, 'weekday')
+
+
+EVENING = time(20, 30)
+EVENINGS = 4  # to pick from with one tap
+LATEST = timedelta(hours=1)  # before it, this evening is still one of them
+WEEKEND = (4, 5)  # Friday and Saturday
+SHUT = ((12, 24), (12, 25), (12, 31), (1, 1))  # they cook at home, or everything is full
+
+
+def evenings(now=None):
+  """The ones that the site suggests, in Greek time: today, tomorrow and the next weekends."""
+  local = slam_store.to_local(now or datetime.utcnow()).replace(tzinfo=None)
+  found, day = [], local.date()
+  while len(found) < EVENINGS:
+    at = datetime.combine(day, EVENING)
+    near = (day - local.date()).days < 2
+    if (near or day.weekday() in WEEKEND) and (day.month, day.day) not in SHUT:
+      if at - LATEST >= local:
+        found.append(at)
+    day += timedelta(1)
+  return found
 
 
 def set_time(ref, at):
-  """at: UTC, as everything that is saved."""
+  """at: UTC, as everything that is saved, or None when they don't know after all."""
 
   def change(dinner_db):
     dinner_db.at = at
+    if at and at > datetime.utcnow():
+      dinner_db.changes = bet_order.one_each(dinner_db.changes)
 
   _change_dinner(ref, change)
 
 
-def ask(shown, user_db):
-  """They want to come. Whether they hadn't asked before: a no is for good."""
-  if not is_open(shown) or not is_member(user_db):
-    return False
-  if is_in(shown, user_db) or guest_of(shown, user_db):
-    return False
-  _seat(ref_of(shown.db), str(user_db.key.id()), ASKED)
-  return True
+def table_news(ref, at):
+  """Who hears when the dinner is, if that is still the time and they haven't yet: (the bet,
+  whether it's everybody), once, and after that only the ones at the table, or None."""
+  shown, news = by_ref(ref), []
+  if not shown or not owes(shown) or shown.at != at or at < datetime.utcnow():
+    return None
+
+  def change(dinner_db):
+    news[:] = [dinner_db.heard != at, not dinner_db.told]
+    dinner_db.told, dinner_db.heard = True, at
+
+  _change_dinner(ref, change)
+  return (shown, news[1]) if news[0] else None
 
 
-def answer(shown, guest_id, said):
-  """What one of the two says to a guest. Whether it changed anything."""
-  guest = next((guest for guest in shown.guests if guest.id == guest_id), None)
-  full = said == YES and coming(shown) >= MOST_GUESTS
-  if not guest or not guest.user or guest.answer == said or full:
-    return False
-  _seat(ref_of(shown.db), guest_id, said)
-  return True
+def booking(shown):
+  """For how many the table at the restaurant is booked, None when it isn't for that time."""
+  booked = shown.table.booked
+  return booked[0] if booked and shown.at and booked[1] == shown.at.isoformat() else None
+
+
+def book(shown, off=False):
+  """One of the two called the restaurant, for as many as come now."""
+  booked = None if off else [2 + coming(shown), shown.at.isoformat()]
+
+  def change(dinner_db):
+    dinner_db.booked = booked
+
+  _change_dinner(ref_of(shown.db), change)
+
+
+STEPS = DRINK, GUESTS, TIME, TABLE, WAITER = 'drink', 'guests', 'time', 'table', 'waiter'
+
+
+def steps(shown, who):
+  """{one of STEPS: whether it's done} of all that one of the two does for the dinner. The
+  last one is at the restaurant."""
+  is_set = phase(shown) == SET
+  return {
+    DRINK: bool(bet_order.glass(order(shown), who)),
+    GUESTS: is_set or any(as_two(shown, guest) in bet_guests.KEEPS for guest in shown.guests),
+    TIME: is_set,
+    TABLE: is_set and booking(shown) == 2 + coming(shown),
+    WAITER: False,
+  }
+
+
+def next_step(shown, who):
+  """The one that the club asks them for: another day when theirs went by without a dinner,
+  or the first that isn't done."""
+  if shown.at and phase(shown) == PLAN:
+    return TIME
+  return next(step for step, done in steps(shown, who).items() if not done)
+
+
+###############################################################################
+# The guests, one step at a time (bet_guests.py)
+###############################################################################
+def _guest_step(shown, step, guest_id, drink=None):
+  """With what they drink, when they said it. The guest as it leaves them, None when it
+  changes nothing or they are gone."""
+  now, start, moved = datetime.utcnow(), _start(shown), []
+
+  def change(dinner_db):
+    moved.clear()
+    guests = step(bet_guests.load(dinner_db.guests), guest_id, now, start)
+    if guests is not None:
+      dinner_db.guests = bet_guests.save(guests)
+      moved.append(guests.get(guest_id))
+      if guest_id not in guests:
+        dinner_db.changes = [one for one in dinner_db.changes if one['who'] != guest_id]
+    if drink:
+      changes = bet_order.pick(dinner_db.changes, guest_id, drink, now)
+      dinner_db.changes = dinner_db.changes if changes is None else changes
+
+  _change_dinner(ref_of(shown.db), change)
+  return moved[0] if moved else None
+
+
+def _nothing(guests, guest_id, now, start):
+  """For the two: they are there anyway."""
+  return None
+
+
+def say(shown, who, drink):
+  """What somebody drinks: one of the two, a guest, or a member who wants to be one. For a
+  guest that is the yes too. Returns the guest when that is news for somebody."""
+  stands = stand(shown, who)
+  if drink not in bet_places.DRINKS or not owes(shown) or stands == bet_guests.NO:
+    return None
+  if seat_of(shown, who) and phase(shown) in (ON, PAID):  # they add to what they have by now
+    return None
+  if stands == bet_order.TWO:
+    return _guest_step(shown, _nothing, who, drink)
+  if not stands and not is_open(shown):
+    return None
+  return _guest_step(shown, bet_guests.come, who, drink)
+
+
+def cant(shown, who):
+  """They can't come."""
+  return _guest_step(shown, bet_guests.cant, who) if owes(shown) else None
+
+
+def invite(shown, guest_id):
+  return _guest_step(shown, bet_guests.invite, guest_id)
+
+
+def refuse(shown, guest_id):
+  return _guest_step(shown, bet_guests.refuse, guest_id)
 
 
 def next_other(shown):
-  """The id of one more guest who is not on the site, None with no place left. It is on
-  the button that adds them, so that a second tap by a slip doesn't add two."""
-  taken = [guest.id for guest in shown.guests]
-  free = ['x%d' % n for n in range(1, MOST_GUESTS + 1) if 'x%d' % n not in taken]
-  return free[0] if free and coming(shown) < MOST_GUESTS else None
+  """The id of one more guest who is not on the site, None with no place left."""
+  return bet_guests.next_id({guest.id: guest for guest in shown.guests})
 
 
-def add_other(shown, guest_id):
-  if guest_id == next_other(shown):
-    _seat(ref_of(shown.db), guest_id, YES)
+NAME = 40  # letters, of a guest who is not on the site
 
 
-def _seat(ref, guest_id, said):
+def add_other(shown, guest_id, name, phone):
+  """Somebody who is not on the site, as the two call them. phone: where to send the link, if
+  they know it."""
+  name, key = ' '.join(name.split())[:NAME].strip(), secrets.token_urlsafe(9)
+  if not name:
+    return None
+
+  def step(guests, guest_id, now, start):
+    return bet_guests.add(guests, guest_id, name, key, phone, now)
+
+  return _guest_step(shown, step, guest_id)
+
+
+def guest_news(ref, guest_id, said, at):
+  """(the bet, the guest) once, if that is still where they are and nobody has heard it."""
+  shown, found = by_ref(ref), []
+  if not shown or not owes(shown):
+    return None
+  start = _start(shown)
+
   def change(dinner_db):
-    dinner_db.guests = {**dinner_db.guests, guest_id: said}
+    guests = bet_guests.load(dinner_db.guests)
+    after = bet_guests.heard(guests, guest_id, said, at, datetime.utcnow(), start)
+    found[:] = [after is not None]
+    if after is not None:
+      dinner_db.guests = bet_guests.save(after)
 
   _change_dinner(ref, change)
-
-
-def take_off(ref, *guest_ids):
-  """With what they drink."""
-
-  def change(dinner_db):
-    dinner_db.guests = {
-      guest_id: said for guest_id, said in dinner_db.guests.items() if guest_id not in guest_ids
-    }
-    dinner_db.changes = [one for one in dinner_db.changes if one['who'] not in guest_ids]
-
-  _change_dinner(ref, change)
+  guest = guest_of(shown, guest_id)
+  return (shown, guest) if found[0] and guest else None
 
 
 def forget_guests(user_ids):
   """These members are gone, and so are their places at the dinners."""
   guest_ids = {str(user_id) for user_id in user_ids}
-  for dinner_db in model.BetDinner.query().fetch():
-    if guest_ids & set(dinner_db.guests):
-      take_off(dinner_db.key.id(), *guest_ids)
-
-
-def table_news(ref, at):
-  """Who hears when the dinner is, if that is still the time: (the bet, everybody), once,
-  and after that only the ones at the table, or None."""
-  shown = by_ref(ref)
-  if not shown or not owes(shown) or shown.at != at or at < datetime.utcnow():
-    return None
-  first_time = []
 
   def change(dinner_db):
-    first_time[:] = [not dinner_db.told]
-    dinner_db.told = True
+    dinner_db.guests = {
+      guest_id: one for guest_id, one in dinner_db.guests.items() if guest_id not in guest_ids
+    }
+    dinner_db.changes = [one for one in dinner_db.changes if one['who'] not in guest_ids]
 
-  _change_dinner(ref, change)
-  return shown, first_time[0]
+  for dinner_db in model.BetDinner.query().fetch():
+    if guest_ids & set(dinner_db.guests):
+      _change_dinner(dinner_db.key.id(), change)
 
 
 ###############################################################################
@@ -636,10 +887,10 @@ def table_news(ref, at):
 ###############################################################################
 BILLS = range(10, 10_000)  # euros: anything else is a typo
 
-# What somebody puts on the table: user is None for a guest who is not on the site, and why
-# is 'two' (whoever lost pays for both), 'guest', 'over' (what whoever won pays when the two
-# had more than LIMIT) or 'tip'.
-Share = collections.namedtuple('Share', 'user cents why')
+# What somebody puts on the table. who: their id. why is 'two' (whoever lost pays for both),
+# 'guest', 'over' (what whoever won pays when the two had more than LIMIT), 'treat' (all of
+# it) or 'tip'.
+Share = collections.namedtuple('Share', 'who name cents why')
 
 
 def winner(shown):
@@ -652,8 +903,12 @@ def loser(shown):
 
 def order(shown):
   """What is on the table of a bet that is over (bet_order.py)."""
-  guests = [guest.id for guest in shown.guests if guest.answer == YES]
-  return bet_order.Order(bet_places.PLACES[shown.place], guests, shown.table.changes)
+  people = {id_of(player_db): None for player_db in shown.players}
+  for guest in shown.guests:
+    if comes(shown, guest):
+      people[guest.id] = guest.at if guest.said == bet_guests.YES else None
+  place = bet_places.PLACES[shown.place]
+  return bet_order.Order(place, people, shown.table.changes, _start(shown))
 
 
 def is_going(shown):
@@ -662,30 +917,25 @@ def is_going(shown):
   return shown.stage == 'over' and is_news(shown.dinner)
 
 
-def has_begun(shown, now=None):
-  """Whether the bill may come: from the time of the dinner on, or when they never said one."""
-  return not shown.at or (now or datetime.utcnow()) >= shown.at
-
-
-def seat_of(shown, user_db):
-  """Who they are at the table: TWO for the two of the bet, their own id for a guest who
-  comes, and None for everybody else."""
-  if not shown or not user_db or shown.stage != 'over':
+def seat_of(shown, who):
+  """TWO for the two of the bet, their own id for a guest who comes, and None for everybody
+  else."""
+  if shown.stage != 'over':
     return None
-  if is_in(shown, user_db):
-    return bet_order.TWO
-  guest = guest_of(shown, user_db)
-  return guest.id if guest and guest.answer == YES else None
+  stands = stand(shown, who)
+  return who if stands == bet_guests.YES else stands if stands == bet_order.TWO else None
 
 
-def orders_for(shown, user_db):
-  """Whose part of the order they can change: their own, and the two also see to the guests
-  who are not on the site."""
-  seat = seat_of(shown, user_db)
+def orders_for(shown, who):
+  """Whose part of the order they can change: their own, and the two also see to the dishes
+  and to the guests who are not on the site."""
+  seat = seat_of(shown, who)
   if not seat or not is_going(shown):
     return []
-  others = [guest_id for guest_id in order(shown).guests if guest_id.startswith('x')]
-  return [seat, *others] if seat == bet_order.TWO else [seat]
+  if seat != bet_order.TWO:
+    return [who]
+  others = [guest for guest in shown.guests if bet_guests.is_outside(guest)]
+  return [who, seat, *(guest.id for guest in others if comes(shown, guest))]
 
 
 def change_order(shown, change):
@@ -703,6 +953,7 @@ def change_order(shown, change):
 def set_bill(ref, cents):
   def change(dinner_db):
     dinner_db.bill = cents
+    dinner_db.guests = _no_phones(dinner_db)
 
   _change_dinner(ref, change)
 
@@ -714,30 +965,66 @@ def set_tip(ref, percent):
   _change_dinner(ref, change)
 
 
+def set_treat(ref, who, off=False):
+  """Somebody at the table takes the whole bill (Lipis, 2026-12-28: "it's up to them, of
+  course"), or didn't mean it. The first one to say so does."""
+
+  def change(dinner_db):
+    if off and dinner_db.treat == who:
+      dinner_db.treat = None
+    elif not off and not dinner_db.treat:
+      dinner_db.treat = who
+
+  _change_dinner(ref, change)
+
+
+def name_of(shown, who):
+  """Somebody at the table. Before 28 December 2026 a guest from outside had no name."""
+  user_dbs = [*shown.players, *(guest.user for guest in shown.guests if guest.user)]
+  names = {id_of(user_db): user_db.nickname or user_db.name for user_db in user_dbs}
+  guest = guest_of(shown, who)
+  return names.get(who) or (guest and guest.name) or '+1'
+
+
+def treat_of(shown):
+  """The id of whoever took the whole bill, while they are at the table."""
+  who = shown.table.treat
+  return who if who in order(shown).people else None
+
+
 def tip_of(shown):
-  """In %: the smallest, until whoever won picks another."""
+  """In %: the smallest, until whoever lost picks another."""
   return shown.table.tip or bet_order.TIPS[0]
 
 
 def shares(shown):
   """[Share] of everybody at the table, whoever lost first: of the bill and with the tip
   once it's in, and about that much before."""
-  bill, table = shown.table.bill, order(shown)
-  users = {guest.id: guest.user for guest in shown.guests}
-  lost, theirs, over = bet_order.pays(table, bill or bet_order.total(table) * 100)
-  found = [Share(loser(shown), lost, 'two')]
-  found += [Share(users[guest_id], cents, 'guest') for guest_id, cents in theirs.items()]
-  if over:
-    found.append(Share(winner(shown), over, 'over'))
+  bill, table, loses = shown.table.bill, order(shown), id_of(loser(shown))
+  if bill and treat_of(shown):
+    rows = [(treat_of(shown), bill, 'treat')]
+  else:
+    lost, theirs, over = bet_order.pays(table, bill or bet_order.total(table) * 100)
+    rows = [(loses, lost, 'two'), *((who, cents, 'guest') for who, cents in theirs.items())]
+    if over:
+      rows.append((id_of(winner(shown)), over, 'over'))
   if bill:
-    tip = bet_order.with_tip(bill, tip_of(shown)) - bill
-    found.append(Share(winner(shown), tip, 'tip'))
-  return found
+    rows.append((loses, bet_order.with_tip(bill, tip_of(shown)) - bill, 'tip'))
+  return [Share(who, name_of(shown, who), cents, why) for who, cents, why in rows]
 
 
-def puts(shown, user_db):
+def puts(shown, who):
   """How much of it is theirs, in cents."""
-  return sum(share.cents for share in shares(shown) if share.user and share.user.key == user_db.key)
+  return sum(share.cents for share in shares(shown) if share.who == who)
+
+
+def costs(shown, who):
+  """{one of DRINKS: about how much the dinner is for them with a glass of it, in euros}."""
+  table = order(shown)
+  table = table._replace(people={**table.people, who: table.people.get(who)})
+  plate = bet_order.plate(table)
+  drinks = bet_places.drinks(table.place)
+  return {kind: round(plate + price) for kind, (_what, price) in drinks.items()}
 
 
 ###############################################################################

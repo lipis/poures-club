@@ -25,7 +25,10 @@ The short list. If you want to change something here, talk about it first.
   and the scores must be right. The clock and the seats are up to the table.
 - **A bet is always for the same thing:** a dinner for two, up to 100 €. Enough to
   care, and nobody has to agree on more. Only the food and the sets change. Whoever
-  joins them at the table pays for themselves, and whoever won leaves the tip.
+  joins them at the table pays for themselves, and whoever lost leaves the tip.
+- **At a dinner the club is the maître.** Everybody says what they drink, and that's it:
+  who comes, the order, the bill and the tip are taken care of. The evening is for the
+  match and for the next one.
 - **"You can make bets only on bets."** The money of the others goes on a bet that is on,
   not on just any match. It's for a dinner too: the percentages say what each puts in,
   and none of it goes through the site.
@@ -51,8 +54,8 @@ The short list. If you want to change something here, talk about it first.
 - **Whoever runs a club puts people in it.** Anybody can sign up and look around, and
   nobody gets into a club alone. For now they can't even ask: every club is locked.
 - **Teams only watch.** Whoever is in one comes from outside and touches nothing but
-  their own name, photo and flag. Each member decides about their own team, and nobody
-  else's.
+  their own name, photo and flag, and what they drink at a dinner that they are invited to.
+  Each member decides about their own team, and nobody else's.
 
 ## Privacy
 
@@ -72,7 +75,9 @@ The short list. If you want to change something here, talk about it first.
 - Poker amounts stay in the poker club. So do the names its members play with online,
   because a name is enough to look up somebody's results.
 - What somebody puts on a bet, wins or owes is for signed-in tennis people. The bill of
-  a dinner is for whoever is at the table.
+  a dinner is for whoever is at the table, and a guest sees only their own part.
+- Whoever comes to a dinner without being on the site has a link that opens that dinner
+  and nothing else. Their phone is for the two who invited them, and goes when it's over.
 - Garmin records count only if they are public there. No public, no data. The file
   of an Apple Watch or of Strava is read on the member's own device: only their runs,
   their rides and the total of the rest leave it, never a route or a heart rate.

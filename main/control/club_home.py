@@ -1,7 +1,8 @@
 """Where the site opens for the members whose clubs are not tennis (Lipis,
 2026-12-23): only the menu, the landing and the footer's links change, all of
 tennis stays open to everyone. The one exception is the bets, which are for tennis people
-(bets.can_see).
+(bets.can_see). Their dinners are for every member, so whoever is invited to one has it on
+top of theirs.
 
 A member of one club lands on that club's page. With more of them, or none
 with a page yet, the homepage lists their clubs and what is on in each. Whoever is in no
@@ -14,6 +15,7 @@ from datetime import date, datetime
 import flask
 
 import auth
+import bets
 import birthdays
 import club_elo
 import clubs
@@ -108,7 +110,11 @@ def cards():
   key = home_club(user_db)
   if not key or flask.request.endpoint != ENDPOINTS[key]:
     return None
-  return {'viewer_db': user_db, 'birthday_rows': birthday_rows(user_db)}
+  return {
+    'viewer_db': user_db,
+    'birthday_rows': birthday_rows(user_db),
+    'dinners': bets.dinners_of(user_db),
+  }
 
 
 def whats_on(user_db, key):
@@ -166,6 +172,7 @@ def show(user_db):
     mine=mine,
     viewer_db=user_db,
     birthday_rows=birthday_rows(user_db),
+    dinners=bets.dinners_of(user_db),
   )
 
 

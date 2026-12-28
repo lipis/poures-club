@@ -145,19 +145,26 @@ in town, for close to 100 € and never more. Whoever loses pays.
    mistake, but never one of their own.
 6. **It's over** with the match that takes one of them to their number. The bet
    keeps the score and the date of that day, whatever they play afterwards.
-7. **The dinner.** Either of the two says when it is, and that is an open
-   invitation: every member hears about it and may ask to come, and one of the two
-   says yes or no. The page has the restaurant's phone, and a QR code for the
-   waiter, who sees only what to bring: no prices, and nothing about the bet.
-8. **The order.** It starts as a whole dinner for whoever comes, at about 50 € each.
-   Every guest picks what they drink and nothing else. The two can change all the
-   rest, during the dinner too, and the waiter finds what is new on top with its time.
-9. **The bill.** One of the two types one number, the waiter's, and everybody at the
-   table sees what they put. They can correct it, or take it back. Whoever lost pays for
-   the two of them, up to 100 €. Every guest pays for themselves: a part of the food,
-   and what they drank. Whoever won leaves the tip, 10, 20 or 30%, with a bit more to
-   make the total round, and pays what the two had over the 100 €.
-10. **The picture.** One of the dinner, as a Polaroid, is the last thing of a bet.
+7. **The dinner runs itself.** From here the club is the maître. It asks everybody at the
+   table one thing, what they drink: wine, beer or no alcohol. The two also say whom they
+   invite, when it is, and that they called the restaurant. Its page asks for one thing at
+   a time, and the phones hear what they need to.
+8. **Who comes.** The two can invite as soon as the bet is over, before the dinner has a
+   day. A member is a tap on a face. Somebody who isn't on the site is typed in, or picked
+   from Google Contacts, and gets a link of their own, which opens this dinner and nothing
+   else. Every other member may ask to come, and one of the two says yes or no. For a
+   guest, the drink is the yes. There are eight places next to the two.
+9. **The order.** A whole dinner for as many as come, at about 50 € each, with what each
+   of them drinks. The two can change it. The waiter opens it from a QR code and sees only
+   what to bring: no prices, and nothing about the bet. Whatever somebody adds later shows
+   up there at once, on a ticket with the time.
+10. **The bill.** One of the two types one number, the waiter's, and everybody sees what
+    they put themselves. They can correct it, or take it back. Whoever lost pays for the
+    two of them, up to 100 €, and leaves the tip: 10, 20 or 30%, with a bit more to make
+    the total round. Whoever won pays only what the two had over the 100 €. Every guest
+    pays for themselves: a part of the food, and what they drank. And whoever feels like it
+    takes the whole bill with one tap.
+11. **The picture.** One of the dinner, as a Polaroid, is the last thing of a bet.
     One of the two adds it, or whoever sets the bets. Until then a dark one says
     who owes the dinner and for how many days. `/bets/` has them all on a wall.
 

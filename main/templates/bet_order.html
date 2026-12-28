@@ -13,30 +13,45 @@
   <body>
     <main>
       <h1>Παραγγελία <small>για {{people}} άτομα</small></h1>
+      # if at
+        <p>{{'Σήμερα' if at.date() == today else at.strftime('%-d/%-m')}} στις {{at.strftime('%H:%M')}}</p>
+      # endif
       # for when, dishes in tickets
-        # if tickets|length > 1
-          <h2>{{when or 'Από την αρχή'}}</h2>
-        # endif
-        <ul>
-          # for many, what in dishes
-            <li><b>{{many}}</b> <span>{{what}}</span></li>
-          # endfor
-        </ul>
+        <section data-ticket="{{when or ''}}">
+          # if tickets|length > 1
+            <h2>{{when or 'Από την αρχή'}}</h2>
+          # endif
+          <ul>
+            # for many, what in dishes
+              <li data-line="{{many}} {{what}}"><b>{{many}}</b> <span>{{what}}</span></li>
+            # endfor
+          </ul>
+        </section>
       # endfor
     </main>
     <script>
       // With no signal in the kitchen the order stays as it was: loading the page again
-      // would leave an error in its place.
+      // would leave an error in its place. What wasn't there the last time lights up.
+      const lines = () =>
+        [...document.querySelectorAll('[data-line]')].map((line) => [
+          line.closest('[data-ticket]').dataset.ticket + line.dataset.line,
+          line,
+        ]);
       const look = async () => {
         if (document.hidden) return;
         try {
           const response = await fetch(location);
           if (!response.ok) return;
           const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-          document.querySelector('main').replaceWith(page.querySelector('main'));
+          const main = page.querySelector('main');
+          const old = document.querySelector('main');
+          if (main.isEqualNode(old)) return;
+          const known = new Set(lines().map(([what]) => what));
+          old.replaceWith(main);
+          for (const [what, line] of lines()) line.classList.toggle('is-new', !known.has(what));
         } catch {}
       };
-      setInterval(look, 15000);
+      setInterval(look, 5000);
       document.addEventListener('visibilitychange', look);
     </script>
   </body>
