@@ -1,0 +1,48 @@
+## A hundred metres next to him at the pace of legends.hundred: every tap is a step
+## (site/hundred.ts). Import it with context: it needs legends.
+# from 'macro/potato.html' import potato
+
+# macro sole()
+  <svg viewBox="0 0 44 100" aria-hidden="true"><path d="M22 2C34 2 41 13 40 28 39 41 33 46 34 60 35 75 35 98 21 98 7 98 6 80 8 66 10 52 4 43 4 28 4 13 11 2 22 2z"/><path d="M12 17h19M10 26h25M11 35h22M14 44h16M13 74h16M13 83h15" fill="none"/></svg>
+# endmacro
+
+# macro hundred(legend)
+  # set seconds = legends.hundred(legend)
+  # set marathon = '<b data-hundred-marathon></b>'|safe
+  # set metres = '<b data-hundred-metres></b>'|safe
+  <section class="hundred-part">
+    <h2>{{_('Μείνε δίπλα του για 100 μέτρα')}}</h2>
+    <p>{{_('Στη Βιέννη τα έκανε σε {seconds} δευτερόλεπτα, και συνέχισε. Κάθε πάτημα είναι ένα βήμα σου, και η πράσινη γραμμή ο ρυθμός του.', seconds=seconds|round|int)}}</p>
+    <div class="hundred" data-hundred="{{'%.3f'|format(seconds)}}">
+      <div class="hundred-stage" aria-hidden="true">
+        <canvas data-hundred-road></canvas>
+        <div class="hundred-you" data-hundred-you>
+          <div class="hundred-plain">{{potato('', 'you')}}</div>
+          <div class="hundred-wreath">{{potato('marathon', 'won')}}</div>
+        </div>
+        <div class="hundred-top">
+          <div class="hundred-clock" data-hundred-clock></div>
+          <div class="hundred-track"><i class="hundred-his" data-hundred-his></i><i class="hundred-yours" data-hundred-yours></i></div>
+        </div>
+        <div class="hundred-gap" data-hundred-gap hidden><b>Eliud</b> <span></span> {{_('μ.')}} <i class="bi bi-chevron-double-right"></i></div>
+      </div>
+      <div class="hundred-pads">
+        <button type="button" class="hundred-foot" data-hundred-foot="left" aria-label="{{_('Αριστερό πόδι')}}">{{sole()}}<kbd>←</kbd></button>
+        <div class="hundred-said" aria-live="polite">
+          <p data-hundred-when="ready">{{_('Αριστερό, δεξί, αριστερό, δεξί. Με το πρώτο ξεκινάτε και οι δύο.')}}</p>
+          # for when, text in (('with', 'Μαζί του ως το τέλος!'), ('fast', 'Πιο γρήγορα κι από εκείνον. Για πόσο ακόμα;'), ('close', 'Δεν τον έχασες από τα μάτια σου.'), ('behind', 'Τον είδες από πίσω, όπως όλοι.'))
+            <p data-hundred-when="{{when}}" hidden>
+              <strong><b data-hundred-time></b>″ {{_(text)}}</strong>
+              {{_('Άλλες 421 φορές έτσι, και βγαίνει μαραθώνιος σε {time}.', time=marathon)|safe}}
+            </p>
+          # endfor
+          <p data-hundred-when="stopped" hidden>
+            <strong>{{_('Έφτασες στα {metres} μέτρα.', metres=metres)|safe}}</strong>
+            {{_('Η δεύτερη καλύτερη στιγμή είναι τώρα.')}}
+          </p>
+        </div>
+        <button type="button" class="hundred-foot is-right" data-hundred-foot="right" aria-label="{{_('Δεξί πόδι')}}">{{sole()}}<kbd>→</kbd></button>
+      </div>
+    </div>
+  </section>
+# endmacro
