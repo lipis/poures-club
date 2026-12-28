@@ -135,6 +135,9 @@ anything that needs a manual step in the Google Cloud console.
   in `card_shapes.py`; one with a page also needs its icon in `club_home.py`, a stop in
   `tour.py`, a world in `worlds.py` and a scene in `og_scenes.py`. The tests tell you
   what is missing.
+- **A form that adds somebody new takes them from Google Contacts too**: a `Picker` next
+  to its page says what goes in which field (`control/contact_pick.py`), and `pick()` of
+  `macro/google_contacts.html` is the button next to the name.
 - **Private pages**: read the comment on top of the file before you touch one. Never
   write in the repository whose it is or where it is.
 - **What's new** is for things members will enjoy, not for admin work.

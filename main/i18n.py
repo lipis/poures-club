@@ -4282,6 +4282,9 @@ EN = {
   'Αποθηκεύτηκε: {name}.': 'Saved: {name}.',
   # Out of the contacts of the keeper (family_contacts.py)
   'Από τις επαφές σου στο Google': 'From your Google Contacts',
+  'Οι επαφές δεν ανοίγουν ακόμα. Πες το σε έναν admin.': 'The contacts don’t open yet. Tell an admin.',
+  'Μάλλον ψάχνεις': 'Probably who you want',
+  'Επαφές': 'Contacts',
   'Διάλεξε όσους θέλεις μαζί. Μετά λες τι σου είναι ο καθένας.': 'Pick as many as you like at once. Then you say what each one is to you.',
   'Στην πόρτα: {names}': 'At the door: {names}',
   'Πες τι σου είναι ο καθένας, για να μπουν.': 'Say what each one is to you, to let them in.',

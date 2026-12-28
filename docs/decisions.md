@@ -63,8 +63,11 @@ The short list. If you want to change something here, talk about it first.
 - The name, photo and flag of whoever is in a team are public. They hear so before they
   sign. Until then their name is for the members, and what was typed about them goes
   once they answer.
-- An admin's Google Contacts are only read, while they pick. What a member has
-  already is never written over.
+- Somebody who isn't on the site yet is typed in or picked from the Google Contacts of
+  whoever adds them. Members come from the site's own list.
+- Google Contacts are only read, while their owner picks. What a member has already is
+  never written over. An admin sees which of them are members by email and phone too,
+  everybody else only by the name.
 - Phone numbers show only to the people who need them: tennis players, founders
   and admins, and a captain for their own club.
 - Members see the day and month of a birthday, and new users don't. The year, and the
