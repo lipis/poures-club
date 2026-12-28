@@ -1012,6 +1012,8 @@ ROUND_OF = {8: 'Round of 16', 16: 'Round of 32', 32: 'Round of 64', 64: 'Round o
 GROUP_GREATS = ['Sampras', 'Agassi']
 GROUP_NAMES = ['Sampras Group', 'Agassi Group']
 FORMAT_NAMES = {KNOCKOUT: 'Knockout', DOUBLE: 'Double elimination', GROUPS: 'Groups then knockout'}
+# Whoever wins one of these plays the final.
+SEMI_FINALS = ('Semi-final', 'Main bracket final', 'Second chance final')
 
 
 def round_matches(round_index, rounds_count):

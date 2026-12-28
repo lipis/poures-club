@@ -64,11 +64,11 @@ def _background():
 
 
 @functools.cache
-def _trophy(size):
+def _trophy(size, colour=SEED):
   """The trophy of the Slam page (Bootstrap Icons), in the colour of the seeds."""
   shape = Image.open(os.path.join(og_image.ASSETS, 'trophy.png')).convert('RGBA')
   shape = shape.resize((size, size), Image.LANCZOS)
-  tile = Image.new('RGBA', (size, size), SEED + (0,))
+  tile = Image.new('RGBA', (size, size), colour + (0,))
   tile.putalpha(shape.getchannel('A'))
   return tile
 
