@@ -126,8 +126,10 @@ def _home(night_db):
   name = poker_store.place_name(night_db)
   if not name:
     return None
-  user_dbs = [_host(night_db), *poker_store.members()]
-  return next((db for db in user_dbs if db and poker_store.own_place(db.key) == name), None)
+  host_db = _host(night_db)
+  if host_db and poker_store.own_place(host_db.key) == name:
+    return host_db
+  return next((db for db in poker_store.members() if poker_store.own_place(db.key) == name), None)
 
 
 def at(night_db):
