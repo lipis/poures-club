@@ -500,7 +500,8 @@ def outsider_sign_in(auth_id, email, verified, name, picture=''):
   # The contract they came from, or one that waits for them.
   to = path if path.startswith(teams.CONTRACTS) else ''
   if not to:
-    to = next((teams.address(job.ref) for job in teams.waiting_for(signer['email'])), '')
+    waiting = teams.waiting_for(signer['email'], user_db.key if user_db else None)
+    to = next((teams.address(job.ref) for job in waiting), '')
   if user_db and user_db.outsider:
     keep(user_db, signer)
     user_db.put()

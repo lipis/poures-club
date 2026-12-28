@@ -1,83 +1,132 @@
 # extends 'base.html'
 # import 'macro/team.html' as box
 
+## One of the numbers under the name.
+# macro number(value, label, look='')
+  <li><b class="{{look}}">{{value}}</b> <span>{{label}}</span></li>
+# endmacro
+
+## Somebody they work for: the days, how it goes, and what the board says about it.
+# macro athlete(job)
+  # set url = url_for('player_profile', username=job.user.username)
+  # set last = last_results(job)
+  <article class="story-card athlete">
+    <a class="athlete-face" href="{{url}}" tabindex="-1" aria-hidden="true"><img src="{{job.user.avatar_url_size(256)}}" alt="" loading="lazy"></a>
+    <div class="athlete-text">
+      <a class="athlete-name" href="{{url}}">{{job.user.nickname}}</a>
+      {{box.work(job)}}
+      {{box.days(job.periods)}}
+      {{box.results(job)}}
+      # if last
+        <span class="athlete-last" title="{{_('Τελευταίοι {n} αγώνες', n=last|length)}}">
+          # for one in last
+            <span class="is-{{one}}">{{_('Ν') if one == 'win' else _('Η') if one == 'loss' else '='}}</span>
+          # endfor
+        </span>
+      # endif
+    </div>
+    {{box.edit(job)}}
+    # if job in supported
+      {{box.statement(job, alone=True)}}
+    # elif job in farewells
+      {{box.statement(job, is_farewell=True, alone=True)}}
+    # endif
+  </article>
+# endmacro
+
 # block content
+  # set players = person.players|length
+  # set over = person.over|reject('in', farewells)|list
+  # set moments = (career.moments or '').splitlines()
   <div class="row history-page teams-home">
     <div class="col-xs-12">
-      <header class="history-hero outsider-hero">
+      <header class="history-hero staff-hero">
         # if user_db.country
-          <span class="outsider-hero-flag fi fi-{{user_db.country}}" aria-hidden="true"></span>
+          <span class="staff-hero-flag fi fi-{{user_db.country}}" aria-hidden="true"></span>
         # endif
-        <img class="outsider-hero-photo" src="{{user_db.avatar_url_size(256)}}" alt="">
-        <div>
-          <div class="outsider-hero-roles">
-            # for role in roles or [_('Ομάδες')]
-              <span class="history-kicker">{{role}}</span>
-            # endfor
-          </div>
-          <h1>{{title}}</h1>
-          # if user_db.nickname != user_db.name
-            <p>{{_('Γνωστός ως')}} <b>{{user_db.nickname}}</b></p>
-          # endif
-          # if not jobs
-            <p>{{_('Χωρίς ομάδα αυτή τη στιγμή. Ακούει προτάσεις.')}}</p>
-          # endif
+        <img class="staff-hero-photo" src="{{user_db.avatar_url_size(512)}}" alt="">
+        <div class="staff-hero-text">
+          <span class="history-kicker">{{_(person.role.name)}}&nbsp;· {{_(person.sport_name)}}</span>
+          <h1 class="staff-name">{{box.full_name(title)}}</h1>
+          <p>
+            {{box.flag(user_db)}}
+            # if nation
+              <span data-nation="{{user_db.country}}">{{nation}}</span>
+            # endif
+            # if user_db.nickname not in title
+              <span>{{_('Γνωστός ως')}} <b>{{user_db.nickname}}</b></span>
+            # endif
+          </p>
           # if is_me or current_user.admin
-            <nav class="history-toc">
-              <a href="{{url_for('outsider_details', user_id=none if is_me else user_db.key.id())}}"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Τα στοιχεία σου') if is_me else 'Edit'}}</a>
-            </nav>
+            <a class="btn staff-hero-edit" href="{{url_for('outsider_details', user_id=none if is_me else user_db.key.id())}}"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Φτιάξε το προφίλ σου') if is_me else 'Edit'}}</a>
           # endif
+          {{box.hire(person, stand, tap)}}
         </div>
+        <ul class="staff-numbers">
+          # if place
+            {{number('#%d'|format(place), _('Κατάταξη προπονητών'))}}
+          # endif
+          # if record
+            {{number(('+' if record.elo > 0.5 else '') ~ record.elo|num, 'Elo', 'is-win' if record.elo > 0.5 else 'is-loss' if record.elo < -0.5)}}
+            {{number('%d·%d·%d'|format(record.won, record.drawn, record.lost), _('Ν·Ι·Η'))}}
+          # endif
+          {{number(players or '–', _('Αθλητές') if players != 1 else _('Αθλητής'))}}
+          # if career.since or since
+            {{number(career.since or since.year, _('Στη δουλειά από'))}}
+          # endif
+        </ul>
       </header>
 
       ## Another member wants them too: only they see it.
       # for job in offers
-        <a class="team-start is-offer" href="{{url_for('contract', ref=job.ref)}}"><span class="bi bi-pen" aria-hidden="true"></span> <span><b>{{_('{name} σε θέλει στην ομάδα', name=job.user.nickname)}}</b> {{box.work(job)}}</span> <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+        <a class="team-start is-offer" href="{{url_for('contract', ref=job.ref)}}"><span class="bi bi-pen" aria-hidden="true"></span> <span><b>{{wants_you(job)}}</b> {{box.work(job)}}</span> <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
       # endfor
 
-      # if jobs or farewells
-        <div class="team-cards">
-          # for job in jobs
-            <article class="story-card team-card">
-              {{box.person(job, of_member=True)}}
-              # if job in supported
-                {{box.statement(job, alone=True)}}
-              # endif
-            </article>
+      <div class="staff-columns">
+        <section class="athletes">
+          <h2>{{_('Αθλητές')}}</h2>
+          # for job in person.on + farewells
+            {{athlete(job)}}
+          # else
+            <p class="athletes-none">{{_('Χωρίς ομάδα αυτή τη στιγμή. Ακούει προτάσεις.')}}</p>
           # endfor
-          # for job in farewells
-            <article class="story-card team-card">
-              {{box.person(job, of_member=True)}}
-              {{box.statement(job, is_farewell=True, alone=True)}}
-            </article>
-          # endfor
-        </div>
-      # endif
-
-      # set over = past|reject('in', farewells)|list
-      # if over
-        <section class="teams-past">
-          <h2>{{_('Από πού πέρασε')}}</h2>
-          <ul>
-            # for job in over
-              <li>
-                <a href="{{url_for('player_profile', username=job.user.username)}}"><b>{{job.user.nickname}}</b></a>
-                <span>{{_(job.role.name)}} · {{_(job.sport_name)}}</span>
-                {{box.days(job.periods)}}
-                {{box.results(job)}}
-                {{box.edit(job)}}
-              </li>
-            # endfor
-          </ul>
         </section>
-      # endif
+        # if moments or over
+          <aside>
+            # if moments
+              <h2>{{_('Μεγάλες στιγμές')}}</h2>
+              <ul class="story-card staff-moments">
+                # for line in moments
+                  <li><span class="bi bi-trophy" aria-hidden="true"></span> <span>{{line}}</span></li>
+                # endfor
+              </ul>
+            # endif
+            # if over
+              <section class="teams-past">
+                <h2>{{_('Από πού πέρασε')}}</h2>
+                <ul>
+                  # for job in over
+                    <li>
+                      <a href="{{url_for('player_profile', username=job.user.username)}}"><b>{{job.user.nickname}}</b></a>
+                      <span>{{_(job.role.name)}} · {{_(job.sport_name)}}</span>
+                      {{box.days(job.periods)}}
+                      {{box.results(job)}}
+                      {{box.edit(job)}}
+                    </li>
+                  # endfor
+                </ul>
+              </section>
+            # endif
+          </aside>
+        # endif
+      </div>
 
       <nav class="clubs-next">
-        <a href="{{url_for('team_list')}}">
+        <a href="{{url_for('team_list')}}#staff">
           <span class="bi bi-people"></span>
           <span class="clubs-next-text">
-            <b>{{_('Οι ομάδες')}}</b>
-            <small>{{_('Όλες, με τις σημαίες τους')}}</small>
+            <b>{{_('Το επιτελείο')}}</b>
+            <small>{{_('Όλοι, με τις σημαίες τους')}}</small>
           </span>
           <span class="bi bi-chevron-right"></span>
         </a>

@@ -128,6 +128,9 @@ anything that needs a manual step in the Google Cloud console.
 - **Whoever is in a team has an account too**, but is no member. Whatever goes through
   everybody asks `User.members()`, never all the users, and `auth.login_required`
   doesn't let them in. What is theirs as well asks for `auth.account_required`.
+- **A contract may have no member on it**, when it is only for the list that everybody
+  hires from. Whatever is about somebody's team asks `teams.everyone()`, never all the
+  contracts.
 - **Nobody gets into a club by themselves**, only through `invites.py`, and not even
   there while the club is in `clubs.LOCKED`. Where somebody who runs a club puts a
   member in directly, `invites.forget()` goes with it.

@@ -45,7 +45,7 @@ def job(*pairs, sport='tennis', role='main'):
     role=role,
     periods=days(*pairs),
   )
-  return teams.Job(contract_db, None, model.User(id=2))
+  return teams.Job(contract_db, outsider_db=model.User(id=2))
 
 
 def played(*matches):
@@ -105,6 +105,35 @@ class RecordTest(unittest.TestCase):
     self.assertEqual(teams.record(matches, periods), teams.Record(1, 1, 1, 9.5))
     self.assertIsNone(teams.record(matches, days(('12-20', ''))))
 
+  def test_the_coaches_have_a_ranking(self):
+    def coach(number, **more):
+      one = job(('01-01', ''), **more)
+      one.user, one.outsider = model.User(id=100), model.User(id=number)
+      return one
+
+    first, second, twice, too = coach(1), coach(2), coach(3, role='second'), coach(3)
+    agent, runner = coach(4, role='agent'), coach(5, sport='marathon')
+    nobody_yet, asked = coach(6), coach(7)
+    asked.is_open = True
+    records = {
+      first: teams.Record(1, 3, 0, -20.5),
+      second: teams.Record(5, 1, 2, 30.0),
+      twice: teams.Record(4, 0, 0, 25.0),
+      too: teams.Record(1, 1, 1, 6.0),
+    }
+    jobs = [first, second, twice, too, agent, runner, nobody_yet, asked]
+    # Whoever has no match in their days has no place, and neither has anybody but a coach.
+    places = teams.ranking(jobs, lambda one: records.get(one))
+    self.assertEqual(
+      {key.id(): place for key, place in places.items()},
+      {
+        3: (1, teams.Record(5, 1, 1, 31.0)),
+        2: (2, teams.Record(5, 1, 2, 30.0)),
+        1: (3, teams.Record(1, 3, 0, -20.5)),
+      },
+    )
+    self.assertEqual(teams.ranking(jobs, lambda one: None), {})
+
   def test_the_board_speaks_after_three_losses(self):
     main = job(('11-01', ''))
     losses = [('12-20', 'loss', -9.0), ('12-12', 'loss', -8.0), ('12-05', 'loss', -7.0)]
@@ -146,16 +175,28 @@ class FlagsTest(unittest.TestCase):
 
 
 class RolesTest(unittest.TestCase):
-  def test_every_sport_has_its_roles(self):
-    offered = {}
-    for sport in teams.SPORTS:
-      offered[sport] = keys = teams.OFFERED[sport].split()
+  def test_every_box_has_six_seats(self):
+    self.assertEqual(set(teams.SEATS), set(teams.SPORTS))
+    for sport, keys in teams.SEATS.items():
+      self.assertEqual((len(keys), len(set(keys))), (6, 6), sport)
       self.assertEqual(keys[0], 'main')  # the one that is picked before they pick
-      self.assertEqual(len(keys), len(set(keys)))
-    # Each role is somewhere, and nothing else is.
-    self.assertEqual({key for keys in offered.values() for key in keys}, set(teams.ROLE))
-    self.assertEqual(len(teams.ROLE), len(teams.ROLES))
-    self.assertEqual(set(teams.COACHES) - set(teams.ROLE), set())
+      self.assertIn(keys[1], teams.COACHES)  # and the one next to them
+    # Each role has a seat somewhere and a place in the list, and nothing else has.
+    self.assertEqual({key for keys in teams.SEATS.values() for key in keys}, set(teams.ROLE))
+    listed = [key for _, keys in teams.GROUPS for key in keys]
+    self.assertEqual(sorted(listed), sorted(role.key for role in teams.ROLES))
+    self.assertEqual(teams.GROUPS[0][1], teams.COACHES)
+
+  def test_the_second_coach_sits_next_to_the_first(self):
+    first = job(('01-10', ''))
+    self.assertEqual(teams.seat_for([], 'tennis', 'main'), 'main')
+    self.assertEqual(teams.seat_for([first], 'tennis', 'main'), 'second')
+    self.assertEqual(teams.seat_for([first], 'tennis', 'agent'), 'agent')
+    # Not when the first has left, or coaches them in something else.
+    self.assertEqual(teams.seat_for([job(('01-10', '06-30'))], 'tennis', 'main'), 'main')
+    self.assertEqual(teams.seat_for([first], 'cycling', 'main'), 'main')
+    first = job(('01-10', ''), sport='cycling')
+    self.assertEqual(teams.seat_for([first], 'cycling', 'main'), 'director')
 
   def test_every_role_has_its_icon(self):
     icons = os.path.join(MAIN, '..', 'node_modules', 'bootstrap-icons', 'icons')
@@ -164,27 +205,22 @@ class RolesTest(unittest.TestCase):
     for role in [*teams.ROLES, teams.role_of('ball kid')]:
       self.assertTrue(os.path.isfile(os.path.join(icons, role.icon + '.svg')), role.icon)
 
-  def test_whatever_they_type(self):
+  def test_a_role_that_is_not_offered_any_more(self):
     self.assertEqual(teams.role_of('Ball kid').name, 'Ball kid')
-    self.assertEqual(teams.role_key('Ball kid'), 'Ball kid')
-    self.assertEqual(teams.role_key('ΜΗΧΑΝΙΚΌΣ'), 'mechanic')
+    self.assertFalse(job(('01-10', ''), role='Ball kid').is_coach)
 
   def test_every_word_has_its_translation(self):
     said = [*teams.SPORTS.values(), *teams.TALKS, *teams.WANTED, teams.role_of('Ball kid').duty]
+    said += [title for title, _ in teams.GROUPS]
     for role in teams.ROLES:
       said += [role.name, role.duty]
     for text in said:
       self.assertIn(text, i18n.EN)
 
   def test_another_line_every_day(self):
-    asked, wanted = (
-      teams.Job(model.Contract(id=ref, sport='tennis', role='main', name=name), None)
-      for ref, name in (('abc', 'Luigi'), ('abd', ''))
-    )
+    asked = teams.Job(model.Contract(id='abc', sport='tennis', role='main'))
     self.assertIn(asked.talks, teams.TALKS)
-    self.assertIn(wanted.talks, teams.WANTED)
-    self.assertFalse(asked.is_wanted)
-    self.assertTrue(wanted.is_wanted)
+    self.assertIn(teams.of_today(teams.WANTED, 'main'), teams.WANTED)
 
   def test_addresses_as_google_sees_them(self):
     for one, other in (

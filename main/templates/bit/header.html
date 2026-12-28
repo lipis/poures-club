@@ -231,7 +231,7 @@
               </span>
             </a>
             <a class="account-item" href="{{outsider_url}}"><span class="bi bi-fw bi-person"></span> {{_('Η σελίδα μου')}}</a>
-            <a class="account-item {{'active' if page == 'outsider-details'}}" href="{{url_for('outsider_details')}}"><span class="bi bi-fw bi-sliders"></span> {{_('Τα στοιχεία σου')}}</a>
+            <a class="account-item {{'active' if page == 'outsider-details'}}" href="{{url_for('outsider_details')}}"><span class="bi bi-fw bi-pencil"></span> {{_('Φτιάξε το προφίλ σου')}}</a>
             <a class="account-item {{'active' if page == 'teams-page'}}" href="{{url_for('team_list')}}"><span class="bi bi-fw bi-people"></span> {{_('Οι ομάδες')}}</a>
             # if family_person()
               <a class="account-item {{'active' if page == 'family-page'}}" href="{{url_for('family')}}"><span class="bi bi-fw bi-house-heart"></span> {{_('Η οικογένεια')}}</a>

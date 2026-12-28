@@ -49,15 +49,16 @@ The short list. If you want to change something here, talk about it first.
 - **Whoever runs a club puts people in it.** Anybody can sign up and look around, and
   nobody gets into a club alone. For now they can't even ask: every club is locked.
 - **Teams only watch.** Whoever is in one comes from outside and touches nothing but
-  their own name, photo and flag. Each member decides about their own team, and nobody
-  else's.
+  their own profile. Each member decides about their own team, and nobody else's.
+- **A team is professional, and its jokes are dry.** Six seats, always the same roles,
+  and nobody types one: that is also fewer taps.
 
 ## Privacy
 
 - Emails are for sign-in and the profile picture. Only the admins see them.
 - The name, photo and flag of whoever is in a team are public. They hear so before they
-  sign. Until then their name is for the members, and what was typed about them goes
-  once they answer.
+  sign, and what they write in their profile is up to them. Until then their name is for
+  the members and their email for whoever typed it, and both go once they answer.
 - An admin's Google Contacts are only read, while they pick. What a member has
   already is never written over.
 - Phone numbers show only to the people who need them: tennis players, founders

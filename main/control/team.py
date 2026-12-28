@@ -1,14 +1,16 @@
 """The pages of the teams (teams.py).
 
-1. /teams/ has everybody's, for everybody. Whoever can hire finds their own on top: a new
-   contract, the days of each one, parting and coming back. An admin opens somebody
-   else's with ?of=<username>.
+1. /teams/ has all of them, for everybody: the staff, with the coaches first, and who sits
+   in the box of each member. Whoever can hire finds their own box on top, and under it
+   what there is to do about the seat they tap: somebody to hire for an empty one
+   (?seat=<sport>-<role>), or the days, parting and coming back (?job=<ref>). An admin
+   opens somebody else's with ?of=<username>.
 2. A contract has an address of its own. The member who sends it sees what the other one
    will, with the button that sends it. The other one reads the terms and signs with
    Google (auth.outsider_sign_in), and then hears what the notifications are for.
 3. The page of somebody in a team has the same kind of address as a member's
-   (control/player.py). What is theirs to change is on /teams/details/, where an admin
-   can do it for them."""
+   (control/player.py). They build it on /teams/details/, where an admin can do it for
+   them."""
 
 from datetime import date
 from datetime import datetime
@@ -45,6 +47,8 @@ TYPED = 'team-typed'  # what they typed that can't be, and what is wrong with it
 SAID_NO = 'contract-no'  # the contract this browser said no to
 
 MOST_PERIODS = 12
+MOST_WORDS = 500  # in their best moments, in letters
+LAST = 5  # results of a player, next to whoever is there
 HOME = 'gr'  # the flag for whoever comes from nowhere we know
 
 
@@ -60,9 +64,12 @@ def tapped_or_400():
 
 
 class WhoForm(TeamTapForm):
-  """Whoever a member wants in their team, for as much as they know."""
+  """Somebody new, for as much as the member knows."""
 
-  name = wtforms.StringField(filters=[util.strip_filter])
+  name = wtforms.StringField(
+    validators=[wtforms.validators.DataRequired(message='Πώς λέγεται;')],
+    filters=[util.strip_filter],
+  )
   country = wtforms.SelectField(choices=flags.choices(), default=HOME)
   email = wtforms.StringField(
     validators=[
@@ -71,10 +78,6 @@ class WhoForm(TeamTapForm):
     ],
     filters=[util.email_filter],
   )
-
-  def validate_name(self, field):
-    if self.email.data and not field.data:
-      raise wtforms.ValidationError('Πώς λέγεται;')
 
   def validate_email(self, field):
     for user_db in model.User.with_email(field.data):
@@ -115,10 +118,14 @@ def in_sport(sport):
   return [job for job in teams.everyone() if job.is_on and job.sport == sport]
 
 
-def own_url(user_db):
-  """Where the team of this member is put together."""
+def own_url(user_db, **more):
+  """Where the box of this member is put together, or the list, for nobody's. What a seat
+  opens (seat, job) is under the box."""
+  if not user_db:
+    return flask.url_for('team_list', _anchor='staff')
   of = None if user_db.key == auth.current_user_key() else user_db.username
-  return flask.url_for('team_list', of=of, _anchor='team')
+  anchor = 'seat' if more.keys() & {'seat', 'job'} else 'box'
+  return flask.url_for('team_list', of=of, _anchor=anchor, **more)
 
 
 @app.template_global('job_edit_url')
@@ -126,18 +133,27 @@ def edit_url(job):
   """Where whoever is looking decides about this one, None for who doesn't."""
   if not teams.decides(auth.current_user_db(), job.db):
     return None
-  return teams.address(job.ref) if job.is_open else own_url(job.user)
+  return teams.address(job.ref) if job.is_open else own_url(job.user, job=job.ref)
+
+
+def sees_names():
+  """Who may read what somebody typed about people who haven't signed yet: the members."""
+  me = auth.current_user_db()
+  return bool(me) and not me.in_lobby
 
 
 @app.template_global('name_on')
-def name_on(job):
-  """What the pages call whoever hasn't signed yet: their name is for the members only."""
-  me = auth.current_user_db()
-  return job.db.name if me and not me.in_lobby else _('Μυστικές διαπραγματεύσεις')
+def name_on(job, short=False):
+  """What the pages call whoever hasn't signed yet. short: where there is no room."""
+  if job.outsider:
+    return job.outsider.nickname
+  if sees_names():
+    return job.db.name or _('Ζητείται')  # once they could hire without one
+  return _('Μυστικό') if short else _('Μυστικές διαπραγματεύσεις')
 
 
 ###############################################################################
-# Everybody's teams, and one's own
+# The staff and the boxes
 ###############################################################################
 def whose_team():
   """The member whose team the page is about: for an admin it can be somebody else's."""
@@ -151,23 +167,101 @@ def whose_team():
   return me if teams.can_hire(me) else None
 
 
-def by_member(jobs):
-  """The jobs of each team in a list of their own, the biggest teams first."""
+def seats_of(jobs, sport):
+  """The box of a member in a sport, with these jobs: [(role, whoever has it)]. Whoever has
+  one that isn't offered any more gets a seat of their own."""
+  here = [job for job in jobs if job.sport == sport and not job.is_over]
+  roles = [teams.ROLE[key] for key in teams.SEATS[sport]] + [job.role for job in here]
+  return [(role, [job for job in here if job.role == role]) for role in dict.fromkeys(roles)]
+
+
+def boxes(jobs):
+  """[(member, sport, their seats)] of everybody with somebody in their box, the fullest
+  first."""
   found = {}
   for job in jobs:
     if not job.is_over:
-      found.setdefault(job.user.key, []).append(job)
-  return sorted(found.values(), key=lambda team: (-sum(job.is_on for job in team), -len(team)))
+      found.setdefault((job.user.key, job.sport), []).append(job)
+  fullest = sorted(found.values(), key=lambda box: (-sum(job.is_on for job in box), -len(box)))
+  return [(box[0].user, box[0].sport_name, seats_of(box, box[0].sport)) for box in fullest]
+
+
+def stand_of(person, owner_db, mine):
+  """What there is between somebody of the staff and a member who can hire: 'in', 'asked',
+  'busy' for whoever is in talks with somebody else before they have signed anything, or
+  'free'. mine: the jobs of that member."""
+  if person.offer:
+    if not person.offer.user:
+      return 'free'
+    return 'asked' if person.offer.user.key == owner_db.key else 'busy'
+  theirs = [job for job in mine if job.outsider and job.outsider.key == person.outsider.key]
+  if any(job.is_on for job in theirs):
+    return 'in'
+  return 'asked' if any(job.is_open for job in theirs) else 'free'
+
+
+def fit_for(people, sport, role, mine):
+  """Whoever of the staff can take a seat: any coach that of a coach, and for the rest
+  whoever does the same, in any sport. Those of this one come first."""
+  roles = teams.COACHES if role in teams.COACHES else (role,)
+  here = {
+    job.outsider.key for job in mine if job.outsider and job.sport == sport and not job.is_over
+  }
+  found = [
+    person
+    for person in people
+    if person.role.key in roles
+    and not (person.outsider and person.outsider.key in here)
+    and not (person.offer and person.offer.user)
+  ]
+  return sorted(found, key=lambda person: (person.sport != sport, person.role.key != role))
+
+
+def record_of(job):
+  return results(job).get('record')
+
+
+def staff(jobs):
+  """The list as the pages have it: [(title, people)]. The coaches go by their ranking, and
+  whoever hasn't signed is there for the members alone."""
+  places = teams.ranking(jobs, record_of)
+  people = [person for person in teams.staff(jobs) if person.outsider or sees_names()]
+  for person in people:
+    key = person.outsider.key if person.outsider else None
+    person.place, person.record = places.get(key, (None, None))
+
+  def order(person):
+    return bool(person.offer), person.place or len(people) + 1, -len(person.players), person.name
+
+  return [
+    (title, sorted((one for one in people if one.role.key in roles), key=order))
+    for title, roles in teams.GROUPS
+  ]
 
 
 @app.route('/teams/')
 def team_list():
-  now = datetime.utcnow()
-  jobs = teams.everyone()
+  now, args = datetime.utcnow(), flask.request.args
+  everything = teams.everything()
+  jobs = [job for job in everything if job.user]
   outsider_dbs = {job.outsider.key: job.outsider for job in jobs if job.is_on}
+  groups = staff(everything)
+  people = [person for _title, some in groups for person in some]
   owner_db = whose_team()
+  can_hire = teams.can_hire(owner_db)
   mine = [job for job in jobs if owner_db and job.user.key == owner_db.key]
-  picked = [key for key in teams.SPORTS if owner_db and key in owner_db.club_tags_keys()]
+
+  # The seat they tapped: an empty one, or that of somebody who has signed.
+  sport, _dash, role = args.get('seat', '').partition('-')
+  is_empty = can_hire and role in teams.SEATS.get(sport, ())
+  picked = next((job for job in mine if job.ref == args.get('job') and not job.is_open), None)
+  refusals = teams.refusals(owner_db, now) if owner_db else []
+  theirs = {*owner_db.club_tags_keys(), *(job.sport for job in mine + refusals)} if owner_db else ()
+  if not is_empty:
+    sport, role = picked.sport if picked else args.get('sport'), ''
+  sports = [key for key in teams.SPORTS if key in theirs or key == sport] or list(teams.SPORTS)
+  if sport not in teams.SPORTS:
+    sport = sports[0]
   return flask.render_template(
     'teams/teams.html',
     html_class='teams-page',
@@ -175,73 +269,167 @@ def team_list():
     description=_('Όλοι όσοι είναι πίσω από τους παίχτες μας, από όλο τον κόσμο.'),
     og_image=flask.url_for('og_teams', v=len(outsider_dbs)),
     outsider_dbs=list(outsider_dbs.values()),
-    everybody=by_member(job for job in jobs if job not in mine),  # theirs is on the side
-    past=[job for job in jobs if job.is_over],
+    groups=groups,
+    boxes=boxes(job for job in jobs if job not in mine),  # theirs is on top
+    past=[job for job in jobs if job.is_over and job not in mine],
     owner_db=owner_db,
     is_mine=bool(owner_db) and owner_db.key == auth.current_user_key(),
-    can_hire=teams.can_hire(owner_db),
-    mine=mine,
-    refusals=teams.refusals(owner_db, now) if owner_db else [],
+    own_url=lambda **more: own_url(owner_db, **more),
+    can_hire=can_hire,
+    stand_of=(lambda person: stand_of(person, owner_db, mine)) if can_hire else None,
+    sports=sports,
+    sport=sport,
+    seats=seats_of(mine, sport),
+    role=teams.ROLE.get(role),
+    fits=fit_for(people, sport, role, mine) if role else [],
+    picked=picked,
+    former=[job for job in mine if job.is_over and job.sport == sport],
+    refusals=[job for job in refusals if job.sport == sport],
     typed=flask.session.pop(TYPED, None) or {},
-    sports=teams.SPORTS,
-    sport=(picked or [clubs.TENNIS])[0],
-    roles={
-      sport: [teams.ROLE[key] for key in keys.split()] for sport, keys in teams.OFFERED.items()
-    },
-    longest=teams.LONGEST,
-    flags=flags.choices(),
-    home=HOME,
     today=local_date(now),
-    tap=TeamTapForm(),
+    **choices(),
   )
 
 
+def choices():
+  """What the forms about somebody new have to choose from."""
+  return {
+    'all_sports': teams.SPORTS,
+    'roles': {sport: [teams.ROLE[key] for key in keys] for sport, keys in teams.SEATS.items()},
+    'longest': teams.LONGEST,
+    'flags': flags.choices(),
+    'home': HOME,
+    'tap': TeamTapForm(),
+  }
+
+
+@app.template_global('wanted_line')
+def wanted_line(role):
+  """What the ad for an empty seat says today."""
+  return teams.of_today(teams.WANTED, role.key)
+
+
+###############################################################################
+# Into the list, and from there into a box
+###############################################################################
 def typed_who(back_as, **more):
-  """The name, the country and the email of whoever the member wants. None when they
-  can't be: the page comes back with what they typed and what is wrong with it."""
+  """The name, the country and the email of somebody new. None when they can't be: the
+  page comes back with what they typed and what is wrong with it."""
   tapped_or_400()
   form = WhoForm()
   if form.validate():
-    name = form.name.data or ''
-    country = form.country.data if name else ''
-    return {'name': name[: teams.LONGEST], 'country': country, 'email': form.email.data or ''}
+    name, country = form.name.data[: teams.LONGEST], form.country.data
+    return {'name': name, 'country': country, 'email': form.email.data or ''}
   typed = {'name': form.name.data, 'country': form.country.data, 'email': form.email.data}
   error = str(next(iter(form.errors.values()))[0])
   flask.session[TYPED] = {'ref': back_as, 'error': error, **typed, **more}
   return None
 
 
+def typed_work():
+  """(the sport, the role) they tapped."""
+  form = flask.request.form
+  sport = form.get('sport')
+  role = form.get('role') or form.get('role-%s' % sport)
+  if role not in teams.SEATS.get(sport, ()):
+    flask.abort(400)
+  return sport, role
+
+
+@app.route('/teams/add/', methods=['POST'])
+@auth.login_required
+def team_add():
+  """Somebody new in the list, for everybody to hire."""
+  tapped_or_400()
+  me = auth.current_user_db()
+  if not teams.can_hire(me):
+    flask.abort(403)
+  sport, role = typed_work()
+  who = typed_who('staff', sport=sport, role=role)
+  if not who:
+    return flask.redirect(own_url(None))
+  there_db = teams.with_email(who['email'])
+  offer = next((job for job in teams.waiting_for(who['email']) if job.db.by_key), None)
+  if there_db or offer:
+    flask.flash(_('Είναι ήδη στη λίστα.'), category='info')
+    if there_db:
+      return flask.redirect(flask.url_for('player_profile', username=there_db.username))
+    return flask.redirect(edit_url(offer) or own_url(None))
+  contract_db = teams.add(me, sport, role, who, datetime.utcnow())
+  return flask.redirect(teams.address(contract_db.key.id()))
+
+
+def seat_in(mine, sport, role):
+  """(the sport, the role) of the seat they had tapped, or else of the one that is there
+  for somebody who does this."""
+  if flask.request.form.get('sport'):
+    return typed_work()
+  return sport, teams.seat_for(mine, sport, role)
+
+
 @app.route('/teams/hire/', methods=['POST'])
 @auth.login_required
 def team_hire():
-  """The contract is ready: its page has the button that sends it."""
+  """Whoever they tapped in the list, or somebody new, into a seat of the box. With no
+  seat, as on somebody's own page, it is the one for what they do."""
   tapped_or_400()
   owner_db = whose_team()
   if not teams.can_hire(owner_db):
     flask.abort(403)
-  form = flask.request.form
-  sport, other = form.get('sport'), ' '.join(form.get('other', '').split())
-  if sport not in teams.SPORTS:
-    flask.abort(400)
-  role = teams.role_key(other[: teams.LONGEST]) if other else form.get('role-%s' % sport)
-  if not other and role not in teams.ROLE:
-    flask.abort(400)
-  who = typed_who('new', sport=sport, role=role, other=other)
-  if not who:
-    return flask.redirect(own_url(owner_db))
-  contract_db = teams.ask(owner_db, sport, role, who, datetime.utcnow())
-  return flask.redirect(teams.address(contract_db.key.id()))
+  mine, now = teams.of_member(owner_db), datetime.utcnow()
+  tapped = flask.request.form.get('person', '')
+  if not tapped:
+    sport, role = typed_work()
+    who = typed_who('seat', sport=sport, role=role)
+    if not who:
+      return flask.redirect(own_url(owner_db, seat='%s-%s' % (sport, role)))
+    outsider_db = teams.with_email(who['email'])  # not new after all
+    if not outsider_db:
+      contract_db = teams.ask(owner_db, sport, role, who, now)
+      return flask.redirect(teams.address(contract_db.key.id()))
+  elif tapped.startswith(teams.SIGNED):
+    outsider_id = tapped[len(teams.SIGNED) :]
+    outsider_db = model.User.get_by_id(int(outsider_id)) if outsider_id.isdigit() else None
+    if not outsider_db or not outsider_db.active or not outsider_db.outsider:
+      flask.abort(404)
+  else:
+    contract_db = teams.by_ref(tapped)
+    if contract_db and contract_db.by_key:
+      sport, role = seat_in(mine, contract_db.sport, contract_db.role)
+      if teams.claim(tapped, owner_db, sport, role, now):
+        return flask.redirect(teams.address(tapped))
+    flask.flash(_('Πρόλαβε άλλος.'), category='info')
+    return flask.redirect(own_url(None))
+
+  person = teams.person_of(outsider_db, teams.of_outsider(outsider_db))
+  sport, role = seat_in(mine, person.sport, person.role.key)
+  is_there = any(
+    job.outsider and job.outsider.key == outsider_db.key and job.sport == sport and not job.is_over
+    for job in mine
+  )
+  if not is_there:
+    contract_db = teams.ask(owner_db, sport, role, {'outsider_key': outsider_db.key}, now)
+    undo_url = flask.url_for('team_step', ref=contract_db.key.id(), step='remove')
+    text = _('Το συμβόλαιο έφυγε. Τώρα το σκέφτεται: {name}', name=outsider_db.nickname)
+    util.flash_undo(text, _('Αναίρεση'), undo_url)
+  return flask.redirect(own_url(owner_db, sport=sport))
 
 
 ###############################################################################
 # What the member decides about each one
 ###############################################################################
+def member_of(contract_db):
+  return contract_db.user_key.get() if contract_db.user_key else None
+
+
 def decided_or_404(ref):
-  """(the contract, its member), for whoever decides about it. Also of one that was only
-  just taken off, for the undo."""
+  """(the contract, its member or None), for whoever decides about it. Also of one that
+  was only just taken off, for the undo."""
   contract_db = model.Contract.get_by_id(ref)
-  owner_db = contract_db.user_key.get() if contract_db else None
-  if not owner_db or not teams.decides(auth.current_user_db(), contract_db):
+  if not contract_db or not teams.decides(auth.current_user_db(), contract_db):
+    flask.abort(404)
+  owner_db = member_of(contract_db)
+  if contract_db.user_key and not owner_db:
     flask.abort(404)
   return contract_db, owner_db
 
@@ -287,11 +475,13 @@ def team_step(ref, step):
   elif step == 'back':
     if teams.bring_back(ref, now):
       with_undo(_('Πίσω στην ομάδα.'), before_db)
+  elif teams.release(ref, now):
+    flask.flash(_('Πίσω στη λίστα.'), category='success')
   elif not before_db.gone:
     teams.take_off(ref)
-    signed = bool(before_db.outsider_key)
+    signed = bool(before_db.periods)
     with_undo(_('Βγήκε από την ομάδα.') if signed else _('Το συμβόλαιο σκίστηκε.'), before_db)
-  return flask.redirect(own_url(owner_db))
+  return flask.redirect(own_url(owner_db, sport=before_db.sport))
 
 
 @app.route('/teams/<ref>/days/', methods=['POST'])
@@ -309,17 +499,19 @@ def team_days(ref):
   except ValueError as error:
     # The page comes back with what they typed and what is wrong with it.
     flask.session[TYPED] = {'ref': ref, 'rows': rows, 'error': str(error)}
-  else:
-    if periods != before_db.periods and teams.set_days(ref, periods, now):
-      with_undo(_('Οι μέρες άλλαξαν.'), before_db)
-  return flask.redirect(own_url(owner_db))
+    return flask.redirect(own_url(owner_db, job=ref))
+  if periods != before_db.periods and teams.set_days(ref, periods, now):
+    with_undo(_('Οι μέρες άλλαξαν.'), before_db)
+  return flask.redirect(own_url(owner_db, sport=before_db.sport))
 
 
 @app.route('/teams/<ref>/who/', methods=['POST'])
 @auth.login_required
 def team_who(ref):
-  """Somebody was found for the place, or a letter was wrong."""
-  decided_or_404(ref)
+  """A letter was wrong."""
+  contract_db, _owner_db = decided_or_404(ref)
+  if not teams.knows(auth.current_user_db(), contract_db):
+    flask.abort(404)
   who = typed_who(ref)
   if who:
     teams.set_who(ref, who, datetime.utcnow())
@@ -335,8 +527,8 @@ def speak(contract_db):
   if auth.account_db() or i18n.cookie_lang():
     return
   accepted = flask.request.accept_languages
-  owner_db = contract_db.user_key.get()
-  sender = owner_db.lang if owner_db else ''
+  sender_db = (contract_db.user_key or contract_db.by_key).get()
+  sender = sender_db.lang if sender_db else ''
   lang = accepted.best_match(i18n.LANGUAGES, 'en') if accepted else sender
   flask.g.lang = lang if lang in i18n.LANGUAGES else 'en'
 
@@ -359,7 +551,8 @@ def scene_of(contract_db, now):
     return 'mine'
   if me and not teams.can_be(me):
     return 'member'
-  return 'ask'
+  wanted_key = contract_db.outsider_key
+  return 'over' if outsider_db and wanted_key and wanted_key != outsider_db.key else 'ask'
 
 
 @app.route('/teams/contract/<ref>/')
@@ -367,17 +560,19 @@ def contract(ref):
   contract_db = teams.by_ref(ref)
   if contract_db:
     speak(contract_db)
-  owner_db = contract_db.user_key.get() if contract_db else None
-  if not owner_db or not owner_db.active:
+  owner_db = member_of(contract_db) if contract_db else None
+  if not contract_db or (contract_db.user_key and not (owner_db and owner_db.active)):
     return paper('over'), 404
   now = datetime.utcnow()
-  signed = contract_db.outsider_key
+  outsider_key = contract_db.outsider_key
   scene = scene_of(contract_db, now)
   typed = flask.session.pop(TYPED, None) or {}
   here = flask.request.headers.get('X-Appengine-Country')
   return paper(
     scene,
-    job=teams.Job(contract_db, owner_db, signed.get() if signed else None),
+    job=teams.Job(contract_db, owner_db, outsider_key.get() if outsider_key else None),
+    knows=teams.knows(auth.current_user_db(), contract_db),
+    added_by=contract_db.by_key.get() if contract_db.by_key else None,
     link=util.site_root() + teams.address(ref),
     typed=typed if typed.get('ref') == ref else {},
     # The one they are asked for when the member didn't know.
@@ -390,6 +585,14 @@ def contract(ref):
   )
 
 
+@app.template_global()
+def wants_you(job):
+  """Whoever wants them: the member, or everybody, when it is for the list."""
+  if job.user:
+    return _('{name} σε θέλει στην ομάδα', name=job.user.nickname)
+  return _('Σε θέλουμε στο επιτελείο')
+
+
 def paper(scene, job=None, **more):
   """scene: 'mine' (whoever sends it), 'ask', 'signed', 'no', or why there is nothing to
   sign: 'hired', 'refused', 'member', 'over'."""
@@ -398,7 +601,7 @@ def paper(scene, job=None, **more):
     'teams/contract.html',
     html_class='contract-page',
     title=_('Συμβόλαιο'),
-    share_title=_('{name} σε θέλει στην ομάδα', name=job.user.nickname) if job else None,
+    share_title=wants_you(job) if job else None,
     og_image=flask.url_for(picture, **({'ref': job.ref, 'l': i18n.get_lang()} if job else {})),
     description=_('Διάβασε τους όρους και υπόγραψε.'),
     scene=scene,
@@ -483,19 +686,31 @@ def admin_cron_teams():
 ###############################################################################
 # The page of somebody in a team
 ###############################################################################
-def roles_of(jobs):
-  """['Agent', 'Mechanic']: what somebody does, each thing once."""
-  return list(dict.fromkeys(_(job.role.name) for job in jobs))
+def last_results(job):
+  """How the last matches in the days of whoever has this job went, the newest first."""
+  if job.sport != clubs.TENNIS:
+    return []
+  days = [
+    one for one in played_matches(job.user) if one.date and teams.covers(job.periods, one.date)
+  ]
+  return [one.result for one in days[:LAST]]
 
 
 def outsider_page(outsider_db):
-  """Whose team they are in, and how it goes."""
+  """The profile of somebody of the staff: what they do, for whom, and how it goes."""
   if not outsider_db.active:
     flask.abort(404)
-  jobs = teams.of_outsider(outsider_db)
-  on = [job for job in jobs if job.is_on]
-  me = auth.current_outsider_db()
+  everything = teams.everything()
+  jobs = [
+    job
+    for job in everything
+    if job.user and not job.is_open and job.outsider and job.outsider.key == outsider_db.key
+  ]
+  person = teams.person_of(outsider_db, jobs)
+  place, record = teams.ranking(everything, record_of).get(outsider_db.key, (None, None))
+  me, member_db = auth.current_outsider_db(), auth.current_user_db()
   is_me = bool(me) and me.key == outsider_db.key
+  names = ', '.join(user_db.nickname for user_db in person.players)
   return flask.render_template(
     'teams/outsider.html',
     html_class='outsider-page',
@@ -503,21 +718,27 @@ def outsider_page(outsider_db):
     share_title=(
       '%s %s | %s' % (outsider_db.name, flags.emoji(outsider_db.country), config.BRAND_NAME)
     ),
-    description=_(
-      'Στην ομάδα: {name}', name=', '.join(dict.fromkeys(job.user.nickname for job in on))
-    ),
+    description=_('Στην ομάδα: {name}', name=names) if names else _(person.role.name),
     og_image=flask.url_for(
       'og_outsider',
       username=outsider_db.username,
-      v='%s-%s-%d' % (outsider_db.country, outsider_db.photo or 0, len(on)),
+      v='%s-%s-%d' % (outsider_db.country, outsider_db.photo or 0, len(person.on)),
     ),
     og_type='profile',
     user_db=outsider_db,
     is_me=is_me,
-    roles=roles_of(on or jobs),
-    offers=teams.waiting_for(outsider_db.email) if is_me else [],
-    jobs=on,
-    past=[job for job in jobs if job.is_over],
+    person=person,
+    career=outsider_db.career or model.Career(),
+    nation=flags.NAMES.get(outsider_db.country),
+    place=place,
+    record=record or teams.total(filter(None, map(record_of, jobs))),
+    since=min((one.since for job in jobs for one in job.periods), default=None),
+    last_results=last_results,
+    stand=stand_of(person, member_db, teams.of_member(member_db))
+    if teams.can_hire(member_db)
+    else None,
+    tap=TeamTapForm(),
+    offers=teams.waiting_for(outsider_db.email, outsider_db.key) if is_me else [],
     farewells=teams.farewells(jobs, local_date(datetime.utcnow())),
     supported=[job for job in jobs if teams.supported([job], played_matches(job.user))],
   )
@@ -534,33 +755,61 @@ class OutsiderForm(flask_wtf.FlaskForm):
     [wtforms.validators.DataRequired(), wtforms.validators.Length(max=teams.LONGEST)],
     filters=[util.strip_filter],
   )
-  country = wtforms.SelectField('Σημαία', choices=flags.choices())
+  country = wtforms.SelectField('Εθνικότητα', choices=flags.choices())
+  since = wtforms.IntegerField('Στη δουλειά από', [wtforms.validators.Optional()])
+  moments = wtforms.TextAreaField(
+    'Αθλητές και μεγάλες στιγμές',
+    [wtforms.validators.Length(max=MOST_WORDS)],
+    description='Ένα σε κάθε γραμμή. Κανείς δεν το ελέγχει.',
+  )
+
+  def validate_since(self, field):
+    if not teams.FIRST_YEAR <= field.data <= local_date(datetime.utcnow()).year:
+      raise wtforms.ValidationError('Έλεγξε τη χρονιά.')
 
 
 @app.route('/teams/details/', methods=['GET', 'POST'])
 @app.route('/teams/details/<int:user_id>/', methods=['GET', 'POST'])
 @auth.account_required
 def outsider_details(user_id=0):
-  """All that somebody in a team can change: their name, their photo and their flag."""
+  """Their profile, for them to build: all that somebody in a team can change."""
   outsider_db, me = auth.current_outsider_db(), auth.current_user_db()
   if me and me.admin:
     outsider_db = model.User.get_by_id(user_id) if user_id else None
   if not outsider_db or not outsider_db.outsider or (user_id and user_id != outsider_db.key.id()):
     flask.abort(404)
-  form = OutsiderForm(obj=outsider_db)
+  person = teams.person_of(outsider_db, teams.of_outsider(outsider_db))
+  career = outsider_db.career or model.Career()
+  form = OutsiderForm(obj=outsider_db, since=career.since, moments=career.moments)
+  sport, role = typed_work() if form.is_submitted() else (person.sport, person.role.key)
   if form.validate_on_submit():
-    form.populate_obj(outsider_db)
+    lines = [line.strip() for line in (form.moments.data or '').splitlines()]
+    outsider_db.populate(
+      name=form.name.data,
+      nickname=form.nickname.data,
+      country=form.country.data,
+      career=model.Career(
+        sport=sport,
+        role=role,
+        since=form.since.data,
+        moments='\n'.join(filter(None, lines)),
+      ),
+    )
     outsider_db.put()
     if me:
       return flask.redirect(flask.url_for('user_list', view='teams'))
     return flask.redirect(flask.url_for('player_profile', username=outsider_db.username))
   return flask.render_template(
     'teams/details.html',
-    title='Τα στοιχεία σου' if not me else outsider_db.name,
+    title='Φτιάξε το προφίλ σου' if not me else outsider_db.name,
     html_class='outsider-details',
     form=form,
     user_db=outsider_db,
     is_me=not me,
+    sport=sport,
+    role=role,
+    most_words=MOST_WORDS,
+    **choices(),
   )
 
 
@@ -590,12 +839,13 @@ def og_outsider(username):
   outsider_db = model.User.get_by('username', username)
   if not outsider_db or not outsider_db.outsider or not outsider_db.active:
     flask.abort(404)
-  jobs = [job for job in teams.of_outsider(outsider_db) if job.is_on]
+  person = teams.person_of(outsider_db, teams.of_outsider(outsider_db))
+  names = ', '.join(user_db.nickname for user_db in person.players)
   card = drawn(
     og_cards.contract_card,
     outsider_db.name,
-    ', '.join(roles_of(jobs)) or _('Ομάδες'),
-    ', '.join(dict.fromkeys(job.user.nickname for job in jobs)),
+    '%s · %s' % (_(person.role.name), _(person.sport_name)),
+    _('Στην ομάδα: {name}', name=names) if names else _('Στο επιτελείο'),
     pinned(outsider_db),
     outsider_db.nickname,
     outsider_db.name,
@@ -608,8 +858,8 @@ def og_outsider(username):
 def og_contract(ref):
   """In the language that the page of it had (?l=)."""
   contract_db = teams.by_ref(ref)
-  owner_db = contract_db.user_key.get() if contract_db else None
-  if not owner_db or not owner_db.active:
+  owner_db = member_of(contract_db) if contract_db else None
+  if not contract_db or (contract_db.user_key and not (owner_db and owner_db.active)):
     flask.abort(404)
   lang = flask.request.args.get('l')
   if lang in i18n.LANGUAGES:
@@ -617,11 +867,11 @@ def og_contract(ref):
   job = teams.Job(contract_db, owner_db)
   card = drawn(
     og_cards.contract_card,
-    _('{name} σε θέλει στην ομάδα', name=owner_db.nickname),
+    wants_you(job),
     _('Συμβόλαιο'),
     '%s · %s' % (_(job.role.name), _(job.sport_name)),
-    pinned(owner_db),
-    owner_db.nickname,
+    pinned(owner_db) if owner_db else [],
+    owner_db.nickname if owner_db else '',
     '',
     brand(),
   )

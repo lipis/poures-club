@@ -20,6 +20,16 @@ import config
 NO_MATCH = date(2020, 1, 1)
 
 
+class Career(ndb.Model):
+  """What somebody in a team says about their work, or before that whoever put them in the
+  list (teams.py)."""
+
+  sport = ndb.StringProperty()  # teams.SPORTS
+  role = ndb.StringProperty()  # teams.ROLES
+  since = ndb.IntegerProperty()  # the year they started
+  moments = ndb.TextProperty()  # their athletes and their best days, a line each
+
+
 class User(model.Base):
   name = ndb.StringProperty(required=True, verbose_name='Όνομα')
   nickname = ndb.StringProperty(required=True)
@@ -39,6 +49,7 @@ class User(model.Base):
   # In somebody's team (teams.py): from outside, not a member. They sign in on their own
   # (auth.outsider_sign_in), and whatever goes through everybody asks members().
   outsider = ndb.BooleanProperty(default=False)
+  career = ndb.LocalStructuredProperty(Career)  # theirs, None of a member
   # gae-init's permission strings. There's no 'player' one any more: the
   # Tennis club is the ranking (User.is_player, migrate.py).
   permissions = ndb.StringProperty(repeated=True)

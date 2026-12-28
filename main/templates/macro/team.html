@@ -28,7 +28,7 @@
 
 ## where: the sport, unless it is clear.
 # macro work(job, where=None)
-  <span class="team-role"><span class="bi bi-{{job.role.icon}}" aria-hidden="true"></span> {{_(job.role.name)}} · {{where or _(job.sport_name)}}</span>
+  <span class="team-role"><span><span class="bi bi-{{job.role.icon}}" aria-hidden="true"></span> {{_(job.role.name)}}</span> <span class="team-where">· {{where or _(job.sport_name)}}</span></span>
 # endmacro
 
 
@@ -50,15 +50,20 @@
 # endmacro
 
 
+## A teams.Record.
+# macro score(record)
+  <span class="team-record">
+    <span title="{{_('Ν·Ι·Η')}}"><b class="win">{{record.won}}</b>·<b class="draw">{{record.drawn}}</b>·<b class="loss">{{record.lost}}</b></span>
+    <span class="{{'win' if record.elo > 0.5 else 'loss' if record.elo < -0.5 else 'draw'}}">{{'+' if record.elo > 0.5}}{{record.elo|num}} Elo</span>
+  </span>
+# endmacro
+
+
 ## What the member did in the days of whoever has the job, if anything.
 # macro results(job)
   # set found = job_results(job)
   # if found.record
-    # set record = found.record
-    <span class="team-record">
-      <span title="{{_('Ν·Ι·Η')}}"><b class="win">{{record.won}}</b>·<b class="draw">{{record.drawn}}</b>·<b class="loss">{{record.lost}}</b></span>
-      <span class="{{'win' if record.elo > 0.5 else 'loss' if record.elo < -0.5 else 'draw'}}">{{'+' if record.elo > 0.5}}{{record.elo|num}} Elo</span>
-    </span>
+    {{score(found.record)}}
   # elif found.bests
     <span class="team-record">
       # for best in found.bests
@@ -89,21 +94,149 @@
 # endmacro
 
 
-## The same for whoever hasn't signed yet, or for a place that nobody is asked for.
+## The same for whoever hasn't signed yet.
 # macro waiting(job)
   # set url = job_edit_url(job)
   <{{'a' if url else 'div'}} class="team-person is-waiting"{% if url %} href="{{url}}"{% endif %}>
-    <span class="team-tile" aria-hidden="true"><span class="bi bi-{{job.role.icon}}"></span></span>
+    # if job.outsider
+      <img src="{{job.outsider.avatar_url_size(96)}}" alt="" loading="lazy">
+    # else
+      <span class="team-tile" aria-hidden="true"><span class="bi bi-{{job.role.icon}}"></span></span>
+    # endif
     <span class="team-person-text">
-      # if job.is_wanted
-        <span class="team-name"><b>{{_('Ζητείται')}}</b></span>
-      # else
-        {{name(job.db, name_on(job))}}
-      # endif
+      {{name(job.outsider or job.db, name_on(job))}}
       {{work(job)}}
       <q class="team-talks">{{_(job.talks)}}</q>
     </span>
   </{{'a' if url else 'div'}}>
+# endmacro
+
+
+## One of the six seats of a box: whoever sits there, whoever thinks about it, or nobody.
+## url: where a tap goes. picked: it is the one that is open under the box.
+# macro seat(role, job=None, url=None, picked=False)
+  # set state = 'is-empty' if not job else 'is-on' if job.is_on else 'is-asked'
+  <{{'a' if url else 'div'}} class="box-seat {{state}} {{'is-picked' if picked}}"{% if url %} href="{{url}}"{% endif %} title="{{_(role.name)}}">
+    <span class="box-seat-back">
+      # if job and job.outsider
+        <img src="{{job.outsider.avatar_url_size(256)}}" alt="" loading="lazy">
+      # else
+        <span class="bi bi-{{role.icon}}" aria-hidden="true"></span>
+      # endif
+      # if job
+        {{flag(job.outsider or job.db)}}
+      # elif url
+        <span class="box-seat-add bi bi-plus-lg" aria-hidden="true"></span>
+      # endif
+    </span>
+    <b class="box-seat-name">{{name_on(job, short=True) if job else _('Ζητείται')}}</b>
+    <small class="box-seat-role">{{_(role.name)}}</small>
+  </{{'a' if url else 'div'}}>
+# endmacro
+
+
+## The way the tour writes a player: the last name big.
+# macro full_name(text)
+  # set words = text.split()
+  <span class="staff-first">{{words[:-1]|join(' ')}}</span> <b>{{words[-1]}}</b>
+# endmacro
+
+
+## What there is between them and the member who looks (stand_of), with the button for
+## whoever is free. tap: the form with its token. of: the member, when it isn't them.
+# macro hire(person, stand, tap, of=None)
+  # if stand == 'free'
+    <form class="staff-hire" method="POST" action="{{url_for('team_hire', of=of)}}">
+      {{tap.csrf_token}}
+      <button type="submit" class="btn btn-primary" name="person" value="{{person.id}}"><span class="bi bi-pen" aria-hidden="true"></span> {{_('Πρόσληψη')}}</button>
+    </form>
+  # elif stand
+    <span class="staff-stand {{'is-in' if stand == 'in'}}">
+      # if stand == 'in'
+        <span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Στο box') if of else _('Στο box σου')}}
+      # elif stand == 'asked'
+        <span class="bi bi-hourglass-split" aria-hidden="true"></span> {{_('Το σκέφτεται')}}
+      # else
+        <span class="bi bi-chat-dots" aria-hidden="true"></span> {{_('Συζητάει με: {name}', name=person.offer.user.nickname)}}
+      # endif
+    </span>
+  # endif
+# endmacro
+
+
+## Somebody of the staff. The coaches have a place, by the Elo of their players.
+# macro staff_card(person, stand, tap, of=None)
+  # set who = person.outsider
+  # set url = url_for('player_profile', username=who.username) if who else job_edit_url(person.offer)
+  # set tag = 'a' if url else 'span'
+  <article class="staff-card {{'is-offer' if person.offer}}">
+    <{{tag}} class="staff-face"{% if url %} href="{{url}}" tabindex="-1" aria-hidden="true"{% endif %}>
+      # if who
+        <img src="{{who.avatar_url_size(512)}}" alt="" loading="lazy">
+      # else
+        <span class="bi bi-{{person.role.icon}}" aria-hidden="true"></span>
+      # endif
+      # if person.place
+        <span class="staff-place">{{person.place}}</span>
+      # endif
+      {{flag(person)}}
+    </{{tag}}>
+    <div class="staff-text">
+      <{{tag}} class="staff-name"{% if url %} href="{{url}}"{% endif %}>{{full_name(person.name)}}</{{tag}}>
+      {{work(person)}}
+      # if person.record
+        {{score(person.record)}}
+      # endif
+      # if person.offer
+        <q class="team-talks">{{_(person.offer.talks)}}</q>
+      # elif person.players
+        <span class="staff-players">
+          # for player_db in person.players
+            <img src="{{player_db.avatar_url_size(64)}}" alt="" loading="lazy" title="{{player_db.nickname}}">
+          # endfor
+          <span>{{person.players|map(attribute='nickname')|join(', ')}}</span>
+        </span>
+      # else
+        <span class="staff-players"><span>{{_('Χωρίς ομάδα')}}</span></span>
+      # endif
+    </div>
+    {{hire(person, stand, tap, of)}}
+  </article>
+# endmacro
+
+
+## The sports and the roles of each, one tap for either (teams.css shows the roles of the
+## sport that is on).
+# macro pick(name, value, label, checked, icon=None, image=None)
+  <label class="team-pick">
+    <input type="radio" name="{{name}}" value="{{value}}" {{'checked' if checked}}>
+    <span>
+      # if image
+        <img class="club-svg" src="/p/img/clubs/{{image}}.svg" alt="">
+      # else
+        <span class="bi bi-{{icon}}" aria-hidden="true"></span>
+      # endif
+      {{label}}
+    </span>
+  </label>
+# endmacro
+
+# macro work_picks(sports, roles, sport, role)
+  <div class="team-work">
+    <div class="team-picks is-sports" role="radiogroup" aria-label="{{_('Άθλημα')}}">
+      # for key, label in sports.items()
+        {{pick('sport', key, _(label), key == sport, image=key)}}
+      # endfor
+    </div>
+    # for key in sports
+      # set has_it = key == sport and role in roles[key]|map(attribute='key')
+      <div class="team-picks team-roles is-{{key}}" role="radiogroup" aria-label="{{_('Ρόλος')}}">
+        # for one in roles[key]
+          {{pick('role-' ~ key, one.key, _(one.name), one.key == role if has_it else loop.first, icon=one.icon)}}
+        # endfor
+      </div>
+    # endfor
+  </div>
 # endmacro
 
 
@@ -131,8 +264,8 @@
 # endmacro
 
 
-## Whoever the member wants, as they know them: that is all a contract asks for. flags:
-## [(key, name)] of them all. The rest is what is there already.
+## Somebody new, as the member knows them: that is all a contract asks for, wherever one
+## is made. flags: [(key, name)] of them all. The rest is what is there already.
 # macro who_fields(flags, longest, name, country, email)
   <label class="team-field"><span>{{_('Όνομα')}}</span> <input class="form-control" type="text" name="name" value="{{name}}" maxlength="{{longest}}" autocomplete="off"></label>
   <label class="team-field"><span>{{_('Εθνικότητα')}}</span>
