@@ -1,8 +1,8 @@
 """The picture at the end of a member's own year in review (my_year.py):
-tall, 1080x1920, the size of an Instagram story, in the look of a match's
-story (match_story.py). The court from above, in the colour of the surface
-they played most: they stand on the far side, the year hangs on the net where
-the score goes, and their numbers are on the near side.
+tall, 1080x1920, the size of an Instagram story. The court from above, as a match's
+story draws it (match_story.py), in the colour of the surface they played most:
+they stand on the far side, the year hangs on the net where a score would go, and
+their numbers are on the near side.
 
 Nothing here knows about members or matches: control/my_year.py hands in the
 lines, already in the reader's language.
@@ -61,7 +61,6 @@ def story(
   """PNG bytes. tiles: four (number, word). rival: who they played most, with
   rival_line under the name and the wins of each at the end. facts and ground: the two lines under the court.
   photo, rival_photo: JPEG bytes or None."""
-  layout = match_story.PLAIN
   img = match_story._court(surface, False).copy()
   over = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
   draw = ImageDraw.Draw(over)
@@ -72,17 +71,17 @@ def story(
   draw.text((pad + 90, top + 36), brand, font=og_image._font('bold', 38), fill=white, anchor='lm')
   draw.text((WIDTH - pad, top + 36), link, font=og_image._font('bold', 34), fill=white, anchor='rm')
 
-  net = (layout.far + layout.near) / 2
+  far, near = match_story.FAR, match_story.NEAR
+  net = (far + near) / 2
   high = match_story.SCORE
-  slack = net - high - layout.far - (layout.photo + 182)
+  slack = net - high - far - (match_story.PHOTO + 182)
   match_story._player(
     img,
     draw,
     dict(name=name, line=line, photo=photo, won=True),
-    int(layout.far + slack * 0.6),
-    layout.photo,
+    int(far + slack * 0.6),
+    match_story.PHOTO,
     match_story.LIME,
-    '',
   )
 
   # The year on the net, a ball between its two halves.
@@ -123,7 +122,7 @@ def story(
   text, font = og_image._fit(draw, rival_line, 'medium', 30, room, min_size=22)
   draw.text((left + 130, top + 88), text, font=font, fill=(73, 80, 87), anchor='lm')  # oc-gray-7
 
-  y = layout.near + 36
+  y = near + 36
   for text, weight, size in ((facts, 'bold', 36), (ground, 'medium', 32)):
     if text:
       text, font = og_image._fit(draw, text, weight, size, WIDTH - pad * 2, min_size=22)

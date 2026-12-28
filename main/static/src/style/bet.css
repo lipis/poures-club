@@ -700,32 +700,85 @@
     }
   }
 
-  /* The dinner that is owed: when and where, and next to it who else comes. */
+  /* The dinner at the end of a bet: who comes and when, and next to it the few things that
+     the club needs to know. */
   .bet-party {
     .btn {
       border-radius: 12px;
       font-weight: 700;
       white-space: normal;
     }
+    h3 {
+      margin: 0 0 12px;
+      font-size: 19px;
+    }
     p {
       margin: 0 0 14px;
       text-wrap: pretty;
     }
-    /* What a guest drinks is next to all the rest, and so is the bill when whoever won
-       has the tip and the guests next to it. */
+    img,
+    .bi-person-fill {
+      display: grid;
+      flex: none;
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      background: var(--oc-gray-2);
+      color: var(--oc-gray-6);
+      font-size: 24px;
+      object-fit: cover;
+      place-items: center;
+    }
+    summary {
+      min-height: 36px;
+      padding: 6px 0;
+      color: var(--ui-accent);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    input {
+      flex: 1;
+      min-width: 0;
+      height: auto;
+      min-height: 44px;
+      border-radius: 12px;
+      font-size: 16px;
+    }
+    /* What is picked of a few things. */
+    .btn[aria-pressed='true'] {
+      border-color: var(--ui-accent);
+      background: color-mix(in srgb, var(--ui-accent) 12%, var(--ui-card));
+      box-shadow: inset 0 0 0 1px var(--ui-accent);
+      color: var(--ui-accent);
+    }
+    /* With one column, what they are asked is on top and the table under it. */
+    @media (--tablet-down) {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      .bet-hall {
+        display: contents;
+      }
+      .bet-tasks {
+        margin-top: 20px;
+      }
+      .bet-seats {
+        order: 1;
+        margin-top: 26px;
+      }
+    }
     @media (--laptop-up) {
+      align-items: start;
+      &:has(> .bet-hall) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+      }
       &:has(> :only-child) {
         grid-template-columns: 1fr;
       }
-      &:has(> :nth-child(3)) {
-        grid-template-rows: auto 1fr;
-        > .bet-drinks {
-          grid-row: 1 / span 2;
-          grid-column: 2;
-        }
-        &:has(> .bet-tip) > :first-child {
-          grid-row: 1 / span 2;
-        }
+      /* The table stays in sight while they invite people to it. */
+      .bet-hall {
+        position: sticky;
+        top: 84px;
       }
     }
   }
@@ -738,44 +791,487 @@
       line-height: 1.15;
     }
   }
-  .bet-time,
-  .bet-total {
-    margin-bottom: 16px;
-    summary {
-      min-height: 36px;
-      color: var(--ui-accent);
-      font-weight: 700;
-      cursor: pointer;
-    }
-    form {
-      display: flex;
-      gap: 8px;
-      margin: 4px 0 10px;
-      @media (--phone) {
-        flex-direction: column;
+
+  /* The maître, and what comes next. */
+  .bet-maitre {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    > span {
+      flex: none;
+      overflow: hidden;
+      width: clamp(78px, 21vw, 104px);
+      padding: 6px 6px 0;
+      border-radius: 22px;
+      background: color-mix(in srgb, var(--oc-red-6) 16%, var(--ui-card));
+      svg {
+        display: block;
+        width: 100%;
       }
     }
-    input {
-      flex: 1;
+    > b {
+      position: relative;
+      padding: 13px 16px;
+      border-radius: 18px;
+      background: var(--oc-gray-1);
+      font-size: clamp(16px, 1.3vw, 19px);
+      line-height: 1.35;
+      text-wrap: pretty;
+      &::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        right: 100%;
+        border: 9px solid transparent;
+        border-right-color: var(--oc-gray-1);
+        border-left-width: 0;
+        transform: translateY(-50%);
+      }
+    }
+  }
+
+  /* The table from above: a chair for each, and their glass on the cloth in front of it. */
+  .bet-seats {
+    position: relative;
+    display: grid;
+    gap: 46px;
+    padding: 14px 10px;
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--oc-orange-9) 14%, var(--ui-card));
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 62px 14px;
+      border: 4px double var(--oc-yellow-7);
+      border-radius: 24px;
+      background: color-mix(in srgb, var(--oc-yellow-0) 55%, var(--oc-white));
+      box-shadow: 0 6px 18px color-mix(in srgb, var(--oc-gray-9) 14%, transparent);
+    }
+    ul {
+      position: relative;
+      display: grid;
+      grid-auto-columns: minmax(0, 92px);
+      grid-auto-flow: column;
+      gap: 4px;
+      justify-content: space-evenly;
+      margin: 0;
+      padding: 0 8px;
+      list-style: none;
+    }
+    li {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: center;
       min-width: 0;
+      transition: opacity 0.3s ease;
+      > * {
+        flex: none;
+      }
+    }
+    .is-second li {
+      flex-direction: column-reverse;
+    }
+    small {
+      order: -1;
+      overflow: hidden;
+      max-width: calc(100% + 4px); /* up to the name next to it */
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 18px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    /* Five on a side is all that a small phone has room for. */
+    ul:has(> :nth-child(5)) small {
+      @media (--phone) {
+        font-size: 12px;
+      }
+    }
+    img,
+    .bi-person-fill {
+      width: min(46px, 100%);
       height: auto;
+      border: 2px solid var(--oc-white);
+      aspect-ratio: 1;
+      box-shadow: 0 2px 6px color-mix(in srgb, var(--oc-gray-9) 22%, transparent);
+    }
+    i {
+      font-size: 25px;
+      font-style: normal;
+      line-height: 30px;
+    }
+    /* Somebody just sat down. */
+    .is-new {
+      animation: bet-sit 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    }
+    /* They haven't said yes yet. */
+    .is-waiting {
+      img,
+      .bi-person-fill {
+        border: 2px dashed var(--oc-gray-6);
+        box-shadow: none;
+        opacity: 0.45;
+      }
+      i {
+        opacity: 0.35;
+      }
+    }
+  }
+  .bet-dish {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    font-size: 32px;
+    line-height: 1;
+    transform: translate(-50%, -50%);
+  }
+
+  /* What the two do, a line for each, and the next one is open. */
+  .bet-plan {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr); /* the box of a date is wider than a small phone */
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    > li {
+      border: 1px solid var(--ui-border);
+      border-radius: 18px;
+    }
+    > .is-next {
+      border-color: color-mix(in srgb, var(--ui-accent) 45%, transparent);
+      background: color-mix(in srgb, var(--ui-accent) 7%, var(--ui-card));
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-accent) 45%, transparent);
+    }
+    > li > details {
+      margin: 0;
+      padding: 0 12px;
+      &[open] {
+        padding-bottom: 14px;
+        > summary small {
+          display: none;
+        }
+      }
+      > summary {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 11px 0;
+        color: inherit;
+        list-style: none;
+        &::-webkit-details-marker {
+          display: none;
+        }
+        small {
+          overflow: hidden;
+          color: var(--ui-muted);
+          font-size: 15px;
+          font-weight: 600;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+      }
+    }
+    h3 {
+      display: flex;
+      flex: 1 0 auto;
+      gap: 10px;
+      align-items: center;
+      margin: 0;
+      > span {
+        display: grid;
+        flex: none;
+        width: 30px;
+        height: 30px;
+        border-radius: 10px;
+        background: var(--oc-gray-2);
+        color: var(--oc-gray-7);
+        font-size: 16px;
+        place-items: center;
+      }
+    }
+    .is-done h3 > span {
+      background: var(--ui-win);
+      color: var(--oc-white);
+    }
+    .is-next h3 > span {
+      background: var(--ui-accent);
+      color: var(--oc-white);
+    }
+    p,
+    form,
+    li > details details {
+      margin-bottom: 10px;
+    }
+    li > details > :last-child {
+      margin-bottom: 0;
+    }
+  }
+  .bet-tasks > h3:not(:first-child) {
+    margin-top: 22px;
+  }
+  .bet-maitre + .bet-tasks {
+    margin-top: 20px;
+  }
+  .bet-party .bet-quiet {
+    color: var(--ui-muted);
+    font-size: 14px;
+  }
+  .bet-qr {
+    @media (--phone) {
+      width: 100%;
+    }
+  }
+
+  /* The one question. */
+  .bet-glasses {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0 0 14px;
+    .btn {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      align-items: center;
+      padding: 12px 4px;
+      line-height: 1.2;
+    }
+    i {
+      font-size: 34px;
+      font-style: normal;
+      line-height: 1.15;
+    }
+    small {
+      color: var(--ui-muted);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    &.is-small {
+      flex: none;
+      grid-template-columns: repeat(3, 40px);
+      gap: 4px;
+      margin: 0;
+      .btn {
+        height: 44px;
+        padding: 0;
+        justify-content: center;
+      }
+      i {
+        font-size: 21px;
+      }
+    }
+  }
+
+  /* The members, to pick with a tap on their face. */
+  .bet-company {
+    margin: 0 0 10px;
+    > div,
+    details > div {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+      gap: 10px 4px;
+      @media (--laptop-up) {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+      }
+    }
+    button {
+      position: relative;
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+      padding: 2px 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      justify-items: center;
+      &:disabled {
+        opacity: 0.4;
+      }
+    }
+    small {
+      overflow: hidden;
+      max-width: 100%;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.3;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    img {
+      transition: transform 0.15s ease;
+    }
+    button:active img {
+      transform: scale(0.92);
+    }
+    [aria-pressed='true'] {
+      color: var(--ui-accent);
+      img {
+        outline: 3px solid var(--ui-accent);
+        outline-offset: 1px;
+      }
+      &::after {
+        content: '✓';
+        position: absolute;
+        top: -4px;
+        left: calc(50% + 11px);
+        width: 21px;
+        height: 21px;
+        border: 2px solid var(--ui-card);
+        border-radius: 8px;
+        background: var(--ui-accent);
+        color: var(--oc-white);
+        font-size: 12px;
+        font-weight: 800;
+        line-height: 17px;
+        text-align: center;
+      }
+    }
+    /* They have said yes themselves. */
+    .is-yes[aria-pressed='true'] {
+      color: var(--ui-win);
+      img {
+        outline-color: var(--ui-win);
+      }
+      &::after {
+        background: var(--ui-win);
+      }
+    }
+    .is-cant img,
+    .is-no img {
+      opacity: 0.4;
+      filter: grayscale(1);
+    }
+  }
+  .bet-people {
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 0;
+      + li {
+        border-top: 1px solid var(--ui-border);
+      }
+      > span {
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+        &:first-child {
+          grid-column: 1 / span 3;
+        }
+      }
+      /* Their link to send, or what they said that they drink. */
+      > div {
+        display: flex;
+        flex-wrap: wrap;
+        grid-column: 1 / -1;
+        gap: 8px;
+        align-items: center;
+        .btn-whatsapp {
+          display: flex;
+          flex: 1 1 120px;
+          gap: 8px;
+          align-items: center;
+          justify-content: center;
+          min-height: 44px;
+          padding: 4px 8px;
+          line-height: 1.2;
+        }
+      }
+    }
+    form {
+      margin: 0;
+    }
+    li small {
+      display: block;
+      color: var(--ui-muted);
+      font-size: 14px;
+    }
+    li > .btn,
+    li > form .btn {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      font-size: 18px;
+      line-height: 42px;
+    }
+  }
+  .bet-outside {
+    form {
+      display: grid;
+      gap: 8px;
+      margin: 4px 0 0;
+    }
+    .btn {
       min-height: 44px;
-      border-radius: 12px;
-      font-size: 16px;
+    }
+    /* Where they don't both fit, the contacts go under the name. */
+    .field-beside {
+      flex-wrap: wrap;
+      .form-control {
+        flex: 99 1 110px;
+      }
+      .btn {
+        flex: 1 0 auto;
+      }
+    }
+  }
+
+  .bet-evenings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    gap: 8px;
+    margin: 0;
+    .btn {
+      padding: 9px 6px;
+      line-height: 1.25;
+    }
+    b,
+    small {
+      display: block;
+    }
+    small {
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0.75;
+    }
+  }
+  .bet-time form,
+  .bet-total form {
+    display: flex;
+    gap: 8px;
+    margin: 4px 0 10px;
+    @media (--phone) {
+      flex-direction: column;
     }
   }
   .bet-party-do {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
+    margin: 0 0 10px;
     > * {
       flex: 1 1 auto;
     }
-    small {
-      white-space: nowrap;
+    form {
+      display: grid;
+      margin: 0;
+    }
+    .btn {
+      min-height: 44px;
+      line-height: 28px;
     }
   }
-  .bet-total {
+  .bet-party .bet-total {
     margin: 18px 0 0;
     form {
       flex-wrap: wrap;
@@ -802,7 +1298,11 @@
       color: var(--ui-muted);
     }
   }
-  /* How many of each: a guest's drinks, and all of the order for the two. */
+  .bet-late {
+    margin-top: 14px;
+  }
+
+  /* How many of each: what somebody drinks, and the dishes for the two. */
   .bet-picks {
     margin: 0;
     ul {
@@ -824,6 +1324,14 @@
         min-width: 0;
         line-height: 1.25;
         overflow-wrap: anywhere;
+      }
+      > i {
+        flex: none;
+        width: 28px;
+        font-size: 23px;
+        font-style: normal;
+        line-height: 1;
+        text-align: center;
       }
     }
     b {
@@ -943,7 +1451,7 @@
     }
   }
   .bet-tip {
-    margin: 0;
+    margin: 20px 0 14px;
     > div {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -964,65 +1472,15 @@
       font-size: 13px;
       font-weight: 600;
     }
-    [aria-pressed='true'] {
-      border-color: var(--ui-accent);
-      background: color-mix(in srgb, var(--ui-accent) 12%, var(--ui-card));
-      color: var(--ui-accent);
-    }
   }
-  .bet-said {
-    flex: 1 1 100%;
-    font-size: 18px;
-    font-weight: 700;
+  .bet-treat {
+    margin: 20px 0 8px;
   }
-  .bet-guests {
-    margin-top: 16px;
-    ul {
-      margin: 0 0 14px;
-      padding: 0;
-      list-style: none;
-    }
-    li {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      padding: 7px 0;
-      > span:not(.bi) {
-        flex: 1;
-        min-width: 0;
-        overflow-wrap: anywhere;
-      }
-      + li {
-        border-top: 1px solid var(--ui-border);
-      }
-    }
-    img,
-    li > .bi {
-      display: grid;
-      flex: none;
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: var(--oc-gray-2);
-      font-size: 20px;
-      object-fit: cover;
-      place-items: center;
-    }
-    small {
-      display: block;
-      color: var(--ui-muted);
-      font-size: 14px;
-    }
-    .is-no b {
-      color: var(--ui-muted);
-    }
-    li .btn {
-      flex: none;
-      width: 46px;
-      height: 44px;
-      padding: 0;
-      font-size: 18px;
-    }
+  .bet-tip + .bet-treat {
+    margin-top: 0;
+  }
+  .bet-party .bet-drunk + .bet-total {
+    margin-top: 4px;
   }
 
   /* The code that the waiter scans, as big as the box. */
@@ -1494,6 +1952,13 @@
   from { clip-path: inset(0 0 100% 0); }
   to { clip-path: inset(0); }
 }
+@keyframes bet-sit {
+  from { opacity: 0; transform: scale(0.5); }
+}
+/* What the waiter hasn't seen yet. */
+@keyframes bet-lit {
+  from { background: var(--oc-yellow-4); }
+}
 @keyframes bet-swing {
   from { transform: rotate(-3deg); }
   to { transform: rotate(3deg); }
@@ -1578,6 +2043,17 @@
     font-weight: 800;
     line-height: 1;
     text-align: right;
+  }
+  /* When the table is for, until they sit at it. */
+  p {
+    margin: 10px 0 0;
+    font-size: clamp(19px, 5.4vw, 27px);
+    font-weight: 600;
+    text-align: center;
+  }
+  .is-new {
+    border-radius: 10px;
+    animation: bet-lit 12s ease-in both;
   }
 }
 

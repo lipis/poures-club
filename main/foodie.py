@@ -8,20 +8,26 @@ photos of theirs that most people have seen, and how much of everything they hav
 The plates on the table are cut out of their photos. clean() has all that is in it.
 
 The page has what most people have looked at (most_read()), makes a menu of the places
-(menu()), answers where to eat tonight (near()), puts a stain on the maps of its paper for
-every place (stains()) and has a receipt for every year (receipts()), with the tennis of
-that year on it too: those are the only numbers here that the site knows by itself. A file
-may also have a photo of them at the stove (_cook()): what they hold in it falls on the
-dish with a tap."""
+(menu()), writes on a napkin those that they won't go back to (never()), answers where to
+eat tonight (near()), puts a stain on the maps of its paper for every place (stains()) and
+has a receipt for every year (receipts()), with the tennis of that year on it too: those
+are the only numbers here that the site knows by itself. A file may also have a photo of
+them at the stove (_cook()): what they hold in it falls on the dish with a tap.
+
+The board (board()) changes by itself: every Monday it has two others of their favourites
+in town, and it knows the days when everybody eats the same."""
 
 import collections
 from datetime import date
 from datetime import timedelta
+import hashlib
 import math
+import re
 import urllib.parse
 
 import band
 import my_runs
+import summit_cities
 
 FOODIE = 'geo'
 
@@ -43,6 +49,7 @@ KINDS = {
   'other': 'Και ό,τι άλλο χρειαστείς',
 }
 FOOD = ('fish', 'grill', 'table', 'world')
+OUT = (*FOOD, 'sweet', 'drink')  # what a night out is made of
 
 # What they have sent to the maps, in the order of the bill. A file may have fewer.
 COUNTS = {
@@ -57,16 +64,38 @@ COUNTS = {
   'reports': 'προειδοποιήσεις στον δρόμο',
 }
 
+# What the board says under the two of the week, one after the other. _feasts() has more.
+SAYS = (
+  'Πείτε ότι σας έστειλε ο {name}.',
+  'Η δίαιτα, από Δευτέρα.',
+  'Ο χαμένος κερνάει.',
+  'Μην το πείτε παραπέρα, δεν θα βρίσκουμε τραπέζι.',
+  'Πρώτα η φωτογραφία, μετά το πιρούνι.',
+  'Όποιος προλάβει, κλείνει τραπέζι.',
+  'Το ένα για μεσημέρι, το άλλο για βράδυ.',
+  'Να πάτε νηστικοί.',
+  'Αν δεν μπορείτε να διαλέξετε, πηγαίνετε και στα δύο.',
+  'Μετά το τένις, όχι πριν.',
+  'Κρατήστε χώρο για γλυκό.',
+  'Για να μη λέτε ότι δεν ξέρατε πού να πάτε.',
+)
+
 # Where each level of a Local Guide starts, in points, from the first one to the last
 # (support.google.com/maps/answer/6225851, December 2026).
 LEVELS = (0, 15, 75, 250, 500, 1500, 5000, 15000, 50000, 100000)
 
 NEAR = 40  # km from home, for tonight
+TOWN = 15  # and for the board of the week
+LATEST = 17  # of their favourites in town take turns on it
+MONDAY = date(2026, 12, 28)  # the first week of the board
+LUCK = 8964  # another number, another order
+SUMMER = ('καλοκαίρι', 'summer')
 OFTEN = 4  # days at the same place
 TOP = 10  # photos that most people have seen. A file may have more, for the receipts.
 READ = 5  # as many of what they wrote
 SHOWN = 4  # of a kind on the menu. The others that have words or a photo come with a tap.
 MANY = 50  # places with stars. Before that, how many have five may be luck.
+BAD = 2  # stars, or fewer: they didn't like it there
 LINES = 30  # of the receipt of a year
 FEW = 10  # as many lines have room for the town too
 CLOSE = 5  # % of the width of a map: places nearer than that are in one stain
@@ -272,6 +301,86 @@ def near(places, home):
   return next((some for some in (told, here) if len(some) > 2), food)
 
 
+def favourites(places, home):
+  """The LATEST places in town where they went for something to eat or to drink, gave it
+  five stars and had something to say about it: their numbers, the last one first."""
+  best = [
+    n
+    for n, place in enumerate(places)
+    if place['kind'] in OUT
+    and place['stars'] == 5
+    and says(place)
+    and km(place['spot'], home) <= TOWN
+  ]
+  return sorted(best, key=lambda n: places[n]['days'][-1], reverse=True)[:LATEST]
+
+
+def _feasts(year):
+  """[(a day when everybody knows what to eat, what the board says that week, the kind of
+  place that it asks for, or None)]"""
+  easter = summit_cities.orthodox_easter(year)
+  return [
+    (date(year, 1, 1), 'Καλή χρονιά, με γεμάτο στομάχι.', None),
+    (easter - timedelta(59), 'Έχει Τσικνοπέμπτη. Κάρβουνα, λοιπόν.', 'grill'),
+    (easter - timedelta(48), 'Καθαρά Δευτέρα. Λαγάνα και θαλασσινά.', 'fish'),
+    (date(year, 3, 25), '25η Μαρτίου. Μπακαλιάρος σκορδαλιά, όπως κάθε χρόνο.', 'fish'),
+    (easter, 'Μεγάλη Εβδομάδα. Το κρέας περιμένει την Κυριακή.', 'fish'),
+    (date(year, 8, 15), 'Δεκαπενταύγουστος. Άδειασε η πόλη, θα βρούμε τραπέζι.', None),
+    (date(year, 10, 28), '28η Οκτωβρίου. Μετά την παρέλαση, τραπέζι.', None),
+    (date(year, 12, 25), 'Μετά τους κουραμπιέδες, κανονικό φαγητό.', None),
+  ]
+
+
+def _line(start, week):
+  """What the board says in the week that starts then, and the kind that it asks for."""
+  for day, line, kind in _feasts(start.year) + _feasts(start.year + 1):
+    if 0 <= (day - start).days < 7:
+      return line, kind
+  return SAYS[week % len(SAYS)], None
+
+
+def _in_season(text, day):
+  """What they wrote, without what it says about the summer when it isn't one."""
+  if 5 <= day.month <= 9:
+    return text
+  sentences = re.split(r'(?<=[.!;])\s+', text)
+  return ' '.join(one for one in sentences if not any(word in one for word in SUMMER))
+
+
+def _queues(places, home):
+  """Their favourites in two queues, each in an order by chance: the tavernas, and all the
+  others. They are never as long, or the same two would meet again too soon."""
+  queues = [], []
+  for n in favourites(places, home):
+    queues[places[n]['kind'] != 'table'].append(n)
+  while math.gcd(*map(len, queues)) > 1:
+    max(queues, key=len).pop()  # where they haven't been for the longest
+  by_chance = lambda n: hashlib.sha256(b'%d %s' % (LUCK, places[n]['id'].encode())).digest()
+  return [sorted(queue, key=by_chance) for queue in queues]
+
+
+def board(places, home, today):
+  """The board of this week: {start, end, picks, says}. The picks are two places, each with
+  what they wrote about it: [(number, text)]. says is a line under them. None when they
+  don't have enough favourites in town.
+
+  Every Monday the first of each queue goes on the board, and then to the end of its queue.
+  So the two are of different kinds, and none of them was there last week. When everybody
+  eats the same that week, one of them is the first that has it."""
+  queues, this_week = _queues(places, home), None
+  if min(map(len, queues)) > 1:
+    for week in range((today - MONDAY).days // 7 + 1):
+      start = MONDAY + timedelta(weeks=week)
+      line, kind = _line(start, week)
+      two = [min(queue, key=lambda n: places[n]['kind'] != kind) for queue in queues]
+      for queue, n in zip(queues, two):
+        queue.remove(n)
+        queue.append(n)
+      picks = [(n, _in_season(places[n]['text'], start)) for n in two]
+      this_week = {'start': start, 'end': start + timedelta(6), 'picks': picks, 'says': line}
+  return this_week
+
+
 def most_read(places):
   """The numbers of the READ places with words that most people have looked at. None of them,
   when a file doesn't say how many did."""
@@ -279,15 +388,22 @@ def most_read(places):
   return sorted(read, key=lambda n: -places[n]['views'])[:READ]
 
 
+def never(places):
+  """The numbers of the places on the napkin: those that they didn't like and wrote why. The
+  one with the most to say comes first, and the last word is the shortest."""
+  bad = [n for n, place in enumerate(places) if 0 < place['stars'] <= BAD and place['text']]
+  return sorted(bad, key=lambda n: -len(places[n]['text']))
+
+
 def menu(places):
-  """[(kind, first, more, rest)] of the places with stars, all of them by their numbers.
-  first are to be read with what they wrote: those that they are sure of, then by their
-  stars, the ones that say something before the others, by how many people have looked at
-  them. more are the others that say something, and rest the ones with nothing but stars,
-  [(stars, numbers)]."""
-  rows = collections.defaultdict(list)
+  """[(kind, first, more, rest)] of the places with stars, all of them by their numbers,
+  but for those on the napkin. first are to be read with what they wrote: those that they
+  are sure of, then by their stars, the ones that say something before the others, by how
+  many people have looked at them. more are the others that say something, and rest the ones
+  with nothing but stars, [(stars, numbers)]."""
+  rows, bad = collections.defaultdict(list), never(places)
   for n, place in enumerate(places):
-    if place['stars']:
+    if place['stars'] and n not in bad:
       rows[place['kind']].append(n)
 
   def best(n):
@@ -316,7 +432,7 @@ def fives(places):
   """(how many places have five stars from them, how many have any), when they are many and
   one at least didn't deserve them. Otherwise None."""
   stars = [place['stars'] for place in places if place['stars']]
-  return (stars.count(5), len(stars)) if len(stars) >= MANY and min(stars) < 3 else None
+  return (stars.count(5), len(stars)) if len(stars) >= MANY and min(stars) <= BAD else None
 
 
 def notes(places, home):

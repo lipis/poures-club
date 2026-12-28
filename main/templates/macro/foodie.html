@@ -1,8 +1,67 @@
 ## The drawings of the hidden page of foodie.py (foodie.css): the clip that holds the paper
-## on the table, the skewer of the level and the stains.
+## on the table, what is in chalk on the board, the skewer of the level and the stains.
 
 # macro clip()
   <svg class="foodie-clip" viewBox="0 0 60 34" aria-hidden="true"><path class="is-back" d="M4 12Q4 4 12 4H48Q56 4 56 12V22H4z"/><path class="is-front" d="M9 14Q9 9 14 9H46Q51 9 51 14V28Q51 32 47 32H13Q9 32 9 28z"/><path class="is-light" d="M14 13H46"/></svg>
+# endmacro
+
+## In the place of the photo, for a favourite that has none: what they have there. There are
+## two for the tavernas, and n picks one. The filter makes it rough.
+# macro chalk(kind, n)
+  <svg class="foodie-chalk" viewBox="0 0 200 200" aria-hidden="true">
+    <filter id="foodie-chalk-{{kind}}" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency=".4" numOctaves="3" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="5" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+      <feColorMatrix in="grain" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -5 3.4" result="holes"/>
+      <feComposite in="rough" in2="holes" operator="in"/>
+    </filter>
+    <g filter="url(#foodie-chalk-{{kind}})">
+      # if kind == 'fish'
+        <path d="M12 116C12 82 50 60 100 60S188 82 188 116 150 172 100 172 12 150 12 116z"/>
+        <path class="is-thin" d="M34 116C34 95 62 80 100 80S166 95 166 116 138 152 100 152 34 137 34 116z"/>
+        <path d="M46 117Q78 88 118 110Q130 114 146 98Q149 116 145 133Q130 122 118 124Q78 145 46 117zM76 103Q84 116 77 130M62 113V114"/>
+        <path class="is-thin" d="M92 107Q97 116 92 126M105 109Q109 116 105 123"/>
+        <path class="is-yellow" d="M128 54A24 24 0 1 1 174 38zM150 46L142 28M150 46L158 26"/>
+      # elif kind == 'grill'
+        <path d="M8 134L196 62"/>
+        <path class="is-solid" d="M30 104Q42 94 51 104L64 124Q66 134 54 138 42 145 34 136L22 116Q24 108 30 104zM70 88Q82 78 91 88L104 109Q106 119 94 123 82 130 74 121L62 101Q64 92 70 88zM110 73Q122 63 131 73L144 94Q146 104 134 108 122 115 114 106L102 86Q104 77 110 73zM149 59Q160 50 168 59L180 79Q182 88 171 92 160 98 153 90L141 71Q143 62 149 59z"/>
+        <path class="is-thin" d="M37 112L48 130M49 107L57 120M77 96L88 115M89 91L97 104M117 81L128 100M129 76L137 89M156 67L166 84M50 80Q42 68 50 56T50 32M94 62Q86 50 94 38T94 14M138 48Q130 36 138 24"/>
+        <path class="is-red" d="M20 186Q28 168 42 178 52 162 64 178 76 164 88 178 100 162 112 178 124 164 134 178 146 162 158 178 172 168 182 186"/>
+      # elif kind == 'world'
+        <path d="M150 100A50 50 0 1 1 50 100 50 50 0 1 1 150 100z"/>
+        <path class="is-thin" d="M100 50Q66 100 100 150M100 50Q134 100 100 150M50 100H150M58 74Q100 88 142 74M58 126Q100 114 142 126"/>
+        <path d="M10 48V74Q10 88 22 88T34 74V48M22 48V160M178 160V46Q192 58 190 104H178"/>
+        <path class="is-yellow" d="M70 34L64 22M100 28V14M130 34L136 22"/>
+      # elif kind == 'sweet'
+        <path d="M34 96H122V126Q122 162 90 162H66Q34 162 34 126zM122 106Q150 104 148 124 146 142 118 142M14 178H186"/>
+        <path class="is-thin" d="M62 78Q52 64 62 50T62 22M92 78Q82 64 92 50T92 22"/>
+        <path class="is-yellow" d="M142 172Q140 156 154 152 164 148 172 156 182 164 178 174M153 163V164M164 159V160M168 168V169M158 171V172"/>
+      # elif kind == 'drink'
+        <path d="M22 48H142L82 112zM82 112V174M52 176H112"/>
+        <path class="is-thin" d="M40 66H124M154 176L148 112H194L188 176zM150 134H192"/>
+        <path class="is-red" d="M90 88A9 9 0 1 1 72 88 9 9 0 1 1 90 88zM88 81L120 18"/>
+        <path class="is-yellow" d="M166 42A21 21 0 1 0 142 58M145 22V52M130 30L160 46M160 28L132 46"/>
+      # elif n % 2 == 0
+        <path class="is-green" d="M164 66A19 19 0 1 1 126 66 19 19 0 1 1 164 66zM138 60V61M150 58V59M145 72V73"/>
+        <path class="is-red is-solid" d="M22 108Q14 74 48 66 60 84 56 110zM146 110Q144 82 176 74 190 90 180 110z"/>
+        <path class="is-solid" d="M50 74L132 62 142 92 60 106zM60 106V116M142 92V112"/>
+        <path class="is-yellow" d="M70 84V85M88 78V79M106 82V83M122 74V75M80 94V95M98 92V93M120 88V89"/>
+        <path class="is-solid" d="M10 108H190Q184 168 130 176H70Q16 168 10 108z"/>
+        <path d="M94 54A9 9 0 1 1 76 54 9 9 0 1 1 94 54zM85 53V54"/>
+        <path class="is-thin" d="M17 124Q100 136 183 124M34 140Q44 158 66 162"/>
+      # else
+        <path d="M58 40H112L106 66Q128 88 126 128 124 166 110 172H62Q46 166 44 128 42 88 64 66zM48 92Q14 92 18 124 22 150 50 150M112 40L122 32"/>
+        <path class="is-red" d="M46 116Q58 108 72 116T98 116 125 114M148 142Q158 136 168 142T184 141"/>
+        <path d="M144 114H190L184 174H150z"/>
+        <path class="is-thin" d="M66 82Q58 94 58 104"/>
+      # endif
+    </g>
+  </svg>
+# endmacro
+
+## The chalks and the sponge, on the frame of the board
+# macro ledge()
+  <svg class="foodie-ledge" viewBox="0 0 190 34" aria-hidden="true"><path class="is-sponge" d="M6 10Q6 4 12 4H62Q68 4 68 10V26Q68 32 62 32H12Q6 32 6 26z"/><path class="is-felt" d="M6 24H68V26Q68 32 62 32H12Q6 32 6 26z"/><path class="is-white" d="M92 22L134 18Q138 18 138 22T134 27L93 31Q89 31 89 27 88 23 92 22z"/><path class="is-yellow" d="M150 20L180 24Q184 25 183 29T178 32L149 29Q145 28 146 24T150 20z"/></svg>
 # endmacro
 
 ## As many pieces as there are levels, on a stick with a piece of bread at its end. Those

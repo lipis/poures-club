@@ -217,9 +217,10 @@ def next_draw():
 
 
 def slam_label(match_db):
-  """The Slam a match counts for: dict(name, url, round, final, champion_key)
-  or None. For the small label on match lists and the match page, and for
-  the match's story picture (final: it was the match for the trophy)."""
+  """The Slam a match counts for: dict(name, url, round, final, semi_final, won_by) or
+  None. For the small label on match lists and the match page, and for the match's story
+  picture. final: it was the match for the trophy, semi_final: for a place in that.
+  won_by: the id of whoever went on with it, or won the Slam, if somebody did."""
   if 'slam_labels' not in flask.g:
     try:
       flask.g.slam_labels = slam_store.labels()
@@ -229,13 +230,14 @@ def slam_label(match_db):
   found = flask.g.slam_labels.get(match_db.key.id()) if match_db.key else None
   if not found:
     return None
-  slam_db, label, blanks = found
+  slam_db, label, blanks, won_by = found
   return dict(
     name=slam_db.name,
     url=slam_url(slam_db),
     round=_(label, **blanks),
     final=label == 'Final',
-    champion_key=slam_db.champion_key,
+    semi_final=label in slams.SEMI_FINALS,
+    won_by=won_by,
   )
 
 

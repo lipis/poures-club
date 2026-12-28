@@ -4,6 +4,9 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   SIL Open Font License 1.1 (https://rsms.me/inter, https://openfontlicense.org).
 - `Mansalva-Regular.ttf`: Mansalva by Carolina Short, SIL Open Font License 1.1
   (https://fonts.google.com/specimen/Mansalva), for what is written by hand.
+- `SofiaSansExtraCondensed-Black.ttf`: Sofia Sans by the Sofia Sans Project Authors
+  (https://github.com/lettersoup/Sofia-Sans), SIL Open Font License 1.1, for the headline
+  on the story of a match (`match_story.py`).
 - `logo.png`: `static/img/logo.svg` rendered at 512px. Static files are not
   readable by the app on App Engine, so the copy lives here.
 - `clubs/*.png`: the club icons in `static/img/clubs/*.svg` rendered at
