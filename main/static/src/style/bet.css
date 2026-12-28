@@ -751,6 +751,22 @@
       box-shadow: inset 0 0 0 1px var(--ui-accent);
       color: var(--ui-accent);
     }
+    /* With one column, what they are asked is on top and the table under it. */
+    @media (--tablet-down) {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      .bet-hall {
+        display: contents;
+      }
+      .bet-tasks {
+        margin-top: 20px;
+      }
+      .bet-seats {
+        order: 1;
+        margin-top: 26px;
+      }
+    }
     @media (--laptop-up) {
       align-items: start;
       &:has(> .bet-hall) {
@@ -859,7 +875,7 @@
     small {
       order: -1;
       overflow: hidden;
-      max-width: 100%;
+      max-width: calc(100% + 4px); /* up to the name next to it */
       font-size: 13px;
       font-weight: 700;
       line-height: 18px;
@@ -867,6 +883,11 @@
       white-space: nowrap;
     }
     /* Five on a side is all that a small phone has room for. */
+    ul:has(> :nth-child(5)) small {
+      @media (--phone) {
+        font-size: 12px;
+      }
+    }
     img,
     .bi-person-fill {
       width: min(46px, 100%);
@@ -909,6 +930,7 @@
   /* What the two do, a line for each, and the next one is open. */
   .bet-plan {
     display: grid;
+    grid-template-columns: minmax(0, 1fr); /* the box of a date is wider than a small phone */
     gap: 8px;
     margin: 0;
     padding: 0;
@@ -1155,10 +1177,14 @@
         gap: 8px;
         align-items: center;
         .btn-whatsapp {
+          display: flex;
           flex: 1 1 120px;
+          gap: 8px;
+          align-items: center;
+          justify-content: center;
           min-height: 44px;
-          padding: 6px 8px;
-          line-height: 30px;
+          padding: 4px 8px;
+          line-height: 1.2;
         }
       }
     }
