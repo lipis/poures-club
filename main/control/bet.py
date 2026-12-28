@@ -21,6 +21,7 @@ import bet_order
 import bet_places
 import bets
 import club_notify
+import google_contacts
 import model
 import og_image
 import photo
@@ -35,6 +36,8 @@ from i18n import gettext as _
 
 from main import app
 from .club_home import ranking_url
+from .contact_pick import Picker
+from .contact_pick import Row
 from .google_photos import Place
 from .og import brand
 from .og import face
@@ -706,6 +709,21 @@ def _dinner_of_two(ref):
   if not bets.runs_dinner(shown, auth.current_user_db()):
     flask.abort(404)
   return shown
+
+
+class DinnerPicker(Picker, name='dinner'):
+  """Somebody who isn't on the site, out of the contacts of one of the two, with the phone
+  that gets the link. The members have a face to tap instead."""
+
+  def __init__(self):
+    self.members = google_contacts.Members(filter(bets.is_member, model.User.members()))
+
+  def row(self, contact):
+    user_db = self.members.called(contact)
+    if user_db:
+      return Row({}, '@' + user_db.username)
+    name = contact.nickname or contact.first_name
+    return Row({'name': name[: bets.NAME].strip(), 'phone': contact.phone})
 
 
 @app.route('/bets/dinner/<ref>/guests/', methods=['POST'])

@@ -1207,17 +1207,22 @@
   }
   .bet-outside {
     form {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
       gap: 8px;
       margin: 4px 0 0;
     }
-    input {
-      flex: 1 1 130px;
-    }
     .btn {
-      flex: 1 1 100%;
       min-height: 44px;
+    }
+    /* Where they don't both fit, the contacts go under the name. */
+    .field-beside {
+      flex-wrap: wrap;
+      .form-control {
+        flex: 99 1 110px;
+      }
+      .btn {
+        flex: 1 0 auto;
+      }
     }
   }
 

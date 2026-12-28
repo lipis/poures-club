@@ -13129,6 +13129,38 @@ class AppTest(unittest.TestCase):
     self.assertRegex(phone.get(url).text, r'Βάζεις \d+\u00a0€\.</p>')
     self.assertNotIn('phone', json.dumps(self.model.BetDinner.query().get().guests))
 
+  def test_a_guest_of_a_dinner_from_the_contacts(self):
+    url, form = self.dinner_owed()
+    self.carol.name = 'Carol Kerasia'
+    self.carol.put()
+    dan = self.member_of('dan')
+    dan.name = 'Dan Potamos'
+    dan.put()
+    self.login(self.bob)
+    _, rows = self.sheet(
+      person('c1', 'Σταύρος Αστεριάδης', nickname='Stav', phones=['6940000001']),
+      person('c2', 'Nikos Potamos'),
+      person('c3', 'Κάρολ Κερασιά', phones=['6940000003']),
+      person('c4', 'Dan Potamos'),
+      name='dinner',
+      path=url,
+    )
+    found = {id: row[0] for id, row in rows().items()}
+    self.assertEqual(
+      found,
+      {
+        'c1': {'name': 'Stav', 'phone': '+306940000001'},
+        'c2': {'name': 'Nikos'},
+        'c3': {},  # a member has a face to tap
+        'c4': {'name': 'Dan'},  # and whoever waits in the lobby has none
+      },
+    )
+    self.dinner_tap(self.bob, form, 'guests', other='x1', **found['c1'])
+    page = self.page(url)
+    self.assertIn('<b>Stav</b> <small>περιμένουμε</small>', page)
+    self.assertIn('href="https://wa.me/306940000001?text=', page)
+    self.assertNotIn('data-contacts', self.bet_page_at(self.carol, url))
+
   def test_somebody_from_a_team_comes_with_the_link_of_a_guest(self):
     from urllib.parse import unquote
 

@@ -150,10 +150,10 @@ in town, for close to 100 € and never more. Whoever loses pays.
    invite, when it is, and that they called the restaurant. Its page asks for one thing at
    a time, and the phones hear what they need to.
 8. **Who comes.** The two can invite as soon as the bet is over, before the dinner has a
-   day. A member is a tap on a face. Somebody who isn't on the site gets a link of their
-   own, which opens this dinner and nothing else. Every other member may ask to come, and
-   one of the two says yes or no. For a guest, the drink is the yes. There are eight places
-   next to the two.
+   day. A member is a tap on a face. Somebody who isn't on the site is typed in, or picked
+   from Google Contacts, and gets a link of their own, which opens this dinner and nothing
+   else. Every other member may ask to come, and one of the two says yes or no. For a
+   guest, the drink is the yes. There are eight places next to the two.
 9. **The order.** A whole dinner for as many as come, at about 50 € each, with what each
    of them drinks. The two can change it. The waiter opens it from a QR code and sees only
    what to bring: no prices, and nothing about the bet. Whatever somebody adds later shows

@@ -1,6 +1,7 @@
 ## The table of a bet: its dinner with everybody at it, the bill, and the menu. A part of
 ## bet.html of its own, because it comes again alone whenever somebody at the table changes
 ## something (control/bet.py, dinner.ts).
+# import 'macro/google_contacts.html' as contacts
 # from 'macro/bet.html' import csrf, polaroid with context
 # from 'macro/dinner.html' import glasses, maitre, picks, picture, receipt, seats, why with context
 # set players = shown.players
@@ -97,7 +98,10 @@
       <summary><span class="bi bi-person-plus"></span> {{_('Κάποιος εκτός site')}}</summary>
       <form method="POST" action="{{url_for('bet_guest_list', ref=ref)}}" data-closes>
         {{csrf()}}
-        <input class="form-control" name="name" maxlength="{{bets.NAME}}" autocomplete="off" placeholder="{{_('Όνομα')}}" aria-label="{{_('Όνομα')}}" required>
+        <span class="field-beside">
+          <input class="form-control" name="name" maxlength="{{bets.NAME}}" autocomplete="off" placeholder="{{_('Όνομα')}}" aria-label="{{_('Όνομα')}}" required>
+          {{contacts.pick('dinner')}}
+        </span>
         <input class="form-control" type="tel" name="phone" autocomplete="off" placeholder="WhatsApp" aria-label="WhatsApp">
         <button type="submit" class="btn btn-primary" name="other" value="{{other}}">{{_('Στο τραπέζι')}}</button>
       </form>
