@@ -1669,9 +1669,10 @@ def nudge(slam_db, day):
 # Labels on matches
 ###############################################################################
 def labels():
-  """{match id: (slam_db, round's name, what goes in its braces)} of every
-  match that counts for a real Slam: the little Slam label on match lists.
-  The name is Greek source text, as slams.round_label() gives it."""
+  """{match id: (slam_db, round's name, what goes in its braces, won_by)} of
+  every match that counts for a real Slam: the little Slam label on match
+  lists. The name is as slams.round_label() gives it. won_by: the id of
+  whoever went on with this match, None if that takes more than it."""
   slam_dbs = [slam_db for slam_db in real_slams() if slam_db.draw_done and slam_db.links]
   mark = tuple((slam_db.key.id(), slam_db.modified) for slam_db in slam_dbs)
 
@@ -1680,8 +1681,11 @@ def labels():
     for slam_db in slam_dbs:
       rounds = bracket(slam_db)
       for slot in slams.all_slots(rounds):
+        label = slams.round_label(rounds, slot['round'])
         for match_id in slot['match_ids']:
-          found[match_id] = (slam_db,) + slams.round_label(rounds, slot['round'])
+          # A draw is played again, and in a group nobody goes on with one match.
+          last = match_id == slot['match_ids'][-1] and slot['part'] != 'group'
+          found[match_id] = (slam_db, *label, slot['winner'] if last else None)
     return found
 
   return match_cache.cached('slam_labels', compute, extra=mark)

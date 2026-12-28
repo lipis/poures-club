@@ -43,6 +43,8 @@ The short list. If you want to change something here, talk about it first.
 - **In a live match only who won it counts**, every point, game or set in the order they
   were played, whichever somebody has the time for. Not how they won it: no first and
   second serve, no aces.
+- **The headlines tease the match, not the person.** They come from the scores, so what
+  they say is true, and they read right whoever the two are.
 - **The ads on Poures TV are ours.** They are news of the clubs, with no advertiser behind
   them. They are picked for whoever watches, and nobody fills in what they like.
 - **Small and quiet decoration.** Seasons and holidays are a touch, not a
@@ -84,8 +86,9 @@ The short list. If you want to change something here, talk about it first.
 - Private pages answer "not found", so nobody can even tell they exist.
 - What is about one person is theirs: they decide who else sees it, and they can
   change their mind.
-- The photos of a match are for everybody. Whoever added one can take it down, and
-  so can an admin. A deleted member's photos go with them.
+- The photos of a match are for everybody, and so is what the two said after it. Whoever
+  added one can take it down, and so can an admin. A deleted member's photos and words go
+  with them.
 - Anybody can watch a live match. Only the members see who else is watching; to the rest
   they are fans with a number, and about a fan the site keeps nothing but that number and
   what they watched, until they sign in.

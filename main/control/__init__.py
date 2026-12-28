@@ -19,6 +19,7 @@ from .player import *
 from .h2h import *
 from .match import *
 from .match_photo import *
+from .press import *
 from .progress import *
 from .og import *
 from .logo import *
