@@ -3787,7 +3787,7 @@ EN = {
   # The bets (bets.py)
   'Στοιχήματα': 'Bets',
   'Στοίχημα': 'Bet',
-  'Στη θέση των προκλήσεων: τόσα σετ εσύ, τόσα εγώ, κι όποιος χάσει κερνάει δείπνο για δύο, ως 100 €. Ο άλλος δέχεται, κάνει αντιπρόταση ή γίνεται Κότα για μια εβδομάδα.': 'In place of the challenges: so many sets for you, so many for me, and whoever loses buys dinner for two, up to 100 €. The other one accepts, makes a counter-offer or is the Chicken for a week.',
+  'Στη θέση των προκλήσεων: τόσα σετ εσύ, τόσα εγώ, κι όποιος χάσει κερνάει δείπνο για δύο, ως 100 €. Ο άλλος δέχεται, κάνει αντιπρόταση ή γίνεται Κότα για μια εβδομάδα. Και το δείπνο το κανονίζει το club: εσύ λες μόνο τι πίνεις.': 'In place of the challenges: so many sets for you, so many for me, and whoever loses buys dinner for two, up to 100 €. The other one accepts, makes a counter-offer or is the Chicken for a week. And the club takes care of the dinner: you only say what you drink.',
   'Δες τα στοιχήματα': 'See the bets',
   'Με ποιον να βάλεις στοίχημα': 'Who to bet with',
   'Έχεις ήδη {n} προτάσεις που περιμένουν απάντηση.': 'You already have {n} offers waiting for an answer.',

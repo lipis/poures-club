@@ -20,7 +20,7 @@ import collections
 from datetime import datetime
 from datetime import timedelta
 
-MOST = 8  # with the two at the table
+MOST = 8  # next to the two of the bet
 QUIET = timedelta(minutes=10)
 
 INVITED, ASKED, YES, CANT, NO = 'invited', 'asked', 'yes', 'cant', 'no'

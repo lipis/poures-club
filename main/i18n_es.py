@@ -3831,7 +3831,7 @@ ES = {
   'Το αρχείο με τα τρεξίματα': 'El archivo con las carreras',
   'Στοιχήματα': 'Apuestas',
   'Στοίχημα': 'Apuesta',
-  'Στη θέση των προκλήσεων: τόσα σετ εσύ, τόσα εγώ, κι όποιος χάσει κερνάει δείπνο για δύο, ως 100 €. Ο άλλος δέχεται, κάνει αντιπρόταση ή γίνεται Κότα για μια εβδομάδα.': 'En lugar de los retos: tantos sets tú, tantos yo, y quien pierda invita a una cena para dos, hasta 100 €. El otro acepta, hace una contraoferta o es Gallina durante una semana.',
+  'Στη θέση των προκλήσεων: τόσα σετ εσύ, τόσα εγώ, κι όποιος χάσει κερνάει δείπνο για δύο, ως 100 €. Ο άλλος δέχεται, κάνει αντιπρόταση ή γίνεται Κότα για μια εβδομάδα. Και το δείπνο το κανονίζει το club: εσύ λες μόνο τι πίνεις.': 'En lugar de los retos: tantos sets tú, tantos yo, y quien pierda invita a una cena para dos, hasta 100 €. El otro acepta, hace una contraoferta o es Gallina durante una semana. Y de la cena se encarga el club: tú solo dices qué bebes.',
   'Δες τα στοιχήματα': 'Ver las apuestas',
   'Με ποιον να βάλεις στοίχημα': 'Con quién apostar',
   'Έχεις ήδη {n} προτάσεις που περιμένουν απάντηση.': 'Ya tienes {n} propuestas esperando respuesta.',

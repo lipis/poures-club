@@ -3831,7 +3831,7 @@ DA = {
   'Το αρχείο με τα τρεξίματα': 'Filen med løbeturene',
   'Στοιχήματα': 'Væddemål',
   'Στοίχημα': 'Væddemål',
-  'Στη θέση των προκλήσεων: τόσα σετ εσύ, τόσα εγώ, κι όποιος χάσει κερνάει δείπνο για δύο, ως 100 €. Ο άλλος δέχεται, κάνει αντιπρόταση ή γίνεται Κότα για μια εβδομάδα.': 'I stedet for udfordringerne: så mange sæt til dig, så mange til mig, og taberen giver middag for to, op til 100 €. Den anden accepterer, kommer med et modbud eller er Kylling i en uge.',
+  'Στη θέση των προκλήσεων: τόσα σετ εσύ, τόσα εγώ, κι όποιος χάσει κερνάει δείπνο για δύο, ως 100 €. Ο άλλος δέχεται, κάνει αντιπρόταση ή γίνεται Κότα για μια εβδομάδα. Και το δείπνο το κανονίζει το club: εσύ λες μόνο τι πίνεις.': 'I stedet for udfordringerne: så mange sæt til dig, så mange til mig, og taberen giver middag for to, op til 100 €. Den anden accepterer, kommer med et modbud eller er Kylling i en uge. Og middagen klarer klubben: du siger bare, hvad du drikker.',
   'Δες τα στοιχήματα': 'Se væddemålene',
   'Με ποιον να βάλεις στοίχημα': 'Hvem du kan vædde med',
   'Έχεις ήδη {n} προτάσεις που περιμένουν απάντηση.': 'Du har allerede {n} tilbud, der venter på svar.',
