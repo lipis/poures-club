@@ -1,6 +1,7 @@
 """One-time data moves that run by themselves after a deploy (main.py), so
 nothing needs a manual step."""
 
+from datetime import datetime
 import logging
 
 from google.appengine.ext import ndb
@@ -68,4 +69,25 @@ def band_page(config_db):
   file_db = model.RunLog.get_by_id('band')
   secret_pages.give('band', (file_db and file_db.data or {}).get('name', ''))
   config_db.band_given = True
+  config_db.put()
+
+
+# The personal pages (secret_pages.py) whose member told us in person that everybody may see
+# theirs.
+SAID_YES = ('champ',)
+
+
+def said_yes(config_db):
+  """Makes these pages public, each only once: after that it's up to their member again, and
+  the switch on the page is still theirs."""
+  keys = [key for key in SAID_YES if key not in config_db.said_yes]
+  if not keys:
+    return
+  for key in keys:
+    page_db = model.SecretPage.get_by_id(key) or model.SecretPage(id=key)
+    # An empty site, or one of another club, has nobody who said so.
+    if model.User.get_by('username', secret_pages.member_of(key)) and not page_db.open:
+      page_db.populate(open=True, opened=datetime.utcnow())
+      page_db.put()
+  config_db.said_yes += keys
   config_db.put()

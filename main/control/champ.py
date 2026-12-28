@@ -256,8 +256,8 @@ def page_data(champ_db, file, all_bets=()):
 ###############################################################################
 @app.route('/@champ/')
 def champ_page():
-  champ_db, me = champ_or_404(), viewer()
-  file, all_bets = saved(), bets.everything()
+  champ_db, me, file = champ_or_404(), viewer(), saved()
+  all_bets = bets.everything() if bets.can_see(me) else []
   page = page_data(champ_db, file, all_bets)
   if not page:
     flask.abort(404)

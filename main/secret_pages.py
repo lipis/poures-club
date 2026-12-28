@@ -20,6 +20,9 @@ Whoever it is about is in PAGES. One that can't say it there goes to the member 
 name in its file (give()), and the one who made it can pick somebody else in Admin > Hidden
 pages (Lipis, 2026-12-27; `user_key` there). Until then it is on nobody's profile.
 
+Somebody who says yes in person doesn't have to find the switch: the next deploy makes
+their page public, once (migrate.SAID_YES), and from then on the switch is theirs as ever.
+
 An admin who sees a private one can also send it to somebody (Lipis, 2026-12-27). That
 link has a seal behind the words, like /sleepy-potato-k3v9qm2x/, and opens the page for
 whoever has it, while it stays private for the rest. The seal is worked out from the

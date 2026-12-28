@@ -1866,6 +1866,8 @@
   align-items: center;
   padding: calc(12px + var(--tooth)) 18px 14px;
   background: var(--oc-white);
+  /* Or the page is wider than the screen until the big stamp has landed. */
+  overflow: clip;
   @media (--phone) {
     padding: calc(9px + var(--tooth)) 14px 18px;
   }
