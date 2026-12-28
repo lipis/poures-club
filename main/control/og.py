@@ -25,6 +25,7 @@ import og_image
 import poker_store
 import races
 import slam_store
+import teams
 import util
 
 from main import app
@@ -285,6 +286,7 @@ def og_player(username):
       founder=founder,
       theme=theme,
       court=tennis,
+      flag=og_cards._flag(teams.flag_of(user_db), 136) if tennis else None,
     ),
     3600,
   )

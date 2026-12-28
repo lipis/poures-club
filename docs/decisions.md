@@ -61,11 +61,15 @@ The short list. If you want to change something here, talk about it first.
   too, and the site says so whenever they act in somebody else's club.
 - **Whoever runs a club puts people in it.** Anybody can sign up and look around, and
   nobody gets into a club alone. For now they can't even ask: every club is locked.
+- **"What's your tennis nationality?"** The page of a player is about their tennis, as on
+  the ATP's site, and what they say about it is for fun: any flag, one tap for everything,
+  and nobody types. It changes on a page of its own that changes nothing else.
 - **In a team a member is a member first.** They are the first ones to pick from, and what
   they do for another member is their second job: nothing else changes for them. Whoever is
-  in one from outside only watches, and touches nothing but their own profile, and what
-  they drink at a dinner that they are invited to. Each member decides about their own
-  team, and nobody else's.
+  in one from outside only watches, and touches nothing but their own profile, their own
+  jobs, and what they drink at a dinner that they are invited to.
+- **Each member decides about their own team,** and nobody else's. Whoever wants a seat in it
+  asks for it, and whoever has one can leave.
 - **A team is professional, and its jokes are dry.** Six seats, always the same roles,
   and nobody types one: that is also fewer taps.
 
@@ -85,6 +89,8 @@ The short list. If you want to change something here, talk about it first.
   and admins, and a captain for their own club.
 - Members see the day and month of a birthday, and new users don't. The year, and the
   hour if you gave it, are for you and the admins, unless you open your Panta Rhei page.
+- The notebook of a player is for them, for whoever sits in their box and for the admins.
+  That somebody asked them for a seat, and what they said, stays between the two.
 - Poker amounts stay in the poker club. So do the names its members play with online,
   because a name is enough to look up somebody's results.
 - What somebody puts on a bet, wins or owes is for signed-in tennis people. The bill of
@@ -126,8 +132,9 @@ The short list. If you want to change something here, talk about it first.
 - Greek, English, Spanish and Danish, everything in all four. Greek is the
   original. Admin pages are only in English.
 - One palette (Open Color), one icon set (Bootstrap Icons), no circles.
-- A flag next to a name means somebody in a team who comes from outside. A member's shows
-  only in the chess club. In a team they have the club's, which is a potato.
+- A flag next to a name is that of whoever comes from outside for a team, or the tennis
+  nationality of a member, in tennis and in the teams. The club has a flag too, a potato,
+  for whoever hasn't picked one. Where a member lives shows only in the chess club.
 - The logo is a potato. It belongs to all the clubs, so it carries nothing of
   any one of them.
 

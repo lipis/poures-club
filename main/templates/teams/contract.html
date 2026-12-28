@@ -142,7 +142,7 @@
           # if knows and not job.worker
             <details class="contract-who" {{'open' if typed}}>
               <summary><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Άλλαξε τα στοιχεία')}}</summary>
-              {% call tap_form(url_for('team_who', ref=job.ref)) %}
+              {% call tap_form(url_for('team_who', ref=job.ref, at=at)) %}
                 # set who = typed or job.db
                 {{box.who_fields(flags, longest, who.name, who.country or flag, who.email)}}
                 # if typed
@@ -152,7 +152,7 @@
               {% endcall %}
             </details>
           # endif
-          {% call tap_form(url_for('team_step', ref=job.ref, step='remove'), 'contract-no') %}
+          {% call tap_form(url_for('team_step', ref=job.ref, step='remove', at=at), 'contract-no') %}
             <button type="submit" class="btn btn-link">{{_('Πίσω στη λίστα') if job.user and added_by else _('Σκίσ’ το')}}</button>
           {% endcall %}
         </aside>

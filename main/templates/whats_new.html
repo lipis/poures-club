@@ -57,6 +57,13 @@
           url_for('race'), _('Δες ποιοι προκρίνονται'))}}
 
         ## Tennis.
+        # set me = current_user.user_db if current_user.id > 0
+        # set plays = me and me.plays_tennis
+        # set somebody = url_for('player_profile', username=share_player.username) if share_player else none
+        {{item('🌍', 'blue', _('Το τενιστικό σου προφίλ') if plays else _('Τενιστικό προφίλ'),
+          _('Όπως στο ATP: οι αγώνες σου, νίκες και ήττες σε κάθε επιφάνεια, οι αντίπαλοί σου και το box σου. Στην ταυτότητα όλοι Ελλάδα, στο γήπεδο όμως τη σημαία τη διαλέγεις εσύ. Και όποιος κάθεται στο box σου κρατάει σημειώσεις.'),
+          url_for('tennis_edit') if plays else somebody, _('Διάλεξε σημαία') if plays else _('Δες ένα'))}}
+
         {{item('📺', 'red', 'Poures TV',
           _('Το κανάλι της παρέας, ανοιχτό όλη μέρα. Το κινητό δίπλα στο φιλέ και ο αγώνας σας βγαίνει live, με στατιστικά και κερκίδα: όποιος σκανάρει το QR μπαίνει με δικό του εισιτήριο. Στα διαλείμματα παίζουν διαφημίσεις με τα νέα όλων των clubs, διαλεγμένες για σένα.'),
           url_for('tv_home'), _('Άνοιξε την τηλεόραση'))}}
@@ -137,7 +144,6 @@
           url_for('history') + '#founders', _('Γνώρισε τους ιδρυτές'))}}
 
         ## These two only for whoever can open them.
-        # set me = current_user.user_db if current_user.id > 0
         # if sees_birthdays(me)
         {{item('🎂', 'cyan', _('Τα γενέθλιά μας'),
           _('Τα μέλη βλέπουν στην αρχική ποιος έχει γενέθλια τις επόμενες δύο εβδομάδες, και μια σελίδα έχει τα γενέθλια όλων, μήνα μήνα. Μόνο μέρα και μήνα, ποτέ τη χρονιά.'),

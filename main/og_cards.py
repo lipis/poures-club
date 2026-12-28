@@ -18,6 +18,7 @@ from PIL import ImageDraw
 from PIL import ImageFilter
 from PIL import ImageOps
 
+import flags
 import og_image
 from og_image import HEIGHT
 from og_image import PAD
@@ -449,11 +450,16 @@ GRAY_1 = (241, 243, 245)  # oc-gray-1
 
 
 def _flag(key, wide):
-  """One of flags.WORLD, out of og/flags.zip, which has them all 200px wide."""
-  with zipfile.ZipFile(os.path.join(og_image.ASSETS, 'flags.zip')) as flags:
-    flag = Image.open(io.BytesIO(flags.read(key + '.webp'))).convert('RGBA')
+  """The club's own, as on the pages (teams.css), or one of flags.WORLD, out of
+  og/flags.zip, which has them all 200px wide."""
   size = wide, wide * 3 // 4
-  flag = flag.resize(size, Image.LANCZOS)
+  if key == flags.OURS:
+    flag, logo = Image.new('RGBA', size, LIME_4), og_image._logo(size[1])
+    flag.alpha_composite(logo, ((wide - size[1]) // 2, 0))
+  else:
+    with zipfile.ZipFile(os.path.join(og_image.ASSETS, 'flags.zip')) as world:
+      flag = Image.open(io.BytesIO(world.read(key + '.webp'))).convert('RGBA')
+    flag = flag.resize(size, Image.LANCZOS)
   edge = Image.new('L', (wide * 4, size[1] * 4), 0)
   ImageDraw.Draw(edge).rounded_rectangle([0, 0, edge.width - 1, edge.height - 1], wide // 3, 255)
   img = Image.new('RGBA', size, (0, 0, 0, 0))

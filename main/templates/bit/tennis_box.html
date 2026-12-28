@@ -1,0 +1,50 @@
+## The box of a player on their tennis profile: who sits there, and what whoever looks can do
+## about it. Of an empty seat it is to fill it for the player, and to ask for it for whoever
+## could work for them (control/tennis.py, page_of).
+# import 'macro/team.html' as box
+<section class="tennis-box box-mine" id="box">
+  <header>
+    <h2>{{_('Στο box')}}</h2>
+    # if edit_url
+      <a class="tennis-box-edit" href="{{edit_url}}#box" title="{{_('Αλλαγές')}}" aria-label="{{_('Αλλαγές')}}"><span class="bi bi-pencil" aria-hidden="true"></span></a>
+    # endif
+  </header>
+  # for job in applicants
+    {{box.applicant(job, tap, 'page')}}
+  # endfor
+  <{{'form' if can_ask else 'div'}} class="box-seats"{% if can_ask %} method="POST" action="{{url_for('team_apply')}}"{% endif %}>
+    # if can_ask
+      {{tap.csrf_token}}
+      <input type="hidden" name="player" value="{{user_db.username}}">
+    # endif
+    # for one, jobs in seats
+      # for job in jobs
+        # set who = worker_on(job)
+        {{box.seat(one, job, url_for('player_profile', username=who.username) if who else job_edit_url(job))}}
+      # else
+        {{box.seat(one, url=seat_url(one.key) if seat_url, ask=can_ask)}}
+      # endfor
+    # endfor
+  </{{'form' if can_ask else 'div'}}>
+  # if can_ask
+    <p class="tennis-box-note">{{_('Θέλεις θέση στο box; Διάλεξε μία που είναι άδεια.')}}</p>
+  # elif work and work.is_on
+    <div class="tennis-box-note">
+      <span><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Είσαι στο box')}} · {{_(work.role.name)}}</span>
+      {% call box.tap_form(url_for('team_work', ref=work.ref, step='leave'), tap, 'btn btn-default btn-sm') %}{{_('Αποχώρηση')}}{% endcall %}
+    </div>
+  # elif work and work.db.applied
+    <div class="tennis-box-note">
+      # if work.is_open
+        <q>{{_(work.talks)}}</q>
+        {% call box.tap_form(url_for('team_work', ref=work.ref, step='withdraw'), tap, 'btn btn-default btn-sm') %}{{_('Το παίρνω πίσω')}}{% endcall %}
+      # else
+        <span>{{_('Ζήτησες θέση.')}} {{_('Είπε όχι.')}}</span>
+      # endif
+    </div>
+  # elif work
+    <div class="tennis-box-note">
+      <a class="btn btn-default btn-block" href="{{url_for('contract', ref=work.ref)}}"><span class="bi bi-pen" aria-hidden="true"></span> {{wants_you(work)}}</a>
+    </div>
+  # endif
+</section>

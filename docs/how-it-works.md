@@ -24,11 +24,11 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Tennis fan | came to watch a live match | the same, and add a photo of it once they sign in |
 | New user | signed in, and in no club yet | the same, starting from the lobby: every club, with whoever is first in it |
 | Member | in a club | see what is only for the crew too, like the birthdays and Panta Rhei |
-| Player | a member of the Tennis club | log matches, bet, enter Slams |
+| Player | a member of the Tennis club | log matches, bet, enter Slams, play for any country |
 | Captain | one per club | run that club: who gets in, its members, its events, a message to everybody |
 | Founder | was there at the start | whatever a captain can, in every club |
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
-| Team, from outside | not in the crew: signs a contract to be behind a player | only watch, and build their own profile |
+| Team, from outside | not in the crew: signs a contract to be behind a player | watch, ask a player for a seat in their box, and build their own profile |
 
 Sign-in is with Google only, and it puts nobody in a club. **All of them are locked for
 now**: nobody can ask to get in, and only whoever runs a club puts somebody in it, so its
@@ -320,6 +320,25 @@ records come from:
   record.
 - **You can delete all of it**, from the same place.
 
+## The tennis profile
+
+Whoever plays has a page about their tennis, like the ATP's: the flag, this year next to
+the whole career, the last matches, wins and losses on every surface, whoever they meet the
+most, and who sits in their box. What else they do in the club is at the end of it.
+
+- **The player says the rest**, on a page that changes only that, with one tap each: a
+  tennis nationality, the hand, the backhand, and the shot they are proud of.
+- **The nationality is any flag in the world,** for any reason or for none. It has nothing
+  to do with where they live. Until they pick one they play for the club, whose flag is a
+  potato.
+- **The flag is next to their name** in the ranking, in a head-to-head, in a live match and
+  in the teams.
+- **Another player who opens it** sees how it goes between the two, and what the next set is
+  worth to them.
+- **The box is on it too,** and the player fills it from there.
+- **The notebook** is for the player and whoever sits in the box: what the matches say,
+  each with a word from the coach. Whoever leaves the box doesn't see it any more.
+
 ## Teams
 
 Any member can have a team behind them, for tennis, running or cycling. It sits in a
@@ -335,7 +354,8 @@ member, with a second job, or somebody from outside.
    from outside, and the members who are in a team now. Any member puts somebody from
    outside in it: what they do, a name, a country and an email.
 3. **Hiring** takes one tap there too, and an empty seat shows who of them can take it.
-   Somebody new can go straight into the seat as well.
+   Somebody new can go straight into the seat as well. In tennis it also suggests somebody,
+   one at a time and with a reason: the one who always beats them knows what is wrong.
 4. **The contract** has four terms and an address of its own, which the member sends,
    because the site sends no email. Another member finds it in the header and on their
    page too, and signs with one tap. Everybody else agrees and signs with Google, from
@@ -346,18 +366,24 @@ member, with a second job, or somebody from outside.
    whoever is wanted, the role and "Secret talks", and nothing of the list.
 6. **A member first.** Nothing changes for a member who signs. Their page is as it was,
    with the second job under their own team.
-7. **From outside they only watch.** With notifications on they hear about their own
-   players, and nobody else.
-8. **Their profile** is what they do change: name, nickname, photo and flag, what they
+7. **They can ask too,** in tennis. Whoever can be hired taps an empty seat on the page of a
+   player, or picks one of the players in `/teams/`, where the one who needs somebody the
+   most comes first. The player says yes or no on their own page. Nobody else sees any of
+   it, and when both have asked, that is a yes. After a no they can ask again in some days.
+8. **From outside they only watch.** Their page says how their players are doing and when
+   one of them is on court. With notifications on they hear about them, and about nobody
+   else.
+9. **Their profile** is what they do change: name, nickname, photo and flag, what they
    do and since when, their athletes and their best days. The flag is next to their name
-   everywhere. A member in a team has the club's, which is a potato.
-9. **The days.** Hired, gone and maybe back again: the member keeps the dates, as many
-   periods as there were and as far back as they go. An admin can too.
-10. **The record** is what the member did in those days: matches and Elo in
+   everywhere. A member in a team has the one of their tennis nationality.
+10. **The days.** Hired, gone and maybe back again: the member keeps the dates, as many
+    periods as there were and as far back as they go. An admin can too. Whoever is in a box
+    can also leave it by themselves.
+11. **The record** is what the member did in those days: matches and Elo in
     tennis, best times in the other two. It changes nobody's Elo.
-11. **The coaches have a ranking** of their own, by the Elo that their players won with
+12. **The coaches have a ranking** of their own, by the Elo that their players won with
     them.
-12. **The board.** After three losses in a row it announces that the coach has its
+13. **The board.** After three losses in a row it announces that the coach has its
     full support. When somebody goes, "We part as friends" stays up for a week.
 
 `/teams/` has all of it.

@@ -1560,7 +1560,7 @@ class AppTest(unittest.TestCase):
 
     # Tennis: one match.
     self.submit(self.alice, self.alice, self.bob, 1, 0)
-    self.assertEqual(tag_elos('/alice/'), ['1.516'])
+    self.assertEqual(tag_elos('/profile/'), ['1.516'])
 
     # Chess: the daily games between us, once both are in the club.
     for user_db, handle in ((self.alice, 'trooper8'), (self.bob, 'samanat')):
@@ -1588,8 +1588,10 @@ class AppTest(unittest.TestCase):
       with self.app.test_request_context('/'):
         number = self.app.jinja_env.filters['num']
         shown = ['1.516', '1.532', number(chess[self.alice.key])]
-      # Her page: each club's tag carries its Elo, in the clubs' order.
-      self.assertEqual(tag_elos('/alice/'), shown)
+      # Each club's tag carries its Elo, in the clubs' order. Her page has that of tennis
+      # on top, in the large numbers.
+      self.assertEqual(tag_elos('/alice/'), shown[1:])
+      self.assertIn('<b class="">1.516</b> <span>Elo</span>', self.page('/alice/'))
       self.login(self.alice)
       self.assertEqual(tag_elos('/profile/'), shown)
       # The picture of her page: the three Elos lead, each with its club, and
@@ -1612,7 +1614,7 @@ class AppTest(unittest.TestCase):
           ['Elo τένις', 'Elo σκάκι', 'Σετ', 'Σερί'],
         )
     # Out of the poker club and with no tournament played: tennis and chess.
-    self.assertEqual(len(tag_elos('/alice/')), 2)
+    self.assertEqual(len(tag_elos('/profile/')), 2)
     # Tennis alone is just "Elo" on the picture, as ever.
     with mock.patch.object(og_image, 'player_card', wraps=og_image.player_card) as card:
       self.carol.clubs = ['tennis']
@@ -2131,11 +2133,13 @@ class AppTest(unittest.TestCase):
       )
     self.submit(self.alice, self.alice, self.bob, 0, 1)
     self.run_tasks()
-    page = self.client.get('/alice/').get_data(as_text=True)
+    page = self.client.get('/alice/?all=1').get_data(as_text=True)
     self.assertIn('8 νίκες στη σειρά', page)
     self.assertNotIn('ήττες στη σειρά', page)  # a single loss gets no header
     self.submit(self.alice, self.alice, self.carol, 1, 0, day=day_in_greece() - timedelta(days=20))
-    self.assertEqual(self.client.get('/bob/').get_data(as_text=True).count('streak-head'), 1)
+    self.assertEqual(self.page('/bob/?all=1').count('streak-head'), 1)
+    # The last matches alone may not have all of it.
+    self.assertNotIn('streak-head', self.page('/bob/'))
 
   def test_h2h_highlights(self):
     for days, sets in ((400, (2, 0)), (30, (2, 1)), (20, (0, 2)), (10, (1, 2))):
@@ -8185,8 +8189,9 @@ class AppTest(unittest.TestCase):
     self.assertIn('Σκάκι', public)
     # Each tag links to its club: its own page, or the clubs on History.
     self.assertIn('href="/clubs/chess/"', public)
-    self.assertIn('href="/history/#tennis"', public)
     self.assertIn('href="/clubs/"', public)
+    # But for tennis: the whole page is about it.
+    self.assertNotIn('href="/history/#tennis"', public)
 
   def test_poker_coming_soon(self):
     self.alice.clubs = ['tennis', 'poker']
@@ -8483,8 +8488,8 @@ class AppTest(unittest.TestCase):
 
     self.now, self.due = datetime.utcnow(), []
 
-    def defer(function, *args, _countdown=0):
-      self.due.append((self.now + timedelta(seconds=_countdown), function, args))
+    def defer(function, *args, _countdown=0, **how):
+      self.due.append((self.now + timedelta(seconds=_countdown), function, args, how))
 
     for module in (rules, *map(importlib.import_module, pages)):
       clock = mock.patch.object(module, 'datetime', wraps=datetime)
@@ -8500,8 +8505,8 @@ class AppTest(unittest.TestCase):
     due = [task for task in self.due if task[0] <= self.now]
     self.due = [task for task in self.due if task[0] > self.now]
     self.heard.clear()
-    for _at, function, args in due:
-      function(*args)
+    for _at, function, args, how in due:
+      function(*args, **how)
     return sorted((heard.to, heard.title) for heard in self.heard)
 
   def call_agent(self, by_db, user_db, off=False):
@@ -11875,7 +11880,7 @@ class AppTest(unittest.TestCase):
     erin.put()
     page = self.client.get('/erin/').get_data(as_text=True)
     self.assertIn('player-tags', page)
-    self.assertNotIn('player-stat-grid', page)
+    self.assertNotIn('tennis-page', page)
     self.assertNotIn('class="club-tour"', page)
     self.assertNotIn('badges-card', page)
     self.assertNotIn('recent-chart', page)
@@ -11888,9 +11893,9 @@ class AppTest(unittest.TestCase):
     # Ticking Tennis brings the tennis bits back.
     erin.clubs = ['tennis', 'chess']
     erin.put()
-    self.assertIn('player-stat-grid', self.client.get('/erin/').get_data(as_text=True))
+    self.assertIn('tennis-page', self.client.get('/erin/').get_data(as_text=True))
     # Players always count as tennis.
-    self.assertIn('player-stat-grid', self.client.get('/alice/').get_data(as_text=True))
+    self.assertIn('tennis-page', self.client.get('/alice/').get_data(as_text=True))
 
   def test_founding_year_and_founder_years(self):
     self.assertIn('από το 2002', self.client.get('/history/').get_data(as_text=True))
@@ -27729,6 +27734,10 @@ class AppTest(unittest.TestCase):
     data = {'since': [since for since, _ in pairs], 'until': [until for _, until in pairs]}
     return self.step(contract_db, 'days', **data)
 
+  def box_on(self, path):
+    """The tennis box on a player's own page."""
+    return self.page(path).split('id="box"')[1].split('</section>')[0]
+
   def days_of(self, contract_db):
     periods = self.stored(contract_db).periods
     return [(one.since.isoformat(), one.until.isoformat() if one.until else '') for one in periods]
@@ -28407,7 +28416,7 @@ class AppTest(unittest.TestCase):
     job = page.split('<h2>Δεύτερη δουλειά</h2>')[1].split('</section>')[0]
     self.assertIn('href="/bob/"', job)
     self.assertIn('Πρώτος προπονητής</span>', job)
-    self.assertIn('Φτιάξε την ομάδα σου', page)  # she can have one herself
+    self.assertIn('href="/profile/tennis/?seat=tennis-main#seat"', page)  # she can have one herself
     self.sign_out()
     self.assertIn('<h2>Δεύτερη δουλειά</h2>', self.page('/alice/'))
     self.assertRegex(self.page('/bob/'), r'<b>Alice</b>\s+<span class="team-flag fi fi-poures"')
@@ -28587,7 +28596,8 @@ class AppTest(unittest.TestCase):
       if who:
         sign_in(who)
       for path in ('/teams/', '/bob/'):
-        page = self.page(path)
+        # Whoever works for a player finds all of them there, wanted or not.
+        page = re.sub('<details class="take".*?</details>', '', self.page(path), flags=re.S)
         self.assertRegex(page, 'Μυστικό<|Μυστικές διαπραγματεύσεις<', path)
         for text in ('Alice', '/alice/', self.alice.avatar_url_size(256).split('?')[0], address):
           self.assertNotIn(text, page, (path, who and who.username))
@@ -28612,6 +28622,8 @@ class AppTest(unittest.TestCase):
       'photo_remove',
       'photo_upload',
       'push_subscription',
+      'team_apply',  # a seat with another player, for them to say yes or no to
+      'team_work',  # the ones they have, to leave
     }
     allowed = set()
     for rule in self.app.url_map.iter_rules():
@@ -28787,7 +28799,7 @@ class AppTest(unittest.TestCase):
     self.submit(self.admin, self.bob, self.alice, 2, 0, day=today - timedelta(days=100))
     self.submit(self.admin, self.bob, self.alice, 0, 2, day=today - timedelta(days=50))
     self.login(self.bob)
-    self.assertNotIn('team-record', self.page('/bob/'))
+    self.assertNotIn('team-record', self.page('/kenji.drop/'))
     # As far back as it goes, in as many periods as there were.
     first = (today - timedelta(days=4000)).isoformat(), (today - timedelta(days=60)).isoformat()
     again = (today - timedelta(days=10)).isoformat(), ''
@@ -28795,7 +28807,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.set_days(contract_db, again, ('', ''), first).location, box)
     self.assertEqual(self.days_of(contract_db), [first, again])
     record = '<b class="win">1</b>·<b class="draw">0</b>·<b class="loss">0</b>'
-    for path in ('/bob/', '/teams/', '/kenji.drop/'):
+    for path in ('/teams/', '/kenji.drop/'):
       self.assertIn(record, self.page(path), path)
     # What can't be comes back as they typed it, with what is wrong.
     self.assertEqual(self.set_days(contract_db, first[::-1]).location, seat + '#seat')
@@ -28815,7 +28827,7 @@ class AppTest(unittest.TestCase):
     self.set_days(contract_db, first)
     self.assertIn('Οι μέρες άλλαξαν.', self.page('/teams/'))
     self.assertEqual(self.days_of(contract_db), [first])
-    self.assertNotIn('player-team', self.page('/bob/'))
+    self.assertNotIn('Kenji', self.box_on('/bob/'))
     self.step(contract_db, 'undo')
     self.assertEqual(self.days_of(contract_db), [first, again])
     # An undo is there once.
@@ -28839,7 +28851,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.days_of(contract_db), [(started, today)])
     self.assertIn('Χωρίζουμε σαν φίλοι.', self.page('/bob/'))
     self.assertIn('Χωρίζουμε σαν φίλοι.', self.page('/kenji.drop/'))
-    self.assertNotIn('player-team', self.page('/bob/'))
+    self.assertNotIn('Kenji', self.box_on('/bob/'))
     # Changed their mind in time: whoever left never hears.
     self.step(contract_db, 'undo')
     self.assertEqual(self.days_of(contract_db), [(started, '')])
@@ -28914,8 +28926,9 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.days_of(contract_db), before)
     # An admin can, for anybody, and hires for them too.
     self.login(self.admin)
-    self.assertIn('/teams/?of=bob', self.page('/bob/'))
-    self.assertIn('Bob: το box', self.page('/teams/?of=bob'))
+    self.assertIn('/profile/tennis/?of=bob', self.page('/bob/'))
+    for path in ('/teams/?of=bob', '/profile/tennis/?of=bob'):
+      self.assertIn('Bob: το box', self.page(path))
     self.assertEqual(self.client.get('/teams/?of=kenji.drop').status_code, 404)
     after = self.step(contract_db, 'end').location
     self.assertEqual(after, '/teams/?of=bob&sport=tennis#box')
@@ -29264,6 +29277,390 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('Πίσω στη λίστα', page)
     self.step(contract_db, 'remove')
     self.assertNotIn('Luigi', self.page('/teams/'))
+
+  ###############################################################################
+  # The tennis profile (tennis_profile.py) and the other way round in a box (teams.py, 7)
+  ###############################################################################
+  def pick(self, name, value, of=None):
+    url = '/profile/tennis/save/' + ('?of=%s' % of if of else '')
+    return self.client.post(url, data={'name': name, 'value': value})
+
+  def ask_for(self, player_db, role='main', at=None):
+    """Whoever is signed in wants this seat in the box of a player."""
+    url = '/teams/apply/' + ('?at=%s' % at if at else '')
+    return self.client.post(url, data={'player': player_db.username, 'role': role})
+
+  def request_of(self, worker_db):
+    """The last seat that they have asked for."""
+    query = self.model.Contract.query(self.model.Contract.worker_key == worker_db.key)
+    asked = [db for db in query if db.applied]
+    return self.stored(max(asked, key=lambda db: db.created)) if asked else None
+
+  def test_the_tennis_profile(self):
+    for days_ago, sets in ((400, (2, 0)), (30, (2, 1)), (20, (1, 2)), (2, (2, 0))):
+      day = day_in_greece() - timedelta(days=days_ago)
+      self.submit(self.alice, self.alice, self.bob, *sets, day=day, surface='clay')
+    self.submit(self.alice, self.carol, self.alice, 1, 0, day=day_in_greece())
+    self.sign_out()
+    page = self.page('/alice/')
+    # The club's own flag, until she picks one.
+    self.assertIn('fi fi-poures', page)
+    self.assertIn('Πατατονία', page)
+    self.assertIn('<b class="">3·0·2</b> <span>Ν·Ι·Η στην καριέρα</span>', page)
+    lines = page.split('tennis-lines')[1].split('</table>')[0]
+    for text in ('Όλοι οι αγώνες', 'Χώμα', 'Σκληρό', 'Κρίθηκαν στο τελευταίο σετ'):
+      self.assertIn(text, lines)
+    self.assertNotIn('Γρασίδι', lines)  # she has never played there
+    rivals = page.split('tennis-rivals')[1].split('</section>')[0]
+    self.assertEqual(re.findall('href="(.+?)"', rivals), ['/alice/bob/', '/alice/carol/'])
+    # Not even a button of what a visitor can't do.
+    for what in ('/profile/tennis/', 'tennis-versus', 'tennis-notebook', '/teams/apply/'):
+      self.assertNotIn(what, page)
+
+    # Whoever plays finds how it goes between the two, from their own side.
+    self.login(self.bob)
+    versus = self.page('/alice/').split('tennis-versus-score')[1].split('</section>')[0]
+    self.assertIn('>1<small>–</small>3<', versus)
+    self.assertIn('Ώρα για ρεβάνς.', versus)
+    self.assertIn('href="/bob/alice/"', versus)
+    self.assertNotIn('/profile/tennis/', self.page('/alice/'))
+    self.login(self.carol)
+    self.assertIn('Έχεις το πάνω χέρι.', self.page('/alice/'))
+    self.assertIn('Δεν έχετε παίξει ποτέ.', self.page('/bob/'))
+    self.login(self.alice)
+    page = self.page('/alice/')
+    self.assertNotIn('tennis-versus', page)
+    self.assertIn('href="/profile/tennis/"', page)
+    self.assertIn('Φτιάξε το προφίλ σου', page)
+    # Nobody without tennis has one, and nothing is asked of them there.
+    neo = self.member_of('neo', 'poker')
+    self.login(neo)
+    self.assertNotIn('tennis-versus', self.page('/alice/'))
+    self.assertNotIn('tennis-page', self.page('/neo/'))
+    self.assertEqual(self.client.get('/profile/tennis/').location, '/profile/')
+    self.assertEqual(self.pick('hand', 'left').status_code, 400)
+
+  def test_a_tap_shows_the_rest_of_the_matches(self):
+    for days_ago in range(1, 13):
+      day = day_in_greece() - timedelta(days=days_ago)
+      self.submit(self.alice, self.alice, self.bob, 2, 0, day=day)
+    results = lambda path: self.page(path).split('id="results"')[1].split('</section>')[0]
+    self.assertEqual(results('/alice/').count('row-link'), 10)
+    self.assertIn('href="/alice/?all=1#results"', results('/alice/'))
+    self.assertEqual(results('/alice/?all=1').count('row-link'), 12)
+    self.assertNotIn('all=1', results('/alice/?all=1'))
+
+  def test_one_tap_changes_the_tennis_profile(self):
+    self.login(self.alice)
+    before = self.stored(self.alice)
+    page = self.page('/profile/tennis/')
+    self.assertIn('Ποια είναι η τενιστική σου εθνικότητα;', page)
+    for text in ('value="gb-eng"', 'value="gl"', 'value="poures"', 'value="lob"', 'value="one"'):
+      self.assertIn(text, page)
+    # A GET changes nothing.
+    self.assertEqual(self.client.get('/profile/tennis/save/').status_code, 405)
+    picks = {'flag': 'ar', 'hand': 'left', 'backhand': 'one', 'shot': 'drop'}
+    for name, value in picks.items():
+      self.assertEqual(self.pick(name, value).get_json(), {'saved': True})
+    after = self.stored(self.alice)
+    self.assertEqual({name: getattr(after, 'tennis_' + name) for name in picks}, picks)
+    # Nothing else about her moves, and least of all where she lives.
+    changed = {key for key, value in after.to_dict().items() if before.to_dict()[key] != value}
+    self.assertEqual(changed - {'modified'}, {'tennis_' + name for name in picks})
+    for name, value in (('flag', 'xx'), ('hand', 'both'), ('shot', ''), ('elo', '3000'), ('', '')):
+      self.assertEqual(self.pick(name, value).status_code, 400, name)
+    self.sign_out()
+    page = self.page('/alice/')
+    for text in ('fi fi-ar', 'Argentina', 'Αριστερόχειρας', 'Μπακχάντ με το ένα', 'Ντροπ σοτ'):
+      self.assertIn(text, page)
+    self.assertNotIn('Πατατονία', page)
+    # Nobody else can, but for an admin.
+    self.assertIn('/signin/', self.pick('flag', 'es').location)
+    self.login(self.bob)
+    self.pick('flag', 'es', of='alice')
+    self.assertNotIn('Alice', self.page('/profile/tennis/?of=alice').split('id="box"')[0])
+    self.assertEqual(self.stored(self.alice).tennis_flag, 'ar')
+    self.login(self.admin)
+    self.assertIn('Alice', self.page('/profile/tennis/?of=alice').split('id="box"')[0])
+    self.pick('flag', 'ch', of='alice')
+    self.assertEqual(self.stored(self.alice).tennis_flag, 'ch')
+    self.assertEqual(self.stored(self.admin).tennis_flag, '')
+    kenji, _ = self.in_team(self.bob)
+    self.login(self.admin)
+    for username in ('nobody', kenji.username):
+      self.assertEqual(self.client.get('/profile/tennis/?of=' + username).status_code, 404)
+
+  def test_the_flag_of_a_player_is_all_over_tennis(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 0)
+    self.login(self.alice)
+    self.pick('flag', 'ar')
+    self.sign_out()
+    for path in ('/', '/bob/', '/alice/bob/'):
+      page = self.page(path)
+      self.assertIn('fi-ar', page, path)
+      self.assertIn('fi-poures', page, path)
+    # The share picture of her page has another address with another flag.
+    picture = lambda: re.search(r'/og/player/alice.png\?v=([^"]+)', self.page('/alice/'))[1]
+    before = picture()
+    self.login(self.alice)
+    self.pick('flag', 'es')
+    self.assertNotEqual(picture(), before)
+    self.assertEqual(self.client.get('/og/player/alice.png').status_code, 200)
+
+  def test_the_notebook_is_for_the_box_alone(self):
+    for days_ago in range(1, 7):
+      day = day_in_greece() - timedelta(days=days_ago)
+      self.submit(self.admin, self.alice, self.bob, 2, 1, day=day)
+    kenji, contract_db = self.in_team(self.alice, role='press')
+    ingrid, _ = self.in_team(self.bob, 'Ingrid Smash', 'no')
+    listed = self.in_the_list(self.carol, 'Tina Abs', 'es')
+    note = 'Στο τελευταίο σετ: 6–0.'
+    for user_db in (self.alice, self.admin):
+      self.login(user_db)
+      self.assertIn(note, self.page('/alice/'))
+    self.login(self.bob)
+    self.assertNotIn('tennis-notebook', self.page('/alice/'))
+    self.sign_out()
+    self.assertNotIn('tennis-notebook', self.page('/alice/'))
+    for who, sees in ((kenji, True), (ingrid, False), (listed, False)):
+      self.as_outsider(who)
+      self.assertEqual(note in self.page('/alice/'), sees, who.name)
+    # Whoever has left has given it back.
+    self.login(self.alice)
+    self.step(contract_db, 'end')
+    self.as_outsider(kenji)
+    self.assertNotIn('tennis-notebook', self.page('/alice/'))
+
+  def test_the_box_on_the_tennis_profile(self):
+    """The same as in /teams/, and whatever is tapped there comes back there."""
+    self.login(self.bob)
+    page = self.page('/profile/tennis/?seat=tennis-main')
+    self.assertIn('action="/teams/hire/?at=tennis"', page)
+    self.assertIn('href="/profile/tennis/?seat=tennis-press#seat"', page)
+    self.assertNotIn('Μαραθώνιος', self.box_on('/profile/tennis/'))
+    data = {'person': 'u%d' % self.alice.key.id(), 'sport': 'tennis', 'role': 'main'}
+    box = '/profile/tennis/#box'
+    self.assertEqual(self.client.post('/teams/hire/?at=tennis', data=data).location, box)
+    address = self.asked_by(self.bob)
+    self.assertIn('Alice', self.box_on('/bob/'))
+    self.assertIn('href="%s?at=tennis"' % address, self.page('/profile/tennis/'))
+    self.login(self.alice)
+    self.client.post(address + 'yes/')
+    self.login(self.bob)
+    ref = self.contract_at(address).key.id()
+    self.assertIn('/profile/tennis/?job=%s#seat' % ref, self.page('/profile/tennis/'))
+    page = self.page('/profile/tennis/?job=%s' % ref)
+    self.assertIn('action="/teams/%s/end/?at=tennis"' % ref, page)
+    self.assertEqual(self.client.post('/teams/%s/end/?at=tennis' % ref).location, box)
+    # The other sports stay with the teams.
+    self.assertEqual(
+      self.client.post('/teams/hire/', data=data | {'sport': 'cycling'}).location,
+      '/teams/?sport=cycling#box',
+    )
+
+  def test_somebody_asks_for_a_seat(self):
+    import teams
+
+    self.stop_the_clock(teams, 'control.team')
+    kenji = self.in_the_list(self.carol)
+    self.later()
+    self.assertIn('Θέλεις θέση στο box;', self.box_on('/bob/'))
+    # A slip of the finger: nobody hears of it.
+    self.assertEqual(self.ask_for(self.bob).location, '/bob/#box')
+    self.assertIn('Το αίτημα έφυγε. Τώρα το σκέφτεται: Bob', self.page('/bob/'))
+    self.step(self.request_of(kenji), 'withdraw')
+    self.assertEqual(self.later(minutes=11), [])
+    self.ask_for(self.bob, 'press')
+    self.ask_for(self.bob, 'press')  # twice is once
+    ref = self.request_of(kenji).key.id()
+    self.assertIn('/teams/%s/withdraw/' % ref, self.box_on('/bob/'))
+    self.assertIn('/teams/%s/withdraw/?at=me' % ref, self.page('/kenji.drop/'))
+    self.assertEqual(self.later(minutes=11), [('bob', '🇯🇵 Kenji Drop θέλει να μπει στο box σου')])
+
+    # It is between the two of them, and no contract to anybody.
+    for path in ('/teams/contract/%s/' % ref, '/teams/contract/%s/qr.svg' % ref):
+      self.assertEqual(self.client.get(path).status_code, 404 if 'qr' not in path else 302)
+    for user_db in (None, self.alice):
+      self.sign_out()
+      if user_db:
+        self.login(user_db)
+      for path in ('/bob/', '/kenji.drop/', '/teams/'):
+        self.assertNotIn(ref, self.page(path), path)
+      self.assertNotIn('Kenji', self.page('/bob/'))
+      self.client.post('/teams/contract/%s/yes/' % ref)
+      self.assertIn(self.client.post('/teams/%s/yes/' % ref).status_code, (302, 404))
+    self.assertEqual(self.request_of(kenji).periods, [])
+
+    # The player finds it in the header, on their own page and in the box.
+    self.login(self.bob)
+    self.assertIn('href="/bob/" title="Kenji Drop θέλει να μπει στο box σου"', self.page('/teams/'))
+    for path, at in (('/bob/', '?at=page'), ('/teams/', ''), ('/profile/tennis/', '?at=tennis')):
+      page = self.page(path)
+      self.assertIn('Ζητάει θέση στο box.', page, path)
+      self.assertIn('action="/teams/%s/yes/%s"' % (ref, at), page, path)
+    # Those are the steps of a contract, and this isn't one.
+    for step in ('end', 'back', 'remove', 'undo', 'days', 'who'):
+      self.assertEqual(self.client.post('/teams/%s/%s/' % (ref, step)).status_code, 404, step)
+    self.assertEqual(self.client.post('/teams/%s/yes/?at=page' % ref).location, '/bob/#box')
+    self.assertEqual(self.later(), [('kenji.drop', 'Bob: είσαι στο box')])
+    self.assertIn('Kenji', self.box_on('/bob/'))
+    self.client.post('/teams/%s/no/' % ref)  # from another phone, too late
+    self.assertEqual(self.days_of(self.request_of(kenji))[0][1], '')
+    self.as_outsider(kenji)
+    self.assertIn('Είσαι στο box', self.box_on('/bob/'))
+    self.assertIn('href="/bob/"', self.page('/kenji.drop/'))
+
+  def test_a_player_says_no_to_whoever_asks(self):
+    import teams
+
+    self.stop_the_clock(teams, 'control.team')
+    kenji = self.in_the_list(self.carol)
+    self.ask_for(self.bob)
+    self.later(minutes=11)
+    ref = self.request_of(kenji).key.id()
+    self.login(self.bob)
+    self.client.post('/teams/%s/no/' % ref)
+    self.assertIn('Είπες όχι: Kenji Drop', self.page('/bob/'))
+    # On second thoughts, before anybody has heard.
+    self.client.post('/teams/%s/again/' % ref)
+    self.assertEqual(self.later(minutes=11), [])
+    self.assertIn('Ζητάει θέση στο box.', self.page('/bob/'))
+    self.client.post('/teams/%s/no/' % ref)
+    self.as_outsider(kenji)
+    self.assertNotIn('Είπε όχι.', self.page('/kenji.drop/'))
+    self.assertEqual(self.later(minutes=11), [('kenji.drop', 'Bob: όχι αυτή τη φορά')])
+    self.assertIn('Είπε όχι.', self.page('/kenji.drop/'))
+    self.assertIn('Είπε όχι.', self.box_on('/bob/'))
+    # Asking again has to wait until that has gone.
+    self.ask_for(self.bob)
+    self.assertEqual(self.request_of(kenji).key.id(), ref)
+    self.assertEqual(self.later(minutes=11), [])
+    # The player can always call them, and then it is a contract like any other.
+    self.tap_on(self.bob, kenji)
+    self.assertEqual(self.later(minutes=11), [('kenji.drop', 'Bob σε θέλει στην ομάδα')])
+    self.as_outsider(kenji)
+    self.assertIn('Bob σε θέλει στην ομάδα', self.box_on('/bob/'))
+    self.client.post(self.asked_by(self.bob) + 'yes/')
+    self.assertIn('Είσαι στο box', self.box_on('/bob/'))
+    # What was over is off for good some days later.
+    self.now += teams.KEPT + timedelta(hours=1)
+    self.client.get('/admin/cron/teams/', headers={'X-Appengine-Cron': 'true'})
+    self.assertIsNone(self.model.Contract.get_by_id(ref, use_cache=False, use_memcache=False))
+
+  def test_when_both_ask_it_is_a_yes(self):
+    import teams
+
+    self.stop_the_clock(teams, 'control.team')
+    kenji = self.in_the_list(self.carol)
+    self.later()
+    # The player hires somebody who has asked already, for another seat.
+    self.ask_for(self.bob, 'press')
+    self.tap_on(self.bob, kenji, sport='tennis', role='main')
+    self.assertIn('Στο box: Kenji Drop', self.page('/teams/'))
+    (job,) = teams.box(self.bob)
+    self.assertEqual((job.worker.key, job.role.key), (kenji.key, 'main'))
+    # And somebody asks a player who has called them already.
+    self.tap_on(self.alice, kenji)
+    self.as_outsider(kenji)
+    self.ask_for(self.alice)
+    self.assertEqual([job.worker.key for job in teams.box(self.alice)], [kenji.key])
+    self.assertEqual(
+      self.later(minutes=11),
+      [('alice', '🇯🇵 Kenji Drop υπέγραψε'), ('kenji.drop', 'Bob: είσαι στο box')],
+    )
+    self.assertEqual(self.model.Contract.query().count(), 3)  # and that of the list
+
+  def test_a_member_asks_for_a_seat(self):
+    """As their second job. Nobody in the lobby does, and nobody asks themselves."""
+    import teams
+
+    self.login(self.alice)
+    self.assertIn('Θέλεις θέση στο box;', self.box_on('/bob/'))
+    self.assertNotIn('Θέλεις θέση στο box;', self.box_on('/alice/'))
+    self.assertEqual(self.ask_for(self.alice).status_code, 404)
+    self.ask_for(self.bob, 'partner')
+    self.login(self.bob)
+    self.client.post('/teams/%s/yes/' % self.request_of(self.alice).key.id())
+    (job,) = teams.box(self.bob)
+    self.assertEqual((job.worker.key, job.role.key), (self.alice.key, 'partner'))
+    self.assertIn('Δεύτερη δουλειά', self.page('/alice/'))
+    # Somebody who doesn't play has no box to sit in, and whoever is new can't ask.
+    runner = self.member_of('dave', 'marathon')
+    self.assertEqual(self.ask_for(runner).status_code, 404)
+    self.assertEqual(self.ask_for(self.make_user('gone')).status_code, 302)
+    self.login(self.member_of('neo'))
+    self.assertNotIn('id="take"', self.page('/teams/'))
+    self.assertEqual(self.ask_for(self.bob).status_code, 404)
+    self.sign_out()
+    self.assertIn('/signin/', self.ask_for(self.bob).location)
+
+  def test_whoever_is_in_a_box_can_leave_it(self):
+    import teams
+
+    self.stop_the_clock(teams, 'control.team')
+    kenji, contract_db = self.in_team(self.bob)
+    self.later()
+    self.assertIn('Αποχώρηση', self.box_on('/bob/'))
+    self.assertEqual(self.step(contract_db, 'leave').location, '/bob/#box')
+    self.assertNotIn('Kenji', self.box_on('/bob/'))
+    # They stay after all, and the player never hears.
+    self.step(contract_db, 'stay')
+    self.assertEqual(self.days_of(contract_db)[0][1], '')
+    self.assertEqual(self.later(minutes=11), [])
+    self.step(contract_db, 'leave')
+    self.assertEqual(self.later(minutes=11), [('bob', 'Χωρίζουμε σαν φίλοι.')])
+    self.step(contract_db, 'stay')  # too late
+    self.assertNotEqual(self.days_of(contract_db)[0][1], '')
+    # The player can still have them back, and nobody else leaves for them.
+    self.login(self.bob)
+    self.step(contract_db, 'back')
+    self.login(self.alice)
+    self.assertEqual(self.step(contract_db, 'leave').status_code, 404)
+    self.assertEqual(self.days_of(contract_db)[-1][1], '')
+    # What the player ends is not theirs to take back.
+    self.login(self.bob)
+    self.step(contract_db, 'end')
+    self.as_outsider(kenji)
+    self.step(contract_db, 'stay')
+    self.assertNotEqual(self.days_of(contract_db)[-1][1], '')
+
+  def test_suggest_one(self):
+    for days_ago in range(1, 5):
+      day = day_in_greece() - timedelta(days=days_ago)
+      self.submit(self.admin, self.alice, self.bob, 2, 0, day=day)
+    kenji = self.in_the_list(self.carol)
+    self.login(self.bob)
+    page = self.page('/teams/?seat=tennis-main').split('class="scout"')[1].split('</form>')[0]
+    ideas = re.findall(r'(?s)<article class="team-idea" data-idea ?(\w*)>.*?<b>(.+?)</b>', page)
+    self.assertEqual(ideas[0], ('', 'Alice'))
+    self.assertEqual({look for look, _name in ideas[1:]}, {'hidden'})
+    self.assertIn('Kenji Drop', [name for _look, name in ideas])
+    self.assertIn('Σε κέρδισε 4 φορές. Ξέρει τι φταίει.', page)
+    # Only for tennis, for now.
+    self.assertNotIn('class="scout"', self.page('/teams/?seat=marathon-main'))
+    # Whoever looks for a player hears of the one who needs them the most.
+    self.as_outsider(kenji)
+    for path, at in (('/teams/', 'teams'), ('/kenji.drop/', 'me')):
+      take = self.page(path).split('id="take"')[1].split('</details>')[0]
+      self.assertIn('action="/teams/apply/?at=%s"' % at, take)
+      self.assertIn('4 ήττες στη σειρά και κανείς να φωνάξει. Σε χρειάζεται.', take)
+      self.assertLess(take.index('value="bob"'), take.index('value="carol"'))
+    self.assertEqual(self.ask_for(self.bob, '', at='teams').location, '/teams/#take')
+    self.assertEqual(self.ask_for(self.carol, '', at='me').location, '/kenji.drop/')
+    self.assertEqual(self.request_of(kenji).role, 'main')  # what they do
+    take = self.page('/teams/').split('id="take"')[1].split('</details>')[0]
+    self.assertNotIn('value="bob"', take)
+
+  def test_a_box_sees_its_player_live(self):
+    kenji, _ = self.in_team(self.bob)
+    self.assertNotIn('Παίζει τώρα', self.page('/kenji.drop/'))
+    self.open_live()
+    self.as_outsider(kenji)
+    for path in ('/kenji.drop/', '/bob/', '/alice/'):
+      page = self.page(path)
+      self.assertIn('Παίζει τώρα', page, path)
+      self.assertIn('href="/live/1/"', page, path)
+    self.assertNotIn('Παίζει τώρα', self.page('/carol/'))
 
   ###############################################################################
   # The family

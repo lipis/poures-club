@@ -1,0 +1,53 @@
+## The matches of a player, the newest first. One row for each, and a long streak in a group
+## of its own: result_rows() and row_groups() in control/player.py.
+<table class="table table-bordered table-hover results">
+  <thead>
+    <tr>
+      <th class="col-xs-1 hidden-xs">{{_('Αποτέλεσμα')}}</th>
+      <th class="col-xs-1">{{_('Σκορ')}}</th>
+      <th class="col-xs-1">Elo</th>
+      <th class="col-xs-4">{{_('Αντίπαλος')}}</th>
+      <th class="col-xs-1">{{_('Ημερομηνία')}}</th>
+      <th class="col-xs-1 hidden-xs">H2H</th>
+    </tr>
+  </thead>
+    # set match_title = _('Αγώνας')
+    # set edit_title = _('Διόρθωση')
+    # for run, rows in row_groups
+      <tbody{{' class="streak"'|safe if run}}>
+      # if run
+        <tr class="streak-head streak-{{run.result}}">
+          <td colspan="6">
+            <span class="streak-icon">{{'🔥' if run.result == 'win' else '🥶'}}</span>
+            <strong>{{_('{n} νίκες στη σειρά', n=run.count) if run.result == 'win' else _('{n} ήττες στη σειρά', n=run.count)}}</strong>
+            <span class="streak-meta">
+              {{'+' if run.elo > 0}}{{run.elo|num(1)}} Elo
+              · {{run.first|date_text('short')}} – {{run.last|date_text('short')}}
+            </span>
+          </td>
+        </tr>
+      # endif
+      # for row in rows
+      <tr class="row-link surface-row-{{row.surface}}" data-href="{{row.href}}">
+        <td class="{{row.result}}-bg text-center hidden-xs has-corner not-link"><span class="surface-corner {{row.surface}}">{{row.surface_label}}</span><a class="score-link" href="{{row.match_url}}">{{row.result_text}}</a></td>
+        <td class="score not-link {{row.result}}-bg has-corner-xs"><span class="surface-corner {{row.surface}} visible-xs-block">{{row.surface_label}}</span>
+          <a class="score-link" href="{{row.match_url}}" title="{{match_title}}">
+              {{row.won}} &ndash; {{row.lost}}
+          </a>
+        </td>
+          <td class="elo {{row.elo_class}}">{{row.elo_text}}</td>
+        <td class="name not-link">
+          {{row.opponent}}
+        </td>
+        <td class="text-center text-nowrap result-date">
+          {{row.date_text}}
+          # if row.edit_url
+            <a class="not-link result-edit" href="{{row.edit_url}}" title="{{edit_title}}"><span class="bi bi-pencil"></span></a>
+          # endif
+        </td>
+        <td class="text-center hidden-xs"><span class="h2h-go">H2H <span class="bi bi-chevron-right"></span></span></td>
+      </tr>
+      # endfor
+      </tbody>
+    # endfor
+</table>

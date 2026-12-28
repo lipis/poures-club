@@ -496,6 +496,7 @@ def player_card(
   founder=False,
   theme=None,
   court=True,
+  flag=None,
 ):
   """Share image of a player's page: big framed photo with the rank on it, the
   name, stat chips and the recent form as win/loss tiles.
@@ -505,7 +506,8 @@ def player_card(
   next to the kicker; without it they go bigger under the numbers.
   theme: the club whose look the card takes instead of the tennis court, for
   a member whose first club is another one. court: the lines of the court
-  behind it, for the tennis players.
+  behind it, for the tennis players. flag: a picture of theirs, for the corner of
+  the photo.
   """
   img, palette = _look(theme, quiet=True, court=court)
   overlay = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
@@ -529,6 +531,8 @@ def player_card(
       height=76,
       pad=22,
     )
+  if flag:
+    overlay.alpha_composite(flag, (px + size + 26 - flag.width, py + size + 26 - flag.height))
 
   x = px + size + 70
   text_width = WIDTH - x - PAD

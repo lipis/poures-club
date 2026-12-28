@@ -6,32 +6,16 @@
   <li><b class="{{look}}">{{value}}</b> <span>{{label}}</span></li>
 # endmacro
 
-## Somebody they work for: the days, how it goes, and what the board says about it.
+## With what the board says about it.
 # macro athlete(job)
-  # set url = url_for('player_profile', username=job.user.username)
-  # set last = last_results(job)
-  <article class="story-card athlete">
-    <a class="athlete-face" href="{{url}}" tabindex="-1" aria-hidden="true"><img src="{{job.user.avatar_url_size(256)}}" alt="" loading="lazy"></a>
-    <div class="athlete-text">
-      <a class="athlete-name" href="{{url}}">{{job.user.nickname}}</a>
-      {{box.work(job)}}
-      {{box.days(job.periods)}}
-      {{box.results(job)}}
-      # if last
-        <span class="athlete-last" title="{{_('Τελευταίοι {n} αγώνες', n=last|length)}}">
-          # for one in last
-            <span class="is-{{one}}">{{_('Ν') if one == 'win' else _('Η') if one == 'loss' else '='}}</span>
-          # endfor
-        </span>
-      # endif
-    </div>
-    {{box.edit(job)}}
+  # set said
     # if job in supported
       {{box.statement(job, alone=True)}}
     # elif job in farewells
       {{box.statement(job, is_farewell=True, alone=True)}}
     # endif
-  </article>
+  # endset
+  {{box.athlete(job, tap, said)}}
 # endmacro
 
 # block content
@@ -82,9 +66,16 @@
         {{box.offer(job)}}
       # endfor
 
+      ## Whoever they have asked for a seat.
+      # for job in applications
+        {{box.application(job, tap, 'me')}}
+      # endfor
+
       <div class="staff-columns">
         <section class="athletes">
           <h2>{{_('Αθλητές')}}</h2>
+          # set take_at = 'me'
+          # include 'bit/take.html'
           # for job in person.on + farewells
             {{athlete(job)}}
           # else

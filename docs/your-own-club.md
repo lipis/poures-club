@@ -25,7 +25,8 @@ The repository has our story in it. Yours should have your own.
 - **Our people in the code.** `main/mentors.py` and `main/bet.py` name members of
   ours, and a few more files have a username of ours in them. Take them all out,
   with what hangs from them.
-- `main/bet_places.py` has the restaurants of our town. Put in yours.
+- `main/bet_places.py` has the restaurants of our town, and `main/flags.py` a country of our
+  own, for whoever hasn't picked another one. Put in yours.
 - `main/templates/history.html`, the club pages and `rules.html`: write your own.
 - The clubs you want, in `main/clubs.py`. Tennis is wired in deep, so if you don't
   play it, that is the big job.

@@ -8,6 +8,8 @@ import unittest
 import zipfile
 from collections import namedtuple
 from datetime import date
+from datetime import datetime
+from datetime import timedelta
 
 # config reads this once, when it is first imported: see tests/app_test.py.
 os.environ['POURES_TESTING'] = '1'
@@ -174,6 +176,74 @@ class FlagsTest(unittest.TestCase):
     for wrong in ('', None, 'xx', 'jp"><script>'):
       self.assertFalse(flags.clean(wrong))
 
+  def test_whose_flag_is_which(self):
+    # The country of a member is where they live, and nobody sees it in the teams.
+    bob = model.User(id=1, nickname='Bob', country='dk')
+    self.assertEqual(teams.flag_of(bob), flags.OURS)
+    self.assertEqual(teams.with_flag(bob), '🥔 Bob')
+    bob.tennis_flag = 'ar'
+    self.assertEqual(teams.flag_of(bob), 'ar')
+    self.assertEqual(teams.with_flag(bob), '🇦🇷 Bob')
+    kenji = model.User(id=2, nickname='Kenji', country='jp', outsider=True)
+    self.assertEqual(teams.flag_of(kenji), 'jp')
+    self.assertEqual(teams.flag_of(model.Contract(country='es')), 'es')
+    self.assertEqual(flags.name_of(flags.OURS), flags.OUR_NAME)
+    self.assertEqual((flags.name_of('de'), flags.name_of('')), ('Deutschland', ''))
+
+
+class AskedForTest(unittest.TestCase):
+  """A seat that somebody asks for themselves."""
+
+  def test_it_is_a_job_only_after_a_yes(self):
+    one = job(sport='tennis').db
+    self.assertFalse(teams.is_application(one))
+    one.applied = True
+    self.assertTrue(teams.is_application(one))
+    one.refused = True
+    self.assertTrue(teams.is_application(one))
+    self.assertEqual(teams.state(one), teams.NO)
+    self.assertFalse(teams.is_application(self.on(applied=True)))
+
+  def test_the_player_says_yes_to_it(self):
+    bob, kenji = model.User(id=1), model.User(id=2, outsider=True)
+    one = job(sport='tennis').db
+    self.assertEqual((teams.can_sign(bob, one), teams.can_sign(kenji, one)), (False, True))
+    one.applied = True
+    self.assertEqual((teams.can_sign(bob, one), teams.can_sign(kenji, one)), (True, False))
+
+  def test_who_could_sit_there(self):
+    bob = model.User(id=1, active=True, clubs=['tennis'])
+    runner = model.User(id=3, active=True, clubs=['marathon'])
+    kenji = model.User(id=2, active=True, outsider=True)
+    self.assertTrue(teams.can_work(kenji, bob))
+    self.assertTrue(teams.can_work(runner, bob))
+    for who, whose in (
+      (bob, bob),
+      (kenji, runner),
+      (model.User(id=4, active=True), bob),  # still in the lobby
+      (model.User(id=5, active=False, outsider=True), bob),
+      (kenji, model.User(id=6, active=False, clubs=['tennis'])),
+      (None, bob),
+    ):
+      self.assertFalse(teams.can_work(who, whose))
+
+  def test_whoever_leaves_can_stay_until_the_player_hears(self):
+    now = datetime(2026, 12, 27, 12)
+    left = self.on(until='12-27')
+    left.changed = now - timedelta(minutes=9)
+    self.assertTrue(teams.can_stay(left, now))
+    self.assertFalse(teams.can_stay(left, now + timedelta(minutes=2)))
+    left.told = teams.LEFT
+    self.assertFalse(teams.can_stay(left, now))
+    still = self.on()
+    still.changed = now
+    self.assertFalse(teams.can_stay(still, now))
+
+  def on(self, until='', **more):
+    contract_db = job(('01-10', until)).db
+    contract_db.populate(**more)
+    return contract_db
+
 
 class RolesTest(unittest.TestCase):
   def test_every_box_has_six_seats(self):
@@ -198,6 +268,9 @@ class RolesTest(unittest.TestCase):
     self.assertEqual(teams.seat_for([first], 'cycling', 'main'), 'main')
     first = job(('01-10', ''), sport='cycling')
     self.assertEqual(teams.seat_for([first], 'cycling', 'main'), 'director')
+    # Whoever does something that this sport has no seat for coaches.
+    self.assertEqual(teams.seat_for([], 'tennis', 'mechanic'), 'main')
+    self.assertEqual(teams.seat_for([job(('01-10', ''))], 'tennis', 'mechanic'), 'second')
 
   def test_every_role_has_its_icon(self):
     icons = os.path.join(MAIN, '..', 'node_modules', 'bootstrap-icons', 'icons')

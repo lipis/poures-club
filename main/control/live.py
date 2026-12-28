@@ -211,7 +211,7 @@ def show(live_db, now=None, as_chair=False):
       'side': side,
       'db': db,
       'name': names[side],
-      'flag': getattr(db, 'country', ''),
+      'flag': teams.flag_of(db),
       'photo': db.avatar_url_size(160),
       'points': points[side],
       'serving': score.serving == side,
@@ -1458,9 +1458,26 @@ def playing_in(live_dbs, now):
   """The usernames of whoever is on court in these matches, for the small mark in the
   ranking (ranking.html). Once somebody has won nobody plays, also while the match waits
   to be saved."""
-  still = [live_db for live_db in live_dbs if live_store.score_of(live_db, now).winner is None]
+  still = undecided(live_dbs, now)
   user_dbs = ndb.get_multi([key for live_db in still for key in live_db.player_keys])
   return sorted(user_db.username for user_db in user_dbs if user_db)
+
+
+def undecided(live_dbs, now):
+  return [live_db for live_db in live_dbs if live_store.score_of(live_db, now).winner is None]
+
+
+def on_court():
+  """{the id of whoever plays right now: where to watch it}, for their own page and those of
+  their team. Never breaks a page."""
+  if 'on_court' not in flask.g:
+    try:
+      still = undecided(live_store.on(), datetime.utcnow())
+      flask.g.on_court = {key.id(): live_url(db) for db in still for key in db.player_keys}
+    except Exception:
+      app.logger.exception('live.on_court failed')
+      flask.g.on_court = {}
+  return flask.g.on_court
 
 
 def seen_here():

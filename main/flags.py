@@ -1,12 +1,17 @@
-"""Every flag that somebody from outside can have (teams.py): all the countries, and the
-places that have a flag of their own next to them, as flag-icons has them. Whoever wants
-another country's is welcome to it (Lipis, 2026-12-27): it is only for fun.
+"""Every flag that somebody from outside can have (teams.py), and a player for their
+tennis nationality (tennis_profile.py): all the countries, and the places that have a flag
+of their own next to them, as flag-icons has them. Whoever wants another country's is
+welcome to it (Lipis, 2026-12-27): it is only for fun.
 
 The keys are the ones of flag-icons (fi fi-<key>, flags.css) and are kept on
-User.country, so never rename one. On the pages there is just the flag, as with the
-members (countries.py), and only their own profile says the name too. The names are here in
-each country's own language: the browser puts them in the reader's (site/teams.ts). Greek
-first, then the Latin, the Cyrillic and the rest."""
+User.country and User.tennis_flag, so never rename one. On the pages there is just the
+flag, as with the members (countries.py), and only their own profile says the name too. The
+names are here in each country's own language: the browser puts them in the reader's
+(site/teams.ts). Greek first, then the Latin, the Cyrillic and the rest."""
+
+# The club's own, a potato (teams.css): of every member who hasn't picked another one.
+OURS = 'poures'
+OUR_NAME = 'Πατατονία'
 
 WORLD = [
   ('gr', 'Ελλάδα'),
@@ -287,6 +292,11 @@ def clean(key):
   return key if key in NAMES else ''
 
 
+def name_of(key):
+  """What the country calls itself. Only ours goes through i18n too. '' for no flag."""
+  return OUR_NAME if key == OURS else NAMES.get(key, '')
+
+
 def guess(*keys):
   """The first of these that is a flag: most people have the one of where they are."""
   return next(filter(None, map(clean, keys)), '')
@@ -295,6 +305,8 @@ def guess(*keys):
 def emoji(key):
   """The flag as text, for a notification or a list to pick from. '' for one that text
   doesn't have."""
+  if key == OURS:
+    return '🥔'
   if len(key) == 2 and key in NAMES:
     return ''.join(chr(0x1F1E6 + ord(letter) - ord('a')) for letter in key)
   if key in ('gb-eng', 'gb-sct', 'gb-wls'):

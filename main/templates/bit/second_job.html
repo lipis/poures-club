@@ -1,0 +1,10 @@
+## Whoever a member works for, on their page. second: the jobs.
+# import 'macro/team.html' as box
+# if second
+  <section class="history-page second-job">
+    <h2>{{_('Δεύτερη δουλειά')}}</h2>
+    # for job in second
+      {{box.athlete(job, tap)}}
+    # endfor
+  </section>
+# endif

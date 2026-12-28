@@ -24,18 +24,23 @@ from outside, or is a member with a second job.
    (auth.outsider_sign_in), so all that is for members is closed to them without asking
    anywhere, and only what is about themselves is theirs to change. They hear about their
    own players alone.
-7. Whoever comes from outside has a flag next to their name, wherever that is. A member
-   has none, and where the teams would show one there is the club's own (flag_of).
-8. Each member decides about their own team, and an admin can do it for them: when
+7. In tennis it works the other way round too (Lipis, 2026-12-28: "like they could control
+   which players"). Whoever can be hired asks for a seat in the box of a player, and the
+   player says yes or no (Contract.applied, "an application"). Only the two of them know
+   of it until then. When both have asked, that is a yes: ask() and apply() see to it.
+8. Whoever comes from outside has a flag next to their name, wherever that is. A member
+   has the one of their tennis nationality (tennis_profile.py), in the teams and in tennis
+   alone, and the club's own until they pick one (flag_of).
+9. Each member decides about their own team, and an admin can do it for them: when
    somebody was hired, when they left, whether they come back. Every time is a period of
    its own. The days go back as far as anybody likes, because most of these stories are
-   older than the site.
-9. What the member did in those days is the record of whoever was there: tennis
-   matches, or personal records from wherever theirs come (watches.py). The coaches have a
-   ranking by it: the Elo that their players won with them (ranking).
-10. After LOSSES in a row, counted as in the player's form, the member's page says who
-   has the full support of the board, which is what boards say.
-11. When somebody leaves, a statement stays up for FAREWELL: "We part as friends."
+   older than the site. Whoever is in it can leave by themselves (leave).
+10. What the member did in those days is the record of whoever was there: tennis
+    matches, or personal records from wherever theirs come (watches.py). The coaches have a
+    ranking by it: the Elo that their players won with them (ranking).
+11. After LOSSES in a row, counted as in the player's form, the member's page says who
+    has the full support of the board, which is what boards say.
+12. When somebody leaves, a statement stays up for FAREWELL: "We part as friends."
 
 As with every invitation (invites.py), what is taken back within QUIET nobody hears of.
 A yes goes out at once. The pages are in control/team.py."""
@@ -127,7 +132,6 @@ LONGEST = 40  # of a name that somebody types
 
 ASKED, NO, ON, LEFT = 'asked', 'no', 'on', 'left'
 SIGNED = 'u'  # what the Person.id of whoever has an account starts with, and no ref can
-OURS = 'poures'  # the flag of a member (teams.css), next to those of flags.WORLD
 
 CONTRACTS = '/teams/contract/'  # what the address of each one starts with
 WAITS = 'teams:waits'  # in memcache: waits()
@@ -144,8 +148,9 @@ def role_of(key):
 
 def seat_for(jobs, sport, role):
   """Where somebody who does this sits in a team with these jobs: next to the first coach,
-  when there is one already."""
+  when there is one already. Whoever does what this sport has no seat for coaches."""
   first, second = SEATS[sport][:2]
+  role = role if role in SEATS[sport] else first
   taken = {job.role.key for job in jobs if job.sport == sport and not job.is_over}
   return second if role == first and first in taken else role
 
@@ -200,8 +205,14 @@ def state(contract_db):
   return LEFT if contract_db.periods[-1].until else ON
 
 
+def is_application(contract_db):
+  """Somebody asked for the seat, and there has been no yes. What it is to everybody else
+  is nothing yet, so whatever is about contracts leaves it out (_jobs)."""
+  return contract_db.applied and not contract_db.periods
+
+
 def no_is_out(contract_db, now):
-  """Whether the member knows of the no, so that it can't be taken back."""
+  """Whether whoever asked knows of the no, so that it can't be taken back."""
   return contract_db.told == NO or now >= contract_db.changed + QUIET
 
 
@@ -242,10 +253,11 @@ class Job:
 
 
 def flag_of(who):
-  """The flag next to their name: that of their country, or the club's own for a member.
-  who: a model.User, or a model.Contract with what somebody typed."""
+  """The flag next to their name: of a member the tennis nationality they picked, or the
+  club's own, and of anybody else their country. who: a model.User, or a model.Contract
+  with what somebody typed."""
   is_ours = isinstance(who, model.User) and not who.outsider
-  return OURS if is_ours else who.country
+  return (who.tennis_flag or flags.OURS) if is_ours else who.country
 
 
 def of_today(lines, about):
@@ -265,10 +277,11 @@ def _order(job):
   return (0 if job.is_on else 1, 0, *place)
 
 
-def _jobs(query, refused=False):
-  """What came of each contract, or those that came to nothing. Somebody whose account is
-  closed is nowhere on the site, and neither is what they had together."""
-  contract_dbs = [db for db in query if not db.gone]
+def _jobs(query, refused=False, applied=False):
+  """What came of each contract, or those that came to nothing. applied: the applications
+  alone, that nothing else is about. Somebody whose account is closed is nowhere on the
+  site, and neither is what they had together."""
+  contract_dbs = [db for db in query if not db.gone and is_application(db) == applied]
   keys = {key for db in contract_dbs for key in (db.user_key, db.worker_key) if key}
   people = {db.key: db for db in ndb.get_multi(list(keys)) if db and db.active}
   found = [
@@ -296,6 +309,20 @@ def of_worker(worker_db):
   """The jobs of somebody from outside, or the second ones of a member."""
   jobs = _jobs(model.Contract.query(model.Contract.worker_key == worker_db.key))
   return [job for job in jobs if job.user]
+
+
+def applicants(user_db):
+  """Whoever wants a seat in their box, for them to answer."""
+  query = model.Contract.query(model.Contract.user_key == user_db.key)
+  return [job for job in _jobs(query, applied=True) if state(job.db) == ASKED]
+
+
+def applications(worker_db, now):
+  """The seats that they have asked for: those they wait to hear about, and then those that
+  they didn't get, for as long as they see it."""
+  query = model.Contract.query(model.Contract.worker_key == worker_db.key)
+  refused = [job for job in _jobs(query, True, applied=True) if now < job.db.changed + KEPT]
+  return _jobs(query, applied=True) + refused
 
 
 def box(user_db):
@@ -395,6 +422,14 @@ def crew():
   return [user_db for user_db in model.User.members() if can_hire(user_db)]
 
 
+def can_work(worker_db, user_db):
+  """Whether somebody could sit in the box of a player: everybody that can be hired, but
+  for the player."""
+  if not worker_db or not worker_db.active or worker_db.key == user_db.key:
+    return False
+  return (worker_db.outsider or can_hire(worker_db)) and user_db.active and user_db.is_player
+
+
 def decides(user_db, contract_db):
   """The member of a contract, or whoever made it for the list, while it has none."""
   whose = contract_db.user_key or contract_db.by_key
@@ -418,8 +453,10 @@ def looks_around(user_db):
 
 
 def can_sign(user_db, contract_db):
-  """Whether it is for whoever has this account. Nobody is in their own team, and a member
-  needs no contract to be there for everybody to hire."""
+  """Whether it is for whoever has this account to say yes to. Nobody is in their own team,
+  and a member needs no contract to be there for everybody to hire."""
+  if is_application(contract_db):
+    return contract_db.user_key == user_db.key
   if contract_db.worker_key:
     return contract_db.worker_key == user_db.key
   if user_db.outsider or looks_around(user_db):
@@ -453,9 +490,15 @@ def by_ref(ref):
   return contract_db if contract_db and not contract_db.gone else None
 
 
+def on_paper(ref):
+  """The same, but for the applications: those have no contract to read."""
+  contract_db = by_ref(ref)
+  return None if contract_db and is_application(contract_db) else contract_db
+
+
 def is_open(ref):
   """Whether somebody can still sign it."""
-  contract_db = by_ref(ref)
+  contract_db = on_paper(ref)
   return bool(contract_db) and known(contract_db, datetime.utcnow()) == ASKED
 
 
@@ -483,9 +526,10 @@ def waiting_for(email, worker_db=None):
 
 
 def waits():
-  """{the id of whoever has an account and something to sign: (the ref of it, since when)},
-  the newest for each. Every page of theirs looks here (control.team.header_contract), so
-  memcache has it until a contract changes (model.Contract)."""
+  """{the id of whoever has an account and something to sign, or somebody who asks for a
+  seat in their box: (the ref of it, since when)}, the newest for each. Every page of
+  theirs looks here (control.team.header_contract), so memcache has it until a contract
+  changes (model.Contract)."""
   found = memcache.get(WAITS)
   if found is None:
     found = {}
@@ -517,9 +561,32 @@ def _made(mine, now, **what):
 def ask(user_db, sport, role, who, now):
   """A member wants somebody in a seat of their box. who: the name, the country and the
   email of somebody new, as in model.Contract, or the worker_key of whoever has an
-  account, another member or somebody from the list."""
+  account, another member or somebody from the list. When that one had asked for a seat
+  already, this is the yes."""
   mine = model.Contract.query(model.Contract.user_key == user_db.key).fetch()
+  worker_key = who.get('worker_key')
+  for db in mine:
+    is_theirs = worker_key and db.worker_key == worker_key and db.sport == sport
+    if is_theirs and not db.gone and is_application(db) and known(db, now) == ASKED:
+      return accept(db.key.id(), now, role) or db
   return _made(mine, now, user_key=user_db.key, sport=sport, role=role, **who)
+
+
+def apply(worker_db, user_db, role, now):
+  """Somebody wants a seat in the box of a player, in tennis: one at a time, and None while
+  the player's last no is there. When the player had asked them already, this is the
+  yes."""
+  sport = clubs.TENNIS
+  mine = model.Contract.query(model.Contract.worker_key == worker_db.key).fetch()
+  here = [db for db in mine if not db.gone and (db.user_key, db.sport) == (user_db.key, sport)]
+  for db in here:
+    if known(db, now) == ASKED:
+      return db if db.applied else say_yes(db.key.id(), worker_db, now) or db
+  if any(map(is_application, here)):
+    return None
+  mine = [db for db in mine if is_application(db)]
+  what = {'user_key': user_db.key, 'worker_key': worker_db.key, 'applied': True}
+  return _made(mine, now, sport=sport, role=role, **what)
 
 
 def add(by_db, sport, role, who, now):
@@ -564,7 +631,7 @@ def with_email(email):
 
 def wanted_db(contract_db):
   """Whoever it waits for, when they are here already and can sign it."""
-  key = contract_db.worker_key
+  key = contract_db.user_key if is_application(contract_db) else contract_db.worker_key
   worker_db = key.get() if key else with_email(contract_db.email)
   is_here = bool(worker_db) and worker_db.active
   return worker_db if is_here and can_sign(worker_db, contract_db) else None
@@ -584,10 +651,10 @@ def _change(ref, states, step):
   return contract_db
 
 
-def _tell(contract_db, wait=QUIET + SLACK):
+def _tell(contract_db, wait=QUIET + SLACK, **how):
   if contract_db:
     at = contract_db.changed.isoformat()
-    deferred.defer(news, contract_db.key.id(), at, _countdown=int(wait.total_seconds()))
+    deferred.defer(news, contract_db.key.id(), at, _countdown=int(wait.total_seconds()), **how)
   return contract_db
 
 
@@ -627,12 +694,27 @@ def take_back_no(ref, now):
 
 def say_yes(ref, worker_db, now=None):
   """Somebody signs. Whoever is from outside is saved with it, and nothing changes about a
-  member. Whoever had the same job before goes on from there, with one more period. What
-  somebody had typed about them isn't needed any more."""
-  now = now or datetime.utcnow()
-  asked = by_ref(ref)
+  member."""
+  asked = on_paper(ref)
   if not asked or not can_sign(worker_db, asked):
     return None
+  return _sign(asked, worker_db, now or datetime.utcnow())
+
+
+def accept(ref, now, role=None):
+  """A player says yes to somebody who asked for a seat in their box. role: when it is
+  another seat that the player has for them."""
+  asked = by_ref(ref)
+  worker_db = asked.worker_key.get() if asked and is_application(asked) else None
+  if not worker_db or not worker_db.active:
+    return None
+  return _sign(asked, worker_db, now, role)
+
+
+def _sign(asked, worker_db, now, role=None):
+  """The contract is on from now. Whoever had the same job before goes on from there, with
+  one more period. What somebody had typed about them isn't needed any more."""
+  ref, role = asked.key.id(), role or asked.role
   theirs = []
   if worker_db.key:
     theirs = model.Contract.query(model.Contract.worker_key == worker_db.key)
@@ -641,12 +723,12 @@ def say_yes(ref, worker_db, now=None):
     for db in theirs
     if db.periods
     and not db.gone
-    and (db.user_key, db.sport, db.role) == (asked.user_key, asked.sport, asked.role)
+    and (db.user_key, db.sport, db.role) == (asked.user_key, asked.sport, role)
   ]
   periods = sorted((one for db in before for one in db.periods), key=lambda one: one.since)
   if worker_db.outsider:
     # What they do, until they say otherwise.
-    career = asked.career or model.Career(sport=asked.sport, role=asked.role)
+    career = asked.career or model.Career(sport=asked.sport, role=role)
     worker_db.career = worker_db.career or career
 
   def step(contract_db):
@@ -655,7 +737,7 @@ def say_yes(ref, worker_db, now=None):
     if contract_db.worker_key and contract_db.worker_key != worker_db.key:
       return False  # it waits for somebody else
     contract_db.worker_key = worker_db.put() if worker_db.outsider else worker_db.key
-    contract_db.refused, contract_db.changed = False, now
+    contract_db.refused, contract_db.changed, contract_db.role = False, now, role
     contract_db.name = contract_db.country = contract_db.email = ''
     contract_db.periods = started(periods, local_date(now))
 
@@ -668,12 +750,23 @@ def say_yes(ref, worker_db, now=None):
 ###############################################################################
 # What the member decides
 ###############################################################################
-def let_go(ref, now):
+def let_go(ref, now, **how):
   def step(contract_db):
     contract_db.periods = ended(contract_db.periods, local_date(now))
     contract_db.changed = now
 
-  return _tell(_change(ref, (ON,), step))
+  return _tell(_change(ref, (ON,), step), **how)
+
+
+def leave(ref, now):
+  """Whoever has the job goes by themselves, and the member hears of it."""
+  return let_go(ref, now, left=True)
+
+
+def can_stay(contract_db, now):
+  """Whether they can still take it back: until the member has heard."""
+  is_new = contract_db.told != LEFT and now < contract_db.changed + QUIET
+  return state(contract_db) == LEFT and is_new
 
 
 def bring_back(ref, now):
@@ -799,10 +892,12 @@ def farewells(jobs, today):
 ###############################################################################
 # Who hears what
 ###############################################################################
-def news(ref, at):
+def news(ref, at, left=False):
   """What became of it at that moment, if nothing has happened to it since. An offer goes
-  to whoever it waits for, a yes and a no to the member, or to whoever made it for the
-  list, and everything after that to whoever signed. Returns whether they heard."""
+  to whoever it waits for, a yes and a no to whoever asked, the member or the one who
+  wanted the seat, or to whoever made it for the list, and everything after that to whoever
+  signed. left: they went by themselves, and it goes to the member. Returns whether they
+  heard."""
   club_notify.ensure_config()
   contract_db = by_ref(ref)
   is_new = bool(contract_db) and contract_db.told in ('', ASKED, NO)
@@ -824,6 +919,8 @@ def news(ref, at):
     worker_key.get() if worker_key else None,
   )
   if job.state == NO or (is_new and job.is_on):
+    to_db = job.worker if contract_db.applied else whose_db
+  elif left:
     to_db = whose_db
   elif not job.user:
     return False  # that they are in the list is no news to them
@@ -832,29 +929,40 @@ def news(ref, at):
   if not whose_db or not to_db:
     return False
   with push.in_lang(to_db):
-    title, body, url = text(job, to_db is whose_db)
+    title, body, url = text(job, to_db.key == whose_db.key, is_new)
   return push.send(to_db, title, body, url, tag='contract-%s' % ref, again=True)
 
 
 def with_flag(worker_db):
   """The name of somebody in a team, where it can only be text."""
-  flag = flag_of(worker_db)
-  return ('%s %s' % ('🥔' if flag == OURS else flags.emoji(flag), worker_db.nickname)).strip()
+  return ('%s %s' % (flags.emoji(flag_of(worker_db)), worker_db.nickname)).strip()
 
 
-def text(job, to_member):
-  """(title, body, url) in the language of the moment."""
+def text(job, to_member, is_new=False):
+  """(title, body, url) in the language of the moment. is_new: they have only just
+  signed."""
   _ = i18n.gettext
   what = '%s · %s' % (_(job.role.name), _(job.sport_name))
   if to_member:
     if job.state == NO:
       return _('Το συμβόλαιο γύρισε χωρίς υπογραφή'), what, flask.url_for('team_list')
+    if job.is_open:
+      url = flask.url_for('player_profile', username=job.user.username)
+      return _('{name} θέλει να μπει στο box σου', name=with_flag(job.worker)), what, url
+    if job.is_over:
+      url = flask.url_for('player_profile', username=job.user.username)
+      return _('Χωρίζουμε σαν φίλοι.'), '%s · %s' % (with_flag(job.worker), what), url
     # For the list they are on a page of their own alone.
     url = flask.url_for('player_profile', username=(job.user or job.worker).username)
     return _('{name} υπέγραψε', name=with_flag(job.worker)), what, url
   if job.is_open:
     return _('{name} σε θέλει στην ομάδα', name=job.user.nickname), what, address(job.ref)
   url = flask.url_for('player_profile', username=job.worker.username)
+  if job.state == NO:
+    return _('{name}: όχι αυτή τη φορά', name=job.user.nickname), what, url
+  if job.is_on and job.db.applied and is_new:
+    url = flask.url_for('player_profile', username=job.user.username)
+    return _('{name}: είσαι στο box', name=job.user.nickname), what, url
   if job.is_over:
     return _('Χωρίζουμε σαν φίλοι.'), '%s · %s' % (job.user.nickname, what), url
   return _('{name} σε θέλει πίσω', name=job.user.nickname), what, url

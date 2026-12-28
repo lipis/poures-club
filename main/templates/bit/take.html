@@ -1,0 +1,23 @@
+## The other way round (teams.py, 7): whoever works for a player finds another one here, or a
+## member their first. One suggestion with the reason, and then everybody who plays.
+## takes: [scout.Idea]. take_at: where they come back to (control/team.py, back_to_work).
+# import 'macro/team.html' as box
+# if takes
+  <details class="take" id="take">
+    <summary class="btn btn-default"><span class="bi bi-person-plus" aria-hidden="true"></span> {{_('Νέος παίχτης') if take_at == 'me' else _('Ζήτα θέση σε box')}}</summary>
+    <form class="story-card box-panel" method="POST" action="{{url_for('team_apply', at=take_at)}}">
+      {{tap.csrf_token}}
+      # for idea in takes[:5]
+        {% call box.idea(idea, idea.who, idea.who.nickname, idea.who, loop.first, takes|length > 1) %}
+          <button type="submit" class="btn btn-primary" name="player" value="{{idea.who.username}}"><span class="bi bi-hand-index-thumb" aria-hidden="true"></span> {{_('Ζήτα θέση')}}</button>
+        {% endcall %}
+      # endfor
+      <h3>{{_('Όλοι οι παίχτες')}}</h3>
+      <div class="crew-faces">
+        # for idea in takes
+          <button type="submit" class="crew-face" name="player" value="{{idea.who.username}}"><img src="{{idea.who.avatar_url_size(128)}}" alt="" loading="lazy"> <span>{{idea.who.nickname}}</span></button>
+        # endfor
+      </div>
+    </form>
+  </details>
+# endif

@@ -1,0 +1,151 @@
+## Under the box (bit/box.html), what there is to do about the seat they tapped: somebody to
+## hire for an empty one (role), or how it goes with whoever sits there (picked).
+# import 'macro/team.html' as box
+
+# macro hire_form(class='')
+  <form class="{{class}}" method="POST" action="{{url_for('team_hire', of=of, at=at)}}">
+    {{tap.csrf_token}}
+    <input type="hidden" name="sport" value="{{sport}}">
+    <input type="hidden" name="role" value="{{role.key}}">
+    {{caller()}}
+  </form>
+# endmacro
+
+## A member who can take the seat, one tap each.
+# macro face(person)
+  <button type="submit" class="crew-face" name="person" value="{{person.id}}"><img src="{{person.worker.avatar_url_size(128)}}" alt="" loading="lazy"> <span>{{person.worker.nickname}}</span></button>
+# endmacro
+
+# macro period(since='', until='')
+  <div class="team-period">
+    <label><span>{{_('Ημέρα πρόσληψης')}}</span> <input class="form-control" type="date" name="since" value="{{since}}" min="1950-01-01" max="{{today.isoformat()}}"></label>
+    <label><span>{{_('Ημέρα αποχώρησης')}}</span> <input class="form-control" type="date" name="until" value="{{until}}" min="1950-01-01" max="{{today.isoformat()}}"></label>
+  </div>
+# endmacro
+
+# macro step(what, icon, label, look='btn-default')
+  <form method="POST" action="{{url_for('team_step', ref=picked.ref, step=what, at=at)}}">
+    {{tap.csrf_token}}
+    <button type="submit" class="btn btn-sm {{look}}"><span class="bi bi-{{icon}}" aria-hidden="true"></span> {{label}}</button>
+  </form>
+# endmacro
+
+# if role or picked
+  <section class="story-card box-panel" id="seat">
+    <a class="box-panel-close" href="{{own_url(sport=sport)}}" title="{{_('Κλείσιμο')}}" aria-label="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></a>
+    # if role
+      # set again = typed if typed.ref == 'seat' else {}
+      <header>
+        <span class="box-panel-icon bi bi-{{role.icon}}" aria-hidden="true"></span>
+        <div>
+          <small>{{_('Ζητείται')}}</small>
+          <h2>{{_(role.name)}}</h2>
+          <q class="team-talks">{{_(wanted_line(role))}}</q>
+        </div>
+      </header>
+      ## One at a time, with a reason. Then the members, whoever of the staff can take it, or
+      ## somebody new.
+      # if ideas
+        {% call hire_form('scout') %}
+          # for idea in ideas
+            {% call box.idea(idea, idea.who.who, idea.who.name, idea.who.worker, loop.first, ideas|length > 1) %}
+              <button type="submit" class="btn btn-primary" name="person" value="{{idea.who.id}}"><span class="bi bi-pen" aria-hidden="true"></span> {{_('Πρόσληψη')}}</button>
+            {% endcall %}
+          # endfor
+        {% endcall %}
+      # endif
+      # if crew
+        {% call hire_form('crew-picks') %}
+          <h3>{{_('Πρώτα οι δικοί μας')}}</h3>
+          <div class="crew-faces">
+            # for person in crew[:faces]
+              {{face(person)}}
+            # endfor
+          </div>
+          # if crew|length > faces
+            <details>
+              <summary>{{_('Όλα τα μέλη')}} <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+              <div class="crew-faces">
+                # for person in crew[faces:]
+                  {{face(person)}}
+                # endfor
+              </div>
+            </details>
+          # endif
+        {% endcall %}
+      # endif
+      <div class="box-panel-columns">
+        # if fits
+          {% call hire_form() %}
+            <h3>{{_('Από το επιτελείο')}}</h3>
+            # for person in fits
+              <button type="submit" class="box-fit" name="person" value="{{person.id}}">
+                # if person.worker
+                  <img src="{{person.worker.avatar_url_size(96)}}" alt="" loading="lazy">
+                # else
+                  <span class="team-tile" aria-hidden="true"><span class="bi bi-{{person.role.icon}}"></span></span>
+                # endif
+                <span class="team-person-text">
+                  {{box.name(person.who, person.name)}}
+                  {{box.work(person)}}
+                </span>
+                <span class="bi bi-pen" aria-hidden="true"></span>
+              </button>
+            # endfor
+          {% endcall %}
+        # endif
+        {% call hire_form() %}
+          <h3>{{_('Νέο πρόσωπο')}}</h3>
+          {{box.who_fields(flags, longest, again.name or '', again.country or home, again.email or '')}}
+          # if again
+            <p class="team-wrong" role="alert">{{_(again.error)}}</p>
+          # endif
+          <button type="submit" class="btn btn-primary btn-block"><span class="bi bi-pen" aria-hidden="true"></span> {{_('Φτιάξε το συμβόλαιο')}}</button>
+        {% endcall %}
+      </div>
+    # else
+      # set wrong = typed if typed.ref == picked.ref else {}
+      <div class="box-panel-columns">
+        <div>
+          <a class="team-person" href="{{url_for('player_profile', username=picked.worker.username)}}">
+            <img src="{{picked.worker.avatar_url_size(256)}}" alt="">
+            <span class="team-person-text">
+              {{box.name(picked.worker)}}
+              {{box.work(picked)}}
+              {{box.days(picked.periods)}}
+              {{box.results(picked)}}
+            </span>
+          </a>
+          <div class="team-steps">
+            # if picked.is_on
+              {{step('end', 'box-arrow-right', _('Λύση συνεργασίας'))}}
+            # else
+              {{step('back', 'arrow-return-left', _('Επιστροφή'))}}
+            # endif
+            {{step('remove', 'trash3', _('Διαγραφή'), 'btn-link')}}
+          </div>
+        </div>
+        ## As far back as they like. A period with both days empty is gone.
+        <form method="POST" action="{{url_for('team_days', ref=picked.ref, at=at)}}">
+          {{tap.csrf_token}}
+          # if wrong
+            # for since, until in wrong.rows or [('', '')]
+              {{period(since, until)}}
+            # endfor
+            <p class="team-wrong" role="alert">{{_(wrong.error)}}</p>
+          # else
+            # for one in picked.periods
+              {{period(one.since, one.until or '')}}
+            # endfor
+          # endif
+          <details class="team-another">
+            <summary><span class="bi bi-plus-lg" aria-hidden="true"></span> {{_('Άλλη μία περίοδος')}}</summary>
+            {{period()}}
+          </details>
+          <p class="team-hint">{{_('Χωρίς αποχώρηση είναι ακόμα εδώ.')}}</p>
+          <button type="submit" class="btn btn-primary btn-sm">{{_('Αποθήκευση')}}</button>
+        </form>
+      </div>
+    # endif
+  </section>
+# endif

@@ -125,6 +125,13 @@ class User(model.Base):
   # as a flag next to their name on the Chess page (Lipis asked). Of an outsider it is any
   # flag (flags.WORLD), next to their name everywhere.
   country = ndb.StringProperty(default=countries.DEFAULT, verbose_name='Χώρα διαμονής')
+  # What a player says about their tennis, one tap each and only for fun: keys of
+  # tennis_profile.PICKS, '' until they pick. The flag is any (flags.WORLD), or the
+  # club's own, and has nothing to do with the country above.
+  tennis_flag = ndb.StringProperty(default='', indexed=False)
+  tennis_hand = ndb.StringProperty(default='', indexed=False)
+  tennis_backhand = ndb.StringProperty(default='', indexed=False)
+  tennis_shot = ndb.StringProperty(default='', indexed=False)
   # chess.com username of a chess club member, as they typed it; matched in
   # lower case with the games on /clubs/chess/ (chess_club.py).
   chess = ndb.StringProperty(default='', verbose_name='Όνομα στο chess.com')
