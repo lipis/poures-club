@@ -360,5 +360,4 @@ member, with a second job, or somebody from outside.
 - **Summits**, the crew's trips, with a map and photos. Only for those who have
   been to one, and the admins.
 - **A tour** of the clubs, and pictures to share of matches, draws and players.
-- **Seasonal looks**: the tennis pages follow the tour's surfaces, the poker
-  pages put up lights for Christmas. Looks only.
+- **Christmas on the poker pages**: trees and lights until January 7. A look only.

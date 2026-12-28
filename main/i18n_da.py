@@ -88,7 +88,6 @@ DA = {
   'Τουρνουά': 'Turnering',
   '{n} παίχτες': '{n} spillere',
   'Νικητής ημέρας': 'Dagens vinder',
-  'έως {day}': 'til {day}',
   'Χώμα': 'Grus',
   'Σκληρό': 'Hardcourt',
   'Γρασίδι': 'Græs',

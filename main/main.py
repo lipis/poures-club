@@ -124,19 +124,6 @@ def poker_christmas():
   return seasons.poker_christmas(flask.request.endpoint, slam_store.today())
 
 
-def tennis_season():
-  """The look the tennis pages wear today (bit/season.html), or None. The
-  homepage of a member whose clubs are not tennis isn't one of them."""
-  from control import club_home
-  import slam_store
-
-  if flask.request.endpoint == 'welcome' and club_home.tab():
-    return None
-  return seasons.tennis_look(
-    flask.request.endpoint, slam_store.today(), flask.request.args.get('season')
-  )
-
-
 def year_now():
   """The year in Greece, for the footer."""
   import slam_store
@@ -160,7 +147,6 @@ app.jinja_env.globals['member'] = member
 app.jinja_env.globals['player_href'] = player_href
 app.jinja_env.globals['poker_christmas'] = poker_christmas
 app.jinja_env.globals['recency_meter'] = recency_meter
-app.jinja_env.globals['tennis_season'] = tennis_season
 app.jinja_env.globals['year_now'] = year_now
 app.jinja_env.globals['founder_avatar'] = founder_avatar
 app.jinja_env.globals['founder_title'] = founder_title
