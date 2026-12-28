@@ -3388,7 +3388,7 @@ class AppTest(unittest.TestCase):
     self.share('road')
     for user_db in (maker, rider, self.admin):
       card = about_road(user_db)
-      self.assertIn('Public, on the profile of %s and for search engines<' % names[1], card)
+      self.assertIn('Public, on the profile of %s<' % names[1], card)
       self.assertIn('Also from three taps on the photo of %s<' % names[1], card)
       self.assertNotIn('bi-lock', card)
     # The one on nobody's profile is their maker's to open, and stays so on somebody's.
@@ -4046,10 +4046,13 @@ class AppTest(unittest.TestCase):
       with self.subTest(key=key):
         self.login(member)
         self.assertEqual(self.for_search(page), (False, False))
+        found = key not in secret_pages.WITH_ROUTES
+        where = 'μου και στο Google' if found else 'μου'
+        self.assertIn('>Δημόσια, στο προφίλ %s <' % where, self.client.get(page).text)
         self.client.get('/signout/')
         self.assertEqual(self.for_search(links[key]), (False, False))  # what an admin sends
         flip(key, member, True)
-        self.assertEqual(self.for_search(page), (True, True))
+        self.assertEqual(self.for_search(page), (found, found))
         # Only the page. Its pictures are nothing to look for.
         image = re.search(
           'og:image" content="http://localhost(%s[^"]+)' % page, self.client.get(page).text
@@ -4069,12 +4072,12 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(secret_pages.member_of('band'))
     self.assertEqual(self.for_search(self.at('band')), (False, False))
     # It goes with its member.
-    self.share('road')
-    self.assertIn(self.at('road'), self.client.get('/sitemap.xml').text)
-    rider = self.model.User.get_by('username', secret_pages.member_of('road'))
-    rider.active = False
-    rider.put()
-    self.assertNotIn(self.at('road'), self.client.get('/sitemap.xml').text)
+    self.share('champ')
+    self.assertIn(self.at('champ'), self.client.get('/sitemap.xml').text)
+    champion = self.model.User.get_by('username', secret_pages.member_of('champ'))
+    champion.active = False
+    champion.put()
+    self.assertNotIn(self.at('champ'), self.client.get('/sitemap.xml').text)
 
   def test_secret_words(self):
     import control.secret_page
@@ -4792,7 +4795,7 @@ class AppTest(unittest.TestCase):
       for url in urls:
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200, url)
-        self.assertEqual('X-Robots-Tag' in response.headers, url != self.at('road'), url)
+        self.assertIn('noindex', response.headers['X-Robots-Tag'], url)
       page = self.client.get(self.at('road')).get_data(as_text=True)
       self.assertIn('class="run-owner" href="/%s/"' % road.RIDER, page)
       self.assertNotIn('name="road"', page)
@@ -4805,6 +4808,7 @@ class AppTest(unittest.TestCase):
     self.assertIn(self.at('road'), self.hidden_links())
     for url in ('/', '/history/', '/clubs/', '/whats-new/'):
       self.assertNotIn(self.at('road'), self.client.get(url).get_data(as_text=True), url)
+    self.assertNotIn(self.at('road'), self.client.get('/sitemap.xml').get_data(as_text=True))
 
     # It goes with the one whose runs they are.
     rider.active = False
@@ -5100,7 +5104,7 @@ class AppTest(unittest.TestCase):
       for url in urls:
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200, url)
-        self.assertEqual('X-Robots-Tag' in response.headers, url != self.at('duo'), url)
+        self.assertIn('noindex', response.headers['X-Robots-Tag'], url)
       page = self.client.get(self.at('duo')).get_data(as_text=True)
       self.assertNotIn('name="duo"', page)
       self.assertEqual(self.put_duo(json.dumps(self.duo_file()).encode()).status_code, 404)
@@ -5117,6 +5121,7 @@ class AppTest(unittest.TestCase):
     self.assertIn(self.at('duo'), self.client.get('/admin/hidden/').get_data(as_text=True))
     for url in ('/', '/clubs/', '/clubs/marathon/', '/clubs/cycling/', '/whats-new/'):
       self.assertNotIn(self.at('duo'), self.client.get(url).get_data(as_text=True), url)
+    self.assertNotIn(self.at('duo'), self.client.get('/sitemap.xml').get_data(as_text=True))
     rider.active = False
     rider.put()
     for url in urls:

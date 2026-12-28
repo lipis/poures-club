@@ -55,6 +55,8 @@ PAGES = {
   'champ': champ.CHAMP,
   'foodie': foodie.FOODIE,
 }
+# A map with somebody's routes on it: search engines stay out of these for now.
+WITH_ROUTES = ('road', 'duo')
 
 FIRST = """
   absent ancient angry awkward baked bashful bendy blurry bossy bouncy brave breezy
@@ -180,6 +182,12 @@ def is_about(key, user_db):
 def always_sees(key, user_db):
   """Whether they see the page also while it is private."""
   return is_about(key, user_db) or my_runs.is_owner(user_db)
+
+
+def for_search(key):
+  """Whether search engines may read the page while it is public. One that is on nobody's
+  profile stays with whoever has the address."""
+  return key not in WITH_ROUTES and bool(member_of(key))
 
 
 def picks_member(key, user_db):
