@@ -7,8 +7,8 @@ class RunPicture(ndb.Model):
   member's, the version says what is on it. The one of road.py is 'road', the one
   of duo.py 'duo', with their photo in 'duo-photo'; 'rafters-photo' is that of
   rafters.py, and those that start with 'band-', 'champ-' or 'foodie-' are the
-  pictures of band.py, champ.py and foodie.py. The story pictures (run_story.py)
-  are here too, one for each language."""
+  pictures of band.py, champ.py and foodie.py. The story pictures (run_story.py and
+  road_story.py) are here too, one for each language."""
 
   _use_memcache = False
   version = ndb.StringProperty(required=True, indexed=False)

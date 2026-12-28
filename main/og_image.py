@@ -33,12 +33,14 @@ LINE = (255, 255, 255, 34)
 PAD = 80
 
 
-# hand: for what is written by hand. news: for a headline, in capitals.
+# hand: for what is written by hand. news: for a headline, in capitals. mono: for what a
+# machine has printed, with all its letters as wide.
 FONTS = {
   'bold': 'Inter-ExtraBold.ttf',
   'medium': 'Inter-Medium.ttf',
   'hand': 'Mansalva-Regular.ttf',
   'news': 'SofiaSansExtraCondensed-Black.ttf',
+  'mono': 'JetBrainsMono-Bold.ttf',
 }
 
 
@@ -83,7 +85,10 @@ GREEK_ACCENTS = re.compile('([\u0370-\u03ff])[\u0300-\u036f]+')
 def _caps(text):
   # Greek capitals drop the accents (Παίκτης -> ΠΑΙΚΤΗΣ), the others keep theirs (año -> AÑO).
   text = GREEK_ACCENTS.sub(r'\1', unicodedata.normalize('NFD', text))
-  return unicodedata.normalize('NFC', text).upper()
+  text = unicodedata.normalize('NFC', text)
+  if 'ı' in text or 'İ' in text:  # a Turkish i keeps its dot (İznik -> İZNİK)
+    text = text.replace('i', 'İ')
+  return text.upper()
 
 
 # What the fonts have no letters for: emojis, above all.

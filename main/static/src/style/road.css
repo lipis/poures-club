@@ -94,6 +94,120 @@
     }
   }
 
+  /* What happened on this day in the years before, as the leaves of a calendar, and how
+     far the next round number is. */
+  .road-now {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px 36px;
+    align-items: start;
+    margin-bottom: 28px;
+    padding: 0 4px;
+    @media (--laptop-up) {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+  }
+  .road-today {
+    h2 {
+      margin: 0 0 12px;
+      text-align: left;
+    }
+    ol {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      --ink: var(--oc-orange-8);
+      flex: 0 0 74px;
+      &.is-ride {
+        --ink: var(--oc-cyan-8);
+      }
+    }
+    a {
+      display: block;
+      overflow: hidden;
+      padding-bottom: 8px;
+      border-radius: 12px;
+      background: var(--oc-white);
+      box-shadow: 0 1px 4px color-mix(in srgb, var(--oc-black) 18%, transparent);
+      color: var(--oc-gray-7);
+      font-size: 12px;
+      line-height: 1.2;
+      text-align: center;
+    }
+    small {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      margin-bottom: 8px;
+      padding: 4px 0;
+      background: var(--ink);
+      color: var(--oc-white);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    b {
+      display: block;
+      color: var(--oc-gray-9);
+      font-size: 28px;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    p {
+      margin: 12px 0 0;
+      color: var(--oc-gray-7);
+    }
+  }
+  .road-next {
+    display: grid;
+    gap: 18px;
+    > div {
+      --ink: var(--oc-orange-8);
+    }
+    > .is-ride {
+      --ink: var(--oc-cyan-8);
+    }
+    b {
+      color: var(--ink);
+      font-size: 28px;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      small {
+        font-size: 0.6em;
+        letter-spacing: 0;
+      }
+    }
+    .run-bar {
+      height: 10px;
+      margin-top: 6px;
+      background: color-mix(in srgb, var(--ink) 18%, transparent);
+      i {
+        background: var(--ink);
+      }
+    }
+  }
+
+  /* The words of a part of the page, with the button of its story next to them. */
+  .road-head,
+  .road-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    justify-content: space-between;
+    gap: 16px 24px;
+    > div {
+      flex: 1 1 22em;
+      min-width: 0;
+    }
+    .run-share {
+      margin-top: 0;
+    }
+  }
   .road-head {
     margin-bottom: 20px;
     .history-kicker {
@@ -112,6 +226,30 @@
     p {
       margin: 0;
       opacity: 0.8;
+      + p {
+        margin-top: 4px;
+      }
+    }
+  }
+  /* The same on a white card. */
+  .road-title {
+    margin-bottom: 14px;
+    h2 {
+      margin: 6px 0;
+    }
+    p {
+      margin: 0;
+      color: var(--oc-gray-7);
+    }
+    .run-share {
+      background: color-mix(in srgb, var(--oc-gray-9) 8%, transparent);
+      color: var(--oc-gray-8);
+      &:hover {
+        background: color-mix(in srgb, var(--oc-gray-9) 15%, transparent);
+      }
+      .bi {
+        color: var(--oc-pink-7);
+      }
     }
   }
 
@@ -217,18 +355,46 @@
       display: flex;
       gap: 6px;
       margin: 0;
-      padding: 0;
+      /* For whoever stands on the top. */
+      padding: 72px 0 0;
       list-style: none;
     }
     li {
       flex: 1 1 0;
       min-width: 0;
     }
+    .road-peak {
+      position: relative;
+      height: clamp(120px, 20vw, 300px);
+      margin-bottom: 12px;
+      .bi,
+      img {
+        position: absolute;
+        top: var(--y);
+        left: var(--x);
+      }
+      .bi {
+        color: var(--oc-lime-4);
+        font-size: 24px;
+        line-height: 1;
+        transform: translate(-3px, -100%);
+        transform-origin: 3px 0;
+        transition: transform 0.25s ease-out;
+      }
+      /* Nobody has been up there yet (site/road.ts). */
+      &.is-ahead .bi {
+        transform: scale(0);
+      }
+      img {
+        z-index: 1;
+        max-width: none;
+        transform: translate(-50%, -92%);
+      }
+    }
     svg {
       display: block;
       width: 100%;
-      height: clamp(120px, 20vw, 300px);
-      margin-bottom: 12px;
+      height: 100%;
     }
     path {
       fill: color-mix(in srgb, var(--oc-yellow-4) 85%, transparent);
@@ -236,12 +402,10 @@
     a:hover path {
       fill: var(--oc-yellow-3);
     }
-    b,
-    span,
-    a > small {
+    a > :is(b, span, small) {
       display: block;
     }
-    b {
+    a > b {
       font-size: clamp(24px, 4.4vw, 72px);
       letter-spacing: -0.04em;
       line-height: 1;
@@ -249,7 +413,7 @@
         font-size: 0.4em;
       }
     }
-    span {
+    a > span {
       margin: 6px 0 2px;
       font-weight: 700;
       line-height: 1.25;
@@ -260,6 +424,18 @@
     }
     a > small {
       opacity: 0.8;
+    }
+    /* Next to each other, or each on a line of its own. */
+    em {
+      font-style: normal;
+      @media (--phone) {
+        display: block;
+      }
+      @media (--tablet-up) {
+        + em::before {
+          content: '· ';
+        }
+      }
     }
   }
 
@@ -404,6 +580,10 @@
   .road-hills {
     position: relative;
     height: 120px;
+    /* For whoever rides over the highest one. */
+    &:has(.road-rider) {
+      margin-top: 52px;
+    }
     svg {
       width: 100%;
       height: 100%;
@@ -420,6 +600,19 @@
     .run-runner {
       top: 100%;
     }
+  }
+  /* Cut out as a sticker, as they are on the stories. */
+  .road-rider,
+  .road-peak img {
+    filter: drop-shadow(0 0 1px var(--oc-white)) drop-shadow(0 0 0.5px var(--oc-white));
+  }
+  .road-rider {
+    position: absolute;
+    top: var(--y, 100%);
+    left: var(--x, 95%);
+    pointer-events: none;
+    transform: translate(-50%, -96%) rotate(var(--turn, 0rad));
+    transform-origin: 50% 96%;
   }
   .road-stages {
     display: flex;
@@ -468,6 +661,17 @@
     }
     small {
       font-size: 12px;
+      opacity: 0.75;
+    }
+  }
+
+  .road-after {
+    margin: 18px 0 0;
+    a {
+      font-weight: 700;
+    }
+    span {
+      white-space: nowrap;
       opacity: 0.75;
     }
   }

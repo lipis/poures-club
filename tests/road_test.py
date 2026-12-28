@@ -159,6 +159,52 @@ class FileTest(unittest.TestCase):
 
 
 class YearsTest(unittest.TestCase):
+  def test_the_whole_series_in_a_year(self):
+    rides = [
+      ride(1, '2024-03-01', 203000),
+      ride(2, '2024-04-01', 305000),
+      ride(3, '2024-05-01', 402000),
+      # Next year all four, the longest first and one a bit shorter for the watch.
+      ride(4, '2025-02-01', 605000),
+      ride(5, '2025-03-01', 199000),
+      ride(6, '2025-04-01', 301000),
+      ride(7, '2025-05-01', 150000),
+      ride(8, '2025-06-01', 410000),
+      ride(9, '2025-07-01', 220000),
+    ]
+    ids = lambda rides: [one['id'] for one in road.series(rides)]
+    self.assertEqual(ids(rides), [4, 5, 6, 8])
+    self.assertEqual(ids(rides[:3]), [])
+    # A longer one takes the place of none: each needs its own.
+    self.assertEqual(ids(rides[3:7]), [])
+    self.assertEqual(ids([]), [])
+
+  def test_the_days_that_add_up(self):
+    rows = [
+      run(1, '2024-02-29', 5000),
+      run(2, '2025-03-01', 9000),
+      run(3, '2025-03-07', 4000),
+      run(4, '2025-03-08', 8000),
+      run(5, '2026-03-01', 1000),
+    ]
+    much, first, last = road.best_week(rows)
+    self.assertEqual((much, first, last), (13, date(2025, 3, 1), date(2025, 3, 7)))
+    # The first of March is one, whichever year.
+    self.assertEqual(road.calendar(rows), 4)
+    self.assertEqual(road.calendar([]), 0)
+
+  def test_the_ones_that_went_nowhere(self):
+    rides = [
+      ride(1, '2025-01-01', 20000),
+      ride(2, '2025-01-02', 0, path=''),
+      # All of it was next to a door (doors.py).
+      ride(3, '2025-01-03', 500, path='', exact=encode(line())),
+      # The other watches say it (watches.py).
+      ride(4, '2025-01-04', 9000, path='', off=False),
+      ride(5, '2025-01-05', 9000, path='', off=True),
+    ]
+    self.assertEqual([one['id'] for one in road.indoors(rides)], [2, 5])
+
   def test_years(self):
     runs = clean(
       [
@@ -245,9 +291,40 @@ class MountainsTest(unittest.TestCase):
     found = road.mountain_days(runs, rest['heights'])
     self.assertEqual([row['run']['id'] for row in found], [3, 5])
     self.assertEqual([row['top'] for row in found], [300, 700])
+    # Where the tops are: the first after half of the road and 300 of the 700 metres up.
+    x, y = found[0]['peak']
+    self.assertEqual((x, round(y, 1)), (50, 57.1))
+    self.assertEqual(found[1]['peak'], (100, 0))
+    self.assertEqual([(row['event'], row['name']) for row in found], [('', 'Run 3'), ('', 'Run 5')])
     # One alone is only a day.
     self.assertEqual(road.mountain_days(runs[-1:], rest['heights']), [])
     self.assertEqual(road.mountain_days(runs, {}), [])
+
+  def test_how_high_a_mountain_is(self):
+    for name, top, expected in (
+      ('Παρνασσός', 2449, 2457),
+      ('Parnassos', 2470, 2457),
+      ('Λευκά Όρη, βόλτα', 2440, 2453),
+      # Not on its top, not one of them, or only a part of a name.
+      ('Παρνασσός', 1800, 1800),
+      ('Παρνασσός', 2510, 2510),
+      ('North', 2457, 2457),
+      ('Όρη', 2450, 2450),
+      ('', 300, 300),
+    ):
+      self.assertEqual(road.height_of(name, top), expected, name)
+
+  def test_the_event_and_its_mountains(self):
+    for names, expected in (
+      (['Big Race North day 1', 'big race South day 2'], ('Big Race', ['North', 'South'])),
+      (['Big Race #1 North Top', 'Big Race #2 South'], ('Big Race', ['North Top', 'South'])),
+      (['Αγώνας Βορράς 1η μέρα', 'Αγώνας Νότος 2η μέρα'], ('Αγώνας', ['Βορράς', 'Νότος'])),
+      # Nothing that they share, or nothing else.
+      (['North Hill', 'South Hill'], ('', ['North Hill', 'South Hill'])),
+      (['The Hill day 1', 'The Hill day 2'], ('', ['The Hill day 1', 'The Hill day 2'])),
+      (['', ''], ('', ['', ''])),
+    ):
+      self.assertEqual(road.split_names(names), expected, names)
 
 
 class TripTest(unittest.TestCase):
@@ -270,6 +347,27 @@ class TripTest(unittest.TestCase):
     self.assertEqual(told['best']['m'], 101000)
     self.assertAlmostEqual(sum(day['wide'] for day in told['days']), 100)
     self.assertAlmostEqual(told['days'][1]['x'], told['days'][0]['wide'])
+
+  def test_the_day_after(self):
+    end = line(61, SEA, 0.02, 0)[-1]
+    there, away = (encode(line(9, spot, 0, 0.01)) for spot in (end, (end[0] + 0.5, end[1])))
+    whole = ride(1, '2026-01-01', 303000, path=encode(line(61, SEA, 0.02, 0)))
+    after = lambda day, up=1200, path=there: ride(2, day, 40000, up=up, path=path)
+    for one, expected in (
+      (after('2026-01-02'), 2),
+      # Too late, on the flat, from somewhere else or going nowhere.
+      (after('2026-01-03'), None),
+      (after('2026-01-02', up=500), None),
+      (after('2026-01-02', path=away), None),
+      (after('2026-01-02', path=''), None),
+    ):
+      _, rides, rest, _ = clean(
+        [run(9, '2026-01-01', 5000)], [whole, one], trips=[trip(1, '2026-01-01')]
+      )
+      found = road.day_after(rest['trips'][0], rest['trips'], rides)
+      self.assertEqual(found and found['id'], expected, one['at'])
+      # What is a trip itself has a part of the page of its own.
+      self.assertIsNone(road.day_after(rest['trips'][0], [*rest['trips'], {'id': 2}], rides))
 
   def test_the_map_of_a_trip(self):
     for north, east in ((0, 0.02), (0.02, 0), (0.02, 0.02)):
@@ -310,8 +408,9 @@ class TripTest(unittest.TestCase):
       trips=[trip(2, '2026-01-02', north=0.01)],
     )
     [one] = rest['trips']
-    routes, land = road.on_earth(one, rides)
-    found = [point for route in routes for point in route]
+    days, land = road.on_earth(one, rides)
+    self.assertEqual([len(pieces) for pieces in days], [1, 1, 1])
+    found = [point for pieces in days for piece in pieces for point in piece]
     for a, b in zip([found[0], found[-1]], [points[0], points[-1]], strict=True):
       self.assertAlmostEqual(a[0], b[0], places=2)
       self.assertAlmostEqual(a[1], b[1], places=2)
@@ -348,14 +447,28 @@ class TripTest(unittest.TestCase):
     self.assertEqual(stops, [[float(value) for value in spot.split(',')] for spot in ends])
     self.assertNotEqual(rest['long'], before['long'])
     # They are still where they were on earth, and it is still known where a run began.
-    routes, _ = road.on_earth(one, rides)
-    for a, b in zip(routes[0][0], points[1]):
+    days, _ = road.on_earth(one, rides)
+    for a, b in zip(days[0][0][0], points[1]):
       self.assertAlmostEqual(a, b, places=2)
     self.assertEqual(road.start_of(runs[0]), SEA)
     self.assertNotEqual(my_runs.line(runs[0])[0], SEA)
     once = json.dumps([runs, rides, rest])
     road.hide_doors(runs, rides, rest, b'made up')
     self.assertEqual(json.dumps([runs, rides, rest]), once)
+
+  def test_the_lines_of_a_drawing(self):
+    self.assertEqual(road.lines('M1,2 3.5,-4M5,6 7,8Z'), [[(1, 2), (3.5, -4)], [(5, 6), (7, 8)]])
+    self.assertEqual(road.lines('M1,2 3,4Z M5,6 7,8Z'), [[(1, 2), (3, 4)], [(5, 6), (7, 8)]])
+    self.assertEqual(road.lines(''), [])
+
+  def test_where_a_journey_turns_back(self):
+    day = lambda *lons: [[(SEA[0], lon) for lon in lons]]
+    there = [day(18, 19), day(19, 20.5)]
+    self.assertEqual(road.turning_day([*there, day(20.5, 19), day(19, 18)]), 2)
+    # It is never the last day, not even when that ends a bit too far.
+    self.assertEqual(road.turning_day([day(18, 18.1), day(18.1, 18.2)]), 1)
+    # One in two pieces, and one with nothing left of it (doors.py).
+    self.assertEqual(road.turning_day([[*day(18, 18.4), *day(18.5, 19)], [], day(19, 18)]), 1)
 
   def test_the_names_stay_off_the_road(self):
     across = [(x, 200) for x in range(100, 901)]

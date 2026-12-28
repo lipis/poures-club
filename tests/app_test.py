@@ -5018,6 +5018,27 @@ class AppTest(unittest.TestCase):
       + [('', True, False)] * 2,
     )
 
+  def test_road_goes_up_a_mountain_the_day_after(self):
+    import my_runs
+    import road
+
+    self.make_user(road.RIDER)
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    trip = self.a_ride(5, '2025-08-05', 303000)
+    back = my_runs.encode(my_runs.decode(trip['path'])[::-1])
+    self.client.get('/lang/en/')
+    for up, shown in ((100, False), (1100, True)):
+      self.put_road(
+        [self.a_run(1, '2025-06-01', 5000)],
+        [trip, self.a_ride(6, '2025-08-06', 30000, up=up, path=back)],
+        trips=[self.a_trip(5, '2025-08-05')],
+      )
+      page = self.client.get(self.at('road')).text
+      self.assertEqual('class="road-after"' in page, shown)
+    after = page[page.index('class="road-after"') :].partition('</p>')[0]
+    self.assertIn('Ride &lt;6&gt;</a>', after)
+    self.assertIn('30 km · 1,100 metres of climbing', after)
+
   def test_road_from_a_door(self):
     import copy
     import my_runs
@@ -5079,6 +5100,7 @@ class AppTest(unittest.TestCase):
     from PIL import Image
     import my_runs
     import road
+    import road_story
     import run_story
 
     def picture(url, **query):
@@ -5110,10 +5132,14 @@ class AppTest(unittest.TestCase):
       self.assertEqual(story.call_args.kwargs['line'], '2 runs')
       self.assertEqual(story.call_args.kwargs['link'], 'localhost/42195')
 
+    HILL = [[0, 100], [2000, 1300], [4000, 100]]
     back = self.a_trip(6, '2025-08-06')
     back['names'] = back['names'][::-1]
     self.put_road(
-      [self.a_run(1, '2025-06-01', 5000, up=900, heights=[[0, 100], [2000, 1300], [4000, 100]])],
+      [
+        self.a_run(1, '2025-06-01', 5000, up=1100, heights=HILL),
+        self.a_run(2, '2025-06-02', 5000, up=1200, heights=HILL),
+      ],
       [
         self.a_ride(5, '2025-08-05', 303000),
         self.a_ride(6, '2025-08-06', 303000),
@@ -5123,15 +5149,16 @@ class AppTest(unittest.TestCase):
     )
     self.client.get('/signout/')
     picture(self.at('road') + 'story.jpg')
-    with mock.patch.object(run_story, 'trip_story', wraps=run_story.trip_story) as story:
-      # The way there and the way back are one.
-      picture(self.at('road') + 'story-2025-08-05.jpg', lang='en')
-      words = story.call_args.kwargs
-      self.assertEqual((words['title'], words['big']), ('Start – End and back', '606'))
-      self.assertEqual([len(leg) for leg in story.call_args.args[2]], [2, 2])
+    picture(self.at('road') + 'story-days.jpg', lang='en')
+    picture(self.at('road') + 'story-crazy.jpg')
+    # The way there and the way back are one, and what isn't there has none.
+    picture(self.at('road') + 'story-2025-08-05.jpg', lang='en')
+    for which in ('2025-08-06', 'climb', 'long', 'together', 'nothing'):
+      url = self.at('road') + 'story-%s.jpg' % which
+      self.assertEqual(self.client.get(url).status_code, 404, url)
+    with mock.patch.object(road_story, 'passport_story', wraps=road_story.passport_story) as story:
       picture(self.at('road') + 'story-2024-08-01.jpg', lang='el')
-      self.assertEqual(story.call_args.kwargs['title'], 'Αρχή – Τέλος')
-      self.assertEqual(self.client.get(self.at('road') + 'story-2025-08-06.jpg').status_code, 404)
+      self.assertEqual(story.call_args.kwargs['title'][:2], ['Αρχή –', 'Τέλος'])
 
       # With the face on it, it is drawn once for each language.
       story.reset_mock()
@@ -5151,11 +5178,16 @@ class AppTest(unittest.TestCase):
     download = picture(self.at('road') + 'story.jpg', download=1).headers['Content-Disposition']
     self.assertEqual(download, 'attachment; filename="1.jpg"')
 
+    # One of all of it and one for each part: every button has its box and its address.
     page = self.client.get(self.at('road')).get_data(as_text=True)
-    self.assertEqual(page.count('<dialog class="ask picture-box story-box"'), 3)
+    boxes = re.findall(r'<dialog class="ask picture-box story-box" id="([^"]*)"', page)
+    parts = ['story-days', 'story-crazy', 'story-2025-08-05', 'story-2024-08-01']
+    self.assertCountEqual(boxes, ['story', *parts])
+    self.assertEqual(set(re.findall(r'data-ask="(story[^"]*)"', page)), set(boxes))
     self.assertEqual(page.count('data-ask="story-2025-08-05"'), 2)
-    self.assertIn(self.at('road') + '#trip-2025-08-05"', page)
-    self.assertIn('id="trip-2025-08-05"', page)
+    for spot in ('days', 'crazy', 'trip-2025-08-05', 'trip-2024-08-01'):
+      self.assertIn(self.at('road') + '#%s"' % spot, page)
+      self.assertIn('id="%s"' % spot, page)
     page = self.client.get('/42195/').get_data(as_text=True)
     self.assertEqual(page.count('<dialog class="ask picture-box story-box"'), 1)
 

@@ -4,10 +4,8 @@ match (match_story.py).
 
 runs_story() is all of it: every route on one map, whose they are, what they add up
 to, and at the bottom what they are proud of. That is a race, with its route in gold,
-or the mountains, one behind the other.
-
-trip_story() is one journey by bike: the map with the land around it, and under it
-every day from the side, all at the same scale.
+or the mountains, one behind the other. A part of the page of road.py has a story of its
+own, in road_story.py.
 
 Nothing here knows whose they are: control/my_runs.py and control/road.py hand in the
 words, already in the reader's language. As on the other story, everything that says
@@ -16,11 +14,9 @@ lines make a PNG too big to keep.
 """
 
 import io
-import math
 
 from PIL import Image
 from PIL import ImageDraw
-from PIL import ImageFilter
 
 import og_image
 
@@ -36,16 +32,8 @@ NIGHT = og_image.NIGHT
 GOLD = (255, 212, 59)  # oc-yellow-4
 SHARP = 2  # drawn at twice the size, for smooth lines
 
-# The colours of a trip, those of the page (road.css).
-SEA = (17, 72, 119)  # oc-blue-9 with some black
-LAND = (45, 60, 78)  # oc-gray-8 with some oc-blue-9
-DEEP = (10, 42, 72)  # oc-blue-9 with more black, under the days
-DAYS = (59, 201, 219), (255, 212, 59)  # oc-cyan-4 and oc-yellow-4, in turns
-
 # Where the box of the map goes: left, top, width, height.
 MAP = 50, 380, WIDTH - 100, 540
-TRIP_MAP = 100, 780, WIDTH - 200
-TRIP_TALL = 150, 400  # how tall the road of a trip may be on it
 
 
 def _shade(size, stops):
@@ -121,10 +109,10 @@ def _race(img, draw, top, race):
   draw.text((PAD, middle + 76), text, font=font, fill=ASH, anchor='lt')
 
 
-def _ridge(pen, road, scale, place, fill, line, width, close=None):
+def _ridge(pen, road, scale, place, floor, fill, line, width):
   """One road from the side, standing on the bottom of its place (left, top,
-  width, height): road is [[metres, height]], scale (the lowest, pixels a
-  metre)."""
+  width, height) and filled down to the floor: road is [[metres, height]], scale (the
+  lowest, pixels a metre)."""
   left, top, wide, tall = place
   low, up = scale
   start, end = road[0][0], road[-1][0]
@@ -132,7 +120,6 @@ def _ridge(pen, road, scale, place, fill, line, width, close=None):
     (left + wide * (at - start) / ((end - start) or 1), top + tall - (height - low) * up)
     for at, height in road
   ]
-  floor = close or top + tall
   pen.polygon([(left, floor), *spots, (left + wide, floor)], fill=fill)
   pen.line(spots, fill=line, width=width, joint='curve')
 
@@ -153,7 +140,7 @@ def _hills(img, top, hills, ground, line):
     near = index / max(len(hills) - 1, 1)
     place = [-4 * sharp, step * index * sharp, (WIDTH + 8) * sharp, tall * sharp]
     scale = min(up for _, up in road), tall * sharp / most
-    _ridge(pen, road, scale, place, ground, mix(0.35 + 0.65 * near), 2 * sharp + 1, layer.height)
+    _ridge(pen, road, scale, place, layer.height, ground, mix(0.35 + 0.65 * near), 2 * sharp + 1)
   img.alpha_composite(layer.reduce(sharp), (0, top))
 
 
@@ -213,131 +200,5 @@ def runs_story(
     _hills(img, 1470, hills, tuple(round(c * 0.55) for c in ground), (56, 217, 169))
     text, font = og_image._fit(draw, hills_line, 'bold', 34, WIDTH - PAD * 2, min_size=24)
     draw.text((PAD, 1440), text, font=font, fill=WHITE, anchor='lt')
-  img.alpha_composite(over)
-  return _jpeg(img)
-
-
-def _trip_map(routes, land):
-  """The road of a journey on the land it went through, with a dot where each day
-  ended: (the picture, where the road ends in it, down)."""
-  sharp = SHARP
-  points = [point for route in routes for point in route]
-  lats, lons = [lat for lat, _ in points], [lon for _, lon in points]
-  south, north, west, east = min(lats), max(lats), min(lons), max(lons)
-  squeeze = math.cos(math.radians((south + north) / 2))
-  left, top, wide = TRIP_MAP
-  zoom = wide / ((east - west) * squeeze or 1e-9)
-  tall = min(max((north - south) * zoom, TRIP_TALL[0]), TRIP_TALL[1])
-  zoom = min(zoom, tall / (north - south or 1e-9))
-  size = WIDTH, round(top + tall + 140)
-  x0 = left + wide / 2 - (west + east) / 2 * squeeze * zoom
-  y0 = top + tall / 2 + (south + north) / 2 * zoom
-  spot = lambda point: (
-    (x0 + point[1] * squeeze * zoom) * sharp,
-    (y0 - point[0] * zoom) * sharp,
-  )
-  img = Image.new('RGB', (size[0] * sharp, size[1] * sharp), SEA)
-  pen = ImageDraw.Draw(img)
-  for ring in land:
-    if len(ring) > 2:
-      pen.polygon([spot(point) for point in ring], fill=LAND)
-  glow = Image.new('L', img.size)
-  shine = ImageDraw.Draw(glow)
-  for route in routes:
-    shine.line([spot(point) for point in route], fill=120, width=22 * sharp, joint='curve')
-  # A blur this wide shows no pixels, so it is done on a small one.
-  glow = glow.reduce(4).filter(ImageFilter.GaussianBlur(5)).resize(img.size, Image.BICUBIC)
-  img.paste(Image.new('RGB', img.size, (0, 0, 0)), (0, 0), glow)
-  for index, route in enumerate(routes):
-    pen.line([spot(point) for point in route], fill=DAYS[index % 2], width=6 * sharp, joint='curve')
-  for x, y in [spot(routes[0][0])] + [spot(route[-1]) for route in routes]:
-    side = 9 * sharp
-    pen.rounded_rectangle([x - side, y - side, x + side, y + side], 6 * sharp, fill=WHITE)
-  return img.reduce(sharp), round(top + tall)
-
-
-def _days(img, draw, top, legs, unit):
-  """Every day from the side with where it ended: down one column, or next to each
-  other for the way there and the way back."""
-  roads = [day['road'] for leg in legs for day in leg if len(day['road']) > 1]
-  high = max((up for road in roads for _, up in road), default=1)
-  gap = 44
-  columns = legs if len(legs) == 2 else [[day for leg in legs for day in leg]]
-  wide = (WIDTH - PAD * 2 - gap * (len(columns) - 1)) / len(columns)
-  row = min((SAFE_BOTTOM - top) / max(len(leg) for leg in columns), 110)
-  tall = row * 1.25  # a mountain may stand in front of the day before
-  sharp = SHARP
-  layer = Image.new('RGBA', (WIDTH * sharp, HEIGHT * sharp), (0, 0, 0, 0))
-  pen = ImageDraw.Draw(layer)
-  number = 0
-  for column, leg in enumerate(columns):
-    x = PAD + column * (wide + gap)
-    for index, day in enumerate(leg):
-      floor = top + row * (index + 1)
-      colour = DAYS[number % 2]
-      number += 1
-      if len(day['road']) > 1:
-        place = [value * sharp for value in (x, floor - tall, wide, tall)]
-        fill = tuple(round(a + (b - a) * 0.3) for a, b in zip(DEEP, colour))
-        _ridge(pen, day['road'], (0, tall * sharp / high), place, fill, colour, 5)
-      # Off the mountain behind them.
-      edge = {'stroke_width': 5, 'stroke_fill': DEEP}
-      size = 34 if len(columns) == 1 else 30
-      small = og_image._font('medium', size)
-      km = '%s %s' % (day['km'], unit)
-      y = floor - 14
-      draw.text((x + wide - 6, y), km, font=small, fill=WHITE, anchor='rs', **edge)
-      room = wide - draw.textlength(km, font=small) - 70
-      count = og_image._font('bold', size)
-      draw.text((x + 6, y), str(number), font=count, fill=colour, anchor='ls', **edge)
-      text, font = og_image._fit(draw, day['stop'], 'bold', size, room, min_size=22)
-      draw.text((x + 56, y), text, font=font, fill=WHITE, anchor='ls', **edge)
-  img.alpha_composite(layer.reduce(sharp))
-
-
-def trip_story(
-  routes,
-  land,
-  legs,
-  title,
-  big,
-  unit,
-  lines,
-  name,
-  photo=None,
-  founder=False,
-  brand='',
-  link='',
-):
-  """JPEG bytes of a journey by bike. routes: the road of each day, lists of (lat,
-  lon). land: the coasts, the same. legs: the days, {stop, km, road}, in the parts of
-  the journey. title: from where to where. lines: two, how it was and when."""
-  img = Image.new('RGB', (WIDTH, HEIGHT), DEEP)
-  picture, end = _trip_map(routes, land)
-  # The map comes out of the dark under the words and goes back into it.
-  size = picture.size
-  img.paste(
-    picture, (0, 0), _shade(size, [(640, 0), (780, 255), (end + 30, 255), (size[1] - 10, 0)])
-  )
-  img = img.convert('RGBA')
-  over = Image.new('RGBA', img.size, (0, 0, 0, 0))
-  draw = ImageDraw.Draw(over)
-  _top(img, draw, brand, link)
-  text, font = og_image._fit(draw, title, 'bold', 64, WIDTH - PAD * 2, min_size=32)
-  draw.text((PAD, 430), text, font=font, fill=WHITE, anchor='ls')
-  _number(draw, 595, big, unit, 190)
-  # Who it was, on the right.
-  face = 130
-  x, y = WIDTH - PAD - face, 466
-  img.alpha_composite(og_image.avatar(face, photo, name), (x, y))
-  if founder:
-    og_image._founder_mark(img, 40, x + 6, y + 6)
-  text, font = og_image._fit(draw, name, 'bold', 34, 300, min_size=24)
-  draw.text((WIDTH - PAD, 640), text, font=font, fill=WHITE, anchor='rt')
-  room = WIDTH - PAD * 2 - draw.textlength(text, font=font) - 30
-  for index, line in enumerate(lines):
-    text, font = og_image._fit(draw, line, 'medium', 34, room, min_size=24)
-    draw.text((PAD, 640 + 46 * index), text, font=font, fill=WHITE, anchor='lt')
-  _days(img, draw, end + 90, legs, unit)
   img.alpha_composite(over)
   return _jpeg(img)

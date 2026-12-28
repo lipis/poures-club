@@ -57,6 +57,11 @@ def latin(text):
   return unidecode(_all(_PAIRS, text).translate(_LETTERS)).lower()
 
 
+def shown(name, lang):
+  """A Greek name in a text of that language: 'Χορτιάτης' is Chortiatis in all the others."""
+  return latin(name).title() if lang != 'el' and re.search('[α-ω]', name.lower()) else name
+
+
 def sounds(text):
   """The words of a name, the same however each is written. For telling whether two
   are the same, never to be shown."""

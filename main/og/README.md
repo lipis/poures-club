@@ -7,6 +7,10 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
 - `SofiaSansExtraCondensed-Black.ttf`: Sofia Sans by the Sofia Sans Project Authors
   (https://github.com/lettersoup/Sofia-Sans), SIL Open Font License 1.1, for the headline
   on the story of a match (`match_story.py`).
+- `JetBrainsMono-Bold.ttf`: JetBrains Mono by JetBrains, SIL Open Font License 1.1
+  (https://github.com/JetBrains/JetBrainsMono), for what a machine has printed
+  (`road_story.py`). It has only the Latin and the Greek letters, the punctuation and the
+  euro, cut out of the whole font with `fonttools`.
 - `logo.png`: `static/img/logo.svg` rendered at 512px. Static files are not
   readable by the app on App Engine, so the copy lives here.
 - `clubs/*.png`: the club icons in `static/img/clubs/*.svg` rendered at
@@ -29,6 +33,11 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   each comes from. An SVG next to a PNG is its source: 660px wide for the teapot,
   500 for the TV, 400 for the egg and the padlock, 104 for the small eggs, 440 for the clipboard of
   the teams. The envelope and the lights say how they are taken in their own SVG.
+- `road/*.png`: the potato and its things on the stories of `road_story.py`. Each SVG is next
+  to its PNG but for `top` and `rider`, which are on the page too and so in
+  `static/img/road/`. `bicycle` is the one of Bootstrap Icons (MIT) in white at 160px, the
+  others are 300px wide for `cup`, 360 for `ring`, 400 for `top`, 420 for `shock`, 460 for
+  `astro`, 480 for `station` and 640 for `rider`.
 - `flags.zip`: every flag of `flag-icons` (MIT) for the names of the teams, the 4x3
   SVGs as 200x150 WebP pictures (quality 75), stored as they are. After a new version
   of `flag-icons` make it again, with any headless browser that draws an SVG.
