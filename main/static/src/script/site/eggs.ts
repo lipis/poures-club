@@ -37,6 +37,8 @@ export const CHIPS = [
 ];
 // What falls from the tree of a marathon runner (tree.ts).
 const PETALS = ['--oc-orange-6', '--oc-red-7', '--oc-orange-7', '--oc-lime-6'];
+// The paints of picasso.py.
+const PAINTS = ['--oc-red-8', '--oc-yellow-4', '--oc-blue-7', '--oc-orange-5'];
 // Tea leaves.
 const TEA = ['--oc-orange-8', '--oc-yellow-8', '--oc-lime-8'];
 export const GOLD = ['--oc-yellow-4', '--oc-yellow-5', '--oc-yellow-7'];
@@ -199,6 +201,7 @@ const NOLE = word('ajde', open('/nole/', HARD));
 const BIG3 = word('big3', open('/big3/', [...CLAY, ...GRASS, ...HARD]));
 const GUS = word('allin', open('/gus/', CHIPS));
 const ELIUD = word('nohumanislimited', open('/kipchoge/', PETALS));
+const PABLO = word('malaga', open('/picasso/', PAINTS));
 // Three ways to ask the teapot for coffee. What counts is pouring its tea.
 const COFFEE = open('/418/', TEA);
 const WORDS = new Map<string, () => void>([
@@ -219,6 +222,11 @@ const WORDS = new Map<string, () => void>([
   ['nohumanislimited', ELIUD],
   ['1:59:40', ELIUD],
   ['15940', ELIUD],
+  ['malaga', PABLO],
+  ['μαλαγα', PABLO],
+  ['picasso', PABLO],
+  ['πικασο', PABLO],
+  ['pablo', PABLO],
   ['418', COFFEE],
   ['coffee', COFFEE],
   ['καφες', COFFEE],

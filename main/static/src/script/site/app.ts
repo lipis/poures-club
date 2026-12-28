@@ -44,6 +44,7 @@ import {initNandi} from './nandi';
 import {initNightChip} from './night-chip';
 import {initOneOf} from './one-of';
 import {initPantaRhei} from './panta-rhei';
+import {initPicasso} from './picasso';
 import {initPoker, initPokerForm, initPokerNames} from './poker';
 import {initProfile} from './profile';
 import {initPush, initPushOnce} from './push';
@@ -150,6 +151,7 @@ export const initPage = (): void => {
   initLeds();
   initPantaRhei();
   initPhotoNudge();
+  initPicasso();
   initProfile();
   initPush();
   initPoker();

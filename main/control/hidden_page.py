@@ -244,6 +244,8 @@ def tributes():
   ):
     url, icon = flask.url_for(endpoint), '/p/img/clubs/%s.svg' % club
     pages.append(Page(name, url, icon, flask.url_for(image), ways=words_to(url)))
+  url, image = flask.url_for('legend_picasso'), flask.url_for('og_picasso')
+  pages.append(Page('Pablo Picasso', url, 'palette', image, ways=words_to(url)))
   return pages
 
 
@@ -285,7 +287,11 @@ def hidden_pages():
   groups = [
     ('Personal', 'About one of us, or two.', personal(me)),
     ('Only for a few', 'For everybody else the address leads nowhere.', for_a_few(me)),
-    ('Tributes', 'To the great ones of tennis, chess, poker and the marathon.', tributes()),
+    (
+      'Tributes',
+      'To the great ones of tennis, chess, poker, the marathon and painting.',
+      tributes(),
+    ),
     ('Demos', 'They tell nobody and count for nothing.', demos()),
     ('The rest', '', the_rest()),
   ]

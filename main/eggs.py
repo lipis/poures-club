@@ -37,6 +37,7 @@ EGGS = {
   'deepblue': Egg('deepblue', 'Το μηχάνημα του 1997, και ο Kasparov.', '/kasparov/'),
   'allin': Egg('all in', 'Μάρκες παντού, και ο Gus.', '/gus/'),
   'nohumanislimited': Egg('no human is limited', 'Πέταλα παντού, και ο Eliud.', '/kipchoge/'),
+  'malaga': Egg('malaga', 'Μπογιές παντού, και ο Pablo.', '/picasso/'),
   'greedisgood': Egg('greedisgood', 'Βρέχει χρυσάφι, χωρίς εργάτες.', '/clubs/warcraft3/'),
   'whosyourdaddy': Egg('whosyourdaddy', 'Οι ιδρυτές σε god mode.', '/clubs/warcraft3/'),
   'teapot': Egg('The teapot', 'Το 418: τρία πατήματα στην τσαγιέρα γεμίζουν το ποτήρι.', '/418/'),
@@ -241,6 +242,11 @@ GUIDE = (
         ('no human is limited', '1:59:40', '15940'),
       ),
     ),
+  ),
+  (
+    'Painting words',
+    'The same way, with paint in the wind.',
+    (('malaga', '', 'Picasso’s page opens.', ('μάλαγα', 'picasso', 'πικάσο', 'pablo')),),
   ),
   (
     'Warcraft III words',
