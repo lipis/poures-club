@@ -35,6 +35,16 @@
   # endif
 # endmacro
 
+# macro receipt_lines(tables, few)
+  # for day, number in tables
+    # set place = page.places[number]
+    <li><time>{{day|date_text('tiny')}}</time> <span>{{place.name}}{% if few and place.where %} <small>{{place.where}}</small>{% endif %}</span></li>
+    # if place.note and place.days[0] == day.isoformat()
+      <li class="is-note">{{note(place)|trim}}</li>
+    # endif
+  # endfor
+# endmacro
+
 # block content
   {{secret.bar(foodie_db.nickname)}}
   <div class="foodie" {% if file %}data-places='{{page.slips|tojson}}' data-tonight='{{page.tonight|tojson}}'{% endif %}>
@@ -194,48 +204,50 @@
           </p>
         # endif
       </div>
-      # for sheet in page.maps
-        # set name = 'foodie-map-%d' % loop.index
-        <figure class="foodie-sheet" style="--ratio: {{'%.4f' % sheet.ratio}}">
-          {{art.clip()}}
-          <div>
-            {{picture(sheet.picture, sheet.said)}}
-            # for stain in sheet.stains
-              # set place = page.places[stain.places[0]]
-              # set where = '--x: %.2f%%; --y: %.2f%%; --size: %.1f'|format(stain.x, stain.y, stain.size)
-              # set class = 'foodie-blot is-room-%d is-%s'|format(stain.room, stain.side)
-              # if stain.map is defined
-                <span class="{{class}}" style="{{where}}">{{art.stain(loop.index0)}}<b>{{stain.name}}</b></span>
-              # else
-                ## A tap says what is there.
-                <details class="foodie-stain" name="{{name}}">
-                  <summary class="{{class}} is-{{place.kind}}" style="{{where}}">{{art.stain(stain.places[0])}}<b>{{stain.name}}</b></summary>
-                  <ul>
-                    # for number in stain.places
-                      # set place = page.places[number]
-                      <li>
-                        <a href="{{place.link}}" target="_blank" rel="noopener">
-                          <span><strong>{{place.name}}</strong> <small>{{place.said}}{{', ' ~ place.where if place.where}}</small></span>
-                          # if place.stars
-                            {{stars(place.stars)}}
-                          # endif
-                          <span class="bi bi-chevron-right" aria-hidden="true"></span>
-                        </a>
-                      </li>
-                    # endfor
-                  </ul>
-                </details>
+      <div class="foodie-sheets">
+        # for sheet in page.maps
+          # set name = 'foodie-map-%d' % loop.index
+          <figure class="foodie-sheet" style="--ratio: {{'%.4f' % sheet.ratio}}">
+            {{art.clip()}}
+            <div>
+              {{picture(sheet.picture, sheet.said)}}
+              # for stain in sheet.stains
+                # set place = page.places[stain.places[0]]
+                # set where = '--x: %.2f%%; --y: %.2f%%; --size: %.1f'|format(stain.x, stain.y, stain.size)
+                # set class = 'foodie-blot is-room-%d is-%s'|format(stain.room, stain.side)
+                # if stain.map is defined
+                  <span class="{{class}}" style="{{where}}">{{art.stain(loop.index0)}}<b>{{stain.name}}</b></span>
+                # else
+                  ## A tap says what is there.
+                  <details class="foodie-stain" name="{{name}}">
+                    <summary class="{{class}} is-{{place.kind}}" style="{{where}}">{{art.stain(stain.places[0])}}<b>{{stain.name}}</b></summary>
+                    <ul>
+                      # for number in stain.places
+                        # set place = page.places[number]
+                        <li>
+                          <a href="{{place.link}}" target="_blank" rel="noopener">
+                            <span><strong>{{place.name}}</strong> <small>{{place.said}}{{', ' ~ place.where if place.where}}</small></span>
+                            # if place.stars
+                              {{stars(place.stars)}}
+                            # endif
+                            <span class="bi bi-chevron-right" aria-hidden="true"></span>
+                          </a>
+                        </li>
+                      # endfor
+                    </ul>
+                  </details>
+                # endif
+              # endfor
+            </div>
+            <figcaption>
+              {{sheet.said}}
+              # if sheet.by
+                <a href="{{sheet.by.link}}" target="_blank" rel="noopener">{{sheet.by.name}}</a>
               # endif
-            # endfor
-          </div>
-          <figcaption>
-            {{sheet.said}}
-            # if sheet.by
-              <a href="{{sheet.by.link}}" target="_blank" rel="noopener">{{sheet.by.name}}</a>
-            # endif
-          </figcaption>
-        </figure>
-      # endfor
+            </figcaption>
+          </figure>
+        # endfor
+      </div>
     </section>
 
     ## The timeline ---------------------------------------------------------------
@@ -253,19 +265,19 @@
               <span class="foodie-receipt-photo">{{picture(page.top[year.photo].picture)}}</span>
             # endif
             <ul>
-              # for day, number in year.tables[:foodie.LINES]
-                # set place = page.places[number]
-                <li><time>{{day|date_text('tiny')}}</time> <span>{{place.name}}{% if few and place.where %} <small>{{place.where}}</small>{% endif %}</span></li>
-                # if place.note and place.days[0] == day.isoformat()
-                  <li class="is-note">{{note(place)|trim}}</li>
-                # endif
-              # else
+              {{receipt_lines(year.tables[:foodie.LINES], few)}}
+              # if not year.tables
                 <li class="is-none">{{_('Έφαγε σπίτι.')}}</li>
-              # endfor
-              # if year.tables|length > foodie.LINES
-                <li class="is-more">{{_('και άλλα {n}', n=year.tables|length - foodie.LINES)}}</li>
               # endif
             </ul>
+            # if year.tables|length > foodie.LINES
+              <details class="foodie-more">
+                <summary>{{_('και άλλα {n}', n=year.tables|length - foodie.LINES)}} <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+                <ul>
+                  {{receipt_lines(year.tables[foodie.LINES:], few)}}
+                </ul>
+              </details>
+            # endif
             <dl>
               <div><dt>{{_('Μέρη')}}</dt><dd>{{year.tables|length}}</dd></div>
               # if page.last_match

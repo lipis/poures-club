@@ -67,6 +67,7 @@ SHOWN = 6  # of a kind on the menu, with their words. The rest are only their na
 LINES = 30  # of the receipt of a year
 FEW = 10  # as many lines have room for the town too
 CLOSE = 5  # % of the width of a map: places nearer than that are in one stain
+WIDE = 2  # degrees from its west to its east: on such a map a stain has the name of a town
 SHEETS = (236, 480)  # px, how wide a map is on the narrowest phone and on a desk
 LETTER, LINE = 7, 18  # px of the names on it
 SMALLEST = 24  # px, of a stain
@@ -99,6 +100,12 @@ def _spot(value):
   if not (-90 <= lat <= 90 and -180 <= lon <= 180):
     raise ValueError('Not on the earth')
   return [lat, lon]
+
+
+def _towns(rows):
+  """{a town: {language: its name there}}, for those who read the page in another one. A
+  file may be without them, or without some: a town is then called what it is in Greek."""
+  return {band.text_of(town, 80): band.in_langs(said, 80) for town, said in rows.items()}
 
 
 def _place(row, whats):
@@ -184,7 +191,7 @@ def clean(data):
   """An uploaded file without its pictures, or ValueError. at is the day it was made, since
   the one of the first thing they sent, home where tonight starts from, link their profile,
   seen how many times their photos were looked at, people how many live in Greece, to go
-  next to it, and the rest is above. Only cook may be missing."""
+  next to it, and the rest is above. Only towns and cook may be missing."""
   try:
     whats = {str(key)[:60]: band.in_langs(said, 80) for key, said in data['whats'].items()}
     places = [_place(row, whats) for row in data['places']]
@@ -208,6 +215,8 @@ def clean(data):
         lang: {key: band.text_of(data['words'][lang][key], 1000) for key in WORDS} for lang in LANGS
       },
     }
+    if data.get('towns'):
+      found['towns'] = _towns(data['towns'])
     if data.get('cook'):
       found['cook'] = _cook(data['cook'])
   except (AttributeError, LookupError, TypeError, ValueError) as error:
@@ -313,8 +322,9 @@ def ratio(edges):
 def stains(places, maps):
   """([the stains of each map], the places on none of them). A stain is {x, y, size,
   places}: where it is and how wide, in %, and the numbers of all that are too close to one
-  another to have their own, the best one first. What is on a map is one stain on the wider
-  ones after it, with that map as its `map`."""
+  another to have their own, the best one first. What is on a map is one stain on the next
+  one that is wide enough for all of it, with that map as its `map`, and is in the stain of
+  that one from there on."""
   sheets, before, left = [], [], list(range(len(places)))
   best = lambda n: (places[n]['kind'] in FOOD, *map(places[n].get, ('sure', 'stars', 'days')))
   for number, sheet in enumerate(maps):
@@ -337,10 +347,11 @@ def stains(places, maps):
           break
       else:
         joined.append(stain)
-    for closer, everybody in before:
+    for closer, everybody in reversed(before):
       west, south, east, north = maps[closer]['edges']
       at = on_map(((south + north) / 2, (west + east) / 2), sheet['edges'])
-      if at and everybody:
+      there = [stain for stain in joined if 'map' in stain]
+      if at and everybody and not any(everybody[0] in stain['places'] for stain in there):
         joined.append({'x': at[0], 'y': at[1], 'places': everybody, 'map': closer})
     for stain in joined:
       stain['places'] = sorted(stain['places'], key=best, reverse=True)
@@ -349,6 +360,16 @@ def stains(places, maps):
     # The big ones are under the small ones.
     sheets.append(sorted(joined, key=lambda stain: -stain['size']))
   return sheets, left
+
+
+def town_of(stain, places, edges):
+  """The town on a wide map that has most of the places of a stain, for its name. None for a
+  place on its own, which has one already, and on a map of the streets."""
+  west, _south, east, _north = edges
+  if len(stain['places']) < 2 or east - west < WIDE:
+    return None
+  towns = collections.Counter(places[n]['where'] for n in stain['places'] if places[n]['where'])
+  return towns.most_common(1)[0][0] if towns else None
 
 
 def _middle(stain, wide, tall):

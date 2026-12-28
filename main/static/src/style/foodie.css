@@ -729,22 +729,19 @@
 
   /* The paper with the maps --------------------------------------------------- */
   .foodie-map {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 34px 24px;
+    align-items: start;
+    @media (--wide-up) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+    }
   }
   :is(.foodie-map-text, .foodie-years-text) {
     padding: 20px 22px;
     border-radius: 14px;
     background: var(--oc-white);
     box-shadow: var(--lift);
-  }
-  .foodie-map-text {
-    flex: 1 0 100%;
-    @media (--wide-up) {
-      flex: 0.5 1 0;
-    }
   }
   .foodie-beyond {
     margin-top: 10px;
@@ -761,6 +758,11 @@
       color: var(--blue);
     }
   }
+  .foodie-sheets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 34px 24px;
+  }
   .foodie-sheet {
     position: relative;
     flex: 1 0 100%;
@@ -771,8 +773,8 @@
     background: var(--oc-white);
     box-shadow: var(--lift);
     @media (--tablet-up) {
-      /* As tall as the one next to it */
-      flex: var(--ratio) 1 24px;
+      /* Two in a row, each as tall as the one next to it */
+      flex: var(--ratio) 1 calc(var(--ratio) * 40% + 24px);
     }
     > div {
       position: relative;
@@ -1040,12 +1042,12 @@
         font-size: 17px;
         line-height: 1.15;
       }
-      &:is(.is-none, .is-more) {
+      &.is-none {
         color: var(--oc-gray-6);
       }
     }
     /* Many of them: one line for each */
-    &.is-long li:not(.is-note, .is-more) {
+    &.is-long li:not(.is-note) {
       margin-bottom: 1px;
       font-size: 12.5px;
       line-height: 1.5;
@@ -1071,6 +1073,42 @@
     dd {
       margin: 0;
       font-variant-numeric: tabular-nums;
+    }
+  }
+  /* The rest of a long one: with a tap it unrolls */
+  .foodie-more {
+    interpolate-size: allow-keywords;
+    margin-top: -8px;
+    summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 38px;
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+      &::-webkit-details-marker {
+        display: none;
+      }
+    }
+    &::details-content {
+      overflow: clip;
+      block-size: 0;
+      transition: block-size 0.9s ease-in-out;
+    }
+    &[open] {
+      summary {
+        display: none;
+      }
+      &::details-content {
+        block-size: auto;
+      }
+    }
+    .foodie-receipt & ul {
+      padding-top: 0;
+      border-top: 0;
     }
   }
   .foodie-receipt-photo {

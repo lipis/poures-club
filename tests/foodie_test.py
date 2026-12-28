@@ -78,6 +78,8 @@ class FoodieTest(unittest.TestCase):
     cooking = foodie.clean(file(cook=COOK))
     self.assertEqual(cooking['cook'], COOK)
     self.assertEqual(foodie.pictures(cooking)['cook'], 'jpg')
+    towns = {'Town': IN_LANGS}
+    self.assertEqual(foodie.clean(file(towns=towns))['towns'], towns)
     words = file()['words']
     for wrong in (
       None,
@@ -98,6 +100,7 @@ class FoodieTest(unittest.TestCase):
       file(plates=[{'picture': 'plate-1', 'place': 0, 'wide': [1, 2, 3]}]),
       file(maps=[MAPS[0] | {'edges': [23.1, 39.9, 22.9, 40.1]}]),
       file(maps=[MAPS[0] | {'by': {'name': 'Somebody', 'link': 'ftp://example.com/'}}]),
+      file(towns={'Town': {'el': 'x'}}),
       file(cook={'picture': 'cook'}),
       file(cook=COOK | {'hand': [15, 88]}),  # lower than an end of the dish
       file(cook=COOK | {'dish': [40, 90, 0, 85, 10]}),
@@ -181,6 +184,24 @@ class FoodieTest(unittest.TestCase):
     # All of the city is one stain on the map of the land.
     self.assertEqual([(s['places'], s.get('map')) for s in land], [([1, 2, 0, 5], 0), ([3], None)])
     self.assertEqual(foodie.stains([], MAPS), ([[], []], []))
+    # And all of the land on a wider one: the city is in there, not next to it as well.
+    wider = [*MAPS, {'picture': 'map-3', 'edges': [-10, 30, 40, 60], 'name': IN_LANGS}]
+    (*_closer, world), beyond = foodie.stains(places, wider)
+    self.assertEqual(beyond, [])
+    self.assertEqual(
+      [(s['places'], s.get('map')) for s in world], [([3, 1, 2, 0, 5], 1), ([4], None)]
+    )
+
+  def test_town_of(self):
+    places = [place(where='Volos'), place(where=''), place(where='Volos'), place(where='Pilio')]
+    town = lambda numbers, sheet=1: foodie.town_of(
+      {'places': numbers}, places, MAPS[sheet]['edges']
+    )
+    self.assertEqual(town([3, 1, 0, 2]), 'Volos')  # where most of them are
+    self.assertEqual(town([3, 1, 0]), 'Pilio')  # or the best one
+    self.assertIsNone(town([0]))
+    self.assertIsNone(town([1, 1]))
+    self.assertIsNone(town([0, 2], sheet=0))
 
   def test_names_on_a_map(self):
     def names(*spots):

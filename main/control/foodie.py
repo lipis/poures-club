@@ -117,12 +117,13 @@ def page_data(foodie_db, file):
   places, lang = file['places'], i18n.get_lang()
   played = [match_db.date for match_db in match_cache.player_matches(foodie_db.key)]
   maps, (sheets, beyond) = file['maps'], foodie.stains(places, file['maps'])
-  notes = foodie.notes(places, file['home'])
+  notes, towns = foodie.notes(places, file['home']), file.get('towns', {})
   places = [
     place
     | {
       'number': number,
       'link': foodie.link_to(place),
+      'where': towns.get(place['where'], {}).get(lang) or place['where'],
       'said': file['whats'][place['what']][lang],
       'note': notes.get(number),
       'km': round(foodie.km(place['spot'], file['home'])),
@@ -130,10 +131,12 @@ def page_data(foodie_db, file):
     for number, place in enumerate(places)
   ]
 
-  def name_of(stain):
-    many = len(stain['places'])
+  def name_of(stain, sheet):
+    many, town = len(stain['places']), foodie.town_of(stain, places, sheet['edges'])
     if 'map' in stain:
-      return '%s ×%d' % (maps[stain['map']]['name'][lang], many)
+      town = maps[stain['map']]['name'][lang]
+    if town:
+      return '%s ×%d' % (town, many)
     name = places[stain['places'][0]]['name']
     return '%s +%d' % (name, many - 1) if many > 1 else name
 
@@ -155,7 +158,7 @@ def page_data(foodie_db, file):
     'maps': [
       sheet
       | {'said': sheet['name'][lang], 'ratio': (tall := foodie.ratio(sheet['edges']))}
-      | {'stains': foodie.with_names(stains, [name_of(stain) for stain in stains], tall)}
+      | {'stains': foodie.with_names(stains, [name_of(stain, sheet) for stain in stains], tall)}
       for sheet, stains in zip(maps, sheets)
     ],
     # By town, the ones with the most first.

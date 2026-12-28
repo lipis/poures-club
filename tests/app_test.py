@@ -5594,6 +5594,31 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('foodie-cook', text)
     self.assertIn('Made &lt;up&gt; home', text[text.index('foodie-review') :])
 
+  def test_foodie_long_year(self):
+    import foodie
+    import my_runs
+
+    self.make_user(foodie.FOODIE)
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    page, file = self.at('foodie'), self.foodie_file()
+    start = date(2025, 1, 1)
+    file['places'][0]['days'] = [str(start + timedelta(n)) for n in range(foodie.LINES)]
+    file['towns'] = {'Made <up> town': {lang: 'Town in %s' % lang for lang in foodie.LANGS}}
+    self.put_foodie(json.dumps(file).encode())
+    text = self.client.get(page).text
+    self.assertIn('Έφαγε σπίτι.', text[text.index('<h3>2024<') : text.index('<h3>2025<')])
+    # With the two places of the summer it's too long, so a tap unrolls the end of it.
+    year = text[text.index('<h3>2025<') : text.index('<h3>2026<')]
+    shown, rest = year.split('<details')
+    self.assertEqual((shown.count('<time'), rest.count('<time')), (foodie.LINES, 2))
+    self.assertIn('και άλλα 2', rest)
+    # A town has a name in every language.
+    for lang in foodie.LANGS:
+      self.client.get('/lang/%s/' % lang)
+      text = self.client.get(page).text
+      self.assertIn('Town in %s' % lang, text)
+      self.assertNotIn('Made &lt;up&gt; town', text)
+
   def ticket(self, user_db):
     """The ticket of a bet with the champion, on the page about them: where it leads, what it
     says, and which stamp is on it. None for whoever gets no ticket."""
