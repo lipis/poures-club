@@ -111,6 +111,14 @@ def by_town(places, numbers):
   return itertools.groupby(sorted(numbers, key=town), town)
 
 
+def slip(place, file):
+  """What script/site/foodie.ts puts on the slip of a place."""
+  return {key: place[key] for key in ('name', 'stars', 'text', 'link', 'sure')} | {
+    'where': ', '.join(part for part in (place['said'], place['where']) if part),
+    'picture': picture_url(file, place['picture']) if place['picture'] else '',
+  }
+
+
 def page_data(foodie_db, file):
   """What the page works out of its file."""
   today = slam_store.today()
@@ -140,20 +148,18 @@ def page_data(foodie_db, file):
     name = places[stain['places'][0]]['name']
     return '%s +%d' % (name, many - 1) if many > 1 else name
 
-  cook = file.get('cook')
+  cook, tonight = file.get('cook'), foodie.near(places, file['home'])
+  told = {*tonight, *(plate['place'] for plate in file['plates'])}  # by the bell and the plates
   return {
     'places': places,
     'cook': cook and cook | {key: cook[key][lang] for key in ('title', 'more', 'enough')},
-    # What script/site/foodie.ts puts on a slip.
-    'slips': [
-      {key: place[key] for key in ('name', 'stars', 'text', 'link', 'sure')}
-      | {'where': ', '.join(part for part in (place['said'], place['where']) if part)}
-      | {'picture': picture_url(file, place['picture']) if place['picture'] else ''}
-      for place in places
-    ],
+    'slips': {number: slip(places[number], file) for number in told},
     'top': [photo | {'day': date.fromisoformat(photo['day'])} for photo in file['top']],
-    'tonight': foodie.near(places, file['home']),
+    'tonight': tonight,
+    'read': foodie.most_read(places),
+    'views': sum(place.get('views', 0) for place in places),
     'menu': foodie.menu(places),
+    'fives': foodie.fives(places),
     'sure': sum(place['sure'] for place in places),
     'maps': [
       sheet

@@ -35,6 +35,29 @@
   # endif
 # endmacro
 
+## A place on the menu, with what they wrote and their photo of it
+# macro dish(place)
+  <li>
+    # if place.picture
+      {{picture(place.picture)}}
+    # endif
+    <a href="{{place.link}}" target="_blank" rel="noopener">
+      <span><strong>{{place.name}}</strong></span>
+      {{stars(place.stars)}}
+    </a>
+    <small>{{place.said}}{{', ' ~ place.where if place.where}}</small>
+    # if place.text
+      <q>{{place.text}}</q>
+    # endif
+    # if place.sure
+      {{stamp(_('ανεπιφύλακτα'))}}
+    # endif
+    # if place.note
+      <em>{{note(place)|trim}}</em>
+    # endif
+  </li>
+# endmacro
+
 # macro receipt_lines(tables, few)
   # for day, number in tables
     # set place = page.places[number]
@@ -134,6 +157,24 @@
           </li>
         # endfor
       </ol>
+      # if page.read
+        <div class="foodie-read">
+          <h3><b>{{page.views|num}}</b> {{_('φορές έχουν δει τις κριτικές του')}}</h3>
+          <ol tabindex="0" aria-label="{{_('Αυτές τις είδαν οι πιο πολλοί')}}">
+            # for number in page.read
+              # set place = page.places[number]
+              <li>
+                <a href="{{place.link}}" target="_blank" rel="noopener">
+                  <i>{{loop.index}}</i>
+                  <strong>{{place.name}}</strong>
+                  <q>{{place.text}}</q>
+                  <small><span class="bi bi-eye-fill" aria-hidden="true"></span> {{place.views|num}}</small>
+                </a>
+              </li>
+            # endfor
+          </ol>
+        </div>
+      # endif
     </section>
 
     ## The menu -------------------------------------------------------------------
@@ -141,46 +182,52 @@
       <div class="foodie-menu-top">
         <h2>{{_('Ο κατάλογος')}}</h2>
         <p>{{_('Ό,τι έχει δοκιμάσει και το έγραψε. Αντί για τιμές, τα αστέρια του.')}}</p>
+        # if page.fives
+          <p>{{_('Πέντε στα {n} από τα {total}. Κι όταν δεν του αρέσει, το λέει.', n=page.fives[0], total=page.fives[1])}}</p>
+        # endif
         # if page.sure
           <p class="foodie-sure">{{stamp(_('ανεπιφύλακτα'))}} <span>{{_('Το γράφει μόνο όταν το εννοεί: {n} φορές ως τώρα.', n=page.sure)}}</span></p>
         # endif
       </div>
       <div class="foodie-menu-columns" tabindex="0">
-        # for kind, numbers, rest in page.menu
+        # for kind, first, more, rest in page.menu
           <div class="foodie-kind">
             <h3>{{_(foodie.KINDS[kind])}}</h3>
             <ul>
-              # for number in numbers
-                # set place = page.places[number]
-                <li>
-                  <a href="{{place.link}}" target="_blank" rel="noopener">
-                    <span><strong>{{place.name}}</strong></span>
-                    {{stars(place.stars)}}
-                  </a>
-                  <small>{{place.said}}{{', ' ~ place.where if place.where}}</small>
-                  # if place.text
-                    <q>{{place.text}}</q>
-                  # endif
-                  # if place.sure
-                    {{stamp(_('ανεπιφύλακτα'))}}
-                  # endif
-                  # if place.note
-                    <em>{{note(place)|trim}}</em>
-                  # endif
-                </li>
+              # for number in first
+                {{dish(page.places[number])}}
               # endfor
             </ul>
+            # if more
+              <button type="button" class="foodie-menu-opens" data-ask="foodie-{{kind}}" aria-haspopup="dialog">{{_('και άλλα {n}', n=more|length)}} <span class="bi bi-chevron-right" aria-hidden="true"></span></button>
+            # endif
             # for count, others in rest
               <p class="foodie-rest">
                 {{stars(count)}}
                 # for number in others
-                  <a href="{{page.places[number].link}}" target="_blank" rel="noopener">{{page.places[number].name}}</a>{{'' if loop.last else ' · '}}
+                  <a href="{{page.places[number].link}}" target="_blank" rel="noopener">{{page.places[number].name}}</a>{{'' if loop.last else '&nbsp;· '|safe}}
                 # endfor
               </p>
             # endfor
           </div>
         # endfor
       </div>
+      ## The rest of a kind, on a page of its own
+      # for kind, first, more, rest in page.menu
+        # if more
+          <dialog class="ask foodie-menu-page" id="foodie-{{kind}}" aria-labelledby="foodie-{{kind}}-title">
+            <div class="foodie-menu-page-top">
+              <h3 id="foodie-{{kind}}-title" tabindex="-1" autofocus>{{_(foodie.KINDS[kind])}}</h3>
+              <button type="button" class="btn" data-ask-close aria-label="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>
+            </div>
+            <ul>
+              # for number in more
+                {{dish(page.places[number])}}
+              # endfor
+            </ul>
+          </dialog>
+        # endif
+      # endfor
     </section>
 
     ## The paper with the maps ----------------------------------------------------

@@ -7,11 +7,12 @@ everybody to read: the places they have been to, with their stars and their word
 photos of theirs that most people have seen, and how much of everything they have sent.
 The plates on the table are cut out of their photos. clean() has all that is in it.
 
-The page makes a menu of the places (menu()), answers where to eat tonight (near()), puts
-a stain on the maps of its paper for every place (stains()) and has a receipt for every
-year (receipts()), with the tennis of that year on it too: those are the only numbers here
-that the site knows by itself. A file may also have a photo of them at the stove (_cook()):
-what they hold in it falls on the dish with a tap."""
+The page has what most people have looked at (most_read()), makes a menu of the places
+(menu()), answers where to eat tonight (near()), puts a stain on the maps of its paper for
+every place (stains()) and has a receipt for every year (receipts()), with the tennis of
+that year on it too: those are the only numbers here that the site knows by itself. A file
+may also have a photo of them at the stove (_cook()): what they hold in it falls on the
+dish with a tap."""
 
 import collections
 from datetime import date
@@ -63,7 +64,9 @@ LEVELS = (0, 15, 75, 250, 500, 1500, 5000, 15000, 50000, 100000)
 NEAR = 40  # km from home, for tonight
 OFTEN = 4  # days at the same place
 TOP = 10  # photos that most people have seen. A file may have more, for the receipts.
-SHOWN = 6  # of a kind on the menu, with their words. The rest are only their names.
+READ = 5  # as many of what they wrote
+SHOWN = 4  # of a kind on the menu. The others that have words or a photo come with a tap.
+MANY = 50  # places with stars. Before that, how many have five may be luck.
 LINES = 30  # of the receipt of a year
 FEW = 10  # as many lines have room for the town too
 CLOSE = 5  # % of the width of a map: places nearer than that are in one stain
@@ -109,11 +112,11 @@ def _towns(rows):
 
 
 def _place(row, whats):
-  """{name, where, kind, what, spot, id, stars, days, text, sure, alone, picture}. where is
-  the town and what the kind of place it is, one of whats. stars: 0 when there are only
-  photos of it. days: all that they sent something from there, the first one first. sure:
-  they write that they recommend it without a second thought. alone: nobody else has
-  written about it."""
+  """{name, where, kind, what, spot, id, stars, days, text, views, sure, alone, picture}.
+  where is the town and what the kind of place it is, one of whats. stars: 0 when there are
+  only photos of it. days: all that they sent something from there, the first one first.
+  views: how many times what they wrote was looked at. sure: they write that they recommend
+  it without a second thought. alone: nobody else has written about it."""
   if row['kind'] not in KINDS or row['what'] not in whats:
     raise ValueError('No such kind')
   stars, days = int(row.get('stars') or 0), sorted({_day(day) for day in row['days']})
@@ -129,6 +132,7 @@ def _place(row, whats):
     'stars': stars,
     'days': days,
     'text': str(row.get('text') or '').strip()[:4000],
+    'views': max(0, int(row.get('views') or 0)),
     'sure': bool(row.get('sure')),
     'alone': bool(row.get('alone')),
     'picture': str(row.get('picture') or '')[:40],
@@ -253,33 +257,66 @@ def km(one, other):
   return 2 * EARTH * math.asin(math.sqrt(half))
 
 
+def says(place):
+  """Whether there is something of theirs to read or to see about a place, next to its stars."""
+  return bool(place['text'] or place['picture'])
+
+
 def near(places, home):
   """Where to eat tonight: the numbers of those with food and the most stars, not far from
-  home. Anywhere, when there are too few of them."""
+  home, and with something to say about them. When there are too few of these, any that are
+  near, and then anywhere."""
   food = [n for n, place in enumerate(places) if place['kind'] in FOOD and place['stars'] == 5]
   here = [n for n in food if km(places[n]['spot'], home) <= NEAR]
-  return here if len(here) > 2 else food
+  told = [n for n in here if says(places[n])]
+  return next((some for some in (told, here) if len(some) > 2), food)
+
+
+def most_read(places):
+  """The numbers of the READ places with words that most people have looked at. None of them,
+  when a file doesn't say how many did."""
+  read = [n for n, place in enumerate(places) if place['text'] and place.get('views')]
+  return sorted(read, key=lambda n: -places[n]['views'])[:READ]
 
 
 def menu(places):
-  """[(kind, numbers, rest)] of the places with stars. numbers are the first SHOWN of a kind,
-  to be read with what they wrote: those that they are sure of, then by their stars, the
-  ones with words before the ones without. rest are all the others, [(stars, numbers)]."""
+  """[(kind, first, more, rest)] of the places with stars, all of them by their numbers.
+  first are to be read with what they wrote: those that they are sure of, then by their
+  stars, the ones that say something before the others, by how many people have looked at
+  them. more are the others that say something, and rest the ones with nothing but stars,
+  [(stars, numbers)]."""
   rows = collections.defaultdict(list)
   for n, place in enumerate(places):
     if place['stars']:
       rows[place['kind']].append(n)
-  best = lambda n: (not places[n]['sure'], -places[n]['stars'], not places[n]['text'])
+
+  def best(n):
+    place = places[n]
+    return not place['sure'], -place['stars'], not says(place), -place.get('views', 0)
+
   found = []
   for kind in KINDS:
-    numbers, rest = sorted(rows[kind], key=best), collections.defaultdict(list)
-    # One or two more aren't worth a list of their own.
-    first = len(numbers) if len(numbers) <= SHOWN + 2 else SHOWN
-    for n in numbers[first:]:
+    numbers = sorted(rows[kind], key=best)
+    first, more = numbers[:SHOWN], [n for n in numbers[SHOWN:] if says(places[n])]
+    names = [n for n in numbers[SHOWN:] if n not in more]
+    # One or two more aren't worth a tap, nor a list of names.
+    if len(more) <= 2:
+      first, more = first + more, []
+    if not more and len(names) <= 2:
+      first, names = first + names, []
+    rest = collections.defaultdict(list)
+    for n in names:
       rest[places[n]['stars']].append(n)
-    if numbers:
-      found.append((kind, numbers[:first], sorted(rest.items(), reverse=True)))
+    if first:
+      found.append((kind, first, more, sorted(rest.items(), reverse=True)))
   return found
+
+
+def fives(places):
+  """(how many places have five stars from them, how many have any), when they are many and
+  one at least didn't deserve them. Otherwise None."""
+  stars = [place['stars'] for place in places if place['stars']]
+  return (stars.count(5), len(stars)) if len(stars) >= MANY and min(stars) < 3 else None
 
 
 def notes(places, home):
@@ -428,13 +465,14 @@ def with_names(stains, names, tall):
 def receipts(places, top, since, today, match_days):
   """One for every year since the first thing they sent: [{year, tables, photo, tennis}].
   tables are [(the day, the number of the place)], the first one first, photo the number of
-  the one of top that most people have seen, and tennis how many matches they played."""
+  the last one of top from that year, since those that are there only for this come after
+  the most seen, and tennis how many matches they played."""
   tables = collections.defaultdict(list)
   for n, place in enumerate(places):
     for day in map(date.fromisoformat, place['days']):
       tables[day.year].append((day, n))
   tennis = collections.Counter(day.year for day in match_days)
-  photos = {int(one['day'][:4]): n for n, one in reversed(list(enumerate(top)))}
+  photos = {int(one['day'][:4]): n for n, one in enumerate(top)}
   return [
     {
       'year': year,
