@@ -35,8 +35,8 @@ class LiveMatch(model.Base):
   # The umpire's chair: a member, or only a name for somebody without an account.
   umpire_key = ndb.KeyProperty(kind=model.User)
   umpire = ndb.StringProperty(default='')
-  # The chair's link (/live/<id>/chair/?k=<token>, the QR code): whoever has it can
-  # keep the score. A demo's address is its token.
+  # The chair's link (/live/<id>/chair/?k=<token>, the QR code): whoever opens it sits in
+  # the chair, and then it changes. A demo's address is its token, and stays.
   token = ndb.StringProperty(default='')
   # The Slam it counts for, as it was when they started: {'id', 'name', 'round':
   # [text, blanks], 'final'} (slams.round_label()).

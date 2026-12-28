@@ -1,0 +1,68 @@
+## What is in the box that says who the umpire is from now on (control/live.live_umpire_box()):
+## the members, a tap on each, the pass of the chair for somebody who is there, and a message
+## for somebody who isn't on the site. The umpire opens it to leave: then the two players come
+## first. When no notification reaches whoever is in the chair, somebody has to tell them, and
+## that comes before everything.
+# import 'live/poster.html' as posters with context
+# import 'macro/google_contacts.html' as contacts
+# set token = form.csrf_token(id=False) if form.csrf_token else ''
+
+# macro people()
+  <form class="pu-picks" method="POST" action="{{url_for('live_act', ref=live_db.ref)}}" data-live-form>
+    {{token}}
+    <input type="hidden" name="as" value="{{place}}">
+    # if live_db.has_umpire
+      <button class="pu-two" name="do" value="stand"><span class="bi bi-people-fill" aria-hidden="true"></span> <span>{{_('Οι δύο παίχτες') if umpire else _('Κανένας, το κρατάνε οι δύο')}}</span></button>
+    # endif
+    # if umpires
+      <div class="pu-faces">
+        # for one in umpires
+          <button name="do" value="appoint-{{one.db.key.id()}}">
+            <img src="{{one.db.avatar_url_size(96)}}" alt="" loading="lazy">
+            <span>{{_('Εγώ') if one.is_me else one.db.nickname}}</span>
+            # if one.is_here and not one.is_me
+              <i class="pad-there" title="{{_('Βλέπει τώρα')}}"></i>
+            # endif
+          </button>
+        # endfor
+      </div>
+    # endif
+  </form>
+# endmacro
+
+## Typed by hand, or out of the Google Contacts of whoever opened the box
+## (site/contact-pick.ts).
+# macro guest()
+  <details class="pu-guest">
+    <summary class="btn btn-default"><span class="bi bi-person-plus" aria-hidden="true"></span> {{_('Κάποιος που δεν είναι στο site')}}</summary>
+    <form method="POST" action="{{url_for('live_send_chair', ref=live_db.ref)}}" target="_blank" rel="noopener">
+      {{token}}
+      <label for="guest-name">{{_('Όνομα')}}</label>
+      <span class="field-beside">
+        <input class="form-control" id="guest-name" name="name" maxlength="{{name_max}}" autocomplete="off" required>
+        {{contacts.pick('umpire')}}
+      </span>
+      <label for="guest-phone">{{_('Κινητό, αν το έχεις')}}</label>
+      <input class="form-control" id="guest-phone" name="phone" type="tel" autocomplete="off">
+      <button class="btn btn-whatsapp"><span class="bi bi-whatsapp" aria-hidden="true"></span> {{_('Στείλε την καρέκλα')}}</button>
+    </form>
+  </details>
+# endmacro
+
+## It opens with nothing picked in it.
+<div class="pu" tabindex="-1" autofocus>
+  # if untold_db
+    <p>{{_('Πες το εσύ: {name}', name=untold_db.nickname)}}</p>
+    <p class="pu-why">{{_('Δεν έχει ειδοποιήσεις στο κινητό. Στείλε την καρέκλα ή δείξε τον κωδικό.')}}</p>
+    <a class="btn btn-whatsapp" href="{{chat}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> {{_('Στείλε την καρέκλα')}}</a>
+    {{posters.pass(live_db, names, drawing)}}
+    <p>{{_('Ή κάποιος άλλος;')}}</p>
+    {{people()}}
+  # else
+    <p>{{_('Ποιος συνεχίζει;') if umpire else _('Ποιος θα είναι διαιτητής;')}}</p>
+    {{people()}}
+    {{posters.pass(live_db, names, drawing)}}
+  # endif
+  {{guest()}}
+  <button type="button" class="btn btn-default" data-live-close>{{_('Μένω στην καρέκλα') if umpire else _('Κλείσιμο')}}</button>
+</div>

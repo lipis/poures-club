@@ -1,0 +1,27 @@
+# extends 'base.html'
+## Whoever comes with the code of the umpire's chair (control/live.live_chair()). With an
+## account there is nothing to fill in, nor when whoever sent them the chair has said what we
+## call them, and site/live.ts sends the form by itself.
+# import 'live/potato.html' as potato
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# block content
+  <div class="chair-empty">
+    <svg class="chair-potato" viewBox="0 0 64 64" aria-hidden="true">{{potato.umpire()}}</svg>
+    <h1>{{_('Είσαι διαιτητής')}}</h1>
+    <p>{{sides[0].name}} – {{sides[1].name}}</p>
+    <form method="POST" action="{{url_for('live_act', ref=live_db.ref)}}" {{'data-live-sit' if user_db or name}}>
+      {{form.csrf_token}}
+      <input type="hidden" name="do" value="sit">
+      # if not user_db
+        <label for="chair-name">{{_('Πώς σε λένε;')}}</label>
+        <input class="form-control input-lg" id="chair-name" name="name" value="{{name}}" maxlength="{{name_max}}" autocomplete="given-name" required>
+      # endif
+      <button class="btn btn-primary btn-lg">{{_('Πάμε')}}</button>
+    </form>
+    <a href="{{live_url(live_db)}}">{{_('Θέλω μόνο να βλέπω')}}</a>
+  </div>
+# endblock

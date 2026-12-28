@@ -2,51 +2,24 @@
 ## The umpire's chair (control/live.py): where the score is kept, by an umpire or by the
 ## two players. The header and the tabs of the site stay out of it (live-chair.css), and
 ## live/pad.html is what changes.
+# import 'live/poster.html' as posters with context
 
 # block head
   <meta name="robots" content="noindex, nofollow">
 # endblock
 
 # block content
-  # if part
-    <div class="live-chair" data-live="chair" data-part="{{url_for('live_part', ref=live_db.ref)}}" hx-boost="false">
-      <h1 class="sr-only">{{names|join(' – ')}}</h1>
-      <p class="pad-lost" role="status"><span class="bi bi-wifi-off" aria-hidden="true"></span> {{_('Χωρίς σήμα. Ό,τι πάτησες θα μετρήσει μόλις γυρίσει.')}}</p>
-      {{part}}
-      # if can_appoint
-        ## One of the two players says who the umpire is: whoever scans the code, with or
-        ## without an account, or a member they pick.
-        <dialog class="ask pad-qr" id="pad-umpire" aria-label="{{_('Βάλε διαιτητή')}}">
-          <p>{{_('Όποιος το σκανάρει κάθεται στην καρέκλα')}}</p>
-          <img class="pad-code" data-fresh="{{url_for('live_chair_code', ref=live_db.ref)}}" alt="QR code" width="280" height="280">
-          # if umpires
-            <p>{{_('Ή διάλεξε ποιος')}}</p>
-            <form class="pad-picks" method="POST" action="{{url_for('live_act', ref=live_db.ref)}}" data-live-form>
-              {{form.csrf_token(id=False) if form.csrf_token}}
-              # for umpire_db in umpires
-                <button name="do" value="appoint-{{umpire_db.key.id()}}"><img src="{{umpire_db.avatar_url_size(96)}}" alt="" loading="lazy"> <span>{{umpire_db.nickname}}</span></button>
-              # endfor
-            </form>
-          # endif
-          <button type="button" class="btn btn-default" data-live-close>{{_('Κλείσιμο')}}</button>
-        </dialog>
-      # endif
+  <div class="live-chair" data-live="chair" data-part="{{url_for('live_part', ref=live_db.ref)}}" data-watch="{{live_url(live_db)}}" hx-boost="false">
+    <h1 class="sr-only">{{show.names|join(' – ')}}</h1>
+    <p class="pad-lost" role="status"><span class="bi bi-wifi-off" aria-hidden="true"></span> {{_('Χωρίς σήμα. Ό,τι πάτησες θα μετρήσει μόλις γυρίσει.')}}</p>
+    {{part}}
+    ## The stand claps, slowly, for whoever has forgotten to count (site/live-claps.ts).
+    <div class="chair-silent" hidden>
+      <p>{{_('Πόσο είναι το σκορ;')}}</p>
+      <span>{{_('Η κερκίδα χειροκροτάει να ξυπνήσεις')}}</span>
+      <button type="button" class="btn btn-primary btn-lg" data-live-open="pad-fix">{{_('Γράψε το σκορ')}}</button>
+      <button type="button" class="btn btn-default btn-lg" data-live-here>{{_('Εδώ είμαι, δεν άλλαξε')}}</button>
     </div>
-  # else
-    <div class="chair-empty">
-      # import 'live/potato.html' as potato
-      <svg class="chair-potato" viewBox="0 0 64 64" aria-hidden="true">{{potato.umpire()}}</svg>
-      <h1>{{_('Η καρέκλα είναι άδεια')}}</h1>
-      <p>{{names|join(' – ')}}</p>
-      <form method="POST" action="{{url_for('live_act', ref=live_db.ref)}}">
-        {{form.csrf_token}}
-        # if not user_db
-          <label for="chair-name">{{_('Πώς σε λένε;')}}</label>
-          <input class="form-control input-lg" id="chair-name" name="name" maxlength="{{name_max}}" autocomplete="given-name" required>
-        # endif
-        <button class="btn btn-primary btn-lg" name="do" value="sit"><span class="bi bi-clipboard-check" aria-hidden="true"></span> {{_('Κάτσε στην καρέκλα')}}</button>
-      </form>
-      <a href="{{live_url(live_db)}}">{{_('Θέλω μόνο να βλέπω')}}</a>
-    </div>
-  # endif
+    {{posters.poster(live_db, show.sides, watch_link)}}
+  </div>
 # endblock

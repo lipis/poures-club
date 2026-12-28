@@ -1,6 +1,7 @@
 # extends 'base.html'
 # import 'live/board.html' as board
 # import 'live/stage.html' as court
+# import 'tv/screen.html' as tv
 ## Poures TV (control/tv.py): the match that is on, or the programme of the channel, and
 ## under it every other match.
 
@@ -19,7 +20,7 @@
   </header>
 
   # if live_db
-    <div class="live {{'is-keeping' if is_keeping}}" id="live" data-live="watch" data-part="{{url_for('live_part', ref=live_db.ref, **{'as': 'tv'})}}" data-watch="{{url_for('live_seen', ref=live_db.ref)}}" data-spots="{{url_for('tv_more', live=live_db.ref)}}" data-camera="{{stage.CAMERA|join(',')}}" data-tv-now="{{url_for('tv_now')}}" data-on="{{live_db.ref}}">
+    <div class="live {{'is-keeping' if is_keeping}}" id="live" data-live="watch" data-part="{{url_for('live_part', ref=live_db.ref, **{'as': 'tv'})}}" data-watch="{{url_for('live_seen', ref=live_db.ref)}}" data-claps="{{url_for('live_clap', ref=live_db.ref)}}" data-spots="{{url_for('tv_more', live=live_db.ref)}}" data-camera="{{stage.CAMERA|join(',')}}" data-tv-now="{{url_for('tv_now')}}" data-on="{{live_db.ref}}">
       {{form.csrf_token(id='live-csrf') if form.csrf_token}}
       {{court.scenery(stage)}}
       <div data-live-part>{{part}}</div>
@@ -35,11 +36,10 @@
           <div class="tv-ident is-on" aria-hidden="true"><img src="/p/img/tv/logo.svg" alt=""><b>Poures TV</b></div>
         </div>
         <span class="tv-bug" aria-hidden="true"><img src="/p/img/tv/logo.svg" alt=""> Poures TV</span>
-        <button type="button" class="tv-exit" data-tv-full title="{{_('Κλείσιμο')}}"><span class="bi bi-fullscreen-exit" aria-hidden="true"></span></button>
         <div class="tv-under">
           <p class="tv-why" data-tv-why></p>
           <button type="button" class="tv-skip" data-tv-skip title="{{_('Παράλειψη')}}"><span>{{_('Παράλειψη')}}</span> <span class="bi bi-skip-forward-fill" aria-hidden="true"></span></button>
-          <button type="button" class="tv-skip tv-full" data-tv-full title="{{_('Όλη η οθόνη')}}"><span class="bi bi-arrows-fullscreen" aria-hidden="true"></span></button>
+          {{tv.full()}}
         </div>
         <div class="tv-ticker">
           <time data-clock></time>

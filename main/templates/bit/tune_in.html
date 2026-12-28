@@ -7,7 +7,7 @@
 # set sets = live.columns|map(attribute=0)|map('join', '–')|join(', ')
 # set letters = live.names|map('length')|max
 # set tight = letters + 3 * live.columns|length > 12
-<a class="tune-in-box {{'is-demo' if live.live_db.demo}}" href="{{live.url}}" data-ref="{{live.live_db.ref}}" data-tag="{{live.tag}}" data-surface="{{live.live_db.surface}}" aria-label="{{'Demo' if live.live_db.demo else 'Live'}}: {{live.names|join(' – ')}}, {{sets}}. {{word}}" title="{{live.names|join(' – ')}}">
+<a class="tune-in-box {{'is-demo' if live.live_db.demo}}" href="{{live.url}}" data-ref="{{live.live_db.ref}}" data-tag="{{live.tag}}" data-playing="{{live.playing|join(' ')}}" data-surface="{{live.live_db.surface}}" aria-label="{{'Demo' if live.live_db.demo else 'Live'}}: {{live.names|join(' – ')}}, {{sets}}. {{word}}" title="{{live.names|join(' – ')}}">
   <span class="tune-in-on" aria-hidden="true">
     <span class="tune-in-roll">
       <span class="tune-in-live"><i></i> {{'DEMO' if live.live_db.demo else 'LIVE'}}</span>

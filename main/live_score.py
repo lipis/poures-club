@@ -40,7 +40,8 @@ True if something else took its place} and, by kind:
 - super: the last set is a super tie-break.
 - more: the match was over, and they play one more set.
 - fix: the score by hand: 'sets' (the games of every set, the one they play
-  last) and, when somebody counts them, 'points' and 'server'.
+  last) and, when somebody counts them, 'points' and 'server'. It can be the first
+  tap too, of a match that was on before anybody opened it here.
 The matches of the first evening have three more, from when the serve counted too:
 see do_fault().
 """
@@ -266,7 +267,7 @@ class Score:
   def apply(self, action):
     at = parse(action['at'])
     kind = action['kind']
-    if self.started is None and kind not in (SERVE, SET, ENDS):
+    if self.started is None and kind not in (SERVE, SET, ENDS, FIX):
       return
     if kind in (POINT, GAME, SET, MORE):
       # They play again, so the break is over.
@@ -417,6 +418,10 @@ class Score:
 
   def do_fix(self, action, at):
     """The score as somebody typed it. The numbers so far stay as they are."""
+    if self.started is None:
+      self.started = self.set_at = at
+      # They had been playing for a while, and nobody knows since when.
+      self.timed = not any(map(any, [*action['sets'], action.get('points') or []]))
     old, changes, played = self.sets, self.changes(), self.all_games()
     self.sets, self.winner = [], None
     self.games = [0, 0]
@@ -454,6 +459,9 @@ class Score:
       self.server = other(self.server)
     if (self.changes() - changes) % 2:
       self.left = other(self.left)
+    if self.all_games() != played:
+      # They have played since the break they were in.
+      self.pause, self.turned = None, False
     self.event = {'kind': FIX} if self.winner is None else {'kind': 'match', 'side': self.winner}
 
   def leave_game(self):
@@ -550,7 +558,7 @@ def check(score, kind, action):
     return 'side'
   if kind == ENDS:
     return None
-  if kind not in (SERVE, SET) and score.started is None:
+  if kind not in (SERVE, SET, FIX) and score.started is None:
     return 'not-started'
   if kind == MORE:
     return None if score.can_go_on else 'no-more'

@@ -85,8 +85,10 @@ export class Director {
     return this.root.querySelector<HTMLElement>('[data-tag]') as HTMLElement;
   }
 
+  /** Somebody in the chair, and awake (live-claps.ts). */
   private get hasUmpire(): boolean {
-    return this.part.dataset.umpire !== undefined;
+    const isSilent = this.root.classList.contains('is-silent');
+    return this.part.dataset.umpire !== undefined && !isSilent;
   }
 
   /** Nobody in the chair, and nothing new for a while. */

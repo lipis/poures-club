@@ -215,6 +215,26 @@ class SetsTest(unittest.TestCase):
     self.assertIsNone(court.tap(FIX, sets=[[3, 1]]))
     self.assertEqual(court.score.serving, 0)
 
+  def test_a_match_that_was_on_before_anybody_opened_it(self):
+    court = Court(server=None)
+    self.assertIsNone(court.tap(FIX, sets=[[6, 4], [2, 1]], points=[1, 0], server=1))
+    score = court.score
+    self.assertEqual((score.sets_won, score.games, score.serving), ([1, 0], [2, 1], 1))
+    self.assertEqual((score.started, score.timed), (court.now, False))
+    self.assertEqual(court.points('111').score.text(), '6–4 2–1 15–40')
+    # Nothing has been played, so it starts now.
+    court = Court(server=None)
+    self.assertIsNone(court.tap(FIX, sets=[[0, 0]], points=[0, 0], server=0))
+    self.assertEqual((court.score.started, court.score.timed), (court.now, True))
+
+  def test_a_score_by_hand_ends_the_break_they_were_in(self):
+    court = Court().games('0')
+    # Who serves, or how many games each has, but as many as there were: they still rest.
+    self.assertIsNone(court.tap(FIX, sets=[[0, 1]], server=0))
+    self.assertEqual(court.score.pause['kind'], ENDS)
+    self.assertIsNone(court.tap(FIX, sets=[[2, 2]], server=0))
+    self.assertEqual((court.score.pause, court.score.turned), (None, False))
+
   def test_the_end_by_hand(self):
     court = Court().games('0' * 11)
     self.assertIsNone(court.tap(FIX, sets=[[6, 0], [7, 5]]))

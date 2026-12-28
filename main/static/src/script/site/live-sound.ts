@@ -2,6 +2,7 @@
 // English as on the tour, and the hands of the people. The ball is in pock.ts.
 let audio: AudioContext | null = null;
 let clapping: AudioBuffer | null = null;
+let one: AudioBuffer | null = null;
 
 const umpire = (): SpeechSynthesisVoice | undefined => {
   const voices = window.speechSynthesis
@@ -52,6 +53,35 @@ const hands = (context: AudioContext): AudioBuffer => {
     }
   }
   return buffer;
+};
+
+/** Two hands: a burst that is over at once. */
+const pair = (context: AudioContext): AudioBuffer => {
+  const long = Math.floor(context.sampleRate * 0.09);
+  const buffer = context.createBuffer(1, long, context.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < long; i++)
+    samples[i] = (Math.random() * 2 - 1) * Math.exp((-9 * i) / long);
+  return buffer;
+};
+
+/** One clap of so many people, nearly together: the slow clap (live-claps.ts). */
+export const clap = (people: number): void => {
+  if (!audio || document.hidden || audio.state !== 'running') return;
+  one ??= pair(audio);
+  for (let who = 0; who < people; who++) {
+    const source = audio.createBufferSource();
+    const band = audio.createBiquadFilter();
+    const gain = audio.createGain();
+    source.buffer = one;
+    source.playbackRate.value = 0.85 + Math.random() * 0.35;
+    band.type = 'bandpass';
+    band.frequency.value = 1000 + Math.random() * 700;
+    band.Q.value = 0.9;
+    gain.gain.value = 1.1 / Math.sqrt(people);
+    source.connect(band).connect(gain).connect(audio.destination);
+    source.start(audio.currentTime + (who && Math.random() * 0.05));
+  }
 };
 
 /** Call it in a tap: some browsers only let sound start from one. */

@@ -5,18 +5,20 @@
 // just happened is played on the court first, and then the score changes.
 //
 // Whoever may keep the score has the buttons right under it (live/strip.html), once they ask
-// for them. Those change as soon as a tap has counted: they don't wait for the ball.
+// for them. Those change as soon as a tap has counted: they don't wait for the ball. On a
+// phone the page of the chair is better for it, and whoever becomes the umpire while they
+// watch goes there by themselves.
 import {all} from '../common/dom';
-import {morph, parse} from '../common/morph';
-import {refresh} from '../common/nav';
+import {parse} from '../common/morph';
+import {refresh, visit} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
 import {send} from '../common/send';
-import {toggleCinema} from './cinema';
 import {initChair, QUIET} from './live-chair';
+import {Claps} from './live-claps';
 import {Director} from './live-director';
 import {Pad} from './live-pad';
-import {ask, LivePart, stayAwake} from './live-part';
-import {applaud, hush, say, wakeHands} from './live-sound';
+import {ask, change, LivePart, stayAwake} from './live-part';
+import {applaud, clap, hush, say, wakeHands} from './live-sound';
 import {Stage} from './live-stage';
 import {wakeSound} from './pock';
 import {watchChannel} from './tv';
@@ -26,6 +28,7 @@ const VIEW = 2500; // of looking, and it counts as a view
 const TIME_IS_UP = 1500; // after a break, before we ask how they stand now
 const LINGER = 4 * 60_000; // on the channel, after the last point
 const KEEP = 'live-keep'; // sessionStorage: whether the buttons are open, by match
+const PHONE = '(max-width: 767px)';
 
 const initWatch = (root: HTMLElement): void => {
   const live = new LivePart(root);
@@ -35,9 +38,26 @@ const initWatch = (root: HTMLElement): void => {
   let isCounted = false;
   let isAsking = false;
   let isLoud = false;
+  let wasSilent = false;
   let turn = 0; // the answers so far: a new one takes the place of what is still on its way
 
   const director = new Director(root, stage, () => live.now());
+
+  // Whoever counts has gone quiet: the stand claps, and so can everybody who watches.
+  const claps = new Claps((people) => {
+    if (isLoud) clap(people);
+    stage.clap(people);
+  });
+  const listen = (): void => {
+    const {isSilent} = live;
+    if (root.classList.toggle('is-silent', isSilent) !== wasSilent) {
+      wasSilent = isSilent;
+      root.querySelector('#live-silent')?.toggleAttribute('hidden', !isSilent);
+      // They are back, and everybody is glad.
+      if (!isSilent && isLoud) applaud();
+    }
+    claps.set(isSilent);
+  };
 
   const news = async (html: string): Promise<void> => {
     const fresh = parse(html);
@@ -45,10 +65,19 @@ const initWatch = (root: HTMLElement): void => {
     const step = Number(fresh?.dataset.step);
     // Asked before the last tap, and answered after it.
     if (!fresh || step < Number(strip?.getAttribute('data-step') ?? 0)) return;
+    const {chair} = fresh.dataset;
+    if (chair && live.part.dataset.chair === undefined) {
+      // Somebody has just put them in it.
+      void visit(chair);
+      return;
+    }
     turn += 1;
     const mine = turn;
     const buttons = fresh.querySelector('.live-strip');
-    if (strip && buttons) morph(strip, buttons);
+    if (strip && buttons) {
+      change(strip, buttons);
+      pad.changed();
+    }
     const before = Number(live.part.dataset.number);
     const after = Number(fresh.dataset.number);
     const {event, side, over} = fresh.dataset;
@@ -62,6 +91,7 @@ const initWatch = (root: HTMLElement): void => {
       if (mine !== turn) return;
     } else if (after !== before) stage.stop();
     live.replace(fresh);
+    listen();
     director.again();
     stage.rest();
     if (after === before || !isLoud || isBehind) return;
@@ -87,6 +117,7 @@ const initWatch = (root: HTMLElement): void => {
     if (isCounted) url.searchParams.set('v', visitor);
     const answer = await ask(url.href);
     root.classList.toggle('is-lost', !answer);
+    if (answer) claps.hear(answer.claps);
     if (answer?.status === 200) await news(answer.html);
     isAsking = false;
   };
@@ -114,6 +145,9 @@ const initWatch = (root: HTMLElement): void => {
       ?.scrollIntoView({block: 'end', behavior: 'smooth'});
   };
 
+  const token = (): string =>
+    root.querySelector<HTMLInputElement>('#live-csrf')?.value ?? '';
+
   // The view counts once somebody has really looked, and brings a fan's ticket.
   let seconds = 0;
   const lookId = window.setInterval(async () => {
@@ -122,8 +156,7 @@ const initWatch = (root: HTMLElement): void => {
     if (seconds < VIEW) return;
     window.clearInterval(lookId);
     const body = new FormData();
-    const token = root.querySelector<HTMLInputElement>('#live-csrf')?.value;
-    body.set('csrf_token', token || '');
+    body.set('csrf_token', token());
     const answer = await ask(root.dataset.watch || '', body);
     isCounted = true;
     const slot = root.querySelector('[data-live-ticket]');
@@ -163,12 +196,17 @@ const initWatch = (root: HTMLElement): void => {
       if (target === dialog || button?.matches('[data-live-close]')) {
         dialog?.close();
       } else if (button?.matches('[data-live-keep]')) {
+        const isPage = !(button.getAttribute('href') ?? '#').startsWith('#');
+        if (isPage && window.matchMedia(PHONE).matches) return;
         event.preventDefault();
         toggleKeep();
       } else if (button?.matches('[data-live-share], .live-code')) {
-        if (!document.fullscreenElement) dialog?.showModal();
-      } else if (button?.matches('[data-live-full]')) void toggleCinema();
-      else if (button?.matches('[data-live-sound]')) setSound(button);
+        dialog?.showModal();
+      } else if (button?.matches('[data-live-clap]')) {
+        wakeHands();
+        stage.clap(1);
+        claps.join(root.dataset.claps || '', token());
+      } else if (button?.matches('[data-live-sound]')) setSound(button);
       else if (button && dialog?.contains(button)) {
         void send(button, button.dataset.liveSend || '', button.dataset.text);
       }
@@ -181,6 +219,7 @@ const initWatch = (root: HTMLElement): void => {
   stage.rest();
   stayAwake();
   every(() => {
+    listen();
     if (live.tick()) {
       if (isLoud) say('Time.');
       // For the stand the break is over, without a tap.
@@ -289,6 +328,9 @@ const initPick = (form: HTMLFormElement): void => {
 export const initLive = (): void => {
   const form = document.querySelector<HTMLFormElement>('[data-live-pick]');
   if (form) initPick(form);
+  // Whoever comes with the code of the chair and has an account sits down at once
+  // (live/seat.html): a page that is only looked at changes nothing.
+  document.querySelector<HTMLFormElement>('[data-live-sit]')?.requestSubmit();
   const root = document.querySelector<HTMLElement>('[data-live]');
   if (!root?.querySelector('[data-tag]')) return;
   if (root.dataset.live === 'chair') initChair(root);

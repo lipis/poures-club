@@ -1,0 +1,42 @@
+## The QR codes of a live match, as something to hold up: the poster of the match, for whoever
+## comes to watch, and the pass of its umpire. Imported with context.
+# import 'live/potato.html' as potato
+
+## The way into the stand, with the faces of the two in the hole that the code leaves in the
+## middle (live_qr.py), and a ball between them.
+# macro code(live_db, sides)
+  <span class="lt-code">
+    <img src="{{url_for('live_code', ref=live_db.ref, on=live_db.surface)}}" alt="{{_('Σκάναρε και μπες στην κερκίδα')}}" width="300" height="300" loading="lazy">
+    <span class="lt-faces" aria-hidden="true"><img src="{{sides[0].photo}}" alt=""><i></i><img src="{{sides[1].photo}}" alt=""></span>
+  </span>
+# endmacro
+
+# macro poster(live_db, sides, watch_link)
+  <dialog class="live-share" id="live-share" data-surface="{{live_db.surface}}" aria-label="{{_('Κάλεσε κόσμο')}}">
+    <div class="lt-card">
+      <div class="lt-card-top"><span>POURES CLUB</span><span>LIVE TENNIS</span></div>
+      <p class="lt-card-names">{{sides[0].name}} <i>v</i> {{sides[1].name}}</p>
+      {{code(live_db, sides)}}
+      <p class="lt-card-line">{{_('Σκάναρε και μπες στην κερκίδα')}}</p>
+      <p class="lt-card-link">{{watch_link|replace('https://', '')|replace('http://', '')}}</p>
+      <div class="lt-card-foot"><span>{{surface_name(live_db.surface)}}</span><span>{{_('Ελεύθερη είσοδος')}}</span></div>
+    </div>
+    <div class="live-share-actions">
+      <button type="button" class="btn btn-primary" data-live-send="{{watch_link}}" data-text="{{sides[0].name}} – {{sides[1].name}}, live"><span class="bi bi-share" aria-hidden="true"></span> {{_('Στείλε το link')}}</button>
+      <button type="button" class="btn btn-default" data-live-close>{{_('Κλείσιμο')}}</button>
+    </div>
+  </dialog>
+# endmacro
+
+## drawing: the code itself, which nobody else gets to see. Whoever scans it is the umpire.
+# macro pass(live_db, names, drawing)
+  <div class="lt-pass" data-surface="{{live_db.surface}}">
+    <span class="lt-code">{{drawing}}<svg class="lt-faces" viewBox="4 3 56 56" aria-hidden="true">{{potato.umpire('ump-pass')}}</svg></span>
+    <div>
+      <small>POURES CLUB</small>
+      <b>CHAIR UMPIRE</b>
+      <p>{{_('Όποιος το σκανάρει κάθεται στην καρέκλα')}}</p>
+      <small>{{names|join(' – ')}}</small>
+    </div>
+  </div>
+# endmacro

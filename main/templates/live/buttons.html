@@ -1,45 +1,116 @@
 ## What the page of the chair (live/pad.html) and the buttons under the broadcast
 ## (live/strip.html) have in common. Every button is one tap on the score, and
 ## site/live-pad.ts sends it. Imported with context: control/live.pad_of().
+##
+## Whoever holds the phone may never have seen it before, and their eyes are on the ball. So
+## nothing here ever moves or changes its size (Lipis, 2026-12-28: "everything in line and
+## without flickering"): every line and every key has a place of its own, also when it has
+## nothing to say.
+# import 'live/potato.html' as potato
 
-## Points, games or sets: it changes at any moment, and only on this phone.
-# macro switch()
-  <span class="pad-by" role="group" aria-label="{{_('Πώς μετράς')}}">
-    # for way, name in ways
-      <button type="button" data-live-by="{{live_db.ref}}.{{way}}" aria-pressed="{{(way == by)|tojson}}">{{name}}</button>
-    # endfor
-  </span>
+## Who keeps the score, and one button: out of the chair, somebody else in it, or somebody in
+## it at last.
+# macro role()
+  <div class="pad-role {{'is-mine' if umpire}}">
+    # if umpire
+      <svg class="pad-face" viewBox="4 3 56 56" aria-hidden="true">{{potato.umpire('ump-me')}}</svg>
+    # elif umpire_db or offer_db
+      <img class="pad-face" src="{{(umpire_db or offer_db).avatar_url_size(96)}}" alt="">
+    # elif live_db.umpire
+      <span class="pad-face pad-letter" aria-hidden="true">{{live_db.umpire[0]|upper}}</span>
+    # endif
+    <p>
+      # if umpire
+        <b>{{_('Είσαι διαιτητής')}}</b>
+        <small>{{_('Μετράς για όλους')}}</small>
+      # elif live_db.has_umpire
+        <b>{{umpire_db.nickname if umpire_db else live_db.umpire}}</b>
+        # if is_seated
+          <small><i class="pad-there"></i>{{_('Διαιτητής')}}</small>
+        # else
+          <small>{{_('Δεν το ξέρει') if unheard else _('Διαιτητής, λείπει')}}</small>
+        # endif
+      # elif offer_db
+        <b>{{offer_db.nickname}}</b>
+        <small>{{_('Μετράει για εσάς')}}</small>
+      # else
+        <b>{{_('Χωρίς διαιτητή')}}</b>
+        <small>{{keeper}}</small>
+      # endif
+    </p>
+    # if offer_db
+      ## Somebody else counts for the two of them: one tap makes it official.
+      <button class="pad-act" name="do" value="appoint-{{offer_db.key.id()}}">{{_('Κάνε διαιτητή')}}</button>
+    # elif can_appoint
+      ## In lime when there is something to do: nobody is in the chair, or whoever is there
+      ## hasn't heard about it.
+      # set is_untold = unheard and not is_seated and not umpire
+      <button type="button" class="pad-act {{'is-next' if is_untold or not live_db.has_umpire}}" data-live-umpire="{{url_for('live_umpire_box', ref=live_db.ref, **{'as': place})}}">{{_('Φεύγω') if umpire else _('Πες το') if is_untold else _('Άλλαξε') if live_db.has_umpire else _('Βάλε έναν')}}</button>
+    # endif
+  </div>
 # endmacro
 
-## Every way that a set can end, for whoever won it.
-# macro results(offer)
-  <span class="pad-results">
-    # for do, high, low, can in offer.results
-      <button name="do" value="{{do}}" {{'disabled' if not can}}>{{high}}–{{low}}</button>
-    # endfor
-  </span>
-# endmacro
-
-## What is a tap away at every moment: back, and forward again.
-# macro keys()
-  <div class="pad-keys">
+## Points, games or sets: it changes at any moment, and only on this phone. Next to it is
+## whatever they can do only now and then.
+# macro way()
+  <div class="pad-way">
+    # if score.winner is none
+      <span class="pad-by" role="group" aria-label="{{_('Πώς μετράς')}}">
+        # for way, name in ways
+          <button type="button" data-live-by="{{live_db.ref}}.{{way}}" aria-pressed="{{(way == by)|tojson}}">{{name}}</button>
+        # endfor
+      </span>
+    # endif
     # if score.can_super
-      <button name="do" value="super">{{_('Super tie break')}}</button>
+      <button class="pad-extra" name="do" value="super">{{_('Super tie break')}}</button>
     # endif
     # if score.can_go_on
-      <button name="do" value="more">{{_('Παίζουμε κι άλλο σετ')}}</button>
+      <button class="pad-extra" name="do" value="more">{{_('Παίζουμε κι άλλο σετ')}}</button>
     # endif
     # if still_on
-      <button name="do" value="still">{{_('Παίζουν ακόμα')}}</button>
+      <button class="pad-extra" name="do" value="still">{{_('Παίζουν ακόμα')}}</button>
     # endif
-    # if can_undo
-      <button name="do" value="undo" class="pad-undo" title="{{_('Πάρε το πίσω')}}"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> <span>{{_('Πίσω')}}</span></button>
+  </div>
+# endmacro
+
+## What to tap now.
+# macro ask()
+  <p class="pad-ask" id="pad-ask">{{question}}</p>
+# endmacro
+
+## One of the two. All of it is one button, which lies over it: the face and the name are
+## never drawn again. `at`: the hand of whoever sits in the chair, left or right.
+# macro half(side, at)
+  # set offer = offers[side.side]
+  <div class="pad-side is-{{side.side}} {{'is-won' if side.won}} {{'has-big' if show.big and show.big.side == side.side}} {{'has-results' if offer.results}}" id="pad-side-{{side.side}}" data-side="{{side.side}}" data-at="{{at}}">
+    <button class="pad-tap" id="pad-tap-{{side.side}}" name="do" value="{{offer.do or ''}}" aria-label="{{side.name}}: {{offer.word}}" {{'hidden disabled' if not offer.do}}></button>
+    <span class="pad-in">
+      <span class="pad-serve {{'is-on' if side.serving}}"><i class="lb-ball" aria-hidden="true"></i> {{_('Σερβίρει')}}</span>
+      <img src="{{side.photo}}" alt="">
+      <b>{{side.name}}</b>
+      <span class="pad-number" id="pad-number-{{side.side}}">{{offer.number}}</span>
+      <span class="pad-what">{{offer.word}}</span>
+      <span class="pad-results">
+        ## Every way that a set can end, for whoever won it.
+        # for do, high, low, can in offer.results
+          <button name="do" value="{{do}}" {{'disabled' if not can}}>{{high}}–{{low}}</button>
+        # endfor
+      </span>
+    </span>
+  </div>
+# endmacro
+
+## What is a tap away at every moment: back, forward again, the score by hand and the rest.
+## Before the first ball there is nothing to take back, and it is the moment to call people.
+# macro keys()
+  <div class="pad-keys">
+    # if can_undo or score.started
+      <button name="do" value="undo" class="pad-undo" {{'disabled' if not can_undo}}><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> <span>{{_('Πάρε το πίσω')}}<small>{{last or '–'}}</small></span></button>
+    # else
+      <button type="button" class="pad-undo" data-live-share><span class="bi bi-qr-code" aria-hidden="true"></span> <span>{{_('Κάλεσε κόσμο')}}</span></button>
     # endif
-    # if can_redo
-      <button name="do" value="redo" class="pad-redo" title="{{_('Βάλ’ το ξανά')}}"><span class="bi bi-arrow-clockwise" aria-hidden="true"></span> <span>{{_('Ξανά')}}</span></button>
-    # endif
-    # if score.started
-      <button type="button" class="pad-pencil" data-live-open="pad-fix" title="{{_('Γράψε το σκορ με το χέρι')}}"><span class="bi bi-pencil-square" aria-hidden="true"></span></button>
-    # endif
+    <button name="do" value="redo" class="pad-redo" title="{{_('Βάλ’ το ξανά')}}" {{'disabled' if not can_redo}}><span class="bi bi-arrow-clockwise" aria-hidden="true"></span></button>
+    <button type="button" class="pad-wrong" data-live-open="pad-fix"><span class="bi bi-pencil" aria-hidden="true"></span> <span>{{_('Λάθος σκορ;') if score.started else _('Άρχισε ήδη;')}}</span></button>
+    <button type="button" class="pad-more" data-live-open="pad-menu" title="{{_('Περισσότερα')}}"><span class="bi bi-three-dots" aria-hidden="true"></span></button>
   </div>
 # endmacro

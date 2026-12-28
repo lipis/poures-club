@@ -5,6 +5,8 @@
 import {later, pageSignal} from '../common/page';
 import {pock} from './pock';
 
+const SVG = 'http://www.w3.org/2000/svg';
+
 interface Point {
   x: number;
   y: number;
@@ -233,5 +235,34 @@ export class Stage {
   /** The point never happened: the ball goes back to the server. */
   stop(): void {
     if (this.playing) this.ending = this.server();
+  }
+
+  /** The whole stand claps, once and together (live-claps.ts), and here and there one can
+   * read it. */
+  clap(people: number): void {
+    const words = this.root.querySelector<SVGElement>('#ct-claps');
+    if (!words || reduced() || document.hidden) return;
+    this.root
+      .querySelector('#ct-stand')
+      ?.animate([{translate: '0'}, {translate: '0 -11px'}, {translate: '0'}], {
+        duration: 240,
+        easing: 'ease-out',
+      });
+    for (let word = 0; word < Math.min(5, 1 + people / 3); word++) {
+      const text = document.createElementNS(SVG, 'text');
+      text.textContent = words.dataset.word ?? '';
+      text.setAttribute('x', random(500, 1100).toFixed(0));
+      text.setAttribute('y', random(92, 128).toFixed(0));
+      words.append(text);
+      const turn = `${random(-14, 14).toFixed(0)}deg`;
+      text.animate(
+        [
+          {opacity: 0, translate: '0 16px', rotate: '0deg'},
+          {opacity: 1, translate: '0 0', rotate: turn, offset: 0.25},
+          {opacity: 0, translate: '0 -34px', rotate: turn},
+        ],
+        {duration: random(700, 1100), easing: 'ease-out'},
+      ).onfinish = () => text.remove();
+    }
   }
 }

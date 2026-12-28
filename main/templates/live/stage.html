@@ -33,20 +33,24 @@
   </g>
 # endmacro
 
-# macro seat(place, person, number)
+## Each has an id of their own: whoever comes and goes, the others keep their face and glide
+## to their new seat (live-stage.css).
+# macro seat(place, person)
   # set x, y, size = place
-  # if person.db
-    <g class="ct-fan" transform="translate({{'%.1f' % x}} {{'%.1f' % y}}) scale({{'%.3f' % (size / 100)}})"><title>{{person.db.nickname}}</title><image href="{{person.db.avatar_url_size(96)}}" width="100" height="100" clip-path="url(#ct-seat-face)" preserveAspectRatio="xMidYMid slice"/></g>
-  # else
-    ## Somebody without a face for this visitor: a potato, each in a shade of its own.
-    <g class="ct-fan ct-spud ct-spud-{{(person.fan or number) % 4}}" transform="translate({{'%.1f' % x}} {{'%.1f' % y}}) scale({{'%.4f' % (size / 64)}})">
+  # set wide = 100 if person.db else 64
+  <g class="ct-fan {{'ct-spud ct-spud-%d' % (person.number % 4) if not person.db}}" id="ct-fan-{{person.id}}" style="transform: translate({{'%.1f' % x}}px, {{'%.1f' % y}}px) scale({{'%.4f' % (size / wide)}})">
+    # if person.db
+      <title>{{person.db.nickname}}</title>
+      <image href="{{person.db.avatar_url_size(96)}}" width="100" height="100" clip-path="url(#ct-seat-face)" preserveAspectRatio="xMidYMid slice"/>
+    # else
+      ## Somebody without a face for this visitor: a potato, each in a shade of its own.
       # if person.fan
         <title>No. {{person.fan}}</title>
       # endif
       <path d="M8 38C6 20 18 8 34 9s24 12 23 28-10 24-25 24S10 55 8 38z"/>
       <path class="ct-spud-face" d="M23 32v5M40 32v5M24 46q8 6 16 0"/>
-    </g>
-  # endif
+    # endif
+  </g>
 # endmacro
 
 ## What never moves, once in the page (watch.html): the court() below only points at it.
@@ -91,9 +95,11 @@
     <use href="#ct-back"/>
     <g class="ct-stand" id="ct-stand">
       # for person in stand[:stage.SEATS * stage.ROWS]
-        {{seat(stage.seats()[loop.index0], person, loop.index)}}
+        {{seat(stage.seats()[loop.index0], person)}}
       # endfor
     </g>
+    ## The stand has something to say while nobody counts (site/live-claps.ts).
+    <g class="ct-claps" id="ct-claps" data-keep data-word="{{_('κλαπ')}}"></g>
     <use href="#ct-front"/>
     <g class="ct-board {{'is-big' if show.big}}" id="ct-board">
       ## The two at the sides also carry the name of the ad that is on (site/tv.ts).
@@ -131,5 +137,7 @@
         {{potato.umpire()}}
       # endif
     </g>
+    ## Asleep, until they count again.
+    <g class="ct-zzz"><text x="-46" y="-168">z</text><text x="-66" y="-190">z</text><text x="-90" y="-216">z</text></g>
   </g>
 # endmacro

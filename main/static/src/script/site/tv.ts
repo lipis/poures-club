@@ -6,7 +6,6 @@
 import {all} from '../common/dom';
 import {refresh} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
-import {toggleCinema} from './cinema';
 
 const FEW = 12; // left in the queue, and it is time to ask for more
 const AGAIN = 20_000; // when there was no answer
@@ -339,8 +338,7 @@ const initProgramme = (root: HTMLElement): void => {
   root.addEventListener('click', (event) => {
     const target = event.target as Element;
     const spot = target.closest<HTMLElement>('.tv-spot');
-    if (target.closest('[data-tv-full]')) void toggleCinema();
-    else if (target.closest('[data-tv-skip]')) {
+    if (target.closest('[data-tv-skip]')) {
       if (!spot) learn(tube.spot, -1);
       next();
     } else if (spot) learn(spot, 1);

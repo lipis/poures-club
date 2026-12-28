@@ -4,9 +4,10 @@
 # import 'live/stage.html' as court
 # import 'live/board.html' as board
 # import 'live/scenes.html' as scenes
+# import 'live/poster.html' as posters with context
 # import 'tv/screen.html' as tv
 # set event = score.event or {}
-<div class="live-part" data-tag="{{tag}}" data-now="{{now}}" data-number="{{number}}" data-step="{{live_db.step}}" data-event="{{event.kind or ''}}" data-side="{{event.side if event.side is defined}}" data-by="{{score.by or ''}}" {{'data-over' if not on}} {{'data-umpire' if live_db.has_umpire}} data-pace="{{pace}}" data-call="{{call}}" data-spoken="{{spoken}}">
+<div class="live-part" data-tag="{{tag}}" data-now="{{now}}" data-number="{{number}}" data-step="{{live_db.step}}" data-event="{{event.kind or ''}}" data-side="{{event.side if event.side is defined}}" data-by="{{score.by or ''}}" {{'data-over' if not on}} {{'data-umpire' if live_db.has_umpire}} data-pace="{{pace}}" data-call="{{call}}" data-spoken="{{spoken}}" data-silent="{{silent_at or ''}}" {{('data-chair="%s"' % url_for('live_chair', ref=live_db.ref))|safe if umpire and on}}>
   <section class="live-screen" data-surface="{{live_db.surface}}" data-state="{{'over' if score.winner is not none else 'rest' if pause else 'play' if score.started else 'warm'}}" {{('data-big="%s"' % big.what)|safe if big}}>
     <div class="live-stage">
       {{court.court(stage, show, spots, stand, umpire_db)}}
@@ -18,8 +19,16 @@
         <div class="live-confetti" aria-hidden="true">{% for piece in range(28) %}<i style="--n: {{piece}}"></i>{% endfor %}</div>
       # endif
       {{tv.split()}}
+      # if on
+        ## Nobody has counted for a while: the script brings it (site/live-claps.ts).
+        <div class="live-silent" id="live-silent" data-keep hidden>
+          <p><b>{{_('Η καρέκλα κοιμήθηκε')}}</b> <span>{{_('Παλαμάκια, να ξυπνήσει')}}</span></p>
+          <button type="button" class="btn" data-live-clap>{{_('Χειροκρότα')}}</button>
+        </div>
+      # endif
     </div>
     <div class="live-corner">
+      {{tv.full()}}
       # if on
         {{board.on_air(live_db)}}
         <span class="live-eyes" title="{{_('Βλέπουν τώρα')}}"><span class="bi bi-eye-fill" aria-hidden="true"></span> <span data-viewers>{{viewers}}</span></span>
@@ -27,12 +36,11 @@
         <span class="live-on is-off">FINISHED</span>
         <span class="live-eyes" title="{{_('Προβολές')}}"><span class="bi bi-eye-fill" aria-hidden="true"></span> {{crowd.views|num}}</span>
       # endif
-      <button type="button" class="live-exit" data-live-full title="{{_('Κλείσιμο')}}"><span class="bi bi-fullscreen-exit" aria-hidden="true"></span></button>
     </div>
     {{board.board(show)}}
     {{tv.window()}}
     # if on
-      <img class="live-code" src="{{url_for('live_code', ref=live_db.ref)}}" alt="{{_('Σκάναρε και μπες στην κερκίδα')}}" width="120" height="120" loading="lazy">
+      <div class="live-code">{{posters.code(live_db, show.sides)}}</div>
     # endif
   </section>
 
@@ -44,8 +52,9 @@
       <a class="btn btn-default" id="live-in" href="{{live_url(live_db)}}"><span class="bi bi-bar-chart-fill" aria-hidden="true"></span> {{_('Όλος ο αγώνας')}}</a>
     # endif
     # if can_tap
-      ## It opens the buttons in place (live/strip.html).
-      <a class="btn btn-primary" id="live-keep" href="{{url_for('live_chair', ref=live_db.ref) if on else '#live-strip'}}" hx-boost="false" data-live-keep><span class="bi bi-plus-slash-minus" aria-hidden="true"></span> {{_('Κράτα το σκορ') if on else _('Διόρθωσε το σκορ')}}</a>
+      ## On a phone it opens the page of the chair, and else the buttons in place
+      ## (live/strip.html).
+      <a class="btn btn-primary" id="live-keep" href="{{url_for('live_chair', ref=live_db.ref) if on and not live_db.demo else '#live-strip'}}" hx-boost="false" data-live-keep><span class="bi bi-plus-slash-minus" aria-hidden="true"></span> {{_('Κράτα το σκορ') if on else _('Διόρθωσε το σκορ')}}</a>
     # elif can_sit
       <a class="btn btn-default" id="live-sit" href="{{url_for('live_chair', ref=live_db.ref)}}"><span class="bi bi-clipboard-check" aria-hidden="true"></span> {{_('Γίνε διαιτητής')}}</a>
     # endif
@@ -56,7 +65,6 @@
       <button type="button" class="btn btn-default" id="live-invite" data-live-share><span class="bi bi-qr-code" aria-hidden="true"></span> {{_('Κάλεσε κόσμο')}}</button>
       <button type="button" class="btn btn-default" id="live-publish" data-ask="live-story" data-picture-open data-picture="{{story.url}}" aria-haspopup="dialog"><span class="bi bi-instagram" aria-hidden="true"></span> Story</button>
     # endif
-    <button type="button" class="btn btn-default" id="live-full" data-live-full><span class="bi bi-arrows-fullscreen" aria-hidden="true"></span> {{_('Όλη η οθόνη')}}</button>
     # if on
       ## The script keeps it as it is.
       <button type="button" class="btn btn-default" id="live-sound" data-live-sound data-keep aria-pressed="false"><span class="bi bi-volume-mute-fill" aria-hidden="true"></span> {{_('Ήχος')}}</button>
