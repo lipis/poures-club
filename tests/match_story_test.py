@@ -208,6 +208,11 @@ class MatchStoryTest(unittest.TestCase):
             for row in rows:
               self.assertLessEqual(pen.textlength(row, font=font), match_story.INSIDE + 1)
 
+  def rows_of(self, pen, text, high):
+    words = text.split()
+    spans, _font = match_story._headline(pen, words, high)
+    return [' '.join(words[start:end]) for start, end in spans]
+
   def test_a_line_of_a_headline_ends_where_it_may(self):
     pen = ImageDraw.Draw(Image.new('RGB', (10, 10)))
     for text, rows in (
@@ -220,10 +225,19 @@ class MatchStoryTest(unittest.TestCase):
       ("THAT'S 7 IN A ROW. GOT A LIGHT?", ["THAT'S 7 IN A ROW.", 'GOT A LIGHT?']),
       ('ACHILLES EATS, HECTOR PAYS', ['ACHILLES EATS,', 'HECTOR PAYS']),
       ('Η ΠΙΟ ΝΟΣΤΙΜΗ ΗΤΤΑ ΤΗΣ ΧΡΟΝΙΑΣ', ['Η ΠΙΟ ΝΟΣΤΙΜΗ', 'ΗΤΤΑ ΤΗΣ ΧΡΟΝΙΑΣ']),
+      # A name stays with its initial.
+      ('CONSTANTINE P. GETS EVEN', ['CONSTANTINE P.', 'GETS EVEN']),
     ):
-      words = text.split()
-      spans, _font = match_story._headline(pen, words, 250)
-      self.assertEqual([' '.join(words[start:end]) for start, end in spans], rows)
+      self.assertEqual(self.rows_of(pen, text, 250), rows)
+
+  def test_no_short_line_of_a_headline_between_two_long_ones(self):
+    pen = ImageDraw.Draw(Image.new('RGB', (10, 10)))
+    for text, rows in (
+      ('Η ΠΙΟ ΝΟΣΤΙΜΗ ΗΤΤΑ ΤΗΣ ΧΡΟΝΙΑΣ', ['Η ΠΙΟ ΝΟΣΤΙΜΗ', 'ΗΤΤΑ ΤΗΣ ΧΡΟΝΙΑΣ']),
+      ('ΤΟ ELO ΔΕΝ ΠΑΙΖΕΙ ΤΕΝΙΣ. BOB ΠΑΙΖΕΙ', ['ΤΟ ELO ΔΕΝ ΠΑΙΖΕΙ', 'ΤΕΝΙΣ. BOB ΠΑΙΖΕΙ']),
+      ('CASSANDRA KEEPS THE BET ALIVE', ['CASSANDRA KEEPS', 'THE BET ALIVE']),
+    ):
+      self.assertEqual(self.rows_of(pen, text, 400), rows)
 
 
 class WordsTest(unittest.TestCase):

@@ -328,9 +328,11 @@ def _ground(surface, night):
 ###############################################################################
 def _ends(words, end):
   """How well a line of the headline ends before that word: best where the sentence takes a
-  breath, not right after that, and not with an article or a number, which belong to the
-  next word."""
-  word = words[end - 1]
+  breath, not right after that, not with an article or a number, which belong to the next
+  word, and never between a name and its initial."""
+  word, after = words[end - 1], words[end]
+  if len(after) == 2 and after[-1] == '.':
+    return 0.5
   if word[-1] in BREATHS:
     return 1.1
   if len(word) < 4 or word.isdigit():
@@ -341,7 +343,7 @@ def _ends(words, end):
 def _headline(draw, words, high):
   """([(the first word, the one after the last) of each line], the font): as big as they
   get in that room, on four lines at most, and rather a bit smaller than with one line much
-  shorter than the others."""
+  shorter than the others, above all between two of them."""
   font = _font('news', 100)
   long = {
     (start, end): draw.textlength(' '.join(words[start:end]), font=font)
@@ -354,7 +356,9 @@ def _headline(draw, words, high):
       longest = max(long[span] for span in spans)
       size = min(200, 100 * INSIDE / longest, high / lines / LEAD)
       full = sum(long[span] for span in spans) / lines / longest
-      worth = size * math.sqrt(full) * math.prod(_ends(words, end) for _, end in spans[:-1])
+      hole = any(long[span] < 0.45 * longest for span in spans[1:-1])
+      worth = size * math.sqrt(full) * (0.7 if hole else 1)
+      worth *= math.prod(_ends(words, end) for _, end in spans[:-1])
       if not best or worth > best[0]:
         best = worth, int(size), spans
   return best[2], _font('news', best[1])
