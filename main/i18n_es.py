@@ -88,7 +88,6 @@ ES = {
   'Τουρνουά': 'Torneo',
   '{n} παίχτες': '{n} jugadores',
   'Νικητής ημέρας': 'Ganador del día',
-  'έως {day}': 'hasta el {day}',
   'Χώμα': 'Tierra',
   'Σκληρό': 'Dura',
   'Γρασίδι': 'Hierba',

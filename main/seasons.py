@@ -7,10 +7,12 @@ Whatever is about Christmas or the holidays ends on January 7, on every page
 The Poker pages wear Christmas trees and lights from December 1 to that day
 (Lipis, 2026-12-22, issue 236).
 
-The Tennis pages follow the tour (Lipis, 2026-12-22, issue 235): clay, grass
+The tennis year follows the tour (Lipis, 2026-12-22, issue 235): clay, grass
 and hard courts, and winter when the tour is off. Each Grand Slam ends the
 season of its surface on the Sunday of its final; the hard courts go on to
-the ATP Finals, and the winter ends with the holidays.
+the ATP Finals, and the winter ends with the holidays. tennis_season() has
+the dates, and no page shows them for now: what the Tennis pages wear is for
+when the next season starts (Lipis, 2026-12-28).
 """
 
 import collections
@@ -68,34 +70,9 @@ TENNIS_NAMES = {
   OFF: 'Off season',
 }
 
-# The tennis pages: the ranking, the matches, the players, the Slams and the
-# Race. The other clubs' pages stay as they are.
-TENNIS_PAGES = (
-  'welcome',
-  'bets_page',
-  'club_tennis',
-  'match_view',
-  'match_submit',
-  'player_profile',
-  'h2h',
-  'h2h_pick',
-  'live_new',
-  'progress',
-  'records',
-  'race',
-  'rules',
-  'year_review',
-)
-TENNIS_GROUPS = ('slam_',)
-
-# key: clay, grass, hard or off; name: as the pages show it; until: its last
+# key: clay, grass, hard or off; name: what the tour calls it; until: its last
 # day, a Sunday but for winter's.
 TennisSeason = collections.namedtuple('TennisSeason', 'key name until')
-
-
-def is_tennis(endpoint):
-  endpoint = endpoint or ''
-  return endpoint in TENNIS_PAGES or endpoint.startswith(TENNIS_GROUPS)
 
 
 def nearest_sunday(day):
@@ -132,11 +109,3 @@ def slam_name(day):
   belongs to the winter, and the Slam, of the year after."""
   season = ('winter', 'spring', 'summer', 'autumn')[day.month % 12 // 3]
   return '%s %d' % (SLAM_NAMES[season], day.year + (day.month == 12))
-
-
-def tennis_look(endpoint, today, preview=None):
-  """The season a page wears, None when it isn't a tennis page. preview
-  (?season=clay) shows another season's look, to see them all on any day."""
-  if not is_tennis(endpoint):
-    return None
-  return tennis_season(today, preview if preview in TENNIS_NAMES else None)

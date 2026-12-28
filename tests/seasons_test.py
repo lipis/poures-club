@@ -1,4 +1,4 @@
-"""The seasonal looks: when and where they show."""
+"""The seasonal looks, when and where they show, and the dates of the tennis year."""
 
 import os
 import sys
@@ -73,19 +73,16 @@ class SeasonsTest(unittest.TestCase):
         self.assertEqual(season.until.weekday(), 6, day)
       day += timedelta(days=1)
 
-  def test_tennis_look_is_for_tennis_pages(self):
+  def test_the_next_time_a_season_comes(self):
     today = date(2027, 5, 1)
-    for endpoint in ('welcome', 'player_profile', 'h2h', 'slam_view', 'race'):
-      self.assertEqual(seasons.tennis_look(endpoint, today).key, 'clay', endpoint)
-    for endpoint in ('clubs', 'club_chess', 'club_poker', 'poker_night', 'profile', None):
-      self.assertIsNone(seasons.tennis_look(endpoint, today), endpoint)
-    # ?season= shows any of the looks, with the dates of the next time it comes.
-    look = seasons.tennis_look('welcome', today, 'grass')
-    self.assertEqual((look.key, look.until), ('grass', date(2027, 7, 11)))
-    look = seasons.tennis_look('welcome', today, 'off')
-    self.assertEqual((look.key, look.until), ('off', date(2028, 1, 7)))
-    self.assertEqual(seasons.tennis_look('welcome', today, 'carpet').key, 'clay')
-    self.assertIsNone(seasons.tennis_look('clubs', today, 'grass'))
+    for key, until in (
+      ('clay', date(2027, 6, 6)),
+      ('grass', date(2027, 7, 11)),
+      ('hard', date(2027, 11, 21)),
+      ('off', date(2028, 1, 7)),
+    ):
+      season = seasons.tennis_season(today, key)
+      self.assertEqual((season.key, season.until), (key, until))
 
 
 if __name__ == '__main__':
