@@ -54,7 +54,10 @@ def file(**more):
     'people': 1000,
     'counts': {'reviews': 2, 'photos': 30},
     'whats': {'taverna': IN_LANGS},
-    'places': [place(), place('Another', stars=0, days=['2025-02-02', '2025-01-01', '2025-01-01'])],
+    'places': [
+      place(views=70),
+      place('Another', stars=0, days=['2025-02-02', '2025-01-01', '2025-01-01']),
+    ],
     'top': [{'picture': 'top-1', 'place': 1, 'day': '2025-01-01', 'video': True}],
     'plates': [{'picture': 'plate-1', 'place': 0, 'wide': [1, 2, 3, 4], 'tall': [5, 6, 7, -8]}],
     'maps': MAPS,
@@ -67,6 +70,7 @@ class FoodieTest(unittest.TestCase):
     found = foodie.clean(file(more='of it'))
     self.assertEqual(sorted(found), sorted(file()))
     self.assertEqual(found['places'][1]['days'], ['2025-01-01', '2025-02-02'])  # once each
+    self.assertEqual([row['views'] for row in found['places']], [70, 0])
     self.assertEqual(found['words']['da']['story'], 'some words')
     self.assertEqual(found['counts'], {'reviews': 2, 'photos': 30})
     self.assertEqual(
@@ -78,6 +82,8 @@ class FoodieTest(unittest.TestCase):
     cooking = foodie.clean(file(cook=COOK))
     self.assertEqual(cooking['cook'], COOK)
     self.assertEqual(foodie.pictures(cooking)['cook'], 'jpg')
+    towns = {'Town': IN_LANGS}
+    self.assertEqual(foodie.clean(file(towns=towns))['towns'], towns)
     words = file()['words']
     for wrong in (
       None,
@@ -98,6 +104,7 @@ class FoodieTest(unittest.TestCase):
       file(plates=[{'picture': 'plate-1', 'place': 0, 'wide': [1, 2, 3]}]),
       file(maps=[MAPS[0] | {'edges': [23.1, 39.9, 22.9, 40.1]}]),
       file(maps=[MAPS[0] | {'by': {'name': 'Somebody', 'link': 'ftp://example.com/'}}]),
+      file(towns={'Town': {'el': 'x'}}),
       file(cook={'picture': 'cook'}),
       file(cook=COOK | {'hand': [15, 88]}),  # lower than an end of the dish
       file(cook=COOK | {'dish': [40, 90, 0, 85, 10]}),
@@ -128,6 +135,15 @@ class FoodieTest(unittest.TestCase):
     ]
     self.assertEqual(foodie.near(places, HOME), [0, 4, 5])
     self.assertEqual(foodie.near(places[:4], HOME), [0, 1])  # too few of them close to home
+    # The ones with something to say, when they are enough.
+    told = [place(text='Good'), place(picture='place-1'), place(text='Bad', stars=1)]
+    self.assertEqual(foodie.near([*places, *told], HOME), [0, 4, 5, 6, 7])
+    self.assertEqual(foodie.near([*places, *told, place(text='Good')], HOME), [6, 7, 9])
+
+  def test_most_read(self):
+    places = [place(views=9), *(place(text='Good', views=n) for n in (3, 0, 5, 1, 2, 4, 6))]
+    self.assertEqual(foodie.most_read(places), [7, 3, 6, 1, 5])
+    self.assertEqual(foodie.most_read([place(text='Good')]), [])  # from an older file
 
   def test_menu(self):
     places = [
@@ -138,15 +154,30 @@ class FoodieTest(unittest.TestCase):
       place(text='Good'),
       place(stars=4, sure=True, text='Without a second thought'),
     ]
-    self.assertEqual(foodie.menu(places), [('fish', [1], []), ('table', [5, 4, 3, 0], [])])
-    # Many of them: the first ones, and the names of the rest by their stars.
-    many = [place(stars=stars) for stars in (5,) * foodie.SHOWN + (2, 5, 4)]
-    ((kind, numbers, rest),) = foodie.menu(many)
+    self.assertEqual(foodie.menu(places), [('fish', [1], [], []), ('table', [5, 4, 3, 0], [], [])])
+
+  def test_long_menu(self):
+    """The first ones of a kind, the others with something to say, and the names of the rest."""
     last = foodie.SHOWN
-    self.assertEqual((kind, numbers), ('table', [*range(last)]))
-    self.assertEqual(rest, [(5, [last + 1]), (4, [last + 2]), (2, [last])])
-    ((_kind, numbers, rest),) = foodie.menu(many[:-1])
-    self.assertEqual((len(numbers), rest), (foodie.SHOWN + 2, []))
+    first = [place(text='Good', views=90 - n) for n in range(last)]
+    more = [place(text='Good', views=views) for views in (1, 3)] + [place(picture='place-1')]
+    rest = [place(stars=stars) for stars in (2, 5, 4)]
+    self.assertEqual(
+      foodie.menu([*rest, *more, *first]),
+      [('table', [*range(6, 6 + last)], [4, 3, 5], [(5, [1]), (4, [2]), (2, [0])])],
+    )
+    # One or two of them have room next to the first ones, with words or without.
+    ((_kind, shown, others, names),) = foodie.menu([*first, *more[1:], *rest])
+    self.assertEqual((shown, others, len(names)), ([*range(last + 2)], [], 3))
+    ((_kind, shown, others, names),) = foodie.menu([*first, *more[1:], *rest[1:]])
+    self.assertEqual((len(shown), others, names), (last + 4, [], []))
+
+  def test_fives(self):
+    many, bad = [place() for _ in range(foodie.MANY)], place(stars=2)
+    found = foodie.fives([*many, bad, place(stars=0)])
+    self.assertEqual(found, (foodie.MANY, foodie.MANY + 1))
+    self.assertIsNone(foodie.fives([*many[2:], bad]))
+    self.assertIsNone(foodie.fives([*many, place(stars=3)]))  # nothing that they didn't like
 
   def test_notes(self):
     often = ['2024-06-%02d' % day for day in range(1, 1 + foodie.OFTEN)]
@@ -181,6 +212,24 @@ class FoodieTest(unittest.TestCase):
     # All of the city is one stain on the map of the land.
     self.assertEqual([(s['places'], s.get('map')) for s in land], [([1, 2, 0, 5], 0), ([3], None)])
     self.assertEqual(foodie.stains([], MAPS), ([[], []], []))
+    # And all of the land on a wider one: the city is in there, not next to it as well.
+    wider = [*MAPS, {'picture': 'map-3', 'edges': [-10, 30, 40, 60], 'name': IN_LANGS}]
+    (*_closer, world), beyond = foodie.stains(places, wider)
+    self.assertEqual(beyond, [])
+    self.assertEqual(
+      [(s['places'], s.get('map')) for s in world], [([3, 1, 2, 0, 5], 1), ([4], None)]
+    )
+
+  def test_town_of(self):
+    places = [place(where='Volos'), place(where=''), place(where='Volos'), place(where='Pilio')]
+    town = lambda numbers, sheet=1: foodie.town_of(
+      {'places': numbers}, places, MAPS[sheet]['edges']
+    )
+    self.assertEqual(town([3, 1, 0, 2]), 'Volos')  # where most of them are
+    self.assertEqual(town([3, 1, 0]), 'Pilio')  # or the best one
+    self.assertIsNone(town([0]))
+    self.assertIsNone(town([1, 1]))
+    self.assertIsNone(town([0, 2], sheet=0))
 
   def test_names_on_a_map(self):
     def names(*spots):
@@ -213,7 +262,8 @@ class FoodieTest(unittest.TestCase):
     played = [date(2024, 5, 5), date(2024, 6, 6)]
     found = foodie.receipts(places, top, '2023-01-01', date(2025, 12, 31), played)
     self.assertEqual([row['year'] for row in found], [2023, 2024, 2025])
-    self.assertEqual([row['photo'] for row in found], [1, None, 0])  # the most seen of a year
+    # The last one of a year, which the file may have only for its receipt.
+    self.assertEqual([row['photo'] for row in found], [1, None, 2])
     self.assertEqual([row['tennis'] for row in found], [0, 2, 0])
     self.assertEqual(found[1]['tables'], [])
     self.assertEqual(found[2]['tables'], [(date(2025, 1, 1), 1), (date(2025, 1, 2), 0)])

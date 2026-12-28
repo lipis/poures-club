@@ -163,7 +163,7 @@ export const initFoodie = (): void => {
   const slip = table?.querySelector<HTMLElement>('[data-foodie-slip]');
   const bell = table?.querySelector<HTMLElement>('[data-foodie-bell]');
   if (!root || !table || !slip || !bell) return;
-  const places: Place[] = JSON.parse(root.dataset.places || '[]');
+  const places: Record<number, Place> = JSON.parse(root.dataset.places || '{}');
   const tonight: number[] = JSON.parse(root.dataset.tonight || '[]');
   const part = <T extends HTMLElement>(name: string): T | null =>
     slip.querySelector<T>(`[data-foodie-${name}]`);

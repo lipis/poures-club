@@ -111,18 +111,27 @@ def by_town(places, numbers):
   return itertools.groupby(sorted(numbers, key=town), town)
 
 
+def slip(place, file):
+  """What script/site/foodie.ts puts on the slip of a place."""
+  return {key: place[key] for key in ('name', 'stars', 'text', 'link', 'sure')} | {
+    'where': ', '.join(part for part in (place['said'], place['where']) if part),
+    'picture': picture_url(file, place['picture']) if place['picture'] else '',
+  }
+
+
 def page_data(foodie_db, file):
   """What the page works out of its file."""
   today = slam_store.today()
   places, lang = file['places'], i18n.get_lang()
   played = [match_db.date for match_db in match_cache.player_matches(foodie_db.key)]
   maps, (sheets, beyond) = file['maps'], foodie.stains(places, file['maps'])
-  notes = foodie.notes(places, file['home'])
+  notes, towns = foodie.notes(places, file['home']), file.get('towns', {})
   places = [
     place
     | {
       'number': number,
       'link': foodie.link_to(place),
+      'where': towns.get(place['where'], {}).get(lang) or place['where'],
       'said': file['whats'][place['what']][lang],
       'note': notes.get(number),
       'km': round(foodie.km(place['spot'], file['home'])),
@@ -130,32 +139,32 @@ def page_data(foodie_db, file):
     for number, place in enumerate(places)
   ]
 
-  def name_of(stain):
-    many = len(stain['places'])
+  def name_of(stain, sheet):
+    many, town = len(stain['places']), foodie.town_of(stain, places, sheet['edges'])
     if 'map' in stain:
-      return '%s ×%d' % (maps[stain['map']]['name'][lang], many)
+      town = maps[stain['map']]['name'][lang]
+    if town:
+      return '%s ×%d' % (town, many)
     name = places[stain['places'][0]]['name']
     return '%s +%d' % (name, many - 1) if many > 1 else name
 
-  cook = file.get('cook')
+  cook, tonight = file.get('cook'), foodie.near(places, file['home'])
+  told = {*tonight, *(plate['place'] for plate in file['plates'])}  # by the bell and the plates
   return {
     'places': places,
     'cook': cook and cook | {key: cook[key][lang] for key in ('title', 'more', 'enough')},
-    # What script/site/foodie.ts puts on a slip.
-    'slips': [
-      {key: place[key] for key in ('name', 'stars', 'text', 'link', 'sure')}
-      | {'where': ', '.join(part for part in (place['said'], place['where']) if part)}
-      | {'picture': picture_url(file, place['picture']) if place['picture'] else ''}
-      for place in places
-    ],
+    'slips': {number: slip(places[number], file) for number in told},
     'top': [photo | {'day': date.fromisoformat(photo['day'])} for photo in file['top']],
-    'tonight': foodie.near(places, file['home']),
+    'tonight': tonight,
+    'read': foodie.most_read(places),
+    'views': sum(place.get('views', 0) for place in places),
     'menu': foodie.menu(places),
+    'fives': foodie.fives(places),
     'sure': sum(place['sure'] for place in places),
     'maps': [
       sheet
       | {'said': sheet['name'][lang], 'ratio': (tall := foodie.ratio(sheet['edges']))}
-      | {'stains': foodie.with_names(stains, [name_of(stain) for stain in stains], tall)}
+      | {'stains': foodie.with_names(stains, [name_of(stain, sheet) for stain in stains], tall)}
       for sheet, stains in zip(maps, sheets)
     ],
     # By town, the ones with the most first.

@@ -5454,7 +5454,8 @@ class AppTest(unittest.TestCase):
       'places': [
         place
         | {'name': 'Made <up> grill', 'kind': 'grill', 'spot': [40.0, 23.0], 'sure': True}
-        | {'days': ['2024-05-01', '2025-06-01'], 'text': "It's <good>", 'picture': 'place-1'},
+        | {'days': ['2024-05-01', '2025-06-01'], 'text': "It's <good>", 'picture': 'place-1'}
+        | {'views': 12345},
         place
         | {'name': 'Made <up> hotel', 'kind': 'sleep', 'spot': [40.05, 23.05]}
         | {'days': ['2025-07-01'], 'alone': True},
@@ -5554,8 +5555,11 @@ class AppTest(unittest.TestCase):
       self.assertNotRegex(text, '<up>|<good>|<away>')
       self.assertEqual(text.count('class="foodie-receipt '), day_in_greece().year - 2024 + 1)
       self.assertEqual(text.count('class="foodie-stain"'), 2)
+      read = text[text.index('class="foodie-read"') : text.index('foodie-menu')]
+      self.assertIn('12,345' if lang == 'en' else '12.345', read)
+      self.assertEqual(read.count('<li>'), 1)
       # What we say about their own cooking is next to the photo of it.
-      cook = text[text.index('foodie-cook') : text.index('foodie-end')]
+      cook = text[text.index('foodie-cook') : text.index('foodie-skewer')]
       self.assertIn('data-foodie-cook="Made &lt;up&gt; enough"', cook)
       self.assertIn('Made &lt;up&gt; home', cook)
       self.assertIn('0.00 €' if lang == 'en' else '0,00 €', text)
@@ -5569,11 +5573,11 @@ class AppTest(unittest.TestCase):
       for key in ('places', 'tonight')
     }
     self.assertEqual(told['tonight'], [0])
-    slip = told['places'][0]
+    self.assertEqual([*told['places']], ['0'])
+    slip = told['places']['0']
     self.assertEqual((slip['name'], slip['text']), ('Made <up> grill', "It's <good>"))
     self.assertEqual((slip['stars'], slip['sure']), (5, True))
     self.assertEqual(self.client.get(slip['picture']).mimetype, 'image/jpeg')
-    self.assertEqual(told['places'][1]['picture'], '')
 
     # The pictures have addresses of their own, which end with the next file.
     text = self.client.get(page).text
@@ -5593,6 +5597,56 @@ class AppTest(unittest.TestCase):
     text = self.client.get(page).text
     self.assertNotIn('foodie-cook', text)
     self.assertIn('Made &lt;up&gt; home', text[text.index('foodie-review') :])
+
+  def test_foodie_long_menu(self):
+    """A place that has no room on the menu is on a page that opens over it, once."""
+    import foodie
+    import my_runs
+
+    self.make_user(foodie.FOODIE)
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    page, file = self.at('foodie'), self.foodie_file()
+    grill = file['places'][0] | {'picture': ''}
+    many = [grill | {'name': 'Grill <%d>' % n, 'views': 100 - n} for n in range(foodie.SHOWN + 5)]
+    bad = [grill | {'name': 'Bad %d' % n, 'stars': 1, 'text': '', 'sure': False} for n in range(3)]
+    file['places'][3:] = many + bad
+    self.put_foodie(json.dumps(file).encode())
+    text = self.client.get(page).text
+    menu = text[text.index('foodie-menu-columns') : text.index('foodie-map')]
+    menu, opened = menu.split('<dialog')
+    self.assertRegex(menu, 'data-ask="foodie-grill"[^>]*>και άλλα 6 <')
+    self.assertIn('id="foodie-grill"', opened)
+    names = lambda part: re.findall('<strong>(.+?)</strong>', part)
+    everybody = ['Made &lt;up&gt; grill'] + ['Grill &lt;%d&gt;' % n for n in range(len(many))]
+    self.assertEqual(names(menu)[1 : foodie.SHOWN + 1], everybody[: foodie.SHOWN])
+    self.assertEqual(names(opened), everybody[foodie.SHOWN :])
+    self.assertEqual(menu.count('>Bad '), 3)
+    self.assertNotIn('Bad', opened)
+
+  def test_foodie_long_year(self):
+    import foodie
+    import my_runs
+
+    self.make_user(foodie.FOODIE)
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    page, file = self.at('foodie'), self.foodie_file()
+    start = date(2025, 1, 1)
+    file['places'][0]['days'] = [str(start + timedelta(n)) for n in range(foodie.LINES)]
+    file['towns'] = {'Made <up> town': {lang: 'Town in %s' % lang for lang in foodie.LANGS}}
+    self.put_foodie(json.dumps(file).encode())
+    text = self.client.get(page).text
+    self.assertIn('Έφαγε σπίτι.', text[text.index('<h3>2024<') : text.index('<h3>2025<')])
+    # With the two places of the summer it's too long, so a tap unrolls the end of it.
+    year = text[text.index('<h3>2025<') : text.index('<h3>2026<')]
+    shown, rest = year.split('<details')
+    self.assertEqual((shown.count('<time'), rest.count('<time')), (foodie.LINES, 2))
+    self.assertIn('και άλλα 2', rest)
+    # A town has a name in every language.
+    for lang in foodie.LANGS:
+      self.client.get('/lang/%s/' % lang)
+      text = self.client.get(page).text
+      self.assertIn('Town in %s' % lang, text)
+      self.assertNotIn('Made &lt;up&gt; town', text)
 
   def ticket(self, user_db):
     """The ticket of a bet with the champion, on the page about them: where it leads, what it

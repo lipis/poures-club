@@ -345,6 +345,110 @@
     gap: 8px;
   }
 
+  /* At the stove, with the photo sticking out of its card --------------------- */
+  .foodie-cook {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding: 28px 20px 26px;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--oc-green-9) 74%, var(--oc-gray-9));
+    box-shadow: var(--lift);
+    color: var(--oc-white);
+    @media (--tablet-up) {
+      --out: 44px; /* of the card, above and below */
+      grid-template: 'title print' 1fr 'text print' 1fr / minmax(0, 1fr) clamp(280px, min(33vw, 56vh), 460px);
+      gap: 22px clamp(28px, 5vw, 80px);
+      margin-block: calc(var(--edge) + var(--out));
+      padding: 0 clamp(28px, 5vw, 84px);
+    }
+    h2 {
+      margin: 0;
+      font-size: clamp(38px, 11.6vw, 54px);
+      letter-spacing: -0.045em;
+      line-height: 0.98;
+      @media (--tablet-up) {
+        align-self: end;
+        font-size: clamp(42px, 5.6vw, 92px);
+      }
+    }
+    p {
+      font-size: clamp(17px, 1.5vw, 23px);
+    }
+    .foodie-stars {
+      margin-top: 14px;
+      color: var(--lemon);
+      font-size: clamp(26px, 2.4vw, 38px);
+    }
+  }
+  .foodie-cook-text {
+    max-width: 30em;
+  }
+  .foodie-print {
+    justify-self: center;
+    width: min(100% + 24px, 420px);
+    margin: 0 -12px;
+    padding: 10px 10px 0;
+    border: 0;
+    border-radius: 5px;
+    background: var(--oc-white);
+    box-shadow: var(--lift);
+    color: var(--oc-gray-9);
+    transform: rotate(-1.2deg);
+    @media (--tablet-up) {
+      grid-area: print;
+      width: 100%;
+      margin: calc(var(--out) * -1) 0;
+      padding: 14px 14px 0;
+      transform: rotate(2deg);
+    }
+    &:focus-visible {
+      outline: 3px solid var(--lemon);
+      outline-offset: 3px;
+    }
+  }
+  .foodie-print-photo {
+    display: block;
+    position: relative;
+    overflow: hidden;
+    border-radius: 3px;
+    container-type: inline-size;
+    img {
+      width: 100%;
+    }
+    span {
+      position: absolute;
+      inset-inline: 0;
+    }
+    i {
+      position: absolute;
+      width: 0.95cqw;
+      height: 0.45cqw;
+      border-radius: 70% 20%;
+      background: color-mix(in srgb, var(--oc-lime-8) 62%, var(--oc-gray-7));
+      &:nth-child(3n) {
+        width: 0.7cqw;
+        background: color-mix(in srgb, var(--oc-lime-6) 62%, var(--oc-gray-6));
+      }
+      &:nth-child(5n) {
+        height: 0.65cqw;
+        background: color-mix(in srgb, var(--oc-lime-9) 62%, var(--oc-gray-8));
+      }
+    }
+  }
+  .foodie-print-says {
+    display: block;
+    padding: 8px 4px 10px;
+    font-family: var(--font-family-hand);
+    font-size: 25px;
+    line-height: 1.25;
+    text-align: center;
+    @media (--tablet-up) {
+      padding: 10px 4px 14px;
+      font-size: clamp(24px, 2.2vw, 32px);
+    }
+  }
+
   /* The level: a skewer on its paper ------------------------------------------- */
   .foodie-skewer {
     display: grid;
@@ -437,6 +541,21 @@
       margin: 10px 0 6px;
     }
   }
+  :is(.foodie-prints, .foodie-read) i {
+    position: absolute;
+    top: -5px;
+    left: -5px;
+    min-width: 26px;
+    padding: 2px 6px;
+    border-radius: 8px;
+    background: var(--lemon);
+    color: var(--oc-gray-9);
+    font-family: var(--font-family-display);
+    font-size: 15px;
+    font-style: normal;
+    font-weight: 800;
+    text-align: center;
+  }
   .foodie-prints {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -480,21 +599,6 @@
         aspect-ratio: 1;
         border-width: 7px;
       }
-    }
-    i {
-      position: absolute;
-      top: -5px;
-      left: -5px;
-      min-width: 26px;
-      padding: 2px 6px;
-      border-radius: 8px;
-      background: var(--lemon);
-      color: var(--oc-gray-9);
-      font-family: var(--font-family-display);
-      font-size: 15px;
-      font-style: normal;
-      font-weight: 800;
-      text-align: center;
     }
     li:nth-child(-n + 3) i {
       @media (--tablet-up) {
@@ -554,6 +658,102 @@
     }
   }
 
+  /* And the reviews */
+  .foodie-read {
+    margin-top: 30px;
+    @media (--tablet-up) {
+      margin-top: 38px;
+    }
+    h3 {
+      margin: 0 0 16px;
+      color: inherit;
+      font-size: clamp(17px, 1.6vw, 26px);
+      line-height: 1.2;
+      text-align: left;
+      b {
+        margin-right: 4px;
+        color: var(--lemon);
+        font-size: 1.9em;
+        font-weight: 800;
+        letter-spacing: -0.05em;
+      }
+    }
+    /* To swipe on a phone */
+    ol {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      margin: -6px -18px 0;
+      padding: 6px 18px 4px;
+      scroll-snap-type: x mandatory;
+      scroll-padding: 0 18px;
+      scrollbar-width: none;
+      @media (--tablet-up) {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        overflow: visible;
+        margin: 0;
+        padding: 0;
+      }
+      @media (--laptop-up) {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+    li {
+      flex: 0 0 82%;
+      scroll-snap-align: start;
+      @media (--tablet-up) {
+        grid-column: span 2;
+        &:nth-child(n + 4) {
+          grid-column: span 3;
+        }
+      }
+      @media (--laptop-up) {
+        &:nth-child(n) {
+          grid-column: auto;
+        }
+      }
+    }
+    a {
+      display: flex;
+      position: relative;
+      flex-direction: column;
+      height: 100%;
+      padding: 16px 16px 12px;
+      border-radius: 9px;
+      background: var(--oc-white);
+      color: var(--oc-gray-9);
+      text-decoration: none;
+      box-shadow: 0 6px 14px color-mix(in srgb, var(--oc-black) 34%, transparent);
+      &:hover strong {
+        color: var(--blue);
+        text-decoration: underline;
+      }
+    }
+    strong {
+      font-size: 16px;
+      line-height: 1.25;
+      overflow-wrap: break-word;
+    }
+    q {
+      display: -webkit-box;
+      overflow: hidden;
+      margin: 5px 0 9px;
+      color: var(--oc-gray-7);
+      font-size: 14px;
+      line-height: 1.42;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 6;
+      line-clamp: 6;
+    }
+    small {
+      margin-top: auto;
+      color: var(--blue);
+      font-size: 14px;
+      font-weight: 700;
+    }
+  }
+
   /* The menu ------------------------------------------------------------------ */
   .foodie-menu {
     padding: 34px 22px 26px;
@@ -582,7 +782,7 @@
       font-size: clamp(38px, 5.4vw, 88px);
       letter-spacing: -0.05em;
       @media (--laptop-up) {
-        grid-row: 1 / 3;
+        grid-row: 1 / span 3;
       }
     }
   }
@@ -642,10 +842,20 @@
       text-align: left;
       break-after: avoid;
     }
+  }
+  /* Its dishes, there or on a page of their own */
+  :is(.foodie-kind, .foodie-menu-page) {
     li {
       position: relative;
       margin-bottom: 13px;
       break-inside: avoid;
+    }
+    img {
+      width: 100%;
+      margin: 5px 0 8px;
+      border-radius: 5px;
+      aspect-ratio: 3 / 2;
+      object-fit: cover;
     }
     li a {
       display: flex;
@@ -712,6 +922,73 @@
     }
   }
 
+  .foodie-menu-opens {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin: 2px 0 12px;
+    padding: 9px 14px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--oc-blue-1);
+    color: var(--blue);
+    font-size: 15px;
+    font-weight: 700;
+    break-inside: avoid;
+    &:hover {
+      background: var(--oc-blue-2);
+    }
+  }
+  .foodie-menu-page {
+    width: min(1120px, calc(100vw - 20px));
+    max-height: calc(100dvh - 20px);
+    padding: 0 20px 14px;
+    border-radius: 10px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    @media (--tablet-up) {
+      width: min(1120px, calc(100vw - 60px));
+      max-height: calc(100dvh - 60px);
+      padding: 0 40px 26px;
+    }
+    ul {
+      column-width: 280px;
+      column-gap: 48px;
+      column-rule: 1px solid var(--oc-blue-2);
+    }
+  }
+  /* It stays there, with the way out on it */
+  .foodie-menu-page-top {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 -20px 16px;
+    padding: 12px 10px 8px 20px;
+    border-bottom: 2px solid var(--blue);
+    background: var(--oc-white);
+    @media (--tablet-up) {
+      margin-inline: -40px;
+      padding: 18px 30px 12px 40px;
+    }
+    h3 {
+      margin: 0;
+      outline: 0;
+      color: var(--blue);
+      font-size: clamp(21px, 2.4vw, 32px);
+      letter-spacing: -0.03em;
+      text-align: left;
+    }
+    .btn {
+      border: 0;
+      background: none;
+      font-size: 18px;
+    }
+  }
+
   .foodie-rest {
     margin: 4px 0 8px;
     color: var(--oc-gray-6);
@@ -729,22 +1006,19 @@
 
   /* The paper with the maps --------------------------------------------------- */
   .foodie-map {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 34px 24px;
+    align-items: start;
+    @media (--wide-up) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+    }
   }
   :is(.foodie-map-text, .foodie-years-text) {
     padding: 20px 22px;
     border-radius: 14px;
     background: var(--oc-white);
     box-shadow: var(--lift);
-  }
-  .foodie-map-text {
-    flex: 1 0 100%;
-    @media (--wide-up) {
-      flex: 0.5 1 0;
-    }
   }
   .foodie-beyond {
     margin-top: 10px;
@@ -761,6 +1035,11 @@
       color: var(--blue);
     }
   }
+  .foodie-sheets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 34px 24px;
+  }
   .foodie-sheet {
     position: relative;
     flex: 1 0 100%;
@@ -771,8 +1050,8 @@
     background: var(--oc-white);
     box-shadow: var(--lift);
     @media (--tablet-up) {
-      /* As tall as the one next to it */
-      flex: var(--ratio) 1 24px;
+      /* Two in a row, each as tall as the one next to it */
+      flex: var(--ratio) 1 calc(var(--ratio) * 40% + 24px);
     }
     > div {
       position: relative;
@@ -1040,12 +1319,12 @@
         font-size: 17px;
         line-height: 1.15;
       }
-      &:is(.is-none, .is-more) {
+      &.is-none {
         color: var(--oc-gray-6);
       }
     }
     /* Many of them: one line for each */
-    &.is-long li:not(.is-note, .is-more) {
+    &.is-long li:not(.is-note) {
       margin-bottom: 1px;
       font-size: 12.5px;
       line-height: 1.5;
@@ -1073,6 +1352,42 @@
       font-variant-numeric: tabular-nums;
     }
   }
+  /* The rest of a long one: with a tap it unrolls */
+  .foodie-more {
+    interpolate-size: allow-keywords;
+    margin-top: -8px;
+    summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 38px;
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+      &::-webkit-details-marker {
+        display: none;
+      }
+    }
+    &::details-content {
+      overflow: clip;
+      block-size: 0;
+      transition: block-size 0.9s ease-in-out;
+    }
+    &[open] {
+      summary {
+        display: none;
+      }
+      &::details-content {
+        block-size: auto;
+      }
+    }
+    .foodie-receipt & ul {
+      padding-top: 0;
+      border-top: 0;
+    }
+  }
   .foodie-receipt-photo {
     display: block;
     margin: 0 -6px 12px;
@@ -1081,110 +1396,6 @@
       aspect-ratio: 5 / 4;
       border-radius: 5px;
       object-fit: cover;
-    }
-  }
-
-  /* At the stove, with the photo sticking out of its card --------------------- */
-  .foodie-cook {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-    padding: 28px 20px 26px;
-    border-radius: 18px;
-    background: color-mix(in srgb, var(--oc-green-9) 74%, var(--oc-gray-9));
-    box-shadow: var(--lift);
-    color: var(--oc-white);
-    @media (--tablet-up) {
-      --out: 44px; /* of the card, above and below */
-      grid-template: 'title print' 1fr 'text print' 1fr / minmax(0, 1fr) clamp(280px, min(33vw, 56vh), 460px);
-      gap: 22px clamp(28px, 5vw, 80px);
-      margin-block: calc(var(--edge) + var(--out));
-      padding: 0 clamp(28px, 5vw, 84px);
-    }
-    h2 {
-      margin: 0;
-      font-size: clamp(38px, 11.6vw, 54px);
-      letter-spacing: -0.045em;
-      line-height: 0.98;
-      @media (--tablet-up) {
-        align-self: end;
-        font-size: clamp(42px, 5.6vw, 92px);
-      }
-    }
-    p {
-      font-size: clamp(17px, 1.5vw, 23px);
-    }
-    .foodie-stars {
-      margin-top: 14px;
-      color: var(--lemon);
-      font-size: clamp(26px, 2.4vw, 38px);
-    }
-  }
-  .foodie-cook-text {
-    max-width: 30em;
-  }
-  .foodie-print {
-    justify-self: center;
-    width: min(100% + 24px, 420px);
-    margin: 0 -12px;
-    padding: 10px 10px 0;
-    border: 0;
-    border-radius: 5px;
-    background: var(--oc-white);
-    box-shadow: var(--lift);
-    color: var(--oc-gray-9);
-    transform: rotate(-1.2deg);
-    @media (--tablet-up) {
-      grid-area: print;
-      width: 100%;
-      margin: calc(var(--out) * -1) 0;
-      padding: 14px 14px 0;
-      transform: rotate(2deg);
-    }
-    &:focus-visible {
-      outline: 3px solid var(--lemon);
-      outline-offset: 3px;
-    }
-  }
-  .foodie-print-photo {
-    display: block;
-    position: relative;
-    overflow: hidden;
-    border-radius: 3px;
-    container-type: inline-size;
-    img {
-      width: 100%;
-    }
-    span {
-      position: absolute;
-      inset-inline: 0;
-    }
-    i {
-      position: absolute;
-      width: 0.95cqw;
-      height: 0.45cqw;
-      border-radius: 70% 20%;
-      background: color-mix(in srgb, var(--oc-lime-8) 62%, var(--oc-gray-7));
-      &:nth-child(3n) {
-        width: 0.7cqw;
-        background: color-mix(in srgb, var(--oc-lime-6) 62%, var(--oc-gray-6));
-      }
-      &:nth-child(5n) {
-        height: 0.65cqw;
-        background: color-mix(in srgb, var(--oc-lime-9) 62%, var(--oc-gray-8));
-      }
-    }
-  }
-  .foodie-print-says {
-    display: block;
-    padding: 8px 4px 10px;
-    font-family: var(--font-family-hand);
-    font-size: 25px;
-    line-height: 1.25;
-    text-align: center;
-    @media (--tablet-up) {
-      padding: 10px 4px 14px;
-      font-size: clamp(24px, 2.2vw, 32px);
     }
   }
 
