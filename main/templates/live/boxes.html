@@ -29,7 +29,7 @@
     <form method="POST" action="{{url_for('live_act', ref=live_db.ref)}}">
       {{token}}
       # if (score.sets or live_db.match_key) and not live_db.demo
-        # if not over
+        # if not over and can_save
           <button name="do" value="save"><span class="bi bi-flag" aria-hidden="true"></span> {{_('Τέλος εδώ')}}: {{score.sets_won|join('–')}}</button>
         # endif
       # elif can_drop

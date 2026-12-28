@@ -8,7 +8,7 @@
   <form class="pad-form" method="POST" action="{{url_for('live_act', ref=live_db.ref)}}" data-live-form>
     {{token}}
     <input type="hidden" name="as" value="{{place}}">
-    <input type="hidden" name="seen" value="{{live_db.step}}">
+    {{buttons.knows()}}
     <header class="pad-top">
       # if on
         {{buttons.role()}}
@@ -34,13 +34,13 @@
       <p class="strip-note"><span class="bi bi-hand-index-thumb" aria-hidden="true"></span> {{_('Παίζει μόνο του. Με το πρώτο σου πάτημα το παίρνεις εσύ.')}}</p>
     # elif live_db.demo and not over
       <button class="strip-note" name="do" value="alone"><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Άφησέ το να παίξει μόνο του')}}</button>
+    # elif helps
+      <p class="strip-note"><span class="bi bi-people-fill" aria-hidden="true"></span> {{_('Αν πατήσετε δύο τον ίδιο πόντο, μετράει μία φορά.')}}</p>
     # elif live_db.match_key
       <p class="strip-note"><span class="bi bi-list-ol" aria-hidden="true"></span> {{_('Ό,τι αλλάζεις εδώ περνάει και στη βαθμολογία.')}}</p>
     # endif
-    # if error
-      <p class="pad-error" id="pad-error-{{live_db.step}}" role="alert">{{error}}</p>
-    # endif
     <p class="pad-lost" role="status"><span class="bi bi-wifi-off" aria-hidden="true"></span> {{_('Χωρίς σήμα. Ό,τι πάτησες θα μετρήσει μόλις γυρίσει.')}}</p>
+    {{buttons.refused()}}
   </form>
   # include 'live/end.html'
   # include 'live/boxes.html'

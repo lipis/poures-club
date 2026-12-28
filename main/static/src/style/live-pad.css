@@ -117,8 +117,9 @@
   @media (--phone) {
     padding: 0 12px;
   }
-  /* There is something to do: nobody is in the chair, or whoever is there has to hear it. */
-  &[name='do'],
+  /* There is something to do: nobody is in the chair, or whoever is there has to hear it.
+     Whoever could sit in it themselves knows. */
+  &[value^='appoint'],
   &.is-next {
     background: var(--oc-lime-4);
     color: var(--oc-gray-9);
@@ -362,6 +363,14 @@
       white-space: nowrap;
       opacity: 0.75;
     }
+    /* Somebody else's tap. */
+    img {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      object-fit: cover;
+      vertical-align: -2.5px;
+    }
   }
   :is(.pad-redo, .pad-more) {
     flex: 0 0 46px;
@@ -393,6 +402,11 @@
   text-align: center;
   animation: live-news 5s both;
   pointer-events: none;
+  /* Nothing is wrong: somebody else was quicker. */
+  &.is-said {
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+  }
 }
 /* Whatever they tap in the meantime is sent again by itself. */
 .pad-lost {
@@ -414,10 +428,21 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pad *,
-  .pad-error {
+  .pad * {
     animation: none;
     transition: none;
+  }
+  .pad .pad-error {
+    animation: pad-error 5s both;
+  }
+}
+/* It only goes away. */
+@keyframes pad-error {
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
 

@@ -12,19 +12,25 @@ Who does what:
   too, at any time (Lipis, 2026-12-27: "from my account, I should be able to control
   the whole thing, like undo, go back and everything, even if the match is over"), and
   the players for as long as they can fix any other match (config.EDIT_DAYS).
+- While they play, any other player of the ranking helps with the score too, umpire or
+  not, and nobody has to ask or to answer (Lipis, 2026-12-28: "let the ranked players
+  easily take over the umpire's seat or help around ... they know"). When it ends is
+  up to the others, until somebody has won it.
 - The umpire's chair has one place. One of the two players is enough to say who sits
   in it (Lipis, 2026-12-27), and so is whoever runs Tennis (2026-12-28). They pick a
   member, whose phone rings and who has nothing to accept, or show the QR code of the
-  chair, which also works for somebody without an account. The umpire can leave at any
-  moment, or give the chair to somebody else in the same two ways. Its code changes
-  with everybody who sits in it, so an old one opens nothing. Whoever opens a match
-  they don't play in, and doesn't run Tennis, only counts until they are picked.
+  chair, which also works for somebody without an account. And whoever is in the ranking
+  sits in it by themselves, in the place of whoever is there too. The umpire can leave
+  at any moment, or give the chair to somebody else in the same two ways. Its code
+  changes with everybody who sits in it, so an old one opens nothing.
 - Somebody who is there to count can forget to. After a while without a tap (SILENT)
   the stand starts a slow clap, which their phone claps too, and a notification brings
   them back to the box for the score by hand.
 - Two phones never count the same point twice: a tap says which score it saw
-  (`seen`), and one that saw an older score is refused. A tap sent again because
-  the answer never came carries the same `mark`, and counts once.
+  (`seen`), and one that saw an older score is refused. So is one that says again what
+  somebody else has just said (live_score.already()), until they have read that and tap
+  once more (`sure`). A tap sent again because the answer never came carries the same
+  `mark`, and counts once.
 
 When a match is over, the sets they finished are saved as a normal match, with
 all that follows (Elo, notifications, the Slam). A tap after that changes the saved
@@ -38,6 +44,7 @@ came, and a ticket with it. Their browser remembers it in a signed cookie, and
 their account once they sign in. Being a fan makes nobody a member of anything.
 """
 
+import collections
 from datetime import datetime
 from datetime import timedelta
 import time
@@ -75,6 +82,8 @@ SILENT = {
   live_score.GAME: timedelta(minutes=15),
 }
 SILENT_DEMO = timedelta(seconds=40)
+FEW = 3  # taps in a row, and somebody really counts, and doesn't only put something right
+LATELY = timedelta(minutes=10)  # whoever has tapped since then is helping
 FOLLOW = 6  # seconds without a tap, and the saved match follows the live one
 PRESENT_SECONDS = 12  # a viewer who asked for news this recently is "here"
 MAX_PRESENT = 1000  # viewers counted at once
@@ -198,6 +207,14 @@ def in_charge(user_db, live_db):
   return live_db.status == 'on' or (user_db.is_player and is_recent(live_db))
 
 
+def can_help(user_db, live_db):
+  """Any other player of the ranking, while they play: they know how to count, so they do,
+  or take the chair."""
+  if live_db.status != 'on' or live_db.demo or not is_member(user_db) or only_watches(user_db):
+    return False
+  return user_db.is_player and user_db.key not in live_db.player_keys
+
+
 def is_recent(live_db):
   """It ended in the last config.EDIT_DAYS days, that day included."""
   day = slam_store.local_date(live_db.ended)
@@ -225,18 +242,36 @@ def can_appoint(user_db, live_db):
 
 def can_sit(user_db, live_db):
   """Can take the chair, from whoever is in it too: somebody who may give it has shown them
-  its QR code."""
+  its QR code, or they are in the ranking."""
   if live_db.status != 'on' or only_watches(user_db) or is_umpire(user_db, live_db):
     return False
   if user_db and user_db.key in live_db.player_keys:
     return False
-  return has_link(live_db) or (live_db.demo and not live_db.has_umpire and runs_club(user_db))
+  if has_link(live_db) or can_help(user_db, live_db):
+    return True
+  return live_db.demo and not live_db.has_umpire and runs_club(user_db)
+
+
+def who_sits(live_db):
+  """Whoever is in the chair, or '': a button that puts somebody else in it says whom it saw
+  there."""
+  if live_db.umpire_key:
+    return 'u%d' % live_db.umpire_key.id()
+  return 'chair:' + live_db.umpire if live_db.umpire else ''
 
 
 def can_tap(user_db, live_db):
-  if in_charge(user_db, live_db):
+  if in_charge(user_db, live_db) or can_help(user_db, live_db):
     return True
   return live_db.status == 'on' and is_umpire(user_db, live_db)
+
+
+def can_save(user_db, live_db):
+  """Can end the match as it stands. Whoever only helps can once somebody has won it."""
+  if in_charge(user_db, live_db) or is_umpire(user_db, live_db):
+    return True
+  is_won = score_of(live_db, datetime.utcnow()).winner is not None
+  return is_won and can_help(user_db, live_db)
 
 
 def can_go_on(live_db, now):
@@ -256,18 +291,44 @@ def has_link(live_db):
   return bool(live_db.token) and live_db.token in (flask.session.get(SESSION) or [])
 
 
-def opener_counts(live_db):
-  """Whoever opened the match of two others keeps its score, until there has been an umpire:
-  when that one leaves, the two do."""
-  if live_db.demo or live_db.has_umpire or live_db.user_key in live_db.player_keys:
-    return False
-  return not any(action.get('chair') for action in live_db.actions)
+def by_key(by):
+  """The member who tapped, out of the `by` of an action, or None."""
+  return ndb.Key(model.User, int(by[1:])) if by and by.startswith('u') else None
+
+
+def counter_key(live_db):
+  """Whoever keeps the score of two others with nobody in the chair, or None when it is up to
+  the two: somebody who helps and has made the last few taps, or else whoever opened the
+  match, until there has been an umpire."""
+  if live_db.demo or live_db.has_umpire:
+    return None
+  last = live_score.live_actions(live_db.actions)[-FEW:]
+  bys = {None if action.get('chair') else action.get('by') for action in last}
+  key = by_key(bys.pop()) if len(last) == FEW and len(bys) == 1 else None
+  if key and key not in live_db.player_keys:
+    return key
+  if any(action.get('chair') for action in live_db.actions):
+    return None
+  return None if live_db.user_key in live_db.player_keys else live_db.user_key
+
+
+def helpers(live_db, since=None):
+  """The members who have counted, the last one first, besides the two players and whoever is
+  in the chair."""
+  found = {}
+  for action in reversed(live_score.live_actions(live_db.actions)):
+    if since and live_score.parse(action['at']) < since:
+      break
+    key = by_key(action.get('by'))
+    if key and key not in [*live_db.player_keys, live_db.umpire_key]:
+      found[key] = True
+  return list(found)
 
 
 def has_counter(live_db):
   """Somebody is there only to count, and so can forget to. The two players count when they
   change ends, whenever that is."""
-  return live_db.demo or live_db.has_umpire or opener_counts(live_db)
+  return live_db.demo or live_db.has_umpire or bool(counter_key(live_db))
 
 
 def silent_at(live_db, score):
@@ -411,38 +472,46 @@ def by_of(user_db):
   return 'u%d' % user_db.key.id() if user_db else 'chair'
 
 
+# What comes with a tap, whatever it says: who taps (by_of()), the step of the match that they
+# see, the one that they were told of somebody else's tap on, and a mark of its own.
+Press = collections.namedtuple('Press', 'by seen sure mark')
+
+
 def changed(live_db, fn):
   """change() for a tap that may come twice: the second time it is no error."""
   live_db, error = change(live_db.key, fn)
   return live_db, None if error == 'again' else error
 
 
-def refused(live_db, seen, mark):
+def refused(live_db, actions, kind, press, now):
   """Why a tap doesn't count, whatever it is, or None: it has already ('again', when its
-  answer got lost on the way), or its phone hasn't seen the last one ('moved')."""
-  if mark and any(
-    mark in [action.get('tap'), *action.get('marks', [])] for action in live_db.actions
-  ):
+  answer got lost on the way), somebody else has just said the same (live_score.Already) and
+  they don't know it, or their phone hasn't seen the last one ('moved')."""
+  marks = [mark for one in live_db.actions for mark in [one.get('tap'), *one.get('marks', [])]]
+  if press.mark and press.mark in marks:
     return 'again'
-  return None if seen == live_db.step else 'moved'
+  already = live_score.already(actions, kind, press.by, now)
+  if already and press.sure != live_db.step:
+    return already
+  return None if press.seen == live_db.step else 'moved'
 
 
-def tap(live_db, kind, seen, mark, user_db, **values):
+def tap(live_db, kind, press, user_db, **values):
   """One tap on the score. Returns (live_db, error)."""
   now = datetime.utcnow()
 
   def fn(live_db):
-    error = refused(live_db, seen, mark)
+    actions = so_far(live_db, now)
+    error = refused(live_db, actions, kind, press, now)
     if error:
       return error
-    actions = so_far(live_db, now)
     action = {
       'n': len(actions) + 1,
       'kind': kind,
       # Afterwards somebody only puts it right, and the clocks stay where they stopped.
       'at': live_score.stamp(now if live_db.status == 'on' else live_db.ended),
-      'by': by_of(user_db),
-      'tap': mark,
+      'by': press.by,
+      'tap': press.mark,
       **values,
     }
     if is_umpire(user_db, live_db):
@@ -466,20 +535,21 @@ def still_here(live_db):
   return live_db, error
 
 
-def undo(live_db, seen, mark, redo=False):
+def undo(live_db, press, redo=False):
   """Takes back the last tap, whoever made it. redo: puts back the one that was taken
   back last. Returns (live_db, error)."""
-  now = datetime.utcnow()
+  now, kind = datetime.utcnow(), live_score.REDO if redo else live_score.UNDO
 
   def fn(live_db):
-    error = refused(live_db, seen, mark)
+    actions = [dict(action) for action in so_far(live_db, now)]
+    error = refused(live_db, actions, kind, press, now)
     if error:
       return error
-    actions = [dict(action) for action in so_far(live_db, now)]
     action = live_score.redo(actions) if redo else live_score.undo(actions)
     if not action:
       return 'no-redo' if redo else 'no-undo'
-    action['marks'] = [*action.get('marks', []), mark]
+    action['back'] = None if redo else [press.by, live_score.stamp(now)]
+    action['marks'] = [*action.get('marks', []), press.mark]
     live_db.actions = actions
 
   live_db, error = changed(live_db, fn)
@@ -558,8 +628,9 @@ def appoint(live_db, umpire_db, user_db=None):
   return live_db, error
 
 
-def sit(live_db, user_db, name=''):
-  """Somebody who holds the chair's link (can_sit()) takes the chair."""
+def sit(live_db, user_db, name='', instead=None):
+  """Somebody who may (can_sit()) takes the chair. instead: whoever was in it when they
+  tapped (who_sits()), and if somebody else has sat down since, they hear that first."""
 
   def fn(live_db):
     if live_db.status != 'on':
@@ -568,6 +639,8 @@ def sit(live_db, user_db, name=''):
       return 'again'
     if not can_sit(user_db, live_db):
       return 'taken'
+    if instead is not None and live_db.has_umpire and instead != who_sits(live_db):
+      return live_score.Already(who_sits(live_db), 'sit', None)
     seat(live_db, user_db.key if user_db else None, '' if user_db else name)
 
   live_db, error = changed(live_db, fn)

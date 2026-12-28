@@ -64,9 +64,20 @@ const write = (element: Element, text: string): void => {
   if (element.textContent !== text) element.textContent = text;
 };
 
+/** Why a tap didn't count stays until they have read it, whatever comes in the meantime. */
+const keepError = (old: Element, fresh: Element): void => {
+  const error = old.querySelector('.pad-error');
+  const isRead = error
+    ?.getAnimations()
+    .every(({playState}) => playState === 'finished');
+  if (!error || isRead || fresh.querySelector('.pad-error')) return;
+  fresh.querySelector('.pad-form')?.append(error.cloneNode(true));
+};
+
 /** Makes a part of the page look like a new one. What stays doesn't even blink. */
 export const change = (old: Element, fresh: Element): void => {
   const was = new Map(all(NUMBERS, old).map((one) => [one, one.textContent]));
+  keepError(old, fresh);
   morph(old, fresh);
   if (isStill.matches) return;
   for (const [one, text] of was) {

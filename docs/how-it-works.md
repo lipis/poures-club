@@ -90,16 +90,20 @@ ranking whoever is on court has a ball on their face.
    counts: there is no first and second serve, and there are no aces.
 2. **Who keeps it.** The two players, the umpire, whoever opened the match and whoever
    runs Tennis, each from their own phone: right under the broadcast, or on a page with
-   big buttons and nothing else. One line there always says what to tap next.
+   big buttons and nothing else. One line there always says what to tap next. Every
+   other player of the ranking can help, from a quiet button under the broadcast, and
+   nobody has to ask or to answer. When two people tap the same point it counts once,
+   and the page says who helped.
 3. **The umpire.** One of the two players says who it is, or whoever runs Tennis. A
    member hears on the phone that the chair is theirs, and has nothing to accept.
    Somebody who isn't on the site gets it with a QR code, or in a message on WhatsApp.
-   Whoever is in the chair leaves at any moment: somebody else takes it, or the score
-   goes back to the two. They only keep the score: the players still call their own
-   lines.
+   Every other player of the ranking can also just sit down, in an empty chair or in the
+   place of whoever is in it. The umpire leaves at any moment: somebody else takes the
+   chair, or the score goes back to the two. They only keep the score: the players still
+   call their own lines.
 4. **Asleep in the chair.** When nobody has counted for a while, a slow clap starts in
    the stands. Whoever watches can join in, the phone of the umpire claps as well, and a
-   notification asks them what the score is.
+   notification asks them what the score is. Whoever can help writes it for them.
 5. **Mistakes.** One tap takes back the last one, whoever made it, and another puts it
    back. The score also goes in by hand, after a few games that nobody counted or for a
    match that was on already. When it is over it can still be put right: by its players

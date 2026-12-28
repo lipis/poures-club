@@ -419,6 +419,35 @@
       scale: 0.94;
     }
   }
+  /* For whoever can write the score. They have it in the buttons too, once those are open. */
+  [data-live-write] {
+    margin-left: -8px;
+    background: var(--oc-gray-2);
+    .is-keeping & {
+      display: none;
+    }
+  }
+  /* The two next to each other leave no room for the words on a phone. */
+  @container (max-width: 460px) {
+    .live:not(.is-keeping) &:has([data-live-write]) {
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px;
+      p {
+        flex: 1 0 100%;
+        text-align: center;
+      }
+      span {
+        display: none;
+      }
+      .btn {
+        flex: 1 1 0;
+        min-height: 46px;
+        margin: 0;
+        padding-inline: 4px;
+      }
+    }
+  }
 }
 
 /* The screens of a break. */

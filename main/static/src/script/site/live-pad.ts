@@ -4,7 +4,8 @@
 // A tap posts its button with fetch and gets the live part of its page back. Taps go one
 // after the other, each saying which score it saw, so that two phones never count the same
 // point; with no signal the page says so and sends the tap again by itself, with the same
-// mark, so it counts once.
+// mark, so it counts once. When somebody else has just said the same, the page says who
+// (live_score.already()), and one more tap counts.
 import {all} from '../common/dom';
 import {morph, parse} from '../common/morph';
 import {later, pageSignal} from '../common/page';
@@ -18,6 +19,7 @@ const AGAIN = 2000; // before a lost tap is sent again
 // rest, the same button again within this is a slip of the finger.
 const COUNTS = /^(point|game|undo|redo)/;
 const TWICE = 700;
+const NO = [50, 70, 50]; // how a tap that doesn't count feels
 const UMPIRE = 'pad-umpire'; // the box that says who the umpire is
 const AHEAD = 1200; // and when it is fetched, so that it opens full
 
@@ -38,6 +40,7 @@ export class Pad {
   private readonly page: Page;
   private queue = Promise.resolve();
   private last = {value: '', at: 0};
+  private told = ''; // the step on which they read that somebody else said the same
   private role = '';
 
   constructor(page: Page) {
@@ -172,6 +175,12 @@ export class Pad {
     return this.page.root.querySelector('.pad-form') as HTMLFormElement;
   }
 
+  /** What one of its hidden fields says by now. */
+  private field(name: string): string {
+    const input = this.form?.querySelector<HTMLInputElement>(`[name=${name}]`);
+    return input?.value ?? '';
+  }
+
   private async tap(form: HTMLFormElement, value: string): Promise<void> {
     const {root, show, leave} = this.page;
     const mark = Math.random().toString(36).slice(2, 14);
@@ -180,13 +189,19 @@ export class Pad {
       body.set('do', value);
       body.set('mark', mark);
       // The step of the score that is on the page by now. The box of the umpire has none.
-      const seen = this.form.querySelector<HTMLInputElement>('[name=seen]');
-      body.set('seen', seen?.value ?? '');
+      body.set('seen', this.field('seen'));
+      body.set('sure', this.told);
       const answer = await ask(form.action, body);
       if (answer && answer.status < 500) {
         root.classList.remove('is-lost');
-        if (answer.status === 200) show(answer.html);
-        else leave(answer.status);
+        if (answer.status !== 200) {
+          leave(answer.status);
+          return;
+        }
+        root.querySelector('.pad-error')?.remove(); // of the tap before this one
+        show(answer.html);
+        this.told = this.field('sure') || this.told;
+        if (root.querySelector('.pad-error')) navigator.vibrate?.(NO);
         return;
       }
       root.classList.add('is-lost');

@@ -8,8 +8,22 @@
 ## nothing to say.
 # import 'live/potato.html' as potato
 
-## Who keeps the score, and one button: out of the chair, somebody else in it, or somebody in
-## it at last.
+## What a tap says besides what it is: the score that this phone sees, the one on which it has
+## read that somebody else said the same (live_store.Press), and who is in the chair.
+# macro knows()
+  <input type="hidden" name="seen" value="{{live_db.step}}">
+  <input type="hidden" name="sure" value="{{live_db.step if already}}">
+  <input type="hidden" name="instead" value="{{who_sits}}">
+# endmacro
+
+## Why the last tap doesn't count, over everything for a few seconds.
+# macro refused()
+  # if error
+    <p class="pad-error {{'is-said' if already}}" id="pad-error-{{now}}" role="alert">{{error}}</p>
+  # endif
+# endmacro
+
+## Who keeps the score, and one button: out of the chair, into it, or somebody else in it.
 # macro role()
   <div class="pad-role {{'is-mine' if umpire}}">
     # if umpire
@@ -22,7 +36,7 @@
     <p>
       # if umpire
         <b>{{_('Είσαι διαιτητής')}}</b>
-        <small>{{_('Μετράς για όλους')}}</small>
+        <small>{{helping or _('Μετράς για όλους')}}</small>
       # elif live_db.has_umpire
         <b>{{umpire_db.nickname if umpire_db else live_db.umpire}}</b>
         # if is_seated
@@ -46,6 +60,8 @@
       ## hasn't heard about it.
       # set is_untold = unheard and not is_seated and not umpire
       <button type="button" class="pad-act {{'is-next' if is_untold or not live_db.has_umpire}}" data-live-umpire="{{url_for('live_umpire_box', ref=live_db.ref, **{'as': place})}}">{{_('Φεύγω') if umpire else _('Πες το') if is_untold else _('Άλλαξε') if live_db.has_umpire else _('Βάλε έναν')}}</button>
+    # elif can_sit
+      <button class="pad-act" name="do" value="sit">{{_('Κάθομαι εγώ')}}</button>
     # endif
   </div>
 # endmacro
@@ -101,11 +117,12 @@
 # endmacro
 
 ## What is a tap away at every moment: back, forward again, the score by hand and the rest.
-## Before the first ball there is nothing to take back, and it is the moment to call people.
+## When the last tap is somebody else's, their face is next to it. Before the first ball there
+## is nothing to take back, and it is the moment to call people.
 # macro keys()
   <div class="pad-keys">
     # if can_undo or score.started
-      <button name="do" value="undo" class="pad-undo" {{'disabled' if not can_undo}}><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> <span>{{_('Πάρε το πίσω')}}<small>{{last or '–'}}</small></span></button>
+      <button name="do" value="undo" class="pad-undo" {{'disabled' if not can_undo}}><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> <span>{{_('Πάρε το πίσω')}}<small>{% if last_db %}<img src="{{last_db.avatar_url_size(48)}}" alt="{{last_db.nickname}}:"> {% endif %}{{last or '–'}}</small></span></button>
     # else
       <button type="button" class="pad-undo" data-live-share><span class="bi bi-qr-code" aria-hidden="true"></span> <span>{{_('Κάλεσε κόσμο')}}</span></button>
     # endif

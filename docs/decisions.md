@@ -43,6 +43,9 @@ The short list. If you want to change something here, talk about it first.
 - **Nobody has to learn how to be an umpire.** It takes somebody who knows the rules of
   tennis and has never seen the page. They are in the chair at once, the next thing to tap
   is always there in words, nothing on the page moves, and every tap can be taken back.
+- **Whoever is in the ranking helps with the score of a live match**, with an umpire in
+  the chair or without one, and can take the chair too. They know the game, so nobody has
+  to pick them. Their way in is a quiet one, because everybody is there for the match.
 - **In a live match only who won it counts**, every point, game or set in the order they
   were played, whichever somebody has the time for. Not how they won it: no first and
   second serve, no aces.

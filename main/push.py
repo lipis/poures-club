@@ -743,6 +743,7 @@ def live_umpire(live_key):
 def live_silent(live_key):
   """Nobody has counted for a while (live_store.call_counter()): the umpire, or whoever counts
   for the two, comes back to the box for the score by hand."""
+  import live_store
 
   def text(_live_db, names):
     return i18n.gettext('Πόσο είναι το σκορ;'), i18n.gettext(
@@ -750,9 +751,8 @@ def live_silent(live_key):
     )
 
   def find(live_db):
-    if live_db.has_umpire:
-      return [live_db.umpire_key] if live_db.umpire_key else []
-    return [live_db.user_key]
+    key = live_db.umpire_key if live_db.has_umpire else live_store.counter_key(live_db)
+    return [key] if key else []
 
   tell_of_live(
     live_key,

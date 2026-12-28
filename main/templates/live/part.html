@@ -24,6 +24,9 @@
         <div class="live-silent" id="live-silent" data-keep hidden>
           <p><b>{{_('Η καρέκλα κοιμήθηκε')}}</b> <span>{{_('Παλαμάκια, να ξυπνήσει')}}</span></p>
           <button type="button" class="btn" data-live-clap>{{_('Χειροκρότα')}}</button>
+          # if can_tap
+            <button type="button" class="btn" data-live-write>{{_('Γράψε το σκορ')}}</button>
+          # endif
         </div>
       # endif
     </div>
@@ -51,11 +54,11 @@
     # if place == 'tv'
       <a class="btn btn-default" id="live-in" href="{{live_url(live_db)}}"><span class="bi bi-bar-chart-fill" aria-hidden="true"></span> {{_('Όλος ο αγώνας')}}</a>
     # endif
-    # if can_tap
+    # if can_tap and not helps
       ## On a phone it opens the page of the chair, and else the buttons in place
       ## (live/strip.html).
       <a class="btn btn-primary" id="live-keep" href="{{url_for('live_chair', ref=live_db.ref) if on and not live_db.demo else '#live-strip'}}" hx-boost="false" data-live-keep><span class="bi bi-plus-slash-minus" aria-hidden="true"></span> {{_('Κράτα το σκορ') if on else _('Διόρθωσε το σκορ')}}</a>
-    # elif can_sit
+    # elif can_sit and not helps
       <a class="btn btn-default" id="live-sit" href="{{url_for('live_chair', ref=live_db.ref)}}"><span class="bi bi-clipboard-check" aria-hidden="true"></span> {{_('Γίνε διαιτητής')}}</a>
     # endif
     # if match_db
@@ -68,6 +71,11 @@
     # if on
       ## The script keeps it as it is.
       <button type="button" class="btn btn-default" id="live-sound" data-live-sound data-keep aria-pressed="false"><span class="bi bi-volume-mute-fill" aria-hidden="true"></span> {{_('Ήχος')}}</button>
+    # endif
+    # if helps
+      ## Whoever plays tennis in the club can count along (Lipis, 2026-12-28: "easily, but not
+      ## prominent"), and goes on watching: the buttons open in place on a phone too.
+      <a class="btn btn-default" id="live-keep" href="#live-strip" hx-boost="false" data-live-keep><span class="bi bi-plus-slash-minus" aria-hidden="true"></span> {{_('Βόηθα στο σκορ')}}</a>
     # endif
   </div>
   <div data-live-ticket data-keep id="live-stub">

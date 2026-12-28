@@ -6,8 +6,8 @@
 //
 // Whoever may keep the score has the buttons right under it (live/strip.html), once they ask
 // for them. Those change as soon as a tap has counted: they don't wait for the ball. On a
-// phone the page of the chair is better for it, and whoever becomes the umpire while they
-// watch goes there by themselves.
+// phone the page of the chair is better for whoever keeps it, and whoever becomes the umpire
+// while they watch goes there by themselves. Somebody who only helps goes on watching.
 import {all} from '../common/dom';
 import {parse} from '../common/morph';
 import {refresh, visit} from '../common/nav';
@@ -200,6 +200,10 @@ const initWatch = (root: HTMLElement): void => {
         if (isPage && window.matchMedia(PHONE).matches) return;
         event.preventDefault();
         toggleKeep();
+      } else if (button?.matches('[data-live-write]')) {
+        // Nobody has counted for a while, and they know how it stands.
+        keep(true);
+        pad.open('pad-fix');
       } else if (button?.matches('[data-live-share], .live-code')) {
         dialog?.showModal();
       } else if (button?.matches('[data-live-clap]')) {

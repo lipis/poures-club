@@ -558,6 +558,64 @@ class UndoTest(unittest.TestCase):
     self.assertEqual(again.count, whole.count)
 
 
+class SameBallTest(unittest.TestCase):
+  """Two people count. What one of them has just said isn't news from the other."""
+
+  def said(self, court, kind, seconds, by='u2'):
+    """Whose tap is the same as this one, and what it was, or None."""
+    now = court.now + timedelta(seconds=seconds)
+    found = live_score.already(court.actions, kind, by, now)
+    return found and tuple(found)
+
+  def test_a_point(self):
+    court = Court().points('0', by='u1')
+    # Whichever of the two they saw it go to, and in whatever way they count.
+    for kind in (POINT, GAME, SET, SERVE, ENDS):
+      self.assertEqual(self.said(court, kind, 9), ('u1', POINT, 0), kind)
+      self.assertIsNone(self.said(court, kind, 10), kind)
+    # Whoever counts alone is as quick as they like, and the score by hand is always news.
+    self.assertIsNone(self.said(court, POINT, 1, by='u1'))
+    self.assertIsNone(self.said(court, FIX, 1))
+    self.assertIsNone(self.said(court, live_score.REDO, 1))
+    # The first tap of a match can't have been said before.
+    self.assertIsNone(self.said(Court(server=None), SERVE, 0))
+
+  def test_a_game_however_it_was_counted(self):
+    court = Court().points('000', by='u1')
+    court.points('0', by='u3')
+    self.assertEqual(self.said(court, GAME, 39), ('u3', GAME, 0))
+    self.assertIsNone(self.said(court, GAME, 40))
+    # They have played a point since.
+    court.points('1', by='u1')
+    self.assertEqual(self.said(court, GAME, 20), ('u3', GAME, 0))
+    self.assertIsNone(self.said(court, POINT, 20))
+    self.assertIsNone(self.said(court, GAME, 20, by='u3'))
+
+  def test_a_set_however_it_was_counted(self):
+    court = Court()
+    for _game in range(6):
+      court.tap(GAME, side=1, by='u1')
+    self.assertEqual(self.said(court, SET, 179), ('u1', SET, 1))
+    self.assertIsNone(self.said(court, SET, 180))
+    # Somebody typed that they were at 6-2.
+    court = Court(server=None)
+    court.tap(FIX, sets=[[6, 2]], by='u1')
+    self.assertEqual(self.said(court, SET, 60), ('u1', FIX, None))
+
+  def test_what_was_taken_back(self):
+    court = Court().points('01', by='u1')
+    live_score.undo(court.actions)['back'] = ['u2', live_score.stamp(court.now)]
+    self.assertEqual(self.said(court, live_score.UNDO, 5, by='u1'), ('u2', live_score.UNDO, None))
+    self.assertIsNone(self.said(court, live_score.UNDO, 10, by='u1'))
+    self.assertIsNone(self.said(court, live_score.UNDO, 5, by='u2'))
+    # It counts no longer, and the right one is news.
+    self.assertIsNone(self.said(court, POINT, 5))
+
+  def test_a_demo_says_nothing_first(self):
+    """Nobody taps the points of a match that plays itself."""
+    self.assertIsNone(self.said(Court().points('0', by=''), POINT, 1))
+
+
 class NumbersTest(unittest.TestCase):
   def rows(self, score):
     return dict(

@@ -77,7 +77,7 @@ ERRORS = {
   'score': 'Αυτό το σκορ δεν βγαίνει στο τένις. Ρίξε του άλλη μια ματιά.',
   'taken': 'Αυτός ο κωδικός έληξε. Ζήτα να σου δείξουν τον καινούργιο.',
   'gone': 'Αυτός ο αγώνας δεν υπάρχει πια.',
-  'not-yours': 'Το σκορ το κρατάνε οι δύο παίχτες και ο διαιτητής.',
+  'not-yours': 'Το σκορ το κρατάνε οι παίχτες του club και ο διαιτητής.',
   'not-player': 'Διαιτητή βάζει ένας από τους δύο παίχτες ή όποιος τρέχει το τένις.',
   'team': 'Όποιος είναι στο box δεν γίνεται διαιτητής.',
 }
@@ -95,6 +95,13 @@ TAPS = {
   live_score.MORE: 'Κι άλλο σετ',
   live_score.FIX: 'Σκορ με το χέρι',
 }
+
+# And when somebody else has just said the same (live_score.Already).
+ALREADY = {
+  live_score.UNDO: '{name} μόλις το πήρε πίσω. Αν θες κι άλλο, ξαναπάτα.',
+  'sit': 'Στην καρέκλα μόλις κάθισε: {name}.',
+}
+SAID = '{name} μόλις έγραψε «{what}». Αν είναι καινούργιο, ξαναπάτα.'
 
 STATS = {
   'break_saved': 'Break points που σώθηκαν',
@@ -475,6 +482,7 @@ def part(live_db, user_db, now=None, here=None, place='watch', error=None, pulse
   here = live_store.here(live_db) if here is None else here
   pulse = pulse or live_store.pulse(live_db)
   seen = show(live_db, now, place == 'chair')
+  counter_db = counter_of(live_db)
   values = dict(
     seen,
     show=seen,
@@ -485,10 +493,13 @@ def part(live_db, user_db, now=None, here=None, place='watch', error=None, pulse
     umpire=live_store.is_umpire(user_db, live_db),
     umpire_db=umpire_of(live_db),
     is_seated=pulse['chair'],
-    opener_db=opener_of(live_db),
+    counter_db=counter_db,
+    helping=helping_text(live_db, seen['on'], now, counter_db),
     can_tap=live_store.can_tap(user_db, live_db),
     can_sit=live_store.can_sit(user_db, live_db),
-    error=_(ERRORS.get(error, ERRORS['not-yours'])) if error else None,
+    helps=only_helps(user_db, live_db),
+    error=words(error, live_db, seen['names']) if error else None,
+    already=error if isinstance(error, live_score.Already) else None,
   )
   if values['can_tap']:
     values.update(pad_of(live_db, user_db, seen, now))
@@ -527,16 +538,54 @@ def umpire_of(live_db):
   return former.members([live_db.umpire_key])[0] if live_db.umpire_key else None
 
 
-def opener_of(live_db):
-  """Whoever opened the match and keeps its score without playing in it, or None."""
-  return live_db.user_key.get() if live_store.opener_counts(live_db) else None
+def counter_of(live_db):
+  """Whoever keeps the score of the two while nobody is in the chair, or None."""
+  key = live_store.counter_key(live_db)
+  return key.get() if key else None
+
+
+def helping_text(live_db, is_on, now, counter_db):
+  """'Βοηθάει: Petros', for whoever has tapped lately without being the one who keeps the
+  score, or ''. Afterwards it is everybody who did."""
+  keys = live_store.helpers(live_db, now - live_store.LATELY if is_on else None)
+  names = [db.nickname for db in ndb.get_multi(keys) if db and db != counter_db]
+  if not names:
+    return ''
+  one, many = 'Βοηθάει: {names}', 'Βοηθάνε: {names}'
+  if not is_on:
+    one, many = 'Βοήθησε: {names}', 'Βοήθησαν: {names}'
+  return _(many if len(names) > 1 else one, names=', '.join(names))
+
+
+def only_helps(user_db, live_db):
+  """They may count, and nobody waits for them to: their way in is as quiet as the rest."""
+  if live_store.in_charge(user_db, live_db) or live_store.is_umpire(user_db, live_db):
+    return False
+  return live_store.can_help(user_db, live_db)
 
 
 def offer_for(user_db, live_db):
   """Whoever counts for the two players, for one of them to make the umpire with one
-  tap, until there has been one."""
+  tap."""
   is_theirs = user_db and user_db.active and user_db.key in live_db.player_keys
-  return opener_of(live_db) if is_theirs else None
+  return counter_of(live_db) if is_theirs else None
+
+
+def words(error, live_db, names):
+  """Why a tap didn't count, for whoever tapped."""
+  if not isinstance(error, live_score.Already):
+    return _(ERRORS.get(error, ERRORS['not-yours']))
+  who_db = member_of(error.by)
+  name = who_db.nickname if who_db else live_db.umpire or _('Διαιτητής')
+  if error.kind in ALREADY:
+    return _(ALREADY[error.kind], name=name)
+  return _(SAID, name=name, what=tap_text(error.kind, error.side, names))
+
+
+def member_of(by):
+  """Who made a tap, out of its `by`, or None."""
+  key = live_store.by_key(by)
+  return key.get() if key else None
 
 
 ###############################################################################
@@ -551,6 +600,8 @@ def pad_of(live_db, user_db, seen, now):
     'form': LiveForm(),
     'can_appoint': live_store.can_appoint(user_db, live_db),
     'can_drop': live_store.in_charge(user_db, live_db),
+    'can_save': live_store.can_save(user_db, live_db),
+    'who_sits': live_store.who_sits(live_db),
     'offer_db': offer_for(user_db, live_db),
     'keeper': keeper_of(user_db, live_db),
     'unheard': is_unheard(live_db, umpire_of(live_db)),
@@ -559,6 +610,7 @@ def pad_of(live_db, user_db, seen, now):
     'question': question(seen, by),
     'offers': offers(seen, by),
     'last': last_tap(taps, seen['names']),
+    'last_db': last_tapper(taps, user_db),
     'can_undo': bool(seen['number']),
     'can_redo': bool(live_score.undone(taps)),
     'still_on': live_store.can_go_on(live_db, now),
@@ -576,11 +628,11 @@ def is_unheard(live_db, umpire_db):
 
 def keeper_of(user_db, live_db):
   """Who keeps the score while nobody is in the chair, as this phone says it."""
-  opener_db = opener_of(live_db)
-  if live_db.demo or (user_db and opener_db and user_db.key == opener_db.key):
+  counter_db = counter_of(live_db)
+  if live_db.demo or (user_db and counter_db and user_db.key == counter_db.key):
     return _('Μετράς εσύ')
-  if opener_db:
-    return _('Μετράει: {name}', name=opener_db.nickname)
+  if counter_db:
+    return _('Μετράει: {name}', name=counter_db.nickname)
   is_theirs = user_db and user_db.key in live_db.player_keys
   return _('Μετράτε οι δύο σας') if is_theirs else _('Μετράνε οι δύο τους')
 
@@ -612,11 +664,22 @@ def question(seen, by):
   return _('Πάτα όποιον πήρε το tie break') if score.tiebreak else _('Πάτα όποιον πήρε το game')
 
 
+def tap_text(kind, side, names):
+  """What somebody tapped, in two words."""
+  return _(TAPS[kind], name=names[side or 0]) if kind in TAPS else ''
+
+
 def last_tap(taps, names):
   """What the button that takes the last tap back would take, or ''."""
   counted = live_score.live_actions(taps)
-  text = TAPS.get(counted[-1]['kind']) if counted else None
-  return _(text, name=names[counted[-1].get('side') or 0]) if text else ''
+  return tap_text(counted[-1]['kind'], counted[-1].get('side'), names) if counted else ''
+
+
+def last_tapper(taps, user_db):
+  """Whose tap that is, or None for one of their own."""
+  counted = live_score.live_actions(taps)
+  last_db = member_of(counted[-1].get('by')) if counted else None
+  return None if user_db and last_db == user_db else last_db
 
 
 def offers(seen, by):
@@ -815,7 +878,7 @@ def live_part(ref):
     say_who_counts(live_db)
     return no_store(('', 403))
   here = live_store.here(live_db, None if is_chair else viewer_of(user_db, live_db))
-  pulse = live_store.pulse(live_db, is_chair and live_store.is_umpire(user_db, live_db))
+  pulse = live_store.pulse(live_db, live_store.is_umpire(user_db, live_db))
   if flask.request.args.get('tag') == tag_of(live_db, here, now, pulse):
     response = no_store(('', 204))
   else:
@@ -1200,12 +1263,13 @@ def live_send_chair(ref):
 
 def likely_umpires(user_db, live_db):
   """Who can sit in the chair, the likeliest first: [{'db', 'is_me', 'is_here'}]. Whoever is
-  asking, when they don't play, then whoever opened the match, those who are watching and the
-  rest of the Tennis club. Only the members see who the members are."""
+  asking, when they don't play, then those who have counted already, whoever opened the match,
+  those who are watching and the rest of the Tennis club. Only the members see who the members
+  are."""
   if not live_store.is_member(user_db):
     return []
   here = {int(who[1:]) for who in live_store.here(live_db) if who[0] == 'u'}
-  keys = [user_db.key, live_db.user_key]
+  keys = [user_db.key, *live_store.helpers(live_db), live_db.user_key]
   keys += [ndb.Key(model.User, user_id) for user_id in sorted(here)]
   keys += [db.key for db in model.User.by_rank()]
   taken = [*live_db.player_keys, live_db.umpire_key]
@@ -1229,9 +1293,12 @@ def live_act(ref):
   if what in ('save', 'drop'):
     return end_match(live_db, user_db, what)
   had_chair = has_chair(user_db, live_db)
+  was_umpire = live_store.is_umpire(user_db, live_db)
   error = act(live_db, user_db, what, side, flask.request.form)
   live_db = live_store.by_ref(ref) or live_db
   is_there = has_chair(user_db, live_db)
+  if was_umpire and only_helps(user_db, live_db):
+    is_there = False  # they could still help, but they have just left
   if flask.request.headers.get('X-Live'):
     place = place_of(flask.request.form)
     if place == 'chair' and not is_there:
@@ -1239,7 +1306,7 @@ def live_act(ref):
       return no_store(('', 403))
     return no_store(part(live_db, user_db, place=place, error=error))
   if error:
-    flask.flash(_(ERRORS.get(error, ERRORS['not-yours'])), category='danger')
+    flask.flash(words(error, live_db, player_names(live_db)), category='danger')
   elif had_chair and not is_there:
     say_who_counts(live_db)
   url = flask.url_for('live_chair', ref=ref) if is_there else live_url(live_db)
@@ -1248,12 +1315,11 @@ def live_act(ref):
 
 def act(live_db, user_db, what, side, form):
   """One tap on the score or on the chair: the button says `do=point-0`, what it
-  does and whose it is. Returns an error code, or None."""
+  does and whose it is. Returns why it doesn't count (words()), or None."""
   if what == 'sit':
     if not live_store.can_sit(user_db, live_db):
       return 'taken' if live_db.has_umpire else 'not-yours'
-    name = name_from(form)
-    return live_store.sit(live_db, user_db, name or 'Umpire')[1]
+    return live_store.sit(live_db, user_db, name_from(form) or 'Umpire', form.get('instead'))[1]
   if not live_store.can_tap(user_db, live_db):
     return 'not-yours'
   if what in ('appoint', 'stand') and not live_store.can_appoint(user_db, live_db):
@@ -1275,9 +1341,14 @@ def act(live_db, user_db, what, side, form):
     return live_store.go_on(live_db)[1]
   if what == 'alone' and live_db.demo:
     return live_store.play_on(live_db)[1]
-  seen, mark = form.get('seen', -1, type=int), (form.get('mark') or '')[:16]
+  press = live_store.Press(
+    by=live_store.by_of(user_db),
+    seen=form.get('seen', type=int),
+    sure=form.get('sure', type=int),
+    mark=(form.get('mark') or '')[:16],
+  )
   if what in ('undo', 'redo'):
-    return live_store.undo(live_db, seen, mark, redo=what == 'redo')[1]
+    return live_store.undo(live_db, press, redo=what == 'redo')[1]
   if what not in live_score.KINDS:
     return 'moved'  # a page that has been open since before the site changed
   values = {}
@@ -1291,7 +1362,7 @@ def act(live_db, user_db, what, side, form):
     values['left'] = int(form['left'])
   if what == live_score.FIX:
     values = typed_score(form, live_store.score_of(live_db, datetime.utcnow()))
-  return live_store.tap(live_db, what, seen, mark, user_db, **values)[1]
+  return live_store.tap(live_db, what, press, user_db, **values)[1]
 
 
 def typed_score(form, score):
@@ -1310,7 +1381,7 @@ def end_match(live_db, user_db, what):
   """Saves the match as it stands, or forgets that it ever started."""
   if live_db.status != 'on':
     return flask.redirect(live_url(live_db))
-  can_end = live_store.in_charge if what == 'drop' else live_store.can_tap
+  can_end = live_store.in_charge if what == 'drop' else live_store.can_save
   if not can_end(user_db, live_db):
     flask.abort(403)
   if what == 'drop':
@@ -1360,7 +1431,8 @@ def _live_now():
   user_db = me_db()
   now = datetime.utcnow()
   # It opens the chair for whoever keeps the score, and the stand for the rest.
-  keepers = live_db.player_keys + ([] if live_db.has_umpire else [live_db.user_key])
+  counters = [] if live_db.has_umpire else [live_db.user_key, live_store.counter_key(live_db)]
+  keepers = live_db.player_keys + counters
   is_mine = live_store.is_umpire(user_db, live_db) or bool(user_db and user_db.key in keepers)
   is_mine = is_mine and not live_db.demo
   url = flask.url_for('live_chair', ref=live_db.ref) if is_mine else live_url(live_db)

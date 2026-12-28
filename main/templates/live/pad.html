@@ -44,7 +44,7 @@
   <form class="pad-form" method="POST" action="{{url_for('live_act', ref=live_db.ref)}}" data-live-form>
     {{token}}
     <input type="hidden" name="as" value="chair">
-    <input type="hidden" name="seen" value="{{live_db.step}}">
+    {{buttons.knows()}}
     <header class="pad-top">
       # if not umpire
         <a class="pad-back" id="pad-back" href="{{live_url(live_db)}}" title="{{_('Δες τη μετάδοση')}}"><span class="bi bi-chevron-left" aria-hidden="true"></span></a>
@@ -69,9 +69,7 @@
       # endif
     </div>
     {{buttons.keys()}}
-    # if error
-      <p class="pad-error" id="pad-error-{{live_db.step}}" role="alert">{{error}}</p>
-    # endif
+    {{buttons.refused()}}
   </form>
 
   # include 'live/end.html'
