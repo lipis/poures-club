@@ -4086,6 +4086,55 @@ class AppTest(unittest.TestCase):
     flip(True)
     self.assertEqual(is_new(), [True, True])
 
+  def test_a_deploy_makes_a_page_public_for_a_member_who_said_yes(self):
+    """Once. From then on it is up to them again."""
+    from unittest import mock
+
+    import migrate
+    import road
+    import secret_pages
+
+    self.assertLessEqual(set(migrate.SAID_YES), set(secret_pages.PAGES))
+    self.fill_the_pages()
+    page, profile = self.at('road'), '/%s/' % road.RIDER
+    rider = self.model.User.get_by('username', road.RIDER)
+    page_db = lambda: self.model.SecretPage.get_by_id('road')
+
+    def deploy(*keys, done=None):
+      """Whether a visitor gets into the page after one, when these have said yes. done: the
+      ones that were made public by the deploys before it, when it isn't what was saved."""
+      config_db = self.model.Config.get_master_db()
+      if done is not None:
+        config_db.said_yes = done
+      with mock.patch.object(migrate, 'SAID_YES', keys):
+        migrate.said_yes(config_db)
+      self.assertLessEqual(set(keys), set(self.model.Config.get_master_db().said_yes))
+      self.client.get('/signout/')
+      return self.client.get(page).status_code == 200
+
+    def flip(public):
+      self.login(rider)
+      self.client.post('/profile/page/road/', data={'open': int(public)})
+
+    self.assertFalse(deploy(done=[]))
+    self.assertFalse(deploy('duo'))
+    self.assertTrue(deploy('duo', 'road'))
+    html = self.client.get(profile).text
+    self.assertIn('class="own-page" href="%s"' % page, html)
+    self.assertIn('<span class="own-page-new">Νέα</span>', html)
+    flip(False)
+    self.assertFalse(deploy('duo', 'road'))
+    # One that they made public themselves is as new as it was.
+    flip(True)
+    opened = page_db().opened
+    self.assertTrue(deploy('road', done=[]))
+    self.assertEqual(page_db().opened, opened)
+    # Without an account there is nobody who said so.
+    page_db().key.delete()
+    rider.key.delete()
+    deploy('road', done=[])
+    self.assertIsNone(page_db())
+
   def test_a_public_page_is_only_on_the_profile_of_its_member(self):
     """Nothing else on the site says where it is, but the sitemap to search engines."""
     import secret_pages
@@ -6031,9 +6080,12 @@ class AppTest(unittest.TestCase):
     maker, champion, _ids = self.play_the_champion()
     self.share('champ')
     self.make_captain(self.carol)
-    # Only for the players, and nobody bets with themselves.
-    for user_db in (None, self.member_of('neo', 'poker'), champion):
+    # Only for the players, and nobody bets with themselves. Whoever is here for another club
+    # hears nothing of the bets that are on either.
+    neo = self.member_of('neo', 'poker')
+    for user_db in (None, neo, champion):
       self.assertIsNone(self.ticket(user_db))
+      self.assertEqual('class="champ-bets"' in self.champ_html(), user_db != neo)
     new = '/bets/%s/' % champion.username
     even = bets.even(self.stored(self.alice), self.stored(champion))
     url, says, stamp = self.ticket(self.alice)

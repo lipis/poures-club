@@ -18,6 +18,8 @@ class Config(model.Base, model.ConfigAuth):
   phones_edition = ndb.IntegerProperty(default=0)
   # One-time search for the member of a page that had its file already (migrate.py)
   band_given = ndb.BooleanProperty(default=False, indexed=False)
+  # The personal pages that a deploy has made public for their member (migrate.SAID_YES)
+  said_yes = ndb.StringProperty(repeated=True, indexed=False)
   # Last time the ranking was recalculated (daily cron or Admin > Run now)
   rank_calculated = ndb.DateTimeProperty(verbose_name='Ranking calculated')
   # Phone notifications (push.py): the club's own VAPID key pair, made on the
