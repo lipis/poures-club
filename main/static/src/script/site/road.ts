@@ -34,9 +34,12 @@ const initTrip = (trip: HTMLElement): void => {
       days[index].classList.toggle('is-on', on);
       days[index].classList.toggle('is-ahead', !part);
       if (on || (index === lines.length - 1 && at >= length)) {
-        const {x, y} = line.getPointAtLength(line.getTotalLength() * part);
-        me.setAttribute('transform', `translate(${x} ${y})`);
         now.textContent = days[index].dataset.tripDay || '';
+        const whole = line.getTotalLength();
+        if (whole) {
+          const {x, y} = line.getPointAtLength(whole * part);
+          me.setAttribute('transform', `translate(${x} ${y})`);
+        }
       }
       before += meters[index];
     }

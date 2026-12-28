@@ -94,6 +94,8 @@ The short list. If you want to change something here, talk about it first.
 - Garmin records count only if they are public there. No public, no data. The file
   of an Apple Watch or of Strava is read on the member's own device: only their runs,
   their rides and the total of the rest leave it, never a route or a heart rate.
+- No map says where somebody lives: a route on it begins and ends a little way from the
+  door (`doors.py`).
 - Private pages answer "not found", so nobody can even tell they exist.
 - What is about one person is theirs: they decide who else sees it, and they can
   change their mind.

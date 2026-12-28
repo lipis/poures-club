@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 import unittest
@@ -8,6 +9,7 @@ sys.path.insert(0, MAIN)
 from my_runs_test import run
 
 import duo
+from my_runs import encode
 
 RUN = {'value': 42500.0, 'date': '2025-05-04', 'activity': 7, 'name': 'Race', 'duration': 15100.0}
 BEST = {'value': 15000.0, 'date': '2025-05-04'}
@@ -78,6 +80,36 @@ class DuoTest(unittest.TestCase):
     # Standing still doesn't break it.
     still = [*track(10000, 3000), [3600, 10000, 5, 36.7, 18.5]]
     self.assertEqual(duo.stage(still, 5000)['elapsed'], 3600)
+
+  def test_no_door_on_the_maps(self):
+    # The ride comes back to where it began. The marathon begins somewhere else.
+    out = track(65000, 10000)
+    back = [[20000 - row[0], 130000 - row[1], *row[2:]] for row in out[::-1]]
+    around = out + back[1:]
+    far = [[*row[:4], row[4] + 1] for row in track(42490, 15100)]
+    path = lambda track: encode([row[3:] for row in track])
+    runs, rides, rest = clean(
+      [run(1, '2025-05-04', 42490, track=far, path=path(far))],
+      [run(2, '2026-05-04', 130000, track=around, path=path(around))],
+    )
+    before = json.loads(json.dumps(rest))
+    duo.hide_doors(runs, rides, rest, b'made up')
+    marathon, ride = (rest['stages'][id] for id in ('1', '2'))
+    was = before['stages']['2']
+    self.assertEqual(json.loads(json.dumps(marathon)), before['stages']['1'])
+    self.assertEqual(ride['exact'], {'whole': was['whole'], 'lines': was['lines']})
+    spots = lambda path: path[1:].split()
+    self.assertEqual(spots(ride['whole']), spots(was['whole'])[1:-1])
+    self.assertEqual(spots(ride['lines'][0]), spots(was['lines'][0])[1:])
+    self.assertEqual(ride['lines'][1:-1], was['lines'][1:-1])
+    self.assertEqual(spots(ride['lines'][-1]), spots(was['lines'][-1])[:-1])
+    # The page knows which of the two it was.
+    records = duo.records_of('them', data(**{'6': BEST, '7': RUN, '8': RIDE}))[0]
+    days = duo.two_days(records, runs, rides, rest['stages'])
+    self.assertEqual([bool(day['exact']) for day in days], [False, True])
+    once = json.dumps([runs, rides, rest])
+    duo.hide_doors(runs, rides, rest, b'made up')
+    self.assertEqual(json.dumps([runs, rides, rest]), once)
 
   def test_the_way_to_the_marathon(self):
     day = lambda number, when, meters, **more: run(number, when, meters, **more)

@@ -15,6 +15,8 @@ from google.appengine.ext import ndb
 
 import auth
 import avatars
+import config
+import doors
 import garmin_club
 import i18n
 import model
@@ -45,7 +47,7 @@ SIP = 4 * PART
 LINE = (247, 103, 7), 0.13
 LONG = (250, 176, 5), 0.35
 # Goes up when that picture changes, so that chat apps fetch the new one.
-PICTURE = 1
+PICTURE = 2
 STORY = 2  # the same for the story pictures
 
 
@@ -68,7 +70,18 @@ def with_owner(f):
 
 def saved(owner_db):
   log_db = model.RunLog.get_by_id(owner_db.key.id())
+  if log_db and log_db.data.get('doors') != doors.EDITION:
+    # Again, after a change to it, and not over a file that comes in at the same time.
+    log_db = ndb.transaction(lambda: save(owner_db, log_db.key.get().data))
   return log_db.data if log_db else None
+
+
+def save(owner_db, data):
+  """Keeps the runs, with no door on their maps (doors.py)."""
+  doors.hide(data['runs'], [], config.SECRET_KEY)
+  log_db = model.RunLog(id=owner_db.key.id(), data=data | {'doors': doors.EDITION})
+  log_db.put()
+  return log_db
 
 
 def page_file(owner_db):
@@ -113,7 +126,9 @@ def read_file(version, first, end):
 def layers(runs):
   """The routes for a map of them all, the ones with a marathon on top."""
   marathon = lambda run: my_runs.marathons(run['m']) > 0
-  routes = lambda wanted: (my_runs.decode(run['path']) for run in runs if marathon(run) == wanted)
+  routes = lambda wanted: (
+    piece for run in runs if marathon(run) == wanted for piece in my_runs.pieces(run)
+  )
   return [(routes(False), *LINE), (routes(True), *LONG)]
 
 
@@ -325,6 +340,7 @@ def my_runs_page(owner_db):
       **link,
       owner=owner_db,
       form=RunsForm() if mine else None,
+      sees_doors=mine,
       log=my_runs,
       garmin=garmin_club,
       page=page,
@@ -462,7 +478,7 @@ def my_runs_save(owner_db):
   if new:
     old = saved(owner_db)
     data = my_runs.merge(old, new)
-    model.RunLog(id=owner_db.key.id(), data=data).put()
+    save(owner_db, data)
     added = len(data['runs']) - len(old['runs'] if old else [])
     flask.flash('%d new runs, %d in all.' % (added, len(data['runs'])), category='success')
   if files:

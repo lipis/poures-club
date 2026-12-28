@@ -6,7 +6,8 @@ rides.
 As over there, nothing of it is in the code. All of it comes in one file that the
 page takes and keeps in the datastore (control/road.py): the runs, the rides, the
 trips of many days, the photos and the few words on top. clean() has what is in it
-and does the slow drawings, once and for all.
+and does the slow drawings, once and for all, and hide_doors() takes out of them where
+somebody lives (doors.py).
 
 A new file takes the place of the old one: it always has everything.
 """
@@ -17,6 +18,7 @@ from datetime import datetime
 from datetime import timedelta
 import math
 
+import doors
 import my_runs
 
 RIDER = 'lypis'  # whose they are
@@ -190,22 +192,23 @@ def replay(runs, rides, trips, box):
   """What the big map plays, for site/my-runs.ts: as my_runs.replay(), with the
   rides in between."""
   names = {trip['id'] for trip in trips}
+  known = names | {run['id'] for run in runs if my_runs.marathons(run['m'])}
   rows = [
     {
       'day': row['at'][:10],
-      'km': row['m'] / 1000,
-      'seconds': row['s'],
+      'km': meters / 1000,
+      'seconds': row['s'] if row['id'] in known else 0,
       'halves': 0,
       'marathons': my_runs.marathons(row['m']) if on_foot else 0,
       'ultra': False,
       'special': row['id'] in names,
       'ride': not on_foot,
-      'name': row['name'],
+      'name': row['name'] if row['id'] in known else '',
       'path': row['path'],
       'at': row['at'],
     }
     for ran, on_foot in ((runs, True), (rides, False))
-    for row in ran
+    for row, meters in zip(ran, my_runs.counted(ran, known))
   ]
   return {'box': box, 'runs': sorted(rows, key=lambda row: row.pop('at'))}
 
@@ -403,7 +406,8 @@ def journeys(trips, rides):
   has just ended goes on from it. Each is a list of trips. Only the ones whose ride
   has a route, for on_earth()."""
   found = []
-  routes = {ride['id'] for ride in rides if len(my_runs.decode(ride['path'])) > 1}
+  out = {trip['id'] for trip in trips}
+  routes = {ride['id'] for ride in rides if ride['id'] in out and len(my_runs.line(ride)) > 1}
   trips = [trip for trip in trips if trip['id'] in routes]
   for trip in sorted(trips, key=lambda trip: trip['days'][0]['at']):
     last = found[-1][-1] if found else None
@@ -426,12 +430,12 @@ def on_earth(trip, rides):
   """(the route of each day, the land around) of a trip as (lat, lon) again. Only
   its map is kept, so they come back from there: it was drawn around the ride."""
   ride = next(ride for ride in rides if ride['id'] == trip['id'])
-  _, _, point = trip_frame(my_runs.decode(ride['path']), trip['map']['width'])
+  _, _, point = trip_frame(my_runs.exact(ride), trip['map']['width'])
   lines = lambda path: [
     [point(tuple(map(float, spot.split(',')))) for spot in line.strip(' Z').split()]
     for line in path.split('M')[1:]
   ]
-  return [lines(day)[0] for day in trip['map']['days']], lines(trip['map']['land'])
+  return lines(''.join(trip['map']['days'])), lines(trip['map']['land'])
 
 
 def day_roads(trip):
@@ -457,14 +461,45 @@ def long_rides(rides, trips):
   ]
 
 
+def hide_doors(runs, rides, rest, secret):
+  """doors.hide() for all of a file. The maps of the trips and the drawings of the long
+  rides have the same roads in them. As with a route, a map that loses something stays in
+  `exact` as it was."""
+  circles = doors.hide(runs, rides, secret)
+  cut = {ride['id']: ride for ride in rides if 'exact' in ride}
+  for trip in rest['trips']:
+    trip['map'] = trip.pop('exact', trip['map'])
+    if trip['id'] in cut:
+      road = my_runs.exact(cut[trip['id']])
+      trip['exact'] = trip['map']
+      trip['map'] = without_doors(trip['map'], road, doors.own(road, circles))
+  rest['long'] = long_rides(rides, rest['trips'])
+
+
+def without_doors(drawn, road, middles):
+  """The map of a trip, as it was drawn around that road, with nothing in the circles with
+  these middles. The names go to where the lines begin and end now."""
+  width, height = drawn['width'], drawn['height']
+  _, _, point = trip_frame(road, width)
+  hidden = lambda spot: doors.is_in(point(spot), middles)
+  whole, *days = [doors.without(line, hidden) for line in (drawn['whole'], *drawn['days'])]
+  roads = [
+    [tuple(map(float, spot.split(','))) for spot in (day or whole)[1:].split()] for day in days
+  ]
+  stops = [some[0] for some in roads if some] + [some[-1] for some in roads[-1:] if some]
+  stops = [(100 * x / width, 100 * y / height) for x, y in stops]
+  return drawn | {'whole': whole, 'days': days, 'stops': stops}
+
+
 ###############################################################################
 # The two of them
 ###############################################################################
 def start_of(run):
   """Where it started, or None. Only the first point is decoded: it ends at the
   second letter that has nothing more after it."""
-  ends = [at for at, letter in enumerate(run['path'][:20], 1) if ord(letter) - 63 < 32]
-  return my_runs.decode(run['path'][: ends[1]])[0] if len(ends) > 1 else None
+  path = run.get('exact', run['path'])
+  ends = [at for at, letter in enumerate(path[:20], 1) if ord(letter) - 63 < 32]
+  return my_runs.decode(path[: ends[1]])[0] if len(ends) > 1 else None
 
 
 def near(one, two, far):
@@ -515,7 +550,7 @@ def same_races(runs, others):
           'run': run,
           'other': other,
           'years': int(other['at'][:4]) - int(run['at'][:4]),
-          'routes': my_runs.drawing([my_runs.decode(one['path']) for one in (run, other)]),
+          'routes': my_runs.drawing([my_runs.line(one) for one in (run, other)]),
         }
       )
   return found

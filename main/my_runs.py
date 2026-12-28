@@ -6,7 +6,8 @@ The runs come from Garmin Connect and only the ones that are public there. The
 repository is public as well and a route starts at somebody's door, so they are
 never in the code: bin/my_runs.js pulls them into a file, and the page itself
 takes that file and keeps it in the datastore (model/run_log.py). A file with
-only the latest runs adds to the ones already there.
+only the latest runs adds to the ones already there. The maps don't say which
+door it is either (doors.py).
 
 A distance counts by what is in the legs: a marathon is also two halves, and a
 run of 100 km is two marathons and four halves. The chart, the calendar and the
@@ -702,6 +703,36 @@ def decode(path):
   return points
 
 
+def encode(points):
+  """The other way around."""
+  letters, last = [], (0, 0)
+  for lat, lon in points:
+    spot = round(lat * 1e5), round(lon * 1e5)
+    for now, before in zip(spot, last):
+      value = (now - before) * 2 if now >= before else (before - now) * 2 - 1
+      while value >= 32:
+        letters.append(chr((value & 31) + 32 + 63))
+        value >>= 5
+      letters.append(chr(value + 63))
+    last = spot
+  return ''.join(letters)
+
+
+def pieces(run):
+  """Its route for a map, in as many lines as doors.py has left of it."""
+  return [decode(piece) for piece in run['path'].split()]
+
+
+def line(run):
+  """The same in one line, for where a gap is too small to see."""
+  return [point for piece in pieces(run) for point in piece]
+
+
+def exact(run):
+  """All of its route: only for counting, never for a map."""
+  return decode(run.get('exact', run['path']))
+
+
 def track(straight=84.4, radius=36.5, steps=50):
   """A lap of a running track from the finish line on, the way everybody runs it, as
   points next to the equator: there a degree is as long both ways."""
@@ -715,8 +746,28 @@ def track(straight=84.4, radius=36.5, steps=50):
 def route_of(run):
   """Where it went, for a drawing of it alone. One that doesn't say, on a treadmill or
   from a watch that isn't a Garmin (watches.py), gets a lap of a track."""
-  route = decode(run['path'])
+  route = line(run)
   return route if len(route) > 1 else track()
+
+
+def frame(points, width=100, height=100, edge=6):
+  """How a box of that size shows all those points, with north up: (spot, point), where
+  spot turns (lat, lon) into (x, y) and point turns it back."""
+  lats, lons = [lat for lat, _ in points], [lon for _, lon in points]
+  north, west = max(lats), min(lons)
+  squeeze = math.cos(math.radians(sum(lats) / len(lats)))
+  wide, tall = (max(lons) - west) * squeeze, north - min(lats)
+  scale = min((width - 2 * edge) / (wide or 1e-9), (height - 2 * edge) / (tall or 1e-9))
+  left, top = (width - wide * scale) / 2, (height - tall * scale) / 2
+  spot = lambda point: (
+    left + (point[1] - west) * squeeze * scale,
+    top + (north - point[0]) * scale,
+  )
+  point = lambda spot: (
+    north - (spot[1] - top) / scale,
+    west + (spot[0] - left) / squeeze / scale,
+  )
+  return spot, point
 
 
 def drawing(routes, width=100, height=100, edge=6):
@@ -725,20 +776,8 @@ def drawing(routes, width=100, height=100, edge=6):
   routes = [route for route in routes if len(route) > 1]
   if not routes:
     return []
-  lats = [lat for route in routes for lat, _ in route]
-  lons = [lon for route in routes for _, lon in route]
-  squeeze = math.cos(math.radians(sum(lats) / len(lats)))
-  wide, tall = (max(lons) - min(lons)) * squeeze, max(lats) - min(lats)
-  scale = min((width - 2 * edge) / (wide or 1e-9), (height - 2 * edge) / (tall or 1e-9))
-  left, top = (width - wide * scale) / 2, (height - tall * scale) / 2
-  return [
-    'M'
-    + ' '.join(
-      '%.1f,%.1f' % (left + (lon - min(lons)) * squeeze * scale, top + (max(lats) - lat) * scale)
-      for lat, lon in route
-    )
-    for route in routes
-  ]
+  spot, _ = frame([point for route in routes for point in route], width, height, edge)
+  return ['M' + ' '.join('%.1f,%.1f' % spot(point) for point in route) for route in routes]
 
 
 def thin(route, most):
@@ -753,8 +792,10 @@ def wall(runs):
   for run in runs:
     if run['m'] < MARATHON:
       continue
-    [route] = drawing([thin(route_of(run), 200)])
-    found.append({'run': run, 'marathon': marathon_time(run), 'route': route})
+    # Round and round by a door it would be a tangle in one line.
+    laps = pieces(run)
+    routes = drawing([thin(one, 200) for one in (laps if len(laps) > 3 else [route_of(run)])])
+    found.append({'run': run, 'marathon': marathon_time(run), 'route': ' '.join(routes)})
   for place, row in enumerate(sorted(found, key=lambda row: row['marathon']), 1):
     row['place'] = place
   return found[::-1]
@@ -762,11 +803,10 @@ def wall(runs):
 
 def neighbours(routes):
   """The routes that start near each other, the most there are: a place may be
-  a whole municipality, and two ends of it in one small map are two dots."""
+  a whole municipality, and two ends of it in one small map are two dots. Each is
+  the pieces() of a run."""
   near = lambda one: [
-    other
-    for other in routes
-    if abs(one[0][0] - other[0][0]) < HOOD and abs(one[0][1] - other[0][1]) < HOOD
+    other for other in routes if all(abs(a - b) < HOOD for a, b in zip(one[0][0], other[0][0]))
   ]
   return max((near(route) for route in routes), key=len, default=[])
 
@@ -781,13 +821,14 @@ def places(runs):
   for name, ran in found.items():
     # The latest are enough: the usual place has hundreds, and the big map.
     most = 40 if len(ran) > 5 else 150
-    routes = [thin(decode(run['path']), most) for run in ran[-30:] if run['path']]
+    routes = [[thin(piece, most) for piece in pieces(run)] for run in ran[-30:] if run['path']]
+    near = [piece for route in neighbours(routes) for piece in route]
     rows.append(
       {
         'name': name,
         'runs': len(ran),
         'km': sum(run['m'] for run in ran) / 1000,
-        'routes': drawing(neighbours(routes)),
+        'routes': drawing(near or [track()]),  # as in route_of()
       }
     )
   return sorted(rows, key=lambda row: (-row['runs'], row['name']))
@@ -796,7 +837,7 @@ def places(runs):
 def map_box(runs):
   """What the big map shows (south, west, north, east): where most of the
   running near the usual start is. None if no run has a route."""
-  routes = [decode(run['path']) for run in runs]
+  routes = [line(run) for run in runs]
   starts = [route[0] for route in routes if route]
   if not starts:
     return None
@@ -816,25 +857,41 @@ def map_box(runs):
   return [south, west, north, east]
 
 
+def counted(runs, known=()):
+  """How many metres each run adds to the kilometres of the big map. One that lost something
+  to doors.py adds what there is to see of it, and all of those a little more, so that every
+  year is as long as it was. known: the ids of the few that the page tells everything about,
+  with their real metres."""
+  years, counts = {}, {}
+  for run in runs:
+    if run.get('seen') and run['id'] not in known:
+      years.setdefault(run['at'][:4], []).append(run)
+  for some in years.values():
+    more = sum(run['m'] for run in some) / sum(run['seen'] for run in some)
+    counts.update({run['id']: round(run['seen'] * more) for run in some})
+  return [counts.get(run['id'], run['m']) for run in runs]
+
+
 def replay(runs):
   """What the big map plays, for site/my-runs.ts: its box and every run in
-  order."""
+  order. Only the ones that it says something about have a name and a time."""
   fastest = under_three(runs)
   special = {max(runs, key=lambda run: run['m'])['id'], fastest and fastest['run']['id']}
+  known = special | {run['id'] for run in runs if marathons(run['m'])}
   return {
     'box': map_box(runs),
     'runs': [
       {
         'day': run['at'][:10],
-        'km': run['m'] / 1000,
-        'seconds': run['s'],
+        'km': meters / 1000,
+        'seconds': run['s'] if run['id'] in known else 0,
         'halves': halves(run['m']),
         'marathons': marathons(run['m']),
         'ultra': run['m'] >= ULTRA,
         'special': run['id'] in special,
-        'name': run['name'],
+        'name': run['name'] if run['id'] in known else '',
         'path': run['path'],
       }
-      for run in runs
+      for run, meters in zip(runs, counted(runs, known))
     ],
   }

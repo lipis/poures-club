@@ -9,24 +9,10 @@ MAIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main')
 sys.path.insert(0, MAIN)
 
 import my_runs
+from my_runs import encode
 
 # All made up, in the middle of the sea.
 SEA = (36.5, 18.5)
-
-
-def encode(points):
-  """The other way round from my_runs.decode()."""
-  text, last = '', (0, 0)
-  for lat, lon in points:
-    spot = (round(lat * 1e5), round(lon * 1e5))
-    for step in (spot[0] - last[0], spot[1] - last[1]):
-      value = ~(step << 1) if step < 0 else step << 1
-      while value >= 32:
-        text += chr((32 | (value & 31)) + 63)
-        value >>= 5
-      text += chr(value + 63)
-    last = spot
-  return text
 
 
 def line(points=40, start=SEA, east=0.004, north=0.001):
@@ -543,15 +529,30 @@ class RouteTest(unittest.TestCase):
     self.assertEqual([stop['run']['id'] for stop in page['shelf']], [2, 3])
     self.assertEqual(page['medals'], 2)
 
-  def test_decode(self):
+  def test_decode_and_encode(self):
     # The example of Google's own page about it.
-    self.assertEqual(
-      my_runs.decode('_p~iF~ps|U_ulLnnqC_mqNvxq`@'),
-      [(38.5, -120.2), (40.7, -120.95), (43.252, -126.453)],
-    )
-    self.assertEqual(my_runs.decode(''), [])
+    path = '_p~iF~ps|U_ulLnnqC_mqNvxq`@'
+    points = [(38.5, -120.2), (40.7, -120.95), (43.252, -126.453)]
+    self.assertEqual(my_runs.decode(path), points)
+    self.assertEqual(encode(points), path)
+    self.assertEqual((my_runs.decode(''), encode([])), ([], ''))
     there = [(round(lat, 5), round(lon, 5)) for lat, lon in line()]
     self.assertEqual(my_runs.decode(encode(there)), there)
+
+  def test_a_route_in_pieces(self):
+    there = [(round(lat, 5), round(lon, 5)) for lat, lon in line(9)]
+    row = {'path': ' '.join(map(encode, (there[1:4], there[6:8]))), 'exact': encode(there)}
+    self.assertEqual(my_runs.pieces(row), [there[1:4], there[6:8]])
+    self.assertEqual(my_runs.line(row), there[1:4] + there[6:8])
+    self.assertEqual(my_runs.exact(row), there)
+    self.assertEqual(my_runs.exact({'path': encode(there)}), there)
+    self.assertEqual(my_runs.pieces({'path': ''}), [])
+
+  def test_a_frame_goes_both_ways(self):
+    spot, point = my_runs.frame(line(), 300, 200, 10)
+    for one in line():
+      for a, b in zip(point(spot(one)), one):
+        self.assertAlmostEqual(a, b)
 
   def test_a_drawing_stays_in_its_box(self):
     self.assertEqual(my_runs.drawing([[], [SEA]]), [])
@@ -584,6 +585,10 @@ class RouteTest(unittest.TestCase):
     self.assertEqual((double['run']['id'], double['place'], double['marathon']), (3, 1, 12000))
     self.assertEqual((single['run']['id'], single['place']), (1, 2))
     self.assertTrue(single['route'].startswith('M'))
+    # A gap or two are too small to see, but not round and round.
+    for count, lines in ((3, 1), (4, 4)):
+      runs[0]['path'] = ' '.join([encode(line())] * count)
+      self.assertEqual(my_runs.wall(runs)[1]['route'].count('M'), lines)
 
   def test_places(self):
     far = encode(line(start=(37.5, 19.5)))
@@ -598,6 +603,9 @@ class RouteTest(unittest.TestCase):
     # The one at the other end of the same place would leave the rest two dots.
     self.assertEqual((sea['name'], sea['runs'], sea['km'], len(sea['routes'])), ('Sea', 3, 15, 2))
     self.assertEqual((other['name'], other['runs']), ('Another sea', 1))
+    # Where nothing is left of a route there is a lap of a track.
+    [nothing] = my_runs.places(log(run(6, '2026-01-06', 7000, path='')))
+    self.assertEqual(nothing['routes'], my_runs.drawing([my_runs.track()]))
 
   def test_replay(self):
     far = encode(line(start=(50, 5)))
@@ -613,9 +621,34 @@ class RouteTest(unittest.TestCase):
     self.assertEqual([row['special'] for row in found['runs']], [False, True, True, False])
     self.assertEqual([row['marathons'] for row in found['runs']], [0, 1, 1, 0])
     self.assertEqual([row['ultra'] for row in found['runs']], [False, False, True, False])
+    # Only the ones that the page says something about have a name and a time.
+    self.assertEqual([row['name'] for row in found['runs']], ['', 'Run 2', 'Run 3', ''])
+    self.assertEqual([bool(row['seconds']) for row in found['runs']], [False, True, True, False])
     nowhere = my_runs.replay(log(run(1, '2026-01-01', 5000, path='')))
     self.assertIsNone(nowhere['box'])
     self.assertEqual(len(nowhere['runs']), 1)
+
+  def test_the_kilometres_of_the_map(self):
+    runs = log(
+      run(1, '2025-01-01', 5000),
+      run(2, '2025-01-02', 10000),
+      run(3, '2025-01-03', 7000),
+      run(4, '2026-01-01', 42195),
+      run(5, '2026-01-02', 6000),
+      run(6, '2026-01-03', 900),
+    )
+    self.assertEqual(my_runs.counted(runs), [run['m'] for run in runs])
+    for one, seen in zip(runs, (4000, 8000, None, 41000, 5200, 0)):
+      if seen is not None:
+        one['seen'] = seen
+    found = my_runs.counted(runs, {4})
+    # Each as long as its line, and a year is as long as it was.
+    self.assertEqual(found[:3], [5000, 10000, 7000])
+    self.assertEqual(found[3:], [42195, 6000, 900])
+    runs[1]['seen'] = 9000
+    one, two, three = my_runs.counted(runs, {4})[:3]
+    self.assertEqual((one + two, three), (15000, 7000))
+    self.assertAlmostEqual(two / one, 9 / 4, places=3)
 
 
 if __name__ == '__main__':

@@ -197,16 +197,17 @@ def only_who_may():
 
 
 def in_search(endpoint):
-  """Whether search engines may read an endpoint: a page while it is public (Lipis,
-  2026-12-28), never its pictures on their own."""
-  return is_public(endpoint) and secret_pages.for_search(key_of(endpoint))
+  """Whether search engines may read an endpoint: only a page that is public and on the
+  profile of its member (Lipis, 2026-12-28), never its pictures on their own. One that is
+  on nobody's profile stays with whoever has the address."""
+  return is_public(endpoint) and bool(secret_pages.member_of(key_of(endpoint)))
 
 
 def search_urls():
-  """The addresses of those pages, for the sitemap: what a visitor finds on the profiles."""
+  """The addresses of those pages, for the sitemap: what any visitor finds on a profile."""
   names = [name for name in secret_pages.members().values() if name]
   user_dbs = model.User.query(model.User.username.IN(names)).fetch()
-  pages = [page for db in user_dbs for page in own_pages.on_profile(db, None, in_search)]
+  pages = [page for db in user_dbs for page in own_pages.on_profile(db, None, is_public)]
   return [flask.url_for(page) for page in pages]
 
 
@@ -246,7 +247,6 @@ def bar():
     'switch': secret_pages.has_switch(key, me),
     'mine': secret_pages.is_about(key, me),
     'alone': not secret_pages.member_of(key),  # on nobody's profile
-    'for_search': secret_pages.for_search(key),
     'form': TapForm(),
   }
 

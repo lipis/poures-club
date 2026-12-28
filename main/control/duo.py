@@ -14,6 +14,8 @@ from google.appengine.ext import ndb
 
 import auth
 import avatars
+import config
+import doors
 import duo
 import garmin_club
 import i18n
@@ -22,6 +24,7 @@ import my_runs
 import og_image
 import photo
 import road
+import secret_pages
 
 from i18n import gettext as _
 
@@ -48,7 +51,7 @@ ROWS = 1000
 # comes again, the page has only what the records say.
 EDITION = 3
 PHOTO = 'duo-photo'  # the model.RunPicture with their photo
-PICTURE = 2  # goes up when the picture of the page changes
+PICTURE = 3  # goes up when the picture of the page changes
 
 
 class DuoForm(flask_wtf.FlaskForm):
@@ -80,10 +83,25 @@ def saved():
   rest_db = model.RunLog.get_by_id(REST)
   if not rest_db or rest_db.data['edition'] != EDITION:
     return None
+  if rest_db.data.get('doors') != doors.EDITION:
+    rest_db = hide_again()
   data = dict(rest_db.data)
   for name, keys in part_keys(data).items():
     data[name] = [row for part in ndb.get_multi(keys) for row in part.data]
   return data
+
+
+@ndb.transactional(xg=True)
+def hide_again():
+  """The file that is there goes through doors.py once more, after a change to it."""
+  rest_db = model.RunLog.get_by_id(REST)
+  parts = {name: ndb.get_multi(keys) for name, keys in part_keys(rest_db.data).items()}
+  # The rows change where they are.
+  runs, rides = ([row for part in some for row in part.data] for some in parts.values())
+  duo.hide_doors(runs, rides, rest_db.data, config.SECRET_KEY)
+  rest_db.data['doors'] = doors.EDITION
+  ndb.put_multi([rest_db, *parts['runs'], *parts['rides']])
+  return rest_db
 
 
 def page_file(rider_db):
@@ -93,13 +111,16 @@ def page_file(rider_db):
 
 @ndb.transactional(xg=True)
 def save(runs, rides, rest):
-  """A new file in the place of the old one, all of it or nothing."""
+  """A new file in the place of the old one, all of it or nothing, with no door on its
+  maps (doors.py)."""
+  duo.hide_doors(runs, rides, rest, config.SECRET_KEY)
   parts = {
     name: [list(some) for some in itertools.batched(rows, ROWS, strict=False)]
     for name, rows in (('runs', runs), ('rides', rides))
   }
   sizes = {name: len(some) for name, some in parts.items()}
   rest = rest | {'edition': EDITION, 'version': uuid.uuid4().hex, 'parts': sizes}
+  rest['doors'] = doors.EDITION
   keys = part_keys(rest)
   ndb.put_multi(
     [model.RunLog(id=REST, data=rest)]
@@ -201,6 +222,7 @@ def duo_page(rider_db):
       rider=rider_db,
       photo_version=photo_db.version if photo_db else None,
       form=DuoForm() if duo.can_add(viewer()) else None,
+      sees_doors=secret_pages.always_sees('duo', viewer()),
       log=my_runs,
       maker=model.User.get_by('username', my_runs.OWNER) if page['other'] else None,
       garmin=garmin_club,
@@ -250,7 +272,7 @@ def og_duo(rider_db):
     return picture_response(picture_db.data)
   layers, box = [], [0, 0, 1, 1]
   data = page_file(rider_db) if file else None
-  routes = lambda rows: [my_runs.decode(row['path']) for row in rows]
+  routes = lambda rows: [piece for row in rows for piece in my_runs.pieces(row)]
   if file and file['routes']:
     is_long = lambda row: row['m'] >= my_runs.MARATHON
     layers = [

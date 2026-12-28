@@ -3799,7 +3799,6 @@ ES = {
   'Οι άλλοι δεν τη βλέπουν εδώ.': 'Los demás no la ven aquí.',
   'Τη βλέπουν όλοι.': 'La ve todo el mundo.',
   'Δημόσια': 'Pública',
-  'Δημόσια, στο προφίλ μου': 'Pública, en mi perfil',
   'Δημόσια, στο προφίλ μου και στο Google': 'Pública, en mi perfil y en Google',
   'Δημόσια: την ανοίγει όποιος θέλει.': 'Pública: la abre quien quiera.',
   'Ιδιωτική: τη βλέπεις εσύ, όποιος την έφτιαξε και όποιος έχει πάρει σύνδεσμο.': 'Privada: la ves tú, quien la hizo y quien haya recibido un enlace.',
