@@ -55,16 +55,21 @@ The short list. If you want to change something here, talk about it first.
   too, and the site says so whenever they act in somebody else's club.
 - **Whoever runs a club puts people in it.** Anybody can sign up and look around, and
   nobody gets into a club alone. For now they can't even ask: every club is locked.
-- **Teams only watch.** Whoever is in one comes from outside and touches nothing but
-  their own name, photo and flag, and what they drink at a dinner that they are invited to.
-  Each member decides about their own team, and nobody else's.
+- **In a team a member is a member first.** They are the first ones to pick from, and what
+  they do for another member is their second job: nothing else changes for them. Whoever is
+  in one from outside only watches, and touches nothing but their own profile, and what
+  they drink at a dinner that they are invited to. Each member decides about their own
+  team, and nobody else's.
+- **A team is professional, and its jokes are dry.** Six seats, always the same roles,
+  and nobody types one: that is also fewer taps.
 
 ## Privacy
 
 - Emails are for sign-in and the profile picture. Only the admins see them.
 - The name, photo and flag of whoever is in a team are public. They hear so before they
-  sign. Until then their name is for the members, and what was typed about them goes
-  once they answer.
+  sign, and what they write in their profile is up to them. Until then their name is for
+  the members and their email for whoever typed it, and both go once they answer. If it is
+  the email of somebody who is here already, only an admin learns whose.
 - Somebody who isn't on the site yet is typed in or picked from the Google Contacts of
   whoever adds them. Members come from the site's own list.
 - Google Contacts are only read, while their owner picks. What a member has already is
@@ -114,8 +119,8 @@ The short list. If you want to change something here, talk about it first.
 - Greek, English, Spanish and Danish, everything in all four. Greek is the
   original. Admin pages are only in English.
 - One palette (Open Color), one icon set (Bootstrap Icons), no circles.
-- A flag next to a name means somebody in a team. A member's shows only in the chess
-  club.
+- A flag next to a name means somebody in a team who comes from outside. A member's shows
+  only in the chess club. In a team they have the club's, which is a potato.
 - The logo is a potato. It belongs to all the clubs, so it carries nothing of
   any one of them.
 

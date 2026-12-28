@@ -27,5 +27,7 @@ class DataModelTest(unittest.TestCase):
       if card:
         cards.add(card[1])
         fields = set(element['text'].split('\n')) - {'id'}
-        self.assertEqual(fields - set(getattr(model, card[1])._properties), set(), card[1])
+        # Their name in the code, where the datastore still has an older one.
+        in_code = {one._code_name for one in getattr(model, card[1])._properties.values()}
+        self.assertEqual(fields - in_code, set(), card[1])
     self.assertIn('User', cards)

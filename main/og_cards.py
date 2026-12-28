@@ -118,10 +118,12 @@ def _words(img, title, kicker, line, palette, brand, size=92, width=560, top=160
     og_image._pill(draw, PAD, y, pill, font, palette.accent, palette.accent_text, height=44)
     y += 70
   rows, font = _lines(draw, title, size, width, most)
-  for row in rows:
-    draw.text((PAD, y), row, font=font, fill=palette.title, anchor='lt')
-    y += round(font.size * 1.04)
-  y += 18
+  # By their baselines: a row with no tall letter in it would go up to the one before it.
+  base = y - font.getbbox(rows[0], anchor='ls')[1]
+  leading = round(font.size * 1.04)
+  for n, row in enumerate(rows):
+    draw.text((PAD, base + leading * n), row, font=font, fill=palette.title, anchor='ls')
+  y += leading * len(rows) + 18
   font = og_image._font('medium', 32)
   for row in og_image._wrap(draw, line, font, width)[:3]:
     draw.text((PAD, y), row, font=font, fill=palette.muted, anchor='lt')
@@ -496,7 +498,8 @@ def contract_card(title, kicker, line, people, name, signed, brand):
     text, font = og_image._fit(draw, signed or '×', 'hand', 64, right - left - 90, 34)
     draw.text((left + 44, bottom - 74), text, INK if signed else RED_8, font, 'ls')
   _put(img, paper.rotate(-4, Image.BICUBIC, expand=True), 690, 0, shade=110)
-  _words(img, title, kicker, line, og_image.COURT, brand, size=80, width=540, most=3)
+  most = 3 if people else 2
+  _words(img, title, kicker, line, og_image.COURT, brand, size=80, width=540, most=most)
   return og_image.jpeg(img)
 
 
