@@ -452,10 +452,14 @@ def played_for(match_db):
   return None
 
 
-def playing_for(keys):
-  """The place (bet_places.py) of the bet that these two have on, or None: for a match that is
-  still being played."""
-  for player_keys, goals, place in _on(keys, datetime.utcnow(), slam_store.today()):
+def playing_for(live_db):
+  """The place (bet_places.py) of the bet that a live match is for, or None. While they play
+  that is the one they have on, and then the one that it counted for."""
+  if live_db.status == 'over':
+    match_db = live_db.match_key.get() if live_db.match_key else None
+    played = played_for(match_db) if match_db else None
+    return played.place if played else None
+  for player_keys, goals, place in _on(live_db.player_keys, datetime.utcnow(), slam_store.today()):
     if bet.settled(rows_between(*player_keys), goals)[0] is None:
       return place
   return None

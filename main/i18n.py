@@ -868,7 +868,7 @@ EN = {
   'Η πιο νόστιμη ήττα της χρονιάς': 'The tastiest defeat of the year',
   'Ισοπαλία στο γήπεδο, λογαριασμός στο τραπέζι': 'A draw on court, a bill on the table',
   'Επόμενη στάση: Final': 'Next stop: the final',
-  '{winner} στο Final, {loser} στην εξέδρα': '{winner} to the final, {loser} to the stands',
+  '{winner} στο Final, και όχι στην εξέδρα': '{winner} in the final, and not in the stands',
   '{winner} μυρίζει ήδη το δείπνο': '{winner} can already smell dinner',
   '{winner} έχει bet point': '{winner} has bet point',
   'Ακόμα {n} σετ και σερβίρουμε': '{n} to go, then we serve',

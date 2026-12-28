@@ -836,13 +836,13 @@ def picture_sides(seen, over):
 
 
 def picture_title(live_db, seen):
-  """The line on top of the scoreboard: the tournament, the bet that the two have on, or the
+  """The line on top of the scoreboard: the tournament, the bet that it is for, or the
   surface and the day."""
   slam = seen['slam']
   if slam:
     return '%s · %s' % (slam['name'], slam['round'])
   if not live_db.demo and bets.can_see(me_db()):
-    place = bets.playing_for(live_db.player_keys)
+    place = bets.playing_for(live_db)
     if place:
       prize = bet_places.FOODS[bet_places.PLACES[place].food].prize
       return 'The Bet · %s' % _(prize)

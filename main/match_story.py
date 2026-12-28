@@ -90,6 +90,7 @@ INSIDE = PAGE[0] - 2 * EDGE
 FOOT = PAGE[1] - 56  # where its last line starts
 TURN = 1.2  # degrees, on the court
 LEAD = 0.8  # from one line of the headline to the next, in its own size
+BREATHS = ',.:;!?'
 ROW = 86  # one player on the scoreboard
 BOARD = 2 * ROW + 26
 PRESS = 246  # what they said, under the photo
@@ -325,17 +326,22 @@ def _ground(surface, night):
 ###############################################################################
 # What is on the page
 ###############################################################################
-def _ends(word):
-  """How well a line of the headline ends with that word: best where the sentence takes a
-  breath, and not with an article, or with a number that belongs to the next word."""
-  if word[-1] in ',.:;!':
-    return 1.08
-  return 0.84 if len(word) < 3 or word.isdigit() else 0.88 if len(word) < 4 else 1
+def _ends(words, end):
+  """How well a line of the headline ends before that word: best where the sentence takes a
+  breath, not right after that, and not with an article or a number, which belong to the
+  next word."""
+  word = words[end - 1]
+  if word[-1] in BREATHS:
+    return 1.1
+  if len(word) < 4 or word.isdigit():
+    return 0.75
+  return 0.85 if end > 1 and words[end - 2][-1] in BREATHS else 1
 
 
 def _headline(draw, words, high):
   """([(the first word, the one after the last) of each line], the font): as big as they
-  get in that room, on four lines at most."""
+  get in that room, on four lines at most, and rather a bit smaller than with one line much
+  shorter than the others."""
   font = _font('news', 100)
   long = {
     (start, end): draw.textlength(' '.join(words[start:end]), font=font)
@@ -347,8 +353,8 @@ def _headline(draw, words, high):
       spans = list(itertools.pairwise([0, *cuts, len(words)]))
       longest = max(long[span] for span in spans)
       size = min(200, 100 * INSIDE / longest, high / lines / LEAD)
-      # Of those that are as big, the one with lines that are about as long.
-      worth = size * math.prod(_ends(words[end - 1]) for _, end in spans[:-1]) - longest / 1000
+      full = sum(long[span] for span in spans) / lines / longest
+      worth = size * math.sqrt(full) * math.prod(_ends(words, end) for _, end in spans[:-1])
       if not best or worth > best[0]:
         best = worth, int(size), spans
   return best[2], _font('news', best[1])

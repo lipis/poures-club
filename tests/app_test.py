@@ -16718,31 +16718,44 @@ class AppTest(unittest.TestCase):
     import importlib
     from unittest import mock
 
-    live, live_db = importlib.import_module('control.live'), self.open_live()
+    live = importlib.import_module('control.live')
 
-    def title(user_db=None):
+    def title(live_db, user_db=None):
       """Over the scoreboard, on its pictures."""
       with self.app.test_request_context('/'), mock.patch.object(live, 'me_db') as me:
         me.return_value = user_db
+        live_db = self.fresh(live_db)
         return live.picture_title(live_db, live.show(live_db))
 
-    def published():
-      page = self.app.test_client().get('/live/1/').text
-      return re.search(r'id="live-publish"[^>]*data-picture="([^"]+)"', page).group(1)
+    def play(live_db):
+      self.live_tap(live_db, 'serve-0', *['game-0'] * 12)
+      self.client.post('/live/%s/act/' % live_db.ref, data={'do': 'save'})
+      self.run_tasks()
 
-    self.assertTrue(title().startswith('Χώμα · '))
+    def published(live_db):
+      page = self.app.test_client().get('/live/%s/' % live_db.ref).text
+      path = re.search(r'id="live-publish"[^>]*data-picture="([^"]+)"', page).group(1)
+      return path.replace('&amp;', '&')
+
+    before = self.open_live()
+    self.assertTrue(title(before).startswith('Χώμα · '))
+    play(before)
     self.put_on(self.alice, self.bob)
+    live_db = self.open_live()
     for user_db in (None, self.carol):
-      self.assertEqual(title(user_db), 'The Bet · Δείπνο με σούσι')
-    self.assertTrue(title(self.member_of('neo', 'poker')).startswith('Χώμα · '))
-    self.live_tap(live_db, 'serve-0', *['game-0'] * 12)
-    self.assertIn('/live/1/story.jpg', published())
+      self.assertEqual(title(live_db, user_db), 'The Bet · Δείπνο με σούσι')
+    self.assertTrue(title(live_db, self.member_of('neo', 'poker')).startswith('Χώμα · '))
+    self.assertIn('/live/2/story.jpg', published(live_db))
     # Once it is over the front page says what it did for the bet, here who won that.
-    self.client.post('/live/1/act/', data={'do': 'save'})
-    self.run_tasks()
+    play(live_db)
     match_id = self.last_match().key.id()
     self.assertEqual(self.story_parts(match_id)['bet']['winner'], 0)
-    self.assertEqual(published().replace('&amp;', '&'), self.story_address(match_id))
+    self.assertEqual(published(live_db), self.story_address(match_id))
+    # The one that it was for stays on it, and the match before that has none.
+    self.assertEqual(title(live_db), 'The Bet · Δείπνο με σούσι')
+    self.put_on(self.alice, self.bob)
+    self.assertTrue(title(before).startswith('Χώμα · '))
+    self.assertIn('/live/1/story.jpg', published(before))
 
   def test_who_has_a_match_that_plays_itself(self):
     for name, values, can in (

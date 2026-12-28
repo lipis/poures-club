@@ -628,7 +628,7 @@ DA = {
   'Η πιο νόστιμη ήττα της χρονιάς': 'Årets lækreste nederlag',
   'Ισοπαλία στο γήπεδο, λογαριασμός στο τραπέζι': 'Uafgjort på banen, regningen på bordet',
   'Επόμενη στάση: Final': 'Næste stop: finalen',
-  '{winner} στο Final, {loser} στην εξέδρα': '{winner} i finalen, {loser} på tribunen',
+  '{winner} στο Final, και όχι στην εξέδρα': '{winner} i finalen, og ikke på tribunen',
   '{winner} μυρίζει ήδη το δείπνο': '{winner} kan allerede dufte middagen',
   '{winner} έχει bet point': '{winner} har bet point',
   'Ακόμα {n} σετ και σερβίρουμε': '{n} sæt mere, så serverer vi',

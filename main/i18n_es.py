@@ -628,7 +628,7 @@ ES = {
   'Η πιο νόστιμη ήττα της χρονιάς': 'La derrota más sabrosa del año',
   'Ισοπαλία στο γήπεδο, λογαριασμός στο τραπέζι': 'Empate en la pista, la cuenta en la mesa',
   'Επόμενη στάση: Final': 'Próxima parada: la final',
-  '{winner} στο Final, {loser} στην εξέδρα': '{winner} a la final, {loser} a la grada',
+  '{winner} στο Final, και όχι στην εξέδρα': '{winner} a la final, y no a la grada',
   '{winner} μυρίζει ήδη το δείπνο': '{winner} ya huele la cena',
   '{winner} έχει bet point': '{winner} tiene bet point',
   'Ακόμα {n} σετ και σερβίρουμε': 'Sets que faltan para la cena: {n}',

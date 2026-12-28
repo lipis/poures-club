@@ -204,7 +204,7 @@ class MatchStoryTest(unittest.TestCase):
             rows = [' '.join(words[start:end]) for start, end in spans]
             self.assertEqual(' '.join(rows), ' '.join(words))
             self.assertLessEqual(len(rows) * font.size * match_story.LEAD, 250)
-            self.assertGreaterEqual(font.size, 62, text)
+            self.assertGreaterEqual(font.size, 56, text)
             for row in rows:
               self.assertLessEqual(pen.textlength(row, font=font), match_story.INSIDE + 1)
 
@@ -216,6 +216,10 @@ class MatchStoryTest(unittest.TestCase):
       ('ΧΡΕΙΑΣΤΗΚΑΝ 7 ΑΓΩΝΕΣ. ΑΞΙΖΕ', ['ΧΡΕΙΑΣΤΗΚΑΝ', '7 ΑΓΩΝΕΣ. ΑΞΙΖΕ']),
       ('Η ΡΑΚΕΤΑ ΕΙΠΕ ΤΗΝ ΤΕΛΕΥΤΑΙΑ ΛΕΞΗ', ['Η ΡΑΚΕΤΑ ΕΙΠΕ', 'ΤΗΝ ΤΕΛΕΥΤΑΙΑ ΛΕΞΗ']),
       ('DÉJÀ VU. AGAIN', ['DÉJÀ VU. AGAIN']),
+      # Not after the first word of a sentence, and rather all of them about as long.
+      ("THAT'S 7 IN A ROW. GOT A LIGHT?", ["THAT'S 7 IN A ROW.", 'GOT A LIGHT?']),
+      ('ACHILLES EATS, HECTOR PAYS', ['ACHILLES EATS,', 'HECTOR PAYS']),
+      ('Η ΠΙΟ ΝΟΣΤΙΜΗ ΗΤΤΑ ΤΗΣ ΧΡΟΝΙΑΣ', ['Η ΠΙΟ ΝΟΣΤΙΜΗ', 'ΗΤΤΑ ΤΗΣ ΧΡΟΝΙΑΣ']),
     ):
       words = text.split()
       spans, _font = match_story._headline(pen, words, 250)

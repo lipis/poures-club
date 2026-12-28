@@ -45,10 +45,10 @@ LINES = {
     'Ισοπαλία στο γήπεδο, λογαριασμός στο τραπέζι',
     'Το στοίχημα τελείωσε. Πεινάει κανείς;',
   ),
-  # To the final of a Slam.
+  # To the final of a Slam. The other may still get there too, by a second chance.
   'semi_final': (
     'Επόμενη στάση: Final',
-    '{winner} στο Final, {loser} στην εξέδρα',
+    '{winner} στο Final, και όχι στην εξέδρα',
   ),
   # Whoever won it can win a bet with the next one: they have n sets to go.
   'bet_point': (
