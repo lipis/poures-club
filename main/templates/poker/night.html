@@ -121,7 +121,8 @@
       # endif
     </header>
 
-    # if house
+    ## Until it starts they are in the live part.
+    # if house and night_db.status == 'live'
       # include 'poker/night_house.html'
     # endif
 

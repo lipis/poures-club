@@ -24,19 +24,14 @@
         </div>
       </div>
       <div class="house-edit-main">
-        # for key, question, with_it, without_it in supplies
-          <div class="house-topic">
-            <span class="control-label">{{_(question)}}</span>
-            <div class="slam-seg" role="radiogroup" aria-label="{{_(question)}}">
-              # for value, said, words in [('yes', True, 'Ναι'), ('no', False, 'Όχι')]
-                <label>
-                  <input type="radio" name="{{key}}" value="{{value}}" {{'checked' if has.get(key) == said}}>
-                  <span>{{_(words)}}</span>
-                </label>
-              # endfor
-            </div>
+        ## First what the house covers, on every night there.
+        <div class="house-topic">
+          <span class="control-label">{{_('Βάζει το σπίτι')}}</span>
+          <div>
+            {{cards.kit(house)}}
+            <p class="help-block">{{_('Κανονικά πράγματα, όχι φασόλια για μάρκες.')}} {{_('Ό,τι λείπει, σβήσ’ το: το φέρνει κάποιος άλλος.')}}</p>
           </div>
-        # endfor
+        </div>
         # for topic, name, options in topics
           <div class="house-topic">
             <span class="control-label">{{_(name)}}</span>

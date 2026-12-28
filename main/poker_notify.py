@@ -62,6 +62,7 @@ def clean(night_db):
     dict(player, seat=None) for player in night_db.players if player['user'] in (None, host_id)
   ]
   night_db.actions = []
+  night_db.brings = {}
   night_db.answers = night_db.answers_at = None
   night_db.status, night_db.closed = 'open', None
   night_db.seconds, night_db.forgotten = None, False

@@ -10,7 +10,7 @@ class PokerHouses(model.Base):
   # {member id: {
   #   'rules': the keys of its house rules, in the order of the cards
   #     (house_rules.py),
-  #   'chips', 'deck': whether the place has them, once its owner says,
+  #   'deck', 'chips', 'mat': whether the place has them, once its owner says,
   #   'cards': its hand (poker_hands.py), once it is dealt,
   #   'since': when it got to this hand (UTC, ISO),
   #   'won': the ids of the nights that gave it a swap, the oldest first,

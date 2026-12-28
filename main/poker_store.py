@@ -412,6 +412,7 @@ def save_change(night_key, fn):
   error = fn(night_db)
   if error:
     return night_db, error
+  night_db.brings = poker.still_brought(night_db.brings, night_db.players)
   night_db.step = (night_db.step or 0) + 1
   night_db.put()
   return night_db, None

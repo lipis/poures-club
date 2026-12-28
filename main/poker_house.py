@@ -1,6 +1,6 @@
 """The places of the poker club. Every member has their own, by the name the crew
 gives it (poker_store.own_place()), and says what holds in it: five house rules
-and what it has for the game (house_rules.py).
+and what it covers of the deck, the chips and the mat (house_rules.py).
 
 Its hand is a race to the royal flush (Lipis, 2026-12-27). All the places share
 one deck, so no two of them ever have the same card. A place gets five weak cards
@@ -35,10 +35,16 @@ NO_SWAP = 'no-swap'
 NOT_HELD = 'not-held'
 TAKEN = 'taken'
 
-# cards are in order, and hand is their name; both empty until it is dealt. owns:
-# the cards are its own and not on loan. waiting: the ids of the nights whose swap
-# it hasn't used. number: its place in the table, None without a hand.
-House = namedtuple('House', 'user name rules supplies cards hand owns waiting number')
+
+class House(namedtuple('House', 'user name rules supplies cards hand owns waiting number')):
+  """cards are in order, and hand is their name; both empty until it is dealt. owns:
+  the cards are its own and not on loan. waiting: the ids of the nights whose swap it
+  hasn't used. number: its place in the table, None without a hand."""
+
+  @property
+  def unsaid(self):
+    """Whether its owner hasn't said yet all that it covers."""
+    return any(supply.has is None for supply in self.supplies)
 
 
 ###############################################################################
@@ -130,6 +136,12 @@ def at(night_db):
   return of(user_db) if user_db else None
 
 
+def lives_there(user_db, night_db):
+  """Whether a night is at this member's own place."""
+  home_db = _home(night_db) if user_db else None
+  return bool(home_db and home_db.key == user_db.key)
+
+
 ###############################################################################
 # Changing them
 ###############################################################################
@@ -171,21 +183,25 @@ def _deal(house, houses, now, rng):
   return bool(cards)
 
 
-def save(user_db, rules, supplies, now=None, rng=random):
-  """What holds in a member's place. Returns whether it was dealt its first hand
-  with that."""
+def save(user_db, rules=None, has=None, now=None, rng=random):
+  """What holds in a member's place, and the keys of what it has for the game. What is
+  None stays as it was. Returns whether it was dealt its first hand with that."""
   user_id = str(user_db.key.id())
 
   def step(houses):
     house = houses.setdefault(user_id, {})
-    house['rules'] = house_rules.clean(rules)
-    for key, *_words in house_rules.SUPPLIES:
-      house.pop(key, None)
-      if supplies.get(key) is not None:
-        house[key] = supplies[key]
+    if rules is not None:
+      house['rules'] = house_rules.clean(rules)
+    if has is not None:
+      house.update((key, key in has) for key, _name in house_rules.SUPPLIES)
     return _deal(house, houses, now or datetime.utcnow(), rng)
 
-  return _change(step)
+  dealt = _change(step)
+  # Whoever has the page of a night there open sees it.
+  for night_db in poker_store.upcoming():
+    if night_db.status == 'open' and lives_there(user_db, night_db):
+      poker_store.save_change(night_db.key, lambda _night_db: None)
+  return dealt
 
 
 def forget(user_ids, kept=None):

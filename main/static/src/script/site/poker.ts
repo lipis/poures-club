@@ -38,7 +38,9 @@ export const initPoker = (): void => {
       el.value !== el.defaultValue
     );
   };
-  live.addEventListener('input', () => {
+  live.addEventListener('input', (event: Event) => {
+    // A box that is ticked waits for nobody: swap() leaves it as it is.
+    if ((event.target as HTMLInputElement).type === 'checkbox') return;
     editedAt = Date.now();
   });
 
@@ -205,16 +207,25 @@ export const initPoker = (): void => {
   every(showFace, 3200);
   showFace();
 
-  // Keep open what was open (a player's buttons), except the one just
-  // tapped in: done for that player, it folds away (Lipis, 2026-12-20).
+  // Keep open what was open (a player's buttons), except the one just tapped
+  // in: done for that player, it folds away (Lipis, 2026-12-20). A box stays
+  // as it was tapped too: the rules of the house that are open on a phone,
+  // and what whoever lives there tapped off but hasn't saved yet.
   const swap = (html: string, done = ''): void => {
     const open = [...live.querySelectorAll('details[open][id]')]
       .map((el) => el.id)
       .filter((id) => id !== done);
+    const boxes = [
+      ...live.querySelectorAll<HTMLInputElement>('[type="checkbox"][id]'),
+    ].filter((box) => box.checked !== box.defaultChecked);
     live.innerHTML = html;
     for (const id of open) {
       const el = document.getElementById(id);
       if (el instanceof HTMLDetailsElement) el.open = true;
+    }
+    for (const {id, checked} of boxes) {
+      const box = document.getElementById(id);
+      if (box instanceof HTMLInputElement) box.checked = checked;
     }
     const mark = live.querySelector<HTMLElement>('[data-poker-step]');
     if (mark) step = mark.dataset.pokerStep || '';
