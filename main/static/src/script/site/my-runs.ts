@@ -57,7 +57,8 @@ export const animate = (step: (ms: number) => boolean): void => {
   let last = performance.now();
   const frame = (now: number): void => {
     if (signal.aborted) return;
-    const go = step(Math.min(now - last, 100));
+    // The first frame may have begun before last.
+    const go = step(Math.min(Math.max(now - last, 0), 100));
     last = now;
     if (go) requestAnimationFrame(frame);
   };

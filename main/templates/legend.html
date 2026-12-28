@@ -16,6 +16,8 @@
 # endmacro
 
 # import 'bit/legend_parts.html' as parts with context
+# import 'bit/legend_tree.html' as growing with context
+# import 'bit/legend_hundred.html' as running with context
 # import 'macro/google_photos.html' as google with context
 
 # macro card(one, down=false)
@@ -93,6 +95,14 @@
         </div>
       </header>
 
+      # if legend.tree
+        {{growing.nandi(legend.name, legend.tree)}}
+      # endif
+
+      # if legend.pace
+        {{running.hundred(legend)}}
+      # endif
+
       # if legend.slams
         <section class="legend-slams">
           <h2>{{_(legend.titles, count=legends.titles(legend))}}</h2>
@@ -163,10 +173,12 @@
 
       <div class="legend-story {{'legend-story-photo' if legend.photos|length > 1}}">
         {{photo(1, 'side-photo')}}
-        <section>
-          <h2>{{_('Οι στιγμές')}}</h2>
-          {{parts.years(legend.moments)}}
-        </section>
+        # if legend.moments
+          <section>
+            <h2>{{_('Οι στιγμές')}}</h2>
+            {{parts.years(legend.moments)}}
+          </section>
+        # endif
         <section>
           <h2>{{_(legend.learn)}}</h2>
           {{parts.points(legend.lessons)}}
@@ -230,6 +242,8 @@
         </div>
         # if legend.hand
           <a class="btn btn-lg legend-play-btn" href="{{url_for('club_poker')}}"><span class="bi bi-suit-spade-fill"></span> {{_('Πάμε στο τραπέζι')}}</a>
+        # elif legend.tree
+          <a class="btn btn-lg legend-play-btn" href="{{url_for('club_marathon')}}"><span class="bi bi-stopwatch-fill"></span> {{_('Πάμε για τρέξιμο')}}</a>
         # elif legend.games or show_bets()
           <a class="btn btn-lg legend-play-btn" href="{{url_for('club_chess' if legend.games else 'bets_page')}}"><span class="bi bi-{{'lightning-charge-fill' if legend.games else 'fork-knife'}}"></span> {{_('Προκάλεσε κάποιον') if legend.games else _('Βάλε ένα στοίχημα')}}</a>
         # endif

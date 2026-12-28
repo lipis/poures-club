@@ -40,7 +40,7 @@ def new_outsider_notification(user_db):
 
   push.queue_admins(
     '%s signed a contract' % user_db.name,
-    'They are in a team now. Open their page to see whose.',
+    'Somebody new on the staff. Open their page to see what they do.',
     flask.url_for('player_profile', username=user_db.username),
     tag='signup-%s' % user_db.key.id(),
   )

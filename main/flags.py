@@ -1,11 +1,11 @@
-"""Every flag that somebody in a team can have (teams.py): all the countries, and the
+"""Every flag that somebody from outside can have (teams.py): all the countries, and the
 places that have a flag of their own next to them, as flag-icons has them. Whoever wants
 another country's is welcome to it (Lipis, 2026-12-27): it is only for fun.
 
 The keys are the ones of flag-icons (fi fi-<key>, flags.css) and are kept on
 User.country, so never rename one. On the pages there is just the flag, as with the
-members (countries.py). Only whoever picks reads the names, which are here in each
-country's own language: the browser puts them in the reader's (site/teams.ts). Greek
+members (countries.py), and only their own profile says the name too. The names are here in
+each country's own language: the browser puts them in the reader's (site/teams.ts). Greek
 first, then the Latin, the Cyrillic and the rest."""
 
 WORLD = [

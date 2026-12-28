@@ -28,6 +28,10 @@ images.
 - gus-1.jpg, and gus-face.jpg out of it (poker_gus.py): Nicolas Richoffer,
   CC BY-SA 4.0,
   https://commons.wikimedia.org/wiki/File:Gus_Hansen_2008.jpg
+- kipchoge-1.jpg: Desitlicheresguruweil, CC BY-SA 4.0,
+  https://commons.wikimedia.org/wiki/File:Eliud_Kipchoge_in_Berlin.jpg
+- kipchoge-2.jpg: Triathlet 79, CC BY-SA 4.0,
+  https://commons.wikimedia.org/wiki/File:INEOS_159_Eliud_last_200m.jpg
 
 CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
 CC BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/

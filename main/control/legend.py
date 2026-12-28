@@ -1,8 +1,8 @@
 """The hidden tributes: /rafa/, /roger/, /nole/, /fedal/, for chess /magnus/,
-/kasparov/ and /crossover/, the two together, for poker /gus/ (legends.py), and
-/big3/, the three against each other (big3.py), and /picasso/ (picasso.py). Nothing
-on the site links to them but the players' photos in the tour, and search engines are
-told to leave them out."""
+/kasparov/ and /crossover/, the two together, for poker /gus/, for the marathon
+/kipchoge/ (legends.py), /big3/, the three against each other (big3.py), and
+/picasso/ (picasso.py). Nothing on the site links to them but the players' photos in
+the tour, and search engines are told to leave them out."""
 
 import uuid
 
@@ -43,6 +43,7 @@ def translated(positions):
 @app.route('/magnus/', defaults={'key': 'magnus'})
 @app.route('/kasparov/', defaults={'key': 'kasparov'})
 @app.route('/gus/', defaults={'key': 'gus'})
+@app.route('/kipchoge/', defaults={'key': 'kipchoge'})
 def legend(key):
   one = legends.ALL[key]
   crossover = legends.crossover(one)
@@ -64,6 +65,7 @@ def legend(key):
       photos=photos,
       legends=legends,
       translated=translated,
+      today=slam_store.today(),
     )
   )
   response.headers['X-Robots-Tag'] = 'noindex, nofollow'
@@ -89,6 +91,11 @@ def legend_garry():
 @app.route('/hansen/')
 def legend_hansen():
   return flask.redirect(flask.url_for('legend', key='gus'))
+
+
+@app.route('/eliud/')
+def legend_eliud():
+  return flask.redirect(flask.url_for('legend', key='kipchoge'))
 
 
 def with_us(key):
@@ -137,8 +144,8 @@ class WithGus(Place, name='gus'):
 
 # The .png ones are the addresses they had until December 2026: links in the chats still
 # ask for them.
-@app.route('/og/legend/<any(rafa, roger, nole, fedal, magnus, kasparov, gus):key>.png')
-@app.route('/og/legend/<any(rafa, roger, nole, fedal, magnus, kasparov, gus):key>.jpg')
+@app.route('/og/legend/<any(rafa, roger, nole, fedal, magnus, kasparov, gus, kipchoge):key>.png')
+@app.route('/og/legend/<any(rafa, roger, nole, fedal, magnus, kasparov, gus, kipchoge):key>.jpg')
 def og_legend(key):
   one = legends.ALL[key]
   shout = one.shout or '%d-%d' % legends.FEDAL_SCORE

@@ -1,25 +1,32 @@
 # extends 'profile/profile_base.html'
+# import 'macro/team.html' as box
 
 # block profile_content
   <form class="account-form" method="POST" action="{{request.path}}" novalidate>
     {{form.csrf_token}}
     <fieldset class="account-panel">
-      <legend>{{_('Στην ομάδα')}}</legend>
+      <legend>{{_('Τα στοιχεία σου')}}</legend>
       <div class="account-pair">
-        {{forms.text_field(form.nickname, autocomplete='nickname', maxlength=40)}}
         {{forms.text_field(form.name, autocomplete='name', maxlength=80)}}
+        {{forms.text_field(form.nickname, autocomplete='nickname', maxlength=longest)}}
       </div>
       <div class="form-group">
         <label class="flag-pick">
           <span class="flag-big fi fi-{{form.country.data}}" data-flag aria-hidden="true"></span>
           <span class="flag-text">
-            <b>{{_('Σημαία')}}</b>
+            <b>{{_('Εθνικότητα')}}</b>
             {{form.country(class='form-control', **{'data-flags': ''})}}
             <small>{{_('Μπαίνει δίπλα στο όνομά σου, παντού.')}}</small>
           </span>
         </label>
         {{forms.field_errors(form.country)}}
       </div>
+    </fieldset>
+    <fieldset class="account-panel">
+      <legend>{{_('Η δουλειά σου')}}</legend>
+      {{box.work_picks(all_sports, roles, sport, role)}}
+      {{forms.number_field(form.since, inputmode='numeric', placeholder=2012)}}
+      {{forms.textarea_field(form.moments, maxlength=most_words)}}
     </fieldset>
     <div class="account-actions">
       <button type="submit" class="btn btn-primary btn-loading" {{forms.data_loading_text()}}>

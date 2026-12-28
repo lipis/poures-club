@@ -1,5 +1,5 @@
 /* The hidden tributes (/rafa/, /roger/, /nole/, /fedal/, /magnus/, /kasparov/,
-   /gus/): a hero in the
+   /gus/, /kipchoge/): a hero in the
    colour of his surface with his photo and a big word, his Slams by year, his
    numbers, and the way back on court. */
 
@@ -28,6 +28,10 @@
 .legend-look-felt {
   --look: var(--oc-teal-9);
   --look-soft: var(--oc-teal-1);
+}
+.legend-look-leaf {
+  --look: var(--oc-lime-9);
+  --look-soft: var(--oc-lime-1);
 }
 
 /* Surfaces, on the cards and the tiles. */
@@ -1102,6 +1106,47 @@
 .legend-look-red {
   .legend-shout {
     font-size: clamp(40px, 6.4vw, 112px);
+  }
+}
+/* Nine places where he won: the big ones share a row, and so do those of one year. */
+.legend-look-leaf .legend-slams-grid {
+  @media (--tablet-up) {
+    grid-template-columns: repeat(6, 1fr);
+    > :nth-child(2),
+    > :nth-child(3) {
+      grid-column: span 3;
+    }
+    > :nth-child(n + 4) {
+      grid-column: span 2;
+    }
+  }
+  @media (--laptop-up) {
+    > :nth-child(2) {
+      grid-column: span 4;
+    }
+    > :nth-child(3) {
+      grid-column: span 2;
+    }
+    > :nth-child(n + 4) {
+      grid-column: span 1;
+    }
+  }
+}
+.legend-look-leaf .legend-hero-photo {
+  @media (--tablet-up) {
+    object-position: 50% 12%;
+  }
+}
+/* His moments are up there with the tree, so the lessons have their place too. */
+.legend-look-leaf .legend-story.legend-story-photo {
+  @media (--laptop-up) {
+    grid-template-columns: minmax(240px, 0.8fr) 2fr;
+  }
+  .legend-lessons {
+    @media (--tablet-up) {
+      grid-template-columns: 1fr 1fr;
+      column-gap: 28px;
+    }
   }
 }
 /* Three years in one row, not two and one. */

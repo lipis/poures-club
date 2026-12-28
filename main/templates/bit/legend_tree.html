@@ -1,0 +1,45 @@
+## His years as a marathon, with a tree that grows as the page is scrolled (legends.Tree):
+## site/nandi.ts draws it, and the cards say it to whoever can't see it. Import it with
+## context: it needs legends and today.
+# macro nandi(name, tree)
+  <section class="nandi-part">
+    <h2>{{_(tree.name)}}</h2>
+    <p>{{_(tree.about)}}</p>
+    <div class="nandi" data-nandi data-from="{{tree.start}}" data-to="{{tree.finish}}" data-wins="{{legends.blooms(tree)|tojson}}">
+      <div class="nandi-sky">
+        <canvas data-nandi-sky aria-hidden="true"></canvas>
+        <div class="nandi-clock" aria-hidden="true">
+          <b><span data-nandi-km>{{0|num(1)}}</span> <small>{{_('χλμ.')}}</small></b>
+          <span data-nandi-year>{{tree.start.year}}</span>
+          <span><i class="bi bi-flower1"></i> <span data-nandi-won>0</span></span>
+        </div>
+      </div>
+      <div class="nandi-ground" aria-hidden="true">
+        <canvas data-nandi-ground></canvas>
+        <canvas class="nandi-runner" data-nandi-runner></canvas>
+      </div>
+      <ol class="nandi-cards">
+        # for day, heading, text in tree.stops
+          # set km = legends.road(tree, day)
+          <li data-km="{{'%.3f'|format(km)}}">
+            <div class="nandi-sign"><b>{{km|num(3 if loop.last else 1 if km else 0)}}</b> {{_('χλμ.')}}<span>{{day.year}}</span></div>
+            <h3>{{_(heading)}}</h3>
+            <p>{{_(text)}}</p>
+          </li>
+        # endfor
+      </ol>
+    </div>
+    <figure class="nandi-words">
+      <blockquote>{{_(tree.words[0])}} <b>{{_(tree.words[1])}}</b></blockquote>
+      <figcaption>
+        # if get_lang() != 'en'
+          <q lang="en">{{tree.said}}</q>
+        # endif
+        <b>{{name}}</b>
+        {{_(tree.where)}}
+      </figcaption>
+      ## The second best time.
+      <div class="nandi-today"><span class="bi bi-tree-fill" aria-hidden="true"></span> {{today|date_text('full')}}</div>
+    </figure>
+  </section>
+# endmacro

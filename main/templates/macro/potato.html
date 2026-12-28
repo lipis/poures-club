@@ -167,6 +167,10 @@
         # for y, fill in [(47, '#e03131'), (42.5, '#fff'), (38, '#1c7ed6'), (33.5, '#fcc419')]
           <rect x="{{42 + loop.index0 % 2}}" y="{{y}}" width="17" height="5.5" rx="2.5" fill="{{fill}}"/><path d="M{{47 + loop.index0 % 2}} {{y + 1.5}}v2.5M{{54 + loop.index0 % 2}} {{y + 1.5}}v2.5" stroke="{{'#ced4da' if fill == '#fff' else '#fff'}}" stroke-width="1.6"/>
         # endfor
+      # elif dress == 'kipchoge'
+        ## The best day to plant it was years ago, and it has come up.
+        <path d="M33 15Q31.5 8 33.5 1" fill="none" stroke="#2b8a3e" stroke-width="3.6"/><path d="M32.5 10Q21 13 16 3 28 -1 32.5 10zM33 8Q36 -2 50 0 46 11 33 8z" fill="#69db7c" stroke="#2b8a3e"/>
+        <path d="M33.5 2Q26 0 26.5 -6l4 2 3-4 3 4 4-2Q41 0 33.5 2z" fill="#fd7e14"/><path d="M33.5 0v-3" stroke="#fcc419" stroke-width="2.4"/>
       # elif dress == 'teapot'
         ## Short and stout.
         <path d="M20 17Q21 9 33 8 45 8 46 14.5 33 12 20 17z" fill="#ffc078"/><rect x="29.5" y="2" width="7" height="6.5" rx="3" fill="#ffa94d"/><path d="M0 9q-3-3 0-6t0-6M5 8q-3-3 0-6t0-5" fill="none" stroke="#adb5bd" stroke-width="1.8"/>
