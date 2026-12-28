@@ -129,9 +129,14 @@ anything that needs a manual step in the Google Cloud console.
 - **A changed rule on the poker rules page** adds one to `rule_changes.EDITION`.
   The rules of a member's own place are another thing: `house_rules.py`.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
-- **Whoever is in a team has an account too**, but is no member. Whatever goes through
-  everybody asks `User.members()`, never all the users, and `auth.login_required`
-  doesn't let them in. What is theirs as well asks for `auth.account_required`.
+- **Whoever comes from outside for a team has an account too** (`User.outsider`), but is no
+  member. Whatever goes through everybody asks `User.members()`, never all the users, and
+  `auth.login_required` doesn't let them in. What is theirs as well asks for
+  `auth.account_required`. A member in a team is a member like any other: only the
+  contract knows (`Contract.worker_key`).
+- **A contract may have no member on it**, when it is only for the list that everybody
+  hires from. Whatever is about somebody's team asks `teams.everyone()`, never all the
+  contracts.
 - **Nobody gets into a club by themselves**, only through `invites.py`, and not even
   there while the club is in `clubs.LOCKED`. Where somebody who runs a club puts a
   member in directly, `invites.forget()` goes with it.

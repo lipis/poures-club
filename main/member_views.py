@@ -4,8 +4,8 @@ The club is a few dozen people, so the list loads everyone once and the
 views and counts are worked out here instead of with datastore queries
 (no extra indexes, and every chip can show its number).
 
-Whoever is in somebody's team (teams.py) is no member: they have a view of their
-own, and are in no other.
+Whoever comes from outside for somebody's team (teams.py) is no member: they have a
+view of their own, and are in no other.
 """
 
 import datetime

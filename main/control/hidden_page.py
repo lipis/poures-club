@@ -215,6 +215,14 @@ def words_to(url):
   return ['the easter egg word%s %s' % ('s' if len(words) > 1 else '', ' and '.join(words))]
 
 
+# Whose icon a tribute has, when it isn't the one of tennis.
+TRIBUTE_CLUBS = {
+  **{one.key: 'chess' for one in legends.CHESS},
+  'gus': 'poker',
+  'kipchoge': 'marathon',
+}
+
+
 def tributes():
   photos = set(RIVAL_PAGES.values())
   flags = {side.legend for side in bet.SIDES}
@@ -227,7 +235,7 @@ def tributes():
       ways.append('the flag on a bet')
     if one in legends.CHESS:
       ways.append('the crossover on the other chess page')
-    club = 'chess' if one in legends.CHESS else 'poker' if one == legends.GUS else 'tennis'
+    club = TRIBUTE_CLUBS.get(key, 'tennis')
     image = flask.url_for('og_legend', key=key)
     pages.append(Page(one.name, url, '/p/img/clubs/%s.svg' % club, image, ways=ways))
   for name, endpoint, image, club in (
@@ -277,7 +285,7 @@ def hidden_pages():
   groups = [
     ('Personal', 'About one of us, or two.', personal(me)),
     ('Only for a few', 'For everybody else the address leads nowhere.', for_a_few(me)),
-    ('Tributes', 'To the great ones of tennis, chess and poker.', tributes()),
+    ('Tributes', 'To the great ones of tennis, chess, poker and the marathon.', tributes()),
     ('Demos', 'They tell nobody and count for nothing.', demos()),
     ('The rest', '', the_rest()),
   ]

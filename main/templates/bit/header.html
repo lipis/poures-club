@@ -31,7 +31,7 @@
   ]
 # endif
 ## Somebody who is only in the family (family.py) has no menu: just their page. Whoever
-## is in a team (teams.py) has everybody's menu, and an account to go with it.
+## is in a team from outside (teams.py) has everybody's menu, and an account to go with it.
 # set outsider = current_outsider_db()
 # set guest = none if outsider else family_guest()
 # if guest
@@ -103,9 +103,15 @@
       ## invited, and for a captain how many are at the door (control/invite.py). It
       ## takes the place of the Agents' meeting, as a phone has room for one sign.
       # set door = header_door()
-      # set coming = header_meeting() if not door else none
+      # set contract = header_contract() if not door
+      # set coming = header_meeting() if not door and not contract
       # if door
         <a class="meeting-sign" href="{{door.url}}" title="{{door.label}}" aria-label="{{door.label}}"><img src="/p/img/clubs/{{door.icon}}.svg" alt="">{% if door.waiting %}<b>{{door.waiting}}</b>{% endif %}</a>
+      # endif
+      ## A contract that waits for them to sign it (teams.py).
+      # if contract
+        # set wanted = _('{name} σε θέλει στην ομάδα', name=contract[1].nickname)
+        <a class="meeting-sign" href="{{url_for('contract', ref=contract[0].key.id())}}" title="{{wanted}}" aria-label="{{wanted}}"><img src="/p/img/contract.svg" alt=""></a>
       # endif
       ## The Agents' coming meeting, once somebody asked for it: only its members get the sign.
       ## The rain of its icon falls until they say "I'm in"; then it is still, with a green mark.
@@ -231,7 +237,7 @@
               </span>
             </a>
             <a class="account-item" href="{{outsider_url}}"><span class="bi bi-fw bi-person"></span> {{_('Η σελίδα μου')}}</a>
-            <a class="account-item {{'active' if page == 'outsider-details'}}" href="{{url_for('outsider_details')}}"><span class="bi bi-fw bi-sliders"></span> {{_('Τα στοιχεία σου')}}</a>
+            <a class="account-item {{'active' if page == 'outsider-details'}}" href="{{url_for('outsider_details')}}"><span class="bi bi-fw bi-pencil"></span> {{_('Φτιάξε το προφίλ σου')}}</a>
             <a class="account-item {{'active' if page == 'teams-page'}}" href="{{url_for('team_list')}}"><span class="bi bi-fw bi-people"></span> {{_('Οι ομάδες')}}</a>
             # if family_person()
               <a class="account-item {{'active' if page == 'family-page'}}" href="{{url_for('family')}}"><span class="bi bi-fw bi-house-heart"></span> {{_('Η οικογένεια')}}</a>

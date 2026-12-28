@@ -21,7 +21,7 @@ METALS = list(card_backs.METALS)  # first, second and third
 
 
 def _colours():
-  """Everybody's two colours. Whoever is in a team has no deck."""
+  """Everybody's two colours. Whoever comes from outside (teams.py) has no deck."""
   keys = model.User.query().order(model.User.created).fetch(keys_only=True)
   outsiders = set(model.User.query(model.User.outsider == True).fetch(keys_only=True))
   return card_backs.colours([key.id() for key in keys if key not in outsiders])

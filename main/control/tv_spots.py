@@ -111,9 +111,7 @@ class Viewer:
     self.court = list(live_db.player_keys) if live_db else []
 
   def _from_the_box(self):
-    if not (self.user_db and self.user_db.outsider):
-      return None
-    jobs = teams.of_outsider(self.user_db)
+    jobs = teams.of_worker(self.user_db) if self.user_db else []
     return next((job.user for job in jobs if job.is_on and job.sport == clubs.TENNIS), None)
 
   @property

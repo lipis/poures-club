@@ -35,6 +35,8 @@ export const CHIPS = [
   '--oc-gray-9',
   '--oc-yellow-5',
 ];
+// What falls from the tree of a marathon runner (tree.ts).
+const PETALS = ['--oc-orange-6', '--oc-red-7', '--oc-orange-7', '--oc-lime-6'];
 // Tea leaves.
 const TEA = ['--oc-orange-8', '--oc-yellow-8', '--oc-lime-8'];
 export const GOLD = ['--oc-yellow-4', '--oc-yellow-5', '--oc-yellow-7'];
@@ -196,6 +198,7 @@ const ROGER = word('maestro', open('/roger/', GRASS));
 const NOLE = word('ajde', open('/nole/', HARD));
 const BIG3 = word('big3', open('/big3/', [...CLAY, ...GRASS, ...HARD]));
 const GUS = word('allin', open('/gus/', CHIPS));
+const ELIUD = word('nohumanislimited', open('/kipchoge/', PETALS));
 // Three ways to ask the teapot for coffee. What counts is pouring its tea.
 const COFFEE = open('/418/', TEA);
 const WORDS = new Map<string, () => void>([
@@ -213,6 +216,9 @@ const WORDS = new Map<string, () => void>([
   ['deepblue', word('deepblue', open('/kasparov/', BOARD))],
   ['allin', GUS],
   ['greatdane', GUS],
+  ['nohumanislimited', ELIUD],
+  ['1:59:40', ELIUD],
+  ['15940', ELIUD],
   ['418', COFFEE],
   ['coffee', COFFEE],
   ['καφες', COFFEE],

@@ -1,20 +1,25 @@
-// The teams: sending a contract, and the lists of flags. The one they pick shows next to
-// its list, and the names are in the language of whoever reads them: the server knows
-// only what each country calls itself (flags.py).
+// The teams: sending a contract, and the flags. The one they pick shows next to its list,
+// and the names are in the language of whoever reads them: the server knows only what each
+// country calls itself (flags.py).
 import {all} from '../common/dom';
 import {send} from '../common/send';
 
-const translate = (list: HTMLSelectElement): void => {
-  const {lang} = document.documentElement;
-  const names = new Intl.DisplayNames([lang], {
+type Namer = (key: string) => string | undefined;
+
+/** The name of each country in the language of the page, for as many as it knows. */
+const namer = (): Namer => {
+  const names = new Intl.DisplayNames([document.documentElement.lang], {
     type: 'region',
     fallback: 'none',
   });
-  const {compare} = new Intl.Collator(lang);
+  return (key) => (key.length === 2 ? names.of(key.toUpperCase()) : undefined);
+};
+
+const translate = (list: HTMLSelectElement, nameOf: Namer): void => {
+  const {compare} = new Intl.Collator(document.documentElement.lang);
   const rows = [...list.options].map((option) => {
     const [flag] = option.text.split(' ');
-    const known = option.value.length === 2;
-    const translated = known && names.of(option.value.toUpperCase());
+    const translated = nameOf(option.value);
     if (translated) option.text = `${flag} ${translated}`;
     // Without the flag in front of it.
     return {option, name: option.text.replace(/^\P{L}+/u, '')};
@@ -31,9 +36,13 @@ export const initTeams = (): void => {
     const {contractSend, text} = button.dataset;
     if (contractSend) send(button, contractSend, text);
   });
+  const nameOf = namer();
+  for (const nation of all<HTMLElement>('[data-nation]'))
+    nation.textContent =
+      nameOf(nation.dataset.nation ?? '') ?? nation.textContent;
   for (const list of all<HTMLSelectElement>('[data-flags]')) {
     const flag = list.closest('label')?.querySelector('[data-flag]');
-    translate(list);
+    translate(list, nameOf);
     list.addEventListener('change', () => {
       if (flag)
         flag.className = flag.className.replace(/\bfi-\S+/, `fi-${list.value}`);

@@ -3,8 +3,8 @@ watching, the fans, and how one ends up as a normal match. The rules of the scor
 are in live_score.py, the pages in control/live.py.
 
 Who does what:
-- Anyone can watch, with or without an account. Whoever is in the team of a player
-  (teams.py) does nothing else: nobody from a box is the umpire.
+- Anyone can watch, with or without an account. Whoever comes from outside for the team
+  of a player (teams.py) does nothing else, so they are never the umpire.
 - Any member of a club can open a match between two players of the Tennis club.
 - The two players, whoever opened it and whoever runs Tennis (its captain, the
   founders and the admins) can always keep the score, each from their own phone,
@@ -187,7 +187,7 @@ def is_member(user_db):
 
 
 def only_watches(user_db):
-  """In somebody's team (teams.py)."""
+  """From outside, for somebody's team (teams.py)."""
   return bool(user_db and user_db.outsider)
 
 

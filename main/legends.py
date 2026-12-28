@@ -1,5 +1,5 @@
 """Hidden tributes to the legends: /rafa/, /roger/, /nole/ and /fedal/, for
-chess /magnus/ and /kasparov/, and for poker /gus/.
+chess /magnus/ and /kasparov/, for poker /gus/, and for the marathon /kipchoge/.
 
 Lipis, 2026-12-22: "in our hearts nadal is the goat", "for nole of course the
 undisputed goat", and "all hidden": no page links here and search engines
@@ -18,12 +18,19 @@ So do Magnus's (MAGNUS_UNTIL), after the World Rapid and Blitz of late December.
 The chess ones come from Wikipedia, chess.com, chessgames.com and olimpbase.org.
 Those of Gus come from Wikipedia, pokernews.com, cardplayer.com and espn.com, and
 he still plays too (GUS_UNTIL).
+
+Those of Eliud come from worldathletics.org, olympics.com and Wikipedia, and he still
+runs (KIPCHOGE_UNTIL): another win of his is one more day in his Tree, one more year in
+his slams, and if he moves the end of the road, a new finish. In 2019 he was the first
+ever under two hours; since April 2026 he isn't the only one, so nothing on the page says
+that he is, and 1:59:40 was never an official record.
 """
 
 import collections
 import functools
 import json
 import os
+from datetime import date
 
 import chess
 
@@ -32,6 +39,8 @@ import chess_club
 NOLE_UNTIL = 2026
 MAGNUS_UNTIL = 2026  # before that December's World Rapid and Blitz
 GUS_UNTIL = 2026
+KIPCHOGE_UNTIL = 2026
+MARATHON = 42.195  # kilometres
 
 # file in static/img/legends, what it shows, its page on Wikimedia Commons,
 # the photographer and the licence (both must stay on the page).
@@ -45,12 +54,13 @@ Photo = collections.namedtuple('Photo', 'file alt page author licence')
 # the note. titles: the heading over the slams. games: chess games to replay.
 # golds: everything else he won, shared firsts too, for the cabinet at the end of
 # the page: (group, look, ((event, years), ...)). trolling: Trolling, his jokes.
-# hand: a poker Hand to deal.
+# hand: a poker Hand to deal. tree: a Tree that grows with his years, in the place of the
+# moments. pace: the seconds of his marathon, to run a hundred metres of it next to him.
 Legend = collections.namedtuple(
   'Legend',
   'key name look kicker line shout lang photos slams numbers moments learn lessons play note'
-  ' until titles games golds trolling hand',
-  defaults=(None, '{count} Grand Slam', (), (), None, None),
+  ' until titles games golds trolling hand tree pace',
+  defaults=(None, '{count} Grand Slam', (), (), None, None, None, None),
 )
 
 # A famous game. side: his colour, the board is seen from there. moves: as in a
@@ -76,6 +86,13 @@ Trolling = collections.namedtuple('Trolling', 'jokes respect game')
 # chances are in %, over every way the board could still come. shown: the street
 # it opens at, with the best still to be dealt.
 Hand = collections.namedtuple('Hand', 'name where his other board streets shown')
+
+# His years as the kilometres of a marathon, with a tree that grows along them as the page
+# is scrolled (site/nandi.ts). name, about: the heading and what is under it. start, finish:
+# the days of its two ends. stops: (day, heading, text), a card for each. won: the days of
+# the marathons he won, a flower for each. words: what the tree is there to say, in two
+# sentences, said: as he said it, where: about that.
+Tree = collections.namedtuple('Tree', 'name about start finish stops won words said where')
 
 # What two of them did together. sides: (his page, his colour in the game, what
 # he said about the other). moments: (year, heading, text). game: on their own
@@ -1042,12 +1059,211 @@ GUS = Legend(
   until=GUS_UNTIL,
 )
 
-ALL = {one.key: one for one in (*PLAYERS, FEDAL, *CHESS, GUS)}
+KIPCHOGE = Legend(
+  key='kipchoge',
+  name='Eliud Kipchoge',
+  look='leaf',
+  kicker='Ο φιλόσοφος του δρόμου',
+  line='Κανένας άνθρωπος δεν έχει όρια.',
+  shout='1:59:40',
+  lang='en',
+  photos=(
+    Photo(
+      'kipchoge-1.jpg',
+      'Ο Eliud στο Βερολίνο, 2022',
+      'Eliud_Kipchoge_in_Berlin.jpg',
+      'Desitlicheresguruweil',
+      'CC BY-SA 4.0',
+    ),
+    Photo(
+      'kipchoge-2.jpg',
+      'Τα τελευταία 200 μέτρα στη Βιέννη, 2019',
+      'INEOS_159_Eliud_last_200m.jpg',
+      'Triathlet 79',
+      'CC BY-SA 4.0',
+    ),
+  ),
+  titles='{count} νίκες σε μαραθώνιο',
+  slams=(
+    ('Βερολίνο', 'clay', (2015, 2017, 2018, 2022, 2023)),
+    ('Λονδίνο', 'clay', (2015, 2016, 2018, 2019)),
+    ('Ολυμπιακό χρυσό', 'gold', (2016, 2021)),
+    ('Αμβούργο', 'clay', (2013,)),
+    ('Ρότερνταμ', 'clay', (2014,)),
+    ('Σικάγο', 'clay', (2014,)),
+    ('Ένσχεντε', 'clay', (2021,)),
+    ('Τόκιο', 'clay', (2022,)),
+    ('Μελβούρνη', 'clay', (2026,)),
+  ),
+  numbers=(
+    ('2:01:09', 'ο πιο γρήγορός του, στο Βερολίνο'),
+    ('2:50', 'το κάθε χιλιόμετρο στη Βιέννη'),
+    (10, 'νίκες στη σειρά'),
+    (41, 'λαγοί στη Βιέννη'),
+    (185, 'βήματα το λεπτό'),
+    (22505, 'βήματα στο Βερολίνο του 2018'),
+    (80, 'δευτερόλεπτα πιο μπροστά στους Ολυμπιακούς του 2021'),
+    (3, 'χιλιόμετρα ως το σχολείο, τρέχοντας'),
+  ),
+  tree=Tree(
+    'Είκοσι πέντε χρόνια σε 42,195 χιλιόμετρα',
+    'Κάθε χιλιόμετρο είναι επτά μήνες και κάθε λουλούδι ένας μαραθώνιος που κέρδισε.',
+    date(2001, 10, 11),
+    date(2026, 10, 11),
+    (
+      (
+        date(2001, 10, 11),
+        'Ένας σπόρος',
+        'Είναι 16 και ζητάει πρόγραμμα από τον γείτονα, που έχει ολυμπιακό μετάλλιο. Κάθε δύο εβδομάδες ξαναπάει για το επόμενο. Περνάνε μήνες ώσπου ο Patrick Sang να μάθει πώς τον λένε.',
+      ),
+      (
+        date(2003, 8, 31),
+        'Φύτρωσε',
+        'Παρίσι, 5.000 μέτρα. Παγκόσμιος πρωταθλητής, και είναι 18.',
+      ),
+      (
+        date(2004, 8, 28),
+        'Πέρασε κι από εδώ',
+        'Χάλκινο στους Ολυμπιακούς της Αθήνας. Όποιος ήταν στο ΟΑΚΑ τον είδε, και δεν ήξερε τι βλέπει.',
+      ),
+      (
+        date(2008, 8, 23),
+        'Ασημένιο',
+        'Πεκίνο, πάλι στα 5.000. Το ολυμπιακό χρυσό θα αργήσει οχτώ χρόνια, και δεν θα είναι στον στίβο.',
+      ),
+      (
+        date(2012, 9, 1),
+        'Κλάδεμα',
+        'Έβδομος στα προκριματικά της Κένυας, δεν πάει στους Ολυμπιακούς του Λονδίνου. Αφήνει τον στίβο και βγαίνει στον δρόμο.',
+      ),
+      (
+        date(2013, 4, 21),
+        'Το πρώτο λουλούδι',
+        'Αμβούργο, ο πρώτος του μαραθώνιος. Τον κερδίζει, με ρεκόρ διαδρομής.',
+      ),
+      (
+        date(2014, 4, 13),
+        'Στα μισά του δρόμου',
+        'Ρότερνταμ. Από εδώ αρχίζουν δέκα νίκες στη σειρά, μαζί και το χρυσό στο Ρίο.',
+      ),
+      (
+        date(2017, 5, 6),
+        '25 δευτερόλεπτα',
+        'Μόντσα, στην πίστα της Formula 1, 2:00:25. Δεν λέει ότι δεν τα κατάφερε. Λέει ότι πια λείπουν 25 δευτερόλεπτα.',
+      ),
+      (
+        date(2018, 9, 16),
+        'Παγκόσμιο ρεκόρ',
+        'Βερολίνο, 2:01:39. Το προηγούμενο το κατεβάζει 78 δευτερόλεπτα με τη μία.',
+      ),
+      (
+        date(2019, 10, 12),
+        'Εδώ οι άλλοι βρίσκουν τοίχο',
+        'Βιέννη, 1:59:40. Κανείς δεν είχε τρέξει ποτέ μαραθώνιο κάτω από δύο ώρες. Στα τελευταία μέτρα οι λαγοί κάνουν στην άκρη, και εκείνος δείχνει τον κόσμο. Επίσημο ρεκόρ δεν είναι. Πρώτος είναι.',
+      ),
+      (
+        date(2022, 9, 25),
+        'Ακόμα ψηλώνει',
+        'Βερολίνο, 2:01:09. Έναν χρόνο μετά το δεύτερο ολυμπιακό χρυσό, και στα 37 του, δεν έχει τρέξει ποτέ πιο γρήγορα.',
+      ),
+      (
+        date(2024, 8, 10),
+        'Πέφτουν και φύλλα',
+        'Παρίσι, μετά το 30ό χιλιόμετρο. Σταματάει, περπατάει με τριακόσιους ανθρώπους δίπλα του, και τους χαρίζει τα παπούτσια, το νούμερο και τις κάλτσες του.',
+      ),
+      (
+        date(2026, 10, 11),
+        'Στα 41, πάλι πρώτος',
+        'Μελβούρνη. Τρία χρόνια χωρίς νίκη, και να το δέκατο έβδομο λουλούδι. Χαίρεται, λέει, που τρέχει με τους Gen Z.',
+      ),
+    ),
+    (
+      date(2013, 4, 21),  # Hamburg
+      date(2014, 4, 13),  # Rotterdam
+      date(2014, 10, 12),  # Chicago
+      date(2015, 4, 26),  # London
+      date(2015, 9, 27),  # Berlin
+      date(2016, 4, 24),  # London
+      date(2016, 8, 21),  # the Olympics, in Rio
+      date(2017, 9, 24),  # Berlin
+      date(2018, 4, 22),  # London
+      date(2018, 9, 16),  # Berlin
+      date(2019, 4, 28),  # London
+      date(2021, 4, 18),  # Enschede
+      date(2021, 8, 8),  # the Olympics of Tokyo, in Sapporo
+      date(2022, 3, 6),  # Tokyo
+      date(2022, 9, 25),  # Berlin
+      date(2023, 9, 24),  # Berlin
+      date(2026, 10, 11),  # Melbourne
+    ),
+    (
+      'Η καλύτερη στιγμή να φυτέψεις ένα δέντρο ήταν πριν από 25 χρόνια.',
+      'Η δεύτερη καλύτερη είναι σήμερα.',
+    ),
+    'The best time to plant a tree was 25 years ago. The second-best time to plant a tree is today.',
+    'Το είχε δει γραμμένο σε ένα σχολείο στον Καναδά, και το είπε στην Οξφόρδη.',
+  ),
+  pace=7180,
+  moments=(),
+  learn='Τι μαθαίνουμε από τον Eliud',
+  lessons=(
+    (
+      'unlock',
+      'Η πειθαρχία είναι ελευθερία',
+      'Ελεύθεροι, λέει, είναι μόνο οι πειθαρχημένοι. Οι άλλοι κάνουν ό,τι τους πει η διάθεσή τους.',
+    ),
+    (
+      'emoji-smile',
+      'Όταν πονάει, χαμογελάει',
+      'Επίτηδες, για να ξεχαστεί. Δοκίμασέ το στο επόμενο τάι μπρέικ.',
+    ),
+    (
+      'journal-text',
+      'Τα γράφει όλα',
+      'Κάθε προπόνηση, σε τετράδιο. Ως το 2018 είχε γεμίσει δεκαπέντε.',
+    ),
+    (
+      'bucket',
+      'Καθαρίζει και την τουαλέτα',
+      'Στο προπονητικό όλοι έχουν τη σειρά τους, και αυτός μαζί. Εσύ μάζεψε τουλάχιστον τις μπάλες.',
+    ),
+    (
+      'tree',
+      'Φυτεύει στ’ αλήθεια',
+      'Έχει αναλάβει πενήντα εκτάρια δάσος. Αν κλείνεις τα 60, λέει, φύτεψε 60 δέντρα.',
+    ),
+    (
+      'heart',
+      'Τρώει πατάτες',
+      'Με ugali και φασόλια. Το ξέραμε ότι είναι δικός μας.',
+    ),
+  ),
+  play='Αρκετά διάβασες. Βάλε παπούτσια και βγες, έστω για ένα χιλιόμετρο.',
+  note='Τρέχει ακόμα. Οι αριθμοί είναι ως τον Δεκέμβριο του {year}.',
+  until=KIPCHOGE_UNTIL,
+)
+
+ALL = {one.key: one for one in (*PLAYERS, FEDAL, *CHESS, GUS, KIPCHOGE)}
 
 
 def titles(legend):
   """How many the years on his page are, for the heading."""
   return sum(len(years) for _, _, years in legend.slams)
+
+
+def road(tree, day):
+  """How many kilometres of his marathon are behind him by that day."""
+  return MARATHON * (day - tree.start).days / (tree.finish - tree.start).days
+
+
+def blooms(tree):
+  """Where on that road each of his flowers opens."""
+  return [round(road(tree, day), 3) for day in tree.won]
+
+
+def hundred(legend):
+  """The seconds that a hundred metres take at his pace."""
+  return legend.pace / (MARATHON * 10)
 
 
 def cabinet(legend):

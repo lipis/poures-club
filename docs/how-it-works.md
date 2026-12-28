@@ -28,7 +28,7 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Captain | one per club | run that club: who gets in, its members, its events, a message to everybody |
 | Founder | was there at the start | whatever a captain can, in every club |
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
-| Team | not in the crew: comes from outside and signs a member's contract | only watch, and change their own name, photo and flag |
+| Team, from outside | not in the crew: signs a contract to be behind a player | only watch, and build their own profile |
 
 Sign-in is with Google only, and it puts nobody in a club. **All of them are locked for
 now**: nobody can ask to get in, and only whoever runs a club puts somebody in it, so its
@@ -322,29 +322,45 @@ records come from:
 
 ## Teams
 
-Any member can have a team behind them, for tennis, running or cycling: a coach, an
-agent, a mechanic, the family, or whatever else they type. Nobody in it is one of the
-crew.
+Any member can have a team behind them, for tennis, running or cycling. It sits in a
+player's box with six seats: the coach and the assistant coach in front, then a fitness
+coach, an agent, a press officer and one more, who is a hitting partner, a pacemaker or a
+mechanic. Cycling has a sports director for an assistant. Whoever sits there is another
+member, with a second job, or somebody from outside.
 
-1. **Hiring.** The member picks the sport and the role, and gives a name, a country and
-   an email. With no name yet, the place says "Wanted".
-2. **Until they sign** they are on the pages already, with how the talks are going.
-   Members see the name; everybody else only the flag, the role and "Secret talks".
-3. **The contract** has four terms and an address of its own, which the member sends,
-   because the site sends no email. Whoever gets it agrees and signs with Google, from
+1. **The members come first.** An empty seat shows them on top: whoever does the same for
+   somebody else already, then whoever does the sport, and then the rest. One tap on a
+   face sends the contract.
+2. **The staff** is the list that everybody hires from, with the coaches first: people
+   from outside, and the members who are in a team now. Any member puts somebody from
+   outside in it: what they do, a name, a country and an email.
+3. **Hiring** takes one tap there too, and an empty seat shows who of them can take it.
+   Somebody new can go straight into the seat as well.
+4. **The contract** has four terms and an address of its own, which the member sends,
+   because the site sends no email. Another member finds it in the header and on their
+   page too, and signs with one tap. Everybody else agrees and signs with Google, from
    that address or from the sign-in page with the email the member gave. One person can
-   be in many teams.
-4. **They only watch.** They change nothing but what is about themselves: name,
-   nickname, photo and flag. The flag is next to their name everywhere, and only teams
-   have one. With notifications on they hear about their own players, and nobody else.
-5. **The days.** Hired, gone and maybe back again: the member keeps the dates, as many
+   be in many teams, or in the list and in none yet. Nobody is in their own.
+5. **Until they sign** whoever comes from outside talks with one member at a time, and
+   the pages say how it is going. Members see the name; everybody else only the flag of
+   whoever is wanted, the role and "Secret talks", and nothing of the list.
+6. **A member first.** Nothing changes for a member who signs. Their page is as it was,
+   with the second job under their own team.
+7. **From outside they only watch.** With notifications on they hear about their own
+   players, and nobody else.
+8. **Their profile** is what they do change: name, nickname, photo and flag, what they
+   do and since when, their athletes and their best days. The flag is next to their name
+   everywhere. A member in a team has the club's, which is a potato.
+9. **The days.** Hired, gone and maybe back again: the member keeps the dates, as many
    periods as there were and as far back as they go. An admin can too.
-6. **The record** is what the member did in those days: matches and Elo in
-   tennis, best times in the other two. It changes nobody's Elo.
-7. **The board.** After three losses in a row it announces that the coach has its
-   full support. When somebody goes, "We part as friends" stays up for a week.
+10. **The record** is what the member did in those days: matches and Elo in
+    tennis, best times in the other two. It changes nobody's Elo.
+11. **The coaches have a ranking** of their own, by the Elo that their players won with
+    them.
+12. **The board.** After three losses in a row it announces that the coach has its
+    full support. When somebody goes, "We part as friends" stays up for a week.
 
-`/teams/` has them all.
+`/teams/` has all of it.
 
 ## The rest
 

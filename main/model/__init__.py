@@ -3,6 +3,7 @@
 from .base import Base
 from .config_auth import ConfigAuth
 from .config import Config
+from .user import Career
 from .user import User
 from .match import Match
 from .match_photo import MatchImage

@@ -627,8 +627,8 @@ def photos_missing(today=None):
 def queue_club_match(match_db):
   """A new match: after club_notify.MATCH_DELAY (typo fixes, Elo of the day),
   every active member with a device on hears about it, except its players
-  (they get their own one from club_notify.match_logged). Whoever is in a team hears
-  only about their own player."""
+  (they get their own one from club_notify.match_logged). Whoever is in a team from
+  outside hears only about their own player."""
   import club_notify
 
   deferred.defer(club_match, match_db.key, _countdown=club_notify.MATCH_DELAY)
@@ -636,7 +636,8 @@ def queue_club_match(match_db):
 
 def fans_of(player_keys, but=()):
   """Who hears about a match of these two, besides them: every active member with a
-  device on, and whoever is in the team of one of them. but: the keys of whoever knows."""
+  device on, and whoever is in the team of one of them from outside. but: the keys of
+  whoever knows."""
   import teams
 
   keys = on_keys() - {*player_keys, *but}
