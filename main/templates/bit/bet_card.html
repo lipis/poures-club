@@ -1,6 +1,7 @@
 ## The bet on top of the tennis homepage until it's finished (bets.on_top): the score in the
 ## middle and what each has left at their side. Once it is over it says who owes the dinner
-## or when it is, and for its last day it has the picture of it in the place of the food.
+## or when it is, and to every member who isn't at the table that there is a place for them.
+## For its last day it has the picture of it in the place of the food.
 ## table: the money on it (slips_on_homepage), whose two sides are the end of the card.
 # from 'macro/bet.html' import days_text, face, left_text, nag, owed, pieces, polaroid, summit with context
 # from 'macro/slip.html' import sides with context
@@ -35,16 +36,20 @@
         </span>
       # endfor
       # if shown.stage == 'over'
+        # set member = bets.is_member(viewer_db)
+        # set stands = bets.stand(shown, bets.id_of(viewer_db)) if member
         <span class="bet-home-owed">
-          # if bets.is_open(shown) and bets.is_member(viewer_db)
+          # if member and bets.is_planned(shown)
             <b>{{bets.when_text(shown)}}, {{_(bet_places.PLACES[shown.place].name)}}</b>
-            # if not bets.is_in(shown, viewer_db)
-              <span>{{_('Έλα κι εσύ, πληρώνεις το δικό σου.')}}</span>
-            # endif
           # elif bets.is_late(shown)
             {{nag(shown)}}
           # else
             {{owed(shown)}}
+          # endif
+          # if stands == bet_guests.INVITED
+            <span>{{_('Σε καλούν για δείπνο!')}}</span>
+          # elif member and not stands and bets.is_open(shown)
+            <span>{{_('Έλα κι εσύ, πληρώνεις το δικό σου.')}}</span>
           # endif
         </span>
       # endif

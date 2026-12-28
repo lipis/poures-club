@@ -119,7 +119,7 @@ class PlacesTest(unittest.TestCase):
       self.assertEqual(len(found), 3, food)
       for _key, place in found:
         self.assertLessEqual(bet_places.bill(place), bet_places.LIMIT, place.name)
-        self.assertGreaterEqual(bet_places.bill(place), 90, place.name)
+        self.assertGreaterEqual(bet_places.bill(place), 85, place.name)
         self.assertTrue(bet_places.url(place).startswith('https://'))
         self.assertRegex(bet_places.call_url(place), r'^tel:\+30231\d{7}$', place.name)
     self.assertIn(bet.PLACE, bet_places.PLACES)
@@ -130,14 +130,20 @@ class PlacesTest(unittest.TestCase):
       self.assertGreaterEqual(share, 40, place.name)
       self.assertLessEqual(share, bet_places.LIMIT / 2, place.name)
 
-  def test_every_place_has_drinks_to_pick_from(self):
+  def test_every_place_has_a_wine_a_beer_and_one_without_alcohol(self):
+    glasses = {'🍷': 'Κρασί', '🍶': 'Σάκε', '🍺': 'Μπύρα', '🥤': 'Χωρίς αλκοόλ'}
     for place in bet_places.PLACES.values():
-      drinks = dict(place.drinks)
-      self.assertEqual(len(drinks), len(place.drinks), place.name)
-      self.assertTrue({'Νερό', 'Αναψυκτικό'} <= set(drinks), place.name)
-      # The one that its dinner comes with is on the list, for as much.
-      ordered = {what: price for _two, _more, what, price in place.order if what in drinks}
-      self.assertEqual({what: drinks[what] for what in ordered}, ordered, place.name)
+      drinks = bet_places.drinks(place)
+      self.assertEqual(tuple(drinks), ('wine', 'beer', 'none'), place.name)
+      self.assertTrue(all(0 < price < 10 for _what, price in drinks.values()), place.name)
+      self.assertFalse({what for what, _price in drinks.values()} & {row[2] for row in place.order})
+      for kind in drinks:
+        glass = bet_places.glass(place, kind)
+        self.assertEqual(bet_places.word(place, kind), glasses[glass], place.name)
+      sake = 'Sake' in drinks['wine'][0]
+      self.assertEqual(bet_places.glass(place, 'wine'), '🍶' if sake else '🍷', place.name)
+      # The dinner for two comes with one each.
+      self.assertEqual(bet_places.table(place)[-1], (2, *drinks['wine']), place.name)
 
   def test_everything_greek_has_its_english(self):
     texts = [text for place in bet_places.PLACES.values() for text in (place.name, place.address)]

@@ -1,6 +1,8 @@
-"""The menu, the maps, the receipts and the file of the hidden page of the foodie."""
+"""The menu, the board of the week, the maps, the receipts and the file of the hidden page of
+the foodie."""
 
 from datetime import date
+from datetime import timedelta
 import os
 import sys
 import unittest
@@ -8,6 +10,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'main'))
 
 import foodie
+import i18n
 
 HOME = [40.0, 23.0]
 IN_LANGS = dict.fromkeys(foodie.LANGS, 'something')
@@ -140,6 +143,82 @@ class FoodieTest(unittest.TestCase):
     self.assertEqual(foodie.near([*places, *told], HOME), [0, 4, 5, 6, 7])
     self.assertEqual(foodie.near([*places, *told, place(text='Good')], HOME), [6, 7, 9])
 
+  def favourites(self):
+    """Four tavernas and then five others in town, that they like, with a word about each."""
+    kinds = ['table'] * 4 + ['fish', 'grill', 'sweet', 'fish', 'grill']
+    return [
+      place(kind=kind, id='id-%d' % n, days=['2024-05-%02d' % (20 - n)], text='Good. No, great!')
+      for n, kind in enumerate(kinds)
+    ]
+
+  def test_board(self):
+    places = self.favourites()
+    others = [
+      place(text='Good', stars=4),
+      place(text='Good', kind='walk'),
+      place(text='Good', spot=[40.2, 23.0]),
+      place(),  # with nothing to say about it
+    ]
+    self.assertEqual(foodie.favourites([*others, *places], HOME), list(range(4, 13)))
+    seen, before = [], []
+    for week in range(150):
+      monday = foodie.MONDAY + timedelta(weeks=week)
+      board = foodie.board([*places, *others], HOME, monday)
+      # The same all week.
+      sunday = monday + timedelta(6)
+      self.assertEqual((board['start'], board['end']), (monday, sunday))
+      self.assertEqual(foodie.board([*places, *others], HOME, sunday), board)
+      two = [number for number, text in board['picks']]
+      self.assertEqual([number < 4 for number in two], [True, False])
+      self.assertFalse({*two} & {*before}, monday)
+      seen, before = [*seen, tuple(two)], two
+    # Until the first feast that asks for something, everybody has a turn before anybody
+    # comes back, and the same two don't meet again.
+    self.assertEqual(sorted(table for table, other in seen[4:8]), [0, 1, 2, 3])
+    self.assertEqual(sorted(other for table, other in seen[4:9]), [4, 5, 6, 7, 8])
+    self.assertEqual(len({*seen[:9]}), 9)
+
+  def test_board_with_too_few(self):
+    places = self.favourites()
+    self.assertIsNone(foodie.board(places[3:], HOME, foodie.MONDAY))
+    self.assertIsNone(foodie.board(places[:5], HOME, foodie.MONDAY))
+    self.assertIsNone(foodie.board([], HOME, foodie.MONDAY))
+    self.assertIsNone(foodie.board(places, HOME, foodie.MONDAY - timedelta(1)))
+    self.assertTrue(foodie.board(places[2:7], HOME, foodie.MONDAY))
+
+  def test_board_says(self):
+    places = self.favourites()
+    says = lambda *day: foodie.board(places, HOME, date(*day))['says']
+    self.assertEqual(says(2027, 1, 4), foodie.SAYS[1])
+    self.assertEqual(says(2027, 1, 11), foodie.SAYS[2])
+    # On a feast, and all of its week. The new year starts in the last week of the old one.
+    for day, words, kind in (
+      ((2026, 12, 28), 'Καλή χρονιά', None),
+      ((2029, 1, 1), 'Καλή χρονιά', None),
+      ((2027, 3, 4), 'Τσικνοπέμπτη', 'grill'),
+      ((2027, 3, 15), 'Καθαρά Δευτέρα', 'fish'),
+      ((2027, 3, 25), '25η Μαρτίου', 'fish'),
+      ((2027, 4, 26), 'Μεγάλη Εβδομάδα', 'fish'),
+      ((2028, 4, 16), 'Μεγάλη Εβδομάδα', 'fish'),
+      ((2027, 8, 15), 'Δεκαπενταύγουστος', None),
+      ((2027, 10, 28), '28η Οκτωβρίου', None),
+      ((2027, 12, 25), 'κουραμπιέδες', None),
+    ):
+      with self.subTest(day):
+        self.assertIn(words, says(*day))
+        number, text = foodie.board(places, HOME, date(*day))['picks'][1]
+        self.assertIn(kind, (None, places[number]['kind']))
+    for line in (*foodie.SAYS, *(line for day, line, kind in foodie._feasts(2027))):
+      self.assertIn(line, i18n.EN)
+
+  def test_board_in_season(self):
+    """What they wrote about the summer is on the board only then."""
+    text = 'Good food. Το καλοκαίρι έχει και αυλή! We loved it.'
+    places = [one | {'text': text} for one in self.favourites()]
+    texts = lambda *day: [text for number, text in foodie.board(places, HOME, date(*day))['picks']]
+    self.assertEqual(texts(2027, 1, 20), ['Good food. We loved it.'] * 2)
+    self.assertEqual(texts(2027, 7, 20), [text] * 2)
+
   def test_most_read(self):
     places = [place(views=9), *(place(text='Good', views=n) for n in (3, 0, 5, 1, 2, 4, 6))]
     self.assertEqual(foodie.most_read(places), [7, 3, 6, 1, 5])
@@ -171,6 +250,18 @@ class FoodieTest(unittest.TestCase):
     self.assertEqual((shown, others, len(names)), ([*range(last + 2)], [], 3))
     ((_kind, shown, others, names),) = foodie.menu([*first, *more[1:], *rest[1:]])
     self.assertEqual((len(shown), others, names), (last + 4, [], []))
+
+  def test_never(self):
+    places = [
+      place(stars=1, text='Never again'),
+      place(stars=2),  # they don't say why
+      place(stars=3, text='Neither good nor bad'),
+      place(stars=0, text='No stars for it'),
+      place(stars=2, text='We waited for two hours'),
+    ]
+    self.assertEqual(foodie.never(places), [4, 0])
+    # What is on the napkin isn't on the menu.
+    self.assertEqual(foodie.menu(places), [('table', [2, 1], [], [])])
 
   def test_fives(self):
     many, bad = [place() for _ in range(foodie.MANY)], place(stars=2)

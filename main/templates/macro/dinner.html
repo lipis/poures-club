@@ -1,0 +1,127 @@
+## The dinner of a bet, piece by piece (bit/bet_table.html).
+# from 'macro/bet.html' import csrf with context
+# from 'macro/potato.html' import potato
+
+## The club takes care of the dinner. Here it says what it needs next (control/bet.py).
+# macro maitre(says)
+  <p class="bet-maitre"><span aria-hidden="true">{{potato('maitre', id='maitre')}}</span> <b>{{says}}</b></p>
+# endmacro
+
+## The picture of a guest. Whoever isn't on the site has none.
+# macro picture(user_db)
+  # if user_db
+    <img src="{{user_db.avatar_url_size(128)}}" alt="">
+  # else
+    <span class="bi bi-person-fill" aria-hidden="true"></span>
+  # endif
+# endmacro
+
+## The table from above, with everybody's glass in front of them (bets.sides). What they
+## drink is only for whoever is at it.
+# macro seats(sides, order, food, with_drinks)
+  <div class="bet-seats" role="group" aria-label="{{_('Στο τραπέζι')}}">
+    # for side in sides
+      <ul class="{{'is-second' if loop.last}}">
+        # for seat in side
+          # set kind = bet_order.glass(order, seat.who) if with_drinks
+          <li class="{{'is-waiting' if not seat.comes}}" data-seat="{{seat.who}} {{seat.comes}}">
+            {{picture(seat.user)}}
+            <small>{{seat.name}}</small>
+            <i aria-hidden="true">{{bet_places.glass(order.place, kind) if kind else '🍽️'}}</i>
+          </li>
+        # endfor
+      </ul>
+    # endfor
+    <span class="bet-dish" aria-hidden="true">{{food.emoji}}</span>
+  </div>
+# endmacro
+
+## The one question: "What do you drink?" The answer of a guest is their yes too. costs: what
+## the dinner is for them with each. who: somebody who isn't on the site, and told one of the
+## two instead.
+# macro glasses(ref, place, picked, costs={}, who='')
+  <form class="bet-glasses {{'is-small' if who}}" method="POST" action="{{url_for('bet_drink', ref=ref)}}">
+    {{csrf()}}
+    # if who
+      <input type="hidden" name="who" value="{{who}}">
+    # endif
+    # for kind in bet_places.DRINKS
+      # set word = _(bet_places.word(place, kind))
+      <button type="submit" class="btn btn-default" name="drink" value="{{kind}}" aria-pressed="{{'true' if picked == kind else 'false'}}" {% if who %}aria-label="{{word}}"{% endif %}>
+        <i aria-hidden="true">{{bet_places.glass(place, kind)}}</i>
+        # if not who
+          <b>{{word}}</b>
+          # if costs
+            <small>{{costs[kind]}} €</small>
+          # endif
+        # endif
+      </button>
+    # endfor
+  </form>
+# endmacro
+
+## How many of each, with a plus and a minus. who: whose they are (bet_order.py). other: what
+## to call the line for something that isn't on the list. A button says how many there
+## should be, not one more or less, so whatever arrives twice counts once.
+# macro picks(ref, place, who, lines, other='')
+  <form class="bet-picks" method="POST" action="{{url_for('bet_changes', ref=ref)}}">
+    {{csrf()}}
+    <input type="hidden" name="who" value="{{who}}">
+    <ul>
+      # for line in lines
+        # set many, what = line.many, line.kind or line.what
+        <li class="{{'is-on' if many}}" data-pick="{{what}}" data-most="{{bet_order.MOST}}">
+          # if line.kind
+            <i aria-hidden="true">{{bet_places.glass(place, line.kind)}}</i>
+          # endif
+          <span><b>{{_(line.what)}}</b> <small>{{line.price}} €</small></span>
+          <button type="submit" class="btn btn-default" name="put" value="{{many - 1}} {{what}}" data-by="-1" aria-label="{{_('Λιγότερα')}}: {{_(line.what)}}" {{'disabled' if not many}}><span class="bi bi-dash-lg"></span></button>
+          <output>{{many}}</output>
+          <button type="submit" class="btn btn-default" name="put" value="{{many + 1}} {{what}}" data-by="1" aria-label="{{_('Περισσότερα')}}: {{_(line.what)}}" {{'disabled' if many >= bet_order.MOST}}><span class="bi bi-plus-lg"></span></button>
+        </li>
+      # endfor
+    </ul>
+  </form>
+  # if other
+    <form class="bet-other" method="POST" action="{{url_for('bet_changes', ref=ref)}}">
+      {{csrf()}}
+      <input type="hidden" name="who" value="{{who}}">
+      <input class="form-control" name="name" maxlength="{{bet_order.LONGEST}}" autocomplete="off" placeholder="{{other}}" aria-label="{{other}}" required>
+      <input class="form-control" name="price" inputmode="decimal" autocomplete="off" pattern="[0-9]{1,3}([.,][0-9]{1,2})?" placeholder="€" aria-label="{{_('Τιμή')}}" required>
+      <button type="submit" class="btn btn-default" aria-label="{{_('Πρόσθεσέ το')}}"><span class="bi bi-plus-lg"></span></button>
+    </form>
+  # endif
+# endmacro
+
+## Why somebody puts that much, when it isn't only their own dinner (bets.Share).
+# macro why(shown, share)
+  # if share.why == 'two'
+    {{_('για τους δύο')}}
+  # elif share.why == 'over'
+    {{_('πάνω από τα {limit} €', limit=bet_places.LIMIT)}}
+  # elif share.why == 'treat'
+    {{_('για όλο το τραπέζι')}}
+  # elif share.why == 'tip'
+    {{_('φιλοδώρημα {n}%', n=bets.tip_of(shown))}}
+  # endif
+# endmacro
+
+## The bill once it's in: what whoever is looking puts, and for the two what everybody does.
+## The rest is nobody else's business.
+# macro receipt(shown, shares, who, two)
+  # set cents = bets.puts(shown, who)
+  <div class="bet-receipt">
+    <p>{{_('Βάζεις {euros}.', euros=cents|euros) if cents else _('Εσύ δεν βάζεις τίποτα!')}}</p>
+    <dl>
+      # if two
+        # for share in shares
+          <div>
+            <dt>{{share.name}} <small>{{why(shown, share)}}</small></dt>
+            <dd>{{share.cents|euros}}</dd>
+          </div>
+        # endfor
+      # endif
+      <div class="{{'is-total' if two}}"><dt>{{_('Σύνολο') if two else _('Ο λογαριασμός')}}</dt><dd>{{(shares|sum(attribute='cents') if two else shown.table.bill)|euros}}</dd></div>
+    </dl>
+  </div>
+# endmacro
