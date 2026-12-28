@@ -133,8 +133,11 @@
 
 ## Whoever the member wants, as they know them: that is all a contract asks for. flags:
 ## [(key, name)] of them all. The rest is what is there already.
+# import 'macro/google_contacts.html' as contacts
 # macro who_fields(flags, longest, name, country, email)
-  <label class="team-field"><span>{{_('Όνομα')}}</span> <input class="form-control" type="text" name="name" value="{{name}}" maxlength="{{longest}}" autocomplete="off"></label>
+  <label class="team-field"><span>{{_('Όνομα')}}</span>
+    <span class="field-beside"><input class="form-control" type="text" name="name" value="{{name}}" maxlength="{{longest}}" autocomplete="off"> {{contacts.pick('team', short=True)}}</span>
+  </label>
   <label class="team-field"><span>{{_('Εθνικότητα')}}</span>
     <span class="flag-row">
       <span class="fi fi-{{country}}" data-flag aria-hidden="true"></span>

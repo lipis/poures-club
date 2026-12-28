@@ -229,10 +229,10 @@ data-look="{{toy.look}}"{% if toy.hue %} data-hue="{{toy.hue}}"{% endif %}
 ## The fields of a FamilyPerson. A member of the club has only what they are here:
 ## the rest is on their own profile. And a parent doesn't say what their kid is.
 # import 'macro/forms.html' as forms
-# macro fields(form)
+# macro fields(form, contacts='')
   {{form.csrf_token}}
   # if form.nickname
-    {{forms.text_field(form.nickname, autocomplete='off', maxlength=30)}}
+    {{forms.text_field(form.nickname, beside=contacts, autocomplete='off', maxlength=30)}}
   # endif
   # if form.relation
     {{forms.select_field(form.relation)}}
@@ -249,7 +249,9 @@ data-look="{{toy.look}}"{% if toy.hue %} data-hue="{{toy.hue}}"{% endif %}
       {{forms.input_field(form.birth_time, type='time')}}
     # endif
     # if form.phone
-      {{forms.input_field(form.phone, value=form.phone.data|phone, type='tel', autocomplete='off', inputmode='tel')}}
+      <div {{'hidden' if form.hides_phone}}>
+        {{forms.input_field(form.phone, value=form.phone.data|phone, type='tel', autocomplete='off', inputmode='tel')}}
+      </div>
     # endif
   # endif
   # if form.adds_photos

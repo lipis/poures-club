@@ -26,6 +26,7 @@ import family_contacts
 import family_room
 import family_tour
 import family_years
+import google_contacts
 import i18n
 from i18n import gettext as _
 import kin
@@ -39,6 +40,8 @@ import util
 
 from main import app
 from main import once
+from .contact_pick import Picker
+from .contact_pick import Row
 from .google_photos import Place
 from .og import brand
 from .og import drawn
@@ -273,6 +276,20 @@ class PersonForm(RelationForm):
     description='Εκεί πάει η πρόσκληση.',
   )
   birthday = wtforms.DateField('Γενέθλια', [wtforms.validators.Optional()])
+  phone = wtforms.StringField(
+    'Κινητό (WhatsApp)',
+    [
+      wtforms.validators.Optional(),
+      util.phone_validator('Αυτό δεν μοιάζει με τηλέφωνο.'),
+    ],
+    filters=[util.phone_filter],
+    description='Εκεί ανοίγει η πρόσκληση στο WhatsApp.',
+  )
+
+  @property
+  def hides_phone(self):
+    """Nobody is asked for it here. It shows once it comes out of the contacts."""
+    return not (self.phone.data or self.phone.errors)
 
   def validate_nickname(self, field):
     username = family.username_of(field.data)
@@ -301,15 +318,6 @@ class EditForm(PersonForm):
     [wtforms.validators.Optional()],
     description='Αλλιώς μετράμε από το μεσημέρι.',
   )
-  phone = wtforms.StringField(
-    'Κινητό (WhatsApp)',
-    [
-      wtforms.validators.Optional(),
-      util.phone_validator('Αυτό δεν μοιάζει με τηλέφωνο.'),
-    ],
-    filters=[util.phone_filter],
-    description='Τα ανίψια καλούν με ένα πάτημα.',
-  )
 
   def __init__(self, people, person, me, **kwargs):
     super().__init__(people, person, **kwargs)
@@ -318,14 +326,54 @@ class EditForm(PersonForm):
         delattr(self, name)
     lives = family.lives(people, person, datetime.utcnow())
     # Nobody has a button for the rest. Out of the contacts they may have one too.
-    if not any(person in uncles for uncles in family.uncles(people, lives).values()):
-      self.phone.description = 'Εκεί ανοίγει η πρόσκληση στο WhatsApp.'
-      if not person.db.phone:
-        del self.phone
+    self.is_called = any(person in uncles for uncles in family.uncles(people, lives).values())
+    if self.is_called:
+      self.phone.description = 'Τα ανίψια καλούν με ένα πάτημα.'
+    elif not person.db.phone and not me.is_keeper:
+      del self.phone
     if person.db.auth_id:
       self.email.description = (
         'Ο λογαριασμός Google με τον οποίο μπαίνει. Αν τον σβήσεις, θέλει νέα πρόσκληση.'
       )
+
+  @property
+  def hides_phone(self):
+    return not self.is_called and super().hides_phone
+
+
+class ContactPicker(Picker, name='family'):
+  """One of them, for the form of whoever comes in or is in already. As many as they
+  want at once are in control/family_contacts.py."""
+
+  def __init__(self):
+    members = google_contacts.Members(model.User.query())
+    people, me = at_home()
+    self.known = family_contacts.Family(people + family.waiting(me.home), members)
+    self.taken = {person.username for person in self.known.people}
+
+  @staticmethod
+  def may_pick():
+    person = family_person()
+    return bool(person and person.is_keeper)
+
+  def row(self, contact):
+    person = self.known.who(contact)
+    if person:
+      news = self.known.news(contact, person)
+      if not news or person.db.at_door:
+        return Row({}, person.nickname, person.id)
+      url = flask.url_for('family_edit', person_id=person.id)
+      return Row(news, person.nickname, person.id, url)
+    user_db = self.known.member(contact)
+    if user_db:  # they come in as the member they are, from the list under the form
+      return Row({}, '@' + user_db.username)
+    return Row(
+      {
+        'nickname': family_contacts.nickname_for(contact, self.taken),
+        'relation': family_contacts.saved_as(contact.name)[0],
+        **self.known.news(contact),
+      }
+    )
 
 
 class LetterForm(flask_wtf.FlaskForm):
@@ -572,6 +620,7 @@ def family_edit(person_id):
     'family_edit.html',
     title='Η οικογένεια',
     person=person,
+    missing=family_contacts.missing_from(person),
     form=form,
     me=me,
   )

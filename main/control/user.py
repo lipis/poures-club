@@ -13,6 +13,8 @@ import countries
 import config
 import eggs
 import garmin_club
+import google_contacts
+import greek
 import invites
 import member_views
 import model
@@ -28,6 +30,8 @@ import tour
 import util
 
 from main import app
+from .contact_pick import Picker
+from .contact_pick import Row
 from .my_year import players_of
 
 
@@ -254,6 +258,40 @@ def chess_spelling(form):
   if spelled:
     form.chess.data = spelled
   return bool(spelled)
+
+
+class MemberPicker(Picker, name='member'):
+  """All of a new member, or what is missing from one we have. Whoever is a member
+  already is never typed in again: their name leads to their own page."""
+
+  in_english = True
+
+  def __init__(self):
+    self.members = google_contacts.Members(model.User.query())
+    self.nobody = model.User()
+
+  @staticmethod
+  def may_pick():
+    me = auth.current_user_db()
+    return bool(me and me.admin)
+
+  def row(self, contact):
+    user_db = self.members.who(contact)
+    if user_db:
+      news = self.members.news(contact, user_db) if user_db.active else {}
+      user_id = user_db.key.id()
+      url = flask.url_for('user_update', user_id=user_id) if news else ''
+      return Row(news, '@' + user_db.username, user_id, url)
+    nickname = self.members.nickname_for(contact)
+    return Row(
+      {
+        'nickname': nickname,
+        'name': contact.name,
+        'username': model.User.free_username(greek.latin(nickname), self.members.usernames),
+        'country': contact.country,
+        **self.members.news(contact, self.nobody),
+      }
+    )
 
 
 def new_title(user_db):

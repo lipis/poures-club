@@ -12,6 +12,7 @@ import {initBets, initPolaroid} from './bets';
 import {initBig3} from './big3';
 import {initChamp} from './champ';
 import {initCinema} from './cinema';
+import {initContactPick} from './contact-pick';
 import {initContacts} from './contacts';
 import {initDinner} from './dinner';
 import {initDuo} from './duo';
@@ -116,6 +117,7 @@ export const initPage = (): void => {
   initAgents();
   initBig3();
   initTeams();
+  initContactPick();
   initContacts();
   initReplay();
   initHand();

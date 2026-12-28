@@ -1,5 +1,6 @@
 # extends 'base.html'
 # import 'macro/family.html' as fam with context
+# import 'macro/google_contacts.html' as contacts
 
 # block content
   <div class="page-header">
@@ -7,7 +8,7 @@
   </div>
   <section class="account-panel family-form">
     <form method="POST">
-      <div class="form-columns">{{fam.fields(form)}}</div>
+      <div class="form-columns">{{fam.fields(form, contacts=contacts.pick('family', who=person.id) if missing else '')}}</div>
       <button class="btn btn-primary btn-loading">{{_('Αποθήκευση')}}</button>
       <a class="btn btn-default" href="{{url_for('family')}}">{{_('Η οικογένεια')}}</a>
       # if not person.db.came

@@ -15,9 +15,9 @@
       # endif
     </h1>
     # if not user_db.key
-      {{google.button('From Google Contacts', {'view': new_view} if new_view else {})}}
+      {{google.button('Many from Google Contacts', {'view': new_view} if new_view else {})}}
     # elif missing_from(user_db)
-      {{google.button('Fill in from Google Contacts', {'to': user_db.key.id()})}}
+      {{google.pick('member', who=user_db.key.id(), form='member-form', english='Fill in from Google Contacts')}}
     # endif
   </div>
 
@@ -99,7 +99,7 @@
       # endif
     </aside>
 
-    <form class="account-main" method="POST" action="." novalidate>
+    <form class="account-main" id="member-form" method="POST" action="." novalidate>
         {{form.csrf_token}}
         # if from_player
           <input type="hidden" name="back" value="player">
@@ -108,7 +108,7 @@
         <fieldset class="account-panel">
           <legend>Member</legend>
           <div class="account-pair">
-            {{forms.text_field(form.nickname, autocomplete='off', autofocus=not user_db.key, **{'data-preview-input': 'nickname'})}}
+            {{forms.text_field(form.nickname, beside=google.pick('member', english='Contacts') if not user_db.key else '', autocomplete='off', autofocus=not user_db.key, **{'data-preview-input': 'nickname'})}}
             {{forms.text_field(form.name, autocomplete='off', **{'data-preview-input': 'name'})}}
           </div>
           {{forms.text_field(form.username, autocomplete='off', autocapitalize='none', spellcheck='false', prefix=request.host + '/', **{'data-preview-input': 'username'})}}

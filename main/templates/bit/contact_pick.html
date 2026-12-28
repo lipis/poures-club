@@ -1,0 +1,65 @@
+# import 'macro/google_contacts.html' as google
+## What is in the sheet with the Google Contacts of whoever adds somebody
+## (control/contact_pick.py). site/contact-pick.ts asks for it, and writes what they
+## pick in their form.
+# set here = {'next': ''}
+# if off
+  <div class="ul-empty">
+    <span class="bi bi-toggle-off" aria-hidden="true"></span>
+    # if current_user.user_db.admin
+      <p>{{_('Το Google κρατάει κλειστές τις επαφές μέχρι να ανάψει κάποιος το People API για το site. Γίνεται μία φορά: άνοιξέ το, πάτα Enable και δώσ’ του ένα λεπτό.')}}</p>
+      <a class="btn btn-primary" href="https://console.cloud.google.com/apis/library/people.googleapis.com?project={{config.APPLICATION_ID}}" target="_blank" rel="noopener">{{_('Άνοιξέ το στο Google')}} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></a>
+    # else
+      <p>{{_('Οι επαφές δεν ανοίγουν ακόμα. Πες το σε έναν admin.')}}</p>
+    # endif
+  </div>
+# elif contacts is none
+  ## Sent as it comes: nobody has to press it (data-go).
+  <div class="ul-empty" data-go>
+    {{google.button(_('Άνοιξε τις επαφές σου'), here, 'btn-primary', to='contacts_sheet_ask', more={'name': name})}}
+  </div>
+# else
+  # if rows
+    <div class="ul-search">
+      <span class="bi bi-search" aria-hidden="true"></span>
+      <input type="search" class="form-control" id="ul-search" placeholder="{{_('Ψάξε όνομα, τηλέφωνο ή email')}}" aria-label="{{_('Ψάξε στις επαφές σου')}}" autocomplete="off">
+    </div>
+    <ul class="ul-list" id="ul-list" data-likely="{{_('Μάλλον ψάχνεις')}}" data-rest="{{_('Οι υπόλοιποι')}}" data-year="{{_('Ποια χρονιά;')}}">
+      # for contact, row, fields in rows
+        <li class="ul-row" data-search="{{contact.search}}{{' ' ~ row.known if row.known}}">
+          <button type="button" class="ul-link" data-pick="{{contact.id}}" data-fields="{{fields|tojson|forceescape}}" data-who="{{row.who or ''}}" data-url="{{row.url}}">
+            # if contact.photo
+              <img class="ul-avatar" src="{{contact.photo}}" alt="" loading="lazy" referrerpolicy="no-referrer">
+            # else
+              <span class="ul-avatar" aria-hidden="true">{{contact.name[0]|upper}}</span>
+            # endif
+            <span class="ul-text">
+              <span class="ul-title">
+                <b>{{contact.name}}</b>
+                # if row.known
+                  <span class="ul-badge you">{{row.known}}</span>
+                # endif
+              </span>
+              <span class="contact-news">
+                # if 'phone' in fields
+                  <span data-field="phone"><span class="bi bi-telephone" role="img" aria-label="{{_('Κινητό')}}"></span> {{fields.phone}}</span>
+                # endif
+                # if 'birthday' in fields
+                  <span data-field="birthday"><span class="bi bi-cake2" role="img" aria-label="{{_('Γενέθλια')}}"></span> {{(contact.birthday or contact.day)|date_text('tiny')}}{{' %d' % contact.birthday.year if contact.birthday}}</span>
+                # endif
+                # if 'email' in fields
+                  <span class="contact-email" data-field="email"><span class="bi bi-envelope" role="img" aria-label="Email"></span> {{fields.email}}</span>
+                # endif
+              </span>
+            </span>
+          </button>
+        </li>
+      # endfor
+    </ul>
+    <p class="ul-none" id="ul-none" hidden>{{_('Κανένας τέτοιος εδώ.')}}</p>
+  # endif
+  <div class="contacts-other">
+    <p>{{_('Λείπει κάποιος; Ίσως είναι σε άλλον λογαριασμό σου.') if rows else _('Κανένας σε αυτές τις επαφές. Ίσως είναι σε άλλον λογαριασμό σου.')}}</p>
+    {{google.button(_('Άλλος λογαριασμός'), here, other=True, to='contacts_sheet_ask', more={'name': name})}}
+  </div>
+# endif
