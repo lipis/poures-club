@@ -247,7 +247,7 @@ def bet_settled(shown, user_db):
     else:
       title = _('Το στοίχημα το κέρδισε ο παίχτης {name}', name=winner_db.nickname)
       body = _('Το δείπνο το κερνάς εσύ.')
-    body += ' ' + _('Πες μας τι πίνεις, και το κανονίζουμε εμείς.')
+    body += ' ' + _('Πες μου τι πίνεις, και τα υπόλοιπα είναι δικά μου.')
     url, tag = _bet_page(shown)
   return send(user_db, title, body, '%s#dinner' % url, tag=tag)
 
@@ -294,7 +294,7 @@ def dinner_today(shown, user_db):
   with in_lang(user_db):
     title, body = _('Σήμερα έχουμε δείπνο!'), _where(shown)
     if bets.stand(shown, who) == bet_guests.INVITED:
-      title, body = _('Σε καλούν για δείπνο!'), '%s. %s' % (body, _('Πες μας μόνο τι πίνεις.'))
+      title, body = _('Σε καλούν για δείπνο!'), '%s. %s' % (body, _('Πες μου μόνο τι πίνεις.'))
     elif bets.runs_dinner(shown, user_db) and not bets.booking(shown):
       body += '. ' + _('Κλείσατε τραπέζι;')
     return _dinner(shown, user_db, title, body, _when(shown))
@@ -318,7 +318,7 @@ def dinner_guest(shown, user_db, guest):
   with in_lang(user_db):
     body = _where(shown)
     if guest.said == bet_guests.INVITED:
-      title, body = _('Σε καλούν για δείπνο!'), '%s. %s' % (body, _('Πες μας μόνο τι πίνεις.'))
+      title, body = _('Σε καλούν για δείπνο!'), '%s. %s' % (body, _('Πες μου μόνο τι πίνεις.'))
     elif guest.said == bet_guests.ASKED:
       title, body = _('{name} θέλει να έρθει στο δείπνο', name=name), _('Λες ναι ή όχι;')
     elif guest.said == bet_guests.NO:
@@ -336,12 +336,20 @@ def _bill_tag(shown):
   return 'bill-%s' % bets.ref_of(shown.db)
 
 
+def _puts(shown, user_db):
+  """What they put, as the receipt says it."""
+  cents = bets.puts(shown, bets.id_of(user_db))
+  if not cents:
+    return i18n.gettext('Εσύ δεν βάζεις τίποτα!')
+  return i18n.gettext('Βάζεις {euros}.', euros=i18n.format_euros(cents))
+
+
 def dinner_bill(shown, user_db):
   """To everybody at the table once the bill is in: what they put, and nobody else's."""
   _ = i18n.gettext
   with in_lang(user_db):
     title = _('Ο λογαριασμός: {euros}', euros=i18n.format_euros(shown.table.bill))
-    body = _('Βάζεις {euros}.', euros=i18n.format_euros(bets.puts(shown, bets.id_of(user_db))))
+    body = _puts(shown, user_db)
     if user_db.key == bets.loser(shown).key:
       body += ' ' + _('Το φιλοδώρημα είναι δικό σου: 10, 20 ή 30%, εσύ διαλέγεις.')
     return _dinner(shown, user_db, title, body, _bill_tag(shown))
@@ -352,8 +360,7 @@ def dinner_treat(shown, user_db):
   _ = i18n.gettext
   with in_lang(user_db):
     title = _('{name} κερνάει όλο το τραπέζι!', name=bets.name_of(shown, bets.treat_of(shown)))
-    body = _('Βάζεις {euros}.', euros=i18n.format_euros(bets.puts(shown, bets.id_of(user_db))))
-    return _dinner(shown, user_db, title, body, _bill_tag(shown))
+    return _dinner(shown, user_db, title, _puts(shown, user_db), _bill_tag(shown))
 
 
 def dinner(shown, user_db):

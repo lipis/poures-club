@@ -276,7 +276,7 @@ def _says(shown, who, stands, may_ask):
     if not bets.seat_of(shown, who):
       return _('Το δείπνο έγινε. Μένει μόνο η φωτογραφία!')
     if treat == who:
-      return _('Κερνάς όλο το τραπέζι. Άρχοντας!')
+      return _('Κερνάς όλο το τραπέζι. Αρχοντιά!')
     if treat:
       return _('{name} κερνάει όλο το τραπέζι!', name=bets.name_of(shown, treat))
     return _('Ορίστε ο λογαριασμός, μοιρασμένος.')
@@ -288,7 +288,9 @@ def _says(shown, who, stands, may_ask):
       return _('Δεν έγινε το δείπνο; Πες μου άλλη μέρα, και το κανονίζω ξανά.')
     if needs == bets.TABLE and bets.booking(shown):
       return _(
-        'Κλείσατε για {n}, και τώρα είστε {m}. Πάρε τους ξανά.', n=bets.booking(shown), m=people
+        'Κλείσατε για {n}, και τώρα είστε {m}. Πάρε τους ξανά τηλέφωνο.',
+        n=bets.booking(shown),
+        m=people,
       )
     return {
       bets.DRINK: _(
