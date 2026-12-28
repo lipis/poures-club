@@ -574,6 +574,7 @@ def contract(ref):
     knows=teams.knows(auth.current_user_db(), contract_db),
     added_by=contract_db.by_key.get() if contract_db.by_key else None,
     link=util.site_root() + teams.address(ref),
+    back_url=own_url(owner_db, sport=contract_db.sport),
     typed=typed if typed.get('ref') == ref else {},
     # The one they are asked for when the member didn't know.
     flag=contract_db.country or flags.guess(here, HOME),

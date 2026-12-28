@@ -25876,6 +25876,7 @@ class AppTest(unittest.TestCase):
     page = self.page(address)
     self.assertIn('data-contract-send', page)
     self.assertNotIn('contract-yes', page)
+    self.assertIn('href="/teams/?sport=tennis#box">Το box σου</a>', page)
     self.assertIn('<meta name="robots" content="noindex">', page)
     # The same place again is the same contract.
     self.assertEqual(self.hire(self.bob, country='jp'), address)
@@ -26056,7 +26057,9 @@ class AppTest(unittest.TestCase):
     address = self.enlist(self.bob, role='fitness', **tina)
     contract_db = self.contract_at(address)
     self.assertEqual((contract_db.user_key, contract_db.by_key), (None, self.bob.key))
-    self.assertIn('tina@example.com', self.page(address))
+    page = self.page(address)
+    self.assertIn('tina@example.com', page)
+    self.assertIn('href="/teams/#staff">Το επιτελείο</a>', page)
     self.assertNotIn('Tina', self.page('/bob/'))
     neo = self.member_of('neo')  # still in the lobby
     for who, sees in ((self.alice, True), (self.admin, True), (neo, False), (None, False)):
