@@ -246,6 +246,23 @@
       # endfor
     </section>
 
+    ## The napkin -----------------------------------------------------------------
+    # if page.never
+      <section class="foodie-napkin">
+        <h2>{{_('Κι εδώ δεν ξαναπάει')}}</h2>
+        <ul>
+          # for number in page.never
+            # set place = page.places[number]
+            <li>
+              <a href="{{place.link}}" target="_blank" rel="noopener"><s>{{place.name}}</s></a>
+              {{stars(place.stars)}}
+              <q>{{place.text}}</q>
+            </li>
+          # endfor
+        </ul>
+      </section>
+    # endif
+
     ## The paper with the maps ----------------------------------------------------
     <section class="foodie-map">
       <div class="foodie-map-text">

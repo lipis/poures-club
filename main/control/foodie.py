@@ -159,6 +159,7 @@ def page_data(foodie_db, file):
     'read': foodie.most_read(places),
     'views': sum(place.get('views', 0) for place in places),
     'menu': foodie.menu(places),
+    'never': foodie.never(places),
     'fives': foodie.fives(places),
     'sure': sum(place['sure'] for place in places),
     'maps': [

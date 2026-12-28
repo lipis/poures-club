@@ -4198,6 +4198,7 @@ ES = {
   'Ύπνος': 'Dormir',
   'Για βόλτα': 'Para pasear',
   'Και ό,τι άλλο χρειαστείς': 'Y todo lo demás que necesites',
+  'Κι εδώ δεν ξαναπάει': 'Y aquí no vuelve',
   'Κάθε λεκές, κι ένα μέρος': 'Cada mancha, un sitio',
   'Το χαρτί στο τραπέζι έχει χάρτη. Όπου πήγε, κάτι έσταξε.': 'El papel de la mesa tiene un mapa. Por donde pasó, algo goteó.',
   'Δεν χωράνε στο τραπεζομάντηλο:': 'No caben en el mantel:',

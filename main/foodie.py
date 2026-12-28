@@ -8,11 +8,11 @@ photos of theirs that most people have seen, and how much of everything they hav
 The plates on the table are cut out of their photos. clean() has all that is in it.
 
 The page has what most people have looked at (most_read()), makes a menu of the places
-(menu()), answers where to eat tonight (near()), puts a stain on the maps of its paper for
-every place (stains()) and has a receipt for every year (receipts()), with the tennis of
-that year on it too: those are the only numbers here that the site knows by itself. A file
-may also have a photo of them at the stove (_cook()): what they hold in it falls on the
-dish with a tap."""
+(menu()), writes on a napkin those that they won't go back to (never()), answers where to
+eat tonight (near()), puts a stain on the maps of its paper for every place (stains()) and
+has a receipt for every year (receipts()), with the tennis of that year on it too: those
+are the only numbers here that the site knows by itself. A file may also have a photo of
+them at the stove (_cook()): what they hold in it falls on the dish with a tap."""
 
 import collections
 from datetime import date
@@ -67,6 +67,7 @@ TOP = 10  # photos that most people have seen. A file may have more, for the rec
 READ = 5  # as many of what they wrote
 SHOWN = 4  # of a kind on the menu. The others that have words or a photo come with a tap.
 MANY = 50  # places with stars. Before that, how many have five may be luck.
+BAD = 2  # stars, or fewer: they didn't like it there
 LINES = 30  # of the receipt of a year
 FEW = 10  # as many lines have room for the town too
 CLOSE = 5  # % of the width of a map: places nearer than that are in one stain
@@ -279,15 +280,22 @@ def most_read(places):
   return sorted(read, key=lambda n: -places[n]['views'])[:READ]
 
 
+def never(places):
+  """The numbers of the places on the napkin: those that they didn't like and wrote why. The
+  one with the most to say comes first, and the last word is the shortest."""
+  bad = [n for n, place in enumerate(places) if 0 < place['stars'] <= BAD and place['text']]
+  return sorted(bad, key=lambda n: -len(places[n]['text']))
+
+
 def menu(places):
-  """[(kind, first, more, rest)] of the places with stars, all of them by their numbers.
-  first are to be read with what they wrote: those that they are sure of, then by their
-  stars, the ones that say something before the others, by how many people have looked at
-  them. more are the others that say something, and rest the ones with nothing but stars,
-  [(stars, numbers)]."""
-  rows = collections.defaultdict(list)
+  """[(kind, first, more, rest)] of the places with stars, all of them by their numbers,
+  but for those on the napkin. first are to be read with what they wrote: those that they
+  are sure of, then by their stars, the ones that say something before the others, by how
+  many people have looked at them. more are the others that say something, and rest the ones
+  with nothing but stars, [(stars, numbers)]."""
+  rows, bad = collections.defaultdict(list), never(places)
   for n, place in enumerate(places):
-    if place['stars']:
+    if place['stars'] and n not in bad:
       rows[place['kind']].append(n)
 
   def best(n):
@@ -316,7 +324,7 @@ def fives(places):
   """(how many places have five stars from them, how many have any), when they are many and
   one at least didn't deserve them. Otherwise None."""
   stars = [place['stars'] for place in places if place['stars']]
-  return (stars.count(5), len(stars)) if len(stars) >= MANY and min(stars) < 3 else None
+  return (stars.count(5), len(stars)) if len(stars) >= MANY and min(stars) <= BAD else None
 
 
 def notes(places, home):

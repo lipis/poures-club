@@ -4498,6 +4498,7 @@ EN = {
   'Ύπνος': 'Sleep',
   'Για βόλτα': 'For a stroll',
   'Και ό,τι άλλο χρειαστείς': 'And whatever else you need',
+  'Κι εδώ δεν ξαναπάει': "And he's never going back here",
   'Κάθε λεκές, κι ένα μέρος': 'Every stain is a place',
   'Το χαρτί στο τραπέζι έχει χάρτη. Όπου πήγε, κάτι έσταξε.': 'The paper on the table has a map on it. Wherever he went, something dripped.',
   'Δεν χωράνε στο τραπεζομάντηλο:': "They don't fit on the tablecloth:",

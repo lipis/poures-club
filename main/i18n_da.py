@@ -4198,6 +4198,7 @@ DA = {
   'Ύπνος': 'Overnatning',
   'Για βόλτα': 'Til en gåtur',
   'Και ό,τι άλλο χρειαστείς': 'Og hvad du ellers får brug for',
+  'Κι εδώ δεν ξαναπάει': 'Og her kommer han aldrig igen',
   'Κάθε λεκές, κι ένα μέρος': 'Hver plet er et sted',
   'Το χαρτί στο τραπέζι έχει χάρτη. Όπου πήγε, κάτι έσταξε.': 'Papiret på bordet har et kort på. Hvor han har været, har det dryppet.',
   'Δεν χωράνε στο τραπεζομάντηλο:': 'Dem er der ikke plads til på dugen:',

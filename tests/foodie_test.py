@@ -172,6 +172,18 @@ class FoodieTest(unittest.TestCase):
     ((_kind, shown, others, names),) = foodie.menu([*first, *more[1:], *rest[1:]])
     self.assertEqual((len(shown), others, names), (last + 4, [], []))
 
+  def test_never(self):
+    places = [
+      place(stars=1, text='Never again'),
+      place(stars=2),  # they don't say why
+      place(stars=3, text='Neither good nor bad'),
+      place(stars=0, text='No stars for it'),
+      place(stars=2, text='We waited for two hours'),
+    ]
+    self.assertEqual(foodie.never(places), [4, 0])
+    # What is on the napkin isn't on the menu.
+    self.assertEqual(foodie.menu(places), [('table', [2, 1], [], [])])
+
   def test_fives(self):
     many, bad = [place() for _ in range(foodie.MANY)], place(stars=2)
     found = foodie.fives([*many, bad, place(stars=0)])

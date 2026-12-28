@@ -5609,10 +5609,11 @@ class AppTest(unittest.TestCase):
     grill = file['places'][0] | {'picture': ''}
     many = [grill | {'name': 'Grill <%d>' % n, 'views': 100 - n} for n in range(foodie.SHOWN + 5)]
     bad = [grill | {'name': 'Bad %d' % n, 'stars': 1, 'text': '', 'sure': False} for n in range(3)]
-    file['places'][3:] = many + bad
+    worse = bad[0] | {'name': 'Worse <1>', 'text': 'Never <again>'}
+    file['places'][3:] = [*many, *bad, worse]
     self.put_foodie(json.dumps(file).encode())
     text = self.client.get(page).text
-    menu = text[text.index('foodie-menu-columns') : text.index('foodie-map')]
+    menu, napkin = text[text.index('foodie-menu-columns') :].split('class="foodie-napkin"')
     menu, opened = menu.split('<dialog')
     self.assertRegex(menu, 'data-ask="foodie-grill"[^>]*>και άλλα 6 <')
     self.assertIn('id="foodie-grill"', opened)
@@ -5622,6 +5623,11 @@ class AppTest(unittest.TestCase):
     self.assertEqual(names(opened), everybody[foodie.SHOWN :])
     self.assertEqual(menu.count('>Bad '), 3)
     self.assertNotIn('Bad', opened)
+    # One that they didn't like, and wrote why, is only on the napkin.
+    napkin = napkin[: napkin.index('foodie-map')]
+    self.assertNotIn('Worse', menu + opened)
+    self.assertEqual(re.findall('<s>(.+?)</s>', napkin), ['Worse &lt;1&gt;'])
+    self.assertIn('<q>Never &lt;again&gt;</q>', napkin)
 
   def test_foodie_long_year(self):
     import foodie
