@@ -1446,7 +1446,7 @@
     }
   }
   .bet-tip {
-    margin: 20px 0 0;
+    margin: 20px 0 14px;
     > div {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -1470,6 +1470,9 @@
   }
   .bet-treat {
     margin: 20px 0 8px;
+  }
+  .bet-tip + .bet-treat {
+    margin-top: 0;
   }
   .bet-party .bet-drunk + .bet-total {
     margin-top: 4px;
