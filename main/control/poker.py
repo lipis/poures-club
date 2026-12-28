@@ -24,6 +24,7 @@ import wtforms
 
 import auth
 import club_notify
+import house_rules
 import i18n
 from i18n import gettext as _
 import model
@@ -725,6 +726,38 @@ def host_context(night_db):
   }
 
 
+def night_house(night_db, user_db):
+  """The place of a night, for whoever may know where it is (poker_house.py)."""
+  return poker_house.at(night_db) if poker_store.sees_place(user_db, night_db) else None
+
+
+def house_context(night_db, user_db, views):
+  """The place of a night that is still to come: of the deck, the chips and the mat, what
+  it covers, who of the table (their `views` by id) brings the rest, and what a tap of
+  this visitor does. 'has': whoever lives there has one now, for every night. 'bring':
+  they bring it to this one, and 'back': they don't after all."""
+  house = night_house(night_db, user_db)
+  if not house:
+    return {}
+  # In a demo nobody says anything about their real place.
+  lives = bool(user_db) and user_db.key == house.user.key and not night_db.demo
+  me = poker_store.me_id(user_db, night_db)
+  supplies = []
+  for key, name, has in house.supplies:
+    by = None if has else views.get((night_db.brings or {}).get(key))
+    if has or by:
+      tap = 'back' if by and by['id'] == me else ''
+    else:
+      tap = 'has' if lives else 'bring' if me in views else ''
+    if has is not None:
+      supplies.append({'key': key, 'name': name, 'has': has, 'by': by, 'tap': tap})
+  return {
+    'house': house,
+    'supplies': supplies,
+    'asks_supplies': lives and house.unsaid,
+  }
+
+
 def live_context(night_db, user_db, error=None):
   """Everything the live part of the page shows, as this visitor sees it."""
   now = datetime.utcnow()
@@ -852,6 +885,8 @@ def live_context(night_db, user_db, error=None):
       'poker_act', ref=night_db.ref, made=night_db.made if night_db.demo else None
     ),
   }
+  if night_db.status == 'open':
+    context.update(house_context(night_db, user_db, views))
   if night_db.tournament:
     context.update(tour_context(night_db, context, now))
   if night_db.private and host:
@@ -889,10 +924,13 @@ def invitation_context(night_db, user_db, state, error=None):
   now = datetime.utcnow()
   local = poker_store.to_local(night_db.starts_at)
   max_now = night_db.max_buy_in if state == 'again' else poker_store.max_now(night_db, now)
-  coming, user_dbs = [], {}
+  coming, house = [], {}
   if state == 'in':
-    coming, user_dbs = night_db.players, poker_store.user_dbs(night_db)
+    user_dbs = poker_store.user_dbs(night_db)
+    coming = [player_view(player, user_dbs) for player in night_db.players]
+    house = house_context(night_db, user_db, dict((view['id'], view) for view in coming))
   return {
+    **house,
     'night_db': night_db,
     'state': state,
     'host_db': night_db.user_key.get(),
@@ -906,7 +944,7 @@ def invitation_context(night_db, user_db, state, error=None):
     'max_now': max_now,
     'later_max': night_db.later_max if (night_db.later_max or 0) > max_now else 0,
     'later_hours': poker.LATER,
-    'players': [player_view(player, user_dbs) for player in coming],
+    'players': coming,
     'number': poker_notify.number(night_db, user_db.key.id()),
     'deaf': state == 'in' and not push.has_devices(user_db),
     'error': _(ERRORS[error]) if error in ERRORS else None,
@@ -1126,6 +1164,8 @@ def poker_night(ref):
     return invitation_page(night_db, user_db, state)
   host_db = night_db.user_key.get() if night_db.user_key else None
   context = live_context(night_db, user_db)
+  if night_db.status == 'live':
+    context['house'] = night_house(night_db, user_db)  # only its rules, around the live part
   shows_place = poker_store.sees_place(user_db, night_db)
   shows_link = (
     night_db.status != 'closed'
@@ -1159,7 +1199,6 @@ def poker_night(ref):
     when=poker_store.when_text(night_db),
     name=poker_store.name_text(night_db),
     place=poker_store.place_text(night_db) if shows_place else '',
-    house=poker_house.at(night_db) if shows_place and night_db.status != 'closed' else None,
     starts_local=poker_store.to_local(night_db.starts_at),
     table_link=table_link(night_db) if shows_link else None,
     shows_rules=rule_changes.can_join(user_db) or poker_store.reads_rules(user_db, night_db),
@@ -1411,7 +1450,9 @@ def poker_link(ref):
     return flask.redirect(night_url(night_db))
 
   def link(db):
-    new_id = poker.link_guest(db.players, db.actions, db.deal, guest_id, member_db.key.id())
+    new_id = poker.link_guest(
+      db.players, db.actions, db.deal, guest_id, member_db.key.id(), db.brings
+    )
     if not new_id:
       return 'no-link'
     poker_gus.renamed(db, guest_id, new_id)
@@ -1625,8 +1666,26 @@ def tap(night_db, user_db, what, form, host, now):
   if what in ('gus-deal', 'gus-shout', 'gus-move'):
     return gus_hand.tap(night_db, user_db, what, form, now)
 
+  if what == 'has':
+    # What their own place has for the game, on this night and on every other.
+    if night_db.demo or not poker_house.lives_there(user_db, night_db):
+      return 'not-yours'
+    poker_house.save(user_db, has=form.getlist('has'))
+    return None
+
   if night_db.status == 'closed':
     return poker.CLOSED
+
+  if what == 'bring':
+    # What the place hasn't got for the game. Nobody hears of it: whoever looks sees it.
+    thing = form.get('thing')
+
+    def bring(db):
+      if thing not in dict(house_rules.SUPPLIES) or not poker.find(db.players, me):
+        return 'not-yours'
+      db.brings = poker.bring(db.brings, thing, me, form.get('yes') == '1')
+
+    return poker_store.change(night_db, bring)[1]
 
   if what == 'leave':
     player = poker.find(night_db.players, player_id)
