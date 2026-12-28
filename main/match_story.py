@@ -89,7 +89,7 @@ EDGE = 42  # its margin
 INSIDE = PAGE[0] - 2 * EDGE
 FOOT = PAGE[1] - 56  # where its last line starts
 TURN = 1.2  # degrees, on the court
-LEAD = 0.8  # from one line of the headline to the next, in its own size
+LEAD = 0.8  # from one line of the headline to the next, in its own size, or more: _apart()
 BREATHS = ',.:;!?'
 ROW = 86  # one player on the scoreboard
 BOARD = 2 * ROW + 26
@@ -340,10 +340,27 @@ def _ends(words, end):
   return 0.85 if end > 1 and words[end - 2][-1] in BREATHS else 1
 
 
+def _apart(over, under):
+  """How far a line of the headline is from the one over it, in its own size: close, as they
+  are all capitals, and as much more as it takes for a comma or an accent not to touch."""
+  font, rows = _font('news', 100), []
+  for text in (over, under):
+    row = Image.new('L', (round(font.getlength(text)) + 20, 160))
+    ImageDraw.Draw(row).text((10, 110), text, font=font, fill=255, anchor='ls')
+    rows.append(row)
+  far = LEAD
+  for x in range(0, min(row.width for row in rows), 10):
+    above, below = (row.crop((x - 5, 0, x + 15, row.height)).getbbox() for row in rows)
+    if above and below:
+      far = max(far, (above[3] - below[1]) / 100 + 0.05)
+  return far
+
+
 def _headline(draw, words, high):
-  """([(the first word, the one after the last) of each line], the font): as big as they
-  get in that room, on four lines at most, and rather a bit smaller than with one line much
-  shorter than the others, above all between two of them."""
+  """([(the first word, the one after the last) of each line], the font, how far a line is
+  from the next one): as big as they get in that room, on four lines at most, and rather a
+  bit smaller than with one line much shorter than the others, above all between two of
+  them."""
   font = _font('news', 100)
   long = {
     (start, end): draw.textlength(' '.join(words[start:end]), font=font)
@@ -360,14 +377,18 @@ def _headline(draw, words, high):
       worth = size * math.sqrt(full) * (0.7 if hole else 1)
       worth *= math.prod(_ends(words, end) for _, end in spans[:-1])
       if not best or worth > best[0]:
-        best = worth, int(size), spans
-  return best[2], _font('news', best[1])
+        best = worth, size, spans
+  _, size, spans = best
+  rows = [' '.join(words[start:end]) for start, end in spans]
+  lead = max([LEAD, *(_apart(over, under) for over, under in itertools.pairwise(rows))])
+  size = int(min(size, high / len(rows) / lead))
+  return spans, _font('news', size), size * lead
 
 
 def _head(draw, text, top, high, star, marker):
   """The headline, with a marker over the name of its star. Returns where it ends."""
   words, name = _caps(text).split(), _caps(star).split()
-  lines, font = _headline(draw, words, high)
+  lines, font, lead = _headline(draw, words, high)
   long = lambda start, end: draw.textlength(' '.join(words[start:end]), font=font)
   # Where the name is, also when a comma or a full stop is stuck to it.
   first = next(
@@ -380,10 +401,10 @@ def _head(draw, text, top, high, star, marker):
   )
   size = font.size
   # An accent over the first line needs its own room.
-  line, y = ' '.join(words[: lines[0][1]]), top + size * LEAD / 2
+  line, y = ' '.join(words[: lines[0][1]]), top + lead / 2
   top += max(0, top - 6 - draw.textbbox((EDGE, y), line, font=font, anchor='lm')[1])
-  for number, (start, end) in enumerate(lines):
-    y = top + (number + 0.5) * size * LEAD
+  middles = [top + (number + 0.5) * lead for number in range(len(lines))]
+  for y, (start, end) in zip(middles, lines):
     of, to = max(start, first), min(end, first + len(name))
     if of < to:
       near = EDGE + long(start, of) + (draw.textlength(' ', font=font) if of > start else 0)
@@ -392,8 +413,9 @@ def _head(draw, text, top, high, star, marker):
       stroke = [(near - 8, y - size * 0.32), (far + 10, y - size * 0.4)]
       stroke += [(far + 6, y + size * 0.35), (near - 12, y + size * 0.4)]
       draw.polygon(stroke, fill=marker)
+  for y, (start, end) in zip(middles, lines):
     draw.text((EDGE, y), ' '.join(words[start:end]), font=font, fill=DARK, anchor='lm')
-  return round(top + len(lines) * size * LEAD)
+  return round(top + len(lines) * lead)
 
 
 ###############################################################################

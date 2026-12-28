@@ -3,6 +3,7 @@ them or with neither, with whatever the match was for, and with more on it than 
 is."""
 
 import io
+import itertools
 import os
 import sys
 import unittest
@@ -200,17 +201,23 @@ class MatchStoryTest(unittest.TestCase):
           for names in (('Alice', 'Bob'), (headlines.short(LONG),) * 2):
             text = said.format(winner=names[0], loser=names[1], n=12)
             words = og_image._caps(text).split()
-            spans, font = match_story._headline(pen, words, 250)
+            spans, font, lead = match_story._headline(pen, words, 250)
             rows = [' '.join(words[start:end]) for start, end in spans]
             self.assertEqual(' '.join(rows), ' '.join(words))
-            self.assertLessEqual(len(rows) * font.size * match_story.LEAD, 250)
+            self.assertLessEqual(len(rows) * lead, 250)
             self.assertGreaterEqual(font.size, 56, text)
             for row in rows:
               self.assertLessEqual(pen.textlength(row, font=font), match_story.INSIDE + 1)
+            # No comma and no accent touches the line next to it.
+            for over, under in itertools.pairwise(rows):
+              inks = [Image.new('L', (match_story.INSIDE + 20, 500)) for _ in range(2)]
+              for ink, row, y in zip(inks, (over, under), (200, 200 + lead)):
+                ImageDraw.Draw(ink).text((10, y), row, font=font, fill=255, anchor='lm')
+              self.assertIsNone(ImageChops.multiply(*inks).getbbox(), rows)
 
   def rows_of(self, pen, text, high):
     words = text.split()
-    spans, _font = match_story._headline(pen, words, high)
+    spans, _font, _lead = match_story._headline(pen, words, high)
     return [' '.join(words[start:end]) for start, end in spans]
 
   def test_a_line_of_a_headline_ends_where_it_may(self):
