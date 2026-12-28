@@ -703,6 +703,7 @@ a.is-waiting:hover .team-tile {
 }
 .box-panel-columns {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px 36px;
   @media (--laptop-up) {
     grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
@@ -795,6 +796,10 @@ a.is-waiting:hover .team-tile {
   > .bi {
     color: var(--ui-accent);
     font-size: 18px;
+  }
+  /* The whole of it, on two lines where it has to be. */
+  .team-name > b {
+    white-space: normal;
   }
   &:hover,
   &:focus-visible {
@@ -1006,7 +1011,7 @@ a.staff-name:hover {
   }
   .staff-card {
     display: grid;
-    grid-template-rows: auto 1fr auto;
+    grid-template: auto 1fr auto / minmax(0, 1fr);
     gap: 0;
     align-items: stretch;
     padding: 0;
@@ -1079,6 +1084,9 @@ a.staff-name:hover {
     }
     .staff-hire {
       padding: 0 12px 12px;
+      .btn {
+        padding-inline: 4px;
+      }
     }
     .staff-stand {
       padding: 0 12px 14px;
