@@ -12993,6 +12993,24 @@ class AppTest(unittest.TestCase):
     self.assertRegex(phone.get(url).text, r'Βάζεις \d+\u00a0€\.</p>')
     self.assertNotIn('phone', json.dumps(self.model.BetDinner.query().get().guests))
 
+  def test_somebody_from_a_team_comes_with_the_link_of_a_guest(self):
+    from urllib.parse import unquote
+
+    url, form = self.dinner_owed()
+    self.dinner_tap(self.bob, form, 'guests', other='x1', name='Kenji')
+    seat = re.search(r'%sseat/[\w-]+/' % form, unquote(self.page(url)))[0]
+    self.in_team(self.bob)  # signed in as one of them
+    self.assertNotIn('name="drink"', self.page(url))
+    self.assertIn('/signin/', self.client.post(form + 'drink/', data={'drink': 'beer'}).location)
+    self.assertNotIn('Asahi', self.order_of(url))
+
+    self.assertIn('name="drink"', self.client.get(seat, follow_redirects=True).text)
+    self.client.post(form + 'drink/', data={'drink': 'beer'})
+    self.assertIn('Είσαι στο τραπέζι!', self.page(url))
+    self.assertEqual(self.order_of(url)['Asahi'], 1)
+    self.client.post(form + 'cant/')
+    self.assertIn('Κρίμα!', self.page(url))
+
   def test_the_link_of_a_guest_stops_when_the_two_take_them_off(self):
     url, form = self.dinner_owed()
     self.dinner_tap(self.bob, form, 'guests', other='x1', name='Nikolas')
@@ -26578,6 +26596,11 @@ class AppTest(unittest.TestCase):
 
     kenji, contract_db = self.in_team(self.bob)
     theirs = {
+      # Their own part at the dinner of a bet, with the link of a guest.
+      'bet_cant',
+      'bet_changes',
+      'bet_drink',
+      'bet_treat',
       'outsider_details',
       'google_photos_add',
       'google_photos_ask',

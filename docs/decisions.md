@@ -52,8 +52,8 @@ The short list. If you want to change something here, talk about it first.
 - **Whoever runs a club puts people in it.** Anybody can sign up and look around, and
   nobody gets into a club alone. For now they can't even ask: every club is locked.
 - **Teams only watch.** Whoever is in one comes from outside and touches nothing but
-  their own name, photo and flag. Each member decides about their own team, and nobody
-  else's.
+  their own name, photo and flag, and what they drink at a dinner that they are invited to.
+  Each member decides about their own team, and nobody else's.
 
 ## Privacy
 
