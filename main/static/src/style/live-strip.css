@@ -333,7 +333,8 @@
       font-size: 17px;
     }
   }
-  .is-keeping .live-screen {
+  /* Not on the whole screen, where the buttons aren't. */
+  :where(:root:not(.live-cinema)) .is-keeping .live-screen {
     .live-stage {
       height: clamp(140px, 100dvh - 600px, 46cqw);
       min-height: 0;
