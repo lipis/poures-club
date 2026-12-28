@@ -7,7 +7,7 @@
 // - his life, where the canvas stays and the text next to it says which picture.
 // - his name, all twenty words of it, with less and less room for the painting.
 import {all} from '../common/dom';
-import {later, pageSignal} from '../common/page';
+import {later, pageSignal, whenSeen} from '../common/page';
 import {
   type Point,
   paint,
@@ -27,20 +27,6 @@ type Way = 'yours' | 'his';
 const MOST = 150; // strokes in one drawing: more than that and nobody sees a thing
 const NEAR = 2.5; // a brush that moves less than this is still
 const STEADY = 0.65; // how much of the way to the finger the brush goes each time
-
-// Once this much of it is on the screen, and never again.
-const whenSeen = (element: Element, share: number, fn: () => void): void => {
-  const observer = new IntersectionObserver(
-    (entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      observer.disconnect();
-      fn();
-    },
-    {threshold: share},
-  );
-  observer.observe(element);
-  pageSignal().addEventListener('abort', () => observer.disconnect());
-};
 
 // Things that wait for each other, and all stop when somebody does something else.
 const queue = (): {

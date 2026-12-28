@@ -21,6 +21,24 @@ export const later = (fn: () => void, ms = 0): number => {
   return id;
 };
 
+/** Once this much of an element is on the screen, and never again. */
+export const whenSeen = (
+  element: Element,
+  share: number,
+  fn: () => void,
+): void => {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      fn();
+    },
+    {threshold: share},
+  );
+  observer.observe(element);
+  controller.signal.addEventListener('abort', () => observer.disconnect());
+};
+
 export const leavePage = (): void => {
   controller.abort();
   controller = new AbortController();

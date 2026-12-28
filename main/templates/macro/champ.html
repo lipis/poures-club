@@ -32,6 +32,24 @@
   <svg class="champ-edge" viewBox="0 0 1440 60" preserveAspectRatio="none"><path d="M0 60V34C170 8 330 6 520 22s360 18 540 2 280-14 380 8v28z"/></svg>
 # endmacro
 
+## A small plane that pulls a banner to the left. Its rope ends where the banner begins, and
+## whoever flies it looks out behind the wings: they are drawn before it, under it.
+# macro plane()
+  <svg viewBox="0 0 176 84">
+    <path class="is-rope" d="M140 42h20M177 16l-17 26 17 26"/>
+    <path class="is-tail" d="M116 40l13-29q2-4 6-4h5q4 0 4 4l-3 33z"/>
+    <path class="is-body" d="M20 37q0-11 13-11h33q36 0 78 12v8q-28 14-74 16H33q-13 0-13-11z"/>
+    <path class="is-stripe" d="M40 41q52 0 104 1v3q-50 8-104 7z"/>
+    <path class="is-nose" d="M20 37q0-11 13-11h9v36h-9q-13 0-13-11z"/>
+    <path class="is-strut" d="M53 12l-4 18M82 12l-4 18M52 62v12"/>
+    <rect class="is-wing" x="42" y="4" width="52" height="10" rx="5"/>
+    <rect class="is-wing" x="38" y="54" width="60" height="10" rx="5"/>
+    <rect class="is-wheel" x="45" y="69" width="14" height="14" rx="5"/>
+    <rect class="is-blade" x="11" y="8" width="6" height="72" rx="3"/>
+    <rect class="is-wheel" x="11" y="36" width="10" height="15" rx="4"/>
+  </svg>
+# endmacro
+
 ## An axe of the mountains in the shape of a tennis racket: the eye of the steel is the
 ## head of a racket with its strings, and a branch with two arms holds it. id: another one
 ## for a second axe on the same page.
