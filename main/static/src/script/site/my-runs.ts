@@ -14,9 +14,10 @@ type Run = {
   special: boolean;
   ride?: boolean;
   name: string;
-  path: string;
+  path: string; // in pieces: the pen is lifted at every space
 };
 type Point = [number, number];
+type Route = [...Point, first: boolean][]; // first: of a piece
 type Box = [number, number, number, number]; // south, west, north, east
 type Replay = {box: Box | null; runs: Run[]};
 type Photo = [number, string, number]; // first frame, month, kilometres so far
@@ -65,23 +66,26 @@ export const animate = (step: (ms: number) => boolean): void => {
   requestAnimationFrame(frame);
 };
 
-const decode = (path: string): Point[] => {
-  const points: Point[] = [];
-  const spot: Point = [0, 0];
-  let at = 0;
-  while (at < path.length) {
-    for (const axis of [0, 1]) {
-      let value = 0;
-      let shift = 0;
-      let bits: number;
-      do {
-        bits = path.charCodeAt(at++) - 63;
-        value |= (bits & 31) << shift;
-        shift += 5;
-      } while (bits >= 32);
-      spot[axis] += value & 1 ? ~(value >> 1) : value >> 1;
+const decode = (path: string): Route => {
+  const points: Route = [];
+  for (const piece of path.split(' ')) {
+    const spot: Point = [0, 0];
+    let at = 0;
+    while (at < piece.length) {
+      const first = !at;
+      for (const axis of [0, 1]) {
+        let value = 0;
+        let shift = 0;
+        let bits: number;
+        do {
+          bits = piece.charCodeAt(at++) - 63;
+          value |= (bits & 31) << shift;
+          shift += 5;
+        } while (bits >= 32);
+        spot[axis] += value & 1 ? ~(value >> 1) : value >> 1;
+      }
+      points.push([spot[0] / 1e5, spot[1] / 1e5, first]);
     }
-    points.push([spot[0] / 1e5, spot[1] / 1e5]);
   }
   return points;
 };
@@ -102,20 +106,20 @@ const setButton = (
 const fitBox = (
   [south, west, north, east]: Box,
   spot: {left: number; top: number; width: number; height: number},
-): ((point: Point) => Point) => {
+): ((lat: number, lon: number) => Point) => {
   const squeeze = Math.cos((((south + north) / 2) * Math.PI) / 180);
   const scale = Math.min(
     spot.width / ((east - west) * squeeze || 1),
     spot.height / (north - south || 1),
   );
   const [x, y] = [spot.left + spot.width / 2, spot.top + spot.height / 2];
-  return ([lat, lon]) => [
+  return (lat, lon) => [
     x + (lon - (east + west) / 2) * squeeze * scale,
     y - (lat - (north + south) / 2) * scale,
   ];
 };
 
-const boxOf = (route: Point[]): Box => {
+const boxOf = (route: Route): Box => {
   const lats = route.map(([lat]) => lat);
   const lons = route.map(([, lon]) => lon);
   return [
@@ -152,13 +156,13 @@ const initReplay = (root: HTMLElement): void => {
     ]),
   );
   let runs: Run[] = [];
-  let routes: Point[][] = [];
+  let routes: Route[] = [];
   let box: Box | null = null;
   let ends: number[] = []; // when each run is over
   let shown = 0; // runs on the map
   let time = 0;
   let playing = false;
-  let place = (point: Point): Point => point;
+  let place = (lat: number, lon: number): Point => [lat, lon];
 
   // Around the text and the buttons: the map is drawn under all of them.
   const spot = (edge: number) => ({
@@ -184,11 +188,14 @@ const initReplay = (root: HTMLElement): void => {
 
   const trace = (
     context: CanvasRenderingContext2D,
-    route: Point[],
-    to: (point: Point) => Point,
+    route: Route,
+    to: (lat: number, lon: number) => Point,
   ): void => {
     context.beginPath();
-    for (const point of route) context.lineTo(...to(point));
+    for (const [lat, lon, first] of route) {
+      if (first) context.moveTo(...to(lat, lon));
+      else context.lineTo(...to(lat, lon));
+    }
     context.stroke();
   };
 
@@ -256,7 +263,7 @@ const initReplay = (root: HTMLElement): void => {
   };
 
   /** A marathon away from home has the map to itself. */
-  const isAway = (route: Point[]): boolean => {
+  const isAway = (route: Route): boolean => {
     if (!box) return false;
     const [south, west, north, east] = box;
     const [lat, lon] = route[0];

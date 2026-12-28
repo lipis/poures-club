@@ -14,6 +14,8 @@ from google.appengine.ext import ndb
 
 import auth
 import avatars
+import config
+import doors
 import garmin_club
 import i18n
 import model
@@ -21,6 +23,7 @@ import my_runs
 import og_image
 import road
 import run_story
+import secret_pages
 
 from i18n import gettext as _
 
@@ -29,6 +32,7 @@ from . import watch
 from .history import viewer
 from .my_runs import LINE
 from .my_runs import LONG
+from .my_runs import saved as saved_runs
 from .my_runs import story_address
 from .my_runs import story_answer
 from .my_runs import story_link
@@ -57,7 +61,7 @@ FEET = LINE[0], 0.07
 FAR = LONG[0], 0.3
 FOREST = (24, 71, 60)
 # Goes up when that picture changes, so that chat apps fetch the new one.
-PICTURE = 2
+PICTURE = 3
 
 
 class RoadForm(flask_wtf.FlaskForm):
@@ -91,6 +95,8 @@ def saved():
   rest_db = model.RunLog.get_by_id(REST)
   if not rest_db or rest_db.data['edition'] != EDITION:
     return None
+  if rest_db.data.get('doors') != doors.EDITION:
+    rest_db = hide_again()
   data = dict(rest_db.data)
   for name in ('runs', 'rides'):
     parts = ndb.get_multi(part_keys(data, name))
@@ -109,12 +115,30 @@ def page_file(rider_db):
   return data
 
 
+@ndb.transactional(xg=True)
+def hide_again():
+  """The file that is there goes through doors.py once more, after a change to it, unless
+  a new one is just taking its place."""
+  rest_db = model.RunLog.get_by_id(REST)
+  rest = rest_db.data
+  parts = {name: ndb.get_multi(part_keys(rest, name)) for name in ('runs', 'rides')}
+  if rest.get('doors') != doors.EDITION and all(parts['runs'] + parts['rides']):
+    # The rows change where they are.
+    runs, rides = ([row for part in some for row in part.data] for some in parts.values())
+    road.hide_doors(runs, rides, rest, config.SECRET_KEY)
+    rest['doors'] = doors.EDITION
+    ndb.put_multi([rest_db, *parts['runs'], *parts['rides']])
+  return rest_db
+
+
 def save(runs, rides, rest, jpegs):
-  """A new file in the place of the old one."""
+  """A new file in the place of the old one, with no door on its maps (doors.py)."""
+  road.hide_doors(runs, rides, rest, config.SECRET_KEY)
   in_parts = lambda rows: list(itertools.batched(rows, ROWS, strict=False))
   parts = {'runs': in_parts(runs), 'rides': in_parts(rides), 'photos': jpegs}
   sizes = {name: len(some) for name, some in parts.items()}
   rest = rest | {'edition': EDITION, 'version': uuid.uuid4().hex, 'parts': sizes}
+  rest['doors'] = doors.EDITION
   for name, some in parts.items():
     for key, data in zip(part_keys(rest, name), some, strict=True):
       PARTS[name](key=key, data=data).put()
@@ -137,7 +161,7 @@ def story_version(rider_db, data):
 
 def layers(runs, rides):
   """The routes for a map of them all, the ones with a marathon on top."""
-  routes = lambda rows: (my_runs.decode(row['path']) for row in rows)
+  routes = lambda rows: (piece for row in rows for piece in my_runs.pieces(row))
   is_long = lambda run: run['m'] >= my_runs.MARATHON
   return [
     (routes(rides), *WHEELS),
@@ -263,10 +287,10 @@ def friend_runs():
   """The runs on /42195/: (whose they are, the runs, the last day that is in), or
   (None, [], None)."""
   friend_db = model.User.get_by('username', my_runs.OWNER)
-  log_db = model.RunLog.get_by_id(friend_db.key.id()) if friend_db else None
-  if not log_db:
+  data = friend_db and saved_runs(friend_db)
+  if not data:
     return None, [], None
-  return friend_db, log_db.data['runs'], my_runs.date.fromisoformat(log_db.data['until'])
+  return friend_db, data['runs'], my_runs.date.fromisoformat(data['until'])
 
 
 def page_data(rider_db, data):
@@ -314,7 +338,7 @@ def page_data(rider_db, data):
     'run_km': road.km(runs),
     'ride_km': road.km(rides),
     'hours': road.hours(runs) + road.hours(rides),
-    'indoors': [ride for ride in rides if ride.get('off', not ride['path'])],
+    'indoors': [ride for ride in rides if ride.get('off', not ride.get('exact', ride['path']))],
     'climbed': climbed,
     'climbed_all': climbed + sum(ride['up'] for ride in rides),
     'steep': sum(run['up'] >= road.STEEP for run in runs),
@@ -367,6 +391,7 @@ def road_page(rider_db):
       **link,
       rider=rider_db,
       form=RoadForm() if may_add else None,
+      sees_doors=secret_pages.always_sees('road', viewer()),
       log=my_runs,
       road=road,
       garmin=garmin_club,

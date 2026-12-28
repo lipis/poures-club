@@ -1,5 +1,6 @@
 import base64
 from datetime import date
+import json
 import os
 import sys
 import unittest
@@ -7,10 +8,11 @@ import unittest
 MAIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main')
 sys.path.insert(0, MAIN)
 
-from my_runs_test import encode, line, run
+from my_runs_test import line, run
 
 import my_runs
 import road
+from my_runs import encode
 
 # All made up, in the middle of the sea.
 SEA = (36.5, 18.5)
@@ -190,10 +192,10 @@ class YearsTest(unittest.TestCase):
     self.assertEqual(
       rows,
       [
-        ('Run 3', True, 0, False, False),
+        ('', True, 0, False, False),
         ('Run 1', False, 1, False, False),
         ('Run 4', True, 0, True, False),
-        ('Run 2', False, 0, False, False),
+        ('', False, 0, False, False),
       ],
     )
     # The map is around where they run, however far they ride.
@@ -316,6 +318,44 @@ class TripTest(unittest.TestCase):
     self.assertAlmostEqual(max(lat for lat, _ in land[0]), 37, places=1)
     self.assertEqual(len(road.day_roads(one)), 3)
     self.assertEqual(road.day_roads(one)[0][0], [0, 5])
+
+  def test_no_door_on_the_maps(self):
+    # There and back again another day, and a run, from the same door.
+    points = line(61, SEA, 0.02, 0.01)
+    runs, rides, rest, _ = clean(
+      [run(1, '2026-01-01', 5000)],
+      [
+        ride(2, '2026-01-02', 303000, path=encode(points)),
+        ride(3, '2026-01-09', 199000, path=encode(points[::-1])),
+      ],
+      trips=[trip(2, '2026-01-02', north=0.01)],
+    )
+    before = json.loads(json.dumps(rest))
+    road.hide_doors(runs, rides, rest, b'made up')
+    [one], [old] = rest['trips'], before['trips']
+    self.assertEqual(json.loads(json.dumps(one['exact'])), old['map'])
+    # A spot of each road at both doors is gone, and the names are where the lines end now.
+    spots = lambda path: path[1:].split()
+    self.assertEqual(spots(one['map']['whole']), spots(old['map']['whole'])[1:-1])
+    first, middle, last = one['map']['days']
+    self.assertEqual(spots(first), spots(old['map']['days'][0])[1:])
+    self.assertEqual(middle, old['map']['days'][1])
+    self.assertEqual(spots(last), spots(old['map']['days'][2])[:-1])
+    stops = [
+      [round(x * 10, 1), round(y * one['map']['height'] / 100, 1)] for x, y in one['map']['stops']
+    ]
+    ends = [spots(first)[0], spots(middle)[0], spots(last)[0], spots(last)[-1]]
+    self.assertEqual(stops, [[float(value) for value in spot.split(',')] for spot in ends])
+    self.assertNotEqual(rest['long'], before['long'])
+    # They are still where they were on earth, and it is still known where a run began.
+    routes, _ = road.on_earth(one, rides)
+    for a, b in zip(routes[0][0], points[1]):
+      self.assertAlmostEqual(a, b, places=2)
+    self.assertEqual(road.start_of(runs[0]), SEA)
+    self.assertNotEqual(my_runs.line(runs[0])[0], SEA)
+    once = json.dumps([runs, rides, rest])
+    road.hide_doors(runs, rides, rest, b'made up')
+    self.assertEqual(json.dumps([runs, rides, rest]), once)
 
   def test_the_names_stay_off_the_road(self):
     across = [(x, 200) for x in range(100, 901)]

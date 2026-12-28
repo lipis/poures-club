@@ -7,8 +7,8 @@ days and the total. A file with their runs and rides, kept in the datastore like
 ones of the others and never in the code, brings the rest: the map of
 everything, the years, and the road of the two days, part by part. In it the run and
 the ride of those days have their `track`: [seconds from the start, metres, height,
-lat, lon] every few metres. clean() has what else is in it. A new file takes the
-place of the old one.
+lat, lon] every few metres. clean() has what else is in it, and hide_doors() takes out of
+it where somebody lives (doors.py). A new file takes the place of the old one.
 
 The file may tell a story too, how the marathon came to be: its few words, a figure
 that changes from what it was on the first day to what it is on the last, and a
@@ -24,6 +24,7 @@ go under their name. All of those are only in the file too.
 import math
 import re
 
+import doors
 import garmin_club
 import i18n
 import my_runs
@@ -35,6 +36,7 @@ RUN_PART = 5000  # metres: how the marathon is cut
 RIDE_PART = 20000  # and the ride
 SAME = 0.99  # of a record: the watch and Garmin's records differ a little
 ROAD_POINTS = 600  # of a road from the side
+EDGE = 40  # around the map of a day, where that is 1000 wide
 APART = 60  # days without a run: what comes after them is a new beginning
 WORDS = ('kicker', 'title', 'text', 'before', 'after', 'dial', 'end')
 MOTTO = ('kicker', 'text')  # under their name
@@ -128,7 +130,7 @@ def stage(track, size, width=1000):
   wide = (max(lons) - min(lons)) * math.cos(math.radians(sum(lats) / len(lats)))
   tall = (max(lats) - min(lats)) / (wide or 1e-9)
   height = round(min(max(width * tall, 0.42 * width), 0.8 * width))
-  whole, *lines = my_runs.drawing([route, *pieces], width, height, 40)
+  whole, *lines = my_runs.drawing([route, *pieces], width, height, EDGE)
   heights = [[row[1], row[2]] for row in my_runs.thin(track, ROAD_POINTS)]
   high, low = road.top_of(heights), road.low_of(heights)
   # From the sea up, but a road that is all high up would be a flat wall.
@@ -263,6 +265,31 @@ def clean(data):
   return runs, rides, rest
 
 
+def hide_doors(runs, rides, rest, secret):
+  """doors.hide() for all of a file: the maps of the two days have the same roads in them.
+  As with a route, what loses something stays in `exact` as it was."""
+  circles = doors.hide(runs, rides, secret)
+  for row in runs + rides:
+    drawn = rest['stages'].get(str(row['id']))
+    if drawn:
+      drawn.update(drawn.pop('exact', {}))
+    if drawn and 'exact' in row:
+      route = my_runs.exact(row)
+      drawn['exact'] = {key: drawn[key] for key in ('whole', 'lines')}
+      drawn.update(without_doors(drawn, route, doors.own(route, circles)))
+
+
+def without_doors(drawn, route, middles):
+  """The lines of the map of a day, as it was drawn around that route, with nothing in the
+  circles with these middles."""
+  _, point = my_runs.frame(route, drawn['width'], drawn['height'], EDGE)
+  hidden = lambda spot: doors.is_in(point(spot), middles)
+  return {
+    'whole': doors.without(drawn['whole'], hidden),
+    'lines': [doors.without(line, hidden) for line in drawn['lines']],
+  }
+
+
 ###############################################################################
 # The two days
 ###############################################################################
@@ -291,6 +318,7 @@ def day_of(records, rows, stages, club, least=0):
     stage_of = stages.get(str(row['id']))
     return dict(
       {key: row[key] for key in ('id', 'm', 's', 'up', 'name', 'at')},
+      exact=row.get('exact'),
       day=my_runs.day_of(row),
       stage=stage_of,
     )
