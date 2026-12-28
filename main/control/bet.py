@@ -4,6 +4,7 @@ one, which is in code (bet.py)."""
 
 import collections
 from datetime import datetime
+import urllib.parse
 import zlib
 
 import flask
@@ -259,11 +260,72 @@ SEATS = 'seats'  # flask.session[SEATS]: the links of guests that this browser h
 def who_is(shown):
   """Whoever is looking, as the table knows them: a member, or a guest who isn't on the site
   and came with the link that the two sent them. None for any other visitor."""
-  me_db = auth.current_user_db()
-  if me_db:
+  me_db, keys = auth.current_user_db(), flask.session.get(SEATS) or []
+  if bets.is_member(me_db) or me_db and bets.is_in(shown, me_db):
     return bets.id_of(me_db)
-  keys = flask.session.get(SEATS) or []
-  return next((guest.id for guest in shown.guests if guest.key and guest.key in keys), None)
+  found = (guest.id for guest in shown.guests if guest.key and guest.key in keys)
+  return next(found, me_db and bets.id_of(me_db))
+
+
+def _says(shown, who, stands, may_ask):
+  """What the club, who is the maître of the dinner, says to whoever is looking: the one thing
+  that it needs from them next, or that there is nothing."""
+  phase, people = bets.phase(shown), 2 + bets.coming(shown)
+  if phase == bets.PAID:
+    treat = bets.treat_of(shown)
+    if not bets.seat_of(shown, who):
+      return _('Το δείπνο έγινε. Μένει μόνο η φωτογραφία!')
+    if treat == who:
+      return _('Κερνάς όλο το τραπέζι. Άρχοντας!')
+    if treat:
+      return _('{name} κερνάει όλο το τραπέζι!', name=bets.name_of(shown, treat))
+    return _('Ορίστε ο λογαριασμός, μοιρασμένος.')
+  if stands == bet_order.TWO:
+    if phase == bets.ON:
+      return _('Καλή όρεξη! Δείξτε το QR στον σερβιτόρο, και τα υπόλοιπα είναι δικά μου.')
+    needs = next(step for step, done in bets.steps(shown, who).items() if not done)
+    if needs == bets.TIME and shown.at:
+      return _('Δεν έγινε το δείπνο; Πες μου άλλη μέρα, και το κανονίζω ξανά.')
+    if needs == bets.TABLE and bets.booking(shown):
+      return _(
+        'Κλείσατε για {n}, και τώρα είστε {m}. Πάρε τους ξανά.', n=bets.booking(shown), m=people
+      )
+    return {
+      bets.DRINK: _(
+        'Το δείπνο το αναλαμβάνω εγώ. Πες μου μόνο τι πίνεις, ποιοι έρχονται και πότε.'
+      ),
+      bets.GUESTS: _('Το σημείωσα. Ποιους να καλέσω;'),
+      bets.TIME: _('Μου λείπει μόνο η μέρα.'),
+      bets.TABLE: _('Μένει ένα τηλέφωνο στο εστιατόριο, και τα υπόλοιπα είναι δικά μου.'),
+      bets.WAITER: _('Όλα έτοιμα. Εκεί δείχνεις το QR στον σερβιτόρο, και ξέρει τι να φέρει.'),
+    }[needs]
+  if stands == bet_guests.YES:
+    if phase == bets.ON:
+      return _('Καλή όρεξη! Πίνεις κι άλλο; Πες το εδώ, και το βλέπει ο σερβιτόρος.')
+    if phase == bets.SET:
+      return _('Είσαι στο τραπέζι! Η παραγγελία σου θα είναι έτοιμη.')
+    return _('Είσαι στο τραπέζι! Μόλις μάθω πότε, θα το δεις εδώ.')
+  if stands == bet_guests.ASKED:
+    names = [player_db.nickname for player_db in shown.players]
+    return _('Το ζήτησες. Απαντάει: {name1} ή {name2}.', name1=names[0], name2=names[1])
+  if stands == bet_guests.NO:
+    return _('Δεν χωράει άλλος αυτή τη φορά.')
+  if stands == bet_guests.INVITED:
+    return _('Σε καλούν για δείπνο! Πες μου μόνο τι πίνεις.')
+  if stands == bet_guests.CANT:
+    return _('Κρίμα! Αν αλλάξεις γνώμη, πες μου τι πίνεις.')
+  if may_ask:
+    return _('Έλα κι εσύ! Πες μου τι πίνεις, και το ζητάω.')
+  if bets.is_open(shown):
+    return _('Έχει θέση και για σένα.')
+  return _('Καλή όρεξη!') if phase == bets.ON else _('Το τραπέζι γέμισε.')
+
+
+def _unaware(shown):
+  """The invited members who have no notifications: they hear of it only from the two."""
+  invited = [guest for guest in shown.guests if guest.user and guest.said == bet_guests.INVITED]
+  reached = push.on_keys() if invited else ()
+  return [guest for guest in invited if guest.user.key not in reached]
 
 
 def _table(shown):
@@ -272,6 +334,7 @@ def _table(shown):
   view, labels = bet_places.window(place)
   who, runs, over = who_is(shown), bets.runs_dinner(shown, me_db), shown.stage == 'over'
   stands = bets.stand(shown, who) if over else None
+  may_ask = bets.is_open(shown) and bets.is_member(me_db) and not stands
   return {
     'shown': shown,
     'place': place,
@@ -286,16 +349,19 @@ def _table(shown):
     # When it is and who comes is only for the members and the guests: anybody can open this.
     'member': bets.is_member(me_db) or bool(stands),
     'stands': stands,
+    'may_ask': may_ask,
     # The bill and what each puts are only for whoever is at the table.
     'seat': bets.seat_of(shown, who),
     'phase': bets.phase(shown),
     'order': bets.order(shown) if over else None,
     'shares': bets.shares(shown) if over else [],
+    'says': _says(shown, who, stands, may_ask) if over else '',
+    'sides': bets.sides(shown, who, me_db if may_ask else None) if over else [],
+    'steps': bets.steps(shown, who) if runs else {},
     'evenings': [(at.strftime(TIME), at) for at in bets.evenings()] if runs else [],
     'time_for_form': time_for_form(shown) if runs else None,
     'company': bets.company(shown) if runs else [],
-    'reached': push.on_keys() if runs else (),  # whoever hears of an invitation by themselves
-    'page_link': util.site_root() + bet_url(shown),
+    'unaware': _unaware(shown) if runs else [],
     # What the others change shows up by itself (dinner.ts).
     'live': bets.is_going(shown) and bool(stands),
     'step': _step(shown),
@@ -570,17 +636,35 @@ def bet_seat(ref, key):
   return hidden(flask.redirect(bet_url(shown, _anchor='dinner')))
 
 
-def seat_link(shown, guest):
-  return util.site_root() + flask.url_for('bet_seat', ref=bets.ref_of(shown.db), key=guest.key)
+def whatsapp(shown, guest=None):
+  """Opens WhatsApp with the invitation to the dinner written in it: to the chat of one guest,
+  or to whichever one of the two picks there. The link of somebody who isn't on the site is
+  only theirs."""
+  me_db, phone, link = auth.current_user_db(), None, util.site_root() + bet_url(shown)
+  if guest and guest.key:
+    path = flask.url_for('bet_seat', ref=bets.ref_of(shown.db), key=guest.key)
+    phone, link = guest.phone, util.site_root() + path
+  elif guest and guest.user and me_db.sees_phone_of(guest.user):
+    phone = guest.user.phone
+  first_db, second_db = shown.players
+  where = _(bet_places.PLACES[shown.place].name)
+  text = '%s: %s. %s %s' % (
+    _('Δείπνο με {name1} και {name2}', name1=first_db.nickname, name2=second_db.nickname),
+    '%s, %s' % (bets.when_text(shown), where) if bets.phase(shown) == bets.SET else where,
+    _('Έλα κι εσύ, πληρώνεις το δικό σου. Πες μας μόνο τι πίνεις:'),
+    link,
+  )
+  chat = util.whatsapp_url(phone) or 'https://wa.me/'
+  return '%s?text=%s' % (chat, urllib.parse.quote(text, safe=''))
 
 
-app.jinja_env.globals['bet_seat_link'] = seat_link
+app.jinja_env.globals['bet_whatsapp'] = whatsapp
 
 
-def _news(ref, guest, by_db=None):
+def _news(shown, guest, by_db=None):
   """After a step of a guest, for whoever has to hear of it (club_notify.guest_moved)."""
   if guest and not guest.told:
-    club_notify.queue_guest(ref, guest, by_db)
+    club_notify.queue_guest(shown, guest, by_db)
 
 
 @app.route('/bets/dinner/<ref>/drink/', methods=['POST'])
@@ -597,7 +681,7 @@ def bet_drink(ref):
       flask.abort(404)
   elif not bets.stand(shown, me) and not bets.is_member(me_db):
     flask.abort(404)
-  _news(ref, bets.say(shown, who, flask.request.form.get('drink')), me_db)
+  _news(shown, bets.say(shown, who, flask.request.form.get('drink')), me_db)
   return _again(ref)
 
 
@@ -606,7 +690,7 @@ def bet_drink(ref):
 def bet_cant(ref):
   _check_form()
   shown, me = _seen(ref)
-  _news(ref, bets.cant(shown, me))
+  _news(shown, bets.cant(shown, me))
   return _again(ref)
 
 
@@ -626,7 +710,7 @@ def bet_guest_list(ref):
   somebody who isn't on the site."""
   shown, form, me_db = _dinner_of_two(ref), flask.request.form, auth.current_user_db()
   if form.get('refuse'):
-    _news(ref, bets.refuse(shown, form['refuse']), me_db)
+    _news(shown, bets.refuse(shown, form['refuse']), me_db)
   elif form.get('other'):
     phone = util.phone_filter(form.get('phone'))
     phone = phone if util.is_valid_phone(phone) else None
@@ -634,7 +718,7 @@ def bet_guest_list(ref):
   elif form.get('invite', '').isdecimal():
     user_db = model.User.get_by_id(int(form['invite']))
     if bets.is_member(user_db) and not bets.is_in(shown, user_db):
-      _news(ref, bets.invite(shown, bets.id_of(user_db)), me_db)
+      _news(shown, bets.invite(shown, bets.id_of(user_db)), me_db)
   return _again(ref)
 
 
@@ -648,10 +732,14 @@ def time_for_form(shown):
 @app.route('/bets/dinner/<ref>/time/', methods=['POST'])
 @auth.login_required
 def bet_time(ref):
-  """From now on every member knows of it (club_notify.dinner_time)."""
-  shown = _dinner_of_two(ref)
+  """From now on every member knows of it (club_notify.dinner_time). With off they don't know
+  when after all."""
+  shown, form = _dinner_of_two(ref), flask.request.form
+  if form.get('off'):
+    bets.set_time(ref, None)
+    return _again(ref)
   try:
-    local = datetime.strptime(flask.request.form.get('at', ''), TIME)
+    local = datetime.strptime(form.get('at', ''), TIME)
   except ValueError:
     return _again(ref)
   at = slam_store.to_utc(local)

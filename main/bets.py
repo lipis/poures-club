@@ -590,25 +590,57 @@ def is_open(shown):
 
 
 def company(shown):
-  """The members that the two may invite, whoever plays with them the most first."""
+  """[(a member, where they are for the two)] of everybody that the two may invite, whoever
+  plays with them the most first. Whoever asked to come waits for an answer somewhere else."""
   games = collections.Counter()
   for player_db in shown.players:
     for match_db in match_cache.player_matches(player_db.key):
       games.update((match_db.player1_key, match_db.player2_key))
-  known = {guest.id for guest in shown.guests} | {id_of(player_db) for player_db in shown.players}
-  user_dbs = [
-    user_db
+  said = {guest.id: as_two(shown, guest) for guest in shown.guests}
+  rows = [
+    (user_db, said.get(id_of(user_db)))
     for user_db in model.User.members()
-    if is_member(user_db) and id_of(user_db) not in known
+    if is_member(user_db) and not is_in(shown, user_db)
   ]
   return sorted(
-    user_dbs,
-    key=lambda user_db: (
-      -games[user_db.key],
-      not user_db.founder,
-      (user_db.nickname or user_db.name).lower(),
+    (row for row in rows if row[1] != bet_guests.ASKED),
+    key=lambda row: (
+      -games[row[0].key],
+      not row[0].founder,
+      (row[0].nickname or row[0].name).lower(),
     ),
   )
+
+
+# A chair at the table. comes: somebody sits on it, and isn't only invited or asking.
+Seat = collections.namedtuple('Seat', 'who name user comes')
+
+
+def sides(shown, who, asks_db=None):
+  """The table from above: [Seat] of its two sides, with the two of the bet in the middle of
+  them, across from each other. The two also see whom they wait for, and everybody else only
+  who comes and their own chair. asks_db: a member who has none and may ask for one."""
+  mine = stand(shown, who)
+
+  def waits(guest):
+    if mine == bet_order.TWO:
+      return as_two(shown, guest) == bet_guests.INVITED
+    return guest.id == who and mine in (bet_guests.INVITED, bet_guests.ASKED)
+
+  guests = [
+    Seat(guest.id, name_of(shown, guest.id), guest.user, comes(shown, guest))
+    for guest in shown.guests
+    if comes(shown, guest) or waits(guest)
+  ]
+  if asks_db:
+    guests.append(Seat(who, asks_db.nickname or asks_db.name, asks_db, False))
+  found = []
+  for n, player_db in enumerate(shown.players):
+    side = guests[n::2]
+    middle = Seat(id_of(player_db), player_db.nickname or player_db.name, player_db, True)
+    side.insert(len(side) // 2, middle)
+    found.append(side)
+  return found
 
 
 def when_text(shown):
@@ -620,6 +652,14 @@ def when_text(shown):
   if days == 1:
     return i18n.gettext('Αύριο στις {time}', time=clock)
   return '%s, %s' % (i18n.format_date(local.date(), 'weekday'), clock)
+
+
+def day_text(day):
+  """The same for one of evenings(), without the time."""
+  days = (day - slam_store.today()).days
+  if days < 2:
+    return i18n.gettext('Αύριο') if days else i18n.gettext('Σήμερα')
+  return i18n.format_date(day, 'weekday')
 
 
 EVENING = time(20, 30)
@@ -644,11 +684,11 @@ def evenings(now=None):
 
 
 def set_time(ref, at):
-  """at: UTC, as everything that is saved."""
+  """at: UTC, as everything that is saved, or None when they don't know after all."""
 
   def change(dinner_db):
     dinner_db.at = at
-    if at > datetime.utcnow():
+    if at and at > datetime.utcnow():
       dinner_db.changes = bet_order.one_each(dinner_db.changes)
 
   _change_dinner(ref, change)
@@ -683,6 +723,22 @@ def book(shown, off=False):
     dinner_db.booked = booked
 
   _change_dinner(ref_of(shown.db), change)
+
+
+STEPS = DRINK, GUESTS, TIME, TABLE, WAITER = 'drink', 'guests', 'time', 'table', 'waiter'
+
+
+def steps(shown, who):
+  """{one of STEPS: whether it's done} of all that one of the two does for the dinner. The
+  last one is at the restaurant."""
+  is_set = phase(shown) == SET
+  return {
+    DRINK: bool(bet_order.glass(order(shown), who)),
+    GUESTS: is_set or any(as_two(shown, guest) in bet_guests.KEEPS for guest in shown.guests),
+    TIME: is_set,
+    TABLE: is_set and booking(shown) == 2 + coming(shown),
+    WAITER: False,
+  }
 
 
 ###############################################################################

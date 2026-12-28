@@ -8,6 +8,7 @@ the site.
 Everything here runs in deferred tasks, outside a Flask request."""
 
 from datetime import date
+from datetime import datetime
 from datetime import timedelta
 
 import flask
@@ -15,6 +16,7 @@ from google.appengine.api import memcache
 from google.appengine.ext import deferred
 from google.appengine.ext import ndb
 
+import bet_guests
 import bets
 import clubs
 import config
@@ -27,8 +29,9 @@ import slips
 # Seconds after a match is logged before its notification goes out: time to
 # fix a typo, and for the Elo of the day to be calculated.
 MATCH_DELAY = 10 * 60
-DINNER_DELAY = 60  # the same, after somebody says when a dinner is
+QUIET = bet_guests.QUIET  # the same, for what the two decide about their dinner
 BILL_DELAY = 10  # they are at the table, and look at the bill together
+TREAT_DELAY = 60
 
 
 ###############################################################################
@@ -192,7 +195,10 @@ def rackets_hung_up():
 
 def queue_dinner_time(ref, at, by_db):
   """Call when one of the two says when their dinner is."""
-  deferred.defer(dinner_time, ref, at, by_db.key, _countdown=DINNER_DELAY)
+  left = (at - datetime.utcnow()).total_seconds()
+  deferred.defer(
+    dinner_time, ref, at, by_db.key, _countdown=max(min(QUIET.total_seconds(), left / 2), 0)
+  )
 
 
 def dinner_time(ref, at, by_key):
@@ -203,33 +209,90 @@ def dinner_time(ref, at, by_key):
   if not news:
     return 0
   shown, everybody = news
-  table_dbs = [*shown.players, *(guest.user for guest in shown.guests if guest.answer != bets.NO)]
-  table = {user_db.key: user_db for user_db in table_dbs if user_db}
+  plan_start(ref, at)
+  table = {
+    user_db.key: user_db for user_db in _table(shown, bet_guests.KEEPS + (bet_guests.ASKED,))
+  }
   sent = sum(push.dinner_time(shown, user_db) for key, user_db in table.items() if key != by_key)
   if everybody:
-    for user_db in ndb.get_multi(list(push.on_keys() - set(table))):
+    no = {guest.user.key for guest in shown.guests if guest.user}  # they know of it already
+    for user_db in ndb.get_multi(list(push.on_keys() - set(table) - no)):
       if bets.is_member(user_db):
         sent += push.dinner_open(shown, user_db)
   return sent
 
 
-def queue_guest(ref, user_db, said):
-  """Call when somebody asks to come to a dinner, when one of the two answers, and when a
-  guest who was coming can't after all (said is None)."""
-  deferred.defer(guest_moved, ref, user_db.key, said)
+def _table(shown, stands=(bet_guests.YES,)):
+  """The members to tell something: the two, and the guests who are there."""
+  guests = [guest.user for guest in shown.guests if bets.stand(shown, guest.id) in stands]
+  return [*shown.players, *(user_db for user_db in guests if user_db)]
 
 
-def guest_moved(ref, user_key, said):
-  """To the two, but for their own answer, which is for the guest."""
+def plan_start(ref, at):
+  """On the day of a dinner, for whatever happens at the time that it starts."""
+  left = at - datetime.utcnow()
+  if timedelta(0) < left < timedelta(1):
+    deferred.defer(dinner_starts, ref, at, _countdown=left.total_seconds())
+
+
+def dinner_starts(ref, at):
+  """The two get the code for the waiter, once."""
   ensure_config()
-  shown, user_db = bets.by_ref(ref), user_key.get()
-  if not shown or not user_db or not bets.owes(shown):
-    return
-  guest = bets.guest_of(shown, user_db)
-  if (guest.answer if guest else None) != said:
+  shown = bets.by_ref(ref)
+  if not shown or not bets.owes(shown) or shown.at != at:
+    return  # it's on another day by now
+  if memcache.add('dinner-%s-%s' % (ref, at.isoformat()), 1, time=2 * 24 * 3600):
+    for user_db in shown.players:
+      push.dinner_starts(shown, user_db)
+
+
+def dinners_today():
+  """Cron, every morning: whoever goes to a dinner today hears about it, and whoever hasn't
+  answered is asked once more. Returns how many notifications left."""
+  ensure_config()
+  sent, now = 0, datetime.utcnow()
+  for dinner_db in model.BetDinner.query(model.BetDinner.at > now).fetch():
+    if slam_store.local_date(dinner_db.at) != slam_store.today():
+      continue
+    ref, at = dinner_db.key.id(), dinner_db.at
+    shown = bets.by_ref(ref)
+    if shown and bets.owes(shown):
+      plan_start(ref, at)
+      for user_db in _table(shown, bet_guests.KEEPS):
+        sent += push.dinner_today(shown, user_db)
+  return sent
+
+
+def queue_guest(shown, guest, by_db):
+  """Call after a step of a guest that somebody has to hear of, with whoever took it when that
+  is one of the two. What can wait does, for as long as it can be taken back."""
+  wait = timedelta(0) if guest.said in bet_guests.AT_ONCE else QUIET
+  if wait and bets.phase(shown) == bets.SET:
+    wait = min(wait, shown.at - datetime.utcnow())
+  deferred.defer(
+    guest_moved,
+    bets.ref_of(shown.db),
+    guest.id,
+    guest.said,
+    guest.at,
+    by_db and by_db.key,
+    _countdown=wait.total_seconds() + 1 if wait else 0,
+  )
+
+
+def guest_moved(ref, guest_id, said, at, by_key):
+  """An invitation, a no, and a yes to whoever asked are for the guest. The rest is for the
+  two, but not for the one who did it."""
+  ensure_config()
+  news = bets.guest_news(ref, guest_id, said, at)
+  if not news:
     return  # something else has happened since
-  for to_db in [user_db] if said in (bets.YES, bets.NO) else shown.players:
-    push.dinner_guest(shown, to_db, user_db, said)
+  shown, guest = news
+  asked = said == bet_guests.YES and guest.was in (bet_guests.ASKED, bet_guests.NO)
+  for_guest = asked or said in (bet_guests.INVITED, bet_guests.NO)
+  for user_db in [guest.user] if for_guest else shown.players:
+    if user_db and user_db.key != by_key:
+      push.dinner_guest(shown, user_db, guest)
 
 
 def queue_bill(ref, bill, by_db):
@@ -243,10 +306,25 @@ def bill_in(ref, bill, by_key):
   shown = bets.by_ref(ref)
   if not shown or shown.stage != 'over' or shown.table.bill != bill:
     return  # they typed another one right after it
-  coming = [guest.user for guest in shown.guests if guest.answer == bets.YES]
-  for user_db in [*shown.players, *coming]:
-    if user_db and user_db.key != by_key:
+  for user_db in _table(shown):
+    if user_db.key != by_key:
       push.dinner_bill(shown, user_db)
+
+
+def queue_treat(ref, who):
+  """Call when somebody takes the whole bill, with who that is at the table."""
+  deferred.defer(treated, ref, who, _countdown=TREAT_DELAY)
+
+
+def treated(ref, who):
+  """To everybody else there."""
+  ensure_config()
+  shown = bets.by_ref(ref)
+  if not shown or not shown.table.bill or bets.treat_of(shown) != who:
+    return  # they didn't mean it
+  for user_db in _table(shown):
+    if bets.id_of(user_db) != who:
+      push.dinner_treat(shown, user_db)
 
 
 def queue_dinner(ref, by_db):

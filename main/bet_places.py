@@ -334,11 +334,23 @@ def drinks(place):
   return dict(zip(DRINKS, place.drinks))
 
 
+def _has_sake(place):
+  """Two of the places serve sake for wine."""
+  return 'Sake' in drinks(place)[WINE][0]
+
+
 def glass(place, kind):
-  """How a drink looks on the table. Two of the places serve sake for wine."""
+  """How a drink looks on the table."""
   if kind == WINE:
-    return '🍶' if 'Sake' in drinks(place)[WINE][0] else '🍷'
+    return '🍶' if _has_sake(place) else '🍷'
   return '🍺' if kind == BEER else '🥤'
+
+
+def word(place, kind):
+  """And what everybody calls it."""
+  if kind == WINE:
+    return 'Σάκε' if _has_sake(place) else 'Κρασί'
+  return 'Μπύρα' if kind == BEER else 'Χωρίς αλκοόλ'
 
 
 def food_for(place, people, more=0):

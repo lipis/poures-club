@@ -124,7 +124,15 @@
         <b>{{_('{a} και {b} σετ', a=shown.now.left[0], b=shown.now.left[1])}}</b>
       # endif
       # set asking = bets.asking(shown, me_db)
-      <span>{{_('{name} θέλει να έρθει στο δείπνο', name=asking[0].user.nickname or asking[0].user.name) if asking else stage_text(shown)}}</span>
+      <span>
+        # if asking
+          {{_('{name} θέλει να έρθει στο δείπνο', name=bets.name_of(shown, asking[0].id))}}
+        # elif bets.to_do(shown, me_db) == 'come'
+          {{_('Σε καλούν για δείπνο!')}}
+        # else
+          {{stage_text(shown)}}
+        # endif
+      </span>
     </span>
   </a>
 # endmacro
@@ -171,65 +179,14 @@
   </span>
 # endmacro
 
-## How many of each, with a plus and a minus. who: whose they are (bet_order.py). other: what
-## to call the line for something that isn't on the list. A button says how many there
-## should be, not one more or less, so whatever arrives twice counts once.
-# macro picks(ref, who, lines, other='')
-  <form class="bet-picks" method="POST" action="{{url_for('bet_changes', ref=ref)}}">
-    {{csrf()}}
-    <input type="hidden" name="who" value="{{who}}">
-    <ul>
-      # for many, what, price in lines
-        <li class="{{'is-on' if many}}" data-pick="{{what}}" data-most="{{bet_order.MOST}}">
-          <span><b>{{_(what)}}</b> <small>{{price}} €</small></span>
-          <button type="submit" class="btn btn-default" name="put" value="{{many - 1}} {{what}}" data-by="-1" aria-label="{{_('Λιγότερα')}}: {{_(what)}}" {{'disabled' if not many}}><span class="bi bi-dash-lg"></span></button>
-          <output>{{many}}</output>
-          <button type="submit" class="btn btn-default" name="put" value="{{many + 1}} {{what}}" data-by="1" aria-label="{{_('Περισσότερα')}}: {{_(what)}}" {{'disabled' if many >= bet_order.MOST}}><span class="bi bi-plus-lg"></span></button>
-        </li>
-      # endfor
-    </ul>
-  </form>
-  # if other
-    <form class="bet-other" method="POST" action="{{url_for('bet_changes', ref=ref)}}">
-      {{csrf()}}
-      <input type="hidden" name="who" value="{{who}}">
-      <input class="form-control" name="name" maxlength="{{bet_order.LONGEST}}" autocomplete="off" placeholder="{{other}}" aria-label="{{other}}" required>
-      <input class="form-control" name="price" inputmode="decimal" autocomplete="off" pattern="[0-9]{1,3}([.,][0-9]{1,2})?" placeholder="€" aria-label="{{_('Τιμή')}}" required>
-      <button type="submit" class="btn btn-default" aria-label="{{_('Πρόσθεσέ το')}}"><span class="bi bi-plus-lg"></span></button>
-    </form>
-  # endif
-# endmacro
-
-## The bill once it's in: what whoever is looking puts, and then everybody at the table.
-# macro receipt(shown, shares, me_db)
-  <div class="bet-receipt">
-    <p>{{_('Βάζεις {euros}.', euros=bets.puts(shown, me_db)|euros)}}</p>
-    <dl>
-      # for share in shares
-        <div>
-          <dt>
-            {{(share.user.nickname or share.user.name) if share.user else '+1'}}
-            # if share.why != 'guest'
-              <small>{{_('για τους δύο') if share.why == 'two' else _('φιλοδώρημα {n}%', n=bets.tip_of(shown)) if share.why == 'tip' else _('πάνω από τα {limit} €', limit=bet_places.LIMIT)}}</small>
-            # endif
-          </dt>
-          <dd>{{share.cents|euros}}</dd>
-        </div>
-      # endfor
-      <div class="is-total"><dt>{{_('Σύνολο')}}</dt><dd>{{shares|sum(attribute='cents')|euros}}</dd></div>
-    </dl>
-  </div>
-# endmacro
-
 ## The rules (Lipis, 2026-12-27), on every page where somebody says yes to a bet. foods:
 ## the ones to add the rule of their own dinner for. The form of an offer has them all, and
 ## shows the one of the food that is ticked (bet.css).
 # macro rules(foods=())
   <ul class="bet-rules">
     <li><span class="bi bi-hash" aria-hidden="true"></span> {{_('Μετράνε μόνο τα σετ μεταξύ σας. Όποιος φτάσει πρώτος στα δικά του, κερδίζει.')}}</li>
-    <li><span class="bi bi-fork-knife" aria-hidden="true"></span> {{_('Όποιος χάσει κερνάει το δείπνο για δύο, ως {limit} €.', limit=bet_places.LIMIT)}}</li>
-    <li><span class="bi bi-cash-coin" aria-hidden="true"></span> {{_('Όποιος κερδίσει αφήνει το φιλοδώρημα.')}}</li>
-    <li><span class="bi bi-people" aria-hidden="true"></span> {{_('Όποιος Πουρές θέλει, ζητάει να έρθει κι αυτός. Πληρώνει το δικό του, και αποφασίζετε εσείς οι δύο.')}}</li>
+    <li><span class="bi bi-fork-knife" aria-hidden="true"></span> {{_('Όποιος χάσει κερνάει το δείπνο για δύο, ως {limit} €, και αφήνει το φιλοδώρημα.', limit=bet_places.LIMIT)}}</li>
+    <li><span class="bi bi-people" aria-hidden="true"></span> {{_('Καλείτε όποιον θέλετε, και όποιος Πουρές θέλει ζητάει να έρθει. Ο καθένας πληρώνει το δικό του.')}}</li>
     # for key in foods if bet_places.FOODS[key].rule
       <li data-food="{{key}}"><span class="bi" aria-hidden="true">{{bet_places.FOODS[key].emoji}}</span> {{_(bet_places.FOODS[key].rule)}}</li>
     # endfor
