@@ -5559,7 +5559,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('12,345' if lang == 'en' else '12.345', read)
       self.assertEqual(read.count('<li>'), 1)
       # What we say about their own cooking is next to the photo of it.
-      cook = text[text.index('foodie-cook') : text.index('foodie-end')]
+      cook = text[text.index('foodie-cook') : text.index('foodie-skewer')]
       self.assertIn('data-foodie-cook="Made &lt;up&gt; enough"', cook)
       self.assertIn('Made &lt;up&gt; home', cook)
       self.assertIn('0.00 €' if lang == 'en' else '0,00 €', text)
