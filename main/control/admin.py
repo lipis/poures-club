@@ -467,6 +467,18 @@ def admin_cron_panta_rhei():
   return line
 
 
+@app.route('/admin/cron/dinners/')
+@auth.cron_required
+def admin_cron_dinners():
+  """Every morning: when the dinner of a bet is today, whoever goes hears about it, and
+  whoever is invited and hasn't said what they drink is asked again (bets.py)."""
+  import club_notify
+
+  line = 'cron.dinners sent=%d' % club_notify.dinners_today()
+  logging.info(line)
+  return line
+
+
 @app.route('/admin/cron/year/')
 @auth.cron_required
 def admin_cron_year():

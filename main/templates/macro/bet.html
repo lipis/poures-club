@@ -129,6 +129,8 @@
           {{_('{name} θέλει να έρθει στο δείπνο', name=bets.name_of(shown, asking[0].id))}}
         # elif bets.to_do(shown, me_db) == 'come'
           {{_('Σε καλούν για δείπνο!')}}
+        # elif bets.is_member(me_db) and bets.is_planned(shown)
+          {{bets.when_text(shown)}}
         # else
           {{stage_text(shown)}}
         # endif

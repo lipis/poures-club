@@ -31,7 +31,8 @@ KEEPS = (INVITED, YES)  # a place at the table
 # and was where they were before. at: since when, None from before it was saved. told:
 # whoever had to hear of it has. Only somebody who isn't on the site has a name, how the two
 # call them, a key, the secret of their link, and a phone to send it to, which is kept until
-# the dinner is over. user: the member (bets.py).
+# the dinner is over. Before 28 December 2026 they had none of the three. user: the member
+# (bets.py).
 Guest = collections.namedtuple(
   'Guest', 'id said at told was name key phone user', defaults=(None,) * 5
 )
@@ -90,6 +91,11 @@ def by_guest(guest, now, start=None):
   return guest.said
 
 
+def is_outside(guest):
+  """Whether they aren't on the site."""
+  return not guest.id.isdecimal()
+
+
 def taken(guests):
   """How many of the places."""
   return len([guest for guest in guests.values() if guest.said in KEEPS])
@@ -141,7 +147,7 @@ def refuse(guests, guest_id, now, start=None):
   guest = guests.get(guest_id)
   if not guest or guest.said == NO:
     return None
-  if guest.key:  # their link stops working, and there is no other way to tell them
+  if is_outside(guest):  # their link stops working, and there is no other way to tell them
     return _without(guests, guest_id)
   if guest.said == INVITED and not is_out(guest, now, start):
     return _with(guests, _back(guest)) if guest.was else _without(guests, guest_id)

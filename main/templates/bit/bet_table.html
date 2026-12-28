@@ -58,19 +58,19 @@
     <p class="bet-quiet">{{_('Το μαθαίνουν σε 10 λεπτά. Αν ήταν λάθος, πάτα ξανά.')}}</p>
   # endif
 
-  # set others = shown.guests|selectattr('key')|list
-  # if others
+  # if outside
     <ul class="bet-people">
-      # for one in others
+      # for one in outside
         # set comes = bets.comes(shown, one)
+        # set name = bets.name_of(shown, one.id)
         <li>
-          <span><b>{{one.name}}</b> <small>{{_('έρχεται') if comes else _('δεν μπορεί') if one.said == bet_guests.CANT else _('περιμένουμε')}}</small></span>
+          <span><b>{{name}}</b> <small>{{_('έρχεται') if comes else _('δεν μπορεί') if one.said == bet_guests.CANT else _('περιμένουμε')}}</small></span>
           <form method="POST" action="{{url_for('bet_guest_list', ref=ref)}}">
             {{csrf()}}
-            <button type="submit" class="btn btn-default" name="refuse" value="{{one.id}}" aria-label="{{_('Βγάλε από τη λίστα')}}: {{one.name}}"><span class="bi bi-x-lg"></span></button>
+            <button type="submit" class="btn btn-default" name="refuse" value="{{one.id}}" aria-label="{{_('Βγάλε από τη λίστα')}}: {{name}}"><span class="bi bi-x-lg"></span></button>
           </form>
           <div>
-            # if not comes or phase == bets.SET
+            # if one.key and (not comes or phase == bets.SET)
               <a class="btn btn-whatsapp" href="{{bet_whatsapp(shown, one)}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp"></span> {{_('Στείλε πότε και πού') if comes else _('Στείλε την πρόσκληση')}}</a>
             # endif
             {{glasses(ref, place, bet_order.glass(order, one.id), who=one.id)}}

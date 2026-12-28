@@ -149,7 +149,9 @@ def _guests(dinner_db):
   """In the order that they came."""
   found = bet_guests.load(dinner_db.guests)
   keys = {
-    guest_id: ndb.Key(model.User, int(guest_id)) for guest_id in found if guest_id.isdecimal()
+    guest_id: ndb.Key(model.User, int(guest_id))
+    for guest_id, guest in found.items()
+    if not bet_guests.is_outside(guest)
   }
   user_dbs = dict(zip(keys, ndb.get_multi(keys.values())))
   return [
@@ -271,6 +273,20 @@ def mine(all_bets, user_db):
   waiting = [shown for shown in all_bets if to_do(shown, user_db)]
   own = [shown for shown in all_bets if is_in(shown, user_db) and is_news(shown.dinner)]
   return waiting, [shown for shown in own if shown not in waiting]
+
+
+def dinners_of(user_db):
+  """The bets whose dinner they are invited to or go to. Every member may, and for the ones
+  whose clubs are not tennis this is all there is of a bet on their homepage (can_see)."""
+  who = id_of(user_db)
+  found = [
+    by_ref(dinner_db.key.id())
+    for dinner_db in model.BetDinner.query().fetch()
+    if who in dinner_db.guests and not dinner_db.version
+  ]
+  return [
+    shown for shown in found if shown and owes(shown) and stand(shown, who) in bet_guests.KEEPS
+  ]
 
 
 def is_unfinished(shown):
@@ -910,7 +926,8 @@ def orders_for(shown, who):
     return []
   if seat != bet_order.TWO:
     return [who]
-  return [who, seat, *(guest.id for guest in shown.guests if guest.key and comes(shown, guest))]
+  others = [guest for guest in shown.guests if bet_guests.is_outside(guest)]
+  return [who, seat, *(guest.id for guest in others if comes(shown, guest))]
 
 
 def change_order(shown, change):

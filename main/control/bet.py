@@ -362,6 +362,7 @@ def _table(shown):
     'time_for_form': time_for_form(shown) if runs else None,
     'company': bets.company(shown) if runs else [],
     'unaware': _unaware(shown) if runs else [],
+    'outside': [guest for guest in shown.guests if bet_guests.is_outside(guest)] if runs else [],
     # What the others change shows up by itself (dinner.ts).
     'live': bets.is_going(shown) and bool(stands or may_ask),
     'step': _step(shown),
@@ -678,7 +679,7 @@ def bet_drink(ref):
   who, me_db = flask.request.form.get('who') or me, auth.current_user_db()
   if who != me:
     guest = bets.guest_of(shown, who)
-    if not guest or not guest.key or not bets.runs_dinner(shown, me_db):
+    if not guest or not bet_guests.is_outside(guest) or not bets.runs_dinner(shown, me_db):
       flask.abort(404)
   elif not bets.stand(shown, me) and not bets.is_member(me_db):
     flask.abort(404)
