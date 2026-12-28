@@ -3986,7 +3986,7 @@ DA = {
   '{name} έρχεται στο δείπνο': '{name} kommer til middagen',
   # Who pays what
   'Τι πίνει: {name}': 'Hvad {name} drikker',
-  'για τους δύο, και το φιλοδώρημα': 'for dem begge, og drikkepengene',
+  'για τους δύο, συν το φιλοδώρημα': 'for dem begge, plus drikkepengene',
   'για όλο το τραπέζι': 'for hele bordet',
   'Και αφήνει το φιλοδώρημα.': 'Og giver drikkepengene.',
   'Κάθε καλεσμένος, περίπου {n} €': 'Hver gæst, cirka {n} €',

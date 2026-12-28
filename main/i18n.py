@@ -3942,7 +3942,7 @@ EN = {
   '{name} έρχεται στο δείπνο': '{name} is coming to the dinner',
   # Who pays what
   'Τι πίνει: {name}': 'What {name} drinks',
-  'για τους δύο, και το φιλοδώρημα': 'for the two of them, and the tip',
+  'για τους δύο, συν το φιλοδώρημα': 'for the two of them, plus the tip',
   'για όλο το τραπέζι': 'for the whole table',
   'Και αφήνει το φιλοδώρημα.': 'And leaves the tip.',
   'Κάθε καλεσμένος, περίπου {n} €': 'Every guest, about {n} €',

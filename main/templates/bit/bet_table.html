@@ -333,7 +333,7 @@
       # if two and people > 2 and not bill
         <dl class="bet-split">
           # for share in shares
-            <div><dt><span>{{share.name}} <small>{{_('για τους δύο, και το φιλοδώρημα') if share.why == 'two' else why(shown, share)}}</small></span></dt><dd>{{share.cents|euros}}</dd></div>
+            <div><dt><span>{{share.name}} <small>{{_('για τους δύο, συν το φιλοδώρημα') if share.why == 'two' else why(shown, share)}}</small></span></dt><dd>{{share.cents|euros}}</dd></div>
           # endfor
         </dl>
       # elif not bill

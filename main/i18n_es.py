@@ -3986,7 +3986,7 @@ ES = {
   '{name} έρχεται στο δείπνο': '{name} viene a la cena',
   # Who pays what
   'Τι πίνει: {name}': 'Qué bebe {name}',
-  'για τους δύο, και το φιλοδώρημα': 'por los dos, y la propina',
+  'για τους δύο, συν το φιλοδώρημα': 'por los dos, más la propina',
   'για όλο το τραπέζι': 'por toda la mesa',
   'Και αφήνει το φιλοδώρημα.': 'Y deja la propina.',
   'Κάθε καλεσμένος, περίπου {n} €': 'Cada invitado, unos {n} €',
