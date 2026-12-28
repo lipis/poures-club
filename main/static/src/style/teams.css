@@ -1893,7 +1893,8 @@ a.staff-name:hover {
     font-size: 24px;
     text-align: left;
   }
-  .btn-block + .btn-block {
+  /* What the notifications bring goes between them, when there is a switch to show. */
+  .btn-block ~ .btn-block {
     margin-top: 10px;
   }
   .btn-block {
