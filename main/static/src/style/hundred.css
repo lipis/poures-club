@@ -1,0 +1,279 @@
+/* A hundred metres next to him (site/hundred.ts): the road, and under it a foot for every
+   thumb. On a phone the road goes from one side of the screen to the other. */
+.hundred-part {
+  margin: 56px 0;
+  @media (--phone) {
+    margin: 40px 0;
+  }
+  > h2 {
+    margin-bottom: 4px;
+    font-size: clamp(28px, 3.4vw, 52px);
+    line-height: 1.1;
+  }
+  > p {
+    max-width: 62ch;
+    margin-bottom: 20px;
+    font-size: clamp(16px, 1.4vw, 20px);
+  }
+}
+.hundred {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  &.is-running {
+    touch-action: none;
+    * {
+      touch-action: none;
+    }
+  }
+}
+.hundred-stage {
+  position: relative;
+  height: clamp(340px, 50svh, 560px);
+  overflow: hidden;
+  border-radius: 22px 22px 0 0;
+  background: var(--oc-blue-1);
+  cursor: pointer;
+  @media (--phone) {
+    height: clamp(230px, 43svh, 380px);
+    margin: 0 -15px;
+    border-radius: 0;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+.hundred-you {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 50% 90%;
+  will-change: transform;
+  svg {
+    display: block;
+    overflow: visible;
+  }
+}
+.hundred-wreath {
+  display: none;
+}
+.is-won {
+  .hundred-plain {
+    display: none;
+  }
+  .hundred-wreath {
+    display: block;
+  }
+}
+
+/* The clock, and the hundred metres from above with both of you on them. */
+.hundred-top {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  left: 18px;
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  @media (--phone) {
+    top: 10px;
+    right: 20px;
+    left: 10px;
+    gap: 20px;
+  }
+}
+.hundred-clock {
+  --led-height: 34px;
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  padding: 9px 13px;
+  border-radius: 11px;
+  background: var(--oc-gray-9);
+  @media (--phone) {
+    --led-height: 24px;
+    gap: 4px;
+    padding: 7px 10px;
+    border-radius: 9px;
+  }
+  path {
+    fill: var(--oc-yellow-4);
+    transition: none;
+  }
+  i {
+    width: 4px;
+    height: 4px;
+    border-radius: 1px;
+    background: var(--oc-yellow-4);
+  }
+}
+.hundred-track {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  max-width: 520px;
+  margin-left: auto;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--oc-white) 78%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--oc-gray-9) 22%, transparent);
+  i {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 18px;
+    height: 18px;
+    margin: -9px 0 0 -9px;
+    border: 2px solid var(--oc-gray-9);
+    border-radius: 7px;
+  }
+}
+.hundred-his {
+  background: var(--oc-green-4);
+}
+.hundred-yours {
+  background: var(--oc-orange-4);
+}
+
+/* He's gone, that way. */
+.hundred-gap {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  b {
+    color: var(--oc-green-4);
+  }
+  .bi {
+    display: inline-block;
+    color: var(--oc-green-4);
+  }
+  &.is-behind {
+    right: auto;
+    left: 14px;
+    .bi {
+      rotate: 180deg;
+    }
+  }
+}
+
+.hundred-pads {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr) minmax(150px, 1fr);
+  align-items: stretch;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 0 0 22px 22px;
+  background: var(--oc-white);
+  @media (--phone) {
+    grid-template-columns: 1fr 1fr;
+    margin: 0 -15px;
+    padding: 12px 15px;
+    border-radius: 0;
+  }
+}
+.hundred-foot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 128px;
+  padding: 10px;
+  border: 0;
+  border-radius: 18px;
+  background: currentColor;
+  color: var(--oc-gray-1);
+  transition:
+    color 0.22s,
+    scale 0.12s;
+  @media (--phone) {
+    order: 2;
+    min-height: 112px;
+  }
+  svg {
+    height: 92px;
+    fill: var(--oc-gray-8);
+    stroke: currentColor;
+    stroke-width: 3.4;
+    stroke-linecap: round;
+    transform: rotate(-9deg);
+  }
+  &.is-right svg {
+    transform: scaleX(-1) rotate(-9deg);
+  }
+  kbd {
+    position: absolute;
+    right: 14px;
+    bottom: 12px;
+    padding: 2px 9px;
+    border-radius: 7px;
+    background: var(--oc-white);
+    color: var(--oc-gray-6);
+    font-size: 15px;
+    @media (hover: none) {
+      display: none;
+    }
+  }
+  &:not(.is-right) kbd {
+    right: auto;
+    left: 14px;
+  }
+  &:active,
+  &.is-down {
+    scale: 0.96;
+  }
+}
+/* The foot he's on. Before the start it is the one to begin with. */
+.hundred[data-beat='left'] .hundred-foot:not(.is-right),
+.hundred[data-beat='right'] .hundred-foot.is-right {
+  color: var(--oc-green-3);
+  transition: none;
+}
+.hundred:not(.is-running) .hundred-foot:not(.is-right) {
+  animation: hundred-ready 1.3s infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    color: var(--oc-green-3);
+  }
+}
+@keyframes hundred-ready {
+  50% {
+    color: var(--oc-green-3);
+  }
+}
+.hundred-said {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 74px;
+  color: var(--oc-gray-7);
+  font-size: 17px;
+  text-align: center;
+  @media (--phone) {
+    grid-column: 1 / -1;
+    /* The most that it ever says, so that the feet stay where they are. */
+    min-height: 98px;
+    font-size: 16px;
+  }
+  p {
+    margin: 0;
+    text-wrap: balance;
+  }
+  strong {
+    display: block;
+    color: var(--oc-gray-9);
+    font-family: var(--font-family-display);
+    font-size: clamp(19px, 1.9vw, 28px);
+    line-height: 1.2;
+  }
+  b {
+    font-variant-numeric: tabular-nums;
+  }
+}

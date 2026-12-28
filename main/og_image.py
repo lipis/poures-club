@@ -928,6 +928,7 @@ LEGEND_LOOKS = {
   'night': (42, 57, 133),
   'red': (156, 49, 53),
   'felt': (27, 93, 77),
+  'leaf': (81, 123, 27),
 }
 SHOUT = (255, 224, 102)  # oc-yellow-3
 # The part of each photo that goes on the card of the three: left, top and width, so that

@@ -1,0 +1,265 @@
+/* The tree of a hidden tribute (site/nandi.ts): two canvases that stay on the screen while
+   the cards of his years go by between them. The sky with the tree is behind them and the
+   ground in front, so on a wide screen a card comes up from the ground. On a phone the
+   picture stays on top, from one side of the screen to the other, and the cards go under
+   it. */
+.nandi-part {
+  /* What the ground has above it, for the runner and the finish, and how deep it is. */
+  --over: clamp(104px, 10svh, 150px);
+  --soil: clamp(128px, 12svh, 180px);
+  --stick: calc(var(--topbar-height) + env(safe-area-inset-top) + 16px);
+  --stage: clamp(
+    460px,
+    100svh - var(--topbar-height) - env(safe-area-inset-top) - 32px,
+    1500px
+  );
+  margin-bottom: 40px;
+  @media (--phone) {
+    --over: 66px;
+    --soil: 60px;
+    --stick: calc(var(--topbar-height) + env(safe-area-inset-top));
+    --stage: clamp(250px, 47svh, 430px);
+  }
+  > h2 {
+    margin-bottom: 4px;
+    font-size: clamp(28px, 3.4vw, 52px);
+    line-height: 1.1;
+  }
+  > p {
+    margin-bottom: 20px;
+    font-size: clamp(16px, 1.4vw, 20px);
+  }
+}
+
+.nandi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  @media (--phone) {
+    margin: 0 -15px;
+  }
+  > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+}
+.nandi-sky,
+.nandi-ground {
+  position: sticky;
+  overflow: hidden;
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+.nandi-sky {
+  top: var(--stick);
+  height: var(--stage);
+  border-radius: 22px;
+  /* The night of the start, until it's drawn. */
+  background: var(--oc-indigo-9);
+  @media (--phone) {
+    z-index: 2;
+    border-radius: 0;
+  }
+}
+.nandi-ground {
+  z-index: 2;
+  top: calc(var(--stick) + var(--stage) - var(--over) - var(--soil));
+  height: calc(var(--over) + var(--soil));
+  margin-top: calc(var(--stage) - var(--over) - var(--soil));
+  border-radius: 0 0 22px 22px;
+  pointer-events: none;
+  @media (--phone) {
+    border-radius: 0;
+  }
+  .nandi-runner {
+    position: absolute;
+    top: 14px;
+    left: 0;
+    width: calc(var(--over) * 0.9);
+    height: calc(var(--over) - 14px);
+    will-change: transform;
+  }
+}
+
+/* Like the clock on the roof of the car in front. */
+.nandi-clock {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--oc-gray-9) 88%, transparent);
+  color: var(--oc-gray-3);
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  @media (--phone) {
+    top: 10px;
+    left: 10px;
+    gap: 12px;
+    padding: 5px 11px;
+    font-size: 14px;
+  }
+  b {
+    min-width: 3.4em;
+    color: var(--oc-yellow-4);
+    font-family: var(--font-family-display);
+    font-size: 30px;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    @media (--phone) {
+      font-size: 21px;
+    }
+    small {
+      color: var(--oc-gray-3);
+      font-size: 14px;
+      letter-spacing: 0;
+    }
+  }
+  .bi {
+    color: var(--oc-orange-6);
+  }
+}
+
+.nandi-cards {
+  z-index: 1;
+  display: grid;
+  gap: 46svh;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  @media (--phone) {
+    gap: 22svh;
+    margin-top: var(--stage);
+    padding: 9svh 15px 16svh;
+  }
+  @media (--tablet-up) {
+    justify-self: end;
+    width: 42%;
+    /* The first one waits in the middle of the sky, and the last one leaves it before the
+       words come. */
+    padding: calc((var(--stage) - var(--soil)) / 2 - 80px) clamp(18px, 3vw, 48px)
+      calc((var(--stage) + var(--soil)) / 2 + 52svh) 0;
+  }
+  li {
+    padding: 18px 22px 20px;
+    border-radius: 18px;
+    background: var(--oc-white);
+    @media (--tablet-up) {
+      justify-self: end;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 18px 40px -22px var(--oc-gray-9);
+    }
+    @media (--phone) {
+      border: 1px solid var(--oc-gray-2);
+      transition: opacity 0.3s;
+      &:not(.is-on) {
+        opacity: 0.45;
+      }
+    }
+  }
+  h3 {
+    margin: 0 0 4px;
+    font-size: clamp(20px, 1.7vw, 26px);
+  }
+  p {
+    margin: 0;
+    color: var(--oc-gray-7);
+    font-size: 16px;
+  }
+}
+.nandi-sign {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-bottom: 8px;
+  color: var(--oc-gray-6);
+  font-weight: 600;
+  b {
+    color: var(--oc-lime-9);
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+  span {
+    margin-left: auto;
+    padding: 1px 9px;
+    border-radius: 7px;
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* What the tree was there to say. On a wide screen it comes up next to it, when all of it
+   is there; on a phone it is under it. */
+.nandi-words {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  @media (--phone) {
+    padding: 26px 0 8px;
+  }
+  @media (--tablet-up) {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    width: 44%;
+    height: var(--stage);
+    margin: calc(-1 * var(--stage)) 0 0 auto;
+    padding: 0 clamp(18px, 3vw, 48px) var(--soil) 0;
+    /* And over it on one that stands on its side. */
+    @media (max-aspect-ratio: 1/1) {
+      align-content: start;
+      width: 100%;
+      padding: 100px 40px 0;
+    }
+  }
+  blockquote {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--oc-gray-9);
+    font-family: var(--font-family-display);
+    font-size: clamp(30px, 3.05vw, 58px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+    text-wrap: balance;
+    b {
+      display: block;
+      margin-top: 0.3em;
+      color: var(--oc-orange-9);
+      font-weight: inherit;
+    }
+  }
+  figcaption {
+    margin-top: 16px;
+    color: var(--oc-gray-8);
+    font-size: clamp(15px, 1.1vw, 18px);
+    q {
+      display: block;
+      margin-bottom: 10px;
+      font-style: italic;
+    }
+    b {
+      display: block;
+    }
+  }
+  .nandi-today {
+    display: inline-block;
+    margin-top: 18px;
+    padding: 8px 16px;
+    border-radius: 12px;
+    background: var(--oc-lime-9);
+    color: var(--oc-white);
+    font-weight: 700;
+  }
+}

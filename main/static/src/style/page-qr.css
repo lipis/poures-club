@@ -123,6 +123,17 @@
     pointer-events: none;
   }
 }
+.page-qr[data-world='kipchoge'] {
+  /* His road before the sun is up, with its kilometres. */
+  --from: color-mix(in srgb, var(--oc-indigo-9) 74%, var(--oc-black));
+  --to: color-mix(in srgb, var(--oc-grape-9) 62%, var(--oc-orange-9));
+  --shine: var(--oc-yellow-4);
+  --earth: color-mix(in srgb, var(--oc-orange-9) 34%, var(--oc-gray-9));
+  --pattern:
+    linear-gradient(var(--shine), var(--shine)) 0 calc(100% - 9vh) / 100% 4px no-repeat,
+    repeating-linear-gradient(90deg, var(--shine) 0 2px, transparent 2px 5%) 0 calc(100% - 9vh + 14px) / 100% 10px no-repeat,
+    linear-gradient(var(--earth), var(--earth)) 0 100% / 100% 9vh no-repeat;
+}
 .page-qr[data-world='teapot'] {
   /* The cloth under the tea. */
   --from: var(--oc-orange-8);

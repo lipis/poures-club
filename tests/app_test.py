@@ -2941,6 +2941,7 @@ class AppTest(unittest.TestCase):
       'magnus': ('carlsen', 'magnus', 'κάρλσεν'),
       'kasparov': ('kasparov', 'garry', 'κασπάροφ'),
       'gus': ('hansen', 'negreanu', 'χάνσεν'),
+      'kipchoge': ('kipchoge', 'eliud', 'κιπτσόγκε'),
     }
     for lang in ('el', 'en'):
       self.client.get('/lang/%s/' % lang)
@@ -2972,6 +2973,7 @@ class AppTest(unittest.TestCase):
     self.assertTrue(self.client.get('/garry/').headers['Location'].endswith('/kasparov/'))
     self.assertTrue(self.client.get('/novak/').headers['Location'].endswith('/nole/'))
     self.assertTrue(self.client.get('/hansen/').headers['Location'].endswith('/gus/'))
+    self.assertTrue(self.client.get('/eliud/').headers['Location'].endswith('/kipchoge/'))
     for key in legends.ALL:
       self.assert_old_picture('/og/legend/%s' % key)
 
@@ -3048,6 +3050,59 @@ class AppTest(unittest.TestCase):
     self.assertEqual(page.count('is-down'), 2)
     self.assertIn('href="/clubs/poker/"', page)
     self.assertNotIn('data-hand', self.client.get('/kasparov/').get_data(as_text=True))
+
+  def test_kipchoge_tree(self):
+    import legends
+
+    tree = legends.KIPCHOGE.tree
+    self.assertEqual(legends.titles(legends.KIPCHOGE), 17)
+    # A flower for each of the wins further down the page, in the same years.
+    years = sorted(year for _, _, years in legends.KIPCHOGE.slams for year in years)
+    self.assertEqual([day.year for day in tree.won], years)
+    self.assertEqual(list(tree.won), sorted(tree.won))
+    # His years start with the seed and end at the finish, and nothing is out of the road.
+    days = [day for day, _heading, _text in tree.stops]
+    self.assertEqual(days, sorted(days))
+    self.assertEqual((days[0], days[-1]), (tree.start, tree.finish))
+    self.assertEqual(legends.road(tree, tree.start), 0)
+    self.assertEqual(legends.road(tree, tree.finish), 42.195)
+    blooms = legends.blooms(tree)
+    self.assertTrue(0 < blooms[0] < blooms[-1] <= 42.195)
+
+    self.client.get('/lang/en/')
+    page = self.client.get('/kipchoge/').get_data(as_text=True)
+    self.assertEqual(page.count('<li data-km='), len(tree.stops))
+    self.assertIn('data-wins="%s"' % json.dumps(blooms), page)
+    self.assertIn(
+      '<blockquote>The best time to plant a tree was 25 years ago. '
+      '<b>The second-best time to plant a tree is today.</b></blockquote>',
+      page,
+    )
+    # As he said it, for whoever reads the page in another language.
+    self.client.get('/lang/el/')
+    page = self.client.get('/kipchoge/').get_data(as_text=True)
+    self.assertIn('<q lang="en">%s</q>' % tree.said, page)
+    self.assertIn('href="/clubs/marathon/"', page)
+    self.assertNotIn('data-nandi', self.client.get('/rafa/').get_data(as_text=True))
+
+  def test_kipchoge_hundred_metres(self):
+    import legends
+
+    # 1:59:40 for all of it is about 17 seconds for each hundred metres.
+    self.assertEqual(legends.KIPCHOGE.shout, '1:59:40')
+    self.assertEqual(legends.KIPCHOGE.pace, 7180)
+    self.assertAlmostEqual(legends.hundred(legends.KIPCHOGE), 17.016, 3)
+    page = self.client.get('/kipchoge/').get_data(as_text=True)
+    self.assertIn('data-hundred="17.016"', page)
+    self.assertIn('σε 17 δευτερόλεπτα', page)
+    # Something to say for each way that it can end (site/hundred.ts).
+    path = os.path.join(os.path.dirname(legends.__file__), 'static/src/script/site/hundred.ts')
+    with open(path, encoding='utf-8') as script:
+      source = script.read()
+    for when in ('ready', 'with', 'fast', 'close', 'behind', 'stopped'):
+      self.assertIn("'%s'" % when, source)
+      self.assertEqual(page.count('data-hundred-when="%s"' % when), 1)
+    self.assertNotIn('data-hundred', self.client.get('/rafa/').get_data(as_text=True))
 
   def test_gus_with_one_of_us(self):
     from PIL import Image
@@ -6390,6 +6445,7 @@ class AppTest(unittest.TestCase):
         'carlsen',
         'garry',
         'hansen',
+        'eliud',
         'crossover',
         'big3',
         'big-3',
