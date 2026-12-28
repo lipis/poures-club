@@ -1,0 +1,138 @@
+# extends 'base.html'
+
+## The hidden /picasso/ (picasso.py): nothing links here. site/picasso.ts paints every
+## picture out of the strokes in the JSON at the end of the page, and the visitor's own.
+
+# import 'bit/legend_parts.html' as parts with context
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# macro canvas(label)
+  <canvas width="600" height="600" role="img" aria-label="{{label}}"></canvas>
+# endmacro
+
+# block content
+  <div class="row legend legend-look-paint" data-picasso>
+    <div class="col-xs-12">
+      <header class="legend-hero pic-hero">
+        <div class="legend-hero-text">
+          <div class="legend-kicker"><span class="bi bi-heart-fill"></span> {{_('Μάλαγα, 1881')}}</div>
+          <h1>Pablo Picasso</h1>
+          <p>{{_(picasso.LINE)}}</p>
+          <div class="legend-shout" lang="es">¡Olé!</div>
+        </div>
+
+        ## The same canvas for the potato and for the visitor: data-state is potato, drawing or done.
+        <div class="pic-easel" data-pic-easel data-state="potato">
+          <div class="pic-canvas">
+            {{canvas(_('Η πατάτα του club, όπως τη ζωγραφίζουμε εμείς και όπως θα τη ζωγράφιζε ο Pablo'))}}
+            <span class="pic-prompt" aria-hidden="true">{{_('Κάνε μια φάτσα')}}</span>
+          </div>
+          <div class="pic-row pic-sides">
+            <div class="seg" role="group" aria-label="{{_('Ποιος ζωγραφίζει')}}">
+              <button type="button" data-pic-side="yours" class="is-active" aria-pressed="true" data-you="{{_('Εσύ')}}">{{_('Εμείς')}}</button>
+              <button type="button" data-pic-side="his" aria-pressed="false">{{_('Ο Pablo')}}</button>
+            </div>
+            <p class="pic-same" aria-live="polite">
+              <span><b data-pic-count="strokes">{{picasso.STROKES}}</b> <span data-one="{{_('πινελιά')}}" data-many="{{_('πινελιές')}}">{{_('πινελιές')}}</span></span>
+              <span><b data-pic-count="colours">{{picasso.COLOURS}}</b> <span data-one="{{_('χρώμα')}}" data-many="{{_('χρώματα')}}">{{_('χρώματα')}}</span></span>
+              <small>{{_('τα ίδια και στα δύο')}}</small>
+            </p>
+          </div>
+          <div class="pic-row pic-box" role="group" aria-label="{{_('Χρώματα')}}">
+            # for paint, label in picasso.BOX
+              <button type="button" class="pic-paint {{'is-active' if loop.first}}" data-pic-paint="{{paint}}" style="--paint: {{paint}}" aria-label="{{_(label)}}" aria-pressed="{{'true' if loop.first else 'false'}}"></button>
+            # endfor
+            <button type="button" class="pic-undo" data-pic-undo disabled title="{{_('Σβήσε την τελευταία πινελιά')}}" aria-label="{{_('Σβήσε την τελευταία πινελιά')}}"><span class="bi bi-arrow-counterclockwise"></span></button>
+          </div>
+          <div class="pic-row pic-keys">
+            <button type="button" class="btn btn-lg legend-play-btn" data-pic-draw><span class="bi bi-brush-fill"></span> {{_('Πάρε το πινέλο')}}</button>
+            <button type="button" class="btn btn-lg legend-play-btn" data-pic-his disabled><span class="bi bi-eye-fill"></span> {{_('Πώς θα το έκανε ο Pablo;')}}</button>
+            <button type="button" class="btn btn-lg legend-play-btn" data-pic-keep data-title="Pablo Picasso" data-name="picasso.jpg" data-words="{{_('Το ίδιο πινέλο,|οι ίδιες πινελιές.')}}"><span class="bi bi-share"></span> {{_('Κοινοποίηση')}}</button>
+            <button type="button" class="btn btn-lg pic-more" data-pic-more><span class="bi bi-brush-fill"></span> {{_('Κι άλλο')}}</button>
+          </div>
+        </div>
+      </header>
+
+      <section class="pic-story" data-pic-story>
+        <div class="pic-intro">
+          <h2>{{_('Μια ζωή με το ίδιο πινέλο')}}</h2>
+          <p>{{_('Σε κάθε εικόνα είναι οι ίδιες {count} πινελιές. Κάθε εποχή του τις βάζει αλλού και τις βάφει αλλιώς.', count=picasso.STROKES)}}</p>
+        </div>
+        <div class="pic-stay">
+          <div class="pic-canvas">{{canvas(_('Η ζωή του σε οχτώ εικόνες, όλες με τις ίδιες πινελιές'))}}</div>
+        </div>
+        <ol class="pic-steps">
+          # for step in picasso.STORY
+            <li data-pic-step="{{step.pictures|join(' ')}}" style="--paint: {{picasso.PAINTS[step.paint]}}">
+              <b>{{step.year}}</b>
+              <h3>{{_(step.heading)}}</h3>
+              <p>{{_(step.text)}}</p>
+            </li>
+          # endfor
+          <li data-pic-step="{{picasso.YELLOW.pictures|join(' ')}}" style="--paint: {{picasso.PAINTS[picasso.YELLOW.paint]}}">
+            <b class="pic-spot" aria-hidden="true"></b>
+            <h3>{{_(picasso.YELLOW.heading)}}</h3>
+            <blockquote>{{_(picasso.YELLOW.text)}}</blockquote>
+            <p>{{_('Δικό του, όπως το έγραψε ο Eisenstein. Εμείς την κάνουμε μπαλάκι.')}}</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="pic-name" data-pic-name>
+        <div class="pic-canvas">
+          {{canvas(_('Η πατάτα, με το όνομά του γραμμένο γύρω γύρω'))}}
+          <svg viewBox="0 0 600 600" aria-hidden="true">
+            <g class="pic-long" font-size="{{picasso.NAME_SIZE}}">
+              # for word, x, y, turned in picasso.NAME
+                <text transform="translate({{x}} {{y}}) rotate({{turned}})" {% if word in picasso.ROOM %}data-room="{{picasso.ROOM[word]}}"{% endif %}>{{word}}</text>
+              # endfor
+            </g>
+            <text class="pic-short" transform="translate(396 538) rotate(-5)" font-size="48">Picasso</text>
+          </svg>
+        </div>
+        <div>
+          <h2>{{_('Το όνομά του δεν χωράει')}}</h2>
+          <p class="pic-whole" lang="es">{{picasso.NAME|map(attribute=0)|join(' ')}}</p>
+          <p>{{_('Έτσι τον βάφτισαν στη Μάλαγα, με {count} λέξεις. Τελικά υπέγραφε μόνο με την τελευταία, που ήταν της μαμάς του. Αυτή χωράει παντού.', count=picasso.NAME|length)}}</p>
+          <button type="button" class="btn btn-lg legend-play-btn" data-pic-sign><span class="bi bi-pen-fill"></span> {{_('Ας υπογράψει ξανά')}}</button>
+        </div>
+      </section>
+
+      <dl class="legend-numbers">
+        # for value, label in picasso.NUMBERS
+          <div><dt>{{_(label)}}</dt><dd>{{value|num}}</dd></div>
+        # endfor
+      </dl>
+
+      <section class="pic-rest" style="--columns: 3">
+        <h2>{{_('Και μερικά ακόμα')}}</h2>
+        {{parts.points(picasso.FACTS)}}
+      </section>
+      <section class="pic-rest" style="--columns: 4">
+        <h2>{{_('Τι μαθαίνουμε από τον Pablo')}}</h2>
+        {{parts.points(picasso.LESSONS)}}
+      </section>
+
+      <section class="legend-play">
+        <div>
+          <h2 lang="es">¡Olé!</h2>
+          <p>{{_('Αρκετά διάβασες. Η ρακέτα σου είναι σαν όλων των άλλων. Βρες αντίπαλο και παίξε σαν τον Pablo.')}}</p>
+        </div>
+        # if show_bets()
+          <a class="btn btn-lg legend-play-btn" href="{{url_for('bets_page')}}"><span class="bi bi-fork-knife"></span> {{_('Βάλε ένα στοίχημα')}}</a>
+        # endif
+      </section>
+
+      <p class="legend-credits">
+        {{_('Όλες οι ζωγραφιές εδώ είναι δικές μας. Οι δικές του:')}}
+        # for name, link in picasso.MUSEUMS
+          <a href="{{link}}" target="_blank" rel="noopener">{{name}}</a>{{'' if loop.last else ' · '}}
+        # endfor
+      </p>
+    </div>
+  </div>
+  <script type="application/json" id="picasso-strokes">{{picasso.for_page()|tojson}}</script>
+# endblock

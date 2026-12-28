@@ -38,7 +38,20 @@
   <path d="M10 25Q11 1 34 0 53 0 55 19 32 12 10 25z" fill="{{fill}}"/><path d="M20 15Q25 6 33 5M30 13.5Q36 7 43 6.5M43 13Q46 10.5 50 11" fill="none" stroke="{{vents}}" stroke-width="2.6" stroke-linecap="round"/>
 # endmacro
 
-# macro potato(dress='', id='qr')
+## The way he would paint it, with the corners of picasso.HIS: nothing of the potato is
+## where it was, so there is nothing to dress.
+# macro cubist()
+  <svg viewBox="3 -5 58 58" aria-hidden="true">
+    <path d="M31.2 1.7L13.9 11.5 6.8 25.6 13.2 41.1 29.9 46.6z" fill="#a9e34b"/><path d="M33.5 1L45.8.7 58.2 11.2 57.5 27 46.5 41.3 29.9 46.6 23.3 34 25.5 29.2 16.9 27.4 29 14.9z" fill="#ff922b"/><path d="M33.5 1L45.8.7 52.2 6.2 47 29 26.7 31.5 16.9 27.4 29 14.9z" fill="#ffc078"/>
+    <g stroke="#343a40" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M33.3 2.2L29 14.9 16.9 27.4 25.5 29.2 23.3 34 29.9 46.6M26 38L32 39.8 37 37 41.5 39.8" fill="none" stroke-width="2.4"/>
+      <path d="M32.5 13.3Q42 1 51 12.6 42 23.5 32.5 13.3zM36.5 27.5Q45.5 14.5 55 26.5 46 37 36.5 27.5z" fill="#fff"/><path d="M31.2 1.7L13.9 11.5 6.8 25.6 13.2 41.1 29.9 46.6 46.5 41.3 57.5 27 58.2 11.2 45.8.7z" fill="none" stroke-width="3"/>
+    </g>
+    <rect x="38.8" y="9.2" width="5.6" height="6.4" rx="2.5" fill="#212529"/><rect x="42.8" y="22.8" width="6" height="7" rx="2.7" fill="#212529"/>
+  </svg>
+# endmacro
+
+# macro dressed(dress, id)
   # set skin = ('#69db7c', '#8ce99a', '#2b8a3e') if dress == 'agents' else ('#ffa94d', '#ffc078', '#e8590c')
   <svg viewBox="3 {{'2' if dress in ('', 'agents') else '-5'}} 58 58" aria-hidden="true">
     # if dress == 'band'
@@ -172,4 +185,8 @@
       # endif
     </g>
   </svg>
+# endmacro
+
+# macro potato(dress='', id='qr')
+  {{cubist() if dress == 'picasso' else dressed(dress, id)}}
 # endmacro

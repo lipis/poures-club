@@ -50,6 +50,8 @@ CYAN_9 = (11, 114, 133)  # oc-cyan-9
 ORANGE_3 = (255, 192, 120)  # oc-orange-3
 ORANGE_6 = (253, 126, 20)  # oc-orange-6
 RED_8 = (224, 49, 49)  # oc-red-8
+BLUE_9 = (24, 100, 171)  # oc-blue-9
+ORANGE_9 = (217, 72, 15)  # oc-orange-9
 
 
 ###############################################################################
@@ -650,4 +652,30 @@ def foodie_card(name, line, brand):
     _shapes((long + 110, 88), ((0, 0, long + 110, 88), 22, WHITE)), (PAD - 18, 36)
   )
   _header(img, brand, GRAY_9)
+  return og_image.jpeg(img)
+
+
+###############################################################################
+# One brush, two ways: the canvas of picasso.html, a screenshot of it 500px wide the way
+# he would paint the potato and one of 300px the way we do. New ones when OURS or HIS
+# change in picasso.py.
+###############################################################################
+def picasso_card(name, shout, brand):
+  img = Image.new('RGBA', SIZE, GRAY_9)
+  draw = ImageDraw.Draw(img)
+  # The wall, in pieces like the one of the page (picasso.css).
+  for fill, much, corners in (
+    (BLUE_9, 0.42, ((0, 170), (330, 0), (560, 0), (210, HEIGHT), (0, HEIGHT))),
+    (ORANGE_9, 0.36, ((330, HEIGHT), (690, 0), (860, 0), (640, HEIGHT))),
+    (YELLOW_9, 0.3, ((880, 0), (WIDTH, 0), (WIDTH, 330))),
+    (BLUE_9, 0.3, ((WIDTH, 380), (WIDTH, HEIGHT), (960, HEIGHT))),
+  ):
+    draw.polygon(corners, mix(GRAY_9, fill, much))
+  _put(img, _open('picasso-his.jpg'), 644, 58, shade=150, drop=22)
+  ours = _open('picasso-ours.jpg', 250).rotate(7, Image.BICUBIC, expand=True)
+  _put(img, ours, 478, 328, shade=150)
+  _header(img, brand, WHITE)
+  for n, word in enumerate(name.split()):
+    draw.text((PAD, 226 + n * 96), word, font=og_image._font('bold', 96), fill=WHITE, anchor='lm')
+  draw.text((PAD, 470), shout, font=og_image._font('bold', 112), fill=og_image.SHOUT, anchor='lm')
   return og_image.jpeg(img)

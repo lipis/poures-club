@@ -2975,6 +2975,24 @@ class AppTest(unittest.TestCase):
     for key in legends.ALL:
       self.assert_old_picture('/og/legend/%s' % key)
 
+  def test_picasso(self):
+    import picasso
+
+    for lang in ('el', 'en', 'es', 'da'):
+      self.client.get('/lang/%s/' % lang)
+      response = self.client.get('/picasso/')
+      self.assertEqual(response.status_code, 200)
+      self.assertEqual(response.headers['X-Robots-Tag'], 'noindex, nofollow')
+      page = response.get_data(as_text=True)
+      self.assertIn('content="noindex, nofollow"', page)
+      self.assertIn('/og/legend/picasso.jpg', page)
+      self.assertEqual(page.count('data-pic-step='), len(picasso.STORY) + 1)
+      main = page[page.index('class="row legend') : page.index('class="footer"')]
+      if lang != 'el':
+        self.assertNotRegex(main, '[α-ωά-ώ]')  # all of it is translated
+    self.assertTrue(self.client.get('/pablo/').headers['Location'].endswith('/picasso/'))
+    self.assertEqual(self.client.get('/og/legend/picasso.jpg').mimetype, 'image/jpeg')
+
   def assert_old_picture(self, address):
     """It is a photo now, and the links that are already in a chat find it too."""
     shown = self.client.get(address + '.jpg')
@@ -3147,7 +3165,7 @@ class AppTest(unittest.TestCase):
     self.assertNotEqual(self.client.get('/admin/hidden/').status_code, 200)
     self.login(self.admin)
     page = self.client.get('/admin/hidden/').get_data(as_text=True)
-    for key in (*legends.ALL, 'crossover', 'big3'):
+    for key in (*legends.ALL, 'crossover', 'big3', 'picasso'):
       self.assertIn('href="/%s/"' % key, page)
       self.assertIn('/og/legend/%s.jpg' % key, page)
     self.assertIn('href="/42195/"', page)
@@ -6393,6 +6411,8 @@ class AppTest(unittest.TestCase):
         'crossover',
         'big3',
         'big-3',
+        'picasso',
+        'pablo',
       ):
         self.assertNotIn('href="/%s/' % key, page, '%s on %s' % (key, path))
         self.assertNotIn('<loc>http://localhost/%s/' % key, page)

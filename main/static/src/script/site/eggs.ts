@@ -35,6 +35,8 @@ export const CHIPS = [
   '--oc-gray-9',
   '--oc-yellow-5',
 ];
+// The paints of picasso.py.
+const PAINTS = ['--oc-red-8', '--oc-yellow-4', '--oc-blue-7', '--oc-orange-5'];
 // Tea leaves.
 const TEA = ['--oc-orange-8', '--oc-yellow-8', '--oc-lime-8'];
 export const GOLD = ['--oc-yellow-4', '--oc-yellow-5', '--oc-yellow-7'];
@@ -196,6 +198,7 @@ const ROGER = word('maestro', open('/roger/', GRASS));
 const NOLE = word('ajde', open('/nole/', HARD));
 const BIG3 = word('big3', open('/big3/', [...CLAY, ...GRASS, ...HARD]));
 const GUS = word('allin', open('/gus/', CHIPS));
+const PABLO = word('malaga', open('/picasso/', PAINTS));
 // Three ways to ask the teapot for coffee. What counts is pouring its tea.
 const COFFEE = open('/418/', TEA);
 const WORDS = new Map<string, () => void>([
@@ -213,6 +216,11 @@ const WORDS = new Map<string, () => void>([
   ['deepblue', word('deepblue', open('/kasparov/', BOARD))],
   ['allin', GUS],
   ['greatdane', GUS],
+  ['malaga', PABLO],
+  ['μαλαγα', PABLO],
+  ['picasso', PABLO],
+  ['πικασο', PABLO],
+  ['pablo', PABLO],
   ['418', COFFEE],
   ['coffee', COFFEE],
   ['καφες', COFFEE],

@@ -1,8 +1,8 @@
 """The hidden tributes: /rafa/, /roger/, /nole/, /fedal/, for chess /magnus/,
 /kasparov/ and /crossover/, the two together, for poker /gus/ (legends.py), and
-/big3/, the three against each other (big3.py). Nothing on the site links to
-them but the players' photos in the tour, and search engines are told to leave
-them out."""
+/big3/, the three against each other (big3.py), and /picasso/ (picasso.py). Nothing
+on the site links to them but the players' photos in the tour, and search engines are
+told to leave them out."""
 
 import uuid
 
@@ -15,8 +15,10 @@ import i18n
 import legends
 import match_cache
 import model
+import og_cards
 import og_image
 import photo
+import picasso
 import slam_store
 
 from main import app
@@ -222,3 +224,29 @@ def legend_big_3():
 def og_big3():
   rows = [(row['key'], big3.NAMES[row['key']], row['wins'], row['losses']) for row in big3.table()]
   return jpg(drawn(og_image.big3_card, rows, config.BRAND_NAME), 86400)
+
+
+@app.route('/picasso/')
+def legend_picasso():
+  response = flask.make_response(
+    flask.render_template(
+      'picasso.html',
+      html_class='legend-page',
+      title='Pablo Picasso',
+      description=i18n.gettext(picasso.LINE),
+      og_image=flask.url_for('og_picasso'),
+      picasso=picasso,
+    )
+  )
+  response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+  return response
+
+
+@app.route('/pablo/')
+def legend_pablo():
+  return flask.redirect(flask.url_for('legend_picasso'))
+
+
+@app.route('/og/legend/picasso.jpg')
+def og_picasso():
+  return jpg(drawn(og_cards.picasso_card, 'Pablo Picasso', '¡Olé!', config.BRAND_NAME), 86400)

@@ -1,0 +1,392 @@
+/* The hidden /picasso/, on top of legends.css: a dark studio with an easel, his life
+   with a canvas that stays while the text goes by, and his name round another one.
+   site/picasso.ts paints them. */
+
+.legend-look-paint {
+  --look: var(--oc-gray-9);
+  --look-soft: var(--oc-yellow-1);
+  /* site/picasso.ts hangs the picture to send on the same wall. */
+  --paper: var(--oc-orange-0);
+  --wall: var(--oc-gray-9);
+  --light: var(--oc-gray-0);
+  /* The wall, seen from everywhere at once. */
+  --hero:
+    conic-gradient(from 196deg at 61% -12%, transparent 16deg, color-mix(in srgb, var(--oc-blue-9) 42%, transparent) 16deg 50deg, transparent 50deg),
+    conic-gradient(from 6deg at 24% 118%, transparent 9deg, color-mix(in srgb, var(--oc-orange-9) 34%, transparent) 9deg 41deg, transparent 41deg),
+    conic-gradient(from 286deg at 104% 88%, transparent 6deg, color-mix(in srgb, var(--oc-yellow-9) 30%, transparent) 6deg 33deg, transparent 33deg),
+    conic-gradient(from 100deg at -6% 8%, transparent 14deg, color-mix(in srgb, var(--oc-gray-7) 34%, transparent) 14deg 38deg, transparent 38deg),
+    var(--wall);
+
+  /* A canvas: the weave goes over the paint. */
+  .pic-canvas {
+    position: relative;
+    aspect-ratio: 1;
+    background: var(--paper);
+    box-shadow: 0 1px 0 var(--oc-gray-5), 0 22px 36px -18px color-mix(in srgb, var(--oc-black) 70%, transparent);
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        repeating-linear-gradient(to right, color-mix(in srgb, var(--oc-gray-7) 9%, transparent) 0 1px, transparent 1px 3px),
+        repeating-linear-gradient(to bottom, color-mix(in srgb, var(--oc-gray-7) 9%, transparent) 0 1px, transparent 1px 3px);
+      mix-blend-mode: multiply;
+      pointer-events: none;
+    }
+  }
+
+  /* The hero: him, and the easel for whoever came, as high as it goes on a phone. */
+  .pic-hero {
+    justify-content: space-between;
+    .legend-hero-text {
+      @media (--phone) {
+        padding: 22px 20px 18px;
+      }
+    }
+    .legend-shout {
+      @media (--phone) {
+        position: absolute;
+        top: 14px;
+        right: 20px;
+        margin: 0;
+        font-size: 50px;
+      }
+    }
+  }
+  .pic-easel {
+    display: grid;
+    flex: 0 0 auto;
+    grid-template-areas: 'canvas' 'row' 'keys';
+    gap: 14px;
+    width: clamp(330px, min(46%, 100svh - var(--topbar-height) - 210px), 680px);
+    margin: 30px clamp(24px, 4vw, 72px) 30px 0;
+    scroll-margin-bottom: 14px;
+    @media (--phone) {
+      width: auto;
+      margin: 0 14px 18px;
+    }
+    .pic-canvas {
+      grid-area: canvas;
+    }
+    .pic-sides,
+    .pic-box {
+      grid-area: row;
+      display: flex;
+      align-items: center;
+      gap: 8px 16px;
+      min-height: 48px;
+    }
+    .pic-box,
+    &[data-state='drawing'] .pic-sides {
+      visibility: hidden;
+    }
+    &[data-state='drawing'] .pic-box {
+      visibility: visible;
+    }
+    .pic-keys {
+      grid-area: keys;
+      display: flex;
+      gap: 10px;
+      .btn {
+        display: none;
+        flex: 1 1 0;
+        padding-inline: 10px;
+      }
+    }
+    &[data-state='potato'] [data-pic-draw],
+    &[data-state='drawing'] [data-pic-his],
+    &[data-state='done'] :is([data-pic-keep], [data-pic-more]) {
+      display: block;
+    }
+  }
+  .pic-more {
+    border: 0;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--oc-white) 14%, transparent);
+    color: var(--oc-white);
+    font-weight: 700;
+    &:hover,
+    &:focus {
+      background: color-mix(in srgb, var(--oc-white) 24%, transparent);
+      color: var(--oc-white);
+    }
+  }
+  .pic-sides {
+    justify-content: space-between;
+    .seg {
+      flex: none;
+    }
+    .seg button {
+      padding-inline: clamp(10px, 1.2vw, 18px);
+    }
+  }
+  .pic-same {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0 12px;
+    font-weight: 600;
+    text-align: right;
+    b {
+      color: var(--oc-yellow-4);
+      font-family: var(--font-family-display);
+      font-variant-numeric: tabular-nums;
+    }
+    small {
+      flex-basis: 100%;
+      color: var(--oc-gray-5);
+      font-size: 13px;
+      font-weight: 500;
+    }
+  }
+  .legend-hero .pic-same {
+    font-size: clamp(14px, 1.2vw, 17px);
+    line-height: 1.3;
+  }
+
+  /* With the brush in hand. */
+  .pic-easel[data-state='drawing'] canvas {
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M30 2 14 15l4 4z' fill='%23e8590c' stroke='%23fff'/%3E%3Cpath d='m13 15-3 3 5 5 3-3z' fill='%23adb5bd' stroke='%23fff'/%3E%3Cpath d='M10 18c-5 1-4 7-9 12 7 1 13-1 14-7z' fill='%23212529' stroke='%23fff'/%3E%3C/svg%3E") 1 30,
+      crosshair;
+    touch-action: none;
+  }
+  .pic-prompt {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--oc-gray-6);
+    font-family: var(--font-family-hand);
+    font-size: clamp(30px, 3.4vw, 50px);
+    opacity: 0;
+    pointer-events: none;
+    transform: rotate(-4deg);
+    transition: opacity 0.2s;
+    .is-blank & {
+      opacity: 1;
+    }
+  }
+  .pic-paint,
+  .pic-undo {
+    flex: 0 1 48px;
+    height: 44px;
+    border: 0;
+    border-radius: 12px;
+  }
+  .pic-paint {
+    background: var(--paint);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--oc-white) 26%, transparent);
+    transition: transform 0.15s, box-shadow 0.15s;
+    &.is-active {
+      box-shadow: 0 0 0 3px var(--wall), 0 0 0 6px var(--oc-white);
+      transform: translateY(-2px);
+    }
+  }
+  .pic-undo {
+    margin-left: auto;
+    background: color-mix(in srgb, var(--oc-white) 14%, transparent);
+    color: var(--oc-white);
+    font-size: 20px;
+    &:disabled {
+      opacity: 0.35;
+    }
+  }
+
+  /* His life: the canvas stays, and what is read goes by next to it, or under it
+     on a phone. */
+  .pic-story {
+    margin: 44px 0 32px;
+    @media (--laptop-up) {
+      display: grid;
+      grid-template: 'intro steps' auto 'stay steps' 1fr / minmax(0, 1fr) minmax(0, 0.8fr);
+      column-gap: clamp(32px, 5vw, 96px);
+    }
+  }
+  .pic-intro {
+    grid-area: intro;
+    margin-bottom: 18px;
+    h2 {
+      margin-bottom: 6px;
+      font-size: clamp(28px, 3.4vw, 52px);
+    }
+    p {
+      color: var(--oc-gray-7);
+      font-size: clamp(16px, 1.3vw, 19px);
+    }
+  }
+  .pic-stay {
+    grid-area: stay;
+    position: sticky;
+    z-index: 1;
+    top: calc(var(--topbar-height) + env(safe-area-inset-top) + 20px);
+    align-self: start;
+    .pic-canvas {
+      max-width: calc(100svh - var(--topbar-height) - 56px);
+    }
+    @media (--tablet-down) {
+      top: calc(var(--topbar-height) + env(safe-area-inset-top));
+      padding: 10px 0 14px;
+      background: var(--ui-bg);
+      .pic-canvas {
+        max-width: 46svh;
+        margin: 0 auto;
+      }
+    }
+  }
+  .pic-steps {
+    grid-area: steps;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    li {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 66svh;
+      opacity: 0.4;
+      transition: opacity 0.4s;
+      &.is-on {
+        opacity: 1;
+      }
+      @media (--tablet-down) {
+        justify-content: start;
+        min-height: 46svh;
+        padding: 16px 0 40px;
+      }
+    }
+    b {
+      align-self: start;
+      font-family: var(--font-family-display);
+      font-size: clamp(44px, 5.4vw, 88px);
+      letter-spacing: -0.05em;
+      line-height: 1;
+      /* A brush stroke in the paint of those years. */
+      background: linear-gradient(var(--paint), var(--paint)) 0 92% / 100% 0.22em no-repeat;
+    }
+    h3 {
+      margin: 10px 0 6px;
+      font-size: clamp(22px, 2vw, 32px);
+    }
+    p,
+    blockquote {
+      max-width: 36em;
+      color: var(--oc-gray-8);
+      font-size: clamp(16px, 1.25vw, 20px);
+    }
+  }
+
+  /* His name: the painting gives way as the words come in. */
+  .pic-name {
+    display: grid;
+    align-items: center;
+    gap: 26px clamp(28px, 5vw, 88px);
+    margin: 0 0 32px;
+    padding: clamp(18px, 3.4vw, 56px);
+    border-radius: 22px;
+    background: var(--hero);
+    color: var(--oc-white);
+    @media (--tablet-up) {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+    }
+    .pic-canvas {
+      overflow: hidden;
+      max-width: calc(100svh - var(--topbar-height) - 80px);
+    }
+    canvas {
+      transform: scale(var(--room, 1));
+      transition: transform 0.9s cubic-bezier(0.5, 0, 0.2, 1);
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+    svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      font-family: var(--font-family-hand);
+    }
+    text {
+      opacity: 0;
+      transition: opacity 0.2s;
+      &.is-on {
+        opacity: 1;
+      }
+    }
+    &.is-short {
+      .pic-long text {
+        opacity: 0;
+      }
+      .pic-short {
+        opacity: 1;
+        transition-delay: 0.8s;
+      }
+    }
+    h2 {
+      margin-bottom: 14px;
+      color: var(--oc-white);
+      font-size: clamp(28px, 3.4vw, 52px);
+    }
+    p {
+      margin-bottom: 18px;
+      font-size: clamp(16px, 1.3vw, 20px);
+    }
+    .pic-whole {
+      color: var(--oc-yellow-4);
+      font-family: var(--font-family-hand);
+      font-size: clamp(22px, 2.2vw, 34px);
+      line-height: 1.3;
+    }
+  }
+
+  /* The numbers and the rest, each with a paint of the box and a corner of its own. */
+  .legend-numbers > div,
+  .legend-lessons li {
+    --paint: var(--oc-gray-9);
+    --on-paint: var(--oc-white);
+    &:nth-child(5n + 1) {
+      --paint: var(--oc-orange-9);
+    }
+    &:nth-child(5n + 2) {
+      --paint: var(--oc-red-8);
+    }
+    &:nth-child(5n + 3) {
+      --paint: var(--oc-yellow-4);
+      --on-paint: var(--oc-gray-9);
+    }
+    &:nth-child(5n + 4) {
+      --paint: var(--oc-blue-7);
+    }
+  }
+  .legend-numbers > div {
+    background: linear-gradient(112deg, transparent 72%, color-mix(in srgb, var(--paint) 34%, transparent) 72%), var(--oc-white);
+    &:nth-child(even) {
+      background: linear-gradient(68deg, transparent 78%, color-mix(in srgb, var(--paint) 34%, transparent) 78%), var(--oc-white);
+    }
+  }
+  .pic-rest {
+    margin-bottom: 40px;
+    h2 {
+      font-size: clamp(24px, 2.4vw, 36px);
+    }
+    .legend-lessons {
+      gap: 22px clamp(22px, 2.6vw, 48px);
+      @media (--tablet-up) {
+        grid-template-columns: 1fr 1fr;
+      }
+      @media (--desktop-up) {
+        grid-template-columns: repeat(var(--columns), 1fr);
+      }
+      .bi {
+        background: linear-gradient(118deg, var(--paint) 56%, color-mix(in srgb, var(--paint) 80%, var(--oc-black)) 56%);
+        color: var(--on-paint);
+      }
+    }
+  }
+}

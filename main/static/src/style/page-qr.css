@@ -123,6 +123,16 @@
     pointer-events: none;
   }
 }
+.page-qr[data-world='picasso'] {
+  /* A wall in pieces (picasso.css). */
+  --from: var(--oc-blue-9);
+  --to: var(--oc-gray-9);
+  --shine: var(--oc-yellow-4);
+  --pattern:
+    conic-gradient(from 150deg at 70% -8%, transparent 14deg, color-mix(in srgb, var(--oc-red-8) 62%, transparent) 14deg 44deg, transparent 44deg),
+    conic-gradient(from 340deg at 12% 108%, transparent 8deg, color-mix(in srgb, var(--oc-orange-7) 60%, transparent) 8deg 38deg, transparent 38deg),
+    conic-gradient(from 262deg at 106% 74%, transparent 10deg, color-mix(in srgb, var(--oc-yellow-7) 46%, transparent) 10deg 34deg, transparent 34deg);
+}
 .page-qr[data-world='teapot'] {
   /* The cloth under the tea. */
   --from: var(--oc-orange-8);
