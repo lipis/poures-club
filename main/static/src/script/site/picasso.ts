@@ -201,6 +201,7 @@ const initEasel = (box: HTMLElement, picture: Picture): void => {
   let card: Promise<File | null> | null = null;
   let drawn: Drawn[] = [];
   let now: Drawn | null = null;
+  let finger = -1; // the one that paints: a second one on the canvas is only resting
   let frame = 0;
   let colour = rgb(
     box.querySelector<HTMLElement>('[data-pic-paint].is-active')?.dataset
@@ -297,7 +298,7 @@ const initEasel = (box: HTMLElement, picture: Picture): void => {
     if (now) easel.over(strokeOf(now, drawn.length));
   };
   const lift = (event: PointerEvent): void => {
-    if (!now) return;
+    if (!now || event.pointerId !== finger) return;
     cancelAnimationFrame(frame);
     frame = 0;
     if (event.type === 'pointerup' && now.points.length > 1) {
@@ -313,12 +314,13 @@ const initEasel = (box: HTMLElement, picture: Picture): void => {
     if (!event.isPrimary || event.button || drawn.length >= MOST) return;
     event.preventDefault();
     canvas.setPointerCapture(event.pointerId);
+    finger = event.pointerId;
     now = {paint: colour, points: [at(event)]};
     wet();
     ready();
   });
   canvas.addEventListener('pointermove', (event) => {
-    if (!now || !event.isPrimary) return;
+    if (!now || event.pointerId !== finger) return;
     const all = event.getCoalescedEvents?.() ?? [];
     for (const one of all.length ? all : [event]) {
       const [x, y] = now.points[now.points.length - 1];

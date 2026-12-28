@@ -9,6 +9,11 @@
   --paper: var(--oc-orange-0);
   --wall: var(--oc-gray-9);
   --light: var(--oc-gray-0);
+  /* As high as something can be between the bars of the site. */
+  --free: calc(100svh - var(--topbar-height) - env(safe-area-inset-top));
+  @media (--phone) {
+    --free: calc(100svh - var(--topbar-height) - var(--tabbar-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
   /* The wall, seen from everywhere at once. */
   --hero:
     conic-gradient(from 196deg at 61% -12%, transparent 16deg, color-mix(in srgb, var(--oc-blue-9) 42%, transparent) 16deg 50deg, transparent 50deg),
@@ -43,9 +48,15 @@
   /* The hero: him, and the easel for whoever came, as high as it goes on a phone. */
   .pic-hero {
     justify-content: space-between;
+    @media (--on-side) {
+      min-height: 0;
+    }
     .legend-hero-text {
       @media (--phone) {
         padding: 22px 20px 18px;
+      }
+      @media (--tablet-up) and (--on-side) {
+        padding-block: 14px;
       }
     }
     .legend-shout {
@@ -63,15 +74,31 @@
     flex: 0 0 auto;
     grid-template-areas: 'canvas' 'row' 'keys';
     gap: 14px;
-    width: clamp(330px, min(46%, 100svh - var(--topbar-height) - 210px), 680px);
+    width: clamp(330px, min(46%, var(--free) - 210px), 680px);
     margin: 30px clamp(24px, 4vw, 72px) 30px 0;
     scroll-margin-bottom: 14px;
     @media (--phone) {
       width: auto;
       margin: 0 14px 18px;
     }
+    /* A phone on its side: the tools next to the canvas, so that all of it shows. */
+    @media (--on-side) {
+      grid-template: 'canvas row' 1fr 'canvas keys' auto / calc(var(--free) - 28px) minmax(0, 1fr);
+      width: calc(var(--free) + 176px);
+      margin-block: 14px;
+    }
+    @media (--phone) and (--on-side) {
+      width: auto;
+      margin-inline: 14px;
+    }
     .pic-canvas {
       grid-area: canvas;
+      justify-self: center;
+      width: 100%;
+      /* With its tools under it, between the bars of the site. */
+      @media (max-width: 559px) {
+        max-width: max(200px, var(--free) - 150px);
+      }
     }
     .pic-sides,
     .pic-box {
@@ -80,6 +107,11 @@
       align-items: center;
       gap: 8px 16px;
       min-height: 48px;
+      @media (--on-side) {
+        flex-wrap: wrap;
+        align-content: start;
+        gap: 10px;
+      }
     }
     .pic-box,
     &[data-state='drawing'] .pic-sides {
@@ -96,6 +128,12 @@
         display: none;
         flex: 1 1 0;
         padding-inline: 10px;
+      }
+      @media (--tablet-up) and (--on-side) {
+        flex-direction: column;
+        .btn {
+          white-space: normal;
+        }
       }
     }
     &[data-state='potato'] [data-pic-draw],
@@ -132,6 +170,10 @@
     gap: 0 12px;
     font-weight: 600;
     text-align: right;
+    @media (--on-side) {
+      justify-content: start;
+      text-align: left;
+    }
     b {
       color: var(--oc-yellow-4);
       font-family: var(--font-family-display);
@@ -178,6 +220,9 @@
     height: 44px;
     border: 0;
     border-radius: 12px;
+    @media (--on-side) {
+      flex-basis: 44px;
+    }
   }
   .pic-paint {
     background: var(--paint);
@@ -198,14 +243,19 @@
     }
   }
 
-  /* His life: the canvas stays, and what is read goes by next to it, or under it
-     on a phone. */
+  /* His life: the canvas stays, and what is read goes by next to it, or under it on a
+     phone that stands up. */
   .pic-story {
     margin: 44px 0 32px;
     @media (--laptop-up) {
       display: grid;
       grid-template: 'intro steps' auto 'stay steps' 1fr / minmax(0, 1fr) minmax(0, 0.8fr);
       column-gap: clamp(32px, 5vw, 96px);
+    }
+    @media (--on-side) {
+      display: grid;
+      grid-template: 'intro intro' auto 'stay steps' auto / calc(var(--free) - 56px) minmax(0, 1fr);
+      column-gap: 28px;
     }
   }
   .pic-intro {
@@ -227,9 +277,9 @@
     top: calc(var(--topbar-height) + env(safe-area-inset-top) + 20px);
     align-self: start;
     .pic-canvas {
-      max-width: calc(100svh - var(--topbar-height) - 56px);
+      max-width: calc(var(--free) - 56px);
     }
-    @media (--tablet-down) {
+    @media (--tablet-down) and (min-height: 481px), (max-width: 559px) {
       top: calc(var(--topbar-height) + env(safe-area-inset-top));
       padding: 10px 0 14px;
       background: var(--ui-bg);
@@ -254,7 +304,7 @@
       &.is-on {
         opacity: 1;
       }
-      @media (--tablet-down) {
+      @media (--tablet-down) and (min-height: 481px), (max-width: 559px) {
         justify-content: start;
         min-height: 46svh;
         padding: 16px 0 40px;
