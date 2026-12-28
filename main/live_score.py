@@ -69,8 +69,9 @@ CALLS = ['0', '15', '30', '40']
 # The ways a set can end, the winner's games first.
 RESULTS = [(6, 0), (6, 1), (6, 2), (6, 3), (6, 4), (7, 5), (7, 6)]
 GAME_LASTS = 60  # seconds at least: a set typed quicker than that was over long before
-# Nobody plays another point, game or set in so few seconds.
-SAME = {POINT: 10, GAME: 40, SET: 180}
+# Nobody plays another point, game or set in so few seconds. A bit too long costs somebody
+# one more tap, and a bit too short a wrong score.
+SAME = {POINT: 15, GAME: 75, SET: 300}
 
 TIME_FORMAT = '%Y-%m-%dT%H:%M:%S'
 

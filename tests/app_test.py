@@ -16889,7 +16889,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.live_score(live_db), '0–0 40–30')
     # It goes both ways, and after a while it can only be news.
     self.assertIn('Dave', tap('point-0', self.carol))
-    self.live_ago(live_db, seconds=11)
+    self.live_ago(live_db, seconds=16)
     self.assertIsNone(tap('point-0', self.carol))
     self.assertEqual(self.live_score(live_db), '1–0')
     # Both saw a wrong one, and both take it back.
