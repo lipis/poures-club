@@ -6,10 +6,6 @@
 ## The hidden page of foodie.py: a table, from the order to the bill. All of it comes in a
 ## file, and without one the table waits. site/foodie.ts rings the bell.
 
-# block head
-  <meta name="robots" content="noindex, nofollow">
-# endblock
-
 # macro picture(name, alt='', lazy=true)
   # set one = file.pictures[name]
   <img src="{{picture_url(file, name)}}" alt="{{alt}}" width="{{one.width}}" height="{{one.height}}" {{'loading="lazy"'|safe if lazy}}>

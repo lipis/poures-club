@@ -5,8 +5,9 @@ tell them apart.
 
 Most of these pages start private and have a switch (secret_pages.py). Once its member
 makes one public, everybody sees the bar on that profile, and nothing else on the site
-leads there but the easter eggs (Lipis, 2026-12-27). Until then, and for those without a
-switch, only the admins who may open the page see it too.
+leads there but the easter eggs (Lipis, 2026-12-27) and the sitemap, for search engines
+(Lipis, 2026-12-28). Until then, and for those without a switch, only the admins who may
+open the page see it too.
 
 A page whose member isn't in the code comes to the profile of whoever has it
 (secret_pages.member_of()). The one of a band has a small stage there in place of the bar

@@ -2,7 +2,7 @@
 /kasparov/ and /crossover/, the two together, for poker /gus/, for the marathon
 /kipchoge/ (legends.py), /big3/, the three against each other (big3.py), and
 /picasso/ (picasso.py). Nothing on the site links to them but the players' photos in
-the tour, and search engines are told to leave them out."""
+the tour. Search engines find them in the sitemap (Lipis, 2026-12-28)."""
 
 import uuid
 
@@ -51,25 +51,21 @@ def legend(key):
   if crossover:
     photos += [legends.ALL[k].photos[1] for k, _, _ in legends.CROSSOVER.sides if k != key]
   me = viewer()
-  response = flask.make_response(
-    flask.render_template(
-      'legend.html',
-      html_class='legend-page',
-      title=one.name,
-      description=i18n.gettext(one.line),
-      og_image=flask.url_for('og_legend', key=key),
-      legend=one,
-      crossover=crossover,
-      with_us=with_us(key),
-      can_add=key == WITH_US and me and me.admin,
-      photos=photos,
-      legends=legends,
-      translated=translated,
-      today=slam_store.today(),
-    )
+  return flask.render_template(
+    'legend.html',
+    html_class='legend-page',
+    title=one.name,
+    description=i18n.gettext(one.line),
+    og_image=flask.url_for('og_legend', key=key),
+    legend=one,
+    crossover=crossover,
+    with_us=with_us(key),
+    can_add=key == WITH_US and me and me.admin,
+    photos=photos,
+    legends=legends,
+    translated=translated,
+    today=slam_store.today(),
   )
-  response.headers['X-Robots-Tag'] = 'noindex, nofollow'
-  return response
 
 
 @app.route('/novak/')
@@ -179,20 +175,16 @@ def our_big2():
 
 @app.route('/crossover/')
 def legend_crossover():
-  response = flask.make_response(
-    flask.render_template(
-      'crossover.html',
-      html_class='legend-page',
-      title='Magnus × Garry',
-      description=i18n.gettext(legends.CROSSOVER.line),
-      og_image=flask.url_for('og_crossover'),
-      legends=legends,
-      photos=[legends.ALL[key].photos[1] for key, _, _ in legends.CROSSOVER.sides],
-      translated=translated,
-    )
+  return flask.render_template(
+    'crossover.html',
+    html_class='legend-page',
+    title='Magnus × Garry',
+    description=i18n.gettext(legends.CROSSOVER.line),
+    og_image=flask.url_for('og_crossover'),
+    legends=legends,
+    photos=[legends.ALL[key].photos[1] for key, _, _ in legends.CROSSOVER.sides],
+    translated=translated,
   )
-  response.headers['X-Robots-Tag'] = 'noindex, nofollow'
-  return response
 
 
 @app.route('/og/legend/crossover.png')
@@ -205,20 +197,16 @@ def og_crossover():
 
 @app.route('/big3/')
 def legend_big3():
-  response = flask.make_response(
-    flask.render_template(
-      'big3.html',
-      html_class='legend-page',
-      title='Big 3',
-      description=i18n.gettext('Nole, Rafa και Roger, όλοι εναντίον όλων.'),
-      og_image=flask.url_for('og_big3'),
-      big3=big3,
-      legends=legends,
-      ours=our_big2(),
-    )
+  return flask.render_template(
+    'big3.html',
+    html_class='legend-page',
+    title='Big 3',
+    description=i18n.gettext('Nole, Rafa και Roger, όλοι εναντίον όλων.'),
+    og_image=flask.url_for('og_big3'),
+    big3=big3,
+    legends=legends,
+    ours=our_big2(),
   )
-  response.headers['X-Robots-Tag'] = 'noindex, nofollow'
-  return response
 
 
 @app.route('/big-3/')
@@ -235,18 +223,14 @@ def og_big3():
 
 @app.route('/picasso/')
 def legend_picasso():
-  response = flask.make_response(
-    flask.render_template(
-      'picasso.html',
-      html_class='legend-page',
-      title='Pablo Picasso',
-      description=i18n.gettext(picasso.LINE),
-      og_image=flask.url_for('og_picasso'),
-      picasso=picasso,
-    )
+  return flask.render_template(
+    'picasso.html',
+    html_class='legend-page',
+    title='Pablo Picasso',
+    description=i18n.gettext(picasso.LINE),
+    og_image=flask.url_for('og_picasso'),
+    picasso=picasso,
   )
-  response.headers['X-Robots-Tag'] = 'noindex, nofollow'
-  return response
 
 
 @app.route('/pablo/')

@@ -103,4 +103,9 @@
     <priority>0.7</priority>
   </url>
   # endfor
+  # for url in more
+  <url>
+    <loc>{{root}}{{url}}</loc>
+  </url>
+  # endfor
 </urlset>

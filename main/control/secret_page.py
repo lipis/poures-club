@@ -22,6 +22,7 @@ import config
 import eggs
 import model
 import my_runs
+import own_pages
 import secret_pages
 import slam_store
 import util
@@ -195,13 +196,34 @@ def only_who_may():
     flask.abort(404)
 
 
+def in_search(endpoint):
+  """Whether search engines may read an endpoint: only a page that is public and on the
+  profile of its member (Lipis, 2026-12-28), never its pictures on their own. One that is
+  on nobody's profile stays with whoever has the address."""
+  return is_public(endpoint) and bool(secret_pages.member_of(key_of(endpoint)))
+
+
+def search_urls():
+  """The addresses of those pages, for the sitemap: what any visitor finds on a profile."""
+  names = [name for name in secret_pages.members().values() if name]
+  user_dbs = model.User.query(model.User.username.IN(names)).fetch()
+  pages = [page for db in user_dbs for page in own_pages.on_profile(db, None, is_public)]
+  return [flask.url_for(page) for page in pages]
+
+
 @app.after_request
-def never_shared_copies(response):
-  """No cache on the way keeps a page or its pictures: they would still be there once it
-  is private again."""
-  if key_of(flask.request.endpoint):
+def only_while_public(response):
+  """No cache on the way keeps a page or its pictures, and no search engine reads what is
+  private: they would still have it once it is private again. The error of a page that
+  isn't there for them is the same as any other, so that it gives nothing away."""
+  endpoint = flask.request.endpoint
+  if key_of(endpoint) and response.status_code != 404:
     response.cache_control.public = None
     response.cache_control.private = True
+    if in_search(endpoint):
+      response.headers.pop('X-Robots-Tag', None)
+    else:
+      response.headers['X-Robots-Tag'] = 'noindex, nofollow'
   return response
 
 
