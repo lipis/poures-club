@@ -194,6 +194,11 @@
       background: var(--oc-white);
       color: var(--oc-gray-9);
     }
+    /* The stand claps, and here is where the score gets up to date. */
+    .is-silent &.pad-wrong {
+      background: var(--oc-lime-4);
+      color: var(--oc-gray-9);
+    }
     &:active,
     &.is-tapped {
       background: var(--oc-lime-3);
@@ -330,6 +335,11 @@
     .live-call,
     .lb-tag.is-news {
       display: none;
+    }
+    /* In what is left of the picture, under its corner. */
+    .live-silent {
+      top: auto;
+      bottom: 8px;
     }
     /* What the next point is worth, or the clock of the break, in the place of the first
        line of the scoreboard: nothing moves under a thumb. */
