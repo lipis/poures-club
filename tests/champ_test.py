@@ -66,6 +66,9 @@ class ChampTest(unittest.TestCase):
       'on_top': True,
       'days': 29 + 140,
       'others_days': 8,
+      'passed': {},
+      'under': [],
+      'last_great': None,
       'years': [],
       'years_in_a_row': 0,
     }.items():
@@ -110,6 +113,42 @@ class ChampTest(unittest.TestCase):
       self.assertEqual(ladder.index(None), 2)
       self.assertEqual(champ.next_great(days, TODAY), (name, TODAY + timedelta(left)))
     self.assertIsNone(champ.next_great(429 * 7, TODAY))
+
+  def test_the_day_they_went_past_each_of_them(self):
+    week = timedelta(7)
+    day = lambda weeks: FIRST + weeks * week
+    # 150 weeks on top, 10 of somebody else, and again until now.
+    reigns = lambda today: [
+      (ANN, FIRST - week, FIRST, 7),
+      (ME, FIRST, day(150), 150 * 7),
+      (BEN, day(150), day(160), 70),
+      (ME, day(160), today, (today - day(160)).days),
+    ]
+    greats = {'Andre Agassi': day(102), 'Björn Borg': day(110)}
+    self.assertEqual(champ.passed(reigns(day(180)), ME), greats)
+    self.assertEqual(champ.passed(reigns(day(181)), ME), greats | {'John McEnroe': day(181)})
+    self.assertEqual(champ.passed(reigns(day(181)), ANN), {})
+    # With a match today, today counts already.
+    early = [(ME, FIRST, day(102) - timedelta(1), 102 * 7)]
+    self.assertEqual(champ.passed(early, ME), {'Andre Agassi': day(102) - timedelta(1)})
+    # It is the day that next_great() said.
+    for weeks in (100, 180, 209):
+      name, then = champ.next_great(weeks * 7 + 3, TODAY)
+      days = weeks * 7 + 3 + (then - TODAY).days
+      reign = (ME, then - timedelta(days), then, days)
+      self.assertEqual(champ.passed([reign], ME)[name], then)
+
+  def test_whose_days_are_under_theirs(self):
+    passed = {'John McEnroe': FIRST, champ.RAFA: FIRST + timedelta(300)}
+    under = lambda days: champ.under(passed, FIRST + timedelta(days))
+    self.assertEqual(champ.under({}, TODAY), [])
+    self.assertEqual(under(300), [(champ.RAFA, 1463, True)])
+    self.assertEqual(under(306), [(champ.RAFA, 1463, True)])
+    self.assertEqual(under(307), [(champ.RAFA, 1463, False)])
+    # Whoever else it is, they are there for a week.
+    passed['Pete Sampras'] = FIRST + timedelta(900)
+    self.assertEqual(under(906), [('Pete Sampras', 2002, True), (champ.RAFA, 1463, False)])
+    self.assertEqual(under(907), [(champ.RAFA, 1463, False)])
 
   def test_years_in_a_row(self):
     years = [2020, 2022, 2023]

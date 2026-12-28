@@ -219,6 +219,86 @@
     height: clamp(20px, 4cqw, 60px);
     fill: var(--ground);
   }
+  /* Somebody great is behind them: a week of it, up in the sky. */
+  .champ-plane {
+    top: 10px;
+    left: 0;
+    display: flex;
+    align-items: center;
+    width: max-content;
+    filter: drop-shadow(
+      0 4px 6px color-mix(in srgb, var(--oc-indigo-9) 26%, transparent)
+    );
+    animation:
+      champ-fly 24s linear -7s infinite,
+      champ-bob 2.3s ease-in-out infinite alternate;
+    > div {
+      position: relative;
+      width: clamp(108px, 9.6cqw, 190px);
+    }
+    svg {
+      display: block;
+      width: 100%;
+      + svg {
+        position: relative;
+      }
+    }
+    /* Whoever flies it. */
+    svg:first-child {
+      position: absolute;
+      top: -5%;
+      left: 48.5%;
+      width: 23%;
+    }
+    b {
+      margin-left: -1px;
+      padding: 0.42em 1.5em 0.46em 0.8em;
+      background: var(--oc-white);
+      color: var(--ink);
+      font-family: 'Manrope Variable', sans-serif;
+      font-size: clamp(15px, 1.5cqw, 27px);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+      white-space: nowrap;
+      clip-path: polygon(0 0, 100% 0, calc(100% - 0.6em) 50%, 100% 100%, 0 100%);
+    }
+  }
+  .champ-plane {
+    .is-rope,
+    .is-strut {
+      fill: none;
+      stroke: var(--oc-gray-8);
+      stroke-width: 2;
+      stroke-linejoin: round;
+    }
+    .is-strut {
+      stroke-width: 3;
+    }
+    .is-body {
+      fill: var(--oc-red-7);
+    }
+    .is-tail,
+    .is-nose {
+      fill: var(--gold);
+    }
+    .is-stripe,
+    .is-wing {
+      fill: var(--oc-white);
+    }
+    .is-wheel {
+      fill: var(--oc-gray-9);
+    }
+    .is-blade {
+      fill: var(--oc-gray-7);
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: champ-blade 0.11s linear infinite alternate;
+    }
+  }
+  .champ-scene:has(.champ-plane) {
+    padding-top: 78px;
+  }
   .champ-title {
     position: relative;
     color: var(--ink);
@@ -289,6 +369,33 @@
       font-weight: 800;
       letter-spacing: -0.02em;
       line-height: 1.1;
+    }
+    dl {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 4px 14px;
+      margin-top: 16px;
+    }
+    div {
+      display: grid;
+      grid-template-columns: subgrid;
+      grid-column: 1 / -1;
+      align-items: baseline;
+    }
+    dt {
+      order: 1;
+      font-size: clamp(16px, 1.15vw, 19px);
+      font-weight: 400;
+      line-height: 1.35;
+    }
+    dd {
+      margin: 0;
+      font-family: 'Manrope Variable', sans-serif;
+      font-size: clamp(25px, 2.3vw, 38px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      text-align: right;
     }
   }
 
@@ -984,10 +1091,29 @@
       }
       gap: 12px;
       align-items: center;
-      span {
+      background: var(--oc-white);
+      transition: translate 0.45s cubic-bezier(0.3, 0, 0.2, 1);
+      > span {
         overflow: hidden;
+        line-height: 1.25;
         text-overflow: ellipsis;
         white-space: nowrap;
+        transition: translate 0.45s;
+      }
+      /* The day they went past him. */
+      small {
+        display: block;
+        color: var(--oc-gray-7);
+        font-size: 13px;
+        transition: opacity 0.45s;
+      }
+      &.is-ahead {
+        > span {
+          translate: 0 8px;
+        }
+        small {
+          opacity: 0;
+        }
       }
       i {
         display: block;
@@ -1004,6 +1130,7 @@
       }
     }
     .is-theirs {
+      position: relative; /* on top of whoever they go past */
       padding: 6px 0;
       span {
         display: flex;
@@ -1501,6 +1628,27 @@
     translate: 38px 0;
   }
 }
+@keyframes champ-fly {
+  from {
+    translate: 100cqw 0;
+  }
+  to {
+    translate: -100% 0;
+  }
+}
+@keyframes champ-bob {
+  from {
+    rotate: -0.7deg;
+  }
+  to {
+    rotate: 0.7deg;
+  }
+}
+@keyframes champ-blade {
+  to {
+    scale: 1 0.3;
+  }
+}
 @keyframes champ-buzz {
   from {
     transform: translate(-2.5px, 1.5px);
@@ -1522,5 +1670,23 @@
   }
   .champ-sun .is-second {
     rotate: 45deg;
+  }
+  /* It stands still, so all of its news has to fit. */
+  .champ .champ-plane {
+    left: 20px;
+    @media (--phone) {
+      right: 12px;
+      left: 12px;
+      width: auto;
+      b {
+        font-size: 14px;
+        line-height: 1.2;
+        text-wrap: balance;
+        white-space: normal;
+      }
+      > div {
+        flex: none;
+      }
+    }
   }
 }

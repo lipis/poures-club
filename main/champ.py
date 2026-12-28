@@ -4,8 +4,8 @@ the others (secret_pages.py).
 All of its numbers are worked out from the matches, the same ones that the ranking and
 the records show to everybody, so they are right after the next match too: numbers()
 has them. The page draws their Elo as a mountain with the best of the rest as the hill
-in front of it, puts their weeks at No. 1 next to the ones of the ATP, and names
-everybody who ever beat them, with the match.
+in front of it, puts their weeks at No. 1 next to the ones of the ATP, with the day they
+went past each of them, and names everybody who ever beat them, with the match.
 
 What isn't a number comes in one file, which the page takes and keeps in the datastore
 (control/champ.py): the words about them, the pictures and which match was on the day of
@@ -53,6 +53,8 @@ GREATS = (
   ('Andre Agassi', 101),
 )
 MOST_YEARS = 6
+RAFA = 'Rafael Nadal'  # his days are at the top, under theirs
+NEWS = timedelta(7)  # that they have just gone past somebody
 
 WIDTH, HEIGHT = 1000, 400  # of the drawing of the mountain
 MARGIN = 60  # on its left and its right, for the flags at the ends
@@ -216,6 +218,33 @@ def next_great(days, today):
   return name, today + timedelta((weeks + 1) * 7 - days)
 
 
+def passed(reigns, me):
+  """{name: day} of the greats that are behind them, and when they went past each: the day
+  with a whole week more. reigns is as in records.py."""
+  found, before = {}, 0
+  for who, since, until, days in reigns:
+    if who != me:
+      continue
+    for name, weeks in GREATS:
+      left = (weeks + 1) * 7 - before
+      if 0 < left <= days:
+        # The day of a match counts at once, so by then they may be a day ahead.
+        found[name] = min(since + timedelta(left), until)
+    before += days
+  return found
+
+
+def under(passed, today):
+  """[(name, days, new)] of whoever is at the top under them: Nadal, and before him the
+  one they have just gone past, who is news for a week."""
+  rows = []
+  for name, weeks in GREATS:
+    new = name in passed and today - passed[name] < NEWS
+    if new or (name == RAFA and name in passed):
+      rows.append((name, weeks * 7, new))
+  return rows
+
+
 def in_a_row(years, last):
   """How many of the years one after the other, up to the last one."""
   count = 0
@@ -347,6 +376,7 @@ def numbers(rows, me, today, active_days):
   _stats, day_totals, day_start = achievements.player_stats(rows)
   reigns = records.reigns(day_totals, day_start, today, active_days)
   days = sum(reign[3] for reign in reigns if reign[0] == me)
+  behind = passed(reigns, me)
   points = heights(day_totals, day_start, me)
   stops = moments(matches, reigns, points, me, today)
   drawing, spots = mountain(points, today, {stop['day'] for stop in stops})
@@ -378,6 +408,9 @@ def numbers(rows, me, today, active_days):
     'days': days,
     'others_days': sum(reign[3] for reign in reigns) - days,
     'ladder': ladder(days),
+    'passed': behind,
+    'under': under(behind, today),
+    'last_great': max(behind.items(), key=lambda one: one[1], default=None),
     'next_great': next_great(days, today) if on_top else None,
     'years': years,
     'years_in_a_row': in_a_row(years, today.year - 1),

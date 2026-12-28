@@ -1,8 +1,8 @@
 // The hidden page of champ.py: the axe cuts every ball in two and says another
-// word, a walk along the days on the mountain, and a match against the champion
-// with the chances that everybody has.
+// word, a walk along the days on the mountain, the climb up the weeks at No. 1,
+// and a match against the champion with the chances that everybody has.
 import {all} from '../common/dom';
-import {later} from '../common/page';
+import {later, whenSeen} from '../common/page';
 import {GOLD, storm} from './eggs';
 import {calm} from './my-runs';
 import {CHOP, pock, wakeSound} from './pock';
@@ -17,6 +17,7 @@ const HALVES = [
   {up: 170, turn: -720, to: 0.1},
   {up: 60, turn: 375, to: 0.42},
 ];
+const CLIMB_MS = 5200; // from the first week to the last one
 const SET_MS = 750;
 const SETS = 3; // to win
 
@@ -194,6 +195,52 @@ const initView = (root: HTMLElement): void => {
   new ResizeObserver(follow).observe(view);
 };
 
+// They start at the bottom of the list with no weeks and go past everybody who is
+// under them now, one after the other. The date of each shows as they do.
+const initLadder = (root: HTMLElement): void => {
+  const list = root.querySelector<HTMLElement>('[data-champ-ladder]');
+  const mine = list?.querySelector<HTMLElement>('.is-theirs');
+  const bar = mine?.querySelector('i');
+  const count = mine?.querySelector('b');
+  if (!list || !mine || !bar || !count || calm()) return;
+  const rows = all('li', list);
+  const others = rows.slice(rows.indexOf(mine) + 1);
+  if (!others.length) return;
+  const weeksOf = (row: Element): number =>
+    Number(row.querySelector('b')?.textContent);
+  const endOf = (row: HTMLElement): number => row.offsetTop + row.offsetHeight;
+  const total = weeksOf(mine);
+
+  // With so many weeks, and so many of the others still above them.
+  const show = (weeks: number, ahead: number): void => {
+    const up = mine.offsetTop - others[0].offsetTop;
+    const down = ahead ? endOf(others[ahead - 1]) - endOf(mine) : 0;
+    others.forEach((row, n) => {
+      row.classList.toggle('is-ahead', n < ahead);
+      row.style.translate = n < ahead ? `0 ${up}px` : '';
+    });
+    mine.style.translate = down ? `0 ${down}px` : '';
+    bar.style.width = `calc(var(--part) * ${weeks / total})`;
+    count.textContent = String(Math.floor(weeks));
+  };
+
+  const climb = (): void => {
+    const start = performance.now();
+    const step = (now: number): void => {
+      const left = 1 - Math.min(Math.max(now - start, 0) / CLIMB_MS, 1);
+      const weeks = total * (1 - left ** 3);
+      const ahead = others.filter((row) => weeksOf(row) >= weeks).length;
+      // In the end they are above whoever has as many weeks.
+      show(weeks, left ? ahead : 0);
+      if (left && list.isConnected) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+
+  show(0, others.length);
+  whenSeen(list, 0.6, climb);
+};
+
 const initTry = (root: HTMLElement): void => {
   const box = root.querySelector<HTMLElement>('[data-champ-try]');
   const mine = box?.querySelector<HTMLElement>('[data-champ-mine]');
@@ -241,5 +288,6 @@ export const initChamp = (): void => {
   if (!root) return;
   initAxe(root);
   initView(root);
+  initLadder(root);
   initTry(root);
 };

@@ -3,10 +3,11 @@
 # import 'macro/secret.html' as secret with context
 # import 'macro/qr_card.html' as qr with context
 # from 'macro/bet.html' import ticket with context
+# from 'macro/potato.html' import potato
 
 ## The hidden page of champ.py. Its numbers are worked out from the matches; its words and
 ## its pictures come in a file, and without one it makes do. site/champ.ts hits the balls,
-## walks on the mountain and plays the game at the end.
+## walks on the mountain, climbs up the weeks at No. 1 and plays the game at the end.
 
 # macro picture(name, alt='', lazy=true)
   # set one = file.pictures[name]
@@ -50,6 +51,12 @@
             <div class="champ-figure is-print">{{face(champ_db)}}</div>
           # endif
           {{art.ground()}}
+          # for name, _days, new in page.under if new
+            <div class="champ-plane">
+              <div>{{potato('', 'pilot')}}{{art.plane()}}</div>
+              <b>{{_('Πέρασε και τον {name}!', name=name)}}</b>
+            </div>
+          # endfor
         </div>
         <div class="champ-title">
           <div class="champ-kicker">{{words.kicker if words else _('Το αδιαφιλονίκητο No. 1')}}</div>
@@ -66,7 +73,20 @@
         <div class="champ-days">
           <b>{{page.days|num}}</b>
           <span>{{_('μέρα στο No. 1') if page.days == 1 else _('μέρες στο No. 1')}}</span>
-          <p>{{_('Από τις {date}. Όλοι οι άλλοι μαζί: {n}.', date=page.first|date_text, n=page.others_days|num)}}</p>
+          <p>{{_('Από τις {date}.', date=page.first|date_text)}}</p>
+          ## The same of others, to compare.
+          <dl>
+            # for name, days, new in page.under
+              <div>
+                <dt>{{_('ο {name}. Μόλις τον πέρασε.', name=name) if new else _('ο {name}, σε όλη του την καριέρα', name=name)}}</dt>
+                <dd>{{days|num}}</dd>
+              </div>
+            # endfor
+            <div>
+              <dt>{{_('όλοι εμείς οι υπόλοιποι μαζί')}}</dt>
+              <dd>{{page.others_days|num}}</dd>
+            </div>
+          </dl>
         </div>
       </div>
     </header>
@@ -210,7 +230,7 @@
       <div class="champ-ladder">
         <h2>{{_('Εβδομάδες στο No. 1')}}</h2>
         <p>{{_('Εκείνοι είχαν ο ένας τον άλλον. Αυτός έχει εμάς.')}}</p>
-        <ol>
+        <ol data-champ-ladder>
           # for name, weeks in page.ladder
             <li class="{{'is-theirs' if not name}}" style="--part: {{'%.1f' % (100 * weeks / page.ladder[0][1])}}%">
               <span>
@@ -218,14 +238,24 @@
                   {{face(champ_db)}}
                 # endif
                 {{name or champ_db.nickname}}
+                # if name in page.passed
+                  <small><span class="bi bi-check-lg" aria-hidden="true"></span> {{page.passed[name]|date_text('short')}}</small>
+                # endif
               </span>
               <i aria-hidden="true"></i>
               <b>{{weeks}}</b>
             </li>
           # endfor
         </ol>
-        # if page.next_great
-          <p class="champ-next">{{_('Αν μείνει πάνω, στις {date} περνάει τον {name}.', date=page.next_great[1]|date_text, name=page.next_great[0])}}</p>
+        # if page.last_great or page.next_great
+          <p class="champ-next">
+            # if page.last_great
+              {{_('Στις {date} πέρασε τον {name}.', date=page.last_great[1]|date_text, name=page.last_great[0])}}
+            # endif
+            # if page.next_great
+              {{_('Αν μείνει πάνω, στις {date} περνάει τον {name}.', date=page.next_great[1]|date_text, name=page.next_great[0])}}
+            # endif
+          </p>
         # endif
       </div>
       <div class="champ-cups">

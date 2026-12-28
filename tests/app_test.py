@@ -5785,6 +5785,53 @@ class AppTest(unittest.TestCase):
       self.assertEqual(len(re.findall(r'data-champ-%s\b' % part, page)), 1, part)
     self.assertEqual(page.count('/seasons/ball.svg'), 2)
 
+  def test_the_champion_goes_past_the_greats(self):
+    """Whoever they have just gone past is news for a week, up in the sky too, and Nadal
+    stays under their days. champ.ts climbs up the list by these names."""
+    from unittest import mock
+
+    import champ
+    import my_runs
+    import slam_store
+
+    maker, champion = self.make_user(my_runs.OWNER, admin=True), self.make_user(champ.CHAMP)
+    self.submit(maker, champion, self.alice, 3, 0, day=date(2024, 1, 1))
+    self.login(maker)
+
+    def after(weeks, days=0, lang='el'):
+      self.client.get('/lang/%s/' % lang)
+      today = date(2024, 1, 1) + timedelta(7 * weeks + days)
+      with mock.patch.object(slam_store, 'today', return_value=today):
+        page = self.champ_html()
+      return page[page.index('champ-hero') : page.index('class="footer"')]
+
+    for weeks, days, news, numbers in (
+      (209, 6, None, ['0']),
+      (210, 0, 'Rafael Nadal', ['1.463', '0']),
+      (210, 6, 'Rafael Nadal', ['1.463', '0']),
+      (211, 0, None, ['1.463', '0']),
+      (287, 0, 'Pete Sampras', ['2.002', '1.463', '0']),
+      (288, 0, None, ['1.463', '0']),
+    ):
+      page = after(weeks, days)
+      with self.subTest(weeks=weeks, days=days):
+        self.assertEqual(re.findall('Πέρασε και τον (.+)!', page), [news] if news else [])
+        self.assertEqual(page.count('champ-plane'), bool(news))
+        self.assertEqual(page.count('Μόλις τον πέρασε'), bool(news))
+        shown = page[page.index('champ-days') : page.index('champ-court')]
+        self.assertEqual(re.findall('<dd>(.+)</dd>', shown), numbers)
+
+    page = after(287)
+    self.assertIn('Στις 2 Ιουλίου 2029 πέρασε τον Pete Sampras.', page)
+    self.assertIn('Αν μείνει πάνω, στις 17 Δεκεμβρίου 2029 περνάει τον Roger Federer.', page)
+    ladder = page[page.index('data-champ-ladder') :]
+    rows = re.findall('<li.*?</li>', ladder[: ladder.index('</ol>')], re.S)
+    self.assertEqual(['is-theirs' in row for row in rows], [False] * 2 + [True] + [False] * 7)
+    self.assertEqual(['bi-check-lg' in row for row in rows], [False] * 3 + [True] * 7)
+    self.assertIn('</span> 10 Ιαν 28</small>', rows[6])  # Nadal
+    for lang in ('en', 'es', 'da'):
+      self.assertNotRegex(after(287, lang=lang), '[α-ωά-ώ]', lang)
+
   # The foodie --------------------------------------------------------------------
   def put_foodie(self, raw):
     import io
