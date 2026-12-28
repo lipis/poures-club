@@ -3800,6 +3800,7 @@ DA = {
   'Τη βλέπουν όλοι.': 'Alle kan se den.',
   'Δημόσια': 'Offentlig',
   'Δημόσια, στο προφίλ μου': 'Offentlig, på min profil',
+  'Δημόσια, στο προφίλ μου και στο Google': 'Offentlig, på min profil og på Google',
   'Δημόσια: την ανοίγει όποιος θέλει.': 'Offentlig: alle kan åbne den.',
   'Ιδιωτική: τη βλέπεις εσύ, όποιος την έφτιαξε και όποιος έχει πάρει σύνδεσμο.': 'Privat: du kan se den, og det kan den, der lavede den, og alle, der har fået et link.',
   'Δημόσια: την έβαλε στο προφίλ {name}, και τη βρίσκουν όλοι.': 'Offentlig: {name} har lagt den på sin profil, og alle kan finde den.',

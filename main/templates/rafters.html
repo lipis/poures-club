@@ -1,10 +1,6 @@
 # extends 'base.html'
 # import 'macro/activity.html' as activity with context
 
-# block head
-  <meta name="robots" content="noindex, nofollow">
-# endblock
-
 # macro ahead(seconds)
 {{'+' if seconds >= 0 else '−'}}{{seconds|abs|round|int}}″
 # endmacro

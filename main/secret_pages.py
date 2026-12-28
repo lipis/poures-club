@@ -14,7 +14,8 @@ page of a member.
 Every page starts private: only the one it is about and the one who made it see it, the
 other admins neither. Whoever it is about has one switch on top of it that makes it
 public, and private again (Lipis, 2026-12-27; `open` in model/secret_page.py). A public one
-is there for everybody, and only the profile of its member leads to it (own_pages.py).
+is there for everybody, search engines too (Lipis, 2026-12-28), and only the profile of its
+member leads to it (own_pages.py).
 
 Whoever it is about is in PAGES. One that can't say it there goes to the member with the
 name in its file (give()), and the one who made it can pick somebody else in Admin > Hidden
@@ -54,6 +55,8 @@ PAGES = {
   'champ': champ.CHAMP,
   'foodie': foodie.FOODIE,
 }
+# A map with somebody's routes on it: search engines stay out of these for now.
+WITH_ROUTES = ('road', 'duo')
 
 FIRST = """
   absent ancient angry awkward baked bashful bendy blurry bossy bouncy brave breezy
@@ -179,6 +182,12 @@ def is_about(key, user_db):
 def always_sees(key, user_db):
   """Whether they see the page also while it is private."""
   return is_about(key, user_db) or my_runs.is_owner(user_db)
+
+
+def for_search(key):
+  """Whether search engines may read the page while it is public. One that is on nobody's
+  profile stays with whoever has the address."""
+  return key not in WITH_ROUTES and bool(member_of(key))
 
 
 def picks_member(key, user_db):

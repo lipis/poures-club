@@ -2,8 +2,8 @@
 chess /magnus/ and /kasparov/, for poker /gus/, and for the marathon /kipchoge/.
 
 Lipis, 2026-12-22: "in our hearts nadal is the goat", "for nole of course the
-undisputed goat", and "all hidden": no page links here and search engines
-don't list them. Whoever knows the address finds them.
+undisputed goat", and "all hidden": no page links here. Whoever knows the
+address finds them, and since 2026-12-28 search engines do too (Lipis).
 
 A player's page is his own story: his rivals are not named and nothing is a
 comparison or a "most ever". Fedal is the one page about two of them. Chess is

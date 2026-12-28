@@ -694,6 +694,15 @@ class AppTest(unittest.TestCase):
   def share(self, key, opened=True):
     self.model.SecretPage(id=key, open=opened).put()
 
+  def for_search(self, path):
+    """What search engines hear of a page: (whether the sitemap has it, whether the page
+    itself lets them in)."""
+    response = self.client.get(path)
+    self.assertEqual(response.status_code, 200, path)
+    told = '%s %s' % (response.headers.get('X-Robots-Tag', ''), response.text)
+    listed = '<loc>http://localhost%s</loc>' % path in self.client.get('/sitemap.xml').text
+    return listed, 'noindex' not in told and 'name="robots"' not in told
+
   def login(self, user_db):
     with self.client.session_transaction() as session:
       session['_user_id'] = user_db.key.urlsafe()
@@ -2948,9 +2957,7 @@ class AppTest(unittest.TestCase):
       for key, one in legends.ALL.items():
         response = self.client.get('/%s/' % key)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.headers['X-Robots-Tag'], 'noindex, nofollow')
         page = response.get_data(as_text=True)
-        self.assertIn('content="noindex, nofollow"', page)
         self.assertIn('/og/legend/%s.jpg' % key, page)
         self.assertTrue(one.photos)
         for photo in one.photos:  # their licences ask for it
@@ -2984,9 +2991,7 @@ class AppTest(unittest.TestCase):
       self.client.get('/lang/%s/' % lang)
       response = self.client.get('/picasso/')
       self.assertEqual(response.status_code, 200)
-      self.assertEqual(response.headers['X-Robots-Tag'], 'noindex, nofollow')
       page = response.get_data(as_text=True)
-      self.assertIn('content="noindex, nofollow"', page)
       self.assertIn('/og/legend/picasso.jpg', page)
       self.assertEqual(page.count('data-pic-step='), len(picasso.STORY) + 1)
       main = page[page.index('class="row legend') : page.index('class="footer"')]
@@ -3190,10 +3195,7 @@ class AppTest(unittest.TestCase):
   def test_crossover(self):
     for lang in ('el', 'en'):
       self.client.get('/lang/%s/' % lang)
-      response = self.client.get('/crossover/')
-      self.assertEqual(response.headers['X-Robots-Tag'], 'noindex, nofollow')
-      page = response.get_data(as_text=True)
-      self.assertIn('content="noindex, nofollow"', page)
+      page = self.client.get('/crossover/').get_data(as_text=True)
       self.assertEqual(page.count('data-replay data-at'), 2)
       main = page[page.index('class="row legend') : page.index('class="footer"')]
       self.assertNotIn('href="/', main)  # no way out either
@@ -4011,7 +4013,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(is_new(), [True, True])
 
   def test_a_public_page_is_only_on_the_profile_of_its_member(self):
-    """Nothing else on the site says where it is."""
+    """Nothing else on the site says where it is, but the sitemap to search engines."""
     import secret_pages
 
     self.fill_the_pages()
@@ -4020,12 +4022,62 @@ class AppTest(unittest.TestCase):
     self.client.post('/admin/hidden/band/member/', data={'member': self.alice.key.id()})
     addresses = {self.at(key): name for key, name in secret_pages.members().items()}
     self.assertEqual(addresses[self.at('band')], 'alice')
-    seen = [*self.walk().values(), ('/sitemap.xml', self.client.get('/sitemap.xml').text)]
+    seen = self.walk().values()
     self.assertGreater(len(seen), 30)
     for path, text in seen:
       for page, name in addresses.items():
         if not path.startswith(page) and path != '/%s/' % name:
           self.assertNotIn(page, text, path)
+
+  def test_search_engines_find_a_page_while_it_is_public(self):
+    """Its member lets them in and out with the one switch (Lipis, 2026-12-28)."""
+    import secret_pages
+
+    def flip(key, member, public):
+      self.login(member)
+      self.client.post('/profile/page/%s/' % key, data={'open': int(public)})
+      self.client.get('/signout/')
+
+    self.fill_the_pages()
+    links = self.links_to_the_pages()
+    self.client.post('/admin/hidden/band/member/', data={'member': self.alice.key.id()})
+    for key, username in secret_pages.members().items():
+      page, member = self.at(key), self.model.User.get_by('username', username)
+      with self.subTest(key=key):
+        self.login(member)
+        self.assertEqual(self.for_search(page), (False, False))
+        found = key not in secret_pages.WITH_ROUTES
+        where = 'μου και στο Google' if found else 'μου'
+        self.assertIn('>Δημόσια, στο προφίλ %s <' % where, self.client.get(page).text)
+        self.client.get('/signout/')
+        self.assertEqual(self.for_search(links[key]), (False, False))  # what an admin sends
+        flip(key, member, True)
+        self.assertEqual(self.for_search(page), (found, found))
+        # Only the page. Its pictures are nothing to look for.
+        image = re.search(
+          'og:image" content="http://localhost(%s[^"]+)' % page, self.client.get(page).text
+        )[1]
+        self.assertIn('noindex', self.client.get(image).headers['X-Robots-Tag'])
+        flip(key, member, False)
+        self.assertNotIn(page, self.client.get('/sitemap.xml').text)
+        # An address that isn't theirs answers like one that nobody has.
+        errors = [self.client.get(path) for path in (page, '/sleepy-nobody/')]
+        self.assertEqual([error.status_code for error in errors], [404, 404])
+        self.assertEqual(*(set(error.headers.keys()) for error in errors))
+
+    # The bus is for whoever finds it on the page of the band.
+    self.share('band')
+    self.assertEqual(self.for_search(self.at('band') + 'bus/'), (False, False))
+    # On nobody's profile, a page is for whoever has the address.
+    self.assertIsNone(secret_pages.member_of('band'))
+    self.assertEqual(self.for_search(self.at('band')), (False, False))
+    # It goes with its member.
+    self.share('champ')
+    self.assertIn(self.at('champ'), self.client.get('/sitemap.xml').text)
+    champion = self.model.User.get_by('username', secret_pages.member_of('champ'))
+    champion.active = False
+    champion.put()
+    self.assertNotIn(self.at('champ'), self.client.get('/sitemap.xml').text)
 
   def test_secret_words(self):
     import control.secret_page
@@ -6180,7 +6232,7 @@ class AppTest(unittest.TestCase):
     self.login(singer)
     page = html(url)
     self.assertIn('Ιδιωτική: τη βλέπεις εσύ, όποιος την έφτιαξε', page)
-    self.assertIn('aria-checked="false">Δημόσια, στο προφίλ μου <', page)
+    self.assertIn('aria-checked="false">Δημόσια, στο προφίλ μου και στο Google <', page)
     self.assertNotIn('name="band"', page)
     self.assertNotIn('Lipis', page)
     self.assertEqual(self.client.post(save, data={'open': '1'}).location, url)
@@ -6197,7 +6249,9 @@ class AppTest(unittest.TestCase):
         self.assertEqual(self.client.post('/profile/photo/phoebe/').json, {'url': url})
     self.login(maker)
     self.assertIn('Δημόσια: την έχει στο προφίλ Φοίβη Νότα', html(url))
-    self.assertIn('Public, on the profile of Phoebe<', html('/admin/hidden/'))
+    self.assertIn(
+      'Public, on the profile of Phoebe and for search engines<', html('/admin/hidden/')
+    )
     page = self.client.post(pick, data=member, follow_redirects=True).get_data(as_text=True)
     self.assertIn('Here it is, on the profile of Phoebe, and everyone sees it.', page)
     self.client.post(save, data={'open': '0'})
@@ -6425,10 +6479,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(set(big3.OTHER_FLAGS), set(big3.OTHERS.values()))
     for lang in ('el', 'en'):
       self.client.get('/lang/%s/' % lang)
-      response = self.client.get('/big3/')
-      self.assertEqual(response.headers['X-Robots-Tag'], 'noindex, nofollow')
-      page = response.get_data(as_text=True)
-      self.assertIn('content="noindex, nofollow"', page)
+      page = self.client.get('/big3/').get_data(as_text=True)
       self.assertEqual(page.count('class="b3-tile'), 150)
       # Two numbers in each of the 6 cells, 3 totals and 3 lanes.
       self.assertEqual(page.count('class="b3-score"'), 24)
@@ -6444,34 +6495,21 @@ class AppTest(unittest.TestCase):
     self.assert_old_picture('/og/legend/big3')
 
   def test_legends_are_hidden(self):
+    """Nothing on the site links to them. Search engines find them (Lipis, 2026-12-28)."""
     import legends
 
-    for path in (
-      '/',
-      '/whats-new/',
-      '/history/',
-      '/clubs/',
-      '/clubs/chess/',
-      '/rules/',
-      '/sitemap.xml',
-      '/rafa/',
-    ):
+    pages = (*legends.ALL, 'crossover', 'big3', 'picasso')
+    others = ('novak', 'carlsen', 'garry', 'hansen', 'eliud', 'big-3', 'pablo')
+    for path in ('/', '/whats-new/', '/history/', '/clubs/', '/clubs/chess/', '/rules/', '/rafa/'):
       page = self.client.get(path).get_data(as_text=True)
-      for key in (
-        *legends.ALL,
-        'novak',
-        'carlsen',
-        'garry',
-        'hansen',
-        'eliud',
-        'crossover',
-        'big3',
-        'big-3',
-        'picasso',
-        'pablo',
-      ):
+      for key in pages + others:
         self.assertNotIn('href="/%s/' % key, page, '%s on %s' % (key, path))
-        self.assertNotIn('<loc>http://localhost/%s/' % key, page)
+    for key in pages:
+      self.assertEqual(self.for_search('/%s/' % key), (True, True), key)
+    # The other names lead to them, so there is one address of each to find.
+    sitemap = self.client.get('/sitemap.xml').text
+    for key in others:
+      self.assertNotIn('/%s/</loc>' % key, sitemap)
 
   def eggs_for_admins_only(self):
     """The easter eggs with the switch that hides them turned on."""

@@ -65,4 +65,5 @@ from .card_back import *
 from .poker_house import *
 from .gus_story import *
 from .hidden_page import *
+from .robots import *
 from . import notify

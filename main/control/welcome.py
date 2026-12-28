@@ -19,7 +19,6 @@ import poker_tour
 import rating
 import rule_changes
 import slam_store
-import util
 
 from main import app
 from . import club_home
@@ -307,34 +306,6 @@ def rules_poker():
     form=flask_wtf.FlaskForm(),
     **poker_elo(),
   )
-
-
-###############################################################################
-# Robots and sitemap
-###############################################################################
-@app.route('/robots.txt')
-def robots():
-  response = flask.make_response(flask.render_template('robots.txt', root=util.site_root()))
-  response.headers['Content-Type'] = 'text/plain; charset=utf-8'
-  return response
-
-
-###############################################################################
-# Sitemap stuff
-###############################################################################
-@app.route('/sitemap.xml')
-def sitemap():
-  player_dbs = model.User.by_rank()
-  response = flask.make_response(
-    flask.render_template(
-      'sitemap.xml',
-      root=util.site_root(),
-      lastmod=config.CURRENT_VERSION_DATE.strftime('%Y-%m-%d'),
-      player_dbs=[p for p in player_dbs if p.elo > 0 and p.active],
-    )
-  )
-  response.headers['Content-Type'] = 'application/xml'
-  return response
 
 
 ###############################################################################

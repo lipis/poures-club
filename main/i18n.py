@@ -4409,6 +4409,7 @@ EN = {
   'Τη βλέπουν όλοι.': 'Everyone sees it.',
   'Δημόσια': 'Public',
   'Δημόσια, στο προφίλ μου': 'Public, on my profile',
+  'Δημόσια, στο προφίλ μου και στο Google': 'Public, on my profile and on Google',
   'Δημόσια: την ανοίγει όποιος θέλει.': 'Public: anyone can open it.',
   'Ιδιωτική: τη βλέπεις εσύ, όποιος την έφτιαξε και όποιος έχει πάρει σύνδεσμο.': 'Private: only you, whoever made it and whoever was sent a link see it.',
   'Δημόσια: την έβαλε στο προφίλ {name}, και τη βρίσκουν όλοι.': 'Public: {name} put it on their profile, and everyone finds it.',

@@ -1,10 +1,6 @@
 # extends 'base.html'
 # import 'macro/activity.html' as activity with context
 
-# block head
-  <meta name="robots" content="noindex, nofollow">
-# endblock
-
 # macro km(meters, decimals=1)
 {{(meters / 1000)|num(decimals)}} {{_('χλμ.')}}
 # endmacro

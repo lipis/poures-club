@@ -145,7 +145,8 @@ def who_sees(key, public, user_db, maker_db, me):
   """Who sees a page with a switch, and whose the switch is. user_db: who it is about."""
   if public:
     where = 'on the profile of %s' % user_db.nickname if user_db else 'for whoever has the address'
-    return 'Public, %s' % where
+    search = ' and for search engines' if secret_pages.for_search(key) else ''
+    return 'Public, %s%s' % (where, search)
   others = [db.nickname for db in (user_db, maker_db) if db and db.key != me.key]
   who = 'Only %s and whoever was sent a link' % ', '.join([*others, 'you'])
   switch = 'you make'
@@ -289,7 +290,8 @@ def hidden_pages():
     ('Only for a few', 'For everybody else the address leads nowhere.', for_a_few(me)),
     (
       'Tributes',
-      'To the great ones of tennis, chess, poker, the marathon and painting.',
+      'To the great ones of tennis, chess, poker, the marathon and painting. '
+      'Search engines find them.',
       tributes(),
     ),
     ('Demos', 'They tell nobody and count for nothing.', demos()),
