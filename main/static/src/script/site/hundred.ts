@@ -38,8 +38,9 @@ const CLOSE_S = 5;
 const PETALS_MS = 3500;
 // A runner's height in metres of the road, so that no foot slides on it.
 const TALL = 2.88;
-// How much the lines across the road lean.
-const LEAN = 0.32;
+// How much the lines across the road lean: enough for him to be seen behind you, when you
+// are next to him.
+const LEAN = 0.58;
 
 type Tile = {canvas: HTMLCanvasElement; wide: number; high: number};
 
@@ -327,6 +328,7 @@ const race = (root: HTMLElement): void => {
   let paint: CanvasRenderingContext2D | null = null;
   let [width, high, tall, unit] = [0, 0, 0, 0]; // unit: a metre, in pixels
   let [ground, lane, near] = [0, 0, 0]; // where the road starts, his feet and yours
+  let aside = 0; // how much more to the left you are at the same metre
   let long = 0; // the line at the top with both of you on it
   let [woods, people, panels]: [Tile[], Tile[], Tile | null] = [[], [], null];
 
@@ -348,6 +350,7 @@ const race = (root: HTMLElement): void => {
     tall = Math.min(high * 0.42, width * 0.3);
     unit = tall / TALL;
     [ground, lane, near] = [high * 0.62, high * 0.7, high * 0.95];
+    aside = (near - lane) * LEAN;
     const top = Math.round(ground - tall * 0.34);
     woods = [
       wood(oc, 5, 7, 0.55, [
@@ -375,7 +378,7 @@ const race = (root: HTMLElement): void => {
       ahead > 0
         ? 0.4 - 0.22 * smooth(ahead / 7)
         : 0.4 + 0.24 * smooth(-ahead / 7);
-    return at - (part * width) / unit;
+    return at - Math.max(part * width, aside + tall * 0.42) / unit;
   };
 
   const lay = (
@@ -556,7 +559,7 @@ const race = (root: HTMLElement): void => {
     }
     // And you.
     const pose = {phase: at / stride / 2, rest: 1 - smooth(speed / 2.4)};
-    const yourX = x(at) - (near - lane) * LEAN;
+    const yourX = x(at) - aside;
     const hip = near - hipAt(pose) * tall;
     shade(yourX, near);
     for (const far of [true, false]) {
