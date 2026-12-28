@@ -156,7 +156,23 @@ def remove(players, player_id):
   return [player for player in players if player['id'] != player_id]
 
 
-def link_guest(players, actions, deal, guest_id, user_id):
+def bring(brings, thing, player_id, yes):
+  """Something for the game that the place hasn't got, {what: player id}: the first who
+  says so brings it, and only they take it back."""
+  brings = dict(brings or {})
+  if yes:
+    brings.setdefault(thing, player_id)
+  elif brings.get(thing) == player_id:
+    del brings[thing]
+  return brings
+
+
+def still_brought(brings, players):
+  """Whoever left the table brings nothing to it."""
+  return {thing: by for thing, by in (brings or {}).items() if find(players, by)}
+
+
+def link_guest(players, actions, deal, guest_id, user_id, brings=None):
   """A guest who later made an account: their place on the night becomes
   the member's (plan point 10). Returns the new player id, or None when it
   can't be done (not a guest, or the member is already on this night)."""
@@ -173,6 +189,9 @@ def link_guest(players, actions, deal, guest_id, user_id):
         action[field] = new_id
   if deal and guest_id in deal:
     deal[new_id] = deal.pop(guest_id)
+  for thing, by in list((brings or {}).items()):
+    if by == guest_id:
+      brings[thing] = new_id
   return new_id
 
 

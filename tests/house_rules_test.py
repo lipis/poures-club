@@ -17,9 +17,9 @@ class HouseRulesTest(unittest.TestCase):
     drawings = {
       name.removesuffix('.svg') for name in os.listdir(os.path.join(MAIN, 'static', 'img', 'house'))
     }
-    self.assertEqual(set(house_rules.RULES), drawings)
+    self.assertEqual({*house_rules.RULES, *dict(house_rules.SUPPLIES)}, drawings)
     words = [word for rule in house_rules.RULES.values() for word in (rule.topic, rule.text)]
-    words += [word for _key, *said in house_rules.SUPPLIES for word in said]
+    words += [name for _key, name in house_rules.SUPPLIES]
     words += [*poker_hands.NAMES.values(), *poker_hands.SUITS.values(), 'Τρεις {a}']
     words += [word for names in poker_hands.RANK_NAMES for word in names]
     self.assertEqual([word for word in words if word not in i18n.EN], [])
@@ -39,16 +39,16 @@ class HouseRulesTest(unittest.TestCase):
     ]
     self.assertEqual(house_rules.clean(first_of_each), first_of_each[:5])
 
-  def test_what_the_guests_read(self):
-    house = {'rules': ['pets-cat', 'gone-since'], 'chips': True, 'deck': False}
+  def test_what_holds_and_what_the_house_covers(self):
+    house = {'rules': ['pets-cat', 'gone-since'], 'deck': True, 'mat': False}
     self.assertEqual(house_rules.rules(house), [house_rules.Rule('pets-cat', 'Ζώα', 'Έχει γάτα')])
+    # Always all three: what its owner hasn't said yet is neither there nor missing.
     self.assertEqual(
       house_rules.supplies(house),
-      [('chips', True, 'Έχει μάρκες'), ('deck', False, 'Φέρε τράπουλα')],
+      [('deck', 'Τράπουλα', True), ('chips', 'Μάρκες', None), ('mat', 'Τσόχα', False)],
     )
-    # Nothing about what nobody has said.
-    self.assertEqual(house_rules.supplies({'chips': False}), [('chips', False, 'Φέρε μάρκες')])
-    self.assertEqual((house_rules.rules(None), house_rules.supplies(None)), ([], []))
+    self.assertEqual(house_rules.rules(None), [])
+    self.assertEqual({supply.has for supply in house_rules.supplies(None)}, {None})
 
 
 if __name__ == '__main__':

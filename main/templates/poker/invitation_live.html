@@ -97,6 +97,9 @@
           </li>
         # endfor
       </ul>
+      # if supplies and supplies|rejectattr('has')|list
+        # include 'poker/night_supplies.html'
+      # endif
     </section>
   # endif
 # endif

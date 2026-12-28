@@ -80,6 +80,9 @@ class PokerNight(model.Base):
   deal = ndb.JsonProperty()
   players = ndb.JsonProperty(default=[])
   actions = ndb.JsonProperty(default=[])
+  # Who brings what the place hasn't got for the game (house_rules.SUPPLIES),
+  # {'mat': player id}.
+  brings = ndb.JsonProperty(default={})
   # The one hand against Gus Hansen once it is over, and what everybody shouted
   # (poker_gus.py).
   gus = ndb.JsonProperty()

@@ -1,5 +1,5 @@
-"""A member's own poker place: its house rules and what it has for the game, all
-with taps (/poker/house/), and the swap of one card of its hand
+"""A member's own poker place: its house rules and what it covers of the deck, the
+chips and the mat, all with taps (/poker/house/), and the swap of one card of its hand
 (/poker/house/swap/). They are read on the page of a night there
 (poker/night_house.html) and in the table of the places on the Poker page
 (poker/houses.html). How it all goes is in poker_house.py."""
@@ -18,8 +18,6 @@ import util
 from main import app
 from . import gus_hand
 from .poker import NightActionForm
-
-SAID = {'yes': True, 'no': False}
 
 app.jinja_env.filters['poker_card'] = poker_hands.face
 
@@ -45,13 +43,14 @@ def poker_house_rules():
   back = flask.request.values.get('next')
   if form.validate_on_submit():
     data = flask.request.form
-    # The cards go in the order of the taps, which only the script knows.
-    tapped = data.get('order', '').split(',')
-    rules = sorted(
-      data.getlist('rule'), key=lambda key: tapped.index(key) if key in tapped else len(tapped)
-    )
-    supplies = {key: SAID.get(data.get(key)) for key, *_words in house_rules.SUPPLIES}
-    if poker_house.save(user_db, rules, supplies):
+    rules = None  # the question on the Poker page is only about what the place has
+    if 'order' in data:
+      # The cards go in the order of the taps, which only the script knows.
+      tapped = data['order'].split(',')
+      rules = sorted(
+        data.getlist('rule'), key=lambda key: tapped.index(key) if key in tapped else len(tapped)
+      )
+    if poker_house.save(user_db, rules, data.getlist('has')):
       hand = poker_house.of(user_db).hand
       flask.flash(_('Τα πρώτα σου φύλλα: {hand}', hand=hand), category='success')
     return flask.redirect(util.get_next_url(back or table_url()))
@@ -62,9 +61,7 @@ def poker_house_rules():
     title=house.name,
     house=house,
     picked=[rule.key for rule in house.rules],
-    has=dict((key, has) for key, has, _words in house.supplies),
     topics=house_rules.TOPICS,
-    supplies=house_rules.SUPPLIES,
     most=house_rules.MOST,
     form=form,
     back=back,

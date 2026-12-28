@@ -38,9 +38,46 @@
   </span>
 # endmacro
 
-## What the place has for the game, and what it doesn't.
-# macro supplies(house)
-  # for key, has, words in house.supplies
-    <span class="house-supply {{'is-missing' if not has}}"><span class="bi bi-{{'check-lg' if has else 'bag-plus'}}" aria-hidden="true"></span> {{_(words)}}</span>
-  # endfor
+## One of the deck, the chips and the mat: `has` is whether the place has it, and `by`,
+## on a night, who of the table brings it instead.
+# macro covered(thing)
+  <span class="bi bi-check-lg" aria-hidden="true"></span> {{_(thing.name)}}
+  # if thing.by
+    <small>
+      # if thing.by.user_db
+        <img class="poker-avatar" src="{{thing.by.user_db.avatar_url_size(64)}}" alt="" loading="lazy">
+      # endif
+      {{thing.by.name}}</small>
+  # endif
+# endmacro
+
+# macro supply(thing)
+  # if thing.has or thing.by
+    <span class="house-supply">{{covered(thing)}}</span>
+  # else
+    <span class="house-supply is-missing" title="{{_('Λείπει')}}"><span class="bi bi-x-lg" aria-hidden="true"></span> <span class="sr-only">{{_('Λείπει')}}:</span> {{_(thing.name)}}</span>
+  # endif
+# endmacro
+
+## The three, to tap off what the place hasn't got: all of them are there until its
+## owner says otherwise.
+# macro kit(house)
+  <div class="house-kit" role="group" aria-label="{{_('Βάζει το σπίτι')}}">
+    # for thing in house.supplies
+      <label>
+        <input type="checkbox" id="has-{{thing.key}}" name="has" value="{{thing.key}}" {{'checked' if thing.has is not false}}>
+        <span><img src="/p/img/house/{{thing.key}}.svg" alt=""> {{_(thing.name)}} <i class="bi bi-check-lg" aria-hidden="true"></i></span>
+      </label>
+    # endfor
+  </div>
+# endmacro
+
+## The same as a question to its owner, right where they are, until they answer it.
+# macro ask_kit(house, action, fields, live=False)
+  <form class="house-ask" method="POST" action="{{action}}" {{'data-poker-form' if live else 'hx-swap="innerHTML show:none"'|safe}}>
+    {{fields}}
+    <p><b>{{_('Έχεις κανονική τράπουλα, μάρκες και τσόχα;')}}</b> <small>{{_('Ό,τι λείπει, σβήσ’ το: το φέρνει κάποιος άλλος.')}}</small></p>
+    {{kit(house)}}
+    <button type="submit" class="btn btn-primary"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Αποθήκευση')}}</button>
+  </form>
 # endmacro
