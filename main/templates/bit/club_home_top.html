@@ -1,0 +1,18 @@
+## What comes first on the homepage of a member whose clubs are not tennis
+## (control/club_home.py): the dinners that they are invited to or go to, and the birthdays.
+# if dinners or birthday_rows
+  <aside class="club-home-cards">
+    # if dinners
+      # set me_db = viewer_db
+      # from 'macro/bet.html' import row with context
+      <section class="bet">
+        # for shown in dinners
+          {{row(shown)}}
+        # endfor
+      </section>
+    # endif
+    # if birthday_rows
+      # include 'bit/birthdays.html'
+    # endif
+  </aside>
+# endif

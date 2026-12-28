@@ -39,12 +39,17 @@ class BetDinner(ndb.Model):
 
   at = ndb.DateTimeProperty(indexed=False)
   told = ndb.BooleanProperty(default=False, indexed=False)  # every member has heard of it
-  # {the id of a member who wants to come, or x1, x2 and so on for whoever is not on the
-  # site: bets.ASKED, and then the YES or NO of the two}
+  heard = ndb.DateTimeProperty(indexed=False)  # the time that whoever comes heard last
+  # Whoever the two invited, or asked to come: where they are now, and for somebody who isn't
+  # on the site also a name, the key of their link and a phone (bet_guests.py).
   guests = ndb.JsonProperty(default={})
-  changes = ndb.JsonProperty(default=[])  # of the order, from the one of the site (bet_order.py)
+  # Of the order: what everybody drinks, and what the two did to the dishes (bet_order.py).
+  changes = ndb.JsonProperty(default=[])
+  # The table at the restaurant, as it was booked: [for how many, for when].
+  booked = ndb.JsonProperty()
   bill = ndb.IntegerProperty(indexed=False)  # the number of the waiter, in cents
-  tip = ndb.IntegerProperty(indexed=False)  # in %, once whoever won has picked it
+  tip = ndb.IntegerProperty(indexed=False)  # in %, once whoever lost has picked it
+  treat = ndb.StringProperty(indexed=False)  # the id of whoever took the whole bill
   # Of the picture, once there is one: who added it, and when the first one came.
   user_key = ndb.KeyProperty(kind=model.User)
   version = ndb.StringProperty(indexed=False)

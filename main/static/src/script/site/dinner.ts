@@ -1,5 +1,5 @@
-// The table of a bet (bit/bet_table.html) for whoever is at it: what the others change
-// shows up by itself, and what they tap themselves shows at once.
+// The table of a bet (bit/bet_table.html) for whoever is at it, or may come: what the others
+// change shows up by itself, and what they tap themselves shows at once.
 //
 // Every button and form in there says how things should be, not what to add, so a tap that
 // has to be sent again, because the signal at a table may be bad, changes nothing twice.
@@ -13,6 +13,41 @@ const AGAIN_MS = 3000; // after a tap that found no signal
 const SETTLE_MS = 600; // the taps on one plus or minus go together
 
 type Tap = {url: string; body: FormData; closes?: Element | null};
+
+const CODE = '#bet-order';
+
+// The notification at the start of the dinner opens the code for the waiter, once.
+const openCode = (): void => {
+  const code = document.querySelector(CODE);
+  if (location.hash !== CODE || !(code instanceof HTMLDialogElement)) return;
+  if (!code.open) code.showModal();
+  history.replaceState(history.state, '', location.pathname + location.search);
+};
+
+// A button that is one of a few: whether it's the one. With data-other a second tap takes the
+// first one back, and what it says from then on is the opposite.
+const flip = (button: HTMLButtonElement, on: boolean): void => {
+  if (button.getAttribute('aria-pressed') === String(on)) return;
+  button.setAttribute('aria-pressed', String(on));
+  const {name} = button;
+  if (button.dataset.other) {
+    button.name = button.dataset.other;
+    button.dataset.other = name;
+  }
+};
+
+const press = (form: HTMLFormElement, button: HTMLButtonElement): void => {
+  if (!button.hasAttribute('aria-pressed')) return;
+  const isOn = button.getAttribute('aria-pressed') === 'true';
+  if (!form.hasAttribute('data-many')) {
+    for (const other of all<HTMLButtonElement>('[aria-pressed]', form)) {
+      if (other !== button) flip(other, false);
+    }
+  }
+  flip(button, !(isOn && button.dataset.other));
+};
+
+const seats = (table: HTMLElement): HTMLElement[] => all('[data-seat]', table);
 
 const follow = (table: HTMLElement): void => {
   const signal = pageSignal();
@@ -30,10 +65,14 @@ const follow = (table: HTMLElement): void => {
     sending || picked.size > 0 || taps.length > 0 || typing();
 
   const show = (html: string): void => {
-    // What they opened or closed themselves; the rest is as the server has it now.
+    // What they opened or closed themselves, and with data-stay also what is open anyway: it
+    // doesn't close on somebody who isn't done with it. The rest is as the server has it now.
     const moved = all<HTMLDetailsElement>('details[id]', table).filter(
-      (el) => el.open !== el.hasAttribute('data-open'),
+      (el) =>
+        el.open !== el.hasAttribute('data-open') ||
+        (el.open && el.hasAttribute('data-stay')),
     );
+    const seated = seats(table).map((seat) => seat.dataset.seat);
     const here = document.activeElement?.closest<HTMLElement>('[data-by]');
     const line = here?.closest<HTMLElement>('[data-pick]');
     const place = line && all('[data-pick]', table).indexOf(line);
@@ -49,6 +88,9 @@ const follow = (table: HTMLElement): void => {
     }
     if (!hadBill && !calm()) {
       table.querySelector('.bet-receipt')?.classList.add('is-new');
+    }
+    for (const seat of calm() ? [] : seats(table)) {
+      seat.classList.toggle('is-new', !seated.includes(seat.dataset.seat));
     }
     // The Polaroid says what is still missing, or somebody just added its picture.
     const old = document.querySelector('.polaroid.is-big');
@@ -167,6 +209,7 @@ const follow = (table: HTMLElement): void => {
           ? form.closest('details')
           : null,
       });
+      if (button) press(form, button);
       // What they typed is on its way: the answer may take its place.
       for (const el of all<HTMLInputElement>('input', form)) {
         el.defaultValue = el.value;
@@ -177,6 +220,8 @@ const follow = (table: HTMLElement): void => {
     {signal},
   );
 
+  openCode();
+  window.addEventListener('hashchange', openCode, {signal});
   every(() => void look(), LOOK_MS);
   document.addEventListener('visibilitychange', () => void look(), {signal});
   window.addEventListener('pagehide', leave, {signal});
