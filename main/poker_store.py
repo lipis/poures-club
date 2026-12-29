@@ -16,20 +16,22 @@ Who is who on a night:
   the Poker club only: whoever is outside it, a guest or a player of that
   night too, saw the money while it was on (Lipis, 2026-12-23).
 - An invitation only night (`private`) exists only for its host and the members
-  the host invited, until it ends (PokerNight.secret). The host alone decides
-  the list and runs it: the captain, the founders and the admins find nothing
-  either (Lipis, 2026-12-27). The admins only hear who said yes and who said no
-  (poker_notify.py). Its link asks who you are, and for whoever isn't on the
-  list its address is a 404. Until they answer, all that they have of it is the
-  invitation, on the Poker page too (control/poker.letter). After a yes they can
-  always read it again. Once the night ends it is a night like any other: on the
+  the host invited, until it ends (PokerNight.secret). The captain and the founders
+  find nothing either (Lipis, 2026-12-27). An admin has every night and does with it
+  what its host can: "as if I was them" (Lipis, 2026-12-29). One who is on its list
+  too gets the invitation like everybody else, next to the night itself
+  (control/poker.answers_invitation()). To one who isn't nothing shows it: it is only
+  in Admin > Poker (shows_to()). Its link asks who you are, and for whoever
+  isn't on the list its address is a 404. Until they answer, all that they have of it
+  is the invitation, on the Poker page too (control/poker.letter). After a yes they
+  can always read it again. Once the night ends it is a night like any other: on the
   Poker page, in the tables and in the records.
 - Until then its host can give it to somebody else (can_hand_over()), and is on its
   list from there on like everybody else (Lipis, 2026-12-29).
 - A special night starts as a rehearsal: until its host switches it to the real
-  one, it is theirs alone. When its people hear of it is in poker_notify.py. Its
-  seats and its max are no tap on its page: they change behind the edit button,
-  with everything else, for its host too (Lipis, 2026-12-27).
+  one, it is there only for them and the admins. When its people hear of it is in
+  poker_notify.py. Its seats and its max are no tap on its page: they change behind
+  the edit button, with everything else, for its host too (Lipis, 2026-12-27).
 - A demo night is for whoever runs the club, one in the whole app: its
   address is its secret link, it tells nobody and never counts. A new one
   takes the old one's place, at the same address."""
@@ -97,9 +99,9 @@ def recent():
 
 
 def rehearsals(user_db):
-  """The special nights this member hosts and hasn't switched to real ones."""
+  """The special nights that are no real ones yet, for their host and the admins."""
   query = model.PokerNight.query(model.PokerNight.special.IN(list(SPECIALS)))
-  return [night_db for night_db in query if night_db.rehearsal and is_host(user_db, night_db)]
+  return [db for db in query if db.rehearsal and is_host(user_db, db) and shows_to(user_db, db)]
 
 
 def special_night(now=None):
@@ -111,16 +113,9 @@ def special_night(now=None):
   return model.PokerNight.get_by_id(local.year + (local.month == 12))
 
 
-def every_night(user_db):
-  """All of them for Admin > Poker, demos too: the last one made first. An
-  invitation only one that hasn't ended is there for its host alone."""
-  nights = [night_db for night_db in model.PokerNight.query() if admins_see(user_db, night_db)]
-  return sorted(nights, key=lambda night_db: night_db.created, reverse=True)
-
-
-def admins_see(user_db, night_db):
-  """Whether this admin finds the night in the admin pages."""
-  return not night_db.secret or is_host(user_db, night_db)
+def every_night():
+  """All of them for Admin > Poker, demos too: the last one made first."""
+  return sorted(model.PokerNight.query(), key=lambda night_db: night_db.created, reverse=True)
 
 
 def money_in(night_db):
@@ -146,7 +141,7 @@ def upcoming_for(user_db):
     night_db
     for night_db in upcoming()
     if not night_db.secret
-    or is_host(user_db, night_db)
+    or (is_host(user_db, night_db) and shows_to(user_db, night_db))
     or invitation_state(user_db, night_db) == 'in'
   ]
 
@@ -195,7 +190,23 @@ def by_invitation(token):
 ###############################################################################
 def knows(user_db, night_db):
   """Whether this visitor may know that the night exists at all."""
-  return not night_db.secret or on_list(user_db, night_db)
+  return not night_db.secret or is_host(user_db, night_db) or on_list(user_db, night_db)
+
+
+def is_own(user_db, night_db):
+  """Whether it is their own night. Others can run it too (is_host())."""
+  return bool(user_db and user_db.key and user_db.key == night_db.user_key)
+
+
+def shows_to(admin_db, night_db):
+  """Whether an admin comes across the night: on the Poker page, on the Admin home, on
+  their phone. They have every one of them in Admin > Poker, but an invitation only
+  night stays quiet for whoever isn't on its list."""
+  return not night_db.secret or is_own(admin_db, night_db) or _asked(admin_db, night_db)
+
+
+def _asked(user_db, night_db):
+  return str(user_db.key.id()) in (night_db.invited or {}) or at_table(user_db, night_db)
 
 
 def listed(user_db, night_db):
@@ -203,10 +214,9 @@ def listed(user_db, night_db):
   rehearsal nobody is yet, whatever its host has clicked."""
   if not user_db or not user_db.key or not user_db.active:
     return False
-  if night_db.user_key == user_db.key:
+  if is_own(user_db, night_db):
     return True
-  invited = str(user_db.key.id()) in (night_db.invited or {}) or at_table(user_db, night_db)
-  return invited and not night_db.rehearsal
+  return _asked(user_db, night_db) and not night_db.rehearsal
 
 
 def on_list(user_db, night_db):
@@ -215,7 +225,7 @@ def on_list(user_db, night_db):
   link its host sent."""
   if not listed(user_db, night_db):
     return False
-  if not night_db.special or night_db.user_key == user_db.key:
+  if not night_db.special or is_own(user_db, night_db):
     return True
   told = (night_db.told or {}).get('people') or {}
   return str(user_db.key.id()) in told or _holds_link(night_db)
@@ -225,7 +235,7 @@ def invitation_state(user_db, night_db):
   """What their invitation says of this visitor, from the moment they may know of it
   until the night ends: 'asked', then 'in' or 'no'. '' for its host, who has none,
   and for the rest."""
-  if not night_db.secret or is_host(user_db, night_db) or not on_list(user_db, night_db):
+  if not night_db.secret or is_own(user_db, night_db) or not on_list(user_db, night_db):
     return ''
   if at_table(user_db, night_db):
     return 'in'
@@ -235,7 +245,7 @@ def invitation_state(user_db, night_db):
 def said_no(user_db, night_db):
   """Whoever turned an invitation down. Only the host can ask them again, so for
   them there is nothing more to do or to follow there."""
-  if not night_db.private or not user_db or not user_db.key or night_db.user_key == user_db.key:
+  if not night_db.private or not user_db or not user_db.key or is_own(user_db, night_db):
     return False
   return (night_db.invited or {}).get(str(user_db.key.id())) == 'no'
 
@@ -277,25 +287,27 @@ def is_host(user_db, night_db):
   """The night's host, whoever runs the club (its owner, the founders) and
   the admins. A demo: whoever may set one up, so a founder at the table takes
   over everything there too (Lipis, 2026-12-24). An invitation only night, until
-  it ends: its host and nobody else (Lipis, 2026-12-27)."""
+  it ends: its host and the admins (Lipis, 2026-12-29)."""
   if not user_db or not user_db.key or not user_db.active:
     return False
   if night_db.demo:
     return can_demo(user_db)
-  if night_db.secret:
-    return night_db.user_key == user_db.key
-  return bool(user_db.admin or night_db.user_key == user_db.key or clubs.runs(user_db, clubs.POKER))
+  if user_db.admin or is_own(user_db, night_db):
+    return True
+  return not night_db.secret and clubs.runs(user_db, clubs.POKER)
 
 
 def in_charge(user_db, night_db):
   """Who can do all that an admin can with a night that is coming or on: whoever runs
-  the club (Lipis, 2026-12-27). An invitation only one is its host's alone."""
-  return night_db.status != 'closed' and not night_db.private and runs_club(user_db)
+  the club (Lipis, 2026-12-27), and with an invitation only one just the admins."""
+  if night_db.status == 'closed' or not runs_club(user_db):
+    return False
+  return user_db.admin or not night_db.private
 
 
 def can_hand_over(user_db, night_db):
   """Who can give a night that is coming or on to another host: whoever is in charge
-  of it, and an invitation only one its host alone."""
+  of it, and an invitation only one its host too."""
   if night_db.secret:
     return night_db.status != 'closed' and is_host(user_db, night_db)
   return in_charge(user_db, night_db)
@@ -635,12 +647,11 @@ def _set_aside(night_db, by_key):
   return deleted_db
 
 
-def deleted(user_db, now):
-  """The deleted nights that can still come back, the last one first, as this
-  admin may know of them."""
+def deleted(now):
+  """The deleted nights that can still come back, the last one first."""
   created = model.DeletedNight.created
   query = model.DeletedNight.query(created > now - timedelta(days=KEEP_DAYS))
-  return [db for db in query.order(-created).fetch() if admins_see(user_db, db.night)]
+  return query.order(-created).fetch()
 
 
 def days_left(deleted_db, now):
@@ -950,9 +961,10 @@ def invite(night_db, user_id):
   return change(night_db, ask)[1]
 
 
-def answer(night_db, user_id, what, now, by_host=False):
+def answer(night_db, user_id, what, now, by_host=False, own=True):
   """'in', 'no', or 'forget': the host takes them off the list. A no stays:
-  after it only the host can ask them again (Lipis, 2026-12-27)."""
+  after it only the host can ask them again (Lipis, 2026-12-27). own: they said it
+  themselves, so the others have to hear it."""
   key, player_id = str(user_id), poker.member_id(user_id)
 
   def write(db):
@@ -976,7 +988,7 @@ def answer(night_db, user_id, what, now, by_host=False):
       else:
         del invited[key]
     db.invited = invited
-    if not by_host:
+    if own and what != 'forget':
       answered(db, key, what)
 
   return change(night_db, write)[1]
