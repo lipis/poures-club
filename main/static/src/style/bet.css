@@ -448,33 +448,6 @@
     }
   }
 
-  .bet-rules {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
-    gap: 12px 40px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    li {
-      display: grid;
-      grid-template-columns: 34px 1fr;
-      gap: 12px;
-      align-items: center;
-      font-size: 16px;
-      line-height: 1.4;
-    }
-    .bi {
-      display: grid;
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: color-mix(in srgb, var(--oc-red-6) 12%, transparent);
-      color: var(--oc-red-8);
-      font-size: 17px;
-      place-items: center;
-    }
-  }
-
   /* An offer on the table: the rules, then what it is and the answers. */
   .bet-deal {
     display: grid;
@@ -1885,9 +1858,6 @@
     gap: 6px;
     font-size: clamp(23px, 7.4vw, 28px);
   }
-  &.is-money {
-    font-size: clamp(17px, 5.4vw, 21px);
-  }
   img {
     width: 46px;
     height: 46px;
@@ -2177,5 +2147,33 @@
       align-self: center;
       padding: 0;
     }
+  }
+}
+
+/* The rules, here and with Stoixismash. */
+.bet-rules {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: 12px 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    gap: 12px;
+    align-items: center;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .bi {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--oc-red-6) 12%, transparent);
+    color: var(--oc-red-8);
+    font-size: 17px;
+    place-items: center;
   }
 }

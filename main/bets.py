@@ -21,10 +21,9 @@ where your mouth is. We talk on the court"). They took the place of the challeng
 7. The last thing is one picture of the dinner. Until it is there, everybody sees who
    owes it, and after LATE_DAYS in red.
 
-Two people have one bet at a time: they finish it, dinner and all, before the next one, and
-the money that they have on somebody else's (slips.py) counts as one too. The last one that
-isn't finished is on top of the tennis homepage until it is, and for a day more with the
-picture. After that it is one of the old ones.
+Two people have one bet at a time: they finish it, dinner and all, before the next one. The
+last one that isn't finished is on top of the tennis homepage until it is, and for a day more
+with the picture. After that it is one of the old ones.
 
 What each has to win is saved as "more sets" until the bet is on, and then as the sets
 against each other in all, so every page shows the same score as their head-to-head."""
@@ -335,7 +334,7 @@ def offers_of(all_bets, user_key):
 
 def problem(challenger_db, challenged_db, all_bets):
   """None if the first may offer the second a bet, otherwise why not. Whether they have one
-  to finish first is another question (control/bet.py, busy_with)."""
+  to finish first is another question (busy())."""
   if not can_take_part(challenger_db) or not can_take_part(challenged_db):
     return 'not_player'
   if challenger_db.key == challenged_db.key:

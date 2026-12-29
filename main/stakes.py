@@ -1,46 +1,68 @@
-"""The euros of a slip (slips.py): what each side puts in, what a comeback is worth, and
-what was played too early to count. Everything here is plain numbers, so the tests check
-that it's fair without a datastore."""
+"""The numbers of a slip (slips.py): how likely each of two players is to win their next
+match, what goes in against the euros that somebody puts on one of them, and which match
+decides it. Everything here is plain numbers, so the tests check that it's fair without a
+datastore."""
 
 from datetime import timedelta
 
 import bet_places
+import rating
 
-POT = bet_places.LIMIT  # on the table, always: a dinner for two
+START = 10  # euros, until whoever starts says something else
+LIMIT = bet_places.LIMIT  # nobody puts in more, as with the dinner of a bet
+CLOSE = 5  # closer to 50% than this, and neither of the two is an underdog
+WAIT_DAYS = 14  # a slip waits for the match this long
 SHORTEST = timedelta(minutes=20)  # nobody plays a match and logs it sooner than this
-WAIT_DAYS = 60  # what is on a match and not on a bet waits for it this long
 
 
-def prices(chance):
-  """What it costs to be with each of the two, in euros. chance: of the first to win."""
-  first = min(POT - 1, max(1, round(POT * chance)))
-  return [first, POT - first]
+def chance(elo, other_elo):
+  """Of winning the next match. The Elo knows the chance for one set, and our matches are
+  sometimes one set and sometimes the best of three: halfway between the two.
+
+  Tried on the 494 matches that had a winner until December 2026, with 100 € on the table:
+  whoever put their money on the favorite every single time would be up 21 cents a match.
+  With the chance of one set it would be 3.90 €, and with the best of three they would lose
+  3.44 €."""
+  one_set = rating.probability(other_elo, elo)
+  best_of_three = one_set**2 * (3 - 2 * one_set)
+  return (one_set + best_of_three) / 2
 
 
-def comeback(owed, cost):
-  """(less, more): how much less somebody owes if their player wins this time, and how much
-  more if not, with a player of that price. None when they owe the whole dinner already.
-
-  They get back what the other side puts in, up to all of it, and put in their own price
-  for it. But nobody ever owes more than the POT, and with a favorite that is a little on
-  the side of whoever is behind: being fair to the cent, one of 80 € that lost would get
-  back 5 € for a win, which is no comeback."""
-  if owed >= POT:
-    return None
-  less = min(owed, POT - cost)
-  return less, min(POT - owed, max(1, round(less * cost / (POT - cost))))
+def percents(elo, other_elo):
+  """The chances of the two, in whole numbers: the euros come out of what everybody sees."""
+  first = min(99, max(1, round(100 * chance(elo, other_elo))))
+  return [first, 100 - first]
 
 
-def had_started(match, at, day_of):
-  """Whether a match that was logged after this moment had started before it: it is from an
-  earlier day, or it came in too soon. day_of: the day of a moment here."""
-  return at < match.created and (match.date < day_of(at) or match.created <= at + SHORTEST)
+def against(euros, percent):
+  """What goes in on the other side of so many euros on somebody with this chance: 20 €
+  against 10 € on 33%. Over time neither side is ahead. smash.ts does the same sum."""
+  return max(1, (2 * euros * (100 - percent) + percent) // (2 * percent))
 
 
-def next_match(at, matches, day_of):
-  """The match that decides what is on the next one since this moment, or None. matches: the
-  ones of the two with a winner, oldest first."""
-  last = at + timedelta(WAIT_DAYS)
-  return next(
-    (m for m in matches if at < m.created <= last and not had_started(m, at, day_of)), None
-  )
+def most(percent):
+  """The most euros on somebody with this chance, for neither side to put in more than the
+  LIMIT."""
+  return max(euros for euros in range(1, LIMIT + 1) if against(euros, percent) <= LIMIT)
+
+
+def is_underdog(percent):
+  return percent < 50 - CLOSE
+
+
+def last_day(at, day_of):
+  """Until when a slip waits for the match, from the moment of the yes. day_of: the day of a
+  moment here."""
+  return day_of(at) + timedelta(WAIT_DAYS)
+
+
+def decider(at, matches, day_of):
+  """The match that decides a slip, or None while there is none: the first that the two
+  played since the yes. matches: all of theirs, oldest first."""
+  first, last = day_of(at), last_day(at, day_of)
+  return next((m for m in matches if at < m.created and first <= m.date <= last), None)
+
+
+def is_early(match, at):
+  """Whether the two were on court already at that moment: it was logged too soon after."""
+  return match.created <= at + SHORTEST

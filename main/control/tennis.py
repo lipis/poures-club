@@ -36,7 +36,6 @@ import tennis_profile
 import util
 
 from main import app
-from .bet import busy_with
 from .player import played_matches
 from .player import player_achievements
 from .player import result_rows
@@ -172,7 +171,7 @@ def bet_with(user_db, viewer_db):
   if not is_other or not bets.can_take_part(viewer_db) or not user_db.is_player:
     return None
   everything = bets.everything()
-  shown = busy_with(viewer_db, everything).get(user_db.key)
+  shown = bets.busy(everything, viewer_db).get(user_db.key)
   return shown or bets.problem(viewer_db, user_db, everything) or 'can'
 
 

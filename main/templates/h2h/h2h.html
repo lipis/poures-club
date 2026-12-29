@@ -3,7 +3,7 @@
 # import 'macro/utils.html' as utils
 # import 'macro/team.html' as box
 # from 'macro/bet.html' import row with context
-# from 'macro/slip.html' import on_bet with context
+# from 'macro/slip.html' import name, on_match with context
 # from 'macro/rally.html' import rally_mark with context
 
 # block content
@@ -61,14 +61,21 @@
     </div>
   </section>
 
-  ## The bet that the two have on, with the money on it for whoever can see that.
+  ## The bet that the two have on.
   # set bet = bet_between(player1_db, player2_db)
   # if bet
-    # set table = slips_on_bet(bet)
     <section class="h2h-section bet">
       <h2 class="h2h-title">{{_('Το στοίχημά τους')}}</h2>
       {{row(bet)}}
-      {{on_bet(table) if table}}
+    </section>
+  # endif
+
+  ## The money of the others on their next match (slips.py), for whoever can see that.
+  # set table = slips_on_match(player1_db, player2_db)
+  # if table and (table.sides or table.asks or table.shown)
+    <section class="h2h-section">
+      <h2 class="h2h-title">{{name()}}</h2>
+      {{on_match(table)}}
     </section>
   # endif
 

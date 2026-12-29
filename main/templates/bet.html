@@ -5,7 +5,7 @@
 # endblock
 
 # from 'macro/bet.html' import csrf, days_text, face, left_text, nag, pieces, polaroid, rules, summit with context
-# from 'macro/slip.html' import on_bet with context
+# from 'macro/slip.html' import name, on_match with context
 # import 'macro/google_photos.html' as google with context
 # import 'macro/qr_card.html' as qr with context
 
@@ -74,15 +74,15 @@
       <p class="bet-hint">{{_('Κάθε σούσι είναι ένα σετ που λείπει. Όποιος αδειάσει πρώτος το πιάτο του, κερδίζει.') if food.house == 'shelter' else _('Κάθε μπουκιά είναι ένα σετ που λείπει. Όποιος αδειάσει πρώτος το πιάτο του, κερδίζει.')}}</p>
     </section>
 
-    ## The money of the others on it (slips.py), for whoever can see that.
-    # set table = slips_on_bet(shown)
-    # if table and (table.rows or table.shown)
+    ## The money of the others on their next match (slips.py), for whoever can see that.
+    # set table = slips_on_match(*shown.players) if shown.stage == 'on'
+    # if table and (table.sides or table.asks or table.shown)
       <section class="pick-card bet-money">
         <div class="pick-card-head">
-          <h2>{{_('Τα λεφτά στο τραπέζι')}}</h2>
-          <a href="{{url_for('bets_page', _anchor='money')}}">{{_('Οι κανόνες')}} <span class="bi bi-chevron-right"></span></a>
+          <h2>{{name()}}</h2>
+          <a href="{{url_for('stoixismash')}}">{{_('Όλα τα κουπόνια')}} <span class="bi bi-chevron-right"></span></a>
         </div>
-        {{on_bet(table)}}
+        {{on_match(table)}}
       </section>
     # endif
 

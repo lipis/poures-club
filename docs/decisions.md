@@ -30,10 +30,10 @@ The short list. If you want to change something here, talk about it first.
 - **At a dinner the club is the maître.** Everybody says what they drink, and that's it:
   who comes, the order, the bill and the tip are taken care of. The evening is for the
   match and for the next one.
-- **"You can make bets only on bets."** The money of the others goes on a bet that is on,
-  not on just any match, and it's "always between two other people that are not part of the
-  match". It's for a dinner too: the percentages say what each puts in, and none of it
-  goes through the site.
+- **"After the result the winner takes it all."** Money on a match is always one against
+  one, "always between two other people that are not part of the match", and the other one
+  has to say yes. You say one amount, and the site works out the rest from the Elo. How
+  the two settle it doesn't matter, and none of it goes through the site.
 - **One number at the end of a dinner:** the waiter's. Our prices only say how much of
   it each of them had.
 - **A bet is a bet.** "You play until you die or you retire as a player." Two people

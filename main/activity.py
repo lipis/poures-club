@@ -46,11 +46,8 @@ def events(
       add('bets', 'agreed', db.answered, db)
     add('bets', 'on', db.put_on, db)
   for db in slips:
-    add('slips', 'new', db.created, db)
-    if db.taker_key:
-      for go in db.goes:
-        add('slips', 'taken' if go is db.goes[0] else 'comeback', go.at, db)
-    add('slips', 'eaten', db.eaten, db)
+    if db.taker_key:  # until there is a yes it's between the two of them
+      add('slips', 'on', db.goes[-1].at, db)
   for db in slams:
     if not db.demo:
       add('slams', 'new', db.created, db)

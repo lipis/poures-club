@@ -67,7 +67,8 @@ def match_logged(match_key):
 
 
 def tell_settled(ended, match_db=None):
-  """The bets that are over, to the two that played, and the money on them (slips.py)."""
+  """The bets that are over, to the two that played, and what the match decided for the money
+  of the others (slips.py)."""
   for shown in ended:
     for user_db in shown.players:
       push.bet_settled(shown, user_db)
@@ -340,42 +341,23 @@ def dinner_added(ref, by_key):
 
 
 ###############################################################################
-# Money on a bet (slips.py)
+# Stoixismash (slips.py)
 ###############################################################################
-FAN_DELAY = 2 * 60
-FAN_QUIET = 24 * 3600  # with them, not with them and with them again is one piece of news
+def queue_slip(slip_db, news):
+  """Call when somebody is asked to be on the other side of a slip ('asked'), and when they say
+  'yes' or 'no'."""
+  deferred.defer(slip_news, slip_db.key, news)
 
 
-def queue_slip(slip_db):
-  """Call when somebody is on the other side of a slip, and for a comeback. Nobody hears of
-  one that waits: whoever started it sends it to a friend."""
-  deferred.defer(slip_is_on, slip_db.key, len(slip_db.goes))
-
-
-def slip_is_on(slip_key, goes):
+def slip_news(slip_key, news):
   ensure_config()
   shown = slips.by_id(slip_key.id())
-  if not shown or (shown.stage, len(shown.db.goes)) != ('on', goes):
-    return  # gone, or one step further already
-  if shown.comeback:
-    push.slip_comeback(shown)
+  if not shown or shown.stage != {'yes': 'on'}.get(news, news):
+    return  # taken back, or one step further already
+  if news == 'asked':
+    push.slip_asked(shown)
   else:
-    push.slip_taken(shown)
-
-
-def queue_fan(slip_db, user_db):
-  """Call when somebody says that they are with whoever is behind."""
-  deferred.defer(fan_added, slip_db.key, user_db.key, _countdown=FAN_DELAY)
-
-
-def fan_added(slip_key, user_key):
-  ensure_config()
-  shown, user_db = slips.by_id(slip_key.id()), user_key.get()
-  if not shown or not user_db or user_key not in shown.db.fan_keys:
-    return  # not any more
-  tag = 'fan-%s-%s' % (slip_key.id(), user_key.id())
-  if slips.can_be_fan(shown, user_db) and memcache.add(tag, 1, time=FAN_QUIET):
-    push.slip_fan(shown, user_db)
+    push.slip_answered(shown)
 
 
 ###############################################################################
