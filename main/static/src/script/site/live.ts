@@ -13,12 +13,12 @@ import {parse} from '../common/morph';
 import {refresh, visit} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
 import {send} from '../common/send';
-import {initChair, QUIET} from './live-chair';
+import {initChair} from './live-chair';
 import {Claps} from './live-claps';
 import {Director} from './live-director';
 import {Pad} from './live-pad';
 import {ask, change, LivePart, stayAwake} from './live-part';
-import {applaud, clap, hush, say, wakeHands} from './live-sound';
+import {applaud, clap, wakeHands} from './live-sound';
 import {Stage} from './live-stage';
 import {wakeSound} from './pock';
 import {watchChannel} from './tv';
@@ -94,10 +94,7 @@ const initWatch = (root: HTMLElement): void => {
     listen();
     director.again();
     stage.rest();
-    if (after === before || !isLoud || isBehind) return;
-    if (after < before) say(`Correction. ${fresh.dataset.spoken}`);
-    else say(fresh.dataset.spoken || '');
-    if (after > before && isPoint) {
+    if (after > before && isPoint && isLoud && !isBehind) {
       applaud(
         over !== undefined || event === 'match'
           ? 0.6
@@ -167,10 +164,7 @@ const initWatch = (root: HTMLElement): void => {
     }
     void poll();
   }, 500);
-  pageSignal().addEventListener('abort', () => {
-    window.clearInterval(lookId);
-    hush();
-  });
+  pageSignal().addEventListener('abort', () => window.clearInterval(lookId));
 
   const dialog = document.querySelector<HTMLDialogElement>('#live-share');
   const setSound = (button: HTMLElement): void => {
@@ -180,13 +174,9 @@ const initWatch = (root: HTMLElement): void => {
     const icon = button.querySelector('.bi');
     icon?.classList.toggle('bi-volume-mute-fill', !isLoud);
     icon?.classList.toggle('bi-volume-up-fill', isLoud);
-    if (!isLoud) {
-      hush();
-      return;
-    }
+    if (!isLoud) return;
     wakeSound();
     wakeHands();
-    say(QUIET);
   };
   document.addEventListener(
     'click',
@@ -224,11 +214,8 @@ const initWatch = (root: HTMLElement): void => {
   stayAwake();
   every(() => {
     listen();
-    if (live.tick()) {
-      if (isLoud) say('Time.');
-      // For the stand the break is over, without a tap.
-      later(() => void poll(true), TIME_IS_UP);
-    }
+    // For the stand the break is over, without a tap.
+    if (live.tick()) later(() => void poll(true), TIME_IS_UP);
     director.tick();
   }, 250);
   every(() => void poll(), EVERY);

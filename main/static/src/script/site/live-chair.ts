@@ -1,6 +1,5 @@
 // The page of the chair of a live match (live/chair.html), where the score is kept with two
-// halves as big as the phone: they change places when the players do, and the phone itself
-// calls the score out loud while nobody else sits in the chair.
+// halves as big as the phone: they change places when the players do.
 import {all} from '../common/dom';
 import {parse} from '../common/morph';
 import {visit} from '../common/nav';
@@ -8,14 +7,11 @@ import {every, pageSignal} from '../common/page';
 import {Claps} from './live-claps';
 import {Pad} from './live-pad';
 import {ask, LivePart, stayAwake} from './live-part';
-import {applaud, clap, hush, say, wakeHands} from './live-sound';
-import {wakeSound} from './pock';
+import {applaud, clap, wakeHands} from './live-sound';
 
 const EVERY = 3000;
 const HOLD = 900; // the two halves don't change places under a finger that taps
 const TURN = 620; // and how long they take
-const SOUND = 'live-sound';
-export const QUIET = 'Quiet, please.';
 
 const isStill = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -24,11 +20,6 @@ export const initChair = (root: HTMLElement): void => {
   const silent = root.querySelector<HTMLElement>('.chair-silent');
   let isAsking = false;
   let turnId = 0;
-
-  // Whose voice it is: the phone's own while nobody sits in the chair, unless they
-  // have said otherwise on this phone.
-  const isLoud = (): boolean =>
-    (localStorage.getItem(SOUND) ?? live.part.dataset.voice) === 'on';
 
   /** When they change ends, so do their halves: one passes in front of the other, and
    * nothing else on the page moves. Not under a finger that taps. */
@@ -64,7 +55,7 @@ export const initChair = (root: HTMLElement): void => {
   // The crowd claps for whoever has forgotten to count, on their own phone too.
   const claps = new Claps((people) => {
     navigator.vibrate?.(70);
-    if (localStorage.getItem(SOUND) !== 'off') clap(people);
+    clap(people);
     silent?.animate([{scale: '1.02'}, {scale: '1'}], 180);
   });
   const listen = (): void => {
@@ -79,7 +70,6 @@ export const initChair = (root: HTMLElement): void => {
   const show = (html: string): void => {
     const fresh = parse(html);
     if (!fresh) return;
-    const before = Number(live.part.dataset.number);
     for (const half of all('.pad-side', fresh)) {
       const {side} = half.dataset;
       const now = live.part.querySelector<HTMLElement>(
@@ -91,10 +81,6 @@ export const initChair = (root: HTMLElement): void => {
     pad.changed();
     listen();
     turnEnds();
-    const after = Number(fresh.dataset.number);
-    if (after === before || pad.waiting.length > 1 || !isLoud()) return;
-    const {spoken = ''} = fresh.dataset;
-    say(after < before ? `Correction. ${spoken}` : spoken);
   };
 
   const leave = (status: number): void => {
@@ -122,10 +108,7 @@ export const initChair = (root: HTMLElement): void => {
     show,
     leave,
     again: () => void poll(true),
-    tapped: () => {
-      wakeHands();
-      if (isLoud()) wakeSound();
-    },
+    tapped: wakeHands,
   });
 
   root.addEventListener('click', (event) => {
@@ -133,13 +116,6 @@ export const initChair = (root: HTMLElement): void => {
     if (button?.matches('[data-live-share]')) {
       root.querySelector<HTMLDialogElement>('#live-share')?.showModal();
     } else if (button?.matches('[data-live-here]')) pad.press('here');
-    else if (button?.matches('[data-live-voice]')) {
-      const isOn = !isLoud();
-      localStorage.setItem(SOUND, isOn ? 'on' : 'off');
-      root.classList.toggle('is-loud', isOn);
-      if (isOn) say(QUIET);
-      else hush();
-    }
   });
 
   // From a notification: whoever has forgotten to count says how they stand.
@@ -149,18 +125,14 @@ export const initChair = (root: HTMLElement): void => {
   openHash();
   window.addEventListener('hashchange', openHash, {signal: pageSignal()});
 
-  root.classList.toggle('is-loud', isLoud());
   live.tick();
   stayAwake();
   every(() => {
     listen();
-    if (!live.tick()) return;
-    navigator.vibrate?.([200, 100, 200]);
-    if (isLoud()) say('Time.');
+    if (live.tick()) navigator.vibrate?.([200, 100, 200]);
   }, 250);
   every(() => void poll(), EVERY);
   document.addEventListener('visibilitychange', () => void poll(), {
     signal: pageSignal(),
   });
-  pageSignal().addEventListener('abort', hush);
 };

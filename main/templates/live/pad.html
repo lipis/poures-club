@@ -40,7 +40,7 @@
   </div>
 # endmacro
 
-<div class="pad" data-tag="{{tag}}" data-now="{{now}}" data-number="{{number}}" data-step="{{live_db.step}}" data-spoken="{{spoken}}" data-voice="{{'off' if live_db.has_umpire else 'on'}}" data-left="{{score.left}}" data-silent="{{silent_at or ''}}">
+<div class="pad" data-tag="{{tag}}" data-now="{{now}}" data-step="{{live_db.step}}" data-left="{{score.left}}" data-silent="{{silent_at or ''}}">
   <form class="pad-form" method="POST" action="{{url_for('live_act', ref=live_db.ref)}}" data-live-form>
     {{token}}
     <input type="hidden" name="as" value="chair">

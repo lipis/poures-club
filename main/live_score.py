@@ -148,7 +148,7 @@ class Score:
     self.winner = None
     self.pause = None  # the break they are in: kind, at, seconds
     self.turned = False  # the ends have just changed
-    self.event = None  # what the last tap did, for the umpire's voice
+    self.event = None  # what the last tap did, for what the umpire says
     self.book = []  # every game with its points, for "point by point"
     self.line = []  # side 0's chance to win, from the first serve on, tap by tap
     self.trail = []  # and what the score was then

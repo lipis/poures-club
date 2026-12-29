@@ -231,7 +231,6 @@ def show(live_db, now=None, as_chair=False):
     'on': is_on,
     'number': taps[-1]['n'] if taps else 0,
     'call': live_score.call(score, names),
-    'spoken': live_score.call(score, [greek.latin(name) for name in names]),
     'big': big_text(live_db, score),
     'news': news_text(score),
     'started': epoch(score.started) if score.timed else None,

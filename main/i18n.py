@@ -1065,7 +1065,6 @@ EN = {
   'Σερβίρει ο άλλος': 'The other one serves',
   'Άλλαξε μεριές': 'Swap ends',
   'Αυτό είναι': "That's it",
-  'Το κινητό λέει το σκορ': 'The phone calls the score',
   'Τέλος εδώ': 'End it here',
   'Ξέχνα αυτόν τον αγώνα': 'Forget this match',
   'Να φύγει αυτός ο αγώνας; Δεν γυρίζει πίσω.': "Forget this match? It can't be undone.",

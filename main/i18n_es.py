@@ -825,7 +825,6 @@ ES = {
   'Σερβίρει ο άλλος': 'Saca el otro',
   'Άλλαξε μεριές': 'Cambiar los lados',
   'Αυτό είναι': 'Eso es',
-  'Το κινητό λέει το σκορ': 'El móvil canta el marcador',
   'Τέλος εδώ': 'Terminar aquí',
   'Ξέχνα αυτόν τον αγώνα': 'Olvida este partido',
   'Να φύγει αυτός ο αγώνας; Δεν γυρίζει πίσω.': '¿Olvidar este partido? No se puede deshacer.',
