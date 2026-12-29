@@ -591,9 +591,6 @@ EN = {
   'φτιαγμένο με': 'made with',
   'αγάπη': 'love',
   'από': 'by',
-  'Θέλεις το ίδιο για τη δική σου παρέα;': 'Want the same for your own crew?',
-  'Στείλε στον': 'Ping',
-  'από τα γνωστά κανάλια, κάπως θα τον βρεις.': "through the usual channels, you'll find a way.",
   # Install as an app
   'Εγκατάσταση εφαρμογής': 'Install the app',
   '{brand} στην οθόνη σου': '{brand} on your home screen',

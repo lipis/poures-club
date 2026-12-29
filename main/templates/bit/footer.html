@@ -16,15 +16,6 @@
       </p>
       # endif
     </div>
-    # if html_class != 'band-page'
-    <p class="footer-pitch">
-      <span class="bi bi-fw bi-lightbulb"></span>
-      <span>
-        <strong>{{_('Θέλεις το ίδιο για τη δική σου παρέα;')}}</strong>
-        {{_('Στείλε στον')}} <a href="https://lipis.dev" target="_blank" rel="noopener">Lipis</a> {{_('από τα γνωστά κανάλια, κάπως θα τον βρεις.')}}
-      </span>
-    </p>
-    # endif
     # set outsider = current_outsider_db()
     # if family_guest() and not outsider
     <p class="footer-links">
