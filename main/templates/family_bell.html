@@ -1,0 +1,44 @@
+# extends 'base.html'
+# import 'macro/family.html' as fam with context
+
+## The bell of the house (control/family_bell.py): it is night, everybody has their light
+## on, and there is one dark window, of whoever is outside. A tap anywhere on the house
+## rings it and opens the camera (site/family-bell.ts), and with the selfie the window
+## lights up and the door opens. It stands on the wall of the tour (family-tour.css).
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# block content
+  <main class="tour family-tour family-bell" data-bell>
+    <header class="tour-top">
+      <div class="tour-tools">
+        # include 'bit/tune_in_slot.html'
+        <a class="tour-tool tour-close" href="{{behind}}" aria-label="{{_('Κλείσιμο')}}" title="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg"></span></a>
+      </div>
+    </header>
+    <section class="tour-slide" data-look="moon">
+      <div class="tour-inner">
+        <div class="tour-text bell-asks">
+          <h1>{{_('Ντιν ντον! Ποιος είναι;')}}</h1>
+          <p class="bell-here">{{_('Βγάλε μια καινούρια selfie για το παράθυρό σου.') if person.db.face else _('Το παράθυρό σου είναι ακόμα σκοτεινό. Βγάλε μια selfie και ανάβει!')}}</p>
+          ## A computer would open its files.
+          <p class="bell-elsewhere">{{_('Η selfie βγαίνει από κινητό ή tablet. Άνοιξε το σπίτι από εκεί.')}}</p>
+        </div>
+        <div class="tour-text bell-knows">
+          <h1 tabindex="-1">{{_('Εσύ είσαι, {name}! Πέρνα μέσα!', name=person.called)}}</h1>
+          <p>{{_('Άναψε το παράθυρό σου. Έτσι σε βλέπουμε όλοι στο σπίτι.')}}</p>
+        </div>
+        <div class="tour-art">{{fam.front(people, door=keeper, extra='is-night', outside=person)}}</div>
+      </div>
+    </section>
+    <form class="tour-nav" method="POST" action="{{url_for('family_bell', username=person.username)}}" hx-boost="false" data-theirs data-failed="{{_('Δεν έγινε. Δοκίμασε ξανά.')}}">
+      {{tap.csrf_token}}
+      <input class="sr-only bell-here" type="file" id="selfie" accept="image/*" capture="user" aria-label="{{_('Βγάλε μια selfie')}}">
+      <label class="bell-button bell-take" for="selfie"><span aria-hidden="true">🤳</span> {{_('Εγώ είμαι!')}}</label>
+      <label class="bell-button bell-again" for="selfie"><span aria-hidden="true">🤳</span> {{_('Άλλη μία')}}</label>
+      <a class="bell-button bell-go" href="{{behind}}">{{_('Πάμε μέσα')}} <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
+    </form>
+  </main>
+# endblock

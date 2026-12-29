@@ -4,7 +4,8 @@
 ## Somebody's life running (family_clock.py), in the look of their generation or
 ## of their age. The numbers are Panta Rhei's, and so is the script that runs
 ## them (site/panta-rhei.ts). Of a small one it is a room, and whoever does it up has the
-## crayons, the animals and the paper on top (family_room.py, site/family-room.ts).
+## crayons, the animals and the paper on top (family_room.py, site/family-room.ts), and
+## goes from the face to the bell for another selfie (family_bell.html).
 
 # macro marks(title, found)
   # if found
@@ -112,7 +113,11 @@
         # endif
       </header>
       <div class="room-who">
-        {{fam.face(person)}}
+        # if rings
+          {{fam.selfie(person, to='room')}}
+        # else
+          {{fam.face(person)}}
+        # endif
         <h1>{{person.nickname}}</h1>
         {{fam.relation(person, seen)}}
       </div>

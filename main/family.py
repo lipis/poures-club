@@ -17,7 +17,8 @@ of their own, by hand: an envelope with their name (invitation()), and in it a
 letter with a line that the keeper has written for them. The small ones get theirs
 last (letters()). Whoever signs in from it first is them from then on, so nobody's
 email has to be known, and after them it lets in nobody else. The first time in
-they get a tour of the house (family_tour.py).
+they ring the bell, and show who it is with a selfie (control/family_bell.py). Behind the
+door is a tour of the house (family_tour.py).
 
 The page is a house to go down through the years: everyone is at the one they
 were born in, each generation on its own floor. What everyone is to everyone
@@ -69,6 +70,8 @@ ALONE = 13  # who is younger than that has no account: a grown-up signs in for t
 TINTS = 8
 HOME = '/family/'
 TOUR = HOME + 'tour/'
+BELL = HOME + '@%s/bell/?to=tour'
+FACE = HOME + 'faces/%d/%d.jpg'  # whose, and when they took it
 INVITATION = re.compile(HOME + r'invitation/(\w+)/$')
 
 
@@ -107,6 +110,8 @@ class Person:
     """'' when there is none: the page writes their first letter."""
     if self.user_db:
       return self.user_db.avatar_url_size(192)
+    if self.db.face:
+      return FACE % (self.id, self.db.face)
     return model.user.google_photo_url(self.db.google_photo, 192)
 
   @property
@@ -187,6 +192,12 @@ def does_up(me, person, people, today):
   """Whether somebody does up the room of another: it is theirs, and whoever runs their
   card gives a hand."""
   return has_room(person, today) and is_theirs(me, person, people, today)
+
+
+def rings(me, person, people, today):
+  """Whether somebody takes the selfie of another (control/family_bell.py). A member of
+  the club has a picture on their profile."""
+  return not person.user_db and is_theirs(me, person, people, today)
 
 
 def adds_photos(person, today):
@@ -381,7 +392,7 @@ def _whose(person_dbs, auth_id, email, token):
 def arrive(auth_id, email, verified, picture='', path=''):
   """A Google account comes in, on its way to that path. Returns (their
   FamilyPerson when they are only in the family, where they go now): the first
-  time that is a tour of the house. Without a FamilyPerson it is on to the club's
+  time that is the bell of the house. Without a FamilyPerson it is on to the club's
   own sign-in, as for everyone, and '' is wherever they were going. The members of
   the club who are in the family too get linked on the way."""
   email = email.lower() if verified and email else ''
@@ -412,7 +423,7 @@ def arrive(auth_id, email, verified, picture='', path=''):
   if user_db:
     return None, TOUR if first else ''
   if first:
-    return person_db, TOUR
+    return person_db, TOUR if person_db.face else BELL % person_db.username
   # A grown-up with the envelope of a child: back to it, they open it together.
   together = opened and not _younger(person_db, family_clock.GROWN)
   return person_db, path if together else HOME

@@ -278,8 +278,11 @@
   &.is-today.family-toy {
     outline: 3px solid var(--oc-pink-4);
   }
-  > .family-face {
+  > :is(.family-face, .who-face) {
     grid-row: span 4;
+  }
+  > .family-face,
+  > .who-face .family-face {
     margin: 0;
     @media (--phone) {
       width: 72px;

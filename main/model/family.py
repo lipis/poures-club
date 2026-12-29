@@ -60,6 +60,8 @@ class FamilyPerson(AtHome, model.Base):
   hue = ndb.StringProperty(default='', indexed=False)
   animal = ndb.StringProperty(default='', indexed=False)
   drawing = ndb.StringProperty(default='', indexed=False)
+  # When they took the selfie that is in their window, in ms (FamilyFace), or 0.
+  face = ndb.IntegerProperty(default=0, indexed=False)
   # Taken out. Kept only so that it can be undone, until the next one.
   gone = ndb.BooleanProperty(default=False)
 
@@ -88,6 +90,15 @@ class FamilyDrawing(AtHome, ndb.Model):
     query = cls.query(cls.person == person_id, cls.gone == gone)
     ids = [key.id() for key in query.fetch(keys_only=True)]
     return sorted(ids, key=family_room.taken, reverse=True)
+
+
+class FamilyFace(ndb.Model):
+  """Somebody's selfie (control/family_bell.py), by their id. Apart from them, so that
+  whoever lists the family doesn't load it."""
+
+  _use_memcache = False
+  _use_cache = False
+  data = ndb.BlobProperty(required=True)
 
 
 class FamilyPhoto(AtHome, ndb.Model):

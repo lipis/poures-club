@@ -1,0 +1,287 @@
+/* The bell of the house (family_bell.html): a slide of the family's tour
+   (family-tour.css) at night, with somebody outside. Their window is dark and the door is
+   closed until their selfie is in (site/family-bell.ts). */
+.family-bell {
+  cursor: default;
+  .tour-tools {
+    justify-content: flex-end;
+    margin-top: 0;
+  }
+  .auto-saved {
+    bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  .front-wall {
+    position: relative;
+  }
+  .front-door > i::before {
+    content: '👀';
+    position: absolute;
+    top: 14%;
+    right: 0;
+    left: 0;
+    font-size: calc(var(--pane) * 0.4);
+    font-style: normal;
+    line-height: 1;
+    text-align: center;
+  }
+  &:not(.is-in) {
+    .bell-knows,
+    .bell-again {
+      display: none;
+    }
+    .front-door > i {
+      transform: none;
+      animation: none;
+    }
+    .house-front {
+      cursor: pointer;
+    }
+  }
+  &.is-in {
+    .bell-asks,
+    .bell-take,
+    .front-door > i::before {
+      display: none;
+    }
+  }
+  /* The rest goes dark while whoever is inside looks at who it is. */
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: 4;
+    inset: 0;
+    background: var(--oc-gray-9);
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  &.is-looking::after {
+    opacity: 0.72;
+    pointer-events: auto;
+  }
+}
+/* The camera of a phone opens there and then. A computer would open its files, so there
+   it only says where to go. */
+@media (pointer: coarse) {
+  .bell-elsewhere,
+  .family-bell:not(.is-in) .bell-go {
+    display: none;
+  }
+}
+@media not all and (pointer: coarse) {
+  .family-bell :is(.bell-here, .bell-take, .bell-again) {
+    display: none;
+  }
+}
+.bell-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 60px;
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--oc-gray-9) 60%, transparent);
+  color: var(--oc-white);
+  font-size: clamp(20px, 6vw, 23px);
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+  pointer-events: auto;
+  &:is(.bell-take, .bell-go) {
+    flex: 1;
+    max-width: 420px;
+    margin: 0 auto;
+    background: var(--oc-yellow-4);
+    box-shadow: 0 6px 0 var(--oc-yellow-7);
+    color: var(--oc-gray-9);
+    &:hover,
+    &:focus-visible {
+      background: var(--oc-yellow-3);
+      color: var(--oc-gray-9);
+      text-decoration: none;
+    }
+    &:active {
+      box-shadow: 0 2px 0 var(--oc-yellow-7);
+      translate: 0 4px;
+    }
+  }
+  /* The camera on top of its word, so that the way in has the room. */
+  &.bell-again {
+    flex-direction: column;
+    gap: 3px;
+    padding: 6px 14px;
+    font-size: 15px;
+    span {
+      font-size: 22px;
+      line-height: 1;
+    }
+  }
+  /* The words need the room of the arrow. */
+  @media (max-width: 359px) {
+    .bi {
+      display: none;
+    }
+  }
+  .tour-nav:has(#selfie:focus-visible) & {
+    outline: 3px solid var(--oc-white);
+    outline-offset: 2px;
+  }
+}
+/* A phone on its side: the button is higher than those of the tour. */
+@media (max-height: 480px) and (min-width: 640px) {
+  .family-bell .tour-inner {
+    padding-bottom: 88px;
+  }
+  .family-bell .house-front {
+    --pane: clamp(20px, (100dvh - 168px) / var(--tall), 60px);
+  }
+}
+.front-window.is-dark {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(var(--oc-gray-8), var(--oc-gray-9));
+  color: var(--oc-yellow-4);
+  font-family: var(--font-family-display);
+  font-size: calc(var(--pane) * 0.6);
+  line-height: 1;
+  .is-night & {
+    border-color: var(--oc-yellow-4);
+    box-shadow: none;
+    animation: none;
+  }
+}
+.front-bell {
+  position: absolute;
+  bottom: calc(var(--pane) * 0.7);
+  left: calc(50% + var(--pane) * 0.88);
+  font-size: calc(var(--pane) * 0.5);
+  line-height: 1;
+}
+/* As whoever opens sees them, before they fly to their window. */
+.bell-mirror {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  left: 50%;
+  width: min(74vw, 52dvh, 440px);
+  border: 8px solid var(--oc-white);
+  border-radius: 22%;
+  background: var(--oc-yellow-3);
+  box-shadow: 0 0 60px 6px color-mix(in srgb, var(--oc-yellow-4) 60%, transparent);
+  aspect-ratio: 1;
+  object-fit: cover;
+  translate: -50% -50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .front-bell {
+    transform-origin: 50% 8%;
+    animation: bell-swings 1.6s ease-in-out infinite;
+  }
+  .family-bell .front-window.is-dark b {
+    animation: bell-asks 1.2s ease-in-out infinite alternate;
+  }
+  .family-bell .front-door > i::before {
+    animation: bell-peeps 3.4s steps(1) infinite;
+  }
+  .family-bell .front-window.is-fresh {
+    animation: bell-lights 0.9s cubic-bezier(0.2, 1.4, 0.4, 1);
+    .family-face {
+      animation: none;
+    }
+  }
+  .bell-mirror {
+    animation: bell-mirror 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+  .bell-take {
+    animation: bell-take 1.1s ease-in-out infinite alternate;
+  }
+}
+@keyframes bell-swings {
+  0%,
+  44%,
+  to {
+    rotate: 0deg;
+  }
+  8%,
+  24% {
+    rotate: 20deg;
+  }
+  16%,
+  32% {
+    rotate: -20deg;
+  }
+}
+@keyframes bell-asks {
+  to {
+    scale: 1.24;
+  }
+}
+/* Whoever is behind the door looks out, left and right. */
+@keyframes bell-peeps {
+  0% {
+    translate: -7% 0;
+  }
+  35% {
+    translate: 7% 0;
+  }
+  70% {
+    translate: 0 6%;
+  }
+}
+@keyframes bell-lights {
+  from {
+    box-shadow: 0 0 0 0 var(--oc-yellow-2);
+    scale: 1.7;
+  }
+  40% {
+    box-shadow: 0 0 60px 30px var(--oc-yellow-2);
+  }
+}
+@keyframes bell-mirror {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+@keyframes bell-take {
+  to {
+    background: var(--oc-yellow-2);
+  }
+}
+
+/* The ways to it: on top of the page until their window has a light on, and always their
+   own face, on their card and on their page. */
+.family-mine .mine-bell {
+  background: var(--oc-yellow-4);
+  &:not(:last-child) {
+    margin-bottom: 16px;
+  }
+  &:hover,
+  &:focus-visible {
+    background: var(--oc-yellow-3);
+  }
+}
+.who-face {
+  position: relative;
+  grid-row: span 2;
+  .family-card & {
+    z-index: 1; /* over the link of the whole card */
+    align-self: start;
+  }
+  .bi {
+    position: absolute;
+    right: -8px;
+    bottom: -8px;
+    padding: 8px;
+    border: 3px solid var(--oc-white);
+    border-radius: 12px;
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+    font-size: 16px;
+    line-height: 1;
+  }
+}

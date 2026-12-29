@@ -112,13 +112,13 @@ def described(raw):
     return ''
 
 
-def square_jpeg(raw):
-  """Returns the image in raw bytes as a SIZE x SIZE JPEG, centre cropped."""
+def square_jpeg(raw, size=SIZE):
+  """Returns the image in raw bytes as a square JPEG of so many pixels, centre cropped."""
   image = _open(raw)
   side = min(image.size)
   if side < 1:
     raise PhotoError('not an image')
-  image = ImageOps.fit(image, (min(side, SIZE),) * 2, Image.LANCZOS, centering=(0.5, 0.4))
+  image = ImageOps.fit(image, (min(side, size),) * 2, Image.LANCZOS, centering=(0.5, 0.4))
   return _jpeg(image)
 
 
