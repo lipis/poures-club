@@ -202,37 +202,35 @@ the dinner is done, and for a day more with the picture. After more than a week
 without the dinner the days are in big red lights, unless it has a date.
 
 **Two people have one bet at a time.** They finish it, dinner and all, before the
-next one, and the money that they have on somebody else's bet counts as one too.
+next one.
 
 A player can have two offers waiting. The restaurants, with their phones, the
 dishes, the drinks and the prices, are in `main/bet_places.py`.
 
-### Money on a bet
+### Stoixismash
 
-While a bet is on, two others can bet on who wins it: one is with the one player, and
-one with the other. Everybody on the ranking can, but for the two who play it. Money
-goes only on a bet, never on just a match.
+Money on the next match of two players, between two others. Everybody who plays tennis
+can, and the admins, but never the two who play that match.
 
-1. **Say who wins.** One tap under the bet: on the homepage, in `/bets/`, on its own
-   page or on the head-to-head of the two. It waits up to a week for somebody who is
-   with the other player, and then it's on. One more tap sends it to a friend on
-   WhatsApp.
-2. **100 € on the table, always,** as much as a dinner for two. Each puts in the
-   chance that their player has to win the whole bet from where it is: with a favorite
-   of 68%, 68 € against 32. Every match of the two moves the chances, so what nobody
-   has taken by then goes away.
-3. **The bet decides,** whenever it's over, also when one of the two comes off the
-   ranking. What went in while they were on court already doesn't count, and while they
-   are on court live nobody can.
-4. **Whoever loses treats the other** to that much of their next dinner. No money
-   goes through the site.
-5. **A comeback.** Whoever is behind can always have one, on any bet that is on and
-   that neither of them plays, and the other can't say no. Nobody ever owes more than
-   the 100 €, and whoever got there has the dinner first.
-6. **Everybody else is with whoever is behind,** with one tap.
+1. **Say who wins.** On `/stoixismash/` the match is a court from above: tap the half of
+   whoever wins, say how many euros, and pick a friend for the other half. It starts at
+   10 €.
+2. **The site works out the rest,** from the chances that the Elo gives the two: 10 €
+   on somebody with 33% are against 20 €. So whoever is with the underdog always puts in
+   less. Nobody puts in more than 100 €.
+3. **The friend says yes or no.** Until then only the two of them see it, and it waits up
+   to a week, or until the two players play. After a yes nobody backs out.
+4. **Their next match decides, and the winner takes it all.** When the underdog wins,
+   the coupon gets a big red stamp: a surprise.
+5. **Everybody keeps their own** after a draw, when the two were on court already at the
+   yes, and when they don't play for two weeks. While they are on court live, the till
+   is closed.
+6. **One bet, not many:** somebody has one coupon on a match, and two people have one
+   with each other at a time. After it ends one tap asks for another.
 
-Nobody backs out of one that somebody has taken. How the chances are worked out, and
-on how many matches they were tried, is in `main/bet.py`.
+No money goes through the site. How the two settle it is their own business. How the
+chances are worked out, and on how many matches they were tried, is in
+`main/stakes.py`.
 
 ## Slams
 

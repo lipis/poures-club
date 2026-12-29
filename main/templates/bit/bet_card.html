@@ -2,7 +2,8 @@
 ## middle and what each has left at their side. Once it is over it says who owes the dinner
 ## or when it is, and to every member who isn't at the table that there is a place for them.
 ## For its last day it has the picture of it in the place of the food.
-## table: the money on it (slips_on_homepage), whose two sides are the end of the card.
+## table: what whoever is looking has of Stoixismash (slips_on_homepage). The two sides of their
+## next match are the end of the card.
 # from 'macro/bet.html' import days_text, face, left_text, nag, owed, pieces, polaroid, summit with context
 # from 'macro/slip.html' import sides with context
 # set shown = bet_on_top
@@ -55,10 +56,8 @@
       # endif
     # endif
   </a>
-  # if table
-    # for two in table.rows.values()
-      {{sides(two)}}
-    # endfor
+  # if table and table.sides
+    {{sides(table.sides)}}
   # endif
   # if more_bets and show_bets()
     <a class="bet-home-more" href="{{url_for('bets_page')}}">{{_('Κι άλλα {n} στοιχήματα', n=more_bets) if more_bets > 1 else _('Κι άλλο 1 στοίχημα')}} <span class="bi bi-chevron-right"></span></a>

@@ -22,7 +22,6 @@ import slam_store
 
 from main import app
 from . import club_home
-from .bet import busy_with
 from .family import family_guest
 from .rally import rally_of
 
@@ -181,7 +180,7 @@ def tennis_home(user_db, own_home=True):
     bets_waiting, my_bets = bets.mine(all_bets, me_db)
     my_bets = [shown for shown in my_bets if shown is not bet_on_top]
     if bets.should_nudge(me_db, all_bets):
-      busy = busy_with(me_db, all_bets)
+      busy = bets.busy(all_bets, me_db)
       bet_picks = [r for r in bets.opponents(me_db) if r[0].key not in busy][:BET_PICKS]
 
   return flask.render_template(

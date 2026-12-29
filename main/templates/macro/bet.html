@@ -215,14 +215,13 @@
   # if shown
     # set state, people, left = shown.state, shown.people, shown.left
     # set names = [people[0].nickname or people[0].name, people[1].nickname or people[1].name]
-    # set unit = '\u00a0€' if shown.money else ''
     <a class="bet-ticket" href="{{shown.url}}">
       <span class="bet-ticket-paper">
-        <span class="bet-ticket-sides {{'is-money' if shown.money}}" role="img" aria-label="{{names|join(', ')}}: {{'%d €, %d €' % (left[0], left[1]) if shown.money else _('{a} και {b} σετ', a=left[0], b=left[1])}}">
+        <span class="bet-ticket-sides" role="img" aria-label="{{names|join(', ')}}: {{_('{a} και {b} σετ', a=left[0], b=left[1])}}">
           {{face(people[0])}}
-          <b>{{left[0]}}{{unit}}</b>
-          <i>{{'–' if shown.money else _('σετ')}}</i>
-          <b>{{left[1]}}{{unit}}</b>
+          <b>{{left[0]}}</b>
+          <i>{{_('σετ')}}</i>
+          <b>{{left[1]}}</b>
           {{face(people[1])}}
         </span>
         # if state in ('can', 'max', 'answer', 'set')
@@ -246,9 +245,7 @@
           # elif state == 'chicken'
             {{_('Για μια εβδομάδα το βλέπουν όλοι. Μετά βάζετε το επόμενο.')}}
           # elif state != 'on'
-            {{_('Λείπει μόνο η φωτογραφία') ~ '.' if not shown.money and shown.shown.table.bill else _('Πρώτα το δείπνο, και μετά το επόμενο στοίχημα.')}}
-          # elif shown.money
-            {{_('Τα λεφτά είναι στο τραπέζι. Τα κρίνει το στοίχημα {bet}.', bet=shown.shown.on.players|map(attribute='nickname')|join(' – '))}}
+            {{_('Λείπει μόνο η φωτογραφία') ~ '.' if shown.shown.table.bill else _('Πρώτα το δείπνο, και μετά το επόμενο στοίχημα.')}}
           # elif shown.shown.now.one_match
             {{_('Ο επόμενος αγώνας σας μπορεί να το κρίνει.')}}
           # else
