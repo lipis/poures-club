@@ -283,24 +283,25 @@
 
       # if shots
         ## The big photos and the film are those of the summits (site/summit-film.ts).
-        <dialog class="summit-viewer" data-summit-viewer aria-label="{{_('Φωτογραφίες')}}">
+        <dialog class="summit-viewer" data-summit-viewer data-latest-first aria-label="{{_('Φωτογραφίες')}}">
           <div class="summit-shot" hidden><img class="summit-shot-back" alt=""><img alt=""></div>
           <div class="summit-shot" hidden><img class="summit-shot-back" alt=""><img alt=""></div>
-          # if faces
-            <div class="summit-credits" aria-hidden="true">
-              <div>
-                <span>{{_('Πρωταγωνιστούν')}}</span>
-                <div class="summit-cast" style="--phone: {{in_a_row(faces|length, 3)}}; --wide: {{in_a_row(faces|length, 5)}}">
-                  # for person in faces
-                    <figure>
-                      <img src="{{person.picture}}" alt="" loading="lazy">
-                      <figcaption>{{person.nickname}}</figcaption>
-                    </figure>
-                  # endfor
-                </div>
+          <div class="summit-credits" aria-hidden="true">
+            <div>
+              <span>{{_('Πρωταγωνιστούν')}}</span>
+              <div class="summit-cast" style="--phone: {{in_a_row(cast|length, 3)}}; --wide: {{in_a_row(cast|length, 5)}}">
+                # for person in cast
+                  <figure>
+                    {{fam.face(person)}}
+                    <figcaption>{{person.nickname}}</figcaption>
+                  </figure>
+                # endfor
               </div>
             </div>
-          # endif
+            # if new_year
+              {{fam.wish(new_year)}}
+            # endif
+          </div>
           <div class="summit-title" data-name="{{_('Η οικογένεια')}}" aria-hidden="true"><b></b><span></span></div>
           <button type="button" data-viewer="-1" aria-label="{{_('Προηγούμενο')}}"><span class="bi bi-chevron-left"></span></button>
           <button type="button" data-viewer="1" aria-label="{{_('Επόμενο')}}"><span class="bi bi-chevron-right"></span></button>

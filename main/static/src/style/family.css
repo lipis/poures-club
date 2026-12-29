@@ -677,6 +677,9 @@ a.family-mark {
 }
 .family-photo {
   min-width: 0;
+  img {
+    object-position: 50% 30%; /* on the faces */
+  }
   .form-control {
     display: none;
     margin-top: 6px;

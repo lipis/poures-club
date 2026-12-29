@@ -31619,6 +31619,37 @@ class AppTest(unittest.TestCase):
     self.assertEqual(model.FamilyPhoto.query().count(), 2)
     self.assertEqual(model.FamilyImage.query().count(), 4)
 
+  def test_the_film_of_the_family_ends_with_all_of_them(self):
+    from unittest import mock
+
+    import slam_store
+
+    keeper = self.start_family()
+    names = ('20190713_120000.jpg', '20240501_120000.jpg')
+    GooglePhotos(self).pick('family', {name: self.jpeg() for name in names})
+
+    def film(*day):
+      with mock.patch.object(slam_store, 'today', return_value=date(*day)):
+        page = self.client.get('/family/').get_data(as_text=True)
+      # The page has the latest first, and the film starts from the other end.
+      self.assertRegex(page, '<dialog [^>]*data-summit-viewer data-latest-first')
+      return page.split('class="summit-credits"')[1].split('class="summit-title"')[0]
+
+    credits = film(2026, 12, 24)
+    self.assertEqual(
+      re.findall('<figcaption>(.*?)<', credits), ['Θεία Ρένα', keeper.nickname or keeper.username]
+    )
+    # Whoever has no picture is there with a letter.
+    self.assertEqual(re.findall(r'data-tint="\d" aria-hidden="true">(.)<', credits), ['Θ'])
+    self.assertEqual(credits.count('<img'), 1)
+    self.assertNotIn('summit-wish', credits)
+    # In the holidays there is a wish after them.
+    for day in ((2026, 12, 25), (2027, 1, 7)):
+      wish = film(*day).split('class="summit-wish"')[1]
+      self.assertIn('Καλή χρονιά!', wish)
+      self.assertIn('<b>2027</b>', wish)
+    self.assertNotIn('summit-wish', film(2027, 1, 8))
+
   def test_whoever_the_keeper_lets_adds_family_photos_too(self):
     import slam_store
 

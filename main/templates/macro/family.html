@@ -226,6 +226,18 @@ data-look="{{toy.look}}"{% if toy.hue %} data-hue="{{toy.hue}}"{% endif %}
 # endmacro
 
 
+## What their film ends on in the holidays, among a few fireworks (site/summit-film.ts).
+# macro wish(year)
+  <p class="summit-wish">
+    # for x, y, big, colour in ((16, 22, 38, 'pink-4'), (85, 78, 40, 'grape-3'), (85, 20, 42, 'cyan-3'), (19, 81, 34, 'lime-4'), (46, 11, 28, 'orange-4'), (55, 91, 26, 'yellow-4'))
+      <svg viewBox="-100 -100 200 200" style="--x: {{x}}%; --y: {{y}}%; --big: {{big}}vmin; color: var(--oc-{{colour}})"><path d="M0-10V-95M5-9L47-82M9-5L82-48M10 0H95M9 5L82 48M5 9L47 82M0 10V95M-5 9L-47 82M-9 5L-82 48M-10 0H-95M-9-5L-82-48M-5-9L-47-82"/><path d="M3-10L16-60M7-7L44-44M10-3L60-16M10 3L60 16M7 7L44 44M3 10L16 60M-3 10L-16 60M-7 7L-44 44M-10 3L-60 16M-10-3L-60-16M-7-7L-44-44M-3-10L-16-60"/></svg>
+    # endfor
+    <span>{{_('Καλή χρονιά!')}}</span>
+    <b>{{year}}</b>
+  </p>
+# endmacro
+
+
 ## The fields of a FamilyPerson. A member of the club has only what they are here:
 ## the rest is on their own profile. And a parent doesn't say what their kid is.
 # import 'macro/forms.html' as forms

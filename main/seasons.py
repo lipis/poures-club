@@ -19,7 +19,8 @@ import collections
 from datetime import date
 from datetime import timedelta
 
-CHRISTMAS_ENDS = (1, 7)  # month, day: the last day of anything Christmas
+CHRISTMAS_DAY = (12, 25)  # month, day
+CHRISTMAS_ENDS = (1, 7)  # the last day of anything Christmas
 
 # Every page of the Poker club: its own page, the house rules and the nights.
 POKER_PAGES = ('club_poker', 'rules_poker')
@@ -36,6 +37,15 @@ def poker_christmas(endpoint, today):
   Greece."""
   holidays = today.month == 12 or (today.month, today.day) <= CHRISTMAS_ENDS
   return holidays and is_poker(endpoint)
+
+
+def new_year(today):
+  """The year that everybody is wishing each other, from Christmas Day to the end of the
+  holidays. None on every other day."""
+  day = today.month, today.day
+  if day >= CHRISTMAS_DAY:
+    return today.year + 1
+  return today.year if day <= CHRISTMAS_ENDS else None
 
 
 ###############################################################################

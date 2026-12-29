@@ -1299,7 +1299,8 @@
     text-wrap: balance;
     opacity: 0;
     pointer-events: none;
-    span {
+    > span,
+    > div > span {
       color: var(--oc-gray-4);
       font-size: clamp(17px, 2.4vw, 28px);
       font-weight: 600;
@@ -1346,11 +1347,19 @@
     }
     img {
       display: block;
-      width: 100%;
-      aspect-ratio: 1;
-      border-radius: 22%;
       background: var(--oc-gray-8);
       object-fit: cover;
+    }
+    img,
+    .family-letter {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+      margin: 0;
+      border-radius: 22%;
+    }
+    .family-letter {
+      font-size: calc(var(--face) * 0.46);
     }
     figcaption {
       margin: 8px -8px 0;
@@ -1358,6 +1367,51 @@
       font-weight: 700;
       line-height: 1.2;
       overflow-wrap: anywhere;
+    }
+  }
+  /* In the holidays they are followed by a wish, among a few fireworks. */
+  .summit-wish {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    margin: 0;
+    opacity: 0;
+    svg {
+      position: absolute;
+      top: var(--y);
+      left: var(--x);
+      width: var(--big);
+      height: var(--big);
+      margin: calc(var(--big) / -2);
+      overflow: visible;
+      fill: none;
+      stroke: currentcolor;
+      stroke-linecap: round;
+      stroke-width: 4;
+    }
+    path + path {
+      stroke: var(--oc-yellow-1);
+      stroke-width: 3;
+    }
+    span,
+    b {
+      position: relative;
+    }
+    span {
+      padding: 0 12px;
+      font-family: var(--font-family-hand);
+      font-size: clamp(40px, 12vmin, 130px);
+      line-height: 1.1;
+    }
+    b {
+      color: var(--oc-yellow-3);
+      font-family: 'Manrope Variable', sans-serif;
+      font-size: clamp(100px, 34vmin, 380px);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
     }
   }
   button,

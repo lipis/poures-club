@@ -3252,6 +3252,7 @@ DA = {
   'Πήρες και βραβεία': 'Du vandt også priser',
   'Από τα βραβεία της παρέας για το {year}, μέχρι τώρα.': 'Fra bandens priser for {year}, indtil nu.',
   'Από τα βραβεία της παρέας για το {year}.': 'Fra bandens priser for {year}.',
+  'Καλή χρονιά!': 'Godt nytår!',
   'Καλή χρονιά, {name}': 'Godt nytår, {name}',
   'Αυτό ήταν το {year} σου': 'Det var dit {year}',
   'Όλα σε μία εικόνα, για όπου θέλεις να τη δείξεις. Αν παίξεις κι άλλο φέτος, αλλάζει κι αυτή.': 'Det hele i ét billede, som du kan vise, hvor du vil. Spiller du igen i år, ændrer det sig også.',

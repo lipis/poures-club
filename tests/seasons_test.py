@@ -25,6 +25,18 @@ class SeasonsTest(unittest.TestCase):
     for endpoint in ('welcome', 'clubs', 'club_chess', 'slam_view', 'rules', None):
       self.assertFalse(seasons.is_poker(endpoint), endpoint)
 
+  def test_the_new_year_is_wished_from_christmas_day_to_january_7(self):
+    for today, year in (
+      (date(2026, 12, 24), None),
+      (date(2026, 12, 25), 2027),
+      (date(2026, 12, 31), 2027),
+      (date(2027, 1, 1), 2027),
+      (date(2027, 1, 7), 2027),
+      (date(2027, 1, 8), None),
+      (date(2027, 7, 1), None),
+    ):
+      self.assertEqual(seasons.new_year(today), year, today)
+
   def test_each_season_ends_on_the_sunday_of_its_final(self):
     # The real finals: Australian Open, Roland Garros, Wimbledon, ATP Finals.
     finals = {
