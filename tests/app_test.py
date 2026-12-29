@@ -15235,9 +15235,14 @@ class AppTest(unittest.TestCase):
     def ad_for(user_db, live_db):
       return self.ads_for(user_db, live_db and self.fresh(live_db)).get('smash')
 
-    # Only for whoever can put money on it and hasn't: not for a visitor, nor for the two.
-    for user_db in (None, neo, self.alice, self.bob):
+    # For whoever can put money on it and hasn't, and not for a visitor.
+    for user_db in (None, neo):
       self.assertIsNone(ad_for(user_db, self.live_db), user_db)
+    # The two who play see it too, and that it isn't for them.
+    for user_db in (self.alice, self.bob):
+      one = ad_for(user_db, self.live_db)
+      self.assertEqual(one.why, 'Το βλέπεις γιατί ποντάρουν πάνω σου.')
+      self.assertIn('Σε αυτόν παίζεις εσύ', self.ad(one))
     one = ad_for(self.carol, self.live_db)
     self.assertEqual((one.near, one.url), ('me', '/stoixismash/alice/bob/'))
     for text in ('Alice', 'Bob', 'Ποιος κερδίζει;'):
@@ -15255,6 +15260,40 @@ class AppTest(unittest.TestCase):
       self.assertIn('Ανοίγει με το πρώτο σερβίς', self.ad(one))
       self.assertNotIn('€', self.ad(one))
     self.assertIsNone(ad_for(neo, None))
+
+  def test_every_bet_on_the_match_is_on_poures_tv(self):
+    import i18n
+
+    dave, erin = self.slip_players(), self.make_user('erin')
+    neo = self.member_of('neo', 'chess')
+    tennis = (self.alice, self.bob, self.carol, dave, erin)
+
+    def ad_for(user_db):
+      return self.ads_for(user_db, self.fresh(self.live_db)).get('coupons')
+
+    self.ask(self.carol, dave, self.bob, self.alice)
+    [slip_db] = self.saved_slips()
+    for user_db in tennis:
+      self.assertIsNone(ad_for(user_db), user_db)  # until the yes it's between the two
+    self.tap(dave, slip_db, 'yes')
+    mine, theirs = self.shown_slip(slip_db).euros
+    for user_db in tennis:
+      one = ad_for(user_db)
+      self.assertEqual(one.near, 'me')
+      # Dave's money is under Alice, and Carol's under Bob.
+      page = self.ad(one).split('ts-bets')[1]
+      at = [page.index(text) for text in ('>Dave<', '>%d €' % theirs, '>Carol<', '>%d €' % mine)]
+      self.assertEqual(at, sorted(at))
+      self.assertIn('%d €' % (mine + theirs), page)
+    self.assertIn('ποντάρουν πάνω σου', ad_for(self.bob).why)
+    for lang in i18n.LANGUAGES[1:]:
+      self.assertNotRegex(
+        self.ad(one, lang).replace(one.why, '').replace(one.title, ''), '[α-ωά-ώ]'
+      )
+    for user_db in (None, neo):
+      self.assertIsNone(ad_for(user_db), user_db)
+    self.end_live(2, 0)
+    self.assertIsNone(ad_for(self.alice))
 
   def test_the_bet_of_the_two_is_on_their_head_to_head(self):
     self.slip_players()
@@ -18366,6 +18405,10 @@ class AppTest(unittest.TestCase):
         found.setdefault(kind, []).append(one)
     # The Elo doesn't know one of the two yet, so the till has nothing on this match.
     found['smash'] = [self.ads_for(self.alice)['smash']]
+    dave, erin = self.make_user('dave'), self.make_user('erin')
+    on_court = self.open_live(players=(self.alice, self.bob))
+    self.slip_on(dave, erin, self.alice, self.bob)
+    found['coupons'] = [self.ads_for(self.alice, on_court)['coupons']]
     self.assertEqual(set(found), {kind.name for kind in tv_spots.KINDS})
     for kind, ads in found.items():
       for one in ads:

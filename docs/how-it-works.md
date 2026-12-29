@@ -148,7 +148,9 @@ The crew's own channel, at `/tv/`. It's on all day, for everybody.
    and then, because there is something new every minute. With nobody in the chair the
    score takes its time, so they never stop.
 5. **An ad gives nothing away.** It says what whoever watches can find on the site
-   anyway, and never money or an address, because a TV can hang on a wall.
+   anyway, and never money or an address, because a TV can hang on a wall. The one
+   exception is what is on the match on court (Stoixismash): whoever plays tennis and is
+   signed in sees who has put how much on whom, the two who play too.
 
 ## Bets
 
@@ -230,7 +232,8 @@ the admins, but never the two who play that match.
    with each other at a time.
 
 The two sides to tap are on the homepage, on the page of the live match and under Poures
-TV, which also has an ad for whoever hasn't bet yet.
+TV, which also has an ad for whoever hasn't bet yet, and one with everything that is on the
+match.
 
 No money goes through the site. How the two settle it is their own business. The sums
 are in `main/stakes.py`, and the chances in `main/live_score.py`.

@@ -2186,3 +2186,119 @@
     animation: none;
   }
 }
+
+/* What is on the match, on the board of the till. */
+.tv-coupons {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--oc-teal-9) 60%, var(--oc-black)), var(--oc-black));
+  .ts-in {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ts-bets {
+  display: grid;
+  gap: 0.8em;
+  min-width: 0;
+  text-align: left;
+  .ts-top {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    font-size: 2em;
+    small {
+      opacity: 0.7;
+    }
+    > b {
+      margin-left: auto;
+      color: var(--oc-lime-4);
+      font-family: var(--font-family-display);
+      font-weight: 800;
+    }
+  }
+  .ts-vs,
+  li {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6em;
+  }
+  .ts-vs p,
+  li > span {
+    display: flex;
+    gap: 0.5em;
+    align-items: center;
+    min-width: 0;
+    > span {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+  .ts-vs {
+    font-family: var(--font-family-display);
+    font-size: 2em;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  ul {
+    display: grid;
+    gap: 0.5em;
+    font-size: 1.6em;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  li > span {
+    padding: 0.35em 0.7em 0.35em 0.4em;
+    border-radius: 0.4em;
+    background: color-mix(in srgb, var(--oc-white) 12%, transparent);
+  }
+  li b {
+    color: var(--oc-lime-4);
+    font-family: var(--font-family-display);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  img {
+    flex: none;
+    width: 1.9em;
+    height: 1.9em;
+    border-radius: 24%;
+    background: var(--oc-gray-1);
+    object-fit: cover;
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    ul {
+      font-size: 1.15em;
+    }
+    li > span {
+      padding-block: 0.5em;
+    }
+  }
+  @container spot (max-width: 420px) {
+    gap: 0.45em;
+    .ts-top,
+    .ts-vs {
+      font-size: 1.3em;
+    }
+    .ts-vs,
+    li {
+      gap: 0.3em;
+    }
+    ul {
+      gap: 0.3em;
+      font-size: 1.05em;
+    }
+    .ts-vs p,
+    li > span {
+      gap: 0.35em;
+    }
+    li > span {
+      padding: 0.15em 0.4em 0.15em 0.2em;
+    }
+    img {
+      width: 1.5em;
+      height: 1.5em;
+    }
+  }
+}
