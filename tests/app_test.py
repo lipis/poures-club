@@ -2284,9 +2284,11 @@ class AppTest(unittest.TestCase):
     slam_store.forget()
     page = self.client.get('/admin/').get_data(as_text=True)
     self.assertEqual(tile(page, 'Coming up'), ('Now', 'Winter Slam'))
-    self.model.PokerNight(starts_at=now + timedelta(days=2), **night).put()
+    starts = now + timedelta(days=2)
+    self.model.PokerNight(starts_at=starts, **night).put()
     page = self.client.get('/admin/').get_data(as_text=True)
     self.assertIn('Cash game, ', tile(page, 'Coming up')[1])
+    self.assertIn('New, for ' + sys.modules['control.poker'].day_time(starts, now), page)
     self.assertIn('Winter Slam', page)
 
   def test_admin_home_with_a_meeting(self):
@@ -26733,17 +26735,25 @@ class AppTest(unittest.TestCase):
     self.assertEqual(night_db.key.get(use_cache=False).status, 'closed')
 
     # Over: on the Poker page for all, its money in the tables of the club, in
-    # the year that ended.
+    # the year that ended. That is the year on top until a night of the new one.
     self.assertEqual([db.key for db in poker_store.played()], [night_db.key])
     self.assertEqual(poker_store.year_of(night_db), 2026)
-    with mock.patch.object(slam_store, 'today') as today:
-      today.return_value = date(2026, 12, 31)
+    top = '<label for="poker-money-year">%d</label>'
+    with mock.patch.object(slam_store, 'today', return_value=date(2027, 1, 2)):
       page = club(self.carol)
       self.assertIn(name, page)
-      before = page.count('+30')
-      today.return_value = date(2027, 1, 2)
-      after = club(self.carol).count('+30')
-      self.assertTrue(before > after > 0, (before, after))  # all time has it still
+      self.assertIn(top % 2026, page)
+      self.assertEqual(page.count('>+30'), 2)  # that year and all time
+      self.assertIn('>1 Ιανουαρίου 2027</a>', page)  # the day in Greece, not 31 December
+      taps = [
+        {'kind': 'in', 'player': bob, 'cents': 2000},
+        {'kind': 'out', 'player': bob, 'cents': 2000},
+      ]
+      self.closed_night('cash', [(bob, '')], taps, datetime(2027, 1, 9, 19))
+      page = club(self.carol)
+      self.assertIn(top % 2027, page)
+      self.assertEqual(page.count('>+30'), 1)
+      self.login(self.alice)
     self.assertEqual(self.client.get(url).status_code, 200)
     self.client.get('/signout/')
     link = '/invitation/%s/' % night_db.token

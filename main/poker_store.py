@@ -1040,6 +1040,11 @@ def when_text(night_db):
   return '%s %d, %s' % (day, local.year, clock_text(local))
 
 
+def day_text(night_db):
+  """'26 Δεκεμβρίου 2026', the day it was in Greece when the night started."""
+  return i18n.format_date(to_local(night_db.starts_at).date())
+
+
 def local_text(local):
   """'Σάββατο 26 Δεκ, 21:00', in the reader's language."""
   return '%s, %s' % (i18n.format_date(local.date(), 'weekday'), clock_text(local))

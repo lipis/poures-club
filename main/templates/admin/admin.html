@@ -118,7 +118,7 @@
                     <span class="ul-lead"><span class="bi bi-{{'hourglass-bottom' if row.what in ('forgotten', 'unplayed') else 'suit-spade'}}"></span></span>
                     <span class="ul-text">
                       <span class="ul-title"><b>{{name}}</b>{{' · %s' % db.place if db.place}}</span>
-                      <span class="ul-sub">{{said.get(row.what) or 'New, for %s' % db.starts_at.strftime('%-d %b')}}{{' · host %s' % (host.nickname or host.name) if host}}</span>
+                      <span class="ul-sub">{{said.get(row.what) or 'New, for %s' % room.day_time(db.starts_at)}}{{' · host %s' % (host.nickname or host.name) if host}}</span>
                     </span>
                 # elif row.kind == 'meetings'
                   # set by = users.get(db.user_key)

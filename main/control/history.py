@@ -429,7 +429,9 @@ def club_poker():
   ]
   money = None
   if poker_store.is_member(me):
-    year = slam_store.today().year
+    # The year of the last nights, so on New Year's Day the table isn't empty: the
+    # night of that morning counts in the year before.
+    year = max((poker_store.year_of(n) for n in played), default=slam_store.today().year)
     this_year = [n for n in played if poker_store.year_of(n) == year]
     money = {
       'year': year,
@@ -479,6 +481,7 @@ def club_poker():
     },
     first_year=poker_store.year_of(played[0]) if played else None,
     poker_when=poker_store.when_text,
+    poker_day=poker_store.day_text,
     poker_name=poker_store.name_text,
     poker_place=poker_store.place_text,
     html_class='clubs-page',
