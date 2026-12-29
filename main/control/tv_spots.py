@@ -450,15 +450,15 @@ def archive(viewer):
 def bet(viewer):
   """The bet that everybody waits for: who eats for free."""
   shown = bet_to_show(viewer)
-  if not shown or (shown.stage == 'over' and viewer.is_me(bets.loser(shown))):
-    return None  # they get the one of debt()
+  if not shown:
+    return None
   mine = any(viewer.is_me(player_db) for player_db in shown.players)
   owed = shown.stage == 'over'
   if owed and mine:
-    return None
+    return None  # they get the one of debt()
   if owed:
     why = _('Το βλέπεις γιατί τα χρέη τιμής λέγονται στην τηλεόραση.')
-    line = _('Χρωστάει δείπνο: {name}', name=bets.loser(shown).nickname)
+    line = _('Χρωστάει δείπνο: {name}', name=bets.owes(shown).nickname)
   else:
     why = (
       _('Το βλέπεις γιατί τον λογαριασμό μπορεί να τον πληρώσεις εσύ.')
@@ -473,7 +473,7 @@ def bet(viewer):
     why=why,
     news=line,
     owed=owed,
-    loser=bets.loser(shown) if owed else None,
+    host=bets.owes(shown),
     days=bets.owed_days(shown) if owed else 0,
     rows=list(zip(shown.players, shown.now['sets'], shown.goals)),
     **food_show(shown),
@@ -486,28 +486,28 @@ def debt(viewer):
   for one of them, and a table for the other."""
   shown = bet_to_show(viewer, mine=True)
   if shown:
-    owes, days = viewer.is_me(bets.loser(shown)), bets.owed_days(shown)
+    owes, days = viewer.is_me(bets.owes(shown)), bets.owed_days(shown)
     if not owes:
-      why = _('Το βλέπεις γιατί κέρδισες, και ακόμα δεν έφαγες.')
+      why = _('Το βλέπεις γιατί έχασες, και ακόμα δεν έφαγες.')
     elif days > 1:
       why = _('Το βλέπεις γιατί το χρωστάς εδώ και {n} μέρες.', n=days)
     elif days:
       why = _('Το βλέπεις γιατί το χρωστάς. Από χθες.')
     else:
       why = _('Το βλέπεις γιατί το χρωστάς. Από σήμερα.')
-    loser_db, winner_db = bets.loser(shown), bets.winner(shown)
+    host_db, guest_db = bets.winner(shown), bets.loser(shown)
     url = bet_url(shown)
     food = food_show(shown)
   elif viewer.all and bets.can_see(viewer.member_db) and len(ranked()) > 1:
     owes, why = True, for_whom(_('όποιον χρωστάει δείπνο'))
-    winner_db, loser_db = ranked()[:2]
+    host_db, guest_db = ranked()[:2]
     url, food = flask.url_for('bets_page'), food_of_place(next(iter(bet_places.PLACES)))
   else:
     return None
-  line = _('Μόνο σήμερα: ένα δείπνο που το έχεις ήδη χάσει')
+  line = _('Μόνο σήμερα: ένα δείπνο που το έχεις ήδη κερδίσει')
   if not owes:
     line = _('Ένα δείπνο σε περιμένει')
-  show = {'owes': owes, 'loser': loser_db, 'winner': winner_db}
+  show = {'owes': owes, 'host': host_db, 'guest': guest_db}
   return dict(show, near=ME, url=url, why=why, news=line, **food)
 
 

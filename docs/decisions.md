@@ -25,13 +25,15 @@ The short list. If you want to change something here, talk about it first.
   and the scores must be right. The clock and the seats are up to the table.
 - **A bet is always for the same thing:** a dinner for two, up to 100 €. Enough to
   care, and nobody has to agree on more. Only the food and the sets change. Whoever
-  joins them at the table pays for themselves, and whoever lost leaves the tip.
+  won pays for it, and whoever lost leaves the tip. Whoever joins them at the table pays
+  for themselves.
 - **At a dinner the club is the maître.** Everybody says what they drink, and that's it:
   who comes, the order, the bill and the tip are taken care of. The evening is for the
   match and for the next one.
 - **"You can make bets only on bets."** The money of the others goes on a bet that is on,
-  not on just any match. It's for a dinner too: the percentages say what each puts in,
-  and none of it goes through the site.
+  not on just any match, and it's "always between two other people that are not part of the
+  match". It's for a dinner too: the percentages say what each puts in, and none of it
+  goes through the site.
 - **One number at the end of a dinner:** the waiter's. Our prices only say how much of
   it each of them had.
 - **A bet is a bet.** "You play until you die or you retire as a player." Two people

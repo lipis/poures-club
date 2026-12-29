@@ -187,7 +187,7 @@
 # macro rules(foods=())
   <ul class="bet-rules">
     <li><span class="bi bi-hash" aria-hidden="true"></span> {{_('Μετράνε μόνο τα σετ μεταξύ σας. Όποιος φτάσει πρώτος στα δικά του, κερδίζει.')}}</li>
-    <li><span class="bi bi-fork-knife" aria-hidden="true"></span> {{_('Όποιος χάσει κερνάει το δείπνο για δύο, ως {limit} €, και αφήνει το φιλοδώρημα.', limit=bet_places.LIMIT)}}</li>
+    <li><span class="bi bi-fork-knife" aria-hidden="true"></span> {{_('Όποιος κερδίσει κερνάει το δείπνο για δύο, ως {limit} €. Όποιος χάσει αφήνει το φιλοδώρημα.', limit=bet_places.LIMIT)}}</li>
     <li><span class="bi bi-people" aria-hidden="true"></span> {{_('Καλείτε όποιον θέλετε, και όποιος Πουρές θέλει ζητάει να έρθει. Ο καθένας πληρώνει το δικό του.')}}</li>
     # for key in foods if bet_places.FOODS[key].rule
       <li data-food="{{key}}"><span class="bi" aria-hidden="true">{{bet_places.FOODS[key].emoji}}</span> {{_(bet_places.FOODS[key].rule)}}</li>
@@ -228,11 +228,11 @@
         # if state in ('can', 'max', 'answer', 'set')
           <span class="btn">{{_('Βάλε στοίχημα') if state == 'can' else _('Δες τες') if state == 'max' else _('Απάντησε') if state == 'answer' else _('Σφράγισέ το')}}</span>
         # else
-          <span class="bet-stamp {{'is-empty' if state in ('open', 'agreed')}}">{{_('Πρόταση') if state == 'open' else _('Κερνάς') if state == 'lost' else _('Κέρδισες') if state == 'won' else '🐔 ' ~ _('Κότα') if state == 'chicken' else _('Επίσημο')}}</span>
+          <span class="bet-stamp {{'is-empty' if state in ('open', 'agreed')}}">{{_('Πρόταση') if state == 'open' else _('Κερνάς') if state == 'pays' else _('Σε κερνάνε') if state == 'eats' else '🐔 ' ~ _('Κότα') if state == 'chicken' else _('Επίσημο')}}</span>
         # endif
         <span class="bet-ticket-say">
           # if state == 'can'
-            {{_('Όποιος τα πάρει πρώτος, κερδίζει το δείπνο.')}}
+            {{_('Όποιος τα πάρει πρώτος, κερδίζει και κερνάει το δείπνο.')}}
           # elif state == 'max'
             {{_('Έχεις ήδη {n} προτάσεις που περιμένουν απάντηση.', n=bets.MAX_OFFERS)}}
           # elif state == 'answer'

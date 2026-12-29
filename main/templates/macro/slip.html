@@ -27,11 +27,11 @@
     # for side in row
       <form method="POST" action="{{url_for('slip_say')}}">
         {{side_fields(side)}}
-        <button type="submit" class="slip-side btn-confirm {{'is-free' if side.against and side.can}}" {{'disabled' if not side.can}} {{side_ask(side)}}>
+        <button type="submit" class="slip-side btn-confirm {{'is-free' if side.against}}" {{side_ask(side)}}>
           {{small_face(side.player)}}
           <span class="slip-who">
             <b>{{side.player.nickname}}</b>
-            # if side.against and side.can
+            # if side.against
               <small>{{small_face(side.against.people[0])}} {{_('{name} περιμένει', name=side.against.people[0].nickname)}}</small>
             # else
               <small>{{_('φαβορί') if side.euros > 55 else _('αουτσάιντερ') if side.euros < 45 else _('ντέρμπι')}} {{side.euros}}%</small>
@@ -42,6 +42,13 @@
       </form>
     # endfor
   </div>
+# endmacro
+
+## What whoever waits sends to a friend: the link is the bill, with the other side to tap.
+# macro to_a_friend(shown)
+  # set text = _('Βάζουμε στοίχημα; Εγώ με {player}, εσύ με {other}.', player=shown.picks[0].nickname, other=shown.picks[1].nickname)
+  # set link = url_for('bets_page', _anchor='slip-%d' % shown.db.key.id(), _external=True)
+  href="https://wa.me/?text={{(text ~ ' ' ~ link)|urlencode}}" target="_blank" rel="noopener"
 # endmacro
 
 ## Who treats whom, for whoever is looking.
@@ -218,6 +225,9 @@
 ## Until when it waits, and what whoever is on it can do about it. The rest is for the admins.
 # macro foot(shown, me)
   # set eats, back = slips.can_say_eaten(shown, me), shown.stage == 'open' and slips.is_in(shown, me)
+  # if back
+    <a class="btn btn-whatsapp btn-block" {{to_a_friend(shown)}}><span class="bi bi-whatsapp" aria-hidden="true"></span> {{_('Στείλ’ το σε έναν φίλο')}}</a>
+  # endif
   # if eats or shown.stage == 'open'
     <div class="slip-foot">
       # if shown.stage == 'open'
@@ -245,9 +255,9 @@
   # endif
 # endmacro
 
-## A slip in one line, for the pages that lead to its bill in /bets/. The megaphone is for
-## whoever could be with the one who is behind. here: the page is about that bet, so this
-## says who they are and not on what.
+## A slip in one line, for the pages that lead to its bill in /bets/. Whoever waits can send
+## it to a friend, and the megaphone is for whoever could be with the one who is behind.
+## here: the page is about that bet, so this says who they are and not on what.
 # macro strip(shown, me, side=none, here=false)
   # set link = url_for('bets_page', _anchor='slip-%d' % shown.db.key.id())
   <div class="slip-strip">
@@ -277,7 +287,10 @@
       </span>
       <strong>{{shown.owed or (side.euros if side else slips.stake(shown, me))}} €</strong>
     </a>
-    # if slips.can_be_fan(shown, me) and me.key not in shown.db.fan_keys
+    # if shown.stage == 'open' and slips.is_in(shown, me)
+      # set text = _('Στείλ’ το σε έναν φίλο')
+      <a class="btn btn-whatsapp btn-sm" {{to_a_friend(shown)}} title="{{text}}" aria-label="{{text}}"><span class="bi bi-whatsapp" aria-hidden="true"></span></a>
+    # elif slips.can_be_fan(shown, me) and me.key not in shown.db.fan_keys
       # set text = _('Μαζί με {name}', name=shown.people[shown.behind].nickname)
       <form method="POST" action="{{url_for('slip_fan', slip_id=shown.db.key.id())}}">
         {{csrf()}}
@@ -309,7 +322,7 @@
 
 # macro slip_rules()
   <ul class="bet-rules">
-    <li><span class="bi bi-person-check" aria-hidden="true"></span> {{_('Λεφτά μπαίνουν μόνο σε στοίχημα που ισχύει. Όποιος το παίζει ποντάρει μόνο στον εαυτό του.')}}</li>
+    <li><span class="bi bi-person-check" aria-hidden="true"></span> {{_('Παίζουν δύο, ποντάρουν δύο άλλοι: εσύ με τον έναν, ένας φίλος με τον άλλον. Μόνο σε στοίχημα που ισχύει.')}}</li>
     <li><span class="bi bi-cash-stack" aria-hidden="true"></span> {{_('Στο τραπέζι είναι πάντα {limit} €, όσο ένα δείπνο για δύο. Βάζεις όσο το ποσοστό του παίχτη σου: 68% να κερδίσει το στοίχημα, 68 €.', limit=stakes.POT)}}</li>
     <li><span class="bi bi-graph-up-arrow" aria-hidden="true"></span> {{_('Τα ποσοστά αλλάζουν σε κάθε αγώνα τους, κι ό,τι δεν πήρε κανείς ως τότε φεύγει. Όσα έχουν μπει μένουν όσα ήταν.')}}</li>
     <li><span class="bi bi-hourglass-split" aria-hidden="true"></span> {{_('Μπήκες ενώ έπαιζαν; Δεν μετράει.')}}</li>

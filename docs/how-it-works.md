@@ -153,7 +153,8 @@ The crew's own channel, at `/tv/`. It's on all day, for everybody.
 ## Bets
 
 Any player can bet with any other, always for the same thing: a dinner for two
-in town, for close to 100 € and never more. Whoever loses pays.
+in town, for close to 100 € and never more. Whoever wins pays, and whoever loses
+leaves the tip.
 
 1. **The offer.** How many more sets each has to win against the other, and
    where they eat: four kinds of food, three restaurants for each. The site
@@ -186,11 +187,11 @@ in town, for close to 100 € and never more. Whoever loses pays.
    what to bring: no prices, and nothing about the bet. Whatever somebody adds later shows
    up there at once, on a ticket with the time.
 10. **The bill.** One of the two types one number, the waiter's, and everybody sees what
-    they put themselves. They can correct it, or take it back. Whoever lost pays for the
-    two of them, up to 100 €, and leaves the tip: 10, 20 or 30%, with a bit more to make
-    the total round. Whoever won pays only what the two had over the 100 €. Every guest
-    pays for themselves: a part of the food, and what they drank. And whoever feels like it
-    takes the whole bill with one tap.
+    they put themselves. They can correct it, or take it back. Whoever won pays for the
+    two of them, up to 100 €. Whoever lost leaves the tip: 10, 20 or 30%, with a bit more
+    to make the total round. They also pay what the two had over the 100 €, if there is
+    any. Every guest pays for themselves: a part of the food, and what they drank. And
+    whoever feels like it takes the whole bill with one tap.
 11. **The picture.** One of the dinner, as a Polaroid, is the last thing of a bet.
     One of the two adds it, or whoever sets the bets. Until then a dark one says
     who owes the dinner and for how many days. `/bets/` has them all on a wall.
@@ -208,12 +209,14 @@ dishes, the drinks and the prices, are in `main/bet_places.py`.
 
 ### Money on a bet
 
-While a bet is on, anybody on the ranking can say who wins it. Money goes only on a
-bet, never on just a match.
+While a bet is on, two others can bet on who wins it: one is with the one player, and
+one with the other. Everybody on the ranking can, but for the two who play it. Money
+goes only on a bet, never on just a match.
 
 1. **Say who wins.** One tap under the bet: on the homepage, in `/bets/`, on its own
    page or on the head-to-head of the two. It waits up to a week for somebody who is
-   with the other player, and then it's on. Whoever plays can only be with themselves.
+   with the other player, and then it's on. One more tap sends it to a friend on
+   WhatsApp.
 2. **100 € on the table, always,** as much as a dinner for two. Each puts in the
    chance that their player has to win the whole bet from where it is: with a favorite
    of 68%, 68 € against 32. Every match of the two moves the chances, so what nobody
@@ -223,9 +226,9 @@ bet, never on just a match.
    are on court live nobody can.
 4. **Whoever loses treats the other** to that much of their next dinner. No money
    goes through the site.
-5. **A comeback.** Whoever is behind can always have one, on any bet that is on, and
-   the other can't say no. Nobody ever owes more than the 100 €, and whoever got there
-   has the dinner first.
+5. **A comeback.** Whoever is behind can always have one, on any bet that is on and
+   that neither of them plays, and the other can't say no. Nobody ever owes more than
+   the 100 €, and whoever got there has the dinner first.
 6. **Everybody else is with whoever is behind,** with one tap.
 
 Nobody backs out of one that somebody has taken. How the chances are worked out, and
