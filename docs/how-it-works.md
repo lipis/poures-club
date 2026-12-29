@@ -149,8 +149,8 @@ The crew's own channel, at `/tv/`. It's on all day, for everybody.
    score takes its time, so they never stop.
 5. **An ad gives nothing away.** It says what whoever watches can find on the site
    anyway, and never money or an address, because a TV can hang on a wall. The one
-   exception is what is on the match on court (Stoixismash): whoever plays tennis and is
-   signed in sees who has put how much on whom, the two who play too.
+   exception is what is on the match on court (Stoixismash): every member who
+   is signed in sees who has put how much on whom, the two who play too.
 
 ## Bets
 
@@ -211,8 +211,9 @@ dishes, the drinks and the prices, are in `main/bet_places.py`.
 
 ### Stoixismash
 
-Money on a match that is live, between two others. Everybody who plays tennis can, and
-the admins, but never the two who play that match.
+Money on a match that is live, between two others. Every member can, whatever their club
+is, but never the two who play that match. Whoever is still in the lobby can't, and neither
+sees it nor can be asked.
 
 1. **The till opens with the match** and closes with it. No live match, no bets. It also
    shuts once one of the two is almost sure to win, at more than 95%.
@@ -231,12 +232,12 @@ the admins, but never the two who play that match.
 6. **One bet, not many:** somebody has one coupon on a match, and two people have one
    with each other at a time.
 7. **It has an owner,** one member that an admin picks on their page in Admin > Members.
-   Their name is at the end of the page, they see it without playing tennis, and they can
+   Their name is at the end of the page, and they can
    delete a coupon that was a mistake, like an admin, unless they are on it. Nothing else
    in the admin is theirs.
 
 The page ends like the one of a betting company, and says there that it isn't one. The two
-sides to tap are on the homepage, on the page of the live match and under Poures
+sides to tap are on everybody's homepage, on the page of the live match and under Poures
 TV, which also has an ad for whoever hasn't bet yet, and one with everything that is on the
 match.
 

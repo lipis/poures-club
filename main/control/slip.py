@@ -1,5 +1,5 @@
 """Stoixismash (slips.py): its page /stoixismash/, with the court where somebody puts money on
-a live match and all the slips, what the pages of tennis show of it, and the taps."""
+a live match and all the slips, what the other pages show of it, and the taps."""
 
 import collections
 import urllib.parse

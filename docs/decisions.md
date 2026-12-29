@@ -97,7 +97,8 @@ The short list. If you want to change something here, talk about it first.
   That somebody asked them for a seat, and what they said, stays between the two.
 - Poker amounts stay in the poker club. So do the names its members play with online,
   because a name is enough to look up somebody's results.
-- What somebody puts on a bet, wins or owes is for signed-in tennis people. The bill of
+- What somebody puts on a bet, wins or owes is for signed-in tennis people, and what they
+  put on a live match is for every signed-in member. The bill of
   a dinner is for whoever is at the table, and a guest sees only their own part.
 - Whoever comes to a dinner without being on the site has a link that opens that dinner
   and nothing else. Their phone is for the two who invited them, and goes when it's over.
