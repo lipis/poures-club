@@ -235,7 +235,7 @@
                     <a href="{{url_for('player_profile', username=user_db.username)}}">{{user_db.nickname or user_db.name}}</a>
                   # endif
                   # if r.night
-                    {{' · ' if user_db}}<a href="{{url_for('poker_night', ref=r.night.ref)}}">{{r.night.starts_at|date_text}}</a>
+                    {{' · ' if user_db}}<a href="{{url_for('poker_night', ref=r.night.ref)}}">{{poker_day(r.night)}}</a>
                   # endif
                 </span>
               </li>

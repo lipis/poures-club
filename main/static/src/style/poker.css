@@ -2542,12 +2542,21 @@
   }
 }
 
-/* Members to add, under the add box. */
+/* Members to add, under the add box. The "+3" brings whoever is outside the club and
+   goes, and so does a name being typed. */
+.poker-add:not(.is-typed, :has([data-more]:checked)) .poker-more,
+.poker-add:is(.is-typed, :has([data-more]:checked)) .poker-add-members label {
+  display: none;
+}
 .poker-add-members {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 8px;
+  label:has(:focus-visible) {
+    outline: 2px solid var(--oc-green-8);
+    outline-offset: 2px;
+  }
   .btn {
     display: inline-flex;
     align-items: center;

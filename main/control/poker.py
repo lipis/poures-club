@@ -77,7 +77,7 @@ ERRORS = {
   'has-money': 'Έχει ήδη βάλει λεφτά.',
   'gone': 'Η βραδιά δεν υπάρχει πια.',
   'said-no': 'Είπες όχι. Μόνο ο οικοδεσπότης μπορεί να σε καλέσει ξανά.',
-  'told-already': 'Το έμαθαν ήδη: δεν γυρίζει σε demo.',
+  'started-already': 'Ξεκίνησε ήδη: δεν γυρίζει σε demo.',
   'no-start': 'Πρώτα ο οικοδεσπότης πατάει το μεγάλο κουμπί.',
   'too-early': 'Το μεγάλο κουμπί βγαίνει την ώρα που ξεκινάμε.',
   'edit-only': 'Αυτό αλλάζει μόνο από τις «Αλλαγές».',
@@ -736,6 +736,7 @@ def host_context(night_db):
     'news': lines,
     'news_at': poker_store.to_local(night_db.news_at or datetime.utcnow()),
     'can_go_back': poker_notify.can_go_back(night_db),
+    'have_heard': bool(poker_notify.knew(night_db)),
     'script': poker_notify.script(night_db, next(iter(names.items()), ('', '…')))
     if night_db.rehearsal
     else None,
@@ -961,6 +962,7 @@ def invitation_context(night_db, user_db, state, error=None):
     'max_now': max_now,
     'later_max': night_db.later_max if (night_db.later_max or 0) > max_now else 0,
     'later_hours': poker.LATER,
+    'drinks': poker_store.own_drinks(night_db),
     'players': coming,
     'number': poker_notify.number(night_db, user_db.key.id()),
     'deaf': state == 'in' and not push.has_devices(user_db),
@@ -1207,7 +1209,7 @@ def poker_night(ref):
     link_guests=link_guests,
     link_members=link_members,
     hosts=poker_store.hosts(night_db, user_db)
-    if poker_store.in_charge(user_db, night_db)
+    if poker_store.can_hand_over(user_db, night_db)
     else None,
     html_class='poker-night-page',
     title=poker_store.name_text(night_db) or _('Βραδιά πόκερ'),
@@ -1217,6 +1219,7 @@ def poker_night(ref):
     name=poker_store.name_text(night_db),
     place=poker_store.place_text(night_db) if shows_place else '',
     starts_local=poker_store.to_local(night_db.starts_at),
+    drinks=poker_store.own_drinks(night_db),
     table_link=table_link(night_db) if shows_link else None,
     shows_rules=rule_changes.can_join(user_db) or poker_store.reads_rules(user_db, night_db),
     keeps_invitation=keeps_invitation(user_db, night_db),
@@ -1404,11 +1407,12 @@ def poker_clock(ref):
 def poker_host(ref):
   """A tap on a name and the night has another host, with an Undo (Lipis, 2026-12-27).
   The new one hears it a minute later (club_notify.py), and the phones at the table
-  ask for the page again by themselves (stage)."""
+  ask for the page again by themselves (stage). An invitation only night is out of the
+  last one's hands from that moment, so there it asks first and has no Undo."""
   night_db = get_night(ref)
   user_db = auth.current_user_db()
   over = night_db.status == 'closed' and poker_store.is_host(user_db, night_db)
-  if not over and not poker_store.in_charge(user_db, night_db):
+  if not over and not poker_store.can_hand_over(user_db, night_db):
     flask.abort(403)
   if not NightActionForm().validate_on_submit():
     flask.abort(400)
@@ -1431,13 +1435,17 @@ def poker_host(ref):
     text = _('Νέος οικοδεσπότης: {name}.', name=host_db.nickname or host_db.name)
     if poker_store.place_name(given_db) != was_at:
       text += ' %s.' % poker_store.place_text(given_db)
-    if poker_store.can_host(was_db):
+    if given_db.secret and not push.has_devices(host_db):
+      text += ' ' + _('Δεν έχει ειδοποιήσεις στο κινητό, οπότε πες το εσύ.')
+    if poker_store.can_host(was_db) and not given_db.secret:
       undo = 'place' if given_db.place != night_db.place else 'host'
       undo_url = flask.url_for('poker_host', ref=ref, user=was_db.key.id(), undo=undo)
       util.flash_undo(text, _('Αναίρεση'), undo_url)
     else:
       flask.flash(text, category='success')
     club_notify.queue_new_host(given_db, user_db)
+    if not poker_store.knows(user_db, given_db):
+      return flask.redirect(flask.url_for('club_poker'))  # until they are invited too
   return flask.redirect(night_url(night_db))
 
 

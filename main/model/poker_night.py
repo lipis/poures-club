@@ -37,7 +37,8 @@ class PokerNight(model.Base):
   special = ndb.StringProperty(default='')
   official = ndb.DateTimeProperty()  # when they did
   # What its list has heard so far, {'people': {member id: 'asked', 'in' or
-  # 'no'}, 'facts': {...}}, and when what they haven't leaves for their phones
+  # 'no'}, 'facts': {...}, 'before': [ids of who knew before it began again or
+  # changed hands]}, and when what they haven't leaves for their phones
   # (poker_notify.py).
   told = ndb.JsonProperty()
   news_at = ndb.DateTimeProperty()

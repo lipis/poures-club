@@ -24,6 +24,8 @@ Who is who on a night:
   invitation, on the Poker page too (control/poker.letter). After a yes they can
   always read it again. Once the night ends it is a night like any other: on the
   Poker page, in the tables and in the records.
+- Until then its host can give it to somebody else (can_hand_over()), and is on its
+  list from there on like everybody else (Lipis, 2026-12-29).
 - A special night starts as a rehearsal: until its host switches it to the real
   one, it is theirs alone. When its people hear of it is in poker_notify.py. Its
   seats and its max are no tap on its page: they change behind the edit button,
@@ -56,9 +58,10 @@ KEEP_DAYS = 30  # how long a deleted night can come back
 NEW_YEAR = 'new-year'
 SPECIALS = {NEW_YEAR: 'Η Πρωτοχρονιάτικη Πόκα {year}'}
 NEW_YEAR_OPENS = 20  # December: from then on it can be opened
-NEW_YEAR_HOUR = 2  # 1 January, 02:00 Greek time
+NEW_YEAR_HOUR = 1  # 1 January, 01:00 Greek time
 NEW_YEAR_LAST = 7  # January: the last day it can still be opened
 NEW_YEAR_MAX = (50, 100)  # euros: at first, and after poker.LATER hours
+NEW_YEAR_DRINKS = 2  # times what they drink: everybody brings their own
 # What an invitation says, wherever it is read: the phone's notification,
 # WhatsApp, the page. Not a word of what it is about (Lipis, 2026-12-27).
 INVITATION = (
@@ -290,6 +293,14 @@ def in_charge(user_db, night_db):
   return night_db.status != 'closed' and not night_db.private and runs_club(user_db)
 
 
+def can_hand_over(user_db, night_db):
+  """Who can give a night that is coming or on to another host: whoever is in charge
+  of it, and an invitation only one its host alone."""
+  if night_db.secret:
+    return night_db.status != 'closed' and is_host(user_db, night_db)
+  return in_charge(user_db, night_db)
+
+
 def remember(night_db):
   """This browser holds the table's link from now on."""
   seen = dict(flask.session.get(SESSION) or {})
@@ -447,12 +458,35 @@ def hand_over(night_db, host_db, moves=True):
   def give(db):
     if db.status == 'closed':
       return poker.CLOSED
-    db.user_key = host_db.key
+    was_key, db.user_key = db.user_key, host_db.key
     if moves and db.place == left:
       db.place = home
+    if db.secret and was_key != host_db.key:
+      _change_places(db, was_key.id(), host_db.key.id())
     return None
 
   return change(night_db, give)
+
+
+def _change_places(night_db, was_id, host_id):
+  """Inside a transaction, on an invitation only night: its new host comes off the list
+  and is at the table from the start, like whoever opens one. The last one goes on it
+  like everybody else, and is still coming if they were."""
+  import poker_notify
+
+  was, now = str(was_id), str(host_id)
+  invited = dict(night_db.invited or {}, **{was: 'asked'})
+  invited.pop(now, None)
+  night_db.invited = invited
+  poker.add_member(night_db.players, host_id, datetime.utcnow())
+  if night_db.special:
+    poker_notify.changed_hands(night_db, was, now)
+
+
+def own_drinks(night_db):
+  """Everybody brings their own drinks to it, this many times over; 0: nobody said
+  (Lipis, 2026-12-29: "it's a bring your drinks x2")."""
+  return NEW_YEAR_DRINKS if night_db.special == NEW_YEAR else 0
 
 
 def waits_start(night_db):
@@ -767,9 +801,9 @@ def fill_demo(players, regular_ids, now):
 
 ###############################################################################
 # Η Πρωτοχρονιάτικη Πόκα (Lipis, 2026-12-23): a cash game every 1 January at
-# 02:00, its place confirmed by two days before. It counts as the year that is
-# ending, one a year, and can still be opened until the end of 7 January
-# (Lipis, 2026-12-25)
+# 01:00 (Lipis, 2026-12-29), its place confirmed by two days before. It counts
+# as the year that is ending, one a year, and can still be opened until the end
+# of 7 January (Lipis, 2026-12-25)
 ###############################################################################
 def new_year_start(user_db, now=None):
   """When the coming New Year's night starts (UTC), for whoever may open it:
@@ -1004,6 +1038,11 @@ def when_text(night_db):
     return local_text(local)
   day = i18n.format_date(local.date(), 'weekday')
   return '%s %d, %s' % (day, local.year, clock_text(local))
+
+
+def day_text(night_db):
+  """'26 Δεκεμβρίου 2026', the day it was in Greece when the night started."""
+  return i18n.format_date(to_local(night_db.starts_at).date())
 
 
 def local_text(local):

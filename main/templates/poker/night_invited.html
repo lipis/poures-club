@@ -63,10 +63,16 @@
       </dl>
     </details>
   # endif
+  ## Until the first of them hears it costs nothing. After that it is all over again: what
+  ## is out leads nowhere until the new invitations leave (Lipis, 2026-12-29).
   # if can_go_back
     <form method="POST" action="{{act_url}}" data-poker-form>
       {{action_form.csrf_token}}
-      <button type="submit" name="do" value="rehearsal" class="btn btn-link btn-sm"><span class="bi bi-cone-striped"></span> {{_('Πίσω στο demo')}}</button>
+      # if have_heard
+        <button type="submit" name="do" value="rehearsal" class="btn btn-link btn-sm btn-confirm" data-message="{{_('Όλα από την αρχή; Οι προσκλήσεις που έφυγαν και οι απαντήσεις σβήνονται, η λίστα μένει. Κανείς δεν ακούει τίποτα, ώσπου να στείλεις τις καινούριες.')}}" data-yes="{{_('Πάλι από την αρχή')}}"><span class="bi bi-arrow-counterclockwise"></span> {{_('Πάλι από την αρχή')}}</button>
+      # else
+        <button type="submit" name="do" value="rehearsal" class="btn btn-link btn-sm"><span class="bi bi-cone-striped"></span> {{_('Πίσω στο demo')}}</button>
+      # endif
     </form>
   # endif
 </section>
