@@ -1308,90 +1308,21 @@
 }
 
 /* Poker -------------------------------------------------------------------------- */
-.tv-poker {
-  background: radial-gradient(circle at 30% 42%, var(--oc-green-7), var(--oc-green-9) 48%, var(--oc-gray-9) 100%);
-  .ts-top {
-    color: var(--oc-yellow-3);
-  }
-}
-.ts-cards {
-  position: relative;
-  height: 74cqh;
-  @container spot (max-aspect-ratio: 3/2) {
-    height: 100%;
-  }
-}
-.ts-card {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  justify-items: center;
-  box-sizing: border-box;
-  height: 100%;
-  aspect-ratio: 5 / 7;
-  padding: 0.6em;
-  border-radius: 0.8em;
-  background: var(--oc-white);
-  box-shadow: 0 0.5em 1.4em color-mix(in srgb, var(--oc-black) 40%, transparent);
-  color: var(--oc-gray-9);
-  transform: translateX(-42%) rotate(6deg);
-  animation: ts-deal 0.7s 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
-  &.is-back {
-    background:
-      repeating-linear-gradient(45deg, transparent 0 0.5em, color-mix(in srgb, var(--oc-white) 30%, transparent) 0.5em 0.7em),
-      var(--oc-red-8);
-    border: 0.45em solid var(--oc-white);
-    transform: translateX(-66%) rotate(-9deg);
-    animation-delay: 0.1s;
-  }
-  b {
-    display: flex;
-    align-items: center;
-    gap: 0.05em;
-    justify-self: start;
-    font-family: var(--font-family-display);
-    font-size: 2.1em;
-    font-weight: 800;
-    line-height: 1;
-    i {
-      font-size: 0.75em;
-    }
-  }
-  b:last-child {
-    justify-self: end;
-    transform: rotate(180deg);
-  }
-  img {
-    max-width: 100%;
-    height: 84%;
-    aspect-ratio: 1;
-    margin: auto;
-    border-radius: 24%;
-    object-fit: cover;
-  }
-  > i {
-    margin: auto;
-    font-size: 6em;
-    line-height: 1;
-  }
-}
-@keyframes ts-deal {
-  from {
-    opacity: 0;
-    transform: translate(60%, -70cqh) rotate(80deg);
-  }
-}
-.tv-night {
+.tv-casino {
   --glow: var(--oc-pink-5);
   background:
     linear-gradient(color-mix(in srgb, var(--oc-black) 45%, transparent), color-mix(in srgb, var(--oc-black) 70%, transparent)),
     repeating-linear-gradient(transparent 0 6.6cqh, var(--oc-gray-9) 6.6cqh 7.4cqh),
-    repeating-linear-gradient(90deg, var(--oc-indigo-9) 0 11.6cqw, var(--oc-gray-9) 11.6cqw 12cqw);
-  .ts-in {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
+    repeating-linear-gradient(90deg, var(--oc-grape-9) 0 11.6cqw, var(--oc-gray-9) 11.6cqw 12cqw);
+  .casino-bouncer {
+    align-self: end;
+    width: auto;
+    height: 78cqh;
+    max-width: 100%;
+    margin: 0 auto -5cqh;
+  }
+  .ts-say {
+    align-items: center;
     text-align: center;
   }
   .ts-head,
@@ -1403,24 +1334,32 @@
       0 0 0.5em var(--glow);
   }
   .ts-head {
-    font-size: 6.4em;
-    font-weight: 600;
+    font-size: 3.4em;
+    font-weight: 700;
     line-height: 1;
     animation: ts-flicker 5s linear infinite;
+    i {
+      --glow: var(--oc-yellow-5);
+      display: block;
+      font-family: var(--font-family-hand);
+      font-style: normal;
+      font-weight: 400;
+      text-shadow:
+        0 0 0.06em var(--glow),
+        0 0 0.18em var(--glow),
+        0 0 0.5em var(--glow);
+    }
   }
   .ts-top {
     --glow: var(--oc-cyan-5);
-    font-size: 2.6em;
-  }
-  .ts-line {
-    margin-top: 0.6em;
+    font-size: 1.9em;
   }
   @container spot (max-width: 420px) {
     .ts-head {
-      font-size: 3.1em;
+      font-size: 2.7em;
     }
     .ts-top {
-      font-size: 1.5em;
+      font-size: 1.4em;
     }
   }
 }

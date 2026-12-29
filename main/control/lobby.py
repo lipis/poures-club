@@ -1,7 +1,7 @@
 """The lobby: where the site opens for whoever is in no club, so for every new user
 (Lipis, 2026-12-27: "just have one dashboard for the new users, and we'll decide later").
 It says where they are, and has every club with a page of its own next to whoever is
-first in it. All of it is on those pages too, for everybody.
+first in it, but for a closed one. All of it is on those pages too, for everybody.
 
 User.in_lobby says who is new. A founder or an admin who is in no club lands here as
 well."""
@@ -10,7 +10,6 @@ import collections
 from datetime import datetime
 
 import flask
-from google.appengine.ext import ndb
 
 import chess_club
 import club_elo
@@ -19,8 +18,6 @@ import garmin_club
 import i18n
 import invites
 import model
-import poker_stats
-import poker_store
 
 from . import club_home
 from .history import CLUBS
@@ -50,13 +47,6 @@ def tennis():
   return by_elo([(db, db.elo) for db in ranked])[:TOP]
 
 
-def poker():
-  played = poker_store.played()
-  rows = poker_stats.elo_table(played, *poker_store.elo(played))
-  user_dbs = ndb.get_multi([ndb.Key(model.User, row['user']) for row in rows])
-  return by_elo([(db, row['elo']) for db, row in zip(user_dbs, rows)])[:1]
-
-
 def chess():
   rows = chess_club.elo_table(chess_club.handles(club_elo.chess_members()))
   return by_elo([(row['member'], row['elo']) for row in rows])[:1]
@@ -76,7 +66,6 @@ def record(club):
 
 FIRST = {
   clubs.TENNIS: tennis,
-  clubs.POKER: poker,
   clubs.CHESS: chess,
   clubs.MARATHON: lambda: record(clubs.MARATHON),
   clubs.CYCLING: lambda: record(clubs.CYCLING),

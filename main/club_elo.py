@@ -4,7 +4,8 @@ Each club rates its own games and none knows about the others: tennis in
 the datastore (User.elo, task.py), chess from the daily games between us
 (chess_club.elo) and poker from the closed tournaments (poker_store.elo).
 This puts the three side by side for one member: next to each club's tag
-on their page, and on the picture of their page when it is shared.
+on their page, and on the picture of their page when it is shared. The Elo of
+a closed club (clubs.CLOSED) is there only for the club, and on no picture.
 """
 
 import flask
@@ -79,11 +80,13 @@ def moved(user_db):
   """[(club key, Elo)] in KEYS order of the Elos that are no longer at
   their starting value: the ones worth showing off on a shared picture."""
   elos = of(user_db)
-  return [(key, elos[key]) for key in KEYS if key in elos and round(elos[key]) != START[key]()]
+  keys = [key for key in clubs.in_public(KEYS) if key in elos]
+  return [(key, elos[key]) for key in keys if round(elos[key]) != START[key]()]
 
 
 def version(user_db):
-  """Changes when the chess or the poker Elo does, for the address of the
-  shared picture (control/player.share_version has the tennis one)."""
+  """Changes when the chess Elo does, for the address of the shared picture
+  (control/player.share_version has the tennis one)."""
   elos = of(user_db)
-  return '.'.join('%d' % round(elos[key]) for key in KEYS if key != clubs.TENNIS and key in elos)
+  keys = [key for key in clubs.in_public(KEYS) if key != clubs.TENNIS and key in elos]
+  return '.'.join('%d' % round(elos[key]) for key in keys)

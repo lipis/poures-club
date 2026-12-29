@@ -29,7 +29,6 @@ from .history import garmin_members
 from .history import open_clubs
 from .history import viewer
 from .og import og_page_url
-from .welcome import poker_elo
 from . import watch as watch_pages
 
 # The opponent in the made-up examples, and their Elo.
@@ -155,7 +154,6 @@ def club_tour():
     own_records={club: own_records(me, club) for club in RECORDS},
     races=races.RACES,
     my_race=(me.wc3_race if me else None) or races.RACES[0],
-    **poker_elo(),
   )
 
 

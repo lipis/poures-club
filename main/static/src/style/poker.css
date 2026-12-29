@@ -1,4 +1,4 @@
-/* Poker club: the coming soon page (/clubs/poker/). Green felt, and the */
+/* Poker club: its own page (/clubs/poker/). Green felt, and the */
 /* sneak peek dealt on it as five cards, ace to ten. Greens, reds and grays */
 /* from Open Color; the cards are rounded rectangles like everything else. */
 
@@ -222,37 +222,6 @@
     @media (--phone) {
       margin-left: -8px;
     }
-  }
-  /* Seats face down for everyone outside the club. */
-  .poker-seats-hidden li > span {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
-    border: 1px dashed var(--oc-gray-3);
-    border-radius: 14px;
-    background: var(--oc-gray-0);
-    color: var(--oc-gray-4);
-    font-weight: 700;
-    letter-spacing: 0.1em;
-  }
-  .poker-back {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 3px solid var(--oc-white);
-    background: repeating-linear-gradient(45deg, var(--oc-red-6) 0 4px, var(--oc-red-7) 4px 8px);
-    box-shadow: 0 0 0 1px var(--oc-red-7);
-    color: var(--oc-white);
-    font-size: 14px;
-  }
-  .poker-hidden-note {
-    margin: 4px 0 8px;
-    color: var(--oc-gray-6);
-    font-size: 14px;
-  }
-  .poker-join {
-    margin: 6px 0 8px;
   }
 }
 

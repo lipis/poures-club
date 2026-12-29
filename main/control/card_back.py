@@ -10,6 +10,7 @@ import flask
 
 import achievements
 import card_backs
+import clubs
 import match_cache
 import model
 import slam_store
@@ -53,10 +54,10 @@ def _back(user_db):
     name=card_backs.spelled(user_db.username),
     colours=_colours()[user_id],
     cut=card_backs.pattern(user_id),
-    signs=card_backs.signs(user_db.club_tags_keys(), race and race[0]),
+    signs=card_backs.signs(user_db.public_club_keys, race and race[0]),
     stars=_stars(user_db),
     pearls=len(match_cache.player_matches(user_db.key)) // card_backs.PEARL,
-    crown=bool(user_db.owned_clubs),
+    crown=bool(clubs.in_public(user_db.owns)),
     potato=user_db.founder,
   )
 

@@ -51,6 +51,8 @@ CYAN_9 = (11, 114, 133)  # oc-cyan-9
 ORANGE_3 = (255, 192, 120)  # oc-orange-3
 ORANGE_6 = (253, 126, 20)  # oc-orange-6
 RED_8 = (224, 49, 49)  # oc-red-8
+PINK_6 = (230, 73, 128)  # oc-pink-6
+GRAPE_9 = (134, 46, 156)  # oc-grape-9
 BLUE_9 = (24, 100, 171)  # oc-blue-9
 ORANGE_9 = (217, 72, 15)  # oc-orange-9
 
@@ -192,6 +194,17 @@ def tv_card(title, line, brand):
   _put(img, _open('tv.png').rotate(-5, Image.BICUBIC, expand=True), 672, 40)
   palette = Palette(LIME_4, GRAY_9, WHITE, BARS[0])
   _words(img, title, '', line, palette, brand, size=104, width=560, top=216, most=1)
+  return og_image.jpeg(img)
+
+
+def casino_card(title, kicker, line, brand):
+  """The door of a closed club at night, and the potato in front of it: the drawing of
+  macro/casino.html, 640px wide."""
+  img = _slope(GRAY_9, mix(GRAPE_9, GRAY_9, 0.55))
+  front = _open('casino.png')
+  img.alpha_composite(front, (WIDTH - front.width - 20, HEIGHT - front.height))
+  palette = Palette(PINK_6, WHITE, WHITE, BARS[0])
+  _words(img, title, kicker, line, palette, brand, size=96, width=470, top=170)
   return og_image.jpeg(img)
 
 
