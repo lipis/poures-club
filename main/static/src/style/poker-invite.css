@@ -193,8 +193,9 @@
   grid-template-columns: 1fr auto;
   gap: 14px 18px;
   margin: 0;
-  /* Everybody knows the way to the host's little house. */
-  .invite-place {
+  /* Everybody knows the way to the host's little house, and what to bring to it. */
+  .invite-place,
+  .invite-drinks {
     position: relative;
     grid-column: 1 / -1;
     padding-right: 84px;
@@ -209,6 +210,11 @@
   }
   .invite-time {
     font-size: 26px;
+    line-height: 1;
+  }
+  .invite-drinks b {
+    color: var(--oc-red-8);
+    font-size: 22px;
     line-height: 1;
   }
   dt {

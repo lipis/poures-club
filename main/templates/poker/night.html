@@ -58,6 +58,9 @@
           <li><span class="bi bi-coin"></span> Blinds {{night_db.blinds.replace('/', ' / ')}} €</li>
           <li><span class="bi bi-arrow-up-circle"></span> Max buy-in {{max_now}} €{{(' · ' + _('{max} € μετά από {n} ώρες', max=later_max, n=later_hours)) if later_max}}</li>
         # endif
+        # if drinks and night_db.status != 'closed'
+          <li><span class="bi bi-cup-straw"></span> {{_('Ποτά')}}: {{_('Φέρε τα δικά σου')}} ×{{drinks}}</li>
+        # endif
         # set host_name = (host_db.nickname or host_db.name) if host_db else _('Πρώην μέλος')
         # if hosts
           <li><button type="button" class="poker-host-name" data-ask="poker-hosts" aria-haspopup="dialog"><span class="bi bi-house-door"></span> {{_('Οικοδεσπότης')}}: {{host_name}} <span class="bi bi-pencil" title="{{_('Αλλαγή')}}"></span><span class="sr-only">{{_('Αλλαγή')}}</span></button></li>

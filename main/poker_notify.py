@@ -302,8 +302,11 @@ def text(what, night_db, changed=(), before=None):
     return answers_text(night_db, changed)
   time = poker_store.to_local(night_db.starts_at).strftime('%H:%M')
   if what == 'hurry':
-    title = _('Βιάσου, ξεκινάμε στις {time}', time=time)
-    return title, with_place(_('Σε λίγο shuffle up and deal'), night_db, changed)
+    title, line = _('Βιάσου, ξεκινάμε στις {time}', time=time), _('Σε λίγο shuffle up and deal')
+    drinks = poker_store.own_drinks(night_db)
+    if drinks:
+      line += ' · ' + _('Μην ξεχάσεις τα ποτά σου ×{n}', n=drinks)
+    return title, with_place(line, night_db, changed)
   if what == 'ready':
     title = _('Ξεκινάμε στις {time}', time=time)
     return title, _('Τσέκαρέ τα όλα. Τότε βγαίνει και το μεγάλο κουμπί.')

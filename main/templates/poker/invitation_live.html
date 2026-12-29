@@ -54,6 +54,9 @@
         <div class="invite-place"><dt>{{_('Γιάφκα')}}</dt><dd>{{place or '…'}} <small>{{_('Ξέρεις πού είναι.') if place else place_text}}</small><img src="/p/img/christmas/house.svg" alt="" width="70" height="64"></dd></div>
         <div><dt>Buy-in</dt><dd>{{_('έως {max} €', max=max_now)}} <small>{{_('έως {max} € μετά από {n} ώρες', max=later_max, n=later_hours) if later_max}}</small></dd></div>
         <div><dt>Blinds</dt><dd>{{night_db.blinds.replace('/', ' / ')}} €</dd></div>
+        # if drinks
+          <div class="invite-drinks"><dt>{{_('Ποτά')}}</dt><dd>{{_('Φέρε τα δικά σου')}} <b>×{{drinks}}</b> <small>{{_('Ξέρεις πόσα πίνεις.')}}</small><img src="/p/img/house/drinks-bring.svg" alt="" width="64" height="64"></dd></div>
+        # endif
       </dl>
       ## The first rule comes first (Lipis, 2026-12-27).
       <section class="invite-rules">

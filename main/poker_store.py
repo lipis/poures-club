@@ -61,6 +61,7 @@ NEW_YEAR_OPENS = 20  # December: from then on it can be opened
 NEW_YEAR_HOUR = 1  # 1 January, 01:00 Greek time
 NEW_YEAR_LAST = 7  # January: the last day it can still be opened
 NEW_YEAR_MAX = (50, 100)  # euros: at first, and after poker.LATER hours
+NEW_YEAR_DRINKS = 2  # times what they drink: everybody brings their own
 # What an invitation says, wherever it is read: the phone's notification,
 # WhatsApp, the page. Not a word of what it is about (Lipis, 2026-12-27).
 INVITATION = (
@@ -480,6 +481,12 @@ def _change_places(night_db, was_id, host_id):
   poker.add_member(night_db.players, host_id, datetime.utcnow())
   if night_db.special:
     poker_notify.changed_hands(night_db, was, now)
+
+
+def own_drinks(night_db):
+  """Everybody brings their own drinks to it, this many times over; 0: nobody said
+  (Lipis, 2026-12-29: "it's a bring your drinks x2")."""
+  return NEW_YEAR_DRINKS if night_db.special == NEW_YEAR else 0
 
 
 def waits_start(night_db):

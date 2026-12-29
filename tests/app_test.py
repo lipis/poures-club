@@ -25586,6 +25586,8 @@ class AppTest(unittest.TestCase):
       'Ξέρεις πού είναι.',
       'έως 50 €',
       'έως 100 € μετά από 3 ώρες',
+      'Φέρε τα δικά σου <b>×2</b>',
+      'Ξέρεις πόσα πίνεις.',
       'κανείς δεν μιλάει για το Fight Club',
       'Δεν φέρνεις κανέναν.',
       'Δέχομαι',
@@ -25639,6 +25641,11 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get(look).status_code, 404)
     open_db = self.new_night()
     self.assertEqual(self.client.get('/poker/%s/invitation/' % open_db.ref).status_code, 404)
+
+    # On the night's own page too, and not on just any night.
+    self.login(self.alice)
+    self.assertIn('</span> Ποτά: Φέρε τα δικά σου ×2</li>', read())
+    self.assertNotIn('Φέρε τα δικά σου', read('/poker/%s/' % open_db.ref))
 
   def test_poker_an_invitation_is_there_to_read_again(self):
     from datetime import datetime
@@ -26275,7 +26282,10 @@ class AppTest(unittest.TestCase):
     self.assertEqual(heard(soon), both)
     bodies = dict((where.split('/')[-1], data['body']) for where, data, _more in sent)
     self.assertEqual(bodies['alice'], 'Τσέκαρέ τα όλα. Τότε βγαίνει και το μεγάλο κουμπί.')
-    self.assertEqual(bodies['bob'], 'Σε λίγο shuffle up and deal · Γιάφκα: Alicoσπιτο')
+    self.assertEqual(
+      bodies['bob'],
+      'Σε λίγο shuffle up and deal · Μην ξεχάσεις τα ποτά σου ×2 · Γιάφκα: Alicoσπιτο',
+    )
     self.assertEqual(heard(soon + timedelta(minutes=1)), [])
 
     # An hour later after all. They hear that first, then the call for the new
@@ -26287,7 +26297,10 @@ class AppTest(unittest.TestCase):
     self.send_news(night_db)
     self.client.post(url + 'edit/', data=dict(form, where='Boboσπιτο'))
     self.assertEqual([title[-5:] for _who, title in heard(soon)], ['03:00', '03:00'])
-    self.assertIn('Σε λίγο shuffle up and deal', [data['body'] for _w, data, _m in sent])
+    self.assertIn(
+      'Σε λίγο shuffle up and deal · Μην ξεχάσεις τα ποτά σου ×2',
+      [data['body'] for _w, data, _m in sent],
+    )
 
     # The job of every hour plans it, for the hour ahead of it.
     start += timedelta(hours=1)
