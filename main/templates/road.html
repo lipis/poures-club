@@ -62,21 +62,31 @@
               {% call founder_avatar(rider) %}<img src="{{rider.avatar_url_size(96)}}" alt="" width="48" height="48">{% endcall %}
               {{founder_name(rider, rider.name)}}
             </a>
-            <div class="history-kicker"><span class="bi bi-heart-fill" aria-hidden="true"></span> {{page.words.kicker}}</div>
+            <div class="history-kicker"><span class="bi bi-megaphone-fill" aria-hidden="true"></span> {{_('Προς όλους τους φαν')}}</div>
             <h1>{{(page.run_km + page.ride_km)|num}} <small>{{_('χλμ.')}}</small></h1>
-            # if page.friend
-              <p class="road-letter">{{page.words.letter|replace('{n}', page.head_start|num)}}</p>
-              # if page.caught_in
-                <p class="road-chase">{{_('Με αυτόν τον ρυθμό σε φτάνω το {year}.', year=page.caught_in)}}</p>
-              # endif
-              <p class="road-sign">{{face(page.friend)}} {{page.words.sign}}</p>
-            # endif
+            # set warm_up, ready = _('Αυτό ήταν το ζέσταμα.'), _('Ετοιμαστείτε για το {year}.', year=page.season)
+            <p class="road-warm-up">{{warm_up}}</p>
+            <p class="road-ready">{{ready}}</p>
             # if not secret_private()
               {{stories.story_button('story')}}
             # endif
           </div>
           ## The map is drawn under all of it, around this part.
           <div class="run-map" data-run-map><p data-run-name data-unit="{{_('χλμ.')}}" aria-hidden="true"></p></div>
+          ## The fans, the ones at the back first, as many as the widest screen needs. The
+          ## two signs, the year and whose fans they are, are as far from the middle, so that
+          ## the smallest one has them too.
+          # set signs = [page.season, rider_name]
+          <div class="road-fans" aria-hidden="true">
+            # for row in ('arms phone bell arms flag ' * 5 + 'arms phone', 'arms phone flag scarf arms horn scarf arms bell sign heart phone sign horn arms scarf bell flag arms phone horn arms')
+              <div>
+                # for one in row.split()
+                  # set sign = signs.pop(0)|string if one == 'sign' else ''
+                  <i style="--fan: {{road.FANS.index(one)}}; --place: {{loop.index0}}{{'; --letters: %d' % sign|length if sign}}">{{sign}}</i>
+                # endfor
+              </div>
+            # endfor
+          </div>
           <div class="run-player">
             <button type="button" class="run-play" data-run-play data-pause="{{_('Παύση')}}" disabled><span class="bi bi-play-fill" aria-hidden="true"></span> <span>{{_('Παίξ’ τα όλα')}}</span></button>
             <input type="range" min="0" max="{{page.runs + page.rides}}" value="{{page.runs + page.rides}}" data-run-seek aria-label="{{_('Από το πρώτο ως το τελευταίο')}}" disabled>
@@ -88,7 +98,7 @@
           </div>
         </header>
         # if not secret_private()
-          {{stories.story_box('story', page.share, share_title, url_for('road_page', _external=True))}}
+          {{stories.story_box('story', page.share, '%s: %s %s. %s %s' % (rider.name, (page.run_km + page.ride_km)|num, _('χλμ.')|trim('.'), warm_up, ready), url_for('road_page', _external=True))}}
           # for story in page.stories.values()|unique(attribute='id')
             {{stories.story_box(story.id, story, story.title, url_for('road_page', _external=True) + '#' + story.spot)}}
           # endfor
@@ -426,7 +436,7 @@
         <details class="story-card run-update" {{'open' if not page or not page.friend}}>
           <summary><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Από το {watch}, στις {date}', watch=page.watch, date=page.until|date_text) if page else '1'}}</summary>
           # if page and not page.friend
-            <p class="run-note">{{_('Λείπουν τα δικά σου τρεξίματα. Βάλ’ τα στο 42195, για να βγει και το γράμμα και όσα τρέξατε μαζί.')}}</p>
+            <p class="run-note">{{_('Λείπουν τα δικά σου τρεξίματα. Βάλ’ τα στο 42195, για να βγουν και όσα τρέξατε μαζί.')}}</p>
           # endif
           <form method="POST" action="{{url_for('road_save')}}" enctype="multipart/form-data">
             {{form.csrf_token}}

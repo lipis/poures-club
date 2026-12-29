@@ -308,6 +308,32 @@ class PicturesTest(unittest.TestCase):
       self.assertEqual((picture.format, picture.size), ('JPEG', (1080, 1920)), one)
       self.assertLess(len(drawn), 1000 * 1000, one)  # what the datastore takes
 
+  def test_the_one_for_the_fans(self):
+    """With names of any length, and without a route or a photo."""
+    face = io.BytesIO()
+    Image.new('RGB', (60, 60), (240, 62, 62)).save(face, 'JPEG')
+    for name, routes, photo in (
+      ('Bo', [], None),
+      ('Maximilianos-Alexandros Example', [line(41, SEA, 0.02, 0.01)], face.getvalue()),
+    ):
+      drawn = road_story.fans_story(
+        [(routes, (255, 146, 43), 1)],
+        [36, 18, 37, 19],
+        (20, 60, 50),
+        name=name,
+        line='1 run, 2 rides',
+        title=['12,345,678 km', 'fue el calentamiento'],
+        ready='Get ready for',
+        year=2027,
+        first=name.split()[0],
+        photo=photo,
+        brand='Example Club',
+        link='example.org/some-page',
+      )
+      picture = Image.open(io.BytesIO(drawn))
+      self.assertEqual((picture.format, picture.size), ('JPEG', (1080, 1920)), name)
+      self.assertLess(len(drawn), 1000 * 1000, name)
+
 
 if __name__ == '__main__':
   unittest.main()

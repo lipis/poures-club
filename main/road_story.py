@@ -1,6 +1,7 @@
-"""The special story pictures of the page of road.py: a part of it, each told in its own way,
-with a joke.
+"""The special story pictures of the page of road.py: all of it and its parts, each told in
+its own way, with a joke.
 
+- fans_story(): all of it, as an announcement to the fans for the year that comes.
 - climb_story(): all the metres up, one on top of the other, past the space station.
 - days_story(): the days in a row with a mountain in each, as an old travel poster.
 - passport_story(): a journey by bike, as the passport of a potato with a stamp a day, and
@@ -10,10 +11,10 @@ with a joke.
 - ring_story(): the two of them, as a boxing match.
 - bill_story(): all of it, as a bill that is paid in potatoes.
 
-They are as big as the ones of run_story.py, which has the plain ones, and here too
-nothing knows whose they are: road_jokes.py hands in the numbers and the words, already in
-the reader's language. A title is three lines at most and the last one, in yellow, is the
-point of it. What has to be seen stays between SAFE_TOP and SAFE_BOTTOM.
+They are as big as the plain one of run_story.py, and here too nothing knows whose they are:
+control/road.py and road_jokes.py hand in the numbers and the words, already in the reader's
+language. A title is three lines at most and the last one, in yellow, is the point of it.
+What has to be seen stays between SAFE_TOP and SAFE_BOTTOM.
 
 The potato and the few things in og/road/ are drawn once (og/README.md says from what). All
 the rest is drawn here, from the roads themselves: a mountain has the shape of the run that
@@ -30,6 +31,7 @@ from PIL import Image
 from PIL import ImageChops
 from PIL import ImageDraw
 from PIL import ImageFilter
+from PIL import ImageOps
 
 import og_image
 
@@ -40,10 +42,12 @@ from match_story import SAFE_TOP
 from match_story import WIDTH
 from match_story import _apart
 from og_scenes import mix
+from road import FANS
 from road import SPACE_FROM
 from road import STATION
 from run_story import SHARP
 from run_story import _jpeg
+from run_story import _lights
 from run_story import _shade
 
 SIZE = WIDTH, HEIGHT
@@ -196,6 +200,68 @@ def _map(days, wide, high, edge, sharp):
     (wide / 2 + (point[1] - (west + east) / 2) * squeeze * zoom) * sharp,
     (high / 2 - (point[0] - (south + north) / 2) * zoom) * sharp,
   )
+
+
+###############################################################################
+# An announcement to the fans
+###############################################################################
+# Their rows, the furthest one first: how wide each of them is, how far the next one stands,
+# where their feet are, how dark it is there and who they are, * for whoever looks the other
+# way.
+CROWD = (
+  (236, 130, 1700, 0.62, 'arms phone* arms bell* arms flag* arms phone* arms'),
+  (320, 204, 1815, 0.32, 'scarf arms* phone arms bell* horn'),
+  (430, 244, 1958, 0, 'horn* heart* sign bell flag'),
+)
+DARK = mix(TEAL_9, BLACK, 0.78)
+
+
+def _crowd(img, name):
+  """The fans. The one with the sign has written on it whose they are."""
+  sheet = Image.open(os.path.join(og_image.ASSETS, 'road', 'fans.png')).convert('RGBA')
+  cell, rnd = sheet.width // len(FANS), random.Random(3)
+  for wide, step, feet, dark, row in CROWD:
+    high = round(sheet.height * wide / cell)
+    for place, one in enumerate(row.split()):
+      left = cell * FANS.index(one.strip('*'))
+      fan = sheet.crop((left, 0, left + cell, sheet.height)).resize((wide, high), Image.LANCZOS)
+      shape, fan = fan.getchannel('A'), fan.convert('RGB')
+      fan = Image.blend(fan, Image.new('RGB', fan.size, DARK), dark)
+      if one == 'sign':
+        pen = ImageDraw.Draw(fan)
+        text, font = og_image._fit(pen, name, 'hand', 100, wide * 0.65, 30)
+        pen.text((wide * 0.482, high * 0.303), text, RED_8, font, 'mm')
+      if one.endswith('*'):
+        fan, shape = ImageOps.mirror(fan), ImageOps.mirror(shape)
+      spot = 40 + step * place - wide // 2, feet - high + rnd.randint(-12, 12)
+      img.paste(fan, spot, shape)
+
+
+def fans_story(layers, box, ground, name, line, title, ready, year, first, photo, brand, link):
+  """JPEG bytes. layers, box and ground: the map of all the routes, as run_story._lights() has
+  them. name and line: whose fans they are, and what they did. title: two lines, and ready
+  the words before the year. first: the name on the sign."""
+  stops = [(200, 255), (260, 70), (320, 70), (380, 255), (600, 255), (740, 60), (880, 0)]
+  img = _lights(ground, layers, box, (50, 300, WIDTH - 100, 440), stops)
+  draw = ImageDraw.Draw(img)
+  _top(img, brand, link)
+  face, y = 112, 690
+  portrait = og_image.avatar(face, photo, name)
+  img.paste(portrait, (PAD, y), portrait)
+  x, room = PAD + face + 26, WIDTH - PAD * 2 - face - 26
+  text, font = og_image._fit(draw, name, 'bold', 52, room)
+  draw.text((x, y + 48), text, WHITE, font, 'ls')
+  text, font = og_image._fit(draw, line, 'medium', 34, room, 22)
+  draw.text((x, y + 96), text, og_image.ASH, font, 'ls')
+  room = WIDTH - PAD * 2
+  y = _title(draw, title, 838, 146, room, inks=(WHITE, WHITE)) + 98
+  text, font = og_image._fit(draw, og_image._caps(ready), 'news', 92, room)
+  draw.text((PAD - 2, y), text, YELLOW_3, font, 'ls')
+  # The year is from the one side to the other, and they stand in front of it.
+  size = int(100 * (room + 20) / og_image._font('news', 100).getlength(str(year)))
+  draw.text((PAD - 14, y + 26), str(year), YELLOW_3, og_image._font('news', size), 'lt')
+  _crowd(img, first)
+  return _jpeg(img)
 
 
 ###############################################################################

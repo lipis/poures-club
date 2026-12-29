@@ -24,11 +24,11 @@ import my_runs
 import og_image
 import road
 import road_jokes
-import run_story
 import secret_pages
 import slam_store
 
 from i18n import gettext as _
+from road_story import fans_story
 
 from main import app
 from . import watch
@@ -163,6 +163,11 @@ def story_version(rider_db, data):
   return '%s-%s' % (picture_version(rider_db, data), words_of('road'))
 
 
+def fans_version(rider_db, data):
+  """The same for the one of all of it, which has a year on it."""
+  return '%s-%d' % (story_version(rider_db, data), road.season(slam_store.today()))
+
+
 def part_version(rider_db, data, story):
   """The same for the story of a part of the page (road_jokes.py), which may have somebody
   else on it too."""
@@ -215,28 +220,21 @@ def picture(rider_db, data):
 
 
 def draw_story(rider_db, data, photo):
-  """All the routes, what they add up to and the mountains."""
+  """All the routes, and to the fans that they were only the warm-up."""
   runs, rides, number = data['runs'], data['rides'], i18n.format_number
-  mountains = road.mountains(runs, data['heights'])
-  return run_story.runs_story(
+  return fans_story(
     layers(runs, rides),
     data['box'] or [0, 0, 1, 1],
+    FOREST,
     name=rider_db.name,
-    big=number(road.km(runs) + road.km(rides)),
-    unit=_('χλμ.'),
     line=_(
       '{runs} τρεξίματα, {rides} ποδηλατάδες', runs=number(len(runs)), rides=number(len(rides))
     ),
-    stats=[
-      (_('Με τα πόδια'), number(road.km(runs))),
-      (_('Με το ποδήλατο'), number(road.km(rides))),
-      (_('Έβερεστ'), number(sum(row['up'] for row in runs + rides) / my_runs.EVEREST)),
-    ],
+    title=[_('{n} χλμ.', n=number(road.km(runs) + road.km(rides))), _('ήταν το ζέσταμα')],
+    ready=_('Ετοιμαστείτε για το'),
+    year=road.season(slam_store.today()),
+    first=road_jokes.first_name(rider_db),
     photo=photo,
-    founder=rider_db.founder,
-    ground=FOREST,
-    hills=[data['heights'][str(row['run']['id'])] for row in mountains],
-    hills_line=_('{n} μέτρα ανηφόρα με τα πόδια', n=number(sum(run['up'] for run in runs))),
     brand=brand(),
     link=story_address('/' + words_of('road')),
   )
@@ -262,7 +260,8 @@ def friend_runs():
 def page_data(rider_db, data):
   runs, rides, trips, photos = (data[key] for key in ('runs', 'rides', 'trips', 'photos'))
   until = my_runs.date.fromisoformat(data['until'])
-  friend = friend_db, others, others_until = friend_runs()
+  friend = friend_runs()
+  friend_db, others = friend[:2]
   lang = i18n.get_lang()
   both = road.together(runs, others)
   for row in both:
@@ -290,16 +289,14 @@ def page_data(rider_db, data):
     one['after'] = after and dict(after, name=greek.shown(after['name'], lang))
   long = [(by_id[ride_id], route) for ride_id, route in data['long']]
   return {
-    'share': story_link('road_story', story_version(rider_db, data), '1.jpg'),
+    'share': story_link('road_story', fans_version(rider_db, data), '1.jpg'),
     'stories': stories,  # by the id of the part of the page that they are about
     'version': data['version'],
-    'words': data['words']['el' if lang == 'el' else 'en'],
+    'season': road.season(slam_store.today()),
     'photos': photos,
     'of_trips': of_trips,
     'album': album,
     'friend': friend_db,
-    'head_start': road.head_start(runs, others),
-    'caught_in': road.caught_in(runs, others, min(until, others_until or until)),
     'until': until,
     'watch': data['watch'],
     'first': min(my_runs.day_of(rows[0]) for rows in (runs, rides) if rows),
@@ -396,7 +393,7 @@ def road_story(rider_db):
   if not data:
     flask.abort(404)
   photo = avatars.one(rider_db)
-  version = story_version(rider_db, data)
+  version = fans_version(rider_db, data)
   return story_answer(REST, version, photo, lambda: draw_story(rider_db, data, photo), '1.jpg')
 
 

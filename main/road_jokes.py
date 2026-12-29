@@ -1,5 +1,5 @@
 """What the special stories of the page of road.py say: the joke on each and the numbers in
-it. road_story.py draws them, and the plain one of the whole page is in control/road.py.
+it. road_story.py draws them, and what the one of the whole page says is in control/road.py.
 
 Every number is worked out from the runs and the rides, so that it stays right as more of
 them come in, and a part of the page with nothing to tell has no story. tell() gives one of

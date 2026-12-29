@@ -301,6 +301,7 @@ const initReplay = (root: HTMLElement): void => {
 
   const setPlaying = (value: boolean): void => {
     playing = value;
+    hero.classList.toggle('is-playing', value); // for the fans of road.css
     setButton(play, value, ['play-fill', 'pause-fill'], words);
     if (value) return;
     clear(over);
