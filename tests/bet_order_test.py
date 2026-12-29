@@ -234,20 +234,20 @@ class BetOrderTest(unittest.TestCase):
     self.assertEqual(bet_order.total(self.order), 191)
     self.assertEqual(bet_order.pays(self.order, 19100), (10000, {'7': 4700, 'x1': 4400}, 0))
     for cents in (1000, 9999, 12345, 19400, 33333, 100000):
-      lost, theirs, won = bet_order.pays(self.order, cents)
-      self.assertEqual(lost + sum(theirs.values()) + won, cents)
+      won, theirs, lost = bet_order.pays(self.order, cents)
+      self.assertEqual(won + sum(theirs.values()) + lost, cents)
       self.assertTrue(all(part % 100 == 0 for part in theirs.values()), cents)
       self.assertLessEqual(theirs['x1'], theirs['7'])
-      self.assertLessEqual(lost, bet_places.LIMIT * 100)
+      self.assertLessEqual(won, bet_places.LIMIT * 100)
 
-  def test_whoever_lost_never_pays_more_than_the_limit(self):
+  def test_whoever_won_never_pays_more_than_the_limit(self):
     alone = self.order._replace(people={'1': None, '2': None})
     self.assertEqual(bet_order.pays(alone, 9800), (9800, {}, 0))
     self.assertEqual(bet_order.pays(alone, 10000), (10000, {}, 0))
     self.assertEqual(bet_order.pays(alone, 13050), (10000, {}, 3050))
-    # Four times as much as it says here: the guests pay theirs, and whoever won what is over.
-    lost, theirs, won = bet_order.pays(self.order, 4 * 17600)
-    self.assertEqual((lost, theirs, won), (10000, {'7': 17600, 'x1': 17600}, 25200))
+    # Four times as much as it says here: the guests pay theirs, and whoever lost what is over.
+    won, theirs, lost = bet_order.pays(self.order, 4 * 17600)
+    self.assertEqual((won, theirs, lost), (10000, {'7': 17600, 'x1': 17600}, 25200))
 
   def test_with_nothing_left_on_the_order_everybody_pays_the_same(self):
     for what in bet_order.lines_of(self.order, TWO):

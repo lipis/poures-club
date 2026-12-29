@@ -675,7 +675,7 @@
     &:has(.bet-change[open]) .bet-dishes {
       display: none;
     }
-    /* What each of them pays: whoever lost, a guest, and whoever won. */
+    /* What each of them pays: whoever won, a guest, and whoever lost. */
     .bet-split {
       margin: 8px 0 12px;
       font-weight: 700;

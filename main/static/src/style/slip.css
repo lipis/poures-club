@@ -306,15 +306,6 @@
     background: var(--oc-gray-1);
     object-fit: cover;
   }
-  &:not(:disabled):hover,
-  &:not(:disabled):focus-visible {
-    border-color: var(--oc-red-6);
-    background: color-mix(in srgb, var(--oc-red-6) 6%, transparent);
-  }
-  &:disabled {
-    background: var(--oc-gray-1);
-    color: var(--ui-muted);
-  }
   /* Somebody is on the other side already: this one is on at once. */
   &.is-free {
     border-color: var(--oc-yellow-6);
@@ -344,6 +335,11 @@
   .slip-ifs {
     font-size: 13px;
   }
+  &:hover,
+  &:focus-visible {
+    border-color: var(--oc-red-6);
+    background: color-mix(in srgb, var(--oc-red-6) 6%, var(--ui-card));
+  }
 }
 
 /* A slip in one line, on the homepage and with its bet. */
@@ -362,7 +358,7 @@
   border-radius: 4px;
   background: var(--oc-white);
   box-shadow: 0 1px 3px color-mix(in srgb, var(--oc-black) 22%, transparent);
-  > a {
+  > a:not(.btn) {
     display: flex;
     flex: 1;
     gap: 6px;

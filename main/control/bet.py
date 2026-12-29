@@ -132,7 +132,7 @@ def busy_with(user_db, all_bets):
 #   can     whoever is looking may offer one, and max with too many of their offers waiting
 #   answer  it waits for their answer, and set for them to set it
 #   open    it waits for the other's, and agreed for whoever sets it
-#   on, chicken, and lost or won until the dinner is done
+#   on, chicken, and until the dinner is done pays for whoever treats, and eats for the other
 Ticket = collections.namedtuple('Ticket', 'state people left url shown money')
 
 
@@ -160,12 +160,12 @@ def ticket_with(user_db, me_db, all_bets):
   if money:
     state, people, left = 'on', shown.people, shown.euros
     if shown.stage == 'owed':
-      state = 'lost' if slips.is_behind(shown, me_db) else 'won'
+      state = 'pays' if slips.is_behind(shown, me_db) else 'eats'
       left = [shown.owed if n == shown.behind else 0 for n in (0, 1)]
   else:
     state, people, left = shown.stage, shown.players, shown.now['left']
     if state == 'over':
-      state = 'lost' if bets.loser(shown).key == me_db.key else 'won'
+      state = 'pays' if bets.owes(shown).key == me_db.key else 'eats'
     else:
       state = bets.to_do(shown, me_db) or state
   if people[1].key == me_db.key:

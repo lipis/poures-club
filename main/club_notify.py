@@ -342,26 +342,22 @@ def dinner_added(ref, by_key):
 ###############################################################################
 # Money on a bet (slips.py)
 ###############################################################################
-SLIP_DELAY = 10 * 60  # time to take a new one back before anybody hears of it
 FAN_DELAY = 2 * 60
 FAN_QUIET = 24 * 3600  # with them, not with them and with them again is one piece of news
 
 
 def queue_slip(slip_db):
-  """Call after every step of a slip: a new one, the other side of it, a comeback."""
-  stage, delay = ('on', 0) if slip_db.taker_key else ('open', SLIP_DELAY)
-  deferred.defer(slip_moved, slip_db.key, stage, len(slip_db.goes), _countdown=delay)
+  """Call when somebody is on the other side of a slip, and for a comeback. Nobody hears of
+  one that waits: whoever started it sends it to a friend."""
+  deferred.defer(slip_is_on, slip_db.key, len(slip_db.goes))
 
 
-def slip_moved(slip_key, stage, goes):
+def slip_is_on(slip_key, goes):
   ensure_config()
-  shown = next((shown for shown in slips.everything() if shown.db.key == slip_key), None)
-  if not shown or (shown.stage, len(shown.db.goes)) != (stage, goes):
+  shown = slips.by_id(slip_key.id())
+  if not shown or (shown.stage, len(shown.db.goes)) != ('on', goes):
     return  # gone, or one step further already
-  if stage == 'open':
-    if shown.picks[1].key not in shown.not_for:
-      push.slip_asks(shown)
-  elif shown.comeback:
+  if shown.comeback:
     push.slip_comeback(shown)
   else:
     push.slip_taken(shown)

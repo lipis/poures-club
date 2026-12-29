@@ -3,9 +3,10 @@ the favorite", "make it fair and fun", "to pay for the dinner", and that evening
 make bets only on bets"). The bets, the ones that two people play, are in bets.py.
 
 1. While a bet is on, whoever is on the ranking says who wins it, with a tap under it. The
-   first one waits for somebody who is with the other player. So a slip is always between
-   two people, each with a different one of the two who play. Whoever plays can only be
-   with themselves.
+   first one waits for somebody who is with the other player, and can send it to a friend.
+   So a slip is always between two people, each with a different one of the two who play,
+   and never one of those (Lipis, 2026-12-29: "always between two other people that are not
+   part of the match").
 2. There are always 100 € on the table, a dinner for two. Each puts in as many as the
    chance that their player has to win the whole bet from where it is: with a favorite of
    68%, 68 € against 32 (bet.py, stakes.py). Nobody picks an amount, and it stays as it was
@@ -165,6 +166,8 @@ def one(slip_db, user_dbs, all_bets, now=None):
     stage, ends = 'open', go.at + timedelta(OFFER_DAYS)
     if not on.bet or on.bet.stage != 'on' or _matches_since(on, go.at):
       stage = 'gone'  # it isn't worth the same any more
+    elif bets.is_in(on.bet, people[0]):
+      stage = 'gone'  # until 2026-12-29 whoever played could be with themselves
   elif slip_db.eaten:
     stage, ends = 'eaten', slip_db.eaten + timedelta(DONE_DAYS)
   elif playing:
@@ -275,9 +278,8 @@ def busy(all_slips, user_db):
 # The two sides of a bet
 ###############################################################################
 # One side: with player, for so many euros. against is the slip that waits for somebody on
-# this side, or None and then this one will wait. can is False on the side of the opponent
-# of whoever is looking.
-Side = collections.namedtuple('Side', 'bet player other euros against can')
+# this side, or None and then this one will wait.
+Side = collections.namedtuple('Side', 'bet player other euros against')
 
 
 def on_court(player_dbs):
@@ -304,12 +306,13 @@ def _side(all_slips, me_db, bet, n, cost):
       if me_db.key != shown.people[0].key and me_db.key not in shown.not_for:
         against = shown
   euros = against.euros[1] if against else cost
-  return Side(bet, pick_db, other_db, euros, against, me_db.key != other_db.key)
+  return Side(bet, pick_db, other_db, euros, against)
 
 
 def row(all_slips, me_db, bet):
-  """The two sides of a bet, or None when they can't put money on it or have already."""
-  if not bets.can_take_part(me_db) or not takes_money(bet):
+  """The two sides of a bet, or None when they can't put money on it, because they play it
+  themselves for one, or have already."""
+  if not bets.can_take_part(me_db) or bets.is_in(bet, me_db) or not takes_money(bet):
     return None
   for shown in all_slips:
     if shown.stage in ('open', 'on') and is_in(shown, me_db) and is_on(shown, bet):
@@ -327,7 +330,7 @@ def rows(all_slips, me_db, all_bets):
 def free_side(all_slips, shown, user_db):
   """The other side of one that waits, or None when they can't take it."""
   sides = row(all_slips, user_db, shown.on.bet) if shown.stage == 'open' else None
-  return next((side for side in sides or () if side.can and side.against is shown), None)
+  return next((side for side in sides or () if side.against is shown), None)
 
 
 def in_order(all_slips, user_db):
@@ -343,12 +346,11 @@ def in_order(all_slips, user_db):
 
 
 def for_home(all_slips, user_db):
-  """What the homepage has for them: their own, what they can take, starting with whoever
-  says that they will lose, and whoever is behind and could use them."""
+  """What the homepage has for them: their own, what they can take, and whoever is behind and
+  could use them."""
   live = [shown for shown in in_order(all_slips, user_db) if shown.stage in LIVE]
   own = [shown for shown in live if is_in(shown, user_db)]
   waiting = [shown for shown in live if free_side(all_slips, shown, user_db)]
-  waiting.sort(key=lambda shown: shown.picks[1].key != user_db.key)
   behind = [
     shown for shown in live if can_be_fan(shown, user_db) and user_db.key not in shown.db.fan_keys
   ]
@@ -400,17 +402,19 @@ Comeback = collections.namedtuple('Comeback', 'bet player other less more win lo
 
 
 def comebacks(shown, user_db, all_bets):
-  """What whoever is behind can pick from, [Comeback] for each bet that is on: either of its
-  two, but nobody is ever against themselves. The closest first: a favorite of 97% wins
-  back 3 €. Nothing when they owe the whole dinner."""
+  """What whoever is behind can pick from, [Comeback] for each bet that is on and that
+  neither of them plays: either of its two. The closest first: a favorite of 97% wins back
+  3 €. Nothing when they owe the whole dinner."""
   if shown.stage != 'owed' or not is_behind(shown, user_db):
     return []
-  ahead_db, found = shown.people[1 - shown.behind], []
+  found = []
   for bet in filter(takes_money, all_bets):
+    if any(bets.is_in(bet, person) for person in shown.people):
+      continue
     costs, options = stakes.prices(bets.chance(bet)), []
     for cost, pick_db, other_db in zip(costs, bet.players, bet.players[::-1]):
       euros = stakes.comeback(shown.owed, cost)
-      if euros and user_db.key != other_db.key and ahead_db.key != pick_db.key:
+      if euros:
         less, more = euros
         win, lose = shown.owed - less, shown.owed + more
         options.append(Comeback(bet, pick_db, other_db, less, more, win, lose))

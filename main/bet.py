@@ -3,7 +3,7 @@ other, and whoever gets there first wins it. The sets are the ones of their matc
 a new match moves the score by itself, and a corrected one corrects it.
 
 A piece of food on somebody's board is a set that they still need: the first empty
-board wins, and whoever loses pays for the dinner. The two also climb a mountain with
+board wins, and whoever has it pays for the dinner. The two also climb a mountain with
 their sets, and the first at the top has the house there.
 
 The first of all the bets is here, in code. The ones that the players make are in

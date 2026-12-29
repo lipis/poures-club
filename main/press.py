@@ -27,8 +27,8 @@ QUESTIONS = {
   'title': ('Πού θα μπει το κύπελλο;',),
   'semi_final': ('Κοιμάσαι πριν από ένα Final;',),
   # It settled a bet: for whoever won that, and for the other.
-  'eats': ('Τι θα παραγγείλεις;',),
   'pays': ('Έφερες πορτοφόλι;',),
+  'eats': ('Τι θα παραγγείλεις;',),
   'win': (
     'Ποιο ήταν το μυστικό;',
     'Πού κρίθηκε;',
@@ -61,7 +61,7 @@ def question(match_db, user_key, stake=()):
   elif won and 'title' in stake:
     kind = 'title'
   elif 'bet' in stake or 'bet_lost' in stake:
-    kind = 'eats' if won == ('bet' in stake) else 'pays'
+    kind = 'pays' if won == ('bet' in stake) else 'eats'
   elif won and 'semi_final' in stake:
     kind = 'semi_final'
   else:

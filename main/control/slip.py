@@ -123,13 +123,13 @@ def slip_say():
   bet = bets.by_ref(form.get('bet', ''))
   sides = slips.row(slips.everything(), me_db, bet) if bet else None
   side = next((side for side in sides or () if side.player.username == form.get('pick')), None)
-  if not side or not side.can:
+  if not side:
     return _look_again()
   against = side.against.db.key.id() if side.against else 0
   if (form.get('slip', type=int), form.get('euros', type=int)) != (against, side.euros):
     return _look_again()
   if not side.against:
-    club_notify.queue_slip(slips.start(me_db, side))
+    slips.start(me_db, side)
     return _back(_('Είναι στο τραπέζι και περιμένει κάποιον απέναντι.'))
   slip_db = slips.take(side.against.db.key, me_db)
   if not slip_db:

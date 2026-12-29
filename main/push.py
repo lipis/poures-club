@@ -243,10 +243,10 @@ def bet_settled(shown, user_db):
   winner_db = shown.players[shown.now['winner']]
   with in_lang(user_db):
     if user_db.key == winner_db.key:
-      title, body = _('Κέρδισες το στοίχημα!'), _('Το δείπνο είναι κερασμένο.')
+      title, body = _('Κέρδισες το στοίχημα!'), _('Το δείπνο το κερνάς εσύ.')
     else:
       title = _('Το στοίχημα το κέρδισε ο παίχτης {name}', name=winner_db.nickname)
-      body = _('Το δείπνο το κερνάς εσύ.')
+      body = _('Το δείπνο είναι κερασμένο, το φιλοδώρημα δικό σου.')
     body += ' ' + _('Πες μου τι πίνεις, και τα υπόλοιπα είναι δικά μου.')
     url, tag = _bet_page(shown)
   return send(user_db, title, body, '%s#dinner' % url, tag=tag)
@@ -383,25 +383,6 @@ def _slip_page(shown):
 def _on(shown):
   """The two that the money is on, as 'Alice – Bob'."""
   return ' – '.join(player_db.nickname for player_db in shown.on.players)
-
-
-def slip_asks(shown):
-  """Somebody put money on a bet (slips.One) and waits: the one who loses it, if you ask
-  them, hears it first."""
-  _ = i18n.gettext
-  player_db, user_db = shown.picks
-  with in_lang(user_db):
-    title = _(
-      '{name} λέει ότι χάνεις από {player}',
-      name=shown.people[0].nickname,
-      player=player_db.nickname,
-    )
-    theirs, yours = shown.euros
-    body = _(
-      'Βάζει {theirs} € στο στοίχημά σας. Με {yours} € είσαι μέσα.', theirs=theirs, yours=yours
-    )
-    url, tag = _slip_page(shown)
-  return send(user_db, title, body, url, tag=tag)
 
 
 def slip_taken(shown):
