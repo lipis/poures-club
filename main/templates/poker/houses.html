@@ -1,6 +1,9 @@
 ## The places and their hands, the best first (poker_house.everyone()), for whoever
-## can have one. A line opens to its five cards and what holds there.
+## can have one. A line opens to its five cards and what holds there. Whoever runs the
+## club changes any of them from there, and sets up those that are missing.
 # import 'macro/poker_house.html' as cards
+## The one they have just changed, open and with its Undo (control/poker_house.say_changed()).
+# set changed = get_flashed_messages(category_filter=['house'])|last
 <section class="story-card poker-houses" id="houses">
   <h2>{{_('Οι γιάφκες')}}</h2>
   # if my_house.waiting and my_house.cards
@@ -14,8 +17,9 @@
     <ol class="house-list">
       # for house in houses
         # set mine = house.user.key.id() == my_id
-        <li class="{{'me' if mine}}">
-          <details>
+        # set is_changed = changed and changed.user == house.user.key.id()
+        <li id="house-{{house.user.key.id()}}" class="{{'me' if mine}}">
+          <details {{'open' if is_changed}}>
             <summary>
               <span class="poker-rank-no">{{house.number or ''}}</span>
               <img class="poker-rank-avatar" src="{{house.user.avatar_url_size(72)}}" alt="" loading="lazy">
@@ -34,12 +38,34 @@
                 </div>
               # endif
             </div>
+            # set form_url = house_form_url(house.user)
+            # if form_url and not mine
+              <div class="house-tools">
+                {{cards.to_form(house, form_url, mine, 'btn-sm')}}
+                # if is_changed
+                  <form method="POST" action="{{changed.url}}" hx-swap="innerHTML show:none">
+                    {{undo_form().csrf_token}}
+                    <button type="submit" class="btn btn-default btn-sm btn-loading"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Αναίρεση')}}</button>
+                  </form>
+                # endif
+              </div>
+            # endif
           </details>
         </li>
       # endfor
     </ol>
   # else
     <p class="soon">{{_('Καμία γιάφκα δεν έχει κανόνες ακόμα.')}}</p>
+  # endif
+  # if houses_missing
+    <div class="house-missing">
+      <b>{{_('Στήσε εσύ όποια λείπει')}}</b>
+      <ul>
+        # for user_db in houses_missing
+          <li><a href="{{house_form_url(user_db)}}"><img src="{{user_db.avatar_url_size(64)}}" alt="" loading="lazy"> <span>{{poker_own_place(user_db.key)}}</span></a></li>
+        # endfor
+      </ul>
+    </div>
   # endif
   # if my_house.rules
     <a class="btn btn-default poker-new" href="{{url_for('poker_house_rules')}}"><span class="bi bi-house-door" aria-hidden="true"></span> {{_('Οι κανόνες του σπιτιού μου')}}</a>

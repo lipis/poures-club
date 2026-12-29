@@ -1,13 +1,11 @@
 ## What holds in the place of the night (poker_house.py). On a phone, and everywhere
 ## once the night is on, it is one line with the drawings, and a tap deals the cards.
 ## Until it starts this is in the live part, with what the house covers for the game.
-## Whoever lives there says so right here, once, and gets the way to the form.
+## Whoever lives there says so right here, once. They get the way to the form, and so
+## does whoever runs the club.
 # import 'macro/poker_house.html' as cards
 # set mine = current_user.user_db and current_user.user_db.key == house.user.key
-
-# macro to_form()
-  <a class="btn btn-default {{'btn-sm' if house.rules}}" href="{{url_for('poker_house_rules', next=url_for('poker_night', ref=night_db.ref))}}"><span class="bi bi-{{'pencil' if house.rules else 'house-door'}}" aria-hidden="true"></span> {{_('Οι κανόνες του σπιτιού μου') if house.rules else _('Βάλε τους κανόνες του σπιτιού σου')}}</a>
-# endmacro
+# set form_url = house_form_url(house.user, night_db)
 
 # if house.rules or supplies or asks_supplies
   <section class="poker-panel night-house {{'is-open' if night_db.status == 'open'}}">
@@ -35,10 +33,10 @@
         {{cards.hand(house)}}
       </div>
     # endif
-    # if mine
-      {{to_form()}}
+    # if form_url
+      {{cards.to_form(house, form_url, mine, 'btn-sm' if house.rules or not mine)}}
     # endif
   </section>
-# elif mine
-  <p class="night-house-new">{{to_form()}}</p>
+# elif form_url
+  <p class="night-house-new">{{cards.to_form(house, form_url, mine, 'btn-sm' if not mine)}}</p>
 # endif

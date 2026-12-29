@@ -466,6 +466,11 @@ def club_poker():
     nights=nights,
     houses=poker_house.everyone() if has_house else None,
     my_house=poker_house.of(me) if has_house else None,
+    # Whoever runs the club sets up everybody else's too.
+    houses_missing=[db for db in poker_house.missing() if db.key != me.key]
+    if poker_store.runs_club(me)
+    else [],
+    poker_own_place=poker_store.own_place,
     launched=launched,
     elo_rows=elo_rows,
     money=money,

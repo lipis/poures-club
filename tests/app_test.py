@@ -24797,6 +24797,130 @@ class AppTest(unittest.TestCase):
     self.assertEqual(again.cards, house.cards)
     self.assertEqual(self.supplies_of(self.alice), [False, False, False])
 
+  def test_poker_captain_sets_up_the_houses_of_the_others(self):
+    import poker_house
+
+    self.poker_players()
+    neo = self.member_of('neo', 'poker', owns=['poker'])
+
+    def url(user_db):
+      return '/poker/house/%d/' % user_db.key.id()
+
+    def rules_of(user_db):
+      return [rule.key for rule in poker_house.of(user_db).rules]
+
+    def missing(page):
+      return re.findall(r'<li><a href="(/poker/house/\d+/)">', page)
+
+    def poker_page():
+      return self.client.get('/clubs/poker/').get_data(as_text=True)
+
+    # Theirs is for whoever lives there, and for whoever runs the club.
+    data = {'rule': 'smoke-out', 'order': '', 'has': ['deck']}
+    self.login(self.alice)
+    self.assertEqual(self.client.get(url(self.bob)).status_code, 403)
+    self.assertEqual(self.client.post(url(self.bob), data=data).status_code, 403)
+    self.assertEqual(self.client.post(url(self.bob) + 'back/').status_code, 403)
+    self.assertEqual(missing(poker_page()), [])
+    self.login(neo)
+    self.assertEqual(self.client.get(url(self.carol)).status_code, 404)  # not in the club
+    # The ones that nobody has set up are there, and their own is the button as always.
+    self.assertEqual(missing(poker_page()), [url(self.alice), url(self.bob)])
+    # One after the other, their own too.
+    page = self.client.get('/poker/house/').get_data(as_text=True)
+    self.assertIn('Αποθήκευση και πάμε Alicoσπιτο', page)
+    response = self.client.post('/poker/house/', data={**data, 'on': '1'})
+    self.assertTrue(response.location.endswith(url(self.alice)), response.location)
+    page = self.client.get(url(self.alice)).get_data(as_text=True)
+    for words in ('Τα πρώτα σου φύλλα: ', 'Alicoσπιτο</h1>', 'Αποθήκευση και πάμε Boboσπιτο'):
+      self.assertIn(words, page)
+    response = self.client.post(url(self.alice), data={**data, 'on': '1'})
+    self.assertTrue(response.location.endswith(url(self.bob)), response.location)
+    self.assertEqual(rules_of(self.alice), ['smoke-out'])
+    self.assertEqual(self.supplies_of(self.alice), [True, False, False])
+    self.assertEqual(len(poker_house.of(self.alice).cards), 5)
+    page = self.client.get(url(self.bob)).get_data(as_text=True)
+    self.assertIn('Το Alicoσπιτο είναι έτοιμο.', page)
+    self.assertIn('action="%sback/?next=%s"' % (url(self.alice), url(self.alice)), page)
+    # The last one goes to the table, open there and with its Undo next to it.
+    self.assertNotIn('Αποθήκευση και πάμε', page)
+    response = self.client.post(url(self.bob), data={**data, 'on': '1'})
+    self.assertTrue(response.location.endswith('/clubs/poker/#houses'))
+    page = poker_page()
+    self.assertEqual(missing(page), [])
+    self.assertEqual(page.count('<details open>'), 1)
+    self.assertNotIn('είναι έτοιμο.', page)
+    undo = url(self.bob) + 'back/'
+    self.assertIn('action="%s"' % undo, page)
+    # It goes away with it, and its cards are back in the deck.
+    self.client.post(undo)
+    self.assertEqual(
+      self.model.PokerHouses.get_by_id('poker').houses.keys(),
+      {str(db.key.id()) for db in (neo, self.alice)},
+    )
+    self.assertEqual(missing(poker_page()), [url(self.bob)])
+
+  def test_poker_captain_changes_a_house_and_takes_it_back(self):
+    import poker_house
+
+    self.poker_players()
+    self.login(self.alice)
+    self.client.post(
+      '/poker/house/', data={'rule': ['pets-dog', 'smoke-no'], 'order': 'smoke-no', 'has': 'mat'}
+    )
+    house, was = poker_house.of(self.alice), poker_house.said(self.alice)
+    night_db = self.new_night(place='')
+    night, url = '/poker/%d/' % night_db.key.id(), '/poker/house/%d/' % self.alice.key.id()
+    founder = self.member_of('neo', 'poker', founder=True)
+    self.member_of('trinity', 'poker', owns=['poker'])
+
+    def change(**data):
+      return self.client.post(url, data={'rule': 'late-start', 'order': '', **data})
+
+    # The way there is in its line on the Poker page, and on every night at the place.
+    self.login(founder)
+    self.assertIn('href="%s"' % url, self.client.get('/clubs/poker/').get_data(as_text=True))
+    self.assertIn('href="%s?next=%s"' % (url, night), self.act(night))
+    page = self.client.get(url + '?next=' + night).get_data(as_text=True)
+    self.assertIn('Εδώ κάνεις κουμάντο σαν ιδρυτής.', page)
+    self.assertIn('name="rule" value="pets-dog" checked', page)
+    self.assertNotIn('Αποθήκευση και πάμε', page)
+    self.assertEqual(poker_house.said(self.alice), was)  # looking changes nothing
+    # Whoever has the night open sees the change, and it tells nobody.
+    self.run_tasks()
+    self.heard.clear()
+    step = night_db.key.get(use_cache=False).step
+    self.assertTrue(change(next=night).location.endswith(night))
+    self.assertEqual([rule.key for rule in poker_house.of(self.alice).rules], ['late-start'])
+    self.assertEqual(self.supplies_of(self.alice), [False, False, False])
+    self.assertGreater(night_db.key.get(use_cache=False).step, step)
+    self.run_tasks()
+    self.assertEqual(self.heard, [])
+    page = self.client.get(night).get_data(as_text=True)
+    self.assertIn('Το Alicoσπιτο είναι έτοιμο.', page)
+    undo = '%sback/?next=%s' % (url, night)
+    self.assertIn('action="%s"' % undo, page)
+    # The Undo brings back what whoever lives there had said, and works once.
+    self.assertTrue(self.client.post(undo).location.endswith(night))
+    self.assertEqual(poker_house.said(self.alice), was)
+    self.assertEqual(poker_house.of(self.alice).cards, house.cards)
+    poker_house.save(self.alice, ['pets-cat'])
+    self.client.post(undo)
+    self.assertEqual([rule.key for rule in poker_house.of(self.alice).rules], ['pets-cat'])
+    self.assertIn('/poker/house/', self.client.post(url + 'back/?next=/poker/house/').location)
+    evil = self.client.post(url + 'back/?next=https://evil.example/').location
+    self.assertNotIn('evil', evil)
+    # A place that has won since then stays, with its cards.
+    houses_db = self.model.PokerHouses.get_by_id('poker')
+    houses_db.houses[str(self.alice.key.id())]['won'] = [1]
+    houses_db.put()
+    poker_house.put_back(self.alice, None)
+    self.assertEqual(poker_house.said(self.alice), {})
+    self.assertEqual(poker_house.of(self.alice).cards, house.cards)
+    # A demo is no place to change somebody's real one, only their own.
+    demo = '/poker/%s/' % self.new_night(self.admin, demo='y', place='Alicoσπιτο').ref
+    self.assertNotIn(url, self.act(demo))
+
   def test_poker_house_rules_show_on_the_nights_there(self):
     import poker_house
 

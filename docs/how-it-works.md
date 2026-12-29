@@ -302,7 +302,8 @@ member can host.
   vote on it.
 - Every member's own place has rules too: smoking, shoes, pets and so on, five
   at most, because it's poker. Whoever lives there taps them in once and they
-  show on every night there.
+  show on every night there. The captain, the founders and the admins can do it for
+  anybody, one place after the other, and change what is there, with an Undo.
 - Next to them is what the house covers: **a proper deck, chips and a poker mat**. If
   something is missing, whoever is coming can tap that they bring it, on the page of the
   night. From then on everybody sees that it's covered, and nobody is asked any more.

@@ -1,6 +1,6 @@
-"""The house rules of a poker place, picked with taps by whoever lives there
-(Lipis, 2026-12-27): five at most, as many as the cards of a hand, so that each
-rule is on a card. They belong to the place and not to one of its nights.
+"""The house rules of a poker place, picked with taps by whoever lives there, or runs
+the club (Lipis, 2026-12-27): five at most, as many as the cards of a hand, so that
+each rule is on a card. They belong to the place and not to one of its nights.
 
 On top of the five, what the house covers: a proper deck, chips and a poker mat
 (Lipis, 2026-12-28: "deck chips mat"). What it has is there on every night at that

@@ -1,5 +1,6 @@
 # extends 'base.html'
 # import 'macro/poker_house.html' as cards
+# from 'macro/founder_note.html' import founder_note with context
 
 # block head
   <meta name="robots" content="noindex, nofollow">
@@ -7,17 +8,22 @@
 
 ## All of it with taps: every rule there is on one page, and each one that is
 ## tapped is dealt on a card of the hand, which stays in sight (site/house.ts).
-## Without scripts the hand changes with Save.
+## Without scripts the hand changes with Save. Whoever runs the club has the same for
+## anybody's place, with their face next to its name, and a button that also goes on to
+## the next one that isn't set up.
 # block content
   <div class="poker-night poker-edit">
-    <form class="poker-panel house-edit" method="POST" action="." autocomplete="off" hx-swap="innerHTML show:#houses:top" data-house="{{most}}">
+    <form class="poker-panel house-edit" method="POST" action="." autocomplete="off" hx-swap="innerHTML show:{{'#houses' if mine else '#house-%d' % house.user.key.id()}}:top" data-house="{{most}}">
       {{form.csrf_token}}
       <input type="hidden" name="order" value="{{picked|join(',')}}">
       # if back
         <input type="hidden" name="next" value="{{back}}">
       # endif
       <div class="house-edit-side">
-        <h1>{{house.name}}</h1>
+        <h1>{% if not mine %}<img src="{{house.user.avatar_url_size(96)}}" alt=""> {% endif %}{{house.name}}</h1>
+        # if not mine
+          {{founder_note('poker')}}
+        # endif
         <p class="house-lead">{{_('Έως {n} κανόνες, ένας σε κάθε φύλλο.', n=most)}}</p>
         <div class="house-felt">
           {{cards.hand(house, all_five=True)}}
@@ -48,6 +54,9 @@
         # endfor
         <div class="poker-form-actions">
           <button type="submit" class="btn btn-primary btn-lg"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Αποθήκευση')}}</button>
+          # if on_to
+            <button type="submit" class="btn btn-default btn-lg" name="on" value="1">{{_('Αποθήκευση και πάμε {place}', place=on_to)}} <span class="bi bi-arrow-right" aria-hidden="true"></span></button>
+          # endif
           <a class="btn btn-link" href="{{back or url_for('club_poker', _anchor='houses')}}">{{_('Άκυρο')}}</a>
         </div>
       </div>

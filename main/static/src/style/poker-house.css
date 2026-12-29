@@ -334,6 +334,13 @@
 .house-edit {
   h1 {
     margin-bottom: 2px;
+    img {
+      width: 40px;
+      height: 40px;
+      margin: -4px 4px 0 0;
+      border-radius: 11px;
+      object-fit: cover;
+    }
   }
   @media (--laptop-up) {
     display: grid;
@@ -632,6 +639,63 @@
   .house-supplies {
     justify-content: center;
     margin-top: 12px;
+  }
+}
+/* For whoever runs the club: to change one, and to set up those that are missing. */
+.house-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  .btn {
+    border-radius: 10px;
+    font-weight: 700;
+    @media (--phone) {
+      min-height: 44px;
+      line-height: 32px;
+    }
+  }
+}
+.house-missing {
+  margin: 0 0 14px;
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+    gap: 6px;
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 100%;
+    min-height: 44px;
+    padding: 5px 10px 5px 6px;
+    border: 1px dashed var(--ui-border-strong);
+    border-radius: 12px;
+    color: var(--ui-text);
+    font-weight: 700;
+    line-height: 1.2;
+    &:hover,
+    &:focus {
+      border-color: var(--oc-green-6);
+      background: var(--oc-green-0);
+      text-decoration: none;
+    }
+  }
+  img {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    object-fit: cover;
+  }
+  span {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 }
 .house-list-name {

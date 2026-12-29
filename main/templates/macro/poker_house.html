@@ -29,6 +29,17 @@
   </ol>
 # endmacro
 
+## The way to the form of a place, for whoever may change it: `url` is
+## house_form_url(). `mine` is whether whoever looks lives there.
+# macro to_form(house, url, mine, classes='')
+  # if mine
+    # set words = _('Οι κανόνες του σπιτιού μου') if house.rules else _('Βάλε τους κανόνες του σπιτιού σου')
+  # else
+    # set words = _('Άλλαξε τους κανόνες') if house.rules else _('Βάλε τους κανόνες του σπιτιού')
+  # endif
+  <a class="btn btn-default {{classes}}" href="{{url}}"><span class="bi bi-{{'pencil' if house.rules else 'house-door'}}" aria-hidden="true"></span> {{words}}</a>
+# endmacro
+
 ## Only the cards, small, for a line of a list.
 # macro small_hand(cards)
   <span class="house-small">

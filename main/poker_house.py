@@ -1,6 +1,8 @@
 """The places of the poker club. Every member has their own, by the name the crew
 gives it (poker_store.own_place()), and says what holds in it: five house rules
-and what it covers of the deck, the chips and the mat (house_rules.py).
+and what it covers of the deck, the chips and the mat (house_rules.py). Whoever
+runs the club can say it for anybody, one place after the other, and changes what
+is there (Lipis, 2026-12-30).
 
 Its hand is a race to the royal flush (Lipis, 2026-12-27). All the places share
 one deck, so no two of them ever have the same card. A place gets five weak cards
@@ -24,12 +26,15 @@ import random
 
 from google.appengine.ext import ndb
 
+import clubs
 import house_rules
 import model
 import poker_hands
 import poker_stats
 import poker_store
 
+# What of a place somebody says with their taps. The rest is its cards.
+SAID = ('rules', *(key for key, _name in house_rules.SUPPLIES))
 # What a swap can stumble on.
 NO_SWAP = 'no-swap'
 NOT_HELD = 'not-held'
@@ -106,6 +111,24 @@ def everyone():
 def of(user_db):
   """A member's own place, set up or not."""
   return _view(user_db, _saved().get(str(user_db.key.id())) or {})
+
+
+def missing(after=None):
+  """The members whose place isn't set up yet, in the club's own order. `after` one of
+  them: whoever comes next, and round to the ones before."""
+  houses = _saved()
+  user_dbs = clubs.member_order(poker_store.members(), clubs.POKER)
+  at = next((n for n, db in enumerate(user_dbs) if db.key == after), None)
+  if at is not None:
+    user_dbs = user_dbs[at + 1 :] + user_dbs[:at]
+  return [db for db in user_dbs if str(db.key.id()) not in houses]
+
+
+def said(user_db):
+  """What holds in a member's place as it is saved, to put_back() after a change. None
+  when it isn't set up."""
+  house = _saved().get(str(user_db.key.id()))
+  return house and {key: house[key] for key in SAID if key in house}
 
 
 def swap_of(user_db, night_id):
@@ -199,11 +222,34 @@ def save(user_db, rules=None, has=None, now=None, rng=random):
     return _deal(house, houses, now or datetime.utcnow(), rng)
 
   dealt = _change(step)
-  # Whoever has the page of a night there open sees it.
+  _show(user_db)
+  return dealt
+
+
+def put_back(user_db, was):
+  """The Undo of a save(): `was` is what said() was before it. A place that wasn't set up
+  goes away and gives its cards back, unless it won with them in the meantime."""
+  user_id = str(user_db.key.id())
+
+  def step(houses):
+    house = houses.get(user_id, {})
+    if was is None and not house.get('won'):
+      houses.pop(user_id, None)
+      return True
+    for key in SAID:
+      house.pop(key, None)
+    houses[user_id] = {**house, **(was or {})}
+    return True
+
+  _change(step)
+  _show(user_db)
+
+
+def _show(user_db):
+  """Whoever has the page of a night there open sees the change."""
   for night_db in poker_store.upcoming():
     if night_db.status == 'open' and lives_there(user_db, night_db):
       poker_store.save_change(night_db.key, lambda _night_db: None)
-  return dealt
 
 
 def forget(user_ids, kept=None):
