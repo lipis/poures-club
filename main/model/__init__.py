@@ -44,6 +44,7 @@ from .secret_page import SecretPage
 from .admin_letter import AdminLetter
 from .legend_photo import LegendPhoto
 from .family import FamilyDrawing
+from .family import FamilyFace
 from .family import FamilyPerson
 from .family import FamilyPhoto
 from .family import FamilyImage

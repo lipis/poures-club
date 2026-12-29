@@ -116,9 +116,17 @@
 
   ## The small ones are at the bottom of the house, and they are who everybody
   ## comes for: their faces are up here too, for those who can't read yet as well.
-  ## One who has come in alone has their own room and their uncles over them.
+  ## One who has come in alone has their own room and their uncles over them, and until
+  ## their window has a light on, the bell (family_bell.html).
   # if own
     <div class="family-mine" {{fam.wall(own)}}>
+      # if not me.user_db and not me.db.face
+        <a class="mine-room mine-bell" href="{{url_for('family_bell', username=me.username)}}">
+          <span aria-hidden="true">🤳</span>
+          <b>{{_('Βγάλε μια selfie')}}</b>
+          <span class="bi bi-arrow-right" aria-hidden="true"></span>
+        </a>
+      # endif
       <a class="mine-room" href="{{own_page()}}">
         <span aria-hidden="true">{{own.figure}}</span>
         <b>{{_('Το δωμάτιό μου')}}</b>

@@ -212,11 +212,30 @@ const sing = async (toy: Toy, pitch: number, last: boolean): Promise<void> => {
   }
 };
 
+/** A bell, and not a toy: a few notes on the music box, so many seconds apart. */
+export const chime = async (notes: string, apart: number): Promise<void> => {
+  try {
+    await wake();
+  } catch {
+    return;
+  }
+  if (!audio || !speaker) return;
+  const now = audio.currentTime;
+  for (const [n, note] of notes.split(' ').entries()) {
+    noteOn(audio, speaker, TOYS.moon, hertz(note), now + apart * n);
+  }
+};
+
 const some = (low: number, high: number): number =>
   low + Math.random() * (high - low);
 
 /** They fly out of a point of the screen, and fall. */
-const fly = (bits: string[], x: number, y: number, far: number): void => {
+export const fly = (
+  bits: string[],
+  x: number,
+  y: number,
+  far: number,
+): void => {
   for (const [n, text] of bits.entries()) {
     const bit = document.createElement('span');
     bit.className = 'toy-bit';

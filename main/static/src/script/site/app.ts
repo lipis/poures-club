@@ -29,6 +29,7 @@ import {initRain} from './rain';
 import {initRoad} from './road';
 import {initEggs, initEggsPage} from './eggs';
 import {initFamilyCalls, initFamilyClocks, initFamilyLift} from './family';
+import {initFamilyBell} from './family-bell';
 import {initFamilyDoor} from './family-door';
 import {initFamilyEasel} from './family-easel';
 import {initFamilyLetter} from './family-letter';
@@ -127,6 +128,7 @@ export const initPage = (): void => {
   initReplay();
   initHand();
   initEggsPage();
+  initFamilyBell();
   initFamilyCalls();
   initFamilyClocks();
   initFamilyDoor();

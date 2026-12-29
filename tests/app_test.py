@@ -30069,6 +30069,7 @@ class AppTest(unittest.TestCase):
       '/family/@nobody/',
       '/family/tour/',
       '/family/@theia.rena/tour/',
+      '/family/@theia.rena/bell/',
       '/family/door/',
       '/family/contacts/',
       '/family/contacts/back/',
@@ -30079,6 +30080,7 @@ class AppTest(unittest.TestCase):
       address,
       address + 'remove/',
       '/family/tour/seen/',
+      '/family/@theia.rena/bell/',
       '/family/door/',
       '/family/contacts/ask/',
       '/family/contacts/add/',
@@ -30953,6 +30955,99 @@ class AppTest(unittest.TestCase):
     self.assertEqual(pick('bob', hue='green'), 204)
     self.assertIn('data-look="pixel" data-hue="green"', page('/family/@bob/'))
 
+  def test_the_small_ones_ring_the_bell(self):
+    import io
+
+    from PIL import Image
+
+    keeper = self.start_family()
+    person = lambda username: self.model.FamilyPerson.get_by('username', username)
+    page = lambda path: self.client.get(path).get_data(as_text=True)
+
+    def add(nickname, relation, **data):
+      self.client.post('/family/', data={'nickname': nickname, 'relation': relation, **data})
+
+    def take(username, raw=None):
+      raw = self.jpeg() if raw is None else raw
+      data = {'photo': (io.BytesIO(raw), 'photo.jpg')} if raw else {}
+      return self.client.post('/family/@%s/bell/' % username, data=data)
+
+    add('Sis', 'sister')
+    sis = person('sis').key.id()
+    for nickname, years in (('Kid', 10), ('Twin', 10), ('Big', 18)):
+      add(nickname, 'niece', nibling_of=sis, birthday=self.ago(years))
+    self.sign_out()
+
+    # The first thing they do. Their window is dark, and behind the door is the tour.
+    self.assertEqual(self.come_in('kid').location, '/family/@kid/bell/?to=tour')
+    bell = page('/family/@kid/bell/?to=tour')
+    self.assertEqual(bell.count('is-dark'), 1)
+    self.assertIn('href="/family/tour/"', bell)
+    self.assertIn('data-tour-slide="hello"', page('/family/tour/'))
+    # Later is fine too: it waits on top of their page.
+    self.assertIn('mine-bell" href="/family/@kid/bell/"', page('/family/'))
+    for wrong in (b'', b'no picture'):
+      self.assertEqual(take('kid', wrong).status_code, 400, wrong)
+    self.assertFalse(person('kid').face)
+    self.assertEqual(self.model.FamilyFace.query().count(), 0)
+
+    # It is them everywhere from then on, instead of what Google has.
+    self.assertIn('googleusercontent.com', page('/family/@kid/'))
+    picture = take('kid').json['picture']
+    kid = person('kid').key.id()
+    self.assertEqual(picture, '/family/faces/%d/%d.jpg' % (kid, person('kid').face))
+    response = self.client.get(picture)
+    self.assertEqual(Image.open(io.BytesIO(response.data)).size, (512, 512))
+    self.assertIn('private', response.headers['Cache-Control'])
+    for path in ('/family/', '/family/@kid/', '/family/@kid/bell/', '/family/tour/'):
+      self.assertIn('src="%s"' % picture, page(path), path)
+      self.assertNotIn('googleusercontent.com', page(path), path)
+    self.assertNotIn('is-dark', page('/family/@kid/bell/'))
+    self.assertNotIn('mine-bell', page('/family/'))
+    # They have been greeted at the door.
+    self.assertNotIn('data-tour-slide="hello"', page('/family/tour/'))
+    self.assertEqual(self.client.get('/family/link.jpg').mimetype, 'image/jpeg')
+    # Another one from their room, whenever they like.
+    self.assertIn('href="/family/@kid/bell/?to=room"', page('/family/@kid/'))
+    self.assertIn('href="/family/@kid/"', page('/family/@kid/bell/?to=room'))
+    self.assertNotEqual(take('kid').json['picture'], picture)
+    self.assertEqual(self.model.FamilyFace.query().count(), 1)
+    self.sign_out()
+    self.assertEqual(self.come_in('kid').location, '/family/')
+
+    # Whoever does up their room takes it with them, and nobody that of anybody else.
+    for username, helps in (('kid', True), ('twin', False), ('big', False), ('sis', True)):
+      self.sign_out()
+      self.come_in(username)
+      self.assertEqual('class="who-face"' in page('/family/@kid/'), helps, username)
+      status = 200 if helps else 404
+      self.assertEqual(self.client.get('/family/@kid/bell/').status_code, status, username)
+      self.assertEqual(take('kid').status_code, status, username)
+      self.assertEqual(self.client.get(picture).status_code, 200, username)
+      for other in ('sis', 'big', 'nobody'):
+        self.assertEqual(take(other).status_code, 404, (username, other))
+    self.assertEqual(self.model.FamilyFace.query().count(), 1)
+    # A member of the club has a photo on their profile.
+    self.login(keeper)
+    self.bob.birthday = date.fromisoformat(self.ago(12))
+    self.bob.put()
+    self.put_in_family(self.bob, 'nephew')
+    self.assertEqual(take('kid').status_code, 200)
+    self.login(self.bob)
+    self.assertEqual(self.client.get('/family/@bob/bell/').status_code, 404)
+    self.assertNotIn('/bell/', page('/family/@bob/') + page('/family/'))
+
+    # From outside there is nothing here, and what is taken out goes with its picture.
+    self.login(self.admin)
+    self.assertEqual(self.client.get(picture).status_code, 404)
+    self.sign_out()
+    self.assertEqual(self.client.get(picture).status_code, 404)
+    self.login(keeper)
+    self.client.post('/family/%d/remove/' % kid)
+    self.assertEqual(self.client.get(picture).status_code, 404)
+    self.client.post('/family/%d/remove/' % self.rena().key.id())
+    self.assertIsNone(self.model.FamilyFace.get_by_id(kid))
+
   def test_what_they_draw_hangs_on_the_fridge(self):
     import family_room
 
@@ -31120,7 +31215,9 @@ class AppTest(unittest.TestCase):
       model.FamilyDrawing(id=sheet, home=home, person=kid.id(), lines='[["red", 1, [5, 5]]]').put()
       kid_db = kid.get()
       kid_db.drawing = sheet
+      kid_db.face = now
       kid_db.put()
+      model.FamilyFace(id=kid.id(), data=self.jpeg()).put()
       photo_id = (
         model.FamilyPhoto(home=home, taken=datetime(2019, 7, 13), taken_hour=True).put().id()
       )
@@ -31134,6 +31231,7 @@ class AppTest(unittest.TestCase):
           name,
           sheet,
           '/family/%d/' % kid.id(),
+          '/family/faces/%d/%d.jpg' % (kid.id(), now),
           '/family/%d/' % waiting.id(),
           '/family/photos/%d/' % photo_id,
         },
@@ -31144,12 +31242,13 @@ class AppTest(unittest.TestCase):
           'size': 'full',
           'sheet': sheet,
           'surface': 'paper',
+          'taken': now,
         },
       }
 
     kept = lambda: {
       db.key: db.to_dict()
-      for kind in (people, model.FamilyDrawing, model.FamilyPhoto)
+      for kind in (people, model.FamilyDrawing, model.FamilyFace, model.FamilyPhoto)
       for db in kind.query()
     }
     rules = [rule for rule in self.app.url_map.iter_rules() if rule.rule.startswith('/family/')]
@@ -31288,7 +31387,8 @@ class AppTest(unittest.TestCase):
       self.assertEqual('class="road-toy"' in page(path), helped)
     # On their own phone, with their own account: they are the child now, until they
     # open theirs. Then the one of the child is good again.
-    self.assertEqual(self.google('sis@example.com', next_url=kid).location, '/family/tour/')
+    bell = '/family/@%s/bell/?to=tour'
+    self.assertEqual(self.google('sis@example.com', next_url=kid).location, bell % 'kid')
     self.assertEqual(person('kid').email, 'sis@example.com')
     self.assertIn('auth-google', page(sis))
     self.assertEqual(self.google('sis@example.com', next_url=sis).location, '/family/tour/')
@@ -31297,7 +31397,8 @@ class AppTest(unittest.TestCase):
     self.assertEqual(person('sis').email, 'sis@example.com')
     self.assertEqual(self.invitation('kid'), kid)
     # From then on they open it together, on any phone.
-    self.assertIn('href="/family/@kid/tour/"', page(kid))
+    self.assertIn('href="%s"' % bell % 'kid', page(kid))
+    self.assertIn('href="/family/@kid/tour/"', page(bell % 'kid'))
     self.assertIn('Γεια σου, Kid!', page('/family/@kid/tour/'))
     self.sign_out()
     self.assertEqual(self.google('sis@example.com', next_url=kid).location, kid)
@@ -31314,7 +31415,7 @@ class AppTest(unittest.TestCase):
     add(nickname='Teen', relation='nephew', birthday=born.isoformat())
     self.sign_out()
     self.assertNotIn('Φώναξε έναν μεγάλο', page(self.invitation('teen')))
-    self.assertEqual(self.come_in('teen').location, '/family/tour/')
+    self.assertEqual(self.come_in('teen').location, bell % 'teen')
     self.assertEqual(self.client.post('/family/tour/seen/').status_code, 204)
     self.assertIn('auth-google', page(rena))
     self.assertEqual(self.google('teen@example.com', next_url=rena).location, '/family/')

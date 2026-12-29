@@ -72,6 +72,7 @@ def family_life(username):
     passed=family_clock.picked(life.passed()),
     runs=cards_of(me, people, today),
     does_up=family.does_up(me, person, people, today),
+    rings=family.rings(me, person, people, today),
     is_theirs=family.is_theirs(me, person, people, today),
     plain=next((toy for toy in family_clock.TOYS if life.toy and toy.look == life.toy.look), None),
     framed=framed,

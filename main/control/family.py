@@ -529,12 +529,20 @@ def family_view():
 def og_family():
   """The house with all of them in it. Nobody else gets it, as with the page."""
   people, _me = at_home()
-  inside = avatars.many([one.user_db for one in people if one.user_db])
-  outside = avatars.at([one.picture for one in people if not one.user_db and one.picture])
-  face = lambda one: (
-    inside.get(one.user_db.key.id()) if one.user_db else outside.get(one.picture),
-    one.nickname,
-  )
+  members = {one.id: one.user_db for one in people if one.user_db}
+  selfies = [ndb.Key(model.FamilyFace, one.id) for one in people if one.db.face]
+  rest = {
+    one.id: one.picture
+    for one in people
+    if one.picture and one.id not in members and not one.db.face
+  }
+  inside, outside = avatars.many([*members.values()]), avatars.at([*rest.values()])
+  pictures = {
+    **{db.key.id(): db.data for db in ndb.get_multi(selfies) if db},
+    **{who: outside.get(url) for who, url in rest.items()},
+    **{who: inside.get(user_db.key.id()) for who, user_db in members.items()},
+  }
+  face = lambda one: (pictures.get(one.id), one.nickname)
   floors = [
     (family_clock.LOOKS[row[0].relation.row], [face(one) for one in row])
     for row in family.generations(people)
@@ -639,7 +647,9 @@ def family_remove(person_id):
   for person_db in model.FamilyPerson.of(me.home):
     if person_db.gone:
       theirs = model.FamilyDrawing.person == person_db.key.id()
-      ndb.delete_multi([*model.FamilyDrawing.query(theirs).fetch(keys_only=True), person_db.key])
+      drawings = model.FamilyDrawing.query(theirs).fetch(keys_only=True)
+      face = ndb.Key(model.FamilyFace, person_db.key.id())
+      ndb.delete_multi([*drawings, face, person_db.key])
   person.db.gone = True
   person.db.put()
   util.flash_undo(
@@ -788,6 +798,8 @@ def family_invitation(token):
   elif me and (me.is_keeper or small):
     # They open it with a child, or the keeper sees what goes out.
     opens = flask.url_for('family_tour_of', username=person.username)
+    if family.rings(me, person, people, today) and not person.db.face:
+      opens = family.BELL % person.username
   elif me and not family.younger(me, family_clock.GROWN, today):
     return back()
   else:
@@ -848,7 +860,8 @@ def tour_of(person, people, me):
     if year
   ]
   there = {
-    'hello': True,
+    # With a selfie they have been at the bell, and it has let them in (family_bell.py).
+    'hello': not person.db.face,
     'house': len(floors) > 1,
     'roles': len(roles) > 1,
     'clock': bool(life),

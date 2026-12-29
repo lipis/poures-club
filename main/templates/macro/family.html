@@ -298,8 +298,9 @@ data-look="{{toy.look}}"{% if toy.hue %} data-hue="{{toy.hue}}"{% endif %}
 
 
 ## The house from the street (family-tour.css): these at its windows and somebody at
-## the door. lit: how many windows have a light on when there is nobody to show.
-# macro front(people, door=None, lit=6, extra='')
+## the door. lit: how many windows have a light on when there is nobody to show. outside:
+## who of them hasn't come in yet, and is at the bell (family-bell.css).
+# macro front(people, door=None, lit=6, extra='', outside=None)
   # set windows = people|length or lit
   # set across = in_a_row(windows, 5 if windows > 12 else 4 if windows > 6 else 3)
   <div class="house-front {{extra}}" style="--across: {{across}}; --rows: {{(windows / across)|round(0, 'ceil')|int}}">
@@ -308,7 +309,9 @@ data-look="{{toy.look}}"{% if toy.hue %} data-hue="{{toy.hue}}"{% endif %}
     <div class="front-wall">
       <div class="front-windows">
         # for person in people
-          <span class="front-window" style="--n: {{loop.index0}}" title="{{person.nickname}}">{{face(person)}}</span>
+          # set is_theirs = outside and person.id == outside.id
+          # set is_dark = is_theirs and not person.db.face
+          <span class="front-window{{' is-theirs' if is_theirs}}{{' is-dark' if is_dark}}" style="--n: {{loop.index0}}" title="{{person.nickname}}">{% if is_dark %}<b aria-hidden="true">?</b>{% else %}{{face(person)}}{% endif %}</span>
         # else
           # for n in range(lit)
             <span class="front-window" style="--n: {{n}}"></span>
@@ -321,6 +324,9 @@ data-look="{{toy.look}}"{% if toy.hue %} data-hue="{{toy.hue}}"{% endif %}
         # endif
         <i aria-hidden="true"></i>
       </span>
+      # if outside
+        <span class="front-bell" aria-hidden="true">🔔</span>
+      # endif
     </div>
     <span class="front-garden" aria-hidden="true"><i>🌳</i><i>🌷</i><i>🌼</i><i>🐈</i></span>
   </div>
