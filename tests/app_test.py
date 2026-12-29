@@ -31194,24 +31194,34 @@ class AppTest(unittest.TestCase):
     self.assertIn('Zoe', text)
     self.assertNotIn('Kid', text)
 
-  def test_the_first_day_of_school_in_the_family(self):
+  def test_the_classes_of_the_family(self):
     import family_clock
     import slam_store
 
     self.start_family()
-    today = slam_store.today()
-    # One starts the next time the schools open, the other three years after it.
-    year = family_clock.next_bell(today).year
-    for nickname, born in (('Soon', year - 6), ('Later', year - 9)):
-      data = {'nickname': nickname, 'relation': 'niece', 'birthday': '%d-03-05' % born}
+    # What the next September brings to each: a school, one more class, and to a baby
+    # nothing yet.
+    year = family_clock.next_bell(slam_store.today()).year
+    titles = {'soon': 'Πρώτη μέρα στο σχολείο', 'kid': 'ΣΤ΄ Δημοτικού'}
+    for nickname, born in (('Soon', year - 6), ('Kid', year - 11), ('Baby', year - 1)):
+      data = {'nickname': nickname, 'relation': 'niece', 'birthday': '%d-01-05' % born}
       self.client.post('/family/', data=data)
-    page = lambda path: self.client.get(path).get_data(as_text=True)
-    title = {'soon': 'Πρώτη μέρα στο σχολείο', 'later': 'Πρώτη μέρα στο γυμνάσιο'}
-    for name in ('soon', 'later'):
-      self.assertIn(title[name], page('/family/@%s/' % name))
-    house = page('/family/')
-    self.assertIn(title['soon'], house)
-    self.assertNotIn(title['later'], house)
+    page = lambda path='/family/': self.client.get(path).get_data(as_text=True)
+    steps = lambda html: [
+      re.findall('<li class="[^"]*">([^<]+)</li>', one)
+      for one in re.findall('(?s)class="family-school">(.*?)</div>', html)
+    ]
+    house, path = page(), ['Α΄', 'Β΄', 'Γ΄', 'Δ΄', 'Ε΄', 'ΣΤ΄']
+    ahead = house[house.index('id="ahead"') :]
+    for name, title in titles.items():
+      for html in (page('/family/@%s/' % name), house, ahead):
+        self.assertIn(title, html, name)
+    self.assertIn(path, steps(house))
+    self.assertEqual(steps(page('/family/@kid/')), [path])
+    # Their first one is years away, so only their own page says it.
+    self.assertIn('Πρώτη μέρα στο νηπιαγωγείο', page('/family/@baby/'))
+    self.assertEqual(steps(page('/family/@baby/')), [[]])
+    self.assertNotIn('Πρώτη μέρα στο νηπιαγωγείο', house)
 
   def test_an_invitation_lets_in_whoever_comes_first(self):
     keeper = self.start_family()

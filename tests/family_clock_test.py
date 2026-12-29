@@ -45,7 +45,7 @@ class FamilyClockTest(unittest.TestCase):
   def test_there_is_something_for_every_age(self):
     self.assertEqual(ahead(2026, 5, 9), ['1,000,000 seconds', '1 month', '1,000 hours', '2 months'])
     self.assertEqual(ahead(2025, 5, 20, most=3), ['1 year', '400 days', '10,000 hours'])
-    self.assertEqual(ahead(2018, 9, 1, most=3), ['70,000 hours', '8 years', '3,000 days'])
+    self.assertEqual(ahead(2018, 9, 1, most=3), ['70,000 hours', '8 years', '3rd grade'])
     self.assertEqual(ahead(1944, 3, 3, most=2), ['83 years', '1,000 months'])
     # As old as anybody may be.
     self.assertTrue(ahead(1916, 1, 1))
@@ -133,6 +133,50 @@ class FamilyClockTest(unittest.TestCase):
       found = family_clock.next_bell(date(2026, 9, day))
       self.assertEqual((found.year, found.day), bell)
 
+  def test_the_classes(self):
+    self.assertTrue(set(family_clock.SCHOOLS) < set(family_clock.CLASSES))
+    said = lambda mark: mark and mark.grade
+    # A year of somebody's: the class they are in until the middle of June, and what the
+    # next one is. On its first day they are in it, and it is still what is coming.
+    for now, grade, coming in (
+      (datetime(2026, 9, 10, 9), None, '5th grade'),
+      (datetime(2026, 9, 10, 21), '5th grade', '5th grade'),
+      (datetime(2026, 9, 12, 9), '5th grade', '6th grade'),
+      (datetime(2026, 12, 29, 9), '5th grade', '6th grade'),
+      (datetime(2027, 6, 15, 9), '5th grade', '6th grade'),
+      (datetime(2027, 6, 15, 21), None, '6th grade'),
+      (datetime(2027, 9, 12, 9), None, '6th grade'),
+      (datetime(2027, 9, 13, 9), '6th grade', '6th grade'),
+      (datetime(2027, 9, 14, 9), '6th grade', 'First day of middle school'),
+    ):
+      kid = life(2016, 11, 30, now=now)
+      self.assertEqual((said(kid.grade), kid.school.title), (grade, coming), now)
+      self.assertTrue(kid.starts_soon, now)
+      steps = [mark.grade.split()[0] for mark in kid.grades]
+      self.assertEqual(steps, ['1st', '2nd', '3rd', '4th', '5th', '6th'], now)
+    # In the summer between two schools it is already the next one.
+    between = life(2015, 3, 1, now=datetime(2027, 7, 10, 9))
+    self.assertEqual(
+      [mark.grade for mark in between.grades], ['7th grade', '8th grade', '9th grade']
+    )
+    self.assertIsNone(between.grade)
+
+  def test_every_age_has_its_class(self):
+    now = datetime(2026, 12, 29, 9)
+    found = [life(2026 - turned, 6, 1, now=now) for turned in range(2, 20)]
+    grades = [born.grade.grade if born.grade else None for born in found]
+    middle = ['Pre-K', 'Kindergarten', '1st grade', '2nd grade', '3rd grade', '4th grade']
+    middle += ['5th grade', '6th grade', '7th grade', '8th grade', '9th grade']
+    middle += ['10th grade', '11th grade', '12th grade']
+    self.assertEqual(grades, [None, None, *middle, None, None])
+    # How many there are at the school of each, and one that is years away is none of it.
+    steps = [len(born.grades) for born in found]
+    self.assertEqual(steps, [0, 2, 2, 2, *[6] * 6, *[3] * 6, 0, 0])
+    self.assertEqual(found[0].school.title, 'First day of kindergarten')
+    self.assertFalse(found[0].starts_soon)
+    # The last one has nothing after it.
+    self.assertIsNone(found[15].school)
+
   def test_the_first_day_of_school(self):
     # Whoever is born in the same year starts on the same day, however old.
     for born in (life(2020, 1, 1), life(2020, 12, 31)):
@@ -140,7 +184,9 @@ class FamilyClockTest(unittest.TestCase):
       self.assertEqual((born.school.day, born.school.is_day), (date(2026, 9, 11), True))
       self.assertTrue(born.starts_soon)
       schools = [mark for mark in born.marks if mark.is_school]
-      self.assertEqual([mark.day.year for mark in schools], [2024, 2026, 2032, 2035])
+      self.assertEqual([mark.day.year for mark in schools], list(range(2024, 2038)))
+      names = [mark.title for mark in schools if mark.number in family_clock.SCHOOLS]
+      self.assertEqual([name.startswith('First day of') for name in names], [True] * 4)
     twins = [One(key, kin.BY_KEY['niece']) for key in ('one', 'two')]
     lives = {'one': life(2020, 1, 1), 'two': life(2020, 12, 31)}
     together = [
@@ -151,8 +197,8 @@ class FamilyClockTest(unittest.TestCase):
     ]
     self.assertEqual(together, [(6, ['one', 'two'])])
     # One that is years away, and none any more.
-    self.assertEqual(life(2017, 3, 1).school.title, 'First day of middle school')
-    self.assertFalse(life(2017, 3, 1).starts_soon)
+    self.assertEqual(life(2024, 3, 1).school.title, 'First day of kindergarten')
+    self.assertFalse(life(2024, 3, 1).starts_soon)
     self.assertIsNone(life(2005, 3, 1).school)
     self.assertFalse(life(2005, 3, 1).starts_soon)
 
@@ -217,11 +263,14 @@ class FamilyClockTest(unittest.TestCase):
     self.assertTrue(all(mark.day.year == year for year, found in years for mark, _who in found))
     # Twins come to everything together.
     self.assertIn(('10 years', ['one', 'two']), [(mark.title, who) for mark, who in marks])
-    # Only the next few of each: a baby has something every other week.
-    each = [who for _mark, who in marks]
+    # Only the next few of each: a baby has something every other week. Their next class
+    # takes the place of none of them.
+    each = [who for mark, who in marks if not mark.is_school]
     self.assertEqual(each.count(['baby']), family_clock.EACH)
     self.assertEqual(each.count(['one', 'two']), family_clock.EACH)
     self.assertEqual(len(each), 2 * family_clock.EACH)
+    classes = [(mark.title, who) for mark, who in marks if mark.is_school]
+    self.assertEqual(classes, [('5th grade', ['one', 'two'])])
     self.assertEqual(sum(len(found) for _year, found in family_clock.timeline(twins, lives, 2)), 2)
     self.assertEqual(family_clock.timeline([unknown], lives), [])
     self.assertIsNone(family_clock.clock([unknown], lives))
