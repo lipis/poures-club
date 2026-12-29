@@ -1,6 +1,7 @@
 # extends 'base.html'
 
 # from 'macro/bet.html' import csrf with context
+# from 'live/board.html' import on_air
 # from 'macro/slip.html' import coupon, name, role, sign, slip_rules, small_face with context
 
 # block head
@@ -21,36 +22,18 @@
   # endif
 # endmacro
 
-# macro player_select(name, chosen)
-  <select name="{{name}}" class="form-control" aria-label="{{_('Παίχτης')}}">
-    # for player_db in anybody
-      <option value="{{player_db.username}}" {{'selected' if chosen and player_db.key == chosen.key}}>{{player_db.nickname}}</option>
-    # endfor
-  </select>
-# endmacro
-
-## The match on the court, and the others that may be next. Any two are one step behind them.
+## The matches that are on, when there is more than one.
 # macro pick_match()
-  <nav class="smash-matches" aria-label="{{_('Ποιος αγώνας;')}}">
-    # set here = players|map(attribute='username')|sort|list if players else []
-    # for two in matches
-      # set there = [two[0].player.username, two[1].player.username]
-      <a href="{{slip_court(two[0].player, two[1].player)}}" {{'aria-current="page"'|safe if there|sort|list == here}}>
-        {{small_face(two[0].player)}}{{small_face(two[1].player)}}
-        <span>{{two[0].player.nickname}} – {{two[1].player.nickname}}</span>
-      </a>
-    # endfor
-    # if anybody|length > 1
-      <details class="smash-any">
-        <summary>{{_('Άλλος αγώνας')}}</summary>
-        <form action="{{url_for('stoixismash_match')}}" method="GET">
-          {{player_select('player1', players[0] if players else anybody[0])}}
-          {{player_select('player2', players[1] if players else anybody[1])}}
-          <button type="submit" class="btn btn-default">OK</button>
-        </form>
-      </details>
-    # endif
-  </nav>
+  # if matches|length > 1
+    <nav class="smash-matches" aria-label="{{_('Ποιος αγώνας;')}}">
+      # for two in matches
+        <a href="{{slip_court(*two)}}" {{'aria-current="page"'|safe if live_db and two[0].key in live_db.player_keys and two[1].key in live_db.player_keys}}>
+          {{small_face(two[0])}}{{small_face(two[1])}}
+          <span>{{two[0].nickname}} – {{two[1].nickname}}</span>
+        </a>
+      # endfor
+    </nav>
+  # endif
 # endmacro
 
 ## One of the two halves of the court: who plays there, and whoever is with them.
@@ -60,7 +43,7 @@
     <input type="radio" name="pick" value="{{side.player.username}}" data-percent="{{side.percent}}" data-most="{{stakes.most(side.percent)}}" {{'checked' if not n}}>
     <img class="smash-face" src="{{side.player.avatar_url_size(192)}}" alt="">
     <b>{{side.player.nickname}}</b>
-    <small>{{side.percent}}% {{role(side.percent)|trim}}</small>
+    <small data-chance>{{side.percent}}% {{role(side.percent)|trim}}</small>
     <span class="smash-coins" aria-hidden="true">
       # for _coin in range(slip_coins(puts))
         <i></i>
@@ -92,19 +75,21 @@
     <header class="smash-top">
       {{sign()}}
       <h1>{{name()}}</h1>
-      <p>{{_('Ένας με έναν στον επόμενο αγώνα, κι ο νικητής τα παίρνει όλα.')}}</p>
+      <p>{{_('Ένας με έναν όσο ο αγώνας είναι live, κι ο νικητής τα παίρνει όλα.')}}</p>
     </header>
 
-    <div class="smash-new">
+    <div class="smash-new" data-till>
       {{pick_match()}}
       # if sides
         <form class="smash-form" method="POST" action="{{url_for('stoixismash')}}" hx-boost="false" data-smash>
           {{csrf()}}
           <input type="hidden" name="player1" value="{{players[0].username}}">
           <input type="hidden" name="player2" value="{{players[1].username}}">
-          <input type="hidden" name="against" value="{{against}}">
+          <input type="hidden" name="percent" value="{{sides[0].percent}}">
           <fieldset class="smash-court">
             <legend>{{_('Ποιος κερδίζει;')}}</legend>
+            ## The score that the chances are for.
+            <a class="smash-live" href="{{live_url(live_db)}}">{{on_air(live_db)}} <span data-score>{{slip_score(live_db, players)}}</span></a>
             {{half(sides[0], 0)}}
             {{half(sides[1], 1)}}
           </fieldset>
@@ -138,19 +123,27 @@
           <button type="submit" class="btn btn-primary btn-lg btn-block">{{_('Στείλε το κουπόνι')}}</button>
         </form>
       # else
-        <p class="smash-shut">
-          # if problem == slips.PLAYS
-            {{_('Σε αυτόν παίζεις εσύ. Ποντάρουν μόνο οι άλλοι.')}}
-          # elif problem == slips.COURT
-            {{_('Παίζουν τώρα. Το ταμείο έκλεισε.')}}
-          # elif problem == slips.HAS
-            {{_('Έχεις ήδη κουπόνι σε αυτόν τον αγώνα.')}}
-          # elif problem == slips.UNKNOWN
-            {{_('Για αυτόν τον αγώνα δεν βγαίνουν ακόμα πιθανότητες.')}}
+        <div class="smash-shut">
+          # if problem == slips.OFF
+            <p>{{_('Το ταμείο ανοίγει μόλις αρχίσει ένας live αγώνας.')}}</p>
+            # if can_open
+              <a class="btn btn-primary" href="{{url_for('live_new')}}"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Ξεκίνα έναν αγώνα')}}</a>
+            # endif
           # else
-            {{_('Διάλεξε έναν αγώνα.')}}
+            <a class="smash-live" href="{{live_url(live_db)}}">{{on_air(live_db)}} <span>{{players[0].nickname}} {{slip_score(live_db, players)}} {{players[1].nickname}}</span></a>
+            <p>
+              # if problem == slips.PLAYS
+                {{_('Σε αυτόν παίζεις εσύ. Ποντάρουν μόνο οι άλλοι.')}}
+              # elif problem == slips.HAS
+                {{_('Έχεις ήδη κουπόνι σε αυτόν τον αγώνα.')}}
+              # elif problem == slips.UNKNOWN
+                {{_('Για αυτόν τον αγώνα δεν βγαίνουν ακόμα πιθανότητες.')}}
+              # else
+                {{_('Το ταμείο έκλεισε γι’ αυτόν τον αγώνα.')}}
+              # endif
+            </p>
           # endif
-        </p>
+        </div>
       # endif
     </div>
 

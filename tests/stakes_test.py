@@ -22,16 +22,8 @@ def played(days, hours=1, logged=0):
 
 
 class StakesTest(unittest.TestCase):
-  def test_the_chances_come_from_the_elo(self):
-    self.assertEqual(stakes.percents(1500, 1500), [50, 50])
-    self.assertEqual(stakes.percents(1600, 1500), [67, 33])
-    self.assertEqual(stakes.percents(1500, 1600), [33, 67])
-    # Nobody plays for nothing.
-    self.assertEqual(stakes.percents(3000, 1000), [99, 1])
-    for gap in range(0, 1000, 7):
-      first, second = stakes.percents(1500 + gap, 1500)
-      self.assertEqual(first + second, 100, gap)
-      self.assertGreaterEqual(first, second, gap)
+  def test_when_it_is_as_good_as_over(self):
+    self.assertEqual([n for n in range(101) if stakes.is_open(n)], list(range(5, 96)))
 
   def test_what_goes_in_on_the_other_side(self):
     # Lipis, 2026-12-29: 10 € on the underdog, 20 € on the favorite, and 30 € for the winner.
@@ -58,6 +50,13 @@ class StakesTest(unittest.TestCase):
       most = stakes.most(percent)
       self.assertLessEqual(max(most, stakes.against(most, percent)), 100, percent)
       self.assertGreater(max(most + 1, stakes.against(most + 1, percent)), 100, percent)
+
+  def test_what_the_two_put_in(self):
+    self.assertEqual(stakes.both(10, 33), (10, 20))
+    self.assertEqual(stakes.both(45, 20), (25, 100))  # fewer, for the other one
+    for percent in range(5, 96):
+      for euros in (1, 10, 50, 100):
+        self.assertLessEqual(max(stakes.both(euros, percent)), 100)
 
   def test_who_is_the_underdog(self):
     self.assertTrue(stakes.is_underdog(44))

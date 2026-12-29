@@ -13266,6 +13266,7 @@ class AppTest(unittest.TestCase):
     self.offer(self.alice, self.bob)
     self.assertEqual(len(self.saved_bets()), 3)
     # The money that the two have with each other doesn't hold up a bet of theirs.
+    self.open_live(players=(self.carol, dave))
     self.slip_on(self.alice, erin, self.carol, dave)
     self.offer(self.alice, erin)
     self.assertEqual(len(self.saved_bets()), 4)
@@ -14702,10 +14703,11 @@ class AppTest(unittest.TestCase):
 
   # Stoixismash (slips.py) -------------------------------------------------------
   def slip_players(self):
-    """Alice and Bob have played, so the Elo knows the two, and have a bet on. Dave and
-    Carol only watch."""
+    """Alice and Bob have played, so the Elo knows the two, have a bet on, and are on court
+    with the score live. Dave and Carol only watch."""
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=day_in_greece() - timedelta(9))
     self.put_on(self.alice, self.bob)
+    self.live_db = self.open_live()
     return self.make_user('dave')
 
   def put_on(self, player1, player2, more=2):
@@ -14721,15 +14723,15 @@ class AppTest(unittest.TestCase):
   def slip_form(self, pick, other, friend, euros=10):
     """What the court sends."""
     import slips
-    import stakes
 
-    side = slips.sides([self.stored(pick), self.stored(other)])[0]
+    players = [self.stored(pick), self.stored(other)]
+    sides = slips.sides(slips.live_of(players), players)
     return {
       'player1': pick.username,
       'player2': other.username,
       'pick': pick.username,
       'euros': euros,
-      'against': stakes.against(euros, side.percent),
+      'percent': sides[0].percent if sides else 50,
       'with': friend.username,
     }
 
@@ -14738,9 +14740,25 @@ class AppTest(unittest.TestCase):
     self.login(starter)
     return self.client.post('/stoixismash/', data=form)
 
-  def tap(self, by, slip_db, what):
+  def tap(self, by, slip_db, what, percent=None):
+    """percent: the chance that they saw for whoever the starter is with, else that of now."""
+    shown = self.shown_slip(slip_db)
     self.login(by)
-    return self.client.post('/stoixismash/%d/%s/' % (slip_db.key.id(), what))
+    return self.client.post(
+      '/stoixismash/%d/%s/' % (slip_db.key.id(), what),
+      data={'percent': percent or (shown.percents[0] if shown else 50)},
+    )
+
+  def end_live(self, sets1, sets2, live_db=None):
+    """The live match goes on until each has so many sets, and is saved."""
+    live_db = live_db or self.live_db
+    taps = ['set-0-64', 'set-1-64'] * min(sets1, sets2)
+    taps += ['set-%d-64' % (sets2 > sets1)] * abs(sets1 - sets2)
+    self.live_tap(live_db, *taps, by=self.stored_of(live_db.player1_key))
+    self.client.post('/live/%s/act/' % live_db.ref, data={'do': 'save'})
+
+  def stored_of(self, key):
+    return key.get(use_cache=False)
 
   def play(self, player1, player2, sets1, sets2, **more):
     """A match of today, as the players know it."""
@@ -14766,6 +14784,10 @@ class AppTest(unittest.TestCase):
       match_db.date -= timedelta(age.days)
       match_db.put()
     match_cache.invalidate()
+    for live_db in self.model.LiveMatch.query(self.model.LiveMatch.status == 'over').fetch():
+      live_db.created -= age
+      live_db.ended -= age
+      live_db.put()
     for slip_db in self.saved_slips():
       slip_db.created -= age
       for go in slip_db.goes:
@@ -14775,12 +14797,32 @@ class AppTest(unittest.TestCase):
       slip_db.put()
 
   def slip_on(self, starter, friend, pick, other, euros=10):
-    """One that is on since an hour."""
+    """One that is on."""
     self.ask(starter, friend, pick, other, euros)
     self.tap(friend, self.saved_slips()[-1], 'yes')
-    self.time_passes(hours=1)
     self.about_slips()
     return self.saved_slips()[-1]
+
+  def old_slip(self, taker_db, bet_db=None, **ago):
+    """One from the first days: Carol is with Alice on the next match of the two, or on a
+    whole bet of theirs."""
+    go = self.model.SlipGo(
+      at=datetime.utcnow() - timedelta(**(ago or {'hours': 1})),
+      pick_key=self.alice.key,
+      starter_euros=60,
+      taker_euros=40,
+      bet=bet_db and str(bet_db.key.id()),
+    )
+    slip_db = self.model.Slip(
+      starter_key=self.carol.key,
+      asked_key=taker_db and taker_db.key,
+      taker_key=taker_db and taker_db.key,
+      player1_key=self.alice.key,
+      player2_key=self.bob.key,
+      goes=[go],
+    )
+    slip_db.put()
+    return slip_db
 
   def shown_slip(self, slip_db):
     import slips
@@ -14857,11 +14899,11 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     self.assertIn('id="slip-%d"' % slip_db.key.id(), self.page('/stoixismash/'))
 
-    # The next match decides it, and with the underdog it's a surprise.
-    self.time_passes(hours=1)
-    self.play(self.alice, self.carol, 2, 0)  # not of the two
+    # The live match decides it, and no other. With the underdog it's a surprise.
+    self.play(self.alice, self.bob, 2, 0)
     self.assertEqual(self.slip_stage(slip_db), 'on')
-    self.play(self.alice, self.bob, 1, 2)
+    self.assertEqual(self.about_slips(), [])
+    self.end_live(1, 2)
     shown = self.shown_slip(slip_db)
     self.assertEqual((shown.stage, shown.winner, shown.score), ('won', 0, [2, 1]))
     self.assertTrue(shown.is_surprise)
@@ -14869,26 +14911,22 @@ class AppTest(unittest.TestCase):
     self.assertEqual((won.to, won.title), ('carol', 'Τα παίρνεις όλα, %d €!' % pot))
     self.assertEqual(won.body, 'Bob 2–1 Alice. Έκπληξη!')
     self.assertEqual((lost.to, lost.title), ('dave', 'Carol τα παίρνει όλα, %d €' % pot))
-    self.assertEqual(lost.body, 'Bob 2–1 Alice. Θέλεις ρεβάνς;')
+    self.assertEqual(lost.body, 'Bob 2–1 Alice')
     for user_db, text in ((self.carol, 'Τα παίρνεις όλα'), (dave, 'Carol τα παίρνει όλα')):
       self.login(user_db)
       for path in ('/', '/stoixismash/'):
         page = self.page(path)
         self.assertIn(text, page, path)
         self.assertIn('Έκπληξη', page, path)
-    # Dave's comeback is the same match with the same people, and Carol has none to ask for.
-    self.assertIn('/stoixismash/alice/bob/?euros=', self.page('/stoixismash/'))
-    self.login(self.carol)
-    self.assertNotIn('Ρεβάνς', self.page('/stoixismash/'))
     # The matches say who won, today and after a correction. One more changes nothing.
-    self.play(self.bob, self.alice, 2, 0)
+    self.play(self.bob, self.alice, 0, 2)
     self.assertEqual(self.shown_slip(slip_db).score, [2, 1])
     self.assertEqual(self.about_slips(), [])
 
   def test_no_surprise_when_the_favorite_wins(self):
     dave = self.slip_players()
     slip_db = self.slip_on(self.carol, dave, self.bob, self.alice)
-    self.play(self.alice, self.bob, 2, 0)
+    self.end_live(2, 0)
     shown = self.shown_slip(slip_db)
     self.assertEqual((shown.stage, shown.winner, shown.is_surprise), ('won', 1, False))
     self.login(dave)
@@ -14922,8 +14960,8 @@ class AppTest(unittest.TestCase):
     # A tap on what is gone says so.
     self.tap(self.admin, slip_db, 'yes')
     self.assertIn('Αυτό το κουπόνι δεν υπάρχει πια.', self.page('/stoixismash/'))
-    self.time_passes(days=4)
-    self.assertEqual(self.slip_stage(self.saved_slips()[0]), None)
+    self.end_live(1, 0)
+    self.assertIsNone(self.slip_stage(self.saved_slips()[0]))
 
   def test_whoever_plays_it_has_no_money_on_it(self):
     dave = self.slip_players()
@@ -14942,101 +14980,186 @@ class AppTest(unittest.TestCase):
     dave = self.slip_players()
     form = self.slip_form(self.bob, self.alice, dave)
     self.login(self.carol)
-    percent = 100 - round(
-      100 * stakes.chance(self.stored(self.alice).elo, self.stored(self.bob).elo)
-    )
-    too_much = stakes.most(percent) + 1
+    percent = form['percent']
+    self.assertLess(percent, 50)
     for wrong in (
-      *({'euros': ''}, {'euros': 0}, {'euros': -5}, {'against': 5}, {'pick': 'carol'}),
+      *({'euros': ''}, {'euros': 0}, {'euros': -5}, {'pick': 'carol'}, {'percent': ''}),
       *({'with': ''}, {'with': 'nobody'}, {'player1': 'x'}, {'player1': 'alice'}),
-      {'euros': too_much, 'against': stakes.against(too_much, percent)},
+      *({'percent': percent + 4}, {'percent': percent - 4}),
+      {'euros': stakes.most(percent) + 1},
     ):
       self.client.post('/stoixismash/', data=dict(form, **wrong))
       self.assertIn('Κάτι άλλαξε στο μεταξύ', self.page('/stoixismash/'), wrong)
     self.assertEqual(self.saved_slips(), [])
+    # A point may have been played since they looked: it's for what they saw.
+    self.client.post('/stoixismash/', data=dict(form, percent=percent + 3))
+    [slip_db] = self.saved_slips()
+    self.assertEqual(slip_db.goes[0].taker_euros, stakes.against(10, percent + 3))
+
+  def test_the_chances_follow_the_score(self):
+    dave = self.slip_players()
+    self.ask(self.carol, dave, self.bob, self.alice, 40)
+    [slip_db] = self.saved_slips()
+    first = self.shown_slip(slip_db)
+    self.live_tap(self.live_db, 'set-1-64', by=self.alice)
+    # Bob has a set. Whoever is asked puts in less now, and sees it on every page.
+    later = self.shown_slip(slip_db)
+    self.assertGreater(later.percents[0], first.percents[0] + 10)
+    self.assertEqual(later.euros[0], 40)
+    self.assertLess(later.euros[1], first.euros[1])
+    self.login(dave)
+    self.assertIn('Μέσα με %d €' % later.euros[1], self.page('/stoixismash/'))
+    page = self.page('/stoixismash/bob/alice/')
+    self.assertIn('6–4', page)  # the first of the two first
+    # A yes to what isn't so any more is none.
+    self.tap(dave, slip_db, 'yes', percent=first.percents[0])
+    self.assertIn('Κάτι άλλαξε στο μεταξύ', self.flashes()[-1])
+    self.assertEqual(self.slip_stage(slip_db), 'asked')
+    # After it nothing changes.
+    self.tap(dave, slip_db, 'yes')
+    self.live_tap(self.live_db, 'set-0-64', by=self.alice)
+    shown = self.shown_slip(slip_db)
+    self.assertEqual((shown.stage, shown.euros), ('on', later.euros))
+    self.assertEqual(shown.percents, later.percents)
+
+  def test_nobody_ends_up_over_the_limit(self):
+    """The offer was fine, and the score took what the friend puts in over 100 €."""
+    dave = self.slip_players()
+    self.ask(self.carol, dave, self.bob, self.alice, 45)
+    [slip_db] = self.saved_slips()
+    self.live_tap(self.live_db, 'set-0-60', by=self.alice)
+    shown = self.shown_slip(slip_db)
+    self.assertFalse(shown.is_shut)
+    self.assertLess(shown.euros[0], 45)
+    self.assertLessEqual(max(shown.euros), 100)
+    self.tap(dave, slip_db, 'yes')
+    self.assertEqual(self.shown_slip(slip_db).euros, shown.euros)
+
+  def test_the_till_is_open_only_while_they_play(self):
+    dave, erin = self.slip_players(), self.make_user('erin')
+    self.ask(self.carol, dave, self.alice, self.bob)
+    [slip_db] = self.saved_slips()
+    form = self.slip_form(self.alice, self.bob, self.admin)
+    # As good as over: nobody gets in, and the offer waits for what happens.
+    fix = {'mine': [6, 5], 'theirs': [0, 0], 'server': 0}
+    self.live_tap(self.live_db, 'fix', by=self.alice, **fix)
+    self.assertTrue(self.shown_slip(slip_db).is_shut)
+    self.login(erin)
+    self.assertIn('Το ταμείο έκλεισε', self.page('/stoixismash/'))
+    self.client.post('/stoixismash/', data=form)
+    self.tap(dave, slip_db, 'yes')
+    self.assertIn('Το ταμείο έκλεισε', self.flashes()[-1])
+    self.assertNotIn('Μέσα με', self.page('/stoixismash/'))
+    self.live_tap(self.live_db, 'undo', by=self.alice)
+    self.assertFalse(self.shown_slip(slip_db).is_shut)
+    # It's over, and so is what nobody said yes to.
+    self.end_live(2, 0)
+    self.assertIsNone(self.slip_stage(slip_db))
+    self.login(erin)
+    page = self.page('/stoixismash/')
+    self.assertIn('Το ταμείο ανοίγει μόλις αρχίσει ένας live αγώνας.', page)
+    self.assertIn('href="/live/new/"', page)
     self.client.post('/stoixismash/', data=form)
     self.assertEqual(len(self.saved_slips()), 1)
-    # What it's worth stays, also when the Elo moves.
-    before = self.shown_slip(self.saved_slips()[0]).euros
-    self.play(self.bob, self.carol, 3, 0)
-    self.assertEqual(self.shown_slip(self.saved_slips()[0]).euros, before)
+    for path in ('/', '/alice/bob/', bet_path(self.saved_bets()[0]), '/live/1/'):
+      self.assertNotIn('/stoixismash/alice/bob/', self.page(path), path)
 
   def test_one_bet_and_not_many(self):
     dave = self.slip_players()
-    self.submit(self.alice, self.alice, self.admin, 2, 1, day=day_in_greece() - timedelta(8))
-    erin = self.make_user('erin')
-    self.ask(self.carol, dave, self.alice, self.bob)
+    self.submit(self.alice, self.carol, self.admin, 2, 1, day=day_in_greece() - timedelta(8))
+    self.open_live(players=(self.carol, self.admin))
+    erin, frank = self.make_user('erin'), self.make_user('frank')
+    self.ask(erin, dave, self.alice, self.bob)
     # A second tap, and a second friend on the same match.
-    self.ask(self.carol, dave, self.alice, self.bob)
-    self.ask(self.carol, erin, self.alice, self.bob)
+    self.ask(erin, dave, self.alice, self.bob)
+    self.ask(erin, frank, self.alice, self.bob)
     self.assertIn('Έχεις ήδη κουπόνι', self.page('/stoixismash/alice/bob/'))
     # Dave is busy on it, and the two have one already, also on another match.
-    self.ask(erin, dave, self.alice, self.bob)
-    self.ask(self.carol, dave, self.alice, self.admin)
+    self.ask(frank, dave, self.alice, self.bob)
+    self.ask(erin, dave, self.carol, self.admin)
     self.assertEqual(len(self.saved_slips()), 1)
-    self.assertIn('έχετε ήδη ένα', self.page('/stoixismash/alice/admin/'))
-    self.login(erin)
+    self.assertIn('έχετε ήδη ένα', self.page('/stoixismash/carol/admin/'))
+    self.login(frank)
     self.assertIn('έχει ήδη ένα', self.page('/stoixismash/alice/bob/'))
     # With somebody else on another match, she can.
-    self.ask(self.carol, erin, self.alice, self.admin)
+    self.ask(erin, frank, self.carol, self.admin)
     self.assertEqual(len(self.saved_slips()), 2)
 
   def test_everybody_keeps_their_own(self):
     dave = self.slip_players()
     draw = self.slip_on(self.carol, dave, self.alice, self.bob)
-    self.play(self.alice, self.bob, 1, 1)
+    self.end_live(1, 1)
     self.assertEqual(self.slip_stage(draw), 'even')
     titles = {told.title for told in self.about_slips()}
     self.assertEqual(titles, {'Ισοπαλία: ο καθένας τα δικά του'})
-    # On court already: it was logged a moment after the yes.
-    self.ask(self.carol, dave, self.alice, self.bob)
-    void = self.saved_slips()[-1]
-    self.tap(dave, void, 'yes')
-    self.about_slips()
-    self.play(self.alice, self.bob, 1, 0)
+    # They still play, and what was over goes on.
+    self.login(self.alice)
+    self.client.post('/live/%s/act/' % self.live_db.ref, data={'do': 'still'})
+    self.assertEqual(self.slip_stage(draw), 'on')
+    self.live_tap(self.live_db, 'set-0-64', by=self.alice)
+    self.client.post('/live/%s/act/' % self.live_db.ref, data={'do': 'save'})
+    self.assertEqual(self.slip_stage(draw), 'won')
+    # As if it never was.
+    live_db = self.open_live()
+    void = self.slip_on(self.carol, dave, self.alice, self.bob)
+    self.login(self.alice)
+    self.client.post('/live/%s/act/' % live_db.ref, data={'do': 'drop'})
     self.assertEqual(self.slip_stage(void), 'void')
+    # The next match of anybody gets its number, and the slip isn't about that one.
+    self.assertEqual(self.open_live().key, live_db.key)
+    self.assertEqual(self.slip_stage(void), 'void')
+    self.login(self.carol)
+    page = self.page('/stoixismash/')
+    self.assertIn('Άκυρο', page)
+    self.assertIn('Ο καθένας τα δικά του', page)
+    self.time_passes(days=15)
+    self.assertIsNone(self.slip_stage(void))
+
+  def test_what_was_on_the_next_match_ends_as_it_began(self):
+    """Before 30 December 2026 the money was on their next match, live or not."""
+    dave = self.slip_players()
+    self.end_live(1, 0)
+    self.time_passes(days=1)
+    self.about_slips()
+    asked = self.old_slip(None)
+    self.assertIsNone(self.slip_stage(asked))
+    slip_db = self.old_slip(dave, minutes=5)
+    self.login(self.carol)
+    self.assertIn('Ο επόμενος αγώνας τους, ως', self.page('/stoixismash/'))
+    self.play(self.alice, self.bob, 1, 0)  # they were on court already
+    self.assertEqual(self.slip_stage(slip_db), 'void')
     self.assertEqual(
       {(told.to, told.title) for told in self.about_slips()},
       {('carol', 'Το κουπόνι με Dave δεν μετράει'), ('dave', 'Το κουπόνι με Carol δεν μετράει')},
     )
-    # They never play.
-    late = self.slip_on(self.carol, dave, self.alice, self.bob)
-    self.time_passes(days=13)
-    self.assertEqual(self.slip_stage(late), 'on')
-    self.time_passes(days=2)
-    self.assertEqual(self.slip_stage(late), 'late')
-    self.login(self.carol)
-    page = self.page('/stoixismash/')
-    self.assertIn('Έληξε', page)
-    self.assertIn('Ο καθένας τα δικά του', page)
+    self.time_passes(days=1)
+    slip_db = self.old_slip(dave)
     self.play(self.alice, self.bob, 1, 0)
+    self.assertEqual(self.slip_stage(slip_db), 'won')
+    late = self.old_slip(dave, days=15)
+    self.time_passes(days=1)
+    self.model.Match.query()
+    for match_db in self.model.Match.query().fetch():
+      match_db.key.delete()
+    __import__('match_cache').invalidate()
     self.assertEqual(self.slip_stage(late), 'late')
-    self.assertEqual(self.about_slips(), [])
+    self.assertIn('Έληξε', self.page('/stoixismash/'))
 
-  def test_an_offer_goes_away(self):
+  def test_what_is_over_goes_away(self):
     dave = self.slip_players()
-    self.ask(self.carol, dave, self.alice, self.bob)
-    [slip_db] = self.saved_slips()
-    self.time_passes(days=6)
-    self.assertEqual(self.slip_stage(slip_db), 'asked')
-    self.time_passes(days=2)
-    self.assertIsNone(self.slip_stage(slip_db))
-    # Also when the two play before the yes: it was worth something else.
-    self.ask(self.carol, dave, self.alice, self.bob)
-    [slip_db] = self.saved_slips()  # the old one went when the new one came
-    self.play(self.alice, self.bob, 1, 0)
-    self.assertIsNone(self.slip_stage(slip_db))
-    self.tap(dave, slip_db, 'yes')
-    self.assertIsNone(self.saved_slips()[0].taker_key)
-    # What was agreed stays for two weeks after its end, and is archived.
-    slip_db = self.slip_on(self.carol, dave, self.alice, self.bob)
-    self.play(self.alice, self.bob, 1, 0)
+    self.ask(self.carol, self.admin, self.alice, self.bob)
+    [asked] = self.saved_slips()
+    slip_db = self.slip_on(self.make_user('erin'), dave, self.alice, self.bob)
+    self.end_live(1, 0)
+    self.assertIsNone(self.slip_stage(asked))
     self.time_passes(days=13)
     self.assertEqual(self.slip_stage(slip_db), 'won')
-    self.login(self.carol)
+    self.login(dave)
     self.assertNotIn('slip-strip', self.page('/'))
     self.time_passes(days=2)
     self.assertIsNone(self.slip_stage(slip_db))
+    # The offer goes when a new one comes, and what was agreed is archived.
+    self.open_live()
     self.ask(self.carol, dave, self.alice, self.bob)
     self.assertEqual([slip_db.over for slip_db in self.saved_slips()], [True, False])
 
@@ -15045,28 +15168,9 @@ class AppTest(unittest.TestCase):
     dave = self.slip_players()
     [bet_db] = self.saved_bets()
 
-    def on_the_bet(taker_db):
-      slip_db = self.model.Slip(
-        starter_key=self.carol.key,
-        taker_key=taker_db and taker_db.key,
-        player1_key=self.alice.key,
-        player2_key=self.bob.key,
-        goes=[
-          self.model.SlipGo(
-            at=datetime.utcnow() - timedelta(hours=1),
-            pick_key=self.alice.key,
-            starter_euros=60,
-            taker_euros=40,
-            bet=str(bet_db.key.id()),
-          )
-        ],
-      )
-      slip_db.put()
-      return slip_db
-
     # What nobody had taken can't be taken any more.
-    self.assertIsNone(self.slip_stage(on_the_bet(None)))
-    slip_db = on_the_bet(dave)
+    self.assertIsNone(self.slip_stage(self.old_slip(None, bet_db)))
+    slip_db = self.old_slip(dave, bet_db)
     self.play(self.alice, self.bob, 1, 1)
     self.assertEqual(self.slip_stage(slip_db), 'on')
     self.login(self.carol)
@@ -15089,33 +15193,68 @@ class AppTest(unittest.TestCase):
     self.submit(self.alice, self.carol, self.admin, 2, 1, day=day_in_greece() - timedelta(3))
     self.login(dave)
     page = self.page('/stoixismash/')
-    # First the ones who have a bet on, and the favorite is first.
-    places = [page.index('href="/stoixismash/%s/"' % two) for two in ('alice/bob', 'carol/admin')]
-    self.assertEqual(places, sorted(places))
-    self.assertIn('name="player1" value="alice"', page)
-    # The two sides of the homepage and of the head-to-head lead to the court.
-    for path in ('/', '/alice/bob/', bet_path(self.saved_bets()[0])):
+    self.assertNotIn('class="smash-matches"', page)  # there is only one
+    self.assertIn('name="player1" value="alice"', page)  # the favorite first
+    # The two sides of every page about it lead to the court.
+    for path in ('/', '/alice/bob/', bet_path(self.saved_bets()[0]), '/live/1/'):
       for two in ('alice/bob', 'bob/alice'):
-        self.assertIn('href="/stoixismash/%s/"' % two, self.page(path), path)
+        self.assertIn('href="/stoixismash/%s/"' % two, self.page(path), (path, two))
+    self.assertIn('href="/stoixismash/alice/bob/"', self.page('/tv/'))
     page = self.page('/stoixismash/bob/alice/?euros=20&with=carol')
     self.assertIn('value="20"', page)
     self.assertRegex(page, r'name="with" value="carol"[^>]*checked')
     self.assertRegex(page, r'name="pick" value="bob"[^>]*checked')
     self.page('/stoixismash/bob/alice/?euros=-4')
-    two = self.client.get('/stoixismash/match/?player1=bob&player2=carol')
-    self.assertEqual(two.location, '/stoixismash/bob/carol/')
-    for query in ('player1=bob&player2=bob', 'player1=x&player2=bob', ''):
-      self.assertEqual(self.client.get('/stoixismash/match/?' + query).location, '/stoixismash/')
     self.assertEqual(self.client.get('/stoixismash/bob/nobody/').status_code, 404)
-    # The Elo knows nothing about who never played.
-    erin = self.make_user('erin')
-    self.assertIn('δεν βγαίνουν ακόμα', self.page('/stoixismash/bob/erin/'))
-    self.ask(dave, self.carol, self.bob, erin)
+    # Two at once, as at a Slam, and first the one that they can put money on.
+    self.open_live(players=(self.carol, self.admin))
+    self.login(dave)
+    page = self.page('/stoixismash/')
+    for two in ('alice/bob', 'carol/admin'):
+      self.assertIn('href="/stoixismash/%s/"' % two, page)
+    self.login(self.carol)
+    self.assertIn('name="player1" value="alice"', self.page('/stoixismash/'))
+    # These two don't play, and the Elo knows nothing about who never played.
+    self.login(dave)
+    self.assertIn('Το ταμείο ανοίγει μόλις', self.page('/stoixismash/bob/carol/'))
+    erin, frank = self.make_user('erin'), self.make_user('frank')
+    self.open_live(players=(erin, frank))
+    self.login(dave)
+    self.assertIn('δεν βγαίνουν ακόμα', self.page('/stoixismash/erin/frank/'))
+    self.ask(dave, self.carol, erin, frank)
     self.assertEqual(self.saved_slips(), [])
 
   def test_the_court_without_any_match(self):
     self.login(self.carol)
-    self.assertIn('Διάλεξε έναν αγώνα.', self.page('/stoixismash/'))
+    self.assertIn('Το ταμείο ανοίγει μόλις αρχίσει', self.page('/stoixismash/'))
+
+  def test_poures_tv_sends_them_to_the_till(self):
+    dave = self.slip_players()
+    neo = self.member_of('neo', 'chess')
+
+    def ad_for(user_db, live_db):
+      return self.ads_for(user_db, live_db and self.fresh(live_db)).get('smash')
+
+    # Only for whoever can put money on it and hasn't: not for a visitor, nor for the two.
+    for user_db in (None, neo, self.alice, self.bob):
+      self.assertIsNone(ad_for(user_db, self.live_db), user_db)
+    one = ad_for(self.carol, self.live_db)
+    self.assertEqual((one.near, one.url), ('me', '/stoixismash/alice/bob/'))
+    for text in ('Alice', 'Bob', 'Ποιος κερδίζει;'):
+      self.assertIn(text, self.ad(one))
+    self.assertNotIn('€', self.ad(one))
+    self.ask(self.carol, dave, self.alice, self.bob)
+    for user_db in (self.carol, dave):
+      self.assertIsNone(ad_for(user_db, self.live_db))
+    self.assertIsNotNone(ad_for(self.admin, self.live_db))
+    # With nobody on court it says when it opens.
+    self.end_live(2, 0)
+    for live_db in (None, self.live_db):
+      one = ad_for(self.carol, live_db)
+      self.assertEqual((one.near, one.url), ('mine', '/stoixismash/'))
+      self.assertIn('Ανοίγει με το πρώτο σερβίς', self.ad(one))
+      self.assertNotIn('€', self.ad(one))
+    self.assertIsNone(ad_for(neo, None))
 
   def test_the_bet_of_the_two_is_on_their_head_to_head(self):
     self.slip_players()
@@ -15150,6 +15289,7 @@ class AppTest(unittest.TestCase):
     neo = self.member_of('neo', 'agents')
     bet = bet_path(self.saved_bets()[0])
     pages = ('/', '/bets/', '/alice/bob/', bet, '/whats-new/', '/sitemap.xml', '/clubs/tennis/')
+    pages += ('/live/1/', '/live/1/live/', '/tv/', '/tv/spots/?live=1')
 
     def money(path):
       return re.search('class="slip|stoixismash', self.page(path), re.I)
@@ -15161,7 +15301,7 @@ class AppTest(unittest.TestCase):
         self.login(user_db)
       for path in pages:
         self.assertIsNone(money(path), path)
-      for path in ('/stoixismash/', '/stoixismash/alice/bob/', '/stoixismash/match/'):
+      for path in ('/stoixismash/', '/stoixismash/alice/bob/'):
         response = self.client.get(path)
         self.assertEqual(response.status_code, 404 if user_db else 302, path)
       for path in ('/stoixismash/', '/stoixismash/%d/yes/' % slip_db.key.id()):
@@ -15212,25 +15352,23 @@ class AppTest(unittest.TestCase):
 
     dave, erin = self.slip_players(), self.make_user('erin')
     frank, gina = self.make_user('frank'), self.make_user('gina')
-    late = self.slip_on(self.carol, erin, self.alice, self.bob)
-    self.time_passes(days=15)
-    self.submit(self.alice, self.alice, self.carol, 2, 1, day=day_in_greece() - timedelta(8))
     won = self.slip_on(self.carol, dave, self.bob, self.alice)
-    self.play(self.bob, self.alice, 2, 0)
+    self.end_live(0, 2)
+    self.open_live()
     even = self.slip_on(self.carol, dave, self.alice, self.bob)
-    self.play(self.bob, self.alice, 1, 1)
-    self.ask(self.carol, dave, self.alice, self.bob)
-    void = self.saved_slips()[-1]
-    self.tap(dave, void, 'yes')
-    self.play(self.bob, self.alice, 1, 0)
+    self.end_live(1, 1, self.model.LiveMatch.get_by_id(2))
+    live_db = self.open_live()
+    void = self.slip_on(self.carol, dave, self.alice, self.bob)
+    self.login(self.alice)
+    self.client.post('/live/%s/act/' % live_db.ref, data={'do': 'drop'})
+    live_db = self.open_live()
     self.ask(self.carol, erin, self.alice, self.bob)
     no = self.saved_slips()[-1]
     self.tap(erin, no, 'no')
     self.ask(self.carol, dave, self.alice, self.bob)
     asked = self.saved_slips()[-1]
-    self.ask(frank, gina, self.alice, self.bob)
-    on = self.saved_slips()[-1]
-    self.tap(gina, on, 'yes')
+    on = self.slip_on(frank, gina, self.alice, self.bob)
+    late = self.old_slip(erin, days=24)
     self.assertEqual(
       [self.slip_stage(slip_db) for slip_db in (late, won, even, void, no, asked, on)],
       ['late', 'won', 'even', 'void', 'no', 'asked', 'on'],
@@ -15249,6 +15387,8 @@ class AppTest(unittest.TestCase):
           '/alice/bob/',
           bet_path(bet_db),
           '/whats-new/',
+          '/live/%s/' % live_db.ref,
+          '/tv/',
         ):
           page = self.page(path).replace('Ελληνικά', '')
           self.assertNotRegex(page, '[α-ωά-ώ]', '%s %s' % (lang, path))
@@ -17701,32 +17841,6 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     self.assertEqual(here(self.page('/live/1/live/')), ['kenji.drop', 'carol'])
 
-  def test_nobody_puts_money_on_two_who_are_on_court(self):
-    dave, erin = self.slip_players(), self.make_user('erin')
-    self.ask(self.carol, dave, self.alice, self.bob)
-    [slip_db] = self.saved_slips()
-    form = self.slip_form(self.alice, self.bob, self.admin)
-    live_db = self.open_live()
-    self.login(erin)
-    self.assertIn('Το ταμείο έκλεισε', self.page('/stoixismash/alice/bob/'))
-    self.client.post('/stoixismash/', data=form)
-    self.assertEqual(len(self.saved_slips()), 1)
-    self.tap(dave, slip_db, 'yes')
-    self.assertIn('Το ταμείο έκλεισε', self.flashes()[-1])
-    self.assertIsNone(self.saved_slips()[0].taker_key)
-    # It never was, and there is still time.
-    self.login(self.alice)
-    self.client.post('/live/%s/act/' % live_db.ref, data={'do': 'drop'})
-    self.tap(dave, slip_db, 'yes')
-    self.assertEqual(self.slip_stage(slip_db), 'on')
-    # The match of today decides it, live or not.
-    self.time_passes(hours=1)
-    live_db = self.open_live()
-    self.live_tap(live_db, 'serve-0', *['game-1'] * 12)
-    self.client.post('/live/%s/act/' % live_db.ref, data={'do': 'save'})
-    self.run_tasks()
-    self.assertEqual(self.slip_stage(slip_db), 'won')
-
   def tuned_in(self, path, client=None):
     """Where the header of that page leads for the match that is on, or None."""
     page = (client or self.client).get(path, follow_redirects=True).text
@@ -18250,6 +18364,8 @@ class AppTest(unittest.TestCase):
     for user_db in (None, self.alice, self.bob, self.carol, poker, runner, founder):
       for kind, one in self.ads_for(user_db, live_db).items():
         found.setdefault(kind, []).append(one)
+    # The Elo doesn't know one of the two yet, so the till has nothing on this match.
+    found['smash'] = [self.ads_for(self.alice)['smash']]
     self.assertEqual(set(found), {kind.name for kind in tv_spots.KINDS})
     for kind, ads in found.items():
       for one in ads:
@@ -18278,9 +18394,9 @@ class AppTest(unittest.TestCase):
       (None, everybody | {'bet'}),
       (neo, everybody | {'bet'}),
       # The bet of the other two is over: they see the dinner that is owed.
-      (self.alice, crew | {'estate', 'debt'}),
-      (self.bob, crew | {'estate', 'debt', 'medicine'}),
-      (self.carol, crew | {'estate', 'bet', 'rust'}),
+      (self.alice, crew | {'estate', 'debt', 'smash'}),
+      (self.bob, crew | {'estate', 'debt', 'medicine', 'smash'}),
+      (self.carol, crew | {'estate', 'bet', 'rust', 'smash'}),
       # Bets are for tennis people, and a night for the Poker club.
       (poker, crew | {'night'}),
       (runner, crew),

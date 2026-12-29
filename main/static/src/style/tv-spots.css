@@ -2095,3 +2095,94 @@
     display: none;
   }
 }
+
+/* The till of Stoixismash: the two who play, or its sign, which never stops hitting. */
+.tv-smash {
+  background: radial-gradient(circle at 26% 46%, var(--oc-teal-7), color-mix(in srgb, var(--oc-teal-9) 42%, var(--oc-black)) 72%);
+  .ts-top {
+    font-size: 2em;
+  }
+  .ts-head {
+    color: var(--oc-lime-4);
+  }
+  @container spot (max-width: 420px) {
+    .ts-top {
+      font-size: 1.5em;
+    }
+    .ts-line,
+    figcaption {
+      font-size: 1.1em;
+    }
+  }
+}
+.ts-duel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2cqw;
+  figure {
+    display: grid;
+    gap: 0.4em;
+    justify-items: center;
+    min-width: 0;
+    animation: ts-bob 2.4s ease-in-out infinite alternate;
+    &:last-child {
+      animation-delay: -1.2s;
+    }
+  }
+  img {
+    width: min(100%, 34cqh);
+    aspect-ratio: 1;
+    border: 0.25em solid var(--oc-white);
+    border-radius: 22%;
+    background: var(--oc-gray-1);
+    object-fit: cover;
+  }
+  figcaption {
+    overflow: hidden;
+    max-width: 100%;
+    font-size: 1.4em;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@keyframes ts-bob {
+  from {
+    transform: translateY(1.5cqh) rotate(-2deg);
+  }
+  to {
+    transform: translateY(-1.5cqh) rotate(2deg);
+  }
+}
+.ts-hit {
+  display: grid;
+  place-items: center;
+  .smash-sign {
+    width: min(100%, 64cqh);
+    height: auto;
+    @container spot (max-aspect-ratio: 3/2) {
+      width: 28cqh;
+    }
+    transform-origin: 0 100%;
+    animation: ts-swing 2.6s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+  }
+}
+@keyframes ts-swing {
+  0%,
+  45%,
+  100% {
+    transform: none;
+  }
+  22% {
+    transform: rotate(-26deg);
+  }
+  34% {
+    transform: rotate(9deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ts-duel figure,
+  .ts-hit .smash-sign {
+    animation: none;
+  }
+}

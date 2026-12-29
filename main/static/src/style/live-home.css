@@ -419,6 +419,10 @@
   > * {
     position: relative;
   }
+  /* First here too, whatever row it has under the court (live.css). */
+  .lb {
+    grid-area: 1 / 1;
+  }
   @media (--phone) {
     grid-template-columns: minmax(0, 1fr);
     padding: 12px;

@@ -48,6 +48,7 @@ import poker_stats
 import poker_store
 import rating
 import slam_store
+import slips
 import teams
 
 from .bet import bet_url
@@ -769,6 +770,30 @@ def umpire(viewer):
     news=_('Ζητείται διαιτητής'),
     is_free=live_store.can_help(viewer.user_db, live_db),
   )
+
+
+@spot('smash', clubs.TENNIS, 'STOIXISMASH', 'Stoixismash')
+def smash(viewer):
+  """For whoever can put money on a match (slips.py) and hasn't yet: on the one that is on,
+  before anything else, and with nobody on court, when the till opens. Never an amount."""
+  me_db, live_db = viewer.user_db, viewer.live_db
+  if not slips.can_see(me_db):
+    return None
+  url, players = flask.url_for('stoixismash'), []
+  if live_db and live_db.status == 'on':
+    players = former.members(live_db.player_keys)
+    if not live_db.demo:
+      if slips.problem(slips.everything(), me_db, players, live_db):
+        return None
+      names = {'username%d' % n: db.username for n, db in enumerate(players, 1)}
+      url = flask.url_for('stoixismash', **names)
+  if players:
+    why = _('Το βλέπεις γιατί παίζουν τώρα, κι εσύ δεν έχεις ποντάρει ακόμα.')
+    news = _('Stoixismash: το ταμείο άνοιξε')
+  else:
+    why = _('Το βλέπεις γιατί πάντα ξέρεις ποιος θα κερδίσει.')
+    news = _('Stoixismash: ανοίγει με τον επόμενο live αγώνα')
+  return dict(near=ME if players else MINE, url=url, why=why, news=news, players=players)
 
 
 @spot('winner', None, 'YOU WON!!!', 'Internet του 2002', seconds=10)

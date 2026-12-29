@@ -209,28 +209,31 @@ dishes, the drinks and the prices, are in `main/bet_places.py`.
 
 ### Stoixismash
 
-Money on the next match of two players, between two others. Everybody who plays tennis
-can, and the admins, but never the two who play that match.
+Money on a match that is live, between two others. Everybody who plays tennis can, and
+the admins, but never the two who play that match.
 
-1. **Say who wins.** On `/stoixismash/` the match is a court from above: tap the half of
+1. **The till opens with the match** and closes with it. No live match, no bets. It also
+   shuts once one of the two is almost sure to win, at more than 95%.
+2. **Say who wins.** On `/stoixismash/` the match is a court from above: tap the half of
    whoever wins, say how many euros, and pick a friend for the other half. It starts at
    10 €.
-2. **The site works out the rest,** from the chances that the Elo gives the two: 10 €
-   on somebody with 33% are against 20 €. So whoever is with the underdog always puts in
-   less. Nobody puts in more than 100 €.
-3. **The friend says yes or no.** Until then only the two of them see it, and it waits up
-   to a week, or until the two players play. After a yes nobody backs out.
-4. **Their next match decides, and the winner takes it all.** When the underdog wins,
-   the coupon gets a big red stamp: a surprise.
-5. **Everybody keeps their own** after a draw, when the two were on court already at the
-   yes, and when they don't play for two weeks. While they are on court live, the till
-   is closed.
+3. **The site works out the rest,** from the chances of the two by their Elo and by the
+   score so far, the same that the broadcast shows: 10 € on somebody with 33% are against
+   20 €. So whoever is with the underdog always puts in less. Nobody puts in more than
+   100 €.
+4. **The friend says yes or no.** Until then only the two of them see it, and what the
+   friend puts in follows the score. The yes locks the amounts, and nobody backs out.
+5. **The match decides, and the winner takes it all.** When the underdog wins, the coupon
+   gets a big red stamp: a surprise. After a draw everybody keeps their own, and also when
+   the match is never saved.
 6. **One bet, not many:** somebody has one coupon on a match, and two people have one
-   with each other at a time. After it ends one tap asks for another.
+   with each other at a time.
 
-No money goes through the site. How the two settle it is their own business. How the
-chances are worked out, and on how many matches they were tried, is in
-`main/stakes.py`.
+The two sides to tap are on the homepage, on the page of the live match and under Poures
+TV, which also has an ad for whoever hasn't bet yet.
+
+No money goes through the site. How the two settle it is their own business. The sums
+are in `main/stakes.py`, and the chances in `main/live_score.py`.
 
 ## Slams
 
