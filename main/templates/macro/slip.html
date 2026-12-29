@@ -48,7 +48,7 @@
 # endmacro
 
 # macro match_url(shown)
-  {{bet_url(shown.bet) if shown.bet else live_url(shown.live) if shown.live and shown.stage in ('asked', 'on', 'no') else url_for('match_view', match_id=shown.match.key.id()) if shown.match else url_for('h2h', username1=shown.players[0].username, username2=shown.players[1].username)}}
+  {{bet_url(shown.bet) if shown.bet and show_bets() else live_url(shown.live) if shown.live and shown.stage in ('asked', 'on', 'no') else url_for('match_view', match_id=shown.match.key.id()) if shown.match else url_for('h2h', username1=shown.players[0].username, username2=shown.players[1].username)}}
 # endmacro
 
 ## Where it is, in a few words.

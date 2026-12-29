@@ -19,13 +19,14 @@ the result the winner takes it all"). The bets that two people play themselves a
    nobody has answered goes away with the end of the match.
 6. One bet, not many (Lipis): somebody has one slip on a match, and two people have one with
    each other at a time.
-7. It has an owner, one member that an admin picks: their name is on the page, they see it
-   without playing tennis, and like an admin they can delete a coupon that was a mistake.
+7. It has an owner, one member that an admin picks: their name is on the page, and like
+   an admin they can delete a coupon that was a mistake.
 8. Nobody puts in more than 100 €. No money goes through the site, and how the two settle it
    is their own business.
 
 Who won isn't saved, as in bets.py: the matches say it, today and after a correction. The
-amounts are for signed-in tennis people, like those of the poker nights for their club.
+amounts are for signed-in members, whatever their club is (Lipis: "all the members ... can
+bet"), and never for whoever is still in the lobby.
 
 In its first days the money was on a whole bet, and then on the next match of the two,
 whenever that was. What was agreed then ends as it began: _on_bet(), _on_match()."""
@@ -95,11 +96,11 @@ LIVE = ('asked', 'on')
 # Who
 ###############################################################################
 def can_see(user_db):
-  """The members who play tennis, its owner, and an admin always gets to one. Whoever can see
-  it can be in it."""
-  if not user_db or not user_db.active:
+  """Every member, whatever their club is. Not a new user, who is in none, nor somebody from
+  outside for a team. Whoever can see it can be in it."""
+  if not user_db or not user_db.active or user_db.outsider:
     return False
-  return bool(user_db.tennis_first or user_db.admin or user_db.owns_smash)
+  return bool(user_db.owns_smash or not user_db.in_lobby)
 
 
 def owner():

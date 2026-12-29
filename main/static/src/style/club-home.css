@@ -243,3 +243,9 @@ a.my-club {
     }
   }
 }
+
+/* A coupon is a piece of paper, however wide the page is. */
+.club-home-slips .slip {
+  width: 100%;
+  max-width: 460px;
+}

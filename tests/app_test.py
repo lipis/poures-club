@@ -15230,7 +15230,7 @@ class AppTest(unittest.TestCase):
 
   def test_poures_tv_sends_them_to_the_till(self):
     dave = self.slip_players()
-    neo = self.member_of('neo', 'chess')
+    neo = self.member_of('neo')
 
     def ad_for(user_db, live_db):
       return self.ads_for(user_db, live_db and self.fresh(live_db)).get('smash')
@@ -15264,7 +15264,7 @@ class AppTest(unittest.TestCase):
   def test_stoixismash_has_one_owner(self):
     import i18n
 
-    dave, neo = self.slip_players(), self.member_of('neo', 'chess')
+    dave, neo = self.slip_players(), self.member_of('neo')
     self.login(self.carol)
     page = self.page('/stoixismash/')
     self.assertIn('δεν είναι εταιρεία', page)
@@ -15272,7 +15272,7 @@ class AppTest(unittest.TestCase):
     self.login(neo)
     self.assertEqual(self.client.get('/stoixismash/').status_code, 404)
 
-    def give(user_db, club):
+    def give(user_db, *clubs):
       self.login(self.admin)
       self.client.post(
         '/admin/user/%d/update/' % user_db.key.id(),
@@ -15284,18 +15284,18 @@ class AppTest(unittest.TestCase):
           'phone': '',
           'active': 'y',
           'owns_smash': 'y',
-          'clubs': [club],
+          'clubs': list(clubs),
         },
       )
 
     give(self.bob, 'tennis')
     self.assertTrue(self.stored(self.bob).owns_smash)
     self.assertIn('has it now', self.page('/admin/user/%d/update/' % neo.key.id()))
-    give(neo, 'chess')  # it moves, and never doubles
+    give(neo)  # it moves, and never doubles
     self.assertFalse(self.stored(self.bob).owns_smash)
     self.assertTrue(self.stored(neo).owns_smash)
 
-    # Everybody who sees the page sees whose it is, and they see it without playing tennis.
+    # Everybody who sees the page sees whose it is, and they see it in no club at all.
     slip_db = self.slip_on(self.carol, dave, self.alice, self.bob)
     delete = '/stoixismash/%d/delete/' % slip_db.key.id()
     for user_db, may in ((self.carol, False), (self.alice, False), (neo, True)):
@@ -15337,7 +15337,7 @@ class AppTest(unittest.TestCase):
     import i18n
 
     dave, erin = self.slip_players(), self.make_user('erin')
-    neo = self.member_of('neo', 'chess')
+    neo = self.member_of('neo')
     tennis = (self.alice, self.bob, self.carol, dave, erin)
 
     def ad_for(user_db):
@@ -15394,10 +15394,43 @@ class AppTest(unittest.TestCase):
     self.tap(self.admin, slip_db, 'delete')
     self.assertEqual(len(self.saved_slips()), 1)
 
-  def test_the_money_is_for_signed_in_tennis_people(self):
+  def test_every_member_can_bet(self):
+    """Whatever their club is, with one club or more, and not only tennis."""
+    dave = self.slip_players()
+    neo, trinity = self.member_of('neo', 'chess'), self.member_of('trinity', 'chess', 'poker')
+    self.member_of('cypher')  # in the lobby
+    self.member_of('tank', 'poker', active=False)
+    for user_db, home in ((neo, '/clubs/chess/'), (trinity, '/')):
+      self.login(user_db)
+      page = self.page(home)
+      self.assertIn('class="slip-row"', page)
+      self.assertIn('href="/stoixismash/"', page)
+      page = self.page('/stoixismash/')
+      self.assertIn('data-smash', page)
+      self.assertIn('value="dave"', page)
+      for name in ('cypher', 'tank', 'alice'):
+        self.assertNotIn('name="with" value="%s"' % name, page)
+      self.assertEqual(user_db is trinity, 'value="neo"' in page)
+    # One asks the other, who has it on their homepage.
+    self.ask(neo, trinity, self.alice, self.bob)
+    [slip_db] = self.saved_slips()
+    self.assertEqual([told.to for told in self.about_slips()], ['trinity'])
+    self.login(trinity)
+    self.assertIn('/stoixismash/%d/yes/' % slip_db.key.id(), self.page('/'))
+    self.tap(trinity, slip_db, 'yes')
+    self.assertEqual(self.slip_stage(slip_db), 'on')
+    self.login(neo)
+    self.assertIn('slip-strip', self.page('/clubs/chess/'))
+    # And everybody watches it, dave from tennis too.
+    for user_db in (dave, neo):
+      self.assertIn('coupons', self.ads_for(user_db, self.fresh(self.live_db)))
+    self.end_live(2, 0)
+    self.assertEqual({told.to for told in self.about_slips()}, {'neo', 'trinity'})
+
+  def test_the_money_is_for_signed_in_members(self):
     dave = self.slip_players()
     slip_db = self.slip_on(self.carol, dave, self.alice, self.bob)
-    neo = self.member_of('neo', 'agents')
+    neo = self.member_of('neo')  # in the lobby
     bet = bet_path(self.saved_bets()[0])
     pages = ('/', '/bets/', '/alice/bob/', bet, '/whats-new/', '/sitemap.xml', '/clubs/tennis/')
     pages += ('/live/1/', '/live/1/live/', '/tv/', '/tv/spots/?live=1')
@@ -18513,10 +18546,10 @@ class AppTest(unittest.TestCase):
       (self.alice, crew | {'estate', 'debt', 'smash'}),
       (self.bob, crew | {'estate', 'debt', 'medicine', 'smash'}),
       (self.carol, crew | {'estate', 'bet', 'rust', 'smash'}),
-      # Bets are for tennis people, and a night for the Poker club.
-      (poker, crew | {'night'}),
-      (runner, crew),
-      (founder, crew),
+      # The dinners are for tennis people, and a night for the Poker club.
+      (poker, crew | {'night', 'smash'}),
+      (runner, crew | {'smash'}),
+      (founder, crew | {'smash'}),
       # From the box of a player: the news of theirs, and nothing of the crew.
       (kenji, everybody | {'bet', 'estate'}),
     ):

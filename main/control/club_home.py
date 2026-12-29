@@ -1,7 +1,7 @@
 """Where the site opens for the members whose clubs are not tennis (Lipis,
 2026-12-23): only the menu, the landing and the footer's links change, all of
 tennis stays open to everyone. The one exception is the bets, which are for tennis people
-(bets.can_see). Their dinners are for every member, so whoever is invited to one has it on
+(bets.can_see), but for the ones on a live match (slips.py). Their dinners are for every member, so whoever is invited to one has it on
 top of theirs.
 
 A member of one club lands on that club's page. With more of them, or none
