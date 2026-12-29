@@ -589,7 +589,7 @@
     &.is-next {
       border-color: var(--oc-yellow-5);
     }
-    &.is-now {
+    &.is-here {
       border-color: var(--oc-yellow-4);
       background: var(--oc-yellow-4);
       color: var(--oc-gray-9);

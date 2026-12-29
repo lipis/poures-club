@@ -121,7 +121,7 @@ data-look="{{toy.look}}"{% if toy.hue %} data-hue="{{toy.hue}}"{% endif %}
       # if life.grades
         <ol aria-hidden="true">
           # for mark in life.grades
-            <li class="{{'is-now' if mark == now else 'is-behind' if mark.at < life.midnight else 'is-next' if mark == next}}">{{mark.grade.split()[0]}}</li>
+            <li class="{{'is-here' if mark == now else 'is-behind' if mark.at < life.midnight else 'is-next' if mark == next}}">{{mark.grade.split()[0]}}</li>
           # endfor
         </ol>
       # endif
