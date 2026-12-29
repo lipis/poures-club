@@ -3282,10 +3282,8 @@ class AppTest(unittest.TestCase):
 
   def test_hidden_pages_only_for_whoever_may_open_them(self):
     maker, private = self.private_pages()
-    # Somebody else's night is every admin's (Lipis, 2026-12-29).
-    private.remove('/poker/2026/')
     summits = ['/summits/', '/summits/race/', '/summits/vote/']
-    shared = [self.at('band') + 'bus/', '/poker/2026/', *summits, '/42195/', '/potato/']
+    shared = [self.at('band') + 'bus/', *summits, '/42195/', '/potato/']
     for path in ('/admin/', '/admin/hidden/'):
       self.login(maker)
       links = self.hidden_links(path)
@@ -3299,7 +3297,13 @@ class AppTest(unittest.TestCase):
       page = self.client.get(path).get_data(as_text=True)
       for url in private:
         self.assertNotIn('"%s"' % url, page, (path, url))
-      for word in ('family', 'the band', 'bi-lock-fill" role'):
+      for word in (
+        'family',
+        'the band',
+        'New Year',
+        'Πρωτοχρονιάτικη',
+        'bi-lock-fill" role',
+      ):
         self.assertNotIn(word, page, (path, word))
 
   def hidden_pictures(self):
@@ -23416,8 +23420,9 @@ class AppTest(unittest.TestCase):
   def test_poker_an_admin_runs_every_night_as_its_host_would(self):
     captain = self.poker_captain()
     founder = self.member_of('founder', 'poker', founder=True)
+    other = self.member_of('other', 'poker', admin=True)
     self.special_days()
-    self.subscribe(self.bob, self.carol, self.admin)
+    self.subscribe(self.bob, self.carol, self.admin, other)
     night_db = self.new_year_night(self.admin, real=False)
     url, link = '/poker/2026/', '/invitation/%s/' % night_db.token
     invitation = url + 'invitation/'
@@ -23459,6 +23464,13 @@ class AppTest(unittest.TestCase):
       self.assertNotIn(name, page_of('/clubs/poker/'))
       for path in (url, link, invitation, url + 'edit/', url + 'qr.svg'):
         self.assertEqual(self.client.get(path).status_code, 404, path)
+    # An admin who isn't on its list has it too, in Admin > Poker. Nothing else shows it
+    # to them, and from here on they hear nothing of it either.
+    self.login(other)
+    for path in ('/clubs/poker/', '/admin/', '/admin/hidden/'):
+      self.assertNotIn(url, page_of(path), path)
+    self.assertIn('href="%s"' % url, page_of('/admin/poker/'))
+    self.assertIn('Τέλος το demo', page_of())
 
     # The admin sends the invitations for the host, and gets one like everybody else. In
     # those ten minutes they are off no list and have nothing to answer.
@@ -23487,6 +23499,13 @@ class AppTest(unittest.TestCase):
     self.assertIn('Δέχομαι', page_of(live))
     self.assertIn('poker-invited', page_of(url + 'live/'))
 
+    # They hear what the others say like its host, and it leads to the night.
+    self.login(self.carol)
+    self.act(url, do='yes')
+    self.assertEqual(sorted(self.send_answers(night_db)), ['admin', 'bob'])
+    self.login(self.admin)
+    self.assertEqual(self.client.get(link + '?night=1').location, url)
+
     # Their answer is theirs, whoever runs the night: its host hears it, and not they.
     def says(what, path=acts):
       response = self.client.post(path, data={'do': what}, headers={'X-Poker': '1'})
@@ -23496,7 +23515,7 @@ class AppTest(unittest.TestCase):
     part, heard = says('yes')
     self.assertIn('Τελικά δεν έρχομαι', part)
     self.assertEqual(heard, {'bob': 'Admin δέχτηκε την πρόσκληση'})
-    self.assertIn('Νο 1', page_of(invitation))
+    self.assertIn('Νο 2', page_of(invitation))
     part, heard = says('no')
     self.assertIn('Δεν υπήρξε ποτέ πρόσκληση.', part)
     self.assertEqual(heard, {'bob': 'Admin αρνήθηκε την πρόσκληση'})
@@ -24222,12 +24241,13 @@ class AppTest(unittest.TestCase):
 
     self.login(self.admin)
     self.assertIn('/admin/poker/', self.client.get('/admin/').get_data(as_text=True))
-    # Also one that is there only for its host and whoever they invite, a demo or not.
+    # Also one that is there only for its host and whoever they invite, a demo or not. It
+    # is the only place that has it for an admin who isn't one of them.
     page = self.client.get('/admin/poker/').get_data(as_text=True)
     path = '/admin/poker/%d/' % secret_db.key.id()
     self.assertIn(path, page)
     self.assertEqual(self.client.get(path).status_code, 200)
-    self.assertIn('/poker/2026/', self.client.get('/admin/').get_data(as_text=True))
+    self.assertNotIn('/poker/2026/', self.client.get('/admin/').get_data(as_text=True))
     secret_db.populate(status='closed', official=datetime(2026, 12, 28))
     secret_db.put()
     page = self.client.get('/admin/poker/').get_data(as_text=True)
@@ -25353,14 +25373,14 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.close_forgotten(23), (0, 0))
     for user_db in everyone[1:]:
       self.login(user_db)
-      finds = user_db is self.admin
-      page = self.client.get('/clubs/poker/').get_data(as_text=True)
-      self.assertEqual(name in page, finds)
-      self.assertEqual(self.client.get(link).status_code, 302 if finds else 404)
-      for path in (url, url + 'live/'):
-        self.assertEqual(self.client.get(path).status_code, 200 if finds else 404, path)
-      if not finds:
-        self.assertEqual(self.client.post(url + 'act/', data={'do': 'official'}).status_code, 404)
+      self.assertNotIn(name, self.client.get('/clubs/poker/').get_data(as_text=True))
+      if user_db is self.admin:
+        self.assertIn(url, self.client.get('/admin/poker/').get_data(as_text=True))
+        self.assertEqual(self.client.get(url).status_code, 200)
+        continue
+      for path in (url, link, url + 'live/'):
+        self.assertEqual(self.client.get(path).status_code, 404, path)
+      self.assertEqual(self.client.post(url + 'act/', data={'do': 'official'}).status_code, 404)
 
     # The host's switch: what was clicked never happened, and everybody on the
     # list is asked. The list, the place and the time stay.
@@ -26013,7 +26033,7 @@ class AppTest(unittest.TestCase):
     # In the rehearsal the host reads it, and nobody hears.
     say(self.alice, do='guest', user=self.bob.key.id())
     page = self.client.get(url).get_data(as_text=True)
-    self.assertIn('10 λεπτά μετά την απάντηση, εσύ και οι admins', page)
+    self.assertIn('10 λεπτά μετά την απάντηση, εσύ και οι admins της λίστας', page)
     self.assertIn('<b>Bob δέχτηκε την πρόσκληση</b> Έρχονται: 2 · Απάντησαν όλοι', page)
     for said in ('yes', 'no', 'yes'):
       say(self.alice, do=said, user=self.bob.key.id())
@@ -26024,8 +26044,8 @@ class AppTest(unittest.TestCase):
     self.send_news(night_db)
     self.assertEqual((fresh().answers, self.send_answers(night_db)), (None, {}))
 
-    # Ten quiet minutes after the last answer, all of them together: to its host,
-    # to an admin who isn't on the list and to one who is. The last word counts.
+    # Ten quiet minutes after the last answer, all of them together: to its host and to
+    # an admin on the list, not to one who isn't. The last word counts.
     with mock.patch.object(poker_notify, 'datetime', wraps=datetime) as clock:
       for minute, user_db, said in (
         (0, self.bob, 'no'),
@@ -26047,7 +26067,7 @@ class AppTest(unittest.TestCase):
         '2 απαντήσεις στην πρόσκληση',
         'Ναι: Bob · Όχι: Erin · Έρχονται: 2 · Περιμένουμε: 2',
       )
-      self.assertEqual(self.send_answers(night_db), {'alice': two, 'admin': two, 'dave': two})
+      self.assertEqual(self.send_answers(night_db), {'alice': two, 'dave': two})
     self.assertEqual((fresh().answers, fresh().answers_at), (None, None))
 
     # Said twice, or by the host for them: nothing new.
@@ -26059,28 +26079,24 @@ class AppTest(unittest.TestCase):
     # An admin doesn't hear their own answer, and nothing more after a no.
     say(dave, do='yes')
     one = ('Dave δέχτηκε την πρόσκληση', 'Έρχονται: 3 · Περιμένουμε: 1')
-    self.assertEqual(self.send_answers(night_db), {'alice': one, 'admin': one})
+    self.assertEqual(self.send_answers(night_db), {'alice': one})
     say(dave, do='leave')
     one = ('Dave αρνήθηκε την πρόσκληση', 'Έρχονται: 2 · Περιμένουμε: 1')
-    self.assertEqual(self.send_answers(night_db), {'alice': one, 'admin': one})
+    self.assertEqual(self.send_answers(night_db), {'alice': one})
     say(self.carol, do='yes')
     one = ('Carol δέχτηκε την πρόσκληση', 'Έρχονται: 3 · Απάντησαν όλοι')
-    self.assertEqual(self.send_answers(night_db), {'alice': one, 'admin': one})
+    self.assertEqual(self.send_answers(night_db), {'alice': one})
 
-    # It opens the night, also for an admin who isn't on its list. What it is for is
-    # nowhere in it.
+    # It opens the night. What it is for is nowhere in it.
     sent = self.mock_webpush()
     say(self.carol, do='leave')
     at = fresh().answers_at
     self.assertEqual(poker_notify.send_late(at), 0)
-    self.assertEqual(poker_notify.send_late(at + timedelta(minutes=30)), 2)  # a lost task
-    urls = dict((where.split('/')[-1], data['url']) for where, data, _more in sent)
-    for _where, data, _more in sent:
-      self.assertNotRegex(data['title'] + data['body'] + data['url'], '(?i)πόκ|poker|τραπέζι')
-    for user_db in (self.alice, self.admin):
-      self.login(user_db)
-      self.assertEqual(self.client.get(urls[user_db.username]).location, url)
-      self.assertEqual(self.client.get(url).status_code, 200)
+    self.assertEqual(poker_notify.send_late(at + timedelta(minutes=30)), 1)  # a lost task
+    ((_where, data, _more),) = sent
+    self.assertNotRegex(data['title'] + data['body'] + data['url'], '(?i)πόκ|poker|τραπέζι')
+    self.login(self.alice)
+    self.assertEqual(self.client.get(data['url']).location, url)
 
     # Whoever the host moved since is no news, and neither is anything once it
     # is over.
@@ -26601,13 +26617,14 @@ class AppTest(unittest.TestCase):
       self.login(user_db)
       page = self.client.get('/clubs/poker/').get_data(as_text=True)
       found = 'night' if name in page else 'letter' if 'class="poker-letter"' in page else None
-      self.assertEqual(self.client.get(url).status_code, 200 if found else 404)
+      opens = found or user_db is self.admin  # theirs too, but nothing there says so
+      self.assertEqual(self.client.get(url).status_code, 200 if opens else 404)
       return found
 
-    # Only the host and the admins know: not the founders, not the rest of the club,
-    # not even with its token.
+    # Only the host knows: not the founders, not the rest of the club, not even with its
+    # token. An admin finds it in Admin > Poker, and nowhere else.
     everyone = (self.alice, self.admin, dave, self.bob, carol)
-    self.assertEqual([sees(u) for u in everyone], ['night', 'night', None, None, None])
+    self.assertEqual([sees(u) for u in everyone], ['night', None, None, None, None])
     for link in (url + '?k=' + night_db.token, '/invitation/%s/' % night_db.token):
       self.assertEqual(self.client.get(link).status_code, 404)
     for path in ('live/', 'edit/', 'qr.svg', 'link.jpg'):
@@ -26657,7 +26674,7 @@ class AppTest(unittest.TestCase):
     self.act(url, do='guest', user=carols)
     self.act(url, do='guest', user=dave.key.id())
     self.send_news(night_db)
-    self.assertEqual([sees(u) for u in everyone], ['night', 'night', 'letter', 'night', 'letter'])
+    self.assertEqual([sees(u) for u in everyone], ['night', None, 'letter', 'night', 'letter'])
     # Only the host: a founder on the list is one more player.
     self.login(dave)
     self.assertNotIn('poker-invited', self.client.get(url).get_data(as_text=True))
@@ -26671,7 +26688,7 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     self.act(url, do='forget', user=carols)
     self.act(url, do='forget', user=dave.key.id())
-    self.assertEqual([sees(u) for u in everyone], ['night', 'night', None, 'night', None])
+    self.assertEqual([sees(u) for u in everyone], ['night', None, None, 'night', None])
 
   def test_poker_the_picture_of_a_special_night(self):
     from unittest import mock
@@ -26795,7 +26812,8 @@ class AppTest(unittest.TestCase):
     open_db = self.new_night()
     self.assertEqual(self.client.get('/invitation/%s/' % open_db.token).status_code, 404)
 
-    # The night is quiet for too long: its host and the admins hear, and nobody else.
+    # The night is quiet for too long: its host hears, and an admin only if they are on
+    # its list.
     sent = self.mock_webpush()
     self.subscribe(self.alice, self.bob, self.admin)
     self.login(self.alice)
@@ -26805,8 +26823,8 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     del sent[:]
     late = poker_store.closes_at(night_db.key.get(use_cache=False)) - timedelta(hours=1)
-    self.assertEqual(push.poker_quiet(late), 2)
-    self.assertEqual(sorted(where.split('/')[-1] for where, *_more in sent), ['admin', 'alice'])
+    self.assertEqual(push.poker_quiet(late), 1)
+    self.assertTrue(sent[0][0].endswith('alice'))
 
   def test_poker_an_invitation_only_night_counts_once_it_ends(self):
     from datetime import date
@@ -26832,11 +26850,10 @@ class AppTest(unittest.TestCase):
       self.login(user_db)
       return self.client.get('/clubs/poker/').get_data(as_text=True)
 
-    # While they play, nobody else finds it but the admins.
-    self.assertNotIn(name, club(self.carol))
-    self.assertEqual(self.client.get(url).status_code, 404)
-    self.assertIn(name, club(self.admin))
-    self.assertEqual(self.client.get(url).status_code, 200)
+    # While they play, nobody else finds it.
+    for user_db, status in ((self.carol, 404), (self.admin, 200)):
+      self.assertNotIn(name, club(user_db))
+      self.assertEqual(self.client.get(url).status_code, status)
     self.assertEqual(poker_store.played(), [])
 
     self.login(self.alice)

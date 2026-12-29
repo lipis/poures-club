@@ -20,7 +20,8 @@ Who is who on a night:
   find nothing either (Lipis, 2026-12-27). An admin has every night and does with it
   what its host can: "as if I was them" (Lipis, 2026-12-29). One who is on its list
   too gets the invitation like everybody else, next to the night itself
-  (control/poker.answers_invitation()). Its link asks who you are, and for whoever
+  (control/poker.answers_invitation()). To one who isn't nothing shows it: it is only
+  in Admin > Poker (shows_to()). Its link asks who you are, and for whoever
   isn't on the list its address is a 404. Until they answer, all that they have of it
   is the invitation, on the Poker page too (control/poker.letter). After a yes they
   can always read it again. Once the night ends it is a night like any other: on the
@@ -100,7 +101,7 @@ def recent():
 def rehearsals(user_db):
   """The special nights that are no real ones yet, for their host and the admins."""
   query = model.PokerNight.query(model.PokerNight.special.IN(list(SPECIALS)))
-  return [night_db for night_db in query if night_db.rehearsal and is_host(user_db, night_db)]
+  return [db for db in query if db.rehearsal and is_host(user_db, db) and shows_to(user_db, db)]
 
 
 def special_night(now=None):
@@ -140,7 +141,7 @@ def upcoming_for(user_db):
     night_db
     for night_db in upcoming()
     if not night_db.secret
-    or is_host(user_db, night_db)
+    or (is_host(user_db, night_db) and shows_to(user_db, night_db))
     or invitation_state(user_db, night_db) == 'in'
   ]
 
@@ -197,6 +198,17 @@ def is_own(user_db, night_db):
   return bool(user_db and user_db.key and user_db.key == night_db.user_key)
 
 
+def shows_to(admin_db, night_db):
+  """Whether an admin comes across the night: on the Poker page, on the Admin home, on
+  their phone. They have every one of them in Admin > Poker, but an invitation only
+  night stays quiet for whoever isn't on its list."""
+  return not night_db.secret or is_own(admin_db, night_db) or _asked(admin_db, night_db)
+
+
+def _asked(user_db, night_db):
+  return str(user_db.key.id()) in (night_db.invited or {}) or at_table(user_db, night_db)
+
+
 def listed(user_db, night_db):
   """The host of an invitation only night, and whoever they invited. In a
   rehearsal nobody is yet, whatever its host has clicked."""
@@ -204,8 +216,7 @@ def listed(user_db, night_db):
     return False
   if is_own(user_db, night_db):
     return True
-  invited = str(user_db.key.id()) in (night_db.invited or {}) or at_table(user_db, night_db)
-  return invited and not night_db.rehearsal
+  return _asked(user_db, night_db) and not night_db.rehearsal
 
 
 def on_list(user_db, night_db):

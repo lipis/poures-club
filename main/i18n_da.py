@@ -2220,7 +2220,7 @@ DA = {
   'Περιμένουμε: {n}': 'Intet svar endnu: {n}',
   'Απάντησαν όλοι': 'Alle har svaret',
   '10 λεπτά μετά την πρόσκληση': '10 minutter efter invitationen',
-  '10 λεπτά μετά την απάντηση, εσύ και οι admins': '10 minutter efter svaret, dig og admins',
+  '10 λεπτά μετά την απάντηση, εσύ και οι admins της λίστας': '10 minutter efter svaret, dig og admins på listen',
   '10 λεπτά μετά από κάθε αλλαγή, για παράδειγμα': '10 minutter efter hver ændring, for eksempel',
   '10 λεπτά αφού βγουν από τη λίστα': '10 minutter efter de er røget af listen',
   '10 λεπτά αφού σβήσεις τη βραδιά': '10 minutter efter du har slettet aftenen',

@@ -2220,7 +2220,7 @@ ES = {
   'Περιμένουμε: {n}': 'Aún sin respuesta: {n}',
   'Απάντησαν όλοι': 'No falta nadie por contestar',
   '10 λεπτά μετά την πρόσκληση': '10 minutos después de la invitación',
-  '10 λεπτά μετά την απάντηση, εσύ και οι admins': '10 minutos después de la respuesta, tú y los admins',
+  '10 λεπτά μετά την απάντηση, εσύ και οι admins της λίστας': '10 minutos después de la respuesta, tú y los admins de la lista',
   '10 λεπτά μετά από κάθε αλλαγή, για παράδειγμα': '10 minutos después de cada cambio, por ejemplo',
   '10 λεπτά αφού βγουν από τη λίστα': '10 minutos después de salir de la lista',
   '10 λεπτά αφού σβήσεις τη βραδιά': '10 minutos después de borrar la noche',

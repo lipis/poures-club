@@ -2495,7 +2495,7 @@ EN = {
   'Περιμένουμε: {n}': 'No answer yet: {n}',
   'Απάντησαν όλοι': 'Everyone has answered',
   '10 λεπτά μετά την πρόσκληση': '10 minutes after the invitation',
-  '10 λεπτά μετά την απάντηση, εσύ και οι admins': '10 minutes after the answer, you and the admins',
+  '10 λεπτά μετά την απάντηση, εσύ και οι admins της λίστας': '10 minutes after the answer, you and the admins on the list',
   '10 λεπτά μετά από κάθε αλλαγή, για παράδειγμα': '10 minutes after every change, for example',
   '10 λεπτά αφού βγουν από τη λίστα': '10 minutes after they’re off the list',
   '10 λεπτά αφού σβήσεις τη βραδιά': '10 minutes after you delete the night',

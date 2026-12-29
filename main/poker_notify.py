@@ -12,8 +12,8 @@ on its list hear on their phones and when. All of it from Lipis, 2026-12-27:
   right by then is never said, so nobody gets a message for nothing.
 - Whoever is on the list hears that they are invited, whatever changes after
   that, and that they are off the list, with no reason given.
-- Its host and the admins hear who said yes and who said no, after the same
-  quiet minutes and all together.
+- Its host and the admins on its list hear who said yes and who said no, after the
+  same quiet minutes and all together.
 - What shows on a locked screen never says what the night is.
 - Half an hour before the start whoever is coming hears to hurry up, and its host
   to check everything. It doesn't start by itself, and not a minute early: at
@@ -359,7 +359,11 @@ def script(night_db, somebody):
     (when, *text(what, night_db, changed, before))
     for when, what, changed in (
       (_('10 λεπτά μετά την πρόσκληση'), 'invited', ()),
-      (_('10 λεπτά μετά την απάντηση, εσύ και οι admins'), 'answers', [(*somebody, 'in')]),
+      (
+        _('10 λεπτά μετά την απάντηση, εσύ και οι admins της λίστας'),
+        'answers',
+        [(*somebody, 'in')],
+      ),
       (_('10 λεπτά μετά από κάθε αλλαγή, για παράδειγμα'), 'changed', ['when']),
       (_('10 λεπτά αφού βγουν από τη λίστα'), 'out', ()),
       (_('Μισή ώρα πριν'), 'hurry', ()),
@@ -391,8 +395,8 @@ def send_news(night_key, now=None):
 
 
 def send_answers(night_key, now=None):
-  """Who said yes and who said no, to its host and to the admins, QUIET seconds
-  after the last of them. An admin who said no hears nothing more of it, like
+  """Who said yes and who said no, to its host and to the admins on its list, QUIET
+  seconds after the last of them. An admin who said no hears nothing more of it, like
   everybody else. Returns how many heard."""
   club_notify.ensure_config()
   now = now or datetime.utcnow()
@@ -403,8 +407,9 @@ def send_answers(night_key, now=None):
   user_dbs = ndb.get_multi([ndb.Key(model.User, int(key)) for key in answers])
   names = dict((str(db.key.id()), db.nickname or db.name) for db in user_dbs if db)
   admin_dbs = model.User.query(model.User.admin == True).fetch()  # noqa: E712
+  asked = {db.key.id() for db in admin_dbs if poker_store.shows_to(db, night_db)}
   heard = 0
-  for key in {night_db.user_key.id()} | {db.key.id() for db in admin_dbs}:
+  for key in {night_db.user_key.id()} | asked:
     said = [(who, names[who], answers[who]) for who in names if who != str(key)]
     if said and here.get(str(key)) != 'no':
       heard += _send(night_db, str(key), 'answers', now, said)
