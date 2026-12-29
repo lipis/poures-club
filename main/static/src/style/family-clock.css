@@ -550,28 +550,65 @@
   }
 }
 
-/* How far the next first day at a school is. */
+/* Their class, a step for each one of the school they are at, and how far the next is. */
 .family-school {
-  display: flex;
+  display: grid;
   grid-column: 1 / -1;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 12px;
+  gap: 8px;
   width: 100%;
-  margin: 12px 0 0;
-  padding: 8px 12px;
+  margin-top: 12px;
+  padding: 10px 12px;
   border-radius: 12px;
   background: var(--glass);
   color: var(--ink);
   font-size: 16px;
   font-weight: 600;
   line-height: 1.3;
-  > span {
+  > b {
+    font-size: 18px;
+  }
+  ol {
+    display: grid;
+    grid-auto-columns: minmax(min-content, 1fr);
+    grid-auto-flow: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    padding: 3px 0;
+    border: 2px solid color-mix(in srgb, var(--ink) 20%, transparent);
+    border-radius: 9px;
+    font-size: 15px;
+    text-align: center;
+    &.is-behind {
+      border-color: transparent;
+      background: color-mix(in srgb, var(--ink) 20%, transparent);
+    }
+    &.is-next {
+      border-color: var(--oc-yellow-5);
+    }
+    &.is-here {
+      border-color: var(--oc-yellow-4);
+      background: var(--oc-yellow-4);
+      color: var(--oc-gray-9);
+      font-weight: 800;
+    }
+  }
+  p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 12px;
+    margin: 0;
+  }
+  p > span {
     flex: 1;
     min-width: min-content;
   }
-  b {
+  p > b {
     flex: none;
   }
 }

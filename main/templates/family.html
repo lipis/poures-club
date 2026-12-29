@@ -47,8 +47,8 @@
       # if small
         {{fam.clock(small.clock)}}
         {{fam.road(small.toy, small.clock)}}
-        ## One that is years away is only on their own page.
-        # if lives[person.id].starts_soon
+        ## When it is years away it is only on their own page.
+        # if lives[person.id].grades
           {{fam.school(lives[person.id], small.clock)}}
         # endif
         {{fam.uncles(uncles[person.id])}}

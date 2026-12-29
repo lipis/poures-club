@@ -1,7 +1,7 @@
 """The clocks of the family (family.py): what everyone is coming to next, worked
 out from their birthday and nothing else.
 
-That is their next birthday, their first day at each school, and the next round
+That is their next birthday, their next class at school, and the next round
 number of their life: 1,000 days, 100,000 hours, a billion seconds. Round in tens and nothing cleverer, the
 clubs keep their own numbers (worlds.py). The table is one for everyone and it
 starts small, so the younger somebody is the more often there is something: a
@@ -9,7 +9,7 @@ baby has ten weeks and a million seconds, a grandmother a thousand months.
 
 It all goes by the clock of Time Flies (panta_rhei.py). A round number comes on
 its own second. A birthday is the whole day, so it comes at midnight, and so do
-the months and the first day of school.
+the months and the first day of a class.
 
 On the page the family is a house with a floor for each generation, and each has
 the wallpaper and the clock of its time: a pendulum, one with flaps, a radio
@@ -50,14 +50,37 @@ TOYS = (
 )
 
 
-# The first day at each school, by the age they turn that year: in Greece all who
-# are born in the same year start together.
+# The classes, by the age they turn in the year that each one starts: in Greece all who
+# are born in the same year go through school together.
+CLASSES = {
+  4: 'Προνήπιο',
+  5: 'Νήπιο',
+  6: 'Α΄ Δημοτικού',
+  7: 'Β΄ Δημοτικού',
+  8: 'Γ΄ Δημοτικού',
+  9: 'Δ΄ Δημοτικού',
+  10: 'Ε΄ Δημοτικού',
+  11: 'ΣΤ΄ Δημοτικού',
+  12: 'Α΄ Γυμνασίου',
+  13: 'Β΄ Γυμνασίου',
+  14: 'Γ΄ Γυμνασίου',
+  15: 'Α΄ Λυκείου',
+  16: 'Β΄ Λυκείου',
+  17: 'Γ΄ Λυκείου',
+}
+# Where each school starts. That day is more than one more class.
 SCHOOLS = {
   4: 'Πρώτη μέρα στο νηπιαγωγείο',
   6: 'Πρώτη μέρα στο σχολείο',
   12: 'Πρώτη μέρα στο γυμνάσιο',
   15: 'Πρώτη μέρα στο λύκειο',
 }
+LAST_DAY = 6, 15  # of June: from then until September nobody is in a class
+
+
+def school_of(number):
+  """Which of these a class is in."""
+  return max(first for first in SCHOOLS if first <= number)
 
 
 def first_bell(year):
@@ -117,8 +140,13 @@ class Mark(namedtuple('Mark', 'at number unit')):
   def title(self):
     """'1.000 μέρες', in the language of the moment."""
     if self.is_school:
-      return _(SCHOOLS[self.number])
+      return _(SCHOOLS[self.number]) if self.number in SCHOOLS else self.grade
     return panta_rhei.amount(self.number, self.unit)
+
+  @property
+  def grade(self):
+    """'Ε΄ Δημοτικού': the class that starts with it."""
+    return _(CLASSES[self.number])
 
   @property
   def day(self):
@@ -192,7 +220,7 @@ class Life:
         mark = Mark(self.at(number, unit), number, unit)
         found[mark.at] = min(mark, found.get(mark.at, mark), key=_rounder)
     # On a birthday as well: these two are both there.
-    schools = [Mark(self.at(age, 'school'), age, 'school') for age in SCHOOLS]
+    schools = [Mark(self.at(age, 'school'), age, 'school') for age in CLASSES]
     self.marks = sorted([*found.values(), *schools], key=lambda mark: mark.at)
 
   def at(self, number, unit):
@@ -227,13 +255,37 @@ class Life:
 
   @property
   def school(self):
-    """Their next first day at a school, or None."""
+    """When their next class starts, or None."""
     return next((mark for mark in self.coming() if mark.is_school), None)
 
   @property
   def starts_soon(self):
     """It is the very next time the schools open."""
     return bool(self.school) and self.school.day == next_bell(self.today)
+
+  @property
+  def grade(self):
+    """When the class they are in now has started. None in the summer, and for whoever
+    is too small for school or done with it."""
+    started = [mark for mark in self.marks if mark.is_school and mark.day <= self.today]
+    if started and self.today <= date(started[-1].day.year + 1, *LAST_DAY):
+      return started[-1]
+    return None
+
+  @property
+  def grades(self):
+    """All the classes of the school they are at, or in the summer of the one they go to."""
+    at = self.grade or (self.school if self.starts_soon else None)
+    return [
+      mark
+      for mark in self.marks
+      if at and mark.is_school and school_of(mark.number) == school_of(at.number)
+    ]
+
+  def nearest(self, most):
+    """The next few, and besides them their next class, when it is that close."""
+    marks = [mark for mark in self.coming() if not mark.is_school][:most]
+    return [*marks, self.school] if self.starts_soon else marks
 
   def passed(self):
     """The latest first."""
@@ -255,14 +307,14 @@ def picked(marks, most=8):
 Clock = namedtuple('Clock', 'mark people left reached share')
 Floor = namedtuple('Floor', 'look people clock small')
 Small = namedtuple('Small', 'person toy clock')
-EACH = 3  # as many marks of one person as the timeline has room for
+EACH = 3  # as many marks of one person as the timeline has room for, and their next class
 
 
-def _ahead(people, lives, each=1):
-  """[(mark, people)] of the next few of each, in order."""
+def _ahead(people, lives, pick):
+  """[(mark, people)] in order, of the marks that `pick` takes out of each life."""
   found = {}
   for person in people:
-    for mark in lives[person.id].coming()[:each] if person.id in lives else ():
+    for mark in pick(lives[person.id]) if person.id in lives else ():
       found.setdefault(mark, []).append(person)
   return sorted(found.items(), key=lambda item: item[0].at)
 
@@ -270,7 +322,7 @@ def _ahead(people, lives, each=1):
 def clock(people, lives):
   """What these are waiting for: whatever comes first to any of them. None when
   no birthday is known."""
-  ahead = _ahead(people, lives)
+  ahead = _ahead(people, lives, lambda life: life.coming()[:1])
   if not ahead:
     return None
   mark, whose = ahead[0]
@@ -300,6 +352,6 @@ def timeline(people, lives, most=12):
   """[(year, [(mark, people)])] of what is coming to all of them together. Only
   the next few of each: a baby has something every other week."""
   found = {}
-  for mark, whose in _ahead(people, lives, EACH)[:most]:
+  for mark, whose in _ahead(people, lives, lambda life: life.nearest(EACH))[:most]:
     found.setdefault(mark.day.year, []).append((mark, whose))
   return list(found.items())

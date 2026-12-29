@@ -119,13 +119,26 @@ data-look="{{toy.look}}"{% if toy.hue %} data-hue="{{toy.hue}}"{% endif %}
 # endmacro
 
 
-## Their next first day at a school, while the clock is still on something else.
+## The class a small one is in, as a step of their school, and how far the next one is while
+## the clock is still on something else.
 # macro school(life, clock)
-  # if life.school and life.school != clock.mark
-    <p class="family-school">
-      <span>{{life.school.icon}} {{life.school.title}}</span>
-      <b>{{away((life.school.day - life.today).days)}}</b>
-    </p>
+  # set now, next = life.grade, life.school
+  # if life.grades or (next and next != clock.mark)
+    <div class="family-school">
+      # if now
+        <b>🏫 {{now.grade}}</b>
+      # endif
+      # if life.grades
+        <ol aria-hidden="true">
+          # for mark in life.grades
+            <li class="{{'is-here' if mark == now else 'is-behind' if mark.at < life.midnight else 'is-next' if mark == next}}">{{mark.grade.split()[0]}}</li>
+          # endfor
+        </ol>
+      # endif
+      # if next and next != clock.mark
+        <p><span>{{next.icon}} {{next.title}}</span> <b>{{away((next.day - life.today).days)}}</b></p>
+      # endif
+    </div>
   # endif
 # endmacro
 
