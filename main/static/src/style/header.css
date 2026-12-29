@@ -835,7 +835,7 @@ html {
   }
   @media (--phone) {
     body {
-      padding-bottom: 0;
+      padding-bottom: env(safe-area-inset-bottom);
     }
   }
 }

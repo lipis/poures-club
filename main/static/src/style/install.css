@@ -613,7 +613,10 @@
   }
 }
 
-/* Installed app: keep content clear of the notch / home indicator. */
-.is-app body {
-  padding-bottom: env(safe-area-inset-bottom);
+/* Installed app: keep content clear of the home indicator. Only where there is no */
+/* tab bar: on phones the page leaves room for both (header.css). */
+@media (--tablet-up) {
+  .is-app body {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
 }
