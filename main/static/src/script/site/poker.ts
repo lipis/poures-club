@@ -103,29 +103,38 @@ export const initPoker = (): void => {
     }
     button?.classList.add('is-picked');
   };
-  // What Enter can pick: the members that match, then "guest".
-  const picks = (form: HTMLElement): HTMLElement[] => [
-    ...form.querySelectorAll<HTMLElement>('[data-add-member]:not([hidden])'),
-    ...form.querySelectorAll<HTMLElement>('[data-add-guest]'),
-  ];
+  // What Enter can pick: the members that show, then "guest".
+  const picks = (form: HTMLElement): HTMLElement[] =>
+    ['[data-add-member]', '[data-add-guest]'].flatMap((which) =>
+      [...form.querySelectorAll<HTMLElement>(which)].filter(
+        (el) => el.offsetParent,
+      ),
+    );
   live.addEventListener('input', (event: Event) => {
     const input = event.target;
-    if (!(input instanceof HTMLInputElement)) return;
+    if (!(input instanceof HTMLInputElement) || input.dataset.more === '') {
+      return;
+    }
     const form = input.closest<HTMLElement>('[data-poker-add]');
     if (!form) return;
     const typed = plain(input.value);
+    form.classList.toggle('is-typed', Boolean(typed));
     for (const el of form.querySelectorAll<HTMLElement>('[data-add-member]')) {
       // The start of any of their names.
       const names = ` ${plain(el.dataset.addMember || '')}`;
-      el.hidden = typed
-        ? !names.includes(` ${typed}`)
-        : !el.hasAttribute('data-add-club');
+      el.hidden = !names.includes(` ${typed}`);
     }
     mark(form, typed ? picks(form)[0] : undefined);
   });
   live.addEventListener('keydown', (event: KeyboardEvent) => {
     const input = event.target;
     if (!(input instanceof HTMLInputElement) || event.isComposing) return;
+    if (input.dataset.more === '') {
+      if (event.key !== 'Enter') return;
+      event.preventDefault(); // the "+3" is no name to send
+      input.click();
+      return;
+    }
     const form = input.closest<HTMLElement>('[data-poker-add]');
     if (!form) return;
     const list = picks(form);

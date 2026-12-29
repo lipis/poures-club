@@ -407,7 +407,7 @@ def club_poker():
     can_demo = poker_store.can_demo(me)
     new_year = poker_store.new_year_start(me)
     nights = {
-      'upcoming': (poker_store.rehearsals(me) if can_demo else []) + poker_store.upcoming_for(me),
+      'upcoming': poker_store.rehearsals(me) + poker_store.upcoming_for(me),
       'demo': poker_store.demo() if can_demo else None,
       'can_demo': can_demo,
       'can_host': poker_store.can_host(me),

@@ -957,18 +957,26 @@ def poker_quiet(now):
 
 
 def new_host(night_db, user_db, by_db):
-  """Whoever runs the Poker club gave them a night that is coming or on."""
+  """Whoever runs the Poker club gave them a night that is coming or on. Of an
+  invitation only one a locked screen says nothing, like in poker_notify.py."""
+  import poker_notify
   import poker_store
 
   _ = i18n.gettext
+  name = by_db.nickname or by_db.name
   with in_lang(user_db):
-    title = _('Είσαι ο οικοδεσπότης στο πόκερ')
-    body = _(
-      '{when}. Η βραδιά ήρθε σε σένα από: {name}. Εσύ πατάς για όλους και την κλείνεις.',
-      when=poker_store.when_text(night_db),
-      name=by_db.nickname or by_db.name,
-    )
-    url = flask.url_for('poker_night', ref=night_db.ref)
+    if night_db.secret:
+      title = _('Είσαι ο οικοδεσπότης')
+      body = _('Από: {name}. Μην το πεις σε κανέναν. Πάτα για να δεις τη λίστα.', name=name)
+      url = poker_notify.link(night_db)
+    else:
+      title = _('Είσαι ο οικοδεσπότης στο πόκερ')
+      body = _(
+        '{when}. Η βραδιά ήρθε σε σένα από: {name}. Εσύ πατάς για όλους και την κλείνεις.',
+        when=poker_store.when_text(night_db),
+        name=name,
+      )
+      url = flask.url_for('poker_night', ref=night_db.ref)
   return send(user_db, title, body, url, tag='poker-host-%s' % night_db.ref)
 
 

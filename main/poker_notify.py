@@ -2,7 +2,11 @@
 on its list hear on their phones and when. All of it from Lipis, 2026-12-27:
 
 - It starts as a rehearsal. Its host clicks through everything, nobody else
-  finds it and nothing leaves, until they switch it to the real night.
+  finds it and nothing leaves, until they switch it to the real night. Until it
+  starts they can also take it back to its beginning, whoever has heard: the
+  invitations that are out lead nowhere, and all that anybody hears of it is a new
+  one, if they get it (Lipis, 2026-12-29: "keep everything quiet, we'll just send a
+  new invitation").
 - Nothing leaves at once after that either: QUIET seconds after the last change
   each person hears what is different from what they knew. A slip that was put
   right by then is never said, so nobody gets a message for nothing.
@@ -88,24 +92,40 @@ def go_official(night_db, now):
       return None  # a second tap
     clean(db)
     db.official = now
-    db.told = None
+    db.told = nobody_knows(db)
 
   return poker_store.change(night_db, switch)[1]
 
 
 def can_go_back(night_db):
-  """Until the first of them hears, the switch turns back too."""
-  told = (night_db.told or {}).get('people')
-  return bool(night_db.special and night_db.official and night_db.secret and not told)
+  """The switch turns back too, until the night starts."""
+  return bool(
+    night_db.special and night_db.official and night_db.secret and night_db.status == 'open'
+  )
 
 
 def go_back(night_db):
+  """All of it from the beginning: it is a rehearsal again, and whoever is on its
+  list has nothing to open until its host sends the new invitations."""
+
   def switch(db):
+    if db.rehearsal:
+      return None  # a second tap
     if not can_go_back(db):
-      return 'told-already'
+      return 'started-already'
+    clean(db)
     db.official = None
+    db.told = nobody_knows(db)
 
   return poker_store.change(night_db, switch)[1]
+
+
+def nobody_knows(night_db):
+  """What `told` is when a night begins again: everyone is asked like the first
+  time. Whoever had heard of it is kept apart ('before') until the new invitations
+  leave, only to hear it if there is no night after all."""
+  before = heard_of_it(night_db)
+  return {'before': before} if before else None
 
 
 ###############################################################################
@@ -126,6 +146,14 @@ def knew(night_db):
   return (night_db.told or {}).get('people') or {}
 
 
+def heard_of_it(night_db):
+  """The ids of everyone who knows of it and didn't say no, also from before it
+  began again (nobody_knows()) or changed hands (changed_hands())."""
+  people, before = knew(night_db), (night_db.told or {}).get('before') or []
+  heard = [key for key in people if people[key] != 'no'] + [k for k in before if k not in people]
+  return [key for key in heard if key != str(night_db.user_key.id())]
+
+
 def facts(night_db):
   """What everybody hears about when it changes."""
   return {
@@ -139,9 +167,20 @@ def facts(night_db):
 
 def tell(night_db, people):
   """These know of the night from now on, as it is ({member id: state})."""
-  told = dict(night_db.told or {'facts': facts(night_db)})
+  told = dict({'facts': facts(night_db)}, **(night_db.told or {}))
   told['people'] = dict(told.get('people') or {}, **people)
   night_db.told = told
+
+
+def changed_hands(night_db, was, now):
+  """Inside a transaction: another host. The last one (their id: was) knows of the night,
+  so it is no news to them that they are on its list. The new one hears nothing any more
+  of what its list does."""
+  people = dict((key, state) for key, state in knew(night_db).items() if key != now)
+  before = [*((night_db.told or {}).get('before') or []), was]
+  night_db.told = dict(night_db.told or {}, people=people, before=list(dict.fromkeys(before)))
+  if not night_db.rehearsal and states(night_db)[was] == 'in':
+    tell(night_db, {was: 'in'})
 
 
 def answered(night_db, key, state):
@@ -394,6 +433,7 @@ def _take_news(night_key, now):
   here = states(night_db)
   people = dict((k, s) for k, s in here.items() if s != 'no' or k in knew(night_db))
   night_db.told = dict(night_db.told or {}, people=people, facts=facts(night_db))
+  night_db.told.pop('before', None)
   night_db.news_at = None
   night_db.step = (night_db.step or 0) + 1
   _put(night_db)
@@ -553,7 +593,7 @@ def _take_start(night_key):
 ###############################################################################
 def queue_off(deleted_db):
   """The host deleted it: whoever knows of it hears, unless it is back by then."""
-  if any(state != 'no' for state in knew(deleted_db.night).values()):
+  if heard_of_it(deleted_db.night):
     deferred.defer(send_off, deleted_db.key, _countdown=QUIET)
 
 
@@ -563,8 +603,8 @@ def send_off(deleted_key, now=None):
   deleted_db = _take_off(deleted_key, now)
   if not deleted_db:
     return 0
-  people = knew(deleted_db.night).items()
-  return sum(_send(deleted_db.night, key, 'off', now) for key, state in people if state != 'no')
+  night_db = deleted_db.night
+  return sum(_send(night_db, key, 'off', now) for key in heard_of_it(night_db))
 
 
 @ndb.transactional()
