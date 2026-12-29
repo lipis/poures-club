@@ -825,7 +825,6 @@ DA = {
   'Σερβίρει ο άλλος': 'Den anden server',
   'Άλλαξε μεριές': 'Byt side',
   'Αυτό είναι': 'Sådan er den',
-  'Το κινητό λέει το σκορ': 'Mobilen siger stillingen højt',
   'Τέλος εδώ': 'Slut her',
   'Ξέχνα αυτόν τον αγώνα': 'Glem denne kamp',
   'Να φύγει αυτός ο αγώνας; Δεν γυρίζει πίσω.': 'Skal kampen glemmes? Det kan ikke fortrydes.',

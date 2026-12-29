@@ -16,9 +16,6 @@
       # endif
       <button name="do" value="ends"><span class="bi bi-arrow-left-right" aria-hidden="true"></span> {{_('Άλλαξε μεριές')}}</button>
     # endif
-    # if place == 'chair'
-      <button type="button" data-live-voice><span class="bi bi-volume-up" aria-hidden="true"></span> {{_('Το κινητό λέει το σκορ')}} <i class="pad-switch" aria-hidden="true"></i></button>
-    # endif
     <div class="pad-surface">
       # for surface in ('hard', 'clay', 'grass')
         <button name="do" value="surface-{{surface}}" class="is-{{surface}}" aria-pressed="{{(live_db.surface == surface)|tojson}}">{{surface_name(surface)}}</button>

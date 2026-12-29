@@ -1,38 +1,8 @@
-// What a live match sounds like: the umpire's calls, read out by the phone itself in
-// English as on the tour, and the hands of the people. The ball is in pock.ts.
+// What a live match sounds like: the hands of the people. The ball is in pock.ts. What the
+// umpire says is only written, and no voice reads it out (Lipis, 2026-12-29).
 let audio: AudioContext | null = null;
 let clapping: AudioBuffer | null = null;
 let one: AudioBuffer | null = null;
-
-const umpire = (): SpeechSynthesisVoice | undefined => {
-  const voices = window.speechSynthesis
-    .getVoices()
-    .filter(({lang}) => lang.replace('_', '-').startsWith('en'));
-  return (
-    voices.find(({name}) =>
-      /daniel|arthur|george|uk english male/i.test(name),
-    ) ??
-    voices.find(({lang}) => /gb/i.test(lang)) ??
-    voices[0]
-  );
-};
-
-/** Says it, instead of whatever it was still saying. */
-export const say = (text: string): void => {
-  if (!text || !('speechSynthesis' in window)) return;
-  const speech = window.speechSynthesis;
-  speech.cancel();
-  const words = new SpeechSynthesisUtterance(text.replaceAll('–', ', '));
-  words.lang = 'en-GB';
-  words.voice = umpire() ?? null;
-  words.rate = 0.95;
-  words.pitch = 0.85;
-  speech.speak(words);
-};
-
-export const hush = (): void => {
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-};
 
 /** Many hands: short bursts of noise, thick at first and then fewer. */
 const hands = (context: AudioContext): AudioBuffer => {
