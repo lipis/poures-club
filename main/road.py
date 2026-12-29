@@ -17,19 +17,46 @@ from datetime import date
 from datetime import datetime
 from datetime import timedelta
 import math
+import re
 
 import doors
+import greek
 import my_runs
 
 RIDER = 'lypis'  # whose they are
 
 LONG_RIDE = 200000  # metres: a ride that gets a card of its own
+# metres: whoever does all of them in one year is a Super Randonneur, as the club that wrote
+# the rules of those rides calls them (https://en.wikipedia.org/wiki/Randonneuring).
+SERIES = 200000, 300000, 400000, 600000
 PHOTO_BYTES = 1000 * 1000  # the most of a photo, as an entity holds 1 MB
 STEEP = 1000  # metres up in a day that make it a day on a mountain
 REST_DAYS = 1  # between two trips that are one journey
 CHASE = timedelta(days=50 * 365)  # nobody runs after somebody for longer
 RIDGES = 40  # mountains in the picture of them all
 JUMP = 150  # metres up at once that are a mistake
+EVERY_DAY = 366  # of the calendar, with the one of the leap years
+ROUND = 1000  # km: from one round number to the next
+SPACE_FROM = 100  # km: where space begins, for most of those who ask
+STATION = 420  # km: how high the space station flies, a little more or less every month
+# What only tells the days of an event apart in the names of its runs.
+COUNTS = re.compile(r'(day|μέρα|ημέρα|[#(]?\d+\S{0,3})', re.IGNORECASE)
+# The highest mountains of Greece, in metres. A watch is always a few of them off up there,
+# and whoever climbs knows how high each of them is.
+MOUNTAINS = {
+  'Όλυμπος': 2918,
+  'Σμόλικας': 2637,
+  'Βόρας': 2524,
+  'Γράμμος': 2520,
+  'Γκιώνα': 2510,
+  'Τύμφη': 2497,
+  'Βαρδούσια': 2495,
+  'Παρνασσός': 2457,
+  'Ψηλορείτης': 2456,
+  'Λευκά Όρη': 2453,
+  'Τζουμέρκα': 2429,
+}
+WATCH_OFF = 25  # metres: with more than that between them it was not the top
 
 # The names on the map of a trip: how wide a letter is, how tall a line and how
 # far from its spot, on a map that is 1000 wide.
@@ -258,10 +285,30 @@ def mountains(runs, heights):
   ]
 
 
+def split_names(names):
+  """(what all the names begin with, what else there is in each): 'Big Race North day 1'
+  and 'Big Race South day 2' are the 'Big Race', 'North' and 'South'. Without both of them
+  ('', the names as they are)."""
+  rows = [name.split() for name in names]
+  same = 0
+  while all(len(row) > same for row in rows) and len({row[same].lower() for row in rows}) == 1:
+    same += 1
+  words = lambda some: ' '.join(word for word in some if not COUNTS.fullmatch(word))
+  event, rest = words(rows[0][:same]), [words(row[same:]) for row in rows]
+  return (event, rest) if event and all(rest) else ('', names)
+
+
+def height_of(name, top):
+  """How high the mountain of that name is, for a watch that says about the same."""
+  words = greek.sounds(name)
+  known = [high for mountain, high in MOUNTAINS.items() if greek.sounds(mountain) <= words]
+  return next((high for high in known if abs(high - top) <= WATCH_OFF), top)
+
+
 def mountain_days(runs, heights):
   """The most days in a row with a mountain in each, and what was run on them:
-  [{run, top, shape}], or nothing for less than two. On a tie the one with the
-  most metres up."""
+  [{run, top, shape, peak, event, name}], or nothing for less than two. On a tie the one
+  with the most metres up. peak: where the top is in the box of the shape."""
   days = {}
   for run in runs:
     if run['up'] >= STEEP and str(run['id']) in heights:
@@ -280,9 +327,22 @@ def mountain_days(runs, heights):
   # From the sea, so that the higher mountain is the higher one.
   roads = [heights[str(run['id'])] for run in best]
   high = max(top_of(road) for road in roads)
+  peak = lambda road: next(
+    (100 * (at - road[0][0]) / (road[-1][0] - road[0][0]), 100 * (high - up) / high)
+    for at, up in road
+    if up == top_of(road)
+  )
+  event, names = split_names([run['name'] for run in best])
   return [
-    {'run': run, 'top': top_of(road), 'shape': ridge(road, 0, high)}
-    for run, road in zip(best, roads)
+    {
+      'run': run,
+      'top': height_of(name, top_of(road)),
+      'shape': ridge(road, 0, high),
+      'peak': peak(road),
+      'event': event,
+      'name': name,
+    }
+    for run, road, name in zip(best, roads, names)
   ]
 
 
@@ -422,20 +482,51 @@ def journeys(trips, rides):
   return found[::-1]
 
 
+def day_after(trip, trips, rides):
+  """The ride up a mountain on the day after a trip, from where it had ended, or None: not
+  everybody rests."""
+  day = my_runs.day_of({'at': trip['days'][-1]['end']}) + timedelta(days=1)
+  known = {one['id'] for one in trips}
+  steep = [
+    ride
+    for ride in rides
+    if ride['at'][:10] == day.isoformat() and ride['up'] >= STEEP and ride['id'] not in known
+  ]
+  if not steep:
+    return None
+  end = next(my_runs.exact(ride)[-1:] for ride in rides if ride['id'] == trip['id'])
+  return next((ride for ride in steep if end and near(start_of(ride), end[0], SAME_START)), None)
+
+
 def journey_id(journey):
   return journey[0]['days'][0]['at'][:10]
 
 
-def on_earth(trip, rides):
-  """(the route of each day, the land around) of a trip as (lat, lon) again. Only
-  its map is kept, so they come back from there: it was drawn around the ride."""
-  ride = next(ride for ride in rides if ride['id'] == trip['id'])
-  _, _, point = trip_frame(my_runs.exact(ride), trip['map']['width'])
-  lines = lambda path: [
-    [point(tuple(map(float, spot.split(',')))) for spot in line.strip(' Z').split()]
+def lines(path):
+  """The spots of a drawing, the pen lifted after each line: 'M1,2 3,4M5,6 7,8Z' is
+  [[(1, 2), (3, 4)], [(5, 6), (7, 8)]]."""
+  return [
+    [tuple(map(float, spot.split(','))) for spot in line.strip(' Z').split()]
     for line in path.split('M')[1:]
   ]
-  return lines(''.join(trip['map']['days'])), lines(trip['map']['land'])
+
+
+def on_earth(trip, rides):
+  """(the route of each day, the land around) of a trip as (lat, lon) again, both in lines.
+  Only its map is kept, so they come back from there: it was drawn around the ride."""
+  ride = next(ride for ride in rides if ride['id'] == trip['id'])
+  _, _, point = trip_frame(my_runs.exact(ride), trip['map']['width'])
+  there = lambda path: [[point(spot) for spot in line] for line in lines(path)]
+  return [there(day) for day in trip['map']['days']], there(trip['map']['land'])
+
+
+def turning_day(days):
+  """Of a journey that ends where it began: after how many of its days it was furthest from
+  there. days: their routes, as on_earth() has them."""
+  spots = [spot for day in days for line in day for spot in line]
+  (lat, lon), squeeze = spots[0], math.cos(math.radians(spots[0][0]))
+  far = lambda day: math.hypot(day[-1][-1][0] - lat, (day[-1][-1][1] - lon) * squeeze)
+  return 1 + max(range(len(days) - 1), key=lambda n: far(days[n]) if days[n] else 0)
 
 
 def day_roads(trip):
@@ -459,6 +550,26 @@ def long_rides(rides, trips):
     # A watch says 199.6 for 200.
     if ride['m'] >= LONG_RIDE * 0.99 and ride['id'] not in out
   ]
+
+
+def series(rides):
+  """The first year with a ride for each distance of the SERIES: the ones that did it, the
+  first one first, or nothing."""
+  by_year = {}
+  for ride in rides:
+    by_year.setdefault(ride['at'][:4], []).append(ride)
+  for year in sorted(by_year):
+    left, found = sorted(by_year[year], key=lambda ride: ride['m']), []
+    for far in reversed(SERIES):  # what is long enough for the longest is not for less
+      # A watch may miss some of it.
+      ride = next((ride for ride in left if ride['m'] >= far * 0.97), None)
+      if not ride:
+        break
+      left.remove(ride)
+      found.append(ride)
+    else:
+      return sorted(found, key=lambda ride: ride['at'])
+  return []
 
 
 def hide_doors(runs, rides, rest, secret):
@@ -508,6 +619,23 @@ def near(one, two, far):
 
 def moment(run):
   return datetime.fromisoformat(run['at'])
+
+
+def indoors(rides):
+  """The ones that went nowhere: a watch that isn't a Garmin says so (watches.py), and those
+  of the file have no route."""
+  return [ride for ride in rides if ride.get('off', not ride.get('exact', ride['path']))]
+
+
+def best_week(rows):
+  """The seven days in a row with the most kilometres: (how many, first day, last day)."""
+  return my_runs.best_days(rows, 7, lambda row: row['m'] / 1000)
+
+
+def calendar(rows):
+  """On how many days of the calendar there was something, whichever year: EVERY_DAY at
+  most."""
+  return len({row['at'][5:10] for row in rows})
 
 
 def together(runs, others):

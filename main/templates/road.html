@@ -37,6 +37,14 @@
 
 # import 'macro/story.html' as stories with context
 
+## The special story of a part of the page (road_jokes.py), if there is one. It has the
+## address of the page on it: only once that opens.
+# macro share(spot)
+  # if spot in page.stories and not secret_private()
+    {{stories.story_button(page.stories[spot].id)}}
+  # endif
+# endmacro
+
 # import 'macro/secret.html' as secret with context
 # import 'macro/qr_card.html' as qr with context
 
@@ -63,7 +71,6 @@
               # endif
               <p class="road-sign">{{face(page.friend)}} {{page.words.sign}}</p>
             # endif
-            ## A story has the address of the page on it: only once that opens.
             # if not secret_private()
               {{stories.story_button('story')}}
             # endif
@@ -83,7 +90,7 @@
         # if not secret_private()
           {{stories.story_box('story', page.share, share_title, url_for('road_page', _external=True))}}
           # for story in page.stories.values()|unique(attribute='id')
-            {{stories.story_box(story.id, story, story.title, url_for('road_page', _external=True) + '#trip-' + story.id[6:])}}
+            {{stories.story_box(story.id, story, story.title, url_for('road_page', _external=True) + '#' + story.spot)}}
           # endfor
         # endif
 
@@ -95,12 +102,49 @@
           <div><b>{{(page.hours / 24)|num}}</b> <span>{{_('μέρες στον δρόμο')}}</span></div>
         </section>
 
+        <div class="road-now">
+          # if page.today
+            <section class="road-today">
+              <h2>{{_('Σαν σήμερα')}}</h2>
+              <ol>
+                # for row, on_wheels in page.today
+                  <li class="{{'is-ride' if on_wheels else 'is-run'}}">
+                    <a {{activity.at(row)|trim|safe}} title="{{row.name}}">
+                      <small>{{row.at[:4]}} <span class="bi bi-{{'bicycle' if on_wheels else 'person-walking'}}" aria-hidden="true"></span></small>
+                      <b>{{(row.m / 1000)|num}}</b>
+                      <span>{{_('χλμ.')}}</span>
+                    </a>
+                  </li>
+                # endfor
+              </ol>
+              # if page.every_day
+                <p>{{_('Δεν υπάρχει μέρα του χρόνου χωρίς ένα τρέξιμο.')}}</p>
+              # endif
+            </section>
+          # endif
+          <section class="road-next">
+            # set feet, wheels = log.next_round(page.run_km|round|int, road.ROUND), log.next_round(page.ride_km|round|int, road.ROUND)
+            # for way, next, what in [('is-run', feet, _('ως τα {goal} με τα πόδια', goal=feet.goal|num)), ('is-ride', wheels, _('ως τα {goal} με το ποδήλατο', goal=wheels.goal|num))]
+              <div class="{{way}}">
+                <b>{{next.left|num}} <small>{{_('χλμ.')}}</small></b> <span>{{what}}</span>
+                <i class="run-bar"><i style="width: {{'%.1f' % (100 - 100 * next.left / road.ROUND)}}%"></i></i>
+              </div>
+            # endfor
+          </section>
+        </div>
+
         # if page.mountains
-          <section class="road-range">
+          <section class="road-range" id="climb">
             <div class="road-head">
-              <div class="history-kicker">{{_('Στο βουνό')}}</div>
-              <h2>{{_('{n} μέτρα ανηφόρα με τα πόδια', n=page.climbed|num)}}</h2>
-              <p>{{_('{n} φορές πάνω από {m} μέτρα σε ένα τρέξιμο. Εδώ είναι τα {top} πιο ανηφορικά, από το πλάι.', n=page.steep, m=road.STEEP|num, top=page.mountains|length)}}</p>
+              <div>
+                <div class="history-kicker">{{_('Στο βουνό')}}</div>
+                <h2>{{_('{n} μέτρα ανηφόρα με τα πόδια', n=page.climbed|num)}}</h2>
+                # if page.climbed > road.STATION * 1000
+                  <p><b>{{_('Πιο ψηλά κι από τον Διεθνή Διαστημικό Σταθμό, που γυρίζει στα {n} χλμ.', n=road.STATION)}}</b></p>
+                # endif
+                <p>{{_('{n} φορές πάνω από {m} μέτρα σε ένα τρέξιμο. Εδώ είναι τα {top} πιο ανηφορικά, από το πλάι.', n=page.steep, m=road.STEEP|num, top=page.mountains|length)}}</p>
+              </div>
+              {{share('climb')}}
             </div>
             <ol class="road-ridges" style="--rows: {{(page.mountains|length + 1) // 2}}">
               # for row in page.mountains
@@ -117,19 +161,33 @@
         # endif
 
         # if page.mountain_days
-          <section class="road-days">
+          <section class="road-days" id="days">
             <div class="road-head">
-              <h2>{{_('{n} μέρες, {n} βουνά', n=page.mountain_days|length)}}</h2>
-              <p>{{_('Το ένα πίσω από το άλλο: {km} χλμ. και {up} μέτρα ανηφόρα.', km=(page.mountain_days|sum(attribute='run.m') / 1000)|num, up=page.mountain_days|sum(attribute='run.up')|num)}}</p>
+              <div>
+                # if page.mountain_days[0].event
+                  <div class="history-kicker">{{page.mountain_days[0].event}}</div>
+                # endif
+                <h2>{{_('{n} μέρες, {n} βουνά', n=page.mountain_days|length)}}</h2>
+                <p>{{_('Το ένα πίσω από το άλλο: {km} χλμ. και {up} μέτρα ανηφόρα.', km=(page.mountain_days|sum(attribute='run.m') / 1000)|num, up=page.mountain_days|sum(attribute='run.up')|num)}}</p>
+              </div>
+              {{share('days')}}
             </div>
-            <ol>
+            ## Every top has a flag but the last one, where the potato stands with its own.
+            <ol data-road-days>
               # for row in page.mountain_days
                 <li>
                   <a {{activity.at(row.run)|trim|safe}}>
-                    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="{{row.shape}}"/></svg>
+                    <div class="road-peak" style="--x: {{'%.2f' % row.peak[0]}}%; --y: {{'%.2f' % row.peak[1]}}%" data-day-peak aria-hidden="true">
+                      <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="{{row.shape}}"/></svg>
+                      # if loop.last
+                        <img src="{{url_for('static', filename='img/road/top.svg')}}" alt="" width="58" height="76" data-day-climber>
+                      # else
+                        <span class="bi bi-flag-fill"></span>
+                      # endif
+                    </div>
                     <b>{{row.top|num}} <small>{{_('μ.')}}</small></b>
-                    <span>{{row.run.name}}</span>
-                    <small>{{log.day_of(row.run)|date_text('short')}} · {{km(row.run.m)|trim}} · {{garmin.format_time(row.run.s)}}</small>
+                    <span>{{row.name}}</span>
+                    <small><em>{{log.day_of(row.run)|date_text('short')}}</em> <em>{{km(row.run.m)|trim}}</em> <em>{{garmin.format_time(row.run.s)}}</em></small>
                   </a>
                 </li>
               # endfor
@@ -139,7 +197,6 @@
 
         # for trip in page.trips
           # set map = trip.map
-          # set story = page.stories.get(trip.ride.id)
           <section class="road-trip" id="trip-{{trip.first}}" data-road-trip data-days='{{trip.days|map(attribute='m')|list|tojson}}' data-unit="{{_('χλμ.')}}">
             <div class="road-trip-text">
               <div class="history-kicker">{{_('{n} μέρες στη σέλα', n=trip.days|length)}}</div>
@@ -151,9 +208,7 @@
                 <div><dt>{{_('ώρες στη σέλα')}}</dt><dd>{{(trip.ride.s / 3600)|num}}</dd></div>
                 <div><dt>{{_('η πιο μεγάλη μέρα')}}</dt><dd>{{(trip.best.m / 1000)|num}} {{_('χλμ.')}}</dd></div>
               </dl>
-              # if story and not secret_private()
-                {{stories.story_button(story.id)}}
-              # endif
+              {{share('trip-%s' % trip.first)}}
             </div>
             <div class="road-map" style="aspect-ratio: {{map.width}} / {{map.height}}" aria-hidden="true">
               <svg viewBox="0 0 {{map.width}} {{map.height}}">
@@ -180,7 +235,7 @@
               <div class="road-hills">
                 <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="{{trip.shape}}"/></svg>
                 <small>{{trip.high|num}} {{_('μ.')}}</small>
-                <span class="run-runner" data-trip-rider hidden>🚴</span>
+                <img class="road-rider" src="{{url_for('static', filename='img/road/rider.svg')}}" alt="" width="52" height="47" data-trip-rider>
               </div>
               <ol class="road-stages">
                 # for day in trip.days
@@ -192,6 +247,9 @@
                   </li>
                 # endfor
               </ol>
+              # if trip.after
+                <p class="road-after">{{_('Την άλλη μέρα, για ξεκούραση:')}} <a {{activity.at(trip.after)|trim|safe}}>{{trip.after.name}}</a> <span>{{km(trip.after.m, 0)|trim}} · {{_('{n} μέτρα ανηφόρα', n=trip.after.up|num)}}</span></p>
+              # endif
               # if trip.ride.id in page.of_trips
                 {{album(page.of_trips[trip.ride.id])}}
               # endif
@@ -200,8 +258,17 @@
         # endfor
 
         # if page.long_rides
-          <section class="story-card">
-            <h2>{{_('200 και πάνω, με τη μία')}}</h2>
+          <section class="story-card" id="long">
+            <div class="road-title">
+              <div>
+                <h2>{{_('200 και πάνω, με τη μία')}}</h2>
+                # if page.series
+                  # set days = log.day_of(page.series[-1]) - log.day_of(page.series[0])
+                  <p>{{_('200, 300, 400 και 600 χλμ. σε {n} εβδομάδες, το {year}. Όποιος τα κάνει όλα σε μία χρονιά λέγεται Super Randonneur.', n=(days.days / 7)|round(0, 'ceil')|int, year=page.series[0].at[:4])}}</p>
+                # endif
+              </div>
+              {{share('long')}}
+            </div>
             <div class="run-medals road-rides">
               # for ride, route in page.long_rides
                 <a class="run-medal" {{activity.at(ride)|trim|safe}}>
@@ -219,8 +286,10 @@
           # set friend_name = name_of(page.friend)|trim
           <section class="road-races">
             <div class="road-head">
-              <h2>{{_('Στον ίδιο δρόμο, χρόνια μετά')}}</h2>
-              <p>{{_('Οι ίδιοι μαραθώνιοι: πρώτα ο {first} και χρόνια μετά ο {second}.', first=rider_name, second=friend_name)}}</p>
+              <div>
+                <h2>{{_('Στον ίδιο δρόμο, χρόνια μετά')}}</h2>
+                <p>{{_('Οι ίδιοι μαραθώνιοι: πρώτα ο {first} και χρόνια μετά ο {second}.', first=rider_name, second=friend_name)}}</p>
+              </div>
             </div>
             # for row in page.races
               <article class="{{'has-photo' if row.photo is not none}}">
@@ -250,10 +319,13 @@
         # endif
 
         # if page.together
-          <section class="road-together">
+          <section class="road-together" id="together">
             <div class="road-head">
-              <h2>{{_('Μαζί')}}</h2>
-              <p>{{_('{n} φορές ξεκίνησαν την ίδια ώρα από το ίδιο μέρος.', n=page.together|length)}}</p>
+              <div>
+                <h2>{{_('Μαζί')}}</h2>
+                <p>{{_('{n} φορές ξεκίνησαν την ίδια ώρα από το ίδιο μέρος.', n=page.together|length)}}</p>
+              </div>
+              {{share('together')}}
             </div>
             # if page.wins or page.losses
               <div class="road-score">
@@ -327,12 +399,18 @@
                 </div>
               </section>
             # endif
-            <section class="story-card">
-              <h2>{{_('Τα πιο τρελά')}}</h2>
+            <section class="story-card" id="crazy">
+              <div class="road-title">
+                <h2>{{_('Τα πιο τρελά')}}</h2>
+                {{share('crazy')}}
+              </div>
               <ul class="run-crazy">
                 <li><b>{{page.run_week[0]|num}}</b> <span>{{_('χλμ. τρέξιμο σε εφτά μέρες')}}<small>{{page.run_week[1]|date_text('short')}} – {{page.run_week[2]|date_text('short')}}</small></span></li>
                 # if page.streak[0] > 1
                   <li><b>{{page.streak[0]}}</b> <span>{{_('μέρες στη σειρά')}}<small>{{page.streak[1]|date_text('short')}} – {{page.streak[2]|date_text('short')}}</small></span></li>
+                # endif
+                # if page.every_day
+                  <li><b>{{road.EVERY_DAY}}</b> <span>{{_('μέρες του ημερολογίου με τρέξιμο')}}<small>{{_('όλες, ακόμα και 29 Φεβρουαρίου')}}</small></span></li>
                 # endif
                 # if page.indoors
                   <li><b>{{page.indoors|length|num}}</b> <span>{{_('ποδηλατάδες που δεν πήγαν πουθενά')}}<small>{{_('{n} ώρες', n=(page.indoors|sum(attribute='s') / 3600)|num)}}</small></span></li>

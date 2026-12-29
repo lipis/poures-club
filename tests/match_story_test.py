@@ -255,6 +255,8 @@ class WordsTest(unittest.TestCase):
       ('Ο γιος του ήλιου', 'Ο ΓΙΟΣ ΤΟΥ ΗΛΙΟΥ'),
       ('El año que viene, Héctor', 'EL AÑO QUE VIENE, HÉCTOR'),
       ('På banen. Én gang til', 'PÅ BANEN. ÉN GANG TIL'),
+      # A Turkish i keeps its dot, and an ı has none.
+      ('İznik, Ağrı', 'İZNİK, AĞRI'),
     ):
       self.assertEqual(og_image._caps(text), caps)
 
