@@ -15261,6 +15261,78 @@ class AppTest(unittest.TestCase):
       self.assertNotIn('€', self.ad(one))
     self.assertIsNone(ad_for(neo, None))
 
+  def test_stoixismash_has_one_owner(self):
+    import i18n
+
+    dave, neo = self.slip_players(), self.member_of('neo', 'chess')
+    self.login(self.carol)
+    page = self.page('/stoixismash/')
+    self.assertIn('δεν είναι εταιρεία', page)
+    self.assertNotIn('smash-owner', page)
+    self.login(neo)
+    self.assertEqual(self.client.get('/stoixismash/').status_code, 404)
+
+    def give(user_db, club):
+      self.login(self.admin)
+      self.client.post(
+        '/admin/user/%d/update/' % user_db.key.id(),
+        data={
+          'name': user_db.name,
+          'nickname': user_db.nickname,
+          'username': user_db.username,
+          'email': '%s@example.com' % user_db.username,
+          'phone': '',
+          'active': 'y',
+          'owns_smash': 'y',
+          'clubs': [club],
+        },
+      )
+
+    give(self.bob, 'tennis')
+    self.assertTrue(self.stored(self.bob).owns_smash)
+    self.assertIn('has it now', self.page('/admin/user/%d/update/' % neo.key.id()))
+    give(neo, 'chess')  # it moves, and never doubles
+    self.assertFalse(self.stored(self.bob).owns_smash)
+    self.assertTrue(self.stored(neo).owns_smash)
+
+    # Everybody who sees the page sees whose it is, and they see it without playing tennis.
+    slip_db = self.slip_on(self.carol, dave, self.alice, self.bob)
+    delete = '/stoixismash/%d/delete/' % slip_db.key.id()
+    for user_db, may in ((self.carol, False), (self.alice, False), (neo, True)):
+      self.login(user_db)
+      page = self.page('/stoixismash/')
+      self.assertIn('href="/neo/"', page.split('smash-owner')[1])
+      self.assertEqual(delete in page, may, user_db)
+    for lang in i18n.LANGUAGES[1:]:
+      self.client.get('/lang/%s/' % lang)
+      house = self.page('/stoixismash/').split('smash-house"')[1].split('</section>')[0]
+      self.assertNotRegex(house, '[α-ωά-ώ]')
+    self.client.get('/lang/el/')
+    self.assertNotEqual(self.client.get('/admin/').status_code, 200)
+    self.client.post(delete)
+    self.assertEqual(self.saved_slips(), [])
+
+    # One that they are on themselves stays.
+    slip_db = self.slip_on(neo, self.carol, self.alice, self.bob)
+    self.login(neo)
+    self.client.post('/stoixismash/%d/delete/' % slip_db.key.id())
+    self.assertEqual(len(self.saved_slips()), 1)
+
+    # Nor can anybody take it for themselves.
+    self.login(self.carol)
+    self.client.post(
+      '/profile/',
+      data={
+        'nickname': 'Carol',
+        'name': 'Carol',
+        'email': 'carol@example.com',
+        'phone': '',
+        'username': 'carol',
+        'owns_smash': 'y',
+      },
+    )
+    self.assertFalse(self.stored(self.carol).owns_smash)
+
   def test_every_bet_on_the_match_is_on_poures_tv(self):
     import i18n
 
@@ -17294,7 +17366,8 @@ class AppTest(unittest.TestCase):
     to, text = send(name=' Ref   Eree ', phone='694 000 0000')
     self.assertEqual(to, 'wa.me/306940000000')
     self.assertIn('Είσαι διαιτητής: Alice – Bob.', text)
-    self.assertNotIn('694', repr(self.fresh(live_db).to_dict()))
+    saved = repr(self.fresh(live_db).to_dict()).replace(' ', '')
+    self.assertNotIn('694000', saved)  # its token may have a 694 of its own
     # No number, and they pick who gets it in WhatsApp.
     for phone in ('', 'no idea'):
       self.assertEqual(send(name='Ref Eree', phone=phone), ('wa.me/', text))

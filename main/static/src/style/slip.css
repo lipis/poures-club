@@ -31,11 +31,15 @@
   gap: 20px;
   @media (width >= 992px) {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-rows: auto auto auto auto 1fr auto;
     gap: 24px 28px;
     align-items: start;
-    .smash-top {
+    .smash-top,
+    .smash-house {
       grid-column: 1 / -1;
+    }
+    .smash-house {
+      grid-row: 6;
     }
     /* The court and the rules on the left, with all the coupons next to them. */
     .smash-new,
@@ -68,6 +72,9 @@
     }
     .smash-rules {
       order: 1;
+    }
+    .smash-house {
+      order: 2;
     }
     .smash-side {
       display: contents;
@@ -1047,5 +1054,153 @@
   }
   .slip-who {
     padding-left: 4px;
+  }
+}
+
+/* The end of its page, like the one of a betting company. */
+.smash-house {
+  display: grid;
+  gap: 18px;
+  padding: 20px 18px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--oc-teal-9) 48%, var(--oc-black));
+  color: var(--oc-white);
+  @media (width >= 992px) {
+    padding: 24px 28px;
+  }
+  p {
+    margin: 0;
+  }
+  small {
+    color: color-mix(in srgb, var(--oc-white) 72%, transparent);
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  a {
+    color: inherit;
+  }
+}
+.smash-house-top,
+.smash-house-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+  align-items: center;
+  justify-content: space-between;
+}
+.smash-house-name {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+  font-size: 24px;
+  line-height: 1.2;
+  .smash-sign {
+    width: 48px;
+    height: 48px;
+  }
+  small {
+    display: block;
+    margin-top: 5px;
+  }
+}
+.smash-owner {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+  padding: 8px 18px 8px 8px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--oc-white) 10%, transparent);
+  text-decoration: none;
+  &:hover {
+    background: color-mix(in srgb, var(--oc-white) 17%, transparent);
+  }
+  img {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border: 2px solid var(--oc-lime-4);
+    border-radius: 24%;
+    background: var(--oc-gray-1);
+    object-fit: cover;
+  }
+  span {
+    min-width: 0;
+  }
+  small,
+  b {
+    display: block;
+  }
+  b {
+    overflow: hidden;
+    font-family: var(--font-family-display);
+    font-size: 18px;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.smash-house-row {
+  padding-block: 16px;
+  border-block: 1px solid color-mix(in srgb, var(--oc-white) 16%, transparent);
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 22px;
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 40px;
+      font-weight: 600;
+    }
+  }
+}
+.smash-pays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  small {
+    @media (width < 768px) {
+      flex-basis: 100%;
+    }
+  }
+  span {
+    padding: 5px 11px;
+    border-radius: 8px;
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+}
+.smash-small {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  > b {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 3px solid var(--oc-lime-4);
+    border-radius: 50%;
+    color: var(--oc-lime-4);
+    font-family: var(--font-family-display);
+    font-weight: 800;
+  }
+  p {
+    color: color-mix(in srgb, var(--oc-white) 82%, transparent);
+    font-size: 13px;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  strong {
+    display: block;
+    color: var(--oc-white);
+    font-size: 15px;
   }
 }

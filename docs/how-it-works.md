@@ -230,8 +230,13 @@ the admins, but never the two who play that match.
    the match is never saved.
 6. **One bet, not many:** somebody has one coupon on a match, and two people have one
    with each other at a time.
+7. **It has an owner,** one member that an admin picks on their page in Admin > Members.
+   Their name is at the end of the page, they see it without playing tennis, and they can
+   delete a coupon that was a mistake, like an admin, unless they are on it. Nothing else
+   in the admin is theirs.
 
-The two sides to tap are on the homepage, on the page of the live match and under Poures
+The page ends like the one of a betting company, and says there that it isn't one. The two
+sides to tap are on the homepage, on the page of the live match and under Poures
 TV, which also has an ad for whoever hasn't bet yet, and one with everything that is on the
 match.
 
