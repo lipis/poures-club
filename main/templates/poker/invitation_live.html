@@ -1,4 +1,5 @@
 ## What the invitation says and asks (poker/invitation.html, control/poker.py).
+# import 'macro/poker_house.html' as places
 # macro answer(what, label, icon, class, ask='')
   # if preview
     <a class="btn btn-lg {{class}}" href="{{url_for('poker_invitation', ref=night_db.ref, said='in' if what == 'yes' else 'no')}}"><span class="bi bi-{{icon}}"></span> {{label}}</a>
@@ -51,7 +52,13 @@
             <small class="invite-late"><span class="bi bi-moon-stars-fill" aria-hidden="true"></span> {{late[1]}}</small>
           # endif
         </dd></div>
-        <div class="invite-place"><dt>{{_('Γιάφκα')}}</dt><dd>{{place or '…'}} <small>{{_('Ξέρεις πού είναι.') if place else place_text}}</small><img src="/p/img/christmas/house.svg" alt="" width="70" height="64"></dd></div>
+        <div class="invite-place"><dt>{{_('Γιάφκα')}}</dt><dd>{{place or '…'}} <small>{{_('Ξέρεις πού είναι.') if place else place_text}}</small>
+          # if home and home.photo
+            {{places.photo(home, night_db)}}
+          # else
+            <img src="/p/img/christmas/house.svg" alt="" width="70" height="64">
+          # endif
+        </dd></div>
         <div><dt>Buy-in</dt><dd>{{_('έως {max} €', max=max_now)}} <small>{{_('έως {max} € μετά από {n} ώρες', max=later_max, n=later_hours) if later_max}}</small></dd></div>
         <div><dt>Blinds</dt><dd>{{night_db.blinds.replace('/', ' / ')}} €</dd></div>
         # if drinks

@@ -33,11 +33,19 @@
 ## house_form_url(). `mine` is whether whoever looks lives there.
 # macro to_form(house, url, mine, classes='')
   # if mine
-    # set words = _('Οι κανόνες του σπιτιού μου') if house.rules else _('Βάλε τους κανόνες του σπιτιού σου')
+    # set words = _('Η γιάφκα μου') if house.rules else _('Βάλε τους κανόνες του σπιτιού σου')
   # else
-    # set words = _('Άλλαξε τους κανόνες') if house.rules else _('Βάλε τους κανόνες του σπιτιού')
+    # set words = _('Κανόνες και φωτογραφία') if house.rules else _('Βάλε τους κανόνες του σπιτιού')
   # endif
   <a class="btn btn-default {{classes}}" href="{{url}}"><span class="bi bi-{{'pencil' if house.rules else 'house-door'}}" aria-hidden="true"></span> {{words}}</a>
+# endmacro
+
+## Its photo, small, as a Polaroid that opens in full. `night_db`: the night whose page it
+## is on (control/poker_house.photo_url()).
+# macro photo(house, night_db=none)
+  <a class="house-photo" href="{{house_photo_url(house, 'full', night_db)}}" target="_blank" rel="noopener" hx-boost="false" title="{{_('Άνοιγμα σε πλήρες μέγεθος')}}">
+    <img src="{{house_photo_url(house, 'small', night_db)}}" alt="{{house.name}}" width="240" height="240">
+  </a>
 # endmacro
 
 ## Only the cards, small, for a line of a list.

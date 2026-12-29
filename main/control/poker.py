@@ -743,8 +743,16 @@ def host_context(night_db):
 
 
 def night_house(night_db, user_db):
-  """The place of a night, for whoever may know where it is (poker_house.py)."""
-  return poker_house.at(night_db) if poker_store.sees_place(user_db, night_db) else None
+  """The place of a night, for whoever may know where it is (poker_house.py). Its photo is
+  for those who are asked there, until they say no or the night is over. Everybody can open
+  a demo, and the place in it is real: there only whoever runs the club sees it."""
+  house = poker_house.at(night_db) if poker_store.sees_place(user_db, night_db) else None
+  shows_photo = (
+    night_db.status != 'closed'
+    and answers_invitation(user_db, night_db) != 'no'
+    and (not night_db.demo or poker_store.runs_club(user_db))
+  )
+  return house if shows_photo or not house else house._replace(photo='')
 
 
 def house_context(night_db, user_db, views):
@@ -972,6 +980,7 @@ def invitation_context(night_db, user_db, state, error=None):
     'late': poker_store.small_hours(local),
     'place': poker_store.place_name(night_db),
     'place_text': poker_store.place_text(night_db),
+    'home': night_house(night_db, user_db),  # for its photo
     'max_now': max_now,
     'later_max': night_db.later_max if (night_db.later_max or 0) > max_now else 0,
     'later_hours': poker.LATER,

@@ -107,6 +107,9 @@ The short list. If you want to change something here, talk about it first.
   their rides and the total of the rest leave it, never a route or a heart rate.
 - No map says where somebody lives: a route on it begins and ends a little way from the
   door (`doors.py`).
+- The photo of somebody's poker place is for whoever is invited to a night there, until
+  it's over, and for whoever runs the club. The rest see that the place has rules, and no
+  photo.
 - Private pages answer "not found", so nobody can even tell they exist.
 - What is about one person is theirs: they decide who else sees it, and they can
   change their mind.

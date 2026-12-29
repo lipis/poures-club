@@ -24921,6 +24921,171 @@ class AppTest(unittest.TestCase):
     demo = '/poker/%s/' % self.new_night(self.admin, demo='y', place='Alicoσπιτο').ref
     self.assertNotIn(url, self.act(demo))
 
+  def test_poker_house_keeps_the_taps_on_the_way_to_google_photos(self):
+    self.poker_players()
+    GooglePhotos(self)
+    self.login(self.alice)
+    # Tapped and not saved: they are in the address (site/house.ts), and nowhere else.
+    tapped = 'late-wait%2Cpets-dog%2Cpets-cat%2Cnope&has=mat'
+    page = self.page('/poker/house/?order=' + tapped)
+    self.assertIn('name="order" value="late-wait,pets-dog"', page)
+    self.assertEqual(
+      re.findall(r'name="(.*?)" value="(.*?)" checked', page),
+      [('has', 'mat'), ('rule', 'pets-dog'), ('rule', 'late-wait')],
+    )
+    self.assertIn(
+      'name="next" value="/poker/house/?order=%s#google-photos"' % '&amp;'.join(tapped.split('&')),
+      page,
+    )
+    self.assertIsNone(self.model.PokerHouses.get_by_id('poker'))
+
+  def test_poker_house_has_one_photo(self):
+    import io
+    import poker_house
+    from PIL import Image
+
+    self.poker_players()
+    google = GooglePhotos(self)
+    neo = self.member_of('neo', 'poker', owns=['poker'])
+    url, mine = '/poker/house/%d/' % self.alice.key.id(), '/poker/house/'
+    where = 'house/%d' % self.alice.key.id()
+
+    def photos(path):
+      """The Polaroids on a page, small and in full."""
+      return re.findall(
+        r'class="house-photo" href="(.*?)".*?<img src="(.*?)"', self.page(path), re.S
+      )
+
+    def there(address):
+      return self.client.get(address).status_code
+
+    # From Google Photos, by whoever lives there and whoever runs the club.
+    for user_db, status in ((self.bob, 404), (self.carol, 404), (neo, 302), (self.alice, 302)):
+      self.login(user_db)
+      self.assertEqual(google.ask(where).status_code, status)
+    page = self.page(mine)
+    self.assertIn('name="where" value="%s"' % where, page)
+    self.assertIn('Βάλε μία φωτογραφία', page)
+    self.assertNotIn('photo/delete/', page)
+    self.assertNotIn('type="file"', page)
+
+    # The first thing that a place gets deals its hand too.
+    google.pick(where, {'a': self.jpeg()})
+    house = poker_house.of(self.alice)
+    self.assertEqual(len(house.cards), 5)
+    self.assertIn('Τα πρώτα σου φύλλα: ' + house.hand, self.page(mine))
+    ((full, small),) = photos(mine)
+    self.assertIn('Άλλαξε φωτογραφία', self.page(mine))
+    for address, most in ((full, 1800), (small, 480)):
+      response = self.client.get(address)
+      self.assertEqual((response.status_code, response.mimetype), (200, 'image/jpeg'))
+      self.assertIn('noindex', response.headers['X-Robots-Tag'])
+      self.assertIn('private', response.headers['Cache-Control'])
+      self.assertEqual(max(Image.open(io.BytesIO(response.data)).size), most)
+
+    # In the table of the places only they and whoever runs the club see it.
+    for user_db, sees in ((self.alice, 1), (neo, 1), (self.bob, 0)):
+      self.login(user_db)
+      self.assertEqual(len(photos('/clubs/poker/')), sees)
+      self.assertEqual(there(small), 200 if sees else 403)
+    self.client.get('/signout/')
+    self.assertEqual(there(small), 302)
+
+    # Another one takes its place, and what they said of the house stays.
+    poker_house.save(self.alice, ['pets-cat'], ['deck'])
+    was = poker_house.said(self.alice)
+    self.login(neo)
+    google.pick(where, {'b': self.jpeg(size=(600, 800))})
+    self.assertNotIn('Τα πρώτα σου φύλλα', self.page(url))
+    ((_full, other),) = photos(url)
+    self.assertEqual([there(small), there(other)], [404, 200])
+    self.assertEqual(self.model.PokerHouseImage.query().count(), 2)
+    self.assertEqual(poker_house.said(self.alice), was)
+    self.assertEqual(poker_house.of(self.alice).cards, house.cards)
+    # The Undo of the rules has nothing to do with it.
+    poker_house.put_back(self.alice, None)
+    self.assertEqual((there(other), poker_house.said(self.alice)), (200, {}))
+
+    # And away with it.
+    self.login(self.bob)
+    self.assertEqual(self.client.post(url + 'photo/delete/').status_code, 403)
+    self.login(self.alice)
+    self.assertEqual(self.client.get(url + 'photo/delete/').status_code, 405)
+    evil = self.client.post(url + 'photo/delete/', data={'next': 'https://evil.example/'})
+    self.assertNotIn('evil', evil.location)
+    self.assertEqual((photos(mine), there(other)), ([], 404))
+    self.assertEqual(self.model.PokerHouseImage.query().count(), 0)
+
+  def test_poker_house_photo_is_for_whoever_is_asked_there(self):
+    import poker_house
+
+    self.poker_players()
+    neo, dave = self.member_of('neo', 'poker', owns=['poker']), self.make_user('dave')
+    poker_house.save_photo(self.alice, (b'full', b'small'))
+    version = poker_house.of(self.alice).photo
+
+    def at(night_db, version=version):
+      return '/poker/%s/photo/%s-small.jpg' % (night_db.ref, version)
+
+    def sees(user_db, night_db):
+      """The page of the night, whether the photo is on it, and the photo itself."""
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      response = self.client.get('/poker/%s/' % night_db.ref)
+      return (
+        response.status_code,
+        at(night_db) in response.text,
+        self.client.get(at(night_db)).status_code,
+      )
+
+    # On a night at the place, for whoever gets to its page.
+    night_db = self.new_night(place='')
+    everyone = (self.alice, self.bob, neo, self.carol, None)
+    self.assertEqual(
+      [sees(user_db, night_db) for user_db in everyone],
+      [(200, True, 200)] * 3 + [(403, False, 404), (302, False, 404)],
+    )
+    self.client.get('/poker/%s/?k=%s' % (night_db.ref, night_db.token))
+    self.assertEqual(self.client.get(at(night_db)).data, b'small')
+    self.assertEqual(self.client.get(at(night_db, 'nope')).status_code, 404)
+    self.assertEqual(self.client.get('/poker/12/photo/%s-small.jpg' % version).status_code, 404)
+    elsewhere = self.new_night(place='Boboσπιτο')
+    self.assertEqual(sees(self.bob, elsewhere), (200, False, 404))
+    # Everybody can open a demo, and the place in it is real.
+    demo = self.new_night(neo, demo='y', place='Alicoσπιτο')
+    self.assertEqual(
+      [sees(user_db, demo) for user_db in (neo, self.bob, None)],
+      [(200, True, 200), (200, False, 404), (200, False, 404)],
+    )
+
+    # While it is on, and no more once it is over.
+    for status, there in (('live', (200, True, 200)), ('closed', (200, False, 404))):
+      night_db = night_db.key.get(use_cache=False)
+      night_db.status = status
+      night_db.put()
+      self.assertEqual([sees(user_db, night_db) for user_db in (self.alice, self.bob)], [there] * 2)
+
+    # With the invitation to a night: from the moment they are asked, until they say no.
+    night_db = self.new_year_night()
+    self.login(self.alice)
+    form = {'starts_at': '2027-01-01T02:00', 'blinds': '0.25/0.50', 'max_buy_in': '50'}
+    self.client.post('/poker/2026/edit/', data=dict(form, where='Alicoσπιτο'))
+    for user_db in (self.bob, self.carol):
+      self.act('/poker/2026/', do='guest', user=user_db.key.id())
+    self.send_news(night_db)
+    self.assertEqual(
+      [sees(user_db, night_db) for user_db in (self.alice, self.bob, self.carol, neo, dave, None)],
+      [(200, True, 200)] * 3 + [(404, False, 404)] * 3,
+    )
+    for user_db, said, there in (
+      (self.bob, 'yes', (200, True, 200)),
+      (self.carol, 'no', (200, False, 404)),
+    ):
+      self.login(user_db)
+      self.act('/poker/2026/', do=said)
+      self.assertEqual(sees(user_db, night_db), there)
+
   def test_poker_house_rules_show_on_the_nights_there(self):
     import poker_house
 
@@ -25208,7 +25373,9 @@ class AppTest(unittest.TestCase):
     dan = self.member_of('dan', 'poker')
     poker_house.save(self.bob, ['pets-cat'], ['deck'])
     poker_house.save(dan, ['smoke-no'])
-    cards = poker_house.of(self.bob).cards
+    for user_db in (self.bob, dan):
+      poker_house.save_photo(user_db, (b'full', b'small'))
+    cards, version = poker_house.of(self.bob).cards, poker_house.of(self.bob).photo
     # Two accounts of the same person: the one that is kept gets it.
     self.login(self.admin)
     keys = [user_db.key.urlsafe().decode() for user_db in (self.alice, self.bob)]
@@ -25219,6 +25386,7 @@ class AppTest(unittest.TestCase):
     )
     house = poker_house.of(self.stored(self.alice))
     self.assertEqual(([rule.key for rule in house.rules], house.cards), (['pets-cat'], cards))
+    self.assertEqual((house.photo, poker_house.image(version, 'small')), (version, b'small'))
     # Whoever is deleted leaves nothing behind.
     self.client.delete(
       '/api/v1/admin/user/', query_string={'user_keys': dan.key.urlsafe().decode()}
@@ -25227,6 +25395,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(
       list(self.model.PokerHouses.get_by_id('poker').houses), [str(self.alice.key.id())]
     )
+    self.assertEqual(self.model.PokerHouseImage.query().count(), 2)  # only hers
 
   def back_of(self, user_db):
     """The back of this member's cards: where the picture is, and the picture itself."""
@@ -25252,6 +25421,29 @@ class AppTest(unittest.TestCase):
     self.assertNotEqual(old.data, hers.data)
     self.assertNotIn('immutable', old.headers['Cache-Control'])
     self.assertEqual(self.client.get('/deck/nobody.svg').status_code, 404)
+
+  def test_card_back_colours_the_felt_of_their_poker_place(self):
+    import card_backs
+    import poker_house
+
+    self.poker_players()
+    felts = []
+    for user_db in (self.alice, self.bob):
+      poker_house.save(user_db, ['pets-cat'])
+      self.login(user_db)
+      felts += re.findall(r'<div class="house-felt" style="(.*?)">', self.page('/poker/house/'))
+    grounds = [ground for ground, _line, _signs in card_backs.GROUNDS.values()]
+    for user_db, felt in zip((self.alice, self.bob), felts, strict=True):
+      ground, line = re.fullmatch(r'--felt: (#\w{6}); --line: (#\w{6})', felt).groups()
+      self.assertIn(ground, grounds)
+      drawn = self.back_of(user_db)[1].text
+      self.assertIn(ground, drawn)
+      self.assertIn(line, drawn)
+    # Each place has its own, wherever it shows.
+    self.assertNotEqual(*felts)
+    page = self.page('/clubs/poker/')
+    for felt in felts:
+      self.assertIn(felt, page)
 
   def test_card_back_has_what_they_did_in_the_club(self):
     import card_backs
@@ -28370,8 +28562,9 @@ class AppTest(unittest.TestCase):
     google = GooglePhotos(self)
     places = sys.modules['control.google_photos'].PLACES
     self.assertEqual(
-      set(places), {'summit', 'cover', 'family', 'photo', 'gus', 'duo', 'dinner', 'match'}
+      set(places), {'summit', 'cover', 'family', 'photo', 'gus', 'duo', 'dinner', 'match', 'house'}
     )
+    self.poker_players()
     bet_db = self.bet_on(self.bob, self.carol)
     self.submit(self.bob, self.bob, self.carol, 3, 0)
     match_id = self.model.Match.query().get().key.id()
@@ -28384,6 +28577,7 @@ class AppTest(unittest.TestCase):
       'gus',
       'duo',
       'dinner/%d' % bet_db.key.id(),
+      'house/%d' % self.bob.key.id(),
       'match/%d' % match_id,
     ]
     for where in names:
@@ -28394,6 +28588,8 @@ class AppTest(unittest.TestCase):
     odd += ['dinner', 'dinner/x', 'dinner/0', 'dinner/' + '9' * 30, 'dinner/first']
     odd += ['dinner/0%d' % bet_db.key.id()]
     odd += ['match', 'match/x', 'match/0', 'match/' + '9' * 30, 'match/0%d' % match_id]
+    odd += ['house', 'house/x', 'house/²', 'house/0', 'house/' + '9' * 30]
+    odd += ['house/0%d' % self.bob.key.id(), 'house/%d' % self.carol.key.id()]  # not in the club
     for where in names[:-1] + odd:
       self.assertEqual(google.ask(where).status_code, 404, where)
       self.assertEqual(google.add(where).status_code, 404, where)

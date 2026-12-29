@@ -27,22 +27,31 @@
               {{cards.small_hand(house.cards)}}
               <span class="bi bi-chevron-down" aria-hidden="true"></span>
             </summary>
-            <div class="house-felt">
+            # set form_url = house_form_url(house.user)
+            <div class="house-felt" style="{{felt_css(house.user)}}">
               {{cards.hand(house)}}
               # set said = house.supplies|rejectattr('has', 'none')|list
-              # if said
-                <div class="house-supplies">
-                  # for thing in said
-                    {{cards.supply(thing)}}
-                  # endfor
+              ## The photo is for those who can change it, and for whoever comes to a night there.
+              # set sees_photo = house.photo and form_url
+              # if said or sees_photo
+                <div class="house-extras">
+                  # if sees_photo
+                    {{cards.photo(house)}}
+                  # endif
+                  # if said
+                    <div class="house-supplies">
+                      # for thing in said
+                        {{cards.supply(thing)}}
+                      # endfor
+                    </div>
+                  # endif
                 </div>
               # endif
             </div>
-            # set form_url = house_form_url(house.user)
             # if form_url and not mine
               <div class="house-tools">
                 {{cards.to_form(house, form_url, mine, 'btn-sm')}}
-                # if is_changed
+                # if is_changed and changed.url
                   <form method="POST" action="{{changed.url}}" hx-swap="innerHTML show:none">
                     {{undo_form().csrf_token}}
                     <button type="submit" class="btn btn-default btn-sm btn-loading"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Αναίρεση')}}</button>
@@ -68,7 +77,7 @@
     </div>
   # endif
   # if my_house.rules
-    <a class="btn btn-default poker-new" href="{{url_for('poker_house_rules')}}"><span class="bi bi-house-door" aria-hidden="true"></span> {{_('Οι κανόνες του σπιτιού μου')}}</a>
+    <a class="btn btn-default poker-new" href="{{url_for('poker_house_rules')}}"><span class="bi bi-house-door" aria-hidden="true"></span> {{_('Η γιάφκα μου')}}</a>
   # else
     <a class="btn btn-primary poker-new" href="{{url_for('poker_house_rules')}}"><span class="bi bi-house-door" aria-hidden="true"></span> {{_('Βάλε τους κανόνες του σπιτιού σου')}}</a>
   # endif

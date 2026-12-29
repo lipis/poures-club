@@ -304,12 +304,15 @@ member can host.
   at most, because it's poker. Whoever lives there taps them in once and they
   show on every night there. The captain, the founders and the admins can do it for
   anybody, one place after the other, and change what is there, with an Undo.
+- A place can have one small photo too, from Google Photos. Whoever is invited there
+  finds it next to its name on the page of the night, until it's over.
 - Next to them is what the house covers: **a proper deck, chips and a poker mat**. If
   something is missing, whoever is coming can tap that they bring it, on the page of the
   night. From then on everybody sees that it's covered, and nobody is asked any more.
-- The five rules sit on five cards. All the places share one deck, so no two
-  have the same card, and a table ranks them by their hand. The first hand is a
-  poor one and nobody picks it: a card changes only when they beat Gus Hansen.
+- The five rules sit on five cards, on a felt with the two colours of the deck of
+  whoever lives there. All the places share one deck, so no two have the same card, and
+  a table ranks them by their hand. The first hand is a poor one and nobody picks it: a
+  card changes only when they beat Gus Hansen.
 
 The site only counts. The money is on the table, in real life.
 

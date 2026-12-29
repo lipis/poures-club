@@ -1,6 +1,6 @@
 """A member's own poker place: its house rules and what it covers of the deck, the
-chips and the mat, all with taps (/poker/house/), and the swap of one card of its hand
-(/poker/house/swap/). They are read on the page of a night there
+chips and the mat, all with taps, and its photo (/poker/house/), and the swap of one card
+of its hand (/poker/house/swap/). They are read on the page of a night there
 (poker/night_house.html) and in the table of the places on the Poker page
 (poker/houses.html). How it all goes is in poker_house.py.
 
@@ -14,6 +14,7 @@ import auth
 from i18n import gettext as _
 import house_rules
 import model
+import photo
 import poker_hands
 import poker_house
 import poker_store
@@ -21,6 +22,11 @@ import util
 
 from main import app
 from . import gus_hand
+from .google_photos import PickForm
+from .google_photos import Place
+from .poker import get_night
+from .poker import me_db
+from .poker import night_house
 from .poker import NightActionForm
 
 app.jinja_env.filters['poker_card'] = poker_hands.face
@@ -69,15 +75,25 @@ def whose(me, user_id):
   return user_db
 
 
+def show_open(house, undo=''):
+  """In the table of the places this one is open, with the Undo of what was just changed
+  (poker/houses.html)."""
+  flask.flash({'user': house.user.key.id(), 'url': undo}, category='house')
+
+
 def say_changed(house, back):
   """Somebody else's place was just changed, and here is the Undo. In the table of the
-  places it is next to that one, open (poker/houses.html). Anywhere else it is a message
-  on top like the others, and `back` is where its tap goes."""
+  places it is next to that one. Anywhere else it is a message on top like the others,
+  and `back` is where its tap goes."""
   undo = flask.url_for('poker_house_back', user_id=house.user.key.id(), next=back)
   if back:
     util.flash_undo(_('Το {place} είναι έτοιμο.', place=house.name), _('Αναίρεση'), undo)
   else:
-    flask.flash({'user': house.user.key.id(), 'url': undo}, category='house')
+    show_open(house, undo)
+
+
+def say_dealt(house):
+  flask.flash(_('Τα πρώτα σου φύλλα: {hand}', hand=house.hand), category='success')
 
 
 @app.route('/poker/house/', methods=['GET', 'POST'])
@@ -105,20 +121,27 @@ def poker_house_rules(user_id=None):
     house = poker_house.of(user_db)
     to = form_url(rest[0]) if rest and 'on' in data else back
     if mine and dealt:
-      flask.flash(_('Τα πρώτα σου φύλλα: {hand}', hand=house.hand), category='success')
+      say_dealt(house)
     if not mine:
       flask.session[UNDO] = [user_db.key.id(), was]
       say_changed(house, to and (back or form_url(user_db)))
+    elif not to:
+      show_open(house)
     return flask.redirect(util.get_next_url(to or table_url()))
   house = poker_house.of(user_db)
+  if 'order' in flask.request.args:
+    # Tapped and not saved yet: it was to Google Photos and back (site/house.ts).
+    has = flask.request.args.getlist('has')
+    taps = {key: key in has for key, _name in house_rules.SUPPLIES}
+    taps['rules'] = flask.request.args['order'].split(',')
+    house = house._replace(rules=house_rules.rules(taps), supplies=house_rules.supplies(taps))
   return flask.render_template(
     'poker/house.html',
     html_class='poker-form-page',
     title=house.name,
     house=house,
     mine=mine,
-    on_to=poker_store.own_place(rest[0].key) if rest and was is None else '',
-    picked=[rule.key for rule in house.rules],
+    on_to=poker_store.own_place(rest[0].key) if rest and not was else '',
     topics=house_rules.TOPICS,
     most=house_rules.MOST,
     form=form,
@@ -137,6 +160,75 @@ def poker_house_back(user_id):
   if changed == user_id:
     poker_house.put_back(user_db, was)
   return flask.redirect(util.get_next_url(flask.request.args.get('next') or table_url()))
+
+
+###############################################################################
+# Its photo
+###############################################################################
+class PhotoOfHouse(Place, name='house'):
+  """One for each place, instead of the one before. ref is the id of whoever lives there."""
+
+  def __init__(self, ref):
+    super().__init__(ref)
+    self.user_db = next((db for db in model.User.members() if str(db.key.id()) == ref), None)
+
+  def may_add(self):
+    me = auth.current_user_db()
+    mine = self.user_db and self.user_db.key == me.key
+    return poker_store.can_host(self.user_db) and (mine or poker_store.runs_club(me))
+
+  def add(self, picked):
+    full, thumb, _size = photo.full_and_thumb(picked.jpeg())
+    images = full, photo.smaller(thumb, poker_house.SMALL)
+    if poker_house.save_photo(self.user_db, images) and self.user_db.key == auth.current_user_key():
+      say_dealt(poker_house.of(self.user_db))
+
+
+def photo_url(house, size, night_db=None):
+  """Where the photo of a place is, for the page of the place and the table of them all, or
+  for that of a night there. Each has the door of its page."""
+  if night_db:
+    return flask.url_for('poker_night_photo', ref=night_db.ref, version=house.photo, size=size)
+  user_id = house.user.key.id()
+  return flask.url_for('poker_house_photo', user_id=user_id, version=house.photo, size=size)
+
+
+app.jinja_env.globals['house_photo_url'] = photo_url
+
+
+def photo_or_404(house, version, size):
+  data = poker_house.image(version, size) if house and house.photo == version else None
+  if not data:
+    flask.abort(404)
+  response = flask.Response(data, mimetype='image/jpeg')
+  response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+  response.headers['Cache-Control'] = 'private, max-age=31536000, immutable'
+  return response
+
+
+@app.route('/poker/house/<int:user_id>/photo/<version>-<any(full, small):size>.jpg')
+@auth.login_required
+def poker_house_photo(user_id, version, size):
+  """For whoever can change it."""
+  return photo_or_404(poker_house.of(whose(host_db(), user_id)), version, size)
+
+
+@app.route('/poker/<ref>/photo/<version>-<any(full, small):size>.jpg')
+def poker_night_photo(ref, version, size):
+  """For whoever sees it on the page of a night there."""
+  night_db, user_db = get_night(ref), me_db()
+  comes = poker_store.can_view(user_db, night_db)
+  return photo_or_404(night_house(night_db, user_db) if comes else None, version, size)
+
+
+@app.route('/poker/house/<int:user_id>/photo/delete/', methods=['POST'])
+@auth.login_required
+def poker_house_photo_delete(user_id):
+  user_db = whose(host_db(), user_id)
+  if not PickForm().validate_on_submit():
+    flask.abort(400)
+  poker_house.delete_photo(user_db)
+  return flask.redirect(util.get_next_url(flask.request.form.get('next') or form_url(user_db)))
 
 
 @app.route('/poker/house/swap/', methods=['GET', 'POST'])

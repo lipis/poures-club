@@ -16,6 +16,9 @@ that, ten places would hold the whole deck and nobody could get any further. The
 ones after the tenth have no cards. When one of them wins, it takes those of the
 last to come that hasn't won.
 
+A place can have one photo too, out of Google Photos: small, for whoever is asked to a
+night there, until that is over (Lipis, 2026-12-30).
+
 The cards are in poker_hands.py, the pages in control/poker_house.py.
 """
 
@@ -23,6 +26,7 @@ from collections import namedtuple
 import copy
 from datetime import datetime
 import random
+import uuid
 
 from google.appengine.ext import ndb
 
@@ -35,16 +39,20 @@ import poker_store
 
 # What of a place somebody says with their taps. The rest is its cards.
 SAID = ('rules', *(key for key, _name in house_rules.SUPPLIES))
+# The sizes of its photo: to look at, and for the pages.
+PHOTO_SIZES = ('full', 'small')
+SMALL = 480  # pixels
 # What a swap can stumble on.
 NO_SWAP = 'no-swap'
 NOT_HELD = 'not-held'
 TAKEN = 'taken'
 
 
-class House(namedtuple('House', 'user name rules supplies cards hand owns waiting number')):
+class House(namedtuple('House', 'user name rules supplies cards hand owns waiting photo number')):
   """cards are in order, and hand is their name; both empty until it is dealt. owns:
   the cards are its own and not on loan. waiting: the ids of the nights whose swap it
-  hasn't used. number: its place in the table, None without a hand."""
+  hasn't used. photo: the version of its photo, '' without one. number: its place in the
+  table, None without a hand."""
 
   @property
   def unsaid(self):
@@ -85,6 +93,7 @@ def _view(user_db, house, number=None):
     hand=poker_hands.name(cards) if cards else '',
     owns=bool(house.get('won')),
     waiting=_waiting(house),
+    photo=house.get('photo', ''),
     number=number,
   )
 
@@ -228,12 +237,13 @@ def save(user_db, rules=None, has=None, now=None, rng=random):
 
 def put_back(user_db, was):
   """The Undo of a save(): `was` is what said() was before it. A place that wasn't set up
-  goes away and gives its cards back, unless it won with them in the meantime."""
+  goes away and gives its cards back, unless it won with them in the meantime or got a
+  photo."""
   user_id = str(user_db.key.id())
 
   def step(houses):
     house = houses.get(user_id, {})
-    if was is None and not house.get('won'):
+    if was is None and not house.get('won') and not house.get('photo'):
       houses.pop(user_id, None)
       return True
     for key in SAID:
@@ -243,6 +253,54 @@ def put_back(user_db, was):
 
   _change(step)
   _show(user_db)
+
+
+def _image_keys(version):
+  return [ndb.Key(model.PokerHouseImage, '%s-%s' % (version, size)) for size in PHOTO_SIZES]
+
+
+def save_photo(user_db, images, now=None, rng=random):
+  """The photo of a member's place, instead of the one before. images: the JPEGs of
+  PHOTO_SIZES. Returns whether the place was dealt its first hand with that."""
+  user_id, version = str(user_db.key.id()), uuid.uuid4().hex
+  # The images first: a photo that is there can always be shown.
+  ndb.put_multi(
+    [model.PokerHouseImage(key=key, data=data) for key, data in zip(_image_keys(version), images)]
+  )
+  before = []
+
+  def step(houses):
+    house = houses.setdefault(user_id, {})
+    before[:] = [house.get('photo')]
+    house['photo'] = version
+    return _deal(house, houses, now or datetime.utcnow(), rng)
+
+  dealt = _change(step)
+  _delete_images(before)
+  _show(user_db)
+  return dealt
+
+
+def delete_photo(user_db):
+  before = []
+
+  def step(houses):
+    before[:] = [houses.get(str(user_db.key.id()), {}).pop('photo', None)]
+    return True
+
+  _change(step)
+  _delete_images(before)
+  _show(user_db)
+
+
+def image(version, size):
+  """The JPEG of a photo in one of PHOTO_SIZES, or None."""
+  image_db = model.PokerHouseImage.get_by_id('%s-%s' % (version, size))
+  return image_db and image_db.data
+
+
+def _delete_images(versions):
+  ndb.delete_multi([key for version in versions if version for key in _image_keys(version)])
 
 
 def _show(user_db):
@@ -256,16 +314,21 @@ def forget(user_ids, kept=None):
   """These members are on their way out. If they are going to be part of another one,
   `kept`, their place goes there, unless there is one already."""
   user_ids = [str(user_id) for user_id in user_ids]
+  photos = []
 
   def step(houses):
+    photos.clear()
     for user_id in user_ids:
       house = houses.pop(user_id, None)
-      if house and kept:
-        houses.setdefault(str(kept), house)
+      if house and kept and str(kept) not in houses:
+        houses[str(kept)] = house
+      elif house:
+        photos.append(house.get('photo'))
     return True
 
   if set(user_ids) & set(_saved()):
     _change(step)
+    _delete_images(photos)
 
 
 def owner(night_db):

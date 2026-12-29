@@ -4,6 +4,7 @@
 // would be with the two cards that are picked. Without scripts both forms work
 // the same, only blind.
 import {all} from '../common/dom';
+import {becomePage} from '../common/nav';
 
 const subject = (rule: string): string => rule.split('-')[0];
 
@@ -11,7 +12,7 @@ const initRules = (form: HTMLFormElement): void => {
   const most = Number(form.dataset.house);
   const order = form.querySelector<HTMLInputElement>('[name=order]');
   const rules = all<HTMLInputElement>('[name=rule]', form);
-  const cards = all('.house-card', form);
+  const cards = all('.house-card');
   if (!order) return;
   let picked = order.value.split(',').filter(Boolean);
   const shown = cards.map((_card, n) => picked[n]);
@@ -48,14 +49,33 @@ const initRules = (form: HTMLFormElement): void => {
       deal(card, picked[n]);
     });
   };
+  // The photo comes from another page, and then this one loads again. What is
+  // tapped and not saved yet is in the address, so that it is still here.
+  const keepTaps = (): void => {
+    const {hash, href} = window.location;
+    const url = new URL(href);
+    url.searchParams.set('order', order.value);
+    url.searchParams.delete('has');
+    for (const box of all<HTMLInputElement>('[name=has]:checked', form)) {
+      url.searchParams.append('has', box.value);
+    }
+    const here = url.pathname + url.search;
+    becomePage(here + hash);
+    for (const next of all<HTMLInputElement>('.house-photo-edit [name=next]')) {
+      next.value = here + new URL(next.value, href).hash;
+    }
+  };
   form.addEventListener('change', (event) => {
     const box = event.target;
-    if (!(box instanceof HTMLInputElement) || box.name !== 'rule') return;
-    const at = picked.findIndex((rule) => subject(rule) === subject(box.value));
-    if (!box.checked) picked = picked.filter((rule) => rule !== box.value);
-    else if (at < 0) picked.push(box.value);
-    else picked[at] = box.value;
-    update();
+    if (!(box instanceof HTMLInputElement)) return;
+    if (box.name === 'rule') {
+      const at = picked.findIndex((key) => subject(key) === subject(box.value));
+      if (!box.checked) picked = picked.filter((key) => key !== box.value);
+      else if (at < 0) picked.push(box.value);
+      else picked[at] = box.value;
+      update();
+    }
+    keepTaps();
   });
   update();
 };

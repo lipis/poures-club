@@ -2691,10 +2691,11 @@ EN = {
   # The poker places: house rules and hands (house_rules.py, poker_hands.py)
   'Οι γιάφκες': 'The Yavkas',
   'Κανόνες του σπιτιού': 'House rules',
-  'Οι κανόνες του σπιτιού μου': 'My house rules',
+  'Η γιάφκα μου': 'My Yavka',
   'Βάλε τους κανόνες του σπιτιού σου': 'Set your house rules',
   'Βάλε τους κανόνες του σπιτιού': 'Set the house rules',
-  'Άλλαξε τους κανόνες': 'Change the rules',
+  'Κανόνες και φωτογραφία': 'Rules and photo',
+  'Τη βλέπουν μόνο όσοι είναι καλεσμένοι εδώ για πόκα, κι όποιος τρέχει το club.': 'Only those who are invited here for poker see it, and whoever runs the club.',
   'Στήσε εσύ όποια λείπει': 'Set up whichever is missing',
   'Αποθήκευση και πάμε {place}': 'Save and on to {place}',
   'Το {place} είναι έτοιμο.': '{place} is ready.',
