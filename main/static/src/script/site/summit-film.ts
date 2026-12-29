@@ -4,6 +4,10 @@
 // day, or a new year when they are years apart, first says its name on black.
 // It ends with the faces of whoever was there, and starts over.
 //
+// The film goes from the first photo to the last, also on a page that has the
+// latest first (data-latest-first). One at a time, they are in the order of the
+// page.
+//
 // One at a time, a photo can also be deleted, and an admin can make it the
 // cover. The photos stay open; the page behind them catches up when they close.
 //
@@ -26,6 +30,10 @@ const CARD_OUT_MS = 1100;
 // The credits roll up the height of the screen in this, from this far down it.
 const ROLL_MS = 8000;
 const ROLL_FROM = 0.6;
+// The wish after them stays for this, and its fireworks go off one by one.
+const WISH_MS = 10000;
+const BURST_MS = 2800;
+const NEXT_BURST_MS = 460;
 // How far each is zoomed in, and to where, in turn: faces are rarely low.
 const CLOSER = 1.18;
 const TOWARDS = ['34% 36%', '66% 34%', '50% 30%', '38% 56%', '62% 54%'];
@@ -57,6 +65,14 @@ const WINDOW: Keyframe[] = [
   {clipPath: 'inset(0% 0% round 0px)', opacity: 1},
 ];
 const SWAPS = [FADE, WIPE, THROUGH, WINDOW];
+// A firework: its rays go out from the middle, and each leaves a spark.
+const BURST: Keyframe[] = [
+  {strokeDasharray: '0 99', strokeDashoffset: '0', opacity: 0},
+  {offset: 0.03, opacity: 1},
+  {offset: 0.2, strokeDasharray: '46 99', strokeDashoffset: '-12'},
+  {offset: 0.5, strokeDasharray: '0 99', strokeDashoffset: '-84', opacity: 1},
+  {strokeDasharray: '0 99', strokeDashoffset: '-84', opacity: 0},
+];
 
 const calm = (): boolean =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -99,6 +115,7 @@ export const initViewer = (box: HTMLDialogElement): void => {
   const bin = box.querySelector<HTMLElement>('[data-viewer="delete"]');
   const signal = pageSignal();
   const quiet = box.animate(null, QUIET_MS);
+  const latestFirst = box.hasAttribute('data-latest-first');
   let running: Animation[] = [];
   let clock: Animation | undefined;
   let swap: Animation | undefined;
@@ -140,10 +157,11 @@ export const initViewer = (box: HTMLDialogElement): void => {
     layer.classList.toggle('is-whole', film && !fills);
   };
 
-  /** The faces of whoever was there roll up, or stand for less motion. Gives
-  back a clock of its own: the roll stays where it ended. */
+  /** The faces of whoever was there roll up, or stand for less motion. After
+  them comes a wish, when there is one. Gives back a clock of its own: the
+  roll stays where it ended. */
   const roll = (faces: HTMLElement): Animation => {
-    const cast = faces.firstElementChild as HTMLElement;
+    const [cast, wish] = all(':scope > *', faces);
     const screen = box.clientHeight;
     const tall = cast.offsetHeight;
     clear(card);
@@ -164,6 +182,17 @@ export const initViewer = (box: HTMLDialogElement): void => {
         {transform: 'translateY(-100%)'},
       ];
       run(cast, up, {duration});
+    }
+    if (wish) {
+      // It comes in as the last of them leave.
+      run(wish, FADE, {delay: duration - CARD_IN_MS, duration: CARD_OUT_MS});
+      for (const [index, firework] of all('svg', wish).entries()) {
+        if (calm()) break;
+        const delay = duration + index * NEXT_BURST_MS;
+        const timing = {delay, duration: BURST_MS, iterations: Infinity};
+        for (const rays of all('path', firework)) run(rays, BURST, timing);
+      }
+      duration += WISH_MS;
     }
     return run(faces, null, {duration});
   };
@@ -417,12 +446,16 @@ export const initViewer = (box: HTMLDialogElement): void => {
     keepLight();
   };
 
+  /** From the first photo of the page it is all of it, from any other what
+  comes after that one. */
   const start = (index: number): void => {
     film = true;
     paused = false;
-    said = links[index].dataset.card || '';
+    if (latestFirst) links.reverse();
+    const from = latestFirst && index ? links.length - 1 - index : index;
+    said = links[from].dataset.card || '';
     follow();
-    void show(index);
+    void show(from);
   };
 
   const toggle = (): void => {
@@ -443,6 +476,7 @@ export const initViewer = (box: HTMLDialogElement): void => {
 
   const stop = (): void => {
     turn += 1;
+    if (film && latestFirst) links.reverse();
     film = false;
     paused = false;
     running = [];

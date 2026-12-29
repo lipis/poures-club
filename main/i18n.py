@@ -3546,6 +3546,7 @@ EN = {
   'Πήρες και βραβεία': 'You won awards too',
   'Από τα βραβεία της παρέας για το {year}, μέχρι τώρα.': 'From the crew’s awards for {year}, so far.',
   'Από τα βραβεία της παρέας για το {year}.': 'From the crew’s awards for {year}.',
+  'Καλή χρονιά!': 'Happy New Year!',
   'Καλή χρονιά, {name}': 'Happy New Year, {name}',
   'Αυτό ήταν το {year} σου': 'That was your {year}',
   'Όλα σε μία εικόνα, για όπου θέλεις να τη δείξεις. Αν παίξεις κι άλλο φέτος, αλλάζει κι αυτή.': 'All of it in one picture, to show wherever you like. Play again this year and it changes too.',

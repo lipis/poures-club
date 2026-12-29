@@ -34,6 +34,7 @@ import model
 import og_cards
 import panta_rhei
 import photo
+import seasons
 import slam_store
 import summits
 import util
@@ -497,7 +498,8 @@ def page(form=None, link=None):
     years=family_years.history(photo_dbs, people, now),
     adds_photos=family.adds_photos(me, today),
     may_change={db.key.id() for db in photo_dbs if family.may_change(me, db, today)},
-    faces=[person for person in people if person.picture],
+    cast=[*itertools.chain(*generations)],
+    new_year=seasons.new_year(today),
     in_a_row=summits.in_a_row,
     tap=TapForm(),
     me=me,
