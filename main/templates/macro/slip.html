@@ -19,11 +19,11 @@
   {{_('αουτσάιντερ') if stakes.is_underdog(percent) else _('φαβορί') if stakes.is_underdog(100 - percent) else _('ντέρμπι')}}
 # endmacro
 
-## The two of a match, to tap: the one who wins goes on to the court with whoever is looking on
+## The two of a live match, to tap: the one who wins goes on to the court with whoever is looking on
 ## their side.
 # macro sides(two)
   <div class="slip-row">
-    <p>{{sign()}} {{_('Ποιος κερδίζει τον επόμενο αγώνα;')}}</p>
+    <p>{{sign()}} {{_('Ποιος κερδίζει;')}}</p>
     # for side in two
       <a class="slip-side" href="{{slip_court(side.player, side.other)}}">
         {{small_face(side.player)}}
@@ -48,7 +48,7 @@
 # endmacro
 
 # macro match_url(shown)
-  {{bet_url(shown.bet) if shown.bet else url_for('match_view', match_id=shown.match.key.id()) if shown.match else url_for('h2h', username1=shown.players[0].username, username2=shown.players[1].username)}}
+  {{bet_url(shown.bet) if shown.bet else live_url(shown.live) if shown.live and shown.stage in ('asked', 'on', 'no') else url_for('match_view', match_id=shown.match.key.id()) if shown.match else url_for('h2h', username1=shown.players[0].username, username2=shown.players[1].username)}}
 # endmacro
 
 ## Where it is, in a few words.
@@ -59,10 +59,12 @@
     {{shown.bet.now.day|date_text('day')}}
   # elif shown.bet
     {{_('Ως το τέλος του στοιχήματος')}}
+  # elif shown.live and shown.stage in ('asked', 'on', 'no')
+    {{_('Παίζουν τώρα')}}
   # elif shown.stage == 'on'
     {{_('Ο επόμενος αγώνας τους, ως {date}', date=shown.ends|date_text('tiny'))}}
   # else
-    {{_('Ο επόμενος αγώνας τους')}}
+    {{shown.db.goes[-1].at|date_text('day')}}
   # endif
 # endmacro
 
@@ -129,16 +131,22 @@
   # endif
 # endmacro
 
-## What whoever is on it can do about it: say yes or no, remind the other one, or have one more.
+## What whoever is on it can do about it: say yes or no, or remind the other one.
 # macro taps(shown, me)
   # set slip_id, starter = shown.db.key.id(), shown.starter.key == me.key
   # if slips.waits_for(shown, me)
+    # if shown.is_shut
+      <p class="slip-shut">{{_('Το ταμείο έκλεισε γι’ αυτόν τον αγώνα.')}}</p>
+    # endif
     <div class="slip-answers">
+      # if not shown.is_shut
       ## Without htmx, which would lose the place of the coupon in the address: it comes out there.
       <form method="POST" action="{{url_for('slip_answer', slip_id=slip_id, said='yes')}}" hx-boost="false">
         {{csrf()}}
+        <input type="hidden" name="percent" value="{{shown.percents[0]}}">
         <button type="submit" class="btn btn-primary btn-block">{{_('Μέσα με {n} €', n=shown.euros[1])}}</button>
       </form>
+      # endif
       <form method="POST" action="{{url_for('slip_answer', slip_id=slip_id, said='no')}}">
         {{csrf()}}
         <button type="submit" class="btn btn-default btn-block">{{_('Πάσο')}}</button>
@@ -146,7 +154,7 @@
     </div>
   # elif shown.stage == 'asked' and starter
     <div class="slip-foot">
-      <span>{{_('Περιμένει ως {date}', date=shown.ends|date_text('tiny'))}}</span>
+      <span>{{_('Το ταμείο έκλεισε γι’ αυτόν τον αγώνα.') if shown.is_shut else _('Τα ποσά πάνε με το σκορ')}}</span>
       <form method="POST" action="{{url_for('slip_delete', slip_id=slip_id)}}">
         {{csrf()}}
         <button type="submit" class="btn btn-link btn-sm">{{_('Πάρ’ το πίσω')}}</button>
@@ -155,12 +163,6 @@
     <a class="btn btn-whatsapp btn-block" href="{{slip_whatsapp(shown)}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> {{_('Στείλ’ το και στο WhatsApp')}}</a>
   # elif shown.stage == 'no' and starter
     <a class="btn btn-default btn-block" href="{{slip_court(*shown.players, euros=shown.euros[0])}}">{{_('Ρώτα κάποιον άλλον')}}</a>
-  # elif slips.is_in(shown, me) and shown.stage in ('won', 'even', 'void', 'late') and not shown.bet
-    # set n = 0 if starter else 1
-    # if shown.winner != n
-      # set other = shown.people[1 - n].username
-      <a class="btn btn-default btn-block" href="{{slip_court(shown.players[n], shown.players[1 - n], euros=shown.euros[n], **{'with': other})}}"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Ρεβάνς') if shown.stage == 'won' else _('Ξανά')}}</a>
-    # endif
   # endif
 # endmacro
 
@@ -203,23 +205,30 @@
   </div>
 # endmacro
 
-## The two sides of a match, for whoever can put money on it, and what there is on it.
-# macro on_match(table)
+## The two sides of a match, for whoever can put money on it, and what there is on it. in_lines:
+## all of it in a line each, also what waits for them.
+# macro on_match(table, in_lines=false)
   # if table.sides
     {{sides(table.sides)}}
   # endif
-  # if table.asks or table.shown
+  # if in_lines and (table.asks or table.shown)
+    <div class="slip-table is-found">
+      # for shown in table.asks + table.shown
+        {{strip(shown, table.me)}}
+      # endfor
+    </div>
+  # elif table.asks or table.shown
     {{found(table)}}
   # endif
 # endmacro
 
 # macro slip_rules()
   <ul class="bet-rules">
+    <li><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Μόνο σε αγώνες που παίζονται live. Τελειώνει ο αγώνας, κλείνει και το ταμείο.')}}</li>
     <li><span class="bi bi-people" aria-hidden="true"></span> {{_('Παίζουν δύο, ποντάρουν δύο άλλοι: εσύ με τον έναν, ένας φίλος με τον άλλον.')}}</li>
-    <li><span class="bi bi-graph-up-arrow" aria-hidden="true"></span> {{_('Βάζεις ένα ποσό, και τα υπόλοιπα βγαίνουν από τις πιθανότητες του αγώνα με το Elo: {a} € στο 33% είναι απέναντι σε {b} €.', a=10, b=stakes.against(10, 33))}}</li>
-    <li><span class="bi bi-chat-left-dots" aria-hidden="true"></span> {{_('Ο άλλος λέει «Μέσα» ή «Πάσο». Μετά το «Μέσα» δεν αλλάζει τίποτα.')}}</li>
-    <li><span class="bi bi-trophy" aria-hidden="true"></span> {{_('Ο επόμενος αγώνας τους κρίνει, κι ο νικητής τα παίρνει όλα.')}}</li>
-    <li><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Ισοπαλία, ήταν ήδη στο γήπεδο ή δεν έπαιξαν σε {n} μέρες; Ο καθένας τα δικά του.', n=stakes.WAIT_DAYS)}}</li>
+    <li><span class="bi bi-graph-up-arrow" aria-hidden="true"></span> {{_('Βάζεις ένα ποσό, και τα υπόλοιπα βγαίνουν από το Elo και το σκορ εκείνης της στιγμής: {a} € στο 33% είναι απέναντι σε {b} €.', a=10, b=stakes.against(10, 33))}}</li>
+    <li><span class="bi bi-chat-left-dots" aria-hidden="true"></span> {{_('Ο άλλος λέει «Μέσα» ή «Πάσο». Μετά το «Μέσα» τα ποσά κλειδώνουν.')}}</li>
+    <li><span class="bi bi-trophy" aria-hidden="true"></span> {{_('Ο νικητής τα παίρνει όλα. Ισοπαλία; Ο καθένας τα δικά του.')}}</li>
     <li><span class="bi bi-cash-stack" aria-hidden="true"></span> {{_('Ως {limit} € ο καθένας, κι ένα κουπόνι τη φορά με τον ίδιο φίλο. Τα λεφτά τα βρίσκετε μεταξύ σας: από το site δεν περνάνε.', limit=stakes.LIMIT)}}</li>
   </ul>
 # endmacro

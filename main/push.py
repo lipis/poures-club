@@ -440,7 +440,6 @@ def slip_settled(shown, user_db):
       body = _('{score}. Έκπληξη!', score=body) if shown.is_surprise else body
     else:
       title = _('{name} τα παίρνει όλα, {n} €', name=other_db.nickname, n=shown.pot)
-      body = _('{score}. Θέλεις ρεβάνς;', score=body)
     url, tag = _slip_page(shown)
   return send(user_db, title, body, url, tag=tag)
 

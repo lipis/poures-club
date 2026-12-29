@@ -178,8 +178,7 @@
   @media (width >= 768px) {
     flex-wrap: wrap;
   }
-  > a,
-  summary {
+  > a {
     display: flex;
     flex: none;
     gap: 4px;
@@ -218,23 +217,7 @@
     border-color: var(--oc-teal-7);
     background: color-mix(in srgb, var(--oc-teal-6) 12%, var(--ui-card));
   }
-  summary {
-    padding-left: 12px;
-  }
 }
-.smash-any {
-  flex: none;
-  form {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    margin-top: 8px;
-  }
-  select {
-    width: 130px;
-  }
-}
-
 .smash-form,
 .smash-shut {
   border-radius: 22px;
@@ -269,6 +252,49 @@
   font-size: 17px;
   font-weight: 600;
   text-align: center;
+  p {
+    margin: 0;
+  }
+  .btn {
+    margin-top: 18px;
+  }
+}
+/* The score that the chances are for, on the way to the match. */
+.smash-live {
+  display: inline-flex;
+  grid-column: 1 / -1;
+  gap: 10px;
+  align-items: center;
+  justify-self: center;
+  max-width: 100%;
+  font-family: var(--font-family-display);
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  .smash-court & {
+    height: 24px;
+    margin-bottom: 12px;
+    color: var(--oc-white);
+    font-size: 16px;
+  }
+  .live-on {
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--oc-red-8);
+    color: var(--oc-white);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+  .smash-shut & {
+    margin-bottom: 12px;
+  }
+}
+.live-smash {
+  margin: 14px 0 0;
+}
+#live-smash .smash-sign {
+  width: 22px;
+  height: 22px;
 }
 
 /* From above, with the net between the two. */
@@ -287,13 +313,13 @@
   }
   legend {
     grid-column: 1 / -1;
-    padding-bottom: 12px;
+    padding-bottom: 4px;
   }
   &::before,
   &::after {
     content: '';
     position: absolute;
-    top: 50px;
+    top: 78px;
     bottom: 16px;
   }
   &::before {
@@ -309,7 +335,7 @@
       var(--oc-blue-7);
   }
   &::after {
-    top: 42px;
+    top: 70px;
     bottom: 8px;
     left: 50%;
     width: 5px;
@@ -873,6 +899,12 @@
     padding-left: 0;
   }
 }
+.slip-shut {
+  margin: 0;
+  color: var(--oc-gray-7);
+  font-size: 14px;
+  text-align: center;
+}
 .slip-code {
   display: grid;
   gap: 2px;
@@ -922,17 +954,9 @@
     font-weight: 700;
     line-height: 1.25;
   }
-  /* Right after its bet they are the foot of its mountain. */
-  .bet-home + & {
-    margin-bottom: 18px;
-    padding: 0 12px 12px;
-    border-radius: 0 0 22px 22px;
-    background: color-mix(in srgb, var(--oc-indigo-9) 30%, var(--oc-black));
-    color: var(--oc-white);
-  }
-  .bet-home:has(+ &) {
-    margin-bottom: 0;
-    border-radius: 22px 22px 0 0;
+  /* Right after the scoreboard of its match. */
+  .home-live + & {
+    margin: 0 0 18px;
   }
 }
 .slip-side {
@@ -964,11 +988,28 @@
     color: var(--ui-text);
     text-decoration: none;
   }
+  /* The long words get the whole second line. */
   @media (width < 400px) {
-    gap: 7px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0 7px;
     padding: 7px;
+    > img {
+      grid-row: 1 / 3;
+    }
+    .slip-who {
+      display: contents;
+    }
     strong {
+      grid-area: 1 / 3;
       font-size: 16px;
+    }
+    small {
+      grid-area: 2 / 2 / 3 / -1;
+      text-align: left;
+    }
+    b {
+      text-align: left;
     }
   }
 }

@@ -6,19 +6,21 @@ import model
 class SlipGo(ndb.Model):
   """What the two of a slip put in."""
 
-  # The moment of the yes, or of the offer while it waits for one: what the two players play
-  # from then on counts.
+  # The moment of the yes, or of the offer while it waits for one.
   at = ndb.DateTimeProperty(required=True)
   pick_key = ndb.KeyProperty(kind=model.User, required=True)  # whom the starter is with
-  percent = ndb.IntegerProperty()  # the chance that this one had to win
+  percent = ndb.IntegerProperty()  # the chance that this one had to win at that moment
   starter_euros = ndb.IntegerProperty(required=True)
   taker_euros = ndb.IntegerProperty(required=True)
+  # The live match that they are on. The ones from before 30 December 2026 have none, and wait
+  # for the next match of the two.
+  live_key = ndb.KeyProperty(kind=model.LiveMatch)
   # bets.ref_of() on the ones from before 29 December 2026, which wait for the end of a bet.
   bet = ndb.StringProperty()
 
 
 class Slip(model.Base):
-  """Money on the next match of two players, between two other people (slips.py). As with a
+  """Money on a live match of two players, between two other people (slips.py). As with a
   Bet, the matches say who won it."""
 
   starter_key = ndb.KeyProperty(kind=model.User, required=True)

@@ -1,10 +1,13 @@
 // The court of Stoixismash (stoixismash.html): a tap on one of its halves says who wins, and
 // what the other side puts in follows from the euros and the chances. The sums are the ones of
-// stakes.py, and the server does them again.
+// stakes.py, and the server does them again. The chances follow the score of the live match,
+// so the page asks for itself every few seconds, and changes only what has changed.
 import {all} from '../common/dom';
-import {pageSignal} from '../common/page';
+import {morph} from '../common/morph';
+import {every, pageSignal} from '../common/page';
 
 const COIN = 5; // euros, as in control/slip.py
+const EVERY = 8000; // the next look at the score
 
 const against = (euros: number, percent: number): number =>
   Math.max(
@@ -31,10 +34,11 @@ const pile = (box: Element, euros: number): void => {
   }
 };
 
+/** The buttons and the sums. */
 const play = (form: HTMLFormElement): void => {
   const signal = pageSignal();
   const input = form.querySelector<HTMLInputElement>('[name=euros]');
-  const other = form.querySelector<HTMLInputElement>('[name=against]');
+  const other = form.querySelector<HTMLInputElement>('[name=percent]');
   const pot = form.querySelector('[data-pot]');
   const picks = all<HTMLInputElement>('[name=pick]', form);
   if (!input || !other || !pot) return;
@@ -50,7 +54,7 @@ const play = (form: HTMLFormElement): void => {
       input.value = String(euros);
     }
     const theirs = against(euros, Number(percent));
-    other.value = String(theirs);
+    other.value = String(percent);
     pot.textContent = String(euros + theirs);
     for (const one of picks) {
       const half = one.closest('.smash-half');
@@ -101,5 +105,64 @@ const play = (form: HTMLFormElement): void => {
   show();
 };
 
-export const initSmash = (): void =>
+/** The chances of a new page, in the form as they have filled it in. */
+const follow = (form: HTMLFormElement, fresh: Element): void => {
+  for (const pick of all<HTMLInputElement>('[name=pick]', form)) {
+    const now = fresh.querySelector<HTMLInputElement>(
+      `[name=pick][value="${CSS.escape(pick.value)}"]`,
+    );
+    const said = pick.closest('.smash-half')?.querySelector('[data-chance]');
+    const says = now?.closest('.smash-half')?.querySelector('[data-chance]');
+    if (!now || !said || !says) continue;
+    Object.assign(pick.dataset, now.dataset);
+    said.textContent = says.textContent;
+  }
+  const score = form.querySelector('[data-score]');
+  const news = fresh.querySelector('[data-score]')?.textContent;
+  if (score && news) score.textContent = news;
+  form.dispatchEvent(new Event('input'));
+};
+
+const formIn = (box: Element): HTMLFormElement | null =>
+  box.querySelector<HTMLFormElement>('form[data-smash]');
+
+const look = async (till: Element): Promise<void> => {
+  if (document.hidden) return;
+  let page: Document;
+  try {
+    const response = await fetch(location.href, {signal: pageSignal()});
+    if (!response.ok) return;
+    page = new DOMParser().parseFromString(await response.text(), 'text/html');
+  } catch {
+    return; // no signal: the next one
+  }
+  const fresh = page.querySelector('[data-till]');
+  const coupons = document.querySelector('.smash-side');
+  const newCoupons = page.querySelector('.smash-side');
+  if (!fresh || !coupons || !newCoupons) return;
+  // A button that they are on stays where it is.
+  if (coupons.textContent !== newCoupons.textContent) {
+    morph(coupons, newCoupons);
+  }
+  const [form, newForm] = [formIn(till), formIn(fresh)];
+  const isSame =
+    form &&
+    newForm &&
+    ['player1', 'player2'].every((name) => {
+      const names = all<HTMLInputElement>('[name^=player]', newForm);
+      const mine = form.querySelector<HTMLInputElement>(`[name=${name}]`);
+      return names.some((one) => one.value === mine?.value);
+    });
+  if (isSame) {
+    follow(form, fresh);
+  } else if (till.textContent !== fresh.textContent) {
+    till.replaceChildren(...fresh.childNodes);
+    all<HTMLFormElement>('form[data-smash]', till).forEach(play);
+  }
+};
+
+export const initSmash = (): void => {
   all<HTMLFormElement>('form[data-smash]').forEach(play);
+  const till = document.querySelector('[data-till]');
+  if (till) every(() => void look(till), EVERY);
+};
