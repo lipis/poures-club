@@ -1,6 +1,6 @@
-// The bell of the house (family_bell.html). A small one rings it and takes a selfie with
-// the phone they hold: it is big in the middle while it goes up, as whoever is inside
-// sees it, and then it flies to their window, the light comes on and the door opens.
+// The bell of the house (family_bell.html). Somebody rings it and takes a selfie with the
+// phone they hold: it is big in the middle while it goes up, as whoever is inside sees it,
+// and then it flies to their window, the light comes on and the door opens.
 import {later, pageSignal} from '../common/page';
 import {savedNote} from '../common/saved';
 import {chime, fly, middle} from './family-toys';

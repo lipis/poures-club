@@ -30140,7 +30140,8 @@ class AppTest(unittest.TestCase):
     self.sign_out()
     self.heard.clear()
     # The first time there is a tour of the house (control/family.py).
-    self.assertEqual(self.google('rena@example.com').location, '/family/tour/')
+    bell = '/family/@theia.rena/bell/?to=tour'
+    self.assertEqual(self.google('rena@example.com').location, bell)
     self.assertEqual(self.model.User.query().count(), members)
     self.run_tasks()
     self.assertEqual(self.heard, [])
@@ -30955,7 +30956,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(pick('bob', hue='green'), 204)
     self.assertIn('data-look="pixel" data-hue="green"', page('/family/@bob/'))
 
-  def test_the_small_ones_ring_the_bell(self):
+  def test_everybody_rings_the_bell(self):
     import io
 
     from PIL import Image
@@ -31015,7 +31016,7 @@ class AppTest(unittest.TestCase):
     self.sign_out()
     self.assertEqual(self.come_in('kid').location, '/family/')
 
-    # Whoever does up their room takes it with them, and nobody that of anybody else.
+    # Whoever runs their card takes it with them, and nobody that of anybody else.
     for username, helps in (('kid', True), ('twin', False), ('big', False), ('sis', True)):
       self.sign_out()
       self.come_in(username)
@@ -31024,11 +31025,26 @@ class AppTest(unittest.TestCase):
       self.assertEqual(self.client.get('/family/@kid/bell/').status_code, status, username)
       self.assertEqual(take('kid').status_code, status, username)
       self.assertEqual(self.client.get(picture).status_code, 200, username)
-      for other in ('sis', 'big', 'nobody'):
+      for other in {'sis', 'big', 'theia.rena', 'nobody'} - {username}:
         self.assertEqual(take(other).status_code, 404, (username, other))
     self.assertEqual(self.model.FamilyFace.query().count(), 1)
-    # A member of the club has a photo on their profile.
+
+    # The grown-ups the same, also without a birthday and a page: the bell is over all the
+    # rest until their window has a light on, and the face on their own card is always it.
+    self.sign_out()
+    self.assertEqual(self.google('rena@example.com').location, '/family/@theia.rena/bell/?to=tour')
+    rena = 'href="/family/@theia.rena/bell/"'
+    self.assertIn('mine-bell" ' + rena, page('/family/'))
+    self.assertEqual(page('/family/').count('class="who-face"'), 1)
+    self.assertIn('class="who-face" ' + rena, page('/family/'))
+    self.assertNotIn('Το δωμάτιό μου', page('/family/'))
+    self.assertIn('src="%s"' % take('theia.rena').json['picture'], page('/family/'))
+    self.assertNotIn('family-mine', page('/family/'))
+    self.assertIn('class="who-face" ' + rena, page('/family/'))
+    # A member of the club has a photo on their profile, and the keeper is one.
     self.login(keeper)
+    self.assertNotIn('/bell/', page('/family/'))
+    self.assertIn('class="who-face"', page('/family/@big/'))
     self.bob.birthday = date.fromisoformat(self.ago(12))
     self.bob.put()
     self.put_in_family(self.bob, 'nephew')
@@ -31341,7 +31357,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get(wrong + 'card.jpg').status_code, 404)
 
     # Whoever comes in with it first is her from now on, and no member of the club.
-    self.assertEqual(self.come_in('marika').location, '/family/tour/')
+    self.assertEqual(self.come_in('marika').location, '/family/@marika/bell/?to=tour')
     self.assertEqual(person().email, 'marika@example.com')
     self.assertIn('Μαρίκα', page('/family/'))
     self.assertEqual(self.client.get(path).location, '/family/')
@@ -31391,7 +31407,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.google('sis@example.com', next_url=kid).location, bell % 'kid')
     self.assertEqual(person('kid').email, 'sis@example.com')
     self.assertIn('auth-google', page(sis))
-    self.assertEqual(self.google('sis@example.com', next_url=sis).location, '/family/tour/')
+    self.assertEqual(self.google('sis@example.com', next_url=sis).location, bell % 'sis')
     kid_db = person('kid')
     self.assertEqual((kid_db.auth_id, kid_db.email, kid_db.came), ('', '', None))
     self.assertEqual(person('sis').email, 'sis@example.com')

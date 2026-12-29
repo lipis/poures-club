@@ -503,6 +503,8 @@ def page(form=None, link=None):
     in_a_row=summits.in_a_row,
     tap=TapForm(),
     me=me,
+    look=family_clock.LOOKS[me.relation.row],
+    rings=family.rings(me, me, people, today),
     runs=cards_of(me, people, today),
     fridge=fridge,
     fresh=[one for one in fridge if one.person.id != me.id and (today - one.day).days < FRESH],

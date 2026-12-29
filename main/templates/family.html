@@ -11,7 +11,7 @@
 
 ## Somebody at the year they were born. The whole of their card leads to their
 ## life, if the birthday is known. One of the small has a toy on it too: their
-## own clock, and somebody on the way there.
+## own clock, and somebody on the way there. On their own card the face is for a selfie.
 # macro stop(person, small=None)
   # set away = person.days_to_birthday(today)
   <li class="family-stop" data-name="{{person.username}}">
@@ -19,7 +19,7 @@
       <b class="family-born">{{person.birthday.year}}</b>
     # endif
     <div class="family-card {{'is-today' if away == 0}} {{'family-toy' if small}}" {% if small %}{{fam.wall(small.toy)}}{% endif %}>
-      {{fam.face(person)}}
+      {{fam.selfie(person) if rings and person.id == me.id else fam.face(person)}}
       # if person.id in lives
         <a class="family-name" href="{{url_for('family_life', username=person.username)}}">{{person.nickname}}</a>
       # else
@@ -116,23 +116,26 @@
 
   ## The small ones are at the bottom of the house, and they are who everybody
   ## comes for: their faces are up here too, for those who can't read yet as well.
-  ## One who has come in alone has their own room and their uncles over them, and until
-  ## their window has a light on, the bell (family_bell.html).
-  # if own
-    <div class="family-mine" {{fam.wall(own)}}>
-      # if not me.user_db and not me.db.face
+  ## One who has come in alone has their own room and their uncles over them. And whoever
+  ## has no light in their window yet, of any age, the bell (family_bell.html).
+  # set is_dark = rings and not me.db.face
+  # if own or is_dark
+    <div class="family-mine" {% if own %}{{fam.wall(own)}}{% else %}data-look="{{look}}"{% endif %}>
+      # if is_dark
         <a class="mine-room mine-bell" href="{{url_for('family_bell', username=me.username)}}">
           <span aria-hidden="true">🤳</span>
           <b>{{_('Βγάλε μια selfie')}}</b>
           <span class="bi bi-arrow-right" aria-hidden="true"></span>
         </a>
       # endif
-      <a class="mine-room" href="{{own_page()}}">
-        <span aria-hidden="true">{{own.figure}}</span>
-        <b>{{_('Το δωμάτιό μου')}}</b>
-        <span class="bi bi-arrow-right" aria-hidden="true"></span>
-      </a>
-      {{fam.uncles(uncles[me.id])}}
+      # if own
+        <a class="mine-room" href="{{own_page()}}">
+          <span aria-hidden="true">{{own.figure}}</span>
+          <b>{{_('Το δωμάτιό μου')}}</b>
+          <span class="bi bi-arrow-right" aria-hidden="true"></span>
+        </a>
+        {{fam.uncles(uncles[me.id])}}
+      # endif
     </div>
   # endif
   # if small

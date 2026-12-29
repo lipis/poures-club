@@ -1,9 +1,10 @@
-"""The bell of the house, /family/@<username>/bell/. The first thing a small one does here
+"""The bell of the house, /family/@<username>/bell/. The first thing that somebody does here
 is say who it is: they ring, and take a selfie with the phone they hold
 (site/family-bell.ts). Their window is dark until then, and behind the door is the tour
-(family_tour.py). From then on it is their picture everywhere in the family. In their room
-they take another whenever they like, and so do whoever does it up with them (family.rings).
-It is taken there and then, never out of a file, and only their own family gets it."""
+(family_tour.py). From then on it is their picture everywhere in the family. A tap on their
+own face takes another, whenever they like, and whoever runs their card can as well
+(family.rings). There is no other way to change it: it is taken there and then, never out
+of a file, and only their own family gets it."""
 
 import time
 
@@ -33,7 +34,7 @@ SIZE = 512  # pixels: as big as it gets anywhere in the house
 @family_only
 @small_too
 def family_bell_view(username):
-  """?to= is where the door leads: to the tour, or back to their room."""
+  """?to= is where the door leads: to the tour, back to their own page, or to the family."""
   people, me = at_home()
   person = named(people, username)
   if not person or not family.rings(me, person, people, slam_store.today()):

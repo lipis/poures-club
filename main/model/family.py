@@ -93,7 +93,7 @@ class FamilyDrawing(AtHome, ndb.Model):
 
 
 class FamilyFace(ndb.Model):
-  """The selfie of a small one (control/family_bell.py), by their id. Apart from them, so that
+  """Somebody's selfie (control/family_bell.py), by their id. Apart from them, so that
   whoever lists the family doesn't load it."""
 
   _use_memcache = False

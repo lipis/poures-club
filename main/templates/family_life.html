@@ -114,10 +114,7 @@
       </header>
       <div class="room-who">
         # if rings
-          <a class="who-face" href="{{url_for('family_bell', username=person.username, to='room')}}" title="{{_('Βγάλε μια selfie')}}" aria-label="{{_('Βγάλε μια selfie')}}">
-            {{fam.face(person)}}
-            <span class="bi bi-camera-fill" aria-hidden="true"></span>
-          </a>
+          {{fam.selfie(person, to='room')}}
         # else
           {{fam.face(person)}}
         # endif
