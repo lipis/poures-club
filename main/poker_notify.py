@@ -1,9 +1,9 @@
 """A special poker night (the New Year's one): its rehearsal, and what the people
 on its list hear on their phones and when. All of it from Lipis, 2026-12-27:
 
-- It starts as a rehearsal. Its host clicks through everything, nobody else
-  finds it and nothing leaves, until they switch it to the real night. Until it
-  starts they can also take it back to its beginning, whoever has heard: the
+- It starts as a rehearsal. Its host clicks through everything, nobody but the
+  admins finds it and nothing leaves, until they switch it to the real night. Until
+  it starts they can also take it back to its beginning, whoever has heard: the
   invitations that are out lead nowhere, and all that anybody hears of it is a new
   one, if they get it (Lipis, 2026-12-29: "keep everything quiet, we'll just send a
   new invitation").
@@ -271,9 +271,9 @@ def change(night_db, fn, now=None):
 ###############################################################################
 # Sending it
 ###############################################################################
-def link(night_db):
+def link(night_db, **kwargs):
   """Where every one of them leads: who are you first, then the night."""
-  return flask.url_for('sealed_invitation', token=night_db.token)
+  return flask.url_for('sealed_invitation', token=night_db.token, **kwargs)
 
 
 def when_and_where(night_db):
@@ -467,8 +467,9 @@ def _send(night_db, key, what, now, changed=(), before=None):
     return False
   with push.in_lang(user_db):
     title, body = text(what, night_db, changed, before)
-    url = link(night_db)
-    if what == 'off' or not poker_store.listed(user_db, night_db):
+    # Who said what is on the night itself, also for an admin who is asked too.
+    url = link(night_db, night=1 if what == 'answers' else None)
+    if what in ('off', 'out'):
       # The night doesn't open for them. Its host is the one to talk to.
       host_db = night_db.user_key.get()
       url = flask.url_for('player_profile', username=host_db.username) if host_db else '/'

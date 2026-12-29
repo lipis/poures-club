@@ -79,8 +79,11 @@
           # if not night_db.rehearsal
             <button type="button" class="btn btn-primary" data-poker-copy="{{invite_link}}" data-text="{{invitation}}" data-copy-text data-done="{{_('Αντιγράφηκε')}}"><span class="bi bi-share"></span> {{_('Στείλε την πρόσκληση')}}</button>
           # endif
-          # if waits_start
-            <a class="btn btn-default" href="{{url_for('poker_invitation', ref=night_db.ref)}}"><span class="bi bi-envelope-open"></span> {{_('Δες την πρόσκληση') if night_db.rehearsal else _('Δες τη')}}</a>
+          ## An admin who is asked too has their own.
+          # if my_invitation in ('asked', 'in')
+            <a class="btn btn-default" href="{{url_for('poker_invitation', ref=night_db.ref)}}"><span class="bi bi-envelope-open"></span> {{_('Η δική σου')}}</a>
+          # elif waits_start
+            <a class="btn btn-default" href="{{url_for('poker_invitation', ref=night_db.ref, said='asked' if my_invitation else none)}}"><span class="bi bi-envelope-open"></span> {{_('Δες την πρόσκληση') if night_db.rehearsal else _('Δες τη')}}</a>
           # endif
           <button type="button" class="btn btn-default" data-ask="poker-qr" title="{{_('QR code της πρόσκλησης')}}"><span class="bi bi-qr-code"></span> QR</button>
           {{rules_link('')}}
@@ -105,8 +108,9 @@
         {{rules_link('btn-sm poker-big-link')}}
       # endif
       # if host
-        ## Nobody overrides anybody on their own night, or on the demo.
-        # if not night_db.demo and night_db.user_key != current_user.user_db.key
+        ## Nobody overrides anybody on their own night, or on the demo. A founder has
+        ## nothing to do with an invitation only one, unless they are an admin.
+        # if not (is_own or night_db.demo or night_db.secret)
           {{founder_note('poker')}}
         # endif
         <div class="poker-head-tools">
@@ -167,18 +171,19 @@
 
     ## Another host, for whoever runs the club: a tap on a name (control/poker.poker_host).
     ## An invitation only night is its host's to give, and it asks first: once it is out of
-    ## their hands they can't take it back (Lipis, 2026-12-29).
+    ## their hands they can't take it back (Lipis, 2026-12-29). Only an admin still has it.
     # if hosts
+      # set admin = current_user.user_db.admin
       <dialog class="ask ask-pick" id="poker-hosts" aria-labelledby="poker-hosts-title" aria-describedby="poker-hosts-note">
         <form method="POST" action="{{url_for('poker_host', ref=night_db.ref)}}">
           {{action_form.csrf_token}}
           <p id="poker-hosts-title">{{_('Ποιος είναι ο οικοδεσπότης;')}}</p>
-          <p class="ask-note" id="poker-hosts-note">{{_('Πάτα ένα όνομα και η βραδιά είναι δική του. Τη λίστα και τις προσκλήσεις τις έχει πια μόνο ο νέος οικοδεσπότης.') if night_db.secret else _('Πάτα ένα όνομα και η βραδιά είναι δική του: πατάει για όλους, την αλλάζει και την κλείνει.')}}</p>
+          <p class="ask-note" id="poker-hosts-note">{{_('Πάτα ένα όνομα και η βραδιά είναι δική του. Τη λίστα και τις προσκλήσεις τις έχει πια μόνο ο νέος οικοδεσπότης.') if night_db.secret and not admin else _('Πάτα ένα όνομα και η βραδιά είναι δική του: πατάει για όλους, την αλλάζει και την κλείνει.')}}</p>
           <ul class="pick-list">
             # for user_db in hosts
               # set new_name = user_db.nickname or user_db.name
               <li>
-                <button type="submit" name="user" value="{{user_db.key.id()}}" class="pick-player {{'btn-confirm' if night_db.secret}}" {% if night_db.secret %}data-message="{{_('Νέος οικοδεσπότης: {name};', name=new_name)}} {{_('Εσύ δεν θα βλέπεις τη βραδιά, ώσπου να έρθει η πρόσκλησή σου.') if night_db.rehearsal else _('Εσύ μένεις στη λίστα, όπως όλοι.')}}" data-yes="{{_('Δώσε τη βραδιά')}}"{% endif %}>
+                <button type="submit" name="user" value="{{user_db.key.id()}}" class="pick-player {{'btn-confirm' if night_db.secret}}" {% if night_db.secret %}data-message="{{_('Νέος οικοδεσπότης: {name};', name=new_name)}} {{(_('Εσύ δεν θα βλέπεις τη βραδιά, ώσπου να έρθει η πρόσκλησή σου.') if night_db.rehearsal and not admin else _('Εσύ μένεις στη λίστα, όπως όλοι.')) if is_own}}" data-yes="{{_('Δώσε τη βραδιά')}}"{% endif %}>
                   <img src="{{user_db.avatar_url_size(64)}}" alt="" loading="lazy">
                   <span class="pick-name">{{new_name}}</span>
                   # if players|selectattr('user', 'equalto', user_db.key.id())|first

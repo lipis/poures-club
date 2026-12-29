@@ -200,9 +200,10 @@ def for_a_few(me):
       ref, who = summit_db.key.id(), 'Only who was there, and the admins'
       url, image = flask.url_for('summit_view', ref=ref), flask.url_for('og_summit', ref=ref)
       pages.append(Page(summit_db.name, url, 'flag', image, who=who, ways=[menu]))
-  theirs = [db for db in poker_store.recent() if db.secret and poker_store.is_host(me, db)]
-  for night_db in poker_store.rehearsals(me) + theirs:
-    who = 'Only you' if night_db.rehearsal else 'Only you and whoever you invite'
+  secret = [db for db in poker_store.recent() if db.secret and poker_store.is_host(me, db)]
+  for night_db in poker_store.rehearsals(me) + secret:
+    invited = ', whoever they invite' if not night_db.rehearsal else ''
+    who = 'Only its host%s and the admins' % invited
     name, url, image = admin_name(night_db), night_url(night_db), night_picture(night_db)
     pages.append(Page(name, url, 'suit-spade', image, who=who, ways=['the Poker page'], link=''))
   return pages

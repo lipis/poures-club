@@ -44,19 +44,15 @@ def activity_rows(user_dbs):
     return kind.query().order(-order).fetch(activity.SIZE)
 
   # Tournaments and poker nights by last change: a new, drawn or finished one
-  # was just saved. Twice as many, as the demos among them don't show, and
-  # neither do the invitation only nights of others.
-  me = auth.current_user_db()
-  night_dbs = model.PokerNight.query().order(-model.PokerNight.modified).fetch(activity.SIZE * 2)
-  deleted_dbs = latest(model.DeletedNight, model.DeletedNight.created)
+  # was just saved. Twice as many, as the demos among them don't show.
   rows = activity.events(
     matches=latest(model.Match, model.Match.created),
     users=user_dbs,
     bets=latest(model.Bet, model.Bet.modified),
     slips=latest(model.Slip, model.Slip.modified),
     slams=model.Slam.query().order(-model.Slam.modified).fetch(activity.SIZE * 2),
-    nights=[db for db in night_dbs if poker_store.admins_see(me, db)],
-    deleted_nights=[db for db in deleted_dbs if poker_store.admins_see(me, db.night)],
+    nights=model.PokerNight.query().order(-model.PokerNight.modified).fetch(activity.SIZE * 2),
+    deleted_nights=latest(model.DeletedNight, model.DeletedNight.created),
     meetings=latest(model.Meeting, model.Meeting.created),
   )
   keys = set()
@@ -110,8 +106,7 @@ def coming_up(night_dbs, now):
 
 def room(user_dbs, matches, now):
   """The numbers on top of the Admin home and the list of the clubs."""
-  me = auth.current_user_db()
-  night_dbs = [db for db in poker_store.recent() if poker_store.knows(me, db)]
+  night_dbs = poker_store.recent()
   played = [db.starts_at for db in night_dbs if db.status == 'closed']
   met = [db.starts_at for db in model.Meeting.query() if db.starts_at <= now]
   match_days = [slam_store.to_utc(datetime.combine(m.date, time.min)) for m in matches]
@@ -129,7 +124,7 @@ def room(user_dbs, matches, now):
     'people': control_room.people(user_dbs, now),
     'reachable': len(push.reachable()),
     'clubs': control_room.club_rows(
-      user_dbs, control_room.next_of(events), last, invites.waiting(me, now)
+      user_dbs, control_room.next_of(events), last, invites.waiting(auth.current_user_db(), now)
     ),
     'next': next(iter(control_room.in_order(events)), None),
     'lately': sum(count for count, _, _ in counts),

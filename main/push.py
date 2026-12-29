@@ -932,7 +932,7 @@ def meetings_soon(now=None):
 def poker_quiet(now):
   """A night nobody has touched for a while: its host and the admins hear that
   it will close by itself, so that one of them closes it right (Lipis,
-  2026-12-25). An invitation only one: just its host. Returns how many heard."""
+  2026-12-25). Returns how many heard."""
   import poker_store
 
   _ = i18n.gettext
@@ -940,7 +940,6 @@ def poker_quiet(now):
   for night_db in poker_store.remind(now):
     at = poker_store.closes_at(night_db)
     admin_dbs = model.User.query(model.User.admin == True).fetch()  # noqa: E712
-    admin_dbs = [db for db in admin_dbs if poker_store.admins_see(db, night_db)]
     host_db = night_db.user_key.get() if night_db.user_key else None
     people = dict((db.key, db) for db in admin_dbs + ([host_db] if host_db else []))
     for user_db in people.values():
