@@ -181,6 +181,17 @@
               </small>
             </span>
           </label>
+          <label class="account-switch user-edit-named">
+            {{form.owns_smash()}}
+            <span><span class="bi bi-shop"></span> Owner of Stoixismash
+              <small>
+                Their name is on its page, and they can delete a coupon that was a mistake. One member only.
+                # if smash_owner
+                  {{smash_owner.nickname or smash_owner.name}} has it now: ticking it here moves it.
+                # endif
+              </small>
+            </span>
+          </label>
           # set owned = form.owns.data or []
           <fieldset class="form-group user-edit-clubs">
             <legend class="control-label">Clubs</legend>

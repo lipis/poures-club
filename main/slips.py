@@ -19,7 +19,9 @@ the result the winner takes it all"). The bets that two people play themselves a
    nobody has answered goes away with the end of the match.
 6. One bet, not many (Lipis): somebody has one slip on a match, and two people have one with
    each other at a time.
-7. Nobody puts in more than 100 €. No money goes through the site, and how the two settle it
+7. It has an owner, one member that an admin picks: their name is on the page, they see it
+   without playing tennis, and like an admin they can delete a coupon that was a mistake.
+8. Nobody puts in more than 100 €. No money goes through the site, and how the two settle it
    is their own business.
 
 Who won isn't saved, as in bets.py: the matches say it, today and after a correction. The
@@ -93,9 +95,19 @@ LIVE = ('asked', 'on')
 # Who
 ###############################################################################
 def can_see(user_db):
-  """The members who play tennis, and an admin always gets to one. Whoever can see it can be
-  in it."""
-  return bool(user_db and user_db.active and (user_db.tennis_first or user_db.admin))
+  """The members who play tennis, its owner, and an admin always gets to one. Whoever can see
+  it can be in it."""
+  if not user_db or not user_db.active:
+    return False
+  return bool(user_db.tennis_first or user_db.admin or user_db.owns_smash)
+
+
+def owner():
+  """Whose the shop is, or None."""
+  for user_db in model.User.query(model.User.owns_smash == True):  # noqa: E712
+    if user_db.active:
+      return user_db
+  return None
 
 
 def can_be_picked(user_db):
@@ -452,11 +464,11 @@ def is_same(seen, percent):
 
 
 def can_delete(shown, user_db):
-  """Whoever started it, until there is a yes. After that only an admin who isn't on it, for a
-  mistake."""
+  """Whoever started it, until there is a yes. After that only the owner or an admin, for a
+  mistake, and never one that they are on."""
   if shown.stage in ('asked', 'no'):
     return shown.starter.key == user_db.key
-  return bool(user_db.admin) and not is_in(shown, user_db)
+  return bool(user_db.admin or user_db.owns_smash) and not is_in(shown, user_db)
 
 
 @ndb.transactional()

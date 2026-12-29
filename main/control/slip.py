@@ -173,6 +173,7 @@ def stoixismash(username1=None, username2=None):
     asked=flask.request.args.get('with'),
     matches=[two for two, _live_db in matches],
     can_open=live_store.is_member(me_db),
+    owner=slips.owner(),
   )
 
 

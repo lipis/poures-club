@@ -66,6 +66,41 @@
   </label>
 # endmacro
 
+## The end of the page, like the one of a betting company. It says out loud that it isn't one.
+# macro house()
+  <section class="smash-house" aria-label="Stoixismash">
+    <div class="smash-house-top">
+      <p class="smash-house-name">{{sign()}} <span>{{name()}} <small>{{_('Η στοιχηματική της παρέας, από το {year}', year=2026)}}</small></span></p>
+      # if owner
+        <a class="smash-owner" href="{{url_for('player_profile', username=owner.username)}}">
+          {{small_face(owner)}}
+          <span><small>{{_('Ιδιοκτησία')}}</small> <b>{{owner.nickname or owner.name}}</b></span>
+        </a>
+      # endif
+    </div>
+    <div class="smash-house-row">
+      <nav aria-label="Stoixismash">
+        <a href="{{url_for('stoixismash')}}">{{_('Το ταμείο')}}</a>
+        <a href="#rules">{{_('Οι κανόνες')}}</a>
+        <a href="{{url_for('tv_home')}}">Poures TV</a>
+      </nav>
+      <p class="smash-pays">
+        <small>{{_('Τρόποι πληρωμής')}}</small>
+        <span><i class="bi bi-cash" aria-hidden="true"></i> {{_('Μετρητά')}}</span>
+        <span><i class="bi bi-cup-straw" aria-hidden="true"></i> {{_('Κέρασμα')}}</span>
+        <span><i class="bi bi-hourglass-split" aria-hidden="true"></i> {{_('«Αύριο, ρε»')}}</span>
+      </p>
+    </div>
+    <div class="smash-small">
+      <b aria-hidden="true">40+</b>
+      <p>
+        <strong>{{_('Παίξε υπεύθυνα: ο πουρές τρώγεται ζεστός.')}}</strong>
+        {{_('Πλάκα κάνουμε: η Stoixismash δεν είναι εταιρεία. Άδεια δεν έχει, λεφτά δεν αγγίζει και προμήθεια δεν παίρνει.')}}
+      </p>
+    </div>
+  </section>
+# endmacro
+
 # block content
   # set mine, others = [], []
   # for one in shown
@@ -152,9 +187,10 @@
       {{coupons(others, _('Της παρέας'))}}
     </div>
 
-    <section class="smash-rules">
+    <section class="smash-rules" id="rules">
       <h2>{{_('Οι κανόνες')}}</h2>
       {{slip_rules()}}
     </section>
+    {{house()}}
   </div>
 # endblock
