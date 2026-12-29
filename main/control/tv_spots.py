@@ -17,7 +17,8 @@ blocks ads would block these as well.
 
 An ad only says what its viewer finds on the site too, so it asks the same function as
 the page that it opens. Mind that a TV can hang on a wall: nothing that is a secret, no
-money and nobody's address, whoever is watching.
+money and nobody's address, whoever is watching. Only what is on the match that they watch
+has its euros (coupons()), for the ones who see them on the site too.
 
 The words are in templates/tv/spot/<kind>.html, the looks in tv-spots.css.
 """
@@ -68,6 +69,7 @@ STREAK = 3  # wins in a row that make somebody wanted
 RIVALS = 4  # matches that two people need for a film about them
 SKY = 5  # people on the weather map
 CHESS_MOVES = 6
+COUPONS = 3  # of a match in one ad, the biggest ones
 MOST = 16  # ads in one go; then the page asks for more
 
 # Whose news it is, in the order that they take turns.
@@ -775,25 +777,71 @@ def umpire(viewer):
 @spot('smash', clubs.TENNIS, 'STOIXISMASH', 'Stoixismash')
 def smash(viewer):
   """For whoever can put money on a match (slips.py) and hasn't yet: on the one that is on,
-  before anything else, and with nobody on court, when the till opens. Never an amount."""
+  before anything else, and with nobody on court, when the till opens. The two who play see it
+  too, though it's not for them. Never an amount."""
   me_db, live_db = viewer.user_db, viewer.live_db
   if not slips.can_see(me_db):
     return None
-  url, players = flask.url_for('stoixismash'), []
+  url, players, plays = flask.url_for('stoixismash'), [], False
   if live_db and live_db.status == 'on':
     players = former.members(live_db.player_keys)
     if not live_db.demo:
-      if slips.problem(slips.everything(), me_db, players, live_db):
+      plays = me_db.key in live_db.player_keys
+      if not slips.sides(live_db, players):
+        return None
+      if not plays and slips.problem(slips.everything(), me_db, players, live_db):
         return None
       names = {'username%d' % n: db.username for n, db in enumerate(players, 1)}
       url = flask.url_for('stoixismash', **names)
   if players:
-    why = _('Το βλέπεις γιατί παίζουν τώρα, κι εσύ δεν έχεις ποντάρει ακόμα.')
+    why = (
+      _('Το βλέπεις γιατί ποντάρουν πάνω σου.')
+      if plays
+      else _('Το βλέπεις γιατί παίζουν τώρα, κι εσύ δεν έχεις ποντάρει ακόμα.')
+    )
     news = _('Stoixismash: το ταμείο άνοιξε')
   else:
     why = _('Το βλέπεις γιατί πάντα ξέρεις ποιος θα κερδίσει.')
     news = _('Stoixismash: ανοίγει με τον επόμενο live αγώνα')
-  return dict(near=ME if players else MINE, url=url, why=why, news=news, players=players)
+  near = ME if players else MINE
+  return dict(near=near, url=url, why=why, news=news, players=players, plays=plays)
+
+
+@spot('coupons', clubs.TENNIS, 'ALL BETS', 'Τα πονταρίσματα', seconds=14)
+def coupons(viewer):
+  """All that is on the match on court, for everybody who plays tennis, the two included. An
+  offer without a yes is between its two, here too."""
+  me_db, live_db = viewer.user_db, viewer.live_db
+  if not live_db or live_db.demo or live_db.status != 'on' or not slips.can_see(me_db):
+    return None
+  found = [
+    one
+    for one in slips.everything()
+    if one.stage == 'on' and one.live and one.live.key == live_db.key
+  ]
+  if not found:
+    return None
+  found.sort(key=lambda one: -one.pot)
+  rows = []
+  for one in found:
+    sides = list(zip(one.people, one.euros))
+    rows.append(sides if one.players[0].key == live_db.player1_key else sides[::-1])
+  plays = me_db.key in live_db.player_keys
+  return dict(
+    near=ME,
+    url=flask.url_for('stoixismash'),
+    why=(
+      _('Το βλέπεις γιατί ποντάρουν πάνω σου.')
+      if plays
+      else _('Το βλέπεις γιατί εδώ παίζονται και λεφτά, όχι μόνο Elo.')
+    ),
+    news='Stoixismash: %s'
+    % ' · '.join(' – '.join(db.nickname for db in one.people) for one in found),
+    players=former.members(live_db.player_keys),
+    rows=rows[:COUPONS],
+    more=len(rows) - COUPONS,
+    pot=sum(one.pot for one in found),
+  )
 
 
 @spot('winner', None, 'YOU WON!!!', 'Internet του 2002', seconds=10)
