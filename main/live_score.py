@@ -309,6 +309,8 @@ class Score:
 
   def do_ends(self, action, at):
     self.left = other(self.left)
+    # What the umpire said last still stands, and it isn't news any more.
+    self.event = dict(self.event or {}, old=True)
 
   def do_point(self, action, at):
     if self.winner is None and self.server is not None:
@@ -848,105 +850,172 @@ def tie_break_score(game):
 ###############################################################################
 # What the umpire says
 #
-# In English for everybody, as on the tour. The server's points come first, and
-# in a tie-break the leader's.
+# It is written on the screen in English for everybody, as on the tour, and the voice of
+# the broadcast says it in Greek as well (Lipis, 2026-12-30). The server's points come
+# first, and in a tie-break the leader's. The names go in as they are, so the words around
+# them fit whoever it is.
 ###############################################################################
-SPOKEN = ['love', 'fifteen', 'thirty', 'forty']
-NUMBERS = 'zero one two three four five six seven eight nine ten eleven twelve'.split()
-ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth']
+UMPIRE = {
+  'en': {
+    'numbers': (
+      'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen '
+      'fifteen sixteen seventeen eighteen nineteen twenty'
+    ).split(),
+    'points': ['love', 'fifteen', 'thirty', 'forty'],
+    'nth': ['first', 'second', 'third', 'fourth', 'fifth'],
+    'start': '{nth} set.{serves} Play.',
+    'more': '{nth} set.{serves}',
+    'super': 'Super tie-break.{serves}',
+    'serves': ' {name} to serve.',
+    'score': '{first}–{second}.',
+    'all': '{number} all.',
+    'deuce': 'Deuce.',
+    'advantage': 'Advantage, {name}.',
+    'ahead': '{high}–{low}, {name}.',
+    'tie-break': 'Six games all. Tie-break.',
+    'game': 'Game, {name}. ',
+    'leads': '{name} leads, {high} {games} to {low}, {nth} set.',
+    'games-all': '{number} {games} all, {nth} set.',
+    'set': 'Game and {nth} set, {name}, {high} games to {low}.',
+    'sets-all': ' {number} {sets} all.',
+    'match': 'Game, set and match, {name}. {results}.',
+    'quiet': 'Quiet, please.',
+    'time': 'Time.',
+    'wrong': 'Correction.',
+  },
+  'el': {
+    'numbers': (
+      'μηδέν ένα δύο τρία τέσσερα πέντε έξι επτά οκτώ εννέα δέκα έντεκα δώδεκα δεκατρία '
+      'δεκατέσσερα δεκαπέντε δεκαέξι δεκαεπτά δεκαοκτώ δεκαεννέα είκοσι'
+    ).split(),
+    'points': ['μηδέν', 'δεκαπέντε', 'τριάντα', 'σαράντα'],
+    'nth': ['πρώτο', 'δεύτερο', 'τρίτο', 'τέταρτο', 'πέμπτο'],
+    'start': '{nth} σετ.{serves} Παίξτε.',
+    'more': '{nth} σετ.{serves}',
+    'super': 'Σούπερ τάι μπρέικ.{serves}',
+    'serves': ' Στο σερβίς, {name}.',
+    'score': '{first} {second}.',
+    'all': '{number} όλα.',
+    'deuce': 'Ισοπαλία.',
+    'advantage': 'Πλεονέκτημα, {name}.',
+    'ahead': '{high} {low}, {name}.',
+    'tie-break': 'Έξι όλα. Τάι μπρέικ.',
+    'game': 'Γκέιμ, {name}. ',
+    'leads': 'Προηγείται {name}, {high} {low}, {nth} σετ.',
+    'games-all': '{number} όλα, {nth} σετ.',
+    'set': 'Γκέιμ και {nth} σετ, {name}, {high} {low}.',
+    'sets-all': ' {number} όλα στα σετ.',
+    'match': 'Γκέιμ, σετ και ματς, {name}. {results}.',
+    'quiet': 'Ησυχία, παρακαλώ.',
+    'time': 'Χρόνος.',
+    'wrong': 'Διόρθωση.',
+  },
+}
 
 
-def spoken(number):
-  return NUMBERS[number] if number < len(NUMBERS) else str(number)
-
-
-def call(score, names):
+def call(score, names, lang='en'):
   """The umpire's words for the last tap, '' when there is nothing to say."""
+  says = UMPIRE[lang]
   event = score.event or {}
   kind, side = event.get('kind'), event.get('side')
-  serves = '' if score.serving is None else ' %s to serve.' % names[score.serving]
-  if kind == 'start':
-    return '%s set.%s Play.' % (ORDINALS[0].capitalize(), serves)
-  if kind == POINT:
-    return call_points(score, names)
-  if kind == GAME:
-    return 'Game, %s. %s' % (names[side], call_games(score, names))
-  if kind == 'set':
-    return call_set(score, names)
-  if kind == 'match':
-    return 'Game, set and match, %s. %s.' % (names[side], ', '.join(call_result(score, side)))
+  serves = '' if score.serving is None else says['serves'].format(name=names[score.serving])
+  if kind in ('start', MORE):
+    nth = says['nth'][0 if kind == 'start' else min(len(score.sets), 4)]
+    return says[kind].format(nth=nth.capitalize(), serves=serves)
   if kind == SUPER:
-    return 'Super tie-break.' + serves
-  if kind == MORE:
-    number = ORDINALS[min(len(score.sets), 4)]
-    return '%s set.%s' % (number.capitalize(), serves)
+    return says[kind].format(serves=serves)
+  if kind == POINT:
+    return call_points(score, names, lang)
+  if kind == GAME:
+    return says[kind].format(name=names[side]) + call_games(score, names, lang)
+  if kind == SET:
+    return call_set(score, names, lang)
+  if kind == 'match':
+    results = ', '.join(call_results(score, side, lang)).capitalize()
+    return says[kind].format(name=names[side], results=results)
   if kind == FIX:
-    return call_typed(score, names)
+    return call_typed(score, names, lang)
   return ''
 
 
-def call_typed(score, names):
+def aloud(score, names, lang):
+  """All that a voice may have to say now, by what it is for. It reads no dashes."""
+  words = {what: UMPIRE[lang][what] for what in ('quiet', 'time', 'wrong')}
+  is_old = (score.event or {}).get('old')
+  return dict(words, call='' if is_old else call(score, names, lang).replace('–', ' '))
+
+
+def spoken(number, lang):
+  numbers = UMPIRE[lang]['numbers']
+  return numbers[number] if number < len(numbers) else str(number)
+
+
+def call_typed(score, names, lang):
   """The score that somebody typed, as if it had just come to that."""
   if any(score.points):
-    return call_points(score, names)
+    return call_points(score, names, lang)
   if any(score.games):
-    return call_games(score, names)
-  return call_set(score, names) if score.sets else ''
+    return call_games(score, names, lang)
+  return call_set(score, names, lang) if score.sets else ''
 
 
-def call_points(score, names):
+def call_points(score, names, lang):
+  says = UMPIRE[lang]
   mine, theirs = score.points
+  leader = names[0 if mine > theirs else 1]
   if score.tiebreak:
+    high, low = spoken(max(mine, theirs), lang).capitalize(), spoken(min(mine, theirs), lang)
     if mine == theirs:
-      return '%s all.' % spoken(mine).capitalize()
-    leader = 0 if mine > theirs else 1
-    high, low = max(mine, theirs), min(mine, theirs)
-    return '%s–%s, %s.' % (spoken(high).capitalize(), spoken(low), names[leader])
+      return says['all'].format(number=high)
+    return says['ahead'].format(high=high, low=low, name=leader)
   if min(mine, theirs) >= 3:
-    if mine == theirs:
-      return 'Deuce.'
-    return 'Advantage, %s.' % names[0 if mine > theirs else 1]
-  first = score.points[score.serving]
-  second = score.points[other(score.serving)]
-  if first == second:
-    return '%s all.' % SPOKEN[first].capitalize()
-  return '%s–%s.' % (SPOKEN[first].capitalize(), SPOKEN[second])
-
-
-def call_games(score, names):
-  mine, theirs = score.games
-  number = ORDINALS[min(len(score.sets), 4)]
-  if score.tiebreak:
-    return 'Six games all. Tie-break.'
+    return says['deuce'] if mine == theirs else says['advantage'].format(name=leader)
+  first = says['points'][score.points[score.serving]].capitalize()
+  second = says['points'][score.points[other(score.serving)]]
   if mine == theirs:
-    games = 'game' if mine == 1 else 'games'
-    return '%s %s all, %s set.' % (spoken(mine).capitalize(), games, number)
-  leader = 0 if mine > theirs else 1
+    return says['all'].format(number=first)
+  return says['score'].format(first=first, second=second)
+
+
+def call_games(score, names, lang):
+  says = UMPIRE[lang]
+  mine, theirs = score.games
+  if score.tiebreak:
+    return says['tie-break']
   high, low = max(mine, theirs), min(mine, theirs)
-  games = 'game' if high == 1 else 'games'
-  low = 'love' if not low else spoken(low)
-  return '%s leads, %s %s to %s, %s set.' % (names[leader], spoken(high), games, low, number)
+  words = {'nth': says['nth'][min(len(score.sets), 4)], 'games': 'game' if high == 1 else 'games'}
+  if high == low:
+    return says['games-all'].format(number=spoken(high, lang).capitalize(), **words)
+  leader = names[0 if mine > theirs else 1]
+  return says['leads'].format(name=leader, high=spoken(high, lang), low=lost(low, lang), **words)
 
 
-def call_set(score, names):
+def call_set(score, names, lang):
+  says = UMPIRE[lang]
   last = score.sets[-1]
   side = last['winner']
   high, low = last['games'][side], last['games'][other(side)]
-  text = 'Game and %s set, %s, %s games to %s.' % (
-    ORDINALS[len(score.sets) - 1],
-    names[side],
-    spoken(high),
-    spoken(low) if low else 'love',
-  )
+  nth = says['nth'][len(score.sets) - 1]
+  text = says['set'].format(nth=nth, name=names[side], high=spoken(high, lang), low=lost(low, lang))
   won = score.sets_won
   if won[0] == won[1]:
-    text += ' %s all.' % ('One set' if won[0] == 1 else '%s sets' % spoken(won[0]).capitalize())
+    number = spoken(won[0], lang).capitalize()
+    text += says['sets-all'].format(number=number, sets='set' if won[0] == 1 else 'sets')
   return text
 
 
-def call_result(score, side):
-  """The sets as the umpire reads them, the winner's games first."""
-  return ['%d–%d' % set_result(one, side) for one in score.sets]
+def lost(games, lang):
+  """The games of whoever is behind: none of them is love, as with the points."""
+  return spoken(games, lang) if games else UMPIRE[lang]['points'][0]
+
+
+def call_results(score, side, lang):
+  """The sets as the umpire reads them, the winner's games first. The English ones are for
+  the screen too, in numbers."""
+  results = [set_result(one, side) for one in score.sets]
+  if lang == 'en':
+    return ['%d–%d' % result for result in results]
+  return [' '.join(spoken(number, lang) for number in result) for result in results]
 
 
 def set_result(one, side):

@@ -20,6 +20,7 @@ import {Pad} from './live-pad';
 import {ask, change, LivePart, stayAwake} from './live-part';
 import {applaud, clap, wakeHands} from './live-sound';
 import {Stage} from './live-stage';
+import {findVoices, hush, say} from './live-voice';
 import {wakeSound} from './pock';
 import {watchChannel} from './tv';
 
@@ -94,7 +95,10 @@ const initWatch = (root: HTMLElement): void => {
     listen();
     director.again();
     stage.rest();
-    if (after > before && isPoint && isLoud && !isBehind) {
+    if (after === before || !isLoud || isBehind) return;
+    if (after > before) say(fresh, 'call');
+    else say(fresh, 'wrong', 'call');
+    if (after > before && isPoint) {
       applaud(
         over !== undefined || event === 'match'
           ? 0.6
@@ -164,7 +168,10 @@ const initWatch = (root: HTMLElement): void => {
     }
     void poll();
   }, 500);
-  pageSignal().addEventListener('abort', () => window.clearInterval(lookId));
+  pageSignal().addEventListener('abort', () => {
+    window.clearInterval(lookId);
+    hush();
+  });
 
   const dialog = document.querySelector<HTMLDialogElement>('#live-share');
   const setSound = (button: HTMLElement): void => {
@@ -174,9 +181,13 @@ const initWatch = (root: HTMLElement): void => {
     const icon = button.querySelector('.bi');
     icon?.classList.toggle('bi-volume-mute-fill', !isLoud);
     icon?.classList.toggle('bi-volume-up-fill', isLoud);
-    if (!isLoud) return;
+    if (!isLoud) {
+      hush();
+      return;
+    }
     wakeSound();
     wakeHands();
+    say(live.part, 'quiet');
   };
   document.addEventListener(
     'click',
@@ -209,13 +220,17 @@ const initWatch = (root: HTMLElement): void => {
   );
 
   initChances(root);
+  findVoices();
   live.tick();
   stage.rest();
   stayAwake();
   every(() => {
     listen();
-    // For the stand the break is over, without a tap.
-    if (live.tick()) later(() => void poll(true), TIME_IS_UP);
+    if (live.tick()) {
+      if (isLoud) say(live.part, 'time');
+      // For the stand the break is over, without a tap.
+      later(() => void poll(true), TIME_IS_UP);
+    }
     director.tick();
   }, 250);
   every(() => void poll(), EVERY);

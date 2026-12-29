@@ -8,6 +8,7 @@ from datetime import datetime
 from datetime import timedelta
 import os
 import random
+import re
 import sys
 import unittest
 
@@ -71,6 +72,9 @@ class Court:
 
   def call(self):
     return live_score.call(self.score, NAMES)
+
+  def aloud(self, lang='el'):
+    return live_score.aloud(self.score, NAMES, lang)['call']
 
 
 class PointsTest(unittest.TestCase):
@@ -726,54 +730,143 @@ class StageTest(unittest.TestCase):
 
 
 class UmpireTest(unittest.TestCase):
+  """What is written on the screen, and what the voice says in Greek."""
+
   def test_calls(self):
     court = Court()
     self.assertEqual(court.call(), 'First set. Ace to serve. Play.')
-    for side, call in [
-      ('0', 'Fifteen–love.'),
-      ('1', 'Fifteen all.'),
-      ('1', 'Fifteen–thirty.'),
-      ('0', 'Thirty all.'),
-      ('0', 'Forty–thirty.'),
-      ('1', 'Deuce.'),
-      ('1', 'Advantage, Love.'),
-      ('1', 'Game, Love. Love leads, one game to love, first set.'),
+    self.assertEqual(court.aloud(), 'Πρώτο σετ. Στο σερβίς, Ace. Παίξτε.')
+    for side, call, aloud in [
+      ('0', 'Fifteen–love.', 'Δεκαπέντε μηδέν.'),
+      ('1', 'Fifteen all.', 'Δεκαπέντε όλα.'),
+      ('1', 'Fifteen–thirty.', 'Δεκαπέντε τριάντα.'),
+      ('0', 'Thirty all.', 'Τριάντα όλα.'),
+      ('0', 'Forty–thirty.', 'Σαράντα τριάντα.'),
+      ('1', 'Deuce.', 'Ισοπαλία.'),
+      ('1', 'Advantage, Love.', 'Πλεονέκτημα, Love.'),
+      (
+        '1',
+        'Game, Love. Love leads, one game to love, first set.',
+        'Γκέιμ, Love. Προηγείται Love, ένα μηδέν, πρώτο σετ.',
+      ),
+      # The server's points come first.
+      ('0', 'Love–fifteen.', 'Μηδέν δεκαπέντε.'),
     ]:
-      self.assertEqual(court.points(side).call(), call)
-    # The server's points come first.
-    self.assertEqual(court.points('0').call(), 'Love–fifteen.')
+      self.assertEqual((court.points(side).call(), court.aloud()), (call, aloud))
 
   def test_games_sets_and_the_match(self):
     court = Court()
-    for side, call in [
-      ('0', 'Game, Ace. Ace leads, one game to love, first set.'),
-      ('1', 'Game, Love. One game all, first set.'),
+    for games, points, call, aloud in [
+      (
+        '0',
+        '',
+        'Game, Ace. Ace leads, one game to love, first set.',
+        'Γκέιμ, Ace. Προηγείται Ace, ένα μηδέν, πρώτο σετ.',
+      ),
+      ('1', '', 'Game, Love. One game all, first set.', 'Γκέιμ, Love. Ένα όλα, πρώτο σετ.'),
+      (
+        '0101010101',
+        '',
+        'Game, Love. Six games all. Tie-break.',
+        'Γκέιμ, Love. Έξι όλα. Τάι μπρέικ.',
+      ),
+      ('', '1', 'One–zero, Love.', 'Ένα μηδέν, Love.'),
+      ('', '0', 'One all.', 'Ένα όλα.'),
+      (
+        '',
+        '000000',
+        'Game and first set, Ace, seven games to six.',
+        'Γκέιμ και πρώτο σετ, Ace, επτά έξι.',
+      ),
+      (
+        '111111',
+        '',
+        'Game and second set, Love, six games to love. One set all.',
+        'Γκέιμ και δεύτερο σετ, Love, έξι μηδέν. Ένα όλα στα σετ.',
+      ),
+      (
+        '0',
+        '',
+        'Game, Ace. Ace leads, one game to love, third set.',
+        'Γκέιμ, Ace. Προηγείται Ace, ένα μηδέν, τρίτο σετ.',
+      ),
+      (
+        '00000',
+        '',
+        'Game, set and match, Ace. 7–6, 0–6, 6–0.',
+        'Γκέιμ, σετ και ματς, Ace. Επτά έξι, μηδέν έξι, έξι μηδέν.',
+      ),
     ]:
-      self.assertEqual(court.games(side).call(), call)
-    court.games('0101010101')
-    self.assertEqual(court.call(), 'Game, Love. Six games all. Tie-break.')
-    self.assertEqual(court.points('1').call(), 'One–zero, Love.')
-    self.assertEqual(court.points('0').call(), 'One all.')
-    court.points('000000')
-    self.assertEqual(court.call(), 'Game and first set, Ace, seven games to six.')
-    court.games('1111110')
-    self.assertEqual(court.call(), 'Game, Ace. Ace leads, one game to love, third set.')
-    court.games('00000')
-    self.assertEqual(court.call(), 'Game, set and match, Ace. 7–6, 0–6, 6–0.')
+      court.games(games).points(points)
+      self.assertEqual((court.call(), court.aloud()), (call, aloud))
 
   def test_a_score_that_somebody_typed(self):
     court = Court()
-    for values, call in [
-      ({'sets': [[4, 2]], 'points': [0, 3], 'server': 0}, 'Love–forty.'),
-      ({'sets': [[4, 2]], 'points': [0, 3], 'server': 1}, 'Forty–love.'),
-      ({'sets': [[4, 3]], 'server': 0}, 'Ace leads, four games to three, first set.'),
-      ({'sets': [[6, 3], [0, 0]]}, 'Game and first set, Ace, six games to three.'),
-      ({'sets': [[6, 3], [6, 6]], 'points': [2, 2], 'server': 0}, 'Two all.'),
-      ({'sets': [[0, 0]]}, ''),
-      ({'sets': [[6, 3], [6, 0]]}, 'Game, set and match, Ace. 6–3, 6–0.'),
+    for values, call, aloud in [
+      ({'sets': [[4, 2]], 'points': [0, 3], 'server': 0}, 'Love–forty.', 'Μηδέν σαράντα.'),
+      ({'sets': [[4, 2]], 'points': [0, 3], 'server': 1}, 'Forty–love.', 'Σαράντα μηδέν.'),
+      (
+        {'sets': [[4, 3]], 'server': 0},
+        'Ace leads, four games to three, first set.',
+        'Προηγείται Ace, τέσσερα τρία, πρώτο σετ.',
+      ),
+      (
+        {'sets': [[6, 3], [0, 0]]},
+        'Game and first set, Ace, six games to three.',
+        'Γκέιμ και πρώτο σετ, Ace, έξι τρία.',
+      ),
+      ({'sets': [[6, 3], [6, 6]], 'points': [2, 2], 'server': 0}, 'Two all.', 'Δύο όλα.'),
+      ({'sets': [[0, 0]]}, '', ''),
+      (
+        {'sets': [[6, 3], [6, 0]]},
+        'Game, set and match, Ace. 6–3, 6–0.',
+        'Γκέιμ, σετ και ματς, Ace. Έξι τρία, έξι μηδέν.',
+      ),
     ]:
       self.assertIsNone(court.tap(FIX, **values), call)
-      self.assertEqual(court.call(), call)
+      self.assertEqual((court.call(), court.aloud()), (call, aloud))
+
+  def test_a_last_set_that_is_only_a_tie_break(self):
+    court = Court().sets('64 36')
+    court.tap(SUPER)
+    for points, call, aloud in [
+      ('', 'Super tie-break. Love to serve.', 'Σούπερ τάι μπρέικ. Στο σερβίς, Love.'),
+      ('01' * 12 + '0', 'Thirteen–twelve, Ace.', 'Δεκατρία δώδεκα, Ace.'),
+      (
+        '0',
+        'Game, set and match, Ace. 6–4, 3–6, 14–12.',
+        'Γκέιμ, σετ και ματς, Ace. Έξι τέσσερα, τρία έξι, δεκατέσσερα δώδεκα.',
+      ),
+    ]:
+      self.assertEqual((court.points(points).call(), court.aloud()), (call, aloud))
+
+  def test_one_more_set(self):
+    court = Court().sets('64 64')
+    court.tap(MORE)
+    self.assertEqual(court.call(), 'Third set. Ace to serve.')
+    self.assertEqual(court.aloud(), 'Τρίτο σετ. Στο σερβίς, Ace.')
+
+  def test_the_voice_says_it_once(self):
+    court = Court().points('0')
+    self.assertEqual(court.aloud('en'), 'Fifteen love.')
+    # They only stand the other way round: what is written stays, and nobody repeats it.
+    court.tap(ENDS)
+    self.assertEqual((court.call(), court.aloud('en'), court.aloud()), ('Fifteen–love.', '', ''))
+    self.assertEqual(court.points('0').aloud(), 'Τριάντα μηδέν.')
+    court.tap(SERVE, side=1)
+    self.assertEqual((court.call(), court.aloud()), ('', ''))
+
+  def test_the_umpire_has_every_word_in_both_languages(self):
+    blank = re.compile(r'\{\w+\}')
+    english, greek = live_score.UMPIRE['en'], live_score.UMPIRE['el']
+    self.assertEqual(list(english), list(greek))
+    for what, words in greek.items():
+      if isinstance(words, list):
+        self.assertEqual(len(words), len(english[what]), what)
+        continue
+      # A Greek voice can read a dash as a minus, and Latin letters as it likes.
+      self.assertNotRegex(blank.sub('', words), '[a-zA-Z–-]', what)
+      self.assertLessEqual(set(blank.findall(words)), set(blank.findall(english[what])), what)
 
 
 class WholeMatchTest(unittest.TestCase):

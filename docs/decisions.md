@@ -51,8 +51,10 @@ The short list. If you want to change something here, talk about it first.
 - **In a live match only who won it counts**, every point, game or set in the order they
   were played, whichever somebody has the time for. Not how they won it: no first and
   second serve, no aces.
-- **What the umpire says is written on the screen, and no voice reads it out.** The
-  sounds of a live match are the ball and the hands of the people.
+- **A voice reads out what the umpire says, and only to whoever watches.** It is there
+  once they turn the sound on, with the ball and the hands of the people. It speaks Greek
+  on the Greek pages and English on the others, and the screen writes it in English for
+  everybody, as on the tour. The page of the umpire never says a word.
 - **The headlines tease the match, not the person.** They come from the scores, so what
   they say is true, and they read right whoever the two are.
 - **The ads on Poures TV are ours.** They are news of the clubs, with no advertiser behind
