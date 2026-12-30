@@ -83,7 +83,7 @@ def with_rider(f):
 
   @functools.wraps(f)
   def decorated_function(*args, **kwargs):
-    rider_db = model.User.get_by('username', road.RIDER)
+    rider_db = model.User.known(road.RIDER)
     if not rider_db or not rider_db.active:
       flask.abort(404)
     return f(rider_db, *args, **kwargs)
@@ -270,7 +270,7 @@ def hidden(response):
 def friend_runs():
   """The runs on /42195/: (whose they are, the runs, the last day that is in), or
   (None, [], None)."""
-  friend_db = model.User.get_by('username', my_runs.OWNER)
+  friend_db = model.User.known(my_runs.OWNER)
   data = friend_db and saved_runs(friend_db)
   if not data:
     return None, [], None
@@ -418,7 +418,7 @@ def road_page(rider_db):
 def og_road(rider_db):
   data = page_file(rider_db)
   if not data:  # that of their profile, until the page has its file
-    return flask.redirect(flask.url_for('og_player', username=road.RIDER))
+    return flask.redirect(flask.url_for('og_player', username=rider_db.username))
   response = png(picture(rider_db, data), 86400)
   response.headers['X-Robots-Tag'] = 'noindex'
   return response

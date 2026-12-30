@@ -28,9 +28,10 @@
       <span>
         <b>{{db.nickname or db.name}}</b>
         <small>
-          @{{db.username}}
+          # set name = db.name if db.name != db.nickname
+          {{name}}
           # if owner_db and owner_db.key == db.key
-            · <span class="cm-owner"><span class="bi bi-lightning-charge-fill"></span> {{captain_title(club[0])}}</span>
+            {{'·' if name}} <span class="cm-owner"><span class="bi bi-lightning-charge-fill"></span> {{captain_title(club[0])}}</span>
           # endif
         </small>
       </span>

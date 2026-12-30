@@ -67,8 +67,8 @@ def clean(runs, rides=(), **more):
 class FileTest(unittest.TestCase):
   def test_only_one_adds_to_it(self):
     class Member:
-      def __init__(self, username, admin=False, active=True):
-        self.username, self.admin, self.active = username, admin, active
+      def __init__(self, known_as, admin=False, active=True):
+        self.known_as, self.admin, self.active = known_as, admin, active
 
     self.assertTrue(road.can_add(Member(my_runs.OWNER, admin=True)))
     for other in (

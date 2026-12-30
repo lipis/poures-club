@@ -8,8 +8,8 @@
   <form class="account-panel account-form" data-auto="{{url_for('profile_auto')}}" data-saving="{{_('Αποθηκεύεται…')}}" data-saved="{{_('Αποθηκεύτηκε.')}}" data-knocked="{{_('Περιμένεις στην πόρτα')}}" data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}" method="POST" action="{{url_for('profile')}}" novalidate>
     {{form.csrf_token}}
     <div class="account-pair">
+      {{forms.username_field(form.nickname, user_db, autocomplete='nickname')}}
       {{forms.text_field(form.name, autocomplete='name', **{'data-preview-input': 'name'})}}
-      {{forms.text_field(form.nickname, autocomplete='nickname', **{'data-preview-input': 'nickname'})}}
     </div>
     <div class="account-pair">
       ## The email is the one of their Google account: shown, never changed.
@@ -26,7 +26,6 @@
       </div>
       {{forms.input_field(form.phone, value=form.phone.data|phone, type='tel', autocomplete='tel', inputmode='tel')}}
     </div>
-    {{forms.text_field(form.username, autocomplete='off', autocapitalize='none', spellcheck='false', prefix=request.host + '/', **{'data-preview-input': 'username'})}}
     <div class="account-pair">
       {{forms.date_field(form.birthday, autocomplete='bday', max=today.isoformat(), min='%d-01-01' % (today.year - 110))}}
       {{forms.text_field(form.instagram, autocomplete='off', autocapitalize='none', autocorrect='off', spellcheck='false', prefix='@')}}
@@ -174,20 +173,4 @@
       <span class="bi bi-fw bi-box-arrow-right"></span> {{_('Έξοδος')}}
     </a>
   </nav>
-# endblock
-
-# block scripts
-<script>
-(function () {
-  // Live preview: the card follows what you type.
-  document.querySelectorAll('[data-preview-input]').forEach(function (input) {
-    var target = document.querySelector('[data-preview="' + input.dataset.previewInput + '"]');
-    if (!target) return;
-    var original = target.textContent;
-    input.addEventListener('input', function () {
-      target.textContent = input.value.trim() || original;
-    });
-  });
-})();
-</script>
 # endblock

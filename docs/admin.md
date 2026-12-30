@@ -89,7 +89,7 @@ Everything is under **Admin** in the account menu.
   somebody is at a door already, Admin says so, and either of you can answer.
 - **Someone will never find the sign-up.** Add them with their Google email. Their
   first sign-in finds the account.
-- **They are in your phone already.** New member > **Contacts**, next to the nickname,
+- **They are in your phone already.** New member > **Contacts**, next to the username,
   fills in the form from your Google Contacts: name, phone, birthday and email. For more
   than one at once there is **Many from Google Contacts**. A member with something
   missing has a button on their page too, and it never changes what is there. Google asks

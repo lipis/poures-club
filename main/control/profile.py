@@ -33,17 +33,14 @@ from .instagram import valid_name
 # Profile: one page that shows your details and lets you change them
 ###############################################################################
 class ProfileUpdateForm(flask_wtf.FlaskForm):
+  nickname = wtforms.StringField(
+    'Username', [wtforms.validators.DataRequired()], filters=[util.strip_filter]
+  )
   name = wtforms.StringField(
     model.User.name._verbose_name,
     [wtforms.validators.DataRequired()],
     filters=[util.strip_filter],
     description='Στη σελίδα σου.',
-  )
-  nickname = wtforms.StringField(
-    'Παρατσούκλι',
-    [wtforms.validators.DataRequired()],
-    filters=[util.strip_filter],
-    description='Στην κατάταξη και στους αγώνες.',
   )
   phone = wtforms.StringField(
     'Κινητό (WhatsApp)',
@@ -53,12 +50,6 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     ],
     filters=[util.phone_filter],
     description='Μόνο για τα μέλη των Πουρέδων, για να σε βρίσκουν στο WhatsApp. Δεν φαίνεται δημόσια.',
-  )
-  username = wtforms.StringField(
-    'Διεύθυνση σελίδας',
-    [wtforms.validators.DataRequired(), wtforms.validators.Length(min=2)],
-    filters=[util.email_filter],
-    description='Μικρά λατινικά γράμματα, αριθμοί και τελείες.',
   )
   birthday = wtforms.DateField(
     model.User.birthday._verbose_name,
@@ -181,16 +172,9 @@ def profile():
       error = check_poker_username(form.poker_site.data, form.poker_username.data, user_db)
       if error:
         form.poker_username.errors.append(error)
-    if not util.is_valid_username(form.username.data):
-      form.username.errors.append(
-        i18n.gettext('Μόνο μικρά λατινικά γράμματα, αριθμοί και τελείες.')
-      )
-    elif model.User.is_username_reserved(form.username.data):
-      form.username.errors.append(
-        i18n.gettext('Αυτή η διεύθυνση είναι σελίδα του site. Διάλεξε άλλη.')
-      )
-    elif not model.User.is_username_available(form.username.data, user_db.key):
-      form.username.errors.append(i18n.gettext('Αυτή η διεύθυνση είναι πιασμένη.'))
+    error = model.User.name_problem(form.nickname.data, user_db.key)
+    if error:
+      form.nickname.errors.append(i18n.gettext(error))
 
     if not form.errors:
       had_garmin, had_watch = user_db.garmin, user_db.watch
@@ -199,6 +183,7 @@ def profile():
       )
       user_db.instagram_no = instagram.says_no(user_db, form.instagram.data)
       form.populate_obj(user_db)
+      user_db.rename(form.nickname.data)
       user_db.lang = i18n.get_lang()
       user_db.country = countries.clean(user_db.country)
       if clubs.CHESS not in theirs:
@@ -247,6 +232,26 @@ def profile():
     # and Slams for the players).
     push_key=push.public_key() if user_db.active else '',
   )
+
+
+@app.route('/profile/username/')
+@auth.account_required
+def username_check():
+  """Asked while somebody types a username (site/username.ts): what the address of their
+  page will be, and what is wrong with it if it can't be. user: the id of whoever it is
+  for, or 0 for somebody new, when an admin types it. l: the language of that page."""
+  me, user_id = auth.account_db(), flask.request.args.get('user', type=int)
+  user_key = me.key
+  if me.admin and user_id is not None:
+    user_key = ndb.Key(model.User, user_id) if user_id else None
+  name = util.strip_filter(flask.request.args.get('name'))
+  problem = model.User.name_problem(name, user_key) if name else None
+  with i18n.speaking(flask.request.args.get('l') or i18n.get_lang()):
+    response = flask.jsonify(
+      link=model.User.link_of(name), problem=i18n.gettext(problem) if problem else ''
+    )
+  response.headers['Cache-Control'] = 'private, no-store'
+  return response
 
 
 class ProfileAutoForm(flask_wtf.FlaskForm):

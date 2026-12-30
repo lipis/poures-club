@@ -45,7 +45,7 @@ class FoodieForm(flask_wtf.FlaskForm):
 
 
 def foodie_or_404():
-  foodie_db = model.User.get_by('username', foodie.FOODIE)
+  foodie_db = model.User.known(foodie.FOODIE)
   if not foodie_db or not foodie_db.active:
     flask.abort(404)
   return foodie_db

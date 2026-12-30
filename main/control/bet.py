@@ -704,7 +704,7 @@ class DinnerPicker(Picker, name='dinner'):
   def row(self, contact):
     user_db = self.members.called(contact)
     if user_db:
-      return Row({}, '@' + user_db.username)
+      return Row({}, '@' + user_db.nickname)
     name = contact.nickname or contact.first_name
     return Row({'name': name[: bets.NAME].strip(), 'phone': contact.phone})
 

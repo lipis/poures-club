@@ -91,7 +91,7 @@ PICTURES = ('cover', 'medals')
 
 
 def is_owner(user_db):
-  return bool(user_db and user_db.active and user_db.admin and user_db.username == OWNER)
+  return bool(user_db and user_db.active and user_db.admin and user_db.known_as == OWNER)
 
 
 def egg(boards):

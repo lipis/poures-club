@@ -78,7 +78,7 @@ FANS = 'sign', 'bell', 'scarf', 'phone', 'horn', 'flag', 'heart', 'arms'
 
 def can_add(user_db):
   """Only the one who made it, who runs next to them on the page."""
-  return bool(user_db and user_db.active and user_db.admin and user_db.username == my_runs.OWNER)
+  return my_runs.is_owner(user_db)
 
 
 ###############################################################################

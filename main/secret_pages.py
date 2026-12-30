@@ -8,8 +8,8 @@ lives under /@<key>/ with everything of it (its pictures too), and
 control/secret_page.py swaps that for its words, both ways. Asked for as it is in the
 code, there is no such page.
 
-An address always has a dash in it, and a username never does, so it can't be the
-page of a member.
+An address always has a dash in it, and that of a member never does (User.link_of), so
+it can't be the page of one.
 
 Every page starts private: only the one it is about and the one who made it see it, the
 other admins neither. Whoever it is about has one switch on top of it that makes it
@@ -49,7 +49,7 @@ import my_runs
 import rafters
 import road
 
-# key: the username of whoever it is about, or None: then member_of() knows
+# key: whoever it is about (User.known_as), or None: then member_of() knows
 PAGES = {
   'road': road.RIDER,
   'duo': duo.RIDER,
@@ -128,16 +128,16 @@ def sealed(secret, part, words):
 
 
 def member_of(key):
-  """The username of whoever the page is about, or None: they may have no account."""
+  """Whoever the page is about (User.known_as), or None: they may have no account."""
   if PAGES[key]:
     return PAGES[key]
   page_db = model.SecretPage.get_by_id(key)
   user_db = page_db.user_key.get() if page_db and page_db.user_key else None
-  return user_db.username if user_db and user_db.active else None
+  return user_db.known_as if user_db and user_db.active else None
 
 
 def members():
-  """{key: the username of whoever each page is about, or None}."""
+  """{key: whoever each page is about (User.known_as), or None}."""
   return {key: member_of(key) for key in PAGES}
 
 
@@ -177,7 +177,7 @@ def is_about(key, user_db):
   if not user_db or not user_db.active:
     return False
   name = member_of(key)
-  return bool(name) and user_db.username == name
+  return bool(name) and user_db.known_as == name
 
 
 def always_sees(key, user_db):

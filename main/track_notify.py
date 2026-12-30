@@ -22,8 +22,8 @@ def queue_asked(id):
 def asked(id):
   """id: the song that came in. The last one speaks for the others."""
   club_notify.ensure_config()
-  room_db, username = model.Backstage.get_by_id(KEY), secret_pages.member_of(KEY)
-  user_db = model.User.get_by('username', username) if username else None
+  room_db = model.Backstage.get_by_id(KEY)
+  user_db = model.User.known(secret_pages.member_of(KEY))
   waiting = [one for one in tracks.there(room_db.tracks if room_db else []) if not one['on']]
   if not user_db or not waiting or waiting[0]['id'] != id:
     return

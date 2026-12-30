@@ -434,7 +434,7 @@ class ContactPicker(Picker, name='family'):
       return Row(news, person.nickname, person.id, url)
     user_db = self.known.member(contact)
     if user_db:  # they come in as the member they are, from the list under the form
-      return Row({}, '@' + user_db.username)
+      return Row({}, '@' + user_db.nickname)
     return Row(
       {
         'nickname': family_contacts.nickname_for(contact, self.taken),

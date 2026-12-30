@@ -56,7 +56,7 @@ class ChampForm(flask_wtf.FlaskForm):
 
 
 def champ_or_404():
-  champ_db = model.User.get_by('username', champ.CHAMP)
+  champ_db = model.User.known(champ.CHAMP)
   if not champ_db or not champ_db.active:
     flask.abort(404)
   return champ_db
@@ -343,7 +343,7 @@ def has_thumb_up(match_db, player_db):
   """Whether a player of a match has their thumb up on its page: the champion, on the
   match of the day of the photo, where they have it up too. Only for whoever gets into
   their page, because a tap on it leads there (script/site/eggs.ts)."""
-  if getattr(player_db, 'username', None) != champ.CHAMP:
+  if getattr(player_db, 'known_as', None) != champ.CHAMP:
     return False  # nearly every time, and with nothing to read
   file, me = saved(), viewer()
   return bool(

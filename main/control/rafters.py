@@ -47,7 +47,7 @@ class RaftersForm(flask_wtf.FlaskForm):
 
 
 def rider_or_404():
-  rider_db = model.User.get_by('username', rafters.RIDER)
+  rider_db = model.User.known(rafters.RIDER)
   if not rider_db or not rider_db.active:
     flask.abort(404)
   return rider_db
@@ -189,7 +189,7 @@ def og_rafters():
   rider_db = rider_or_404()
   data = page_file(rider_db)
   if not data:  # that of their profile, until the page has its file
-    return flask.redirect(flask.url_for('og_player', username=rafters.RIDER))
+    return flask.redirect(flask.url_for('og_player', username=rider_db.username))
   runs = rafters.marathons(data['runs'])
   first, last = runs[0]['at'][:4], runs[-1]['at'][:4]
   days = days_since(runs[-1])

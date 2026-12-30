@@ -159,12 +159,12 @@ def of(user_db, admin_db):
 
 
 def listens(user_db):
-  return bool(user_db and user_db.active and user_db.admin and user_db.username == LISTENS)
+  return bool(user_db and user_db.active and user_db.admin and user_db.known_as == LISTENS)
 
 
 def listener():
   """Whoever they all talk to, or None."""
-  user_db = model.User.get_by('username', LISTENS)
+  user_db = model.User.known(LISTENS)
   return user_db if listens(user_db) else None
 
 

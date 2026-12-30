@@ -79,12 +79,12 @@ def delete_user_dbs(user_db_keys):
   refused = admins.refusal(admin_dbs, {key: (False, False) for key in user_db_keys})
   if refused:
     raise exceptions.Conflict(refused)
-  usernames = {user_db.username for user_db in ndb.get_multi(user_db_keys) if user_db}
+  names = {user_db.known_as for user_db in ndb.get_multi(user_db_keys) if user_db}
   delete_users(user_db_keys)
   match_photos.forget(user_db_keys)  # the matches stay, without their faces
   press.forget(user_db_keys)  # and without their words
   leftover_keys = []
-  if usernames & {side.username for side in bet.SIDES}:
+  if names & {side.username for side in bet.SIDES}:
     leftover_keys += bets.dinner_keys(bets.FIRST)
   for user_key in user_db_keys:
     for bet_key in (
