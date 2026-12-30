@@ -1,6 +1,6 @@
 """The band of gigs.py on Poures TV: a poster for each of its concerts, its line in chalk and the
 show at half-time. They are spots like all the others (tv_spots.py, templates/tv/spot/), with
-their looks in gigs.css.
+their looks in gigs.css. Its songs and its flyers are in tracks.py and flyers.py.
 
 They say the name of the band and nothing more about it: neither whose it is nor that it has
 a page, unless that is public (secret_pages.py). What they say doesn't depend on who
@@ -20,6 +20,7 @@ import live_stage
 import live_store
 import model
 import secret_pages
+import tracks
 
 from . import live
 from . import tv_spots
@@ -40,6 +41,15 @@ def on_tv():
 
 def about_band(file):
   return {'band': file['band'], 'lettering': file['lettering']}
+
+
+def picture_url(name, file):
+  """Where a picture of the band is while it is on the channel (flyers.py), or ''. The page of
+  the band has other addresses for them, that nobody may see here."""
+  about = file['pictures'].get(name) or {'version': '1'} if name else None
+  if not about:
+    return ''
+  return flask.url_for('tv_band_picture', name=name, version=about['version'][:12])
 
 
 def poster(gig, file, today):
@@ -103,15 +113,34 @@ def board(viewer):
   )
 
 
-def about_show(file, halftime):
-  """The same for the show at half-time."""
+def part_sound(track):
+  """What a button needs to play the part of a song that the channel has (macro/tracks.html)."""
+  return {
+    'title': track['title'],
+    'seconds': tracks.length(track),
+    'src': flask.url_for('tv_track_part', id=track['id'], second=track['from']),
+    'loud': track['wave'],
+  }
+
+
+def show_sound(song):
+  """The same for all of the song at half-time, from YouTube when it has no MP3."""
+  sound = {'title': song['title'], 'seconds': song['s'], 'video': song['video']}
+  track_db = model.Track.get_by_id(song['track']['id']) if song['track'] else None
+  if track_db:
+    sound.update(src=flask.url_for('tv_track', id=song['track']['id']), loud=track_db.loud)
+  return sound
+
+
+def about_show(file, halftime, all_tracks):
+  """The same as about_gig() for the show at half-time."""
   return dict(
     about_band(file),
     near=tv_spots.REST,
     url='',
     why=_('Το βλέπεις γιατί το τένις δεν είχε ημίχρονο. Τώρα έχει.'),
     news=_('Στο ημίχρονο παίζουν: {band}', band=file['band']),
-    song=gigs.song_of(file, halftime),
+    sound=show_sound(tracks.of_show(file, all_tracks, halftime)),
     court=live_stage.court(),
   )
 
@@ -123,7 +152,7 @@ def the_show(viewer):
   rehearses = viewer.all and secret_pages.has_switch(KEY, viewer.user_db)
   halftime = room_db.halftime if room_db else {}
   file = band_file() if halftime.get('on') or rehearses else None
-  return about_show(file, halftime) if file else None
+  return about_show(file, halftime, room_db.tracks if room_db else []) if file else None
 
 
 @tv_spots.spot('halftime', None, 'HALF TIME', 'Ημίχρονο', seconds=24)
@@ -132,7 +161,7 @@ def halftime(viewer):
 
 
 def spot_by(name, build, live_db=None):
-  """A spot of one of the three kinds that another function makes than on the channel."""
+  """A spot of one of the kinds of the band that another function makes than on the channel."""
   kind = next(kind for kind in tv_spots.KINDS if kind.name == name)
   return tv_spots.spot_of(kind._replace(build=build), tv_spots.viewer_now(live_db))
 

@@ -4,7 +4,6 @@ it. Everybody may look, and only the one who runs may add to it."""
 
 import functools
 import io
-import itertools
 import json
 import re
 import uuid
@@ -28,6 +27,7 @@ import slam_store
 from i18n import gettext as _
 
 from main import app
+from . import pieces
 from . import watch
 from .history import viewer
 from .og import brand
@@ -35,11 +35,8 @@ from .og import png
 
 MOST_BYTES = 8 * 1024 * 1024  # of a file with runs
 
-# What the film is made of, and in what pieces it is saved and sent. A player that
-# asks for all the rest of it gets the next few seconds, and asks again.
+# What the film is made of (pieces.py).
 FILES = {'film.mp4': 'video/mp4', 'cover.jpg': 'image/jpeg', 'medals.jpg': 'image/jpeg'}
-PART = 1000 * 1000
-SIP = 4 * PART
 
 # The line of a run on the picture of the link, and of one with a marathon in it:
 # the colour, oc-orange-7 or oc-yellow-6, and how much of it. The same as on the big
@@ -95,32 +92,11 @@ def saved_film(owner_db):
   return film_db if film_db and film_db.data and set(FILES) <= set(film_db.files) else None
 
 
-def part_keys(version, first, end):
-  """Where the bytes from first up to end of a file are."""
-  numbers = range(first // PART, (end - 1) // PART + 1)
-  return [ndb.Key(model.RunFilmPart, '%s-%d' % (version, number)) for number in numbers]
-
-
 def hidden(response):
   response = flask.make_response(response)
   response.headers['X-Robots-Tag'] = 'noindex, nofollow'
   response.headers['Cache-Control'] = 'private, no-cache'
   return response
-
-
-def read_file(version, first, end):
-  """The bytes from first up to end of a file, in pieces, or None if they are
-  gone. A few pieces at a time, as Safari asks for the whole film at once and the
-  server doesn't have the memory to hold it many times over."""
-  data = []
-  for keys in itertools.batched(part_keys(version, first, end), SIP // PART, strict=False):
-    parts = ndb.get_multi(keys)
-    if not all(parts):
-      return None
-    data += [part.data for part in parts]
-  data[-1] = data[-1][: (end - 1) % PART + 1]
-  data[0] = data[0][first % PART :]
-  return data
 
 
 def layers(runs):
@@ -392,36 +368,16 @@ def my_runs_file(owner_db, name):
   if not film_db:
     flask.abort(404)
   version, size = film_db.files[name]
-  asked = flask.request.range
-  span = asked.range_for_length(size) if asked else (0, size)
-  if not span:
-    flask.abort(416)
-  first, end = span
-  if asked and asked.ranges[0][1] is None:
-    end = min(end, first + SIP)
-  data = read_file(version, first, end)
-  if not data:  # a new one is just taking its place
-    flask.abort(404)
-  response = hidden(flask.Response(data, 206 if asked else 200, mimetype=FILES[name]))
-  response.content_length = end - first
-  response.headers['Accept-Ranges'] = 'bytes'
-  if asked:
-    response.headers['Content-Range'] = 'bytes %d-%d/%d' % (first, end - 1, size)
-  # The address has the version in it, so the browser can keep it for good, also
-  # when their cookies change (Flask would say no to that).
+  response = pieces.answer(version, 0, size, FILES[name])
+  # The address has the version in it, so the browser can keep it for good.
   response.headers['Cache-Control'] = 'private, max-age=31536000, immutable'
-  response.set_etag(version)
-  flask.session.accessed = False
   return response
 
 
 def store(file):
-  """Saves a file in its pieces: [version, bytes]."""
-  version, size = uuid.uuid4().hex, 0
-  for number, data in enumerate(iter(lambda: file.read(PART), b'')):
-    model.RunFilmPart(id='%s-%d' % (version, number), data=data).put()
-    size += len(data)
-  return [version, size]
+  """Saves a file: [version, bytes]."""
+  version = uuid.uuid4().hex
+  return [version, pieces.store(file, version)]
 
 
 def save_film(owner_db, data, files):
@@ -433,7 +389,7 @@ def save_film(owner_db, data, files):
   film_db.files = film_db.files | {name: store(file) for name, file in files.items()}
   film_db.put()
   for version, size in old:
-    ndb.delete_multi(part_keys(version, 0, size))
+    pieces.drop(version, size)
 
 
 def read_uploads(uploads):
