@@ -10183,7 +10183,9 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).garmin, 'MCJojos')
     page = self.client.get('/clubs/marathon/').get_data(as_text=True)
     self.assertIn('19:59', page)
-    self.assertIn('https://connect.garmin.com/modern/activity/20728345514', page)
+    # Whoever set a record opens their own page here, never Garmin.
+    self.assertIn('<a class="garmin-top" href="/alice/">', page)
+    self.assertNotIn('href="https://connect.garmin.com', page)
     self.assertNotIn('club-invite', page)
     self.assertEqual(self.client.get('/clubs/garmin/ids.json').get_json(), ['mcjojos'])
     # Someone not pulled yet is waiting, not hidden.
