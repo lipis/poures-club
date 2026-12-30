@@ -50,7 +50,7 @@ SHOWN = 60  # solved ones, on the desk
 SHORT = 140  # letters of what was said, in a list
 
 # In its own words, before we know which ones to use.
-HELLOS = {'el': 'Γεια σου!', 'en': 'Hello!', 'es': '¡Hola!', 'da': 'Hej!'}
+HELLOS = {'el': 'Γεια σου!', 'en': 'Hello!', 'es': '¡Hola!', 'da': 'Hej!', 'ru': 'Привет!'}
 FLAGS = {code: (flag, name) for code, name, flag, _locale in i18n.SWITCH}
 
 # line: of model.SupportTalk. day: when it is the first one of its day. mine: whether it is of

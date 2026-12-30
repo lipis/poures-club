@@ -7259,7 +7259,7 @@ class AppTest(unittest.TestCase):
         self.assertEqual(re.findall(r'[^<>"]*[α-ωά-ώ][^<>"]*', said), [], (path, lang))
       return page
 
-    for lang in ('el', 'en', 'es', 'da'):
+    for lang in ('el', 'en', 'es', 'da', 'ru'):
       self.client.get('/lang/%s/' % lang)
       page = seen('', lang)
       switches = re.findall(
