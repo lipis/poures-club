@@ -133,8 +133,10 @@ def tv_set(channel=None, spots=(), is_page=False, again_db=None, in_window=False
     'asked': tv_programme.Ready(tv_shows.SHOWS['replay'], [*tv_shows.whole(again_db)])
     if again_db
     else None,
-    # The same thing, alone in a small window.
-    'window': flask.url_for('tv_window', again=again_db.ref if again_db else None),
+    # The same thing, alone in a small window. None: this is the one.
+    'window': None
+    if in_window
+    else flask.url_for('tv_window', again=again_db.ref if again_db else None),
     'live': score_on_set(live_db) if live_db and not is_page else None,
     'points': [] if channel.key == tv_guide.KIDS else tv_programme.pulse().points,
     'look': look,

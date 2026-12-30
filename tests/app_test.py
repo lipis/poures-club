@@ -23461,6 +23461,98 @@ class AppTest(unittest.TestCase):
       self.assertEqual(page.count('id="tv"'), int(has_one))
       self.assertNotIn('data-tv-page', page)
 
+  def small(self, user_db=None, **values):
+    """The page of the small window that stays on top of everything."""
+    from urllib.parse import urlencode
+
+    page = self.tv('/tv/window/?' + urlencode(values), user_db).text
+    self.assertIn('<html class="tv-window live-cinema"', page)
+    # The screen, and nothing else of the site.
+    for part in ('id="topbar"', '<footer', 'data-tv-pop', 'data-cinema', 'data-tv-day'):
+      self.assertNotIn(part, page)
+    return page
+
+  def test_poures_tv_goes_out_of_the_browser(self):
+    import tv_guide
+
+    neo = self.member_of('neo')
+    for key, user_db in (
+      ('tennis', None),
+      ('cinema', neo),
+      ('kids', None),
+      ('new-york', self.alice),
+    ):
+      page = self.small(user_db, c=key)
+      self.assertIn('data-channel="%s"' % key, page)
+      # Whatever they turn it to, it stays in there.
+      keys = re.findall(r'class="tv-key" href="/tv/window/\?c=([\w-]+)"', page)
+      mine = tv_guide.channels_for(user_db == self.alice)
+      self.assertEqual(keys, [channel.key for channel in mine])
+      self.assertNotRegex(page, r'data-tv-channel="[\w-]+"[^>]* href="/tv/(?!window/)')
+      self.assertEqual(page.count('data-tv-watching'), 1)
+    # A channel that isn't theirs, or that nobody has.
+    for key in ('new-york', 'nothing', ''):
+      self.assertIn('data-channel="tennis"', self.small(neo, c=key))
+    # The button is on every screen, wherever that is.
+    for path, user_db in (('/', None), ('/', neo), ('/tv/', None), ('/tv/2/', self.alice)):
+      page = self.tv(path, user_db).text
+      self.assertEqual(page.count('data-tv-pop="/tv/window/"'), 1, path)
+      self.assertEqual(page.count('id="tv-gone"'), 1, path)
+
+  def test_a_match_goes_out_of_the_browser(self):
+    import audience
+
+    live_db = self.open_live()
+    other_db = self.open_live(players=(self.make_user('dave'), self.make_user('erin')))
+    # Somebody watches the first one, so that one is on the channel.
+    self.login(self.member_of('neo'))
+    mine, now = '/live/%s/', '/tv/now/?live=%s'
+    self.client.get(mine % live_db.ref + 'live/')
+    # The one of the channel, for whoever plays in it too: a score, and nothing that keeps it.
+    page = self.small(self.alice, c='tennis')
+    self.assertIn('data-on="%s"' % live_db.ref, page)
+    self.assertIn(mine % live_db.ref + 'live/?as=window', page)
+    self.assertIn('data-watch="%swatch/"' % (mine % live_db.ref), page)
+    self.assertIn('data-tv-now="/tv/now/"', page)
+    part = self.client.get(mine % live_db.ref + 'live/?as=window').text
+    for one in (page, part):
+      self.assertEqual((one.count('class="lb '), one.count('data-live-sound')), (1, 1))
+      for word in ('<form', 'live-strip', 'live-bar', 'live-code', 'live-names', 'id="tv-set"'):
+        self.assertNotIn(word, one)
+    whole = self.client.get(mine % live_db.ref + 'live/').text
+    self.assertIn('data-tv-pop="/tv/window/?live=%s"' % live_db.ref, whole)
+    self.assertIn('live-strip', whole)
+    # From the page of a match comes that one, and their view of it is counted already.
+    page = self.small(self.alice, c='tennis', live=other_db.ref)
+    self.assertIn('data-on="%s"' % other_db.ref, page)
+    self.assertIn('data-watch=""', page)
+    self.assertIn('data-tv-now="%s"' % (now % other_db.ref), page)
+    self.assertEqual(self.client.get('/tv/now/').text, live_db.ref)
+    self.assertEqual(self.client.get(now % other_db.ref).text, other_db.ref)
+    # The page that it came out of is still open, and they are one.
+    self.client.get('/signout/')
+    before = len(audience.of_match(self.fresh(other_db)))
+    for path in ('live/?as=window&v=me', 'live/?v=me', 'live/?as=window&v=me'):
+      self.client.get(mine % other_db.ref + path)
+    self.assertEqual(len(audience.of_match(self.fresh(other_db))), before + 1)
+    # It ends, and whatever is on the channel comes next.
+    self.login(self.admin)
+    self.client.post('/live/%s/act/' % other_db.ref, data={'do': 'drop'})
+    self.assertEqual(self.client.get(now % other_db.ref).text, live_db.ref)
+    self.assertIn('data-on="%s"' % live_db.ref, self.small(c='tennis', live=other_db.ref))
+    # On another channel there is no match.
+    self.assertNotIn('data-live="watch"', self.small(c='cinema', live=live_db.ref))
+
+  def test_an_old_match_goes_out_of_the_browser(self):
+    live_db = self.whole_match(self.alice, self.bob)
+    page = self.tv('/tv/replay/%s/' % live_db.ref).text
+    self.assertIn('data-tv-pop="/tv/window/?again=%s"' % live_db.ref, page)
+    page = self.small(c='tennis', again=live_db.ref)
+    self.assertIn('data-tv-show="replay"', page)
+    self.assertIn('Alice – Bob', page)
+    for ref in ('nothing', '99'):
+      self.assertNotIn('data-tv-show="replay"', self.small(c='tennis', again=ref))
+
   def test_a_poker_night_leaves_the_other_channels_alone(self):
     self.tv_night()
     dave = self.member_of('dave', 'poker')
@@ -23470,6 +23562,11 @@ class AppTest(unittest.TestCase):
         page = self.tv(path, dave).text
         self.assertNotIn('data-tv-night=', page)
         self.assertIn('data-on="night"', page)
+      # It stays on its own page, and never goes out into a small window.
+      self.assertNotIn('data-tv-pop', self.tv('/tv/', dave).text)
+      page = self.small(dave, c='tennis')
+      self.assertNotIn('data-tv-night=', page)
+      self.assertIn('data-on="night"', page)
       found = self.room(dave, c='kids')
       self.assertEqual((found['on'], found['live'], found['match']), ('night', True, 'New York'))
       # How many watch it is on its own screen, and to them that is the first channel.

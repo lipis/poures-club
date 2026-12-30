@@ -62,7 +62,7 @@
   --sign: clamp(11px, min(4.6vh, 2.9vw), 22px);
   overflow: hidden;
   background: var(--oc-black);
-  :is(.tv-channels, .tv-full, .tv-gone, .tv-more) {
+  :is(.tv-channels, .tv-more) {
     display: none;
   }
   .tv-screen {
@@ -106,6 +106,9 @@
     top: 8px;
     right: 8px;
     font-size: var(--sign);
+  }
+  .tv-zap p {
+    padding: 38px 12px;
   }
   .tv-skip {
     flex: none;

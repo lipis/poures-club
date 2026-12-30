@@ -204,6 +204,10 @@ const lead = (event: MouseEvent, link: HTMLAnchorElement): void => {
 /** Once per visit. */
 export const initTvWindowOnce = (): void => {
   window.addEventListener('message', hear);
+  // A notification that they have tapped (templates/sw.js).
+  navigator.serviceWorker?.addEventListener('message', ({data}) => {
+    if (data?.open && !isWindow()) void visit(data.open);
+  });
   // The tab goes, and its window with it: there is nothing to bring back.
   window.addEventListener('pagehide', () => {
     small = null;
