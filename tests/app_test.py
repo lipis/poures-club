@@ -23723,6 +23723,31 @@ class AppTest(unittest.TestCase):
       words = re.sub('<.*?>', '', self.tv('/tv/watching/', user_db).text).split()
       self.assertEqual(words, [str(count), 'βλέπουν', 'τώρα'])
 
+  def test_the_admins_see_who_follows_the_championship_of_chess(self):
+    from unittest import mock
+    import chess_store
+
+    def seen():
+      page = self.tv('/admin/tv/watching/', self.admin).text
+      line = r'World Championship <small>chess</small></span>\s*<b class="tw-count">(\d+)<'
+      return re.findall(line, page), re.findall(r'data-tv-total>(\d+)<', page)
+
+    crew, page = self.chess_crew(), '/clubs/chess/championship/2026/live/?v=%s'
+    self.tv(page % 'one')
+    # Before its draw there is nothing to watch.
+    self.assertEqual(seen(), ([], ['0']))
+    title_db = self.chess_drawn(crew)
+    self.tv(page % 'two')
+    self.tv(page % 'three', crew['gil'])
+    self.room(v='two', c='cinema')  # the same one, in another window
+    self.assertEqual(seen(), (['3'], ['3']))
+    link = 'href="/clubs/chess/championship/%d/"' % title_db.year
+    self.assertIn(link, self.tv('/admin/', self.admin).text)
+    # It is on no channel, so nobody else has it in their number.
+    self.assertIn('data-tv-total>1<', self.tv('/tv/watching/').text)
+    with mock.patch.object(chess_store, 'phase', return_value=chess_store.OVER):
+      self.assertEqual(seen(), ([], ['1']))
+
   def test_every_channel_has_a_page(self):
     import tv_guide
 
