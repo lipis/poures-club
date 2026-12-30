@@ -30,6 +30,14 @@
   </ol>
 # endmacro
 
+# macro week_tap(week, what, label, kind='default')
+  <form method="POST" action="{{url_for('annex_week', what=what)}}" hx-swap="innerHTML show:none">
+    {{undo_form().csrf_token}}
+    <input type="hidden" name="week" value="{{week.key}}">
+    <button class="btn btn-{{kind}} btn-loading">{{label}}</button>
+  </form>
+# endmacro
+
 # block content
   # if demo
     <div class="annex-demo">
@@ -80,6 +88,13 @@
         <h1>{{words[stage ~ '_title']}}</h1>
         <p class="annex-about">{{words[stage ~ '_text']}}</p>
       # endif
+      # if stage == 'let' and not demo
+        # if not has_paid
+          <p class="annex-ask">{{words.over if guest.until else words.unpaid}}</p>
+        # else
+          <p>{{words.until}} <b>{{guest.until|as_day|date_text('day')}}</b></p>
+        # endif
+      # endif
       # if stage == 'door'
         <p class="annex-host"><img src="{{host.avatar_url_size(96)}}" alt=""> <span><small>{{words.ask}}</small> <b>{{host.nickname or host.name}}</b></span></p>
         <div class="annex-taps">
@@ -108,4 +123,34 @@
       # endif
     </div>
   </div>
+  # if weeks
+    <section class="annex-card" id="weeks">
+      <h2>{{words.weeks}}</h2>
+      <ul class="annex-weeks">
+        # for week in weeks
+          <li class="is-{{week.what or 'closed'}}">
+            <b>{{week.first|date_text('tiny')}} – {{week.last|date_text('tiny')}}</b>
+            # if week.what == 'free'
+              {{week_tap(week, 'book', words.week_free, 'primary')}}
+            # elif week.what == 'more'
+              <details>
+                <summary class="btn btn-default">{{words.week_more}}</summary>
+                <form class="annex-reply" method="POST" action="{{url_for('annex_week', what='book')}}">
+                  {{undo_form().csrf_token}}
+                  <input type="hidden" name="week" value="{{week.key}}">
+                  <textarea class="form-control" name="why" rows="2" maxlength="{{longest}}" required aria-label="{{words.week_why}}" placeholder="{{words.week_why}}"></textarea>
+                  <button class="btn btn-primary btn-loading">{{words.week_ask}}</button>
+                </form>
+              </details>
+            # else
+              <span>{{words['week_' ~ (week.what or 'taken')]}}</span>
+              # if week.what in ('mine', 'waits') and week.first > today
+                {{week_tap(week, 'back', words.week_back)}}
+              # endif
+            # endif
+          </li>
+        # endfor
+      </ul>
+    </section>
+  # endif
 # endblock

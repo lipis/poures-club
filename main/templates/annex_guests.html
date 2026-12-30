@@ -13,6 +13,14 @@
   </form>
 # endmacro
 
+# macro keep(user_db, guest, what, label, kind='default')
+  <form method="POST" action="{{url_for('annex_keep', user_id=user_db.key.id(), what=what)}}" hx-swap="innerHTML show:none">
+    {{undo_form().csrf_token}}
+    <input type="hidden" name="until" value="{{guest.until}}">
+    <button class="btn btn-{{kind}} btn-loading">{{label}}</button>
+  </form>
+# endmacro
+
 # block content
   <div class="annex-top">
     <h1>{{words.people}}</h1>
@@ -35,6 +43,35 @@
           </ol>
         </details>
       # endif
+      # if stage == 'let'
+        <p>
+          # if not guest.until
+            {{words.unpaid}}
+          # else
+            {{words.until if guest.until >= today else words.over}} <b>{{day(guest.until)|date_text('day')}}</b>
+          # endif
+        </p>
+        # if guest.more
+          <div class="annex-ask">
+            <p>{{words.week_more}} <b>{{day(guest.more.week)|date_text('day')}}</b></p>
+            <p>{{guest.more.why}}</p>
+            # if gives or runs
+              <div class="annex-taps">
+                {{keep(user_db, guest, 'more-yes', words.more_yes, 'primary')}}
+                {{keep(user_db, guest, 'more-no', words.more_no)}}
+              </div>
+            # endif
+          </div>
+        # endif
+        # if gives or runs
+          <div class="annex-taps">
+            {{keep(user_db, guest, 'fee', words.fee_paid if guest.fee else words.fee)}}
+            {{keep(user_db, guest, 'free', words.free, 'primary') if is_first}}
+            {{keep(user_db, guest, 'month', words.month)}}
+            {{keep(user_db, guest, 'back', words.month_back) if guest.until}}
+          </div>
+        # endif
+      # endif
       <div class="annex-taps">
         # if stage == 'waits'
           # if gives or runs
@@ -54,6 +91,19 @@
       </div>
     </section>
   # endfor
+  # if guests
+    <section class="annex-card">
+      <h2>{{words.weeks}}</h2>
+      <ul class="annex-weeks">
+        # for week in weeks
+          <li class="is-{{week.what}}">
+            <b>{{week.first|date_text('tiny')}} – {{week.last|date_text('tiny')}}</b>
+            <span>{{(week.user_db.nickname or week.user_db.name) if week.user_db else '·'}}</span>
+          </li>
+        # endfor
+      </ul>
+    </section>
+  # endif
   # if is_open
     <section class="annex-card">
       <h2>{{words.invite}}</h2>

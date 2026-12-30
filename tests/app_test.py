@@ -16381,6 +16381,147 @@ class AppTest(unittest.TestCase):
     for one in self.heard:
       self.assertNotRegex(one.title + one.body, 'φωλιά|δεντρ')
 
+  def a_guest(self, user_db, until='2026-05-31', **more):
+    """Somebody who is in, with their subscription."""
+    import annex_guests
+
+    at = datetime(2026, 1, 1).isoformat()
+    guest = annex_guests.EMPTY | {'at': at, 'yes': at, 'sent': at, 'let': at, 'until': until}
+    guest |= {'answers': ['Φύλλα', 'Ψηλά', 'Ναι'], **more}
+    annex_guests.change(annex_guests.GUESTS, user_db.key.id(), lambda _guest: guest)
+
+  def test_the_weeks_of_the_guests(self):
+    from unittest import mock
+
+    import annex_guests
+    import slam_store
+
+    listener, spud, chip = self.an_open_annex()
+    self.learn('annex-adviser', chip)
+    # Monday 2 March 2026. It has five Mondays.
+    patch = mock.patch.object(slam_store, 'today', lambda: date(2026, 3, 4))
+    patch.start()
+    self.addCleanup(patch.stop)
+    self.a_guest(self.alice)
+    self.a_guest(self.bob)
+    ids = {'alice': self.alice.key.id(), 'bob': self.bob.key.id()}
+    guest = lambda name: annex_guests.kept()[ids[name]]
+    here = '/annex/guest/week/%s/'
+    book = lambda week, why='': self.client.post(
+      here % 'book', data={'week': week, 'why': why}, follow_redirects=True
+    )
+    keep = lambda name, what, **data: self.client.post(
+      '/annex/guests/%d/%s/' % (ids[name], what), data=data
+    )
+
+    self.login(self.alice)
+    self.assertIn('Λόγια week_free', self.client.get('/annex/guest/').text)
+    book('2026-03-09')
+    for wrong in ('2026-03-10', '2026-02-23', '2027-01-04', 'χα'):
+      book(wrong)
+    self.assertEqual(guest('alice')['weeks'], ['2026-03-09'])
+    # One more in the same month takes a reason, and only one.
+    book('2026-03-16')
+    self.assertIsNone(guest('alice')['more'])
+    book('2026-03-16', 'Έχει ήλιο.')
+    book('2026-03-23', 'Και αέρα.')
+    self.assertEqual(guest('alice')['more']['week'], '2026-03-16')
+    book('2026-04-06')
+    self.assertEqual(guest('alice')['weeks'], ['2026-03-09', '2026-04-06'])
+
+    # The other one sees that they are taken, and not by whom.
+    self.login(self.bob)
+    page = self.client.get('/annex/guest/').text
+    self.assertEqual(page.count('Λόγια week_taken'), 3)
+    self.assertNotIn('Alice', page.split('id="weeks"')[1].split('</section>')[0])
+    book('2026-03-09')
+    book('2026-03-16')
+    self.assertEqual(guest('bob')['weeks'], [])
+    self.assertEqual(keep('alice', 'more-yes').status_code, 404)
+
+    self.login(chip)
+    self.assertIn('Έχει ήλιο.', self.client.get('/annex/guests/').text)
+    self.assertEqual(keep('alice', 'more-yes').status_code, 404)
+    self.assertEqual(keep('alice', 'month').status_code, 404)
+    self.login(spud)
+    keep('alice', 'more-yes')
+    self.assertEqual(guest('alice')['weeks'], ['2026-03-09', '2026-03-16', '2026-04-06'])
+
+    # Four a month and no more.
+    self.a_guest(self.carol, weeks=['2026-03-02', '2026-03-23'])
+    self.login(self.bob)
+    book('2026-03-30')
+    self.assertEqual(guest('bob')['weeks'], [])
+    self.login(self.alice)
+    self.client.post(here % 'back', data={'week': '2026-03-16'})
+    self.login(self.bob)
+    book('2026-03-16')
+    self.assertEqual(guest('bob')['weeks'], ['2026-03-16'])
+
+    # What they have paid. The same tap twice is one.
+    self.login(listener)
+    until = guest('bob')['until']
+    keep('bob', 'month', until=until)
+    keep('bob', 'month', until=until)
+    self.assertEqual(guest('bob')['until'], '2026-06-30')
+    keep('bob', 'back', until='2026-06-30')
+    self.assertEqual(guest('bob')['until'], '2026-05-30')
+    self.assertEqual(keep('bob', 'free', until='2026-05-30').status_code, 400)
+    # Whoever stops paying has no week any more, and somebody else can have it.
+    self.a_guest(self.bob, until='2026-03-03', weeks=['2026-03-16'])
+    self.login(self.bob)
+    self.assertIn('Λόγια over', self.client.get('/annex/guest/').text)
+    book('2026-04-13')
+    self.assertEqual(guest('bob')['weeks'], ['2026-03-16'])
+    self.login(self.alice)
+    self.client.post(here % 'back', data={'week': '2026-03-09'})
+    book('2026-03-16')
+    self.assertIn('2026-03-16', guest('alice')['weeks'])
+
+  def test_the_first_guest_has_two_months(self):
+    import annex_guests
+
+    for last, months, after in (
+      ('2026-12-31', 2, '2027-02-28'),
+      ('2026-01-15', -1, '2025-12-15'),
+      ('2026-11-30', 1, '2026-12-30'),
+    ):
+      day = annex_guests.month_after(date.fromisoformat(last), months)
+      self.assertEqual(day.isoformat(), after)
+    guest = annex_guests.EMPTY | {'let': 'x'}
+    first = annex_guests.paid(guest, 'free', '', date(2026, 12, 30))
+    self.assertEqual(first['until'], '2027-02-28')
+
+  def test_the_mark_of_a_guest_is_for_them_and_their_hosts(self):
+    from unittest import mock
+
+    import slam_store
+
+    listener, spud, chip = self.an_open_annex()
+    day = [date(2026, 3, 11)]
+    patch = mock.patch.object(slam_store, 'today', lambda: day[0])
+    patch.start()
+    self.addCleanup(patch.stop)
+    self.a_guest(self.alice, weeks=['2026-03-09'])
+    self.a_guest(self.bob, weeks=['2026-03-16'])
+    marked = lambda: re.findall(r'data-annex-marks="(.*?)"', self.client.get('/rules/').text)
+
+    for user_db, sees in (
+      *((listener, True), (spud, True), (chip, True), (self.alice, True)),
+      *((self.bob, False), (self.admin, False), (self.carol, False), (None, False)),
+    ):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      names = ['[&#34;Alice&#34;]'] if sees else []
+      self.assertEqual(marked(), names, user_db and user_db.username)
+    self.login(self.alice)
+    day[0] = date(2026, 3, 16)  # their week is over
+    self.assertEqual(marked(), [])
+    day[0] = date(2026, 3, 11)
+    self.a_guest(self.alice, weeks=['2026-03-09'], until='2026-03-10')  # not paid
+    self.assertEqual(marked(), [])
+
   def test_nobody_is_asked_before_there_is_a_name(self):
     import annex_guests
 

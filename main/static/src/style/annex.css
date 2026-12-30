@@ -504,3 +504,67 @@
     border-radius: 7px;
   }
 }
+.annex-weeks {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    min-height: 56px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: var(--oc-gray-1);
+    &.is-mine {
+      background: var(--oc-teal-1);
+    }
+    &.is-waits {
+      background: var(--oc-yellow-1);
+    }
+    &.is-taken,
+    &.is-closed {
+      color: var(--ui-muted);
+    }
+  }
+  b {
+    flex: 1 0 130px;
+    font-variant-numeric: tabular-nums;
+  }
+  details[open] {
+    flex: 1 0 100%;
+  }
+  .annex-reply {
+    margin-top: 8px;
+  }
+}
+.annex-mark {
+  display: inline-block;
+  margin: 0 0 0 5px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--oc-violet-7);
+  color: var(--oc-yellow-3);
+  font-size: 12px;
+  line-height: 1;
+  vertical-align: middle;
+}
+.annex-mark-says {
+  max-width: min(340px, calc(100vw - 32px));
+  margin: auto;
+  padding: 18px;
+  border: 0;
+  border-radius: var(--ui-radius);
+  background: var(--oc-violet-9);
+  color: var(--oc-white);
+  text-align: left;
+  b {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 18px;
+  }
+}

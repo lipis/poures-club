@@ -55,6 +55,20 @@ GUEST_TEXTS = (
     'turn_away',
   ),
   *('hear_soon', 'demo', 'demo_text', 'demo_morning', 'demo_yours', 'demo_again', 'closed'),
+  *('weeks', 'week_mine', 'week_taken', 'week_free', 'week_waits', 'week_more', 'week_why'),
+  *('week_ask', 'week_back', 'more_yes', 'more_no', 'more_push'),
+  *(
+    'fee',
+    'fee_paid',
+    'month',
+    'month_back',
+    'free',
+    'until',
+    'unpaid',
+    'over',
+    'mark',
+    'mark_text',
+  ),
 )
 
 # The colour that a list of a contract has, and its icon.

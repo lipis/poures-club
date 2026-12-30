@@ -25,6 +25,10 @@
   ## htmx doesn't copy the whole page on every move.
   <body hx-boost="true" hx-history="false">
     # include 'bit/header.html'
+    # set marked = annex_marks()
+    # if marked
+      <div id="annex-mark" class="annex-mark-says" popover data-annex-marks="{{marked|tojson|forceescape}}"><b>{{annex_words().mark}}</b> {{annex_words().mark_text}}</div>
+    # endif
     # if poker_christmas()
       # include 'bit/christmas.html'
     # endif
