@@ -1,0 +1,607 @@
+/* The real ads of Poures TV (control/tv_friends.py): what somebody of the club does out there.
+   Whoever doesn't want things to move sees how each of them ends. */
+
+/* That it is a real one, as a stamp says it. */
+.fr-real {
+  position: absolute;
+  top: 5cqh;
+  left: 3cqw;
+  z-index: 3;
+  padding: 0.2em 0.6em;
+  border: 0.14em solid currentcolor;
+  border-radius: 0.3em;
+  font-family: var(--font-family-display);
+  font-size: 0.95em;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  /* A word on each line. */
+  width: min-content;
+  transition: opacity 0.2s;
+  /* The numbers of the channels come there with the mouse, in the small window. */
+  .tv-window:hover & {
+    opacity: 0;
+  }
+}
+/* Where a tap goes. */
+.fr-site {
+  padding: 0.25em 0.8em 0.3em;
+  border-radius: 0.3em;
+  background: var(--oc-white);
+  color: var(--oc-indigo-9);
+  font-family: var(--font-family-display);
+  font-size: 1.7em;
+  font-weight: 800;
+}
+
+/* The yacht: --turn is when the plan becomes a boat. */
+.tv-yacht {
+  --turn: 8.4s;
+  --paper: color-mix(in srgb, var(--oc-blue-9) 58%, var(--oc-gray-9));
+  --ruled: color-mix(in srgb, var(--oc-blue-2) 13%, transparent);
+  --ruled-too: color-mix(in srgb, var(--oc-blue-2) 26%, transparent);
+  .ts-in {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: 0 3cqw;
+    padding: 4cqh 5cqw 4cqh 3cqw;
+    background: linear-gradient(var(--oc-blue-9), var(--oc-blue-6) 42%, var(--oc-cyan-4) 76%);
+  }
+  .ts-pic {
+    position: relative;
+    z-index: 1;
+    height: 91cqh;
+    overflow: visible;
+  }
+  .ts-say {
+    grid-area: 1 / 2;
+    z-index: 2;
+  }
+  .ts-head {
+    font-size: 2.5em;
+  }
+  .ts-top {
+    text-wrap: balance;
+  }
+  .ya-then .ts-head {
+    font-size: 3.4em;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-head {
+      font-size: 1.5em;
+    }
+    .ya-then .ts-head {
+      font-size: 2em;
+    }
+    .ts-top,
+    .ya-tag,
+    .ya-parts {
+      display: none;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+      gap: 2cqh 0;
+      padding: 3cqh 5cqw 4cqh;
+    }
+    .ts-pic {
+      height: 100%;
+    }
+    .ts-say {
+      grid-area: 2 / 1;
+      gap: 0.5em;
+    }
+    .ts-head {
+      font-size: 1.2em;
+    }
+    .ts-line,
+    .ts-top {
+      font-size: 0.95em;
+    }
+    .ya-then .ts-head {
+      font-size: 2.4em;
+    }
+  }
+}
+.ya-sheet {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--ruled-too) 0.12cqw, transparent 0) 0 0 / 10cqw 10cqw,
+    linear-gradient(var(--ruled-too) 0.12cqw, transparent 0) 0 0 / 10cqw 10cqw,
+    linear-gradient(90deg, var(--ruled) 0.08cqw, transparent 0) 0 0 / 2cqw 2cqw,
+    linear-gradient(var(--ruled) 0.08cqw, transparent 0) 0 0 / 2cqw 2cqw,
+    var(--paper);
+  opacity: 0;
+  animation: fr-go 1s var(--turn) both;
+}
+.ya-plan {
+  opacity: 0;
+  animation: fr-go 1s var(--turn) both;
+}
+.ya-line {
+  fill: none;
+  stroke: var(--oc-white);
+  stroke-width: 1.8;
+  stroke-dasharray: 1;
+  animation: ya-draw 1.5s calc(0.3s + var(--n) * 0.3s) ease-in-out both;
+}
+@keyframes ya-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.ya-water {
+  fill: none;
+  stroke: var(--oc-cyan-3);
+  stroke-width: 1.4;
+  stroke-dasharray: 16 5 3 5;
+}
+.ya-tag {
+  fill: none;
+  stroke: var(--oc-yellow-4);
+  stroke-width: 1.6;
+  animation: ya-pop 0.4s calc(3.2s + var(--n) * 0.7s) both;
+  rect {
+    fill: var(--oc-yellow-4);
+  }
+  text {
+    fill: var(--oc-gray-9);
+    stroke: none;
+  }
+}
+@keyframes ya-pop {
+  from {
+    opacity: 0;
+  }
+}
+.ya-parts {
+  display: grid;
+  gap: 0.55em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1.3em;
+  font-weight: 600;
+  line-height: 1.2;
+  li {
+    display: grid;
+    grid-template-columns: 1.45em minmax(0, 1fr);
+    align-items: center;
+    gap: 0.6em;
+    animation: ya-pop 0.4s calc(3.2s + var(--n) * 0.7s) both;
+  }
+  b {
+    border-radius: 0.2em;
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+    font-family: var(--font-family-display);
+    line-height: 1.45;
+    text-align: center;
+  }
+}
+.ya-first {
+  opacity: 0;
+  animation: fr-go 0.6s calc(var(--turn) - 0.2s) both;
+}
+.ya-then {
+  animation: fr-come 0.9s calc(var(--turn) + 0.7s) both;
+}
+.ya-real {
+  animation: fr-come 1.2s var(--turn) both;
+}
+.ya-deep {
+  fill: var(--oc-blue-7);
+}
+.ya-cloud {
+  fill: color-mix(in srgb, var(--oc-white) 55%, transparent);
+}
+.ya-gull {
+  fill: none;
+  stroke: var(--oc-white);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+/* In front of what is under the water. */
+.ya-wave {
+  fill: color-mix(in srgb, var(--oc-blue-8) 66%, transparent);
+  animation: ya-wave 5s linear infinite;
+}
+@keyframes ya-wave {
+  to {
+    transform: translateX(112px);
+  }
+}
+.ya-glint {
+  fill: none;
+  stroke: color-mix(in srgb, var(--oc-cyan-2) 42%, transparent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  animation: ya-float 3s ease-in-out infinite alternate;
+}
+.ya-float {
+  transform-origin: 260px 340px;
+  animation: ya-float 3.4s ease-in-out infinite alternate;
+}
+@keyframes ya-float {
+  from {
+    transform: translateY(2px) rotate(-1.1deg);
+  }
+  to {
+    transform: translateY(-3px) rotate(1deg);
+  }
+}
+@container spot (max-aspect-ratio: 3/2) {
+  .ya-parts {
+    gap: 0.35em;
+    font-size: 0.86em;
+    text-align: left;
+  }
+  .ya-tag:is(g) {
+    transform: scale(1.5);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .fr-site {
+    font-size: 1.3em;
+  }
+  .fr-real {
+    font-size: 0.8em;
+  }
+}
+@container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+  .fr-site {
+    font-size: 1.15em;
+  }
+  .fr-real {
+    top: 4cqh;
+    left: 2cqw;
+    font-size: 0.6em;
+  }
+}
+@keyframes fr-go {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes fr-come {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The hull. The potato goes over the upper half from the left, and over the lower one on its way
+   back. What it has left behind shines. */
+.tv-shine {
+  --first: 0.5s;
+  --second: 3.9s;
+  --pass: 3.4s;
+  --end: 7.1s;
+  /* Where the sea stops and the sky begins, in the hull. */
+  --mirror: 55cqh;
+  --hull: color-mix(in srgb, var(--oc-indigo-9) 48%, var(--oc-black));
+  .ts-in {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 9cqh auto minmax(0, 1fr) 13cqh;
+    gap: 0;
+    padding: 0 4cqw;
+  }
+  /* Below the lines of the deck. */
+  .fr-real {
+    top: 7.5cqh;
+  }
+}
+.sn-hull {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(100deg, transparent 12%, color-mix(in srgb, var(--oc-white) 26%, transparent) 17%, transparent 22% 31%, color-mix(in srgb, var(--oc-white) 13%, transparent) 33%, transparent 36% 74%, color-mix(in srgb, var(--oc-white) 20%, transparent) 80%, transparent 85%),
+    linear-gradient(
+      var(--oc-orange-8) 2.4cqh,
+      var(--oc-orange-9) 0 4cqh,
+      var(--oc-white) 0 5cqh,
+      var(--hull) 0,
+      var(--oc-indigo-9) calc(var(--mirror) - 21cqh),
+      var(--oc-blue-7) calc(var(--mirror) - 3cqh),
+      var(--oc-cyan-3) var(--mirror),
+      color-mix(in srgb, var(--oc-indigo-9) 66%, var(--oc-black)) calc(var(--mirror) + 2cqh),
+      var(--hull) 89cqh,
+      var(--oc-white) 0 91cqh,
+      var(--oc-red-8) 0
+    );
+}
+.sn-name {
+  grid-row: 2;
+  align-items: center;
+  gap: 0.2em;
+  text-align: center;
+  .ts-head {
+    font-size: 6.2em;
+    font-style: italic;
+    letter-spacing: -0.02em;
+    text-shadow:
+      0 0.04em 0 var(--oc-black),
+      0 0.6em 0.35em color-mix(in srgb, var(--oc-black) 32%, transparent);
+  }
+  .ts-top {
+    font-family: var(--font-family-display);
+    font-size: 1.7em;
+    letter-spacing: 0.42em;
+    text-indent: 0.42em;
+    text-transform: uppercase;
+  }
+}
+/* Years in the sun and in the rain. */
+.sn-dull {
+  --pale: color-mix(in srgb, var(--oc-white) 15%, transparent);
+  --dark: color-mix(in srgb, var(--oc-gray-9) 13%, transparent);
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  height: 53cqh;
+  background:
+    radial-gradient(34cqw 26cqh at 14% 42%, var(--pale), transparent),
+    radial-gradient(28cqw 30cqh at 52% 78%, var(--pale), transparent),
+    radial-gradient(36cqw 24cqh at 88% 30%, var(--pale), transparent),
+    linear-gradient(90.6deg, transparent 6%, var(--dark) 6.6%, transparent 8.2% 19%, var(--pale) 19.5%, transparent 20.7% 33%, var(--dark) 34.2%, transparent 35% 47%, var(--dark) 47.4%, transparent 49.6% 61%, var(--pale) 62.4%, transparent 63% 74%, var(--dark) 75.4%, transparent 76.2% 85%, var(--dark) 85.5%, transparent 88% 94%, var(--pale) 94.6%, transparent 95.4%),
+    color-mix(in srgb, var(--oc-gray-6) 85%, transparent);
+  opacity: 0;
+  mask:
+    linear-gradient(90deg, transparent 50%, var(--oc-black) 58%) 100% 0 / 250% 100%,
+    linear-gradient(var(--oc-black) 89%, transparent);
+  mask-composite: intersect;
+  animation: sn-wipe var(--pass) var(--first) linear both;
+  &.is-low {
+    top: 47cqh;
+    mask-image: linear-gradient(270deg, transparent 50%, var(--oc-black) 58%), linear-gradient(transparent, var(--oc-black) 11%);
+    animation: sn-wipe-back var(--pass) var(--second) linear both;
+  }
+}
+@keyframes sn-wipe {
+  from {
+    opacity: 1;
+    mask-position: 100% 0, 0 0;
+  }
+  to {
+    opacity: 1;
+    mask-position: 0 0, 0 0;
+  }
+}
+@keyframes sn-wipe-back {
+  from {
+    opacity: 1;
+    mask-position: 0 0, 0 0;
+  }
+  to {
+    opacity: 1;
+    mask-position: 100% 0, 0 0;
+  }
+}
+/* Its pad is on the edge of the dull part all the way. */
+.sn-man {
+  --tall: 44cqh;
+  position: absolute;
+  top: 3cqh;
+  left: 0;
+  z-index: 2;
+  height: var(--tall);
+  aspect-ratio: 172 / 104;
+  opacity: 0;
+  animation: sn-pass var(--pass) var(--first) linear backwards;
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    animation: sn-rub 0.72s ease-in-out infinite alternate;
+  }
+  &.is-back {
+    top: 51cqh;
+    animation-name: sn-pass-back;
+    animation-delay: var(--second);
+  }
+}
+@keyframes sn-pass {
+  from {
+    opacity: 1;
+    transform: translateX(calc(-15cqw - var(--tall) * 1.27));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(calc(135cqw - var(--tall) * 1.27));
+  }
+}
+@keyframes sn-pass-back {
+  from {
+    opacity: 1;
+    transform: translateX(calc(115cqw - var(--tall) * 0.38)) scaleX(-1);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(calc(-35cqw - var(--tall) * 0.38)) scaleX(-1);
+  }
+}
+@keyframes sn-rub {
+  from {
+    transform: translateY(-6cqh) rotate(-5deg);
+  }
+  to {
+    transform: translateY(6cqh) rotate(6deg);
+  }
+}
+.sn-pad {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sn-spin 0.6s linear infinite;
+}
+@keyframes sn-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+/* Below the mirror: who did it, what it has to say, and whose work it is. */
+.sn-end {
+  position: relative;
+  display: grid;
+  grid-row: 3;
+  grid-template:
+    'man says line' auto
+    'man says site' auto / 26cqh minmax(0, 0.74fr) minmax(0, 1fr);
+  align-self: end;
+  align-items: center;
+  gap: 0.5em 2.4cqw;
+  padding-bottom: 1.6cqh;
+  .ts-line {
+    grid-area: line;
+    font-size: 1.18em;
+    text-align: center;
+    text-wrap: balance;
+    animation: fr-come 0.8s calc(var(--end) + 0.9s) both;
+  }
+  .fr-site {
+    grid-area: site;
+    justify-self: center;
+    font-size: 1.5em;
+    animation: fr-come 0.8s calc(var(--end) + 1.4s) both;
+  }
+}
+.sn-rests {
+  position: relative;
+  grid-area: man;
+  animation: sn-up 0.7s var(--end) cubic-bezier(0.3, 1.5, 0.6, 1) both;
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .bi {
+    position: absolute;
+    top: 14%;
+    left: 40%;
+    color: var(--oc-white);
+    font-size: 1.7em;
+    line-height: 1;
+    animation: sn-glint 1.7s calc(var(--end) + 0.7s) ease-in-out infinite;
+  }
+}
+@keyframes sn-up {
+  from {
+    transform: translateY(160%);
+  }
+}
+@keyframes sn-glint {
+  0%,
+  55%,
+  100% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  20%,
+  32% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.sn-says {
+  position: relative;
+  grid-area: says;
+  justify-self: start;
+  max-width: 11.2em;
+  padding: 0.6em 0.8em 0.65em;
+  border-radius: 0.7em;
+  background: var(--oc-white);
+  color: var(--oc-gray-9);
+  font-size: 1.12em;
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+  transform-origin: 0 70%;
+  animation: sn-says 0.35s calc(var(--end) + 0.5s) both;
+  &::before {
+    position: absolute;
+    bottom: 1em;
+    left: -0.65em;
+    border: 0.4em solid transparent;
+    border-right: 0.7em solid var(--oc-white);
+    border-left: 0;
+    content: '';
+  }
+}
+@keyframes sn-says {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+@container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+  .sn-name .ts-head {
+    font-size: 3.1em;
+  }
+  .sn-name .ts-top {
+    font-size: 0.9em;
+  }
+  .sn-end {
+    grid-template: 'man says site' auto / 27cqh minmax(0, 1fr) auto;
+    .ts-line {
+      display: none;
+    }
+    .fr-site {
+      font-size: 0.95em;
+    }
+  }
+  .sn-says {
+    padding: 0.35em 0.6em 0.4em;
+    font-size: 0.8em;
+    &::before {
+      bottom: 0.7em;
+    }
+  }
+}
+@container spot (max-aspect-ratio: 3/2) {
+  .sn-hull {
+    --mirror: 39cqh;
+  }
+  .sn-name .ts-head {
+    font-size: 4em;
+  }
+  .sn-name .ts-top {
+    font-size: 1.05em;
+  }
+  .sn-end {
+    grid-template:
+      'line line' auto
+      'man says' auto
+      'man site' auto / 25cqw minmax(0, 1fr);
+    align-self: center;
+    gap: 0.55em 4cqw;
+    padding: 5cqh 0 0;
+    .ts-line {
+      font-size: 1.15em;
+    }
+    .fr-site {
+      justify-self: start;
+      font-size: 1.3em;
+    }
+  }
+  .sn-says {
+    font-size: 1em;
+  }
+}
+/* There is no room for the stamp next to the name: it's on what is red, below the water. */
+@container spot (max-width: 420px) or (max-aspect-ratio: 19/10) {
+  .tv-shine .fr-real {
+    top: auto;
+    bottom: 1.8cqh;
+    left: 0;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    transform: none;
+  }
+}

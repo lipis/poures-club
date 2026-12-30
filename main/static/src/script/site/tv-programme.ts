@@ -738,11 +738,9 @@ class Player {
 
   /** The next one, without what the shows have already. */
   private playAd(): void {
-    const isTold = (spot: HTMLElement): boolean =>
-      this.now.slots.length > 0 &&
-      this.programme.repeats.includes(spot.dataset.kind || '');
-    let spot = this.channel.key === KIDS ? null : this.spots.next();
-    while (spot && isTold(spot)) spot = this.spots.next();
+    const isTold = (kind: string): boolean =>
+      this.now.slots.length > 0 && this.programme.repeats.includes(kind);
+    const spot = this.channel.key === KIDS ? null : this.spots.next(isTold);
     if (!spot) {
       // They are on their way, or there is no signal: the name of the channel stays.
       this.ads = 0;

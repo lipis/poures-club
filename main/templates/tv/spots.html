@@ -1,9 +1,9 @@
 ## A handful of ads (control/tv_spots.py), each a link to its news. site/tv.ts puts them
 ## on the screen one after the other, big or small: everything in one is sized by the
-## screen that it is on (tv-spots.css).
+## screen that it is on (tv-spots.css). The site of somebody else opens next to the TV.
 # for one in spots
   # set show = one.show
-  <a class="tv-spot tv-{{one.kind}}" {% if one.url %}href="{{one.url}}"{% else %}role="button" tabindex="0" data-tv-skip{% endif %} data-kind="{{one.kind}}" data-club="{{one.club or ''}}" data-sign="{{one.sign}}" data-title="{{one.title}}" data-seconds="{{one.seconds}}" data-why="{{one.why}}" {% if one.news %}aria-label="{{one.news}}"{% endif %} draggable="false">
+  <a class="tv-spot tv-{{one.kind}}" {% if one.url %}href="{{one.url}}" {% if '://' in one.url %}target="_blank" rel="noopener"{% endif %}{% else %}role="button" tabindex="0" data-tv-skip{% endif %} data-kind="{{one.kind}}" {% if one.near == 'sale' %}data-sale{% endif %} data-club="{{one.club or ''}}" data-sign="{{one.sign}}" data-title="{{one.title}}" data-seconds="{{one.seconds}}" data-why="{{one.why}}" {% if one.news %}aria-label="{{one.news}}"{% endif %} draggable="false">
     <div class="ts-in">
       # include 'tv/spot/' ~ one.kind ~ '.html'
     </div>

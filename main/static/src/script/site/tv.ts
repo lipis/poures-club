@@ -11,6 +11,7 @@ import {every, later, pageSignal} from '../common/page';
 import {openGallery} from './tv-gallery';
 import {hush, toggle} from './tv-sound';
 import {tap} from './tv-tally';
+import {Turns} from './tv-turns';
 
 const FEW = 12; // left in the queue, and it is time to ask for more
 const AGAIN = 20_000; // when there was no answer
@@ -59,6 +60,10 @@ export const learn = (spot: HTMLElement | null, by: 1 | -1): void => {
 ///////////////////////////////////////////////////////////////////////////////
 export class Spots {
   readonly queue: HTMLElement[] = [];
+  private readonly turns = new Turns<HTMLElement>(({dataset}) => ({
+    kind: dataset.kind || '',
+    isSale: 'sale' in dataset,
+  }));
   private readonly url: string;
   private isAsking = false;
   private askAt = 0;
@@ -75,7 +80,10 @@ export class Spots {
       return {spot, at: index - 2 * likes + (likes <= COOL ? 100 : 0)};
     });
     spots.sort((one, other) => one.at - other.at);
-    this.queue.push(...spots.map(({spot}) => spot));
+    this.turns.add(
+      this.queue,
+      spots.map(({spot}) => spot),
+    );
   }
 
   /** Asks for more when there are few left, or for all of them again when the ones that wait
@@ -104,8 +112,9 @@ export class Spots {
     }
   }
 
-  next(): HTMLElement | null {
-    const spot = this.queue.shift() ?? null;
+  /** The next one. isTold: whether a show has that kind already. */
+  next(isTold: (kind: string) => boolean = () => false): HTMLElement | null {
+    const spot = this.turns.next(this.queue, isTold);
     void this.fill();
     return spot;
   }
@@ -257,6 +266,10 @@ export class Tube {
     for (const image of all<HTMLImageElement>('img', spot))
       image.addEventListener('load', () => fit(spot), {once: true});
     void spot.offsetWidth; // so that it fades in
+    // Nor have the words, when nothing was written in these letters before.
+    void document.fonts?.ready.then(() => {
+      if (this.spot === spot) fit(spot);
+    });
     spot.classList.add('is-on');
     start(spot);
   }

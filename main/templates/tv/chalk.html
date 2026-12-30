@@ -1,0 +1,101 @@
+## What is drawn on the blackboard outside the pub (control/tv_board.py): each of them a few lines
+## of chalk, (its color, the line), in the order that somebody draws them. tv-board.css says how
+## fast. Nothing here has an id: the same ad can be on the page twice.
+# set WHITE = 'gray-1'
+# set YELLOW = 'yellow-3'
+# set PINK = 'pink-3'
+# set BLUE = 'cyan-3'
+# set GREEN = 'green-3'
+
+# set DOODLES = {
+  'beers': [
+    (WHITE, 'M17.6 43.4L11.5 101.1L43.1 106.1L55.1 49.3M17 53.4C2.8 47.1 -3.1 84.6 14 85.3'),
+    (WHITE, 'M102.4 43.4L108.5 101.1L76.9 106.1L64.9 49.3M103 53.4C117.2 47.1 123.1 84.6 106 85.3'),
+    (WHITE, 'M15.6 43.1C9 33.9 18.5 25.3 25.7 30.5C29.3 20.9 45.4 21.4 47.8 31.9C58.6 27.6 66.6 41 56.1 49.5C48.4 53.3 43.6 45.5 36.4 46.3C28.7 50.2 23.5 44.3 15.6 43.1'),
+    (WHITE, 'M104.4 43.1C111 33.9 101.5 25.3 94.3 30.5C90.7 20.9 74.6 21.4 72.2 31.9C61.4 27.6 53.4 41 63.9 49.5C71.6 53.3 76.4 45.5 83.6 46.3C91.3 50.2 96.5 44.3 104.4 43.1'),
+    (YELLOW, 'M27.3 59.1L23.3 90.8M40.1 61.1L34.1 92.6M92.7 59.1L96.7 90.8M79.9 61.1L85.9 92.6'),
+    (PINK, 'M60 14V4M47 17L42 9M73 17L78 9'),
+  ],
+  'moon': [
+    (YELLOW, 'M62 18C36 20 18 42 21 66 24 92 48 106 72 98 52 90 42 74 43 56 44 38 50 26 62 18z'),
+    (WHITE, 'M66 62H80L66 80H80'),
+    (WHITE, 'M84 38H100L84 58H100'),
+    (WHITE, 'M100 14H114L100 30H114'),
+  ],
+  'quiz': [
+    (YELLOW, 'M38 42C36 14 86 12 86 42 86 64 61 62 61 86'),
+    (YELLOW, 'M61 103V104'),
+    (WHITE, 'M14 62C13 50 32 50 31 61 31 70 22 70 22 79M22 88V89'),
+    (WHITE, 'M94 66C93 54 112 54 111 65 111 74 102 74 102 83M102 92V93'),
+  ],
+  'ball': [
+    (YELLOW, 'M60 18C86 18 104 37 104 61S86 104 60 104 16 85 16 61 34 18 60 18z'),
+    (WHITE, 'M29 30C48 46 48 76 29 92M91 30C72 46 72 76 91 92'),
+    (YELLOW, 'M6 40L11 43M3 62H9M8 86L12 83M114 40L109 43M117 62H111M112 86L108 83M46 8L48 13M74 8L72 13M46 114L48 109M74 114L72 109'),
+  ],
+  'tally': [
+    (WHITE, 'M14 16L12 58M25 15L24 59M36 17L35 58M47 15L47 59'),
+    (PINK, 'M4 52L57 22'),
+    (WHITE, 'M74 16L73 58M85 15L85 59M96 17L95 58M107 15L107 59'),
+    (PINK, 'M65 52L118 22'),
+    (WHITE, 'M14 74L12 114'),
+    (YELLOW, 'M25 73L25 115'),
+  ],
+  'mic': [
+    (WHITE, 'M33 26C44 14 64 20 66 36 67 50 54 60 41 55 27 50 24 36 33 26zM31 38L56 22M36 50L65 33'),
+    (YELLOW, 'M36 56L52 60M41 58L31 112 44 113 51 61'),
+    (PINK, 'M84 66V30L108 24V58M84 40L108 34'),
+    (PINK, 'M84 66C84 74 70 74 70 66S84 60 84 66zM108 58C108 66 94 66 94 58S108 52 108 58z'),
+    (BLUE, 'M96 106V82L106 88M96 106C96 113 84 113 84 106S96 100 96 106z'),
+  ],
+  'dog': [
+    (WHITE, 'M30 58Q28 42 46 40H74Q92 42 90 58L95 76Q96 94 78 98 60 102 42 98 24 94 25 76z'),
+    (WHITE, 'M42 40Q26 34 18 44 17 58 28 65 32 54 42 40zM78 40Q94 34 102 44 103 58 92 65 88 54 78 40z'),
+    (WHITE, 'M60 74Q46 68 36 76 27 88 34 95 45 101 54 93H66Q75 101 86 95 93 88 84 76 74 68 60 74z'),
+    (WHITE, 'M51 65Q60 60 69 65 70 73 60 75 50 73 51 65zM42 56V60M78 56V60'),
+    (PINK, 'M43 38L60 4 77 38'),
+    (YELLOW, 'M49 28H71M54 17H66M60 4V-3M53-1L67 6M67-1L53 6'),
+  ],
+  'clock': [
+    (WHITE, 'M60 18C86 18 104 37 104 61S86 104 60 104 16 85 16 61 34 18 60 18z'),
+    (WHITE, 'M60 26V32M60 90V96M25 61H31M89 61H95M36 36L40 40M84 36L80 40M36 86L40 82M84 86L80 82'),
+    (YELLOW, 'M60 61L52 34M60 61V40'),
+    (PINK, 'M14 20L22 28M6 38L14 40M106 20L98 28M114 38L106 40M40 4L43 12M80 4L77 12'),
+  ],
+  'fizz': [
+    (WHITE, 'M28 20L37 108H83L92 20M31 44Q42 50 52 44T72 44 90 44'),
+    (BLUE, 'M50 88C54 82 68 82 71 88 73 95 50 97 50 88z'),
+    (BLUE, 'M56 72V73M66 66V67M58 58V59M70 78V79M50 66V67M64 52V53'),
+    (YELLOW, 'M44 8L47 14M60 4V11M76 8L73 14'),
+  ],
+  'notes': [
+    (WHITE, 'M26 12L92 8 98 104 30 110z'),
+    (YELLOW, 'M38 30V42M34 32L38 30'),
+    (WHITE, 'M50 37L84 35M50 58L80 56'),
+    (YELLOW, 'M35 54Q41 50 42 56 40 62 36 65H43'),
+    (PINK, 'M78 74C90 74 94 84 90 92 84 100 68 100 63 90 60 80 68 73 78 74z'),
+  ],
+  'empty': [
+    (WHITE, 'M34 14L42 106H78L86 14z'),
+    (YELLOW, 'M37 40H42M49 40H54M61 40H66M73 40H78'),
+    (WHITE, 'M52 58L55 92'),
+  ],
+}
+
+# macro doodle(name)
+  <svg class="pb-pic" viewBox="0 -4 120 122" aria-hidden="true">
+    # for color, line in DOODLES[name]
+      <path pathLength="1" style="--n: {{loop.index0}}; stroke: var(--oc-{{color}})" d="{{line}}"/>
+    # endfor
+  </svg>
+# endmacro
+
+## A string of them along the top of the board, until the holidays are over.
+# macro lights()
+  <svg class="pb-lights" viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="none" stroke="var(--oc-gray-9)" stroke-width="2.500" d="M0 4Q50 30 100 6 150 30 200 6 250 30 300 6 350 30 400 4"/>
+    # for x, y, color in ((25, 14, 'red-5'), (62, 18, 'yellow-4'), (125, 15, 'green-5'), (165, 18, 'blue-4'), (225, 15, 'orange-5'), (268, 18, 'red-5'), (325, 15, 'yellow-4'), (365, 17, 'green-5'))
+      <rect style="--n: {{loop.index0}}" fill="var(--oc-{{color}})" x="{{x - 4}}" y="{{y}}" width="8" height="13" rx="4"/>
+    # endfor
+  </svg>
+# endmacro
