@@ -5,7 +5,7 @@ import XCTest
 /// what is on the screen after every step: the name of everything and where it is.
 final class LabTests: XCTestCase {
   static let out = ProcessInfo.processInfo.environment["LAB_OUT"] ?? "/tmp/lab"
-  static let site = "https://localhost:8443"
+  static let site = "https://\(ProcessInfo.processInfo.environment["LAB_HOST"] ?? "localhost"):8443"
   static var steps = 0
   let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
   let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")

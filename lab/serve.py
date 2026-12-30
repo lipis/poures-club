@@ -1,4 +1,5 @@
-"""The site itself on https://localhost:8443, on a computer that the simulated iPhone trusts."""
+"""The site itself on port 8443 of $LAB_HOST, a name that means this computer here, and
+that the simulated iPhone trusts."""
 
 import os
 import sys
@@ -12,6 +13,7 @@ from werkzeug.serving import WSGIRequestHandler  # noqa: E402
 from werkzeug.serving import run_simple  # noqa: E402
 
 OUT = sys.argv[1]
+HOST = os.environ.get('LAB_HOST', 'localhost')
 
 
 class Handler(WSGIRequestHandler):
@@ -32,7 +34,7 @@ def secure(app):
   def call(environ, start_response):
     def start(status, headers, exc_info=None):
       fixed = [
-        (name, value.replace('http%3A//localhost', 'https%3A//localhost').replace('http://localhost', 'https://localhost'))
+        (name, value.replace('http%3A//' + HOST, 'https%3A//' + HOST).replace('http://' + HOST, 'https://' + HOST))
         if name.lower() == 'location' else (name, value)
         for name, value in headers
       ]
