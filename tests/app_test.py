@@ -23183,6 +23183,25 @@ class AppTest(unittest.TestCase):
     other = self.whole_match(self.alice, self.carol)
     self.assertNotIn('ct-look', self.tv('/tv/replay/%s/film/' % other.ref).text)
 
+  def test_a_very_full_programme_never_switches_the_tv_off(self):
+    """memcache takes a megabyte and no more, and the programme grows with all that we do."""
+    import random
+    from unittest import mock
+
+    from google.appengine.api import memcache
+
+    full = '<p>Πουρές</p>' * 200_000
+    # Nothing makes this one any smaller, so it is written for everybody who asks.
+    noise = ''.join(random.Random(4).choices([chr(n) for n in range(0x100, 0x500)], k=1_200_000))
+    for text, times in ((full, 1), (noise, 2)):
+      memcache.flush_all()
+      with mock.patch('flask.render_template', return_value=text) as written:
+        for _ in range(2):
+          page = self.client.get('/tv/programme/')
+          self.assertEqual(page.status_code, 200)
+          self.assertTrue(page.text == text)
+      self.assertEqual(written.call_count, times)
+
   # Slam ------------------------------------------------------------------------
   def slam_players(self, count):
     """The first `count` of alice, bob, carol, dave... ranked in that order."""

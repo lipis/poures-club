@@ -199,8 +199,9 @@ def programme():
     sees_bets,
     in_crew,
   )
-  text = memcache.get(key)
-  if text is None:
+  kept = memcache.get(key)
+  text = zlib.decompress(kept).decode('utf-8') if kept else ''
+  if not text:
     viewer, special = viewer_of(sees_bets, in_crew), tv_desk.special()
     ready = shows(viewer)
     on = {one.show.name for one in ready}
@@ -218,7 +219,11 @@ def programme():
       ),
       special=special and {name: special[name] for name in ('show', 'channel', 'start')},
     )
-    memcache.set(key, text, time=KEPT)
+    # It grows with everything that we do, and memcache takes a megabyte and no more.
+    try:
+      memcache.set(key, zlib.compress(text.encode('utf-8')), time=KEPT)
+    except ValueError:  # then it is written every time, but nobody's screen goes dark
+      logging.warning('tv.programme_not_kept bytes=%d', len(text))
   return markupsafe.Markup(text)
 
 
