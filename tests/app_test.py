@@ -15,6 +15,7 @@ import tempfile
 import unittest
 import warnings
 from collections import namedtuple
+from datetime import UTC
 from datetime import datetime
 from datetime import date
 from datetime import time
@@ -5235,12 +5236,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual(asked(), 'shop')
     send('say/line/', text='x' * 999)
     self.assertEqual(new_today(), self.at('road') + '#today')
-
-    # Something else that they answered elsewhere.
-    today.return_value += timedelta(days=1)
-    self.assertEqual(asked(), 'shop')
-    own.over_for_today()
-    self.assertIsNone(asked())
 
     # A new file leaves it all as it is.
     self.login(maker)
@@ -38555,6 +38550,122 @@ class AppTest(unittest.TestCase):
     page = self.page(self.BENCH)
     self.assertIn('wa.me', row(page, 'academy-news"', 'Ann'))
     self.assertNotIn('wa.me', row(page, 'id="waiting"', 'Una'))
+
+  def test_the_bench_asks_its_owner_for_one_thing_a_day(self):
+    import garmin_club
+    import my_runs
+    import road
+    import road_life_test as made_up
+
+    self.addCleanup(garmin_club._cache.clear)
+    record = {'7': {'value': 42000, 'date': '2021-05-02'}}
+    garmin_club._cache[garmin_club.RECORDS_PATH] = {'people': {'two-g': record}}
+    maker = self.make_user(my_runs.OWNER, admin=True)
+    owner = self.member_of(road.RIDER, 'marathon', garmin='two-g')
+    self.login(maker)
+    trips = [self.a_trip(3, '2022-08-01')]
+    life = dict(life=made_up.LIFE, pictures=made_up.PICTURES)
+    self.put_road(runs=made_up.RUNS, rides=made_up.RIDES, trips=trips, **life)
+    self.give('academy', self.stored(owner), 'Hilltown')
+    page = lambda: self.main_of(self.BENCH)
+    self.assertNotIn('bench-row', page())  # nobody else sees any of it
+    self.login(self.stored(owner))
+    google = GooglePhotos(self)
+
+    def card():
+      """What they are asked, or what they gave."""
+      found = re.search(r'<section class="story-card bench-today.*?</section>', page(), re.S)
+      return found and found[0]
+
+    def send(path, **data):
+      answer = self.client.post(self.at('road') + path, data={'next': self.BENCH, **data})
+      self.assertEqual(answer.location, 'http://localhost' + self.BENCH)
+
+    day = made_up.ANY_DAY
+    with self.on_day(day):
+      # The rules of the room come before any question, and a photo of them before the rest.
+      self.assertIn('bench-me', page())
+      self.assertIsNone(card())
+      self.client.post('/branches/academy/read/')
+      asked = card()
+      self.assertIn('value="photo/%d"' % owner.key.id(), asked)
+      self.assertIn('data-photo-upload="#bench-now"', asked)
+      self.assertEqual(page().count('class="photo-actions"'), 1)
+      self.assertIn('href="/%s/"' % road.RIDER, page())
+      self.assertIn('href="%s"' % self.at('road'), page())
+      self.assertNotIn('bench-bubble', page())
+      self.assert_in_every_language(self.BENCH)
+      send('later/face/')
+      self.assertIsNone(card())
+      self.assertIn('<span class="bench-bubble">Κανένα άγχος.</span>', page())
+      self.assertEqual(page().count('class="photo-actions"'), 1)
+      self.assert_in_every_language(self.BENCH)
+    day += timedelta(days=1)
+    with self.on_day(day):
+      asked = card()
+      self.assertNotIn('bench-bubble', page())
+      self.assertIn('value="road/shop"', asked)
+      self.assertIn('crew-shop', asked)
+      google.pick('road/shop', {'one': self.a_shot(1)})
+      given = card()
+      photo = re.search(r'src="%sown-(\w+)\.jpg"' % self.at('road'), given)[1]
+      self.assertIn('href="%s#photo-%s"' % (self.at('road'), photo), given)
+      self.assertNotIn('<form', given)
+      self.assert_in_every_language(self.BENCH)
+      self.client.post('%sown/%s/delete/' % (self.at('road'), photo))
+      self.assertIsNone(card())  # they took it back, and that was it for the day
+      self.assertNotIn('bench-bubble', page())
+    day += timedelta(days=1)
+    with self.on_day(day):
+      asked = card()
+      key = re.search(r'action="%ssay/([\w-]+)/"' % self.at('road'), asked)[1]
+      self.assertIn('Τι απαντάς', asked)
+      send('say/%s/' % key, text='Why <not>?')
+      given = card()
+      self.assertIn('<span class="bench-bubble">Why &lt;not&gt;?</span>', given)
+      self.assertIn('href="%s#crazy"' % self.at('road'), given)
+      self.assertNotIn('<form', given)
+      self.assert_in_every_language(self.BENCH)
+
+    # A new face, as late as it gets the night before: it is the next day in Greece already.
+    late = datetime(day.year, day.month, day.day, 23, 30, tzinfo=UTC)
+    owner = self.stored(owner)
+    owner.photo = int(late.timestamp() * 1000)
+    owner.put()
+    with self.on_day(day + timedelta(days=1)):
+      given = card()
+      self.assertIn('Από σήμερα έτσι σε βλέπουν όλοι.', given)
+      self.assertIn('href="/%s/"' % road.RIDER, given)
+      self.assertNotIn('<form', given)
+      self.assert_in_every_language(self.BENCH)
+    with self.on_day(day + timedelta(days=60)):
+      self.assertNotIn('bench-now', card())
+      # They put it off, and then add a photo from the end of their page all the same.
+      send('later/shop/')
+      self.assertIsNone(card())
+      self.assertIn('bench-bubble', page())
+      google.pick('road', {'two': self.a_shot(2)})
+      self.assertIn('#photo-', card())
+      self.assertNotIn('bench-bubble', page())
+
+    # Without a photo a potato does what they did that day.
+    scene_of = sys.modules['control.academy_own'].scene_of
+    for scene, on_wheels, up in (
+      ('riding', True, 2000),
+      ('mountain', False, 2000),
+      ('running', False, 90),
+    ):
+      self.assertEqual(scene_of({'key': 'day-1', 'on_wheels': on_wheels, 'row': {'up': up}}), scene)
+
+  def test_the_bench_of_an_owner_with_no_page_of_their_own(self):
+    self.open_academy()
+    self.assertNotIn('bench-row', self.main_of(self.BENCH))
+    self.login(self.alice)
+    page = self.main_of(self.BENCH)
+    self.assertNotIn('bench-today', page)
+    self.assertNotIn('zoo-cover', page)
+    self.assertIn('data-photo-upload="#bench-face"', page)
+    self.assertIn('href="/alice/"', page)
 
   def test_the_phone_of_an_athlete(self):
     """The same rule as for the WhatsApp button everywhere else."""

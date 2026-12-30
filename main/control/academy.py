@@ -5,7 +5,8 @@ while the Academy has a branch, and until then there is no such page.
 
 /academy/bench/ is what the runners and the riders are run from, by whoever owns the branch: who
 is what, one sheet for each of them, and a word to send on WhatsApp. All of it is worked out
-(coach.py) from what the pages of the two clubs show to everybody.
+(coach.py) from what the pages of the two clubs show to everybody. For the owner it begins with
+something about themselves (academy_own.py).
 
 /academy/courts/ is the same for the tennis, for whoever co-owns it: how everybody plays these
 days and who should play next. The sheet of a player is the tennis profile that they have
@@ -16,6 +17,7 @@ wrong, and everybody else hears that they don't exist."""
 
 import collections
 from datetime import date
+import importlib
 import urllib.parse
 import zlib
 
@@ -339,6 +341,8 @@ def academy_bench():
     bool(entry.kinds) and entry.kinds[0].key in coach.ON_WHEELS for entry in found.entries
   ]
   km = sum(entry.athlete.km or 0 for entry in found.entries)
+  # Out of the circle that the pages of the athletes would make with this one.
+  own = importlib.import_module('control.academy_own')
   waiting = [
     ('eye-slash', 'Κρυφά στο Garmin', found.hidden),
     ('smartwatch', 'Χωρίς ρολόι ακόμα', found.unlinked),
@@ -350,6 +354,8 @@ def academy_bench():
     og_image=picture_url(),
     branch=academy_store.branch(),
     desks=desks(me),
+    own=own.page_of(me) if academy_store.branch().owner.key == me.key else None,
+    me=me,
     line=coach.OF_THE_DAY[today.weekday()],
     counts=[
       (len(cards), plural(len(cards), 'αθλητής', 'αθλητές')),
