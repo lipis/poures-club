@@ -125,6 +125,11 @@ class Branch:
   #############################################################################
   # What there is to do (branch_desk.py)
   #############################################################################
+  @property
+  def can_wait(self):
+    """Whether anything ever does. Every page asks, so the rest aren't asked any more."""
+    return type(self).waits is not Branch.waits
+
   def waits(self, user_db):
     """The branch_desk.Things that wait for user_db, who has it."""
     return []

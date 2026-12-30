@@ -144,4 +144,4 @@ def tell(branch_key):
 
 def tell_all():
   """Every morning. Returns how many heard."""
-  return sum(tell(key) for key in branches.BRANCHES)
+  return sum(tell(key) for key, branch in branches.BRANCHES.items() if branch.can_wait)
