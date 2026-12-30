@@ -16,50 +16,55 @@ jobs:
       fail-fast: false
       matrix:
         runner: [macos-26, xcode-27]
+        test: [test1Page, test2Safari]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 20
     env:
       LAB_OUT: /tmp/lab
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
     steps:
       - uses: actions/checkout@v4
 
-      - name: What is here
-        run: |
-          mkdir -p $LAB_OUT
-          (sw_vers; ls -d /Applications/Xcode*; xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices available) | tee $LAB_OUT/here.txt
-
       - name: Boot an iPhone
         run: |
-          read UDID IOS ROOT NAME < <(python3 lab/pick.py)
+          mkdir -p $LAB_OUT
+          read UDID IOS NAME ROOT < <(python3 lab/pick.py)
           echo "UDID=$UDID" >> $GITHUB_ENV
           echo "ROOT=$ROOT" >> $GITHUB_ENV
-          echo "$NAME iOS $IOS" | tee $LAB_OUT/phone.txt
+          echo "LAB $NAME iOS $IOS"
           xcrun simctl boot "$UDID"
-          (brew list xcodegen >/dev/null 2>&1 || brew install xcodegen) 2>&1 | tail -1 &
-          xcrun simctl bootstatus "$UDID" -b | tail -2
-          wait
-
-      - name: The page
-        run: |
+          (brew install xcodegen 2>&1 | tail -1; cd lab && xcodegen generate --quiet && xcodebuild build-for-testing -project Lab.xcodeproj -scheme Lab \
+            -destination "id=$UDID" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO > $LAB_OUT/build.log 2>&1 || tail -40 $LAB_OUT/build.log) &
           python3 lab/server.py $LAB_OUT > /dev/null 2>&1 &
-          sleep 1
-          curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8123/
+          xcrun simctl bootstatus "$UDID" -b | tail -2
+          # Safari's very first launch is slow and has things to say.
+          xcrun simctl openurl "$UDID" http://localhost:8123/?first=1 || true
+          wait %1
+          sleep 5
 
       - name: Drive it
         run: |
-          cd lab && xcodegen generate --quiet
-          TEST_RUNNER_LAB_OUT=$LAB_OUT xcodebuild test -project Lab.xcodeproj -scheme Lab \
+          python3 lab/server.py $LAB_OUT > /dev/null 2>&1 &
+          sleep 1
+          cd lab
+          TEST_RUNNER_LAB_OUT=$LAB_OUT xcodebuild test-without-building -project Lab.xcodeproj -scheme Lab \
+            -only-testing:LabUITests/LabTests/${{ matrix.test }} \
             -destination "id=$UDID" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO \
-            > $LAB_OUT/xcodebuild.log 2>&1 || tail -60 $LAB_OUT/xcodebuild.log
+            > $LAB_OUT/xcodebuild.log 2>&1 || tail -40 $LAB_OUT/xcodebuild.log
           grep '^LAB' $LAB_OUT/xcodebuild.log || true
 
-      - name: What iOS calls things
+      - name: What the page noticed
         if: always()
-        run: python3 lab/strings.py "$ROOT" $LAB_OUT/strings.json || true
+        run: cut -c1-700 $LAB_OUT/page.log
+
+      - name: What iOS calls things
+        if: matrix.test == 'test1Page'
+        run: python3 lab/strings.py "$ROOT"
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: lab-${{ matrix.runner }}
+          name: lab-${{ matrix.runner }}-${{ matrix.test }}
           path: /tmp/lab
           retention-days: 3

@@ -1,11 +1,10 @@
 import XCTest
 
-/// Drives Safari on a simulated iPhone the way a thumb would, and keeps a picture
-/// and the names of everything on the screen after every step.
+/// Drives Safari on a simulated iPhone the way a thumb would, and writes down what
+/// is on the screen after every step: the name of everything and where it is.
 final class LabTests: XCTestCase {
   static let out = ProcessInfo.processInfo.environment["LAB_OUT"] ?? "/tmp/lab"
   static var steps = 0
-  let page = URL(string: "http://localhost:8123/")!
   let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
   let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
   let webapp = XCUIApplication(bundleIdentifier: "com.apple.webapp")
@@ -20,26 +19,27 @@ final class LabTests: XCTestCase {
 
   func note(_ text: String) {
     print("LAB \(text)")
-    let path = Self.out + "/steps.log"
-    let line = text + "\n"
-    if let file = FileHandle(forWritingAtPath: path) {
-      file.seekToEndOfFile()
-      file.write(line.data(using: .utf8)!)
-      file.closeFile()
-    } else {
-      try? line.write(toFile: path, atomically: true, encoding: .utf8)
-    }
   }
 
-  func shot(_ name: String, _ apps: XCUIApplication...) {
+  /// Every named thing on the screen, with its frame.
+  func tell(_ name: String, _ app: XCUIApplication) {
     Self.steps += 1
-    let base = String(format: "%@/%02d-%@", Self.out, Self.steps, name)
-    try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: base + ".png"))
-    for (i, app) in apps.enumerated() {
-      let path = base + (i == 0 ? "" : "-\(i)") + ".txt"
-      try? app.debugDescription.write(toFile: path, atomically: true, encoding: .utf8)
+    try? XCUIScreen.main.screenshot().pngRepresentation
+      .write(to: URL(fileURLWithPath: String(format: "%@/%02d-%@.png", Self.out, Self.steps, name)))
+    note("---- \(name) (\(Int(Date().timeIntervalSince1970) % 10000))")
+    let pattern = #"^\s*→?\s*([A-Za-z ()]+), 0x[0-9a-f]+, (?:pid: \d+, )?\{\{([-\d.]+), ([-\d.]+)\}, \{([-\d.]+), ([-\d.]+)\}\}(.*)$"#
+    guard let regex = try? NSRegularExpression(pattern: pattern) else { return }
+    var before = ""
+    for line in app.debugDescription.split(separator: "\n").map(String.init) {
+      guard let m = regex.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) else { continue }
+      let part = { (i: Int) in String(line[Range(m.range(at: i), in: line)!]) }
+      let (x, y, w, h) = (Double(part(2))!, Double(part(3))!, Double(part(4))!, Double(part(5))!)
+      let rest = part(6)
+      if w < 1 || h < 1 || y > 960 || y + h < 0 || !rest.contains(": '") { continue }
+      let said = "\(part(1)) [\(Int(x)),\(Int(y)) \(Int(w))x\(Int(h))]\(rest.prefix(150))"
+      if said != before { note("  " + said) }
+      before = said
     }
-    note("shot \(base)")
   }
 
   func find(_ app: XCUIApplication, _ labels: [String]) -> XCUIElement? {
@@ -57,24 +57,27 @@ final class LabTests: XCTestCase {
       note("MISSING \(labels)")
       return false
     }
-    note("tap \(found.label) at \(found.frame)")
+    note("tap '\(found.label)' at \(found.frame)")
     found.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     pause(wait)
     return true
   }
 
-  func seen(_ app: XCUIApplication, _ label: String) {
+  func seen(_ app: XCUIApplication, _ label: String) -> Bool {
     if let found = find(app, [label]) {
       note("SEEN \(label) at \(found.frame) hittable=\(found.isHittable)")
-    } else {
-      note("NOT SEEN \(label)")
+      return true
     }
+    note("NOT SEEN \(label)")
+    return false
   }
 
-  func openPage(_ url: URL) {
+  func openPage(_ what: String) {
+    let url = URL(string: "http://localhost:8123/?\(what)=\(Int(Date().timeIntervalSince1970))")!
     XCUIDevice.shared.system.open(url)
     _ = safari.wait(for: .runningForeground, timeout: 30)
-    pause(4)
+    for _ in 0..<10 where find(safari, ["Share address"]) == nil { pause(1.5) }
+    pause(1)
   }
 
   func pullUp(_ app: XCUIApplication) {
@@ -86,71 +89,66 @@ final class LabTests: XCTestCase {
 
   /// The button on the page opens the share sheet of the system: is it there?
   func test1Page() {
-    openPage(page)
-    shot("page", safari)
     for name in ["Share address", "Share title and address"] {
+      openPage("own")
       note("== \(name)")
-      tap(safari, name, wait: 3)
-      shot("sheet", safari)
-      seen(safari, "Add to Home Screen")
-      pullUp(safari)
-      shot("sheet-up", safari)
-      seen(safari, "Add to Home Screen")
-      if tap(safari, "View More", "More Actions") {
-        shot("sheet-more", safari)
-        seen(safari, "Add to Home Screen")
+      tell("page", safari)
+      guard tap(safari, name, wait: 4) else { continue }
+      tell("own-sheet", safari)
+      if !seen(safari, "Add to Home Screen") {
+        pullUp(safari)
+        tell("own-sheet-up", safari)
+        if !seen(safari, "Add to Home Screen") {
+          pullUp(safari)
+          tell("own-sheet-end", safari)
+          note("ANSWER \(name): \(seen(safari, "Add to Home Screen") ? "yes" : "no")")
+        } else {
+          note("ANSWER \(name): yes, after a pull")
+        }
+      } else {
+        note("ANSWER \(name): yes, at once")
       }
-      pullUp(safari)
-      shot("sheet-end", safari)
-      seen(safari, "Add to Home Screen")
-      if !tap(safari, "Close", "Done", "header.closeButton") {
-        safari.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
-      }
+      safari.terminate()
       pause(2)
-      shot("closed", safari)
     }
   }
 
-  /// The way of Safari itself, up to the icon.
+  /// The way of Safari itself, up to the icon, and then the app.
   func test2Safari() {
-    openPage(page)
-    shot("page", safari)
-    if find(safari, ["Share", "ShareButton"]) == nil {
-      tap(safari, "MoreMenuButton", "More", "PageFormatMenuButton", "Page Menu")
-      shot("menu", safari)
+    openPage("way")
+    tell("page", safari)
+    if find(safari, ["ShareButton"]) == nil {
+      tap(safari, "MoreMenuButton", "More", "PageFormatMenuButton", "Page Menu", wait: 2.5)
+      tell("menu", safari)
     }
-    tap(safari, "ShareButton", "Share", wait: 3)
-    shot("share", safari)
-    seen(safari, "Add to Home Screen")
-    pullUp(safari)
-    shot("share-up", safari)
-    seen(safari, "Add to Home Screen")
-    if find(safari, ["Add to Home Screen"]) == nil {
-      tap(safari, "View More", "More Actions")
-      shot("share-more", safari)
+    tap(safari, "ShareButton", "Share", "Share…", wait: 4)
+    tell("share", safari)
+    if !seen(safari, "Add to Home Screen") {
+      tap(safari, "View More", "More Actions", wait: 2)
+      if !seen(safari, "Add to Home Screen") {
+        pullUp(safari)
+      }
+      tell("share-up", safari)
     }
-    tap(safari, "Add to Home Screen", wait: 3)
-    shot("add", safari, springboard)
-    tap(safari, "Add", wait: 3)
-    shot("added", safari, springboard)
+    tap(safari, "Add to Home Screen", wait: 4)
+    tell("add", safari)
+    tap(safari, "Add", wait: 4)
+    note("after Add: safari \(safari.state.rawValue), springboard \(springboard.state.rawValue)")
+    tell("added-safari", safari)
     XCUIDevice.shared.press(.home)
-    pause(2)
-    shot("home", springboard)
-  }
-
-  func test3App() {
-    XCUIDevice.shared.press(.home)
-    pause(1)
-    for _ in 0..<4 where !(find(springboard, ["Lab"])?.isHittable ?? false) {
+    pause(3)
+    tell("home", springboard)
+    for _ in 0..<3 where find(springboard, ["Lab", "Poures Lab"])?.isHittable != true {
       springboard.swipeLeft()
-      pause(1)
+      pause(1.5)
+      tell("home-next", springboard)
     }
-    shot("home", springboard)
-    tap(springboard, "Lab", wait: 6)
-    shot("app", webapp, springboard)
+    tap(springboard, "Lab", "Poures Lab", wait: 7)
+    note("app: \(webapp.state.rawValue)")
+    tell("app", webapp)
     tap(webapp, "Ask for notifications", wait: 3)
-    shot("app-ask", webapp, springboard)
-    tap(springboard, "Allow", wait: 2)
-    shot("app-allowed", webapp, springboard)
+    tell("app-ask", springboard)
+    tap(springboard, "Allow", wait: 3)
+    tell("app-allowed", webapp)
   }
 }

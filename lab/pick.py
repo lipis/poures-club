@@ -13,4 +13,4 @@ runtime = ios[-1]
 phones = [d for d in listed['devices'].get(runtime['identifier'], []) if d['name'].startswith('iPhone')]
 order = ['iPhone 17', 'iPhone 18', 'iPhone 16', 'iPhone 17 Pro', 'iPhone 16 Pro']
 phones.sort(key=lambda d: order.index(d['name']) if d['name'] in order else 99)
-print(phones[0]['udid'], runtime['version'], runtime.get('runtimeRoot', ''), phones[0]['name'].replace(' ', '_'))
+print(phones[0]['udid'], runtime['version'], phones[0]['name'].replace(' ', '_'), runtime.get('runtimeRoot', ''))
