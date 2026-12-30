@@ -305,6 +305,13 @@
   .tv[data-channel='tennis'] & {
     display: grid;
   }
+  /* There is room for the whole court, on a phone too, from closer. */
+  &::before {
+    display: block;
+    background-position: 54% 58%;
+    background-size: auto 250%;
+    mask-image: none;
+  }
   @media (--phone) {
     grid-template-columns: minmax(0, 1fr);
     align-content: center;
@@ -358,32 +365,33 @@
   );
 }
 /* The first one when something is played for a cup: its court from above, and its name. in,
-   out: the two colours of the ground. glow: what goes with them. */
+   out: the two colours of the ground, as on the court of its matches (courts.css). glow: what
+   goes with them. */
 .tv {
   &[data-look='finals'] {
-    --in: var(--oc-blue-8);
-    --out: var(--oc-indigo-9);
-    --glow: var(--oc-cyan-3);
+    --in: color-mix(in srgb, var(--oc-indigo-7) 50%, var(--oc-blue-7));
+    --out: color-mix(in srgb, var(--oc-indigo-9) 58%, var(--oc-black));
+    --glow: var(--oc-grape-2);
   }
-  &[data-look='winter'] {
-    --in: var(--oc-blue-6);
-    --out: var(--oc-cyan-7);
+  &[data-look='melbourne'] {
+    --in: var(--oc-blue-8);
+    --out: color-mix(in srgb, var(--oc-blue-4) 72%, var(--oc-cyan-6));
     --glow: var(--oc-yellow-4);
   }
-  &[data-look='spring'] {
-    --in: var(--oc-orange-8);
-    --out: var(--oc-orange-9);
+  &[data-look='paris'] {
+    --in: color-mix(in srgb, var(--oc-orange-8) 84%, var(--oc-gray-6));
+    --out: color-mix(in srgb, var(--oc-orange-9) 84%, var(--oc-gray-6));
     --glow: var(--oc-orange-1);
   }
-  &[data-look='summer'] {
-    --in: var(--oc-green-7);
-    --out: var(--oc-green-9);
-    --glow: var(--oc-grape-2);
-    --mown: var(--oc-green-8);
+  &[data-look='london'] {
+    --in: color-mix(in srgb, var(--oc-green-8) 76%, var(--oc-lime-9));
+    --out: color-mix(in srgb, var(--oc-green-9) 76%, var(--oc-lime-9));
+    --glow: var(--oc-violet-2);
+    --mown: color-mix(in srgb, var(--oc-green-7) 74%, var(--oc-lime-7));
   }
-  &[data-look='autumn'] {
-    --in: var(--oc-blue-8);
-    --out: var(--oc-green-9);
+  &[data-look='new-york'] {
+    --in: color-mix(in srgb, var(--oc-blue-9) 74%, var(--oc-gray-6));
+    --out: color-mix(in srgb, var(--oc-lime-9) 48%, var(--oc-gray-6));
     --glow: var(--oc-yellow-4);
   }
 }
@@ -425,7 +433,7 @@
     animation: tv-court 2.2s cubic-bezier(0.2, 0.7, 0.3, 1) both;
   }
 }
-.tv:is([data-look='winter'], [data-look='spring'], [data-look='summer']) .tv-ident::before {
+.tv:is([data-look='melbourne'], [data-look='paris'], [data-look='london']) .tv-ident::before {
   background: linear-gradient(115deg, color-mix(in srgb, var(--oc-yellow-1) 46%, transparent), transparent 46%) !important;
 }
 .tv-court-in {
@@ -448,7 +456,7 @@
   }
 }
 /* From one channel to another: for a moment there is only snow, as on every old TV, and the
-   number stays a little longer. */
+   number stays a little longer, in a corner that is dark enough to read it. */
 .tv-zap {
   position: absolute;
   inset: 0;
@@ -476,21 +484,29 @@
       tv-snow 0.18s steps(3) infinite,
       tv-gone 0.12s 0.38s both;
   }
-  :is(b, span) {
+  p {
     position: absolute;
-    top: 0.32em;
-    left: 0.5em;
+    inset: 0;
+    z-index: 1;
+    margin: 0;
+    padding: clamp(14px, 3vw, 36px) clamp(18px, 4vw, 48px);
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--oc-black) 92%, transparent) 18%,
+      transparent 50%
+    );
     color: var(--oc-green-4);
     font-family: var(--font-family-display);
-    font-size: clamp(44px, 9vw, 110px);
+    font-size: clamp(20px, 2.6vw, 34px);
     font-weight: 800;
     line-height: 1;
-    text-shadow: 0 0 0.12em var(--oc-black), 0 0.03em 0 var(--oc-black);
+    text-shadow: 0 0 0.3em var(--oc-black);
   }
-  span {
-    top: 3.9em;
-    left: 1.05em;
-    font-size: clamp(20px, 2.6vw, 34px);
+  b {
+    display: block;
+    margin-bottom: 0.12em;
+    font-size: clamp(56px, 9vw, 118px);
+    line-height: 0.9;
   }
 }
 @keyframes tv-snow {

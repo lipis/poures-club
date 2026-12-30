@@ -140,13 +140,14 @@ def until(at, now=None):
 
 
 def look_of(slam_db, surface=None):
-  """What the Slam looks like on Poures TV: seasons.FINALS, or the real one that is its own
-  (seasons.slam_look()). None without a Slam: a match like any other has a normal court."""
+  """What the Slam looks like on Poures TV (seasons.LOOKS), and with a surface what a match of
+  it on that one does. None without a Slam: any other match has a normal court."""
   if not slam_db:
     return None
   if slam_db.finals_year:
     return seasons.FINALS
-  return seasons.slam_look(local_date(slam_db.draw_at or slam_db.created), surface)
+  look = seasons.slam_look(local_date(slam_db.draw_at or slam_db.created))
+  return seasons.look_on(look, surface) if surface else look
 
 
 def finals_name(year):

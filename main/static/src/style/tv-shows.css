@@ -1933,17 +1933,11 @@ ul.sh-brief {
   gap: 2cqh 0;
 }
 .sh-sets:not(.tv-spot) {
-  --court: var(--oc-blue-7);
+  --court: var(--ct-in);
   display: grid;
   align-self: center;
   gap: 0.5em;
   width: 100%;
-  &[data-surface='clay'] {
-    --court: var(--oc-orange-8);
-  }
-  &[data-surface='grass'] {
-    --court: var(--oc-green-8);
-  }
 }
 .sh-sets-row {
   display: flex;
@@ -2425,6 +2419,75 @@ ul.sh-brief {
   @container spot (max-aspect-ratio: 3/2) {
     .ts-in {
       grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+/* The cup of a Slam stands in its city, as tall as a tower, with the words over the roofs. That
+   of the Finals is under the lights of the arena: whoever takes it has a crown there already,
+   so that one stays out of the picture. */
+.sh-film[data-look] {
+  --at: 0%;
+  background:
+    linear-gradient(color-mix(in srgb, var(--oc-black) 86%, transparent) 34%, color-mix(in srgb, var(--oc-black) 30%, transparent) 92%),
+    var(--city) var(--at) 100% / auto 38cqh repeat-x,
+    var(--sky);
+  &[data-look='melbourne'] {
+    --city: url('/p/img/courts/melbourne.svg');
+    --sky: var(--oc-blue-5);
+    --at: 60%;
+  }
+  &[data-look='paris'] {
+    --city: url('/p/img/courts/paris.svg');
+    --sky: var(--oc-blue-3);
+    --at: 16%;
+  }
+  &[data-look='london'] {
+    --city: url('/p/img/courts/london.svg');
+    --sky: var(--oc-blue-2);
+    --at: 42%;
+  }
+  &[data-look='new-york'] {
+    --city: url('/p/img/nyc/manhattan.svg');
+    --sky: var(--oc-indigo-9);
+  }
+  &[data-look='finals'] {
+    background:
+      linear-gradient(color-mix(in srgb, var(--oc-black) 34%, transparent), color-mix(in srgb, var(--oc-black) 78%, transparent)),
+      url('/p/img/courts/finals.svg') -70cqh 0 / auto 100cqh repeat-x,
+      var(--oc-black);
+  }
+  &:not([data-look='finals']) .ts-note {
+    display: none;
+  }
+  &:not([data-look='finals']) .ts-in {
+    padding-bottom: 34cqh;
+    .sh-art {
+      align-self: end;
+      height: 78cqh;
+      margin-bottom: -37cqh;
+    }
+    .ts-pic {
+      height: 100%;
+      object-position: bottom;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    background:
+      linear-gradient(color-mix(in srgb, var(--oc-black) 86%, transparent) 50%, color-mix(in srgb, var(--oc-black) 26%, transparent) 96%),
+      var(--city) var(--at) 100% / auto 25cqh repeat-x,
+      var(--sky);
+    &[data-look='finals'] {
+      background-position:
+        0 0,
+        calc(50cqw - 180cqh) 0;
+    }
+    &:not([data-look='finals']) .ts-in {
+      padding-bottom: 25cqh;
+      .sh-art {
+        align-self: stretch;
+        height: auto;
+        margin-bottom: 0;
+      }
     }
   }
 }

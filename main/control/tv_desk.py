@@ -27,8 +27,10 @@ from .live import show as show_of
 from .tv_replay import cup_of
 from .tv_shows import SHOWS
 
-# How the moods are called. The four of the seasons have the names of the Slams.
-MOOD_NAMES = {seasons.FINALS: 'Finals', tv_desk.PLAIN: 'Χωρίς κύπελλο', **seasons.SLAM_NAMES}
+# How the moods are called. The four of the real Slams have the names of ours.
+MOOD_NAMES = {seasons.FINALS: 'Finals', tv_desk.PLAIN: 'Χωρίς κύπελλο'} | {
+  look: seasons.name_of(look) for look in seasons.LOOKS.values()
+}
 
 # kind and name: for tv_desk.turn(). tag: what kind of a show it is, or the sign of the ad.
 # is_ready: it has something to tell now. turned: (who, when) somebody did it by hand, or None.

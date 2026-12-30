@@ -38,6 +38,7 @@ import gigs
 import greek
 import i18n
 from i18n import gettext as _
+import live_demo
 import live_qr
 import live_score
 import live_stage
@@ -50,6 +51,7 @@ import og_live
 import press
 import push
 import replays
+import seasons
 import slam_notify
 import slam_store
 import teams
@@ -242,6 +244,7 @@ def show(live_db, now=None, as_chair=False):
     'pause': pause_of(score) if is_on else None,
     'warm_until': epoch(live_db.created) + live_score.WARM_UP,
     'slam': slam_text(live_db),
+    'sign': sign_of(live_db),
     'now': epoch(now),
     'pace': pace_of(taps),
     'silent_at': epoch(silent_at),
@@ -316,9 +319,15 @@ def slam_text(live_db):
   return {
     'name': slam['name'],
     'round': _(label, **blanks),
-    'url': flask.url_for('slam_view', ref=slam['id']),
     'final': slam['final'],
   }
+
+
+def sign_of(live_db):
+  """What the boards behind the court say: the Slam without its year, or the club."""
+  if not live_db.look:
+    return 'POURES CLUB'
+  return greek.capitals(re.sub(r'\s*\d{4}$', '', live_db.slam['name']))
 
 
 def stat_rows(score, number=None):
@@ -654,10 +663,24 @@ def pad_of(live_db, user_db, seen, now):
     'can_undo': bool(seen['number']),
     'can_redo': bool(live_score.undone(taps)),
     'plays_itself': len(taps) < len(live_db.actions),
+    'courts': demo_courts(live_db) if live_db.demo else [],
     'fix_sets': fix_sets(score),
     'fix_points': fix_points(score),
     'has_points': by == live_score.POINT,
   }
+
+
+def demo_courts(live_db):
+  """Where a demo can go: [{look, surface, name}]."""
+  names = {'': _('Κανονικό'), seasons.FINALS: 'Finals'}
+  return [
+    {
+      'look': look,
+      'surface': surface or live_db.surface,
+      'name': names[look] if look in names else seasons.name_of(look),
+    }
+    for look, surface in live_demo.COURTS.items()
+  ]
 
 
 def is_unheard(live_db, umpire_db):
@@ -898,8 +921,8 @@ def never_stored():
 @auth.login_required
 def live_start_demo():
   """A match that plays itself, for whoever runs Tennis: two of the best players, on any
-  surface. It counts for nothing, and nobody finds it but whoever started it (my_demo)
-  and whoever they give its link to."""
+  court (live_demo.COURTS). It counts for nothing, and nobody finds it but whoever started it
+  (my_demo) and whoever they give its link to."""
   user_db = me_db()
   if not live_store.runs_club(user_db):
     flask.abort(403)
@@ -907,7 +930,7 @@ def live_start_demo():
   if not LiveForm().validate_on_submit() or len(player_dbs) < 2:
     flask.abort(400)
   keys = [db.key for db in random.sample(player_dbs, 2)]
-  live_db = live_store.create_demo(user_db, keys, random.choice(SURFACES))
+  live_db = live_store.create_demo(user_db, keys)
   flask.session[DEMO] = live_db.ref
   return flask.redirect(live_url(live_db))
 
@@ -950,7 +973,7 @@ def live_watch(ref):
     story=story_of(live_db, now, 0),
     stage=live_stage,
     names=names,
-    sides=show(live_db, now)['sides'],
+    show=show(live_db, now),
     form=LiveForm(),
   )
 
@@ -1084,7 +1107,7 @@ live_seen.takes_outsiders = True  # see auth.outsiders_only_watch()
 def live_code(ref):
   """The QR code of the stand: whoever scans it is in."""
   live_db = get_live(ref)
-  return svg(live_qr.svg(watch_link(live_db), live_db.surface), 'public, max-age=3600')
+  return svg(live_qr.svg(watch_link(live_db), live_db.court), 'public, max-age=3600')
 
 
 def svg(text, cache):
@@ -1139,6 +1162,11 @@ def is_over(seen):
   return seen['score'].winner is not None or seen['over']
 
 
+def is_crowned(live_db):
+  """Whoever wins the final of the Finals gets their crown."""
+  return live_db.look == seasons.FINALS and live_db.slam['final']
+
+
 @app.route('/live/<ref>/share.jpg')
 def live_share(ref):
   """The picture of the link in a chat. A chat keeps the first one that it gets, so while
@@ -1149,11 +1177,14 @@ def live_share(ref):
   sides, link = picture_sides(seen, over), short_link(live_db)
   if over:
     title = picture_title(live_db, seen)
-    data = og.drawn(og_live.final_score, sides, seen['columns'], title, live_db.surface, link)
+    crowned = is_crowned(live_db)
+    data = og.drawn(
+      og_live.final_score, sides, seen['columns'], title, live_db.court, link, crowned
+    )
   else:
     sides = [{key: side[key] for key in ('name', 'photo', 'flag')} for side in sides]
     title = picture_title(live_db, seen) if seen['slam'] else ''
-    data = og.drawn(og_live.poster, sides, title, live_db.surface, link, live_db.demo)
+    data = og.drawn(og_live.poster, sides, title, live_db.court, link, live_db.demo)
   return og.jpg(data, 300)
 
 
@@ -1179,9 +1210,10 @@ def live_story_picture(ref):
       title,
       clock,
       story_stats(score),
-      live_db.surface,
+      (live_db.court, seen['sign']),
       live_store.crowd(live_db).peak,
       short_link(live_db),
+      is_crowned(live_db),
     )
   else:
     big = seen['big']
@@ -1192,7 +1224,7 @@ def live_story_picture(ref):
       title,
       clock,
       (big['what'], big['side'], big['text']) if big and big['what'] in BIG else None,
-      live_db.surface,
+      (live_db.court, seen['sign']),
       len(audience.of_match(live_db)),
       short_link(live_db),
       live_db.demo,
@@ -1336,7 +1368,7 @@ def live_umpire_box(ref):
       umpire=live_store.is_umpire(user_db, live_db),
       umpires=likely_umpires(user_db, live_db),
       **untold(user_db, live_db),
-      drawing=markupsafe.Markup(live_qr.svg(chair_link(live_db), live_db.surface, live_qr.UMPIRE)),
+      drawing=markupsafe.Markup(live_qr.svg(chair_link(live_db), live_db.court, live_qr.UMPIRE)),
       name_max=NAME_MAX,
       form=LiveForm(),
     )
@@ -1459,6 +1491,9 @@ def act(live_db, user_db, what, side, form):
     return live_store.restart(live_db)[1]
   if what == 'alone' and live_db.demo:
     return live_store.play_on(live_db)[1]
+  if what == 'court' and live_db.demo:
+    look = '' if side == 'normal' else side
+    return live_store.move_demo(live_db, look)[1] if look in live_demo.COURTS else 'not-yours'
   press = live_store.Press(
     by=live_store.by_of(user_db),
     seen=form.get('seen', type=int),

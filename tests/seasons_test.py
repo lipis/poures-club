@@ -106,16 +106,17 @@ class SeasonsTest(unittest.TestCase):
 
   def test_which_real_slam_a_slam_looks_like(self):
     winter, spring, summer, autumn = (date(2027, month, 10) for month in (12, 5, 7, 9))
-    drawn = (winter, spring, summer, autumn)
-    self.assertEqual([seasons.slam_look(day) for day in drawn], list(seasons.SLAM_NAMES))
+    looks = [seasons.slam_look(day) for day in (winter, spring, summer, autumn)]
+    self.assertEqual(looks, ['melbourne', 'paris', 'london', 'new-york'])
     # Clay is Roland Garros and grass is Wimbledon, whenever they play. The hard courts have
     # Melbourne in the first half of the year and New York in the second.
-    for surface, looks in (
-      ('clay', ['spring'] * 4),
-      ('grass', ['summer'] * 4),
-      ('hard', ['winter', 'winter', 'autumn', 'autumn']),
+    for surface, real in (
+      ('clay', ['paris'] * 4),
+      ('grass', ['london'] * 4),
+      ('hard', ['melbourne', 'melbourne', 'new-york', 'new-york']),
     ):
-      self.assertEqual([seasons.slam_look(day, surface) for day in drawn], looks)
+      self.assertEqual([seasons.look_on(look, surface) for look in looks], real)
+      self.assertEqual(seasons.look_on(seasons.FINALS, surface), seasons.FINALS)
 
 
 if __name__ == '__main__':

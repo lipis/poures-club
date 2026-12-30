@@ -756,6 +756,7 @@ def whole(live_db, cup='', day=None, is_short=False):
     line='%s, %s' % (names, head),
     address=tv_replay.address(live_db, is_short),
     surface=live_db.surface,
+    look=live_db.look,
     sign='HIGHLIGHTS' if is_short else 'REPLAY',
   )
   yield scene(
@@ -766,6 +767,7 @@ def whole(live_db, cup='', day=None, is_short=False):
     sides=shown['sides'],
     columns=shown['columns'],
     surface=live_db.surface,
+    look=live_db.look,
     views=live_store.crowd(live_db).views,
   )
 
@@ -1240,22 +1242,22 @@ EVENTS = {
     'Τώρα έμειναν μόνο οι πρώτοι.',
     'Το κύπελλο πάει σε έναν. Ο λογαριασμός, σε όλους.',
   ),
-  'winter': (
+  'melbourne': (
     'Στη Μελβούρνη έχει 40 βαθμούς.',
     'Εδώ έχει 4. Το τρέιλερ γυρίστηκε με μπουφάν.',
     'Κάποιος θα βγάλει το κασκόλ. Και θα το μετανιώσει.',
   ),
-  'spring': (
+  'paris': (
     'Χώμα στα παπούτσια. Χώμα στο αυτοκίνητο.',
     'Ένας πόντος κρατάει όσο μια σειρά.',
     'Τον Αύγουστο ακόμα θα βρίσκουν χώμα στις κάλτσες.',
   ),
-  'summer': (
+  'london': (
     'Όλοι στα λευκά. Για πέντε λεπτά.',
     'Φράουλες, κρέμα και ένα διπλό λάθος.',
     'Το γρασίδι τα ακούει όλα.',
   ),
-  'autumn': (
+  'new-york': (
     'Φώτα. Φασαρία. Νύχτα.',
     'Στη Νέα Υόρκη δεν κοιμάται κανείς. Ούτε το σερβίς.',
     'Ένας φεύγει με το κύπελλο. Οι άλλοι με ταξί.',

@@ -409,6 +409,7 @@ EN = {
   'Εξέλιξη Elo ανά παίχτη': 'Elo progress per player',
   # Shared labels
   'Γήπεδο': 'Court',
+  'Κανονικό': 'Normal',
   'Διόρθωση': 'Edit',
   'Τηλέφωνο': 'Phone',
   'Σχόλια': 'Comments',
