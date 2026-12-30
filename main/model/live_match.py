@@ -1,6 +1,7 @@
 from google.appengine.ext import ndb
 
 import model
+import seasons
 
 
 class LiveMatch(model.Base):
@@ -41,7 +42,8 @@ class LiveMatch(model.Base):
   # the chair, and then it changes. A demo's address is its token, and stays.
   token = ndb.StringProperty(default='')
   # The Slam it counts for, as it was when they started: {'id', 'name', 'round':
-  # [text, blanks], 'final'} (slams.round_label()). {}: it could, and they said no.
+  # [text, blanks], 'final'} (slams.round_label()), and its 'look' (slam_store.look_of()).
+  # {}: it could, and they said no.
   slam = ndb.JsonProperty()
   match_key = ndb.KeyProperty(kind=model.Match)  # what it became
   told = ndb.BooleanProperty(default=False)  # the members heard that it is on
@@ -70,6 +72,18 @@ class LiveMatch(model.Base):
   def is_open(self):
     """On, or closed by itself: whoever keeps its score can go on at any moment."""
     return self.status in ('on', 'closed')
+
+  @property
+  def look(self):
+    """What its court looks like on Poures TV (seasons.look_on()): the arena of the Finals or
+    one of the real Slams. '' for the normal court, which every other match has."""
+    look = (self.slam or {}).get('look')
+    return seasons.look_on(look, self.surface) if look else ''
+
+  @property
+  def court(self):
+    """The same in one word, for its pictures: its look, or its surface."""
+    return self.look or self.surface
 
   @property
   def has_umpire(self):

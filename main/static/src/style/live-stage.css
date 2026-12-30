@@ -1,35 +1,26 @@
 /* The court of a live match (templates/live/stage.html), and the screens that
    change by themselves in the breaks (templates/live/scenes.html). */
 
+/* The colours of the ground are in courts.css. */
 .live-screen {
-  --ct-in: var(--oc-blue-7);
-  --ct-out: var(--oc-blue-9);
   --ct-line: var(--oc-white);
   --side-0: var(--oc-cyan-6);
   --side-1: var(--oc-pink-5);
-  --lit: var(--oc-lime-4);
-  &[data-surface='clay'] {
-    --ct-in: var(--oc-orange-8);
-    --ct-out: var(--oc-orange-9);
-  }
-  &[data-surface='grass'] {
-    --ct-in: var(--oc-green-8);
-    --ct-out: var(--oc-green-9);
-    --ct-stripe: var(--oc-green-7);
-  }
 }
 
 /* --s: how big a pixel of the scene (live_stage.py) is. The square in the middle always
-   fits, and what is around it goes on for as far as there is room. */
+   fits, and what is around it goes on for as far as there is room. --more: so many pixels
+   over it have to show too (courts.css). */
 .live-stage {
-  --s: min(100cqw / 900, 100cqh / 900);
+  --s: min(100cqw / 900, 100cqh / (900 + var(--more, 0)));
+  --top: calc(var(--middle, 450) - var(--more, 0) / 2);
   position: relative;
   overflow: hidden;
   container-type: size;
 }
 .ct {
   position: absolute;
-  top: calc(50cqh - var(--middle, 450) * var(--s));
+  top: calc(50cqh - var(--top) * var(--s));
   left: calc(50cqw - 800 * var(--s));
   width: calc(1600 * var(--s));
   height: calc(900 * var(--s));
@@ -42,7 +33,7 @@
   overflow: visible;
 }
 .ct-dark {
-  fill: color-mix(in srgb, var(--ct-out) 45%, var(--oc-gray-9));
+  fill: var(--ct-far, color-mix(in srgb, var(--ct-out) 45%, var(--oc-gray-9)));
 }
 .ct-night-top {
   stop-color: var(--oc-gray-9);
@@ -75,16 +66,16 @@
   fill: var(--ct-line);
 }
 .ct-wall {
-  fill: color-mix(in srgb, var(--ct-out) 45%, var(--oc-gray-9));
+  fill: var(--ct-wall, color-mix(in srgb, var(--ct-out) 45%, var(--oc-gray-9)));
 }
 .ct-scenery {
   position: absolute;
 }
 .ct-side {
-  fill: color-mix(in srgb, var(--ct-out) 16%, var(--oc-gray-9));
+  fill: var(--ct-side, color-mix(in srgb, var(--ct-out) 16%, var(--oc-gray-9)));
 }
 .ct-seat {
-  fill: color-mix(in srgb, var(--ct-out) 48%, var(--oc-gray-9));
+  fill: var(--ct-seat, color-mix(in srgb, var(--ct-out) 48%, var(--oc-gray-9)));
 }
 .ct-net {
   fill: color-mix(in srgb, var(--oc-gray-9) 42%, transparent);
@@ -266,7 +257,7 @@
   }
   .ct-name {
     rect {
-      fill: color-mix(in srgb, var(--oc-gray-9) 88%, transparent);
+      fill: color-mix(in srgb, var(--tv-paper) 88%, transparent);
     }
     text {
       fill: var(--oc-white);
@@ -294,7 +285,7 @@
   fill: var(--oc-gray-1);
 }
 .ct-shade {
-  fill: var(--oc-lime-4);
+  fill: var(--ct-shade, var(--oc-lime-4));
 }
 .ct-shade-stripe {
   fill: var(--oc-white);
@@ -332,7 +323,7 @@
 /* What the umpire said last, from the chair on the right of the net. */
 .live-call {
   position: absolute;
-  top: calc(50cqh + (474 - var(--middle, 450)) * var(--s));
+  top: calc(50cqh + (474 - var(--top)) * var(--s));
   right: calc(50cqw - 338 * var(--s));
   max-width: min(46cqw, 380px);
   margin: 0;
@@ -372,7 +363,7 @@
 .live-silent {
   position: absolute;
   z-index: 3;
-  top: calc(50cqh + (474 - var(--middle, 450)) * var(--s));
+  top: calc(50cqh + (474 - var(--top)) * var(--s));
   left: 50%;
   display: flex;
   align-items: center;
@@ -460,7 +451,7 @@
   }
 }
 .live-hold {
-  top: calc(50cqh + (562 - var(--middle, 450)) * var(--s));
+  top: calc(50cqh + (562 - var(--top)) * var(--s));
   &:not(.has-ask) {
     padding: 10px 20px;
     text-align: center;
@@ -511,7 +502,7 @@
   justify-content: center;
   gap: 3cqh;
   padding: 54px max(5cqw, 14px) 4cqh;
-  background: color-mix(in srgb, var(--oc-gray-9) 86%, transparent);
+  background: color-mix(in srgb, var(--tv-paper) 86%, transparent);
   -webkit-backdrop-filter: blur(9px);
   backdrop-filter: blur(9px);
   color: var(--oc-white);

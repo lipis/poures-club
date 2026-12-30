@@ -19,39 +19,29 @@ from PIL import ImageFilter
 import live_stage
 import og_cards
 import og_image
+from og_courts import BLACK
+from og_courts import COURTS
+from og_courts import CYAN_6
+from og_courts import GRAPE_3
+from og_courts import ORANGE_3
+from og_courts import ORANGE_4
 from og_image import HEIGHT
 from og_image import WIDTH
-from og_scenes import BLUE_7
-from og_scenes import BLUE_9
 from og_scenes import GRAY_6
 from og_scenes import GRAY_8
 from og_scenes import GRAY_9
-from og_scenes import GREEN_7
-from og_scenes import GREEN_8
-from og_scenes import GREEN_9
 from og_scenes import LIME_4
 from og_scenes import WHITE
 from og_scenes import YELLOW_4
 from og_scenes import mix
+from seasons import FINALS
 
-BLACK = (0, 0, 0)  # oc-black
-ORANGE_3 = (255, 192, 120)  # oc-orange-3
-ORANGE_4 = (255, 169, 77)  # oc-orange-4
-ORANGE_8 = (232, 89, 12)  # oc-orange-8
-ORANGE_9 = (217, 72, 15)  # oc-orange-9
-CYAN_6 = (21, 170, 191)  # oc-cyan-6
 PINK_5 = (240, 101, 149)  # oc-pink-5
 RED_8 = (224, 49, 49)  # oc-red-8
 VIOLET_7 = (112, 72, 232)  # oc-violet-7
 GRAY_3 = (222, 226, 230)  # oc-gray-3
 GRAY_4 = (206, 212, 218)  # oc-gray-4
 
-# Inside the lines, outside them, and the darker stripes of grass.
-SURFACES = {
-  'hard': (BLUE_7, BLUE_9, None),
-  'clay': (ORANGE_8, ORANGE_9, None),
-  'grass': (GREEN_8, GREEN_9, GREEN_7),
-}
 SIDES = CYAN_6, PINK_5  # the colours of the two, as on the page
 EDGE = 3  # what has a round edge is drawn at so many times its size
 SHADES = ORANGE_4, YELLOW_4, ORANGE_3, LIME_4  # of the potatoes, as on the page
@@ -68,13 +58,11 @@ def _polygons(path, scale):
     yield list(zip(numbers[::2], numbers[1::2]))
 
 
-def ground(camera, shapes, size, surface, scale=1.0):
-  """The empty court as a camera sees it. scale: the pixels of one of its pixels."""
-  inside, outside, stripes = SURFACES[surface]
-  wall = mix(outside, GRAY_9, 0.55)
-  dark = mix(outside, GRAY_9, 0.84)
+def ground(camera, shapes, size, court, scale=1.0):
+  """The empty court as a camera sees it. court: its colours, of og_courts.py. scale: the
+  pixels of one of its pixels."""
   twice = 2 * scale
-  img = Image.new('RGB', (2 * size[0], 2 * size[1]), dark)
+  img = Image.new('RGB', (2 * size[0], 2 * size[1]), court.dark)
   draw = ImageDraw.Draw(img)
 
   def fill(name, colour):
@@ -84,22 +72,30 @@ def ground(camera, shapes, size, surface, scale=1.0):
   # The ground goes on under the camera, for as far as the picture does.
   end = 2 * scale * camera.place(0, live_stage.FRONT)[1]
   if end < img.height:
-    draw.rectangle([0, end - 1, img.width, img.height], outside)
+    draw.rectangle([0, end - 1, img.width, img.height], court.outside)
   for name, colour in (
-    ('side_stands', dark),
-    ('side_seats', mix(outside, GRAY_9, 0.62)),
-    ('ground', outside),
-    ('court', inside),
+    ('side_stands', court.dark),
+    ('side_seats', court.sides),
+    ('ground', court.outside),
+    ('court', court.inside),
   ):
     fill(name, colour)
-  if stripes:
-    fill('stripes', stripes)
+  if court.stripes and court.inside != court.outside:
+    fill('stripes', court.stripes)
+  elif court.stripes:
+    # The lawn of a Slam is mown in one piece, from wall to wall and on under the camera.
+    for (x1, y1), (x2, y2), (x3, y3), (x4, y4) in _polygons(shapes['lanes'], twice):
+      down = (img.height - y4) / (y1 - y4)
+      near = (x4 + (x1 - x4) * down, img.height), (x3 + (x2 - x3) * down, img.height)
+      draw.polygon([*near, (x3, y3), (x4, y4)], court.stripes)
   fill('lines', WHITE)
-  fill('net_shadow', mix(inside, GRAY_9, 0.3))
-  fill('back_wall', wall)
-  fill('side_walls', wall)
-  fill('net', mix(inside, GRAY_9, 0.5))
-  _mesh(draw, camera, twice, mix(inside, GRAY_3, 0.42))
+  fill('net_shadow', mix(court.inside, GRAY_9, 0.3))
+  fill('back_wall', court.wall)
+  fill('side_walls', court.wall)
+  if court.trim:
+    fill('trim', court.trim)
+  fill('net', mix(court.inside, GRAY_9, 0.5))
+  _mesh(draw, camera, twice, mix(court.inside, GRAY_3, 0.42))
   for name in ('posts', 'band', 'strap'):
     fill(name, WHITE)
   return img.resize(size, Image.LANCZOS)
@@ -329,25 +325,25 @@ def sign(img, words, colour, x, y, high=70, blinks=False):
   draw.text((x - pad, middle), words, WHITE, font, 'rm')
 
 
-def way_in(img, surface, address, middle, bottom, words='Tune in', high=72):
+def way_in(img, court, address, middle, bottom, words='Tune in', high=72):
   """Tune in, on a piece of the court as in the header of the site, and where."""
   font = og_image._font('bold', round(high * 0.47))
   draw = ImageDraw.Draw(img)
   pad, lean = round(high * 0.45), round(high * 0.28)
   start = pad + round(high * 0.58)  # after the arrow
-  court = start + round(draw.textlength(words, font)) + pad + lean // 2
-  size = court + round(draw.textlength(address, font)) + pad + lean // 2, high
+  edge = start + round(draw.textlength(words, font)) + pad + lean // 2
+  size = edge + round(draw.textlength(address, font)) + pad + lean // 2, high
   door = plate(size, high // 4, WHITE)
   shape = door.getchannel('A')
   piece = Image.new('L', (4 * size[0], 4 * high), 0)
   draw = ImageDraw.Draw(piece)
-  draw.polygon([(0, 0), (4 * court, 0), (4 * (court - lean), 4 * high), (0, 4 * high)], 255)
+  draw.polygon([(0, 0), (4 * edge, 0), (4 * (edge - lean), 4 * high), (0, 4 * high)], 255)
   arrow = [(pad, high * 0.29), (pad, high * 0.71), (pad + high * 0.36, high / 2)]
   draw.polygon([(4 * x, 4 * y) for x, y in arrow], 0)
-  door.paste(SURFACES[surface][0], (0, 0), piece.resize(size, Image.LANCZOS))
+  door.paste(court.door, (0, 0), piece.resize(size, Image.LANCZOS))
   draw = ImageDraw.Draw(door)
   draw.text((start, high / 2), words, WHITE, font, 'lm')
-  draw.text((court + lean // 2, high / 2), address, GRAY_9, font, 'lm')
+  draw.text((edge + lean // 2, high / 2), address, GRAY_9, font, 'lm')
   door.putalpha(shape)
   put(img, door, middle - size[0] / 2, bottom - high, shade=90, drop=8, blur=14)
 
@@ -357,6 +353,49 @@ def crowd(img, seats, size, people):
   for number, (x, y) in enumerate(seats[:people]):
     fan = potato(size, SHADES[(number * 7 + number // 9) % 4])
     img.paste(fan, (round(x), round(y)), fan)
+
+
+CROWN = (  # as on the page (live/looks.html), around the middle of its foot
+  (-36, -9),
+  (-43, -53),
+  (-22, -37),
+  (0, -67),
+  (22, -37),
+  (43, -53),
+  (36, -9),
+  (0, -13.5),
+)
+
+
+@functools.lru_cache(maxsize=4)
+def crown(size):
+  """The crown of the Finals, so many pixels wide."""
+  unit = 4 * size / 100
+  art = Image.new('RGBA', (4 * size, round(3.4 * size)), (*YELLOW_4, 0))
+  draw = ImageDraw.Draw(art)
+
+  def at(x, y):
+    return (50 + x) * unit, (76 + y) * unit
+
+  draw.polygon([at(*spot) for spot in CROWN], YELLOW_4)
+  _stroke(draw, [at(*spot) for spot in bent((-35, 0), (0, -9), (35, 0))], YELLOW_4, 6 * unit)
+  return art.resize((size, round(0.85 * size)), Image.LANCZOS)
+
+
+def beams(img, bottom):
+  """The lights of the arena where the Finals are, from above the picture to this height."""
+  wide, high = img.width // 4, bottom // 4
+  light = Image.new('L', (wide, high), 0)
+  for turn in (-0.62, -0.34, -0.12, 0.12, 0.34, 0.62):
+    beam = Image.new('L', light.size, 0)
+    x, foot = wide * (0.5 + 0.62 * turn), wide * (0.5 + 1.1 * turn)
+    ImageDraw.Draw(beam).polygon(
+      [(x - 2, 0), (x + 2, 0), (foot + wide * 0.09, high), (foot - wide * 0.09, high)], 90
+    )
+    light = ImageChops.add(light, beam)
+  fade = Image.linear_gradient('L').transpose(Image.FLIP_TOP_BOTTOM).resize(light.size)
+  light = ImageChops.multiply(light, fade).filter(ImageFilter.GaussianBlur(2))
+  img.paste(GRAPE_3, (0, 0), light.resize((img.width, bottom), Image.BICUBIC))
 
 
 def confetti(img, size, bottom):
@@ -369,14 +408,14 @@ def confetti(img, size, bottom):
     img.paste(piece, (x, y), piece)
 
 
-def scoreboard(img, left, right, bottom, sides, columns, title, clock='', big=None, row=104):
-  """The scoreboard of the broadcast, ending at this bottom. sides: [{name, flag, serving,
-  points, won}]. columns: as control/live.columns() has them. big: the side with a break,
-  a set or a match point. Returns where it starts."""
+def scoreboard(img, court, left, right, bottom, sides, columns, title, clock='', big=None, row=104):
+  """The scoreboard of the broadcast in the colours of that court, ending at this bottom.
+  sides: [{name, flag, serving, points, won}]. columns: as control/live.columns() has them.
+  big: the side with a break, a set or a match point. Returns where it starts."""
   line, gap = round(row * 0.48), 6
   high = line + 2 * (row + gap)
   top = bottom - high
-  board = plate((right - left + 2 * gap, high), row // 5, (*GRAY_9, 246))
+  board = plate((right - left + 2 * gap, high), row // 5, (*court.paper, 246))
   put(img, board, left - gap, top, shade=110, drop=14, blur=24)
   draw = ImageDraw.Draw(img)
   font = og_image._font('bold', round(row * 0.25))
@@ -388,19 +427,19 @@ def scoreboard(img, left, right, bottom, sides, columns, title, clock='', big=No
   draw.text((left + 14, middle), title, GRAY_4, font, 'lm')
   for number, side in enumerate(sides):
     y = top + line + number * (row + gap)
-    _row(img, draw, left, right, y, row, side, number, columns, big == number)
+    _row(img, draw, court, left, right, y, row, side, number, columns, big == number)
   return top
 
 
-def _row(img, draw, left, right, y, high, side, number, columns, big):
+def _row(img, draw, court, left, right, y, high, side, number, columns, big):
   middle, x, cell = y + high / 2, right, round(high * 0.75)
   digits, small = (og_image._font('bold', round(high * share)) for share in (0.6, 0.25))
-  draw.rectangle([left, y, right, y + high], mix(GRAY_9, WHITE, 0.1))
+  draw.rectangle([left, y, right, y + high], mix(court.paper, WHITE, 0.1))
   draw.rectangle([left, y, left + 12, y + high], SIDES[number])
   if side['points'] is not None:
     wide = round(high * 1.27)
     x -= wide
-    draw.rectangle([x, y, right, y + high], YELLOW_4 if big else LIME_4)
+    draw.rectangle([x, y, right, y + high], court.big if big else court.lit)
     draw.text((x + wide / 2, middle), side['points'], GRAY_9, digits, 'mm')
   elif columns and columns[-1][2] is not None:
     x -= round(high * 0.16)  # so that the points of a tie-break aren't on the edge
@@ -408,7 +447,7 @@ def _row(img, draw, left, right, y, high, side, number, columns, big):
     now = winner is None
     x -= cell + (6 if now else 0)
     if now:
-      draw.rectangle([x, y, x + cell, y + high], mix(GRAY_9, WHITE, 0.24))
+      draw.rectangle([x, y, x + cell, y + high], mix(court.paper, WHITE, 0.24))
     ink = WHITE if now or winner == number else GRAY_6
     draw.text((x + cell / 2, middle), str(numbers[number]), ink, digits, 'mm')
     if points[number] is not None:
@@ -437,16 +476,16 @@ EDGES = 44  # what is left free on every side
 SEAT = 60  # pixels from one seat of the stand to the next
 
 
-@functools.cache
-def _stadium(surface):
-  """The empty court."""
-  img = ground(CAMERA, CAMERA.court(), (WIDTH, HEIGHT), surface)
+@functools.lru_cache(maxsize=2)
+def _stadium(name):
+  """The empty court of that name (og_courts.COURTS)."""
+  court = COURTS[name]
+  img = ground(CAMERA, CAMERA.court(), (WIDTH, HEIGHT), court)
   draw = ImageDraw.Draw(img)
-  empty = mix(SURFACES[surface][1], GRAY_9, 0.5)
   for row in range(3):
     for x, y in _seats(row):
-      draw.rounded_rectangle([x + 9, y + 19, x + SEAT - 9, y + SEAT - 6], 7, empty)
-  return lit(img, (WIDTH / 2, 330))
+      draw.rounded_rectangle([x + 9, y + 19, x + SEAT - 9, y + SEAT - 6], 7, court.seats)
+  return lit(img, (WIDTH / 2, 330), dark=court.night)
 
 
 def _seats(row, many=21):
@@ -456,15 +495,18 @@ def _seats(row, many=21):
   return [(WIDTH / 2 + (seat - many / 2) * SEAT, front - (row + 1) * SEAT + 6) for seat in order]
 
 
-def _full_house(surface):
-  img = _stadium(surface).copy()
+def _full_house(name):
+  img = _stadium(name).copy()
   crowd(img, [(x + 5, y + 4) for row in range(3) for x, y in _seats(row)[:17]], SEAT - 10, 47)
+  if name == FINALS:
+    beams(img, HEIGHT)
   return img
 
 
-def poster(sides, title, surface, address, demo=False):
-  """While they play: who against whom, and where to watch. title: of a tournament."""
-  img = _full_house(surface)
+def poster(sides, title, name, address, demo=False):
+  """While they play: who against whom, and where to watch. title: of a tournament. name: of
+  the court."""
+  img = _full_house(name)
   put(img, og_image._logo(72), EDGES, 36, shade=60, drop=6, blur=10)
   what = ('DEMO', VIOLET_7) if demo else ('LIVE', RED_8)
   sign(img, *what, WIDTH - EDGES, 36, 72, blinks=True)
@@ -472,18 +514,20 @@ def poster(sides, title, surface, address, demo=False):
     draw = ImageDraw.Draw(img)
     title, font = og_image._fit(draw, og_image._caps(title), 'bold', 32, 660, 22)
     wide = round(draw.textlength(title, font)) + 52
-    put(img, plate((wide, 60), 15, GRAY_9), (WIDTH - wide) / 2, 42, shade=60, drop=6, blur=10)
+    back = plate((wide, 60), 15, COURTS[name].paper)
+    put(img, back, (WIDTH - wide) / 2, 42, shade=60, drop=6, blur=10)
     draw.text((WIDTH / 2, 72), title, WHITE, font, 'mm')
   for number, side in enumerate(sides):
     spot = WIDTH / 2 + (266 if number else -266), 474
     figure(img, spot, 290, side, number, left=bool(number), flag=True)
-  way_in(img, surface, address, WIDTH / 2, HEIGHT - 26)
+  way_in(img, COURTS[name], address, WIDTH / 2, HEIGHT - 26)
   return og_image.jpeg(img)
 
 
-def final_score(sides, columns, title, surface, address):
-  """When it is over: whoever won and the score."""
-  img = _full_house(surface)
+def final_score(sides, columns, title, name, address, crowned=False):
+  """When it is over: whoever won and the score. crowned: they have won the Finals."""
+  court = COURTS[name]
+  img = _full_house(name)
   winner = next((number for number, side in enumerate(sides) if side['won']), None)
   left = EDGES + 6
   if winner is not None:
@@ -491,9 +535,11 @@ def final_score(sides, columns, title, surface, address):
     confetti(img, (WIDTH, HEIGHT), HEIGHT)
     span = 24, left - 14
     figure(img, (292, 512), 270, sides[winner], winner, LIME_4, left=True, span=span)
+    if crowned:
+      put(img, crown(150), 292 - 75, 226 - 112, shade=90, drop=6, blur=10)
   put(img, og_image._logo(72), EDGES, 36, shade=60, drop=6, blur=10)
-  sign(img, 'FINAL SCORE', GRAY_9, WIDTH - EDGES, 36, 72)
+  sign(img, 'FINAL SCORE', court.paper, WIDTH - EDGES, 36, 72)
   right = WIDTH - EDGES - 6
-  scoreboard(img, left, right, HEIGHT - 86, sides, columns, title, row=122)
-  way_in(img, surface, address, (left + right) / 2, HEIGHT - 26, 'Full match')
+  scoreboard(img, court, left, right, HEIGHT - 86, sides, columns, title, row=122)
+  way_in(img, court, address, (left + right) / 2, HEIGHT - 26, 'Full match')
   return og_image.jpeg(img)
