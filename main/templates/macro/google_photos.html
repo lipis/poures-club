@@ -1,21 +1,25 @@
 ## A photo from Google Photos (control/google_photos.py) for the place `where`. The
 ## button asks Google for the permission; back on the page it opens Google's own to
 ## pick in, and site/google-photos.ts waits. They pick for one place at a time. back: that
-## page, when it isn't the one with the button.
+## page, when it isn't the one with the button. called_there: control/stream.py.
 # macro button(where, label, look='btn-primary', more='', back=none)
   # if config.CONFIG_DB.has_google
     # set picking = google_picking(where)
+    # set names = called_there(where) if picking else []
     <form class="google-photos" method="POST" action="{{url_for('google_photos_add' if picking else 'google_photos_ask')}}" hx-boost="false" {{'id=google-photos' if picking}}>
       {{google_photos_form().csrf_token}}
       <input type="hidden" name="where" value="{{where}}">
       # if picking
-        <a class="btn btn-success {{more}}" href="{{picking.uri}}" target="_blank" rel="noopener">
+        <a class="btn btn-success {{more}}" href="{{picking.uri}}" target="_blank" rel="noopener"{% if names %} data-called-there="{{names[0]}}"{% endif %}>
           <span class="bi bi-google" aria-hidden="true"></span> <span data-busy="{{_('Μισό λεπτό…')}}">{{_('Διάλεξε στο Google Photos')}}</span>
         </a>
       # else
         <input type="hidden" name="next" value="{{back or request.path}}#google-photos">
         <button class="btn {{look}} {{more}}"><span class="bi bi-google" aria-hidden="true"></span> {{label}}</button>
       # endif
+      # for name in names
+        <button type="button" class="called-there" data-called-there="{{name}}" title="Copy"><span class="bi bi-copy" aria-hidden="true"></span> {{name}}</button>
+      # endfor
     </form>
   # endif
 # endmacro

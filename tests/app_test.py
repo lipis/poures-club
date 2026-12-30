@@ -22,6 +22,7 @@ from datetime import time
 from datetime import timedelta
 from urllib.parse import parse_qs
 from urllib.parse import unquote
+from urllib.parse import urljoin
 from urllib.parse import urlsplit
 
 warnings.simplefilter('ignore')
@@ -2906,8 +2907,8 @@ class AppTest(unittest.TestCase):
       if url not in cards and 'data-share-page' in page and 'data-share-code' not in page:
         worlds[url] = re.search(r'id="page-qr" data-world="([^"]*)"', page)[1]
     # A demo or the trip of a club looks like the club, what is behind the channel like the
-    # channel, and nobody is brought to the family.
-    like_others = ('/poker/', '/slam/', '/clubs/', '/tv/', '/family/')
+    # channel, and nobody is brought to the family or the admin.
+    like_others = ('/poker/', '/slam/', '/clubs/', '/tv/', '/family/', '/admin/')
     like_others += ('/summits/race/', '/summits/shirts/')
     worlds = {url: world for url, world in worlds.items() if not url.startswith(like_others)}
     self.assertGreater(len(worlds), 12)
@@ -3325,7 +3326,7 @@ class AppTest(unittest.TestCase):
     self.new_year_night(maker)
     self.model.Summit(id='race', name='Race', year=2021, apart=True, user_keys=[maker.key]).put()
     personal = [self.at(key) for key in secret_pages.PAGES]
-    return maker, ['/family/', '/poker/2026/', *personal]
+    return maker, ['/family/', '/poker/2026/', '/admin/streams/', *personal]
 
   def test_hidden_pages_only_for_whoever_may_open_them(self):
     maker, private = self.private_pages()
@@ -3349,6 +3350,7 @@ class AppTest(unittest.TestCase):
         'the band',
         'New Year',
         'Πρωτοχρονιάτικη',
+        'Google Photos',
         'bi-lock-fill" role',
       ):
         self.assertNotIn(word, page, (path, word))
@@ -4757,7 +4759,8 @@ class AppTest(unittest.TestCase):
       r'class="hidden-page">.*?<b>([^<]+?) *<', self.client.get('/admin/hidden/').text, re.S
     )
     alone = ['Backstage', 'The family', 'The family in space', 'The generations of the family']
-    alone += ['The family tour', 'The houses of the families', 'The T-shirts to order']
+    alone += ['The family tour', 'The houses of the families']
+    alone += ['Google Photos', 'The T-shirts to order']
     alone += ['Η Πρωτοχρονιάτικη Πόκα 2026', 'The Bulldogs with potatoes', 'Easter eggs']
     self.assertEqual([name for name in listed if name not in self.sent_links()], alone)
 
@@ -37877,6 +37880,7 @@ class AppTest(unittest.TestCase):
         'owner',
         'house',
         'band-flyer',
+        'stream',
       },
     )
     self.poker_players()
@@ -37897,6 +37901,7 @@ class AppTest(unittest.TestCase):
       'dinner/%d' % bet_db.key.id(),
       'house/%d' % self.bob.key.id(),
       'band-flyer',
+      'stream/%d' % self.bob.key.id(),
       'match/%d' % match_id,
     ]
     for where in names:
@@ -37910,6 +37915,7 @@ class AppTest(unittest.TestCase):
     odd += ['house', 'house/x', 'house/²', 'house/0', 'house/' + '9' * 30]
     odd += ['house/0%d' % self.bob.key.id(), 'house/%d' % self.carol.key.id()]  # not in the club
     odd += ['road/x', 'road/day-', 'road/says-steps']
+    odd += ['stream', 'stream/x', 'stream/0', 'stream/%d' % self.bob.key.id()]
     for where in names[:-1] + odd:
       self.assertEqual(google.ask(where).status_code, 404, where)
       self.assertEqual(google.add(where).status_code, 404, where)
@@ -37923,6 +37929,254 @@ class AppTest(unittest.TestCase):
     # Nothing takes a file any more.
     for path in ('/summits/vienna/photos/', '/family/photos/', '/gus/'):
       self.assertIn(self.client.post(path).status_code, (404, 405), path)
+
+  def stream_of(self, user_db):
+    return '/admin/streams/%d/' % user_db.key.id()
+
+  def on_the_wall(self):
+    """[(what is under each picture, the way to the album)], and who is still in the dark."""
+    page = self.client.get('/admin/streams/').get_data(as_text=True)
+    cards = page.split('<li class="stream-card')[1:]
+    up = [
+      (
+        re.findall(r'<(?:a href="/admin/streams/\d+/"|small)>(.*?)<', card),
+        re.findall(r'class="stream-out" href="(.*?)"', card),
+      )
+      for card in cards
+      if 'data-stream>' not in card
+    ]
+    dark = [re.search(r'placeholder="(.*?)"', card)[1] for card in cards if 'data-stream>' in card]
+    return up, dark
+
+  def test_the_streams_have_one_key(self):
+    import my_runs
+
+    owner = self.make_user(my_runs.OWNER, admin=True)
+    self.login(owner)
+    google = GooglePhotos(self)
+    google.pick('stream/%d' % self.bob.key.id(), {'one': self.jpeg()})
+    self.client.post(self.stream_of(self.bob), data={'name': 'Bob the builder'})
+    page = self.client.get(self.stream_of(self.bob)).get_data(as_text=True)
+    [full] = re.findall(r'href="(.*?)"[^>]* data-summit-photo', page)
+    self.assertEqual(self.client.get(full).mimetype, 'image/jpeg')
+    self.assertIn('private', self.client.get(full).headers['Cache-Control'])
+    pages = ['/admin/streams/', self.stream_of(self.bob), full, full.replace('full', 'thumb')]
+    doors = ['/bob/', '/admin/', '/admin/hidden/', '/profile/']
+    for path in doors:
+      self.assertIn('/admin/streams/', self.client.get(path).get_data(as_text=True), path)
+
+    # For everybody else there is no such thing, and nothing says so anywhere.
+    for user_db in (self.admin, self.bob, None):
+      self.login(user_db) if user_db else self.client.get('/signout/')
+      for path in pages:
+        self.assertEqual(self.client.get(path).status_code, 404, (user_db, path))
+      for path in (self.stream_of(self.bob), urljoin(full, 'delete/')):
+        self.assertEqual(self.client.post(path, data={'name': 'x'}).status_code, 404, path)
+      for path in ('/', *doors):
+        page = self.client.get(path, follow_redirects=True).get_data(as_text=True)
+        self.assertNotIn('/admin/streams/', page, (user_db, path))
+        self.assertNotIn('Bob the builder', page, (user_db, path))
+    [stream_db] = self.model.Stream.query()
+    self.assertEqual((stream_db.name, len(stream_db.photos)), ('Bob the builder', 1))
+    # Whoever has it loses it with the rest of what an admin can.
+    owner.admin = False
+    owner.put()
+    self.login(owner)
+    for path in pages:
+      self.assertEqual(self.client.get(path).status_code, 404, path)
+
+  def test_a_name_takes_a_picture_out_of_the_dark(self):
+    import my_runs
+
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    neo = self.member_of('neo')  # in no club yet, so after everybody else
+    everybody = ['Admin', 'Alice', 'Bob', 'Carol', my_runs.OWNER.title(), 'Neo']
+    self.assertEqual(self.on_the_wall(), ([], everybody))
+    search = 'https://photos.google.com/search/'
+    album = 'https://photos.google.com/album/x?a=1&b=2'
+
+    # The tick takes the name they have in here.
+    answer = self.client.post(self.stream_of(self.alice), data={'name': '', 'card': '1'})
+    self.assertIn('class="stream-card  is-new"', answer.get_data(as_text=True))
+    self.assertNotIn('<html', answer.get_data(as_text=True))
+    # Without the script it opens their page, and a link is as good as a name.
+    answer = self.client.post(self.stream_of(self.carol), data={'name': ' <Carol>  & Co '})
+    self.assertEqual(answer.location, self.stream_of(self.carol))
+    self.client.post(self.stream_of(neo), data={'name': album, 'card': '1'})
+    escaped = album.replace('&', '&amp;')
+    self.assertEqual(
+      self.on_the_wall(),
+      (
+        [
+          (['Alice'], [search + 'Alice']),
+          (['&lt;Carol&gt; &amp; Co', 'Carol'], [search + '%3CCarol%3E%20%26%20Co']),
+          (['Neo'], [escaped]),
+        ],
+        [name for name in everybody if name not in ('Alice', 'Carol', 'Neo')],
+      ),
+    )
+
+    def save(name, url):
+      page = self.client.post(
+        self.stream_of(neo), data={'name': name, 'url': url}, follow_redirects=True
+      ).get_data(as_text=True)
+      return (
+        re.search(r'<h1>(.*?)</h1>', page)[1],
+        re.search(r'name="url"[^>]* value="(.*?)"', page)[1],
+        'isn’t the link of an album' in page,
+      )
+
+    # On their page both can change. What is no album changes nothing about the link.
+    self.assertEqual(save('The One', 'https://example.com/album'), ('The One', escaped, True))
+    self.assertEqual(save('The One', ''), ('The One', '', False))
+    self.assertEqual(save('', 'photos.app.goo.gl/x')[1:], ('https://photos.app.goo.gl/x', False))
+    self.assertEqual(save('', ''), ('Neo', '', False))
+    self.assertIn('Neo', self.on_the_wall()[1])
+    # Whoever isn't one of us has no place there.
+    outsider = self.make_user('zelda')
+    outsider.outsider = True
+    outsider.put()
+    self.bob.active = False
+    self.bob.put()
+    for user_db in (outsider, self.bob):
+      self.assertEqual(self.client.get(self.stream_of(user_db)).status_code, 404)
+    self.assertFalse({'Zelda', 'Bob'} & set(self.on_the_wall()[1]))
+    self.assertEqual(self.client.get('/admin/streams/x/').status_code, 404)
+
+  def test_photos_of_a_stream(self):
+    from unittest import mock
+
+    import my_runs
+    import streams
+
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    google = GooglePhotos(self)
+    google.created = ''
+    where, address = 'stream/%d' % self.bob.key.id(), self.stream_of(self.bob)
+    self.client.post(address, data={'name': 'Bobby'})
+
+    def shown():
+      """[(the year, the days of its photos)], and how many are kept in all sizes."""
+      page = self.client.get(address).get_data(as_text=True)
+      years = [
+        (year.split('<')[0], re.findall(r'data-summit-photo="(.*?)"', year))
+        for year in page.split('<div class="stream-year">\n            <h2>')[1:]
+      ]
+      return years, self.model.StreamImage.query().count()
+
+    self.assertEqual(shown(), ([], 0))
+    may, june = self.a_shot(1, '2026:05:01 09:30:15'), self.a_shot(2, '2026:06:02 10:00:00')
+    google.pick(where, {'a': may, 'b': self.a_shot(3), 'c': self.a_shot(4, '2019:08:03 10:00:00')})
+    years = [('2026', ['1 May 2026']), ('2019', ['3 August 2019']), ('Some day', [''])]
+    self.assertEqual(shown(), (years, 6))
+    # The same one, and a copy of it from another picking, don't come in again.
+    google.pick(where, {'a': may, 'again': may, 'd': june})
+    years[0] = ('2026', ['2 June 2026', '1 May 2026'])
+    self.assertEqual(shown(), (years, 8))
+    page = self.client.get(address).get_data(as_text=True)
+    self.assertIn('4 photos, from 2019 to 2026', page)
+    self.assertIn('data-summit-play', page)
+    # The latest is the picture on the wall, with how many there are behind it.
+    wall = self.client.get('/admin/streams/').get_data(as_text=True)
+    [latest, *_rest] = re.findall(r'href="(/admin/streams/[^"]*full\.jpg)"', page)
+    self.assertIn('src="%s"' % latest.replace('full', 'thumb'), wall)
+    self.assertIn('</span> 4</span>', wall)
+
+    # One goes from here for good, once. That of somebody else can't go by this address.
+    drop = urljoin(latest, 'delete/')
+    other = drop.replace(str(self.bob.key.id()), str(self.alice.key.id()))
+    self.assertEqual(self.client.post(other).status_code, 404)
+    self.assertEqual(shown(), (years, 8))
+    self.assertEqual([self.client.post(drop).status_code for _ in range(2)], [204, 404])
+    years[0] = ('2026', ['1 May 2026'])
+    self.assertEqual(shown(), (years, 6))
+    self.assertEqual(self.client.get(latest).status_code, 404)
+
+    # Only so many fit, and then there is no button for more.
+    with mock.patch.object(streams, 'MOST', 3):
+      self.assertNotIn('name="where"', self.client.get(address).get_data(as_text=True))
+      self.assertTrue(google.allow(google.ask(where, address)).location.endswith(address))
+      self.assertNotIn('id=google-photos', self.client.get(address).get_data(as_text=True))
+
+  def test_what_they_are_called_is_next_to_what_asks_for_a_photo(self):
+    import my_runs
+
+    owner = self.make_user(my_runs.OWNER, admin=True)
+    self.login(owner)
+    for user_db, name in ((owner, 'Me'), (self.bob, 'Bob & Co')):
+      self.client.post(self.stream_of(user_db), data={'name': name})
+    google = GooglePhotos(self)
+    self.submit(owner, owner, self.bob, 2, 1)
+    self.submit(self.admin, self.alice, self.bob, 2, 1)
+    first, second = sorted(match_db.key.id() for match_db in self.model.Match.query())
+
+    def names(where, path):
+      """What the button that opens Google's page copies, and each of the names next to it."""
+      before = self.client.get(path).get_data(as_text=True)
+      self.assertNotIn('data-called-there', before)
+      google.allow(google.ask(where, path))
+      page = self.client.get(path).get_data(as_text=True)
+      form = page.split('id=google-photos>')[1].split('</form>')[0]
+      return re.findall(r'data-called-there="(.*?)"', form)
+
+    match = 'match/%d', '/match/%d/'
+    for user_db, me in ((owner, 'Me'), (self.admin, None)):
+      self.login(user_db)
+      for match_id in (first, second):
+        with self.subTest(user=user_db.username, match=match_id):
+          called = names(*(one % match_id for one in match))
+          if not me:
+            self.assertEqual(called, [])
+          elif match_id == first:
+            # Whoever isn't them comes first.
+            self.assertEqual(called, ['Bob &amp; Co', 'Bob &amp; Co', 'Me'])
+          else:
+            self.assertEqual(called, ['Bob &amp; Co', 'Bob &amp; Co'])
+    self.login(owner)
+    photo = 'photo/%d' % self.bob.key.id()
+    edit = '/admin/user/%d/update/' % self.bob.key.id()
+    self.assertEqual(names(photo, edit), ['Bob &amp; Co', 'Bob &amp; Co'])
+    self.assertEqual(names('stream/%d' % self.alice.key.id(), self.stream_of(self.alice)), [])
+
+  def test_a_stream_goes_with_its_member(self):
+    import my_runs
+
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    google = GooglePhotos(self)
+    google.created = ''
+    shots = {n: self.a_shot(n, '202%d:05:01 09:30:15' % n) for n in range(1, 5)}
+    for user_db, name, numbers in (
+      (self.alice, '', (1, 2)),
+      (self.bob, 'Bobby', (2, 3)),
+      (self.carol, 'C', (4,)),
+    ):
+      if name:
+        self.client.post(self.stream_of(user_db), data={'name': name})
+      google.pick('stream/%d' % user_db.key.id(), {'%s%d' % (name, n): shots[n] for n in numbers})
+    self.assertEqual(
+      (self.model.Stream.query().count(), self.model.StreamImage.query().count()), (3, 10)
+    )
+
+    # Two that turn out to be one: what there is of both, without what both have.
+    keys = [user_db.key.urlsafe().decode() for user_db in (self.alice, self.bob)]
+    data = {'user_keys': ','.join(keys), 'user_key': keys[0], 'name': 'Alice'}
+    data.update(username='alice', email='alice@example.com')
+    self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
+    stream_db = self.model.Stream.get_by_id(self.alice.key.id())
+    self.assertEqual(stream_db.name, 'Bobby')
+    self.assertEqual([one['at'][:4] for one in stream_db.photos], ['2023', '2022', '2021'])
+    self.assertEqual(
+      (self.model.Stream.query().count(), self.model.StreamImage.query().count()), (2, 8)
+    )
+    page = self.client.get(self.stream_of(self.alice)).get_data(as_text=True)
+    for full in re.findall(r'href="(/admin/streams/[^"]*full\.jpg)"', page):
+      self.assertEqual(self.client.get(full).status_code, 200)
+
+    # Whoever is deleted takes it along.
+    response = self.client.delete('/api/v1/admin/user/?user_keys=%s' % keys[0])
+    self.assertEqual(response.status_code, 200)
+    self.assertEqual([db.name for db in self.model.Stream.query()], ['C'])
+    self.assertEqual(self.model.StreamImage.query().count(), 2)
 
   def test_a_profile_photo_from_google_photos(self):
     google = GooglePhotos(self)

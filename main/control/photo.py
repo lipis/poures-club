@@ -145,6 +145,9 @@ class ProfilePhoto(Place, name='photo'):
       return True
     return me.admin and self.ref.isdecimal() and bool(model.User.get_by_id(int(self.ref)))
 
+  def about(self):
+    return [int(self.ref)] if self.ref.isdecimal() else []
+
   def add(self, picked):
     return picked.jpeg()
 
