@@ -13,6 +13,7 @@ from .welcome import *
 from .birthday import *
 from .family import *
 from .family_bell import *
+from .family_box import *
 from .family_cohorts import *
 from .family_contacts import *
 from .family_homes import *
@@ -39,6 +40,7 @@ from .google_photos import *
 from .summit import *
 from .summit_posters import *
 from .summit_vote import *
+from .summit_shirts import *
 from .world import *
 from .legend import *
 from .egg import *

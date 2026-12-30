@@ -1,10 +1,17 @@
 /* Club owners' page (/clubs/<key>/manage/, control/club.py): members of one club. */
 .club-manage {
+  .cm-back {
+    display: inline-block;
+    padding: 6px 0;
+    color: var(--ui-muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
   .cm-hero {
     display: flex;
     align-items: center;
     gap: 18px;
-    margin: 10px 0 22px;
+    margin: 4px 0 22px;
     h1 {
       margin: 2px 0 6px;
       font-weight: 800;
