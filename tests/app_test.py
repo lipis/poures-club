@@ -51306,6 +51306,9 @@ class AppTest(unittest.TestCase):
     migrate.RuleChange(text='Παλιά', **{**idea, 'status': 'accepted'}).put()
     self.config.CONFIG_DB.rule_ideas_done = False
     with mock.patch.object(self.config.CONFIG_DB, 'put'):
+      with mock.patch('support.put_new', side_effect=OSError), self.assertLogs(level='ERROR'):
+        migrate.rule_ideas(self.config.CONFIG_DB)
+      self.assertEqual(migrate.RuleChange.query().get().text, 'Ante από την αρχή')
       migrate.rule_ideas(self.config.CONFIG_DB)
       migrate.rule_ideas(self.config.CONFIG_DB)
     self.assertEqual(migrate.RuleChange.query().count(), 0)

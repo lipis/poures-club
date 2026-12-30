@@ -94,22 +94,34 @@ def rule_ideas(config_db):
   if config_db.rule_ideas_done:
     return
   keys = [db.key for db in sorted(RuleChange.query(), key=lambda db: db.created)]
+  is_done = True
   for idea_db in filter(None, map(_take_idea, keys)):
-    user_db = idea_db.user_key.get()
-    if user_db and idea_db.status == 'open':
-      votes = list(idea_db.votes.values())
-      said = [{'by': one['user'], 'text': one['text']} for one in idea_db.comments]
-      support.put_new(
-        user_db,
-        idea_db.created,
-        {'text': idea_db.text},
-        {'event': 'votes', 'yes': votes.count(1), 'no': votes.count(-1), 'said': said},
-        about=clubs.POKER,
-        lang=user_db.lang,
-      )
-  config_db.rule_ideas_done = True
-  config_db.put()
+    try:
+      _to_the_support(idea_db)
+    except Exception:
+      # Back where it was, for the next start: nothing that somebody wrote gets lost.
+      logging.exception('Idea for the rules %s', idea_db.key.id())
+      idea_db.put()
+      is_done = False
+  if is_done:
+    config_db.rule_ideas_done = True
+    config_db.put()
   logging.info('Ideas for the rules: %d', len(keys))
+
+
+def _to_the_support(idea_db):
+  user_db = idea_db.user_key.get()
+  if user_db and idea_db.status == 'open':
+    votes = list(idea_db.votes.values())
+    said = [{'by': one['user'], 'text': one['text']} for one in idea_db.comments]
+    support.put_new(
+      user_db,
+      idea_db.created,
+      {'text': idea_db.text},
+      {'event': 'votes', 'yes': votes.count(1), 'no': votes.count(-1), 'said': said},
+      about=clubs.POKER,
+      lang=user_db.lang,
+    )
 
 
 @ndb.transactional()
