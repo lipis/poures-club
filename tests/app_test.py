@@ -29465,6 +29465,168 @@ class AppTest(unittest.TestCase):
     self.assertIn('</span> Ποτά: Φέρε τα δικά σου ×2</li>', read())
     self.assertNotIn('Φέρε τα δικά σου', read('/poker/%s/' % open_db.ref))
 
+  def test_poker_what_everybody_brings_to_a_special_night(self):
+    from datetime import datetime
+    from importlib import import_module
+    from unittest import mock
+
+    self.poker_players()
+    night_db = self.new_year_night()
+    url, look = '/poker/2026/', '/poker/2026/invitation/'
+    alice, bob, carol = ('u%d' % db.key.id() for db in (self.alice, self.bob, self.carol))
+    page = import_module('control.poker')
+    clock = mock.patch.object(page, 'datetime', wraps=datetime).start()
+    self.addCleanup(mock.patch.stopall)
+    clock.utcnow.return_value = datetime(2026, 12, 30, 10)
+    self.login(self.alice)
+    for user_db in (self.bob, self.carol):
+      self.act(url, do='guest', user=user_db.key.id())
+    self.send_news(night_db)
+
+    def words(html):
+      return ' '.join(re.sub(r'<.*?>', ' ', html, flags=re.S).split())
+
+    def read(user_db, path=url):
+      self.login(user_db)
+      return words(self.client.get(path).get_data(as_text=True))
+
+    def packed():
+      return night_db.key.get(use_cache=False).bags
+
+    # Whoever is asked reads where to buy them, until when that is open on that day, and
+    # that a tablet is welcome. There is nothing to choose yet.
+    shops = 'Πέμπτη 31 Δεκεμβρίου, ανοιχτά ως Κάβα Διόνυσος 2310 938811'
+    hours = '22:00 Άλλα μαγαζιά 18:00 Σούπερ μάρκετ 20:00'
+    said = read(self.bob)
+    for text in (shops, hours, 'Αν έχεις, φέρ’ το', 'Για το ρολόι και το Poures TV'):
+      self.assertIn(text, said)
+    for text in ('Τι θα φέρεις;', 'Φέρνω ένα', 'Jameson'):
+      self.assertNotIn(text, said)
+    self.act(url, do='pack', thing='tablet')
+    self.assertEqual(packed(), {})
+
+    # Once they said yes, a kind, a bottle with the price of the shop, and a tablet.
+    live = self.act(url, do='yes')
+    said = words(live)
+    for text in (
+      'Τι θα φέρεις; Ρούμι Ουίσκι Κρασί',
+      'Havana Club 3 años Καλό · 19 €',
+      'Chairman’s Reserve Spiced Πιο καλό · 31,50 € Το αγαπημένο του σπιτιού',
+      'Glenfiddich 15 Solera Το πιο καλό · 60 €',
+      'Φέρνω ένα',
+    ):
+      self.assertIn(text, said)
+    self.assertNotIn('Ως τώρα', said)
+    self.assertIn('id="bag-rum" value="rum" checked', live)
+    self.act(url, do='pack', thing='jameson')
+    for _twice in range(2):
+      live = self.act(url, do='pack', thing='tablet')
+    self.assertEqual(packed(), {bob: ['jameson', 'tablet']})
+    self.assertIn('id="bag-whiskey" value="whiskey" checked', live)
+    self.assertIn('Φέρνεις ένα Ως τώρα 1', words(live))
+    self.assertIn('Bob Jameson, Τάμπλετ', words(live))
+    self.assertIn('name="out" value="jameson" aria-pressed="true"', live)
+    for thing in ('vodka', ''):
+      self.act(url, do='pack', thing=thing)
+    self.assertEqual(packed(), {bob: ['jameson', 'tablet']})
+
+    # The others see it, and so does the host, next to their own.
+    self.login(self.carol)
+    live = self.act(url, do='yes')
+    self.assertIn('Φέρνω ένα Ως τώρα 1 Bob', words(live))
+    self.assertIn('Bob Jameson, Τάμπλετ', words(live))
+    self.act(url, do='pack', thing='jameson')
+    said = read(self.alice)
+    self.assertIn('Τι φέρνει ο καθένας Τάμπλετ', said)
+    self.assertIn('Jameson Καλό · 21 € Bob, Carol', said)
+    self.assertIn('Bob έρχεται · χωρίς ειδοποιήσεις στο κινητό Jameson, Τάμπλετ', said)
+    self.act(url, do='pack', thing='tablet')
+    self.assertEqual(packed()[alice], ['tablet'])
+
+    # The host's look at the invitation has it all, and nothing to tap.
+    html = self.client.get(look + '?said=in').get_data(as_text=True)
+    self.assertIn('Jameson Καλό · 21 €', words(html))
+    self.assertNotIn('value="pack"', html)
+
+    # Not after all, and whoever doesn't come takes it all with them.
+    self.login(self.carol)
+    self.act(url, do='pack', out='jameson')
+    self.assertEqual(packed(), {alice: ['tablet'], bob: ['jameson', 'tablet']})
+    self.act(url, do='pack', thing='paranga')
+    self.assertEqual(packed()[carol], ['paranga'])
+    self.act(url, do='no')
+    self.assertEqual(packed(), {alice: ['tablet'], bob: ['jameson', 'tablet']})
+
+    # The shops are closed: their hours go, the rest stays.
+    clock.utcnow.return_value = datetime(2026, 12, 31, 20)
+    said = read(self.bob)
+    self.assertNotIn('Κάβα Διόνυσος', said)
+    self.assertIn('Τι θα φέρεις;', said)
+
+    # It has started: whatever they brought is on the table.
+    self.login(self.alice)
+    live = self.big_button(url)
+    self.assertNotIn('Τι φέρνει ο καθένας', live)
+    self.act(url, do='pack', thing='jameson')
+    self.assertEqual(packed(), {alice: ['tablet'], bob: ['jameson', 'tablet']})
+    self.assertNotIn('Τάμπλετ', read(self.bob, look))
+
+  def test_poker_the_shops_close_early_before_a_special_night(self):
+    from datetime import datetime
+    from unittest import mock
+
+    import poker_notify
+
+    sent = self.mock_webpush()
+    self.poker_players()
+    dave = self.make_user('dave')
+    self.subscribe(self.alice, self.bob, self.carol, dave)
+    night_db = self.new_year_night(real=False)
+    url, three = '/poker/2026/', datetime(2026, 12, 31, 13)  # 15:00 in Greece
+
+    def heard(at):
+      del sent[:]
+      poker_notify.send_shops(night_db.key, at)
+      return {where.split('/')[-1]: (data['title'], data['body']) for where, data, _m in sent}
+
+    self.login(self.alice)
+    for user_db in (self.bob, self.carol, dave):
+      self.act(url, do='guest', user=user_db.key.id())
+    self.assertEqual(heard(three), {})  # a rehearsal
+    script = self.client.get(url).get_data(as_text=True)
+    self.assertIn('Στις 15:00, πριν κλείσουν τα μαγαζιά', script)
+    self.act(url, do='official')
+    self.send_news(night_db)
+    for user_db in (self.bob, self.carol):
+      self.login(user_db)
+      self.act(url, do='yes')
+    self.act(url, do='pack', thing='chairmans-spiced')
+    self.act(url, do='pack', thing='tablet')
+
+    # Only those who said yes, each with their own list, and once.
+    self.assertEqual(heard(three - timedelta(seconds=30)), {})
+    hours = 'Τα μαγαζιά κλείνουν στις 18:00, τα σούπερ μάρκετ στις 20:00.'
+    self.assertEqual(
+      heard(three),
+      {
+        'bob': ('Τα ποτά σου ×2', hours + ' Αν έχεις τάμπλετ, φέρ’ το κι αυτό.'),
+        'carol': ('Τα ποτά σου ×2', hours + ' Είπες: Chairman’s Reserve Spiced, Τάμπλετ.'),
+      },
+    )
+    self.assertEqual(heard(three + timedelta(minutes=1)), {})
+
+    # The job of every hour plans it. Whatever comes late says nothing.
+    with mock.patch.object(poker_notify.deferred, 'defer') as defer:
+      for minutes, planned in ((125, 0), (65, 1), (0, 1)):
+        poker_notify.plan_hurries(three - timedelta(minutes=minutes))
+        self.assertEqual(defer.call_count, planned, minutes)
+      self.assertEqual(defer.call_args.args[0], poker_notify.send_shops)
+      self.assertEqual(defer.call_args.kwargs['_countdown'], 65 * 60 + poker_notify.SLACK)
+    fresh = night_db.key.get(use_cache=False)
+    fresh.told = {key: when for key, when in fresh.told.items() if key != 'shops'}
+    fresh.put()
+    self.assertEqual(heard(three + timedelta(hours=1)), {})
+
   def test_poker_an_invitation_is_there_to_read_again(self):
     from datetime import datetime
     from datetime import timedelta
@@ -30170,10 +30332,23 @@ class AppTest(unittest.TestCase):
     self.login(self.bob)
     page = self.client.get('/rules/').get_data(as_text=True)
     part = re.search(r'<a class="night-chip.*?</a>', page)[0]
-    self.assertIn('href="/poker/2026/"', part)
+    self.assertIn('href="/poker/2026/#bag"', part)
     self.assertIn('title="Πρόσκληση"', part)
     for hidden in ('Πόκα', 'πόκερ', 'Alic', '02:00'):
       self.assertNotIn(hidden, part)
+
+    # Whoever is coming and hasn't said what they bring gets there with it, and the box
+    # tells the page (site/night-chip.ts puts a mark on it until they have seen it).
+    asks = 'data-asks="%s"' % night_db.key.get(use_cache=False).made
+    self.assertIn(asks, part)
+    self.login(self.carol)
+    page = self.client.get('/rules/').get_data(as_text=True)
+    self.assertNotIn('data-asks', page)  # she hasn't answered
+    self.assertIn('href="/poker/2026/"', page)
+    tap(self.bob, do='pack', thing='tablet')
+    page = self.client.get('/rules/').get_data(as_text=True)
+    self.assertNotIn('data-asks', page)
+    self.assertIn('href="/poker/2026/"', page)
 
     # Not on the night's own pages.
     self.assertIsNone(box(self.bob, url))
