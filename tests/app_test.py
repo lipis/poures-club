@@ -27652,7 +27652,7 @@ class AppTest(unittest.TestCase):
             page = flask.render_template('tv/ready.html', item=one)
             what = (one.show.name, lang)
             found.add(one.show.name)
-            self.assertNotRegex(page, 'None(?! of the rest of us)', what)
+            self.assertNotIn('None', page, what)
             # Nobody's browser has a reason to block it.
             names = ' '.join(re.findall(r'(?:class|id|href|src)="([^"]*)"', page))
             self.assertNotRegex(names, r'\b(ads?|banner|sponsor)\b', what)

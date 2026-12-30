@@ -2804,7 +2804,7 @@ EN = {
   # Whoever has run a marathon under three hours (macro/sub_3.html)
   'Ιδρυτής και sub-3': 'Founder and sub-3',
   '{time} κάτω από τις τρεις ώρες': '{time} under three hours',
-  'Κανείς άλλος από εμάς δεν έχει σπάσει το τρίωρο. Ακόμα.': 'None of the rest of us has broken three hours. Yet.',
+  'Κανείς άλλος από εμάς δεν έχει σπάσει το τρίωρο. Ακόμα.': 'Nobody else here has broken three hours. Yet.',
   # Trails: what of the watch is about mountains (trails.py, bit/skyline.html)
   'Trail και πεζοπορία': 'Trail runs and hikes',
   'Όσοι βγαίνουμε στο βουνό, τρέχοντας ή περπατώντας. Εδώ μετράνε τα υψομετρικά, όπως τα γράφουν τα ρολόγια μας.': 'Those of us who head for the mountains, running or walking. What counts here is the climbing, straight from our watches.',
