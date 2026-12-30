@@ -932,6 +932,96 @@ svg.crooked-art {
   text-align: left;
 }
 
+/* The last evening of a year (family-midnight.css): the film is on the old television, and what
+   is secret is in black envelopes with green wax ------------------------------------------ */
+.is-crooked .eve-grown {
+  --wood: color-mix(in srgb, var(--oc-orange-9) 42%, var(--oc-gray-9));
+  position: relative;
+  background: linear-gradient(160deg, var(--boards), var(--night) 70%);
+  /* Its two wires. */
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: 14px;
+    right: 31%;
+    width: 4px;
+    height: 46px;
+    border-radius: 2px;
+    background: var(--oc-gray-5);
+    transform-origin: 50% 100%;
+    rotate: -34deg;
+  }
+  &::after {
+    rotate: 34deg;
+  }
+  .eve-screen {
+    --knob: var(--oc-yellow-5) 9px, var(--oc-yellow-8) 9.500px 12px, transparent 12.500px;
+    z-index: 1;
+    padding: 14px 58px 14px 14px;
+    border-radius: 28px;
+    background:
+      radial-gradient(circle, var(--knob)) right 16px top 22% / 26px 26px no-repeat,
+      radial-gradient(circle, var(--knob)) right 16px top 42% / 26px 26px no-repeat,
+      repeating-linear-gradient(color-mix(in srgb, var(--oc-black) 50%, transparent) 0 4px, transparent 0 10px) right 16px bottom 18% / 26px 44px no-repeat,
+      linear-gradient(color-mix(in srgb, var(--wood) 82%, var(--oc-orange-5)), var(--wood));
+    /* The glass, and the light on it. */
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 14px 58px 14px 14px;
+      border-radius: 20px;
+    }
+    &::before {
+      background: var(--oc-black);
+    }
+    &::after {
+      background: linear-gradient(112deg, transparent 12%, color-mix(in srgb, var(--oc-white) 13%, transparent) 12% 24%, transparent 24% 28%, color-mix(in srgb, var(--oc-white) 9%, transparent) 28% 32%, transparent 32%);
+      box-shadow: inset 0 0 26px color-mix(in srgb, var(--oc-black) 80%, transparent);
+    }
+  }
+  .eve-years,
+  .eve-faces {
+    position: relative;
+  }
+  .eve-years {
+    overflow: hidden;
+    margin: 0;
+    border-radius: 20px;
+  }
+  .eve-go {
+    z-index: 1;
+    bottom: 26px;
+    left: calc(50% - 22px);
+  }
+}
+.is-crooked .eve-secret {
+  background: linear-gradient(120deg, var(--dusk), color-mix(in srgb, var(--oc-grape-9) 62%, var(--oc-violet-9)));
+}
+.is-crooked .eve-envelope {
+  background: var(--night);
+  color: var(--oc-gray-2);
+  rotate: -1.3deg;
+  &:nth-child(even) {
+    rotate: 1.1deg;
+  }
+  &:hover,
+  &:focus-visible {
+    color: var(--oc-white);
+  }
+  .envelope-flap {
+    background: color-mix(in srgb, var(--oc-violet-9) 46%, var(--oc-gray-8));
+  }
+  .envelope-seal {
+    background: var(--oc-lime-3);
+    box-shadow: 0 0 0 4px var(--oc-lime-6);
+  }
+  .envelope-says {
+    color: var(--oc-lime-4);
+  }
+}
+
 /* What a tap wakes up ------------------------------------------------------------------- */
 .crooked-view {
   .c-guest {

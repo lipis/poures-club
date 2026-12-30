@@ -33,6 +33,7 @@ from .og import *
 from .logo import *
 from .pwa import *
 from .history import *
+from .founder import *
 from .chess_profile import *
 from .tour import *
 from .google_photos import *
@@ -76,6 +77,7 @@ from .rule_change import *
 from .slam import *
 from .race import *
 from .live import *
+from .live_forgotten import *
 from .chess_tour import *
 from .chess_arbiter import *
 from .tv import *
