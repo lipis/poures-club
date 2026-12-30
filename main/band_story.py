@@ -309,7 +309,7 @@ def board(band, text, who):
   img = _drawing('board')
   words = Image.new('L', img.size, 0)
   y = _lines(words, _plain(text), 'hand', (124, 62), 356, 255, wide=800, most=6, x=140, anchor='l')
-  _lines(words, _plain(who), 'hand', (56, 40), max(y + 30, 1010), 200, 400, 1, 140, 'l')
+  _lines(words, _plain(who), 'hand', (56, 28), max(y + 30, 1010), 200, 400, 1, 140, 'l')
   _lines(words, '@' + band['at'], 'hand', (48, 26), max(y + 100, 1080), 200, 400, 1, 140, 'l')
   # Chalk doesn't reach into every hole of a board.
   half = WIDTH // 2, HEIGHT // 2
