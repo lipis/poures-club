@@ -406,6 +406,17 @@ records come from:
   record.
 - **You can delete all of it**, from the same place.
 
+**Whoever runs or rides is an animal**, and `/athletes/` has all of them:
+
+- **No two are the same.** Which one it is comes out of their records, and the strongest claim
+  is heard first. Nobody picks one, and it changes hands once somebody goes further.
+- **Their page is a guide to the animal** with their own numbers in it: where it lives, what it
+  eats, how fast it goes and who its natural enemy is. Their records follow, each with its
+  place among ours. Whoever plays tennis has it next to their tennis profile.
+- **Whoever shows no records is an egg.** It has no numbers, and nobody knows what will come out.
+- **What the bench of the Academy says** about somebody, a goal and a week, is on their page
+  too, and only they see it.
+
 ## The tennis profile
 
 Whoever plays has a page about their tennis, like the ATP's: the flag, this year next to
@@ -490,7 +501,8 @@ at the bottom of every page.
 - **The coach of the players** is whoever has the first seat in the box of the one who runs
   the tennis (Teams). Nobody picks them again.
 - **The page** has the three of them by name, and the rules of the house. Everybody else is a
-  number there: how many they are, how far they have been, and the best that they have done.
+  number there, or an animal: how many they are, how far they have been, and the best that they
+  have done.
 
 ## The rest
 
