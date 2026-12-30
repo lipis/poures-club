@@ -1,0 +1,40 @@
+## The pictures that this act of the night can show, each in a panel of its own. Which ones
+## are on the screen, and where, is one word on what is around them (data-shot, poker-tv.css).
+# import 'tv/night/square.html' as outside
+# import 'tv/night/change.html' as change
+# import 'tv/night/room.html' as room
+
+# macro panel(name, label='')
+  <div class="nt-panel is-{{name}}" id="nt-{{name}}"><div class="nt-scene">{{caller()}}</div>{% if label %}<span class="nt-cam" aria-hidden="true">{{label}}</span>{% endif %}</div>
+# endmacro
+
+<div class="nt-panels" id="nt-panels">
+  # if show.act in ('square', 'change')
+    {% call panel('square') %}{{outside.square(show)}}{% endcall %}
+    {% call panel('pole') %}{{change.pole(show)}}{% endcall %}
+    {% call panel('dark') %}{{change.dark([_('Ποιος έσβησε τα φώτα;'), _('Εγώ το είχα πει για την πατάτα.')])}}{% endcall %}
+    {% call panel('switch') %}{{change.switch(show)}}{% endcall %}
+    {% call panel('neon') %}{{change.neon(show)}}{% endcall %}
+    {% call panel('chorus') %}{{change.chorus(show, wishes)}}{% endcall %}
+  # else
+    # if show.act == 'spots'
+      {% call panel('square', 'TIMES SQUARE') %}{{outside.square(show)}}{% endcall %}
+    # endif
+    {% call panel('street', 'CAM 3 · THE BRIDGE') %}{{room.street('dawn' if show.act == 'over' else 'night', show.champion.persona if show.champion else none)}}{% endcall %}
+    # if show.act != 'over'
+      {% call panel('door', 'CAM 1 · THE BACK DOOR') %}{{room.door(show)}}{% endcall %}
+      {% call panel('table', 'CAM 2 · THE CELLAR') %}{{room.table(show)}}{% endcall %}
+    # endif
+    # if show.act == 'room'
+      {% call panel('board') %}{{room.board(show)}}{% endcall %}
+      {% call panel('file') %}{% for row in show.table %}{{room.file(row)}}{% endfor %}{% endcall %}
+    # endif
+    # if show.act == 'over'
+      {% call panel('credits') %}{{room.credits(show)}}{% endcall %}
+    # endif
+  # endif
+  # if show.told and show.act == 'room'
+    # set last = show.told[0]
+    <div class="nt-word is-{{last.what}}" id="nt-word" data-n="{{last.n}}" aria-hidden="true"><b>{{last.word}}</b><span>{{last.who}}</span></div>
+  # endif
+</div>

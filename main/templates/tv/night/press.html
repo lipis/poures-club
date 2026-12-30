@@ -1,0 +1,37 @@
+## The papers of the city, and the posts (poker_press.py). No faces, and no comments.
+## A character is one whole sheet: the paper has nothing else to write about tonight.
+
+# macro sheet(name, over, head, look)
+  <div class="nt-sheet ts-box is-{{look}}">
+    <p class="nt-mast"><b>{{name}}</b> <span>{{over}}</span></p>
+    <p class="nt-heads">{{head}}</p>
+    {{caller() if caller}}
+  </div>
+# endmacro
+
+## The gossip one, about somebody of the old gang.
+# macro page(persona, head)
+  {% call sheet('NEW YORK MASH', 'NEW YEAR’S EDITION', head, 'gossip') %}
+    <p class="nt-strip"><b>{{persona.first}} “{{persona.nick}}” {{persona.last}}</b> <span>BACK AFTER ALL THESE YEARS</span></p>
+    <p class="nt-blur"><i></i><span>PHOTO: HE SAID, SHE SAID, NOBODY HAD ONE</span></p>
+  {% endcall %}
+# endmacro
+
+## The serious one, more or less.
+# macro front(name, over, head, under)
+  {% call sheet(name, over, head, 'peel' if 'PEEL' in name else 'gossip') %}
+    <p class="nt-under">{{under}}</p>
+    <p class="nt-columns" aria-hidden="true">{% for n in range(3) %}<i></i>{% endfor %}</p>
+  {% endcall %}
+# endmacro
+
+## A post on Chipper, from before there was a phone that could.
+# macro post(name, last, text, seed)
+  # set via = ['from my pager', 'from a phone booth', 'from the back of a taxi', 'from my cousin’s computer', 'from an internet café', 'from the fax'][(seed|length + text|length) % 6]
+  <div class="nt-chip ts-box">
+    <p class="nt-chipper" aria-hidden="true"><svg viewBox="0 0 60 50"><path d="M6 30Q2 14 18 8 34 0 46 10L58 8 50 18Q54 38 34 44 14 48 6 30z"/><path d="M40 17h.1"/></svg> Chipper</p>
+    <p class="nt-who"><span class="nt-egg is-{{(seed|length * 3 + text|length) % 5}}" aria-hidden="true"></span><b>{{name if last else '@' ~ name}}</b>{% if last %} <span>@{{last|lower|replace(' ', '')|replace('’', '')}}</span>{% endif %}</p>
+    <p class="nt-text">{{text}}</p>
+    <p class="nt-via">{{via}} · 0 replies</p>
+  </div>
+# endmacro

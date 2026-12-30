@@ -112,7 +112,8 @@ The short list. If you want to change something here, talk about it first.
   for its members and the admins, and nobody else hears a word of it, on no page, picture,
   ad or link. Only the game comes out, once it is over: the Elo and how they finished, next
   to the character that each of them is out there, never to their name or to the night it
-  was. A founder who isn't in it can put people in, and no more.
+  was. A founder who isn't in it can put people in, and watch what the club puts on for
+  them, with the characters and without a name, an amount or a place.
 - What somebody puts on a bet, wins or owes is for signed-in tennis people, and what they
   put on a live match is for every signed-in member. The bill of
   a dinner is for whoever is at the table, and a guest sees only their own part.
