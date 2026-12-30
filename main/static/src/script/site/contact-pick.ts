@@ -394,6 +394,8 @@ const open = async (
 const comeBack = (): void => {
   const saidYes = location.hash === SAID_YES;
   if (saidYes) history.replaceState(history.state, '', here());
+  // On the way there, on the page that says why (auth/google_asks.html).
+  if (document.querySelector('[data-to-google]')) return;
   const waiting = takeWaiting();
   back = waiting?.path === here() ? {...waiting, saidYes} : null;
   carryOn();

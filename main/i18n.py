@@ -1955,6 +1955,13 @@ EN = {
   # Sign in
   'Συνέχεια με {brand}': 'Continue with {brand}',
   'Πρώτη φορά εδώ; Με το ίδιο κουμπί μπαίνεις κι εσύ.': 'First time here? The same button lets you in.',
+  'Τώρα θα σε ρωτήσει το Google': 'Google is about to ask you',
+  'Πάμε στο Google': 'Go to Google',
+  'Ίσως πει ότι δεν έχει ελέγξει την εφαρμογή. Εμείς είμαστε: πάτα το μικρό link για προχωρημένους και μετά αυτό που γράφει poures.club.': 'It may say it hasn’t checked the app. It’s only us: tap the small advanced link, then the one that says poures.club.',
+  'Μετά πες του ναι, και γυρνάς εδώ.': 'Then say yes, and you’re back here.',
+  'Όχι τώρα': 'Not now',
+  'Για να διαλέξεις φωτογραφίες. Βλέπουμε μόνο όσες διαλέξεις, και μόνο τώρα.': 'So you can pick photos. We only see the ones you pick, and only now.',
+  'Για να διαλέξεις κάποιον από τις επαφές σου. Μόνο τις διαβάζουμε, και κρατάμε μόνο όποιον διαλέξεις.': 'So you can pick somebody from your contacts. We only read them, and keep only who you pick.',
   'Διάλεξε τον λογαριασμό σου, πάτα «Συνέχεια» και μπήκες. Ούτε εγγραφή ούτε νέος κωδικός.': "Pick your account, tap “Continue” and you're in. No sign-up, no new password.",
   'Το Google μας λέει μόνο το όνομα, το email και τη φωτογραφία σου.': 'Google only tells us your name, email and photo.',
   'Αυτή η σελίδα άνοιξε μέσα σε άλλη εφαρμογή, και από εδώ το Google δεν αφήνει κανέναν να μπει.': 'This page opened inside another app, and Google lets nobody sign in from there.',
