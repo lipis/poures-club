@@ -5,7 +5,8 @@ Whatever is about Christmas or the holidays ends on January 7, on every page
 (Lipis, 2026-12-25): CHRISTMAS_ENDS.
 
 The Poker pages wear Christmas trees and lights from December 1 to that day
-(Lipis, 2026-12-22, issue 236).
+(Lipis, 2026-12-22, issue 236). The houses of the poker places have the season outside, the
+whole year round: season() (Lipis, 2026-12-30: "Seasons, of course, are on their own").
 
 The tennis year follows the tour (Lipis, 2026-12-22, issue 235): clay, grass
 and hard courts, and winter when the tour is off. Each Grand Slam ends the
@@ -37,6 +38,11 @@ def poker_christmas(endpoint, today):
   Greece."""
   holidays = today.month == 12 or (today.month, today.day) <= CHRISTMAS_ENDS
   return holidays and is_poker(endpoint)
+
+
+def season(today):
+  """winter, spring, summer or autumn, by the month: December is already the winter."""
+  return ('winter', 'spring', 'summer', 'autumn')[today.month % 12 // 3]
 
 
 def new_year(today):
@@ -117,5 +123,4 @@ SLAM_NAMES = {
 def slam_name(day):
   """The name of a Slam drawn on that day, with its year: December already
   belongs to the winter, and the Slam, of the year after."""
-  season = ('winter', 'spring', 'summer', 'autumn')[day.month % 12 // 3]
-  return '%s %d' % (SLAM_NAMES[season], day.year + (day.month == 12))
+  return '%s %d' % (SLAM_NAMES[season(day)], day.year + (day.month == 12))

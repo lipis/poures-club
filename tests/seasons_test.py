@@ -25,6 +25,14 @@ class SeasonsTest(unittest.TestCase):
     for endpoint in ('welcome', 'clubs', 'club_chess', 'slam_view', 'rules', None):
       self.assertFalse(seasons.is_poker(endpoint), endpoint)
 
+  def test_a_season_is_three_months(self):
+    year = [seasons.season(date(2027, month, 1)) for month in range(1, 13)]
+    self.assertEqual(
+      year, ['winter'] * 2 + ['spring'] * 3 + ['summer'] * 3 + ['autumn'] * 3 + ['winter']
+    )
+    self.assertEqual(seasons.season(date(2027, 2, 28)), 'winter')
+    self.assertEqual(seasons.season(date(2027, 11, 30)), 'autumn')
+
   def test_the_new_year_is_wished_from_christmas_day_to_january_7(self):
     for today, year in (
       (date(2026, 12, 24), None),

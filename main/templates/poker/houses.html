@@ -1,7 +1,8 @@
 ## The places and their hands, the best first (poker_house.everyone()), for whoever
-## can have one. A line opens to its five cards and what holds there. Whoever runs the
-## club changes any of them from there, and sets up those that are missing.
+## can have one. A line opens to its house, its five cards and what holds there. Whoever
+## runs the club changes any of them from there, and sets up those that are missing.
 # import 'macro/poker_house.html' as cards
+# import 'macro/poker_home.html' as homes
 ## The one they have just changed, open and with its Undo (control/poker_house.say_changed()).
 # set changed = get_flashed_messages(category_filter=['house'])|last
 <section class="story-card poker-houses" id="houses">
@@ -23,26 +24,35 @@
             <summary>
               <span class="poker-rank-no">{{house.number or ''}}</span>
               <img class="poker-rank-avatar" src="{{house.user.avatar_url_size(72)}}" alt="" loading="lazy">
-              <span class="house-list-name"><b>{{house.name}}</b><small>{{house.hand or _('Η τράπουλα τελείωσε. Φύλλα με την πρώτη νίκη.')}}</small></span>
+              <span class="house-list-name"><b>{{house.name}}</b> {{cards.fire(house)}} <small>{{house.hand or _('Η τράπουλα τελείωσε. Φύλλα με την πρώτη νίκη.')}}</small></span>
               {{cards.small_hand(house.cards)}}
               <span class="bi bi-chevron-down" aria-hidden="true"></span>
             </summary>
             # set form_url = house_form_url(house.user)
-            <div class="house-felt" style="{{felt_css(house.user)}}">
+            # set is_new = is_changed and changed.new
+            <div class="home-view">
+              {{homes.home(house, party=is_new)}}
+              {{homes.turf(house)}}
+              # if is_new
+                <b class="home-warm">{{_('Καλορίζικο!')}}</b>
+              # endif
+            </div>
+            <div class="house-felt {{'has-fire' if house.fire}}" style="{{felt_css(house.user)}}">
               {{cards.hand(house)}}
               # set said = house.supplies|rejectattr('has', 'none')|list
               ## The photo is for those who can change it, and for whoever comes to a night there.
               # set sees_photo = house.photo and form_url
-              # if said or sees_photo
+              # if said or sees_photo or house.kids
                 <div class="house-extras">
                   # if sees_photo
                     {{cards.photo(house)}}
                   # endif
-                  # if said
+                  # if said or house.kids
                     <div class="house-supplies">
                       # for thing in said
-                        {{cards.supply(thing)}}
+                        {{cards.supply(thing, mine)}}
                       # endfor
+                      {{cards.kids(house)}}
                     </div>
                   # endif
                 </div>

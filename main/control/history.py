@@ -39,6 +39,7 @@ from .club_home import ranking_url
 from . import invite as invite_pages
 from . import meeting as meeting_pages
 from . import watch as watch_pages
+from .poker_house import street as poker_street
 
 
 # Every Poures club: (icon, name, detail, anchor). Names and details are Greek
@@ -484,11 +485,13 @@ def club_poker():
   among = poker_persona.players(played)
   personas = {one.user.key.id(): one.persona for one in among}
   come = [p['user'] for p in coming[0].players or []] if coming else []
+  houses = poker_house.everyone()
   return flask.render_template(
     'history_poker.html',
     rule_ideas=rule_changes.waiting(me),
     nights=nights,
-    houses=poker_house.everyone(),
+    houses=houses,
+    street=poker_street(me, houses, coming),
     my_house=poker_house.of(me),
     # Whoever runs the club sets up everybody else's too.
     houses_missing=[db for db in poker_house.missing() if db.key != me.key]
