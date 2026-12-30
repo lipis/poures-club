@@ -32,7 +32,7 @@ The steps, by hand. Only what is public counts: no public, no data.
 3. Only when profileVisibility is "public" and showLifetimeTotals is true, save
    totalDistance from /gc-api/userstats-service/statistics/<id> (all sports
    together) in totals.json.
-4. The Trails club has no records on Garmin, so they are worked out from the
+   The Trails club has no records on Garmin, so they are worked out from the
    activities (main/trails.py). Get only the ids in it, from
    https://poures.club/clubs/garmin/ids.json?club=trails. For each, and only when
    profileVisibility is "public", read
@@ -43,8 +43,8 @@ The steps, by hand. Only what is public counts: no public, no data.
    elevationGain, maxElevation and those two with eventType. Leave the name, the
    place and the id where they are: they say where somebody goes. Save {id:
    [activities]} as outings.json, with an empty list for whoever has none that
-   everybody can see.
-5. Run this script and open a pull request. Don't commit the files.
+   everybody can see. That file isn't for the repository either.
+4. Run this script and open a pull request. Don't commit the two files.
 """
 
 from datetime import date
