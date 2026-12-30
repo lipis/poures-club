@@ -13,6 +13,7 @@
 // - After the hand against Gus Hansen (gus.ts), the face in the seat turns over to
 //   whoever really sat there.
 import {all, on} from '../common/dom';
+import {asLatin} from '../common/keyboard';
 import {visit} from '../common/nav';
 import {later, pageSignal} from '../common/page';
 
@@ -241,21 +242,12 @@ const WORDS = new Map<string, () => void>([
   ['whosyourdaddy', word('whosyourdaddy', whosYourDaddy)],
 ]);
 
-// A Latin word typed with the keyboard left in Greek, and the plain word:
-// small letters, no accents, no spaces.
-const GREEK_KEYS = new Map(
-  Array.from(';ςερτυθιοπασδφγηξκλζχψωβνμ', (key, i) => [
-    key,
-    'qwertyuiopasdfghjklzxcvbnm'[i],
-  ]),
-);
+// The plain word: small letters, no accents, no spaces.
 const plain = (text: string): string =>
   text
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f\s'’]/g, '');
-const asLatin = (text: string): string =>
-  Array.from(text, (key) => GREEK_KEYS.get(key) || key).join('');
 
 const wordIn = (
   text: string,

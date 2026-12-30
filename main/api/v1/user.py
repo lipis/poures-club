@@ -15,6 +15,7 @@ import invites
 import match_photos
 import model
 import outings
+import pacts
 import poker_house
 import poker_persona
 import press
@@ -117,6 +118,7 @@ def delete_user_dbs(user_db_keys):
   branch_talk.forget(user_db_keys)
   support.forget(user_db_keys)
   thoughts.forget(user_db_keys)
+  pacts.forget(user_db_keys)
   model.Backstage.forget(user_db_keys)
   stream_store.forget([user_key.id() for user_key in user_db_keys])
 

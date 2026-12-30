@@ -1,8 +1,9 @@
 ## A photo from Google Photos (control/google_photos.py) for the place `where`. The
 ## button asks Google for the permission; back on the page it opens Google's own to
 ## pick in, and site/google-photos.ts waits. They pick for one place at a time. back: that
-## page, when it isn't the one with the button. called_there: control/stream.py.
-# macro button(where, label, look='btn-primary', more='', back=none)
+## page, when it isn't the one with the button. hint: how to find them in there. called_there:
+## control/stream.py.
+# macro button(where, label, look='btn-primary', more='', back=none, hint='')
   # if config.CONFIG_DB.has_google
     # set picking = google_picking(where)
     # set names = called_there(where) if picking else []
@@ -20,6 +21,9 @@
       # for name in names
         <button type="button" class="called-there" data-called-there="{{name}}" title="Copy"><span class="bi bi-copy" aria-hidden="true"></span> {{name}}</button>
       # endfor
+      # if picking and hint
+        <small class="google-hint">{{hint}}</small>
+      # endif
     </form>
   # endif
 # endmacro

@@ -246,7 +246,13 @@ code. In the ranking whoever is on court has a ball on their face.
     long ago it was. A match that was only written down can go live too: with one tap of its
     players for the first three hours, and of an admin at any time. If nobody counts
     anything, the other side of the switch leaves it as it was.
-12. **The pictures.** Anybody can publish the match as it is at that moment, as a story
+12. **Deleted.** Whoever runs Tennis can delete a live match, on the air or long over, and
+    the two players one of theirs until it has a finished set. All that it counted for goes
+    with it: the result, the Elo, the Slam and the bets. A result that was there before it went
+    live stays, as it was then. One tap does it, and one more brings everything back. Later that
+    is up to the admins, for 30 days, in Admin > Forgotten matches. Whoever was watching goes on
+    to Poures TV.
+13. **The pictures.** Anybody can publish the match as it is at that moment, as a story
     or a post, and afterwards the final score with who won in front. It is the front page
     instead when the match was for a bet, or once somebody adds a photo or talks to the
     press. The link has a poster of the two, and the score only once it is final.
@@ -768,6 +774,9 @@ glass.
 - **Whoever is in is at a window of the pub**, and the captain is at its door.
 - **Everybody has a glass on the shelf**, as full as the last ten evenings saw them. Whoever
   looks from outside sees them all full.
+- **There is a drink with one of us in its name.** It has a poster inside, and whoever runs the
+  club writes on it what it's called and, once somebody tells us, what's in it. Whoever has
+  their name in it has that on the shelf in the place of a beer.
 - **Every evening leaves a beer mat**: when it was, why, who was there, and one line about what
   was said or decided, from anybody who was. Whoever forgot to tap has a week to say that they
   were there too, and an old one that nobody wrote down goes up at any time.

@@ -52,6 +52,7 @@ from .foodie import foodie_share
 from .history import viewer
 from .my_year import players_of
 from .og import og_page_url
+from .pact import way as way_to_pact
 from .poker import admin_name
 from .poker import night_picture
 from .poker import night_url
@@ -235,6 +236,11 @@ def for_a_few(me):
     url, image = flask.url_for('annex'), og_page_url('default')
     who = 'Only you and whoever you gave it to'
     pages.append(Page('The door', url, 'door-closed', image, who=who, ways=[menu], link=''))
+  if way_to_pact():
+    who, image = 'Only you and whoever you have it with', og_page_url('default')
+    pages.append(
+      Page('The word', flask.url_for('pact'), 'sign-stop', image, who=who, ways=[menu], link='')
+    )
   if can_see(me):
     pages.append(
       Page(

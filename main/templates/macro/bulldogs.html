@@ -20,8 +20,9 @@
 
 ## The pub at night. name is over its door, and seen are the ones who are in there, each at
 ## their window: [(who, (x, y, width))] in the 720 x 480 of the drawing. Without them there are
-## only shadows behind the glass, for whoever isn't to know.
-# macro front(name, seen=(), more=0, shadows=false)
+## only shadows behind the glass, for whoever isn't to know. long: our own drink waits on the
+## barrel, next to the beers.
+# macro front(name, seen=(), more=0, shadows=false, long=false)
   # set size = [34, 640 / (name|length + 1)]|min
   <div class="dogs-front" aria-hidden="true">
     <img class="dogs-house" src="/p/img/bulldogs/front.svg" alt="" width="720" height="480">
@@ -35,13 +36,17 @@
     # if more
       <span class="dogs-more">+{{more}}</span>
     # endif
+    # if long
+      <span class="dogs-waits">{{glass(1, 'long')}}</span>
+    # endif
     <img class="dogs-sign" src="/p/img/bulldogs/sign.svg" alt="" width="124" height="160">
   </div>
 # endmacro
 
-## How full it is, from 0 to 1. The one of whoever runs the club has a handle.
-# macro glass(level, stein=false)
-  <span class="dogs-glass{{' is-stein' if stein}}" style="--level: {{level}}" aria-hidden="true"></span>
+## How full it is, from 0 to 1. look: 'stein' has a handle, for whoever runs the club, and 'long'
+## is our own drink, for whoever has their name in it.
+# macro glass(level, look='')
+  <span class="dogs-glass{{' is-' ~ look if look}}" style="--level: {{level}}" aria-hidden="true"></span>
 # endmacro
 
 ## Next to whoever has a birthday as a dog.

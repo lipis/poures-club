@@ -53,6 +53,14 @@ again, how it ended. What closed or ended by itself with nobody to say how it we
 down the result, puts it right or says that it's fine (Lipis, 2026-12-30: "the games that are
 auto canceled or auto finished ... to see what happened to follow up").
 
+Whoever runs Tennis can delete any of them, on the air or long over (Lipis, 2026-12-30: "as a
+leader ... why I cannot delete the live match?"), and the two players one without a finished set.
+All that it counted for goes with it: the saved match, the Elo, the Slam and the bets. Only a
+result that was there before it went live stays, as it was then. Nothing asks first, because it
+isn't gone yet: for KEPT days it waits on the side (model.DeletedLive), and one tap of whoever
+deleted it, or later of an admin, brings back everything. A saved match that somebody deletes in
+its form takes its broadcast with it in the same way.
+
 Whoever may put its score right can also put it on again once it is over (restart()): the
 two players their own, for as long as they can fix it, and whoever runs Tennis any of them,
 whenever it was. One that was only written down has never been live, and goes on in the
@@ -67,6 +75,7 @@ their account once they sign in. Being a fan makes nobody a member of anything.
 import collections
 from datetime import datetime
 from datetime import timedelta
+import math
 import time
 import uuid
 
@@ -81,6 +90,7 @@ import clubs
 import config
 import live_demo
 import live_score
+import match_cache
 import model
 import push
 import rating
@@ -96,7 +106,7 @@ DECIDED = timedelta(minutes=15)  # and once somebody has won it, it ends
 TELL_AFTER = timedelta(minutes=3)  # and a finished game: then it is really on
 ENCORE = timedelta(minutes=3)  # the winner stays on Poures TV for so long
 STILL = timedelta(hours=3)  # after the last tap, and nobody still plays: it is over
-KEPT = timedelta(days=30)  # one that was cancelled, and what the admins read of the rest
+KEPT = timedelta(days=30)  # what was cancelled or deleted, and what the admins read of the rest
 # Without a tap for so long whoever counts has forgotten to. It goes by what they count,
 # None before the first point or game, and whoever counts the sets has all day.
 SILENT = {
@@ -207,10 +217,20 @@ def by_ref(ref):
   if ref.startswith('demo-'):
     live_db = demo()
     return live_db if live_db and live_db.ref == ref else None
-  number = int(ref) if ref.isdecimal() and len(ref) < 10 else 0
+  number = number_in(ref)
   live_db = model.LiveMatch.get_by_id(number) if number else None
   is_there = live_db and not live_db.demo and live_db.status != 'cancelled'
   return live_db if is_there else None
+
+
+def number_in(ref):
+  return int(ref) if ref.isdecimal() and len(ref) < 10 else 0
+
+
+def deleted_at(ref):
+  """The one that somebody has deleted from this address (delete()), or None."""
+  number = number_in(ref)
+  return model.DeletedLive.get_by_id(number) if number else None
 
 
 def score_of(live_db, now=None, chance=None):
@@ -419,13 +439,16 @@ def put_next(kind, **values):
     found = _put_number(kind, number, values)
     if found:
       return found
-    number += 1  # somebody else got it a moment ago
+    number += 1
 
 
-@ndb.transactional()
+@ndb.transactional(xg=True)
 def _put_number(kind, number, values):
   key = ndb.Key(kind, number)
   if key.get(use_cache=False):
+    return None
+  # That of a deleted match isn't free for as long as it can come back.
+  if kind == model.LiveMatch and ndb.Key(model.DeletedLive, number).get(use_cache=False):
     return None
   db = kind(key=key, number=number, **values)
   db.put()
@@ -484,7 +507,7 @@ def create(user_db, player_keys, surface, slam=None, sets=(0, 0), match_key=None
     chance=set_chance(player_keys),
     slam=slam,
     match_key=match_key,
-    actions=[dict(had(sets, now), n=1)] if any(sets) else [],
+    actions=[dict(had(sets, now), n=1, surface=surface)] if any(sets) else [],
     touched=now,
   )
   first_db = first_of(live_db)
@@ -506,7 +529,7 @@ def first_of(live_db):
   same = [db for db in open_ones() if set(db.player_keys) == pair and db.match_key == match_key]
   first_db = min([live_db, *same], key=lambda db: db.number)
   if first_db.key != live_db.key:
-    delete(live_db)
+    erase(live_db)
   return first_db
 
 
@@ -556,13 +579,14 @@ def create_demo(user_db, player_keys):
     touched=now,
   )
   if old_db:
-    delete(old_db)
+    erase(old_db)
   live_db.put()
   return live_db
 
 
-def delete(live_db):
-  """As if it never happened."""
+def erase(live_db):
+  """As if it never happened, and for good: one that is there twice, a demo, or what was
+  cancelled a long time ago."""
   crowd_key = ndb.Key(model.LiveCrowd, live_db.key.id())
   ndb.delete_multi([live_db.key, crowd_key])
   forget()
@@ -865,7 +889,7 @@ def finish(live_db, by=None, written=None, counts=None, slam_id=None):
     # Somebody only put a saved match on: it is again what it was.
     match_db.live_key = None
     match_db.put()
-    delete(live_db)
+    erase(live_db)
     if has_news:
       tell_saved(match_db)
     return match_db, None, None
@@ -1183,14 +1207,15 @@ def close_forgotten(now):
     if not is_left:
       saved += close_if_quiet(live_db.key, now=now) and score.winner is not None
     elif live_db.demo:
-      delete(live_db)
+      erase(live_db)
     elif is_empty(live_db, score):
       cancelled += cancel(live_db)
     else:
       saved += bool(finish(live_db)[0])
   for live_db in model.LiveMatch.query(model.LiveMatch.status == 'cancelled').fetch():
     if now - live_db.created > KEPT:
-      delete(live_db)
+      erase(live_db)
+  clear_deleted(now)
   return saved, cancelled
 
 
@@ -1200,8 +1225,8 @@ def close_forgotten(now):
 @ndb.transactional()
 def settle(live_key, by, what='settled', **more):
   """One that ended by itself has nothing left to ask about: an admin says that it's fine, or
-  somebody has written down how it went ('fixed', with the id of the `match`) or deleted what
-  was saved of it ('deleted'). Returns it, or None if it doesn't wait for that."""
+  somebody has written down how it went ('fixed', with the id of the `match`). Returns it, or
+  None if it doesn't wait for that."""
   live_db = live_key.get(use_cache=False)
   if not live_db or not live_db.unsettled or live_db.is_open:
     return None
@@ -1248,16 +1273,160 @@ def put_right(match_db, by):
     settle(live_db.key, by, 'fixed', match=match_db.key.id())
 
 
-def dropped(match_db, by):
-  """Somebody has deleted a saved match. The live one that it was has nothing left to ask about,
-  and if it is on hold nobody saves it again."""
-  live_db = match_db.live_key.get(use_cache=False) if match_db.live_key else None
-  if not live_db or not live_db.unsettled or live_db.match_key != match_db.key:
-    return
-  if live_db.is_open:
-    cancel(live_db, by)
-  else:
-    settle(live_db.key, by, 'deleted')
+###############################################################################
+# Deleting one, and bringing it back
+###############################################################################
+def can_delete(user_db, live_db):
+  """Whoever runs Tennis can delete any of them, whenever it was. The two players and whoever
+  opened it can too, until there is a finished set: from then on it is for the ranking."""
+  if runs_club(user_db):
+    return True
+  is_saved = live_db.match_key or score_of(live_db).sets
+  return live_db.is_open and not is_saved and in_charge(user_db, live_db)
+
+
+def live_of(match_db):
+  """The live match that goes with a saved one, or None: somebody may have given that to two
+  others by hand since."""
+  live_db = match_db.live_key.get() if match_db.live_key else None
+  is_that_one = live_db and live_db.match_key == match_db.key and sets_in(live_db, match_db)
+  return live_db if is_that_one else None
+
+
+def outlives(match_db, live_db):
+  """A saved match that stays when its live one is deleted: somebody had written it down before
+  that went on (convert()), or has given it to two others since."""
+  return match_db.created < live_db.created or not sets_in(live_db, match_db)
+
+
+def delete(live_db, by_db=None, with_match=False):
+  """Takes it away from every page and every count, with the match that is saved of it, and
+  keeps both aside as they are. One that outlives() it stays, and with_match takes that as well.
+  by_db: who does it, None without an account. Returns its model.DeletedLive, None if it was
+  gone already."""
+  live_db = live_db.key.get(use_cache=False) or live_db
+  match_db, live_id = live_db.match_key and live_db.match_key.get(), live_db.key.id()
+  stays = bool(match_db) and not with_match and outlives(match_db, live_db)
+  slam_db = slam_store.safely(slam_store.home_of, match_db.key.id()) if match_db else None
+  fan_dbs = [fan_db for fan_db in fans() if live_id in fan_db.matches]
+  deleted_db = _delete(
+    live_db.key,
+    match_db and match_db.key,
+    stays,
+    user_key=by_db and by_db.key,
+    slam_id=slam_db and slam_db.key.id(),
+    fans=[fan_db.number for fan_db in fan_dbs],
+  )
+  forget()
+  if not deleted_db:
+    return None
+  for fan_db in fan_dbs:
+    fan_db.matches = [match_id for match_id in fan_db.matches if match_id != live_id]
+  ndb.put_multi(fan_dbs)
+  if stays:
+    let_go(match_db, live_db)
+  elif match_db:
+    match_cache.invalidate()
+    task.task_calculate_day(match_db.date)
+    slam_store.safely(slam_store.match_deleted, match_db.key.id(), delay=club_notify.MATCH_DELAY)
+  return deleted_db
+
+
+def let_go(match_db, live_db):
+  """The saved match goes on without its live one, with the result that it had before. It keeps
+  one that somebody has given it by hand since: that isn't what the live one brought."""
+  brought = [score_of(live_db).sets_won, *[one['sets'] for one in live_db.log if 'sets' in one]]
+  now, sets = datetime.utcnow(), sets_in(live_db, match_db)
+  first = next(iter(live_db.actions), {})
+  is_back = first.get('kind') == live_score.HAD and sets in brought and sets != first['sets']
+  if is_back:
+    before = dict(zip(live_db.player_keys, first['sets']))
+    match_db.player1_sets, match_db.player2_sets = [
+      before[key] for key in (match_db.player1_key, match_db.player2_key)
+    ]
+    match_db.surface = first.get('surface', match_db.surface)
+  match_db.live_key = None
+  match_db.put()
+  if is_back:
+    task.task_calculate_day(match_db.date)
+    slam_store.safely(slam_store.match_saved, match_db, None, delay=club_notify.MATCH_DELAY)
+  if live_db.is_open and is_news(live_db, match_db, now):
+    tell_saved(match_db)
+
+
+@ndb.transactional(xg=True)
+def _delete(live_key, match_key, stays, **values):
+  live_db = live_key.get(use_cache=False)
+  if not live_db:
+    return None
+  crowd_key = ndb.Key(model.LiveCrowd, live_key.id())
+  deleted_db = model.DeletedLive(
+    id=live_key.id(),
+    live=live_db,
+    crowd=crowd_key.get(use_cache=False),
+    match=match_key.get(use_cache=False) if match_key else None,
+    stays=stays,
+    **values,
+  )
+  deleted_db.put()
+  ndb.delete_multi([live_key, crowd_key])
+  if match_key and not stays:
+    # Not as any other: its photos and what the two said wait for it where they are, and
+    # nobody sees them without it (Match._post_delete_hook).
+    ndb.get_context().delete(match_key).get_result()
+  return deleted_db
+
+
+def deleted(now):
+  """The deleted ones that can still come back, the last one first."""
+  created = model.DeletedLive.created
+  return model.DeletedLive.query(created > now - KEPT).order(-created).fetch()
+
+
+def days_left(deleted_db, now):
+  return math.ceil((deleted_db.created + KEPT - now) / timedelta(days=1))
+
+
+def restore(deleted_db):
+  """Puts a deleted one back as it was, at the same address, with all that it counted for.
+  Nobody hears of it again. Returns whether it was still gone."""
+  live_db, match_db = deleted_db.live, deleted_db.match
+  if match_db:
+    match_db.put()
+  if not _restore(deleted_db.key):
+    return False
+  forget()
+  if live_db.status == 'on':
+    wait_for_quiet(live_db)
+  fan_dbs = ndb.get_multi([ndb.Key(model.Fan, number) for number in deleted_db.fans])
+  for fan_db in filter(None, fan_dbs):
+    fan_db.matches = sorted({*fan_db.matches, live_db.key.id()})
+    fan_db.put()
+  if match_db:
+    task.task_calculate_day(match_db.date)
+  if deleted_db.slam_id:
+    slam_store.safely(slam_store.match_saved, match_db, True, delay=None, prefer=deleted_db.slam_id)
+  return True
+
+
+@ndb.transactional(xg=True)
+def _restore(deleted_key):
+  deleted_db = deleted_key.get(use_cache=False)
+  if not deleted_db:  # a second tap: it's back already
+    return False
+  ndb.put_multi([db for db in (deleted_db.live, deleted_db.crowd) if db])
+  deleted_key.delete()
+  return True
+
+
+def clear_deleted(now):
+  """Lets go of what was deleted more than KEPT ago, and now with the photos of its match. Never
+  of a match that is there."""
+  created = model.DeletedLive.created
+  deleted_dbs = model.DeletedLive.query(created <= now - KEPT).fetch()
+  match_keys = [db.match.key for db in deleted_dbs if db.match and not db.stays]
+  ndb.delete_multi([key for key in match_keys if not key.get(use_cache=False)])
+  ndb.delete_multi([db.key for db in deleted_dbs])
 
 
 ###############################################################################

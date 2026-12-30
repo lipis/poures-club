@@ -3,13 +3,15 @@
 import collections
 
 Sample = collections.namedtuple(
-  'Sample', 'id name country lat lon year period place year_end ongoing founding starts ends'
+  'Sample',
+  'id name country lat lon year period place year_end ongoing founding starts ends days groups'
+  ' cover',
 )
 
 
 def _sample(id, name, country, lat, lon, year, period='', **more):
   rest = {'place': '', 'year_end': None, 'ongoing': False, 'founding': False}
-  rest = {**rest, 'starts': None, 'ends': None, **more}
+  rest = {**rest, 'starts': None, 'ends': None, 'days': (), 'groups': (), 'cover': None, **more}
   return Sample(id, name, country, lat, lon, year, period, **rest)
 
 

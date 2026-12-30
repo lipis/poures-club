@@ -938,8 +938,9 @@ def update(slam_key, change=None, match_ids=(), now=None, delay=0, quiet=()):
   (matches: its own, {id: match}, read before the transaction, for a change
   that works the bracket out again). Returns (slam_db, events); the
   events are sent as notifications from here, after `delay` seconds (a
-  match just logged may still be fixed). quiet: players who hear what
-  happened some other way, and get no "you play ..." from here."""
+  match just logged may still be fixed), or not at all when it is None.
+  quiet: players who hear what happened some other way, and get no
+  "you play ..." from here."""
   now = now or datetime.utcnow()
   for _ in range(5):
     slam_db = slam_key.get(use_cache=False)
@@ -954,7 +955,7 @@ def update(slam_key, change=None, match_ids=(), now=None, delay=0, quiet=()):
     if result is not None:
       slam_db, events = result
       forget()
-      if events and not slam_db.demo:
+      if events and not slam_db.demo and delay is not None:
         import slam_notify
 
         slam_notify.queue_events(slam_db, events, delay, quiet)
@@ -1023,7 +1024,8 @@ def match_saved(match_db, count=True, delay=0, prefer=None):
   nothing about it). It counts for one Slam only: the one it counts for
   already, else the first of drawn_order(prefer) where the two are due to
   meet. Returns (slam_db, slot key, [a, b, state, winner, since]) when it
-  counts, else None. Notifications wait `delay` seconds."""
+  counts, else None. Notifications wait `delay` seconds, and None is for a
+  match that comes back: everybody has heard of it."""
   if not match_db.player1_key or not match_db.player2_key:
     return None
   match_id = match_db.key.id()
@@ -1068,11 +1070,19 @@ def match_saved(match_db, count=True, delay=0, prefer=None):
   return None
 
 
+def home_of(match_id):
+  """The Slam that a match counts for, or None."""
+  for slam_db in real_slams():
+    if slam_db.status in ('playing', 'finished') and linked_slot(slam_db, match_id) is not None:
+      return slam_db
+  return None
+
+
 def match_deleted(match_id, delay=0):
   """Call after a match is deleted: it leaves the bracket."""
-  for cached_db in real_slams():
-    if cached_db.status in ('playing', 'finished') and linked_slot(cached_db, match_id) is not None:
-      update(cached_db.key, delay=delay)
+  slam_db = home_of(match_id)
+  if slam_db:
+    update(slam_db.key, delay=delay)
 
 
 def for_match_form(match_id=None, prefer=None):

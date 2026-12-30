@@ -1,19 +1,9 @@
+# from 'macro/notice.html' import notice
 <div id="notifications">
-  ## These are not for here: the table of the poker places has its own (poker/houses.html), and
-  ## so does the card of the outings (macro/outing.html).
-  # for category, message in get_flashed_messages(with_categories=True) if category not in ('house', 'outing')
-    <div class="alert alert-dismissable alert-{{'warning' if category == 'message' else category}}">
-      <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
-      # if message is mapping
-        ## util.flash_undo(): one tap brings back what was just deleted.
-        <form method="POST" action="{{message.url}}" class="alert-undo">
-          {{undo_form().csrf_token}}
-          <span>{{message.text}}</span>
-          <button class="btn btn-default btn-sm btn-loading"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{message.label}}</button>
-        </form>
-      # else
-        {{message}}
-      # endif
-    </div>
+  ## These are not for here but for where it was done: the table of the poker places
+  ## (poker/houses.html), the card of the outings (macro/outing.html), and the years and the photos
+  ## of a summit.
+  # for category, message in get_flashed_messages(with_categories=True) if category not in ('house', 'outing', 'years', 'photos')
+    {{notice(message, 'warning' if category == 'message' else category)}}
   # endfor
 </div>

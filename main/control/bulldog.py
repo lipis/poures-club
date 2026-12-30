@@ -2,7 +2,8 @@
 pub, with one tap for everything. The rest of us find the front of a pub with its lights on, and
 nothing about when somebody is in there, who, or where it is.
 
-Whoever runs the club types in its room which pub it is (bulldogs_pub).
+Whoever runs the club types in its room which pub it is (bulldogs_pub), and on the poster of
+our own drink what that is called and what's in it (bulldogs_drink).
 
 The demo is the same page with made-up regulars, for whoever runs the club and the admins
 (bulldog_demo.py). Its addresses have a /demo/ in them and everything else is the same: a page
@@ -84,6 +85,10 @@ class Room:
   @functools.cached_property
   def pub(self):
     return bulldogs.pub()
+
+  @functools.cached_property
+  def drink(self):
+    return bulldogs.drink(self.members)
 
   def people(self):
     """{key: whoever was ever at one}, also those that have left the club since."""
@@ -232,6 +237,7 @@ def page(room):
     plans=coming[1:],
     seen=seen,
     more=more,
+    waits=bool(coming and room.drink and room.drink.of in coming[0]['going']),
     week=week(room, {one['day']: one for one in coming}),
     shelf=shelf_of(room),
     older=older,
@@ -499,7 +505,7 @@ def form_page(room, form, was, evening_db=None, old=False):
 
 
 ###############################################################################
-# Which pub it is
+# Which pub it is, and what our drink there is
 ###############################################################################
 class PubForm(flask_wtf.FlaskForm):
   """Its name, a comma and its street, as they would type it on a map."""
@@ -533,6 +539,36 @@ def bulldogs_pub():
     error = next(iter(form.errors.values()), [_('Δεν έγινε. Δοκίμασε ξανά.')])[0]
     flask.flash(_(str(error)), category='danger')
   return flask.redirect(flask.url_for('club_manage', key=bulldogs.CLUB) + '#pub')
+
+
+class DrinkForm(flask_wtf.FlaskForm):
+  """What it's called, and what's in it for whenever we know."""
+
+  drink = wtforms.StringField(
+    validators=[wtforms.validators.Optional(), wtforms.validators.Length(max=bulldogs.DRINK)],
+    filters=[util.strip_filter],
+  )
+  recipe = wtforms.StringField(
+    validators=[wtforms.validators.Optional(), wtforms.validators.Length(max=bulldogs.RECIPE)],
+    filters=[util.strip_filter, lambda text: (text or '').replace('\r\n', '\n')],
+  )
+
+
+@app.route('/clubs/bulldogs/drink/', methods=['POST'])
+@auth.login_required
+def bulldogs_drink():
+  """From its poster on the page (club_bulldogs.html)."""
+  if not bulldogs.runs(viewer()):
+    flask.abort(403)
+  form = DrinkForm()
+  if form.validate_on_submit():
+    config_db = model.Config.get_master_db()
+    config_db.bulldogs_drink = form.drink.data or ''
+    config_db.bulldogs_recipe = form.recipe.data or ''
+    config_db.put()
+  else:
+    flask.flash(_('Δεν έγινε. Δοκίμασε ξανά.'), category='danger')
+  return flask.redirect(flask.url_for('club_bulldogs'))
 
 
 @app.template_global()

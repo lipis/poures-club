@@ -7,6 +7,7 @@ Plain module: no App Engine imports. Greek source text with English in
 i18n.EN.
 """
 
+import collections
 import itertools
 import math
 from datetime import date, timedelta
@@ -72,6 +73,12 @@ def goes_on(summit):
   return bool(summit.ongoing or (summit.year_end and summit.year_end > summit.year))
 
 
+def years_of(summit, today):
+  """The years that it goes on for, the first one first: only one for most of them."""
+  last = today.year if summit.ongoing else summit.year_end or 0
+  return range(summit.year, max(last, summit.year) + 1)
+
+
 def when(summit, _):
   """The same for members, with the month or the season."""
   text = years(summit, _)
@@ -95,14 +102,14 @@ def has_begun(summit, today):
 ###############################################################################
 # With up to so many days from the first photo to the last they are shown day by
 # day, and otherwise in one stream (Lipis, 2026-12-26). Only the photos say, so
-# a summit that goes on over the years can be either.
+# each year of a summit that goes on over the years can be either.
 FEW_DAYS = 10
 
 
 def belongs(summit, day, today):
   """A photo's day can be right for this summit. A camera with the wrong date,
   or a scan of an old print, says a year that has nothing to do with it."""
-  last = today.year if summit.ongoing else max(summit.year_end or 0, summit.year)
+  last = years_of(summit, today)[-1]
   # Into the next year: a winter ends in March, a New Year's Eve the day after.
   end = date(last + 1, 3, 31) if summit.period == 'winter' else date(last + 1, 1, 15)
   return date(summit.year, 1, 1) <= day <= min(end, today + timedelta(days=1))
@@ -118,20 +125,68 @@ def _nearest(held, day):
   return near if abs(near['day'] - day) <= timedelta(days=AROUND_DAYS) else None
 
 
+def _chapter(shots, day=None, number=None, **more):
+  return {'day': day, 'number': number, 'photos': shots, **more}
+
+
+def _by_day(shots):
+  """A chapter for each day, or one for all of them when they are too far apart."""
+  if not shots:
+    return []
+  first, last = shots[0][1].date(), shots[-1][1].date()
+  if (last - first).days >= FEW_DAYS:
+    return [_chapter(shots)]
+  return [
+    _chapter(list(group), day, (day - first).days + 1 if last > first else None)
+    for day, group in itertools.groupby(shots, key=lambda shot: shot[1].date())
+  ]
+
+
+def _and_rest(chapters, rest):
+  """The photos without a day go at the end of the stream, or after the last day."""
+  if rest and chapters and not chapters[-1]['day']:
+    chapters[-1]['photos'] += rest
+  elif rest:
+    chapters.append(_chapter(rest))
+  return chapters
+
+
+def _order(photo):
+  """By when it was taken. One with only its day goes after those of that day with their hour,
+  and one that doesn't say at the end."""
+  if not photo.taken:
+    return date.max, True, photo.created
+  return photo.taken.date(), not photo.taken_hour, photo.taken
+
+
+def _shots(photos):
+  return [(photo, photo.taken) for photo in sorted(photos, key=_order)]
+
+
 def story(summit, photos, today, held=()):
   """[{'day', 'number', 'photos'}], first day first, or one of them with no day
   for a stream. `number` counts from the first day, unless it is the only one.
   When it was `held` many times (`days`), one for each time with photos instead,
   with that as `held`, and one for the rest of the photos.
+  One that is told year by year has those of each `year`, as if it had been the only one:
+  `alone` when that is just one of these.
   The photos that don't say when they were taken, or can't be right, come last.
   `photos` are pairs: the photo, and when it was taken or None."""
+  if by_year(summit) and not held:
+    told, unknown = [], []
+    for year, group in in_years(summit, photos, today):
+      if not year:
+        unknown = [(photo, None) for photo in group]
+        continue
+      said = [(photo, None) for photo in group if photo.year]
+      days = _and_rest(_by_day(_shots([one for one in group if not one.year])), said)
+      told += [{**chapter, 'year': year, 'alone': len(days) == 1} for chapter in days]
+    return told + ([_chapter(unknown)] if unknown else [])
   dated, rest = [], []
   for photo in sorted(photos, key=lambda photo: photo.created):
     right = photo.taken and belongs(summit, photo.taken.date(), today)
     (dated if right else rest).append(photo)
-  # One with only its day goes after those of that day with their hour.
-  dated.sort(key=lambda photo: (photo.taken.date(), not photo.taken_hour, photo.taken))
-  shots = [(photo, photo.taken) for photo in dated]
+  shots = _shots(dated)
   rest = [(photo, None) for photo in rest]
   if held:
     chapters = [{'day': None, 'number': None, 'held': row, 'photos': []} for row in held]
@@ -142,20 +197,94 @@ def story(summit, photos, today, held=()):
       chapter['photos'].append((photo, taken))
     others['photos'] += rest
     return [chapter for chapter in chapters + [others] if chapter['photos']]
-  if not shots:
-    return [{'day': None, 'number': None, 'photos': rest}] if rest else []
-  first, last = shots[0][1].date(), shots[-1][1].date()
-  if (last - first).days >= FEW_DAYS:
-    return [{'day': None, 'number': None, 'photos': shots + rest}]
-  days = [
-    {
-      'day': day,
-      'number': (day - first).days + 1 if last > first else None,
-      'photos': list(group),
-    }
-    for day, group in itertools.groupby(shots, key=lambda shot: shot[1].date())
-  ]
-  return days + ([{'day': None, 'number': None, 'photos': rest}] if rest else [])
+  return _and_rest(_by_day(shots), rest)
+
+
+###############################################################################
+# Year by year: one that goes on over the years, with photos from many people. On top of its
+# page is one of everybody from each year, side by side, to see how they grow (Lipis,
+# 2026-12-30). A photo finds its own year, and only when it doesn't say does the page ask.
+###############################################################################
+# An old one out of a chat, or a picture of a print, says only the day it was saved, and that
+# is about the day it comes here.
+SAVED = timedelta(days=30)
+
+
+def by_year(summit):
+  """Unless somebody has written down each time it was held (`days`)."""
+  return goes_on(summit) and not summit.days
+
+
+def by_camera(summit, photo, today):
+  """Whether its camera says when it was, and can be right: then nobody else has to."""
+  return bool(photo.taken and photo.taken_hour and belongs(summit, photo.taken.date(), today))
+
+
+def in_years(summit, photos, today):
+  """[(year, its photos)], the first year first, and at the end those of which nobody knows
+  it, with None. In each the first that came is the first."""
+  photos = sorted(photos, key=lambda photo: photo.created)
+  held = {photo.taken.date() for photo in photos if by_camera(summit, photo, today)}
+  all_years = years_of(summit, today)
+
+  def year_of(photo):
+    if photo.year in all_years:
+      return photo.year
+    if not photo.taken or not belongs(summit, photo.taken.date(), today):
+      return None
+    day = photo.taken.date()
+    if not photo.taken_hour and photo.created - photo.taken < SAVED:
+      # Unless it is of the one that was just held.
+      if not any(abs(day - one) <= timedelta(days=AROUND_DAYS) for one in held):
+        return None
+    return min(day.year, all_years[-1])  # the last one can end in the days after it
+
+  years = collections.defaultdict(list)
+  for photo in photos:
+    years[year_of(photo)].append(photo)
+  return sorted(years.items(), key=lambda one: one[0] or math.inf)
+
+
+def together(summit, photos, today):
+  """[{'year', 'photo', 'chosen', 'sure', 'photos'}]: the one of everybody from each year that
+  has any photos, and all of them. It is the one that somebody has chosen (`groups`), and until
+  then the cover of the summit, or the first that came. After them, with no year, those that came
+  to be one of these and don't say of which year they are. sure: by_camera."""
+  at = {photo_id: n for n, photo_id in enumerate(summit.groups)}  # the last that they chose
+  place = lambda photo: at.get(photo.key.id(), -1)
+  row = []
+  for year, group in in_years(summit, photos, today):
+    shown = [photo for photo in sorted(group, key=place) if place(photo) >= 0]
+    chosen = bool(shown)
+    if year:
+      cover = [photo for photo in group if photo.key.id() == summit.cover]
+      shown = (shown or cover or group[:1])[-1:]
+    row += [
+      {
+        'year': year,
+        'photo': photo,
+        'chosen': chosen,
+        'sure': by_camera(summit, photo, today),
+        'photos': sorted(group, key=_order),
+      }
+      for photo in shown
+    ]
+  return row
+
+
+def missing(summit, row, today):
+  """The years without any in that row. This year is one of them from autumn on: before that
+  it may still be to come."""
+  there = {one['year'] for one in row}
+  last = (today - timedelta(days=270)).year
+  return [year for year in years_of(summit, today) if year not in there and year <= last]
+
+
+def spans(years):
+  """['2013–2022', '2024']: the years, with those in a row as one."""
+  rows = itertools.groupby(enumerate(sorted(years)), key=lambda one: one[1] - one[0])
+  groups = [[year for _, year in row] for _, row in rows]
+  return ['%d–%d' % (one[0], one[-1]) if one[1:] else str(one[0]) for one in groups]
 
 
 def in_a_row(count, most):

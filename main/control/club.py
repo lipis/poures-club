@@ -182,7 +182,7 @@ def say_handed(me, keys=clubs.KEYS):
       **captains.words(key),
     )
     if to_db.key != me.key:
-      text += ' ' + club_notify.hears(to_db, handed.heard)
+      text += ' ' + club_notify.hears(to_db, handed.heard, me)
     util.flash_undo(text, i18n.gettext('Αναίρεση'), flask.url_for('club_captain_back', key=key))
 
 
@@ -190,7 +190,7 @@ def send_to_club(me, key, text, to_dbs):
   """The captain's message to the phones of these members. It is sent right
   here and saved nowhere. Returns True when it got to somebody."""
   heard, missed = push.send_all(
-    to_dbs, lambda: (push.club_signature(key, me), text, flask.url_for(page_of(key)))
+    to_dbs, lambda: (push.club_signature(key, me), text, flask.url_for(page_of(key))), by=me.key
   )
   if missed:
     flask.flash(

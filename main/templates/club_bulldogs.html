@@ -2,6 +2,7 @@
 # import 'macro/branch.html' as branch with context
 # import 'macro/bulldogs.html' as dogs
 # import 'macro/club_join.html' as joining
+# import 'macro/forms.html' as forms
 
 ## What we do there. Whoever is outside reads it on the door, and so does whoever is in until
 ## there is something to hang on the wall.
@@ -163,9 +164,10 @@
       <ul>
         # for one in shelf
           # set boss = owner and one.user.key == owner.key
+          # set own = inside and room.drink and room.drink.of and one.user.key == room.drink.of.key
           <li>
             <{{'a' if one.user.username else 'span'}} class="dogs-regular"{% if one.user.username %} href="{{url_for('player_profile', username=one.user.username)}}"{% endif %}>
-              <span class="dogs-stand">{{dogs.glass(one.came / one.of if inside and one.of else (0 if inside else 1), stein=boss)}}{{dogs.face(one.user)}}</span>
+              <span class="dogs-stand">{{dogs.glass(one.came / one.of if inside and one.of else (0 if inside else 1), 'long' if own else 'stein' if boss else '')}}{{dogs.face(one.user)}}</span>
               # set name = one.user.nickname or one.user.name
               <b{% if name.split()|map('length')|max > 10 %} class="is-long"{% endif %}>{{name}}</b>
               # if boss
@@ -180,6 +182,72 @@
       </ul>
     </section>
   # endif
+# endmacro
+
+## Our own drink there, on a poster. What's in it is on the piece of paper, and whoever runs the
+## club writes it there. Until they have typed what it's called nobody else sees any of it, and
+## the name waits for them ready: Cuba goes with everybody's.
+# macro our_drink(drink)
+  <section class="dogs-drink" id="drink">
+    <img class="dogs-drink-art" src="/p/img/bulldogs/drink.svg" alt="" width="150" height="216" loading="lazy">
+    <div class="dogs-drink-name">
+      <p>{{_('Το δικό μας ποτό')}}</p>
+      # if drink
+        <h2>{{drink.name}}</h2>
+      # else
+        <h2 class="is-question">{{_('Έχει κανείς δικό του ποτό εκεί;')}}</h2>
+      # endif
+    </div>
+    # if drink
+      <div class="dogs-drink-story">
+        <p>{{_('Το ζητάς με το όνομά του και ξέρουν.')}}</p>
+        <p>{{_('Τη συνταγή την έφερε ένας φίλος.')}}</p>
+        # if drink.of
+          # set link = drink.of.username
+          <{{'a' if link else 'div'}} class="dogs-fame"{% if link %} href="{{url_for('player_profile', username=link)}}"{% endif %}>
+            {{dogs.face(drink.of, 128)}}
+            <span><small>{{_('Διάσημο το έκανε')}}</small> <b>{{drink.of.nickname}}</b> <small>{{_('Το παραγγέλνει ακόμα, για όποιον θέλει.')}}</small></span>
+          </{{'a' if link else 'div'}}>
+        # endif
+      </div>
+    # endif
+    <div class="dogs-paper">
+      # if not drink
+        {{drink_form('Cuba ' ~ room.me.nickname)}}
+      # else
+        <h3>{{_('Τι έχει μέσα;')}}</h3>
+        # if drink.inside
+          <ul>
+            # for one in drink.inside
+              <li>{{one}}</li>
+            # endfor
+          </ul>
+        # else
+          <p>{{_('Το ξέρει ένας.')}}</p>
+          <p>{{_('Τον ρωτάμε ακόμα.')}}</p>
+        # endif
+        # if runs and not room.demo
+          <details>
+            # if drink.inside
+              <summary class="dogs-pencil" title="{{_('Αλλαγή')}}" aria-label="{{_('Αλλαγή')}}"><span class="bi bi-pencil" aria-hidden="true"></span></summary>
+            # else
+              <summary class="dogs-learned"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Το μάθαμε!')}}</summary>
+            # endif
+            {{drink_form(drink.name, drink.inside)}}
+          </details>
+        # endif
+      # endif
+    </div>
+  </section>
+# endmacro
+
+# macro drink_form(name, inside=())
+  <form method="POST" action="{{url_for('bulldogs_drink')}}" hx-swap="innerHTML show:none">
+    {{tap.csrf_token}}
+    <input class="form-control" name="drink" value="{{name}}" maxlength="60" autocomplete="off" aria-label="{{_('Πώς το λένε;')}}">
+    <textarea class="form-control" name="recipe" rows="4" maxlength="400" placeholder="{{_('Ένα υλικό σε κάθε γραμμή')}}" aria-label="{{_('Τι έχει μέσα;')}}">{{inside|join('\n')}}</textarea>
+    <button class="btn btn-primary btn-loading" {{forms.data_loading_text()}}>{{_('Αποθήκευση')}}</button>
+  </form>
 # endmacro
 
 # macro menu()
@@ -260,17 +328,20 @@
           # endif
         </div>
         # if inside
-          {{dogs.front(room.pub.name if room.pub else 'Bulldogs', seen, more)}}
+          {{dogs.front(room.pub.name if room.pub else 'Bulldogs', seen, more, long=waits)}}
         # else
           {{dogs.front('Bulldogs', shadows=true)}}
         # endif
       </header>
 
-      # if not inside
+## The admins see all of it without being regulars, so the door is on their page as well.
+      # if not is_member
         {% call joining.door_card('bulldogs', 'bulldogs', room.me) %}
           <h2>{{_('Θαμώνας κι εσύ;')}}</h2>
           <p>{{_('Χτύπα και σου ανοίγει το αφεντικό.') if owner else _('Χτύπα και σου ανοίγουμε.')}}</p>
         {% endcall %}
+      # endif
+      # if not inside
         {{menu()}}
         {{the_shelf()}}
       # else
@@ -278,6 +349,9 @@
           {{board()}}
           {{the_shelf()}}
         </div>
+        # if room.drink or runs and not room.demo
+          {{our_drink(room.drink)}}
+        # endif
         {{wall()}}
       # endif
     </div>

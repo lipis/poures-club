@@ -1191,24 +1191,19 @@ def image_key(photo_id, size):
   return ndb.Key(model.FamilyImage, '%d-%s' % (photo_id, size))
 
 
+def look_of(photo_db):
+  return photo_db.look or photo.look(image_key(photo_db.key.id(), 'thumb').get().data)
+
+
 def is_here(home, look, taken, taken_hour):
-  """Whether a photo of that day is a copy of this one: two of them may have it, and
-  for Google the two are not the same."""
+  """Whether a photo of that day is a copy of this one."""
   when = model.FamilyPhoto.taken
   if taken:
     day = datetime(taken.year, taken.month, taken.day)
     photo_dbs = model.FamilyPhoto.of(home, when >= day, when < day + timedelta(days=1))
   else:
     photo_dbs = model.FamilyPhoto.of(home, when == None)  # noqa: E711
-  for photo_db in photo_dbs:
-    # Two that say the second they were taken are one only if it is the same.
-    if taken_hour and photo_db.taken_hour and photo_db.taken != taken:
-      continue
-    # The first ones came in without it.
-    its_look = photo_db.look or photo.look(image_key(photo_db.key.id(), 'thumb').get().data)
-    if photo.alike(look, its_look):
-      return True
-  return False
+  return bool(photo.copy_among(photo_dbs, look, taken, taken_hour, look_of))
 
 
 class FamilyPhotos(Place, name='family'):

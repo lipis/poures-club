@@ -1,6 +1,6 @@
 # extends 'admin/admin_base.html'
 ## The live matches that closed by themselves (control/live_forgotten.py): each is a row that
-## opens, and the ones to follow up are open already.
+## opens, and the ones to follow up are open already. Under them are the deleted ones.
 
 ## The match from when it was opened until it was over, with a line for every tap.
 # macro tape(one)
@@ -94,23 +94,30 @@
         <button class="btn btn-primary btn-loading"><span class="bi bi-check-lg" aria-hidden="true"></span> All good</button>
       # endcall
     # endif
+    # call button(one, 'delete')
+      <button class="btn btn-link text-danger btn-loading"><span class="bi bi-trash3" aria-hidden="true"></span> Delete</button>
+    # endcall
   </div>
+# endmacro
+
+# macro who(one)
+  <span class="forgot-who">
+    # for player_db in one.players
+      <img src="{{player_db.avatar_url_size(64)}}" alt="" loading="lazy">
+    # endfor
+    <span>
+      <strong>{{one.names|join(' – ')}}</strong>
+      <small>{{one.when}}{% if one.db.slam %} · {{one.db.slam.name}}{% endif %}{% if one.db.demo %} · Demo{% endif %}</small>
+    </span>
+  </span>
+  <span class="forgot-score">{{one.score or 'no score'}}</span>
 # endmacro
 
 # macro match(one)
   # set live_db = one.db
   <details class="forgot" id="m{{live_db.key.id()}}" {{'open' if live_db.unsettled}}>
     <summary>
-      <span class="forgot-who">
-        # for player_db in one.players
-          <img src="{{player_db.avatar_url_size(64)}}" alt="" loading="lazy">
-        # endfor
-        <span>
-          <strong>{{one.names|join(' – ')}}</strong>
-          <small>{{one.when}}{% if live_db.slam %} · {{live_db.slam.name}}{% endif %}{% if live_db.demo %} · Demo{% endif %}</small>
-        </span>
-      </span>
-      <span class="forgot-score">{{one.score or 'no score'}}</span>
+      {{who(one)}}
       {{tape(one)}}
       <span class="forgot-state"><span class="admin-pill {{one.state[1]}}">{{one.state[0]}}</span></span>
       <span class="bi bi-chevron-down" aria-hidden="true"></span>
@@ -123,7 +130,7 @@
 # endmacro
 
 # block admin_header
-  <p class="text-muted">Live matches that closed by themselves, because nobody tapped a score any more.</p>
+  <p class="text-muted">Live matches that closed by themselves, because nobody tapped a score any more, and the ones that somebody deleted.</p>
 # endblock
 
 # block admin_content
@@ -147,6 +154,23 @@
   # if not groups[0]
     <section class="admin-card">
       <p class="text-muted empty">{{'Nothing to follow up.' if groups[1] else 'Nobody has forgotten a match lately.'}}</p>
+    </section>
+  # endif
+  # if deleted
+    <section class="admin-card forgot-card" id="deleted">
+      <header>
+        <h2>Deleted</h2>
+        <small class="text-muted">Shown and counted nowhere. Each one can come back for {{kept}} days.</small>
+      </header>
+      # for one in deleted
+        <div class="forgot-gone">
+          {{who(one)}}
+          <span class="forgot-left">{{one.left}} day{{'s' if one.left != 1}} left <small>deleted by {{one.by}}{{', without its result' if one.stays}}</small></span>
+          # call button(one, 'restore')
+            <button class="btn btn-default btn-sm btn-loading"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> Restore</button>
+          # endcall
+        </div>
+      # endfor
     </section>
   # endif
 # endblock

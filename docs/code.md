@@ -156,6 +156,9 @@ anything that needs a manual step in the Google Cloud console.
   `can_see`, `can_read` or `knows` for private pages. Whoever signed in may still be
   new: `User.in_lobby`, and they see what a visitor does. The others are `User.in_crew`.
   Then make sure the sitemap, the share pictures and What's new don't give it away.
+- **What one member says to another isn't news of the club.** Its notification says who it is
+  from, `push.send(..., by=...)`, because two people may not want to hear from each other for a
+  while.
 - **A share picture has the same door as its page**, and with it goes
   `jpg(..., private=True)`, so that nothing on the way keeps it. They are drawn in
   `og_image.py`, `og_cards.py` and `og_live.py`, 1200x630 and under 600 KB, or
@@ -173,6 +176,9 @@ anything that needs a manual step in the Google Cloud console.
   somebody else has just said waits for a second tap (`live_score.already()`). Nothing
   about the score is saved but the taps: `live_score.replay()` works out the rest. What
   happens to the match besides them goes in its log (`live_store.happened()`).
+- **A deleted live match waits on the side**, with the match that is saved of it
+  (`live_store.delete()`), so that `live_store.restore()` can put everything back. Whatever a
+  live match starts to leave somewhere else has to go and to come back with it.
 - **A show of Poures TV is made once, for everybody**, as for somebody without an account, and
   kept for some minutes. So it never asks who is signed in: what it may know is in its
   `viewer`. What can't wait goes into `tv_programme.pulse()`. A function that looks something

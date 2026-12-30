@@ -250,7 +250,7 @@ def tell(user_key, by_key, was):
     changed = upper_first(in_words(what))
     body = _('{what}. Αν κάτι δεν είναι σωστό, το αλλάζεις εσύ.', what=changed)
     url = flask.url_for('profile')
-  push.send(user_db, title, body, url, tag=tag)
+  push.send(user_db, title, body, url, tag=tag, by=by_key)
 
 
 def news_tag(user_key):

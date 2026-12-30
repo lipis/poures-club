@@ -122,7 +122,8 @@
       </div>
       # if match_db.key
         <div class="match-delete">
-          <button type="submit" form="match-delete" class="btn btn-sm btn-link text-danger btn-confirm" data-message="{{_('Σίγουρα θες να το διαγράψεις;')}}">{{_('Διαγραφή')}}</button>
+          ## One that was live can come back (live_store.delete()), so nothing asks first.
+          <button type="submit" form="match-delete" class="btn btn-sm btn-link text-danger {{'btn-loading' if was_live else 'btn-confirm'}}" data-message="{{_('Σίγουρα θες να το διαγράψεις;')}}">{{_('Διαγραφή')}}</button>
         </div>
       # endif
     </div>
