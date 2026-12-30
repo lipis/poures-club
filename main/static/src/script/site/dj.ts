@@ -4,11 +4,13 @@
 // dj-floor.ts and the music in dj-sound.ts. Here is the clock that all of them go by.
 //
 // Then the turntable: a tap on a record brings the player of where the set is, and not before,
-// so nobody is asked for anything there until somebody wants to listen. The box for requests is
-// there for fun: the lamps answer, and what was asked for doesn't leave the browser.
+// so nobody is asked for anything there until somebody wants to listen. From then on it plays
+// on every page (dj-player.ts). The box for requests is there for fun: the lamps answer, and
+// what was asked for doesn't leave the browser.
 import {all} from '../common/dom';
 import {later, pageSignal} from '../common/page';
 import {FLAG, Floor} from './dj-floor';
+import {playing, playSet, SET, settle, stopSet} from './dj-player';
 import {BEAT, Groove} from './dj-sound';
 import {BUILD, type Mood, type Show, TIRED, Wall} from './dj-wall';
 import {animate, calm} from './my-runs';
@@ -119,13 +121,8 @@ const whileDown = (
   );
 };
 
-/** hasSet: whether one of their sets is on. Then that is what is heard, and not the groove. */
-const initFloor = (
-  root: HTMLElement,
-  data: Data,
-  groove: Groove,
-  hasSet: () => boolean,
-): void => {
+/** While one of their sets is on, that is what is heard, and not the groove. */
+const initFloor = (root: HTMLElement, data: Data, groove: Groove): void => {
   const part = <T extends HTMLElement>(name: string): T =>
     root.querySelector(`[data-dj-${name}]`) as T;
   const [stage, pad, word] = [part('stage'), part('pad'), part('word')];
@@ -215,8 +212,8 @@ const initFloor = (
     pad,
     () => {
       down = start();
-      if (!isMuted && !hasSet()) groove.build();
-      sound.hidden = hasSet();
+      if (!isMuted && !playing()) groove.build();
+      sound.hidden = Boolean(playing());
       show(STILL.held);
       showPad(0);
       move();
@@ -228,7 +225,7 @@ const initFloor = (
       power = verdict[2];
       down = -1;
       since = start();
-      if (!isMuted && !hasSet()) groove.drop(power);
+      if (!isMuted && !playing()) groove.drop(power);
       if (power === 1) {
         if (!isCalm) floor.celebrate();
         navigator.vibrate?.(90);
@@ -328,35 +325,23 @@ const initFloor = (
   });
 };
 
-/** The turntable. It answers whether something is on it that plays. */
-const initSets = (root: HTMLElement, groove: Groove): (() => boolean) => {
+/** The turntable. Whoever comes back to it finds on it what they are listening to. */
+const initSets = (root: HTMLElement, groove: Groove): void => {
   const part = <T extends HTMLElement>(name: string): T =>
     root.querySelector(`[data-dj-${name}]`) as T;
   const records = all<HTMLAnchorElement>('[data-dj-set]', root);
-  if (!records.length) return () => false;
-  const [deck, player, play] = [part('deck'), part('player'), part('play')];
+  if (!records.length) return;
+  const [deck, play] = [part('deck'), part('play')];
   const there = part<HTMLAnchorElement>('there');
   const [icon, word] = all(':scope > span', play);
   const playWord = word.textContent || '';
   let on = records[0];
-  let isOn = false;
 
-  const turn = (is: boolean): void => {
-    isOn = is;
-    deck.classList.toggle('is-on', is);
-    icon.className = `bi bi-${is ? 'pause' : 'play'}-fill`;
-    word.textContent = (is && play.dataset.stop) || playWord;
-    player.hidden = !is;
-    player.replaceChildren();
-    if (!is) return;
-    groove.stop(1);
-    const frame = document.createElement('iframe');
-    frame.dataset.site = on.dataset.site;
-    frame.title = on.getAttribute('aria-label') || '';
-    frame.allow = 'autoplay; encrypted-media; picture-in-picture';
-    frame.referrerPolicy = 'strict-origin-when-cross-origin';
-    frame.src = on.dataset.djSet || '';
-    player.append(frame);
+  const isOn = (): boolean => playing() === on.href;
+  const show = (): void => {
+    deck.classList.toggle('is-on', isOn());
+    icon.className = `bi bi-${isOn() ? 'pause' : 'play'}-fill`;
+    word.textContent = (isOn() && play.dataset.stop) || playWord;
   };
   const put = (record: HTMLAnchorElement): void => {
     on.removeAttribute('aria-current');
@@ -369,12 +354,12 @@ const initSets = (root: HTMLElement, groove: Groove): (() => boolean) => {
     const site = record.querySelector('.dj-sticker');
     const name = there.querySelector('span');
     if (name && site) name.textContent = site.textContent;
-    turn(true);
-    deck.scrollIntoView({
-      block: 'nearest',
-      behavior: calm() ? 'auto' : 'smooth',
-    });
   };
+  const start = (): void => {
+    groove.stop(1);
+    playSet(on);
+  };
+  const turn = (): void => (isOn() ? stopSet() : start());
 
   const tapped = (element: HTMLElement, fn: () => void): void =>
     element.addEventListener('click', (event) => {
@@ -383,10 +368,22 @@ const initSets = (root: HTMLElement, groove: Groove): (() => boolean) => {
       event.preventDefault();
       fn();
     });
-  for (const record of records) tapped(record, () => put(record));
-  tapped(play, () => turn(!isOn));
-  tapped(part('plate'), () => turn(!isOn));
-  return () => isOn;
+  for (const record of records) {
+    tapped(record, () => {
+      put(record);
+      start();
+      deck.scrollIntoView({
+        block: 'nearest',
+        behavior: calm() ? 'auto' : 'smooth',
+      });
+    });
+  }
+  tapped(play, turn);
+  tapped(part('plate'), turn);
+  document.addEventListener(SET, show, {signal: pageSignal()});
+  const before = records.find((record) => record.href === playing());
+  if (before) put(before);
+  show();
 };
 
 /** The desk: a better title for a set is saved as soon as it is written. */
@@ -432,9 +429,12 @@ const initDesk = (root: HTMLElement): void => {
 
 export const initDj = (): void => {
   const root = document.querySelector<HTMLElement>('[data-dj]');
-  if (!root) return;
-  const groove = new Groove();
-  const hasSet = initSets(root, groove);
-  initFloor(root, JSON.parse(root.dataset.dj || '{}'), groove, hasSet);
-  initDesk(root);
+  if (root) {
+    const groove = new Groove();
+    initSets(root, groove);
+    initFloor(root, JSON.parse(root.dataset.dj || '{}'), groove);
+    initDesk(root);
+  }
+  // What plays goes along to every page.
+  settle();
 };

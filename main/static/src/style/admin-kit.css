@@ -419,7 +419,7 @@
 /* Shows once a member is ticked (site/user.js). */
 .ul-bulk {
   position: sticky;
-  bottom: 16px;
+  bottom: calc(16px + var(--set-height, 0px));
   z-index: 20;
   display: flex;
   align-items: center;
@@ -467,7 +467,7 @@
     padding: 6px 12px;
   }
   .ul-bulk {
-    bottom: 76px; /* above the tab bar */
+    bottom: calc(var(--tabbar-height) + 14px); /* above the tab bar */
   }
 }
 

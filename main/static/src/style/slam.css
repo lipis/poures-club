@@ -1041,7 +1041,7 @@ a.slam-kicker:focus {
   margin-top: 14px;
   /* Phones: clear of the tab bar at the bottom of the screen. */
   @media (--phone) {
-    bottom: 76px;
+    bottom: calc(var(--tabbar-height) + 14px);
   }
 }
 

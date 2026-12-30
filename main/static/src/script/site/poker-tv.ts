@@ -6,6 +6,7 @@
 // for what is new. There is nothing here that anybody at the table could notice.
 import {all} from '../common/dom';
 import {morph, parse} from '../common/morph';
+import {musicStarts} from '../common/music';
 import {refresh} from '../common/nav';
 import {every, pageSignal} from '../common/page';
 import type {Deal} from './announcer';
@@ -529,6 +530,7 @@ const initNight = (root: HTMLElement): void => {
     const speaker = target.closest<HTMLElement>('[data-nt-sound]');
     if (speaker) {
       const isOn = sound.toggle(shot, act);
+      if (isOn) musicStarts();
       final?.loud(isOn);
       speaker.setAttribute('aria-pressed', String(isOn));
       const icon = speaker.querySelector('.bi');

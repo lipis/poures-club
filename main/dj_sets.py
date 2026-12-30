@@ -36,7 +36,7 @@ SITES = {
   'mixcloud': Site(
     'Mixcloud',
     'https://app.mixcloud.com/oembed/',
-    'https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&autoplay=1&feed=%s',
+    'https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&autoplay=1&feed=%s',
   ),
   'soundcloud': Site(
     'SoundCloud',

@@ -5,7 +5,9 @@
 //
 // The channel is silent until somebody taps a song. From then on the sound of their TV is
 // on, and the next song that comes plays by itself, until they stop one.
+import {musicStarts} from '../common/music';
 import {pageSignal} from '../common/page';
+import {playing} from './dj-player';
 
 const EVERY = 8; // values of the loudness in a second (tracks.py)
 const TOP = 35; // the loudest of them, a z
@@ -84,17 +86,21 @@ audio.addEventListener('error', stop);
 /** The song of a button, or an end to it when it is the one that plays. How many seconds
  * it takes, 0 when it has stopped. */
 export const toggle = (from: HTMLElement): number => {
-  if (from !== button) return start(from);
+  if (from !== button) {
+    musicStarts();
+    return start(from);
+  }
   isOn = false;
   hush();
   return 0;
 };
 
-/** Something comes on: it plays its song when the sound is on. */
+/** Something comes on: it plays its song when the sound is on, and nothing else plays. */
 export const playIn = (spot: HTMLElement): number => {
-  const from = isOn
-    ? spot.querySelector<HTMLElement>('[data-src]:not([data-src=""])')
-    : null;
+  const from =
+    isOn && !playing()
+      ? spot.querySelector<HTMLElement>('[data-src]:not([data-src=""])')
+      : null;
   return from && spot.classList.contains('tv-track') ? start(from) : 0;
 };
 
