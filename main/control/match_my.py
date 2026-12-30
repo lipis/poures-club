@@ -1,4 +1,5 @@
 from google.appengine.ext import ndb
+from datetime import datetime
 from datetime import timedelta
 import flask
 import flask_wtf
@@ -9,6 +10,7 @@ import club_notify
 import config
 import former
 from i18n import gettext as _
+import live_store
 import match_cache
 import model
 import push
@@ -17,6 +19,8 @@ import slam_store
 import slams
 import task
 import util
+
+from . import live
 
 from main import app
 
@@ -208,6 +212,9 @@ def match_submit(match_id=0):
       match_db.player2_key.urlsafe().decode() if match_db.player2_key else None
     )
 
+  # They are playing right now: the match goes live instead of being saved (Lipis,
+  # 2026-12-30), and the sets are those that they have so far.
+  is_now = not match_id and bool(flask.request.form.get('now'))
   if form.validate_on_submit():
     form.player1_sets.data = form.player1_sets.data or 0
     form.player2_sets.data = form.player2_sets.data or 0
@@ -215,7 +222,7 @@ def match_submit(match_id=0):
       form.date.errors.append(_('Δεν γίνεται μελλοντική ημερομηνία'))
     if form.player1_key.data == form.player2_key.data:
       form.player2_key.errors.append(_('Διάλεξε διαφορετικό παίχτη'))
-    if form.player1_sets.data == form.player2_sets.data == 0:
+    if form.player1_sets.data == form.player2_sets.data == 0 and not is_now:
       form.player2_sets.errors.append(_('Δεν γίνεται 0 - 0'))
     # Three sets win a best of five: no more than that for a player, and no 3-3.
     sets = sorted([form.player1_sets.data, form.player2_sets.data])
@@ -229,14 +236,6 @@ def match_submit(match_id=0):
         ndb.Key(urlsafe=form.player2_key.data) if form.player2_key.data else None
       )
       form.populate_obj(match_db)
-      match_db.put()
-      if not match_id:
-        tell_match_logged(match_db)
-      task.task_calculate_day(match_db.date, old_date)
-      flask.flash(
-        _('Ο αγώνας καταγράφηκε. Η βαθμολογία ενημερώνεται σε λίγα δευτερόλεπτα.'),
-        category='success',
-      )
       # Two players who are due to meet in the Slam: it counts for it, unless
       # they took the tick off (a friendly). Without the box on the form an
       # edit leaves it as it was.
@@ -244,8 +243,26 @@ def match_submit(match_id=0):
         counts = bool(flask.request.form.get('slam'))
       else:
         counts = None if match_id else True
-      in_slam = slam_store.safely(
-        slam_store.match_saved, match_db, counts, delay=club_notify.MATCH_DELAY, prefer=slam_id
+      if is_now:
+        return go_live(match_db, slam_id, counts)
+      left_db = None if match_id else live_store.written_down(match_db, datetime.utcnow())
+      if left_db:
+        # The two had it live, and nobody counted it to the end: this is how it ended.
+        remember_surface(auth.current_user_key(), match_db.surface)
+        match_db, in_slam, _error = live_store.finish(
+          left_db, auth.current_user_key(), match_db, counts
+        )
+      else:
+        match_db.put()
+        if not match_id:
+          tell_match_logged(match_db)
+        task.task_calculate_day(match_db.date, old_date)
+        in_slam = slam_store.safely(
+          slam_store.match_saved, match_db, counts, delay=club_notify.MATCH_DELAY, prefer=slam_id
+        )
+      flask.flash(
+        _('Ο αγώνας καταγράφηκε. Η βαθμολογία ενημερώνεται σε λίγα δευτερόλεπτα.'),
+        category='success',
       )
       if in_slam:
         flask.flash(slam_notify.saved_text(in_slam), category='info')
@@ -268,7 +285,22 @@ def match_submit(match_id=0):
     max_sets=config.MAX_SETS,
     slam_box=slam_box(match_id, slam_id),
     slam_id=slam_id,
+    is_now=is_now or (not match_id and bool(flask.request.args.get('now'))),
   )
+
+
+def go_live(match_db, slam_id, counts):
+  """The match of the form, as they play it: the two, the surface, the sets so far and whether
+  it is for the Slam. Whoever filled it in goes on to its buttons."""
+  user_db = auth.current_user_db()
+  remember_surface(user_db.key, match_db.surface)
+  # Somebody with three sets has won a best of five, and nobody has while they play.
+  sets = [
+    min(won or 0, config.MAX_SETS - 1) for won in (match_db.player1_sets, match_db.player2_sets)
+  ]
+  keys = [match_db.player1_key, match_db.player2_key]
+  live_db = live.open_live(user_db, keys, match_db.surface, slam_id, counts, sets)
+  return flask.redirect(flask.url_for('live_chair', ref=live_db.ref))
 
 
 def tell_match_logged(match_db):

@@ -16,6 +16,7 @@ import {initClock24} from './clock24';
 import {initContactPick} from './contact-pick';
 import {initContacts} from './contacts';
 import {initCtu} from './ctu';
+import {initDayLewis} from './day-lewis';
 import {initDinner} from './dinner';
 import {initDuo} from './duo';
 import {initFar} from './far';
@@ -173,6 +174,7 @@ export const initPage = (): void => {
   initPantaRhei();
   initPhotoNudge();
   initPicasso();
+  initDayLewis();
   initProfile();
   initPush();
   initPoker();

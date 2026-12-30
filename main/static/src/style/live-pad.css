@@ -169,6 +169,10 @@
   font-size: 14px;
   font-weight: 800;
   white-space: nowrap;
+  &.is-end {
+    background: var(--oc-gray-7);
+    color: var(--oc-white);
+  }
 }
 /* The longest pair of the two, on the smallest phone. */
 @media (max-width: 359px) {
