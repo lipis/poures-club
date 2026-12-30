@@ -194,9 +194,9 @@ anything that needs a manual step in the Google Cloud console.
 - **The flag next to a name** is `teams.flag_of()`, whoever it is, and on the pages of chess
   `chess_profile.flag_of()`. `User.country` of a member is where they live, and nobody else
   sees it.
-- **Nobody gets into a club by themselves**, only through `invites.py`, and not even
-  there while the club is in `clubs.LOCKED`. Where somebody who runs a club puts a
-  member in directly, `invites.forget()` goes with it.
+- **Nobody gets into a club by themselves, and nobody is put in one.** Both go through
+  `invites.py`: whoever wants in says yes, and so does whoever `keeps()` the club. Where an
+  admin puts right by hand who is in which club, `invites.forget()` goes with it.
 - **Whatever somebody runs without being an admin is a branch**: a class with its rules in
   `branches.py` or next to its pages, `{{branch.card(key)}}` in the room that it is run
   from and `{{branch.door(key)}}` on its page. `branches.runs()` says who may, and the admins

@@ -5,7 +5,7 @@ import {savedNote} from '../common/saved';
 import {askFirst} from '../common/util';
 
 /** What /profile/auto/ answers: for a club also how they stand with it now
- * (invites.py): in, waits, locked, shut or out. */
+ * (invites.py): in, called, waits, locked, shut or out. */
 interface Saved {
   club?: string;
 }
@@ -52,16 +52,14 @@ export const initProfile = (): void => {
       .querySelector(`[name=clubs][value="${key}"]`)
       ?.closest<HTMLElement>('[data-stand]')?.dataset.stand || '';
 
-  // What a club asks for shows under it once they are in, and the Garmin also while
-  // they wait: it opens the door.
+  // What a club asks for shows under it once they are in.
   const showBoxes = (): void => {
     for (const box of all('[data-box-of]', form)) {
-      const at = box.dataset.boxAt?.split(' ') || [];
       const keys = box.dataset.boxOf?.split(' ') || [];
       const was = box.hidden;
       box.hidden =
         box.dataset.boxStays === undefined &&
-        !keys.some((key) => at.includes(standWith(key)));
+        !keys.some((key) => standWith(key) === 'in');
       if (was && !box.hidden) {
         box.querySelector<HTMLInputElement>('input[type=text]')?.focus();
       }

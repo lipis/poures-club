@@ -83,12 +83,17 @@ Everything is under **Admin** in the account menu.
 | Elo check | whether the ranking adds up |
 | The admins' letter | what only the admins need to know; you find it sealed the first time you open Admin, and any admin can change it |
 
-- **Someone new signs up.** They are in the lobby and see what a visitor does, until
-  somebody puts them in a club. Admin has them under **In the lobby**, with a button
-  for Tennis; the other clubs are on their page.
-- **Someone wants to get into a club.** Nobody can ask on the site, as every club is
-  locked. Its captain puts them in from the club's own page, and so can you. If
-  somebody is at a door already, Admin says so, and either of you can answer.
+- **Someone new signs up.** They are in the lobby and see what a visitor does, until a
+  club that they ask for lets them in. Admin has them under **In the lobby**, with the
+  clubs that they are at the door of.
+- **Someone wants to get into a club.** They ask with one tap, and its captain answers on
+  the club's own page. You can answer in the captain's place, and while a club has no
+  captain it rings on your phone: somebody has to open.
+- **You want someone in a club.** Call them from the club's own page, or to Tennis with the
+  button next to their name in Admin. They say yes or no, and after a yes the captain has
+  the last word.
+- **Someone is in the wrong club.** The ticks in Admin > Members put that right, and nobody
+  is asked. They are also for whoever has never signed in.
 - **Someone will never find the sign-up.** Add them with their Google email. Their
   first sign-in finds the account.
 - **They are in your phone already.** New member > **Contacts**, next to the nickname,

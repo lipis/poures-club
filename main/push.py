@@ -517,14 +517,9 @@ def new_captain_text(club_key, by_db):
   _ = i18n.gettext
   name = next(name for key, _icon, name in clubs.CLUBS if key == club_key)
   body = _(
-    'Το club ήρθε σε σένα από: {name}. Από εδώ και πέρα εσύ βάζεις και βγάζεις μέλη.',
+    'Το club ήρθε σε σένα από: {name}. Από εδώ και πέρα εσύ αποφασίζεις ποιος μπαίνει.',
     name=signed(by_db, club_key),
   )
-  if club_key in clubs.BY_INVITATION:
-    body = _(
-      'Το club ήρθε σε σένα από: {name}. Από εδώ και πέρα εσύ αποφασίζεις ποιος μπαίνει.',
-      name=signed(by_db, club_key),
-    )
   return _('Είσαι {new}: {club}', club=_(name), **captains.words(club_key)), body
 
 
