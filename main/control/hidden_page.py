@@ -227,7 +227,7 @@ def for_a_few(me):
   owner_db = captain_of(clubs.POKER)
   if owner_db:
     who = 'Only %s and the admins' % owner_db.nickname
-    name, url, image = 'The cameras', flask.url_for('poker_cameras'), flask.url_for('og_poker_door')
+    name, url, image = 'The cameras', flask.url_for('poker_cameras'), og_page_url('default')
     ways = ['the camera in the card room', 'the screens in the back room']
     pages.append(Page(name, url, 'camera-video', image, who=who, ways=ways, link=''))
   secret = [db for db in poker_store.recent() if db.secret and poker_store.shows_to(me, db)]

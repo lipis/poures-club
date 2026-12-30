@@ -317,6 +317,12 @@ class User(model.Base):
       self.outsider or self.admin or self.founder or self.club_tags_keys() or self.tennis_first
     )
 
+  @property
+  def in_crew(self):
+    """One of us: not whoever is still in the lobby, nor somebody who only works for one of
+    the members (outsider)."""
+    return bool(self.active and not self.outsider and not self.in_lobby)
+
   def next_birthday(self, today):
     """Date of the next birthday on or after today (29 Feb -> 1 Mar), or None."""
     if not self.birthday:

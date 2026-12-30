@@ -16,6 +16,7 @@ import invites
 import meetings
 import model
 import poker_online
+import poker_store
 import push
 import slam_store
 import util
@@ -212,7 +213,7 @@ def profile():
     html_class='profile-view',
     form=form,
     user_db=user_db,
-    clubs=clubs.CLUBS,
+    clubs=poker_store.known_clubs(user_db),
     tennis=clubs.TENNIS,
     chess=clubs.CHESS,
     warcraft=clubs.WARCRAFT,
