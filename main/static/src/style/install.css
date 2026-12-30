@@ -144,71 +144,6 @@
     stroke-linejoin: round;
   }
 
-  .install-hint {
-    display: block;
-    font-size: 13px;
-    color: var(--oc-gray-6);
-  }
-
-  /* The browser's bar in small, with the button to tap in lime. */
-  .install-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    max-width: 240px;
-    margin-top: 8px;
-    padding: 5px;
-    border: 1px solid var(--oc-gray-3);
-    border-radius: 12px;
-    background: var(--oc-white);
-    color: var(--oc-gray-5);
-    font-size: 13px;
-    line-height: 1;
-    i {
-      flex: 1;
-      text-align: center;
-    }
-    b {
-      flex: none;
-      display: grid;
-      place-items: center;
-      width: 30px;
-      height: 26px;
-      border-radius: 8px;
-      background: var(--oc-lime-4);
-    }
-    .install-glyph {
-      width: 18px;
-      height: 18px;
-      margin: 0;
-      stroke: var(--oc-teal-9);
-    }
-  }
-
-  .install-bar-address {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    min-height: 26px;
-    border-radius: 8px;
-    background: var(--oc-gray-1);
-    span {
-      flex: 1;
-      text-align: center;
-    }
-  }
-
-  ol.install-steps .install-note {
-    counter-increment: none;
-    padding-left: 0;
-    font-size: 13px;
-    color: var(--oc-gray-6);
-    &::before {
-      content: none;
-    }
-  }
-
   .install-btn-light {
     margin-top: 10px;
     background: var(--oc-gray-1);
@@ -234,7 +169,7 @@
     color: var(--oc-gray-6);
   }
 
-  &[data-mode='installed'] .install-more {
+  &:is([data-mode='installed'], [data-mode='ios']) .install-more {
     display: none;
   }
 }
@@ -554,11 +489,6 @@
           text-align: center;
         }
       }
-    }
-    .install-hint {
-      display: block;
-      font-size: 13px;
-      color: var(--oc-gray-6);
     }
   }
 

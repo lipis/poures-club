@@ -620,8 +620,9 @@ def signin_user_db(user_db):
     user_db.put_async()
     task.sign_in_notification(user_db)
     next_url = util.get_next_url(auth_params['next'])
-    # The first time in opens the tour of the clubs; closing it goes on.
-    if is_first:
+    # The first time in opens the tour of the clubs; closing it goes on. Not on the way to
+    # the app (iphone.py): the tour waits on the homepage then.
+    if is_first and urlsplit(next_url).path != flask.url_for('pwa_install_page'):
       return flask.redirect(flask.url_for('club_tour', first=1, next=next_url))
     return flask.redirect(next_url)
   flask.flash(i18n.gettext('Αυτός ο λογαριασμός δεν μπορεί να μπει.'), category='danger')
