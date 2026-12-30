@@ -2,8 +2,8 @@
 // off, and what comes after that is what Starship is about: the few that can come back do,
 // and stand where they were, and every other is gone, and a new one has to be built.
 import {all} from '../common/dom';
-import {later, pageSignal} from '../common/page';
-import {clank, roar} from './film-sound';
+import {later} from '../common/page';
+import {clank, roar, speaker} from './film-sound';
 import {calm} from './my-runs';
 
 const LEAVES = 700; // ms after its fire
@@ -50,26 +50,7 @@ export const initRockets = (): void => {
   const pads = all<HTMLButtonElement>('[data-rocket]');
   const note = document.querySelector<HTMLElement>('.rocket-note');
   if (!pads.length) return;
-  const signal = pageSignal();
-  let context: AudioContext | null = null;
-  const hear = (
-    ...sounds: [ms: number, sound: ReturnType<typeof roar>][]
-  ): void => {
-    try {
-      context ||= new AudioContext();
-      void context.resume().catch(() => {});
-      for (const [ms, sound] of sounds)
-        sound(
-          context,
-          context.destination,
-          context.currentTime + 0.02 + ms / 1000,
-        );
-    } catch {
-      // It flies all the same.
-    }
-  };
-  signal.addEventListener('abort', () => void context?.close());
-
+  const hear = speaker();
   let last: HTMLElement | null = null; // whose note is on
   const say = (pad: HTMLElement, ends = ''): void => {
     if (!note) return;

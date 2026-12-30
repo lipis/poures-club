@@ -1,0 +1,31 @@
+## The shop of whoever it is about: the one place on the page with something to buy.
+# set shop = page.life.shop
+<section class="road-shop" id="shop">
+  <div class="road-shop-front" aria-hidden="true">
+    <b>{{shop.name}}</b>
+    <i></i>
+    {{drawn(shop.picture)}}
+  </div>
+  <div class="road-shop-text">
+    <div class="history-kicker">{{shop.kicker}}</div>
+    <h2>{{shop.title}}</h2>
+    <p>{{shop.text}}</p>
+    # for line in shop.says
+      {{says(line)}}
+    # endfor
+    <p class="road-shop-ways">
+      <a class="btn btn-primary" href="{{shop.map}}" target="_blank" rel="noopener"><span class="bi bi-geo-alt-fill" aria-hidden="true"></span> {{shop.address}}</a>
+      <a class="btn btn-default" href="tel:{{shop.phone}}"><span class="bi bi-telephone-fill" aria-hidden="true"></span> {{_('Τηλέφωνο')}}</a>
+      <a class="btn btn-default" href="{{shop.link}}" target="_blank" rel="noopener"><span class="bi bi-globe2" aria-hidden="true"></span> {{shop.name}}</a>
+    </p>
+  </div>
+  <div class="road-receipt">
+    <table>
+      # for one in shop.bill
+        <tr><th>{{one.what}}</th><td>{{one.price}}</td></tr>
+      # endfor
+      <tfoot><tr><th>{{shop.total.what}}</th><td>{{shop.total.price}}</td></tr></tfoot>
+    </table>
+    <p>{{shop.end}}</p>
+  </div>
+</section>

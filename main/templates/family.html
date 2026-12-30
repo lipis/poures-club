@@ -26,7 +26,10 @@
       # else
         <b class="family-name">{{person.nickname}}</b>
       # endif
-      {{fam.relation(person, seen[person.id])}}
+      <div class="family-tags">
+        {{fam.relation(person, seen[person.id])}}
+        {{fam.cohort(cohorts.of(person.birthday))}}
+      </div>
       # if away == 0
         <small class="family-birthday">🎂 {{_('Σήμερα')}} <b>{{_('Χρόνια πολλά!')}}</b></small>
       # elif away is not none
@@ -115,14 +118,15 @@
       ## the fridge and the form of the keeper.
       # if timeline
         # set mark, people = timeline[0][1][0]
-        <a href="#ahead" hx-boost="false">
+        <a class="ways-next" href="#ahead" hx-boost="false">
           <b>{{people|map(attribute='nickname')|join(', ')}}</b> {{mark.icon}} {{mark.title}} <b>{{fam.away((mark.day - today).days)}}&nbsp;<span class="bi bi-arrow-down" aria-hidden="true"></span></b>
         </a>
       # endif
       # if fridge or blank
-        <a {{'class="is-fresh"'|safe if fresh}} href="#fridge" hx-boost="false">🧲 <b>{{_('Καινούρια ζωγραφιά: {names}', names=fresh|map(attribute='person.nickname')|join(', ')) if fresh else _('Το ψυγείο μας')}}&nbsp;<span class="bi bi-arrow-down" aria-hidden="true"></span></b></a>
+        <a class="ways-page{{' is-fresh' if fresh}}" href="#fridge" hx-boost="false"><span aria-hidden="true">🧲</span> <b>{{_('Καινούρια ζωγραφιά: {names}', names=fresh|map(attribute='person.nickname')|join(', ')) if fresh else _('Το ψυγείο μας')}}&nbsp;<span class="bi bi-arrow-down" aria-hidden="true"></span></b></a>
       # endif
-      <a href="{{url_for('family_space_view')}}">🪐 <b>{{_('Το διάστημα')}}&nbsp;<span class="bi bi-arrow-right" aria-hidden="true"></span></b></a>
+      <a class="ways-page" href="{{url_for('family_space_view')}}"><span aria-hidden="true">🪐</span> <b>{{_('Το διάστημα')}}&nbsp;<span class="bi bi-arrow-right" aria-hidden="true"></span></b></a>
+      <a class="ways-page" href="{{url_for('family_cohorts_view')}}"><span aria-hidden="true">🪆</span> <b>{{_('Οι γενιές μας')}}&nbsp;<span class="bi bi-arrow-right" aria-hidden="true"></span></b></a>
       # if me.is_keeper
         <a class="ways-add" href="#add" hx-boost="false" title="{{_('Βάλε κάποιον στην οικογένεια')}}" aria-label="{{_('Βάλε κάποιον στην οικογένεια')}}"><span class="bi bi-person-plus-fill" aria-hidden="true"></span></a>
       # endif

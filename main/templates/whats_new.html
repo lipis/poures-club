@@ -78,10 +78,14 @@
             url_for('bets_page'), _('Δες τα στοιχήματα'))}}
         # endif
 
-        ## Only for whoever can see it.
+        ## The euros are only for whoever can see them.
         # if show_slips()
           {{item('💥', 'lime', 'Stoixismash',
             _('Το ταμείο ανοίγει μόλις αρχίσει ένας live αγώνας. Λες ποιος κερδίζει κι ένα ποσό, και τα υπόλοιπα βγαίνουν από το Elo και το σκορ: 10 € στο αουτσάιντερ, 20 € στο φαβορί, κι ο νικητής τα παίρνει όλα.'),
+            url_for('stoixismash'), _('Δες το ταμείο'))}}
+        # else
+          {{item('💥', 'lime', 'Stoixismash',
+            _('Πες ποιος κερδίζει όσο ο αγώνας είναι live. Με δωρεάν μάρκες, για όλους.'),
             url_for('stoixismash'), _('Δες το ταμείο'))}}
         # endif
 

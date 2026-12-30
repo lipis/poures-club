@@ -119,7 +119,10 @@
           {{fam.face(person)}}
         # endif
         <h1>{{person.nickname}}</h1>
-        {{fam.relation(person, seen)}}
+        <div class="family-tags">
+          {{fam.relation(person, seen)}}
+          {{fam.cohort(cohorts.of(person.birthday))}}
+        </div>
       </div>
       # if does_up
         {{doing(toy)}}

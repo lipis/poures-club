@@ -16,7 +16,9 @@
   # set step = [19.5, 112 / ([letters|length - 1, 1]|max)]|min
   # set size = [1, step / 18]|min
   # set wide = step * (letters|length - 1)
-  <svg class="academy-logo" viewBox="0 0 260 {{208 if words else 164}}" role="img" aria-label="Poures Academy{{' ' + place if place}}">
+  ## Room at the two sides for the outer leaves of a long place.
+  # set more = 14 if letters|length > 6 else 0
+  <svg class="academy-logo" viewBox="{{0 - more}} 0 {{260 + 2 * more}} {{208 if words else 164}}" role="img" aria-label="Poures Academy{{' ' + place if place}}">
     <g stroke="#343a40" stroke-linecap="round" stroke-linejoin="round">
       # if letters
         # for ink, thick in [('#343a40', 9.6), ('#51cf66', 4)]
