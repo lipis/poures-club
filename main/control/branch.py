@@ -79,7 +79,7 @@ def card_of(key):
   return Card(
     branch,
     mine,
-    training.progress(branch, me) if branch in training.todo(me) else None,
+    training.progress(branch, me) if training.waits(branch, me) else None,
     branch.read_on(me),
     branch.read_before(me),
     listener_db,

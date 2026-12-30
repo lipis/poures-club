@@ -38809,9 +38809,14 @@ class AppTest(unittest.TestCase):
     self.assertIn('It goes with a house.', self.page(admin))
     self.assertEqual(self.client.post(admin, data={'to': ''}).status_code, 404)
 
+    # A training like the others, and only in here: on the pages of the club nothing says so.
     self.login(self.carol)
-    self.assertIn('<details class="branch-rules" open>', self.card(room))
-    self.client.post('/branches/families/read/', data={'next': room})
+    self.assertIn('href="/branches/families/#step-phone"', self.card(room))
+    self.assertIn('Η πίσω πόρτα σου είναι ήδη ανοιχτή', self.training_page('families'))
+    self.assertIsNone(self.line())
+    self.did('families', 'phone', 'can', 'open')
+    self.client.post('/branches/families/accept/')
+    self.assertNotIn('/branches/families/#', self.card(room))
     self.assertIn('Τους διάβασες στις', self.card(room))
     self.assertTrue(say('A song for each house').location.endswith(room))
     self.assertIn('A song for each house', self.card(room))
@@ -38819,7 +38824,8 @@ class AppTest(unittest.TestCase):
     lists = ('/admin/branches/', '/admin/user/', '/admin/user/%d/update/' % self.carol.key.id())
     for user_db, sees in ((opener, True), (self.admin, False)):
       self.login(user_db)
-      self.assertEqual(self.client.get(admin).status_code, 200 if sees else 404)
+      for path in (admin, '/branches/families/'):
+        self.assertEqual(self.client.get(path).status_code, 200 if sees else 404, path)
       for path in lists:
         page = self.page(path)
         self.assertEqual('The families' in page, sees, path)

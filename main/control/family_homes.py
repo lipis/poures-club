@@ -73,6 +73,7 @@ class Families(branches.Branch, key='families'):
   nobody = 'Nobody yet, so it is yours to run.'
   first = 'It goes with a house. Tick it on that house, in the list of the families.'
   fixed = True
+  quiet = True
   can = (
     'Λες ποιος έχει οικογένεια και ποια είναι η επόμενη.',
     'Ανοίγεις σπίτια και γράφεις την πρόσκλησή τους.',
@@ -88,6 +89,19 @@ class Families(branches.Branch, key='families'):
     'Πριν ανοίξεις ένα σπίτι, ρώτα την οικογένεια αν το θέλει.',
     'Ό,τι δεις σε ένα σπίτι μένει εκεί.',
     'Για τα παιδιά αποφασίζουν οι γονείς τους.',
+  )
+  steps = (
+    branches.Step(
+      'open',
+      'Άνοιξε ένα σπίτι',
+      'Ρώτα πρώτα την οικογένεια αν το θέλει. Μετά γράφεις την πρόσκλησή της.',
+      tap=branches.Tap(
+        'Άνοιξε το σπίτι',
+        'Περιμένει την πρόσκληση',
+        (('Οι Πατάτες', 'Τρεις σε ένα συρτάρι, και το θέλουν.'),),
+      ),
+      at='#next',
+    ),
   )
 
   def has(self, user_db):

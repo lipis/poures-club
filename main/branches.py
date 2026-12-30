@@ -76,6 +76,8 @@ class Branch:
   # It goes with something else that they have, so nobody gives it or takes it back from here.
   # first says what that is.
   fixed = False
+  # Nothing about it is said outside its own room, not even on their own pages.
+  quiet = False
 
   def __init_subclass__(cls, key=None):
     super().__init_subclass__()

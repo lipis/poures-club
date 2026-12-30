@@ -90,12 +90,18 @@ def takes(branch, user_db):
   return branch.has(user_db) and not branches.listens(user_db)
 
 
+def waits(branch, user_db):
+  """Whether somebody has one for a branch that isn't over."""
+  return takes(branch, user_db) and not is_over(branch, user_db)
+
+
 def todo(user_db):
-  """The branches with a training that isn't over, first what is locked."""
+  """The branches with a training that isn't over, first what is locked. A quiet one says so
+  only in its own room."""
   found = [
     branch
     for branch in branches.BRANCHES.values()
-    if takes(branch, user_db) and not is_over(branch, user_db) and branch.url()
+    if not branch.quiet and waits(branch, user_db) and branch.url()
   ]
   return sorted(found, key=lambda branch: not branch.is_locked(user_db))
 
