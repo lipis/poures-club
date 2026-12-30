@@ -47,12 +47,12 @@ Poures TV is many small files. `tv_guide.py` has the channels and what is on at 
 `control/tv_replay.py` the matches that are played again, and `control/tv_spots.py` the ads.
 `crazy.py` is what it takes to be one of the crazy ones, and they (`control/tv_crazy.py`) and
 the public figures (`control/tv_figures.py`) are a show and an ad each.
-`control/tv_programme.py` puts all of it on a page, and `tv_desk.py` is what somebody has
-changed by hand. `site/tv-window.ts` takes it out of the browser. `tv_follows.py` is who follows
-what, and `control/tv_bells.py` is what their phones say. `audience.py` counts who is watching
-now, and `tv_ratings.py` keeps how many they were on each day. The music is in `gigs.py`,
-`tracks.py` and `flyers.py`, `band_story.py` draws it for Instagram, and `mp3.py` reads an MP3
-without a library.
+`control/tv_programme.py` puts all of it on a page, `tv_desk.py` is what somebody has changed
+by hand, and `control/tv_owner.py` the control room that they do it from. `site/tv-window.ts`
+takes the picture out of the browser. `tv_follows.py` is who follows what, and
+`control/tv_bells.py` is what their phones say. `audience.py` counts who is watching now, and
+`tv_ratings.py` keeps how many they were on each day. The music is in `gigs.py`, `tracks.py` and
+`flyers.py`, `band_story.py` draws it for Instagram, and `mp3.py` reads an MP3 without a library.
 
 Who comes to its concerts is in `control/band_tour.py`, and the T-shirt of whoever was there in
 `tour_shirt.py`.

@@ -94,6 +94,7 @@ import {initTour} from './tour';
 import {initTraining} from './training';
 import {initTuneIn} from './tune-in';
 import {initTvBells, initTvBellsOnce} from './tv-bells';
+import {initTvControl} from './tv-control';
 import {initTv} from './tv-programme';
 import {initWatching} from './tv-watching';
 import {initTvWindow, initTvWindowOnce} from './tv-window';
@@ -248,6 +249,7 @@ export const initPage = (): void => {
   initTuneIn();
   initTvBells();
   initTv();
+  initTvControl();
   initWatching();
   initBackstage();
   initStills();

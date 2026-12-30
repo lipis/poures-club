@@ -1,0 +1,38 @@
+# import 'tv/control_parts.html' as parts
+## One show or one ad on the big screen of the control room (control/tv_owner.py), and what can be
+## done with it. one: a control/tv_desk.Item. screen: its picture, '' when it has nothing to tell.
+<div class="tc-look {{'is-out' if not one.is_on}}" data-tc-tile="{{one.kind}}/{{one.name}}">
+  <div class="tc-screen">
+    # if screen
+      {{screen}}
+    # else
+      <p class="tc-snow">{{_('Δεν έχει κάτι να πει τώρα.')}}</p>
+    # endif
+    <button type="button" class="tc-shut" data-ask-close aria-label="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>
+  </div>
+  <h2 id="tc-monitor-title">{{one.title}}</h2>
+  # if one.channels or one.viewers
+    <p class="tc-where">
+      # for channel in one.channels
+        <span data-tv-channel="{{channel.key}}"><b class="tv-key">{{number_of(channel)}}</b> {{_(channel.name)}}</span>
+      # endfor
+      # if one.viewers
+        <span class="tc-watched"><i class="bi bi-bar-chart-fill" aria-hidden="true"></i> {{_('Θεατές σε {n} μέρες', n=7)}}: {{one.viewers|num}}</span>
+      # endif
+    </p>
+  # endif
+  {{parts.turn(one, _('Στο πρόγραμμα'))}}
+  # if one.turned
+    # set who, when = one.turned
+    <p class="tc-note" data-tc-who>{{_('Το έβγαλε: {name}, {date}', name=(who.nickname or who.name) if who else '?', date=when|local_day|date_text('day'))}}</p>
+  # endif
+  # if is_taken
+    <p class="tc-note">{{_('Τώρα παίζεται αγώνας, και το κανάλι είναι δικό του.')}}</p>
+  # elif one.kind == 'show' and one.is_ready
+    <form method="POST" action="{{url_for('tv_control_now', name=one.name)}}" data-tc-now>
+      {{form.csrf_token}}
+      <button class="btn btn-primary btn-lg btn-block"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Βάλ’ το στον αέρα τώρα')}}</button>
+      <p class="tc-note">{{_('Αρχίζει σε 20 δευτερόλεπτα στο {channel}, για όλους μαζί.', channel=_(one.channels[0].name))}}</p>
+    </form>
+  # endif
+</div>

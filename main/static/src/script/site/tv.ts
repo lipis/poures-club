@@ -146,8 +146,9 @@ const isOut = (text: HTMLElement): boolean => {
 export const fit = (spot: HTMLElement): void => {
   const inside = spot.querySelector<HTMLElement>('.ts-in');
   if (!inside?.clientWidth) return;
+  // A small screen of the control room is hidden from a screen reader as a whole.
   const words = all('p, li, figcaption', inside).filter(
-    (text) => !text.closest('[aria-hidden]'),
+    (text) => !inside.contains(text.closest('[aria-hidden]')),
   );
   for (let size = 1; size > 0.45; size -= 0.05) {
     inside.style.setProperty('--fit', size.toFixed(2));
