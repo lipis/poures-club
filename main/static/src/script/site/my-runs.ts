@@ -2,8 +2,8 @@
 // the film of the photos, all the marathons racing each other, and what a day
 // or a run in the charts was.
 import {all} from '../common/dom';
+import {musicStarts} from '../common/music';
 import {later, pageSignal} from '../common/page';
-import {stopSet} from './dj-player';
 
 type Run = {
   day: string;
@@ -696,7 +696,7 @@ const initVideo = (root: HTMLElement): void => {
   link?.addEventListener('click', (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
-    stopSet();
+    musicStarts();
     const player = document.createElement('iframe');
     player.src = `https://www.youtube-nocookie.com/embed/${link.dataset.runVideo}?autoplay=1&rel=0`;
     player.title = link.getAttribute('aria-label') || '';

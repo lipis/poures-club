@@ -5,8 +5,9 @@
 //
 // The channel is silent until somebody taps a song. From then on the sound of their TV is
 // on, and the next song that comes plays by itself, until they stop one.
+import {musicStarts} from '../common/music';
 import {pageSignal} from '../common/page';
-import {playing, stopSet} from './dj-player';
+import {playing} from './dj-player';
 
 const EVERY = 8; // values of the loudness in a second (tracks.py)
 const TOP = 35; // the loudest of them, a z
@@ -86,7 +87,7 @@ audio.addEventListener('error', stop);
  * it takes, 0 when it has stopped. */
 export const toggle = (from: HTMLElement): number => {
   if (from !== button) {
-    stopSet();
+    musicStarts();
     return start(from);
   }
   isOn = false;

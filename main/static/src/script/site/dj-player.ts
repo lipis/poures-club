@@ -6,6 +6,7 @@
 // An <iframe> that is moved to another element starts again from the top, so it stays in this
 // one, which looks as if it moves: on the page of the DJ it lies over the place that is kept
 // for it there, and on the others it is a small bar at the bottom (style/dj.css).
+import {onMusic} from '../common/music';
 import {visit} from '../common/nav';
 
 /** What the document hears when a set starts, and when it stops. */
@@ -71,6 +72,7 @@ export const stopSet = (): void => {
   style.removeProperty('--set-height');
   document.dispatchEvent(new Event(SET));
 };
+onMusic(stopSet);
 
 const build = (): HTMLElement | null => {
   const bare = document.querySelector<HTMLTemplateElement>('[data-dj-bar]');

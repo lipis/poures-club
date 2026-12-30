@@ -5,8 +5,8 @@
 // what they open comes sooner: that is kept in their own browser, and nowhere else. How many did
 // goes to the numbers of the channel (tv-tally.ts).
 import {all} from '../common/dom';
+import {musicStarts} from '../common/music';
 import {every, later, pageSignal} from '../common/page';
-import {stopSet} from './dj-player';
 import {hush, toggle} from './tv-sound';
 import {tap} from './tv-tally';
 
@@ -244,7 +244,7 @@ export class Tube {
 export const sing = (button: HTMLElement): number => {
   const {src, tvSong, seconds} = button.dataset;
   if (src) return toggle(button) || STAY;
-  stopSet();
+  musicStarts();
   const player = document.createElement('iframe');
   player.className = 'th-song';
   player.src = `https://www.youtube-nocookie.com/embed/${tvSong}?autoplay=1&playsinline=1&rel=0`;
