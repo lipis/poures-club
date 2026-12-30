@@ -139,7 +139,7 @@ MIDNIGHTS = (
   ('America/Santo_Domingo', 'do'),
   ('America/New_York', 'us'),
   ('America/Mexico_City', 'mx'),
-  ('America/Edmonton', 'ca'),
+  ('America/Whitehorse', 'ca'),
 )
 
 
