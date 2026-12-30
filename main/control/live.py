@@ -1561,10 +1561,16 @@ app.jinja_env.globals.update(
 @app.route('/live/header/')
 def live_header():
   """What the header shows of the match that is on, for a page that stays open: 204 while
-  nothing has changed, and empty when nothing is on."""
+  nothing has changed, and empty when nothing is on. The rest of what the channel may have
+  comes after a match (bit/tune_in_slot.html)."""
+  from . import poker_tv
+
   seen = live_now()
-  if flask.request.args.get('tag', '') == (seen['tag'] if seen else ''):
+  night = None if seen else poker_tv.in_header()
+  if flask.request.args.get('tag', '') == (seen or night or {'tag': ''})['tag']:
     return no_store(('', 204))
+  if night:
+    return no_store(flask.render_template('bit/tune_in_night.html', night=night))
   if not seen:
     return no_store('')
   return no_store(flask.render_template('bit/tune_in.html', live=seen))

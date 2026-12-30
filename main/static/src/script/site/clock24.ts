@@ -1,7 +1,6 @@
 // The clock of 24: yellow digits in a black box that tick once a second (macro/clock24.html,
 // clock24.css). Most of them tick by themselves. A show with a time of its own, like the one
 // before a poker night on Poures TV, draws on it with showClock().
-import {all} from '../common/dom';
 import {ledDigit} from '../common/led';
 import {every} from '../common/page';
 
@@ -47,23 +46,27 @@ export const beep = (audio: AudioContext): void => {
   }
 };
 
-/** The ones that tick by themselves: they count down to data-until, or say what time it is
- * in data-zone. */
-export const initClock24 = (): void => {
-  for (const clock of all('[data-clock24]')) {
-    const until = Date.parse(clock.dataset.until || '');
-    const tick = (): void => {
-      if (until) {
-        showClock(clock, (until - Date.now()) / 1000);
-        return;
-      }
-      const now = new Date().toLocaleTimeString('en-GB', {
-        timeZone: clock.dataset.zone,
-      });
-      const [hours, minutes, seconds] = now.split(':').map(Number);
-      showClock(clock, (hours % 24) * 3600 + minutes * 60 + seconds);
-    };
-    tick();
-    every(tick, 200); // so that no second is ever skipped
+const tick = (clock: HTMLElement): void => {
+  const until = Date.parse(clock.dataset.until || '');
+  if (until) {
+    showClock(clock, (until - Date.now()) / 1000);
+    return;
   }
+  const now = new Date().toLocaleTimeString('en-GB', {
+    timeZone: clock.dataset.zone,
+  });
+  const [hours, minutes, seconds] = now.split(':').map(Number);
+  showClock(clock, (hours % 24) * 3600 + minutes * 60 + seconds);
+};
+
+/** The ones that tick by themselves: they count down to data-until, or say what time it is
+ * in data-zone. One may come on the page later, as in the header (tune-in.ts). */
+export const initClock24 = (): void => {
+  const clocks = document.getElementsByClassName('clock24');
+  const tickAll = (): void => {
+    for (const clock of clocks)
+      if (clock.hasAttribute('data-clock24')) tick(clock as HTMLElement);
+  };
+  tickAll();
+  every(tickAll, 200); // so that no second is ever skipped
 };

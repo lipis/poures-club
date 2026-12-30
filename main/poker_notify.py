@@ -19,6 +19,8 @@ on its list hear on their phones and when. All of it from Lipis, 2026-12-27:
   to check everything. It doesn't start by itself, and not a minute early: at
   the start time the big button is there for its host to press, and that is the
   last thing they hear.
+- Whoever can watch it from home (poker_store.viewers) hears of Poures TV a quarter
+  before midnight, and once more when the table sits down.
 
 The night keeps what its people know in `told`, so the news is always worked out
 from there (waiting()) and never twice. Phone notifications only (push.py), in
@@ -40,6 +42,7 @@ import push
 QUIET = 10 * 60  # seconds after the last change before anybody hears of it
 SLACK = 5  # seconds more for the task, as no two clocks agree
 HURRY = timedelta(minutes=30)  # before the start: hurry up
+CALL = timedelta(minutes=15)  # before midnight: whoever watches from home hears it
 AHEAD = timedelta(minutes=90)  # the hourly job looks this far for the next one
 TAGS = {
   'changed': 'changed',
@@ -300,6 +303,10 @@ def text(what, night_db, changed=(), before=None):
     return _('Ακυρώθηκε'), _('Δεν γίνεται τελικά. Ούτε κουβέντα γι’ αυτό.')
   if what == 'answers':
     return answers_text(night_db, changed)
+  if what == 'tv':
+    return 'Poures TV', _('Ένα τέταρτο ακόμη για την αλλαγή. Άναψε την τηλεόραση.')
+  if what == 'tv-on':
+    return 'Poures TV', _('Κάθισαν. Έλα να φυλάς τσίλιες.')
   time = poker_store.to_local(night_db.starts_at).strftime('%H:%M')
   if what == 'hurry':
     title, line = _('Βιάσου, ξεκινάμε στις {time}', time=time), _('Σε λίγο shuffle up and deal')
@@ -504,6 +511,55 @@ def plan_hurries(now):
   """Every hour."""
   for night_db in poker_store.unclosed():
     plan_hurry(night_db, now)
+    plan_tv(night_db, now)
+
+
+def on_tv(night_db):
+  """The minute that the last quarter of the old year begins on Poures TV, for whoever
+  watches from home (poker_tv.py). None when the game is long before or after it."""
+  midnight = poker_store.midnight(night_db)
+  if not timedelta(0) <= night_db.starts_at - midnight <= timedelta(hours=6):
+    return None
+  return midnight - CALL
+
+
+def plan_tv(night_db, now):
+  """Their call, like plan_hurry()."""
+  at = on_tv(night_db) if night_db.special and night_db.official else None
+  if at and night_db.status == 'open' and timedelta(0) < at - now <= AHEAD:
+    deferred.defer(send_tv, night_db.key, 'tv', _countdown=int((at - now).total_seconds()) + SLACK)
+
+
+def send_tv(night_key, what, now=None):
+  """tv: the show begins. tv-on: they sit at the table. Whoever plays has heard it another
+  way. Returns how many heard."""
+  club_notify.ensure_config()
+  now = now or datetime.utcnow()
+  night_db = _take_tv(night_key, what, now)
+  if not night_db:
+    return 0
+  heard = 0
+  for user_db in poker_store.viewers(night_db):
+    with push.in_lang(user_db):
+      title, body = text(what, night_db)
+      url = flask.url_for('tv_home')
+    tag, ttl = 'poker-tv-%s' % night_db.ref, 60 * 60
+    heard += bool(push.send(user_db, title, body, url, tag=tag, ttl=ttl, again=True))
+  return heard
+
+
+@ndb.transactional()
+def _take_tv(night_key, what, now):
+  night_db = night_key.get(use_cache=False)
+  if not night_db or not night_db.official:
+    return None
+  if what == 'tv':
+    at = on_tv(night_db)
+    if night_db.status != 'open' or not at or not at <= now < at + CALL:
+      return None  # it moved, or the tests run their tasks at once
+  elif night_db.status != 'live':
+    return None
+  return _once(night_db, what)
 
 
 def coming(night_db):
@@ -579,6 +635,7 @@ def start(night_db, now):
   night_db, error = poker_store.change(night_db, go)
   if not error and any(started):
     deferred.defer(send_start, night_db.key)
+    deferred.defer(send_tv, night_db.key, 'tv-on')
   return error
 
 
