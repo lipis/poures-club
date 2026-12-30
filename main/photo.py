@@ -190,3 +190,15 @@ def look(raw):
 def alike(look, other):
   """Whether these are of one photo, and not of two that were taken in a row."""
   return (int(look, 16) ^ int(other, 16)).bit_count() <= 5
+
+
+def copy_among(photo_dbs, look, taken, taken_hour, look_of):
+  """The one of them that is the same photo, or None: more than one of us may have it, and for
+  Google those are not the same. look_of(one of them): the first ones came in without it."""
+  for photo_db in photo_dbs:
+    # Two that say the second they were taken are one only if it is the same.
+    if taken_hour and photo_db.taken_hour and photo_db.taken != taken:
+      continue
+    if alike(look, look_of(photo_db)):
+      return photo_db
+  return None

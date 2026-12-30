@@ -42672,6 +42672,22 @@ class AppTest(unittest.TestCase):
     Image.new('RGB', size, (20, 120, 90)).save(out, 'JPEG', **more)
     return out.getvalue()
 
+  def drawn(self, name, taken='', width=2400, **more):
+    """A photo that looks like those of the same name and like no other. A copy of it on another
+    phone can be smaller, and not say when it was taken."""
+    import io
+    import random
+    from PIL import Image
+
+    exif = Image.Exif()
+    if taken:
+      exif.get_ifd(0x8769)[0x9003] = taken
+    image = Image.frombytes('L', (12, 8), random.Random(name).randbytes(96))
+    image = image.resize((width, width * 2 // 3), Image.BICUBIC).convert('RGB')
+    out = io.BytesIO()
+    image.save(out, 'JPEG', **{'exif': exif, **more})
+    return out.getvalue()
+
   def give_word(self, *user_dbs):
     """They have said yes to the omertà of the summits, long ago."""
     import summit_crew
@@ -44621,7 +44637,7 @@ class AppTest(unittest.TestCase):
       self.assertEqual('value="summit/vienna"' in page, status == 302)
       self.assertNotIn('value="cover/vienna"', page)
       if status == 302:
-        google.pick('summit/vienna', {user_db.username: self.jpeg()})
+        google.pick('summit/vienna', {user_db.username: self.drawn(user_db.username)})
     self.assertEqual(model.SummitPhoto.query().count(), 2)
     path = '/summits/vienna/photos/%d/' % model.SummitPhoto.query().get().key.id()
     self.assertEqual(self.client.get(path + 'full.jpg').status_code, 200)
@@ -44648,7 +44664,7 @@ class AppTest(unittest.TestCase):
     exif = Image.Exif()
     exif[0x010F] = 'SecretCamera'
     raw = self.jpeg(exif=exif, comment=b'SecretPlace')
-    google.pick('summit/madrid', {'a': raw, 'b': b'nope', 'c': raw})
+    google.pick('summit/madrid', {'a': raw, 'b': b'nope', 'c': self.drawn('c')})
     first, second = sorted(model.SummitPhoto.query().fetch(), key=lambda db: db.created)
     self.assertEqual((first.summit, first.width, first.height), ('madrid', 1800, 1200))
     path = '/summits/madrid/photos/%d/' % first.key.id()
@@ -44744,15 +44760,11 @@ class AppTest(unittest.TestCase):
         self.assertEqual(response.status_code, 204)
 
   def test_a_summit_is_told_day_by_day(self):
-    from PIL import Image
-
     self.add_summits()
     self.login(self.admin)
 
     def dated(day):
-      exif = Image.Exif()
-      exif.get_ifd(0x8769)[0x9003] = '2014:07:%s 21:40:00' % day
-      return self.jpeg(exif=exif)
+      return self.drawn(day, '2014:07:%s 21:40:00' % day)
 
     google = GooglePhotos(self)
     google.created = ''
@@ -44770,7 +44782,7 @@ class AppTest(unittest.TestCase):
 
     # What doesn't say when it was taken looks as it always did, and one photo
     # is no film.
-    add('a.jpg', self.jpeg())
+    add('a.jpg', self.drawn('a'))
     self.assertNotIn('summit-day', page())
     self.assertNotIn('data-summit-play', page())
     add('b.jpg', dated('14'))
@@ -44785,27 +44797,34 @@ class AppTest(unittest.TestCase):
     self.assertEqual(
       named(), [['Μέρα 1', 'Κυριακή 13 Ιουλίου'], ['Μέρα 2', 'Δευτέρα 14 Ιουλίου'], []]
     )
-    # One that goes on over the years says which.
+    # One that goes on is told year by year, and each photo says its own.
     summit_db = self.model.Summit.get_by_id('camp-2014')
     summit_db.ongoing = True
     summit_db.put()
-    self.assertIn('class="summit-day">Μέρα 1 · Κυριακή 13 Ιουλίου 2014<', page())
-    # A photo from another time makes them all one stream, and each says its own.
-    exif = Image.Exif()
-    exif.get_ifd(0x8769)[0x9003] = '2019:08:03 10:00:00'
-    add('d.jpg', self.jpeg(exif=exif))
-    self.assertNotIn('summit-day', page())
-    self.assertEqual(page().count('class="summit-photos"'), 1)
+    add('d.jpg', self.drawn('d', '2019:08:03 10:00:00'))
+    told = page().split('id="photos"')[1]
     self.assertEqual(
-      [part.split('"')[0] for part in page().split('data-summit-photo="')[1:]],
+      re.findall(r'<h(\d) class="summit-day"(?: id="(.*?)")?>(.*?)<', told, re.S),
+      [
+        ('3', 'year-2014', ''),
+        ('4', '', 'Μέρα 1 · Κυριακή 13 Ιουλίου'),
+        ('4', '', 'Μέρα 2 · Δευτέρα 14 Ιουλίου'),
+        ('3', 'year-2019', ''),
+        ('3', '', 'Ποια χρονιά;'),
+      ],
+    )
+    self.assertIn('<small>Σάββατο 3 Αυγούστου</small>', told)
+    self.assertEqual(
+      [part.split('"')[0] for part in told.split('data-summit-photo="')[1:]],
       [
         'Κυριακή 13 Ιουλίου 2014, 21:40',
         'Δευτέρα 14 Ιουλίου 2014, 21:40',
         'Σάββατο 3 Αυγούστου 2019, 10:00',
-        '',
+        'Ποια χρονιά;',
       ],
     )
-    self.assertEqual(named(), [['2014'], ['2014'], ['2019'], []])
+    # On top is one from each year, with a film of their own.
+    self.assertEqual(named(), [['2014'], ['2019'], ['2014'], ['2014'], ['2019'], []])
     # The film ends with whoever was there, and just ends when nobody is known.
     self.assertNotIn('summit-credits', page())
     summit_db = self.model.Summit.get_by_id('camp-2014')
@@ -44815,9 +44834,196 @@ class AppTest(unittest.TestCase):
     self.assertIn('--phone: 2; --wide: 2', credits)
     self.assertEqual(re.findall('<figcaption>(.*?)<', credits), ['Bob', 'Alice'])
 
-  def test_photos_from_google_photos(self):
-    from PIL import Image
+  def years_on_top(self, page):
+    """[(the year, or None when it asks for it, the id of the photo)]: one of everybody from
+    each year, side by side on the page of a summit that goes on."""
+    row = page.split('class="summit-frames"')[1].split('<dialog')[0] if 'id="years"' in page else ''
+    found = []
+    for frame in row.split('<figure')[1:]:
+      year = re.search(r'class="summit-year">(\d+)<|<option selected>(\d+)<', frame)
+      photo_id = re.search(r'/photos/(\d+)/full.jpg"', frame)[1]
+      found.append((int(year[1] or year[2]) if year else None, int(photo_id)))
+    return found
 
+  def test_one_photo_of_everybody_from_each_year(self):
+    from urllib.parse import unquote
+
+    self.enterContext(self.on_day(date(2020, 6, 1)))
+    self.add_summits()
+    self.been_to('stockholm', self.bob)  # since 2013
+    self.login(self.bob)
+    google, path = GooglePhotos(self), '/summits/stockholm/'
+    google.created = ''
+    add = lambda name, taken: google.pick('summit/stockholm', {name: self.drawn(name, taken)})
+    of = lambda name: self.model.SummitPhoto.query(self.model.SummitPhoto.google_id == name).get()
+    row = lambda: self.years_on_top(self.page(path))
+    ids = lambda *names: [of(name).key.id() for name in names]
+
+    # With only one year there is nothing to put side by side.
+    add('a', '2013:07:12 21:40:00')
+    add('b', '2013:07:11 21:40:00')
+    self.assertEqual(row(), [])
+    self.assertNotIn('group/stockholm', self.page(path))
+    add('c', '2016:08:01 12:00:00')
+    self.assertEqual(row(), list(zip((2013, 2016), ids('a', 'c'))))
+
+    # Whoever has one from another year gives it, or asks those who may have.
+    page = self.page(path)
+    self.assertIn('value="group/stockholm"', page)
+    # Its dashes keep the two years on one line.
+    self.assertIn('Μας λείπουν: 2014–2015 και 2017–2019.', page.replace('\u2060', ''))
+    said, _, link = unquote(re.search(r'https://wa.me/\?text=(.*?)"', page)[1]).rpartition(' ')
+    self.assertEqual(link, 'http://localhost/summits/stockholm/#years')
+    self.assertIn('Μας λείπουν: 2014–2015 και 2017–2019. Έχεις καμία;', said)
+    self.assertNotRegex(said, '(?i)summit|stockholm')
+
+    # The first one stands for its year until somebody chooses.
+    a, b, c = ids('a', 'b', 'c')
+    choose = lambda photo_id, more='': self.client.post(f'{path}photos/{photo_id}/group/{more}')
+    self.assertIn('Διάλεξε την ομαδική από τις 2<', page)
+    self.assertEqual(
+      re.findall('<dialog class="ask summit-group" id="(.*?)"', page), ['group-2013']
+    )
+    self.assertEqual(
+      re.findall(r'formaction="(.*?)" aria-pressed="(\w+)"', page),
+      [
+        (f'{path}photos/{b}/group/', 'false'),
+        (f'{path}photos/{a}/group/', 'false'),
+      ],
+    )
+    self.assertEqual(choose(b).location, path)
+    page = self.page(path)
+    self.assertEqual(self.years_on_top(page), [(2013, b), (2016, c)])
+    self.assertIn('Αυτή είναι η ομαδική του 2013.', page)
+    self.assertIn(f'action="{path}photos/{b}/group/?undo=1"', page)
+    self.assertNotIn('Διάλεξε την ομαδική', page)
+    self.assertIn('Άλλαξε την ομαδική<', page.split('id="year-2013"')[1].split('</h3>')[0])
+    self.assertNotIn('Άλλαξε την ομαδική<', page.split('id="year-2016"')[1])
+    choose(a)
+    self.assertEqual(row()[0], (2013, a))
+    choose(a, '?undo=1')
+    self.assertEqual(row()[0], (2013, b))
+    # Without it the first one is back.
+    self.assertEqual(self.client.post(f'{path}photos/{b}/delete/').status_code, 204)
+    self.assertEqual(row()[0], (2013, a))
+    self.assertEqual(self.model.Summit.get_by_id('stockholm').groups, [])
+
+    # For the others there is no such page.
+    self.login(self.alice)
+    for what in ('group', 'year'):
+      self.assertEqual(self.client.post(f'{path}photos/{a}/{what}/').status_code, 404)
+    self.client.get('/signout/')
+    for what in ('group', 'year'):
+      self.assertIn('/signin/', self.client.post(f'{path}photos/{a}/{what}/').location)
+
+  def test_the_photos_of_everybody_find_their_own_year(self):
+    self.enterContext(self.on_day(date(2020, 6, 1)))
+    self.add_summits()
+    self.been_to('stockholm', self.bob)
+    self.login(self.bob)
+    google, path = GooglePhotos(self), '/summits/stockholm/'
+    google.created = datetime.now().strftime('%Y-%m-%dT%H:%M:%SZ')  # it was just saved
+    google.dates = {'mine': '', 'later': '', 'last': ''}  # out of their cameras
+    of = lambda name: self.model.SummitPhoto.query(self.model.SummitPhoto.google_id == name).get()
+    row = lambda: self.years_on_top(self.page(path))
+    named = lambda *pairs: [(year, of(name).key.id()) for year, name in pairs]
+
+    # From as many years as they have, all at once.
+    answers = google.pick(
+      'group/stockholm',
+      {
+        'mine': self.drawn('mine', '2013:07:12 21:40:00'),
+        '20150712.jpg': self.drawn('scan'),
+        'later': self.drawn('later', '2015:07:13 12:00:00'),
+        'last': self.drawn('last', '2015:07:14 12:00:00'),
+        'print': self.drawn('print'),
+      },
+    )
+    self.assertEqual(answers, [{}] * 5)
+    asked = [json for method, _, json in google.calls if method == 'POST']
+    self.assertEqual(asked[-1], {'pickingConfig': {'maxItemCount': '8'}})  # 2013 to 2020
+    page = self.page(path)
+    self.assertEqual(page.count('Το 2015 έχει ήδη ομαδική.'), 1)
+    known = named((2013, 'mine'), (2015, '20150712.jpg'))
+    self.assertEqual(self.years_on_top(page), known + named((None, 'print')))
+
+    # The one that doesn't say its year asks, on top and among the photos.
+    def say(name, **data):
+      return self.client.post(f'{path}photos/{of(name).key.id()}/year/', data=data)
+
+    def undo(page):
+      self.client.post(re.search(r'action="([^"]*/year/\?.*?)"', page)[1].replace('&amp;', '&'))
+
+    self.assertEqual(page.count(f'action="{path}photos/{of("print").key.id()}/year/"'), 2)
+    # Before it began or not yet, and a camera is never asked.
+    for name, year in (('print', 2012), ('print', 2021), ('mine', 2014)):
+      self.assertEqual(say(name, year=year).status_code, 400)
+    self.assertEqual(say('print', year=2017, at='photos').location, path)
+    page = self.page(path)
+    self.assertEqual(self.years_on_top(page), known + named((2017, 'print')))
+    self.assertIn('Μπήκε στο 2017.', page.split('id="photos"')[1])
+    self.assertNotIn('Ποια χρονιά;', page)
+    undo(page)
+    self.assertEqual(row(), known + named((None, 'print')))
+
+    # One that has only its name for it may be wrong. Without it, the next of its year is on top.
+    say('20150712.jpg', year=2018)
+    page = self.page(path)
+    self.assertEqual(
+      self.years_on_top(page),
+      named((2013, 'mine'), (2015, 'later'), (2018, '20150712.jpg'), (None, 'print')),
+    )
+    self.assertIn('Μπήκε στο 2018.', page.split('id="photos"')[0])
+    undo(page)
+    self.assertEqual(row(), known + named((None, 'print')))
+    # In a year that has one, it is only among its photos.
+    say('print', year=2013)
+    page = self.page(path)
+    self.assertEqual(self.years_on_top(page), known)
+    self.assertIn('Το 2013 έχει ήδη ομαδική.', page)
+    undo(page)
+    # The same when somebody else has the original, which knows when it was.
+    google.dates |= {'original': '', 'exact': ''}
+    google.pick('summit/stockholm', {'original': self.drawn('print', '2013:07:13 09:00:00')})
+    self.assertEqual(row(), known)
+    # And the one of its year stays that, now that it says the hour.
+    google.pick('summit/stockholm', {'exact': self.drawn('scan', '2015:07:12 18:00:00')})
+    self.assertEqual(row(), known)
+    self.assertEqual(of('20150712.jpg').taken, datetime(2015, 7, 12, 18))
+
+  def test_a_summit_photo_that_many_have_comes_in_once(self):
+    from unittest import mock
+
+    self.enterContext(self.on_day(date(2020, 6, 1)))
+    self.add_summits()
+    self.been_to('stockholm', self.bob, self.carol)
+    photos, google, small = self.model.SummitPhoto, GooglePhotos(self), {'width': 1200}
+    google.created = ''
+    self.login(self.bob)
+    # Out of a chat it is smaller, and says when it was sent.
+    google.pick('summit/stockholm', {'IMG-20190101-WA0001.jpg': self.drawn('us', **small)})
+    self.assertEqual(photos.query().get().taken, datetime(2019, 1, 1))
+    self.login(self.carol)
+    original = self.drawn('us', '2018:07:12 21:40:00')
+    google.pick('group/stockholm', {'us.jpg': original, 'IMG-20200101-WA0001.jpg': original})
+    self.assertEqual(photos.query().get().taken, datetime(2018, 7, 12, 21, 40))
+    self.assertEqual(photos.query().count(), 1)
+    # Those that came before anybody looked are known too. Two in a row are two.
+    photo_db = photos.query().get()
+    photo_db.look = None
+    photo_db.put()
+    google.pick('summit/stockholm', {'copy.jpg': original})
+    self.assertEqual(photos.query().count(), 1)
+    google.pick('summit/stockholm', {'next.jpg': self.drawn('us', '2018:07:12 21:40:01')})
+    self.assertEqual(photos.query().count(), 2)
+    # There is room for as many as before in every year of it, but not all at once.
+    asked = lambda: [json for method, _, json in google.calls if method == 'POST'][-1]
+    self.assertEqual(asked(), {'pickingConfig': {'maxItemCount': '200'}})
+    with mock.patch.object(sys.modules['control.summit'], 'MOST_PHOTOS', 1):
+      google.allow(google.ask('summit/stockholm'))
+    self.assertEqual(asked(), {'pickingConfig': {'maxItemCount': '6'}})  # eight years
+
+  def test_photos_from_google_photos(self):
     self.add_summits()
     model = self.model
     self.login(self.admin)
@@ -44839,13 +45045,11 @@ class AppTest(unittest.TestCase):
     self.assertIn('Πρόσθεσε από το Google Photos', html())
     self.assertEqual(google.add(camp).get_json(), {'gone': True})
 
-    exif = Image.Exif()
-    exif.get_ifd(0x8769)[0x9003] = '2014:07:12 21:40:00'
-    dated = self.jpeg(exif=exif)
+    dated, plain = self.drawn('dated', '2014:07:12 21:40:00'), self.drawn('plain')
     google.photos = {
       'dated': dated,
       'film': VIDEO,
-      'plain': self.jpeg(),
+      'plain': plain,
       'bad': 'https://evil.test/bad',
     }
     google.done = False
@@ -44875,14 +45079,14 @@ class AppTest(unittest.TestCase):
     self.assertFalse(photo_dbs['plain'].taken_hour)
     self.assertEqual(photo_dbs['plain'].taken, datetime(2014, 7, 13, 23, 50))
     # Picked again they aren't doubled.
-    google.pick(camp, {'dated': dated, 'plain': self.jpeg()})
+    google.pick(camp, {'dated': dated, 'plain': plain})
     self.assertEqual(model.SummitPhoto.query().count(), 2)
     self.assertIsNone(model.Summit.get_by_id('camp-2014').cover)
     # For the big photo only one, and one that is here already goes on it.
     google.allow(google.ask(cover))
     self.assertEqual(google.calls[-1][2], {'pickingConfig': {'maxItemCount': '1'}})
     self.assertEqual(picking(), [cover])
-    google.pick(cover, {'plain': self.jpeg()})
+    google.pick(cover, {'plain': plain})
     self.assertEqual(model.Summit.get_by_id('camp-2014').cover, photo_dbs['plain'].key.id())
     self.assertEqual(model.SummitPhoto.query().count(), 2)
     # A film is not a photo.
@@ -44928,6 +45132,7 @@ class AppTest(unittest.TestCase):
       {
         'summit',
         'cover',
+        'group',
         'family',
         'photo',
         'gus',
@@ -44952,6 +45157,7 @@ class AppTest(unittest.TestCase):
     names = [
       'summit/vienna',
       'cover/vienna',
+      'group/stockholm',
       'family',
       'photo/%d' % self.bob.key.id(),
       'gus',
@@ -44973,6 +45179,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('/signin/', google.add(where).location)
     self.login(self.alice)
     odd = ['', 'nothing', 'summit', 'summit/', 'summit/nowhere', 'photo', 'photo/x', 'photo/98765']
+    odd += ['group', 'group/', 'group/nowhere', 'group/vienna']  # that was only once
     odd += ['dinner', 'dinner/x', 'dinner/0', 'dinner/' + '9' * 30, 'dinner/first']
     odd += ['dinner/0%d' % bet_db.key.id()]
     odd += ['match', 'match/x', 'match/0', 'match/' + '9' * 30, 'match/0%d' % match_id]
@@ -51615,22 +51822,8 @@ class AppTest(unittest.TestCase):
     self.assertEqual(photos.query().count(), 3)
 
   def test_a_family_photo_that_two_of_them_have_comes_in_once(self):
-    import io
-    from PIL import Image
-
     self.start_family()
-    google, photos = GooglePhotos(self), self.model.FamilyPhoto
-
-    def drawn(name, width=2400, **more):
-      """Rings around somewhere else for every name, as from another phone."""
-      image = Image.radial_gradient('L')
-      spot = sum(map(ord, name)) % 5 * 40
-      image = image.crop((spot, spot // 2, spot + 96, spot // 2 + 64)).resize(
-        (width, width * 2 // 3)
-      )
-      out = io.BytesIO()
-      image.convert('RGB').save(out, 'JPEG', **more)
-      return out.getvalue()
+    google, photos, drawn = GooglePhotos(self), self.model.FamilyPhoto, self.drawn
 
     google.pick(
       'family', {'20190713_120000.jpg': drawn('cake'), '20190713_120001.jpg': drawn('cake')}

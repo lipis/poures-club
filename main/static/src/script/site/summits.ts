@@ -77,8 +77,39 @@ const initDrawings = (): void => {
   });
 };
 
+// The photos of the years that the page had until now, and how far they were swiped.
+let years = {left: 0, path: '', photos: [] as string[]};
+
+/** One photo from each year, side by side. On a phone they are swiped, and the one that has just
+ * come, or changed, is in sight. */
+const initYears = (): void => {
+  // The year of one that doesn't say it.
+  all<HTMLFormElement>('.summit-which').forEach((form) => {
+    form.addEventListener('change', () => form.requestSubmit());
+  });
+  const row = document.querySelector<HTMLElement>('.summit-frames');
+  if (!row) return;
+  const frames = all('.summit-frame', row);
+  const nameOf = ({dataset}: HTMLElement): string => dataset.frame ?? '';
+  if (years.path === location.pathname) {
+    row.scrollLeft = years.left;
+    const come = frames.find((one) => !years.photos.includes(nameOf(one)));
+    const at = come?.getBoundingClientRect().left;
+    if (at) row.scrollLeft += at - row.getBoundingClientRect().left;
+  }
+  years = {
+    left: row.scrollLeft,
+    path: location.pathname,
+    photos: frames.map(nameOf),
+  };
+  row.addEventListener('scroll', () => {
+    years.left = row.scrollLeft;
+  });
+};
+
 export const initSummits = (): void => {
   initDrawings();
+  initYears();
   all<HTMLElement>('[data-vote-live]').forEach(initVote);
   all<HTMLElement>('.vote-clock [data-countdown]').forEach((clock) => {
     ledCountdown(clock);

@@ -35,6 +35,7 @@ class GooglePhotos:
     self.test, self.client = test, test.client
     self.photos = {}  # what they pick: name: the JPEG, VIDEO, or its address elsewhere
     self.created = '2014-07-13T23:50:00Z'  # by Google, in UTC
+    self.dates = {}  # the same of one of them: name: '' when Google adds nothing to what it says
     self.done = True  # with picking
     self.calls = []
     config_db = test.config.CONFIG_DB
@@ -69,7 +70,7 @@ class GooglePhotos:
           {
             'id': name,
             'type': 'VIDEO' if what is VIDEO else 'PHOTO',
-            'createTime': self.created,
+            'createTime': self.dates.get(name, self.created),
             'mediaFile': {
               'baseUrl': what
               if isinstance(what, str)

@@ -11,6 +11,9 @@
 // latest first (data-latest-first). One at a time, they are in the order of the
 // page.
 //
+// A part of the page can have a film of its own (data-album), such as the photo of everybody
+// from each year. The same photo can be in the rest of the page too.
+//
 // One at a time, a photo can also be deleted, and an admin can make it the
 // cover. The photos stay open; the page behind them catches up when they close.
 // In the family the keeper goes from a photo to the big day that it is of.
@@ -108,6 +111,13 @@ const savedSpeed = (): number => {
   }
 };
 
+const photos = (): HTMLAnchorElement[] =>
+  all<HTMLAnchorElement>('[data-summit-photo]');
+
+/** The part of the page with a film of its own that this is in, by its id, or ''. */
+const albumOf = (element: Element): string =>
+  element.closest('[data-album]')?.id ?? '';
+
 const setIcon = (button: Element | null, name: string): void => {
   const icon = button?.querySelector('.bi');
   if (icon) icon.className = `bi bi-${name}`;
@@ -130,7 +140,9 @@ const clear = (element: Element): void => {
 export const initViewer = (box: HTMLDialogElement): void => {
   const part = <T extends HTMLElement>(selector: string): T =>
     box.querySelector<T>(selector) as T;
-  const links = all<HTMLAnchorElement>('[data-summit-photo]');
+  let album = '';
+  const inAlbum = (link: Element): boolean => albumOf(link) === album;
+  let links = photos().filter(inAlbum);
   // The one that shows, and the one that gets the next photo.
   const layers = all('.summit-shot', box);
   const caption = part('[data-viewer-when]');
@@ -553,8 +565,8 @@ export const initViewer = (box: HTMLDialogElement): void => {
     // The top of the page is taller with a cover: the photo they were at
     // doesn't move.
     const place = (): number | undefined =>
-      all<HTMLAnchorElement>('[data-summit-photo]')
-        .find(({href}) => href === seen?.href)
+      photos()
+        .find((link) => inAlbum(link) && link.href === seen?.href)
         ?.getBoundingClientRect().top;
     let before: number | undefined;
     await refresh(false, () => {
@@ -598,8 +610,8 @@ export const initViewer = (box: HTMLDialogElement): void => {
   const setCover = async (link: HTMLAnchorElement): Promise<void> => {
     const on = !link.matches('.is-cover');
     if (!(await save(link, 'cover', on ? '1' : ''))) return;
-    for (const one of links) {
-      one.classList.toggle('is-cover', on && one === link);
+    for (const one of photos()) {
+      one.classList.toggle('is-cover', on && one.href === link.href);
     }
     showTools();
   };
@@ -613,7 +625,7 @@ export const initViewer = (box: HTMLDialogElement): void => {
     if (!(await save(link, 'delete'))) return;
     const index = links.indexOf(link);
     links.splice(index, 1);
-    link.remove();
+    for (const one of photos()) if (one.href === link.href) one.remove();
     count();
     // It is gone, although it shows until the next one is here.
     if (seen === link) seen = undefined;
@@ -710,23 +722,27 @@ export const initViewer = (box: HTMLDialogElement): void => {
     follow();
   };
 
-  const open = (): void => {
+  /** With the photos of the part of the page that this is in. */
+  const open = (from: Element): void => {
+    album = albumOf(from);
+    links = photos().filter(inAlbum);
+    count();
     seen = undefined;
     showTools();
     box.showModal();
   };
 
-  for (const link of links) {
+  for (const link of photos()) {
     link.addEventListener('click', (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey) return;
       event.preventDefault();
-      open();
+      open(link);
       void show(links.indexOf(link));
     });
   }
   for (const button of all('[data-summit-play]')) {
     button.addEventListener('click', () => {
-      open();
+      open(button);
       start(0, button.dataset.summitPlay === 'rehearsal');
     });
   }
@@ -736,7 +752,6 @@ export const initViewer = (box: HTMLDialogElement): void => {
       if (film && !counting && night.isDue()) void strike(credits);
     }, 100);
   }
-  count();
   box.addEventListener('click', (event) => {
     const button = (event.target as Element).closest<HTMLElement>(
       '[data-viewer]',

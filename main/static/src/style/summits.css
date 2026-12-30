@@ -710,6 +710,52 @@
       letter-spacing: 0;
     }
   }
+  /* A day of a year that has more of them. */
+  h4.summit-day {
+    margin-top: 14px;
+    font-size: 17px;
+  }
+  /* Year by year: those with only a few photos stand next to each other. */
+  .summit-told-in.is-by-year {
+    container-type: inline-size;
+  }
+  .summit-parts {
+    --most: 2; /* photos in a row */
+    display: grid;
+    grid-template-columns: repeat(var(--most), minmax(0, 1fr));
+    gap: 0 10px;
+    @container (min-width: 560px) {
+      --most: 3;
+    }
+    @container (min-width: 750px) {
+      --most: 4;
+    }
+    @container (min-width: 940px) {
+      --most: 5;
+    }
+    > * {
+      grid-column: 1 / -1;
+    }
+    /* Next to each other they have their names, and then their photos, on one line. */
+    > .summit-part {
+      display: grid;
+      grid-column: span min(var(--n), var(--most));
+      grid-row: span 2;
+      grid-template: subgrid / subgrid;
+      &.is-next {
+        grid-column-start: 1;
+      }
+      &.is-whole {
+        grid-column: 1 / -1;
+      }
+      > * {
+        grid-column: 1 / -1;
+      }
+      > .summit-photos {
+        grid-template-columns: subgrid;
+      }
+    }
+  }
   .summit-photos {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(180px, 46%), 1fr));
@@ -738,6 +784,230 @@
       color: var(--oc-yellow-5);
       font-size: 14px;
       line-height: 1;
+    }
+  }
+
+  /* One of everybody from each year, side by side (summits.together). */
+  .summit-years-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    h2 {
+      flex: 1 1 200px;
+      margin: 0;
+    }
+  }
+  /* Rows as wide as the card, in which all are equally tall, whatever their shapes are: each
+     grows by its own (--shape, how wide it is for its height). --tall is the least of that. */
+  .summit-together {
+    --tall: 15cqi;
+    container-type: inline-size;
+    &.is-2 {
+      --tall: 22cqi;
+    }
+    &.is-3 {
+      --tall: 21cqi;
+    }
+    @media (--tablet-up) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 22px 14px;
+      /* The last ones don't have to fill their row. */
+      &:not(:has(> .summit-gives))::after {
+        content: '';
+        flex: 40 1 0;
+      }
+    }
+  }
+  /* On a phone they are swiped, with the next one in sight. */
+  .summit-frames {
+    @media (--phone) {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      overflow-x: auto;
+      margin: 0 -14px; /* to the edges of the card */
+      padding: 0 14px;
+      scroll-padding: 14px;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      &::-webkit-scrollbar {
+        display: none;
+      }
+    }
+    @media (--tablet-up) {
+      display: contents;
+    }
+  }
+  .summit-frame {
+    min-width: 0;
+    margin: 0;
+    @media (--phone) {
+      flex: none;
+      width: min(88cqi, var(--shape) * min(64cqi, 50dvh, 260px));
+      scroll-snap-align: start;
+    }
+    @media (--tablet-up) {
+      flex: var(--shape) 1 calc(var(--shape) * var(--tall));
+    }
+    > .summit-year {
+      display: block;
+      margin-bottom: 8px;
+    }
+    .summit-photo img {
+      aspect-ratio: var(--shape);
+      background: var(--oc-gray-1);
+    }
+  }
+  /* A year that somebody can change looks like the others, with an arrow. */
+  .summit-which {
+    position: relative;
+    margin: 0;
+    .bi {
+      position: absolute;
+      top: 50%;
+      right: 2px;
+      color: var(--oc-gray-6);
+      font-size: 14px;
+      pointer-events: none;
+      translate: 0 -50%;
+    }
+    &:has(.summit-year) {
+      width: fit-content;
+      margin-bottom: 8px;
+    }
+    .summit-year {
+      display: block;
+      padding: 0 24px 0 0;
+      border: 0;
+      border-radius: 6px;
+      background: none;
+      appearance: none;
+      cursor: pointer;
+    }
+    .form-control {
+      padding-right: 26px;
+      font-weight: 700;
+      appearance: none;
+      cursor: pointer;
+    }
+    .summit-frame & .form-control {
+      height: 34px;
+      margin-bottom: 8px;
+      padding-block: 0;
+    }
+    .summit-photos & {
+      margin-top: 8px;
+    }
+  }
+  .summit-choose {
+    padding: 10px 0;
+    border: 0;
+    background: none;
+    color: var(--oc-blue-7);
+    font-family: var(--font-family-base);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.35;
+    text-align: left;
+    &:hover,
+    &:focus-visible {
+      color: var(--oc-blue-9);
+    }
+    .summit-day & {
+      padding-block: 4px;
+      color: var(--oc-gray-7);
+      &:hover,
+      &:focus-visible {
+        color: var(--oc-blue-7);
+      }
+    }
+  }
+  /* For whoever has one of a year that is missing. */
+  .summit-gives {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    align-items: center;
+    gap: 14px 24px;
+    padding: 18px 20px;
+    border-radius: 14px;
+    background: var(--oc-teal-0);
+    @media (--phone) {
+      margin-top: 18px;
+      padding: 14px 12px 12px;
+    }
+    @media (--tablet-up) {
+      flex: 40 1 260px;
+      align-self: stretch;
+    }
+    > :first-child {
+      flex: 1 1 230px;
+    }
+    h3,
+    p {
+      margin: 0;
+      text-align: left;
+      text-wrap: pretty;
+    }
+    h3 {
+      margin-bottom: 6px;
+      font-size: 20px;
+      @media (--phone) {
+        font-size: 19px;
+      }
+    }
+  }
+  .summit-gives-how {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+    @media (--phone) {
+      width: 100%;
+      > * {
+        flex: 1 1 100%;
+      }
+      .btn {
+        width: 100%;
+        padding-inline: 10px;
+      }
+    }
+  }
+  /* All of a year, to pick the one with everybody. */
+  .summit-group {
+    width: min(760px, 100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    p {
+      margin-bottom: 14px;
+    }
+    .summit-photos {
+      grid-template-columns: repeat(auto-fill, minmax(min(150px, 30%), 1fr));
+      margin: 0;
+    }
+    button {
+      overflow: hidden;
+      padding: 0;
+      border: 0;
+      border-radius: 12px;
+      background: var(--oc-gray-1);
+      &:is(:hover, :focus-visible) {
+        outline: 3px solid var(--oc-teal-4);
+      }
+      &[aria-pressed='true'] {
+        outline: 4px solid var(--oc-teal-6);
+      }
+    }
+    img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
     }
   }
 
