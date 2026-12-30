@@ -1300,8 +1300,9 @@ EN = {
   '{names}. Η κερκίδα άρχισε τα παλαμάκια.': '{names}. The crowd has started a slow clap.',
   'Παίζουν το τελευταίο σετ': "They're playing the last set",
   # Poures TV (control/tv.py, templates/tv/)
-  'Το κανάλι της παρέας. Αγώνες ζωντανά, και στα διαλείμματα τα νέα όλων των clubs.': "The crew's own channel. Live matches, and in the breaks the news of every club.",
-  'Το κανάλι της παρέας, ανοιχτό όλη μέρα. Το κινητό δίπλα στο φιλέ και ο αγώνας σας βγαίνει live, με στατιστικά και κερκίδα: όποιος σκανάρει το QR μπαίνει με δικό του εισιτήριο. Στα διαλείμματα παίζουν διαφημίσεις με τα νέα όλων των clubs, διαλεγμένες για σένα.': "The crew's own channel, on all day. Put the phone by the net and your match goes out live, with stats and a crowd: whoever scans the QR code comes in with a ticket of their own. In the breaks there are ads with the news of every club, picked for you.",
+  'Το κανάλι της παρέας έγινε πολλά: τένις, τα άλλα clubs, σινεμά, και ένα μόνο με διαφημίσεις. Παίζουν όλη μέρα: στις οκτώ οι ειδήσεις, και όσοι αγώνες έχουν όλους τους πόντους τους παίζονται ξανά, με fast forward. Κι όταν παίζετε εσείς, το κινητό δίπλα στο φιλέ και βγαίνετε live, με στατιστικά και κερκίδα: όποιος σκανάρει το QR μπαίνει με δικό του εισιτήριο.': "The crew's own channel is now many: tennis, the other clubs, movies, and one with nothing but ads. They are on all day: the news is at eight, and every match that has all of its points can be played again, with a fast forward. And when it's you who play, put the phone by the net and you're live, with stats and a crowd: whoever scans the QR code comes in with a ticket of their own.",
+  'Ένα κανάλι για τα μικρά, χωρίς διαφημίσεις και χωρίς τίποτα να διαβάσουν: η πατάτα χορεύει, μετράει, κρύβεται, και πριν από τις εννιά κοιμάται. Στις 31 Δεκεμβρίου, από το μεσημέρι και κάθε ώρα, κάπου αλλάζει ο χρόνος και μετράμε αντίστροφα: για όποιον δεν αντέχει ως τις δώδεκα.': "A channel for the little ones, with no ads and nothing to read: the potato dances, counts, hides, and is asleep before nine. On 31 December, from noon and on every hour, the year changes somewhere and we count down: for whoever can't stay up until twelve.",
+  'Βάλε το στα μικρά': 'Put it on for them',
   'Άνοιξε την τηλεόραση': 'Turn on the TV',
   'Παράλειψη': 'Skip',
   'Το πρόγραμμα': 'The programme',
