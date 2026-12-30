@@ -643,9 +643,12 @@ def signin_user_db(user_db):
     user_db.put_async()
     task.sign_in_notification(user_db)
     next_url = util.get_next_url(auth_params['next'])
-    # The first time in opens the tour of the clubs; closing it goes on. Whoever is on the way
-    # to the family finds the one of the house there, and this one on the homepage.
-    if is_first and not urlsplit(next_url).path.startswith(family.HOME):
+    # The first time in opens the tour of the clubs; closing it goes on. Not for whoever is on
+    # the way to the family, where the one of the house is, or to the app (iphone.py): it
+    # waits on the homepage then.
+    path = urlsplit(next_url).path
+    elsewhere = path.startswith(family.HOME) or path == flask.url_for('pwa_install_page')
+    if is_first and not elsewhere:
       return flask.redirect(flask.url_for('club_tour', first=1, next=next_url))
     return flask.redirect(next_url)
   flask.flash(i18n.gettext('Αυτός ο λογαριασμός δεν μπορεί να μπει.'), category='danger')

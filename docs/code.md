@@ -48,6 +48,8 @@ without a library.
 
 The T-shirt of the tour is in `tour_shirt.py`.
 
+How the app gets on an iPhone is in `iphone.py`.
+
 ## The data model
 
 [Open the drawing in Excalidraw](https://excalidraw.com/#url=https://raw.githubusercontent.com/lipis/poures-club/main/docs/data-model.excalidraw):
@@ -154,6 +156,10 @@ anything that needs a manual step in the Google Cloud console.
 - **The bottles that people bring to a poker night, their shop and its hours** are all in
   `bags.py`. A day on which the shops close early goes in its `LAST_HOURS`, and without one
   the page has only the hours of any week.
+- **The clock for the tablets of a poker night** (`templates/poker/room.html`) is a page on its
+  own, written the way it was in 2015: old tablets have to run it. No arrow functions, no `let`,
+  no `gap` in there, and a test looks. It takes nothing from the rest of the site, so a change
+  to the styles doesn't reach it either.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
 - **A member has one username, in two fields.** `User.nickname` is how they wrote it, and
   what everybody sees. `User.username` is the address that comes out of it. Only
@@ -176,10 +182,10 @@ anything that needs a manual step in the Google Cloud console.
   there while the club is in `clubs.LOCKED`. Where somebody who runs a club puts a
   member in directly, `invites.forget()` goes with it.
 - **Whatever somebody runs without being an admin is a branch**: a class with its rules in
-  `branches.py` or next to its pages, and `{{branch.card(key)}}` in the room that it is run
-  from. `branches.runs()` says who may, and the admins give it in Admin > Branches, so it
-  needs no field and no page for that. When the code lets them do more or less than before,
-  their rules change with it.
+  `branches.py` or next to its pages, `{{branch.card(key)}}` in the room that it is run
+  from and `{{branch.door(key)}}` on its page. `branches.runs()` says who may, and the admins
+  give it in Admin > Branches, so it needs no field and no page for that. When the code lets
+  them do more or less than before, their rules change with it.
 - **A new club** needs its line in `clubs.py` and its sign for the back of the cards
   in `card_shapes.py`, and for the badge of a founder its line in `founders.py` and an outfit
   in `macro/potato.html`; one with a page also needs its icon in `club_home.py`, a stop in

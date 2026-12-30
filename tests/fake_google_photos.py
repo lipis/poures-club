@@ -88,7 +88,7 @@ class GooglePhotos:
 
   def ask(self, where, back='/'):
     """The button, up to Google, which sends them to `back`."""
-    return self.client.post('/google-photos/', data={'where': where, 'next': back})
+    return self.client.post('/google-photos/', data={'where': where, 'next': back, 'told': 1})
 
   def allow(self, response, **answer):
     """Google's permission, all the way to the page they came from."""

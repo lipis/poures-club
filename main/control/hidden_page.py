@@ -233,6 +233,9 @@ def for_a_few(me):
   who = 'Only whoever has been to one, and the admins'
   url, image = flask.url_for('summit_list'), flask.url_for('og_summits')
   pages.append(Page('Summits', url, 'map', image, who=who, ways=[menu, 'History']))
+  url, name = flask.url_for('summit_shirt_orders'), 'The T-shirts to order'
+  ways = ['the T-shirts of a summit']
+  pages.append(Page(name, url, 'printer', image, who='Only the admins', ways=ways, link=''))
   for summit_db in all_summits(apart=True):
     if summit_db.apart:
       ref, who = summit_db.key.id(), 'Only who was there, and the admins'

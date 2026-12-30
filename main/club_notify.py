@@ -417,30 +417,33 @@ def queue_birthdays(today=None):
 
 
 ###############################################################################
-# You're a club's captain now
+# Something is somebody else's to run now
 ###############################################################################
-def queue_new_captain(user_db, club_key, by_db):
-  deferred.defer(new_captain, user_db.key, club_key, by_db.key)
-
-
-def new_captain(user_key, club_key, by_key):
-  ensure_config()
-  user_db, by_db = ndb.get_multi([user_key, by_key])
-  if not user_db or not by_db or club_key not in user_db.owns:
-    return  # it changed hands again in the meantime
-  push.new_captain(user_db, club_key, by_db)
+def hears(user_db, at):
+  """For whoever gave it to them: when their phone says so (branch_talk.py), if it does."""
+  if not push.has_devices(user_db):
+    return i18n.gettext('Δεν έχει ειδοποιήσεις στο κινητό, οπότε πες το εσύ.')
+  time = slam_store.to_local(at).strftime('%H:%M')
+  return i18n.gettext('Θα το μάθει στις {time}', time=time) + '.'
 
 
 ###############################################################################
 # You're the host of a poker night now
 ###############################################################################
-HOST_DELAY = 60  # the Undo is right there on the page
+AT_THE_TABLE = 60  # seconds: they are all there and wait for whoever taps for them
 
 
 def queue_new_host(night_db, by_db):
-  """Call after a night changed hands. The demo tells nobody."""
-  if not night_db.demo and night_db.user_key != by_db.key:
-    deferred.defer(new_host, night_db.key, night_db.user_key, by_db.key, _countdown=HOST_DELAY)
+  """Call after a night changed hands. Its new host hears of it after QUIET, like whoever gets
+  anything else to run, and sooner when it is on or about to be. The demo tells nobody. Returns
+  when, None when there is nobody to tell."""
+  if night_db.demo or night_db.user_key == by_db.key:
+    return None
+  now = datetime.utcnow()
+  left = 0 if night_db.status == 'live' else (night_db.starts_at - now).total_seconds()
+  wait = max(min(QUIET.total_seconds(), left / 2), AT_THE_TABLE)
+  deferred.defer(new_host, night_db.key, night_db.user_key, by_db.key, _countdown=wait)
+  return now + timedelta(seconds=wait)
 
 
 def new_host(night_key, user_key, by_key):

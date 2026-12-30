@@ -130,9 +130,14 @@ def show_of(user_db, now):
   if demo:
     return demo
   night_db = poker_store.special_night(now)
-  if not night_db or not night_db.official or night_db.tournament:
+  if not night_db or not poker_store.can_watch(user_db, night_db):
     return None
-  if not poker_store.can_watch(user_db, night_db):
+  return real(night_db, now)
+
+
+def real(night_db, now):
+  """That night as a show, or None when there is nothing of it on."""
+  if not night_db.official or night_db.tournament:
     return None
   show = Show(
     str(night_db.key.id()), times_of(night_db), night_db.status, night_db.closed,
@@ -362,17 +367,23 @@ def cookie_of(show, user_db, values):
   )  # fmt: skip
 
 
-def scene(show, user_db, seen, values):
-  """What the templates ask for."""
+def scene(show, user_db=None, seen=(), values=None):
+  """What the templates ask for. With nobody signed in it is for a screen in the room of the
+  night (room_screen.py): the whole table sees that one, so there is nothing on it of those
+  who watch from home, or of what is only for them."""
   table = table_of(show)
   champion = poker_tv.champion(show.players, show.actions) if show.act == poker_tv.OVER else None
+  home = dict(lookouts=[], cookie=None, watched=[], peak=0)
+  if user_db:
+    home = dict(
+      lookouts=lookouts(show, user_db, seen, values), cookie=cookie_of(show, user_db, values),
+      watched=watched(show, user_db, values), peak=values['peak'],
+    )  # fmt: skip
   return dict(
     show=show, act=show.act, year=year_of(show), zipper=poker_press.ZIPPER, table=table,
     line=by_odds(table), heat=poker_tv.heat(show.actions), told=told(show, table),
-    lookouts=lookouts(show, user_db, seen, values), cookie=cookie_of(show, user_db, values),
     champion=next((row for row in table if row['who'] == champion), None), owner=poker_club.OWNER,
-    pub=poker_club.PUB, hour=hour_of(show),
-    peak=values['peak'], watched=watched(show, user_db, values), demo=show.demo,
+    pub=poker_club.PUB, hour=hour_of(show), demo=show.demo, in_room=not user_db, **home,
   )  # fmt: skip
 
 
@@ -476,6 +487,15 @@ def wishes(show):
   return [_('Καλή χρονιά, {name}', name=name) for name in names[:9]] + [_('Και του χρόνου')]
 
 
+def settings_of(show, whys):
+  """What the script of the page needs to know (site/poker-tv.ts)."""
+  return dict(
+    now=epoch(show.now), midnight=epoch(show.times.midnight), starts=epoch(show.times.starts),
+    close=show.close, minute=int(poker_tv.MINUTE.total_seconds()), clock=clock_of(show),
+    demo=show.demo, act=show.act, ref=show.ref, whys=whys,
+  )  # fmt: skip
+
+
 ###############################################################################
 # The pages
 ###############################################################################
@@ -484,11 +504,6 @@ def page(show, user_db):
   flask.g.on_air = HERE
   seen, values = note(show, user_db)
   view = scene(show, user_db, seen, values)
-  settings = dict(
-    now=epoch(show.now), midnight=epoch(show.times.midnight), starts=epoch(show.times.starts),
-    close=show.close, minute=int(poker_tv.MINUTE.total_seconds()), clock=clock_of(show),
-    demo=show.demo, act=show.act, ref=show.ref, whys=captions(),
-  )  # fmt: skip
   return flask.render_template(
     'tv/night/home.html',
     html_class='tv-page nt-page',
@@ -496,7 +511,7 @@ def page(show, user_db):
     og_image=flask.url_for('og_tv'),
     show=view,
     tag=tag_of(show, seen, values, view['cookie']),
-    settings=settings,
+    settings=settings_of(show, captions()),
     rows=rows(show),
     wishes=wishes(view),
     form=live.LiveForm(),
@@ -509,35 +524,44 @@ def stage_of(act):
   return poker_tv.SQUARE if act == poker_tv.CHANGE else act
 
 
-@app.route('/tv/night/')
-def tv_night():
-  """What there is now, for a page that stays open: nothing new (204), or its new parts.
-  Empty when there is no night on any more. stage: the act that the page shows already."""
-  user_db, show = live.me_db(), on_now()
-  if not show or not user_db:
-    return live.no_store('')
-  seen, values = note(show, user_db)
-  view = scene(show, user_db, seen, values)
-  tag = tag_of(show, seen, values, view['cookie'])
+def news(show, view, tag, **more):
+  """Nothing new (204), or the parts of the page that are. The page says which it has already:
+  its tag, and the act on its stage."""
   if flask.request.args.get('tag') == tag:
     return live.no_store(('', 204))
   is_same = stage_of(flask.request.args.get('act')) == stage_of(show.act)
   return live.no_store(
     flask.render_template(
       'tv/night/part.html', show=view, tag=tag, now=epoch(show.now), clock=clock_of(show),
-      wishes=wishes(view), rows=rows(show),
+      wishes=wishes(view),
       # The square is big and never changes: once is enough.
       has_stage=not is_same or show.act in (poker_tv.ROOM, poker_tv.OVER),
+      **more,
     )
   )  # fmt: skip
+
+
+@app.route('/tv/night/')
+def tv_night():
+  """What there is now, for a page that stays open. Empty when there is no night on any
+  more."""
+  user_db, show = live.me_db(), on_now()
+  if not show or not user_db:
+    return live.no_store('')
+  seen, values = note(show, user_db)
+  view = scene(show, user_db, seen, values)
+  return news(show, view, tag_of(show, seen, values, view['cookie']), rows=rows(show))
 
 
 @app.route('/tv/night/spots/')
 def tv_night_spots():
   """The next minutes of the programme, each with the moment that it starts."""
   show = on_now()
-  if not show:
-    return live.no_store('')
+  return spots(show, urls()) if show else live.no_store('')
+
+
+def spots(show, links):
+  """links: where the ads lead, None for a screen that nobody goes anywhere from."""
   if show.demo:
     slots = poker_tv_demo.programme(show.times)
   else:
@@ -553,7 +577,7 @@ def tv_night_spots():
   return live.no_store(
     flask.render_template(
       'tv/night/spots.html', slots=slots, epoch=epoch, press=poker_press, cast=poker_cast.BY_KEY,
-      whys=whys(), urls=urls(), pub=poker_club.PUB,
+      whys=whys(), urls=links, pub=poker_club.PUB,
     )
   )  # fmt: skip
 

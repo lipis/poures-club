@@ -25,8 +25,9 @@ The short list. If you want to change something here, talk about it first.
 - **Instagram is one question, once, for everything.** Yes or no, and never again for each
   club or picture. Nobody is there to be tagged before they say yes.
 - **Undo instead of "are you sure?"** Only what is gone for good asks first.
-- **Ten minutes to change your mind.** Nobody hears that they are invited, or that
-  somebody said no, before that. What was sent by a slip was never sent.
+- **Ten minutes to change your mind.** Nobody hears that they are invited, that something
+  is theirs to run, or that somebody said no, before that. What was sent by a slip was never
+  sent.
 - **Not everything is worth a notification.** The poker night happens anyway, so nobody
   gets one about a missing deck. Whoever looks sees it, and one tap says who brings it, theirs
   or the host's.

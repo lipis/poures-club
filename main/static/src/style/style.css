@@ -35,6 +35,7 @@
 @import './rules.css';
 @import './rule-changes.css';
 @import './install.css';
+@import './app-guide.css';
 @import './history.css';
 @import './chess-stage.css';
 @import './chess-player.css';
@@ -130,6 +131,7 @@
 @import './family-homes.css';
 @import './family-midnight.css';
 @import './family-morning.css';
+@import './family-box.css';
 @import './family-crooked.css';
 @import './family-stage.css';
 @import './family-show.css';

@@ -27,8 +27,11 @@ from google.appengine.ext import ndb
 
 import auth
 from auth.google import google_config
+from auth.google import heads_up
+from auth.google import said_yes
 import config
 import google_contacts
+import i18n
 import member_views
 import model
 import task
@@ -90,7 +93,17 @@ def contacts_now():
 
 def ask_google(asked, here):
   """Off to Google, for the page whose name this is among the PERMISSIONS of
-  auth/google.py. None when Google can't be reached."""
+  auth/google.py. The first time a page of ours says why. None when Google can't be
+  reached."""
+  first = heads_up(
+    'contacts',
+    i18n.gettext(
+      'Για να διαλέξεις κάποιον από τις επαφές σου. Μόνο τις διαβάζουμε, και κρατάμε '
+      'μόνο όποιον διαλέξεις.'
+    ),
+  )
+  if first:
+    return first
   other = flask.request.form.get('other')
   state = generate_token()
   flask.session[asked] = {'state': state, 'where': here}
@@ -123,6 +136,7 @@ def google_said(asked):
   except OAuthError, KeyError:
     logging.exception('google contacts')
     return question['where'], False
+  said_yes('contacts')
   return question['where'], True
 
 
@@ -136,7 +150,8 @@ def user_contacts_ask():
   here = where()
   if allowed() and not flask.request.form.get('other'):
     return flask.redirect(flask.url_for('user_contacts', **here))
-  return ask_google(ASKED, here) or sorry(here)
+  with i18n.speaking('en'):
+    return ask_google(ASKED, here) or sorry(here)
 
 
 def sorry(here):

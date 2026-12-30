@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/branch.html' as branch with context
 # import 'macro/bulldogs.html' as dogs
 # import 'macro/club_join.html' as joining
 
@@ -229,6 +230,7 @@
               <a href="{{url_for('club_bulldogs')}}">&larr; Bulldogs</a>
             # else
               <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
+              {{branch.door('bulldogs')}}
             # endif
             # if inside and room.pub and room.pub.url
               <a href="{{room.pub.url}}" target="_blank" rel="noopener"><span class="bi bi-geo-alt-fill" aria-hidden="true"></span> {{_('Πού είναι')}}</a>

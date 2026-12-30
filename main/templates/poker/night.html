@@ -107,6 +107,10 @@
       # if night_db.tournament and night_db.status != 'closed'
         <a class="btn btn-default btn-sm poker-big-link" href="{{url_for('poker_clock', ref=night_db.ref)}}"><span class="bi bi-display"></span> {{_('Μεγάλο ρολόι')}}</a>
       # endif
+      ## Until it starts it is next to the tablets (poker/bag_tablet.html).
+      # if room and night_db.status == 'live'
+        <button type="button" class="btn btn-default btn-sm poker-big-link" data-ask="room-box" aria-haspopup="dialog"><span class="bi bi-tablet-landscape" aria-hidden="true"></span> {{_('Ρολόι σε τάμπλετ')}}</button>
+      # endif
       ## The guests get them too, until the night closes.
       # if shows_rules and not invite_link
         {{rules_link('btn-sm poker-big-link')}}
@@ -225,6 +229,10 @@
           <button type="button" class="btn btn-link picture-close" data-ask-close>{{_('Κλείσιμο')}}</button>
         </div>
       </dialog>
+    # endif
+
+    # if room
+      # include 'poker/room_box.html'
     # endif
 
     <p class="poker-back-link"><a href="{{url_for('club_poker')}}">&larr; {{_('Πόκερ')}}</a></p>
