@@ -17,7 +17,7 @@ Nobody hears the same thing twice, and nobody hears anything that they didn't as
 
 from datetime import timedelta
 from datetime import UTC
-from urllib.parse import urlsplit
+import re
 from zoneinfo import ZoneInfo
 
 from google.appengine.api import memcache
@@ -45,6 +45,9 @@ SERVICES = (
   'push.apple.com',
   'notify.windows.com',
 )
+# With nothing else before the first slash, such as a name in front of it: not every program reads
+# those the same way, and then we would knock somewhere else than we think.
+HOST = re.compile(r'https://([a-z0-9.-]+)/')
 
 
 ###############################################################################
@@ -53,10 +56,8 @@ SERVICES = (
 def read(data):
   """What to save of a browser's subscription (push.read()), or None."""
   device = push.read(data)
-  try:
-    host = '.%s' % urlsplit(device['endpoint']).hostname if device else ''
-  except ValueError:
-    return None
+  found = HOST.match(device['endpoint']) if device else None
+  host = '.%s' % found[1] if found else ''
   return device if any(host.endswith('.' + one) for one in SERVICES) else None
 
 

@@ -24024,6 +24024,9 @@ class AppTest(unittest.TestCase):
       {'subscription': {**good, 'endpoint': 'https://fcm.googleapis.com.example.com/'}},
       {'subscription': {**good, 'endpoint': 'https://notfcm.googleapis.com/'}},
       {'subscription': {**good, 'endpoint': 'https://[fcm.googleapis.com/'}},
+      {'subscription': {**good, 'endpoint': 'https://example.com\\@fcm.googleapis.com/'}},
+      {'subscription': {**good, 'endpoint': 'https://example.com#@fcm.googleapis.com/'}},
+      {'subscription': {**good, 'endpoint': 'https://me:you@fcm.googleapis.com/'}},
     ):
       data = {**wrong, 'on': ['live']} if isinstance(wrong, dict) else wrong
       self.assertEqual(tap(data), 400, wrong)
