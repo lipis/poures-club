@@ -72,6 +72,30 @@ export const initFamilyCalls = (): void => {
   }
 };
 
+/** What most of a new house are is one tap over the list of all that there is, and then
+ *  comes the name. */
+export const initFamilyRelations = (): void => {
+  const picks = document.querySelector<HTMLElement>('[data-relations]');
+  const form = picks?.closest('form');
+  const list = form?.querySelector<HTMLSelectElement>('[name=relation]');
+  if (!picks || !form || !list) return;
+  const buttons = all<HTMLButtonElement>('button', picks);
+  const show = (): void => {
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === list.value));
+    }
+  };
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      list.value = button.value;
+      show();
+      form.querySelector<HTMLInputElement>('[name=nickname]')?.focus();
+    });
+  }
+  list.addEventListener('change', show);
+  show();
+};
+
 const between = (low: number, value: number, high: number): number =>
   Math.max(low, Math.min(value, high));
 

@@ -49,6 +49,7 @@ class KinTest(unittest.TestCase):
       'wife',
       'spouse of one here',
       'sibling of the wife',
+      'sibling of the husband',
       'child of the couple',
       'child of one here',
       'child of a sibling',

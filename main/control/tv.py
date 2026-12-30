@@ -22,6 +22,7 @@ import live_stage
 import live_store
 
 from . import live
+from . import poker_tv
 from . import tv_spots
 
 from main import app
@@ -40,6 +41,13 @@ def on_air():
 @app.route('/tv/')
 def tv_home():
   user_db, now = live.me_db(), datetime.utcnow()
+  night = poker_tv.on_now()
+  if night:
+    try:
+      return poker_tv.page(night, user_db)
+    except Exception:
+      # Whatever is wrong with it, the channel is always on.
+      app.logger.exception('poker_tv.page failed')
   live_db = on_air()
   # The header has no need to say what the page shows already (live.seen_here).
   flask.g.on_air = live_db.ref if live_db else ''
@@ -83,9 +91,10 @@ def tv_home():
 
 @app.route('/tv/now/')
 def tv_now():
-  """Which match is on the channel, for a page that stays open: its ref, or nothing."""
-  live_db = on_air()
-  response = live.no_store(live_db.ref if live_db else '')
+  """What is on the channel, for a page that stays open: the ref of a match, a poker night
+  for whoever may see it, or nothing."""
+  live_db = None if poker_tv.on_now() else on_air()
+  response = live.no_store(poker_tv.HERE if poker_tv.on_now() else live_db.ref if live_db else '')
   response.headers['Content-Type'] = 'text/plain; charset=utf-8'
   return response
 

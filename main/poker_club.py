@@ -19,6 +19,8 @@ import clubs
 # are only in potatoes (macro/persona.html).
 Owner = namedtuple('Owner', 'first nick last')
 OWNER = Owner('Dmitry', 'Kartoshka', 'Pureyev')
+# The pub on the corner of Avenue P, right over the basement. It knows nothing.
+PUB = 'O’Poures'
 
 # The sneak peek, dealt as five cards of one suit, ace to ten (a royal
 # flush): (rank, title, text). Greek source text with English in i18n.EN.

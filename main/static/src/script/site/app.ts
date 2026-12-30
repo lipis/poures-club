@@ -35,7 +35,12 @@ import {initRoad} from './road';
 import {initRockets} from './rockets';
 import {initSanta} from './santa';
 import {initEggs, initEggsPage} from './eggs';
-import {initFamilyCalls, initFamilyClocks, initFamilyLift} from './family';
+import {
+  initFamilyCalls,
+  initFamilyClocks,
+  initFamilyLift,
+  initFamilyRelations,
+} from './family';
 import {initFamilyBell} from './family-bell';
 import {initFamilyCohorts} from './family-cohorts';
 import {initFamilyDoor} from './family-door';
@@ -56,6 +61,7 @@ import {initPantaRhei} from './panta-rhei';
 import {initPicasso} from './picasso';
 import {initPoker, initPokerForm, initPokerNames} from './poker';
 import {initPokerDoor} from './poker-door';
+import {initPokerTv} from './poker-tv';
 import {initProfile} from './profile';
 import {initPush, initPushOnce} from './push';
 import {initRuleChanges} from './rule-changes';
@@ -149,6 +155,7 @@ export const initPage = (): void => {
   initFamilyEasel();
   initFamilyLetter();
   initFamilyLift();
+  initFamilyRelations();
   initFamilyRoom();
   initFamilyToys();
   initFar();
@@ -198,6 +205,7 @@ export const initPage = (): void => {
   initTour();
   initTuneIn();
   initTv();
+  initPokerTv();
   initWatch();
 };
 

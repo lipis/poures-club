@@ -1,0 +1,107 @@
+## What the night on Poures TV is drawn with (control/poker_tv.py): New York in the first
+## years of the 2000s. Every scene is 900 high, on every screen, and as wide as there is
+## room: a phone that stands up sees about 420 of it, so whatever matters is around 800, and
+## one on its side sees from -400 to 2000. The looks are in poker-tv.css.
+
+# set INK = '#212529'
+
+## A window here and there with a light in it. seed: which ones.
+# macro windows(x, y, columns, rows, seed, wide=11, high=15, dx=22, dy=28)
+  # for row in range(rows)
+    # for column in range(columns)
+      # set luck = (column * 7 + row * 13 + column * row * 3 + seed * 5) % 11
+      # if luck < 5
+        <rect x="{{x + column * dx}}" y="{{y + row * dy}}" width="{{wide}}" height="{{high}}" fill="{{['#ffec99', '#ffd43b', '#ffe066', '#fff3bf', '#a5d8ff'][luck]}}" opacity="{{[0.9, 0.75, 0.6, 0.85, 0.5][luck]}}"/>
+      # endif
+    # endfor
+  # endfor
+# endmacro
+
+## The sky over the city, with a colour of its own on every scene.
+# macro sky(id)
+  <defs><linearGradient id="{{id}}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="nt-sky-0"/><stop offset=".55" class="nt-sky-1"/><stop offset="1" class="nt-sky-2"/></linearGradient></defs>
+  <rect x="-700" width="3000" height="900" fill="url(#{{id}})"/>
+# endmacro
+
+## Everything far away: the two towers that everybody knows by their tops, and the rest.
+# macro skyline(id)
+  <g class="nt-far" id="{{id}}">
+    <path d="M-10 640V470H70V430H150V500H210V390H262V350H300V500H350V440H410V520H470V360H500V300H520V230H532V170H536V110H540V170H544V230H556V300H576V360H606V520H660V460H730V540H870V450H930V500H1010V420H1050V360H1066V300L1078 240 1086 180 1090 120 1094 180 1102 240 1114 300V360H1130V420H1170V510H1240V400H1300V360H1350V480H1420V430H1500V500H1560V460H1610V900H-10z"/>
+    <path class="nt-far-edge" d="M1070 300Q1090 262 1110 300M1074 276Q1090 246 1106 276M1078 254Q1090 230 1102 254" fill="none"/>
+    {{windows(226, 406, 3, 8, 1, 7, 9, 13, 17)}}{{windows(512, 316, 4, 11, 4, 7, 9, 14, 18)}}{{windows(1060, 372, 5, 8, 2, 7, 9, 14, 18)}}{{windows(1252, 420, 4, 9, 3, 7, 9, 13, 17)}}{{windows(24, 490, 9, 7, 6, 7, 9, 15, 18)}}{{windows(1440, 450, 9, 8, 5, 7, 9, 15, 18)}}
+  </g>
+  <use href="#{{id}}" x="-1600"/><use href="#{{id}}" x="1600"/>
+# endmacro
+
+## A yellow taxi, from its side.
+# macro taxi(sign='POURES')
+  <svg class="nt-taxi" viewBox="0 0 300 120" aria-hidden="true">
+    <g stroke="{{INK}}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M128 12h52l6 16h-64z" fill="#fff9db"/>
+      <path d="M8 92V68Q8 58 22 56L78 50 104 30Q110 26 120 26H192Q202 26 208 32L232 54 276 60Q292 63 292 78V92z" fill="#fcc419"/>
+      <path d="M92 52L112 36H146V54zM156 36H190L214 54H156z" fill="#a5d8ff"/>
+      <path d="M8 80H292" stroke-width="4" stroke="#e67700"/>
+      <path d="M151 34V92" stroke-width="3"/>
+      <path d="M282 66h10v10h-10z" fill="#fff3bf" stroke-width="3"/><path d="M8 66h8v10H8z" fill="#fa5252" stroke-width="3"/>
+      <rect x="42" y="72" width="44" height="44" rx="19" fill="#343a40"/><rect x="55" y="85" width="18" height="18" rx="7" fill="#dee2e6" stroke-width="3"/>
+      <rect x="214" y="72" width="44" height="44" rx="19" fill="#343a40"/><rect x="227" y="85" width="18" height="18" rx="7" fill="#dee2e6" stroke-width="3"/>
+    </g>
+    # for step in range(12)
+      <rect x="{{96 + step * 9.6}}" y="{{60 + 7 * (step % 2)}}" width="9.600" height="7" fill="{{INK}}"/>
+    # endfor
+    <text x="154" y="25.500" font-size="12" text-anchor="middle" fill="{{INK}}">{{sign}}</text>
+  </svg>
+# endmacro
+
+## Somebody's hat for the night, on a head that is 100 wide. The site gives one to everybody
+## who watches, and a tap changes it (control/poker_tv.py).
+# macro hat(kind)
+  <svg class="nt-hat is-{{kind}}" viewBox="0 -60 100 100" aria-hidden="true">
+    <g stroke="{{INK}}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      # if kind == 'party'
+        <path d="M22 20L52 -48L80 16Q50 4 22 20z" fill="#f06595"/><path d="M33 -4L64 -20M28 9L72 -4" fill="none" stroke="#ffe066" stroke-width="7"/><path d="M22 20L52 -48L80 16Q50 4 22 20z" fill="none"/><path d="M44 -58l8 6 8-6-2 9 8 5-10 1-4 8-4-8-10-1 8-5z" fill="#ffe066" stroke-width="3"/>
+      # elif kind == 'santa'
+        <path d="M14 14Q20 -34 56 -36 88 -34 94 0L98 20 84 18Q82 -8 74 -10L86 14z" fill="#f03e3e"/><path d="M10 10Q50 -8 90 10L92 24Q50 6 8 24z" fill="#fff"/><rect x="82" y="14" width="20" height="18" rx="8" fill="#fff"/>
+      # elif kind == 'tophat'
+        <path d="M24 10L20 -44Q50 -54 80 -44L76 10z" fill="#343a40"/><path d="M23 -8Q50 0 77 -8L76 8Q50 14 24 8z" fill="#e03131"/><path d="M4 8Q50 -6 96 8 100 20 88 22 50 10 12 22 0 20 4 8z" fill="#343a40"/>
+      # elif kind == 'crown'
+        ## The one that the whole square wears, with the year.
+        <path d="M12 18L6 -30L30 -10L50 -40L70 -10L94 -30L88 18Q50 6 12 18z" fill="#ffd43b"/><text x="50" y="10" font-size="22" text-anchor="middle" fill="{{INK}}" stroke="none">2027</text>
+      # elif kind == 'beanie'
+        <path d="M40 -34Q36 -50 50 -52T62 -34z" fill="#fff"/><path d="M14 16Q10 -36 50 -36T86 16z" fill="#4c6ef5"/><path d="M10 4Q50 -8 90 4V20Q50 8 10 20z" fill="#fff"/>
+      # elif kind == 'fedora'
+        <path d="M24 6Q18 -36 38 -36 46 -36 50 -30 54 -36 62 -36 82 -36 76 6z" fill="#868e96"/><path d="M22 -6Q50 4 78 -6L77 8Q50 14 23 8z" fill="{{INK}}"/><path d="M-2 12Q50 -8 102 12 98 26 86 22 50 8 14 22 2 26 -2 12z" fill="#868e96"/>
+      # elif kind == 'cowboy'
+        <path d="M26 4Q18 -40 36 -40 44 -40 50 -32 56 -40 64 -40 82 -40 74 4z" fill="#d9480f"/><path d="M24 -6Q50 4 76 -6L75 8Q50 14 25 8z" fill="#ffd43b"/><path d="M-8 -6Q10 10 26 6 50 14 74 6 90 10 108 -6 104 24 50 18 -4 24 -8 -6z" fill="#d9480f"/>
+      # elif kind == 'cap'
+        <path d="M14 14Q12 -34 50 -34T86 14Q50 2 14 14z" fill="#1c7ed6"/><path d="M8 16Q50 -4 92 16 100 26 86 26 50 10 14 26 0 26 8 16z" fill="#1864ab"/><text x="50" y="-4" font-size="26" text-anchor="middle" fill="#fff" stroke="none">NY</text>
+      # endif
+    </g>
+  </svg>
+# endmacro
+
+## The pub that nobody can remember going into. A shamrock is three hearts and a stem.
+# macro shamrock(x, y)
+  <g class="nt-gold" transform="translate({{x}} {{y}})">{% for turn in (0, -108, 108) %}<path d="M0 0C-3 -5-13 -9-13 -17-13 -24-4 -25 0 -18 4 -25 13 -24 13 -17 13 -9 3 -5 0 0z" transform="rotate({{turn}})"/>{% endfor %}<path d="M-2 1Q0 13 7 20L11 17Q4 10 2 0z"/></g>
+# endmacro
+
+## Its front, 540 wide and from 120 to 690 high: green wood, its name in gold, a neon that
+## says that they are open, and potatoes in the window.
+# macro pub(name)
+  <g stroke="#212529" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M34 690V204H506V690z" class="nt-wood"/><path d="M34 596H506" fill="none"/><path d="M62 620H252V666H62zM288 620H478V666H288z" fill="none"/>
+    <path d="M16 170H524L512 206H28z" class="nt-wood is-edge"/><path d="M52 218H488V284H52z" class="nt-wood is-name"/>
+    <path d="M78 304H462V580H78z" fill="#212529"/><path d="M96 322H444V562H96z" class="nt-pane"/>
+    <g transform="translate(46 196) scale(.6)"><path d="M110 576Q104 520 146 508 176 470 214 500 250 462 290 498 330 474 356 512 406 514 412 576z" fill="#ffa94d"/><path d="M150 530q12-8 22-2M240 508q12-8 22-2M330 536q12-8 22-2M200 556q12-8 22-2M284 548q12-8 22-2" fill="none" stroke="#e8590c" stroke-width="7"/></g>
+    <path d="M100 526H306L296 562H110z" fill="#d9480f"/><path d="M152 526L156 562M203 526V562M254 526L250 562" fill="none" stroke-width="5"/>
+    # for x in (132, 408)
+      <path d="M{{x}} 170V142Q{{x}} 128 {{x + (16 if x < 270 else -16)}} 128" fill="none" stroke-width="10"/><path d="M{{x + (4 if x < 270 else -44)}} 148L{{x + (14 if x < 270 else -34)}} 122H{{x + (34 if x < 270 else -14)}}L{{x + (44 if x < 270 else -4)}} 148z" fill="#ffd43b"/>
+    # endfor
+  </g>
+  # for x in (156, 384)
+    <path class="nt-cone" d="M{{x - 18}} 150H{{x + 18}}L{{x + 82}} 284H{{x - 82}}z"/>
+  # endfor
+  <text class="nt-gold" x="270" y="266" font-size="46" text-anchor="middle">{{name|upper}}</text>{{shamrock(92, 258)}}{{shamrock(448, 258)}}
+  <text class="nt-tube-sign" x="270" y="388" font-size="46" text-anchor="middle">OPEN LATE</text>
+  <path class="nt-beer" d="M350 448H404V528Q404 536 396 536H358Q350 536 350 528zM404 464H418Q426 464 426 472V500Q426 508 418 508H404M345 448Q340 430 356 430 362 416 377 423 392 414 400 428 414 430 409 448M368 466V516M386 466V516"/>
+# endmacro

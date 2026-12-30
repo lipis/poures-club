@@ -1,0 +1,160 @@
+"""A poker night on Poures TV, for whoever can't be at its table: New York, in the first
+years of the 2000s. What is on at which moment is worked out here, from the clock and from
+what the table taps. Plain module: no App Engine imports.
+
+The night has five acts (ACTS). An hour before midnight the channel is in Times Square,
+where a clock counts down. At midnight the old year goes out and the new one comes on, in
+about a minute. From there on it is the programme of those years, its ads and its papers
+(poker_press.py), until the first chips are on the table. Then a taxi takes everybody to the
+cellar under a pub, and they see the game, until the last one has gone home.
+
+Those who watch have no buttons that do anything to the game, and nothing here has an amount
+of money in it: only who sits down, who takes more chips, who is out. Everybody at the table
+is one of the characters (poker_cast.py), for every viewer: a TV can hang on a wall.
+
+The clock is the only thing that moves it on. So whoever opens the page finds what everybody
+else sees at that moment, and nothing runs in the background."""
+
+from collections import namedtuple
+from datetime import timedelta
+import hashlib
+
+import poker
+
+# What is on, in the order of the night.
+SQUARE, CHANGE, SPOTS, ROOM, OVER = ACTS = ('square', 'change', 'spots', 'room', 'over')
+
+EVE = timedelta(hours=1)  # the square, before midnight
+CLOSE = timedelta(seconds=60)  # and from here on the potato comes down its pole
+MINUTE = timedelta(seconds=78)  # the change of the year, with its show
+LATE = timedelta(hours=3)  # after the hour of the start nobody comes any more
+AFTER = timedelta(hours=14)  # the end stays on until everybody is awake
+NIGHT = timedelta(hours=8)  # a first hand so long after midnight is still this night's
+LEAD = timedelta(minutes=75)  # the programme before one of another day
+
+# The heat: how many of the five stars are lit. The bigger the game gets, the closer they
+# are, and nobody has to say how big it is.
+STARS = 5
+
+
+Times = namedtuple('Times', 'midnight starts')
+
+
+def act_at(now, times, status, closed=None):
+  """What is on at this moment, None when nothing of it is. status: of the night."""
+  if times.midnight <= now < times.midnight + MINUTE:
+    return CHANGE
+  if status == 'live':
+    return ROOM
+  if status == 'closed':
+    return OVER if closed and closed <= now < closed + AFTER else None
+  if times.midnight - EVE <= now < times.midnight:
+    return SQUARE
+  return SPOTS if first_spot(times) <= now < times.starts + LATE else None
+
+
+def first_spot(times):
+  """When the programme before the game begins: right after the change of the year, unless
+  the game is on another day."""
+  is_tonight = timedelta(0) <= times.starts - times.midnight <= NIGHT
+  return times.midnight + MINUTE if is_tonight else times.starts - LEAD
+
+
+###############################################################################
+# The room
+###############################################################################
+# What a tap of the table looks like from outside.
+SITS, AGAIN, MORE, BUSTED, LEAVES = 'sits', 'again', 'more', 'busted', 'leaves'
+
+Event = namedtuple('Event', 'n at what who')
+# bullets: how many times they went for more chips. since: when that was, or when they left.
+Seat = namedtuple('Seat', 'who state bullets since')
+
+
+def events(actions):
+  """What happened at the table so far, the oldest first."""
+  found, seen, playing = [], set(), set()
+  for action in poker.live(actions):
+    who, at = action['player'], poker.parse_time(action['at'])
+    if action['kind'] == poker.OUT:
+      what = LEAVES if action['cents'] else BUSTED
+      playing.discard(who)
+    else:
+      what = MORE if who in playing else AGAIN if who in seen else SITS
+      playing.add(who)
+      seen.add(who)
+    found.append(Event(action['n'], at, what, who))
+  return found
+
+
+def seats(players, actions):
+  """Everybody who has sat down so far, as they did: 'in' or 'out', and those who said that
+  they come and haven't put a chip down yet, 'due'."""
+  found = {}
+  for event in events(actions):
+    was = found.get(event.who)
+    if event.what in (BUSTED, LEAVES):
+      found[event.who] = Seat(event.who, 'out', was.bullets if was else 1, event.at)
+    else:
+      found[event.who] = Seat(event.who, 'in', (was.bullets if was else 0) + 1, event.at)
+  due = [
+    Seat(player['id'], 'due', 0, None) for player in players or [] if player['id'] not in found
+  ]
+  return list(found.values()) + due
+
+
+def heat(actions):
+  """How many stars are lit: one for the game itself, and one more each time that half of
+  the first chips came in again."""
+  taken = [event.what for event in events(actions)]
+  first = taken.count(SITS)
+  if not first:
+    return 0
+  more = taken.count(MORE) + taken.count(AGAIN)
+  return min(STARS, 1 + int(2 * more / first))
+
+
+def champion(players, actions):
+  """Who went home with the most, once nobody is left. None when all of them are even."""
+  lines = poker.ledger(players, actions)
+  if not lines or any(line['playing'] for line in lines.values()):
+    return None
+  best = max(lines, key=lambda who: lines[who]['net'])
+  return best if lines[best]['net'] > 0 else None
+
+
+###############################################################################
+# The line
+###############################################################################
+# The way they write it on a board: what you get for what you put.
+FRACTIONS = [
+  (0.60, '1/2'), (0.52, '4/5'), (0.46, 'EVENS'), (0.38, '6/4'), (0.31, '2/1'), (0.27, '5/2'),
+  (0.22, '3/1'), (0.18, '4/1'), (0.15, '5/1'), (0.12, '7/1'), (0.095, '9/1'), (0.075, '12/1'),
+  (0.055, '16/1'), (0.04, '20/1'), (0.028, '33/1'), (0.018, '50/1'), (0, '100/1'),
+]  # fmt: skip
+
+
+def line(table, elos, now, start=None):
+  """{who: '7/1'}, what it pays that they are the one who goes home with the most. Out of
+  their Elo, of how often they have been back for more chips, and of who is still there.
+  It is the only number here that nobody has to believe."""
+  weights = {}
+  for seat in table:
+    if seat.state == 'out':
+      continue
+    elo = elos.get(seat.who) or 1500
+    weights[seat.who] = 10 ** ((elo - 1500) / 400) * 0.82 ** max(0, seat.bullets - 1)
+  total = sum(weights.values())
+  return {
+    who: next(text for least, text in FRACTIONS if weight / total >= least)
+    for who, weight in weights.items()
+  }
+
+
+###############################################################################
+# Luck that is the same for everybody
+###############################################################################
+def luck(*what):
+  """A number from 0 to 1 that is always the same for the same things."""
+  text = ' '.join(str(one) for one in what)
+  return int.from_bytes(hashlib.sha256(text.encode()).digest()[:6]) / 2**48
