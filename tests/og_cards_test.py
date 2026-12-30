@@ -163,6 +163,27 @@ class CardsTest(unittest.TestCase):
     )
     self.assertTrue(80 <= left < right < 700)
 
+  def test_the_contract_of_whoever_runs_something(self):
+    words = {'title': 'Έχεις ένα συμβόλαιο', 'here': 'Εδώ', 'job': None, 'boss': 'Al'}
+
+    def draw(**more):
+      title, here, job, boss = {**words, **more}.values()
+      return og_cards.hired_card(title, 'Ως το τέλος.', 'Συμβόλαιο', here, job, boss, BRAND)
+
+    nobody = draw()
+    # Which job it is goes on the paper, that has the right half to itself.
+    for job in (
+      ('Αρχηγός', 'Τένις', '/p/img/clubs/tennis.svg'),
+      (LONG, LONG, '/p/img/academy/mark.svg'),
+      ('Αρχηγός', LONG, 'cup-hot'),  # no picture of its own
+    ):
+      left, _, right, _ = self.changed(nobody, draw(job=job))
+      self.assertTrue(640 < left < right, job)
+    for more in ({'boss': LONG}, {'boss': ''}, {'here': LONG}):
+      self.assertGreater(self.changed(nobody, draw(**more))[0], 640, more)
+    left, _, right, _ = self.changed(nobody, draw(title=LONG * 2))
+    self.assertTrue(80 <= left < right < 700)
+
   def test_the_postcards_of_the_finals(self):
     draw = lambda people, line='Κλήρωση: Σάββατο 2 Ιανουαρίου στις 21:00': og_cards.finals_card(
       'Poures Finals 2026', line, people, BRAND

@@ -86,7 +86,7 @@ def clean(keys, owns=()):
 
 def runs(user_db, key):
   """Does this member run the club like its captain? Its owner does, a new one once
-  their training is over (training.py), and so does every founder, for every
+  they have signed for it (training.py), and so does every founder, for every
   club, in it or not: whatever a captain can do, a founder can do too (Lipis,
   2026-12-25). What only the admins do is not part of it. Admins can do anything
   anyway: that's for the caller to add."""
@@ -96,11 +96,11 @@ def runs(user_db, key):
 
 
 def owners(user_dbs):
-  """{club key: member} from the members' User.owns; one owner per club, the
-  first one wins if the data ever disagrees."""
+  """{club key: member}, of whoever has signed for theirs (User.open_clubs); one owner per
+  club, the first one wins if the data ever disagrees."""
   found = {}
   for user_db in user_dbs:
-    for key in clean(user_db.owns):
+    for key in user_db.open_clubs:
       found.setdefault(key, user_db)
   return found
 
@@ -111,7 +111,7 @@ def member_order(member_dbs, club, rank=None):
   rank(member) where the club has something to sort by, then by name."""
 
   def key(user_db):
-    captain = club in (getattr(user_db, 'owns', None) or [])
+    captain = club in (getattr(user_db, 'open_clubs', None) or [])
     founder = bool(getattr(user_db, 'founder', False))
     return (
       0 if captain else 1 if founder else 2,

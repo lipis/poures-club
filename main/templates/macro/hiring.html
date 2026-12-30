@@ -1,0 +1,50 @@
+## The contract of whoever runs a branch (hiring.py): one sheet of paper with everything on it.
+# import 'macro/branch.html' as branch with context
+
+## one: the branch. say: the language of whoever reads it, which for an admin is English. boss: the
+## CEO, who has signed it. name, day: of whoever has signed it too. new: the rules that weren't there
+## when they did. caller: what goes between the rules and the signatures, and then under them, for
+## whoever has something to do with it.
+# macro paper(one, say, boss, name='', day=none, new=())
+  <article class="hire-paper {{'is-signed' if day}}">
+    <header class="hire-head">
+      <img src="{{logo_url()}}" alt="">
+      <b>{{config.BRAND_NAME}}</b>
+      <span>{{say('Συμβόλαιο')}}</span>
+    </header>
+    <div class="hire-job">
+      {{branch.icon(one, 'hire-icon')}}
+      <div>
+        <strong>{{say(one.title)}}</strong>
+        <p>{{say('Τμήμα')}}: {{say(one.name)}}</p>
+      </div>
+    </div>
+    <p class="hire-between">{{say('Από τη μία το Poures Club, από την άλλη εσύ. Κρατάει όσο το διασκεδάζεις.')}}</p>
+    {{branch.rules(one, say, new=new, mark=one.icon if one.icon.startswith('/') else '')}}
+    {{caller('words') if caller}}
+    <p class="hire-small">{{say(one.small)}}</p>
+    <div class="hire-signatures">
+      <div>
+        <small>{{say('Η εταιρεία')}}</small>
+        <span class="hire-hand">{{(boss.nickname or boss.name) if boss else config.BRAND_NAME}}</span>
+        <small>CEO</small>
+        <img class="hire-seal" src="/p/img/seal.svg" alt="">
+      </div>
+      <div class="{{'is-open' if not day}}">
+        <small>{{say('Εσύ')}}</small>
+        # if day
+          <span class="hire-hand">{{name}}</span>
+          <small>{{day|date_text('day')}}</small>
+        # else
+          <span class="hire-hand">×</span>
+          <small>{{say(one.title)}}</small>
+          <i aria-hidden="true">{{say('Εδώ')}}</i>
+        # endif
+      </div>
+      # if day
+        <span class="contract-stamp" aria-hidden="true">{{say('Υπογράφηκε')}}</span>
+      # endif
+    </div>
+    {{caller('taps') if caller}}
+  </article>
+# endmacro

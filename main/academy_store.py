@@ -22,11 +22,13 @@ def _read():
     ids = [db.key.id() for db in everybody()]
     memcache.set(WHO, ids, time=KEEP)
   user_dbs = ndb.get_multi([ndb.Key(model.User, user_id) for user_id in ids])
-  return next(iter(academy.branches(filter(None, user_dbs))), None)
+  signed = [db for db in user_dbs if db and academy.has_signed(db)]
+  return next(iter(academy.branches(signed)), None)
 
 
 def branch():
-  """The one that is open, or None. Every page asks, for its footer, so memcache has the ids
+  """The one that is open, or None. It opens once its owner has signed for it (training.py), and
+  its co-owner is in it once they have. Every page asks, for its footer, so memcache has the ids
   until an admin changes something (forget)."""
   if not flask.has_app_context():
     return _read()  # a task

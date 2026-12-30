@@ -9,6 +9,14 @@
   }
 }
 
+.auth-picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 16px;
+  border-radius: 18px;
+}
+
 .auth-card {
   background: var(--oc-white);
   border: 1px solid var(--oc-gray-3);
