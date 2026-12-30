@@ -150,7 +150,7 @@
     </div>
   </form>
   # if match_db.key
-    <form id="match-delete" action="{{url_for('match_delete', match_id=match_db.key.id())}}" method="POST"></form>
+    <form id="match-delete" action="{{url_for('match_delete', match_id=match_db.key.id(), forgotten=forgotten_id)}}" method="POST"></form>
   # endif
 # endblock
 

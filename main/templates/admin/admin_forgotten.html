@@ -39,6 +39,12 @@
   </form>
 # endmacro
 
+## A match on the ranking, one tap from the form where it can be put right or deleted.
+# macro saved(one, match)
+  # set match_id, sets = match
+  <a class="btn btn-default" href="{{url_for('match_submit', match_id=match_id, forgotten=one.db.key.id())}}"><span class="bi bi-pencil" aria-hidden="true"></span> {{one.names[0]}} <b>{{sets}}</b> {{one.names[1]}}</a>
+# endmacro
+
 # macro follow_up(one)
   # set live_db = one.db
   <div class="forgot-do">
@@ -55,14 +61,22 @@
       </div>
     # endif
     # if not live_db.demo
-      <div class="forgot-result">
+      <div>
         <h3>The result</h3>
-        # if one.match
-          <a class="btn btn-default" href="{{url_for('match_submit', match_id=one.match.key.id(), forgotten=1)}}"><span class="bi bi-pencil" aria-hidden="true"></span> {{one.names[0]}} <b>{{one.result}}</b> {{one.names[1]}}</a>
+        # if one.result
+          {{saved(one, one.result)}}
         # else
           <a class="btn btn-default" href="{{url_for('match_submit', forgotten=live_db.key.id())}}"><span class="bi bi-pencil" aria-hidden="true"></span> Write it down</a>
         # endif
       </div>
+      # if one.others
+        <div>
+          <h3>Also saved for that day</h3>
+          # for other in one.others
+            {{saved(one, other)}}
+          # endfor
+        </div>
+      # endif
     # endif
     <div>
       <h3>The match</h3>

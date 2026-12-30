@@ -17068,6 +17068,7 @@ class AppTest(unittest.TestCase):
       if action.get('back'):
         action['back'] = [action['back'][0], before(action['back'][1])]
     live_db.actions = list(live_db.actions)
+    live_db.log = [dict(one, at=before(one['at'])) for one in live_db.log]
     live_db.touched = (live_db.touched or datetime.utcnow()) - gap
     live_db.created -= gap
     if live_db.ended:
@@ -18294,11 +18295,15 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.fresh(decided).status, 'over')
     # Its own task closes one that everybody forgot, and this does if that got lost.
     self.assertEqual([self.fresh(db).status for db in (empty, played)], ['on', 'closed'])
-    self.assertEqual(said, 'cron.live-forgotten saved=1 deleted=0')
+    self.assertEqual(said, 'cron.live-forgotten saved=1 cancelled=0')
     for live_db in (empty, played):
       self.live_ago(live_db, hours=4)
-    self.client.get(path, headers=cron)
-    self.assertIsNone(self.fresh(empty))
+    said = self.client.get(path, headers=cron).text
+    self.assertEqual(said, 'cron.live-forgotten saved=1 cancelled=1')
+    # They never started this one, so it is as if it never was (but for the admins).
+    self.assertEqual(self.fresh(empty).status, 'cancelled')
+    self.assertEqual(self.client.get('/live/%s/' % empty.ref).status_code, 404)
+    self.assertNotIn('/live/%s/' % empty.ref, self.page('/live/'))
     self.assertEqual(self.fresh(played).status, 'over')
     self.run_tasks()
     sets = sorted((db.player1_sets, db.player2_sets) for db in self.model.Match.query())

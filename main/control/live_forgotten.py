@@ -20,7 +20,9 @@ import i18n
 import live_score
 import live_store
 import live_tape
+import match_cache
 import model
+import slam_store
 import util
 
 from main import app
@@ -52,10 +54,15 @@ def waiting():
       'players': former.members(live_db.player_keys),
       'names': names_of(live_db),
       'state': STATES[live_db.status][0],
-      'score': live_store.score_of(live_db).text(),
+      'score': text_of(live_store.score_of(live_db)),
     }
     for live_db in live_dbs
   ]
+
+
+def text_of(score):
+  """The score in words, nothing when nobody ever wrote one."""
+  return score.text() if score.started else ''
 
 
 def names_of(live_db):
@@ -141,18 +148,22 @@ def look(live_db, now):
   opener = 'u%d' % live_db.user_key.id()
   events = live_tape.events(live_db.created, opener, actions, live_db.log)
   name_of = names_for(live_db, events)
-  match_db = result_of(live_db)
+  result_db = result_of(live_db)
+
+  def saved(match_db):
+    return match_db.key.id(), sets_text(live_store.sets_in(live_db, match_db))
+
   return {
     'db': live_db,
     'players': dbs,
     'names': names,
-    'score': score.text() if score.started else '',
+    'score': text_of(score),
     'when': day_time(live_db.created, now),
     'state': state_of(live_db),
     'lines': lines([*events, *still_to_come(live_db, score)], live_db, names, name_of, now),
     'tape': live_tape.tape(live_db.created, actions, live_db.log, now),
-    'match': match_db,
-    'result': sets_text(live_store.sets_in(live_db, match_db)) if match_db else '',
+    'result': saved(result_db) if result_db else None,
+    'others': [saved(match_db) for match_db in others_of(live_db, result_db)],
     'asks': asks(live_db, dbs, score),
   }
 
@@ -188,6 +199,21 @@ def result_of(live_db):
   ids = [one['match'] for one in live_db.log if one.get('match')]
   key = live_db.match_key or (ndb.Key(model.Match, ids[-1]) if ids else None)
   return key.get() if key else None
+
+
+def others_of(live_db, result_db):
+  """What else the two have on the ranking for that day, while nobody has said how this one
+  went: it may be the same match twice."""
+  if live_db.demo or not live_db.unsettled:
+    return []
+  day = slam_store.local_date(live_db.created)
+  return [
+    match_db
+    for match_db in match_cache.player_matches(live_db.player1_key)
+    if match_db.date == day
+    and live_store.sets_in(live_db, match_db)
+    and not (result_db and match_db.key == result_db.key)
+  ]
 
 
 def still_to_come(live_db, score):
@@ -256,12 +282,15 @@ def words(event, live_db, names, name_of):
   if what == 'over':
     return 'Ended by itself' if is_alone else 'Ended by %s' % who, saved
   if what == 'cancelled':
-    note = 'They never started.'
+    is_empty = event['score'] == '0–0'
+    note = 'They never started.' if is_empty else 'Nothing of it is saved any more.'
     return 'Cancelled by itself' if is_alone else 'Cancelled by %s' % who, note
   if what == 'fixed' and event.get('match'):
     return 'Result written down by %s' % who, ''
   if what == 'fixed':
     return 'Score put right by %s' % who, ''
+  if what == 'deleted':
+    return 'Saved result deleted by %s' % who, ''
   return 'All good, says %s' % who, ''
 
 
