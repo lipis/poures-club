@@ -14602,6 +14602,65 @@ class AppTest(unittest.TestCase):
       back = self.client.post('/branches/%s/read/' % key, data={'next': room})
       self.assertTrue(back.location.endswith(room), (key, back.location))
 
+  def doors(self, path):
+    """The back doors on a page of the site, by where they lead."""
+    page = self.client.get(path, follow_redirects=True)
+    self.assertEqual(page.status_code, 200, path)
+    return re.findall(r'href="([^"]*)"><span class="bi bi-door-open-fill"', page.text)
+
+  def test_every_club_has_its_back_door_on_its_page(self):
+    import branches
+    import clubs
+    from control import club_home
+
+    with self.app.test_request_context('/'):
+      pages = {key: club_home.url_of(key) for key in clubs.KEYS}
+    names = [key for key in pages if pages[key] == '/clubs/']  # no more than that so far
+    pages = {key: page for key, page in pages.items() if key not in names}
+    pages['stoixismash'] = '/stoixismash/'
+    self.assertEqual(pages['tennis'], '/')
+
+    def room(key):
+      with self.app.test_request_context('/'):
+        return branches.BRANCHES[key].url() + ('#door' if key == 'poker' else '')
+
+    # The admins have the key to all of them, also when there is somebody else who runs it.
+    founder = self.member_of('founder', *clubs.KEYS, founder=True)
+    owners = {key: self.member_of('of-%s' % key, *clubs.KEYS) for key in pages}
+    for owned in (False, True):
+      self.login(self.admin)
+      for key, page in pages.items():
+        if owned:
+          self.give(key, owners[key])
+        self.assertEqual(self.doors(page), [room(key)], (key, owned))
+        self.assertEqual(self.client.get(room(key)).status_code, 200, key)
+      page = self.page('/clubs/')
+      for key in names:
+        self.assertIn('href="%s"' % room(key), page)
+    # Whoever runs one has one door. Nobody else sees any of them.
+    for key, owner in owners.items():
+      self.login(owner)
+      for other, page in pages.items():
+        self.assertEqual(self.doors(page), [room(key)] if other == key else [], (key, other))
+    for user_db in (founder, self.alice):
+      self.login(user_db)
+      for page in pages.values():
+        self.assertEqual(self.doors(page), [], page)
+    with self.client.session_transaction() as session:
+      session.clear()
+    for page in pages.values():
+      self.assertEqual(self.doors(page), [], page)
+
+  def test_the_room_of_a_club_leads_back_to_its_page(self):
+    self.login(self.admin)
+    for key, page, name in (
+      ('tennis', '/', 'Τένις'),
+      ('chess', '/clubs/chess/', 'Σκάκι'),
+      ('padel', '/clubs/', 'Τα club μας'),
+    ):
+      link = '<a class="cm-back" href="%s">&larr; %s</a>' % (page, name)
+      self.assertIn(link, self.page('/clubs/%s/manage/' % key))
+
   def test_the_admins_say_who_runs_what(self):
     import branches
 
@@ -15071,7 +15130,7 @@ class AppTest(unittest.TestCase):
     self.bob.owns = ['poker']
     self.bob.put()
     kicker = re.compile(r'<div class="cm-kicker">(.*?)</div>', re.S)
-    for user_db, title in ((self.bob, 'Ιδιοκτήτης'), (self.admin, 'Διαχείριση')):
+    for user_db, title in ((self.bob, 'Ιδιοκτήτης'), (self.admin, 'Το πίσω δωμάτιο')):
       self.login(user_db)
       page = self.client.get('/clubs/poker/manage/').get_data(as_text=True)
       self.assertIn(title, kicker.search(page).group(1))
@@ -15181,13 +15240,13 @@ class AppTest(unittest.TestCase):
     self.assertEqual(fresh(self.carol).owns, ['poker'])
     self.assertEqual(fresh(self.bob).owns, ['tennis'])
     self.assertIn('poker', fresh(self.bob).clubs)
-    self.assertEqual(self.client.get('/clubs/poker/manage/').status_code, 403)
-    self.assertEqual(give('poker', self.alice).status_code, 403)
+    self.assertTrue(give('poker', self.alice).location.endswith('/clubs/'))  # it is not his
+    self.assertEqual(fresh(self.alice).owns, [])
     self.run_tasks()
     [(_, payload, _)] = sent
     self.assertEqual(payload['title'], 'Είσαι ο νέος ιδιοκτήτης: Πόκερ')
     self.assertIn('Bob', payload['body'])
-    self.assertEqual(payload['url'], '/clubs/poker/manage/')
+    self.assertEqual(payload['url'], '/clubs/poker/office/')
 
     give('tennis', self.alice)
     self.run_tasks()
@@ -15206,6 +15265,120 @@ class AppTest(unittest.TestCase):
       give('tennis', new)
       self.assertEqual(fresh(old).owns, [])
       self.assertEqual(fresh(new).owns, ['tennis'])
+
+  def hand(self, key, user_db):
+    """The tap of whoever runs a club on another member of it, who runs it from now on.
+    Returns where it leads."""
+    data = {'user_id': user_db.key.id(), 'action': 'captain'}
+    return self.client.post('/clubs/%s/manage/' % key, data=data).location
+
+  def holder(self, key):
+    """The username of a club's captain, None for nobody."""
+    names = [db.username for db in self.model.User.query() if key in self.stored(db).owns]
+    self.assertLess(len(names), 2)
+    return names[0] if names else None
+
+  def test_a_captain_has_ten_minutes_to_take_the_club_back(self):
+    import branch_talk
+    import slam_store
+
+    room, back = '/clubs/poker/manage/', '/clubs/poker/manage/captain/back/'
+    undo = 'action="%s"' % back
+    for user_db in (self.alice, self.bob, self.carol):
+      user_db.clubs = ['tennis', 'poker']
+      user_db.owns = ['poker'] if user_db is self.bob else []
+      user_db.put()
+    self.subscribe(self.carol)
+    self.stop_the_clock(branch_talk, 'control.club')
+
+    # The page says who has it now, when they hear of it and how to take it back, not only
+    # once. What was their room leads there too.
+    self.login(self.bob)
+    self.assertEqual(self.hand('poker', self.carol), '/clubs/')
+    at = slam_store.to_local(self.now + timedelta(minutes=10)).strftime('%H:%M')
+    self.assertEqual(self.later(minutes=9), [])
+    for _ in range(2):
+      page = self.page('/clubs/')
+      said = 'Ο νέος ιδιοκτήτης στο club Πόκερ: Carol. Θα το μάθει στις %s.' % at
+      self.assertIn(said, page)
+      self.assertIn(undo, page)
+    self.assertEqual(self.client.get(room).location, '/clubs/')
+    # It is only for whoever gave it away, on the same phone too.
+    for user_db in (self.alice, self.carol, self.admin):
+      self.login(user_db)
+      self.assertNotIn(undo, self.page('/clubs/'))
+      self.client.post(back)
+      self.assertEqual(self.holder('poker'), 'carol')
+    self.login(self.bob)
+    self.assertEqual(self.client.post(back).location, room)
+    self.assertEqual(self.holder('poker'), 'bob')
+    self.assertNotIn(undo, self.page(room) + self.page('/clubs/'))
+    self.assertEqual(self.later(minutes=11), [])  # she never knew
+
+    # Once she has heard of it, it is hers to give.
+    self.hand('poker', self.carol)
+    self.assertEqual(self.later(minutes=11), [('carol', 'Είσαι ο νέος ιδιοκτήτης: Πόκερ')])
+    self.assertNotIn(undo, self.page('/clubs/'))
+    self.assertEqual(self.client.get(room).status_code, 403)
+    self.assertEqual(self.client.post(back).location, '/clubs/')
+    late = 'Δεν παίρνεται πια πίσω: το γυρίζουν μόνο ο νέος ιδιοκτήτης, οι ιδρυτές ή ο admin.'
+    self.assertIn(late, self.page('/clubs/'))
+    self.client.post(back)  # a second tap has nothing to say
+    self.assertNotIn(late, self.page('/clubs/'))
+    self.assertEqual(self.holder('poker'), 'carol')
+
+    # Or sooner, when she gave it to somebody else. Only who has it in the end hears of it, and
+    # without their notifications on it says so.
+    self.login(self.carol)
+    self.hand('poker', self.bob)
+    self.assertIn('Δεν έχει ειδοποιήσεις στο κινητό, οπότε πες το εσύ.', self.page('/clubs/'))
+    hers, self.client = self.client, self.app.test_client()
+    self.login(self.bob)
+    self.hand('poker', self.alice)
+    self.client = hers
+    self.assertNotIn(undo, self.page('/clubs/'))
+    self.client.post(back)
+    self.assertIn(late, self.page('/clubs/'))
+    self.assertEqual(self.holder('poker'), 'alice')
+    self.assertEqual(self.later(minutes=11), [('alice', 'Είσαι ο νέος ιδιοκτήτης: Πόκερ')])
+
+  def test_whoever_moves_a_club_has_the_same_ten_minutes(self):
+    """A founder or an admin, who stay in the room."""
+    import branch_talk
+
+    room, back = '/clubs/%s/manage/', '/clubs/%s/manage/captain/back/'
+    self.carol.founder = True
+    for user_db in (self.alice, self.bob, self.carol):
+      user_db.clubs = ['tennis', 'chess']
+      user_db.put()
+    self.alice.owns = ['tennis']
+    self.alice.put()
+    self.stop_the_clock(branch_talk, 'control.club')
+    for user_db in (self.carol, self.admin):
+      self.login(user_db)
+      # Chess was nobody's, and is nobody's again.
+      for key, was in (('tennis', 'alice'), ('chess', None)):
+        self.assertEqual(self.hand(key, self.bob), room % key)
+        self.assertEqual(self.holder(key), 'bob')
+        self.assertIn('Bob', self.page(room % key))
+      page = self.page('/clubs/')
+      for key, was in (('tennis', 'alice'), ('chess', None)):
+        undo = 'action="%s"' % (back % key)
+        self.assertIn(undo, page)
+        self.assertIn(undo, self.page(room % key))
+        self.assertNotIn(undo, self.page(room % 'padel'))
+        self.assertEqual(self.client.post(back % key).location, room % key)
+        self.assertEqual(self.holder(key), was)
+        self.assertNotIn(undo, self.page('/clubs/'))
+      self.assertEqual(self.later(minutes=11), [])
+    # Whoever takes it themselves has nobody to tell.
+    self.login(self.carol)
+    self.hand('tennis', self.carol)
+    page = self.page(room % 'tennis')
+    self.assertIn('Ο νέος αρχηγός στο club Τένις: Carol.', page)
+    self.assertNotIn('πες το εσύ', page)
+    self.assertIn('action="%s"' % (back % 'tennis'), page)
+    self.assertEqual(self.later(minutes=11), [])
 
   def test_every_club_names_its_captain(self):
     import captains
@@ -28567,7 +28740,9 @@ class AppTest(unittest.TestCase):
     night_db.place = 'Alicoσπιτο'
     night_db.put()
     give(self.alice)
-    self.assertIn('Νέος οικοδεσπότης: Alice.</span>', take_back())
+    page = take_back()
+    self.assertIn('Νέος οικοδεσπότης: Alice.', page)
+    self.assertNotIn('Γιάφκα: Alicoσπιτο.', page)
     self.assertEqual((night().user_key, night().place), (self.bob.key, 'Alicoσπιτο'))
     self.run_tasks()
     self.assertEqual(self.heard[heard:], [])
@@ -28598,6 +28773,43 @@ class AppTest(unittest.TestCase):
     self.assertEqual(night().user_key, captain.key)
     self.login(self.alice)
     self.assertEqual(give(self.bob).status_code, 403)
+
+  def test_poker_a_new_host_hears_it_in_time_for_the_night(self):
+    """Ten minutes later, like whoever gets anything else to run. Sooner when it is about to
+    start, and within a minute when they are all at the table."""
+    import club_notify
+    import slam_store
+
+    captain = self.poker_captain()
+    self.subscribe(self.bob)
+    night_db = self.new_night()
+    url = '/poker/%s/' % night_db.ref
+    self.stop_the_clock(club_notify)
+    self.login(captain)
+    news = [('bob', 'Είσαι ο οικοδεσπότης στο πόκερ')]
+    for left, status, quiet in (
+      (timedelta(hours=5), '', 10 * 60),
+      (timedelta(minutes=8), '', 4 * 60),
+      (timedelta(seconds=30), '', 60),
+      (timedelta(minutes=-20), '', 60),  # they are late
+      (timedelta(minutes=-20), 'live', 60),
+      (timedelta(hours=5), 'live', 60),  # they couldn't wait
+    ):
+      with self.subTest(left=left, status=status):
+        night_db = night_db.key.get(use_cache=False)
+        night_db.user_key, night_db.starts_at = self.alice.key, self.now + left
+        night_db.status = status or night_db.status
+        night_db.put()
+        self.client.post(url + 'host/', data={'user': self.bob.key.id()})
+        at = slam_store.to_local(self.now + timedelta(seconds=quiet)).strftime('%H:%M')
+        self.assertIn('Θα το μάθει στις %s.' % at, self.page(url))
+        self.assertEqual(self.later(seconds=quiet - 1), [])
+        self.assertEqual(self.later(seconds=1), news)
+    # Whoever takes it themselves has nobody to tell, and no phone means that you say it.
+    self.client.post(url + 'host/', data={'user': captain.key.id()})
+    self.assertNotIn('Θα το μάθει', self.page(url))
+    self.client.post(url + 'host/', data={'user': self.alice.key.id()})
+    self.assertIn('Δεν έχει ειδοποιήσεις στο κινητό, οπότε πες το εσύ.', self.page(url))
 
   def test_poker_who_can_give_a_night_away(self):
     import poker_store
