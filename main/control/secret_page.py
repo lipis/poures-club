@@ -23,6 +23,7 @@ import config
 import eggs
 import model
 import my_runs
+from once import once
 import own_pages
 import secret_pages
 import slam_store
@@ -215,6 +216,7 @@ def open_keys():
   return [key for key, page_db in zip(secret_pages.PAGES, pages) if page_db and page_db.open]
 
 
+@once
 def public_pages():
   """[(whose, its endpoint)] of those pages: what any visitor finds on a profile."""
   names = {secret_pages.member_of(key) for key in open_keys()} - {None}
