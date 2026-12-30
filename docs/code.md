@@ -38,10 +38,10 @@ few members, put them in Tennis and log some matches. Your data is in
 Every feature starts with a comment on top of its file that says how it works and why.
 Read that first: `branches.py`, `rating.py`, `live_score.py`, `match_story.py`, `press.py`,
 `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`,
-`poker_persona.py`, `poker_career.py`, `clubs.py`, `invites.py`, `tennis_profile.py`,
+`poker_persona.py`, `poker_career.py`, `announcer.py`, `clubs.py`, `invites.py`, `tennis_profile.py`,
 `chess_profile.py`, `chess_tour.py`, `chess_title.py`, `camps.py`, `teams.py`, `academy.py`,
-`animals.py`, `bulldogs.py`, `instagram.py`, `push.py`, `announcer.py`, and
-`control/tv_spots.py` for the ads of Poures TV.
+`animals.py`, `bulldogs.py`, `instagram.py`, `push.py`, and `control/tv_spots.py` for the ads of
+Poures TV.
 
 The music of Poures TV is in `gigs.py`, `tracks.py` and `flyers.py`, and `mp3.py` reads an MP3
 without a library.
