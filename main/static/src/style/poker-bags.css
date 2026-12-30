@@ -1,12 +1,20 @@
 /* What everybody brings to a night with their own drinks (bags.py): on their invitation,
    which is paper, and on the page of the night, for its host. */
 
-/* Three kinds, and under them the bottles of the one that is open. */
+/* The kinds, and under them the bottles of the one that is open. They are all in a row where
+   their names fit, with the tick of what somebody brings, and two by two where they don't. */
+.invite-bag dd,
+.night-bags-part {
+  container: bag-shelf / inline-size;
+}
 .bag-shelf {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
+  @container bag-shelf (min-width: 390px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
   > input {
     position: absolute;
     width: 1px;
@@ -56,6 +64,7 @@
   margin: 0;
   .bag-shelf:has(#bag-rum:checked) > &.bag-row-rum,
   .bag-shelf:has(#bag-whiskey:checked) > &.bag-row-whiskey,
+  .bag-shelf:has(#bag-vodka:checked) > &.bag-row-vodka,
   .bag-shelf:has(#bag-wine:checked) > &.bag-row-wine {
     display: grid;
   }
