@@ -2398,6 +2398,7 @@ DA = {
   'Κανονίστε τον μόνοι σας: μέρα, ώρα, γήπεδο.': 'Aftal den selv: dag, tid, bane.',
   'Δοκιμαστικό αποτέλεσμα': 'Prøveresultat',
   'Αφίσα': 'Plakat',
+  'Για εκτύπωση': 'Til print',
   'Λήψη': 'Download',
   'Η αφίσα της κλήρωσης': 'Lodtrækningens plakat',
   'Η κλήρωση: {name}': 'Lodtrækningen: {name}',

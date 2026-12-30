@@ -183,6 +183,15 @@
     height: 100%;
     object-fit: cover;
   }
+  /* One that was drawn for it comes in over the peaks (summits.ts). */
+  img[data-drawn] {
+    opacity: 0;
+  }
+  .summit-drawn + .summit-cover {
+    position: absolute;
+    inset: 0;
+    transition: opacity 0.6s ease;
+  }
   .summit-text {
     display: flex;
     flex: 1;
@@ -408,6 +417,32 @@
       }
     }
   }
+  /* A drawing keeps its colours: it is dark only behind the words, however many they are. */
+  .summit-hero:has(> .summit-drawn) {
+    &::after {
+      content: none;
+    }
+    .summit-hero-text {
+      padding-top: 100px;
+      text-shadow: 0 0 12px color-mix(in srgb, var(--oc-gray-9) 60%, transparent);
+      &::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        background: linear-gradient(90deg, var(--dark) var(--until), transparent 130%);
+        mask-image: linear-gradient(180deg, transparent, #000 104px);
+        --dark: color-mix(in srgb, var(--oc-gray-9) 64%, transparent);
+        --until: 100%;
+        @media (--tablet-up) {
+          --until: 40%;
+        }
+      }
+    }
+    .summit-mark {
+      text-shadow: none;
+    }
+  }
   .summit-play {
     display: inline-flex;
     align-items: center;
@@ -447,6 +482,11 @@
     gap: 8px 12px;
     margin-bottom: 8px;
   }
+  .summit-people {
+    @media (--tablet-up) {
+      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+    }
+  }
   .summit-person {
     display: flex;
     align-items: center;
@@ -461,10 +501,90 @@
       height: 32px;
       border-radius: 8px;
     }
+    /* A long name goes on two lines: nobody's is cut. */
     > span:last-child {
+      min-width: 0;
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+    }
+  }
+  /* Its poster hangs next to everything that the page says, or on a phone under who was there. */
+  .summit-wall {
+    display: flex;
+    flex-direction: column;
+    @media (--tablet-up) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(220px, 27%, 330px);
+      align-items: start;
+      gap: 0 22px;
+    }
+    @media (--phone) {
+      .summit-told {
+        display: contents;
+        > :not(:first-child) {
+          order: 2;
+        }
+      }
+    }
+  }
+  .summit-poster {
+    order: 1;
+    margin-bottom: 18px;
+    text-align: center;
+    @media (--tablet-up) {
+      position: sticky;
+      top: 76px;
+    }
+    button {
+      display: block;
       overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      border-radius: 6px;
+      background: var(--oc-gray-2);
+      box-shadow:
+        0 1px 3px color-mix(in srgb, var(--oc-gray-9) 25%, transparent),
+        0 14px 34px -12px color-mix(in srgb, var(--oc-gray-9) 45%, transparent);
+      cursor: zoom-in;
+    }
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+      transition: opacity 0.6s ease;
+    }
+    a {
+      display: inline-block;
+      padding: 12px 8px 6px;
+      color: var(--oc-gray-7);
+      font-size: 14px;
+      font-weight: 600;
+      &:hover,
+      &:focus-visible {
+        color: var(--oc-blue-7);
+      }
+    }
+  }
+  /* As big as the screen lets it be. */
+  .summit-close-up {
+    width: fit-content;
+    max-width: none;
+    padding: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--oc-gray-2);
+    button {
+      display: block;
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: zoom-out;
+    }
+    img {
+      display: block;
+      width: auto;
+      height: min(calc(100dvh - 24px), calc((100vw - 24px) * 7 / 5));
     }
   }
   .summit-days {
@@ -517,7 +637,7 @@
   }
   .summit-photos {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(200px, 46%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(180px, 46%), 1fr));
     gap: 10px;
     margin: 10px 0 8px;
   }

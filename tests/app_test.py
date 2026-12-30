@@ -35170,6 +35170,98 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     self.assertEqual(self.client.get('/summits/nowhere/link.jpg').status_code, 404)
 
+  def test_every_summit_has_a_poster(self):
+    from unittest import mock
+
+    from PIL import Image
+    import requests
+    import terrain
+
+    posters = sys.modules['control.summit_posters']
+    asked = []
+
+    def draw(said, ground, wide):
+      asked.append(said)
+      return b'%d wide' % wide
+
+    fakes = {kind: (draw, wide) for kind, (_, wide) in posters.KINDS.items()}
+    self.enterContext(mock.patch.dict(posters.KINDS, fakes))
+    flat = Image.new('F', (terrain.CELLS, terrain.CELLS), 100)
+    ground = self.enterContext(mock.patch.object(terrain, 'ground', return_value=flat))
+    self.add_summits()
+    vienna = self.model.Summit.get_by_id('vienna')
+    vienna.user_keys = [self.bob.key, self.alice.key]
+    vienna.put()
+    self.bob.clubs = ['tennis', 'poker', 'chess']
+    self.bob.put()
+
+    def pictures(path):
+      """{what it is: its address} of everything that is drawn for the page."""
+      urls = re.findall(r'"(/summits/\w+/\w+\.jpg\?v=\w+)"', self.client.get(path).text)
+      return {re.split('[/.]', url)[3]: url for url in urls}
+
+    # Where there is no photo, a drawing is on the card and on top of the page.
+    self.login(self.bob)
+    self.assertIn('/summits/vienna/card.jpg', self.client.get('/summits/').text)
+    found = pictures('/summits/vienna/')
+    self.assertEqual(set(found), {'hero', 'poster', 'print'})
+    for kind, url in found.items():
+      for _ in range(2):
+        answer = self.client.get(url)
+        self.assertEqual((answer.status_code, answer.mimetype), (200, 'image/jpeg'))
+        self.assertEqual(answer.headers['Cache-Control'], 'private, max-age=31536000')
+        self.assertEqual('attachment' in str(answer.headers), kind == 'print')
+    # Each is drawn once, but for the big one to print, and the ground comes once for them all.
+    self.assertEqual(len(asked), 4)
+    self.assertEqual(ground.call_count, 1)
+    said = asked[0]
+    self.assertEqual((said.number, said.name, said.when, said.people), (8, 'Vienna', '2020', 2))
+    # What poker is to anybody is not for a poster to say.
+    self.assertEqual(said.clubs, ('tennis', 'chess'))
+    self.client.get('/summits/davos/poster.jpg')
+    self.assertEqual(asked[-1][:4], ('davos', 1, 'Davos', 'Winter 2010–11'))
+    self.assertTrue(asked[-1].first)
+
+    # One more was there, so it is another poster. The old address has it too, but not for long.
+    vienna.user_keys = [*vienna.user_keys, self.admin.key]
+    vienna.put()
+    self.assertNotEqual(pictures('/summits/vienna/')['poster'], found['poster'])
+    answer = self.client.get(found['poster'])
+    self.assertEqual(answer.headers['Cache-Control'], 'private, max-age=60')
+    self.assertEqual(asked[-1].people, 3)
+
+    # With a photo of its own only the poster is left.
+    photo_db = self.model.SummitPhoto(summit='vienna')
+    photo_db.put()
+    vienna.cover = photo_db.key.id()
+    vienna.put()
+    self.assertNotIn('/summits/vienna/card.jpg', self.client.get('/summits/').text)
+    self.assertEqual(set(pictures('/summits/vienna/')), {'poster', 'print'})
+
+    # They open for whoever opens the page.
+    everything = ['/summits/vienna/%s.jpg' % kind for kind in posters.KINDS]
+    self.login(self.carol)
+    for path in everything:
+      self.assertEqual(self.client.get(path).status_code, 404, path)
+    self.client.get('/signout/')
+    for path in everything:
+      self.assertIn('/signin/', self.client.get(path).location)
+    # One apart is no summit and has none, not even for an admin.
+    self.login(self.admin)
+    for path in ('vienna/other', 'nowhere/poster'):
+      self.assertEqual(self.client.get('/summits/%s.jpg' % path).status_code, 404)
+    porto = self.model.Summit.get_by_id('porto')
+    porto.apart = True
+    porto.put()
+    self.assertEqual(self.client.get('/summits/porto/poster.jpg').status_code, 404)
+    self.assertEqual(pictures('/summits/porto/'), {})
+
+    # No ground today: nothing is kept, and it comes the next time.
+    path = '/summits/malta/poster.jpg'
+    with mock.patch.object(terrain, 'ground', side_effect=requests.ConnectionError):
+      self.assertEqual(self.client.get(path).status_code, 503)
+    self.assertEqual(self.client.get(path).status_code, 200)
+
   def test_one_apart_is_only_for_who_was_there(self):
     self.add_summits()
     model = self.model
