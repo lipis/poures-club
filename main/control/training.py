@@ -58,9 +58,8 @@ def line_on(page):
     if not me or (page or '').split(' ')[0] in BUSY:
       return None
     line = training.line(me, datetime.utcnow(), slam_store.today())
-    if line and line.branch.is_room(flask.request.path):
-      return None  # the card in there says the same (macro/branch.html)
-    return line
+    # In its room the card says the same (macro/branch.html).
+    return None if line and line.branch in rooms_here() else line
   except Exception:
     app.logger.exception('training.line failed')
     return None
@@ -77,13 +76,18 @@ def training_later():
   return flask.redirect(util.get_next_url() or flask.url_for('welcome'))
 
 
+def rooms_here():
+  """The branches that are run from the page that somebody opens, if it is a room at all."""
+  endpoint, args = flask.request.endpoint, flask.request.view_args or {}
+  return [one for one in branches.BRANCHES.values() if one.is_room(endpoint, args)]
+
+
 @app.before_request
 def locked_room():
-  me = viewer() if flask.request.method == 'GET' else None
-  if not me or not me.training:
+  if flask.request.method != 'GET':
     return None
-  for branch in branches.BRANCHES.values():
-    if branch.is_locked(me) and branch.is_room(flask.request.path):
+  for branch in rooms_here():  # the rest of the site doesn't have to ask who is looking
+    if (me := viewer()) and branch.is_locked(me):
       return flask.redirect(flask.url_for('branch_training', key=branch.key))
   return None
 

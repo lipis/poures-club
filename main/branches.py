@@ -89,9 +89,9 @@ class Branch:
     """Where they run it from, '' while there is no such page."""
     return flask.url_for(self.room)
 
-  def is_room(self, path):
-    """Whether it is run from there."""
-    return path == self.url()
+  def is_room(self, endpoint, args):
+    """Whether it is run from this page of the site. args: what its address says."""
+    return endpoint == self.room
 
   def place(self, step):
     """The address of a step in the room."""
@@ -348,8 +348,11 @@ class Club(Branch):
   def members_url(self):
     return flask.url_for(self.room, key=self.key)
 
-  def is_room(self, path):
-    return path in (self.url(), self.members_url())
+  def is_room(self, endpoint, args):
+    """Where its members are, and for Poker the office too."""
+    if self.key == clubs.POKER and endpoint == 'poker_office':
+      return True
+    return endpoint == self.room and args.get('key') == self.key
 
   def place(self, step):
     return self.members_url() + step.at
