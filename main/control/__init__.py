@@ -101,6 +101,7 @@ from .slam import *
 from .race import *
 from .live import *
 from .live_forgotten import *
+from .score_replay import *
 from .chess_tour import *
 from .chess_arbiter import *
 from .tv import *

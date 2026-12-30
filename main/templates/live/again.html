@@ -1,0 +1,50 @@
+## What a match that is played again is made of, on Poures TV (tv/replay.html) and in the box with
+## the score of a Slam match (live/score_replay.html).
+
+## The scoreboard of the broadcast with nothing on it yet: site/again-board.ts fills it, a moment
+## at a time. sides: who plays. sets: how many there were. clock: the time of the match is on it.
+# macro board(cls, sides, slam, sets, clock=false)
+  ## --letters: the longer name, so that both get smaller together and none is cut. --word: the
+  ## longest word of them, for where a name can take two lines.
+  # set names = sides|map(attribute='name')|list
+  <div class="lb {{cls}}" style="--letters: {{names|map('length')|max}}; --word: {{(names|join(' ')).split()|map('length')|max}}">
+    # if slam
+      <div class="lb-top"><span class="lb-event">{{slam.name}} · {{slam.round}}</span>{% if clock %} <time class="lb-clock" data-rp-clock></time>{% endif %}</div>
+    # endif
+    # for side in sides
+      <div class="lb-row" data-rp-row>
+        <img class="lb-face" src="{{side.photo}}" alt="">
+        # if side.flag
+          <span class="lb-flag fi fi-{{side.flag}}" aria-hidden="true"></span>
+        # endif
+        <span class="lb-name"><span>{{side.name}}</span></span>
+        <span class="lb-serve"></span>
+        # for _set in range(sets)
+          <span class="lb-set" data-rp-set hidden></span>
+        # endfor
+        <span class="lb-points" data-rp-points></span>
+      </div>
+    # endfor
+    <div class="lb-strip"><span class="lb-tag" data-rp-tag hidden></span></div>
+  </div>
+# endmacro
+
+## The line under it: the sets, one after the other, with a mark wherever something was decided.
+## One goes back or ahead with a tap on it. parts: [(the number of a set, how long it is, [(where
+## in it, in percent, what)])]. last: where the line ends.
+# macro line(parts, last)
+  <div class="rp-reel">
+    <div class="rp-parts" aria-hidden="true">
+      # for number, long, marks in parts
+        <span style="flex-grow: {{long}}"><b>{{_('Σετ {n}', n=number)}}</b>{% for at, what in marks %}<i class="is-{{what}}" style="left: {{at}}%"></i>{% endfor %}</span>
+      # endfor
+    </div>
+    <input type="range" min="0" max="{{last}}" step="1" value="0" aria-label="{{_('Πήγαινε πίσω ή μπροστά')}}" data-rp-seek>
+  </div>
+# endmacro
+
+## The button that opens the box over the page (site/score-replay.ts). url: of
+## control/score_replay.py.
+# macro button(url, cls, id='')
+  <button type="button" class="{{cls}}" {{('id="%s"' % id)|safe if id}} data-score-replay="{{url}}" data-close="{{_('Κλείσιμο')}}" data-failed="{{_('Δεν έγινε. Δοκίμασε ξανά.')}}" aria-haspopup="dialog"><span class="bi bi-rewind-fill" aria-hidden="true"></span> Replay</button>
+# endmacro

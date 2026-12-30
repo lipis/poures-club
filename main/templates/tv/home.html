@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'live/again.html' as replay
 # import 'live/board.html' as board
 # import 'macro/branch.html' as branch with context
 # import 'tv/bell.html' as bells
@@ -154,7 +155,11 @@
           {{form.csrf_token}}
           # if demo_db
             <a class="btn btn-default" href="{{live_url(demo_db)}}"><span class="bi bi-play-btn" aria-hidden="true"></span> Demo</a>
-            <a class="btn btn-default" href="{{url_for('tv_again', ref=demo_db.ref)}}"><span class="bi bi-rewind-fill" aria-hidden="true"></span> Replay</a>
+            # if demo_replay
+              {{replay.button(demo_replay, 'btn btn-default')}}
+            # else
+              <a class="btn btn-default" href="{{url_for('tv_again', ref=demo_db.ref)}}"><span class="bi bi-rewind-fill" aria-hidden="true"></span> Replay</a>
+            # endif
           # endif
           <button class="btn btn-default"><span class="bi {{'bi-arrow-clockwise' if demo_db else 'bi-play-btn'}}" aria-hidden="true"></span> {{_('Νέο demo') if demo_db else 'Demo'}}</button>
         </form>

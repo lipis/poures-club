@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'live/again.html' as again
 # import 'macro/match_photo.html' as match_photo with context
 # import 'macro/press.html' as press_card with context
 # import 'macro/slam.html' as sl with context
@@ -80,6 +81,10 @@
     {{press_card.on_page(match_db)}}
 
     <div class="mp-actions">
+      # if replay
+        ## The score of a Slam match again, point by point (control/score_replay.py).
+        {{again.button(replay, 'btn btn-primary mp-again')}}
+      # endif
       # if match_db.live_key
         <a class="btn btn-default mp-live" href="{{url_for('live_watch', ref=match_db.live_key.id())}}"><span class="bi bi-broadcast"></span> {{_('Όλος ο αγώνας')}}</a>
       # endif

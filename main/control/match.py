@@ -77,6 +77,7 @@ def match_view(match_id):
 
   me_db = auth.current_user_db() if auth.is_logged_in() else None
   mine = me_db and me_db.key in (player1_db.key, player2_db.key)
+  score_replay = importlib.import_module('control.score_replay')
   return flask.render_template(
     'match/match_view.html',
     html_class='match-page',
@@ -105,6 +106,7 @@ def match_view(match_id):
     meeting=meeting,
     meetings=len(meetings),
     match_dbs=same_day_dbs,
+    replay=score_replay.of_match(match_db),
     share_url=util.site_root() + flask.request.path,
     story=story_of(match_db),
   )

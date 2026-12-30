@@ -64,3 +64,14 @@ def good_match(start, chance=0.5, seed=1):
     saved = sum(score.count['match_chances']) - sum(score.count['match_taken'])
     if len(score.sets) == 3 and saved and any(one['tiebreak'] for one in score.sets):
       return actions
+
+
+def match_of(sets, start, seed=1):
+  """The first match from this seed on that comes to these sets, [side 0's, side 1's], and it
+  stops there: the points of a result that has none (score_replay.py)."""
+  for number in itertools.count(seed):
+    score, actions = live_score.Score(), play(start, seed=number)
+    for count, action in enumerate(actions, 1):
+      score.apply(action)
+      if score.sets_won == list(sets):
+        return actions[:count]

@@ -44,6 +44,7 @@ import {initRadio} from './radio';
 import {initRain} from './rain';
 import {initRoad} from './road';
 import {initRockets} from './rockets';
+import {initScoreReplay} from './score-replay';
 import {initDinosaurs} from './dinosaurs';
 import {initSanta} from './santa';
 import {initEggs, initEggsPage} from './eggs';
@@ -288,6 +289,7 @@ export const initApp = (): void => {
   initEggs();
   initSecretPages();
   initSharePage();
+  initScoreReplay();
   initBets();
   initPushOnce();
   initTvWindowOnce();

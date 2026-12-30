@@ -145,28 +145,34 @@
 # macro chair(stage, umpire_db, umpire, look)
   # set x, y, meter = stage.place(stage.CHAIR, 0)
   <g class="ct-chair" id="ct-chair" transform="translate({{'%.1f' % x}} {{'%.1f' % y}})">
-    <rect class="ct-shadow" x="-40" y="-7" width="86" height="15" rx="7"/>
-    <path class="ct-chair-legs" d="M-24 0L-15 -92M30 0L21 -92M-22 -18H28M-20 -40H26M-18 -64H24"/>
-    <rect class="ct-chair-seat" x="-27" y="-104" width="60" height="16" rx="6"/>
-    # if look != 'finals'
-      <path class="ct-chair-legs" d="M33 -96V-196"/>
-      <path class="ct-shade" d="M-44 -190Q3 -238 80 -190z"/><path class="ct-shade-stripe" d="M-12 -190Q8 -228 18 -214Q30 -214 48 -190z"/>
-    # endif
-    <g transform="translate(-31 -164)">
-      # if umpire_db
-        <rect class="ct-frame" x="1" y="0" width="64" height="64" rx="17"/>
-        <image href="{{umpire_db.avatar_url_size(160)}}" x="4" y="3" width="58" height="58" clip-path="url(#ct-umpire)" preserveAspectRatio="xMidYMid slice"/>
-      # elif umpire
-        <rect class="ct-frame" x="1" y="0" width="64" height="64" rx="17"/>
-        <text class="ct-umpire-letter" x="33" y="44" text-anchor="middle">{{umpire[0]|upper}}</text>
-      # else
-        {{potato.umpire(hat='<use href="#ct-hat"/>'|safe if look)}}
-      # endif
-      # if look and (umpire_db or umpire)
-        <use class="ct-hat" href="#ct-hat" transform="translate(3 -15) rotate(-8 32 20) scale(.92)"/>
-      # endif
-    </g>
+    {{high_chair(umpire_db, umpire, look)}}
     ## Asleep, until they count again.
     <g class="ct-zzz"><text x="-46" y="-168">z</text><text x="-66" y="-190">z</text><text x="-90" y="-216">z</text></g>
+  </g>
+# endmacro
+
+## Whoever is in the chair, which stands on 0, 0: a member, somebody who is only a name, or the
+## potato of the club. It takes #ct-hat and #ct-umpire from the page that it is on.
+# macro high_chair(umpire_db, umpire, look)
+  <rect class="ct-shadow" x="-40" y="-7" width="86" height="15" rx="7"/>
+  <path class="ct-chair-legs" d="M-24 0L-15 -92M30 0L21 -92M-22 -18H28M-20 -40H26M-18 -64H24"/>
+  <rect class="ct-chair-seat" x="-27" y="-104" width="60" height="16" rx="6"/>
+  # if look != 'finals'
+    <path class="ct-chair-legs" d="M33 -96V-196"/>
+    <path class="ct-shade" d="M-44 -190Q3 -238 80 -190z"/><path class="ct-shade-stripe" d="M-12 -190Q8 -228 18 -214Q30 -214 48 -190z"/>
+  # endif
+  <g transform="translate(-31 -164)">
+    # if umpire_db
+      <rect class="ct-frame" x="1" y="0" width="64" height="64" rx="17"/>
+      <image href="{{umpire_db.avatar_url_size(160)}}" x="4" y="3" width="58" height="58" clip-path="url(#ct-umpire)" preserveAspectRatio="xMidYMid slice"/>
+    # elif umpire
+      <rect class="ct-frame" x="1" y="0" width="64" height="64" rx="17"/>
+      <text class="ct-umpire-letter" x="33" y="44" text-anchor="middle">{{umpire[0]|upper}}</text>
+    # else
+      {{potato.umpire(hat='<use href="#ct-hat"/>'|safe if look)}}
+    # endif
+    # if look and (umpire_db or umpire)
+      <use class="ct-hat" href="#ct-hat" transform="translate(3 -15) rotate(-8 32 20) scale(.92)"/>
+    # endif
   </g>
 # endmacro

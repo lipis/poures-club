@@ -6,16 +6,12 @@
 // matches (live-stage.ts).
 import {all} from '../common/dom';
 import {pageSignal} from '../common/page';
+import {type Board, writeBoard, writeTag} from './again-board';
 import {Stage} from './live-stage';
 
 type Place = {what: string; move: string; near: boolean; x: number; y: number};
 type Big = {what: string; side: number | null; text: string};
-type Moment = {
-  sets: number[][];
-  ties: (number | null)[][];
-  won: (number | null)[]; // who has won each set, and null for the one that they play
-  points: string[];
-  serves: number | null;
+type Moment = Board & {
   big: Big | null; // what the next point is worth
   tag: string;
   says: string; // the umpire
@@ -234,47 +230,15 @@ export class Replay {
   private write(moment: Moment): void {
     const {film, host} = this;
     if (!film) return;
-    const {sets, ties, won, points, serves, big, tag, says, over} = moment;
+    const {big, tag, says, over: isOver} = moment;
     const winner = moment.spots.findIndex(
       (place) => film.places[place].what === 'won',
     );
-    all('[data-rp-row]', host).forEach((row, side) => {
-      row.classList.toggle('is-serving', serves === side);
-      row.classList.toggle('has-big', big?.side === side);
-      row.classList.toggle('is-lost', over && winner !== side);
-      all('[data-rp-set]', row).forEach((cell, n) => {
-        const isHere = n < sets.length;
-        cell.hidden = !isHere;
-        if (!isHere) return;
-        const small = ties[n][side];
-        cell.textContent = String(sets[n][side]);
-        if (small !== null) {
-          const tie = document.createElement('sup');
-          tie.textContent = String(small);
-          cell.append(tie);
-        }
-        cell.classList.toggle('is-now', won[n] === null);
-        cell.classList.toggle('is-taken', won[n] === side);
-      });
-      const cell = row.querySelector('[data-rp-points]');
-      cell?.classList.toggle('lb-tick', over);
-      if (cell) cell.textContent = over ? '' : points[side];
-      if (cell && winner === side) {
-        const tick = document.createElement('i');
-        tick.className = 'bi bi-check-lg';
-        cell.append(tick);
-      }
-    });
+    writeBoard(host, moment, {big: big?.side, isOver, winner});
     this.say(says);
     this.writeWall(big, tag);
     const party = host.querySelector<HTMLElement>('[data-rp-party]');
-    if (party) party.hidden = !over;
-    host
-      .querySelector('[data-rp-seek]')
-      ?.setAttribute(
-        'aria-valuetext',
-        sets.map((games) => games.join('–')).join(' '),
-      );
+    if (party) party.hidden = !isOver;
   }
 
   private say(words: string): void {
@@ -289,13 +253,7 @@ export class Replay {
 
   /** What the point is worth, under the score and on the wall behind the court. */
   private writeWall(big: Big | null, tag: string): void {
-    const sign = this.host.querySelector<HTMLElement>('[data-rp-tag]');
-    const text = big?.text || tag;
-    if (sign) {
-      sign.textContent = text;
-      sign.className = `lb-tag is-${big?.what || (tag && 'tiebreak')}`;
-      sign.hidden = !text;
-    }
+    writeTag(this.host, big?.text || tag, big?.what || (tag && 'tiebreak'));
     const wall = this.host.querySelector('#ct-board');
     wall?.classList.toggle('is-big', Boolean(big));
     all('text', wall ?? undefined).forEach((one, n) => {

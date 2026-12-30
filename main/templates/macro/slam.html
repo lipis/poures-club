@@ -1,4 +1,5 @@
 ## Slam bits shared by the Slam page, the match lists and the match page.
+# import 'live/again.html' as again
 # import 'macro/team.html' as team
 
 
@@ -113,11 +114,14 @@
       <div class="bm-foot bm-foot-out">{{_('Χωρίς αγώνα')}} · {{emoji}} {{_(reason)}}</div>
     # elif box.state == 'bye'
       <div class="bm-foot">{{_('Περνάει χωρίς αγώνα')}}</div>
-    # elif box.state == 'done' and box.matches
+    # elif box.state == 'done' and (box.matches or box.replay)
       <div class="bm-foot bm-foot-links">
         # for match_db in box.matches
           <a href="{{url_for('match_view', match_id=match_db.key.id())}}">{{match_db.date|date_text('short')}}</a>
         # endfor
+        # if box.replay
+          {{again.button(box.replay, 'bm-again')}}
+        # endif
       </div>
     # endif
     # if caller
