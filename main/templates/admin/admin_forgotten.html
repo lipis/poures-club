@@ -33,7 +33,7 @@
 
 # macro button(one, what)
   <form method="POST" action="{{url_for('admin_forgotten_do', live_id=one.db.key.id())}}">
-    {{form.csrf_token(id=none)}}
+    {{form.csrf_token(id=False) if form.csrf_token}}
     <input type="hidden" name="do" value="{{what}}">
     {{caller()}}
   </form>

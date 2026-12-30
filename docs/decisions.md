@@ -45,7 +45,9 @@ The short list. If you want to change something here, talk about it first.
 - **A live match that everybody forgot closes, and doesn't end.** The site can't know if they
   still play, so for three hours it saves nothing and says nothing to the rest. To go on
   takes one tap, and nobody has to ask for it: the two put their own match on again, and
-  whoever runs Tennis any.
+  whoever runs Tennis any. When it ends with nobody there, the site saves the sets that were
+  counted and guesses nothing more: whatever somebody says later about it stands, and an
+  admin sees whom to ask.
 - **Nobody has to learn how to be an umpire.** It takes somebody who knows the rules of
   tennis and has never seen the page. They are in the chair at once, the next thing to tap
   is always there in words, nothing on the page moves, and every tap can be taken back.

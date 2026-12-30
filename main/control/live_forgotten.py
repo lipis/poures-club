@@ -17,6 +17,7 @@ import flask
 import auth
 import former
 import i18n
+from i18n import gettext as _
 import live_score
 import live_store
 import live_tape
@@ -29,12 +30,6 @@ from main import app
 from . import live
 from .poker import day_time
 
-# What an admin asks each of the two on WhatsApp, in their own language.
-ASKS = {
-  'closed': '{names}: {score}. Παίζετε ακόμα; {url}',
-  'over': '{names}: {score}. Πώς τελείωσε;',
-  'cancelled': '{names}: παίξατε τελικά; Στο live δεν γράφτηκε σκορ.',
-}
 STATES = {
   'on': ('On again', 'ok'),
   'closed': ('On hold', 'warn'),
@@ -109,7 +104,9 @@ def admin_forgotten_do(live_id):
     live.act(live_db, me, 'still', '', {})
     return flask.redirect(live.live_url(live_db))
   if what == 'over':
-    flask.flash('%s is over. %s' % (names, end(live_db, by)), category='success')
+    said = end(live_db, by)
+    if said:
+      flask.flash('%s is over. %s' % (names, said), category='success')
   elif what == 'settle':
     if live_store.settle(live_db.key, by):
       undo_url = flask.url_for('admin_forgotten_do', live_id=live_id, do='unsettle')
@@ -122,11 +119,16 @@ def admin_forgotten_do(live_id):
 
 
 def end(live_db, by):
-  """An admin ends one that is on hold. Returns what has become of it, in words."""
+  """An admin ends one that is on hold. Returns what has become of it, in words, or None if
+  somebody has ended it a moment ago."""
   if live_store.is_empty(live_db, live_store.score_of(live_db)):
-    live_store.cancel(live_db, by)
-    return 'They never started, so nothing is saved.'
-  match_db = live_store.finish(live_db, by)[0]
+    is_done = live_store.cancel(live_db, by)
+    return 'They never started, so nothing is saved.' if is_done else None
+  match_db, _slam, error = live_store.finish(live_db, by)
+  if error:
+    return None
+  if live_db.demo:
+    return 'A demo is never saved.'
   if not match_db:
     return 'No set was finished, so nothing is saved.'
   return 'It is saved as %s.' % sets_text(live_store.sets_in(live_db, match_db))
@@ -307,16 +309,25 @@ def rang(event, live_db, name_of):
 def asks(live_db, dbs, score):
   """[(name, the chat on WhatsApp with the question in it, '' without a number)] of the two."""
   me = auth.current_user_db()
-  if live_db.demo or live_db.status not in ASKS:
+  if live_db.demo or live_db.status == 'on':
     return []
-  url = util.site_root() + flask.url_for('live_chair', ref=live_db.ref)
+  names = ' – '.join(db.nickname for db in dbs)
   found = []
   for db in dbs:
     if isinstance(db, former.FormerMember) or db.key == me.key:
       continue
     chat = db.whatsapp_url() if me.sees_phone_of(db) else ''
     with i18n.speaking(db.lang):
-      names = ' – '.join(player_db.nickname for player_db in dbs)
-      text = i18n.gettext(ASKS[live_db.status], names=names, score=score.text(), url=url)
+      text = question(live_db, names, score)
     found.append((db.nickname, '%s?text=%s' % (chat, quote(text)) if chat else ''))
   return found
+
+
+def question(live_db, names, score):
+  """What an admin asks each of them, in their own language."""
+  if live_db.status == 'cancelled':
+    return _('{names}: παίξατε τελικά; Στο live δεν γράφτηκε σκορ.', names=names)
+  if live_db.status == 'over':
+    return _('{names}: {score}. Πώς τελείωσε;', names=names, score=score.text())
+  url = util.site_root() + flask.url_for('live_chair', ref=live_db.ref)
+  return _('{names}: {score}. Παίζετε ακόμα; {url}', names=names, score=score.text(), url=url)
