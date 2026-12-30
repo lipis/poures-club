@@ -31572,6 +31572,36 @@ class AppTest(unittest.TestCase):
     self.client.post(address + 'remove/')
     self.assertEqual(life('theia.rena').status_code, 404)
 
+  def test_every_link_in_the_family_opens_for_everybody(self):
+    import html
+
+    keeper = self.start_family()
+    keeper.birthday, self.bob.birthday = date(1980, 5, 5), date(1982, 5, 5)
+    ndb.put_multi([keeper, self.bob])
+    self.put_in_family(self.bob, 'brother')
+    person = lambda username: self.model.FamilyPerson.get_by('username', username)
+    sis = {'nickname': 'Sis', 'relation': 'sister', 'birthday': '1984-05-05'}
+    self.client.post('/family/', data=sis)
+    kid = {'nickname': 'Kid', 'relation': 'niece', 'birthday': self.ago(8)}
+    self.client.post('/family/', data={**kid, 'nibling_of': person('sis').key.id()})
+    members = {keeper.username: keeper, 'bob': self.bob}
+    for viewer in (*members, 'sis', 'kid'):
+      self.sign_out()
+      self.login(members[viewer]) if viewer in members else self.come_in(viewer)
+      seen, todo = set(), ['/family/']
+      while todo:
+        path = todo.pop()
+        if path in seen:
+          continue
+        seen.add(path)
+        response = self.client.get(path)
+        self.assertEqual(response.status_code, 200, (viewer, path))
+        text = response.get_data(as_text=True) if response.mimetype == 'text/html' else ''
+        links = re.findall(r'(?:href|src)="(/family/[^"#]*)', text)
+        todo += [html.unescape(link) for link in links]
+      for username in (*members, 'sis', 'kid'):
+        self.assertIn('/family/@%s/' % username, seen, viewer)
+
   def test_the_small_ones_call_their_uncles(self):
     import slam_store
 
