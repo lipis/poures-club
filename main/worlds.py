@@ -1,8 +1,9 @@
 """The worlds of Panta Rhei: what each club makes of a member's life (Lipis,
 2026-12-23). Round numbers are nobody's; an Agent waits for a power of two, a
-poker player for four of a kind, and a cyclist wants to know how far the Moon
-is. A world is what the club sees in today, and the marks of a life: the ones
-that went by and the ones it is coming to.
+poker player for four of a kind, a cyclist wants to know how far the Moon is,
+and on Trails a life goes up a metre a week. A world is what the club sees in
+today, and the marks of a life: the ones that went by and the ones it is coming
+to.
 
 The marks are the same for everyone, so they are tables here; only their
 moments are a member's own. All of it goes by the one clock of the page, the
@@ -33,7 +34,7 @@ When = namedtuple('When', 'number unit days', defaults=(0,))
 Mark = namedtuple('Mark', 'at left title note')
 # What the club sees in today: a number, what it counts, and how. line says it
 # in a few words, for the list of the others. Poker has cards in place of the
-# number and the Garmin clubs distances under it. live: the number is the hours
+# number and the clubs of the watches distances under it. live: the number is the hours
 # of the clock and runs with it; these are its decimals.
 Today = namedtuple('Today', 'number what note line cards distances live', defaults=((), (), ''))
 Card = namedtuple('Card', 'rank suit')
@@ -340,7 +341,7 @@ def agents_today(life):
 
 
 ###############################################################################
-# Marathon and Cycling, the Garmin people: distances
+# Marathon and Cycling: distances
 ###############################################################################
 # A kilometre for every hour of life: a slow walk that never stops.
 KM = 'km'
@@ -373,23 +374,28 @@ def _marathon_marks():
 
 
 def _distances(km):
-  """How many times over, or how much of it. Cut and not rounded: 100% is
-  there, and not almost there."""
-  found = []
-  for icon, name, length in (
+  return _shares(
+    km,
     ('globe-europe-africa', 'Όλη η Αφρική, Κάιρο ως Κέιπ Τάουν', AFRICA),
     ('globe2', 'Ο γύρος της Γης', EARTH),
     ('moon-fill', 'Ως το Φεγγάρι', MOON),
     ('sun-fill', 'Ως τον Ήλιο', SUN),
-  ):
-    percent = km * 100 / length
-    if km >= length:
-      done = '%s×' % num(int(km * 10 / length) / 10, 1)
+  )
+
+
+def _shares(so_far, *lengths):
+  """How many times over each of them is done, or how much of it. Cut and not rounded:
+  100% is there, and not almost there."""
+  found = []
+  for icon, name, length in lengths:
+    percent = so_far * 100 / length
+    if so_far >= length:
+      done = '%s×' % num(int(so_far * 10 / length) / 10, 1)
     elif percent >= 1:
       done = '%d%%' % percent
     else:
       done = '%s%%' % num(int(percent * 100) / 100, 2)
-    found.append(Distance(icon, _(name), done, km % length / length))
+    found.append(Distance(icon, _(name), done, so_far % length / length))
   return found
 
 
@@ -411,6 +417,50 @@ def cycling_today(life):
     _('{n} χλμ.', n=num(km)),
     distances=_distances(km),
     live=hours[2][:2],
+  )
+
+
+###############################################################################
+# Trails: a metre higher for every week
+###############################################################################
+# In metres. The mountains of a hundred years, and not all of those that are next to each
+# other: a year is only 52 metres.
+OLYMPUS, MONT_BLANC, EVEREST = 2918, 4807, 8849
+PEAKS = [
+  (1026, 'Υμηττός'),
+  (1201, 'Χορτιάτης'),
+  (1413, 'Πάρνηθα'),
+  (1624, 'Πήλιο'),
+  (1978, 'Κίσσαβος'),
+  (2033, 'Άθως'),
+  (2407, 'Ταΰγετος'),
+  (2456, 'Ψηλορείτης'),
+  (2520, 'Γράμμος'),
+  (2637, 'Σμόλικας'),
+  (OLYMPUS, 'Όλυμπος, πιο ψηλά στην Ελλάδα δεν έχει'),
+  (3715, 'Teide, στην Τενερίφη'),
+  (3967, 'Eiger'),
+  (4478, 'Matterhorn'),
+  (MONT_BLANC, 'Mont Blanc, πιο ψηλά στις Άλπεις δεν έχει'),
+]
+TRAILS = [(When(metres, 'weeks'), name) for metres, name in PEAKS]
+
+
+def trails_today(life):
+  metres = life.weeks
+  number, what, line = _many(metres, 'μέτρο', 'μέτρα')
+  note = _('Ένα για κάθε εβδομάδα ζωής, όλο ανηφόρα.')
+  return Today(
+    number,
+    what,
+    note,
+    line,
+    distances=_shares(
+      metres,
+      ('triangle-fill', 'Ο Όλυμπος', OLYMPUS),
+      ('triangle-fill', 'Το Mont Blanc', MONT_BLANC),
+      ('triangle-fill', 'Το Έβερεστ', EVEREST),
+    ),
   )
 
 
@@ -578,6 +628,7 @@ WORLDS = {
   clubs.AGENTS: (_agents_marks(), agents_today),
   clubs.MARATHON: (_marathon_marks(), marathon_today),
   clubs.CYCLING: (_km_marks(), cycling_today),
+  clubs.TRAILS: (TRAILS, trails_today),
   clubs.BULLDOGS: (_dog_marks(), bulldogs_today),
   clubs.WARCRAFT: (WARCRAFT, warcraft_today),
   'padel': (_padel_marks(), padel_today),
@@ -645,7 +696,7 @@ def due(born, keys, day):
   found, told = [], set()
   for key in _known(keys):
     for mark in _world(life, key).reached:
-      # A lap of the world is one, for both of the Garmin clubs.
+      # A lap of the world is one, for the two clubs that count kilometres.
       if mark[2:] not in told:
         told.add(mark[2:])
         found.append((key, _(CLUBS[key][1]), mark))

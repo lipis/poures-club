@@ -10,6 +10,8 @@ differ.
 
 Whoever has an Apple Watch or Strava in the place of a Garmin brings a file
 instead (watches.py). Their records are in the same rankings, in the same shape.
+The Trails club has records of another kind, and trails.py does for them what this
+does for the other two.
 """
 
 import json
@@ -17,6 +19,8 @@ import os
 import re
 import zlib
 from datetime import date
+
+import i18n
 
 RECORDS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'garmin', 'records.json')
 
@@ -258,8 +262,9 @@ def total_board(members, data=None):
         {
           'member': member,
           'value': km,
-          'shown': str(km),
+          'shown': i18n.format_number(km),
           'unit': 'km',
+          'earth': i18n.format_number(km / EARTH, 1),
         }
       )
   rows.sort(key=lambda row: -row['value'])

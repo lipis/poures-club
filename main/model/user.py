@@ -170,13 +170,13 @@ class User(model.Base):
   # Their flag on the chess pages: any (flags.WORLD) or the club's own. It starts as the one
   # of their chess.com account, and from there it's up to them (control/chess_profile.py).
   chess_flag = ndb.StringProperty(default='', indexed=False)
-  # Marathon and Cycling clubs: where their records come from, 'garmin', 'apple' or
+  # The clubs of the watches (clubs.GARMIN): where their records come from, 'garmin', 'apple' or
   # 'strava' (watches.py). One place, never two. Garmin is for whoever never picked, and
   # the other two only come with a file of theirs (model.Watch).
   watch = ndb.StringProperty(default='garmin')
   # Their Garmin Connect id (the end of their profile link), for the personal records
-  # on /clubs/marathon/ and /clubs/cycling/ (garmin_club.py). It counts while the one
-  # above is Garmin. Cleared when they leave both clubs.
+  # on the pages of those clubs (garmin_club.py, trails.py). It counts while the one
+  # above is Garmin. Cleared when they leave all of them.
   garmin = ndb.StringProperty(default='', verbose_name='Garmin Connect')
   # Poker club: the one site they play on online (a poker_online.SITES key, 'none'
   # for nowhere, '' until they say) and their name there. Only for whoever sees

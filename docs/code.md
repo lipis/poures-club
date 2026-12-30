@@ -188,6 +188,8 @@ anything that needs a manual step in the Google Cloud console.
   contracts. It may also be no contract yet, when somebody has only asked for the seat
   (`Contract.applied`): that is for the two of them alone, in `teams.applicants()` and
   `teams.applications()`.
+- **The records of the clubs with a watch** are worked out in `garmin_club.py`, and those of
+  the mountains, which no watch keeps, in `trails.py`.
 - **The flag next to a name** is `teams.flag_of()`, whoever it is, and on the pages of chess
   `chess_profile.flag_of()`. `User.country` of a member is where they live, and nobody else
   sees it.

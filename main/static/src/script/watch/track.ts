@@ -4,21 +4,27 @@
 // The clock never stops, not even at a red light: a record here is what it would
 // be in a race.
 
-export type Sport = 'run' | 'ride';
+export type Sport = 'run' | 'ride' | 'hike';
+// What a watch calls it. A walk is only here because some of them are hikes.
+export type Named = Sport | 'walk';
 
 export type Track = {
   at: number[]; // seconds since 1970
   far: number[]; // metres since the start
   // The metres are ours, from one position to the next, not the watch's own.
   drawn: boolean;
-  sport?: Sport;
+  sport?: Named;
+  // The watch calls it a trail run.
+  trail?: boolean;
+  // Metres over the sea at its highest point.
+  top?: number;
   // Not out on the road: a treadmill, a home trainer, a motor.
   off?: boolean;
   // Seconds the clocks of the place are ahead of UTC.
   ahead?: number;
 };
 
-// A run or a ride as it leaves the device.
+// A run, a ride or a hike as it leaves the device.
 export type Outing = {
   at: string; // 2026-03-02 06:00, on the clocks of the place
   m: number; // metres
@@ -26,6 +32,9 @@ export type Outing = {
   up: number; // metres of climb
   best: Record<string, number>; // metres: the fewest seconds over them
   laps?: [number, number][]; // of a marathon: metres and seconds, by kilometre
+  // What only a mountain has: a run that is a trail, and how high somebody got.
+  trail?: boolean;
+  top?: number;
   // Counts for the total only: indoors, with a motor, or typed in by hand.
   off?: boolean;
 };
@@ -35,15 +44,30 @@ export type Brought = {
   total: number; // metres, of every sport
   runs: Outing[];
   rides: Outing[];
+  hikes: Outing[];
 };
 
+/** Which list of them each sport goes in. */
+export const LISTS = {run: 'runs', ride: 'rides', hike: 'hikes'} as const;
+
 // The distances of the records (main/garmin_club.py), in metres.
-const LENGTHS = {
+const LENGTHS: Record<Sport, number[]> = {
   run: [1000, 1609, 5000, 10000, 21098, 42195],
   ride: [40000],
+  hike: [],
 };
 // Metres a second. Anything faster is the satellites losing them for a moment.
-const FASTEST = {run: 12, ride: 35};
+const FASTEST = {run: 12, ride: 35, hike: 12};
+// Metres of climb, in all and for every kilometre, that make a trail of a run and a
+// hike of a walk, whatever the watch calls them. A metre up is as hard as ten on the
+// flat, and in fewer seconds than these for each kilometre of it, it was only the watch
+// that went up (main/trails.py).
+const STEEP = 150;
+const STEEP_KM = 30;
+const UP = 10;
+const QUICK = {run: 250, hike: 300};
+// Nothing is higher.
+const HIGHEST = 8849;
 // How different the metres of a track may be from those of its outing. More than
 // this and it isn't the same one: they cut a part of it out later.
 const OTHER = 0.1;
@@ -177,6 +201,45 @@ export const timed = (
 /** Whether an outing is long enough for a track to say anything about it. */
 export const needsTrack = (sport: Sport, metres: number): boolean =>
   LENGTHS[sport][0] <= metres;
+
+const isSteep = (
+  sport: 'run' | 'hike',
+  metres: number,
+  seconds: number,
+  climb: number,
+): boolean =>
+  climb >= STEEP &&
+  climb * 1000 >= STEEP_KM * metres &&
+  seconds * 1000 >= QUICK[sport] * (metres + UP * climb);
+
+/** The sport it counts for: a walk that goes up a mountain is a hike, and any other
+ * walk is nothing. */
+export const sportOf = (
+  named: Named | undefined,
+  metres: number,
+  seconds: number,
+  climb: number,
+): Sport | undefined => {
+  if (named !== 'walk') return named;
+  return isSteep('hike', metres, seconds, climb) ? 'hike' : undefined;
+};
+
+/** Whether it was on a mountain, so that how high it went is worth a line. */
+export const climbs = (
+  sport: Sport,
+  metres: number,
+  seconds: number,
+  climb: number,
+  trail = false,
+): boolean =>
+  sport === 'hike' ||
+  (sport === 'run' && (trail || isSteep('run', metres, seconds, climb)));
+
+/** What to say of the highest point of an outing: nothing when it can't be. */
+export const topOf = (metres = 0): Pick<Outing, 'top'> => {
+  const top = Math.round(metres);
+  return top > 0 && top <= HIGHEST ? {top} : {};
+};
 
 /** The clocks of a place at a moment: 2026-03-02 06:00. */
 export const clock = (moment: number, ahead?: number): string => {
