@@ -838,6 +838,11 @@
     height: auto;
     border-radius: 16px;
   }
+  /* The one that they just added, when they come to see it. */
+  .road-photo:target {
+    scroll-margin-top: 120px;
+    animation: road-new 4s ease-out;
+  }
   /* As many as fit in a row, all of them as tall and none of them cut: each one
      asks for and gets as much room as it is wide. */
   .road-album {
@@ -867,8 +872,107 @@
       opacity: 0.75;
     }
   }
-  .road-side .road-album {
+  .road-side .road-album,
+  .road-days .road-album {
     margin-top: 26px;
+  }
+  .road-days .road-album {
+    @media (--tablet-up) {
+      display: grid;
+      grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+      grid-auto-flow: dense;
+      column-gap: 6px;
+      align-items: start;
+      &::after {
+        content: none;
+      }
+      figure {
+        grid-column: var(--column);
+        max-width: calc(var(--wide) * 420px);
+      }
+    }
+  }
+
+  /* What they added themselves, for their eyes only (road_own.py) -------------- */
+  .road-own {
+    p {
+      margin: 10px 0 0;
+      color: var(--oc-gray-7);
+    }
+    details {
+      margin-top: 8px;
+    }
+    summary {
+      width: fit-content;
+      padding: 10px 0;
+      font-weight: 600;
+      cursor: pointer;
+      .bi {
+        display: inline-block;
+        margin-left: 2px;
+        font-size: 13px;
+      }
+    }
+    [open] > summary .bi {
+      rotate: 180deg;
+    }
+    details > p {
+      margin-top: 0;
+    }
+    ul {
+      margin: 14px 0 0;
+      padding: 0;
+      list-style: none;
+      &:empty {
+        display: none;
+      }
+    }
+    .btn-link {
+      padding: 8px 10px;
+      color: var(--oc-gray-7);
+      line-height: 1;
+    }
+  }
+  .road-own-photos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 8px;
+    li {
+      position: relative;
+    }
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+      border-radius: 10px;
+      object-fit: cover;
+      object-position: 50% 30%;
+    }
+    form {
+      position: absolute;
+      right: 5px;
+      bottom: 5px;
+    }
+    .btn-link {
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--oc-black) 62%, transparent);
+      color: var(--oc-white);
+      &:hover,
+      &:focus {
+        background: var(--oc-red-8);
+        color: var(--oc-white);
+      }
+    }
+  }
+  .road-own-lines li {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-top: 1px solid var(--oc-gray-3);
+    overflow-wrap: anywhere;
   }
 
   /* Side by side -------------------------------------------------------------- */
@@ -1067,6 +1171,13 @@
         }
       }
     }
+  }
+}
+
+@keyframes road-new {
+  0%,
+  60% {
+    box-shadow: 0 0 0 6px var(--oc-yellow-4);
   }
 }
 
