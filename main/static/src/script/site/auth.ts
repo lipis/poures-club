@@ -1,11 +1,12 @@
 // Wherever there is a button of Google to sign in with. Inside another app it can't work, so
-// the way out of the app takes its place (signin_button in macro/utils.html).
+// the way out of the app takes its place (way_out in macro/utils.html).
 import {all, on} from '../common/dom';
 import {insideApp, wayOut} from '../common/in-app';
 
 export const initAuth = (): void => {
   if (!insideApp()) return;
-  for (const button of all('.auth-provider')) button.hidden = true;
+  for (const button of all('.auth-provider, [data-to-google]'))
+    button.hidden = true;
   for (const box of all('.auth-inside')) box.hidden = false;
   for (const link of all<HTMLAnchorElement>('[data-way-out]')) {
     link.href = wayOut();

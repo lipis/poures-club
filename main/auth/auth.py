@@ -352,7 +352,7 @@ def not_signed_in(message):
     # In already: they went back to Google's page after it, or tapped twice.
     return flask.redirect(util.is_trusted_url(next_url) or flask.url_for('welcome'))
   flask.flash(i18n.gettext(message), category='info')
-  if family.INVITATION.match(path) or path.startswith(teams.CONTRACTS):
+  if family.INVITATION.match(path) or path.startswith(teams.CONTRACTS) or answers_call():
     return flask.redirect(path)
   return flask.redirect(flask.url_for('signin', next=next_url or None))
 

@@ -309,9 +309,17 @@
     gap: 10px;
     min-height: 48px;
     font-size: 17px;
-    + .btn {
+    + .btn,
+    + .auth-inside + .btn {
       margin-top: 8px;
     }
+    /* Inside another app, where Google lets nobody in (site/auth.ts). */
+    &[hidden] {
+      display: none;
+    }
+  }
+  .auth-inside-hint {
+    margin-top: 12px;
   }
   .academy-small {
     margin: 12px 0 0;

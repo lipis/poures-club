@@ -53,7 +53,8 @@
             # endif
             <form method="POST" hx-boost="false">
               {{tap.csrf_token}}
-              <button class="btn btn-primary btn-block" name="say" value="yes">{{utils.brand_mark('google') if not me}} {{_('Ναι, έρχομαι')}}</button>
+              <button class="btn btn-primary btn-block" name="say" value="yes"{{' data-to-google' if not me}}>{{utils.brand_mark('google') if not me}} {{_('Ναι, έρχομαι')}}</button>
+              {{utils.way_out() if not me}}
               # if not said_no
                 <button class="btn btn-default btn-block" name="say" value="no">{{_('Όχι αυτή τη φορά')}}</button>
               # endif

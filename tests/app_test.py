@@ -15223,6 +15223,25 @@ class AppTest(unittest.TestCase):
     call_db = self.whoever_called(path)
     self.assertEqual((call_db.name, call_db.phone, call_db.who_key), ('', '', nikos.key))
 
+  def test_whoever_turns_back_at_google_still_has_their_call(self):
+    self.login(self.runs_the_athletes())
+    path = self.call_out()
+    self.sign_out()
+    # Inside another app Google lets nobody in, and the way out of it takes the place of the yes.
+    way_out = r'value="yes" data-to-google>.*?</button>\s*<div class="auth-inside" hidden>'
+    self.assertRegex(self.page(path), re.compile(way_out, re.S))
+    # Without an account they are back at the page with its yes, and not at the sign-in page.
+    self.answers_call(path, 'yes')
+    self.assertEqual(self.no_google(path, error='access_denied').location, path)
+    page = self.page(path)
+    self.assertIn('Δεν μπήκες ακόμα.', page)
+    self.assertIn('value="yes"', page)
+    self.assertEqual(self.comes_with_call(path, 'nikos@example.com'), path)
+    self.assertIn('είσαι μέσα.', self.page(path))
+    # Whoever is in goes nowhere to say it.
+    self.login(self.carol)
+    self.assertNotIn('data-to-google', self.page(path))
+
   def test_a_call_opens_for_one_and_not_for_ever(self):
     mia = self.runs_the_athletes()
     opens = lambda path: self.client.get(path).status_code == 200
