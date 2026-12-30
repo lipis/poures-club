@@ -40,10 +40,7 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   each comes from. An SVG next to a PNG is its source: 660px wide for the teapot,
   500 for the TV, 400 for the egg and the padlock, 104 for the small eggs, 440 for the clipboard of
   the teams. The envelope and the lights say how they are taken in their own SVG.
-  `poker-door.png` is a browser screenshot of `front()` in `templates/macro/poker_door.html`, 570px
-  wide, with the tenth of it that the street goes on for on both sides and no background.
   `academy.png` is one of `logo(words=false)` in `templates/macro/academy.html`, 640px wide.
-  `chips.jpg` is taken by `bin/poker_chips_scene.py`.
 - `road/*.png`: the potato and its things on the stories of `road_story.py`. Each SVG is next
   to its PNG but for `fans`, `top` and `rider`, which are on the page too and so in
   `static/img/road/`. `bicycle` is the one of Bootstrap Icons (MIT) in white at 160px, the
@@ -56,12 +53,6 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   tall as the picture and 24% from its right end, over `scene()` in
   `templates/macro/athlete_scene.html`, as WebP pictures (quality 82), stored as they are. Take
   one again when its look changes, and raise `ANIMALS` in `og_cards.py`.
-- `personas.zip`: the characters of the Poker club (`poker_cast.py`) by their key, for the share
-  image of each one (`persona_card()` in `og_cards.py`) and for the photos on the front page of
-  its paper (`front_page_card()`): browser screenshots of `face()` in
-  `templates/macro/persona.html`, 400px wide over the flag, as WebP pictures (quality 82),
-  stored as they are. Take one again when its look changes, and raise the `v` in
-  `control/poker_persona.py`.
 - `flags.zip`: every flag of `flag-icons` (MIT) for the names of the teams, the 4x3
   SVGs as 200x150 WebP pictures (quality 75), stored as they are. After a new version
   of `flag-icons` make it again, with any headless browser that draws an SVG.

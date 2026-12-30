@@ -93,5 +93,5 @@ MAX_PLAYERS = 1000
 # Public address used for canonical links, Open Graph and the sitemap.
 CANONICAL_ROOT = 'https://poures.club'
 DEFAULT_DESCRIPTION = (
-  'Το Poures Club, μια παρέα που παίζει μαζί: τένις, πόκερ, σκάκι και ό,τι άλλο βρεθεί.'
+  'Το Poures Club, μια παρέα που παίζει μαζί: τένις, σκάκι και ό,τι άλλο βρεθεί.'
 )

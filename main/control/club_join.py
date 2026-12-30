@@ -25,6 +25,7 @@ import i18n
 import invites
 import meetings
 import poker_online
+import poker_store
 import push
 import util
 import watches
@@ -77,11 +78,11 @@ def takes_garmin(key, stand):
 @auth.login_required
 def club_join(key):
   """They want in, or not any more (off)."""
-  if not club_for(key) or key in clubs.BY_INVITATION:
+  me, now = auth.current_user_db(), datetime.utcnow()
+  if not club_for(key) or key in clubs.BY_INVITATION or key in poker_store.unheard_clubs(me):
     flask.abort(404)
   if not ClubTapForm().validate_on_submit():
     flask.abort(400)
-  me, now = auth.current_user_db(), datetime.utcnow()
   if flask.request.form.get('off'):
     invites.walk_away(key, me, now)
   else:
