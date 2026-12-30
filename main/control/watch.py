@@ -1,6 +1,6 @@
 """What members bring from their Apple Watch or from Strava (watches.py). Their own
-device reads the file and sends its runs and rides here. They take them away again from
-the same place, on their profile."""
+device reads the file and sends its runs, rides and hikes here. They take them away again
+from the same place, on their profile."""
 
 import json
 
@@ -9,12 +9,14 @@ import flask_wtf
 from google.appengine.ext import ndb
 
 import auth
+import clubs
 import garmin_club
 import i18n
 import model
 import my_runs
 import own_pages
 import slam_store
+import trails
 import watches
 from i18n import gettext as _
 
@@ -44,6 +46,16 @@ def linked(user_dbs):
   file_dbs = ndb.get_multi([ndb.Key(model.Watch, member_id) for member_id in ids])
   files = {member_id: file_db for member_id, file_db in zip(ids, file_dbs) if file_db}
   return watches.mix([(db.key.id(), db.garmin, db) for db in user_dbs], files)
+
+
+def ranks_of(club):
+  """Whoever knows the records of one of the watches' clubs: they are asked for the same."""
+  return trails if club in trails.RECORDS else garmin_club
+
+
+def rankings(club, user_dbs):
+  """One ranking for each record of the club, with these members in it."""
+  return ranks_of(club).rankings(club, *linked(user_dbs))
 
 
 def fresh(user_db, data):
@@ -78,11 +90,23 @@ def page_of(user_db):
   return next((page for page in own_pages.PAGES.get(user_db.known_as, []) if page in PAGES), None)
 
 
-def garmin_missing(user_db):
-  """garmin_club.missing(), for those whose records come from there."""
+def garmin_missing(user_db, club=None):
+  """garmin_club.missing(), or that of trails.py on its page, for those whose records come
+  from there."""
   if not user_db or user_db.watch != watches.GARMIN:
     return ''
-  return garmin_club.missing(user_db.garmin)
+  return ranks_of(club).missing(user_db.garmin)
+
+
+def garmin_notice(user_db):
+  """(what is missing, the club that misses it) for their profile, which has one place for all
+  of them: the first of their clubs that needs something."""
+  theirs = [key for key in clubs.GARMIN if key in user_db.club_tags_keys()]
+  for club in theirs or [None]:
+    missing = garmin_missing(user_db, club)
+    if missing:
+      return missing, club or ''
+  return '', theirs[0] if theirs else ''
 
 
 def has(user_db, source):
@@ -113,12 +137,12 @@ def save(user_key, log):
         key=file_key,
         source=log['source'],
         records=watches.records(log),
+        trails=trails.of_file(log),
         total=log['total'],
-        runs=len(log['runs']),
-        rides=len(log['rides']),
         brought=slam_store.today(),
+        **{sport: len(log[sport]) for sport in watches.LISTS},
       ),
-      model.RunLog(key=rows_key, data={'runs': log['runs'], 'rides': log['rides']}),
+      model.RunLog(key=rows_key, data={sport: log[sport] for sport in watches.LISTS}),
     ]
   )
 
@@ -160,18 +184,19 @@ def watch_forget():
 
 
 def counted(file_db):
-  """'214 runs and 31 rides', or only what there is."""
-  number = i18n.format_number
-  parts = []
-  if file_db.runs:
-    text = i18n.plural(file_db.runs, '{n} τρέξιμο', '{n} τρεξίματα')
-    parts.append(text.format(n=number(file_db.runs)))
-  if file_db.rides:
-    text = i18n.plural(file_db.rides, '{n} ποδηλατάδα', '{n} ποδηλατάδες')
-    parts.append(text.format(n=number(file_db.rides)))
+  """'214 runs, 31 rides and 9 hikes', or only what there is."""
+  parts = [
+    i18n.plural(many, *words).format(n=i18n.format_number(many))
+    for many, words in (
+      (file_db.runs, ('{n} τρέξιμο', '{n} τρεξίματα')),
+      (file_db.rides, ('{n} ποδηλατάδα', '{n} ποδηλατάδες')),
+      (file_db.hikes, ('{n} πεζοπορία', '{n} πεζοπορίες')),
+    )
+    if many
+  ]
   if len(parts) < 2:
     return parts[0]
-  return _('{names} και {last}', names=parts[0], last=parts[1])
+  return _('{names} και {last}', names=', '.join(parts[:-1]), last=parts[-1])
 
 
 def just_brought():

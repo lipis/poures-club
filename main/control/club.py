@@ -7,7 +7,8 @@ Matches and Elo stay with the admin.
 The captain can also hand the club over to another of its members (Lipis,
 2026-12-22), and send a message to everybody in it. The new captain hears of it ten
 minutes later, like whoever gets anything else that they run (branch_talk.py), and until
-then whoever gave it away takes it back with one tap (Lipis, 2026-12-30).
+then whoever gave it away takes it back with one tap (Lipis, 2026-12-30). What a captain
+can do opens for them at the end of their training (training.py).
 Founders do all of this too, in every club (Lipis, 2026-12-25; clubs.runs)."""
 
 import collections
@@ -30,6 +31,7 @@ import invites
 import model
 import push
 import task
+import training
 import util
 
 from main import app
@@ -90,10 +92,11 @@ def take_out(member_db, key):
     member_db.clubs = clubs.clean([c for c in member_db.clubs if c != key], owns=member_db.owns)
 
 
-def hand_over(key, from_key, to_key):
+def hand_over(key, from_key, to_key, back=False):
   """Make to_key the captain in place of from_key, who stays in the club. Either of them may be
-  None, for nobody. Returns whether it was done: not once the club has changed hands in the
-  meantime, nor to somebody who isn't an active member of it."""
+  None, for nobody. back: it was theirs, so they have nothing to learn. Returns whether it was
+  done: not once the club has changed hands in the meantime, nor to somebody who isn't an active
+  member of it."""
   club = branches.BRANCHES[key]
 
   def txn():
@@ -104,6 +107,8 @@ def hand_over(key, from_key, to_key):
       return False
     for user_db in filter(None, (from_db, to_db)):
       club.put(user_db, user_db is to_db)
+      if user_db is to_db and not back:
+        training.give(user_db, key, datetime.utcnow())
       user_db.put()
     return True
 
@@ -320,7 +325,7 @@ def club_captain_back(key):
   if handed := handed_over(me, key):  # not after a second tap
     given = flask.session[HANDED]
     flask.session[HANDED] = {one: given[one] for one in given if one != key}
-    if not handed.open or not hand_over(key, handed.has, handed.had):
+    if not handed.open or not hand_over(key, handed.has, handed.had, back=True):
       text = i18n.gettext(
         'Δεν παίρνεται πια πίσω: το γυρίζουν μόνο {new}, οι ιδρυτές ή ο admin.',
         **captains.words(key),

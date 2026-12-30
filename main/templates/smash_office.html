@@ -50,9 +50,9 @@
   </li>
 # endmacro
 
-# macro people(rows, title, is_asking=false)
+# macro people(rows, title, is_asking=false, id='')
   # if rows
-    <section>
+    <section{{' id="%s"'|safe|format(id) if id}}>
       <h2>{{title}} <small>{{rows|length}}</small></h2>
       <ul class="office-people">
         # for row in rows
@@ -94,7 +94,7 @@
       <p class="office-none">{{slip_until()}} {{_('Ισχύει για τα ευρώ και τις μάρκες, και στον αγώνα που παίζεται τώρα.')}}</p>
     </section>
 
-    {{people(office.asked, _('Περιμένουν υπογραφή'), is_asking=true)}}
+    {{people(office.asked, _('Περιμένουν υπογραφή'), is_asking=true, id='roster')}}
 
     <section>
       <h2>{{_('Παίζουν τώρα')}}</h2>
@@ -120,7 +120,7 @@
       # endif
     </section>
 
-    {{people(office.roster, _('Το ρόστερ'))}}
+    {{people(office.roster, _('Το ρόστερ'), id='' if office.asked else 'roster')}}
     {{people(office.out, _('Εκτός ρόστερ'))}}
   </div>
 # endblock

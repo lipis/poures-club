@@ -68,7 +68,7 @@
   # for key, icon, name, owner in managed
     <a class="account-item {{'active' if request.endpoint == 'club_manage' and request.view_args.key == key}}" href="{{url_for('club_manage', key=key)}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name) if short else _('Διαχείριση: {club}', club=_(name))}}
       # if owner
-        <span class="bi bi-lightning-charge-fill account-owner"></span>
+        <span class="bi bi-{{'lock-fill' if me.in_training(key) else 'lightning-charge-fill'}} account-owner"></span>
       # endif
     </a>
   # endfor

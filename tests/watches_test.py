@@ -13,7 +13,7 @@ import garmin_club  # noqa: E402
 import watches  # noqa: E402
 
 TODAY = date(2026, 7, 1)
-File = namedtuple('File', 'records total')
+File = namedtuple('File', 'records total trails', defaults=(None,))
 
 
 def outing(at, m, s, up=0, best=None, **more):
@@ -45,6 +45,7 @@ class WatchesTest(unittest.TestCase):
         'total': 60000,
         'runs': [early, outing('2026-05-02 08:00', 5000, 1500, 12, {5000: 1490})],
         'rides': [outing('2026-05-03 08:00', 40000, 5000)],
+        'hikes': [],
       },
     )
     # The total has the rest of their sports in it, so it can't be less than these.
@@ -74,6 +75,19 @@ class WatchesTest(unittest.TestCase):
     )
     # The same one, twice.
     self.assertEqual(clean(fine, dict(fine, m=5001))['runs'], [dict(fine, m=5001)])
+
+  def test_what_was_on_a_mountain(self):
+    trail = outing('2026-05-01 08:00', 21000, 9000, 1200, trail=1, top=1764.9)
+    hike = outing('2026-05-02 08:00', 14000, 18000, 1100, top=2918)
+    log = watches.clean(sent(trail, total=5) | {'hikes': [hike]}, TODAY)
+    self.assertEqual(log['runs'], [trail | {'trail': True, 'top': 1764}])
+    self.assertEqual((log['hikes'], log['total']), ([hike], 35000))
+    # There is nothing over Everest, and nothing to say of the beach.
+    for top in (0, -4, 8850, None):
+      (row,) = watches.clean(sent() | {'hikes': [hike | {'top': top}]}, TODAY)['hikes']
+      self.assertNotIn('top', row)
+    with self.assertRaises(ValueError):
+      watches.clean(sent(trail) | {'hikes': None}, TODAY)
 
   def test_only_a_marathon_has_laps(self):
     laps = [[1000, 300]] * 42 + [[195, 60]]
@@ -165,6 +179,12 @@ class WatchesTest(unittest.TestCase):
     )
     self.assertEqual(garmin_club.pending(linked, mixed), [])
     self.assertEqual(garmin_club.hidden(garmin_club.CYCLING, linked, mixed), ['ann', 'bob'])
+    # And next to the mountains of Garmin. One from before the hikes has none.
+    self.assertEqual(mixed['trails'], {'file:2': {}})
+    climb = {'climb': {'value': 900}}
+    files = {2: files[2]._replace(trails=climb)}
+    _, mixed = watches.mix(members, files, data | {'trails': {'ann': {}}})
+    self.assertEqual(mixed['trails'], {'ann': {}, 'file:2': climb})
 
   def test_the_picture_has_a_new_address_with_a_new_record(self):
     boards = lambda shown: [{'rows': [{'shown': shown}, {'shown': '29:00'}]}, {'rows': []}]

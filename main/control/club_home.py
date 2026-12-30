@@ -34,6 +34,7 @@ ICONS = {
   clubs.AGENTS: 'terminal',
   clubs.MARATHON: 'stopwatch',
   clubs.CYCLING: 'bicycle',
+  clubs.TRAILS: 'triangle-fill',
   clubs.BULLDOGS: 'cup-straw',
   clubs.WARCRAFT: 'controller',
 }

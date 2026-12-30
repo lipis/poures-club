@@ -130,6 +130,11 @@ class User(model.Base):
   branches = ndb.StringProperty(repeated=True)
   # When they read the rules of what they run: {key: [which rules, 'YYYY-MM-DD']}.
   rules_read = ndb.JsonProperty(default={}, indexed=False)
+  # How far they are with the training for it (training.py), by key: {given: when, for whoever
+  # got it since there is one, did: [steps], done: the day they said yes to its rules}. And the
+  # day that they put its line off.
+  training = ndb.JsonProperty(default={}, indexed=False)
+  training_hidden = ndb.DateProperty(indexed=False)
   # Warcraft III club members: their race (races.RACES key, '' for none),
   # picked on their profile or by the admin.
   race = ndb.StringProperty(default='', verbose_name='Η φυλή σου στο Warcraft III')
@@ -164,13 +169,13 @@ class User(model.Base):
   # Their flag on the chess pages: any (flags.WORLD) or the club's own. It starts as the one
   # of their chess.com account, and from there it's up to them (control/chess_profile.py).
   chess_flag = ndb.StringProperty(default='', indexed=False)
-  # Marathon and Cycling clubs: where their records come from, 'garmin', 'apple' or
+  # The clubs of the watches (clubs.GARMIN): where their records come from, 'garmin', 'apple' or
   # 'strava' (watches.py). One place, never two. Garmin is for whoever never picked, and
   # the other two only come with a file of theirs (model.Watch).
   watch = ndb.StringProperty(default='garmin')
   # Their Garmin Connect id (the end of their profile link), for the personal records
-  # on /clubs/marathon/ and /clubs/cycling/ (garmin_club.py). It counts while the one
-  # above is Garmin. Cleared when they leave both clubs.
+  # on the pages of those clubs (garmin_club.py, trails.py). It counts while the one
+  # above is Garmin. Cleared when they leave all of them.
   garmin = ndb.StringProperty(default='', verbose_name='Garmin Connect')
   # Poker club: the one site they play on online (a poker_online.SITES key, 'none'
   # for nowhere, '' until they say) and their name there. Only for whoever sees
@@ -215,7 +220,7 @@ class User(model.Base):
     Academy for whoever runs or rides."""
     if self.is_club_member():
       return True
-    theirs = set(clubs.clean(self.owns)) | set(academy.CLUBS if academy.manages(self) else ())
+    theirs = set(self.open_clubs) | set(academy.CLUBS if academy.manages(self) else ())
     return bool(self.active and theirs & set(user_db.club_tags_keys()))
 
   def whatsapp_url(self):
@@ -298,6 +303,22 @@ class User(model.Base):
     """(key, icon, name, colour) of their Warcraft III race, or None."""
     allowed = races.can_have(self.club_tags_keys())
     return races.get(races.clean(self.race, allowed))
+
+  def in_training(self, key):
+    """Whether something that is theirs (branches.py) is still locked for them: first come the
+    steps of its training, and a yes to its rules (training.py). An admin can do it anyway."""
+    entry = self.training.get(key) or {}
+    return bool(entry.get('given') and not entry.get('done')) and not self.admin
+
+  @property
+  def open_clubs(self):
+    """The keys of the clubs that they run as their captain: a new one after its training."""
+    return [key for key in clubs.clean(self.owns) if not self.in_training(key)]
+
+  @property
+  def runs_smash(self):
+    """The owner of Stoixismash, a new one after their training, and the admins."""
+    return self.admin or (self.owns_smash and not self.in_training('stoixismash'))
 
   @property
   def owned_clubs(self):

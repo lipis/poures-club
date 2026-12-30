@@ -11,6 +11,7 @@ Tennis always comes first; the rest are the undercard.
 | Poker | live nights on everybody's phone, an Elo ranking and records. It is underground: all of it is for its members only, the rest of the crew gets as far as the pub upstairs, with its paper and the characters they are out there, and whoever isn't signed in doesn't hear of it |
 | Chess | games between members on chess.com, refreshed every week |
 | Marathon, Cycling | rankings of the members' personal records, from their watches |
+| Trails | trail runs, hikes and mountains, from the same watches: who climbed the most, and how high each of us has been |
 | Agents | a page for the ones who play with AI, by invitation only |
 | Bulldogs | the regulars of a pub: who is in tonight, and a beer mat from every evening. Which pub it is, only they know |
 | Warcraft III | where it all started, in 2002 |
@@ -76,8 +77,16 @@ Admin > Branches. While nobody has it, they run it.
   another of its members too, and for a poker night that gets another host, who hears it
   sooner when they are about to play.
 - **Every branch has its rules:** what they can do, what isn't theirs, and what we ask of
-  them. They are on top of the page that it is run from, open until whoever has it says that
-  they have read them, and open again once one changes.
+  them. They are always there on top of the page that it is run from, and they open again
+  once one of them changes.
+- **It starts with a short training**, on one page that goes down with the thumb: the
+  notifications on their phone, what is in their hands, and one or two things to try on
+  somebody made up, so nothing can go wrong. After each step they say "I did it", or "I
+  didn't get it", and then somebody explains. The last step is a yes to the rules.
+- **That yes opens the back door**, and everything in their hands with it. Until then
+  whoever runs it while it is nobody's goes on running it, and a line on top of the site says
+  how far they are and what comes next. One tap puts it off for the day. Whoever had
+  something to run before there was a training keeps it, and does the steps when they like.
 - **Under the rules there is a box to talk to the one who runs the site:** what is missing,
   what happened. It rings on the phone, and an answer comes back. It stays between the two
   of them.
@@ -576,11 +585,11 @@ for it there. How they are made is in [chips](chips/README.md).
 
 The site only counts. The money is on the table, in real life.
 
-## Running and cycling records
+## Records from the watches
 
-There is a ranking for each distance, for the longest run and ride, for the biggest
-climb and for the kilometres in all. Every member picks the one place that their
-records come from:
+In running and cycling there is a ranking for each distance, for the longest run and ride,
+for the biggest climb and for the kilometres in all. Every member picks the one place that
+their records come from, for all their clubs:
 
 | | How they get in |
 | --- | --- |
@@ -589,13 +598,25 @@ records come from:
 | Strava | you pick the file that Strava sends when you ask for a copy of your account |
 
 - **The file stays where it is.** Your own phone or computer reads it and sends a line
-  for each run and each ride: when, how far, how long, the climb and the best time over
-  each distance.
+  for each run, each ride and each hike: when, how far, how long, the climb, the highest
+  point and the best time over each distance.
 - **Newer records** need a newer file, whenever you like. It takes the place of the last
   one, so nothing counts twice.
 - **Indoors, with a motor or typed in by hand** counts in the kilometres and not for a
   record.
 - **You can delete all of it**, from the same place.
+
+**Trails counts metres up.** Its rankings are for the most climbing in one outing, the highest
+point, the longest trail run, the longest hike, and all the climbing together.
+
+- **On top of its page we are a mountain range:** everybody is a mountain, as high as they have
+  been, and behind them is the next one to climb.
+- **What counts** is whatever the watch calls a trail run or a hike, and anything else on foot
+  that goes up a mountain: 150 metres or more, at 30 per kilometre.
+- **No watch keeps such records,** so they are worked out from the outings themselves. From
+  Garmin that is every one of them that is public there.
+- **A watch goes by the pressure of the air,** and climbs by itself when the weather changes.
+  What went up faster than anybody could is left out.
 
 **Whoever runs or rides is an animal**, and `/athletes/` has all of them:
 
