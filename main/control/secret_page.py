@@ -16,6 +16,7 @@ from datetime import timedelta
 import flask
 import flask_wtf
 from google.appengine.ext import ndb
+from werkzeug.exceptions import MethodNotAllowed
 
 import auth
 import config
@@ -183,6 +184,10 @@ def opens_here(endpoint):
 @app.before_request
 def only_who_may():
   if flask.request.path.startswith(INNER):
+    flask.abort(404)
+  # A page that takes no form there says so as if it weren't there at all.
+  wrong = flask.request.routing_exception
+  if isinstance(wrong, MethodNotAllowed) and page_at(flask.request.path)[0]:
     flask.abort(404)
   endpoint, part = flask.request.endpoint, sealed_part()
   # The rest of the site doesn't have to ask who is looking.
