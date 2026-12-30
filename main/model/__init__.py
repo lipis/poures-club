@@ -76,4 +76,5 @@ from .family import FamilyIdea
 from .family import FamilyNote
 from .family import FamilyPerson
 from .family import FamilyPhoto
+from .family import FamilyStitch
 from .family import FamilyImage

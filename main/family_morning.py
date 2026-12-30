@@ -49,8 +49,9 @@ News = namedtuple('News', 'icon text to')
 # ids of those with a card for the new year. uncles: {id of a small one: theirs, and their
 # aunts}. has_film: there are photos for one. And since the morning before, came: who has rung
 # the bell of the house for the first time, drawn: who has something new on the fridge, photos:
-# how many there are.
-House = namedtuple('House', 'people lives ready uncles has_film came drawn photos')
+# how many there are. left: {id of a small one: how much of their patch isn't sewn yet}
+# (family_patch.py).
+House = namedtuple('House', 'people lives ready uncles has_film came drawn photos left')
 
 
 def on(day):
@@ -222,8 +223,18 @@ def _near(kids, house, day):
 # On a day with no news
 ###############################################################################
 def quiet(kids, house, day):
-  """Something to do, on three days of the week, and always something to know."""
+  """What is left of their mission, but not every day, something to do on three days of the week,
+  and always something to know."""
   uncles = [one for one in house.uncles.get(kids[0].id, []) if one.call_url]
+  sews = [kid for kid in kids if house.left.get(kid.id)]
+  if sews and day.toordinal() % 2:
+    n = house.left[sews[0].id]
+    text = plural(
+      n, 'Μία βελονιά ακόμα, και το σήμα είναι δικό σου!', 'Στο σήμα σου λείπουν {n} βελονιές!'
+    )
+    if len(kids) > 1:
+      text = _('Το σήμα θέλει ακόμα βελονιές: {names}', names=names(sews))
+    yield News('🧵', text.format(n=n), _home('mission'))
   if day.weekday() == WEDNESDAY:
     yield News('🖍️', _('Το ψυγείο θέλει μια καινούρια ζωγραφιά!'), _paper(kids[0]))
   elif day.weekday() == FRIDAY and uncles:

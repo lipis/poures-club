@@ -1,6 +1,7 @@
 """The phones of a family. Those that its good morning rings on (family_morning.py): whose each
 of them is, what is going on in every house when it is time, and the ringing itself (push.py).
-And those of the uncles, for the ideas of the small ones (family_notes.py).
+And those of the grown-ups: for the ideas of the small ones (family_notes.py), and for when one
+of them is done with their mission (family_missions.py).
 
 A phone is saved for whoever was the last to tap the bell on it (model.FamilyDevice), and
 apart from those of the members of the club (model.PushSubscription), so that nobody hears
@@ -20,6 +21,7 @@ from google.appengine.ext import ndb
 import family
 import family_midnight
 import family_morning
+import family_patch
 import family_room
 from i18n import gettext as _
 import model
@@ -33,7 +35,7 @@ EARLY = timedelta(minutes=5)  # the clock of the job isn't exactly that of the s
 # kids: who they hear it for. phones: the ids of those of theirs that ring already. asks:
 # nothing rings for the kids yet, so the bell is the first thing on the page.
 Bell = namedtuple('Bell', 'key day kids phones asks')
-# The same for an uncle or an aunt. asks: nothing of theirs rings yet.
+# The same for a grown-up, who hears of what the small ones do. asks: nothing of theirs rings yet.
 UncleBell = namedtuple('UncleBell', 'key phones asks')
 # on_parents: some of them have no account, so it is for the phone of a parent.
 Mornings = namedtuple('Mornings', 'key day ones on_parents')
@@ -63,7 +65,8 @@ def bell(me, people, now):
 
 
 def uncle_bell(me):
-  """For the ideas of the small ones. None for a member of the club who hears of it already,
+  """For the ideas of the small ones (family_notes.py), and for when one of them is done with
+  their mission (family_missions.py). None for a member of the club who hears of it already,
   with the rest of what is theirs."""
   device_dbs = model.FamilyDevice.query(model.FamilyDevice.person == me.db.key)
   phones = [db.key.id() for db in device_dbs]
@@ -82,6 +85,7 @@ def house(people, photo_dbs, day):
   uncles = family.uncles(people, lives)
   eve = family_midnight.eve(at)
   year = eve.year if eve else day.year
+  found, patch = model.FamilyStitch.by_person(people[0].home), family_patch.current()
   # A card isn't news: it has its own (family_morning.py).
   hung = [one for one in small if one.drawing and not family_room.for_year(one.drawing)]
   return family_morning.House(
@@ -93,6 +97,7 @@ def house(people, photo_dbs, day):
     came=[one for one in people if is_new(one.db.came)],
     drawn=[one for one in hung if is_new(family_midnight.opened(one.drawing))],
     photos=sum(is_new(db.created) for db in photo_dbs),
+    left={one.id: len(family_patch.left(patch, found.get(one.id, {}))) for one in small},
   )
 
 
@@ -120,12 +125,12 @@ def ring(device_dbs, who, says, day, ttl):
   return push.deliver(device_dbs, who, says.title, says.body, url, TAG, ttl, again=True)
 
 
-def hello(device_db, is_uncle=False):
+def hello(device_db, is_grown=False):
   """Right after they tap the bell, so that they hear how it is."""
   title, body = (
     '🔔 ' + _('Ντιν ντον!'),
-    _('Έτσι θα χτυπάω όταν τα παιδιά έχουν μια ιδέα.')
-    if is_uncle
+    _('Έτσι θα χτυπάω όταν τα παιδιά έχουν νέα.')
+    if is_grown
     else _('Έτσι θα χτυπάω κάθε πρωί στις 10, με τα νέα του σπιτιού.'),
   )
   return push.deliver([device_db], device_db.person.id(), title, body, flask.url_for('family'), TAG)

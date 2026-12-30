@@ -1,6 +1,7 @@
 # extends 'base.html'
 # import 'macro/family.html' as fam with context
 # import 'macro/family_midnight.html' as midnight with context
+# import 'macro/family_mission.html' as patches with context
 # import 'macro/family_morning.html' as morning with context
 # import 'macro/family_box.html' as boxes with context
 # import 'macro/family_space.html' as space with context
@@ -100,12 +101,12 @@
   # endif
 # endmacro
 
-## Until Santa comes there are rockets all around. In the crooked house there is always
-## something odd in the same places.
+## Until Santa comes there are rockets all around, and until the small ones are done with them
+## (family_patch.py). In the crooked house there is always something odd in the same places.
 # macro stands(key, class='', odd='')
   # if crooked
     {{den.odd(odd, class) if odd}}
-  # elif santa
+  # elif rockets
     {{space.pad(rockets[key], class)}}
   # endif
 # endmacro
@@ -154,6 +155,9 @@
       # if wrote
         <a class="ways-page is-fresh" href="#ideas" hx-boost="false"><span aria-hidden="true">💡</span> <b>{{_('Καινούριες ιδέες: {names}', names=wrote|map(attribute='nickname')|join(', '))}}&nbsp;<span class="bi bi-arrow-down" aria-hidden="true"></span></b></a>
       # endif
+      # if mission and mission.fresh
+        <a class="ways-page is-fresh" href="#mission" hx-boost="false"><span aria-hidden="true">🧑‍🚀</span> <b>{{_('Αποστολή εξετελέσθη: {names}', names=mission.fresh|map(attribute='person.nickname')|join(', '))}}&nbsp;<span class="bi bi-arrow-down" aria-hidden="true"></span></b></a>
+      # endif
       # if fridge or blank
         <a class="ways-page{{' is-fresh' if fresh}}" href="#fridge" hx-boost="false"><span aria-hidden="true">🧲</span> <b>{{_('Καινούρια ζωγραφιά: {names}', names=fresh|map(attribute='person.nickname')|join(', ')) if fresh else _('Το ψυγείο μας')}}&nbsp;<span class="bi bi-arrow-down" aria-hidden="true"></span></b></a>
       # endif
@@ -182,7 +186,8 @@
   # endif
 
   ## The small ones are at the bottom of the house, and they are who everybody
-  ## comes for: their faces are up here too, for those who can't read yet as well.
+  ## comes for: their faces are up here too, for those who can't read yet as well, in the suit
+  ## of their mission.
   ## One who has come in alone has their own room and their uncles over them. And whoever
   ## has no light in their window yet, of any age, the bell (family_bell.html).
   # set is_dark = rings and not me.db.face
@@ -205,16 +210,10 @@
       # endif
     </div>
   # endif
-  # if small
-    <nav class="family-kids" aria-label="{{_('Τα παιδιά')}}" style="--phone: {{in_a_row(small|length, 3)}}; --wide: {{in_a_row(small|length, 6)}}">
-      # for one in small
-        <a class="family-kid" {{fam.wall(one.toy)}} href="{{url_for('family_life', username=one.person.username)}}">
-          {{fam.face(one.person)}}
-          <span class="kid-toy" aria-hidden="true">{{one.toy.figure}}</span>
-          <b>{{one.person.nickname}}</b>
-        </a>
-      # endfor
-    </nav>
+  # if mission
+    # call patches.panel(mission, lives, me)
+      {{heading(_('Αποστολή: {what}', what=_(mission.patch.title)))}}
+    # endcall
   # endif
 
   # if ideas
@@ -262,7 +261,7 @@
             # for one in floor.small
               {{stop(one.person, one)}}
             # endfor
-            # if (santa or crooked) and floor.clock and loop.index <= 2
+            # if (rockets or crooked) and floor.clock and loop.index <= 2
               ## The one that they saw leave. Next to a clock there is room for it.
               <li class="floor-rocket">{{stands(('saturn-v', 'shuttle')[loop.index0], odd=('armour', 'plant')[loop.index0])}}</li>
             # endif
@@ -467,9 +466,10 @@
 
   # if crooked
     {{den.goodnight()}}
-  # elif santa
+  # elif rockets
     ## And the one that it is all about at the end of the page, as big as it is.
     <div class="last-rocket">{{stands('starship')}}</div>
     {{space.note()}}
+    {{patches.sews(mission) if mission}}
   # endif
 # endblock

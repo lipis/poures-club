@@ -57,6 +57,7 @@ import {initFamilyDoor} from './family-door';
 import {initFamilyEasel} from './family-easel';
 import {initFamilyLetter} from './family-letter';
 import {initFamilyMidnight} from './family-midnight';
+import {initFamilyMission} from './family-mission';
 import {initFamilyMorning} from './family-morning';
 import {initFamilyRoom} from './family-room';
 import {initFamilyShow} from './family-show';
@@ -188,6 +189,7 @@ export const initPage = (): void => {
   initFamilyDoor();
   initFamilyEasel();
   initFamilyMidnight();
+  initFamilyMission();
   initFamilyMorning();
   initFamilyLetter();
   initFamilyLift();

@@ -649,12 +649,10 @@ svg.crooked-art {
 .is-crooked .family-toy {
   box-shadow: 0 0 0 4px var(--gilt), 0 16px 22px -8px var(--oc-black);
 }
-.is-crooked .family-kid {
-  &:nth-child(odd) {
-    rotate: -1.2deg;
-  }
-  &:nth-child(even) {
-    rotate: 1deg;
+.is-crooked .kid-plate {
+  rotate: -1.6deg;
+  .family-kid:nth-child(even) & {
+    rotate: 1.4deg;
   }
 }
 /* An old one, and something lives in its corner. */

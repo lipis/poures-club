@@ -972,28 +972,16 @@
   }
 }
 
-/* The small ones on top of the page, in the colours of their toy: a face to press
-   for each, and it leads to their room. */
-.family-kids {
-  --in-a-row: var(--phone);
-  --gap: 10px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--gap);
-  margin-bottom: 24px;
-  @media (--tablet-up) {
-    --in-a-row: var(--wide);
-    --gap: 14px;
-  }
-}
-.family-kid,
+/* For one of the small ones: their own room, and who to call. */
 .family-mine {
   position: relative;
   isolation: isolate;
+  margin-bottom: 14px;
+  padding: 16px 14px 12px;
   border-radius: 18px;
   background: var(--room);
   color: var(--ink);
+  container-type: inline-size;
   &::before {
     content: '';
     position: absolute;
@@ -1003,87 +991,6 @@
     background: var(--paper) 0 0 / var(--paper-size);
     opacity: 0.5;
   }
-}
-.family-kid {
-  display: grid;
-  flex: 0 0 calc((100% - (var(--in-a-row) - 1) * var(--gap)) / var(--in-a-row));
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  align-content: start;
-  gap: 8px;
-  padding: 14px 6px 10px;
-  box-shadow: 0 6px 14px -8px var(--oc-gray-9);
-  font-size: 18px;
-  line-height: 1.3;
-  touch-action: manipulation;
-  /* Three in a row, and a long name fits. */
-  @media (--phone) {
-    padding-right: 3px;
-    padding-left: 3px;
-    font-size: clamp(15px, 4.4vw, 18px);
-    letter-spacing: -0.02em;
-  }
-  &:hover,
-  &:focus-visible {
-    color: var(--ink);
-    text-decoration: none;
-  }
-  .family-face {
-    width: min(84px, 100%);
-    height: auto;
-    margin: 0;
-    border: 4px solid var(--oc-white);
-    border-radius: 24px;
-    aspect-ratio: 1;
-    box-shadow: 0 6px 12px -5px var(--oc-gray-9);
-    rotate: -3deg;
-    transition: scale 160ms cubic-bezier(0.2, 2, 0.5, 1);
-    @media (--tablet-up) {
-      width: min(104px, 100%);
-      border-radius: 29px;
-      font-size: 46px;
-    }
-  }
-  &:nth-child(even) .family-face {
-    rotate: 3deg;
-  }
-  &:hover .family-face {
-    scale: 1.06;
-  }
-  &:active .family-face {
-    scale: 0.9;
-  }
-  b {
-    overflow: hidden;
-    max-width: 100%;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    @media (--tablet-up) {
-      font-size: 20px;
-    }
-  }
-}
-/* It sits on the corner of the face. */
-.kid-toy {
-  position: absolute;
-  top: 66px;
-  left: min(calc(50% + 14px), calc(100% - 38px));
-  font-size: 34px;
-  line-height: 1;
-  animation: family-bob 1.4s ease-in-out infinite alternate;
-  .family-kid:nth-child(even) & {
-    animation-delay: -0.7s;
-  }
-  @media (--tablet-up) {
-    top: 78px;
-    left: min(calc(50% + 22px), calc(100% - 50px));
-    font-size: 44px;
-  }
-}
-.family-mine {
-  container-type: inline-size;
-  margin-bottom: 14px;
-  padding: 16px 14px 12px;
 }
 
 /* Somebody's own room (family_life.html): their clock, bigger, and their whole
