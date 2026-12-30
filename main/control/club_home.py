@@ -34,6 +34,7 @@ ICONS = {
   clubs.AGENTS: 'terminal',
   clubs.MARATHON: 'stopwatch',
   clubs.CYCLING: 'bicycle',
+  clubs.BULLDOGS: 'cup-straw',
   clubs.WARCRAFT: 'controller',
 }
 ENDPOINTS = {key: 'club_%s' % key for key in ICONS}
@@ -138,6 +139,10 @@ def whats_on(user_db, key):
       poker_store.name_text(night_db) or _('Βραδιά πόκερ'),
       poker_store.when_text(night_db),
     )
+  if key == clubs.BULLDOGS:
+    from .bulldog import next_line  # it imports the ones that import this module
+
+    return next_line()
   return None
 
 

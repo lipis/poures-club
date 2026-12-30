@@ -12,6 +12,7 @@ Tennis always comes first; the rest are the undercard.
 | Chess | games between members on chess.com, refreshed every week |
 | Marathon, Cycling | rankings of the members' personal records, from their watches |
 | Agents | a page for the ones who play with AI, by invitation only |
+| Bulldogs | the regulars of a pub: who is in tonight, and a beer mat from every evening. Which pub it is, only they know |
 | Warcraft III | where it all started, in 2002 |
 
 Some more are only a name so far: padel, beach volley, 3 on 3.
@@ -524,6 +525,29 @@ records come from:
 - **Whoever shows no records is an egg.** It has no numbers, and nobody knows what will come out.
 - **What the bench of the Academy says** about somebody, a goal and a week, is on their page
   too, and only they see it.
+
+## The Bulldogs
+
+Some of us are regulars at the same pub, and it's where we celebrate, hold our meetings and
+take the big decisions. Which one it is they only say inside: whoever runs the club writes it
+in its room, and everybody else finds the front of a pub at night, with shadows behind the
+glass.
+
+- **One tap is all it takes.** The next seven days are glasses on a blackboard. Whoever taps
+  one first calls that evening, and nobody has to say yes to it. The next ones are in, and
+  another tap takes them out.
+- **The others hear of it after two minutes**, so a slip is no news. Whoever is in also hears
+  when the hour changes, when it's off or back on, and in the morning of the day.
+- **It needs no reason.** Whoever has one writes it down. When nobody does it's somebody's
+  birthday, or else that it's a Thursday.
+- **Whoever is in is at a window of the pub**, and the captain is at its door.
+- **Everybody has a glass on the shelf**, as full as the last ten evenings saw them. Whoever
+  looks from outside sees them all full.
+- **Every evening leaves a beer mat**: when it was, why, who was there, and one line about what
+  was said or decided, from anybody who was. Whoever forgot to tap has a week to say that they
+  were there too, and an old one that nobody wrote down goes up at any time.
+- **Whoever called it and whoever runs the club** call it off, and take that back. Until it's
+  over any member changes its hour and its reason.
 
 ## The tennis profile
 

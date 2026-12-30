@@ -1,0 +1,320 @@
+"""The evenings of the Bulldogs (bulldogs.py): how one is called, who may do what and until
+when, and what their page makes of them. The pages are in app_test.py."""
+
+from datetime import date
+from datetime import datetime
+from datetime import time
+from datetime import timedelta
+import os
+import sys
+import unittest
+
+# config reads this once, when it is first imported: see tests/app_test.py.
+os.environ['POURES_TESTING'] = '1'
+MAIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main')
+sys.path.insert(0, MAIN)
+
+import bulldogs  # noqa: E402
+import i18n  # noqa: E402
+import model  # noqa: E402
+
+THURSDAY = date(2027, 1, 7)
+FRIDAY = THURSDAY + timedelta(days=1)
+
+
+def at(day, hour, minute=0):
+  """That hour in Greece, as it is saved. 26 is two in the morning after."""
+  return bulldogs.to_utc(datetime.combine(day, time()) + timedelta(hours=hour, minutes=minute))
+
+
+NOW = at(THURSDAY, 18)
+
+
+def user(number, name='', **more):
+  name = name or 'Rex %d' % number
+  more = {'clubs': [bulldogs.CLUB], 'active': True, **more}
+  return model.User(id=number, name=name, nickname=name, username='rex%d' % number, **more)
+
+
+REX, FIDO, LAIKA = user(1, 'Rex'), user(2, 'Fido'), user(3, 'Laika')
+OWNER = user(4, 'Top', owns=[bulldogs.CLUB])
+ADMIN = user(5, 'Root', admin=True, clubs=['tennis'])
+CAT = user(6, 'Cat', clubs=['tennis'])
+
+
+class Paper(bulldogs.Book):
+  """The book without a datastore: a page is what was put on it, not what somebody holds."""
+
+  def __init__(self, *evening_dbs):
+    self.pages = {}
+    for evening_db in evening_dbs:
+      self.put(evening_db)
+
+  def get(self, day):
+    page = self.pages.get(day.isoformat())
+    return model.Evening(key=bulldogs.key_of(day), **page) if page else None
+
+  def put(self, evening_db):
+    self.pages[evening_db.key.id()] = evening_db.to_dict(exclude=['modified'])
+
+  def drop(self, evening_db):
+    del self.pages[evening_db.key.id()]
+
+  def all(self):
+    return [self.get(date.fromisoformat(day)) for day in self.pages]
+
+  def write(self, fn):
+    return fn()
+
+
+def evening(day, *who, hour=21, minute=0, created=None, **more):
+  """One that the first of them has called, the day before if nobody says when."""
+  start = at(day, hour, minute)
+  return model.Evening(
+    key=bulldogs.key_of(day),
+    user_key=who[0].key,
+    starts_at=start,
+    going_keys=[user_db.key for user_db in who],
+    created=created or start - timedelta(days=1),
+    **more,
+  )
+
+
+class NightTest(unittest.TestCase):
+  def test_the_night_belongs_to_the_day_before(self):
+    for hour, day in ((18, THURSDAY), (24, THURSDAY), (28.9, THURSDAY), (29.1, FRIDAY)):
+      self.assertEqual(bulldogs.tonight(at(THURSDAY, hour)), day, hour)
+
+  def test_an_evening_is_coming_until_its_night_is_over(self):
+    evening_db = evening(THURSDAY, REX)
+    for hour, coming, started in (
+      (18, True, False),
+      (21, True, True),
+      (28.9, True, True),
+      (29.1, False, True),
+    ):
+      now = at(THURSDAY, hour)
+      self.assertEqual(bulldogs.is_coming(evening_db, now), coming, hour)
+      self.assertEqual(bulldogs.has_started(evening_db, now), started, hour)
+
+  def test_the_hour_it_starts_when_nobody_says(self):
+    usual = bulldogs.usual
+    self.assertEqual(usual([], THURSDAY), bulldogs.OPENS)
+    week = timedelta(days=7)
+    book = [
+      evening(THURSDAY - week, REX, hour=20, minute=30),
+      evening(FRIDAY - week, REX, hour=22),
+      evening(FRIDAY - 2 * week, REX, hour=21),
+      evening(date(2026, 12, 21), REX, hour=22),
+    ]
+    # That of the last one on the same day, or else what most of the last ones had.
+    self.assertEqual(usual(book, THURSDAY), time(20, 30))
+    self.assertEqual(usual(book, FRIDAY), time(22))
+    self.assertEqual(usual(book, date(2027, 1, 9)), time(22))
+
+  def test_when_somebody_is_there_already(self):
+    start = lambda day, now: bulldogs.to_local(bulldogs.start_of(day, bulldogs.OPENS, now))
+    said = lambda *args: start(*args).strftime('%d %H:%M')
+    self.assertEqual(said(THURSDAY, NOW), '07 21:00')
+    self.assertEqual(said(THURSDAY, at(THURSDAY, 22, 50)), '07 22:30')
+    # In the small hours it's still on that day.
+    self.assertEqual(said(THURSDAY, at(THURSDAY, 25, 10)), '07 23:30')
+    self.assertEqual(said(FRIDAY, at(THURSDAY, 22, 50)), '08 21:00')
+
+  def test_nine_is_nine_in_summer_too(self):
+    for day in (date(2027, 1, 7), date(2027, 7, 1), date(2027, 3, 28), date(2027, 10, 31)):
+      start = bulldogs.start_of(day, bulldogs.OPENS, NOW)
+      self.assertEqual(bulldogs.to_local(start).time(), bulldogs.OPENS, day)
+      self.assertEqual(bulldogs.to_local(start).date(), day)
+
+
+class TapsTest(unittest.TestCase):
+  def come(self, book, user_db, day=THURSDAY, now=NOW, **more):
+    start = bulldogs.start_of(day, bulldogs.OPENS, now)
+    return bulldogs.come(book, day, user_db, start, now, **more)
+
+  def test_the_first_tap_calls_it_and_the_next_ones_are_in(self):
+    book = Paper()
+    evening_db, called = self.come(book, REX)
+    self.assertTrue(called)
+    self.assertEqual((evening_db.user_key, evening_db.what, evening_db.why), (REX.key, '', ''))
+    evening_db, called = self.come(book, FIDO, now=NOW + timedelta(hours=1))
+    self.assertFalse(called)
+    self.assertEqual(evening_db.going_keys, [REX.key, FIDO.key])
+    # The same tap twice.
+    self.come(book, FIDO)
+    self.assertEqual(book.get(THURSDAY).going_keys, [REX.key, FIDO.key])
+    self.assertEqual(book.get(THURSDAY).created, NOW)
+
+  def test_the_last_one_who_leaves_takes_it_with_them(self):
+    book = Paper(evening(THURSDAY, REX, FIDO))
+    bulldogs.leave(book, THURSDAY, LAIKA, NOW)
+    bulldogs.leave(book, THURSDAY, REX, NOW)
+    self.assertEqual(book.get(THURSDAY).going_keys, [FIDO.key])
+    bulldogs.leave(book, THURSDAY, FIDO, NOW)
+    self.assertEqual(book.all(), [])
+    bulldogs.leave(book, THURSDAY, FIDO, NOW)  # nothing to leave
+
+  def test_a_week_to_say_that_they_were_there_too(self):
+    start = at(THURSDAY, 21)
+    evening_db = evening(THURSDAY, REX)
+    late = start + bulldogs.LATE + timedelta(minutes=1)
+    self.assertTrue(bulldogs.can_answer(FIDO, evening_db, start + bulldogs.LATE))
+    self.assertFalse(bulldogs.can_answer(FIDO, evening_db, late))
+    self.assertFalse(bulldogs.can_answer(CAT, evening_db, NOW))
+    book = Paper(evening_db)
+    self.assertEqual(self.come(book, FIDO, now=late), (None, False))
+    bulldogs.leave(book, THURSDAY, REX, late)
+    self.assertEqual(book.get(THURSDAY).going_keys, [REX.key])
+    # One from last summer that somebody has just put up.
+    old = evening(date(2026, 7, 2), REX, created=NOW)
+    self.assertTrue(bulldogs.can_answer(FIDO, old, NOW + timedelta(days=6)))
+
+  def test_called_off_and_back(self):
+    book = Paper(evening(THURSDAY, REX, FIDO))
+    self.assertTrue(bulldogs.call_off(book, THURSDAY, OWNER, NOW))
+    self.assertIsNone(bulldogs.get(book, THURSDAY))
+    self.assertEqual(bulldogs.everything(book), [])
+    self.assertIsNone(bulldogs.call_off(book, THURSDAY, REX, NOW))
+    # Only whoever did it takes it back.
+    nothing = (None, False)
+    self.assertEqual(bulldogs.back_on(book, THURSDAY, REX, NOW), nothing)
+    evening_db, heard = bulldogs.back_on(book, THURSDAY, OWNER, NOW + timedelta(minutes=1))
+    self.assertEqual((evening_db.going_keys, heard), ([REX.key, FIDO.key], False))
+    self.assertEqual(bulldogs.get(book, THURSDAY), evening_db)
+    self.assertEqual(bulldogs.back_on(book, THURSDAY, OWNER, NOW), nothing)
+    # After QUIET the others have heard that it was off.
+    bulldogs.call_off(book, THURSDAY, OWNER, NOW)
+    self.assertTrue(bulldogs.back_on(book, THURSDAY, OWNER, NOW + bulldogs.QUIET)[1])
+    # A new one on a day that was called off starts from nothing.
+    bulldogs.call_off(book, THURSDAY, REX, NOW)
+    evening_db, called = self.come(book, LAIKA)
+    self.assertEqual((called, evening_db.going_keys), (True, [LAIKA.key]))
+
+  def test_the_form_changes_only_what_it_says(self):
+    book = Paper(evening(THURSDAY, REX, FIDO, why='Rain'))
+    start = at(THURSDAY, 20)
+    evening_db, before = bulldogs.change(book, THURSDAY, {'starts_at': start})
+    self.assertEqual((before, evening_db.starts_at), (at(THURSDAY, 21), start))
+    self.assertEqual((evening_db.why, len(evening_db.going_keys)), ('Rain', 2))
+    bulldogs.change(book, THURSDAY, {}, came=[LAIKA.key, FIDO.key], missed=[REX.key])
+    self.assertEqual(book.get(THURSDAY).going_keys, [FIDO.key, LAIKA.key])
+    # Somebody was there.
+    bulldogs.change(book, THURSDAY, {}, missed=[FIDO.key, LAIKA.key])
+    self.assertEqual(book.get(THURSDAY).going_keys, [FIDO.key, LAIKA.key])
+    self.assertEqual(bulldogs.change(book, FRIDAY, {'why': 'x'}), (None, None))
+
+
+class WhoMayTest(unittest.TestCase):
+  def test_who_is_in(self):
+    self.assertTrue(all(map(bulldogs.can_see, (REX, OWNER, ADMIN))))
+    self.assertFalse(any(map(bulldogs.can_see, (CAT, None, user(9, active=False)))))
+    self.assertEqual([bulldogs.is_member(db) for db in (REX, ADMIN)], [True, False])
+    self.assertEqual([bulldogs.runs(db) for db in (REX, OWNER, ADMIN)], [False, True, True])
+
+  def may(self, check, now, *who):
+    evening_db = evening(THURSDAY, REX, FIDO)
+    return [bool(check(user_db, evening_db, *now)) for user_db in who]
+
+  def test_until_its_over_any_member_changes_it(self):
+    everybody = REX, FIDO, LAIKA, OWNER, ADMIN, CAT
+    tonight, after = at(THURSDAY, 27), at(THURSDAY, 30)
+    self.assertEqual(self.may(bulldogs.can_change, [tonight], *everybody), [True] * 5 + [False])
+    fixers = [True, False, False, True, True, False]
+    self.assertEqual(self.may(bulldogs.can_change, [after], *everybody), fixers)
+    self.assertEqual(self.may(bulldogs.can_fix, [], *everybody), fixers)
+
+  def test_who_was_there_and_what_was_said_only_from_its_start_on(self):
+    everybody = REX, FIDO, LAIKA, OWNER, ADMIN, CAT
+    for check, who in (
+      (bulldogs.can_tick, [True, False, False, True, True, False]),
+      (bulldogs.can_write, [True, True, False, True, True, False]),
+    ):
+      self.assertEqual(self.may(check, [NOW], *everybody), [False] * 6)
+      for now in (at(THURSDAY, 21), at(THURSDAY, 24 * 30)):
+        self.assertEqual(self.may(check, [now], *everybody), who)
+
+
+class PageTest(unittest.TestCase):
+  def setUp(self):
+    self.regulars = [REX, FIDO, LAIKA, OWNER]
+
+  def why(self, evening_db, now=NOW, regulars=None, **more):
+    return bulldogs.reason(evening_db, regulars or self.regulars, now, **more)
+
+  def test_there_is_always_a_reason(self):
+    evening_db = evening(THURSDAY, REX)
+    self.assertEqual(self.why(evening_db), 'Επειδή είναι Πέμπτη')
+    self.assertEqual(self.why(evening_db, at(FRIDAY, 12)), 'Επειδή ήταν Πέμπτη')
+    born = user(7, 'Balto', birthday=date(1990, 1, 7))
+    regulars = [*self.regulars, born]
+    self.assertEqual(self.why(evening_db, regulars=regulars), 'Γενέθλια: Balto')
+    self.assertEqual(bulldogs.kind_of(evening_db, regulars), bulldogs.PARTY)
+    self.assertEqual(bulldogs.kind_of(evening_db, self.regulars), bulldogs.BEERS)
+    # Theirs wins, then what they say it is.
+    evening_db.what = bulldogs.MEETING
+    self.assertEqual(self.why(evening_db, regulars=regulars), 'Meeting')
+    evening_db.why = 'Who owes a round'
+    self.assertEqual(self.why(evening_db, regulars=regulars), 'Who owes a round')
+    evening_db.what, evening_db.why = bulldogs.BEERS, ''
+    self.assertEqual(self.why(evening_db), 'Επειδή είναι Πέμπτη')
+
+  def test_whoever_doesnt_hear_of_the_summits(self):
+    evening_db = evening(THURSDAY, REX, what=bulldogs.SUMMIT, why='The next one', note='Far away')
+    self.assertEqual(bulldogs.said(evening_db), (bulldogs.SUMMIT, 'The next one', 'Far away'))
+    self.assertEqual(bulldogs.said(evening_db, hush=True), ('', '', ''))
+    self.assertEqual(bulldogs.kind_of(evening_db, self.regulars, hush=True), bulldogs.BEERS)
+    self.assertEqual(self.why(evening_db, hush=True), 'Επειδή είναι Πέμπτη')
+    # The rest is the same for everybody.
+    evening_db = evening(THURSDAY, REX, what=bulldogs.PARTY, why='We won')
+    self.assertEqual(bulldogs.said(evening_db, hush=True), (bulldogs.PARTY, 'We won', ''))
+
+  def test_when_as_somebody_would_say_it(self):
+    said = lambda evening_db, now=NOW: bulldogs.when_text(evening_db, now)
+    self.assertEqual(said(evening(THURSDAY, REX)), 'Απόψε')
+    self.assertEqual(said(evening(THURSDAY, REX, hour=14), at(THURSDAY, 12)), 'Σήμερα')
+    self.assertEqual(said(evening(THURSDAY, REX), at(THURSDAY, 22)), 'Τώρα')
+    self.assertEqual(said(evening(FRIDAY, REX)), 'Αύριο')
+    self.assertEqual(said(evening(date(2027, 1, 9), REX)), 'Σάββατο 9 Ιανουαρίου')
+    # An old one says its year too.
+    self.assertIn('2026', said(evening(date(2026, 7, 2), REX)))
+
+  def test_the_next_one_first_and_then_the_last_one_first(self):
+    days = [THURSDAY + timedelta(days=n) for n in (9, -3, 0, -8, 1)]
+    book = [evening(day, REX) for day in days]
+    of = lambda dbs: [(bulldogs.day_of(db) - THURSDAY).days for db in dbs]
+    self.assertEqual(of(bulldogs.coming(book, NOW)), [0, 1, 9])
+    self.assertEqual(of(bulldogs.older(book, NOW)), [-3, -8])
+
+  def test_the_shelf(self):
+    founder = user(8, 'Hachi', founder=True)
+    older = [evening(THURSDAY - timedelta(days=n + 1), FIDO, OWNER) for n in range(12)]
+    older[0].going_keys.append(LAIKA.key)
+    older[11].going_keys.append(REX.key)  # too long ago to count
+    shelf = bulldogs.shelf([REX, FIDO, LAIKA, founder, OWNER], older)
+    self.assertEqual(
+      [(glass.user.nickname, glass.came, glass.of) for glass in shelf],
+      [('Top', 10, 10), ('Hachi', 0, 10), ('Fido', 10, 10), ('Laika', 1, 10), ('Rex', 0, 10)],
+    )
+    self.assertEqual({glass.of for glass in bulldogs.shelf([REX, FIDO], older[:3])}, {3})
+    self.assertEqual({glass.of for glass in bulldogs.shelf([REX, FIDO], [])}, {0})
+
+  def test_the_pub_on_a_map(self):
+    pub = bulldogs.pub('The Fox & the Barrel, Made-up Street 12, Town')
+    self.assertEqual(pub.name, 'The Fox & the Barrel')
+    self.assertTrue(pub.url.endswith('query=The+Fox+%26+the+Barrel%2C+Made-up+Street+12%2C+Town'))
+    self.assertEqual(bulldogs.pub('The Fox').name, 'The Fox')
+    self.assertIsNone(bulldogs.pub(''))
+
+  def test_all_that_it_can_be_is_drawn_and_in_every_language(self):
+    for key, name in bulldogs.WHAT:
+      self.assertTrue(
+        os.path.exists(os.path.join(MAIN, 'static', 'img', 'bulldogs', key + '.svg')), key
+      )
+      if not name.isascii():
+        for lang, words in i18n.WORDS.items():
+          self.assertIn(name, words, lang)
+
+
+if __name__ == '__main__':
+  unittest.main()

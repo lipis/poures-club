@@ -90,6 +90,12 @@ SIGNS = {
   % (1.8, 'M-6.6 3.6L-2.6-4H4.6L-.4 3.6zM-3.8-6.6L-.4 3.6M6.6 3.6L3.6-7H6.4M-5.6-6.6h3.4')
   + '<g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="-6.6" cy="3.6" r="4.8"/>'
   '<circle cx="6.6" cy="3.6" r="4.8"/></g>',
+  clubs.BULLDOGS: (
+    '<path d="M-9.600-6.600a3.400 3.400 0 0 1 3.800-3.500 4.200 4.200 0 0 1 7.200-.3A3.300 3.300 0 0 1 5-6.900c0 1.500-.7 2.500-1.800 3h-11'
+    'c-1.200-.5-1.800-1.500-1.800-2.700z"/><path fill-rule="evenodd" d="M-7.900-2.500H3.300V11.500H-7.900zM-5.200.2h1.900v8.600'
+    'h-1.900zM-1.300.2H.6v8.600h-1.900z"/><path fill="none" stroke="currentColor" stroke-width="2.200"'
+    ' d="M3.300-.8H7a2.200 2.200 0 0 1 2.200 2.200v5A2.200 2.200 0 0 1 7 8.600H3.300"/>'
+  ),
   clubs.WARCRAFT: ''.join(
     '<path transform="rotate(%d)" d="M-1.3-10.5L0-12.5 1.3-10.5V3h-2.6zM-4 3.6h8v1.9h-8z'
     'M-1 5.5h2V11h-2z"/>' % turn
