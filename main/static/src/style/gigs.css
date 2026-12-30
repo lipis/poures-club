@@ -504,7 +504,8 @@ svg:is(.gig-art, .gig-name) {
 /* The show at half-time -------------------------------------------------------- */
 /* As big and as far to the middle as the court under it (.ct in live-stage.css). */
 .tv-halftime {
-  --s: min(100cqw / 900, 100cqh / 900);
+  --s: min(100cqw / 900, 100cqh / (900 + var(--more, 0)));
+  --up: calc(var(--more, 0) / 2);
   --night: color-mix(in srgb, var(--ct-out, var(--oc-blue-9)) 34%, var(--oc-gray-9));
   .ts-in {
     display: block;
@@ -514,7 +515,7 @@ svg:is(.gig-art, .gig-name) {
 }
 .th {
   position: absolute;
-  top: calc(50cqh - 450 * var(--s));
+  top: calc(50cqh - (450 - var(--up)) * var(--s));
   left: calc(50cqw - 800 * var(--s));
   width: calc(1600 * var(--s));
   height: calc(900 * var(--s));
@@ -523,12 +524,12 @@ svg:is(.gig-art, .gig-name) {
    small one, where the words are over the crowd. */
 @container spot (max-width: 800px) {
   .th {
-    top: calc(50cqh - 428 * var(--s));
+    top: calc(50cqh - (428 - var(--up)) * var(--s));
   }
 }
 @container spot (max-height: 230px) {
   .th {
-    top: calc(50cqh - 500 * var(--s));
+    top: calc(50cqh - (500 - var(--up)) * var(--s));
   }
   /* No room for the video. */
   .tv-halftime .th-play {

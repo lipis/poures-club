@@ -403,7 +403,7 @@ def new_token():
 
 def slam_due(player_keys, prefer=None, match_id=None):
   """The Slam place a match of these two would count for, or the one that a saved match does:
-  {'id', 'name', 'round', 'final'} or None."""
+  {'id', 'name', 'round', 'final', 'look'} or None."""
   pair = {key.id() for key in player_keys}
   for slam_db, pairs, rounds, _linked in slam_store.for_match_form(match_id, prefer):
     for a, b, round_index in pairs:
@@ -414,6 +414,7 @@ def slam_due(player_keys, prefer=None, match_id=None):
           'name': slam_db.name,
           'round': [label, blanks],
           'final': label == 'Final',
+          'look': slam_store.look_of(slam_db),
         }
   return None
 

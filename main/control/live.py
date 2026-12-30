@@ -243,6 +243,7 @@ def show(live_db, now=None, as_chair=False):
     'pause': pause_of(score) if is_on else None,
     'warm_until': epoch(live_db.created) + live_score.WARM_UP,
     'slam': slam_text(live_db),
+    'sign': sign_of(live_db),
     'now': epoch(now),
     'pace': pace_of(taps),
     'silent_at': epoch(silent_at),
@@ -320,6 +321,13 @@ def slam_text(live_db):
     'url': flask.url_for('slam_view', ref=slam['id']),
     'final': slam['final'],
   }
+
+
+def sign_of(live_db):
+  """What the boards behind the court say: the Slam without its year, or the club."""
+  if not live_db.look:
+    return 'POURES CLUB'
+  return greek.capitals(re.sub(r'\s*\d{4}$', '', live_db.slam['name']))
 
 
 def stat_rows(score, number=None):

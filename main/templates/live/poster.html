@@ -12,7 +12,7 @@
 # endmacro
 
 # macro poster(live_db, sides, watch_link)
-  <dialog class="live-share" id="live-share" data-surface="{{live_db.surface}}" aria-label="{{_('Κάλεσε κόσμο')}}">
+  <dialog class="live-share" id="live-share" data-surface="{{live_db.surface}}" data-look="{{live_db.look}}" aria-label="{{_('Κάλεσε κόσμο')}}">
     <div class="lt-card">
       <div class="lt-card-top"><span>POURES CLUB</span><span>LIVE TENNIS</span></div>
       <p class="lt-card-names">{{sides[0].name}} <i>v</i> {{sides[1].name}}</p>
@@ -30,7 +30,7 @@
 
 ## drawing: the code itself, which nobody else gets to see. Whoever scans it is the umpire.
 # macro pass(live_db, names, drawing)
-  <div class="lt-pass" data-surface="{{live_db.surface}}">
+  <div class="lt-pass" data-surface="{{live_db.surface}}" data-look="{{live_db.look}}">
     <span class="lt-code">{{drawing}}<svg class="lt-faces" viewBox="4 3 56 56" aria-hidden="true">{{potato.umpire('ump-pass')}}</svg></span>
     <div>
       <small>POURES CLUB</small>

@@ -1,0 +1,124 @@
+## What the court of a Slam has instead of that of any other match (seasons.LOOKS): the
+## ground, the light and the city of the real one, and for the Finals an arena. Its colours
+## are in courts.css, and stage.html draws the rest.
+
+## Its name on the boards: a long one gets smaller letters.
+# macro board_size(sign)
+  {{- 24 * 15 / sign|length -}}
+# endmacro
+
+# macro back(look, stage, show, spots, people, all)
+  <g id="ct-look-{{look}}">
+    <defs>
+      <g id="ct-hat">{{hat(look)}}</g>
+      <radialGradient id="ct-spill"><stop offset="0" class="ct-spill"/><stop offset=".4" class="ct-spill"/><stop offset="1" class="ct-spill" stop-opacity="0"/></radialGradient>
+      <radialGradient id="ct-lamps" cx="800" cy="500" r="1100" gradientUnits="userSpaceOnUse"><stop offset="0" class="ct-lamps-on"/><stop offset=".45" class="ct-lamps-half"/><stop offset="1" class="ct-lamps-off"/></radialGradient>
+      # if look == 'finals'
+        <linearGradient id="ct-beam" x2="0" y2="1"><stop offset="0" class="ct-beam-on"/><stop offset=".85" class="ct-beam-off"/></linearGradient>
+        <linearGradient id="ct-glow" x2="0" y2="1"><stop offset="0" class="ct-glow-on"/><stop offset="1" class="ct-glow-off"/></linearGradient>
+      # endif
+    </defs>
+    # if look == 'finals'
+      <use href="#ct-far"/><use href="#ct-sides"/>
+      ## The phones of the stand, in three lots.
+      # for lot in range(3)
+        <path class="ct-phones" style="--n: {{lot}}" d="{% for n in range(60) %}M{{(n * 211 + lot * 67) % 2300 - 350}} {{(n * n * 13 + n * 41 + lot * 29) % 420 - 300}}v6{% endfor %}"/>
+      # endfor
+    # else
+      <rect class="ct-sky" {{all}}/>
+      # if look == 'new-york'
+        ## At night, with the potato of the club for a moon.
+        <path class="ct-stars" d="M480 -58h0M548 -28h0M672 -70h0M716 -18h0M866 -62h0M905 -24h0M1046 -66h0M1108 -34h0M1150 -72h0M392 -44h0M340 -72h0M1226 -50h0"/>
+        <g class="ct-moon" transform="translate(752 -74) scale(.95)"><path d="M10.5 34c-1.2-9.5 5-18 15-19.5 6-.9 9.5 2.6 14.5 2.3 8.5-.5 14.5 5 14.5 13.2 0 9.5-8 16.5-18 17.5-6.5.7-10-1.3-15.5-1.5-6.3-.3-9.8-5.5-10.5-12z"/><path d="M20 27q3-2 5 0-2 3-5 0zM38 24q3-2 5 0-2 3-5 0zM29 38q3-2 5 0-2 3-5 0z"/></g>
+        <image class="ct-city" href="/p/img/nyc/manhattan.svg" x="94" y="-84" width="1392" height="240"/>
+      # else
+        <image class="ct-city" href="/p/img/courts/{{look}}.svg" x="140" y="-128" width="1320" height="240"/>
+      # endif
+      # set seats, top = stage.terrace(people)
+      <path class="ct-far" d="M200 {{'%.0f' % top}}H1400V204H200z"/>
+      <path class="ct-seat" d="{{seats}}"/>
+      <use href="#ct-sides"/>
+    # endif
+    <use href="#ct-floor"/>
+    # if look == 'paris'
+      {{clay(stage, show.score)}}
+    # elif look == 'london'
+      {{lawn(stage, show.score)}}
+    # elif look == 'finals'
+      <path class="ct-glow" fill="url(#ct-glow)" d="{{stage.path((-stage.SIDE_WALL, stage.BACK_WALL), (stage.SIDE_WALL, stage.BACK_WALL), (stage.SIDE_WALL, stage.BACK_WALL - 4.4), (-stage.SIDE_WALL, stage.BACK_WALL - 4.4))}}"/>
+    # endif
+    <rect {{all}} fill="url(#ct-lamps)"/>
+    # if look == 'finals'
+      <g class="ct-beams">
+        # for x, turn in ((150, -34), (420, -20), (690, -7), (910, 7), (1180, 20), (1450, 34))
+          <g transform="translate({{x}} -60) rotate({{turn}})"><path class="ct-beam" style="--n: {{loop.index0}}" fill="url(#ct-beam)" d="M-10 0h20l110 760h-240z"/></g>
+        # endfor
+      </g>
+      ## The rings of light over the arena, and the crown in them. When the final is over it
+      ## comes down, on whoever has won the year.
+      <g class="ct-ring"><ellipse class="ct-ring-far" cx="800" cy="-34" rx="430" ry="36"/><ellipse cx="800" cy="-26" rx="330" ry="25"/></g>
+      # set winner = show.score.winner if show.live_db.slam.final
+      <g class="ct-crown" id="ct-crown" {{('style="transform: %s"' % stage.crown(spots[winner]))|safe if winner is number}}><path d="M-36 -9L-43 -53L-22 -37L0 -67L22 -37L43 -53L36 -9Q0 -18 -36 -9z"/><path class="ct-crown-band" d="M-35 0Q0 -9 35 0"/></g>
+    # endif
+    # if look in ('finals', 'melbourne', 'new-york')
+      ## Painted on the ground at both ends, as wide as there is room: between the walls, and on
+      ## the screen of a phone.
+      # for y, tall, most in ((14.2, 1.9, 16), (-14.3, 1, 10.4))
+        <text class="ct-paint" transform="{{stage.lettering(show.sign, y, tall, most)}}" text-anchor="middle">{{show.sign}}</text>
+      # endfor
+    # endif
+    <use href="#ct-lines"/>
+  </g>
+# endmacro
+
+## The clay of Paris: dust, and the marks of this set.
+# macro clay(stage, score)
+  # for x, y, wide, high in ((560, 330, 330, 46), (980, 560, 420, 90), (420, 720, 380, 80), (1090, 262, 260, 30), (800, 850, 620, 70))
+    <ellipse class="ct-dust" cx="{{x}}" cy="{{y}}" rx="{{wide}}" ry="{{high}}" fill="url(#ct-spill)"/>
+  # endfor
+  # set far, near = stage.marks(score)
+  <path class="ct-marks" d="{{far}}"/><path class="ct-marks is-near" d="{{near}}"/>
+# endmacro
+
+## The lawn of London, mown along the court. It wears out as they play.
+# macro lawn(stage, score)
+  <path class="ct-lanes" d="{{stage.court().lanes}}"/>
+  # set games = score.games|sum + score.sets|map(attribute='games')|map('sum')|sum
+  <g opacity="{{'%.2f' % [0.25 + games / 32, 0.95]|min}}">
+    # for x, y, wide, high in stage.worn()
+      <ellipse cx="{{'%.0f' % x}}" cy="{{'%.0f' % y}}" rx="{{'%.0f' % wide}}" ry="{{'%.0f' % high}}" fill="url(#ct-spill)"/>
+    # endfor
+  </g>
+# endmacro
+
+## A hat for whoever is in the chair, to go on the potato of the club (live/potato.html).
+# macro hat(look)
+  # if look == 'paris'
+    ## A panama.
+    <path d="M15.5 21C15 7 21.5 1.5 28 3.2Q33 5.6 38 3.2C44.5 1.5 50.5 7 50.5 20z" fill="#fff3bf"/>
+    <path d="M15.2 15.5Q33 9 50.6 14.6L50.5 20.5Q33 14.5 15.4 21.5z" fill="#343a40"/>
+    <path d="M2.5 25C8 16.5 20 15.5 33 15.5S57 15.5 63 23.5C57 27.5 47 22 33 21.5S9 29 2.5 25z" fill="#fff3bf"/>
+  # elif look == 'london'
+    ## A bowler.
+    <path d="M14.5 20.5C13 6.5 22 .5 32.5 .5S52 6 51 19.5z" fill="#495057"/>
+    <path d="M14.4 16Q33 9.5 51.2 15L51 20Q33 14.5 14.6 21z" fill="#7048e8"/>
+    <path d="M6 23.5C4.5 18 9.5 17.5 14 19.5Q33 13 51.5 18.5C56 16.5 60.5 16.5 60 22Q56 27 50.5 24Q33 18.5 15.5 25Q10 28.5 6 23.5z" fill="#495057"/>
+  # elif look == 'new-york'
+    ## A cap of the city, with a P on it.
+    <path d="M12.5 22C13 9 24 4.5 35 5.5S52.5 13 53 21.5Q33 13.5 12.5 22z" fill="#364fc7"/>
+    <path d="M12.5 22Q33 13.5 53 21.5L60 27Q35 17.5 11 26.5z" fill="#fd7e14"/>
+    <path d="M30 15.5V8.7h3.6a2.2 2.2 0 0 1 0 4.4H30" fill="none" stroke="#fff"/>
+  # elif look == 'melbourne'
+    ## A hat with corks, against the flies.
+    <g stroke-width="1.4"><path d="M7 25v7M16 27.5v6M50 26.5v6M59 25v7" fill="none"/></g>
+    <path d="M16 20.5C15.5 8 21 2.5 27.5 4Q33 6.5 38.5 4C45 2.5 50 8 50 19.5z" fill="#d9a066"/>
+    <path d="M15.8 16Q33 9.5 50.2 15L50 20Q33 14.5 16 21z" fill="#495057"/>
+    <path d="M2.5 23.5C10 15.5 20 15.5 33 15.5S56 15.5 63 22.5C58 28 46 22 33 21.5S8 28.5 2.5 23.5z" fill="#d9a066"/>
+    <path d="M5 31.5h4v5h-4zM14 33h4v5h-4zM48 32h4v5h-4zM57 31.5h4v5h-4z" fill="#ffe8cc" stroke-width="1.6"/>
+  # else
+    ## A top hat.
+    <path d="M18.5 20.5L15.5 -9.5Q33 -14 50.5 -10L47.5 19.5z" fill="#343a40"/>
+    <path d="M17.8 13.5Q33 8.5 48.2 12.8L47.5 20Q33 14.5 18.5 20.5z" fill="#ae3ec9"/>
+    <path d="M7 24C5 19.5 11 18.5 18 19Q33 13.5 48 18.2C54 17.5 60.5 18 59 23Q55 26.5 48 24Q33 19 18 25Q11 28 7 24z" fill="#343a40"/>
+  # endif
+# endmacro

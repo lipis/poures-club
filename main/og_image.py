@@ -17,6 +17,7 @@ import unicodedata
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
+from greek import capitals as _caps
 import og_scenes
 
 WIDTH, HEIGHT = 1200, 630
@@ -76,19 +77,6 @@ def _background(width=WIDTH, height=HEIGHT, court=True):
   img = img.convert('RGBA')
   img.alpha_composite(overlay)
   return img
-
-
-# A Greek letter with what is over it, taken apart.
-GREEK_ACCENTS = re.compile('([\u0370-\u03ff])[\u0300-\u036f]+')
-
-
-def _caps(text):
-  # Greek capitals drop the accents (Παίκτης -> ΠΑΙΚΤΗΣ), the others keep theirs (año -> AÑO).
-  text = GREEK_ACCENTS.sub(r'\1', unicodedata.normalize('NFD', text))
-  text = unicodedata.normalize('NFC', text)
-  if 'ı' in text or 'İ' in text:  # a Turkish i keeps its dot (İznik -> İZNİK)
-    text = text.replace('i', 'İ')
-  return text.upper()
 
 
 # What the fonts have no letters for: emojis, above all.
