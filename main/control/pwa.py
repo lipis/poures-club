@@ -10,11 +10,15 @@ import auth
 import clubs as club_keys
 import config
 import i18n
+import iphone
 import og_image
 import slam_store
+import util
 
 from main import app
+from .family import family_guest
 from .logo import logo_url
+from .notify import push_bell_key
 
 _ = i18n.gettext
 
@@ -54,6 +58,27 @@ def pwa_install_state():
     user_db.app_installed = slam_store.today()
   user_db.put()
   return flask.jsonify({'state': state})
+
+
+def app_signin_url():
+  """In with one tap, back to this page, and in for good: nobody types a password on a phone
+  twice."""
+  service = 'google' if config.CONFIG_DB.has_google else 'gae'
+  return flask.url_for('signin_' + service, next=flask.request.path, remember='true')
+
+
+def app_last():
+  """The step that is left in the app of an iPhone (bit/app_last.html): 'signin', 'push' or ''."""
+  if not iphone.maybe_app(flask.request.user_agent.string):
+    return ''
+  if push_bell_key():
+    return 'push'
+  # The sign-in page asks for that itself, and the tour has only just begun.
+  busy = flask.request.endpoint in ('signin', 'club_tour')
+  return '' if busy or auth.account_db() or family_guest() else 'signin'
+
+
+app.jinja_env.globals.update(app_last=app_last, app_signin_url=app_signin_url)
 
 
 def brand():
@@ -199,10 +224,16 @@ def pwa_install_picture(shape):
 
 @app.route('/app/')
 def pwa_install_page():
+  """step=screen: the way to the Home Screen of an iPhone, for whoever doesn't sign in."""
+  agent, accepted = flask.request.user_agent.string, flask.request.accept_languages
+  signed_in = auth.account_db() or family_guest()
   return flask.render_template(
     'app.html',
     title=_('Εφαρμογή'),
     html_class='app-page',
+    guide=iphone.guide(agent, accepted.values()),
+    signed_in=bool(signed_in),
+    no_signin=util.param('step') == 'screen',
     description=_(
       'Βάλε το {brand} στην οθόνη του κινητού σου: iPhone, Android και υπολογιστής.', brand=brand()
     ),

@@ -1,0 +1,75 @@
+"""The app on an iPhone (/app/, app.html).
+
+A page can't install itself there: Add to Home Screen is behind Share, and Share is behind
+one more button since iOS 26. So the page shows the buttons themselves, in the order that
+they are tapped and with the names that this iPhone has for them. A phone is often in
+another language than the site is read in, and then nobody finds "Κοινή χρήση". They are on
+the upper half of the screen, because the lists of the phone open over the lower one, and a
+potato stands over the place of the first.
+
+guide() works out which buttons, from what the browser says about itself.
+
+The last step is in the app itself, because an iPhone has notifications nowhere else: the
+first time that it opens from its icon with them off, it asks for them over the page
+(bit/app_last.html). Safari hands its cookies over to the app when that is added, so whoever
+signs in first is in there too, and that is why /app/ starts with it. Whoever isn't in is
+asked for that first."""
+
+import re
+from collections import namedtuple
+
+# What iOS calls its buttons, by the language of the phone.
+Names = namedtuple('Names', 'share more add_to add')
+NAMES = {
+  'en': Names('Share', 'View More', 'Add to Home Screen', 'Add'),
+  'el': Names('Κοινή χρήση', 'Περισσότερα', 'Προσθήκη στην οθόνη Αφετηρίας', 'Προσθήκη'),
+}
+
+# menu: the button that Share is behind, if there is one. place: where the first button
+# is on the screen, when that is certain. folded: the list of Share opens with only its first
+# few, and Add to Home Screen is behind View More.
+Guide = namedtuple('Guide', 'browser menu place folded names')
+
+# The browsers inside other apps, which can't install anything. Theirs have no
+# "Safari/" in what they say, and these few have it.
+INSIDE = re.compile(r'FBAN|FBAV|Instagram|GSA/|LinkedInApp|Snapchat|TikTok|Twitter|Line/')
+
+
+def browser_of(agent):
+  """safari, chrome, other, inside (another app, or our own one from the Home Screen), or
+  '' when it is no iPhone."""
+  if not re.search(r'iPhone|iPod', agent):
+    return ''
+  if 'Safari/' not in agent or INSIDE.search(agent):
+    return 'inside'
+  if 'CriOS/' in agent:
+    return 'chrome'
+  return 'safari' if 'Version/' in agent and 'EdgiOS/' not in agent else 'other'
+
+
+def maybe_app(agent):
+  """Is this the app from the Home Screen, on an iPhone or an iPad? The browsers inside other
+  apps say the same about themselves, so app-guide.ts has the last word."""
+  return bool(re.search(r'iPhone|iPod|iPad|Macintosh', agent)) and 'Safari/' not in agent
+
+
+def safari_of(agent):
+  """The version of Safari. The iOS that it says it runs on has stopped at 18."""
+  found = re.search(r'Version/(\d+)', agent)
+  return int(found[1]) if found else 0
+
+
+def names_for(languages):
+  """The names in the first language of the phone, and in English for one that isn't here."""
+  first = next(iter(languages), '') or ''
+  return NAMES.get(first.replace('_', '-').split('-')[0].lower(), NAMES['en'])
+
+
+def guide(agent, languages):
+  """languages: the ones that the browser asks for, the phone's own first."""
+  browser, version = browser_of(agent), safari_of(agent)
+  menu = place = ''
+  if browser == 'safari':
+    menu = 'lines' if version >= 27 else 'dots' if version == 26 else ''
+    place = {'lines': 'left', 'dots': 'right'}.get(menu, 'middle')
+  return Guide(browser, menu, place, bool(menu), names_for(languages))

@@ -1,0 +1,364 @@
+/* The app on an iPhone, button by button (bit/iphone_guide.html). It fills the screen,
+   and nothing of it needs scrolling: Safari hides its buttons from a page that moves.
+   What to tap is on the upper half, because the phone's own lists open over the lower one.
+   The colour of the page itself is under the bar of Safari. */
+
+/* In the app itself /app/ is the page that computers have. */
+@media (display-mode: standalone) {
+  [data-guide] {
+    display: none;
+  }
+}
+@media not (display-mode: standalone) {
+  html:has([data-guide]:not([hidden])) {
+    background: var(--oc-teal-9);
+  }
+  body:has([data-guide]:not([hidden])) {
+    overflow: hidden;
+    background: none;
+    :is(.topbar, .tabbar, .footer, .install-sheet, .app-install) {
+      display: none;
+    }
+  }
+}
+
+.guide {
+  position: fixed;
+  z-index: 1035;
+  inset: 0;
+  padding: calc(14px + env(safe-area-inset-top)) max(18px, env(safe-area-inset-left)) calc(14px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: linear-gradient(var(--oc-teal-9), var(--oc-teal-8) 40%, var(--oc-teal-9));
+  color: var(--oc-white);
+  &[hidden] {
+    display: none;
+  }
+  h1 {
+    margin: 0 0 6px;
+    color: var(--oc-white);
+    font-size: 26px;
+    font-weight: 800;
+    text-wrap: balance;
+  }
+  p {
+    margin: 0;
+    color: color-mix(in srgb, var(--oc-white) 88%, transparent);
+    font-size: 16px;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+}
+
+.guide-page {
+  max-width: 430px;
+  margin: 0 auto;
+}
+
+/* In, on the screen, notifications: which of the three it is. */
+.guide-way {
+  display: flex;
+  gap: 6px;
+  margin: 0 48px 18px 0;
+  padding: 0;
+  list-style: none;
+  li {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    padding-top: 8px;
+    border-top: 4px solid color-mix(in srgb, var(--oc-white) 28%, transparent);
+    color: color-mix(in srgb, var(--oc-white) 70%, transparent);
+    font-size: 12px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .done,
+  .now {
+    border-color: var(--oc-lime-4);
+  }
+  .now {
+    color: var(--oc-white);
+  }
+}
+
+.guide-close {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top));
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--oc-white) 16%, transparent);
+  color: var(--oc-white);
+  font-size: 16px;
+  &:hover,
+  &:focus {
+    color: var(--oc-white);
+  }
+}
+
+.guide-icon {
+  display: block;
+  width: 84px;
+  height: 84px;
+  margin: 26px 0 18px;
+  border-radius: 20px;
+  box-shadow: 0 12px 28px -8px color-mix(in srgb, var(--oc-black) 45%, transparent);
+}
+
+.guide-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 24px;
+  padding: 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--oc-lime-4);
+  color: var(--oc-teal-9);
+  font-size: 18px;
+  font-weight: 800;
+  &:hover,
+  &:focus {
+    background: var(--oc-lime-3);
+    color: var(--oc-teal-9);
+  }
+  .brand-mark {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+.guide-quiet {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px;
+  border: 0;
+  background: none;
+  color: color-mix(in srgb, var(--oc-white) 84%, transparent);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  &:hover,
+  &:focus {
+    color: var(--oc-white);
+  }
+}
+
+/* The buttons of the phone, in the order that they are tapped. */
+.guide-taps {
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: tap;
+  li {
+    counter-increment: tap;
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    min-height: 54px;
+    padding: 6px 8px 6px 44px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--oc-white) 12%, transparent);
+    & + li {
+      margin-top: 6px;
+    }
+    &::before {
+      content: counter(tap);
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      width: 26px;
+      height: 26px;
+      margin-top: -13px;
+      border-radius: 8px;
+      background: var(--oc-lime-4);
+      color: var(--oc-teal-9);
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 26px;
+      text-align: center;
+    }
+  }
+  small {
+    color: color-mix(in srgb, var(--oc-white) 84%, transparent);
+    font-size: 14px;
+  }
+}
+
+.guide-tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 6px 13px;
+  border-radius: 13px;
+  background: var(--oc-white);
+  color: var(--oc-gray-9);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  svg {
+    flex: none;
+    width: 23px;
+    height: 23px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+.guide-tile-blue {
+  background: var(--oc-blue-6);
+  color: var(--oc-white);
+}
+
+/* A potato over the place of the first button: --x is how far the middle of that is from
+   its side of the screen, as measured on Safari's own bar. It goes when the bar isn't the
+   usual one (app-guide.ts). */
+.guide-here {
+  position: absolute;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  left: 50%;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  width: 180px;
+  margin-left: -90px;
+  font-size: 15px;
+  font-weight: 700;
+  animation: guide-here 1.1s ease-in-out infinite alternate;
+  .guide-usual & {
+    display: flex;
+  }
+  [data-place='left'] & {
+    --x: 114px;
+    left: var(--x);
+  }
+  /* The words are wider than the room on that side of the potato. */
+  [data-place='right'] & {
+    --x: 58px;
+    right: 14px;
+    left: auto;
+    align-items: flex-end;
+    margin: 0;
+    img {
+      margin-right: calc(var(--x) - 14px - 28px);
+    }
+    .bi {
+      margin-right: calc(var(--x) - 14px - 17px);
+    }
+  }
+  img {
+    width: 56px;
+    height: 56px;
+    margin: 8px 0 4px;
+    border-radius: 14px;
+  }
+  .bi {
+    color: var(--oc-lime-4);
+    font-size: 34px;
+    line-height: 1;
+  }
+}
+@keyframes guide-here {
+  to {
+    transform: translateY(8px);
+  }
+}
+/* The smallest iPhone: the buttons need the room. */
+@media (max-height: 520px) {
+  .guide-usual .guide-here {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-here,
+  .guide-ring {
+    animation: none;
+  }
+}
+
+/* What is left in the app itself (bit/app_last.html). */
+.guide-last {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  overflow-y: auto;
+  .guide-way {
+    margin-right: 0;
+  }
+}
+.guide-asks {
+  padding-top: 8vh;
+  h1:focus {
+    outline: none;
+  }
+}
+[data-last] {
+  display: none;
+}
+#app-last:not([data-state]) [data-last='off'],
+[data-state='off'] > * > [data-last='off'],
+[data-state='on'] > * > [data-last='on'],
+[data-state='denied'] > * > [data-last='denied'] {
+  display: block;
+}
+.guide-last.busy [data-last-on] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.guide-ring {
+  display: block;
+  margin-bottom: 18px;
+  color: var(--oc-lime-4);
+  font-size: 72px;
+  line-height: 1;
+  transform-origin: 50% 6px;
+  animation: guide-ring 0.5s ease-in-out 3;
+}
+@keyframes guide-ring {
+  25% {
+    transform: rotate(16deg);
+  }
+  75% {
+    transform: rotate(-16deg);
+  }
+}
+
+/* A notification, as it comes in on the phone. */
+.guide-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 26px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--oc-white) 92%, transparent);
+  box-shadow: 0 14px 30px -14px color-mix(in srgb, var(--oc-black) 55%, transparent);
+  color: var(--oc-gray-8);
+  font-size: 15px;
+  line-height: 1.35;
+  img {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+  }
+  b {
+    display: block;
+    color: var(--oc-gray-9);
+  }
+}
