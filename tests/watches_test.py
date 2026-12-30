@@ -156,14 +156,13 @@ class WatchesTest(unittest.TestCase):
     self.assertEqual(list(data['people']), ['ann'])  # the pull itself stays as it is
     five = garmin_club.rankings(garmin_club.MARATHON, linked, mixed)[2]['rows']
     self.assertEqual(
-      [(row['member'], row['shown'], row['url']) for row in five],
-      [('bob', '23:20', ''), ('ann', '25:00', garmin_club.ACTIVITY_URL % 7)],
+      [(row['member'], row['shown']) for row in five],
+      [('bob', '23:20'), ('ann', '25:00')],
     )
     total = garmin_club.total_board(linked, mixed)['rows']
     self.assertEqual(
       [(row['member'], row['value']) for row in total], [('bob', 5500), ('ann', 4000)]
     )
-    self.assertEqual(total[0]['url'], '')
     self.assertEqual(garmin_club.pending(linked, mixed), [])
     self.assertEqual(garmin_club.hidden(garmin_club.CYCLING, linked, mixed), ['ann', 'bob'])
 

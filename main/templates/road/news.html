@@ -1,0 +1,42 @@
+## What the papers wrote, on a front page of the club's own newspaper, each with the photo that
+## it had and the way back to it. And the names that whoever runs gave to their own runs.
+# set news = page.life.news
+# set years = news.rows|map(attribute='day.year')|sort
+<section class="road-news" id="news">
+  <header>
+    <small>{{_('Επισκόπηση Τύπου')}}</small>
+    <h2>{{_('Η Πατάτα')}}</h2>
+    <small>{{news.title}}, {{'%d–%d' % (years[0], years[-1]) if years[0] != years[-1] else years[0]}}</small>
+  </header>
+  <div class="road-columns">
+    # for one in news.rows
+      <article{{' class="is-lead"'|safe if loop.first}}>
+        # if one.picture
+          <a class="road-print" href="{{one.link}}" target="_blank" rel="noopener" tabindex="-1">{{drawn(one.picture)}}</a>
+        # endif
+        <h3><a href="{{one.link}}" target="_blank" rel="noopener">{{one.title}}</a></h3>
+        # if one.text
+          <p>{{one.text}}</p>
+        # endif
+        # if one.quote
+          <blockquote>{{_('«{line}»', line=one.quote)}}</blockquote>
+        # endif
+        # if one.note
+          <p>{{one.note}}</p>
+        # endif
+        <p class="road-source"><a href="{{one.link}}" target="_blank" rel="noopener"><b>{{one.paper}}</b> <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></a> <small>{{one.day|date_text}}</small></p>
+      </article>
+    # endfor
+    # if news.titles
+      <aside>
+        <h3>{{news.own}}</h3>
+        <ul>
+          # for one in news.titles
+            <li><a {{activity.at(one.row)|trim|safe}} title="{{one.row.name}}">{{one.text}}</a> <small>{{log.day_of(one.row)|date_text('short')}}, {{km(one.row.m, 0)|trim}}</small></li>
+          # endfor
+        </ul>
+      </aside>
+    # endif
+  </div>
+  {{share('news')}}
+</section>

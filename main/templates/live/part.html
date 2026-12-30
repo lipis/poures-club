@@ -6,9 +6,11 @@
 # import 'live/scenes.html' as scenes
 # import 'live/poster.html' as posters with context
 # import 'tv/screen.html' as tv
-# from 'macro/slip.html' import on_match, sign as smash_sign with context
+# from 'macro/slip.html' import on_match, sides as smash_sides, sign as smash_sign with context
 ## A Table (control/slip.py), or None.
 # set table = slips_on_match(sides[0].db, sides[1].db) if on and not live_db.demo else none
+## The same with free chips, for everybody else (chips.py).
+# set for_chips = chip_sides(live_db) if on and not table else none
 # set event = score.event or {}
 <div class="live-part" data-tag="{{tag}}" data-now="{{now}}" data-number="{{number}}" data-step="{{live_db.step}}" data-event="{{event.kind or '' if not event.old}}" data-side="{{event.side if event.side is defined}}" data-by="{{score.by or ''}}" {{'data-over' if not on}} {{'data-umpire' if live_db.has_umpire}} data-pace="{{pace}}" data-aloud="{{aloud|tojson|forceescape}}" data-silent="{{silent_at or ''}}" {{('data-chair="%s"' % url_for('live_chair', ref=live_db.ref))|safe if umpire and on}}>
   <section class="live-screen" data-surface="{{live_db.surface}}" data-state="{{'over' if score.winner is not none else 'rest' if pause else 'play' if score.started else 'warm'}}" {{('data-big="%s"' % big.what)|safe if big}}>
@@ -98,6 +100,10 @@
   # if table and place != 'tv' and (table.sides or table.asks or table.shown)
     ## The money of the others on it, for whoever can see that (slips.py).
     <section class="live-smash" id="live-money">{{on_match(table, in_lines=true)}}</section>
+  # endif
+
+  # if for_chips and place in ('tv', 'watch')
+    <section class="live-smash" id="live-chips">{{smash_sides(for_chips, in_chips=true)}}</section>
   # endif
 
   # if place != 'tv'

@@ -36,6 +36,7 @@ import {initSanta} from './santa';
 import {initEggs, initEggsPage} from './eggs';
 import {initFamilyCalls, initFamilyClocks, initFamilyLift} from './family';
 import {initFamilyBell} from './family-bell';
+import {initFamilyCohorts} from './family-cohorts';
 import {initFamilyDoor} from './family-door';
 import {initFamilyEasel} from './family-easel';
 import {initFamilyLetter} from './family-letter';
@@ -140,6 +141,7 @@ export const initPage = (): void => {
   initHand();
   initEggsPage();
   initFamilyBell();
+  initFamilyCohorts();
   initFamilyCalls();
   initFamilyClocks();
   initFamilyDoor();

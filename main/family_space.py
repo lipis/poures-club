@@ -15,7 +15,8 @@ Both are films in steps (site/film.ts): a Step has its words, how many seconds o
 is, and what its own clock shows meanwhile.
 
 And the rockets before it, one step after the other, from the first human in space to those
-who will walk on Mars: each at its real size, with how old each of us was that day.
+who will walk on Mars: each at its real size, with the generation that took it
+(family_cohorts.py) and how old each of us was that day.
 
 From 21 December until Santa comes, which in Greece is when the year changes, he is on his way
 in a Starship, at the same PACE: that is the top of the family page, with the rockets all
@@ -29,6 +30,7 @@ from datetime import date
 from datetime import timedelta
 
 import family_clock
+import family_cohorts
 import panta_rhei
 
 PACE = 27000  # km/h
@@ -178,8 +180,8 @@ NAMES = {
 
 
 # metres: how tall it stood. back: whether it can come back and leave again, all of it or
-# some. day: when that step was made, there.
-Rocket = namedtuple('Rocket', 'key name day metres back text')
+# some. day: when that step was made, there. born: when whoever led it was, in it or from here.
+Rocket = namedtuple('Rocket', 'key name day metres back born text')
 
 ROCKETS = (
   Rocket(
@@ -188,6 +190,7 @@ ROCKETS = (
     date(1961, 4, 12),
     38.4,
     False,
+    date(1934, 3, 9),
     'Ο Γιούρι Γκαγκάριν, ο πρώτος άνθρωπος στο διάστημα. Φεύγοντας είπε «Поехали!»: πάμε!',
   ),
   Rocket(
@@ -196,6 +199,7 @@ ROCKETS = (
     date(1969, 7, 20),
     110.6,
     False,
+    date(1930, 8, 5),
     'Ο Νιλ Άρμστρονγκ πατάει πρώτος στο φεγγάρι.',
   ),
   Rocket(
@@ -204,6 +208,7 @@ ROCKETS = (
     date(1981, 4, 12),
     56.1,
     True,
+    date(1930, 9, 24),
     'Το διαστημικό λεωφορείο: φεύγει πύραυλος και γυρίζει αεροπλάνο. Ίδια μέρα με τον Γκαγκάριν, είκοσι χρόνια μετά.',
   ),
   Rocket(
@@ -212,6 +217,7 @@ ROCKETS = (
     date(2000, 11, 2),
     51.1,
     False,
+    date(1949, 7, 26),
     'Οι πρώτοι τρεις μπαίνουν στον Διεθνή Διαστημικό Σταθμό. Από τότε πάντα κάποιος μένει στο διάστημα.',
   ),
   Rocket(
@@ -220,6 +226,7 @@ ROCKETS = (
     date(2015, 12, 21),
     70,
     True,
+    date(1971, 6, 28),
     'Ένας πύραυλος της SpaceX γυρίζει από το διάστημα και προσγειώνεται όρθιος.',
   ),
   Rocket(
@@ -228,6 +235,7 @@ ROCKETS = (
     date(2026, 4, 1),
     98.3,
     False,
+    date(1975, 11, 11),
     'Πάμε πάλι στο φεγγάρι! Τέσσερις άνθρωποι έκαναν τον γύρο του. Μετά θα ξαναπατήσουμε.',
   ),
   Rocket(
@@ -236,6 +244,7 @@ ROCKETS = (
     date(2026, 12, 21),
     124.4,
     True,
+    date(1971, 6, 28),
     'Φεύγει και γυρίζει ολόκληρο. Το φτιάχνει η SpaceX του Έλον Μασκ, για να πάμε στο φεγγάρι και στον Άρη.',
   ),
 )
@@ -247,6 +256,11 @@ def ages(rocket, people):
   born = [one for one in people if one.birthday and one.birthday <= rocket.day]
   born.sort(key=lambda one: one.birthday)
   return [(one, family_clock.age_on(one.birthday, rocket.day)) for one in born]
+
+
+def next_cohort(today):
+  """The generation of whoever is ten years old now: they have the time to get there."""
+  return family_cohorts.of(date(today.year - 10, 1, 1))
 
 
 def next_ones(people, today):

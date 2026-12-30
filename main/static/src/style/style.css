@@ -55,6 +55,7 @@
 @import './watch.css';
 @import './my-runs.css';
 @import './road.css';
+@import './road-life.css';
 @import './academy-logo.css';
 @import './duo.css';
 @import './rafters.css';
@@ -103,6 +104,7 @@
 @import './family-years.css';
 @import './family-room.css';
 @import './family-space.css';
+@import './family-cohorts.css';
 @import './panta-rhei.css';
 @import './page-qr.css';
 @import './qr-card.css';
