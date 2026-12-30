@@ -5,6 +5,7 @@
 # import 'macro/academy_desk.html' as desk with context
 # import 'macro/athlete_animal.html' as zoo
 # import 'macro/athlete_scene.html' as land
+# import 'macro/sub_3.html' as three
 
 # block content
   <div class="row history-page zoo-page">
@@ -53,6 +54,10 @@
           # include 'bit/user_tags.html'
         # endif
       </header>
+
+      # if sub_3
+        {{three.finish(sub_3, sub_3_alone, own=true)}}
+      # endif
 
       # if not plays
         # include 'bit/team_news.html'

@@ -3,6 +3,7 @@
 # import 'macro/branch.html' as branch with context
 # import 'macro/club_join.html' as joining
 # import 'macro/one_of.html' as picks
+# import 'macro/sub_3.html' as three
 # import 'macro/team.html' as box
 # import 'macro/watch.html' as watch
 
@@ -36,6 +37,10 @@
           </a>
         # endif
       </header>
+
+      # if sub_3
+        {{three.finish(sub_3, sub_3|length == 1, egg)}}
+      # endif
 
       # set me = current_user.user_db
       # set joined = me and club in me.club_tags_keys()

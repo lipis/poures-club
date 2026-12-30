@@ -280,6 +280,18 @@
       color: var(--oc-yellow-9);
     }
   }
+  /* A marathon under three hours, in the colours of the clock at the finish (sub-3.css). */
+  .tag-sub-3 {
+    background: var(--oc-gray-9);
+    &:hover {
+      background: var(--oc-gray-8);
+    }
+    a {
+      padding-left: 8px;
+      color: var(--oc-yellow-4);
+      font-weight: 700;
+    }
+  }
   .tag-named {
     background: var(--oc-orange-0);
     &:hover {
@@ -391,6 +403,10 @@
   .tag-founder {
     border-color: var(--oc-yellow-2);
     background: var(--oc-yellow-0);
+  }
+  .tag-sub-3 {
+    border-color: var(--oc-gray-9);
+    background: var(--oc-gray-9);
   }
   .tag-named {
     border-color: var(--oc-orange-2);

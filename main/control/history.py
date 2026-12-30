@@ -601,6 +601,7 @@ def club_garmin(club):
     og_image=flask.url_for('og_%s' % club, v=garmin_club.best_version(boards)),
     og_image_alt=i18n.gettext(page['picture']),
     boards=boards + [total],
+    sub_3=garmin_club.sub_3(boards),
     egg=my_runs.egg(boards) if eggs.is_on(me) else None,
     ranked=any(board['rows'] for board in boards + [total]),
     hidden=club_keys.member_order([db for db in empty if db.watch == watches.GARMIN], club),

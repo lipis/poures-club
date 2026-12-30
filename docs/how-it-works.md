@@ -10,7 +10,7 @@ Tennis always comes first; the rest are the undercard.
 | Tennis | ranking, matches, live broadcasts, head-to-heads, records, bets, Slams, the Race |
 | Poker | live nights on everybody's phone, an Elo ranking and records. It is underground: all of it is for its members only, the rest of the crew gets as far as the pub upstairs, with its paper and the characters they are out there, and whoever isn't signed in doesn't hear of it |
 | Chess | games between members on chess.com, refreshed every week |
-| Marathon, Cycling | rankings of the members' personal records, from their watches |
+| Marathon, Cycling | rankings of the members' personal records, from their watches; whoever has run a marathon under three hours has the finish line on top |
 | Agents | a page for the ones who play with AI, by invitation only |
 | Bulldogs | the regulars of a pub: who is in tonight, and a beer mat from every evening. Which pub it is, only they know |
 | Warcraft III | where it all started, in 2002 |
@@ -34,8 +34,9 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 **A founder always signs as one.** The Founder tag is on their page for good, and what they
 send to somebody else's club says that it's from a founder. Each of them also has a small
 badge of their own: what they were in 2002, what they are now, and a potato that says the same
-two things with its skin and its outfit. Nobody types it, it follows what they run and the
-clubs that they are in. From 1 February 2027 each of them can turn off their own.
+two things with its skin and its outfit. A marathon under three hours is one more line on it.
+Nobody types it, it follows what they run and the clubs that they are in. From 1 February 2027
+each of them can turn off their own.
 
 Sign-in is with Google only, and it puts nobody in a club. **All of them are locked for
 now**: nobody can ask to get in, and only whoever runs a club puts somebody in it, so its

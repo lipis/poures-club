@@ -93,6 +93,9 @@ The short list. If you want to change something here, talk about it first.
   wonders who came into their club and why. Everything else about founders is quiet, because
   everybody knows already: one small badge, not the same for any two, and it is up to each of
   them to keep it.
+- **A marathon under three hours is worth a finish line.** It's on top of the club's page, on
+  their own page and in a tag, for whoever does it, founder or not. The time is the one on
+  their watch, like every record there, and whoever did it first stays on top.
 - **Whoever runs something gets rules, not settings.** What they can do, what isn't theirs
   and what we ask of them: a few short lines on their own page, read once, and the same for
   whoever has it next. Who runs what is given in one place.

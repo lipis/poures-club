@@ -197,6 +197,7 @@ def page_of(user_db, viewer_db):
     hatch = flask.url_for('club_%s' % club) + '#join' if is_me and not one.cracks else ''
     return context | {'hatch': hatch}
   records = records_of(one, found.boards)
+  under_three = garmin_club.sub_3(found.boards[garmin_club.MARATHON])
   return context | {
     'why': why(one.claim),
     'kinds': one.entry.kinds,
@@ -206,6 +207,8 @@ def page_of(user_db, viewer_db):
     ],
     'rival': rival_of(one, found.boards),
     'records': records,
+    'sub_3': [row for row in under_three if row['member'].key == user_db.key],
+    'sub_3_alone': len(under_three) == 1,
     'bench': coach_says(one, viewer_db, today),
     'description': '%s %s' % (line_of(one), why(one.claim)),
   }
