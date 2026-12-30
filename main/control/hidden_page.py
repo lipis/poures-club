@@ -32,6 +32,7 @@ import slam_store
 import util
 
 from main import app
+from . import page_files
 from .academy import BENCH
 from .academy import COURTS
 from .academy import picture_url
@@ -57,6 +58,7 @@ from .secret_page import endpoint_of
 from .secret_page import is_open
 from .secret_page import link_to
 from .secret_page import may_open
+from .stream import is_in as has_streams
 from .summit import all_summits
 from .summit_vote import can_see
 from .tour import RIVAL_PAGES
@@ -214,6 +216,10 @@ def for_a_few(me):
     url, ways = flask.url_for('family_homes_view'), ['the top of the family page']
     name, who = 'The houses of the families', 'Only who opens them, and the head of the families'
     pages.append(Page(name, url, 'houses', image, who=who, ways=ways, link=''))
+  if has_streams():
+    url, ways = flask.url_for('stream_wall'), [menu, 'the page of a member']
+    image = og_page_url('default')
+    pages.append(Page('Google Photos', url, 'images', image, who='Only you', ways=ways, link=''))
   if can_see(me):
     pages.append(
       Page(
@@ -234,6 +240,9 @@ def for_a_few(me):
   who = 'Only whoever has been to one, and the admins'
   url, image = flask.url_for('summit_list'), flask.url_for('og_summits')
   pages.append(Page('Summits', url, 'map', image, who=who, ways=[menu, 'History']))
+  url, name = flask.url_for('summit_shirt_orders'), 'The T-shirts to order'
+  ways = ['the T-shirts of a summit']
+  pages.append(Page(name, url, 'printer', image, who='Only the admins', ways=ways, link=''))
   for summit_db in all_summits(apart=True):
     if summit_db.apart:
       ref, who = summit_db.key.id(), 'Only who was there, and the admins'
@@ -391,5 +400,10 @@ def admin_hidden():
     longest=LONGEST,
     form=TapForm(),
     picks=picks(viewer()),
+    # What a new file is for, as its page is called here.
+    files=[
+      (key, names_of(key)[0] or ABOUT[key][0], file)
+      for key, file in page_files.waiting(viewer()).items()
+    ],
     ideas=secret_pages.some_words(60),
   )

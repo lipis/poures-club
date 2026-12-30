@@ -16,11 +16,11 @@ import family_cohorts  # noqa: E402
 import family_morning  # noqa: E402
 import i18n  # noqa: E402
 
-One = namedtuple('One', 'id nickname called username birthday')
+One = namedtuple('One', 'id nickname called username birthday call_url', defaults=('',))
 
 GRAN = One(1, 'Gran', 'Gran', 'gran', date(1955, 6, 3))
-UNCLE = One(2, 'Uncle', 'Uncle', 'uncle', date(1980, 9, 9))
-AUNT = One(3, 'Aunt', 'Aunt', 'aunt', date(1984, 1, 20))
+UNCLE = One(2, 'Uncle', 'Uncle', 'uncle', date(1980, 9, 9), 'https://wa.me/301')
+AUNT = One(3, 'Aunt', 'Aunt', 'aunt', date(1984, 1, 20), 'https://wa.me/302')
 KID = One(4, 'Kid', 'Kiddo', 'kid', date(2019, 5, 2))
 TEEN = One(5, 'Teen', 'Teen', 'teen', date(2014, 2, 11))
 NOBODY = One(6, 'New', 'New', 'new', None)  # nobody has said when they were born
@@ -34,9 +34,9 @@ def house(day, **news):
   people = [GRAN, UNCLE, AUNT, KID, TEEN, NOBODY]
   at = family_morning.on(day)
   lives = {one.id: family_clock.Life(one.birthday, None, at) for one in people if one.birthday}
-  uncles = {KID.id: [UNCLE, AUNT], TEEN.id: []}
   known = {'ready': set(), 'has_film': True, 'came': [], 'drawn': [], 'photos': 0}
-  return family_morning.House(people=people, lives=lives, uncles=uncles, **{**known, **news})
+  known['uncles'] = {KID.id: [UNCLE, AUNT], TEEN.id: []}
+  return family_morning.House(people=people, lives=lives, **{**known, **news})
 
 
 def morning(day, *kids, **news):
@@ -82,7 +82,10 @@ class FamilyMorningTest(unittest.TestCase):
   def test_a_birthday(self):
     born = date(2027, 5, 2)
     title, body, to = morning(born)
-    self.assertEqual((title, body), ('🎂 Χρόνια πολλά, Kiddo!', '🎉 Σήμερα γίνεσαι 8!'))
+    self.assertEqual(title, '🎂 Χρόνια πολλά, Kiddo!')
+    # It is a Sunday, so there is their box too.
+    self.assertEqual(body.split('\n')[0], '🎉 Σήμερα γίνεσαι 8!')
+    self.assertEqual(lines(born)[1].split('!')[0], '💡 Το κουτί των ιδεών άνοιξε')
     self.assertEqual(to, ('family_life', {'username': 'kid'}, ''))
     self.assertEqual(lines(born - DAY)[0], '🎂 Αύριο: τα γενέθλιά σου!')
     self.assertEqual(lines(born - 3 * DAY)[0], '🎂 Σε 3 μέρες: τα γενέθλιά σου!')
@@ -148,17 +151,35 @@ class FamilyMorningTest(unittest.TestCase):
     self.assertNotRegex(morning(day, came=[KID], drawn=[KID]).body, '🔔|🖍️')
 
   def test_a_day_with_no_news(self):
-    """Something to do three days a week, and always something to know."""
+    """Something to do four days a week, and always something to know."""
     monday = date(2027, 3, 15)
     week = [lines(monday + number * DAY) for number in range(7)]
-    self.assertEqual([len(said) for said in week], [1, 1, 2, 1, 1, 2, 2])
+    self.assertEqual([len(said) for said in week], [1, 1, 2, 1, 2, 2, 2])
     self.assertEqual(week[2][0], '🖍️ Το ψυγείο θέλει μια καινούρια ζωγραφιά!')
     self.assertTrue(week[5][0].startswith('🍿'))
     # Somebody else every week, and nobody for whoever has no number to call.
-    sundays = [lines(monday + 6 * DAY + weeks * 7 * DAY)[0] for weeks in range(2)]
-    self.assertEqual({said.split(': ')[1] for said in sundays}, {'Uncle!', 'Aunt!'})
-    self.assertEqual(len(lines(monday + 6 * DAY, TEEN)), 1)
+    fridays = [lines(monday + 4 * DAY + weeks * 7 * DAY)[0] for weeks in range(2)]
+    self.assertEqual({said.split(': ')[1] for said in fridays}, {'Uncle!', 'Aunt!'})
+    self.assertEqual(len(lines(monday + 4 * DAY, uncles={KID.id: [GRAN]})), 1)
+    self.assertEqual(len(lines(monday + 4 * DAY, TEEN)), 1)
     self.assertEqual(len(lines(monday + 5 * DAY, has_film=False)), 1)
+
+  def test_a_sunday_leads_to_their_box(self):
+    sunday = date(2027, 1, 3)
+    title, body, to = morning(sunday)
+    self.assertTrue(title.endswith(' Καλημέρα, Kiddo!'))
+    asks = 'Τι να κάνουμε όλοι μαζί το 2027;'
+    self.assertEqual(body.split('\n')[0], '💡 Το κουτί των ιδεών άνοιξε! ' + asks)
+    self.assertEqual(to, ('family', {}, 'box'))
+    # Another one every week, before all that isn't of the day itself.
+    said = [lines(sunday + weeks * 7 * DAY, came=[AUNT], photos=2)[0] for weeks in range(1, 4)]
+    self.assertEqual(len(set(said)), 3)
+    self.assertTrue(all(line.startswith('💡') for line in said), said)
+    # There is none on the other days, or with nobody to write to, unless it is for both.
+    for number in range(1, 7):
+      self.assertNotIn('💡', morning(sunday + number * DAY).body)
+    self.assertNotIn('💡', morning(sunday, TEEN).body)
+    self.assertIn('💡', morning(sunday, TEEN, KID).body)
 
   def test_the_generations_are_those_of_the_house(self):
     """Somebody to ask is there for each of them."""

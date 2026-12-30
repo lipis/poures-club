@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/branch.html' as branch with context
 # import 'macro/match_photo.html' as match_photo with context
 # import 'macro/utils.html' as utils
 # import 'macro/club_join.html' as joining
@@ -6,6 +7,11 @@
 # from 'macro/slip.html' import found, name, sides with context
 
 # block content
+  ## Whoever visits comes to watch: the TV goes first, and the live match is on it.
+  # if not me_db
+    # set tv = tv_set()
+    # include 'tv/set.html'
+  # endif
   # include 'bit/bet_card.html'
   # include 'live/on_homepage.html'
   ## The money: a Table (control/slip.py) for whoever can see it, or None. The two sides of the
@@ -193,6 +199,7 @@
       <div class="home-section-title">
         <h2>{{_('Βαθμολογία')}}</h2>
         <a class="home-tv" href="{{url_for('tv_home')}}" title="Poures TV"><img src="/p/img/tv/logo.svg" alt="" width="34" height="34"> <span>Poures TV</span></a>
+        {{branch.door('tennis', 'home-back-door')}}
         <a class="home-progress-link" href="{{url_for('progress')}}"><span class="bi bi-graph-up-arrow"></span> {{_('Εξέλιξη')}} <span class="bi bi-chevron-right"></span></a>
       </div>
       # include 'ranking.html'

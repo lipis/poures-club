@@ -158,6 +158,18 @@ class FamilyDevice(ndb.Model):
   created = ndb.DateTimeProperty(auto_now_add=True, indexed=False)
 
 
+class FamilyNote(AtHome, ndb.Model):
+  """An idea of a small one, out of the box of a Sunday (family_box.py). Only their uncles and
+  aunts read it."""
+
+  home = ndb.StringProperty(default=KEEPER)
+  person = ndb.IntegerProperty(required=True)
+  day = ndb.DateProperty(required=True)
+  spark = ndb.StringProperty(required=True, indexed=False)  # what the paper asked, by key
+  text = ndb.StringProperty(required=True, indexed=False)
+  created = ndb.DateTimeProperty(auto_now_add=True)
+
+
 class FamilyPhoto(AtHome, ndb.Model):
   """A photo of the family's timeline. The images are apart (FamilyImage), so
   listing the photos doesn't load them."""

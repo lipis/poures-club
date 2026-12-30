@@ -1,0 +1,434 @@
+/* A match that is played again on Poures TV (templates/tv/replay.html): the court of the live
+   matches (live-stage.css), its colours (courts.css) and their scoreboard (live.css) on the
+   whole screen of the channel, and under them a line with the sets, to go back or ahead on. */
+
+.sh-replay {
+  background: var(--oc-gray-9);
+  cursor: default;
+  .ts-in {
+    display: block;
+    padding: 0;
+  }
+}
+.rp {
+  --ct-line: var(--oc-white);
+  --side-0: var(--oc-cyan-6);
+  --side-1: var(--oc-pink-5);
+  --reel: clamp(30px, 4.4cqh, 54px);
+  --edge: 14px;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container: replay / size;
+  background: var(--ct-out);
+  font-size: clamp(12px, 1.75cqw, 30px);
+  .live-stage {
+    position: absolute;
+    inset: 0 0 var(--reel);
+    height: auto;
+    min-height: 0;
+  }
+  /* They have to be there before the serve, and there are three points a minute more. */
+  .ct-player {
+    transition-duration: 0.5s;
+  }
+  &[data-state='over'] .ct-player {
+    transition-duration: 1.8s;
+  }
+  &[data-state='over'] .ct-fan > * {
+    animation: live-wave 3s ease-in-out infinite;
+  }
+  /* That of the Finals comes down on whoever has won them, once they stand still. */
+  .ct-crown {
+    transition: transform 1.6s cubic-bezier(0.5, 0, 0.25, 1) 1.8s;
+  }
+  &:not([data-state='over']) .ct-crown {
+    transition-duration: 0s;
+    transition-delay: 0s;
+  }
+  &[data-state='over'] .ct-crown {
+    transform: var(--crown);
+  }
+  .live-call {
+    padding: 0.5em 0.8em;
+    animation-duration: 2.6s;
+  }
+  &:not([data-state='play']) :is(.ct-ball, .ct-ball-shadow) {
+    display: none;
+  }
+}
+/* Until it is here. */
+.rp-wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: color-mix(in srgb, var(--oc-white) 40%, transparent);
+  font-family: var(--font-family-display);
+  font-size: 2.4em;
+  font-weight: 800;
+  font-style: italic;
+}
+
+/* The scoreboard, over the stand. */
+.rp-board {
+  --cell: 2.1em;
+  position: absolute;
+  z-index: 2;
+  top: var(--edge);
+  left: var(--edge);
+  width: max(29cqw, 15.5em);
+  padding: 0.5em 0.6em;
+  border-radius: 0.65em;
+  background: color-mix(in srgb, var(--tv-paper) 92%, transparent);
+  font-size: clamp(12px, 1.6cqw, 28px);
+  text-align: left;
+  .lb-top {
+    padding-bottom: 0.6em;
+  }
+  .lb-row {
+    height: 2.2em;
+  }
+  .lb-face {
+    display: none;
+  }
+  .lb-flag {
+    align-self: center;
+    margin: 0;
+    outline: 0;
+    font-size: 0.85em;
+  }
+  .lb-set {
+    width: calc(var(--cell) * 0.72);
+    &[hidden] {
+      display: none;
+    }
+  }
+  .lb-strip {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    min-height: 0;
+    margin: 0;
+  }
+  .lb-tag {
+    background-color: color-mix(in srgb, var(--tv-paper) 88%, transparent);
+    &.is-break {
+      background-color: var(--oc-orange-6);
+    }
+    &.is-set {
+      background-color: var(--oc-yellow-4);
+    }
+    &.is-match {
+      background-color: var(--oc-red-7);
+    }
+    &[hidden] {
+      display: none;
+    }
+  }
+}
+
+/* REPLAY, next to the sign of the channel, and while it is in a hurry the other two arrows. */
+.rp-sign {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--edge) + 1px);
+  right: calc(var(--edge) + 3.4em);
+  margin: 0;
+  padding: 0.35em 0.7em;
+  border-radius: 0.5em;
+  background: var(--lit);
+  color: var(--oc-gray-9);
+  font-family: var(--font-family-display);
+  font-size: clamp(12px, 1.35cqw, 22px);
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  /* The sign of the channel isn't there on a phone, or when that lies on its side (tv.css). */
+  @media (--phone) {
+    :root:not(.live-cinema) & {
+      right: var(--edge);
+    }
+  }
+  @media (max-height: 480px) {
+    .live-cinema & {
+      right: var(--edge);
+    }
+  }
+  .tv-preview & {
+    right: var(--edge);
+  }
+  .bi {
+    vertical-align: -0.08em;
+  }
+  .bi-fast-forward-fill,
+  [data-racing] & .bi-rewind-fill {
+    display: none;
+  }
+  [data-racing] & .bi-fast-forward-fill {
+    display: inline-block;
+    animation: rp-hurry 0.5s steps(2, jump-none) infinite;
+  }
+}
+@keyframes rp-hurry {
+  from {
+    opacity: 0.25;
+  }
+}
+
+/* Fast forward, as on an old tape. */
+.rp-noise {
+  position: absolute;
+  inset: 0 0 var(--reel);
+  z-index: 1;
+  background:
+    linear-gradient(transparent 0 12%, color-mix(in srgb, var(--oc-white) 34%, transparent) 12.5% 14%, transparent 14.5% 58%, color-mix(in srgb, var(--oc-white) 22%, transparent) 58.5% 61%, transparent 61.5%),
+    repeating-linear-gradient(color-mix(in srgb, var(--oc-white) 9%, transparent) 0 1px, transparent 1px 4px);
+  opacity: 0;
+  pointer-events: none;
+  [data-racing] & {
+    opacity: 1;
+    animation: rp-roll 0.8s linear infinite;
+  }
+}
+@keyframes rp-roll {
+  from {
+    background-position:
+      0 -40cqh,
+      0 0;
+  }
+  to {
+    background-position:
+      0 60cqh,
+      0 0;
+  }
+}
+[data-racing] {
+  .ct-player {
+    transition-duration: 0.14s;
+  }
+  .live-call,
+  .ct-ball,
+  .ct-ball-shadow {
+    display: none;
+  }
+}
+
+/* The line: how much of it is over, the sets, and a mark wherever something was decided. */
+.rp-reel {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  height: var(--reel);
+  background: var(--tv-paper);
+  &::before {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--lit) 34%, var(--tv-paper));
+    transform: scaleX(var(--done, 0));
+    transform-origin: 0;
+    content: '';
+  }
+  &::after {
+    position: absolute;
+    inset: 0 auto;
+    left: calc(var(--done, 0) * 100%);
+    width: 4px;
+    margin-left: -2px;
+    border-radius: 2px;
+    background: var(--lit);
+    content: '';
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+  &:focus-within:has(:focus-visible) {
+    outline: 3px solid var(--lit);
+    outline-offset: -3px;
+  }
+}
+.rp-parts {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  > span {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    & + span {
+      border-left: 2px solid var(--oc-gray-6);
+    }
+  }
+  b {
+    position: absolute;
+    top: calc(var(--reel) * 0.14);
+    left: 8px;
+    font-size: max(11px, var(--reel) * 0.33);
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    opacity: 0.75;
+  }
+  i {
+    position: absolute;
+    bottom: calc(var(--reel) * 0.14);
+    width: 4px;
+    height: calc(var(--reel) * 0.24);
+    margin-left: -2px;
+    border-radius: 1px;
+    background: var(--oc-orange-5);
+    &:is(.is-set, .is-match) {
+      height: calc(var(--reel) * 0.36);
+      background: var(--oc-yellow-4);
+    }
+  }
+}
+
+/* The button for it, lit while it is in a hurry. */
+.tv-fast[aria-pressed='true'] {
+  background: var(--oc-lime-4);
+  color: var(--oc-gray-9);
+}
+
+/* What there is to see again, under the set: the court it was on, the two of them and how long
+   it takes. */
+.tv-again {
+  > p {
+    margin: -6px 0 14px;
+    color: var(--oc-gray-7);
+  }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(210px, 46%), 1fr));
+    gap: 20px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    @media (--phone) {
+      gap: 18px 12px;
+    }
+  }
+  a {
+    display: block;
+    color: var(--oc-gray-9);
+    line-height: 1.3;
+    &:is(:hover, :focus) {
+      text-decoration: none;
+      .bi-play-fill {
+        background: var(--oc-lime-3);
+        scale: 1.12;
+      }
+    }
+  }
+  b {
+    display: block;
+    margin-top: 9px;
+    font-size: 16px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+}
+.tv-again-court {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 25%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--ct-floor, var(--ct-in));
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: color-mix(in srgb, var(--oc-white) 60%, transparent);
+    stroke-width: 1.6;
+  }
+  img {
+    position: relative;
+    width: 27%;
+    aspect-ratio: 1;
+    border: 3px solid var(--oc-white);
+    border-radius: 24%;
+    object-fit: cover;
+  }
+  .bi-play-fill {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    background: var(--oc-lime-4);
+    color: var(--oc-gray-9);
+    font-size: 24px;
+    transition: scale 0.2s;
+    @media (--phone) {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      font-size: 20px;
+    }
+  }
+  small {
+    position: absolute;
+    right: 7px;
+    bottom: 7px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--oc-gray-9) 88%, transparent);
+    color: var(--oc-white);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+}
+.tv-again-what {
+  color: var(--oc-gray-7);
+  font-size: 14px;
+  .bi {
+    color: var(--oc-yellow-7);
+  }
+}
+
+/* The small screen of a phone, and the one next to something else. */
+@container replay (max-width: 520px) {
+  .rp-in {
+    --edge: 8px;
+  }
+  .rp-board {
+    --cell: 2em;
+    width: 15em;
+    padding: 0.35em 0.4em;
+    .lb-top,
+    .lb-flag {
+      display: none;
+    }
+    .lb-row {
+      height: 1.9em;
+      gap: 0.3em;
+      & + .lb-row {
+        margin-top: 2px;
+      }
+    }
+    .lb-set {
+      width: calc(var(--cell) * 0.62);
+    }
+    .lb-points {
+      width: calc(var(--cell) * 0.95);
+    }
+    .lb-strip {
+      top: calc(100% + 5px);
+    }
+  }
+}

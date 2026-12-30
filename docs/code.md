@@ -40,14 +40,19 @@ Read that first: `branches.py`, `rating.py`, `live_score.py`, `match_story.py`, 
 `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`,
 `poker_persona.py`, `poker_career.py`, `clubs.py`, `invites.py`, `tennis_profile.py`,
 `chess_profile.py`, `chess_tour.py`, `chess_title.py`, `camps.py`, `teams.py`, `academy.py`,
-`animals.py`, `bulldogs.py`, `instagram.py`, `push.py`, and `control/tv_spots.py` for the ads of
-Poures TV.
+`animals.py`, `bulldogs.py`, `instagram.py` and `push.py`.
 
-The music of Poures TV is in `gigs.py`, `tracks.py` and `flyers.py`, `band_story.py` draws it for
-Instagram, and `mp3.py` reads an MP3 without a library.
+Poures TV is many small files. `tv_guide.py` has the channels and what is on at every hour,
+`control/tv_shows.py` the shows, `control/tv_kids.py` the ones for the kids, `replays.py` and
+`control/tv_replay.py` the matches that are played again, and `control/tv_spots.py` the ads.
+`control/tv_programme.py` puts all of it on a page, and `tv_desk.py` is what somebody has
+changed by hand. The music is in `gigs.py`, `tracks.py` and `flyers.py`, `band_story.py` draws it
+for Instagram, and `mp3.py` reads an MP3 without a library.
 
 Who comes to its concerts is in `control/band_tour.py`, and the T-shirt of whoever was there in
 `tour_shirt.py`.
+
+How the app gets on an iPhone is in `iphone.py`.
 
 ## The data model
 
@@ -136,6 +141,11 @@ anything that needs a manual step in the Google Cloud console.
   somebody else has just said waits for a second tap (`live_score.already()`). Nothing
   about the score is saved but the taps: `live_score.replay()` works out the rest. What
   happens to the match besides them goes in its log (`live_store.happened()`).
+- **A show of Poures TV is made once, for everybody**, as for somebody without an account, and
+  kept for some minutes. So it never asks who is signed in: what it may know is in its
+  `viewer`. What can't wait goes into `tv_programme.pulse()`. A new one is a function with
+  `@show` in `control/tv_shows.py`, a template for each kind of picture in `tv/show/`, and its
+  name in a zone of `tv_guide.py`.
 - **Nothing in the browser is called an ad**, or a blocker hides it. On Poures TV they are
   spots, in the addresses and the classes too. A new one is a function in
   `control/tv_spots.py`, a template in `tv/spot/` and its look in `tv-spots.css`, and it
@@ -145,6 +155,8 @@ anything that needs a manual step in the Google Cloud console.
   and has the colours of `courts.css`. The pictures have the same ones in `og_courts.py`, and
   a test says when the two aren't the same any more. What only the court of a Slam has is
   drawn in `live/looks.html`.
+- **`:is(b, span)` weighs as much as a class** once it is built, because of the copy for older
+  browsers. A rule for `span` alone that comes after it loses.
 - **A changed rule on the poker rules page** adds one to `rule_changes.EDITION`.
   The rules of a member's own place are another thing: `house_rules.py`. A new one needs
   its drawing in `img/house/`, and its spot in the house: `macro/poker_home.html`. The ones
@@ -155,6 +167,10 @@ anything that needs a manual step in the Google Cloud console.
 - **The bottles that people bring to a poker night, their shop and its hours** are all in
   `bags.py`. A day on which the shops close early goes in its `LAST_HOURS`, and without one
   the page has only the hours of any week.
+- **The clock for the tablets of a poker night** (`templates/poker/room.html`) is a page on its
+  own, written the way it was in 2015: old tablets have to run it. No arrow functions, no `let`,
+  no `gap` in there, and a test looks. It takes nothing from the rest of the site, so a change
+  to the styles doesn't reach it either.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
 - **Whoever comes from outside for a team has an account too** (`User.outsider`), but is no
   member. Whatever goes through everybody asks `User.members()`, never all the users, and
@@ -173,10 +189,10 @@ anything that needs a manual step in the Google Cloud console.
   there while the club is in `clubs.LOCKED`. Where somebody who runs a club puts a
   member in directly, `invites.forget()` goes with it.
 - **Whatever somebody runs without being an admin is a branch**: a class with its rules in
-  `branches.py` or next to its pages, and `{{branch.card(key)}}` in the room that it is run
-  from. `branches.runs()` says who may, and the admins give it in Admin > Branches, so it
-  needs no field and no page for that. When the code lets them do more or less than before,
-  their rules change with it.
+  `branches.py` or next to its pages, `{{branch.card(key)}}` in the room that it is run
+  from and `{{branch.door(key)}}` on its page. `branches.runs()` says who may, and the admins
+  give it in Admin > Branches, so it needs no field and no page for that. When the code lets
+  them do more or less than before, their rules change with it.
 - **A new club** needs its line in `clubs.py` and its sign for the back of the cards
   in `card_shapes.py`, and for the badge of a founder its line in `founders.py` and an outfit
   in `macro/potato.html`; one with a page also needs its icon in `club_home.py`, a stop in
@@ -186,6 +202,9 @@ anything that needs a manual step in the Google Cloud console.
   to its page says what goes in which field (`control/contact_pick.py`), and `pick()` of
   `macro/google_contacts.html` is the button next to the name.
 - **Private pages**: read the comment on top of the file before you touch one. Never
-  write in the repository whose it is or where it is.
+  write in the repository whose it is or where it is. What such a page says comes in a file,
+  from the form at the bottom of the page or with `bin/page_file.py`. The script only leaves
+  it at the door of the site, with a signature, and it goes on the page when whoever may add
+  it says so in the admin (`control/page_files.py`).
 - **What's new** is for things members will enjoy, not for admin work.
 - **Python packages**: `uv add`, then the `uv export` line in `pyproject.toml`.

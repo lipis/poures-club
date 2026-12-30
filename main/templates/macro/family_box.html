@@ -1,0 +1,120 @@
+## The box of a Sunday (family_box.py): where the ideas of the small ones go in, and what comes
+## out of it for their uncles. How they look is in family-box.css, and site/family-box.ts sends
+## each paper.
+# import 'macro/family.html' as fam with context
+
+## Whoever goes along their road asks, and the paper stands in the slot until it is dropped in.
+## With more of the small ones on the page of a parent, whoever wrote it taps their own face.
+## tries: only to try out, and nothing of it goes anywhere.
+# macro box(box, toy, tries=False)
+  # set is_one = box.kids|length == 1
+  # set left = box.kids|sum(attribute='left')
+  <section class="family-box" {% if not tries %}id="box" {% endif %}{{fam.wall(toy)}} data-theirs data-family-box="{{'' if tries else url_for('family_box_put')}}" data-state="{{'asks' if left else 'full'}}" data-left="{{left}}" data-failed="{{_('Δεν έγινε. Δοκίμασε ξανά.')}}" data-closed="{{_('Το κουτί έκλεισε. Ανοίγει πάλι την Κυριακή.')}}" data-late="{{_('Την έχουν ήδη στα χέρια τους!')}}">
+    <div class="box-room">
+      <div class="box-asks">
+        <span class="box-who" aria-hidden="true">{{toy.figure}}</span>
+        <div class="box-says" aria-live="polite">
+          # for key, asks in box.sparks
+            # set is_next = loop.index0 == box.at % loop.length
+            <p data-spark="{{key}}"{{' hidden' if not is_next}}>{{_('Έχεις μια ιδέα;') if is_next and not box.at else _('Έχεις κι άλλη;')}} <b>{{asks}}</b></p>
+          # endfor
+          <p class="box-in"><b>{{_('Έπεσε μέσα!')}}</b></p>
+          <p class="box-full">{{_('Τα χαρτάκια τελείωσαν. Τα λέμε την άλλη Κυριακή!')}}</p>
+        </div>
+      </div>
+      <div class="box-stands">
+        ## What is under the slot doesn't show.
+        <div class="box-mouth">
+          <div class="box-paper"><textarea maxlength="{{family_box.LONGEST}}" rows="3" autocomplete="off" enterkeyhint="send" placeholder="{{_('Γράψε εδώ…')}}" aria-label="{{_('Η ιδέα σου')}}"></textarea></div>
+          <button type="button" class="box-out" data-box-out><span class="bi bi-arrow-up" aria-hidden="true"></span> {{_('Βγάλ’ τη πάλι')}}</button>
+        </div>
+        <div class="box-front">
+          <h2><span aria-hidden="true">💡</span> {{_('Το κουτί των ιδεών')}}</h2>
+          <p class="box-for">
+            # for one in box.readers[:5]
+              {{fam.face(one)}}
+            # endfor
+            <span>{{_('Μόνο για: {names}', names=box.readers|map(attribute='nickname')|join(', '))}}</span>
+          </p>
+          <div class="box-drops">
+            # if not is_one
+              <p>{{_('Ποιος το έγραψε;')}}</p>
+            # endif
+            # for kid in box.kids
+              <button type="button" class="box-drop" data-drop="{{kid.person.id}}" data-left="{{kid.left}}"{{' disabled' if not kid.left}}>
+                # if is_one
+                  {{_('Ρίξ’ τη μέσα!')}}
+                # else
+                  {{fam.face(kid.person)}} {{kid.person.nickname}}
+                # endif
+              </button>
+            # endfor
+          </div>
+          <button type="button" class="box-drop box-more" data-box-more>{{_('Έχω κι άλλη!')}}</button>
+        </div>
+      </div>
+    </div>
+  </section>
+# endmacro
+
+
+## On pieces of paper in the colour of whoever wrote them.
+# macro notes(ideas, lives)
+  <ul class="idea-notes">
+    # for idea in ideas
+      # set life = lives.get(idea.person.id)
+      <li class="idea-note" {% if life and life.toy %}{{fam.wall(life.toy)}}{% endif %}>
+        <small>{{idea.asks}}</small>
+        <p>{{idea.text}}</p>
+        <b>{{fam.face(idea.person)}} {{idea.person.nickname}}</b>
+      </li>
+    # endfor
+  </ul>
+# endmacro
+
+
+## For an uncle or an aunt: the ideas of the last Sunday, and the older ones behind a tap. Of a
+## house whose keeper isn't one of them only the box is here for the keeper to try out.
+# macro ideas(ideas, lives)
+  # set bell = ideas.bell
+  <details class="family-panel family-ideas" id="ideas" {{'open' if ideas.last or (bell and bell.asks)}}>
+    <summary>
+      <b><span aria-hidden="true">💡</span> {{_('Οι ιδέες των παιδιών, κάθε Κυριακή')}}</b>
+      # if ideas.last
+        <span>{{ideas.day|date_text('day')}}</span>
+      # endif
+      <span class="bi bi-chevron-down" aria-hidden="true"></span>
+    </summary>
+    # if ideas.last
+      {{notes(ideas.last, lives)}}
+    # elif ideas.readers
+      <p>{{_('Τις γράφουν και τις ρίχνουν σε ένα κουτί, πάνω πάνω στη σελίδα τους. Τις διαβάζουν μόνο: {names}.', names=ideas.readers|map(attribute='nickname')|join(', '))}}</p>
+    # endif
+    # if bell
+      <div class="ideas-bell {{'is-quiet' if not bell.asks}}" data-morning="{{url_for('family_mornings')}}" data-key="{{bell.key}}" data-phones="{{bell.phones|join(' ')}}" data-failed="{{_('Δεν έγινε. Δοκίμασε ξανά.')}}" hidden>
+        <p class="morning-asks">{{_('Να χτυπάω εδώ όταν γράφουν;')}}</p>
+        <p class="morning-ios">{{_('Όταν γράφουν μπορώ να χτυπάω, αλλά εδώ μόνο από το εικονίδιο στην αρχική οθόνη.')}}</p>
+        <p class="morning-denied">{{_('Το κινητό δεν με αφήνει να χτυπάω. Άνοιξε τις ειδοποιήσεις για το {url} από τις ρυθμίσεις του.', url='poures.club')}}</p>
+        <p class="morning-rings morning-done">{{_('Χτυπάω εδώ όταν γράφουν.')}}</p>
+        <button type="button" class="morning-yes" data-morning-on><span class="bi bi-bell-fill" aria-hidden="true"></span> {{_('Ναι, χτύπα!')}}</button>
+        <a class="morning-yes" href="{{url_for('pwa_install_page')}}#ways">{{_('Δείξε μου πώς')}} <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
+        <button type="button" class="morning-no" data-morning-off>{{_('Μη χτυπάς')}}</button>
+      </div>
+    # endif
+    # if ideas.older
+      <details class="ideas-more">
+        <summary>{{_('Παλιότερες ιδέες')}} <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+        # for day, some in ideas.older
+          <h3>{{day|date_text}}</h3>
+          {{notes(some, lives)}}
+        # endfor
+      </details>
+    # endif
+    # if ideas.tries
+      <details class="ideas-more">
+        <summary><span class="bi bi-eye" aria-hidden="true"></span> {{_('Πρόβα: δες το κουτί τους')}} <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+        {{box(ideas.tries, lives[ideas.tries.kids[0].person.id].toy, tries=true)}}
+      </details>
+    # endif
+  </details>
+# endmacro

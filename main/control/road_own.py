@@ -113,6 +113,10 @@ class RoadPhotos(Place, name='road'):
   def room(self):
     return min(AT_ONCE, road_own.MOST - len(road_own_store.saved().get('photos', [])))
 
+  def about(self):
+    user_db = secret_pages.person_of('road')
+    return [user_db.key.id()] if user_db else []
+
   def add(self, picked):
     """One that is there already isn't added twice, also when two of them have it."""
     known = road_own_store.saved().get('photos', [])

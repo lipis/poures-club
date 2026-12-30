@@ -1,0 +1,7 @@
+## A line from each of the other clubs.
+<p class="ts-top">{{_('Και από τα άλλα club')}}</p>
+<ul class="sh-brief">
+  # for name, club, line in show.rows
+    <li style="--n: {{loop.index0}}"><i class="bi bi-{{'grid-3x3-gap-fill' if name == 'chess' else 'stopwatch-fill' if name == 'run' else 'bicycle'}}" aria-hidden="true"></i> <p>{% if not line.startswith(_(club)) %}<b>{{_(club)}}</b> {% endif %}{{line}}</p></li>
+  # endfor
+</ul>

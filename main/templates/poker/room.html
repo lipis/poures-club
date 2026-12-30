@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+## The clock of a special night for the tablets in the room (control/room_screen.py), as big as
+## the screen is. Its page has nothing of the rest of the site, and the script is written the
+## way it was in 2015, because the tablet that somebody finds in a drawer is from then: no
+## let, no arrows, no gap, no min(). tests/room_screen_test.py checks that.
+##
+## A line can't begin with a # here (that is a statement), so everything goes by its class.
+# macro icon(name, look='')
+  <svg class="{{look}}" viewBox="0 0 16 16" aria-hidden="true"><path d="{{{
+    'tv': 'M2.5 13.5A.5.5 0 0 1 3 13h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5M13.991 3l.024.001a1.5 1.5 0 0 1 .538.143.76.76 0 0 1 .302.254c.067.1.145.277.145.602v5.991l-.001.024a1.5 1.5 0 0 1-.143.538.76.76 0 0 1-.254.302c-.1.067-.277.145-.602.145H2.009l-.024-.001a1.5 1.5 0 0 1-.538-.143.76.76 0 0 1-.302-.254C1.078 10.502 1 10.325 1 10V4.009l.001-.024a1.5 1.5 0 0 1 .143-.538.76.76 0 0 1 .254-.302C1.498 3.078 1.675 3 2 3zM14 2H2C0 2 0 4 0 4v6c0 2 2 2 2 2h12c2 0 2-2 2-2V4c0-2-2-2-2-2',
+    'off': 'M10.706 3.294A12.6 12.6 0 0 0 8 3C5.259 3 2.723 3.882.663 5.379a.485.485 0 0 0-.048.736.52.52 0 0 0 .668.05A11.45 11.45 0 0 1 8 4q.946 0 1.852.148zM8 6c-1.905 0-3.68.56-5.166 1.526a.48.48 0 0 0-.063.745.525.525 0 0 0 .652.065 8.45 8.45 0 0 1 3.51-1.27zm2.596 1.404.785-.785q.947.362 1.785.907a.482.482 0 0 1 .063.745.525.525 0 0 1-.652.065 8.5 8.5 0 0 0-1.98-.932zM8 10l.933-.933a6.5 6.5 0 0 1 2.013.637c.285.145.326.524.1.75l-.015.015a.53.53 0 0 1-.611.09A5.5 5.5 0 0 0 8 10m4.905-4.905.747-.747q.886.451 1.685 1.03a.485.485 0 0 1 .047.737.52.52 0 0 1-.668.05 11.5 11.5 0 0 0-1.811-1.07M9.02 11.78c.238.14.236.464.04.66l-.707.706a.5.5 0 0 1-.707 0l-.707-.707c-.195-.195-.197-.518.04-.66A2 2 0 0 1 8 11.5c.374 0 .723.102 1.021.28zm4.355-9.905a.53.53 0 0 1 .75.75l-10.75 10.75a.53.53 0 0 1-.75-.75z',
+    'spade': 'M7.184 11.246A3.5 3.5 0 0 1 1 9c0-1.602 1.14-2.633 2.66-4.008C4.986 3.792 6.602 2.33 8 0c1.398 2.33 3.014 3.792 4.34 4.992C13.86 6.367 15 7.398 15 9a3.5 3.5 0 0 1-6.184 2.246 20 20 0 0 0 1.582 2.907c.231.35-.02.847-.438.847H6.04c-.419 0-.67-.497-.438-.847a20 20 0 0 0 1.582-2.907',
+    'heart': 'M4 1c2.21 0 4 1.755 4 3.92C8 2.755 9.79 1 12 1s4 1.755 4 3.92c0 3.263-3.234 4.414-7.608 9.608a.513.513 0 0 1-.784 0C3.234 9.334 0 8.183 0 4.92 0 2.755 1.79 1 4 1',
+    'club': 'M11.5 12.5a3.5 3.5 0 0 1-2.684-1.254 20 20 0 0 0 1.582 2.907c.231.35-.02.847-.438.847H6.04c-.419 0-.67-.497-.438-.847a20 20 0 0 0 1.582-2.907 3.5 3.5 0 1 1-2.538-5.743 3.5 3.5 0 1 1 6.708 0A3.5 3.5 0 1 1 11.5 12.5',
+    'diamond': 'M2.45 7.4 7.2 1.067a1 1 0 0 1 1.6 0L13.55 7.4a1 1 0 0 1 0 1.2L8.8 14.933a1 1 0 0 1-1.6 0L2.45 8.6a1 1 0 0 1 0-1.2',
+  }[name]}}"/></svg>
+# endmacro
+<html lang="{{get_lang()}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#000000">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <title>{{config.BRAND_NAME}}</title>
+  <link rel="icon" href="{{logo_url()}}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{logo_url('icon', 180)}}">
+  <style>
+    # for cut, letters in [('greek', 'U+0370-03FF'), ('latin', 'U+0000-00FF, U+2000-206F')]
+      @font-face { font-family: "Manrope Variable"; font-weight: 200 800; font-display: swap; src: url("{{asset('manrope-%s-wght-normal' % cut)}}") format("woff2"); unicode-range: {{letters}}; }
+    # endfor
+
+    html, body { height: 100%; margin: 0; overflow: hidden; background: #000; }
+    /* A rem is a tenth of the width of the clock: fit(). */
+    body {
+      color: #fff; font-family: "Manrope Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: .42rem; font-weight: 700; line-height: 1.15; text-align: center;
+      -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; cursor: none;
+    }
+    p { margin: 0; }
+    .layer { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; }
+    .off { display: none !important; }
+
+    /* The clock */
+    .clock { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #ffd43b; }
+    .led { display: flex; align-items: center; justify-content: center; height: 1em; line-height: 1; }
+    .led svg { display: block; width: .571em; height: 1em; margin: 0 .035em; filter: drop-shadow(0 0 .045em rgba(250, 176, 5, .75)); }
+    .led path { fill: currentColor; opacity: .09; }
+    .led .on { opacity: 1; }
+    .led i { display: block; position: relative; width: .1em; height: .5em; margin: 0 .08em; }
+    .led i:before, .led i:after { content: ""; position: absolute; left: 0; width: .1em; height: .1em; background: currentColor; }
+    .led i:before { top: 0; }
+    .led i:after { bottom: 0; }
+    .top { color: #fff; font-size: .56rem; font-weight: 800; margin-bottom: .3rem; }
+    .big { font-size: 3.2rem; }
+    .says { margin-top: .32rem; color: #ced4da; }
+    .small { margin-top: .16rem; font-size: .95rem; }
+    /* A light for every second of the minute. */
+    .bar { display: flex; width: 8.9rem; margin-top: .34rem; }
+    .bar i { flex: 1; height: .1rem; margin: 0 .02rem; border-radius: .03rem; background: #ffd43b; opacity: .12; }
+    .bar i:nth-child(5n):not(:last-child) { margin-right: .1rem; }
+    .bar .on { opacity: 1; }
+
+    .is-last .big { font-size: 4.3rem; }
+    .is-ten .big { font-size: 5rem; }
+    .is-year .big { font-size: 3.6rem; }
+    .is-year .big svg { filter: drop-shadow(0 0 .06em currentColor); }
+    .is-year .says { color: #fff; font-size: .86rem; font-weight: 800; }
+    .is-year .bar { visibility: hidden; }
+    .is-last .bar, .is-last .says { display: none; }
+    /* Upright: the hours over the minutes, that is how they are the biggest. */
+    .is-tall .big { flex-wrap: wrap; width: 1.4em; height: 2.12em; font-size: 4.4rem; }
+    .is-tall .big svg { margin-bottom: .06em; }
+    .is-tall .big i { display: none; }
+    .is-tall .is-last .big { height: 1.06em; font-size: 6.2rem; }
+    .is-tall .is-year .big { font-size: 4.6rem; }
+    .c0 { color: #f783ac; } .c1 { color: #3bc9db; } .c2 { color: #a9e34b; } .c3 { color: #ffd43b; }
+
+    /* Shuffle up and deal */
+    .words { display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; }
+    .words .suits { font-size: .9rem; line-height: 1; margin-bottom: .3rem; }
+    .words .suits svg { width: 1em; height: 1em; margin: 0 .16em; fill: #fff; }
+    .words .suits .red { fill: #ff6b6b; }
+    .words b { display: block; color: #ffd43b; font-size: 1.5rem; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+    .words p { margin-top: .36rem; font-size: .5rem; }
+    .words b, .words p { text-shadow: 0 0 .06rem #000, 0 0 .16rem #000, 0 0 .3rem #000; }
+
+    @keyframes beat { from { transform: scale(1.12); } to { transform: none; } }
+    @keyframes blink { 50% { opacity: .35; } }
+    @media (prefers-reduced-motion: no-preference) {
+      .is-ten .beat { animation: beat .4s ease-out; }
+      .is-ready .says { animation: blink 1.6s ease-in-out infinite; }
+      .words b, .words .suits { animation: beat .5s ease-out; }
+    }
+
+    /* The channel, over the clock, and nothing on it to press. */
+    .tv { border: 0; background: #000; }
+
+    /* The first tap: it fills the screen and keeps it on, a browser does neither by itself. */
+    .touch { -webkit-appearance: none; border: 0; padding: 0; background: transparent; cursor: none; }
+    .start { display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .72); }
+    .card { box-sizing: border-box; margin: .1rem; padding: .2rem; border-radius: .26rem; background: #212529; font-size: .32rem; font-weight: 600; }
+    .start .card { max-width: 8.4rem; padding: .5rem .6rem .6rem; font-size: .4rem; }
+    .start b { display: block; margin-bottom: .16rem; font-size: .6rem; font-weight: 800; }
+    .start p { color: #ced4da; }
+    .start .turn { min-height: 1.2rem; margin: .44rem 0 0; font-size: .5rem; }
+
+    /* What a touch brings for a while: the code for the next tablet and the other picture. */
+    .tools {
+      position: absolute; right: 0; bottom: .3rem; left: 0; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center;
+      pointer-events: none;
+    }
+    .tools .card { display: flex; align-items: center; text-align: left; }
+    .tools img { display: block; flex: none; width: 1.7rem; height: 1.7rem; border-radius: .14rem; background: #fff; }
+    .next p { max-width: 4.3rem; margin: 0 .1rem 0 .24rem; }
+    .note p { max-width: 9rem; padding: .2rem .36rem; }
+    .tools b { display: block; margin-top: .08rem; color: #ffd43b; font-size: .3rem; white-space: nowrap; }
+    .turn {
+      display: flex; align-items: center; justify-content: center; min-height: 1rem; margin: .1rem; padding: 0 .28rem; border: 0;
+      border-radius: .26rem; background: #ffd43b; color: #212529; font: inherit; font-size: .34rem; font-weight: 800; white-space: nowrap;
+      pointer-events: auto;
+    }
+    .turn svg { width: 1.2em; height: 1.2em; margin-right: .4em; fill: currentColor; }
+    .hint {
+      position: absolute; top: .3rem; right: 0; left: 0; width: 100%; box-sizing: border-box; padding: 0 .8rem;
+      color: #adb5bd; font-size: .32rem; font-weight: 600; pointer-events: none;
+    }
+    .lost { position: absolute; top: .22rem; right: .22rem; width: .4rem; height: .4rem; fill: #868e96; }
+    .demo { position: absolute; top: .24rem; left: .28rem; color: #868e96; font-size: .28rem; }
+    .film { position: absolute; bottom: 0; left: 0; width: 2px; height: 2px; opacity: .01; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <canvas class="sky layer" aria-hidden="true"></canvas>
+  <main class="clock layer" role="timer">
+    <p class="top"></p>
+    <div class="beat"><div class="big led"></div></div>
+    <div class="bar" aria-hidden="true">{% for n in range(60) %}<i></i>{% endfor %}</div>
+    <p class="says"></p>
+    <div class="small led"></div>
+  </main>
+  <section class="words layer off">
+    <p class="suits">{% for suit in ('spade', 'heart', 'club', 'diamond') %}{{icon(suit, 'red' if suit in ('heart', 'diamond') else '')}}{% endfor %}</p>
+    <b>SHUFFLE UP</b><b>AND DEAL!</b>
+    <p>{{_('Καλή τύχη σε όλους!')}}</p>
+  </section>
+  <p class="hint"></p>
+  <div class="tools note off"><p class="card">{{_('Αν σβήνει μόνο του, βάλε στις ρυθμίσεις της οθόνης να μη σβήνει ποτέ.')}}</p></div>
+  <section class="start layer">
+    <div class="card">
+      <b>{{_('Το ρολόι της βραδιάς')}}</b>
+      <p>{{_('Γεμίζει την οθόνη και δεν σβήνει. Βάλ’ το και στην πρίζα.')}}</p>
+      <div class="turn">{{_('Άναψέ το')}}</div>
+    </div>
+  </section>
+  <button type="button" class="touch layer" aria-label="{{_('Άναψέ το')}}"></button>
+  <div class="tools next off">
+    <div class="card">
+      <img src="{{url_for('room_qr', key=key)}}" alt="QR">
+      <p>{{_('Για κι άλλο τάμπλετ, σκάναρε αυτό ή γράψε εκεί')}} <b>{{address}}</b></p>
+    </div>
+    <button type="button" class="turn to-tv off">{{icon('tv')}} <span></span></button>
+  </div>
+  <div class="lost off" title="{{_('Χωρίς σύνδεση')}}">{{icon('off')}}</div>
+  # if is_demo
+    <p class="demo">DEMO</p>
+  # endif
+
+  <script type="application/json" class="data">{{{
+    'state': state, 'year': year, 'demo': is_demo,
+    'now': url_for('room_now', key=key), 'tv': url_for('room_tv', key=key), 'film': '/p/img/awake.mp4',
+    'words': {
+      'year': _('Το {year} σε', year=year),
+      'cards': _('Shuffle up and deal σε'),
+      'wish': _('Καλή χρονιά!'),
+      'ready': _('Όπου να ’ναι'),
+      'since': _('Παίζουμε εδώ και'),
+      'over': _('Τέλος. Και του χρόνου!'),
+      'clock': _('Ρολόι'),
+      'airs': _('Το Poures TV αρχίζει στις {time}', time='%s'),
+    },
+  }|tojson}}</script>
+  <script>
+    (function () {
+      'use strict';
+      var root = document.documentElement;
+      function one(name) { return document.querySelector('.' + name); }
+      var data = JSON.parse(one('data').textContent);
+      var words = data.words;
+      var state = data.state;
+      var clock = one('clock'), topline = one('top'), beat = one('beat'), big = one('big'), says = one('says');
+      var small = one('small'), sky = one('sky'), shuffle = one('words'), touch = one('touch'), hint = one('hint');
+      var start = one('start'), note = one('note'), tools = one('next'), turn = one('to-tv'), lost = one('lost');
+      var seconds = one('bar').children;
+
+      var SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE;
+      var NEAR = 10 * MINUTE; // before something, and the countdown is what is big
+      var PARTY = 3 * MINUTE; // of the new year
+      var DEAL = 45 * SECOND; // that the first words stay
+      var LOOK = 9 * SECOND; // that the tools stay after a touch
+      var READ = 20 * SECOND; // for the first tap, and for what it says after it
+      var QUIET = 40 * SECOND; // without an answer, and it says so
+      var isStill = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function show(what, isOn) {
+        var is = !/ off$/.test(what.className);
+        if (is !== isOn) what.className = isOn ? what.className.replace(/ off$/, '') : what.className + ' off';
+      }
+      function write(what, text) { if (what.textContent !== text) what.textContent = text; }
+      function two(n) { return (n < 10 ? '0' : '') + n; }
+
+      // What time it is, by the server: the tablet of a drawer has any time at all. The answer
+      // that came the fastest is the one that knows best.
+      var ahead = state.now - Date.now(), fastest = 1e9, answered = Date.now();
+      function hear(news, sent) {
+        var trip = Date.now() - sent, says = news.now + trip / 2 - Date.now();
+        if (trip <= fastest || Math.abs(says - ahead) > 1500) { ahead = says; fastest = trip; }
+        state = news;
+        answered = Date.now();
+      }
+      function ask() {
+        var call = new XMLHttpRequest(), sent = Date.now();
+        call.open('GET', data.now + '?' + sent);
+        call.timeout = 15 * SECOND;
+        call.onload = function () {
+          if (call.status === 200) { hear(JSON.parse(call.responseText), sent); draw(); }
+          if (call.status === 404) { state.status = 'closed'; state.tv = false; answered = Date.now(); draw(); }
+        };
+        call.send();
+      }
+
+      // The demo: the whole night in a minute, again and again. [its second, from which moment
+      // the time goes on, as milliseconds after another one].
+      var opened = Date.now();
+      function demo() {
+        var steps = [
+          [0, state.midnight - 97 * MINUTE], [6, state.midnight - 4 * MINUTE], [12, state.midnight - 14 * SECOND],
+          [42, state.starts - 22 * MINUTE], [48, state.starts - 7 * SECOND], [71, state.starts + 84 * MINUTE], [79, state.starts + 5 * HOUR], [86, 0]
+        ];
+        var began = state.starts + 5 * SECOND;
+        var second = (Date.now() - opened) / SECOND % 86, n = 0;
+        while (steps[n + 1][0] <= second) n += 1;
+        var at = steps[n][1] + (second - steps[n][0]) * SECOND;
+        return { at: at, night: {
+          midnight: state.midnight, starts: state.starts, zone: state.zone, began: at < began ? null : began,
+          status: n === 6 ? 'closed' : at < began ? 'open' : 'live'
+        } };
+      }
+
+      ///////////////////////////////////////////////////////////////////////////
+      // Digits
+      ///////////////////////////////////////////////////////////////////////////
+      var PARTS = ['M5 1h14l2 2-3 3H6L3 3z', 'M22 4l1 1v13l-2 2-2-2V7z', 'M21 22l2 2v13l-1 1-3-3V24z', 'M6 36h12l3 3-2 2H5l-2-2z',
+        'M3 22l2 2v11l-3 3-1-1V24z', 'M2 4l3 3v11l-2 2-2-2V5z', 'M6 18.5h12l2 2.5-2 2.5H6L4 21z'];
+      var LIT = ['012345', '12', '01346', '01236', '1256', '02356', '023456', '012', '0123456', '012356'];
+      var DIGIT = '<svg viewBox="0 0 24 42"><path d="' + PARTS.join('"/><path d="') + '"/></svg>';
+
+      function led(box, text) {
+        var old = box.getAttribute('data-shows') || '';
+        if (old === text) return;
+        if (old.replace(/\d/g, '8') !== text.replace(/\d/g, '8')) {
+          box.innerHTML = text.replace(/:/g, '<i></i>').replace(/\d/g, DIGIT);
+          old = '';
+        }
+        for (var n = 0; n < text.length; n++) {
+          if (text[n] === ':' || text[n] === old[n]) continue;
+          var parts = box.childNodes[n].childNodes;
+          for (var part = 0; part < parts.length; part++)
+            parts[part].setAttribute('class', LIT[text[n]].indexOf(part) < 0 ? '' : 'on');
+        }
+        box.setAttribute('data-shows', text);
+      }
+
+      ///////////////////////////////////////////////////////////////////////////
+      // What there is right now
+      ///////////////////////////////////////////////////////////////////////////
+      function dayTime(at, night) {
+        var day = new Date(at + night.zone);
+        return two(day.getUTCHours()) + ':' + two(day.getUTCMinutes());
+      }
+      function length(left, isExact) {
+        var all = Math.max(0, left), text = Math.floor(all / 3600) + ':' + two(Math.floor(all / 60) % 60);
+        return isExact ? text + ':' + two(all % 60) : text;
+      }
+
+      var shot = '', wasLast = '';
+      function scene(name, top, main, line, under) {
+        var is = 'clock layer' + (name ? ' is-' + name.split(' ').join(' is-') : '');
+        if (clock.className !== is) clock.className = is;
+        write(topline, top);
+        write(says, line);
+        led(big, main);
+        show(small, !!under);
+        if (under) led(small, under);
+        if (name === 'last ten' && main !== wasLast) {
+          beat.className = '';
+          void beat.offsetWidth;
+          beat.className = 'beat';
+        }
+        wasLast = main;
+        shot = name;
+      }
+
+      function draw() {
+        var at = Date.now() + ahead, night = state;
+        if (data.demo) { night = demo(); at = night.at; night = night.night; }
+        var second = Math.floor((at + night.zone) / SECOND) % 60;
+        for (var n = 0; n < 60; n++) {
+          var is = n <= second ? 'on' : '';
+          if (seconds[n].className !== is) seconds[n].className = is;
+        }
+
+        var time = dayTime(at, night), isOver = night.status === 'closed';
+        var isNew = at >= night.midnight && at < night.midnight + PARTY && !isOver;
+        var isDeal = night.status === 'live' && night.began && at < night.began + DEAL;
+        // What comes next: the new year, whatever they are doing, and the first hand.
+        var next = 0, word = '';
+        if (at < night.midnight && !isOver) { next = night.midnight; word = words.year; }
+        if (night.status === 'open' && at < night.starts && (!next || night.starts < next)) { next = night.starts; word = words.cards; }
+        var left = Math.ceil((next - at) / SECOND);
+        var head = word === words.year ? String(data.year) : 'Shuffle up and deal';
+
+        if (isDeal && !isNew) shot = 'deal';
+        else if (isNew) scene('year', '', String(data.year), words.wish, '');
+        else if (isOver) scene('', '', time, words.over, '');
+        else if (next && left <= 10) scene('last ten', head, String(left), '', '');
+        else if (next && left <= 60) scene('last', head, String(left), '', '');
+        else if (next && next - at <= NEAR) scene('near', head, two(Math.floor(left / 60)) + ':' + two(left % 60), time, '');
+        else if (night.status === 'live') scene('', '', time, words.since, length((at - (night.began || at)) / SECOND));
+        else if (next) scene('', '', time, word, length(left, true));
+        else scene('ready', 'Shuffle up and deal', time, words.ready, '');
+
+        show(clock, shot !== 'deal');
+        show(shuffle, shot === 'deal');
+        if (shot === 'year') paint(at);
+        else if (big.getAttribute('data-paint')) paint(-1);
+        play(shot === 'year' ? 'fireworks' : shot === 'deal' ? 'paper' : '');
+        dress(night, at);
+      }
+
+      // The digits of the year change colours, all of them at the same moment on every screen.
+      function paint(at) {
+        var step = at < 0 ? '' : String(Math.floor(at / 700) % 4);
+        if (big.getAttribute('data-paint') === step) return;
+        big.setAttribute('data-paint', step);
+        for (var n = 0; n < big.childNodes.length; n++)
+          big.childNodes[n].setAttribute('class', step ? 'c' + (n + Number(step)) % 4 : '');
+      }
+
+      ///////////////////////////////////////////////////////////////////////////
+      // Fireworks and confetti
+      ///////////////////////////////////////////////////////////////////////////
+      var COLORS = ['#ff6b6b', '#ffd43b', '#a9e34b', '#3bc9db', '#f783ac', '#da77f2'];
+      var pen = sky.getContext && sky.getContext('2d');
+      var bits = [], mood = '', frame = 0, drawn = 0, wait = 0;
+      var paper = 0;
+      function pick() { return COLORS[Math.floor(Math.random() * COLORS.length)]; }
+      function play(name) {
+        if (mood === name) return;
+        mood = isStill || !pen ? '' : name;
+        paper = 220;
+        if (mood && !frame) { drawn = Date.now(); frame = requestAnimationFrame(fly); }
+      }
+      function burst(wide, high) {
+        var x = wide * (.08 + Math.random() * .84), y = high * (.06 + Math.random() * .4), color = pick(), speed = high * (.22 + Math.random() * .2);
+        for (var n = 0; n < 40; n++) {
+          var angle = n / 20 * Math.PI, push = speed * (.55 + Math.random() * .45), life = .9 + Math.random() * .8;
+          bits.push({ x: x, y: y, dx: Math.cos(angle) * push, dy: Math.sin(angle) * push, size: high * .008, color: n % 5 ? color : '#fff', life: life, all: life, turn: 0 });
+        }
+      }
+      function drop(wide, high) {
+        bits.push({ x: Math.random() * wide, y: -high * .03, dx: (Math.random() - .5) * wide * .06, dy: high * (.16 + Math.random() * .16), size: high * (.014 + Math.random() * .012), color: pick(), life: 7, all: 0, turn: Math.random() * 6 });
+      }
+      function fly() {
+        var step = Math.min(.05, (Date.now() - drawn) / SECOND), wide = sky.width, high = sky.height, kept = [];
+        drawn = Date.now();
+        pen.globalAlpha = 1;
+        pen.clearRect(0, 0, wide, high);
+        wait -= step;
+        if (mood === 'fireworks' && wait <= 0 && bits.length < 360) { burst(wide, high); wait = .5; }
+        if (mood === 'paper' && paper > 0 && bits.length < 360) { drop(wide, high); drop(wide, high); paper -= 1; }
+        for (var n = 0; n < bits.length; n++) {
+          var bit = bits[n], thin = 1;
+          bit.life -= step;
+          bit.x += bit.dx * step;
+          bit.y += bit.dy * step;
+          if (bit.all) { bit.dx *= 1 - 1.4 * step; bit.dy = bit.dy * (1 - 1.4 * step) + high * .16 * step; }
+          else { bit.turn += step * 5; thin = Math.abs(Math.cos(bit.turn)) * .8 + .2; }
+          if (bit.life <= 0 || bit.y > high + 20) continue;
+          pen.globalAlpha = bit.all ? bit.life / bit.all : 1;
+          pen.fillStyle = bit.color;
+          pen.fillRect(bit.x, bit.y, bit.size, bit.size * thin);
+          kept.push(bit);
+        }
+        bits = kept;
+        frame = mood || bits.length ? requestAnimationFrame(fly) : 0;
+      }
+
+      ///////////////////////////////////////////////////////////////////////////
+      // The channel, and what a touch brings
+      ///////////////////////////////////////////////////////////////////////////
+      var KEY = 'room-tv';
+      var isTv = false, frameOfTv = null, touched = 0, lit = 0;
+      try { isTv = sessionStorage.getItem(KEY) === '1'; } catch (error) { /* it asks again */ }
+      // The channel needs a browser of these years. On an older one this is only a clock.
+      var canTv = !!(window.CSS && CSS.supports && CSS.supports('selector(:has(a))') && CSS.supports('color', 'color-mix(in srgb, red, blue)'));
+
+      function dress(night, at) {
+        var hasTv = canTv && isTv && state.tv && !data.demo;
+        if (hasTv && !frameOfTv) {
+          frameOfTv = document.createElement('iframe');
+          frameOfTv.className = 'tv layer';
+          frameOfTv.title = 'Poures TV';
+          frameOfTv.src = data.tv;
+          document.body.insertBefore(frameOfTv, hint);
+        } else if (!hasTv && frameOfTv) {
+          document.body.removeChild(frameOfTv);
+          frameOfTv = null;
+        }
+        var isOpen = Date.now() - touched < LOOK;
+        show(tools, isOpen);
+        show(turn, canTv && !data.demo && !!state.airs && night.status !== 'closed');
+        write(turn.querySelector('span'), isTv ? words.clock : 'Poures TV');
+        show(lost, !data.demo && Date.now() - answered > QUIET);
+        // Nobody there for the first tap, as after the browser has opened the page again: then
+        // it is a clock all the same.
+        show(start, !lit && Date.now() - opened < READ);
+        show(note, !!lit && !lock && !isOpen && Date.now() - lit < READ);
+        write(hint, isTv && !hasTv && state.airs > at && !data.demo ? words.airs.replace('%s', dayTime(state.airs, state)) : '');
+      }
+
+      touch.onclick = function () {
+        if (lit) touched = Date.now() - touched < LOOK ? 0 : Date.now();
+        else { lit = Date.now(); if (data.demo) opened = lit; }
+        fill();
+        keepAwake();
+        draw();
+      };
+      turn.onclick = function () {
+        isTv = !isTv;
+        touched = 0;
+        try { sessionStorage.setItem(KEY, isTv ? '1' : ''); } catch (error) { /* only until it is opened again */ }
+        draw();
+      };
+
+      function fill() {
+        var go = root.requestFullscreen || root.webkitRequestFullscreen;
+        if (!go || document.fullscreenElement || document.webkitFullscreenElement) return;
+        var asked = go.call(root);
+        if (asked && asked['catch']) asked['catch'](function () { /* it fills the page anyway */ });
+      }
+
+      // A screen that stays on. Where a browser has no such thing a film does it, six black and
+      // silent seconds again and again: not with loop, an iPad sleeps through one of those.
+      var lock = null, film = null;
+      function keepAwake() {
+        if (!navigator.wakeLock || !navigator.wakeLock.request) { playFilm(); return; }
+        if (lock) return;
+        navigator.wakeLock.request('screen').then(function (got) {
+          lock = got;
+          got.addEventListener('release', function () { lock = null; });
+        }, playFilm);
+      }
+      function playFilm() {
+        if (!film) {
+          film = document.createElement('video');
+          film.className = 'film';
+          film.muted = true;
+          film.setAttribute('muted', '');
+          film.setAttribute('playsinline', '');
+          film.src = data.film;
+          film.ontimeupdate = function () { if (film.currentTime > 4) film.currentTime = 0; };
+          document.body.appendChild(film);
+        }
+        var asked = film.play();
+        if (asked && asked['catch']) asked['catch'](function () { /* it plays from the first tap on */ });
+      }
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) return;
+        ask();
+        keepAwake();
+      });
+
+      ///////////////////////////////////////////////////////////////////////////
+      function fit() {
+        var wide = window.innerWidth, high = window.innerHeight;
+        var isTall = high > wide * 1.25;
+        root.className = isTall ? 'is-tall' : '';
+        root.style.fontSize = Math.min(wide / 10, high / (isTall ? 13 : 6.3)) + 'px';
+        var scale = Math.min(1.5, window.devicePixelRatio || 1);
+        sky.width = Math.round(wide * scale);
+        sky.height = Math.round(high * scale);
+      }
+      window.addEventListener('resize', fit);
+      window.addEventListener('orientationchange', function () { setTimeout(fit, 400); });
+      fit();
+      keepAwake();
+      draw();
+      setInterval(draw, 100);
+      // More often when something is about to happen.
+      var turns = 0;
+      setInterval(function () {
+        var at = Date.now() + ahead, isNear = state.status === 'open' && at > state.starts - 5 * MINUTE;
+        turns += 1;
+        if (!document.hidden && !data.demo && (isNear || turns % 3 === 0)) ask();
+      }, 2 * SECOND);
+    })();
+  </script>
+</body>
+</html>

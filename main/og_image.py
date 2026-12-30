@@ -43,9 +43,12 @@ FONTS = {
   'hand': 'Mansalva-Regular.ttf',
   'news': 'SofiaSansExtraCondensed-Black.ttf',
   'mono': 'JetBrainsMono-Bold.ttf',
-  # The posters of the summits (summit_posters.py).
+  # The posters of the summits (summit_posters.py) and their T-shirts (summit_shirts.py).
   'peaks': 'BigShoulders-Black.ttf',
   'peaks-small': 'BigShoulders-Bold.ttf',
+  'rock': 'NewRocker-Regular.ttf',
+  'cards': 'Rye-Regular.ttf',
+  'poster': 'Shrikhand-Regular.ttf',
 }
 
 

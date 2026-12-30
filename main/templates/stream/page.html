@@ -1,0 +1,95 @@
+## What there is of one member (control/stream.py): the way to their album, what was picked from
+## it, and under what name and at what address it is.
+# extends 'base.html'
+# import 'macro/google_photos.html' as google with context
+
+# set user_id = card.user.key.id()
+# set place = 'stream/%d' % user_id
+# set seen = years|map(attribute='year')|select|list
+
+# block content
+  <section class="darkroom">
+    <a class="darkroom-back" href="{{url_for('stream_wall')}}"><span class="bi bi-arrow-left" aria-hidden="true"></span> Google Photos</a>
+    <div class="stream-top">
+      <div class="stream-card">
+        <div class="polaroid">
+          <img class="polaroid-picture" src="{{card.face}}" alt="">
+          <div class="polaroid-words"><a href="{{url_for('player_profile', username=card.user.username)}}">{{card.called}}</a></div>
+        </div>
+      </div>
+      <div class="stream-does">
+        <h1>{{card.name or card.called}}</h1>
+        # if card.count
+          <p>{{'1 photo' if card.count == 1 else '%d photos'|format(card.count)}}{% if seen %}, {{'from %s to %s'|format(seen[-1], seen[0]) if seen|length > 1 else 'all from %s'|format(seen[0]) if card.count > 1 else 'from %s'|format(seen[0])}}{% endif %}</p>
+        # endif
+        <div class="stream-buttons">
+          # if card.count > 1
+            <button type="button" class="btn btn-primary" data-summit-play><span class="bi bi-play-fill" aria-hidden="true"></span> Play</button>
+          # endif
+          # if card.url
+            <a class="btn btn-default" href="{{card.url}}" target="_blank" rel="noopener noreferrer"><span class="bi bi-box-arrow-up-right" aria-hidden="true"></span> Open in Google Photos</a>
+          # endif
+          # if card.count < most
+            {{google.button(place, 'Bring more photos' if card.count else 'Bring photos', look='btn-default')}}
+          # endif
+        </div>
+        # if card.count >= most
+          <p>That is as many as fit. Bin one, and there is room for another.</p>
+        # elif card.name and google_picking(place)
+          <p>Google opens with your latest photos. The name is copied when you go: paste it in the search over there, and the album comes up.</p>
+        # endif
+        <details class="stream-call" {{'open' if not card.name}}>
+          <summary><span class="bi bi-pencil" aria-hidden="true"></span> The name and the link</summary>
+          <form method="POST" action="{{url_for('stream_call', user_id=user_id)}}">
+            {{tap.csrf_token}}
+            <label>What you call them there
+              <input class="form-control" name="name" maxlength="{{longest}}" value="{{card.name}}" placeholder="{{card.called}}" autocomplete="off" spellcheck="false">
+            </label>
+            <label>The link of their album
+              <input class="form-control" name="url" inputmode="url" value="{{link}}" placeholder="https://photos.google.com/album/…" autocomplete="off" autocapitalize="off" spellcheck="false">
+            </label>
+            <small>Without a link it looks for the name. The best link is in the address bar of a computer while the album is open: it works for nobody but you. One that you make with Share opens for whoever has it.</small>
+            <button class="btn btn-primary">Save</button>
+          </form>
+        </details>
+      </div>
+    </div>
+
+    ## Few of a year leave room next to them for the year before.
+    # if years
+      <div class="stream-years">
+        # for one in years
+          <div class="stream-year">
+            <h2>{{one.year or 'Some day'}}</h2>
+            <div>
+              # for shot in one.shots
+                <a href="{{shot.full}}" hx-boost="false" target="_blank" data-summit-photo="{{shot.when}}"{% if one.year %} data-card="{{one.year}}"{% endif %}><img src="{{shot.thumb}}" alt="{{shot.when or 'A photo'}}" loading="lazy"></a>
+              # endfor
+            </div>
+          </div>
+        # endfor
+      </div>
+    # endif
+  </section>
+
+  ## One at a time, or as a film: site/summit-film.ts.
+  # if years
+    <dialog class="summit-viewer" data-summit-viewer data-latest-first aria-label="The photos">
+      <div class="summit-shot" hidden><img class="summit-shot-back" alt=""><img alt=""></div>
+      <div class="summit-shot" hidden><img class="summit-shot-back" alt=""><img alt=""></div>
+      <div class="summit-title" data-name="{{card.name or card.called}}" aria-hidden="true"><b></b><span></span></div>
+      <button type="button" data-viewer="-1" aria-label="The one before"><span class="bi bi-chevron-left"></span></button>
+      <button type="button" data-viewer="1" aria-label="The next one"><span class="bi bi-chevron-right"></span></button>
+      <button type="button" data-viewer="close" aria-label="Close"><span class="bi bi-x-lg"></span></button>
+      <form class="summit-viewer-tools" hx-boost="false" data-failed="That didn’t work. Try again.">
+        {{tap.csrf_token}}
+        <button type="button" data-viewer="delete" data-message="Delete this photo from here? It stays in Google Photos." data-yes="Delete" title="Delete" aria-label="Delete"><span class="bi bi-trash"></span></button>
+      </form>
+      <div class="summit-viewer-bar">
+        <button type="button" data-viewer="play" data-play="Play" data-pause="Pause" aria-label="Play" autofocus><span class="bi bi-play-fill"></span></button>
+        <p data-viewer-when></p>
+        <button type="button" data-viewer="speed" title="Speed" aria-label="Speed">1×</button>
+      </div>
+    </dialog>
+  # endif
+# endblock

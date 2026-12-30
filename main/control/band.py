@@ -5,7 +5,6 @@ bottom. Under it, bus/ is the inside of the bus, for whoever gets on it there, a
 admins."""
 
 import base64
-import json
 import uuid
 
 import flask
@@ -22,6 +21,7 @@ import secret_pages
 import slam_store
 
 from main import app
+from . import page_files
 from .history import viewer
 from .og import jpg
 from .road import hidden
@@ -191,26 +191,22 @@ def band_picture(name, version):
   return response
 
 
+@page_files.takes('band', band.can_add, MOST_BYTES, 'This is not a file of a band.')
+def put_band(file):
+  data = band.clean(file)
+  found = pictures_in(file, band.pictures(data))
+  is_first = not model.RunLog.get_by_id(FILE)
+  save(data, found)
+  if is_first:
+    secret_pages.give('band', data['name'])
+  return 'The band is on stage.'
+
+
 @app.route('/@band/', methods=['POST'])
 def band_save():
   if not band.can_add(viewer()):
     flask.abort(404)
   if not BandForm().validate_on_submit():
     flask.abort(400)
-  upload = flask.request.files.get('band')
-  raw = upload.read(MOST_BYTES + 1) if upload else b''
-  try:
-    if len(raw) > MOST_BYTES:
-      raise ValueError('Too big')
-    file = json.loads(raw)
-    data = band.clean(file)
-    found = pictures_in(file, band.pictures(data))
-  except ValueError:
-    flask.flash('This is not a file of a band.', category='danger')
-  else:
-    is_first = not model.RunLog.get_by_id(FILE)
-    save(data, found)
-    if is_first:
-      secret_pages.give('band', data['name'])
-    flask.flash('The band is on stage.', category='success')
+  page_files.from_form('band')
   return flask.redirect(flask.url_for('band_page'))

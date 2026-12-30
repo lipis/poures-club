@@ -136,6 +136,12 @@ def member_of(key):
   return user_db.username if user_db and user_db.active else None
 
 
+def person_of(key):
+  """The member that the page is about, or None."""
+  username = member_of(key)
+  return model.User.get_by('username', username) if username else None
+
+
 def members():
   """{key: the username of whoever each page is about, or None}."""
   return {key: member_of(key) for key in PAGES}

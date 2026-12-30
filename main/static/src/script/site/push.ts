@@ -30,6 +30,13 @@ let elsewhere = false;
 
 const nav = window.navigator;
 
+// Who else shows how it stands on this device: the last step in the app (app-guide.ts).
+type Show = (now: State, busy: boolean) => void;
+const others: Show[] = [];
+export const onPush = (show: Show): void => {
+  others.push(show);
+};
+
 const parts = (): HTMLElement[] =>
   ['push', 'push-bell']
     .map((id) => document.getElementById(id))
@@ -47,6 +54,7 @@ const paint = (): void => {
     const button = part.querySelector<HTMLButtonElement>('[data-push-toggle]');
     if (button) button.disabled = busy;
   }
+  for (const show of others) show(state, busy);
   const bell = document.getElementById('push-bell');
   if (!bell) return;
   const label = bell.getAttribute(`data-label-${state}`) || '';
@@ -88,8 +96,9 @@ const serverKey = (raw: string) =>
  *  something else. rang: whether it does right now. */
 type Answer = {on?: boolean; keeps?: boolean; rang?: boolean};
 
-/** Tells the server about this device. A signed-out session answers with the sign-in page. */
-export const tell = (url: string, body: object): Promise<Answer> =>
+/** Tells the server about this device, or something else. A signed-out session answers with
+ *  the sign-in page. */
+export const tell = <T = Answer>(url: string, body: object): Promise<T> =>
   window
     .fetch(url, {
       method: 'POST',
@@ -132,7 +141,8 @@ export const inTheWay = (): 'ios' | 'denied' | '' | null => {
 export const subscription = (): Promise<PushSubscription | null> =>
   registration().then((reg) => reg.pushManager.getSubscription());
 
-/** Asks for one. In the tap itself: Safari doesn't ask at any other time. */
+/** Asks for one. In the tap itself: Safari doesn't ask at any other time. The message of the
+ *  error is their answer, when that isn't a yes. */
 export const subscribe = (key: string): Promise<PushSubscription> =>
   window.Notification.requestPermission()
     .then((permission) => {
@@ -195,8 +205,10 @@ const turnOn = (key: string): void => {
       elsewhere = false;
       ringOut();
     })
-    .catch(() =>
-      set(window.Notification.permission === 'denied' ? 'denied' : 'off'),
+    // What they answered, and not Notification.permission: Safari 27 can go on reading
+    // "denied" in the page where they have just said yes.
+    .catch((error: Error) =>
+      set(error.message === 'denied' ? 'denied' : 'off'),
     );
 };
 
@@ -245,4 +257,10 @@ export const initPush = (): void => {
     },
     true,
   );
+};
+
+/** Turns them on from another button than the bell. In the tap itself. */
+export const pushOn = (): void => {
+  const key = document.getElementById('push-bell')?.dataset.key;
+  if (key && !busy) turnOn(key);
 };
