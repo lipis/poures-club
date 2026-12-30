@@ -1,0 +1,87 @@
+## The potatoes of the Poures Academy (academy/home.html), one for each of its sports, out there
+## and not in a frame: scene('running'), scene('riding'), scene('tennis'). They stand at the
+## bottom of a drawing that a card cuts as wide as it is.
+# from 'macro/potato.html' import body, headband, helmet
+
+# set ink = '#343a40'
+
+## A shoe, with the ankle at 0, 0.
+# macro shoe(x, y, turn=0, fill='#fd7e14')
+  <g transform="translate({{x}} {{y}}) rotate({{turn}})" stroke-width="2"><path d="M-3-6.5q4 1.5 6.5.5 3 4 9 4.5 2 .5 2 3.5h-17.5z" fill="{{fill}}"/><path d="M-3.5 2h18.500v2.400h-18.500z" fill="#fff" stroke-width="1.600"/><path d="M4.500-3l2-1.500M7.500-1.500l1.800-1.500" stroke="#fff" stroke-width="1.300"/></g>
+# endmacro
+
+# macro limb(d)
+  <path d="{{d}}" fill="none" stroke-width="4.200"/>
+# endmacro
+
+# macro runner(id)
+  {{limb('M24 47Q14 56 6 58')}}{{shoe(4, 54, 62)}}
+  {{limb('M14 36Q3 40 2 50')}}
+  {{body(id)}}
+  {{headband('#fa5252', '#fff', true)}}
+  {{limb('M40 48Q53 55 47 71')}}{{shoe(46, 74, -8)}}
+  {{limb('M48 38Q60 47 66 35')}}
+# endmacro
+
+## A wheel, with its middle at x, 76.
+# macro wheel(x)
+  <g transform="translate({{x}} 76)"><rect x="-17" y="-17" width="34" height="34" rx="17" fill="#fff" fill-opacity=".3" stroke-width="3.600"/><path d="M0-17V17M-17 0H17M-12-12L12 12M-12 12L12-12" stroke="#868e96" stroke-width="1"/><rect x="-2.600" y="-2.600" width="5.200" height="5.200" rx="2.600" fill="{{ink}}"/></g>
+# endmacro
+
+# macro rider(id)
+  {{wheel(8)}}{{wheel(72)}}
+  # for color, width in [(ink, 6), ('#b197fc', 3)]
+    <path d="M8 76L20 52M8 76H34L58 52H22L34 76M58 52L72 76M56 45L58 52" fill="none" stroke="{{color}}" stroke-width="{{width}}"/>
+  # endfor
+  <path d="M15 48.500h12" stroke-width="4"/><path d="M54 44h9q4 0 4 4" fill="none" stroke-width="3.400"/>
+  {{limb('M30 45q12 6 8 16l-4 13')}}{{shoe(32, 80, 0, '#fcc419')}}
+  <g transform="translate(4 -1)">{{body(id)}}<g stroke-width="2.200">{{helmet('#7048e8', '#fff')}}<path d="M12.500 25l2.500 9.500M52.500 19.500l1.500 8" fill="none" stroke-width="1.800"/></g></g>
+  {{limb('M47 40q6 6 13 4.500')}}
+# endmacro
+
+# macro player(id)
+  {{limb('M25 48Q20 60 23 73')}}{{shoe(21, 76, 0, '#fff')}}
+  {{limb('M41 48Q48 58 46 73')}}{{shoe(44, 76, 0, '#fff')}}
+  {{limb('M14 38Q2 40-2 30')}}
+  {{body(id)}}
+  {{headband('#fff', '#1c7ed6', true)}}
+  ## The racket is as big as the player.
+  <g transform="translate(66 27) rotate(28)"><path d="M0 4V-10" stroke-width="6"/><path d="M0 4V-10" stroke="#fd7e14" stroke-width="2.600"/><path d="M0-10L-6-19M0-10L6-19" fill="none" stroke-width="3"/><rect x="-12" y="-48" width="24" height="31" rx="12" fill="#fff" fill-opacity=".35" stroke-width="3.400"/><path d="M-6-46.500v27M0-47.500v30M6-46.500v27M-11-40h22M-11.500-33h23M-10.500-26h21" stroke="#868e96" stroke-width="1"/></g>
+  {{limb('M50 38Q60 38 66 28')}}
+# endmacro
+
+# macro potato_of(key, id)
+  {{runner(id) if key == 'running' else rider(id) if key == 'riding' else player(id)}}
+# endmacro
+
+## One of them alone, on its way to somewhere (academy/athlete.html).
+# macro alone(key)
+  <svg viewBox="{{'-14 -6 106 101' if key == 'riding' else '-8 2 82 80'}}" stroke="{{ink}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{potato_of(key, 'crew-alone')}}</svg>
+# endmacro
+
+## key: of the sport. The ground is at 128.
+# macro scene(key)
+  <svg class="academy-scene" viewBox="0 0 400 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    # if key == 'running'
+      ## A track that goes around the bend, and the sun.
+      <rect x="292" y="22" width="44" height="44" rx="15" fill="#ffe066" transform="rotate(12 314 44)"/>
+      <path d="M-60 128Q40 66 150 92 260 118 470 70V160H-60z" fill="#ffc078"/>
+      <path d="M-60 110H460V170H-60z" fill="#f76707"/><path d="M-60 121H460M-60 136H460M-60 153H460" stroke="#fff" stroke-width="2.500" stroke-opacity=".85"/>
+      <path d="M96 78h44M82 92h40M100 106h26" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-opacity=".9"/>
+    # elif key == 'riding'
+      ## Up there and back in time for coffee.
+      <path d="M-60 128L40 48 88 86 176 14 262 92 312 56 470 132V160H-60z" fill="#91a7ff"/><path d="M176 14L150 35.500 164 44 176 36 190 46 202 37.500z" fill="#fff"/><path d="M40 48L22 62.500 36 66 44 60 56 61z" fill="#fff"/>
+      <path d="M-60 122Q80 92 220 112 330 126 460 100V160H-60z" fill="#69db7c"/>
+      <path d="M-60 118H460V170H-60z" fill="#495057"/><path d="M-60 142H460" stroke="#ffe066" stroke-width="3.500" stroke-dasharray="26 18"/>
+    # else
+      ## The net is on the way out of the picture.
+      <path d="M-60 104Q60 74 190 96 320 112 460 84V160H-60z" fill="#8ce99a"/>
+      <path d="M-60 112H460V170H-60z" fill="#e8590c"/><path d="M-60 146H460M60 112L20 170" stroke="#fff" stroke-width="3.500"/>
+      <g stroke-linecap="round"><path d="M318 72V128M318 76H460" stroke="#343a40" stroke-width="4"/><path d="M318 76H460" stroke="#fff" stroke-width="6"/><path d="M318 90H460M318 104H460M318 118H460M336 80V126M354 80V126M372 80V126M390 80V126" stroke="#fff" stroke-width="1.500" stroke-opacity=".9"/></g>
+      <g transform="translate(280 40)"><path d="M-34 14L-14 5M-30 24L-13 11" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-opacity=".9"/><rect x="-9" y="-9" width="18" height="18" rx="9" fill="#d8f5a2" stroke="{{ink}}" stroke-width="2.400"/><path d="M-6-6q6 6 1 13M6-6q-6 6-1 13" fill="none" stroke="#fff" stroke-width="1.600"/></g>
+    # endif
+    <g transform="translate({{'150 30' if key != 'riding' else '142 24'}}) scale(1.250)" stroke="{{ink}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      {{potato_of(key, 'crew-' ~ key)}}
+    </g>
+  </svg>
+# endmacro

@@ -1,0 +1,68 @@
+## What whoever runs a part of the Poures Academy sees on top of their pages: a blackboard, with
+## their plan on it in chalk (academy/bench.html, academy/athlete.html, academy/courts.html).
+
+## The drawing of a coach: an oval and who goes where, or a court and where the ball goes.
+# macro chalk(key)
+  <svg class="academy-chalk" viewBox="0 0 320 190" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    # if key == 'tennis'
+      <path d="M22 22Q150 16 298 24 303 96 297 168 160 175 24 167 17 95 22 22z"/><path d="M24 48Q160 43 299 49M23 142Q160 148 298 142M92 47Q89 95 92 144M230 46Q233 96 229 145M92 96Q160 93 230 97"/>
+      <path d="M161 12Q157 95 162 180" stroke-width="4.500"/>
+      <g class="academy-chalk-color"><path d="M62 118l16 16M78 118l-16 16M256 60l16 16M272 60l-16 16"/><path d="M84 116Q150 40 238 56" stroke-dasharray="9 10"/><path d="M226 46l14 11-15 9"/></g>
+    # else
+      <path d="M94 26Q160 21 228 27 300 34 300 96 299 160 226 166 160 171 92 165 22 158 21 95 22 33 94 26z"/><path d="M98 48Q160 44 224 49 277 54 277 96 276 139 222 144 160 148 96 143 45 138 44 95 45 54 98 48z"/><path d="M104 70Q160 66 220 71 254 75 254 96 253 118 218 122 160 126 102 121 68 117 67 95 68 76 104 70z"/>
+      <path d="M160 121V170M172 121V170" stroke-width="2.500"/>
+      <g class="academy-chalk-color"><path d="M184 148l14 14M198 148l-14 14M186 126l12 12M198 126l-12 12"/><path d="M212 154Q290 150 289 96 288 42 226 38 176 34 128 36" stroke-dasharray="9 10"/><path d="M140 26l-14 10 14 11"/></g>
+    # endif
+  </svg>
+# endmacro
+
+## desks: the two sides of the switch, for whoever runs both (control/academy.py).
+# macro switch(desks)
+  # if desks
+    <nav class="academy-switch" aria-label="Poures Academy">
+      # for one in desks
+        <a href="{{url_for(one.endpoint)}}"{% if request.endpoint == one.endpoint %} aria-current="page"{% endif %}><span class="bi bi-{{one.icon}}" aria-hidden="true"></span> {{_(one.name)}}</a>
+      # endfor
+    </nav>
+  # endif
+# endmacro
+
+## counts: [(a number, what it counts)].
+# macro board(key, line, counts, desks)
+  <header class="academy-board">
+    {{chalk(key)}}
+    <div class="academy-board-text">
+      <a class="academy-board-home" href="{{url_for('academy_home')}}"><img src="/p/img/academy/mark.svg" alt=""> Poures Academy</a>
+      <h1>{{_('Γεια σου, coach.')}}</h1>
+      <p>{{_(line)}}</p>
+      <ul class="academy-counts">
+        # for number, what in counts if number
+          <li><b>{{number|num}}</b> {{what}}</li>
+        # endfor
+      </ul>
+      {{switch(desks)}}
+    </div>
+  </header>
+# endmacro
+
+## What somebody is, in one or two words: those of coach.py or of tennis_profile.py.
+# macro chips(kinds)
+  <ul class="academy-kinds">
+    # for kind in kinds
+      <li class="{{'is-second' if not loop.first}}"><span class="bi bi-{{kind.icon}}" aria-hidden="true"></span> {{_(kind.name)}}</li>
+    # endfor
+  </ul>
+# endmacro
+
+# macro face(user_db, size=96)
+  {% call founder_avatar(user_db) %}<img class="academy-face" src="{{user_db.avatar_url_size(size)}}" alt="" loading="lazy">{% endcall %}
+# endmacro
+
+# macro name(user_db)
+  {{founder_name(user_db, user_db.nickname or user_db.name)}}
+# endmacro
+
+## Everything that leaves the page goes to WhatsApp.
+# macro send(url, text, look='btn-default btn-sm')
+  <a class="btn {{look}} academy-send" href="{{url}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> {{text}}</a>
+# endmacro

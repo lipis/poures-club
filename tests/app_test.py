@@ -2902,8 +2902,8 @@ class AppTest(unittest.TestCase):
     self.assertGreater(len(worlds), 12)
     self.assertEqual(len(set(worlds.values())), len(worlds), worlds)
     looks = {look for look, _icon, _words in (*LOOKS.values(), VOTE)}
-    # The channel has one as well, and hides from nobody.
-    self.assertEqual(set(worlds.values()), looks - {'tv'}, worlds)
+    # The channel and the Academy have one as well, and hide from nobody.
+    self.assertEqual(set(worlds.values()), looks - {'tv', 'academy'}, worlds)
     self.assert_drawn(looks, 'page-qr.css', "[data-world='%s']")
 
   def assert_drawn(self, looks, style, rule):
@@ -32650,6 +32650,504 @@ class AppTest(unittest.TestCase):
     self.login(keeper)
     self.client.post('/family/%d/remove/' % rena.key.id())
     self.assertNotIn('Ρένα', photos())
+
+  ###############################################################################
+  # The Poures Academy (academy.py)
+  ###############################################################################
+  BENCH, COURTS = '/academy/bench/', '/academy/courts/'
+
+  def open_academy(self, place='Hilltown', tennis=None):
+    """Alice has a branch of it, and somebody else may have the tennis there. The admin did
+    that, and is signed in."""
+    self.login(self.admin)
+    self.save_member(self.alice, academy=place)
+    if tennis:
+      self.save_member(tennis, academy_tennis='y')
+
+  def has_of_academy(self, *user_dbs):
+    return [(db.academy, db.academy_tennis) for db in map(self.stored, user_dbs)]
+
+  def runners_and_riders(self, today):
+    """Some who run and some who ride, with what Garmin has of each, and the rest of the two
+    clubs: who hides it, who waits for the next pull and who has no Garmin at all."""
+    import garmin_club
+
+    def records(day, **values):
+      """By the ids of Garmin, all of the same day."""
+      when = (today - timedelta(day)).isoformat()
+      return {key[1:]: {'value': value, 'date': when} for key, value in values.items()}
+
+    people = {
+      'ann-g': records(300, _4=2524, _5=5467, _6=10736, _7=42700) | records(9, _3=1206.4),
+      'rob-g': records(300, _11=5405, _8=88400, _9=1120),
+      'ian-g': records(300, _3=1804, _7=12500, _8=236400, _9=3907),
+      # She rides as well, and she isn't in the Cycling club.
+      'mia-g': records(300, _3=1239.6, _7=9200, _8=120000, _9=3055),
+      'hid-g': {},
+      # Not in any of the two.
+      'tom-g': records(300, _3=1100),
+    }
+    totals = {'ann-g': {'lifetime': 60000000}, 'mia-g': {'lifetime': 1200000}}
+    self.addCleanup(garmin_club._cache.clear)
+    garmin_club._cache[garmin_club.RECORDS_PATH] = {'people': people, 'totals': totals}
+    for name, *club_keys in (
+      ('ann', 'marathon'),
+      ('rob', 'cycling'),
+      ('ian', 'marathon', 'cycling'),
+      ('mia', 'marathon'),
+      ('hid', 'marathon'),
+      ('wil', 'cycling'),
+      ('tom', 'chess'),
+    ):
+      self.member_of(name, *club_keys, garmin='%s-g' % name)
+    self.member_of('una', 'marathon')
+
+  def athletes_on(self, page):
+    """{username: what their card on the bench says}."""
+    link = r'<a class="story-card" href="/academy/bench/(\w+)/">(.*?)</a>'
+    cards = re.findall(link, page, flags=re.S)
+    return {name: ' '.join(re.sub('<[^>]+>', ' ', card).split()) for name, card in cards}
+
+  def main_of(self, path):
+    """The page without its header and its footer."""
+    page = self.client.get(path)
+    self.assertEqual(page.status_code, 200, path)
+    return page.text.split('history-page', 1)[1].split('<footer', 1)[0]
+
+  def assert_in_every_language(self, *paths):
+    """No Greek is left on these. The names of these tests have none either."""
+    import i18n
+
+    for lang in i18n.LANGUAGES[1:]:
+      self.client.get('/lang/%s/' % lang)
+      for path in paths:
+        self.assertNotRegex(self.main_of(path), '[α-ωά-ώ]', (lang, path))
+    self.client.get('/lang/el/')
+
+  def test_there_is_no_academy_without_a_branch(self):
+    for user_db in (None, self.alice, self.admin):
+      self.login(user_db) if user_db else self.sign_out()
+      for path in ('/academy/', '/og/academy.jpg', self.BENCH, self.BENCH + 'ann/', self.COURTS):
+        self.assertEqual(self.client.get(path).status_code, 404, (user_db, path))
+      self.assertNotIn('/academy/', self.page('/') + self.page('/sitemap.xml'))
+    self.assertNotIn(self.BENCH, self.hidden_links())
+
+  def test_an_admin_opens_the_academy_with_a_place(self):
+    self.login(self.admin)
+    edit = '/admin/user/%d/update/' % self.bob.key.id()
+    # There is nothing to co-own yet.
+    page = self.save_member(self.bob, academy_tennis='y')
+    self.assertIn('No branch is open yet', page.get_data(as_text=True))
+    self.assertEqual(self.has_of_academy(self.bob), [('', False)])
+    self.assertNotIn('Now open:', self.page(edit))
+
+    self.save_member(self.alice, academy='  Hill   town ')
+    self.assertIn('Now open: Hill town.', self.page(edit))
+    self.save_member(self.bob, academy_tennis='y')  # nobody types the place twice
+    self.assertEqual(
+      self.has_of_academy(self.alice, self.bob), [('Hill town', False), ('Hill town', True)]
+    )
+    self.assertIn('Hill town', self.page('/'))
+    # Somewhere else with both of them, then to another owner, and closed.
+    self.save_member(self.alice, academy='Seaside')
+    self.assertEqual(
+      self.has_of_academy(self.alice, self.bob), [('Seaside', False), ('Seaside', True)]
+    )
+    self.assertIn('Seaside', self.page('/'))
+    self.save_member(self.carol, academy='seaside')
+    self.assertEqual(
+      self.has_of_academy(self.alice, self.bob, self.carol),
+      [('', False), ('Seaside', True), ('seaside', False)],
+    )
+    self.assertEqual(self.client.get('/academy/').status_code, 200)
+    self.save_member(self.carol, academy='')
+    self.assertEqual(self.has_of_academy(self.bob, self.carol), [('', False)] * 2)
+    self.assertEqual(self.client.get('/academy/').status_code, 404)
+
+  def test_a_member_says_nothing_about_the_academy(self):
+    self.login(self.bob)
+    self.assertNotIn('name="academy"', self.page('/profile/'))
+    self.client.post('/profile/', data={'name': 'Bob', 'username': 'bob', 'academy': 'Mine'})
+    self.save_member(self.bob, academy='Mine')
+    self.assertEqual(self.has_of_academy(self.bob), [('', False)])
+
+  def test_merge_keeps_the_academy(self):
+    self.open_academy(tennis=self.bob)
+    data = {
+      'user_keys': ','.join(u.key.urlsafe().decode() for u in (self.carol, self.alice)),
+      'user_key': self.carol.key.urlsafe().decode(),
+      'name': 'Carol',
+      'username': 'carol',
+      'email': 'carol@example.com',
+    }
+    self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
+    self.assertEqual(
+      self.has_of_academy(self.alice, self.bob, self.carol),
+      [('', False), ('Hilltown', True), ('Hilltown', False)],
+    )
+    self.assertIn('href="/carol/"', self.main_of('/academy/'))
+
+  def test_the_badge_of_a_branch(self):
+    badge = lambda path: re.findall(r'<li class="tag-academy">.*?</li>', self.page(path))
+    self.assertEqual(badge('/alice/'), [])
+    self.open_academy(tennis=self.bob)
+    # Whatever else they are in the clubs.
+    for clubs, where in (([], '/alice/'), (['poker', 'marathon'], '/alice/')):
+      self.alice.clubs = clubs
+      self.alice.put()
+      self.save_member(self.stored(self.alice), clubs=clubs, academy='Hilltown')
+      self.sign_out()
+      (own,) = badge(where)
+      self.assertIn('href="/academy/"', own)
+      self.assertIn('Poures Academy Hilltown <span class="tag-owner-word">Ιδιοκτήτης</span>', own)
+      self.login(self.admin)
+    self.assertIn('>Συνιδιοκτήτης</span>', badge('/bob/')[0])
+    self.assertEqual(badge('/carol/'), [])
+    self.assertIn('Owner of the Poures Academy', self.page('/admin/user/'))
+
+  def test_the_page_of_the_academy(self):
+    today = day_in_greece()
+    self.runners_and_riders(today)
+    self.play(self.alice, self.bob, 2, 1)
+    self.submit(self.alice, self.alice, self.carol, 2, 0, day=today.replace(year=today.year - 1))
+    self.open_academy()
+    self.sign_out()
+    page = self.main_of('/academy/')
+    self.assertIn('Hilltown', page)
+    self.assertIn('href="/alice/"', page)
+    self.assertIn('Τρέξιμο, ποδήλατο και τένις', page)  # all of it is hers
+    # Of the rest only how many they are and how far they have been.
+    for name in ('ann', 'rob', 'ian', 'mia', 'hid', 'una', 'bob', 'carol'):
+      self.assertNotIn('/%s/' % name, page)
+      self.assertNotIn(name.title(), page)
+    facts = [
+      re.findall(r'<dt>(.+?)</dt><dd>(.+?)</dd>', sport)
+      for sport in page.split('<section class="story-card academy-sport')[1:]
+    ]
+    self.assertEqual(
+      facts,
+      [
+        [('δρομείς', '5'), ('Μαραθώνιος', '2:58:56'), ('Η πιο μεγάλη διαδρομή', '42,7 χλμ.')],
+        [
+          ('ποδηλάτες', '3'),
+          ('Η πιο μεγάλη ανάβαση', '3.907 μ.'),
+          ('Η πιο μεγάλη διαδρομή', '236,4 χλμ.'),
+        ],
+        [('παίχτες', '2'), ('αγώνας φέτος', '1'), ('αγώνες από την αρχή', '2')],
+      ],
+    )
+    self.assertIn('<b>61.200</b>', page)
+    self.assertIn('<b>1,5</b>', page)  # times around the Earth
+    self.assertNotIn('academy-hero-desk', page)
+    self.assertNotIn(self.BENCH, page)
+    self.assertEqual(self.for_search('/academy/'), (True, True))
+    self.assert_in_every_language('/academy/')
+
+    # A link of its own at the bottom of every page.
+    for path in ('/', '/clubs/', '/academy/', '/alice/'):
+      foot = self.page(path).split('<footer')[1].split('</footer>')[0]
+      self.assertEqual(foot.count('href="/academy/"'), 1, path)
+    # But not for somebody from the family, who has only that.
+    self.start_family()
+    self.sign_out()
+    self.google('rena@example.com')
+    self.assertNotIn('/academy/', self.page('/family/'))
+
+  def test_the_picture_of_the_academy(self):
+    import io
+
+    from PIL import Image
+
+    self.open_academy()
+    self.sign_out()
+    address = lambda: re.search(r'property="og:image" content="([^"]+)"', self.page('/academy/'))[1]
+    first = address()
+    self.assertIn('/og/academy.jpg?v=', first)
+    picture = self.client.get(first)
+    self.assertEqual(picture.headers['Content-Type'], 'image/jpeg')
+    self.assertLess(len(picture.data), 600 * 1024)
+    self.assertEqual(Image.open(io.BytesIO(picture.data)).size, (1200, 630))
+    # Chat apps ask for it again when it says something else.
+    self.open_academy('Seaside')
+    self.assertNotEqual(address(), first)
+    # The code of its page looks like it.
+    page = self.page('/academy/')
+    self.assertIn('id="page-qr" data-world="academy"', page)
+    self.assert_drawn({'academy'}, 'page-qr.css', "[data-world='%s']")
+
+  def test_the_first_coach_is_on_the_page_of_the_academy(self):
+    self.open_academy(tennis=self.bob)
+
+    def people(user_db=None):
+      self.login(user_db) if user_db else self.sign_out()
+      page = self.main_of('/academy/')
+      return page.split('class="academy-people"')[1].split('class="academy-rules"')[0]
+
+    self.assertIn('href="/bob/"', people())
+    self.assertNotIn('Πρώτος προπονητής', people())
+    self.hire(self.bob, role='second', name='Sven Slice', country='se')
+    self.hire(self.alice, name='Otto Out', country='de')  # her own, and she has no tennis there
+    self.assertNotIn('προπονητής', people(self.bob))
+    # Nobody but the members reads who it is before they sign.
+    address = self.hire(self.bob, country='jp')
+    for user_db, name in ((None, 'Μυστικές διαπραγματεύσεις'), (self.carol, 'Kenji Drop')):
+      page = people(user_db)
+      self.assertIn('Πρώτος προπονητής · Τένις', page)
+      self.assertIn('fi-jp', page)
+      self.assertIn(name, page)
+    self.assertNotIn('Kenji', people())
+    self.sign(address)
+    page = people()
+    self.assertIn('Kenji Drop', page)
+    self.assertIn('href="/kenji.drop/"', page)
+    # They are a coach there, and it opens nothing.
+    self.as_outsider(self.outsider_named('Kenji Drop'))
+    for path in (self.BENCH, self.COURTS):
+      self.assertEqual(self.client.get(path).status_code, 404)
+    self.assertNotIn(self.COURTS, self.page('/academy/'))
+    # And until the contract is over.
+    self.login(self.bob)
+    since = (day_in_greece() - timedelta(90)).isoformat()
+    until = (day_in_greece() - timedelta(9)).isoformat()
+    self.set_days(self.contract_at(address), (since, until))
+    self.assertNotIn('Kenji', people())
+
+  def test_who_runs_what_in_the_academy(self):
+    self.runners_and_riders(day_in_greece())
+    self.open_academy(tennis=self.bob)
+    ann = self.model.User.get_by('username', 'ann')
+    paths = [self.BENCH, self.BENCH + 'ann/', self.COURTS]
+    for user_db, codes, menu in (
+      (None, [404, 404, 404], None),
+      (self.carol, [404, 404, 404], None),
+      (ann, [404, 404, 404], None),  # not even their own
+      (self.alice, [200, 200, 404], self.BENCH),
+      (self.bob, [302, 404, 200], self.COURTS),
+      (self.admin, [200, 200, 200], None),
+    ):
+      self.login(user_db) if user_db else self.sign_out()
+      self.assertEqual([self.client.get(path).status_code for path in paths], codes, user_db)
+      page = self.page('/')
+      for desk in (self.BENCH, self.COURTS):
+        self.assertEqual('href="%s"' % desk in page, desk == menu, user_db)
+      button = re.findall(r'academy-hero-desk" href="([^"]+)"', self.page('/academy/'))
+      self.assertEqual(button, [codes[0] == 200 and self.BENCH or menu] if 200 in codes else [])
+    self.login(self.bob)
+    self.assertEqual(self.client.get(self.BENCH).location, self.COURTS)
+    # Only whoever has both goes from the one to the other.
+    switch = 'class="academy-switch"'
+    self.assertNotIn(switch, self.page(self.COURTS))
+    self.login(self.admin)
+    for path in (self.BENCH, self.COURTS):
+      self.assertIn(switch, self.page(path))
+      self.assertEqual(self.hidden_links().count(path), 1)
+      self.assertTrue(self.hidden_pictures()[path].startswith('/og/academy.jpg'))
+
+  def test_the_bench_shows_what_the_clubs_show(self):
+    today = day_in_greece()
+    self.runners_and_riders(today)
+    self.open_academy()
+    self.login(self.alice)
+    page = self.page(self.BENCH)
+    cards = self.athletes_on(page)
+    for name, says, never in (
+      ('ann', ('Μαραθωνοδρόμος', 'Μαραθώνιος σε 2:58:56', '10 χλμ. κάτω από 42:00'), 'Ποδηλάτης'),
+      ('rob', ('Ποδηλάτης', '88,4 χλμ. σε μία βόλτα'), 'ρομέας'),
+      ('ian', ('Αναβάτης', 'Δρομέας', '3.907 μ. ανάβαση'), 'Μαραθωνοδρόμος'),
+      ('mia', ('Δρομέας', 'Ως 9,2 χλμ. τη φορά.'), 'Αναβάτης'),
+    ):
+      for text in says:
+        self.assertIn(text, cards[name])
+      self.assertNotIn(never, cards[name])
+    self.assertEqual(len(cards), 4)
+    runners, riders = (
+      page.split('id="%s"' % key)[1].split('</section>')[0] for key in ('runners', 'riders')
+    )
+    self.assertEqual(
+      (sorted(self.athletes_on(runners)), sorted(self.athletes_on(riders))),
+      (['ann', 'mia'], ['ian', 'rob']),
+    )
+    waiting = page.split('id="waiting"')[1].split('</section>')[0]
+    for name, why in (
+      ('Hid', 'Κρυφά στο Garmin'),
+      ('Una', 'Χωρίς ρολόι ακόμα'),
+      ('Wil', 'Έρχεται με το επόμενο τράβηγμα'),
+    ):
+      row = next(row for row in waiting.split('<li>') if name in row)
+      self.assertIn(why, row)
+      self.assertEqual('wa.me' in row, name != 'Wil')  # nothing for them to do
+    self.assertNotIn('Tom', page)
+    self.assertIn('/clubs/marathon/#join', unquote(waiting))
+
+    # The new record has its well done, and the two who ran 5K have a start line.
+    news = page.split('academy-news"')[1].split('</section>')[0]
+    self.assertEqual((news.count('<li>'), 'Ann' in news, '20:06' in news), (1, True, True))
+    derby = page.split('academy-derby"')[1].split('</section>')[0]
+    self.assertEqual(re.findall(r'href="/academy/bench/(\w+)/"', derby), ['ann', 'mia'])
+    self.assertIn('34 δευτ.', derby)
+    self.assertIn('Κάλεσέ τους', derby)
+    for name in ('hid', 'wil', 'una', 'tom', 'carol', 'nobody'):
+      self.assertEqual(self.client.get('%s%s/' % (self.BENCH, name)).status_code, 404, name)
+
+  def test_the_sheet_of_an_athlete(self):
+    today = day_in_greece()
+    self.runners_and_riders(today)
+    self.open_academy()
+    self.login(self.alice)
+    page = self.main_of(self.BENCH + 'ann/')
+    for text in (
+      'Μαραθωνοδρόμος',
+      '60.000',
+      'Ο στόχος',
+      'Η βδομάδα',
+      'Σημειωματάριο',
+      'Στείλε τη βδομάδα',
+    ):
+      self.assertIn(text, page)
+    records = page.split('academy-records')[1].split('</section>')[0]
+    self.assertEqual(records.count('<li>'), 5)
+    self.assertIn('#1 από 3', records)
+    self.assertIn('σήμερα', records)
+    # The week goes to WhatsApp as it is on the page.
+    week = page.split('academy-week')[1].split('</section>')[0]
+    link = unquote(re.search(r'href="(https://wa\.me/[^"]+)"', week)[1])
+    self.assertIn('Η βδομάδα σου, Ann:', link)
+    for day in re.findall(r'<b>(\w+) <small>', week):
+      self.assertIn(day[0].upper() + day[1:], link)
+    # Of whoever is only in one of the clubs there is nothing of the other.
+    mia = self.main_of(self.BENCH + 'mia/')
+    self.assertEqual(mia.split('academy-records')[1].count('<li>'), 2)
+    self.assertNotIn('3.055', mia)
+    # From one to the next, all the way around.
+    names = ['ann', 'ian', 'mia', 'rob']
+    following = {
+      name: re.search(
+        r'clubs-next">\s*<a href="%s(\w+)/"' % self.BENCH, self.page('%s%s/' % (self.BENCH, name))
+      )[1]
+      for name in names
+    }
+    self.assertEqual(sorted(following.values()), names)
+    self.assertFalse(any(name == after for name, after in following.items()))
+    self.assert_in_every_language(self.BENCH, *('%s%s/' % (self.BENCH, name) for name in names))
+
+  def test_the_phone_of_an_athlete(self):
+    """The same rule as for the WhatsApp button everywhere else."""
+    self.runners_and_riders(day_in_greece())
+    ann = self.model.User.get_by('username', 'ann')
+    ann.phone = '+306900000000'
+    ann.put()
+    self.open_academy()
+    for clubs, chat in (
+      ([], 'https://wa.me/?text='),
+      (['tennis'], 'https://wa.me/306900000000?text='),
+    ):
+      self.login(self.admin)
+      self.save_member(self.alice, clubs=clubs, academy='Hilltown')
+      self.login(self.alice)
+      for path in (self.BENCH, self.BENCH + 'ann/'):
+        self.assertIn('href="%s' % chat, self.page(path))
+        self.assertEqual('306900000000' in self.page(path), bool(clubs))
+
+  def test_a_closed_page_tells_the_bench_nothing(self):
+    """Only a log that anybody may open says who runs on a mountain."""
+    import garmin_club
+    import my_runs
+    import road
+
+    self.addCleanup(garmin_club._cache.clear)
+    record = {'7': {'value': 14000, 'date': '2026-05-01'}}
+    garmin_club._cache[garmin_club.RECORDS_PATH] = {'people': {'one-g': record, 'two-g': record}}
+    maker = self.member_of(my_runs.OWNER, 'marathon', garmin='one-g', admin=True)
+    self.member_of(road.RIDER, 'marathon', garmin='two-g')
+    self.login(maker)
+    hills = [self.a_run(n, '2026-06-%02d' % n, 10000, up=400) for n in (1, 2, 3)]
+    self.put_road(hills)
+    flat = [self.a_run(n, '2026-06-%02d' % n, 10000) for n in (1, 2, 3)]
+    self.put_runs(*flat)
+    self.open_academy()
+    trail = lambda: [
+      name
+      for name, card in self.athletes_on(self.page(self.BENCH)).items()
+      if 'Δρομέας βουνού' in card
+    ]
+    with self.on_day(date(2026, 6, 30)):
+      self.login(self.alice)
+      self.assertEqual(trail(), [])
+      self.share('road')
+      self.assertEqual(trail(), [road.RIDER])
+      self.assertIn(
+        '40 μ. ανάβαση σε κάθε χιλιόμετρο', self.page('%s%s/' % (self.BENCH, road.RIDER))
+      )
+      self.share('road', False)
+      self.assertEqual(trail(), [])
+
+  def test_the_courts_of_the_academy(self):
+    today = day_in_greece()
+    dave, erin, finn = (self.make_user(name) for name in ('dave', 'erin', 'finn'))
+    ago = lambda days, *match: self.submit(self.alice, *match, day=today - timedelta(days))
+    ago(400, erin, finn, 2, 1)
+    ago(90, finn, self.bob, 2, 1)
+    for n in range(6):
+      ago(40 + n, self.alice, self.bob, 2, 0)
+    ago(25, dave, self.carol, 2, 1)
+    ago(3, self.alice, self.carol, 2, 0)
+    ago(2, self.bob, self.carol, 2, 1)
+    self.open_academy(tennis=self.bob)
+    self.login(self.bob)
+    page = self.page(self.COURTS)
+    players = page.split('id="players"')[1].split('</section>')[0]
+    cards = {
+      name: ' '.join(re.sub('<[^>]+>', ' ', card).split())
+      for name, card in re.findall(r'href="/(\w+)/#notebook">(.*?)</a>', players, flags=re.S)
+    }
+    self.assertEqual(sorted(cards), ['alice', 'bob', 'carol', 'dave'])
+    self.assertIn('#1 Alice Σε φόρμα', cards['alice'])
+    self.assertIn('Τώρα ξεκινάει', cards['dave'])
+    self.assertEqual(players.count('is-win'), 9)
+    # Whoever is missed has a word to be sent, and the closest two who haven't met are next.
+    resting = page.split('academy-news"')[1].split('</section>')[0]
+    self.assertEqual(
+      (resting.count('<li>'), 'Dave' in resting, '25 μέρες' in resting), (1, True, True)
+    )
+    # Those who are off the ranking are further down, and whoever has never played is last.
+    others = page.split('id="others"')[1].split('</section>')[0]
+    rows = [' '.join(re.sub('<[^>]+>', ' ', row).split()) for row in others.split('<li>')[1:]]
+    self.assertEqual([row.split()[0] for row in rows], ['Finn', 'Erin', 'Admin'])
+    self.assertIn('90 μέρες χωρίς αγώνα.', rows[0])
+    self.assertIn('Κανένας αγώνας ακόμα.', rows[2])
+    self.assertEqual(others.count('wa.me'), 3)
+    pair = page.split('academy-derby"')[1].split('</section>')[0]
+    sent = lambda card: unquote(re.search(r'href="(https://wa\.me/[^"]+)"', card)[1])
+    names = re.findall(r'<a href="/(\w+)/">', pair)
+    self.assertEqual(len(names), 2)
+    self.assertNotIn('bob', names)
+    self.assertIn('Κάλεσέ τους', pair)
+    self.assertIn(
+      '%s και %s, εσείς πότε παίζετε;' % tuple(name.title() for name in names), sent(pair)
+    )
+    self.assert_in_every_language(self.COURTS)
+    # Whoever is looking tells the other one, and has nothing to tell themselves.
+    for name in names:
+      user_db = self.model.User.get_by('username', name)
+      user_db.admin = True
+      user_db.put()
+      self.login(user_db)
+      page = self.page(self.COURTS)
+      pair = page.split('academy-derby"')[1].split('</section>')[0]
+      self.assertIn('Εμείς πότε παίζουμε;', sent(pair))
+      self.assertNotIn('Κάλεσέ τους', pair)
+    self.assertIn('dave', names)
+    self.assertIn('Dave', resting)
+    dave = self.model.User.get_by('username', 'dave')
+    self.login(dave)
+    self.assertNotIn('academy-news"', self.page(self.COURTS))
+
+  def test_the_desks_with_nobody_in_yet(self):
+    self.open_academy()
+    self.assertIn('Γεια σου, coach.', self.main_of(self.BENCH))
+    self.assertIn('Γεια σου, coach.', self.main_of(self.COURTS))
+    self.assertEqual(self.client.get(self.BENCH + 'alice/').status_code, 404)
+    self.assert_in_every_language('/academy/', self.BENCH, self.COURTS)
 
 
 def bet_path(bet_db):

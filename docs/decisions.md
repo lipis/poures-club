@@ -79,6 +79,8 @@ The short list. If you want to change something here, talk about it first.
   asks for it, and whoever has one can leave.
 - **A team is professional, and its jokes are dry.** Six seats, always the same roles,
   and nobody types one: that is also fewer taps.
+- **The Academy starts small.** One quiet link at the bottom, and only what is really there:
+  no list of branches before there is a second one.
 
 ## Privacy
 
@@ -109,6 +111,8 @@ The short list. If you want to change something here, talk about it first.
   a dinner is for whoever is at the table, and a guest sees only their own part.
 - Whoever comes to a dinner without being on the site has a link that opens that dinner
   and nothing else. Their phone is for the two who invited them, and goes when it's over.
+- The page of the Academy has nobody by name but whoever runs it and their coach. Whoever
+  runs it knows of the others only what the site shows to everybody.
 - Garmin records count only if they are public there. No public, no data. The file
   of an Apple Watch or of Strava is read on the member's own device: only their runs,
   their rides and the total of the rest leave it, never a route or a heart rate.
@@ -151,7 +155,8 @@ The short list. If you want to change something here, talk about it first.
   for whoever hasn't picked one. In the casino it is the one of their character. Where a
   member lives shows only in the chess club.
 - The logo is a potato. It belongs to all the clubs, so it carries nothing of
-  any one of them.
+  any one of them. The one of the Academy has come up, and its branch has the name of the
+  place on its leaves.
 
 ## The tech
 

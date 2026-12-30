@@ -1,0 +1,86 @@
+## What the co-owner of the Academy runs its tennis from (control/academy.py): how everybody plays
+## these days, and who should play next. A card opens the tennis profile, at its notebook.
+# extends 'base.html'
+# import 'macro/academy_desk.html' as desk with context
+
+## Somebody who isn't on court, and a word to send them.
+# macro missing(row)
+  <li>
+    {{desk.face(row.member)}}
+    <span class="academy-news-text"><b>{{desk.name(row.member)}}</b> <small>{{_('Κανένας αγώνας ακόμα.') if row.days is none else _('{n} μέρες χωρίς αγώνα.', n=row.days|num)}}</small></span>
+    {{desk.send(row.whatsapp, _('Πότε παίζουμε;'))}}
+  </li>
+# endmacro
+
+# block content
+  <div class="row history-page academy-desk">
+    <div class="col-xs-12">
+      {{desk.board('tennis', line, counts, desks)}}
+
+      # if resting or pair
+        <div class="academy-row">
+          # if resting
+            <section class="story-card academy-news">
+              <h2>{{_('Τους έλειψε το γήπεδο')}}</h2>
+              <ul>
+                # for row in resting
+                  {{missing(row)}}
+                # endfor
+              </ul>
+            </section>
+          # endif
+          # if pair
+            <section class="story-card academy-derby">
+              <h2>{{_('Ποιος παίζει μετά')}}</h2>
+              <div class="academy-pair">
+                # for one in (pair.one, pair.two)
+                  <a href="{{url_for('player_profile', username=one.username)}}">{{desk.face(one, 128)}}<b>{{desk.name(one)}}</b> <span class="academy-number">{{one.elo|num}}</span></a>
+                  # if loop.first
+                    <span class="academy-versus"><small>Elo</small> <b>{{'±%d'|format(pair.gap)}}</b></span>
+                  # endif
+                # endfor
+              </div>
+              <p>{{_('Δεν έχουν παίξει ποτέ.') if pair.days is none else _('{n} μέρες χωρίς μεταξύ τους αγώνα.', n=pair.days|num)}}</p>
+              {{desk.send(*pair_send)}}
+            </section>
+          # endif
+        </div>
+      # endif
+
+      <section class="academy-group" id="players">
+        <h2>{{_('Οι παίχτες')}} <small>{{cards|length}}</small></h2>
+        <ul class="academy-athletes">
+          # for card in cards
+            <li>
+              <a class="story-card" href="{{url_for('player_profile', username=card.member.username)}}#notebook">
+                {{desk.face(card.member, 128)}}
+                <span class="academy-who"><b><span class="academy-rank">#{{card.member.place}}</span> {{desk.name(card.member)}}</b>{{desk.chips(card.kinds)}}</span>
+                <span class="academy-form"><b class="academy-number">{{card.member.elo|num}}</b>
+                  <span class="academy-last" role="img" aria-label="{{_('Νίκες στους τελευταίους {n}: {won}.', n=card.form|length, won=card.form|select('equalto', 'win')|list|length)}}">
+                    # for result in card.form
+                      <i class="is-{{result}}"></i>
+                    # endfor
+                  </span>
+                </span>
+                # if card.note
+                  <span class="academy-goal-line"><span class="bi bi-{{card.note[0]}}" aria-hidden="true"></span> <span>{{card.note[1]}} <small>{{card.note[2]}}</small></span></span>
+                # endif
+              </a>
+            </li>
+          # endfor
+        </ul>
+      </section>
+
+      # if others
+        <section class="story-card academy-waiting" id="others">
+          <h2>{{_('Εκτός γηπέδου')}}</h2>
+          <ul>
+            # for row in others
+              {{missing(row)}}
+            # endfor
+          </ul>
+        </section>
+      # endif
+    </div>
+  </div>
+# endblock
