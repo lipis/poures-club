@@ -180,6 +180,7 @@ def history_old_club(rest):
   return flask.redirect('/clubs/' + rest + ('?' + query if query else ''), 301)
 
 
+@once
 def founder_members():
   """Every active founder, by username, for the (still faded) founders box."""
   founder_dbs = [db for db in model.User.query(model.User.founder == True) if db.active]  # noqa: E712

@@ -185,12 +185,21 @@ def updated():
     return None
 
 
-def game_date(game):
-  value = game.get('EndDate') or game.get('UTCDate') or game.get('Date') or ''
+def _date_in(value):
   try:
-    return date(*[int(part) for part in value.split('.')])
+    return date(*[int(part) for part in (value or '').split('.')])
   except TypeError, ValueError:
     return None
+
+
+def game_date(game):
+  return _date_in(game.get('EndDate') or game.get('UTCDate') or game.get('Date'))
+
+
+def days_of(game):
+  """How many days it took them to finish a game."""
+  first, last = _date_in(game.get('UTCDate') or game.get('Date')), game_date(game)
+  return (last - first).days if first and last else 0
 
 
 def handles(members=()):

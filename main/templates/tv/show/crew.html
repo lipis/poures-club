@@ -1,0 +1,15 @@
+## Some of us side by side in black and white, and a few words over them.
+<div class="tc-strips" aria-hidden="true">
+  # for user_db in show.dbs
+    <figure style="--n: {{loop.index0}}">
+      <img src="{{user_db.avatar_url_size(320)}}" alt="">
+      # if show.has_names
+        <figcaption>{{user_db.nickname}}</figcaption>
+      # endif
+    </figure>
+  # endfor
+</div>
+<div class="ts-say">
+  <p class="ts-head">{{show.head}}</p>
+  <p class="ts-line">{{show.text}}</p>
+</div>

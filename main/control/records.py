@@ -16,13 +16,18 @@ def all_records(today, active_days):
   return club_records.records(match_cache.rows(), today, active_days)
 
 
+def kept_records():
+  """The same as of today, worked out once for as long as nobody plays."""
+  today, active_days = slam_store.today(), config.ACTIVE_DAYS
+  return match_cache.cached(
+    'records', lambda: all_records(today, active_days), extra=(today, active_days)
+  )
+
+
 @app.route('/records/')
 def records():
   today = slam_store.today()
-  active_days = config.ACTIVE_DAYS
-  story = match_cache.cached(
-    'records', lambda: all_records(today, active_days), extra=(today, active_days)
-  )
+  story = kept_records()
 
   # Match ids for the records that point at one match (rows and matches()
   # are in the same order).
