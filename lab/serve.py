@@ -35,20 +35,42 @@ for (const type of ['touchstart', 'touchend', 'touchcancel', 'pointerdown', 'poi
 </script></head>"""
 
 
+# And what the phone answers to the site about the notifications, on every page.
+ANSWERS = b"""<script>
+(() => {
+  const saw = (...what) => navigator.sendBeacon('/lab-saw/' + what.map((one) => encodeURIComponent(String(one).slice(0, 110))).join('/'));
+  if (navigator.standalone) saw('in-the-app', window.PushManager ? 'push' : 'no-push', window.Notification?.permission);
+  if (window.PushManager) {
+    const real = PushManager.prototype.subscribe;
+    PushManager.prototype.subscribe = function (...args) {
+      saw('subscribe', Notification.permission);
+      return real.apply(this, args).then(
+        (sub) => { saw('subscribed', sub.endpoint.slice(0, 40)); return sub; },
+        (e) => { saw('failed', e.name, e.message); throw e; },
+      );
+    };
+  }
+  addEventListener('error', (e) => saw('error', e.message));
+  addEventListener('unhandledrejection', (e) => saw('unhandled', e.reason));
+})();
+</script></head>"""
+
+
 def watched(app):
   def call(environ, start_response):
     if environ['PATH_INFO'].startswith('/lab-saw/'):
       start_response('204 No Content', [])
       return [b'']
-    if environ['PATH_INFO'] != '/app/' or 'turn=' not in environ.get('QUERY_STRING', ''):
+    if environ['PATH_INFO'] not in ('/', '/app/'):
       return app(environ, start_response)
+    script = WATCH if 'turn=' in environ.get('QUERY_STRING', '') else ANSWERS
     environ.pop('HTTP_ACCEPT_ENCODING', None)
     kept = []
 
     def start(status, headers, exc_info=None):
       kept[:] = [status, headers]
 
-    page = b''.join(app(environ, start)).replace(b'</head>', WATCH, 1)
+    page = b''.join(app(environ, start)).replace(b'</head>', script, 1)
     headers = [(name, value) for name, value in kept[1] if name.lower() != 'content-length']
     start_response(kept[0], headers + [('Content-Length', str(len(page)))])
     return [page]

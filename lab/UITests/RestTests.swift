@@ -82,12 +82,14 @@ final class RestTests: LabTests {
       }
     }
     for name in old ? ["Add to Home Screen", "Add"] : ["Share", "View More", "Add to Home Screen", "Add"] where !patient(name) { return }
-    pause(2)
-    for turn in 0..<4 where !(icon().exists && icon().isHittable) {
+    // The phone goes to its Home Screen by itself once it is there.
+    note("ICON \(wait(45) { icon().exists }), springboard \(springboard.state.rawValue)")
+    pause(3)
+    for turn in 0..<5 where !(icon().exists && icon().isHittable) {
       if turn == 0 { XCUIDevice.shared.press(.home) } else { springboard.swipeLeft() }
       pause(2)
     }
-    note("ICON \(icon().exists)")
+    if !icon().exists { tell("no-icon", springboard) }
     icon().tap()
     _ = webapp.wait(for: .runningForeground, timeout: 30)
     _ = wait(60) { asks() != "" }
@@ -108,6 +110,7 @@ final class RestTests: LabTests {
       note("ALERT \(alert.label) | \(alert.staticTexts.allElementsBoundByIndex.map(\.label)) | \(alert.buttons.allElementsBoundByIndex.map(\.label))")
       tell("alert", springboard)
       alert.buttons["Allow"].tap()
+      note("ALLOWED")
     } else {
       note("NO ALERT")
     }

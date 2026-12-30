@@ -9301,7 +9301,7 @@ class AppTest(unittest.TestCase):
     return '' if 'hidden' in tag else guide
 
   def test_app_page_on_an_iphone(self):
-    # First they sign in, so that the app that takes Safari's cookies knows them too.
+    # First they sign in, because the app takes that along.
     guide = self.guide_of(self.SAFARI_27)
     [link] = re.findall(r'class="guide-btn" href="([^"]+)"', guide)
     self.assertEqual(
