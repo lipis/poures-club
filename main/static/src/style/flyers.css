@@ -329,14 +329,21 @@
     outline-offset: 6px;
   }
 }
-/* Each with its switch: the picture is one too. */
+/* All of the ready ones, and then each with its switch: the picture is one too. */
+.bk-all {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--oc-gray-2);
+  .bk-note {
+    margin: 0;
+  }
+}
 .bk-ready {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   gap: 16px 14px;
   margin: 0;
-  padding: 18px 0 0;
-  border-top: 1px solid var(--oc-gray-2);
+  padding: 0;
   list-style: none;
   @media (--phone) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -358,6 +365,9 @@
     > span:first-child {
       min-width: 0;
       overflow-wrap: anywhere;
+      @media (--phone) {
+        font-size: 13px;
+      }
     }
   }
   li:not(.is-up) .bk-screen {

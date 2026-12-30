@@ -50,7 +50,7 @@
             <span><b>{{_('Βάλε τα MP3 σου')}}</b> <span class="sg-or">{{_('ή ρίξ’ τα εδώ')}}</span></span>
           </label>
           <ul class="sg-coming" data-tracks-coming data-failed="{{_('Δεν ανέβηκε. Δοκίμασε ξανά.')}}" data-heavy="{{_('Είναι πολύ μεγάλο. Μέχρι {n} MB.', n=track_rules.MOST_BYTES // 1000000)}}" data-most="{{track_rules.MOST_BYTES}}" data-listens="{{_('Το ακούω…')}}" aria-live="polite"></ul>
-          <p class="bk-note">{{_('Μόνο μουσική δική σου. Τίποτα δεν ακούγεται στο κανάλι πριν το ανάψεις εσύ, και τότε ακούγονται μόνο τα {n} δεύτερα που διάλεξες.', n=track_rules.PART) if says_yes else _('Μόνο μουσική της μπάντας. Τίποτα δεν ακούγεται στο κανάλι πριν πει το ναι ο μουσικός διευθυντής, και τότε μόνο {n} δεύτερα του.', n=track_rules.PART)}}</p>
+          <p class="bk-note">{{_('Μόνο μουσική δική σου. Τίποτα δεν ακούγεται στο κανάλι πριν το ανάψεις εσύ, και τότε μόνο τα {n} δεύτερα που διάλεξες. Ολόκληρο παίζει μόνο όποιο δώσεις εσύ στο ημίχρονο.', n=track_rules.PART) if says_yes else _('Μόνο μουσική της μπάντας. Τίποτα δεν ακούγεται στο κανάλι πριν πει το ναι ο μουσικός διευθυντής, και τότε μόνο {n} δεύτερα.', n=track_rules.PART)}}</p>
           # if songs
             <ul class="sg-list">
               # for one in songs
@@ -130,7 +130,7 @@
             # endif
             <div class="bk-ad-look">{{still(sample)}}</div>
             <div class="bk-ad-says">
-              <label><span>{{_('Με μεγάλα γράμματα')}}</span> <input class="form-control" name="head" maxlength="{{flyer_rules.HEAD}}" required autocomplete="off" value="{{flyer_typed.head}}" placeholder="{{_('Νέος δίσκος το 2027')}}"></label>
+              <label><span>{{_('Με μεγάλα γράμματα')}}</span> <input class="form-control" name="head" maxlength="{{flyer_rules.HEAD}}" required autocomplete="off" value="{{flyer_typed.head}}" placeholder="{{_('Νέος δίσκος σύντομα')}}"></label>
               <label><span>{{_('Και από κάτω')}}</span> <input class="form-control" name="line" maxlength="{{flyer_rules.LINE}}" autocomplete="off" value="{{flyer_typed.line}}"></label>
               <label><span>{{_('Link, αν έχει')}}</span> <input class="form-control" name="url" inputmode="url" autocomplete="off" placeholder="https://" value="{{flyer_typed.url}}"></label>
               # if flyer_songs
@@ -159,6 +159,11 @@
             </div>
           </form>
           {{google.button('band-flyer', _('Άλλη εικόνα'), look='btn-default')}}
+          <form class="bk-all" method="POST" action="{{url_for('backstage_flyers_all')}}">
+            {{form.csrf_token}}
+            <button class="bk-switch btn-loading" role="switch" aria-checked="{{'true' if all_up else 'false'}}"><span>{{_('Όλες οι έτοιμες')}}</span> <span class="switch" aria-hidden="true"></span></button>
+            <p class="bk-note">{{_('Οι δίσκοι, και αληθινές ιστορίες που έχει πει η μπάντα ή έχουν γράψει γι’ αυτήν. Βγαίνουν μία μία, κάθε {n} λεπτά.', n=flyer_rules.TURN)}}</p>
+          </form>
           <ul class="bk-ready">
             # for one, spot, is_up in flyers if spot
               <li class="{{'is-up' if is_up}}">
@@ -200,7 +205,7 @@
               </label>
             </form>
             <div class="sg-host">{{listen.listen(song_sound, 'btn btn-default', _('Άκουσέ το'))}}</div>
-            <p class="bk-note">{{_('Στο show ακούγεται μόνο αν το πατήσει όποιος βλέπει.')}}</p>
+            <p class="bk-note">{{_('Στο show παίζει ολόκληρο, και μόνο αν το πατήσει όποιος βλέπει.')}}</p>
           </section>
 
           <section class="bk-desk" id="board">

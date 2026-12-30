@@ -154,11 +154,12 @@ def room(typed=None, wrong='', flyer_typed=None, flyer_wrong=''):
       (one, flyer_spot(one, room_db, file), one.id in up)
       for one in flyers.own(room_db.flyers) + flyers.ready(file)
     ],
+    all_up=up.issuperset(one.id for one in flyers.ready(file)),
     pictures=choices(room_db, file),
     flyer_songs=tracks.on_air(room_db.tracks),
     show_songs=tracks.for_show(file, room_db.tracks),
     song=song,
-    song_sound=show_sound(song),
+    song_sound=show_sound(song, room_db.halftime),
     halftime=bool(room_db.halftime.get('on')),
     show=spot_by('halftime', lambda viewer: about_show(file, room_db.halftime, room_db.tracks)),
     line=line,
@@ -285,7 +286,7 @@ def backstage_halftime():
       touched['on'] = values['on'] == '1'
     found = tracks.for_show(file, room_db.tracks)
     if any(song['id'] == values.get('song') for _record, songs in found for song in songs):
-      touched['song'] = values['song']
+      touched.update(song=values['song'], own=is_director())
     room_db.halftime = room_db.halftime | touched
 
   change(set_it)

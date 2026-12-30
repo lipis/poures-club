@@ -61,7 +61,7 @@ def about_flyer(flyer, room_db, file):
     why = _('Το βλέπεις γιατί ένας καλός δίσκος δεν έχει ημερομηνία λήξης.')
   elif flyer.kind == 'story':
     show.update(
-      top=str(row['year']),
+      top=str(row['year'] or ''),
       head=band.told(row['title'], lang),
       line=band.told(row['text'], lang),
       note=row['source'],
@@ -89,7 +89,7 @@ def flyer(viewer):
 def choices(room_db, file):
   """The pictures that one of their own can have, theirs first: [(name, its address)]."""
   names = [one['name'] for one in room_db.pictures]
-  names += [name for name in file['pictures'] if flyers.OPEN.fullmatch(name)]
+  names += [name for name in file['pictures'] if band.OPEN.fullmatch(name)]
   return [(name, picture_url(name, file)) for name in names]
 
 
@@ -100,6 +100,15 @@ def change_flyers(fn):
     room_db.flyers = fn(flyers.swept(room_db.flyers, datetime.utcnow()))
 
   change(set_them)
+
+
+@app.route('/tv/backstage/flyer/all/', methods=['POST'])
+@director_only
+def backstage_flyers_all():
+  """All the ready ones go up at once, or they all come down."""
+  file = band_file()
+  change_flyers(lambda rows: flyers.all_ready(rows, file, datetime.utcnow()))
+  return at_the_flyers()
 
 
 @app.route('/tv/backstage/flyer/<id>/', methods=['POST'])
@@ -117,13 +126,17 @@ def backstage_flyer_turn(id):
     change_flyers(lambda rows: flyers.added(rows, {'id': id, 'at': stamp()}))
   else:
     flask.abort(404)
-  return flask.redirect(flask.url_for('backstage', _anchor='flyers'))
+  return at_the_flyers()
 
 
 @app.route('/tv/backstage/flyer/<id>/undo/', methods=['POST'])
 @director_only
 def backstage_flyer_back(id):
   change_flyers(lambda rows: gigs.put_back(rows, id))
+  return at_the_flyers()
+
+
+def at_the_flyers():
   return flask.redirect(flask.url_for('backstage', _anchor='flyers'))
 
 
@@ -165,7 +178,7 @@ def is_on_tv(name):
 
 @app.route('/tv/band/<name>-<version>.jpg')
 def tv_band_picture(name, version):
-  can_be = flyers.OPEN.fullmatch(name) or flyers.OWN.fullmatch(name)
+  can_be = band.OPEN.fullmatch(name) or flyers.OWN.fullmatch(name)
   if not can_be or not (door() or is_on_tv(name)):
     flask.abort(404)
   picture_db = model.RunPicture.get_by_id(PICTURE % name)

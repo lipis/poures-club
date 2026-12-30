@@ -26,12 +26,10 @@ LINE = 120  # and under it
 MOST = 12  # of their own, at once
 PICTURES = 12  # of their own that are kept
 TURN = 4  # minutes, and it is the turn of the next one
-# Those of the band's file that can be on one: the covers, and where they play or stand.
-OPEN = re.compile(r'cover\d+|live|hero|people')
-OWN = re.compile(r'own-[0-9a-f]{12}')  # and one of theirs, from Google Photos
+OWN = re.compile(r'own-[0-9a-f]{12}')  # a picture of theirs, from Google Photos
 
 # kind: 'record', 'story' or 'own'. row: the record or the story of the file, or their own.
-# picture: its name, '' without one.
+# picture: its name, '' without one. Those of the file that can be on one are band.OPEN.
 Flyer = collections.namedtuple('Flyer', 'id kind row picture')
 
 
@@ -67,6 +65,16 @@ def up(rows, file):
 def stamp_of(flyer, rows):
   """When it went up."""
   return next(one['at'] for one in rows if one['id'] == flyer.id)
+
+
+def all_ready(rows, file, now):
+  """The list once every ready one is up, or, when they all are, once they have come down."""
+  there = {one.id for one in up(rows, file)}
+  names = [one.id for one in ready(file)]
+  if there.issuperset(names):
+    return [one | {'gone': now.isoformat()} if one['id'] in names else one for one in rows]
+  new = [{'id': id, 'at': now.isoformat()} for id in names if id not in there]
+  return [one for one in rows if one['id'] not in {row['id'] for row in new}] + new
 
 
 def whose_turn(rows, file, now):

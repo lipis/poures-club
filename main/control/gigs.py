@@ -123,13 +123,15 @@ def part_sound(track):
   }
 
 
-def show_sound(song):
-  """The same for all of the song at half-time, from YouTube when it has no MP3."""
+def show_sound(song, halftime):
+  """The same for the song of the show, which plays all of it: the MP3 that the music director
+  has picked for it, or else the video on YouTube. Without one it has the part."""
+  whole = tracks.whole_for_show(song, halftime)
+  track_db = model.Track.get_by_id(whole['id']) if whole else None
   sound = {'title': song['title'], 'seconds': song['s'], 'video': song['video']}
-  track_db = model.Track.get_by_id(song['track']['id']) if song['track'] else None
   if track_db:
-    sound.update(src=flask.url_for('tv_track', id=song['track']['id']), loud=track_db.loud)
-  return sound
+    return sound | {'src': flask.url_for('tv_track', id=whole['id']), 'loud': track_db.loud}
+  return sound if song['video'] else part_sound(song['track'])
 
 
 def about_show(file, halftime, all_tracks):
@@ -140,7 +142,7 @@ def about_show(file, halftime, all_tracks):
     url='',
     why=_('Το βλέπεις γιατί το τένις δεν είχε ημίχρονο. Τώρα έχει.'),
     news=_('Στο ημίχρονο παίζουν: {band}', band=file['band']),
-    sound=show_sound(tracks.of_show(file, all_tracks, halftime)),
+    sound=show_sound(tracks.of_show(file, all_tracks, halftime), halftime),
     court=live_stage.court(),
   )
 

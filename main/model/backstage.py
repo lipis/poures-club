@@ -13,7 +13,8 @@ class Backstage(model.Base):
   gigs = ndb.JsonProperty(default=[])
   # In chalk: {'text', 'at', 'own': by whoever the page of the band is about, 'gone'}
   line = ndb.JsonProperty(default={})
-  # The show: {'on', 'song': the video of the song, or the id of one of the tracks, 'at'}
+  # The show: {'on', 'song': the video of the song, or the id of one of the tracks, 'own': whoever
+  # the page of the band is about has picked it, 'at'}
   halftime = ndb.JsonProperty(default={})
   tracks = ndb.JsonProperty(default=[])  # tracks.py says what each has
   flyers = ndb.JsonProperty(default=[])  # and so does flyers.py

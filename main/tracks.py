@@ -3,8 +3,8 @@
 Music is of whoever made it. An MP3 that comes into the room stays in the room until the
 music director says yes to that one song, and nobody can say it in their place, not even
 whoever put it there. From then on the channel has PART seconds of it. It is the loudest PART
-seconds until they pick others, and the rest never leaves the room. Only a song that they give
-to the show at half-time plays from the start to the end.
+seconds until they pick others, and the rest never leaves the room. Only a song that they pick
+for the show at half-time themselves plays from the start to the end.
 
 A song is {'id', 'title', 's': seconds, 'bytes', 'from': the second that its part begins at,
 'cut': where that part is in the file, 'wave': how loud the part is as it goes on, 'on': the
@@ -153,8 +153,8 @@ def record_of(title, file):
 
 def for_show(file, tracks):
   """What the show at half-time can play: [(record, [{'id', 'title', 's', 'video', 'track'}])].
-  A song of a record is on YouTube too, and the show plays it from there until its MP3 is on
-  the channel. One that is on no record has only that, and comes first."""
+  track is its MP3, once the channel has it. A song of a record is on YouTube too. One that is
+  on no record has only the MP3, and comes first."""
   named = {plain(song['title']) for song in gigs.songs(file)}
   loose = [
     {'id': one['id'], 'title': one['title'], 's': int(one['s']), 'video': '', 'track': one}
@@ -180,6 +180,12 @@ def of_show(file, tracks, halftime):
   found = [song for _record, songs in for_show(file, tracks) for song in songs]
   first = next(song for song in found if song['video'])
   return next((song for song in found if song['id'] == halftime.get('song')), first)
+
+
+def whole_for_show(song, halftime):
+  """The MP3 that the show plays from the start to the end, or None. That is more than what
+  the yes was for, so it takes the music director to pick the song for it."""
+  return song['track'] if halftime.get('own') else None
 
 
 def bars(loud, most):

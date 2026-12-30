@@ -180,7 +180,7 @@ def backstage_track_change(id):
 def backstage_track_down(id):
   track = track_or_404(id)
   change_songs(lambda songs: gigs.taken_down(songs, id, datetime.utcnow()))
-  text = _('Βγήκε: {title}', title=track['title'])
+  text = _('Έφυγε: {title}', title=track['title'])
   util.flash_undo(text, _('Αναίρεση'), flask.url_for('backstage_track_back', id=id))
   return at_the_songs()
 
@@ -211,8 +211,11 @@ def song_or_404(id, *, whole=False):
 
 
 def is_in_show(track, room_db):
-  song = tracks.of_show(band_file(), room_db.tracks, room_db.halftime)
-  return bool(room_db.halftime.get('on') and song['track'] and song['track']['id'] == track['id'])
+  """Whether the show has all of it."""
+  halftime = room_db.halftime
+  song = tracks.of_show(band_file(), room_db.tracks, halftime)
+  whole = tracks.whole_for_show(song, halftime) if halftime.get('on') else None
+  return bool(whole and whole['id'] == track['id'])
 
 
 def sent(track, first, end):
