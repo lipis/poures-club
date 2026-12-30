@@ -78,7 +78,6 @@ class Tv(branches.Branch, key='tv'):
     return user_db.in_crew
 
 
-@app.template_global('tv_control_door')
 def door():
   """Whether whoever is looking has a way in."""
   return branches.runs(viewer(), 'tv')

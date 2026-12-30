@@ -15,9 +15,10 @@
   <header class="tv-head">
     <h1><img src="/p/img/tv/logo.svg" alt="" width="54" height="54"> <span data-tv-name>{{_(tv.channel.name)}}</span></h1>
     # set touring = on_tour()
-    # if can_open or touring or can_demo_night() or tv_control_door() or backstage_door()
+    # set control = branch_door('tv')
+    # if can_open or touring or can_demo_night() or control or backstage_door()
       <nav>
-        # if tv_control_door()
+        # if control
           {{branch.door('tv', 'btn btn-default btn-lg')}}
         # elif backstage_door()
           <a class="btn btn-default btn-lg" href="{{url_for('backstage')}}"><span class="bi bi-sliders" aria-hidden="true"></span> Backstage</a>
