@@ -7654,6 +7654,28 @@ class AppTest(unittest.TestCase):
     ):
       self.assertEqual(self.client.get(url).status_code, 404, url)
 
+  def test_the_name_of_the_band_is_a_picture_of_its_own(self):
+    """A flyer has it a dozen times, and its outline is longer than all the rest."""
+    maker, singer = self.with_a_band()
+    painted = self.band_file(2)['lettering']['path']
+    self.login(singer)
+    page = self.client.get('/tv/backstage/').text
+    [url] = set(re.findall(r'"(/tv/band/name-\w{8}\.svg)#name"', page))
+    for user_db in (singer, maker):
+      self.assertTrue(self.hears(user_db, url))
+    for user_db in (None, self.alice, self.admin):
+      self.assertFalse(self.hears(user_db, url))
+    self.login(singer)
+    self.backstage('flyer/', head='Us')
+    shown = self.ad(self.ads_for()['flyer'])
+    self.assertGreater(shown.count('href="%s#name"' % url), 9)
+    self.assertNotIn(painted, page + shown)
+    self.client.get('/signout/')
+    response = self.client.get(url)
+    self.assertEqual(response.mimetype, 'image/svg+xml')
+    self.assertIn('<path id="name" d="%s"/>' % painted, response.text)
+    self.assertEqual(self.client.get('/tv/band/name-00000000.svg').status_code, 404)
+
   def test_a_picture_of_theirs_on_a_flyer(self):
     from unittest import mock
     import flyers
