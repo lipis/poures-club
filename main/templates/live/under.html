@@ -1,0 +1,79 @@
+## What is under the screen of a live match (live/part.html): what whoever watches can do, their
+## ticket, and on the page of the match all of its numbers.
+# import 'live/switch.html' as switches
+# import 'tv/screen.html' as tv
+# from 'macro/slip.html' import on_match, sides as smash_sides, sign as smash_sign with context
+## A Table (control/slip.py), or None.
+# set table = slips_on_match(sides[0].db, sides[1].db) if on and not live_db.demo else none
+## The same with free chips, for everybody else (chips.py).
+# set for_chips = chip_sides(live_db) if on and not table else none
+# if can_tap
+  # include 'live/strip.html'
+# endif
+<div class="live-bar">
+  # if place == 'tv'
+    <a class="btn btn-default" id="live-in" href="{{live_url(live_db)}}"><span class="bi bi-bar-chart-fill" aria-hidden="true"></span> {{_('Όλος ο αγώνας')}}</a>
+  # endif
+  # if has_replay
+    ## Somebody counted all of it, so Poures TV can play it again (replays.py).
+    <a class="btn btn-primary" id="live-again" href="{{url_for('tv_again', ref=live_db.ref)}}"><span class="bi bi-rewind-fill" aria-hidden="true"></span> Replay</a>
+  # endif
+  # if can_tap and not helps
+    ## On a phone it opens the page of the chair, and else the buttons in place
+    ## (live/strip.html).
+    <a class="btn btn-primary" id="live-keep" href="{{url_for('live_chair', ref=live_db.ref) if not show.over and not live_db.demo else '#live-strip'}}" hx-boost="false" data-live-keep><span class="bi bi-plus-slash-minus" aria-hidden="true"></span> {{_('Διόρθωσε το σκορ') if show.over else _('Κράτα το σκορ')}}</a>
+  # elif can_sit and not helps
+    <a class="btn btn-default" id="live-sit" href="{{url_for('live_chair', ref=live_db.ref)}}"><span class="bi bi-clipboard-check" aria-hidden="true"></span> {{_('Γίνε διαιτητής')}}</a>
+  # endif
+  # if table and table.sides and place == 'tv'
+    ## Whoever sees the ad on the screen above can do it right away (slips.py).
+    <a class="btn btn-default" id="live-smash" href="{{slip_court(table.sides[0].player, table.sides[1].player)}}">{{smash_sign()}} Stoixismash</a>
+  # endif
+  # if match_db
+    <a class="btn btn-default" id="live-match" href="{{url_for('match_view', match_id=match_db.key.id())}}"><span class="bi bi-card-list" aria-hidden="true"></span> {{_('Ο αγώνας')}}</a>
+  # endif
+  # if place != 'tv'
+    <button type="button" class="btn btn-default" id="live-invite" data-live-share><span class="bi bi-qr-code" aria-hidden="true"></span> {{_('Κάλεσε κόσμο')}}</button>
+    # if has_stories()
+      <button type="button" class="btn btn-default" id="live-publish" data-ask="live-story" data-picture-open data-picture="{{story.url}}" aria-haspopup="dialog"><span class="bi bi-instagram" aria-hidden="true"></span> Story</button>
+    # endif
+  # endif
+  # if not show.over
+    {{tv.sound()}}
+  # endif
+  # if bell
+    ## After every set and at the end, on the phone of whoever asks (tv_follows.py). The script
+    ## keeps it as it is.
+    <button type="button" class="btn btn-default" id="live-bell" data-tv-bell="{{bell}}" data-keep aria-pressed="false" hidden><span class="bi bi-bell" aria-hidden="true"></span> {{_('Πες μου πώς πάει')}}</button>
+  # endif
+  # if helps
+    ## Whoever plays tennis in the club can count along (Lipis, 2026-12-28: "easily, but not
+    ## prominent"), and goes on watching: the buttons open in place on a phone too.
+    <a class="btn btn-default" id="live-keep" href="#live-strip" hx-boost="false" data-live-keep><span class="bi bi-plus-slash-minus" aria-hidden="true"></span> {{_('Βόηθα στο σκορ')}}</a>
+  # endif
+  # if place == 'tv'
+    ## Only on the page of the match.
+  # elif runs
+    {{switches.switch(act, act, on, show.over, token, place, in_place=true)}}
+  # elif is_fresh
+    {{switches.again(act, again, token, place, in_place=true)}}
+  # endif
+</div>
+<div data-live-ticket data-keep id="live-stub">
+  # if ticket_db
+    # include 'live/ticket.html'
+  # endif
+</div>
+
+# if table and place != 'tv' and (table.sides or table.asks or table.shown)
+  ## The money of the others on it, for whoever can see that (slips.py).
+  <section class="live-smash" id="live-money">{{on_match(table, in_lines=true)}}</section>
+# endif
+
+# if for_chips and place in ('tv', 'watch')
+  <section class="live-smash" id="live-chips">{{smash_sides(for_chips, in_chips=true)}}</section>
+# endif
+
+# if place != 'tv'
+  # include 'live/panels.html'
+# endif

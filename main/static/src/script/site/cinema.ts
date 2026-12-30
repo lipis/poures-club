@@ -11,6 +11,7 @@
 // while the picture is in sight.
 import {all} from '../common/dom';
 import {pageSignal} from '../common/page';
+import {isWindow} from './tv-window';
 
 const CINEMA = 'live-cinema';
 const STILL = 'is-still'; // nobody has touched anything for a while
@@ -57,6 +58,7 @@ const toggle = (): void => {
 
 /** On every page: one without a screen gives the whole one back. */
 export const initCinema = (): void => {
+  if (isWindow()) return; // it is all that there is in there, and has its own way out
   const root = document.querySelector<HTMLElement>(
     '[data-live=watch], [data-tv], [data-tv-night]',
   );

@@ -72,6 +72,7 @@ class Regular:
   active, admin, outsider, founder = True, False, False, False
   username, owns, birthday = None, (), None
   next_birthday = model.User.next_birthday
+  open_clubs = property(lambda self: self.owns)  # the demo has no training
 
   def __init__(self, key, name, dress='', **more):
     self.key, self.nickname, self.name, self.dress = key, name, name, dress

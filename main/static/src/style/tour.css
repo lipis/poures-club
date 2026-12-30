@@ -173,6 +173,10 @@
   --from: var(--oc-indigo-9);
   --to: var(--oc-blue-8);
 }
+.tour-trails {
+  --from: color-mix(in srgb, var(--oc-green-9) 50%, var(--oc-gray-9));
+  --to: color-mix(in srgb, var(--oc-teal-9) 85%, var(--oc-gray-9));
+}
 .tour-bulldogs {
   --from: color-mix(in srgb, var(--oc-red-9) 48%, var(--oc-gray-9));
   --to: color-mix(in srgb, var(--oc-indigo-9) 30%, var(--oc-gray-9));
@@ -1156,8 +1160,9 @@ canvas.tour-scene {
   animation: agents-blink 1s steps(1) infinite;
 }
 
-/* Marathon and Cycling ----------------------------------------------------- */
-.tour-marathon {
+/* Marathon, Cycling and Trails --------------------------------------------- */
+.tour-marathon,
+.tour-trails {
   --tour-accent: var(--oc-yellow-3);
 }
 .tour-records li {

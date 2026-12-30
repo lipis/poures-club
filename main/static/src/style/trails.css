@@ -1,0 +1,249 @@
+/* Trails (/clubs/trails/). The rest of the page is as in Marathon and Cycling */
+/* (garmin.css). */
+
+/* A map of a mountain that has the shape of our potato. */
+.garmin-trails .garmin-hero {
+  isolation: isolate;
+  &:before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: url('/p/img/trails/contours.svg') right center / auto 128% no-repeat;
+    mask-image: linear-gradient(90deg, transparent 35%, var(--oc-black) 65%);
+    opacity: 0.22;
+  }
+}
+
+/* The mountain range on top (bit/skyline.html): everybody is a mountain, as high */
+/* as they have been. A height is a percentage of .skyline-land, and the room over */
+/* it is for the face on the highest one. */
+.history-page .skyline {
+  --side: 150px; /* where the names of the other mountains are */
+  --edge: 24px;
+  --slot: 140%; /* how much of what is theirs a name takes, before it is cut */
+  overflow: hidden;
+  padding: 0;
+  background: linear-gradient(var(--oc-cyan-1), var(--oc-white) 70%);
+
+  .skyline-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 14px;
+    padding: 18px 20px 0;
+    h2,
+    p {
+      margin: 0;
+    }
+    p {
+      color: var(--oc-gray-7);
+    }
+    .skyline-next {
+      margin-left: auto;
+      color: var(--oc-gray-8);
+      font-weight: 600;
+      > * {
+        white-space: nowrap;
+      }
+    }
+    .bi {
+      color: var(--oc-red-6);
+    }
+  }
+
+  .skyline-land {
+    position: relative;
+    height: 300px;
+    margin-top: 72px;
+    /* The wood in front of them. */
+    &:after {
+      content: '';
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: 34px;
+      background: var(--oc-green-9);
+      mask: url('/p/img/trails/pines.svg') bottom left / auto 34px repeat-x;
+    }
+  }
+
+  /* What is far behind all of them, and all there is while nobody has been up. */
+  .skyline-far {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: color-mix(in srgb, var(--oc-green-8) 20%, var(--oc-cyan-1));
+  }
+
+  /* A mountain that everybody knows, all the way across. */
+  .skyline-mark {
+    position: absolute;
+    right: 0;
+    bottom: var(--up);
+    left: 0;
+    margin: 0;
+    border-bottom: 1px dashed color-mix(in srgb, var(--oc-cyan-9) 30%, transparent);
+    color: var(--oc-gray-6);
+    font-size: 13px;
+    span {
+      position: absolute;
+      z-index: 1;
+      bottom: 2px;
+      left: 12px;
+      padding: 0 8px;
+      border-radius: 7px;
+      background: color-mix(in srgb, var(--oc-white) 60%, transparent);
+      white-space: nowrap;
+    }
+    b {
+      font-variant-numeric: tabular-nums;
+    }
+    &.is-next {
+      border-color: var(--oc-red-4);
+      color: var(--oc-red-8);
+    }
+  }
+
+  .skyline-range {
+    position: absolute;
+    inset: 0 var(--edge) 0 var(--side);
+    svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+  }
+
+  /* A face is stuck on the top of its mountain, with who it is and how high over it. */
+  .skyline-peak {
+    position: absolute;
+    bottom: var(--up);
+    left: var(--at);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    width: max-content;
+    max-width: calc(var(--slot) / var(--many) - 4px);
+    margin: 0;
+    transform: translateX(-50%);
+    color: var(--oc-gray-9);
+    &:hover,
+    &:focus {
+      z-index: 1;
+      text-decoration: none;
+      .skyline-tag {
+        background: var(--oc-white);
+      }
+    }
+    .garmin-avatar {
+      width: 36px;
+      height: 36px;
+      box-shadow: 0 0 0 2px var(--oc-white);
+    }
+  }
+  .skyline-tag {
+    max-width: 100%;
+    padding: 2px 7px;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--oc-white) 86%, transparent);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+    text-align: center;
+    b {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+  &.is-crowd .skyline-tag {
+    padding: 2px 4px;
+  }
+
+  /* The mountains wait for the first of us, far away. */
+  &.is-empty {
+    --side: 0px;
+    --edge: 0px;
+    .skyline-range svg {
+      opacity: 0.55;
+    }
+    .skyline-tag {
+      background: none;
+      color: var(--oc-gray-7);
+    }
+  }
+
+  /* No name is cut in the middle: a crowd on a tablet says only how high. They are all in */
+  /* the ranking, right under it. */
+  @media (--tablet-down) {
+    &.is-crowd .skyline-tag b {
+      display: none;
+    }
+  }
+
+  /* On a phone there is only a line for the next mountain, with its name over it all, and */
+  /* with many of us there is no room for ours. */
+  @media (--phone) {
+    --side: 0px;
+    --edge: 0px;
+    --slot: 100%;
+    .skyline-head {
+      padding: 14px 16px 0;
+      .skyline-next {
+        margin-left: 0;
+      }
+    }
+    .skyline-land {
+      height: 210px;
+      margin-top: 70px;
+    }
+    .skyline-mark:not(.is-next),
+    .skyline-mark span {
+      display: none;
+    }
+    &.is-many .skyline-land {
+      margin-top: 40px;
+    }
+    &.is-many .skyline-tag {
+      display: none;
+    }
+    &.is-many .garmin-avatar {
+      width: 100%;
+      max-width: 32px;
+      height: auto;
+      aspect-ratio: 1;
+    }
+  }
+}
+
+/* The ones at the back are the furthest away. */
+.skyline-tone0 {
+  fill: color-mix(in srgb, var(--oc-green-8) 38%, var(--oc-cyan-2));
+}
+.skyline-tone1 {
+  fill: color-mix(in srgb, var(--oc-green-8) 50%, var(--oc-cyan-2));
+}
+.skyline-tone2 {
+  fill: color-mix(in srgb, var(--oc-green-8) 62%, var(--oc-cyan-2));
+}
+.skyline-tone3 {
+  fill: color-mix(in srgb, var(--oc-green-8) 74%, var(--oc-cyan-2));
+}
+.skyline-tone4 {
+  fill: color-mix(in srgb, var(--oc-green-8) 87%, var(--oc-cyan-2));
+}
+.skyline-tone5 {
+  fill: var(--oc-green-8);
+}
+.skyline-shade {
+  fill: color-mix(in srgb, var(--oc-teal-9) 22%, transparent);
+}
+.skyline-snow {
+  fill: var(--oc-white);
+}

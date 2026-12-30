@@ -33,6 +33,7 @@ import stream_store
 import task
 import teams
 import tour
+import training
 import util
 
 from main import app
@@ -170,7 +171,7 @@ class UserUpdateForm(flask_wtf.FlaskForm):
     'Garmin Connect',
     [wtforms.validators.Optional()],
     filters=[garmin_club.id_filter],
-    description='The end of their Garmin profile link, or the whole link. Marathon and Cycling clubs only; their records show after the next Garmin pull.',
+    description='The end of their Garmin profile link, or the whole link. Marathon, Cycling and Trails clubs only; their records show after the next Garmin pull.',
   )
   poker_site = wtforms.RadioField(
     'Plays poker online',
@@ -533,6 +534,7 @@ def merge_user_dbs(user_db, deprecated_keys):
     deprecated_db.academy, deprecated_db.academy_tennis = '', False
     user_db.branches = list(dict.fromkeys([*user_db.branches, *deprecated_db.branches]))
     user_db.rules_read = {**deprecated_db.rules_read, **user_db.rules_read}
+    training.merge(user_db, deprecated_db)
     deprecated_db.branches = []
     deprecated_db.clubs = []
     deprecated_db.auth_ids = []

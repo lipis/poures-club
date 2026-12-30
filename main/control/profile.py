@@ -212,12 +212,15 @@ def profile():
     tennis=clubs.TENNIS,
     chess=clubs.CHESS,
     warcraft=clubs.WARCRAFT,
-    garmin_clubs=clubs.GARMIN,
+    garmin_clubs=[club for club in clubs.CLUBS if club[0] in clubs.GARMIN],
+    # What they brought in a file stays theirs, to take away, also out of the clubs.
+    garmin_shows=bool(watch.file_of(user_db))
+    or any(stands[key].how == 'in' for key in clubs.GARMIN),
     poker=clubs.POKER,
     poker_sites=poker_online.SITES,
     stands=stands,
     to_local=meetings.to_local,
-    garmin_missing=watch.garmin_missing(user_db),
+    garmin_notice=watch.garmin_notice(user_db),
     watch_file=watch.file_of(user_db),
     watch_waits=watch.waiting(user_db),
     brought=watch.just_brought(),

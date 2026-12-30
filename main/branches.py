@@ -15,11 +15,15 @@ what they can do ... and have that in their pages as well").
 5. In there they also have a line to LISTENS ("Just a simple thing to talk to me"): what is
    missing, what happened. It rings on the phone and gets a line back. It is between the two of
    them, so the other admins don't hear of it (branch_talk.py).
+6. Each has a training: a few steps on one page, and at the end a yes to its rules. A new one is
+   locked until then (training.py).
 
 A new branch is a class with its rules, here or next to its pages, and nothing else. Its key in
 User.branches says whose it is, runs() who may, {{branch.card(key)}} is what goes in its room and
-{{branch.door(key)}} on its page."""
+{{branch.door(key)}} on its page. Whatever else asks whether it is somebody's to run goes by
+runs(), or by User.in_training()."""
 
+import collections
 from datetime import date
 import zlib
 
@@ -37,6 +41,20 @@ LISTENS = my_runs.OWNER
 
 BRANCHES = {}  # by key, in the order of the control room
 
+# A step of a training (training.py). key: saved, so it never changes. title: what to do. text:
+# a line about it. tap, say: what it is tried on, right there on the page. chat: whether what
+# they say goes from their own WhatsApp, and not as a notification of ours. at: its place in the
+# room, like '#members'. seen: for what the site finds out by itself, whether they have done it.
+Step = collections.namedtuple(
+  'Step', 'key title text tap say chat at seen', defaults=('', None, '', False, '', None)
+)
+
+# Somebody made up, or two of them, as [(name, a line about them)], with a button `do` on each.
+# Whoever was tapped is `done`.
+Tap = collections.namedtuple('Tap', 'do done rows')
+
+SPUD, CHIP = 'Πατάτας', 'Τσιπς'
+
 
 class Branch:
   """class Shop(Branch, key='shop'). The key is saved and it is an address, so it never changes.
@@ -49,6 +67,7 @@ class Branch:
   can = ()
   cannot = ()
   asks = ()
+  steps = ()  # of its training, besides the ones of every branch
   fields = ('branches',)  # of the User, where it says whose it is
   # For the admins, in English like the rest of their pages: how it is without anybody, what
   # comes first when nobody can have it yet, and what they type to give it.
@@ -58,6 +77,8 @@ class Branch:
   # It goes with something else that they have, so nobody gives it or takes it back from here.
   # first says what that is.
   fixed = False
+  # Nothing about it is said outside its own room, not even on their own pages.
+  quiet = False
 
   def __init_subclass__(cls, key=None):
     super().__init_subclass__()
@@ -70,6 +91,14 @@ class Branch:
   def url(self):
     """Where they run it from, '' while there is no such page."""
     return flask.url_for(self.room)
+
+  def is_room(self, endpoint, args):
+    """Whether it is run from this page of the site. args: what its address says."""
+    return endpoint == self.room
+
+  def place(self, step):
+    """The address of a step in the room."""
+    return self.url() + step.at
 
   #############################################################################
   # Whose it is
@@ -94,7 +123,12 @@ class Branch:
 
   def is_run_by(self, user_db):
     """Whoever may do what its rules say."""
-    return self.has_key(user_db)
+    return self.has_key(user_db) and not user_db.in_training(self.key)
+
+  def is_locked(self, user_db):
+    """Whether it is theirs, and its room opens at the end of the training. Not for whoever
+    may be in there anyway, like a founder in the room of a club."""
+    return self.has(user_db) and user_db.in_training(self.key) and not self.is_run_by(user_db)
 
   def shows_to(self, admin_db):
     """Whether an admin has anything to do with it. For the rest there is no such branch."""
@@ -158,6 +192,13 @@ def holder(key):
   return BRANCHES[key].holder()
 
 
+def runner(key):
+  """Whoever has it and runs it already, for what they have to hear. None while it is with
+  whoever runs it when it is nobody's."""
+  user_db = holder(key)
+  return None if user_db and BRANCHES[key].is_locked(user_db) else user_db
+
+
 def of(user_db, admin_db):
   """The branches that are theirs, for the eyes of an admin."""
   return [one for one in BRANCHES.values() if one.has(user_db) and one.shows_to(admin_db)]
@@ -207,6 +248,7 @@ MORE = {
   clubs.AGENTS: (('Αλλάζεις ή ακυρώνεις κάθε συνάντηση.',), (), ()),
   clubs.MARATHON: ((), ('Τα ρεκόρ έρχονται από τα ρολόγια. Δεν τα γράφει κανείς.',), ()),
   clubs.CYCLING: ((), ('Τα ρεκόρ έρχονται από τα ρολόγια. Δεν τα γράφει κανείς.',), ()),
+  clubs.TRAILS: ((), ('Τα ρεκόρ έρχονται από τα ρολόγια. Δεν τα γράφει κανείς.',), ()),
   clubs.BULLDOGS: (
     (
       'Γράφεις ποιο είναι το μαγαζί και πού. Το βλέπουν μόνο τα μέλη.',
@@ -214,6 +256,47 @@ MORE = {
     ),
     ('Μάζωξη ανοίγει όποιος θέλει. Δεν ρωτάει κανέναν, ούτε εσένα.',),
     ('Το μαγαζί μένει μεταξύ μας.',),
+  ),
+}
+
+
+# The same for the steps of their training.
+MORE_STEPS = {
+  clubs.TENNIS: (
+    Step(
+      'umpire',
+      'Όρισε διαιτητή σε έναν live αγώνα',
+      'Κάποιος πρέπει να κρατάει το σκορ, και λες εσύ ποιος.',
+      tap=Tap(
+        'Όρισε',
+        'Διαιτητής',
+        ((SPUD, 'Κάθεται ήδη στην καρέκλα.'), (CHIP, 'Ξέρει να μετράει ως το 40.')),
+      ),
+    ),
+  ),
+  clubs.POKER: (
+    Step(
+      'host',
+      'Άλλαξε οικοδεσπότη σε μια βραδιά',
+      'Αν κάποιος δεν μπορεί, η βραδιά περνάει σε άλλον με ένα πάτημα.',
+      tap=Tap(
+        'Όρισε',
+        'Οικοδεσπότης',
+        ((SPUD, 'Έχει τραπέζι για οχτώ.'), (CHIP, 'Φέρνει τις μάρκες.')),
+      ),
+    ),
+  ),
+  clubs.BULLDOGS: (
+    Step(
+      'evening',
+      'Διόρθωσε ποιοι ήταν σε μια μάζωξη',
+      'Κάποιος πάντα ξεχνάει να πατήσει το ποτήρι. Το πατάς εσύ, και γεμίζει.',
+      tap=Tap(
+        'Ήταν εκεί',
+        'Το ποτήρι γέμισε',
+        ((SPUD, 'Λέει ότι κέρασε.'), (CHIP, 'Δεν θυμάται τίποτα, άρα ήταν.')),
+      ),
+    ),
   ),
 }
 
@@ -257,11 +340,47 @@ class Club(Branch):
       'Τα τηλέφωνα είναι για το club και για τίποτα άλλο.',
       'Δεν προλαβαίνεις; Παράδωσέ το. Δεν παρεξηγείται κανείς.',
     )
+    self.steps = (
+      Step(
+        'invite',
+        'Πες ναι σε μια πρόσκληση',
+        'Τα μέλη φέρνουν κόσμο, και το τελευταίο ναι είναι δικό σου.',
+        tap=Tap('Έγκριση', 'Μέσα', ((SPUD, 'Έχει πρόσκληση και περιμένει στην πόρτα.'),)),
+      )
+      if calls
+      else Step(
+        'members',
+        'Πες ναι σε κάποιον στην πόρτα',
+        'Όποιος θέλει να μπει το ζητάει, και τον τελευταίο λόγο τον έχεις εσύ.',
+        tap=Tap('Έγκριση', 'Μέσα', ((SPUD, 'Ζήτησε να μπει και περιμένει.'),)),
+        at='#requests',
+      ),
+      Step(
+        'message',
+        'Γράψε σε όλο το club',
+        'Χτυπάει στα κινητά όλων μαζί, οπότε γράφεις μόνο ό,τι αφορά όλους.',
+        say='Σάββατο στις 8, ποιος έρχεται;',
+        at='#send',
+      ),
+      *MORE_STEPS.get(key, ()),
+    )
 
   def url(self):
     if self.key == clubs.POKER and self.holder():  # the office is somebody's
       return flask.url_for('poker_office')
+    return self.members_url()
+
+  def members_url(self):
     return flask.url_for(self.room, key=self.key)
+
+  def is_room(self, endpoint, args):
+    """Where its members are, and for Poker the office too."""
+    if self.key == clubs.POKER and endpoint == 'poker_office':
+      return True
+    return endpoint == self.room and args.get('key') == self.key
+
+  def place(self, step):
+    return self.members_url() + step.at
 
   def has(self, user_db):
     return self.key in user_db.owns
@@ -313,6 +432,21 @@ class Smash(Branch, key='stoixismash'):
     'Όποιος υπέγραψε το συμβόλαιο περιμένει εσένα. Μην αργείς.',
     'Σβήνεις ό,τι ήταν λάθος, όχι ό,τι χάθηκε.',
   )
+  steps = (
+    Step(
+      'sign',
+      'Βάλε την υπογραφή σου',
+      'Όποιος υπέγραψε το συμβόλαιο μπαίνει στο ρόστερ μόλις υπογράψεις κι εσύ.',
+      tap=Tap('Υπογράφω', 'Στο ρόστερ', ((SPUD, 'Υπέγραψε και περιμένει.'),)),
+      at='#roster',
+    ),
+    Step(
+      'slip',
+      'Σβήσε ένα κουπόνι που μπήκε κατά λάθος',
+      'Σβήνεις ό,τι ήταν λάθος, όχι ό,τι χάθηκε.',
+      tap=Tap('Σβήσε', 'Σβήστηκε', (('Κουπόνι του Πατάτα', 'Μπήκε δύο φορές.'),)),
+    ),
+  )
 
   def has(self, user_db):
     return bool(user_db.owns_smash)
@@ -351,6 +485,29 @@ class Academy(Branch, key='academy'):
     'Όποιος κάνει ρεκόρ περιμένει ένα μπράβο.',
     'Στο προφίλ τους γράφεις μόνο ό,τι ξέρεις σίγουρα. Το μαθαίνουν, και το αλλάζουν αν θέλουν.',
     'Τα τηλέφωνα είναι για το club και για τίποτα άλλο.',
+  )
+  steps = (
+    Step(
+      'sheet',
+      'Άνοιξε το φύλλο ενός αθλητή',
+      'Ρυθμοί, ρεκόρ, επόμενος στόχος: όλα σε μία σελίδα.',
+      tap=Tap('Άνοιξε το φύλλο', 'Επόμενος στόχος: 3:59:59', ((SPUD, 'Μαραθώνιος σε 4:12:00.'),)),
+      at='#runners',
+    ),
+    Step(
+      'gaps',
+      'Συμπλήρωσε ό,τι λείπει από ένα προφίλ',
+      'Μόνο ό,τι ξέρεις σίγουρα, και όποτε βρεις χρόνο. Το μαθαίνουν ότι το έγραψες εσύ.',
+      tap=Tap('Βάλε γενέθλια', '29 Φεβρουαρίου', ((SPUD, 'Κανείς δεν ξέρει πότε γιορτάζει.'),)),
+      at='#gaps',
+    ),
+    Step(
+      'bravo',
+      'Στείλε ένα μπράβο',
+      'Όποιος κάνει ρεκόρ περιμένει μια κουβέντα, και σε περιμένει ήδη γραμμένη.',
+      say='Μπράβο για το ρεκόρ! Το είδα.',
+      chat=True,
+    ),
   )
 
   def url(self):
@@ -396,6 +553,16 @@ class AcademyTennis(Academy, key='academy-tennis'):
     'Τη βαθμολογία και τα Slam τα έχει ο αρχηγός στο Τένις.',
   )
   asks = ('Όποιος λείπει καιρό από το γήπεδο θέλει ένα μήνυμα.',)
+  steps = (
+    Step(
+      'missing',
+      'Γράψε σε κάποιον που λείπει',
+      'Όποιος λείπει καιρό από το γήπεδο θέλει ένα μήνυμα.',
+      say='Το γήπεδο ρωτάει πού είσαι. Παίζουμε;',
+      chat=True,
+      at='#players',
+    ),
+  )
 
   def has(self, user_db):
     return bool(user_db.academy and user_db.academy_tennis)

@@ -69,6 +69,7 @@ from .whats_new import *
 from .club import *
 from .club_join import *
 from .branch import *
+from .training import *
 from .meeting import *
 from .invite import *
 from .bulldog import *
@@ -90,6 +91,7 @@ from .chess_tour import *
 from .chess_arbiter import *
 from .tv import *
 from .tv_replay import *
+from .tv_bells import *
 from .tv_ratings import *
 from .dinner_news import *
 from .gigs import *

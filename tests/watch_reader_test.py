@@ -52,13 +52,9 @@ def files():
   points = made.steps(old, [300] * 1200)
   lumps = made.records([points[0], points[600], points[-1]])
   route = 'route_2024-05-05_9.58am.gpx'
-  inside = (
-    f'  <WorkoutRoute sourceName="{made.WATCH}"><MetadataEntry key="HKIndoorWorkout" value="1"/>'
-    f'<FileReference path="/workout-routes/{route}"/></WorkoutRoute>\n'
-  )
   made_of['old'] = made.health(
     lumps,
-    made.workout(old, points[-1][0], 12, inside=inside, old=True),
+    made.workout(old, points[-1][0], 12, inside=made.on_route(route), old=True),
     name='exportar.xml',
     files={route: made.gpx(points)},
   )
@@ -83,6 +79,41 @@ def files():
     made.workout(DAY + 72 * HOUR, DAY + 73 * HOUR, 4, made.WALK),
   )
   made_of['nothing'] = made.health(made.workout(DAY, DAY + HOUR, 4, made.WALK))
+
+  # On a mountain: a hike, a run that a watch has no other word for, a walk that is a hike
+  # and one that is only a walk.
+  day = made.steps(DAY, [1200] * 1000)
+  # One point alone up there is the satellites losing them.
+  heights = [900 + i for i in range(500)] + [4000] + [1400 - i for i in range(499)]
+  about = lambda metres: {'HKElevationAscended': f'{metres * 100} cm'}
+  made_of['mountain'] = made.health(
+    made.workout(
+      day[0][0], day[-1][0], 10, made.HIKE, about=about(700), inside=made.on_route('hike.gpx')
+    ),
+    made.workout(
+      DAY + 24 * HOUR, DAY + 26 * HOUR, 12, about=about(800), inside=made.on_route('run.gpx')
+    ),
+    made.workout(DAY + 48 * HOUR, DAY + 51 * HOUR, 9, made.WALK, about=about(610)),
+    made.workout(DAY + 72 * HOUR, DAY + 73 * HOUR, 4, made.WALK, about=about(90)),
+    made.workout(DAY + 96 * HOUR, DAY + 98 * HOUR, 20, about=about(140)),
+    made.workout(
+      DAY + 120 * HOUR, DAY + 121 * HOUR, 5, made.HIKE, about=about(300) | {'HKIndoorWorkout': '1'}
+    ),
+    # The weather changed, and the watch went up by itself: nobody is so quick on a mountain.
+    made.workout(DAY + 144 * HOUR, DAY + 144.6 * HOUR, 5, made.WALK, about=about(320)),
+    made.workout(
+      DAY + 168 * HOUR,
+      DAY + 168.8 * HOUR,
+      10,
+      about=about(400),
+      inside=made.on_route('weather.gpx'),
+    ),
+    files={
+      'hike.gpx': made.gpx(day, 'hiking', heights),
+      'run.gpx': made.gpx(day, heights=heights[:300]),
+      'weather.gpx': made.gpx(day, heights=heights[:300]),
+    },
+  )
 
   # Strava: a list, and a file of each kind.
   ten = made.steps(DAY, [360] * 300 + [240] * 500 + [360] * 250)
@@ -109,6 +140,34 @@ def files():
       'activities/6.fit.gz': made.fit(drive),
     },
     comment=b'made up',
+  )
+  walk = made.steps(DAY, [900] * 300)
+  made_of['peaks'] = made.strava(
+    [
+      made.activity(utc.format(2), 'Trail Run', 21000.0, 9000, 9900, 1210, top=1764.6),
+      made.activity(
+        utc.format(3), 'Trail Run', 21000.0, 9000, 9900, 1210, 'activities/1.fit.gz', top=1764.6
+      ),
+      made.activity(utc.format(4), 'Run', 10500.0, 3400, 3500, 80, 'activities/2.fit.gz', top=310),
+      made.activity(utc.format(5), 'Run', 10500.0, 3400, 3500, 80, 'activities/3.fit.gz', top=310),
+      made.activity(
+        utc.format(6), 'Hike', 14000.0, 18000, 25000, 1100, 'activities/4.gpx', top=2917.6
+      ),
+      made.activity(
+        utc.format(7), 'Walk', 14000.0, 18000, 25000, 1100, 'activities/5.gpx', top=1200
+      ),
+      made.activity(utc.format(8), 'Walk', 3000.0, 2700, 2900, 40, 'activities/6.gpx', top=60),
+      made.activity('irgendwann', 'Wanderung', 3000.0, 2700, 2900, 40, 'activities/7.fit.gz'),
+      made.activity('irgendwann', 'Spaziergang', 3000.0, 2700, 2900, 400, 'activities/8.gpx.gz'),
+    ],
+    {
+      'activities/1.fit.gz': made.fit(made.steps(DAY, [430] * 2100)),
+      'activities/2.fit.gz': made.fit(ten, sub=3),
+      'activities/3.fit.gz': made.fit(ten),
+      'activities/4.gpx': b'never opened',
+      'activities/7.fit.gz': made.fit(walk, sport=17),
+      'activities/8.gpx.gz': made.gpx(walk, 'walking', [700, 712, 700]),
+    },
   )
   # In another language, zipped again on a Mac, from older watches.
   german = [
@@ -197,6 +256,7 @@ class WatchReaderTest(unittest.TestCase):
     self.assertEqual(self.answers['run']['total'], 5200)
     self.assertEqual(self.answers['run']['source'], 'apple')
     self.assertEqual(self.answers['run']['rides'], [])
+    self.assertEqual(self.answers['run']['hikes'], [])
 
   def test_out_of_its_zip(self):
     self.assertEqual(self.answers['raw.xml']['runs'], self.answers['run']['runs'])
@@ -223,11 +283,47 @@ class WatchReaderTest(unittest.TestCase):
     self.assertEqual((indoors['off'], indoors['best']), (True, {}))
     self.assertEqual(abroad['at'], '2026-07-01 14:30')
 
+  def test_a_mountain_on_the_watch(self):
+    mountain = self.answers['mountain']
+    self.assertEqual(mountain['total'], 75000)
+    hike, walk, indoors = mountain['hikes']
+    self.assertEqual(
+      hike, {'at': '2026-03-02 06:00', 'm': 10000, 's': 12000, 'up': 700, 'best': {}, 'top': 1400}
+    )
+    self.assertEqual((walk['at'], walk['up']), ('2026-03-04 06:00', 610))
+    self.assertNotIn('top', walk)  # it has no route
+    self.assertEqual((indoors['off'], 'top' in indoors), (True, False))
+    # How high somebody was is only said of a mountain.
+    trail, flat, weather = mountain['runs']
+    self.assertEqual((trail['m'], trail['top']), (12000, 1198))
+    self.assertNotIn('trail', trail)  # that the site works out
+    self.assertNotIn('top', flat)
+    self.assertEqual((weather['up'], 'top' in weather), (400, False))
+
+  def test_the_mountains_of_strava(self):
+    peaks = self.answers['peaks']
+    typed, trail, by_watch, road = peaks['runs']
+    self.assertEqual((typed['off'], typed['trail']), (True, True))
+    self.assertNotIn('top', typed)
+    self.assertEqual((trail['trail'], trail['top'], trail['up']), (True, 1765, 1210))
+    self.assertGreater(trail['best']['10000'], 4000)
+    # The list only says that it was a run. Its file knows where.
+    self.assertEqual((by_watch['trail'], by_watch['top']), (True, 310))
+    self.assertFalse({'trail', 'top'} & set(road))
+    hike, walk, by_word, steep = peaks['hikes']
+    self.assertEqual((hike['at'], hike['s'], hike['top']), ('2026-03-06 06:00', 18000, 2918))
+    self.assertEqual(walk['top'], 1200)
+    self.assertEqual(
+      (by_word['at'], by_word['m'], 'top' in by_word), ('2026-03-02 06:00', 3000, False)
+    )
+    self.assertEqual((steep['up'], steep['top']), (400, 700))
+
   def test_strava(self):
     strava = self.answers['strava']
     self.assertEqual(strava['source'], 'strava')
     self.assertEqual(strava['total'], 10500 + 45000 + 10500 + 60000 + 10000 + 1500 + 5000)
     first, trail, typed, cut = strava['runs']
+    self.assertTrue(trail['trail'])
     self.assertEqual((first['at'], first['s'], first['up']), ('2026-03-02 06:00', 3400, 80))
     for run in (first, trail):
       best = {'1000': 240, '1609': 386, '5000': 1200, '10000': 2996}
