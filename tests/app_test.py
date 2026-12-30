@@ -46889,17 +46889,18 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.days_of(contract_db), [first])
 
   def test_we_part_as_friends(self):
+    from slam_store import local_date
     import teams
 
     self.stop_the_clock(teams, 'control.team')
     kenji, contract_db = self.in_team(self.bob)
     self.later()
-    today = day_in_greece().isoformat()
-    started = (day_in_greece() - timedelta(days=300)).isoformat()
+    today = local_date(self.now)
+    started = (today - timedelta(days=300)).isoformat()
     self.login(self.bob)
     self.set_days(contract_db, (started, ''))
     self.step(contract_db, 'end')
-    self.assertEqual(self.days_of(contract_db), [(started, today)])
+    self.assertEqual(self.days_of(contract_db), [(started, today.isoformat())])
     self.assertIn('Χωρίζουμε σαν φίλοι.', self.page('/bob/'))
     self.assertIn('Χωρίζουμε σαν φίλοι.', self.page('/kenji.drop/'))
     self.assertNotIn('Kenji', self.box_on('/bob/'))
@@ -46908,6 +46909,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.days_of(contract_db), [(started, '')])
     self.assertEqual(self.later(minutes=11), [])
     self.step(contract_db, 'end')
+    ended = local_date(self.now).isoformat()  # tomorrow, when these tests run at midnight
     self.assertEqual(self.later(minutes=11), [('kenji.drop', 'Χωρίζουμε σαν φίλοι.')])
     # A week later there is only the line of the past, and a way back.
     self.now += timedelta(days=8)
@@ -46918,9 +46920,9 @@ class AppTest(unittest.TestCase):
       self.assertIn(seat, self.page(path), path)
       self.assertNotIn(seat, self.app.test_client().get(path).text, path)
     self.step(contract_db, 'back')
-    back = (self.now + timedelta(hours=3)).date().isoformat()
-    self.assertEqual(self.days_of(contract_db)[0], (started, today))
-    self.assertIn(self.days_of(contract_db)[1][0], (back, self.now.date().isoformat()))
+    back = local_date(self.now).isoformat()
+    self.assertEqual(self.days_of(contract_db)[0], (started, ended))
+    self.assertEqual(self.days_of(contract_db)[1][0], back)
     self.assertEqual(self.later(minutes=11), [('kenji.drop', 'Bob σε θέλει πίσω')])
     # Off the site for good, with one tap to take it back.
     self.step(contract_db, 'remove')
