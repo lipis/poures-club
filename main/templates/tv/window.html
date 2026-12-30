@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+## Poures TV in a small window that stays on top of everything (control/tv.py, tv_window()): the
+## screen as it is on the whole one, and nothing else. The numbers of the channels come up with the
+## mouse (tv-window.css). The list of them is only for the script.
+# import 'tv/screen.html' as screen
+<html class="tv-window live-cinema" lang="{{get_lang()}}">
+  <head>
+    # include 'bit/meta.html'
+    <meta name="robots" content="noindex">
+    <title>{{title}}</title>
+    # include 'bit/style.html'
+    # include 'bit/script.html'
+  </head>
+  <body hx-boost="false" hx-history="false">
+    # if live_db
+      # include 'tv/match.html'
+      {{screen.keys(tv)}}
+      # include 'tv/channels.html'
+    # else
+      # include 'tv/set.html'
+    # endif
+  </body>
+</html>

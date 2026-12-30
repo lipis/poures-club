@@ -44,7 +44,7 @@ def owner_or_404():
 
 def can_hang(me, owner_db):
   """Whether they may change the photo on the wall."""
-  return bool(me and owner_db) and (me.admin or me.key == owner_db.key)
+  return bool(me and owner_db) and (me.admin or clubs.POKER in me.open_clubs)
 
 
 STORIES = 6  # at the back door. The ones from before have it on their own page

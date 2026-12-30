@@ -2,7 +2,7 @@
 // phone and the watch ever wrote down, in a zip. A few years of it are a gigabyte
 // or two, so it is read once from start to end, as text, a piece at a time.
 //
-// Out of all that come only the workouts and the metres of whoever runs or rides:
+// Out of all that come only the workouts and the metres of whoever runs, rides or hikes:
 //
 //   <Record type="HKQuantityTypeIdentifierDistanceWalkingRunning" sourceName=…
 //     unit="km" startDate=… endDate=… value="0.012"/>          every few seconds
@@ -11,6 +11,9 @@
 //     <WorkoutStatistics type="HKQuantityTypeIdentifierDistance…" sum=… unit=…/>
 //     <WorkoutRoute …><FileReference path="/workout-routes/….gpx"/></WorkoutRoute>
 //   </Workout>
+//
+// A watch has no word for a trail run, so that is what a steep one counts as. How high
+// somebody got is only in the route.
 //
 // The metres come first, by the thousands, and the workouts after them. The phone
 // packs the metres of the old ones in big lumps: for those there is the route,
@@ -21,13 +24,18 @@
 import {
   add,
   type Brought,
+  climbs,
   clock,
+  LISTS,
+  type Named,
   needsTrack,
   newTrack,
   type Outing,
   type Sport,
+  sportOf,
   type Track,
   timed,
+  topOf,
 } from './track';
 
 type Workout = {
@@ -48,7 +56,12 @@ type Workout = {
 const RECORD = '<Record type="HKQuantityTypeIdentifierDistance';
 const WORKOUT = '<Workout ';
 const WORKOUT_END = '</Workout>';
-const SPORTS: Record<string, Sport> = {Running: 'run', Cycling: 'ride'};
+const SPORTS: Record<string, Named> = {
+  Running: 'run',
+  Cycling: 'ride',
+  Hiking: 'hike',
+  Walking: 'walk',
+};
 const METRES: Record<string, number> = {
   km: 1000,
   mi: 1609.344,
@@ -310,15 +323,19 @@ export class Export {
         metres += measure(one, 'sum', METRES, 'unit');
       }
     }
+    metres ||= measure(tag, 'totalDistance', METRES);
     const climb = about('HKElevationAscended').split(' ');
+    const up = Number(climb[0]) * (METRES[climb[1]] ?? 0) || 0;
+    const named = attr(tag, 'workoutActivityType').replace(/^.*Type/, '');
     const seconds = measure(tag, 'duration', SECONDS);
+    const end = moment(attr(tag, 'endDate')) || start + seconds;
     const workout: Workout = {
-      sport: SPORTS[attr(tag, 'workoutActivityType').replace(/^.*Type/, '')],
+      sport: sportOf(SPORTS[named], metres, seconds || end - start, up),
       start,
-      end: moment(attr(tag, 'endDate')) || start + seconds,
+      end,
       seconds,
-      metres: metres || measure(tag, 'totalDistance', METRES),
-      up: Number(climb[0]) * (METRES[climb[1]] ?? 0) || 0,
+      metres,
+      up,
       off:
         about('HKIndoorWorkout') === '1' || about('HKWasUserEntered') === '1',
       zone: about('HKTimeZone'),
@@ -367,29 +384,40 @@ export const fromApple = async (
   route: (name: string) => Promise<Track | undefined>,
   onDone: (share: number) => void = () => {},
 ): Promise<Brought> => {
-  const brought: Brought = {source: 'apple', total: 0, runs: [], rides: []};
+  const brought: Brought = {
+    source: 'apple',
+    total: 0,
+    runs: [],
+    rides: [],
+    hikes: [],
+  };
   const kept = found.kept();
   let done = 0;
   for (const one of kept) {
-    const {sport, start, metres, off, zone} = one;
+    const {sport, start, metres, up, off, zone} = one;
     onDone(done++ / kept.length);
     brought.total += metres;
     if (!sport) continue;
-    let {track} = one;
-    if (!track && !off && needsTrack(sport, metres)) {
-      const tracks = await Promise.all(one.routes.map(route));
-      track = tracks.find((other) => other && other.at.length > 1);
-    }
     const elapsed = one.end - start;
+    const seconds = one.seconds || elapsed;
+    let {track} = one;
+    let top = 0;
+    const high = !off && climbs(sport, metres, seconds, up);
+    if (high || (!track && !off && needsTrack(sport, metres))) {
+      const tracks = await Promise.all(one.routes.map(route));
+      track ??= tracks.find((other) => other && other.at.length > 1);
+      if (high) top = Math.max(0, ...tracks.map((other) => other?.top ?? 0));
+    }
     const outing: Outing = {
       at: clock(start, zone ? aheadIn(zone, start) : undefined),
       m: Math.round(metres),
-      s: Math.round(one.seconds || elapsed),
-      up: Math.round(one.up),
+      s: Math.round(seconds),
+      up: Math.round(up),
       ...(off ? {best: {}} : timed(sport, metres, elapsed, track)),
+      ...topOf(top),
     };
     if (off) outing.off = true;
-    brought[sport === 'run' ? 'runs' : 'rides'].push(outing);
+    brought[LISTS[sport]].push(outing);
   }
   return brought;
 };

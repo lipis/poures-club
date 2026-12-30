@@ -105,7 +105,7 @@ class WhoForm(TeamTapForm):
 
   def validate_name(self, field):
     if field.data.startswith('@'):  # from HirePicker
-      self.account_db = model.User.get_by('username', field.data[1:])
+      self.account_db = model.User.get_by('username', model.User.link_of(field.data))
       if not teams.can_hire(self.account_db):
         raise wtforms.ValidationError('Δεν υπάρχει τέτοιο μέλος.')
 
@@ -127,7 +127,7 @@ class HirePicker(Picker, name='team'):
   def row(self, contact):
     user_db = self.members.called(contact)
     if user_db:
-      username = '@' + user_db.username
+      username = '@' + user_db.nickname
       return Row({'name': username}, username)
     flag = next((code for code in contact.countries if flags.clean(code)), '')
     return Row(
@@ -1142,14 +1142,16 @@ def works_there(job):
 
 
 class OutsiderForm(flask_wtf.FlaskForm):
+  whose = None  # the key of whoever it is about
+
+  nickname = wtforms.StringField(
+    'Username',
+    [wtforms.validators.DataRequired(), wtforms.validators.Length(max=teams.LONGEST)],
+    filters=[util.strip_filter],
+  )
   name = wtforms.StringField(
     model.User.name._verbose_name,
     [wtforms.validators.DataRequired(), wtforms.validators.Length(max=80)],
-    filters=[util.strip_filter],
-  )
-  nickname = wtforms.StringField(
-    'Παρατσούκλι',
-    [wtforms.validators.DataRequired(), wtforms.validators.Length(max=teams.LONGEST)],
     filters=[util.strip_filter],
   )
   country = wtforms.SelectField('Εθνικότητα', choices=flags.choices())
@@ -1165,6 +1167,11 @@ class OutsiderForm(flask_wtf.FlaskForm):
     [wtforms.validators.Length(max=MOST_WORDS)],
     description='Ένα σε κάθε γραμμή. Κανείς δεν το ελέγχει.',
   )
+
+  def validate_nickname(self, field):
+    problem = model.User.name_problem(field.data, self.whose)
+    if problem:
+      raise wtforms.ValidationError(problem)
 
   def validate_since(self, field):
     if not teams.FIRST_YEAR <= field.data <= local_date(datetime.utcnow()).year:
@@ -1184,12 +1191,13 @@ def outsider_details(user_id=0):
   person = teams.person_of(outsider_db, teams.of_worker(outsider_db))
   career = outsider_db.career or model.Career()
   form = OutsiderForm(obj=outsider_db, since=career.since, moments=career.moments)
+  form.whose = outsider_db.key
   sport, role = typed_work() if form.is_submitted() else (person.sport, person.role.key)
   if form.validate_on_submit():
     lines = [line.strip() for line in (form.moments.data or '').splitlines()]
+    outsider_db.rename(form.nickname.data)
     outsider_db.populate(
       name=form.name.data,
-      nickname=form.nickname.data,
       country=form.country.data,
       instagram=form.instagram.data,
       career=model.Career(

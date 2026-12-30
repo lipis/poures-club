@@ -12,10 +12,11 @@ AGENTS = 'agents'
 WARCRAFT = 'warcraft3'
 MARATHON = 'marathon'
 CYCLING = 'cycling'
+TRAILS = 'trails'
 BULLDOGS = 'bulldogs'
 POKER = 'poker'
-# Clubs with the personal records of their members' watches (garmin_club.py).
-GARMIN = (MARATHON, CYCLING)
+# Clubs with the personal records of their members' watches (garmin_club.py, trails.py).
+GARMIN = (MARATHON, CYCLING, TRAILS)
 # Nobody can ask to get into these: a member invites them and the captain has the last
 # word (invites.py).
 BY_INVITATION = (AGENTS,)
@@ -31,6 +32,7 @@ CLUBS = [
   (AGENTS, 'agents', 'Agents'),
   (MARATHON, 'marathon', 'Μαραθώνιος'),
   (CYCLING, 'cycling', 'Ποδήλατο'),
+  (TRAILS, 'trails', 'Trails'),
   (BULLDOGS, 'bulldogs', 'Bulldogs'),
   (WARCRAFT, 'warcraft', 'Warcraft III'),
   ('padel', 'padel', 'Padel'),
@@ -83,13 +85,14 @@ def clean(keys, owns=()):
 
 
 def runs(user_db, key):
-  """Does this member run the club like its captain? Its owner does, and so
-  does every founder, for every club, in it or not: whatever a captain can do,
-  a founder can do too (Lipis, 2026-12-25). What only the admins do is not
-  part of it. Admins can do anything anyway: that's for the caller to add."""
+  """Does this member run the club like its captain? Its owner does, a new one once
+  their training is over (training.py), and so does every founder, for every
+  club, in it or not: whatever a captain can do, a founder can do too (Lipis,
+  2026-12-25). What only the admins do is not part of it. Admins can do anything
+  anyway: that's for the caller to add."""
   if not user_db or not user_db.active or key not in KEYS:
     return False
-  return bool(user_db.founder or key in (user_db.owns or []))
+  return bool(user_db.founder or key in user_db.open_clubs)
 
 
 def owners(user_dbs):

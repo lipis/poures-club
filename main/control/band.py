@@ -136,7 +136,7 @@ def band_page():
       'data': data,
       'words': words,
       'waited': max(0, slam_store.today().year - data['since']),
-      'username': secret_pages.member_of('band'),
+      'member': secret_pages.person_of('band'),
       'tour': gigs.tour(concerts(), slam_store.today()),
       'description': words['motto'],
       'og_image_alt': data['band'],

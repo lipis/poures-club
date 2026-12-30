@@ -120,7 +120,6 @@ def retrieve_user_from_google(response):
   return auth.create_user_db(
     auth_id=auth_id,
     name=name,
-    username=email or name,
     email=email,
     verified=verified,
   )

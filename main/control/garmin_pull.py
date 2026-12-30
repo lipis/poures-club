@@ -67,7 +67,7 @@ def has_pass():
 
 def member_of(key):
   """Whose page it is, while their runs come from Garmin (watches.py), or None."""
-  member_db = model.User.get_by('username', PAGES[key].username)
+  member_db = model.User.known(PAGES[key].username)
   if member_db and member_db.active and member_db.garmin and member_db.watch == watches.GARMIN:
     return member_db
   return None

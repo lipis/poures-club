@@ -5,7 +5,17 @@
   # set it = branch_card(key)
   # if it
     <section class="branch-card" id="branch">
-      <details class="branch-rules" {{'open' if it.mine and not it.read}}>
+      # if it.seen
+        <a class="branch-training" href="{{url_for('branch_training', key=key)}}{{'#step-%s'|format(it.seen.next.key)}}">
+          <span class="bi bi-list-check" aria-hidden="true"></span>
+          <span>
+            <b>{{_('Η εκπαίδευσή σου')}}</b>
+            <small>{{far(it.seen)}}</small>
+          </span>
+          <span class="bi bi-chevron-right" aria-hidden="true"></span>
+        </a>
+      # endif
+      <details class="branch-rules" {{'open' if it.mine and not it.read and not it.seen}}>
         <summary>
           <span class="bi bi-journal-bookmark-fill" aria-hidden="true"></span>
           <span>
@@ -15,6 +25,8 @@
                 {{_('Ό,τι μπορεί, το μπορείς κι εσύ.')}}
               # elif it.read
                 {{_('Τους διάβασες στις {date}.', date=it.read|date_text('day'))}}
+              # elif it.seen
+                {{_('Λες ναι στο τέλος της εκπαίδευσης.')}}
               # elif it.before
                 {{_('Κάτι άλλαξε από την τελευταία φορά.')}}
               # else
@@ -25,7 +37,7 @@
           <span class="bi bi-chevron-down" aria-hidden="true"></span>
         </summary>
         {{rules(it.branch, _)}}
-        # if it.mine and not it.read
+        # if it.mine and not it.read and not it.seen
           <form method="POST" action="{{url_for('branch_read', key=key)}}">
             {{back()}}
             <button class="btn btn-primary btn-lg"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Εντάξει, τους διάβασα')}}</button>
@@ -40,10 +52,7 @@
             <span>{{_('Τι λείπει; Τι έγινε; Πες μου. Έρχεται στο κινητό μου και το βλέπουμε μόνο οι δύο μας.')}}</span>
           </p>
           # for note in it.notes|reverse
-            <p class="branch-said is-mine"><span>{{note.text}}</span> <small>{{note.created|local_day|date_text('tiny')}}</small></p>
-            # if note.answered
-              <p class="branch-said"><img src="{{it.listener.avatar_url_size(96)}}" alt="{{they}}"> <span>{{note.answer}}</span></p>
-            # endif
+            {{said(note, it.listener)}}
           # endfor
           <form method="POST" action="{{url_for('branch_say', key=key)}}">
             {{back()}}
@@ -56,11 +65,31 @@
   # endif
 # endmacro
 
-## The way into its room, on the page of the branch: for whoever has it and the admins.
+## Something they said, and what they heard back. of_step: under the step that it is about.
+# macro said(note, listener, of_step=false)
+  # set text = [about_step(note) if not of_step else '', note.text]|select|join(' ') or _('Δεν το κατάλαβα')
+  <p class="branch-said is-mine"><span>{{text}}</span> <small>{{note.created|local_day|date_text('tiny')}}</small></p>
+  # if note.answered
+    <p class="branch-said"><img src="{{listener.avatar_url_size(96)}}" alt="{{listener.nickname or listener.name}}"> <span>{{note.answer}}</span></p>
+  # endif
+# endmacro
+
+## How far somebody is with a training (training.Progress), and what is next.
+# macro far(seen)
+  {{_('{n} από {all}. Μετά: {step}', n=seen.did, all=seen.rows|length, step=_(seen.next.title)) if seen.did else _('{n} βήματα. Πρώτα: {step}', n=seen.rows|length, step=_(seen.next.title))}}
+# endmacro
+
+## The same as a bar, with a piece for each step.
+# macro bar(seen)
+  <span class="training-bar" aria-hidden="true">{% for row in seen.rows %}<i {{'class="is-done"'|safe if loop.index0 < seen.did}}></i>{% endfor %}</span>
+# endmacro
+
+## The way into its room, on the page of the branch: for whoever has it and the admins. While it
+## is locked for them it leads to the training that opens it.
 # macro door(key, look='', at='')
-  # set room = branch_door(key)
-  # if room
-    <a {% if look %}class="{{look}}" {% endif %}href="{{room}}{{at}}"><span class="bi bi-door-open-fill" aria-hidden="true"></span> <span>{{_('Η πίσω πόρτα')}}</span></a>
+  # set way = branch_door(key)
+  # if way
+    <a {% if look %}class="{{look}}" {% endif %}href="{{way.url}}{{at if not way.locked}}"><span class="bi bi-{{'lock-fill' if way.locked else 'door-open-fill'}}" aria-hidden="true"></span> <span>{{_('Η πίσω πόρτα')}}</span></a>
   # endif
 # endmacro
 
@@ -70,10 +99,10 @@
   <input type="hidden" name="next" value="{{request.path}}">
 # endmacro
 
-## say: the language of whoever reads them, which for an admin is English.
-# macro rules(branch, say)
+## say: the language of whoever reads them, which for an admin is English. parts: which of them.
+# macro rules(branch, say, parts=('can', 'cannot', 'asks'))
   <div class="branch-lists">
-    # for what, icon, title, lines in [('can', 'check-lg', 'Στα χέρια σου', branch.can), ('cannot', 'x-lg', 'Όχι στα χέρια σου', branch.cannot), ('asks', 'heart-fill', 'Τι σου ζητάμε', branch.asks)] if lines
+    # for what, icon, title, lines in [('can', 'check-lg', 'Στα χέρια σου', branch.can), ('cannot', 'x-lg', 'Όχι στα χέρια σου', branch.cannot), ('asks', 'heart-fill', 'Τι σου ζητάμε', branch.asks)] if lines and what in parts
       <section class="is-{{what}}">
         <h3>{{say(title)}}</h3>
         <ul>

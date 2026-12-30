@@ -4,7 +4,6 @@
 import flask
 
 import auth
-import family_phones
 import push
 
 from main import app
@@ -37,7 +36,7 @@ def push_subscription():
   user_db = auth.account_db()
   quiet = data.get('quiet')  # a visit re-saves a device that's on, quietly
   # One that they turned on only for something else isn't on here.
-  if data.get('on') and quiet and family_phones.only_here(user_db, data.get('subscription')):
+  if data.get('on') and quiet and push.is_for_others(user_db, data.get('subscription')):
     return flask.jsonify({'on': False})
   if data.get('on'):
     if not push.subscribe(user_db, data.get('subscription')):
@@ -47,7 +46,7 @@ def push_subscription():
   else:
     push.unsubscribe(user_db, data.get('endpoint'))
   # keeps: the browser holds on to the device, it still rings for the other thing.
-  keeps = family_phones.rings(data.get('endpoint'))
+  keeps = bool(push.rings_for(data.get('endpoint')) - {'club'})
   return flask.jsonify(
     {'on': bool(data.get('on')), 'keeps': keeps, 'devices': push.has_devices(user_db)}
   )

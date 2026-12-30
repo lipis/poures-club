@@ -14,6 +14,7 @@ import config
 import i18n
 import match_cache
 import model
+import my_runs
 import poker_store
 import poker_tour
 import rating
@@ -196,7 +197,7 @@ def tennis_home(user_db, own_home=True):
       year=config.FOUNDED_YEAR,
     ),
     description=i18n.gettext(
-      'Μια παρέα που παίζει μαζί από το {year}: τένις με Elo, σκάκι, τρέξιμο, ποδήλατο, Warcraft III και ό,τι άλλο βρεθεί.',
+      'Μια παρέα που παίζει μαζί από το {year}: τένις με Elo, σκάκι, τρέξιμο, ποδήλατο, βουνό, Warcraft III και ό,τι άλλο βρεθεί.',
       year=config.FOUNDED_YEAR,
     ),
     og_image_alt=i18n.gettext('Ένα κομμάτι από κάθε club των Πουρέδων γύρω από την πατάτα.'),
@@ -236,6 +237,7 @@ def privacy():
     html_class='privacy rules',
     description=i18n.gettext('Τι κρατάμε για σένα στο {brand} και γιατί.', brand=config.BRAND_NAME),
     og_image=flask.url_for('og_privacy'),
+    maker=model.User.known(my_runs.OWNER),
   )
 
 

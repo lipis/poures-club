@@ -53,6 +53,7 @@ from .backstage import Backstage
 from .backstage import Track
 from .tv_day import TvDay
 from .tv_desk import TvDesk
+from .tv_follower import TvFollower
 from .watch import Watch
 from .secret_page import SecretPage
 from .admin_letter import AdminLetter

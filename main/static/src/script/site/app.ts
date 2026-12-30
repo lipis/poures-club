@@ -88,10 +88,14 @@ import {initStreams} from './streams';
 import {initSummits} from './summits';
 import {initTeams} from './teams';
 import {initTour} from './tour';
+import {initTraining} from './training';
 import {initTuneIn} from './tune-in';
+import {initTvBells, initTvBellsOnce} from './tv-bells';
 import {initTv} from './tv-programme';
 import {initWatching} from './tv-watching';
+import {initTvWindow, initTvWindowOnce} from './tv-window';
 import {initUserList, initUserMerge} from './user';
+import {initUsername} from './username';
 import {initWatch} from './watch';
 
 // Homepage "+" button on phones: it steps aside while the big "Log a match"
@@ -160,6 +164,7 @@ export const initPage = (): void => {
   initClock24();
   initCtu();
   initTeams();
+  initUsername(); // before what the contacts write in the same form
   initContactPick();
   initContacts();
   initReplay();
@@ -193,6 +198,7 @@ export const initPage = (): void => {
   initHouse();
   initKidsCountdown();
   initListSearch();
+  initTvWindow();
   initCinema();
   initLive();
   initMatches();
@@ -232,7 +238,9 @@ export const initPage = (): void => {
   initStreams();
   initSummits();
   initTour();
+  initTraining();
   initTuneIn();
+  initTvBells();
   initTv();
   initWatching();
   initBackstage();
@@ -253,6 +261,8 @@ export const initApp = (): void => {
   initSharePage();
   initBets();
   initPushOnce();
+  initTvWindowOnce();
+  initTvBellsOnce();
   initAuthOnce();
   initPage();
 };

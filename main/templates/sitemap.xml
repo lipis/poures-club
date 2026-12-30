@@ -80,6 +80,12 @@
     <priority>0.3</priority>
   </url>
   <url>
+    <loc>{{root}}{{url_for('club_trails')}}</loc>
+    <lastmod>{{lastmod}}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
     <loc>{{root}}{{url_for('club_bulldogs')}}</loc>
     <lastmod>{{lastmod}}</lastmod>
     <changefreq>monthly</changefreq>

@@ -32,17 +32,14 @@ from .instagram import valid_name
 # Profile: one page that shows your details and lets you change them
 ###############################################################################
 class ProfileUpdateForm(flask_wtf.FlaskForm):
+  nickname = wtforms.StringField(
+    'Username', [wtforms.validators.DataRequired()], filters=[util.strip_filter]
+  )
   name = wtforms.StringField(
     model.User.name._verbose_name,
     [wtforms.validators.DataRequired()],
     filters=[util.strip_filter],
     description='Στη σελίδα σου.',
-  )
-  nickname = wtforms.StringField(
-    'Παρατσούκλι',
-    [wtforms.validators.DataRequired()],
-    filters=[util.strip_filter],
-    description='Στην κατάταξη και στους αγώνες.',
   )
   phone = wtforms.StringField(
     'Κινητό (WhatsApp)',
@@ -52,12 +49,6 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     ],
     filters=[util.phone_filter],
     description='Μόνο για τα μέλη των Πουρέδων, για να σε βρίσκουν στο WhatsApp. Δεν φαίνεται δημόσια.',
-  )
-  username = wtforms.StringField(
-    'Διεύθυνση σελίδας',
-    [wtforms.validators.DataRequired(), wtforms.validators.Length(min=2)],
-    filters=[util.email_filter],
-    description='Μικρά λατινικά γράμματα, αριθμοί και τελείες.',
   )
   birthday = wtforms.DateField(
     model.User.birthday._verbose_name,
@@ -180,16 +171,9 @@ def profile():
       error = check_poker_username(form.poker_site.data, form.poker_username.data, user_db)
       if error:
         form.poker_username.errors.append(error)
-    if not util.is_valid_username(form.username.data):
-      form.username.errors.append(
-        i18n.gettext('Μόνο μικρά λατινικά γράμματα, αριθμοί και τελείες.')
-      )
-    elif model.User.is_username_reserved(form.username.data):
-      form.username.errors.append(
-        i18n.gettext('Αυτή η διεύθυνση είναι σελίδα του site. Διάλεξε άλλη.')
-      )
-    elif not model.User.is_username_available(form.username.data, user_db.key):
-      form.username.errors.append(i18n.gettext('Αυτή η διεύθυνση είναι πιασμένη.'))
+    error = model.User.name_problem(form.nickname.data, user_db.key)
+    if error:
+      form.nickname.errors.append(i18n.gettext(error))
 
     if not form.errors:
       had_garmin, had_watch = user_db.garmin, user_db.watch
@@ -198,6 +182,7 @@ def profile():
       )
       user_db.instagram_no = instagram.says_no(user_db, form.instagram.data)
       form.populate_obj(user_db)
+      user_db.rename(form.nickname.data)
       user_db.lang = i18n.get_lang()
       user_db.country = countries.clean(user_db.country)
       if clubs.CHESS not in theirs:
@@ -227,12 +212,15 @@ def profile():
     tennis=clubs.TENNIS,
     chess=clubs.CHESS,
     warcraft=clubs.WARCRAFT,
-    garmin_clubs=clubs.GARMIN,
+    garmin_clubs=[club for club in clubs.CLUBS if club[0] in clubs.GARMIN],
+    # What they brought in a file stays theirs, to take away, also out of the clubs.
+    garmin_shows=bool(watch.file_of(user_db))
+    or any(stands[key].how == 'in' for key in clubs.GARMIN),
     poker=clubs.POKER,
     poker_sites=poker_online.SITES,
     stands=stands,
     to_local=meetings.to_local,
-    garmin_missing=watch.garmin_missing(user_db),
+    garmin_notice=watch.garmin_notice(user_db),
     watch_file=watch.file_of(user_db),
     watch_waits=watch.waiting(user_db),
     brought=watch.just_brought(),

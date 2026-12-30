@@ -71,7 +71,7 @@ Everything is under **Admin** in the account menu.
 | --- | --- |
 | Admin | what the crew did lately, how many are watching Poures TV, and what waits for you |
 | Members | add, edit, merge or delete a member; admins, founders, and who is in which club |
-| Branches | who runs what: every club, Stoixismash, the Academy. The rules of each, and one tap to give it, move it or take it back |
+| Branches | who runs what: every club, Stoixismash, the Academy. The rules of each, how far its owner is with the training, and one tap to give it, move it or take it back |
 | Notify | a message to the phones of whoever you pick, if they have notifications on |
 | Players | who is on the tennis ranking |
 | Slams & Finals | every tournament, and a new one |
@@ -96,7 +96,7 @@ Everything is under **Admin** in the account menu.
   is asked. They are also for whoever has never signed in.
 - **Someone will never find the sign-up.** Add them with their Google email. Their
   first sign-in finds the account.
-- **They are in your phone already.** New member > **Contacts**, next to the nickname,
+- **They are in your phone already.** New member > **Contacts**, next to the username,
   fills in the form from your Google Contacts: name, phone, birthday and email. For more
   than one at once there is **Many from Google Contacts**. A member with something
   missing has a button on their page too, and it never changes what is there. Google asks
@@ -105,11 +105,15 @@ Everything is under **Admin** in the account menu.
   gets it, one of its members. They hear it on the phone ten minutes later, so there is
   time to undo it. Captains can hand over to somebody else themselves, with the same ten
   minutes.
+- **They have it, and it is still locked.** Whoever gets something to run does a few small
+  steps first and says yes to its rules, and that opens it. Until then it stays with you.
+  Admin > Branches says how far each of them is, and "See it as they do" is their page as it
+  is for them.
 - **Something in a club needs you.** The back door on its page leads to the room that it is
   run from, whoever its captain is. The clubs without a page have theirs on the page of all
   the clubs.
 - **What may they do there?** The same page has the rules, as short as they are in the
-  captain's own room. It also says who hasn't read them yet.
+  captain's own room.
 - **Two players agreed on a bet.** It waits on your homepage until you or the Tennis
   captain sets it.
 - **A match is wrong.** Open it and press Edit. The ranking follows by itself.
@@ -143,7 +147,7 @@ look but don't touch.
 | When | What |
 | --- | --- |
 | Every day | ranking, reminders, clean-ups (`main/cron.yaml`) |
-| Every hour | the games of the World Championship of chess, while nobody has its page open |
+| Every hour | the games of the World Championship of chess, while nobody has its page open, and the bells of Poures TV |
 | Every Monday | new chess games, through a pull request that merges itself |
 | By hand | Garmin records: the steps are on top of `bin/garmin_snapshot.py`. Those of an Apple Watch or of Strava come from the members themselves |
 

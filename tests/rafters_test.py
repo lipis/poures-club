@@ -26,8 +26,8 @@ def clean(*runs, **more):
 class RaftersTest(unittest.TestCase):
   def test_who_gets_in(self):
     class Member:
-      def __init__(self, username, admin=False, active=True):
-        self.username, self.admin, self.active = username, admin, active
+      def __init__(self, known_as, admin=False, active=True):
+        self.known_as, self.admin, self.active = known_as, admin, active
 
     maker, rider = Member(my_runs.OWNER, admin=True), Member(rafters.RIDER)
     sees = lambda user_db: secret_pages.always_sees('rafters', user_db)

@@ -15,7 +15,7 @@ AVATAR = '/p/img/member-gone.svg'
 
 class FormerMember:
   former = True
-  username = None
+  username = known_as = None
   founder = False
   admin = False
   active = False

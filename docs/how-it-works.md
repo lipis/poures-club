@@ -11,6 +11,7 @@ Tennis always comes first; the rest are the undercard.
 | Poker | live nights on everybody's phone, an Elo ranking and records. It is underground: all of it is for its members only, the rest of the crew gets as far as the pub upstairs, with its paper and the characters they are out there, and whoever isn't signed in doesn't hear of it |
 | Chess | games between members on chess.com, refreshed every week |
 | Marathon, Cycling | rankings of the members' personal records, from their watches |
+| Trails | trail runs, hikes and mountains, from the same watches: who climbed the most, and how high each of us has been |
 | Agents | a page for the ones who play with AI, by invitation only |
 | Bulldogs | the regulars of a pub: who is in tonight, and a beer mat from every evening. Which pub it is, only they know |
 | Warcraft III | where it all started, in 2002 |
@@ -76,8 +77,16 @@ it, they run it.
   another of its members too, and for a poker night that gets another host, who hears it
   sooner when they are about to play.
 - **Every branch has its rules:** what they can do, what isn't theirs, and what we ask of
-  them. They are on top of the page that it is run from, open until whoever has it says that
-  they have read them, and open again once one changes.
+  them. They are always there on top of the page that it is run from, and they open again
+  once one of them changes.
+- **It starts with a short training**, on one page that goes down with the thumb: the
+  notifications on their phone, what is in their hands, and one or two things to try on
+  somebody made up, so nothing can go wrong. After each step they say "I did it", or "I
+  didn't get it", and then somebody explains. The last step is a yes to the rules.
+- **That yes opens the back door**, and everything in their hands with it. Until then
+  whoever runs it while it is nobody's goes on running it, and a line on top of the site says
+  how far they are and what comes next. One tap puts it off for the day. Whoever had
+  something to run before there was a training keeps it, and does the steps when they like.
 - **Under the rules there is a box to talk to the one who runs the site:** what is missing,
   what happened. It rings on the phone, and an answer comes back. It stays between the two
   of them.
@@ -193,42 +202,56 @@ thing on the front page for whoever visits.
 2. **There are channels.** Poures TV has tennis before anything else and Poures TV 2 the
    other clubs. One is for small children, the cinema shows trailers of films that nobody has
    made, and the shop nothing but ads. The crew has one more for itself.
-3. **It has three buttons.** Skip the ads, ask for more of them, or see it on the whole
-   screen. For anything else they turn to another channel, and whoever has had too much
+3. **It has very few buttons.** Skip the ads, ask for more of them, or see it bigger or in a
+   small window. For anything else they turn to another channel, and whoever has had too much
    tennis does it with one tap. Their own browser remembers which one they like.
-4. **What is on is up to the hour**, and it is the hour of whoever watches: breakfast is at
+4. **On a computer it goes out of the browser**, into a small window that stays on top of
+   everything else while they work, and they put it wherever they like. The channels turn in
+   there too. A match that starts comes on by itself, with a score to read from the corner of
+   an eye. What they tap in it opens in the browser, and until they bring it back the screen on
+   the page is empty, so nobody counts as two. Safari has nothing that stays on top: there it
+   is a small window like any other.
+5. **What is on is up to the hour**, and it is the hour of whoever watches: breakfast is at
    breakfast everywhere. After midnight there are ads and the week that was. What comes back
    comes back at the same time: a whole match at four, what the next one can end at seven,
    the news at eight, the final of a Slam at ten, and on Sunday evening all of the week.
-5. **The shows are news, or jokes that nobody can take for news.** The results, what the two
+6. **It has bells**, and one tap is all there is to them, with an account or without one. The
+   one next to the name of a channel rings for the best of it: on the first one, when a match
+   starts and on Sunday evening. Every show with an hour of its own has one as well, and so has
+   a live match, which rings after every set and at the end. A show rings at its hour, by the
+   clock of whoever hears it, and only with something that they haven't heard: who played, what
+   the next match can decide, where the band plays next. Of an old match that is on it says who
+   is in it, and not who won. Nobody hears the same thing twice: not whoever is watching, not
+   the two on court, and not a member whose own notifications have said it already.
+7. **The shows are news, or jokes that nobody can take for news.** The results, what the two
    said after the match, where every bet stands and who has paid, where everybody gets ready
    for the Finals and with whom, the last moves of a game of chess. The paparazzi know what
    the site does, and for how long you have been on your sofa. A show with nothing to tell
    isn't on, and the others close the gap.
-6. **It is dressed for what is on:** the Finals, or a Slam in the colours of its season. A
+8. **It is dressed for what is on:** the Finals, or a Slam in the colours of its season. A
    red light in its corner says "Match point" for as long as the next match can end a bet, a
    Slam or the Finals.
-7. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
+9. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
    a hard court in Melbourne from the winter on, in New York from the summer on: the ground,
    the walls, the city behind the stand and the hat of the potato in the chair. The Poures
    Finals are in a dark arena with rings of light, and the crown that hangs in them comes
    down on whoever wins. The scoreboard, the homepage, the header and the pictures go with
    it, and so does a match that is played again. Any other one is on a normal court.
-8. **A match can be played again**, from the first point to the last, once somebody has
-   counted all of them. It takes some minutes, with a fast forward that lets go by itself
-   when a set or the match is about to end. The finals of the Slams come first. The list of
-   them doesn't say who won. A match without its points is never called a replay: it has a
-   score, and that is news.
-9. **The kids' channel** has a potato that dances, counts, hides and goes to bed before
-   nine. There are no ads on it, no bets and nobody by name, nobody has to know how to read,
-   and nothing asks them for anything. On the last day of the year it counts down to midnight
-   every time that it is midnight somewhere, so whoever sleeps early has had a new year too.
-10. **The screen says how many are watching it right now**, to everybody: next to the clock,
+10. **A match can be played again**, from the first point to the last, once somebody has
+    counted all of them. It takes some minutes, with a fast forward that lets go by itself
+    when a set or the match is about to end. The finals of the Slams come first. The list of
+    them doesn't say who won. A match without its points is never called a replay: it has a
+    score, and that is news.
+11. **The kids' channel** has a potato that dances, counts, hides and goes to bed before
+    nine. There are no ads on it, no bets and nobody by name, nobody has to know how to read,
+    and nothing asks them for anything. On the last day of the year it counts down to midnight
+    every time that it is midnight somewhere, so whoever sleeps early has had a new year too.
+12. **The screen says how many are watching it right now**, to everybody: next to the clock,
     on the page, on a phone and on the whole screen. It is always the real number, so whoever
     is alone with it reads that it is a private screening. Somebody who has the channel and
     the page of the match open is one. The members see who as well, of the ones who have
     signed in, but not on the kids' channel. To everybody else they are a number.
-11. **It has ratings.** The site keeps how many watched on each day, for how long, at what
+13. **It has ratings.** The site keeps how many watched on each day, for how long, at what
     hour, and which channel, show and ad. A viewer is somebody who stayed for five seconds,
     once a day. It is how many and never who: a day is a handful of numbers. The admins have
     them on a page, with how many are watching each channel now.
@@ -569,11 +592,11 @@ for it there. How they are made is in [chips](chips/README.md).
 
 The site only counts. The money is on the table, in real life.
 
-## Running and cycling records
+## Records from the watches
 
-There is a ranking for each distance, for the longest run and ride, for the biggest
-climb and for the kilometres in all. Every member picks the one place that their
-records come from:
+In running and cycling there is a ranking for each distance, for the longest run and ride,
+for the biggest climb and for the kilometres in all. Every member picks the one place that
+their records come from, for all their clubs:
 
 | | How they get in |
 | --- | --- |
@@ -582,13 +605,25 @@ records come from:
 | Strava | you pick the file that Strava sends when you ask for a copy of your account |
 
 - **The file stays where it is.** Your own phone or computer reads it and sends a line
-  for each run and each ride: when, how far, how long, the climb and the best time over
-  each distance.
+  for each run, each ride and each hike: when, how far, how long, the climb, the highest
+  point and the best time over each distance.
 - **Newer records** need a newer file, whenever you like. It takes the place of the last
   one, so nothing counts twice.
 - **Indoors, with a motor or typed in by hand** counts in the kilometres and not for a
   record.
 - **You can delete all of it**, from the same place.
+
+**Trails counts metres up.** Its rankings are for the most climbing in one outing, the highest
+point, the longest trail run, the longest hike, and all the climbing together.
+
+- **On top of its page we are a mountain range:** everybody is a mountain, as high as they have
+  been, and behind them is the next one to climb.
+- **What counts** is whatever the watch calls a trail run or a hike, and anything else on foot
+  that goes up a mountain: 150 metres or more, at 30 per kilometre.
+- **No watch keeps such records,** so they are worked out from the outings themselves. From
+  Garmin that is every one of them that is public there.
+- **A watch goes by the pressure of the air,** and climbs by itself when the weather changes.
+  What went up faster than anybody could is left out.
 
 **Whoever runs or rides is an animal**, and `/athletes/` has all of them:
 
@@ -729,7 +764,7 @@ member, with a second job, or somebody from outside.
 8. **From outside they only watch.** Their page says how their players are doing and when
    one of them is on court. With notifications on they hear about them, and about nobody
    else.
-9. **Their profile** is what they do change: name, nickname, photo and flag, what they
+9. **Their profile** is what they do change: username, name, photo and flag, what they
    do and since when, their athletes and their best days. The flag is next to their name
    everywhere. A member in a team has the one of their tennis nationality.
 10. **The days.** Hired, gone and maybe back again: the member keeps the dates, as many

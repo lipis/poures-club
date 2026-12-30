@@ -8,8 +8,8 @@
   <form class="account-panel account-form" data-auto="{{url_for('profile_auto')}}" data-saving="{{_('Αποθηκεύεται…')}}" data-saved="{{_('Αποθηκεύτηκε.')}}" data-knocked="{{_('Περιμένεις στην πόρτα')}}" data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}" method="POST" action="{{url_for('profile')}}" novalidate>
     {{form.csrf_token}}
     <div class="account-pair">
+      {{forms.username_field(form.nickname, user_db, autocomplete='nickname')}}
       {{forms.text_field(form.name, autocomplete='name', **{'data-preview-input': 'name'})}}
-      {{forms.text_field(form.nickname, autocomplete='nickname', **{'data-preview-input': 'nickname'})}}
     </div>
     <div class="account-pair">
       ## The email is the one of their Google account: shown, never changed.
@@ -26,7 +26,6 @@
       </div>
       {{forms.input_field(form.phone, value=form.phone.data|phone, type='tel', autocomplete='tel', inputmode='tel')}}
     </div>
-    {{forms.text_field(form.username, autocomplete='off', autocapitalize='none', spellcheck='false', prefix=request.host + '/', **{'data-preview-input': 'username'})}}
     <div class="account-pair">
       {{forms.date_field(form.birthday, autocomplete='bday', max=today.isoformat(), min='%d-01-01' % (today.year - 110))}}
       {{forms.text_field(form.instagram, autocomplete='off', autocapitalize='none', autocorrect='off', spellcheck='false', prefix='@')}}
@@ -89,19 +88,26 @@
             <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/chess.svg" alt=""> {{_('Σκάκι')}}</b>
             {{forms.text_field(form.chess, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='chess.com/member/', placeholder=_('το όνομά σου'))}}
           </div>
-          # elif key == garmin_clubs[-1]
+          # elif key == garmin_clubs[-1][0]
+          # set missing, misses = garmin_notice
           ## What they brought in a file stays theirs, to take away, also out of the clubs.
-          <div class="account-garmin club-box" id="garmin-box" data-box-of="{{garmin_clubs|join(' ')}}" {{'data-box-stays' if watch_file}} {{'hidden' if not watch_file and stands[garmin_clubs[0]].how != 'in' and stand.how != 'in'}}>
-            <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/marathon.svg" alt=""> {{_('Μαραθώνιος')}} · <img class="club-svg" src="/p/img/clubs/cycling.svg" alt=""> {{_('Ποδήλατο')}}</b>
+          <div class="account-garmin club-box" id="garmin-box" data-box-of="{{garmin_clubs|map(attribute=0)|join(' ')}}" {{'data-box-stays' if watch_file}} {{'hidden' if not garmin_shows}}>
+            <b class="club-box-head">
+              # for _key, icon, name in garmin_clubs
+                <span class="text-nowrap"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}{{' ·' if not loop.last}}</span>
+              # endfor
+            </b>
             {% call picks.one_of('watch', _('Από πού έρχονται τα ρεκόρ σου'), watch_sources, form.watch.data or 'garmin', watch_waits) %}
               <div class="one-of-boxes">
                 <div>
                   {{forms.text_field(form.garmin, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='connect.garmin.com/modern/profile/', placeholder=_('το id σου'))}}
-                  # if garmin_missing
-                    <p class="garmin-missing"><b>{{joining.garmin_missing_title(garmin_missing)|trim}}.</b> {{joining.garmin_missing_text(garmin_missing)}}</p>
+                  # if missing
+                    <p class="garmin-missing"><b>{{joining.garmin_missing_title(missing)|trim}}.</b> {{joining.garmin_missing_text(missing, misses)}}</p>
                   # endif
-                  {{joining.garmin_steps(linked=garmin_missing != '', open=garmin_missing == 'records')}}
-                  {{joining.garmin_public()}}
+                  {{joining.garmin_steps(linked=missing != '', open=missing in ('records', 'outings'), club=misses)}}
+                  # for club in user_db.club_tags_keys()|select('in', garmin_clubs|map(attribute=0)|list)|map('replace', 'cycling', 'marathon')|unique|list or ['']
+                    {{joining.garmin_public(club)}}
+                  # endfor
                 </div>
                 # for source in ('apple', 'strava')
                   <div>
@@ -171,20 +177,4 @@
       <span class="bi bi-fw bi-box-arrow-right"></span> {{_('Έξοδος')}}
     </a>
   </nav>
-# endblock
-
-# block scripts
-<script>
-(function () {
-  // Live preview: the card follows what you type.
-  document.querySelectorAll('[data-preview-input]').forEach(function (input) {
-    var target = document.querySelector('[data-preview="' + input.dataset.previewInput + '"]');
-    if (!target) return;
-    var original = target.textContent;
-    input.addEventListener('input', function () {
-      target.textContent = input.value.trim() || original;
-    });
-  });
-})();
-</script>
 # endblock

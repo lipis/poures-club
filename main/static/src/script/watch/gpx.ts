@@ -1,6 +1,6 @@
 // The other two kinds of file a run or a ride comes in: .gpx, a row of positions
 // and moments, and .tcx, which can also say the metres.
-import {add, between, newTrack, type Sport, type Track} from './track';
+import {add, between, type Named, newTrack, type Track} from './track';
 
 const inside = (text: string, tag: string): string => {
   const from = text.indexOf(`<${tag}>`);
@@ -26,9 +26,11 @@ function* points(text: string, tag: string): Generator<string> {
   }
 }
 
-const sportOf = (word: string): Sport | undefined => {
+const sportOf = (word: string): Named | undefined => {
   if (/run|^9$/i.test(word)) return 'run';
   if (/cycl|bik|ride|^1$/i.test(word)) return 'ride';
+  if (/hik|mountaineer|^4$/i.test(word)) return 'hike';
+  if (/walk|^10$/i.test(word)) return 'walk';
   return undefined;
 };
 
@@ -38,9 +40,15 @@ export const readText = (text: string): Track => {
   const drawn = newTrack(true);
   let spot: [number, number] | undefined;
   let far = 0;
+  let top = 0;
+  let before = 0;
   for (const point of points(text, isGpx ? '<trkpt' : '<Trackpoint')) {
     const moment = Date.parse(inside(point, isGpx ? 'time' : 'Time')) / 1000;
     if (!moment) continue;
+    // As high as two points in a row: one alone is the satellites losing them.
+    const high = Number(inside(point, isGpx ? 'ele' : 'AltitudeMeters')) || 0;
+    top = Math.max(top, Math.min(high, before));
+    before = high;
     const metres = numberOf(inside(point, 'DistanceMeters'));
     if (!Number.isNaN(metres)) add(track, moment, metres);
     const here: [number, number] = isGpx
@@ -59,6 +67,8 @@ export const readText = (text: string): Track => {
     ? inside(text, 'type')
     : (/<Activity\s[^>]*Sport="([^"]*)"/.exec(text)?.[1] ?? '');
   found.sport = sportOf(word);
+  found.trail = /trail/i.test(word);
+  found.top = top;
   found.off = /virtual|indoor|treadmill|e-?bik/i.test(word);
   return found;
 };
