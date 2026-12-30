@@ -285,7 +285,7 @@ def signout():
 # Helpers
 ###############################################################################
 def url_for_signin(service_name, next_url):
-  return flask.url_for('signin_%s' % service_name, next=next_url)
+  return flask.url_for('signin_%s' % service_name, next=next_url, remember='true')
 
 
 def urls_for_oauth(next_url):
@@ -339,6 +339,21 @@ def save_request_params():
     'next': util.get_next_url(),
     'remember': util.param('remember'),
   }
+
+
+def not_signed_in(message):
+  """Back from Google without an account: to the page they came from when it has its own
+  button, or else to the sign-in page. Where they were going stays with them: whoever came
+  with an invitation and lost it here would sign up for the club instead."""
+  next_url = flask.session.get('auth-params', {}).get('next') or ''
+  path = urlsplit(next_url).path
+  if is_logged_in() or flask.session.get(FAMILY) or current_outsider_db():
+    # In already: they went back to Google's page after it, or tapped twice.
+    return flask.redirect(util.is_trusted_url(next_url) or flask.url_for('welcome'))
+  flask.flash(i18n.gettext(message), category='info')
+  if family.INVITATION.match(path) or path.startswith(teams.CONTRACTS):
+    return flask.redirect(path)
+  return flask.redirect(flask.url_for('signin', next=next_url or None))
 
 
 def save_oauth1_request_token(token):

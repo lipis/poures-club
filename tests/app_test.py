@@ -32454,7 +32454,7 @@ class AppTest(unittest.TestCase):
       self.assertNotIn(word, page)
     # Either button there, the page's own or the header's, goes on to it.
     ways = re.findall(r'href="(/signin/gae/[^"]*)"', page)
-    self.assertEqual([way.split('next=')[-1] for way in ways], [link, link])
+    self.assertEqual([way.split('next=')[-1].split('&amp;')[0] for way in ways], [link, link])
     # A night like any other has no such link.
     open_db = self.new_night()
     self.assertEqual(self.client.get('/invitation/%s/' % open_db.token).status_code, 404)
@@ -36523,6 +36523,51 @@ class AppTest(unittest.TestCase):
     # A member who signs in on the same phone takes their place.
     self.google('bob@example.com', sub='bob')
     self.assertEqual(self.client.get('/family/').status_code, 404)
+
+  def no_google(self, next_url, **answer):
+    """Back from Google without an account. A state that this browser doesn't know makes
+    Google's own answer worth nothing."""
+    from unittest import mock
+
+    from authlib.integrations.flask_client import OAuthError
+
+    with self.client.session_transaction() as session:
+      session['auth-params'] = {'next': next_url, 'remember': True}
+    client = mock.Mock()
+    client.authorize_access_token.side_effect = OAuthError(answer.get('error', 'mismatch'))
+    with mock.patch.object(importlib.import_module('auth.google'), 'google', client):
+      return self.client.get('/api/auth/callback/google/', query_string=answer)
+
+  def test_whoever_turns_back_at_google_keeps_where_they_were_going(self):
+    self.start_family()
+    invitation = self.invitation('theia.rena')
+    self.sign_out()
+    members = self.model.User.query().count()
+    # An invitation has its own button, and it is still there to try again.
+    self.assertEqual(self.no_google(invitation, error='access_denied').location, invitation)
+    page = self.client.get(invitation).get_data(as_text=True)
+    # Open already, and it says why: the message on top of a page is under the envelope.
+    self.assertRegex(page, r'autocomplete="off" checked')
+    self.assertIn('<p class="auth-missed">Δεν μπήκες ακόμα.', page)
+    self.assertIn('/signin/gae/?next=' + invitation, page)
+    self.assertIn('Ούτε εγγραφή ούτε νέος κωδικός.', page)
+    # Something that went wrong isn't theirs, and doesn't say that it is.
+    self.assertEqual(self.no_google(invitation, code='c').location, invitation)
+    self.assertIn('Η είσοδος δεν πέτυχε.', self.client.get(invitation).get_data(as_text=True))
+    # Everywhere else it is the sign-in page, which goes on to the same place.
+    response = self.no_google('http://localhost/clubs/chess/', error='access_denied')
+    self.assertEqual(response.location, '/signin/?next=http://localhost/clubs/chess/')
+    self.assertEqual(self.model.User.query().count(), members)
+    # In already, after the arrow back or a second tap: nothing to say.
+    self.login(self.bob)
+    self.assertTrue(self.no_google('/clubs/chess/', code='c').location.endswith('/clubs/chess/'))
+    self.assertNotIn('Η είσοδος δεν πέτυχε.', self.page('/clubs/chess/'))
+
+  def test_whoever_signs_in_stays_in_on_that_device(self):
+    page = self.client.get('/signin/?next=/clubs/chess/').get_data(as_text=True)
+    self.assertNotIn('type="checkbox"', page)
+    link = re.search(r'class="auth-provider [^"]*" href="([^"]+)"', page)[1]
+    self.assertIn('remember=true', link)
 
   def test_the_wrong_google_account_makes_no_member_out_of_the_family(self):
     self.start_family()
