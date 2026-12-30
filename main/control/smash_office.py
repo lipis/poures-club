@@ -15,6 +15,7 @@ from main import app
 from .bet import BetForm
 from .slip import GUEST_COOKIE
 from .slip import guest
+from .slip import until_text
 
 
 def _check():
@@ -71,6 +72,7 @@ def smash_office():
     office=office,
     owner=slips.owner(),
     slips_on=slips_on,
+    until=slips.until(),
     matches=_on_each(office.on, slips_on),
   )
 
@@ -91,6 +93,20 @@ def _on_each(chips_on, slips_on):
     euros = sum(one.pot for one in slips_on if one.live and one.live.key == live_db.key)
     found.append((players, live_db, each, euros))
   return found
+
+
+@app.route('/stoixismash/office/until/<any(half, set, match):said>/', methods=['POST'])
+@auth.login_required
+def smash_until(said):
+  """Until when in a match the bets are open, also in the one that is on."""
+  _runner()
+  _check()
+  config_db = model.Config.get_master_db()
+  if config_db.smash_until != said:
+    config_db.smash_until = said
+    config_db.put()
+  flask.flash(until_text(said), category='success')
+  return flask.redirect(flask.url_for('smash_office'))
 
 
 @app.route('/stoixismash/office/<int:user_id>/<any(in, out):said>/', methods=['POST'])
