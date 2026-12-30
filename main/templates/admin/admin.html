@@ -51,6 +51,12 @@
     </div>
   </div>
 
+  ## How many watch anything of ours right now (control/tv_ratings.py). It asks again by itself.
+  <section class="tw-line" data-tv-again="{{url_for('admin_tv_watching')}}" aria-label="Poures TV">
+    {{admin_watching()}}
+    <a class="tw-more" href="{{url_for('admin_tv')}}">Poures TV <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+  </section>
+
   # set people = room.people
   # set next = room.next
   <div class="admin-stats">
@@ -287,6 +293,7 @@
       <h3>Club &amp; setup</h3>
       {{admin_link('Poker', 'suit-spade', url_for('admin_poker'), 'Every night and the demo')}}
       {{admin_link('Summits', 'flag', url_for('admin_summit_list'), 'And who was there')}}
+      {{admin_link('Poures TV', 'tv', url_for('admin_tv'), 'How many watch, now and every day')}}
       {{admin_link('Sign-in', 'key', url_for('admin_auth'), 'Google')}}
     </section>
     <section class="admin-group">

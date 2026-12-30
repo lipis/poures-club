@@ -5,9 +5,16 @@
 // It is the real number, as audience.py counts it. So a tab says who it is by the same name for as
 // long as it is open: somebody who loads the page again is still one. A window that belongs to it
 // has the name in its address (?v=).
+//
+// And how many watch each of the channels, for the pages that have the numbers of the channel on them
+// (tv/watching.html). They ask again every few seconds, and whoever looks at them is no viewer.
+import {all} from '../common/dom';
+import {morph, parse} from '../common/morph';
+import {every, pageSignal} from '../common/page';
 import {isStill} from './tv';
 
 const SEAT = 'tv-seat'; // sessionStorage
+const AGAIN = 10_000;
 
 /** What this tab is called, for whoever watches without an account. */
 export const seatOf = (): string => {
@@ -22,7 +29,16 @@ export const seatOf = (): string => {
   }
 };
 
-/** Writes it on a screen. A new number drops into its place. */
+/** A new number drops into its place. */
+const drop = (number: Element): void => {
+  if (isStill()) return;
+  number.animate([{opacity: 0, translate: '0 -60%'}, {translate: '0'}], {
+    duration: 360,
+    easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.3)',
+  });
+};
+
+/** Writes it on a screen. */
 export const showWatching = (screen: ParentNode, count: number): void => {
   const sign = screen.querySelector<HTMLElement>('[data-tv-watching]');
   const [number, words] = ['b', 'small'].map((tag) => sign?.querySelector(tag));
@@ -33,9 +49,31 @@ export const showWatching = (screen: ParentNode, count: number): void => {
   number.textContent = text;
   words.textContent =
     (count === 1 ? sign.dataset.one : sign.dataset.many) ?? '';
-  if (isFirst || isStill()) return;
-  number.animate([{opacity: 0, translate: '0 -60%'}, {translate: '0'}], {
-    duration: 360,
-    easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.3)',
-  });
+  if (!isFirst) drop(number);
+};
+
+const askAgain = async (box: HTMLElement): Promise<void> => {
+  const old = box.firstElementChild;
+  const total = old?.querySelector('[data-tv-total]');
+  if (document.hidden || !old || !total) return;
+  try {
+    const response = await fetch(box.dataset.tvAgain || '', {
+      credentials: 'same-origin',
+      signal: pageSignal(),
+    });
+    // They may have signed out meanwhile.
+    const isIt = response.ok && !response.redirected;
+    const fresh = isIt && parse(await response.text());
+    if (!fresh) return;
+    const before = total.textContent;
+    morph(old, fresh);
+    if (total.textContent !== before) drop(total);
+  } catch {
+    // No signal: what shows stays.
+  }
+};
+
+export const initWatching = (): void => {
+  for (const box of all('[data-tv-again]'))
+    every(() => void askAgain(box), AGAIN);
 };
