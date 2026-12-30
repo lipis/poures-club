@@ -3,9 +3,9 @@
 Everybody is asked once, and the answer counts for the whole site. A yes comes with their
 name: everybody sees it on their page, and it is in the box of every picture for
 Instagram that they are in, ready for a tag. After a no nobody is given a name to tag, and
-the buttons for Instagram are gone for them. Until they answer all of it is as if there was
-no question. The homepage asks (control/instagram.py), and /profile/ has the answer, for
-whoever changes their mind.
+the buttons for Instagram are gone for them. Until they answer, all of it is as if nobody
+had asked. The question is on the homepage (control/instagram.py), and the answer on
+/profile/: the name in its field is the yes, and taking it off is the no.
 
 Nothing here can look a name up on Instagram, so only its shape is checked. Poker has no
 part in this: nothing of it ever goes out with a name.
@@ -38,6 +38,18 @@ def clean(text):
 def url(name):
   """The page of this name on Instagram."""
   return PAGE % name
+
+
+def unanswered(user_db):
+  """Neither a yes nor a no from them so far."""
+  return not (user_db.instagram or user_db.instagram_no)
+
+
+def says_no(user_db, name):
+  """What the field on /profile/ says once it is saved. Without a name in it, it is a no
+  from whoever has answered before. From the rest it is nothing yet: they may not even have
+  seen it."""
+  return not name and not unanswered(user_db)
 
 
 def tags(user_dbs, viewer_db=None):

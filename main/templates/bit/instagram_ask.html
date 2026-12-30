@@ -1,0 +1,25 @@
+## The question about Instagram: a yes is their name, a no is one tap, and there is nothing
+## else to set (control/instagram.py). The small story next to it is what they say yes to:
+## the name on it is the one they type (site/instagram.ts).
+# set placeholder = _('το όνομά σου')
+<section class="photo-nudge profile-nudge insta-ask" data-instagram-ask>
+  <div class="insta-ask-story" aria-hidden="true">
+    <img src="{{nudge_db.avatar_url_size(256)}}" alt="">
+    <span class="insta-ask-tag" data-instagram-tag data-empty="{{placeholder}}">@{{placeholder}}</span>
+  </div>
+  <div class="photo-nudge-text">
+    <h2>{{_('Να μπει το Instagram σου παντού;')}}</h2>
+    <p>{{_('Θα το βλέπουν όλοι στη σελίδα σου, και όποιος κάνει Story με εσένα θα έχει το @ σου έτοιμο για tag. Με ένα όχι δεν ξαναρωτάμε, και δεν βλέπεις ούτε κουμπιά Story.')}}</p>
+    <form class="insta-ask-form" method="POST" action="{{url_for('instagram_answer', said='yes')}}">
+      {{instagram_form().csrf_token}}
+      <label class="sr-only" for="instagram-name">Instagram</label>
+      <div class="profile-nudge-field">
+        <span class="bi bi-instagram" aria-hidden="true"></span>
+        <input id="instagram-name" class="form-control" type="text" name="name" placeholder="{{placeholder}}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+      </div>
+      <button type="submit" class="btn btn-sm profile-nudge-save">{{_('Ναι, παντού')}}</button>
+      <button type="submit" class="btn btn-default btn-sm insta-ask-no" formaction="{{url_for('instagram_answer', said='no')}}" formnovalidate>{{_('Όχι, πουθενά')}}</button>
+    </form>
+    <p class="profile-nudge-private">{{_('Αλλάζει όποτε θες, στο προφίλ σου.')}}</p>
+  </div>
+</section>

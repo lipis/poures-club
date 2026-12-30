@@ -1,4 +1,4 @@
-"""What an Instagram name is, and who gets a tag (instagram.py)."""
+"""What an Instagram name is, what they answered and who gets a tag (instagram.py)."""
 
 import os
 import sys
@@ -10,8 +10,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 import instagram  # noqa: E402
 
 
-def member(key, name=''):
-  return types.SimpleNamespace(key=key, instagram=name)
+def member(key, name='', no=False):
+  return types.SimpleNamespace(key=key, instagram=name, instagram_no=no)
 
 
 class InstagramTest(unittest.TestCase):
@@ -59,6 +59,18 @@ class InstagramTest(unittest.TestCase):
   def test_the_page_of_a_name(self):
     self.assertEqual(instagram.url('the.one'), 'https://www.instagram.com/the.one/')
     self.assertEqual(instagram.clean(instagram.url('the.one')), 'the.one')
+
+  def test_an_empty_field_is_a_no_only_from_whoever_had_answered(self):
+    for user_db, typed, says_no in (
+      (member(1), '', False),
+      (member(1), 'neo', False),
+      (member(1, 'neo'), '', True),
+      (member(1, 'neo'), 'the.one', False),
+      (member(1, no=True), '', True),
+      (member(1, no=True), 'neo', False),
+    ):
+      with self.subTest(user_db=user_db, typed=typed):
+        self.assertEqual(instagram.says_no(user_db, typed), says_no)
 
   def test_a_tag_is_for_whoever_said_yes(self):
     neo, trinity, tank = member(1, 'neo'), member(2, 'trinity'), member(3)

@@ -32,6 +32,7 @@ class FormerMember:
   streak = 0
   seen = None
   country = ''  # no flag next to them
+  instagram = ''  # and nobody tags them
 
   def __init__(self, key=None):
     self.key = key

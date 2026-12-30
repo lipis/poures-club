@@ -15,6 +15,10 @@
 // data-copy: the page's address is copied at the tap as well, and the
 // picture goes alone. For Instagram, which takes a story's link only by its
 // own Link sticker: the address is then ready to paste there.
+//
+// data-story-tags: whom to tag in it (macro/story.html). A tap copies the
+// names, and until a picture has gone out Share leaves them there and copies
+// nothing.
 import {on} from './dom';
 
 // The last picture asked for: one is enough, a page has one box.
@@ -61,7 +65,10 @@ export const initPictureShare = (): void => {
   on('click', '[data-picture-share]', (_event, button) => {
     const {title = '', page = '', copied = ''} = button.dataset;
     const alone = 'copy' in button.dataset;
+    const tags = document.querySelector('[data-story-tags].is-copied');
+    const forgetTags = (): void => tags?.classList.remove('is-copied');
     const say = (): void => {
+      forgetTags();
       const label = button.querySelector('[data-picture-share-label]');
       if (label) label.textContent = copied;
     };
@@ -70,21 +77,30 @@ export const initPictureShare = (): void => {
         ? navigator.clipboard.writeText(page).then(say)
         : Promise.resolve();
     // Copied first, while the tap still counts: sharing uses it up.
-    const ready = alone ? copy().catch(() => undefined) : null;
+    const ready = alone && !tags ? copy().catch(() => undefined) : null;
     void fetchPicture(button)
       .then((found) => {
         if (found && navigator.canShare?.({files: [found]})) {
-          return navigator.share(
-            alone
-              ? {files: [found]}
-              : {files: [found], title, text: `${title} ${page}`},
-          );
+          return navigator
+            .share(
+              alone
+                ? {files: [found]}
+                : {files: [found], title, text: `${title} ${page}`},
+            )
+            .then(forgetTags);
         }
-        if (ready) return ready;
+        if (alone) return ready ?? copy();
         if (navigator.share) return navigator.share({title, url: page});
         return copy();
       })
       // Closing the share sheet is no error.
       .catch(() => undefined);
+  });
+
+  on('click', '[data-story-tags]', (_event, button) => {
+    void navigator.clipboard
+      ?.writeText(button.dataset.storyTags || '')
+      .then(() => button.classList.add('is-copied'))
+      .catch(() => undefined); // the names are there to read
   });
 };

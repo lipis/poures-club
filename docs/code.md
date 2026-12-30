@@ -39,7 +39,7 @@ Every feature starts with a comment on top of its file that says how it works an
 Read that first: `branches.py`, `rating.py`, `live_score.py`, `match_story.py`, `press.py`,
 `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`,
 `poker_persona.py`, `poker_career.py`, `clubs.py`, `invites.py`, `tennis_profile.py`, `camps.py`,
-`teams.py`, `academy.py`, `animals.py`, `push.py`, and `control/tv_spots.py` for the ads of Poures TV.
+`teams.py`, `academy.py`, `animals.py`, `instagram.py`, `push.py`, and `control/tv_spots.py` for the ads of Poures TV.
 
 The music of Poures TV is in `gigs.py`.
 
@@ -107,6 +107,7 @@ anything that needs a manual step in the Google Cloud console.
   (`clubs.CLOSED`: where others see the clubs of a member, `User.public_club_keys`, and
   where they see who plays, `poker_persona.masked()`),
   `show_slips()` for the money on a match (the free chips are for everybody), `show_poker_rules()` for the poker rules,
+  `has_stories()` for a button to Instagram and `instagram_tags()` for whom to tag in a picture,
   `can_see`, `can_read` or `knows` for private pages. Whoever signed in may still be
   new: `User.in_lobby`, and they see what a visitor does. Then make sure the sitemap,
   the share pictures and What's new don't give it away.

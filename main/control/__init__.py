@@ -42,6 +42,7 @@ from .rally import *
 from .records import *
 from .lang import *
 from .photo import *
+from .instagram import *
 from .review import *
 from .my_year import *
 from .my_runs import *
