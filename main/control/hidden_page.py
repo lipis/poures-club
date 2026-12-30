@@ -227,7 +227,7 @@ def for_a_few(me):
         flask.url_for('summit_vote'),
         'check2-square',
         flask.url_for('og_vote'),
-        who='Only the founders, their guest star and the admins',
+        who='Only the founders, their guest star, whoever runs the summits and the admins',
         ways=['the summits', 'the header'],
       )
     )
@@ -237,12 +237,17 @@ def for_a_few(me):
       name = 'The bench of the Academy' if desk is BENCH else 'The courts of the Academy'
       url = flask.url_for(desk.endpoint)
       pages.append(Page(name, url, desk.icon, picture_url(), who=who, ways=ways, link=''))
-  who = 'Only whoever has been to one, and the admins'
+  who = 'Only whoever is in, and the admins'
   url, image = flask.url_for('summit_list'), flask.url_for('og_summits')
   pages.append(Page('Summits', url, 'map', image, who=who, ways=[menu, 'History']))
+  url, name = flask.url_for('summit_omerta'), 'The omertà of the summits'
+  pages.append(Page(name, url, 'lock', image, who=who, ways=['the summits'], link=''))
+  url, name = flask.url_for('summit_camp'), 'The back room of the summits'
+  who = 'Only whoever runs them, and the admins'
+  pages.append(Page(name, url, 'flag', image, who=who, ways=['the summits'], link=''))
   url, name = flask.url_for('summit_shirt_orders'), 'The T-shirts to order'
-  ways = ['the T-shirts of a summit']
-  pages.append(Page(name, url, 'printer', image, who='Only the admins', ways=ways, link=''))
+  ways = ['the back room of the summits', 'the T-shirts of a summit']
+  pages.append(Page(name, url, 'printer', image, who=who, ways=ways, link=''))
   for summit_db in all_summits(apart=True):
     if summit_db.apart:
       ref, who = summit_db.key.id(), 'Only who was there, and the admins'

@@ -677,6 +677,7 @@
     --rim: var(--oc-blue-5);
     --ink: var(--oc-blue-9);
   }
+  &.is-decisions,
   &.is-summit {
     --mat: var(--oc-teal-0);
     --rim: var(--oc-teal-5);

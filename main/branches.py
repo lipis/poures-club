@@ -79,6 +79,9 @@ class Branch:
   fixed = False
   # Nothing about it is said outside its own room, not even on their own pages.
   quiet = False
+  # Others may be looking at a phone, or at the top of a page. There its name isn't said, only
+  # its title.
+  secret = False
 
   def __init_subclass__(cls, key=None):
     super().__init_subclass__()

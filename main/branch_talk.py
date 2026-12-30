@@ -57,7 +57,9 @@ def given(key, user_key, by_key):
     if key in clubs.KEYS:
       title, body = push.new_captain_text(key, by_db)
     else:
-      title = '%s: %s' % (i18n.gettext(branch.title), i18n.gettext(branch.name))
+      title = i18n.gettext(branch.title)
+      if not branch.secret:
+        title += ': ' + i18n.gettext(branch.name)
       body = i18n.gettext('Σου το έδωσε: {name}.', name=push.signed(by_db))
     url = branch.url()
     if branch.is_locked(user_db):
@@ -138,7 +140,12 @@ def answered(note_key):
 def title_of(user_db, key):
   """'Nikos · Tennis'."""
   branch = branches.BRANCHES.get(key)
-  return ' · '.join([name_of(user_db)] + ([i18n.gettext(branch.name)] if branch else []))
+  if not branch:
+    return name_of(user_db)
+  return '%s · %s' % (
+    name_of(user_db),
+    i18n.gettext(branch.title if branch.secret else branch.name),
+  )
 
 
 def step_of(note_db):
