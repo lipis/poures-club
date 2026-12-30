@@ -14964,7 +14964,8 @@ class AppTest(unittest.TestCase):
       expected = 404 if name == 'member' else 200
       self.assertEqual(self.client.get('/contacts/%s/' % name).status_code, expected, name)
       self.assertEqual(
-        self.client.post('/contacts/%s/ask/' % name).status_code, 404 if name == 'member' else 302
+        self.client.post('/contacts/%s/ask/' % name, data={'told': 1}).status_code,
+        404 if name == 'member' else 302,
       )
     self.assertEqual(self.client.get('/contacts/nobody/').status_code, 404)
     self.assertEqual(self.client.get('/contacts/back/?state=x').status_code, 404)
@@ -36562,6 +36563,24 @@ class AppTest(unittest.TestCase):
     self.login(self.bob)
     self.assertTrue(self.no_google('/clubs/chess/', code='c').location.endswith('/clubs/chess/'))
     self.assertNotIn('Η είσοδος δεν πέτυχε.', self.page('/clubs/chess/'))
+
+  def test_a_page_of_ours_says_why_before_google_asks(self):
+    google = GooglePhotos(self)
+    self.login(self.alice)
+    where = 'photo/%d' % self.alice.key.id()
+    form = {'where': where, 'next': '/profile/update/#google-photos'}
+    page = self.client.post('/google-photos/', data=form).get_data(as_text=True)
+    self.assertIn('Βλέπουμε μόνο όσες διαλέξεις', page)
+    self.assertIn('name="where" value="%s"' % where, page)
+    self.assertIn('href="http://localhost/profile/update/#google-photos"', page)  # not now
+    # A no is asked again with the same page, a yes never.
+    google.allow(google.ask(where), error='access_denied')
+    self.assertEqual(self.client.post('/google-photos/', data=form).status_code, 200)
+    google.allow(google.ask(where))
+    self.assertEqual(self.client.post('/google-photos/', data=form).status_code, 302)
+    # The contacts are another question.
+    contacts = self.client.post('/contacts/poker/ask/', data={'next': '/'})
+    self.assertIn('Μόνο τις διαβάζουμε', contacts.get_data(as_text=True))
 
   def test_whoever_signs_in_stays_in_on_that_device(self):
     page = self.client.get('/signin/?next=/clubs/chess/').get_data(as_text=True)
