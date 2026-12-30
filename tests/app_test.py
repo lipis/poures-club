@@ -27858,7 +27858,8 @@ class AppTest(unittest.TestCase):
       # Next to the clock, where nothing of a show ever comes over it.
       self.assertRegex(screen, r'<time data-clock></time>\s*<span class="tv-watching"')
     # Whoever watches alone has it to themselves.
-    self.assertIn('data-one="ιδιωτική προβολή" data-many="βλέπουν τώρα"', screen)
+    words = json.dumps(['βλέπει τώρα', 'βλέπουν τώρα'])
+    self.assertIn('data-one="ιδιωτική προβολή" data-words=\'%s\'' % words, screen)
     self.assertEqual(self.room(c='tennis', v='one')['counts']['tennis'], 1)
 
   def test_whoever_watches_a_match_is_counted_once(self):
@@ -40189,7 +40190,7 @@ class AppTest(unittest.TestCase):
 
   def test_poker_the_clock_in_the_room_runs_on_an_old_tablet(self):
     night_db = self.tv_night()
-    for lang in ('el', 'en', 'es', 'da'):
+    for lang in ('el', 'en', 'es', 'da', 'ru'):
       self.client.set_cookie('lang', lang)
       page = self.page('/room/%s/' % self.room_key(night_db))
       (script,) = re.findall('<script>(.*?)</script>', page, flags=re.S)
