@@ -54,6 +54,7 @@ from .my_year import *
 from .my_runs import *
 from .road import *
 from .road_own import *
+from .garmin_pull import *
 from .duo import *
 from .rafters import *
 from .band import *
@@ -88,6 +89,7 @@ from .chess_arbiter import *
 from .tv import *
 from .tv_replay import *
 from .tv_owner import *
+from .tv_ratings import *
 from .dinner_news import *
 from .gigs import *
 from .music import *

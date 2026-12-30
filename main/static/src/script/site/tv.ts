@@ -2,10 +2,12 @@
 // order that suits whoever is watching, and here they go on a screen one after the other:
 // between the shows (tv-programme.ts), on the small TV next to a live match and on half of
 // the match's own screen (live-director.ts). What somebody skips comes later the next time and
-// what they open comes sooner: that is kept in their own browser, and nowhere else.
+// what they open comes sooner: that is kept in their own browser, and nowhere else. How many did
+// goes to the numbers of the channel (tv-tally.ts).
 import {all} from '../common/dom';
 import {every, later, pageSignal} from '../common/page';
 import {hush, toggle} from './tv-sound';
+import {tap} from './tv-tally';
 
 const FEW = 12; // left in the queue, and it is time to ask for more
 const AGAIN = 20_000; // when there was no answer
@@ -38,6 +40,7 @@ const taste = (): Record<string, number> => {
 export const learn = (spot: HTMLElement | null, by: 1 | -1): void => {
   const kind = spot?.dataset.kind;
   if (!kind) return;
+  tap(kind, by);
   const known = taste();
   known[kind] = Math.max(-4, Math.min(4, (known[kind] || 0) + by));
   try {

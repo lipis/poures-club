@@ -71,6 +71,10 @@ The short list. If you want to change something here, talk about it first.
   on the Greek pages and English on the others, and the screen writes it in English for
   everybody, as on the tour. After a game to love it has one word more: Πουρές! The page of
   the umpire never says a thing.
+- **A real voice is the real one.** The announcer who opens a poker night is in a video that
+  his own people put on YouTube, in the player of YouTube, with the link to it. We never
+  imitate the voice or the face of somebody, we don't keep a copy, and what we add goes
+  around the picture, never on it.
 - **"You have to beat the champ to be the champ."** The World Champion of chess has the
   title until somebody wins it from them in a match. The points of the year only say who gets
   to try, the Elo says nothing, and a level match changes nothing.
@@ -85,6 +89,9 @@ The short list. If you want to change something here, talk about it first.
   air, let it in again, or put it on now. There is no form to write one, and no list to keep
   full: whatever they leave alone goes on by itself. It gives them the switches and nothing
   else, so what each of us may see stays as it was.
+- **How many watch is always on the screen, and it is always true.** "It always shows how many
+  people are actually watching", also when it is only one. Nobody counts twice, and a robot
+  doesn't count at all.
 - **A replay has every point in it.** Of a match that nobody counted to the end there is a
   score, and that is news. It is never called a replay.
 - **A joke on Poures TV can't be taken for news.** What hurts somebody, why they stopped and
@@ -112,8 +119,10 @@ The short list. If you want to change something here, talk about it first.
   whoever has it next. Who runs what is given in one place.
 - **"Just a simple thing to talk to me."** Whoever runs something has one box to say what is
   missing or what happened. Nothing else to fill in, and somebody answers.
-- **Whoever runs a club puts people in it.** Anybody can sign up and look around, and
-  nobody gets into a club alone. For now they can't even ask: every club is locked.
+- **"The owner has to approve. There's no other way to get in."** Anybody can sign up and
+  look around, and a club is for whoever its captain says yes to. It works both ways: nobody
+  is put in a club without their own yes. One tap asks and one tap answers, and nobody has to
+  say why.
 - **"We are the chess gods."** Which one somebody is comes out of their games, and nobody
   chooses it. Every number that says why is one that anybody can count again. What we write
   about the real ones, and about whoever we watch, is their chess and nothing else.
@@ -156,16 +165,17 @@ The short list. If you want to change something here, talk about it first.
   hour if you gave it, are for you and the admins, unless you open your Panta Rhei page.
 - The notebook of a player is for them, for whoever sits in their box and for the admins.
   That somebody asked them for a seat, and what they said, stays between the two.
-- **What goes on downstairs stays downstairs.** The poker club is a closed one: who is
-  in it, its nights, the money, the places and the names its members play with online are
-  for its members and the admins, and nobody else hears a word of it, on no page, picture,
-  ad or link. Only the game comes out, once it is over: the Elo and how they finished, next
-  to the character that each of them is out there, never to their name or to the night it
-  was. The story of a night stays inside too, until the captain or an admin lets that one
-  out, with the characters in it, no money and no day. All that comes out is for the crew:
+- **What goes on downstairs stays downstairs.** The poker club is a closed one: who is in
+  it, its nights, the money, the places and the names its members play with online are for
+  its members and the admins, and nobody else hears a word of it, on no page, picture, ad
+  or link. Only the game comes out, once it is over: the Elo and how they finished, next to
+  the character that each of them is out there, never to their name or to the night it was.
+  The story of a night stays inside too, until the captain or an admin lets that one out,
+  with the characters in it, no money and no day. All that comes out is for the crew:
   nobody tells a visitor, or whoever is still in the lobby, that there is a club like that,
-  and that goes for its chips too. A founder who isn't in it can put
-  people in, and watch what the club puts on for them, with the characters and without a
+  and that goes for its chips too. The one exception is whoever the club calls. Whoever
+  waits at its door isn't told who decides. A founder who isn't in it has a word on who
+  gets in, and can watch what the club puts on for them, with the characters and without a
   name, an amount or a place.
 - What somebody puts on a bet, wins or owes is for signed-in tennis people, and what they
   put on a live match is for every signed-in member. The bill of
@@ -204,7 +214,8 @@ The short list. If you want to change something here, talk about it first.
   the name, and not the number that the chair was sent to.
 - The same goes for the channels of Poures TV and for the World Championship of chess: the
   members see who is watching, the rest only how many, and whoever is signed in reads there
-  that the members see them. On the kids' channel everybody is only a number.
+  that the members see them. On the kids' channel everybody is only a number. What the site
+  keeps of a day of Poures TV is how many watched, for how long and what, and never who.
 - And for a concert: the members see who is coming and who was there, the rest only how many.
   A T-shirt of the tour is only for whoever wears it.
 - Everybody gets the same shows on Poures TV, and they are made as for somebody without an
@@ -212,7 +223,7 @@ The short list. If you want to change something here, talk about it first.
   bets on their TV either.
 - An ad on Poures TV says why you see it, and nothing that you can't find on the site
   yourself, unless whoever it is about put it there. What you skip or open stays in your
-  browser.
+  browser, and the site only counts how many did.
 - The paparazzi of Poures TV need a yes, because everybody watches it. The two of a bet have
   to agree about their dinner, and whoever joins them speaks for their own name. No answer is
   not a yes, and everybody can change their mind.

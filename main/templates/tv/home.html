@@ -40,7 +40,7 @@
   </header>
 
   # if live_db
-    <div class="live {{'is-keeping' if is_keeping}}" id="live" data-live="watch" data-part="{{url_for('live_part', ref=live_db.ref, **{'as': 'tv'})}}" data-watch="{{url_for('live_seen', ref=live_db.ref)}}" data-claps="{{url_for('live_clap', ref=live_db.ref)}}" data-spots="{{url_for('tv_more', live=live_db.ref)}}" data-camera="{{stage.CAMERA|join(',')}}" data-tv-now="{{url_for('tv_now')}}" data-on="{{live_db.ref}}">
+    <div class="live {{'is-keeping' if is_keeping}}" id="live" data-live="watch" data-part="{{url_for('live_part', ref=live_db.ref, **{'as': 'tv'})}}" data-watch="{{url_for('live_seen', ref=live_db.ref)}}" data-claps="{{url_for('live_clap', ref=live_db.ref)}}" data-spots="{{url_for('tv_more', live=live_db.ref)}}" data-tally="{{tally_of(live_db)}}" data-camera="{{stage.CAMERA|join(',')}}" data-tv-now="{{url_for('tv_now')}}" data-on="{{live_db.ref}}">
       {{form.csrf_token(id='live-csrf') if form.csrf_token}}
       {{court.scenery(stage)}}
       <div data-live-part>{{part}}</div>

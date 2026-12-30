@@ -32,6 +32,8 @@ The steps, by hand. Only what is public counts: no public, no data.
    totalDistance from /gc-api/userstats-service/statistics/<id> (all sports
    together) in totals.json.
 4. Run this script and open a pull request. Don't commit the two files.
+5. While you are in that tab: the pages that have every run of somebody take what is
+   new there straight away, with no pull request. The steps are in bin/garmin_pages.js.
 """
 
 from datetime import date

@@ -5,7 +5,7 @@
 ## One can skip the ads, ask for more of them or turn to another channel, and that is all.
 # import 'tv/screen.html' as screen
 # import 'live/board.html' as live_board
-<div class="tv" id="tv" data-tv data-channel="{{tv.channel.key}}" data-spots="{{url_for('tv_more')}}" data-on="{{tv.on}}" {% if tv.look %}data-look="{{tv.look}}"{% endif %} {{'data-tv-page' if tv.is_page}}>
+<div class="tv" id="tv" data-tv data-channel="{{tv.channel.key}}" data-spots="{{url_for('tv_more')}}" data-tally="{{tally_of(tv.live.live_db if tv.live)}}" data-on="{{tv.on}}" {% if tv.look %}data-look="{{tv.look}}"{% endif %} {{'data-tv-page' if tv.is_page}}>
   # if tv.spots
     ## The first ads are here already, and the script asks for more.
     <template data-tv-first>
@@ -61,6 +61,7 @@
     </div>
     <div class="tv-ticker">
       <time data-clock></time>
+      {{screen.watching()}}
       <div class="tv-lines">
         <p style="--letters: {{tv.headlines|map('length')|sum}}">{% for line in tv.headlines %}<span>{{line}}</span>{% endfor %}</p>
         <p class="tv-parade" aria-hidden="true">{% for icon in tv.parade %}<i class="bi bi-{{icon}}"></i>{% endfor %}</p>

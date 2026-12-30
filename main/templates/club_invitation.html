@@ -1,0 +1,36 @@
+# extends 'base.html'
+# import 'macro/club_join.html' as joining
+
+## An invitation to a club (control/invite.py): who wants them in, a yes or a no, and what
+## came of it. The Agents have their own (agents/invitation.html).
+# block content
+  <section class="club-letter">
+    {{joining.sign(icon, door.by)}}
+    # if undo_until
+      <div class="club-invite-text" role="status">
+        <h2>{{_('Εντάξει, όλα είναι όπως πριν')}}</h2>
+        <p>{{_('Αν άλλαξες γνώμη, έχεις μέχρι τις {time}.', time=undo_until.strftime('%H:%M'))}}</p>
+      </div>
+      <form class="club-join" method="POST" action="{{url_for('club_invitation', key=key)}}">
+        {{tap.csrf_token}}
+        <button type="submit" class="btn btn-default" name="say" value="undo"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Αναίρεση')}}</button>
+      </form>
+    # elif door.how == 'called'
+      {{joining.called(key, door)}}
+    # elif door.how == 'out'
+      ## Whoever wanted them in has left us since.
+      <div class="club-invite-text">
+        <h2>{{door.name}}</h2>
+      </div>
+      {{joining.knock(key, current_user.user_db, _('Ζήτα να μπεις'))}}
+    # else
+      {{joining.at_door(key, door)}}
+    # endif
+    <nav class="club-letter-links">
+      # if has_page
+        <a href="{{club_url}}">{{_('Δες το club')}}</a>
+      # endif
+      <a href="{{url_for('welcome')}}">{{_('Στην αρχική')}}</a>
+    </nav>
+  </section>
+# endblock
