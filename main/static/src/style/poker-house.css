@@ -402,11 +402,8 @@
     }
   }
 }
-/* The fireplace: one button, that lights it. */
-.house-kit.house-hearth {
-  label {
-    flex: none;
-  }
+/* The fireplace, that a tap lights, and the balcony. */
+.house-kit.house-has {
   .is-lit {
     display: none;
   }
@@ -422,6 +419,15 @@
   i {
     position: static;
   }
+  @media (--phone) {
+    span {
+      justify-content: center;
+      padding-inline: 6px;
+    }
+    i {
+      position: absolute;
+    }
+  }
   :checked + span {
     border-color: var(--oc-orange-6);
     background: var(--oc-orange-0);
@@ -431,6 +437,36 @@
     }
     .is-lit {
       display: block;
+    }
+  }
+}
+/* The part of the city, one of the three. */
+.house-kit.house-where {
+  span {
+    padding: 5px 14px 5px 8px;
+  }
+  img {
+    width: 40px;
+    height: 40px;
+  }
+  b {
+    line-height: 1.2;
+  }
+  small {
+    display: block;
+    font-weight: 500;
+  }
+  :checked + span {
+    border-color: var(--oc-indigo-6);
+    background: var(--oc-indigo-0);
+    color: var(--oc-indigo-9);
+  }
+  @media (--phone) {
+    span {
+      height: 100%;
+    }
+    b {
+      text-align: center;
     }
   }
 }

@@ -1,9 +1,10 @@
 """A member's own poker place: its house rules, what it covers of the deck, the chips and
-the mat and whether it has a fireplace, all with taps, and its photo (/poker/house/), and
-the swap of one card of its hand (/poker/house/swap/). They are read on the page of a
-night there (poker/night_house.html) and in the table of the places on the Poker page
-(poker/houses.html). How it all goes is in poker_house.py. What is said of a place is
-also drawn, as a house of its own (poker_home.py).
+the mat, whether it has a fireplace and a balcony and which part of the city it is in, all
+with taps, and its photo (/poker/house/), and the swap of one card of its hand
+(/poker/house/swap/). They are read on the page of a night there (poker/night_house.html)
+and in the table of the places on the Poker page (poker/houses.html), and there is the
+street with all of them too. How it all goes is in poker_house.py. What is said of a place
+is also drawn, as a house of its own (poker_home.py).
 
 Whoever runs the club has the same page for anybody's place (/poker/house/<id>/), and
 goes from one that isn't set up to the next. The swap of a card is only for whoever won
@@ -20,6 +21,7 @@ import poker_hands
 import poker_home
 import poker_house
 import poker_store
+import poker_turf
 import util
 
 from main import app
@@ -30,6 +32,7 @@ from .poker import get_night
 from .poker import me_db
 from .poker import night_house
 from .poker import NightActionForm
+from .poker import player_view
 
 app.jinja_env.filters['poker_card'] = poker_hands.face
 # For the drawing of a house (macro/poker_home.html).
@@ -60,6 +63,32 @@ def form_url(user_db, night_db=None):
 
 
 app.jinja_env.globals['house_form_url'] = form_url
+
+
+def street(user_db, houses, night_dbs):
+  """The community of the places, for the Poker page (macro/poker_street.html): those of the
+  members who haven't set theirs up are there too, and closed. The lights are on where one of
+  these nights is, the ones that whoever looks knows of, the soonest first
+  (poker_store.upcoming_for()), and the train is at the first of them with all who said yes."""
+  houses = houses + [poker_house.of(db) for db in poker_house.missing()]
+  nights = {}  # {whose place: the first night there}
+  for night_db in night_dbs:
+    house = night_house(night_db, user_db)
+    if house:
+      nights.setdefault(house.user.key.id(), night_db)
+  stop = next(iter(nights), None)
+  first = nights.get(stop)
+  user_dbs = poker_store.user_dbs(first) if first else {}
+  areas = poker_turf.street(houses)
+  row = [house.user.key.id() for _area, there in areas for house in there]
+  return {
+    'areas': areas,
+    'nights': nights,
+    'stop': next((house for house in houses if house.user.key.id() == stop), None),
+    # How far along the street it is, from 0 to 1.
+    'at': row.index(stop) / max(len(row) - 1, 1) if stop in row else 0,
+    'people': [player_view(player, user_dbs) for player in first.players] if first else [],
+  }
 
 
 def host_db():
@@ -103,6 +132,13 @@ def say_changed(house, new, back):
     show_open(house, new, undo)
 
 
+def about(args):
+  """What else of a place is tapped on its form, with the names it has in
+  poker_house.save()."""
+  area = poker_turf.BY_KEY.get(args.get('area'))
+  return {'fire': 'fire' in args, 'balcony': 'balcony' in args, 'area': area and area.key}
+
+
 def say_dealt(house):
   flask.flash(_('Τα πρώτα σου φύλλα: {hand}', hand=house.hand), category='success')
 
@@ -121,15 +157,15 @@ def poker_house_rules(user_id=None):
   rest = poker_house.missing(user_db.key) if poker_store.runs_club(me) and not back else []
   if form.validate_on_submit():
     data = flask.request.form
-    rules = fire = None  # the question on the Poker page is only about what the place has
+    rules, more = None, {}  # the question on the Poker page is only about what the place has
     if 'order' in data:
       # The cards go in the order of the taps, which only the script knows.
       tapped = data['order'].split(',')
       rules = sorted(
         data.getlist('rule'), key=lambda key: tapped.index(key) if key in tapped else len(tapped)
       )
-      fire = 'fire' in data
-    dealt = poker_house.save(user_db, rules, data.getlist('has'), fire)
+      more = about(data)
+    dealt = poker_house.save(user_db, rules, data.getlist('has'), **more)
     house = poker_house.of(user_db)
     new = bool(house.rules) and not (was or {}).get('rules')
     to = form_url(rest[0]) if rest and 'on' in data else back
@@ -147,8 +183,10 @@ def poker_house_rules(user_id=None):
     args = flask.request.args
     taps = {key: key in args.getlist('has') for key, _name in house_rules.SUPPLIES}
     taps['rules'] = args['order'].split(',')
+    more = about(args)
+    more['area'] = poker_turf.area_of(user_db.key.id(), more['area'])
     house = house._replace(
-      rules=house_rules.rules(taps), supplies=house_rules.supplies(taps), fire='fire' in args
+      rules=house_rules.rules(taps), supplies=house_rules.supplies(taps), **more
     )
   return flask.render_template(
     'poker/house.html',
@@ -157,6 +195,8 @@ def poker_house_rules(user_id=None):
     house=house,
     mine=mine,
     on_to=poker_store.own_place(rest[0].key) if rest and not was else '',
+    # Whose turf it would be in each part of the city.
+    turfs=[(area, poker_house.gang_in(user_db, area)) for area in poker_turf.AREAS],
     topics=house_rules.TOPICS,
     most=house_rules.MOST,
     form=form,

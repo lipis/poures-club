@@ -39,7 +39,7 @@
       # include 'poker/night_supplies.html'
     # endif
     <div class="night-house-in">
-      <div class="home-view">{{homes.home(house, players, asked=current_user.user_db if coming and can_sit, party=night_db.special)}}</div>
+      <div class="home-view">{{homes.home(house, players, asked=current_user.user_db if coming and can_sit, party=night_db.special)}}{{homes.turf(house)}}</div>
       # if house.rules
         <div class="house-felt {{'has-fire' if house.fire}}" style="{{felt_css(house.user)}}">
           {{cards.hand(house)}}

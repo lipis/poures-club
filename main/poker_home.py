@@ -67,7 +67,7 @@ def look(house):
   holds |= {supply.key for supply in house.supplies if supply.has is not False}
   holds |= {'fire'} if house.fire else set()
   holds |= {'balcony'} if house.balcony else set()
-  holds.add(house.area)
+  holds.add(house.area.key)
   return Look(kind, holds, COATS[seed // 11 % len(COATS)], CHIMNEYS[kind], TILES[kind])
 
 

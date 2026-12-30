@@ -12,7 +12,8 @@ class PokerHouses(model.Base):
   #     (house_rules.py),
   #   'deck', 'chips', 'mat': whether the place has them, once its owner says,
   #   'fire', 'balcony': whether there is one,
-  #   'area': its part of the city, once somebody says (poker_turf.py),
+  #   'area': its part of the city, once somebody says, and 'gang': whose turf it is
+  #     there (poker_turf.py),
   #   'cards': its hand (poker_hands.py), once it is dealt,
   #   'since': when it got to this hand (UTC, ISO),
   #   'won': the ids of the nights that gave it a swap, the oldest first,

@@ -32,6 +32,7 @@
             # set is_new = is_changed and changed.new
             <div class="home-view">
               {{homes.home(house, party=is_new)}}
+              {{homes.turf(house)}}
               # if is_new
                 <b class="home-warm">{{_('Καλορίζικο!')}}</b>
               # endif

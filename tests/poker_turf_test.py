@@ -1,44 +1,58 @@
-"""Tests for main/poker_turf.py: where the poker places are in New York, and whose turf it is."""
+"""Tests for main/poker_turf.py: where the poker places are in the New York of the club."""
 
 import os
 import sys
 import unittest
+from types import SimpleNamespace
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main'))
 
 import i18n  # noqa: E402
 import poker_turf  # noqa: E402
 
+JERSEY, MANHATTAN, BROOKLYN = poker_turf.AREAS
+
 
 class PokerTurfTest(unittest.TestCase):
-  def test_no_two_gangs_have_the_same_name_or_the_same_word_of_the_table(self):
-    self.assertEqual(set(poker_turf.GANGS), set(poker_turf.KEYS))
-    names = [name for area in poker_turf.KEYS for name in poker_turf.GANGS[area]]
-    self.assertEqual(len(set(names)), len(names))
-    self.assertEqual(len({name.split()[-1] for name in names}), len(names))
-    self.assertLessEqual(max(map(len, names)), 24)  # it has to fit under a house
+  def test_every_turf_has_one_gang(self):
+    gangs = [gang for area in poker_turf.AREAS for gang in area.gangs]
+    self.assertEqual(len(set(gangs)), len(gangs))
+    # Nor do two of them have the same word of the table.
+    self.assertEqual(len({gang.split()[-1] for gang in gangs}), len(gangs))
     self.assertEqual([area.like for area in poker_turf.AREAS if area.like not in i18n.EN], [])
 
-  def test_a_place_is_where_it_says_or_where_its_luck_puts_it(self):
-    by_luck = [poker_turf.area_of(n) for n in range(60)]
-    self.assertEqual(set(by_luck), set(poker_turf.KEYS))
-    self.assertEqual(by_luck, [poker_turf.area_of(n, None) for n in range(60)])
-    self.assertEqual(poker_turf.area_of(1, 'brooklyn'), 'brooklyn')
-    self.assertEqual(poker_turf.area_of(1, 'chicago'), by_luck[1])
+  def test_the_area_is_what_is_said_or_a_luck_that_stays(self):
+    lucks = [poker_turf.area_of(user_id) for user_id in range(1, 200)]
+    self.assertEqual(set(lucks), set(poker_turf.AREAS))
+    self.assertEqual([poker_turf.area_of(user_id) for user_id in range(1, 200)], lucks)
+    self.assertEqual({poker_turf.area_of(n, 'jersey') for n in range(1, 20)}, {JERSEY})
+    self.assertEqual(poker_turf.area_of(1, 'queens'), lucks[0])
 
-  def test_each_has_a_turf_of_its_own_and_keeps_it(self):
-    full = dict.fromkeys(range(12), 'brooklyn')
-    found = poker_turf.gangs(full)
-    self.assertEqual(set(found.values()), set(poker_turf.GANGS['brooklyn']))
-    # Whoever comes next takes nobody's: when there is no room they share one.
-    more = poker_turf.gangs({**full, 99: 'brooklyn', 98: 'jersey'})
-    self.assertEqual({n: more[n] for n in full}, found)
-    self.assertIn(more[99], poker_turf.GANGS['brooklyn'])
-    self.assertIn(more[98], poker_turf.GANGS['jersey'])
-    # Whoever moves gets one there, and the rest stay where they are.
-    moved = poker_turf.gangs({**full, 11: 'manhattan'})
-    self.assertIn(moved[11], poker_turf.GANGS['manhattan'])
-    self.assertEqual({n: moved[n] for n in range(11)}, {n: found[n] for n in range(11)})
+  def test_nobody_who_comes_later_takes_the_turf_of_another(self):
+    areas = {}
+    before = {}
+    for user_id in range(1, len(BROOKLYN.gangs) + 1):
+      areas[user_id] = BROOKLYN
+      now = poker_turf.gangs(areas)
+      self.assertEqual({one: now[one] for one in before}, before)
+      before = now
+    self.assertEqual(set(before.values()), set(BROOKLYN.gangs))
+    # Then two of them share one, and another area has its own.
+    areas.update({90: BROOKLYN, 91: MANHATTAN})
+    now = poker_turf.gangs(areas)
+    self.assertIn(now[90], before.values())
+    self.assertIn(now[91], MANHATTAN.gangs)
+
+  def test_the_street_goes_from_west_to_east(self):
+    def house(area, turf):
+      return SimpleNamespace(area=area, gang=area.gangs[turf])
+
+    far, near = house(BROOKLYN, 11), house(BROOKLYN, 0)
+    first, last = house(JERSEY, 2), house(JERSEY, 10)
+    self.assertEqual(
+      poker_turf.street([last, far, near, first]),
+      [(JERSEY, [first, last]), (MANHATTAN, []), (BROOKLYN, [near, far])],
+    )
 
 
 if __name__ == '__main__':

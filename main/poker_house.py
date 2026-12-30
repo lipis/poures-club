@@ -60,9 +60,9 @@ class House(
 ):
   """cards are in order, and hand is their name; both empty until it is dealt. owns:
   the cards are its own and not on loan. waiting: the ids of the nights whose swap it
-  hasn't used. fire, balcony: whether it has one. area: the key of its part of the city,
-  and gang: whose turf it is there (poker_turf.py). photo: the version of its photo, ''
-  without one. number: its place in the table, None without a hand."""
+  hasn't used. fire, balcony: whether it has one. area: its part of the city, and gang:
+  whose turf it is there (poker_turf.py), '' until the place is set up. photo: the version
+  of its photo, '' without one. number: its place in the table, None without a hand."""
 
   @property
   def unsaid(self):
@@ -92,27 +92,28 @@ def _waiting(house):
   return house.get('won', [])[len(house.get('swaps', [])) :]
 
 
-def _areas(houses):
-  """{member id: the key of its area} of the places that are set up."""
+def _turfs(houses):
+  """{member id: (its area, the gang it has had there, or None)} of the places that are set
+  up."""
   return {
-    int(user_id): poker_turf.area_of(int(user_id), house.get('area'))
+    int(user_id): (poker_turf.area_of(int(user_id), house.get('area')), house.get('gang'))
     for user_id, house in houses.items()
   }
 
 
 def gang_in(user_db, area):
-  """Whose turf a member's place would be in another part of the city."""
-  user_id = user_db.key.id()
-  return poker_turf.gangs({**_areas(_saved()), user_id: area})[user_id]
+  """Whose turf a member's place is, or would be, in a part of the city."""
+  user_id, turfs = user_db.key.id(), _turfs(_saved())
+  _area, gang = turfs.get(user_id, (None, None))
+  return poker_turf.gangs({**turfs, user_id: (area, gang)})[user_id]
 
 
-def _view(user_db, houses, number=None, gangs=None):
+def _view(user_db, houses, number=None):
   user_id = user_db.key.id()
   house = houses.get(str(user_id)) or {}
   cards = poker_hands.in_order(house['cards']) if house.get('cards') else []
   rules = house_rules.rules(house)
   area = poker_turf.area_of(user_id, house.get('area'))
-  gangs = gangs or poker_turf.gangs({**_areas(houses), user_id: area})
   return House(
     user=user_db,
     name=poker_store.own_place(user_db.key),
@@ -122,7 +123,7 @@ def _view(user_db, houses, number=None, gangs=None):
     # Whoever smokes on the balcony has one.
     balcony=bool(house.get('balcony')) or any(rule.key == 'smoke-out' for rule in rules),
     area=area,
-    gang=gangs[user_id],
+    gang=gang_in(user_db, area) if str(user_id) in houses else '',
     cards=cards,
     hand=poker_hands.name(cards) if cards else '',
     owns=bool(house.get('won')),
@@ -145,9 +146,8 @@ def everyone():
     kind, ranks = poker_hands.worth(house['cards'])
     return 0, -kind, tuple(-rank for rank in ranks), house['since']
 
-  gangs = poker_turf.gangs(_areas(houses))
   return [
-    _view(user_dbs[user_id], houses, place if houses[user_id].get('cards') else None, gangs)
+    _view(user_dbs[user_id], houses, place if houses[user_id].get('cards') else None)
     for place, user_id in enumerate(sorted(user_dbs, key=order), start=1)
   ]
 
@@ -217,7 +217,7 @@ def lives_there(user_db, night_db):
 def _change(step):
   """Runs step() on all the places as they are in the datastore now, and saves
   them unless it returns None. Whoever left the club gives their cards back
-  first."""
+  first, and in the end everybody has their turf for good."""
   saved = _saved()
   gone = set(saved) - set(_users(saved))
 
@@ -229,6 +229,8 @@ def _change(step):
         houses[user_id].pop(name, None)
     done = step(houses)
     if done is not None:
+      for user_id, gang in poker_turf.gangs(_turfs(houses)).items():
+        houses[str(user_id)]['gang'] = gang
       houses_db.houses = houses
       houses_db.put()
     return done
@@ -254,8 +256,8 @@ def _deal(house, houses, now, rng):
 
 def save(user_db, rules=None, has=None, now=None, rng=random, **more):
   """What holds in a member's place, the keys of what it has for the game, and with their
-  names the rest of SAID: `fire`, `balcony`, `area`. What isn't there, or is None, stays as
-  it was. Returns whether it was dealt its first hand with that."""
+  names the rest of SAID: `fire`, `balcony` and the key of its `area`. What isn't there, or
+  is None, stays as it was. Returns whether it was dealt its first hand with that."""
   user_id = str(user_db.key.id())
 
   def step(houses):
