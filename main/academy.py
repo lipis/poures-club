@@ -5,22 +5,27 @@ page of its own and somebody who runs it.
    owner (Admin > Branches, branches.py), and that is all it takes to open one: the logo draws
    itself from its name (macro/academy.html). It is one spelling for all the languages, and it
    is nowhere in the code.
-2. The owner has everybody who runs and rides. A branch may have a co-owner too, who has the
-   tennis, and until then the admins have it. Both have a badge next to their other titles,
-   whatever else they are in the clubs.
+2. The owner has everybody who runs and rides: they are the general manager of all that, with a
+   badge that says so. A branch may have a co-owner too, who has the tennis, and until then the
+   admins have it. Both have the badge of the Academy next to their other titles, whatever else
+   they are in the clubs.
 3. The page of the Academy is for everybody (control/academy.py). It says who the two of them
    are, and of the others only how many they are and how far they have been: their names are
    on the pages of the clubs, where they said yes to that.
 4. What they run it from is for them and for the admins, and there is no such page for anybody
-   else. It gives them nothing to change, except what is about themselves
-   (control/academy_own.py).
+   else. It gives them nothing to change but the everyday details of their athletes
+   (control/athlete_details.py) and what is about themselves (control/academy_own.py).
 
 The site opens with one branch, so there is no list of them yet. No App Engine here: the
 members come from academy_store.py."""
 
 import collections
 
+import clubs
+
 LONGEST = 40  # letters of a place
+# Whoever is in one of these is an athlete of it.
+CLUBS = (clubs.MARATHON, clubs.CYCLING)
 
 # owner: who has it. tennis: who runs the tennis of it, or None.
 Branch = collections.namedtuple('Branch', 'place owner tennis')
@@ -91,6 +96,11 @@ def sit(user_db, place, tennis, user_dbs):
 def runs_garmin(user_db):
   """Whether they have the runners and the riders."""
   return bool(user_db and user_db.active and (user_db.admin or owned_place(user_db)))
+
+
+def manages(user_db):
+  """Whether they are the general manager of whoever runs and rides. An admin only stands in."""
+  return bool(user_db.active and owned_place(user_db))
 
 
 def runs_tennis(user_db):

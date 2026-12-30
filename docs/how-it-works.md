@@ -12,6 +12,7 @@ Tennis always comes first; the rest are the undercard.
 | Chess | games between members on chess.com, refreshed every week |
 | Marathon, Cycling | rankings of the members' personal records, from their watches |
 | Agents | a page for the ones who play with AI, by invitation only |
+| Bulldogs | the regulars of a pub: who is in tonight, and a beer mat from every evening. Which pub it is, only they know |
 | Warcraft III | where it all started, in 2002 |
 
 Some more are only a name so far: padel, beach volley, 3 on 3.
@@ -29,6 +30,12 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Founder | was there at the start | whatever a captain can, in every club (in Poker, once they are in it) |
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
 | Team, from outside | not in the crew: signs a contract to be behind a player | watch, ask a player for a seat in their box, and build their own profile |
+
+**A founder always signs as one.** The Founder tag is on their page for good, and what they
+send to somebody else's club says that it's from a founder. Each of them also has a small
+badge of their own: what they were in 2002, what they are now, and a potato that says the same
+two things with its skin and its outfit. Nobody types it, it follows what they run and the
+clubs that they are in. From 1 February 2027 each of them can turn off their own.
 
 Sign-in is with Google only, and it puts nobody in a club. **All of them are locked for
 now**: nobody can ask to get in, and only whoever runs a club puts somebody in it, so its
@@ -144,7 +151,10 @@ code. In the ranking whoever is on court has a ball on their face.
 10. **Forgotten.** After half an hour without a tap a match closes by itself, whatever the
     score is. It is off the air and nothing is saved yet, and a notification asks the two if
     they still play. The next tap on the score puts it on again, from where it was. After
-    three hours without one it is over.
+    three hours without one it is over, or cancelled if they never started. If somebody
+    writes down later how it went, that is what counts, and it counts once. Until then it
+    waits for the admins, in Admin > Forgotten matches: who tapped last, when it closed,
+    whose phone rang.
 11. **Live or over.** Whoever runs Tennis has a switch for it on every live match, however
     long ago it was. A match that was only written down can go live too: with one tap of its
     players for the first three hours, and of an admin at any time. If nobody counts
@@ -458,6 +468,14 @@ member can host.
   when somebody has a better one. Nobody has to confirm it.
 - The goal is that everybody ends up with their own. Next to what is missing there is a quiet
   link to order it online, for whoever lives there and for the host, until somebody brings it.
+- **When everybody brings their own drinks**, the page says where to buy them and until when
+  that is open on the day. There are rums, whiskeys and wines, three bottles of each with the
+  prices of the shop, and two taps say which one somebody brings. The others see it. Nothing
+  is ordered or paid on the site, and whoever says nothing brings whatever they like.
+- They can bring **a tablet** too, if they don't mind: one tap, and there is one more for the
+  clock and for Poures TV.
+- Whoever is coming hears it once on the day, while the shops are still open, with what they
+  said that they bring.
 - The five rules that matter most sit on five cards, on a felt with the two colours of the
   deck of whoever lives there: smoking, shoes, drinks, the quiet hours and until when it goes
   on. Where one of them has no answer, the next one of the form gets its card. **The rest are
@@ -508,6 +526,29 @@ records come from:
 - **Whoever shows no records is an egg.** It has no numbers, and nobody knows what will come out.
 - **What the bench of the Academy says** about somebody, a goal and a week, is on their page
   too, and only they see it.
+
+## The Bulldogs
+
+Some of us are regulars at the same pub, and it's where we celebrate, hold our meetings and
+take the big decisions. Which one it is they only say inside: whoever runs the club writes it
+in its room, and everybody else finds the front of a pub at night, with shadows behind the
+glass.
+
+- **One tap is all it takes.** The next seven days are glasses on a blackboard. Whoever taps
+  one first calls that evening, and nobody has to say yes to it. The next ones are in, and
+  another tap takes them out.
+- **The others hear of it after two minutes**, so a slip is no news. Whoever is in also hears
+  when the hour changes, when it's off or back on, and in the morning of the day.
+- **It needs no reason.** Whoever has one writes it down. When nobody does it's somebody's
+  birthday, or else that it's a Thursday.
+- **Whoever is in is at a window of the pub**, and the captain is at its door.
+- **Everybody has a glass on the shelf**, as full as the last ten evenings saw them. Whoever
+  looks from outside sees them all full.
+- **Every evening leaves a beer mat**: when it was, why, who was there, and one line about what
+  was said or decided, from anybody who was. Whoever forgot to tap has a week to say that they
+  were there too, and an old one that nobody wrote down goes up at any time.
+- **Whoever called it and whoever runs the club** call it off, and take that back. Until it's
+  over any member changes its hour and its reason.
 
 ## The tennis profile
 
@@ -638,9 +679,12 @@ at the bottom of every page.
   they give it to whoever owns it, in Admin > Branches, and that is what opens it. The logo
   draws itself: a potato that has come up, with a leaf for every letter. Without an owner
   there is no Academy anywhere.
-- **The owner has the runners and the riders.** Somebody else can co-own it and have the
-  tennis, and until then the admins have it. Both have a badge next to their other titles,
-  whatever else they are in the clubs, and it lets them change nothing on the site.
+- **The owner is the general manager of the runners and the riders,** and has a badge for
+  that too. They see what is missing from the profile of each one, fill it in or ask for it
+  on WhatsApp, and whoever it is about hears what changed.
+- **Somebody else can co-own it and have the tennis,** and until then the admins have it. Both
+  have the badge of the Academy next to their other titles, whatever else they are in the
+  clubs.
 - **The coach of the players** is whoever has the first seat in the box of the one who runs
   the tennis (Teams). Nobody picks them again.
 - **The page** has the three of them by name, and the rules of the house. Everybody else is a

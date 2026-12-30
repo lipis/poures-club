@@ -46,6 +46,7 @@ const ODD: Record<string, Wakes> = {
 const ORGAN = 900; // ms after the last one
 const PARTY = 9000; // when there is nothing left to find
 const NEW_YEAR = 60_000;
+const RINGS = 10_000; // ms that twelve strikes take
 const DARK = 750; // ms after the glove is tapped
 const LIGHT = 4300;
 const LOOKERS = 11; // pairs of eyes
@@ -131,6 +132,12 @@ export const initFamilyCrooked = (): void => {
       if (left > 0 || hero.classList.contains('is-here')) return;
       hero.classList.add('is-here');
       wake(view, 'is-party', NEW_YEAR);
+      // The tower strikes twelve, on the dot or not at all, and never over the sounds of the
+      // film or of the countdown. Where nobody has tapped anything yet the browser holds a
+      // sound back, and it must not come out with their first tap.
+      if (left > -RINGS && !document.querySelector('dialog[open]')) {
+        later(hear([0, strikes(12)]), RINGS);
+      }
     };
     flap();
     every(flap, calm() ? 1000 : 1000 / per);

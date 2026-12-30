@@ -217,6 +217,19 @@ def add(data, new):
   return runs, rides, rest
 
 
+def renew(data, file):
+  """A new file for a page that has one, as clean() has it. The runs of the page stay if they
+  go on after the last day of the file: the pulls from Garmin know more than it does."""
+  runs, rides, rest, jpegs = clean(file)
+  if data and data['until'] > rest['until']:
+    doors.whole(data['runs'] + data['rides'])
+    trips = {trip['id'] for trip in rest['trips']}
+    runs = data['runs']
+    rides = my_runs.mix(data['rides'], [ride for ride in rides if ride['id'] in trips])
+    rest |= {key: data[key] for key in ('until', 'heights', 'box')}
+  return runs, rides, rest, jpegs
+
+
 ###############################################################################
 # Feet and wheels
 ###############################################################################

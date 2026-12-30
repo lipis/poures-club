@@ -95,7 +95,8 @@
   }
 }
 
-/* Admins only: a quiet pencil, there on every member's page (player.html). */
+/* A quiet pencil: for the admins on every member's page (player.html), and for whoever has the
+   athletes of the Academy on theirs. */
 .player-admin-edit {
   justify-content: center;
   min-width: 36px;
@@ -375,55 +376,75 @@
   }
 }
 
-/* Founders (set by the admin only) get a card on their page. */
-
-.founder-card {
-  position: relative;
+/* The badge of a founder (founders.py), as quiet as a signature: their potato, and two lines. */
+.founder-line {
   display: flex;
-  gap: 18px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   align-items: center;
-  margin: 20px 0;
-  padding: 20px;
-  overflow: hidden;
-  border: 1px solid var(--oc-yellow-3);
-  border-radius: 16px;
-  background: linear-gradient(135deg, var(--oc-yellow-0), var(--oc-white) 70%);
-  .founder-card-art {
-    display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  margin: 16px 0;
+  padding: 8px 14px 8px 8px;
+  border: 1px solid var(--oc-gray-2);
+  border-radius: 12px;
+  color: var(--oc-gray-7);
+  font-size: 14px;
+  line-height: 1.4;
+  .founder-line-potato {
     flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 64px;
-    height: 64px;
-    border-radius: 16px;
-    background: var(--oc-yellow-1);
-    font-size: 36px;
-    transform: rotate(-8deg);
-    box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--oc-yellow-9) 35%, transparent);
+    width: 44px;
+    height: 44px;
+    > svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      /* The ears and the brim of a hat stick out. */
+      overflow: visible;
+    }
   }
-  .founder-card-text {
-    min-width: 0;
+  /* Next to the potato at any width. The switch goes below when it doesn't fit. */
+  dl {
+    flex: 1 1 auto;
+    max-width: calc(100% - 56px);
+    margin: 0;
+    > div {
+      display: flex;
+      gap: 8px;
+    }
   }
-  .founder-card-kicker {
-    color: var(--oc-yellow-9);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: .04em;
-    text-transform: uppercase;
-  }
-  h2 {
-    margin: 2px 0 4px;
-    font-size: 20px;
-    font-weight: 700;
-    text-align: left;
-  }
-  p {
-    margin: 0 0 6px;
-    color: var(--oc-gray-7);
-  }
-  a {
-    color: var(--oc-yellow-9);
+  dt {
+    flex: none;
+    color: var(--oc-gray-6);
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  dd {
+    min-width: 0;
+    margin: 0;
+  }
+  /* What they are now. */
+  > dl > :last-child > dd {
+    color: var(--oc-gray-9);
+    font-weight: 600;
+  }
+  &.is-off > :not(form) {
+    opacity: .45;
+  }
+  form {
+    margin: 0;
+  }
+  button {
+    display: inline-flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--oc-gray-7);
+    font-size: 13px;
+    text-align: left;
   }
 }
 
@@ -434,7 +455,7 @@
 }
 
 /* Wide screens: the page splits in two. Who they are (photo, tags, numbers,
-   founder card, achievements) on the left, their tennis (chart and results)
+   a founder's badge, achievements) on the left, their tennis (chart and results)
    on the right. A member with no tennis keeps one column. */
 .player-layout {
   display: grid;

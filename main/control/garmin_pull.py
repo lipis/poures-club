@@ -12,10 +12,8 @@ and the one of road.py. Nobody carries a file to them (Lipis, 2026-12-30).
    from before stays as it is (my_runs.mix()).
 
 A pull with nothing in it changes nothing: more likely somebody closed their profile than
-sat down for a month. The page of road.py takes a whole file at the same door too, one with
-its words and its photos (road.clean()):
-
-  curl -F pass=... -F page=road -F file=@road.json https://poures.club/clubs/garmin/pull/
+sat down for a month. The words and the photos of the page of road.py are in a whole file, and
+that one has a door of its own (control/page_files.py).
 """
 
 import collections
@@ -107,9 +105,9 @@ def read_file():
   if not raw or len(raw) > MOST_BYTES:
     raise ValueError('No file, or too big')
   file = json.loads(raw)
-  if not isinstance(file, dict):
-    raise ValueError('Not a file of runs')
-  if file.get('since'):
+  if not isinstance(file, dict) or 'since' not in file:
+    raise ValueError('Not a pull')
+  if file['since']:
     date.fromisoformat(file['since'])
   return file
 
@@ -117,7 +115,7 @@ def read_file():
 def bring(page, member_db):
   """Puts the file of this request on the page, and says how many are new there or gone."""
   file = read_file()
-  if 'since' in file and not any(file.get(sport) for sport in page.sports):
+  if not any(file.get(sport) for sport in page.sports):
     return {'new': 0, 'gone': 0}
   old, now = page.take_in(member_db, file)
   return {'new': len(now - old), 'gone': len(old - now)}

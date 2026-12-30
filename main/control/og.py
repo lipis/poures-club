@@ -78,7 +78,7 @@ PAGE_CLUBS = {
   'race-page': club_keys.TENNIS,
 }
 # Goes up when these pictures change, so chat apps fetch the new ones.
-PAGES_VERSION = 8
+PAGES_VERSION = 9
 
 
 @app.template_global()
@@ -261,11 +261,7 @@ def og_player(username):
     subtitle = club_names(user_db) or 'Μέλος των Πουρέδων'
     if user_db.wc3_race:
       stats.append(('Φυλή', user_db.wc3_race[2]))
-  # Like the page: a tennis player's picture says nothing about founders.
-  founder = user_db.founder and not tennis
-  if founder:
-    kicker = 'Ιδρυτής · από το %s' % config.FOUNDED_YEAR
-  elif theme:
+  if theme:
     kicker = dict((key, name) for key, _, name in club_keys.CLUBS)[theme]
   else:
     kicker = 'Παίκτης' if tennis else 'Μέλος'
@@ -282,7 +278,9 @@ def og_player(username):
       kicker=kicker,
       brand=brand(),
       icons=club_icons(user_db, skip=club_keys.TENNIS if tennis else theme),
-      founder=founder,
+      # Their potato on the photo, and no word of it. The picture of a tennis player is about
+      # their tennis.
+      founder=user_db.founder and not tennis,
       theme=theme,
       court=tennis,
       flag=og_cards._flag(teams.flag_of(user_db), 136) if tennis else None,
@@ -671,6 +669,21 @@ def og_marathon():
 @app.route('/og/cycling.png')
 def og_cycling():
   return og_garmin(club_keys.CYCLING)
+
+
+@app.route('/og/bulldogs.png')
+def og_bulldogs():
+  """The same for everybody: a link in a chat says nothing of what goes on in there."""
+  return png(
+    og_image.render(
+      'Bulldogs',
+      kicker='Club · Οι θαμώνες',
+      subtitle='Ένα μαγαζί μάς ξέρει όλους με το μικρό μας.',
+      theme=club_keys.BULLDOGS,
+      brand=brand(),
+    ),
+    3600,
+  )
 
 
 @app.route('/og/records.png')

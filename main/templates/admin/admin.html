@@ -25,6 +25,15 @@
     </div>
   # endif
 
+  ## Left for one of the pages that are made of a file (control/page_files.py).
+  # if files_waiting()
+    <div class="admin-note">
+      <span class="bi bi-inbox-fill"></span>
+      <span><strong>Something new</strong> waits for one of the hidden pages.</span>
+      <a href="{{url_for('admin_hidden')}}">See it</a>
+    </div>
+  # endif
+
   ## From whoever runs something, for the one they talk to (branches.py).
   # set told = branches_waiting()
   # if told
@@ -191,6 +200,23 @@
                 <button class="btn btn-primary btn-sm"><img class="club-svg" src="/p/img/clubs/tennis.svg" alt=""> Add to Tennis</button>
               </form>
             </div>
+          # endfor
+        </section>
+      # endif
+      ## The live matches that closed by themselves (control/live_forgotten.py).
+      # if forgotten
+        <section class="admin-card admin-forgotten-card">
+          <header>
+            <h2><span class="bi bi-hourglass-bottom"></span> Forgotten matches <span class="badge">{{forgotten|length}}</span></h2>
+            <a href="{{url_for('admin_forgotten')}}">Open</a>
+          </header>
+          # for one in forgotten[:5]
+            <a class="forgot-who" href="{{url_for('admin_forgotten', _anchor='m%d' % one.id)}}">
+              # for player_db in one.players
+                <img src="{{player_db.avatar_url_size(64)}}" alt="">
+              # endfor
+              <span><strong>{{one.names}}</strong> <small>{{one.state}}{{' · %s' % one.score if one.score}}</small></span>
+            </a>
           # endfor
         </section>
       # endif

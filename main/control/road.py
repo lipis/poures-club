@@ -1,7 +1,7 @@
 """The runs and the rides of one member (road.py). A hidden page: only the list
 in the admin and their own profile (own_pages.py) lead to it. Its address is a
-secret, who gets in is in control/secret_page.py, and what is on it comes from Garmin by
-itself (control/garmin_pull.py)."""
+secret, who gets in is in control/secret_page.py, and what is new on it comes from Garmin
+by itself (control/garmin_pull.py)."""
 
 import functools
 import itertools
@@ -32,6 +32,7 @@ from i18n import gettext as _
 from road_story import fans_story
 
 from main import app
+from . import page_files
 from . import watch
 from .history import viewer
 from .my_runs import LINE
@@ -46,6 +47,8 @@ from .og import png
 from .secret_page import TapForm
 from .secret_page import page_title
 from .secret_page import words_of
+
+MOST_BYTES = 16 * 1024 * 1024  # of the file
 
 # An entity holds 1 MB, so the runs, the rides and the photos are in many. They
 # belong to one version of the file, and the one with all the rest of it says
@@ -166,10 +169,10 @@ def save(runs, rides, rest, jpegs=None):
 
 
 def take_in(rider_db, file):
-  """What control/garmin_pull.py has for the page, the days since or a whole file: ({the ids
-  of what was there}, {of what is there now})."""
+  """What control/garmin_pull.py has for the page, the days since: ({the ids of what was
+  there}, {of what is there now})."""
   data = saved()
-  runs, rides, *rest = road.add(data, file) if data and 'since' in file else road.clean(file)
+  runs, rides, *rest = road.add(data, file) if data else road.clean(file)
   save(runs, rides, *rest)
   picture(rider_db, page_file(rider_db))  # ready before a chat asks for it
   before = data['runs'] + data['rides'] if data else []
@@ -488,3 +491,14 @@ def road_photo(rider_db, index, version, kind):
   # Every file has its own addresses.
   response.headers['Cache-Control'] = 'private, max-age=31536000, immutable'
   return response
+
+
+@page_files.takes('road', my_runs.is_owner, MOST_BYTES, 'This is not a file of runs and rides.')
+@with_rider
+def put_road(rider_db, file):
+  """A whole file, for other words or photos. The page has no form for it, as nobody has to
+  bring the runs."""
+  runs, rides, rest, jpegs = road.renew(saved(), file)
+  save(runs, rides, rest, jpegs)
+  picture(rider_db, page_file(rider_db))  # ready before a chat asks for it
+  return '%d runs and %d rides are in.' % (len(runs), len(rides))

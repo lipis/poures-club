@@ -55,7 +55,7 @@ def given(key, user_key, by_key):
     else:
       title = '%s: %s' % (i18n.gettext(branch.title), i18n.gettext(branch.name))
       body = i18n.gettext(
-        'Σου το έδωσε: {name}. Διάβασε πρώτα τους κανόνες, είναι λίγοι.', name=name_of(by_db)
+        'Σου το έδωσε: {name}. Διάβασε πρώτα τους κανόνες, είναι λίγοι.', name=push.signed(by_db)
       )
     url = branch.url()
   push.send(user_db, title, body, url or '/', tag='branch-%s' % key)

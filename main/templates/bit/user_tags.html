@@ -4,8 +4,8 @@
   # endif
 # endmacro
 ## A tennis player's page (tennis_profile) leaves out what the rest of it says already, and
-## what's about the Poures themselves: Founder and Godfather. That somebody is in a closed
-## club shows only to whoever is in too.
+## Godfather. Founder is always there, on every page and with the badge turned off too
+## (founders.py). That somebody is in a closed club shows only to whoever is in too.
 # set unsaid = closed_clubs()|list + (['tennis'] if tennis_profile else [])
 # set club_tags = user_db.club_tags|rejectattr(0, 'in', unsaid)|list
 # set owned_clubs = user_db.owned_clubs|rejectattr(0, 'in', closed_clubs())|list
@@ -13,13 +13,15 @@
 # set race = user_db.wc3_race
 ## The member's Elo in the clubs that keep one (club_elo.py), next to the club.
 # set elos = club_elos(user_db)
-# set founder_tag = user_db.founder and not tennis_profile
+# set founder_tag = user_db.founder
 # set godfather_tag = user_db.named_poures and not tennis_profile
 ## The mentor of the Poures, for life (mentors.py): on every page of theirs.
 # set mentor_tag = user_db.mentor
 ## Their branch of the Poures Academy (academy.py): on every page of theirs too, and while
 ## there is an Academy to go to.
 # set academy_tag = user_db.academy and academy_branch()
+## The general manager of whoever runs and rides, which is whoever owns that branch.
+# set manager_tag = academy_tag and manages_athletes(user_db)
 ## The music director of Poures TV (control/backstage.py), for whoever may know who that is.
 # set director_tag = directs(user_db) and shows_director()
 ## Found half of the easter eggs (eggs.py): only they see it, it's the way into the
@@ -30,7 +32,7 @@
 # set fan_tag = user_db.fan and not user_db.is_player
 # if fan_tag or egg_tag or founder_tag or mentor_tag or academy_tag or director_tag or godfather_tag or club_tags or owned_clubs
   # set history_url = url_for('history')
-  # set club_links = {'tennis': history_url + '#tennis', 'chess': chess_url(user_db) or url_for('club_chess'), 'agents': url_for('club_agents'), 'warcraft3': url_for('club_warcraft'), 'marathon': url_for('club_marathon'), 'cycling': url_for('club_cycling'), 'poker': persona_url(user_db) or url_for('club_poker')}
+  # set club_links = {'tennis': history_url + '#tennis', 'chess': chess_url(user_db) or url_for('club_chess'), 'agents': url_for('club_agents'), 'warcraft3': url_for('club_warcraft'), 'marathon': url_for('club_marathon'), 'cycling': url_for('club_cycling'), 'bulldogs': url_for('club_bulldogs'), 'poker': persona_url(user_db) or url_for('club_poker')}
   <ul class="user-tags {{tags_class}}">
     # if founder_tag
       <li class="tag-founder"><a href="{{history_url}}#founders"><img class="club-svg" src="/p/img/clubs/everything.svg" alt=""> {{_('Ιδρυτής')}}</a></li>
@@ -43,6 +45,9 @@
     # endif
     # if academy_tag
       <li class="tag-academy"><a href="{{url_for('academy_home')}}"><img class="club-svg" src="/p/img/academy/mark.svg" alt=""> Poures Academy {{user_db.academy}} <span class="tag-owner-word">{{_(academy_title(user_db))}}</span></a></li>
+    # endif
+    # if manager_tag
+      <li class="tag-manager" title="{{_('Ο Garmin των Πουρέδων.')}}"><a href="{{url_for('athletes')}}"><span class="bi bi-stopwatch-fill"></span> {{_('Τρέξιμο και ποδήλατο')}} <span class="tag-owner-word">{{_('Γενικός διευθυντής')}}</span></a></li>
     # endif
     # if director_tag
       <li class="tag-director"><a href="{{url_for('backstage' if backstage_door() else 'tv_home')}}"><span class="bi bi-sliders"></span> Poures TV <span class="tag-owner-word">{{_('Μουσικός διευθυντής')}}</span></a></li>
