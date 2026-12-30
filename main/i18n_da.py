@@ -5059,7 +5059,6 @@ DA = {
   'Μόνο οι δύο τους, και ένα κερί.': 'Kun de to og et stearinlys.',
   'Αποκλειστικό': 'Eksklusivt',
   '«Ουδέν σχόλιο.»': '“Ingen kommentarer.”',
-  'Ουδέν σχόλιο.': 'Ingen kommentarer.',
   'Κάποιοι, κάπου, κάτι έφαγαν.': 'Nogen har spist noget et eller andet sted.',
   'Η φωτογραφία είναι αυθεντική. Η πατάτα έτρεχε.': 'Billedet er ægte. Kartoflen løb.',
   'Το βλέπεις γιατί είπαν ναι στους παπαράτσι.': 'Du ser det, fordi de sagde ja til paparazzierne.',

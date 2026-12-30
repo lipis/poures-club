@@ -5059,7 +5059,6 @@ ES = {
   'Μόνο οι δύο τους, και ένα κερί.': 'Solo los dos, y una vela.',
   'Αποκλειστικό': 'Exclusiva',
   '«Ουδέν σχόλιο.»': '«Sin comentarios.»',
-  'Ουδέν σχόλιο.': 'Sin comentarios.',
   'Κάποιοι, κάπου, κάτι έφαγαν.': 'Alguien, en algún sitio, comió algo.',
   'Η φωτογραφία είναι αυθεντική. Η πατάτα έτρεχε.': 'La foto es auténtica. La patata iba corriendo.',
   'Το βλέπεις γιατί είπαν ναι στους παπαράτσι.': 'Lo ves porque les dijeron que sí a los paparazzi.',

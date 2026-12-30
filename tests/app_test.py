@@ -15624,10 +15624,15 @@ class AppTest(unittest.TestCase):
     [photo] = {self.on_tv(user_db) for user_db in (None, self.alice, self.bob, self.carol, neo)}
     says, to = photo
     self.assertEqual(to, '')
-    self.assertIn('Παπαράτσι: Ουδέν σχόλιο.', says)
+    self.assertIn('«Ουδέν σχόλιο.»', says)
     self.assertIn('src="/p/img/tv/no-comment.svg"', says)
     for text in ('Alice', 'Bob', 'Carol', 'Tsuru', 'σούσι', '/bets/', 'avatar', '/p/img/bet/'):
       self.assertNotIn(text, says)
+    # And not next to the top of the ranking, which is these two.
+    tv_spots = importlib.import_module('control.tv_spots')
+    one = self.ads_for()['dinner_news']
+    with self.app.test_request_context('/'):
+      self.assertEqual(tv_spots.headlines([one]), tv_spots.headlines([]))
     self.assertIn('Alice: «Ουδέν σχόλιο».', self.bet_page_at(self.bob, url))
     self.assertNotIn('bet-press', self.bet_page_at(self.carol, url))
     # They may change their mind, both ways.
@@ -20669,10 +20674,10 @@ class AppTest(unittest.TestCase):
     self.assertLessEqual({'medicine', 'rust', 'debt'}, set(demo))
     self.assertIn('Στο demo βγαίνουν όλες', demo['rust'].why)
     # One of the two that the paparazzi have, by turns.
-    for dice, news in ((0.1, 'Ουδέν σχόλιο.'), (0.9, 'Τώρα: Δείπνο με Alice και ')):
+    for dice, says in ((0.1, '«Ουδέν σχόλιο.»'), (0.9, 'Τώρα: Δείπνο με Alice και ')):
       with mock.patch('random.random', return_value=dice):
         one = self.ads_for(self.admin, live_db, all_of_them=True)['dinner_news']
-      self.assertIn(news, one.news)
+      self.assertIn(says, self.ad(one))
       self.assertIn('Στο demo βγαίνουν όλες', one.why)
       self.assertNotIn('None', self.ad(one))
 

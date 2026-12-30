@@ -4851,7 +4851,6 @@ EN = {
   'Μόνο οι δύο τους, και ένα κερί.': 'Just the two of them, and a candle.',
   'Αποκλειστικό': 'Exclusive',
   '«Ουδέν σχόλιο.»': '“No comment.”',
-  'Ουδέν σχόλιο.': 'No comment.',
   'Κάποιοι, κάπου, κάτι έφαγαν.': 'Somebody, somewhere, ate something.',
   'Η φωτογραφία είναι αυθεντική. Η πατάτα έτρεχε.': 'The photo is genuine. The potato was running.',
   'Το βλέπεις γιατί είπαν ναι στους παπαράτσι.': "You're seeing this because they said yes to the paparazzi.",

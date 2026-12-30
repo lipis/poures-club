@@ -63,12 +63,10 @@ def in_the_news():
 
 
 def no_comment():
-  return dict(
-    near=tv_spots.LIVE,
-    url='',
-    why=_('Το βλέπεις γιατί κάποιοι δεν ήθελαν να το δεις.'),
-    news='%s: %s' % (_('Παπαράτσι'), _('Ουδέν σχόλιο.')),
-  )
+  """It isn't in the line at the bottom of the screen: the top of the ranking runs there too,
+  and next to these words it would look as if it said who."""
+  why = _('Το βλέπεις γιατί κάποιοι δεν ήθελαν να το δεις.')
+  return dict(near=tv_spots.LIVE, url='', why=why, news='')
 
 
 def report(shown, stage):
