@@ -261,11 +261,7 @@ def og_player(username):
     subtitle = club_names(user_db) or 'Μέλος των Πουρέδων'
     if user_db.wc3_race:
       stats.append(('Φυλή', user_db.wc3_race[2]))
-  # Like the page: a tennis player's picture says nothing about founders.
-  founder = user_db.founder and not tennis
-  if founder:
-    kicker = 'Ιδρυτής · από το %s' % config.FOUNDED_YEAR
-  elif theme:
+  if theme:
     kicker = dict((key, name) for key, _, name in club_keys.CLUBS)[theme]
   else:
     kicker = 'Παίκτης' if tennis else 'Μέλος'
@@ -282,7 +278,9 @@ def og_player(username):
       kicker=kicker,
       brand=brand(),
       icons=club_icons(user_db, skip=club_keys.TENNIS if tennis else theme),
-      founder=founder,
+      # Their potato on the photo, and no word of it. The picture of a tennis player is about
+      # their tennis.
+      founder=user_db.founder and not tennis,
       theme=theme,
       court=tennis,
       flag=og_cards._flag(teams.flag_of(user_db), 136) if tennis else None,

@@ -16,11 +16,6 @@
   background: var(--oc-blue-0);
   color: var(--oc-blue-9);
 }
-.founder-card .founder-card-race.race-human {
-  border-color: var(--oc-blue-2);
-  background: var(--oc-blue-0);
-  color: var(--oc-blue-9);
-}
 .warcraft-page .wc-card.race-human {
   .wc-race {
     color: var(--oc-blue-3);
@@ -42,11 +37,6 @@
 }
 .race-pick.race-orc input:checked + span {
   border-color: var(--oc-green-5);
-  background: var(--oc-green-0);
-  color: var(--oc-green-9);
-}
-.founder-card .founder-card-race.race-orc {
-  border-color: var(--oc-green-2);
   background: var(--oc-green-0);
   color: var(--oc-green-9);
 }
@@ -74,11 +64,6 @@
   background: var(--oc-grape-0);
   color: var(--oc-grape-9);
 }
-.founder-card .founder-card-race.race-undead {
-  border-color: var(--oc-grape-2);
-  background: var(--oc-grape-0);
-  color: var(--oc-grape-9);
-}
 .warcraft-page .wc-card.race-undead {
   .wc-race {
     color: var(--oc-grape-3);
@@ -100,11 +85,6 @@
 }
 .race-pick.race-nightelf input:checked + span {
   border-color: var(--oc-indigo-5);
-  background: var(--oc-indigo-0);
-  color: var(--oc-indigo-9);
-}
-.founder-card .founder-card-race.race-nightelf {
-  border-color: var(--oc-indigo-2);
   background: var(--oc-indigo-0);
   color: var(--oc-indigo-9);
 }
@@ -132,11 +112,6 @@
   background: var(--oc-gray-0);
   color: var(--oc-gray-9);
 }
-.founder-card .founder-card-race.race-random {
-  border-color: var(--oc-gray-2);
-  background: var(--oc-gray-0);
-  color: var(--oc-gray-9);
-}
 .warcraft-page .wc-card.race-random {
   .wc-race {
     color: var(--oc-gray-3);
@@ -145,19 +120,6 @@
 .ul-badge.race-random {
   background: var(--oc-gray-0);
   color: var(--oc-gray-9);
-}
-
-.founder-card .founder-card-race {
-  display: flex;
-  width: fit-content;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 8px;
-  padding: 3px 10px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 700;
 }
 
 .user-edit-race {
