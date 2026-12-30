@@ -43,6 +43,19 @@ The locked ones are in `LOCKED`, in `main/clubs.py`. A club that isn't there has
 one tap on its page asks, and its captain hears it on the phone and says yes or no.
 After a no you can ask again in a week. In Marathon and Cycling a Garmin opens it at once.
 
+## Who runs what
+
+A branch is a part of the site that somebody runs without being an admin: a club and its
+captain, Stoixismash, the runners of the Academy. The admins give each one to one member,
+move it and take it back, in Admin > Branches. While nobody has it, they run it.
+
+- **Every branch has its rules:** what they can do, what isn't theirs, and what we ask of
+  them. They are on top of the page that it is run from, open until whoever has it says that
+  they have read them, and open again once one changes.
+- **Under the rules there is a box to talk to the one who runs the site:** what is missing,
+  what happened. It rings on the phone, and an answer comes back. It stays between the two
+  of them.
+
 ## The tennis ranking
 
 It's the classic Elo of chess with two rules of our own:
@@ -260,10 +273,9 @@ The way in is under every live match and on Poures TV. The rules are on top of
    the match is never saved.
 6. **One bet, not many:** somebody has one coupon on a match, and two people have one
    with each other at a time.
-7. **It has an owner,** one member that an admin picks on their page in Admin > Members.
-   Their name is at the end of the page, and they can
-   delete a coupon that was a mistake, like an admin, unless they are on it. The control
-   room is theirs, and nothing else in the admin.
+7. **It has an owner,** one member that an admin picks in Admin > Branches. Their name is at
+   the end of the page, and they can delete a coupon that was a mistake, like an admin,
+   unless they are on it. The control room is theirs, and nothing else in the admin.
 
 The page ends like the one of a betting company, and says there that it isn't one. The two
 sides to tap are on everybody's homepage, on the page of the live match and under Poures
@@ -501,13 +513,13 @@ member, with a second job, or somebody from outside.
 Running, cycling and tennis under one roof, with a page at `/academy/` and a small link to it
 at the bottom of every page.
 
-- **It has branches, and a branch is a place.** An admin writes the place on the page of the
-  member who owns it, in Admin > Members, and that is what opens it. The logo draws itself:
-  a potato that has come up, with a leaf for every letter. Without a branch there is no
-  Academy anywhere.
+- **It has branches of its own, and each one is a place.** An admin writes the place when
+  they give it to whoever owns it, in Admin > Branches, and that is what opens it. The logo
+  draws itself: a potato that has come up, with a leaf for every letter. Without an owner
+  there is no Academy anywhere.
 - **The owner has the runners and the riders.** Somebody else can co-own it and have the
-  tennis. Both have a badge next to their other titles, whatever else they are in the clubs,
-  and it lets them change nothing on the site.
+  tennis, and until then the admins have it. Both have a badge next to their other titles,
+  whatever else they are in the clubs, and it lets them change nothing on the site.
 - **The coach of the players** is whoever has the first seat in the box of the one who runs
   the tennis (Teams). Nobody picks them again.
 - **The page** has the three of them by name, and the rules of the house. Everybody else is a

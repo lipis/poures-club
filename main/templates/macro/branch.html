@@ -1,0 +1,88 @@
+## What goes in the room of a branch (branches.py), right under its top: the rules of whoever has
+## it, and what they and the one who listens tell each other. Nothing at all for somebody who has
+## nothing to do with it. Import it with context.
+# macro card(key)
+  # set it = branch_card(key)
+  # if it
+    <section class="branch-card" id="branch">
+      <details class="branch-rules" {{'open' if it.mine and not it.read}}>
+        <summary>
+          <span class="bi bi-journal-bookmark-fill" aria-hidden="true"></span>
+          <span>
+            <b>{{_('Οι κανόνες σου') if it.mine else _('{title}: οι κανόνες', title=_(it.branch.title))}}</b>
+            <small>
+              # if not it.mine
+                {{_('Ό,τι μπορεί, το μπορείς κι εσύ.')}}
+              # elif it.read
+                {{_('Τους διάβασες στις {date}.', date=it.read|date_text('day'))}}
+              # elif it.before
+                {{_('Κάτι άλλαξε από την τελευταία φορά.')}}
+              # else
+                {{_('Διάβασέ τους μία φορά και μετά κλείνουν.')}}
+              # endif
+            </small>
+          </span>
+          <span class="bi bi-chevron-down" aria-hidden="true"></span>
+        </summary>
+        {{rules(it.branch, _)}}
+        # if it.mine and not it.read
+          <form method="POST" action="{{url_for('branch_read', key=key)}}">
+            {{back()}}
+            <button class="btn btn-primary btn-lg"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Εντάξει, τους διάβασα')}}</button>
+          </form>
+        # endif
+      </details>
+      # if it.listener
+        <div class="branch-talk">
+          # set they = it.listener.nickname or it.listener.name
+          <p class="branch-said">
+            <img src="{{it.listener.avatar_url_size(96)}}" alt="{{they}}">
+            <span>{{_('Τι λείπει; Τι έγινε; Πες μου. Έρχεται στο κινητό μου και το βλέπουμε μόνο οι δύο μας.')}}</span>
+          </p>
+          # for note in it.notes|reverse
+            <p class="branch-said is-mine"><span>{{note.text}}</span> <small>{{note.created|local_day|date_text('tiny')}}</small></p>
+            # if note.answered
+              <p class="branch-said"><img src="{{it.listener.avatar_url_size(96)}}" alt="{{they}}"> <span>{{note.answer}}</span></p>
+            # endif
+          # endfor
+          <form method="POST" action="{{url_for('branch_say', key=key)}}">
+            {{back()}}
+            <textarea class="form-control" name="text" rows="1" maxlength="{{it.longest}}" required aria-label="{{_('Μήνυμα για: {name}', name=they)}}" placeholder="{{_('Γράψε μου…')}}"></textarea>
+            <button class="btn btn-primary btn-loading"><span class="bi bi-send" aria-hidden="true"></span> {{_('Στείλε')}}</button>
+          </form>
+        </div>
+      # endif
+    </section>
+  # endif
+# endmacro
+
+## With every tap: the token, and the page to come back to.
+# macro back()
+  {{undo_form().csrf_token}}
+  <input type="hidden" name="next" value="{{request.path}}">
+# endmacro
+
+## say: the language of whoever reads them, which for an admin is English.
+# macro rules(branch, say)
+  <div class="branch-lists">
+    # for what, icon, title, lines in [('can', 'check-lg', 'Στα χέρια σου', branch.can), ('cannot', 'x-lg', 'Όχι στα χέρια σου', branch.cannot), ('asks', 'heart-fill', 'Τι σου ζητάμε', branch.asks)] if lines
+      <section class="is-{{what}}">
+        <h3>{{say(title)}}</h3>
+        <ul>
+          # for line in lines
+            <li><span class="bi bi-{{icon}}" aria-hidden="true"></span> <span>{{say(line)}}</span></li>
+          # endfor
+        </ul>
+      </section>
+    # endfor
+  </div>
+# endmacro
+
+## A picture of ours, or one of Bootstrap Icons.
+# macro icon(branch, look='branch-icon')
+  # if branch.icon.startswith('/')
+    <img class="{{look}}" src="{{branch.icon}}" alt="">
+  # else
+    <span class="{{look}} bi bi-{{branch.icon}}" aria-hidden="true"></span>
+  # endif
+# endmacro

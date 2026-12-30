@@ -2,11 +2,13 @@
 ## they should go for (control/academy.py).
 # extends 'base.html'
 # import 'macro/academy_desk.html' as desk with context
+# import 'macro/branch.html' as branch with context
 
 # block content
   <div class="row history-page academy-desk">
     <div class="col-xs-12">
       {{desk.board('running', line, counts, desks)}}
+      {{branch.card('academy')}}
 
       # if news or derby
         <div class="academy-row">

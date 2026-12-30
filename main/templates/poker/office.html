@@ -2,6 +2,7 @@
 ## the desk, everything that he has back there (macro/poker_back.html), and for whoever runs the
 ## club whatever they can do from there.
 # extends 'base.html'
+# import 'macro/branch.html' as branch with context
 # import 'macro/persona.html' as cast with context
 # import 'macro/google_photos.html' as google with context
 # from 'macro/poker_back.html' import backdoor, backroom, desk
@@ -55,6 +56,7 @@
           # endif
         </div>
       </header>
+      {{branch.card('poker')}}
 
       ## The back door, for whoever holds the key: who gets in, and what gets out.
       # if door
