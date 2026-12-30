@@ -1,8 +1,13 @@
 ## A night on Poures TV in the header of every page (control/poker_tv.in_header()), in the
-## place of the match that is on: the clock, and the way in. It says no more than that.
+## place of the match that is on: the clock, and the way in. It says no more than that, but
+## for the words that the game begins with, for a quarter of an hour.
 # from 'macro/clock24.html' import clock
 <a class="tune-in-box is-night {{'is-demo' if night.demo}}" href="{{url_for('tv_home')}}" data-ref="{{night.ref}}" data-tag="{{night.tag}}" aria-label="Poures TV: Tune in" title="Poures TV">
   <span class="tune-in-on" aria-hidden="true"><span class="tune-in-roll"><span class="tune-in-live"><i></i> {{'DEMO' if night.demo else 'LIVE'}}</span></span></span>
-  <span class="tune-in-clock" aria-hidden="true">{{clock(until=night.until or '', zone='' if night.until else 'Europe/Athens')}}</span>
+  # if night.dealt
+    <span class="tune-in-clock is-dealt" aria-hidden="true"><b>SHUFFLE UP</b> <b>AND DEAL!</b></span>
+  # else
+    <span class="tune-in-clock" aria-hidden="true">{{clock(until=night.until or '', zone='' if night.until else 'Europe/Athens')}}</span>
+  # endif
   <span class="tune-in-go" aria-hidden="true"><span><span class="bi bi-play-fill"></span> <b>Tune in</b></span></span>
 </a>

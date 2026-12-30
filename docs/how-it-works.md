@@ -525,6 +525,12 @@ member can host.
   With one more tap it is Poures TV. It needs no account, it stays on by itself, and an old
   one from a drawer does fine. There is no name and no money on it, and a while after the
   night the address opens nothing.
+- **The night starts with a real announcer.** The host's button plays the one of the World
+  Series of Poker, in his own video on YouTube, and every screen in the room writes the words
+  as he says them. With the last one the cards are dealt: the phone of everybody who is coming
+  rings with good luck and their name, and the page of the night fills with confetti. Whoever
+  runs the night can see it all before, and that tells nobody. If the video doesn't play, the
+  night starts without it.
 - Whoever is coming hears it once on the day, while the shops are still open, with what they
   said that they bring.
 - The five rules that matter most sit on five cards, on a felt with the two colours of the

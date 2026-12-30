@@ -71,6 +71,10 @@ The short list. If you want to change something here, talk about it first.
   on the Greek pages and English on the others, and the screen writes it in English for
   everybody, as on the tour. After a game to love it has one word more: Πουρές! The page of
   the umpire never says a thing.
+- **A real voice is the real one.** The announcer who opens a poker night is in a video that
+  his own people put on YouTube, in the player of YouTube, with the link to it. We never
+  imitate the voice or the face of somebody, we don't keep a copy, and what we add goes
+  around the picture, never on it.
 - **"You have to beat the champ to be the champ."** The World Champion of chess has the
   title until somebody wins it from them in a match. The points of the year only say who gets
   to try, the Elo says nothing, and a level match changes nothing.
