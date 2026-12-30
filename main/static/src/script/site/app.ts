@@ -9,6 +9,7 @@ import {initAcademyNow} from './academy-now';
 import {initAgents} from './agents';
 import {initAnnex} from './annex';
 import {initClear} from './annex-clear';
+import {initMarks} from './annex-mark';
 import {initAuth, initAuthOnce} from './auth';
 import {initBackstage} from './backstage';
 import {initBand} from './band';
@@ -173,6 +174,7 @@ export const initPage = (): void => {
   initAgents();
   initAnnex();
   initClear();
+  initMarks();
   initAppGuide();
   initBig3();
   initPokerDoor();
