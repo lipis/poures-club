@@ -1,4 +1,6 @@
-## The photo of a member: from Google Photos, or on a phone taken there and then.
+## The photo of a member: from Google Photos, or on a phone taken there and then. photo_box: where
+## it shows. photo_new: what the button for Google says, where this is only for a new one and not
+## for taking it off.
 # import 'macro/google_photos.html' as google with context
 # set photo_db_form = photo_form()
 # set photo_user_arg = {} if user_db.key.id() == current_user.id else {'user_id': user_db.key.id()}
@@ -31,8 +33,8 @@
       </div>
     </template>
   </form>
-  {{google.button('photo/%d' % user_db.key.id(), 'Google Photos', look='btn-default', more='btn-sm photo-pick')}}
-  # if user_db.photo
+  {{google.button('photo/%d' % user_db.key.id(), photo_new or 'Google Photos', look='btn-default', more='btn-sm photo-pick')}}
+  # if user_db.photo and not photo_new
     <form method="POST" action="{{url_for('photo_remove', **photo_user_arg)}}">
       {{photo_db_form.csrf_token}}
       <input type="hidden" name="next" value="{{request.path}}">

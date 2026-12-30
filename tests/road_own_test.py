@@ -57,6 +57,7 @@ class QuestionsTest(unittest.TestCase):
     shop, crazy, far, steps, one, *_rest = asked
     self.assertEqual(shop['text'], 'Do you have a photo of the shop, with you in it?')
     self.assertEqual((one['day'], one['row']['id']), (date(2021, 5, 2), 2))
+    self.assertEqual((far['on_wheels'], one['on_wheels']), (True, False))
     self.assertEqual(one['hint'], 'Search for “2 May 2021” in Google Photos.')
     # That one takes more than a day.
     self.assertEqual(far['hint'], 'Search for “August 2023” in Google Photos.')
@@ -131,6 +132,27 @@ class QuestionsTest(unittest.TestCase):
     again = road_own.put_off(own, 'shop', today)
     for rest, comes in ((road_own.REST, False), (4 * road_own.REST, True)):
       self.assertEqual(bool(road_own.due([{'key': 'shop'}], again, today + rest)), comes)
+
+  def test_what_they_gave_today(self):
+    given = lambda own, today=TODAY: road_own.given(own, today)
+    self.assertIsNone(given({}))
+    own = road_own.say({}, 'says-climb', 'Up', TODAY, 'a')
+    self.assertEqual(given(own)['text'], 'Up')
+    self.assertIsNone(given(own, TODAY + DAY))
+    self.assertIsNone(given(road_own.take_back(own, 'climb')))
+    own = road_own.say(own, 'line', 'Go', TODAY, 'b')
+    self.assertEqual(given(own)['text'], 'Go')
+    self.assertIsNone(given(road_own.take_back(own, 'b')))
+    own = road_own.add_photo(own, {'id': 'one'})
+    self.assertEqual(given(own)['text'], 'Go')
+    own = road_own.answered(own, TODAY, 'photo', 'photo-one')
+    self.assertEqual(given(own), {'id': 'one'})
+    self.assertFalse(road_own.is_put_off(own, TODAY))
+    # Later gives nothing, and is over the next day too.
+    own = road_own.put_off(own, 'shop', TODAY + DAY)
+    for day, later in ((TODAY, False), (TODAY + DAY, True), (TODAY + 2 * DAY, False)):
+      self.assertIsNone(given(own, day))
+      self.assertEqual(road_own.is_put_off(own, day), later)
 
   def test_after_a_photo_comes_a_line(self):
     data = self.file()

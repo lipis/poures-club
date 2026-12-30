@@ -1,5 +1,6 @@
 ## The table of the hand against Gus Hansen (control/gus_hand.py), on the night's page
 ## (poker/gus.html) and in its story (poker/gus_story.html). Import it with context.
+# from 'macro/chips.html' import pile
 
 # set SIGN = {'spade': '♠', 'heart': '♥', 'diamond': '♦', 'club': '♣'}
 
@@ -34,12 +35,12 @@
   <img class="gus-face {{class}}" src="/p/img/legends/gus-face.jpg" alt="" width="96" height="96">
 # endmacro
 
-## How many chips, with their tower.
-# macro chips(stack, class='')
+## How many chips, with their tower: the club's own ones, of another colour for each side.
+# macro chips(stack, colour=100)
   # if stack
-    <span class="gus-chips {{class}}">
+    <span class="gus-chips">
       # if stack.tower
-        <i style="--tall: {{stack.tower}}" aria-hidden="true"></i>
+        {{pile(colour, stack.tower)}}
       # endif
       {{stack.text}}</span>
   # endif
@@ -77,7 +78,7 @@
   <div class="gus-felt" {{('style="--back: %s"' % card_back_css(deck_db))|safe if deck_db}}>
     <div class="gus-seat is-gus">
       {{gus_face()}}
-      <p class="gus-name"><b>Gus Hansen</b> {{chips(gus.stacks.his, 'is-gus')}}</p>
+      <p class="gus-name"><b>Gus Hansen</b> {{chips(gus.stacks.his, 25)}}</p>
       <div class="gus-pair">
         # if done
           {{card(gus.his[0], 'is-new', 2.2)}}
@@ -116,7 +117,7 @@
       # else
         {{face(gus.player)}}
       # endif
-      <p class="gus-name"><b>{{gus.player.name}}</b> {{chips(gus.stacks.yours, 'is-ours')}}</p>
+      <p class="gus-name"><b>{{gus.player.name}}</b> {{chips(gus.stacks.yours, 1000)}}</p>
       <div class="gus-pair">
         # for one in gus.yours
           {{card(one)}}

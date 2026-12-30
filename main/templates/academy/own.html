@@ -1,0 +1,128 @@
+## What the bench has for whoever it belongs to, about themselves (control/academy_own.py): the one
+## small thing that they are asked today, or what they gave, and how the others see them.
+# import 'macro/google_photos.html' as google with context
+# import 'macro/academy_crew.html' as crew
+# import 'macro/athlete_animal.html' as zoo
+# import 'macro/athlete_scene.html' as land
+
+## A Polaroid (polaroid.css). caller() is the picture.
+# macro polaroid(words, is_new=false)
+  <span class="polaroid {{'is-new' if is_new}}">{{caller()}}<span class="polaroid-words">{{words}}</span></span>
+# endmacro
+
+# macro my_photo()
+  <img class="polaroid-picture" src="{{me.avatar_url_size(512)}}" alt="">
+# endmacro
+
+## Their animal, and what their page says out of its mouth.
+# macro says(text)
+  <span class="bench-says">
+    <span class="bench-bubble">{{text or '…'}}</span>
+    {{zoo.animal(own.athlete.animal.key) if own.athlete else crew.alone('running')}}
+  </span>
+# endmacro
+
+<div class="academy-row bench-row">
+  # if own.given
+    # set gift = own.given
+    <section class="story-card bench-today {{'is-words' if gift.kind == 'words'}}">
+      <div class="bench-shown">
+        # if gift.kind == 'words'
+          {{says(gift.text)}}
+        # elif gift.kind == 'photo'
+          {% call polaroid(gift.day|date_text if gift.day else '', true) %}<img class="polaroid-picture" src="{{url_for('road_own_photo', photo_id=gift.photo)}}" alt="">{% endcall %}
+        # else
+          {% call polaroid(me.nickname or me.name, true) %}{{my_photo()}}{% endcall %}
+        # endif
+      </div>
+      <div class="bench-text">
+        <small>{{_('Αυτό ήταν για σήμερα')}}</small>
+        # if gift.kind == 'words'
+          <h2>{{_('Καλύτερα δεν λέγεται.')}}</h2>
+          <p>{{_('Το λέει ήδη η σελίδα σου.')}}</p>
+          # set look = _('Δες το εκεί')
+        # elif gift.kind == 'photo'
+          <h2>{{_('Αυτή είναι φωτογραφία.')}}</h2>
+          <p>{{_('Βρήκε ήδη τη θέση της στη σελίδα σου.')}}</p>
+          # set look = _('Δες την εκεί')
+        # else
+          <h2>{{_('Αυτή είναι φωτογραφία.')}}</h2>
+          <p>{{_('Από σήμερα έτσι σε βλέπουν όλοι.')}}</p>
+          # set look = _('Δες το προφίλ σου')
+        # endif
+      </div>
+      <div class="bench-answers">
+        <a class="btn btn-default" href="{{gift.url}}">{{look}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+      </div>
+    </section>
+  # elif own.asked
+    # set one = own.asked
+    <section class="story-card bench-today {{'is-words' if one.kind == 'words'}}">
+      <div class="bench-shown">
+        # if one.kind == 'words'
+          {{says(one.now)}}
+        # elif one.kind == 'photo'
+          {% call polaroid(_('Έτσι το φανταζόμαστε')) %}<span class="polaroid-picture">{{crew.scene(one.scene)}}</span>{% endcall %}
+        # else
+          {% call polaroid(_('Προς το παρόν')) %}<span class="bench-now" id="bench-now">{{my_photo()}}</span>{% endcall %}
+        # endif
+      </div>
+      <div class="bench-text">
+        <small>{{_('Χωρίς βιασύνη')}}</small>
+        <h2>{{one.title}} {% if one.day %}<small>{{one.day|date_text}}</small>{% endif %}</h2>
+        <p>{{one.text}}</p>
+      </div>
+      <div class="bench-answers">
+        # if one.kind == 'words'
+          <form class="bench-say" method="POST" action="{{url_for('road_say', key=one.key)}}">
+            {{own.tap.csrf_token}}
+            <input type="hidden" name="next" value="{{request.path}}">
+            <input class="form-control" type="text" name="text" maxlength="200" required autocomplete="off" enterkeyhint="done" placeholder="{{_('Με δικά σου λόγια')}}" aria-label="{{one.text}}">
+            <button class="btn btn-primary">{{_('Πες το')}}</button>
+          </form>
+        # elif one.kind == 'photo'
+          {{google.button('road/' ~ one.key, _('Βάλε φωτογραφία'))}}
+        # else
+          # set user_db, photo_box, photo_new = me, '#bench-now', _('Βάλε φωτογραφία')
+          # include 'bit/photo_form.html'
+        # endif
+        <form method="POST" action="{{url_for('road_later', key=one.key)}}">
+          {{own.tap.csrf_token}}
+          <input type="hidden" name="next" value="{{request.path}}">
+          <button class="btn btn-link bench-later">{{_('Αργότερα')}}</button>
+        </form>
+        # if one.hint
+          <small>{{one.hint}}</small>
+        # endif
+      </div>
+    </section>
+  # endif
+
+  <section class="story-card bench-me">
+    <a class="bench-me-top" href="{{own.profile}}">
+      # if own.athlete
+        <span class="zoo-cover">
+          {{land.scene(own.athlete.animal.key)}}{{zoo.animal(own.athlete.animal.key)}}
+          # if own.later
+            <span class="bench-bubble">{{_('Κανένα άγχος.')}}</span>
+          # endif
+        </span>
+      # endif
+      <span class="bench-me-who">
+        <span class="bench-me-face" id="bench-face"><img src="{{me.avatar_url_size(256)}}" alt=""></span>
+        <span class="bench-me-name"><small>{{_('Έτσι σε βλέπουν')}}</small> <b>{{me.nickname or me.name}}</b></span>
+        <span class="bi bi-chevron-right" aria-hidden="true"></span>
+      </span>
+    </a>
+    <div class="bench-me-more">
+      # if own.asked.kind != 'face'
+        # set user_db, photo_box, photo_new = me, '#bench-face', _('Άλλη φωτογραφία')
+        # include 'bit/photo_form.html'
+      # endif
+      # if own.pages
+        # set user_db, own_pages = me, own.pages
+        # include 'bit/own_pages.html'
+      # endif
+    </div>
+  </section>
+</div>

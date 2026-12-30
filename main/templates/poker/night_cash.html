@@ -2,6 +2,7 @@
 ## seconds and every tap gets it back (control/poker.py, site/poker.ts).
 # set closed = night_db.status == 'closed'
 
+# from 'macro/chips.html' import pile
 # from 'poker/seat.html' import seat_card
 # from 'poker/tap.html' import tap with context
 
@@ -168,9 +169,9 @@
   # if not closed
     <div class="poker-felt-stack">
       <span class="poker-pot-label">Max buy-in {{max_now}} €{{(' · ' + _('{max} € μετά από {n} ώρες', max=later_max, n=later_hours)) if later_max}}</span>
-      <span class="poker-pile">
+      <span class="poker-piles">
         # for chip, count in stack_chips
-          <span class="poker-pile-chip chip-{{chip}}"><b>{{count}}</b> × {{chip}}</span>
+          <span>{{pile(chip, [count, 12]|min)}} <b>{{count}}</b> × {{chip}}</span>
         # endfor
       </span>
     </div>
