@@ -1,0 +1,74 @@
+## A summit, old or new, as whoever runs them or an admin writes it (control/summit.py). What it is
+## and when it was comes first, and what only a few of them need is under "more".
+# extends 'base.html'
+# import 'macro/forms.html' as forms with context
+
+# set old = [form.year, form.period, form.year_end, form.ongoing, form.days, form.place, form.country, form.spot]
+# set is_old = summit_db and not summit_db.starts
+
+# block content
+  <div class="row history-page summits">
+    <div class="col-xs-12">
+      <a class="summit-form-back" href="{{url_for('summit_view', ref=summit_db.key.id()) if summit_db else url_for('summit_camp')}}">&larr; {{summit_db.name if summit_db else _('Το καταφύγιο')}}</a>
+      <section class="story-card summit-form">
+        <h1>{{_('Άλλαξέ το') if summit_db else _('Καινούργιο summit')}}</h1>
+        <form method="POST" action="{{request.path}}" novalidate>
+          {{form.csrf_token}}
+          {{forms.text_field(form.name, maxlength=60, autocomplete='off', list='summit-cities', placeholder=_('π.χ. Trieste'))}}
+          <div class="form-columns">
+            {{forms.date_field(form.starts)}}
+            {{forms.date_field(form.ends)}}
+          </div>
+          <datalist id="summit-cities">
+            # for city in cities
+              <option value="{{city.name}}"></option>
+            # endfor
+          </datalist>
+          <p class="help-block">{{_('Χωρίς τελευταία μέρα, κρατάει ως την Κυριακή. Αν δεν έχει γίνει ακόμα, μπαίνει πάνω πάνω και ο καθένας λέει αν έρχεται.')}}</p>
+          {{forms.text_field(form.tagline, maxlength=80, autocomplete='off', placeholder=_('Τι έμεινε από αυτό'))}}
+
+          <fieldset class="summit-pick">
+            <legend>{{_('Ποιοι ήταν εκεί, ή ποιοι έρχονται')}}</legend>
+            <p class="help-block">{{_('Όποιος μπει εδώ βλέπει όλα τα summit.')}}</p>
+            <div class="summit-pick-list">
+              # for db in user_dbs
+                <label class="summit-person">
+                  <input type="checkbox" name="user_keys" value="{{db.key.id()}}" {{'checked' if db.key.id() in (form.user_keys.data or [])}}>
+                  <img class="avatar" src="{{db.avatar_url_size(64)}}" alt="" loading="lazy">
+                  <span>{{db.nickname or db.name}}</span>
+                </label>
+              # endfor
+            </div>
+          </fieldset>
+
+          <details class="summit-more-fields" {{'open' if is_old or old|selectattr('errors')|list}}>
+            <summary><span class="bi bi-chevron-down" aria-hidden="true"></span> {{_('Δεν θυμάσαι τις μέρες; Λείπει από τον χάρτη;')}}</summary>
+            <div class="form-columns">
+              {{forms.number_field(form.year, inputmode='numeric')}}
+              {{forms.select_field(form.period)}}
+              {{forms.select_field(form.country)}}
+              {{forms.text_field(form.place, maxlength=100, autocomplete='off', placeholder=_('Αν δεν το λέει το όνομα'))}}
+              {{forms.text_field(form.spot, autocomplete='off', placeholder='45.6495, 13.7768')}}
+              {{forms.number_field(form.year_end, inputmode='numeric', placeholder=_('Αν κράτησε χρόνια'))}}
+            </div>
+            {{forms.checkbox_field(form.ongoing)}}
+            {{forms.textarea_field(form.days, rows=3, placeholder='2021-10-17 it Rome')}}
+            # if form.apart
+              {{forms.checkbox_field(form.apart)}}
+            # endif
+          </details>
+
+          <div class="summit-buttons">
+            <button class="btn btn-primary"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Αποθήκευση')}}</button>
+          </div>
+        </form>
+        # if can_delete
+          <form class="summit-delete" method="POST" action="{{url_for('summit_delete', ref=summit_db.key.id())}}">
+            {{tap.csrf_token}}
+            <button class="btn btn-danger btn-sm btn-confirm" data-message="{{_('Να διαγραφεί με όλες τις φωτογραφίες του; Δεν γυρίζει πίσω.')}}" data-yes="{{_('Διαγραφή')}}"><span class="bi bi-trash" aria-hidden="true"></span> {{_('Διαγραφή')}}</button>
+          </form>
+        # endif
+      </section>
+    </div>
+  </div>
+# endblock

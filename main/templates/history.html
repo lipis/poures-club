@@ -95,7 +95,7 @@
       # if summit_rows
         <section class="story-card" id="summits">
           <h2>⛰️ Summits</h2>
-          <p>{{_('{n} summit στον χάρτη. Ανάμεσά τους και η Αράχωβα, εκεί που έγινε το Poures Club.', n=summit_rows|length)}}</p>
+          <p>{{_('{n} summit στον χάρτη. Ανάμεσά τους και εκείνο που έγινε το Poures Club.', n=summit_rows|length)}}</p>
           <div class="summit-chips">
             # for row in summit_rows
               <a href="{{url_for('summit_view', ref=row.id)}}">{{summit_cards.flag(row)}} {{row.name}} <small>{{row.when}}</small></a>

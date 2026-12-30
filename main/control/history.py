@@ -112,13 +112,14 @@ def history():
 
 
 def summit_rows():
-  """The summits as History lists them, latest first. None for whoever can't
-  see them."""
+  """The summits as History lists them, latest first, without the one that is ahead. None
+  for whoever can't see them."""
   from . import summit as summit_pages
 
   if not summit_pages.can_read(viewer()):
     return []
-  return [summit_pages.show(db) for db in reversed(summit_pages.all_summits())]
+  past_dbs, _ahead = summit_pages.split(summit_pages.all_summits())
+  return [summit_pages.show(db) for db in reversed(past_dbs)]
 
 
 @app.route('/clubs/')

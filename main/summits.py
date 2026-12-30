@@ -1,8 +1,7 @@
 """The summits of the Poures (/summits/, issue 234): the trips of the crew,
 never called trips (Lipis: "use the word summit everywhere").
 
-Only whoever has been to one sees them, and the admins
-(control/summit.py).
+Who sees them is in summit_crew.py.
 
 Plain module: no App Engine imports. Greek source text with English in
 i18n.EN.
@@ -46,7 +45,8 @@ _ORDER.update({key: at for key, _, at in SEASONS})
 
 def sort_key(summit):
   """Oldest first; one with only its year goes to the middle of it."""
-  return summit.year, _ORDER.get(summit.period, 6.5), summit.name
+  day = summit.starts.day / 100 if summit.starts else 0
+  return summit.year, _ORDER.get(summit.period, 6.5) + day, summit.name
 
 
 def years(summit, _):
@@ -72,6 +72,16 @@ def when(summit, _):
   if summit.period in _NAMES and not goes_on(summit):
     return '%s %s' % (_(_NAMES[summit.period]), text)
   return text
+
+
+def is_ahead(summit, today):
+  """One that is coming, until its last day is over. Only of one that has its days."""
+  return bool(summit.ends and summit.ends >= today)
+
+
+def has_begun(summit, today):
+  """From its first day on there are photos of it."""
+  return not summit.starts or summit.starts <= today
 
 
 ###############################################################################

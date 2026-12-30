@@ -4,7 +4,6 @@ import collections
 import hashlib
 import importlib
 import threading
-from urllib.parse import urlsplit
 
 import flask
 from google.appengine.api import memcache
@@ -82,16 +81,10 @@ PAGES_VERSION = 8
 
 
 @app.template_global()
-def og_page_url(html_class, next_url=None):
-  """The picture of a page with none of its own. The link of the founders' vote
-  takes a chat app to the sign-in page, which then shows their faces. That of a
-  summit shows only some peaks. That of a closed club says nothing: it gets the
-  one of the site."""
-  next_path = urlsplit(next_url or '').path if html_class == 'auth' else ''
-  if next_path.startswith('/summits/vote/'):
-    return flask.url_for('og_vote', v=PAGES_VERSION)
-  if next_path.startswith('/summits/'):
-    return flask.url_for('og_peaks', v=PAGES_VERSION)
+def og_page_url(html_class):
+  """The picture of a page with none of its own. A page that not everybody opens takes a chat
+  app to the sign-in page, and like that of a closed club it says nothing: it gets the one of
+  the site."""
   name = html_class if html_class in PAGES else 'default'
   return flask.url_for('og_page', name=name, v=PAGES_VERSION)
 
@@ -399,39 +392,6 @@ def og_review(year):
     ),
     3600,
   )
-
-
-@app.route('/og/vote.png')
-def og_vote():
-  """The founders' faces, for the link of their vote. Anyone can see this
-  picture, so it doesn't say what they vote on, who voted, or that there is a
-  guest star."""
-  founder_dbs = [
-    db
-    for db in importlib.import_module('control.history').founder_members()
-    if not (db.username or '').startswith('_')
-  ]
-  if not founder_dbs:
-    return og_page('default')
-  photos = avatars.many(founder_dbs)
-  return png(
-    og_image.render(
-      'Ψηφίζουμε',
-      kicker='Οι ιδρυτές',
-      subtitle='Η γνώμη σου μετράει.',
-      faces=[dict(name=db.nickname or db.name, photo=face(photos, db)) for db in founder_dbs],
-      brand=brand(),
-    ),
-    3600,
-  )
-
-
-@app.route('/og/peaks.jpg')
-def og_peaks():
-  """For the link of a summit, or of all of them. Anyone can see this picture, so
-  it says nothing of what is behind it."""
-  title, line = 'Για όσους ήταν εκεί', 'Συνδέσου, για να δεις αν ήσουν.'
-  return jpg(drawn(og_cards.summit_card, title, line, '', None, 2, [], brand()), 86400)
 
 
 # Club pages ------------------------------------------------------------------

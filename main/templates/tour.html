@@ -466,7 +466,7 @@
               <a class="tour-open" href="{{links[slide.club]}}">{{_('Άνοιξε τη βαθμολογία') if slide.club == 'tennis' else _('Άνοιξε τη σελίδα του club')}} <span class="bi bi-arrow-right"></span></a>
             # elif slide.club == 'teams'
               <a class="tour-open" href="{{url_for('team_list')}}">{{_('Δες τις ομάδες')}} <span class="bi bi-arrow-right"></span></a>
-            # elif slide.club and last_here and sees_summits(me)
+            # elif slide.club and last_here
               <a class="tour-open" href="{{url_for('summit_list')}}">{{_('Δες τα summit')}} <span class="bi bi-arrow-right"></span></a>
             # elif loop.first
               <button type="button" class="tour-open" data-tour-resume hidden>{{_('Συνέχισε από εκεί που ήσουν')}}: <span data-tour-resume-name></span> <span class="bi bi-arrow-right"></span></button>

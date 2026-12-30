@@ -19,10 +19,31 @@
   # endif
 # endmacro
 
+## Whether whoever is looking comes to one that is ahead, with one tap. me: who that is. back: the
+## page to come back to.
+# macro coming(row, me, form, back)
+  # set said = 'yes' if me in row.people else 'no' if me in row.out else ''
+  <form class="summit-coming" method="POST" action="{{url_for('summit_coming', ref=row.id)}}" hx-swap="show:none">
+    {{form.csrf_token}}
+    <input type="hidden" name="next" value="{{back}}">
+    <button class="btn {{'btn-primary' if said == 'yes' else 'btn-default'}}" name="yes" value="1" aria-pressed="{{'true' if said == 'yes' else 'false'}}"><span class="bi bi-{{'check-lg' if said == 'yes' else 'hand-thumbs-up'}}" aria-hidden="true"></span> {{_('Μέσα')}}</button>
+    <button class="btn btn-default" aria-pressed="{{'true' if said == 'no' else 'false'}}">{{_('Όχι αυτή τη φορά')}}</button>
+  </form>
+# endmacro
+
+## How long until it starts.
+# macro left(row)
+  {%- if row.left -%}
+    {{plural(row.left, 'Σε {n} μέρα', 'Σε {n} μέρες').format(n=row.left|num)}}
+  {%- else -%}
+    {{_('Τώρα')}}
+  {%- endif -%}
+# endmacro
+
 # macro faces(row, most=6)
   # set more = row.people|length - row.people[:most]|length
   # if row.people
-    <span class="summit-faces" aria-label="{{_('Ποιοι ήταν εκεί')}}">
+    <span class="summit-faces" aria-label="{{_('Ποιοι έρχονται') if row.ahead else _('Ποιοι ήταν εκεί')}}">
       # for db in row.people[:most]
         <img class="avatar" src="{{db.avatar_url_size(48)}}" alt="{{db.nickname or db.name}}" title="{{db.nickname or db.name}}" loading="lazy">
       # endfor

@@ -1,5 +1,5 @@
-## The guest star, on top of the vote for the next summit, or the choice of one for an
-## admin while there is none.
+## The guest star, on top of the vote for the next summit, or the choice of one for whoever has
+## the last word while there is none.
 # from 'bit/summit_vote_macros.html' import name_of
 # set star = vote.star
 # if star
@@ -28,7 +28,7 @@
       # elif vote.can_decide and not over
         # if silent
           ## The words and the link are ready, for a phone that hears nothing from us.
-          # set chat = star.whatsapp_url() if current_user.user_db.sees_phone_of(star) else ''
+          # set chat = star.whatsapp_url()
           <a class="btn btn-default" href="{{chat or 'https://wa.me/'}}?text={{(_('Πού πάμε;') ~ ' ' ~ _('Ψήφισε! Είσαι ο guest star και το όχι σου είναι βέτο.') ~ ' ' ~ link)|urlencode}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp"></span> {{_('Στείλε την πρόσκληση')}}</a>
         # endif
         <form method="POST" action="{{url_for('summit_vote_star')}}">
@@ -58,6 +58,8 @@
       </select>
       <button class="btn btn-default">{{_('Κάλεσε')}}</button>
     </div>
-    <a href="{{url_for('user_update')}}">{{_('Δεν είναι στη λίστα; Πρώτα μπαίνει στα μέλη.')}}</a>
+    # if current_user.user_db.admin
+      <a href="{{url_for('user_update')}}">{{_('Δεν είναι στη λίστα; Πρώτα μπαίνει στα μέλη.')}}</a>
+    # endif
   </form>
 # endif

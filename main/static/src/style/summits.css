@@ -1,5 +1,5 @@
-/* The summits (/summits/): the map beside the cards, one page for each, and
-   the form in the Admin. */
+/* The summits (/summits/): the one that is ahead on top, the map beside the cards, one page for
+   each, and the form. */
 
 .summits {
   .summits-layout {
@@ -105,6 +105,10 @@
     &.summit-pin-founding i {
       background: var(--oc-orange-6);
     }
+    &.summit-pin-next i {
+      background: var(--oc-pink-6);
+      outline: 3px solid color-mix(in srgb, var(--oc-pink-6) 34%, transparent);
+    }
     &:hover,
     &:focus-visible {
       z-index: 2;
@@ -141,6 +145,75 @@
         text-decoration: none;
       }
     }
+  }
+
+  /* The one that is ahead: what it is, and whether they come. */
+  .summit-ahead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 22px;
+    > div {
+      flex: 1 1 220px;
+      min-width: 0;
+    }
+    h2 {
+      margin: 0;
+      font-size: 28px;
+      overflow-wrap: anywhere;
+      a {
+        color: inherit;
+      }
+    }
+    p {
+      margin: 2px 0 0;
+      color: var(--ui-muted);
+      font-weight: 600;
+    }
+  }
+  .summit-ahead-picture {
+    position: relative;
+    display: block;
+    flex: 0 1 260px;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    @media (--phone) {
+      flex-basis: 100%;
+    }
+  }
+  .summit-coming {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    .btn {
+      min-height: 44px;
+      font-weight: 700;
+      &:not(.btn-primary)[aria-pressed='true'] {
+        border-color: var(--oc-gray-7);
+        background: var(--oc-gray-7);
+        color: var(--oc-white);
+      }
+    }
+    .story-card > & {
+      margin-bottom: 14px;
+    }
+    .summit-ahead > & {
+      margin-bottom: 0;
+      @media (--phone) {
+        flex: 1 0 100%;
+        .btn {
+          flex: 1 1 auto;
+        }
+      }
+    }
+  }
+  .summit-plan {
+    margin: 0;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
   }
 
   .summit-cards {
@@ -229,7 +302,8 @@
     font-weight: 800;
     line-height: 1.35;
   }
-  .summit-mark-founding {
+  .summit-mark-founding,
+  .summit-mark-next {
     background: var(--oc-yellow-4);
     color: var(--oc-gray-9);
   }
@@ -589,9 +663,39 @@
     .help-block {
       font-size: 14px;
     }
+    /* Said of the days: next to them, not to the field that comes after. */
+    form > .help-block {
+      margin: -8px 0 20px;
+    }
   }
   .summit-form-back {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 6px 0;
     font-weight: 700;
+  }
+  /* What only a few of them need. */
+  .summit-more-fields {
+    margin: 0 0 18px;
+    summary {
+      width: fit-content;
+      padding: 11px 0;
+      color: var(--oc-gray-7);
+      font-weight: 700;
+      line-height: 22px;
+      list-style: none;
+      cursor: pointer;
+      &::-webkit-details-marker {
+        display: none;
+      }
+    }
+    .bi {
+      display: inline-block;
+      transition: rotate 0.2s;
+    }
+    &[open] .bi {
+      rotate: 180deg;
+    }
   }
   .summit-pick-list {
     grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
@@ -619,7 +723,7 @@
       }
     }
   }
-  /* "I've been there" and the admins' Add: there when you look for them. */
+  /* "I've been there" and Add: there when you look for them. */
   .summit-quiet {
     display: flex;
     flex-wrap: wrap;
@@ -799,7 +903,7 @@
       font-weight: 700;
     }
   }
-  /* What it means, and what an admin does about it. */
+  /* What it means, and what can be done about it. */
   .vote-star-words {
     display: flex;
     flex: 1 1 300px;
@@ -1070,7 +1174,7 @@
       color: var(--oc-orange-9);
     }
   }
-  /* Only an admin's word is missing. */
+  /* Only the last word is missing. */
   .vote-city-ready .vote-final button {
     width: 100%;
     min-height: 44px;

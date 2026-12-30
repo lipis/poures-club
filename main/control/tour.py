@@ -18,6 +18,7 @@ import poker_store
 import races
 import rating
 import slam_store
+import summit_crew
 import teams
 import tour
 import util
@@ -98,7 +99,7 @@ def club_tour():
   key_of = {icon: key for key, icon, _ in club_keys.CLUBS}
   cards = open_clubs(me, tennis=ranking_url())
   links = {key_of[icon]: url for icon, _, _, url in cards if url}
-  slides = tour.slides(links, founder=founder, new=first)
+  slides = tour.slides(links, founder=founder, new=first, in_summits=summit_crew.may_read(me))
   rows = match_cache.rows()
   handles = chess_club.handles(chess_members())
   games = chess_club.load([handle.lower() for handle, _, _ in handles])

@@ -679,8 +679,6 @@ at the bottom of every page.
 - **Year in review**, for the club and for each player, from Christmas Day.
 - **Birthdays**, day and month, for the members.
 - **Panta Rhei**, your own life counted in seconds, weeks and club numbers.
-- **Summits**, the crew's trips, with a map and photos. Only for those who have
-  been to one, and the admins.
 - **A tour** of the clubs, and pictures to share of matches, draws and players.
 - **Instagram**, one question on the homepage for the whole site. With a yes the name of a
   member is on their page, and in the box of every story that they are in, ready for a tag.

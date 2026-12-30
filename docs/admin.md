@@ -77,7 +77,6 @@ Everything is under **Admin** in the account menu.
 | Slams & Finals | every tournament, and a new one |
 | Forgotten matches | the live tennis matches that closed by themselves: what happened, and how they went |
 | Poker | every night: fix the date and place, delete it, bring it back |
-| Summits | the crew's trips: who was there, the photos |
 | Sign-in | the Google keys |
 | Elo check | whether the ranking adds up |
 | The admins' letter | what only the admins need to know; you find it sealed the first time you open Admin, and any admin can change it |

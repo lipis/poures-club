@@ -38,6 +38,7 @@ from .tour import *
 from .google_photos import *
 from .summit import *
 from .summit_vote import *
+from .summit_camp import *
 from .world import *
 from .legend import *
 from .egg import *

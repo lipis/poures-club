@@ -10,6 +10,8 @@ import collections
 import datetime
 import math
 
+from unidecode import unidecode
+
 import countries
 
 City = collections.namedtuple('City', 'key name country lat lon blurb')
@@ -108,6 +110,12 @@ AIRPORTS = {
   'zagreb': 'ZAG',
 }
 SAME_PLACE = 40  # km: a summit this close to a city was in it
+
+
+def named(name):
+  """The city of this name, with or without its accents, or None."""
+  plain = unidecode(name).casefold().strip()
+  return next((city for city in CITIES if unidecode(city.name).casefold() == plain), None)
 
 
 def known(keys):

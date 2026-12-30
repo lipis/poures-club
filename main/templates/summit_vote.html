@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/branch.html' as branch with context
 
 # block content
   <div class="row history-page summits">
@@ -8,9 +9,9 @@
         <div class="history-kicker">{{_('Ιδρυτές και guest star')}}</div>
         <h1>{{_('Πού πάμε;')}}</h1>
         # if vote.can_vote
-          <p>{{_('Το επόμενο summit το αποφασίζουμε εδώ. Ψήφισε όσες πόλεις και ημερομηνίες σου κάνουν, και άλλαξε γνώμη όποτε θες. Την τελευταία λέξη την έχουν οι admins.')}}</p>
+          <p>{{_('Το επόμενο summit το αποφασίζουμε εδώ. Ψήφισε όσες πόλεις και ημερομηνίες σου κάνουν, και άλλαξε γνώμη όποτε θες. Την τελευταία λέξη την έχουν ο σέρπα και οι admin.')}}</p>
         # else
-          <p>{{_('Ψηφίζουν οι ιδρυτές και ένας guest star. Εσύ, σαν admin, έχεις την τελευταία λέξη.')}}</p>
+          <p>{{_('Ψηφίζουν οι ιδρυτές και ένας guest star. Εσύ έχεις την τελευταία λέξη.')}}</p>
         # endif
         # if hand
           # set units = [
@@ -22,7 +23,13 @@
           <div class="vote-clock" title="{{_('Μέχρι το πρώτο χέρι')}}: {{_('{day} στις {time}', day=hand.local|date_text('weekday'), time=hand.local.strftime('%H:%M'))}}"><div data-countdown="{{hand.stamp}}" data-units='{{units|tojson}}'></div></div>
         # endif
         # if sees_all
-          <nav class="history-toc"><a href="{{url_for('summit_list')}}">{{_('Όλα τα summit')}}</a></nav>
+          <nav class="history-toc">
+            # if made
+              <a href="{{url_for('summit_view', ref=made.key.id())}}"><span class="bi bi-flag-fill" aria-hidden="true"></span> {{made.name}}</a>
+            # endif
+            {{branch.door('summits')}}
+            <a href="{{url_for('summit_list')}}">{{_('Όλα τα summit')}}</a>
+          </nav>
         # endif
       </header>
 
