@@ -45,6 +45,8 @@ Read that first: `branches.py`, `training.py`, `rating.py`, `live_score.py`, `ma
 Poures TV is many small files. `tv_guide.py` has the channels and what is on at every hour,
 `control/tv_shows.py` the shows, `control/tv_kids.py` the ones for the kids, `replays.py` and
 `control/tv_replay.py` the matches that are played again, and `control/tv_spots.py` the ads.
+`crazy.py` is what it takes to be one of the crazy ones, and they (`control/tv_crazy.py`) and
+the public figures (`control/tv_figures.py`) are a show and an ad each.
 `control/tv_programme.py` puts all of it on a page, and `tv_desk.py` is what somebody has
 changed by hand. `site/tv-window.ts` takes it out of the browser. `tv_follows.py` is who follows
 what, and `control/tv_bells.py` is what their phones say. `audience.py` counts who is watching

@@ -35,14 +35,19 @@ export const ledDigit = (digit: number): string => {
   );
 };
 
-/** The numbers of the page that light up. One that did already has no text left. And the
- * countdowns that have nothing else to do at the end than to say so, with their own text. */
-export const initLeds = (): void => {
-  for (const number of all('[data-led]')) {
+/** The numbers in here that light up. One that did already has no text left. */
+export const lightLeds = (root: ParentNode = document): void => {
+  for (const number of all('[data-led]', root)) {
     const digits = number.textContent?.trim() ?? '';
     if (digits)
       number.innerHTML = [...digits].map((d) => ledDigit(Number(d))).join('');
   }
+};
+
+/** Those of the page, and the countdowns that have nothing else to do at the end than to say
+ * so, with their own text. */
+export const initLeds = (): void => {
+  lightLeds();
   for (const clock of all('[data-counts]')) {
     const {className, textContent} = clock;
     ledCountdown(clock, () => {

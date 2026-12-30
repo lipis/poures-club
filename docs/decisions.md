@@ -101,6 +101,9 @@ The short list. If you want to change something here, talk about it first.
   score, and that is news. It is never called a replay.
 - **A joke on Poures TV can't be taken for news.** What hurts somebody, why they stopped and
   where they are is what they have said themselves, or a rumour that says so.
+- **The crazy ones are laughed with.** It takes something that nobody in their right mind does,
+  with a number that is on the site already. Of a match that nobody expected only the one who
+  won has a name.
 - **The kids' channel asks for nothing.** No ads, no bets, no names, and nobody has to read.
 - **The ads on Poures TV are ours.** They are news of the clubs, with no advertiser behind
   them. They are picked for whoever watches, and nobody fills in what they like.
@@ -120,8 +123,8 @@ The short list. If you want to change something here, talk about it first.
   everybody knows already: one small badge, not the same for any two, and it is up to each of
   them to keep it.
 - **A marathon under three hours is worth a finish line.** It's on their own page of the
-  Marathon club and in a tag, for whoever does it, founder or not. The time is the one on
-  their watch, like every record there.
+  Marathon club, in a tag and on Poures TV, for whoever does it, founder or not. The time is
+  the one on their watch, like every record there.
 - **Whoever runs something gets rules, not settings.** What they can do, what isn't theirs
   and what we ask of them: a few short lines on their own page, read once, and the same for
   whoever has it next. Who runs what is given in one place.

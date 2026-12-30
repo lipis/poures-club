@@ -209,12 +209,22 @@ def in_search(endpoint):
   return is_public(endpoint) and bool(secret_pages.member_of(key_of(endpoint)))
 
 
-def search_urls():
-  """The addresses of those pages, for the sitemap: what any visitor finds on a profile."""
-  names = {name for name in secret_pages.members().values() if name}
+def open_keys():
+  """The keys of the pages that are public, with one question to the datastore."""
+  pages = ndb.get_multi([ndb.Key(model.SecretPage, key) for key in secret_pages.PAGES])
+  return [key for key, page_db in zip(secret_pages.PAGES, pages) if page_db and page_db.open]
+
+
+def public_pages():
+  """[(whose, its endpoint)] of those pages: what any visitor finds on a profile."""
+  names = {secret_pages.member_of(key) for key in open_keys()} - {None}
   user_dbs = [db for db in map(model.User.known, sorted(names)) if db]
-  pages = [page for db in user_dbs for page in own_pages.on_profile(db, None, is_public)]
-  return [flask.url_for(page) for page in pages]
+  return [(db, page) for db in user_dbs for page in own_pages.on_profile(db, None, is_public)]
+
+
+def search_urls():
+  """The addresses of the same, for the sitemap."""
+  return [flask.url_for(page) for _user_db, page in public_pages()]
 
 
 @app.after_request
