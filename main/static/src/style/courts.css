@@ -1,0 +1,289 @@
+/* The courts of Poures TV: the colours of everything that shows a live match, by its surface
+   and, in a Slam, by the real one that it looks like (seasons.py, LOOKS). What a Slam has on
+   the court besides them is in templates/live/looks.html. */
+:is(.live-screen, .ll-tv, .tune-in-box, .live-share, .lt-pass, .strip-court) {
+  --ct-in: var(--oc-blue-7);
+  --ct-out: var(--oc-blue-9);
+  --ct-art: url('/p/img/court-hard.svg');
+  /* Of the scoreboard: what is behind it, the points, and those that are worth more. */
+  --tv-paper: var(--oc-gray-9);
+  --lit: var(--oc-lime-4);
+  --big: var(--oc-yellow-4);
+  &[data-surface='clay'] {
+    --ct-in: var(--oc-orange-8);
+    --ct-out: var(--oc-orange-9);
+    --ct-art: url('/p/img/court-clay.svg');
+  }
+  &[data-surface='grass'] {
+    --ct-in: var(--oc-green-8);
+    --ct-out: var(--oc-green-9);
+    --ct-stripe: var(--oc-green-7);
+    --ct-art: url('/p/img/court-grass.svg');
+  }
+
+  /* Roland Garros: clay up to the walls, which are green, and seats of wood. */
+  &[data-look='paris'] {
+    --ct-art: url('/p/img/courts/paris.svg');
+    --ct-in: color-mix(in srgb, var(--oc-orange-8) 84%, var(--oc-gray-6));
+    --ct-out: color-mix(in srgb, var(--oc-orange-9) 84%, var(--oc-gray-6));
+    --ct-wall: color-mix(in srgb, var(--oc-teal-9) 58%, var(--oc-gray-9));
+    --ct-end: var(--ct-wall);
+    --ct-trim: var(--oc-orange-6);
+    --ct-side: color-mix(in srgb, var(--oc-orange-2) 22%, var(--oc-gray-7));
+    --ct-seat: color-mix(in srgb, var(--oc-orange-3) 62%, var(--oc-gray-6));
+    --ct-sky: var(--oc-blue-3);
+    --ct-spill: var(--oc-orange-4);
+    --ct-shade: var(--oc-teal-8);
+    --lit: var(--oc-orange-4);
+    --tv-paper: color-mix(in srgb, var(--oc-teal-9) 34%, var(--oc-gray-9));
+  }
+
+  /* Wimbledon: a lawn that wears out, walls with nothing to sell, and purple. */
+  &[data-look='london'] {
+    --ct-art: url('/p/img/courts/london.svg');
+    --ct-in: color-mix(in srgb, var(--oc-green-8) 76%, var(--oc-lime-9));
+    --ct-out: color-mix(in srgb, var(--oc-green-8) 76%, var(--oc-lime-9));
+    --ct-stripe: color-mix(in srgb, var(--oc-green-7) 74%, var(--oc-lime-7));
+    --ct-floor: repeating-linear-gradient(90deg, var(--ct-in) 0 10%, var(--ct-stripe) 0 20%);
+    --ct-wall: color-mix(in srgb, var(--oc-green-9) 46%, var(--oc-gray-9));
+    --ct-end: var(--ct-wall);
+    --ct-trim: var(--oc-violet-8);
+    --ct-side: color-mix(in srgb, var(--oc-green-9) 34%, var(--oc-gray-8));
+    --ct-seat: color-mix(in srgb, var(--oc-green-9) 76%, var(--oc-gray-7));
+    --ct-sky: var(--oc-blue-2);
+    --ct-spill: color-mix(in srgb, var(--oc-yellow-3) 40%, var(--oc-orange-3));
+    --ct-shade: var(--oc-violet-8);
+    --lit: var(--oc-violet-2);
+    --tv-paper: color-mix(in srgb, var(--oc-green-9) 34%, var(--oc-gray-9));
+  }
+
+  /* The US Open: blue with green around it, navy walls, at night. */
+  &[data-look='new-york'] {
+    --ct-art: url('/p/img/nyc/manhattan.svg');
+    --ct-in: color-mix(in srgb, var(--oc-blue-9) 74%, var(--oc-gray-6));
+    --ct-out: color-mix(in srgb, var(--oc-lime-9) 48%, var(--oc-gray-6));
+    --ct-wall: color-mix(in srgb, var(--oc-indigo-9) 44%, var(--oc-gray-9));
+    --ct-end: var(--ct-wall);
+    --ct-trim: var(--oc-yellow-4);
+    --ct-side: color-mix(in srgb, var(--oc-indigo-9) 20%, var(--oc-gray-9));
+    --ct-seat: color-mix(in srgb, var(--oc-indigo-9) 58%, var(--oc-gray-9));
+    --ct-sky: color-mix(in srgb, var(--oc-indigo-9) 52%, var(--oc-gray-9));
+    --ct-shade: var(--oc-indigo-8);
+    --lit: var(--oc-yellow-4);
+    --big: var(--oc-orange-4);
+    --tv-paper: color-mix(in srgb, var(--oc-indigo-9) 34%, var(--oc-gray-9));
+  }
+
+  /* The Australian Open: two blues, the light one outside, and a lot of sun. */
+  &[data-look='melbourne'] {
+    --ct-art: url('/p/img/courts/melbourne.svg');
+    --ct-in: var(--oc-blue-8);
+    --ct-out: color-mix(in srgb, var(--oc-blue-4) 72%, var(--oc-cyan-6));
+    --ct-wall: var(--oc-blue-9);
+    --ct-end: var(--ct-wall);
+    --ct-trim: var(--oc-white);
+    --ct-side: color-mix(in srgb, var(--oc-blue-9) 56%, var(--oc-gray-8));
+    --ct-seat: color-mix(in srgb, var(--oc-blue-6) 74%, var(--oc-gray-7));
+    --ct-sky: var(--oc-blue-5);
+    --ct-shade: var(--oc-blue-7);
+    --lit: var(--oc-cyan-3);
+    --tv-paper: color-mix(in srgb, var(--oc-blue-9) 42%, var(--oc-gray-9));
+  }
+
+  /* The Finals: everything blue in the dark, and the purple of their page around it, also
+     of whatever is outside the court. */
+  &[data-look='finals'] {
+    --ct-art: url('/p/img/courts/finals.svg');
+    --ct-in: color-mix(in srgb, var(--oc-indigo-7) 50%, var(--oc-blue-7));
+    --ct-out: color-mix(in srgb, var(--oc-indigo-9) 58%, var(--oc-black));
+    --ct-wall: color-mix(in srgb, var(--oc-grape-9) 60%, var(--oc-black));
+    --ct-end: var(--ct-wall);
+    --ct-trim: var(--oc-grape-3);
+    --ct-side: color-mix(in srgb, var(--oc-grape-9) 13%, var(--oc-black));
+    --ct-seat: color-mix(in srgb, var(--oc-grape-9) 34%, var(--oc-black));
+    --ct-sky: color-mix(in srgb, var(--oc-grape-9) 16%, var(--oc-black));
+    --ct-rim: var(--oc-grape-8);
+    --lit: var(--oc-lime-4);
+    --tv-paper: color-mix(in srgb, var(--oc-grape-9) 36%, var(--oc-gray-9));
+  }
+}
+
+.ct-trim {
+  fill: var(--ct-trim, transparent);
+}
+.ct-sky {
+  fill: var(--ct-sky);
+}
+.ct-far {
+  fill: var(--ct-side);
+}
+.ct-lanes {
+  fill: var(--ct-stripe);
+}
+.ct-stars {
+  fill: none;
+  stroke: var(--oc-yellow-1);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+.ct-moon {
+  fill: var(--oc-yellow-2);
+  path + path {
+    fill: var(--oc-yellow-4);
+  }
+}
+/* What lies on the ground: the dust of the clay, or the straw that is left of the grass. */
+.ct-spill {
+  stop-color: var(--ct-spill, transparent);
+}
+.ct-dust {
+  opacity: 0.16;
+}
+.ct-marks {
+  fill: none;
+  stroke: color-mix(in srgb, var(--oc-orange-9) 62%, var(--oc-gray-8));
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.5;
+  &.is-near {
+    stroke-width: 6;
+  }
+}
+.ct-paint {
+  fill: color-mix(in srgb, var(--oc-white) 88%, transparent);
+  font-size: 100px;
+  font-weight: 800;
+  letter-spacing: 4px;
+}
+
+/* The light: from the sun in the middle of the day, or from the lamps at night. */
+.ct-lamps-on {
+  stop-color: var(--oc-white);
+  stop-opacity: 0.12;
+}
+.ct-lamps-half {
+  stop-color: var(--oc-white);
+  stop-opacity: 0.02;
+}
+.ct-lamps-off {
+  stop-color: var(--oc-black);
+  stop-opacity: 0.2;
+}
+.live-screen[data-look='finals'] {
+  .ct-lamps-on {
+    stop-opacity: 0.2;
+  }
+  .ct-lamps-half {
+    stop-color: var(--oc-black);
+    stop-opacity: 0.12;
+  }
+  .ct-lamps-off {
+    stop-opacity: 0.72;
+  }
+}
+/* They sweep the arena while nobody plays. */
+.ct-beam {
+  animation: ct-sweep 9s ease-in-out calc(var(--n) * -2.3s) infinite;
+}
+.ct-phones {
+  fill: none;
+  stroke: var(--oc-yellow-1);
+  stroke-width: 4;
+  animation: ct-twinkle 2.7s ease-in-out calc(var(--n) * -0.9s) infinite;
+}
+:is(.live-screen:is([data-state='play'], [data-state='hold']), .live-screen:has(.ls.is-on)) :is(.ct-beam, .ct-phones) {
+  animation-play-state: paused;
+}
+@keyframes ct-sweep {
+  25% {
+    transform: rotate(7deg);
+  }
+  75% {
+    transform: rotate(-7deg);
+  }
+}
+@keyframes ct-twinkle {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+.ct-beam-on {
+  stop-color: var(--oc-grape-2);
+  stop-opacity: 0.34;
+}
+.ct-beam-off {
+  stop-color: var(--oc-grape-2);
+  stop-opacity: 0;
+}
+.ct-glow-on {
+  stop-color: var(--oc-grape-5);
+  stop-opacity: 0.55;
+}
+.ct-glow-off {
+  stop-color: var(--oc-grape-5);
+  stop-opacity: 0;
+}
+.ct-ring {
+  ellipse {
+    fill: none;
+    stroke: var(--oc-grape-1);
+    stroke-width: 5;
+    filter: drop-shadow(0 0 10px var(--oc-grape-4));
+  }
+  .ct-ring-far {
+    stroke: var(--oc-indigo-3);
+    stroke-width: 4;
+  }
+}
+.ct-crown {
+  fill: var(--oc-yellow-4);
+  filter: drop-shadow(0 0 12px var(--oc-yellow-6));
+  transform: translate(800px, 23px);
+  /* Once the umpire has said who won. */
+  transition: transform 2.6s cubic-bezier(0.5, 0, 0.25, 1) 5.5s;
+}
+.ct-crown-band {
+  fill: none;
+  stroke: var(--oc-yellow-4);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.ct-hat {
+  stroke: var(--oc-gray-8);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+
+/* The camera of a Slam stands a little further back, so that the city shows, and on the whole
+   screen what is written on the ground too. On a phone there are the buttons in front of it:
+   what it is known for moves to the left of them, and the rings of the arena under them. */
+.live-screen:where([data-look]:not([data-look=''])) {
+  --more: 80;
+  @media (--phone) {
+    --more: 130;
+    .live-stage {
+      height: min(105cqw, var(--free));
+    }
+    .ct-city {
+      transform: translateX(-170px);
+    }
+    .ct-ring {
+      transform: translateY(24px);
+    }
+    .ct-crown {
+      transform: translate(800px, 47px);
+    }
+  }
+}
+.live-cinema .live-screen:where([data-look]:not([data-look=''])) .live-stage {
+  --middle: 475;
+  --more: 130;
+  @media (--phone) {
+    --more: 175;
+  }
+}

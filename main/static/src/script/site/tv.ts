@@ -6,6 +6,7 @@
 import {all} from '../common/dom';
 import {refresh} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
+import {hush, playIn, toggle} from './tv-sound';
 
 const FEW = 12; // left in the queue, and it is time to ask for more
 const AGAIN = 20_000; // when there was no answer
@@ -17,6 +18,7 @@ const NOW_EVERY = 15_000;
 const STEP = 1400; // from one move on the chessboard to the next
 const TASTE = 'tv-taste';
 const COOL = -2; // skipped so many times more than opened
+const STAY = 5; // seconds more of an ad whose song somebody has stopped
 
 export const isStill = (): boolean =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -218,6 +220,7 @@ export class Tube {
     this.spot = spot;
     this.host.classList.toggle('is-on', Boolean(spot));
     if (old) {
+      hush(old);
       old.classList.remove('is-on');
       // Only once it has faded away.
       later(() => old.remove(), FADE);
@@ -235,11 +238,12 @@ export class Tube {
   }
 }
 
-/** The song of whoever is on the stage (tv/spot/halftime.html), from YouTube, which hears of
- * nobody before they want to listen. It comes in the place of the button, and this is how
- * many seconds it takes. */
+/** The song of a button, and how many seconds it takes. It is an MP3 of the band
+ * (tv-sound.ts) or, for the show at half-time, their video on YouTube, which hears of nobody
+ * before they want to listen: that one comes in the place of the button. */
 export const sing = (button: HTMLElement): number => {
-  const {tvSong, seconds} = button.dataset;
+  const {src, tvSong, seconds} = button.dataset;
+  if (src) return toggle(button) || STAY;
   const player = document.createElement('iframe');
   player.className = 'th-song';
   player.src = `https://www.youtube-nocookie.com/embed/${tvSong}?autoplay=1&playsinline=1&rel=0`;
@@ -323,15 +327,20 @@ const initProgramme = (root: HTMLElement): void => {
     guide.replaceChildren(...rows);
   };
 
+  /** What is on stays for so many seconds. */
+  const keep = (seconds: number): void => {
+    until = Date.now() + seconds * 1000;
+    screen.style.setProperty('--seconds', `${seconds}s`);
+    writeGuide();
+  };
+
   const next = (): void => {
     const spot = spots.next();
     if (!spot) return;
     ident?.classList.remove('is-on');
     count += 1;
     tube.play(spot);
-    until = Date.now() + Number(spot.dataset.seconds) * 1000;
-    screen.style.setProperty('--seconds', `${spot.dataset.seconds}s`);
-    writeGuide();
+    keep(playIn(spot) || Number(spot.dataset.seconds));
   };
 
   const jump = (spot: HTMLElement): void => {
@@ -358,8 +367,7 @@ const initProgramme = (root: HTMLElement): void => {
     const song = target.closest<HTMLElement>('[data-tv-song]');
     if (song) {
       event.preventDefault();
-      until = Date.now() + sing(song) * 1000;
-      writeGuide();
+      keep(sing(song));
     } else if (target.closest('[data-tv-skip]')) {
       if (!spot) learn(tube.spot, -1);
       next();

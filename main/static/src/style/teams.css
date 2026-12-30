@@ -1632,6 +1632,7 @@ a.staff-name:hover {
       margin: 8px 0 0;
       font-size: 15px;
     }
+    .player-instagram,
     .staff-hero-edit,
     .staff-hire,
     .staff-stand {
@@ -1665,6 +1666,11 @@ a.staff-name:hover {
     display: contents;
   }
 }
+.staff-hero-text > .player-instagram {
+  @media (--tablet-up) {
+    margin-right: 8px;
+  }
+}
 /* Their flag, as big as the page. */
 .staff-hero-flag {
   position: absolute;
@@ -1694,6 +1700,15 @@ a.staff-name:hover {
     &:focus {
       background: var(--oc-lime-2);
       color: var(--oc-gray-9);
+    }
+  }
+  .player-chip {
+    background: color-mix(in srgb, var(--oc-white) 15%, transparent);
+    color: var(--oc-white);
+    &:hover,
+    &:focus {
+      background: color-mix(in srgb, var(--oc-white) 26%, transparent);
+      color: var(--oc-white);
     }
   }
   .staff-stand,

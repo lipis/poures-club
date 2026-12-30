@@ -40,9 +40,12 @@ Read that first: `branches.py`, `rating.py`, `live_score.py`, `match_story.py`, 
 `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`,
 `poker_persona.py`, `poker_career.py`, `clubs.py`, `invites.py`, `tennis_profile.py`,
 `chess_profile.py`, `chess_tour.py`, `chess_title.py`, `camps.py`, `teams.py`, `academy.py`,
-`animals.py`, `push.py`, and `control/tv_spots.py` for the ads of Poures TV.
+`animals.py`, `instagram.py`, `push.py`, and `control/tv_spots.py` for the ads of Poures TV.
 
-The music of Poures TV is in `gigs.py`.
+The music of Poures TV is in `gigs.py`, `tracks.py` and `flyers.py`, and `mp3.py` reads an MP3
+without a library.
+
+The T-shirt of the tour is in `tour_shirt.py`.
 
 ## The data model
 
@@ -110,6 +113,7 @@ anything that needs a manual step in the Google Cloud console.
   closed one: `poker_store.known_clubs()` for a list of the clubs, `unheard_clubs()` in a
   template. Then `auth.crew_required` for a page of the crew,
   `show_slips()` for the money on a match (the free chips are for everybody), `show_poker_rules()` for the poker rules,
+  `has_stories()` for a button to Instagram and `instagram_tags()` for whom to tag in a picture,
   `can_see`, `can_read` or `knows` for private pages. Whoever signed in may still be
   new: `User.in_lobby`, and they see what a visitor does. The others are `User.in_crew`.
   Then make sure the sitemap, the share pictures and What's new don't give it away.
@@ -133,12 +137,18 @@ anything that needs a manual step in the Google Cloud console.
   spots, in the addresses and the classes too. A new one is a function in
   `control/tv_spots.py`, a template in `tv/spot/` and its look in `tv-spots.css`, and it
   asks the same check as the page that it opens.
+- **The court of a live match has a look**, once it is of a Slam: that of the real one, from
+  `seasons.LOOKS`. Everything that shows a match says its `data-surface` and its `data-look`,
+  and has the colours of `courts.css`. The pictures have the same ones in `og_courts.py`, and
+  a test says when the two aren't the same any more. What only the court of a Slam has is
+  drawn in `live/looks.html`.
 - **A changed rule on the poker rules page** adds one to `rule_changes.EDITION`.
   The rules of a member's own place are another thing: `house_rules.py`. A new one needs
-  its drawing in `img/house/`, and its spot in the house: `macro/poker_home.html`. The gang
-  of a place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever
-  had it. The links to order a deck, chips or a mat go to the page with the endpoint
-  `poures_chips`, and without one they aren't there.
+  its drawing in `img/house/`, and its spot in the house: `macro/poker_home.html`. The ones
+  that matter most come first, as the first five of a place are on its cards. The gang of a
+  place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever had it.
+  The links to order a deck, chips or a mat go to the page with the endpoint `poures_chips`,
+  and without one they aren't there.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
 - **Whoever comes from outside for a team has an account too** (`User.outsider`), but is no
   member. Whatever goes through everybody asks `User.members()`, never all the users, and

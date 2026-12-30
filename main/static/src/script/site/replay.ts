@@ -1,6 +1,9 @@
-// The famous chess games on the hidden tributes (/magnus/, /kasparov/ and
-// /crossover/): the page has every position (legends.replay), this puts them on
-// the board. A board opens at its big moment and plays on from there.
+// A chess game that is played again: the famous ones on the hidden tributes
+// (/magnus/, /kasparov/ and /crossover/) and the nicest one of each of us on
+// their chess profile. The page has every position (legends.replay and
+// chess_profile.replay), this puts them on the board. A board opens at its big
+// moment and plays on from there. On the profile the clocks of the two follow,
+// and so does the slider over the line of who was winning.
 import {all} from '../common/dom';
 import {later} from '../common/page';
 
@@ -14,6 +17,9 @@ interface Position {
   fell: number | null;
   white: number | null;
   score: string | null;
+  /** Whoever made the move, and what the clocks of White and Black say. */
+  by?: 'w' | 'b' | null;
+  clocks?: string[];
 }
 
 // From one move to the next, and after Play is pressed.
@@ -76,15 +82,16 @@ const origins = (
 
 const initGame = (root: HTMLElement): void => {
   const positions: Position[] = JSON.parse(root.dataset.positions || '[]');
-  const squares = all('.legend-board > span', root);
+  const squares = all('[data-replay-board] > span', root);
   const move = root.querySelector<HTMLElement>('[data-replay-move]');
   const text = root.querySelector<HTMLElement>('[data-replay-text]');
   const play = root.querySelector<HTMLElement>('[data-replay-play]');
   const playText = play?.querySelector<HTMLElement>('span:last-child');
   const playIcon = play?.querySelector<HTMLElement>('.bi');
-  const board = root.querySelector<HTMLElement>('.legend-board');
+  const board = root.querySelector<HTMLElement>('[data-replay-board]');
   const white = root.querySelector<HTMLElement>('[data-replay-white]');
   const score = root.querySelector<HTMLElement>('[data-replay-score]');
+  const slider = root.querySelector<HTMLInputElement>('[data-replay-slider]');
   const last = positions.length - 1;
   let at = Number(root.dataset.at);
   let running = false;
@@ -188,6 +195,14 @@ const initGame = (root: HTMLElement): void => {
     if (score) score.textContent = now.score;
     if (move) move.textContent = now.move;
     if (text) text.textContent = now.text;
+    if (slider) slider.value = String(at);
+    for (const clock of all('[data-replay-clock]', root)) {
+      const which = clock.dataset.replayClock === 'w' ? 0 : 1;
+      clock.textContent = now.clocks?.[which] || '';
+    }
+    for (const player of all('[data-replay-by]', root)) {
+      player.classList.toggle('is-on', player.dataset.replayBy === now.by);
+    }
     showKeys();
   };
 
@@ -234,6 +249,10 @@ const initGame = (root: HTMLElement): void => {
       else goTo(at + Number(go));
     });
   }
+  slider?.addEventListener('input', () => {
+    stop();
+    goTo(Number(slider.value));
+  });
 };
 
 export const initReplay = (): void => {

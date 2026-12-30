@@ -8,7 +8,6 @@
 
 # block content
   # include 'bit/bet_card.html'
-  # set nudge_missing = profile_nudge(nudge_db)
   # include 'live/on_homepage.html'
   ## The money: a Table (control/slip.py) for whoever can see it, or None. The two sides of the
   ## live match are the end of its scoreboard.
@@ -137,9 +136,7 @@
       </section>
     # endif
     # include 'bit/tour_card.html'
-    # if nudge_missing
-      # include 'bit/profile_nudge.html'
-    # endif
+    # include 'bit/one_question.html'
     # if my_recent_dbs
       <section class="home-mine">
         <div class="home-mine-head">
@@ -185,9 +182,7 @@
     # include 'bit/year_card.html'
     # include 'bit/install_card.html'
     # include 'bit/tour_card.html'
-    # if nudge_missing
-      # include 'bit/profile_nudge.html'
-    # endif
+    # include 'bit/one_question.html'
   # endif
   # endset
 

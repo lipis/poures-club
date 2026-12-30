@@ -166,14 +166,18 @@
     padding-top: 48px;
   }
   p {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 8px;
-    margin: 3px 0 0;
+    margin: 3px 0 0 -1px;
+    padding-left: 1px;
     color: var(--ui-muted);
     font-size: 14px;
   }
+}
+/* A flag stays next to its country, however long that is. */
+.camp-land {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
 }
 .camp-photo {
   flex: none;
@@ -225,6 +229,9 @@
   }
   .camp-name {
     font-size: 21px;
+  }
+  .camp-who p {
+    font-size: 13px;
   }
   .camp-hand {
     display: none;
@@ -301,7 +308,6 @@
     quotes: none;
   }
   small {
-    display: block;
     margin-top: 2px;
     color: var(--ui-muted);
     font-size: 12px;
@@ -313,7 +319,6 @@
       font-weight: 700;
       white-space: nowrap;
       &::before {
-        content: '· ';
         color: var(--ui-subtle);
       }
     }
@@ -720,6 +725,24 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+  }
+  /* On a phone the flag is on the corner of the face, and the name has all the width. */
+  @media (--phone) {
+    a {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    span {
+      position: relative;
+    }
+    .team-flag {
+      position: absolute;
+      top: -15px;
+      left: calc(50% + 9px);
+      width: 19px;
+      margin: 0;
+      box-shadow: 0 0 0 1.5px var(--oc-white);
+      line-height: 14px;
     }
   }
 }
