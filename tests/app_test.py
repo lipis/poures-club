@@ -9461,19 +9461,92 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('install-footer', home)
     self.assertEqual(self.client.post('/app/state/', json={'state': 'nope'}).status_code, 400)
 
-  def test_install_steps_for_every_iphone_browser(self):
+  IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)'
+  SAFARI_27 = IPHONE + ' Version/27.2 Mobile/15E148 Safari/604.1'
+  INSIDE = IPHONE + ' Mobile/15E148'  # the browser of another app
+
+  def guide_of(self, agent, url='/app/', phone='el-GR,el;q=0.9'):
+    """What /app/ shows instead of the page that computers have. '' if it is hidden."""
+    headers = {'User-Agent': agent, 'Accept-Language': phone}
+    page = self.client.get(url, headers=headers).get_data(as_text=True)
+    [(tag, guide)] = re.findall(r'<main class="guide"([^>]*)>(.*?)</main>', page, re.S)
+    return '' if 'hidden' in tag else guide
+
+  def test_app_page_on_an_iphone(self):
+    # First they sign in, because the app takes that along.
+    guide = self.guide_of(self.SAFARI_27)
+    [link] = re.findall(r'class="guide-btn" href="([^"]+)"', guide)
+    self.assertEqual(
+      parse_qs(urlsplit(link.replace('&amp;', '&')).query),
+      {'next': ['/app/'], 'remember': ['true']},
+    )
+    self.assertNotIn('guide-taps', guide)
+    [without] = re.findall(r'class="guide-quiet" href="([^"]+)"', guide)
+    self.assertIn('guide-taps', self.guide_of(self.SAFARI_27, without))
+    # Then the buttons of the phone, by the names that they have there.
     self.login(self.alice)
-    source = os.path.join(os.path.dirname(__file__), '../main/static/src/script/site/install.ts')
-    with open(source, encoding='utf-8') as script:
-      picks = script.read().split('const iosBrowser =')[1].split(';')[0]
-    browsers = sorted(re.findall(r"[?:] '(\w+)'", picks))
-    home = self.client.get('/').get_data(as_text=True)
-    self.assertEqual(sorted(re.findall(r'data-install-share="(\w+)"', home)), browsers)
-    # Each one has a drawing of its bar, but Edge: its menu's place isn't known.
-    self.assertEqual(home.count('class="install-bar"'), len(browsers) - 1)
-    # "All the ways to install" lands on the guides.
-    self.assertIn('href="/app/#ways"', home)
-    self.assertIn('id="ways"', self.client.get('/app/').get_data(as_text=True))
+    tiles = re.compile(r'<b class="guide-tile[^>]*>.*?</b>', re.S)
+    for phone, names in (('el-GR', self.iphone_names('el')), ('en-GB,el', self.iphone_names('en'))):
+      guide = self.guide_of(self.SAFARI_27, phone=phone)
+      taps = [re.sub(r'<[^>]+>', '', tile).strip() for tile in tiles.findall(guide)]
+      self.assertEqual(taps, ['', *names])
+      self.assertIn('guide-here', guide)
+    # A browser inside another app can't do it, whoever is looking.
+    self.assertIn('href="x-safari-https://localhost/app/"', self.guide_of(self.INSIDE))
+    # Everything else has the page with all the ways.
+    for agent in ('Mozilla/5.0 (Linux; Android 16; K) Chrome/143.0.0.0 Mobile Safari/537.36', ''):
+      self.assertEqual(self.guide_of(agent), '')
+    self.assertIn('id="ways"', self.page('/app/'))
+    self.assertIn('href="/app/"', self.page('/').split('data-install-mode="ios"')[1][:200])
+
+  @staticmethod
+  def iphone_names(lang):
+    import iphone
+
+    return list(iphone.NAMES[lang])
+
+  def test_first_sign_in_on_the_way_to_the_app_goes_straight_there(self):
+    import auth
+
+    with self.app.test_request_context('/?next=/app/'):
+      auth.save_request_params()
+      user_db = auth.create_user_db(
+        'google_h1', 'Hugo', 'hugo@example.com', 'hugo@example.com', True
+      )
+      self.assertEqual(urlsplit(auth.signin_user_db(user_db).headers['Location']).path, '/app/')
+    # The tour of the clubs is still there for them on the homepage.
+    self.login(user_db)
+    self.assertIn('data-tour-card', self.page('/'))
+
+  def test_what_is_left_in_the_app_of_an_iphone(self):
+    def left(agent, url='/'):
+      page = self.client.get(url, headers={'User-Agent': agent}).get_data(as_text=True)
+      return re.findall(r'id="app-last" data-left="(\w+)"', page)
+
+    # The app says that it is Safari, so the page has it for both, and the phone knows which
+    # of them it is (app-guide.ts). Nobody is in there yet: the sign-in, but not over a page
+    # that has begun something.
+    app, android = self.SAFARI_27, 'Mozilla/5.0 (Linux; Android 16; K) Chrome/143.0.0.0'
+    self.assertEqual(left(app), ['signin'])
+    self.assertEqual(left(app, '/signin/') + left(app, '/tour/') + left(android), [])
+    self.login(self.bob)
+    self.assertEqual(left(app), ['push'])
+    self.assertEqual(left(android), [])
+    # And not whoever is too young for them.
+    self.start_family()
+    self.bob.birthday = date(2010, 3, 4)
+    self.bob.put()
+    self.put_in_family(self.bob, 'nephew')
+    self.sign_out()
+    self.login(self.bob)
+    for year, asks in ((2026, []), (2027, ['push'])):
+      with self.family_at(year, 3, 1):
+        self.assertEqual(left(app), asks)
+        self.assertEqual(left(app, '/family/'), [])
+    # And it says where they open again, for whoever said no.
+    for agent, where in ((app, 'Γνωστοποιήσεις › Poures'), (android, 'browser')):
+      page = self.client.get('/profile/', headers={'User-Agent': agent}).get_data(as_text=True)
+      self.assertIn(where, page.split('class="push-denied"')[1][:200])
 
   def test_install_card_for_signed_in_non_players(self):
     user_db = self.model.User(
