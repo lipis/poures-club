@@ -32550,6 +32550,28 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('chess-card', self.page('/alice/'))
     self.assertNotIn('chess-card', self.page('/mouse/'))
 
+  def test_a_chess_player_whose_numbers_say_nothing_yet(self):
+    from unittest import mock
+
+    import chess_gods
+
+    self.chess_games()
+    real = chess_gods.of
+    silent = lambda order: {
+      name: school._replace(why=[], misses=None) for name, school in real(order).items()
+    }
+    with mock.patch.object(chess_gods, 'of', side_effect=silent):
+      why = self.page('/clubs/chess/players/neo/').split('chess-why">')[1].split('</section>')[0]
+      card = self.page('/neo/').split('class="chess-card"')[1].split('</a>')[0]
+    self.assertIn('Γιατί Magnus;', why)
+    self.assertNotIn('<ol>', why)
+    self.assertIn('Παίρνει μια ίση θέση', card)
+    # Two of them with the same name on chess.com: the games are of one, and only that one has
+    # a page.
+    self.member_of('smith', 'chess', chess='TheOne')
+    pages = [self.client.get('/clubs/chess/players/%s/' % name) for name in ('neo', 'smith')]
+    self.assertEqual(sorted(page.status_code for page in pages), [200, 404])
+
   def test_the_club_sees_how_to_beat_a_chess_player(self):
     neo, trinity, tank, _switch = self.chess_games()
     page_of = lambda user_db: self.page('/clubs/chess/players/%s/' % user_db.username)

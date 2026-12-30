@@ -215,21 +215,34 @@ def waits_text(school):
 app.jinja_env.globals['chess_waits'] = waits_text
 
 
+def poster_of(user_db):
+  """The Poster of a member, or None for whoever has no chess profile."""
+  if not chess_url(user_db):
+    return None
+  return next((one for one in roster() if one.user.key == user_db.key), None)
+
+
 @app.template_global('chess_card')
 def card_of(user_db):
   """What the page of a member says about this one (bit/chess_card.html), None for whoever has
   none."""
-  url = chess_url(user_db)
-  one = next((one for one in roster() if one.user.key == user_db.key), None) if url else None
+  one = poster_of(user_db)
   if not one:
     return None
   god = one.school.god
-  if god:
+  if not god:
+    text = waits_text(one.school) + '.'
+  elif not one.school.why:
+    text = _(god.school)
+  else:
     why = why_text(one.school.why[0])
     text = '%s %s, %s.' % (why['number'], why['text'], crew_text(why))
-  else:
-    text = waits_text(one.school) + '.'
-  return {'photo': god and god.photo, 'title': tagline(god), 'why': text, 'url': url}
+  return {
+    'photo': god and god.photo,
+    'title': tagline(god),
+    'why': text,
+    'url': chess_url(user_db),
+  }
 
 
 @app.template_global('chess_photos')
@@ -261,12 +274,10 @@ def chess_url(user_db):
 @app.route('/clubs/chess/players/<username>/')
 def chess_player(username):
   user_db = model.User.get_by('username', username)
-  if not chess_url(user_db):
+  mine = poster_of(user_db)
+  if not mine:
     flask.abort(404)
-  posters = roster()
-  at = next(n for n, one in enumerate(posters) if one.user.key == user_db.key)
-  mine = posters[at]
-  name = mine.name.lower()
+  posters, name = roster(), mine.name.lower()
   book = chess_style.book(frozenset(one.name.lower() for one in posters))
   seats, god = book[name], mine.school.god
   user_of = {one.name.lower(): one.user for one in posters}

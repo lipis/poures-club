@@ -103,11 +103,13 @@
         <section class="story-card chess-why">
           # if god
             <h2>{{_('Γιατί {god};', god=god.short)}}</h2>
-            <ol>
-              # for one in why
-                <li><b>{{one.number}}</b> <span>{{one.text}}</span> <small>{{crew_text(one)}}</small></li>
-              # endfor
-            </ol>
+            # if why
+              <ol>
+                # for one in why
+                  <li><b>{{one.number}}</b> <span>{{one.text}}</span> <small>{{crew_text(one)}}</small></li>
+                # endfor
+              </ol>
+            # endif
             <div class="chess-school">
               <h3>{{god.name}} <small>{{god_years(god)}}</small></h3>
               <p>{{_(god.school)}} {{_(god.fact)}}</p>
