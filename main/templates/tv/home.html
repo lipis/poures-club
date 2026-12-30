@@ -1,6 +1,7 @@
 # extends 'base.html'
 # import 'live/board.html' as board
 # import 'live/stage.html' as court
+# import 'macro/branch.html' as branch with context
 ## A channel of Poures TV (control/tv.py): the match that is on, or its programme, and under it
 ## what it has all day. Under the first one is every other match as well.
 
@@ -17,7 +18,7 @@
     # if can_open or touring or can_demo_night() or tv_control_door() or backstage_door()
       <nav>
         # if tv_control_door()
-          <a class="btn btn-default btn-lg" href="{{url_for('tv_control')}}"><span class="bi bi-sliders" aria-hidden="true"></span> {{_('Κοντρόλ')}}</a>
+          {{branch.door('tv', 'btn btn-default btn-lg')}}
         # elif backstage_door()
           <a class="btn btn-default btn-lg" href="{{url_for('backstage')}}"><span class="bi bi-sliders" aria-hidden="true"></span> Backstage</a>
         # endif

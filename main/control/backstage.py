@@ -17,8 +17,8 @@ import random
 import flask
 
 import band
-import chess_club
 import branches
+import chess_club
 import club_elo
 import flyers
 import gigs

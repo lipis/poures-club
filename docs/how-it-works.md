@@ -57,9 +57,9 @@ captain, Poures TV and its director, Stoixismash, the World Championship of ches
 of the Academy. The admins give each one to one member, move it and take it back, in
 Admin > Branches. While nobody has it, they run it.
 
-- **Every club has a back door on its page**, into the room that it is run from. Only
-  whoever runs it and the admins have the key. The founders have theirs on the page of all
-  the clubs, and so do the clubs without a page of their own.
+- **Every club has a back door on its page**, into the room that it is run from, and so has
+  Poures TV. Only whoever runs it and the admins have the key. The founders have theirs on the
+  page of all the clubs, and so do the clubs without a page of their own.
 - **Whoever gets something to run hears it ten minutes later**, and until then one tap takes
   it back as if nothing had happened. That goes for a captain who hands the club over to
   another of its members too, and for a poker night that gets another host, who hears it

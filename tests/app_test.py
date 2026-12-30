@@ -15314,7 +15314,7 @@ class AppTest(unittest.TestCase):
       pages = {key: club_home.url_of(key) for key in clubs.KEYS}
     names = [key for key in pages if pages[key] == '/clubs/']  # no more than that so far
     pages = {key: page for key, page in pages.items() if key not in names}
-    pages['stoixismash'] = '/stoixismash/'
+    pages |= {'stoixismash': '/stoixismash/', 'tv': '/tv/'}
     self.assertEqual(pages['tennis'], '/')
 
     def room(key):
