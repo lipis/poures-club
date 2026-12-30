@@ -8,7 +8,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 
 import iphone  # noqa: E402
 
-PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) '
+PHONE = (
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) '
+)
 SAFARI = PHONE + 'Version/%s Mobile/15E148 Safari/604.1'
 CHROME = PHONE + 'CriOS/143.0.7499.38 Mobile/15E148 Safari/604.1'
 FIREFOX = PHONE + 'FxiOS/146.0 Mobile/15E148 Safari/605.1.15'

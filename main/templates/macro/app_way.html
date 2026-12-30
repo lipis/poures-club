@@ -1,10 +1,11 @@
 ## The way to the app on an iPhone, for its page (bit/iphone_guide.html) and for what is
 ## left in the app itself (bit/app_last.html).
 
-## Where somebody is on it. signed_in: no, when they went past that.
-# macro way(now, signed_in=True)
+## Where somebody is on it. signed_in: no, when they went past that. rings: whether there are
+## notifications for them.
+# macro way(now, signed_in=True, rings=True)
   <ol class="guide-way" aria-hidden="true">
-    # for name in ('Είσοδος', 'Στην οθόνη', 'Ειδοποιήσεις')
+    # for name in ('Είσοδος', 'Στην οθόνη', 'Ειδοποιήσεις')[:3 if rings else 2]
       <li class="{{'now' if loop.index == now else 'done' if loop.index < now and (signed_in or loop.index > 1)}}">{{_(name)}}</li>
     # endfor
   </ol>

@@ -18,11 +18,27 @@ asked for that first."""
 import re
 from collections import namedtuple
 
-# What iOS calls its buttons, by the language of the phone.
+# What iOS calls its buttons, by the language of the phone: out of the files of iOS 26 and 27
+# (Safari and its share sheet), letter for letter.
 Names = namedtuple('Names', 'share more add_to add')
 NAMES = {
   'en': Names('Share', 'View More', 'Add to Home Screen', 'Add'),
-  'el': Names('Κοινή χρήση', 'Περισσότερα', 'Προσθήκη στην οθόνη Αφετηρίας', 'Προσθήκη'),
+  'el': Names('Κοινή χρήση', 'Προβολή περισσότερων', 'Προσθήκη στην οθόνη Αφετηρίας', 'Προσθήκη'),
+  'bg': Names('Сподели', 'Покажи повече', 'Добави към Начален екран', 'Добави'),
+  'da': Names('Del', 'Se mere', 'Føj til hjemmeskærm', 'Tilføj'),
+  'de': Names('Teilen', 'Mehr anzeigen', 'Zum Home-Bildschirm', 'Hinzufügen'),
+  'es': Names('Compartir', 'Ver más', 'Añadir a pantalla de inicio', 'Añadir'),
+  'fr': Names('Partager', 'En voir plus', 'Sur l’écran d’accueil', 'Ajouter'),
+  'it': Names('Condividi', 'Visualizza altro', 'Aggiungi alla schermata Home', 'Aggiungi'),
+  'nb': Names('Del', 'Vis mer', 'Legg til på Hjem-skjerm', 'Legg til'),
+  'nl': Names('Deel', 'Toon meer', 'Zet op beginscherm', 'Voeg toe'),
+  'pl': Names('Udostępnij', 'Pokaż więcej', 'Do ekranu głównego', 'Dodaj'),
+  'pt': Names('Partilhar', 'Ver mais', 'Adicionar ao ecrã principal', 'Adicionar'),
+  'ro': Names('Partajați', 'Afișați mai multe', 'Adăugați la ecranul principal', 'Adăugați'),
+  'ru': Names('Поделиться', 'Показать больше', 'Добавить на экран «Домой»', 'Добавить'),
+  'sv': Names('Dela', 'Visa mer', 'Lägg till på hemskärmen', 'Lägg till'),
+  'tr': Names('Paylaş', 'Daha Fazla', 'Ana Ekrana Ekle', 'Ekle'),
+  'uk': Names('Поширити', 'Переглянути ще', 'На Початковий екран', 'Додати'),
 }
 
 # menu: the button that Share is behind, if there is one. place: where the first button

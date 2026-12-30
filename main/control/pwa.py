@@ -9,6 +9,7 @@ import flask
 import auth
 import clubs as club_keys
 import config
+import family
 import i18n
 import iphone
 import og_image
@@ -68,15 +69,22 @@ def app_signin_url():
   return flask.url_for('signin_' + service, next=flask.request.path, remember='true')
 
 
+def app_rings():
+  """Whether there are notifications of the club for whoever is looking."""
+  return bool(push_bell_key()) and not looked_after()
+
+
 def app_last():
   """The step that is left in the app of an iPhone (bit/app_last.html): 'signin', 'push' or ''."""
   if not iphone.maybe_app(flask.request.user_agent.string):
     return ''
-  if push_bell_key() and not looked_after():
+  # Not over a page that asks for something itself.
+  asks = flask.request.endpoint in ('signin', 'club_tour')
+  if asks or flask.request.path.startswith(family.HOME):
+    return ''
+  if app_rings():
     return 'push'
-  # The sign-in page asks for that itself, and the tour has only just begun.
-  busy = flask.request.endpoint in ('signin', 'club_tour')
-  return '' if busy or auth.account_db() or family_guest() else 'signin'
+  return '' if auth.account_db() or family_guest() else 'signin'
 
 
 app.jinja_env.globals.update(app_last=app_last, app_signin_url=app_signin_url)
@@ -234,6 +242,7 @@ def pwa_install_page():
     html_class='app-page',
     guide=iphone.guide(agent, accepted.values()),
     signed_in=bool(signed_in),
+    rings=not signed_in or app_rings(),
     no_signin=util.param('step') == 'screen',
     description=_(
       'Βάλε το {brand} στην οθόνη του κινητού σου: iPhone, Android και υπολογιστής.', brand=brand()

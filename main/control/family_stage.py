@@ -1,14 +1,18 @@
 """The theatre of a house, /family/stage/ (family_stage.py): the dressing room and the play on
 one page, and the show on another. Only a house that looks like one has a theatre
-(family_homes.Look), and only while somebody small lives in it."""
+(family_homes.Look), and only while somebody small lives in it. In the last days of a year
+(family_midnight.py) the play is on the page of the family too, right before the film: whoever
+is in it has a pass, and everybody else a ticket (bill())."""
 
 from collections import namedtuple
+from datetime import datetime
 import json
 
 import flask
 
 import family
 import family_homes
+import family_midnight
 import family_room
 import family_stage
 from i18n import gettext as _
@@ -33,6 +37,9 @@ CLOTHS = ('red', 'green', 'violet', 'cyan', 'orange')
 # themselves. picks: whether whoever is looking helps them dress.
 Star = namedtuple('Star', 'person costume words called cloth picks')
 
+# What is on, and for whoever is looking their own part in it, or the box that they watch from.
+Bill = namedtuple('Bill', 'title stars mine box')
+
 
 def on_stage(me, people):
   """Whoever is small in the house, the oldest first, if there is a theatre in it."""
@@ -56,6 +63,24 @@ def on_stage(me, people):
 
 def stars_or_404(me, people):
   return on_stage(me, people) or flask.abort(404)
+
+
+def audience(people, stars):
+  """Whoever isn't in it, as they sit in the boxes (family_stage.SEATS)."""
+  playing = {star.person.id for star in stars}
+  return [one for one in people if one.id not in playing]
+
+
+def bill(me, people):
+  """For the last evening of a year. None where there is no theatre."""
+  stars = on_stage(me, people)
+  if not stars:
+    return None
+  mine = next((star for star in stars if star.person.id == me.id), None)
+  # Somebody else's ticket isn't for whoever is in the house with a key.
+  sits = not mine and not me.guest
+  box = [one.id for one in audience(people, stars)].index(me.id) + 1 if sits else None
+  return Bill(play_of(me.home, stars)['title'], stars, mine, box)
 
 
 def play_of(home, stars):
@@ -99,7 +124,6 @@ def family_show():
   """The show, on the whole screen (site/family-show.ts)."""
   people, me = at_home()
   stars = stars_or_404(me, people)
-  playing = {star.person.id for star in stars}
   return private(
     'family_show.html',
     'tour-page show-page',
@@ -107,7 +131,8 @@ def family_show():
     stars=stars,
     play=play_of(me.home, stars),
     keeper=family.keeper(people),
-    watching=[one for one in people if one.id not in playing],
+    watching=audience(people, stars),
+    film_is_next=bool(family_midnight.eve(datetime.utcnow())),
     pieces=family_stage,
   )
 

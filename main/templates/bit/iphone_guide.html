@@ -41,7 +41,7 @@
     </section>
   # else
     <section class="guide-page guide-steps">
-      {{app_way.way(2, signed_in)}}
+      {{app_way.way(2, signed_in, rings)}}
       <h1>{{_('Πάτα με τη σειρά')}}</h1>
       <ol class="guide-taps">
         <li>
@@ -57,7 +57,15 @@
         # if guide.folded
           <li>{{tile('more', guide.names.more)}}</li>
         # endif
-        <li>{{tile('add', guide.names.add_to)}}{% if not guide.folded %} <small>{{_('πιο κάτω στη λίστα')}}</small>{% endif %}</li>
+        <li>
+          {{tile('add', guide.names.add_to)}}
+          ## Only Safari says how new its iOS is.
+          # if guide.browser != 'safari'
+            <small>{{_('πιο κάτω στη λίστα, ή μέσα στο «{name}»', name=guide.names.more)}}</small>
+          # elif not guide.folded
+            <small>{{_('πιο κάτω στη λίστα')}}</small>
+          # endif
+        </li>
         <li>{{tile(label=guide.names.add, kind='guide-tile-blue')}} <small>{{_('πάνω δεξιά')}}</small></li>
       </ol>
       <p>{{_('Μετά άνοιξέ το από το εικονίδιό του.')}}</p>
