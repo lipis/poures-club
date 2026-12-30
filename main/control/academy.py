@@ -127,9 +127,9 @@ Squad = collections.namedtuple('Squad', 'members everybody entries boards hidden
 def log_of(member, today):
   """The coach.Log of somebody whose runs and rides are all on a page that anybody may open. It
   takes a while to read, so it is there for the day once it is found."""
-  if member.username == road.RIDER and is_open('road'):
+  if member.known_as == road.RIDER and is_open('road'):
     page_file = road_file
-  elif member.username == my_runs.OWNER:
+  elif member.known_as == my_runs.OWNER:
     page_file = runs_file
   else:
     return None

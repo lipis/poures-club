@@ -80,6 +80,7 @@ from .camps import *
 from .academy import *
 from .athletes import *
 from .athlete_details import *
+from .username import *
 from .page_qr import *
 from .rule_change import *
 from .slam import *
@@ -90,6 +91,7 @@ from .chess_tour import *
 from .chess_arbiter import *
 from .tv import *
 from .tv_replay import *
+from .tv_ratings import *
 from .dinner_news import *
 from .gigs import *
 from .music import *

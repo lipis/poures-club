@@ -24,7 +24,7 @@
           # if person and person.nickname != contact.name
             <span class="ul-badge you">{{person.nickname}}</span>
           # elif user_db
-            <span class="ul-badge you">{{_('Μέλος χωρίς club') if written_down(user_db) else '@' ~ user_db.username}}</span>
+            <span class="ul-badge you">{{_('Μέλος χωρίς club') if written_down(user_db) else '@' ~ user_db.nickname}}</span>
           # endif
         </span>
         # if news

@@ -46,8 +46,9 @@ Poures TV is many small files. `tv_guide.py` has the channels and what is on at 
 `control/tv_shows.py` the shows, `control/tv_kids.py` the ones for the kids, `replays.py` and
 `control/tv_replay.py` the matches that are played again, and `control/tv_spots.py` the ads.
 `control/tv_programme.py` puts all of it on a page, and `tv_desk.py` is what somebody has
-changed by hand. The music is in `gigs.py`, `tracks.py` and `flyers.py`, and `mp3.py` reads an
-MP3 without a library.
+changed by hand. `audience.py` counts who is watching now, and `tv_ratings.py` keeps how many
+they were on each day. The music is in `gigs.py`, `tracks.py` and `flyers.py`, and `mp3.py`
+reads an MP3 without a library.
 
 The T-shirt of the tour is in `tour_shirt.py`.
 
@@ -173,6 +174,10 @@ anything that needs a manual step in the Google Cloud console.
   no `gap` in there, and a test looks. It takes nothing from the rest of the site, so a change
   to the styles doesn't reach it either.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
+- **A member has one username, in two fields.** `User.nickname` is how they wrote it, and
+  what everybody sees. `User.username` is the address that comes out of it. Only
+  `User.rename()` changes them, both at once. A member that the code calls by name, such as
+  the mentor, comes from `User.known()`, because they can pick another username too.
 - **Whoever comes from outside for a team has an account too** (`User.outsider`), but is no
   member. Whatever goes through everybody asks `User.members()`, never all the users, and
   `auth.login_required` doesn't let them in. What is theirs as well asks for

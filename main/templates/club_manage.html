@@ -49,7 +49,7 @@
   </form>
 # endmacro
 
-## note: what to say under the name in the place of the username.
+## note: what to say under the username in the place of their name.
 # macro row_of(db, anchor=True, note='')
   <li class="cm-row" {% if anchor %}id="m{{db.key.id()}}"{% endif %}>
     <a class="cm-who" href="{{url_for('player_profile', username=db.username)}}">
@@ -57,9 +57,10 @@
       <span>
         <b>{{db.nickname or db.name}}</b>
         <small>
-          {{note or '@' ~ db.username}}
+          # set note = note or (db.name if db.name != db.nickname else '')
+          {{note}}
           # if owner_db and owner_db.key == db.key
-            · <span class="cm-owner"><span class="bi bi-lightning-charge-fill"></span> {{captain_title(club[0])}}</span>
+            {{'·' if note}} <span class="cm-owner"><span class="bi bi-lightning-charge-fill"></span> {{captain_title(club[0])}}</span>
           # endif
         </small>
       </span>

@@ -54,7 +54,6 @@ def retrieve_user_from_gae(gae_user):
   return auth.create_user_db(
     auth_id=auth_id,
     name=util.create_name_from_email(gae_user.email()),
-    username=gae_user.email(),
     email=gae_user.email(),
     verified=True,
     admin=is_new_admin(),

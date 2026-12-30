@@ -41,7 +41,7 @@ from . import tv_spots
 
 from main import app
 
-ROOM = 'tv:%s'  # who watches a channel (audience.py), by its key
+ROOM = audience.CHANNEL  # who watches a channel, by its key
 NIGHT = 'New York'  # what a poker night is called in the list of the channels
 # What goes by at the bottom of the kids' channel, where the others have their news.
 PARADE = (
@@ -68,10 +68,9 @@ def on_air():
   """The match on the channel: the one with the most people in the stand, or the demo that
   this browser has started. When nobody plays the last one stays on for a little longer,
   with its winner and the confetti, and then it is None."""
-  live_dbs = live_store.on()
-  if not live_dbs:
-    return live.my_demo(encore=True) or live_store.just_ended(datetime.utcnow())
-  return max(live_dbs, key=lambda live_db: len(live_store.here(live_db)))
+  return (
+    live_store.on_channel() or live.my_demo(encore=True) or live_store.just_ended(datetime.utcnow())
+  )
 
 
 def state_of(live_db):
@@ -203,7 +202,7 @@ def channel_page(channel, again_db=None):
     tv=tv_set(channel, spots, is_page=True, again_db=again_db),
     again_db=again_db,
     again=again,
-    shows=[dict(live.show(db, now), viewers=len(live_store.here(db))) for db in others],
+    shows=[dict(live.show(db, now), viewers=len(audience.of_match(db))) for db in others],
     # With their score, so not one of those that somebody can still see to the end.
     older=[
       dict(live.show(db, now), crowd=live_store.crowd(db))
@@ -268,12 +267,17 @@ def tv_room():
   if before and viewer:
     audience.leave(ROOM % before.key, viewer)
   here = audience.here(ROOM % channel.key, viewer) if channel else set()
-  crowd = audience.crowd(here, user_db)
   counts = audience.counts([ROOM % key for key in mine])
   counts = {key: counts[ROOM % key] for key in mine}
   if live_db:
-    # They watch it on the page of the match, which counts its own stand.
-    counts[tv_guide.TENNIS] += len(live_store.here(live_db))
+    # Most of them watch it on the page of the match, which counts its own stand.
+    first = audience.here(ROOM % tv_guide.TENNIS) | audience.of_match(live_db)
+    counts[tv_guide.TENNIS] = len(first)
+    here = first if channel and channel.key == tv_guide.TENNIS else here
+  if night:
+    # To them that is the first channel. Nobody else hears that it is on, nor how many watch.
+    counts[tv_guide.TENNIS] = len(poker_tv.here(night))
+  crowd = audience.crowd(here, user_db)
   is_kids = bool(channel) and channel.key == tv_guide.KIDS
   has_names, pulse = channel and not is_kids, tv_programme.pulse()
   look, event = dressed_for()
