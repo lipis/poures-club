@@ -60,6 +60,20 @@ def latin(text):
   return unidecode(_all(_PAIRS, text).translate(_LETTERS)).lower()
 
 
+# A Greek letter with what is over it, taken apart.
+_ACCENTS = re.compile('([\u0370-\u03ff])[\u0300-\u036f]+')
+
+
+def capitals(text):
+  """Greek capitals drop the accents (Παίκτης -> ΠΑΙΚΤΗΣ), the others keep theirs (año ->
+  AÑO)."""
+  text = _ACCENTS.sub(r'\1', unicodedata.normalize('NFD', text))
+  text = unicodedata.normalize('NFC', text)
+  if 'ı' in text or 'İ' in text:  # a Turkish i keeps its dot (İznik -> İZNİK)
+    text = text.replace('i', 'İ')
+  return text.upper()
+
+
 def shown(name, lang):
   """A Greek name in a text of that language: 'Χορτιάτης' is Chortiatis in all the others."""
   return latin(name).title() if lang != 'el' and re.search('[α-ω]', name.lower()) else name

@@ -326,8 +326,8 @@ class User(model.Base):
   def in_lobby(self):
     """A new user: they have an account, and that is all. In no club, never on the
     ranking, neither a founder nor an admin. They open on the lobby
-    (control/lobby.py) and see what a visitor does, until somebody puts them in a
-    club (Lipis, 2026-12-27)."""
+    (control/lobby.py) and see what a visitor does, until a club that they ask for lets
+    them in (invites.py; Lipis, 2026-12-27 and 30)."""
     return not (
       self.outsider or self.admin or self.founder or self.club_tags_keys() or self.tennis_first
     )

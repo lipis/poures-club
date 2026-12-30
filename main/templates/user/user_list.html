@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'admin/bit/to_tennis.html' as calls
 # import 'macro/branch.html' as branch with context
 # import 'macro/utils.html' as utils
 # import 'macro/team.html' as box
@@ -39,10 +40,7 @@
                 <li>
                   <img src="{{user_db.avatar_url_size(64)}}" alt="" loading="lazy">
                   <span class="ul-add-name"><b>{{user_db.nickname or user_db.name}}</b><small>@{{user_db.username}}</small></span>
-                  <form action="{{url_for('admin_make_player', user_id=user_db.key.id())}}" method="POST">
-                    <input type="hidden" name="next" value="players">
-                    <button class="btn btn-default btn-sm">Add</button>
-                  </form>
+                  {{calls.to_tennis(user_db, to_tennis, next='players', short=True)}}
                 </li>
               # endfor
             </ul>

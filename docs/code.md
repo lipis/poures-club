@@ -133,11 +133,17 @@ anything that needs a manual step in the Google Cloud console.
 - **So can the taps of a live match, and from two phones.** Each says which score it saw
   (`seen`) and has a mark of its own (`live_store.tap()`), and one that says again what
   somebody else has just said waits for a second tap (`live_score.already()`). Nothing
-  about the score is saved but the taps: `live_score.replay()` works out the rest.
+  about the score is saved but the taps: `live_score.replay()` works out the rest. What
+  happens to the match besides them goes in its log (`live_store.happened()`).
 - **Nothing in the browser is called an ad**, or a blocker hides it. On Poures TV they are
   spots, in the addresses and the classes too. A new one is a function in
   `control/tv_spots.py`, a template in `tv/spot/` and its look in `tv-spots.css`, and it
   asks the same check as the page that it opens.
+- **The court of a live match has a look**, once it is of a Slam: that of the real one, from
+  `seasons.LOOKS`. Everything that shows a match says its `data-surface` and its `data-look`,
+  and has the colours of `courts.css`. The pictures have the same ones in `og_courts.py`, and
+  a test says when the two aren't the same any more. What only the court of a Slam has is
+  drawn in `live/looks.html`.
 - **A changed rule on the poker rules page** adds one to `rule_changes.EDITION`.
   The rules of a member's own place are another thing: `house_rules.py`. A new one needs
   its drawing in `img/house/`, and its spot in the house: `macro/poker_home.html`. The ones
@@ -159,9 +165,9 @@ anything that needs a manual step in the Google Cloud console.
 - **The flag next to a name** is `teams.flag_of()`, whoever it is, and on the pages of chess
   `chess_profile.flag_of()`. `User.country` of a member is where they live, and nobody else
   sees it.
-- **Nobody gets into a club by themselves**, only through `invites.py`, and not even
-  there while the club is in `clubs.LOCKED`. Where somebody who runs a club puts a
-  member in directly, `invites.forget()` goes with it.
+- **Nobody gets into a club by themselves, and nobody is put in one.** Both go through
+  `invites.py`: whoever wants in says yes, and so does whoever `keeps()` the club. Where an
+  admin puts right by hand who is in which club, `invites.forget()` goes with it.
 - **Whatever somebody runs without being an admin is a branch**: a class with its rules in
   `branches.py` or next to its pages, and `{{branch.card(key)}}` in the room that it is run
   from. `branches.runs()` says who may, and the admins give it in Admin > Branches, so it

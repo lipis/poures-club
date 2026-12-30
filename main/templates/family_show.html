@@ -1,0 +1,106 @@
+# extends 'base.html'
+# import 'macro/family.html' as fam with context
+# import 'macro/family_crooked.html' as den with context
+# import 'macro/family_stage.html' as stage with context
+# import 'macro/family_sets.html' as sets with context
+
+## The show (family_stage.py). Each act is a whole screen, and is behind the one before it: it
+## is seen through its door, small, until the show goes in (site/family-show.ts). Nothing is
+## said or moves before somebody has opened the curtain.
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# set drawn = {'parlour': sets.parlour, 'kitchen': sets.kitchen, 'woods': sets.woods, 'moon': sets.moon, 'sea': sets.sea, 'theatre': sets.theatre}
+## Whoever has no part stands in the middle.
+# set middle = (stars|length + 1) // 2
+
+# macro card(is_end=false)
+  <div class="show-card{{' is-end' if is_end}}">
+    # if is_end
+      <h2 aria-label="{{_('Τέλος')}}">{{den.letters(_('Τέλος'))}}</h2>
+    # else
+      <p class="card-by">{{_('Η οικογένεια παρουσιάζει')}}</p>
+      <h1 aria-label="{{play.title}}">{{den.letters(play.title)}}</h1>
+    # endif
+    <ul class="card-parts">
+      # for star in stars
+        <li>{{fam.face(star.person)}}<span><i>{{star.person.nickname}}</i> {{stage.part(star)}}</span></li>
+      # endfor
+    </ul>
+    # if is_end
+      <p class="card-by">{{_('Σκηνοθεσία: {name}', name=keeper.nickname)}}</p>
+      <div class="card-ways">
+        <button type="button" class="btn show-again"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Ξανά από την αρχή')}}</button>
+        <a class="btn" href="{{url_for('family_stage')}}">{{_('Στο καμαρίνι')}}</a>
+      </div>
+    # else
+      <div class="card-ways">
+        <button type="button" class="btn" data-opens="puppets"><span aria-hidden="true">🎬</span> {{_('Παίζουν οι κούκλες')}}</button>
+        <button type="button" class="btn" data-opens="people"><span aria-hidden="true">🎭</span> {{_('Παίζουμε εμείς')}}</button>
+      </div>
+      <p class="card-how">{{_('Αν παίζετε εσείς, η οθόνη είναι το σκηνικό σας, με μουσική και θορύβους.')}}</p>
+    # endif
+  </div>
+# endmacro
+
+# block content
+  {{stage.wardrobe()}}
+  <div class="family-show" data-show>
+    <div class="show-acts">
+      # for act in play.acts
+        # set place = pieces.SETS_BY_KEY.get(act.set, pieces.THEATRE)
+        <section class="show-act" data-set="{{act.set}}" data-lines="{{act.lines|tojson|forceescape}}" {% if place.door %}data-door="{{place.door|join(' ')}}" data-hides="{% for x, y in place.hides %}{{x}} {{y}}{{'|' if not loop.last}}{% endfor %}"{% endif %} style="z-index: {{play.acts|length - loop.index0}}">
+          <div class="act-set">
+            <i class="act-wall"></i><i class="act-floor"></i>
+            <svg class="act-art" viewBox="-750 -460 1500 460" aria-hidden="true">{{drawn[act.set]()}}</svg>
+          </div>
+          # if not place.door
+            <div class="act-boxes" aria-hidden="true">
+              # for one in watching[:pieces.SEATS|length]
+                <span style="--x: {{pieces.SEATS[loop.index0][0]}}; --y: {{pieces.SEATS[loop.index0][1]}}; --n: {{loop.index0}}">{{fam.face(one)}}</span>
+              # endfor
+            </div>
+          # else
+            <i class="act-glass"></i>
+          # endif
+          <div class="act-cast">
+            # for star in stars[:middle]
+              <button type="button" data-who="{{star.person.id}}" aria-label="{{star.person.nickname}}" style="--n: {{loop.index0}}">{{stage.puppet(star)}}</button>
+            # endfor
+            <button type="button" data-who="guest" aria-label="{{_('Ο φουντωτός')}}" style="--n: {{middle}}">{{stage.guest()}}</button>
+            # for star in stars[middle:]
+              <button type="button" data-who="{{star.person.id}}" aria-label="{{star.person.nickname}}" style="--n: {{middle + loop.index}}">{{stage.puppet(star)}}</button>
+            # endfor
+          </div>
+        </section>
+      # endfor
+    </div>
+
+    <div class="show-tossed" aria-hidden="true"></div>
+    <div class="show-lights" aria-hidden="true"></div>
+    <i class="show-top" aria-hidden="true"></i>
+    <button type="button" class="show-key" aria-label="{{_('Το κλειδί')}}" hidden><span class="bi bi-key-fill" aria-hidden="true"></span></button>
+    <p class="show-hint" role="status" data-key="{{_('Κάπου εδώ κρύφτηκε ένα κλειδί. Βρες το!')}}" hidden></p>
+    <p class="show-said" role="status" hidden></p>
+
+    <div class="show-bar">
+      <a class="show-tool is-out" href="{{url_for('family_stage')}}" aria-label="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></a>
+      <div class="show-pads">
+        # for key, icon, name in (('thunder', '⚡', 'Κεραυνός'), ('creak', '🚪', 'Πόρτα που τρίζει'), ('drum', '🥁', 'Τύμπανο'), ('organ', '🎹', 'Εκκλησιαστικό όργανο'), ('howl', '🐺', 'Λύκος'), ('claps', '👏', 'Χειροκρότημα'), ('music', '🎶', 'Μουσική'))
+          <button type="button" class="show-tool" data-pad="{{key}}" title="{{_(name)}}" aria-label="{{_(name)}}"><span aria-hidden="true">{{icon}}</span></button>
+        # endfor
+      </div>
+      <button type="button" class="show-tool is-back" aria-label="{{_('Το προηγούμενο')}}"><span class="bi bi-chevron-left" aria-hidden="true"></span></button>
+      <button type="button" class="show-tool is-next" aria-label="{{_('Επόμενο')}}"><span class="bi bi-chevron-right" aria-hidden="true"></span></button>
+    </div>
+
+    <div class="show-curtain">
+      <i class="curtain-half" aria-hidden="true"></i><i class="curtain-half is-right" aria-hidden="true"></i>
+      <i class="curtain-top" aria-hidden="true"></i>
+      {{card()}}
+      {{card(true)}}
+    </div>
+  </div>
+# endblock

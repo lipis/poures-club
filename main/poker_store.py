@@ -321,7 +321,7 @@ def can_demo(user_db):
 
 def runs_club(user_db):
   """The captain, the founders who are in the club, and the admins. A founder from
-  outside only puts people in it, themselves too (control/club.py)."""
+  outside only has a word on who gets in (control/club.py)."""
   return is_member(user_db) and bool(user_db.admin or clubs.runs(user_db, clubs.POKER))
 
 

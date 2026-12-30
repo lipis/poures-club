@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'admin/bit/to_tennis.html' as calls
 
 # block content
   <div class="page-header admin-head">
@@ -186,11 +187,30 @@
               <div class="what">
                 <a href="{{url_for('user_update', user_id=user_db.key.id())}}"><strong>{{user_db.name}}</strong></a>
                 <small class="text-muted">{{user_db.email}} &middot; joined {{user_db.created.strftime('%d %b %Y')}}</small>
+                # set asks = asking.get(user_db.key.id())
+                # if asks
+                  <small class="admin-door"><span class="bi bi-door-open-fill"></span> At the door of {% for key in asks %}<a href="{{door_url(key)}}">{{club_names[key]}}</a>{{', ' if not loop.last}}{% endfor %}</small>
+                # endif
               </div>
-              <form action="{{url_for('admin_make_player', user_id=user_db.key.id())}}" method="POST">
-                <button class="btn btn-primary btn-sm"><img class="club-svg" src="/p/img/clubs/tennis.svg" alt=""> Add to Tennis</button>
-              </form>
+              {{calls.to_tennis(user_db, to_tennis)}}
             </div>
+          # endfor
+        </section>
+      # endif
+      ## The live matches that closed by themselves (control/live_forgotten.py).
+      # if forgotten
+        <section class="admin-card admin-forgotten-card">
+          <header>
+            <h2><span class="bi bi-hourglass-bottom"></span> Forgotten matches <span class="badge">{{forgotten|length}}</span></h2>
+            <a href="{{url_for('admin_forgotten')}}">Open</a>
+          </header>
+          # for one in forgotten[:5]
+            <a class="forgot-who" href="{{url_for('admin_forgotten', _anchor='m%d' % one.id)}}">
+              # for player_db in one.players
+                <img src="{{player_db.avatar_url_size(64)}}" alt="">
+              # endfor
+              <span><strong>{{one.names}}</strong> <small>{{one.state}}{{' · %s' % one.score if one.score}}</small></span>
+            </a>
           # endfor
         </section>
       # endif

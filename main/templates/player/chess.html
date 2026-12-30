@@ -1,0 +1,246 @@
+## The page of one of us as a god of chess (chess_profile.py, chess_gods.py and
+## control/chess_profile.py): the poster with the champion that they are, why, the nicest game
+## they've won on the stage of the tour, and the numbers.
+# extends 'base.html'
+# import 'macro/chess.html' as tour
+# import 'macro/chess_title.html' as ct
+
+# set name = user_db.nickname
+# set god = mine.school.god
+
+# macro number(value, label, more='', href='')
+  # set tag = 'a' if href else 'div'
+  <li><{{tag}}{% if href %} href="{{href}}"{% endif %}><b>{{value}}</b> <span>{{label}}</span>{% if more %} <small>{{more}}</small>{% endif %}</{{tag}}></li>
+# endmacro
+
+## Somebody of the club in a row of a list: the picture, the flag and the name.
+# macro who(other)
+  <img src="{{other.avatar_url_size(80)}}" alt="" loading="lazy">
+  <span class="chess-line-name">{{tour.flag(other)}}<b>{{other.nickname}}</b></span>
+# endmacro
+
+# block content
+  <div class="row history-page chess-page chess-player">
+    <div class="col-xs-12">
+      <header class="chess-stage chess-hero">
+        # if god
+          <img class="chess-hero-god" src="/p/img/chess/gods/{{god.photo.file}}" alt="{{_(god.photo.alt)}}">
+        # else
+          ## A pawn, on its way to become something more.
+          <img class="chess-hero-god is-pawn" src="/p/img/chess/wP.svg" alt="">
+        # endif
+        {{tour.camera(user_db, elo=mine.elo, big=true)}}
+        <div class="chess-hero-text">
+          <p class="chess-hero-place">{% if standing and standing.champion %}<a href="{{url_for('chess_championship')}}">{{ct.king()}} {{_('Παγκόσμιος πρωταθλητής')}}</a> {% endif %}{% if mine.place %}<b title="{{_('από {n} παίχτες', n=ranked)}}">#{{mine.place}}</b> {% endif %}{{tour.flag(user_db)}} <span>{{nation}}</span></p>
+          <h1 style="--letters: {{name|length}}"><a href="{{url_for('player_profile', username=user_db.username)}}">{{name}}</a></h1>
+          <p class="chess-hero-tag">{{tagline}}</p>
+          <div class="chess-hero-do">
+            # if can_edit
+              <a class="btn" href="{{url_for('chess_edit', of=none if is_me else user_db.username)}}"><span class="bi bi-flag" aria-hidden="true"></span> {{_('Άλλαξε σημαία')}}</a>
+            # endif
+            # if challenge and not versus and not is_me
+              <a class="btn" href="{{challenge}}" target="_blank" rel="noopener"><span class="bi bi-lightning-charge" aria-hidden="true"></span> {{_('Πρόκληση')}}</a>
+            # endif
+            <a class="btn" href="https://www.chess.com/member/{{mine.name}}" target="_blank" rel="noopener">{{mine.name}} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></a>
+          </div>
+        </div>
+        <ul class="chess-numbers">
+          # if mine.place
+            {{number(mine.elo|round|int, 'Elo', _('ρεκόρ {elo}', elo=mine.peak|round|int))}}
+          # endif
+          # if standing and standing.titles
+            {{number(standing.titles, plural(standing.titles, 'τίτλος', 'τίτλοι'), standing.years|join(' · '), url_for('chess_championship'))}}
+          # endif
+          ## The World Champion has no place in the tour, and needs none.
+          # if standing and standing.place
+            {{number(standing.points|num, plural(standing.points, 'πόντος στο Tour', 'πόντοι στο Tour'), '#%d · %d'|format(standing.place, standing.year), standing.url)}}
+          # endif
+          # if tally.played
+            {{number('%d·%d·%d'|format(tally.won, tally.drawn, tally.lost), _('Ν·Ι·Η'), _('{n} παρτίδες', n=tally.played|num))}}
+            {{number('%s%%'|format(tally.share|num), _('των πόντων'), _('από το {year}', year=first.year) if first)}}
+          # endif
+          # if pace.usual
+            {{number(time_text(pace.usual), _('για μια κίνηση'), _('συνήθως'))}}
+            {% if pace.days >= 1 %}{{number(pace.days|num, plural(pace.days|round|int, 'μέρα σκέψης', 'μέρες σκέψης'), _('σε όλες μαζί'))}}{% endif %}
+          # endif
+        </ul>
+      </header>
+
+      # if running
+        <section class="chess-stage">
+          <header class="chess-stage-head">
+            <span class="chess-on-air"><span class="live-dot" aria-hidden="true"></span>LIVE</span>
+            <h2>{{_('Παίζονται τώρα')}}</h2>
+          </header>
+          <div class="chess-lives is-{{running|length}}">
+            # for game, white, black in running
+              {{tour.live(game, white, black, (elo_of.get(game.white), elo_of.get(game.black)), moved_ago(game.moved))}}
+            # endfor
+          </div>
+        </section>
+      # endif
+
+      # if versus
+        <section class="story-card chess-versus">
+          <div class="chess-versus-score">
+            <img src="{{current_user.user_db.avatar_url_size(128)}}" alt="{{current_user.user_db.nickname}}">
+            <b title="{{_('Νίκες')}}">{{versus.tally.won}}<small>–</small>{{versus.tally.lost}}</b>
+            <img src="{{user_db.avatar_url_size(128)}}" alt="{{name}}">
+          </div>
+          <div>
+            <b>
+              # if not versus.tally.played
+                {{_('Δεν έχετε παίξει ποτέ.')}}
+              # elif versus.tally.won > versus.tally.lost
+                {{_('Έχεις το πάνω χέρι.')}}
+              # elif versus.tally.won < versus.tally.lost
+                {{_('Ώρα για ρεβάνς.')}}
+              # else
+                {{_('Είστε ισόπαλοι.')}}
+              # endif
+            </b>
+            # if versus.tally.played
+              <span>{{_('{n} παρτίδες', n=versus.tally.played)}}{% if versus.tally.drawn %}, {{plural(versus.tally.drawn, '{n} ισοπαλία', '{n} ισοπαλίες').format(n=versus.tally.drawn)}}{% endif %}. {{_('Η τελευταία στις {date}.', date=versus.last|date_text)}}</span>
+            # endif
+          </div>
+          <a class="btn btn-default" href="{{challenge}}" target="_blank" rel="noopener"><span class="bi bi-lightning-charge" aria-hidden="true"></span> {{_('Πρόκληση')}}</a>
+        </section>
+      # endif
+
+      <div class="chess-pair">
+        <section class="story-card chess-why">
+          # if god
+            <h2>{{_('Γιατί {god};', god=god.short)}}</h2>
+            # if why
+              <ol>
+                # for one in why
+                  <li><b>{{one.number}}</b> <span>{{one.text}}</span> <small>{{crew_text(one)}}</small></li>
+                # endfor
+              </ol>
+            # endif
+            <div class="chess-school">
+              <h3>{{god.name}} <small>{{god_years(god)}}</small></h3>
+              <p>{{_(god.school)}} {{_(god.fact)}}</p>
+            </div>
+            # if misses
+              <p class="chess-misses"><b>{{_('Τι λείπει ακόμα')}}</b> {{misses.number}} {{misses.text}}, {{crew_text(misses)}}.</p>
+            # endif
+            # if not mine.school.sure
+              <p class="chess-note">{{_('Με τόσες παρτίδες μπορεί ακόμα να αλλάξει.')}}</p>
+            # endif
+          # else
+            <h2>{{_('Ποιος θεός είναι;')}}</h2>
+            <p>{{plural(mine.school.more, 'Θα το πει η επόμενη παρτίδα με την παρέα.', 'Θα το πουν οι επόμενες {n} παρτίδες με την παρέα.').format(n=mine.school.more)}}</p>
+          # endif
+        </section>
+
+        # if bars
+          <section class="story-card chess-style">
+            <h2>{{_('Πώς παίζει')}}</h2>
+            <dl>
+              # for bar, value in bars
+                <div>
+                  <dt>{{_(bar.name)}} <small>#{{bar.place}}</small></dt>
+                  <dd>
+                    <span class="chess-bar" aria-hidden="true"><i style="width: {{bar.at}}%"></i></span>
+                    <span>{{value}} {{_(bar.trait.text)}}</span>
+                  </dd>
+                </div>
+              # endfor
+            </dl>
+            <p class="chess-note">{{_('Η γραμμή στη μέση είναι η παρέα.')}}</p>
+          </section>
+        # endif
+      </div>
+
+      # if immortal
+        <section class="chess-stage" id="immortal">
+          <header class="chess-stage-head">
+            <h2>{{_('Η Αθάνατη')}}</h2>
+            <p>{{immortal.day}} · {{immortal.opening}} · {{plural(immortal.moves, '{n} κίνηση', '{n} κινήσεις').format(n=immortal.moves)}} · {{_('ακρίβεια {n}%', n=immortal.accuracy)}}</p>
+          </header>
+          {{tour.replay(immortal, (elo_of.get(immortal.white.chess|lower), elo_of.get(immortal.black.chess|lower)))}}
+          <p class="chess-stage-note">{% if immortal.timed %}{{_('Στα ρολόγια, πόσο σκέφτηκε ο καθένας την κίνησή του.') if immortal.daily else _('Στα ρολόγια, πόσος χρόνος μένει στον καθένα.')}} {% endif %}{{_('Όσο πιο ψηλά το φωτεινό, τόσο πιο κοντά στη νίκη, κατά το Stockfish.')}} <a href="{{immortal.url}}" target="_blank" rel="noopener">{{_('Η παρτίδα στο chess.com')}}</a></p>
+        </section>
+      # endif
+
+      # if plan
+        <section class="story-card chess-plan">
+          <div>
+            <h2>{{_('Πώς σε κερδίζουν') if is_me else _('Πώς κερδίζεται')}}</h2>
+            <ul>
+              # for icon, text in plan.tips
+                <li><span class="bi bi-{{icon}}" aria-hidden="true"></span> <span>{{text}}</span></li>
+              # endfor
+            </ul>
+            # if plan.trap
+              <h3>{{_('Η παγίδα')}}</h3>
+              <p class="chess-moves">{{plan.moves}}</p>
+              <p>{{_('Έχει πιάσει {n} φορές.', n=plan.trap.times)}}</p>
+            # endif
+            <p class="chess-note"><span class="bi bi-eye-slash" aria-hidden="true"></span> {{_('Αυτό το βλέπει μόνο το club.')}}</p>
+          </div>
+          # if plan.trap
+            ## From the side of whoever sets it.
+            {{tour.board(plan.trap.fen, plan.trap.last, flip=plan.trap.white)}}
+          # endif
+        </section>
+      # endif
+
+      # if tally.played
+        <div class="chess-pair is-three">
+          <section class="story-card chess-lines">
+            <h2>{{_('Ανοίγματα')}}</h2>
+            # for white, rows in books
+              # if rows
+                <h3><span class="chess-side {{'is-white' if white else 'is-black'}}" aria-hidden="true"></span> {{_('Με τα λευκά') if white else _('Με τα μαύρα')}}</h3>
+                <ul>
+                  # for one in rows
+                    <li class="chess-line is-opening"><b>{{opening_name(one.name)}}</b> {{tour.tally(one.tally)}}</li>
+                  # endfor
+                </ul>
+              # endif
+            # endfor
+          </section>
+
+          <section class="story-card chess-lines">
+            <h2>{{_('Αντίπαλοι')}}</h2>
+            <ul>
+              # for one, other in rivals
+                <li><a class="chess-line" href="{{chess_url(other)}}">{{who(other)}} {{tour.tally(one.tally)}}</a></li>
+              # endfor
+            </ul>
+          </section>
+
+          <section class="story-card chess-lines">
+            <h2>{{_('Οι τελευταίες')}}</h2>
+            <ul>
+              # for one in last
+                <li>
+                  <a class="chess-line is-game" href="{{one.url}}" target="_blank" rel="noopener">
+                    <span class="chess-point is-{{'win' if one.point == '1' else 'loss' if one.point == '0' else 'draw'}}">{{one.point}}</span>
+                    <span class="chess-line-name">{{tour.flag(one.other)}}<b>{{one.other.nickname}}</b> <small>{{one.opening}}{{', ' if one.opening and one.how}}{{one.how}}</small></span>
+                    <span class="chess-line-more">{{plural(one.moves, '{n} κίνηση', '{n} κινήσεις').format(n=one.moves)}}<small>{{one.day}}</small></span>
+                  </a>
+                </li>
+              # endfor
+            </ul>
+          </section>
+        </div>
+      # endif
+
+      # if others
+        <section class="chess-stage">
+          <header class="chess-stage-head"><h2>{{_('Οι άλλοι θεοί')}}</h2></header>
+          <div class="chess-posters is-row">
+            # for one in others
+              {{tour.poster(one)}}
+            # endfor
+          </div>
+          <p class="chess-stage-note"><a href="{{url_for('club_chess')}}">{{_('Όλο το σκάκι μας')}}</a></p>
+        </section>
+      # endif
+      {{tour.credits(chess_photos())}}
+    </div>
+  </div>
+# endblock

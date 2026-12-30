@@ -75,18 +75,24 @@ Everything is under **Admin** in the account menu.
 | Notify | a message to the phones of whoever you pick, if they have notifications on |
 | Players | who is on the tennis ranking |
 | Slams & Finals | every tournament, and a new one |
+| Forgotten matches | the live tennis matches that closed by themselves: what happened, and how they went |
 | Poker | every night: fix the date and place, delete it, bring it back |
 | Summits | the crew's trips: who was there, the photos |
 | Sign-in | the Google keys |
 | Elo check | whether the ranking adds up |
 | The admins' letter | what only the admins need to know; you find it sealed the first time you open Admin, and any admin can change it |
 
-- **Someone new signs up.** They are in the lobby and see what a visitor does, until
-  somebody puts them in a club. Admin has them under **In the lobby**, with a button
-  for Tennis; the other clubs are on their page.
-- **Someone wants to get into a club.** Nobody can ask on the site, as every club is
-  locked. Its captain puts them in from the club's own page, and so can you. If
-  somebody is at a door already, Admin says so, and either of you can answer.
+- **Someone new signs up.** They are in the lobby and see what a visitor does, until a
+  club that they ask for lets them in. Admin has them under **In the lobby**, with the
+  clubs that they are at the door of.
+- **Someone wants to get into a club.** They ask with one tap, and its captain answers on
+  the club's own page. You can answer in the captain's place, and while a club has no
+  captain it rings on your phone: somebody has to open.
+- **You want someone in a club.** Call them from the club's own page, or to Tennis with the
+  button next to their name in Admin. They say yes or no, and after a yes the captain has
+  the last word.
+- **Someone is in the wrong club.** The ticks in Admin > Members put that right, and nobody
+  is asked. They are also for whoever has never signed in.
 - **Someone will never find the sign-up.** Add them with their Google email. Their
   first sign-in finds the account.
 - **They are in your phone already.** New member > **Contacts**, next to the nickname,
@@ -102,6 +108,10 @@ Everything is under **Admin** in the account menu.
 - **Two players agreed on a bet.** It waits on your homepage until you or the Tennis
   captain sets it.
 - **A match is wrong.** Open it and press Edit. The ranking follows by itself.
+- **Everybody forgot a live match.** It waits on the Admin home, with the time of the last
+  tap and of everything after it. Ask the two on WhatsApp, then write down how it went, put
+  the saved result right, or say **All good**. One that never started stays there for 30
+  days.
 - **A poker night was deleted.** It can come back for 30 days, from Admin > Poker.
 - **The Elo looks odd.** Look at Admin > Elo check, then run the recalibration from
   the Admin home. It takes a while and changes nothing that was right.

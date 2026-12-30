@@ -1,0 +1,20 @@
+## On the page of a member who plays chess: the god that they are, and the way to the page about
+## it (control/chess_profile.py).
+# set chess = chess_card(user_db)
+# if chess
+  <a class="chess-card" href="{{chess.url}}">
+    <span class="chess-card-god">
+      # if chess.photo
+        <img src="/p/img/chess/gods/{{chess.photo.file}}" alt="" title="{{chess.photo.author}}, {{chess.photo.licence}}" loading="lazy">
+      # else
+        <img class="is-pawn" src="/p/img/chess/wP.svg" alt="" loading="lazy">
+      # endif
+    </span>
+    <span class="chess-card-text">
+      <small>{{_('Σκάκι')}}</small>
+      <b>{{chess.title}}</b>
+      <span>{{chess.why}}</span>
+    </span>
+    <span class="bi bi-chevron-right" aria-hidden="true"></span>
+  </a>
+# endif
