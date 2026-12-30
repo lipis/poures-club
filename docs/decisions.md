@@ -202,6 +202,9 @@ The short list. If you want to change something here, talk about it first.
   member lives shows nowhere.
 - Nothing says who stands better in a game of chess that is still being played. The bar next
   to it is only the pieces on the board, and Stockfish gets to see it when it's over.
+- On Poures TV a Slam looks like the real one of its ground and its season, and the Finals
+  have an arena that nothing else has. That is for them only: on any other day clay is just
+  clay.
 - The logo is a potato. It belongs to all the clubs, so it carries nothing of
   any one of them. The one of the Academy has come up, and its branch has the name of the
   place on its leaves.

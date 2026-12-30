@@ -181,6 +181,12 @@ The crew's own channel, at `/tv/`. It's on all day, for everybody.
 6. **It has music too.** A band puts its concerts on it, and sometimes a line on its
    blackboard, the same for everybody. A poster with a day is a real concert: come. One
    without a day is a concert in another universe, and it says so.
+7. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
+   a hard court in Melbourne from the winter on, in New York from the summer on: the ground,
+   the walls, the city behind the stand and the hat of the potato in the chair. The Poures
+   Finals are in a dark arena with rings of light, and the crown that hangs in them comes
+   down on whoever wins. The scoreboard, the homepage, the header and the pictures go with
+   it. Any other match is on a normal court.
 
 ## Bets
 
