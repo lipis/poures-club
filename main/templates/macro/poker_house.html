@@ -65,10 +65,10 @@
   </span>
 # endmacro
 
-## One of the deck, the chips and the mat: `has` is whether the place has it, and `by`,
-## on a night, who of the table brings it instead.
+## One of the deck, the chips and the mat: `has` is whether the place has it, `words` which
+## kind it is, and `by`, on a night, who of the table brings it instead.
 # macro covered(thing)
-  <span class="bi bi-check-lg" aria-hidden="true"></span> {{_(thing.name)}}
+  <span class="bi bi-check-lg" aria-hidden="true"></span> {{_(thing.name)}}{% if thing.words %}: <small>{{_(thing.words)}}</small>{% endif %}
   # if thing.by
     <small>
       # if thing.by.user_db
@@ -78,28 +78,50 @@
   # endif
 # endmacro
 
-# macro supply(thing)
+## `mine`: whoever looks lives there, and if it is missing the way to order it is next to it.
+# macro supply(thing, mine=False)
   # if thing.has or thing.by
     <span class="house-supply">{{covered(thing)}}</span>
   # else
-    <span class="house-supply is-missing" title="{{_('Λείπει')}}"><span class="bi bi-x-lg" aria-hidden="true"></span> <span class="sr-only">{{_('Λείπει')}}:</span> {{_(thing.name)}}</span>
+    <span class="house-supply is-missing" title="{{_('Λείπει')}}"><span class="bi bi-x-lg" aria-hidden="true"></span> <span class="sr-only">{{_('Λείπει')}}:</span> {{_(thing.name)}}{% if mine %} {{order(thing, short=True)}}{% endif %}</span>
   # endif
 # endmacro
 
-## The three, to tap off what the place hasn't got: all of them are there until its
-## owner says otherwise.
+## A quiet way to get one that is missing: its part of the page of the chips, for as long as
+## there is one (control/poker_house.order_url()). Our own chips are on their way, and where
+## there is room it says so.
+# macro order(thing, short=False)
+  # set url = house_order_url(thing.key)
+  # if url
+    <span class="house-order"><a href="{{url}}" aria-label="{{_('Παράγγειλε')}}: {{_(thing.name)}}">{{_('Παράγγειλε')}}<span class="bi bi-arrow-right" aria-hidden="true"></span></a>{% if thing.key == 'chips' and not short %} <small>{{_('Έρχονται και οι δικές μας')}}</small>{% endif %}</span>
+  # endif
+# endmacro
+
+## The three, with one tap for each: which kind it is, or that there is none. All of them
+## are there until somebody says otherwise.
 # macro kit(house)
-  <div class="house-kit" role="group" aria-label="{{_('Βάζει το σπίτι')}}">
+  <div class="house-things">
     # for thing in house.supplies
-      <label>
-        <input type="checkbox" id="has-{{thing.key}}" name="has" value="{{thing.key}}" {{'checked' if thing.has is not false}}>
-        <span><img src="/p/img/house/{{thing.key}}.svg" alt=""> {{_(thing.name)}} <i class="bi bi-check-lg" aria-hidden="true"></i></span>
-      </label>
+      <div class="house-thing" role="radiogroup" aria-label="{{_(thing.name)}}">
+        <b><img src="/p/img/house/{{thing.key}}.svg" alt=""> {{_(thing.name)}} <i class="bi bi-check-lg" aria-hidden="true"></i></b>
+        # for kind, words in house_kinds[thing.key]
+          <label><input type="radio" id="{{thing.key}}-{{kind}}" name="{{thing.key}}" value="{{kind}}" {{'checked' if thing.kind == kind}}><span>{{_(words)[0]|upper}}{{_(words)[1:]}}</span></label>
+        # endfor
+        <label><input type="radio" id="{{thing.key}}-none" name="{{thing.key}}" value="none" {{'checked' if thing.has is false}}><span>{{_('Δεν έχει')}}</span></label>
+        {{order(thing)}}
+      </div>
     # endfor
   </div>
 # endmacro
 
-## Whether there is a fireplace, which a tap lights, and a balcony.
+## Whoever comes finds kids at home.
+# macro kids(house)
+  # if house.kids
+    <span class="house-supply is-fact"><img src="/p/img/house/kids.svg" alt=""> {{_('Έχει παιδιά')}}</span>
+  # endif
+# endmacro
+
+## Whether there is a fireplace, which a tap lights, a balcony, and kids.
 # macro has(house)
   <div class="house-kit house-has" role="group" aria-label="{{_('Έχει')}}">
     <label>
@@ -109,6 +131,10 @@
     <label>
       <input type="checkbox" name="balcony" value="balcony" {{'checked' if house.balcony}}>
       <span><img src="/p/img/house/balcony.svg" alt=""> {{_('Μπαλκόνι')}} <i class="bi bi-check-lg" aria-hidden="true"></i></span>
+    </label>
+    <label>
+      <input type="checkbox" name="kids" value="kids" {{'checked' if house.kids}}>
+      <span><img src="/p/img/house/kids.svg" alt=""> {{_('Παιδιά')}} <i class="bi bi-check-lg" aria-hidden="true"></i></span>
     </label>
   </div>
 # endmacro
@@ -130,7 +156,7 @@
 # macro ask_kit(house, action, fields, live=False)
   <form class="house-ask" method="POST" action="{{action}}" {{'data-poker-form' if live else 'hx-swap="innerHTML show:none"'|safe}}>
     {{fields}}
-    <p><b>{{_('Έχεις κανονική τράπουλα, μάρκες και τσόχα;')}}</b> <small>{{_('Ό,τι λείπει, σβήσ’ το: το φέρνει κάποιος άλλος.')}}</small></p>
+    <p><b>{{_('Έχεις κανονική τράπουλα, μάρκες και τσόχα;')}}</b> <small>{{_('Ό,τι λείπει το φέρνει κάποιος άλλος.')}}</small></p>
     {{kit(house)}}
     <button type="submit" class="btn btn-primary"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Αποθήκευση')}}</button>
   </form>

@@ -63,10 +63,10 @@ def look(house):
   """A thing that nobody has said anything about yet is there."""
   seed = card_backs.seed(house.user.key.id())
   kind = KINDS[seed // 97 % len(KINDS)]
-  holds = {rule.key for rule in house.rules}
+  # A rule is there with its topic too, as some of the parts only ask for that.
+  holds = {word for rule in house.rules for word in (rule.key, rule.key.split('-')[0])}
   holds |= {supply.key for supply in house.supplies if supply.has is not False}
-  holds |= {'fire'} if house.fire else set()
-  holds |= {'balcony'} if house.balcony else set()
+  holds |= {word for word in ('fire', 'balcony', 'kids') if getattr(house, word)}
   holds.add(house.area.key)
   return Look(kind, holds, COATS[seed // 11 % len(COATS)], CHIMNEYS[kind], TILES[kind])
 

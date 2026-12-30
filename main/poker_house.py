@@ -18,9 +18,10 @@ last to come that hasn't won.
 
 A place can have one photo too, out of Google Photos: small, for whoever is asked to a
 night there, until that is over (Lipis, 2026-12-30). It says whether it has a fireplace,
-because the crew likes them: then the light of the fire is on its felt. And it says
-whether it has a balcony and which part of New York it is in (poker_turf.py): those are
-in the drawing of its house (poker_home.py).
+because the crew likes them: then the light of the fire is on its felt. It says whether there
+are kids at home, and never a word more about them. And it says whether it has a balcony and
+which part of New York it is in (poker_turf.py). All of it is in the drawing of its house
+(poker_home.py).
 
 The cards are in poker_hands.py, the pages in control/poker_house.py.
 """
@@ -43,7 +44,7 @@ import poker_turf
 
 # What of a place somebody says with their taps, and whose turf that makes it. The rest is
 # its cards.
-SAID = ('rules', 'fire', 'balcony', 'area', 'gang', *dict(house_rules.SUPPLIES))
+SAID = ('rules', 'fire', 'balcony', 'kids', 'area', 'gang', *dict(house_rules.SUPPLIES))
 # The sizes of its photo: to look at, and for the pages.
 PHOTO_SIZES = ('full', 'small')
 SMALL = 480  # pixels
@@ -56,12 +57,12 @@ TAKEN = 'taken'
 class House(
   namedtuple(
     'House',
-    'user name rules supplies fire balcony area gang cards hand owns waiting photo number',
+    'user name rules supplies fire balcony kids area gang cards hand owns waiting photo number',
   )
 ):
   """cards are in order, and hand is their name; both empty until it is dealt. owns:
   the cards are its own and not on loan. waiting: the ids of the nights whose swap it
-  hasn't used. fire, balcony: whether it has one. area: its part of the city, and gang:
+  hasn't used. fire, balcony, kids: whether it has any. area: its part of the city, and gang:
   whose turf it is there (poker_turf.py), '' until the place is set up. photo: the version
   of its photo, '' without one. number: its place in the table, None without a hand."""
 
@@ -69,6 +70,11 @@ class House(
   def unsaid(self):
     """Whether its owner hasn't said yet all that it covers."""
     return any(supply.has is None for supply in self.supplies)
+
+  @property
+  def quiet(self):
+    """Its rule with the hour that it has to be quiet from, None without one."""
+    return next((rule for rule in self.rules if rule.key in house_rules.QUIET), None)
 
 
 ###############################################################################
@@ -123,6 +129,8 @@ def _view(user_db, houses, number=None):
     fire=bool(house.get('fire')),
     # Whoever smokes on the balcony has one.
     balcony=bool(house.get('balcony')) or any(rule.key == 'smoke-out' for rule in rules),
+    # It was a rule once.
+    kids=house.get('kids', 'noise-kids' in house.get('rules', [])),
     area=area,
     gang=gang_in(user_db, area) if str(user_id) in houses else '',
     cards=cards,
@@ -156,6 +164,12 @@ def everyone():
 def of(user_db):
   """A member's own place, set up or not."""
   return _view(user_db, _saved())
+
+
+def at_home(key, user_ids):
+  """{member id: what they have at their own place of one of the three}."""
+  houses, at = _saved(), [one for one, _name in house_rules.SUPPLIES].index(key)
+  return {user_id: house_rules.supplies(houses.get(str(user_id)))[at] for user_id in user_ids}
 
 
 def missing(after=None):
@@ -256,18 +270,18 @@ def _deal(house, houses, now, rng):
 
 
 def save(user_db, rules=None, has=None, now=None, rng=random, **more):
-  """What holds in a member's place, the keys of what it has for the game, and with their
-  names the rest of SAID: `fire`, `balcony` and the key of its `area`. What isn't there, or
-  is None, stays as it was. Returns whether it was dealt its first hand with that."""
+  """What holds in a member's place, what it has for the game, as house_rules.covered() says
+  it, and with their names the rest of SAID: `fire`, `balcony`, `kids` and the key of its
+  `area`. What isn't there, or is None, stays as it was. Returns whether it was dealt its
+  first hand with that."""
   user_id = str(user_db.key.id())
 
   def step(houses):
     house = houses.setdefault(user_id, {})
     if rules is not None:
       house['rules'] = house_rules.clean(rules)
-    if has is not None:
-      house.update((key, key in has) for key, _name in house_rules.SUPPLIES)
-    house.update((key, value) for key, value in more.items() if value is not None)
+    said = {**(has or {}), **more}
+    house.update((key, value) for key, value in said.items() if value is not None)
     return _deal(house, houses, now or datetime.utcnow(), rng)
 
   dealt = _change(step)

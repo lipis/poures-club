@@ -1,6 +1,6 @@
 """A member's own poker place: its house rules, what it covers of the deck, the chips and
-the mat, whether it has a fireplace and a balcony and which part of the city it is in, all
-with taps, and its photo (/poker/house/), and the swap of one card of its hand
+the mat, whether it has a fireplace, a balcony and kids, and which part of the city it is
+in, all with taps, and its photo (/poker/house/), and the swap of one card of its hand
 (/poker/house/swap/). They are read on the page of a night there (poker/night_house.html)
 and in the table of the places on the Poker page (poker/houses.html), and there is the
 street with all of them too. How it all goes is in poker_house.py. What is said of a place
@@ -62,7 +62,16 @@ def form_url(user_db, night_db=None):
   return flask.url_for('poker_house_rules', user_id=None if mine else user_db.key.id(), next=back)
 
 
-app.jinja_env.globals['house_form_url'] = form_url
+def order_url(key):
+  """Where to order one of the three (house_rules.SUPPLIES): its part of the page of the
+  chips. '' for as long as there isn't one."""
+  there = 'poures_chips' in app.view_functions
+  return flask.url_for('poures_chips', _anchor=key) if there else ''
+
+
+app.jinja_env.globals.update(
+  house_form_url=form_url, house_order_url=order_url, house_kinds=house_rules.KINDS
+)
 
 
 def street(user_db, houses, night_dbs):
@@ -136,7 +145,7 @@ def about(args):
   """What else of a place is tapped on its form, with the names it has in
   poker_house.save()."""
   area = poker_turf.BY_KEY.get(args.get('area'))
-  return {'fire': 'fire' in args, 'balcony': 'balcony' in args, 'area': area and area.key}
+  return {**{key: key in args for key in ('fire', 'balcony', 'kids')}, 'area': area and area.key}
 
 
 def say_dealt(house):
@@ -165,7 +174,7 @@ def poker_house_rules(user_id=None):
         data.getlist('rule'), key=lambda key: tapped.index(key) if key in tapped else len(tapped)
       )
       more = about(data)
-    dealt = poker_house.save(user_db, rules, data.getlist('has'), **more)
+    dealt = poker_house.save(user_db, rules, house_rules.covered(data), **more)
     house = poker_house.of(user_db)
     new = bool(house.rules) and not (was or {}).get('rules')
     to = form_url(rest[0]) if rest and 'on' in data else back
@@ -181,8 +190,7 @@ def poker_house_rules(user_id=None):
   if 'order' in flask.request.args:
     # Tapped and not saved yet: it was to Google Photos and back (site/house.ts).
     args = flask.request.args
-    taps = {key: key in args.getlist('has') for key, _name in house_rules.SUPPLIES}
-    taps['rules'] = args['order'].split(',')
+    taps = {**house_rules.covered(args), 'rules': args['order'].split(',')}
     more = about(args)
     more['area'] = poker_turf.area_of(user_db.key.id(), more['area'])
     house = house._replace(

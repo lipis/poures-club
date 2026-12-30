@@ -359,14 +359,22 @@
       {{window(164, kind, '#e5dbff')}}{{thing('drunk-sofa', 166, 82, 28)}}<path d="M172 97q5-4 12-1l7 2v3h-19z" fill="#74c0fc" stroke-width="1.300"/><path d="M190 96v-5M194 97v-5" stroke-width="5"/><path d="M190 96v-5M194 97v-5" stroke="#ffd43b" stroke-width="2.600"/>
       <path class="home-zzz" d="M177 84h4l-4 5h4M184 78h3l-3 4h3" fill="none" stroke-width="1.400"/>
     # endcall
-    # call part('!noise-quiet !noise-kids !noise-loud')
+    ## On the right is the room of the kids, under their star, and it is dark where it has to
+    ## be quiet. Their clothes are out to dry between the windows.
+    # call part('!noise !kids')
       {{window(262, kind, '#ffd43b')}}{{panes(262)}}
     # endcall
-    # call part('noise-quiet')
-      {{window(262, kind, '#364fc7')}}{{panes(262)}}
+    # call part('noise !noise-loud')
+      {{window(262, kind, '#364fc7')}}
     # endcall
-    # call part('noise-kids')
-      {{window(262, kind, '#fcc2d7')}}<path d="M278 77v6" fill="none" stroke-width="1.200"/><path d="M278 81l1.700 3.400 3.800.5-2.700 2.700.6 3.700-3.400-1.800-3.400 1.800.6-3.700-2.700-2.700 3.800-.5z" fill="#ffd43b" stroke-width="1.100"/>
+    # call part('noise !noise-loud !kids')
+      {{panes(262)}}
+    # endcall
+    # call part('!noise kids')
+      {{window(262, kind, '#fcc2d7')}}
+    # endcall
+    # call part('kids !noise-loud')
+      <path d="M278 77v6" fill="none" stroke-width="1.200"/><path d="M278 81l1.700 3.400 3.800.5-2.700 2.700.6 3.700-3.400-1.800-3.400 1.800.6-3.700-2.700-2.700 3.800-.5z" fill="#ffd43b" stroke-width="1.100"/>
       <path d="M270 97a4 4 0 0 1 8 0v3h-8z" fill="#ffd8a8" stroke-width="1.200"/><path d="M276 100q1-4 6-3.500t7 4z" fill="#74c0fc" stroke-width="1.200"/><path d="M266 109V99h24v10M272 100v9M278 100v9M284 100v9" fill="none" stroke="#fff"/>
     # endcall
     # call part('noise-loud')
@@ -375,8 +383,12 @@
     # if kind == 'flats'
       {{awnings()}}
     # endif
-    # call part('noise-quiet')
+    # call part('noise !noise-loud')
       <path class="home-zzz" d="M282 90h7l-7 9h7M292 78h5l-5 7h5M300 68h4l-4 5h4" fill="none" stroke="#fff"/>
+    # endcall
+    # call part('kids')
+      <path d="M205 89Q231 97 257 89" fill="none" stroke="#f8f9fa" stroke-width="1.200"/>
+      <g class="home-laundry" stroke-width="1.300"><path d="M211 91h3.500q1.500 2 3 0h3.500l3 3.500-2.300 2.300-1.200-1v5q-1 3-3 1h-2q-2 2-3-1v-5l-1.200 1-2.300-2.300z" fill="#74c0fc"/><path d="M229 93h4.500v5.500l3 2q1 2.500-1.500 2.500h-4q-2 0-2-2z" fill="#ff8787"/><path d="M241.500 91.500h3q1.500 2 3 0h3l3 3.500-2.300 2.300-1.200-1v6h-8v-6l-1.200 1-2.300-2.300z" fill="#ffd43b"/></g>
     # endcall
     # call part('noise-loud')
       <g class="home-notes" fill="none" stroke-width="5.500"><path d="M298 101v-13l8-2v13M297 101h1.500M305 99h1.500M311 82V71l8-2v11M310 82h1.500M318 80h1.500"/><g stroke="#ffe066" stroke-width="2"><path d="M298 101v-13l8-2v13M311 82V71l8-2v11"/><path d="M297 101h1.500M305 99h1.500M310 82h1.500M318 80h1.500" stroke-width="4"/></g></g>
@@ -384,6 +396,12 @@
     # for hour, hand in (('one', 'l3.500-6'), ('three', 'h6.500'))
       # call part('until-' ~ hour)
         <path d="M316 108h12" fill="none" stroke-width="3.500"/><rect x="320" y="94" width="29" height="29" rx="11" fill="#fff"/><path d="M334.500 98.500v.1M344.500 108.500h.1M334.500 118.500v.1M324.500 108.500h.1" stroke="#868e96"/><path d="M334.500 101v7.500{{hand}}" fill="none" stroke-width="2.600"/>
+      # endcall
+    # endfor
+
+    # for hour, digits in (('ten', 'M338.500 139l2-1.500v9M344.500 139.500a2.300 2.300 0 0 1 4.600 0v5a2.300 2.300 0 0 1-4.600 0z'), ('eleven', 'M339.500 139l2-1.500v9M345.500 139l2-1.500v9'), ('quiet', 'M338 139l2-1.500v9M344 139.500q0-2 2.300-2t2.300 2q0 1.500-4.800 7h5'), ('one', 'M342 139l2.500-1.500v9'))
+      # call part('noise-' ~ hour)
+        <path d="M316 142h6" fill="none" stroke-width="3.500"/><rect x="320" y="131" width="33" height="22" rx="7" fill="#364fc7"/><path d="M330 135a7 7 0 1 0 6.500 9.500 6 6 0 0 1-6.500-9.500z" fill="#ffe066" stroke-width="1.200"/><path d="{{digits}}" fill="none" stroke="#fff"/>
       # endcall
     # endfor
 

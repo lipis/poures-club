@@ -19,10 +19,11 @@ class HouseRulesTest(unittest.TestCase):
       name.removesuffix('.svg') for name in os.listdir(os.path.join(MAIN, 'static', 'img', 'house'))
     }
     # What else is said of a place, on its form.
-    more = {'fire', 'fire-out', 'balcony', *poker_turf.BY_KEY}
+    more = {'fire', 'fire-out', 'balcony', 'kids', *poker_turf.BY_KEY}
     self.assertEqual({*house_rules.RULES, *dict(house_rules.SUPPLIES), *more}, drawings)
     words = [word for rule in house_rules.RULES.values() for word in (rule.topic, rule.text)]
     words += [name for _key, name in house_rules.SUPPLIES]
+    words += [name for kinds in house_rules.KINDS.values() for _kind, name in kinds]
     words += [*poker_hands.NAMES.values(), *poker_hands.SUITS.values(), 'Τρεις {a}']
     words += [word for names in poker_hands.RANK_NAMES for word in names]
     self.assertEqual([word for word in words if word not in i18n.EN], [])
@@ -41,17 +42,33 @@ class HouseRulesTest(unittest.TestCase):
       '%s-%s' % (topic, options[0][0]) for topic, _name, options in house_rules.TOPICS
     ]
     self.assertEqual(house_rules.clean(first_of_each), first_of_each[:5])
+    self.assertEqual(set(house_rules.QUIET) - set(house_rules.RULES), set())
 
   def test_what_holds_and_what_the_house_covers(self):
-    house = {'rules': ['pets-cat', 'gone-since'], 'deck': True, 'mat': False}
+    house = {'rules': ['pets-cat', 'gone-since'], 'deck': 'kem', 'chips': True, 'mat': False}
     self.assertEqual(house_rules.rules(house), [house_rules.Rule('pets-cat', 'Ζώα', 'Έχει γάτα')])
-    # Always all three: what its owner hasn't said yet is neither there nor missing.
+    # Always all three, each with its kind once its owner has said which.
     self.assertEqual(
-      house_rules.supplies(house),
-      [('deck', 'Τράπουλα', True), ('chips', 'Μάρκες', None), ('mat', 'Τσόχα', False)],
+      [(it.key, it.name, it.has, it.words, it.good) for it in house_rules.supplies(house)],
+      [
+        ('deck', 'Τράπουλα', True, 'KEM', True),
+        ('chips', 'Μάρκες', True, '', False),
+        ('mat', 'Τσόχα', False, '', False),
+      ],
     )
+    chips = house_rules.supplies({'chips': 'old'})[1]
+    self.assertEqual((chips.has, chips.words, chips.good), (True, 'παλιές', False))
     self.assertEqual(house_rules.rules(None), [])
+    # What they haven't said yet is neither there nor missing.
     self.assertEqual({supply.has for supply in house_rules.supplies(None)}, {None})
+
+  def test_what_the_taps_say_of_the_three(self):
+    # One that nobody taps is there: only a tap says that it isn't.
+    self.assertEqual(house_rules.covered({}), {'deck': True, 'chips': True, 'mat': True})
+    self.assertEqual(
+      house_rules.covered({'deck': 'kem', 'chips': 'none', 'mat': 'nope'}),
+      {'deck': 'kem', 'chips': False, 'mat': True},
+    )
 
 
 if __name__ == '__main__':

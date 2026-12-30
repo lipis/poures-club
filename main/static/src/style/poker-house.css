@@ -249,6 +249,9 @@
   align-items: center;
   gap: 6px;
   margin: 0;
+  @media (--phone) {
+    row-gap: 8px;
+  }
 }
 .house-supply {
   padding: 3px 9px;
@@ -268,9 +271,52 @@
     margin: -2px 1px 0 3px;
     border-radius: 5px;
   }
+  @media (--phone) {
+    padding: 5px 10px;
+  }
   &.is-missing {
     background: var(--oc-yellow-3);
     color: var(--oc-gray-9);
+  }
+  &.is-fact {
+    background: var(--oc-pink-0);
+    color: var(--oc-pink-9);
+    img {
+      width: 18px;
+      height: 18px;
+      margin: -2px 1px 0 -2px;
+    }
+  }
+}
+/* The way to the shops: it is there, and it doesn't call anybody. */
+.house-order {
+  font-size: 13px;
+  font-weight: 500;
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentcolor 35%, transparent);
+    text-underline-offset: 3px;
+    white-space: nowrap;
+    &:hover {
+      text-decoration-color: currentcolor;
+    }
+  }
+  @media (--phone) {
+    a {
+      display: inline-block;
+      margin-block: -11px;
+      padding-block: 12px;
+    }
+  }
+  .bi {
+    margin-left: 4px;
+    font-size: 11px;
+  }
+  small {
+    margin-left: 4px;
+    font-size: 12px;
+    opacity: 0.75;
   }
 }
 /* One that a tap here covers, or not after all. */
@@ -279,11 +325,15 @@
   align-items: center;
   gap: 4px;
   padding: 0 0 0 9px;
+  form {
+    margin: 0;
+  }
   &.is-missing {
     gap: 8px;
     padding: 4px 4px 4px 10px;
     border-radius: 12px;
     font-size: 14px;
+    white-space: normal;
     > img {
       width: 26px;
       height: 26px;
@@ -295,17 +345,20 @@
     }
   }
   @media (--phone) {
-    min-height: 44px;
+    padding-left: 10px;
     &.is-missing {
       flex: 1 1 100%;
+      min-height: 44px;
       order: 1; /* under what is covered */
       > img {
         width: 30px;
         height: 30px;
       }
+      > form:has(.btn) {
+        margin-left: auto;
+      }
       .btn {
         min-height: 44px;
-        margin-left: auto;
         line-height: 1.2;
         white-space: normal;
       }
@@ -326,10 +379,322 @@
   }
   @media (--phone) {
     min-width: 44px;
+    padding-block: 5px;
+  }
+}
+/* On a phone the ones that take a tap look as small as the rest, and still have the room of
+   a thumb. */
+.house-supply-back,
+details.house-supply.has-picks summary {
+  @media (--phone) {
+    position: relative;
+    min-height: 0;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -7px 0;
+    }
   }
 }
 
-/* The three as buttons, for whoever lives there: all on, until one is tapped off. */
+/* The table, for the host to tap whoever brings it: a face each, in a row that slides, on a
+   lighter yellow, as there is no hurry. The ones with a good one at home are first, and
+   their kind is on a green label. */
+.house-supplies:has(> .has-picks) {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+.house-supply.has-picks {
+  order: 1; /* under what is covered */
+  flex-wrap: wrap;
+  min-width: 0;
+  &.is-missing {
+    flex: 1 0 100%;
+    gap: 2px 12px;
+    border: 1px solid var(--oc-yellow-4);
+    background: color-mix(in srgb, var(--oc-yellow-1) 55%, var(--oc-white));
+    @media (--phone) {
+      .house-supply-name {
+        flex: 1;
+        line-height: 1.3;
+      }
+      .house-picks-ask {
+        display: block;
+        margin-left: 0;
+      }
+      .house-picks {
+        flex-basis: 100%;
+        order: 1;
+      }
+      .house-order {
+        order: 2;
+        padding: 2px 0 6px;
+      }
+    }
+  }
+}
+.house-picks-ask {
+  margin-left: 4px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.house-picks {
+  display: flex;
+  flex: 1 1 0;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  @media (--phone) {
+    .house-supply.has-tap & {
+      margin-inline: -8px -4px;
+    }
+  }
+  button {
+    display: flex;
+    flex: 0 0 72px;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 5px 2px 4px;
+    @media (--phone) {
+      flex-basis: 66px; /* so that the next one shows that the row slides */
+    }
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: inherit;
+    font-size: 12px;
+    line-height: 1.25;
+    text-align: center;
+    transition: background 0.15s;
+    &:hover,
+    &:focus-visible {
+      background: color-mix(in srgb, var(--oc-yellow-4) 45%, transparent);
+    }
+  }
+  .poker-avatar {
+    width: 38px;
+    height: 38px;
+    margin: 0 0 2px;
+    border-radius: 11px;
+  }
+  b {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  small {
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .is-good small {
+    padding: 0 5px;
+    border-radius: 5px;
+    background: var(--oc-green-8);
+    color: var(--oc-white);
+    font-weight: 700;
+  }
+  .is-none {
+    opacity: 0.5;
+  }
+}
+/* The house has one and somebody may have a better, or nobody has said a word about it:
+   that is behind a tap. */
+details.house-supply.has-picks {
+  order: 0;
+  padding: 0;
+  summary {
+    padding: 3px 9px;
+    @media (--phone) {
+      padding: 5px 10px;
+    }
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    .bi-caret-down-fill {
+      margin-left: 2px;
+      font-size: 9px;
+      opacity: 0.6;
+    }
+  }
+  .house-picks-ask {
+    margin-left: 10px;
+    color: var(--oc-gray-8);
+  }
+  .house-picks {
+    padding: 0 4px 5px;
+    button:is(:hover, :focus-visible) {
+      background: var(--oc-green-2);
+    }
+  }
+  &.is-unsaid {
+    background: var(--ui-bg);
+    color: var(--oc-gray-8);
+    summary img {
+      width: 18px;
+      height: 18px;
+      margin: -2px 1px 0 -2px;
+    }
+    .house-picks button:is(:hover, :focus-visible) {
+      background: var(--ui-border);
+    }
+  }
+  &[open] {
+    flex: 1 0 100%;
+    order: 1;
+    .bi-caret-down-fill {
+      rotate: 180deg;
+    }
+  }
+}
+
+/* The three for whoever lives there, each with its kinds. All of them are there, until one
+   says that it isn't: then it goes grey, and the way to order it comes. */
+.house-things {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  @media (--phone) {
+    gap: 6px;
+  }
+}
+.house-thing {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 7px;
+  border: 1px solid var(--oc-green-7);
+  border-radius: 13px;
+  background: var(--oc-green-1);
+  color: var(--oc-green-9);
+  transition: background 0.2s, border-color 0.2s;
+  > b {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 3px 3px;
+    img {
+      width: 28px;
+      height: 28px;
+      transition: filter 0.2s, opacity 0.2s;
+    }
+    .bi {
+      margin-left: auto;
+    }
+  }
+  label {
+    margin: 0;
+    cursor: pointer;
+    span {
+      display: block;
+      padding: 5px 4px;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--oc-white) 72%, transparent);
+      color: var(--oc-gray-8);
+      font-weight: 600;
+      line-height: 1.35;
+      text-align: center;
+      transition: background 0.15s, color 0.15s;
+      &:hover {
+        background: var(--oc-white);
+      }
+    }
+  }
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+  :checked + span {
+    background: var(--oc-green-8);
+    color: var(--oc-white);
+  }
+  :focus-visible + span {
+    box-shadow: 0 0 0 3px var(--oc-green-3);
+  }
+  .house-order {
+    display: none;
+    padding: 3px 0 1px;
+    color: var(--oc-gray-7);
+    text-align: center;
+    small {
+      display: block;
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+  }
+  &:has([value='none']:checked) {
+    border: 1px dashed var(--ui-border-strong);
+    background: var(--ui-bg);
+    color: var(--ui-subtle);
+    > b {
+      img {
+        filter: grayscale(1);
+        opacity: 0.45;
+      }
+      .bi {
+        visibility: hidden;
+      }
+    }
+    :checked + span {
+      background: var(--oc-yellow-3);
+      color: var(--oc-gray-9);
+    }
+    .house-order {
+      display: block;
+      animation: house-order 0.3s ease-out;
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+      }
+    }
+  }
+  @media (--phone) {
+    padding: 8px 4px 4px;
+    > b {
+      flex-direction: column;
+      gap: 3px;
+      padding: 0 0 4px;
+      font-size: clamp(12px, 3.8vw, 14px);
+      img {
+        width: 38px;
+        height: 38px;
+      }
+      .bi {
+        position: absolute;
+        top: 5px;
+        right: 6px;
+      }
+    }
+    label span {
+      padding: 11px 1px;
+      font-size: clamp(12px, 3.7vw, 14px);
+    }
+    .house-order {
+      font-size: clamp(11.5px, 3.5vw, 13px);
+      a {
+        margin: 0;
+        padding: 8px 0 6px;
+      }
+      .bi {
+        display: none;
+      }
+    }
+  }
+}
+@keyframes house-order {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
+/* What else a place has, and where it is: buttons with their drawing. */
 .house-kit {
   display: flex;
   flex-wrap: wrap;
@@ -421,13 +786,9 @@
   }
   @media (--phone) {
     span {
-      justify-content: center;
-      gap: 6px;
-      padding-inline: 4px;
-    }
-    img {
-      width: 36px;
-      height: 36px;
+      flex-direction: column;
+      gap: 3px;
+      padding: 8px 2px 7px;
     }
     i {
       position: absolute;
@@ -495,7 +856,7 @@
   }
   @media (--phone) {
     padding: 11px 10px;
-    > .house-kit,
+    > .house-things,
     > .btn {
       flex: 1 0 100%;
       min-height: 44px;
