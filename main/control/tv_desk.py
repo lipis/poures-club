@@ -16,6 +16,7 @@ from i18n import format_date
 from i18n import gettext as _
 import live_store
 import model
+from once import asking_once
 import replays
 import seasons
 import tv_desk
@@ -45,6 +46,7 @@ def turned(change):
   return model.User.get_by_id(change['by']), datetime.fromisoformat(change['at'])
 
 
+@asking_once()
 def channels():
   """[(a channel, its shows)], and a show that is on two of them is there twice."""
   viewer, out = tv_programme.viewer_of(True, True), tv_desk.changes().get(tv_desk.SHOW, {})
@@ -74,6 +76,7 @@ def show_item(one, change, viewer):
   )
 
 
+@asking_once()
 def ads():
   """Every ad there is. The ones that are for one of us only are ready too, with values that
   could be theirs."""

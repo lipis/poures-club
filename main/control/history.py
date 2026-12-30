@@ -23,6 +23,7 @@ import meetings
 import mentors
 import model
 import my_runs
+from once import once
 import poker_club
 import poker_house
 import poker_online
@@ -586,6 +587,7 @@ GARMIN_PAGES = {
 }
 
 
+@once
 def garmin_members(club):
   """Active members of the club, with records or without any."""
   return [db for db in model.User.query(model.User.clubs == club) if db.active]

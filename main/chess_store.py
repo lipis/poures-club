@@ -32,6 +32,7 @@ import chess_tour
 import club_elo
 import clubs
 import model
+from once import once
 import slam_store
 
 CACHE_KEY = 'chess-titles:v1'
@@ -163,6 +164,7 @@ def forget():
   memcache.delete(CACHE_KEY)
 
 
+@once
 def everything():
   """Every championship that is saved, the oldest first, and the rehearsal, from memcache."""
   if _known.get():
