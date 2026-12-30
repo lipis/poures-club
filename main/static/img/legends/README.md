@@ -32,6 +32,8 @@ images.
   https://commons.wikimedia.org/wiki/File:Eliud_Kipchoge_in_Berlin.jpg
 - kipchoge-2.jpg: Triathlet 79, CC BY-SA 4.0,
   https://commons.wikimedia.org/wiki/File:INEOS_159_Eliud_last_200m.jpg
+- day-lewis-1.jpg: Jürgen Fauth, CC BY-SA 2.0,
+  https://commons.wikimedia.org/wiki/File:Paul_Thomas_Anderson_%26_Daniel_Day-Lewis.jpg
 
 CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
 CC BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/

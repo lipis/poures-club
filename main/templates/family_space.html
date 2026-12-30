@@ -56,7 +56,7 @@
 
     <section class="space-part" id="steps">
       <h2>{{_('Βήμα βήμα ως τον Άρη')}}</h2>
-      <p>{{_('Δίπλα δίπλα, όσο ψηλοί είναι στ’ αλήθεια. Πάτα έναν για να φύγει. Από κάτω, πόσων χρονών ήμασταν εμείς σε κάθε βήμα.')}}</p>
+      <p>{{_('Δίπλα δίπλα, όσο ψηλοί είναι στ’ αλήθεια. Πάτα έναν για να φύγει. Από κάτω, ποια γενιά έκανε κάθε βήμα και πόσων χρονών ήμασταν εμείς.')}}</p>
       <div class="rocket-park{{' is-snowy' if festive}}">
         <i class="park-mars" aria-hidden="true"></i>
         <span class="park-tower"><img src="/p/img/family/rockets/white-tower.svg" alt=""></span>
@@ -71,6 +71,8 @@
           <li>
             <h3>{{rocket.day.year}} <small>{{rocket.name}}</small></h3>
             <p>{{_(rocket.text)}}</p>
+            # set cohort = cohorts.of(rocket.born)
+            {{fam.cohort(cohort, _(cohort.name))}}
             # if ages
               <p class="step-us">
                 # for person, age in ages
@@ -83,6 +85,8 @@
         <li class="is-mars">
           <h3>20?? <small>{{_('Ο Άρης')}}</small></h3>
           <p>{{_('Ο πρώτος που θα πατήσει εκεί ίσως πηγαίνει ακόμα σχολείο.')}}</p>
+          # set cohort = films.next_cohort(today)
+          {{fam.cohort(cohort, _('{name};', name=_(cohort.name)))}}
           # if next_ones
             <p class="step-us">
               # for person in next_ones
