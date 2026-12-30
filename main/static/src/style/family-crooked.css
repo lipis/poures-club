@@ -54,8 +54,8 @@
   margin: 0 -32px;
   /* On a phone the house takes all of the width, without what is far from it. */
   @media (--phone) {
-    --u: calc(100cqw / 590);
-    height: 300px;
+    --u: min(100cqw / 590, 100cqh / 512);
+    height: min(82vw, 420px);
     margin: 0 -18px;
   }
   @media (--laptop-up) {
@@ -85,7 +85,7 @@
   width: calc(720 * var(--u));
   height: calc(520 * var(--u));
   @media (--phone) {
-    right: calc(-18 * var(--u));
+    right: calc(50cqw - 313 * var(--u));
   }
   @media (--laptop-up) {
     right: 0;
@@ -324,16 +324,24 @@ svg.crooked-art {
     transform: translate(240px, 50px) scale(var(--small, 1));
   }
   75% {
+    opacity: 1;
     transform: translate(40px, 130px) scale(calc(var(--small, 1) * 1.15));
   }
+  /* Gone in the dark before the words begin. */
+  90%,
   100% {
-    transform: translate(-760px, 10px) scale(var(--small, 1));
+    opacity: 0;
+    transform: translate(-160px, 70px) scale(var(--small, 1));
   }
 }
-/* In front of the moon, and away. */
+/* Out of the dark, in front of the moon, and away. */
 @keyframes crooked-santa {
   0% {
-    transform: translate(-900px, 170px) rotate(-6deg);
+    opacity: 0;
+    transform: translate(-130px, 128px) rotate(-6deg);
+  }
+  12% {
+    opacity: 1;
   }
   45% {
     transform: translate(180px, 62px) rotate(-3deg);
