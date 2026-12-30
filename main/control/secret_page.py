@@ -185,10 +185,11 @@ def opens_here(endpoint):
 def only_who_may():
   if flask.request.path.startswith(INNER):
     flask.abort(404)
-  # A page that takes no form there says so as if it weren't there at all.
-  wrong = flask.request.routing_exception
-  if isinstance(wrong, MethodNotAllowed) and page_at(flask.request.path)[0]:
-    flask.abort(404)
+  # A form sent to a page that takes none doesn't tell that the page is there, either.
+  if isinstance(flask.request.routing_exception, MethodNotAllowed):
+    key, _part, rest = page_at(flask.request.path)
+    if key and not may_see('%s%s/%s' % (INNER, key, rest), viewer()):
+      flask.abort(404)
   endpoint, part = flask.request.endpoint, sealed_part()
   # The rest of the site doesn't have to ask who is looking.
   if not key_of(endpoint):

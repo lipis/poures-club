@@ -7463,6 +7463,8 @@ class AppTest(unittest.TestCase):
           self.login(user_db)
         with self.subTest(opened=opened, who=user_db and user_db.username):
           self.assertEqual(self.client.get(url).status_code, 200 if opened else 404)
+          for address in (url, link):  # it takes no form itself, and gives nothing away
+            self.assertEqual(self.client.post(address).status_code, 405 if opened else 404)
           for address in (url, link) if opened else (link,):
             page = self.client.get(address, follow_redirects=True).text
             self.assertIn('Late &lt;set&gt;', page)
