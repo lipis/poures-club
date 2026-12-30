@@ -1,6 +1,6 @@
-/* The characters of the casino (poker_persona.py): their picture wherever it shows, the wall
+/* The characters of the Poker club (poker_persona.py): their picture wherever it shows, the wall
    with all of them, the page of each one, and the one that picks another. The top of a page
-   is the one of the staff (teams.css) at night (casino.css). */
+   is the one of the staff (teams.css) at night (poker-door.css). */
 
 /* A face over its flag, as big as its place ---------------------------------- */
 .persona {
@@ -34,14 +34,19 @@
   }
 }
 
-/* On the wall of the casino -------------------------------------------------- */
+/* On the bricks next to the door ---------------------------------------------- */
 .persona-hall {
+  --brick: color-mix(in srgb, var(--oc-orange-9) 26%, var(--oc-gray-9));
+  --mortar: color-mix(in srgb, var(--oc-orange-9) 9%, var(--oc-gray-9));
   margin: 0 0 28px;
   padding: 26px 32px 32px;
   border-radius: 22px;
   background:
-    radial-gradient(60% 40% at 50% 0, color-mix(in srgb, var(--oc-yellow-5) 24%, transparent), transparent),
-    linear-gradient(180deg, color-mix(in srgb, var(--oc-pink-9) 46%, var(--oc-gray-9)), color-mix(in srgb, var(--oc-grape-9) 34%, var(--oc-gray-9)));
+    radial-gradient(56% 460px at 50% 0, color-mix(in srgb, var(--oc-yellow-5) 34%, transparent), transparent),
+    linear-gradient(var(--mortar) 3px, transparent 3px) 0 0 / 100% 14px,
+    conic-gradient(at 3px 14px, transparent 270deg, var(--mortar) 0) 0 0 / 48px 28px,
+    conic-gradient(at 3px 14px, transparent 270deg, var(--mortar) 0) 24px 14px / 48px 28px,
+    var(--brick);
   color: var(--oc-white);
   h2 {
     margin: 0 0 6px;
@@ -95,7 +100,7 @@
   position: relative;
   display: block;
   transition: transform 0.18s;
-  /* The chairman, on a plate of the frame. */
+  /* The owner, on a plate of the frame. */
   > em {
     position: absolute;
     bottom: -9px;
@@ -109,9 +114,16 @@
     font-style: normal;
     font-weight: 800;
     line-height: 1.2;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.04em;
+    text-align: center;
     text-transform: uppercase;
+    white-space: nowrap;
     transform: translateX(-50%);
+    @media (--phone) {
+      padding-inline: 7px;
+      font-size: 9.5px;
+      letter-spacing: 0;
+    }
   }
 }
 .persona-place {

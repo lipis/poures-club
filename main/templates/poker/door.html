@@ -1,24 +1,25 @@
 # extends 'base.html'
 # import 'macro/club_join.html' as joining
-# import 'macro/casino.html' as casino with context
+# import 'macro/poker_door.html' as pdoor with context
 # import 'macro/persona.html' as cast with context
 
-## The address of the Poker club, for everybody who isn't in it (control/history.casino_door()):
-## a closed door, the potato in front of it, and the characters who play inside with their
-## Elo. Nothing here says who they are, or anything else of what goes on in there.
+## The address of the Poker club, for everybody who isn't in it (control/history.poker_door()):
+## a shop with potatoes, the closed door under it with somebody in front, and the characters who
+## play down there with their Elo. Nothing here says who they are, or anything else of what
+## goes on.
 # block content
-  <div class="row history-page casino">
+  <div class="row history-page">
     <div class="col-xs-12">
-      <header class="history-hero poker-hero casino-night casino-hero">
+      <header class="history-hero poker-hero pdoor-night pdoor-hero">
         ## An invitation comes before anything else, for whoever is asked.
         # set letter = poker_letter() if not is_in
         # if letter
           # include 'poker/letter.html'
         # endif
-        <div class="casino-words">
-          <div class="history-kicker"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Κλειστή λέσχη')}}</div>
-          <h1>{{_('Καζίνο Πουρές')}}</h1>
-          <p>{{_('Ό,τι γίνεται εδώ μέσα μένει εδώ μέσα. Έξω βγαίνει μόνο το Elo, κι αυτό αφού τελειώσει το παιχνίδι.')}}</p>
+        <div class="pdoor-words">
+          <div class="history-kicker"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Κάπου κάτω από τη Νέα Υόρκη')}}</div>
+          <h1>{{_('Πόκερ')}}</h1>
+          <p>{{_('Από πάνω πουλάμε πατάτες. Ό,τι γίνεται από κάτω μένει από κάτω, κι έξω βγαίνει μόνο το Elo, αφού τελειώσει το παιχνίδι.')}}</p>
           <nav class="history-toc">
             # if is_in
               <a href="{{url_for('club_poker')}}"><span class="bi bi-door-open"></span> {{_('Μπες μέσα')}}</a>
@@ -31,7 +32,7 @@
             # endif
           </nav>
         </div>
-        {{casino.front([
+        {{pdoor.front([
           _('Απόψε έχουμε κλειστά.'),
           _('Κι αύριο κλειστά.'),
           _('Ναι, και για σένα.'),
@@ -42,9 +43,9 @@
 
       # if among
         <section class="persona-hall" id="players">
-          <h2>{{_('Ποιοι παίζουν εδώ μέσα')}}</h2>
+          <h2>{{_('Ποιοι παίζουν εδώ κάτω')}}</h2>
           <p>{{_('Τα ονόματα είναι καλλιτεχνικά. Το Elo είναι αληθινό.')}}</p>
-          {{cast.wall(among, chairman)}}
+          {{cast.wall(among, owner)}}
         </section>
       # endif
 

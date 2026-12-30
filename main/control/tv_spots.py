@@ -3,8 +3,8 @@ somebody plays (control/tv.py).
 
 There are no advertisers. An ad is the crew's own news dressed up as something from TV: a
 medicine for whoever just lost Elo, the place above yours as a flat for sale, the last
-game of chess, the neon of a casino that never opens. Everything one of them says is
-true.
+game of chess, a shop with potatoes that knows nothing about its basement. Everything one
+of them says is true.
 
 They are targeted. Each kind has a function here that takes a Viewer and answers with what
 the ad needs, or None when it has nothing to say to them, and each says on the screen why
@@ -538,15 +538,15 @@ def food_of_place(key):
 ###############################################################################
 # The other clubs
 ###############################################################################
-@spot('casino', clubs.POKER, 'CASINO POURES', 'Νυχτερινή ζώνη')
-def casino(viewer):
-  """The sign of a closed club: the same for everybody, whoever is in it too, who may not
+@spot('potatoes', clubs.POKER, 'POURES POTATOES', 'Νυχτερινή ζώνη')
+def potatoes(viewer):
+  """The shop over a closed club: the same for everybody, whoever is in it too, who may not
   be watching alone."""
   return dict(
     near=REST,
     url=flask.url_for('club_poker'),
-    why=_('Το βλέπεις γιατί από εκεί μέσα στην TV βγαίνει μόνο η ταμπέλα.'),
-    news='Casino Poures: %s' % _('Απόψε έχουμε κλειστά.'),
+    why=_('Το βλέπεις γιατί από εκεί κάτω στην TV βγαίνει μόνο το μαγαζί.'),
+    news='Poures Potatoes: %s' % _('Για το υπόγειο δεν ξέρουμε τίποτα.'),
   )
 
 

@@ -63,7 +63,7 @@ def whats_new():
     summits_open=summit.can_read(auth.current_user_db() if auth.is_logged_in() else None),
     share_player=me or (ranked[0] if ranked else None),
     pair=pair,
-    in_casino=poker_store.is_member(auth.current_user_db()),
+    plays_poker=poker_store.is_member(auth.current_user_db()),
     has_poker=bool(poker_store.played()),
     review_year=REVIEW_YEAR if 'year_review' in app.view_functions else None,
   )

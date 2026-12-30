@@ -1602,7 +1602,7 @@ class AppTest(unittest.TestCase):
       for user_db in (None, self.carol):
         self.login(user_db) if user_db else None
         self.assertEqual(tag_elos('/alice/'), shown[2:])
-        self.assertNotIn('Καζίνο', self.page('/alice/'))
+        self.assertNotIn('Πόκερ', self.page('/alice/'))
       self.assertIn('<b class="">1.516</b> <span>Elo</span>', self.page('/alice/'))
       for user_db in (self.bob, self.admin, self.alice):
         self.login(user_db)
@@ -2414,7 +2414,7 @@ class AppTest(unittest.TestCase):
     )
     about = meta(self.client.get('/dora/').get_data(as_text=True), 'og:description')
     self.assertIn('Σκάκι', about)
-    self.assertNotIn('Καζίνο', about)  # whoever is in there is nobody's business
+    self.assertNotIn('Πόκερ', about)  # whoever is in there is nobody's business
 
   def test_each_club_page_shares_its_own_scene(self):
     from unittest import mock
@@ -2540,7 +2540,7 @@ class AppTest(unittest.TestCase):
     ).group(1)
     self.assertNotEqual(before, after)
 
-  def test_the_picture_of_the_casino_is_its_door(self):
+  def test_the_picture_of_the_poker_club_is_its_door(self):
     from unittest import mock
 
     import og_cards
@@ -2548,10 +2548,10 @@ class AppTest(unittest.TestCase):
     self.member_of('dora', 'poker')
     self.played_at(self.alice, self.bob)
     html = self.page('/clubs/poker/')
-    self.assertRegex(html, r'<meta property="og:image" content="[^"]*/og/casino.jpg\?v=')
-    draw = og_cards.casino_card
-    with mock.patch.object(og_cards, 'casino_card', autospec=True, side_effect=draw) as card:
-      response = self.client.get('/og/casino.jpg')
+    self.assertRegex(html, r'<meta property="og:image" content="[^"]*/og/poker-door.jpg\?v=')
+    draw = og_cards.poker_door_card
+    with mock.patch.object(og_cards, 'poker_door_card', autospec=True, side_effect=draw) as card:
+      response = self.client.get('/og/poker-door.jpg')
     self.assertEqual(response.headers['Content-Type'], 'image/jpeg')
     self.assertLess(len(response.data), 600 * 1000)  # WhatsApp
     # No number, and nobody.
@@ -8503,7 +8503,7 @@ class AppTest(unittest.TestCase):
     # But for tennis: the whole page is about it.
     self.assertNotIn('href="/history/#tennis"', public)
 
-  def test_the_casino_is_closed(self):
+  def test_the_poker_club_is_closed(self):
     self.alice.clubs = ['tennis', 'poker']
     self.alice.put()
     # The links lead to it, and all that there is to see is its door.
@@ -8516,20 +8516,20 @@ class AppTest(unittest.TestCase):
     for user_db in (None, self.bob, founder):
       self.login(user_db) if user_db else None
       page = self.page('/clubs/poker/')
-      self.assertIn('data-casino-door', page)
+      self.assertIn('data-pdoor-door', page)
       self.assertEqual('/signin/' in page, not user_db)
       for word in ('/alice/', 'Alice', 'poker-avatar', 'poker-card', '/rules/poker/', 'Admin'):
         self.assertNotIn(word, page.replace('Admin</a>', ''), word)
       # But for the character that she is out there.
       self.assertIn('/clubs/poker/players/%s/' % self.persona_of(self.alice), page)
-      self.assertNotIn('Καζίνο', self.page('/alice/'))  # nor is it on her page
+      self.assertNotIn('Πόκερ', self.page('/alice/'))  # nor is it on her page
     # In the club: who is in, by name, and what a night is like until the first one.
     self.login(self.alice)
     page, hers = (
       self.page('/clubs/poker/'),
       '/clubs/poker/players/%s/' % self.persona_of(self.alice),
     )
-    self.assertNotIn('data-casino-door', page)
+    self.assertNotIn('data-pdoor-door', page)
     self.assertRegex(page, r'href="%s" title="[^"]+">\s*<span class="persona-seat">' % hers)
     self.assertEqual(page.count('class="poker-avatar"'), 1)
     self.assertEqual(page.count('class="poker-card"'), 5)
@@ -8537,7 +8537,7 @@ class AppTest(unittest.TestCase):
     # What the others see is a tap away.
     self.assertIn('href="/clubs/poker/?view=door"', page)
     door = self.page('/clubs/poker/?view=door')
-    self.assertIn('data-casino-door', door)
+    self.assertIn('data-pdoor-door', door)
     self.assertNotIn('poker-avatar', door)
     # Admins are in too.
     self.login(self.admin)
@@ -8549,7 +8549,7 @@ class AppTest(unittest.TestCase):
     # In English too.
     self.client.get('/lang/en/')
     page = self.page('/clubs/poker/')
-    self.assertIn('Casino Poures', page)
+    self.assertIn('Somewhere under New York', page)
     self.assertIn('Three kinds of night', page)
     self.assertIn('Who&#39;s in', page)
 
@@ -11311,7 +11311,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual({endpoint.rsplit('/', 1)[1] for endpoint, _, _ in sent}, {'alice'})
     [told] = self.pushes(sent, 'alice')
     self.assertEqual(told['title'], 'Καρέ εξάρια')
-    self.assertEqual(told['body'], 'Καζίνο: σήμερα κλείνεις 16.666 μέρες στις 11:00.')
+    self.assertEqual(told['body'], 'Πόκερ: σήμερα κλείνεις 16.666 μέρες στις 11:00.')
     self.assertTrue(told['url'].endswith('/panta-rhei/?club=poker'))
     # Till midnight, for a phone that is off.
     self.assertEqual(sent[0][2]['ttl'], 13 * 60 * 60)
@@ -11672,7 +11672,7 @@ class AppTest(unittest.TestCase):
     self.login(self.bob)
     page = self.client.get('/').get_data(as_text=True)
     self.assertIn('href="/clubs/poker/manage/"', page)
-    self.assertIn('Διαχείριση: Καζίνο', page)
+    self.assertIn('Διαχείριση: Πόκερ', page)
     self.assertNotIn('account-fold', page)
     self.assertNotIn('href="/clubs/tennis/manage/"', page)
 
@@ -11836,7 +11836,7 @@ class AppTest(unittest.TestCase):
     self.bob.owns = ['poker']
     self.bob.put()
     kicker = re.compile(r'<div class="cm-kicker">(.*?)</div>', re.S)
-    for user_db, title in ((self.bob, 'Πρόεδρος'), (self.admin, 'Διαχείριση')):
+    for user_db, title in ((self.bob, 'Ιδιοκτήτης'), (self.admin, 'Διαχείριση')):
       self.login(user_db)
       page = self.client.get('/clubs/poker/manage/').get_data(as_text=True)
       self.assertIn(title, kicker.search(page).group(1))
@@ -11865,7 +11865,7 @@ class AppTest(unittest.TestCase):
     said = 'Εδώ κάνεις κουμάντο σαν ιδρυτής.'
     page = self.client.get('/clubs/poker/manage/').get_data(as_text=True)
     self.assertIn('class="founder-note"', page)
-    self.assertIn('Πρόεδρος: <b>Bob</b>', page)
+    self.assertIn('Ιδιοκτήτης: <b>Bob</b>', page)
     page = self.client.get('/slam/new/').get_data(as_text=True)
     self.assertIn(said, page)
     self.assertIn('Αρχηγός: <b>Bob</b>', page)
@@ -11928,8 +11928,8 @@ class AppTest(unittest.TestCase):
     self.assertIn('value="captain"', page)
     self.assertIn('btn-confirm', page)
     # Each club has its own title for its captain.
-    self.assertIn('Όρισε πρόεδρο', page)
-    self.assertIn('Ο νέος πρόεδρος στο club Καζίνο', page)
+    self.assertIn('Όρισε ιδιοκτήτη', page)
+    self.assertIn('Ο νέος ιδιοκτήτης στο club Πόκερ', page)
     self.assertNotIn('αρχηγό', page)
     self.assertIn('Όρισε αρχηγό', self.client.get('/clubs/tennis/manage/').get_data(as_text=True))
     # Only to someone in the club, and not to themselves.
@@ -11950,7 +11950,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(give('poker', self.alice).status_code, 403)
     self.run_tasks()
     [(_, payload, _)] = sent
-    self.assertEqual(payload['title'], 'Είσαι ο νέος πρόεδρος: Καζίνο')
+    self.assertEqual(payload['title'], 'Είσαι ο νέος ιδιοκτήτης: Πόκερ')
     self.assertIn('Bob', payload['body'])
     self.assertEqual(payload['url'], '/clubs/poker/manage/')
 
@@ -11989,11 +11989,11 @@ class AppTest(unittest.TestCase):
         return {key: push.club_signature(key, self.bob) for key in clubs.KEYS}
 
     greek, english = signs('el'), signs('en')
-    self.assertEqual(greek['poker'], 'Ο πρόεδρος · Καζίνο')
+    self.assertEqual(greek['poker'], 'Ο ιδιοκτήτης · Πόκερ')
     self.assertEqual(greek['chess'], 'Η πρώτη σκακιέρα · Σκάκι')
     self.assertEqual(greek['agents'], 'Ο root · Agents')
     self.assertEqual(greek['padel'], 'Ο αρχηγός · Padel')
-    self.assertEqual(english['poker'], 'The Casino chairman')
+    self.assertEqual(english['poker'], 'The Poker owner')
     self.assertEqual(english['tennis'], 'The Tennis captain')
 
     greek, english = titles('el'), titles('en')
@@ -12001,7 +12001,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(greek['chess'], 'Είσαι η νέα πρώτη σκακιέρα: Σκάκι')
     self.assertEqual(greek['agents'], 'Είσαι ο νέος root: Agents')
     self.assertEqual(english['tennis'], "You're the new Tennis captain")
-    self.assertEqual(english['poker'], "You're the new Casino chairman")
+    self.assertEqual(english['poker'], "You're the new Poker owner")
     self.assertEqual(english['cycling'], "You're the new Cycling road captain")
     self.assertEqual(english['padel'], "You're the new Padel captain")
     # Every title has its English.
@@ -12839,22 +12839,22 @@ class AppTest(unittest.TestCase):
     with mock.patch.object(pywebpush, 'webpush') as webpush:
       # A founder writes to the club too, under their own name.
       self.login(founder)
-      self.assertIn('<b>Founder · Καζίνο</b>', self.page(url))
+      self.assertIn('<b>Founder · Πόκερ</b>', self.page(url))
       self.heard.clear()
       send('Hello')
       self.assertEqual(
         [(to, title) for to, title, *_ in self.heard],
         [
-          ('captain', 'Founder · Καζίνο'),
-          ('neo', 'Founder · Casino'),
-          ('trinity', 'Founder · Καζίνο'),
+          ('captain', 'Founder · Πόκερ'),
+          ('neo', 'Founder · Poker'),
+          ('trinity', 'Founder · Πόκερ'),
         ],
       )
       webpush.reset_mock()
 
       self.login(captain)
       page = self.page(url)
-      self.assertIn('<b>Ο πρόεδρος · Καζίνο</b>', page)
+      self.assertIn('<b>Ο ιδιοκτήτης · Πόκερ</b>', page)
       self.assertIn('Το παίρνουν 3 μέλη', page)
       self.assertIn('Δεν έχουν ανοίξει ειδοποιήσεις: Cypher.', page)
       # Nothing to say, or too much: nothing goes out and the text stays.
@@ -12874,9 +12874,9 @@ class AppTest(unittest.TestCase):
       self.assertEqual(
         self.heard,
         [
-          ('founder', 'Ο πρόεδρος · Καζίνο', 'Σάββατο στις 9;', '/clubs/poker/'),
-          ('neo', 'The Casino chairman', 'Σάββατο στις 9;', '/clubs/poker/'),
-          ('trinity', 'Ο πρόεδρος · Καζίνο', 'Σάββατο στις 9;', '/clubs/poker/'),
+          ('founder', 'Ο ιδιοκτήτης · Πόκερ', 'Σάββατο στις 9;', '/clubs/poker/'),
+          ('neo', 'The Poker owner', 'Σάββατο στις 9;', '/clubs/poker/'),
+          ('trinity', 'Ο ιδιοκτήτης · Πόκερ', 'Σάββατο στις 9;', '/clubs/poker/'),
         ],
       )
       page = self.page(url)
@@ -16175,7 +16175,9 @@ class AppTest(unittest.TestCase):
         self.login(user_db)
       for path in pages:
         page = self.page(path)
-        says = 'Κλειστή λέσχη' if 'poker' in path else 'Δεν παίρνουμε νέα μέλη προς το παρόν.'
+        says = (
+          'Απόψε έχουμε κλειστά' if 'poker' in path else 'Δεν παίρνουμε νέα μέλη προς το παρόν.'
+        )
         self.assertIn(says, page, path)
         for way_in in ('id="join"', '/join/"', '/connect/"'):
           self.assertNotIn(way_in, page, path)
@@ -17549,6 +17551,43 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.live_score(live_db), '2–1')
     self.assertEqual(self.client.post('/live/9/clap/').status_code, 404)
 
+  def test_the_voice_of_the_broadcast(self):
+    import html
+    import json
+
+    self.alice.nickname = 'Νίκος'
+    self.alice.put()
+    live_db = self.open_live()
+    self.live_tap(live_db, 'serve-0', 'point-0')
+    visitor = self.app.test_client()
+
+    def aloud(path, written):
+      page = visitor.get(path).text
+      self.assertIn('<span>%s</span>' % written, page)  # in English for everybody
+      return json.loads(html.unescape(re.search(r'data-aloud="([^"]+)"', page).group(1)))
+
+    def check(written, greek, english):
+      for path in ('/live/1/', '/live/1/live/', '/live/1/live/?as=tv', '/tv/'):
+        # Greek on the Greek pages, and English for a phone that has no Greek voice.
+        visitor.set_cookie('lang', 'el')
+        lines = aloud(path, written)
+        said = [(lang, ' '.join([words['call'], words['mash']]).strip()) for lang, words in lines]
+        self.assertEqual(said, [('el', greek), ('en', english)], path)
+        for lang in ('en', 'es', 'da'):
+          visitor.set_cookie('lang', lang)
+          self.assertEqual(aloud(path, written), lines[1:], '%s %s' % (lang, path))
+
+    check('Fifteen–love.', 'Δεκαπέντε μηδέν.', 'Fifteen love.')
+    self.live_tap(live_db, 'point-0', 'point-0', 'point-0')
+    check(
+      'Game, Νίκος. Νίκος leads, one game to love, first set.',
+      'Γκέιμ, Νίκος. Προηγείται Νίκος, ένα μηδέν, πρώτο σετ. Πουρές!',
+      'Game, nikos. nikos leads, one game to love, first set. Mashed!',
+    )
+    # Whoever is in the chair says it themselves.
+    for path in ('/live/1/chair/', '/live/1/live/?as=chair'):
+      self.assertNotIn('data-aloud', self.page(path))
+
   def test_watching_a_live_match(self):
     live_db = self.open_live()
     self.live_tap(live_db, 'serve-0', 'point-0', 'point-1', 'point-1', 'point-1')
@@ -18259,7 +18298,7 @@ class AppTest(unittest.TestCase):
     for name, values, can in (
       ('captain', {'owns': ['tennis']}, True),
       ('founder', {'founder': True}, True),
-      ('chairman', {'owns': ['poker']}, False),
+      ('owner', {'owns': ['poker']}, False),
       ('member', {}, False),
     ):
       self.login(self.member_of(name, 'tennis', 'poker', **values))
@@ -18540,7 +18579,7 @@ class AppTest(unittest.TestCase):
     poker, runner, founder = self.news_of_every_club()
     kenji, _contract = self.in_team(self.alice)
     neo = self.member_of('neo')  # signed in, and in no club
-    everybody = {'news', 'movie', 'weather', 'wanted', 'watch', 'perfume', 'archive', 'casino'}
+    everybody = {'news', 'movie', 'weather', 'wanted', 'watch', 'perfume', 'archive', 'potatoes'}
     everybody |= {'chess', 'run', 'ride', 'vhs', 'agents', 'winner', 'poures'}
     crew = everybody | {'birthday'}
     for user_db, wanted in (
@@ -18585,8 +18624,8 @@ class AppTest(unittest.TestCase):
     signs = set()
     for user_db in (None, self.bob, poker, self.admin):
       ads = self.ads_for(user_db)
-      self.assertEqual([one.kind for one in ads.values() if one.club == 'poker'], ['casino'])
-      signs.add(self.ad(ads['casino']) + ads['casino'].why + ads['casino'].news)
+      self.assertEqual([one.kind for one in ads.values() if one.club == 'poker'], ['potatoes'])
+      signs.add(self.ad(ads['potatoes']) + ads['potatoes'].why + ads['potatoes'].news)
       for one in ads.values():
         self.assertNotIn('Kitchen', self.ad(one), one.kind)
     [sign] = signs
@@ -18645,7 +18684,9 @@ class AppTest(unittest.TestCase):
       user_db.key.delete()
     self.bob.elo = float(self.config.START_ELO)
     self.bob.put()
-    self.assertEqual(set(self.ads_for()), {'watch', 'vhs', 'agents', 'casino', 'winner', 'poures'})
+    self.assertEqual(
+      set(self.ads_for()), {'watch', 'vhs', 'agents', 'potatoes', 'winner', 'poures'}
+    )
     self.assertEqual(self.on_the_channel(self.app.test_client()), '')
 
   # Slam ------------------------------------------------------------------------
@@ -25471,7 +25512,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.model.PokerHouseImage.query().count(), 2)  # only hers
 
   def persona_of(self, user_db):
-    """The key of the character that they are in the casino."""
+    """The key of the character that they are at the table."""
     import poker_persona
 
     return poker_persona.of(user_db).persona.key
@@ -25490,7 +25531,7 @@ class AppTest(unittest.TestCase):
     actions += [{'kind': 'bust', 'player': pid} for pid in reversed(ids[1:])]
     return self.closed_night('freezeout', [(pid, '') for pid in ids], actions, at)
 
-  def outside_the_casino(self):
+  def outside_the_club(self):
     """A visitor, a member of another club and a founder who doesn't play, one by one."""
     founder = self.member_of('founder', 'chess', founder=True)
     for user_db in (None, self.member_of('neighbour', 'tennis', 'chess'), founder):
@@ -25542,20 +25583,22 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('id="persona"', self.page('/clubs/poker/'))
     self.assertEqual(self.client.get('/profile/poker/').location, '/clubs/poker/')
 
-  def test_outside_the_casino_there_are_only_characters(self):
+  def test_outside_the_club_there_are_only_characters(self):
     self.poker_players()
     self.alice.owns = ['poker']
     self.alice.put()
     # Whoever played without being in the club is one of them too. A demo makes nobody known.
     self.tournament_of(self.bob, self.alice, self.carol)
     first, second, third = (self.persona_of(db) for db in (self.bob, self.alice, self.carol))
-    for _user_db in self.outside_the_casino():
+    for _user_db in self.outside_the_club():
       page = self.page('/clubs/poker/')
       wall = page[page.index('id="players"') : page.index('class="footer"')]
       places = [wall.index('/clubs/poker/players/%s/' % key) for key in (first, second, third)]
       self.assertEqual(places, sorted(places))
-      self.assertEqual(wall.count('<em>Πρόεδρος</em>'), 1)
-      self.assertIn('<em>Πρόεδρος</em>', wall[places[1] : places[2]])
+      # Whose place it is stays down there.
+      self.assertEqual(wall.count('<em>Εισαγωγές πατάτας</em>'), 1)
+      self.assertIn('<em>Εισαγωγές πατάτας</em>', wall[places[1] : places[2]])
+      self.assertNotIn('Ιδιοκτήτης', page)
       self.assertEqual(wall.count('class="persona-elo"'), 3)
       for word in ('Alice', 'Bob', 'Carol', '"/alice/', '"/bob/', '€', '<img', 'Freezeout'):
         self.assertNotIn(word, wall)
@@ -25568,7 +25611,7 @@ class AppTest(unittest.TestCase):
     night_db = self.tournament_of(self.bob, self.alice)
     his = poker_cast.BY_KEY[self.persona_of(self.bob)]
     url = '/clubs/poker/players/%s/' % his.key
-    for _user_db in self.outside_the_casino():
+    for _user_db in self.outside_the_club():
       page = self.page(url)
       page = page[page.index('persona-page') : page.index('class="footer"')]
       for word in (his.last, '“%s”' % his.nick, his.country, his.legend.split()[0], '#1', '1.516'):
@@ -25618,7 +25661,7 @@ class AppTest(unittest.TestCase):
       self.persona_of(self.bob),
       self.free_persona().key,
     )
-    for user_db in self.outside_the_casino():
+    for user_db in self.outside_the_club():
       responses = self.client.get(url), self.client.post(save, data={'key': free})
       self.assertEqual([one.status_code for one in responses], [404 if user_db else 302] * 2)
     self.login(self.alice)
@@ -25677,16 +25720,16 @@ class AppTest(unittest.TestCase):
     )
     self.assertNotEqual(dans, bob)
 
-  def test_the_office_of_the_chairman(self):
+  def test_the_office_of_the_owner(self):
     import i18n
 
-    url, google = '/clubs/poker/chairman/', GooglePhotos(self)
+    url, google = '/clubs/poker/office/', GooglePhotos(self)
 
     def photo():
-      found = re.search(r'/clubs/poker/chairman/\w+\.jpg', self.page(url))
+      found = re.search(r'/clubs/poker/office/\w+\.jpg', self.page(url))
       return found and found[0]
 
-    def chair_to(new, old=None):
+    def club_to(new, old=None):
       for user_db, owns in ((old, []), (new, ['poker'])):
         if user_db:
           user_db.owns = owns
@@ -25694,22 +25737,22 @@ class AppTest(unittest.TestCase):
 
     self.poker_players()
     self.login(self.bob)
-    self.assertEqual(self.client.get(url).status_code, 404)  # nobody has the chair
+    self.assertEqual(self.client.get(url).status_code, 404)  # nobody owns it
     self.assertNotIn(url, self.page('/clubs/poker/'))
-    chair_to(self.alice)
+    club_to(self.alice)
     # The club finds it, with the photo of their profile. Only they and the admins change it.
     self.assertIn('href="%s"' % url, self.page('/clubs/poker/'))
     page = self.page(url)
-    self.assertRegex(page, r'<b>Alice</b>\s*Πρόεδρος')
+    self.assertRegex(page, r'<b>Alice</b>\s*Ιδιοκτήτης')
     self.assertIn('/clubs/poker/players/%s/' % self.persona_of(self.alice), page)
-    for word in ('value="chairman"', 'chair-tools', 'take-down'):
+    for word in ('value="owner"', 'office-tools', 'take-down'):
       self.assertNotIn(word, page)
-    self.assertEqual(google.ask('chairman').status_code, 404)
+    self.assertEqual(google.ask('owner').status_code, 404)
     self.assertEqual(self.client.post(url + 'take-down/').status_code, 404)
     self.assertIsNone(photo())
     self.login(self.alice)
-    self.assertIn('chair-tools', self.page(url))
-    google.pick('chairman', {'one': self.jpeg((300, 400))})
+    self.assertIn('office-tools', self.page(url))
+    google.pick('owner', {'one': self.jpeg((300, 400))})
     self.assertIn('width="300" height="400"', self.page(url))
     hers = photo()
     self.login(self.bob)
@@ -25717,28 +25760,28 @@ class AppTest(unittest.TestCase):
     self.assertEqual((image.status_code, image.mimetype), (200, 'image/jpeg'))
     self.assertIn('private', image.headers['Cache-Control'])
     # For the rest of the world there is no such page, and no such photo.
-    for _user_db in self.outside_the_casino():
+    for _user_db in self.outside_the_club():
       self.assertEqual([self.client.get(one).status_code for one in (url, hers)], [404, 404])
       for path in ('/clubs/poker/', '/clubs/poker/players/%s/' % self.persona_of(self.alice)):
         self.assertNotIn(url, self.page(path))
-    # Whoever has the chair after them starts with their own photo.
-    chair_to(self.bob, self.alice)
+    # Whoever has the club after them starts with their own photo.
+    club_to(self.bob, self.alice)
     self.login(self.alice)
     self.assertIsNone(photo())
     self.assertEqual(self.client.get(hers).status_code, 404)
-    self.assertEqual(google.ask('chairman').status_code, 404)
-    chair_to(self.alice, self.bob)
+    self.assertEqual(google.ask('owner').status_code, 404)
+    club_to(self.alice, self.bob)
     self.assertEqual(photo(), hers)
     for lang in i18n.LANGUAGES[1:]:
       self.client.get('/lang/%s/' % lang)
       page = self.page(url)
-      page = page[page.index('chair-page') : page.index('class="footer"')]
+      page = page[page.index('office-page') : page.index('class="footer"')]
       self.assertNotRegex(page, '[α-ωά-ώ]', lang)
     # Down it goes when they say so, and with them.
     self.client.post(url + 'take-down/')
     self.assertEqual((photo(), self.model.PokerPortrait.query().count()), (None, 0))
     self.login(self.admin)
-    google.pick('chairman', {'one': self.jpeg((300, 400))})
+    google.pick('owner', {'one': self.jpeg((300, 400))})
     self.assertEqual(self.model.PokerPortrait.query().count(), 1)
     self.client.delete(
       '/api/v1/admin/user/', query_string={'user_keys': self.alice.key.urlsafe().decode()}
@@ -28931,7 +28974,7 @@ class AppTest(unittest.TestCase):
         'duo',
         'dinner',
         'match',
-        'chairman',
+        'owner',
         'house',
       },
     )
@@ -28946,7 +28989,7 @@ class AppTest(unittest.TestCase):
       'family',
       'photo/%d' % self.bob.key.id(),
       'gus',
-      'chairman',
+      'owner',
       'duo',
       'dinner/%d' % bet_db.key.id(),
       'house/%d' % self.bob.key.id(),
