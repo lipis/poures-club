@@ -1,0 +1,43 @@
+## What is left once the app is on the Home Screen of an iPhone (iphone.py): to turn on the
+## notifications, or to sign in for somebody who isn't in there. It opens over the page the
+## first time that the app does (site/app-guide.ts).
+# set left = app_last()
+# if left
+# import 'macro/utils.html' as utils
+# import 'macro/app_way.html' as app_way with context
+<dialog class="guide guide-last" id="app-last" data-left="{{left}}" data-failed="{{_('Δεν έγινε. Δοκίμασε ξανά.')}}" aria-labelledby="app-last-title">
+  <section class="guide-page">
+    {{app_way.way(3 if left == 'push' else 1)}}
+    # if left == 'signin'
+      <div class="guide-asks">
+        <h1 id="app-last-title" tabindex="-1" autofocus>{{_('Μπες μια φορά κι εδώ')}}</h1>
+        <p>{{_('Για να σε ξέρει η εφαρμογή. Μετά μένεις μέσα.')}}</p>
+        <a class="guide-btn" href="{{app_signin_url()}}" rel="nofollow" hx-boost="false">{{utils.brand_mark('google')}} {{_('Συνέχεια με {brand}', brand='Google')}}</a>
+        <button type="button" class="guide-quiet" data-last-later>{{_('Αργότερα')}}</button>
+      </div>
+    # else
+      <div class="guide-asks" data-last="off">
+        <h1 id="app-last-title" tabindex="-1" autofocus>{{_('Ένα τελευταίο')}}</h1>
+        <p>{{_('Άνοιξε τις ειδοποιήσεις, και θα τα μαθαίνεις όταν γίνονται.')}}</p>
+        <div class="guide-note" aria-hidden="true">
+          <img src="{{logo_url('icon', 180)}}" alt="" width="40" height="40">
+          <span><b>{{config.BRAND_NAME}}</b>{{push_hears()}}</span>
+        </div>
+        <button type="button" class="guide-btn" data-last-on><span class="bi bi-bell-fill"></span> {{_('Άνοιξε τις ειδοποιήσεις')}}</button>
+        <p class="guide-failed" role="status"></p>
+        <button type="button" class="guide-quiet" data-last-later>{{_('Αργότερα')}}</button>
+      </div>
+      <div class="guide-asks" data-last="on" role="status">
+        <span class="guide-ring bi bi-bell-fill" aria-hidden="true"></span>
+        <h1>{{_('Έτοιμο!')}}</h1>
+        <p>{{_('Οι ειδοποιήσεις είναι ανοιχτές')}}</p>
+      </div>
+      <div class="guide-asks" data-last="denied">
+        <h1>{{_('Έμειναν κλειστές')}}</h1>
+        <p>{{push_denied(in_app=True)}}</p>
+        <button type="button" class="guide-btn" data-last-later>{{_('Εντάξει')}}</button>
+      </div>
+    # endif
+  </section>
+</dialog>
+# endif
