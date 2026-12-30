@@ -1,5 +1,6 @@
-"""Poker club: where it plays, what its members find at /clubs/poker/ before their first
-night, five cards that say what one is like, and the order they are listed in.
+"""Poker club: where it plays and whose place that is, what its members find at
+/clubs/poker/ before their first night, five cards that say what one is like, and the
+order they are listed in.
 
 It is New York in the first years of the century, everybody has just learned Texas Hold'em,
 and the old gang is back at a table in the basement of a shop with potatoes (Lipis,
@@ -9,7 +10,15 @@ themselves, and all that the others see is its door (templates/poker/door.html).
 Plain module: no App Engine imports.
 """
 
+from collections import namedtuple
+
 import clubs
+
+# Whose basement it is: a character of our own, a New Yorker of the second generation, and
+# whoever runs the club is him down there. He is for the club alone: up in the street they
+# are only in potatoes (macro/persona.html).
+Owner = namedtuple('Owner', 'first nick last')
+OWNER = Owner('Dmitry', 'Kartoshka', 'Pureyev')
 
 # The sneak peek, dealt as five cards of one suit, ace to ten (a royal
 # flush): (rank, title, text). Greek source text with English in i18n.EN.

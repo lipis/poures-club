@@ -1,0 +1,186 @@
+## The control room of the owner (control/poker_cameras.py), as 24 would have filmed it: black,
+## several pictures at once, and a clock that never stops. The pictures are in
+## macro/poker_cameras.html, the looks in ctu.css, and what moves in site/ctu.ts.
+# extends 'base.html'
+# import 'macro/persona.html' as cast with context
+# import 'macro/poker_cameras.html' as cams with context
+# from 'macro/clock24.html' import clock
+# from 'macro/potato.html' import potato
+
+# set STATES = {
+  'mash': _('Πουρές'),
+  'boiling': _('Βράζει'),
+  'hot': _('Καυτή πατάτα'),
+  'raw': _('Ωμή πατάτα'),
+  'gone': _('Χωρίς σήμα'),
+}
+
+# macro named(user)
+  <b>{{user.nickname or user.name}}</b>
+# endmacro
+
+## Why they lean like that.
+# macro why(report)
+  # if report.run < -1
+    {{_('{n} ήττες στη σειρά', n=-report.run)}}
+  # elif report.run == -1
+    {{_('Έχασε την τελευταία φορά')}}
+  # elif report.run > 1
+    {{_('{n} νίκες στη σειρά', n=report.run)}}
+  # elif report.run == 1
+    {{_('Κέρδισε την τελευταία φορά')}}
+  # elif report.day
+    {{_('Τελευταίο ίχνος: {date}', date=report.day|date_text('day'))}}
+  # else
+    {{_('Κανένα ίχνος ακόμα')}}
+  # endif
+# endmacro
+
+# block content
+  <div class="row history-page ctu-page">
+    <div class="col-xs-12">
+      <section class="ctu">
+        <header class="ctu-top">
+          <a href="{{url_for('poker_office')}}">&larr; {{_('Το πίσω δωμάτιο')}}</a>
+          <span class="ctu-unit" aria-hidden="true"><b>CTU</b> <span>New York <small>Counter Tilt Unit</small></span></span>
+          <h1>{{_('Οι κάμερες')}}
+            <button type="button" class="ctu-sound" data-ctu-sound aria-pressed="false" aria-label="{{_('Ο ήχος του ρολογιού')}}"><span class="bi bi-volume-mute-fill" aria-hidden="true"></span><span class="bi bi-volume-up-fill" aria-hidden="true"></span></button>
+          </h1>
+        </header>
+
+        <div class="ctu-open">
+          <p>{{_('Τα παρακάτω διαδραματίζονται μεταξύ <b>{hour}</b> και <b>ανατολής</b>.', hour=hour)|safe}} <span>{{_('Όλα συμβαίνουν σε πραγματικό χρόνο.')}}</span></p>
+          # if night and night.status == 'open'
+            {{clock(until=night.starts_at.isoformat() ~ 'Z')}}
+            <a href="{{url_for('poker_night', ref=night.ref)}}">{{poker_name(night) or _('Η επόμενη βραδιά')}} <small>{{poker_when(night)}}</small></a>
+          # else
+            {{clock(zone='America/New_York')}}
+            <p class="ctu-zone">{{_('Ώρα Νέας Υόρκης')}}</p>
+          # endif
+        </div>
+
+        <div class="ctu-split">
+          # set words
+            # if live
+              <b><a href="{{url_for('poker_night', ref=night.ref)}}">{{_('Παίζεται τώρα')}}</a></b> <span>{{_('{n} στο τραπέζι', n=live.in)}} · {{live.pot|poker_money}}</span>
+            # else
+              <b>{{_('Οι κάμερες βλέπουν και τα φύλλα')}}</b>
+            # endif
+          # endset
+          # call cams.screen(1, _('Πάνω από το τραπέζι'), 'is-main', words)
+            {{cams.over_table(table, coming)}}
+          # endcall
+
+          # set words
+            # if coming or guests
+              <b>{{_('{n} μέσα', n=coming|length + guests)}}{% if silent %}, {{_('{n} δεν είπαν ακόμα', n=silent|length)}}{% endif %}</b>
+              <span class="ctu-faces">
+                # for one in coming
+                  {{cast.portrait(one.persona)}}
+                # endfor
+              </span>
+            # else
+              <b>{{_('Ησυχία. Ο πορτιέρης τρώει πατατάκια.')}}</b>
+            # endif
+          # endset
+          # call cams.screen(2, _('Έξω από την πόρτα'), 'is-door', words)
+            {{cams.at_door()}}
+          # endcall
+
+          # set words
+            # if till
+              <b>{{_('{money} πέρασαν από δω το {year}', money=till.money|poker_money, year=till.year)}}</b>
+              <span>{{till.nights}} {{plural(till.nights, 'βραδιά', 'βραδιές')}} · {{till.seconds|poker_time}} {{_('ώρες')}} · {{_('Το μεγαλύτερο pot')}} {{till.biggest|poker_money}}</span>
+            # else
+              <b>{{_('Ούτε ένα ευρώ ακόμα. Ύποπτο.')}}</b>
+            # endif
+          # endset
+          # call cams.screen(3, _('Στο ταμείο'), '', words)
+            {{cams.at_till()}}
+          # endcall
+
+          # set words
+            # if missing
+              <b>{{_('{name}: {days} μέρες μακριά από το τραπέζι', name=missing.player.user.nickname or missing.player.user.name, days=missing.away)}}</b>
+            # else
+              <b>{{_('Δεν λείπει κανείς. Ακόμα.')}}</b>
+            # endif
+          # endset
+          # call cams.screen(4, _('Στον δρόμο'), '', words)
+            {{cams.on_street(missing.player.persona if missing else none)}}
+          # endcall
+        </div>
+
+        ## Whoever looks at the screens all night, on the line.
+        <div class="ctu-wire">
+          <span class="ctu-analyst" aria-hidden="true">{{potato('analyst', 'ctu-analyst')}}</span>
+          <p><small>Chloe O’Fries</small>
+            <span data-ctu-says>
+              # if not tip
+                {{_('Όλα ήσυχα. Υπερβολικά ήσυχα.')}}
+              # elif tip.report.state == 'hot'
+                {{_('{name}: {n} νίκες στη σειρά. Μην κάτσεις απέναντι.', name=tip.player.user.nickname or tip.player.user.name, n=tip.report.run)}}
+              # else
+                {{_('{name}: {n} ήττες στη σειρά. Τώρα είναι η ώρα για μια πρόσκληση.', name=tip.player.user.nickname or tip.player.user.name, n=-tip.report.run)}}
+              # endif
+            </span>
+          </p>
+          # if tip and tip.call and tip.report.state != 'hot'
+            <a class="btn btn-whatsapp" href="{{tip.call}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> {{_('Στείλε το σύνθημα')}}</a>
+          # endif
+        </div>
+
+        <h2>{{_('Ποιος είναι σε tilt')}}</h2>
+        <p class="ctu-about">{{_('Τένις, σκάκι και πόκερ μαζί. Όσο περισσότερα χάνει κανείς στη σειρά, τόσο γέρνει η εικόνα του.')}}</p>
+        <ul class="ctu-files">
+          # for one in files
+            # set report = one.report
+            <li class="is-{{report.state}}" style="--lean: {{(report.tilt * 0.2 * (1 if loop.index is odd else -1))|round(1)}}deg; --near: {{(1 + report.tilt * 0.0025)|round(2)}}">
+              # call cams.screen(loop.index + 4, STATES[report.state])
+                {{cast.portrait(one.player.persona)}}
+              # endcall
+              <div class="ctu-file">
+                <a href="{{url_for('persona', key=one.player.persona.key)}}">{{named(one.player.user)}}</a>
+                # if report.tilt
+                  <span class="ctu-tilt" role="img" aria-label="Tilt {{report.tilt}}%"><i style="width: {{report.tilt}}%"></i><b>{{report.tilt}}%</b></span>
+                # endif
+                <p>{{why(report)}}
+                  # for key, count in report.where.items()
+                    <span class="ctu-club"><img src="/p/img/clubs/{{clubs_of[key][0]}}.svg" alt="{{_(clubs_of[key][1])}}"> {{count}}</span>
+                  # endfor
+                  # if report.buys
+                    <br>{{_('{n} buy-ins σε μια βραδιά', n=report.buys)}}
+                  # endif
+                </p>
+                # if one.inside
+                  <span class="ctu-in"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Μέσα')}}</span>
+                # elif one.call
+                  <a class="ctu-call" href="{{one.call}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> {{_('Στείλε το σύνθημα')}}</a>
+                # endif
+              </div>
+            </li>
+          # endfor
+        </ul>
+
+        # if before
+          <h2>{{_('Στα προηγούμενα')}}</h2>
+          <a class="ctu-before" href="{{url_for('poker_night', ref=before.night.ref)}}">
+            # for row in (before.best, before.worst)
+              # if row
+                <span class="ctu-took">
+                  # if row[0]
+                    {{cast.portrait(row[0].persona)}}
+                  # else
+                    <span class="ctu-nobody" aria-hidden="true">{{potato('', 'ctu-guest-%d'|format(loop.index))}}</span>
+                  # endif
+                  <span>{{row[1]}} <b class="{{'up' if row[2] > 0 else 'down'}}">{{row[2]|poker_money(sign=True)}}</b></span>
+                </span>
+              # endif
+            # endfor
+            <span class="ctu-took is-night"><span>{{poker_day(before.night)}} <b>{{before.players}} {{_('παίχτες')}} · {{before.seconds|poker_time}} {{_('ώρες')}} · Pot {{before.pot|poker_money}}</b></span></span>
+          </a>
+        # endif
+      </section>
+    </div>
+  </div>
+# endblock
