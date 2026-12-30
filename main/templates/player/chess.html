@@ -20,9 +20,12 @@
 # block content
   <div class="row history-page chess-page chess-player">
     <div class="col-xs-12">
-      <header class="chess-stage chess-hero {{'is-open' if not god}}">
+      <header class="chess-stage chess-hero">
         # if god
           <img class="chess-hero-god" src="/p/img/chess/gods/{{god.photo.file}}" alt="{{_(god.photo.alt)}}">
+        # else
+          ## A pawn, on its way to become something more.
+          <img class="chess-hero-god is-pawn" src="/p/img/chess/wP.svg" alt="">
         # endif
         {{tour.camera(user_db, elo=mine.elo, big=true)}}
         <div class="chess-hero-text">

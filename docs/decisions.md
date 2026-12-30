@@ -75,6 +75,9 @@ The short list. If you want to change something here, talk about it first.
 - **"What's your tennis nationality?"** The page of a player is about their tennis, as on
   the ATP's site, and what they say about it is for fun: any flag, one tap for everything,
   and nobody types. It changes on a page of its own that changes nothing else.
+- **"We are the chess gods."** Which one somebody is comes out of their games, and nobody
+  chooses it. Every number that says why is one that anybody can count again. What we write
+  about the real ones, and about whoever we watch, is their chess and nothing else.
 - **In a team a member is a member first.** They are the first ones to pick from, and what
   they do for another member is their second job: nothing else changes for them. Whoever is
   in one from outside only watches, and touches nothing but their own profile, their own

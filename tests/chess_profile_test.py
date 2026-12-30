@@ -215,8 +215,13 @@ class ChessGodsTest(unittest.TestCase):
     photos = [('gods', god.photo) for god in chess_gods.ALL.values()]
     photos += [('stars', star.photo) for star in chess_community.STARS]
     self.assertEqual(len(chess_gods.ALL), 8)
+    with open(os.path.join(static, 'README.md'), encoding='utf-8') as credits:
+      credits = credits.read()
     for folder, photo in photos:
       path = os.path.join(static, folder, photo.file)
+      credit = '%s/%s: %s, %s,' % (folder, photo.file, photo.author, photo.licence)
+      self.assertIn(credit, credits)
+      self.assertIn('File:%s\n' % photo.page.replace(' ', '_'), credits)
       self.assertLess(os.path.getsize(path), 150 * 1024, path)
       self.assertIn(photo.licence, legends.LICENCES)
       self.assertTrue(photo.author and photo.page)

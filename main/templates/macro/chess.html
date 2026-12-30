@@ -142,13 +142,16 @@
 
 
 ## Somebody of the club as the god of chess that they are (control/chess_profile.py, roster()):
-## the god in black and white, and the player in front, in colour.
+## the god in black and white, and the player in front, in colour. Whoever hasn't played enough
+## yet is still a pawn.
 # macro poster(one)
   # set god = one.school.god
   # set href = chess_url(one.user)
-  <{{'a' if href else 'div'}} class="chess-poster {{'is-open' if not god}}"{% if href %} href="{{href}}"{% endif %}>
+  <{{'a' if href else 'div'}} class="chess-poster"{% if href %} href="{{href}}"{% endif %}>
     # if god
       <img class="chess-poster-god" src="/p/img/chess/gods/{{god.photo.file}}" alt="" loading="lazy">
+    # else
+      <img class="chess-poster-god is-pawn" src="/p/img/chess/wP.svg" alt="" loading="lazy">
     # endif
     <img class="chess-poster-face" src="{{one.user.avatar_url_size(192)}}" alt="" loading="lazy">
     <span class="chess-poster-who">

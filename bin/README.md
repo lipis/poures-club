@@ -7,7 +7,7 @@ does, what it needs and how to run it.
 | --- | --- |
 | `dev.js` | runs the site on your computer: `pnpm dev` |
 | `chess_update.py` | gets the members' new games from chess.com |
-| `chess_evals.py` | works out who was winning at the end of each game |
+| `chess_evals.py` | lets Stockfish read every move of the new ones, for the chess page and the profiles |
 | `garmin_snapshot.py` | saves the members' public Garmin records |
 | `tour_scenes.py` | draws the backgrounds of the tour |
 | `summits_map.mjs` | draws the map of the summits |

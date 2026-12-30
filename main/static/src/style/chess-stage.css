@@ -347,6 +347,12 @@
     height: 76px;
     aspect-ratio: auto;
   }
+  /* The name first. */
+  @container chess-live (max-width: 264px) {
+    .chess-title {
+      display: none;
+    }
+  }
   @container chess-live (min-width: 470px) {
     grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1.75fr) minmax(0, 1fr);
     gap: 10px;

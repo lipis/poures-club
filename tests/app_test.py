@@ -8773,7 +8773,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(order('/clubs/warcraft3/', 'wc-cards'), wanted)
     self.assertEqual(order('/clubs/marathon/', 'garmin-waiting'), wanted)
     self.assertEqual(order('/clubs/chess/', 'chess-elo-list'), wanted)
-    self.assertEqual(order('/clubs/chess/', 'chess-profiles'), wanted)
+    self.assertEqual(order('/clubs/chess/', 'id="gods"'), wanted)
     self.login(self.admin)
     self.assertEqual(order('/clubs/poker/', 'id="members"'), wanted)
     self.assertEqual(order('/clubs/poker/manage/', 'cm-list'), wanted)
@@ -31530,19 +31530,21 @@ class AppTest(unittest.TestCase):
     for username in ('mouse', 'alice', 'nobody'):
       path = '/clubs/chess/players/%s/' % username
       self.assertEqual(self.client.get(path).status_code, 404, username)
-    # Whoever hasn't played yet isn't one, and the page says when.
+    # Whoever hasn't played yet is still a pawn, and the page says for how long.
     page = self.page(address(switch))
     self.assertIn('Ποιος θεός είναι;', page)
     self.assertIn('Θα το πουν οι επόμενες 5 παρτίδες με την παρέα.', page)
-    for text in ('chess-hero-god', 'id="immortal"', 'chess-style', 'Οι τελευταίες'):
+    self.assertIn('class="chess-hero-god is-pawn" src="/p/img/chess/wP.svg"', page)
+    for text in ('id="immortal"', 'chess-style', 'Οι τελευταίες'):
       self.assertNotIn(text, page)
     # The posters of all of them, the highest Elo first, on the chess page.
     page = self.page('/clubs/chess/')
     posters = page.split('id="gods"')[1].split('</section>')[0]
-    found = re.findall(r'class="chess-poster (?:is-open)?\s*" href="([^"]*)"', posters)
+    found = re.findall(r'class="chess-poster" href="([^"]*)"', posters)
     self.assertEqual(found, [address(one) for one in (neo, trinity, tank, switch)])
     self.assertIn('Ο Magnus μας', posters)
     self.assertIn('Σε 5 παρτίδες μαθαίνουμε', posters)
+    self.assertEqual(posters.count('chess-poster-god is-pawn'), 1)
     # And their page on the site leads there.
     self.assertIn('href="%s"' % address(neo), self.page('/neo/'))
 
