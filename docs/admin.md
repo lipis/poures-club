@@ -70,7 +70,7 @@ Everything is under **Admin** in the account menu.
 | Page | What it is for |
 | --- | --- |
 | Admin | what the crew did lately, and what waits for you |
-| Members | add, edit, merge or delete a member; admins, founders, captains |
+| Members | add, edit, merge or delete a member; admins, founders, captains, the branch of the Academy |
 | Notify | a message to the phones of whoever you pick, if they have notifications on |
 | Players | who is on the tennis ranking |
 | Slams & Finals | every tournament, and a new one |

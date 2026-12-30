@@ -428,6 +428,23 @@ member, with a second job, or somebody from outside.
 
 `/teams/` has all of it.
 
+## The Poures Academy
+
+Running, cycling and tennis under one roof, with a page at `/academy/` and a small link to it
+at the bottom of every page.
+
+- **It has branches, and a branch is a place.** An admin writes the place on the page of the
+  member who owns it, in Admin > Members, and that is what opens it. The logo draws itself:
+  a potato that has come up, with a leaf for every letter. Without a branch there is no
+  Academy anywhere.
+- **The owner has the runners and the riders.** Somebody else can co-own it and have the
+  tennis. Both have a badge next to their other titles, whatever else they are in the clubs,
+  and it lets them change nothing on the site.
+- **The coach of the players** is whoever has the first seat in the box of the one who runs
+  the tennis (Teams). Nobody picks them again.
+- **The page** has the three of them by name, and the rules of the house. Everybody else is a
+  number there: how many they are, how far they have been, and the best that they have done.
+
 ## The rest
 
 - **An app on your phone**: the site installs from the browser, no store.

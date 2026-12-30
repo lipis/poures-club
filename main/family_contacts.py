@@ -131,6 +131,7 @@ def written_down(user_db):
     or user_db.founder
     or user_db.named_poures
     or user_db.owns_smash
+    or user_db.academy
     or user_db.mentor
     or user_db.photo
     or user_db.plays_tennis
