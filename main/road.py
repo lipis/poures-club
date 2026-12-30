@@ -5,9 +5,9 @@ the fans, who get ready for the year that comes: season().
 
 As over there, nothing of it is in the code. All of it comes in one file that the
 page takes and keeps in the datastore (control/road.py): the runs, the rides, the
-trips of many days and the photos. clean() has what is in it and does the slow
-drawings, once and for all, and hide_doors() takes out of them where somebody lives
-(doors.py).
+trips of many days, the photos and all there is to say about them (road_life.py).
+clean() has what is in it and does the slow drawings, once and for all, and hide_doors()
+takes out of them where somebody lives (doors.py).
 
 A new file takes the place of the old one: it always has everything.
 """
@@ -22,6 +22,7 @@ import re
 import doors
 import greek
 import my_runs
+import road_life
 
 RIDER = 'lypis'  # whose they are
 
@@ -146,12 +147,14 @@ def clean_photo(row):
 
 
 def clean(data):
-  """An uploaded file as (runs, rides, rest, JPEGs of the photos), or ValueError.
+  """An uploaded file as (runs, rides, rest, all the photos and then the pictures), or
+  ValueError.
 
   Runs are those of my_runs.clean(). The ones on a mountain come with their
   `heights`, that go in the rest: {id: heights}. A trip is a ride of many days:
   each day with its part of the road, names (Greek, English) of where each began
-  and of where the last one ended, and land, the coast around it."""
+  and of where the last one ended, and land, the coast around it. What `life` and
+  `pictures` are is in road_life.py."""
   try:
     found = my_runs.clean(data)
     heights = {
@@ -162,6 +165,10 @@ def clean(data):
     rides = [clean_ride(row) for row in data['rides']]
     trips = [clean_trip(row) for row in data.get('trips') or []]
     photos = [clean_photo(row) for row in data.get('photos') or []]
+    pictures = {
+      str(name): road_life.clean_picture(row) for name, row in (data.get('pictures') or {}).items()
+    }
+    life = road_life.clean(data.get('life'), pictures, found['runs'] + rides)
   except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError) as error:
     raise ValueError('Not a file of runs and rides') from error
   if {trip['id'] for trip in trips} - {ride['id'] for ride in rides}:
@@ -176,10 +183,16 @@ def clean(data):
     'trips': sorted(trips, key=lambda trip: (-int(start(trip)[:4]), start(trip))),
     'long': long_rides(rides, trips),
     'photos': [photo for photo, _ in photos],
+    # They are kept behind the photos: index is where.
+    'pictures': {
+      name: dict(one, index=index)
+      for index, (name, (one, _)) in enumerate(pictures.items(), len(photos))
+    },
+    'life': life,
     'heights': heights,
     'box': my_runs.map_box(runs),
   }
-  return runs, rides, rest, [jpeg for _, jpeg in photos]
+  return runs, rides, rest, [one for _, one in photos + list(pictures.values())]
 
 
 ###############################################################################

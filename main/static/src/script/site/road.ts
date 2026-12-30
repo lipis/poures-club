@@ -1,6 +1,7 @@
 // The hidden page of road.py. Its big map is that of my-runs.ts; here a trip of
-// many days goes again, along the map and over the hills, day after day, and the
-// mountains of the days in a row get their flags, one after the other. The two big
+// many days goes again, along the map and over the hills, day after day, the
+// mountains of the days in a row get their flags, one after the other, and whoever is
+// on the road from the first run to the last comes up when it gets there. The two big
 // days of duo.py are played by the same.
 import {all} from '../common/dom';
 import {whenSeen} from '../common/page';
@@ -162,7 +163,16 @@ const initDays = (days: HTMLElement): void => {
   );
 };
 
+const initSteps = (steps: HTMLElement): void => {
+  if (calm()) return;
+  for (const step of [...steps.children]) {
+    step.classList.add('is-ahead');
+    whenSeen(step, 0.35, () => step.classList.remove('is-ahead'));
+  }
+};
+
 export const initRoad = (): void => {
   for (const trip of all('[data-road-trip]')) initTrip(trip);
   for (const days of all('[data-road-days]')) initDays(days);
+  for (const steps of all('[data-road-steps]')) initSteps(steps);
 };

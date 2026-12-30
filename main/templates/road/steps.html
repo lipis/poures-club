@@ -1,0 +1,60 @@
+## How it all began and what came of it, along one road (road_life.steps()).
+# import 'macro/academy.html' as academy
+# set story = page.life.steps
+<section class="road-steps" id="steps">
+  <div class="road-head">
+    <div>
+      <h2>{{story.title}}</h2>
+      <p>{{story.text}}</p>
+    </div>
+    {{share('steps')}}
+  </div>
+  # if story.says
+    {{says(story.says)}}
+  # endif
+  <ol data-road-steps>
+    # for step in story.rows
+      <li class="{{'is-big' if step.big}}" style="--size: {{'%.2f' % step.size}}">
+        ## From one side to the other: where it ends the next one begins.
+        <svg class="road-way" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          # set bend = 'M24 0C24 50 76 50 76 100' if loop.index is odd else 'M76 0C76 50 24 50 24 100'
+          <path d="{{bend}}"/>
+          <path d="{{bend}}"/>
+        </svg>
+        <b class="road-sign">{{step.so_far|num}}<small>{{_('χλμ.')}}</small></b>
+        <div class="road-step-art">{{drawn(step.picture)}}</div>
+        <div class="road-step-text">
+          # if step.day
+            <p class="road-step-day"><b>{{step.day.year}}</b> <small>{{step.day|date_text}}</small></p>
+          # elif step.when
+            <p class="road-step-day"><b>{{step.when}}</b></p>
+          # endif
+          # if step.academy and page.life.academy
+            <h3 class="road-academy" aria-label="{{step.title}}">{{academy.logo(page.life.academy.place, id='road-academy')}}</h3>
+          # else
+            <h3>{{step.title}}</h3>
+          # endif
+          <p>{{step.text}}</p>
+          # if step.academy and page.life.academy
+            <ul class="road-titles">
+              # for title in page.life.academy.titles
+                <li>{{title}}</li>
+              # endfor
+            </ul>
+          # endif
+          {{says(step.says, face=false)}}
+          # if step.to or step.row
+            <p class="road-step-more">
+              # if step.row
+                <a {{activity.at(step.row)|trim|safe}}><span class="bi bi-smartwatch" aria-hidden="true"></span> {{step.row.name}}</a>
+              # endif
+              # if step.to
+                <a href="#{{step.to}}" hx-boost="false">{{_('Όλη η ιστορία')}} <span class="bi bi-arrow-down" aria-hidden="true"></span></a>
+              # endif
+            </p>
+          # endif
+        </div>
+      </li>
+    # endfor
+  </ol>
+</section>

@@ -3887,6 +3887,9 @@ EN = {
   '200, 300, 400 και 600 χλμ. σε {n} εβδομάδες, το {year}. Όποιος τα κάνει όλα σε μία χρονιά λέγεται Super Randonneur.': '200, 300, 400 and 600 km within {n} weeks, in {year}. Whoever does them all in one year is called a Super Randonneur.',
   'μέρες του ημερολογίου με τρέξιμο': 'days of the calendar with a run',
   'όλες, ακόμα και 29 Φεβρουαρίου': 'all of them, even 29 February',
+  'Η κουβέντα της ημέρας': 'Line of the day',
+  'Όλη η ιστορία': 'The whole story',
+  'Επισκόπηση Τύπου': 'Press review',
   # The special stories of that page (road_jokes.py)
   '{n} βουνά': '{n} mountains',
   '2 πόδια': '2 legs',

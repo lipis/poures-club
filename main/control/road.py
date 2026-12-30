@@ -24,6 +24,7 @@ import my_runs
 import og_image
 import road
 import road_jokes
+import road_life
 import secret_pages
 import slam_store
 
@@ -293,6 +294,8 @@ def page_data(rider_db, data):
     'stories': stories,  # by the id of the part of the page that they are about
     'version': data['version'],
     'season': road.season(slam_store.today()),
+    'life': road_life.tell(data, slam_store.today()),
+    'pictures': data.get('pictures', {}),
     'photos': photos,
     'of_trips': of_trips,
     'album': album,
@@ -426,13 +429,13 @@ def road_replay(rider_db):
   return hidden(flask.jsonify(road.replay(data['runs'], data['rides'], data['trips'], data['box'])))
 
 
-@app.route('/@road/<int:index>-<version>.jpg')
+@app.route('/@road/<int:index>-<version>.<any(%s):kind>' % ', '.join(road_life.KINDS))
 @with_rider
-def road_photo(rider_db, index, version):
+def road_photo(rider_db, index, version, kind):
   part_db = model.RunFilmPart.get_by_id('%s-%s-photos-%d' % (REST, version, index))
-  if not part_db:
+  if not part_db or road_life.kind_of(part_db.data) != kind:
     flask.abort(404)
-  response = hidden(flask.Response(part_db.data, mimetype='image/jpeg'))
+  response = hidden(flask.Response(part_db.data, mimetype=road_life.KINDS[kind][0]))
   # Every file has its own addresses.
   response.headers['Cache-Control'] = 'private, max-age=31536000, immutable'
   return response

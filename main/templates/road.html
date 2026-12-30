@@ -15,7 +15,7 @@
 
 # macro photo(index, alt)
   # set one = page.photos[index]
-  <img class="road-photo" src="{{url_for('road_photo', index=index, version=page.version)}}" alt="{{alt}}" width="{{one.width}}" height="{{one.height}}" loading="lazy">
+  <img class="road-photo" src="{{url_for('road_photo', index=index, version=page.version, kind='jpg')}}" alt="{{alt}}" width="{{one.width}}" height="{{one.height}}" loading="lazy">
 # endmacro
 
 # macro album(rows)
@@ -33,6 +33,30 @@
       </figure>
     # endfor
   </div>
+# endmacro
+
+## A picture that came with the words (road_life.py).
+# macro drawn(name, alt='')
+  # set one = page.pictures[name]
+  <img src="{{url_for('road_photo', index=one.index, version=page.version, kind=one.kind)}}" alt="{{alt}}" width="{{one.width}}" height="{{one.height}}" loading="lazy">
+# endmacro
+
+## What whoever rides says, in their own hand. face: whether it comes with theirs, for where
+## they aren't drawn already.
+# macro says(text, face=true)
+  <p class="road-says">
+    # if face and page.life.face
+      {{drawn(page.life.face)}}
+    # endif
+    <span class="road-bubble">{{text}}</span>
+  </p>
+# endmacro
+
+## The same about a part of the page, if there is something.
+# macro says_of(spot)
+  # if page.life.says and spot in page.life.says
+    {{says(page.life.says[spot])}}
+  # endif
 # endmacro
 
 # import 'macro/story.html' as stories with context
@@ -60,7 +84,12 @@
           <div class="run-hero-text">
             <a class="run-owner" href="{{url_for('player_profile', username=rider.username)}}">
               {% call founder_avatar(rider) %}<img src="{{rider.avatar_url_size(96)}}" alt="" width="48" height="48">{% endcall %}
-              {{founder_name(rider, rider.name)}}
+              <span>
+                {{founder_name(rider, rider.name)}}
+                # if page.life.academy
+                  <small><img src="{{url_for('static', filename='img/academy/mark.svg')}}" alt="" width="20" height="20"> {{page.life.academy.line}}</small>
+                # endif
+              </span>
             </a>
             <div class="history-kicker"><span class="bi bi-megaphone-fill" aria-hidden="true"></span> {{_('Προς όλους τους φαν')}}</div>
             <h1>{{(page.run_km + page.ride_km)|num}} <small>{{_('χλμ.')}}</small></h1>
@@ -72,7 +101,21 @@
             # endif
           </div>
           ## The map is drawn under all of it, around this part.
-          <div class="run-map" data-run-map><p data-run-name data-unit="{{_('χλμ.')}}" aria-hidden="true"></p></div>
+          <div class="run-map" data-run-map>
+            # if page.life.new_year
+              ## (from the left, from the top, how big, the colour), one after the other
+              <svg class="road-fireworks" viewBox="0 0 100 60" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+                # for x, y, big, ink in [(26, 19, 0.9, 'yellow-4'), (66, 13, 1.1, 'pink-4'), (47, 29, 0.7, 'cyan-3'), (84, 27, 0.9, 'lime-4'), (12, 34, 0.6, 'orange-4')]
+                  <g transform="translate({{x}} {{y}}) scale({{big}})" style="--ink: var(--oc-{{ink}}); --turn: {{loop.index0}}">
+                    # for turn in range(0, 360, 24)
+                      <path d="M0 {{'-3.5V-11' if loop.index is odd else '-3V-7.5'}}" transform="rotate({{turn}})"/>
+                    # endfor
+                  </g>
+                # endfor
+              </svg>
+            # endif
+            <p data-run-name data-unit="{{_('χλμ.')}}" aria-hidden="true"></p>
+          </div>
           ## The fans, the ones at the back first, as many as the widest screen needs. The
           ## two signs, the year and whose fans they are, are as far from the middle, so that
           ## the smallest one has them too.
@@ -104,6 +147,10 @@
           # endfor
         # endif
 
+        # if page.life.today
+          # include 'road/today.html'
+        # endif
+
         <section class="road-numbers">
           <div class="is-run"><b>{{page.runs|num}}</b> <span>{{_('τρεξίματα')}}</span></div>
           <div class="is-ride"><b>{{page.rides|num}}</b> <span>{{_('ποδηλατάδες')}}</span></div>
@@ -111,6 +158,10 @@
           <div><b>{{((page.run_km + page.ride_km) / log.EARTH)|num(1)}}</b> <span>{{_('γύροι της Γης')}}</span></div>
           <div><b>{{(page.hours / 24)|num}}</b> <span>{{_('μέρες στον δρόμο')}}</span></div>
         </section>
+
+        # if page.life.steps
+          # include 'road/steps.html'
+        # endif
 
         <div class="road-now">
           # if page.today
@@ -143,6 +194,21 @@
           </section>
         </div>
 
+        ## The trips. The ones that others followed from home have a part of their own, after
+        ## the papers.
+        # set followed = page.life.wall.trips if page.life.wall else []
+        # for trip in page.trips
+          # if trip.first|string not in followed
+            # include 'road/trip.html'
+          # endif
+        # endfor
+        # if page.life.news
+          # include 'road/news.html'
+        # endif
+        # if followed
+          # include 'road/wall.html'
+        # endif
+
         # if page.mountains
           <section class="road-range" id="climb">
             <div class="road-head">
@@ -153,6 +219,7 @@
                   <p><b>{{_('Πιο ψηλά κι από τον Διεθνή Διαστημικό Σταθμό, που γυρίζει στα {n} χλμ.', n=road.STATION)}}</b></p>
                 # endif
                 <p>{{_('{n} φορές πάνω από {m} μέτρα σε ένα τρέξιμο. Εδώ είναι τα {top} πιο ανηφορικά, από το πλάι.', n=page.steep, m=road.STEEP|num, top=page.mountains|length)}}</p>
+                {{says_of('climb')}}
               </div>
               {{share('climb')}}
             </div>
@@ -179,6 +246,7 @@
                 # endif
                 <h2>{{_('{n} μέρες, {n} βουνά', n=page.mountain_days|length)}}</h2>
                 <p>{{_('Το ένα πίσω από το άλλο: {km} χλμ. και {up} μέτρα ανηφόρα.', km=(page.mountain_days|sum(attribute='run.m') / 1000)|num, up=page.mountain_days|sum(attribute='run.up')|num)}}</p>
+                {{says_of('days')}}
               </div>
               {{share('days')}}
             </div>
@@ -205,68 +273,6 @@
           </section>
         # endif
 
-        # for trip in page.trips
-          # set map = trip.map
-          <section class="road-trip" id="trip-{{trip.first}}" data-road-trip data-days='{{trip.days|map(attribute='m')|list|tojson}}' data-unit="{{_('χλμ.')}}">
-            <div class="road-trip-text">
-              <div class="history-kicker">{{_('{n} μέρες στη σέλα', n=trip.days|length)}}</div>
-              <h2>{{trip.names[0]}} – {{trip.names[-1]}}</h2>
-              <b class="run-stage-big">{{(trip.ride.m / 1000)|num}} <small>{{_('χλμ.')}}</small></b>
-              <a {{activity.at(trip.ride)|trim|safe}}>{{trip.first|date_text}}</a>
-              <dl>
-                <div><dt>{{_('ανηφόρα')}}</dt><dd>{{trip.ride.up|num}} {{_('μ.')}}</dd></div>
-                <div><dt>{{_('ώρες στη σέλα')}}</dt><dd>{{(trip.ride.s / 3600)|num}}</dd></div>
-                <div><dt>{{_('η πιο μεγάλη μέρα')}}</dt><dd>{{(trip.best.m / 1000)|num}} {{_('χλμ.')}}</dd></div>
-              </dl>
-              {{share('trip-%s' % trip.first)}}
-            </div>
-            <div class="road-map" style="aspect-ratio: {{map.width}} / {{map.height}}" aria-hidden="true">
-              <svg viewBox="0 0 {{map.width}} {{map.height}}">
-                <path class="road-land" d="{{map.land}}"/>
-                <path class="road-ghost" d="{{map.whole}}"/>
-                # for day in map.days
-                  <path class="road-line {{'is-even' if loop.index is even}}" d="{{day}}" pathLength="1" data-trip-line/>
-                # endfor
-                <rect class="run-me" x="-9" y="-9" width="18" height="18" rx="6" data-trip-me/>
-              </svg>
-              # for x, y in map.stops
-                # set name = trip.names[loop.index0]
-                <span class="is-{{trip.sides[loop.index0]}} {{'is-end' if loop.first or loop.last}}" style="--x: {{'%.1f' % x}}%; --y: {{'%.1f' % y}}%; --half: {{'%.1f' % (0.3 * name|length + 0.4)}}em">{{name}}</span>
-              # endfor
-            </div>
-            <div class="road-side">
-              <div class="run-stage-head">
-                <output data-trip-now aria-live="off">{{trip.names[-1]}}</output>
-                <div class="run-stage-player">
-                  <output class="run-stage-side" data-trip-km aria-live="off">{{(trip.ride.m / 1000)|num}} {{_('χλμ.')}}</output>
-                  <button type="button" class="run-play" data-trip-play><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> <span>{{_('Ξανά απ’ την αρχή')}}</span></button>
-                </div>
-              </div>
-              <div class="road-hills">
-                <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="{{trip.shape}}"/></svg>
-                <small>{{trip.high|num}} {{_('μ.')}}</small>
-                <img class="road-rider" src="{{url_for('static', filename='img/road/rider.svg')}}" alt="" width="52" height="47" data-trip-rider>
-              </div>
-              <ol class="road-stages">
-                # for day in trip.days
-                  <li style="--wide: {{'%.3f' % day.wide}}" data-trip-day="{{day.start}} – {{day.stop}}">
-                    <small>{{_('Μέρα {n}', n=loop.index)}}</small>
-                    <b>{{(day.m / 1000)|num}}</b>
-                    <span>{{day.stop}}</span>
-                    <small>{{day.at[11:]}}–{{day.end[11:]}}</small>
-                  </li>
-                # endfor
-              </ol>
-              # if trip.after
-                <p class="road-after">{{_('Την άλλη μέρα, για ξεκούραση:')}} <a {{activity.at(trip.after)|trim|safe}}>{{trip.after.name}}</a> <span>{{km(trip.after.m, 0)|trim}} · {{_('{n} μέτρα ανηφόρα', n=trip.after.up|num)}}</span></p>
-              # endif
-              # if trip.ride.id in page.of_trips
-                {{album(page.of_trips[trip.ride.id])}}
-              # endif
-            </div>
-          </section>
-        # endfor
-
         # if page.long_rides
           <section class="story-card" id="long">
             <div class="road-title">
@@ -276,6 +282,7 @@
                   # set days = log.day_of(page.series[-1]) - log.day_of(page.series[0])
                   <p>{{_('200, 300, 400 και 600 χλμ. σε {n} εβδομάδες, το {year}. Όποιος τα κάνει όλα σε μία χρονιά λέγεται Super Randonneur.', n=(days.days / 7)|round(0, 'ceil')|int, year=page.series[0].at[:4])}}</p>
                 # endif
+                {{says_of('long')}}
               </div>
               {{share('long')}}
             </div>
@@ -299,6 +306,7 @@
               <div>
                 <h2>{{_('Στον ίδιο δρόμο, χρόνια μετά')}}</h2>
                 <p>{{_('Οι ίδιοι μαραθώνιοι: πρώτα ο {first} και χρόνια μετά ο {second}.', first=rider_name, second=friend_name)}}</p>
+                {{says_of('races')}}
               </div>
             </div>
             # for row in page.races
@@ -334,6 +342,7 @@
               <div>
                 <h2>{{_('Μαζί')}}</h2>
                 <p>{{_('{n} φορές ξεκίνησαν την ίδια ώρα από το ίδιο μέρος.', n=page.together|length)}}</p>
+                {{says_of('together')}}
               </div>
               {{share('together')}}
             </div>
@@ -366,6 +375,10 @@
           </section>
         # endif
 
+        # if page.life.shop
+          # include 'road/shop.html'
+        # endif
+
         # if page.album
           <section class="story-card">
             <h2>{{_('Φωτογραφίες')}}</h2>
@@ -395,8 +408,9 @@
 
           <div>
             # if page.marathons
-              <section class="story-card">
+              <section class="story-card" id="marathons">
                 <h2>{{_('Όλοι οι μαραθώνιοι')}}</h2>
+                {{says_of('marathons')}}
                 <div class="run-medals">
                   # for row in page.marathons
                     <a class="run-medal" {{activity.at(row.run)|trim|safe}}>
@@ -427,6 +441,7 @@
                 # endif
                 <li><b>{{(page.burned / log.POTATO)|num}}</b> <span>{{_('πατάτες, όλες καμένες')}}<small>{{_('{n} θερμίδες', n=page.burned|num)}}</small></span></li>
               </ul>
+              {{says_of('crazy')}}
             </section>
           </div>
         </div>

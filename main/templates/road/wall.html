@@ -1,0 +1,43 @@
+## The trips that others followed from home, as they read about them back then, and then the
+## trips themselves.
+# set wall = page.life.wall
+<section class="road-wall" id="wall">
+  <div class="road-head">
+    <div>
+      <h2>{{wall.title}}</h2>
+      <p>{{wall.text}}</p>
+    </div>
+  </div>
+  <ol>
+    # for post in wall.posts
+      <li>
+        <p class="road-poster">
+          # if page.life.face
+            {{drawn(page.life.face)}}
+          # endif
+          <span>
+            <b>{{wall.name}}</b>
+            <small>{{'%s, ' % post.day|date_text if post.day}}{{'%s · ' % post.clock.strftime('%H:%M') if post.clock}}{{post.where}}</small>
+          </span>
+        </p>
+        <p>{{post.text}}</p>
+        # if post.picture
+          {{drawn(post.picture)}}
+        # endif
+      </li>
+    # endfor
+  </ol>
+  # if wall.note or wall.link
+    <p class="road-wall-note">
+      {{wall.note}}
+      # if wall.link
+        <a href="{{wall.link}}" target="_blank" rel="noopener"><span class="bi bi-facebook" aria-hidden="true"></span> {{wall.name}}</a>
+      # endif
+    </p>
+  # endif
+  # for trip in page.trips
+    # if trip.first|string in wall.trips
+      # include 'road/trip.html'
+    # endif
+  # endfor
+</section>
