@@ -319,11 +319,14 @@ def write_down(match_db, counts, slam_id=None, live_db=None):
   Returns (match_db, the Slam place it counted for)."""
   user_db = auth.current_user_db()
   by = live_store.by_of(user_db)
-  remember_surface(user_db.key, match_db.surface)
   left_db = live_store.written_down(match_db, datetime.utcnow(), live_db)
   if left_db:
-    return live_store.finish(left_db, by, match_db, counts, slam_id)[:2]
+    match_db, in_slam, _error = live_store.finish(left_db, by, match_db, counts, slam_id)
+    remember_surface(user_db.key, match_db.surface)
+    return match_db, in_slam
   match_db.put()
+  # After the match, which writes on both players too.
+  remember_surface(user_db.key, match_db.surface)
   live_store.tell_saved(match_db)
   live_store.answered(match_db, by, live_db)
   task.task_calculate_day(match_db.date)
