@@ -36,6 +36,27 @@ LEET = str.maketrans('013457', 'oieast')
 # the one that has no answer yet. no: [{text, by, at, why, said}], the last one first.
 EMPTY = {'name': '', 'yes': '', 'waits': None, 'no': []}
 
+# What the pages of whoever is asked in say. A title and a text for each annex_guests.stage(),
+# with what it is called for whoever asked them, # and what is on the buttons.
+STAGES = ('door', 'no', 'check', 'tomorrow', 'ask', 'sleep', 'send', 'waits', 'let', 'out')
+GUEST_TEXTS = (
+  *('%s_%s' % (stage, part) for stage in STAGES for part in ('title', 'text', 'status')),
+  *('yes', 'no', 'stop', 'hit', 'miss', 'clear', 'next', 'back', 'send', 'redo'),
+  *(
+    'push_title',
+    'push_text',
+    'let_push',
+    'people',
+    'nobody',
+    'ask',
+    'invite',
+    'unask',
+    'let',
+    'turn_away',
+  ),
+  *('hear_soon', 'demo', 'demo_text', 'demo_morning', 'demo_yours', 'demo_again', 'closed'),
+)
+
 # The colour that a list of a contract has, and its icon.
 LOOKS = {what: (icon, title) for what, icon, title, _lines in branches.Branch('').lists}
 
@@ -73,11 +94,24 @@ def _contract(data):
   return {'title': _text(data['title']), 'small': _text(data['small']), 'lists': lists}
 
 
+def _guest(data):
+  """What whoever is asked in reads (annex_guests.py): questions, [{ask, picks}] with picks for
+  the ones that are a tap, and every other text by its name."""
+  questions = [
+    {'ask': _text(one['ask']), 'picks': _texts(one['picks']) if one.get('picks') else []}
+    for one in data['questions']
+  ]
+  if not questions:
+    raise ValueError('No questions')
+  return {**{name: _text(data[name]) for name in GUEST_TEXTS}, 'questions': questions}
+
+
 def clean(data):
   """What is kept of a file, or a ValueError. about: what it is for. find: what whoever has to
   name it reads. never: what it may not be called, however it is written. never_text: what they
   hear then. giver: what the one who gives it is called in there. chief, adviser: the contracts,
-  and step: what the adviser tries first."""
+  and step: what the adviser tries first. guest: _guest(), for as long as nobody is asked in it
+  may be missing."""
   try:
     step = data['step']
     return {
@@ -89,6 +123,7 @@ def clean(data):
       'chief': _contract(data['chief']),
       'adviser': _contract(data['adviser']),
       'step': {name: _text(step[name]) for name in ('title', 'text', 'say')},
+      'guest': _guest(data['guest']) if data.get('guest') else None,
     }
   except (KeyError, TypeError, AttributeError) as wrong:
     raise ValueError('Something is missing') from wrong

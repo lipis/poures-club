@@ -1,0 +1,72 @@
+## Who was asked in, for whoever asks them (annex_guests.py): how far each of them is, what they
+## answered, and whom else there is to ask.
+# extends 'base.html'
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# macro tap(user_db, what, label, kind='default')
+  <form method="POST" action="{{url_for('annex_judge', user_id=user_db.key.id(), what=what)}}" hx-swap="innerHTML show:none">
+    {{undo_form().csrf_token}}
+    <button class="btn btn-{{kind}} btn-loading">{{label}}</button>
+  </form>
+# endmacro
+
+# block content
+  <div class="annex-top">
+    <h1>{{words.people}}</h1>
+    <a class="btn btn-default" href="{{url_for('annex')}}"><span class="bi bi-door-closed" aria-hidden="true"></span> {{_('Η πόρτα')}}</a>
+    <a class="btn btn-default" href="{{url_for('annex_demo')}}"><span class="bi bi-play-circle" aria-hidden="true"></span> {{words.demo}}</a>
+  </div>
+  # if not guests
+    <p class="annex-about">{{words.nobody}}</p>
+  # endif
+  # for user_db, guest, stage in guests
+    <section class="annex-card">
+      <p class="annex-host"><img src="{{user_db.avatar_url_size(96)}}" alt=""> <span><b>{{user_db.nickname or user_db.name}}</b> <small>{{words[stage ~ '_status']}}</small></span></p>
+      # if guest.sent
+        <details {{'open' if stage == 'waits'}}>
+          <summary>{{words.questions|length}} / {{words.questions|length}}</summary>
+          <ol class="annex-answers">
+            # for text in guest.answers
+              <li><small>{{words.questions[loop.index0].ask if loop.index0 < words.questions|length}}</small> <b>{{text}}</b></li>
+            # endfor
+          </ol>
+        </details>
+      # endif
+      <div class="annex-taps">
+        # if stage == 'waits'
+          # if gives or runs
+            {{tap(user_db, 'let', words.let, 'primary')}}
+          # endif
+          # if gives
+            {{tap(user_db, 'out', words.turn_away)}}
+          # endif
+        # elif stage in ('let', 'out') and can_undo(guest)
+          <small>{{words.hear_soon}}</small>
+          # if gives or runs
+            {{tap(user_db, 'undo', _('Αναίρεση'))}}
+          # endif
+        # elif stage == 'door'
+          {{tap(user_db, 'unask', words.unask)}}
+        # endif
+      </div>
+    </section>
+  # endfor
+  # if is_open
+    <section class="annex-card">
+      <h2>{{words.invite}}</h2>
+      <div class="annex-free">
+        # for user_db in free
+          <form method="POST" action="{{url_for('annex_judge', user_id=user_db.key.id(), what='ask')}}" hx-swap="innerHTML show:none">
+            {{undo_form().csrf_token}}
+            <button class="btn btn-default"><img src="{{user_db.avatar_url_size(64)}}" alt="" loading="lazy"> {{user_db.nickname or user_db.name}}</button>
+          </form>
+        # endfor
+      </div>
+    </section>
+  # else
+    <p class="annex-card">{{words.closed}}</p>
+  # endif
+# endblock

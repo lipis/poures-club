@@ -14,6 +14,7 @@ import flask
 from google.appengine.ext import deferred
 
 import annex
+import annex_guests
 import branch_talk
 import branches
 import club_notify
@@ -60,7 +61,8 @@ def way():
   given by a slip isn't there either."""
   me = viewer()
   if not annex.is_in(me):
-    return ''
+    is_guest = annex_guests.has_heard(annex_guests.guest_of(me), datetime.utcnow())
+    return flask.url_for('annex_guest') if is_guest else ''
   theirs = [one for one in annex.ROLES if one.has(me)]
   if any(training.is_news(one, me, datetime.utcnow()) for one in theirs):
     return ''
@@ -90,6 +92,7 @@ def annex_page():
       giver=branches.listener(),
       roles=annex.ROLES,
       longest_why=annex.LONGEST_WHY,
+      words=annex_guests.words(),
     )
   )
 

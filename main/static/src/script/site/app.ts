@@ -8,6 +8,7 @@ import {initCommon, initCommonPage} from '../common/util';
 import {initAcademyNow} from './academy-now';
 import {initAgents} from './agents';
 import {initAnnex} from './annex';
+import {initClear} from './annex-clear';
 import {initAuth, initAuthOnce} from './auth';
 import {initBackstage} from './backstage';
 import {initBand} from './band';
@@ -166,6 +167,7 @@ export const initPage = (): void => {
   initAcademyNow();
   initAgents();
   initAnnex();
+  initClear();
   initAppGuide();
   initBig3();
   initPokerDoor();

@@ -12,7 +12,7 @@ class RunLog(model.Base):
   those with 'duo' are of that of duo.py. 'rafters' has everything of that of rafters.py,
   'band' the words of that of band.py, 'champ' those of champ.py, and 'foodie' and 'dj'
   everything of foodie.py and dj.py but their pictures. 'annex' and 'annex-name' are of
-  annex.py. 'watch-<member id>' is what a member
+  annex.py, 'annex-guests' and 'annex-demo' of annex_guests.py. 'watch-<member id>' is what a member
   brought from their watch (control/watch.py)."""
 
   _use_memcache = False

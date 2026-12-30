@@ -16112,6 +16112,13 @@ class AppTest(unittest.TestCase):
           'chief': contract('Δεντροφύλακας'),
           'adviser': contract('Σκίουρος'),
           'step': {'title': 'Πες κάτι σοφό', 'text': 'Από ψηλά.', 'say': 'Μην κοιτάς κάτω.'},
+          'guest': {
+            **{name: 'Λόγια ' + name for name in annex.GUEST_TEXTS},
+            **{'%s_title' % stage: 'Τίτλος ' + stage for stage in annex.STAGES},
+            'push_title': 'Τοκ τοκ.',
+            'questions': [{'ask': 'Τι τρως;'}, {'ask': 'Πού;', 'picks': ['Ψηλά', 'Χαμηλά']}]
+            + [{'ask': 'Σίγουρα;'}],
+          },
         }
       )
     spud, chip = self.member_of('spud', 'chess'), self.member_of('chip', 'chess')
@@ -16232,6 +16239,141 @@ class AppTest(unittest.TestCase):
     for heard in (*said, *self.heard):
       self.assertNotRegex(heard.title + heard.body, 'φωλιά|κλαδί|δεντρόσπιτο')
 
+  def an_open_annex(self):
+    """It has its name and its signature, so that they can ask somebody in."""
+    import annex
+
+    listener, spud, chip = self.an_annex()
+    now = datetime.utcnow()
+    annex.change(annex.propose, 'Η φωλιά', spud.key.id(), now, annex.saved())
+    annex.change(annex.say_yes, now.isoformat(), now)
+    self.learn('annex', spud)
+    return listener, spud, chip
+
+  def test_a_guest_answers_with_a_clear_head_and_sleeps_on_it(self):
+    import annex_guests
+    import branch_talk
+
+    listener, spud, chip = self.an_open_annex()
+    self.stop_the_clock(branch_talk, 'control.annex', 'control.annex_guests')
+    here, guest_id = '/annex/guest/', self.alice.key.id()
+    tap = lambda what, text='': self.client.post(here + what + '/', data={'text': text})
+    judge = lambda who, what: self.client.post('/annex/guests/%d/%s/' % (who.key.id(), what))
+
+    def stage():
+      return annex_guests.stage(annex_guests.kept()[guest_id], self.now, 3)
+
+    # The adviser asks too. For ten minutes it is as if nothing had happened.
+    self.login(chip)
+    self.learn('annex-adviser', chip)
+    self.assertEqual(judge(spud, 'ask').status_code, 404)
+    self.assertEqual(judge(self.alice, 'ask').status_code, 302)
+    self.login(self.alice)
+    self.assertEqual(self.client.get(here).status_code, 404)
+    self.assertEqual(self.later(minutes=11), [('alice', 'Τοκ τοκ.')])
+    self.assertIn('Τίτλος door', self.client.get(here).text)
+    self.assertIn(here, self.client.get('/').text)
+    for url in ('/annex/', '/annex/guests/', '/annex/demo/', '/annex/now/'):
+      self.assertEqual(self.client.get(url).status_code, 404, url)
+    self.assertEqual(judge(self.bob, 'ask').status_code, 404)
+
+    # Nobody answers before the game, and whoever loses it comes back in the morning.
+    tap('answer', 'Λάθος σειρά')
+    self.assertEqual(stage(), 'door')
+    tap('yes')
+    tap('answer', 'Χωρίς παιχνίδι')
+    self.assertEqual(stage(), 'check')
+    tap('shut')
+    tap('clear')
+    self.assertEqual(stage(), 'tomorrow')
+    self.later(minutes=24 * 60)
+    tap('clear')
+    tap('answer', '  ')
+    self.assertEqual(stage(), 'ask')
+    tap('answer', 'Φύλλα')
+    tap('back')
+    self.assertIn('Φύλλα</textarea>', self.client.get(here).text)
+    tap('answer', 'Κλαδιά')
+    self.later(minutes=61)  # it doesn't hold for ever
+    self.assertEqual(stage(), 'check')
+    tap('clear')
+    tap('answer', 'Ψηλά')
+    tap('answer', 'Ναι')
+    self.assertEqual(stage(), 'sleep')
+    tap('send')
+    self.assertEqual(stage(), 'sleep')
+    self.login(listener)
+    self.assertNotIn('Κλαδιά', self.client.get('/annex/guests/').text)
+    self.login(self.alice)
+    self.later(minutes=24 * 60)
+    self.assertEqual(stage(), 'check')
+    tap('clear')
+    tap('send')
+    heard = self.later(minutes=2)
+    self.assertEqual({who for who, _title in heard}, {listener.username, 'spud'})
+
+    # Whoever runs it lets them in. To turn them away is not theirs, nor anything the adviser's.
+    self.login(chip)
+    self.assertIn('Κλαδιά', self.client.get('/annex/guests/').text)
+    self.assertEqual(judge(self.alice, 'let').status_code, 404)
+    self.login(spud)
+    self.assertEqual(judge(self.alice, 'out').status_code, 404)
+    judge(self.alice, 'let')
+    self.login(self.alice)
+    self.assertIn('Τίτλος waits', self.client.get(here).text)
+    self.login(listener)
+    judge(self.alice, 'undo')
+    self.later(minutes=1)
+    judge(self.alice, 'out')
+    self.assertEqual(stage(), 'out')
+    self.assertEqual(self.later(minutes=11), [('alice', 'Τοκ τοκ.')])
+    judge(self.alice, 'undo')  # they have heard
+    self.assertEqual(stage(), 'out')
+    judge(self.alice, 'ask')
+    again = annex_guests.kept()[guest_id]
+    self.assertEqual(again['before'][0]['answers'], ['Κλαδιά', 'Ψηλά', 'Ναι'])
+    judge(self.alice, 'unask')
+    for one in self.heard:
+      self.assertNotRegex(one.title + one.body, 'φωλιά|δεντρ')
+
+  def test_nobody_is_asked_before_there_is_a_name(self):
+    import annex_guests
+
+    listener, _spud, _chip = self.an_annex()
+    self.login(listener)
+    self.assertIn('Λόγια closed', self.client.get('/annex/guests/').text)
+    answer = self.client.post('/annex/guests/%d/ask/' % self.alice.key.id())
+    self.assertEqual((answer.status_code, annex_guests.kept()), (400, {}))
+
+  def test_the_demo_of_an_annex_leaves_nothing(self):
+    import annex_guests
+
+    listener, _spud, _chip = self.an_annex()
+    self.login(listener)
+    tap = lambda what, text='': self.client.post('/annex/demo/%s/' % what, data={'text': text})
+    self.assertIn('Τίτλος door', self.client.get('/annex/demo/').text)
+    self.assertEqual(annex_guests.kept(annex_guests.DEMO), {})
+    for what, text in (
+      *(('yes', ''), ('shut', ''), ('morning', '')),
+      *(('answer', 'Φύλλα'), ('answer', 'Ψηλά'), ('answer', 'Ναι')),
+      *(('morning', ''), ('send', ''), ('let', '')),
+    ):
+      self.assertEqual(tap(what, text).status_code, 302)
+    self.assertIn('Τίτλος let', self.client.get('/annex/demo/').text)
+    demo = annex_guests.kept(annex_guests.DEMO)[listener.key.id()]
+    self.assertEqual((demo['answers'], annex_guests.kept()), (['Φύλλα'], {}))
+    tap('again')
+    self.assertEqual(annex_guests.kept(annex_guests.DEMO), {})
+
+  def test_a_guest_with_two_accounts_is_one(self):
+    import annex_guests
+
+    now = datetime.utcnow()
+    alice, bob = self.alice.key.id(), self.bob.key.id()
+    annex_guests.change(annex_guests.GUESTS, bob, annex_guests.asked, 1, now)
+    annex_guests.merge(alice, [bob])
+    self.assertEqual(list(annex_guests.kept()), [alice])
+
   def test_nobody_else_hears_of_an_annex(self):
     """No page, no link and no word, for the other admins and the founders too."""
     import annex
@@ -16247,7 +16389,8 @@ class AppTest(unittest.TestCase):
     admin_pages = ['/admin/', '/admin/branches/', '/admin/hidden/', '/admin/user/']
     admin_pages += ['/admin/user/%d/update/' % spud.key.id()]
     pages = ['/spud/', '/chip/', '/sitemap.xml', *self.plain_pages(), *admin_pages]
-    addresses = ['/annex/', '/annex/now/', '/branches/annex/', '/admin/branches/annex/']
+    addresses = ['/annex/', '/annex/now/', '/annex/guest/', '/annex/guests/', '/annex/demo/']
+    addresses += ['/branches/annex/', '/admin/branches/annex/']
     for user_db in (None, self.admin, self.bob, self.alice):
       self.client.get('/signout/')
       if user_db:

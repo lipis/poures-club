@@ -68,6 +68,12 @@
       </ul>
     </div>
   </div>
+  # if words
+    <nav class="annex-ways">
+      <a class="btn btn-default btn-lg" href="{{url_for('annex_guests')}}"><span class="bi bi-people" aria-hidden="true"></span> {{words.people}}</a>
+      <a class="btn btn-default btn-lg" href="{{url_for('annex_demo')}}"><span class="bi bi-play-circle" aria-hidden="true"></span> {{words.demo}}</a>
+    </nav>
+  # endif
   # if gives
     {{branch.card(roles[0].key)}}
   # else
