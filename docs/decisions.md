@@ -113,9 +113,11 @@ The short list. If you want to change something here, talk about it first.
   They are picked for whoever watches, and nobody fills in what they like. The few real ones are
   for the work of somebody from the club. They say so on the screen, and they say what the
   company says of itself: no offer, no price and nobody's opinion.
-- **No. 1 is the rich one, whoever it is.** The perfume, the car and the cars that they give away
-  are filmed as if there was money in it. The make is our own, because every other one belongs
-  to somebody. Nobody waits for a car: the ad shows how small it is, next to a tennis ball.
+- **No. 1 is the rich one, whoever it is.** The perfume, the car, the cars that they give away and
+  the shoes are filmed as if there was money in it. Every make is our own, because the other ones
+  belong to somebody. Nobody waits for a car: the ad shows how small it is, next to a tennis ball.
+- **The shoes laugh at whoever lost, and never at one of them.** They count all the matches that
+  somebody lost to No. 1, and how many of those are yours is for you alone.
 - **The shop of Poures TV takes no money.** "Buy now" leads to a page of ours that says who has
   the thing, and the club gets nothing for it. What isn't ready says "coming soon", without a
   day that nobody has promised.

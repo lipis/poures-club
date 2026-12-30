@@ -13,7 +13,7 @@ import poker_tv
 # Seconds of the announcer before the table, with his last words (site/poker-tv.ts).
 FINAL = 53
 # Seconds: the square, what is on until the first hand, the game, and its end.
-SQUARE, SPOTS, ROOM, OVER = 50, 100, 170 + FINAL, 50
+SQUARE, SPOTS, ROOM, OVER = 50, 108, 170 + FINAL, 50
 CLOSE = 30  # how long the potato takes to come down
 PACE = 30  # of the hidden game: ten minutes in twenty seconds
 
@@ -48,7 +48,7 @@ CHAPTERS = (
 # What is on until then, a little of everything.
 PROGRAMME = (
   (press.SPLIT, ''), (press.PAPER, 'TV IS THE NEW MOVIES'), (press.PAGE, 'freja-riverdal'),
-  (press.POST, 'freja-riverdal'), (press.AD, 'phone'), (press.CLUB, 'tennis'),
+  (press.POST, 'freja-riverdal'), (press.AD, 'phone'), (press.STAR, 'shoes'), (press.CLUB, 'tennis'),
   (press.PAGE, 'jussi-pottinen'), (press.POST, 'jussi-pottinen'), (press.AD, 'online'),
   (press.CLUB, 'chess'), (press.PAPER, 'THEY’RE BACK. NOBODY CARES.'), (press.SPLIT, ''),
 )  # fmt: skip
@@ -96,10 +96,13 @@ def start_of(act, now):
 
 
 def programme(times):
-  """What is on between the change of the year and the first hand."""
+  """What is on between the change of the year and the first hand. A film is on for as long as
+  it takes (press.STARS), and the rest share what is left."""
   found, at_ = [], times.midnight + poker_tv.MINUTE
-  each = timedelta(seconds=SPOTS / len(PROGRAMME))
+  films = [press.SECONDS[kind] for kind, _key in PROGRAMME if kind == press.STAR]
+  each = (SPOTS - sum(films)) / (len(PROGRAMME) - len(films))
   for kind, key in PROGRAMME:
-    found.append(press.Slot(at_, each.total_seconds(), kind, key))
-    at_ += each
+    seconds = press.SECONDS[kind] if kind == press.STAR else each
+    found.append(press.Slot(at_, seconds, kind, key))
+    at_ += timedelta(seconds=seconds)
   return found

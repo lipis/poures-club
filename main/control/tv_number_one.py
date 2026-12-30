@@ -1,5 +1,5 @@
-"""The good life of whoever is No. 1, as ads on Poures TV: what they wear, what they drive and
-what they give away.
+"""The good life of whoever is No. 1, as ads on Poures TV: what they wear, what they drive, what
+they give away and what they have on their feet.
 
 These are the rich ones. The others are drawn, and these are filmed: a bottle, a car and a court
 at night, whose lights come on one after the other (templates/tv/film.html). Only the pictures
@@ -10,17 +10,24 @@ The make is ours, like everything on it: a potato masher for a radiator, and a p
 Nobody wins a real one, and the ad says so by itself. When the lights of the court come on, the
 cars that No. 1 gives away turn out to be hardly bigger than a tennis ball. There is one for every
 match that somebody lost to them, so nobody goes home with nothing.
+
+The shoes have the name of whoever wears them, and one fry on the side. They are the loud ones:
+one colour after the other, heavy letters and few words (tv-shoes.css). They say how many lost to
+No. 1, for how many days they have been on top, and that a pair for every win is not enough.
 """
 
 import flask
 
 import clubs
+from i18n import format_number
 from i18n import gettext as _
+from i18n import plural
 import match_cache
 import pourcedes
 
 from .champ import picture_url
 from .champ import saved
+from .player import player_achievements
 from .secret_page import public_pages
 from .tv_spots import h2h_url
 from .tv_spots import ME
@@ -29,6 +36,10 @@ from .tv_spots import score_of
 from .tv_spots import spot
 
 GARAGE = 'champ_page'
+# What the ads of the shoes need, to be about somebody whom everybody runs after.
+EXCUSES = 5  # matches that somebody lost to them
+LONG = 30  # days on top
+PAIRS = 30  # as many as there are on the wall
 
 
 def number_one():
@@ -40,6 +51,12 @@ def results(user_db):
   """Every match of theirs, from the first one on: whether they won it, and against whom."""
   scores = [score_of(match_db, user_db.key) for match_db in match_cache.player_matches(user_db.key)]
   return [(mine > theirs, other_key) for mine, theirs, other_key, _diff in reversed(scores)]
+
+
+def days_on_top(user_db):
+  """All their days at No. 1, as their own page counts them (achievements.py)."""
+  _badges, stats = player_achievements(user_db)
+  return (stats or {}).get('days_at_no1', 0)
 
 
 def page_of(user_db):
@@ -138,3 +155,78 @@ def gift(viewer):
     given=len(given),
     mine=mine,
   )
+
+
+###############################################################################
+# The shoes. The make has their own name, as the shoes of the great have.
+###############################################################################
+def lost_to(top_db, viewer):
+  """How many lost to them, and how many of those were whoever is watching."""
+  lost = [other_key for is_win, other_key in results(top_db) if is_win]
+  return len(lost), lost.count(viewer.key) if viewer.is_player and not viewer.is_me(top_db) else 0
+
+
+def in_shoes(viewer, top_db, mine, texts, news, **show):
+  """What the ads of the shoes have in common. texts: why whoever wears them sees it, and why
+  everybody else does. Whoever has lost to them gets to all of their matches with a tap."""
+  return dict(
+    near=ME if mine else viewer.near(top_db),
+    url=h2h_url(viewer.player_db, top_db) if mine else page_of(top_db),
+    why=texts[0] if viewer.is_me(top_db) else texts[1],
+    news=news,
+    db=top_db,
+    mine=mine,
+    **show,
+  )
+
+
+@spot('shoes', clubs.TENNIS, 'JUST FRY IT', 'Τα παπούτσια', seconds=17)
+def shoes(viewer):
+  """Everybody who lost to No. 1 has said what it was. It was something else."""
+  top_db = number_one()
+  lost, mine = lost_to(top_db, viewer) if top_db else (0, 0)
+  if lost < EXCUSES:
+    return None
+  texts = (
+    _('Το βλέπεις γιατί τα φοράς ήδη.'),
+    _('Το βλέπεις γιατί στο νούμερό σου δεν βγαίνουν.'),
+  )
+  news = _('Τα παπούτσια του No. 1. Βγαίνουν σε ένα νούμερο: το 1.')
+  return in_shoes(viewer, top_db, mine, texts, news, lost=lost)
+
+
+@spot('prints', clubs.TENNIS, 'FOLLOW ME', 'Στο χώμα', seconds=16)
+def prints(viewer):
+  """What the rest of the ranking sees of No. 1, and for how many days."""
+  top_db = number_one()
+  days = days_on_top(top_db) if top_db else 0
+  if days < LONG:
+    return None
+  place = viewer.player_db.place if viewer.is_player else None
+  if place:
+    seat = _('Το βλέπεις γιατί είσαι στο #{n}. Από εκεί φαίνεται καλά.', n=place)
+  else:
+    seat = _('Το βλέπεις γιατί από τον καναπέ φαίνεται καλύτερα.')
+  texts = (_('Το βλέπεις γιατί εσύ δεν το έχεις δει ποτέ από πίσω.'), seat)
+  news = _('{n} μέρες στο No. 1.', n=format_number(days))
+  return in_shoes(viewer, top_db, 0, texts, news, days=days)
+
+
+@spot('closet', clubs.TENNIS, 'NOTHING TO WEAR', 'Η ντουλάπα', seconds=16)
+def closet(viewer):
+  """A pair for every match that they have won. And still."""
+  top_db = number_one()
+  won, mine = lost_to(top_db, viewer) if top_db else (0, 0)
+  if won < PAIRS:
+    return None
+  if mine:
+    paid = plural(
+      mine,
+      'Το βλέπεις γιατί το ένα από αυτά το κέρασες εσύ.',
+      'Το βλέπεις γιατί τα {n} από αυτά τα κέρασες εσύ.',
+    ).format(n=mine)
+  else:
+    paid = _('Το βλέπεις γιατί και η δική σου είναι γεμάτη και δεν έχεις τι να βάλεις.')
+  texts = (_('Το βλέπεις γιατί κάτι θα βρεις να βάλεις. Βάλε τα άσπρα.'), paid)
+  news = _('{n} νίκες, {n} ζευγάρια, και δεν έχει τι να βάλει', n=won)
+  return in_shoes(viewer, top_db, mine, texts, news, won=won)

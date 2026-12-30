@@ -1,6 +1,6 @@
 ## The next minutes of the programme (poker_press.py): each of them with the moment that it
 ## goes on. The square and the split screen have nothing of their own here, but for the line
-## under them.
+## under them. The ads of No. 1 are those of every other night (tv/spots.html).
 # import 'tv/night/ads.html' as ads
 # import 'tv/night/press.html' as papers
 # for slot in slots
@@ -8,6 +8,14 @@
   # set attrs = 'data-kind="%s" data-at="%d" data-seconds="%.2f"'|format(slot.kind, epoch(slot.at), slot.seconds)
   # if slot.kind in ('square', 'split')
     <i class="tv-spot" {{attrs|safe}} data-why="{{why}}"></i>
+  # elif slot.kind == 'star'
+    # set one = stars[slot.key]
+    # set show = one.show
+    <{{'a href="%s"'|format(one.url)|safe if urls and one.url else 'div'}} class="tv-spot tv-{{one.kind}}" {{attrs|safe}} data-why="{{why}}" draggable="false">
+      <div class="ts-in">
+        # include 'tv/spot/' ~ one.kind ~ '.html'
+      </div>
+    </{{'a' if urls and one.url else 'div'}}>
   # else
     # set url = '' if not urls else urls.get(slot.key, '') if slot.kind == 'club' else url_for('persona', key=slot.key) if slot.kind in ('page', 'post') else ''
     <{{'a href="%s"'|format(url)|safe if url else 'div'}} class="tv-spot tv-nt is-{{slot.kind}} is-{{slot.key if slot.kind in ('sale', 'club') else ''}}" {{attrs|safe}} data-why="{{why}}" draggable="false">

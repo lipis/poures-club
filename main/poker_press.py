@@ -313,19 +313,22 @@ def news(part):
 # some browsers would hide it.
 Slot = namedtuple('Slot', 'at seconds kind key')
 
-SQUARE, SPLIT, AD, CLUB, PAGE, POST, PAPER, VOICE = KINDS = (
-  'square', 'split', 'sale', 'club', 'page', 'post', 'paper', 'voice',
+SQUARE, SPLIT, AD, CLUB, STAR, PAGE, POST, PAPER, VOICE = KINDS = (
+  'square', 'split', 'sale', 'club', 'star', 'page', 'post', 'paper', 'voice',
 )  # fmt: skip
-SECONDS = {SQUARE: 20, SPLIT: 12, AD: 10, CLUB: 11, PAGE: 9, POST: 8, PAPER: 10, VOICE: 8}
+SECONDS = {SQUARE: 20, SPLIT: 12, AD: 10, CLUB: 11, STAR: 17, PAGE: 9, POST: 8, PAPER: 10, VOICE: 8}
 
 # What was sold that winter, and what the clubs of the crew would have looked like in it
 # (templates/tv/night/ads.html). There is little of Warcraft, and only once.
 ADS = ('phone', 'online', 'video', 'masher', 'musical', 'camera', 'pet', 'player', 'taxi', 'pub')
 CLUBS = ('tennis', 'chess', 'open', 'live', 'marathon', 'tennis', 'park', 'warcraft')
+# No. 1 of the tennis has ads of their own (control/tv_number_one.py), and paid for this night
+# too. The shoes come first.
+STARS = ('shoes', 'car', 'closet', 'perfume', 'prints', 'gift')
 
 # The order of things. After a page about somebody comes what they have to say about it.
-EVE = (SQUARE, PAGE, POST, CLUB, SQUARE, AD, PAPER, SQUARE, PAGE, POST, AD, VOICE)
-AFTER = (SPLIT, AD, PAGE, POST, CLUB, PAPER, SPLIT, PAGE, POST, AD, VOICE)
+EVE = (SQUARE, PAGE, POST, CLUB, SQUARE, STAR, AD, PAPER, SQUARE, PAGE, POST, AD, VOICE)
+AFTER = (SPLIT, AD, PAGE, POST, STAR, CLUB, PAPER, SPLIT, PAGE, POST, AD, VOICE)
 
 
 def shuffled(keys, *seed):
@@ -364,8 +367,8 @@ def programme(night, opens, midnight, starts, ends, tonight=(), order=None):
       key = papers[count % len(papers)][2]
     elif kind == VOICE:
       key = shuffled([name for name, _said in VOICES], night)[count % len(VOICES)]
-    elif kind in (AD, CLUB):
-      deck = shuffled(ADS, night) if kind == AD else CLUBS
+    elif kind in (AD, CLUB, STAR):
+      deck = shuffled(ADS, night) if kind == AD else CLUBS if kind == CLUB else STARS
       key = deck[count % len(deck)]
     else:
       key = ''

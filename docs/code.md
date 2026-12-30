@@ -190,7 +190,8 @@ anything that needs a manual step in the Google Cloud console.
   asks the same check as the page that it opens. A new thing in the shop is one in
   `control/tv_shop.py`, with its name in `THINGS`, its picture in `tv/goods.html` and its stage
   in `tv-shop.css`. An ad that is filmed has the same picture a few times, each with more lights
-  on (`tv/film.html`), and it doesn't start before all of them are there. An ad has to look
+  on (`tv/film.html`), or one picture for every shot (`tv/shoe.html`), and it doesn't start
+  before all of them are there. An ad has to look
   right in every shape that the TV has: wide, small, almost square on a phone, and very wide on
   a phone on its side.
 - **Whatever is on the screen of Poures TV is also in a window of 432 by 270**, that somebody

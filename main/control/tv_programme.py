@@ -62,7 +62,7 @@ WHO = ('crazy', 'figures')
 # Ads that are on between the shows as well, though a show has them: they can't be on enough.
 AGAIN = (DINNER, 'gig', 'track', 'flyer', 'crazy', 'figure', *THINGS)
 # What runs along the bottom of the shop channel.
-SHOPPING = (*THINGS, 'perfume', 'car', 'gift', 'watch', 'bet', 'pub', 'wanted')
+SHOPPING = (*THINGS, 'shoes', 'perfume', 'car', 'gift', 'closet', 'watch', 'bet', 'pub', 'wanted')
 
 # When something happens, every set that is on asks for the next programme in the same seconds.
 # One of them writes it and the rest wait for that one.

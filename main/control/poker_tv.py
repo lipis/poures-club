@@ -578,6 +578,18 @@ def tv_night_spots():
   return spots(show, urls()) if show else live.no_store('')
 
 
+def stars_of(slots, user_db):
+  """The ads of No. 1 that are among these, as whoever watches gets them on every other
+  night: {what it is called: the ad}. One that the control room took out isn't here, nor one
+  that has nobody to be about."""
+  from . import tv_spots  # it imports the ones that import this module
+
+  names = {slot.key for slot in slots if slot.kind == poker_press.STAR}
+  viewer = tv_spots.Viewer(user_db)
+  found = [tv_spots.spot_of(kind, viewer) for kind in tv_spots.KINDS if kind.name in names]
+  return {one.kind: one for one in found if one}
+
+
 def spots(show, links):
   """links: where the ads lead, None for a screen that nobody goes anywhere from."""
   if show.demo:
@@ -592,10 +604,20 @@ def spots(show, links):
     slot for slot in slots
     if show.now - timedelta(seconds=slot.seconds) < slot.at < show.now + WINDOW
   ]  # fmt: skip
+  stars = stars_of(slots, live.me_db() if links is not None else None)
+  # What stands in for one that isn't there needs nothing but the stage.
+  plain = {True: poker_press.SQUARE, False: poker_press.SPLIT}
+  slots = [
+    slot._replace(kind=plain[slot.at < show.times.midnight], key='')
+    if slot.kind == poker_press.STAR and slot.key not in stars
+    else slot
+    for slot in slots
+  ]
   return live.no_store(
     flask.render_template(
       'tv/night/spots.html', slots=slots, epoch=epoch, press=poker_press, cast=poker_cast.BY_KEY,
-      whys=whys(), urls=links, pub=poker_club.PUB,
+      whys=whys() | {name: one.why for name, one in stars.items()}, urls=links, stars=stars,
+      pub=poker_club.PUB,
     )
   )  # fmt: skip
 
