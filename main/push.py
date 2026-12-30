@@ -493,12 +493,12 @@ def new_captain_text(club_key, by_db):
   name = next(name for key, _icon, name in clubs.CLUBS if key == club_key)
   body = _(
     'Το club ήρθε σε σένα από: {name}. Από εδώ και πέρα εσύ βάζεις και βγάζεις μέλη.',
-    name=by_db.nickname or by_db.name,
+    name=signed(by_db, club_key),
   )
   if club_key in clubs.BY_INVITATION:
     body = _(
       'Το club ήρθε σε σένα από: {name}. Από εδώ και πέρα εσύ αποφασίζεις ποιος μπαίνει.',
-      name=by_db.nickname or by_db.name,
+      name=signed(by_db, club_key),
     )
   title = _('Είσαι {new}: {club}', club=_(name), **captains.words(club_key))
   return title, body, flask.url_for('club_manage', key=club_key)
@@ -519,6 +519,16 @@ def summit_star(user_db):
   return send(user_db, title, body, url, tag='summit-star')
 
 
+def signed(by_db, club_key=None):
+  """Whoever did something in a club, in the language of the moment. A founder who isn't its
+  captain always signs as one, so that nobody wonders what they have to do with it (Lipis,
+  2026-12-30: "We always sign with the founder")."""
+  name = by_db.nickname or by_db.name
+  if by_db.founder and club_key not in by_db.owns:
+    return i18n.gettext('{name}, ιδρυτής', name=name)
+  return name
+
+
 def club_signature(club_key, by_db):
   """What a message to a club says on top, in the language of the moment: the
   title of its captain, or the name of a founder or an admin who isn't."""
@@ -526,7 +536,7 @@ def club_signature(club_key, by_db):
   club = _(next(name for key, _icon, name in clubs.CLUBS if key == club_key))
   if club_key in by_db.owns:
     return _('{The} {title} · {club}', club=club, **captains.words(club_key))
-  return '%s · %s' % (by_db.nickname or by_db.name, club)
+  return '%s · %s' % (signed(by_db, club_key), club)
 
 
 JOINED_DELAY = 2 * 60  # time to take back a club tapped by a slip (invites.py)
@@ -1012,8 +1022,8 @@ def new_host(night_db, user_db, by_db):
   import poker_store
 
   _ = i18n.gettext
-  name = by_db.nickname or by_db.name
   with in_lang(user_db):
+    name = signed(by_db, clubs.POKER)
     if night_db.secret:
       title = _('Είσαι ο οικοδεσπότης')
       body = _('Από: {name}. Μην το πεις σε κανέναν. Πάτα για να δεις τη λίστα.', name=name)
