@@ -105,9 +105,12 @@ def finals_ahead():
     return None
   if not slam_db.draw_at or now < slam_db.draw_at - AHEAD:
     return None
-  contenders, me = camps.contenders(slam_db), auth.current_user_key()
+  contenders = camps.contenders(slam_db)
   if not contenders:
     return None
+  # A coach from outside is signed in too.
+  who_db = auth.account_db()
+  me = who_db.key if who_db else None
   out = {*camps.ids_in(slam_db), *slam_db.declined}
   waiting = [one for one in slam_store.race_order(slam_db.finals_year) if one not in out]
   return Ahead(
