@@ -1,14 +1,17 @@
-"""Stoixismash (slips.py): its page /stoixismash/, with the court where somebody puts money on
-a live match and all the slips, what the other pages show of it, and the taps."""
+"""Stoixismash (slips.py): its page /stoixismash/, with the court where somebody puts money or free
+chips (chips.py) on a live match and all the slips, what the other pages show of it, and the
+taps. The contract and the control room of its owner are in smash_office.py."""
 
 import collections
 import urllib.parse
 
 import flask
 from google.appengine.ext import ndb
+import itsdangerous
 
 import auth
 import bets
+import chips
 import club_notify
 import live_store
 import model
@@ -23,6 +26,9 @@ from main import app
 from .bet import BetForm
 
 COIN = 5  # euros of one coin of the piles on the court, as in smash.ts
+MOST_COINS = 20  # of a pile
+GUEST_COOKIE = 'smash'  # whose chips a visitor has
+GUEST_DAYS = 400
 
 
 def show_slips():
@@ -44,7 +50,15 @@ def score_text(live_db, players):
 
 
 def coins(euros):
-  return max(1, round(euros / COIN))
+  return min(max(1, round(euros / COIN)), MOST_COINS)
+
+
+def chip_sides(live_db):
+  """The two sides of a live match for whoever has only the chips, or None."""
+  user_db = auth.current_user_db()
+  if slips.can_see(user_db) or user_db and user_db.key in live_db.player_keys:
+    return None
+  return slips.sides(live_db)
 
 
 # What the homepage, a live match, a bet and a head-to-head have of it: whoever is looking, the
@@ -106,6 +120,7 @@ def whatsapp(shown):
 
 
 app.jinja_env.globals.update(
+  chips=chips,
   slips=slips,
   stakes=stakes,
   show_slips=show_slips,
@@ -115,6 +130,7 @@ app.jinja_env.globals.update(
   slip_whatsapp=whatsapp,
   slips_on_homepage=on_homepage,
   slips_on_match=on_match,
+  chip_sides=chip_sides,
   bet_between=bet_between,
 )
 
@@ -139,41 +155,59 @@ def _players(*usernames):
 
 @app.route('/stoixismash/')
 @app.route('/stoixismash/<username1>/<username2>/')
-@auth.login_required
 def stoixismash(username1=None, username2=None):
   """The court has the match of the address, with the first of the two picked already, or the
   one that is on now, the favorite first. In the address there may also be the euros and whom
-  to ask. The page asks for itself again every few seconds (site/smash.ts)."""
-  me_db, players = _whoever_looks(), None
+  to ask, or that it's for chips. The page asks for itself again every few seconds
+  (site/smash.ts). Whoever isn't a member has only the chips, and sees no euros."""
+  me_db, players = auth.current_user_db(), None
+  is_member = slips.can_see(me_db)
   if username1:
     players = _players(username1, username2) or flask.abort(404)
-  all_slips, matches = slips.everything(), _matches_now()
+  all_slips, matches = slips.everything() if is_member else [], _matches_now()
+  my_chips = chips.of(chips.who_is(me_db, guest()))
+  in_chips = not is_member or slips.is_out(me_db) or 'chips' in flask.request.args
+
+  def why_not(two, live_db):
+    if in_chips:
+      return chips.problem(my_chips, me_db, two, live_db)
+    return slips.problem(all_slips, me_db, two, live_db)
+
   if not players and matches:
-    ready = [two for two in matches if not slips.problem(all_slips, me_db, *two)]
+    ready = [two for two in matches if not why_not(*two)]
     players = (ready or matches)[0][0]
   live_db = slips.live_of(players) if players else None
-  problem = slips.problem(all_slips, me_db, players, live_db) if players else slips.OFF
+  problem = why_not(players, live_db) if players else slips.OFF
   sides = None if problem else slips.sides(live_db, players)
   euros = flask.request.args.get('euros', type=int) or stakes.START
+  have = chips.count(me_db, my_chips)
   if sides:
-    euros = min(max(euros, 1), stakes.most(sides[0].percent))
+    euros = min(max(euros, 1), have if in_chips else stakes.most(sides[0].percent))
   return flask.render_template(
     'stoixismash.html',
     html_class='stoixismash',
     title='Stoixismash',
     me_db=me_db,
-    shown=slips.seen_by(all_slips, me_db),
+    is_member=is_member,
+    is_out=is_member and slips.is_out(me_db),
+    in_chips=in_chips,
+    have=have,
+    my_chips=chips.on_page(my_chips),
+    on_roster=chips.is_on_roster(me_db),
+    table=chips.table() if chips.is_on_roster(me_db) else [],
+    runs_it=chips.runs_it(me_db),
+    shown=slips.seen_by(all_slips, me_db) if is_member else [],
     players=players,
     live_db=live_db,
     problem=problem,
     sides=sides,
     euros=euros,
     against=stakes.against(euros, sides[0].percent) if sides else None,
-    friends=slips.friends(all_slips, me_db, players) if sides else [],
+    friends=slips.friends(all_slips, me_db, players) if sides and not in_chips else [],
     asked=flask.request.args.get('with'),
     matches=[two for two, _live_db in matches],
     can_open=live_store.is_member(me_db),
-    owner=slips.owner(),
+    owner=slips.owner() if chips.is_on_roster(me_db) else None,
   )
 
 
@@ -234,7 +268,7 @@ def stoixismash_new():
   problem = slips.problem(all_slips, me_db, players, live_db)
   if problem == slips.HAS:  # a second tap: the slip is there
     return flask.redirect(flask.url_for('stoixismash'))
-  if problem in (slips.OFF, slips.SHUT):
+  if problem in (slips.OFF, slips.SHUT, slips.OUT):
     return _shut()
   who, seen = form.get('with'), form.get('percent', type=int)
   free = [user_db for user_db, first in slips.friends(all_slips, me_db, players) if not first]
@@ -253,9 +287,61 @@ def stoixismash_new():
   return _go(slip_url(slips.by_id(slip_db.key.id())), text)
 
 
-def _shut():
+@app.route('/stoixismash/chips/', methods=['POST'])
+def stoixismash_chips():
+  """Free chips on one of the two, against the house: for anybody, and it's on at once."""
+  form, me_db = flask.request.form, auth.current_user_db()
+  if not BetForm().validate_on_submit():
+    flask.abort(400)
+  players = _players(form.get('player1'), form.get('player2'))
+  back = flask.url_for('stoixismash', chips=1)
+  if not players or form.get('pick') not in [player_db.username for player_db in players]:
+    return _look_again(back)
+  players.sort(key=lambda player_db: player_db.username != form.get('pick'))
+  live_db, code = slips.live_of(players), guest()
+  mine = chips.of(chips.who_is(me_db, code))
+  problem = chips.problem(mine, me_db, players, live_db)
+  if problem == slips.HAS:  # a second tap: it's there
+    return flask.redirect(back)
+  if problem in (slips.OFF, slips.SHUT):
+    return _shut(back)
+  many, seen = form.get('euros', type=int) or 0, form.get('percent', type=int)
+  side = None if problem else slips.sides(live_db, players)[0]
+  if not side or not slips.is_same(seen, side.percent) or not 1 <= many <= chips.count(me_db, mine):
+    return _look_again(_court(*players, chips=1, euros=many))
+  if not me_db:
+    code = code or chips.new_guest()
+  who = chips.who_is(me_db, code)[0]
+  chips.put(who, side._replace(percent=seen), many, live_db)
+  response = _go(back, _('Μπήκαν οι μάρκες. Τώρα μιλάει το γήπεδο.'))
+  if not me_db:
+    response.set_cookie(
+      GUEST_COOKIE,
+      _signer().dumps(code),
+      max_age=GUEST_DAYS * 24 * 3600,
+      httponly=True,
+      samesite='Lax',
+      secure=flask.request.is_secure,
+    )
+  return response
+
+
+def _signer():
+  return itsdangerous.URLSafeSerializer(flask.current_app.secret_key, salt=GUEST_COOKIE)
+
+
+def guest():
+  """Whose chips this browser remembers from before an account, or None."""
+  try:
+    code = _signer().loads(flask.request.cookies.get(GUEST_COOKIE) or '')
+  except itsdangerous.BadData:
+    return None
+  return code if isinstance(code, str) and code else None
+
+
+def _shut(url=None):
   text = _('Το ταμείο έκλεισε γι’ αυτόν τον αγώνα.')
-  return _go(flask.url_for('stoixismash'), text, 'warning')
+  return _go(url or flask.url_for('stoixismash'), text, 'warning')
 
 
 def _one(slip_id):
@@ -277,7 +363,7 @@ def slip_answer(slip_id, said):
   seen = None
   if said == 'yes':
     seen = flask.request.form.get('percent', type=int)
-    if shown.is_shut:
+    if shown.is_shut or slips.is_out(me_db):
       return _shut()
     if not slips.is_same(seen, shown.percents[0]):
       return _look_again(slip_url(shown))

@@ -211,9 +211,27 @@ dishes, the drinks and the prices, are in `main/bet_places.py`.
 
 ### Stoixismash
 
-Money on a match that is live, between two others. Every member can, whatever their club
-is, but never the two who play that match. Whoever is still in the lobby can't, and neither
-sees it nor can be asked.
+Who wins a match that is live. Anybody can play with free chips, without an account too, and
+members can also put money on it with each other. Never the two who play that match.
+Whoever isn't a member sees no euros, and can't be asked.
+
+**Free chips**
+
+1. **Everybody gets 100,** and plays against the house: a tap on whoever wins, how many
+   chips, and it's on. The till and the chances are the same as for the euros. Whoever runs
+   out gets 100 more.
+2. **They are only for play.** Chips are never bought or sold, and never turn into money.
+3. **The roster.** Whoever makes an account can sign a contract. When the owner signs it too,
+   they get 900 more chips, and their name is on the table of who has the most. The members
+   are on it already. It doesn't open the euros to anybody.
+4. **The control room** at `/stoixismash/office/` is for the owner and the admins: who waits
+   for a signature, what is on each match, and everybody who is on the roster or off it.
+   Whoever comes off it plays on like a visitor, a member too.
+
+The way in is under every live match and on Poures TV. The rules are on top of
+`main/chips.py`.
+
+**Euros, between members**
 
 1. **The till opens with the match** and closes with it. No live match, no bets. It also
    shuts once one of the two is almost sure to win, at more than 95%.
@@ -233,8 +251,8 @@ sees it nor can be asked.
    with each other at a time.
 7. **It has an owner,** one member that an admin picks on their page in Admin > Members.
    Their name is at the end of the page, and they can
-   delete a coupon that was a mistake, like an admin, unless they are on it. Nothing else
-   in the admin is theirs.
+   delete a coupon that was a mistake, like an admin, unless they are on it. The control
+   room is theirs, and nothing else in the admin.
 
 The page ends like the one of a betting company, and says there that it isn't one. The two
 sides to tap are on everybody's homepage, on the page of the live match and under Poures

@@ -8,6 +8,7 @@ import {every, pageSignal} from '../common/page';
 
 const COIN = 5; // euros, as in control/slip.py
 const EVERY = 8000; // the next look at the score
+const MOST_COINS = 20; // of a pile, also there
 
 const against = (euros: number, percent: number): number =>
   Math.max(
@@ -25,7 +26,7 @@ const step = (euros: number, by: number): number => {
 
 /** The pile grows and shrinks from the top. */
 const pile = (box: Element, euros: number): void => {
-  const coins = Math.max(1, Math.round(euros / COIN));
+  const coins = Math.min(Math.max(1, Math.round(euros / COIN)), MOST_COINS);
   while (box.childElementCount > coins) box.lastElementChild?.remove();
   for (let n = 0; box.childElementCount < coins; n += 1) {
     const coin = document.createElement('i');
@@ -79,6 +80,15 @@ const play = (form: HTMLFormElement): void => {
     }
   };
 
+  /** Free chips on anybody: one of the two, and up to half of what there is. */
+  const random = (): void => {
+    const pick = picks[Math.floor(Math.random() * picks.length)];
+    pick.checked = true;
+    const half = Math.max(1, Math.floor(Number(pick.dataset.most) / 2));
+    input.value = String(1 + Math.floor(Math.random() * half));
+    show();
+  };
+
   form.addEventListener('input', show, {signal});
   form.addEventListener(
     'change',
@@ -93,6 +103,10 @@ const play = (form: HTMLFormElement): void => {
   form.addEventListener(
     'click',
     ({target}) => {
+      if (target instanceof Element && target.closest('[data-random]')) {
+        random();
+        return;
+      }
       const button = target instanceof Element && target.closest('[data-by]');
       if (!(button instanceof HTMLElement)) return;
       const euros = Math.round(Number(input.value)) || 1;

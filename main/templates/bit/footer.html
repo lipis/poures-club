@@ -33,9 +33,7 @@
         <a href="{{url_for('slam_list')}}"><span class="bi bi-fw bi-diagram-3"></span> Slam</a>
         <a href="{{url_for('race')}}"><span class="bi bi-fw bi-flag"></span> Race</a>
       # endif
-      # if show_slips()
-        <a href="{{url_for('stoixismash')}}"><span class="bi bi-fw bi-ticket-perforated"></span> Stoixismash</a>
-      # endif
+      <a href="{{url_for('stoixismash')}}"><span class="bi bi-fw bi-ticket-perforated"></span> Stoixismash</a>
       <a href="{{url_for('rules')}}"><span class="bi bi-fw bi-list-ul"></span> {{_('Κανόνες')}}</a>
       <a href="{{url_for('team_list')}}"><span class="bi bi-fw bi-people"></span> {{_('Ομάδες')}}</a>
       <a href="{{url_for('club_tour')}}"><span class="bi bi-fw bi-signpost-split"></span> {{_('Ξενάγηση στα club')}}</a>

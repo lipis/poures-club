@@ -21,6 +21,7 @@ the result the winner takes it all"). The bets that two people play themselves a
    each other at a time.
 7. It has an owner, one member that an admin picks: their name is on the page, and like
    an admin they can delete a coupon that was a mistake.
+   What the owner does with everybody else, and the free chips, are in chips.py.
 8. Nobody puts in more than 100 €. No money goes through the site, and how the two settle it
    is their own business.
 
@@ -103,6 +104,12 @@ def can_see(user_db):
   return bool(user_db.owns_smash or not user_db.in_lobby)
 
 
+def is_out(user_db):
+  """Whether the owner took them off the roster (chips.py): no more euros. What they have on
+  plays to its end."""
+  return user_db.smash == 'out' and not (user_db.owns_smash or user_db.admin)
+
+
 def owner():
   """Whose the shop is, or None."""
   for user_db in model.User.query(model.User.owns_smash == True):  # noqa: E712
@@ -136,7 +143,7 @@ def _waits(slip_db, live_db):
   return 'no' if slip_db.refused else 'asked'
 
 
-def _on_live(go, live_db, players):
+def on_live(go, live_db, players):
   """(stage, ends, match, score, winner) of one on a live match, which is a normal one too as
   soon as it's over."""
   if live_db and live_db.status == 'on':
@@ -205,7 +212,7 @@ def one(slip_db, user_dbs, all_bets, live_dbs):
   if not slip_db.taker_key:
     stage = _waits(slip_db, live_db)
   elif go.live_key:
-    stage, ends, match_db, score, winner = _on_live(go, live_db, players)
+    stage, ends, match_db, score, winner = on_live(go, live_db, players)
   elif bet:
     stage, ends, match_db, score, winner = _on_bet(go, bet, players)
   else:
@@ -365,13 +372,13 @@ def _in_the_way(all_slips, user_db, players, with_db=None):
 
 
 # Why somebody can't put money on the match of two players.
-PLAYS, UNKNOWN, HAS, SHUT, OFF = 'plays', 'unknown', 'has', 'shut', 'off'
+PLAYS, UNKNOWN, HAS, SHUT, OFF, OUT = 'plays', 'unknown', 'has', 'shut', 'off', 'out'
 
 
 def problem(all_slips, user_db, players, live_db):
   """None if they can put money on it. Otherwise the two don't play now, or they are one of
-  them, the Elo doesn't know one of the two yet, they have a slip on it already, or it's as
-  good as over. live_db: what the two have on, or None."""
+  them, the Elo doesn't know one of the two yet, they have a slip on it already, it's as good as
+  over, or the owner has taken them off the roster. live_db: what the two have on, or None."""
   if not live_db:
     return OFF
   if user_db.key in live_db.player_keys:
@@ -380,6 +387,8 @@ def problem(all_slips, user_db, players, live_db):
     return UNKNOWN
   if _in_the_way(all_slips, user_db, players):
     return HAS
+  if is_out(user_db):
+    return OUT
   return None if sides(live_db, players) else SHUT
 
 
@@ -399,7 +408,7 @@ def friends(all_slips, me_db, players):
     last = before.get(user_db.key, len(all_slips))
     return last, user_db.place or config.MAX_PLAYERS, name.lower()
 
-  found = [user_db for user_db in model.User.members() if can_see(user_db)]
+  found = [db for db in model.User.members() if can_see(db) and not is_out(db)]
   asked = [
     (user_db, _in_the_way(all_slips, user_db, players, me_db))
     for user_db in sorted(found, key=place)

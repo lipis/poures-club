@@ -1,0 +1,110 @@
+# extends 'base.html'
+
+# from 'macro/bet.html' import csrf with context
+# from 'live/board.html' import on_air
+# from 'macro/slip.html' import chip, coupon, sign, small_face with context
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+## The control room of whoever owns Stoixismash (chips.py): who asks to be on the roster, what is
+## on the matches right now, and everybody who is on it or off it.
+# macro say(user_db, said, text, look)
+  <form method="POST" action="{{url_for('smash_decide', user_id=user_db.key.id(), said=said)}}">
+    {{csrf()}}
+    <button type="submit" class="btn btn-{{look}}">{{text}}</button>
+  </form>
+# endmacro
+
+# macro person(row, is_asking=false)
+  # set user_db = row.user
+  # set name = user_db.nickname or user_db.name
+  <li>
+    {{small_face(user_db)}}
+    <span class="slip-who">
+      <b>{{name}}</b>
+      <small>
+        # if is_asking
+          {{_('Υπέγραψε {date}', date=user_db.smash_signed|date_text('tiny'))}}
+        # else
+          {{_('Μέλος club') if slips.can_see(user_db) else _('Με συμβόλαιο')}}
+        # endif
+        {{'· %s' % _('{won} στα {over} σωστά', won=row.won, over=row.over) if row.over}}
+      </small>
+    </span>
+    <strong>{{row.chips|num}} {{chip()}}</strong>
+    # if chips.can_change(user_db, me_db)
+      <div class="office-taps">
+        # if is_asking
+          {{say(user_db, 'in', _('Υπογράφω'), 'primary')}}
+          {{say(user_db, 'out', _('Όχι'), 'default')}}
+        # elif chips.is_on_roster(user_db)
+          {{say(user_db, 'out', _('Βγάλε'), 'default')}}
+        # else
+          {{say(user_db, 'in', _('Βάλε'), 'default')}}
+        # endif
+      </div>
+    # endif
+  </li>
+# endmacro
+
+# macro people(rows, title, is_asking=false)
+  # if rows
+    <section>
+      <h2>{{title}} <small>{{rows|length}}</small></h2>
+      <ul class="office-people">
+        # for row in rows
+          {{person(row, is_asking)}}
+        # endfor
+      </ul>
+    </section>
+  # endif
+# endmacro
+
+# block content
+  <div class="smash-office">
+    <header class="smash-top">
+      {{sign()}}
+      <h1>Control room</h1>
+      <p>{{_('Η Stoixismash από μέσα. Ιδιοκτησία: {name}.', name=owner.nickname or owner.name) if owner else _('Η Stoixismash από μέσα. Ιδιοκτησία δεν έχει ακόμα.')}}</p>
+    </header>
+
+    <dl class="office-numbers">
+      <div class="{{'is-hot' if office.asked}}"><dt>{{_('Περιμένουν υπογραφή')}}</dt><dd>{{office.asked|length}}</dd></div>
+      <div><dt>{{_('Στο ρόστερ')}}</dt><dd>{{office.roster|length}}</dd></div>
+      <div><dt>{{_('Επισκέπτες που έπαιξαν, 30 μέρες')}}</dt><dd>{{office.visitors|num}}</dd></div>
+      <div><dt>{{_('Μάρκες στο ταμείο')}}</dt><dd>{{office.on|sum(attribute='db.chips')|num}}</dd></div>
+      <div><dt>{{_('Ευρώ στα κουπόνια')}}</dt><dd>{{slips_on|sum(attribute='pot')}} €</dd></div>
+    </dl>
+
+    {{people(office.asked, _('Περιμένουν υπογραφή'), is_asking=true)}}
+
+    <section>
+      <h2>{{_('Παίζουν τώρα')}}</h2>
+      # for two, live_db, each, euros in matches
+        <a class="office-match" href="{{live_url(live_db)}}">
+          <span class="smash-live">{{on_air(live_db)}} <span>{{slip_score(live_db, two)}}</span></span>
+          # for n in (0, 1)
+            <span class="office-side">{{small_face(two[n])}} <b>{{two[n].nickname}}</b> <strong>{{each[n][0]|num}} {{chip()}}</strong></span>
+          # endfor
+          # if euros
+            <span>{{_('Και {n} € ανάμεσα σε μέλη', n=euros)}}</span>
+          # endif
+        </a>
+      # else
+        <p class="office-none">{{_('Το ταμείο ανοίγει μόλις αρχίσει ένας live αγώνας.')}}</p>
+      # endfor
+      # if slips_on
+        <div class="slip-table">
+          # for one in slips_on
+            {{coupon(one, me_db)}}
+          # endfor
+        </div>
+      # endif
+    </section>
+
+    {{people(office.roster, _('Το ρόστερ'))}}
+    {{people(office.out, _('Εκτός ρόστερ'))}}
+  </div>
+# endblock
