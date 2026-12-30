@@ -33,6 +33,7 @@ import auth
 from i18n import gettext as _
 import live_stage
 import live_store
+from once import asking_once
 import slam_store
 import tv_desk
 import tv_guide
@@ -213,6 +214,7 @@ def match_in_window():
 
 
 @app.route('/tv/window/')
+@asking_once()
 def tv_window():
   """The TV alone, for a small window that stays on top of everything (site/tv-window.ts). c: the
   channel that it is on. live: the match that they were watching, when it wasn't the one of the
@@ -231,6 +233,7 @@ def tv_window():
   )
 
 
+@asking_once()
 def channel_page(channel, again_db=None):
   """A channel, and under it what is played and what was. A match goes on the first one."""
   user_db, now = live.me_db(), datetime.utcnow()
@@ -289,6 +292,7 @@ def tv_now():
 
 
 @app.route('/tv/spots/')
+@asking_once()
 def tv_more():
   """A handful of ads for whoever is watching. live: the match on their screen."""
   live_db = live_store.by_ref(flask.request.args.get('live') or '')
@@ -303,6 +307,7 @@ def tv_programme_page():
 
 
 @app.route('/tv/room/')
+@asking_once()
 def tv_room():
   """How many watch each channel, which match is on, and what the red light in the corner is on
   for. c: the channel on this screen, which counts whoever asks. was: the one that they have

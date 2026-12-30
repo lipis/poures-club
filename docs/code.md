@@ -149,9 +149,11 @@ anything that needs a manual step in the Google Cloud console.
   happens to the match besides them goes in its log (`live_store.happened()`).
 - **A show of Poures TV is made once, for everybody**, as for somebody without an account, and
   kept for some minutes. So it never asks who is signed in: what it may know is in its
-  `viewer`. What can't wait goes into `tv_programme.pulse()`. A new one is a function with
-  `@show` in `control/tv_shows.py`, a template for each kind of picture in `tv/show/`, and its
-  name in a zone of `tv_guide.py`.
+  `viewer`. What can't wait goes into `tv_programme.pulse()`. A function that looks something
+  up for it has `@once` (`once.py`), or the datastore hears the same question from every show,
+  and whoever turns the TV on waits. A new one is a function with `@show` in
+  `control/tv_shows.py`, a template for each kind of picture in `tv/show/`, and its name in a
+  zone of `tv_guide.py`.
 - **A bell of Poures TV rings with news**, never because it is that time again. A new one is
   `bell` on a zone of `tv_guide.py`, and a function in `control/tv_bells.py` that says all that
   its show has. Each piece of news has a mark, the same for as long as it is the same news:

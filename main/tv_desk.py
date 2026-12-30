@@ -24,6 +24,7 @@ from datetime import timedelta
 from google.appengine.ext import ndb
 
 import model
+from once import once
 import seasons
 import tv_guide
 
@@ -41,6 +42,7 @@ LONGEST = timedelta(minutes=30)  # and after that nobody turns to it any more
 ###############################################################################
 # What is on it
 ###############################################################################
+@once
 def changes():
   desk_db = model.TvDesk.get_by_id(ID)
   return desk_db.changes if desk_db else {}

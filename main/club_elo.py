@@ -14,6 +14,7 @@ import chess_club
 import clubs
 import config
 import model
+from once import once
 import poker
 import poker_store
 import poker_tour
@@ -24,6 +25,7 @@ POKER = 'poker'
 KEYS = tuple(key for key in clubs.KEYS if key in (clubs.TENNIS, CHESS, POKER))
 
 
+@once
 def chess_members():
   """Active chess club members with their chess.com username on the profile."""
   return [db for db in model.User.query(model.User.clubs == CHESS) if db.active and db.chess]
