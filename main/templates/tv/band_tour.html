@@ -1,0 +1,118 @@
+## The tour of the band (control/band_tour.py): what is coming, what has been, and next to them the
+## T-shirt of whoever looks, on the wall of the same basement.
+# extends 'base.html'
+# import 'macro/gigs.html' as gigs
+# import 'macro/story.html' as boxes
+# from 'macro/still.html' import still
+
+## They go to it, or they were there. The same tap takes it back.
+# macro tap(stop, says)
+  <form method="POST" action="{{url_for('band_tour_tap', id=stop.gig.id)}}" hx-swap="innerHTML show:none">
+    {{form.csrf_token}}
+    <input type="hidden" name="there" value="{{0 if stop.there else 1}}">
+    <button class="btn ot-tap btn-loading" aria-pressed="{{'true' if stop.there else 'false'}}"><span class="bi bi-{{'check-lg' if stop.there else 'plus-lg'}}" aria-hidden="true"></span> {{says}} <span class="sr-only">{{stop.gig.where}}, {{stop.day|date_text('long')}}</span></button>
+  </form>
+# endmacro
+
+# macro face(user_db)
+  <img class="avatar" src="{{user_db.avatar_url_size(64)}}" alt="{{user_db.nickname}}" title="{{user_db.nickname}}" width="32" height="32" loading="lazy">
+# endmacro
+
+# block content
+  <div class="row">
+    <div class="col-xs-12">
+      <div class="ot">
+        <header class="ot-head">
+          <h1>{{gigs.lettering(band.lettering, band.band)}} <span>On tour</span></h1>
+        </header>
+
+        <div class="ot-list">
+          # if coming
+            <section>
+              <h2>{{_('Έρχονται')}}</h2>
+              <ul class="ot-coming">
+                # for one in coming
+                  <li id="gig-{{one.gig.id}}">
+                    {{still(one.spot)}}
+                    <div class="ot-under">
+                      # if me and not plays
+                        {{tap(one, _('Έρχομαι'))}}
+                      # elif is_visitor
+                        <a class="btn ot-tap" href="{{url_for('signin', next=url_for('band_tour'))}}" hx-boost="false"><span class="bi bi-plus-lg" aria-hidden="true"></span> {{_('Έρχομαι')}}</a>
+                      # endif
+                      # if one.gig.url
+                        <a class="btn ot-tickets" href="{{one.gig.url}}" target="_blank" rel="noopener"><span class="bi bi-ticket-perforated-fill" aria-hidden="true"></span> {{_('Εισιτήρια')}}</a>
+                      # endif
+                      # if one.fans and not me
+                        <span class="ot-count">{{plural(one.fans|length, 'Έρχεται 1 από εμάς', 'Έρχονται {n} από εμάς').format(n=one.fans|length)}}</span>
+                      # endif
+                    </div>
+                    # if one.fans and me
+                      <ul class="ot-people" aria-label="{{_('Ποιοι έρχονται')}}">
+                        # for fan in one.fans
+                          <li>{{face(fan)}} {{fan.nickname}}</li>
+                        # endfor
+                      </ul>
+                    # endif
+                  </li>
+                # endfor
+              </ul>
+            </section>
+          # endif
+
+          # if past
+            <section>
+              <h2>{{_('Έγραψαν ιστορία')}}</h2>
+              <ol class="ot-past">
+                # for one in past
+                  <li id="gig-{{one.gig.id}}">
+                    <span class="ot-when">{{one.day.strftime('%d.%m.%y')}}</span>
+                    <b>{{one.gig.where}}</b>
+                    # if one.fans and me
+                      <span class="ot-faces" aria-label="{{_('Ποιοι ήταν εκεί')}}">{% for fan in one.fans[:8] %}{{face(fan)}}{% endfor %}{% if one.fans|length > 8 %}<small>+{{one.fans|length - 8}}</small>{% endif %}</span>
+                    # endif
+                    # if me and not plays
+                      {{tap(one, _('Ήμουν εκεί'))}}
+                    # endif
+                  </li>
+                # endfor
+              </ol>
+            </section>
+          # endif
+        </div>
+
+        <aside class="ot-shirt" id="shirt">
+          <h2>{{_('Το T-shirt σου') if me else _('Το T-shirt της περιοδείας')}}</h2>
+          # if shirt
+            <label class="ot-turn">
+              <input type="checkbox" class="sr-only">
+              <img src="{{url_for('band_tour_shirt', v=shirt.version)}}" alt="{{_('Η πλάτη: κάθε βραδιά που ήσουν εκεί')}}" width="1200" height="1500">
+              <img src="/p/img/shirt/front.webp" alt="{{_('Μπροστά: μια πατάτα που παίζει ροκ')}}" width="1200" height="1500" loading="lazy">
+              <span><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Γύρνα το')}}</span>
+            </label>
+            <div class="ot-do">
+              <button type="button" class="btn btn-primary" data-ask="tour-print" data-picture-open aria-haspopup="dialog"><span class="bi bi-printer-fill" aria-hidden="true"></span> {{_('Τύπωσέ το')}}</button>
+            </div>
+            <p>{{_('Η πλάτη γράφει μόνο βραδιές που ήσουν εκεί. Δεν πωλείται πουθενά.')}}</p>
+          # else
+            <img src="/p/img/shirt/front.webp" alt="{{_('Μπροστά: μια πατάτα που παίζει ροκ')}}" width="1200" height="1500">
+            <p>{{_('Η πλάτη γράφει μόνο βραδιές που ήσουν εκεί. Δεν πωλείται πουθενά.')}}{% if me %} {{_('Η δική σου είναι ακόμα άδεια.')}}{% endif %}</p>
+          # endif
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  # if shirt
+    <dialog class="ask picture-box ot-print" id="tour-print" aria-labelledby="tour-print-title">
+      <p id="tour-print-title">{{_('Για το τυπογραφείο')}}</p>
+      <div class="ask-note">{{_('Ένα PDF για μαύρο T-shirt, στο κανονικό του μέγεθος: η πρώτη σελίδα είναι το μπροστά, η δεύτερη η πλάτη. Το μαύρο δεν τυπώνεται.')}}</div>
+      <div class="ask-actions">
+        <button type="button" class="btn btn-primary" data-picture-share data-url="{{url_for('band_tour_pdf', v=shirt.version)}}" data-file="{{shirt_file(shirt)}}.pdf" data-title="{{_('Για μαύρο T-shirt: η πρώτη σελίδα μπροστά, η δεύτερη στην πλάτη, σε φάρδος 28 εκατοστά.')}}" data-page=""><span class="bi bi-send-fill" aria-hidden="true"></span> {{_('Στείλε το')}}</button>
+        <a class="btn btn-default" href="{{url_for('band_tour_pdf', v=shirt.version, download=1)}}" download="{{shirt_file(shirt)}}.pdf" hx-boost="false"><span class="bi bi-download" aria-hidden="true"></span> {{_('Λήψη')}}</a>
+      </div>
+      <div class="ot-png">PNG: <a href="{{url_for('band_tour_front', download=1)}}" download="{{shirt_file(shirt, 'front')}}.png" hx-boost="false">{{_('μπροστά')}}</a>, <a href="{{url_for('band_tour_back', v=shirt.version, download=1)}}" download="{{shirt_file(shirt, 'back')}}.png" hx-boost="false">{{_('πίσω')}}</a></div>
+      <button type="button" class="btn btn-link picture-close" data-ask-close>{{_('Κλείσιμο')}}</button>
+    </dialog>
+  # endif
+# endblock
