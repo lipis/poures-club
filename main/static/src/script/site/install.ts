@@ -2,13 +2,10 @@
 // - Registers the service worker (/sw.js, a new one with every deploy).
 // - Android and desktop Chrome/Edge: keeps the browser's install prompt and fires it
 //   from our own buttons (header chip, sheet, /app/ page) in one tap.
-// - iPhone/iPad: no prompt exists, so the sheet shows the Share > Add to Home Screen
-//   steps, with the Share button's place for each browser. Safari moved it into a
-//   menu next to the address in iOS 26 (•••) and iOS 27 (three lines), unless the
-//   tab bar is set to Bottom or Top. No button of ours can stand in for it: the
-//   share sheet a page opens isn't known to have Add to Home Screen.
+// - iPhone/iPad: no prompt exists, so everything leads to /app/, which shows the
+//   buttons of the phone one by one (iphone.py, app-guide.ts).
 // - In-app browsers (Instagram, Facebook, Gmail...) can't install: ask to open the
-//   page in Safari/Chrome and offer to copy the link.
+//   page in Chrome and offer to copy the link.
 // - Only signed-in members get the prompts: the header chip (always, until they install),
 //   the homepage card and, on phones, the sheet popping up. Closing the card or the sheet
 //   is saved on their account (POST /app/state/) and both come back after 7 days;
@@ -24,6 +21,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 import {isCovered, on} from '../common/dom';
+import {insideApp} from '../common/in-app';
 
 // Shows the right install buttons on a page that htmx just swapped in.
 let refreshInstall = (): void => {};
@@ -53,21 +51,7 @@ export const initInstall = (): void => {
   const isAndroid = /android/i.test(ua);
   const isPhone =
     window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 900;
-  const inApp =
-    /FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|GSA\/|LinkedInApp|Snapchat|TikTok|Twitter|\bwv\)/i.test(
-      ua,
-    );
-  // Safari's own version is the true one: the iOS in its user agent is frozen.
-  const safari = Number(/iphone.*version\/(\d+)/i.exec(ua)?.[1] ?? 0);
-  const iosBrowser = /EdgiOS/.test(ua)
-    ? 'edge'
-    : /CriOS|FxiOS/.test(ua)
-      ? 'chrome'
-      : safari >= 27
-        ? 'safari27'
-        : safari === 26
-          ? 'safari26'
-          : 'safari';
+  const inApp = insideApp();
   let deferredPrompt: BeforeInstallPromptEvent | null = null;
   let installed = standalone;
 
@@ -186,8 +170,8 @@ export const initInstall = (): void => {
   const mode = () => {
     if (installed) return 'installed';
     if (deferredPrompt) return 'prompt';
-    if (inApp) return 'inapp';
     if (isIOS) return 'ios';
+    if (inApp) return 'inapp';
     return 'manual';
   };
 
@@ -258,24 +242,12 @@ export const initInstall = (): void => {
 
   if (sheet) {
     sheet
-      .querySelectorAll<HTMLElement>('[data-install-share]')
-      .forEach((step) => {
-        step.hidden = step.dataset.installShare !== iosBrowser;
-      });
-    // The drawings are of an iPhone's bars; an iPad's are laid out differently.
-    if (!/iphone/i.test(ua))
-      sheet.querySelectorAll('.install-bar').forEach((bar) => {
-        bar.remove();
-      });
-    const browser = sheet.querySelector('[data-install-browser]');
-    if (browser) browser.textContent = isIOS ? 'Safari' : 'Chrome';
-    sheet
       .querySelector('[data-install-close]')
       ?.addEventListener('click', () => hide(true));
     // The sheet is kept across pages: it would cover the guide it opens.
-    sheet
-      .querySelector('.install-more')
-      ?.addEventListener('click', () => hide(false));
+    for (const link of sheet.querySelectorAll('[data-install-away]')) {
+      link.addEventListener('click', () => hide(false));
+    }
     const copy = sheet.querySelector<HTMLElement>('[data-install-copy]');
     if (copy) {
       copy.addEventListener('click', () => {
@@ -301,7 +273,7 @@ export const initInstall = (): void => {
     autoOpen = false;
   }
   on('click', '[data-install-open]', (event) => {
-    if (!sheet) return;
+    if (!sheet || isIOS) return; // a link, to /app/
     event.preventDefault();
     if (deferredPrompt) install();
     else show();

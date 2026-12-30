@@ -720,8 +720,10 @@ at the bottom of every page.
 
 ## The rest
 
-- **An app on your phone**: the site installs from the browser, no store.
-- **Phone notifications**, for whoever turns them on. The site sends no email.
+- **An app on your phone**: the site installs from the browser, no store. On an iPhone
+  poures.club/app shows the buttons to tap, one by one and in the language of the phone.
+- **Phone notifications**, for whoever turns them on. The site sends no email. An iPhone
+  has them only in the app, so the app asks the first time that it opens.
 - **Four languages**: Greek, English, Spanish and Danish.
 - **Year in review**, for the club and for each player, from Christmas Day.
 - **Birthdays**, day and month, for the members.
