@@ -7,31 +7,37 @@ import os
 import sys
 import unittest
 
-sys.path.insert(
-  0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'main')
-)
+MAIN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'main')
+sys.path.insert(0, MAIN)
 
 import bags  # noqa: E402
 import i18n  # noqa: E402
-import i18n_da  # noqa: E402
-import i18n_es  # noqa: E402
 
 
 class BagsTest(unittest.TestCase):
   def test_three_bottles_of_each_kind_from_the_cheapest(self):
-    self.assertEqual(len(bags.BOTTLES), 9)
+    self.assertEqual(list(bags.KINDS), ['rum', 'whiskey', 'vodka', 'wine'])
+    self.assertEqual(len(bags.BOTTLES), 12)
     for kind in bags.KINDS:
       shelf = [bottle for bottle in bags.BOTTLES.values() if bottle.kind == kind]
       self.assertEqual([bottle.level for bottle in shelf], list(bags.LEVELS), kind)
       self.assertEqual(shelf, sorted(shelf, key=lambda bottle: bottle.cents), kind)
     self.assertEqual(bags.BOTTLES[bags.FAVOURITE].kind, 'rum')
 
+  def test_every_kind_opens(self):
+    # Which bottles show is up to the styles: a kind that isn't in there opens nothing.
+    with open(os.path.join(MAIN, 'static', 'src', 'style', 'poker-bags.css')) as css:
+      styles = css.read()
+    for kind in bags.KINDS:
+      self.assertIn('.bag-shelf:has(#bag-%s:checked) > &.bag-row-%s' % (kind, kind), styles)
+    self.assertIn('repeat(%d, minmax(0, 1fr))' % len(bags.KINDS), styles)
+
   def test_every_word_of_the_shelf_is_in_the_other_languages(self):
     words = [*bags.KINDS.values(), *bags.LEVELS, 'Τάμπλετ']
     words += [bottle.name for bottle in bags.BOTTLES.values()]
     for word in words:
       if any('α' <= letter <= 'ω' for letter in word.lower()):
-        for texts in (i18n.EN, i18n_es.ES, i18n_da.DA):
+        for texts in i18n.WORDS.values():
           self.assertIn(word, texts)
 
   def test_a_tap_puts_it_in_and_the_next_takes_it_out(self):
@@ -65,7 +71,7 @@ class BagsTest(unittest.TestCase):
 
   def test_only_what_is_on_the_shelf_goes_in(self):
     self.assertTrue(all(bags.known(key) for key in (*bags.BOTTLES, bags.TABLET)))
-    for thing in ('', None, 'vodka', 'rum'):
+    for thing in ('', None, 'gin', *bags.KINDS):
       self.assertFalse(bags.known(thing))
 
 

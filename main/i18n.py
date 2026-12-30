@@ -3986,6 +3986,7 @@ EN = {
   'Μην ξεχάσεις τα ποτά σου ×{n}': 'Don’t forget your drinks ×{n}',
   'Ρούμι': 'Rum',
   'Ουίσκι': 'Whiskey',
+  'Βότκα': 'Vodka',
   'Καλό': 'Good',
   'Πιο καλό': 'Better',
   'Το πιο καλό': 'The best',

@@ -1,7 +1,7 @@
 """What everybody has in their bag, on a poker night where they bring their own drinks: a
 bottle or two, and a tablet if they have one (Lipis, 2026-12-30).
 
-- Three kinds of drinks, and three bottles of each from one shop: a good one, a better one
+- Four kinds of drinks, and three bottles of each from one shop: a good one, a better one
   and the best. Two taps say which one somebody brings, "easy options like tap tap tap", and
   the others see it. Nothing is ordered or paid here, and whoever says nothing brings
   whatever they like.
@@ -32,7 +32,7 @@ LAST_HOURS = {date(2026, 12, 31): Hours(18, 20)}
 LEVELS = ('Καλό', 'Πιο καλό', 'Το πιο καλό')
 # glass, cap, label and band: the colours of its drawing (macro/poker_bags.html).
 Bottle = collections.namedtuple('Bottle', 'key kind level name cents glass cap label band')
-KINDS = {'rum': 'Ρούμι', 'whiskey': 'Ουίσκι', 'wine': 'Κρασί'}
+KINDS = {'rum': 'Ρούμι', 'whiskey': 'Ουίσκι', 'vodka': 'Βότκα', 'wine': 'Κρασί'}
 _SHELF = {
   'rum': (
     ('havana-3', 'Havana Club 3 años', 1900, 'yellow-0', 'red-7', 'gray-0', 'red-7'),
@@ -59,6 +59,12 @@ _SHELF = {
     ('jameson', 'Jameson', 2100, 'green-8', 'red-8', 'yellow-1', 'green-9'),
     ('monkey-shoulder', 'Monkey Shoulder', 3600, 'orange-5', 'gray-8', 'gray-0', 'yellow-6'),
     ('glenfiddich-15', 'Glenfiddich 15 Solera', 6000, 'yellow-7', 'gray-9', 'red-9', 'yellow-5'),
+  ),
+  # Three of those that the best bars of the world sell the most (Drinks International, 2026).
+  'vodka': (
+    ('absolut', 'Absolut', 1800, 'blue-0', 'gray-4', 'white', 'blue-8'),
+    ('belvedere', 'Belvedere', 4200, 'indigo-1', 'gray-5', 'white', 'indigo-8'),
+    ('grey-goose', 'Grey Goose', 4650, 'blue-3', 'blue-9', 'gray-0', 'blue-6'),
   ),
   'wine': (
     ('paranga', 'Παράγκα, κόκκινο', 950, 'green-9', 'red-8', 'gray-0', 'red-8'),
