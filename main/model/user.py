@@ -193,6 +193,9 @@ class User(model.Base):
   # nobody asks again, and the two are never there together.
   instagram = ndb.StringProperty(default='', indexed=False, verbose_name='Instagram')
   instagram_no = ndb.BooleanProperty(default=False, indexed=False)
+  # An Agent's answer about the pattern in their number (tracer.py): 'asked' or 'luck', and the
+  # mark of the one that it is about. '' until they say, and the other Agents don't see it.
+  trace = ndb.StringProperty(default='', indexed=False)
   # The language they last picked with the flags, for the site on all their
   # devices (i18n.get_lang) and their notifications (push.in_lang). There's no
   # field for it on the profile.

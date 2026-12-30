@@ -1,0 +1,60 @@
+## The pattern in the number of each Agent (control/tracer.py): their own on top, with
+## the one question about it, and then those that they may see. A digit that isn't
+## lit is somebody's own business, so it isn't here either: it's a dead pixel.
+<section class="story-card agents-terminal agents-numbers" id="numbers">
+  <div class="agents-prompt">poures@club:~$ ./trace numbers/</div>
+  <div class="agents-total">Trace program: running</div>
+  <ul>
+    # for card in numbers
+      # set find = card.find
+      # set name = card.user.nickname or card.user.name
+      <li class="{{'is-mine' if card.mine}}">
+        <div class="trace-found">
+          <a class="trace-who" href="{{url_for('player_profile', username=card.user.username)}}">
+            <img class="agents-avatar" src="{{card.user.avatar_url_size(64)}}" alt="">
+            <span class="agents-who">{{name}}</span>
+          </a>
+          # if find
+            <div class="trace-digits" style="--digits: {{card.cells|length}}" data-trace="{{card.user.username}} {{card.said}}" {% if card.caption %}aria-hidden="true"{% else %}role="img" aria-label="{{find.label}}"{% endif %}>
+              # for digit, lit in card.cells
+                <span class="{{'is-lit' if lit}}">{{digit or ''}}</span>
+              # endfor
+              # for at, to in find.spans or [(0, card.cells|length)]
+                <i style="grid-column: {{at + 1}} / {{to + 1}}"></i>
+              # endfor
+            </div>
+            <b class="trace-label">{{card.caption}}</b>
+          # endif
+        </div>
+        <div class="trace-story">
+          # if find
+            <p>{{number_line(find)}}{% if find.proof %} <span class="trace-proof">{{number_proof(find)}}</span>{% endif %}</p>
+          # else
+            <p>{{_('Κάθε νούμερο κάτι κρύβει.')}} <a href="{{url_for('profile', _anchor='phone')}}">{{_('Βάλε το δικό σου')}}</a></p>
+          # endif
+          # if card.said == 'asked'
+            <p class="trace-said">{{_('Το ζήτησες.') if card.mine else _('Δεν έτυχε, το ζήτησε.')}}{% if find.kind == 'constant' %} {{_('Έτσι κάνουν οι μαθηματικοί.')}}{% endif %}</p>
+          # elif card.said
+            <p class="trace-said">{{_('Έτυχε, μία φορά στις {n}.', n=find.odds|num) if find.odds >= worth_saying else _('Έτυχε.')}}</p>
+          # endif
+          # if card.mine and find
+            <form method="POST" action="{{url_for('agents_number')}}" hx-swap="innerHTML show:none">
+              {{club_tap_form().csrf_token}}
+              <input type="hidden" name="mark" value="{{card.mark}}">
+              # if card.said
+                <small>{{_('Το βλέπουν όλοι οι Agents.')}}</small>
+                <button class="agents-tap" name="say" value="">{{_('Πάρ’ το πίσω')}}</button>
+              # else
+                <p>{% if find.odds >= worth_saying %}{{_('Τυχαία τα ψηφία πέφτουν έτσι μία φορά στις {n}.', n=find.odds|num)}} {% endif %}<b>{{_('Έτυχε ή το ζήτησες;')}}</b></p>
+                <button class="agents-join" name="say" value="asked">{{_('Το ζήτησα')}}</button>
+                <button class="agents-join" name="say" value="luck">{{_('Έτυχε')}}</button>
+                <small>{{_('Μόλις απαντήσεις, όλοι οι Agents βλέπουν ό,τι ανάβει. Ως τότε, μόνο όσοι έχουν το νούμερό σου.')}}</small>
+              # endif
+            </form>
+          # endif
+        </div>
+      </li>
+    # endfor
+  </ul>
+  <div class="agents-note"><span class="bi bi-lock-fill"></span> {{_('Τα βλέπουν μόνο οι Agents.')}}{% if numbers|length > 1 %} {{_('Κάθε ▪ είναι ένα ψηφίο που δεν λέμε.')}}{% endif %}</div>
+</section>

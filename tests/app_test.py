@@ -10784,6 +10784,9 @@ class AppTest(unittest.TestCase):
     self.assertEqual(util.whatsapp_url('0044 7700 900123'), 'https://wa.me/447700900123')
     self.assertEqual(util.whatsapp_url('2310123456'), 'https://wa.me/302310123456')
     self.assertEqual(util.whatsapp_url('12'), '')
+    self.assertEqual(util.phone_digits('+30 694 123 4567'), (30, '6941234567'))
+    self.assertEqual(util.phone_digits('0044 7700 900123'), (44, '7700900123'))
+    self.assertIsNone(util.phone_digits('12'))
     self.bob.phone = '+306941234567'
     self.bob.put()
     link = 'https://wa.me/306941234567'
@@ -11224,6 +11227,153 @@ class AppTest(unittest.TestCase):
       self.assertEqual(int(start or 1), rules + 1)
       rules += chapter.count('<li')
     self.assertEqual(rules, 25)
+
+  # The patterns in their numbers (tracer.py) ------------------------------------
+  def numbered_agents(self):
+    """Three Agents, who don't have the numbers of each other, and somebody from outside. All
+    of the numbers are made up."""
+    self.trinity = self.member_of('trinity', 'agents', phone='+306901533542')
+    self.tank = self.member_of('tank', 'agents', phone='+306903141592')
+    self.neo = self.member_of('neo', 'agents')
+    self.cypher = self.member_of('cypher', 'chess', phone='+306901777204')
+
+  def traced(self, user_db):
+    """{username: what this member sees of their number}, a dot for each dead pixel. None for
+    whoever has no cards at all."""
+    if user_db:
+      self.login(user_db)
+    else:
+      with self.client.session_transaction() as session:
+        session.clear()
+    html = self.page('/clubs/agents/')
+    if 'id="numbers"' not in html:
+      return None
+    rows = re.findall(r'data-trace="(\w+) \w*"[^>]*>(.*?)</div>', html, re.S)
+    return {
+      username: ''.join(digit or '.' for digit in re.findall(r'<span[^>]*>(\d?)</span>', row))
+      for username, row in rows
+    }
+
+  def say_number(self, user_db, say, mark=None):
+    """A tap on their own card. mark: of what was on their screen, if not what is there now."""
+    if mark is None:
+      found = re.search(r'name="mark" value="(\w+)"', self.as_seen_by(user_db))
+      mark = found[1] if found else ''
+    self.login(user_db)
+    return self.client.post('/clubs/agents/number/', data={'say': say, 'mark': mark})
+
+  def test_agents_numbers_are_for_the_agents(self):
+    self.numbered_agents()
+    self.say_number(self.tank, 'asked')
+    self.bob.admin = True
+    self.bob.put()
+    for user_db in (None, self.cypher, self.alice, self.bob):
+      self.assertIsNone(self.traced(user_db))
+      self.assertNotIn('3141592', self.page('/clubs/agents/'))
+      for path in ('/clubs/agents/', '/tank/'):
+        html = self.page(path)
+        for word in ('690π', 'player-number', 'trace-', '#numbers'):
+          self.assertNotIn(word, html)
+    self.assertEqual(set(self.traced(self.neo)), {'tank'})
+
+  def test_agents_numbers_stay_with_their_owner_until_they_answer(self):
+    self.numbered_agents()
+    self.assertEqual(self.traced(self.tank), {'tank': '6903141592'})
+    self.assertEqual(self.traced(self.trinity), {'trinity': '6901533542'})
+    self.assertEqual(self.traced(self.neo), {})
+    page = self.page('/clubs/agents/')
+    self.assertIn('Κάθε νούμερο κάτι κρύβει.', page)
+    self.assertIn('/profile/#phone', page)
+    self.assertNotIn('name="say"', page)
+    # Nothing about the others is in what they get, not even that there is something.
+    for hidden in ('690π', '3141592', '5335', self.stored(self.tank).phone):
+      self.assertNotIn(hidden, page)
+    # Now everybody in there sees the part that is lit, and only that.
+    answer = self.say_number(self.trinity, 'luck')
+    self.assertEqual((answer.status_code, answer.location), (302, '/clubs/agents/#numbers'))
+    self.assertEqual(self.traced(self.tank), {'tank': '6903141592', 'trinity': '....5335..'})
+    page = self.page('/clubs/agents/')
+    self.assertNotIn('6901533542', page)
+    self.assertIn('Έτυχε, μία φορά στις 100.', page)
+    # Whoever knows this one knows all of it, and that is what its owner has said yes to.
+    self.say_number(self.tank, 'asked')
+    self.assertEqual(self.traced(self.neo), {'tank': '6903141592', 'trinity': '....5335..'})
+    page = self.page('/clubs/agents/')
+    self.assertIn('<b class="trace-label">690π</b>', page)
+    self.assertIn('Δεν έτυχε, το ζήτησε. Έτσι κάνουν οι μαθηματικοί.', page)
+    self.assertIn('π = 3,141592…', page)
+    # And they can change their mind.
+    self.say_number(self.tank, '')
+    self.assertEqual(self.stored(self.tank).trace, '')
+    self.assertEqual(self.traced(self.neo), {'trinity': '....5335..'})
+    self.assertEqual(self.traced(self.tank), {'tank': '6903141592', 'trinity': '....5335..'})
+
+  def test_agents_whoever_has_a_number_sees_what_is_in_it(self):
+    self.numbered_agents()
+    self.neo.admin = True
+    self.neo.put()
+    self.assertEqual(self.traced(self.neo), {'tank': '6903141592', 'trinity': '....5335..'})
+    self.assertNotIn('το ζήτησε', self.page('/clubs/agents/'))
+    # That goes one way: the others don't have the number of the admin.
+    self.neo.phone = '+306902357113'
+    self.neo.put()
+    self.assertEqual(self.traced(self.trinity), {'trinity': '6901533542'})
+
+  def test_agents_an_answer_is_about_one_number(self):
+    self.numbered_agents()
+    self.say_number(self.trinity, 'luck')
+    said = self.stored(self.trinity).trace
+    self.assertRegex(said, r'^luck [0-9a-f]{8}$')
+    # Nothing of the number is in what is saved.
+    self.assertNotIn('5335', said)
+    # With another number the page asks again, and the others see nothing until then.
+    self.trinity = self.stored(self.trinity)
+    self.trinity.phone = '+306902357113'
+    self.trinity.put()
+    self.assertEqual(self.traced(self.neo), {})
+    self.assertEqual(self.traced(self.trinity), {'trinity': '6902357113'})
+    self.assertIn('value="asked"', self.page('/clubs/agents/'))
+    # A tap from a page that still shows the old one doesn't count for the new one.
+    self.assertEqual(self.say_number(self.trinity, 'asked', said.split()[1]).status_code, 302)
+    self.assertEqual(self.traced(self.neo), {})
+    self.say_number(self.trinity, 'asked')
+    self.assertEqual(self.traced(self.neo), {'trinity': '...235711.'})
+
+  def test_agents_only_their_own_number_and_only_two_answers(self):
+    self.numbered_agents()
+    self.assertEqual(self.say_number(self.trinity, 'maybe').status_code, 400)
+    self.assertEqual(self.stored(self.trinity).trace, '')
+    for user_db in (self.neo, self.cypher, self.alice):
+      self.assertEqual(self.say_number(user_db, 'asked').status_code, 404)
+    self.assertEqual(self.client.get('/clubs/agents/number/').status_code, 405)
+    with self.client.session_transaction() as session:
+      session.clear()
+    answer = self.client.post('/clubs/agents/number/', data={'say': 'asked'})
+    self.assertIn('/signin/', answer.location)
+
+  def test_agents_pattern_is_next_to_the_name_too(self):
+    def chip(user_db, path='/tank/'):
+      found = re.search(r'<a class="[^"]*player-number"(.*?)</a>', self.as_seen_by(user_db, path))
+      return found and re.sub('<.*?>', '', found[1].split('>', 1)[1]).strip()
+
+    self.numbered_agents()
+    # Theirs is locked until they answer: nobody else sees it.
+    self.assertEqual(chip(self.tank), '690π')
+    self.assertIn('bi-lock-fill" aria-hidden="true"></span> <span>690π', self.page('/tank/'))
+    self.assertIsNone(chip(self.trinity))
+    self.say_number(self.tank, 'asked')
+    self.assertEqual(chip(self.tank), '690π')
+    self.assertIn('bi-telephone" aria-hidden="true"></span> <span>690π', self.page('/tank/'))
+    self.assertEqual(chip(self.trinity), '690π')
+    self.assertIn('/clubs/agents/#numbers', self.page('/tank/'))
+    self.assertIsNone(chip(self.trinity, '/neo/'))
+    self.assertIsNone(chip(self.alice))
+    # And it goes with the club.
+    self.tank = self.stored(self.tank)
+    self.tank.clubs = ['chess']
+    self.tank.put()
+    self.assertIsNone(chip(self.trinity))
+    self.assertIsNone(chip(self.tank))
 
   # The Agents, by invitation only (invites.py) ----------------------------------
   def agents_by_invitation(self):
