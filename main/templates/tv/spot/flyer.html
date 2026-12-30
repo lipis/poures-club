@@ -20,15 +20,17 @@
       <p class="tf-hear">{{songs.listen(show.sound, 'sg-play')}}</p>
     # endif
   </div>
-  <div class="tf-strips" aria-hidden="true">
-    # for n in range(11)
-      <i class="{{'is-gone' if n in (3, 8)}}">
-        # if show.instagram
-          <b style="--n: {{show.instagram|length + 1}}">@{{show.instagram}}</b>
-        # else
-          {{gigs.lettering(show.lettering, show.band)}}
-        # endif
-      </i>
-    # endfor
-  </div>
+  # if show.instagram
+    <div class="tf-strips is-wide" style="--n: {{show.instagram|length + 1}}" aria-hidden="true">
+      # for n in range(4)
+        <i class="{{'is-gone' if n == 2}}"><b>@{{show.instagram}}</b></i>
+      # endfor
+    </div>
+  # else
+    <div class="tf-strips" aria-hidden="true">
+      # for n in range(11)
+        <i class="{{'is-gone' if n in (3, 8)}}">{{gigs.lettering(show.lettering, show.band)}}</i>
+      # endfor
+    </div>
+  # endif
 </div>

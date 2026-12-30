@@ -7749,7 +7749,7 @@ class AppTest(unittest.TestCase):
     # On the channel it is on the strips of what they say about themselves.
     shown = self.ad(self.ads_for()['flyer'])
     strips = shown[shown.index('tf-strips') :]
-    self.assertEqual(strips.count('@the.band'), 11)
+    self.assertEqual(strips.count('@the.band'), 4)
     self.assertNotIn('#name', strips)
 
     self.assertTrue(self.client.post(save, data={'name': ' '}).location.endswith('#instagram'))

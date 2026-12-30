@@ -71,7 +71,7 @@ STAGES = {
 }
 CLOTH = STAGES['stadium'][-1]
 PAPER = {'record': (YELLOW_3, 1.1), 'story': (GRAY_1, -0.8), 'own': (PINK_3, 0.7)}
-STRIPS, TORN = 9, (2, 6)
+STRIPS, TORN, STRIP = 3, 1, 158  # how many, which one is gone, and how long they are
 SLEEVE = 580  # of a record
 
 
@@ -324,7 +324,7 @@ def flyer(band, kind, top, head, line, note, picture):
   """A flyer on a wall that has had many, with strips to tear off."""
   colour, turn = PAPER[kind]
   paper = Image.new('RGB', (916, 1396), colour)
-  strips = paper.height - 262  # where they begin
+  strips = paper.height - STRIP
   name = _name(band, 600 if picture else 800)
   paper.paste(GRAY_9, ((paper.width - name.width) // 2, 60), name)
   start = 60 + name.height + 30
@@ -334,7 +334,7 @@ def flyer(band, kind, top, head, line, note, picture):
     if free >= (400 if picture else 0):
       break
   if picture:
-    words(paper, _stuck(paper, kind, picture, start, min(free - 28, 560)) + 28, size)
+    words(paper, _stuck(paper, kind, picture, start, min(free - 28, 640)) + 28, size)
   else:
     words(paper, start + free * 0.45, size)
   mask = Image.new('L', paper.size, 255)
@@ -388,27 +388,22 @@ def _stuck(paper, kind, picture, y, high):
 
 
 def _tear(paper, mask, colour, name, top):
-  """The strips at the foot of a flyer, with the name on each. Somebody has taken some."""
-  draw, holes = ImageDraw.Draw(paper), ImageDraw.Draw(mask)
-  step, high = paper.width / STRIPS, paper.height - top
+  """The strips at the foot of a flyer, with the name on each. Somebody has taken one."""
+  draw, step = ImageDraw.Draw(paper), paper.width / STRIPS
   line = mix(colour, GRAY_9, 0.55)
   for x in range(0, paper.width, 26):
     draw.line([(x, top), (x + 14, top)], line, 3)
-  name, font = _fit(draw, name, 'news', 60, high - 26, 20)
-  strip = Image.new('L', (high, round(step)), 0)
-  ImageDraw.Draw(strip).text((high / 2, step / 2), name, 255, font, 'mm')
-  strip = strip.rotate(90, expand=True)
+  name, font = _fit(draw, name, 'news', 64, step - 32, 20)
   for n in range(STRIPS):
-    x = round(n * step)
-    if n:
-      for y in range(top + 6, paper.height, 26):
-        draw.line([(x, y), (x, y + 14)], line, 3)
-    if n in TORN:
-      rough = random.Random(n)
-      edge = [(x + step * k / 6, top + 4 + rough.randrange(16)) for k in range(7)]
-      holes.polygon([*edge, (x + step, paper.height), (x, paper.height)], 0)
+    x = n * step
+    for y in range(top + 6, paper.height, 26) if n else ():
+      draw.line([(x, y), (x, y + 14)], line, 3)
+    if n == TORN:
+      rough = random.Random(5)
+      edge = [(x + step * k / 14, top + 4 + rough.randrange(16)) for k in range(15)]
+      ImageDraw.Draw(mask).polygon([*edge, (x + step, paper.height), (x, paper.height)], 0)
     else:
-      paper.paste(GRAY_9, (x, top), strip)
+      draw.text((x + step / 2, top + STRIP / 2), name, GRAY_9, font, 'mm')
 
 
 def _wall():

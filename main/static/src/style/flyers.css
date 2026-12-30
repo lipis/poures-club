@@ -75,6 +75,9 @@
   .ts-note {
     font-style: italic;
   }
+  .tf-hear {
+    max-width: 100%;
+  }
   .sg-play {
     background: var(--oc-gray-9);
     color: var(--paper);
@@ -160,14 +163,17 @@
     width: 10.4cqh;
     transform: rotate(-90deg);
   }
-  /* So many letters, as long as a strip. */
+  /* With a name to follow, of --n letters, they are wide enough to read it from the sofa. */
+  &.is-wide {
+    --strip: 21.5cqw;
+  }
   b {
     font-family: var(--font-family-display);
-    font-size: min(2.4cqh, 11.4cqh / (var(--n) * 0.58));
+    font-size: min(5cqh, 0.92 * var(--strip) / (var(--n) * 0.58));
+    font-style: normal;
     font-weight: 800;
     line-height: 1;
     white-space: nowrap;
-    transform: rotate(-90deg);
   }
 }
 @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
@@ -240,8 +246,12 @@
   }
   .tf-strips {
     margin: 0 -5cqw;
-    i:nth-child(n + 8) {
+    i:nth-child(n + 8),
+    &.is-wide i:nth-child(n + 4) {
       display: none;
+    }
+    &.is-wide {
+      --strip: 29.3cqw;
     }
     .gig-name {
       width: 7.4cqh;
