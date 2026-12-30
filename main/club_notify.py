@@ -372,7 +372,8 @@ def smash_news(user_key, news):
   if not user_db or user_db.smash != news:
     return
   if news == 'asked':
-    push.smash_signed(user_db, slips.owner())
+    owner_db = slips.owner()
+    push.smash_signed(user_db, owner_db if owner_db and owner_db.runs_smash else None)
   else:
     push.smash_agreed(user_db)
 

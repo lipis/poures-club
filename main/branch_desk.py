@@ -3,8 +3,8 @@
 
 1. A branch says in waits() what there is to do. While there is anything, its sign is in the bar
    on top of every page (control/branch_desk.py) with how many they are, and leads straight to
-   them. Whoever has the branch sees it and nobody else: the admins could do these things as
-   well, but they aren't theirs.
+   them. Whoever has the branch sees it and nobody else, a new one at the end of their training:
+   the admins could do these things as well, but they aren't theirs.
 2. What was seen to is kept by the branch, whoever did it. So it stays done when the branch goes
    to somebody else, and when an admin does it in their place.
 3. On their phone they hear of a thing once, and everything that waits is in one notification,
@@ -122,7 +122,7 @@ def tell(branch_key):
   branch = branches.BRANCHES[branch_key]
   with app.app_context():  # it is a task, and the branches look for their people like a page does
     user_db = branch.holder()
-  if not user_db:
+  if not user_db or branch.is_locked(user_db):
     return False
   with push.in_lang(user_db):
     things = [thing for thing in branch.waits(user_db) if not thing.told]

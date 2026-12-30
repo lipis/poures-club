@@ -84,19 +84,19 @@ def is_member(user_db, club):
 
 
 def keeps(user_db, club):
-  """Whether this member has the last word on who gets in: the captain, and for running and
-  riding whoever has the Academy too."""
+  """Whether this member has the last word on who gets in: the captain, a new one at the end
+  of their training, and for running and riding whoever has the Academy too."""
   if not user_db or not user_db.active:
     return False
-  return club in user_db.owns or academy.keeps(user_db, club)
+  return club in user_db.open_clubs or academy.keeps(user_db, club)
 
 
 def keepers(club):
   """Everybody who does, to hear who is at the door. Nobody in a club without any of them:
   there whoever decides() is as good."""
   branch = academy_store.branch() if club in academy.CLUBS else None
-  both = [captain(club), branch and branch.owner]
-  return list({db.key: db for db in both if db}.values())
+  owner_db = branch.owner if branch and academy.manages(branch.owner) else None
+  return list({db.key: db for db in (captain(club), owner_db) if db}.values())
 
 
 def decides(user_db, club):
@@ -158,9 +158,11 @@ def is_open(invite, now):
 
 
 def captain(club):
-  """The club's captain, None while it has none."""
+  """The club's captain, None while it has none. One who is still at their training
+  (training.py) opens to nobody yet, so until then it is as if it had none."""
   owner_dbs = [db for db in model.User.query(model.User.owns == club) if db.active]
-  return clubs.owners(owner_dbs).get(club)
+  captain_db = clubs.owners(owner_dbs).get(club)
+  return captain_db if captain_db and club in captain_db.open_clubs else None
 
 
 def needs_captain(club, by_id):

@@ -89,6 +89,7 @@ import {initStreams} from './streams';
 import {initSummits} from './summits';
 import {initTeams} from './teams';
 import {initTour} from './tour';
+import {initTraining} from './training';
 import {initTuneIn} from './tune-in';
 import {initTv} from './tv-programme';
 import {initUserList, initUserMerge} from './user';
@@ -234,6 +235,7 @@ export const initPage = (): void => {
   initStreams();
   initSummits();
   initTour();
+  initTraining();
   initTuneIn();
   initTv();
   initBackstage();

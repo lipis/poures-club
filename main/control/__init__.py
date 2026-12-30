@@ -69,6 +69,7 @@ from .club import *
 from .club_join import *
 from .branch import *
 from .branch_desk import *
+from .training import *
 from .meeting import *
 from .invite import *
 from .bulldog import *

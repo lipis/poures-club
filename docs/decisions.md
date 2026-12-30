@@ -111,6 +111,10 @@ The short list. If you want to change something here, talk about it first.
 - **One sign for all that waits.** Whoever runs something has it in one place, with one number
   on top of the site and one notification. "Later" is always an answer, and nobody is
   chased.
+- **"You have to read the rules and say accept."** Whoever gets something to run learns it
+  first, in a few steps on one page, and it opens when they say yes. They try it on somebody
+  who doesn't exist. Nobody has a date for it, "I didn't get it" is an answer, and nobody
+  loses what they run already.
 - **"Just a simple thing to talk to me."** Whoever runs something has one box to say what is
   missing or what happened. Nothing else to fill in, and somebody answers.
 - **"The owner has to approve. There's no other way to get in."** Anybody can sign up and

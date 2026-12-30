@@ -29,7 +29,9 @@ def header_waits():
   try:
     me = viewer()
     for branch in branches.BRANCHES.values() if me else ():
-      if branch.can_wait and branch.has(me) and (count := branch_desk.count(branch, me)):
+      if not (branch.can_wait and branch.has(me)) or branch.is_locked(me):
+        continue
+      if count := branch_desk.count(branch, me):
         text = i18n.plural(count, 'Κάτι σε περιμένει', '{n} πράγματα σε περιμένουν')
         label = '%s: %s' % (_(branch.name), text.format(n=count))
         return Waiting(branch, count, branch.waits_at(), label)

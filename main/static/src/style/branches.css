@@ -254,7 +254,8 @@
     .bi {
       color: var(--oc-teal-7);
     }
-    &.is-new {
+    &.is-new,
+    &.is-new .bi {
       color: var(--oc-orange-9);
     }
   }
@@ -275,6 +276,32 @@
   }
   .is-free & {
     color: var(--ui-muted);
+  }
+}
+.branch-tile .training-bar {
+  margin-top: 6px;
+  i {
+    height: 6px;
+  }
+}
+/* The steps of its training, with what whoever has it did. */
+.branch-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 8px 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    gap: 10px;
+    color: var(--ui-muted);
+    &.is-done {
+      color: var(--ui-text);
+      .bi {
+        color: var(--oc-teal-7);
+      }
+    }
   }
 }
 .branch-faces {
@@ -377,6 +404,9 @@
 .branch-note-who small {
   margin-left: 4px;
   color: var(--ui-muted);
+}
+.branch-note-step {
+  font-weight: 600;
 }
 .branch-note-text {
   max-width: 760px;
