@@ -1,7 +1,9 @@
 """What is said about a branch (branches.py), all of it on the phone and nothing by email:
 
-1. To whoever just got one, after QUIET, with the rules a tap away. Not to whoever lost one.
-2. What they say from their room to the one who listens, after SLIP.
+1. To whoever just got one, after QUIET, with its training a tap away (training.py). Not to
+   whoever lost one.
+2. What they say from their room to the one who listens, after SLIP, or which step of the
+   training they didn't get.
 3. The line that comes back.
 
 The last two are kept (model.BranchNote) for the two of them, and nobody else hears of them."""
@@ -22,6 +24,7 @@ import i18n
 import invites
 import model
 import push
+import training
 
 QUIET = invites.QUIET
 SLIP = 60  # seconds to take back what they said, before the phone of the other one rings
@@ -54,10 +57,11 @@ def given(key, user_key, by_key):
       title, body = push.new_captain_text(key, by_db)
     else:
       title = '%s: %s' % (i18n.gettext(branch.title), i18n.gettext(branch.name))
-      body = i18n.gettext(
-        'Σου το έδωσε: {name}. Διάβασε πρώτα τους κανόνες, είναι λίγοι.', name=name_of(by_db)
-      )
+      body = i18n.gettext('Σου το έδωσε: {name}.', name=name_of(by_db))
     url = branch.url()
+    if branch in training.todo(user_db):
+      body += ' ' + i18n.gettext('Πρώτα λίγα βήματα: με το τελευταίο ανοίγει η πίσω πόρτα.')
+      url = flask.url_for('branch_training', key=key)
   push.send(user_db, title, body, url or '/', tag='branch-%s' % key)
 
 
@@ -68,11 +72,11 @@ def name_of(user_db):
 ###############################################################################
 # What they say, and what they hear back
 ###############################################################################
-def say(branch, user_db, text):
+def say(branch, user_db, text, step=''):
   last = next(iter(last_of(branch, user_db)), None)
-  if last and last.text == text and not last.answered and is_fresh(last):
+  if last and (last.text, last.step) == (text, step) and not last.answered and is_fresh(last):
     return last  # a second tap
-  note_db = model.BranchNote(branch=branch.key, user_key=user_db.key, text=text)
+  note_db = model.BranchNote(branch=branch.key, user_key=user_db.key, step=step, text=text)
   note_db.put()
   deferred.defer(said, note_db.key, _countdown=SLIP)
   return note_db
@@ -107,8 +111,9 @@ def said(note_key):
     return
   with push.in_lang(listener_db):
     title = title_of(user_db, note_db.branch)
+    text = ' '.join(filter(None, (step_of(note_db), note_db.text)))
     url = flask.url_for('admin_branches', _anchor='note-%d' % note_key.id())
-  push.send(listener_db, title, short(note_db.text), url, tag='branch-note-%d' % note_key.id())
+  push.send(listener_db, title, short(text), url, tag='branch-note-%d' % note_key.id())
 
 
 def answered(note_key):
@@ -121,6 +126,9 @@ def answered(note_key):
     title = title_of(listener_db, note_db.branch)
     branch = branches.BRANCHES.get(note_db.branch)
     url = branch.url() if branch else ''
+    if url and (note_db.step or branch.is_locked(user_db)):
+      anchor = 'step-%s' % note_db.step if note_db.step else None
+      url = flask.url_for('branch_training', key=branch.key, _anchor=anchor)
   push.send(
     user_db, title, short(note_db.answer), url or '/', tag='branch-answer-%d' % note_key.id()
   )
@@ -132,6 +140,14 @@ def title_of(user_db, key):
   return ' · '.join([name_of(user_db)] + ([i18n.gettext(branch.name)] if branch else []))
 
 
+def step_of(note_db):
+  """Which step of the training they didn't get, '' when it is about something else."""
+  branch = branches.BRANCHES.get(note_db.branch)
+  steps = training.steps_of(branch) if branch and note_db.step else ()
+  title = next((step.title for step in steps if step.key == note_db.step), None)
+  return i18n.gettext('Δεν το κατάλαβα: «{step}».', step=i18n.gettext(title)) if title else ''
+
+
 def short(text):
   return textwrap.shorten(text, ON_A_PHONE, placeholder='…')
 
@@ -140,6 +156,12 @@ def last_of(branch, user_db):
   """What they have said from the room of a branch, the last one first."""
   note_dbs = [db for db in model.BranchNote.of(user_db.key) if db.branch == branch.key]
   return sorted(note_dbs, key=lambda db: db.created, reverse=True)[:LAST]
+
+
+def asked(branch, user_db):
+  """{a step of its training: the last thing they said about it}"""
+  note_dbs = sorted(model.BranchNote.of(user_db.key), key=lambda db: db.created)
+  return {db.step: db for db in note_dbs if db.step and db.branch == branch.key}
 
 
 def everything():

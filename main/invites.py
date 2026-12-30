@@ -126,9 +126,11 @@ def known(invite, now):
 
 
 def captain(club):
-  """The club's captain, None while it has none."""
+  """The club's captain, None while it has none. One who is still at their training
+  (training.py) opens to nobody yet, so until then it is as if it had none."""
   owner_dbs = [db for db in model.User.query(model.User.owns == club) if db.active]
-  return clubs.owners(owner_dbs).get(club)
+  captain_db = clubs.owners(owner_dbs).get(club)
+  return captain_db if captain_db and club in captain_db.open_clubs else None
 
 
 def needs_captain(club, by_id):

@@ -1,0 +1,192 @@
+## The training for a part of the club (training.py): how far they are, the steps one under the
+## other, and at the end the yes to the rules. mine: for whoever has it. An admin sees it as it is
+## for them, and the taps do nothing.
+# extends 'base.html'
+# import 'macro/branch.html' as branch with context
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# set all = seen.rows|length
+# set waits = seen.next and seen.next.key != 'rules'
+
+# macro undo_tap()
+  <button type="button" class="btn btn-default btn-sm" data-try-undo><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Αναίρεση')}}</button>
+# endmacro
+
+## To try a step on somebody who doesn't exist (site/training.ts). None of it leaves the page.
+# macro tap_try(tap)
+  <div class="try" data-try>
+    <p class="try-label">{{_('Δοκίμασέ το εδώ')}}</p>
+    <ul>
+      # for name, about in tap.rows
+        <li>
+          <img src="/p/img/{{'potato-wink' if loop.index0 else 'logo'}}.svg" alt="">
+          <span class="try-who">
+            <b>{{_(name)}}</b>
+            <small class="try-before">{{_(about)}}</small>
+            <small class="try-after"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_(tap.done)}}</small>
+          </span>
+          <button type="button" class="btn btn-default" data-try-do>{{_(tap.do)}}</button>
+        </li>
+      # endfor
+    </ul>
+    <p class="try-end" role="status"><span>{{_('Αυτό ήταν όλο. Και ό,τι έγινε κατά λάθος γυρίζει πίσω.')}}</span> {{undo_tap()}}</p>
+  </div>
+# endmacro
+
+## The same for a message: what it looks like on a phone.
+# macro say_try(text)
+  # set signature = _(one.title) ~ ' · ' ~ _(one.name)
+  <div class="try is-message" data-try>
+    <p class="try-label">{{_('Δοκίμασέ το εδώ')}}</p>
+    <textarea class="form-control" rows="2" maxlength="300" aria-label="{{_('Το μήνυμά σου')}}" data-try-text>{{_(text)}}</textarea>
+    <button type="button" class="btn btn-default" data-try-do><span class="bi bi-send" aria-hidden="true"></span> {{_('Στείλε')}}</button>
+    <div class="try-phone">
+      <img src="{{logo_url()}}" alt="">
+      <div><b>{{signature}}</b> <small>{{_('τώρα')}}</small> <p data-try-said></p></div>
+    </div>
+    <p class="try-end" role="status"><span>{{_('Έτσι το βλέπουν στο κινητό τους. Αυτό εδώ δεν πήγε σε κανέναν.')}}</span> {{undo_tap()}}</p>
+  </div>
+# endmacro
+
+# macro hidden(step)
+  {{undo_form().csrf_token}}
+  <input type="hidden" name="step" value="{{step.key}}">
+# endmacro
+
+## "I didn't get it": it goes to the one who listens, and the answer comes here.
+# macro ask(step)
+  # set note = asked[step.key]
+  # if note
+    <div class="training-said">
+      {{branch.said(note, listener, of_step=true)}}
+      # if not note.answered
+        # if is_fresh(note)
+          <form method="POST" action="{{url_for('branch_note_back', note_id=note.key.id(), next=request.path)}}" hx-swap="innerHTML show:none">
+            {{undo_form().csrf_token}}
+            <button class="btn btn-default btn-sm"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Αναίρεση')}}</button>
+          </form>
+        # endif
+        <p>{{_('Η απάντηση έρχεται στο κινητό σου, και γράφεται κι εδώ.')}}</p>
+      # endif
+    </div>
+  # endif
+  # if (listener or not mine) and not (note and not note.answered)
+    <details class="training-ask">
+      <summary class="btn btn-link">{{_('Δεν το κατάλαβα')}}</summary>
+      <form method="POST" action="{{url_for('training_ask', key=one.key)}}" hx-swap="innerHTML show:none">
+        {{hidden(step)}}
+        <textarea class="form-control" name="text" rows="2" maxlength="{{longest}}" aria-label="{{_('Τι δεν κατάλαβες;')}}" placeholder="{{_('Τι δεν κατάλαβες; Στέλνεται και άδειο.')}}"></textarea>
+        <button class="btn btn-primary btn-loading" {{'disabled' if not mine}}><span class="bi bi-send" aria-hidden="true"></span> {{_('Στείλε')}}</button>
+      </form>
+    </details>
+  # endif
+# endmacro
+
+# macro taps(step)
+  <div class="training-taps">
+    # if step.key == 'rules'
+      <form method="POST" action="{{url_for('training_accept', key=one.key)}}">
+        {{undo_form().csrf_token}}
+        <button class="btn btn-primary btn-lg btn-loading" {{'disabled' if waits or not mine}}><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Δέχομαι')}}</button>
+      </form>
+      # if waits
+        # set left = all - seen.did - 1
+        <p>{{plural(left, 'Μένει 1 βήμα πριν από αυτό.', 'Μένουν {n} βήματα πριν από αυτό.').format(n=left)}}</p>
+      # endif
+    # else
+      <form method="POST" action="{{url_for('training_did', key=one.key)}}" hx-swap="innerHTML show:none" {{'data-step-phone' if step.key == 'phone' and mine}}>
+        {{hidden(step)}}
+        <button class="btn btn-lg btn-loading {{'btn-default' if step.tap or step.say else 'btn-primary'}}" {{'disabled' if not mine}}><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Το διάβασα') if step.key == 'can' else _('Το έκανα')}}</button>
+      </form>
+    # endif
+    {{ask(step)}}
+  </div>
+# endmacro
+
+# macro card(row, n)
+  # set step = row.step
+  # set trial = step.tap or step.say
+  <li class="training-step {{'is-done' if row.done}} {{'has-try' if trial}}" id="step-{{step.key}}">
+    <details {{'open' if not row.done}}>
+      <summary>
+        <span class="training-number">{% if row.done %}<span class="bi bi-check-lg" aria-label="{{_('Έγινε')}}"></span>{% else %}{{n}}{% endif %}</span>
+        <h2>{{_(step.title)}}</h2>
+        <span class="bi bi-chevron-down" aria-hidden="true"></span>
+      </summary>
+      <div class="training-body">
+        <div class="training-text">
+          # if step.text
+            <p>{{_(step.text)}}</p>
+          # endif
+          # if step.key == 'phone'
+            # with off_text = _('Κλειστές σε αυτή τη συσκευή')
+              # include 'bit/push_box.html'
+            # endwith
+          # endif
+          # if step.key == 'can'
+            {{branch.rules(one, _, ('can',))}}
+          # elif step.key == 'rules'
+            {{branch.rules(one, _, ('cannot', 'asks'))}}
+          # endif
+          # if step.at and mine and not seen.locked
+            <a class="training-place" href="{{one.place(step)}}">{{_('Πού είναι στ’ αλήθεια')}} <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
+          # endif
+        </div>
+        # if step.tap
+          {{tap_try(step.tap)}}
+        # elif step.say
+          {{say_try(step.say)}}
+        # endif
+        # if not row.done
+          {{taps(step)}}
+        # elif asked[step.key]
+          <div class="training-taps">{{ask(step)}}</div>
+        # endif
+      </div>
+    </details>
+  </li>
+# endmacro
+
+# block content
+  <div class="training">
+    <div class="training-side">
+      <header class="training-top">
+        # if not mine
+          <p class="training-preview"><span class="bi bi-eye-fill" aria-hidden="true"></span> <span>{{_('Έτσι το βλέπει όποιος το έχει. Εσύ δεν έχεις τίποτα να κάνεις.')}}</span></p>
+        # endif
+        <p class="training-role">{{branch.icon(one, 'training-icon')}} <span>{{_(one.title)}} · {{_(one.name)}}</span></p>
+        <h1>{{_('Η εκπαίδευσή σου')}}</h1>
+        <p>
+          # if seen.over
+            {{_('Τα έκανες όλα και είπες ναι στους κανόνες στις {date}.', date=seen.over|date_text('day'))}}
+          # elif seen.locked
+            {{_('Λίγα μικρά βήματα και ένα ναι στους κανόνες. Τότε ανοίγει η πίσω πόρτα, και είναι όλα στα χέρια σου.')}}
+          # else
+            {{_('Η πίσω πόρτα σου είναι ήδη ανοιχτή και μένει ανοιχτή. Κάνε τα βήματα όποτε θέλεις.')}}
+          # endif
+        </p>
+      </header>
+      <div class="training-far {{'is-open' if seen.over or not seen.locked}}">
+        <b>{{_('{n} από {all}', n=seen.did, all=all)}}</b>
+        <span class="training-bar" aria-hidden="true">{% for row in seen.rows %}<i {{'class="is-done"'|safe if row.done}}></i>{% endfor %}</span>
+        <span class="bi bi-{{'lock-fill' if seen.locked and not seen.over else 'door-open-fill'}}" aria-hidden="true"></span>
+      </div>
+      # if seen.over
+        <div class="training-open">
+          <a class="btn btn-primary btn-lg" href="{{one.url()}}"><span class="bi bi-door-open-fill" aria-hidden="true"></span> {{_('Πέρνα μέσα')}}</a>
+          # for other in rest
+            <a class="btn btn-default btn-lg" href="{{url_for('branch_training', key=other.key)}}">{{_('Μένει και: {name}', name=_(other.name))}}</a>
+          # endfor
+        </div>
+      # endif
+    </div>
+    <ol class="training-steps">
+      # for row in seen.rows
+        {{card(row, loop.index)}}
+      # endfor
+    </ol>
+  </div>
+# endblock

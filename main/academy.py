@@ -89,14 +89,18 @@ def sit(user_db, place, tennis, user_dbs):
 # Who runs what
 ###############################################################################
 def runs_garmin(user_db):
-  """Whether they have the runners and the riders."""
-  return bool(user_db and user_db.active and (user_db.admin or owned_place(user_db)))
+  """Whether they have the runners and the riders: a new owner after their training
+  (training.py), like the co-owner."""
+  if not user_db or not user_db.active:
+    return False
+  return bool(user_db.admin or (owned_place(user_db) and not user_db.in_training('academy')))
 
 
 def runs_tennis(user_db):
   if not user_db or not user_db.active:
     return False
-  return bool(user_db.admin or (user_db.academy and user_db.academy_tennis))
+  has_it = user_db.academy and user_db.academy_tennis
+  return bool(user_db.admin or (has_it and not user_db.in_training('academy-tennis')))
 
 
 def title(user_db):

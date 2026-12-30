@@ -80,6 +80,7 @@ import {initSmash} from './smash';
 import {initSummits} from './summits';
 import {initTeams} from './teams';
 import {initTour} from './tour';
+import {initTraining} from './training';
 import {initTuneIn} from './tune-in';
 import {initTv} from './tv';
 import {initUserList, initUserMerge} from './user';
@@ -216,6 +217,7 @@ export const initPage = (): void => {
   initSmash();
   initSummits();
   initTour();
+  initTraining();
   initTuneIn();
   initTv();
   initBackstage();

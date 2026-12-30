@@ -205,7 +205,7 @@ def titles(user_key):
 def is_captain(user_db):
   """The Tennis club's own captain: who hears what a Slam needs done, with the
   admins. The founders can do all of it too, but aren't called for it."""
-  return bool(user_db and user_db.key and user_db.active and clubs.TENNIS in (user_db.owns or []))
+  return bool(user_db and user_db.key and user_db.active and clubs.TENNIS in user_db.open_clubs)
 
 
 def can_manage(user_db):

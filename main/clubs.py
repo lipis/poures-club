@@ -86,13 +86,14 @@ def clean(keys, owns=()):
 
 
 def runs(user_db, key):
-  """Does this member run the club like its captain? Its owner does, and so
-  does every founder, for every club, in it or not: whatever a captain can do,
-  a founder can do too (Lipis, 2026-12-25). What only the admins do is not
-  part of it. Admins can do anything anyway: that's for the caller to add."""
+  """Does this member run the club like its captain? Its owner does, a new one once
+  their training is over (training.py), and so does every founder, for every
+  club, in it or not: whatever a captain can do, a founder can do too (Lipis,
+  2026-12-25). What only the admins do is not part of it. Admins can do anything
+  anyway: that's for the caller to add."""
   if not user_db or not user_db.active or key not in KEYS:
     return False
-  return bool(user_db.founder or key in (user_db.owns or []))
+  return bool(user_db.founder or key in user_db.open_clubs)
 
 
 def owners(user_dbs):

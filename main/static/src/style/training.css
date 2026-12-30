@@ -1,0 +1,584 @@
+/* The training for a part of the club (training.html), and its line on top of the other pages
+   (bit/training_line.html). */
+
+/* One piece for each step, green once it is done. */
+.training-bar {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  i {
+    flex: 1;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--oc-gray-3);
+    &.is-done {
+      background: var(--oc-teal-6);
+    }
+  }
+}
+
+.training-line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0 0 18px;
+  overflow: hidden;
+  border: 1px solid var(--oc-violet-3);
+  border-radius: var(--ui-radius);
+  background: var(--oc-violet-0);
+  > a {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    padding: 12px 4px 16px 16px;
+    color: var(--oc-gray-9);
+    text-decoration: none;
+    > :nth-child(2) {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+  b,
+  small {
+    display: block;
+  }
+  b {
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+  small {
+    color: var(--oc-gray-7);
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .btn {
+    flex: none;
+  }
+  form {
+    flex: none;
+    margin: 0;
+    padding-bottom: 4px;
+  }
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: none;
+    color: var(--oc-gray-6);
+    font-size: 15px;
+    &:hover {
+      color: var(--oc-gray-9);
+    }
+  }
+  .training-bar {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    gap: 2px;
+    i {
+      height: 4px;
+      border-radius: 0;
+      background: var(--oc-violet-2);
+      &.is-done {
+        background: var(--oc-violet-6);
+      }
+    }
+  }
+  @media (--phone) {
+    > a {
+      gap: 12px;
+      padding-left: 12px;
+      /* The whole line leads there. */
+      .btn {
+        display: none;
+      }
+    }
+  }
+}
+.training-line-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  &.bi {
+    color: var(--oc-violet-7);
+    font-size: 28px;
+    line-height: 36px;
+    text-align: center;
+  }
+}
+
+/* In the room, over the rules. */
+.branch-training {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius) var(--ui-radius) 0 0;
+  background: var(--oc-violet-0);
+  color: var(--ui-text);
+  &:hover,
+  &:focus {
+    background: var(--oc-violet-1);
+    color: var(--ui-text);
+    text-decoration: none;
+  }
+  > :nth-child(2) {
+    flex: 1;
+    min-width: 0;
+  }
+  > .bi {
+    color: var(--oc-violet-7);
+    font-size: 24px;
+    line-height: 1;
+    &:last-child {
+      font-size: 16px;
+    }
+  }
+  b {
+    display: block;
+    font-size: 17px;
+    font-weight: 800;
+  }
+  small {
+    display: block;
+    color: var(--ui-muted);
+    font-size: 14px;
+  }
+}
+
+/* The page: on a phone everything is one under the other, and how far they are stays on top. */
+.training {
+  @media (--tablet-down) {
+    .training-side {
+      display: contents;
+    }
+  }
+  @media (--laptop-up) {
+    display: grid;
+    grid-template-columns: minmax(300px, 0.42fr) minmax(0, 1fr);
+    gap: 44px;
+    align-items: start;
+    .training-side {
+      position: sticky;
+      top: calc(var(--topbar-height) + 28px);
+    }
+  }
+}
+.training-top {
+  text-align: left;
+  h1 {
+    margin: 6px 0 10px;
+    text-align: left;
+  }
+  p {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  > .training-role {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--oc-violet-7);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  > .training-preview {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding: 10px 14px;
+    border-radius: var(--ui-radius-sm);
+    background: var(--oc-yellow-1);
+    font-size: 15px;
+  }
+}
+.training-icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  &.bi {
+    font-size: 26px;
+    line-height: 32px;
+    text-align: center;
+  }
+}
+.training-far {
+  position: sticky;
+  z-index: 5;
+  top: calc(var(--topbar-height) + env(safe-area-inset-top) + 8px);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 18px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+  b {
+    flex: none;
+    font-family: var(--font-family-display);
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  > .bi {
+    color: var(--oc-gray-5);
+    font-size: 24px;
+    line-height: 1;
+  }
+  &.is-open > .bi {
+    color: var(--oc-teal-7);
+  }
+}
+.training-open {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 18px;
+  .btn {
+    flex: 1 1 auto;
+  }
+}
+
+.training-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.training-step {
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+  text-align: left;
+  @media (--tablet-down) {
+    scroll-margin-top: 76px; /* under how far they are */
+  }
+  summary {
+    list-style: none;
+    cursor: pointer;
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+  > details > summary {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    > .bi {
+      color: var(--ui-subtle);
+      transition: rotate 0.2s;
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+  }
+  > details[open] > summary > .bi {
+    rotate: 180deg;
+  }
+  h2 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 19px;
+    line-height: 1.3;
+    text-align: left;
+  }
+  &.is-done {
+    box-shadow: none;
+    h2 {
+      color: var(--ui-muted);
+    }
+    .training-number {
+      background: var(--oc-teal-7);
+      color: var(--oc-white);
+    }
+  }
+}
+.training-number {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--oc-gray-2);
+  font-family: var(--font-family-display);
+  font-size: 17px;
+  font-weight: 800;
+}
+.training-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 2px 16px 16px;
+  p {
+    margin: 0;
+  }
+  @media (--desktop-up) {
+    padding-left: 64px; /* under the title */
+    .has-try & {
+      grid-template: auto 1fr / minmax(0, 1fr) minmax(300px, 0.9fr);
+      grid-template-areas: 'text try' 'taps try';
+      column-gap: 32px;
+      .training-text {
+        grid-area: text;
+      }
+      .try {
+        grid-area: try;
+      }
+      .training-taps {
+        grid-area: taps;
+      }
+    }
+  }
+}
+.training-text {
+  display: grid;
+  gap: 12px;
+  .account-push {
+    margin: 0;
+    legend {
+      display: none;
+    }
+  }
+  .branch-lists {
+    /* Its title says it already. */
+    .is-can h3 {
+      display: none;
+    }
+  }
+}
+.training-place {
+  justify-self: start;
+  font-weight: 600;
+}
+
+/* What a step is tried on. */
+.try {
+  align-self: start;
+  padding: 12px 14px 14px;
+  border: 1px dashed var(--oc-gray-5);
+  border-radius: var(--ui-radius);
+  background: var(--oc-gray-0);
+  ul {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: 7px 10px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-card);
+    transition: opacity 0.2s, border-color 0.2s;
+    img {
+      flex: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+    }
+    .btn {
+      flex: none;
+    }
+  }
+  .try-after,
+  &.is-tried [data-try-do],
+  .is-chosen .try-before {
+    display: none;
+  }
+  .is-chosen .try-after {
+    display: block;
+    color: var(--oc-teal-8);
+    font-weight: 600;
+  }
+  &.is-tried li:not(.is-chosen) {
+    opacity: 0.45;
+  }
+  &.is-tried .is-chosen {
+    border-color: var(--oc-teal-5);
+    background: var(--oc-teal-0);
+  }
+}
+.try-label {
+  .training-body & {
+    margin-bottom: 8px;
+    color: var(--ui-muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
+}
+.try-who {
+  flex: 1;
+  min-width: 0;
+  b,
+  small {
+    display: block;
+    line-height: 1.35;
+  }
+  small {
+    color: var(--ui-muted);
+    font-size: 14px;
+  }
+}
+.try-end,
+.try-phone {
+  display: none;
+  .is-tried > & {
+    display: flex;
+    animation: try-in 0.3s ease-out;
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+}
+.try-end {
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  .training-body & {
+    margin-top: 12px;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .btn {
+    flex: none;
+  }
+}
+/* A notification, as the others see it. */
+.try-phone {
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--oc-white);
+  box-shadow: var(--ui-shadow-lg);
+  line-height: 1.4;
+  img {
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+  }
+  > div {
+    flex: 1;
+    min-width: 0;
+  }
+  small {
+    float: right;
+    color: var(--ui-muted);
+  }
+  p {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+}
+.is-message {
+  textarea {
+    height: auto;
+    resize: none;
+    field-sizing: content;
+  }
+  > .btn {
+    margin-top: 10px;
+  }
+  &.is-tried textarea {
+    display: none;
+  }
+}
+@keyframes try-in {
+  from {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+
+/* "I did it", and "I didn't get it" next to it. */
+.training-taps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: start;
+  gap: 8px 14px;
+  form {
+    margin: 0;
+  }
+  > p {
+    color: var(--ui-muted);
+  }
+  @media (--phone) {
+    > form,
+    > form .btn,
+    .training-ask,
+    .training-ask > summary {
+      width: 100%;
+    }
+  }
+}
+.training-ask {
+  summary.btn {
+    display: inline-block;
+    min-height: 44px;
+    line-height: 30px;
+  }
+  &[open] {
+    flex: 1 1 100%;
+  }
+  form {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    margin-top: 6px;
+  }
+  textarea {
+    flex: 1;
+    min-width: 0;
+    height: auto;
+    resize: none;
+    field-sizing: content;
+  }
+  form .btn {
+    flex: none;
+    width: auto;
+    min-height: 44px;
+  }
+}
+.training-said {
+  display: grid;
+  flex: 1 1 100%;
+  justify-items: start;
+  gap: 10px;
+  .is-mine {
+    justify-self: end;
+  }
+  form {
+    justify-self: end;
+  }
+  > p:last-child:not(.branch-said) {
+    color: var(--ui-muted);
+    font-size: 14px;
+  }
+}

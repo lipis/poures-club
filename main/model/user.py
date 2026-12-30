@@ -120,6 +120,11 @@ class User(model.Base):
   branches = ndb.StringProperty(repeated=True)
   # When they read the rules of what they run: {key: [which rules, 'YYYY-MM-DD']}.
   rules_read = ndb.JsonProperty(default={}, indexed=False)
+  # How far they are with the training for it (training.py), by key: {given: when, for whoever
+  # got it since there is one, did: [steps], done: the day they said yes to its rules}. And the
+  # day that they put its line off.
+  training = ndb.JsonProperty(default={}, indexed=False)
+  training_hidden = ndb.DateProperty(indexed=False)
   # Warcraft III club members: their race (races.RACES key, '' for none),
   # picked on their profile or by the admin.
   race = ndb.StringProperty(default='', verbose_name='Η φυλή σου στο Warcraft III')
@@ -199,7 +204,7 @@ class User(model.Base):
     for everybody, and a captain for whoever is in a club of theirs."""
     if self.is_club_member():
       return True
-    return bool(self.active and set(clubs.clean(self.owns)) & set(user_db.club_tags_keys()))
+    return bool(self.active and set(self.open_clubs) & set(user_db.club_tags_keys()))
 
   def whatsapp_url(self):
     """wa.me chat link for the phone, '' if there's no usable number.
@@ -281,6 +286,22 @@ class User(model.Base):
     """(key, icon, name, colour) of their Warcraft III race, or None."""
     allowed = races.can_have(self.club_tags_keys())
     return races.get(races.clean(self.race, allowed))
+
+  def in_training(self, key):
+    """Whether something that is theirs (branches.py) is still locked for them: first come the
+    steps of its training, and a yes to its rules (training.py). An admin can do it anyway."""
+    entry = self.training.get(key) or {}
+    return bool(entry.get('given') and not entry.get('done')) and not self.admin
+
+  @property
+  def open_clubs(self):
+    """The keys of the clubs that they run as their captain: a new one after its training."""
+    return [key for key in clubs.clean(self.owns) if not self.in_training(key)]
+
+  @property
+  def runs_smash(self):
+    """The owner of Stoixismash, a new one after their training, and the admins."""
+    return self.admin or (self.owns_smash and not self.in_training('stoixismash'))
 
   @property
   def owned_clubs(self):

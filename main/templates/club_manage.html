@@ -103,7 +103,7 @@
 
       # if hear or off_names
         ## It looks like the notification it becomes (push.club_signature).
-        <section class="cm-card cm-send">
+        <section class="cm-card cm-send" id="send">
           <h2>{{_('Στείλε στο club')}}</h2>
           # if hear
             <form method="POST" action="{{url_for('club_manage', key=key)}}">
@@ -154,7 +154,7 @@
       </section>
 
       # if not invites_only
-      <section class="cm-card">
+      <section class="cm-card" id="outside">
         <h2>{{_('Πρόσθεσε στη βαθμολογία') if tennis else _('Πρόσθεσε στο club')}} <span class="cm-count">{{outside|length}}</span></h2>
         # if outside
           <ul class="cm-list">
