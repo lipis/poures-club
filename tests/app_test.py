@@ -37,6 +37,7 @@ from fake_google_contacts import GoogleContacts  # noqa: E402
 from fake_google_contacts import person  # noqa: E402
 from fake_google_photos import VIDEO  # noqa: E402
 from fake_google_photos import GooglePhotos  # noqa: E402
+from mp3_test import an_mp3  # noqa: E402
 
 
 def base64_decode(value):
@@ -3957,7 +3958,7 @@ class AppTest(unittest.TestCase):
       self.assertEqual(part.headers['Content-Length'], str(end - first))
     self.assertEqual(ask('bytes=%d-' % size).status_code, 416)
     # All the rest of a long one comes a few seconds at a time.
-    with mock.patch.object(importlib.import_module('control.my_runs'), 'SIP', 1500000):
+    with mock.patch.object(importlib.import_module('control.pieces'), 'SIP', 1500000):
       part = ask('bytes=500000-')
     self.assertEqual(part.data, self.MP4[500000:2000000])
     self.assertEqual(part.headers['Content-Range'], 'bytes 500000-1999999/%d' % size)
@@ -6714,6 +6715,17 @@ class AppTest(unittest.TestCase):
     picture = base64.b64encode(self.png()).decode()
     return data | {'pictures': dict.fromkeys(band.pictures(data), picture)}
 
+  def band_story(self, **more):
+    """Something true about it, for a flyer."""
+    return {
+      'year': 2016,
+      'title': {'el': 'Το <στούντιο>', 'en': 'The <studio>'},
+      'text': {'el': 'Κάτω από μια pub.', 'en': 'Under a pub.'},
+      'picture': 'cover0',
+      'source': 'A <magazine>',
+      'url': 'https://example.com/story',
+    } | more
+
   def put_band(self, file):
     import io
 
@@ -7071,6 +7083,8 @@ class AppTest(unittest.TestCase):
     self.login(self.make_user(my_runs.OWNER, admin=True))
     good = self.band_file()
     song = good['records'][0]['songs'][0]
+    story = self.band_story()
+    self.assertNotIn('This is not a file', self.put_band(good | {'stories': [story]}).text)
     bad = (
       b'',
       b'{',
@@ -7085,6 +7099,11 @@ class AppTest(unittest.TestCase):
       dict(good, lettering=dict(good['lettering'], path='M0 0"><script>')),
       dict(good, show=dict(good['show'], acts=[''])),
       dict(good, photos=1),  # and no picture of it
+      dict(good, stories=[story | {'picture': 'cover1'}]),  # nor of that record
+      dict(good, stories=[story | {'picture': 'photo0'}]),  # those are only for the page
+      dict(good, stories=[story | {'url': 'javascript:alert(1)'}]),
+      dict(good, stories=[story | {'title': {'en': 'Only English'}}]),
+      dict(good, stories=[{'title': story['title']}]),
     )
     for file in bad:
       self.assertIn('This is not a file', self.put_band(file).get_data(as_text=True))
@@ -7127,7 +7146,11 @@ class AppTest(unittest.TestCase):
     from unittest import mock
 
     room, chess = '/tv/backstage/', '/tv/backstage/chess/'
-    taps = ('gig/', 'gig/1/', 'gig/1/undo/', 'halftime/', 'line/', 'line/undo/')
+    taps = (
+      *('gig/', 'gig/1/', 'gig/1/undo/', 'halftime/', 'line/', 'line/undo/'),
+      *('track/', 'track/1/', 'track/1/down/', 'track/1/undo/'),
+      *('flyer/', 'flyer/all/', 'flyer/1/', 'flyer/1/undo/'),
+    )
     html = lambda path: self.client.get(path).text
     maker, singer = self.with_a_band()
     self.assertIn('href="%s"' % room, html('/'))  # in their account menu
@@ -7379,6 +7402,286 @@ class AppTest(unittest.TestCase):
       self.login(user_db)
       show = self.client.get('/tv/halftime/?live=%s' % ref).text
       self.assertEqual('HALF-TIME SHOW' in show, sees, user_db.username)
+
+  def put_songs(self, *songs, file_name='song.mp3', loud=''):
+    """MP3s that whoever is signed in puts in the room, and what is said about the last one."""
+    import io
+
+    for data in songs:
+      form = {'mp3': (io.BytesIO(data), file_name), 'loud': loud}
+      response = self.client.post('/tv/backstage/track/', data=form)
+      self.assertEqual(response.status_code, 200)
+    return response.json
+
+  def tracks(self):
+    room_db = self.model.Backstage.get_by_id('band', use_cache=False)
+    return room_db.tracks if room_db else []
+
+  def hears(self, user_db, path):
+    """Whether somebody gets a file of the band, or a visitor when it is None."""
+    self.client.get('/signout/')
+    if user_db:
+      self.login(user_db)
+    status = self.client.get(path).status_code
+    self.assertIn(status, (200, 404))
+    return status == 200
+
+  def test_a_song_waits_for_the_yes_of_whoever_made_it(self):
+    maker, singer = self.with_a_band()
+    self.login(maker)
+    self.assertEqual(self.put_songs(an_mp3(60, 'La la')), {'done': True})
+    self.assertEqual(self.put_songs(an_mp3(50), file_name='02 - New one.mp3'), {'done': True})
+    page = self.client.get('/tv/backstage/').text
+    self.assertEqual(page.count('Περιμένει το ναι<'), 2)
+    self.assertNotIn('data-track-on', page)
+    new, one = self.tracks()
+    self.assertEqual((new['title'], one['title']), ('New one', 'La <la>'))  # as the band writes it
+    self.assertEqual((one['from'], one['on']), (15, False))
+    change, part = '/tv/backstage/track/%s/' % one['id'], '/tv/track/%s/%%d.mp3' % one['id']
+
+    # It is not for whoever put it there to say so, and until then nobody else can hear it.
+    self.assertEqual(self.client.post(change, data={'on': '1'}).status_code, 403)
+    self.assertNotIn('track', self.ads_for())
+    for user_db in (None, self.alice, self.admin):
+      self.assertFalse(self.hears(user_db, part % 15))
+    for user_db in (maker, singer):
+      self.assertTrue(self.hears(user_db, part % 15))
+      self.assertTrue(self.hears(user_db, part % 3))
+      self.assertTrue(self.hears(user_db, '/tv/track/%s.mp3' % one['id']))
+
+    # Whoever has to say it hears about both of them at once.
+    self.run_tasks()
+    [heard] = self.heard
+    self.assertEqual((heard.to, heard.body), ('phoebe', 'New one και άλλα 1'))
+    self.assertTrue(heard.url.endswith('/tv/backstage/#tracks'))
+
+    self.login(singer)
+    self.assertEqual(self.client.get('/tv/backstage/').text.count('data-track-on'), 2)
+    for values in ({'title': '  La  '}, {'title': ' '}, {'from': '99'}, {'from': '7'}, {'on': '1'}):
+      self.assertEqual(self.client.post(change, data=values).json, {'done': True})
+    one = self.tracks()[1]
+    self.assertEqual((one['title'], one['from'], one['on']), ('La', 7, True))
+    spot = self.ads_for()['track']
+    self.assertEqual((spot.news, spot.url), ('The Band: La', ''))
+    shown = self.ad(spot)
+    self.assertIn('data-src="%s"' % (part % 7), shown)
+    for name in ('hoebe', 'οίβη', self.at('band')):
+      self.assertNotIn(name, shown)
+
+    # Now it is for everybody, and of all of it only the part.
+    for user_db in (None, self.alice):
+      self.assertTrue(self.hears(user_db, part % 7))
+      for path in (part % 15, part % 8, '/tv/track/%s.mp3' % one['id']):
+        self.assertFalse(self.hears(user_db, path), path)
+    response = self.client.get(part % 7)
+    self.assertEqual(response.mimetype, 'audio/mpeg')
+    self.assertIn('noindex', response.headers['X-Robots-Tag'])
+    song = importlib.import_module('mp3').read(response.data)
+    self.assertAlmostEqual(song.seconds, 30, delta=0.1)
+    some = self.client.get(part % 7, headers={'Range': 'bytes=100-199'})
+    self.assertEqual((some.status_code, some.data), (206, response.data[100:200]))
+
+    # They change their mind, and it is as it was before.
+    self.login(singer)
+    self.client.post(change, data={'on': '0'})
+    self.assertNotIn('track', self.ads_for())
+    self.assertFalse(self.hears(None, part % 7))
+    self.run_tasks()
+    self.assertEqual(len(self.heard), 1)
+
+  def test_a_song_leaves_and_comes_back(self):
+    self.with_a_band()
+    data = an_mp3(40, 'Mine')
+    self.put_songs(data)
+    [one] = self.tracks()
+    url, part = '/tv/backstage/track/%s/' % one['id'], '/tv/track/%s/10.mp3' % one['id']
+    self.client.post(url, data={'on': '1'})
+    page = self.backstage('track/%s/down/' % one['id'])
+    self.assertIn('Έφυγε: Mine', page)
+    self.assertIn(url + 'undo/', page)
+    for path in (url, url + 'down/'):
+      self.assertEqual(self.client.post(path, data={'on': '1'}).status_code, 404)
+    self.assertEqual(self.client.get(part).status_code, 404)
+    self.assertNotIn('track', self.ads_for())
+    self.client.post(url + 'undo/')
+    self.assertIn('track', self.ads_for())  # with the yes that it had
+    self.assertEqual(self.client.get(part).status_code, 200)
+
+    # An hour after it has left, whatever comes in takes the last of it away.
+    self.backstage('track/%s/down/' % one['id'])
+    room_db = self.model.Backstage.get_by_id('band')
+    room_db.tracks[0]['gone'] = (datetime.utcnow() - timedelta(hours=2)).isoformat()
+    room_db.put()
+    self.put_songs(an_mp3(40, 'Another', number=1))
+    self.assertEqual([row['title'] for row in self.tracks()], ['Another'])
+    self.assertEqual(self.model.Track.query().count(), 1)
+    self.assertEqual(self.model.RunFilmPart.query().count(), 1)
+    # The same file once more is a new one, all of it, and waits again.
+    self.put_songs(data)
+    self.assertEqual([(row['title'], row['on']) for row in self.tracks()][0], ('Mine', False))
+    self.assertEqual(self.client.get(part).status_code, 200)
+
+  def test_what_is_wrong_with_a_song(self):
+    from unittest import mock
+    import tracks
+
+    self.with_a_band()
+    wrong = lambda *songs, **how: self.put_songs(*songs, **how).get('error')
+    self.assertEqual(wrong(b'this is a text' * 100), 'Αυτό δεν είναι MP3.')
+    self.assertEqual(wrong(b''), 'Αυτό δεν είναι MP3.')
+    self.assertEqual(
+      self.client.post('/tv/backstage/track/').json, {'error': 'Αυτό δεν είναι MP3.'}
+    )
+    self.assertIsNone(wrong(an_mp3(20), file_name='<b>.mp3', loud='Z"><script>'))
+    self.assertEqual(wrong(an_mp3(20)), 'Αυτό το τραγούδι είναι ήδη εδώ.')
+    with mock.patch.object(tracks, 'MOST_BYTES', 3000):
+      self.assertIn('Είναι πολύ μεγάλο.', wrong(an_mp3(20, number=1)))
+    with mock.patch.object(tracks, 'MOST', 1):
+      self.assertIn('Δεν χωράει άλλο τραγούδι.', wrong(an_mp3(20, number=1)))
+    self.assertEqual(len(self.tracks()), 1)
+    self.assertEqual(self.model.Track.query().count(), 1)
+    page = self.client.get('/tv/backstage/').text
+    self.assertIn('value="&lt;b&gt;"', page)
+    self.assertNotIn('<script>"', page)
+
+  def test_the_show_has_all_of_a_song_only_from_whoever_made_it(self):
+    maker, singer = self.with_a_band()
+    self.put_songs(an_mp3(60, 'The encore'), an_mp3(45, 'Loose', number=1))
+    loose, encore = self.tracks()
+    whole = '/tv/track/%s.mp3'
+    for one in (loose, encore):
+      self.client.post('/tv/backstage/track/%s/' % one['id'], data={'on': '1'})
+    show = lambda: self.ad(self.ads_for()['halftime'])
+
+    # Somebody else has picked it: then from YouTube, or only the part.
+    self.login(maker)
+    self.backstage('halftime/', on='1')
+    self.backstage('halftime/', song='xyz_EFG-456')
+    self.assertIn('data-tv-song="xyz_EFG-456" data-src=""', show())
+    self.assertFalse(self.hears(None, whole % encore['id']))
+    self.login(maker)
+    self.backstage('halftime/', song=loose['id'])
+    self.assertIn('data-src="/tv/track/%s/%d.mp3"' % (loose['id'], loose['from']), show())
+    self.assertFalse(self.hears(None, whole % loose['id']))
+
+    self.login(singer)
+    page = self.backstage('halftime/', song='xyz_EFG-456')
+    self.assertIn('value="xyz_EFG-456" selected', page)
+    self.assertIn('data-src="%s"' % (whole % encore['id']), show())
+    self.assertTrue(self.hears(None, whole % encore['id']))
+    self.assertFalse(self.hears(None, whole % loose['id']))
+    self.login(singer)
+    self.backstage('halftime/', on='0')
+    self.assertFalse(self.hears(None, whole % encore['id']))
+    self.login(singer)
+    self.backstage('halftime/', on='1')
+    self.client.post('/tv/backstage/track/%s/' % encore['id'], data={'on': '0'})
+    self.assertFalse(self.hears(None, whole % encore['id']))
+    self.assertIn('data-src=""', show())
+
+  def test_the_flyers_of_the_band(self):
+    maker, singer = self.with_a_band()
+    self.login(maker)
+    file = self.band_file(2) | {'stories': [self.band_story(), self.band_story(year=None)]}
+    file['stories'][1]['title'] = {'el': 'Χωρίς χρονιά', 'en': 'No year'}
+    self.put_band(file)
+    self.login(singer)
+    page = self.client.get('/tv/backstage/').text
+    self.assertNotIn('flyer', self.ads_for())
+    ready = re.findall(r'action="/tv/backstage/flyer/((?:record|story)-\w+)/"', page)
+    self.assertEqual(len(ready), 4)
+
+    # A story has whoever tells it on it, and is in the language of whoever watches.
+    self.backstage('flyer/%s/' % ready[2])
+    one = self.ads_for()['flyer']
+    self.assertEqual((one.url, one.news), ('https://example.com/story', 'The Band: Το <στούντιο>'))
+    shown = self.ad(one)
+    for text in ('2016', 'Το &lt;στούντιο&gt;', 'Κάτω από μια pub.', 'A &lt;magazine&gt;'):
+      self.assertIn(text, shown)
+    for name in ('hoebe', 'οίβη', self.at('band')):
+      self.assertNotIn(name, shown)
+    self.backstage('flyer/%s/' % ready[2])
+    self.assertNotIn('flyer', self.ads_for())
+
+    # All of them with one tap, and none with another.
+    self.assertEqual(self.backstage('flyer/all/').count('class="is-up"'), 4)
+    self.assertEqual(self.backstage('flyer/all/').count('class="is-up"'), 0)
+    self.assertEqual(self.client.post('/tv/backstage/flyer/nope/').status_code, 404)
+
+    # One of their own, and what they had typed when something is wrong with it.
+    page = self.backstage('flyer/', head='A <gig>?', line='In "May"', url='no', picture='live')
+    self.assertIn('Το link δεν είναι σωστό', page)
+    self.assertIn('value="A &lt;gig&gt;?"', page)
+    self.assertIn('value="In &#34;May&#34;"', page)
+    page = self.backstage('flyer/', head='A <gig>?', line='In "May"', picture='live')
+    self.assertIn('Βγήκε στον αέρα: A &lt;gig&gt;?', page)
+    shown = self.ad(self.ads_for()['flyer'])
+    self.assertIn('A &lt;gig&gt;?', shown)
+    [mine] = self.model.Backstage.get_by_id('band', use_cache=False).flyers[-1:]
+    page = self.backstage('flyer/%s/' % mine['id'])
+    self.assertIn('Κατέβηκε: A &lt;gig&gt;?', page)
+    self.assertNotIn('flyer', self.ads_for())
+    self.client.post('/tv/backstage/flyer/%s/undo/' % mine['id'])
+    self.assertIn('flyer', self.ads_for())
+
+  def test_the_pictures_of_the_band_on_poures_tv(self):
+    maker, singer = self.with_a_band()
+    page = self.client.get('/tv/backstage/').text
+    pictures = dict(re.findall(r'"(/tv/band/([\w-]+)-\w{12}\.jpg)"', page))
+    pictures = {name: url for url, name in pictures.items()}
+    self.assertEqual(set(pictures), {'live', 'hero', 'people', 'cover0', 'cover1'})
+    # Only what is on the channel is for everybody.
+    for name, url in pictures.items():
+      self.assertTrue(self.hears(singer, url), name)
+      for user_db in (None, self.alice, self.admin):
+        self.assertFalse(self.hears(user_db, url), name)
+    self.login(singer)
+    self.backstage('flyer/', head='Us', picture='people')
+    self.put_songs(an_mp3(30, 'The encore'))
+    self.client.post('/tv/backstage/track/%s/' % self.tracks()[0]['id'], data={'on': '1'})
+    self.client.get('/signout/')
+    opened = [name for name, url in pictures.items() if self.client.get(url).status_code == 200]
+    self.assertEqual(sorted(opened), ['cover1', 'people'])
+    # The other ones of its page are for no screen at all, and an old address is over.
+    self.login(singer)
+    version = pictures['live'][-16:]
+    for url in (
+      '/tv/band/share' + version,
+      '/tv/band/off' + version,
+      '/tv/band/live-abcdef123456.jpg',
+    ):
+      self.assertEqual(self.client.get(url).status_code, 404, url)
+
+  def test_a_picture_of_theirs_on_a_flyer(self):
+    from unittest import mock
+    import flyers
+
+    maker, singer = self.with_a_band()
+    google = GooglePhotos(self)
+    for user_db in (None, self.alice, self.admin):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      self.assertEqual(google.ask('band-flyer').status_code, 404 if user_db else 302)
+    self.login(singer)
+    names = lambda: [
+      one['name'] for one in self.model.Backstage.get_by_id('band', use_cache=False).pictures
+    ]
+    google.pick('band-flyer', {'a': self.jpeg()})
+    [first] = names()
+    page = self.client.get('/tv/backstage/').text
+    url = re.search(r'"(/tv/band/%s-\w+\.jpg)"' % first, page)[1]
+    self.assertFalse(self.hears(None, url))
+    self.login(singer)
+    self.backstage('flyer/', head='Us', picture=first)
+    self.assertTrue(self.hears(None, url))
+    # Many later the ones that nothing needs are gone, and this one is not.
+    self.login(singer)
+    with mock.patch.object(flyers, 'PICTURES', 2):
+      google.pick('band-flyer', {name: self.jpeg() for name in 'bcd'})
+    self.assertEqual(len(names()), 3)
+    self.assertEqual(names()[-1], first)
+    self.assertTrue(self.hears(None, url))
 
   def test_the_chess_of_the_music_director(self):
     from unittest import mock
@@ -7954,8 +8257,14 @@ class AppTest(unittest.TestCase):
       ('Djokovic', 'nole'),
       ('Magnus', 'magnus'),
       ('Gus', 'gus'),
+      ('Kipchoge', 'kipchoge'),
     ):
       self.assertIn('<a class="tour-rival" href="/%s/" aria-label="%s">' % (key, name), page)
+    # The GOAT of running has a card of his own, where the Marathon club opens.
+    goat = '<a class="tour-rival tour-goat" href="/kipchoge/">'
+    self.assertEqual(page.count(goat), 1)
+    cover = page.split('data-tour-slide="marathon-cover"')[1].split('data-tour-slide=')[0]
+    self.assertIn(goat, cover)
 
   def test_my_year_before_christmas(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2025, 5, 4))
@@ -9022,6 +9331,208 @@ class AppTest(unittest.TestCase):
     dan.clubs = []
     dan.put()
     self.assertNotIn('profile-nudge', self.as_seen_by(dan, '/'))
+
+  def instagram_of(self, user_db):
+    """(their name on Instagram, whether they said no to the question)."""
+    user_db = self.stored(user_db)
+    return user_db.instagram, user_db.instagram_no
+
+  def test_instagram_is_one_question_on_the_homepage(self):
+    from datetime import datetime
+
+    long_ago = datetime(2021, 3, 1)
+
+    def asked(user_db, path='/'):
+      """What their homepage asks for: 'instagram', 'profile' or nothing."""
+      page = self.as_seen_by(user_db, path)
+      found = [
+        name
+        for name, mark in (
+          ('instagram', 'data-instagram-ask'),
+          ('profile', 'action="/profile/photo/later/"'),
+        )
+        if mark in page
+      ]
+      self.assertLess(len(found), 2)  # one thing at a time
+      return found[0] if found else None
+
+    # In their first days a photo and a phone come first. After that this one does: a tap
+    # answers it for good, and the other may stay there for months.
+    self.assertEqual(asked(self.alice), 'profile')
+    self.alice.created = long_ago
+    self.alice.put()
+    self.assertEqual(asked(self.alice), 'instagram')
+    self.client.post('/profile/instagram/no/')
+    self.assertEqual(asked(self.alice), 'profile')
+    # With nothing missing on their profile it asks at once.
+    self.bob.photo, self.bob.phone = 1, '+306941234567'
+    self.bob.put()
+    self.assertEqual(asked(self.bob), 'instagram')
+    self.client.post('/profile/instagram/yes/', data={'name': 'bob'})
+    self.assertIsNone(asked(self.bob))
+    # Everybody else is asked too, on the homepage that they have, and nobody in the lobby.
+    dan = self.member_of('dan', 'chess', 'padel', created=long_ago)
+    self.assertEqual(asked(dan), 'instagram')
+    dan.clubs = []
+    dan.put()
+    self.assertIsNone(asked(dan))
+    self.client.get('/signout/')
+    self.assertNotIn('data-instagram-ask', self.page('/'))
+    self.assertIn('/signin/', self.client.post('/profile/instagram/no/').location)
+
+  def test_a_yes_and_a_no_to_instagram(self):
+    def answer(said, **data):
+      return self.client.post('/profile/instagram/%s/' % said, data=data, follow_redirects=True)
+
+    self.login(self.alice)
+    # What can't be a name is no answer.
+    for wrong in ('', '@', 'alice plays', 'alice..plays', 'https://www.instagram.com/p/C1a2B3/'):
+      self.assertIn('Δεν μοιάζει με όνομα του Instagram.', answer('yes', name=wrong).text, wrong)
+      self.assertEqual(self.instagram_of(self.alice), ('', False))
+    # A yes comes with their name, and then everybody sees it on their page.
+    page = answer('yes', name='https://www.instagram.com/Alice.Plays/?igsh=abc').text
+    self.assertIn('Έτοιμο, @alice.plays.', page)
+    self.assertEqual(self.instagram_of(self.alice), ('alice.plays', False))
+    self.client.get('/signout/')
+    self.assertIn('href="https://www.instagram.com/alice.plays/"', self.page('/alice/'))
+    self.assertNotIn('player-instagram', self.page('/bob/'))
+    # A no takes one tap, and another one brings the question back.
+    self.login(self.bob)
+    page = answer('no', name='bob').text
+    self.assertIn('action="/profile/instagram/undo/"', page)
+    self.assertNotIn('data-instagram-ask', page)
+    self.assertEqual(self.instagram_of(self.bob), ('', True))
+    answer('undo')
+    self.assertEqual(self.instagram_of(self.bob), ('', False))
+    # That is only for a no, also when it was open on another phone.
+    self.login(self.alice)
+    answer('undo')
+    self.assertEqual(self.instagram_of(self.alice), ('alice.plays', False))
+    self.assertEqual(self.client.get('/profile/instagram/no/').status_code, 405)
+    self.assertEqual(answer('maybe').status_code, 404)
+
+  def test_instagram_on_the_profile(self):
+    data = {'nickname': 'Ali', 'name': 'Alice', 'username': 'alice', 'phone': ''}
+
+    def save(name):
+      return self.client.post('/profile/', data=data | {'instagram': name})
+
+    def admins_see(user_db):
+      page = self.as_seen_by(self.admin, '/admin/user/%d/update/' % user_db.key.id())
+      return re.search('<dt>Instagram</dt><dd>(.*?)</dd>', page)[1]
+
+    self.login(self.alice)
+    # Nothing in it before they answer is no answer: the homepage still asks.
+    save('')
+    self.assertEqual(self.instagram_of(self.alice), ('', False))
+    self.assertNotIn('Έχεις πει όχι', self.page('/profile/'))
+    # A name is a yes, however it is typed.
+    save(' @Alice_Plays ')
+    self.assertEqual(self.instagram_of(self.alice), ('alice_plays', False))
+    self.assertIn('value="alice_plays"', self.page('/profile/'))
+    self.assertIn('Δεν μοιάζει με όνομα του Instagram.', save('alice!').text)
+    self.assertEqual(self.instagram_of(self.alice), ('alice_plays', False))
+    # So is a form that was open since before there was a field for it.
+    self.client.post('/profile/', data=data)
+    self.assertEqual(self.instagram_of(self.alice), ('alice_plays', False))
+    self.assertEqual(admins_see(self.alice), '@alice_plays')
+    # Without it, it is a no, until they write it again.
+    self.login(self.alice)
+    for _ in range(2):
+      save('')
+      self.assertEqual(self.instagram_of(self.alice), ('', True))
+    self.assertIn('Έχεις πει όχι', self.page('/profile/'))
+    self.assertEqual((admins_see(self.alice), admins_see(self.bob)), ('No', 'No answer yet'))
+    self.login(self.alice)
+    save('alice')
+    self.assertEqual(self.instagram_of(self.alice), ('alice', False))
+
+  def tags_on(self, path, box=None, by=None):
+    """Whom somebody can tag in a story of this page, from its box if it has one: '' for
+    nobody, None when they have no story there."""
+    self.client.get('/signout/')
+    if by:
+      self.login(by)
+    page = self.page(path)
+    if box:
+      self.assertEqual('data-ask="%s"' % box in page, 'id="%s"' % box in page)
+      if 'id="%s"' % box not in page:
+        return None
+      page = page.split('id="%s"' % box)[1].split('</dialog>')[0]
+    found = re.search('data-story-tags="([^"]*)"', page)
+    return found[1] if found else ''
+
+  def say_instagram(self, user_db, name='', no=False):
+    user_db = self.stored(user_db)
+    user_db.instagram, user_db.instagram_no = name, no
+    user_db.put()
+    return user_db
+
+  def test_the_names_on_instagram_go_with_the_story_of_a_match(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    match = '/match/%d/' % self.model.Match.query().get().key.id(), 'match-story'
+    # Nobody has answered: as if nobody had asked.
+    self.assertEqual(self.tags_on(*match), '')
+    # After a yes everybody has their name ready, but for them: nobody tags themselves.
+    self.say_instagram(self.alice, 'alice.plays')
+    self.assertEqual(self.tags_on(*match), '@alice.plays')
+    self.assertEqual(self.tags_on(*match, by=self.bob), '@alice.plays')
+    self.assertEqual(self.tags_on(*match, by=self.alice), '')
+    self.say_instagram(self.bob, 'b_o_b')
+    self.assertEqual(self.tags_on(*match, by=self.carol), '@alice.plays @b_o_b')
+    self.assertEqual(self.tags_on(*match, by=self.alice), '@b_o_b')
+    # After a no they have no story to make, and the rest have no name of theirs.
+    self.say_instagram(self.bob, no=True)
+    self.assertIsNone(self.tags_on(*match, by=self.bob))
+    self.assertEqual(self.tags_on(*match, by=self.carol), '@alice.plays')
+    # The same for somebody who is gone.
+    self.stored(self.alice).key.delete()
+    self.assertEqual(self.tags_on(*match), '')
+
+  def test_the_names_on_instagram_go_with_every_other_picture(self):
+    players = self.slam_players(4)
+    self.say_instagram(self.alice, 'alice.plays')
+    self.say_instagram(self.bob, 'b_o_b')
+    self.say_instagram(self.carol, no=True)
+    # A live match.
+    live = '/live/%s/' % self.open_live().ref, 'live-story'
+    self.assertEqual(self.tags_on(*live), '@alice.plays @b_o_b')
+    self.assertEqual(self.tags_on(*live, by=self.alice), '@b_o_b')
+    self.assertIsNone(self.tags_on(*live, by=self.carol))
+    # Somebody's year: whoever they met the most. The buttons are not only for Instagram, so
+    # after a no they stay.
+    self.submit(self.bob, self.bob, self.alice, 2, 1, day=date(2025, 5, 4))
+    self.submit(self.carol, self.carol, self.alice, 2, 1, day=date(2025, 5, 4))
+    with self.on_day(date(2025, 12, 26)):
+      self.assertEqual(self.tags_on('/2025/mine/', by=self.bob), '@alice.plays')
+      self.assertEqual(self.tags_on('/2025/bob/'), '@b_o_b @alice.plays')
+      self.assertEqual(self.tags_on('/2025/mine/', by=self.carol), '')
+      page = self.page('/2025/mine/')
+      self.assertIn('data-picture-share', page)
+      self.assertNotIn('αυτοκόλλητο Link', page)
+    # The poster of a draw has everybody who was in it.
+    slam_db = self.draw_slam(self.make_slam(players))
+    poster = '/slam/%s/' % slam_db.ref, 'slam-poster'
+    self.assertEqual(set(self.tags_on(*poster).split()), {'@alice.plays', '@b_o_b'})
+    self.assertEqual(self.tags_on(*poster, by=self.stored(self.alice)), '@b_o_b')
+    self.assertEqual(self.tags_on(*poster, by=self.stored(self.carol)), '')
+
+  def test_the_names_on_instagram_go_with_the_running_stories(self):
+    import secret_pages
+
+    maker = self.fill_the_pages()
+    rider = self.model.User.get_by('username', secret_pages.member_of('road'))
+    self.share('road')
+    self.say_instagram(maker, 'the.maker')
+    self.say_instagram(rider, 'the.rider')
+    page = self.as_seen_by(self.alice, self.at('road'))
+    boxes = re.findall(r'<dialog class="ask picture-box story-box" id="([^"]+)"', page)
+    self.assertGreater(len(boxes), 2)
+    for box in boxes:
+      self.assertIn('@the.rider', self.tags_on(self.at('road'), box, by=self.alice), box)
+      self.assertNotIn('@the.rider', self.tags_on(self.at('road'), box, by=rider), box)
+    self.say_instagram(self.alice, no=True)
+    self.assertNotIn('<dialog class="ask picture-box', self.as_seen_by(self.alice, self.at('road')))
 
   def test_whatsapp_only_for_club_members(self):
     import util
@@ -21654,6 +22165,16 @@ class AppTest(unittest.TestCase):
       self.backstage('gig/', stage=stage, where='The cellar', day=day)
       found['gig'].append(self.ads_for()['gig'])
       self.backstage('gig/%s/' % self.wall()[-1]['id'])
+    self.put_songs(an_mp3(60, 'New one'))
+    self.client.post('/tv/backstage/track/%s/' % self.tracks()[0]['id'], data={'on': '1'})
+    found['track'], found['flyer'] = [self.ads_for()['track']], []
+    ready = r'"/tv/backstage/flyer/(record-\w+)/"'
+    for id in re.findall(ready, self.client.get('/tv/backstage/').text):
+      self.backstage('flyer/%s/' % id)
+      found['flyer'].append(self.ads_for()['flyer'])
+      self.backstage('flyer/%s/' % id)
+    self.backstage('flyer/', head='We need a drummer', song=self.tracks()[0]['id'])
+    found['flyer'].append(self.ads_for()['flyer'])
     self.assertEqual(set(found), {kind.name for kind in tv_spots.KINDS})
     for kind, ads in found.items():
       for one in ads:
@@ -26096,6 +26617,11 @@ class AppTest(unittest.TestCase):
       self.assertEqual(response.headers['Content-Type'], 'image/jpeg')
       self.assertEqual(Image.open(BytesIO(response.data)).size, size)
       self.assertLess(len(response.data), 600 * 1000)  # WhatsApp
+    # Nothing of poker has a name to tag on it, and after a no the story goes from here too.
+    self.say_instagram(self.alice, 'alice.plays')
+    self.assertEqual(self.tags_on(story, 'gus-story', by=self.bob), '')
+    self.say_instagram(self.bob, no=True)
+    self.assertIsNone(self.tags_on(story, 'gus-story', by=self.bob))
     # The same door as the night's own.
     night_db = night_db.key.get(use_cache=False)
     night_db.private, night_db.special = True, 'new-year'
@@ -28246,19 +28772,19 @@ class AppTest(unittest.TestCase):
     self.assertEqual(re.findall(r'name="(.*?)" value="(.*?)" checked', page), [('area', luck)])
     # Looking changes nothing.
     self.assertIsNone(self.model.PokerHouses.get_by_id('poker'))
-    # The cards go in the order of the taps, five of them, one for each topic.
+    # As many as they like, one answer to each question but for those that go along.
+    rules = [
+      *('smoke-out', 'shoes-off', 'drinks-house', 'drinks-coaster', 'noise-ten', 'until-dawn'),
+      *('guests-yes', 'pets-dog', 'pets-cat', 'late-wait', 'drunk-sofa', 'drunk-taxi'),
+    ]
     data = {
-      'rule': ['smoke-out', 'smoke-in', 'shoes-off', 'until-dawn', 'pets-dog', 'late-wait', 'nope'],
-      'order': 'late-wait,pets-dog,smoke-out',
-      **{'deck': 'kem', 'chips': 'none', 'mat': 'nope'},
+      'rule': [*rules, 'smoke-in', 'nope'],
+      **{'deck': 'kem', 'chips': 'none', 'mat': 'nope', 'area': 'manhattan'},
     }
     response = self.client.post(url, data=data)
     self.assertTrue(response.location.endswith('/clubs/poker/#houses'))
     house = poker_house.of(self.alice)
-    self.assertEqual(
-      [rule.key for rule in house.rules],
-      ['late-wait', 'pets-dog', 'smoke-out', 'shoes-off', 'until-dawn'],
-    )
+    self.assertEqual([rule.key for rule in house.rules], rules)
     self.assertEqual(self.supplies_of(self.alice), ['kem', False, True])
     # Its first hand came with that, and no other save changes it.
     self.assertEqual(len(house.cards), 5)
@@ -28266,14 +28792,15 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/clubs/poker/').get_data(as_text=True)
     self.assertIn('Τα πρώτα σου φύλλα: ' + house.hand, page)
     page = self.client.get(url).get_data(as_text=True)
-    # Five rules, two of the three, where it is, and the balcony of whoever smokes there. Which
-    # kind of mat it has nobody has said.
-    self.assertEqual(page.count('checked'), 9)
+    # Its rules, two of the three, where it is, and the balcony of whoever smokes there. Which
+    # kind of mat it has nobody has said. All the others are still there to tap.
+    self.assertEqual(re.findall(r'name="rule" value="(.*?)" checked', page), rules)
+    self.assertEqual(page.count('checked'), len(rules) + 4)
     self.assertIn('name="balcony" value="balcony" checked', page)
-    self.assertIn('name="order" value="late-wait,pets-dog,smoke-out,shoes-off,until-dawn"', page)
+    self.assertNotIn('disabled', page)
     # Back to the night they came from, and never to another site.
     for back, where in (('/poker/12/', '/poker/12/'), ('https://evil.example/', None)):
-      response = self.client.post(url, data={'rule': 'smoke-no', 'order': '', 'next': back})
+      response = self.client.post(url, data={'rule': 'smoke-no', 'area': 'manhattan', 'next': back})
       self.assertNotIn('evil', response.location)
       if where:
         self.assertTrue(response.location.endswith(where), response.location)
@@ -28301,7 +28828,7 @@ class AppTest(unittest.TestCase):
       return self.client.get('/clubs/poker/').get_data(as_text=True)
 
     # Theirs is for whoever lives there, and for whoever runs the club.
-    data = {'rule': 'smoke-out', 'order': '', 'deck': 'other', 'mat': 'none'}
+    data = {'rule': 'smoke-out', 'area': 'brooklyn', 'deck': 'other', 'mat': 'none'}
     self.login(self.alice)
     self.assertEqual(self.client.get(url(self.bob)).status_code, 403)
     self.assertEqual(self.client.post(url(self.bob), data=data).status_code, 403)
@@ -28361,7 +28888,7 @@ class AppTest(unittest.TestCase):
 
     self.poker_players()
     self.login(self.alice)
-    taps = {'rule': ['pets-dog', 'smoke-no'], 'order': 'smoke-no', 'deck': 'kem', 'chips': 'none'}
+    taps = {'rule': ['smoke-no', 'pets-dog'], 'area': 'jersey', 'deck': 'kem', 'chips': 'none'}
     self.client.post('/poker/house/', data={**taps, 'kids': 'kids'})
     house, was = poker_house.of(self.alice), poker_house.said(self.alice)
     night_db = self.new_night(place='')
@@ -28370,7 +28897,7 @@ class AppTest(unittest.TestCase):
     self.member_of('trinity', 'poker', owns=['poker'])
 
     def change(**data):
-      return self.client.post(url, data={'rule': 'late-start', 'order': '', **data})
+      return self.client.post(url, data={'rule': 'late-start', 'area': 'brooklyn', **data})
 
     # The way there is in its line on the Poker page, and on every night at the place.
     self.login(founder)
@@ -28423,9 +28950,8 @@ class AppTest(unittest.TestCase):
     GooglePhotos(self)
     self.login(self.alice)
     # Tapped and not saved: they are in the address (site/house.ts), and nowhere else.
-    tapped = 'late-wait%2Cpets-dog%2Cpets-cat%2Cnope&deck=kem&mat=none&kids=kids&area=manhattan'
-    page = self.page('/poker/house/?order=' + tapped)
-    self.assertIn('name="order" value="late-wait,pets-dog"', page)
+    tapped = 'deck=kem&mat=none&kids=kids&area=manhattan&rule=pets-dog&rule=late-wait&rule=nope'
+    page = self.page('/poker/house/?' + tapped)
     self.assertEqual(
       re.findall(r'name="(.*?)" value="(.*?)" checked', page),
       [
@@ -28434,8 +28960,7 @@ class AppTest(unittest.TestCase):
       ],
     )
     self.assertIn(
-      'name="next" value="/poker/house/?order=%s#google-photos"' % '&amp;'.join(tapped.split('&')),
-      page,
+      'name="next" value="/poker/house/?%s#google-photos"' % tapped.replace('&', '&amp;'), page
     )
     self.assertIsNone(self.model.PokerHouses.get_by_id('poker'))
 
@@ -28606,7 +29131,7 @@ class AppTest(unittest.TestCase):
       return 'name="fire" value="fire" checked' in self.page(path)
 
     # A tap on the form, with the rest, by whoever lives there.
-    taps = {'rule': 'smoke-out', 'order': 'smoke-out'}
+    taps = {'rule': 'smoke-out', 'area': 'brooklyn'}
     self.login(self.alice)
     self.assertFalse(lit(mine))
     self.client.post(mine, data=taps)
@@ -28623,8 +29148,8 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.supplies_of(self.alice), [True, False, True])
     self.assertTrue(lit(mine))
     # Tapped and not saved yet, on the way to Google Photos and back.
-    self.assertFalse(lit(mine + '?order=smoke-out&deck=kem'))
-    self.assertTrue(lit(mine + '?order=&fire=fire'))
+    self.assertFalse(lit(mine + '?area=brooklyn&rule=smoke-out&deck=kem'))
+    self.assertTrue(lit(mine + '?area=brooklyn&fire=fire'))
 
     # Whoever runs the club puts it out, and takes that back.
     self.login(neo)
@@ -28634,7 +29159,8 @@ class AppTest(unittest.TestCase):
     self.client.post(url + 'back/')
     self.assertTrue(poker_house.of(self.alice).fire)
     # A place that has only that says so too.
-    self.client.post('/poker/house/%d/' % self.bob.key.id(), data={'order': '', 'fire': 'fire'})
+    bobs = '/poker/house/%d/' % self.bob.key.id()
+    self.client.post(bobs, data={'area': 'jersey', 'fire': 'fire'})
     night_db.place = 'Boboσπιτο'
     night_db.put()
     self.assertEqual(burning(self.alice, night), (['Boboσπιτο'], 0))
@@ -28693,6 +29219,50 @@ class AppTest(unittest.TestCase):
     self.assertIn('pets-cat fire', there)
     self.assertNotIn('pets-cat !fire', there + gone)
 
+  def table_on(self, page):
+    """The table of the place on a page: the rules on its cards, '' for a card without one,
+    and what is on each side of it that isn't waiting for a tap."""
+    cards = re.findall(r'<li class="house-card [^"]*" data-rule="(.*?)"', page)
+    sides = re.findall(r'(?s)<ul class="house-around">(.*?)</ul>', page)
+    around = r'<li class="house-(?:mini|pet )" data-(?:rule|home)="(.*?)"'
+    return cards, [re.findall(around, side) for side in sides]
+
+  def test_poker_house_has_five_cards_and_the_rest_around_the_table(self):
+    import house_rules
+    import poker_house
+
+    self.poker_players()
+    self.login(self.alice)
+    form, night = '/poker/house/', '/poker/%d/' % self.new_night(place='').key.id()
+    best = ['smoke-no', 'shoes-off', 'drinks-house', 'noise-ten', 'until-one']
+    rest = ['drinks-coaster', 'guests-ask', 'pets-dog', 'pets-cat', 'pets-feed', 'late-wait']
+    poker_house.save(self.alice, [*rest, *best])
+    # Half of the small ones on each side, with the cat over there and the dog in front. It has
+    # one of the shoes from the door.
+    sides = [
+      ['drinks-coaster', 'pets-feed', 'pets-cat'],
+      ['guests-ask', 'late-wait', 'pets-dog shoes-off'],
+    ]
+    for path in (form, night, '/clubs/poker/'):
+      page = self.page(path)
+      self.assertEqual(self.table_on(page), (best, sides), path)
+      for words in ('<small>Παρέα</small> <b>Ρώτα πρώτα</b>', 'Έχει γάτα</b>', 'Έχει σκύλο</b>'):
+        self.assertIn(words, page)
+    # The line that opens on a phone has all of them, the five first.
+    signs = re.findall(r'<img class="(.*?)" src="/p/img/house/(\S+)\.svg"', self.page(night))
+    self.assertEqual(signs, [('', rule) for rule in best] + [('is-small', rule) for rule in rest])
+    # On the form both animals are there to come with a tap, and it knows what goes along.
+    poker_house.save(self.alice, ['late-round'])
+    page = self.page(form)
+    self.assertEqual(self.table_on(page), (['late-round', '', '', '', ''], [[], []]))
+    self.assertEqual(page.count('class="house-pet is-off"'), 3)
+    along = re.findall(r'name="rule" value="(\S+)" (?:checked)? data-along>', page)
+    self.assertEqual(sorted(along), sorted(house_rules.ALONG))
+    # Everywhere else what isn't there is left out, with its side of the table.
+    self.assertEqual(self.table_on(self.page(night))[1], [])
+    poker_house.save(self.alice, ['pets-cat'])
+    self.assertEqual(self.table_on(self.page(night)), ([''] * 5, [['pets-cat']]))
+
   def stops_on(self, page):
     """The stops of the subway under the houses of a page: [(gang, area)], those that are
     there and those of the form that wait for a tap."""
@@ -28710,7 +29280,7 @@ class AppTest(unittest.TestCase):
     neo = self.member_of('neo', 'poker', owns=['poker'])
     mine, url = '/poker/house/', '/poker/house/%d/' % self.alice.key.id()
     night = '/poker/%d/' % self.new_night(place='').key.id()
-    taps = {'rule': 'pets-cat', 'order': 'pets-cat', 'chips': 'old'}
+    taps = {'rule': 'pets-cat', 'chips': 'old'}
 
     def gang():
       return poker_house.of(self.alice).gang
@@ -29245,7 +29815,7 @@ class AppTest(unittest.TestCase):
 
     self.poker_players()
     night = '/poker/%d/' % self.new_night(place='').key.id()
-    form, taps = '/poker/house/', {'rule': ['pets-cat', 'noise-eleven'], 'order': 'pets-cat'}
+    form, taps = '/poker/house/', {'rule': ['pets-cat', 'noise-eleven'], 'area': 'brooklyn'}
 
     def parts(page):
       return {part for part in self.home_on(page)[0] if re.search('kids|noise', part)}
@@ -30141,7 +30711,7 @@ class AppTest(unittest.TestCase):
     for user_db in (self.alice, self.bob):
       poker_house.save(user_db, ['pets-cat'])
       self.login(user_db)
-      felts += re.findall(r'<div class="house-felt" style="(.*?)">', self.page('/poker/house/'))
+      felts += re.findall(r'<div class="house-felt ?" style="(.*?)">', self.page('/poker/house/'))
     grounds = [ground for ground, _line, _signs in card_backs.GROUNDS.values()]
     for user_db, felt in zip((self.alice, self.bob), felts, strict=True):
       ground, line = re.fullmatch(r'--felt: (#\w{6}); --line: (#\w{6})', felt).groups()
@@ -33698,6 +34268,7 @@ class AppTest(unittest.TestCase):
         'match',
         'owner',
         'house',
+        'band-flyer',
       },
     )
     self.poker_players()
@@ -33717,6 +34288,7 @@ class AppTest(unittest.TestCase):
       'road/shop',
       'dinner/%d' % bet_db.key.id(),
       'house/%d' % self.bob.key.id(),
+      'band-flyer',
       'match/%d' % match_id,
     ]
     for where in names:
@@ -34834,6 +35406,14 @@ class AppTest(unittest.TestCase):
     self.assertIn('fi-gb-sct', self.page('/bob/'))
     self.client.post('/teams/details/', data=data | {'country': 'xx'})
     self.assertEqual(self.stored(kenji).country, 'gb-sct')
+    # Their Instagram, if they like, on their own page. Nobody asks them for it.
+    self.assertNotIn('player-instagram', self.page('/kenji.drop/'))
+    self.assertNotIn('data-instagram-ask', self.page('/'))
+    wrong = self.client.post('/teams/details/', data=data | {'instagram': 'kenji drop'})
+    self.assertIn('Δεν μοιάζει με όνομα του Instagram.', wrong.text)
+    self.client.post('/teams/details/', data=data | {'instagram': '@Kenji.Drop'})
+    self.assertEqual(self.instagram_of(kenji), ('kenji.drop', False))
+    self.assertIn('href="https://www.instagram.com/kenji.drop/"', self.page('/kenji.drop/'))
     # Their photo too, and nobody else's.
     photo = {'photo': (self._image((300, 200)), 'me.jpg')}
     self.assertEqual(self.client.post('/profile/photo/', data=photo).status_code, 302)
@@ -37427,6 +38007,51 @@ class AppTest(unittest.TestCase):
     tap('ideas/%d/' % idea.key.id(), **{'is': 'gone'})
     self.assertIsNone(ideas.query().get())
     self.assertEqual(people.query(people.home == his.home).count(), 1)
+
+  def test_the_rules_of_the_head_of_the_families(self):
+    """In their list, with a line to the one who listens, and for that one in the admin too. The
+    other admins have never heard of it."""
+    opener = self.start_family()
+    hers = self.open_house(self.carol)
+    room, admin = '/family/homes/', '/admin/branches/families/'
+    say = lambda text='Hello?': self.client.post(
+      '/branches/families/say/', data={'text': text, 'next': room}
+    )
+    self.assertIn('Nobody yet, so it is yours to run.', self.page(admin))
+    self.login(self.carol)
+    self.assertEqual(say().status_code, 404)
+
+    # Whoever opens the houses ticks it on one, and nobody gives it from the admin.
+    self.login(opener)
+    self.client.post('/family/homes/%d/head/' % hers.key.id())
+    card = self.card(room)
+    self.assertIn('Αρχηγός των οικογενειών: οι κανόνες', card)
+    self.assertNotIn('<form', card)
+    self.assertIn('It goes with a house.', self.page(admin))
+    self.assertEqual(self.client.post(admin, data={'to': ''}).status_code, 404)
+
+    self.login(self.carol)
+    self.assertIn('<details class="branch-rules" open>', self.card(room))
+    self.client.post('/branches/families/read/', data={'next': room})
+    self.assertIn('Τους διάβασες στις', self.card(room))
+    self.assertTrue(say('A song for each house').location.endswith(room))
+    self.assertIn('A song for each house', self.card(room))
+
+    lists = ('/admin/branches/', '/admin/user/', '/admin/user/%d/update/' % self.carol.key.id())
+    for user_db, sees in ((opener, True), (self.admin, False)):
+      self.login(user_db)
+      self.assertEqual(self.client.get(admin).status_code, 200 if sees else 404)
+      for path in lists:
+        page = self.page(path)
+        self.assertEqual('The families' in page, sees, path)
+        self.assertEqual('A song for each house' in page, sees and path == lists[0], path)
+      self.assertEqual(say().status_code, 404)
+
+    # It is over with the tick.
+    self.login(opener)
+    self.client.post('/family/homes/%d/head/' % hers.key.id())
+    self.login(self.carol)
+    self.assertEqual(say().status_code, 404)
 
   def test_a_house_can_look_its_own_way(self):
     from unittest import mock

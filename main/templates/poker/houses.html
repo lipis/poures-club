@@ -37,8 +37,7 @@
                 <b class="home-warm">{{_('Καλορίζικο!')}}</b>
               # endif
             </div>
-            <div class="house-felt {{'has-fire' if house.fire}}" style="{{felt_css(house.user)}}">
-              {{cards.hand(house)}}
+            # call cards.table(house)
               # set said = house.supplies|rejectattr('has', 'none')|list
               ## The photo is for those who can change it, and for whoever comes to a night there.
               # set sees_photo = house.photo and form_url
@@ -57,7 +56,7 @@
                   # endif
                 </div>
               # endif
-            </div>
+            # endcall
             # if form_url and not mine
               <div class="house-tools">
                 {{cards.to_form(house, form_url, mine, 'btn-sm')}}

@@ -1,5 +1,6 @@
 # extends 'base.html'
 # import 'macro/qr_card.html' as qr with context
+# import 'macro/story.html' as stories with context
 
 ## A member's own year in review (my_year.py has the words): the slides of the
 ## tour of the clubs (templates/tour.html, script/site/tour.ts, style/tour.css)
@@ -139,7 +140,10 @@
                 <a class="tour-open" href="{{url_for('year_review', year=year)}}"><span class="bi bi-people"></span> {{_('Όλη η παρέα')}}</a>
                 <button type="button" class="tour-open tour-again" data-tour-again><span class="bi bi-arrow-counterclockwise"></span> {{_('Ξανά από την αρχή')}}</button>
               </div>
-              <p class="tour-hint">{{_('Η Κοινοποίηση αντιγράφει και τον σύνδεσμο της χρονιάς. Στο Instagram βάλε το αυτοκόλλητο Link και κάνε επικόλληση.')}}</p>
+              {{stories.story_tags(instagram_tags([me, rival_db]))}}
+              # if has_stories()
+                <p class="tour-hint">{{_('Η Κοινοποίηση αντιγράφει και τον σύνδεσμο της χρονιάς. Στο Instagram βάλε το αυτοκόλλητο Link και κάνε επικόλληση.')}}</p>
+              # endif
             # endif
           </div>
           <div class="tour-art">{{picture(slide)}}</div>

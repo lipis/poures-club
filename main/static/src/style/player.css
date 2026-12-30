@@ -82,9 +82,10 @@
 .player-header-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
-.player-whatsapp {
+.player-chip.player-whatsapp {
   background: color-mix(in srgb, var(--oc-green-6) 12%, transparent);
   color: var(--oc-green-9);
   &:hover,
