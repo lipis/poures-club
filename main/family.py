@@ -22,7 +22,9 @@ door is a tour of the house (family_tour.py).
 
 The page is a house to go down through the years: everyone is at the one they
 were born in, each generation on its own floor. What everyone is to everyone
-else is worked out in kin.py, and everyone sees the family from their own side.
+else is worked out in kin.py, and everyone sees the family from their own side. Which of
+the generations with a name they are of, a Boomer or a Millennial, is on their card too
+(family_cohorts.py).
 What is coming to each of them is in family_clock.py. Under the house are the
 photos in one stream, year by year, with the days worth remembering in each
 (family_years.py). The keeper adds them, and whoever the keeper lets (adds_photos()):

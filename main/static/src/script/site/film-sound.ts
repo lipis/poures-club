@@ -1,7 +1,30 @@
 // What is heard in the films about space (film.ts), made on the spot like the songs of the
 // toys (family-toys.ts), with no file to download. The tunes belong to everybody.
+import {pageSignal} from '../common/page';
 import {hertz} from './family-toys';
 import type {Heard} from './film';
+
+/** Plays each of these so many ms from now, and stops them all when what it returns is
+ * called. Only in a tap: browsers let a page make a sound only from one. */
+export const speaker = (): ((
+  ...sounds: [ms: number, heard: Heard][]
+) => () => void) => {
+  let context: AudioContext | null = null;
+  pageSignal().addEventListener('abort', () => void context?.close());
+  return (...sounds) => {
+    try {
+      context ||= new AudioContext();
+      void context.resume().catch(() => {});
+      const out = context.createGain();
+      out.connect(context.destination);
+      const now = context.currentTime + 0.02;
+      for (const [ms, heard] of sounds) heard(context, out, now + ms / 1000);
+      return () => out.disconnect();
+    } catch {
+      return () => {}; // no sound here: whatever moves still does
+    }
+  };
+};
 
 const noises = new WeakMap<BaseAudioContext, AudioBuffer>();
 
@@ -41,7 +64,8 @@ export const roar =
     source.stop(at + seconds);
   };
 
-const ring = (
+/** Something that is struck: loud at once, and then less and less. */
+export const ring = (
   context: BaseAudioContext,
   out: AudioNode,
   at: number,
