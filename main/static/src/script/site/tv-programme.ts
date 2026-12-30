@@ -15,6 +15,7 @@ import {runKidsCountdown} from './kids-countdown';
 import {clockText, isStill, learn, Spots, sing, Tube} from './tv';
 import {prepare, Replay} from './tv-replay';
 import {playIn} from './tv-sound';
+import {see} from './tv-tally';
 import {seatOf, showWatching} from './tv-watching';
 
 const TENNIS = 'tennis';
@@ -462,6 +463,17 @@ class Player {
       this.ads += MORE;
       this.ends += MORE * AD * 1000;
     }
+  }
+
+  /** What is on, for the numbers of the channel (tv-tally.ts). */
+  get names(): string[] {
+    const {mode, channel} = this;
+    const {kind} = this.tube.spot?.dataset ?? {};
+    const names = [`channel:${channel.key}`];
+    if (mode === 'match') names.push('show:live');
+    else if (mode === 'ads') names.push(...(kind ? [`spot:${kind}`] : []));
+    else if (mode !== 'ident') names.push(`show:${this.show.name}`);
+    return names;
   }
 
   /** What the guide says of the channel that is on. */
@@ -1158,6 +1170,7 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
     if (away && now - away > ROOM_EVERY) void look();
     away = 0;
     player.tick();
+    see(root.dataset.tally, player.names);
     if (isShowing && !player.isAsked) {
       // It is over, and from here on this is the channel.
       isShowing = false;

@@ -18,6 +18,7 @@ import {later} from '../common/page';
 import {isCinema} from './cinema';
 import type {Stage} from './live-stage';
 import {learn, Spots, sing, Tube} from './tv';
+import {see} from './tv-tally';
 
 type Shot = 'court' | 'scene' | 'spot';
 
@@ -153,6 +154,19 @@ export class Director {
     this.countBack();
     this.knock();
     this.rally();
+    if (['play', 'rest'].includes(state)) this.count();
+  }
+
+  /** What the numbers of the channel say of it (tv_ratings.py). */
+  private count(): void {
+    const kind = this.spot?.dataset.kind;
+    const names = ['channel:tennis', 'show:live'];
+    see(this.root.dataset.tally, kind ? [...names, `spot:${kind}`] : names);
+  }
+
+  /** The ad that is on, big or small. */
+  private get spot(): HTMLElement | null {
+    return this.half?.spot ?? this.set?.spot ?? null;
   }
 
   private cut(shot: Shot, ms: number, spot: HTMLElement | null = null): void {
@@ -234,8 +248,7 @@ export class Director {
     );
     const texts = board ? all('text', board) : [];
     if (texts.length !== 3) return;
-    const spot = this.half?.spot ?? this.set?.spot;
-    const sign = spot?.dataset.sign || board?.dataset.sign || '';
+    const sign = this.spot?.dataset.sign || board?.dataset.sign || '';
     for (const text of [texts[0], texts[2]])
       if (text.textContent !== sign) {
         text.textContent = sign;
