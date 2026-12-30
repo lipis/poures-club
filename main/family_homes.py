@@ -11,10 +11,14 @@ Everybody in a house reads on top of it who else has a key (keys()), and its kee
 in their letter too, before they put anybody in.
 
 The keeper of one of them can be the head of the families as well (FamilyPerson.heads): they
-keep the same list, say who has a family and whose is next, open houses, and write down
-ideas. What is inside a house stays with whoever lives there, so the head goes
+keep the same list, say who has a family and whose is next, open houses, pick how one looks,
+and write down ideas. What is inside a house stays with whoever lives there, so the head goes
 in only where the keeper has given them a key (lets_in). The first house has no other
 way in either.
+
+A house can look its own way (LOOKS). That is only drawings, colours and a few words of its
+own, by a class on the page (control/family.private): what there is in it and who sees it is
+the same in all of them.
 
 No page of the site says that any of this is there, but to those two.
 """
@@ -27,15 +31,37 @@ import model
 
 BOARD = 'board'
 
+# class_name: of its pages. garden: what is around it when it is seen from the street
+# (macro/family.html, front), from the biggest on the left.
+Look = namedtuple('Look', 'key icon name class_name garden')
+LOOKS = (
+  Look('', '🏡', 'Το σπίτι με τον κήπο', '', '🌳 🌷 🌼 🐈'.split()),
+  Look('crooked', '🦇', 'Το στραβό σπίτι', 'is-crooked', '🌲 🍄 🕯️ 🐈‍⬛'.split()),
+)
+LOOKS_BY_KEY = {look.key: look for look in LOOKS}
 
-def keeper_of(home):
-  """The keeper of a house, as family.Person, or None when there is no such house."""
+
+def look_by(key):
+  return LOOKS_BY_KEY.get(key, LOOKS[0])
+
+
+def keeper_db_of(home):
   if home != family.KEEPER and not home.isdigit():
     return None
   person_db = model.FamilyPerson.get_by_id(home if home == family.KEEPER else int(home))
-  if not person_db or person_db.gone or not person_db.is_keeper:
-    return None
-  return family.persons([person_db])[0]
+  return person_db if person_db and not person_db.gone and person_db.is_keeper else None
+
+
+def look_of(home):
+  """How a house looks. home: '' for a page of no house."""
+  keeper_db = keeper_db_of(home)
+  return look_by(keeper_db.look if keeper_db else '')
+
+
+def keeper_of(home):
+  """The keeper of a house, as family.Person, or None when there is no such house."""
+  keeper_db = keeper_db_of(home)
+  return family.persons([keeper_db])[0] if keeper_db else None
 
 
 def opener():
@@ -107,7 +133,7 @@ def sender_of(person):
 
 # state: 'ready' (not sent yet), 'sent' or 'in'. people: how many live there, came: how many
 # of them have been in.
-Home = namedtuple('Home', 'keeper state people came')
+Home = namedtuple('Home', 'keeper state people came look')
 
 
 def homes():
@@ -122,6 +148,7 @@ def homes():
       'in' if not family.is_new(keeper.db) else 'sent' if keeper.db.sent else 'ready',
       len(living[keeper.home]),
       sum(bool(db.came or db.is_keeper and not family.is_new(db)) for db in living[keeper.home]),
+      look_by(keeper.db.look),
     )
     for keeper in everyone()
   ]

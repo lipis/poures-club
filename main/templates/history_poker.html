@@ -3,7 +3,10 @@
 # from 'macro/poker_room.html' import room with context
 # from 'macro/clock24.html' import clock
 # import 'macro/persona.html' as cast with context
+# from 'macro/poker_street.html' import street as street_of with context
 # import 'macro/poker_career.html' as careers with context
+# from 'macro/poker_door.html' import title as pub_name
+# from 'macro/poker_news.html' import bar with context
 
 # block content
   <div class="row history-page poker-page">
@@ -15,8 +18,8 @@
           # include 'poker/letter.html'
         # endif
         <div class="pdoor-words">
-          <div class="history-kicker">{{_('Κάπου κάτω από τη Νέα Υόρκη')}}</div>
-          <h1>{{_('Πόκερ')}}</h1>
+          <div class="history-kicker">{{_('Πόκερ στο υπόγειο')}}</div>
+          {{pub_name()}}
           <p>{{_('Αν στην πρώτη μισή ώρα δεν έχεις βρει τον πουρέ του τραπεζιού, είσαι εσύ.')}}</p>
           # if nights.next
             <a class="proom-next" href="{{url_for('poker_night', ref=nights.next.ref)}}">
@@ -41,11 +44,17 @@
           <nav class="history-toc">
             <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
             <a href="{{url_for('rules_poker')}}"><span class="bi bi-list-ol"></span> {{_('Κανόνες')}}</a>
+            # if watches
+              <a href="{{url_for('poker_office')}}#door"><span class="bi bi-door-open-fill"></span> {{_('Η πίσω πόρτα')}}</a>
+            # endif
             <a href="{{url_for('club_poker', view='door')}}"><span class="bi bi-door-closed"></span> {{_('Τι βλέπουν οι άλλοι')}}</a>
           </nav>
         </div>
         {{room(table, url_for('poker_office'), url_for('poker_cameras') if watches else '')}}
       </header>
+
+      ## The big nights, on the bar upstairs (control/poker_news.py).
+      {{bar(papers, held, held and poker_name(held), held and poker_when(held))}}
 
       ## Where they play online: its members are asked until they answer (poker_online.py).
       # set answer = connect_answer('poker') if joined else {}
@@ -87,6 +96,8 @@
           <span class="bi bi-chevron-right" aria-hidden="true"></span>
         </a>
       # endif
+
+      {{street_of(street, my_id)}}
 
       ## Dealt into as many columns as fit the window (layout.css).
       <div class="page-columns poker-columns">

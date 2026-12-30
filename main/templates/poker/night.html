@@ -100,6 +100,10 @@
       # if keeps_invitation and not invite_link
         <a class="btn btn-default btn-sm poker-big-link" href="{{url_for('poker_invitation', ref=night_db.ref)}}"><span class="bi bi-envelope-open"></span> {{_('Η πρόσκλησή σου')}}</a>
       # endif
+      ## A big night is on the front page (control/poker_news.py), for whoever is in the club.
+      # if front_page
+        <a class="btn btn-default btn-sm poker-big-link" href="{{url_for('poker_edition', ref=night_db.ref)}}"><span class="bi bi-newspaper"></span> The Daily Peel</a>
+      # endif
       # if night_db.tournament and night_db.status != 'closed'
         <a class="btn btn-default btn-sm poker-big-link" href="{{url_for('poker_clock', ref=night_db.ref)}}"><span class="bi bi-display"></span> {{_('Μεγάλο ρολόι')}}</a>
       # endif

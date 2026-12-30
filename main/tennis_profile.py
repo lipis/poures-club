@@ -5,7 +5,8 @@ about their tennis, and nothing else.
    (control/tennis.py), and nobody types anything. Their tennis nationality is any flag in
    the world, whoever they are and wherever they live: "We are all Greeks, but what's your
    tennis nationality?" Until they pick one they play for the club, which has a flag of its
-   own (flags.OURS). Then the hand, the backhand, and the shot they are proud of.
+   own (flags.OURS). Then the hand, the backhand, the shot they are proud of, and where
+   they prepare for the Finals (CAMPS, camps.py).
 2. What their matches say: this year and all the years next to each other, on every
    surface and in the situations that count (win_loss), and against everybody they have
    played (rivals).
@@ -43,8 +44,19 @@ SHOTS = [
   Pick('net', 'dice-5', 'Το φιλέ', 'Το φιλέ'),
   Pick('moan', 'megaphone', 'Η γκρίνια', 'Η γκρίνια'),
 ]
+# Where somebody prepares (Lipis, 2026-12-30: "somebody is traveling around in the
+# mountains, somebody is in the city, somebody in the academy"). A kind of place and never
+# an address. says: what goes on there. Each has its picture, static/img/camps/<key>.svg.
+CAMPS = [
+  Pick('mountain', 'snow2', 'Στα βουνά', 'Μαζεύει οξυγόνο για το τρίτο σετ.'),
+  Pick('city', 'buildings', 'Στην πόλη', 'Ψάχνει ελεύθερο γήπεδο. Και πάρκινγκ.'),
+  Pick('academy', 'mortarboard', 'Στην ακαδημία', 'Εκατό σερβίς πριν από το πρωινό.'),
+  Pick('village', 'house-heart', 'Στο χωριό', 'Τη διατροφή την έχει αναλάβει η γιαγιά.'),
+  Pick('couch', 'tv', 'Στον καναπέ', 'Βλέπει Poures TV και το λέει ανάλυση.'),
+  Pick('retired', 'umbrella', 'Στη σύνταξη', 'Λέει ότι σταμάτησε. Το λέει κάθε χρόνο.'),
+]
 # The field of model.User that each of them is, without its tennis_.
-PICKS = {'hand': HANDS, 'backhand': BACKHANDS, 'shot': SHOTS}
+PICKS = {'hand': HANDS, 'backhand': BACKHANDS, 'shot': SHOTS, 'camp': CAMPS}
 
 # On top of the list, for whoever doesn't look for one: the club and where the good ones
 # come from.

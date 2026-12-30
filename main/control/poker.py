@@ -33,6 +33,7 @@ import og_cards
 import poker
 import poker_gus
 import poker_house
+import poker_news
 import poker_notify
 import poker_stats
 import poker_store
@@ -754,35 +755,89 @@ def host_context(night_db):
 
 
 def night_house(night_db, user_db):
-  """The place of a night, for whoever may know where it is (poker_house.py)."""
-  return poker_house.at(night_db) if poker_store.sees_place(user_db, night_db) else None
+  """The place of a night, for whoever may know where it is (poker_house.py). Its photo is
+  for those who are asked there, until they say no or the night is over. Everybody can open
+  a demo, and the place in it is real: there only whoever runs the club sees it."""
+  house = poker_house.at(night_db) if poker_store.sees_place(user_db, night_db) else None
+  shows_photo = (
+    night_db.status != 'closed'
+    and answers_invitation(user_db, night_db) != 'no'
+    and (not night_db.demo or poker_store.runs_club(user_db))
+  )
+  return house if shows_photo or not house else house._replace(photo='')
 
 
-def house_context(night_db, user_db, views):
+def house_context(night_db, user_db, views, host=False):
   """The place of a night that is still to come: of the deck, the chips and the mat, what
   it covers, who of the table (their `views` by id) brings the rest, and what a tap of
   this visitor does. 'has': whoever lives there has one now, for every night. 'bring':
-  they bring it to this one, and 'back': they don't after all."""
+  they bring it to this one, and 'back': they don't after all, or the host takes it back.
+
+  The host says who brings what is missing, or could be better, as they have talked about it
+  already (Lipis, 2026-12-30): `picks` are the ones to tap. They can do that too where nobody
+  has said what there is. And as long as nobody brings what is missing, the host and whoever
+  lives there find where to order it."""
   house = night_house(night_db, user_db)
   if not house:
     return {}
   # In a demo nobody says anything about their real place.
   lives = bool(user_db) and user_db.key == house.user.key and not night_db.demo
   me = poker_store.me_id(user_db, night_db)
+  brings = night_db.brings or {}
   supplies = []
-  for key, name, has in house.supplies:
-    by = None if has else views.get((night_db.brings or {}).get(key))
-    if has or by:
-      tap = 'back' if by and by['id'] == me else ''
+  for thing in house.supplies:
+    # Whatever is better than the house's own comes first.
+    slot = house_rules.BETTER + thing.key
+    by = None if thing.good else views.get(brings.get(slot))
+    if not by and not thing.has:
+      slot = thing.key
+      by = views.get(brings.get(slot))
+    picks = who_brings(thing, views, house) if host and not by and not thing.good else []
+    if thing.has is None and not by and not picks:
+      continue
+    if by:
+      own = by['user'] and poker_house.at_home(thing.key, [by['user']])[by['user']]
+      words = own.words if own else ''
     else:
-      tap = 'has' if lives else 'bring' if me in views else ''
-    if has is not None:
-      supplies.append({'key': key, 'name': name, 'has': has, 'by': by, 'tap': tap})
+      words = thing.words
+    tap = ''
+    if by:
+      tap = 'back' if host or by['id'] == me else ''
+    elif thing.has is False:
+      tap = 'has' if lives else 'bring' if me in views and not host else ''
+    supplies.append(
+      {
+        'key': thing.key,
+        'name': thing.name,
+        'words': words,
+        'has': thing.has,
+        'by': by,
+        'tap': tap,
+        'slot': slot,
+        'picks': picks,
+        'orders': (host or lives) and not by and thing.has is False,
+      }
+    )
   return {
     'house': house,
     'supplies': supplies,
     'asks_supplies': lives and house.unsaid,
   }
+
+
+def who_brings(thing, views, house):
+  """Whoever of the table can bring one of the three to a place that isn't theirs, with what
+  they have at home: the good ones first, and last those who have none."""
+  others = [view for view in views.values() if view['user'] != house.user.key.id()]
+  theirs = poker_house.at_home(thing.key, [view['user'] for view in others if view['user']])
+
+  def order(pick):
+    own = pick['own']
+    if not own or own.has is None:
+      return 2
+    return (0 if own.good else 1) if own.has else 3
+
+  return sorted(({'who': view, 'own': theirs.get(view['user'])} for view in others), key=order)
 
 
 def live_context(night_db, user_db, error=None):
@@ -913,7 +968,7 @@ def live_context(night_db, user_db, error=None):
     ),
   }
   if night_db.status == 'open':
-    context.update(house_context(night_db, user_db, views))
+    context.update(house_context(night_db, user_db, views, host))
   if night_db.tournament:
     context.update(tour_context(night_db, context, now))
   if night_db.private and host:
@@ -983,6 +1038,7 @@ def invitation_context(night_db, user_db, state, error=None):
     'late': poker_store.small_hours(local),
     'place': poker_store.place_name(night_db),
     'place_text': poker_store.place_text(night_db),
+    'home': night_house(night_db, user_db),  # as it is drawn, its photo and its fireplace
     'max_now': max_now,
     'later_max': night_db.later_max if (night_db.later_max or 0) > max_now else 0,
     'later_hours': poker.LATER,
@@ -1253,6 +1309,10 @@ def poker_night(ref):
     is_own=poker_store.is_own(user_db, night_db),
     my_invitation=poker_store.invitation_state(user_db, night_db),
     keeps_invitation=keeps_invitation(user_db, night_db),
+    front_page=night_db.status == 'closed'
+    and not (night_db.demo or night_db.rehearsal)
+    and poker_store.is_member(user_db)
+    and poker_news.is_big(night_db),
     **context,
   )
 
@@ -1720,20 +1780,28 @@ def tap(night_db, user_db, what, form, host, now):
     # What their own place has for the game, on this night and on every other.
     if night_db.demo or not poker_house.lives_there(user_db, night_db):
       return 'not-yours'
-    poker_house.save(user_db, has=form.getlist('has'))
+    said, thing = house_rules.covered(form), form.get('thing')
+    if thing:  # only this one, that wasn't there
+      if thing not in said:
+        return 'not-yours'
+      said = {thing: said[thing]}
+    poker_house.save(user_db, has=said)
     return None
 
   if night_db.status == 'closed':
     return poker.CLOSED
 
   if what == 'bring':
-    # What the place hasn't got for the game. Nobody hears of it: whoever looks sees it.
-    thing = form.get('thing')
+    # What the place hasn't got for the game, or whoever has a better one: that only the
+    # host says. Nobody hears of it: whoever looks sees it.
+    thing, who, yes = form.get('thing') or '', form.get('who') or me, form.get('yes') == '1'
+    ours = who == me and not (yes and thing.startswith(house_rules.BETTER))
 
     def bring(db):
-      if thing not in dict(house_rules.SUPPLIES) or not poker.find(db.players, me):
+      known = thing.removeprefix(house_rules.BETTER) in dict(house_rules.SUPPLIES)
+      if not known or not poker.find(db.players, who) or not (host or ours):
         return 'not-yours'
-      db.brings = poker.bring(db.brings, thing, me, form.get('yes') == '1')
+      db.brings = poker.bring(db.brings, thing, who, yes, picked=not ours)
 
     return poker_store.change(night_db, bring)[1]
 

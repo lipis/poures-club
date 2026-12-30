@@ -1,0 +1,573 @@
+/* THE DAILY PEEL, on the bar of the pub (macro/poker_news.html). How big the words are on a
+   sheet of it depends on how wide that is. */
+.peel-bar {
+  --wood: color-mix(in srgb, var(--oc-orange-9) 40%, var(--oc-gray-9));
+  --grain: color-mix(in srgb, var(--oc-orange-9) 27%, var(--oc-gray-9));
+  margin: 0 0 28px;
+  padding: 26px 34px 38px;
+  overflow: hidden;
+  border-radius: 22px;
+  background:
+    radial-gradient(56% 420px at 50% 0, color-mix(in srgb, var(--oc-yellow-5) 30%, transparent), transparent),
+    repeating-linear-gradient(transparent 0 74px, var(--grain) 74px 77px),
+    var(--wood);
+  h2 {
+    margin: 0 0 20px;
+    color: var(--oc-white);
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-align: left;
+  }
+  @media (--phone) {
+    padding: 20px 14px 26px;
+  }
+  /* Only one from before lies next to the last one. */
+  &:has(> .peel-rest > :only-child) {
+    @media (--laptop-up) {
+      display: grid;
+      grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
+      align-items: start;
+      column-gap: 26px;
+      > h2 {
+        grid-column: 1 / -1;
+      }
+      > .peel-rest {
+        margin-top: 10px;
+      }
+    }
+  }
+}
+.peel {
+  --ink: var(--oc-gray-9);
+  position: relative;
+  container: sheet / inline-size;
+  padding: 12px 16px 16px;
+  background: color-mix(in srgb, var(--oc-yellow-0) 45%, var(--oc-gray-1));
+  box-shadow: 4px 5px 0 color-mix(in srgb, var(--oc-black) 36%, transparent);
+  color: var(--ink);
+  font-family: Georgia, 'Times New Roman', serif;
+  line-height: 1.45;
+  rotate: 0.7deg;
+  transition: translate 0.15s;
+  &:nth-child(even) {
+    rotate: -0.8deg;
+  }
+  &:has(a:hover) {
+    translate: 0 -3px;
+  }
+  &.is-big {
+    padding: 20px 28px 26px;
+    rotate: -0.5deg;
+    @media (--phone) {
+      padding: 14px 14px 18px;
+    }
+    @media (--tablet-up) {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+      column-gap: 28px;
+      > :not(.peel-figure, .peel-photo, .peel-text) {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+}
+/* Its name, and what kind of an edition this is. */
+.history-page .peel-mast {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--ink);
+  font-size: 11px;
+  line-height: 1.1;
+  text-transform: uppercase;
+  b {
+    font-size: 21px;
+    white-space: nowrap;
+  }
+  span {
+    font-family: var(--font-family-display);
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-align: right;
+  }
+  .peel:not(.is-big) > & span {
+    @container sheet (width < 270px) {
+      display: none;
+    }
+  }
+  .is-big > & {
+    flex-wrap: wrap;
+    font-size: clamp(12px, 1.8cqi, 18px);
+    b {
+      font-size: clamp(28px, 5.5cqi, 56px);
+    }
+  }
+}
+.history-page .peel-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 5px 0 10px;
+  padding: 3px 0;
+  border: solid var(--ink);
+  border-width: 3px 0 1px;
+  color: var(--ink);
+  font-size: 12px;
+  .is-big > & {
+    font-size: 14px;
+  }
+}
+.history-page .peel-head {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  .is-big > & {
+    margin: 4px 0 18px;
+    font-size: clamp(30px, 6.4cqi, 70px);
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+    /* A tap anywhere on the sheet. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+  }
+}
+
+/* What there is instead of a photo: the characters, in black and white and in dots. */
+.peel-photo {
+  --brick: var(--oc-gray-6);
+  --mortar: var(--oc-gray-7);
+  position: relative;
+  container-type: inline-size;
+  align-self: start;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid var(--ink);
+  background:
+    radial-gradient(circle at 50% 26%, color-mix(in srgb, var(--oc-white) 62%, transparent), transparent 62%),
+    linear-gradient(var(--mortar) 2px, transparent 2px) 0 0 / 100% 14px,
+    conic-gradient(at 2px 14px, transparent 270deg, var(--mortar) 0) 0 0 / 40px 28px,
+    conic-gradient(at 2px 14px, transparent 270deg, var(--mortar) 0) 20px 14px / 40px 28px,
+    var(--brick);
+  filter: grayscale(1) contrast(1.15);
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, color-mix(in srgb, var(--oc-black) 42%, transparent) 0.7px, transparent 1.1px) 0 0 / 4px 4px;
+  }
+  &:not(.is-pub) {
+    /* Where the sign is (.pdoor-sign), over all of them. */
+    --wide: 400;
+    --from: 14;
+    --sign: 50;
+    .pdoor-sign {
+      display: none;
+    }
+    /* Next to a column of words that is longer than it is. */
+    .is-big & {
+      @container sheet (440px < width < 800px) {
+        aspect-ratio: 1;
+        .pdoor-sign {
+          display: flex;
+        }
+      }
+    }
+  }
+  &.is-pub {
+    /* How much of the street there is on it. */
+    --wide: 354;
+    --from: 72;
+    --sign: 43;
+    background: var(--oc-gray-8);
+    .pdoor-scene {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      mask: none;
+    }
+  }
+}
+.peel-row,
+.peel-crowd {
+  --size: min(35cqw, 122cqw / var(--faces));
+  position: absolute;
+  bottom: -1cqw;
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  .persona-face {
+    position: static;
+    flex: none;
+    width: var(--size);
+    height: var(--size);
+    margin-inline: calc(var(--size) * -0.1);
+    filter: none;
+  }
+  /* The ones at the back. */
+  &:not(:last-child) {
+    --size: min(30cqw, 122cqw / var(--faces));
+    bottom: 24cqw;
+  }
+  &.is-star {
+    --size: 47cqw;
+  }
+}
+/* On both sides of whoever stands in front of them. --faces: how many there are on one side. */
+.peel-crowd:not(:last-child) {
+  --size: min(27cqw, 50cqw / var(--faces));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 19cqw;
+  > span {
+    display: flex;
+    justify-content: center;
+  }
+}
+.peel-nobody {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: var(--ink);
+  font-family: var(--font-family-display);
+  font-size: 5cqw;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  &.bi {
+    font-size: 24cqw;
+  }
+}
+/* Who that is, from the left. */
+.history-page .peel-names {
+  margin: 8px 0 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.peel-text {
+  .history-page & p {
+    margin: 0 0 12px;
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .history-page .is-big > & .peel-lead {
+    font-size: clamp(19px, 2.3cqi, 25px);
+    font-weight: 700;
+    line-height: 1.38;
+  }
+  .peel:not(.is-big) > & {
+    margin-top: 10px;
+  }
+  .is-big > & {
+    @media (--tablet-down) {
+      margin-top: 14px;
+    }
+    @media (--tablet-up) {
+      margin-top: 0;
+    }
+  }
+  .history-page & .peel-more {
+    margin: 0;
+    font-family: var(--font-family-display);
+    font-size: 15px;
+    font-weight: 800;
+  }
+  blockquote {
+    margin: 0 0 14px;
+    padding: 0;
+    border: 0;
+    font-size: clamp(21px, 2.6cqi, 28px);
+    font-style: italic;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  cite {
+    display: block;
+    margin-top: 4px;
+    font-family: var(--font-family-display);
+    font-size: 13px;
+    font-style: normal;
+    font-weight: 700;
+  }
+}
+.peel-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  margin: 0 0 14px;
+  padding: 10px 0;
+  border: solid var(--ink);
+  border-width: 1px 0;
+  font-family: var(--font-family-display);
+  font-size: 14px;
+  list-style: none;
+  b {
+    display: block;
+    font-size: clamp(27px, 3.3cqi, 36px);
+    font-weight: 800;
+    line-height: 1.1;
+  }
+}
+/* The ones from before, next to each other. On a phone they go off to the side. */
+.peel-rest {
+  display: grid;
+  gap: 24px;
+  margin-top: 30px;
+  @media (--tablet-up) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    > .peel {
+      flex: 1 1 270px;
+      max-width: 400px;
+    }
+  }
+  @media (--phone) {
+    grid-auto-columns: 78%;
+    grid-auto-flow: column;
+    gap: 16px;
+    margin: 18px -14px -26px;
+    padding: 8px 14px 30px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    > .peel {
+      scroll-snap-align: center;
+    }
+  }
+}
+
+/* The page of one of them ---------------------------------------------------------- */
+.peel-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 20px;
+  margin: 0 0 16px;
+  > a {
+    padding: 8px 0;
+    font-size: 17px;
+    font-weight: 700;
+  }
+}
+/* The back door, for whoever holds it. */
+.peel-door {
+  --lamp: var(--oc-red-6);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 14px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  font-size: 16px;
+  .bi {
+    margin-right: 4px;
+    color: var(--lamp);
+  }
+  &.is-out {
+    --lamp: var(--oc-green-5);
+  }
+}
+.peel-both {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+  margin: 0 0 28px;
+  @media (--laptop-up) {
+    &.has-table {
+      grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    }
+  }
+  > section {
+    margin: 0;
+  }
+}
+.peel-log {
+  padding: 26px 30px 18px;
+  border-radius: 22px;
+  background: linear-gradient(var(--oc-gray-9), color-mix(in srgb, var(--oc-gray-9) 40%, var(--oc-black)));
+  color: var(--oc-white);
+  @media (--phone) {
+    padding: 20px 16px 12px;
+  }
+  h2 {
+    margin: 0 0 10px;
+    color: var(--oc-white);
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-align: left;
+  }
+  .clock24 {
+    font-size: 19px;
+  }
+  [data-led] {
+    display: inline-flex;
+    gap: 0.13em;
+  }
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 8px 16px;
+    min-height: 66px;
+    padding: 9px 0;
+    border-top: 1px solid color-mix(in srgb, var(--oc-white) 13%, transparent);
+    @media (--phone) {
+      column-gap: 12px;
+    }
+  }
+  .history-page & li p {
+    margin: 0;
+    color: var(--oc-white);
+    font-size: 17px;
+    line-height: 1.35;
+  }
+}
+.history-page .peel-hours {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 20px;
+  color: var(--oc-yellow-4);
+  font-size: 16px;
+  font-weight: 700;
+  .clock24 {
+    font-size: 26px;
+  }
+}
+.peel-place {
+  color: var(--oc-yellow-4);
+  font-family: var(--font-family-display);
+  font-size: 19px;
+}
+.peel-who {
+  display: flex;
+  .persona-face {
+    position: static;
+    flex: none;
+    width: 48px;
+    height: 48px;
+  }
+  /* Many of them have a line of their own, and on a phone two are many. */
+  li:has(.persona-face:nth-child(3)) & {
+    grid-column: 2 / -1;
+    flex-wrap: wrap;
+  }
+  li:has(.persona-face:nth-child(2)) & {
+    @media (--phone) {
+      grid-column: 2 / -1;
+    }
+  }
+}
+.peel-table {
+  h2 {
+    margin: 0 0 10px;
+    font-size: 24px;
+    font-weight: 800;
+    text-align: left;
+  }
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-top: 1px solid var(--ui-border);
+    > b {
+      font-family: var(--font-family-display);
+      font-size: 19px;
+      text-align: center;
+    }
+    > :is(a, .peel-stranger) {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      color: var(--ui-text);
+      font-weight: 700;
+    }
+  }
+  .persona,
+  .peel-stranger > .bi {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+  }
+  .peel-stranger > .bi {
+    display: grid;
+    place-content: center;
+    background: var(--oc-gray-2);
+    color: var(--oc-gray-6);
+    font-size: 24px;
+  }
+  em {
+    color: var(--ui-muted);
+    font-size: 15px;
+    font-style: normal;
+    font-weight: 700;
+    white-space: nowrap;
+    &.is-up {
+      color: var(--ui-win);
+    }
+    &.is-down {
+      color: var(--ui-loss);
+    }
+  }
+}
+.peel-around {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0 0 28px;
+  > a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    font-weight: 700;
+  }
+  small {
+    display: block;
+    color: var(--ui-muted);
+    font-size: 14px;
+    font-weight: 400;
+  }
+  .is-newer {
+    margin-left: auto;
+    text-align: right;
+  }
+}

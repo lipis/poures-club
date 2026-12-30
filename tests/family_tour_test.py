@@ -71,19 +71,18 @@ class FamilyTourTest(unittest.TestCase):
 
 
 class FamilyCardTest(unittest.TestCase):
-  def draw(self, name):
-    data = family_card.draw(name)
+  def draw(self, name, look=''):
+    data = family_card.draw(name, look)
     self.assertLess(len(data), 300 * 1024)  # WhatsApp shows nothing much bigger
     image = Image.open(io.BytesIO(data))
     self.assertEqual((image.format, image.size), ('JPEG', family_card.SIZE))
     return image.convert('L')
 
   def test_every_name_is_written_on_the_envelope(self):
-    blank = self.draw('')
     names = ('Ό', 'Μαρία', 'Ζαχαροπλαστείο', 'Παππούς Χαράλαμπος', 'W' * 30, 'Θεία 💌 Ρένα')
-    for name in names:
-      with self.subTest(name):
-        image = self.draw(name)
+    for look, name in [(look, name) for look in family_card.PAINTS for name in names]:
+      with self.subTest(name, look=look):
+        blank, image = self.draw('', look), self.draw(name, look)
         self.assertNotEqual(image.tobytes(), blank.tobytes())
         # Never over the stripes around the envelope.
         for box in ((0, 0, 125, 630), (1075, 0, 1200, 630), (0, 545, 1200, 630)):

@@ -26,17 +26,23 @@
     --wood: color-mix(in srgb, var(--oc-orange-9) 46%, var(--oc-gray-9));
   }
 }
-/* On a big screen a letter (poker-letter.css) makes the box taller than the room, and then
-   it shows what is over it: the shop, and the street with whoever passes by. */
+/* On a big screen the club sees the whole house: the pub, the street with whoever passes by,
+   and under them its own room. */
+.history-page .pdoor-hero:has(> .proom:not(.office-room)) {
+  @media (--laptop-up) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+    min-height: 666px;
+    padding-top: 32px;
+  }
+}
 .proom-street,
 .proom .pdoor-sign {
-  display: none;
-  @media (--laptop-up) {
-    display: grid;
+  @media (--tablet-down) {
+    display: none;
   }
 }
 .proom .pdoor-sign {
-  top: -46.6cqw;
+  --sign: -237;
 }
 .proom .proom-back {
   @media (--laptop-up) {

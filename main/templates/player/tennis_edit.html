@@ -45,7 +45,7 @@
         </section>
         <section class="story-card tennis-style">
           # for field, label, options in picks
-            <h2>{{_(label)}}</h2>
+            <h2 id="{{field}}">{{_(label)}}</h2>
             <div class="tennis-options is-{{field}}" role="group" aria-label="{{_(label)}}">
               # for one in options
                 <button type="button" class="tennis-option" data-pick="{{field}}" value="{{one.key}}" data-says="{{_(one.says)}}" aria-pressed="{{'true' if one == hero[field] else 'false'}}"><span class="bi bi-{{one.icon}}" aria-hidden="true"></span> {{_(one.name)}}</button>

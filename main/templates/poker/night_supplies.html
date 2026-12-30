@@ -1,37 +1,80 @@
 ## Of the deck, the chips and the mat, what the house covers on this night and who
 ## brings the rest (control/poker.house_context). One tap covers a thing, and then
-## nobody is asked for it any more. In a preview there is nothing to tap.
+## nobody is asked for it any more. The host taps whoever brings it, as they have said
+## so already: for one that the house has, but somebody has better, or that nobody has said
+## a word about, behind a tap. In a preview there is nothing to tap.
 # import 'macro/poker_house.html' as cards
 
-# macro taps(thing)
-  <form class="house-supply {{'is-missing' if not thing.by}} has-tap" method="POST" action="{{act_url}}" data-poker-form>
-    {{action_form.csrf_token}}
-    # if thing.tap == 'has'
-      <input type="hidden" name="do" value="has">
-      # for other in house.supplies if other.has or other.key == thing.key
-        <input type="hidden" name="has" value="{{other.key}}">
-      # endfor
-    # else
-      <input type="hidden" name="do" value="bring">
-      <input type="hidden" name="thing" value="{{thing.key}}">
-      <input type="hidden" name="yes" value="{{1 if thing.tap == 'bring' else 0}}">
-    # endif
-    # if thing.by
-      {{cards.covered(thing)}}
-      <button type="submit" class="house-supply-back" title="{{_('Αναίρεση')}}" aria-label="{{_('Αναίρεση')}}: {{_(thing.name)}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>
-    # else
-      <img src="/p/img/house/{{thing.key}}.svg" alt=""> {{_(thing.name)}}
-      <button type="submit" class="btn btn-default">{{_('Έχω πια') if thing.tap == 'has' else _('Φέρνω εγώ')}}</button>
-    # endif
+# macro fields(what, thing, yes='1')
+  {{action_form.csrf_token}}
+  <input type="hidden" name="do" value="{{what}}">
+  <input type="hidden" name="thing" value="{{thing}}">
+  # if what == 'bring'
+    <input type="hidden" name="yes" value="{{yes}}">
+  # endif
+# endmacro
+
+## The table, those who have a good one at home first.
+# macro picks(thing)
+  <form class="house-picks" method="POST" action="{{act_url}}" role="group" aria-label="{{_(thing.name)}}: {{_('Ποιος φέρνει;')}}" data-poker-form>
+    {{fields('bring', thing.slot)}}
+    # for pick in thing.picks
+      # set own = pick.own
+      <button type="submit" name="who" value="{{pick.who.id}}" class="{{'is-good' if own and own.good}} {{'is-none' if own and own.has is false}}">
+        # if pick.who.user_db
+          <img class="poker-avatar" src="{{pick.who.user_db.avatar_url_size(96)}}" alt="" loading="lazy">
+        # else
+          <span class="poker-avatar poker-avatar-guest" aria-hidden="true"><span class="bi bi-person"></span></span>
+        # endif
+        <b>{{pick.who.name}}</b>
+        # if own and (own.words or own.has is false)
+          <small>{{_(own.words) if own.words else _('Δεν έχει')}}</small>
+        # endif
+      </button>
+    # endfor
   </form>
 # endmacro
 
 <div class="house-supplies">
   # for thing in supplies
-    # if thing.tap and not preview
-      {{taps(thing)}}
+    # if preview
+      # if thing.has is not none or thing.by
+        {{cards.supply(thing)}}
+      # endif
+    # elif thing.by and thing.tap
+      <form class="house-supply has-tap" method="POST" action="{{act_url}}" data-poker-form>
+        {{fields('bring', thing.slot, yes='0')}}
+        <input type="hidden" name="who" value="{{thing.by.id}}">
+        {{cards.covered(thing)}}
+        <button type="submit" class="house-supply-back" title="{{_('Αναίρεση')}}" aria-label="{{_('Αναίρεση')}}: {{_(thing.name)}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>
+      </form>
+    # elif thing.picks and thing.has is not false
+      <details class="house-supply has-picks {{'is-unsaid' if thing.has is none}}" id="{{thing.slot}}">
+        <summary>{% if thing.has %}{{cards.covered(thing)}}{% else %}<img src="/p/img/house/{{thing.key}}.svg" alt=""> {{_(thing.name)}}{% endif %} <span class="bi bi-caret-down-fill" aria-hidden="true"></span></summary>
+        <span class="house-picks-ask">{{_('Ποιος φέρνει;')}}</span>
+        {{picks(thing)}}
+      </details>
+    # elif thing.has is false and not thing.by and (thing.tap or thing.picks or thing.orders)
+      <div class="house-supply is-missing has-tap {{'has-picks' if thing.picks}}">
+        <img src="/p/img/house/{{thing.key}}.svg" alt=""> <span class="house-supply-name">{{_(thing.name)}}{% if thing.picks %} <span class="house-picks-ask">{{_('Ποιος φέρνει;')}}</span>{% endif %}</span>
+        # if thing.picks
+          {{picks(thing)}}
+        # endif
+        # if thing.orders
+          {{cards.order(thing)}}
+        # endif
+        # if thing.tap
+          <form method="POST" action="{{act_url}}" data-poker-form>
+            {{fields(thing.tap, thing.slot)}}
+            <button type="submit" class="btn btn-default">{{_('Έχω πια') if thing.tap == 'has' else _('Φέρνω εγώ')}}</button>
+          </form>
+        # endif
+      </div>
     # else
       {{cards.supply(thing)}}
     # endif
   # endfor
+  # if coming
+    {{cards.kids(house)}}
+  # endif
 </div>

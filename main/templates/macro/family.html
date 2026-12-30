@@ -334,6 +334,9 @@ data-look="{{toy.look}}"{% if toy.hue %} data-hue="{{toy.hue}}"{% endif %}
     # endif
     {{line}}
     <p class="post-sign" style="--n: {{words}}"><span>{{sender.nickname}}</span> {{face(sender)}}</p>
+    # if crooked
+      <p class="post-ps">{{_('ΥΓ. Η πόρτα τρίζει. Το κάνει από χαρά.')}}</p>
+    # endif
     {{caller()}}
   </section>
 # endmacro
@@ -342,8 +345,8 @@ data-look="{{toy.look}}"{% if toy.hue %} data-hue="{{toy.hue}}"{% endif %}
 ## The house from the street (family-tour.css): these at its windows and somebody at
 ## the door. lit: how many windows there are when there is nobody to show, and on: in how many
 ## of them the light is on. outside: who of them hasn't come in yet, and is at the bell
-## (family-bell.css).
-# macro front(people, door=None, lit=6, extra='', outside=None, on=99)
+## (family-bell.css). look: of the house (family_homes.LOOKS), when it isn't that of the page.
+# macro front(people, door=None, lit=6, extra='', outside=None, on=99, look=None)
   # set windows = people|length or lit
   # set across = in_a_row(windows, 5 if windows > 12 else 4 if windows > 6 else 3)
   <div class="house-front {{extra}}" style="--across: {{across}}; --rows: {{(windows / across)|round(0, 'ceil')|int}}">
@@ -371,6 +374,6 @@ data-look="{{toy.look}}"{% if toy.hue %} data-hue="{{toy.hue}}"{% endif %}
         <span class="front-bell" aria-hidden="true">🔔</span>
       # endif
     </div>
-    <span class="front-garden" aria-hidden="true"><i>🌳</i><i>🌷</i><i>🌼</i><i>🐈</i></span>
+    <span class="front-garden" aria-hidden="true">{% for one in (look or house_look).garden %}<i>{{one}}</i>{% endfor %}</span>
   </div>
 # endmacro

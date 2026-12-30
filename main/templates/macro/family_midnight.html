@@ -13,9 +13,10 @@
 # endmacro
 
 
+## Its title is what it is called with, in the letters of the house.
 # macro eve(eve, shots, cast, kids, missions, me)
   <section class="family-eve" id="eve">
-    <h2>{{_('Παραμονή Πρωτοχρονιάς')}}</h2>
+    {{caller()}}
     <div class="eve-both{{' is-one' if not kids}}">
       <div class="eve-grown">
         <h3>{{_('Για τους μεγάλους')}}</h3>

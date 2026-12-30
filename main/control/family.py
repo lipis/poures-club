@@ -26,6 +26,7 @@ import family_card
 import family_clock
 import family_cohorts
 import family_contacts
+import family_crooked
 import family_homes
 import family_midnight
 import family_room
@@ -515,14 +516,20 @@ def at_home():
 ###############################################################################
 # The page
 ###############################################################################
-def private(template, html_class='', **values):
+def private(template, html_class='', home=None, **values):
   """A page that nothing on the way keeps a copy of. With more than one house for them, it
-  says on top in which they are (bit/house_bar.html)."""
+  says on top in which they are (bit/house_bar.html). home: whose look it has, when that is
+  not the house they are in (family_homes.LOOKS)."""
   me = family_person()
+  if home is None:
+    home = me.home if me else ''
+  look = family_homes.look_of(home)
   response = flask.make_response(
     flask.render_template(
       template,
-      html_class=('family-page ' + html_class).strip(),
+      html_class=' '.join(filter(None, ('family-page', look.class_name, html_class))),
+      house_look=look,
+      crooked=family_crooked if look.key == 'crooked' else None,
       panta_rhei=panta_rhei,
       cohorts=family_cohorts,
       in_house=family_homes.keeper_of(me.home) if me else None,
@@ -634,6 +641,7 @@ def page(form=None, link=None):
     fridge=fridge,
     fresh=[one for one in fridge if one.person.id != me.id and (today - one.since).days < FRESH],
     blank=[one for one in kids if not one.drawing and family.is_theirs(me, one, people, today)],
+    now=panta_rhei.to_local(now),
     today=today,
     form=form,
     link=link,
@@ -961,6 +969,7 @@ def family_invitation(token):
   return private(
     'family_invitation.html',
     'invitation-page',
+    home=person.home,
     title='Πρόσκληση',
     share_title=_('{name}, έχεις πρόσκληση', name=person.called),
     description=_('Είναι μόνο για σένα. Πάτα για να την ανοίξεις.'),
@@ -980,7 +989,8 @@ def family_invitation_card(token):
   _people, person = invited(token)
   if not person:
     flask.abort(404)
-  response = flask.make_response(family_card.draw(person.nickname))
+  look = family_homes.look_of(person.home)
+  response = flask.make_response(family_card.draw(person.nickname, look.key))
   response.headers['Content-Type'] = 'image/jpeg'
   response.headers['Cache-Control'] = 'private, max-age=3600'
   return response
