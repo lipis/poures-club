@@ -1,6 +1,6 @@
 name: iPhone lab
 
-# Temporary: tries the steps of the installation on a simulated iPhone.
+# Temporary: walks the way to the app on a simulated iPhone, in Greek.
 
 on:
   push:
@@ -16,37 +16,59 @@ jobs:
       fail-fast: false
       matrix:
         runner: [macos-26, xcode-27]
-        test: [test1Page, test2Safari]
+        test: [test3Real]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       LAB_OUT: /tmp/lab
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_INSTALL_CLEANUP: 1
+      UV_PROJECT_ENVIRONMENT: temp/venv
     steps:
       - uses: actions/checkout@v4
 
-      - name: Boot an iPhone
+      - name: Start an iPhone in Greek
         run: |
           mkdir -p $LAB_OUT
           read UDID IOS NAME ROOT < <(python3 lab/pick.py)
           echo "UDID=$UDID" >> $GITHUB_ENV
           echo "ROOT=$ROOT" >> $GITHUB_ENV
           echo "LAB $NAME iOS $IOS"
+          PREFS="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences"
+          mkdir -p "$PREFS"
+          defaults write "$PREFS/.GlobalPreferences" AppleLanguages -array el-GR
+          defaults write "$PREFS/.GlobalPreferences" AppleLocale el_GR
           xcrun simctl boot "$UDID"
+
+      - uses: astral-sh/setup-uv@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build the site and the test
+        run: |
+          (pnpm install --frozen-lockfile > $LAB_OUT/pnpm.log 2>&1 && pnpm build >> $LAB_OUT/pnpm.log 2>&1 || tail -20 $LAB_OUT/pnpm.log) &
+          (uv sync --frozen -q || echo "LAB no venv") &
           (brew install xcodegen 2>&1 | tail -1; cd lab && xcodegen generate --quiet && xcodebuild build-for-testing -project Lab.xcodeproj -scheme Lab \
             -destination "id=$UDID" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO > $LAB_OUT/build.log 2>&1 || tail -40 $LAB_OUT/build.log) &
-          python3 lab/server.py $LAB_OUT > /dev/null 2>&1 &
+          wait
+          openssl req -x509 -newkey rsa:2048 -nodes -days 30 -keyout $LAB_OUT/key.pem -out $LAB_OUT/cert.pem -subj "/CN=localhost" \
+            -addext "subjectAltName=DNS:localhost" -addext "extendedKeyUsage=serverAuth" 2>/dev/null
+
+      - name: Wait for the iPhone
+        run: |
           xcrun simctl bootstatus "$UDID" -b | tail -2
-          # Safari's very first launch is slow and has things to say.
-          xcrun simctl openurl "$UDID" http://localhost:8123/?first=1 || true
-          wait %1
-          sleep 5
+          xcrun simctl keychain "$UDID" add-root-cert $LAB_OUT/cert.pem
+          echo "LAB speaks $(xcrun simctl spawn "$UDID" defaults read -g AppleLanguages | tr -d '\n ')"
 
       - name: Drive it
         run: |
-          python3 lab/server.py $LAB_OUT > /dev/null 2>&1 &
-          sleep 1
+          (temp/venv/bin/python lab/serve.py $LAB_OUT > $LAB_OUT/serve.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sk -o /dev/null https://localhost:8443/app/ && break; sleep 1; done
+          # Safari's very first launch is slow and has things to say.
+          xcrun simctl openurl "$UDID" https://localhost:8443/privacy/ || true
+          sleep 12
           cd lab
           TEST_RUNNER_LAB_OUT=$LAB_OUT xcodebuild test-without-building -project Lab.xcodeproj -scheme Lab \
             -only-testing:LabUITests/LabTests/${{ matrix.test }} \
@@ -54,17 +76,22 @@ jobs:
             > $LAB_OUT/xcodebuild.log 2>&1 || tail -40 $LAB_OUT/xcodebuild.log
           grep '^LAB' $LAB_OUT/xcodebuild.log || true
 
-      - name: What the page noticed
+      - name: What the site noticed
         if: always()
-        run: cut -c1-700 $LAB_OUT/page.log
+        run: |
+          cat $LAB_OUT/site.log || true
+          tail -30 $LAB_OUT/serve.log || true
+          temp/venv/bin/python lab/colours.py $LAB_OUT || true
 
       - name: What iOS calls things
-        if: matrix.test == 'test1Page'
+        if: always()
         run: python3 lab/strings.py "$ROOT"
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: lab-${{ matrix.runner }}-${{ matrix.test }}
-          path: /tmp/lab
+          path: |
+            /tmp/lab/*.png
+            /tmp/lab/*.log
           retention-days: 3

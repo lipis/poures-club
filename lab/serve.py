@@ -1,0 +1,34 @@
+"""The site itself on https://localhost:8443, on a computer that the simulated iPhone trusts."""
+
+import os
+import sys
+import threading
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+import devserver  # noqa: E402
+from werkzeug.serving import WSGIRequestHandler  # noqa: E402
+from werkzeug.serving import run_simple  # noqa: E402
+
+OUT = sys.argv[1]
+
+
+class Handler(WSGIRequestHandler):
+  """One line for every request: what for, the answer, and which cookies came with it."""
+
+  def log_request(self, code='-', size='-'):
+    if self.path.startswith('/p/'):
+      return
+    names = sorted(part.split('=')[0].strip() for part in self.headers.get('Cookie', '').split(';'))
+    where = 'app' if 'Safari/' not in self.headers.get('User-Agent', '') else 'safari'
+    with open(os.path.join(OUT, 'site.log'), 'a') as log:
+      log.write('SITE %s %s %s %s cookies=%s\n' % (where, self.command, self.path[:90], code, ','.join(names)))
+
+
+bed = devserver.activate_stubs()
+threading.Thread(target=devserver.run_tasks_forever, args=(bed,), daemon=True).start()
+run_simple(
+  '127.0.0.1', 8443, devserver.create_app(), threaded=True, use_reloader=False,
+  ssl_context=(os.path.join(OUT, 'cert.pem'), os.path.join(OUT, 'key.pem')), request_handler=Handler,
+)

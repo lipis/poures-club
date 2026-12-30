@@ -1,16 +1,17 @@
-"""The id of an iPhone with the newest iOS that is here (or the one that is asked for)."""
+"""The id of an ordinary iPhone with the newest iOS that is here."""
 
 import json
 import subprocess
-import sys
 
-wanted = sys.argv[1] if len(sys.argv) > 1 else ''
 listed = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', '-j', 'devices', 'available']))
 runtimes = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', '-j', 'runtimes']))['runtimes']
-ios = [r for r in runtimes if r.get('platform', 'iOS') == 'iOS' and r['isAvailable'] and r['version'].startswith(wanted)]
-ios.sort(key=lambda r: [int(n) for n in r['version'].split('.')])
-runtime = ios[-1]
-phones = [d for d in listed['devices'].get(runtime['identifier'], []) if d['name'].startswith('iPhone')]
-order = ['iPhone 17', 'iPhone 18', 'iPhone 16', 'iPhone 17 Pro', 'iPhone 16 Pro']
-phones.sort(key=lambda d: order.index(d['name']) if d['name'] in order else 99)
-print(phones[0]['udid'], runtime['version'], phones[0]['name'].replace(' ', '_'), runtime.get('runtimeRoot', ''))
+ios = {r['identifier']: r for r in runtimes if r.get('platform', 'iOS') == 'iOS' and r['isAvailable']}
+found = [
+  ([int(n) for n in ios[runtime]['version'].split('.')], phone, ios[runtime])
+  for runtime, phones in listed['devices'].items()
+  if runtime in ios
+  for phone in phones
+  if phone['name'] == 'iPhone 17'
+]
+_, phone, runtime = max(found, key=lambda one: one[0])
+print(phone['udid'], runtime['version'], phone['name'].replace(' ', '_'), runtime.get('runtimeRoot', ''))

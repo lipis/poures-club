@@ -1,9 +1,11 @@
 import XCTest
 
-/// Drives Safari on a simulated iPhone the way a thumb would, and writes down what
-/// is on the screen after every step: the name of everything and where it is.
+/// Walks the way to the app on a simulated iPhone, from the link to the notifications. It
+/// taps only what the page says to tap, by the names that the page gives, and writes down
+/// what is on the screen after every step: the name of everything and where it is.
 final class LabTests: XCTestCase {
   static let out = ProcessInfo.processInfo.environment["LAB_OUT"] ?? "/tmp/lab"
+  static let site = "https://localhost:8443"
   static var steps = 0
   let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
   let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -21,7 +23,7 @@ final class LabTests: XCTestCase {
     print("LAB \(text)")
   }
 
-  /// Every named thing on the screen, with its frame.
+  /// Every named thing on the screen, with its frame. brief: only what somebody can tap or read.
   func tell(_ name: String, _ app: XCUIApplication) {
     Self.steps += 1
     try? XCUIScreen.main.screenshot().pngRepresentation
@@ -29,20 +31,23 @@ final class LabTests: XCTestCase {
     note("---- \(name) (\(Int(Date().timeIntervalSince1970) % 10000))")
     let pattern = #"^\s*→?\s*([A-Za-z ()]+), 0x[0-9a-f]+, (?:pid: \d+, )?\{\{([-\d.]+), ([-\d.]+)\}, \{([-\d.]+), ([-\d.]+)\}\}(.*)$"#
     guard let regex = try? NSRegularExpression(pattern: pattern) else { return }
+    let telling = ["Button", "Cell", "StaticText", "Link", "Icon", "Alert", "NavigationBar", "TextField", "Switch", "WebView", "Dialog", "Sheet"]
     var before = ""
     for line in app.debugDescription.split(separator: "\n").map(String.init) {
       guard let m = regex.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) else { continue }
       let part = { (i: Int) in String(line[Range(m.range(at: i), in: line)!]) }
       let (x, y, w, h) = (Double(part(2))!, Double(part(3))!, Double(part(4))!, Double(part(5))!)
-      let rest = part(6)
+      let (kind, rest) = (part(1).trimmingCharacters(in: .whitespaces), part(6))
+      let list = rest.contains("ActivityListView") || rest.contains("activityCollectionView")
+      if !list && !telling.contains(kind) { continue }
       if w < 1 || h < 1 || y > 960 || y + h < 0 || !rest.contains(": '") { continue }
-      let said = "\(part(1)) [\(Int(x)),\(Int(y)) \(Int(w))x\(Int(h))]\(rest.prefix(150))"
+      let said = "\(kind) [\(Int(x)),\(Int(y)) \(Int(w))x\(Int(h))]\(rest.prefix(150))"
       if said != before { note("  " + said) }
       before = said
     }
   }
 
-  func find(_ app: XCUIApplication, _ labels: [String]) -> XCUIElement? {
+  func find(_ app: XCUIApplication, _ labels: String...) -> XCUIElement? {
     for label in labels {
       let match = NSPredicate(format: "label ==[c] %@ OR identifier == %@", label, label)
       let found = app.descendants(matching: .any).matching(match).firstMatch
@@ -51,104 +56,142 @@ final class LabTests: XCTestCase {
     return nil
   }
 
-  @discardableResult
-  func tap(_ app: XCUIApplication, _ labels: String..., wait: Double = 1.5) -> Bool {
-    guard let found = find(app, labels) else {
-      note("MISSING \(labels)")
+  /// A button or a line of a list of the phone itself, not the one that the page draws.
+  func real(_ app: XCUIApplication, _ name: String) -> XCUIElement? {
+    let match = NSPredicate(format: "label ==[c] %@ OR identifier == %@", name, name)
+    for kind in [app.buttons, app.cells] {
+      let found = kind.matching(match).firstMatch
+      if found.exists && found.frame.width > 0 { return found }
+    }
+    return nil
+  }
+
+  func wait(_ seconds: Double, _ what: () -> Bool) -> Bool {
+    let end = Date(timeIntervalSinceNow: seconds)
+    while Date() < end {
+      if what() { return true }
+      pause(0.7)
+    }
+    return what()
+  }
+
+  func tapReal(_ app: XCUIApplication, _ name: String) -> Bool {
+    guard wait(8, { real(app, name) != nil }), let found = real(app, name) else {
+      note("WRONG NAME '\(name)' is nowhere")
       return false
     }
-    note("tap '\(found.label)' at \(found.frame)")
-    found.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-    pause(wait)
+    note("RIGHT NAME '\(name)' at \(found.frame)")
+    found.tap()
+    pause(3)
     return true
   }
 
-  func seen(_ app: XCUIApplication, _ label: String) -> Bool {
-    if let found = find(app, [label]) {
-      note("SEEN \(label) at \(found.frame) hittable=\(found.isHittable)")
-      return true
+  func signIn(_ app: XCUIApplication) {
+    find(app, "Συνέχεια με Google")?.tap()
+    // The form of the local site stands in for Google.
+    if wait(25, { app.webViews.buttons["Sign in"].exists }) {
+      app.webViews.buttons["Sign in"].tap()
+    } else {
+      note("NO FORM to sign in")
+      tell("no-form", app)
     }
-    note("NOT SEEN \(label)")
-    return false
+    pause(3)
   }
 
-  func openPage(_ what: String) {
-    let url = URL(string: "http://localhost:8123/?\(what)=\(Int(Date().timeIntervalSince1970))")!
-    XCUIDevice.shared.system.open(url)
+  func test3Real() {
+    XCUIDevice.shared.system.open(URL(string: Self.site + "/app/")!)
     _ = safari.wait(for: .runningForeground, timeout: 30)
-    for _ in 0..<10 where find(safari, ["Share address"]) == nil { pause(1.5) }
+    note("SIGN-IN PAGE \(wait(40) { find(safari, "Χωρίς είσοδο") != nil })")
+    tell("signin", safari)
+    signIn(safari)
+    note("STEPS PAGE \(wait(40) { find(safari, "Πάτα με τη σειρά") != nil })")
     pause(1)
-  }
+    tell("steps", safari)
 
-  func pullUp(_ app: XCUIApplication) {
-    let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
-    let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
-    from.press(forDuration: 0.05, thenDragTo: to)
-    pause(1.5)
-  }
+    // What the page says to tap.
+    let words = safari.webViews.staticTexts.allElementsBoundByIndex.map(\.label).filter { !$0.isEmpty && Int($0) == nil }
+    note("WORDS \(words)")
+    let from = (words.firstIndex(of: "Πάτα με τη σειρά") ?? -1) + 1
+    let names = Array(words[from...].prefix(4))
 
-  /// The button on the page opens the share sheet of the system: is it there?
-  func test1Page() {
-    for name in ["Share address", "Share title and address"] {
-      openPage("own")
-      note("== \(name)")
-      tell("page", safari)
-      guard tap(safari, name, wait: 4) else { continue }
-      tell("own-sheet", safari)
-      if !seen(safari, "Add to Home Screen") {
-        pullUp(safari)
-        tell("own-sheet-up", safari)
-        if !seen(safari, "Add to Home Screen") {
-          pullUp(safari)
-          tell("own-sheet-end", safari)
-          note("ANSWER \(name): \(seen(safari, "Add to Home Screen") ? "yes" : "no")")
-        } else {
-          note("ANSWER \(name): yes, after a pull")
-        }
-      } else {
-        note("ANSWER \(name): yes, at once")
+    guard let menu = real(safari, "MoreMenuButton") else {
+      note("NO MENU BUTTON")
+      return
+    }
+    note("MENU BUTTON at \(menu.frame), its middle is \(menu.frame.midX) from the left and \(safari.frame.width - menu.frame.midX) from the right")
+    for turn in 0..<4 where real(safari, "ShareButton") == nil {
+      note("open the menu, turn \(turn)")
+      if turn % 2 == 0 { menu.tap() } else { menu.press(forDuration: 0.15) }
+      pause(2.5)
+    }
+    tell("menu", safari)
+    for (n, name) in names.enumerated() {
+      guard tapReal(safari, name) else {
+        tell("lost-\(n)", safari)
+        break
       }
-      safari.terminate()
+      if n < 3 { tell("after-\(n)", safari) }
+    }
+    pause(2)
+    note("AFTER ADD safari \(safari.state.rawValue), springboard \(springboard.state.rawValue)")
+    tell("home", springboard)
+    if springboard.icons["Poures"].exists == false {
+      XCUIDevice.shared.press(.home)
       pause(2)
     }
-  }
-
-  /// The way of Safari itself, up to the icon, and then the app.
-  func test2Safari() {
-    openPage("way")
-    tell("page", safari)
-    if find(safari, ["ShareButton"]) == nil {
-      tap(safari, "MoreMenuButton", "More", "PageFormatMenuButton", "Page Menu", wait: 2.5)
-      tell("menu", safari)
-    }
-    tap(safari, "ShareButton", "Share", "Share…", wait: 4)
-    tell("share", safari)
-    if !seen(safari, "Add to Home Screen") {
-      tap(safari, "View More", "More Actions", wait: 2)
-      if !seen(safari, "Add to Home Screen") {
-        pullUp(safari)
-      }
-      tell("share-up", safari)
-    }
-    tap(safari, "Add to Home Screen", wait: 4)
-    tell("add", safari)
-    tap(safari, "Add", wait: 4)
-    note("after Add: safari \(safari.state.rawValue), springboard \(springboard.state.rawValue)")
-    tell("added-safari", safari)
-    XCUIDevice.shared.press(.home)
-    pause(3)
-    tell("home", springboard)
-    for _ in 0..<3 where find(springboard, ["Lab", "Poures Lab"])?.isHittable != true {
+    for _ in 0..<3 where !springboard.icons["Poures"].isHittable {
       springboard.swipeLeft()
       pause(1.5)
-      tell("home-next", springboard)
     }
-    tap(springboard, "Lab", "Poures Lab", wait: 7)
-    note("app: \(webapp.state.rawValue)")
+    guard springboard.icons["Poures"].exists else {
+      note("NO ICON")
+      tell("no-icon", springboard)
+      return
+    }
+    springboard.icons["Poures"].tap()
+    inTheApp()
+
+    // Once more from the icon: does it ask again, is somebody still in?
+    webapp.terminate()
+    pause(2)
+    springboard.icons["Poures"].tap()
+    pause(12)
+    note("AGAIN last step \(find(webapp, "Ένα τελευταίο") != nil), sign in \(find(webapp, "Μπες μια φορά κι εδώ") != nil)")
+    tell("again", webapp)
+  }
+
+  func asks() -> String {
+    find(webapp, "Ένα τελευταίο") != nil ? "notifications" : find(webapp, "Μπες μια φορά κι εδώ") != nil ? "sign-in" : ""
+  }
+
+  func inTheApp() {
+    _ = webapp.wait(for: .runningForeground, timeout: 20)
+    _ = wait(40) { asks() != "" }
+    note("THE APP ASKS FOR \(asks())")
     tell("app", webapp)
-    tap(webapp, "Ask for notifications", wait: 3)
-    tell("app-ask", springboard)
-    tap(springboard, "Allow", wait: 3)
-    tell("app-allowed", webapp)
+    if asks() == "sign-in" {
+      signIn(webapp)
+      _ = wait(30) { asks() == "notifications" }
+      note("AFTER THE SIGN-IN IT ASKS FOR \(asks())")
+      tell("app-in", webapp)
+    }
+    guard let button = find(webapp, "Άνοιξε τις ειδοποιήσεις") else {
+      note("NO BUTTON for the notifications")
+      return
+    }
+    button.tap()
+    let alert = springboard.alerts.firstMatch
+    if alert.waitForExistence(timeout: 12) {
+      note("ALERT \(alert.label) | \(alert.buttons.allElementsBoundByIndex.map(\.label))")
+      tell("alert", springboard)
+      alert.buttons.element(boundBy: alert.buttons.count - 1).tap()
+    } else {
+      note("NO ALERT")
+    }
+    pause(1)
+    tell("allowed", webapp)
+    pause(5)
+    tell("allowed-later", webapp)
+    tell("banner", springboard)
   }
 }
