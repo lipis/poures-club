@@ -91,6 +91,7 @@ from .tracks import *
 from .flyers import *
 from .backstage import *
 from .poker import *
+from .room_screen import *
 from .poures_chips import *
 from .card_back import *
 from .poker_house import *
