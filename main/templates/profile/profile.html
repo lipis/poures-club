@@ -29,6 +29,7 @@
     {{forms.text_field(form.username, autocomplete='off', autocapitalize='none', spellcheck='false', prefix=request.host + '/', **{'data-preview-input': 'username'})}}
     <div class="account-pair">
       {{forms.date_field(form.birthday, autocomplete='bday', max=today.isoformat(), min='%d-01-01' % (today.year - 110))}}
+      {{forms.text_field(form.instagram, autocomplete='off', autocapitalize='none', autocorrect='off', spellcheck='false', prefix='@')}}
     </div>
 
     <fieldset class="form-group account-country {{'has-error' if form.country.errors}}">
@@ -37,7 +38,7 @@
         # for key, native in countries
           <label class="club-pick country-pick">
             <input type="radio" name="country" value="{{key}}" {{'checked' if form.country.data == key}}>
-            <span lang="{{'el' if key in ('gr', 'cy') else 'da' if key == 'dk' else 'es' if key == 'es' else 'de'}}"><span class="fi fi-{{key}}"></span> {{native}}</span>
+            <span lang="{{'el' if key in ('gr', 'cy') else 'da' if key == 'dk' else 'es' if key == 'es' else 'en' if key == 'sg' else 'de'}}"><span class="fi fi-{{key}}"></span> {{native}}</span>
           </label>
         # endfor
       </div>

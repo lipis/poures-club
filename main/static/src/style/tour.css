@@ -357,6 +357,122 @@ canvas.tour-scene {
   width: 48px;
   height: 48px;
 }
+/* The GOAT of running, ahead of your card: the top of his page in small. */
+.tour-goat {
+  isolation: isolate;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  max-width: 400px;
+  min-height: 188px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--oc-lime-9);
+  box-shadow: 0 24px 48px -16px color-mix(in srgb, var(--oc-black) 60%, transparent);
+  color: var(--oc-white);
+  font-family: var(--font-family-display);
+  overflow: hidden;
+  @media (--laptop-up) {
+    min-height: 224px;
+    padding: 20px;
+  }
+  &:hover,
+  &:focus {
+    color: var(--oc-white);
+    text-decoration: none;
+    img {
+      scale: 1.05;
+    }
+  }
+  img {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    right: 0;
+    width: 76%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 0;
+    mask-image: linear-gradient(90deg, transparent, var(--oc-black) 42%);
+    transform-origin: 70% 20%;
+    @media (prefers-reduced-motion: no-preference) {
+      transition: scale 0.4s;
+    }
+  }
+  small {
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+    font-family: var(--font-family-base);
+    font-size: 13px;
+    font-weight: 700;
+    @media (max-width: 359px) {
+      padding: 3px 7px;
+      font-size: 11px;
+    }
+  }
+  b {
+    /* His name is two lines, next to him. */
+    width: min-content;
+    margin: 10px 0 8px;
+    font-size: 27px;
+    font-weight: 800;
+    line-height: 1.02;
+    @media (--laptop-up) {
+      font-size: 34px;
+    }
+    @media (max-width: 359px) {
+      font-size: 22px;
+    }
+  }
+  .bi-arrow-right {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--oc-gray-9) 60%, transparent);
+    font-size: 16px;
+  }
+}
+.tour-goat-time {
+  color: var(--oc-yellow-4);
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  transform: rotate(-4deg);
+  transform-origin: 0 100%;
+  @media (--laptop-up) {
+    font-size: 44px;
+  }
+  @media (max-width: 359px) {
+    font-size: 28px;
+  }
+}
+/* A short phone: both cards in one look, over the buttons. */
+@media (max-height: 610px) and (--tablet-down) {
+  .tour-goat {
+    min-height: 0;
+    padding: 11px 14px;
+    b {
+      margin: 6px 0 0;
+    }
+  }
+  .tour-goat-time {
+    display: none;
+  }
+}
+@media (--on-side) and (--tablet-down) {
+  .tour-art-cover .tour-art:has(.tour-goat) {
+    flex-direction: row;
+    align-items: stretch;
+  }
+}
 
 .tour-art-cover .tour-text p {
   @media (--laptop-up) {
@@ -1516,6 +1632,10 @@ canvas.tour-scene {
   .tour-art > * {
     animation: tour-in 0.45s 0.12s ease-out backwards;
   }
+  /* He comes from behind and passes you. */
+  .tour-art > .tour-goat {
+    animation: tour-pass 0.8s 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
   .tour-film img {
     animation: tour-film 12s linear infinite;
     &:nth-child(2) {
@@ -1551,6 +1671,12 @@ canvas.tour-scene {
   from {
     opacity: 0;
     transform: translateY(18px);
+  }
+}
+@keyframes tour-pass {
+  from {
+    opacity: 0;
+    transform: translateX(-90%);
   }
 }
 

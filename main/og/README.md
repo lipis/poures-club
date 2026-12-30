@@ -19,8 +19,16 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   screenshot of the SVG at 160x160 with a transparent background works).
 - `camps/*.jpg`: the places in `static/img/camps/*.svg` at 640x360, for the share image of
   the Finals (`finals_card()` in `og_cards.py`). Take one again when its SVG changes.
+- `courts/*.webp`: what is behind the court of each Slam and of the Finals on Poures TV, for the
+  story of a live match (`live_story.py`): `static/img/courts/*.svg` at 1320x240, without the
+  crown of `finals`, and for `new-york` the left 1320px of `static/img/nyc/manhattan.svg` over
+  the sky of its court (`--ct-sky` in `courts.css`), as WebP pictures (quality 84). Take one
+  again when its SVG changes.
 - `chess/*.png`: the chess pieces in `static/img/chess/*.svg` at 288px, for
   the Chess scene (`og_scenes.py`); credits and licence in the README there.
+- `gods/*.jpg`: the champions on the share picture of a chess player (`god_card()` in
+  `og_cards.py`), the photos of `static/img/chess/gods/` in black and white; credits and
+  licences in `static/img/chess/README.md`.
 - `chips/*.png`: the club's own poker chips as they lie on a table, four turns of each, for
   the Poker scene (`og_scenes.py`). `bin/poker_chips.py` draws them.
 - `founder-mark.png`: `static/img/founder-mark.svg` at 160px, drawn on
@@ -50,6 +58,14 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   tall as the picture and 24% from its right end, over `scene()` in
   `templates/macro/athlete_scene.html`, as WebP pictures (quality 82), stored as they are. Take
   one again when its look changes, and raise `ANIMALS` in `og_cards.py`.
+- `shirt/*`: the T-shirt of the tour (`tour_shirt.py`). `front.png` and `back.png` are what is
+  printed on it, 300 dots to the inch, with nothing where the shirt shows. `worn.png` is where an
+  old print has cracked. `wall.jpg` is the back on a wall with no nights on it yet, `light.jpg`
+  how light a print is on each part of that, and `wall.json` which part of a print goes where.
+  The front on the same wall is `static/img/shirt/front.webp`. They were drawn with Python
+  (`shapely`) and photographed in Blender, by scripts that aren't here. The name of the band is
+  in New Rocker by Pablo Impallari, Brenda Gallo and Rodrigo Fuenzalida, SIL Open Font License
+  1.1 (https://fonts.google.com/specimen/New+Rocker).
 - `flags.zip`: every flag of `flag-icons` (MIT) for the names of the teams, the 4x3
   SVGs as 200x150 WebP pictures (quality 75), stored as they are. After a new version
   of `flag-icons` make it again, with any headless browser that draws an SVG.

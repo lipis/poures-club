@@ -1,12 +1,14 @@
 // A member's own poker place (control/poker_house.py). On its form a rule that is
-// tapped moves into the house and is dealt on the next card of the hand, and tapped
-// again it goes: one of each subject, and as many as the cards. On the page of the
+// tapped moves into the house and is dealt on a card of the hand, or around the table
+// when it isn't one of the first five, and tapped again it goes. On the page of the
 // swap, what the hand would be with the two cards that are picked. Without scripts
 // both forms work the same, only blind.
 import {all} from '../common/dom';
 import {becomePage} from '../common/nav';
 
 const ON_BALCONY = 'smoke-out';
+// They hang around the table themselves.
+const PETS = ['pets-dog', 'pets-cat'];
 
 const subject = (rule: string): string => rule.split('-')[0];
 
@@ -30,45 +32,69 @@ const build = (form: HTMLFormElement): void => {
 };
 
 const initRules = (form: HTMLFormElement): void => {
-  const most = Number(form.dataset.house);
-  const order = form.querySelector<HTMLInputElement>('[name=order]');
   const rules = all<HTMLInputElement>('[name=rule]', form);
   const balcony = form.querySelector<HTMLInputElement>('[name=balcony]');
   const cards = all('.house-card');
-  if (!order) return;
-  let picked = order.value.split(',').filter(Boolean);
-  const shown = cards.map((_card, n) => picked[n]);
+  const rows = all('.house-around');
 
-  // The button that was tapped has all that goes on the card.
-  const deal = (card: HTMLElement, rule?: string): void => {
-    const label = rules.find((box) => box.value === rule)?.nextElementSibling;
-    const drawing = label?.querySelector('img');
-    card.classList.toggle('is-bare', !drawing);
-    card.classList.remove('is-dealt');
-    if (!label || !drawing) return;
+  // What goes on a card: the button that was tapped has all of it.
+  const said = (box: HTMLInputElement): (Node | string)[] => {
+    const label = box.nextElementSibling;
     const topic = document.createElement('small');
     topic.textContent =
-      label.closest('.house-topic')?.firstElementChild?.textContent || '';
+      box.closest('.house-topic')?.firstElementChild?.textContent || '';
     const words = document.createElement('b');
-    words.textContent = label.textContent?.trim() || '';
-    card
-      .querySelector('.house-card-rule')
-      ?.replaceChildren(drawing.cloneNode(), topic, words);
+    words.textContent = label?.textContent?.trim() || '';
+    return [label?.querySelector('img')?.cloneNode() || '', topic, words];
+  };
+  const deal = (card: HTMLElement, box?: HTMLInputElement): void => {
+    const rule = box?.value || '';
+    if (card.dataset.rule === rule) return;
+    card.dataset.rule = rule;
+    card.classList.toggle('is-bare', !box);
+    card.classList.remove('is-dealt');
+    if (!box) return;
+    card.querySelector('.house-card-rule')?.replaceChildren(...said(box));
     void card.offsetWidth; // so that the animation starts again
     card.classList.add('is-dealt');
   };
-  const update = (): void => {
-    order.value = picked.join(',');
-    const taken = picked.map(subject);
-    for (const box of rules) {
-      box.checked = picked.includes(box.value);
-      box.disabled =
-        picked.length >= most && !taken.includes(subject(box.value));
+  // A small one, for around the table.
+  const small = (box: HTMLInputElement): HTMLElement => {
+    const [drawing, ...text] = said(box);
+    const words = document.createElement('span');
+    words.className = 'house-words';
+    words.append(...text);
+    const card = document.createElement('li');
+    card.className = 'house-mini is-dealt';
+    card.dataset.rule = box.value;
+    card.tabIndex = 0;
+    card.append(drawing, words);
+    return card;
+  };
+  // What is on the cards and what is around them, as in house_rules.laid(). The pets come
+  // and go with the parts of the house.
+  const lay = (): void => {
+    const first = new Map<string, HTMLInputElement>();
+    const tapped = rules.filter(
+      (box) => box.checked && !PETS.includes(box.value),
+    );
+    for (const box of tapped) {
+      const topic = subject(box.value);
+      if (topic !== 'pets' && !first.has(topic)) first.set(topic, box);
     }
+    const best = [...first.values()].slice(0, cards.length);
     cards.forEach((card, n) => {
-      if (shown[n] === picked[n]) return;
-      shown[n] = picked[n];
-      deal(card, picked[n]);
+      deal(card, best[n]);
+    });
+    const there = new Map<string | undefined, HTMLElement>();
+    for (const card of all('.house-mini')) {
+      card.classList.remove('is-dealt');
+      there.set(card.dataset.rule, card);
+      card.remove();
+    }
+    const rest = tapped.filter((box) => !best.includes(box));
+    rest.forEach((box, n) => {
+      rows[n % 2].append(there.get(box.value) || small(box));
     });
   };
   // The photo comes from another page, and then this one loads again. What is
@@ -76,13 +102,10 @@ const initRules = (form: HTMLFormElement): void => {
   const keepTaps = (): void => {
     const {hash, href} = window.location;
     const url = new URL(href);
-    url.searchParams.set('order', order.value);
-    for (const box of all<HTMLInputElement>('[type=checkbox]', form)) {
-      url.searchParams.delete(box.name);
-    }
-    const more = ':checked:not([name=rule])';
-    for (const box of all<HTMLInputElement>(more, form)) {
-      url.searchParams.set(box.name, box.value);
+    const boxes = all<HTMLInputElement>('[type=checkbox], [type=radio]', form);
+    for (const box of boxes) url.searchParams.delete(box.name);
+    for (const box of boxes) {
+      if (box.checked) url.searchParams.append(box.name, box.value);
     }
     const here = url.pathname + url.search;
     becomePage(here + hash);
@@ -93,24 +116,25 @@ const initRules = (form: HTMLFormElement): void => {
   form.addEventListener('change', (event) => {
     const box = event.target;
     if (!(box instanceof HTMLInputElement)) return;
-    if (box.name === 'rule') {
-      const at = picked.findIndex((key) => subject(key) === subject(box.value));
-      if (!box.checked) picked = picked.filter((key) => key !== box.value);
-      else if (at < 0) picked.push(box.value);
-      else picked[at] = box.value;
-      update();
+    // Two answers to the same question would fight, but for those that go along.
+    if (box.name === 'rule' && box.checked && !('along' in box.dataset)) {
+      for (const other of rules) {
+        if (other === box || 'along' in other.dataset) continue;
+        if (subject(other.value) === subject(box.value)) other.checked = false;
+      }
     }
     // Whoever smokes on the balcony needs one.
     if (balcony && box.value === ON_BALCONY && box.checked) {
       balcony.checked = true;
     } else if (box === balcony && !box.checked) {
-      picked = picked.filter((key) => key !== ON_BALCONY);
-      update();
+      for (const rule of rules) {
+        if (rule.value === ON_BALCONY) rule.checked = false;
+      }
     }
+    lay();
     build(form);
     keepTaps();
   });
-  update();
 };
 
 const initSwap = (form: HTMLFormElement): void => {

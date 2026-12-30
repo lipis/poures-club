@@ -10,7 +10,7 @@
     grid-auto-flow: dense;
     align-items: start;
     column-gap: 40px;
-    > :is(.list-top, .is-street, #who) {
+    > :is(.list-top, .branch-card, .is-street, #who) {
       grid-column: 1 / -1;
     }
   }
@@ -30,12 +30,6 @@
     @media (--phone) {
       font-size: 23px;
     }
-  }
-  p {
-    margin: 0 0 14px;
-    color: var(--oc-gray-7);
-    font-size: 17px;
-    text-wrap: pretty;
   }
   form {
     margin: 0;
@@ -61,6 +55,19 @@
     font-size: 16px;
     font-weight: 600;
   }
+  /* The rules of whoever is at the head, and the line to talk on (macro/branch.html). */
+  .branch-card {
+    margin: 0;
+    small {
+      font-size: 15px;
+    }
+  }
+}
+:is(.list-top, .list-part) p {
+  margin: 0 0 14px;
+  color: var(--oc-gray-7);
+  font-size: 17px;
+  text-wrap: pretty;
 }
 .list-top p {
   max-width: 640px;
@@ -344,7 +351,7 @@
     accent-color: var(--oc-indigo-7);
   }
 }
-.family-list summary {
+.list-part summary {
   margin-top: 10px;
   padding: 11px 0;
   color: var(--oc-gray-8);

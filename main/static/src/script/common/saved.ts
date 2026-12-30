@@ -1,9 +1,9 @@
 // The note of a form that saves itself: it comes over the page for a moment.
 import {later} from './page';
 
-/** Puts one in a form, and answers with what shows a text in it. */
+/** Puts one in a form, or what else saves, and answers with what shows a text in it. */
 export const savedNote = (
-  form: HTMLFormElement,
+  form: HTMLElement,
 ): ((text: string, failed?: boolean) => void) => {
   const note = document.createElement('div');
   note.className = 'auto-saved';

@@ -32,17 +32,48 @@ class HouseRulesTest(unittest.TestCase):
     self.assertEqual(house_rules.MOST, poker_hands.HAND)
     self.assertGreater(len(house_rules.TOPICS), house_rules.MOST)
 
-  def test_only_five_and_one_of_each_topic(self):
+  def test_as_many_as_they_like_and_one_answer_to_each_question(self):
     self.assertEqual(house_rules.clean(None), [])
+    # In the order of the form, whatever the order of the taps.
     self.assertEqual(
       house_rules.clean(['late-wait', 'smoke-out', 'no-such', 'smoke-in', 'late-wait']),
-      ['late-wait', 'smoke-out'],
+      ['smoke-out', 'late-wait'],
     )
     first_of_each = [
       '%s-%s' % (topic, options[0][0]) for topic, _name, options in house_rules.TOPICS
     ]
-    self.assertEqual(house_rules.clean(first_of_each), first_of_each[:5])
+    self.assertEqual(house_rules.clean(reversed(first_of_each)), first_of_each)
     self.assertEqual(set(house_rules.QUIET) - set(house_rules.RULES), set())
+
+  def test_the_answers_that_go_along_with_another(self):
+    self.assertEqual(set(house_rules.ALONG) - set(house_rules.RULES), set())
+    along = [
+      *('drinks-bring', 'drinks-coaster', 'pets-dog', 'pets-cat', 'pets-feed'),
+      *('late-start', 'late-round', 'drunk-sofa', 'drunk-taxi'),
+    ]
+    self.assertEqual(house_rules.clean(along), along)
+    # Everything at once is one of each question, with all of these.
+    everything = house_rules.clean(house_rules.RULES)
+    self.assertEqual(set(house_rules.ALONG) - set(everything), set())
+    rest = [house_rules.RULES[key].subject for key in everything if key not in house_rules.ALONG]
+    self.assertEqual(len(rest), len(set(rest)))
+
+  def test_five_on_the_cards_and_the_rest_around_the_table(self):
+    def laid(*keys):
+      parts = house_rules.laid(house_rules.rules({'rules': keys}))
+      return tuple([rule.key for rule in part] for part in parts)
+
+    self.assertEqual(laid(), ([], []))
+    self.assertEqual(laid('tidy-all', 'smoke-no'), (['smoke-no', 'tidy-all'], []))
+    # The first five questions of the form that have an answer, and one card for each.
+    best = ['smoke-no', 'shoes-off', 'drinks-house', 'noise-ten', 'until-one']
+    rest = ['guests-ask', 'late-wait', 'tidy-all']
+    self.assertEqual(laid(*rest, *best, 'drinks-coaster'), (best, ['drinks-coaster', *rest]))
+    self.assertEqual(laid(*rest, *best[1:]), ([*best[1:], rest[0]], rest[1:]))
+    # The animals are never on a card, however few the rules are.
+    pets = ['pets-dog', 'pets-cat', 'pets-feed']
+    self.assertEqual(laid(*pets), ([], pets))
+    self.assertEqual(laid(*pets, 'late-wait'), (['late-wait'], pets))
 
   def test_what_holds_and_what_the_house_covers(self):
     house = {'rules': ['pets-cat', 'gone-since'], 'deck': 'kem', 'chips': True, 'mat': False}

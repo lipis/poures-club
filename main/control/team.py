@@ -54,6 +54,7 @@ import util
 from main import app
 from .contact_pick import Picker
 from .contact_pick import Row
+from .instagram import valid_name
 from .og import brand
 from .og import drawn
 from .og import jpg
@@ -1152,6 +1153,12 @@ class OutsiderForm(flask_wtf.FlaskForm):
     filters=[util.strip_filter],
   )
   country = wtforms.SelectField('Εθνικότητα', choices=flags.choices())
+  instagram = wtforms.StringField(
+    model.User.instagram._verbose_name,
+    [wtforms.validators.Optional(), valid_name],
+    filters=[util.strip_filter],
+    description='Αν το βάλεις, το βλέπουν όλοι στη σελίδα σου.',
+  )
   since = wtforms.IntegerField('Στη δουλειά από', [wtforms.validators.Optional()])
   moments = wtforms.TextAreaField(
     'Αθλητές και μεγάλες στιγμές',
@@ -1184,6 +1191,7 @@ def outsider_details(user_id=0):
       name=form.name.data,
       nickname=form.nickname.data,
       country=form.country.data,
+      instagram=form.instagram.data,
       career=model.Career(
         sport=sport,
         role=role,
