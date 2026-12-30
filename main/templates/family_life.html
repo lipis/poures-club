@@ -1,5 +1,6 @@
 # extends 'base.html'
 # import 'macro/family.html' as fam with context
+# import 'macro/family_morning.html' as morning with context
 
 ## Somebody's life running (family_clock.py), in the look of their generation or
 ## of their age. The numbers are Panta Rhei's, and so is the script that runs
@@ -126,6 +127,9 @@
       </div>
       # if does_up
         {{doing(toy)}}
+      # endif
+      # if bell
+        {{morning.bell(bell, me, toy, life.today, in_room=true)}}
       # endif
       {{fam.uncles(uncles)}}
       {{fam.clock(clock)}}

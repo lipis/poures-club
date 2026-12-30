@@ -93,6 +93,9 @@ The short list. If you want to change something here, talk about it first.
   missing or what happened. Nothing else to fill in, and somebody answers.
 - **Whoever runs a club puts people in it.** Anybody can sign up and look around, and
   nobody gets into a club alone. For now they can't even ask: every club is locked.
+- **"We are the chess gods."** Which one somebody is comes out of their games, and nobody
+  chooses it. Every number that says why is one that anybody can count again. What we write
+  about the real ones, and about whoever we watch, is their chess and nothing else.
 - **"What's your tennis nationality?"** The page of a player is about their tennis, as on
   the ATP's site, and what they say about it is for fun: any flag, one tap for everything,
   and nobody types. It changes on a page of its own that changes nothing else.
