@@ -398,6 +398,21 @@
       display: none;
     }
   }
+  /* On a phone a long name takes a second line, so that it is never cut. */
+  @media (--phone) {
+    .gm-who {
+      gap: 8px;
+      img {
+        width: 32px;
+        height: 32px;
+      }
+    }
+    .gm-who-name {
+      overflow-wrap: anywhere;
+      line-height: 1.15;
+      white-space: normal;
+    }
+  }
   .rc-badge .gm-king {
     width: 22px;
     height: 22px;
@@ -503,15 +518,13 @@
     }
   }
   /* The whole name fits when the title is on the picture. */
-  @media (--phone) {
-    .chess-cam {
-      position: relative;
-    }
-    .chess-title {
-      position: absolute;
-      top: 8px;
-      left: 8px;
-    }
+  .chess-cam {
+    position: relative;
+  }
+  .chess-title {
+    position: absolute;
+    top: 8px;
+    left: 8px;
   }
 }
 .gm-count {
@@ -745,12 +758,12 @@
     }
   }
 }
+/* Here and in the score a name that doesn't fit takes a second line, and is never cut. */
 .gm-row-name {
-  overflow: hidden;
   min-width: 0;
+  overflow-wrap: anywhere;
   color: inherit;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.15;
   &:is(a):hover,
   &:is(a):focus {
     color: inherit;
@@ -953,11 +966,11 @@
   }
 }
 .gm-score-name {
-  overflow: hidden;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 17px;
   font-weight: 800;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.15;
   &:first-child {
     text-align: right;
   }
@@ -1000,15 +1013,20 @@
     min-height: 100%;
     aspect-ratio: auto;
   }
-  @container gm-table (max-width: 300px) {
+  /* The title is next to the name where both of them fit, and on the picture where they don't. */
+  @container gm-table (max-width: 1100px) {
     .chess-cam {
       position: relative;
-      grid-template: minmax(72px, auto) / 72px minmax(0, 1fr);
     }
     .chess-title {
       position: absolute;
-      top: 5px;
-      left: 5px;
+      top: 6px;
+      left: 6px;
+    }
+  }
+  @container gm-table (max-width: 300px) {
+    .chess-cam {
+      grid-template: minmax(72px, auto) / 72px minmax(0, 1fr);
     }
   }
   @container gm-table (min-width: 440px) {
@@ -1020,7 +1038,7 @@
     }
   }
   @container gm-table (min-width: 900px) {
-    grid-template: 'first board last' auto / minmax(0, 1fr) minmax(0, 540px) minmax(0, 1fr);
+    grid-template: 'first board last' auto / minmax(0, 1fr) min(540px, 52cqw) minmax(0, 1fr);
     align-items: center;
     gap: 24px;
     max-width: none;
@@ -1038,6 +1056,8 @@
       min-height: 0;
       aspect-ratio: 1;
     }
+  }
+  @container gm-table (min-width: 1000px) {
     .chess-cam-name {
       font-size: 22px;
     }
