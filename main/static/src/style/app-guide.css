@@ -81,6 +81,12 @@
   .now {
     color: var(--oc-white);
   }
+  /* Too narrow for three words of the same width. */
+  @media (max-width: 359px) {
+    li {
+      flex: 1 0 auto;
+    }
+  }
 }
 
 .guide-close {

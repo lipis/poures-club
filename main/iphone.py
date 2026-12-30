@@ -1,11 +1,12 @@
 """The app on an iPhone (/app/, app.html).
 
-A page can't install itself there: Add to Home Screen is behind Share, and Share is behind
-one more button since iOS 26. So the page shows the buttons themselves, in the order that
-they are tapped and with the names that this iPhone has for them. A phone is often in
-another language than the site is read in, and then nobody finds "Κοινή χρήση". They are on
-the upper half of the screen, because the lists of the phone open over the lower one, and a
-potato stands over the place of the first.
+A page can't install itself there, and the share sheet that a page opens has no Add to Home
+Screen. It is only in Safari's own, behind View More, and since iOS 26 that is behind one
+more button. So the page shows the buttons themselves, in the order that they are tapped
+and with the names that this iPhone has for them. A phone is often in another language than
+the site is read in, and then nobody finds "Κοινή χρήση". They are on the upper half of the
+screen, because the first lists of the phone open over the lower one, and a potato stands
+over the place of the first.
 
 guide() works out which buttons, from what the browser says about itself.
 

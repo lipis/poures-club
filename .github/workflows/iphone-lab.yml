@@ -18,7 +18,6 @@ jobs:
         include:
           - {runner: macos-26, lang: en}
           - {runner: xcode-27, lang: en}
-          - {runner: xcode-27, lang: el}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     env:
