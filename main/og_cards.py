@@ -56,6 +56,7 @@ ORANGE_3 = (255, 192, 120)  # oc-orange-3
 ORANGE_6 = (253, 126, 20)  # oc-orange-6
 RED_8 = (224, 49, 49)  # oc-red-8
 BLUE_9 = (24, 100, 171)  # oc-blue-9
+GRAPE_8 = (156, 54, 181)  # oc-grape-8
 ORANGE_9 = (217, 72, 15)  # oc-orange-9
 
 
@@ -564,6 +565,50 @@ def contract_card(title, kicker, line, people, name, signed, brand):
   _put(img, paper.rotate(-4, Image.BICUBIC, expand=True), 690, 0, shade=110)
   most = 3 if people else 2
   _words(img, title, kicker, line, og_image.COURT, brand, size=80, width=540, most=most)
+  return og_image.jpeg(img)
+
+
+###############################################################################
+# The Poures Finals (camps.py): a postcard from everybody who plays, with the pictures of
+# static/img/camps/ out of og/camps/, 640px wide
+###############################################################################
+def _postcard(camp, size):
+  """The picture of a place in a white frame."""
+  photo = Image.open(os.path.join(og_image.ASSETS, 'camps', camp + '.jpg')).convert('RGBA')
+  # Twice as big and then half of it, for smooth corners.
+  wide, tall = size[0] * 2, size[1] * 2
+  photo = ImageOps.fit(photo, (wide - 24, tall - 24), Image.LANCZOS)
+  corners = Image.new('L', photo.size, 0)
+  ImageDraw.Draw(corners).rounded_rectangle((0, 0, wide - 25, tall - 25), 26, 255)
+  card = Image.new('RGBA', (wide, tall), (*WHITE, 0))
+  ImageDraw.Draw(card).rounded_rectangle((0, 0, wide - 1, tall - 1), 36, WHITE)
+  card.paste(photo, (12, 12), corners)
+  return card.resize(size, Image.LANCZOS)
+
+
+def finals_card(name, line, people, brand):
+  """people: [(photo, name, camp, flag)], in the order of the Race."""
+  img = _slope(GRAPE_8, GRAY_9)
+  _header(img, brand, WHITE)
+  draw = ImageDraw.Draw(img)
+  room, gap = WIDTH - 2 * PAD, 24
+  title, font = og_image._fit(draw, name, 'bold', 88, room)
+  draw.text((PAD, 218), title, WHITE, font, 'ls')
+  said, font = og_image._fit(draw, line, 'bold', 38, room, 24)
+  draw.text((PAD, 278), said, LIME_3, font, 'ls')
+  many = max(len(people), 4)
+  wide, tall, top = (room + gap) // many - gap, 158, 324
+  face = min(100, wide * 3 // 4)
+  spots = []
+  for n, (photo, who, camp, flag) in enumerate(people):
+    x = PAD + n * (wide + gap)
+    _put(img, _postcard(camp, (wide, tall)), x, top, drop=8)
+    stamp = _flag(flag, min(64, wide // 2)).rotate(-6, Image.BICUBIC, expand=True)
+    _put(img, stamp, x + wide - stamp.width + 8, top - 12, shade=100, drop=3)
+    spots.append((x + (wide - face) // 2, top + tall - face // 2, photo, who))
+    text, font = og_image._fit(draw, who, 'bold', 32, wide, 18)
+    draw.text((x + wide // 2, top + tall + face // 2 + 32), text, WHITE, font, 'mm')
+  _faces(img, spots, face)
   return og_image.jpeg(img)
 
 

@@ -65,5 +65,6 @@ def whats_new():
     pair=pair,
     plays_poker=poker_store.is_member(auth.current_user_db()),
     has_poker=bool(poker_store.played()),
+    finals_db=slam_store.running_finals(),
     review_year=REVIEW_YEAR if 'year_review' in app.view_functions else None,
   )

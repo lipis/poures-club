@@ -2838,7 +2838,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('A page for every match', page)
     self.assertIn('Slams, photos, match pages', page)  # the description names them too
     self.assertIn('Sign up, watch the draw live', page)
-    self.assertIn('The best of the Race, 4 or 8 of them, play from December 1', page)
+    self.assertIn('The best of the Race, 4 or 8 of them, in groups and then the final', page)
     self.assertIn(
       'Every set you win during the year earns points, and every Slam a bonus. Your Elo is not affected.',
       page,
@@ -23120,6 +23120,335 @@ class AppTest(unittest.TestCase):
       self.assertIn('/slam/new/?finals=1', self.client.get('/slams/').get_data(as_text=True))
       finals_db = self.make_finals(4)
       self.assertEqual((finals_db.demo, finals_db.finals_year), (False, 2024))
+
+  # The crew on the way to the Finals (camps.py) --------------------------------------
+  def on_the_way(self, confirm=()):
+    """(the Finals of the four best, six players in the order of the Race, their page). For
+    a day of December (on_day), with the draw in three days."""
+    players = self.slam_players(6)
+    self.fix_race(2024, players)
+    finals_db = self.make_finals(4, confirm=[getattr(self, name) for name in confirm])
+    return finals_db, players, '/slam/%s/' % finals_db.ref
+
+  def postcards(self, path):
+    """The card of everybody who plays, in their order."""
+    page = self.page(path)
+    return page.split('class="camp-cards"')[1].split('</ol>')[0].split('<li class="camp ')[1:]
+
+  def still_to_do(self, path):
+    """What whoever is signed in is asked for on a page, or nothing."""
+    found = re.search(r'(?s)<section class="ready" id="ready">(.*?)</section>', self.page(path))
+    return found[1] if found else ''
+
+  def test_where_somebody_prepares(self):
+    import camps
+    import tennis_profile
+
+    with self.on_day(date(2024, 12, 2)):  # a Monday
+      there = camps.where(self.alice)
+    self.assertTrue(there.rumour)
+    with self.on_day(date(2024, 12, 8)):
+      self.assertEqual(camps.where(self.alice), there)
+    # Another week it is somewhere else, and nobody is rumoured to have retired.
+    found = set()
+    for week in range(52):
+      with self.on_day(date(2024, 1, 1) + timedelta(weeks=week)):
+        found.add(camps.where(self.alice).camp.key)
+    self.assertEqual(found, {camp.key for camp in tennis_profile.CAMPS} - {'retired'})
+    # What she says herself stays.
+    self.login(self.alice)
+    self.assertEqual(self.pick('camp', 'moon').status_code, 400)
+    self.assertEqual(self.pick('camp', 'retired').get_json(), {'saved': True})
+    said = camps.where(self.stored(self.alice))
+    self.assertEqual((said.camp.key, said.rumour), ('retired', False))
+    # A coach has something to say about every one of them.
+    self.assertEqual(set(camps.CALLS), {camp.key for camp in tennis_profile.CAMPS})
+
+  def test_a_postcard_from_everybody_in_the_finals(self):
+    alice, bob, carol, _dave, eve, _frank = self.slam_players(6)
+    self.submit(bob, bob, carol, 2, 0, day=date(2024, 12, 2))
+    kenji, _ = self.in_team(bob)
+    self.second_job(eve, alice)
+    with self.on_day(date(2024, 12, 5)):
+      _finals_db, _players, url = self.on_the_way(confirm=['alice'])
+      self.login(bob)
+      self.pick('camp', 'village')
+      self.pick('flag', 'ar')
+      self.sign_out()
+      cards = self.postcards(url)
+      names = [re.search(r'slam-who-name">(?:<span[^>]*>)?([^<]+)', card)[1] for card in cards]
+      self.assertEqual(names, ['Alice', 'Bob', 'Carol', 'Dave'])
+      self.assertIn('Παίζει', cards[0])
+      self.assertIn('Περιμένουμε επιβεβαίωση', cards[1])
+      # Bob has said where he is, so his coach knows too. Three days without a match.
+      for text in ('camps/village.svg', 'Στο χωριό.', 'camp-stamp"', 'fi fi-ar', 'Argentina'):
+        self.assertIn(text, cards[1])
+      call = cards[1].split('class="camp-call"')[1].split('</a>')[0]
+      self.assertIn('href="/kenji.drop/"', call)
+      self.assertIn('Πες στη γιαγιά ότι φτάνει.', call)
+      self.assertIn('3 αναπάντητες', call)
+      self.assertNotIn('<img', call)  # never a face
+      self.assertNotIn('Παπαράτσι', cards[1])
+      # The others have been seen somewhere, and nobody shouts for them.
+      for card in (cards[0], cards[2], cards[3]):
+        for text in ('Παπαράτσι', 'Μάλλον ', 'Ζητείται προπονητής'):
+          self.assertIn(text, card)
+        self.assertNotIn('camp-stamp', card)
+      # A visitor can't take a seat, and nothing is asked of them.
+      self.assertNotIn('<a class="camp-wanted"', ''.join(cards))
+      self.assertEqual(self.still_to_do(url), '')
+      # Whoever isn't in it is somewhere too.
+      page = self.page(url)
+      crew = page.split('class="camp-rows"')[1].split('</ul>')[0]
+      self.assertLess(crew.index('<b>Eve</b>'), crew.index('<b>Frank</b>'))
+      self.assertNotIn('<b>Alice</b>', crew)
+      # The seats in question: for the player to fill, and for the others to ask for.
+      self.login(alice)
+      self.assertIn('href="/profile/tennis/?seat=tennis-main#seat"', self.postcards(url)[0])
+      self.assertIn('href="/profile/tennis/#camp"', self.postcards(url)[0])
+      self.assertIn('href="/carol/#box"', self.postcards(url)[2])
+      self.assertNotIn('camp-edit', self.postcards(url)[2])
+      for lang, text in (('en', 'In the village'), ('es', 'En el pueblo'), ('da', 'I landsbyen')):
+        self.client.get('/lang/%s/' % lang)
+        self.assertIn(text, self.postcards(url)[1])
+
+  def test_a_coach_in_talks_is_on_the_phone_with_no_name(self):
+    address = self.hire(self.alice, name='Kenji Drop', country='jp')
+    with self.on_day(date(2024, 12, 5)):
+      _finals_db, _players, url = self.on_the_way()
+      self.sign_out()
+      card = self.postcards(url)[0]
+      self.assertIn('camp-call', card)
+      self.assertNotIn('Kenji', card)
+      self.assertNotIn(address, card)
+      self.assertNotIn('Ζητείται προπονητής', card)
+      # Nor what a coach would say: they haven't said a thing yet.
+      self.assertNotIn('Πού είσαι;', card)
+      self.login(self.bob)
+      self.assertIn('Kenji', self.postcards(url)[0])
+    # Signed, and the paparazzi have found her before the coach has.
+    self.sign(address, 'Kenji Drop')
+    with self.on_day(date(2024, 12, 5)):
+      self.sign_out()
+      card = self.postcards(url)[0]
+      self.assertIn('Kenji', card)
+      self.assertIn('Πού είσαι; Σε βρήκαν οι παπαράτσι πριν από μένα.', card)
+      self.assertNotIn('αναπάντητ', card)  # she has never played
+
+  def test_one_thing_at_a_time_before_the_finals(self):
+    with self.on_day(date(2024, 12, 5)):
+      _finals_db, players, url = self.on_the_way(confirm=['bob'])
+      alice, bob, _carol, dave, eve, _frank = players
+      here = 'http://localhost' + url
+      save = '/profile/tennis/save/?next=' + url
+      self.login(bob)
+      self.assertIn('Πού ετοιμάζεσαι;', self.still_to_do(url))
+      self.assertIn('action="%s"' % save, self.still_to_do(url).replace('%2F', '/'))
+      response = self.client.post(save, data={'name': 'camp', 'value': 'couch'})
+      self.assertEqual((response.status_code, response.location), (302, here))
+      self.assertIn('Ποια είναι η τενιστική σου εθνικότητα;', self.still_to_do(url))
+      self.client.post(save, data={'name': 'flag', 'value': 'ar'})
+      self.assertIn('Πας στα Finals χωρίς προπονητή', self.still_to_do(url))
+      self.assertIn('href="/profile/tennis/?seat=tennis-main#seat"', self.still_to_do(url))
+      # Whoever is thinking about it counts, so there is nothing left.
+      self.tap_on(bob, dave)
+      self.assertEqual(self.still_to_do(url), '')
+      # It goes back to our own pages and to no others.
+      away = self.client.post(
+        '/profile/tennis/save/?next=https://evil.example/', data={'name': 'hand', 'value': 'left'}
+      )
+      self.assertNotIn('evil', away.location)
+
+      # Of whoever isn't in them: to sit in the box of somebody who has nobody.
+      self.login(eve)
+      self.pick('camp', 'city')
+      self.pick('flag', 'es')
+      seats = self.still_to_do(url)
+      self.assertIn('Ζητείται προπονητής', seats)
+      self.assertEqual(
+        re.findall('name="player" value="(.+?)"', seats), ['alice', 'bob', 'carol', 'dave']
+      )
+      apply = '/teams/apply/?next=' + url
+      self.assertIn('action="%s"' % apply, seats.replace('%2F', '/'))
+      response = self.client.post(apply, data={'player': 'alice', 'role': 'main'})
+      self.assertEqual((response.status_code, response.location), (302, here))
+      self.assertIn('Το αίτημα έφυγε. Τώρα το σκέφτεται: Alice', self.page(url))
+      self.assertEqual(self.still_to_do(url), '')
+
+      # An answer that somebody waits for comes before everything else.
+      self.login(alice)
+      ref = self.request_of(eve).key.id()
+      asked = self.still_to_do(url)
+      self.assertIn('Ζητάει θέση στο box.', asked)
+      self.assertNotIn('Πού ετοιμάζεσαι;', asked)
+      yes, no = ('/teams/%s/%s/?next=%s' % (ref, said, url) for said in ('yes', 'no'))
+      for address in (yes, no):
+        self.assertIn('action="%s"' % address, asked.replace('%2F', '/'))
+      self.assertEqual(self.client.post(no).location, here)
+      self.assertIn('Πού ετοιμάζεσαι;', self.still_to_do(url))
+      self.client.post('/teams/%s/again/?next=%s' % (ref, url))
+      self.assertEqual(self.client.post(yes).location, here)
+      self.assertIn('Eve', self.postcards(url)[0].split('camp-call')[1])
+      # Somebody of another club is asked for nothing.
+      self.login(self.member_of('neo', 'poker'))
+      self.assertEqual(self.still_to_do(url), '')
+
+  def test_the_finals_are_on_the_homepage_before_the_draw(self):
+    card = lambda: self.page('/').partition('class="finals-card"')[2].partition('</section>')[0]
+    with self.on_day(date(2024, 12, 5)):
+      self.assertEqual(card(), '')
+      finals_db, players, url = self.on_the_way(confirm=['bob', 'carol', 'dave'])
+      alice, bob, _carol, _dave, eve, frank = players
+      kenji, _ = self.in_team(bob)
+      self.sign_out()
+      self.assertIn('Poures Finals 2024', card())
+      self.assertIn('data-countdown=', card())
+      self.assertEqual(card().count('href="%s#players"' % url), 4)
+      for user_db, text in (
+        (alice, 'Έχεις θέση. Πες αν παίζεις, πριν την κλήρωση.'),
+        (bob, 'Είσαι μέσα'),
+        (eve, 'Αν κάποιος πει όχι, η θέση είναι δική σου.'),
+      ):
+        self.login(user_db)
+        self.assertIn(text, card())
+        self.assertIn('Πού ετοιμάζεσαι;', self.page('/'))
+      self.login(frank)
+      self.assertNotIn('<strong>', card())
+      self.as_outsider(kenji)
+      self.assertIn('Στο box: Bob', card())
+      # What's new takes everybody to the postcards.
+      self.sign_out()
+      told = (
+        self.page('/whats-new/').partition('<h2>Poures Finals</h2>')[2].partition('</article>')[0]
+      )
+      self.assertIn('href="%s"' % url, told)
+      self.assertIn('Δες τις καρτ ποστάλ', told)
+      # Not for weeks before it, and not once it has begun.
+      finals_db.draw_at = datetime.utcnow() + timedelta(days=15)
+      finals_db.put()
+      self.assertEqual(card(), '')
+      self.assertIn('camp-cards', self.page(url))
+    self.draw_slam(finals_db)
+    with self.on_day(date(2024, 12, 5)):
+      self.assertEqual(card(), '')
+
+  def test_whoever_plays_the_finals_stands_out(self):
+    _alice, bob, _carol, _dave, eve, frank = self.slam_players(6)
+    # The fullest box is of somebody who doesn't play.
+    for name, role in (('Anna Net', 'main'), ('Boris Ace', 'press'), ('Cleo Lob', 'agent')):
+      self.in_team(frank, name, role=role)
+    kenji, _ = self.in_team(bob)
+    chip = '<a class="finals-chip"'
+    boxes = lambda: re.findall(
+      '(?s)class="boxes-player">.*?<strong>(.+?)</strong>', self.page('/teams/')
+    )
+    with self.on_day(date(2024, 11, 20)):  # the places still change hands
+      finals_db, _players, _url = self.on_the_way(confirm=[])
+      self.sign_out()
+      self.assertNotIn(chip, self.page('/bob/'))
+      self.assertNotIn('tennis-camp', self.page('/bob/'))
+      self.assertEqual(boxes(), ['Frank', 'Bob'])
+    with self.on_day(date(2024, 12, 5)):
+      for path in ('/bob/', '/kenji.drop/', '/teams/'):
+        self.assertIn(chip, self.page(path), path)
+      self.assertNotIn(chip, self.page('/frank/'))
+      self.assertEqual(boxes(), ['Bob', 'Frank'])
+      # Everybody is somewhere, and what the others say of them goes with the Finals.
+      self.assertIn('Παπαράτσι', self.page('/frank/').split('tennis-camp')[1])
+      self.login(eve)
+      self.pick('camp', 'mountain')
+      self.assertIn('Στα βουνά.', self.page('/eve/').split('tennis-camp')[1])
+      self.assertNotIn('tennis-camp', self.page('/admin/'))
+      # A coach hears who needs them the most.
+      self.as_outsider(self.in_the_list(eve, 'Tina Abs', 'es'))
+      take = self.page('/teams/').split('id="take"')[1].split('</details>')[0]
+      self.assertIn('Πάει στα Finals χωρίς προπονητή. Πρόλαβε.', take)
+      self.assertLess(take.index('value="alice"'), take.index('value="eve"'))
+    self.login(self.admin)
+    self.client.post('/slam/%s/delete/' % finals_db.ref)
+    with self.on_day(date(2024, 12, 5)):
+      self.sign_out()
+      self.assertNotIn(chip, self.page('/bob/'))
+      self.assertNotIn('tennis-camp', self.page('/frank/'))
+      self.assertIn('Στα βουνά.', self.page('/eve/').split('tennis-camp')[1])
+
+  def test_after_the_draw_the_postcards_are_of_whoever_is_still_in(self):
+    with self.on_day(date(2024, 12, 5)):
+      finals_db, players, url = self.on_the_way(confirm=['alice', 'bob', 'carol', 'dave'])
+    alice, bob, carol, dave, *_others = players
+    self.login(bob)
+    self.pick('flag', 'ar')
+    finals_db = self.draw_slam(finals_db)
+    self.sign_out()
+    page = self.page(url)
+    self.assertIn('Ανάμεσα στους αγώνες', page)
+    self.assertEqual(len(self.postcards(url)), 4)
+    self.assertNotIn('camp-answer', page)
+    # The flags are in the group, and in what the draw is played again from.
+    group = page.split('class="gt-player"', 1)[1].split('</table>')[0]
+    self.assertIn('team-flag fi fi-ar', group)
+    self.assertIn('"flag": "ar"', page.split('id="slam-replay">')[1])
+    self.assertIn('finals-chip', self.page('/dave/'))
+    # Alice wins the group, Bob is second, and the other two are out.
+    self.submit(alice, alice, bob, 2, 0)
+    self.submit(alice, alice, carol, 2, 0)
+    self.submit(alice, alice, dave, 2, 0)
+    self.submit(bob, bob, carol, 2, 0)
+    self.submit(bob, bob, dave, 2, 0)
+    self.submit(carol, carol, dave, 2, 0)
+    self.assertEqual(len(self.postcards(url)), 2)
+    self.assertNotIn('finals-chip', self.page('/dave/'))
+    self.assertIn('finals-chip', self.page('/bob/'))
+    self.submit(alice, alice, bob, 2, 1)
+    self.assertNotIn('camp-cards', self.page(url))
+    self.assertNotIn('finals-chip', self.page('/bob/'))
+
+  def test_the_link_of_the_finals_has_a_picture_of_its_own(self):
+    def picture():
+      found = re.search(r'property="og:image" content="https?://[^/]+([^"]+)"', self.page(url))
+      return found[1].replace('&amp;', '&')
+
+    with self.on_day(date(2024, 12, 5)):
+      finals_db, _players, url = self.on_the_way(confirm=['alice'])
+      self.sign_out()
+      before = picture()
+      self.assertIn('/og/finals/%s.jpg?v=' % finals_db.ref, before)
+      response = self.client.get(before)
+      self.assertEqual((response.status_code, response.mimetype), (200, 'image/jpeg'))
+      self.assertLess(len(response.data), 600 * 1024)
+      # With another flag on it, it is another picture.
+      self.login(self.bob)
+      self.pick('flag', 'ar')
+      self.assertNotEqual(picture(), before)
+      finals_db.draw_at = None
+      finals_db.put()
+      self.assertEqual(self.client.get(picture()).status_code, 200)
+    slam_db = self.make_slam(self.slam_players(4))
+    for ref in (slam_db.ref, 'nothing'):
+      self.assertEqual(self.client.get('/og/finals/%s.jpg' % ref).status_code, 404)
+
+  def test_the_race_page_says_when_the_finals_are_drawn(self):
+    # A Slam of the same year that is over takes nothing away from its rules.
+    slam_db, _players = self.playing_slam(4)
+    for key in ('0-0', '0-1', '1-0'):
+      one, two = self.slam_pair(slam_db, key)
+      self.submit(one, one, two, 2, 0)
+    self.assertEqual(slam_db.key.get(use_cache=False).status, 'finished')
+    year = day_in_greece().year
+    self.assertIn('Οι 4 ή οι 8 πρώτοι παίζουν τα Poures Finals', self.page('/race/%d/' % year))
+    with self.on_day(date(2024, 12, 5)):
+      finals_db, _players, _url = self.on_the_way()
+      finals_db.draw_at = datetime(2025, 1, 2, 19)
+      finals_db.put()
+      self.assertIn(
+        'Οι 4 πρώτοι παίζουν τα Poures Finals. Κλήρωση: 2 Ιανουαρίου 2025.',
+        self.page('/race/2024/'),
+      )
+      # Drawn after New Year, they are the first thing of the new season.
+      self.assertIn('Το τουρνουά που ανοίγει τη νέα σεζόν', self.page(_url))
+      finals_db.draw_at = datetime(2024, 12, 20, 19)
+      finals_db.put()
+      self.assertIn('Το τουρνουά που κλείνει τη χρονιά', self.page(_url))
 
   def test_slam_speed_up_before_the_finals(self):
     slam_db, players = self.playing_slam(4)
