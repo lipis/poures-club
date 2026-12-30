@@ -12648,7 +12648,7 @@ class AppTest(unittest.TestCase):
     self.tank = self.member_of('tank', 'agents')
     self.switch = self.member_of('switch', 'agents')
     self.neo = self.member_of('neo', 'chess')
-    self.stop_the_clock(push, 'control.meeting')
+    self.stop_the_clock(push, 'control.meeting', 'control.history')
     self.now = datetime(2027, 1, 10, 18, 0)
     meetings.ask('agents', self.trinity, self.now, **values)
 
@@ -12682,9 +12682,6 @@ class AppTest(unittest.TestCase):
     return self.client.post(self.MEETING, data=data).status_code
 
   def test_agents_shaman_reads_what_it_takes(self):
-    from unittest import mock
-    import eggs
-
     self.agents_meet(topic='Hooks')
     duties = ('Τουλάχιστον 10 λεπτά παρουσίαση', 'Όλοι οι άλλοι είναι σε mute')
     # Nobody yet: what it takes is next to the button, for every member.
@@ -12715,9 +12712,7 @@ class AppTest(unittest.TestCase):
     page = self.as_seen_by(self.admin)
     self.assertIn('href="/tank/"', page)
     self.assertNotIn('Εσύ είσαι σε mute.', page)
-    # On a Wednesday night there is a rabbit on the page, and it knows the word.
-    with mock.patch.object(eggs, 'rabbit_is_out', return_value=False):
-      self.assertNotIn('shaman', self.as_seen_by(self.neo))
+    self.assertNotIn('shaman', self.as_seen_by(self.neo))
     self.assertEqual(self.take(self.neo), 403)
 
   def test_agents_shaman_says_no_and_nominates_another(self):
