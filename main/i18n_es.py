@@ -2415,6 +2415,7 @@ ES = {
   'Κανονίστε τον μόνοι σας: μέρα, ώρα, γήπεδο.': 'Quedad entre vosotros: día, hora, pista.',
   'Δοκιμαστικό αποτέλεσμα': 'Resultado de prueba',
   'Αφίσα': 'Cartel',
+  'Για εκτύπωση': 'Para imprimir',
   'Λήψη': 'Descargar',
   'Η αφίσα της κλήρωσης': 'El cartel del sorteo',
   'Η κλήρωση: {name}': 'El sorteo: {name}',
