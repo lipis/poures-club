@@ -125,5 +125,6 @@ from .stream import *
 from .hidden_page import *
 from .tv_crazy import *
 from .tv_figures import *
+from .tv_gallery import *
 from .robots import *
 from . import notify
