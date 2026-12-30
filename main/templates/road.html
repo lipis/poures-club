@@ -160,11 +160,11 @@
       # endif
 
       <section class="road-numbers">
-        <div class="is-run"><b>{{page.runs|num}}</b> <span>{{_('τρεξίματα')}}</span></div>
-        <div class="is-ride"><b>{{page.rides|num}}</b> <span>{{_('ποδηλατάδες')}}</span></div>
-        <div><b>{{(page.climbed_all / log.EVEREST)|num}}</b> <span>{{_('φορές το Έβερεστ')}}</span></div>
-        <div><b>{{((page.run_km + page.ride_km) / log.EARTH)|num(1)}}</b> <span>{{_('γύροι της Γης')}}</span></div>
-        <div><b>{{(page.hours / 24)|num}}</b> <span>{{_('μέρες στον δρόμο')}}</span></div>
+        <div class="is-run"><b>{{page.runs|num}}</b> <span>{{_('τρεξίματα', n=page.runs)}}</span></div>
+        <div class="is-ride"><b>{{page.rides|num}}</b> <span>{{_('ποδηλατάδες', n=page.rides)}}</span></div>
+        <div><b>{{(page.climbed_all / log.EVEREST)|num}}</b> <span>{{_('φορές το Έβερεστ', n=(page.climbed_all / log.EVEREST)|num)}}</span></div>
+        <div><b>{{((page.run_km + page.ride_km) / log.EARTH)|num(1)}}</b> <span>{{_('γύροι της Γης', n=((page.run_km + page.ride_km) / log.EARTH)|num(1))}}</span></div>
+        <div><b>{{(page.hours / 24)|num}}</b> <span>{{_('μέρες στον δρόμο', n=(page.hours / 24)|num)}}</span></div>
       </section>
 
       # if page.life.steps
@@ -447,15 +447,15 @@
             <ul class="run-crazy">
               <li><b>{{page.run_week[0]|num}}</b> <span>{{_('χλμ. τρέξιμο σε εφτά μέρες')}}<small>{{page.run_week[1]|date_text('short')}} – {{page.run_week[2]|date_text('short')}}</small></span></li>
               # if page.streak[0] > 1
-                <li><b>{{page.streak[0]}}</b> <span>{{_('μέρες στη σειρά')}}<small>{{page.streak[1]|date_text('short')}} – {{page.streak[2]|date_text('short')}}</small></span></li>
+                <li><b>{{page.streak[0]}}</b> <span>{{_('μέρες στη σειρά', n=page.streak[0])}}<small>{{page.streak[1]|date_text('short')}} – {{page.streak[2]|date_text('short')}}</small></span></li>
               # endif
               # if page.every_day
-                <li><b>{{road.EVERY_DAY}}</b> <span>{{_('μέρες του ημερολογίου με τρέξιμο')}}<small>{{_('όλες, ακόμα και 29 Φεβρουαρίου')}}</small></span></li>
+                <li><b>{{road.EVERY_DAY}}</b> <span>{{_('μέρες του ημερολογίου με τρέξιμο', n=road.EVERY_DAY)}}<small>{{_('όλες, ακόμα και 29 Φεβρουαρίου')}}</small></span></li>
               # endif
               # if page.indoors
-                <li><b>{{page.indoors|length|num}}</b> <span>{{_('ποδηλατάδες που δεν πήγαν πουθενά')}}<small>{{_('{n} ώρες', n=(page.indoors|sum(attribute='s') / 3600)|num)}}</small></span></li>
+                <li><b>{{page.indoors|length|num}}</b> <span>{{_('ποδηλατάδες που δεν πήγαν πουθενά', n=page.indoors|length)}}<small>{{_('{n} ώρες', n=(page.indoors|sum(attribute='s') / 3600)|num)}}</small></span></li>
               # endif
-              <li><b>{{(page.burned / log.POTATO)|num}}</b> <span>{{_('πατάτες, όλες καμένες')}}<small>{{_('{n} θερμίδες', n=page.burned|num)}}</small></span></li>
+              <li><b>{{(page.burned / log.POTATO)|num}}</b> <span>{{_('πατάτες, όλες καμένες', n=(page.burned / log.POTATO)|num)}}<small>{{_('{n} θερμίδες', n=page.burned|num)}}</small></span></li>
             </ul>
             {{says_of('crazy')}}
           </section>

@@ -23,6 +23,7 @@ import meetings
 import mentors
 import model
 import my_runs
+from once import once
 import poker_club
 import poker_house
 import poker_online
@@ -31,7 +32,6 @@ import poker_persona
 import poker_stats
 import poker_store
 import races
-import rule_changes
 import slam_store
 import trails
 import watches
@@ -180,6 +180,7 @@ def history_old_club(rest):
   return flask.redirect('/clubs/' + rest + ('?' + query if query else ''), 301)
 
 
+@once
 def founder_members():
   """Every active founder, by username, for the (still faded) founders box."""
   founder_dbs = [db for db in model.User.query(model.User.founder == True) if db.active]  # noqa: E712
@@ -486,7 +487,6 @@ def club_poker():
   houses = poker_house.everyone()
   return flask.render_template(
     'history_poker.html',
-    rule_ideas=rule_changes.waiting(me),
     nights=nights,
     houses=houses,
     street=poker_street(me, houses, coming),
@@ -588,6 +588,7 @@ GARMIN_PAGES = {
 }
 
 
+@once
 def garmin_members(club):
   """Active members of the club, with records or without any."""
   return [db for db in model.User.query(model.User.clubs == club) if db.active]

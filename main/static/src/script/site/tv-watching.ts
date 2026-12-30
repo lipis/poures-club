@@ -11,6 +11,7 @@
 import {all} from '../common/dom';
 import {morph, parse} from '../common/morph';
 import {every, pageSignal} from '../common/page';
+import {wordFor} from '../common/plural';
 import {isStill} from './tv';
 
 const SEAT = 'tv-seat'; // sessionStorage
@@ -48,7 +49,9 @@ export const showWatching = (screen: ParentNode, count: number): void => {
   const isFirst = !number.textContent;
   number.textContent = text;
   words.textContent =
-    (count === 1 ? sign.dataset.one : sign.dataset.many) ?? '';
+    count === 1
+      ? (sign.dataset.one ?? '')
+      : wordFor(count, JSON.parse(sign.dataset.words ?? '[]'));
   if (!isFirst) drop(number);
 };
 

@@ -24,6 +24,8 @@ from .chip_bet import ChipBet
 from .branch_note import BranchNote
 from .branch_desk import BranchDesk
 from .academy_call import AcademyCall
+from .support_talk import SupportDevice
+from .support_talk import SupportTalk
 from .contract import Contract
 from .contract import Period
 from .push_subscription import PushSubscription
@@ -42,7 +44,6 @@ from .outing import Outing
 from .blackboard import Blackboard
 from .blackboard import BlackboardImage
 from .club_invites import ClubInvites
-from .rule_change import RuleChange
 from .summit import Summit
 from .summit import SummitPhoto
 from .summit import SummitImage

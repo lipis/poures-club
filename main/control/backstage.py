@@ -17,6 +17,7 @@ import random
 import flask
 
 import band
+import branches
 import chess_club
 import club_elo
 import flyers
@@ -129,6 +130,12 @@ def chess_of(user_db):
   )
 
 
+def chair_of(person_db):
+  """What is on the back of their chair, under the name. They may have all of the TV."""
+  has_all = person_db and branches.BRANCHES['tv'].has(person_db)
+  return 'POURES TV DIRECTOR' if has_all else 'MUSIC DIRECTOR'
+
+
 def room(typed=None, wrong='', flyer_typed=None, flyer_wrong=''):
   """The page. typed: what they had written about a concert when something was `wrong` with
   it. The other two are the same for a flyer of their own."""
@@ -149,6 +156,7 @@ def room(typed=None, wrong='', flyer_typed=None, flyer_wrong=''):
     og_image=flask.url_for('og_tv'),
     # Their own name, and without an account the first of the ones in the file.
     name=person_db.nickname if person_db else file['name'].split()[0],
+    chair=chair_of(person_db),
     band=file['band'],
     door=file['door'],
     named=bool(person_db) and is_open(KEY),

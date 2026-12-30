@@ -370,7 +370,7 @@ def reason(evening_db, member_dbs, now, hush=False):
 
 def short_day(day):
   """Fri, as the blackboard has it."""
-  return i18n.WEEKDAYS[i18n.get_lang()][day.weekday()][:3]
+  return i18n.WEEKDAYS_SHORT[i18n.get_lang()][day.weekday()]
 
 
 def when_text(evening_db, now):

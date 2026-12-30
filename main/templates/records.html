@@ -50,13 +50,13 @@
   # elif name in ('wins', 'sweeps')
     {{plural(n, 'νίκη', 'νίκες')}}
   # elif name == 'wins_row'
-    {{_('νίκες σερί')}}
+    {{_('νίκες σερί', n=n)}}
   # elif name == 'losses'
     {{plural(n, 'ήττα', 'ήττες')}}
   # elif name == 'losses_row'
-    {{_('ήττες σερί')}}
+    {{_('ήττες σερί', n=n)}}
   # elif name == 'sets'
-    {{_('σετ')}}
+    {{_('σετ', n=n)}}
   # elif name == 'opponents'
     {{plural(n, 'αντίπαλος', 'αντίπαλοι')}}
   # elif name == 'players'
@@ -160,10 +160,10 @@
         <h1>{{_('Ρεκόρ όλων των εποχών')}}</h1>
         <p>{{_('Όλα τα ρεκόρ του club σε μία σελίδα, με βάθρο για το καθένα. Αλλάζουν με κάθε νέο αγώνα.')}}</p>
         <div class="records-totals">
-          <div><b>{{totals.matches|num}}</b><span>{{_('αγώνες')}}</span></div>
-          <div><b>{{totals.sets|num}}</b><span>{{_('σετ')}}</span></div>
-          <div><b>{{totals.days|num}}</b><span>{{_('μέρες τένις')}}</span></div>
-          <div><b>{{totals.players|num}}</b><span>{{_('παίχτες')}}</span></div>
+          <div><b>{{totals.matches|num}}</b><span>{{_('αγώνες', n=totals.matches)}}</span></div>
+          <div><b>{{totals.sets|num}}</b><span>{{_('σετ', n=totals.sets)}}</span></div>
+          <div><b>{{totals.days|num}}</b><span>{{_('μέρες τένις', n=totals.days)}}</span></div>
+          <div><b>{{totals.players|num}}</b><span>{{_('παίχτες', n=totals.players)}}</span></div>
         </div>
         <nav class="records-toc">
           # for group, _records in story.groups

@@ -88,6 +88,10 @@ The short list. If you want to change something here, talk about it first.
 - **The TV is on all day and has no remote.** Skip the ads, see more of them, or turn to
   another channel: that is all there is to press. What is on comes from the hour, from the
   season and from what has happened, so nobody has to fill it in.
+- **Poures TV has a director, and runs without one too.** They take a show or an ad off the
+  air, let it in again, or put it on now. There is no form to write one, and no list to keep
+  full: whatever they leave alone goes on by itself. It gives them the switches and nothing
+  else, so what each of us may see stays as it was.
 - **It is on while they do something else.** On a computer one tap takes it out of the
   browser, on top of whatever they work on. In there is the picture and nothing else, and what
   one can press shows only with the mouse.
@@ -101,6 +105,9 @@ The short list. If you want to change something here, talk about it first.
   score, and that is news. It is never called a replay.
 - **A joke on Poures TV can't be taken for news.** What hurts somebody, why they stopped and
   where they are is what they have said themselves, or a rumour that says so.
+- **The crazy ones are laughed with.** It takes something that nobody in their right mind does,
+  with a number that is on the site already. Of a match that nobody expected only the one who
+  won has a name.
 - **The kids' channel asks for nothing.** No ads, no bets, no names, and nobody has to read.
 - **The ads on Poures TV are ours.** They are news of the clubs, with no advertiser behind
   them. They are picked for whoever watches, and nobody fills in what they like.
@@ -120,17 +127,27 @@ The short list. If you want to change something here, talk about it first.
   everybody knows already: one small badge, not the same for any two, and it is up to each of
   them to keep it.
 - **A marathon under three hours is worth a finish line.** It's on their own page of the
-  Marathon club and in a tag, for whoever does it, founder or not. The time is the one on
-  their watch, like every record there.
+  Marathon club, in a tag and on Poures TV, for whoever does it, founder or not. The time is
+  the one on their watch, like every record there.
 - **Whoever runs something gets rules, not settings.** What they can do, what isn't theirs
-  and what we ask of them: a few short lines on their own page, read once, and the same for
-  whoever has it next. Who runs what is given in one place.
+  and what we ask of them: a few short lines on their contract, and the same for whoever has
+  it next. Who runs what is given in one place.
 - **"You have to read the rules and say accept."** Whoever gets something to run learns it
-  first, in a few steps on one page, and it opens when they say yes. They try it on somebody
-  who doesn't exist. Nobody has a date for it, "I didn't get it" is an answer, and nobody
-  loses what they run already.
+  first, in a few steps on one page, and it opens when they sign at the end. They try it on
+  somebody who doesn't exist. Nobody has a date for it, "I didn't get it" is an answer and so
+  is "No, thanks", and nobody loses what they run already.
+- **"Everybody will have a special contract."** The club plays a company, with a CEO,
+  departments and open positions, and it is a game between friends: a joke in the small print,
+  and never a word about money or the law. There is one yes, and it is the signature. Until
+  then it stays between the two who sign and the admins, so that nobody has to explain a no.
 - **"Just a simple thing to talk to me."** Whoever runs something has one box to say what is
   missing or what happened. Nothing else to fill in, and somebody answers.
+- **"If you're an agent, write a prompt. If everybody else, write simple words."** The support
+  asks for nothing more: no form, no account, no email. The potato only picks up. A person
+  answers, and it says so from the start.
+- **A member is known, and a visitor is a guest.** The support has the history of whoever is in
+  the crew, and takes them first. A visitor doesn't have to say who they are, and somebody
+  answers them as well.
 - **One sign for all that waits.** Whoever runs something has it in one place, with one number
   on top of the site and one notification. "Later" is always an answer, and nobody is
   chased.
@@ -281,7 +298,7 @@ The short list. If you want to change something here, talk about it first.
 
 ## The look
 
-- Greek, English, Spanish and Danish, everything in all four. Greek is the
+- Greek, English, Spanish, Danish and Russian, everything in all five. Greek is the
   original. Admin pages are only in English.
 - One palette (Open Color), one icon set (Bootstrap Icons), no circles. A poker chip is a
   picture of something round, so it may be.
@@ -307,6 +324,7 @@ The short list. If you want to change something here, talk about it first.
 - Pages from the server, swapped in place with htmx. No big front-end framework.
 - Whoever signs in stays in on that device: there is no box to tick for it.
 - Google is the only sign-in, and phone notifications are the only messages. No
-  passwords, no email.
+  passwords, no email: not even a button that writes one. An invitation goes by WhatsApp or
+  as a link.
 - The CSS base and the scripts are our own and small. No jQuery, no Bootstrap.
 - Every merge goes live by itself, with no manual step.

@@ -27,6 +27,7 @@ app.jinja_env.globals.update(
   check_form_fields=util.check_form_fields,
   _=i18n.gettext,
   plural=i18n.plural,
+  counted=i18n.counted,
   get_lang=i18n.get_lang,
   languages=i18n.SWITCH,
   surface_name=i18n.surface_name,
@@ -214,6 +215,8 @@ def load_config_db():
   migrate.one_username(config.CONFIG_DB)
   migrate.said_yes(config.CONFIG_DB)
   migrate.chess_flags(config.CONFIG_DB)
+  migrate.rule_ideas(config.CONFIG_DB)
+  migrate.support_job(config.CONFIG_DB)
   app.config.update(
     CONFIG_DB=config.CONFIG_DB,
     SECRET_KEY=config.SECRET_KEY,

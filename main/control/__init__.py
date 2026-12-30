@@ -69,9 +69,11 @@ from .secret_page import *
 from .whats_new import *
 from .club import *
 from .club_join import *
+from .hiring import *
 from .branch import *
 from .branch_desk import *
 from .training import *
+from .support import *
 from .meeting import *
 from .invite import *
 from .bulldog import *
@@ -88,7 +90,6 @@ from .outings import *
 from .blackboard import *
 from .username import *
 from .page_qr import *
-from .rule_change import *
 from .slam import *
 from .race import *
 from .live import *
@@ -98,6 +99,7 @@ from .chess_arbiter import *
 from .tv import *
 from .tv_replay import *
 from .tv_bells import *
+from .tv_owner import *
 from .tv_ratings import *
 from .dinner_news import *
 from .gigs import *
@@ -119,5 +121,7 @@ from .poker_office import *
 from .gus_story import *
 from .stream import *
 from .hidden_page import *
+from .tv_crazy import *
+from .tv_figures import *
 from .robots import *
 from . import notify

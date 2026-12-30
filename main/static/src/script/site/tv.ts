@@ -5,6 +5,7 @@
 // what they open comes sooner: that is kept in their own browser, and nowhere else. How many did
 // goes to the numbers of the channel (tv-tally.ts).
 import {all} from '../common/dom';
+import {ledDigit, lightLeds} from '../common/led';
 import {musicStarts} from '../common/music';
 import {every, later, pageSignal} from '../common/page';
 import {hush, toggle} from './tv-sound';
@@ -18,6 +19,7 @@ const STEP = 1400; // from one move on the chessboard to the next
 const TASTE = 'tv-taste';
 const COOL = -2; // skipped so many times more than opened
 const STAY = 5; // seconds more of an ad whose song somebody has stopped
+const TO_GO = 7; // seconds of a race that its clock still runs
 
 export const isStill = (): boolean =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -144,8 +146,9 @@ const isOut = (text: HTMLElement): boolean => {
 export const fit = (spot: HTMLElement): void => {
   const inside = spot.querySelector<HTMLElement>('.ts-in');
   if (!inside?.clientWidth) return;
+  // A small screen of the control room is hidden from a screen reader as a whole.
   const words = all('p, li, figcaption', inside).filter(
-    (text) => !text.closest('[aria-hidden]'),
+    (text) => !inside.contains(text.closest('[aria-hidden]')),
   );
   for (let size = 1; size > 0.45; size -= 0.05) {
     inside.style.setProperty('--fit', size.toFixed(2));
@@ -177,6 +180,23 @@ const playChess = (board: HTMLElement): void => {
   });
 };
 
+/** The end of a race. When its clock stops, whoever ran it is in (tv-crazy.css). */
+const finish = (clock: HTMLElement, spot: HTMLElement): void => {
+  const digits = all('[data-led]', clock);
+  const show = (left: number): void => {
+    const time = Number(clock.dataset.finish) - left;
+    const text = `${Math.floor(time / 3600)}${two(Math.floor(time / 60) % 60)}${two(time % 60)}`;
+    digits.forEach((digit, index) => {
+      digit.innerHTML = ledDigit(Number(text[index]));
+    });
+    spot.classList.toggle('is-in', !left);
+  };
+  const from = isStill() ? 0 : TO_GO;
+  show(from);
+  for (let left = from - 1; left >= 0; left--)
+    later(() => show(left), (from - left) * 1000);
+};
+
 const start = (spot: HTMLElement): void => {
   const now = new Date();
   for (const clock of all('[data-clock]', spot))
@@ -193,6 +213,7 @@ const start = (spot: HTMLElement): void => {
       hands.style.setProperty(name, value);
   }
   for (const board of all('[data-steps]', spot)) playChess(board);
+  for (const clock of all('[data-finish]', spot)) finish(clock, spot);
 };
 
 /** Something that plays one ad at a time, with the reason for it under it. */
@@ -228,6 +249,7 @@ export class Tube {
     if (!spot) return;
     if (this.why) this.why.textContent = spot.dataset.why || '';
     this.glass.append(spot);
+    lightLeds(spot);
     fit(spot);
     // The pictures of the ad have no size before they are here.
     for (const image of all<HTMLImageElement>('img', spot))

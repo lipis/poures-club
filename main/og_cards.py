@@ -522,6 +522,86 @@ def contract_card(title, kicker, line, people, name, signed, brand):
 
 
 ###############################################################################
+# The contract of whoever runs a part of the club (hiring.py), with the picture of its page
+###############################################################################
+SHEET = 900, 1140  # the paper of a contract, twice as big as it gets
+GRAY_3 = (222, 226, 230)  # oc-gray-3
+GRAY_4 = (206, 212, 218)  # oc-gray-4
+
+
+def _mark_of(job):
+  """The picture of a job: that of its page, which og/ has in the same place."""
+  _title, _name, icon = job
+  name = icon.replace('/p/img/', '').removesuffix('.svg')
+  path = os.path.join(og_image.ASSETS, name + '.png')
+  return Image.open(path).convert('RGBA') if os.path.exists(path) else og_image._logo(240)
+
+
+def _signed_sheet(heading, here, job, boss, brand):
+  """The same paper as on the page (macro/hiring.html): the CEO has signed it, and there is room
+  for one more."""
+  wide, tall = SHEET
+  sheet, left, right = Image.new('RGBA', SHEET, WHITE), 60, wide - 60
+  draw = ImageDraw.Draw(sheet)
+  sheet.alpha_composite(og_image._logo(64), (left, 52))
+  text, font = og_image._fit(draw, og_image._caps(heading), 'bold', 30, 300, 18)
+  draw.text((right, 85), text, GRAY_6, font, 'rm')
+  draw.text((left + 82, 85), brand, GRAY_9, og_image._font('bold', 38), 'lm')
+  for y in (140, 149):
+    draw.line([left, y, right, y], GRAY_4, 3)
+  mark = ImageOps.contain(_mark_of(job) if job else og_image._logo(240), (180, 180), Image.LANCZOS)
+  sheet.alpha_composite(mark, (left + (180 - mark.width) // 2, 200 + (180 - mark.height) // 2))
+  x, room = left + 220, right - left - 220
+  rows, font = _lines(draw, job[0] if job else brand, 74, room, least=40)
+  y = 290 - (len(rows) * font.size + (56 if job else 0)) // 2
+  for row in rows:
+    draw.text((x, y), row, GRAY_9, font, 'la')
+    y += round(font.size * 1.06)
+  if job:
+    text, font = og_image._fit(draw, job[1], 'medium', 42, room, 26)
+    draw.text((x, y + 14), text, GRAY_6, font, 'la')
+  for n, share in enumerate((0.92, 0.7, 0.98, 0.6, 0.84, 0.76)):
+    y = 462 + 62 * n
+    draw.rounded_rectangle(
+      [left + 58, y, left + 58 + (right - left - 58) * share, y + 20], 10, GRAY_3
+    )
+    draw.line([(left + 4, y + 10), (left + 14, y + 20), (left + 32, y - 2)], TEAL_7, 7, 'curve')
+  base, half = tall - 130, (right - left - 60) // 2
+  for x in (left, right - half):
+    draw.line([x, base, x + half, base], GRAY_8, 4)
+  text, font = og_image._fit(draw, boss or brand, 'hand', 100, half - 128, 40)
+  draw.text((left + 6, base - 14), text, INK, font, 'ls')
+  if boss:
+    draw.text((left + 4, base + 18), 'CEO', GRAY_6, og_image._font('medium', 32), 'la')
+  sheet.alpha_composite(_open('seal.png', 176), (left + half - 112, base - 88))
+  draw.text((right - half + 16, base - 8), '×', RED_8, og_image._font('hand', 150), 'ls')
+  text, font = og_image._fit(draw, here, 'bold', 40, 190, 26)
+  long = round(draw.textlength(text, font=font)) + 84
+  tip, top = wide - long - 26, base - 92
+  draw.polygon(
+    [(tip, top + 36), (tip + 36, top), (wide, top), (wide, top + 72), (tip + 36, top + 72)],
+    YELLOW_4,
+  )
+  draw.text((tip + 52, top + 36), text, GRAY_9, font, 'lm')
+  return sheet
+
+
+def hired_card(title, line, heading, here, job, boss, brand):
+  """The link of a contract (hiring.py), which everybody in the chat sees: job is (title,
+  department, its picture), None when nobody may hear which one it is. boss: the CEO. here: what
+  the little flag says where they sign."""
+  img = _slope(BLUE_9, GRAY_9)
+  sheet = _signed_sheet(heading, here, job, boss, brand)
+  sheet = ImageOps.expand(sheet, 4, (*WHITE, 0))  # so that its edges are as smooth as the rest
+  sheet = sheet.rotate(-4, Image.BICUBIC, expand=True)
+  sheet = sheet.resize((sheet.width // 2, sheet.height // 2), Image.LANCZOS)
+  _put(img, sheet, 672, (HEIGHT - sheet.height) // 2 + 8, shade=120)
+  palette = Palette(YELLOW_4, GRAY_9, WHITE, BLUE_1)
+  _words(img, title, '', line, palette, brand, size=92, width=560, top=200, most=3)
+  return og_image.jpeg(img)
+
+
+###############################################################################
 # The Poures Finals (camps.py): a postcard from everybody who plays, with the pictures of
 # static/img/camps/ out of og/camps/, 640px wide
 ###############################################################################

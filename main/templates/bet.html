@@ -97,7 +97,7 @@
           <h2>{{_('Η πρόταση')}}</h2>
           <ul class="bet-terms">
             # for player in players
-              <li><b>{{now.left[loop.index0]}}</b> <span>{{_('σετ ακόμα για {name}', name=player.nickname or player.name)}}</span></li>
+              <li><b>{{now.left[loop.index0]}}</b> <span>{{_('σετ ακόμα για {name}', name=player.nickname or player.name, n=now.left[loop.index0])}}</span></li>
             # endfor
             <li><b>{{food.emoji}}</b> <span>{{_(place.name)}}, {{bill}} €</span></li>
           </ul>

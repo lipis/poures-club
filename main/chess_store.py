@@ -32,6 +32,7 @@ import chess_tour
 import club_elo
 import clubs
 import model
+from once import once
 import slam_store
 
 CACHE_KEY = 'chess-titles:v1'
@@ -163,6 +164,7 @@ def forget():
   memcache.delete(CACHE_KEY)
 
 
+@once
 def everything():
   """Every championship that is saved, the oldest first, and the rehearsal, from memcache."""
   if _known.get():
@@ -300,6 +302,7 @@ class Arbiter(branches.Branch, key='chess-tour'):
   icon = '/p/img/chess/wK.svg'
   title = 'Διαιτητής στο σκάκι'
   room = 'chess_arbiter'
+  known = True
   nobody = 'Nobody. Whoever runs the Chess club does it, and the admins.'
   can = (
     'Λες πότε γίνεται η κλήρωση για τον τίτλο, και την κάνεις από την αρχή αν χρειαστεί.',
@@ -318,6 +321,7 @@ class Arbiter(branches.Branch, key='chess-tour'):
     'Τις αποφάσεις σου τις διαβάζουν όλοι. Αν άλλαξες γνώμη, πάτα Αναίρεση.',
     'Κάνε την κλήρωση μια ώρα που μπορούν να τη δουν όλοι.',
   )
+  small = 'Το ρολόι ξεκινάει με την υπογραφή σου.'
   steps = (
     branches.Step(
       'result',
@@ -339,8 +343,8 @@ class Arbiter(branches.Branch, key='chess-tour'):
 
 
 def arbiter():
-  """Whoever has the job, or None."""
-  return branches.holder('chess-tour')
+  """Whoever has the job and has signed for it, or None."""
+  return branches.runner('chess-tour')
 
 
 def runs(user_db):

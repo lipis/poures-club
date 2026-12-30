@@ -2,7 +2,6 @@ from datetime import timedelta
 import importlib
 
 import flask
-import flask_wtf
 from google.appengine.ext import ndb
 import markupsafe
 
@@ -14,11 +13,10 @@ import config
 import i18n
 import match_cache
 import model
-import my_runs
+from once import asking_once
 import poker_store
 import poker_tour
 import rating
-import rule_changes
 import slam_store
 
 from main import app
@@ -134,6 +132,7 @@ def club_tennis():
   return club_home.go('welcome')
 
 
+@asking_once()
 def tennis_home(user_db, own_home=True):
   """The ranking and the matches. own_home: it is the homepage of whoever is
   looking, so it has the cards that are only for them too."""
@@ -237,7 +236,6 @@ def privacy():
     html_class='privacy rules',
     description=i18n.gettext('Τι κρατάμε για σένα στο {brand} και γιατί.', brand=config.BRAND_NAME),
     og_image=flask.url_for('og_privacy'),
-    maker=model.User.known(my_runs.OWNER),
   )
 
 
@@ -281,14 +279,20 @@ def poker_elo():
   }
 
 
+@app.template_global()
+def show_poker_rules():
+  """Whether whoever is looking gets the poker rules and the links to them."""
+  return poker_store.is_member(auth.current_user_db())
+
+
 @app.route('/rules/poker/')
 def rules_poker():
   """The poker house rules, numbered like the tennis ones (Lipis, 2026-12-21).
   Only for the club (Lipis, 2026-12-23): anyone signed out goes to sign in, and
   for any other member the page doesn't exist. Whoever comes from a table they
-  sit at (?night=) reads them as well, without the ideas for changing them."""
+  sit at (?night=) reads them as well."""
   user_db = auth.current_user_db()
-  is_club = rule_changes.can_join(user_db)
+  is_club = show_poker_rules()
   night_db = poker_store.by_ref(flask.request.args.get('night'))
   if night_db and not poker_store.reads_rules(user_db, night_db):
     night_db = None
@@ -305,8 +309,6 @@ def rules_poker():
       brand=config.BRAND_NAME,
     ),
     night_db=night_db,
-    changes=rule_changes.for_page(user_db) if is_club else None,
-    form=flask_wtf.FlaskForm(),
     **poker_elo(),
   )
 

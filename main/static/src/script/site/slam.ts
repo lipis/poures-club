@@ -8,6 +8,7 @@
 // of the groups) is the same for the live draw and for the replay.
 import {ledCountdown} from '../common/led';
 import {every, later, pageSignal} from '../common/page';
+import {wordFor} from '../common/plural';
 
 // What the server sends: /slam/<ref>/state/, the replay and its story.
 interface Person {
@@ -80,9 +81,9 @@ export const initSlam = (): void => {
   const gone = pageSignal();
 
   const textsEl = document.getElementById('slam-texts');
-  const texts: Record<string, string> = textsEl
-    ? JSON.parse(textsEl.textContent || '{}')
-    : {};
+  const said = JSON.parse(textsEl?.textContent || '{}');
+  const texts: Record<string, string> = said;
+  const watching: string[] = said.watching ?? [];
   const t = (key: string, vars?: Record<string, string | number>): string =>
     (texts[key] || '').replace(/\{(\w+)\}/g, (all, name: string) =>
       vars && name in vars ? String(vars[name]) : all,
@@ -306,7 +307,7 @@ export const initSlam = (): void => {
       room
         .querySelectorAll<HTMLElement>('[data-room-viewers]')
         .forEach((el) => {
-          el.textContent = n === 1 ? t('watching_one') : t('watching', {n});
+          el.textContent = wordFor(n, watching).replace('{n}', String(n));
         });
     };
 

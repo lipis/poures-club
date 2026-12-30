@@ -1,0 +1,80 @@
+## What was said in a conversation, from either side (control/support.py, lines_of). It comes
+## again while something changes, so there is no token in here: the buttons send the form that is
+## next to it (support/talk.html). desk: whether it is for whoever answers.
+# import 'macro/support.html' as support with context
+
+# macro tap(what, icon, text)
+  <button type="submit" class="btn btn-default btn-sm" form="support-act" formaction="{{act(what)}}"><span class="bi bi-{{icon}}" aria-hidden="true"></span> {{text}}</button>
+# endmacro
+
+# macro their_face(who)
+  # if who
+    <img class="support-face" src="{{who.avatar_url_size(96)}}" alt="">
+  # elif desk
+    <span class="support-face bi bi-person-fill" aria-hidden="true"></span>
+  # else
+    {{support.face()}}
+  # endif
+# endmacro
+
+# for row in rows
+  # set line = row.line
+  # if row.day
+    <p class="support-day"><span>{{_('Σήμερα') if row.day == today else row.day|date_text('weekday')}}</span></p>
+  # endif
+  # if line.event == 'solved'
+    <p class="support-event is-solved"><span class="bi bi-check2-circle" aria-hidden="true"></span> {{_('Λύθηκε.') if desk else _('Λύθηκε! Αν ξαναχαλάσει, γράψε εδώ.')}}</p>
+  # elif line.event == 'votes'
+    <div class="support-event">
+      <p>{{_('Τι είπε το club:')}} <span class="bi bi-hand-thumbs-up-fill" role="img" aria-label="{{_('Ναι')}}"></span> {{line.yes}} <span class="bi bi-hand-thumbs-down-fill" role="img" aria-label="{{_('Όχι')}}"></span> {{line.no}}</p>
+      # for name, words in row.said
+        <p><b>{{name}}</b> {{words}}</p>
+      # endfor
+    </div>
+  # else
+    <div class="support-said {{'is-mine' if row.mine}} {{'is-prompt' if line.prompt}}" id="line-{{line.id}}">
+      # if not row.mine
+        {{their_face(row.who)}}
+      # endif
+      <div class="support-words">
+        ## Theirs on the desk have it on top of the page, and yours are yours.
+        # if row.who and row.mine == desk and row.who.key != me.key
+          <b>{{row.who.nickname or row.who.name}}</b>
+        # endif
+        <p>{{line.text}}</p>
+      </div>
+      <small>{{row.at.strftime('%H:%M')}}</small>
+    </div>
+  # endif
+# endfor
+
+<div class="support-foot">
+  # if is_here
+    <span class="support-here">{{_('Είναι στη γραμμή')}}</span>
+  # endif
+  # if said_last and not talk.solved
+    <span class="{{'is-read' if is_read}}"><span class="bi bi-check2{{'-all' if is_read}}" aria-hidden="true"></span> {{(_('Το είδε') if desk else _('Το είδαμε')) if is_read else _('Στάλθηκε')}}</span>
+  # endif
+  # if can_take_back
+    {{tap('back', 'arrow-counterclockwise', _('Αναίρεση'))}}
+  # endif
+  # if not talk.solved and (desk or (is_answered and not can_take_back))
+    {{tap('solved', 'check2-circle', _('Λύθηκε'))}}
+  # endif
+</div>
+
+## Until somebody answers, the one who picked up says how it goes from here.
+# if talk.waits and not desk and not is_answered
+  # call support.says()
+    <p>{{_('Το πήρα. Σου απαντάει άνθρωπος, όχι εγώ.')}} {{plural(ahead, 'Πριν από σένα περιμένει 1.', 'Πριν από σένα περιμένουν {n}.').format(n=ahead) if ahead else _('Δεν περιμένει κανείς πριν από σένα.')}} {{_('Τα μέλη περνάνε πρώτα.') if is_ours}}</p>
+    # if is_agent
+      <p class="support-model">{{_('Μοντέλο: άνθρωπος. Αργό, αλλά χωρίς όριο στα tokens.')}}</p>
+    # endif
+  # endcall
+# endif
+# if is_writing
+  <div class="support-said is-typing">
+    {{their_face(other)}}
+    <div class="support-words" role="img" aria-label="{{_('Γράφει…')}}"><i></i><i></i><i></i></div>
+  </div>
+# endif

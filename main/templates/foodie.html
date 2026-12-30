@@ -190,7 +190,7 @@
     <section class="foodie-seen">
       <div class="foodie-seen-text">
         <b>{{file.seen|num}}</b>
-        <h2>{{_('φορές έχουν δει τις φωτογραφίες του')}}</h2>
+        <h2>{{_('φορές έχουν δει τις φωτογραφίες του', n=file.seen)}}</h2>
         <p>
           # if file.people > file.seen
             {{_('Η Ελλάδα έχει {n} κατοίκους. Λείπουν {m} για να τον έχουν δει όλοι.', n=file.people|num, m=(file.people - file.seen)|num)}}
@@ -216,7 +216,7 @@
       </ol>
       # if page.read
         <div class="foodie-read">
-          <h3><b>{{page.views|num}}</b> {{_('φορές έχουν δει τις κριτικές του')}}</h3>
+          <h3><b>{{page.views|num}}</b> {{_('φορές έχουν δει τις κριτικές του', n=page.views)}}</h3>
           <ol tabindex="0" aria-label="{{_('Αυτές τις είδαν οι πιο πολλοί')}}">
             # for number in page.read
               # set place = page.places[number]
@@ -417,10 +417,10 @@
         <time>{{page.at|date_text}}</time>
         <dl>
           # for key, count in file.counts.items()
-            <div><dt>{{_(foodie.COUNTS[key])}}</dt><dd>{{count|num}}</dd></div>
+            <div><dt>{{_(foodie.COUNTS[key], n=count)}}</dt><dd>{{count|num}}</dd></div>
           # endfor
           # if page.days_off
-            <div><dt>{{_('μέρες χωρίς τένις')}}</dt><dd>{{page.days_off|num}}</dd></div>
+            <div><dt>{{_('μέρες χωρίς τένις', n=page.days_off)}}</dt><dd>{{page.days_off|num}}</dd></div>
           # endif
           <div class="is-total"><dt>{{_('Σύνολο σε πόντους')}}</dt><dd>{{file.points|num}}</dd></div>
           <div class="is-total"><dt>{{_('Η Google πλήρωσε')}}</dt><dd>{{page.paid|num(2)}} €</dd></div>

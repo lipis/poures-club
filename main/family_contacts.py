@@ -276,7 +276,7 @@ class Family:
     return {name: says[name] for name in names if name in says}
 
   def _email_for(self, contact):
-    """Where their invitation can go: an email that isn't somebody else's."""
+    """What they may come in with: an email that isn't somebody else's."""
     ours = {person.db.email for person in self.people}
     if not self.is_first:
       return next((email for email in contact.emails if email not in ours), '')

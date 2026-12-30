@@ -38,7 +38,7 @@
           {{fact(_('ανηφόρα'), one.up|num ~ ' ' ~ _('μ.'))}}
         # endif
         # if key == 'ride' and one.s
-          {{fact(_('ώρες στη σέλα'), garmin.format_time(one.s))}}
+          {{fact(_('ώρες στη σέλα', n=garmin.format_time(one.s)), garmin.format_time(one.s))}}
           {{fact(_('την ώρα'), (one.m / one.s * 3.6)|num(1) ~ ' ' ~ _('χλμ.'))}}
         # endif
         # if key == 'ride' and drawn and drawn.elapsed > one.s + 300
@@ -117,8 +117,8 @@
       <input type="range" min="0" max="{{way.days}}" step="any" value="{{way.days}}" data-duo-seek aria-label="{{_('Από την πρώτη μέρα ως τον μαραθώνιο')}}">
     </div>
     <dl class="duo-facts">
-      <div><dt>{{way.earlier}}</dt><dd>{{_('τρεξίματα όλα κι όλα στο ρολόι πριν αρχίσει')}}</dd></div>
-      <div><dt>{{way.days}}</dt><dd>{{_('μέρες από την αρχή ως τον μαραθώνιο, με {km} χλμ. προπόνηση', km=way.km|num)}}</dd></div>
+      <div><dt>{{way.earlier}}</dt><dd>{{_('τρεξίματα όλα κι όλα στο ρολόι πριν αρχίσει', n=way.earlier)}}</dd></div>
+      <div><dt>{{way.days}}</dt><dd>{{_('μέρες από την αρχή ως τον μαραθώνιο, με {km} χλμ. προπόνηση', km=way.km|num, n=way.days)}}</dd></div>
       # if way.pace[1] < way.pace[0]
         <div><dt>{{garmin.format_time(way.pace[1])}}</dt><dd>{{_('το χιλιόμετρο στον μαραθώνιο. Την πρώτη μέρα ήταν {pace}, και μόνο για {km} χλμ.', pace=garmin.format_time(way.pace[0]), km=(way.first.m / 1000)|num)}}</dd></div>
       # endif
@@ -126,10 +126,10 @@
         <div><dt>{{(way.fastest.from / 1000)|num}}–{{(way.fastest.to / 1000)|num}}</dt><dd>{{_('τα χιλιόμετρα που έτρεξε πιο γρήγορα, εκεί που οι άλλοι σβήνουν')}}</dd></div>
       # endif
       # if way.stops is not none and way.stops < 60
-        <div><dt>0</dt><dd>{{_('στάσεις ως τον τερματισμό')}}</dd></div>
+        <div><dt>0</dt><dd>{{_('στάσεις ως τον τερματισμό', n=0)}}</dd></div>
       # endif
       # if way.after and way.after.days < 15
-        <div><dt>+{{way.after.days}}</dt><dd>{{_('μέρες μετά έτρεχε πάλι: {km} χλμ. σε {time}', km=(way.after.m / 1000)|num, time=garmin.format_time(way.after.s))}}</dd></div>
+        <div><dt>+{{way.after.days}}</dt><dd>{{_('μέρες μετά έτρεχε πάλι: {km} χλμ. σε {time}', n=way.after.days, km=(way.after.m / 1000)|num, time=garmin.format_time(way.after.s))}}</dd></div>
       # endif
     </dl>
     <p class="duo-end">{{words.end}}</p>
@@ -237,14 +237,14 @@
               <div class="is-all"><b>{{page.total|num}}</b> <span>{{_('χλμ.')}}, {{_('όλα τα αθλήματα, από την αρχή')}}</span></div>
             # endif
             # if file
-              <div class="is-run"><b>{{file.run_km|num}}</b> <span>{{_('χλμ.')}} {{_('Με τα πόδια')|lower}}, {{file.runs|num}} {{_('τρεξίματα')}}</span></div>
-              <div class="is-ride"><b>{{file.ride_km|num}}</b> <span>{{_('χλμ.')}} {{_('Με το ποδήλατο')|lower}}, {{file.rides|num}} {{_('ποδηλατάδες')}}</span></div>
-              <div><b>{{(file.hours / 24)|num}}</b> <span>{{_('μέρες στον δρόμο')}}</span></div>
-              <div><b>{{(file.climbed / log.EVEREST)|num(1)}}</b> <span>{{_('φορές το Έβερεστ')}}</span></div>
-              <div><b>{{(file.burned / log.POTATO)|num}}</b> <span>{{_('πατάτες, όλες καμένες')}}</span></div>
+              <div class="is-run"><b>{{file.run_km|num}}</b> <span>{{_('χλμ.')}} {{_('Με τα πόδια')|lower}}, {{file.runs|num}} {{_('τρεξίματα', n=file.runs)}}</span></div>
+              <div class="is-ride"><b>{{file.ride_km|num}}</b> <span>{{_('χλμ.')}} {{_('Με το ποδήλατο')|lower}}, {{file.rides|num}} {{_('ποδηλατάδες', n=file.rides)}}</span></div>
+              <div><b>{{(file.hours / 24)|num}}</b> <span>{{_('μέρες στον δρόμο', n=(file.hours / 24)|num)}}</span></div>
+              <div><b>{{(file.climbed / log.EVEREST)|num(1)}}</b> <span>{{_('φορές το Έβερεστ', n=(file.climbed / log.EVEREST)|num(1))}}</span></div>
+              <div><b>{{(file.burned / log.POTATO)|num}}</b> <span>{{_('πατάτες, όλες καμένες', n=(file.burned / log.POTATO)|num)}}</span></div>
             # else
               <div><b>{{(100 * page.total / log.EARTH)|num}}%</b> <span>{{_('του γύρου της Γης')}}</span></div>
-              <div><b>{{(page.total * 1000 / log.MARATHON)|num}}</b> <span>{{_('μαραθώνιοι στη σειρά')}}</span></div>
+              <div><b>{{(page.total * 1000 / log.MARATHON)|num}}</b> <span>{{_('μαραθώνιοι στη σειρά', n=(page.total * 1000 / log.MARATHON)|num)}}</span></div>
             # endif
           </div>
         </section>

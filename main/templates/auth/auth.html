@@ -3,6 +3,10 @@
 
 # block content
   <div class="auth-page">
+    ## The same as in the chat that brought them here, for a link that has something to show.
+    # if picture
+      <img class="auth-picture" src="{{picture}}" width="1200" height="630" alt="{{share_title}}">
+    # endif
     # if current_user.id == 0
       <div class="auth-card">
         <div class="auth-head">
@@ -21,10 +25,16 @@
         <span class="bi bi-lock-fill"></span>
         {{_('Δεν δημοσιεύουμε τίποτα για λογαριασμό σου.')}}
       </p>
-      ## Whoever is wanted in a team (teams.py) finds the contract by signing in.
+      # if not picture
+        ## Whoever is wanted in a team (teams.py) finds the contract by signing in.
+        <p class="auth-note">
+          <span class="bi bi-pen"></span>
+          {{_('Σε θέλουν σε μια ομάδα; Μπες με το Google που τους έδωσες και το συμβόλαιο σε περιμένει.')}}
+        </p>
+      # endif
       <p class="auth-note">
-        <span class="bi bi-pen"></span>
-        {{_('Σε θέλουν σε μια ομάδα; Μπες με το Google που τους έδωσες και το συμβόλαιο σε περιμένει.')}}
+        <span class="bi bi-headset"></span>
+        {{_('Δεν μπορείς να μπεις;')}} <a href="{{url_for('support_home', about='')}}">{{_('Μίλα με το support.')}}</a>
       </p>
     # else
       <div class="auth-card auth-done">

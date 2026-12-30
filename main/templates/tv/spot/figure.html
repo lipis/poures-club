@@ -1,0 +1,16 @@
+## A page that everybody may open (control/tv_figures.py) on a billboard over a street at night,
+## with the picture that a link to it has. The fans in front of it are the ones of road.html.
+<div class="bb-board" aria-hidden="true"><img src="{{show.picture}}" alt="" width="1200" height="630"></div>
+<div class="ts-say">
+  <p class="ts-top">{% if show.is_ours %}<i class="bi bi-patch-check-fill" aria-hidden="true"></i> {% endif %}{{show.top}}</p>
+  <p class="ts-head">{{show.name}}</p>
+  <p class="ts-line">{{show.text|replace('Ο ', 'Ο\u00a0')}}</p>
+  # if show.photo
+    <p class="bb-credit">{{_('Φωτογραφία: {names}', names=show.photo.author)}}, {{show.photo.licence}}</p>
+  # endif
+</div>
+<div class="bb-fans" aria-hidden="true">
+  # for fan in show.fans
+    <i style="--fan: {{fan}}; --n: {{loop.index0}}"></i>
+  # endfor
+</div>

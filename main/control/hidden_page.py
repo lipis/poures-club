@@ -166,7 +166,7 @@ def who_sees(key, public, user_db, maker_db, me):
   if public:
     if not user_db:
       return 'Public, for whoever has the address'
-    return 'Public, on the profile of %s and for search engines' % user_db.nickname
+    return 'Public, on the profile of %s, Poures TV and search engines' % user_db.nickname
   others = [db.nickname for db in (user_db, maker_db) if db and db.key != me.key]
   who = 'Only %s and whoever was sent a link' % ', '.join([*others, 'you'])
   switch = 'you make'
@@ -290,7 +290,7 @@ def tributes():
   pages = []
   for key, one in legends.ALL.items():
     url = flask.url_for('legend', key=key)
-    ways = ['their photo in the tour'] if key in photos else []
+    ways = ['their photo in the tour', 'Poures TV'] if key in photos else []
     ways += words_to(url)
     if key in flags:
       ways.append('the flag on a bet')

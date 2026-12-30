@@ -41,10 +41,10 @@
     # elif phase == 'countdown'
       <div class="gm-count" id="gm-count">
         # set units = [
-          [_('μέρα'), _('μέρες')],
-          [_('ώρα'), _('ώρες')],
-          [_('λεπτό'), _('λεπτά')],
-          [_('δεύτερο'), _('δεύτερα')],
+          counted('μέρα', 'μέρες'),
+          counted('ώρα', 'ώρες'),
+          counted('λεπτό', 'λεπτά'),
+          counted('δεύτερο', 'δεύτερα'),
         ]
         <div id="gm-clock-{{draw_stamp}}" data-keep data-countdown="{{draw_stamp}}" data-units='{{units|tojson}}'></div>
         <p><b>{{_('Έρχεται η κλήρωση')}}</b> {{_('Τα ονόματα βγαίνουν ένα ένα, για όλους την ίδια στιγμή. Μείνε εδώ.')}}</p>

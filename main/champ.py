@@ -23,7 +23,7 @@ import records
 
 CHAMP = 'mike'
 
-LANGS = ('el', 'en', 'es', 'da')
+LANGS = ('el', 'en', 'es', 'da')  # a file needs these, and may have more
 # kicker, title and story are on top, photo is what the photo shows, visits and visits_text
 # are about the weeks they played in, total what `each` adds up to ({n}), end the last line.
 WORDS = ('kicker', 'title', 'story', 'photo', 'visits', 'visits_text', 'total', 'end')
@@ -78,15 +78,11 @@ def clean(data):
   match is the id of the match on the day of the photo, at when that was taken, and
   each how much one more week adds to the total of the words."""
   try:
-    if not set(LANGS) <= set(data['words']):
-      raise ValueError('A language is missing')
     found = {
       'match': int(data['match']),
       'at': datetime.strptime(data['at'], '%Y-%m-%dT%H:%M').isoformat(),
       'each': int(data['each']),
-      'words': {
-        lang: {key: band.text_of(data['words'][lang][key], 1000) for key in WORDS} for lang in LANGS
-      },
+      'words': band.said(data['words'], WORDS, LANGS),
     }
   except (AttributeError, LookupError, TypeError, ValueError) as error:
     raise ValueError('Not a file of a champion') from error

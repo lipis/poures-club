@@ -14,8 +14,8 @@ it can't be the page of one.
 Every page starts private: only the one it is about and the one who made it see it, the
 other admins neither. Whoever it is about has one switch on top of it that makes it
 public, and private again (Lipis, 2026-12-27; `open` in model/secret_page.py). A public one
-is there for everybody, search engines too (Lipis, 2026-12-28), and only the profile of its
-member leads to it (own_pages.py).
+is there for everybody, search engines too (Lipis, 2026-12-28), and the profile of its
+member leads to it (own_pages.py), and Poures TV (Lipis, 2026-12-30).
 
 Whoever it is about is in PAGES. One that can't say it there goes to the member with the
 name in its file (give()), and the one who made it can pick somebody else in Admin > Hidden
@@ -118,14 +118,19 @@ def some_words(count):
   return ['%s-%s' % (secrets.choice(FIRST), secrets.choice(SECOND)) for _ in range(count)]
 
 
+def seal(secret, text, letters=SEAL_LETTERS):
+  """Some letters that stand for a text, and that nobody can make up without the secret key."""
+  number, found = _number(secret, 'seal:%s' % text), ''
+  for _ in range(letters):
+    number, letter = divmod(number, len(SEAL))
+    found += SEAL[letter]
+  return found
+
+
 def sealed(secret, part, words):
   """The words of an address and a seal, for a link that opens a private page. part: how
   the addresses that it opens start in the code, like /@road/."""
-  number, letters = _number(secret, 'seal:%s:%s' % (part, words)), ''
-  for _ in range(SEAL_LETTERS):
-    number, letter = divmod(number, len(SEAL))
-    letters += SEAL[letter]
-  return '%s-%s' % (words, letters)
+  return '%s-%s' % (words, seal(secret, '%s:%s' % (part, words)))
 
 
 def member_of(key):

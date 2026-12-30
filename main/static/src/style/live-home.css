@@ -165,6 +165,7 @@
 }
 .ll-demo {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .ll-count {

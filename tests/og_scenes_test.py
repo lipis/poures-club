@@ -145,6 +145,12 @@ class CardsTest(unittest.TestCase):
       changed = ImageChops.difference(bare.crop(row).convert('RGB'), full.crop(row).convert('RGB'))
       self.assertLessEqual(changed.getbbox()[2], look.room, key)
 
+  def test_a_font_has_the_size_that_it_was_asked_for(self):
+    """Whatever was drawn before it. The rows of a card go by it, and there is no half pixel."""
+    for sizes in ((33.0, 33), (35, 35.0)):
+      for size in sizes:
+        self.assertIs(type(og_image._font('bold', size).size), type(size))
+
   def test_a_member_card_takes_the_look_of_a_club(self):
     court = opened(og_image.player_card('Dora Georgiou', kicker='Μέλος', icons=['chess']))
     for key in og_scenes.LOOKS:

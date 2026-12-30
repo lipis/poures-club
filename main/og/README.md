@@ -3,14 +3,17 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
 - `Inter-Medium.ttf`, `Inter-ExtraBold.ttf`: Inter by Rasmus Andersson,
   SIL Open Font License 1.1 (https://rsms.me/inter, https://openfontlicense.org).
 - `Mansalva-Regular.ttf`: Mansalva by Carolina Short, SIL Open Font License 1.1
-  (https://fonts.google.com/specimen/Mansalva), for what is written by hand.
+  (https://fonts.google.com/specimen/Mansalva), for what is written by hand. It has no
+  Cyrillic, so those letters are of Shantell Sans Medium by the Shantell Sans Project Authors
+  (https://github.com/arrowtype/shantell-sans), under the same licence, at 90% and put in it
+  with `fonttools`.
 - `SofiaSansExtraCondensed-Black.ttf`: Sofia Sans by the Sofia Sans Project Authors
   (https://github.com/lettersoup/Sofia-Sans), SIL Open Font License 1.1, for the headline
   on the story of a match (`match_story.py`).
 - `JetBrainsMono-Bold.ttf`: JetBrains Mono by JetBrains, SIL Open Font License 1.1
   (https://github.com/JetBrains/JetBrainsMono), for what a machine has printed
-  (`road_story.py`). It has only the Latin and the Greek letters, the punctuation and the
-  euro, cut out of the whole font with `fonttools`.
+  (`road_story.py`). It has only the Latin, the Greek and the Cyrillic letters, the
+  punctuation and the euro, cut out of the whole font with `fonttools`.
 - `logo.png`: `static/img/logo.svg` rendered at 512px. Static files are not
   readable by the app on App Engine, so the copy lives here.
 - `clubs/*.png`: the club icons in `static/img/clubs/*.svg` rendered at
@@ -35,17 +38,23 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   founders' photos in their player card.
 - `trophy.png`: Bootstrap Icons' `trophy-fill.svg` (MIT) in white at 320px,
   for the poster of a Slam's draw (`slam_poster.py`), which tints it.
+- `headset.png`: Bootstrap Icons' `headset.svg` (MIT) in blue at 240px, for the
+  share image of the contract of the support, next to `stoixismash.png`.
 - `races/*.png`: the Bootstrap Icons (MIT) of the four Warcraft III races in
   `races.py` (`shield-fill`, `hammer`, `snow2`, `moon-stars-fill`) in white
   at 160px, for the banners of the Warcraft III share image (`og_scenes.py`).
 - `bet/*.png`: the drawings on the share images of the bets (`main/bet_places.py`).
 - `legends/*.jpg`: the photos on the share images of the hidden tributes;
   credits and licences in `static/img/legends/README.md`.
+- `stoixismash.png`, `academy/mark.png`, `tv/logo.png`: `static/img/stoixismash.svg`,
+  `static/img/academy/mark.svg` and `static/img/tv/logo.svg` at 240px, for the share image of a
+  contract (`hired_card()` in `og_cards.py`), next to the ones of the clubs and the pieces.
 - `pages/*`: the drawings on the share images of `og_cards.py`, which says where
   each comes from. An SVG next to a PNG is its source: 660px wide for the teapot,
   500 for the TV, 400 for the egg and the padlock, 104 for the small eggs, 440 for the clipboard of
   the teams. The envelope and the lights say how they are taken in their own SVG.
-  `academy.png` is one of `logo(words=false)` in `templates/macro/academy.html`, 640px wide.
+  `academy.png` is one of `logo(words=false)` in `templates/macro/academy.html`, 640px wide, and
+  `seal.png` is `static/img/seal.svg` at 220px.
 - `road/*.png`: the potato and its things on the stories of `road_story.py`. Each SVG is next
   to its PNG but for `fans`, `top` and `rider`, which are on the page too and so in
   `static/img/road/`. `bicycle` is the one of Bootstrap Icons (MIT) in white at 160px, the

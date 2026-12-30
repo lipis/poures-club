@@ -27,6 +27,9 @@ running all the time").
    subscribe to a channel"). The channel has one as well, for the best of it, and that is one
    tap. What is always on has none, and neither has the channel of the kids nor New York. How
    they ring is in tv_follows.py.
+8. When nobody plays there is somebody to look up to (Lipis, 2026-12-30: "when nothing is
+   running": "the crazy ones!" and "especially the poures public figures"). They have no hour
+   of their own: they are in between, from the morning to the night.
 
 What is in a show is in control/tv_shows.py and control/tv_kids.py. One with nothing to tell
 isn't on, and nobody notices: the programme closes the gap by itself. So a show that is only
@@ -67,10 +70,14 @@ CHANNELS = (
     (
       Zone(0, 'Μετά τα μεσάνυχτα', ('week',), 7),
       Zone(6, 'Πρωινό με πατάτα', ('morning', 'news', 'archive'), 2),
-      Zone(9, 'Άγρια ζωή', ('wild', 'cats', 'archive'), 2),
-      Zone(11, 'Πριν από το φαγητό', ('courts', 'wild', 'paparazzi')),
-      Zone(13, 'Στο τραπέζι', ('dinner', 'news', 'rivals')),
-      Zone(15, 'Απόγευμα με παπαράτσι', ('paparazzi', 'camps', 'press', 'off-season', 'beach')),
+      Zone(9, 'Άγρια ζωή', ('wild', 'crazy', 'cats', 'archive'), 2),
+      Zone(11, 'Πριν από το φαγητό', ('courts', 'figures', 'wild', 'paparazzi')),
+      Zone(13, 'Στο τραπέζι', ('dinner', 'crazy', 'news', 'rivals')),
+      Zone(
+        15,
+        'Απόγευμα με παπαράτσι',
+        ('paparazzi', 'figures', 'camps', 'press', 'off-season', 'beach'),
+      ),
       Zone(
         16,
         'Ξανά, από την αρχή',
@@ -81,7 +88,7 @@ CHANNELS = (
       Zone(
         17,
         'Η ώρα του σπορ',
-        ('finals', 'ski', 'highlights', 'courts', 'event', 'rivals', 'archive'),
+        ('finals', 'crazy', 'ski', 'highlights', 'courts', 'event', 'rivals', 'archive'),
       ),
       Zone(19, 'Match point', ('decider', 'courts', 'rivals', 'event'), bell='decider'),
       Zone(
@@ -95,7 +102,9 @@ CHANNELS = (
         'Prime time',
         (
           'finals',
+          'crazy',
           'highlights',
+          'figures',
           'camps',
           'courts',
           'event',
@@ -131,10 +140,17 @@ CHANNELS = (
     '2',
     (
       Zone(0, 'Ποιος κοιμάται;', ('vhs', 'chess'), 5),
-      Zone(7, 'Τρέξε πρώτα', ('running', 'riding', 'ski')),
-      Zone(7, 'Κυριακάτικη βόλτα', ('riding', 'running', 'ski'), 3, (SUNDAY,), bell='riding'),
+      Zone(7, 'Τρέξε πρώτα', ('running', 'crazy', 'riding', 'ski')),
+      Zone(
+        7,
+        'Κυριακάτικη βόλτα',
+        ('riding', 'crazy', 'running', 'ski'),
+        3,
+        (SUNDAY,),
+        bell='riding',
+      ),
       Zone(12, 'Χωρίς ιδρώτα', ('chess', 'champion', 'riding')),
-      Zone(17, 'Όλα τα club', ('running', 'chess', 'riding', 'champion', 'vhs')),
+      Zone(17, 'Όλα τα club', ('running', 'chess', 'crazy', 'riding', 'champion', 'vhs')),
       Zone(21, 'Βραδιά σκάκι', ('champion', 'chess', 'vhs'), bell='chess'),
     ),
     best=('chess',),

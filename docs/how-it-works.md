@@ -67,34 +67,74 @@ only calls.
 ## Who runs what
 
 A branch is a part of the site that somebody runs without being an admin: a club and its
-captain, Stoixismash, the World Championship of chess, the runners of the Academy. The admins
-give each one to one member, move it and take it back, in Admin > Branches. While nobody has
-it, they run it.
+captain, Poures TV and its director, Stoixismash, the World Championship of chess, the runners
+of the Academy. The admins give each one to one member, move it and take it back, in
+Admin > Branches. While nobody has it, they run it.
 
-- **Every club has a back door on its page**, into the room that it is run from. Only
-  whoever runs it and the admins have the key. The founders have theirs on the page of all
-  the clubs, and so do the clubs without a page of their own.
+- **Every club has a back door on its page**, into the room that it is run from, and so has
+  Poures TV. Only whoever runs it and the admins have the key. The founders have theirs on the
+  page of all the clubs, and so do the clubs without a page of their own.
 - **Whoever gets something to run hears it ten minutes later**, and until then one tap takes
   it back as if nothing had happened. That goes for a captain who hands the club over to
   another of its members too, and for a poker night that gets another host, who hears it
   sooner when they are about to play.
-- **Every branch has its rules:** what they can do, what isn't theirs, and what we ask of
-  them. They are always there on top of the page that it is run from, and they open again
-  once one of them changes.
 - **It starts with a short training**, on one page that goes down with the thumb: the
-  notifications on their phone, what is in their hands, and one or two things to try on
-  somebody made up, so nothing can go wrong. After each step they say "I did it", or "I
-  didn't get it", and then somebody explains. The last step is a yes to the rules.
-- **That yes opens the back door**, and everything in their hands with it. Until then
-  whoever runs it while it is nobody's goes on running it, and a line on top of the site says
-  how far they are and what comes next. One tap puts it off for the day. Whoever had
-  something to run before there was a training keeps it, and does the steps when they like.
-- **Under the rules there is a box to talk to the one who runs the site:** what is missing,
+  notifications on their phone, and one or two things to try on somebody made up, so nothing
+  can go wrong. After each step they say "I did it", or "I didn't get it", and then somebody
+  explains.
+- **The last step is their contract.** The club plays a company here: whoever runs the site
+  is its CEO, a branch is a department, and a contract is one sheet of paper with the rules of
+  the branch: what they can do, what isn't theirs, and what we ask of them. It has a small
+  print of its own, room for what they would like to do in the job, and nothing about money.
+  The CEO has signed already.
+- **Their signature opens the back door**, and everything in their hands with it. Until then
+  nobody else sees whose it is going to be, whoever runs it while it is nobody's goes on
+  running it, and a line on top of the site says how far they are and what comes next. One tap
+  puts it off for the day. Whoever had something to run before there was a training keeps it
+  open, and signs when they like.
+- **Or they say "No, thanks".** They have ten minutes to change their mind, and then it is
+  nobody's again.
+- **The contract stays one tap away** for as long as they have the branch, in the room and in
+  the menu of their account. When a rule changes they sign again: what is new in it has a
+  mark, and nothing closes in the meantime.
+- **The admins have it ready to send**, as a link that opens only for that member. A chat
+  shows the paper with it, and nothing on it that isn't for everybody.
+- **Open positions** are on `/jobs/`, and the page of the clubs leads there while there is
+  one. Whoever may have it says "I want it", with a few words or with none, and anybody in the
+  crew can say what else they would like to run. The answer is a line, or the contract.
+- **In the room there is a box to talk to the one who runs the site:** what is missing,
   what happened. It rings on the phone, and an answer comes back. It stays between the two
   of them.
 - **When something waits for them there,** one sign in the bar on top of the site says how
   many things there are and leads straight to them. It goes away when they are done. The
   phone says it once, with everything in one notification.
+
+## The support
+
+Stuck somewhere? **Support** is in the menu, at the foot of every page and on every page that
+didn't work. The club's potato picks up an old phone, and a person answers.
+
+- **Anybody can call**, with an account or without one. Whoever is here for the first time
+  picks a language with one tap. Then there are the keys of the phone, a club each and 0 for
+  everything else, and a line to write on. The key is up to them, and so is the name of a
+  visitor. The Agents write a prompt, and everybody else simple words.
+- **It knows who calls.** The display says since when a member is with us, their clubs and how
+  many times they have called, and for somebody in the lobby since which day and at which doors
+  they wait. Whoever answers has the same in front of them, with everything else that they
+  have asked.
+- **All of it is kept.** A member finds whatever they have ever asked. For a visitor the
+  browser remembers the last few, their address opens on any other phone too, and once they
+  sign in they are theirs. Without an account they go sixty days after they are solved.
+- **Whoever has the support answers.** It is a branch like the others, so while nobody has it,
+  that is the admins, and a card next to the phone says when it is an open position. They hear it a minute later, and until then one tap takes back what was
+  said. The members go first, and then whoever has waited longer. Whoever still waits after a
+  day is on the phones of the admins again.
+- **The answer finds you.** It rings on the phone of a member, and on the one of a visitor who
+  says yes to it, and a headset on top of every page has it until it is read. Each of the two
+  sees when the other one has read it, and when they are writing.
+- **Either of the two says that it is solved**, and so does a week without a word after an
+  answer. One more word opens it again.
+- **What is about Poker stays among its members**, on both sides of the line.
 
 ## The tennis ranking
 
@@ -233,33 +273,47 @@ thing on the front page for whoever visits.
    for the Finals and with whom, the last moves of a game of chess. The paparazzi know what
    the site does, and for how long you have been on your sofa. A show with nothing to tell
    isn't on, and the others close the gap.
-8. **It is dressed for what is on:** the Finals, or a Slam in the colours of its season. A
+8. **When nobody plays, the crazy ones are on**, and the public figures. The first are a face
+   in black and white, as big as the screen, with what they did in lights: two marathons in
+   one go, more climb on a bike than Olympus has, a win that nobody expected, a game of chess
+   that takes months. Whoever has run a marathon under three hours comes first. The clock
+   runs its last seconds, and at the finish line they get their colours back. The others
+   change every day. A public figure is on a billboard over a street at night, with a crowd of
+   potatoes in front of it, and a tap opens their page.
+9. **It is dressed for what is on:** the Finals, or a Slam in the colours of its season. A
    red light in its corner says "Match point" for as long as the next match can end a bet, a
    Slam or the Finals.
-9. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
-   a hard court in Melbourne from the winter on, in New York from the summer on: the ground,
-   the walls, the city behind the stand and the hat of the potato in the chair. The Poures
-   Finals are in a dark arena with rings of light, and the crown that hangs in them comes
-   down on whoever wins. The scoreboard, the homepage, the header and the pictures go with
-   it, and so does a match that is played again. Any other one is on a normal court.
-10. **A match can be played again**, from the first point to the last, once somebody has
+10. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
+    a hard court in Melbourne from the winter on, in New York from the summer on: the ground,
+    the walls, the city behind the stand and the hat of the potato in the chair. The Poures
+    Finals are in a dark arena with rings of light, and the crown that hangs in them comes
+    down on whoever wins. The scoreboard, the homepage, the header and the pictures go with
+    it, and so does a match that is played again. Any other one is on a normal court.
+11. **A match can be played again**, from the first point to the last, once somebody has
     counted all of them. It takes some minutes, with a fast forward that lets go by itself
     when a set or the match is about to end. The finals of the Slams come first. The list of
     them doesn't say who won. A match without its points is never called a replay: it has a
     score, and that is news.
-11. **The kids' channel** has a potato that dances, counts, hides and goes to bed before
+12. **The kids' channel** has a potato that dances, counts, hides and goes to bed before
     nine. There are no ads on it, no bets and nobody by name, nobody has to know how to read,
     and nothing asks them for anything. On the last day of the year it counts down to midnight
     every time that it is midnight somewhere, so whoever sleeps early has had a new year too.
-12. **The screen says how many are watching it right now**, to everybody: next to the clock,
+13. **The screen says how many are watching it right now**, to everybody: next to the clock,
     on the page, on a phone and on the whole screen. It is always the real number, so whoever
     is alone with it reads that it is a private screening. Somebody who has the channel and
     the page of the match open is one. The members see who as well, of the ones who have
     signed in, but not on the kids' channel. To everybody else they are a number.
-13. **It has ratings.** The site keeps how many watched on each day, for how long, at what
+14. **It has ratings.** The site keeps how many watched on each day, for how long, at what
     hour, and which channel, show and ad. A viewer is somebody who stayed for five seconds,
     once a day. It is how many and never who: a day is a handful of numbers. The admins have
     them on a page, with how many are watching each channel now.
+12. **It runs by itself, and it has a director,** who decides what goes in and what stays out.
+    In the control room every show and every ad has a small screen, a switch and how many
+    watched it in the last seven days, and all the ratings are there too. A tap on the screen
+    opens it big, and from there a show goes on the air at once, for everybody together.
+    The director also picks what the first channel is dressed for, and which old match it plays.
+    One tap leaves all of it to itself again. What a show says is news, so nobody writes it, and
+    a match on court comes before the director too.
 
 ### Its ads
 
@@ -518,8 +572,8 @@ member can host.
 - Only tournaments count for the poker Elo. The money never does.
 - Whoever plays online too says where, PokerStars or GGPoker, never both, and their
   name there, so that the others in the club find them.
-- The club's house rules are for its members, who can suggest a change and
-  vote on it.
+- The club's house rules are for its members. Whoever would change one says it to the
+  support, right under them.
 - Every member's own place has rules too: smoking, shoes, pets and so on, as many as they
   like. What there is to eat isn't one of them, as that is something else every time. Whoever
   lives there taps them in once and they show on every night there. The captain, the founders
@@ -792,9 +846,9 @@ Running, cycling and tennis under one roof, with a page at `/academy/` and a sma
 at the bottom of every page.
 
 - **It has branches of its own, and each one is a place.** An admin writes the place when
-  they give it to whoever owns it, in Admin > Branches, and that is what opens it. The logo
-  draws itself: a potato that has come up, with a leaf for every letter. Without an owner
-  there is no Academy anywhere.
+  they give it to whoever owns it, in Admin > Branches, and the signature of the owner opens
+  it. The logo draws itself: a potato that has come up, with a leaf for every letter. Without
+  an owner there is no Academy anywhere.
 - **The owner is the general manager of the runners and the riders,** and has a badge for
   that too. They see what is missing from the profile of each one, fill it in or ask for it
   on WhatsApp, and whoever it is about hears what changed.
@@ -830,7 +884,7 @@ at the bottom of every page.
   poures.club/app shows the buttons to tap, one by one and in the language of the phone.
 - **Phone notifications**, for whoever turns them on. The site sends no email. An iPhone
   has them only in the app, so the app asks the first time that it opens.
-- **Four languages**: Greek, English, Spanish and Danish.
+- **Five languages**: Greek, English, Spanish, Danish and Russian.
 - **Year in review**, for the club and for each player, from Christmas Day.
 - **Birthdays**, day and month, for the members.
 - **Panta Rhei**, your own life counted in seconds, weeks and club numbers.

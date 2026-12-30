@@ -1,5 +1,6 @@
 import {all} from './dom';
 import {every} from './page';
+import {wordFor} from './plural';
 
 // A digit of the LED clock: seven segments (top, top right, bottom right,
 // bottom, bottom left, top left, middle), and which ones each number lights.
@@ -35,14 +36,19 @@ export const ledDigit = (digit: number): string => {
   );
 };
 
-/** The numbers of the page that light up. One that did already has no text left. And the
- * countdowns that have nothing else to do at the end than to say so, with their own text. */
-export const initLeds = (): void => {
-  for (const number of all('[data-led]')) {
+/** The numbers in here that light up. One that did already has no text left. */
+export const lightLeds = (root: ParentNode = document): void => {
+  for (const number of all('[data-led]', root)) {
     const digits = number.textContent?.trim() ?? '';
     if (digits)
       number.innerHTML = [...digits].map((d) => ledDigit(Number(d))).join('');
   }
+};
+
+/** Those of the page, and the countdowns that have nothing else to do at the end than to say
+ * so, with their own text. */
+export const initLeds = (): void => {
+  lightLeds();
   for (const clock of all('[data-counts]')) {
     const {className, textContent} = clock;
     ledCountdown(clock, () => {
@@ -64,10 +70,10 @@ export const ledCountdown = (
   done: () => void = () => {},
 ): void => {
   const at = Date.parse(countdown.dataset.countdown || '');
-  // [one, many] of days, hours, minutes and seconds.
-  const words: [string, string][] = JSON.parse(countdown.dataset.units || '[]');
+  // The words for days, hours, minutes and seconds (plural.ts).
+  const words: string[][] = JSON.parse(countdown.dataset.units || '[]');
   let layout = '';
-  const draw = (parts: [number, [string, string]][]): void => {
+  const draw = (parts: [number, string[]][]): void => {
     const texts = parts.map(([n]) => (parts.length > 1 ? pad(n) : String(n)));
     const shape = texts.map((text) => text.length).join(':');
     if (shape !== layout) {
@@ -88,7 +94,7 @@ export const ledCountdown = (
         segment.classList.toggle('led-on', LED_LIT[Number(digit)].includes(s));
       });
     });
-    const names = parts.map(([n, [one, many]]) => (n === 1 ? one : many));
+    const names = parts.map(([n, some]) => wordFor(n, some));
     countdown.querySelectorAll('small').forEach((small, i) => {
       if (small.textContent !== names[i]) small.textContent = names[i];
     });

@@ -5,3 +5,9 @@
 # macro clock(until='', zone='')
   <time class="clock24" role="timer"{% if until %} data-clock24 data-until="{{until}}"{% elif zone %} data-clock24 data-zone="{{zone}}"{% endif %}></time>
 # endmacro
+
+## Any number in the same digits (common/led.ts lights them): the colons of a time are two dots,
+## and a space is a small gap.
+# macro digits(shown)
+  {%- for one in shown %}{% if one == ':' %}<i></i>{% elif one == ' ' %}<b></b>{% else %}<span data-led>{{one}}</span>{% endif %}{% endfor -%}
+# endmacro

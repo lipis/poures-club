@@ -13,6 +13,7 @@ with the red light in its corner (pulse()), and then it asks for the programme a
 
 import collections
 import logging
+import threading
 import zlib
 
 import flask
@@ -28,6 +29,8 @@ from i18n import format_number
 from i18n import gettext as _
 import match_cache
 import match_point
+from once import asking_once
+from once import once
 import slam_store
 import tv_desk
 import tv_guide
@@ -35,6 +38,8 @@ import tv_guide
 from . import tv_kids
 from . import tv_spots
 from .bet import bet_url
+from .secret_page import open_keys
+from .secret_page import words_of
 from .tv_shows import CLUB_NAMES
 from .tv_shows import name_of
 from .tv_shows import on_the_wall
@@ -47,11 +52,18 @@ MOMENT = 20  # seconds, for what can't wait
 # Ads that come and go by the hour, or because somebody said so.
 MOVING = ('dinner_news', 'board', 'halftime', 'champion', 'title_match')
 DINNER = 'dinner_news'
-# Ads that are no news: they are about whoever watches, or about nothing at all.
-NO_NEWS = ('agents', 'pub', 'winner', 'poures')
+# Ads that are no news: they are about whoever watches, or about nothing at all, or somebody else
+# is in them every time.
+NO_NEWS = ('agents', 'pub', 'winner', 'poures', 'crazy', 'figure')
+# Shows that say on the first of their posters who they are about today.
+WHO = ('crazy', 'figures')
 # Ads that are on between the shows as well, though a show has them: they can't be on enough.
-AGAIN = (DINNER, 'gig', 'track', 'flyer')
+AGAIN = (DINNER, 'gig', 'track', 'flyer', 'crazy', 'figure')
 SHOPPING = ('perfume', 'watch', 'bet', 'pub', 'wanted')
+
+# When something happens, every set that is on asks for the next programme in the same seconds.
+# One of them writes it and the rest wait for that one.
+WRITING = threading.Lock()
 
 # show: a tv_shows.Show. scenes: what it has today.
 Ready = collections.namedtuple('Ready', 'show scenes')
@@ -67,6 +79,7 @@ def seat():
   return bool(bets.can_see(user_db)), bool(user_db and user_db.in_crew)
 
 
+@once
 def viewer_of(sees_bets, in_crew):
   """Nobody in particular: whoever asks first has no part in what the others see."""
   viewer = tv_spots.Viewer()
@@ -82,6 +95,7 @@ def names_of(point):
   return ' – '.join(map(name_of, point.players))
 
 
+@asking_once()
 def pulse():
   """What a set that is on hears every few seconds (/tv/room/): its Pulse."""
   sees_bets, in_crew = seat()
@@ -107,6 +121,8 @@ def pulse():
     # Of a dinner there is a picture too, for as long as nobody at the table minds.
     told += [str(one.show.get('picture')) for one in moving if one and one.kind == DINNER]
     told += [(slam_db.ref, slam_db.status, slam_db.draw_at) for slam_db in slam_store.real_slams()]
+    # Whoever makes their page private again is off the air, and so is an address that moved.
+    told += [(key, words_of(key)) for key in open_keys()]
     if sees_bets:
       told += [
         (bets.ref_of(one.db), one.stage, one.now['left'], bool(one.dinner), *on_air(one))
@@ -164,6 +180,10 @@ def ticker(viewer, ready):
     if one and one.news:
       where = tv_guide.TENNIS if one.club in (None, clubs.TENNIS) else tv_guide.CLUBS
       found[where].append(piece(_(CLUB_NAMES[one.club]) if one.club else '', one.news))
+  for one in ready:
+    if one.show.name in WHO:
+      first = next(scene for scene in one.scenes if scene.kind == 'spot')
+      found[tv_guide.TENNIS].append((one.show.tag, first.line))
   top = ' · '.join('%d. %s' % (db.place, name_of(db)) for db in ranked()[:3])
   if top:
     found[tv_guide.TENNIS].append(('No. 1', top))
@@ -185,14 +205,12 @@ def ticker(viewer, ready):
     for one in ready
     if one.show.is_film
   ]
-  found[tv_guide.SHOP] = [
-    piece(one.sign, one.news)
-    for one in (tv_spots.spot_of(kind, viewer) for kind in tv_spots.KINDS)
-    if one and one.news and one.kind in SHOPPING
-  ]
+  shopping = [tv_spots.spot_of(kind, viewer) for kind in tv_spots.KINDS if kind.name in SHOPPING]
+  found[tv_guide.SHOP] = [piece(one.sign, one.news) for one in shopping if one and one.news]
   return found
 
 
+@asking_once()
 def programme():
   """All of it as HTML, for site/tv-programme.ts: the shows with their scenes, and the
   channels with what they have at every hour. It is written again when the pulse changes, on
@@ -207,32 +225,46 @@ def programme():
     sees_bets,
     in_crew,
   )
-  kept = memcache.get(key)
-  text = zlib.decompress(kept).decode('utf-8') if kept else ''
+  text = kept(key)
   if not text:
-    viewer, special = viewer_of(sees_bets, in_crew), tv_desk.special()
-    ready = shows(viewer)
-    on = {one.show.name for one in ready}
-    text = flask.render_template(
-      'tv/shows.html',
-      ready=ready,
-      tag=tag,
-      channels=tv_guide.for_page(tv_guide.channels_for(in_crew), on.__contains__, _, channel_url),
-      tickers=ticker(viewer, ready),
-      midnights=tv_kids.midnights(today),
-      # No ad of these between the shows: they have it already.
-      repeats=sorted(
-        {scene.show['spot'] for one in ready for scene in one.scenes if scene.kind == 'spot'}
-        - {*AGAIN}
-      ),
-      special=special and {name: special[name] for name in ('show', 'channel', 'start')},
-    )
-    # It grows with everything that we do, and memcache takes a megabyte and no more.
-    try:
-      memcache.set(key, zlib.compress(text.encode('utf-8')), time=KEPT)
-    except ValueError:  # then it is written every time, but nobody's screen goes dark
-      logging.warning('tv.programme_not_kept bytes=%d', len(text))
+    with WRITING:
+      text = kept(key) or keep(key, written(viewer_of(sees_bets, in_crew), tag))
   return markupsafe.Markup(text)
+
+
+def kept(key):
+  found = memcache.get(key)
+  return zlib.decompress(found).decode('utf-8') if found else ''
+
+
+def keep(key, text):
+  """It grows with everything that we do, and memcache takes a megabyte and no more."""
+  try:
+    memcache.set(key, zlib.compress(text.encode('utf-8')), time=KEPT)
+  except ValueError:  # then it is written every time, but nobody's screen goes dark
+    logging.warning('tv.programme_not_kept bytes=%d', len(text))
+  return text
+
+
+def written(viewer, tag):
+  ready, special = shows(viewer), tv_desk.special()
+  on = {one.show.name for one in ready}
+  return flask.render_template(
+    'tv/shows.html',
+    ready=ready,
+    tag=tag,
+    channels=tv_guide.for_page(
+      tv_guide.channels_for(viewer.in_crew), on.__contains__, _, channel_url
+    ),
+    tickers=ticker(viewer, ready),
+    midnights=tv_kids.midnights(viewer.today),
+    # No ad of these between the shows: they have it already.
+    repeats=sorted(
+      {scene.show['spot'] for one in ready for scene in one.scenes if scene.kind == 'spot'}
+      - {*AGAIN}
+    ),
+    special=special and {name: special[name] for name in ('show', 'channel', 'start')},
+  )
 
 
 def channel_url(channel):

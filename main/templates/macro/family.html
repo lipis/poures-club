@@ -32,10 +32,10 @@
   # if person.id == me.id
     <span class="family-relation family-you">{{'🔑 ' ~ _('Κρατάει το σπίτι') if me.guest else _('Εσύ')}}</span>
   # elif seen
-    <span class="family-relation">{{_(seen)}}</span>
+    <span class="family-relation">{{_(seen, sex=me.relation.sex)}}</span>
   # else
     ## Not certain from their side: what they are to the keeper.
-    <span class="family-relation">{{keeper.nickname}}: {{_(person.relation.name)}}</span>
+    <span class="family-relation">{{keeper.nickname}}: {{_(person.relation.name, sex=keeper.relation.sex)}}</span>
   # endif
 # endmacro
 
@@ -286,7 +286,9 @@ data-look="{{toy.look}}"{% if toy.hue %} data-hue="{{toy.hue}}"{% endif %}
   # endfor
   # if form.nickname
     # if form.email
-      {{forms.email_field(form.email, autocomplete='off')}}
+      <div {{'hidden' if form.hides_email}}>
+        {{forms.email_field(form.email, autocomplete='off')}}
+      </div>
     # endif
   # endif
   # if form.birthday

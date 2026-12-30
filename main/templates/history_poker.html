@@ -34,11 +34,11 @@
           # endif
           # if launched
             <div class="history-totals">
-              <div><b>{{totals.nights|num}}</b><span>{{_('βραδιές')}}</span></div>
-              <div><b>{{totals.tournaments|num}}</b><span>{{_('τουρνουά')}}</span></div>
-              <div><b>{{totals.players|num}}</b><span>{{_('παίχτες')}}</span></div>
+              <div><b>{{totals.nights|num}}</b><span>{{_('βραδιές', n=totals.nights)}}</span></div>
+              <div><b>{{totals.tournaments|num}}</b><span>{{_('τουρνουά', n=totals.tournaments)}}</span></div>
+              <div><b>{{totals.players|num}}</b><span>{{_('παίχτες', n=totals.players)}}</span></div>
               # if totals.seconds >= 60
-                <div><b>{{totals.seconds|poker_time}}</b><span>{{_('ώρες στο τραπέζι')}}</span></div>
+                <div><b>{{totals.seconds|poker_time}}</b><span>{{_('ώρες στο τραπέζι', n=totals.seconds|poker_time)}}</span></div>
               # endif
             </div>
           # endif
@@ -85,15 +85,6 @@
             </div>
           # endif
         </section>
-      # endif
-
-      ## While an idea for the rules is open, whoever has a say finds it from here.
-      # if rule_ideas is not none
-        <a class="rule-changes-link" href="{{url_for('rules_poker')}}#changes">
-          <span class="bi bi-hand-thumbs-up" aria-hidden="true"></span>
-          <span>{{_('1 ιδέα για τους κανόνες περιμένει την ψήφο σου') if rule_ideas == 1 else _('{n} ιδέες για τους κανόνες περιμένουν την ψήφο σου', n=rule_ideas) if rule_ideas else _('Η κουβέντα για τους κανόνες είναι ανοιχτή')}}</span>
-          <span class="bi bi-chevron-right" aria-hidden="true"></span>
-        </a>
       # endif
 
       {{street_of(street, my_id)}}
@@ -286,7 +277,7 @@
                       # endif
                       {{_('{n} παίχτες', n=sum.players|length)}}
                       # if sum.seconds >= 60
-                        · {{sum.seconds|poker_time}} {{_('ώρες')}}
+                        · {{sum.seconds|poker_time}} {{_('ώρες', n=sum.seconds|poker_time)}}
                       # endif
                       · Pot {{sum.pot|poker_money}}
                     </small>

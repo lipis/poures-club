@@ -1,49 +1,43 @@
-## What goes in the room of a branch (branches.py), right under its top: the rules of whoever has
-## it, and what they and the one who listens tell each other. Nothing at all for somebody who has
-## nothing to do with it. Import it with context.
+## What goes in the room of a branch (branches.py), right under its top: the contract of whoever
+## has it (hiring.py), and what they and the one who listens tell each other. Whoever may do the
+## same without having it has the rules there. Nothing at all for somebody who has nothing to do
+## with it. Import it with context.
 # macro card(key)
   # set it = branch_card(key)
   # if it
     <section class="branch-card" id="branch">
       # if it.seen
-        <a class="branch-training" href="{{url_for('branch_training', key=key)}}{{'#step-%s'|format(it.seen.next.key)}}">
-          <span class="bi bi-list-check" aria-hidden="true"></span>
+        <a class="branch-contract {{'is-waiting' if not it.seen.signed}}" href="{{url_for('branch_training', key=key)}}{{'#step-%s'|format(it.seen.next.key) if it.seen.next}}">
+          <span class="bi bi-{{'file-earmark-check' if it.seen.signed else 'file-earmark-text'}}" aria-hidden="true"></span>
           <span>
-            <b>{{_('Η εκπαίδευσή σου')}}</b>
-            <small>{{far(it.seen)}}</small>
-          </span>
-          <span class="bi bi-chevron-right" aria-hidden="true"></span>
-        </a>
-      # endif
-      <details class="branch-rules" {{'open' if it.mine and not it.read and not it.seen}}>
-        <summary>
-          <span class="bi bi-journal-bookmark-fill" aria-hidden="true"></span>
-          <span>
-            <b>{{_('Οι κανόνες σου') if it.mine else _('{title}: οι κανόνες', title=_(it.branch.title))}}</b>
+            <b>{{_('Το συμβόλαιό σου')}}</b>
             <small>
-              # if not it.mine
-                {{_('Ό,τι μπορεί, το μπορείς κι εσύ.')}}
-              # elif it.read
-                {{_('Τους διάβασες στις {date}.', date=it.read|date_text('day'))}}
-              # elif it.seen
-                {{_('Λες ναι στο τέλος της εκπαίδευσης.')}}
-              # elif it.before
-                {{_('Κάτι άλλαξε από την τελευταία φορά.')}}
+              # if it.seen.signed
+                {{_('Το υπέγραψες στις {date}. Εδώ είναι, αν ξέχασες τι λέει.', date=it.seen.over|date_text('day'))}}
+              # elif it.seen.over
+                {{_('Κάτι άλλαξε από τότε που υπέγραψες.')}}
               # else
-                {{_('Διάβασέ τους μία φορά και μετά κλείνουν.')}}
+                {{far(it.seen)}}
               # endif
             </small>
           </span>
-          <span class="bi bi-chevron-down" aria-hidden="true"></span>
-        </summary>
-        {{rules(it.branch, _)}}
-        # if it.mine and not it.read and not it.seen
-          <form method="POST" action="{{url_for('branch_read', key=key)}}">
-            {{back()}}
-            <button class="btn btn-primary btn-lg"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Εντάξει, τους διάβασα')}}</button>
-          </form>
-        # endif
-      </details>
+          <span class="bi bi-chevron-right" aria-hidden="true"></span>
+        </a>
+      # else
+        <details class="branch-rules">
+          <summary>
+            <span class="bi bi-journal-bookmark-fill" aria-hidden="true"></span>
+            <span>
+              <b>{{_('{title}: οι κανόνες', title=_(it.branch.title))}}</b>
+              # if not it.mine
+                <small>{{_('Ό,τι μπορεί, το μπορείς κι εσύ.')}}</small>
+              # endif
+            </span>
+            <span class="bi bi-chevron-down" aria-hidden="true"></span>
+          </summary>
+          {{rules(it.branch, _)}}
+        </details>
+      # endif
       # if it.listener
         <div class="branch-talk">
           # set they = it.listener.nickname or it.listener.name
@@ -69,7 +63,7 @@
 # macro said(note, listener, of_step=false)
   # set text = [about_step(note) if not of_step else '', note.text]|select|join(' ') or _('Δεν το κατάλαβα')
   <p class="branch-said is-mine"><span>{{text}}</span> <small>{{note.created|local_day|date_text('tiny')}}</small></p>
-  # if note.answered
+  # if note.answer
     <p class="branch-said"><img src="{{listener.avatar_url_size(96)}}" alt="{{listener.nickname or listener.name}}"> <span>{{note.answer}}</span></p>
   # endif
 # endmacro
@@ -99,19 +93,23 @@
   <input type="hidden" name="next" value="{{request.path}}">
 # endmacro
 
-## say: the language of whoever reads them, which for an admin is English. parts: which of them.
-# macro rules(branch, say, parts=('can', 'cannot', 'asks'))
+## say: the language of whoever reads them, which for an admin is English. new: the ones to mark.
+## mark: a picture that goes in the room next to the last of them.
+# macro rules(branch, say, new=(), mark='')
   <div class="branch-lists">
-    # for what, icon, title, lines in [('can', 'check-lg', 'Στα χέρια σου', branch.can), ('cannot', 'x-lg', 'Όχι στα χέρια σου', branch.cannot), ('asks', 'heart-fill', 'Τι σου ζητάμε', branch.asks)] if lines and what in parts
+    # for what, icon, title, lines in [('can', 'check-lg', 'Στα χέρια σου', branch.can), ('cannot', 'x-lg', 'Όχι στα χέρια σου', branch.cannot), ('asks', 'heart-fill', 'Τι σου ζητάμε', branch.asks)] if lines
       <section class="is-{{what}}">
         <h3>{{say(title)}}</h3>
         <ul>
           # for line in lines
-            <li><span class="bi bi-{{icon}}" aria-hidden="true"></span> <span>{{say(line)}}</span></li>
+            <li {{'class="is-new"'|safe if line in new}}><span class="bi bi-{{icon}}" aria-hidden="true"></span> <span>{% if line in new %}<b>{{say('Νέο')}}</b> {% endif %}{{say(line)}}</span></li>
           # endfor
         </ul>
       </section>
     # endfor
+    # if mark
+      <img class="branch-mark" src="{{mark}}" alt="">
+    # endif
   </div>
 # endmacro
 

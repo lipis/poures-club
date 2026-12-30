@@ -66,7 +66,10 @@ RESTING = 3  # people to send a word to, on top of the desk of the tennis
 SPORT_ICONS = {garmin_club.MARATHON: 'person-walking', garmin_club.CYCLING: 'bicycle'}
 
 app.jinja_env.globals.update(
-  academy_branch=academy_store.branch, academy_title=academy.title, manages_athletes=academy.manages
+  academy_branch=academy_store.branch,
+  academy_title=academy.title,
+  has_academy=academy.has_signed,
+  manages_athletes=academy.manages,
 )
 
 
@@ -571,7 +574,8 @@ def sports(squad_now, today):
     return [(record_text(one, value), _(coach.NAMES[one])) for one, value in found if value]
 
   def people(count, one, many):
-    return [(i18n.format_number(count), plural(count, one, many))] if count else []
+    # The word stands before its number here, so it is a plain one.
+    return [(i18n.format_number(count), _(one if count == 1 else many))] if count else []
 
   runners, riders = (len(squad_now.members[club]) for club in (runs, rides))
   return [

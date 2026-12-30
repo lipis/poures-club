@@ -5,6 +5,7 @@
 // the time counts up.
 import htmx from 'htmx.org';
 import {every, pageSignal, whenSeen} from '../common/page';
+import {wordFor} from '../common/plural';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -43,12 +44,15 @@ export const seeBag = (live: HTMLElement, night: string): void => {
 };
 
 /** 5ω 20λ, or the days while there are any. */
-const lengthText = (seconds: number, units: string[]): string => {
+const lengthText = (
+  seconds: number,
+  units: [string[], string, string],
+): string => {
   const days = Math.floor(seconds / DAY);
-  if (days) return days > 1 ? units[1].replace('{n}', String(days)) : units[0];
+  if (days) return wordFor(days, units[0]).replace('{n}', String(days));
   const hours = Math.floor(seconds / HOUR);
   const minutes = String(Math.floor(seconds / 60) % 60);
-  return (hours ? units[2] : units[3])
+  return (hours ? units[1] : units[2])
     .replace('{h}', String(hours))
     .replace('{m}', minutes);
 };

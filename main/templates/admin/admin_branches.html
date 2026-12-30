@@ -1,10 +1,10 @@
-## The control room of who runs what (control/branch.py): what they told the one who listens, who
-## can do everything, and every branch with whoever has it.
+## The control room of who runs what (control/branch.py): what they told the one who listens, the
+## open positions (hiring.py), who can do everything, and every branch with whoever has it.
 # extends 'admin/admin_base.html'
 # import 'macro/branch.html' as branch with context
 
 # block admin_header
-  <p class="text-muted">Who runs what, what they can do and how far they are with learning it. Tap one to give it to somebody or to take it back.</p>
+  <p class="text-muted">Who runs what, and who has signed for it. Tap one to give it to somebody, with a contract, or to take it back.</p>
 # endblock
 
 ## Somebody who can do more than one branch.
@@ -36,19 +36,32 @@
         <small>{% if one.branch %}<a href="{{url_for('admin_branch', key=one.branch.key)}}">{{in_english(one.branch.name)}}</a> · {% endif %}{{one.db.created|local_day|date_text('tiny')}}</small>
       </p>
       # if one.db.step
-        <p class="branch-note-step">Didn’t get {{'“%s”'|format(in_english(one.step.title)) if one.step else 'it'}}.</p>
+        <p class="branch-note-step">
+          # if one.step
+            Didn’t get “{{in_english(one.step.title)}}”.
+          # else
+            {{{'@wants': 'Wants the job.' if one.branch else 'Has an idea for a job.', '@signed': 'Signed the contract.', '@no': 'Said no to the contract.'}.get(one.db.step, 'Didn’t get it.')}}
+          # endif
+        </p>
       # endif
       # if one.db.text
         <p class="branch-note-text">{{one.db.text}}</p>
       # endif
-      # if one.db.answered
-        <p class="branch-note-text is-answer"><span class="bi bi-reply-fill" aria-hidden="true"></span> {{one.db.answer}}</p>
+      # if not one.waits
+        <p class="branch-note-text is-answer"><span class="bi bi-reply-fill" aria-hidden="true"></span> {{one.db.answer or 'Got a contract.'}}</p>
       # else
         <div class="branch-note-answer">
+          # if one.job and one.branch in free
+            <form class="is-hire" method="POST" action="{{url_for('admin_branch', key=one.branch.key)}}">
+              {{undo_form().csrf_token}}
+              <input type="hidden" name="to" value="{{one.user_db.key.id()}}">
+              <button class="btn btn-primary"><span class="bi bi-pen-fill" aria-hidden="true"></span> Hire</button>
+            </form>
+          # endif
           <form method="POST" action="{{url_for('branch_note_answer', note_id=id)}}">
             {{undo_form().csrf_token}}
             <input class="form-control" name="text" maxlength="{{longest}}" required autocomplete="off" aria-label="Your answer" placeholder="Answer…">
-            <button class="btn btn-primary btn-loading"><span class="bi bi-send" aria-hidden="true"></span> Send</button>
+            <button class="btn {{'btn-default' if one.job else 'btn-primary'}} btn-loading"><span class="bi bi-send" aria-hidden="true"></span> Send</button>
           </form>
           <form method="POST" action="{{url_for('branch_note_answer', note_id=id)}}">
             {{undo_form().csrf_token}}
@@ -63,8 +76,8 @@
 
 # block admin_content
   # if notes is not none
-    # set waits = notes|rejectattr('db.answered')|list
-    # set done = notes|selectattr('db.answered')|list
+    # set waits = notes|selectattr('waits')|list
+    # set done = notes|rejectattr('waits')|list
     <section class="admin-card branch-notes">
       <header class="branch-head">
         <h2><span class="bi bi-chat-left-heart" aria-hidden="true"></span> What they told you {% if waits %}<span class="badge">{{waits|length}}</span>{% endif %}</h2>
@@ -90,6 +103,25 @@
         </details>
       # endif
     </section>
+
+    ## Only for the CEO: with a tap the job is open, and with another one it isn't.
+    # if free
+      <section class="admin-card" id="jobs">
+        <header class="branch-head">
+          <h2><span class="bi bi-megaphone" aria-hidden="true"></span> Open positions</h2>
+          <small class="text-muted">Tap what you look for. Whoever may have it finds it on <a href="{{url_for('jobs')}}">{{request.host}}{{url_for('jobs')}}</a> and asks you for it.</small>
+        </header>
+        <div class="hire-jobs">
+          # for one in free
+            # set is_open = one.key in looks_for
+            <form method="POST" action="{{url_for('admin_job', key=one.key)}}">
+              {{undo_form().csrf_token}}
+              <button name="on" value="{{'' if is_open else '1'}}" aria-pressed="{{'true' if is_open else 'false'}}">{{branch.icon(one)}} <span>{{in_english(one.name)}}</span> <span class="bi bi-{{'check-lg' if is_open else 'plus-lg'}}" aria-hidden="true"></span></button>
+            </form>
+          # endfor
+        </div>
+      </section>
+    # endif
   # endif
 
   <div class="branch-levels">
@@ -112,13 +144,18 @@
                 <img src="{{row.holder.avatar_url_size(80)}}" alt="">
                 <span>
                   <b>{{row.holder.nickname or row.holder.name}}</b>
-                  # if row.seen and not row.seen.over
-                    <small class="is-new">{% if row.seen.locked %}<span class="bi bi-lock-fill" aria-hidden="true" title="Locked until the last one"></span> {% endif %}{{row.seen.did}} of {{row.seen.rows|length}} steps</small>
-                    {{branch.bar(row.seen)}}
-                  # elif row.read
-                    <small><span class="bi bi-check-lg" aria-hidden="true"></span> Knows the rules</small>
+                  # set seen = row.seen
+                  # if not seen
+                    <small>The CEO needs no contract</small>
+                  # elif seen.signed
+                    <small><span class="bi bi-pen-fill" aria-hidden="true"></span> Signed on {{seen.signed|date_text('tiny')}}</small>
+                  # elif seen.over
+                    <small class="is-new">Has to sign again</small>
+                  # elif seen.locked and not row.opened
+                    <small class="is-new"><span class="bi bi-lock-fill" aria-hidden="true"></span> Hasn’t opened it yet</small>
                   # else
-                    <small class="is-new">Hasn’t read the rules yet</small>
+                    <small class="is-new">{% if seen.locked %}<span class="bi bi-lock-fill" aria-hidden="true" title="Locked until they sign"></span> {% endif %}{{seen.did}} of {{seen.rows|length}} steps</small>
+                    {{branch.bar(seen)}}
                   # endif
                 </span>
               </span>

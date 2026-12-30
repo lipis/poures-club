@@ -53,7 +53,7 @@
             <div class="history-totals">
               <div><b>{{km|num}}</b> <span>{{_('χλμ. όλοι μαζί')}}</span></div>
               # if laps >= 1
-                <div><b>{{laps|num(1)}}</b> <span>{{_('φορές τον γύρο της Γης')}}</span></div>
+                <div><b>{{laps|num(1)}}</b> <span>{{_('φορές τον γύρο της Γης', n=laps|num(1))}}</span></div>
               # endif
             </div>
           # endif

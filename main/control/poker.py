@@ -43,7 +43,6 @@ import poker_store
 import poker_tour
 import push
 import qr_code
-import rule_changes
 import seasons
 import slam_store
 import util
@@ -1385,7 +1384,7 @@ def poker_night(ref):
     place=poker_store.place_text(night_db) if shows_place else '',
     starts_local=poker_store.to_local(night_db.starts_at),
     table_link=table_link(night_db) if shows_link else None,
-    shows_rules=rule_changes.can_join(user_db) or poker_store.reads_rules(user_db, night_db),
+    shows_rules=poker_store.is_member(user_db) or poker_store.reads_rules(user_db, night_db),
     is_own=poker_store.is_own(user_db, night_db),
     my_invitation=poker_store.invitation_state(user_db, night_db),
     keeps_invitation=keeps_invitation(user_db, night_db),

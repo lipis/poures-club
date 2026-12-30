@@ -115,46 +115,6 @@
   }
 }
 
-/* In the room, over the rules. */
-.branch-training {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius) var(--ui-radius) 0 0;
-  background: var(--oc-violet-0);
-  color: var(--ui-text);
-  &:hover,
-  &:focus {
-    background: var(--oc-violet-1);
-    color: var(--ui-text);
-    text-decoration: none;
-  }
-  > :nth-child(2) {
-    flex: 1;
-    min-width: 0;
-  }
-  > .bi {
-    color: var(--oc-violet-7);
-    font-size: 24px;
-    line-height: 1;
-    &:last-child {
-      font-size: 16px;
-    }
-  }
-  b {
-    display: block;
-    font-size: 17px;
-    font-weight: 800;
-  }
-  small {
-    display: block;
-    color: var(--ui-muted);
-    font-size: 14px;
-  }
-}
-
 /* The page: on a phone everything is one under the other, and how far they are stays on top. */
 .training {
   @media (--tablet-down) {
@@ -247,9 +207,11 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin: 0 0 18px;
+  margin: 18px 0;
   .btn {
     flex: 1 1 auto;
+    white-space: normal; /* the name of another contract is as long as it is */
+    text-wrap: balance;
   }
 }
 

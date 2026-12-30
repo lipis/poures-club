@@ -2,6 +2,7 @@
 // the timeline of every run plays from the first to the last.
 import {all} from '../common/dom';
 import {later} from '../common/page';
+import {wordFor} from '../common/plural';
 import {animate, calm, clockText, lang} from './my-runs';
 
 const RACE_MS = 16000; // the slowest of them
@@ -65,6 +66,7 @@ const initLine = (line: HTMLElement): void => {
     line.querySelector<T>(`[data-line-${name}]`);
   const now = find('run');
   const count = find('count');
+  const word = find('word');
   const km = find('km');
   const seek = find<HTMLInputElement>('seek');
   const play = find('play');
@@ -100,6 +102,8 @@ const initLine = (line: HTMLElement): void => {
       if (!ahead) meters += Number(run.dataset.m);
     }
     count.textContent = whole(done);
+    if (word)
+      word.textContent = wordFor(done, JSON.parse(word.dataset.words ?? '[]'));
     km.textContent = whole(meters / 1000);
     seek.value = String(done);
   };

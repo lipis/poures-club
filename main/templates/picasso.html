@@ -32,8 +32,8 @@
               <button type="button" data-pic-side="his" aria-pressed="false">{{_('Ο Pablo')}}</button>
             </div>
             <p class="pic-same" aria-live="polite">
-              <span><b data-pic-count="strokes">{{picasso.STROKES}}</b> <span data-one="{{_('πινελιά')}}" data-many="{{_('πινελιές')}}">{{_('πινελιές')}}</span></span>
-              <span><b data-pic-count="colours">{{picasso.COLOURS}}</b> <span data-one="{{_('χρώμα')}}" data-many="{{_('χρώματα')}}">{{_('χρώματα')}}</span></span>
+              <span><b data-pic-count="strokes">{{picasso.STROKES}}</b> <span data-words='{{counted('πινελιά', 'πινελιές')|tojson}}'>{{plural(picasso.STROKES, 'πινελιά', 'πινελιές')}}</span></span>
+              <span><b data-pic-count="colours">{{picasso.COLOURS}}</b> <span data-words='{{counted('χρώμα', 'χρώματα')|tojson}}'>{{plural(picasso.COLOURS, 'χρώμα', 'χρώματα')}}</span></span>
               <small>{{_('τα ίδια και στα δύο')}}</small>
             </p>
           </div>
@@ -99,7 +99,7 @@
 
       <dl class="legend-numbers">
         # for value, label in picasso.NUMBERS
-          <div><dt>{{_(label)}}</dt><dd>{{value|num}}</dd></div>
+          <div><dt>{{_(label, n=value)}}</dt><dd>{{value|num}}</dd></div>
         # endfor
       </dl>
 

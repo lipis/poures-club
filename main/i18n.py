@@ -1,27 +1,35 @@
-"""Four languages: Greek (the source text), English, Spanish and Danish.
+"""Five languages: Greek (the source text), English, Spanish, Danish and Russian.
 
 Templates and views write the Greek text inside _() and the English comes
-from EN below, the Spanish from i18n_es.py and the Danish from i18n_da.py. A
-text missing in one of those two is shown in English, and one with no English in
-Greek, so a missing translation never breaks a page. The flags (/lang/<code>/) save the language on
-the member, so it follows them to every device they sign in on, and in the
-`lang` cookie for visitors. Greek when nobody has picked one.
+from EN below, the Spanish from i18n_es.py, the Danish from i18n_da.py and the
+Russian from i18n_ru.py. A text missing in one of those three is shown in English, and
+one with no English in Greek, so a missing translation never breaks a page. The flags
+(/lang/<code>/) save the language on the member, so it follows them to every device they
+sign in on, and in the `lang` cookie for visitors. Greek when nobody has picked one.
+
+Russian has three plurals: 1 победа, 2 победы, 5 побед. A text writes all three, by the name
+of the number that they go with: {n} {n:победа|победы|побед}. Whatever shows a number next to
+a word passes it on, plural(n, 'νίκη', 'νίκες') or _('νίκες', n=n), and what a script picks
+by a number is counted().
 """
 
 import contextlib
+import re
 
 import flask
 
 from i18n_da import DA
 from i18n_es import ES
+from i18n_ru import RU
 
-LANGUAGES = ('el', 'en', 'es', 'da')
+LANGUAGES = ('el', 'en', 'es', 'da', 'ru')
 # What the switch shows: (code, its own name, the flag, the locale of the shares).
 SWITCH = (
   ('el', 'Ελληνικά', 'gr', 'el_GR'),
   ('en', 'English', 'gb', 'en_US'),
   ('es', 'Español', 'es', 'es_ES'),
   ('da', 'Dansk', 'dk', 'da_DK'),
+  ('ru', 'Русский', 'ru', 'ru_RU'),
 )
 DEFAULT = 'el'
 COOKIE = 'lang'
@@ -83,18 +91,38 @@ MONTHS = {
     'november',
     'december',
   ],
+  'ru': [
+    'января',
+    'февраля',
+    'марта',
+    'апреля',
+    'мая',
+    'июня',
+    'июля',
+    'августа',
+    'сентября',
+    'октября',
+    'ноября',
+    'декабря',
+  ],
 }
 MONTHS_SHORT = {
   'el': ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μάι', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'],
   'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
   'es': ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
   'da': ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'],
+  'ru': ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'],
 }
 WEEKDAYS = {  # Monday first, as date.weekday()
   'el': ['Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο', 'Κυριακή'],
   'en': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
   'es': ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'],
   'da': ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'],
+  'ru': ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'],
+}
+WEEKDAYS_SHORT = {
+  **{lang: [day[:3] for day in days] for lang, days in WEEKDAYS.items()},
+  'ru': ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'],
 }
 
 
@@ -141,16 +169,62 @@ def months_short():
   return MONTHS_SHORT[get_lang()]
 
 
-def gettext(text, **kwargs):
+def _said(text):
   lang = get_lang()
-  if lang != DEFAULT:
-    text = WORDS[lang].get(text) or EN.get(text, text)
-  return text.format(**kwargs) if kwargs else text
+  return text if lang == DEFAULT else WORDS[lang].get(text) or EN.get(text, text)
+
+
+def filled(text, values):
+  """A text of the dictionaries with its blanks filled in, and the words by their number."""
+  if '|' in text:
+    text = FORMS.sub(lambda found: form_of(values.get(found[1]), found[2]), text)
+  return text.format(**values) if values else text
+
+
+def gettext(text, **kwargs):
+  return filled(_said(text), kwargs)
 
 
 def plural(count, one, many):
   """plural(3, 'νίκη', 'νίκες') -> 'νίκες' (or 'wins')."""
-  return gettext(one if abs(count or 0) == 1 else many)
+  text = _said(one if abs(count or 0) == 1 else many)
+  return FORMS.sub(lambda found: form_of(abs(count or 0), found[2]), text)
+
+
+# {n:победа|победы|побед} in a text, and the number at the start of 1 504, 21,4% or 3½.
+FORMS = re.compile(r'\{(\w+):([^{}|]*(?:\|[^{}|]*)+)\}')
+COUNT = re.compile(r'\D*?(\d*)([.,]\d+|½)?\D*')
+
+
+def form_of(number, forms):
+  """The one of 'победа|победы|побед' that goes with a number, which may be what
+  format_number() makes of it. With no number it is the last one, and there may be a fourth
+  for that: 'игрок|игрока|игроков|игроки'. The in-laws of a man and of a woman have names of
+  their own, by the sex of whose they are (kin.py): 'тёща|свекровь|тёща / свекровь'."""
+  forms = forms.split('|')
+  if number is None:
+    return forms[-1]
+  if number in ('m', 'f'):
+    return forms['mf'.index(number)]
+  number = '%g' % number if isinstance(number, float) else ''.join(str(number).split())
+  found = COUNT.fullmatch(number)
+  if found and found[2]:  # 21,4 победы, 3½ часа
+    return forms[1]
+  if not found or not found[1]:  # 2–6 побед
+    return forms[2]
+  ones, tens = int(found[1]) % 10, int(found[1]) % 100 // 10
+  if tens == 1 or ones not in (1, 2, 3, 4):
+    return forms[2]
+  return forms[0] if ones == 1 else forms[1]
+
+
+def counted(one, many):
+  """The words that a script picks from by a number (common/plural.ts): the one and the
+  many, or the three of them in Russian. A {n} stays in them, for the script."""
+  text = _said(many)
+  if not FORMS.search(text):
+    return [_said(one), text]
+  return [FORMS.sub(lambda found, at=at: found[2].split('|')[at], text) for at in range(3)]
 
 
 def listed(names):
@@ -164,22 +238,24 @@ def format_date(value, style='long'):
   """long: 20 Μαΐου 2026 / 20 May 2026; short: 20 Μάι 26 / 20 May 26;
   weekday: Τετάρτη 20 Μαΐου / Wednesday 20 May, and full with its year;
   day: 20 Μαΐου / 20 May; tiny: 20 Μάι / 20 May.
-  Spanish says 20 de mayo de 2026 and Danish 20. maj 2026."""
+  Spanish says 20 de mayo de 2026, Danish 20. maj 2026 and Russian среда, 20 мая."""
   if not value:
     return ''
   lang = get_lang()
   number = '%d.' % value.day if lang == 'da' else '%d' % value.day
   if style in ('short', 'tiny'):
-    day = '%s %s' % (number, MONTHS_SHORT[lang][value.month - 1])
+    month = MONTHS_SHORT[lang][value.month - 1]
+    day = '%s %s' % (number, 'мая' if month == 'май' else month)
     return day if style == 'tiny' else '%s %s' % (day, value.strftime('%y'))
   of = ' de ' if lang == 'es' else ' '
   day = number + of + MONTHS[lang][value.month - 1]
+  weekday = WEEKDAYS[lang][value.weekday()] + (',' if lang == 'ru' else '')
   if style == 'weekday':
-    return '%s %s' % (WEEKDAYS[lang][value.weekday()], day)
+    return '%s %s' % (weekday, day)
   if style == 'day':
     return day
   long = '%s%s%d' % (day, of, value.year)
-  return '%s %s' % (WEEKDAYS[lang][value.weekday()], long) if style == 'full' else long
+  return '%s %s' % (weekday, long) if style == 'full' else long
 
 
 SEPARATORS = {
@@ -188,12 +264,14 @@ SEPARATORS = {
   'en': (',', '.'),
   'es': ('.', ','),
   'da': ('.', ','),
+  'ru': ('\u00a0', ','),
 }
 
 
 def format_number(value, decimals=0):
   """Number in the current language: 1.504 / 21,4 in Greek, 1,504 / 21.4
-  in English. Spanish leaves four digits together, 1504, as the browser does.
+  in English, 1 504 / 21,4 in Russian. Spanish leaves four digits together, 1504, as the
+  browser does.
   Rounds like '%.Nf' and never shows -0."""
   if value is None or value == '':
     return ''
@@ -230,37 +308,7 @@ EN = {
   'Οι κανόνες του πόκερ στο {brand}: τουρνουά, cash game και τρόποι στο τραπέζι.': (
     'The poker rules at {brand}: tournaments, cash game and table manners.'
   ),
-  # Changing the poker rules (rule_changes.py)
   'Θες να αλλάξει κάτι;': 'Want something changed?',
-  'Ρώτα το συμβούλιο': 'Ask the board',
-  'Συμβούλιο': 'Board',
-  'Γράψε την πρότασή σου εδώ, έναν κανόνα τη φορά. Μετά μόνο τη διορθώνεις.': 'Put your idea here, one rule at a time. After that you can only edit it.',
-  'Πρώτα απαντάει κάποιος από το συμβούλιο. Μετά γράφουν και οι άλλοι, από ένα σχόλιο ο καθένας.': 'Someone from the board answers first. Then the others can too, one comment each.',
-  'Αντί για συζήτηση, ψηφίζουμε: ναι ή όχι στην πρόταση και σε κάθε σχόλιο.': 'We vote instead of arguing: yes or no on the idea and on every comment.',
-  'Την τελική απόφαση την παίρνει το συμβούλιο. Μέσα σε δύο μέρες η συζήτηση σβήνεται και το ξεχνάμε.': 'The board has the final say. Within two days the discussion is deleted and we forget about it.',
-  'Η πρότασή σου': 'Your idea',
-  'Ποιος κανόνας και πώς να γίνει;': 'Which rule, and what should it say?',
-  'Πρότεινε αλλαγή': 'Suggest the change',
-  'Καμία πρόταση τώρα. Οι κανόνες ισχύουν όπως είναι.': 'No ideas right now. The rules stand as they are.',
-  'διορθώθηκε': 'edited',
-  'Αν αλλάξεις το κείμενο, οι ψήφοι του ξεκινάνε από το μηδέν.': 'If you change the text, its votes start again from zero.',
-  'Περιμένει το συμβούλιο.': 'Waiting for the board.',
-  'Ένα σύντομο σχόλιο και Enter': 'One short comment, then Enter',
-  'Εγκρίνεται': 'Approve',
-  'Απορρίπτεται': 'Turn down',
-  'Να εγκριθεί; Κλείνει για ψήφους και σχόλια.': 'Approve it? That closes it for votes and comments.',
-  'Να απορριφθεί; Κλείνει για ψήφους και σχόλια.': 'Turn it down? That closes it for votes and comments.',
-  'Δεν αποθηκεύτηκε. Δες πώς είναι τώρα και ξαναδοκίμασε.': 'Not saved. See how it stands now and try again.',
-  'Η πρότασή σου μπήκε. Τώρα περιμένει το συμβούλιο.': 'Your idea is in. Now it waits for the board.',
-  'Ακόμα 1 σχόλιο': '1 more comment',
-  'Ακόμα {n} σχόλια': '{n} more comments',
-  '1 ιδέα για τους κανόνες περιμένει την ψήφο σου': '1 idea for the rules is waiting for your vote',
-  '{n} ιδέες για τους κανόνες περιμένουν την ψήφο σου': '{n} ideas for the rules are waiting for your vote',
-  'Η κουβέντα για τους κανόνες είναι ανοιχτή': 'The rules are up for discussion',
-  'Εγκρίθηκε. Μένει να γραφτεί στους κανόνες.': 'Approved. The rules still need the new wording.',
-  'Απορρίφθηκε.': 'Turned down.',
-  'Εγκρίθηκε. Μπαίνει στην επόμενη αλλαγή των κανόνων.': 'Approved. It goes into the next change of the rules.',
-  'Δεν πέρασε. Ο κανόνας μένει όπως είναι.': "It didn't make it. The rule stays as it is.",
   'Τραπέζι': 'Table',
   'Τρόποι': 'Manners',
   'Κινητό': 'Phone',
@@ -1577,6 +1625,7 @@ EN = {
   'χθες {n}': '{n} yesterday',
   'τις 7 πριν {n}': '{n} in the 7 before',
   'Χρόνος θέασης': 'Time watched',
+  'Θεατές σε {n} μέρες': 'Viewers in {n} days',
   'σήμερα {time}': '{time} today',
   'σήμερα στις {time}': 'today at {time}',
   'Οι πιο πολλοί μαζί': 'Most at once',
@@ -1825,6 +1874,44 @@ EN = {
   'Σσσς. Κοιμάται.': 'Shh. It’s asleep.',
   'Μεσάνυχτα': 'Midnight',
   'Πόσο μένει για τον νέο χρόνο;': 'How long until the new year?',
+  # The crazy ones (control/tv_crazy.py)
+  'Οι τρελοί μας': 'The crazy ones',
+  'Στην υγειά των τρελών.': 'A toast to the mad ones.',
+  'Είπαν «πάω μια βόλτα» και γύρισαν την άλλη μέρα.': 'They said “just popping out” and came back the next day.',
+  '{pace} το χιλιόμετρο. Και μετά άλλα 41 ίδια.': '{pace} for one kilometre. And then another 41 just like it.',
+  'χλμ. με τα πόδια': 'km on foot',
+  'Ο μαραθώνιος τελείωσε στα 42. Κανείς δεν πρόλαβε να το πει.': 'The marathon ended at 42. Nobody got the chance to say so.',
+  'Δύο μαραθώνιοι, ο ένας μετά τον άλλον. Ο πρώτος ήταν για ζέσταμα.': 'Two marathons, one after the other. The first was the warm-up.',
+  'χλμ. με το ποδήλατο': 'km by bike',
+  'Στο σπίτι είπε: «πάω μια βόλτα». Το φαγητό κρύωσε δύο φορές.': 'At home it was: “I’m going for a little ride.” Dinner got cold twice.',
+  'μέτρα ανηφόρα': 'metres uphill',
+  'Ένας Όλυμπος και κάτι, με το ποδήλατο. Οι θεοί άκουσαν κουδουνάκι.': 'One Olympus and a bit more, by bike. The gods heard a bell.',
+  'μέτρα πάνω από τη θάλασσα': 'metres above the sea',
+  'Στο σπίτι των θεών. Δεν ήταν κανείς μέσα.': 'At the home of the gods. Nobody was in.',
+  'Πιο ψηλά από τους θεούς. Παραπονέθηκαν για τη φασαρία.': 'Higher than the gods. They complained about the noise.',
+  'χλμ. συνολικά': 'km in all',
+  '{n} φορές ο γύρος της Γης. Ακόμα ψάχνει πού πάρκαρε.': '{n} times around the Earth, and still can’t find the car.',
+  'Οι αντίπαλοι λένε ότι ήταν προπόνηση.': 'The opponents say it was practice.',
+  'τοις εκατό να κερδίσει': 'percent chance of winning',
+  '{n} Elo πιο κάτω, και κέρδισε. Η ρακέτα δεν ξέρει μαθηματικά.': '{n} Elo below, and still the winner. Rackets can’t do maths.',
+  'μέρες στο γήπεδο': 'days on court',
+  'Το γήπεδο έχει ακόμα το χρώμα του. Τα παπούτσια όχι.': 'The court still has its colour. The shoes don’t.',
+  'μέρες για μία παρτίδα': 'days for one game',
+  'Και στο τέλος, ισοπαλία.': 'And in the end, a draw.',
+  'Στο τέλος κάποιος βαρέθηκε πρώτος.': 'In the end somebody got bored first.',
+  'Μπήκαν για μία ώρα. Πάνε {n} χρόνια.': 'They went in for an hour. That was {n} years ago.',
+  'Το βλέπεις γιατί το έκανες εσύ. Κανείς δεν ξέρει γιατί.': 'You’re seeing this because you did it. Nobody knows why.',
+  'Το βλέπεις γιατί κάθεσαι. Εκείνοι δεν ξέρουν πώς γίνεται.': 'You’re seeing this because you’re sitting down. They don’t know how that works.',
+  # The public figures (control/tv_figures.py)
+  'Δημόσια πρόσωπα': 'Public figures',
+  'Δημόσιο πρόσωπο': 'Public figure',
+  'Από τον έξω κόσμο': 'From the outside world',
+  'Αυτόγραφα μετά τις οκτώ.': 'Autographs after eight.',
+  'Για φωτογραφίες, σχηματίστε ουρά.': 'For photos, please form a queue.',
+  'Η διασημότητα θέλει θυσίες. Και καλό φωτισμό.': 'Fame takes sacrifice. And good lighting.',
+  'Οι θαυμαστές περιμένουν απ’ έξω. Είναι πατάτες.': 'The fans are waiting outside. They’re potatoes.',
+  'Το βλέπεις γιατί η διασημότητα θέλει κοινό.': 'You’re seeing this because fame needs an audience.',
+  'Το βλέπεις γιατί είσαι δημόσιο πρόσωπο. Χαμογέλα.': 'You’re seeing this because you’re a public figure. Smile.',
   # A night on Poures TV (control/poker_tv.py)
   'Ο φάκελος του καθενός, από την αστυνομία. Δεν βρήκαν τίποτα.': "Everybody's file, from the police. They found nothing.",
   'Πόσα προς ένα δίνει το υπόγειο στον καθένα. Κάποιος πάντα γελάει.': 'What the cellar gives on each of them. Somebody always laughs.',
@@ -2111,6 +2198,52 @@ EN = {
   'Όπως το γράφει το T-shirt στην πλάτη. Οι μέρες που δεν υπάρχουν είναι από άλλο σύμπαν.': "As it says on the back of the T-shirt. The days that don't exist are from another universe.",
   'Το T-shirt είναι ακόμα άδειο.': 'The T-shirt is still blank.',
   'Εισιτήρια': 'Tickets',
+  # The control room of the whole TV (control/tv_owner.py)
+  'Διευθυντής': 'Director',
+  '{name}, διευθυντής του Poures TV': '{name}, director of Poures TV',
+  'Λες ποιες εκπομπές και ποιες διαφημίσεις παίζουν, σε κάθε κανάλι.': 'You say which shows and which ads are on, on every channel.',
+  'Βάζεις μια εκπομπή στον αέρα τώρα, και τη βλέπουν όλοι μαζί.': 'You put a show on the air right now, and everybody sees it together.',
+  'Διαλέγεις για ποιο κύπελλο είναι ντυμένο το πρώτο κανάλι, και ποιον παλιό αγώνα ξαναπαίζει.': 'You pick which cup the first channel is dressed for, and which old match it plays again.',
+  'Όταν παίζεται αγώνας, το πρώτο κανάλι είναι δικό του.': 'When a match is on, the first channel belongs to it.',
+  'Το τι λέει μια εκπομπή βγαίνει από όσα έγιναν. Δεν το γράφει κανείς.': 'What a show says comes from what happened. Nobody writes it.',
+  'Ό,τι είναι μόνο για εμάς δεν βγαίνει παραέξω, όποιος κι αν έχει το κανάλι.': 'What is only for us stays with us, whoever has the channel.',
+  'Δεν χρειάζεται να κάνεις τίποτα. Ό,τι δεν πειράζεις παίζει μόνο του.': "You don't have to do anything. What you don't touch runs by itself.",
+  'Πριν βγάλεις κάτι, δες το πρώτα στο μόνιτορ.': 'Before you take something off, watch it on the monitor first.',
+  'Κοντρόλ': 'Control room',
+  'Πίσω στο πρόγραμμα': 'Back to the programme',
+  'Όλα παίζουν μόνα τους.': 'Everything runs by itself.',
+  'Όλα παίζουν μόνα τους. Αν δεν πειράξεις τίποτα, έτσι θα συνεχίσουν.': 'Everything runs by itself. If you touch nothing, it goes on like that.',
+  'Εκτός αέρα:': 'Off the air:',
+  'Με το χέρι:': 'By hand:',
+  'Άσ’ τα όλα μόνα τους': 'Let it all run by itself',
+  'Εδώ παίζουν μόνο διαφημίσεις, όλο το 24ωρο.': 'Nothing but ads here, around the clock.',
+  'Δεν έχουν κάτι να πουν τώρα': 'Nothing to say right now',
+  'Δεν έχει κάτι να πει τώρα.': 'It has nothing to say right now.',
+  'Η διάθεση': 'The mood',
+  'Έτσι ντύνεται το πρώτο κανάλι.': 'This is how the first channel dresses.',
+  'Πιο παλιοί': 'Older ones',
+  'Ο αγώνας που ξαναπαίζει': 'The match that plays again',
+  'Κάθε μέρα στο πρώτο κανάλι, από τον πρώτο πόντο.': 'Every day on the first channel, from the first point.',
+  'Κάθε μέρα άλλος': 'Another one every day',
+  'Οι διαφημίσεις': 'The ads',
+  'Παίζουν ανάμεσα στις εκπομπές. Στα παιδιά δεν παίζει καμία.': 'They come between the shows. The kids get none.',
+  'Δες το: {title}': 'Watch it: {title}',
+  'Στο πρόγραμμα': 'In the programme',
+  'Το έβγαλε: {name}, {date}': 'Taken off by {name}, {date}',
+  'Βγάλε μια εκπομπή από τον αέρα': 'Take a show off the air',
+  'Ο διακόπτης είναι κάτω από κάθε οθόνη. Με άλλο ένα πάτημα ξαναμπαίνει.': 'The switch is under every screen. One more tap and it’s back on.',
+  'Βγάλ’ τη': 'Take it off',
+  'Εκτός αέρα': 'Off the air',
+  'Μαγειρεύω πουρέ': 'Making Mash',
+  'Πέμπτη φορά σήμερα.': 'Fifth time today.',
+  'Βάλε μια εκπομπή στον αέρα τώρα': 'Put a show on the air now',
+  'Τη βλέπεις πρώτα εσύ, μεγάλη. Μετά αρχίζει για όλους μαζί.': 'You see it first, on the big screen. Then it starts for everybody at once.',
+  'Στον αέρα, για όλους': 'On the air, for everybody',
+  'Ο καιρός στην κουζίνα': 'The Weather in the Kitchen',
+  'Ατμοί, και το βράδυ λάδι.': 'Steam, and oil by the evening.',
+  'Βάλ’ το στον αέρα τώρα': 'Put it on the air now',
+  'Αρχίζει σε 20 δευτερόλεπτα στο {channel}, για όλους μαζί.': 'It starts in 20 seconds on {channel}, for everybody at once.',
+  'Τώρα παίζεται αγώνας, και το κανάλι είναι δικό του.': 'A match is on right now, and the channel belongs to it.',
   # The room of the music director (control/backstage.py)
   'Η μουσική της Poures TV': 'The music of Poures TV',
   'Μουσικός διευθυντής': 'Music Director',
@@ -2120,7 +2253,7 @@ EN = {
   'Ανοίγεις και κλείνεις το show του ημιχρόνου, και διαλέγεις το τραγούδι.': 'You turn the half-time show on and off, and you pick the song.',
   'Γράφεις στον πίνακα ό,τι σκεφτείς.': 'You write whatever you think of on the blackboard.',
   'Βγάζεις ό,τι παίζει στο κανάλι και στο Instagram της μπάντας, με έτοιμο Story.': "You put whatever is on the channel on the band's Instagram too, with a ready Story.",
-  'Το υπόλοιπο κανάλι παίζει μόνο του, και κάθε αγώνας είναι των παιχτών του.': 'The rest of the channel runs by itself, and every match belongs to its players.',
+  'Κάθε αγώνας είναι των παιχτών του.': 'Every match belongs to its players.',
   'Τα κουμπιά του admin τα έχουν οι admin. Κανένας rock star δεν τα ζήτησε ποτέ.': 'The admin buttons are for the admins. No rock star has ever asked for them.',
   'Ανεβάζουμε μόνο μουσική που είναι δική μας.': 'We only upload music that is our own.',
   'Μέρα βάζουμε μόνο σε συναυλία που έγινε ή θα γίνει. Κάποιος θα έρθει, και θα τη φοράει στην πλάτη.': 'Only a concert that happened or will happen gets a day. Somebody will turn up, and wear it on their back.',
@@ -2766,7 +2899,7 @@ EN = {
   # Whoever has run a marathon under three hours (macro/sub_3.html)
   'Ιδρυτής και sub-3': 'Founder and sub-3',
   '{time} κάτω από τις τρεις ώρες': '{time} under three hours',
-  'Κανείς άλλος από εμάς δεν έχει σπάσει το τρίωρο. Ακόμα.': 'None of the rest of us has broken three hours. Yet.',
+  'Κανείς άλλος από εμάς δεν έχει σπάσει το τρίωρο. Ακόμα.': 'Nobody else here has broken three hours. Yet.',
   # Trails: what of the watch is about mountains (trails.py, bit/skyline.html)
   'Trail και πεζοπορία': 'Trail runs and hikes',
   'Όσοι βγαίνουμε στο βουνό, τρέχοντας ή περπατώντας. Εδώ μετράνε τα υψομετρικά, όπως τα γράφουν τα ρολόγια μας.': 'Those of us who head for the mountains, running or walking. What counts here is the climbing, straight from our watches.',
@@ -4485,6 +4618,7 @@ EN = {
   'Μέσα είναι όποιος ήταν ή έρχεται, όχι όποιος ρωτάει.': 'Whoever was there or is coming is in, not whoever asks.',
   'Το επόμενο δεν στήνεται μόνο του. Αν αργούν να ψηφίσουν, θύμισέ τους το.': 'The next one won’t set itself up. If they are slow to vote, remind them.',
   'Τα τηλέφωνα είναι για τα summit και για τίποτα άλλο.': 'The phone numbers are for the summits and nothing else.',
+  'Αν χαθείς, το συμβόλαιο έχει χάρτη στο πίσω μέρος.': 'If you get lost, there’s a map on the back of the contract.',
   'Βάλε κάποιον μέσα': 'Let somebody in',
   'Από εκείνη τη στιγμή βλέπει όλα τα summit. Αν ήταν λάθος, βγαίνει το ίδιο εύκολα.': 'From that moment they see all the summits. If it was a mistake, they go out just as easily.',
   'Ήταν στο πρώτο. Το λένε όλοι.': 'Was at the first one. Everybody says so.',
@@ -6045,7 +6179,7 @@ EN = {
   'Οι άλλοι δεν τη βλέπουν εδώ.': 'The others don’t see it here.',
   'Τη βλέπουν όλοι.': 'Everyone sees it.',
   'Δημόσια': 'Public',
-  'Δημόσια, στο προφίλ μου και στο Google': 'Public, on my profile and on Google',
+  'Δημόσια, στο προφίλ μου, στο Poures TV και στο Google': 'Public, on my profile, Poures TV and Google',
   'Δημόσια: την ανοίγει όποιος θέλει.': 'Public: anyone can open it.',
   'Ιδιωτική: τη βλέπεις εσύ, όποιος την έφτιαξε και όποιος έχει πάρει σύνδεσμο.': 'Private: only you, whoever made it and whoever was sent a link see it.',
   'Δημόσια: την έβαλε στο προφίλ {name}, και τη βρίσκουν όλοι.': 'Public: {name} put it on their profile, and everyone finds it.',
@@ -6063,13 +6197,8 @@ EN = {
   'κερδίζει': 'wins',
   'χάνει': 'loses',
   # Who runs what (branches.py, macro/branch.html)
-  'Οι κανόνες σου': 'Your rules',
   '{title}: οι κανόνες': '{title}: the rules',
   'Ό,τι μπορεί, το μπορείς κι εσύ.': 'Whatever they can do, so can you.',
-  'Τους διάβασες στις {date}.': 'You read them on {date}.',
-  'Κάτι άλλαξε από την τελευταία φορά.': 'Something has changed since the last time.',
-  'Διάβασέ τους μία φορά και μετά κλείνουν.': 'Read them once, and then they fold away.',
-  'Εντάξει, τους διάβασα': 'OK, I’ve read them',
   'Κάτι σε περιμένει': 'Something is waiting for you',
   '{n} πράγματα σε περιμένουν': '{n} things are waiting for you',
   'Στα χέρια σου': 'In your hands',
@@ -6080,24 +6209,23 @@ EN = {
   'Γράψε μου…': 'Write to me…',
   'Έφυγε για: {name}.': 'On its way to {name}.',
   # The training of whoever has a branch (training.py)
-  'Η εκπαίδευσή σου': 'Your training',
-  'Όλα στα χέρια σου': 'All in your hands',
   '{n} από {all}': '{n} of {all}',
   '{n} από {all}. Μετά: {step}': '{n} of {all}. Next: {step}',
   '{n} βήματα. Πρώτα: {step}': '{n} steps. First: {step}',
   'Συνέχισε': 'Go on',
-  'Λες ναι στο τέλος της εκπαίδευσης.': 'You say yes to them at the end of the training.',
-  'Λίγα μικρά βήματα και ένα ναι στους κανόνες. Τότε ανοίγει η πίσω πόρτα, και είναι όλα στα χέρια σου.': 'A few small steps and a yes to the rules. Then the back door opens, and it is all in your hands.',
-  'Η πίσω πόρτα σου είναι ήδη ανοιχτή και μένει ανοιχτή. Κάνε τα βήματα όποτε θέλεις.': 'Your back door is open already, and it stays open. Take the steps whenever you like.',
-  'Τα έκανες όλα και είπες ναι στους κανόνες στις {date}.': 'You did it all and said yes to the rules on {date}.',
+  'Το συμβόλαιό σου': 'Your contract',
+  'Σε θέλουμε στην ομάδα': 'We want you on the team',
+  'Είσαι στην ομάδα': 'You’re on the team',
+  'Λίγα μικρά βήματα και μια υπογραφή στο τέλος. Τότε ανοίγει η πίσω πόρτα, και είναι όλα στα χέρια σου.': 'A few small steps, and a signature at the end. Then the back door opens, and it is all in your hands.',
+  'Η πίσω πόρτα σου είναι ήδη ανοιχτή και μένει ανοιχτή. Κάνε τα βήματα όποτε θέλεις, και στο τέλος υπογράφεις.': 'Your back door is open already, and it stays open. Take the steps whenever you like, and sign at the end.',
+  'Το συμβόλαιό σου είναι πάντα εδώ, αν ξεχάσεις τι υπέγραψες.': 'Your contract is always here, in case you forget what you signed.',
+  'Από τότε που υπέγραψες άλλαξαν κάποιοι κανόνες. Η πίσω πόρτα σου μένει ανοιχτή. Δες τι είναι νέο και υπόγραψε ξανά.': 'Some of the rules have changed since you signed. Your back door stays open. See what is new and sign again.',
   'Πέρνα μέσα': 'Go in',
-  'Μένει και: {name}': 'Still to go: {name}',
   'Έτσι το βλέπει όποιος το έχει. Εσύ δεν έχεις τίποτα να κάνεις.': 'This is what whoever has it sees. There is nothing for you to do.',
   'Δοκίμασέ το εδώ': 'Try it here',
   'Αυτό ήταν όλο. Και ό,τι έγινε κατά λάθος γυρίζει πίσω.': 'That’s all there is to it. And a slip can be undone.',
   'Έτσι το βλέπουν στο κινητό τους. Αυτό εδώ δεν πήγε σε κανέναν.': 'This is how they see it on their phone. This one didn’t go to anybody.',
   'Το έκανα': 'I did it',
-  'Το διάβασα': 'I read it',
   'Έγινε': 'Done',
   'Δεν το κατάλαβα': 'I didn’t get it',
   'Δεν το κατάλαβα: «{step}».': 'I didn’t get this: “{step}”.',
@@ -6109,11 +6237,7 @@ EN = {
   'Κλειστές σε αυτή τη συσκευή': 'Off for this device',
   'Πού είναι στ’ αλήθεια': 'Where it really is',
   'Σου το έδωσε: {name}.': 'From {name}.',
-  'Πρώτα λίγα βήματα: με το τελευταίο ανοίγει η πίσω πόρτα.': 'A few steps first: the last one opens the back door.',
   'Όταν κάποιος σε χρειάζεται, χτυπάει το κινητό σου.': 'When somebody needs you, your phone tells you.',
-  'Δες τι είναι στα χέρια σου': 'See what is in your hands',
-  'Πες ναι στους κανόνες': 'Say yes to the rules',
-  'Διάβασέ τους ως το τέλος. Ισχύουν από τη στιγμή που λες ναι.': 'Read them to the end. They count from the moment you say yes.',
   'Πατάτας': 'Spud',
   'Πες ναι σε κάποιον στην πόρτα': 'Say yes to somebody at the door',
   'Ζήτησε να μπει και περιμένει.': 'Has asked to get in, and waits.',
@@ -6174,6 +6298,67 @@ EN = {
   'Βάλε μια συναυλία στην Poures TV': 'Put a concert on Poures TV',
   'Αληθινή ή από άλλο σύμπαν. Παίζει μόνη της, ανάμεσα στους αγώνες.': 'A real one, or one from another universe. It plays by itself, between the matches.',
   'Απόψε, στην κουζίνα.': 'Tonight, in the kitchen.',
+  # Their contracts, and the open positions (hiring.py)
+  'Υπόγραψε το συμβόλαιο': 'Sign the contract',
+  'Διάβασέ το ως το τέλος. Ισχύει από τη στιγμή που υπογράφεις.': 'Read it to the end. It counts from the moment you sign.',
+  'Τμήμα': 'Department',
+  'Από τη μία το Poures Club, από την άλλη εσύ. Κρατάει όσο το διασκεδάζεις.': 'On one side Poures Club, on the other side you. It lasts for as long as you’re having fun.',
+  'Νέο': 'New',
+  'Τι θέλεις να κάνεις σε αυτή τη θέση;': 'What do you want to do in this job?',
+  'Αν θέλεις. Το βλέπετε μόνο εσύ και: {name}.': 'Only if you like. Nobody but you and {name} sees it.',
+  'Η εταιρεία': 'The company',
+  'Εδώ': 'Here',
+  'Υπογράφω ξανά': 'I sign again',
+  'Το υπέγραψες στις {date}. Εδώ είναι, αν ξέχασες τι λέει.': 'You signed it on {date}. Here it is, in case you forgot what it says.',
+  'Κάτι άλλαξε από τότε που υπέγραψες.': 'Something has changed since you signed.',
+  'Το συμβόλαιό μου': 'My contract',
+  'Τα συμβόλαιά μου': 'My contracts',
+  'Το λέμε παραπέρα σε δέκα λεπτά. Ως τότε μπορείς να αλλάξεις γνώμη.': 'We pass it on in ten minutes. Until then you can change your mind.',
+  'Αυτό το συμβόλαιο γράφει άλλο όνομα': 'This contract has another name on it',
+  'Ανοίγει μόνο για το όνομα που γράφει. Αν είσαι εσύ, μπες με τον άλλο σου λογαριασμό.': 'It opens only for the name on it. If that’s you, sign in with your other account.',
+  'Έχεις ένα συμβόλαιο': 'You have a contract',
+  'Είναι μόνο για σένα. Πάτα για να το διαβάσεις.': 'It is only for you. Tap to read it.',
+  'Διάβασέ το ως το τέλος. Μετά υπογράφεις.': 'Read it to the end. Then you sign.',
+  'Έχω ένα συμβόλαιο για σένα. Διάβασέ το ως το τέλος πριν υπογράψεις:': 'I have a contract for you. Read it to the end before you sign:',
+  'Το συμβόλαιό σου σε περιμένει για υπογραφή.': 'Your contract is waiting for your signature.',
+  'Υπέγραψα το συμβόλαιο.': 'I signed the contract.',
+  'Όχι, ευχαριστώ.': 'No, thanks.',
+  'Θέλω τη θέση.': 'I want the job.',
+  'Έχω μια ιδέα για δουλειά.': 'I have an idea for a job.',
+  'Προσλαμβάνουμε': 'We’re hiring',
+  '1 ανοιχτή θέση': '1 open position',
+  '{n} ανοιχτές θέσεις': '{n} open positions',
+  'Το Poures Club μεγαλώνει και ψάχνει ανθρώπους.': 'Poures Club is growing, and it is looking for people.',
+  'Το Poures Club μεγαλώνει και ψάχνει ανθρώπους. Διάλεξε τι θέλεις να τρέχεις εσύ, και αν ταιριάζουμε έρχεται το συμβόλαιό σου.': 'Poures Club is growing, and it is looking for people. Pick what you would like to run, and if we’re a match your contract is on its way.',
+  'Τι θα κάνεις': 'What you’ll do',
+  'Τη θέλω': 'I want it',
+  'Γιατί εσύ; Στέλνεται και άδειο.': 'Why you? You can send it empty too.',
+  'Κάτι άλλο;': 'Something else?',
+  'δεν υπάρχει ακόμα': 'doesn’t exist yet',
+  'Αν λείπει κάτι από το club και θα ήθελες να το τρέχεις εσύ, πες το.': 'If something is missing from the club and you would like to run it, say so.',
+  'Τι θέλεις να τρέχεις;': 'What do you want to run?',
+  'Το έχει: {name}. Η απάντηση έρχεται στο κινητό σου.': '{name} has it. The answer comes to your phone.',
+  'Αυτή η θέση πιάστηκε.': 'That job is taken.',
+  # The small print
+  'Διάβασες ως εδώ κάτω; Τότε έχεις ήδη τα προσόντα.': 'Still reading, all the way down here? Then you have what it takes.',
+  'Το δίχτυ δεν διαπραγματεύεται.': 'The net is not open to negotiation.',
+  'Αν μπλοφάρεις ότι το διάβασες, τα βλέπουμε.': 'If you’re bluffing that you’ve read it, we call.',
+  'Κομμάτι που έπιασες, παίζεται. Το ίδιο και το στιλό.': 'Touch a piece and you move it. The same goes for the pen.',
+  'Το συμβόλαιο το έγραψε AI. Το υπογράφει άνθρωπος.': 'An AI wrote this contract. A human signs it.',
+  'Το συμβόλαιο έχει 42.195 λέξεις. Οι υπόλοιπες είναι στη διαδρομή.': 'This contract has 42,195 words. The rest of them are out on the course.',
+  'Στην ανηφόρα αλλάζεις ταχύτητα, όχι γνώμη.': 'On a climb you change gears, not your mind.',
+  'Το μονοπάτι βγάζει κάπου. Συνήθως.': 'The path leads somewhere. Usually.',
+  'Τον πρώτο γύρο τον κερνάει η διοίκηση. Η διοίκηση είσαι εσύ.': 'The first round is on the management. The management is you.',
+  'Όταν τελειώνεις κάτι, λες «Job’s done!».': 'When you finish something, you say “Job’s done!”.',
+  'Αν κάτι πάει στον τοίχο, συνεχίζουμε.': 'If something hits the wall, we play on.',
+  'Η άμμος στα παπούτσια είναι δική σου.': 'The sand in your shoes is yours to keep.',
+  'Τα φάουλ τα λες εσύ. Εμείς σε πιστεύουμε.': 'You call your own fouls. We believe you.',
+  'Αποδόσεις για το πόσο θα αντέξεις δεν δίνουμε.': 'We give no odds on how long you’ll last.',
+  'Όποιος διάβασε ως εδώ έκανε ήδη ζέσταμα.': 'Whoever has read this far has already warmed up.',
+  'Τα μάτια στην μπάλα. Μετά στην υπογραφή.': 'Eyes on the ball. Then on the signature.',
+  'Το ρολόι ξεκινάει με την υπογραφή σου.': 'The clock starts with your signature.',
+  'Τα ψιλά γράμματα παίζονται και ανάποδα.': 'The small print can be played backwards too.',
+  'Αυτό το συμβόλαιο δεν διακόπτεται για διαφημίσεις.': 'This contract is not interrupted by commercials.',
   # Their rules: the clubs
   'Λες ναι ή όχι σε όποιον ζητάει να μπει, καλείς όποιον θέλεις και βγάζεις μέλη.': 'You say yes or no to whoever asks to join, invite whoever you like and take members out.',
   'Δεν βάζεις κανέναν χωρίς το δικό του ναι.': 'You don’t put anybody in without their own yes.',
@@ -6591,7 +6776,7 @@ EN = {
   'Δες πώς ανοίγει': 'See how it opens',
   'Στάλθηκε': 'Sent',
   'Έφυγαν όλες!': 'They’re all on their way!',
-  'Εκεί πάει η πρόσκληση.': 'This is where the invitation goes.',
+  'Ο λογαριασμός Google με τον οποίο θα μπει.': 'The Google account they will come in with.',
   'Μετά τους στέλνεις την πρόσκλησή τους από την κάρτα τους. Μπαίνουν με το Google τους και βλέπουν μόνο την οικογένεια.': 'Then you send them their invitation from their card. They come in with their Google account and see only the family.',
   'Ο λογαριασμός Google με τον οποίο μπαίνει. Αν τον σβήσεις, θέλει νέα πρόσκληση.': 'The Google account they come in with. Delete it, and they need a new invitation.',
   'Αυτή η πρόσκληση άνοιξε ήδη με άλλον λογαριασμό Google. Μπες με εκείνον.': 'This invitation has already been opened with another Google account. Sign in with that one.',
@@ -8431,10 +8616,122 @@ EN = {
   'Στις {date}. {what} σε {shown}.': 'On {date}. {what} in {shown}.',
   '{what}: ο ίδιος χρόνος, στο δευτερόλεπτο.': '{what}: the same time, to the second.',
   '{what}: {apart} διαφορά.': '{what}: {apart} apart.',
+  # The support (support.py, control/support.py). The keys of its phone, and what it says to each
+  'Τένις! Το μπαλάκι είναι σε σένα.': 'Tennis! The ball’s in your court.',
+  'Πόκερ. Σε ακούω, με poker face.': 'Poker. I’m listening, with a poker face.',
+  'Σκάκι. Παίζεις εσύ.': 'Chess. Your move.',
+  'Agents. Πάμε: ποιο είναι το task;': 'Agents. Go on: what’s the task?',
+  'Μαραθώνιος. Με την ησυχία σου, έχουμε 42 χιλιόμετρα.': 'Marathon. Take your time, we have 42 kilometres.',
+  'Ποδήλατο. Εσύ τραβάς, εγώ στη ρόδα σου.': 'Cycling. You pull, I’m on your wheel.',
+  'Trails. Πάρε μια ανάσα στην κορυφή, και πες μου.': 'Trails. Catch your breath at the top, then tell me.',
+  'Bulldogs. Κάτσε, η πρώτη είναι από μένα.': 'Bulldogs. Sit down, the first one’s on me.',
+  'Padel. Κι από το τζάμι παίζεται.': 'Padel. Off the glass is still in play.',
+  'Beach volley. Εγώ πάσα, εσύ κάρφωμα.': 'Beach volley. I set, you spike.',
+  '3 on 3. Έχεις την μπάλα και 12 δευτερόλεπτα.': '3 on 3. You have the ball and 12 seconds.',
+  'Κέντρο, λέγετε!': 'Operator. Go ahead!',
+  'Επιτέλους! Πες μου γιατί εσύ.': 'At last! Tell me why you.',
+  'Όλα τα άλλα': 'Everything else',
+  'Θέλω να μπω': 'I want in',
+  'Η θέση στο support': 'The job at support',
+  # Its page (templates/support/phone.html)
+  'Μίλα με το support. Σου απαντάει άνθρωπος.': 'Talk to support. A person answers.',
+  'Γεια! Πού κόλλησες;': 'Hi! Where are you stuck?',
+  'Γεια σου, {name}! Πού κόλλησες;': 'Hi, {name}! Where are you stuck?',
+  'Έπεσες σε {code}. Τι πήγαινες να κάνεις;': 'You ran into a {code}. What were you trying to do?',
+  'Είμαστε εδώ.': 'We’re here.',
+  'Απαντάμε μόλις τελειώσει το σετ.': 'We answer as soon as the set is over.',
+  'Είμαστε ακόμα στη γραμμή': 'We’re still on the line',
+  'Αν θέλεις. Δεν χρειάζεται λογαριασμός.': 'If you like. No account needed.',
+  'Πάτα το club σου, ή το 0 για όλα τα άλλα.': 'Press your club, or 0 for everything else.',
+  'Πάτα ένα club, ή το 0 για όλα τα άλλα.': 'Press a club, or 0 for everything else.',
+  'Στο lobby ζητάς όποιο club θέλεις, με ένα πάτημα.': 'In the lobby you ask for any club you like, with one tap.',
+  'Πάμε στο lobby': 'To the lobby',
+  'Μπαίνεις με Google και ζητάς το club που θέλεις. Ο αρχηγός του λέει το ναι.': 'Sign in with Google and ask for the club you want. Its captain says the yes.',
+  'Γράψε το prompt σου…': 'Write your prompt…',
+  'Γράψε με απλά λόγια…': 'Write in plain words…',
+  'Οι κλήσεις σου': 'Your calls',
+  'Ζητείται φωνή στο support': 'Wanted: a voice for support',
+  'Απαντάς στην παρέα με απλά λόγια, από όπου κι αν είσαι. Υπομονή για πέντε σετ.': 'You answer the crew in plain words, from wherever you are. Patience for five sets.',
+  'Όλες οι γραμμές είναι πιασμένες. Ξαναπάρε σε λίγο.': 'All the lines are busy. Call again in a bit.',
+  # Its display: who calls (macro/support.html)
+  'Καλεί': 'Calling',
+  'Ιδρυτής, από το {year}': 'Founder, since {year}',
+  'Από τις ομάδες': 'From the teams',
+  'Στην παρέα από το {year}': 'In the crew since {year}',
+  'Στο lobby από τις {date}': 'In the lobby since {date}',
+  'Νο {n} στο τένις': 'No. {n} in tennis',
+  'Στην πόρτα: {clubs}': 'At the door: {clubs}',
+  '1 κλήση': '1 call',
+  '{n} κλήσεις': '{n} calls',
+  'Άγνωστος αριθμός': 'Unknown number',
+  'Επισκέπτης, χωρίς λογαριασμό': 'Visitor, without an account',
+  # A conversation, from both sides (support/talk.html, support/lines.html)
+  'Το πήρα. Σου απαντάει άνθρωπος, όχι εγώ.': 'Got it. A person answers you, not me.',
+  'Πριν από σένα περιμένει 1.': '1 is waiting before you.',
+  'Πριν από σένα περιμένουν {n}.': '{n} are waiting before you.',
+  'Δεν περιμένει κανείς πριν από σένα.': 'Nobody is waiting before you.',
+  'Τα μέλη περνάνε πρώτα.': 'Members go first.',
+  'Μοντέλο: άνθρωπος. Αργό, αλλά χωρίς όριο στα tokens.': 'Model: human. Slow, but with no token limit.',
+  'Γράφει…': 'Writing…',
+  'Είναι στη γραμμή': 'On the line',
+  'Το είδε': 'Seen',
+  'Το είδαμε': 'We’ve seen it',
+  'Λύθηκε': 'Solved',
+  'Λύθηκε.': 'Solved.',
+  'Λύθηκε! Αν ξαναχαλάσει, γράψε εδώ.': 'Solved! If it breaks again, write here.',
+  'Τι είπε το club:': 'What the club said:',
+  'Να χτυπήσουμε όταν έρθει η απάντηση;': 'Shall we ring when the answer is here?',
+  'Θα χτυπήσει μόλις απαντήσουμε.': 'It rings as soon as we answer.',
+  'Δεν στάλθηκε. Δεν έχεις σήμα; Ξαναδοκίμασε.': 'It didn’t go through. No signal? Try again.',
+  'Γέμισε αυτή η γραμμή.': 'This line is full.',
+  'Πάρε ξανά': 'Call again',
+  # Where it is answered (support/desk.html)
+  'Απαντήσαμε': 'Answered',
+  'Λύθηκαν': 'Solved',
+  'Ησυχία. Καμία κλήση δεν περιμένει.': 'All quiet. No call is waiting.',
+  'Απάντησε…': 'Answer…',
+  'Έχει ξαναπάρει': 'Called before',
+  'Έπεσε σε {code}': 'Ran into a {code}',
+  'Η απάντηση χτυπάει στο κινητό.': 'Your answer rings on their phone.',
+  'Η απάντηση δεν χτυπάει. Θα τη δει όταν ξαναμπεί.': 'Your answer doesn’t ring. They’ll see it the next time they’re here.',
+  'Η σελίδα': 'Their page',
+  # What the header and the phones say of it
+  'Σου απάντησε το support': 'Support has answered you',
+  'Απάντηση': 'Answer',
+  'Κάποιος περιμένει στο support': 'Somebody is waiting at support',
+  '{n} περιμένουν στο support': '{n} are waiting at support',
+  'Από χθες. Δύο λόγια φτάνουν.': 'Since yesterday. Two words are enough.',
+  # The way to it from the other pages
+  'Κόλλησες;': 'Stuck?',
+  'Μίλα με το support.': 'Talk to support.',
+  'Δεν μπορείς να μπεις;': 'Can’t get in?',
+  'Πες το στο support.': 'Tell support.',
+  'Κόλλησες; Πάτα το club σου στα κουμπιά ενός παλιού τηλεφώνου και γράψε: με απλά λόγια, ή με prompt αν είσαι στους Agents. Απαντάει άνθρωπος, και δεν χρειάζεται λογαριασμός.': 'Stuck? Press your club on the keys of an old phone and write: in plain words, or with a prompt if you’re in the Agents. A person answers, and you don’t need an account.',
+  'Πάρε μας': 'Call us',
+  # Whoever answers: the rules and the training (support.Support)
+  'Απαντάς σε όποιον γράφει: μέλη, lobby και επισκέπτες.': 'You answer whoever writes: members, the lobby and visitors.',
+  'Βλέπεις ποιος είναι στη γραμμή: από πότε, σε ποια club και τι έχει ξαναρωτήσει.': 'You see who is on the line: since when, in which clubs, and what they have asked before.',
+  'Λες ότι κάτι λύθηκε. Αν ξαναγράψουν, ανοίγει μόνο του.': 'You say that something is solved. If they write again, it opens by itself.',
+  'Ό,τι θέλει αλλαγή στο site ή στα στοιχεία κάποιου το κάνει ένας admin.': 'Anything that needs a change on the site or in somebody’s details is for an admin.',
+  'Στα club βάζουν κόσμο μόνο οι αρχηγοί τους.': 'Only its captain lets people into a club.',
+  'Ό,τι ρωτάνε για ένα κλειστό club το βλέπουν μόνο τα μέλη του.': 'What they ask about a closed club only its members see.',
+  'Τα email δεν τα βλέπεις.': 'You don’t see their emails.',
+  'Απαντάς σαν άνθρωπος, με απλά λόγια. Και στους agents.': 'You answer like a person, in plain words. The agents too.',
+  'Ό,τι σου γράφουν μένει μεταξύ σας.': 'What they write to you stays between you.',
+  'Δεν ξέρεις; Πες το, και ρώτα έναν admin.': 'You don’t know? Say so, and ask an admin.',
+  'Η κλήση σου καταγράφεται. Η υπογραφή σου επίσης.': 'This call is recorded. So is your signature.',
+  'Σήκωσε το πρώτο τηλέφωνο': 'Pick up the first call',
+  'Ο Πατάτας έγραψε: «Πού πατάω για να βάλω το σκορ;» Χτυπάει στο κινητό σου, και η απάντηση στο δικό του.': 'Spud wrote: “Where do I tap to put the score in?” It rings on your phone, and your answer on Spud’s.',
+  'Στην αρχική, στο κουμπί με το +. Βάζεις το σκορ και τελείωσες!': 'On the home page, the button with the +. Put the score in and you’re done!',
+  'Πες ότι λύθηκε': 'Say that it’s solved',
+  'Όποιος πήρε απάντηση φεύγει από τη σειρά. Αν ξαναγράψει, μπαίνει πάλι.': 'Whoever has an answer leaves the queue. If they write again, they’re back in it.',
+  'Το έκλεισες': 'You closed it',
+  'Το βρήκε. Λέει ευχαριστώ.': 'Found it. Says thanks.',
+  'Ήθελε μόνο παρέα.': 'Only wanted some company.',
 }
 
 # The words of every language but Greek, by the Greek text.
-WORDS = {'en': EN, 'es': ES, 'da': DA}
+WORDS = {'en': EN, 'es': ES, 'da': DA, 'ru': RU}
 
 
 def surface_name(surface):

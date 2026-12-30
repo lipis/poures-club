@@ -16,6 +16,7 @@ from datetime import date
 import re
 
 import gigs
+import i18n
 import my_runs
 
 LANGS = ('el', 'en')  # a file needs both, and may have more
@@ -92,6 +93,14 @@ def in_langs(value, most=200):
 def told(value, lang):
   """The one for this language, or the English."""
   return value.get(lang) or value['en']
+
+
+def said(words, keys, needed):
+  """{language: {key: text}} for the languages that a file needs, and any other that it has."""
+  if not set(needed) <= set(words):
+    raise ValueError('A language is missing')
+  langs = [lang for lang in i18n.LANGUAGES if lang in words]
+  return {lang: {key: text_of(words[lang][key], 1000) for key in keys} for lang in langs}
 
 
 def link_of(value):

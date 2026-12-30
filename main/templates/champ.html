@@ -72,7 +72,7 @@
         # endif
         <div class="champ-days">
           <b>{{page.days|num}}</b>
-          <span>{{_('μέρα στο No. 1') if page.days == 1 else _('μέρες στο No. 1')}}</span>
+          <span>{{plural(page.days, 'μέρα στο No. 1', 'μέρες στο No. 1')}}</span>
           <p>{{_('Από τις {date}.', date=page.first|date_text)}}</p>
           ## The same of others, to compare.
           <dl>
@@ -194,8 +194,8 @@
           <p>{{words.visits_text}}</p>
         # endif
         <dl>
-          <div><dt>{{_('εβδομάδες από τις {n}', n=page.visits.total|num)}}</dt><dd>{{page.visits.came|num}}</dd></div>
-          <div><dt>{{_('αγώνες')}}</dt><dd>{{page.matches|num}}</dd></div>
+          <div><dt>{{_('εβδομάδες από τις {n}', n=page.visits.total|num, count=page.visits.came)}}</dt><dd>{{page.visits.came|num}}</dd></div>
+          <div><dt>{{_('αγώνες', n=page.matches)}}</dt><dd>{{page.matches|num}}</dd></div>
           <div><dt>{{_('σετ')}}</dt><dd>{{page.sets}}–{{page.against}}</dd></div>
         </dl>
       </div>

@@ -235,7 +235,9 @@ def keeper_only(f):
 # The forms
 ###############################################################################
 def relations():
-  return [('', '–')] + [(one.key, _(one.name)) for one in kin.RELATIONS]
+  me = family_person()
+  sex = me.relation.sex if me else None  # some in-laws have another name for a man, i18n.py
+  return [('', '–')] + [(one.key, _(one.name, sex=sex)) for one in kin.RELATIONS]
 
 
 def through(label, description=''):
@@ -336,7 +338,7 @@ class PersonForm(RelationForm):
       wtforms.validators.Email(message='Αυτό δεν μοιάζει με email.'),
     ],
     filters=[util.email_filter],
-    description='Εκεί πάει η πρόσκληση.',
+    description='Ο λογαριασμός Google με τον οποίο θα μπει.',
   )
   birthday = wtforms.DateField('Γενέθλια', [wtforms.validators.Optional()])
   phone = wtforms.StringField(
@@ -349,9 +351,13 @@ class PersonForm(RelationForm):
     description='Εκεί ανοίγει η πρόσκληση στο WhatsApp.',
   )
 
+  # Nobody is asked for these here. They show once they come out of the contacts.
+  @property
+  def hides_email(self):
+    return not (self.email.data or self.email.errors)
+
   @property
   def hides_phone(self):
-    """Nobody is asked for it here. It shows once it comes out of the contacts."""
     return not (self.phone.data or self.phone.errors)
 
   def validate_nickname(self, field):
@@ -863,28 +869,16 @@ def invitation_url(person):
   return flask.url_for('family_invitation', token=family.invitation(person.db), _external=True)
 
 
-def ways(person, me, receivers):
-  """The addresses that take somebody's invitation from me to these, with its link
-  written in the message. The site sends no mail: my own opens, and on a computer Gmail,
-  for whoever has it (site/family-letter.ts). Without an address the mail asks who it is
-  for, and without a number WhatsApp does."""
-  link = invitation_url(person)
-  # In the language of whoever reads it, and not in mine.
-  account = receivers[0].user_db
-  with i18n.speaking(account.lang if account else i18n.DEFAULT):
-    subject = quote('%s 💌' % _('{name}, έχεις πρόσκληση', name=person.called))
-    # One paragraph: some phones make a mess of the lines of a mail.
-    body = quote('%s %s' % (_('Είναι μόνο για σένα. Πάτα για να την ανοίξεις.'), link))
-  to = ','.join(quote(one.email, safe='@') for one in receivers if one.email)
-  mine = me.email
-  gmail = 'https://mail.google.com/mail/u/%s/?tf=cm&to=%s&su=%s&body=%s'
+def ways(person, receivers):
+  """How somebody's invitation goes to these: in WhatsApp, which asks for the chat when none
+  of them has a number, or as a link for anywhere else (site/family-letter.ts). Never in a
+  mail (Lipis, 2026-12-30)."""
+  link, text = invitation_url(person), '%s 💌' % person.nickname
   chat = next((one.chat_url for one in receivers if one.chat_url), 'https://wa.me/')
   return {
-    'mail': 'mailto:%s?subject=%s&body=%s' % (to, subject, body),
-    'gmail': gmail % (quote(mine, safe='@'), to, subject, body)
-    if mine.endswith('@gmail.com')
-    else '',
-    'chat': '%s?text=%s' % (chat, quote('%s 💌 %s' % (person.nickname, link))),
+    'link': link,
+    'text': text,
+    'chat': '%s?text=%s' % (chat, quote('%s %s' % (text, link))),
   }
 
 
@@ -951,7 +945,7 @@ def family_letter(person_id):
     small=small,
     next_one=min(left, key=lambda one: one.id in small, default=None),
     receivers=receivers,
-    ways=ways(person, me, receivers),
+    ways=ways(person, receivers),
     invitation_url=invitation_url(person),
     form=LetterForm(obj=person.db),
     me=me,
@@ -1005,13 +999,18 @@ def family_invitation(token):
   else:
     opens = None  # a grown-up may open theirs where a child is signed in
   service = 'google' if config.CONFIG_DB.has_google else 'gae'
+  # What its link says in a chat is in the language of whoever it is for.
+  account = person.user_db
+  with i18n.speaking(account.lang if account else i18n.DEFAULT):
+    share_title = _('{name}, έχεις πρόσκληση', name=person.called)
+    description = _('Είναι μόνο για σένα. Πάτα για να την ανοίξεις.')
   return private(
     'family_invitation.html',
     'invitation-page',
     home=person.home,
     title='Πρόσκληση',
-    share_title=_('{name}, έχεις πρόσκληση', name=person.called),
-    description=_('Είναι μόνο για σένα. Πάτα για να την ανοίξεις.'),
+    share_title=share_title,
+    description=description,
     og_image=flask.url_for('family_invitation_card', token=token),
     helped=family.younger(person, family.ALONE, today),
     opens=opens,

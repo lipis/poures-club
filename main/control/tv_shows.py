@@ -52,6 +52,7 @@ import match_cache
 import match_photos
 import match_point
 import model
+from once import once
 import poker_persona
 import poker_store
 import replays
@@ -1107,6 +1108,7 @@ def vhs(viewer):
 ###############################################################################
 # New York
 ###############################################################################
+@once
 def the_gang():
   """The characters of the Poker club, and nothing about whoever they are."""
   return poker_persona.masked(poker_persona.players(poker_store.played()))
