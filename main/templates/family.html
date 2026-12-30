@@ -142,6 +142,9 @@
       # if fridge or blank
         <a class="ways-page{{' is-fresh' if fresh}}" href="#fridge" hx-boost="false"><span aria-hidden="true">🧲</span> <b>{{_('Καινούρια ζωγραφιά: {names}', names=fresh|map(attribute='person.nickname')|join(', ')) if fresh else _('Το ψυγείο μας')}}&nbsp;<span class="bi bi-arrow-down" aria-hidden="true"></span></b></a>
       # endif
+      # if house_look.theatre and small
+        <a class="ways-page" href="{{url_for('family_stage')}}"><span aria-hidden="true">🎭</span> <b>{{_('Το θέατρο')}}&nbsp;<span class="bi bi-arrow-right" aria-hidden="true"></span></b></a>
+      # endif
       <a class="ways-page" href="{{url_for('family_space_view')}}"><span aria-hidden="true">🪐</span> <b>{{_('Το διάστημα')}}&nbsp;<span class="bi bi-arrow-right" aria-hidden="true"></span></b></a>
       <a class="ways-page" href="{{url_for('family_cohorts_view')}}"><span aria-hidden="true">🪆</span> <b>{{_('Οι γενιές μας')}}&nbsp;<span class="bi bi-arrow-right" aria-hidden="true"></span></b></a>
       # if keeps_the_list

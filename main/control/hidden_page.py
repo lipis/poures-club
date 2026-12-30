@@ -40,8 +40,10 @@ from .band import band_share
 from .band import saved as band_file
 from .champ import champ_share
 from .club import captain_of
+from .family import at_home
 from .family import family_person
 from .family_homes import list_keeper
+from .family_stage import on_stage
 from .foodie import foodie_share
 from .history import viewer
 from .my_year import players_of
@@ -200,6 +202,11 @@ def for_a_few(me):
     url, ways = flask.url_for('family_cohorts_view'), ['the cards of the family page']
     name, icon = 'The generations of the family', 'diagram-3'
     pages.append(Page(name, url, icon, image, who=who, ways=ways, link=''))
+    people, whoever = at_home()
+    if on_stage(whoever, people):
+      url, ways = flask.url_for('family_stage'), ['the top of the family page']
+      name = 'The theatre of the family'
+      pages.append(Page(name, url, 'mask', image, who=who, ways=ways, link=''))
     url, ways = flask.url_for('family_tour'), ['the invitations', 'the footer of its guests']
     name, icon = 'The family tour', 'signpost-split'
     pages.append(Page(name, url, icon, image, who=who, ways=ways, link=''))

@@ -51,6 +51,8 @@ import {initFamilyEasel} from './family-easel';
 import {initFamilyLetter} from './family-letter';
 import {initFamilyMidnight} from './family-midnight';
 import {initFamilyRoom} from './family-room';
+import {initFamilyShow} from './family-show';
+import {initFamilyStage} from './family-stage';
 import {initFamilyToys} from './family-toys';
 import {initInstall, installPage} from './install';
 import {initKidsCountdown} from './kids-countdown';
@@ -165,6 +167,8 @@ export const initPage = (): void => {
   initFamilyLift();
   initFamilyRelations();
   initFamilyRoom();
+  initFamilyShow();
+  initFamilyStage();
   initFamilyToys();
   initFar();
   initFlight();

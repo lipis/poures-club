@@ -65,6 +65,9 @@ class FamilyPerson(AtHome, model.Base):
   # And their latest card for a new year, that nobody sees before it is here
   # (family_midnight.py).
   card = ndb.StringProperty(default='', indexed=False)
+  # Their part in the theatre (family_stage.py): what they wear, and what it is called.
+  costume = ndb.StringProperty(default='', indexed=False)
+  part = ndb.StringProperty(default='', indexed=False)
   # When they took the selfie that is in their window, in ms (FamilyFace), or 0.
   face = ndb.IntegerProperty(default=0, indexed=False)
   # Taken out. Kept only so that it can be undone, until the next one.
@@ -123,6 +126,13 @@ class FamilyDrawing(AtHome, ndb.Model):
   @property
   def is_secret(self):
     return family_midnight.is_secret(self.key.id(), datetime.utcnow())
+
+
+class FamilyPlay(ndb.Model):
+  """What they play in the theatre of a house (family_stage.py), by the home of its family."""
+
+  data = ndb.TextProperty(required=True)  # as family_stage.read() has it
+  changed = ndb.DateTimeProperty(auto_now=True)
 
 
 class FamilyFace(ndb.Model):
