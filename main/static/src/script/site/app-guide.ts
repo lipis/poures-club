@@ -88,6 +88,11 @@ export const initAppGuideOnce = (): void => {
     if (!box || !isIOS || !inApp() || box.dataset.left !== 'push') return;
     if (now === 'off' && !busy) open(box);
     if (!box.open) return;
+    // They said yes and it's still off, as without a signal.
+    const failed = now === 'off' && !busy && box.classList.contains('busy');
+    const line = box.querySelector('.guide-failed');
+    if (line && (busy || failed))
+      line.textContent = failed ? box.dataset.failed || '' : '';
     box.dataset.state = now;
     box.classList.toggle('busy', busy);
     if (now === 'on') window.setTimeout(() => box.close(), DONE_MS);

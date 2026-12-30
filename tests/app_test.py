@@ -9376,58 +9376,6 @@ class AppTest(unittest.TestCase):
       page = self.client.get('/profile/', headers={'User-Agent': agent}).get_data(as_text=True)
       self.assertIn(where, page.split('class="push-denied"')[1][:200])
 
-  def test_the_login_goes_along_to_the_app_of_an_iphone(self):
-    from unittest import mock
-
-    def manifest_of(url, agent=self.SAFARI_27):
-      page = self.client.get(url, headers={'User-Agent': agent}).get_data(as_text=True)
-      return re.search(r'rel="manifest" href="([^"]+)"', page)[1]
-
-    def first_address():
-      response = self.client.get('/manifest.json?app=1')
-      return response.get_json()['start_url'], response.headers['Cache-Control']
-
-    # Nobody is in: the app starts like any other.
-    self.assertEqual(manifest_of('/app/'), '/manifest.json')
-    self.assertEqual(first_address(), ('/?utm_source=app', 'private, no-store'))
-    self.login(self.bob)
-    # On every page, because Safari can add any of them.
-    self.assertEqual({manifest_of('/app/'), manifest_of('/')}, {'/manifest.json?app=1'})
-    self.assertEqual(manifest_of('/', 'Android'), '/manifest.json')
-    old, cached = first_address()
-    self.assertEqual(cached, 'private, no-store')
-    # /app/ is always loaded in full, for a key that opens for a whole day more.
-    swapped = {'User-Agent': self.SAFARI_27, 'HX-Request': 'true'}
-    response = self.client.get('/app/?step=screen', headers=swapped)
-    self.assertEqual(
-      (response.status_code, response.headers['HX-Redirect']), (204, '/app/?step=screen')
-    )
-
-    # The app knows nobody, and its first address lets Bob in for good.
-    def opens(address):
-      """Who is in, for an app that has never been opened before."""
-      app = self.client.application.test_client()
-      response = app.get(address)
-      if response.status_code == 302:
-        self.assertEqual(response.headers['Location'], '/?utm_source=app')
-        self.assertIn('remember_token', str(response.headers))
-      page = app.get('/', headers={'User-Agent': self.SAFARI_27}).get_data(as_text=True)
-      return re.search(r'id="app-last" data-left="(\w+)"', page)[1]
-
-    # Whoever is in already only gets a clean address, and it still opens for the app.
-    self.assertEqual(self.client.get(old).headers['Location'], '/?utm_source=app')
-    self.assertEqual(opens(old), 'push')
-    self.assertEqual(self.client.get(old).status_code, 200)
-    # Once: not for whoever finds it later, and neither does one from before it.
-    self.assertEqual(opens(old), 'signin')
-    self.assertEqual(opens('/?utm_source=app&in=nonsense'), 'signin')
-    # Nor after a day.
-    self.bob.key.get().app_key_spent = None
-    late, tomorrow = first_address()[0], datetime.now() + timedelta(hours=25)
-    with mock.patch('itsdangerous.timed.time.time', return_value=tomorrow.timestamp()):
-      self.assertEqual(opens(late), 'signin')
-    self.assertEqual(opens(late), 'push')
-
   def test_install_card_for_signed_in_non_players(self):
     user_db = self.model.User(
       name='Dora', nickname='Dora', username='dora', email='dora@example.com', active=True

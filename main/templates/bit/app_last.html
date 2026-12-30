@@ -5,7 +5,7 @@
 # if left
 # import 'macro/utils.html' as utils
 # import 'macro/app_way.html' as app_way with context
-<dialog class="guide guide-last" id="app-last" data-left="{{left}}" aria-labelledby="app-last-title">
+<dialog class="guide guide-last" id="app-last" data-left="{{left}}" data-failed="{{_('Δεν έγινε. Δοκίμασε ξανά.')}}" aria-labelledby="app-last-title">
   <section class="guide-page">
     {{app_way.way(3 if left == 'push' else 1)}}
     # if left == 'signin'
@@ -24,6 +24,7 @@
           <span><b>{{config.BRAND_NAME}}</b>{{push_hears()}}</span>
         </div>
         <button type="button" class="guide-btn" data-last-on><span class="bi bi-bell-fill"></span> {{_('Άνοιξε τις ειδοποιήσεις')}}</button>
+        <p class="guide-failed" role="status"></p>
         <button type="button" class="guide-quiet" data-last-later>{{_('Αργότερα')}}</button>
       </div>
       <div class="guide-asks" data-last="on" role="status">

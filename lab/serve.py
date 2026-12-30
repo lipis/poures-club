@@ -40,6 +40,12 @@ ANSWERS = b"""<script>
 (() => {
   const saw = (...what) => navigator.sendBeacon('/lab-saw/' + what.map((one) => encodeURIComponent(String(one).slice(0, 110))).join('/'));
   if (navigator.standalone) saw('in-the-app', window.PushManager ? 'push' : 'no-push', window.Notification?.permission);
+  const where = navigator.standalone ? 'app' : 'safari';
+  addEventListener('DOMContentLoaded', () => {
+    saw('read', where, location.pathname, Math.round(performance.now()));
+    requestAnimationFrame(() => requestAnimationFrame(() => saw('painted', where, location.pathname, Math.round(performance.now()))));
+  });
+  addEventListener('load', () => saw('loaded', where, location.pathname, Math.round(performance.now())));
   if (window.PushManager) {
     const real = PushManager.prototype.subscribe;
     PushManager.prototype.subscribe = function (...args) {

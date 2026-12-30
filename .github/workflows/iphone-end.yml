@@ -73,6 +73,7 @@ jobs:
           echo "127.0.0.1 $LAB_HOST" | sudo tee -a /etc/hosts > /dev/null
           (temp/venv/bin/python lab/serve.py $LAB_OUT > $LAB_OUT/serve.log 2>&1 &)
           for i in $(seq 1 30); do curl -sk -o /dev/null https://$LAB_HOST:8443/app/ && break; sleep 1; done
+          (bash lab/watch.sh $LAB_OUT > /dev/null 2>&1 &)
           # Safari's very first launch is slow and has things to say.
           xcrun simctl openurl "$UDID" https://$LAB_HOST:8443/privacy/ || true
           sleep 12
@@ -89,3 +90,8 @@ jobs:
           cat $LAB_OUT/site.log || true
           tail -30 $LAB_OUT/serve.log || true
           temp/venv/bin/python lab/colours.py $LAB_OUT || true
+          python3 lab/broke.py || true
+          sed 's/^/BUSY /' $LAB_OUT/busy.txt | awk '$4+0 > 25' | tail -70 || true
+          python3 lab/doing.py $LAB_OUT || true
+          xcrun simctl spawn "$UDID" log show --last 6m --style compact --predicate 'process == "webpushd" OR (subsystem == "com.apple.WebKit" AND category CONTAINS[c] "push")' 2>/dev/null | cut -c1-420 | sed 's/^/PUSHLOG /' | tail -80 || true
+          xcrun simctl spawn "$UDID" log show --last 9m --style compact --predicate 'subsystem == "com.apple.WebKit" AND (messageType == error OR messageType == fault OR eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "unresponsive")' 2>/dev/null | cut -c1-330 | sed 's/^/WEBLOG /' | tail -90 || true

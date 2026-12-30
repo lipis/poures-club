@@ -6,7 +6,6 @@ dialog's pictures are all served by the app, so a deploy is all it takes.
 
 import flask
 
-import app_key
 import auth
 import clubs as club_keys
 import config
@@ -75,11 +74,6 @@ def app_rings():
   return bool(push_bell_key()) and not looked_after()
 
 
-def app_takes_login():
-  """Whether the app that this page can put on an iPhone opens with them in it (app_key.py)."""
-  return bool(auth.current_user_db()) and iphone.maybe_app(flask.request.user_agent.string)
-
-
 def app_last():
   """The step that is left in the app of an iPhone (bit/app_last.html): 'signin', 'push' or ''."""
   if not iphone.maybe_app(flask.request.user_agent.string):
@@ -93,22 +87,7 @@ def app_last():
   return '' if auth.account_db() or family_guest() else 'signin'
 
 
-app.jinja_env.globals.update(
-  app_last=app_last, app_signin_url=app_signin_url, app_takes_login=app_takes_login
-)
-
-
-@app.before_request
-def app_opens_with_key():
-  """The first time that the app of an iPhone opens, with the login that came along. A key
-  that opens never stays in the address of a page: whoever shares that would give it away."""
-  key = flask.request.args.get(app_key.PARAM)
-  user_db = app_key.owner(key) if key and flask.request.endpoint == 'welcome' else None
-  if not user_db:
-    return None
-  if not auth.account_db() and not family_guest() and auth.come_in(user_db):
-    app_key.spend(user_db)
-  return flask.redirect(flask.url_for('welcome', utm_source='app'))
+app.jinja_env.globals.update(app_last=app_last, app_signin_url=app_signin_url)
 
 
 def brand():
@@ -124,10 +103,6 @@ def png(data, max_age):
 
 @app.route('/manifest.json')
 def pwa_manifest():
-  """app=1: for whoever is in, on an iPhone. Theirs has a key in it (app_key.py)."""
-  own = bool(util.param('app'))
-  user_db = auth.current_user_db() if own else None
-  key = {app_key.PARAM: app_key.make(user_db)} if user_db else {}
   picture = '/og/install/%%s.png?lang=%s&v=%s' % (i18n.get_lang(), config.CURRENT_VERSION_ID)
   icon = logo_url('icon', 192)
   manifest = {
@@ -136,7 +111,7 @@ def pwa_manifest():
     'short_name': 'Poures',
     'description': _('Βαθμολογία Elo, αγώνες και κανόνες του Poures Club.'),
     'lang': i18n.get_lang(),
-    'start_url': flask.url_for('welcome', utm_source='app', **key),
+    'start_url': '/?utm_source=app',
     'scope': '/',
     'display': 'standalone',
     'display_override': ['standalone', 'minimal-ui'],
@@ -206,7 +181,7 @@ def pwa_manifest():
   }
   response = flask.jsonify(manifest)
   response.headers['Content-Type'] = 'application/manifest+json'
-  response.headers['Cache-Control'] = 'private, no-store' if own else 'public, max-age=3600'
+  response.headers['Cache-Control'] = 'public, max-age=3600'
   return response
 
 
@@ -260,11 +235,6 @@ def pwa_install_picture(shape):
 def pwa_install_page():
   """step=screen: the way to the Home Screen of an iPhone, for whoever doesn't sign in."""
   agent, accepted = flask.request.user_agent.string, flask.request.accept_languages
-  if app_takes_login() and flask.request.headers.get('HX-Request'):
-    # A full load, because the key is in the manifest and that stays when a page is swapped
-    # in: from a tab that has been open for days it wouldn't open any more.
-    address = flask.url_for('pwa_install_page', **flask.request.args)
-    return '', 204, {'HX-Redirect': address, 'Vary': 'HX-Request'}
   signed_in = auth.account_db() or family_guest()
   return flask.render_template(
     'app.html',

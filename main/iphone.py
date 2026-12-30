@@ -12,9 +12,9 @@ guide() works out which buttons, from what the browser says about itself.
 
 The last step is in the app itself, because an iPhone has notifications nowhere else: the
 first time that it opens from its icon with them off, it asks for them over the page
-(bit/app_last.html). They need to know whose they are, and /app/ starts with signing in,
-because that is one tap in Safari and then goes along to the app (app_key.py). Whoever isn't
-in there all the same is asked for that first."""
+(bit/app_last.html). Safari hands its cookies over to the app when that is added, so whoever
+signs in first is in there too, and that is why /app/ starts with it. Whoever isn't in is
+asked for that first."""
 
 import re
 from collections import namedtuple

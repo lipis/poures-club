@@ -235,7 +235,6 @@ The short list. If you want to change something here, talk about it first.
 - Python, Flask and Google's datastore: boring, cheap and they work.
 - Pages from the server, swapped in place with htmx. No big front-end framework.
 - Google is the only sign-in, and phone notifications are the only messages. No
-  passwords, no email. An iPhone tells the app nothing of who is signed in in its browser,
-  so the sign-in goes along in the first address of the app, which opens once.
+  passwords, no email.
 - The CSS base and the scripts are our own and small. No jQuery, no Bootstrap.
 - Every merge goes live by itself, with no manual step.

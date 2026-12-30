@@ -340,6 +340,13 @@ body:has(.guide-last[open]) {
   opacity: 0.6;
   pointer-events: none;
 }
+.guide p.guide-failed {
+  font-weight: 700;
+  text-align: center;
+  &:not(:empty) {
+    margin-top: 12px;
+  }
+}
 .guide-ring {
   display: block;
   margin-bottom: 18px;

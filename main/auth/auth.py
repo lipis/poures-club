@@ -421,11 +421,6 @@ def leave_outsider():
     flask.session.permanent = False
 
 
-def come_in(user_db):
-  """In for good, for whoever has shown elsewhere that it's them."""
-  return flask_login.login_user(FlaskUser(user_db), remember=True)
-
-
 def come_in_as_outsider(outsider_db):
   flask_login.logout_user()
   leave_outsider()

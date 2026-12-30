@@ -36,16 +36,33 @@ final class RestTests: LabTests {
     }
   }
 
+  /// Add is grey until the phone has read the page once more, and a tap on it does nothing.
   func patient(_ name: String) -> Bool {
-    guard wait(45, { real(safari, name) != nil }), let found = real(safari, name) else {
-      note("NOWHERE '\(name)'")
+    let ready = { [self] () -> Bool in real(safari, name)?.isEnabled ?? false }
+    guard wait(60, ready), let found = real(safari, name) else {
+      note("NOWHERE '\(name)', there \(real(safari, name) != nil), enabled \(real(safari, name)?.isEnabled ?? false)")
       tell("nowhere", safari)
       return false
     }
     note("TAP '\(name)'")
     found.tap()
     pause(2)
+    for turn in 2...4 where name == "Add" && safari.state == .runningForeground && ready() {
+      note("TAP '\(name)', turn \(turn)")
+      real(safari, name)?.tap()
+      pause(4)
+    }
     return true
+  }
+
+  /// The same button again, now that the phone has said yes.
+  func more(_ times: Int) {
+    for turn in 1...times {
+      guard let button = part(webapp, "Άνοιξε τις ειδοποιήσεις") else { return note("MORE \(turn): the button has gone") }
+      button.tap()
+      let done = wait(8) { find(webapp, "Έτοιμο!") != nil }
+      note("MORE \(turn): ready \(done), says that it failed \(find(webapp, "Δεν έγινε. Δοκίμασε ξανά.") != nil)")
+    }
   }
 
   func test9End() {
@@ -59,6 +76,15 @@ final class RestTests: LabTests {
     }
     safari.webViews.buttons["Sign in"].tap()
     note("STEPS \(wait(40) { find(safari, "Πάτα με τη σειρά") != nil })")
+    pause(2)
+    // The page that the app opens with, in Safari first: does this iOS get through it?
+    XCUIDevice.shared.system.open(URL(string: Self.site + "/")!)
+    let began = Date()
+    let there = wait(40) { find(safari, "Πάτα με τη σειρά") == nil && safari.webViews.links.count > 8 }
+    note("HOMEPAGE in Safari \(there) after \(Int(Date().timeIntervalSince(began)))s, links \(safari.webViews.links.count)")
+    tell("homepage", safari)
+    XCUIDevice.shared.system.open(URL(string: Self.site + "/app/")!)
+    note("STEPS AGAIN \(wait(40) { find(safari, "Πάτα με τη σειρά") != nil })")
     pause(2)
     for turn in 0..<4 where real(safari, "ShareButton") == nil {
       if turn % 2 == 0 { real(safari, "MoreMenuButton")?.tap() } else { real(safari, "MoreMenuButton")?.press(forDuration: 0.15) }
@@ -119,14 +145,15 @@ final class RestTests: LabTests {
       note("AFTER \(second)s ready \(find(webapp, "Έτοιμο!") != nil), still asks \(asks())")
       if second == 1 { tell("ready", webapp) }
     }
-    pause(8)
-    tell("homepage", webapp)
+    pause(4)
+    more(2)
     webapp.terminate()
     pause(2)
     icon().tap()
     _ = webapp.wait(for: .runningForeground, timeout: 30)
-    pause(12)
+    _ = wait(20) { asks() != "" }
     note("AGAIN it asks for '\(asks())'")
     tell("again", webapp)
+    more(2)
   }
 }
