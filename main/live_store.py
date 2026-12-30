@@ -962,9 +962,9 @@ def written_down(match_db, now, live_db=None):
   like that. It counts once, also if it has ended by itself since. While somebody still counts
   it only the set that they are in can be over by now, and anything else is another match that
   the two have played that day. live_db: the one that an admin says it is, and then it doesn't
-  matter what was counted."""
+  matter what was counted, unless they play again by now."""
   keys = [match_db.player1_key, match_db.player2_key]
-  if live_db:
+  if live_db and live_db.status != 'on':
     return live_db if has_no_end(live_db) and sets_in(live_db, match_db) else None
   for live_db in [of_players(keys), *unsettled()]:
     sets = sets_in(live_db, match_db) if live_db and has_no_end(live_db) else None

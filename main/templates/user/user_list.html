@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/branch.html' as branch with context
 # import 'macro/utils.html' as utils
 # import 'macro/team.html' as box
 
@@ -142,12 +143,9 @@
                 # if user_db.named_poures
                   <span class="ul-badge named" title="Came up with the name"><span class="bi bi-lightbulb"></span> Godfather</span>
                 # endif
-                # if user_db.owns_smash
-                  <span class="ul-badge named" title="Owner of Stoixismash"><span class="bi bi-shop"></span> Stoixismash</span>
-                # endif
-                # if user_db.academy
-                  <span class="ul-badge named" title="{{'Co-owner' if user_db.academy_tennis else 'Owner'}} of the Poures Academy"><img class="club-svg" src="/p/img/academy/mark.svg" alt=""> Academy</span>
-                # endif
+                # for one in branches_of(user_db) if one.key not in user_db.owns
+                  <span class="ul-badge named" title="{{in_english(one.title)}}: {{in_english(one.name)}}">{{branch.icon(one, 'club-svg')}} {{in_english(one.name)}}</span>
+                # endfor
                 # for key, icon, name in user_db.owned_clubs
                   <span class="ul-badge owner" title="Owner of {{_(name)}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> Owner</span>
                 # endfor
