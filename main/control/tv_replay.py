@@ -243,15 +243,22 @@ def tv_film(ref):
   if not can_see(live_db):
     flask.abort(404)
   found, peak = film(live_db, bool(flask.request.args.get('short'))), live_store.crowd(live_db).peak
-  first = found['moments'][0]
+  first, last = (
+    [(*(found['places'][n][what] for what in ('x', 'y', 'what')),) for n in one['spots']]
+    for one in (found['moments'][0], found['moments'][-1])
+  )
+  # The ground is as it was in the middle of it, and nobody has won anything yet.
+  half = live_score.replay(live_db.actions[: len(live_db.actions) // 2])
+  winner = live_store.score_of(live_db).winner
   response = flask.make_response(
     flask.render_template(
       'tv/replay.html',
       film=found,
-      show=dict(live.show(live_db), big=None),
+      show=dict(live.show(live_db), big=None, score=half),
       is_short=bool(flask.request.args.get('short')),
       stage=live_stage,
-      spots=[(*(found['places'][n][what] for what in ('x', 'y', 'what')),) for n in first['spots']],
+      spots=first,
+      crown=live_stage.crown(last[winner]),
       # As many as there were at most. Who they were is for the members, on the page of the match.
       stand=[{'id': 'r%d' % n, 'number': n, 'db': None, 'fan': None} for n in range(peak)],
       umpire_db=live.umpire_of(live_db),

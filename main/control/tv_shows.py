@@ -756,6 +756,7 @@ def whole(live_db, cup='', day=None, is_short=False):
     line='%s, %s' % (names, head),
     address=tv_replay.address(live_db, is_short),
     surface=live_db.surface,
+    look=live_db.look,
     sign='HIGHLIGHTS' if is_short else 'REPLAY',
   )
   yield scene(
@@ -766,6 +767,7 @@ def whole(live_db, cup='', day=None, is_short=False):
     sides=shown['sides'],
     columns=shown['columns'],
     surface=live_db.surface,
+    look=live_db.look,
     views=live_store.crowd(live_db).views,
   )
 
@@ -1179,16 +1181,16 @@ def the_table(viewer):
 ###############################################################################
 # Coming soon
 ###############################################################################
-def film(title, *cards, soon, url='', art='', look=None):
-  """A trailer: the seal, some sentences in the dark, and the name of the film. look: of the
-  event that it is about."""
-  line = _('Σύντομα')
+def film(title, *cards, soon, when='', url='', art='', look=None):
+  """A trailer: the seal, some sentences in the dark, and the name of the film. when: over the
+  name, for one that isn't only coming. look: of the event that it is about."""
+  when = when or _('Σύντομα')
   yield scene(
-    'seal', 4, line=line, text=_('Κατάλληλο για όλους. Και για όσους έχουν τραβήξει κάτι.')
+    'seal', 4, line=when, text=_('Κατάλληλο για όλους. Και για όσους έχουν τραβήξει κάτι.')
   )
   for text in cards:
-    yield scene('reel', 5, url, line, text=text, art=art)
-  yield scene('film', 9, url, line, title=title, soon=soon, art=art, look=look)
+    yield scene('reel', 5, url, when, text=text, art=art)
+  yield scene('film', 9, url, when, title=title, when=when, soon=soon, art=art, look=look)
 
 
 @show('never', 'Ποτέ ξανά', 'TRAILER', 'camera-reels-fill', is_film=True)
@@ -1240,22 +1242,22 @@ EVENTS = {
     'Τώρα έμειναν μόνο οι πρώτοι.',
     'Το κύπελλο πάει σε έναν. Ο λογαριασμός, σε όλους.',
   ),
-  'winter': (
+  'melbourne': (
     'Στη Μελβούρνη έχει 40 βαθμούς.',
     'Εδώ έχει 4. Το τρέιλερ γυρίστηκε με μπουφάν.',
     'Κάποιος θα βγάλει το κασκόλ. Και θα το μετανιώσει.',
   ),
-  'spring': (
+  'paris': (
     'Χώμα στα παπούτσια. Χώμα στο αυτοκίνητο.',
     'Ένας πόντος κρατάει όσο μια σειρά.',
     'Τον Αύγουστο ακόμα θα βρίσκουν χώμα στις κάλτσες.',
   ),
-  'summer': (
+  'london': (
     'Όλοι στα λευκά. Για πέντε λεπτά.',
     'Φράουλες, κρέμα και ένα διπλό λάθος.',
     'Το γρασίδι τα ακούει όλα.',
   ),
-  'autumn': (
+  'new-york': (
     'Φώτα. Φασαρία. Νύχτα.',
     'Στη Νέα Υόρκη δεν κοιμάται κανείς. Ούτε το σερβίς.',
     'Ένας φεύγει με το κύπελλο. Οι άλλοι με ταξί.',
@@ -1271,15 +1273,16 @@ def event(viewer):
     return
   look = slam_store.look_of(slam_db)
   day = slam_store.local_date(slam_db.draw_at) if slam_db.draw_at else None
-  soon = _('Σύντομα στα γήπεδα')
+  when, soon = '', _('Σύντομα στα γήπεδα')
   if slam_db.status == 'playing':
-    soon = _('Παίζεται τώρα.')
+    when, soon = _('Παίζεται τώρα'), _('Ως τον τελικό.')
   elif day and day >= viewer.today:
     soon = _('Κλήρωση: {day}', day=format_date(day, 'weekday'))
   yield from film(
     slam_db.name,
     *(_(text) for text in EVENTS[look]),
     soon=soon,
+    when=when,
     url=flask.url_for('slam_view', ref=slam_db.ref),
     art='cup',
     look=look,

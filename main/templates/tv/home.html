@@ -60,7 +60,7 @@
     <h2>{{_('Παίζονται τώρα')}}</h2>
     <div class="ll-tvs">
       # for show in shows
-        <a class="ll-tv" href="{{live_url(show.live_db)}}" data-surface="{{show.live_db.surface}}" data-live-tv="{{url_for('live_tv', ref=show.live_db.ref)}}">
+        <a class="ll-tv" href="{{live_url(show.live_db)}}" data-surface="{{show.live_db.surface}}" data-look="{{show.live_db.look}}" data-live-tv="{{url_for('live_tv', ref=show.live_db.ref)}}">
           <span class="ll-tv-top"><span class="live-on"><i></i> LIVE</span><span><span class="bi bi-eye-fill" aria-hidden="true"></span> {{show.viewers}}</span></span>
           {{board.board(show)}}
         </a>
@@ -77,7 +77,7 @@
         # for show in again
           <li>
             <a href="{{url_for('tv_again', ref=show.one.ref)}}">
-              <span class="tv-again-court" data-surface="{{show.live_db.surface}}">
+              <span class="tv-again-court" data-surface="{{show.live_db.surface}}" data-look="{{show.live_db.look}}">
                 ## From above, one on each side of the net.
                 <svg viewBox="0 -12 237.700 133.700" aria-hidden="true"><path d="M8 0h221.700v109.700H8zM8 13.700h221.700M8 96h221.700M54.850 13.700V96M182.850 13.700V96M54.850 54.850h128M118.850-8v125.700"/></svg>
                 # for side in show.sides

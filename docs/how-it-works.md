@@ -180,18 +180,24 @@ thing on the front page for whoever visits.
 6. **It is dressed for what is on:** the Finals, or a Slam in the colours of its season. A
    red light in its corner says "Match point" for as long as the next match can end a bet, a
    Slam or the Finals.
-7. **A match can be played again**, from the first point to the last, once somebody has
+7. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
+   a hard court in Melbourne from the winter on, in New York from the summer on: the ground,
+   the walls, the city behind the stand and the hat of the potato in the chair. The Poures
+   Finals are in a dark arena with rings of light, and the crown that hangs in them comes
+   down on whoever wins. The scoreboard, the homepage, the header and the pictures go with
+   it, and so does a match that is played again. Any other one is on a normal court.
+8. **A match can be played again**, from the first point to the last, once somebody has
    counted all of them. It takes some minutes, with a fast forward that lets go by itself
    when a set or the match is about to end. The finals of the Slams come first. The list of
    them doesn't say who won. A match without its points is never called a replay: it has a
    score, and that is news.
-8. **The kids' channel** has a potato that dances, counts, hides and goes to bed before
+9. **The kids' channel** has a potato that dances, counts, hides and goes to bed before
    nine. There are no ads on it, no bets and nobody by name, nobody has to know how to read,
    and nothing asks them for anything. On the last day of the year it counts down to midnight
    every time that it is midnight somewhere, so whoever sleeps early has had a new year too.
-9. **Every channel says how many are watching it.** The members see who as well, of the ones
-   who have signed in, but not on the kids' channel. To everybody else they are a number.
-10. **It runs by itself, and it has a director,** who decides what goes in and what stays out.
+10. **Every channel says how many are watching it.** The members see who as well, of the ones
+    who have signed in, but not on the kids' channel. To everybody else they are a number.
+11. **It runs by itself, and it has a director,** who decides what goes in and what stays out.
     In the control room every show and every ad has a small screen and a switch. A tap on the
     screen opens it big, and from there a show goes on the air at once, for everybody together.
     The director also picks what the first channel is dressed for, and which old match it plays.

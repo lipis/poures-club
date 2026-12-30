@@ -1,6 +1,6 @@
 /* A match that is played again on Poures TV (templates/tv/replay.html): the court of the live
-   matches (live-stage.css) and their scoreboard (live.css) on the whole screen of the
-   channel, and under them a line with the sets, to go back or ahead on. */
+   matches (live-stage.css), its colours (courts.css) and their scoreboard (live.css) on the
+   whole screen of the channel, and under them a line with the sets, to go back or ahead on. */
 
 .sh-replay {
   background: var(--oc-gray-9);
@@ -11,12 +11,9 @@
   }
 }
 .rp {
-  --ct-in: var(--oc-blue-7);
-  --ct-out: var(--oc-blue-9);
   --ct-line: var(--oc-white);
   --side-0: var(--oc-cyan-6);
   --side-1: var(--oc-pink-5);
-  --lit: var(--oc-lime-4);
   --reel: clamp(30px, 4.4cqh, 54px);
   --edge: 14px;
   position: absolute;
@@ -25,15 +22,6 @@
   container: replay / size;
   background: var(--ct-out);
   font-size: clamp(12px, 1.75cqw, 30px);
-  &[data-surface='clay'] {
-    --ct-in: var(--oc-orange-8);
-    --ct-out: var(--oc-orange-9);
-  }
-  &[data-surface='grass'] {
-    --ct-in: var(--oc-green-8);
-    --ct-out: var(--oc-green-9);
-    --ct-stripe: var(--oc-green-7);
-  }
   .live-stage {
     position: absolute;
     inset: 0 0 var(--reel);
@@ -49,6 +37,17 @@
   }
   &[data-state='over'] .ct-fan > * {
     animation: live-wave 3s ease-in-out infinite;
+  }
+  /* That of the Finals comes down on whoever has won them, once they stand still. */
+  .ct-crown {
+    transition: transform 1.6s cubic-bezier(0.5, 0, 0.25, 1) 1.8s;
+  }
+  &:not([data-state='over']) .ct-crown {
+    transition-duration: 0s;
+    transition-delay: 0s;
+  }
+  &[data-state='over'] .ct-crown {
+    transform: var(--crown);
   }
   .live-call {
     padding: 0.5em 0.8em;
@@ -81,7 +80,7 @@
   width: max(29cqw, 15.5em);
   padding: 0.5em 0.6em;
   border-radius: 0.65em;
-  background: color-mix(in srgb, var(--oc-gray-9) 92%, transparent);
+  background: color-mix(in srgb, var(--tv-paper) 92%, transparent);
   font-size: clamp(12px, 1.6cqw, 28px);
   text-align: left;
   .lb-top {
@@ -113,7 +112,7 @@
     margin: 0;
   }
   .lb-tag {
-    background-color: color-mix(in srgb, var(--oc-gray-9) 88%, transparent);
+    background-color: color-mix(in srgb, var(--tv-paper) 88%, transparent);
     &.is-break {
       background-color: var(--oc-orange-6);
     }
@@ -222,11 +221,11 @@
   inset: auto 0 0;
   z-index: 2;
   height: var(--reel);
-  background: var(--oc-gray-9);
+  background: var(--tv-paper);
   &::before {
     position: absolute;
     inset: 0;
-    background: color-mix(in srgb, var(--lit) 34%, var(--oc-gray-9));
+    background: color-mix(in srgb, var(--lit) 34%, var(--tv-paper));
     transform: scaleX(var(--done, 0));
     transform-origin: 0;
     content: '';
@@ -338,7 +337,6 @@
   }
 }
 .tv-again-court {
-  --ct-in: var(--oc-blue-7);
   position: relative;
   display: flex;
   align-items: center;
@@ -347,13 +345,7 @@
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 14px;
-  background: var(--ct-in);
-  &[data-surface='clay'] {
-    --ct-in: var(--oc-orange-8);
-  }
-  &[data-surface='grass'] {
-    --ct-in: var(--oc-green-8);
-  }
+  background: var(--ct-floor, var(--ct-in));
   svg {
     position: absolute;
     inset: 0;

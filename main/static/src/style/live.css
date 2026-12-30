@@ -8,7 +8,7 @@
   overflow: hidden;
   container-type: inline-size;
   border-radius: 18px;
-  background: var(--oc-gray-9);
+  background: var(--tv-paper);
   color: var(--oc-white);
 }
 .live-stage {
@@ -48,7 +48,7 @@
     gap: 0.45em;
     padding: 0.35em 0.7em;
     border-radius: 8px;
-    background: color-mix(in srgb, var(--oc-gray-9) 78%, transparent);
+    background: color-mix(in srgb, var(--tv-paper) 78%, transparent);
     font-variant-numeric: tabular-nums;
   }
   @media (--phone) {
@@ -91,7 +91,7 @@
   max-width: min(46%, 24em);
   padding: 0.3em 0.7em;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--oc-gray-9) 78%, transparent);
+  background: color-mix(in srgb, var(--tv-paper) 78%, transparent);
   font-weight: 600;
   > span {
     overflow: hidden;
@@ -251,15 +251,15 @@
 .lb-points {
   width: var(--cell);
   font-size: 1em;
-  background: var(--oc-lime-4);
+  background: var(--lit, var(--oc-lime-4));
   color: var(--oc-gray-9);
   .has-big & {
-    background: var(--oc-yellow-4);
+    background: var(--big, var(--oc-yellow-4));
   }
 }
 .lb-tick {
   background: none;
-  color: var(--oc-lime-4);
+  color: var(--lit, var(--oc-lime-4));
 }
 .lb-strip {
   display: flex;
@@ -288,7 +288,7 @@
     animation: live-blink 1.1s ease-in-out infinite;
   }
   &.is-over {
-    background: var(--oc-lime-4);
+    background: var(--lit, var(--oc-lime-4));
     color: var(--oc-gray-9);
   }
   &.is-news {
@@ -338,7 +338,7 @@
     width: 27cqw;
     padding: 0.55em 0.65em 0.6em;
     border-radius: 12px;
-    background: color-mix(in srgb, var(--oc-gray-9) 92%, transparent);
+    background: color-mix(in srgb, var(--tv-paper) 92%, transparent);
     font-size: clamp(14px, 1.5cqw, 27px);
     &.has-three {
       width: 31cqw;
@@ -354,7 +354,7 @@
     display: none;
   }
   .live-screen .lb-tag {
-    background-color: color-mix(in srgb, var(--oc-gray-9) 88%, transparent);
+    background-color: color-mix(in srgb, var(--tv-paper) 88%, transparent);
     &.is-break {
       background-color: var(--oc-orange-6);
     }
@@ -365,11 +365,11 @@
       background-color: var(--oc-red-7);
     }
     &.is-over {
-      background-color: var(--oc-lime-4);
+      background-color: var(--lit);
     }
   }
   .live-screen .lb-count {
-    background-color: color-mix(in srgb, var(--oc-gray-9) 88%, transparent);
+    background-color: color-mix(in srgb, var(--tv-paper) 88%, transparent);
   }
 }
 /* On the whole screen it is the board of the center court: the court on top, and under
@@ -392,7 +392,7 @@
     border-radius: 0;
   }
   .live-stage {
-    --s: min(100cqw / 900, 100cqh / 840);
+    --s: min(100cqw / 900, 100cqh / (840 + var(--more, 0)));
     --middle: 430;
     height: auto;
     min-height: 0;
@@ -409,7 +409,7 @@
     width: 100%;
     padding: calc(var(--u) * 1.4) calc(var(--u) * 2.4) calc(var(--u) * 2.4);
     border-radius: 0;
-    background: var(--oc-gray-9);
+    background: var(--tv-paper);
     font-size: calc(var(--u) * 6.4);
   }
   .lb-top {
@@ -1030,18 +1030,6 @@
 }
 
 /* Come and watch: a poster with the QR code, for the screen of a phone. */
-:is(.live-share, .lt-pass) {
-  --ct-in: var(--oc-blue-7);
-  --ct-out: var(--oc-blue-9);
-  &[data-surface='clay'] {
-    --ct-in: var(--oc-orange-8);
-    --ct-out: var(--oc-orange-9);
-  }
-  &[data-surface='grass'] {
-    --ct-in: var(--oc-green-8);
-    --ct-out: var(--oc-green-9);
-  }
-}
 .live-share {
   width: min(390px, calc(100vw - 28px));
   max-height: calc(100dvh - 24px);
@@ -1055,6 +1043,13 @@
   text-align: center;
   &::backdrop {
     background: color-mix(in srgb, var(--oc-black) 62%, transparent);
+  }
+  /* The court of a Slam from above, with what is outside its lines. */
+  &[data-look]:not([data-look='']) {
+    background: var(--ct-rim, var(--ct-out));
+    .lt-card {
+      background: var(--ct-floor, var(--ct-in));
+    }
   }
 }
 .lt-card {
@@ -1110,7 +1105,7 @@
   align-items: center;
   padding: 26px 14px 14px;
   border-radius: 18px;
-  background: var(--ct-in);
+  background: var(--ct-rim, var(--ct-in));
   color: var(--oc-white);
   &::before {
     position: absolute;
