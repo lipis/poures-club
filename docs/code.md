@@ -137,6 +137,11 @@ anything that needs a manual step in the Google Cloud console.
   spots, in the addresses and the classes too. A new one is a function in
   `control/tv_spots.py`, a template in `tv/spot/` and its look in `tv-spots.css`, and it
   asks the same check as the page that it opens.
+- **The court of a live match has a look**, once it is of a Slam: that of the real one, from
+  `seasons.LOOKS`. Everything that shows a match says its `data-surface` and its `data-look`,
+  and has the colours of `courts.css`. The pictures have the same ones in `og_courts.py`, and
+  a test says when the two aren't the same any more. What only the court of a Slam has is
+  drawn in `live/looks.html`.
 - **A changed rule on the poker rules page** adds one to `rule_changes.EDITION`.
   The rules of a member's own place are another thing: `house_rules.py`. A new one needs
   its drawing in `img/house/`, and its spot in the house: `macro/poker_home.html`. The ones
