@@ -229,13 +229,13 @@ class DjPhotos(Place, name='dj'):
     known = dj.there(saved()['photos'])
     if any(one['google'] == picked.id for one in known):
       return
-    raw = picked.jpeg()
-    look = photo.look(raw)
+    dots, (width, height) = photo.dots(picked.jpeg(), dj.DOTS)
+    # As it looks on the wall: most of theirs are of a dark room, where two are easily alike.
+    look = photo.look(dots)
     if any(photo.alike(look, one['look']) for one in known):
       return
     if self.room() < 1:
       raise photo.PhotoError('no room')
-    dots, (width, height) = photo.dots(raw, dj.DOTS)
     id = uuid.uuid4().hex
     # The picture first: one that is known can always be shown.
     model.RunPicture(id=PICTURE % id, version=id, data=dots).put()
