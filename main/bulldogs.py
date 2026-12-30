@@ -5,8 +5,10 @@ there, beers, meetings, summits, whatever. It's so they have a special dedicated
 1. An evening is a get-together there, one a day at most. One tap on a day is all it takes:
    whoever is first calls it, the next ones are in. Nobody is asked, not even whoever runs
    the club.
-2. It needs no reason. The site has one: somebody's birthday, or else that it's a Thursday.
-   Whoever wants to says what it is (WHAT) and why.
+2. It needs no reason. The site has one: somebody's birthday, somebody's birthday as a dog, or
+   else that it's a Thursday. Whoever wants to says what it is (WHAT) and why. A dog has seven
+   birthdays a year, and so does each of us: our own and every seventh of a year after it
+   (worlds.DOG_DAYS). They come out of the day and the month alone, so they give no age away.
 3. The others hear of it after QUIET, so a slip is never news. Whoever is in hears it when
    the hour changes, and when it's off or back on (bulldogs_notify.py).
 4. The tap that puts somebody in takes them out too. An evening with nobody in it isn't one,
@@ -38,6 +40,7 @@ import meetings
 import model
 import slam_store
 import util
+import worlds
 
 CLUB = clubs.BULLDOGS
 OPENS = time(21, 0)  # the hour of the first one. The next ones learn theirs from it (usual).
@@ -54,6 +57,7 @@ LAST = 10
 # What it can be, (key, name). The first one is what we do when nobody says.
 BEERS, PARTY, MEETING, SUMMIT = 'beers', 'party', 'meeting', 'summit'
 WHAT = ((BEERS, 'Μπίρες'), (PARTY, 'Γιορτή'), (MEETING, 'Meeting'), (SUMMIT, 'Summit'))
+BONE = 'bone'  # the beer mat of somebody's birthday as a dog
 WHY = 60  # letters
 NOTE = 120
 
@@ -335,6 +339,12 @@ def birthdays_on(day, member_dbs):
   return [db for db in member_dbs if db.birthday and db.next_birthday(day) == day]
 
 
+def dog_birthdays_on(day, member_dbs):
+  """Whoever has one as a dog that day. On our real one we are people."""
+  since = [day - timedelta(days=days) for days in worlds.DOG_DAYS[1:]]
+  return [db for db in member_dbs if any(birthdays_on(one, [db]) for one in since)]
+
+
 def said(evening_db, hush=False):
   """What they have said about it: (what, why, note). hush: for whoever doesn't hear of the
   summits, so one that was about them is an evening like the rest."""
@@ -351,26 +361,48 @@ def kind_of(evening_db, member_dbs, hush=False):
   return PARTY if birthdays_on(day_of(evening_db), member_dbs) else BEERS
 
 
-def reason(evening_db, member_dbs, now, hush=False):
-  """Why we go, in their words, or else in ours. In the language of whoever reads it."""
-  what, why, _note = said(evening_db, hush)
+def label(evening_db, member_dbs, now, hush=False):
+  """(its beer mat, why we go). The reason is in their words, or else in ours and in the
+  language of whoever reads it. The mat is that of what it is, or BONE when the reason is
+  somebody's birthday as a dog."""
+  why, mat = said(evening_db, hush)[1], kind_of(evening_db, member_dbs, hush)
   if why:
-    return why
-  if what not in ('', BEERS):
-    return _(dict(WHAT)[what])
-  day = day_of(evening_db)
-  names = util.names_of(birthdays_on(day, member_dbs))
-  if names:
-    return _('Γενέθλια: {names}', names=names)
+    return mat, why
+  day, coming = day_of(evening_db), is_coming(evening_db, now)
+  if mat in (BEERS, PARTY):
+    born = birthdays_on(day, member_dbs)
+    if born:
+      return mat, _('Γενέθλια: {names}', names=util.names_of(born))
+    # Once it's over it takes a dog that was there, or whoever joins the club would find their
+    # name on the beer mats of old.
+    there = set(evening_db.going_keys)
+    dogs = dog_birthdays_on(day, [db for db in member_dbs if coming or db.key in there])
+    if dogs:
+      return BONE, _('Σκυλίσια γενέθλια: {names}', names=util.names_of(dogs))
+  if mat != BEERS:
+    return mat, _(dict(WHAT)[mat])
   weekday = i18n.WEEKDAYS[i18n.get_lang()][day.weekday()]
-  if is_coming(evening_db, now):
-    return _('Επειδή είναι {weekday}', weekday=weekday)
-  return _('Επειδή ήταν {weekday}', weekday=weekday)
+  if coming:
+    return mat, _('Επειδή είναι {weekday}', weekday=weekday)
+  return mat, _('Επειδή ήταν {weekday}', weekday=weekday)
+
+
+def reason(evening_db, member_dbs, now, hush=False):
+  """Why we go."""
+  return label(evening_db, member_dbs, now, hush)[1]
 
 
 def short_day(day):
   """Fri, as the blackboard has it."""
   return i18n.WEEKDAYS_SHORT[i18n.get_lang()][day.weekday()]
+
+
+def day_text(day, now):
+  """A day of the week ahead, at the start of a line: Tonight, Tomorrow, Friday."""
+  away = (day - tonight(now)).days
+  if away < 2:
+    return _('Αύριο') if away else _('Απόψε')
+  return i18n.WEEKDAYS[i18n.get_lang()][day.weekday()].capitalize()
 
 
 def when_text(evening_db, now):

@@ -13284,6 +13284,46 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.evening().starts_at, datetime(2027, 1, 7, 21, 30))
     self.assertIn('<b>Τώρα</b> <span>23:30</span>', self.page('/clubs/bulldogs/'))
 
+  def test_bulldogs_have_seven_birthdays_a_year(self):
+    self.start_bulldogs()
+    self.laika.birthday = date(1990, 11, 18)  # 52 days before that Saturday
+    self.laika.put()
+    page = self.as_seen_by(self.fido, '/clubs/bulldogs/')
+    line, seven = 'Σάββατο: σκυλίσια γενέθλια έχει Laika', 'Εφτά τον χρόνο ο καθένας.'
+    self.assertIn(line, page)
+    self.assertEqual(page.count(seven), 1)
+    self.assertEqual(page.count('is-bone'), 2)  # the day and the line
+    self.assertNotIn('1990', page)
+    # Whoever hasn't said when theirs is can do that from there.
+    self.assertIn('href="/profile/#birthday"', page)
+    self.assertNotIn('href="/profile/#birthday"', self.as_seen_by(self.laika, '/clubs/bulldogs/'))
+    # Outside nobody hears of it.
+    self.assertNotIn('σκυλίσια', self.as_seen_by(self.neo, '/clubs/bulldogs/'))
+    # It is the reason, for as long as nobody has another.
+    self.assertEqual(self.tap_glass(self.fido, '2027-01-09'), (302, True))
+    page = self.page('/clubs/bulldogs/')
+    self.assertNotIn(line, page)
+    self.assertNotIn(seven, page)
+    self.assertIn('Σκυλίσια γενέθλια: Laika', page)
+    self.assertEqual(self.later(minutes=2), [('laika', 'Fido: πάμε;'), ('rex', 'Fido: πάμε;')])
+    self.assertEqual(self.heard[0].body, 'Σάββατο 9 Ιανουαρίου, 21:00. Σκυλίσια γενέθλια: Laika')
+    # The form says so too, and whatever else they change leaves that as it is.
+    page = self.page('/clubs/bulldogs/evenings/2027-01-09/')
+    self.assertIn('placeholder="Σκυλίσια γενέθλια: Laika"', page)
+    self.assertIn('value="beers" checked', page)
+    self.send_evening(self.fido, '2027-01-09', at='22:00')
+    self.assertIn('Σκυλίσια γενέθλια: Laika', self.page('/clubs/bulldogs/'))
+    # What is left of it is a beer mat with a bone, if the dog was there.
+    self.tap_glass(self.laika, '2027-01-09')
+    self.now += timedelta(days=3)
+    page = self.page('/clubs/bulldogs/')
+    self.assertIn('dogs-mat is-bone', page)
+    self.assertIn('/p/img/bulldogs/bone.svg', page)
+    self.tap_glass(self.laika, '2027-01-09', out=True)
+    page = self.page('/clubs/bulldogs/')
+    self.assertNotIn('is-bone', page)
+    self.assertIn('Επειδή ήταν Σάββατο', page)
+
   def test_bulldogs_another_hour(self):
     self.start_bulldogs()
     self.tap_glass(self.fido)
@@ -13597,6 +13637,10 @@ class AppTest(unittest.TestCase):
       page = self.page(demo)
       self.assertIn('6 μέσα', page)
       self.assertIn('Η Πατάτα και το Βαρέλι', page)
+      # Two of them have a birthday as a dog: one is coming, one has left its beer mat.
+      self.assertIn('Κυριακή: σκυλίσια γενέθλια έχει Γκρατέν', page)
+      self.assertIn('Σκυλίσια γενέθλια: Γιαχνί', page)
+      self.assertNotIn('/profile/#birthday', page)
       # Nobody of ours, and nothing about where we really go.
       for secret in ('Fido', 'Laika', 'The Fox', 'google.com/maps'):
         self.assertNotIn(secret, page)
@@ -13647,7 +13691,8 @@ class AppTest(unittest.TestCase):
     self.tap_glass(self.fido)
     self.tap_glass(self.fido, '2027-01-09')
     self.laika.birthday = date(1990, 1, 10)
-    self.laika.put()
+    self.fido.birthday = date(1990, 11, 21)
+    ndb.put_multi([self.laika, self.fido])
     self.now += timedelta(days=1)
     self.tap_glass(self.rex, '2027-01-08')
     page, demo = '/clubs/bulldogs/', '/clubs/bulldogs/demo/'

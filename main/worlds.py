@@ -467,9 +467,12 @@ def trails_today(life):
 ###############################################################################
 # Bulldogs: dog years, and what a beer mat knows
 ###############################################################################
-# Seven for each one of ours. They all have a birthday, so there is always one to drink to.
+# Seven for each one of ours. They all have a birthday, so there is always one to drink to, and
+# the blackboard of the club says whose is next (bulldogs.py). A birthday, and then that many
+# days after it: the same seven days of every year.
 DOG = 7
 DOG_YEAR = 365.25 / DOG  # days
+DOG_DAYS = tuple(round(n * DOG_YEAR) for n in range(DOG))
 DOG_MARK = 25  # years of a dog, from one mark to the next
 BEER = [
   (When(1516, 'weeks'), '1516, ο νόμος για την αγνή μπίρα'),
@@ -480,9 +483,9 @@ BEER = [
 
 
 def _dog(number):
-  """When a life comes to that many: the same seven days of every year."""
+  """When a life comes to that many."""
   years, more = divmod(number, DOG)
-  return When(years, 'years', round(more * DOG_YEAR))
+  return When(years, 'years', DOG_DAYS[more])
 
 
 def _dog_marks():

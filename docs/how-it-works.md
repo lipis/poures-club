@@ -710,7 +710,10 @@ glass.
 - **The others hear of it after two minutes**, so a slip is no news. Whoever is in also hears
   when the hour changes, when it's off or back on, and in the morning of the day.
 - **It needs no reason.** Whoever has one writes it down. When nobody does it's somebody's
-  birthday, or else that it's a Thursday.
+  birthday, somebody's birthday as a dog, or else that it's a Thursday.
+- **Everybody has seven birthdays a year,** because that's how dogs count: their own, and every
+  seventh of a year after it. Whose is coming this week is on the blackboard, and an evening for
+  one of those leaves a beer mat with a bone on it. None of it says how old anybody is.
 - **Whoever is in is at a window of the pub**, and the captain is at its door.
 - **Everybody has a glass on the shelf**, as full as the last ten evenings saw them. Whoever
   looks from outside sees them all full.
