@@ -66,6 +66,35 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   (`shapely`) and photographed in Blender, by scripts that aren't here. The name of the band is
   in New Rocker by Pablo Impallari, Brenda Gallo and Rodrigo Fuenzalida, SIL Open Font License
   1.1 (https://fonts.google.com/specimen/New+Rocker).
+- `summit_shirts/*`: the T-shirts of `summit_shirts.py`. `rock.png`, `poker.png`, `tennis.png` and
+  `first.png` are what is the same on every shirt of a style, as big as it is printed (28
+  centimetres wide, 300 dots to the inch), and every pixel is the number of an ink (`INKS`).
+  `black.webp`, `green.webp`, `cream.webp` and `navy.webp` are the empty shirts, `light.webp` how
+  light a print is on each part of the chest, and `shirt.json` which part of a print goes where.
+  They were drawn with Python (`shapely`) and photographed in Blender, by scripts that aren't
+  here. The letters are New Rocker (see above), Rye by Nicole Fally for Sorkin Type
+  (https://fonts.google.com/specimen/Rye) and Shrikhand by Jonny Pinhorn
+  (https://fonts.google.com/specimen/Shrikhand), all three SIL Open Font License 1.1, and those
+  of the posters and of `match_story.py`.
+- `summit_posters/crew.png`: the potatoes on the posters of the summits (`summit_posters.py`),
+  one next to the other with the twelve colours of `TONES`, and `crew.json` which one is where:
+  its left, top, width and height, and the spot between its feet. They were drawn with Python
+  (`shapely`) by scripts that aren't here. The letters of the posters are Big Shoulders by the
+  Big Shoulders Project Authors (https://github.com/xotypeco/big_shoulders), SIL Open Font
+  License 1.1, in `BigShoulders-Black.ttf` and `BigShoulders-Bold.ttf`.
+
+  The mountains behind them come from the [Terrain Tiles](https://github.com/tilezen/joerd) of
+  Mapzen, on AWS (`terrain.py`). ArcticDEM terrain data: DEM(s) were created from DigitalGlobe,
+  Inc., imagery and funded under National Science Foundation awards 1043681, 1559691 and
+  1542736. Australia © Commonwealth of Australia (Geoscience Australia) 2017. Austria © offene
+  Daten Österreichs, Digitales Geländemodell (DGM) Österreich. Canada contains information
+  licensed under the Open Government Licence, Canada. Europe produced using Copernicus data and
+  information funded by the European Union, EU-DEM layers. Global ETOPO1: U.S. National Oceanic
+  and Atmospheric Administration. Mexico: INEGI, Continental relief, 2016. New Zealand
+  Copyright 2011 Crown copyright (c) Land Information New Zealand and the New Zealand
+  Government (All rights reserved). Norway © Kartverket. United Kingdom © Environment Agency
+  copyright and/or database right 2015, all rights reserved. United States 3DEP (formerly NED)
+  and global GMTED2010 and SRTM courtesy of the U.S. Geological Survey.
 - `flags.zip`: every flag of `flag-icons` (MIT) for the names of the teams, the 4x3
   SVGs as 200x150 WebP pictures (quality 75), stored as they are. After a new version
   of `flag-icons` make it again, with any headless browser that draws an SVG.

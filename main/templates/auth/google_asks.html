@@ -1,0 +1,25 @@
+# extends 'base.html'
+
+## The stop before Google asks for more than who they are (auth.google.heads_up): what
+## for, and what the page there looks like. Only until they have said yes once.
+# block content
+  <div class="auth-page">
+    <form class="auth-card" method="POST" action="{{request.path}}" hx-boost="false" data-to-google>
+      <div class="auth-head">
+        <img class="auth-logo" src="{{logo_url()}}" alt="">
+        <h1>{{_('Τώρα θα σε ρωτήσει το Google')}}</h1>
+        <p>{{why}}</p>
+      </div>
+      # for name, value in request.form.items(multi=True) if name != 'told'
+        <input type="hidden" name="{{name}}" value="{{value}}">
+      # endfor
+      <button class="btn btn-lg btn-primary btn-block" name="told" value="1"><span class="bi bi-google" aria-hidden="true"></span> {{_('Πάμε στο Google')}}</button>
+      <ul class="auth-steps">
+        ## Goes when Google has verified the site for these permissions.
+        <li><span class="bi bi-exclamation-triangle" aria-hidden="true"></span> {{_('Ίσως πει ότι δεν έχει ελέγξει την εφαρμογή. Εμείς είμαστε: πάτα το μικρό link για προχωρημένους και μετά αυτό που γράφει poures.club.')}}</li>
+        <li><span class="bi bi-check2-square" aria-hidden="true"></span> {{_('Μετά πες του ναι, και γυρνάς εδώ.')}}</li>
+      </ul>
+    </form>
+    <p class="auth-note"><a href="{{back}}">{{_('Όχι τώρα')}}</a></p>
+  </div>
+# endblock

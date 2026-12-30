@@ -112,7 +112,7 @@ def heads(keeper, keepers):
   return [one for one in keepers if keeps_the_list(one) and not (opens(one) or one.id == keeper.id)]
 
 
-def open_home(sender, sex, user_db=None, nickname=''):
+def open_home(sender, sex, user_db=None, nickname='', look=''):
   """A new house, for a member of the club or for somebody that nobody here knows yet. It
   waits for them to open their invitation. Returns its keeper."""
   person_id = model.FamilyPerson.allocate_ids(size=1)[0]
@@ -124,6 +124,7 @@ def open_home(sender, sex, user_db=None, nickname=''):
     relation=kin.KEEPER_F.key if sex == 'f' else '',
     user_key=user_db.key if user_db else None,
     sender=sender_id(sender),
+    look=look,
   )
   person_db.put()
   return person_db

@@ -24,6 +24,7 @@ import model
 import og_cards
 import photo
 import slam_store
+import summit_shirt_store
 import summits
 import util
 
@@ -105,12 +106,22 @@ def people(user_dbs):
   return [db for db in user_dbs if db and not (db.username or '').startswith('_')]
 
 
-def show(summit_db, user_dbs=None):
-  """A summit as the pages show it."""
+def span(first, last):
+  """'22–25 April 2027', or '29 April – 2 May 2027'."""
+  if first == last:
+    return i18n.format_date(last)
+  if first.month == last.month:
+    return '%d–%s' % (first.day, i18n.format_date(last))
+  return '%s – %s' % (i18n.format_date(first, 'day'), i18n.format_date(last))
+
+
+def show(summit_db, user_dbs=None, numbers=None):
+  """A summit as the pages show it. numbers: summits.numbers(), for its poster."""
   by_key = user_dbs or {}
   return {
     'db': summit_db,
     'id': summit_db.key.id(),
+    'number': (numbers or {}).get(summit_db.key.id()),
     'name': summit_db.name,
     'place': summit_db.place or '',
     'when': summits.when(summit_db, _),
@@ -137,7 +148,8 @@ def get_summit(ref):
 def summit_list():
   summit_dbs = all_summits()
   users = users_of(summit_dbs)
-  rows = [show(db, users) for db in summit_dbs]
+  numbers = summits.numbers(summit_dbs)
+  rows = [show(db, users, numbers) for db in summit_dbs]
   return flask.render_template(
     'summits.html',
     html_class='summits-page',
@@ -161,7 +173,8 @@ def summit_view(ref):
     db for db in reversed(summit_dbs) if db.name == summit_db.name and db.key != summit_db.key
   ]
   users = users_of([summit_db] + other_dbs)
-  row = show(summit_db, users)
+  numbers = summits.numbers(summit_dbs)
+  row = show(summit_db, users, numbers)
   photo_dbs = photos_of(summit_db)
   story = summits.story(summit_db, photo_dbs, slam_store.today(), row['days'])
   return flask.render_template(
@@ -176,7 +189,7 @@ def summit_view(ref):
     many_years=summits.goes_on(summit_db),
     # On a phone, and where there is more room.
     rows_of=[summits.in_a_row(len(row['people']), most) for most in (3, 5)],
-    others=[show(db, users) for db in other_dbs],
+    others=[show(db, users, numbers) for db in other_dbs],
     before=show(summit_dbs[at - 1]) if at > 0 else None,
     after=show(summit_dbs[at + 1]) if at + 1 < len(summit_dbs) else None,
     can_cover=me.admin,
@@ -425,6 +438,7 @@ def summit_form(summit_db=None):
     picked = [ndb.Key(model.User, user_id) for user_id in form.user_keys.data]
     summit_db.user_keys = [key for key in picked if key in known]
     summit_db.put()
+    summit_shirt_store.settle(summit_db)
     flask.flash('%s is saved.' % summit_db.name, category='success')
     return flask.redirect(flask.url_for('admin_summit_list'))
   return flask.render_template(
@@ -477,6 +491,7 @@ def admin_summit_delete(ref):
     flask.abort(400)
   for photo_db in photos_of(summit_db):
     drop_photo(photo_db)
+  summit_shirt_store.forget(ref)
   summit_db.key.delete()
   flask.flash('%s is deleted.' % summit_db.name, category='success')
   return flask.redirect(flask.url_for('admin_summit_list'))

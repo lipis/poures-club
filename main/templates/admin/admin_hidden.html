@@ -6,6 +6,15 @@
 # endblock
 
 # block admin_content
+  ## A file that somebody left for one of the pages (control/page_files.py).
+  # for key, name, file in files
+    <form class="admin-note" method="POST" action="{{url_for('page_file_on', key=key)}}">
+      <span class="bi bi-inbox-fill" aria-hidden="true"></span>
+      <span><strong>New for {{name}}.</strong> {{file.about}}</span>
+      {{form.csrf_token(id='file-csrf-' ~ key) if form.csrf_token}}
+      <button class="btn btn-primary">Put it on</button>
+    </form>
+  # endfor
   <div data-ideas="{{ideas|join(' ')}}">
     # for group, about, pages in groups
       <h2 class="admin-section">{{group}} <small>{{about}}</small></h2>

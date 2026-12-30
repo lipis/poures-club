@@ -146,6 +146,11 @@ def ready_of(one, viewer):
   return Ready(one, scenes) if scenes else None
 
 
+def piece(about, line):
+  """One piece of news, with what it is about in front, unless it begins with that itself."""
+  return '' if line.startswith(about) else about, line
+
+
 def ticker(viewer, ready):
   """What runs along the bottom of each channel: {its key: [(what it is about, the line)]}."""
   found = {channel.key: [] for channel in tv_guide.channels_for(viewer.in_crew)}
@@ -158,7 +163,7 @@ def ticker(viewer, ready):
     one = tv_spots.spot_of(kind, viewer)
     if one and one.news:
       where = tv_guide.TENNIS if one.club in (None, clubs.TENNIS) else tv_guide.CLUBS
-      found[where].append((_(CLUB_NAMES[one.club]) if one.club else '', one.news))
+      found[where].append(piece(_(CLUB_NAMES[one.club]) if one.club else '', one.news))
   top = ' · '.join('%d. %s' % (db.place, name_of(db)) for db in ranked()[:3])
   if top:
     found[tv_guide.TENNIS].append(('No. 1', top))
@@ -181,7 +186,7 @@ def ticker(viewer, ready):
     if one.show.is_film
   ]
   found[tv_guide.SHOP] = [
-    (one.sign, one.news)
+    piece(one.sign, one.news)
     for one in (tv_spots.spot_of(kind, viewer) for kind in tv_spots.KINDS)
     if one and one.news and one.kind in SHOPPING
   ]

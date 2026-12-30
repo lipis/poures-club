@@ -6,6 +6,7 @@ does, what it needs and how to run it.
 | Script | What it does |
 | --- | --- |
 | `dev.js` | runs the site on your computer: `pnpm dev` |
+| `page_file.py` | leaves a new file for a page that is made of one, where it waits for a yes |
 | `chess_update.py` | gets the members' new games from chess.com |
 | `chess_evals.py` | lets Stockfish read every move of the new ones, for the chess page and the profiles |
 | `garmin_snapshot.py` | saves the members' public Garmin records |

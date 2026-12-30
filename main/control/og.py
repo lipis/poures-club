@@ -1,6 +1,7 @@
 """Share images for every page, drawn on request from live data (og_image.py)."""
 
 import collections
+import contextlib
 import hashlib
 import importlib
 import threading
@@ -78,7 +79,7 @@ PAGE_CLUBS = {
   'race-page': club_keys.TENNIS,
 }
 # Goes up when these pictures change, so chat apps fetch the new ones.
-PAGES_VERSION = 8
+PAGES_VERSION = 9
 
 
 @app.template_global()
@@ -114,7 +115,16 @@ def jpg(data, max_age, private=False):
 # How many are drawn at the same time: a page with a lot of them asks for all at once,
 # and an instance is a small one.
 DRAWING = threading.BoundedSemaphore(2)
+_BIG = threading.Lock()
 KEEP = 7 * 24 * 3600
+
+
+@contextlib.contextmanager
+def drawing_alone():
+  """For what is as big as its print. That takes a third of an instance, so nothing else is drawn
+  next to it."""
+  with _BIG, DRAWING, DRAWING:
+    yield
 
 
 def drawn(card, *args, **kwargs):
@@ -669,6 +679,21 @@ def og_marathon():
 @app.route('/og/cycling.png')
 def og_cycling():
   return og_garmin(club_keys.CYCLING)
+
+
+@app.route('/og/bulldogs.png')
+def og_bulldogs():
+  """The same for everybody: a link in a chat says nothing of what goes on in there."""
+  return png(
+    og_image.render(
+      'Bulldogs',
+      kicker='Club · Οι θαμώνες',
+      subtitle='Ένα μαγαζί μάς ξέρει όλους με το μικρό μας.',
+      theme=club_keys.BULLDOGS,
+      brand=brand(),
+    ),
+    3600,
+  )
 
 
 @app.route('/og/records.png')

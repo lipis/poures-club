@@ -256,12 +256,14 @@
     # for row in show.table if row.state != 'due'
       <p>{{row.persona.nick}} <b>as {{'themselves' if loop.index is odd else 'usual'}}</b></p>
     # endfor
-    <h3>LOOKOUTS</h3>
-    # for name in show.watched
-      <p>{{name}}</p>
-    # else
-      <p>You</p>
-    # endfor
+    # if not show.in_room
+      <h3>LOOKOUTS</h3>
+      # for name in show.watched
+        <p>{{name}}</p>
+      # else
+        <p>You</p>
+      # endfor
+    # endif
     # if show.peak > 1
       <p><b>{{show.peak}}</b> at the same time, and nobody was caught</p>
     # endif

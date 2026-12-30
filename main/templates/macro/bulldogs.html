@@ -1,0 +1,68 @@
+## The pieces of the Bulldogs' page (control/bulldog.py): the front of the pub, a glass, a face.
+# import 'macro/potato.html' as spud
+
+## Somebody's face. The made-up ones of the demo are potatoes, drawn once (sprites).
+# macro face(who, size=96, class='dogs-face')
+  # if who.dress
+    <svg class="{{class}} is-potato" viewBox="0 0 58 58" aria-hidden="true"><use href="#dogs-{{who.dress}}"/></svg>
+  # else
+    <img class="{{class}}" src="{{who.avatar_url_size(size)}}" alt="" loading="lazy">
+  # endif
+# endmacro
+
+# macro sprites(people)
+  <svg class="dogs-sprites" width="0" height="0" aria-hidden="true">
+    # for who in people if who.dress
+      <symbol id="dogs-{{who.dress}}" viewBox="0 0 58 58">{{spud.potato(who.dress, 'spud-' ~ who.dress)}}</symbol>
+    # endfor
+  </svg>
+# endmacro
+
+## The pub at night. name is over its door, and seen are the ones who are in there, each at
+## their window: [(who, (x, y, width))] in the 720 x 480 of the drawing. Without them there are
+## only shadows behind the glass, for whoever isn't to know.
+# macro front(name, seen=(), more=0, shadows=false)
+  # set size = [34, 640 / (name|length + 1)]|min
+  <div class="dogs-front" aria-hidden="true">
+    <img class="dogs-house" src="/p/img/bulldogs/front.svg" alt="" width="720" height="480">
+    <svg class="dogs-name" viewBox="0 0 720 480"><text x="300" y="{{(245 + size * 0.36)|round(1)}}" font-size="{{size|round(1)}}" text-anchor="middle">{{name}}</text></svg>
+    # if shadows
+      <img class="dogs-shadows" src="/p/img/bulldogs/shadows.svg" alt="" width="720" height="480">
+    # endif
+    # for who, spot in seen
+      <span class="dogs-spot" style="--x: {{spot[0]}}; --y: {{spot[1]}}; --w: {{spot[2]}}; --n: {{loop.index0}}" title="{{who.nickname or who.name}}">{{face(who)}}</span>
+    # endfor
+    # if more
+      <span class="dogs-more">+{{more}}</span>
+    # endif
+    <img class="dogs-sign" src="/p/img/bulldogs/sign.svg" alt="" width="124" height="160">
+  </div>
+# endmacro
+
+## How full it is, from 0 to 1. The one of whoever runs the club has a handle.
+# macro glass(level, stein=false)
+  <span class="dogs-glass{{' is-stein' if stein}}" style="--level: {{level}}" aria-hidden="true"></span>
+# endmacro
+
+## The tap that puts them in one, and out of it again. look: the classes of the button.
+# macro answer(room, one, tap, yes, look='btn btn-primary', on='btn btn-default')
+  <form class="dogs-answer" method="POST" action="{{room.url('bulldogs_in', day=one.day.isoformat())}}" hx-swap="innerHTML show:none">
+    {{tap.csrf_token}}
+    # if one.is_in
+      <button class="{{on}} is-in" aria-pressed="true" title="{{_('Πάτα για να το πάρεις πίσω')}}"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Είσαι μέσα') if one.coming else _('Ήσουν κι εσύ')}}</button>
+    # else
+      <input type="hidden" name="going" value="1">
+      <button class="{{look}}" aria-pressed="false">{{yes}}</button>
+    # endif
+  </form>
+# endmacro
+
+# macro pencil(room, one)
+  # if one.can_change
+    <a class="dogs-pencil" href="{{room.url('bulldogs_evening', day=one.day.isoformat())}}" title="{{_('Αλλαγή')}}" aria-label="{{_('Αλλαγή')}}: {{one.day|date_text('weekday')}}"><span class="bi bi-pencil" aria-hidden="true"></span></a>
+  # endif
+# endmacro
+
+# macro names(users)
+{{- users|map(attribute='nickname')|join(', ') -}}
+# endmacro

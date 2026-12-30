@@ -55,6 +55,7 @@ class PokerNight(model.Base):
   later_max = ndb.IntegerProperty(default=0)
   # open (who is in) -> live (money on the table) -> closed (pot 0, all out)
   status = ndb.StringProperty(default='open', choices=['open', 'live', 'closed'])
+  began = ndb.DateTimeProperty()  # a special night: when its host pressed the big button
   closed = ndb.DateTimeProperty()
   # Nobody touched it for poker.FORGOTTEN hours, so it closed by itself
   # (poker_store.close_forgotten()). Only an admin opens it again.
@@ -84,6 +85,8 @@ class PokerNight(model.Base):
   # Who brings what the place hasn't got for the game (house_rules.SUPPLIES),
   # {'mat': player id}, or has but theirs is better, {'better-deck': player id}.
   brings = ndb.JsonProperty(default={})
+  # What each of them has in their bag (bags.py), {player id: ['jameson', 'tablet']}.
+  bags = ndb.JsonProperty(default={})
   # The one hand against Gus Hansen once it is over, and what everybody shouted
   # (poker_gus.py).
   gus = ndb.JsonProperty()
