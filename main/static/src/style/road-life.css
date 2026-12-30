@@ -43,16 +43,16 @@
     }
   }
   .story-card .road-says {
-    margin: 0 0 16px;
+    margin: 10px 0 16px;
     .road-bubble {
       background: color-mix(in srgb, var(--oc-orange-2) 45%, var(--oc-white));
     }
   }
-  ul + .road-says {
-    margin: 18px 0 0;
-  }
+  .story-card :is(ul + .road-says, .road-title .road-says),
   .road-head .road-says {
     margin: 16px 0 0;
+  }
+  .road-head .road-says {
     opacity: 1;
   }
 
@@ -324,7 +324,7 @@
     top: 0;
     left: 0;
     width: var(--way);
-    height: 100%;
+    height: calc(100% + 1px); /* a bit over the next piece, so that no line shows */
     overflow: visible;
     @media (--laptop-up) {
       left: calc(50% - var(--way) / 2);
@@ -880,6 +880,12 @@
           margin: 0 0 12px;
           font-size: 18px;
           line-height: 1.38;
+          /* Only words: bigger ones, as over there. */
+          &:last-child {
+            font-size: 25px;
+            line-height: 1.25;
+            text-wrap: pretty;
+          }
         }
         > img {
           display: block;
@@ -893,6 +899,19 @@
             max-height: 230px;
             padding: 0 16px 14px;
             object-fit: contain;
+          }
+        }
+        /* Next to each other, as tall as the tallest: a photo fills it, words stand in it. */
+        @media (--phone) {
+          display: flex;
+          flex-direction: column;
+          align-self: stretch;
+          > img:not([src$='.webp']) {
+            flex: 1 0 auto;
+            object-fit: cover;
+          }
+          > p:last-child {
+            margin: auto 0;
           }
         }
       }
