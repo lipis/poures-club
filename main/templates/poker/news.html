@@ -11,7 +11,7 @@
         # if lets_out
           <form method="POST" action="{{url_for('poker_edition_door', ref=paper.ref)}}" class="peel-door {{'is-out' if paper.leaked}}">
             {{tap.csrf_token}}
-            <span role="status"><span class="bi bi-{{'door-open-fill' if paper.leaked else 'door-closed-fill'}}" aria-hidden="true"></span> {{_('Βγήκε από την πίσω πόρτα: το διαβάζουν όλοι.') if paper.leaked else _('Δεν έχει βγει από δω μέσα.')}}</span>
+            <span role="status"><span class="bi bi-{{'door-open-fill' if paper.leaked else 'door-closed-fill'}}" aria-hidden="true"></span> {{_('Βγήκε από την πίσω πόρτα: το διαβάζουν όλοι οι Πουρέδες.') if paper.leaked else _('Δεν έχει βγει από δω μέσα.')}}</span>
             # if paper.leaked
               <button class="btn btn-default">{{_('Μάζεψέ το')}}</button>
             # else

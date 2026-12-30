@@ -16,11 +16,10 @@
 
   pnpm install                            # once, for the letters
   uv run bin/poker_chips_scene.py         # all of them, a few minutes
-  uv run bin/poker_chips_scene.py case    # only one: bags, share, case, stack-1500 and so on
+  uv run bin/poker_chips_scene.py case    # only one: bags, case, stack-1500 and so on
   uv run bin/poker_chips_scene.py case --blend scene.blend    # to look round in Blender
 
-They go to main/static/img/chips/, and the one that a link to the page shows, `share`, to
-main/og/pages/chips.jpg. A centimetre is one unit in Blender."""
+They go to main/static/img/chips/. A centimetre is one unit in Blender."""
 
 import argparse
 import io
@@ -44,12 +43,8 @@ sys.path.append(os.path.join(chips.ROOT, 'main'))
 import poker_tour  # noqa: E402
 import poures_chips  # noqa: E402
 
-# Where a picture goes, and as what.
-SITE = os.path.join(chips.SITE, '%s.webp'), {'format': 'WEBP', 'quality': 84, 'method': 6}
-SHARE = (
-  os.path.join(chips.ROOT, 'main', 'og', 'pages', 'chips.jpg'),
-  {'format': 'JPEG', 'quality': 88, 'optimize': True, 'progressive': True},
-)
+# What a picture is saved as.
+LOOK = {'format': 'WEBP', 'quality': 84, 'method': 6}
 R, T, ROUND = chips.RADIUS / 10, chips.THICK / 10, chips.ROUND / 10
 SCRATCH = tempfile.mkdtemp()
 TONES = {**chips.TONES, 'steel': '#ced4da', 'sun': '#ffd43b', 'felt': '#2b8a3e', 'night': '#1a1d21'}
@@ -407,12 +402,6 @@ def bags():
   return 1600, 800
 
 
-def share():
-  """The same as wide as a link's picture is, with more over them and under them."""
-  bags()
-  return 1200, 630
-
-
 ###############################################################################
 # The case
 ###############################################################################
@@ -611,7 +600,6 @@ def stack(worth):
 
 SCENES = {
   'bags': bags,
-  'share': share,
   'case': case,
   **{'stack-%d' % worth: stack(worth) for worth in poker_tour.STACKS},
 }
@@ -636,13 +624,9 @@ def main():
       bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(args.blend), compress=True)
     scene.render.filepath = os.path.join(SCRATCH, name + '.png')
     bpy.ops.render.render(write_still=True)
-    path, look = SHARE if name == 'share' else SITE
-    path = path.replace('%s', name)
     out = io.BytesIO()
-    Image.open(scene.render.filepath).convert('RGB').save(out, **look)
-    chips.write(
-      os.path.join(args.out or os.path.dirname(path), os.path.basename(path)), out.getvalue()
-    )
+    Image.open(scene.render.filepath).convert('RGB').save(out, **LOOK)
+    chips.write(os.path.join(args.out or chips.SITE, name + '.webp'), out.getvalue())
 
 
 if __name__ == '__main__':
