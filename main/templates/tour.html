@@ -385,10 +385,12 @@
     <div class="tour-tiles">
       # for key, icon, name in all_clubs
         # set stand = stands[key] if me else none
-        # if me and stand.how in ('out', 'waits') and key not in by_invitation and not is_locked(key)
-          ## One tap knocks at its door, another one takes it back.
-          <button type="button" class="tour-tile" data-tour-club="{{key}}" data-stand="{{stand.how}}" {{'data-opens' if opens(key)}} aria-pressed="{{'false' if stand.how == 'out' else 'true'}}"><img src="/p/img/clubs/{{icon}}.svg" alt=""><span>{{_(name)}}</span>
+        # if me and key not in by_invitation and (stand.how == 'called' or (stand.how in ('out', 'waits') and not is_locked(key)))
+          ## One tap knocks at its door or says yes to whoever called them, another one takes
+          ## it back.
+          <button type="button" class="tour-tile" data-tour-club="{{key}}" data-stand="{{stand.how}}" {{'data-opens' if stand.how == 'called' or opens(key)}} aria-pressed="{{'true' if stand.how == 'waits' else 'false'}}"><img src="/p/img/clubs/{{icon}}.svg" alt=""><span>{{_(name)}}</span>
             <small class="tour-tile-out"><span class="bi bi-plus-lg"></span> {{_('Μπες') if opens(key) else _('Ζήτα το')}}</small>
+            <small class="tour-tile-called"><span class="bi bi-envelope-fill"></span> {{_('Σε θέλουν')}}</small>
             <small class="tour-tile-waits"><span class="bi bi-hourglass-split"></span> {{_('Περιμένεις')}}</small>
             <small class="tour-tile-in"><span class="bi bi-check-lg"></span> {{_('Μέσα')}}</small>
           </button>
@@ -396,6 +398,8 @@
           <span class="tour-tile {{'soon' if key not in links}}" data-tour-club="{{key}}" data-stand="{{stand.how if me}}"><img src="/p/img/clubs/{{icon}}.svg" alt=""><span>{{_(name)}}</span>
             # if me and stand.how == 'in'
               <small><span class="bi bi-check-lg"></span> {{_('Μέσα')}}</small>
+            # elif me and stand.how == 'called'
+              <small><span class="bi bi-envelope-fill"></span> {{_('Σε θέλουν')}}</small>
             # elif me and stand.how == 'waits'
               <small><span class="bi bi-hourglass-split"></span> {{_('Περιμένεις')}}</small>
             # elif me and stand.how == 'shut'
@@ -416,15 +420,13 @@
         {{club_tap_form().csrf_token}}
         <p data-tour-failed role="alert" hidden>{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}</p>
         # if not me.poker_site and 'poker' not in unheard_clubs()
-          <a class="tour-open" href="{{url_for('club_poker')}}" data-tour-needs="poker" data-tour-at="in" {{'hidden' if 'poker' not in mine}}>{{_('Παίζεις πόκερ online;')}} <span class="bi bi-arrow-right"></span></a>
+          <a class="tour-open" href="{{url_for('club_poker')}}" data-tour-needs="poker" {{'hidden' if 'poker' not in mine}}>{{_('Παίζεις πόκερ online;')}} <span class="bi bi-arrow-right"></span></a>
         # endif
         # if not me.chess
-          <a class="tour-open" href="{{url_for('club_chess')}}" data-tour-needs="chess" data-tour-at="in" {{'hidden' if 'chess' not in mine}}>{{_('Βάλε το όνομά σου στο chess.com')}} <span class="bi bi-arrow-right"></span></a>
+          <a class="tour-open" href="{{url_for('club_chess')}}" data-tour-needs="chess" {{'hidden' if 'chess' not in mine}}>{{_('Βάλε το όνομά σου στο chess.com')}} <span class="bi bi-arrow-right"></span></a>
         # endif
         # if me.watch == 'garmin' and not me.garmin
-          ## A Garmin may also open the door they wait at.
-          # set at = ('in', 'waits') if garmin_opens() else ('in',)
-          <a class="tour-open" href="{{url_for('club_cycling' if stands.marathon.how not in at else 'club_marathon')}}" data-tour-needs="marathon cycling" data-tour-at="{{at|join(' ')}}" {{'hidden' if stands.marathon.how not in at and stands.cycling.how not in at}}>{{_('Βάλε τα ρεκόρ σου')}} <span class="bi bi-arrow-right"></span></a>
+          <a class="tour-open" href="{{url_for('club_marathon' if 'marathon' in mine else 'club_cycling')}}" data-tour-needs="marathon cycling" {{'hidden' if 'marathon' not in mine and 'cycling' not in mine}}>{{_('Βάλε τα ρεκόρ σου')}} <span class="bi bi-arrow-right"></span></a>
         # endif
         <button type="button" class="tour-open tour-again" data-tour-again><span class="bi bi-arrow-counterclockwise"></span> {{_('Ξανά από την αρχή')}}</button>
       </div>

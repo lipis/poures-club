@@ -23,7 +23,7 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | --- | --- | --- |
 | Visitor | not signed in | look at everything that is public |
 | Tennis fan | came to watch a live match | the same, and add a photo of it once they sign in |
-| New user | signed in, and in no club yet | the same, starting from the lobby: every club but Poker, with whoever is first in it |
+| New user | signed in, and in no club yet | the same, starting from the lobby: every club but Poker, with whoever is first in it and one tap that asks for it |
 | Member | in a club | see what is only for the crew too, like the birthdays and Panta Rhei |
 | Player | a member of the Tennis club | log matches, bet, enter Slams, play for any country |
 | Captain | one per club | run that club: who gets in, its members, its events, a message to everybody |
@@ -37,18 +37,29 @@ badge of their own: what they were in 2002, what they are now, and a potato that
 two things with its skin and its outfit. Nobody types it, it follows what they run and the
 clubs that they are in. From 1 February 2027 each of them can turn off their own.
 
-Sign-in is with Google only, and it puts nobody in a club. **All of them are locked for
-now**: nobody can ask to get in, and only whoever runs a club puts somebody in it, so its
-captain, a founder or an admin. Two of them are special:
+Sign-in is with Google only, and it puts nobody in a club. **Getting into one takes two:**
+whoever wants in, and whoever has the club.
+
+- **You ask**, with one tap in the lobby, on the page of the club, on your profile or at the
+  end of the tour. Its captain hears it on the phone, sees everybody who is at the door in one
+  list, and says yes or no to each. You hear the answer. After a no you can ask again in a
+  week.
+- **Or they call you**, from the same page, and you say yes or no. A no changes nothing. The
+  captain's own call needs only your yes. The founders and the admins can call you too, and
+  answer in the captain's place.
+- **There is no other way in.** Nobody is put in a club, nobody answers for themselves, and
+  a watch opens nothing: its records come after. While a club has no captain, its door is for
+  the founders and the admins.
+
+Two of them are special:
 
 - **Tennis** is the ranking, and whoever is in it is on it. Whoever leaves keeps their
   history, and their page says "Retired".
-- **Agents** calls you. A member invites you, you say yes or no, and after a yes
-  the captain has the last word. A no changes nothing.
+- **Agents** is by invitation only. Any of its members can call you, and after your yes the
+  captain has the last word.
 
-The locked ones are in `LOCKED`, in `main/clubs.py`. A club that isn't there has a door:
-one tap on its page asks, and its captain hears it on the phone and says yes or no.
-After a no you can ask again in a week. In Marathon and Cycling a Garmin opens it at once.
+A club can also be locked, in `LOCKED` in `main/clubs.py`: then nobody asks for it, and it
+only calls.
 
 ## Who runs what
 
@@ -410,14 +421,16 @@ out. After the draw the postcards are of whoever is still in.
 ## Poker nights
 
 **The poker club plays underground.** It is New York in the first years of the century,
-everybody has just learned Texas Hold'em, and the old gang is back in the basement of the
-local pub, O'Poures. What goes on down there is for its members and the admins: the nights,
-who plays and who won, the stakes, the money, the places, the talk. The rest of the crew finds
-a steel door in the cellar, with a potato in a leather jacket in front of it that says they're
-closed tonight, and so does a founder who isn't in the club. Nothing comes out but the Elo
-and how a tournament ended for each of them, once it is over, and whatever the owner of the
-place lets the paper say. **And nothing of it leaves the crew:** whoever isn't signed in, or is
-still in the lobby, finds no page of it, no picture, no ad and no word.
+everybody has just learned Texas Hold'em, and the old gang is back in the basement of the local
+pub, O'Poures. What goes on down there is for its members and the admins: the nights, who plays
+and who won, the stakes, the money, the places, the talk. The rest of the crew finds a steel
+door in the cellar, with a potato in a leather jacket in front of it that says they're closed
+tonight, and so does a founder who isn't in the club. They can ask to get in there, and hear
+that the owner decides, but not who that is. Nothing comes out but the Elo and how a tournament
+ended for each of them, once it is over, and whatever the owner of the place lets the paper
+say. **And nothing of it leaves the crew:** whoever isn't signed in, or is still in the lobby,
+finds no page of it, no picture, no ad and no word, unless the club calls them. Then they have
+an invitation, and nothing else.
 
 **Every big night makes the front page** of The Daily Peel, the paper on the bar: a
 tournament, or a night with a name of its own. Nobody writes it. The headline, the photo and

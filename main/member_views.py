@@ -24,7 +24,7 @@ MAIN = [
 ]
 
 # Views that are a club's players: the list says so in its title and offers
-# "Add player" (put a member in the club, or add someone new) instead of
+# "Add player" (call a member to the club, or add someone new) instead of
 # "New member". Tennis is the ranking today; padel can join the same way.
 PLAYER_VIEWS = {
   'tennis': {
