@@ -51,7 +51,8 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   `templates/macro/athlete_scene.html`, as WebP pictures (quality 82), stored as they are. Take
   one again when its look changes, and raise `ANIMALS` in `og_cards.py`.
 - `personas.zip`: the characters of the Poker club (`poker_cast.py`) by their key, for the share
-  image of each one (`persona_card()` in `og_cards.py`): browser screenshots of `face()` in
+  image of each one (`persona_card()` in `og_cards.py`) and for the photos on the front page of
+  its paper (`front_page_card()`): browser screenshots of `face()` in
   `templates/macro/persona.html`, 400px wide over the flag, as WebP pictures (quality 82),
   stored as they are. Take one again when its look changes, and raise the `v` in
   `control/poker_persona.py`.

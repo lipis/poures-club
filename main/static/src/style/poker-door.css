@@ -1,7 +1,7 @@
 /* Where the Poker club plays, for the rest of the world (poker/door.html,
-   macro/poker_door.html): New York at night, a shop with potatoes, and under it a steel
-   door that stays shut, with a potato in leather in front of it. The same bouncer stands
-   in the tour of the clubs and on the TV. */
+   macro/poker_door.html): New York at night, the local pub, and under it a steel door that
+   stays shut, with a potato in leather in front of it. The same bouncer stands in the tour
+   of the clubs and on the TV. */
 .history-page .pdoor-night {
   overflow: hidden;
   background:
@@ -103,6 +103,11 @@
   font-size: 13px;
   letter-spacing: 0.04em;
 }
+.pdoor-pub {
+  fill: var(--oc-yellow-5);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
 .pdoor-open {
   fill: var(--oc-red-7);
   font-size: 10.5px;
@@ -115,39 +120,58 @@
     animation: pdoor-ride 13s linear infinite;
   }
 }
+/* The neon on the bricks: a shamrock that is a club, and the name of the pub by hand. It is
+   measured like the drawing under it (macro street()): --wide is how much of that its box
+   shows, --from where it starts and --sign how high it hangs. */
 .pdoor-sign {
+  --unit: calc(100cqw / var(--wide, 560));
   position: absolute;
-  top: -1.2cqw;
-  left: 14%;
+  top: calc(var(--sign, 17) * var(--unit));
+  left: calc((54 - var(--from, 0)) * var(--unit));
   z-index: 1;
-  display: grid;
-  justify-items: center;
-  width: 49%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.14em;
+  width: calc(322 * var(--unit));
   color: var(--oc-white);
-  font-family: var(--font-family-display);
-  font-size: 7.6cqw;
+  font-size: calc(47 * var(--unit));
   line-height: 1;
-  text-shadow:
-    0 0 0.04em var(--glow, var(--oc-pink-5)),
-    0 0 0.16em var(--glow, var(--oc-pink-5)),
-    0 0 0.42em var(--glow, var(--oc-pink-5));
+  white-space: nowrap;
+}
+.pdoor-neon {
+  color: var(--oc-white);
+  :is(b, i) {
+    text-shadow:
+      0 0 0.05em var(--glow),
+      0 0 0.18em var(--glow),
+      0 0 0.45em var(--glow);
+  }
   b {
-    font-weight: 800;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
+    --glow: var(--oc-yellow-5);
+    font-family: var(--font-family-hand);
+    font-weight: 400;
     animation: pdoor-flicker 6s linear infinite;
   }
-  > span {
-    --glow: var(--oc-yellow-5);
-    margin-bottom: -0.2em;
-    font-family: var(--font-family-hand);
-    font-size: 0.72em;
-    font-weight: 400;
-    rotate: -5deg;
-    text-shadow:
-      0 0 0.04em var(--glow),
-      0 0 0.16em var(--glow),
-      0 0 0.42em var(--glow);
+  i {
+    --glow: var(--oc-green-5);
+    font-size: 0.78em;
+    rotate: -8deg;
+    color: var(--oc-green-2);
+  }
+}
+/* And as the name of the page. */
+.history-page .pdoor-hero .pdoor-title {
+  display: flex;
+  align-items: center;
+  gap: 0.1em;
+  margin: 12px 0 16px;
+  font-size: clamp(44px, 15vw, 92px);
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  @media (--laptop-up) {
+    font-size: clamp(64px, 7vw, 96px);
   }
 }
 .pdoor-door {
@@ -306,7 +330,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pdoor-sign b,
+  .pdoor-neon b,
   .pdoor-pupil,
   .pdoor-door.is-knocked .pdoor-leaf {
     animation: none;

@@ -10,6 +10,7 @@ import config
 import former
 import i18n
 import og_image
+import poker_club
 import recency
 import seasons
 import util
@@ -154,6 +155,8 @@ app.jinja_env.globals['founder_name'] = founder_name
 app.jinja_env.globals['member'] = member
 app.jinja_env.globals['player_href'] = player_href
 app.jinja_env.globals['poker_christmas'] = poker_christmas
+app.jinja_env.globals['poker_pub'] = poker_club.PUB
+app.jinja_env.globals['poker_owner'] = '%s “%s” %s' % poker_club.OWNER
 app.jinja_env.globals['recency_meter'] = recency_meter
 app.jinja_env.globals['year_now'] = year_now
 app.jinja_env.globals['founder_avatar'] = founder_avatar

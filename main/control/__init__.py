@@ -75,6 +75,7 @@ from .card_back import *
 from .poker_house import *
 from .poker_persona import *
 from .poker_cameras import *
+from .poker_news import *
 from .poker_office import *
 from .gus_story import *
 from .hidden_page import *
