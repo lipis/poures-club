@@ -290,6 +290,10 @@
     gap: 0;
     padding: 0 4cqw;
   }
+  /* Below the lines of the deck. */
+  .fr-real {
+    top: 7.5cqh;
+  }
 }
 .sn-hull {
   position: absolute;
@@ -508,7 +512,7 @@
   position: relative;
   grid-area: says;
   justify-self: start;
-  max-width: 12.5em;
+  max-width: 11.2em;
   padding: 0.6em 0.8em 0.65em;
   border-radius: 0.7em;
   background: var(--oc-white);
