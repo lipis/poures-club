@@ -11715,7 +11715,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual(len(self.evening().going_keys), 2)
     self.assertEqual(self.model.Config.get_master_db().bulldogs_pub, self.PUB)
     # Whoever may ask to get in finds the door, and what everybody gets says nothing.
-    self.open_doors('bulldogs')
     self.assertIn(
       'Χτύπα και σου ανοίγει το αφεντικό.', self.as_seen_by(self.neo, '/clubs/bulldogs/')
     )

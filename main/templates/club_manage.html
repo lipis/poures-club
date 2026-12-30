@@ -90,10 +90,6 @@
           {{founder_note(key)}}
         </div>
       </header>
-      # if key == 'bulldogs' and bulldogs_typed() is not none
-        {{bulldogs_box()}}
-      # endif
-
       ## Whoever asks to get in (invites.py). A no is theirs to take back for ten minutes.
       # if guests
         <section class="cm-card {{'cm-door' if guests.door}}" id="requests">
@@ -139,6 +135,10 @@
             # endfor
           </ul>
         </section>
+      # endif
+
+      # if key == 'bulldogs' and bulldogs_typed() is not none
+        {{bulldogs_box()}}
       # endif
 
       {{branch.card(key)}}
