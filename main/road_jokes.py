@@ -1,5 +1,6 @@
 """What the special stories of the page of road.py say: the joke on each and the numbers in
-it. road_story.py draws them, and the plain one of the whole page is in control/road.py.
+it. road_story.py draws them, and road_life_story.py the ones of what the page says in words
+(road_life.py). What the one of the whole page says is in control/road.py.
 
 Every number is worked out from the runs and the rides, so that it stays right as more of
 them come in, and a part of the page with nothing to tell has no story. tell() gives one of
@@ -13,22 +14,27 @@ import greek
 import i18n
 import my_runs
 import road
+import road_life_story
 import road_story
 
 from i18n import gettext as _
 
 # spots: the parts of the page that it is about, their ids there. title: what is on it, for
-# whoever can't see it. draw: gets the photos of those in `who`, and the name and the address
-# that go on top. more: what it changes with, apart from the file of the page and their photos.
-Story = collections.namedtuple('Story', 'spots title draw who more', defaults=((), ''))
+# whoever can't see it. draw: gets the photos of those in `who`, then the pictures of the file
+# in `pictures`, that are names of road_life.py or None for no picture, and the name and the
+# address that go on top. more: what it changes with, apart from the file of the page and
+# their photos.
+Story = collections.namedtuple('Story', 'spots title draw who more pictures', defaults=((), '', ()))
 
 MONTHS = 72  # in the barcode of the bill, the latest ones
 
 
-def tell(which, data, rider_db, friend):
-  """One of them, or None. which: a name in STORIES or the id of a journey. data: the file of
-  the page. friend: gives the one who runs next to them, their runs and the last day that is
-  in (control/road.py)."""
+def tell(which, data, rider_db, friend, life):
+  """One of them, or None. which: a name in STORIES or in WORDS, or the id of a journey. data:
+  the file of the page. friend: gives the one who runs next to them, their runs and the last
+  day that is in (control/road.py). life: what the page says in words (road_life.tell())."""
+  if which in WORDS:
+    return WORDS[which](life, rider_db)
   if which in STORIES:
     return STORIES[which](data, rider_db, friend)
   for trips in road.journeys(data['trips'], data['rides']):
@@ -37,9 +43,10 @@ def tell(which, data, rider_db, friend):
   return None
 
 
-def tell_all(data, rider_db, friend):
+def tell_all(data, rider_db, friend, life):
   """{which: Story} of all that there are."""
-  told = {which: story(data, rider_db, friend) for which, story in STORIES.items()}
+  told = {which: story(life, rider_db) for which, story in WORDS.items()}
+  told |= {which: story(data, rider_db, friend) for which, story in STORIES.items()}
   for trips in road.journeys(data['trips'], data['rides']):
     told[road.journey_id(trips)] = journey(data, rider_db, trips)
   return {which: story for which, story in told.items() if story}
@@ -318,5 +325,103 @@ def crazy(data, rider_db, friend):
   return Story(['crazy'], _('Τα πιο τρελά'), draw)
 
 
+###############################################################################
+# What the page says in words (road_life.py)
+###############################################################################
+def signed(life, rider_db):
+  """Whose words they are, and what they own."""
+  return {'name': rider_db.name, 'line': life.get('academy', {}).get('line')}
+
+
+def today(life, rider_db):
+  """The toast of the holidays, or the line of any other day."""
+  said = life.get('today')
+  if not said:
+    return None
+  if 'year' in said:
+    title, more = ' '.join(said['title']), said['year']
+    draw = lambda photos, **top: road_life_story.toast_story(
+      figure=photos[0],
+      label=said['kicker'],
+      title=said['title'],
+      says=said.get('short') or said['lines'][0],
+      year=said['year'],
+      cheers=said['end'],
+      **signed(life, rider_db),
+      **top,
+    )
+  else:
+    title, more = said['text'], said['day']
+    draw = lambda photos, **top: road_life_story.line_story(
+      figure=photos[0],
+      label=_('Η κουβέντα της ημέρας'),
+      day=i18n.format_date(said['day']),
+      text=said['text'],
+      turn=said['number'],
+      **signed(life, rider_db),
+      **top,
+    )
+  return Story(['today'], title, draw, more=more, pictures=[said['picture']])
+
+
+def in_two(title):
+  """A title on two lines, as even as its words let them be."""
+  words = title.split()
+  cuts = [(' '.join(words[:n]), ' '.join(words[n:])) for n in range(1, len(words))]
+  return list(min(cuts, key=lambda lines: max(map(len, lines)))) if cuts else [title]
+
+
+def steps(life, rider_db):
+  """How it all began and what came of it: the first of the steps, the last one and as many in
+  between as there is room for."""
+  told = life.get('steps')
+  if not told or len(told['rows']) < 2:
+    return None
+  rows, most = told['rows'], len(road_life_story.PLACES)
+  if len(rows) > most:
+    rows = [rows[round(n * (len(rows) - 1) / (most - 1))] for n in range(most)]
+  draw = lambda photos, **top: road_life_story.steps_story(
+    figures=photos,
+    signs=[str(row['day'].year) if row['day'] else row.get('when') for row in rows],
+    title=in_two(told['title']),
+    line=told['text'],
+    says=told.get('says'),
+    **top,
+  )
+  return Story(['steps'], told['title'], draw, pictures=[row['picture'] for row in rows])
+
+
+def news(life, rider_db):
+  """What the papers wrote: the lead story and the first ones after it."""
+  told = life.get('news')
+  if not told or not told['rows']:
+    return None
+  rows, years = told['rows'][:4], sorted({row['day'].year for row in told['rows']})
+
+  def draw(photos, brand, link):
+    *prints, face = photos
+    stories = [
+      (
+        photo,
+        row['title'],
+        '%s, %s' % (row['paper'], i18n.format_date(row['day'], 'short' if index else 'long')),
+      )
+      for index, (photo, row) in enumerate(zip(prints, rows, strict=True))
+    ]
+    return road_life_story.news_story(
+      name=_('Η Πατάτα'),
+      motto=_('Επισκόπηση Τύπου'),
+      strip=[brand, told['title'], '–'.join(map(str, years[:1] + years[1:][-1:]))],
+      lead=stories[0],
+      others=stories[1:],
+      face=face,
+      link=link,
+    )
+
+  pictures = [row.get('picture') for row in rows] + [life.get('face')]
+  return Story(['news'], '%s: %s' % (told['title'], rows[0]['title']), draw, pictures=pictures)
+
+
 # By the id of their part of the page, in its order.
+WORDS = {'today': today, 'steps': steps, 'news': news}
 STORIES = {'climb': climb, 'days': days, 'long': long, 'together': together, 'crazy': crazy}

@@ -40,6 +40,15 @@
 # endmacro
 
 
+## The name of a generation (family_cohorts.py), of whoever has one, or of one of them. It leads
+## to its card.
+# macro cohort(cohort, name='')
+  # if cohort
+    <a class="family-cohort" data-cohort="{{cohort.key}}" href="{{url_for('family_cohorts_view')}}#{{cohort.key}}"><span>{{cohort.icon}} {{name or _(cohort.one or cohort.name)}}</span></a>
+  # endif
+# endmacro
+
+
 ## A number, digit by digit: every clock has its own kind (family-clock.css).
 # macro digits(text)
 {% for one in text %}{% if one == ':' %}<em>:</em>{% else %}<i>{{one}}</i>{% endif %}{% endfor %}

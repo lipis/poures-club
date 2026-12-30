@@ -12,11 +12,8 @@
       color-mix(in srgb, var(--oc-teal-9) 38%, var(--oc-gray-9)),
       color-mix(in srgb, var(--oc-gray-9) 70%, var(--oc-black)) 75%
     );
-    .history-kicker .bi {
-      color: var(--oc-red-8);
-    }
   }
-  /* The lines go on behind the letter, and step back for it. */
+  /* The lines go on behind the words, and step back for them. */
   .run-hero-text {
     --veil: color-mix(in srgb, var(--oc-gray-9) 84%, transparent);
     padding-bottom: 36px;
@@ -38,28 +35,87 @@
     width: fit-content;
     margin-bottom: 16px;
   }
-  .run-hero .road-letter {
+  .run-hero .road-warm-up {
     color: var(--oc-white);
     font-size: clamp(19px, 1.7vw, 25px);
     line-height: 1.4;
-    text-wrap: pretty;
   }
-  .run-hero .road-chase {
-    margin-top: 10px;
+  .run-hero .road-ready {
+    margin-top: 4px;
     color: var(--oc-yellow-4);
-    font-size: clamp(16px, 1.4vw, 20px);
-    font-weight: 600;
-    line-height: 1.4;
+    font-family: var(--font-family-display);
+    font-size: clamp(27px, 2.6vw, 40px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
     text-wrap: balance;
   }
-  .run-hero .road-sign {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 18px;
-    color: var(--oc-gray-3);
+  /* The fans, in front of the end of the map. They all jump when it opens, one after the
+     other, and as long as the map plays. */
+  .run-map:has(+ .road-fans) {
+    min-height: 360px;
+    @media (--laptop-up) {
+      min-height: 540px;
+    }
+    p {
+      top: 6px;
+      bottom: auto;
+      @media (--laptop-up) {
+        top: 20px;
+      }
+    }
   }
-  .road-sign img,
+  .run-hero-text:has(~ .road-fans) {
+    @media (--laptop-up) {
+      grid-area: 1 / 1 / span 2;
+    }
+  }
+  .road-fans {
+    --wide: 84px;
+    height: calc(var(--wide) * 1.25);
+    margin: calc(var(--wide) * -0.6) 0 -12px;
+    pointer-events: none;
+    @media (--laptop-up) {
+      --wide: 122px;
+      grid-area: 2 / 1 / auto / -1;
+    }
+    div {
+      position: absolute;
+      inset: auto 0 0;
+      display: flex;
+      justify-content: center;
+      &:first-child {
+        --wide: 62px;
+        bottom: 26px;
+        filter: brightness(0.5);
+        @media (--laptop-up) {
+          --wide: 92px;
+          bottom: 38px;
+        }
+      }
+    }
+    i {
+      box-sizing: border-box;
+      display: grid;
+      flex: 0 0 var(--wide);
+      place-items: center;
+      height: calc(var(--wide) * 122 / 112);
+      margin: 0 calc(var(--wide) * -0.12);
+      padding: 0 calc(var(--wide) * 0.03) calc(var(--wide) * 0.42) 0;
+      background: url('/p/img/road/fans.svg') calc(var(--fan) * 100% / 7) 0 / 800% 100%;
+      color: var(--oc-red-8);
+      font-family: var(--font-family-hand);
+      font-size: calc(var(--wide) * min(0.26, 1.15 / var(--letters, 1)));
+      font-style: normal;
+      line-height: 1;
+      @media (prefers-reduced-motion: no-preference) {
+        animation: road-fan 0.5s ease-in-out calc(0.6s + var(--place) * 0.09s);
+        .is-playing & {
+          animation: road-fan 0.55s ease-in-out calc(var(--place) * -0.23s) infinite;
+        }
+      }
+    }
+  }
   .road-score img,
   dt img {
     width: 40px;
@@ -1011,5 +1067,11 @@
         }
       }
     }
+  }
+}
+
+@keyframes road-fan {
+  50% {
+    translate: 0 -16%;
   }
 }

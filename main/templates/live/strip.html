@@ -10,7 +10,7 @@
     <input type="hidden" name="as" value="{{place}}">
     {{buttons.knows()}}
     <header class="pad-top">
-      # if on
+      # if not show.over
         {{buttons.role()}}
       # else
         <p class="strip-title">{{_('Διόρθωσε το σκορ')}}</p>
@@ -36,7 +36,7 @@
       <button class="strip-note" name="do" value="alone"><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Άφησέ το να παίξει μόνο του')}}</button>
     # elif helps
       <p class="strip-note"><span class="bi bi-people-fill" aria-hidden="true"></span> {{_('Αν πατήσετε δύο τον ίδιο πόντο, μετράει μία φορά.')}}</p>
-    # elif live_db.match_key
+    # elif show.over and live_db.match_key
       <p class="strip-note"><span class="bi bi-list-ol" aria-hidden="true"></span> {{_('Ό,τι αλλάζεις εδώ περνάει και στη βαθμολογία.')}}</p>
     # endif
     <p class="pad-lost" role="status"><span class="bi bi-wifi-off" aria-hidden="true"></span> {{_('Χωρίς σήμα. Ό,τι πάτησες θα μετρήσει μόλις γυρίσει.')}}</p>
