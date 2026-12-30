@@ -41,6 +41,8 @@ from google.appengine.api import memcache
 from google.appengine.ext import deferred
 from google.appengine.ext import ndb
 
+import academy
+import academy_store
 import club_notify
 import clubs
 import i18n
@@ -76,8 +78,11 @@ def is_member(user_db, club):
 
 
 def decides(user_db, club):
-  """The captain, and the founders and the admins in the captain's place."""
-  return bool(user_db and user_db.active and (user_db.admin or clubs.runs(user_db, club)))
+  """The captain, and the founders and the admins in the captain's place. For running and
+  riding whoever has the Academy too."""
+  if not user_db or not user_db.active:
+    return False
+  return user_db.admin or clubs.runs(user_db, club) or academy.keeps(user_db, club)
 
 
 def has_key(user_db, club):
@@ -131,13 +136,20 @@ def captain(club):
   return clubs.owners(owner_dbs).get(club)
 
 
+def _coach(club):
+  """Whoever has the Academy, for the doors that are theirs."""
+  branch = academy_store.branch() if club in academy.CLUBS else None
+  return branch.owner if branch else None
+
+
 def needs_captain(club, by_id):
   """Whether a yes to an invitation of this member waits for one more: not when
-  the captain sent it. With no captain, whoever runs the club is as good."""
-  captain_db = captain(club)
-  if captain_db:
+  the captain sent it, or whoever has the Academy. With no captain, whoever runs the club
+  is as good."""
+  captain_db, by_db = captain(club), model.User.get_by_id(by_id)
+  if captain_db and not academy.keeps(by_db, club):
     return captain_db.key.id() != by_id
-  return not decides(model.User.get_by_id(by_id), club)
+  return not decides(by_db, club)
 
 
 ###############################################################################
@@ -413,13 +425,13 @@ def news(club, user_id, at, did_id, now=None):
     if not memcache.add(_knock_tag(club, user_id, invite.state), 1, time=push.JOINED_QUIET):
       return 0
   user_db, by_db = ndb.get_multi([ndb.Key(model.User, key) for key in (user_id, invite.by)])
-  captain_db = captain(club) if invite.state in AT_ONCE else None
+  keepers = [captain(club), _coach(club)] if invite.state in AT_ONCE else []
   to_dbs = {
     ASKED: [user_db],
-    YES: [captain_db],
+    YES: keepers,
     NO: [by_db],
     REFUSED: [user_db, by_db],
-    IN: [user_db, by_db, captain_db],
+    IN: [user_db, by_db, *keepers],
   }[invite.state]
   people = {db.key.id(): db for db in to_dbs if db and db.key.id() != did_id}
   heard = sum(_send(to_db, club, invite, user_db) for to_db in people.values())
@@ -439,6 +451,8 @@ def _send(to_db, club, invite, user_db):
   with push.in_lang(to_db):
     title, body = text(club, invite.state, user_db, mine)
     url = _url(club, invite, user_db, mine)
+    if not mine and academy.keeps(to_db, club):
+      url = flask.url_for('academy_bench') + '#now'
   return push.send(to_db, title, body, url, tag=_tag(club, user_db), again=True)
 
 

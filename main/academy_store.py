@@ -16,16 +16,22 @@ def everybody():
   return model.User.query(model.User.academy > '').fetch()
 
 
+def _read():
+  ids = memcache.get(WHO)
+  if ids is None:
+    ids = [db.key.id() for db in everybody()]
+    memcache.set(WHO, ids, time=KEEP)
+  user_dbs = ndb.get_multi([ndb.Key(model.User, user_id) for user_id in ids])
+  return next(iter(academy.branches(filter(None, user_dbs))), None)
+
+
 def branch():
   """The one that is open, or None. Every page asks, for its footer, so memcache has the ids
   until an admin changes something (forget)."""
+  if not flask.has_app_context():
+    return _read()  # a task
   if 'academy_branch' not in flask.g:
-    ids = memcache.get(WHO)
-    if ids is None:
-      ids = [db.key.id() for db in everybody()]
-      memcache.set(WHO, ids, time=KEEP)
-    user_dbs = ndb.get_multi([ndb.Key(model.User, user_id) for user_id in ids])
-    flask.g.academy_branch = next(iter(academy.branches(filter(None, user_dbs))), None)
+    flask.g.academy_branch = _read()
   return flask.g.academy_branch
 
 

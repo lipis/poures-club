@@ -5,6 +5,7 @@ import {initLeds} from '../common/led';
 import {initNav} from '../common/nav';
 import {pageSignal} from '../common/page';
 import {initCommon, initCommonPage} from '../common/util';
+import {initAcademyNow} from './academy-now';
 import {initAgents} from './agents';
 import {initAuth} from './auth';
 import {initBackstage} from './backstage';
@@ -142,6 +143,7 @@ export const initPage = (): void => {
   if (html.contains('auth')) initAuth();
   if (html.contains('user-list')) initUserList();
   if (html.contains('user-merge')) initUserMerge();
+  initAcademyNow();
   initAgents();
   initBig3();
   initPokerDoor();

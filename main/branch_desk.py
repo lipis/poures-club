@@ -29,11 +29,11 @@ import model
 import push
 
 KEPT = timedelta(days=120)  # since something was seen to: whatever waits is newer than that
-COUNTED = 10 * 60  # seconds that the number in the bar is good for, as every page asks for it
+COUNTED = 2 * 60  # seconds that the number in the bar is good for, as every page asks for it
 
 # key: what it is, the same until it is seen to. kind: for the words of it. member: whom it is
-# about.
-Thing = collections.namedtuple('Thing', 'key kind member')
+# about. told: whether they hear of it in some other way.
+Thing = collections.namedtuple('Thing', 'key kind member told', defaults=(False,))
 
 
 def _key(branch_key):
@@ -91,8 +91,13 @@ def count(branch, user_db):
   found = memcache.get(_count_tag(branch.key))
   if found is None:
     found = len(branch.waits(user_db))
-    memcache.set(_count_tag(branch.key), found, time=COUNTED)
+    counted(branch.key, found)
   return found
+
+
+def counted(branch_key, number):
+  """Somebody just did count them, so the bar can have it right on that very page."""
+  memcache.set(_count_tag(branch_key), number, time=COUNTED)
 
 
 def count_again(branch_key):
@@ -114,7 +119,12 @@ def tell(branch_key):
   club_notify.ensure_config()
   branch = branches.BRANCHES[branch_key]
   user_db = branch.holder()
-  things = branch.waits(user_db) if user_db else []
+  if not user_db:
+    return False
+  with push.in_lang(user_db):
+    things = [thing for thing in branch.waits(user_db) if not thing.told]
+    title, body = branch.told_of(things) if things else ('', '')
+    url = branch.waits_at()
   waits, desk_db = {thing.key for thing in things}, _key(branch_key).get()
   told = set(desk_db.told if desk_db else [])
   if waits == told:
@@ -126,9 +136,6 @@ def tell(branch_key):
   _change(branch_key, step)
   if waits <= told:
     return False
-  with push.in_lang(user_db):
-    title, body = branch.told_of(things)
-    url = branch.waits_at()
   return push.send(user_db, title, body, url, tag=_count_tag(branch_key), again=True)
 
 

@@ -15,6 +15,8 @@ page of its own and somebody who runs it.
 4. What they run it from is for them and for the admins, and there is no such page for anybody
    else. It gives them nothing to change but the everyday details of their athletes
    (control/athlete_details.py) and what is about themselves (control/academy_own.py).
+5. Whoever wants to run or to ride with us gets in with the owner's yes, and the owner calls
+   whoever is new on the site (newcomers.py).
 
 The site opens with one branch, so there is no list of them yet. No App Engine here: the
 members come from academy_store.py."""
@@ -101,6 +103,11 @@ def runs_garmin(user_db):
 def manages(user_db):
   """Whether they are the general manager of whoever runs and rides. An admin only stands in."""
   return bool(user_db.active and owned_place(user_db))
+
+
+def keeps(user_db, club):
+  """Whether this club is one of the two whose doors are theirs (invites.py)."""
+  return bool(club in CLUBS and user_db and manages(user_db))
 
 
 def runs_tennis(user_db):

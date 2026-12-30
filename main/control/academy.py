@@ -5,9 +5,10 @@ while the Academy has a branch, and until then there is no such page.
 
 /academy/bench/ is what the runners and the riders are run from, by whoever owns the branch: who
 is what, one sheet for each of them, and a word to send on WhatsApp. All of it is worked out
-(coach.py) from what the pages of the two clubs show to everybody. From the same place they fill
-in the everyday details of each (athlete_details.py). For the owner it begins with something about
-themselves (academy_own.py).
+(coach.py) from what the pages of the two clubs show to everybody. It begins with whoever waits
+for them (academy_now.py), and for the owner there is something about themselves too
+(academy_own.py). From the same place they fill in the everyday details of each athlete
+(athlete_details.py).
 
 /academy/courts/ is the same for the tennis, for whoever co-owns it: how everybody plays these
 days and who should play next. The sheet of a player is the tennis profile that they have
@@ -61,7 +62,7 @@ from .tennis import sees_notebook
 
 DAY = 24 * 3600
 PACES = 'pace', 'from', 'to'  # the values of coach.py that are seconds for a kilometre
-NEWS = 3  # people to send a word to, on top of each desk: the rest are further down
+RESTING = 3  # people to send a word to, on top of the desk of the tennis
 SPORT_ICONS = {garmin_club.MARATHON: 'person-walking', garmin_club.CYCLING: 'bicycle'}
 
 app.jinja_env.globals.update(
@@ -260,29 +261,6 @@ def why_of(entry):
   return told(*words) if words else ''
 
 
-def news(me, entries, today):
-  """The new records, the last one first, each with a well done to send."""
-  found = []
-  for entry in entries:
-    for type_id, record in entry.athlete.records.items():
-      if record.date and today - coach.NEW <= record.date <= today:
-        found.append((record.date, type_id, entry.member, record.value))
-  rows = []
-  for when, type_id, member, value in sorted(found, key=lambda row: row[0], reverse=True)[:NEWS]:
-    what, shown = _(coach.NAMES[type_id]), record_text(type_id, value)
-    line = said('{what}: {shown}. Μπράβο! Το είδαμε.', what=what, shown=shown)
-    rows.append(
-      {
-        'member': member,
-        'what': what,
-        'shown': shown,
-        'date': when,
-        'whatsapp': whatsapp(me, member, line, 'Poures Academy'),
-      }
-    )
-  return rows
-
-
 def bring_together(me, one, two, theirs, ours):
   """(the link, what is on its button) for two who should meet. The message is theirs, for
   whoever is looking to send to both, or ours when it is about one of the two and them."""
@@ -346,6 +324,7 @@ def academy_bench():
   ]
   km = sum(entry.athlete.km or 0 for entry in found.entries)
   # Out of the circle that the pages of the athletes would make with this one.
+  front = importlib.import_module('control.academy_now')
   own = importlib.import_module('control.academy_own')
   details = importlib.import_module('control.athlete_details')
   waiting = [
@@ -370,7 +349,7 @@ def academy_bench():
       (key, name, [card for card, rides in zip(cards, on_wheels) if rides == on])
       for key, name, on in (('runners', 'Στα πόδια', False), ('riders', 'Στις ρόδες', True))
     ],
-    news=news(me, found.entries, today),
+    front=front.card_of(me, found.entries, today),
     derby=derby(me, found.boards),
     waiting=[
       (icon, text, [(db, remind(me, db)) for db in member_dbs])
@@ -515,7 +494,7 @@ def academy_courts():
     ],
     cards=cards,
     # The longest first, before they lose their place.
-    resting=missing(me, players, today, tennis_profile.REST)[::-1][:NEWS],
+    resting=missing(me, players, today, tennis_profile.REST)[::-1][:RESTING],
     others=missing(me, others, today),
     pair=pair,
     pair_send=pair_send(me, pair) if pair else None,

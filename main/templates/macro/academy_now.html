@@ -1,0 +1,123 @@
+## Whoever waits on the bench of the Academy for somebody to see to them (control/academy_now.py).
+## Import it with context.
+# import 'macro/academy_desk.html' as desk with context
+
+## The first card there, with what was done today under them.
+# macro card(front)
+  # if front.waits or front.done or front.bravos
+    <section class="story-card academy-now" id="now">
+      <h2>
+        # if front.waits
+          {{plural(front.waits, 'Σε περιμένει', 'Σε περιμένουν') if front.is_owner else plural(front.waits, 'Περιμένει', 'Περιμένουν')}} <span class="now-count">{{front.waits}}</span>
+        # else
+          <span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Κανείς δεν περιμένει')}}
+        # endif
+      </h2>
+      <ul>
+        # for row in front.people
+          {{person(row, front.tap)}}
+        # endfor
+        # for row in front.bravos if not row.said
+          {{bravo(row, front.tap)}}
+        # endfor
+        # for row in front.done
+          {{person(row, front.tap)}}
+        # endfor
+        # for row in front.bravos if row.said
+          {{bravo(row, front.tap)}}
+        # endfor
+      </ul>
+    </section>
+  # endif
+  # if front.push_key
+    # set push_key, off_text = front.push_key, _('Να χτυπάει το κινητό σου όταν έρχεται κάποιος;')
+    <div class="story-card academy-ring">
+      # include 'bit/push_box.html'
+    </div>
+  # endif
+# endmacro
+
+## Whoever was left for later, or came long ago. Nothing calls for them.
+# macro lobby(front)
+  # if front.lobby
+    <details class="story-card academy-now academy-lobby" id="lobby">
+      <summary><h2>{{_('Στο lobby')}} <span class="now-count">{{front.lobby|length}}</span> <small>{{_('Όποτε βρεις χρόνο')}}</small></h2> <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+      <ul>
+        # for row in front.lobby
+          {{person(row, front.tap, later=false)}}
+        # endfor
+      </ul>
+    </details>
+  # endif
+# endmacro
+
+## Somebody who is new or asks for a club, with what to do with them. later: whether they can be
+## put off.
+# macro person(row, tap, later=true)
+  # set name = row.member.name
+  # set done = row.inside or row.called
+  <li class="{{'is-done' if done}}">
+    {{desk.face(row.member, 128)}}
+    <span class="now-text">
+      <b>{{name}}</b>
+      # if row.came
+        <small>{{row.came}}</small>
+      # endif
+      # if row.inside
+        <span class="now-state"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Μέσα: {what}', what=row.inside)}}</span>
+      # endif
+      # if row.called
+        <span class="now-state"><span class="bi bi-envelope" aria-hidden="true"></span> {{_('Έχει πρόσκληση: {what}', what=row.called)}}</span>
+      # endif
+    </span>
+    <form method="POST" action="{{url_for('newcomer_tap', user_id=row.member.key.id())}}">
+      {{tap.csrf_token}}
+      # for club, what in row.asks
+        <span class="now-asks">{{_('Θέλει να μπει: {what}', what=what)}}</span>
+        <button class="btn btn-primary" name="do" value="yes-{{club}}" aria-label="{{_('Ναι')}}: {{name}}, {{what}}">{{_('Ναι')}}</button>
+        <button class="btn btn-default" name="do" value="no-{{club}}" aria-label="{{_('Όχι τώρα')}}: {{name}}, {{what}}">{{_('Όχι τώρα')}}</button>
+      # endfor
+      # if row.send
+        {{desk.send(*row.send, look='btn-default')}}
+      # endif
+      # if row.called
+        # for club, what in row.free
+          <button class="btn btn-link now-quiet" name="do" value="call-{{club}}" aria-label="{{_('Πρόσκληση')}}: {{name}}, {{_(what)}}"><span class="bi bi-plus-lg" aria-hidden="true"></span> {{_(what)}}</button>
+        # endfor
+      # elif row.free and not (row.asks or row.inside)
+        <span class="now-asks">{{_('Πού ταιριάζει;')}}</span>
+        # for club, what in row.free
+          <button class="btn btn-default now-club" name="do" value="call-{{club}}" aria-label="{{_('Πρόσκληση')}}: {{name}}, {{_(what)}}"><img src="/p/img/clubs/{{club}}.svg" alt=""> {{_(what)}}</button>
+        # endfor
+        # if later
+          <button class="btn btn-link now-quiet now-later" name="do" value="later" aria-label="{{_('Αργότερα')}}: {{name}}">{{_('Αργότερα')}}</button>
+        # endif
+      # endif
+    </form>
+  </li>
+# endmacro
+
+## A new record, or more of the same day, and the good word that waits for it. The tap on
+## WhatsApp says that it was said (site/academy-now.ts), and so does the other one.
+# macro bravo(row, tap)
+  <li class="{{'is-done' if row.said}}">
+    {{desk.face(row.member, 128)}}
+    <span class="now-text">
+      <b>{{desk.name(row.member)}}</b>
+      <small>{{row.day|date_text('day')}}</small>
+      # for what, shown in row.records
+        <span class="now-record"><b class="academy-number">{{shown}}</b> {{what}}</span>
+      # endfor
+    </span>
+    <form method="POST" action="{{url_for('bravo_said', user_id=row.member.key.id(), day=row.day)}}" data-bravo>
+      {{tap.csrf_token}}
+      # if row.said
+        <span class="now-state"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Το άκουσε')}}</span>
+      # endif
+      {{desk.send(row.send, _('Μπράβο'), 'btn-default' if row.said else 'btn-primary')}}
+      # if not row.said
+        <button class="btn btn-default now-tick" title="{{_('Το είπα από κοντά')}}" aria-label="{{_('Το είπα από κοντά')}}: {{row.member.nickname or row.member.name}}"><span class="bi bi-check-lg" aria-hidden="true"></span></button>
+      # endif
+    </form>
+  </li>
+# endmacro

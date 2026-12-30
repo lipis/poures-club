@@ -20,6 +20,7 @@ import slam_store
 ###############################################################################
 def new_user_notification(user_db, connected=False):
   """connected: their first sign-in, to an account the admin had made."""
+  import newcomers
   import push
 
   # signin_user_db runs next, in the same request: one notification is enough.
@@ -33,6 +34,7 @@ def new_user_notification(user_db, connected=False):
     tag='signup-%s' % user_db.key.id(),
     skip=user_db.key.id(),
   )
+  newcomers.came(user_db)
 
 
 def new_outsider_notification(user_db):

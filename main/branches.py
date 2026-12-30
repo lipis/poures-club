@@ -20,6 +20,7 @@ User.branches says whose it is, runs() who may, and {{branch.card(key)}} is what
 room."""
 
 from datetime import date
+import importlib
 import zlib
 
 import flask
@@ -339,17 +340,20 @@ class Academy(Branch, key='academy'):
     'Είσαι ο γενικός διευθυντής σε ό,τι τρέχει και ό,τι κάνει πετάλι.',
     'Έχεις ένα φύλλο για κάθε δρομέα και κάθε ποδηλάτη: ρυθμοί, ρεκόρ, επόμενος στόχος.',
     'Φτιάχνεις το προφίλ τους: παρατσούκλι, όνομα, γενέθλια, κινητό και Garmin.',
+    'Βλέπεις ποιος ήρθε και πότε, και καλείς όποιον ταιριάζει στο τρέξιμο ή στο ποδήλατο.',
+    'Λες ναι ή όχι σε όποιον ζητάει να μπει σε αυτά τα δύο.',
     'Τους στέλνεις μήνυμα στο WhatsApp, έτοιμο γραμμένο.',
   )
   cannot = (
     'Το τένις το έχει ο συνιδιοκτήτης, και όσο δεν υπάρχει, οι admin.',
-    'Το email, η φωτογραφία και τα club τους δεν αλλάζουν από εδώ.',
+    'Κανείς δεν μπαίνει σε club χωρίς το δικό του ναι. Για τα άλλα club αποφασίζουν οι αρχηγοί τους.',
+    'Το email και η φωτογραφία τους δεν αλλάζουν από εδώ.',
     'Τη χρονιά που γεννήθηκε κάποιος δεν τη βλέπεις ούτε εσύ.',
     'Τα ρεκόρ έρχονται από τα ρολόγια. Δεν τα γράφει κανείς.',
   )
   asks = (
     'Οι στόχοι βγαίνουν από τα ρεκόρ. Τον τελευταίο λόγο τον έχεις εσύ.',
-    'Όποιος κάνει ρεκόρ περιμένει ένα μπράβο.',
+    'Όποιος έρχεται πρώτη φορά περιμένει ένα γεια, και όποιος κάνει ρεκόρ ένα μπράβο.',
     'Στο προφίλ τους γράφεις μόνο ό,τι ξέρεις σίγουρα. Το μαθαίνουν, και το αλλάζουν αν θέλουν.',
     'Τα τηλέφωνα είναι για το club και για τίποτα άλλο.',
   )
@@ -378,6 +382,16 @@ class Academy(Branch, key='academy'):
   def moved(self):
     academy_store.forget()
 
+  # Its pages know what waits there, and they import this module.
+  def waits(self, user_db):
+    return importlib.import_module('control.academy_now').waits(user_db)
+
+  def waits_at(self):
+    return self.url() + '#now'
+
+  def told_of(self, things):
+    return importlib.import_module('control.academy_now').told_of(things)
+
 
 class AcademyTennis(Academy, key='academy-tennis'):
   """Its co-owner, with the tennis of the place that is open."""
@@ -397,6 +411,7 @@ class AcademyTennis(Academy, key='academy-tennis'):
     'Τη βαθμολογία και τα Slam τα έχει ο αρχηγός στο Τένις.',
   )
   asks = ('Όποιος λείπει καιρό από το γήπεδο θέλει ένα μήνυμα.',)
+  waits, waits_at, told_of = Branch.waits, Branch.waits_at, Branch.told_of
 
   def has(self, user_db):
     return bool(user_db.academy and user_db.academy_tennis)
