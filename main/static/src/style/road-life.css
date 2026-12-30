@@ -475,6 +475,9 @@
       margin-top: 0;
     }
   }
+  .road-step-text > .road-album {
+    margin-top: 16px;
+  }
   .road-step-text > .road-step-more {
     display: flex;
     flex-wrap: wrap;
@@ -1061,6 +1064,9 @@
   .road-shop-text > .road-says {
     margin-top: 14px;
   }
+  .road-shop-text > .road-album {
+    margin-top: 18px;
+  }
   .road-shop-text > .road-shop-ways {
     display: flex;
     flex-wrap: wrap;
@@ -1069,6 +1075,7 @@
   }
   .road-shop-front {
     align-self: stretch;
+    max-height: 640px; /* also next to a photo of the real one */
     display: flex;
     flex-direction: column;
     overflow: hidden;

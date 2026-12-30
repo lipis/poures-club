@@ -295,19 +295,22 @@ def numbers_of(rows):
 
 def steps(told, rows):
   """The steps of the story with their numbers in them. row: the run or the ride that a step is
-  about. so_far: the kilometres of everything up to then, in `rows`. size: how much of a potato
-  there is by then, from 0 to 1."""
+  about. days: the first and the last one that it is about, or None. so_far: the kilometres of
+  everything up to then, in `rows`. size: how much of a potato there is by then, from 0 to 1."""
   by_id = {one['id']: one for one in rows}
   found = []
   for index, step in enumerate(told):
     about = [by_id[id] for id in step.get('rows', []) if id in by_id]
-    days = [one['at'][:10] for one in about] + [step.get('at', '')[:10]]
+    day = day_of(step['at']) if 'at' in step else None
+    days = [day_of(one['at']) for one in about] + ([day] if day else [])
+    until = str(max(days)) if days else ''
     found.append(
       {
         **filled(step, **numbers_of(about)),
-        'day': day_of(step['at']) if 'at' in step else None,
+        'day': day,
+        'days': (min(days), max(days)) if days else None,
         'row': about[0] if about else None,
-        'so_far': km([one for one in rows if one['at'][:10] <= max(days)]),
+        'so_far': km([one for one in rows if one['at'][:10] <= until]),
         'size': index / max(len(told) - 1, 1),
       }
     )

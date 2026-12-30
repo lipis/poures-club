@@ -46,6 +46,7 @@
             </ul>
           # endif
           {{says(step.says, face=false)}}
+          {{photos_of('step-%d' % loop.index0, dated=false)}}
           # if step.to or step.row
             <p class="road-step-more">
               # if step.row
