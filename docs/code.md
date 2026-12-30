@@ -36,11 +36,12 @@ few members, put them in Tennis and log some matches. Your data is in
     bin/             scripts you run by hand
 
 Every feature starts with a comment on top of its file that says how it works and why.
-Read that first: `branches.py`, `training.py`, `support.py`, `rating.py`, `live_score.py`,
-`match_story.py`, `press.py`, `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `chips.py`,
-`poker.py`, `poker_tour.py`, `poker_persona.py`, `poker_career.py`, `announcer.py`, `clubs.py`,
-`invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`, `chess_title.py`,
-`camps.py`, `teams.py`, `academy.py`, `animals.py`, `bulldogs.py`, `instagram.py` and `push.py`.
+Read that first: `branches.py`, `training.py`, `support.py`, `thoughts.py`, `rating.py`,
+`live_score.py`, `match_story.py`, `press.py`, `slams.py`, `slam_race.py`, `bets.py`, `slips.py`,
+`chips.py`, `poker.py`, `poker_tour.py`, `poker_persona.py`, `poker_career.py`, `announcer.py`,
+`clubs.py`, `invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`,
+`chess_title.py`, `camps.py`, `teams.py`, `academy.py`, `animals.py`, `bulldogs.py`,
+`instagram.py` and `push.py`.
 
 Poures TV is many small files. `tv_guide.py` has the channels and what is on at every hour,
 `control/tv_shows.py` the shows, `control/tv_kids.py` the ones for the kids, `replays.py` and

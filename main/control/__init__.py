@@ -76,6 +76,7 @@ from .branch import *
 from .branch_desk import *
 from .training import *
 from .support import *
+from .thoughts import *
 from .meeting import *
 from .invite import *
 from .tracer import *

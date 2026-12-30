@@ -1,0 +1,113 @@
+## The box of whoever was asked for ten thoughts (thoughts.py): how many they have said, one
+## question to start from, and all that they have said with what they heard back.
+# extends 'base.html'
+# import 'macro/branch.html' as branch with context
+# import 'macro/thoughts.html' as ten
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# set they = boss.nickname or boss.name
+# set all_in = not week.left
+
+# macro said(line)
+  <li class="thought" id="t-{{line.id}}">
+    # if line.number
+      <span class="thought-number">{{line.number}}</span>
+    # endif
+    <div>
+      <small>{{line.at|local_day|date_text('day')}}{{' · ' ~ asks_of(line.spark) if line.spark}}</small>
+      <p>{{line.text}}</p>
+      # if line.answer
+        <p class="thought-answer"><img src="{{boss.avatar_url_size(96)}}" alt="{{they}}"> <span>{{line.answer}}</span></p>
+      # endif
+    </div>
+  </li>
+# endmacro
+
+# block content
+  <div class="thoughts">
+    <header class="thoughts-top">
+      <figure class="thoughts-portrait">
+        <img src="{{boss.avatar_url_size(320)}}" alt="">
+        <figcaption>{{they}}</figcaption>
+      </figure>
+      <div>
+        <p class="thoughts-to">{{_('Προς τον πρόεδρο')}}</p>
+        <h1>
+          # if all_in
+            {{_('Δέκα στις δέκα!')}}
+          # elif week.said and not week.is_on
+            {{_('Ευχαριστώ!')}}
+          # else
+            {{_('Ο πρόεδρος ακούει')}}
+          # endif
+        </h1>
+        <p>
+          # if all_in
+            {{_('Δέκα πατάτες, ένας πουρές. Ευχαριστώ! Αν έχεις κι άλλες, το κουτί μένει εδώ.')}}
+          # elif not week.is_on
+            {{_('Η εβδομάδα πέρασε, και δεν σου θυμίζω τίποτα άλλο. Αν σου έρθει μια σκέψη, το κουτί μένει εδώ.')}}
+          # elif week.said
+            {{left_text(week)}}
+          # else
+            {{_('Πες μου δέκα πράγματα μέσα στην εβδομάδα: τι πάει καλά, τι λείπει, τι σε εκνευρίζει. Όλα μαζί ή λίγα λίγα, αρκεί να μην περάσουν δύο μέρες χωρίς κανένα.')}}
+          # endif
+        </p>
+      </div>
+      <div class="thoughts-far">
+        # if all_in
+          {{ten.puree()}}
+        # else
+          {{ten.potatoes(week)}}
+        # endif
+        <p>
+          <b>{{_('{n} από τις 10', n=week.said)}}</b>
+          # if week.is_on and not all_in
+            <small>{{_('Σήμερα είναι η τελευταία μέρα') if week.days == 1 else _('Έως {date}', date=week.until|date_text('weekday'))}}</small>
+          # endif
+        </p>
+      </div>
+    </header>
+
+    <div class="thoughts-main">
+      <form class="thoughts-box" method="POST" action="{{url_for('thoughts_say')}}" data-thoughts="{{week.user_id}}" data-said="{{week.said}}">
+        {{undo_form().csrf_token}}
+        <input type="hidden" name="spark" value="{{week.spark.key}}">
+        <label for="thought">{{_(week.spark.text)}} <small>{{_('Ή ό,τι άλλο σκέφτεσαι.')}}</small></label>
+        <textarea class="form-control" id="thought" name="text" rows="4" maxlength="{{longest}}" required placeholder="{{_('Γράψε μου…')}}"></textarea>
+        <div class="thoughts-send">
+          <button class="btn btn-primary btn-lg btn-loading"><span class="bi bi-send" aria-hidden="true"></span> {{_('Στείλε')}}</button>
+          <small><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Έρχεται στο κινητό μου και το βλέπουμε μόνο οι δύο μας.')}}</small>
+        </div>
+        <p class="thoughts-hint">{{_('Έχεις πολλές σκέψεις μαζί; Μία σε κάθε γραμμή, με μια παύλα μπροστά.')}}</p>
+      </form>
+
+      # if week.is_on and not all_in
+        # with off_text = _('Να σου το θυμίζω με μια ειδοποίηση;')
+          # include 'bit/push_box.html'
+        # endwith
+      # endif
+
+      # if week.lines
+        <h2>{{_('Όσα μου είπες')}}</h2>
+        <ol class="thoughts-list">
+          # for line in week.lines|reverse
+            {{said(line)}}
+          # endfor
+        </ol>
+      # endif
+      # if week.older
+        <details class="thoughts-older">
+          <summary>{{_('Παλιότερες')}} <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+          <ol class="thoughts-list">
+            # for line in week.older|reverse
+              {{said(line)}}
+            # endfor
+          </ol>
+        </details>
+      # endif
+    </div>
+  </div>
+# endblock

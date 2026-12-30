@@ -257,7 +257,7 @@
     </div>
   </div>
   # if is_new
-    ## Tells that it is in front of them, and not just fetched ahead (site/training.ts).
-    <form method="POST" action="{{url_for('training_opened', key=one.key)}}" data-contract-opened hidden>{{undo_form().csrf_token}}</form>
+    ## Tells that it is in front of them, and not just fetched ahead (site/opened.ts).
+    <form method="POST" action="{{url_for('training_opened', key=one.key)}}" data-opened hidden>{{undo_form().csrf_token}}</form>
   # endif
 # endblock
