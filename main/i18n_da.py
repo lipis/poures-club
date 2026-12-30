@@ -3085,6 +3085,7 @@ DA = {
   'Ο agent γράφει τον κώδικα. Claude, Codex, Cursor, Gemini, ό,τι θέλεις, αρκεί να το πληρώνεις.': 'Agenten skriver koden. Claude, Codex, Cursor, Gemini, hvad du vil, så længe du betaler for det.',
   'Διόρθωσε το bug. Μη φτιάξεις άλλο.': 'Ret buggen. Lad være med at lave en ny.',
   'Για όσους τρέχουν, από το πρώτο χιλιόμετρο μέχρι τα 42.': 'For løberne, fra den første kilometer til alle 42.',
+  'Ο GOAT του τρεξίματος': 'Løbesportens GOAT',
   'Τα ρεκόρ σου, μόνα τους': 'Dine rekorder, helt af sig selv',
   'Τα ρεκόρ σου, από το Garmin, το Apple Watch ή το Strava σου, μπαίνουν σε μια κατάταξη για κάθε απόσταση.': 'Dine rekorder, fra din Garmin, dit Apple Watch eller Strava, kommer på en rangliste for hver distance.',
   'Για όσους ανεβαίνουν βουνά και το λένε ξεκούραση.': 'For dem, der cykler op ad bjerge og kalder det hvile.',

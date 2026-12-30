@@ -40,6 +40,7 @@ RIVAL_PAGES = {
   'Djokovic': 'nole',
   'Magnus': 'magnus',
   'Gus': 'gus',
+  'Kipchoge': 'kipchoge',
 }
 # How Magnus Carlsen beat Sergey Karjakin for the 2016 world title: 50.Qh6+
 # and Black, the reader here, resigned. Then the squares of that move, and the
@@ -64,7 +65,7 @@ RECORDS = {
 STAFF = [
   ('Nadal', 'es', 'main', club_keys.TENNIS, ''),
   ('Gus', 'dk', 'agent', club_keys.TENNIS, ''),
-  ('Magnus', 'no', 'pacemaker', club_keys.MARATHON, 'Ζήτησε και πατάτες.'),
+  ('Kipchoge', 'ke', 'pacemaker', club_keys.MARATHON, 'Ζήτησε και πατάτες.'),
 ]
 
 

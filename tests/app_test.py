@@ -7960,8 +7960,14 @@ class AppTest(unittest.TestCase):
       ('Djokovic', 'nole'),
       ('Magnus', 'magnus'),
       ('Gus', 'gus'),
+      ('Kipchoge', 'kipchoge'),
     ):
       self.assertIn('<a class="tour-rival" href="/%s/" aria-label="%s">' % (key, name), page)
+    # The GOAT of running has a card of his own, where the Marathon club opens.
+    goat = '<a class="tour-rival tour-goat" href="/kipchoge/">'
+    self.assertEqual(page.count(goat), 1)
+    cover = page.split('data-tour-slide="marathon-cover"')[1].split('data-tour-slide=')[0]
+    self.assertIn(goat, cover)
 
   def test_my_year_before_christmas(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2025, 5, 4))
