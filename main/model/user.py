@@ -111,6 +111,10 @@ class User(model.Base):
   smash = ndb.StringProperty(default='')
   smash_signed = ndb.DateTimeProperty(indexed=False)
   smash_agreed = ndb.DateTimeProperty(indexed=False)
+  # The Poures Academy (academy.py): the place of the branch that they own, as an admin typed
+  # it, or with the next one the branch that they co-own and run the tennis of. Admin only.
+  academy = ndb.StringProperty(default='', verbose_name='Poures Academy')
+  academy_tennis = ndb.BooleanProperty(default=False, verbose_name='Co-owner, runs the tennis')
   # Warcraft III club members: their race (races.RACES key, '' for none),
   # picked on their profile or by the admin.
   race = ndb.StringProperty(default='', verbose_name='Η φυλή σου στο Warcraft III')

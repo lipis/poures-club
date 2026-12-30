@@ -16,6 +16,7 @@ import collections
 import flask
 from google.appengine.ext import ndb
 
+import academy_store
 import auth
 import bet
 import bets
@@ -31,6 +32,9 @@ import slam_store
 import util
 
 from main import app
+from .academy import BENCH
+from .academy import COURTS
+from .academy import picture_url
 from .band import band_share
 from .band import saved as band_file
 from .champ import champ_share
@@ -194,6 +198,12 @@ def for_a_few(me):
         ways=['the summits', 'the header'],
       )
     )
+  if academy_store.branch():
+    who, ways = 'Only whoever runs that part of it, and the admins', ['the page of the Academy']
+    for desk in (BENCH, COURTS):
+      name = 'The bench of the Academy' if desk is BENCH else 'The courts of the Academy'
+      url = flask.url_for(desk.endpoint)
+      pages.append(Page(name, url, desk.icon, picture_url(), who=who, ways=ways, link=''))
   who = 'Only whoever has been to one, and the admins'
   url, image = flask.url_for('summit_list'), flask.url_for('og_summits')
   pages.append(Page('Summits', url, 'map', image, who=who, ways=[menu, 'History']))
