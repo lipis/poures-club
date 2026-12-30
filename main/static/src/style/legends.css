@@ -1,7 +1,7 @@
 /* The hidden tributes (/rafa/, /roger/, /nole/, /fedal/, /magnus/, /kasparov/,
    /gus/, /kipchoge/): a hero in the
    colour of his surface with his photo and a big word, his Slams by year, his
-   numbers, and the way back on court. */
+   numbers, and the way back on court. picasso.css and day-lewis.css start from here. */
 
 .legend-look-clay {
   --look: var(--oc-orange-9);
@@ -70,6 +70,11 @@
 
 .legend {
   --hero: color-mix(in srgb, var(--look) 72%, var(--oc-gray-8));
+  /* As high as something can be between the bars of the site. */
+  --free: calc(100svh - var(--topbar-height) - env(safe-area-inset-top));
+  @media (--phone) {
+    --free: calc(100svh - var(--topbar-height) - var(--tabbar-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
   padding-bottom: 32px;
   h2 {
     margin: 0 0 14px;
@@ -1048,6 +1053,87 @@
         var(--oc-yellow-5) 50%,
         var(--oc-yellow-7)
       );
+    }
+  }
+
+  /* A picture that stays, and what is read goes by next to it, or under it on a phone that
+     stands up (site/steps.ts): his life in /picasso/, and the five films of /day-lewis/. */
+  .legend-walk {
+    margin: 44px 0 32px;
+    @media (--laptop-up) {
+      display: grid;
+      grid-template: 'intro steps' auto 'stay steps' 1fr / minmax(0, 1fr) minmax(0, 0.8fr);
+      column-gap: clamp(32px, 5vw, 96px);
+    }
+    @media (--on-side) {
+      display: grid;
+      grid-template: 'intro intro' auto 'stay steps' auto / calc(var(--free) - 56px) minmax(0, 1fr);
+      column-gap: 28px;
+    }
+  }
+  .legend-walk-intro {
+    grid-area: intro;
+    margin-bottom: 18px;
+    h2 {
+      margin-bottom: 6px;
+      font-size: clamp(28px, 3.4vw, 52px);
+    }
+    p {
+      color: var(--oc-gray-7);
+      font-size: clamp(16px, 1.3vw, 19px);
+    }
+  }
+  .legend-walk-stay {
+    grid-area: stay;
+    position: sticky;
+    z-index: 1;
+    top: calc(var(--topbar-height) + env(safe-area-inset-top) + 20px);
+    align-self: start;
+    @media (--tablet-down) and (min-height: 481px), (max-width: 559px) {
+      top: calc(var(--topbar-height) + env(safe-area-inset-top));
+      padding: 10px 0 14px;
+      background: var(--ui-bg);
+    }
+  }
+  .legend-walk-steps {
+    grid-area: steps;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    li {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 66svh;
+      opacity: 0.4;
+      transition: opacity 0.4s;
+      &.is-on {
+        opacity: 1;
+      }
+      @media (--tablet-down) and (min-height: 481px), (max-width: 559px) {
+        justify-content: start;
+        min-height: 46svh;
+        padding: 16px 0 40px;
+      }
+    }
+    b {
+      align-self: start;
+      font-family: var(--font-family-display);
+      font-size: clamp(44px, 5.4vw, 88px);
+      letter-spacing: -0.05em;
+      line-height: 1;
+      /* A brush stroke in the paint of those years, or of that film. */
+      background: linear-gradient(var(--paint), var(--paint)) 0 92% / 100% 0.22em no-repeat;
+    }
+    h3 {
+      margin: 10px 0 6px;
+      font-size: clamp(22px, 2vw, 32px);
+    }
+    p,
+    blockquote {
+      max-width: 36em;
+      color: var(--oc-gray-8);
+      font-size: clamp(16px, 1.25vw, 20px);
     }
   }
 
