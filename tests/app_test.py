@@ -40686,10 +40686,11 @@ class AppTest(unittest.TestCase):
     live = self.act(url, do='yes')
     said = words(live)
     for text in (
-      'Τι θα φέρεις; Ρούμι Ουίσκι Κρασί',
+      'Τι θα φέρεις; Ρούμι Ουίσκι Βότκα Κρασί',
       'Havana Club 3 años Καλό · 19 €',
       'Chairman’s Reserve Spiced Πιο καλό · 31,50 € Το αγαπημένο του σπιτιού',
       'Glenfiddich 15 Solera Το πιο καλό · 60 €',
+      'Grey Goose Το πιο καλό · 46,50 €',
       'Φέρνω ένα',
     ):
       self.assertIn(text, said)
@@ -40703,7 +40704,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('Φέρνεις ένα Ως τώρα 1', words(live))
     self.assertIn('Bob Jameson, Τάμπλετ', words(live))
     self.assertIn('name="out" value="jameson" aria-pressed="true"', live)
-    for thing in ('vodka', ''):
+    for thing in ('gin', 'vodka', ''):
       self.act(url, do='pack', thing=thing)
     self.assertEqual(packed(), {bob: ['jameson', 'tablet']})
 
