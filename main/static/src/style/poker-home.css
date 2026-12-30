@@ -20,29 +20,30 @@
 .home-sky {
   fill: color-mix(in srgb, var(--oc-indigo-9) 42%, var(--oc-gray-9));
 }
-.home-hill {
-  fill: color-mix(in srgb, var(--oc-green-9) 55%, var(--oc-gray-9));
-}
 .home-ground {
-  fill: var(--oc-green-9);
+  fill: var(--oc-green-8);
+  .is-autumn & {
+    fill: color-mix(in srgb, var(--oc-green-8) 55%, var(--oc-orange-9));
+  }
 }
-.home-pines {
-  fill: color-mix(in srgb, var(--oc-green-9) 80%, var(--oc-gray-9));
+.home-pavement {
+  fill: var(--oc-gray-6);
 }
+.home-kerb {
+  stroke: var(--oc-gray-4);
+}
+/* The whole winter, not only on the holidays. */
 .home-snow {
   display: none;
   fill: none;
   stroke: var(--oc-white);
   stroke-width: 6;
 }
-.home.is-snowy {
+.is-winter {
   .home-snow {
     display: inline;
   }
-  .home-hill {
-    fill: color-mix(in srgb, var(--oc-indigo-3) 60%, var(--oc-indigo-9));
-  }
-  .home-ground {
+  :is(.home-ground, .home-pavement) {
     fill: var(--oc-indigo-0);
   }
 }
@@ -207,13 +208,23 @@
     opacity: 0.45;
   }
 }
-.home-snowfall {
-  animation: home-snowfall 16s linear infinite;
+.home-falling {
+  animation: home-falling 16s linear infinite;
+  &.is-slow {
+    animation-duration: 26s;
+  }
 }
-@keyframes home-snowfall {
+@keyframes home-falling {
   to {
     transform: translateY(240px);
   }
+}
+.home-fireflies,
+.home-hydrant {
+  animation: home-glow 2.6s ease-in-out infinite alternate;
+}
+.home-hydrant {
+  animation-duration: 0.5s;
 }
 .home-firework {
   animation: home-firework 2.4s ease-out infinite;
