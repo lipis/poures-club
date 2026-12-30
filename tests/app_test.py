@@ -17549,6 +17549,43 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.live_score(live_db), '2–1')
     self.assertEqual(self.client.post('/live/9/clap/').status_code, 404)
 
+  def test_the_voice_of_the_broadcast(self):
+    import html
+    import json
+
+    self.alice.nickname = 'Νίκος'
+    self.alice.put()
+    live_db = self.open_live()
+    self.live_tap(live_db, 'serve-0', 'point-0')
+    visitor = self.app.test_client()
+
+    def aloud(path, written):
+      page = visitor.get(path).text
+      self.assertIn('<span>%s</span>' % written, page)  # in English for everybody
+      return json.loads(html.unescape(re.search(r'data-aloud="([^"]+)"', page).group(1)))
+
+    def check(written, greek, english):
+      for path in ('/live/1/', '/live/1/live/', '/live/1/live/?as=tv', '/tv/'):
+        # Greek on the Greek pages, and English for a phone that has no Greek voice.
+        visitor.set_cookie('lang', 'el')
+        lines = aloud(path, written)
+        said = [(lang, ' '.join([words['call'], words['mash']]).strip()) for lang, words in lines]
+        self.assertEqual(said, [('el', greek), ('en', english)], path)
+        for lang in ('en', 'es', 'da'):
+          visitor.set_cookie('lang', lang)
+          self.assertEqual(aloud(path, written), lines[1:], '%s %s' % (lang, path))
+
+    check('Fifteen–love.', 'Δεκαπέντε μηδέν.', 'Fifteen love.')
+    self.live_tap(live_db, 'point-0', 'point-0', 'point-0')
+    check(
+      'Game, Νίκος. Νίκος leads, one game to love, first set.',
+      'Γκέιμ, Νίκος. Προηγείται Νίκος, ένα μηδέν, πρώτο σετ. Πουρές!',
+      'Game, nikos. nikos leads, one game to love, first set. Mashed!',
+    )
+    # Whoever is in the chair says it themselves.
+    for path in ('/live/1/chair/', '/live/1/live/?as=chair'):
+      self.assertNotIn('data-aloud', self.page(path))
+
   def test_watching_a_live_match(self):
     live_db = self.open_live()
     self.live_tap(live_db, 'serve-0', 'point-0', 'point-1', 'point-1', 'point-1')
