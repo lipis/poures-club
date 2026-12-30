@@ -106,7 +106,7 @@ class JokesTest(unittest.TestCase):
     """The words and the numbers that a story is drawn with, and the story."""
     names = {'days': 'days', 'climb': 'climb', 'long': 'card', 'together': 'ring', 'crazy': 'bill'}
     with mock.patch.object(i18n, 'get_lang', return_value=lang):
-      story = road_jokes.tell(which, data, RIDER, friend(others))
+      story = road_jokes.tell(which, data, RIDER, friend(others), {})
       if not story:
         return None, None
       for name in {names[which]} if which in names else {'passport', 'board'}:
@@ -120,7 +120,7 @@ class JokesTest(unittest.TestCase):
       return call.call_args.kwargs, story
 
   def test_only_what_there_is_to_tell(self):
-    told = lambda data, others=OTHERS: road_jokes.tell_all(data, RIDER, friend(others))
+    told = lambda data, others=OTHERS: road_jokes.tell_all(data, RIDER, friend(others), {})
     with mock.patch.object(i18n, 'get_lang', return_value='en'):
       self.assertEqual(list(told(file([run(1, '2025-06-01', 5000)]))), ['crazy'])
       data = everything()
@@ -134,9 +134,9 @@ class JokesTest(unittest.TestCase):
       self.assertEqual(spots['2025-08-01'], ['trip-2025-08-01', 'trip-2025-08-03'])
       self.assertEqual(spots['2024-08-01'], ['trip-2024-08-01'])
       for which, story in found.items():
-        self.assertEqual(road_jokes.tell(which, data, RIDER, friend()).title, story.title)
-      for which in ('2025-08-03', '2020-01-01', 'nothing'):
-        self.assertIsNone(road_jokes.tell(which, data, RIDER, friend()))
+        self.assertEqual(road_jokes.tell(which, data, RIDER, friend(), {}).title, story.title)
+      for which in ('2025-08-03', '2020-01-01', 'nothing', 'today', 'steps', 'news'):
+        self.assertIsNone(road_jokes.tell(which, data, RIDER, friend(), {}))
       self.assertNotIn('together', told(data, []))
 
   def test_the_days_in_a_row(self):
@@ -301,12 +301,39 @@ class PicturesTest(unittest.TestCase):
     which = ['climb', 'days', 'long', 'together', 'crazy', '2025-08-01', '2024-08-01']
     for n, one in enumerate(which):
       with mock.patch.object(i18n, 'get_lang', return_value=i18n.LANGUAGES[n % 4]):
-        story = road_jokes.tell(one, data, RIDER, friend())
+        story = road_jokes.tell(one, data, RIDER, friend(), {})
         photos = [face.getvalue() if n % 2 else None for _ in story.who]
         drawn = story.draw(photos, brand='Example Club', link='example.org/some-page')
       picture = Image.open(io.BytesIO(drawn))
       self.assertEqual((picture.format, picture.size), ('JPEG', (1080, 1920)), one)
       self.assertLess(len(drawn), 1000 * 1000, one)  # what the datastore takes
+
+  def test_the_one_for_the_fans(self):
+    """With names of any length, and without a route or a photo."""
+    face = io.BytesIO()
+    Image.new('RGB', (60, 60), (240, 62, 62)).save(face, 'JPEG')
+    for name, routes, photo in (
+      ('Bo', [], None),
+      ('Maximilianos-Alexandros Example', [line(41, SEA, 0.02, 0.01)], face.getvalue()),
+    ):
+      drawn = road_story.fans_story(
+        [(routes, (255, 146, 43), 1)],
+        [36, 18, 37, 19],
+        (20, 60, 50),
+        name=name,
+        line='1 run, 2 rides',
+        title=['12,345,678 km', 'fue el calentamiento'],
+        ready='Get ready for',
+        year=2027,
+        first=name.split()[0],
+        party=bool(photo),
+        photo=photo,
+        brand='Example Club',
+        link='example.org/some-page',
+      )
+      picture = Image.open(io.BytesIO(drawn))
+      self.assertEqual((picture.format, picture.size), ('JPEG', (1080, 1920)), name)
+      self.assertLess(len(drawn), 1000 * 1000, name)
 
 
 if __name__ == '__main__':

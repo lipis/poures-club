@@ -731,7 +731,7 @@ def smash(viewer):
   too, though it's not for them. Never an amount."""
   me_db, live_db = viewer.user_db, viewer.live_db
   if not slips.can_see(me_db):
-    return None
+    return _for_chips(live_db)
   url, players, plays = flask.url_for('stoixismash'), [], False
   if live_db and live_db.status == 'on':
     players = former.members(live_db.player_keys)
@@ -755,6 +755,21 @@ def smash(viewer):
     news = _('Stoixismash: ανοίγει με τον επόμενο live αγώνα')
   near = ME if players else MINE
   return dict(near=near, url=url, why=why, news=news, players=players, plays=plays)
+
+
+def _for_chips(live_db):
+  """The same for a visitor and everybody else who has only the free chips (chips.py)."""
+  players = []
+  url, why = flask.url_for('stoixismash'), _('Το βλέπεις γιατί εδώ παίζουν όλοι, και δωρεάν.')
+  news = _('Stoixismash: ανοίγει με τον επόμενο live αγώνα')
+  if live_db and live_db.status == 'on':
+    if not live_db.demo and not slips.sides(live_db):
+      return None
+    players = former.members(live_db.player_keys)
+    news = _('Stoixismash: το ταμείο άνοιξε')
+  return dict(
+    near=ME if players else MINE, url=url, why=why, news=news, players=players, in_chips=True
+  )
 
 
 @spot('coupons', clubs.TENNIS, 'ALL BETS', 'Τα πονταρίσματα', seconds=14)

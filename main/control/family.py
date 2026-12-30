@@ -1,7 +1,8 @@
 """The family: /family/ (family.py). For everybody else none of these addresses
 exists, the admins and the other families too: signed out they lead to the sign-in,
 whatever they are, and signed in they are not found. Only an invitation opens before
-that. The rooms of the small ones are in control/family_room.py."""
+that. The rooms of the small ones are in control/family_room.py, space is in
+control/family_space.py, and the generations by name are in control/family_cohorts.py."""
 
 from datetime import datetime
 from datetime import timedelta
@@ -22,8 +23,10 @@ import config
 import family
 import family_card
 import family_clock
+import family_cohorts
 import family_contacts
 import family_room
+import family_space
 import family_tour
 import family_years
 import google_contacts
@@ -453,7 +456,9 @@ def private(template, html_class='', **values):
   """A page that nothing on the way keeps a copy of."""
   html_class = ('family-page ' + html_class).strip()
   response = flask.make_response(
-    flask.render_template(template, html_class=html_class, panta_rhei=panta_rhei, **values)
+    flask.render_template(
+      template, html_class=html_class, panta_rhei=panta_rhei, cohorts=family_cohorts, **values
+    )
   )
   response.headers['Cache-Control'] = 'private, no-store'
   return response
@@ -485,8 +490,10 @@ def page(form=None, link=None):
   photo_dbs = model.FamilyPhoto.of(me.home)
   generations = family.generations(people)
   fridge = family.fridge(people, today)
+  santa = family_space.santa(now)
   return private(
     'family.html',
+    'santa-page' if santa else '',
     title='Η οικογένεια',
     og_image=flask.url_for('og_family'),
     floors=family_clock.floors(generations, lives),
@@ -500,6 +507,8 @@ def page(form=None, link=None):
     may_change={db.key.id() for db in photo_dbs if family.may_change(me, db, today)},
     cast=[*itertools.chain(*generations)],
     new_year=seasons.new_year(today),
+    santa=santa,
+    rockets=family_space.BY_KEY,
     in_a_row=summits.in_a_row,
     tap=TapForm(),
     me=me,

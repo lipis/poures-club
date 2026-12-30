@@ -19,13 +19,19 @@
   {{_('αουτσάιντερ') if stakes.is_underdog(percent) else _('φαβορί') if stakes.is_underdog(100 - percent) else _('ντέρμπι')}}
 # endmacro
 
+## The sign of the free chips (chips.py), where the money has its €: a poker chip of the club, the
+## biggest that fits in the amount.
+# macro chip(amount=0)
+  <i class="smash-chip chip-{{slip_pile(amount)[0] if amount else 25}}" aria-hidden="true"></i><span class="sr-only">{{_('μάρκες')}}</span>
+# endmacro
+
 ## The two of a live match, to tap: the one who wins goes on to the court with whoever is looking on
-## their side.
-# macro sides(two)
+## their side. in_chips: for whoever has only those.
+# macro sides(two, in_chips=false)
   <div class="slip-row">
-    <p>{{sign()}} {{_('Ποιος κερδίζει;')}}</p>
+    <p>{{sign()}} {{_('Ποιος κερδίζει; Παίξε με μάρκες, δωρεάν.') if in_chips else _('Ποιος κερδίζει;')}}</p>
     # for side in two
-      <a class="slip-side" href="{{slip_court(side.player, side.other)}}">
+      <a class="slip-side" href="{{slip_court(side.player, side.other, chips=1) if in_chips else slip_court(side.player, side.other)}}">
         {{small_face(side.player)}}
         <span class="slip-who">
           <b>{{side.player.nickname}}</b>
@@ -124,6 +130,51 @@
   </article>
 # endmacro
 
+## Free chips as a coupon: whoever is looking, and the house across the net.
+# macro chip_coupon(one, me)
+  # set mine, theirs = one.players
+  <article class="slip is-chips is-{{one.stage}}">
+    <div class="slip-paper">
+      <p class="slip-head">{{sign()}} {{name()}} <small>{{_('Με μάρκες')}}</small></p>
+      <a class="slip-match" href="{{live_url(one.live) if one.stage == 'on' else url_for('match_view', match_id=one.match.key.id()) if one.match else url_for('h2h', username1=mine.username, username2=theirs.username)}}">
+        <b>{{mine.nickname}} {{'%d–%d' % (one.score[0], one.score[1]) if one.score else '–'}} {{theirs.nickname}}</b>
+        <small>{{_('Παίζουν τώρα') if one.stage == 'on' else one.db.at|date_text('day')}}</small>
+      </a>
+      <ul class="slip-lines">
+        <li class="{{'is-winner' if one.stage == 'won' else 'is-loser' if one.stage == 'lost'}}">
+          {{small_face(me) if me else guest_face()}}
+          <span class="slip-who"><b>{{_('Εσύ')}}</b><small>{{_('νίκη {name}', name=mine.nickname)}}, {{one.db.percent}}%</small></span>
+          <strong>{{one.db.chips|num}} {{chip(one.db.chips)}}</strong>
+        </li>
+        <li class="{{'is-winner' if one.stage == 'lost' else 'is-loser' if one.stage == 'won'}}">
+          {{house_face()}}
+          <span class="slip-who"><b>{{_('Το μαγαζί')}}</b><small>{{_('νίκη {name}', name=theirs.nickname)}}, {{100 - one.db.percent}}%</small></span>
+          <strong>{{one.db.house|num}} {{chip(one.db.house)}}</strong>
+        </li>
+      </ul>
+      <p class="slip-sum">
+        # if one.stage in ('on', 'won')
+          <span>{{_('Τα παίρνεις όλα') if one.stage == 'won' else _('Ο νικητής παίρνει')}}</span>
+          <strong>{{one.pot|num}} {{chip(one.pot)}}</strong>
+        # else
+          <span>{{_('Τα παίρνει το μαγαζί') if one.stage == 'lost' else _('Οι μάρκες σου γύρισαν')}}</span>
+        # endif
+      </p>
+      # if one.stage in ('even', 'void')
+        <span class="slip-stamp">{{_('Ισοπαλία') if one.stage == 'even' else _('Άκυρο')}}</span>
+      # endif
+    </div>
+  </article>
+# endmacro
+
+## The house is the potato, and so is a visitor, without a face of their own.
+# macro house_face()
+  <img src="/p/img/stoixismash.svg?{{config.CURRENT_VERSION_ID}}" alt="">
+# endmacro
+# macro guest_face()
+  <img src="/p/img/logo.svg?{{config.CURRENT_VERSION_ID}}" alt="">
+# endmacro
+
 # macro stamp(shown)
   # set text = {'won': _('Έκπληξη') if shown.is_surprise, 'even': _('Ισοπαλία'), 'void': _('Άκυρο'), 'late': _('Έληξε'), 'no': _('Πάσο')}.get(shown.stage)
   # if text
@@ -220,6 +271,16 @@
   # elif table.asks or table.shown
     {{found(table)}}
   # endif
+# endmacro
+
+# macro chip_rules()
+  <ul class="bet-rules">
+    <li><span class="bi bi-gift" aria-hidden="true"></span> {{_('Ξεκινάς με {n} μάρκες δώρο, χωρίς λογαριασμό. Αν ξεμείνεις, παίρνεις κι άλλες.', n=chips.GUEST)}}</li>
+    <li><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Μόνο σε αγώνες που παίζονται live. Τελειώνει ο αγώνας, κλείνει και το ταμείο.')}}</li>
+    <li><span class="bi bi-graph-up-arrow" aria-hidden="true"></span> {{_('Απέναντι είναι το μαγαζί: {a} μάρκες στο 33% είναι απέναντι σε {b}.', a=chips.LEAST, b=stakes.against(chips.LEAST, 33))}}</li>
+    <li><span class="bi bi-pen" aria-hidden="true"></span> {{_('Με συμβόλαιο μπαίνεις στο ρόστερ: {n} μάρκες ακόμα, και το όνομά σου στον πίνακα.', n=chips.ROSTER - chips.GUEST)}}</li>
+    <li><span class="bi bi-emoji-smile" aria-hidden="true"></span> {{_('Οι μάρκες είναι για παιχνίδι: δεν αγοράζονται, δεν πουλιούνται και δεν γίνονται λεφτά.')}}</li>
+  </ul>
 # endmacro
 
 # macro slip_rules()

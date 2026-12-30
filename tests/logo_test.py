@@ -1,5 +1,6 @@
 """The logo and the pictures made from it: the same potato at every size."""
 
+import math
 import os
 import re
 import sys
@@ -110,6 +111,15 @@ class AcademyLogoTest(unittest.TestCase):
       ]
       self.assertAlmostEqual(turns[0], -turns[-1], 1, place)
       self.assertLessEqual(turns[-1], 56.1, place)  # they stay on the picture
+
+  def test_the_outer_leaves_are_on_the_picture_too(self):
+    for place in ('Ab', 'Abcdef', 'Abcdefg', 'A very long name of a place'):
+      svg = self.draw(place)
+      left, _top, wide, _tall = map(int, re.search(r'viewBox="([^"]+)"', svg)[1].split())
+      turns = re.findall(r'<g transform="rotate\(([-.\d]+) 130', svg)
+      tip = 171 * math.sin(math.radians(float(turns[-1])))  # of the last one, with its line
+      self.assertLess(130 + tip, left + wide, place)
+      self.assertGreater(130 - tip, left, place)
 
   def test_no_leaf_for_what_is_between_two_words(self):
     svg = self.draw('Two words')

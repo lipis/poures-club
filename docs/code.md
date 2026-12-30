@@ -37,7 +37,7 @@ few members, put them in Tennis and log some matches. Your data is in
 
 Every feature starts with a comment on top of its file that says how it works
 and why. Read that first: `rating.py`, `live_score.py`, `match_story.py`, `press.py`,
-`slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `poker.py`, `poker_tour.py`,
+`slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`,
 `poker_persona.py`, `poker_career.py`, `clubs.py`, `invites.py`, `tennis_profile.py`,
 `chess_profile.py`, `teams.py`, `academy.py`, `push.py`, and `control/tv_spots.py` for the
 ads of Poures TV.
@@ -105,7 +105,7 @@ anything that needs a manual step in the Google Cloud console.
   `poker_store.is_member` for everything of the poker club, which is a closed one
   (`clubs.CLOSED`: where others see the clubs of a member, `User.public_club_keys`, and
   where they see who plays, `poker_persona.masked()`),
-  `show_slips()` for the money on a match, `show_poker_rules()` for the poker rules,
+  `show_slips()` for the money on a match (the free chips are for everybody), `show_poker_rules()` for the poker rules,
   `can_see`, `can_read` or `knows` for private pages. Whoever signed in may still be
   new: `User.in_lobby`, and they see what a visitor does. Then make sure the sitemap,
   the share pictures and What's new don't give it away.

@@ -13,8 +13,10 @@ from .welcome import *
 from .birthday import *
 from .family import *
 from .family_bell import *
+from .family_cohorts import *
 from .family_contacts import *
 from .family_room import *
+from .family_space import *
 from .match_my import *
 from .player import *
 from .h2h import *
@@ -46,6 +48,7 @@ from .rafters import *
 from .band import *
 from .bet import *
 from .slip import *
+from .smash_office import *
 from .champ import *
 from .foodie import *
 from .secret_page import *
