@@ -55,6 +55,7 @@ from .legend_photo import LegendPhoto
 from .family import FamilyBoard
 from .family import FamilyDrawing
 from .family import FamilyFace
+from .family import FamilyPlay
 from .family import FamilyIdea
 from .family import FamilyPerson
 from .family import FamilyPhoto

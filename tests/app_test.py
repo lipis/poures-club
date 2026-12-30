@@ -36201,6 +36201,8 @@ class AppTest(unittest.TestCase):
       '/family/contacts/back/',
       '/family/homes/',
       '/family/homes/1/letter/',
+      '/family/stage/',
+      '/family/stage/show/',
     )
     posts = (
       '/family/',
@@ -36215,6 +36217,8 @@ class AppTest(unittest.TestCase):
       '/family/homes/key/',
       '/family/homes/ideas/',
       '/family/homes/ideas/1/',
+      '/family/@theia.rena/costume/',
+      '/family/stage/play/',
       address,
       address + 'remove/',
       '/family/tour/seen/',
@@ -37391,6 +37395,104 @@ class AppTest(unittest.TestCase):
       keeper_db.came = datetime.utcnow()
       keeper_db.put()
     return keeper_db
+
+  def test_a_house_with_a_theatre_has_a_play(self):
+    import json
+
+    import family_stage
+
+    self.start_family()
+    hers = self.open_house(self.carol)
+    other = self.open_house(self.bob, 'm')
+    people = self.model.FamilyPerson
+
+    def lives(nickname, relation, years, home=hers.home, **more):
+      """Whoever has an email there signs in with it."""
+      birthday = date.fromisoformat(self.ago(years))
+      them = {'nickname': nickname, 'username': nickname.lower(), 'relation': relation}
+      return people(home=home, birthday=birthday, **them, **more).put().get()
+
+    page = lambda path='/family/stage/': self.client.get(path).get_data(as_text=True)
+    status = lambda path: self.client.get(path).status_code
+    dress = lambda name, **more: (
+      self.client.post(
+        '/family/@%s/costume/' % name,
+        data={'who': 'cat', 'what': 'chef', 'holds': 'frog'} | more,
+      ).status_code
+    )
+    write = lambda play: (
+      self.client.post('/family/stage/play/', data={'play': json.dumps(play)}).status_code
+    )
+    link = 'href="/family/stage/"'
+
+    # Not in every house, and not before there is somebody for the stage.
+    lives('Max', 'son', 7, other.home)
+    self.login(self.bob)
+    self.assertEqual(status('/family/stage/'), 404)
+    self.assertNotIn(link, page('/family/'))
+    hers.look = other.look = 'crooked'
+    hers.put()
+    self.login(self.carol)
+    lives('Gran', 'mother', 70, email='gran@example.com')
+    self.assertNotIn(link, page('/family/'))
+    for path in ('/family/stage/', '/family/stage/show/'):
+      self.assertEqual(status(path), 404)
+    self.assertEqual(write({}), 404)
+    zoe = lives('Zoe', 'daughter', 8, email='zoe@example.com')
+    ivy = lives('Ivy', 'daughter', 5)
+    self.assertIn(link, page('/family/'))
+
+    # Both have a part from the start, and everybody else watches from the boxes.
+    show = page('/family/stage/show/')
+    self.assertEqual(show.count('<section class="show-act"'), len(family_stage.FIRST))
+    self.assertEqual(show.count('data-who="%d"' % zoe.key.id()), len(family_stage.FIRST))
+    boxes = re.search(r'class="act-boxes".*?</div>', show, re.S)[0]
+    self.assertEqual(boxes.count('style="--x'), 2)  # her mother and Gran
+    self.assertIn('Σκηνοθεσία: Carol', show)
+
+    # The keeper gives a hand to both of them, and is who writes.
+    desk = page()
+    self.assertEqual(desk.count('data-dressing='), 2)
+    self.assertIn('class="play-desk"', desk)
+    self.assertEqual(dress('zoe', part='  Countess   Meow '), 204)
+    self.assertEqual(dress('zoe', who='dragon'), 400)
+    self.assertEqual(dress('gran'), 404)
+    self.assertEqual(dress('max'), 404)
+    ndb.get_context().clear_cache()
+    zoe = zoe.key.get()
+    self.assertEqual((zoe.costume, zoe.part), ('cat chef frog', 'Countess Meow'))
+    self.assertIn('Countess Meow', page('/family/stage/show/'))
+    lines = [[str(ivy.key.id()), 'Boo!'], ['dance', 'tango'], ['nobody', 'Hello?']]
+    self.assertEqual(write({'title': 'Boo', 'acts': [{'set': 'sea', 'lines': lines}]}), 204)
+    for wrong in ({}, [], {'title': 'Boo', 'acts': []}, {'acts': [{'set': 'hell', 'lines': []}]}):
+      self.assertEqual(write(wrong), 400)
+    self.assertEqual(self.client.post('/family/stage/play/', data={'play': 'x'}).status_code, 400)
+    show = page('/family/stage/show/')
+    self.assertEqual(re.findall(r'data-set="(\w+)" data-lines', show), ['sea', 'theatre'])
+    self.assertIn('Boo!', show)
+    self.assertNotIn('Hello?', show)
+
+    # She dresses herself and nobody else, and reads the play. So does her grandmother.
+    self.google('zoe@example.com')
+    self.assertEqual(page().count('data-dressing='), 1)
+    self.assertNotIn('class="play-desk"', page())
+    self.assertIn('Boo!', page())
+    self.assertEqual(dress('zoe', holds='broom'), 204)
+    self.assertEqual(dress('ivy'), 404)
+    mine = {'title': 'Mine', 'acts': [{'set': 'sea', 'lines': []}]}
+    self.assertEqual(write(mine), 403)
+    self.google('gran@example.com')
+    self.assertNotIn('data-dressing=', page())
+    self.assertEqual(dress('zoe'), 404)
+    self.assertEqual(write(mine), 404)
+
+    # Whoever isn't there any more has left their lines to the first of the others.
+    self.login(self.carol)
+    ivy.key.delete()
+    ndb.get_context().clear_cache()
+    show = page('/family/stage/show/')
+    self.assertNotIn('data-who="%d"' % ivy.key.id(), show)
+    self.assertIn('Boo!', show)
 
   def test_one_family_sees_nothing_of_another(self):
     model = self.model

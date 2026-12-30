@@ -18,7 +18,7 @@ way in either.
 
 A house can look its own way (LOOKS). That is only drawings, colours and a few words of its
 own, by a class on the page (control/family.private): what there is in it and who sees it is
-the same in all of them.
+the same in all of them. Only a theatre (family_stage.py) comes with some of them.
 
 No page of the site says that any of this is there, but to those two.
 """
@@ -32,11 +32,12 @@ import model
 BOARD = 'board'
 
 # class_name: of its pages. garden: what is around it when it is seen from the street
-# (macro/family.html, front), from the biggest on the left.
-Look = namedtuple('Look', 'key icon name class_name garden')
+# (macro/family.html, front), from the biggest on the left. theatre: whether there is one in
+# it (family_stage.py).
+Look = namedtuple('Look', 'key icon name class_name garden theatre')
 LOOKS = (
-  Look('', '🏡', 'Το σπίτι με τον κήπο', '', '🌳 🌷 🌼 🐈'.split()),
-  Look('crooked', '🦇', 'Το στραβό σπίτι', 'is-crooked', '🌲 🍄 🕯️ 🐈‍⬛'.split()),
+  Look('', '🏡', 'Το σπίτι με τον κήπο', '', '🌳 🌷 🌼 🐈'.split(), False),
+  Look('crooked', '🦇', 'Το στραβό σπίτι', 'is-crooked', '🌲 🍄 🕯️ 🐈‍⬛'.split(), True),
 )
 LOOKS_BY_KEY = {look.key: look for look in LOOKS}
 

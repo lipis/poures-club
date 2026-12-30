@@ -19,6 +19,7 @@ from .family_homes import *
 from .family_midnight import *
 from .family_room import *
 from .family_space import *
+from .family_stage import *
 from .match_my import *
 from .player import *
 from .h2h import *
