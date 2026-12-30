@@ -23,6 +23,11 @@
       <header class="zoo-top">
         <h1>{{_('Το κοπάδι')}}</h1>
         <p>{{description}}</p>
+        ## Whoever has them all, while the Academy has a branch.
+        # set branch = academy_branch()
+        # if branch
+          <a class="zoo-boss" href="{{url_for('player_profile', username=branch.owner.username)}}"><img src="{{branch.owner.avatar_url_size(128)}}" alt=""> <span><small>{{_('Γενικός διευθυντής')}}</small> <b>{{founder_name(branch.owner, branch.owner.nickname or branch.owner.name)}}</b></span></a>
+        # endif
       </header>
       # if herd
         <ul class="zoo-cards">

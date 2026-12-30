@@ -17,6 +17,9 @@
         <li><span class="bi bi-check-lg"></span> {{_('Γιάφκα: {place}', place=start_check.place)}}</li>
       # endif
       <li class="{{'is-missing' if start_check.coming|length < 2}}"><span class="bi bi-{{'check' if start_check.coming|length > 1 else 'exclamation'}}-lg"></span> {{_('Έρχονται {n}: {names}', n=start_check.coming|length, names=start_check.coming|join(', '))}}</li>
+      # if tablets
+        <li><span class="bi bi-check-lg"></span> {{_('Τάμπλετ: {n} ({names})', n=tablets|length, names=tablets|map(attribute='name')|join(', '))}}</li>
+      # endif
       # if start_check.silent
         <li class="is-missing"><span class="bi bi-exclamation-lg"></span> {{_('Δεν απάντησαν: {names}', names=start_check.silent|join(', '))}}</li>
       # endif

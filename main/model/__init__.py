@@ -35,6 +35,7 @@ from .poker_personas import PokerPersonas
 from .poker_portrait import PokerPortrait
 from .poker_show import PokerShow
 from .meeting import Meeting
+from .evening import Evening
 from .club_invites import ClubInvites
 from .rule_change import RuleChange
 from .summit import Summit
@@ -46,6 +47,7 @@ from .run_log import RunLog
 from .run_film import RunFilm
 from .run_film import RunFilmPart
 from .run_picture import RunPicture
+from .page_file import PageFile
 from .backstage import Backstage
 from .backstage import Track
 from .tv_desk import TvDesk
