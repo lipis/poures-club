@@ -17677,7 +17677,7 @@ class AppTest(unittest.TestCase):
   def newcomer(self, name, days=0, *club_keys, **values):
     """Somebody who came in with their Google account so many days ago. In no club: they are
     in the lobby."""
-    came = datetime.utcnow() - timedelta(days=days, minutes=5)
+    came = datetime.utcnow() - timedelta(days=days)
     return self.member_of(name, *club_keys, created=came, **values)
 
   def who_waits(self, part='now'):
@@ -32070,7 +32070,6 @@ class AppTest(unittest.TestCase):
 
   def test_the_finals_of_the_slams_are_played_again_first(self):
     import replays
-    import slam_store
     import tv_desk
 
     desk = importlib.import_module('control.tv_desk')
@@ -32081,9 +32080,8 @@ class AppTest(unittest.TestCase):
       [(found.ref, found.cup) for found in replays.known()],
       [(final.ref, slam_db.name), (two.ref, ''), (one.ref, '')],
     )
-    of = lambda days, is_final=False: (
-      replays.of_the_day(slam_store.today() + timedelta(days), is_final).ref
-    )
+    played = replays.known()[0].day  # the evening before, when these tests run after midnight
+    of = lambda days, is_final=False: replays.of_the_day(played + timedelta(days), is_final).ref
     # One that was only just played is on for three days, and then each of them has its turn.
     self.assertEqual([of(day) for day in range(3)], [two.ref] * 3)
     self.assertEqual({of(3), of(4)}, {one.ref, two.ref})
