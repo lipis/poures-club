@@ -4,8 +4,8 @@ room and the taps of the card in there.
 /admin/branches/ has every branch with whoever runs it, and for the one who listens what the
 others said, which no other admin hears of. /admin/branches/<key>/ has the rules of one, how far
 they are with its training and the faces to give it to. One tap gives it, and the Undo on top of
-the page puts everybody back exactly as they were. A branch that isn't for the eyes of an admin (Branch.shows_to) is on
-neither."""
+the page puts everybody back exactly as they were. A branch that isn't for the eyes of an admin
+(Branch.shows_to) is on neither."""
 
 import collections
 import copy
