@@ -28,6 +28,114 @@
   }
 }
 
+/* Where there is a fireplace the lights are low: it burns next to the cards, wherever
+   they leave it room, and its light on the felt is never still. On the form it comes
+   with the tap that lights it. */
+.house-felt.has-fire,
+.house-edit:has([name='fire']:checked) .house-felt {
+  isolation: isolate;
+  background: color-mix(in srgb, var(--felt) 64%, var(--oc-gray-9));
+  &:has(.house-extras) {
+    --under: 82px;
+  }
+  &:has(.house-photo) {
+    --under: 142px;
+  }
+  &::before {
+    --at: calc(100% - 39px) calc(100% - 32px);
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 19px;
+    background: radial-gradient(
+      ellipse max(220px, 40cqi) 250px at var(--at),
+      color-mix(in srgb, var(--oc-yellow-4) 88%, transparent),
+      color-mix(in srgb, var(--oc-orange-6) 66%, transparent) 30%,
+      color-mix(in srgb, var(--oc-orange-8) 26%, transparent) 62%,
+      transparent
+    );
+    animation: house-light 0.8s ease-out, house-glow 2.8s 0.8s ease-in-out infinite alternate;
+    pointer-events: none;
+    @container house-felt (max-width: 469px) {
+      --at: calc(100% - 30px) calc(100% - var(--under, 32px));
+    }
+    @container house-felt (min-width: 880px) {
+      --at: calc(75% + 167px) 72%;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+  .house-hand {
+    position: relative;
+  }
+  .house-hand::after,
+  .house-extras::after {
+    background: url('/p/img/house/fire.svg') no-repeat 50% 100% / contain;
+  }
+  .house-hand:has(> li)::after {
+    @container house-felt (max-width: 469px) {
+      content: '';
+      grid-area: 2 / 6;
+      align-self: end;
+      height: 48px;
+      margin-right: -5px;
+    }
+  }
+  /* On a phone the form has the five in a row. */
+  @media (--phone) {
+    .house-edit & .house-hand::after {
+      content: none;
+    }
+  }
+  .house-hand::after {
+    @container house-felt (min-width: 880px) {
+      --size: min(124px, 50cqi - 366px);
+      content: '';
+      position: absolute;
+      right: calc(25% - 175px - var(--size) / 2);
+      bottom: 0;
+      width: var(--size);
+      height: var(--size);
+    }
+  }
+  .house-extras::after {
+    @container house-felt (min-width: 470px) {
+      content: '';
+      position: absolute;
+      right: 18px;
+      bottom: 11px;
+      width: 42px;
+      height: 42px;
+    }
+  }
+}
+@keyframes house-light {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes house-glow {
+  25% {
+    opacity: 0.78;
+  }
+  45% {
+    opacity: 0.94;
+  }
+  70% {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0.88;
+  }
+}
+.house-fire {
+  width: 1.3em;
+  height: 1.3em;
+  vertical-align: -0.24em;
+}
+
 /* Five in a row, or three and two where the felt is narrow, so that the words fit. */
 .house-hand {
   display: grid;
@@ -347,6 +455,38 @@
       position: absolute;
       top: 5px;
       right: 6px;
+    }
+  }
+}
+/* The fireplace: one button, that lights it. */
+.house-kit.house-hearth {
+  label {
+    flex: none;
+  }
+  .is-lit {
+    display: none;
+  }
+  span {
+    flex-direction: row;
+    gap: 9px;
+    padding: 6px 14px 6px 10px;
+  }
+  img {
+    width: 40px;
+    height: 40px;
+  }
+  i {
+    position: static;
+  }
+  :checked + span {
+    border-color: var(--oc-orange-6);
+    background: var(--oc-orange-0);
+    color: var(--oc-orange-9);
+    .is-out {
+      display: none;
+    }
+    .is-lit {
+      display: block;
     }
   }
 }
@@ -816,14 +956,22 @@
 .house-list-name {
   flex: 1;
   min-width: 0;
-  b,
+  overflow-wrap: anywhere;
   small {
     display: block;
-    overflow-wrap: anywhere;
-  }
-  small {
     color: var(--ui-subtle);
     font-size: 12px;
+  }
+  /* Next to the name there is no room for the fireplace: it goes on the second line. */
+  @media (--phone) {
+    font-size: 12px;
+    b {
+      display: block;
+      font-size: 15px;
+    }
+    small {
+      display: inline;
+    }
   }
 }
 .house-small {
@@ -939,6 +1087,10 @@
     > :not(:checked) + label small {
       position: absolute;
       clip-path: inset(50%);
+    }
+    /* While they play it is behind the tap, under the cards. */
+    &:not(.is-open) > input:not(:checked) ~ .btn {
+      display: none;
     }
   }
   .night-house-signs {

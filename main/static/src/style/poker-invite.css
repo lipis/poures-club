@@ -199,7 +199,7 @@
     position: relative;
     grid-column: 1 / -1;
     padding-right: 84px;
-    img {
+    img:not(.house-fire) {
       position: absolute;
       top: 50%;
       right: 0;

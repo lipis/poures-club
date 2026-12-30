@@ -306,6 +306,8 @@ member can host.
   anybody, one place after the other, and change what is there, with an Undo.
 - A place can have one small photo too, from Google Photos. Whoever is invited there
   finds it next to its name on the page of the night, until it's over.
+- And a place says whether it has **a fireplace**, because everybody likes them. Where
+  there is one it burns next to the name and next to the cards, and lights up the felt.
 - Next to them is what the house covers: **a proper deck, chips and a poker mat**. If
   something is missing, whoever is coming can tap that they bring it, on the page of the
   night. From then on everybody sees that it's covered, and nobody is asked any more.

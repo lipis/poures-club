@@ -23,12 +23,12 @@
             <summary>
               <span class="poker-rank-no">{{house.number or ''}}</span>
               <img class="poker-rank-avatar" src="{{house.user.avatar_url_size(72)}}" alt="" loading="lazy">
-              <span class="house-list-name"><b>{{house.name}}</b><small>{{house.hand or _('Η τράπουλα τελείωσε. Φύλλα με την πρώτη νίκη.')}}</small></span>
+              <span class="house-list-name"><b>{{house.name}}</b> {{cards.fire(house)}} <small>{{house.hand or _('Η τράπουλα τελείωσε. Φύλλα με την πρώτη νίκη.')}}</small></span>
               {{cards.small_hand(house.cards)}}
               <span class="bi bi-chevron-down" aria-hidden="true"></span>
             </summary>
             # set form_url = house_form_url(house.user)
-            <div class="house-felt" style="{{felt_css(house.user)}}">
+            <div class="house-felt {{'has-fire' if house.fire}}" style="{{felt_css(house.user)}}">
               {{cards.hand(house)}}
               # set said = house.supplies|rejectattr('has', 'none')|list
               ## The photo is for those who can change it, and for whoever comes to a night there.

@@ -17,7 +17,8 @@ class HouseRulesTest(unittest.TestCase):
     drawings = {
       name.removesuffix('.svg') for name in os.listdir(os.path.join(MAIN, 'static', 'img', 'house'))
     }
-    self.assertEqual({*house_rules.RULES, *dict(house_rules.SUPPLIES)}, drawings)
+    fireplace = {'fire', 'fire-out'}
+    self.assertEqual({*house_rules.RULES, *dict(house_rules.SUPPLIES), *fireplace}, drawings)
     words = [word for rule in house_rules.RULES.values() for word in (rule.topic, rule.text)]
     words += [name for _key, name in house_rules.SUPPLIES]
     words += [*poker_hands.NAMES.values(), *poker_hands.SUITS.values(), 'Τρεις {a}']

@@ -25086,6 +25086,69 @@ class AppTest(unittest.TestCase):
       self.act('/poker/2026/', do=said)
       self.assertEqual(sees(user_db, night_db), there)
 
+  def test_poker_house_has_a_fireplace_or_not(self):
+    import poker_house
+
+    self.poker_players()
+    neo = self.member_of('neo', 'poker', owns=['poker'])
+    mine, url = '/poker/house/', '/poker/house/%d/' % self.alice.key.id()
+    night_db = self.new_night(place='')
+    night = '/poker/%d/' % night_db.key.id()
+
+    def burning(user_db, path):
+      """The names with a fire next to them, and how many felts it shines on."""
+      self.login(user_db)
+      page = self.page(path)
+      names = re.findall(r'(\S+?)(?:</b>)?\s+<img class="house-fire"', page)
+      return [name.split('>')[-1] for name in names], page.count('house-felt has-fire')
+
+    def lit(path):
+      return 'name="fire" value="1" checked' in self.page(path)
+
+    # A tap on the form, with the rest, by whoever lives there.
+    taps = {'rule': 'smoke-out', 'order': 'smoke-out', 'has': ['deck', 'chips', 'mat']}
+    self.login(self.alice)
+    self.assertFalse(lit(mine))
+    self.client.post(mine, data=taps)
+    for path in ('/clubs/poker/', night):
+      self.assertEqual(burning(self.bob, path), ([], 0))
+    self.login(self.alice)
+    self.client.post(mine, data={**taps, 'fire': '1'})
+    self.assertTrue(lit(mine))
+    for path in ('/clubs/poker/', night):
+      self.assertEqual(burning(self.bob, path), (['Alicoσπιτο'], 1))
+    # The question about what the house covers has nothing to do with it.
+    self.login(self.alice)
+    self.client.post(mine, data={'has': 'deck'})
+    self.assertEqual(self.supplies_of(self.alice), [True, False, False])
+    self.assertTrue(lit(mine))
+    # Tapped and not saved yet, on the way to Google Photos and back.
+    self.assertFalse(lit(mine + '?order=smoke-out&has=deck'))
+    self.assertTrue(lit(mine + '?order=&fire=1'))
+
+    # Whoever runs the club puts it out, and takes that back.
+    self.login(neo)
+    self.assertTrue(lit(url))
+    self.client.post(url, data=taps)
+    self.assertFalse(poker_house.of(self.alice).fire)
+    self.client.post(url + 'back/')
+    self.assertTrue(poker_house.of(self.alice).fire)
+    # A place that has only that says so too.
+    self.client.post('/poker/house/%d/' % self.bob.key.id(), data={'order': '', 'fire': '1'})
+    night_db.place = 'Boboσπιτο'
+    night_db.put()
+    self.assertEqual(burning(self.alice, night), (['Boboσπιτο'], 0))
+
+    # And so does an invitation.
+    night_db = self.new_year_night()
+    self.login(self.alice)
+    form = {'starts_at': '2027-01-01T02:00', 'blinds': '0.25/0.50', 'max_buy_in': '50'}
+    self.client.post('/poker/2026/edit/', data=dict(form, where='Alicoσπιτο'))
+    self.act('/poker/2026/', do='guest', user=self.bob.key.id())
+    self.send_news(night_db)
+    self.assertEqual(burning(self.bob, '/poker/2026/'), (['Alicoσπιτο'], 0))
+    self.assertIn('Ξέρεις πού είναι. Έχει τζάκι.', self.page('/poker/2026/'))
+
   def test_poker_house_rules_show_on_the_nights_there(self):
     import poker_house
 

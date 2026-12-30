@@ -1,7 +1,7 @@
-"""A member's own poker place: its house rules and what it covers of the deck, the
-chips and the mat, all with taps, and its photo (/poker/house/), and the swap of one card
-of its hand (/poker/house/swap/). They are read on the page of a night there
-(poker/night_house.html) and in the table of the places on the Poker page
+"""A member's own poker place: its house rules, what it covers of the deck, the chips and
+the mat and whether it has a fireplace, all with taps, and its photo (/poker/house/), and
+the swap of one card of its hand (/poker/house/swap/). They are read on the page of a
+night there (poker/night_house.html) and in the table of the places on the Poker page
 (poker/houses.html). How it all goes is in poker_house.py.
 
 Whoever runs the club has the same page for anybody's place (/poker/house/<id>/), and
@@ -110,14 +110,15 @@ def poker_house_rules(user_id=None):
   rest = poker_house.missing(user_db.key) if poker_store.runs_club(me) and not back else []
   if form.validate_on_submit():
     data = flask.request.form
-    rules = None  # the question on the Poker page is only about what the place has
+    rules = fire = None  # the question on the Poker page is only about what the place has
     if 'order' in data:
       # The cards go in the order of the taps, which only the script knows.
       tapped = data['order'].split(',')
       rules = sorted(
         data.getlist('rule'), key=lambda key: tapped.index(key) if key in tapped else len(tapped)
       )
-    dealt = poker_house.save(user_db, rules, data.getlist('has'))
+      fire = 'fire' in data
+    dealt = poker_house.save(user_db, rules, data.getlist('has'), fire)
     house = poker_house.of(user_db)
     to = form_url(rest[0]) if rest and 'on' in data else back
     if mine and dealt:
@@ -131,10 +132,12 @@ def poker_house_rules(user_id=None):
   house = poker_house.of(user_db)
   if 'order' in flask.request.args:
     # Tapped and not saved yet: it was to Google Photos and back (site/house.ts).
-    has = flask.request.args.getlist('has')
-    taps = {key: key in has for key, _name in house_rules.SUPPLIES}
-    taps['rules'] = flask.request.args['order'].split(',')
-    house = house._replace(rules=house_rules.rules(taps), supplies=house_rules.supplies(taps))
+    args = flask.request.args
+    taps = {key: key in args.getlist('has') for key, _name in house_rules.SUPPLIES}
+    taps['rules'] = args['order'].split(',')
+    house = house._replace(
+      rules=house_rules.rules(taps), supplies=house_rules.supplies(taps), fire='fire' in args
+    )
   return flask.render_template(
     'poker/house.html',
     html_class='poker-form-page',

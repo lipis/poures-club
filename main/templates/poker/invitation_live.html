@@ -52,7 +52,7 @@
             <small class="invite-late"><span class="bi bi-moon-stars-fill" aria-hidden="true"></span> {{late[1]}}</small>
           # endif
         </dd></div>
-        <div class="invite-place"><dt>{{_('Γιάφκα')}}</dt><dd>{{place or '…'}} <small>{{_('Ξέρεις πού είναι.') if place else place_text}}</small>
+        <div class="invite-place"><dt>{{_('Γιάφκα')}}</dt><dd>{{place or '…'}} {{places.fire(home) if home}} <small>{{_('Ξέρεις πού είναι.') if place else place_text}} {{_('Έχει τζάκι') ~ '.' if home and home.fire}}</small>
           # if home and home.photo
             {{places.photo(home, night_db)}}
           # else

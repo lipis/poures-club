@@ -17,7 +17,8 @@ ones after the tenth have no cards. When one of them wins, it takes those of the
 last to come that hasn't won.
 
 A place can have one photo too, out of Google Photos: small, for whoever is asked to a
-night there, until that is over (Lipis, 2026-12-30).
+night there, until that is over (Lipis, 2026-12-30). And it says whether it has a
+fireplace, because the crew likes them: then the light of the fire is on its felt.
 
 The cards are in poker_hands.py, the pages in control/poker_house.py.
 """
@@ -38,7 +39,7 @@ import poker_stats
 import poker_store
 
 # What of a place somebody says with their taps. The rest is its cards.
-SAID = ('rules', *(key for key, _name in house_rules.SUPPLIES))
+SAID = ('rules', 'fire', *(key for key, _name in house_rules.SUPPLIES))
 # The sizes of its photo: to look at, and for the pages.
 PHOTO_SIZES = ('full', 'small')
 SMALL = 480  # pixels
@@ -48,11 +49,13 @@ NOT_HELD = 'not-held'
 TAKEN = 'taken'
 
 
-class House(namedtuple('House', 'user name rules supplies cards hand owns waiting photo number')):
+class House(
+  namedtuple('House', 'user name rules supplies fire cards hand owns waiting photo number')
+):
   """cards are in order, and hand is their name; both empty until it is dealt. owns:
   the cards are its own and not on loan. waiting: the ids of the nights whose swap it
-  hasn't used. photo: the version of its photo, '' without one. number: its place in the
-  table, None without a hand."""
+  hasn't used. fire: whether it has a fireplace. photo: the version of its photo, ''
+  without one. number: its place in the table, None without a hand."""
 
   @property
   def unsaid(self):
@@ -89,6 +92,7 @@ def _view(user_db, house, number=None):
     name=poker_store.own_place(user_db.key),
     rules=house_rules.rules(house),
     supplies=house_rules.supplies(house),
+    fire=bool(house.get('fire')),
     cards=cards,
     hand=poker_hands.name(cards) if cards else '',
     owns=bool(house.get('won')),
@@ -217,9 +221,10 @@ def _deal(house, houses, now, rng):
   return bool(cards)
 
 
-def save(user_db, rules=None, has=None, now=None, rng=random):
-  """What holds in a member's place, and the keys of what it has for the game. What is
-  None stays as it was. Returns whether it was dealt its first hand with that."""
+def save(user_db, rules=None, has=None, fire=None, now=None, rng=random):
+  """What holds in a member's place, the keys of what it has for the game, and whether it
+  has a fireplace. What is None stays as it was. Returns whether it was dealt its first
+  hand with that."""
   user_id = str(user_db.key.id())
 
   def step(houses):
@@ -228,6 +233,8 @@ def save(user_db, rules=None, has=None, now=None, rng=random):
       house['rules'] = house_rules.clean(rules)
     if has is not None:
       house.update((key, key in has) for key, _name in house_rules.SUPPLIES)
+    if fire is not None:
+      house['fire'] = fire
     return _deal(house, houses, now or datetime.utcnow(), rng)
 
   dealt = _change(step)

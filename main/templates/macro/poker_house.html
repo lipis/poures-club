@@ -35,7 +35,7 @@
   # if mine
     # set words = _('Η γιάφκα μου') if house.rules else _('Βάλε τους κανόνες του σπιτιού σου')
   # else
-    # set words = _('Κανόνες και φωτογραφία') if house.rules else _('Βάλε τους κανόνες του σπιτιού')
+    # set words = _('Άλλαξε τη γιάφκα') if house.rules else _('Βάλε τους κανόνες του σπιτιού')
   # endif
   <a class="btn btn-default {{classes}}" href="{{url}}"><span class="bi bi-{{'pencil' if house.rules else 'house-door'}}" aria-hidden="true"></span> {{words}}</a>
 # endmacro
@@ -46,6 +46,14 @@
   <a class="house-photo" href="{{house_photo_url(house, 'full', night_db)}}" target="_blank" rel="noopener" hx-boost="false" title="{{_('Άνοιγμα σε πλήρες μέγεθος')}}">
     <img src="{{house_photo_url(house, 'small', night_db)}}" alt="{{house.name}}" width="240" height="240">
   </a>
+# endmacro
+
+## Next to the name of a place that has a fireplace: the fire burns. On the felt there is
+## its light (.house-felt.has-fire).
+# macro fire(house)
+  # if house.fire
+    <img class="house-fire" src="/p/img/house/fire.svg" alt="{{_('Έχει τζάκι')}}" title="{{_('Έχει τζάκι')}}">
+  # endif
 # endmacro
 
 ## Only the cards, small, for a line of a list.
@@ -88,6 +96,16 @@
         <span><img src="/p/img/house/{{thing.key}}.svg" alt=""> {{_(thing.name)}} <i class="bi bi-check-lg" aria-hidden="true"></i></span>
       </label>
     # endfor
+  </div>
+# endmacro
+
+## Whether there is a fireplace: a tap lights it.
+# macro hearth(house)
+  <div class="house-kit house-hearth">
+    <label>
+      <input type="checkbox" name="fire" value="1" {{'checked' if house.fire}}>
+      <span><img class="is-out" src="/p/img/house/fire-out.svg" alt=""><img class="is-lit" src="/p/img/house/fire.svg" alt=""> {{_('Έχει τζάκι')}} <i class="bi bi-check-lg" aria-hidden="true"></i></span>
+    </label>
   </div>
 # endmacro
 

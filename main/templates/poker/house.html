@@ -61,6 +61,10 @@
             <p class="help-block">{{_('Κανονικά πράγματα, όχι φασόλια για μάρκες.')}} {{_('Ό,τι λείπει, σβήσ’ το: το φέρνει κάποιος άλλος.')}}</p>
           </div>
         </div>
+        <div class="house-topic">
+          <span class="control-label">{{_('Τζάκι')}}</span>
+          {{cards.hearth(house)}}
+        </div>
         # for topic, name, options in topics
           <div class="house-topic">
             <span class="control-label">{{_(name)}}</span>

@@ -56,8 +56,10 @@ const initRules = (form: HTMLFormElement): void => {
     const url = new URL(href);
     url.searchParams.set('order', order.value);
     url.searchParams.delete('has');
-    for (const box of all<HTMLInputElement>('[name=has]:checked', form)) {
-      url.searchParams.append('has', box.value);
+    url.searchParams.delete('fire');
+    const more = '[name=has]:checked, [name=fire]:checked';
+    for (const box of all<HTMLInputElement>(more, form)) {
+      url.searchParams.append(box.name, box.value);
     }
     const here = url.pathname + url.search;
     becomePage(here + hash);
