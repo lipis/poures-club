@@ -1,0 +1,15 @@
+## The World Champion of chess (control/chess_tour.reigning), with the years of every title.
+# set won = show.champion
+<div class="ts-throne" aria-hidden="true">
+  <img class="ts-ruler" src="{{won.user_db.avatar_url_size(480)}}" alt="">
+  <img class="ts-king" src="/p/img/chess/wK.svg" alt="">
+</div>
+<div class="ts-say">
+  <p class="ts-top">{{_('Παγκόσμιος πρωταθλητής στο σκάκι')}}</p>
+  <p class="ts-head">{{won.user_db.nickname}}</p>
+  <p class="ts-line">{{chess_titles(won)}}</p>
+  # if won.years
+    <p class="ts-years">{% for year in won.years[-6:] %}<b>{{year}}</b>{% endfor %}</p>
+  # endif
+  <p class="ts-note">{{_('Για να γίνεις πρωταθλητής, πρέπει να κερδίσεις τον πρωταθλητή.')}}</p>
+</div>
