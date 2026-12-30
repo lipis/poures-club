@@ -595,7 +595,7 @@
   position: relative;
 }
 /* On top of what there is to know about them, on their profile. */
-.tennis-camp {
+.tennis-facts > .tennis-camp {
   margin: 0 0 18px;
   .camp-picture {
     border-radius: 12px;
