@@ -5,6 +5,8 @@ import flask
 
 import auth
 import family_phones
+import i18n
+import iphone
 import push
 
 from main import app
@@ -26,7 +28,16 @@ def push_hears():
   return push.hears(auth.account_db()) if push_bell_key() else ''
 
 
-app.jinja_env.globals.update(push_bell_key=push_bell_key, push_hears=push_hears)
+def push_denied():
+  """Where they open again, for whoever has said no to them on this device."""
+  if iphone.maybe_app(flask.request.user_agent.string):
+    return i18n.gettext('Ανοίγουν όποτε θες από τις Ρυθμίσεις του iPhone: Γνωστοποιήσεις › Poures.')
+  return i18n.gettext('Είναι κλειστές για το site στις ρυθμίσεις του browser. Άνοιξέ τες από εκεί.')
+
+
+app.jinja_env.globals.update(
+  push_bell_key=push_bell_key, push_hears=push_hears, push_denied=push_denied
+)
 
 
 @app.route('/app/push/', methods=['POST'])
