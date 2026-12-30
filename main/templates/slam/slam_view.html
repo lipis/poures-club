@@ -1,6 +1,7 @@
 # extends 'base.html'
 # import 'macro/slam.html' as sl with context
 # import 'macro/camps.html' as camp with context
+# import 'macro/story.html' as stories with context
 # import 'macro/team.html' as team
 # from 'macro/founder_note.html' import founder_note with context
 
@@ -198,6 +199,7 @@
     <a class="picture-view" href="{{poster_url}}" target="_blank" rel="noopener" hx-boost="false" title="{{_('Άνοιγμα σε πλήρες μέγεθος')}}">
       <img src="{{poster_url}}" alt="{{_('Η κλήρωση: {name}', name=slam_db.name)}}" width="1080" height="1350" loading="lazy">
     </a>
+    {{stories.story_tags(instagram_tags(poster_dbs))}}
     <div class="ask-actions">
       <button type="button" class="btn btn-primary" autofocus data-picture-share data-url="{{poster_url}}" data-file="{{poster_file}}" data-title="{{_('Η κλήρωση: {name}', name=slam_db.name)}}" data-page="{{poster_page}}" data-copied="{{_('Ο σύνδεσμος αντιγράφηκε')}}">
         <span class="bi bi-share"></span> <span data-picture-share-label>{{_('Κοινοποίηση')}}</span>

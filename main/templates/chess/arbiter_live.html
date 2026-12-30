@@ -1,0 +1,31 @@
+## Who is watching, and what is on the boards now (control/chess_arbiter.live_of). When the
+## mark changes, site/chess-title.ts loads the rest of the room again.
+<div class="gm-live" data-mark="{{mark}}">
+  <section class="slam-card gm-now">
+    <div>
+      <h2><span class="bi bi-eye-fill" aria-hidden="true"></span> {{_('Βλέπουν τώρα')}} <b>{{crowd.count|num}}</b></h2>
+      <p>
+        # if crowd.names
+          {{crowd.names|join(', ')}}{{' ' ~ _('και {n} χωρίς λογαριασμό', n=crowd.more) if crowd.more}}
+        # elif crowd.count
+          {{_('Κανείς με λογαριασμό.')}}
+        # else
+          {{_('Κανείς ακόμα.')}}
+        # endif
+      </p>
+    </div>
+    # if is_playing
+      <div>
+        <h2><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Πάνω στις σκακιέρες')}}</h2>
+        # for one in running
+          # for game in one.games
+            <p><a href="{{game.url}}" target="_blank" rel="noopener">{{one.match.label}}: {{people[game.white].nickname}} – {{people[game.black].nickname}}</a>
+              {% if game.number %}{{_('Κίνηση {n}', n=game.number)}}, {% endif %}{{_('παίζει: {name}', name=people[game.white if game.turn == 'white' else game.black].nickname)}}</p>
+          # endfor
+        # else
+          <p>{{_('Καμία παρτίδα δεν παίζεται αυτή τη στιγμή. Τις rapid το chess.com τις δίνει μόλις τελειώσουν.')}}</p>
+        # endfor
+      </div>
+    # endif
+  </section>
+</div>

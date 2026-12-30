@@ -1,16 +1,33 @@
 ## A story picture: the button, and its box, the same as that of a match
-## (common/share.ts). page is the address that Share copies, for the Link sticker of
-## Instagram. heading and note: other words than the usual ones.
+## (common/share.ts). Whoever has said no to Instagram has neither (instagram.py).
 # macro story_button(id)
+# if has_stories()
 <button type="button" class="run-play run-share" data-ask="{{id}}" data-picture-open aria-haspopup="dialog"><span class="bi bi-instagram" aria-hidden="true"></span> <span>Story</span></button>
+# endif
 # endmacro
 
-# macro story_box(id, story, title, page, heading='', note='')
+## Whom to tag in a picture, ['@name', …] (instagram_tags()). One tap copies all of them, and
+## then Share leaves them there, in the place of the address of the page.
+# macro story_tags(tags)
+# if tags
+<button type="button" class="story-tags" data-story-tags="{{tags|join(' ')}}">
+  <b>{{tags|join(' ')}}</b>
+  <span class="story-tags-copy"><span class="bi bi-copy" aria-hidden="true"></span> {{_('Αντιγραφή για tag')}}</span>
+  <span class="story-tags-copied"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Έτοιμο. Στο Story κάνε επικόλληση σαν κείμενο, και διάλεξε από τη λίστα.')}}</span>
+</button>
+# endif
+# endmacro
+
+## page is the address that Share copies, for the Link sticker of Instagram. heading and note:
+## other words than the usual ones.
+# macro story_box(id, story, title, page, heading='', note='', tags=())
+# if has_stories()
 <dialog class="ask picture-box story-box" id="{{id}}" aria-labelledby="{{id}}-title">
   <p id="{{id}}-title">{{heading or _('Story για το Instagram')}}</p>
   <a class="picture-view" href="{{story.url}}" target="_blank" rel="noopener" hx-boost="false" title="{{_('Άνοιγμα σε πλήρες μέγεθος')}}">
     <img src="{{story.url}}" alt="{{title}}" width="1080" height="1920" loading="lazy">
   </a>
+  {{story_tags(tags)}}
   <div class="ask-note">{{note or _('Η Κοινοποίηση αντιγράφει και τον σύνδεσμο της σελίδας. Στο Instagram βάλε το αυτοκόλλητο Link και κάνε επικόλληση.')}}</div>
   <div class="ask-actions">
     <button type="button" class="btn btn-primary" autofocus data-picture-share data-copy data-url="{{story.url}}" data-file="{{story.file}}" data-title="{{title}}" data-page="{{page}}" data-copied="{{_('Ο σύνδεσμος αντιγράφηκε')}}">
@@ -20,4 +37,5 @@
   </div>
   <button type="button" class="btn btn-link picture-close" data-ask-close>{{_('Κλείσιμο')}}</button>
 </dialog>
+# endif
 # endmacro

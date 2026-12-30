@@ -302,6 +302,7 @@ def page_data(rider_db, data):
     version = part_version(rider_db, data, story)
     link = story_link('road_part_story', version, '%s.jpg' % which, which=which)
     box = {**link, 'id': 'story-%s' % which, 'title': story.title, 'spot': story.spots[0]}
+    box['who'] = list(story.who)
     stories |= dict.fromkeys(story.spots, box)  # both ways of a journey have the same
   mountain_days = road.mountain_days(runs, data['heights'])
   for row in mountain_days:

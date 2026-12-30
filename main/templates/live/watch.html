@@ -21,5 +21,5 @@
   {{posters.poster(live_db, sides, watch_link)}}
 
   ## Its picture is the match as it is at the tap: the button is in the live part.
-  {{stories.story_box('live-story', story, share_title, watch_link, _('Για story και για post'), _('Η Κοινοποίηση αντιγράφει και τον σύνδεσμο του αγώνα. Στο Instagram βάλε το αυτοκόλλητο Link και κάνε επικόλληση.'))}}
+  {{stories.story_box('live-story', story, share_title, watch_link, _('Για story και για post'), _('Η Κοινοποίηση αντιγράφει και τον σύνδεσμο του αγώνα. Στο Instagram βάλε το αυτοκόλλητο Link και κάνε επικόλληση.'), instagram_tags(sides|map(attribute='db')))}}
 # endblock

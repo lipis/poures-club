@@ -17,6 +17,7 @@ import poker_tour  # noqa: E402
 import poures_chips  # noqa: E402
 
 DRAWINGS = os.path.join(ROOT, 'main', 'static', 'img', 'chips')
+STYLE = os.path.join(ROOT, 'main', 'static', 'src', 'style', 'poures-chips.css')
 PRINT = os.path.join(ROOT, 'docs', 'chips', 'print')
 
 
@@ -38,6 +39,9 @@ class PouresChipsTest(unittest.TestCase):
       for name in ('%d.svg', '%d-puree.svg', '%d-small.svg'):
         with open(os.path.join(DRAWINGS, name % chip), encoding='utf-8') as file:
           self.assertIn('viewBox="-19.5 -19.5 39.0 39.0"', file.read())
+      # Four turns of it, each twice as wide as tall, for the piles.
+      with open(os.path.join(DRAWINGS, '%d-lying.svg' % chip), encoding='utf-8') as file:
+        self.assertIn('viewBox="0 0 39 78.0"', file.read())
       for name in ('%d.3mf', '%d-weighted.3mf'):
         with zipfile.ZipFile(os.path.join(PRINT, name % chip)) as file:
           parts = file.read('Metadata/Slic3r_PE_model.config').decode()
@@ -47,6 +51,16 @@ class PouresChipsTest(unittest.TestCase):
         self.assertGreater(len(filaments), 2)
     for stack in poker_tour.STACKS:
       self.assertTrue(os.path.exists(os.path.join(DRAWINGS, 'stack-%d.webp' % stack)), stack)
+
+  def test_every_chip_has_its_colours_on_every_page(self):
+    with open(STYLE, encoding='utf-8') as file:
+      style = file.read()
+    for chip in poker_tour.CHIPS:
+      look = style.split('.chip-%d {' % chip)[1].split('}')[0]
+      self.assertEqual(
+        re.findall(r"url\('/p/img/chips/([^']+)'\)", look),
+        ['%d-small.svg' % chip, '%d-lying.svg' % chip],
+      )
 
   def test_what_is_missing_has_a_shop_and_its_words(self):
     self.assertEqual(

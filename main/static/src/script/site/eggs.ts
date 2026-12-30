@@ -28,12 +28,12 @@ const GRASS = ['--oc-green-6', '--oc-green-8', '--oc-lime-6'];
 const HARD = ['--oc-blue-5', '--oc-blue-7', '--oc-indigo-7'];
 // A chess board: the two squares and the pieces.
 const BOARD = ['--oc-green-7', '--oc-lime-2', '--oc-gray-8'];
-// The chips of a poker table.
+// The club's own poker chips (poures_chips.py): 25, 100, 500 and 1000.
 export const CHIPS = [
   '--oc-red-7',
-  '--oc-teal-8',
+  '--oc-blue-6',
+  '--oc-green-7',
   '--oc-gray-9',
-  '--oc-yellow-5',
 ];
 // What falls from the tree of a marathon runner (tree.ts).
 const PETALS = ['--oc-orange-6', '--oc-red-7', '--oc-orange-7', '--oc-lime-6'];

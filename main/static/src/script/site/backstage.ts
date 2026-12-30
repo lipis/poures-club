@@ -3,6 +3,7 @@
 // the clock on the wall says what time it is where the band comes from.
 import {all} from '../common/dom';
 import {every, pageSignal} from '../common/page';
+import {initTracks} from './backstage-tracks';
 import {fit, sing, Tube} from './tv';
 
 const SECONDS = 9; // for each
@@ -56,6 +57,36 @@ const helpGig = (form: HTMLFormElement): void => {
   change();
 };
 
+/** What they write is on the flyer next to it while they write it. */
+const helpFlyer = (form: HTMLFormElement): void => {
+  const look = form.querySelector<HTMLElement>('.tv-spot');
+  const paper = look?.querySelector<HTMLElement>('[data-flyer]');
+  const picture = look?.querySelector<HTMLImageElement>('[data-flyer-picture]');
+  if (!look || !paper || !picture) return;
+  const text = (name: string): HTMLInputElement =>
+    form.elements.namedItem(name) as HTMLInputElement;
+  const change = (): void => {
+    const words = {head: text('head').value, line: text('line').value};
+    for (const [name, value] of Object.entries(words)) {
+      const place = look.querySelector(`[data-flyer-${name}]`);
+      if (place) place.textContent = value;
+    }
+    const head = look.querySelector('[data-flyer-head]');
+    if (head && !words.head) head.textContent = text('head').placeholder;
+    const url =
+      form.querySelector<HTMLElement>('[name=picture]:checked')?.dataset.url ||
+      '';
+    if (url && picture.getAttribute('src') !== url) picture.src = url;
+    (picture.parentElement as HTMLElement).hidden = !url;
+    paper.classList.toggle('is-bare', !url);
+    fit(look);
+  };
+  picture.addEventListener('load', () => fit(look));
+  form.addEventListener('input', change);
+  form.addEventListener('change', change);
+  change();
+};
+
 const helpBoard = (form: HTMLFormElement): void => {
   const text = form.elements.namedItem('text') as HTMLTextAreaElement;
   const ideas: string[] = JSON.parse(form.dataset.ideas || '[]');
@@ -95,6 +126,10 @@ export const initBackstage = (): void => {
   if (clock) setClock(clock);
   const gig = find<HTMLFormElement>('gig');
   if (gig) helpGig(gig);
+  const flyer = find<HTMLFormElement>('flyer');
+  if (flyer) helpFlyer(flyer);
+  const tracks = find<HTMLElement>('tracks');
+  if (tracks) initTracks(tracks);
   const board = find<HTMLFormElement>('board');
   if (board) helpBoard(board);
   const song = find<HTMLFormElement>('song');
@@ -111,7 +146,7 @@ export const initBackstage = (): void => {
   pageSignal().addEventListener('abort', () => watch.disconnect());
   root.addEventListener('click', (event) => {
     const play = (event.target as Element).closest<HTMLElement>(
-      '.bk-desk [data-tv-song]',
+      '.bk-desk:not(#tracks) [data-tv-song]',
     );
     if (play) sing(play);
   });

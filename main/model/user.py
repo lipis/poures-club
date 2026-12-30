@@ -167,6 +167,11 @@ class User(model.Base):
   # the club's money, never on a public page or in the API (poker_online.py).
   poker_site = ndb.StringProperty(default='', verbose_name='Παίζεις online;')
   poker_username = ndb.StringProperty(default='', verbose_name='Το όνομά σου στο τραπέζι')
+  # Their name on Instagram, without the @. It comes only with a yes to the one question
+  # about it (instagram.py): everybody sees it, and may tag them. A no is kept too, so that
+  # nobody asks again, and the two are never there together.
+  instagram = ndb.StringProperty(default='', indexed=False, verbose_name='Instagram')
+  instagram_no = ndb.BooleanProperty(default=False, indexed=False)
   # The language they last picked with the flags, for the site on all their
   # devices (i18n.get_lang) and their notifications (push.in_lang). There's no
   # field for it on the profile.
@@ -324,6 +329,12 @@ class User(model.Base):
       self.outsider or self.admin or self.founder or self.club_tags_keys() or self.tennis_first
     )
 
+  @property
+  def in_crew(self):
+    """One of us: not whoever is still in the lobby, nor somebody who only works for one of
+    the members (outsider)."""
+    return bool(self.active and not self.outsider and not self.in_lobby)
+
   def next_birthday(self, today):
     """Date of the next birthday on or after today (29 Feb -> 1 Mar), or None."""
     if not self.birthday:
@@ -428,8 +439,9 @@ class User(model.Base):
 
   # Player pages live at /<username>/, so a username can't be the first part
   # of any other page's address. Most come from the app's own routes; these
-  # are served before Flask sees them (app.yaml, the old site).
-  RESERVED_USERNAMES = {'old', 'p', 'favicon.ico'}
+  # are served before Flask sees them (app.yaml, the old site), or they are pages of
+  # the Chess club, next to the ones of its players.
+  RESERVED_USERNAMES = {'old', 'p', 'favicon.ico', 'championship', 'arbiter'}
   _route_usernames = None
 
   @classmethod

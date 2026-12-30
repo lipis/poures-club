@@ -1,0 +1,247 @@
+## The room of the arbiter (control/chess_arbiter.py): what comes next on top, then the players
+## and the results. Every button is a small form of its own, and all of them can be undone.
+# extends 'base.html'
+# import 'macro/chess_title.html' as ct
+# import 'macro/branch.html' as branch with context
+
+# macro tap(what, label, style='default', icon='', ask='', yes='')
+  <form method="post" action="{{url_for('chess_arbiter_tap', ref=ref, what=what)}}">
+    {{form.csrf_token}}
+    # for name, value in kwargs.items()
+      <input type="hidden" name="{{name}}" value="{{value}}">
+    # endfor
+    <button class="btn btn-{{style}} {{'btn-confirm' if ask}}"{% if ask %} data-message="{{ask}}" data-yes="{{yes or label}}"{% endif %}>
+      {%- if icon %}<span class="bi bi-{{icon}}" aria-hidden="true"></span> {% endif %}{{label}}</button>
+  </form>
+# endmacro
+
+# macro name(user_id)
+  {{- people[user_id].nickname -}}
+# endmacro
+
+## A member with where they are in the tour, and what can be done about them.
+# macro person(user_id, note='')
+  # set row = places.get(user_id)
+  <li>
+    {{ct.who(people[user_id], note=note or (_('Νο {n} · {points} πόντοι', n=row.place, points=row.points) if row and row.place else _('Χωρίς πόντους στο Tour')))}}
+    {{caller() if caller}}
+  </li>
+# endmacro
+
+# block content
+  <div class="gm-page gm-desk" id="chess-title" data-phase="{{phase}}" data-mark="{{mark}}" data-part="{{url_for('chess_arbiter_live', ref=ref)}}" data-wait="{{(1000 * wait)|int}}">
+    # if title_db.demo
+      <div class="slam-demo-bar gm-demo-bar">
+        <span class="bi bi-cone-striped" aria-hidden="true"></span>
+        <p>{{_('Πρόβα: οι παίχτες είναι οι αληθινοί, τα αποτελέσματα όχι. Δεν ειδοποιείται κανείς.')}}</p>
+        <a class="btn btn-default btn-sm" href="{{url_for('chess_arbiter')}}">{{_('Πίσω στο αληθινό')}}</a>
+        {{tap('tear-down', _('Τέλος πρόβας'), 'default btn-sm')}}
+      </div>
+    # endif
+
+    <section class="chess-stage gm-hall">
+      <div class="gm-kickers">
+        <span class="gm-status">{{_('Διαιτητής: {name}', name=arbiter_db.nickname) if arbiter_db else _('Διαιτητής στο σκάκι')}}</span>
+      </div>
+      <h1>World Championship <b>{{year}}</b></h1>
+      # if phase == 'field'
+        <h2>{{_('Σειρά έχει η κλήρωση')}}</h2>
+        # if can_draw
+          <p class="gm-lead">{{_('Όλα γίνονται όπως στα αληθινά, μόνο που δεν το μαθαίνει κανείς.') if title_db.demo else _('Δες παρακάτω ποιοι παίζουν. Με το πρώτο κουμπί το μαθαίνει όλο το club του σκακιού, κι αρχίζει σε 10 λεπτά.')}}</p>
+          <div class="gm-taps">
+            {{tap('draw', _('Κλήρωση σε 10 λεπτά'), 'primary', 'shuffle')}}
+            {{tap('draw', _('Κλήρωσε τώρα'), when='now')}}
+            # if not has_told and not title_db.demo
+              {{tap('call', _('Πες το στους Candidates'), icon='bell')}}
+            # endif
+          </div>
+        # else
+          <p class="gm-lead">{{_('Χρειάζεται τουλάχιστον ένας Candidate, ή δύο όταν ο τίτλος είναι ανοιχτός. Βάλε τους παρακάτω.')}}</p>
+        # endif
+      # elif phase in ('countdown', 'draw')
+        <h2>{{_('Η κλήρωση αρχίζει στις {time}', time=starts.strftime('%H:%M')) if phase == 'countdown' else _('Η κλήρωση γίνεται τώρα')}}</h2>
+        <p class="gm-lead">{{_('Τα ονόματα βγαίνουν μόνα τους, για όλους την ίδια στιγμή. Εδώ θα έρθουν οι αγώνες μόλις τελειώσει.')}}</p>
+        <div class="gm-taps">
+          <a class="btn btn-primary" href="{{page}}"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Δες την κλήρωση')}}</a>
+          {{tap('cancel', _('Ακύρωσέ την'))}}
+        </div>
+      # elif phase == 'playing'
+        <h2>{{_('Παίζουν')}}</h2>
+        <p class="gm-lead">{{_('Με κάθε πάτημα τελειώνει μια παρτίδα. Δοκίμασε να αλλάξεις κι ένα αποτέλεσμα εδώ κάτω.') if title_db.demo else _('Οι παρτίδες τους μπαίνουν μόνες τους από το chess.com. Ό,τι δεν μπει, το γράφεις εσύ εδώ κάτω.')}}</p>
+        <div class="gm-taps">
+          # if title_db.demo
+            {{tap('next', _('Παίξε την επόμενη παρτίδα'), 'primary', 'play-fill')}}
+          # else
+            {{tap('look', _('Ψάξε τώρα στο chess.com'), 'primary', 'search')}}
+          # endif
+          <a class="btn btn-default" href="{{page}}"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Τι βλέπουν όλοι')}}</a>
+        </div>
+      # else
+        <h2>{{ct.king()}} {{_('Παγκόσμιος πρωταθλητής {year}: {name}', year=year, name=name(title_db.winner_id))}}</h2>
+        <p class="gm-lead">{{_('Αν κάτι δεν είναι σωστό, το διορθώνεις εδώ κάτω, κι όλα τα άλλα αλλάζουν μαζί του.')}}</p>
+        <div class="gm-taps">
+          <a class="btn btn-primary" href="{{page}}"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Τι βλέπουν όλοι')}}</a>
+        </div>
+      # endif
+    </section>
+
+    {{live|safe}}
+    {{branch.card('chess-tour') if not title_db.demo}}
+
+    <div class="page-columns">
+      # for one in matches
+        # set match = one.match
+        # set a, b = match.players
+        <section class="slam-card gm-match {{'is-open' if one.is_open}}" id="match-{{match.key}}">
+          <h2>{{ct.king() if match.is_title}} {{match.label}}</h2>
+          <p class="gm-match-score">
+            <span class="{{'is-won' if match.winner == 0}}">{{name(a)}}</span>
+            <b>{{halves(match.score[0])}}–{{halves(match.score[1])}}</b>
+            <span class="{{'is-won' if match.winner == 1}}">{{name(b)}}</span>
+          </p>
+          # if one.note
+            <p class="gm-match-note">{{one.note}}</p>
+          # endif
+          <ol class="gm-results">
+            # for slot in one.chips if not slot.is_off
+              # set result = slot.game.result if slot.game else ''
+              # set white, black = match.players[slot.white], match.players[1 - slot.white]
+              <li>
+                <span class="gm-results-who">
+                  <small>{{_('Παρτίδα {n}', n=slot.number)}}{% if slot.running %} · <b>LIVE</b>{% endif %}</small>
+                  <span>{{name(white)}} – {{name(black)}}</span>
+                </span>
+                # if slot.url
+                  <a class="btn btn-link btn-sm" href="{{slot.url}}" target="_blank" rel="noopener" aria-label="{{_('Η παρτίδα στο chess.com')}}"><span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></a>
+                # endif
+                <form method="post" action="{{url_for('chess_arbiter_tap', ref=ref, what='result')}}" aria-label="{{_('Το αποτέλεσμα, τα λευκά πρώτα')}}">
+                  {{form.csrf_token}}
+                  <input type="hidden" name="match" value="{{match.key}}">
+                  <input type="hidden" name="number" value="{{slot.number}}">
+                  # for value, label in [('1-0', '1–0'), ('1/2-1/2', '½'), ('0-1', '0–1')]
+                    <button class="btn btn-sm {{'btn-primary' if result == value else 'btn-default'}}" name="result" value="{{value}}">{{label}}</button>
+                  # endfor
+                  # if result
+                    <button class="btn btn-sm btn-link" name="result" value="" title="{{_('Δεν μετράει')}}" aria-label="{{_('Δεν μετράει')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>
+                  # endif
+                </form>
+              </li>
+            # endfor
+          </ol>
+          <div class="gm-taps">
+            # if one.is_open and not title_db.demo
+              {{tap('nudge', _('Θύμισέ το και στους δύο'), 'default btn-sm', 'bell', match=match.key)}}
+            # endif
+            <details>
+              <summary>{{_('Χωρίς παρτίδες')}}</summary>
+              <p>{{_('Αν κάποιος δεν μπορεί να παίξει, λες εσύ ποιος περνάει.')}}</p>
+              <div class="gm-taps">
+                # if match.how == 'ruling'
+                  {{tap('rule', _('Να το κρίνουν οι παρτίδες'), 'default btn-sm', match=match.key, player=0)}}
+                # endif
+                # for user_id in match.players if match.how != 'ruling' or match.winner_id != user_id
+                  {{tap('rule', _('Περνάει: {name}', name=name(user_id)), 'default btn-sm', match=match.key, player=user_id)}}
+                # endfor
+              </div>
+              # for out in one.can_change
+                # if rest
+                  <p>{{_('Ή άλλος στη θέση: {name}', name=name(out))}}</p>
+                  <div class="gm-taps">
+                    # for user_id in rest
+                      {{tap('swap', name(user_id), 'default btn-sm', 'arrow-left-right', out=out, player=user_id, match=match.key)}}
+                    # endfor
+                  </div>
+                # endif
+              # endfor
+            </details>
+          </div>
+        </section>
+      # endfor
+
+      # if phase == 'field'
+        <section class="slam-card gm-people">
+          <h2>{{_('Ποιος έχει τον τίτλο')}}</h2>
+          <ul>
+            # if field.champion
+              {{person(field.champion, _('Περιμένει στο Title match'))}}
+            # else
+              <li><span>{{_('Ο τίτλος είναι ανοιχτός: τον παίρνει όποιος κερδίσει τους Candidates.')}}</span></li>
+            # endif
+          </ul>
+          <details>
+            <summary>{{_('Άλλαξέ τον')}}</summary>
+            <div class="gm-taps">
+              # for user_id in field.candidates + rest
+                {{tap('champion', name(user_id), player=user_id)}}
+              # endfor
+              # if field.champion
+                {{tap('champion', _('Κανείς, ανοιχτός τίτλος'), player=0)}}
+              # endif
+            </div>
+          </details>
+        </section>
+
+        <section class="slam-card gm-people">
+          <h2>Candidates <span class="slam-count">{{field.candidates|length}}</span></h2>
+          <ul>
+            # for user_id in field.candidates
+              {% call person(user_id) %}{{tap('out', _('Βγάλε'), 'default btn-sm', 'x-lg', player=user_id)}}{% endcall %}
+            # endfor
+          </ul>
+        </section>
+
+        # if rest
+          <section class="slam-card gm-people">
+            <h2>{{_('Ποιοι άλλοι μπορούν')}}</h2>
+            <ul>
+              # for user_id in rest
+                {% call person(user_id, _('Είπε ότι δεν μπορεί') if user_id in said_no else '') %}{{tap('in', _('Βάλε μέσα'), 'default btn-sm', 'plus-lg', player=user_id)}}{% endcall %}
+              # endfor
+            </ul>
+          </section>
+        # endif
+      # endif
+
+      # if decisions
+        <section class="slam-card gm-decisions">
+          <h2>{{_('Αποφάσεις του διαιτητή')}}</h2>
+          <ol>
+            # for one in decisions
+              <li><time>{{one.at.date()|date_text('short')}} {{one.at.strftime('%H:%M')}}</time> {{one.text}}{{' · ' ~ one.by if one.by}}</li>
+            # endfor
+          </ol>
+          <p class="gm-match-note">{{_('Τις διαβάζουν όλοι στη σελίδα του πρωταθλήματος, χωρίς το ποιος.')}}</p>
+        </section>
+      # endif
+
+      # if phase in ('playing', 'over')
+        <section class="slam-card">
+          <h2>{{_('Κλήρωση από την αρχή')}}</h2>
+          <p>{{_('Πίσω στο ποιοι παίζουν, για νέα κλήρωση. Οι παρτίδες που παίχτηκαν δεν θα μετράνε.')}}</p>
+          <div class="gm-taps">{{tap('cancel', _('Ακύρωσε την κλήρωση'), icon='shuffle')}}</div>
+        </section>
+      # endif
+
+      # if not title_db.demo
+        <section class="slam-card">
+          <h2>{{_('Πρόβα')}}</h2>
+          <p>{{_('Όλα όσα έχεις εδώ, με τους παίχτες του τώρα και ψεύτικα αποτελέσματα. Τη βλέπει μόνο όποιος μπαίνει σε αυτό το δωμάτιο.')}}</p>
+          <div class="gm-taps">
+            # if demo_db
+              <a class="btn btn-default" href="{{url_for('chess_arbiter', ref='demo')}}"><span class="bi bi-cone-striped" aria-hidden="true"></span> {{_('Στην πρόβα')}}</a>
+            # else
+              {{tap('rehearse', _('Ξεκίνα μια πρόβα'), icon='cone-striped')}}
+            # endif
+          </div>
+        </section>
+      # endif
+    </div>
+
+    # if can_undo
+      <div class="gm-undo">
+        <span>{{last or _('Η τελευταία αλλαγή')}}</span>
+        {{tap('undo', _('Αναίρεση'), 'default btn-sm', 'arrow-counterclockwise', step=title_db.step)}}
+      </div>
+    # endif
+  </div>
+# endblock

@@ -203,7 +203,7 @@
       ## Our version has a name, said only here (Lipis, issue 237): every
       ## other page keeps saying Elo.
       # if get_lang() == 'en'
-      <p class="rules-text rules-intro" id="pourelo">Our rating has a name: <strong>PourElo</strong>. It is the classic Elo of chess, with its usual K factor of <strong>{{config.K_FACTOR}}</strong>, and two rules of our own for tennis: every set counts, and a whole day is rated at once. Tennis, chess and poker each keep their own. Everywhere else on the site we just call it Elo.</p>
+      <p class="rules-text rules-intro" id="pourelo">Our rating has a name: <strong>PourElo</strong>. It is the classic Elo of chess, with its usual K factor of <strong>{{config.K_FACTOR}}</strong>, and two rules of our own for tennis: every set counts, and a whole day is rated at once. Each club keeps its own. Everywhere else on the site we just call it Elo.</p>
       <ol class="rule-list">
         <li>Every new player starts at <strong>{{config.START_ELO}} Elo</strong>.</li>
         <li>Every <strong>set</strong> counts as a separate win or loss. A 2-1 gives the win points twice and the loss points once.</li>
@@ -212,7 +212,7 @@
         <li>Anyone who hasn't played for <strong>{{config.ACTIVE_DAYS}} days</strong> becomes inactive until they play again. Their Elo stays the same.</li>
       </ol>
       # elif get_lang() == 'es'
-      <p class="rules-text rules-intro" id="pourelo">Nuestro ranking tiene nombre: <strong>PourElo</strong>. Es el Elo clásico del ajedrez, con su factor K habitual de <strong>{{config.K_FACTOR}}</strong>, y dos reglas nuestras para el tenis: cada set cuenta, y el día entero se calcula de una vez. Tenis, ajedrez y póker tienen cada uno el suyo. En el resto del sitio lo llamamos simplemente Elo.</p>
+      <p class="rules-text rules-intro" id="pourelo">Nuestro ranking tiene nombre: <strong>PourElo</strong>. Es el Elo clásico del ajedrez, con su factor K habitual de <strong>{{config.K_FACTOR}}</strong>, y dos reglas nuestras para el tenis: cada set cuenta, y el día entero se calcula de una vez. Cada club tiene el suyo. En el resto del sitio lo llamamos simplemente Elo.</p>
       <ol class="rule-list">
         <li>Cada jugador nuevo empieza con <strong>{{config.START_ELO}} Elo</strong>.</li>
         <li>Cada <strong>set</strong> cuenta como una victoria o una derrota aparte. Un 2-1 da dos veces los puntos de la victoria y una vez los de la derrota.</li>
@@ -221,7 +221,7 @@
         <li>Quien no ha jugado en <strong>{{config.ACTIVE_DAYS}} días</strong> pasa a inactivo hasta que vuelva a jugar. Su Elo se queda igual.</li>
       </ol>
       # elif get_lang() == 'da'
-      <p class="rules-text rules-intro" id="pourelo">Vores rating har et navn: <strong>PourElo</strong>. Det er skakkens klassiske Elo med den sædvanlige K-faktor på <strong>{{config.K_FACTOR}}</strong> og to af vores egne regler til tennis: hvert sæt tæller, og en hel dag beregnes på én gang. Tennis, skak og poker har hver deres egen. Alle andre steder på sitet kalder vi den bare Elo.</p>
+      <p class="rules-text rules-intro" id="pourelo">Vores rating har et navn: <strong>PourElo</strong>. Det er skakkens klassiske Elo med den sædvanlige K-faktor på <strong>{{config.K_FACTOR}}</strong> og to af vores egne regler til tennis: hvert sæt tæller, og en hel dag beregnes på én gang. Hver klub har sin egen. Alle andre steder på sitet kalder vi den bare Elo.</p>
       <ol class="rule-list">
         <li>Hver ny spiller begynder på <strong>{{config.START_ELO}} Elo</strong>.</li>
         <li>Hvert <strong>sæt</strong> tæller som en sejr eller et nederlag for sig. En 2-1 giver sejrspointene to gange og nederlagspointene én gang.</li>
@@ -230,7 +230,7 @@
         <li>Den, der ikke har spillet i <strong>{{config.ACTIVE_DAYS}} dage</strong>, bliver inaktiv, til de spiller igen. Deres Elo forbliver den samme.</li>
       </ol>
       # else
-      <p class="rules-text rules-intro" id="pourelo">Η βαθμολογία μας έχει όνομα: <strong>PourElo</strong>. Είναι το κλασικό Elo του σκακιού, με τον συνηθισμένο του συντελεστή K = <strong>{{config.K_FACTOR}}</strong>, και δύο δικούς μας κανόνες για το τένις: μετράει κάθε σετ, και όλη η μέρα υπολογίζεται μαζί. Τένις, σκάκι και πόκερ έχουν το καθένα το δικό του. Σε όλο το υπόλοιπο site το λέμε απλά Elo.</p>
+      <p class="rules-text rules-intro" id="pourelo">Η βαθμολογία μας έχει όνομα: <strong>PourElo</strong>. Είναι το κλασικό Elo του σκακιού, με τον συνηθισμένο του συντελεστή K = <strong>{{config.K_FACTOR}}</strong>, και δύο δικούς μας κανόνες για το τένις: μετράει κάθε σετ, και όλη η μέρα υπολογίζεται μαζί. Κάθε club έχει το δικό του. Σε όλο το υπόλοιπο site το λέμε απλά Elo.</p>
       <ol class="rule-list">
         <li>Κάθε νέος παίχτης ξεκινάει με <strong>{{config.START_ELO}} Elo</strong>.</li>
         <li>Κάθε <strong>σετ</strong> μετράει σαν ξεχωριστή νίκη ή ήττα. Ένα 2-1 δίνει δύο φορές τους πόντους της νίκης και μία φορά αυτούς της ήττας.</li>
@@ -301,8 +301,9 @@
       </ul>
       </section>
 
-      ## Everybody reads how the poker Elo moves; all the poker rules are only
-      ## for whoever sees those (Lipis, 2026-12-24).
+      ## All of us read how the poker Elo moves; all the poker rules are only
+      ## for whoever sees those (Lipis, 2026-12-24). A visitor gets neither.
+      # if 'poker' not in unheard_clubs()
       <section class="rules-section" id="elo-poker">
         <div class="rules-head">
           <span class="rules-num">06</span>
@@ -324,6 +325,7 @@
         <p class="rules-text"><a href="{{url_for('rules_poker')}}">{{_('Όλοι οι κανόνες του πόκερ')}} &rarr;</a></p>
       # endif
       </section>
+      # endif
       </div>
     </div>
   </div>

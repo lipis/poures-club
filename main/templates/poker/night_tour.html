@@ -3,6 +3,7 @@
 # set closed = night_db.status == 'closed'
 # set rebuy = setup.kind == 'rebuy'
 
+# from 'macro/chips.html' import pile
 # from 'poker/seat.html' import seat_card
 
 # macro hidden(what, player=None)
@@ -297,9 +298,9 @@
     # endif
     <div class="poker-felt-stack">
       <span class="poker-pot-label">Stack {{setup.stack|num}}</span>
-      <span class="poker-pile">
+      <span class="poker-piles">
         # for chip, count in stack_chips
-          <span class="poker-pile-chip chip-{{chip}}"><b>{{count}}</b> × {{chip}}</span>
+          <span>{{pile(chip, [count, 12]|min)}} <b>{{count}}</b> × {{chip}}</span>
         # endfor
       </span>
     </div>

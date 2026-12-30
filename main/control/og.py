@@ -12,6 +12,9 @@ from google.appengine.ext import ndb
 
 import avatars
 import chess_club
+import chess_store
+import chess_title
+import chess_tour
 import club_elo
 import clubs as club_keys
 import config
@@ -22,7 +25,6 @@ import match_cache
 import model
 import og_cards
 import og_image
-import poker_club
 import races
 import slam_store
 import teams
@@ -41,7 +43,6 @@ PAGES = {
   'slam-list': ('Slam', 'Τένις', 'Τα τουρνουά τένις της παρέας και οι πρωταθλητές τους.'),
   'slam-view': ('Slam', 'Τένις', 'Κλήρωση, ταμπλό και αποτελέσματα.'),
   'race-page': ('Race', 'Τένις · Slam', 'Ο δρόμος για τα Poures Finals.'),
-  'poker-night-page': ('Βραδιά πόκερ', 'Underground Poker', 'Μόνο για όσους παίζουν.'),
   'history-page': (
     'Ιστορία',
     'Από το {year}',
@@ -50,7 +51,7 @@ PAGES = {
   'clubs-page': (
     'Club',
     'Από το {year}',
-    'Τένις, πόκερ, σκάκι και ό,τι άλλο παίζουμε μαζί.',
+    'Τένις, σκάκι και ό,τι άλλο παίζουμε μαζί.',
   ),
   'whats-new': ('Τι νέο', 'Νέα', 'Ό,τι καινούριο έχει το site, σε μία σελίδα.'),
   'bets-page': (
@@ -62,7 +63,7 @@ PAGES = {
   'default': (
     'Ό,τι παίζεται',
     'Από το {year}',
-    'Τένις, πόκερ, σκάκι, τρέξιμο, ποδήλατο και Warcraft III.',
+    'Τένις, σκάκι, τρέξιμο, ποδήλατο και Warcraft III.',
   ),
 }
 
@@ -75,25 +76,22 @@ PAGE_CLUBS = {
   'slam-list': club_keys.TENNIS,
   'slam-view': club_keys.TENNIS,
   'race-page': club_keys.TENNIS,
-  'poker-night-page': club_keys.POKER,
 }
 # Goes up when these pictures change, so chat apps fetch the new ones.
-PAGES_VERSION = 6
+PAGES_VERSION = 8
 
 
 @app.template_global()
 def og_page_url(html_class, next_url=None):
-  """The picture of a page with none of its own. The link of a poker night
-  takes a chat app to the sign-in page, which then shows the night's picture,
-  and the link of the founders' vote does the same with their faces. That of a
-  summit shows only some peaks."""
+  """The picture of a page with none of its own. The link of the founders' vote
+  takes a chat app to the sign-in page, which then shows their faces. That of a
+  summit shows only some peaks. That of a closed club says nothing: it gets the
+  one of the site."""
   next_path = urlsplit(next_url or '').path if html_class == 'auth' else ''
   if next_path.startswith('/summits/vote/'):
     return flask.url_for('og_vote', v=PAGES_VERSION)
   if next_path.startswith('/summits/'):
     return flask.url_for('og_peaks', v=PAGES_VERSION)
-  if next_path.startswith('/poker/'):
-    html_class = 'poker-night-page'
   name = html_class if html_class in PAGES else 'default'
   return flask.url_for('og_page', name=name, v=PAGES_VERSION)
 
@@ -174,7 +172,7 @@ def og_page(name):
     flask.abort(404)
   title, kicker, subtitle = PAGES[name]
   year = config.FOUNDED_YEAR
-  scenes = [key for key in club_keys.KEYS if og_image.has_look(key)]
+  scenes = [key for key in club_keys.in_public(club_keys.KEYS) if og_image.has_look(key)]
   return png(
     og_image.render(
       title,
@@ -444,7 +442,7 @@ def og_peaks():
 @app.route('/og/history.png')
 def og_history():
   history = importlib.import_module('control.history')
-  icons = [icon for icon, _, _, _ in history.CLUBS]
+  icons = [icon for icon, _, _, _ in history.open_clubs()]
   today = slam_store.today()
   # A number of each club that keeps score, tennis first.
   stats = [('Αγώνες τένις', number(len(match_cache.rows())))]
@@ -499,6 +497,71 @@ def og_chess():
   )
 
 
+@app.route('/og/chess-tour/<int:year>.png')
+def og_chess_tour(year):
+  """The first three of a tour, or only the board of the club while nobody has points."""
+  if year not in chess_tour.years(slam_store.today()):
+    flask.abort(404)
+  rows = chess_store.standings(year)
+  first = [row for row in rows if row['place']][:3]
+  look = dict(
+    kicker='Poures Chess Tour',
+    subtitle='Ένας χρόνος σκάκι με πόντους. Οι %d πρώτοι παίζουν για τον τίτλο.'
+    % chess_tour.PLACES,
+    brand=brand(),
+    theme=club_keys.CHESS,
+  )
+  if not first:
+    return png(drawn(og_image.render, 'Tour %d' % year, **look), 3600)
+  photos = avatars.many([row['member'] for row in first])
+  podium = [
+    dict(
+      name=row['member'].nickname,
+      photo=face(photos, row['member']),
+      line='1 πόντος' if row['points'] == 1 else '%d πόντοι' % row['points'],
+    )
+    for row in first
+  ]
+  stats = [
+    ('Παρτίδες', number(sum(row['games'] for row in rows) // 2)),
+    ('Παίχτες', number(len(rows))),
+  ]
+  return png(drawn(og_image.podium_card, str(year), podium, stats=stats, **look), 3600)
+
+
+@app.route('/og/chess-title/<int:year>.png')
+def og_chess_title(year):
+  """The World Champion and whoever plays them for the title, with the score when it is over."""
+  if year not in chess_store.championships():
+    flask.abort(404)
+  title_db = chess_store.of_year(year)
+  champion_id, other_id, match = chess_store.title_pair(title_db)
+  look = dict(kicker='World Championship %d' % year, brand=brand(), theme=club_keys.CHESS)
+  if not champion_id:
+    line = 'Ο τίτλος είναι ανοιχτός. Ποιος θα τον πάρει;'
+    return png(drawn(og_image.render, 'World Champion', subtitle=line, **look), 3600)
+  keys = [ndb.Key(model.User, user_id) for user_id in (champion_id, other_id) if user_id]
+  member_dbs = former.members(keys)
+  photos = avatars.many(member_dbs)
+  sides = [dict(name=db.nickname, photo=face(photos, db)) for db in member_dbs]
+  if not match:
+    sides.append(dict(name='Candidates', mark='?', line='Παίζουν μεταξύ τους'))
+  is_over = match and match.winner is not None
+  holder = match.winner if is_over else 0
+  sides[holder].update(won=is_over, line='Παγκόσμιος πρωταθλητής')
+  return png(
+    drawn(
+      og_image.faceoff,
+      *sides,
+      '-'.join(map(chess_title.halves, match.score)) if is_over else 'VS',
+      below='Title match' if match else 'Ποιος θα πάρει τον τίτλο;',
+      footer='Για να γίνεις πρωταθλητής, πρέπει να κερδίσεις τον πρωταθλητή.',
+      **look,
+    ),
+    3600,
+  )
+
+
 @app.route('/og/agents.png')
 def og_agents():
   members = importlib.import_module('control.history').agents_members()
@@ -513,14 +576,6 @@ def og_agents():
     ),
     3600,
   )
-
-
-@app.route('/og/poker-door.jpg')
-def og_poker_door():
-  """Its door. Anyone can see this picture, so there is nobody on it and no number."""
-  line = 'Η παμπ της γειτονιάς, στη Νέα Υόρκη. Από πάνω μπίρα, από κάτω πόκερ.'
-  words = poker_club.PUB, 'Πόκερ στο υπόγειο', line
-  return jpg(drawn(og_cards.poker_door_card, *words, brand()), 86400)
 
 
 @app.route('/og/warcraft3.png')

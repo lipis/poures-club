@@ -52,8 +52,12 @@ PICTURES = ('hero', 'live', 'people', 'share')
 # A file may have the photo at the top in other light too: only the blue ones, only the
 # pink ones, and with the neon sign off. Then the lights go round (band.css).
 LIGHTS = ('blue', 'pink', 'off')
+# What of all that may be seen outside of the page (flyers.py): the covers, and where the band
+# plays or stands.
+OPEN = re.compile(r'cover\d+|live|hero|people')
 RECORDS = 12  # at most
 PHOTOS = 24
+STORIES = 24
 VIDEO = re.compile(r'[\w-]{11}')
 ICON = re.compile(r'[a-z0-9-]{1,30}')
 OUTLINE = re.compile(r'[MLHVCSQTAZmlhvcsqtaz\d ,.-]{1,60000}')  # the d of an SVG path
@@ -110,6 +114,18 @@ def song(row):
   }
 
 
+def story(row):
+  """Something true about the band, for a flyer (flyers.py): source and url are who tells it."""
+  return {
+    'year': int(row['year']) if row.get('year') else None,
+    'title': in_langs(row['title'], 40),
+    'text': in_langs(row['text'], 120),
+    'picture': matching(OPEN, row['picture']),
+    'source': text_of(row['source'], 40),
+    'url': link_of(row['url']),
+  }
+
+
 def words_of(words):
   found = {key: text_of(words[key], 1500) for key in WORDS}
   # What happens to whoever waits for the bus, one for each that goes by.
@@ -122,9 +138,9 @@ def words_of(words):
 def clean(data):
   """An uploaded file without its pictures, or ValueError. It is {name, band, lettering,
   since, house, door, show, words, years, papers, records, people, quote, links,
-  photos}: lettering is the name of the band as it is painted on the bus, since the year
-  the wait for that bus began, house and door the numbers on two doors, show a concert
-  they went to and photos how many old ones there are."""
+  photos, stories}: lettering is the name of the band as it is painted on the bus, since the
+  year the wait for that bus began, house and door the numbers on two doors, show a concert
+  they went to and photos how many old ones there are. It may have no stories."""
   try:
     if not set(LANGS) <= set(data['words']):
       raise ValueError('A language is missing')
@@ -184,12 +200,15 @@ def clean(data):
         for row in data['links']
       ],
       'photos': min(max(int(data['photos']), 0), PHOTOS),
+      'stories': [story(row) for row in data.get('stories', ())][:STORIES],
       'lights': [light for light in LIGHTS if light in data['pictures']],
     }
   except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError) as error:
     raise ValueError('Not a file of a band') from error
   if not 0 < len(found['records']) <= RECORDS or not all(row['songs'] for row in found['records']):
     raise ValueError('No songs in it')
+  if not {row['picture'] for row in found['stories']} <= set(pictures(found)):
+    raise ValueError('A picture is missing')
   return found
 
 
