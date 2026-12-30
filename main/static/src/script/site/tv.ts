@@ -22,6 +22,7 @@ const TASTE = 'tv-taste';
 const COOL = -2; // skipped so many times more than opened
 const STAY = 5; // seconds more of an ad whose song somebody has stopped
 const TO_GO = 7; // seconds of a race that its clock still runs
+const PATIENCE = 4000; // for the pictures of a film
 
 export const isStill = (): boolean =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -227,6 +228,20 @@ const start = (spot: HTMLElement): void => {
   openGallery(spot);
 };
 
+/** Some ads are filmed (tv-number-one.css). A film stands still until all of its pictures are here,
+ * or until everybody has waited for long enough. */
+const roll = async (
+  spot: HTMLElement,
+  shots: HTMLImageElement[],
+): Promise<void> => {
+  spot.classList.add('is-waiting');
+  await Promise.race([
+    Promise.allSettled(shots.map((shot) => shot.decode())),
+    new Promise((resolve) => later(() => resolve(null), PATIENCE)),
+  ]);
+  spot.classList.remove('is-waiting');
+};
+
 /** Something that plays one ad at a time, with the reason for it under it. */
 export class Tube {
   readonly host: HTMLElement;
@@ -270,6 +285,7 @@ export class Tube {
     void document.fonts?.ready.then(() => {
       if (this.spot === spot) fit(spot);
     });
+    if (spot.querySelector('.fi-shot')) void roll(spot, all('img', spot));
     spot.classList.add('is-on');
     start(spot);
   }

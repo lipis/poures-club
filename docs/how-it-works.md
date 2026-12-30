@@ -380,6 +380,13 @@ thing on the front page for whoever visits.
    company says on its own site, in a drawing of ours, with a stamp on it that this one is real.
    They say that it is of somebody from the club, and not of whom. A tap opens the site of the
    company, and the TV stays on.
+9. **No. 1 is rich.** Three ads are filmed, with lights that come on one after the other, and
+   all three are about whoever is on top of the ranking: the perfume that they wear, with their
+   photo next to the bottle, the car that they drive, and the cars that they give away. The car is
+   a Pourcedes, and there is only one. Its name is the Elo of its driver, how fast it is comes
+   from their matches, and whoever takes the first place takes the keys. The other ones are as big
+   as a tennis ball. Everybody gets one for every match that they lose to No. 1, and the ad says
+   how many are yours.
 
 ## Bets
 

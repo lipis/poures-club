@@ -2,6 +2,7 @@
 # import 'macro/champ.html' as art
 # import 'macro/secret.html' as secret with context
 # import 'macro/qr_card.html' as qr with context
+# import 'tv/film.html' as film
 # from 'macro/bet.html' import ticket with context
 # from 'macro/potato.html' import potato
 
@@ -107,6 +108,53 @@
       </div>
       <button type="button" class="btn btn-lg champ-hit" data-champ-hit><span class="bi bi-hand-index-thumb-fill" aria-hidden="true"></span> <span>{{_('Δώσ’ του μία μπάλα')}}</span></button>
     </section>
+
+    ## What they drive for as long as they are No. 1, and a shelf with the small ones of everybody
+    ## who lost to them (pourcedes.py). Its lights come on when somebody is there to see it.
+    # if page.on_top
+      <section class="champ-garage" id="garage" data-champ-garage>
+        <div class="champ-car">
+          <div class="champ-car-film" aria-hidden="true">
+            {{film.shot('car-line', 1920, 960, lazy=true)}}
+            {{film.shot('car-lamps', 1920, 960, kind='is-lamps', lazy=true)}}
+            {{film.shot('car-room', 1920, 960, kind='is-room', lazy=true)}}
+          </div>
+          <h2>{{_('Και τι οδηγεί;')}}</h2>
+          <p class="champ-car-name"><small>{{pourcedes.MAKE}}</small> <b class="fi-gold">{{pourcedes.model(champ_db.elo)}}</b></p>
+          <dl>
+            # if page.papers.goal
+              <div><dt>{{_('0–{n} νίκες', n=page.papers.goal)}}</dt><dd>{{_('σε {n} αγώνες', n=page.papers.matches)}}</dd></div>
+            # endif
+            # if page.papers.streak > 1
+              <div><dt>{{_('Τελική ταχύτητα')}}</dt><dd>{{_('{n} νίκες στη σειρά', n=page.papers.streak)}}</dd></div>
+            # endif
+            <div><dt>{{_('Θέσεις')}}</dt><dd>{{_('Μία. Η πρώτη.')}}</dd></div>
+          </dl>
+        </div>
+        # if shelves
+          <div class="champ-gifts">
+            <h3>{{_('Κανείς δεν φεύγει με άδεια χέρια.')}}</h3>
+            <p>{{_('Ένα για κάθε ήττα από το No. 1. Έχει δώσει ήδη {n}.', n=page.won|num)|replace('No. 1', 'No.\u00a01')}}</p>
+            <ul class="champ-shelves">
+              # for row in shelves
+                # set who = page.people[row.who]
+                # set paint = pourcedes.PAINTS[loop.index0 % pourcedes.PAINTS|length]
+                <li class="{{'is-me' if me and row.who == me.key}} {{'is-many' if row.given > 10}} {{'is-fleet' if row.given > 40}}">
+                  <a{{player_href(who)}}>{{face(who)}} <strong>{{who.nickname}}</strong></a>
+                  <b>{{row.given}}</b>
+                  ## Written from the right to the left: the last one stands in front of the others.
+                  <div aria-hidden="true">
+                    # for _car in range(row.given)
+                      <i><img src="/p/img/tv/film/small-{{paint}}.webp" alt="" width="440" height="242" loading="lazy"></i>
+                    # endfor
+                  </div>
+                </li>
+              # endfor
+            </ul>
+          </div>
+        # endif
+      </section>
+    # endif
 
     # set height = page.mountain
     <section class="champ-view" data-champ-view>

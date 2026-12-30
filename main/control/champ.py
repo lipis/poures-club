@@ -26,6 +26,7 @@ import match_cache
 import model
 import og_cards
 import photo
+import pourcedes
 import slam_store
 
 from i18n import gettext as _
@@ -288,6 +289,8 @@ def champ_page():
       match_url=match_url,
       picture_url=picture_url,
       page=page,
+      shelves=champ.shelves(page['rivals'], me and me.key),
+      pourcedes=pourcedes,
       file=file,
       taken=datetime.fromisoformat(file['at']) if file else None,
       today=slam_store.today(),

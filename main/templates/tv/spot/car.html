@@ -1,0 +1,25 @@
+## What No. 1 drives: a line of light, two pairs of lamps, and then the whole car.
+# import 'tv/film.html' as film
+<div class="ca-set" aria-hidden="true">
+  {{film.shot('car-line', 1920, 960)}}
+  {{film.shot('car-lamps', 1920, 960, kind='ca-lamps')}}
+  {{film.shot('car-room', 1920, 960, kind='ca-room')}}
+</div>
+<p class="ca-first">{{_('Οι άλλοι ανεβαίνουν στην κατάταξη με τα πόδια.')}}</p>
+<div class="ts-say">
+  <p class="ts-top">{{show.make}}</p>
+  <p class="ts-head fi-gold">{{show.model}}</p>
+</div>
+<div class="ts-say ca-motto">
+  <p class="ts-line">{{_('Το καλύτερο ή πουρές.')}}</p>
+  <p class="ts-note">{{_('Το οδηγεί: {name}', name=show.db.nickname)}}</p>
+</div>
+<ul class="ca-papers">
+  # if show.goal
+    <li><b>{{_('0–{n} νίκες', n=show.goal)}}</b> {{_('σε {n} αγώνες', n=show.matches)}}</li>
+  # endif
+  # if show.streak > 1
+    <li><b>{{_('Τελική ταχύτητα')}}</b> {{_('{n} νίκες στη σειρά', n=show.streak)}}</li>
+  # endif
+  <li><b>{{_('Θέσεις')}}</b> {{_('Μία. Η πρώτη.')}}</li>
+</ul>

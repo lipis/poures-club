@@ -6304,6 +6304,66 @@ class AppTest(unittest.TestCase):
       self.assertEqual(len(re.findall(r'data-champ-%s\b' % part, page)), 1, part)
     self.assertEqual(page.count('/seasons/ball.svg'), 2)
 
+  def test_the_garage_of_the_champion(self):
+    """What they drive while they are No. 1, with a small one for everybody who lost to them,
+    one for every time. The ads of the car open it for as long as anybody may, and the one of the
+    perfume has the photo of the page for just as long."""
+    import slam_store
+
+    maker, champion, ids = self.play_the_champion()
+    last = slam_store.today() - timedelta(20)
+    for day in (last - timedelta(1), last):
+      self.submit(maker, champion, self.bob, 3, 0, day=day)
+    self.share('champ')
+    page, profile = self.at('champ'), '/%s/' % champion.username
+
+    def garage(user_db=None):
+      html = self.tv(page, user_db).text
+      if 'id="garage"' not in html:
+        return None
+      html = html[html.index('id="garage"') : html.index('data-champ-view')]
+      shelves = re.findall(
+        '<li class="(.*?)">.*?<strong>(.*?)</strong>.*?<b>(.*?)</b>(.*?)</li>', html, re.S
+      )
+      for _who, _name, given, cars in shelves:
+        self.assertEqual(cars.count('<img'), int(given))
+      return html, [(name, int(given), 'is-me' in who) for who, name, given, _cars in shelves]
+
+    html, shelves = garage()
+    self.assertIn('%d E</b>' % round(champion.key.get().elo), html)
+    self.assertIn('Έχει δώσει ήδη 4.', html.replace('\xa0', ' '))
+    self.assertIn('<dd>2 νίκες στη σειρά</dd>', html)
+    self.assertNotIn('0–', html)  # it takes ten of them to say how fast it is
+    self.assertEqual(shelves, [('Bob', 3, False), ('Alice', 1, False)])
+    # Whoever is looking has theirs in front.
+    self.assertEqual(garage(self.alice)[1], [('Alice', 1, True), ('Bob', 3, False)])
+    self.assertEqual(garage(champion)[1], shelves)
+
+    def on_air():
+      found = self.ads_for()
+      face = re.search('<img class="ts-back" src="(.*?)"', self.ad(found['perfume']))
+      return found['car'].url, found['gift'].url, face and face[1]
+
+    self.assertEqual(on_air(), (page + '#garage', page + '#garage', None))  # no robot
+    self.login(maker)
+    self.put_champ(json.dumps(self.champ_file(ids[1])).encode())
+    self.assertRegex(on_air()[2], '^%sface-[0-9a-f]+[.]jpg$' % page)
+    self.assertEqual(self.client.get(on_air()[2]).mimetype, 'image/jpeg')
+    self.share('champ', opened=False)
+    self.assertEqual(on_air(), (profile, profile, None))
+    champion_db = champion.key.get()
+    champion_db.photo = 7
+    champion_db.put()
+    self.assertEqual(on_air()[2], '/photo/%d/7.jpg' % champion.key.id())
+    # The keys go with the place.
+    for days in range(1, 12):
+      self.submit(maker, self.carol, champion, 3, 0, day=last + timedelta(days))
+    self.share('champ')
+    self.assertIsNone(garage())
+    ads = self.ads_for()
+    self.assertEqual(ads['car'].show['db'].key, self.carol.key)
+    self.assertEqual({ads[kind].url for kind in ('car', 'gift', 'perfume')}, {'/carol/'})
+
   def test_the_champion_goes_past_the_greats(self):
     """Whoever they have just gone past is news for a week, up in the sky too, and Nadal
     stays under their days. champ.ts climbs up the list by these names."""
@@ -29235,7 +29295,7 @@ class AppTest(unittest.TestCase):
     everybody = {'news', 'movie', 'weather', 'wanted', 'watch', 'perfume', 'archive'}
     everybody |= {'chess', 'run', 'ride', 'air', 'vhs', 'agents', 'winner', 'poures', 'smash'}
     everybody |= {'champion', 'title_match', 'regulars', 'crazy', 'figure', 'painting'}
-    everybody |= {'tonight', 'yacht', 'shine', 'shirt'}
+    everybody |= {'tonight', 'yacht', 'shine', 'shirt', 'car', 'gift'}
     priced = {'deck', 'mat', 'spare'}
     crew = everybody | {'birthday', 'pub', 'crisps', 'case'} | priced
     for user_db, wanted in (
@@ -29265,6 +29325,16 @@ class AppTest(unittest.TestCase):
     self.assertIn('ακόμα δεν έφαγες', whys['bob']['debt'].why)
     self.assertIn('κόστισε', whys['bob']['medicine'].why)
     self.assertIn('25 μέρες', whys['carol']['rust'].why)
+    # Who has the keys, and how many of the small ones everybody has got from them.
+    self.assertIn('τα κλειδιά τα έχεις εσύ', whys['alice']['car'].why)
+    self.assertIn('τα κερνάς εσύ', whys['alice']['gift'].why)
+    for name, given in (('bob', 3), ('carol', 1)):
+      gift = whys[name]['gift']
+      self.assertIn('έχεις ήδη %d ' % given, gift.why)
+      self.assertEqual((gift.show['given'], gift.show['mine']), (4, given))
+      self.assertIn('Δικά σου: %d' % given, self.ad(gift))
+      self.assertNotEqual(gift.url, self.ads_for()['gift'].url)
+    self.assertNotIn('Δικά σου', self.ad(self.ads_for()['gift']))
     self.assertIn('ο παίχτης σου', self.ads_for(kenji)['estate'].why)
     theirs = self.ads_for(founder)
     self.assertIn('ο θρόνος είναι δικός σου', theirs['champion'].why)

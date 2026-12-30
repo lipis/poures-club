@@ -1,0 +1,6 @@
+## One picture of a film, for the ads that have one (control/tv_number_one.py) and for the garage of
+## champ.html. They lie on top of each other, each with more lights on than the one under it.
+## site/tv.ts doesn't start the film before all of them are here.
+# macro shot(name, wide, tall, small=960, kind='', lazy=false)
+  <img class="fi-shot {{kind}}" src="/p/img/tv/film/{{name}}.webp" srcset="/p/img/tv/film/{{name}}-small.webp {{small}}w, /p/img/tv/film/{{name}}.webp {{wide}}w" sizes="(max-width: 767px) 50vw, 150vw" width="{{wide}}" height="{{tall}}" alt="" draggable="false" {{'loading="lazy"'|safe if lazy}}>
+# endmacro
