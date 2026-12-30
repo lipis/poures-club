@@ -298,14 +298,16 @@
     display: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .guide-here,
-  .guide-ring {
-    animation: none;
-  }
-}
 
-/* What is left in the app itself (bit/app_last.html). */
+/* What is left in the app itself (bit/app_last.html). The strip with the clock over it takes
+   the colour of the page. */
+html:has(.guide-last[open]) {
+  background: var(--oc-teal-9);
+}
+body:has(.guide-last[open]) {
+  overflow: hidden;
+  background: none;
+}
 .guide-last {
   width: 100%;
   max-width: none;
@@ -377,5 +379,12 @@
   b {
     display: block;
     color: var(--oc-gray-9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-here,
+  .guide-ring {
+    animation: none;
   }
 }

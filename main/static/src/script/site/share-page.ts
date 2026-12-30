@@ -29,12 +29,16 @@ let held = false;
 
 const drop = (): void => window.clearTimeout(timer);
 
+// What the app starts with (control/pwa.py), and is no use to anybody else.
+const APP_START = ['utm_source', 'in'];
+
 // What the page wants sent, or the page itself.
 const toShare = (): {url: string; text?: string} => {
   const own = document.querySelector<HTMLElement>('[data-share-link]')?.dataset;
-  return own?.shareLink
-    ? {url: own.shareLink, text: own.shareText}
-    : {url: window.location.href};
+  if (own?.shareLink) return {url: own.shareLink, text: own.shareText};
+  const here = new URL(window.location.href);
+  for (const name of APP_START) here.searchParams.delete(name);
+  return {url: here.href};
 };
 
 const ownCode = (): HTMLDialogElement | null =>

@@ -28,6 +28,34 @@ class Handler(WSGIRequestHandler):
       log.write('SITE %s %s %s %s cookies=%s\n' % (where, self.command, self.path[:90], code, ','.join(names)))
 
 
+# What reaches the page of every tap, for /app/?turn=1.
+WATCH = b"""<script>
+for (const type of ['touchstart', 'touchend', 'touchcancel', 'pointerdown', 'pointerup', 'pointercancel', 'mouseover', 'mousedown', 'click'])
+  addEventListener(type, (e) => navigator.sendBeacon('/lab-saw/' + type + '/' + Math.round(performance.now()) + '/' + (e.target.className || e.target.tagName) + '/' + e.defaultPrevented), {capture: true, passive: true});
+</script></head>"""
+
+
+def watched(app):
+  def call(environ, start_response):
+    if environ['PATH_INFO'].startswith('/lab-saw/'):
+      start_response('204 No Content', [])
+      return [b'']
+    if environ['PATH_INFO'] != '/app/' or 'turn=' not in environ.get('QUERY_STRING', ''):
+      return app(environ, start_response)
+    environ.pop('HTTP_ACCEPT_ENCODING', None)
+    kept = []
+
+    def start(status, headers, exc_info=None):
+      kept[:] = [status, headers]
+
+    page = b''.join(app(environ, start)).replace(b'</head>', WATCH, 1)
+    headers = [(name, value) for name, value in kept[1] if name.lower() != 'content-length']
+    start_response(kept[0], headers + [('Content-Length', str(len(page)))])
+    return [page]
+
+  return call
+
+
 def secure(app):
   """Whatever the site sends the phone to is on https."""
 
@@ -48,6 +76,6 @@ def secure(app):
 bed = devserver.activate_stubs()
 threading.Thread(target=devserver.run_tasks_forever, args=(bed,), daemon=True).start()
 run_simple(
-  '127.0.0.1', 8443, secure(devserver.create_app()), threaded=True, use_reloader=False,
+  '127.0.0.1', 8443, secure(watched(devserver.create_app())), threaded=True, use_reloader=False,
   ssl_context=(os.path.join(OUT, 'cert.pem'), os.path.join(OUT, 'key.pem')), request_handler=Handler,
 )

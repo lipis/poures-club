@@ -775,6 +775,7 @@ ES = {
   'Άνοιξε το {url} στο iPhone σου.': 'Abre {url} en tu iPhone.',
   'Σου δείχνει ένα ένα τα κουμπιά που πατάς.': 'Te enseña uno a uno los botones que hay que tocar.',
   'Άνοιξέ το στο Safari': 'Ábrela en Safari',
+  'Αντιγράφηκε ✓ Κόλλησέ τον στο Safari': 'Copiado ✓ Pégalo en Safari',
   'Είσαι μέσα σε άλλη εφαρμογή, και από εδώ το iPhone δεν το βάζει στην οθόνη σου.': 'Estás dentro de otra app, y desde aquí el iPhone no puede ponerla en tu pantalla.',
   'Βάλε το {brand} στο iPhone σου': 'Pon {brand} en tu iPhone',
   'Μπες πρώτα εδώ, για να σε ξέρει και η εφαρμογή.': 'Entra primero aquí, para que la app también te conozca.',

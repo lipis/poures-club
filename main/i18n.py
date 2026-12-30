@@ -1012,6 +1012,7 @@ EN = {
   'Άνοιξε το {url} στο iPhone σου.': 'Open {url} on your iPhone.',
   'Σου δείχνει ένα ένα τα κουμπιά που πατάς.': 'It shows you the buttons to tap, one by one.',
   'Άνοιξέ το στο Safari': 'Open it in Safari',
+  'Αντιγράφηκε ✓ Κόλλησέ τον στο Safari': 'Copied ✓ Paste it in Safari',
   'Είσαι μέσα σε άλλη εφαρμογή, και από εδώ το iPhone δεν το βάζει στην οθόνη σου.': "You're inside another app, and from here the iPhone can't put it on your screen.",
   'Βάλε το {brand} στο iPhone σου': 'Put {brand} on your iPhone',
   'Μπες πρώτα εδώ, για να σε ξέρει και η εφαρμογή.': 'Sign in here first, so that the app knows you too.',

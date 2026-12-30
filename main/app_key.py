@@ -3,7 +3,7 @@
 Safari keeps its cookies to itself: the app opens from the Home Screen with nobody in it, and
 Google doesn't know them in there either, so it would ask for their address and password all
 over again. But the address that the app starts with is ours to say, in the manifest of the
-page that they add. So for whoever is in on /app/ that address has a key in it, and the app
+page that it was made from. So for whoever is in that address has a key in it, and the app
 opens with them in it.
 
 An icon keeps its first address for as long as it is there, and so the key opens once, within
@@ -29,9 +29,8 @@ def make(user_db):
   return _signer().dumps(user_db.key.id())
 
 
-def spend(key):
-  """Whose key it is, or None for one that doesn't open. It doesn't open again, and neither
-  does any other that was made for them before."""
+def owner(key):
+  """Whose key it is, or None for one that doesn't open."""
   try:
     user_id, made = _signer().loads(key, max_age=DAY, return_timestamp=True)
   except itsdangerous.BadData:
@@ -40,6 +39,10 @@ def spend(key):
   made = made.astimezone(UTC).replace(tzinfo=None)
   if not user_db or (user_db.app_key_spent and made <= user_db.app_key_spent):
     return None
+  return user_db
+
+
+def spend(user_db):
+  """None that was made for them up to now opens again."""
   user_db.app_key_spent = datetime.utcnow()
   user_db.put()
-  return user_db

@@ -3,7 +3,7 @@ import XCTest
 /// Walks the way to the app on a simulated iPhone, from the link to the notifications. It
 /// taps only what the page says to tap, by the names that the page gives, and writes down
 /// what is on the screen after every step: the name of everything and where it is.
-final class LabTests: XCTestCase {
+class LabTests: XCTestCase {
   static let out = ProcessInfo.processInfo.environment["LAB_OUT"] ?? "/tmp/lab"
   static let site = "https://\(ProcessInfo.processInfo.environment["LAB_HOST"] ?? "localhost"):8443"
   static var steps = 0

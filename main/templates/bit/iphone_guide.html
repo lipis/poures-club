@@ -28,7 +28,7 @@
       <h1>{{_('Άνοιξέ το στο Safari')}}</h1>
       <p>{{_('Είσαι μέσα σε άλλη εφαρμογή, και από εδώ το iPhone δεν το βάζει στην οθόνη σου.')}}</p>
       <a class="guide-btn" href="x-safari-{{address}}" hx-boost="false"><span class="bi bi-browser-safari"></span> {{_('Άνοιξέ το στο Safari')}}</a>
-      <button type="button" class="guide-quiet" data-copy-address="{{address}}" data-copied="{{_('Αντιγράφηκε ✓')}}">{{_('Αντιγραφή συνδέσμου')}}</button>
+      <button type="button" class="guide-quiet" data-copy-address="{{address}}" data-copied="{{_('Αντιγράφηκε ✓ Κόλλησέ τον στο Safari')}}">{{_('Αντιγραφή συνδέσμου')}}</button>
     </section>
   # elif not signed_in and not no_signin
     <section class="guide-page">
@@ -74,7 +74,7 @@
       # if guide.place
         <div class="guide-here" aria-hidden="true">
           <span>{{_('Ξεκίνα από εδώ')}}</span>
-          <img src="/p/img/logo.svg?{{config.CURRENT_VERSION_ID}}" alt="" width="56" height="56">
+          <img src="{{logo_url()}}" alt="" width="56" height="56">
           <i class="bi bi-arrow-down"></i>
         </div>
       # endif

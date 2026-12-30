@@ -9379,8 +9379,8 @@ class AppTest(unittest.TestCase):
   def test_the_login_goes_along_to_the_app_of_an_iphone(self):
     from unittest import mock
 
-    def manifest_of(url):
-      page = self.client.get(url, headers={'User-Agent': self.SAFARI_27}).get_data(as_text=True)
+    def manifest_of(url, agent=self.SAFARI_27):
+      page = self.client.get(url, headers={'User-Agent': agent}).get_data(as_text=True)
       return re.search(r'rel="manifest" href="([^"]+)"', page)[1]
 
     def first_address():
@@ -9389,11 +9389,19 @@ class AppTest(unittest.TestCase):
 
     # Nobody is in: the app starts like any other.
     self.assertEqual(manifest_of('/app/'), '/manifest.json')
-    self.assertEqual(first_address(), ('/?utm_source=app', 'public, max-age=3600'))
+    self.assertEqual(first_address(), ('/?utm_source=app', 'private, no-store'))
     self.login(self.bob)
-    self.assertEqual((manifest_of('/app/'), manifest_of('/')), ('/manifest.json?app=1', '/manifest.json'))
+    # On every page, because Safari can add any of them.
+    self.assertEqual({manifest_of('/app/'), manifest_of('/')}, {'/manifest.json?app=1'})
+    self.assertEqual(manifest_of('/', 'Android'), '/manifest.json')
     old, cached = first_address()
     self.assertEqual(cached, 'private, no-store')
+    # /app/ is always loaded in full, for a key that opens for a whole day more.
+    swapped = {'User-Agent': self.SAFARI_27, 'HX-Request': 'true'}
+    response = self.client.get('/app/?step=screen', headers=swapped)
+    self.assertEqual(
+      (response.status_code, response.headers['HX-Redirect']), (204, '/app/?step=screen')
+    )
 
     # The app knows nobody, and its first address lets Bob in for good.
     def opens(address):
@@ -9406,7 +9414,10 @@ class AppTest(unittest.TestCase):
       page = app.get('/', headers={'User-Agent': self.SAFARI_27}).get_data(as_text=True)
       return re.search(r'id="app-last" data-left="(\w+)"', page)[1]
 
+    # Whoever is in already only gets a clean address, and it still opens for the app.
+    self.assertEqual(self.client.get(old).headers['Location'], '/?utm_source=app')
     self.assertEqual(opens(old), 'push')
+    self.assertEqual(self.client.get(old).status_code, 200)
     # Once: not for whoever finds it later, and neither does one from before it.
     self.assertEqual(opens(old), 'signin')
     self.assertEqual(opens('/?utm_source=app&in=nonsense'), 'signin')

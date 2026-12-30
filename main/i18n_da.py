@@ -775,6 +775,7 @@ DA = {
   'Άνοιξε το {url} στο iPhone σου.': 'Åbn {url} på din iPhone.',
   'Σου δείχνει ένα ένα τα κουμπιά που πατάς.': 'Den viser dig knapperne, du skal trykke på, én for én.',
   'Άνοιξέ το στο Safari': 'Åbn den i Safari',
+  'Αντιγράφηκε ✓ Κόλλησέ τον στο Safari': 'Kopieret ✓ Sæt det ind i Safari',
   'Είσαι μέσα σε άλλη εφαρμογή, και από εδώ το iPhone δεν το βάζει στην οθόνη σου.': 'Du er inde i en anden app, og herfra kan din iPhone ikke sætte den på skærmen.',
   'Βάλε το {brand} στο iPhone σου': 'Sæt {brand} på din iPhone',
   'Μπες πρώτα εδώ, για να σε ξέρει και η εφαρμογή.': 'Log ind her først, så appen også kender dig.',
