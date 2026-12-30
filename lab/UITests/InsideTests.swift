@@ -1,8 +1,10 @@
 import XCTest
 
-/// A link that is opened inside another app with the browser that iOS lends to it: what the
-/// page can know, where the buttons are and whether Add to Home Screen is there.
+/// A link that is opened inside another app, with the browser that iOS lends to it and with a
+/// plain view, and Safari in its other two layouts: what the page can know and where Share is.
 final class InsideTests: XCTestCase {
+  let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+
   func pause(_ seconds: Double) {
     RunLoop.current.run(until: Date(timeIntervalSinceNow: seconds))
   }
@@ -11,13 +13,30 @@ final class InsideTests: XCTestCase {
     print("LAB \(text)")
   }
 
+  /// All the buttons and the rows of the phone itself, from one moment.
   func buttons(_ app: XCUIApplication) {
-    for button in app.buttons.allElementsBoundByIndex where button.exists && button.frame.width > 0 {
-      note("BUTTON '\(button.identifier)' '\(button.label)' \(button.frame)")
+    func look(_ one: any XCUIElementSnapshot) {
+      if [.button, .cell, .switch].contains(one.elementType) && one.frame.width > 0 {
+        note("  '\(one.identifier)' '\(one.label)' [\(Int(one.frame.minX)),\(Int(one.frame.minY)) \(Int(one.frame.width))x\(Int(one.frame.height))]")
+      }
+      one.children.forEach(look)
     }
-    for cell in app.cells.allElementsBoundByIndex where cell.exists && cell.frame.width > 0 {
-      note("CELL '\(cell.identifier)' '\(cell.label)' \(cell.frame)")
+    if let all = try? app.snapshot() { look(all) } else { note("no snapshot") }
+  }
+
+  func share(_ app: XCUIApplication) {
+    let share = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'ShareButton'")).firstMatch
+    note("SHARE exists \(share.exists), at \(share.exists ? share.frame : .zero)")
+    guard share.exists else { return }
+    share.tap()
+    pause(5)
+    let more = app.cells.matching(NSPredicate(format: "label ==[c] 'View More'")).firstMatch
+    note("VIEW MORE \(more.exists)")
+    if more.exists {
+      more.tap()
+      pause(4)
     }
+    note("ADD TO HOME SCREEN \(app.cells.matching(NSPredicate(format: "label ==[c] 'Add to Home Screen'")).count)")
   }
 
   func test6Inside() {
@@ -25,32 +44,59 @@ final class InsideTests: XCTestCase {
     let app = XCUIApplication()
     app.launch()
     pause(12)
-    note("---- inside, screen \(app.frame)")
-    note("VIEW \(app.webViews.firstMatch.frame)")
+    note("---- lent, screen \(app.frame)")
     buttons(app)
-    let words = NSPredicate(format: "identifier == 'ShareButton' OR label ==[c] 'Share' OR identifier == 'MoreMenuButton'")
-    let share = app.buttons.matching(words)
-    note("SHARE BUTTONS \(share.count)")
-    guard share.count > 0 else { return }
-    share.element(boundBy: 0).tap()
-    pause(5)
-    note("---- after the first of them")
+    share(app)
+
+    app.terminate()
+    app.launchEnvironment = ["LAB_KIND": "plain", "LAB_LINK": "http://localhost:8123/?plain=1"]
+    app.launch()
+    pause(10)
+    note("---- plain")
     buttons(app)
-    let behind = app.buttons.matching(NSPredicate(format: "label ==[c] 'Share'"))
-    if app.cells.count == 0 && behind.count > 0 {
-      behind.element(boundBy: behind.count - 1).tap()
-      pause(5)
-      note("---- after Share")
-      buttons(app)
-    }
-    let more = app.cells.matching(NSPredicate(format: "label ==[c] 'View More' OR label ==[c] 'More'"))
-    if more.count > 0 {
-      more.element(boundBy: more.count - 1).tap()
+    app.terminate()
+  }
+
+  func test7Layouts() {
+    continueAfterFailure = true
+    let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+    for layout in ["Bottom", "Top"] {
+      settings.terminate()
+      settings.launch()
       pause(4)
-      note("---- after View More")
-      buttons(app)
+      for name in ["Apps", "Safari"] {
+        let row = settings.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND elementType IN {9, 75, 48}", name)).firstMatch
+        for _ in 0..<8 where !(row.exists && row.isHittable) {
+          settings.swipeUp()
+          pause(1)
+        }
+        guard row.exists else {
+          note("NO ROW \(name)")
+          buttons(settings)
+          return
+        }
+        row.tap()
+        pause(3)
+      }
+      let choice = settings.descendants(matching: .any).matching(NSPredicate(format: "label == %@", layout)).firstMatch
+      for _ in 0..<8 where !(choice.exists && choice.isHittable) {
+        settings.swipeUp()
+        pause(1)
+      }
+      note("LAYOUT \(layout) \(choice.exists)")
+      guard choice.exists else {
+        buttons(settings)
+        return
+      }
+      choice.tap()
+      pause(2)
+      safari.terminate()
+      XCUIDevice.shared.system.open(URL(string: "http://localhost:8123/?layout=\(layout)")!)
+      _ = safari.wait(for: .runningForeground, timeout: 30)
+      pause(8)
+      note("---- \(layout)")
+      buttons(safari)
+      share(safari)
     }
-    let add = app.cells.matching(NSPredicate(format: "label CONTAINS[c] 'Home Screen'"))
-    note("ADD TO HOME SCREEN \(add.count)")
   }
 }

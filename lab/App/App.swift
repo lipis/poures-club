@@ -18,8 +18,14 @@ struct Opener: UIViewControllerRepresentable {
 final class OpenerController: UIViewController {
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
-    guard presentedViewController == nil else { return }
+    guard presentedViewController == nil && view.subviews.isEmpty else { return }
     let link = ProcessInfo.processInfo.environment["LAB_LINK"] ?? "http://localhost:8123/"
-    present(SFSafariViewController(url: URL(string: link)!), animated: false)
+    if ProcessInfo.processInfo.environment["LAB_KIND"] == "plain" {
+      let view = WKWebView(frame: self.view.bounds)
+      self.view.addSubview(view)
+      view.load(URLRequest(url: URL(string: link)!))
+    } else {
+      present(SFSafariViewController(url: URL(string: link)!), animated: false)
+    }
   }
 }
