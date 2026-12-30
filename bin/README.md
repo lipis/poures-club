@@ -11,6 +11,8 @@ does, what it needs and how to run it.
 | `garmin_snapshot.py` | saves the members' public Garmin records |
 | `tour_scenes.py` | draws the backgrounds of the tour |
 | `summits_map.mjs` | draws the map of the summits |
+| `poker_chips.py` | draws the club's poker chips, for the site and for whoever makes the real ones |
+| `poker_chips_scene.py` | takes the photos of them, in Blender |
 
 GitHub runs the two chess ones every Monday. The rest are run by hand, when
 something they draw or save has changed.

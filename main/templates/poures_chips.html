@@ -1,0 +1,103 @@
+## Poures Chips, the club's own (control/poures_chips.py): the four of them in 3D, all in their
+## case, what each of our stacks looks like, and where to buy what is missing until they come.
+# extends 'base.html'
+
+## A few of one kind, in a row of others.
+# macro few(chip, count)
+  <li><img src="/p/img/chips/{{chip}}-small.svg" alt="" width="39" height="39"> <span><b>{{count}}</b> × {{chip}}</span></li>
+# endmacro
+
+# block content
+  <div class="row history-page">
+    <div class="col-xs-12">
+      <header class="chips-hero">
+        <div class="chips-hero-text">
+          <div class="chips-soon">{{_('Σύντομα')}}</div>
+          <h1>Poures Chips</h1>
+          <p>{{_(line)}}</p>
+        </div>
+        <img src="/p/img/chips/bags.webp" alt="" width="1600" height="800" fetchpriority="high">
+      </header>
+
+      ## A tap tosses one of them (site/poures-chips.ts).
+      <section class="chips-card chips-toss" data-toss data-potato="{{_('Πατάτα!')}}" data-puree="{{_('Πουρές!')}}" data-all="{{_('Πουρές για όλους!')}}">
+        <h2>{{_('Πατάτα ή πουρές;')}}</h2>
+        <p>{{_('Πάτα μια μάρκα.')}}</p>
+        <div class="chips-four">
+          # for chip, taste in chips.FLAVOURS.items()
+            <button type="button" class="toss">
+              <span class="toss-up">
+                <span class="toss-chip">
+                  <span class="toss-turn">
+                    <img src="/p/img/chips/{{chip}}-puree.svg" alt="">
+                    # for layer in range(9)
+                      <i style="--layer: {{layer}}; background-image: url(/p/img/chips/{{chip}}-small.svg)"></i>
+                    # endfor
+                    <img src="/p/img/chips/{{chip}}.svg" alt="">
+                  </span>
+                </span>
+              </span>
+              <span class="toss-says" aria-live="polite"></span>
+              <b>{{chip}}</b>
+              <span>{{_(taste)}}</span>
+            </button>
+          # endfor
+        </div>
+        <p class="chips-fries">{{_('Μία τηγανητή στο 25, τέσσερις στο 1000. Όποιος δεν ξεχωρίζει τα χρώματα μετράει πατάτες.')}}</p>
+      </section>
+
+      <section class="chips-card chips-case">
+        <img src="/p/img/chips/case.webp" alt="" width="1600" height="1120" loading="lazy">
+        <div>
+          <h2>{{_('{n} στη βαλίτσα', n=chips.CASE.values()|sum)}}</h2>
+          <p>{{_('Φτάνουν για {n} παίχτες.', n=chips.PLAYERS)}}</p>
+          <ul class="chips-few">
+            # for chip, count in chips.CASE.items()
+              {{few(chip, count)}}
+            # endfor
+          </ul>
+        </div>
+      </section>
+
+      <section>
+        <h2 class="chips-title">{{_('Έτσι ξεκινάς')}}</h2>
+        <div class="chips-stacks">
+          # for stack, counts in stacks
+            <figure class="chips-card">
+              <img src="/p/img/chips/stack-{{stack}}.webp" alt="" width="1000" height="520" loading="lazy">
+              <figcaption>
+                <b>{{stack|num}}</b>
+                <ul class="chips-few">
+                  # for chip, count in counts
+                    {{few(chip, count)}}
+                  # endfor
+                </ul>
+              </figcaption>
+            </figure>
+          # endfor
+        </div>
+      </section>
+
+      <section>
+        <h2 class="chips-title">{{_('Τι λείπει από τη γιάφκα σου;')}}</h2>
+        <div class="chips-missing">
+          # for thing in chips.MISSING
+            <div class="chips-card chips-thing" id="{{thing.key}}">
+              <img src="/p/img/house/{{thing.key}}.svg" alt="" width="64" height="64">
+              <h3>{{_(names[thing.key])}}</h3>
+              <p class="chips-what">{{_(thing.what)}}</p>
+              <p class="chips-price">{{_('περίπου {money}', money=(thing.shop.euros * 100)|euros)}}</p>
+              <a class="btn btn-primary" href="{{thing.shop.url}}" target="_blank" rel="noopener">{{thing.shop.name}} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></a>
+              # if thing.other
+                <p class="chips-why"><a href="{{thing.other.url}}" target="_blank" rel="noopener">{{thing.other.name}}</a>: {{_('{money}, όταν έχει.', money=(thing.other.euros * 100)|euros)}}</p>
+              # endif
+              <p class="chips-why">{{_(thing.why)}}</p>
+            </div>
+          # endfor
+        </div>
+        <p class="chips-small">{{_('Τιμές της {date}. Τα μαγαζιά δεν είναι δικά μας και δεν παίρνουμε τίποτα.', date=chips.SEEN|date_text)}}</p>
+        <p class="chips-small"><a href="https://github.com/lipis/poures-club/tree/main/docs/chips" target="_blank" rel="noopener">{{_('Έχεις 3D printer; Τύπωσέ τες.')}}</a></p>
+      </section>
+    </div>
+  </div>
+# endblock
