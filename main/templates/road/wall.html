@@ -17,7 +17,7 @@
           # endif
           <span>
             <b>{{wall.name}}</b>
-            <small>{{'%s, ' % post.day|date_text if post.day}}{{'%s · ' % post.clock.strftime('%H:%M') if post.clock}}{{post.where}}</small>
+            <small>{{'%s, ' % post.day|date_text if post.day}}{% if post.clock %}{{post.clock.strftime('%H:%M')}}&nbsp;· {% endif %}{{post.where}}</small>
           </span>
         </p>
         <p>{{post.text}}</p>

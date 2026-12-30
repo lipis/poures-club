@@ -4,11 +4,13 @@
 // on the road from the first run to the last comes up when it gets there. The two big
 // days of duo.py are played by the same.
 import {all} from '../common/dom';
-import {whenSeen} from '../common/page';
+import {every, whenSeen} from '../common/page';
 import {animate, calm, lang} from './my-runs';
 
 // A whole trip, however long it was.
 const TRIP_MS = 16000;
+// How long somebody may look at the page before it tells them to go for a run.
+const LONG_MS = 180000;
 // From one side of a mountain to the other, and how long the top is worth.
 const MOUNTAIN_MS = 2400;
 const TOP_MS = 500;
@@ -171,8 +173,22 @@ const initSteps = (steps: HTMLElement): void => {
   }
 };
 
+// Once, and it's gone with a tap. Only the time that the page is in front of them counts.
+const initNudge = (nudge: HTMLElement): void => {
+  let seconds = 0;
+  const id = every(() => {
+    if (document.hidden) return;
+    seconds += 1;
+    if (seconds * 1000 < LONG_MS) return;
+    window.clearInterval(id);
+    nudge.hidden = false;
+  }, 1000);
+  nudge.addEventListener('click', () => nudge.remove());
+};
+
 export const initRoad = (): void => {
   for (const trip of all('[data-road-trip]')) initTrip(trip);
   for (const days of all('[data-road-days]')) initDays(days);
   for (const steps of all('[data-road-steps]')) initSteps(steps);
+  for (const nudge of all('[data-road-nudge]')) initNudge(nudge);
 };

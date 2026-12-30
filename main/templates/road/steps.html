@@ -14,7 +14,7 @@
   # endif
   <ol data-road-steps>
     # for step in story.rows
-      <li class="{{'is-big' if step.big}}" style="--size: {{'%.2f' % step.size}}">
+      <li{{' class="is-big"'|safe if step.big}} style="--size: {{'%.2f' % step.size}}">
         ## From one side to the other: where it ends the next one begins.
         <svg class="road-way" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           # set bend = 'M24 0C24 50 76 50 76 100' if loop.index is odd else 'M76 0C76 50 24 50 24 100'

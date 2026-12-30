@@ -10,7 +10,7 @@
   </header>
   <div class="road-columns">
     # for one in news.rows
-      <article class="{{'is-lead' if loop.first}}">
+      <article{{' class="is-lead"'|safe if loop.first}}>
         # if one.picture
           <a class="road-print" href="{{one.link}}" target="_blank" rel="noopener" tabindex="-1">{{drawn(one.picture)}}</a>
         # endif

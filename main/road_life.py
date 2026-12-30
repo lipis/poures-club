@@ -112,6 +112,7 @@ SHAPE = {
     'note?': words,
     'title': [words],
     'lines': [words],
+    'short?': words,  # what is on its story picture of all these
     'end': words,
     'end_note?': words,
   },
@@ -257,7 +258,7 @@ def filled(value, **numbers):
 
 def of_day(life, today):
   """What there is to say on that day: the toast, {year, ...}, or the line whose turn it is,
-  {number, ...}. None without any."""
+  {day, number, ...}. None without any."""
   year = seasons.new_year(today)
   if year and life.get('wish'):
     return {'year': year, **filled(life['wish'], year=year)}
@@ -265,7 +266,7 @@ def of_day(life, today):
   if not lines:
     return None
   number = today.toordinal() % len(lines)
-  return {'number': number, **lines[number]}
+  return {'day': today, 'number': number, **lines[number]}
 
 
 def day_of(text):

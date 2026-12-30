@@ -25,6 +25,7 @@ import og_image
 import road
 import road_jokes
 import road_life
+import seasons
 import secret_pages
 import slam_store
 
@@ -165,8 +166,11 @@ def story_version(rider_db, data):
 
 
 def fans_version(rider_db, data):
-  """The same for the one of all of it, which has a year on it."""
-  return '%s-%d' % (story_version(rider_db, data), road.season(slam_store.today()))
+  """The same for the one of all of it, which has a year on it, and fireworks in the
+  holidays."""
+  today = slam_store.today()
+  party = '-party' if seasons.new_year(today) else ''
+  return '%s-%d%s' % (story_version(rider_db, data), road.season(today), party)
 
 
 def part_version(rider_db, data, story):
@@ -175,6 +179,16 @@ def part_version(rider_db, data, story):
   faces = [avatars.version(user_db) for user_db in story.who if user_db.key != rider_db.key]
   more = [story.more] if story.more else []
   return '-'.join(map(str, [story_version(rider_db, data), *more, *faces]))
+
+
+def drawings(data, names):
+  """The pictures of the file with those names (road_life.py), None for no name."""
+  keys = part_keys(data, 'photos')
+  found = ndb.get_multi([keys[data['pictures'][name]['index']] for name in names if name])
+  if not all(found):  # a new file is just taking its place
+    flask.abort(404)
+  found = iter(found)
+  return [next(found).data if name else None for name in names]
 
 
 def layers(runs, rides):
@@ -235,6 +249,7 @@ def draw_story(rider_db, data, photo):
     ready=_('Ετοιμαστείτε για το'),
     year=road.season(slam_store.today()),
     first=road_jokes.first_name(rider_db),
+    party=bool(seasons.new_year(slam_store.today())),
     photo=photo,
     brand=brand(),
     link=story_address('/' + words_of('road')),
@@ -275,8 +290,8 @@ def page_data(rider_db, data):
   climbed = sum(run['up'] for run in runs)
   rows = sorted(runs + rides, key=lambda row: row['at'])
   by_id = {ride['id']: ride for ride in rides}
-  stories = {}
-  for which, story in road_jokes.tell_all(data, rider_db, lambda: friend).items():
+  life, stories = road_life.tell(data, slam_store.today()), {}
+  for which, story in road_jokes.tell_all(data, rider_db, lambda: friend, life).items():
     version = part_version(rider_db, data, story)
     link = story_link('road_part_story', version, '%s.jpg' % which, which=which)
     box = {**link, 'id': 'story-%s' % which, 'title': story.title, 'spot': story.spots[0]}
@@ -294,7 +309,7 @@ def page_data(rider_db, data):
     'stories': stories,  # by the id of the part of the page that they are about
     'version': data['version'],
     'season': road.season(slam_store.today()),
-    'life': road_life.tell(data, slam_store.today()),
+    'life': life,
     'pictures': data.get('pictures', {}),
     'photos': photos,
     'of_trips': of_trips,
@@ -406,7 +421,10 @@ def road_part_story(rider_db, which):
   """The special one of a part of the page (road_jokes.py)."""
   story_lang()  # before the words
   data = page_file(rider_db)
-  story = road_jokes.tell(which, data, rider_db, friend_runs) if data else None
+  if not data:
+    flask.abort(404)
+  life = road_life.tell(data, slam_store.today())
+  story = road_jokes.tell(which, data, rider_db, friend_runs, life)
   if not story:
     flask.abort(404)
   photos = [avatars.one(user_db) for user_db in story.who]
@@ -415,7 +433,7 @@ def road_part_story(rider_db, which):
     '%s-%s' % (REST, which),
     part_version(rider_db, data, story),
     all(photos),
-    lambda: story.draw(photos, brand=brand(), link=link),
+    lambda: story.draw(photos + drawings(data, story.pictures), brand=brand(), link=link),
     '%s.jpg' % which,
   )
 

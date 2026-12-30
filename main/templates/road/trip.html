@@ -2,7 +2,7 @@
 ## there is to tell about it (road_life.py), or nothing.
 # set map = trip.map
 # set tale = (page.life.trips or {}).get(trip.first|string)
-<section class="road-trip {{'has-tale' if tale}}" id="trip-{{trip.first}}" data-road-trip data-days='{{trip.days|map(attribute='m')|list|tojson}}' data-unit="{{_('χλμ.')}}">
+<section class="road-trip{{' has-tale' if tale}}" id="trip-{{trip.first}}" data-road-trip data-days='{{trip.days|map(attribute='m')|list|tojson}}' data-unit="{{_('χλμ.')}}">
   <div class="road-trip-text">
     <div class="history-kicker">{{_('{n} μέρες στη σέλα', n=trip.days|length)}}</div>
     <h2>{{tale.title if tale else '%s – %s' % (trip.names[0], trip.names[-1])}}</h2>

@@ -56,6 +56,8 @@ BLACK = (0, 0, 0)  # oc-black
 VIOLET_9 = (95, 61, 196)  # oc-violet-9
 GRAPE_9 = (134, 46, 156)  # oc-grape-9
 PINK_7 = (214, 51, 108)  # oc-pink-7
+PINK_4 = (247, 131, 172)  # oc-pink-4
+CYAN_3 = (102, 217, 232)  # oc-cyan-3
 ORANGE_5 = (255, 146, 43)  # oc-orange-5
 YELLOW_3 = (255, 224, 102)  # oc-yellow-3
 LIME_4 = (169, 227, 75)  # oc-lime-4
@@ -167,17 +169,40 @@ def _title(draw, lines, top, size, room, last=None, inks=(WHITE, YELLOW_3)):
   return y
 
 
+def _hand(text):
+  """Some words as they are written with a pen, where the accent before a Greek capital takes
+  the place of the space."""
+  return re.sub(' (?=[ΆΈΉΊΌΎΏ])', '  ', text)
+
+
 def _by_hand(img, text, x, y, size, room, ink, turn=3):
   """A few words with a pen, from that point on, a little uphill."""
   draw = ImageDraw.Draw(img)
-  # The accent before a Greek capital takes the place of the space.
-  text = re.sub(' (?=[ΆΈΉΊΌΎΏ])', '  ', text)
-  text, font = og_image._fit(draw, text, 'hand', size, room, 30)
+  text, font = og_image._fit(draw, _hand(text), 'hand', size, room, 30)
   wide, high = round(draw.textlength(text, font=font)) + 20, size * 2
   line = Image.new('L', (wide, high))
   ImageDraw.Draw(line).text((10, high // 2), text, 255, font, 'lm')
   line = line.rotate(turn, Image.BICUBIC, True)
   img.paste(ink, (x - 10, y - line.height // 2), line)
+
+
+def _rays(img, spot, near, far, inks, turns=20, thick=9):
+  """Lines all around a spot, a long one and a short one in turns, each in its own ink."""
+  size = far * 2 + 20
+  for index, ink in enumerate(inks):
+    mask = Image.new('L', (size * SHARP, size * SHARP))
+    pen, middle, dot = ImageDraw.Draw(mask), size * SHARP / 2, thick * SHARP / 2
+    end = far if index == 0 else near + (far - near) * 0.45
+    for turn in range(index, turns, len(inks)):
+      way = 2 * math.pi * turn / turns
+      ends = [
+        (middle + math.sin(way) * at * SHARP, middle - math.cos(way) * at * SHARP)
+        for at in (near, end)
+      ]
+      pen.line(ends, 255, thick * SHARP)
+      for x, y in ends:
+        pen.ellipse([x - dot, y - dot, x + dot, y + dot], fill=255)
+    img.paste(ink, (spot[0] - size // 2, spot[1] - size // 2), mask.reduce(SHARP))
 
 
 def _lines(days):
@@ -214,6 +239,14 @@ CROWD = (
   (430, 244, 1958, 0, 'horn* heart* sign bell flag'),
 )
 DARK = mix(TEAL_9, BLACK, 0.78)
+# In the holidays, over the map: where they are, how big and in what colour.
+FIREWORKS = (
+  (172, 470, 128, YELLOW_3),
+  (892, 452, 146, PINK_4),
+  (500, 408, 84, LIME_4),
+  (654, 590, 104, CYAN_3),
+  (366, 606, 76, ORANGE_5),
+)
 
 
 def _crowd(img, name):
@@ -237,13 +270,18 @@ def _crowd(img, name):
       img.paste(fan, spot, shape)
 
 
-def fans_story(layers, box, ground, name, line, title, ready, year, first, photo, brand, link):
+def fans_story(
+  layers, box, ground, name, line, title, ready, year, first, party, photo, brand, link
+):
   """JPEG bytes. layers, box and ground: the map of all the routes, as run_story._lights() has
   them. name and line: whose fans they are, and what they did. title: two lines, and ready
-  the words before the year. first: the name on the sign."""
+  the words before the year. first: the name on the sign. party: whether there are fireworks,
+  as in the holidays."""
   stops = [(200, 255), (260, 70), (320, 70), (380, 255), (600, 255), (740, 60), (880, 0)]
   img = _lights(ground, layers, box, (50, 300, WIDTH - 100, 440), stops)
   draw = ImageDraw.Draw(img)
+  for x, y, big, ink in FIREWORKS if party else ():
+    _rays(img, (x, y), round(big * 0.4), big, (ink, ink), 14, 9)
   _top(img, brand, link)
   face, y = 112, 690
   portrait = og_image.avatar(face, photo, name)
@@ -988,7 +1026,7 @@ CHECK = 72
 CLOTH_RED = RED_8
 
 
-def _cloth():
+def _cloth(ink=CLOTH_RED):
   """The checked cloth of a taverna."""
   img = Image.new('RGB', SIZE, WHITE)
   thread = Image.new('L', SIZE)
@@ -999,7 +1037,7 @@ def _cloth():
   pen = ImageDraw.Draw(across)
   for y in range(0, HEIGHT, 2 * CHECK):
     pen.rectangle([0, y, WIDTH, y + CHECK - 1], 118)
-  img.paste(CLOTH_RED, (0, 0), ImageChops.add(thread, across))
+  img.paste(ink, (0, 0), ImageChops.add(thread, across))
   return img
 
 

@@ -445,6 +445,15 @@
             </section>
           </div>
         </div>
+        # if page.life.nudge
+          ## For whoever has been looking at it for long (site/road.ts).
+          <button type="button" class="road-nudge road-says" data-road-nudge hidden>
+            # if page.life.face
+              {{drawn(page.life.face)}}
+            # endif
+            <span class="road-bubble">{{page.life.nudge}}</span>
+          </button>
+        # endif
       # endif
 
       # if form

@@ -672,7 +672,9 @@ def _masthead(page, name, motto, link, strip, special):
   right, bold, small = EDGE + INSIDE, _font('bold', 32), _font('medium', 25)
   logo = og_image._logo(74)
   page.paste(logo, (EDGE, 28), logo)
-  name, font = _fit(draw, _caps(name), 'news', 98, INSIDE - 420, 60)
+  # The address may be a long one.
+  room = min(INSIDE - 420, INSIDE - 116 - draw.textlength(link, font=bold))
+  name, font = _fit(draw, _caps(name), 'news', 98, room, 60)
   draw.text((EDGE + 92, 66), name, DARK, font, 'lm')
   draw.text((right, 68 if special else 50), link, DARK, bold, 'rm')
   if not special:

@@ -56,6 +56,36 @@
     opacity: 1;
   }
 
+  /* For whoever has been looking at it for long, over the page until they tap it. */
+  .road-nudge {
+    position: fixed;
+    z-index: 1029;
+    right: 12px;
+    bottom: calc(72px + env(safe-area-inset-bottom)); /* over the tabs */
+    max-width: calc(100% - 24px);
+    padding: 0;
+    border: 0;
+    background: none;
+    filter: drop-shadow(0 8px 18px color-mix(in srgb, var(--oc-black) 45%, transparent));
+    cursor: pointer;
+    &[hidden] {
+      display: none;
+    }
+    img {
+      width: 74px;
+    }
+    .road-bubble {
+      max-width: 17em;
+    }
+    @media (--tablet-up) {
+      right: 28px;
+      bottom: 28px;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      animation: road-nudge 0.6s cubic-bezier(0.3, 1.5, 0.6, 1);
+    }
+  }
+
   /* What they own, under the name. */
   .run-owner small {
     display: flex;
@@ -154,6 +184,28 @@
       font-size: clamp(27px, 3.4vw, 54px);
       line-height: 1.16;
       text-wrap: balance;
+      /* To whoever says it: under it, and next to it where there is room. */
+      &::before {
+        content: '';
+        position: absolute;
+        right: 64px;
+        bottom: -26px;
+        width: 34px;
+        height: 34px;
+        background: inherit;
+        clip-path: polygon(0 0, 100% 0, 60% 100%);
+        @media (--laptop-up) {
+          top: calc(50% - 10px);
+          right: -26px;
+          bottom: auto;
+          clip-path: polygon(0 0, 100% 40%, 0 100%);
+        }
+      }
+    }
+    @media (--laptop-up) {
+      .road-said:not(.is-toast) > & {
+        align-self: center;
+      }
     }
   }
   .road-cheers {
@@ -922,6 +974,12 @@
       &.is-on b {
         color: var(--oc-indigo-7);
       }
+      > span {
+        @media (--phone) {
+          font-size: 13px;
+          letter-spacing: -0.02em;
+        }
+      }
     }
   }
   .road-wall-note {
@@ -953,7 +1011,7 @@
       padding: 28px 36px;
     }
     @media (--desktop-up) {
-      grid-template-columns: minmax(0, 11fr) minmax(0, 14fr) minmax(0, 8fr);
+      grid-template-columns: minmax(0, 10fr) minmax(0, 14fr) minmax(0, 9fr);
       gap: 36px;
     }
     h2 {
@@ -1067,9 +1125,11 @@
       font-weight: 500;
       text-align: left;
       vertical-align: top;
+      white-space: normal;
       + td {
         padding-left: 12px;
         text-align: right;
+        white-space: nowrap;
       }
     }
     tfoot :is(th, td) {
@@ -1105,6 +1165,13 @@
   100% {
     opacity: 0;
     stroke-dashoffset: -8;
+  }
+}
+
+@keyframes road-nudge {
+  from {
+    opacity: 0;
+    transform: translateY(80px);
   }
 }
 

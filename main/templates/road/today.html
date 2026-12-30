@@ -1,7 +1,7 @@
 ## What whoever rides has to say on this day (road_life.of_day()): a toast in the holidays, and
 ## a line on every other one.
 # set said = page.life.today
-<section class="road-said {{'is-toast' if said.year}}" id="today">
+<section class="road-said{{' is-toast' if said.year}}" id="today">
   <div class="road-said-text">
     <div class="history-kicker">{{said.kicker or _('Η κουβέντα της ημέρας')}}</div>
     # if said.year
