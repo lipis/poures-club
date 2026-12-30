@@ -329,6 +329,12 @@ class User(model.Base):
       self.outsider or self.admin or self.founder or self.club_tags_keys() or self.tennis_first
     )
 
+  @property
+  def in_crew(self):
+    """One of us: not whoever is still in the lobby, nor somebody who only works for one of
+    the members (outsider)."""
+    return bool(self.active and not self.outsider and not self.in_lobby)
+
   def next_birthday(self, today):
     """Date of the next birthday on or after today (29 Feb -> 1 Mar), or None."""
     if not self.birthday:
@@ -433,8 +439,9 @@ class User(model.Base):
 
   # Player pages live at /<username>/, so a username can't be the first part
   # of any other page's address. Most come from the app's own routes; these
-  # are served before Flask sees them (app.yaml, the old site).
-  RESERVED_USERNAMES = {'old', 'p', 'favicon.ico'}
+  # are served before Flask sees them (app.yaml, the old site), or they are pages of
+  # the Chess club, next to the ones of its players.
+  RESERVED_USERNAMES = {'old', 'p', 'favicon.ico', 'championship', 'arbiter'}
   _route_usernames = None
 
   @classmethod

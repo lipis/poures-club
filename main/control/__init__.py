@@ -73,6 +73,8 @@ from .rule_change import *
 from .slam import *
 from .race import *
 from .live import *
+from .chess_tour import *
+from .chess_arbiter import *
 from .tv import *
 from .gigs import *
 from .backstage import *
