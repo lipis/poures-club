@@ -1,0 +1,111 @@
+## The back room of the owner (poker/office.html), behind the card room (macro/poker_room.html):
+## crates of potatoes with something under them, a safe that nobody closed, a rack with the
+## screens of the cameras, and the desk. The looks are in office.css.
+# from 'macro/potato.html' import potato
+
+# macro spud(x, y, turn=0, fill='#ffa94d', wide=26)
+  <rect x="{{x}}" y="{{y}}" width="{{wide}}" height="{{wide * 0.66}}" rx="{{wide * 0.33}}" fill="{{fill}}" stroke-width="2.400" transform="rotate({{turn}} {{x + wide / 2}} {{y + wide * 0.33}})"/>
+# endmacro
+
+## A crate of the shop, 92 wide. text: what is burned into the wood.
+# macro crate(x, y, text, high=74)
+  <rect x="{{x}}" y="{{y}}" width="92" height="{{high}}" rx="3" fill="var(--wood-dark)"/>
+  # for n in range(3)
+    <rect x="{{x}}" y="{{y + 3 + n * (high - 6) / 3}}" width="92" height="{{(high - 6) / 3 - 3}}" rx="2" fill="var(--wood)" stroke-width="2.200"/>
+  # endfor
+  <path d="M{{x + 1}} {{y + 1}}h11v{{high - 2}}h-11zM{{x + 80}} {{y + 1}}h11v{{high - 2}}h-11z" fill="var(--wood-light)" stroke-width="2.200"/>
+  <text class="office-burned" x="{{x + 46}}" y="{{y + high / 2 + 4.500}}" text-anchor="middle">{{text}}</text>
+# endmacro
+
+## One of the four screens, 88 by 62. on: whether whoever looks may watch.
+# macro screen(x, y, on)
+  <g transform="translate({{x}} {{y}})">
+    <rect width="88" height="62" rx="7" fill="#495057"/><rect x="6" y="6" width="64" height="50" rx="8" fill="{{'var(--screen)' if on else '#343a40'}}" stroke-width="2.400"/>
+    # if on
+      <g stroke="none" fill="#d0ebff">{{caller()}}</g><path d="M8 18H68M8 26H68M8 34H68M8 42H68M8 50H68" stroke="#212529" stroke-width="1.500" opacity=".28"/>
+    # else
+      <path d="M13 16h9M30 14h16M52 18h10M12 24h20M40 26h22M14 34h12M34 33h9M50 36h13M12 43h22M42 45h8M56 44h7M20 50h14M40 51h18" stroke="#ced4da" stroke-width="2" opacity=".55"/>
+    # endif
+    <path d="M14 12Q24 8 36 9" fill="none" stroke="#fff" stroke-width="2.600" opacity=".55"/>
+    <rect x="75" y="10" width="8" height="8" rx="3" fill="#ced4da" stroke-width="1.800"/><path d="M75 28h8M75 34h8M75 40h8" stroke-width="2"/><rect class="{{'office-rec' if on}}" x="76" y="48" width="6" height="6" rx="2" fill="{{'#ff6b6b' if on else '#495057'}}" stroke-width="1.500"/>
+  </g>
+# endmacro
+
+## The safe, open, with his money and his gold.
+# macro safe()
+  <path d="M424 208H578Q586 208 586 216V398H416V216Q416 208 424 208z" fill="#5c636a"/><path d="M432 224H570V390H432z" fill="#212529"/>
+  <path d="M432 310H570" stroke="#868e96" stroke-width="6"/>
+  # for x, y in [(440, 288), (482, 288), (524, 288), (440, 268), (482, 268), (461, 248)]
+    <rect x="{{x}}" y="{{y}}" width="40" height="18" rx="2" fill="#69db7c" stroke-width="2.200"/><path d="M{{x + 15}} {{y + 1}}h10v16h-10z" fill="#f8f9fa" stroke="none"/><path d="M{{x + 3}} {{y + 6}}h9M{{x + 28}} {{y + 6}}h9M{{x + 3}} {{y + 12}}h9M{{x + 28}} {{y + 12}}h9" stroke="#2b8a3e" stroke-width="1.600"/>
+  # endfor
+  <path d="M448 368Q446 336 476 332 494 330 506 334 530 334 530 354 528 378 500 380 454 386 448 368z" fill="#fcc419"/><path d="M458 356q4-13 19-14" fill="none" stroke="#fff" stroke-width="4"/><path d="M500 352q4 3 8 0M480 366q4 3 8 0" fill="none" stroke="#e67700" stroke-width="2.600"/><path d="M540 340l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM556 324l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff3bf" stroke="none"/>
+  <path d="M586 214L616 200V410L586 398z" fill="#868e96"/><path d="M600 268v36M594 286h12" stroke="#212529" stroke-width="5"/>
+# endmacro
+
+## Everything behind the desk. on: see screen().
+# macro backroom(on)
+  <svg class="pdoor-scene" viewBox="-56 -60 672 560" aria-hidden="true">
+    <defs>
+      <pattern id="oroom-brick" width="48" height="28" patternUnits="userSpaceOnUse"><rect width="48" height="28" fill="var(--brick)"/><path d="M0 1.500H48M0 15.500H48M2 1.500V15.500M26 15.500V28" stroke="var(--mortar)" stroke-width="3"/></pattern>
+      <radialGradient id="oroom-light" gradientUnits="userSpaceOnUse" cx="264" cy="70" r="310"><stop offset="0" stop-color="#ffe066" stop-opacity=".6"/><stop offset=".5" stop-color="#ffd43b" stop-opacity=".2"/><stop offset="1" stop-color="#ffd43b" stop-opacity="0"/></radialGradient>
+    </defs>
+    <path d="M-80 -60H660V500H-80z" fill="url(#oroom-brick)"/><path d="M-80 -60H660V500H-80z" fill="url(#oroom-light)"/>
+    <g stroke="#212529" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+      ## The card of the shop, and what else it brings in.
+      <g transform="rotate(-4 44 96)"><rect x="-8" y="52" width="108" height="86" rx="3" fill="#fff9db"/><path d="M-6 54h104v22H-6z" fill="#e03131" stroke="none"/><path d="M-8 76h108" stroke-width="2.400"/><text class="office-poster is-top" x="46" y="70.500" text-anchor="middle">PUREYEV</text><text class="office-poster" x="46" y="94" text-anchor="middle">IMPORTS<tspan x="46" dy="17">POTATOES</tspan><tspan x="46" dy="15">&amp; SONS</tspan></text><path d="M40 47l12-1 1 11-12 1z" fill="#ffd43b" stroke-width="2"/></g>
+      ## Crates of potatoes. The ones on the top are the reason for the others.
+      {{crate(-50, 318, 'KARTOSHKA')}}{{crate(46, 318, 'N.Y. 11229')}}
+      # for x, y, turn, fill in [(-2, 232, -12, '#ffa94d'), (22, 226, 14, '#fd7e14'), (46, 227, -8, '#ffa94d'), (64, 234, 20, '#fd7e14'), (8, 240, 6, '#fd7e14'), (34, 238, -16, '#ffa94d'), (56, 242, 10, '#ffa94d')]
+        {{spud(x, y, turn, fill)}}
+      # endfor
+      # for x, y, fill in [(18, 219, '#e03131'), (48, 220, '#228be6'), (33, 213, '#212529')]
+        <rect x="{{x}}" y="{{y}}" width="24" height="7" rx="3" fill="{{fill}}" stroke-width="2.200"/><path d="M{{x + 6}} {{y}}v7M{{x + 18}} {{y}}v7" stroke="#fff" stroke-width="3" stroke-linecap="butt"/>
+      # endfor
+      {{crate(-4, 248, 'FRAGILE', 70)}}
+      ## The rack with the screens, and what they see: a table, the door, the street, somebody.
+      <path d="M398 -8V160M588 -8V160" stroke-width="9"/><path d="M398 -8V160M588 -8V160" stroke="#868e96" stroke-width="4"/>
+      # call screen(402, -6, on)
+        <rect x="16" y="20" width="44" height="22" rx="10"/><path d="M20 12h8v6h-8zM34 11h8v6h-8zM48 12h8v6h-8zM20 45h8v6h-8zM34 46h8v6h-8zM48 45h8v6h-8z"/>
+      # endcall
+      # call screen(496, -6, on)
+        <path d="M22 12h32v44H22z" opacity=".5"/><rect x="28" y="18" width="20" height="16" rx="7"/><path d="M20 56q2-20 18-20t18 20z"/>
+      # endcall
+      # call screen(402, 82, on)
+        <path d="M6 44h64v4H6zM14 12h10v32H14zM30 20h12v24H30zM48 8h8v36h-8z" opacity=".45"/><path d="M20 42v-6q0-4 5-4l4-6h16l5 6q8 0 8 5v5z"/>
+      # endcall
+      # call screen(496, 82, on)
+        <rect x="27" y="14" width="22" height="24" rx="10"/><path d="M18 56q3-16 20-16t20 16z"/>
+      # endcall
+      <path d="M390 62H596M390 150H596" stroke-width="11"/><path d="M390 62H596M390 150H596" stroke="#adb5bd" stroke-width="5"/>
+      {{safe()}}
+    </g>
+  </svg>
+# endmacro
+
+## The desk, in front of all that.
+# macro desk()
+  <svg class="pdoor-scene office-desk" viewBox="-56 -60 672 560" aria-hidden="true">
+    <g stroke="#212529" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M-80 398H660V418H-80z" fill="var(--wood-light)"/><path d="M-80 418H660V520H-80z" fill="var(--wood-dark)"/>
+      # for x in (-36, 124, 284, 444)
+        <rect x="{{x}}" y="432" width="150" height="80" rx="6" fill="var(--wood)"/><path d="M{{x + 62}} 452h26" stroke-width="9"/><path d="M{{x + 62}} 452h26" stroke="#fcc419" stroke-width="4"/>
+      # endfor
+      ## The samovar, with the pot on its head and a glass next to it.
+      <path d="M52 398l6-13h52l6 13z" fill="#e67700"/><path d="M71 385V376H97V385z" fill="#fcc419"/>
+      <path d="M52 336Q48 318 60 312H108Q120 318 116 336 113 366 97 377H71Q55 366 52 336z" fill="#fcc419"/><path d="M62 326q-3 22 8 38" fill="none" stroke="#fff3bf" stroke-width="5"/>
+      <path d="M52 326H36V344H48M116 326H132V344H120" fill="none" stroke-width="7"/><path d="M52 326H36V344H48M116 326H132V344H120" fill="none" stroke="#212529" stroke-width="7"/>
+      <path d="M60 312q2-9 10-9h28q8 0 10 9z" fill="#e67700"/><path d="M80 356h8v10h10v8H80z" fill="#e67700" stroke-width="2.400"/><path d="M78 350h12" stroke-width="5"/>
+      <path d="M68 303Q64 284 74 281H94Q104 284 100 303z" fill="#f8f9fa"/><path d="M100 294q12-2 14-12M68 299q-12-1-11-10 1-6 9-5" fill="none" stroke-width="4"/><path d="M78 281q6-8 12 0z" fill="#1c7ed6"/><path d="M74 291h.1M84 295h.1M94 291h.1" stroke="#1c7ed6" stroke-width="5"/>
+      <path d="M140 366H164L161 398H143z" fill="#fff" fill-opacity=".45"/><path d="M141.500 378H162.500L161 398H143z" fill="#e8590c"/><path d="M142 384H162L161 398H143z" fill="#fcc419"/><path d="M164 380q10 1 8 9-3 6-10 5" fill="none" stroke-width="3.500"/>
+      ## The book with who owes what, and a crisp to keep the page.
+      <path d="M196 398L210 380Q236 374 258 383 280 374 306 380L320 398z" fill="#fff9db"/><path d="M258 383V398" stroke-width="2.400"/><path d="M214 386q18-3 36 2M209 392q20-3 40 1M268 388q16-4 32-1M268 393q18-3 38 0" fill="none" stroke="#1971c2" stroke-width="2"/>
+      <path d="M286 372q12-12 26-2 3 10-6 14-16 1-20-12z" fill="#ffe066" stroke-width="2.600"/>
+      ## The phone that rings only once.
+      <path d="M352 398Q352 370 372 366H412Q432 370 432 398z" fill="#e03131"/><path d="M376 384h.1M392 384h.1M408 384h.1M376 392h.1M392 392h.1M408 392h.1M376 376h.1M392 376h.1M408 376h.1" stroke="#fff" stroke-width="5.500"/>
+      <path d="M340 356Q340 340 356 340H428Q444 340 444 356V366H420V356H364V366H340z" fill="#c92a2a"/><path d="M352 347h30" stroke="#ff8787" stroke-width="3"/><path d="M432 392q14 2 16-6 2-8 10-6 8 3 4 18" fill="none" stroke-width="3"/>
+      ## Two aces that he never needed.
+      <g transform="rotate(-9 492 372)"><rect x="474" y="344" width="38" height="54" rx="4" fill="#fff"/><text class="office-ace" x="481" y="360">A</text><path d="M493 362c2 5 9 7 9 12.500 0 4.500-5 5-7 2.500l1.500 5h-7l1.500-5c-2 2.500-7 2-7-2.500 0-5.500 7-7.500 9-12.500z" fill="#212529" stroke="none"/></g>
+      <g transform="rotate(8 524 374)"><rect x="506" y="346" width="38" height="52" rx="4" fill="#fff"/><text class="office-ace is-red" x="513" y="362">A</text><path d="M525 384l-7.500-8.500c-3-4 0-8 3.500-8 2 0 3.500 1.500 4 3 .5-1.500 2-3 4-3 3.500 0 6.500 4 3.500 8z" fill="#e03131" stroke="none"/></g>
+    </g>
+  </svg>
+# endmacro

@@ -1,0 +1,128 @@
+## The card room under the shop, from the chair of whoever looks (Lipis, 2026-12-30): the
+## others at the table as their characters, the owner in the middle, and in their own hands
+## the last hand of Rounders, 8♠ 9♠ on 6♦ 7♠ 10♥ 2♣ A♠. The looks are in poker-room.css.
+# from 'macro/persona.html' import face with context
+# from 'macro/poker_boss.html' import boss
+# from 'macro/poker_door.html' import taxi
+
+# set SUITS = {
+  'heart': 'M10 18.500L2.200 10.300C-1 6.700 1.500 1.800 5.400 1.800 7.800 1.800 9.300 3.200 10 4.800 10.700 3.200 12.200 1.800 14.600 1.800 18.500 1.800 21 6.700 17.800 10.300z',
+  'diamond': 'M10 .8L17 10 10 19.200 3 10z',
+  'spade': 'M10 1C12 4.500 18.500 7.500 18.500 12.200 18.500 16.300 13.600 17 11.600 14.500L13.300 19H6.700L8.400 14.500C6.400 17 1.500 16.300 1.500 12.200 1.500 7.500 8 4.500 10 1z',
+  'club': 'M10 1.500C12.600 1.500 14.200 3.400 14.200 5.500 14.200 6.800 13.700 7.700 13 8.400 16 7.600 18.800 9.300 18.800 12.100 18.800 15.800 13.700 17.100 11.500 14.200L13.200 19H6.800L8.500 14.200C6.300 17.100 1.200 15.800 1.200 12.100 1.200 9.300 4 7.600 7 8.400 6.300 7.700 5.800 6.800 5.800 5.500 5.800 3.400 7.400 1.500 10 1.500z',
+}
+
+## A card, 50 by 70. at: its transform.
+# macro card(rank, suit, at)
+  # set ink = '#e03131' if suit in ('heart', 'diamond') else '#212529'
+  <g transform="{{at}}">
+    <rect width="50" height="70" rx="6" fill="#fff" stroke="#212529" stroke-width="2.600"/>
+    <text x="{{12 if rank != '10' else 14}}" y="20" text-anchor="middle" fill="{{ink}}">{{rank}}</text>
+    <path d="{{SUITS[suit]}}" fill="{{ink}}" transform="translate(5.500 24) scale(.65)"/><path d="{{SUITS[suit]}}" fill="{{ink}}" transform="translate(20 34) scale(1.300)"/>
+  </g>
+# endmacro
+
+## Chips, one on the other, seen from a little higher than the table.
+# macro chips(x, y, tall, fill, wide=26)
+  <g stroke="#212529" stroke-width="2.200" stroke-linejoin="round">
+    # for n in range(tall)
+      <rect x="{{x}}" y="{{y - 6 * n}}" width="{{wide}}" height="7" rx="3" fill="{{fill}}"/><path d="M{{x + wide * 0.26}} {{y - 6 * n}}v7M{{x + wide * 0.74}} {{y - 6 * n}}v7" stroke="#fff" stroke-width="{{wide * 0.13}}"/>
+    # endfor
+    <path d="M{{x}} {{y + 3.500 - 6 * (tall - 1)}}q0-6 6-6h{{wide - 12}}q6 0 6 6z" fill="{{fill}}"/>
+  </g>
+# endmacro
+
+## What is behind all of them: bricks, a lamp, and a window on the wheels of Avenue P.
+# macro back(id)
+  <svg class="pdoor-scene" viewBox="-56 -60 672 560" aria-hidden="true">
+    <defs>
+      <pattern id="{{id}}-brick" width="48" height="28" patternUnits="userSpaceOnUse"><rect width="48" height="28" fill="var(--brick)"/><path d="M0 1.500H48M0 15.500H48M2 1.500V15.500M26 15.500V28" stroke="var(--mortar)" stroke-width="3"/></pattern>
+      <radialGradient id="{{id}}-light" gradientUnits="userSpaceOnUse" cx="280" cy="96" r="330"><stop offset="0" stop-color="#ffe066" stop-opacity=".62"/><stop offset=".5" stop-color="#ffd43b" stop-opacity=".2"/><stop offset="1" stop-color="#ffd43b" stop-opacity="0"/></radialGradient>
+      <clipPath id="{{id}}-window"><path d="M26 28H146V76H26z"/></clipPath>
+    </defs>
+    <path d="M-80 -60H660V500H-80z" fill="url(#{{id}}-brick)"/>
+    <path d="M-80 -60H660V500H-80z" fill="url(#{{id}}-light)"/>
+    <path d="M-80 0H660" stroke="#212529" stroke-width="14"/><path d="M-80 0H660" stroke="#868e96" stroke-width="8"/><path d="M-80 -2H660" stroke="#ced4da" stroke-width="1.600" opacity=".6"/>
+    <g clip-path="url(#{{id}}-window)">
+      <path d="M26 28H146V76H26z" fill="#364fc7"/><path d="M26 62H146V76H26z" fill="#868e96"/>
+      <g class="proom-taxi">{{taxi()}}</g>
+    </g>
+    <path d="M26 28H146V76H26z" fill="none" stroke="#212529" stroke-width="8"/><path d="M26 28H146V76H26z" fill="none" stroke="#adb5bd" stroke-width="3"/><path d="M56 28V76M86 28V76M116 28V76" stroke="#212529" stroke-width="5"/><path d="M56 30V74M86 30V74M116 30V74" stroke="#868e96" stroke-width="2"/>
+    ## Somebody watches.
+    <g stroke="#212529" stroke-width="3" stroke-linejoin="round"><path d="M572 3v18" stroke-width="8"/><path d="M572 3v18" stroke="#adb5bd" stroke-width="3"/><g transform="rotate(-16 570 26)"><rect x="538" y="18" width="13" height="15" rx="3" fill="#495057"/><rect x="549" y="15" width="42" height="21" rx="5" fill="#ced4da"/><rect class="proom-rec" x="580" y="19" width="6" height="6" rx="2" fill="#ff6b6b" stroke-width="1.500"/></g></g>
+    ## The house rule.
+    <g transform="translate(-10 6) rotate(3 474 60)"><path d="M424 32H530V92H424z" fill="#fff9db" stroke="#212529" stroke-width="3"/><path d="M414 34l20-10M520 24l20 8" stroke="#ffd43b" stroke-width="9" opacity=".8"/><text class="proom-rule" x="477" y="57" text-anchor="middle">IN MASH<tspan x="477" dy="22">WE TRUST</tspan></text></g>
+    ## The lamp over the table.
+    <path d="M226 -60V52M334 -60V52" stroke="#212529" stroke-width="4"/>
+    <path d="M182 96L212 50H348L378 96z" fill="#2b8a3e" stroke="#212529" stroke-width="3.500" stroke-linejoin="round"/><path d="M204 80L219 58H262" fill="none" stroke="#8ce99a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>
+    <rect x="176" y="92" width="208" height="11" rx="5" fill="#fcc419" stroke="#212529" stroke-width="3"/><path d="M196 104H364L356 111H204z" fill="#fff3bf"/>
+  </svg>
+# endmacro
+
+## table: who sits where (poker_persona.across()): the owner in the middle, but for whoever
+## that is, and next to him the characters, whoever comes first closest. The hands are those
+## of the character of whoever looks, with the sleeves of what it wears. office and cameras:
+## where a tap on the owner leads, and one on the camera, for whoever may go there.
+# macro room(table, office='', cameras='', id='proom')
+  # set owner = table.owner == 'there'
+  # set skin = table.me.skin if table.me else ('#ffd8a8', '#ffa94d')
+  # set wear = table.me.part('wear') if table.me else none
+  # set sleeve = ('#c92a2a', '#fff') if table.owner == 'me' else (wear.fill, wear.shade) if wear and wear.kind != 'bare' else none
+  # set places = ([] if owner else [(194, 118, 172)]) + [(346, 142, 158), (56, 142, 158), (446, 180, 168), (-54, 180, 168)]
+  <div class="proom">
+    {{back(id)}}
+    # if owner
+      <a class="proom-owner" href="{{office}}" aria-label="{{_('Το πίσω δωμάτιο')}}">{{boss(id ~ '-boss')}}</a>
+    # endif
+    # if cameras
+      <a class="proom-camera" href="{{cameras}}" aria-label="{{_('Οι κάμερες')}}"></a>
+    # endif
+    <svg class="pdoor-scene proom-front" viewBox="-56 -60 672 560" aria-hidden="true">
+      <defs>
+        <radialGradient id="{{id}}-felt" gradientUnits="userSpaceOnUse" cx="280" cy="350" r="330"><stop offset="0" stop-color="#40c057"/><stop offset=".45" stop-color="#2f9e44"/><stop offset="1" stop-color="#1b5e2a"/></radialGradient>
+      </defs>
+      # for x, y, size in places
+        # if loop.index0 < table.seats|length
+          {{face(table.seats[loop.index0], 'x="%s" y="%s" width="%s" height="%s"'|format(x, y, size, size))}}
+        # endif
+      # endfor
+      <g stroke="#212529" stroke-width="3.500" stroke-linejoin="round">
+        <path d="M-90 520V404Q-78 312 40 298 160 286 280 286T520 298Q638 312 650 404V520z" fill="var(--wood)"/>
+        <path d="M-70 520V420Q-58 330 52 315 164 303 280 303T508 315Q618 330 630 420V520z" fill="url(#{{id}}-felt)"/>
+      </g>
+      <path d="M-30 520V436Q-22 352 80 338 180 326 280 326T480 338Q582 352 590 436V520" fill="none" stroke="#8ce99a" stroke-width="2" opacity=".5"/>
+      ## What everybody has in front of them.
+      {{chips(118, 322, 4, '#f03e3e')}}{{chips(148, 326, 2, '#228be6')}}{{chips(398, 322, 5, '#212529')}}{{chips(368, 326, 3, '#f03e3e')}}{{chips(4, 366, 3, '#228be6', 30)}}{{chips(38, 372, 5, '#212529', 30)}}{{chips(524, 366, 4, '#f03e3e', 30)}}{{chips(490, 372, 2, '#7048e8', 30)}}
+      # if owner
+        ## His crisps.
+        <g transform="translate(300 262) rotate(9)" stroke="#212529" stroke-width="2.600" stroke-linejoin="round"><path d="M0 4l5-4 5 4 5-4 5 4 5-4 5 4 3 44H-3z" fill="#fcc419"/><path d="M4 16H28V34H3z" fill="#e03131"/></g>
+        <text class="proom-crisps" x="309" y="291" transform="rotate(9 309 291)" text-anchor="middle">CHIPS</text>
+      # endif
+      ## The board, and what is in the middle.
+      <g class="proom-cards">
+        # for rank, suit in [('6', 'diamond'), ('7', 'spade'), ('10', 'heart'), ('2', 'club'), ('A', 'spade')]
+          {{card(rank, suit, 'translate(%s 336) skewX(%s) scale(.94 .74)'|format(154 + 51.500 * loop.index0, 10 - 5 * loop.index0))}}
+        # endfor
+      </g>
+      ## In his place he splashes the pot whenever he likes.
+      # for x, y, fill in [(118, 398, '#212529'), (166, 402, '#228be6'), (92, 410, '#f03e3e'), (140, 412, '#f03e3e'), (188, 416, '#212529'), (112, 424, '#7048e8'), (158, 426, '#f03e3e'), (386, 398, '#f03e3e'), (420, 406, '#212529'), (368, 412, '#228be6'), (400, 420, '#7048e8')]
+        {{chips(x, y, 1, fill)}}
+      # endfor
+      ## What whoever looks has in front of them, and their hands.
+      {{chips(448, 446, 6, '#fcc419', 34)}}{{chips(488, 452, 4, '#f03e3e', 34)}}{{chips(528, 448, 7, '#212529', 34)}}
+      <g class="proom-mine">
+        <g class="proom-cards is-big">
+          {{card('8', 'spade', 'translate(216 414) rotate(-9) scale(1.560)')}}{{card('9', 'spade', 'translate(272 404) rotate(7) scale(1.560)')}}
+        </g>
+        <g stroke="#212529" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M96 520L150 462Q176 446 204 448L240 452Q254 456 250 466 246 474 232 474L212 474Q232 488 236 520z" fill="{{skin[0]}}"/><path d="M212 474Q198 474 190 468" fill="none"/>
+          <path d="M464 520L412 458Q388 440 360 444L326 450Q312 456 316 465 321 472 334 471L352 470Q332 484 326 520z" fill="{{skin[0]}}"/><path d="M352 470Q366 468 374 462" fill="none"/>
+          # if sleeve
+            <path d="M44 520L118 456Q126 450 134 455L176 480Q184 486 178 494L160 520zM516 520L444 452Q436 446 428 451L386 477Q378 483 384 491L402 520z" fill="{{sleeve[0]}}"/>
+            <path d="M135 466L86 520M149 474L112 520M163 483L138 520M427 462L474 520M413 471L450 520M399 480L424 520" fill="none" stroke="{{sleeve[1]}}" stroke-width="4"/>
+          # endif
+        </g>
+      </g>
+    </svg>
+  </div>
+# endmacro

@@ -15,6 +15,7 @@ import {initCinema} from './cinema';
 import {initClock24} from './clock24';
 import {initContactPick} from './contact-pick';
 import {initContacts} from './contacts';
+import {initCtu} from './ctu';
 import {initDinner} from './dinner';
 import {initDuo} from './duo';
 import {initFoodie} from './foodie';
@@ -126,6 +127,7 @@ export const initPage = (): void => {
   initBig3();
   initPokerDoor();
   initClock24();
+  initCtu();
   initTeams();
   initTennisProfile();
   initContactPick();

@@ -1,0 +1,556 @@
+/* The control room of the owner of the Poker club (poker/cameras.html,
+   macro/poker_cameras.html, site/ctu.ts): black, yellow digits, and several pictures at
+   once. A camera has one colour, and it says how whoever is on it does. */
+.ctu {
+  margin: 0 0 28px;
+  padding: 22px 26px 30px;
+  border-radius: 22px;
+  background: var(--oc-black);
+  color: var(--oc-gray-4);
+  h2 {
+    margin: 34px 0 4px;
+    color: var(--oc-white);
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-align: left;
+  }
+  a:not(.btn) {
+    color: var(--oc-yellow-4);
+  }
+  .btn-whatsapp {
+    border-color: transparent;
+    background: var(--oc-green-5);
+    color: var(--oc-black);
+    font-weight: 700;
+    &:is(:hover, :focus) {
+      background: var(--oc-green-4);
+    }
+  }
+  @media (--phone) {
+    margin-inline: -15px;
+    padding: 18px 15px 24px;
+    border-radius: 0;
+  }
+}
+.ctu-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px 20px;
+  font-size: 14px;
+  h1 {
+    margin: 0;
+    color: var(--oc-gray-5);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-align: right;
+  }
+  @media (--phone) {
+    grid-template-columns: 1fr auto;
+    .ctu-unit {
+      grid-row: 2;
+      grid-column: 1 / -1;
+      justify-self: center;
+    }
+  }
+}
+.ctu-sound {
+  width: 40px;
+  height: 40px;
+  margin-left: 6px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--oc-gray-9);
+  color: var(--oc-yellow-4);
+  font-size: 18px;
+  &[aria-pressed='false'] > .bi-volume-up-fill,
+  &[aria-pressed='true'] > .bi-volume-mute-fill {
+    display: none;
+  }
+}
+/* What is written on its wall. */
+.ctu-unit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--oc-white);
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  line-height: 1.1;
+  > b {
+    padding: 0.16em 0.3em 0.18em;
+    border-radius: 6px;
+    background: var(--oc-yellow-4);
+    color: var(--oc-black);
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    /* Even the sign is on tilt. */
+    rotate: -7deg;
+  }
+  small {
+    display: block;
+    color: var(--oc-gray-5);
+    font-size: 12px;
+    font-weight: 700;
+  }
+}
+/* How every episode starts. */
+.ctu-open {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 34px 0 30px;
+  text-align: center;
+  > p {
+    max-width: 30em;
+    margin: 0 0 8px;
+    color: var(--oc-white);
+    font-size: min(5.2vw, 23px);
+    font-weight: 600;
+    line-height: 1.35;
+    text-wrap: balance;
+    b {
+      color: var(--oc-yellow-4);
+      font-weight: 800;
+    }
+    span {
+      display: block;
+      color: var(--oc-gray-5);
+      font-size: 0.72em;
+    }
+  }
+  > .ctu-zone {
+    margin: 0;
+    color: var(--oc-gray-5);
+    font-size: 15px;
+  }
+  .clock24 {
+    font-size: min(12.6vw, 96px);
+  }
+  > a {
+    font-size: 17px;
+    font-weight: 700;
+    small {
+      display: block;
+      color: var(--oc-gray-5);
+      font-size: 14px;
+      font-weight: 500;
+    }
+  }
+}
+
+/* One picture ---------------------------------------------------------------- */
+.ctu-screen {
+  --tint: var(--oc-cyan-6);
+  position: relative;
+  display: grid;
+  margin: 0;
+  background: var(--oc-gray-9);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ctu-cut 0.5s calc(var(--cut, 0) * 0.13s) backwards;
+  }
+  > figcaption {
+    position: relative;
+    padding: 9px 12px 11px;
+    background: var(--oc-black);
+    color: var(--oc-gray-4);
+    font-size: 14px;
+    line-height: 1.35;
+    small {
+      display: block;
+      color: var(--tint);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    b {
+      color: var(--oc-white);
+      font-weight: 700;
+    }
+    > span {
+      display: block;
+    }
+  }
+}
+.ctu-view {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  /* Its colour, over a picture that has none, and the lines of an old tube. */
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+  &::before {
+    background: var(--tint);
+    mix-blend-mode: color;
+  }
+  &::after {
+    background:
+      radial-gradient(80% 90% at 50% 45%, transparent 55%, color-mix(in srgb, var(--oc-black) 60%, transparent)),
+      repeating-linear-gradient(transparent 0 2px, color-mix(in srgb, var(--oc-black) 24%, transparent) 2px 4px);
+  }
+}
+.ctu-shot {
+  height: 100%;
+  filter: grayscale(1) contrast(1.12);
+  > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+}
+/* Who is who over the table. Those who haven't said that they come are ghosts. */
+.ctu-name {
+  fill: var(--oc-white);
+  stroke: var(--oc-black);
+  stroke-width: 5px;
+  paint-order: stroke;
+  font-size: 17px;
+  font-weight: 700;
+}
+.ctu-ghost {
+  opacity: 0.36;
+}
+.ctu-cam,
+.ctu-rec {
+  position: absolute;
+  top: 8px;
+  z-index: 2;
+  color: var(--oc-white);
+  font-family: Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-shadow: 0 0 3px var(--oc-black), 0 0 3px var(--oc-black);
+}
+.ctu-cam {
+  left: 10px;
+}
+.ctu-rec {
+  right: 10px;
+  > i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 3px;
+    background: var(--oc-red-6);
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ctu-blink 1s steps(2, jump-none) infinite;
+    }
+  }
+}
+
+/* Four at once --------------------------------------------------------------- */
+.ctu-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  .is-main {
+    grid-column: 1 / -1;
+  }
+  .ctu-screen {
+    grid-template-rows: minmax(0, 1fr) auto;
+    &:nth-child(2) {
+      --cut: 1;
+    }
+    &:nth-child(3) {
+      --cut: 2;
+    }
+    &:nth-child(4) {
+      --cut: 3;
+    }
+    &:not(.is-main) .ctu-view {
+      min-height: 150px;
+    }
+    &:not(.is-main) .ctu-shot {
+      position: absolute;
+      inset: 0;
+    }
+  }
+  @media (--tablet-up) {
+    grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr) minmax(0, 1fr);
+    .is-main {
+      grid-row: 1 / span 2;
+      grid-column: 1;
+    }
+    .is-door {
+      grid-column: 2 / -1;
+    }
+  }
+  @media (--phone) {
+    .is-door {
+      grid-column: 1 / -1;
+    }
+  }
+}
+.ctu-faces {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+  .persona {
+    width: 30px;
+  }
+}
+/* The steel door, from over its lamp. */
+.ctu-door {
+  container-type: size;
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--oc-gray-9) 3px, transparent 3px) 0 0 / 100% 14px,
+    var(--oc-gray-7);
+  .pdoor-leaf {
+    position: absolute;
+    top: 6cqh;
+    left: 50%;
+    width: auto;
+    height: 118cqh;
+    transform: translateX(-78%);
+  }
+  .pdoor-bouncer {
+    position: absolute;
+    bottom: -2cqh;
+    left: 50%;
+    width: 78cqh;
+    transform: translateX(8%);
+  }
+}
+/* On the lamp post, for whoever passes by. */
+.ctu-poster {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  width: 78px;
+  padding: 5px 5px 4px;
+  border-radius: 3px;
+  background: var(--oc-white);
+  box-shadow: 0 2px 6px var(--oc-black);
+  color: var(--oc-black);
+  font-size: 7.6px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  rotate: -4deg;
+  .persona {
+    margin-bottom: 3px;
+    border-radius: 2px;
+  }
+}
+.ctu-street .pdoor-taxi {
+  animation-duration: 7s;
+}
+
+/* The one on the line -------------------------------------------------------- */
+.ctu-wire {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 6px;
+  padding: 12px 18px;
+  background: var(--oc-gray-9);
+  > p {
+    margin: 0;
+    color: var(--oc-white);
+    font-size: 18px;
+    line-height: 1.35;
+    small {
+      display: block;
+      color: var(--oc-yellow-4);
+      font-size: 12px;
+      font-weight: 700;
+    }
+  }
+  @media (--phone) {
+    grid-template-columns: 52px minmax(0, 1fr);
+    padding: 12px;
+    > p {
+      font-size: 16px;
+    }
+    > .btn {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+/* One by one ----------------------------------------------------------------- */
+.ctu-about {
+  margin: 0 0 16px;
+  font-size: 15px;
+}
+.ctu-files {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  > li {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    background: var(--oc-gray-9);
+  }
+  .is-mash {
+    --hue: var(--oc-red-5);
+  }
+  .is-boiling {
+    --hue: var(--oc-orange-5);
+  }
+  .is-hot {
+    --hue: var(--oc-yellow-4);
+  }
+  .is-gone {
+    --hue: var(--oc-gray-6);
+    .ctu-shot {
+      opacity: 0.3;
+    }
+  }
+  .ctu-screen {
+    --tint: var(--hue, var(--oc-cyan-6));
+    > figcaption {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      z-index: 2;
+      padding: 2px 8px 3px;
+      border-radius: 6px;
+      background: var(--tint);
+      small {
+        color: var(--oc-black);
+        font-weight: 800;
+      }
+    }
+  }
+  .ctu-view {
+    aspect-ratio: 5 / 4;
+  }
+  /* The more somebody lost, the further the camera leans. */
+  .ctu-shot {
+    display: grid;
+    place-items: center;
+    rotate: var(--lean);
+    scale: var(--near);
+  }
+  .persona {
+    border-radius: 0;
+    box-shadow: none;
+  }
+  @media (--phone) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    .ctu-rec > span {
+      display: none;
+    }
+  }
+}
+.ctu-file {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 10px 12px 12px;
+  font-size: 14px;
+  line-height: 1.35;
+  > p {
+    margin: 0;
+  }
+  > a:first-child {
+    color: var(--oc-white);
+    font-size: 16px;
+  }
+}
+.ctu-club {
+  margin-left: 4px;
+  white-space: nowrap;
+  > img {
+    width: 16px;
+    height: 16px;
+    vertical-align: -3px;
+  }
+}
+/* From raw to mash. */
+.ctu-tilt {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  &::before,
+  > i {
+    content: '';
+    grid-row: 1;
+    grid-column: 1;
+    height: 7px;
+    border-radius: 3px;
+    background: var(--oc-gray-7);
+  }
+  > i {
+    background: var(--hue, var(--oc-cyan-6));
+  }
+  > b {
+    color: var(--oc-white);
+    font-variant-numeric: tabular-nums;
+  }
+}
+.ctu-in {
+  color: var(--oc-green-4);
+  font-weight: 700;
+}
+.ctu-call {
+  font-weight: 700;
+}
+
+/* The last episode ----------------------------------------------------------- */
+.ctu-before {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 6px;
+  margin-top: 12px;
+  &:is(:hover, :focus) {
+    text-decoration: none;
+  }
+}
+.ctu-took {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  background: var(--oc-gray-9);
+  color: var(--oc-gray-4);
+  font-size: 15px;
+  line-height: 1.35;
+  &.is-night {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  b {
+    display: block;
+    color: var(--oc-white);
+    font-size: 17px;
+    &.up {
+      color: var(--oc-green-4);
+    }
+    &.down {
+      color: var(--oc-red-4);
+    }
+  }
+}
+
+@keyframes ctu-cut {
+  from {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+@keyframes ctu-blink {
+  to {
+    opacity: 0.15;
+  }
+}

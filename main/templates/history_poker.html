@@ -1,24 +1,33 @@
 # extends 'base.html'
 # import 'macro/club_join.html' as joining
-# import 'macro/poker_door.html' as pdoor with context
+# from 'macro/poker_room.html' import room with context
+# from 'macro/clock24.html' import clock
 # import 'macro/persona.html' as cast with context
 
 # block content
   <div class="row history-page poker-page">
     <div class="col-xs-12">
-      <header class="history-hero poker-hero pdoor-night">
+      <header class="history-hero poker-hero pdoor-night pdoor-hero">
         ## An invitation comes before anything else, for whoever is asked.
         # set letter = poker_letter()
         # if letter
           # include 'poker/letter.html'
         # endif
-        <div class="hero-art" aria-hidden="true"><img src="/p/img/clubs/poker.svg" alt=""></div>
-        {{pdoor.sign()}}
-        <div class="poker-hero-words">
+        <div class="pdoor-words">
           <div class="history-kicker">{{_('Κάπου κάτω από τη Νέα Υόρκη')}}</div>
           <h1>{{_('Πόκερ')}}</h1>
+          <p>{{_('Αν στην πρώτη μισή ώρα δεν έχεις βρει τον πουρέ του τραπεζιού, είσαι εσύ.')}}</p>
+          # if nights.next
+            <a class="proom-next" href="{{url_for('poker_night', ref=nights.next.ref)}}">
+              # if nights.next.status == 'live'
+                <span class="poker-status poker-status-live"><span class="bi bi-broadcast"></span> {{_('Παίζεται τώρα')}}</span>
+              # else
+                {{clock(until=nights.next.starts_at.isoformat() ~ 'Z')}}
+              # endif
+              <span><b>{{poker_name(nights.next) or _('Η επόμενη βραδιά')}}</b> <small>{{poker_when(nights.next)}}</small></span>
+            </a>
+          # endif
           # if launched
-            <p>{{_('Τα home games μας, κάθε βραδιά ζωντανά από το κινητό του καθενός. Εδώ μένουν το Elo, οι θέσεις και οι βραδιές που παίχτηκαν.')}}</p>
             <div class="history-totals">
               <div><b>{{totals.nights|num}}</b><span>{{_('βραδιές')}}</span></div>
               <div><b>{{totals.tournaments|num}}</b><span>{{_('τουρνουά')}}</span></div>
@@ -27,8 +36,6 @@
                 <div><b>{{totals.seconds|poker_time}}</b><span>{{_('ώρες στο τραπέζι')}}</span></div>
               # endif
             </div>
-          # else
-            <p>{{_('Τα home games μας μπαίνουν στο site. Κάθε βραδιά ζωντανά, από το κινητό του καθενός.')}}</p>
           # endif
           <nav class="history-toc">
             <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
@@ -36,6 +43,7 @@
             <a href="{{url_for('club_poker', view='door')}}"><span class="bi bi-door-closed"></span> {{_('Τι βλέπουν οι άλλοι')}}</a>
           </nav>
         </div>
+        {{room(table, url_for('poker_office'), url_for('poker_cameras') if watches else '')}}
       </header>
 
       ## Where they play online: its members are asked until they answer (poker_online.py).
@@ -317,7 +325,7 @@
             # endfor
           </ul>
           # if owner
-            <a class="elo-rules-link" href="{{url_for('poker_office')}}"><span class="bi bi-lightning-charge" aria-hidden="true"></span> {{_('Το γραφείο του ιδιοκτήτη')}}</a>
+            <a class="elo-rules-link" href="{{url_for('poker_office')}}"><span class="bi bi-lightning-charge" aria-hidden="true"></span> {{_('Το πίσω δωμάτιο')}}</a>
           # endif
         # else
           <p class="soon">{{_('Κανείς ακόμα.')}}</p>

@@ -12,27 +12,8 @@
     color: var(--oc-gray-9);
   }
 }
-/* Its members have the same sign over their own page (history_poker.html). */
-.poker-hero > .pdoor-sign {
-  top: 50%;
-  right: 56px;
-  left: auto;
-  width: auto;
-  font-size: 68px;
-  transform: translateY(-50%);
-  @media (--tablet-down) {
-    display: none;
-  }
-}
-.poker-hero:has(> .pdoor-sign) > .hero-art {
-  @media (--laptop-up) {
-    display: none;
-  }
-}
-.poker-hero:has(.poker-letter) > .pdoor-sign {
-  display: none;
-}
-
+/* What stands next to the words: the door, or the card room for whoever is in the club
+   (poker-room.css). */
 .history-page .pdoor-hero {
   display: grid;
   gap: 30px;
@@ -53,7 +34,8 @@
     .pdoor-words {
       padding-bottom: 40px;
     }
-    .pdoor-front {
+    .pdoor-front,
+    .proom {
       grid-row: 1 / span 2;
       grid-column: 2;
       align-self: end;
