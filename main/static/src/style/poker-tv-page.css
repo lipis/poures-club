@@ -7,10 +7,17 @@
 .nt-stage {
   --gap: 0.5%;
 }
-/* The longest reasons take a third line on the smallest phones. */
+/* On a phone what it says is over the buttons, with room for the longest reason, so that
+   nothing moves when it changes. On the smallest ones that is three lines. */
+@media (--phone) {
+  .nt .tv-screen > .tv-under .tv-why {
+    flex: 1 0 100%;
+    height: 2.6em;
+  }
+}
 @media (max-width: 374px) {
-  .nt .tv-screen > .tv-under {
-    grid-template-rows: 54px 38px;
+  .nt .tv-screen > .tv-under .tv-why {
+    height: 3.9em;
   }
 }
 
@@ -905,6 +912,78 @@
 }
 .tv-ticker.nt-ticker {
   background: var(--oc-yellow-4);
+}
+/* What is on tonight, to the second. */
+.tv-guide {
+  padding: 18px 20px 16px;
+  border-radius: var(--ui-radius);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+  h2 {
+    margin: 0 0 10px;
+  }
+  /* As many lines as fit next to the screen: the rest are in a second column that nobody
+     sees. */
+  ol {
+    display: flex;
+    flex-flow: column wrap;
+    height: 262px;
+    margin: 0 -8px;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+  }
+  li {
+    width: 100%;
+  }
+  @media (--laptop-up) {
+    display: flex;
+    flex-direction: column;
+    ol {
+      flex: 1 1 262px;
+      height: 0;
+    }
+  }
+  button {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    width: 100%;
+    padding: 8px;
+    border: 0;
+    border-radius: 9px;
+    background: none;
+    color: var(--ui-text);
+    font-weight: 600;
+    text-align: left;
+    &:hover {
+      background: var(--ui-hover);
+    }
+  }
+  time {
+    flex: none;
+    width: 62px;
+    color: var(--ui-muted);
+    font-size: 14px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .is-now {
+    button {
+      background: var(--oc-lime-2);
+      font-weight: 800;
+    }
+    time {
+      color: var(--oc-red-8);
+      font-size: 12px;
+      font-weight: 800;
+    }
+  }
+  p {
+    margin: 12px 0 0;
+    color: var(--ui-muted);
+    font-size: 14px;
+  }
 }
 .nt-side {
   display: flex;

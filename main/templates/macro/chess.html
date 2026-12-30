@@ -10,10 +10,11 @@
 
 ## The clock of a player. text: what it says when it doesn't run, such as '3 μέρες'.
 ## until: when their time is up (seconds since 1970), and the clock runs to it. out_of: how
-## many seconds they had for this move, for the line under it.
-# macro clock(text='', until=none, out_of=none)
+## many seconds they had for this move, for the line under it. replay: 'w' or 'b' for the one
+## of a game that is played again (site/replay.ts).
+# macro clock(text='', until=none, out_of=none, replay='')
   <span class="chess-clock {{'is-on' if until}}"{% if until %} data-chess-clock="{{until|int}}" data-out-of="{{(out_of or 0)|int}}" data-day="{{_('1 μέρα')}}" data-days="{{_('{n} μέρες')}}" data-over="{{_('Έπεσε η σημαία')}}" role="timer"{% endif %}>
-    <b data-chess-time>{{text}}</b>
+    <b data-chess-time{% if replay %} data-replay-clock="{{replay}}"{% endif %}>{{text}}</b>
     {% if until %}<i aria-hidden="true"><i data-chess-left></i></i>{% endif %}
   </span>
 # endmacro
@@ -23,10 +24,11 @@
 ## text, until, out_of: their clock, as above, and without any of them there is none. on: it
 ## is their move. point: '1', '0' or '½' in the place of the clock, once it is over. note: a
 ## few words under the name. href: where the name leads. mine: it follows the taps on
-## /profile/chess/.
-# macro camera(member, side='white', elo=none, text='', until=none, out_of=none, on=false, point='', note='', href='', mine=false)
-  <figure class="chess-cam is-{{side}} {{'is-on' if on}} {{'is-won' if point == '1'}}">
-    <img class="chess-cam-photo" src="{{member.avatar_url_size(336)}}" alt="" loading="lazy">
+## /profile/chess/. replay: it follows a game that is played again, and so does its clock with
+## 'clock'. big: a larger picture.
+# macro camera(member, side='white', elo=none, text='', until=none, out_of=none, on=false, point='', note='', href='', mine=false, replay=false, big=false)
+  <figure class="chess-cam is-{{side}} {{'is-on' if on}} {{'is-won' if point == '1'}}"{% if replay %} data-replay-by="{{side[0]}}"{% endif %}>
+    <img class="chess-cam-photo" src="{{member.avatar_url_size(640 if big else 336)}}" alt="" {% if not big %}loading="lazy"{% endif %}>
     <figcaption>
       <span class="chess-cam-who">
         {{flag(member, mine)}}
@@ -37,8 +39,8 @@
       {% if note %}<span class="chess-cam-note">{{note}}</span>{% endif %}
       # if point
         <span class="chess-clock is-point"><b>{{point}}</b></span>
-      # elif text or until
-        {{clock(text, until, out_of)}}
+      # elif text or until or replay == 'clock'
+        {{clock(text, until, out_of, side[0] if replay)}}
       # endif
     </figcaption>
   </figure>
@@ -78,7 +80,7 @@
     <div class="chess-live-table">
     # for side, member, elo in [('black', black, elos[1]), ('white', white, elos[0])]
       # set is_on = side == one.turn
-      {{camera(member, side, elo=elo, on=is_on, text=_('Σε διακοπές') if is_on and not one.until else calm, until=one.until if is_on, out_of=(one.days or 0) * 86400)}}
+      {{camera(member, side, elo=elo, on=is_on, text=_('Σε διακοπές') if is_on and not one.until else calm, until=one.until if is_on, out_of=(one.days or 0) * 86400, href=chess_url(member) or '')}}
       # if loop.first
         <a class="chess-live-board" href="{{one.url}}" target="_blank" rel="noopener" aria-label="{{_('Η παρτίδα στο chess.com')}}">{{board(one.fen, one.last, on_board)}}</a>
       # endif
@@ -90,4 +92,93 @@
       {% if moved %}<span title="{{_('Τελευταία κίνηση')}}"><span class="bi bi-clock-history" aria-hidden="true"></span> {{moved}}</span>{% endif %}
     </p>
   </article>
+# endmacro
+
+
+## A game to play again (control/chess_profile.py, immortal()), the board seen from the side of
+## whoever won it. site/replay.ts moves the pieces, and with them the clocks, the evaluation
+## bar and the place on the graph of who was winning. elo_of: {username: Elo}.
+# macro replay(game, elos=(none, none))
+  # set at, now, steps = game.at, game.positions[game.at], game.positions|length - 1
+  # set seats = {'white': (game.white, elos[0], 0), 'black': (game.black, elos[1], 1)}
+  # set sides = ['black', 'white'] if game.side == 'white' else ['white', 'black']
+  <div class="chess-replay" data-replay data-at="{{at}}" data-positions="{{game.positions|tojson|forceescape}}">
+    <div class="chess-live">
+      <div class="chess-live-table">
+        # for side in sides
+          # set member, elo, which = seats[side]
+          {{camera(member, side, elo=elo, text=now.clocks[which], on=now.by == side[0], replay='clock' if game.timed else 'move', href=chess_url(member) or '')}}
+          # if loop.first
+            <div class="chess-live-board">
+              <div class="chess-board-row" aria-hidden="true">
+                <div class="chess-eval {{'is-flipped' if game.side == 'black'}}" title="Stockfish"><span class="chess-eval-w" data-replay-white style="height: {{now.white}}%"></span></div>
+                <div class="chess-board" data-replay-board>
+                  # for piece in now.board
+                    <span class="sq {{'dark' if (loop.index0 // 8 + loop.index0) % 2 else 'light'}} {{'moved' if loop.index0 in now.moved}} {{'check' if loop.index0 == now.check}} {{'fell' if loop.index0 == now.fell}} {{'good' if now.good and loop.index0 == now.moved[1]}}">
+                      {%- if piece != '.' %}<img src="/p/img/chess/{{'w' if piece.isupper() else 'b'}}{{piece|upper}}.svg" alt="">{% endif -%}
+                    </span>
+                  # endfor
+                </div>
+              </div>
+            </div>
+          # endif
+        # endfor
+      </div>
+    </div>
+    <p class="chess-said" aria-live="polite"><b data-replay-move>{{now.move}}</b> <span data-replay-text>{{now.text}}</span> <i title="Stockfish" data-replay-score>{{now.score}}</i></p>
+    ## Who was winning, move by move: whoever won it is the light part, with some air over it.
+    <div class="chess-graph">
+      <svg viewBox="0 -10 {{steps}} 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100{% for one in game.chances %}L{{loop.index0}} {{(100 - one)|round(1)}}{% endfor %}L{{steps}} 100Z"/></svg>
+      # for gem in game.gems
+        <span class="chess-graph-gem" style="left: {{(100 * gem / steps)|round(2)}}%; top: {{((110 - game.chances[gem]) / 1.1)|round(1)}}%" aria-hidden="true"></span>
+      # endfor
+      <input type="range" min="0" max="{{steps}}" value="{{at}}" aria-label="{{_('Κίνηση')}}" data-replay-slider>
+    </div>
+    <div class="chess-replay-keys">
+      <button type="button" class="btn" data-replay-go="-1" title="{{_('Προηγούμενη κίνηση')}}" aria-label="{{_('Προηγούμενη κίνηση')}}"><span class="bi bi-chevron-left"></span></button>
+      <button type="button" class="btn chess-replay-play" data-replay-play data-start="{{_('Δες την παρτίδα')}}" data-on="{{_('Δες τη συνέχεια')}}" data-pause="{{_('Παύση')}}" data-again="{{_('Ξανά από την αρχή')}}"><span class="bi bi-play-fill"></span> <span>{{_('Δες τη συνέχεια') if at else _('Δες την παρτίδα')}}</span></button>
+      <button type="button" class="btn" data-replay-go="1" title="{{_('Επόμενη κίνηση')}}" aria-label="{{_('Επόμενη κίνηση')}}"><span class="bi bi-chevron-right"></span></button>
+    </div>
+  </div>
+# endmacro
+
+
+## Somebody of the club as the god of chess that they are (control/chess_profile.py, roster()):
+## the god in black and white, and the player in front, in colour. Whoever hasn't played enough
+## yet is still a pawn.
+# macro poster(one)
+  # set god = one.school.god
+  # set href, champion = chess_url(one.user), chess_champion()
+  <{{'a' if href else 'div'}} class="chess-poster"{% if href %} href="{{href}}"{% endif %}>
+    # if god
+      <img class="chess-poster-god" src="/p/img/chess/gods/{{god.photo.file}}" alt="" loading="lazy">
+    # else
+      <img class="chess-poster-god is-pawn" src="/p/img/chess/wP.svg" alt="" loading="lazy">
+    # endif
+    <img class="chess-poster-face" src="{{one.user.avatar_url_size(192)}}" alt="" loading="lazy">
+    <span class="chess-poster-who">
+      <small>{% if god %}{{_('Ο {god} μας', god=god.short)}}{% else %}{{chess_waits(one.school)}}{% endif %}</small>
+      <b>{{flag(one.user)}}<span>{{one.user.nickname}}</span></b>
+    </span>
+    # if one.place
+      <span class="chess-poster-elo" title="Elo">{% if champion and champion.user_db.key == one.user.key %}<img class="gm-king" src="/p/img/chess/wK.svg" alt="{{_('Παγκόσμιος πρωταθλητής')}}"> {% endif %}<i>#{{one.place}}</i> {{one.elo|round|int}}</span>
+    # endif
+  </{{'a' if href else 'div'}}>
+# endmacro
+
+
+## Won, drawn and lost.
+# macro tally(one)
+  <span class="chess-tally" title="{{_('Ν·Ι·Η')}}"><b class="win">{{one.won}}</b>·<b class="draw">{{one.drawn}}</b>·<b class="loss">{{one.lost}}</b></span>
+# endmacro
+
+
+## The licences of the photos ask for it: who took each one.
+# macro credits(photos)
+  <p class="chess-credits">{{_('Φωτογραφίες')}}:
+    # for one in photos
+      <a href="https://commons.wikimedia.org/wiki/File:{{one.page|urlencode}}" target="_blank" rel="noopener">{{one.author}}</a>,
+      <a href="{{photo_licences[one.licence]}}" target="_blank" rel="noopener">{{one.licence}}</a>{{'' if loop.last else ' · '}}
+    # endfor
+  </p>
 # endmacro

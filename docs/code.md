@@ -49,6 +49,8 @@ Poures TV is many small files. `tv_guide.py` has the channels and what is on at 
 changed by hand. The music is in `gigs.py`, `tracks.py` and `flyers.py`, and `mp3.py` reads an
 MP3 without a library.
 
+The T-shirt of the tour is in `tour_shirt.py`.
+
 ## The data model
 
 [Open the drawing in Excalidraw](https://excalidraw.com/#url=https://raw.githubusercontent.com/lipis/poures-club/main/docs/data-model.excalidraw):

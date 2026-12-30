@@ -1,0 +1,77 @@
+## The good morning of the small ones (family_morning.py): the bell that they tap for it, and
+## for the keeper of the house what the next one says. How they look is in family-morning.css,
+## and site/family-morning.ts asks the phone.
+# import 'macro/family.html' as fam with context
+
+## Their animal, or whoever goes along their road, asks whether to ring here. It is on top of
+## the page of the family until it rings somewhere for them. In their room it stays, and there
+## it can be turned off. A parent hears it for the small ones that have no account.
+# macro bell(bell, me, toy, today, in_room=False)
+  # set is_own = bell.kids[0].id == me.id
+  <section class="family-morning {{'is-in-room' if in_room}}" {{fam.wall(toy)}} data-morning="{{url_for('family_mornings')}}" data-key="{{bell.key}}" data-phones="{{bell.phones|join(' ')}}" data-failed="{{_('Δεν έγινε. Δοκίμασε ξανά.')}}" hidden>
+    <div class="morning-ask">
+      <span class="morning-who" aria-hidden="true"><span>{{toy.figure}}</span><i>🔔</i></span>
+      <div class="morning-says" aria-live="polite">
+        <p class="morning-asks">
+          # if is_own
+            {{_('Κάθε πρωί στις 10 έχω νέα από το σπίτι. Να χτυπάω;')}}
+          # else
+            {{_('Κάθε πρωί στις 10 έχω νέα για: {names}. Να χτυπάω εδώ;', names=bell.kids|map(attribute='nickname')|join(', '))}}
+          # endif
+        </p>
+        <p class="morning-ios">{{_('Κάθε πρωί στις 10 έχω νέα από το σπίτι. Εδώ χτυπάω μόνο από το εικονίδιο στην αρχική οθόνη.')}}</p>
+        <p class="morning-denied">
+          # if is_own
+            {{_('Το κινητό δεν με αφήνει να χτυπάω. Πες σε έναν μεγάλο να ανοίξει τις ειδοποιήσεις για το {url}.', url='poures.club')}}
+          # else
+            {{_('Το κινητό δεν με αφήνει να χτυπάω. Άνοιξε τις ειδοποιήσεις για το {url} από τις ρυθμίσεις του.', url='poures.club')}}
+          # endif
+        </p>
+        <p class="morning-rings">{{_('Χτυπάω εδώ κάθε πρωί στις 10.')}}</p>
+        <p class="morning-done">{{_('Τα λέμε στις 10!') if bell.day == today else _('Τα λέμε αύριο στις 10!')}}</p>
+      </div>
+      <button type="button" class="morning-yes" data-morning-on><span class="bi bi-bell-fill" aria-hidden="true"></span> {{_('Ναι, χτύπα!')}}</button>
+      <a class="morning-yes" href="{{url_for('pwa_install_page')}}#ways">{{_('Δείξε μου πώς')}} <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
+      <button type="button" class="morning-no" data-morning-off>{{_('Μη χτυπάς')}}</button>
+    </div>
+  </section>
+# endmacro
+
+
+## For the keeper: on whose phone it rings already, and behind a tap what the next one says to
+## each of them, as a phone shows it. Each can ring on this one first.
+# macro mornings(mornings, today)
+  <details class="family-mornings" data-failed="{{_('Δεν έγινε. Δοκίμασε ξανά.')}}">
+    <summary>
+      <b><span aria-hidden="true">🔔</span> {{_('Καλημέρα στα παιδιά, κάθε πρωί στις 10')}}</b>
+      # for one in mornings.ones
+        <span class="mornings-who {{'is-on' if one.rings}}">{{fam.face(one.person)}} {{one.person.nickname}}: {{_('χτυπάει') if one.rings else _('όχι ακόμα')}}</span>
+      # endfor
+      <span class="bi bi-chevron-down" aria-hidden="true"></span>
+    </summary>
+    ## What is left to do, until they all hear it.
+    # if mornings.ones|rejectattr('rings')|list
+      <p>
+        {{_('Ο καθένας μπαίνει μία φορά από το κινητό του, και πατάει το κουδούνι που βλέπει πάνω πάνω στη σελίδα.')}}
+        # if mornings.on_parents
+          {{_('Για όσα δεν έχουν λογαριασμό το πατάει ένας γονιός, στο δικό του κινητό.')}}
+        # endif
+      </p>
+    # endif
+    <ul>
+      # for one in mornings.ones
+        <li>
+          <div class="morning-note">
+            <img src="{{logo_url('icon', 192)}}" alt="" width="40" height="40">
+            <div>
+              <b>{{one.says.title}}</b>
+              <small>{{_('Σήμερα') if mornings.day == today else _('Αύριο')}}, 10:00</small>
+              <p>{{one.says.body}}</p>
+            </div>
+          </div>
+          <button type="button" class="morning-try" data-morning-try="{{url_for('family_mornings_try')}}" data-key="{{mornings.key}}" data-person="{{one.person.id}}"><span class="bi bi-eye" aria-hidden="true"></span> {{_('Πρόβα: χτύπα εδώ')}}</button>
+        </li>
+      # endfor
+    </ul>
+  </details>
+# endmacro
