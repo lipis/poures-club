@@ -10,6 +10,7 @@ import slam_store
 from .history import founder_members
 from .history import viewer
 from .secret_page import TapForm
+from .watch import sub_3_of
 
 from main import app
 
@@ -24,7 +25,11 @@ def founder_badge(user_db):
   if user_db.founder_badge_off and not (me and me.key == user_db.key):
     return None
   return founders.badge(
-    user_db, founder_members(), slam_store.today(), poker_store.closed_clubs(me)
+    user_db,
+    founder_members(),
+    slam_store.today(),
+    poker_store.closed_clubs(me),
+    sub_3_of(user_db),
   )
 
 

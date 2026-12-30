@@ -12543,6 +12543,57 @@ class AppTest(unittest.TestCase):
     self.client.post('/profile/', data=dict(data, garmin='MCJojos'))
     self.assertEqual(self.stored(self.alice).garmin, '')
 
+  def test_the_sub_3_of_the_poures(self):
+    import garmin_club
+
+    people = {
+      'ann-g': {'6': {'value': 10736.3, 'date': '2025-05-11', 'name': 'Lake <Marathon>'}},
+      'bob-g': {'6': {'value': 11709.3, 'date': '2020-04-12'}},
+    }
+    self.addCleanup(garmin_club._cache.clear)
+    garmin_club._cache[garmin_club.RECORDS_PATH] = {'updated': '2026-12-19', 'people': people}
+    ann = self.founder('ann', 'marathon', 'cycling', garmin='ann-g')
+    self.bob.clubs, self.bob.garmin = ['tennis', 'marathon'], 'bob-g'
+    self.bob.put()
+
+    def line(path):
+      """The finish line on a page, None without one."""
+      found = re.search(r'<section class="sub-3.*?</section>', self.page(path), re.S)
+      return found and found[0]
+
+    page = line('/ann/')
+    self.assertIn('<h2>Ιδρυτής και sub-3</h2>', page)
+    self.assertIn('Lake &lt;Marathon&gt;', page)
+    self.assertIn('datetime="PT2H58M56S" aria-label="2:58:56"', page)
+    self.assertEqual(''.join(re.findall(r'data-led>(\d)<', page)), '25856')
+    self.assertIn('1:04 κάτω από τις τρεις ώρες', page)
+    self.assertIn('Κανείς άλλος από εμάς δεν έχει σπάσει το τρίωρο. Ακόμα.', page)
+    # A tag that leads to it, and one more line on the badge.
+    self.assertIn('href="/ann/#sub-3"', self.page('/ann/'))
+    self.assertEqual(
+      [year for year, _text in self.badge(ann)], ['2002', '2025', str(day_in_greece().year)]
+    )
+    self.assertEqual(self.badge(ann)[1][1], 'Sub-3 στον μαραθώνιο, 2:58:56')
+    self.assert_in_every_language('/ann/')
+    for path in ('/bob/', '/athletes/bob/', '/clubs/marathon/'):
+      self.assertNotIn('class="sub-3', self.page(path))
+      self.assertNotIn('tag-sub-3', self.page(path))
+
+    # Somebody else goes under it too, and isn't a founder.
+    people['bob-g']['6'] = {'value': 10000, 'date': '2026-11-08'}
+    self.assertIn('<h2>Sub-3</h2>', line('/athletes/bob/'))
+    self.assertIn('href="/athletes/bob/#sub-3"', self.page('/bob/'))
+    self.assertNotIn('Ακόμα.', line('/ann/') + line('/athletes/bob/'))
+
+    # It's for as long as they are in the club, and three hours sharp is no sub-3.
+    self.bob.clubs = ['tennis', 'cycling']
+    self.bob.put()
+    self.assertNotIn('sub-3', self.page('/bob/'))
+    people['ann-g']['6']['value'] = 10799.6
+    self.assertIn('3:00:00', self.page('/clubs/marathon/'))
+    self.assertNotIn('sub-3', self.page('/ann/'))
+    self.assertEqual(len(self.badge(ann)), 2)
+
   def test_garmin_notice_says_what_is_missing(self):
     import garmin_club
 
@@ -17110,7 +17161,7 @@ class AppTest(unittest.TestCase):
     return self.member_of(username, *club_keys, founder=True, **values)
 
   def badge(self, user_db, by=None):
-    """The two lines on the badge of a founder, as somebody sees them, or a visitor. None
+    """The lines on the badge of a founder, as somebody sees them, or a visitor. None
     without a badge. The Founder tag is always there."""
     with self.client.session_transaction() as session:
       session.clear()

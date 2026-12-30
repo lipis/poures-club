@@ -838,6 +838,7 @@ EN = {
   # The badge of a founder (founders.py), and how they sign (push.signed)
   'Ιδρυτής, {race} στο Dec': 'Founder, {race} at Dec',
   'Ιδρυτής, στο Dec': 'Founder, at Dec',
+  'Sub-3 στον μαραθώνιο, {time}': 'Sub-3 in the marathon, {time}',
   'Ακόμα εδώ': 'Still here',
   'Ακόμα εδώ: {clubs}': 'Still here: {clubs}',
   'Ακόμα εδώ, σε {n} club': 'Still here, in {n} clubs',
@@ -2762,6 +2763,10 @@ EN = {
   'Χωρίς δημόσια ρεκόρ, δεν μπαίνεις στην κατάταξη.': 'No public records, no ranking.',
   'Δεν μοιάζει με σύνδεσμο προφίλ του Garmin Connect.': "That doesn't look like a Garmin Connect profile link.",
   'Αυτό το προφίλ το έχει βάλει ήδη άλλο μέλος.': 'Another member has already put this profile.',
+  # Whoever has run a marathon under three hours (macro/sub_3.html)
+  'Ιδρυτής και sub-3': 'Founder and sub-3',
+  '{time} κάτω από τις τρεις ώρες': '{time} under three hours',
+  'Κανείς άλλος από εμάς δεν έχει σπάσει το τρίωρο. Ακόμα.': 'None of the rest of us has broken three hours. Yet.',
   # Trails: what of the watch is about mountains (trails.py, bit/skyline.html)
   'Trail και πεζοπορία': 'Trail runs and hikes',
   'Όσοι βγαίνουμε στο βουνό, τρέχοντας ή περπατώντας. Εδώ μετράνε τα υψομετρικά, όπως τα γράφουν τα ρολόγια μας.': 'Those of us who head for the mountains, running or walking. What counts here is the climbing, straight from our watches.',

@@ -58,6 +58,21 @@ def rankings(club, user_dbs):
   return ranks_of(club).rankings(club, *linked(user_dbs))
 
 
+@app.template_global('sub_3_of')
+def sub_3_of(user_db):
+  """Their marathon under three hours, as its row in the ranking, or None. Only of whoever is in
+  the Marathon club, as on its page."""
+  if not (user_db.key and user_db.active and garmin_club.MARATHON in user_db.clubs):
+    return None
+  return next(iter(garmin_club.sub_3(rankings(garmin_club.MARATHON, [user_db]))), None)
+
+
+@app.template_global('sub_3_spare')
+def sub_3_spare(row):
+  """How much of the three hours was left."""
+  return garmin_club.format_time(garmin_club.THREE_HOURS - round(row['value']))
+
+
 def fresh(user_db, data):
   """What a page made for them has, with the days since from the file they brought, if
   that is where their records come from, and `watch`, where the last of it is from.

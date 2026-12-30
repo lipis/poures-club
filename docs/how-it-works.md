@@ -35,8 +35,9 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 **A founder always signs as one.** The Founder tag is on their page for good, and what they
 send to somebody else's club says that it's from a founder. Each of them also has a small
 badge of their own: what they were in 2002, what they are now, and a potato that says the same
-two things with its skin and its outfit. Nobody types it, it follows what they run and the
-clubs that they are in. From 1 February 2027 each of them can turn off their own.
+two things with its skin and its outfit. A marathon under three hours is one more line on it.
+Nobody types it, it follows what they run and the clubs that they are in. From 1 February 2027
+each of them can turn off their own.
 
 Sign-in is with Google only, and it puts nobody in a club. **Getting into one takes two:**
 whoever wants in, and whoever has the club.
@@ -632,6 +633,8 @@ point, the longest trail run, the longest hike, and all the climbing together.
 - **Their page is a guide to the animal** with their own numbers in it: where it lives, what it
   eats, how fast it goes and who its natural enemy is. Their records follow, each with its
   place among ours. Whoever plays tennis has it next to their tennis profile.
+- **A marathon under three hours** has the finish line on that page, with the clock stopped at
+  their time, and a tag that leads to it.
 - **Whoever shows no records is an egg.** It has no numbers, and nobody knows what will come out.
 - **What the bench of the Academy says** about somebody, a goal and a week, is on their page
   too, and only they see it.
