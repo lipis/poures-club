@@ -404,11 +404,11 @@ member can host.
   name there, so that the others in the club find them.
 - The club's house rules are for its members, who can suggest a change and
   vote on it.
-- Every member's own place has rules too: smoking, shoes, pets and so on, five
-  at most, because it's poker. What there is to eat isn't one of them, as that is something
-  else every time. Whoever lives there taps them in once and they show on every night there.
-  The captain, the founders who are in the club and the admins can do it for anybody, one
-  place after the other, and change what is there, with an Undo.
+- Every member's own place has rules too: smoking, shoes, pets and so on, as many as they
+  like. What there is to eat isn't one of them, as that is something else every time. Whoever
+  lives there taps them in once and they show on every night there. The captain, the founders
+  who are in the club and the admins can do it for anybody, one place after the other, and
+  change what is there, with an Undo.
 - A place can have one small photo too, from Google Photos. Whoever is invited there
   finds it next to its name on the page of the night, until it's over.
 - And a place says whether it has a balcony, and **a fireplace**, because everybody likes
@@ -442,10 +442,14 @@ member can host.
   when somebody has a better one. Nobody has to confirm it.
 - The goal is that everybody ends up with their own. Next to what is missing there is a quiet
   link to order it online, for whoever lives there and for the host, until somebody brings it.
-- The five rules sit on five cards, on a felt with the two colours of the deck of
-  whoever lives there. All the places share one deck, so no two have the same card, and
-  a table ranks them by their hand. The first hand is a poor one and nobody picks it: a
-  card changes only when they beat Gus Hansen.
+- The five rules that matter most sit on five cards, on a felt with the two colours of the
+  deck of whoever lives there: smoking, shoes, drinks, the quiet hours and until when it goes
+  on. Where one of them has no answer, the next one of the form gets its card. **The rest are
+  around the table**, on a smaller deck with only the drawings, and a tap says what each of
+  them means. The dog and the cat are around it too.
+- All the places share one deck, so no two have the same card, and a table ranks them by
+  their hand. The first hand is a poor one and nobody picks it: a card changes only when they
+  beat Gus Hansen.
 
 **The chips are our own**, the same on the site and, once somebody makes them, on the table:
 red 25, white and blue 100, green 500, black 1000. One side is the potato of the logo, the
