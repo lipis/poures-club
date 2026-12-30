@@ -34,7 +34,7 @@
 # set fan_tag = user_db.fan and not user_db.is_player
 # if fan_tag or egg_tag or founder_tag or mentor_tag or academy_tag or director_tag or godfather_tag or club_tags or owned_clubs
   # set history_url = url_for('history')
-  # set club_links = {'tennis': history_url + '#tennis', 'chess': chess_url(user_db) or url_for('club_chess'), 'agents': url_for('club_agents'), 'warcraft3': url_for('club_warcraft'), 'marathon': url_for('club_marathon'), 'cycling': url_for('club_cycling'), 'bulldogs': url_for('club_bulldogs'), 'poker': persona_url(user_db) or url_for('club_poker')}
+  # set club_links = {'tennis': history_url + '#tennis', 'chess': chess_url(user_db) or url_for('club_chess'), 'agents': url_for('club_agents'), 'warcraft3': url_for('club_warcraft'), 'marathon': url_for('club_marathon'), 'cycling': url_for('club_cycling'), 'trails': url_for('club_trails'), 'bulldogs': url_for('club_bulldogs'), 'poker': persona_url(user_db) or url_for('club_poker')}
   <ul class="user-tags {{tags_class}}">
     # if founder_tag
       <li class="tag-founder"><a href="{{history_url}}#founders"><img class="club-svg" src="/p/img/clubs/everything.svg" alt=""> {{_('Ιδρυτής')}}</a></li>

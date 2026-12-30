@@ -76,18 +76,21 @@ self.addEventListener('push', (event) => {
   event.waitUntil(Promise.all([shown, rung]));
 });
 
-// A tap opens the page, in an open window of the site if there is one.
+// The TV in its small window (site/tv-window.ts), where no other page has any room.
+const isSmall = (client) => new URL(client.url).pathname === '/tv/window/';
+
+// A tap opens the page, in an open window of the site if there is one. While the TV is out that
+// one opens it in place: if it had to load, the small window would close.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
   event.waitUntil(
     self.clients.matchAll({type: 'window', includeUncontrolled: true}).then((windows) => {
-      for (const client of windows) {
-        if (new URL(client.url).origin === self.location.origin && 'navigate' in client) {
-          return client.focus().then(() => client.navigate(url));
-        }
-      }
-      return self.clients.openWindow(url);
+      const client = windows.find((one) =>
+        new URL(one.url).origin === self.location.origin && 'navigate' in one && !isSmall(one));
+      if (!client) return self.clients.openWindow(url);
+      return client.focus().then(() =>
+        windows.some(isSmall) ? client.postMessage({open: url}) : client.navigate(url));
     })
   );
 });

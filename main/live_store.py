@@ -108,6 +108,7 @@ SILENT_DEMO = timedelta(seconds=40)
 FEW = 3  # taps in a row, and somebody really counts, and doesn't only put something right
 LATELY = timedelta(minutes=10)  # whoever has tapped since then is helping
 FOLLOW = 6  # seconds without a tap, and the saved match follows the live one
+SURE = 20  # seconds after a set or the match is over: nobody has taken it back
 MATCH_DELAY = timedelta(seconds=club_notify.MATCH_DELAY)  # and then everybody hears of it
 PRESENT_SECONDS = 12  # a viewer who asked for news this recently is "here"
 MAX_PRESENT = 1000  # viewers counted at once
@@ -712,6 +713,7 @@ def followed(live_db, now):
   if live_db.status == 'on':
     score = score_of(live_db, now)
     tell_if_on(live_db, score, now)
+    tell_followers(live_db, score)
     wait_for_counter(live_db, score, now)
   elif live_db.match_key:
     deferred.defer(follow, live_db.key, live_db.step, _countdown=FOLLOW)
@@ -874,6 +876,7 @@ def finish(live_db, by=None, written=None, counts=None, slam_id=None):
     return None, None, error
   if was_open:
     memcache.set(LAST_KEY, live_db.key.id(), time=int(ENCORE.total_seconds()))
+    deferred.defer(push.live_over, live_db.key, _countdown=SURE)
   if not live_db.match_key:
     return None, None, None
   prefer = slam_id or (live_db.slam or {}).get('id')
@@ -1271,6 +1274,40 @@ def tell_if_on(live_db, score, now):
   is_last = is_last and memcache.add('live:last-set:%s' % live_db.key.id(), 1, time=24 * 3600)
   if is_new or is_last:
     deferred.defer(push.live_match, live_db.key)
+
+
+def tell_followers(live_db, score, at=None):
+  """Whoever follows this one on Poures TV (tv_follows.py) hears of every set, and of the end as
+  soon as somebody has won, a little later. at: when that is, in a demo."""
+  when = {'_eta': at + timedelta(seconds=SURE)} if at else {'_countdown': SURE}
+  number, is_last = len(score.sets), score.sets_won == [score.to_win - 1] * 2
+  if score.winner is not None:
+    deferred.defer(push.live_over, live_db.key, **when)
+  elif not number or (is_last and not live_db.demo):
+    return  # they hear from tell_if_on() that the last one begins
+  elif memcache.add(_set_key(live_db, number), 1, time=24 * 3600):
+    deferred.defer(push.live_set, live_db.key, number, **when)
+
+
+def _set_key(live_db, number):
+  return 'live:set:%s:%d' % (live_db.key.id(), number)
+
+
+def set_goes_on(live_db, number):
+  """Somebody has taken back the end of that set. They hear of it when it is really over."""
+  memcache.delete(_set_key(live_db, number))
+
+
+def tell_ahead(live_db, now):
+  """The same for a demo that somebody follows. It has no taps to wait for: whatever happens in it
+  is known by now."""
+  score, number = live_score.Score(), 0
+  for action in live_score.live_actions(live_db.actions):
+    score.apply(action)
+    at = live_score.parse(action['at'])
+    if len(score.sets) > number and at > now:
+      tell_followers(live_db, score, at)
+    number = len(score.sets)
 
 
 @ndb.transactional()
