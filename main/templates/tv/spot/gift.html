@@ -1,0 +1,21 @@
+## No. 1 gives cars away. From close it is a car with a bow on it, in the dark. Then the camera goes
+## back, the lights of the court come on, and next to it lies a tennis ball.
+# import 'tv/film.html' as film
+<div class="gi-set" aria-hidden="true">
+  {{film.shot('gift-dark', 1920, 1080)}}
+  {{film.shot('gift-lit', 1920, 1080, kind='gi-lit')}}
+  {{film.shot('gift-near', 1920, 1080, kind='gi-near')}}
+</div>
+<div class="ts-say gi-first">
+  <p class="ts-head">{{_('Το No. 1 χαρίζει αυτοκίνητα.')}}</p>
+  <p class="ts-line">{{_('Κανείς δεν φεύγει με άδεια χέρια.')}}</p>
+</div>
+<div class="ts-say gi-then">
+  <p class="ts-top">{{_('Κλίμακα 1:43')}}</p>
+  <p class="ts-head">{{_('Παρκάρει παντού.')}}</p>
+  <p class="ts-line">{{_('Ένα για κάθε ήττα από το No. 1. Έχει δώσει ήδη {n}.', n=show.given)|replace('No. 1', 'No.\u00a01')}}</p>
+  # if show.mine
+    <p class="gi-mine">{{_('Δικά σου: {n}', n=show.mine)}}</p>
+  # endif
+  <p class="ts-note">{{_('Τα μοιράζει: {name}', name=show.db.nickname)}}</p>
+</div>

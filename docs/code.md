@@ -52,7 +52,8 @@ art of `paintings.py` (`control/tv_gallery.py`), and at the end of every second 
 browser puts one more of them on by itself (`site/tv-programme.ts`). What the shop has is in
 `control/tv_shop.py`, the blackboard of the pub in `control/tv_board.py` and the real ads in
 `control/tv_friends.py`. What is for sale is never on twice in a row: the browser keeps it apart
-(`site/tv-turns.ts`), because only the browser knows what has really been on.
+(`site/tv-turns.ts`), because only the browser knows what has really been on. What No. 1 wears,
+drives and gives away is in `control/tv_number_one.py`, and `pourcedes.py` is the car.
 `control/tv_programme.py` puts all of it on a page, `tv_desk.py` is what somebody has changed
 by hand, and `control/tv_owner.py` the control room that they do it from. `site/tv-window.ts`
 takes the picture out of the browser. `tv_follows.py` is who follows what, and
@@ -106,8 +107,8 @@ anything that needs a manual step in the Google Cloud console.
 - **Colours** only from `open-color.css` (`var(--oc-*)`), mostly teal and blue.
 - **Icons** only from Bootstrap Icons, flags from `flag-icons`. **No circles**:
   rounded rectangles.
-- **Text** is Inter, headings and big numbers Manrope, handwriting Mansalva
-  (`typography.css`).
+- **Text** is Inter, headings and big numbers Manrope, handwriting Mansalva, and what
+  belongs to No. 1 is in GFS Didot (`typography.css`).
 - **Words**: Greek inside `_()`, with its English in `i18n.py`, Spanish in
   `i18n_es.py`, Danish in `i18n_da.py` and Russian in `i18n_ru.py` in the same
   change. The long texts of the rules and privacy pages are in their templates,
@@ -188,7 +189,10 @@ anything that needs a manual step in the Google Cloud console.
   `control/tv_spots.py`, a template in `tv/spot/` and its look in `tv-spots.css`, and it
   asks the same check as the page that it opens. A new thing in the shop is one in
   `control/tv_shop.py`, with its name in `THINGS`, its picture in `tv/goods.html` and its stage
-  in `tv-shop.css`.
+  in `tv-shop.css`. An ad that is filmed has the same picture a few times, each with more lights
+  on (`tv/film.html`), and it doesn't start before all of them are there. An ad has to look
+  right in every shape that the TV has: wide, small, almost square on a phone, and very wide on
+  a phone on its side.
 - **Whatever is on the screen of Poures TV is also in a window of 432 by 270**, that somebody
   sees from the corner of an eye. It is the same template, so look at it there too:
   `/tv/window/`. A match in it is `live/part.html` with `alone`, and what is under the

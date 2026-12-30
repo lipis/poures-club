@@ -4,8 +4,9 @@ somebody plays (control/tv.py).
 Nobody pays for one. An ad is the crew's own news dressed up as something from TV: a medicine
 for whoever just lost Elo, the place above yours as a flat for sale, the last game of chess, a
 pub that knows nothing about its basement. Everything one of them says is true. What the shop
-has is in tv_shop.py, the blackboard outside the pub in tv_board.py, and the few that are real
-ads, for the work of somebody from the club, in tv_friends.py.
+has is in tv_shop.py, the blackboard outside the pub in tv_board.py, what No. 1 wears, drives
+and gives away in tv_number_one.py, and the few that are real ads, for the work of somebody
+from the club, in tv_friends.py.
 
 They are targeted. Each kind has a function here that takes a Viewer and answers with what
 the ad needs, or None when it has nothing to say to them, and each says on the screen why
@@ -406,25 +407,6 @@ def watch(viewer):
       show.update(state='on')
       line = _('{slam}: παίζεται τώρα', slam=slam_db.name)
   return dict(show, near=MINE if viewer.is_player else REST, url=url, why=why, news=line)
-
-
-@spot('perfume', clubs.TENNIS, 'No. 1', 'Ομορφιά')
-def perfume(viewer):
-  """No. 1, the scent of whoever is on top of the ranking."""
-  top = ranked()[:1]
-  if not top:
-    return None
-  me = viewer.is_me(top[0])
-  why = (
-    _('Το βλέπεις γιατί το φοράς ήδη.') if me else _('Το βλέπεις γιατί δεν πωλείται. Κερδίζεται.')
-  )
-  return dict(
-    near=viewer.near(top[0]),
-    url=flask.url_for('player_profile', username=top[0].username),
-    why=why,
-    news=_('No. 1 αυτή τη στιγμή: {name}', name=top[0].nickname),
-    db=top[0],
-  )
 
 
 @spot('archive', clubs.TENNIS, 'EPIKAIRA', 'Πουρές Επίκαιρα')

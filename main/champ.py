@@ -19,6 +19,7 @@ from datetime import timedelta
 import achievements
 import band
 import my_runs
+import pourcedes
 import records
 
 CHAMP = 'mike'
@@ -156,8 +157,9 @@ def answers(matches):
 
 
 def rivals(matches):
-  """Everybody they have played, whoever beat them most first: {who, matches, wins, sets},
-  where wins are the matches that the other one won and sets are the other one's too."""
+  """Everybody they have played, whoever beat them most first: {who, matches, wins, sets, given},
+  where wins are the matches that the other one won and sets are the other one's too. given is
+  how many matches went the other way, and so how many small cars (pourcedes.py)."""
   by_other = {}
   for match in matches:
     by_other.setdefault(match.other, []).append(match)
@@ -167,10 +169,18 @@ def rivals(matches):
       'matches': len(some),
       'wins': [match for match in some if lost(match)],
       'sets': score(some)[1],
+      'given': sum(won(match) for match in some),
     }
     for other, some in by_other.items()
   ]
   return sorted(rows, key=lambda row: (-len(row['wins']), -row['sets'], row['matches']))
+
+
+def shelves(rows, me):
+  """Whoever has cars in the garage, out of rivals(): the most of them first, but `me` before
+  everybody."""
+  given = [row for row in rows if row['given']]
+  return sorted(given, key=lambda row: (row['who'] != me, -row['given']))
 
 
 def visits(matches, today):
@@ -397,6 +407,7 @@ def numbers(rows, me, today, active_days):
     'court_days': len(by_day),
     'clean_days': sum(all(won(match) for match in some) for some in by_day.values()),
     'streak': longest(matches, won),
+    'papers': pourcedes.papers([won(match) for match in matches]),
     'unbeaten': unbeaten(matches, today),
     'answers': answers(matches),
     'most_lost': len(longest(matches, lost)),

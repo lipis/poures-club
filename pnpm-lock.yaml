@@ -14,6 +14,9 @@ importers:
       '@fontsource-variable/manrope':
         specifier: 5.3.2
         version: 5.3.2
+      '@fontsource/gfs-didot':
+        specifier: 6.0.1
+        version: 6.0.1
       '@fontsource/mansalva':
         specifier: 6.0.0
         version: 6.0.0
@@ -118,6 +121,9 @@ packages:
 
   '@fontsource-variable/manrope@5.3.2':
     resolution: {integrity: sha512-j5bkPIJfdCdwLbeqxTn+/eCWEA5MYDC47nQTQI55OaXT6JfjjeHZpSkFpVsEVHaZC9DU63RITWnw0UDoro6raw==}
+
+  '@fontsource/gfs-didot@6.0.1':
+    resolution: {integrity: sha512-MXnQ/gNKUUBMxbtCAbGmxgfM6XpbLpKVaaDyunHQnt9eAueo9U15TotX/G3z2G9su6QYrhAgsAInHzCOnmi8Eg==}
 
   '@fontsource/mansalva@6.0.0':
     resolution: {integrity: sha512-sfd3OD3gn4rRPpzDfZmk9+mSmg69yZbDpZ8IJssSxr/fIzqddk5GQbMS8HFdUKLzdRFc83QFNSTtDyc6HtcBRw==}
@@ -692,6 +698,8 @@ snapshots:
   '@fontsource-variable/inter@5.3.2': {}
 
   '@fontsource-variable/manrope@5.3.2': {}
+
+  '@fontsource/gfs-didot@6.0.1': {}
 
   '@fontsource/mansalva@6.0.0': {}
 
