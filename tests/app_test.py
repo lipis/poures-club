@@ -14952,18 +14952,6 @@ class AppTest(unittest.TestCase):
 
   OUT = '/academy/out/'
 
-  OUT = '/academy/out/'
-
-  OUT = '/academy/out/'
-
-  OUT = '/academy/out/'
-
-  OUT = '/academy/out/'
-
-  OUT = '/academy/out/'
-
-  OUT = '/academy/out/'
-
   def goes_out(self, days=3, clock='09:00', at=None, to='', **said):
     """Whoever is signed in calls everybody out in so many days, or changes that (to: its
     address). Returns what is kept of it."""
