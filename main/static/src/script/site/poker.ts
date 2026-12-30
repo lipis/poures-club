@@ -374,8 +374,10 @@ export const initPoker = (): void => {
   let taps = 0; // how many were ever sent
   const poll = async (): Promise<void> => {
     // Not under an open question either: its button would be gone. The QR
-    // code can stay open while people sit down.
-    const asking = document.querySelector('dialog[open]:not(#poker-qr)');
+    // codes can stay open while people sit down.
+    const asking = document.querySelector(
+      'dialog[open]:not(#poker-qr, #room-box)',
+    );
     if (polling || waiting || asking || document.hidden || typing()) return;
     if (catchUp()) return;
     polling = true;

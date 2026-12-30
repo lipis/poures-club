@@ -85,7 +85,7 @@ def clean(night_db):
   night_db.actions = []
   night_db.brings, night_db.bags = {}, {}
   night_db.answers = night_db.answers_at = None
-  night_db.status, night_db.closed = 'open', None
+  night_db.status, night_db.began, night_db.closed = 'open', None, None
   night_db.seconds, night_db.forgotten = None, False
   night_db.gus = None
 
@@ -711,7 +711,7 @@ def start(night_db, now):
       return 'too-early'
     if len(db.players) < 2:
       return 'too-few'
-    db.status = 'live'
+    db.status, db.began = 'live', now
     started.append(not db.rehearsal)
 
   night_db, error = poker_store.change(night_db, go)

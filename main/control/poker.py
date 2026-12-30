@@ -49,6 +49,7 @@ import util
 
 from main import app
 from . import gus_hand
+from . import room_screen
 from .contact_pick import Picker
 from .contact_pick import Row
 from .og import drawn
@@ -1023,6 +1024,7 @@ def live_context(night_db, user_db, error=None):
     context.update(house_context(night_db, user_db, views, host))
     context.update(bag_context(night_db, user_db, views))
     context.update(shop_context(night_db, now))
+  context['room'] = room_screen.way_in(user_db, night_db)
   if night_db.tournament:
     context.update(tour_context(night_db, context, now))
   if night_db.private and host:
@@ -1083,6 +1085,7 @@ def invitation_context(night_db, user_db, state, error=None):
     inside = house_context(night_db, user_db, views) | bag_context(night_db, user_db, views)
   if state in ('asked', 'in'):
     inside |= shop_context(night_db, now)
+    inside['room'] = room_screen.way_in(user_db, night_db)
   return {
     **inside,
     'night_db': night_db,

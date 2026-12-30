@@ -446,6 +446,12 @@ member can host.
   is ordered or paid on the site, and whoever says nothing brings whatever they like.
 - They can bring **a tablet** too, if they don't mind: one tap, and there is one more for the
   clock and for Poures TV.
+- **Any tablet is a screen of the night.** It scans a code, or somebody types a short address
+  on it, and it is the clock of the room: the time as big as it gets, how long until the cards
+  are dealt, "Shuffle up and deal!" when the host starts, and how long they have been playing.
+  With one more tap it is Poures TV. It needs no account, it stays on by itself, and an old
+  one from a drawer does fine. There is no name and no money on it, and a while after the
+  night the address opens nothing.
 - Whoever is coming hears it once on the day, while the shops are still open, with what they
   said that they bring.
 - The five rules sit on five cards, on a felt with the two colours of the deck of

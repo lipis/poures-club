@@ -30963,6 +30963,158 @@ class AppTest(unittest.TestCase):
     night_db.put()
     self.assertEqual(heard('tv', call), [])
 
+  # The screens in the room of a special night (control/room_screen.py) --------------
+  def room_at(self, *when):
+    """`with self.room_at(2026, 12, 31, 22):` it is that time on every screen, in UTC."""
+    from unittest import mock
+
+    page = importlib.import_module('control.room_screen')
+    clock = mock.Mock(wraps=datetime)
+    clock.utcnow.return_value = datetime(*when)
+    return mock.patch.object(page, 'datetime', clock)
+
+  def room_key(self, night_db):
+    return importlib.import_module('control.room_screen').key_of(self.fresh(night_db))
+
+  def test_poker_any_tablet_is_a_screen_of_a_special_night(self):
+    import poker_notify
+
+    night_db = self.tv_night('Nikos')
+    self.act('/poker/2026/', do='guest', user=self.carol.key.id())
+    self.send_news(night_db)
+    key = self.room_key(night_db)
+    root = '/room/%s/' % key
+    # The host, an admin and whoever comes have the code, only the first two its demo.
+    for user_db, sees, demo in (
+      (self.alice, True, True),
+      (self.admin, True, True),
+      (self.bob, True, False),
+      (self.carol, False, False),
+    ):
+      self.login(user_db)
+      html = self.client.get('/poker/2026/').get_data(as_text=True)
+      self.assertEqual('data-ask="room-box"' in html, sees, user_db.username)
+      self.assertEqual('id="room-box"' in html, sees, user_db.username)
+      self.assertEqual('href="%s"' % root in html, sees, user_db.username)
+      self.assertEqual('>localhost%s</p>' % root[:-1] in html, sees, user_db.username)
+      self.assertEqual('href="%s?demo=1"' % root in html, demo, user_db.username)
+    # A tablet needs no account, and no capitals either way.
+    tablet = self.app.test_client()
+    with self.room_at(2026, 12, 31, 20):
+      for path in (root, '/room/%s/' % key.upper(), root + '?demo=1'):
+        response = tablet.get(path)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('no-store', response.headers['Cache-Control'])
+        self.assertIn('noindex', response.headers['X-Robots-Tag'])
+        self.assertIn('<b>localhost%s</b>' % root[:-1], response.text)
+      code = tablet.get(root + 'qr.svg')
+      self.assertEqual((code.status_code, code.mimetype), (200, 'image/svg+xml'))
+      # Any other address has nothing to say.
+      for wrong in ('2' * 8, key[:-1], key + '2', 'παρέα', '2026'):
+        for page in ('', 'now/', 'qr.svg', 'tv/', 'tv/now/', 'tv/spots/'):
+          self.assertEqual(tablet.get('/room/%s/%s' % (wrong, page)).status_code, 404)
+    # What the clock goes by.
+    says = lambda: tablet.get(root + 'now/').get_json()  # noqa: E731
+    epoch = lambda *when: int(datetime(*when, tzinfo=UTC).timestamp() * 1000)  # noqa: E731
+    with self.room_at(2026, 12, 31, 20):
+      self.assertEqual(
+        says(),
+        {
+          'now': epoch(2026, 12, 31, 20),
+          'midnight': epoch(2026, 12, 31, 22),
+          'starts': epoch(2027, 1, 1),
+          'zone': 2 * 60 * 60 * 1000,
+          'status': 'open',
+          'began': None,
+          'tv': False,
+          'airs': epoch(2026, 12, 31, 21),
+        },
+      )
+    with self.room_at(2026, 12, 31, 21, 30):
+      self.assertTrue(says()['tv'])
+    # The host's big button is a moment on all of them.
+    night_db = self.fresh(night_db)
+    self.assertIsNone(poker_notify.start(night_db, datetime(2027, 1, 1, 0, 7)))
+    with self.room_at(2027, 1, 1, 0, 8):
+      self.assertEqual((says()['status'], says()['began']), ('live', epoch(2027, 1, 1, 0, 7)))
+    self.login(self.bob)
+    self.assertIn('id="room-box"', self.client.get('/poker/2026/').get_data(as_text=True))
+    # It ends, and there is nothing there any more once everybody has slept.
+    night_db.status, night_db.closed = 'closed', datetime(2027, 1, 1, 5)
+    night_db.put()
+    self.assertNotIn('room-box', self.client.get('/poker/2026/').get_data(as_text=True))
+    with self.room_at(2027, 1, 1, 6):
+      self.assertEqual(says()['status'], 'closed')
+    with self.room_at(2027, 1, 1, 19, 1):
+      self.assertEqual(tablet.get(root).status_code, 404)
+
+  def test_poker_the_screens_of_a_rehearsal_stay_for_the_night(self):
+    import poker_notify
+
+    self.poker_players()
+    self.special_days()
+    night_db = self.new_year_night(real=False)
+    key = self.room_key(night_db)
+    self.login(self.alice)
+    self.assertIn('href="/room/%s/"' % key, self.page('/poker/2026/'))
+    with self.room_at(2026, 12, 31, 21, 30):
+      says = self.client.get('/room/%s/now/' % key).get_json()
+      self.assertEqual((says['tv'], says['airs']), (False, None))
+      # Nothing is on the channel then, and that is what it shows.
+      self.assertNotIn('data-tv-night', self.page('/room/%s/tv/' % key))
+      self.assertEqual(self.page('/room/%s/tv/now/' % key), '')
+      self.assertEqual(self.page('/room/%s/tv/spots/' % key), '')
+      # Whatever was set up then goes on by itself once it is real.
+      night_db = self.fresh(night_db)
+      self.assertIsNone(poker_notify.go_official(night_db, datetime.utcnow()))
+      says = self.client.get('/room/%s/now/' % key).get_json()
+      self.assertEqual((says['tv'], says['status']), (True, 'open'))
+      self.assertIn('data-tv-night', self.page('/room/%s/tv/' % key))
+
+  def test_poker_a_screen_in_the_room_is_for_the_whole_house(self):
+    night_db = self.fresh(self.tv_night('Nikos'))
+    night_db.place = 'Kitchen'
+    night_db.put()
+    night_db = self.tv_tap(night_db, (0, 'buy', 0), (1, 'buy', 1), (2, 'buy', 2), (50, 'out', 2))
+    root = '/room/%s/' % self.room_key(night_db)
+    # Whoever is signed in on it makes no difference.
+    for client in (self.app.test_client(), self.client):
+      with self.room_at(2027, 1, 1, 1):
+        for path in ('', 'tv/', 'tv/now/', 'tv/spots/'):
+          page = client.get(root + path).get_data(as_text=True)
+          self.assertTrue(page.strip(), path)
+          self.assertEqual(re.findall('€|cents|Alice|Bob|Nikos|Kitchen|/poker/', page), [], path)
+          # The channel has nothing to press, and nothing of whoever is at home.
+          if path:
+            self.assertEqual(re.findall(r'<(?:a|form|button)\b|nt-side|nt-ask', page), [], path)
+        page = client.get(root + 'tv/').get_data(as_text=True)
+        self.assertIn('data-tv-night=', page)
+        self.assertIn('data-act="', page)
+        # The same moment again has nothing new.
+        tag, act = (re.search('data-%s="([^"]*)"' % name, page)[1] for name in ('tag', 'act'))
+        response = client.get(root + 'tv/now/', query_string={'tag': tag, 'stage': act})
+        self.assertEqual(response.status_code, 204)
+
+  def test_poker_the_clock_in_the_room_runs_on_an_old_tablet(self):
+    night_db = self.tv_night()
+    for lang in ('el', 'en', 'es', 'da'):
+      self.client.set_cookie('lang', lang)
+      page = self.page('/room/%s/' % self.room_key(night_db))
+      (script,) = re.findall('<script>(.*?)</script>', page, flags=re.S)
+      (style,) = re.findall('<style>(.*?)</style>', page, flags=re.S)
+      # Nothing that a browser of 2015 doesn't know.
+      code = re.sub(r'//.*', '', script)
+      self.assertEqual(
+        re.findall(r'=>|`|\b(?:let|const|class|async|await)\s|\.\.\.|\?\.|\?\?', code), []
+      )
+      self.assertEqual(
+        re.findall(r'\bgap:|\b(?:min|max|clamp|var)\(|inset:|grid|&|:(?:is|where|has)\(', style), []
+      )
+      # And nothing that it would have to go and get, but its film, its letters and the code.
+      self.assertEqual(re.findall('<script [^>]*src|<link rel="stylesheet', page), [])
+      film = re.search('"film": "/p/(.*?)"', page)[1]
+      self.assertTrue(os.path.exists(os.path.join(self.app.root_path, 'static', film)))
+
   def test_poker_the_picture_of_a_special_night(self):
     from unittest import mock
 
