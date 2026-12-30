@@ -3,6 +3,18 @@
 ## cellar under it that stays shut. The looks are in poker-door.css.
 # from 'macro/potato.html' import dressed
 
+## A yellow taxi with its lights on, on its way to the right.
+# macro taxi()
+  <path d="M100 26L176 18V44L100 34z" fill="#ffe066" opacity=".34"/>
+  <g stroke="#212529" stroke-width="2.800" stroke-linejoin="round">
+    <rect x="43" y="-5" width="20" height="9" rx="3" fill="#fff3bf"/>
+    <path d="M2 35V27Q3 20 12 19L25 17L36 5Q38 3 42 3H67Q71 3 74 6L84 17L94 19Q102 21 102 29V35z" fill="#fcc419"/>
+    <path d="M32 17L40 8H51V17zM56 17V8H66Q69 8 71 10L77 17z" fill="#d0ebff" stroke-width="2"/>
+    <path d="M14 23H90" stroke-width="5" stroke-dasharray="5 5"/><path d="M19 28H92" stroke-width="5" stroke-dasharray="5 5"/>
+    <rect x="15" y="27" width="17" height="17" rx="6.500" fill="#343a40"/><rect x="73" y="27" width="17" height="17" rx="6.500" fill="#343a40"/><path d="M21 35.500h5M79 35.500h5" stroke="#ced4da" stroke-width="5"/>
+  </g>
+# endmacro
+
 ## The street over the cellar: the skyline, the shop and whatever passes in front of it.
 # macro street()
   ## The windows that are still lit, as x, y and how many next to each other.
@@ -42,16 +54,7 @@
   </g>
   <text class="pdoor-avenue" x="381" y="110.500" text-anchor="middle">AVENUE P</text>
   <text class="pdoor-open" x="286" y="135.400" text-anchor="middle">OPEN</text>
-  <g class="pdoor-taxi">
-    <path d="M100 26L176 18V44L100 34z" fill="#ffe066" opacity=".34"/>
-    <g stroke="#212529" stroke-width="2.800" stroke-linejoin="round">
-      <rect x="43" y="-5" width="20" height="9" rx="3" fill="#fff3bf"/>
-      <path d="M2 35V27Q3 20 12 19L25 17L36 5Q38 3 42 3H67Q71 3 74 6L84 17L94 19Q102 21 102 29V35z" fill="#fcc419"/>
-      <path d="M32 17L40 8H51V17zM56 17V8H66Q69 8 71 10L77 17z" fill="#d0ebff" stroke-width="2"/>
-      <path d="M14 23H90" stroke-width="5" stroke-dasharray="5 5"/><path d="M19 28H92" stroke-width="5" stroke-dasharray="5 5"/>
-      <rect x="15" y="27" width="17" height="17" rx="6.500" fill="#343a40"/><rect x="73" y="27" width="17" height="17" rx="6.500" fill="#343a40"/><path d="M21 35.500h5M79 35.500h5" stroke="#ced4da" stroke-width="5"/>
-    </g>
-  </g>
+  <g class="pdoor-taxi">{{taxi()}}</g>
 # endmacro
 
 ## Everything around the door: the street, and under it the cellar with the stairs. id: another

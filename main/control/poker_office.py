@@ -16,6 +16,7 @@ import auth
 import clubs
 import model
 import photo
+import poker_club
 import poker_persona
 import poker_store
 
@@ -46,8 +47,9 @@ def poker_office():
   return flask.render_template(
     'poker/office.html',
     html_class='clubs-page',
-    title='Το γραφείο του ιδιοκτήτη',
+    title='Το πίσω δωμάτιο',
     owner_db=owner_db,
+    owner=poker_club.OWNER,
     portrait=model.PokerPortrait.get_by_id(owner_db.key.id()),
     can_hang=can_hang(me, owner_db),
     player=poker_persona.of(owner_db),

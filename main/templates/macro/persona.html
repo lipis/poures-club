@@ -277,10 +277,11 @@
   # endif
 # endmacro
 
-# macro face(persona)
+## at: where it is in a bigger drawing, as the attributes of an svg in it.
+# macro face(persona, at='')
   # set skin = persona.skin
   # set hair, on, beard_of, wear = persona.part('hair'), persona.part('hat'), persona.part('beard'), persona.part('wear')
-  <svg class="persona-face" viewBox="0 0 100 100" aria-hidden="true">
+  <svg {{at|safe or 'class="persona-face"'|safe}} viewBox="0 0 100 100" aria-hidden="true">
     <g stroke="#212529" stroke-width="2.600" stroke-linejoin="round" stroke-linecap="round">
       {{behind(hair, on, skin)}}
       {{shoulders(wear, skin)}}
