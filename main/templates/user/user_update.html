@@ -192,6 +192,23 @@
               </small>
             </span>
           </label>
+          ## One line for a branch: whoever has it, and whoever runs its tennis (academy.py).
+          <div class="user-edit-academy {{'has-error' if form.academy.errors}}">
+            <label for="academy"><img class="club-svg" src="/p/img/academy/mark.svg" alt=""> Poures Academy
+              <small>
+                The place of the branch they own. It opens the page of the Academy, with their name on it, and the desk of its coach for them.
+                # if academy_place
+                  Now open: {{academy_place}}. The same place here moves it.
+                # endif
+              </small>
+            </label>
+            {{form.academy(class='form-control', maxlength=academy_longest, autocomplete='off', placeholder='A town')}}
+            {{forms.field_errors(form.academy)}}
+            <label class="account-switch">
+              {{form.academy_tennis()}}
+              <span>Co-owner, runs the tennis <small>Of the branch that is open: no need to type the place.</small></span>
+            </label>
+          </div>
           # set owned = form.owns.data or []
           <fieldset class="form-group user-edit-clubs">
             <legend class="control-label">Clubs</legend>

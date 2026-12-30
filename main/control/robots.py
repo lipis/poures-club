@@ -4,6 +4,7 @@ as it is public (Lipis, 2026-12-28)."""
 
 import flask
 
+import academy_store
 import config
 import model
 import util
@@ -23,13 +24,16 @@ def robots():
 @app.route('/sitemap.xml')
 def sitemap():
   player_dbs = model.User.by_rank()
+  more = [page.url for page in tributes()] + search_urls()
+  if academy_store.branch():
+    more.insert(0, flask.url_for('academy_home'))
   response = flask.make_response(
     flask.render_template(
       'sitemap.xml',
       root=util.site_root(),
       lastmod=config.CURRENT_VERSION_DATE.strftime('%Y-%m-%d'),
       player_dbs=[p for p in player_dbs if p.elo > 0 and p.active],
-      more=[page.url for page in tributes()] + search_urls(),
+      more=more,
     )
   )
   response.headers['Content-Type'] = 'application/xml'

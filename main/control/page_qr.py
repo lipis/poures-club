@@ -55,11 +55,12 @@ CLUB_OF = {
 CLUB_OF_SECRET = dict.fromkeys(('road', 'duo', 'rafters'), clubs.MARATHON)
 ICONS = {key: icon for key, icon, _name in clubs.CLUBS}
 TEAPOT = ('teapot', 'cup-hot-fill', '418')
-# The channel and the pages about none of us, by the first word of their address too: {it:
-# (the look in page-qr.css and macro/potato.html, an icon of Bootstrap Icons, what is next
-# to it)}.
+# The channel, the Academy and the pages about none of us, by the first word of their address
+# too: {it: (the look in page-qr.css and macro/potato.html, an icon of Bootstrap Icons, what
+# is next to it)}.
 LOOKS = {
   'tv': ('tv', 'broadcast', 'ON AIR'),
+  'academy': ('academy', 'stopwatch', 'Warm up!'),
   **{key: (key, '', one.shout) for key, one in legends.ALL.items()},
   'fedal': ('fedal', '', '%d-%d' % legends.FEDAL_SCORE),
   'big3': ('big3', 'trophy-fill', '%d Grand Slam' % sum(legends.SLAM_TITLES.values())),

@@ -1,5 +1,6 @@
 # extends 'base.html'
 # import 'macro/family.html' as fam with context
+# import 'macro/family_space.html' as space with context
 # import 'macro/forms.html' as forms with context
 # import 'macro/google_contacts.html' as contacts with context
 # import 'macro/google_photos.html' as google with context
@@ -64,6 +65,7 @@
   # set hung = fridge|length + blank|length
   # if hung
     <section class="family-fridge" id="fridge" style="--phone: {{in_a_row(hung, 2)}}; --wide: {{in_a_row(hung, 4 if hung > 6 else 3)}}">
+      {{stands('sls', 'is-on-fridge')}}
       # set title = _('Το ψυγείο μας')
       ## Letters of all colours, as the magnets they are.
       <h2 aria-label="{{title}}">
@@ -87,31 +89,44 @@
   # endif
 # endmacro
 
+## Until Santa comes there are rockets all around.
+# macro stands(key, class='')
+  # if santa
+    {{space.pad(rockets[key], class)}}
+  # endif
+# endmacro
+
 # block content
   # set small = floors|map(attribute='small')|sum(start=[])
   # set own = lives[me.id].toy if me.id in lives
-  <header class="family-hero"{% if own and own.hue %} data-hue="{{own.hue}}"{% endif %}>
-    <div class="hero-art" aria-hidden="true">🏡</div>
+  <header class="family-hero{{' is-santa' if santa}}{{' is-here' if santa and not santa.left}}"{% if own and own.hue %} data-hue="{{own.hue}}"{% endif %}{% if santa %} data-santa="{{panta_rhei.stamp(santa.at)}}"{% endif %}>
+    # if santa
+      <canvas aria-hidden="true"></canvas>
+    # else
+      <div class="hero-art" aria-hidden="true">🏡</div>
+    # endif
     <h1>{{_('Η οικογένεια')}}</h1>
     <p><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Μόνο όσοι είναι εδώ βλέπουν αυτή τη σελίδα.')}}</p>
-    # if timeline or fridge or blank or me.is_keeper
-      <div class="family-ways">
-        ## The very next one. On a phone the rest is far down, under the house, and so are
-        ## the fridge and the form of the keeper.
-        # if timeline
-          # set mark, people = timeline[0][1][0]
-          <a href="#ahead" hx-boost="false">
-            <b>{{people|map(attribute='nickname')|join(', ')}}</b> {{mark.icon}} {{mark.title}} <b>{{fam.away((mark.day - today).days)}}&nbsp;<span class="bi bi-arrow-down" aria-hidden="true"></span></b>
-          </a>
-        # endif
-        # if fridge or blank
-          <a {{'class="is-fresh"'|safe if fresh}} href="#fridge" hx-boost="false">🧲 <b>{{_('Καινούρια ζωγραφιά: {names}', names=fresh|map(attribute='person.nickname')|join(', ')) if fresh else _('Το ψυγείο μας')}}&nbsp;<span class="bi bi-arrow-down" aria-hidden="true"></span></b></a>
-        # endif
-        # if me.is_keeper
-          <a class="ways-add" href="#add" hx-boost="false" title="{{_('Βάλε κάποιον στην οικογένεια')}}" aria-label="{{_('Βάλε κάποιον στην οικογένεια')}}"><span class="bi bi-person-plus-fill" aria-hidden="true"></span></a>
-        # endif
-      </div>
+    # if santa
+      {{space.santa(santa, floors|map(attribute='people')|sum(start=[]) + small|map(attribute='person')|list)}}
     # endif
+    <div class="family-ways">
+      ## The very next one. On a phone the rest is far down, under the house, and so are
+      ## the fridge and the form of the keeper.
+      # if timeline
+        # set mark, people = timeline[0][1][0]
+        <a href="#ahead" hx-boost="false">
+          <b>{{people|map(attribute='nickname')|join(', ')}}</b> {{mark.icon}} {{mark.title}} <b>{{fam.away((mark.day - today).days)}}&nbsp;<span class="bi bi-arrow-down" aria-hidden="true"></span></b>
+        </a>
+      # endif
+      # if fridge or blank
+        <a {{'class="is-fresh"'|safe if fresh}} href="#fridge" hx-boost="false">🧲 <b>{{_('Καινούρια ζωγραφιά: {names}', names=fresh|map(attribute='person.nickname')|join(', ')) if fresh else _('Το ψυγείο μας')}}&nbsp;<span class="bi bi-arrow-down" aria-hidden="true"></span></b></a>
+      # endif
+      <a href="{{url_for('family_space_view')}}">🪐 <b>{{_('Το διάστημα')}}&nbsp;<span class="bi bi-arrow-right" aria-hidden="true"></span></b></a>
+      # if me.is_keeper
+        <a class="ways-add" href="#add" hx-boost="false" title="{{_('Βάλε κάποιον στην οικογένεια')}}" aria-label="{{_('Βάλε κάποιον στην οικογένεια')}}"><span class="bi bi-person-plus-fill" aria-hidden="true"></span></a>
+      # endif
+    </div>
   </header>
 
   ## The small ones are at the bottom of the house, and they are who everybody
@@ -169,6 +184,12 @@
         ## The lift goes down through the years, and everyone comes out at theirs
         ## (site/family.ts).
         <b class="family-lift" aria-hidden="true" hidden></b>
+        {{stands('vostok', 'is-by-roof')}}
+        {{stands('soyuz', 'is-by-roof is-right')}}
+        # if santa
+          <i class="roof-snow" aria-hidden="true"></i>
+          <i class="roof-lights xmas-lights" aria-hidden="true"></i>
+        # endif
         # for floor in floors
           <ul class="family-floor" data-look="{{floor.look}}">
             # for person in floor.people
@@ -180,6 +201,10 @@
             # for one in floor.small
               {{stop(one.person, one)}}
             # endfor
+            # if santa and floor.clock and loop.index <= 2
+              ## The one that they saw leave. Next to a clock there is room for it.
+              <li class="floor-rocket">{{stands(('saturn-v', 'shuttle')[loop.index0], '')}}</li>
+            # endif
           </ul>
         # endfor
       </div>
@@ -189,6 +214,7 @@
     # if timeline
       <section class="family-ahead" id="ahead">
         <h2>{{_('Έρχονται')}}</h2>
+        {{stands('falcon-9', 'is-by-title')}}
         # for year, marks in timeline
           <div class="family-year">
             <h3>{{year}}</h3>
@@ -336,5 +362,11 @@
         {{google.button('family', _('Πρόσθεσε κι άλλες φωτογραφίες') if shots else _('Πρόσθεσε από το Google Photos'))}}
       # endif
     </section>
+  # endif
+
+  # if santa
+    ## And the one that it is all about at the end of the page, as big as it is.
+    <div class="last-rocket">{{stands('starship')}}</div>
+    {{space.note()}}
   # endif
 # endblock

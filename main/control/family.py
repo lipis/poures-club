@@ -1,7 +1,8 @@
 """The family: /family/ (family.py). For everybody else none of these addresses
 exists, the admins and the other families too: signed out they lead to the sign-in,
 whatever they are, and signed in they are not found. Only an invitation opens before
-that. The rooms of the small ones are in control/family_room.py."""
+that. The rooms of the small ones are in control/family_room.py, and space is in
+control/family_space.py."""
 
 from datetime import datetime
 from datetime import timedelta
@@ -24,6 +25,7 @@ import family_card
 import family_clock
 import family_contacts
 import family_room
+import family_space
 import family_tour
 import family_years
 import google_contacts
@@ -485,8 +487,10 @@ def page(form=None, link=None):
   photo_dbs = model.FamilyPhoto.of(me.home)
   generations = family.generations(people)
   fridge = family.fridge(people, today)
+  santa = family_space.santa(now)
   return private(
     'family.html',
+    'santa-page' if santa else '',
     title='Η οικογένεια',
     og_image=flask.url_for('og_family'),
     floors=family_clock.floors(generations, lives),
@@ -500,6 +504,8 @@ def page(form=None, link=None):
     may_change={db.key.id() for db in photo_dbs if family.may_change(me, db, today)},
     cast=[*itertools.chain(*generations)],
     new_year=seasons.new_year(today),
+    santa=santa,
+    rockets=family_space.BY_KEY,
     in_a_row=summits.in_a_row,
     tap=TapForm(),
     me=me,

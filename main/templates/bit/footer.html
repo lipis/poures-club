@@ -1,5 +1,10 @@
 <footer class="footer">
   <div class="container">
+    # set outsider = current_outsider_db()
+    # set is_guest = family_guest() and not outsider
+    ## The page about a friend (band.py) names nobody else.
+    # set is_alone = html_class == 'band-page'
+    # set branch = academy_branch() if not is_guest and not is_alone else none
     <div class="footer-row">
       <a class="footer-brand" href="{{url_for('welcome')}}">
         <img class="footer-logo" src="{{logo_url()}}" alt="">
@@ -8,16 +13,23 @@
           <small>&copy; {{year_now()}}</small>
         </span>
       </a>
-      ## The page about a friend (band.py) names nobody else.
-      # if html_class != 'band-page'
+      # if branch
+        <a class="footer-brand" href="{{url_for('academy_home')}}">
+          <img class="footer-logo" src="/p/img/academy/mark.svg" alt="">
+          <span>
+            <strong>Poures Academy</strong>
+            <small>{{branch.place}}</small>
+          </span>
+        </a>
+      # endif
+      # if not is_alone
       <p class="footer-love">
         {{_('φτιαγμένο με')}} <span class="bi bi-heart-fill" aria-label="{{_('αγάπη')}}"></span> {{_('από')}}
         <a href="https://lipis.dev" target="_blank" rel="noopener">Lipis</a>
       </p>
       # endif
     </div>
-    # set outsider = current_outsider_db()
-    # if family_guest() and not outsider
+    # if is_guest
     <p class="footer-links">
       <a href="{{url_for('family_tour')}}"><span class="bi bi-fw bi-signpost-split"></span> {{_('Ξενάγηση στο σπίτι')}}</a>
     </p>

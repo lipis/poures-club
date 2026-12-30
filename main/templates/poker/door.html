@@ -2,6 +2,7 @@
 # import 'macro/club_join.html' as joining
 # import 'macro/poker_door.html' as pdoor with context
 # import 'macro/persona.html' as cast with context
+# import 'macro/poker_career.html' as careers with context
 
 ## The address of the Poker club, for everybody who isn't in it (control/history.poker_door()):
 ## a shop with potatoes, the closed door under it with somebody in front, and the characters who
@@ -46,6 +47,9 @@
           <h2>{{_('Ποιοι παίζουν εδώ κάτω')}}</h2>
           <p>{{_('Τα ονόματα είναι καλλιτεχνικά. Το Elo είναι αληθινό.')}}</p>
           {{cast.wall(among, owner)}}
+          # if greats
+            {{careers.all_time(greats)}}
+          # endif
         </section>
       # endif
 
