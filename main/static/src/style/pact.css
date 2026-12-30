@@ -1,0 +1,528 @@
+/* The word of two members (pact.html): the potato that they have half of each, the paper that
+   they sign, and the quiet page for as long as the word is out. On the other pages it is a line
+   on top (bit/pact_line.html). */
+.pact {
+  margin-top: 18px;
+  text-align: left;
+  h1,
+  h2 {
+    text-align: left;
+  }
+  @media (--laptop-up) {
+    display: grid;
+    grid-template-columns: minmax(320px, 0.82fr) minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+    margin-top: 34px;
+    .pact-now {
+      position: sticky;
+      top: calc(var(--topbar-height) + 10px);
+    }
+  }
+}
+.pact-now {
+  h1 {
+    margin: 22px 0 6px;
+  }
+  > p {
+    margin: 0 0 18px;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  > .btn,
+  > form:not(.pact-word) {
+    display: block;
+    margin: 0 0 12px;
+  }
+  > .btn {
+    width: fit-content;
+  }
+  .account-push {
+    margin: 0 0 18px;
+    legend {
+      display: none;
+    }
+    &[data-state='on'] {
+      display: none;
+    }
+  }
+  @media (--phone) {
+    margin-bottom: 26px;
+    > .btn,
+    > form:not(.pact-word) .btn {
+      width: 100%;
+    }
+  }
+}
+.pact-now > .pact-hint {
+  color: var(--ui-muted);
+  font-size: 15px;
+}
+.pact-now > .pact-secret {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+}
+
+/* The two of them, with what they have between them. */
+.pact-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  max-width: 460px;
+  figure {
+    min-width: 0;
+    margin: 0;
+    text-align: center;
+  }
+  img {
+    width: 100%;
+    max-width: 92px;
+    aspect-ratio: 1;
+    border-radius: 22%;
+    object-fit: cover;
+  }
+  figcaption {
+    margin-top: 6px;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.pact-halves {
+  display: block;
+  overflow: visible;
+  width: 100%;
+  height: auto;
+}
+.pact-half {
+  transform-origin: 50% 60%;
+}
+.pact-edge,
+.pact-flesh {
+  fill: none;
+  stroke: var(--oc-gray-8);
+  stroke-width: 4.5;
+  stroke-linejoin: round;
+}
+.pact-flesh {
+  stroke: var(--oc-yellow-1);
+  stroke-width: 9;
+}
+/* Whole again, with gold where it was cut. */
+[data-pact-stage='calm'] {
+  .pact-edge {
+    stroke: var(--oc-yellow-4);
+    stroke-width: 2.4;
+  }
+  .pact-flesh {
+    stroke: var(--oc-gray-8);
+    stroke-width: 5;
+  }
+}
+/* Whoever hasn't signed. */
+.pact-gap {
+  fill: none;
+  stroke: var(--oc-gray-5);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 3.5 4;
+}
+/* Apart while the word is out, and until they have both signed. */
+.pact-out .is-left,
+.pact-line .is-left,
+.pact:not([data-pact-stage='calm']) .is-left {
+  translate: -5px 1px;
+  rotate: -7deg;
+}
+.pact-out .is-right,
+.pact-line .is-right,
+.pact:not([data-pact-stage='calm']) .is-right {
+  translate: 5px -1px;
+  rotate: 7deg;
+}
+.pact.is-new[data-pact-stage='calm'] .is-left {
+  animation: pact-left 0.7s 0.25s cubic-bezier(0.5, -0.4, 0.4, 1.3) backwards;
+}
+.pact.is-new[data-pact-stage='calm'] .is-right {
+  animation: pact-right 0.7s 0.25s cubic-bezier(0.5, -0.4, 0.4, 1.3) backwards;
+}
+.pact-out.is-new .pact-half {
+  animation: pact-whole 0.9s 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+@keyframes pact-left {
+  from {
+    translate: -7px 1px;
+    rotate: -9deg;
+  }
+}
+@keyframes pact-right {
+  from {
+    translate: 7px -1px;
+    rotate: 9deg;
+  }
+}
+@keyframes pact-whole {
+  from {
+    translate: none;
+    rotate: none;
+  }
+}
+.pact:not(.is-new) .contract-stamp {
+  animation: none;
+}
+
+/* Where they type it. */
+.pact-word {
+  margin: 0 0 14px;
+  label {
+    display: block;
+    margin: 0 0 6px;
+    font-size: 15px;
+    font-weight: 800;
+  }
+  > div {
+    display: flex;
+    gap: 10px;
+  }
+  .form-control {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    padding: 6px 14px;
+    font-size: 18px;
+  }
+  .btn {
+    flex: none;
+    height: 48px;
+  }
+  &:is(.is-sign, .is-new) .form-control {
+    border: 1px dashed var(--oc-gray-6);
+    background: var(--oc-white);
+    color: var(--oc-blue-9);
+    font-family: var(--font-family-hand);
+    font-size: 26px;
+  }
+}
+
+/* What they both sign (.hire-paper is in hiring.css). */
+.pact-paper {
+  h2 {
+    margin: 22px 0 0;
+    font-size: 30px;
+    line-height: 1.12;
+  }
+  .hire-between {
+    margin-top: 8px;
+  }
+  .pact-word {
+    margin: 24px 0 0;
+    @media (--phone) {
+      > div {
+        flex-direction: column;
+      }
+    }
+  }
+  /* The name comes on its line as they type the word. */
+  .is-here .hire-hand {
+    display: flex;
+    gap: 8px;
+    > * {
+      transition: opacity 0.3s;
+    }
+    > span {
+      color: var(--oc-blue-9);
+      opacity: 0;
+    }
+  }
+  &:has(.pact-word input:valid) .is-here {
+    .hire-hand > b {
+      opacity: 0.25;
+    }
+    .hire-hand > span {
+      opacity: 1;
+    }
+    > i {
+      display: none;
+    }
+  }
+  .hire-hand b {
+    font-weight: 400;
+  }
+  /* Above the names, which can take all of their line. */
+  .hire-signatures:has(.contract-stamp) {
+    margin-top: 44px;
+    @media (--phone) {
+      margin-top: 32px;
+    }
+  }
+  .hire-signatures > .contract-stamp {
+    top: -29px;
+    bottom: auto;
+    @media (--phone) {
+      top: -18px;
+    }
+  }
+  @media (--phone) {
+    h2 {
+      font-size: 25px;
+    }
+  }
+}
+.pact-rules {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: pact-rule;
+  li {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    align-items: baseline;
+    font-size: 17px;
+    line-height: 1.45;
+    counter-increment: pact-rule;
+    &::before {
+      color: var(--oc-orange-8);
+      font-family: var(--font-family-display);
+      font-size: 19px;
+      font-weight: 800;
+      content: counter(pact-rule);
+    }
+  }
+}
+.pact-new {
+  margin-top: 18px;
+  > summary {
+    color: var(--ui-accent);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  > p {
+    margin: 10px 0 12px;
+  }
+}
+
+/* The word is out: there is nothing else to look at. */
+.pact-out {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 880px;
+  margin: 18px auto 0;
+  padding: 44px 40px 34px;
+  border-radius: 28px;
+  background: linear-gradient(170deg, var(--oc-gray-8), var(--oc-gray-9));
+  color: var(--oc-gray-4);
+  text-align: center;
+  .pact-pair {
+    width: 100%;
+  }
+  h1 {
+    margin: 24px 0 8px;
+    color: var(--oc-white);
+    font-size: 40px;
+  }
+  p {
+    margin: 0 0 24px;
+    font-size: 19px;
+    line-height: 1.5;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-width: 220px;
+    height: 56px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+    font-size: 19px;
+    font-weight: 700;
+    &:hover {
+      background: var(--oc-gray-2);
+    }
+  }
+  .btn-success {
+    background: var(--oc-green-7);
+    color: var(--oc-white);
+    &:hover {
+      background: var(--oc-green-8);
+    }
+  }
+  ul {
+    display: grid;
+    gap: 10px;
+    margin: 34px 0 22px;
+    padding: 24px 0 0;
+    border-top: 1px solid var(--oc-gray-7);
+    list-style: none;
+    text-align: left;
+  }
+  li {
+    display: flex;
+    gap: 12px;
+    font-size: 16px;
+    line-height: 1.45;
+    .bi {
+      flex: none;
+      color: var(--oc-gray-5);
+      font-size: 18px;
+    }
+  }
+  small {
+    color: var(--oc-gray-5);
+    font-size: 14px;
+  }
+  @media (--phone) {
+    padding: 28px 18px 24px;
+    border-radius: 22px;
+    h1 {
+      margin-top: 22px;
+      font-size: 30px;
+    }
+    p {
+      font-size: 17px;
+    }
+    form,
+    .pact-taps,
+    .btn {
+      width: 100%;
+    }
+  }
+}
+.pact-taps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* On top of the other pages. */
+.pact-line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 18px;
+  padding: 10px 12px 10px 16px;
+  border-radius: var(--ui-radius);
+  background: var(--oc-gray-8);
+  > a {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    color: var(--oc-white);
+    text-decoration: none;
+    > span {
+      min-width: 0;
+    }
+  }
+  .pact-halves {
+    flex: none;
+    width: 46px;
+  }
+  b,
+  small {
+    display: block;
+  }
+  b {
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+  small {
+    color: var(--oc-gray-4);
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  form {
+    flex: none;
+    margin: 0;
+  }
+  .btn {
+    border: 0;
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+    font-weight: 700;
+  }
+  @media (--phone) {
+    gap: 8px;
+    padding-left: 10px;
+    > a {
+      gap: 10px;
+    }
+    .pact-halves {
+      width: 34px;
+    }
+    b {
+      font-size: 15px;
+    }
+    .btn {
+      padding-inline: 12px;
+    }
+  }
+}
+
+/* Whom with. */
+.pact-pick {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  margin: 18px 0 26px;
+  text-align: left;
+  .pact-halves {
+    flex: none;
+    width: 210px;
+  }
+  h1 {
+    margin: 0 0 8px;
+    text-align: left;
+  }
+  .lead {
+    margin: 0;
+  }
+  @media (--phone) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    .pact-halves {
+      width: 150px;
+    }
+  }
+}
+.pact-whom {
+  margin: 0 0 12px;
+  text-align: left;
+}
+
+/* The moment that somebody says it, on whatever page they are (site/pact.ts). */
+.pact-still::after {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: color-mix(in srgb, var(--oc-gray-9) 35%, transparent);
+  backdrop-filter: grayscale(1);
+  content: '';
+  animation: pact-still 0.35s ease-out;
+}
+@keyframes pact-still {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pact.is-new .pact-half,
+  .pact-out.is-new .pact-half,
+  .pact-still::after {
+    animation: none !important;
+  }
+}

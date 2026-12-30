@@ -267,7 +267,9 @@ def admin_notify():
     else:
       me = auth.current_user_db()
       heard, missed = push.send_all(
-        picked, lambda: (me.nickname or me.name, form.message.data, flask.url_for('welcome'))
+        picked,
+        lambda: (me.nickname or me.name, form.message.data, flask.url_for('welcome')),
+        by=me.key,
       )
       if missed:
         flask.flash('It did not go out to %s.' % util.names_of(missed), category='danger')

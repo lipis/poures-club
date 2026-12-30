@@ -156,6 +156,9 @@ anything that needs a manual step in the Google Cloud console.
   `can_see`, `can_read` or `knows` for private pages. Whoever signed in may still be
   new: `User.in_lobby`, and they see what a visitor does. The others are `User.in_crew`.
   Then make sure the sitemap, the share pictures and What's new don't give it away.
+- **What one member says to another isn't news of the club.** Its notification says who it is
+  from, `push.send(..., by=...)`, because two people may not want to hear from each other for a
+  while.
 - **A share picture has the same door as its page**, and with it goes
   `jpg(..., private=True)`, so that nothing on the way keeps it. They are drawn in
   `og_image.py`, `og_cards.py` and `og_live.py`, 1200x630 and under 600 KB, or

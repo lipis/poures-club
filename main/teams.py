@@ -930,7 +930,8 @@ def news(ref, at, left=False):
     return False
   with push.in_lang(to_db):
     title, body, url = text(job, to_db.key == whose_db.key, is_new)
-  return push.send(to_db, title, body, url, tag='contract-%s' % ref, again=True)
+  by = worker_key if to_db.key == whose_db.key else whose_db.key
+  return push.send(to_db, title, body, url, tag='contract-%s' % ref, again=True, by=by)
 
 
 def with_flag(worker_db):
@@ -1016,4 +1017,5 @@ def tell_records(job):
     title = _('Νέο ρεκόρ: {name}', name=job.user.nickname)
     body = ' · '.join('%s %s' % (_(one.name), one.shown) for one in better)
     url = flask.url_for('player_profile', username=job.user.username)
-  return push.send(job.worker, title, body, url, tag='record-%s' % job.ref, again=True)
+  tag = 'record-%s' % job.ref
+  return push.send(job.worker, title, body, url, tag=tag, again=True, by=job.user.key)

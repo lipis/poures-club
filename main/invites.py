@@ -487,7 +487,8 @@ def news(club, user_id, at, did_id, now=None):
     IN: [user_db, by_db, *keeper_dbs],
   }[invite.state]
   people = {db.key.id(): db for db in to_dbs if db and db.key.id() != did_id}
-  heard = sum(_send(to_db, club, invite, user_db, by_db) for to_db in people.values())
+  did_key = ndb.Key(model.User, did_id)
+  heard = sum(_send(to_db, club, invite, user_db, by_db, did_key) for to_db in people.values())
   if invite.state == YES and not heard:
     # Somebody has to open the door.
     with push.in_lang(user_db):
@@ -499,14 +500,14 @@ def news(club, user_id, at, did_id, now=None):
   return heard
 
 
-def _send(to_db, club, invite, user_db, by_db):
+def _send(to_db, club, invite, user_db, by_db, did_key):
   mine = to_db.key == user_db.key
   with push.in_lang(to_db):
     title, body = text(club, invite.state, user_db, mine, by_db)
     url = _url(club, invite, user_db, mine)
     if not mine and academy.keeps(to_db, club):
       url = flask.url_for('academy_bench') + '#now'
-  return push.send(to_db, title, body, url, tag=_tag(club, user_db), again=True)
+  return push.send(to_db, title, body, url, tag=_tag(club, user_db), again=True, by=did_key)
 
 
 def text(club, state, user_db, mine, by_db=None):

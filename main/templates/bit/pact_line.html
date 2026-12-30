@@ -1,0 +1,14 @@
+## On top of the pages while a word is out (control/pact.py), for whoever said it and until they
+## have heard it for the other one. Needs out.
+# import 'macro/branch.html' as branch with context
+# import 'macro/pact.html' as pact
+<div class="pact-line">
+  <a href="{{url_for('pact')}}">
+    {{pact.halves('line')}}
+    <span><b>{{out.title}}</b> <small>{{out.text}}</small></span>
+  </a>
+  <form method="POST" action="{{out.url}}">
+    {{branch.back()}}
+    <button class="btn btn-loading">{{out.button}}</button>
+  </form>
+</div>

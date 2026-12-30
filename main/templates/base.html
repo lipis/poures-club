@@ -24,6 +24,10 @@
   ## hx-history="false": we keep the pages for the back button (nav.ts), so
   ## htmx doesn't copy the whole page on every move.
   <body hx-boost="true" hx-history="false">
+    # for start in pact_pale()
+      ## Somebody that is pale for whoever is looking (control/pact.py), wherever their photo is.
+      <style>img[src^="{{start}}"],image[href^="{{start}}"]{filter:grayscale(1);opacity:.35}</style>
+    # endfor
     # include 'bit/header.html'
     # set marked = annex_marks()
     # if marked
@@ -41,8 +45,10 @@
       # if other_houses
         # include 'bit/house_bar.html'
       # endif
-      # with asked = thoughts_line(html_class)
-        # if asked
+      # with out = pact_line(html_class), asked = thoughts_line(html_class)
+        # if out
+          # include 'bit/pact_line.html'
+        # elif asked
           # include 'bit/thoughts_line.html'
         # else
           # include 'bit/training_line.html'
@@ -69,6 +75,7 @@
     # include 'bit/install.html'
     # include 'bit/app_last.html'
     # include 'bit/confirm.html'
+    # include 'bit/pact.html'
     # block scripts
     # endblock
   </body>

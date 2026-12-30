@@ -80,6 +80,7 @@ import {initNandi} from './nandi';
 import {initNightChip} from './night-chip';
 import {initOpened} from './opened';
 import {initOneOf} from './one-of';
+import {initPact, initPactOnce} from './pact';
 import {initPantaRhei} from './panta-rhei';
 import {initPicasso} from './picasso';
 import {initPicks} from './picks';
@@ -264,6 +265,7 @@ export const initPage = (): void => {
   initSummits();
   initSupport();
   initThoughts();
+  initPact();
   initTour();
   initTrace();
   initTraining();
@@ -286,6 +288,7 @@ export const initApp = (): void => {
   initInstall();
   initAppGuideOnce();
   initEggs();
+  initPactOnce();
   initSecretPages();
   initSharePage();
   initBets();

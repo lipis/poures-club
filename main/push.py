@@ -32,6 +32,7 @@ import former
 import garmin_club
 import i18n
 import model
+import pacts
 import tv_guide
 import watches
 
@@ -155,16 +156,33 @@ def reachable():
   return sorted(user_dbs, key=lambda db: (db.nickname or db.name).lower())
 
 
-def send(user_db, title, body='', url='/', tag='', ttl=TTL, again=False, session=None, but=()):
+def send(
+  user_db,
+  title,
+  body='',
+  url='/',
+  tag='',
+  ttl=TTL,
+  again=False,
+  session=None,
+  but=(),
+  by=None,
+):
   """Sends to every device of user_db. True if at least one took it: the push
   service, that is, which keeps it for ttl seconds until the phone does. A newer
   notification takes the place of the one with the same tag without a sound;
   with again the phone rings for it too. session: see send_all(). but: the ids of the
-  devices that have heard it from somewhere else."""
-  if not user_db or not user_db.active:
+  devices that have heard it from somewhere else. by: the key of whoever is behind it, for
+  what one member says or sends to another."""
+  if not user_db or not user_db.active or is_held(user_db, by):
     return False
   sub_dbs = [db for db in model.PushSubscription.of(user_db.key) if db.key.id() not in but]
   return deliver(sub_dbs, user_db.key.id(), title, body, url, tag, ttl, again, session)
+
+
+def is_held(user_db, by):
+  """Nothing rings between two members while the word is out between them (pacts.py)."""
+  return bool(by) and pacts.is_quiet(by.id(), user_db.key.id())
 
 
 def deliver(sub_dbs, who, title, body='', url='/', tag='', ttl=TTL, again=False, session=None):
@@ -204,9 +222,9 @@ def deliver(sub_dbs, who, title, body='', url='/', tag='', ttl=TTL, again=False,
   return delivered
 
 
-def send_all(user_dbs, write):
+def send_all(user_dbs, write, by=None):
   """A message somebody is waiting to see sent, to several members. write()
-  gives its (title, body, url) in the language of each. They share one
+  gives its (title, body, url) in the language of each. by: as in send(). They share one
   connection: opening a new one for every device costs a small instance more
   than the rest of the work. Returns (those it reached, those it didn't)."""
   heard, missed = [], []
@@ -215,7 +233,8 @@ def send_all(user_dbs, write):
       with in_lang(user_db):
         title, body, url = write()
       # No tag: a second message shows next to the first, not over it.
-      (heard if send(user_db, title, body, url, session=session) else missed).append(user_db)
+      took = send(user_db, title, body, url, session=session, by=by)
+      (heard if took else missed).append(user_db)
   return heard, missed
 
 
@@ -266,7 +285,9 @@ def bet(bet_db, user_db, other_db, news):
       ),
     }[news]
     url = flask.url_for('bet_view', bet_id=bet_db.key.id())
-  return send(user_db, title, body, url, tag='bet-%s' % bet_db.key.id())
+  # Whoever has to set it hears of it in any case.
+  by = other_db.key if news != 'set' else None
+  return send(user_db, title, body, url, tag='bet-%s' % bet_db.key.id(), by=by)
 
 
 def _bet_page(shown):
@@ -454,7 +475,7 @@ def slip_asked(shown):
     title = _('{name} σε προκαλεί στο Stoixismash', name=shown.starter.nickname)
     body = slip_offer(shown)
     url, tag = _slip_page(shown)
-  return send(shown.friend, title, body, url, tag=tag)
+  return send(shown.friend, title, body, url, tag=tag, by=shown.starter.key)
 
 
 def slip_answered(shown):
@@ -469,7 +490,7 @@ def slip_answered(shown):
       title = _('{name}: Μέσα!', name=name)
       body = _('{match}. Παίζεται για {n} €.', match=_slip_match(shown), n=shown.pot)
     url, tag = _slip_page(shown)
-  return send(shown.starter, title, body, url, tag=tag)
+  return send(shown.starter, title, body, url, tag=tag, by=shown.friend.key)
 
 
 def slip_settled(shown, user_db):
@@ -648,7 +669,8 @@ def match_logged(match_db, logger_db, user_db, opponent_db):
     if elo_diff:
       body += ' · Elo %s%s' % ('+' if elo_diff >= 0 else '', i18n.format_number(round(elo_diff, 1)))
     url = flask.url_for('match_view', match_id=match_db.key.id())
-  return send(user_db, title, body, url, tag='match-%s' % match_db.key.id())
+  by = logger_db.key if logger_db else None
+  return send(user_db, title, body, url, tag='match-%s' % match_db.key.id(), by=by)
 
 
 def photos_missing(today=None):
@@ -1152,7 +1174,7 @@ def new_host(night_db, user_db, by_db):
         name=name,
       )
       url = flask.url_for('poker_night', ref=night_db.ref)
-  return send(user_db, title, body, url, tag='poker-host-%s' % night_db.ref)
+  return send(user_db, title, body, url, tag='poker-host-%s' % night_db.ref, by=by_db.key)
 
 
 def poker_places(today):

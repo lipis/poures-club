@@ -78,7 +78,7 @@ def given(key, user_key, by_key):
     if branch.is_locked(user_db):
       body += ' ' + i18n.gettext('Το συμβόλαιό σου σε περιμένει για υπογραφή.')
       url = flask.url_for('branch_training', key=key)
-  push.send(user_db, title, body, url or '/', tag='branch-%s' % key)
+  push.send(user_db, title, body, url or '/', tag='branch-%s' % key, by=by_key)
 
 
 def name_of(user_db):
@@ -130,7 +130,8 @@ def said(note_key):
     title = title_of(user_db, note_db.branch)
     text = ' '.join(filter(None, (about(note_db), note_db.text)))
     url = flask.url_for('admin_branches', _anchor='note-%d' % note_key.id())
-  push.send(listener_db, title, short(text), url, tag='branch-note-%d' % note_key.id())
+  tag = 'branch-note-%d' % note_key.id()
+  push.send(listener_db, title, short(text), url, tag=tag, by=user_db.key)
 
 
 def answered(note_key):
@@ -150,9 +151,8 @@ def answered(note_key):
       url = flask.url_for('branch_training', key=branch.key, _anchor=anchor)
     else:
       url = branch.url()
-  push.send(
-    user_db, title, short(note_db.answer), url or '/', tag='branch-answer-%d' % note_key.id()
-  )
+  tag = 'branch-answer-%d' % note_key.id()
+  push.send(user_db, title, short(note_db.answer), url or '/', tag=tag, by=listener_db.key)
 
 
 def signed(key, user_key):
@@ -164,7 +164,7 @@ def signed(key, user_key):
   with push.in_lang(listener_db):
     title, text = title_of(user_db, key), i18n.gettext(ABOUT[SIGNED])
     url = flask.url_for('admin_branch', key=key)
-  push.send(listener_db, title, text, url, tag='branch-signed-%s' % key)
+  push.send(listener_db, title, text, url, tag='branch-signed-%s' % key, by=user_key)
 
 
 def title_of(user_db, key):

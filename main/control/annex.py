@@ -173,7 +173,7 @@ def proposed(at):
   with push.in_lang(giver_db):
     title = branch_talk.title_of(door.chief, annex.KEY)
     text, url = i18n.gettext('Κάτι περιμένει το OK σου.'), flask.url_for('annex')
-  push.send(giver_db, title, text, url, tag='annex')
+  push.send(giver_db, title, text, url, tag='annex', by=door.chief.key)
 
 
 def answered(at):
@@ -191,4 +191,5 @@ def answered(at):
   with push.in_lang(door.chief):
     title, text = i18n.gettext(title), i18n.gettext(text)
     url = flask.url_for('branch_training', key=annex.KEY)
-  push.send(door.chief, title, text, url, tag='annex')
+  giver_db = branches.listener()
+  push.send(door.chief, title, text, url, tag='annex', by=giver_db and giver_db.key)

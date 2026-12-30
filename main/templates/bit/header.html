@@ -204,6 +204,10 @@
             # if has_thoughts()
               <a class="account-item {{'active' if page == 'thoughts-page'}}" href="{{url_for('thoughts_box')}}"><span class="bi bi-fw bi-chat-quote"></span> {{_('Δέκα σκέψεις')}}</a>
             # endif
+            # set word = pact_way()
+            # if word
+              <a class="account-item {{'active' if page == 'pact-page'}}" href="{{word}}"><span class="bi bi-fw bi-sign-stop"></span> {{_('Η λέξη')}}</a>
+            # endif
             # if has_years(me)
               <a class="account-item {{'active' if page == 'my-years'}}" href="{{url_for('my_years')}}"><span class="bi bi-fw bi-calendar-heart"></span> {{_('Οι χρονιές σου')}}</a>
             # endif
@@ -329,9 +333,10 @@
     </a>
   # endfor
   ## Admins: send this page to somebody (site/share-page.ts). The address of a private
-  ## personal page leads them nowhere, so there it is the link that opens it.
+  ## personal page leads them nowhere, so there it is the link that opens it. quiet: there is
+  ## nobody to send this one to.
   # set sealed = secret_link() if secret_private()
-  # if current_user.admin and (sealed or not secret_private())
+  # if current_user.admin and not quiet and (sealed or not secret_private())
     <button type="button" data-share-page {{'data-share-link="%s"'|safe|format(sealed) if sealed}} aria-label="Share, or hold for the QR code">
       <span class="tabbar-icon"><span class="bi bi-share"></span></span>
       <span class="tabbar-label">Share</span>
@@ -339,6 +344,6 @@
   # endif
 </nav>
 # endif
-# if current_user.admin
+# if current_user.admin and not quiet
   # include 'bit/page_qr.html'
 # endif

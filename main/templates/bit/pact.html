@@ -1,0 +1,8 @@
+## The word of whoever is looking, on every page (control/pact.py): where site/pact.ts says it for
+## them, and what site/annex.ts asks for, so that the page of the other one is quiet at once too,
+## unless they are in the middle of something there. It is the last thing on the page, as some
+## have a [data-annex] of their own.
+# set side = pact_side()
+# if side and side.holds and not side.said
+  <form method="POST" action="{{url_for('pact_say')}}" data-pact="{{side.salt}} {{side.word|join(' ')}}" {% if not pact_busy(html_class) %}data-annex="{{side.mark}}" data-url="{{url_for('pact_now')}}"{% endif %} hidden>{{undo_form().csrf_token}}<input type="hidden" name="word"></form>
+# endif

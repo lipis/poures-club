@@ -350,7 +350,7 @@ def _both(user_id, now):
 
 def tell_asked(user_id, asked):
   """Unless it was a slip, or they have begun by then."""
-  user_db, week, _listener_db = _both(user_id, datetime.utcnow())
+  user_db, week, listener_db = _both(user_id, datetime.utcnow())
   if not user_db or not week.is_on or week.db.asked != asked or week.lines:
     return
   with push.in_lang(user_db):
@@ -359,7 +359,7 @@ def tell_asked(user_id, asked):
       'Πες μου δέκα πράγματα μέσα στην εβδομάδα. Όλα μαζί ή λίγα λίγα, τουλάχιστον ένα κάθε δύο μέρες. Τα διαβάζω μόνο εγώ.'
     )
     url = flask.url_for('thoughts_box')
-  push.send(user_db, title, body, url, tag=TAG)
+  push.send(user_db, title, body, url, tag=TAG, by=listener_db.key)
 
 
 def _due(user_id, name, said_at, now):
@@ -396,15 +396,14 @@ def tell_said(user_id):
       ' '.join(filter(None, (asks(BY_KEY.get(line.get('spark'))), line['text']))) for line in due
     ]
     url = flask.url_for('admin_thoughts', _anchor='t-%s' % due[-1]['id'])
-  push.send(
-    listener_db, far(user_db, week), short(texts), url, tag='%s-%d' % (TAG, user_id), again=True
-  )
+  tag = '%s-%d' % (TAG, user_id)
+  push.send(listener_db, far(user_db, week), short(texts), url, tag=tag, again=True, by=user_db.key)
 
 
 def tell_answered(user_id):
   """What they hear back."""
   now = datetime.utcnow()
-  user_db, _week, _listener_db = _both(user_id, now)
+  user_db, _week, listener_db = _both(user_id, now)
   due = _due(user_id, 'heard', lambda line: line.get('answered'), now) if user_db else []
   if not due:
     return
@@ -415,7 +414,8 @@ def tell_answered(user_id):
     '%s «%s»' % (line['answer'], textwrap.shorten(line['text'], 60, placeholder='…'))
     for line in due
   ]
-  push.send(user_db, title, short(texts), url, tag='%s-answer' % TAG, again=True)
+  tag = '%s-answer' % TAG
+  push.send(user_db, title, short(texts), url, tag=tag, again=True, by=listener_db.key)
 
 
 def far(user_db, week):
@@ -445,7 +445,7 @@ def reminder(week):
 def remind_all(now):
   """Every evening. Returns how many were reminded, and for how many the week is over since
   yesterday: that is for the one who listens to hear."""
-  told, over = 0, 0
+  told, over, listener_db = 0, 0, branches.listener()
   for week, user_db in everything(now):
     is_over = week.until + timedelta(days=1) == week.today and not week.db.stopped
     # On their first day they have just heard of it.
@@ -465,7 +465,8 @@ def remind_all(now):
       with push.in_lang(user_db):
         title, body = reminder(week)
         url = flask.url_for('thoughts_box')
-      told += push.send(user_db, title, body, url, tag=TAG, again=True)
+      by = listener_db and listener_db.key
+      told += push.send(user_db, title, body, url, tag=TAG, again=True, by=by)
   return told, over
 
 
@@ -480,4 +481,5 @@ def tell_over(week, user_db):
       else 'Η εβδομάδα τελείωσε χωρίς ούτε μία σκέψη.'
     )
     url = flask.url_for('admin_thoughts')
-  return push.send(listener_db, far(user_db, week), body, url, tag='%s-%d' % (TAG, week.user_id))
+  tag = '%s-%d' % (TAG, week.user_id)
+  return push.send(listener_db, far(user_db, week), body, url, tag=tag, by=user_db.key)

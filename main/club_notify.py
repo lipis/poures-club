@@ -420,8 +420,11 @@ def queue_birthdays(today=None):
 ###############################################################################
 # Something is somebody else's to run now
 ###############################################################################
-def hears(user_db, at):
-  """For whoever gave it to them: when their phone says so (branch_talk.py), if it does."""
+def hears(user_db, at, by_db):
+  """For by_db, who gave it to them: when their phone says so (branch_talk.py), if it does. ''
+  while nothing rings between the two (push.is_held())."""
+  if push.is_held(user_db, by_db.key):
+    return ''
   if not push.has_devices(user_db):
     return i18n.gettext('Δεν έχει ειδοποιήσεις στο κινητό, οπότε πες το εσύ.')
   time = slam_store.to_local(at).strftime('%H:%M')
