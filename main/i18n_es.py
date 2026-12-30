@@ -7045,7 +7045,7 @@ ES = {
   'Το πού και το πότε το ξέρει μόνο η παρέα.': 'Dónde y cuándo solo lo sabe la peña.',
   'Τίποτα ακόμα. Μόλις βγει κάτι, θα το δεις εδώ.': 'Nada todavía. En cuanto haya algo, lo verás aquí.',
   'Έξω τώρα': 'Fuera ahora mismo',
-  'Πού βρισκόμαστε': 'Dónde quedamos',
+  'Πού μαζευόμαστε': 'Dónde quedamos',
   'Κάτι ακόμα': 'Algo más',
   'π.χ. 10 χλμ. χαλαρά, και μετά καφές': 'p. ej. 10 km suaves y luego café',
   'Πες το στην παρέα': 'Díselo a la peña',

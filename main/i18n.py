@@ -7369,7 +7369,7 @@ EN = {
   'Το πού και το πότε το ξέρει μόνο η παρέα.': 'Only the crew knows where and when.',
   'Τίποτα ακόμα. Μόλις βγει κάτι, θα το δεις εδώ.': 'Nothing yet. As soon as there is something, you’ll see it here.',
   'Έξω τώρα': 'Out there now',
-  'Πού βρισκόμαστε': 'Where we meet',
+  'Πού μαζευόμαστε': 'Where we meet',
   'Κάτι ακόμα': 'Anything else',
   'π.χ. 10 χλμ. χαλαρά, και μετά καφές': 'e.g. an easy 10 km, then coffee',
   'Πες το στην παρέα': 'Tell the crew',

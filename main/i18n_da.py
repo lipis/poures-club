@@ -7045,7 +7045,7 @@ DA = {
   'Το πού και το πότε το ξέρει μόνο η παρέα.': 'Kun banden ved hvor og hvornår.',
   'Τίποτα ακόμα. Μόλις βγει κάτι, θα το δεις εδώ.': 'Ikke noget endnu. Så snart der er noget, ser du det her.',
   'Έξω τώρα': 'Ude lige nu',
-  'Πού βρισκόμαστε': 'Hvor vi mødes',
+  'Πού μαζευόμαστε': 'Hvor vi mødes',
   'Κάτι ακόμα': 'Noget mere',
   'π.χ. 10 χλμ. χαλαρά, και μετά καφές': 'f.eks. 10 rolige km og så kaffe',
   'Πες το στην παρέα': 'Sig det til banden',
