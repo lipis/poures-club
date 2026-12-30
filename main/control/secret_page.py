@@ -205,8 +205,8 @@ def in_search(endpoint):
 
 def search_urls():
   """The addresses of those pages, for the sitemap: what any visitor finds on a profile."""
-  names = [name for name in secret_pages.members().values() if name]
-  user_dbs = model.User.query(model.User.username.IN(names)).fetch()
+  names = {name for name in secret_pages.members().values() if name}
+  user_dbs = [db for db in map(model.User.known, sorted(names)) if db]
   pages = [page for db in user_dbs for page in own_pages.on_profile(db, None, is_public)]
   return [flask.url_for(page) for page in pages]
 
@@ -351,8 +351,8 @@ def secret_page_give(key):
 # The easter egg: three taps on the photo of a member
 ###############################################################################
 def egg_pages():
-  """{key: the username} of the pages an egg opens right now: the public ones, and
-  /42195/, which has no switch."""
+  """{key: whose it is, as User.known_as} of the pages an egg opens right now: the public
+  ones, and /42195/, which has no switch."""
   pages = {eggs.RUNS: my_runs.OWNER}
   pages.update((key, secret_pages.member_of(key)) for key in secret_pages.PAGES if is_open(key))
   return pages
@@ -365,9 +365,11 @@ def photo_tapped(username):
   me = viewer()
   if not eggs.is_on(me):
     flask.abort(404)
-  key = next((key for key, name in egg_pages().items() if name == username.lower()), None)
-  owner_db = model.User.get_by('username', username) if key else None
+  owner_db = model.User.get_by('username', username.lower())
   if not owner_db or not owner_db.active:
+    return flask.jsonify({})
+  key = next((key for key, name in egg_pages().items() if name == owner_db.known_as), None)
+  if not key:
     return flask.jsonify({})
   if me and me.key != owner_db.key:
     eggs.found_page(me.key, key, slam_store.today())

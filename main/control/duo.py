@@ -63,7 +63,7 @@ def with_rider(f):
 
   @functools.wraps(f)
   def decorated_function(*args, **kwargs):
-    rider_db = model.User.get_by('username', duo.RIDER)
+    rider_db = model.User.known(duo.RIDER)
     if not rider_db or not rider_db.active:
       flask.abort(404)
     return f(rider_db, *args, **kwargs)
@@ -227,7 +227,7 @@ def duo_page(rider_db):
       form=DuoForm() if duo.can_add(viewer()) else None,
       sees_doors=secret_pages.always_sees('duo', viewer()),
       log=my_runs,
-      maker=model.User.get_by('username', my_runs.OWNER) if page['other'] else None,
+      maker=model.User.known(my_runs.OWNER) if page['other'] else None,
       garmin=garmin_club,
       page=page,
     )

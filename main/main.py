@@ -211,6 +211,7 @@ def load_config_db():
   migrate.tennis_from_player(config.CONFIG_DB)
   migrate.phones(config.CONFIG_DB)
   migrate.band_page(config.CONFIG_DB)
+  migrate.one_username(config.CONFIG_DB)
   migrate.said_yes(config.CONFIG_DB)
   migrate.chess_flags(config.CONFIG_DB)
   app.config.update(

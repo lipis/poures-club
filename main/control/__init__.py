@@ -78,6 +78,7 @@ from .camps import *
 from .academy import *
 from .athletes import *
 from .athlete_details import *
+from .username import *
 from .page_qr import *
 from .rule_change import *
 from .slam import *

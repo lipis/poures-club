@@ -58,7 +58,7 @@ def with_owner(f):
 
   @functools.wraps(f)
   def decorated_function(*args, **kwargs):
-    owner_db = model.User.get_by('username', my_runs.OWNER)
+    owner_db = model.User.known(my_runs.OWNER)
     if not my_runs.is_owner(owner_db):
       flask.abort(404)
     return f(owner_db, *args, **kwargs)

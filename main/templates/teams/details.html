@@ -7,8 +7,8 @@
     <fieldset class="account-panel">
       <legend>{{_('Τα στοιχεία σου')}}</legend>
       <div class="account-pair">
-        {{forms.text_field(form.name, autocomplete='name', maxlength=80)}}
-        {{forms.text_field(form.nickname, autocomplete='nickname', maxlength=longest)}}
+        {{forms.username_field(form.nickname, user_db, autocomplete='nickname', maxlength=longest)}}
+        {{forms.text_field(form.name, autocomplete='name', maxlength=80, **{'data-preview-input': 'name'})}}
       </div>
       <div class="form-group">
         <label class="flag-pick">

@@ -32,7 +32,7 @@
           <li>We count how many watch Poures TV, when, and what is on. Only numbers are kept, and never who. While it is on, the members see the names of those who watch it signed in.</li>
           <li>No ads, nothing sold, nothing shared. Cookies only keep you signed in, and remember your ticket and your free chips if you came to watch a match.</li>
           <li>Play fair. It's free and comes as is.</li>
-          <li>Want something changed or deleted? Tell <a href="{{url_for('player_profile', username='lipis')}}">Lipis</a>.</li>
+          <li>Want something changed or deleted? Tell <a{{player_href(maker)}}>Lipis</a>.</li>
         </ul>
         # elif get_lang() == 'es'
         <ul class="rule-list rule-list-columns">
@@ -44,7 +44,7 @@
           <li>Contamos cuánta gente ve Poures TV, cuándo y qué. Solo guardamos números, y nunca de quién son. Mientras la ven, los miembros ven los nombres de quienes han entrado con su cuenta.</li>
           <li>Sin anuncios, no vendemos nada, no compartimos nada. Las cookies solo sirven para que sigas dentro y para recordar tu entrada y tus fichas gratis si viniste a ver un partido.</li>
           <li>Juega limpio. Es gratis y es como es.</li>
-          <li>¿Quieres que se cambie o se borre algo? Díselo a <a href="{{url_for('player_profile', username='lipis')}}">Lipis</a>.</li>
+          <li>¿Quieres que se cambie o se borre algo? Díselo a <a{{player_href(maker)}}>Lipis</a>.</li>
         </ul>
         # elif get_lang() == 'da'
         <ul class="rule-list rule-list-columns">
@@ -56,7 +56,7 @@
           <li>Vi tæller, hvor mange der ser Poures TV, hvornår og hvad. Vi gemmer kun tal, og aldrig hvem. Mens det kører, ser medlemmerne navnene på dem, der ser med og er logget ind.</li>
           <li>Ingen reklamer, intet sælges, intet deles. Cookies holder dig bare logget ind og husker din billet og dine gratis jetoner, hvis du kom for at se en kamp.</li>
           <li>Spil fair. Det er gratis og er, som det er.</li>
-          <li>Vil du have noget ændret eller slettet? Sig det til <a href="{{url_for('player_profile', username='lipis')}}">Lipis</a>.</li>
+          <li>Vil du have noget ændret eller slettet? Sig det til <a{{player_href(maker)}}>Lipis</a>.</li>
         </ul>
         # else
         <ul class="rule-list rule-list-columns">
@@ -68,7 +68,7 @@
           <li>Μετράμε πόσοι βλέπουν Poures TV, πότε και τι. Κρατάμε μόνο νούμερα, και ποτέ ποιοι ήταν. Όσο παίζει, τα μέλη βλέπουν τα ονόματα όσων το βλέπουν συνδεδεμένοι.</li>
           <li>Χωρίς διαφημίσεις, δεν πουλάμε, δεν μοιράζουμε τίποτα. Cookies μόνο για να μένεις μέσα, και για να θυμόμαστε το εισιτήριό σου και τις δωρεάν μάρκες σου, αν ήρθες να δεις έναν αγώνα.</li>
           <li>Παίζουμε τίμια. Είναι δωρεάν και είναι όπως είναι.</li>
-          <li>Θες να αλλάξει ή να σβηστεί κάτι; Πες το στον <a href="{{url_for('player_profile', username='lipis')}}">Lipi</a>.</li>
+          <li>Θες να αλλάξει ή να σβηστεί κάτι; Πες το στον <a{{player_href(maker)}}>Lipi</a>.</li>
         </ul>
         # endif
       </section>

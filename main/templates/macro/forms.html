@@ -53,6 +53,19 @@
 # endmacro
 
 
+## The username of user_db, and under it the address of the page that comes out of it. The
+## site works it out as they type (site/username.ts). label= as above, and says= is for a
+## form about somebody else.
+# macro username_field(field, user_db, label=None, beside='', says='')
+  <div class="form-group {{'has-error' if field.errors}}">
+    {{field.label(label or _(field.label.text), class='control-label')}}
+    <div class="field-beside">{{field(class='form-control', type='text', spellcheck='false', **dict(kwargs, **{'data-preview-input': 'nickname', 'data-username': url_for('username_check', user=user_db.key.id() if user_db.key else 0, l='en' if label else None)}))}} {{beside}}</div>
+    <p class="help-block" data-username-problem aria-live="polite" {{'hidden' if not field.errors}}>{% for error in field.errors %}{{_(error)}} {% endfor %}</p>
+    <p class="help-block" data-username-page {{'hidden' if field.errors}}>{{says or _('Έτσι σε βλέπουν όλοι. Η σελίδα σου:')}} <b>{{request.host}}/<span data-username-link>{{user_db.link_of(field.data or '') or '…'}}</span></b></p>
+  </div>
+# endmacro
+
+
 # macro number_field(field)
   {{input_field(field, type='number', **kwargs)}}
 # endmacro
