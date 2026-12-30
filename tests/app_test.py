@@ -14431,7 +14431,9 @@ class AppTest(unittest.TestCase):
     day = day_in_greece() - timedelta(9)
     self.client.post('%sbravo/%d/%s/' % (self.BENCH, ann.key.id(), day))
     self.tap_newcomer(self.model.User.get_by('username', 'zoe'), 'later')
-    self.assertEqual(came('leo'), [('Leo ήρθε στους Πουρέδες', 'Τρέξιμο, ποδήλατο ή αργότερα;', now)])
+    self.assertEqual(
+      came('leo'), [('Leo ήρθε στους Πουρέδες', 'Τρέξιμο, ποδήλατο ή αργότερα;', now)]
+    )
     mia = self.stored(mia)
     mia.lang = 'en'
     mia.put()
