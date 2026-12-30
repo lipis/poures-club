@@ -20,7 +20,12 @@ def push_bell_key():
     return ''
 
 
-app.jinja_env.globals['push_bell_key'] = push_bell_key
+def push_hears():
+  """What whoever is looking would hear about, or '' for those with no bell."""
+  return push.hears(auth.account_db()) if push_bell_key() else ''
+
+
+app.jinja_env.globals.update(push_bell_key=push_bell_key, push_hears=push_hears)
 
 
 @app.route('/app/push/', methods=['POST'])

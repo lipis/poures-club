@@ -36,6 +36,7 @@ import watches
 
 from main import app
 
+from .club import say_handed
 from .club_home import ranking_url
 from . import invite as invite_pages
 from . import meeting as meeting_pages
@@ -125,6 +126,8 @@ def summit_rows():
 def clubs():
   """Every club in one place, tennis first. Each club's
   own page lives under /clubs/<club>/."""
+  if viewer():
+    say_handed(viewer())
   return flask.render_template(
     'clubs.html',
     html_class='clubs-page',
