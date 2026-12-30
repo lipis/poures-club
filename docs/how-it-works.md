@@ -246,7 +246,7 @@ thing on the front page for whoever visits.
    three minutes, and then the programme goes on.
 2. **There are channels.** Poures TV has tennis before anything else and Poures TV 2 the
    other clubs. One is for small children, the cinema shows trailers of films that nobody has
-   made, and the shop nothing but ads. The crew has one more for itself.
+   made, and the shop has teleshopping and nothing but ads. The crew has one more for itself.
 3. **It has very few buttons.** Skip the ads, ask for more of them, or see it bigger or in a
    small window. For anything else they turn to another channel, and whoever has had too much
    tennis does it with one tap. Their own browser remembers which one they like.
@@ -337,10 +337,11 @@ thing on the front page for whoever visits.
    and then, because there is something new every minute. With nobody in the chair the
    score takes its time, so they never stop.
 4. **An ad gives nothing away.** It says what whoever watches can find on the site
-   anyway, and never money or an address, because a TV can hang on a wall. There are two
+   anyway, and never money or an address, because a TV can hang on a wall. There are three
    exceptions. One is what is on the match on court (Stoixismash): every member who
-   is signed in sees who has put how much on whom, the two who play too. The other is the
-   dinner of a bet with paparazzi (Bets), and only as much of it as they want.
+   is signed in sees who has put how much on whom, the two who play too. Another is the
+   dinner of a bet with paparazzi (Bets), and only as much of it as they want. And the shop
+   says about how much a thing costs, where somebody sells it.
 5. **There is music too.** A band puts its concerts on it, its songs, flyers with what it has
    to say, and sometimes a line on its blackboard, the same for everybody. The strips at the
    foot of a flyer have its Instagram, so you know whom to follow. A song is silent until you
@@ -350,6 +351,20 @@ thing on the front page for whoever visits.
    Once the night is over the same tap says that you were there, also for the ones from before
    the site. Every night that you were at is on the back of your own T-shirt, which comes as a
    PDF for a print shop and as a story. Nobody has one before their first night.
+6. **The shop has nothing to sell.** The things of the club come on one after the other on the
+   shop channel, and now and then one of them between the shows: the T-shirt of the tour, the
+   poster of the next draw and, for whoever is signed in, what a card table needs. "Buy now"
+   means that a shop somewhere has it, and a tap opens our own page that says which one.
+   "Coming soon" is for what isn't ready yet. The poster is free, and the T-shirt costs a night
+   out.
+7. **The pub has a blackboard outside its door.** Whoever may see the evenings of the Bulldogs
+   reads the next one on it: when it is and why, and never who comes or where. Everybody else
+   reads the special of the day, one for each day of the week, that no pub has ever had: a quiz
+   with one question, or a ball game with a ball that is small and yellow.
+8. **A few are real**, for what somebody of the club does for a living. They say what the
+   company says on its own site, in a drawing of ours, with a stamp on it that this one is real.
+   They say that it is of somebody from the club, and not of whom. A tap opens the site of the
+   company, and the TV stays on.
 
 ## Bets
 

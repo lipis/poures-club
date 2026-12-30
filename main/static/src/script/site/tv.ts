@@ -257,6 +257,10 @@ export class Tube {
     for (const image of all<HTMLImageElement>('img', spot))
       image.addEventListener('load', () => fit(spot), {once: true});
     void spot.offsetWidth; // so that it fades in
+    // Nor have the words, when nothing was written in these letters before.
+    void document.fonts?.ready.then(() => {
+      if (this.spot === spot) fit(spot);
+    });
     spot.classList.add('is-on');
     start(spot);
   }

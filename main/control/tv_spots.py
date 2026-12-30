@@ -1,10 +1,11 @@
 """Poures TV: what the channel shows between the matches, and in its small window while
 somebody plays (control/tv.py).
 
-There are no advertisers. An ad is the crew's own news dressed up as something from TV: a
-medicine for whoever just lost Elo, the place above yours as a flat for sale, the last
-game of chess, a pub that knows nothing about its basement. Everything one of them says is
-true.
+Nobody pays for one. An ad is the crew's own news dressed up as something from TV: a medicine
+for whoever just lost Elo, the place above yours as a flat for sale, the last game of chess, a
+pub that knows nothing about its basement. Everything one of them says is true. What the shop
+has is in tv_shop.py, the blackboard outside the pub in tv_board.py, and the few that are real
+ads, for the work of somebody from the club, in tv_friends.py.
 
 They are targeted. Each kind has a function here that takes a Viewer and answers with what
 the ad needs, or None when it has nothing to say to them, and each says on the screen why
@@ -21,7 +22,7 @@ An ad only says what its viewer finds on the site too, so it asks the same funct
 the page that it opens. Mind that a TV can hang on a wall: nothing that is a secret, no
 money and nobody's address, whoever is watching, and of a closed club (clubs.CLOSED) only
 its door. Only what is on the match that they watch has its euros (coupons()), for the
-ones who see them on the site too.
+ones who see them on the site too, and what a thing costs in a shop.
 
 The words are in templates/tv/spot/<kind>.html, the looks in tv-spots.css.
 """
@@ -81,7 +82,7 @@ COUPONS = 3  # of a match in one ad, the biggest ones
 MOST = 16  # ads in one go; then the page asks for more
 
 # Whose news it is, in the order that they take turns. LIVE is everybody's: it's happening.
-LIVE, ME, MINE, COURT, REST = 'live', 'me', 'mine', 'court', 'rest'
+LIVE, ME, MINE, COURT, SALE, REST = 'live', 'me', 'mine', 'court', 'sale', 'rest'
 
 # sign: what the boards behind the court write, in English as everything on them.
 # title: how the programme calls it. seconds: how long it takes to read.
@@ -1006,7 +1007,7 @@ def spots(viewer, dice=random):
   them, one from their clubs, one about the two on the court and one of the rest, and again
   from the start. So the first ones are the ones that matter to them, and no two of the same
   club come one after the other when it can be helped."""
-  piles = {near: [] for near in (LIVE, ME, MINE, COURT, REST)}
+  piles = {near: [] for near in (LIVE, ME, MINE, COURT, SALE, REST)}
   for kind in KINDS:
     ready = spot_of(kind, viewer)
     if ready:

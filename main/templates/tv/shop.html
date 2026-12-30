@@ -1,0 +1,19 @@
+## One of the things in the shop (control/tv_shop.py): our own picture of it (tv/goods.html), what it
+## is, what it costs when somebody has it, and along the bottom what one can do about it.
+# import 'tv/goods.html' as goods
+<div class="buy-set ts-box is-{{show.thing}}">
+  <div class="buy-stage">
+    <div class="buy-art" aria-hidden="true">{{goods.picture(show.thing, show)}}</div>
+    # if show.euros
+      <p class="buy-price"><small>{{_('περίπου')}}</small> <b>{{(show.euros * 100)|euros}}</b></p>
+    # endif
+  </div>
+  <div class="ts-say {{'ts-box' if show.thing == 'case'}}">
+    <p class="ts-head">{{show.name}}</p>
+    <p class="ts-line">{{show.line}}</p>
+    # if show.note
+      <p class="ts-note">{{show.note}}</p>
+    # endif
+  </div>
+</div>
+<p class="buy-bar is-{{show.state}}"><b><span class="bi bi-{{show.icon}}" aria-hidden="true"></span> {{show.label}}</b> <span>{{show.word}}</span></p>
