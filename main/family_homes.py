@@ -87,6 +87,13 @@ def keeps_the_list(me):
   return opens(me) or bool(me and me.is_keeper and me.db.heads and not family.is_new(me.db))
 
 
+def head_dbs():
+  """The head of the families as a member of the club, in a list: empty while there is none."""
+  return [
+    one.user_db for one in everyone() if one.user_db and keeps_the_list(one) and not opens(one)
+  ]
+
+
 def has_key(me, keeper):
   """Whether somebody may go into the house of that keeper, as they do. To the first house
   there is no key but the one its keeper gives."""

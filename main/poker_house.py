@@ -1,5 +1,5 @@
 """The places of the poker club. Every member has their own, by the name the crew
-gives it (poker_store.own_place()), and says what holds in it: five house rules
+gives it (poker_store.own_place()), and says what holds in it: its house rules
 and what it covers of the deck, the chips and the mat (house_rules.py). Whoever
 runs the club can say it for anybody, one place after the other, and changes what
 is there (Lipis, 2026-12-30).
@@ -65,6 +65,11 @@ class House(
   hasn't used. fire, balcony, kids: whether it has any. area: its part of the city, and gang:
   whose turf it is there (poker_turf.py), '' until the place is set up. photo: the version
   of its photo, '' without one. number: its place in the table, None without a hand."""
+
+  @property
+  def laid(self):
+    """(its rules that are on the five cards, the ones around the table)."""
+    return house_rules.laid(self.rules)
 
   @property
   def unsaid(self):

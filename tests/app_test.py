@@ -8257,8 +8257,14 @@ class AppTest(unittest.TestCase):
       ('Djokovic', 'nole'),
       ('Magnus', 'magnus'),
       ('Gus', 'gus'),
+      ('Kipchoge', 'kipchoge'),
     ):
       self.assertIn('<a class="tour-rival" href="/%s/" aria-label="%s">' % (key, name), page)
+    # The GOAT of running has a card of his own, where the Marathon club opens.
+    goat = '<a class="tour-rival tour-goat" href="/kipchoge/">'
+    self.assertEqual(page.count(goat), 1)
+    cover = page.split('data-tour-slide="marathon-cover"')[1].split('data-tour-slide=')[0]
+    self.assertIn(goat, cover)
 
   def test_my_year_before_christmas(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2025, 5, 4))
@@ -28405,19 +28411,19 @@ class AppTest(unittest.TestCase):
     self.assertEqual(re.findall(r'name="(.*?)" value="(.*?)" checked', page), [('area', luck)])
     # Looking changes nothing.
     self.assertIsNone(self.model.PokerHouses.get_by_id('poker'))
-    # The cards go in the order of the taps, five of them, one for each topic.
+    # As many as they like, one answer to each question but for those that go along.
+    rules = [
+      *('smoke-out', 'shoes-off', 'drinks-house', 'drinks-coaster', 'noise-ten', 'until-dawn'),
+      *('guests-yes', 'pets-dog', 'pets-cat', 'late-wait', 'drunk-sofa', 'drunk-taxi'),
+    ]
     data = {
-      'rule': ['smoke-out', 'smoke-in', 'shoes-off', 'until-dawn', 'pets-dog', 'late-wait', 'nope'],
-      'order': 'late-wait,pets-dog,smoke-out',
-      **{'deck': 'kem', 'chips': 'none', 'mat': 'nope'},
+      'rule': [*rules, 'smoke-in', 'nope'],
+      **{'deck': 'kem', 'chips': 'none', 'mat': 'nope', 'area': 'manhattan'},
     }
     response = self.client.post(url, data=data)
     self.assertTrue(response.location.endswith('/clubs/poker/#houses'))
     house = poker_house.of(self.alice)
-    self.assertEqual(
-      [rule.key for rule in house.rules],
-      ['late-wait', 'pets-dog', 'smoke-out', 'shoes-off', 'until-dawn'],
-    )
+    self.assertEqual([rule.key for rule in house.rules], rules)
     self.assertEqual(self.supplies_of(self.alice), ['kem', False, True])
     # Its first hand came with that, and no other save changes it.
     self.assertEqual(len(house.cards), 5)
@@ -28425,14 +28431,15 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/clubs/poker/').get_data(as_text=True)
     self.assertIn('Τα πρώτα σου φύλλα: ' + house.hand, page)
     page = self.client.get(url).get_data(as_text=True)
-    # Five rules, two of the three, where it is, and the balcony of whoever smokes there. Which
-    # kind of mat it has nobody has said.
-    self.assertEqual(page.count('checked'), 9)
+    # Its rules, two of the three, where it is, and the balcony of whoever smokes there. Which
+    # kind of mat it has nobody has said. All the others are still there to tap.
+    self.assertEqual(re.findall(r'name="rule" value="(.*?)" checked', page), rules)
+    self.assertEqual(page.count('checked'), len(rules) + 4)
     self.assertIn('name="balcony" value="balcony" checked', page)
-    self.assertIn('name="order" value="late-wait,pets-dog,smoke-out,shoes-off,until-dawn"', page)
+    self.assertNotIn('disabled', page)
     # Back to the night they came from, and never to another site.
     for back, where in (('/poker/12/', '/poker/12/'), ('https://evil.example/', None)):
-      response = self.client.post(url, data={'rule': 'smoke-no', 'order': '', 'next': back})
+      response = self.client.post(url, data={'rule': 'smoke-no', 'area': 'manhattan', 'next': back})
       self.assertNotIn('evil', response.location)
       if where:
         self.assertTrue(response.location.endswith(where), response.location)
@@ -28460,7 +28467,7 @@ class AppTest(unittest.TestCase):
       return self.client.get('/clubs/poker/').get_data(as_text=True)
 
     # Theirs is for whoever lives there, and for whoever runs the club.
-    data = {'rule': 'smoke-out', 'order': '', 'deck': 'other', 'mat': 'none'}
+    data = {'rule': 'smoke-out', 'area': 'brooklyn', 'deck': 'other', 'mat': 'none'}
     self.login(self.alice)
     self.assertEqual(self.client.get(url(self.bob)).status_code, 403)
     self.assertEqual(self.client.post(url(self.bob), data=data).status_code, 403)
@@ -28520,7 +28527,7 @@ class AppTest(unittest.TestCase):
 
     self.poker_players()
     self.login(self.alice)
-    taps = {'rule': ['pets-dog', 'smoke-no'], 'order': 'smoke-no', 'deck': 'kem', 'chips': 'none'}
+    taps = {'rule': ['smoke-no', 'pets-dog'], 'area': 'jersey', 'deck': 'kem', 'chips': 'none'}
     self.client.post('/poker/house/', data={**taps, 'kids': 'kids'})
     house, was = poker_house.of(self.alice), poker_house.said(self.alice)
     night_db = self.new_night(place='')
@@ -28529,7 +28536,7 @@ class AppTest(unittest.TestCase):
     self.member_of('trinity', 'poker', owns=['poker'])
 
     def change(**data):
-      return self.client.post(url, data={'rule': 'late-start', 'order': '', **data})
+      return self.client.post(url, data={'rule': 'late-start', 'area': 'brooklyn', **data})
 
     # The way there is in its line on the Poker page, and on every night at the place.
     self.login(founder)
@@ -28582,9 +28589,8 @@ class AppTest(unittest.TestCase):
     GooglePhotos(self)
     self.login(self.alice)
     # Tapped and not saved: they are in the address (site/house.ts), and nowhere else.
-    tapped = 'late-wait%2Cpets-dog%2Cpets-cat%2Cnope&deck=kem&mat=none&kids=kids&area=manhattan'
-    page = self.page('/poker/house/?order=' + tapped)
-    self.assertIn('name="order" value="late-wait,pets-dog"', page)
+    tapped = 'deck=kem&mat=none&kids=kids&area=manhattan&rule=pets-dog&rule=late-wait&rule=nope'
+    page = self.page('/poker/house/?' + tapped)
     self.assertEqual(
       re.findall(r'name="(.*?)" value="(.*?)" checked', page),
       [
@@ -28593,8 +28599,7 @@ class AppTest(unittest.TestCase):
       ],
     )
     self.assertIn(
-      'name="next" value="/poker/house/?order=%s#google-photos"' % '&amp;'.join(tapped.split('&')),
-      page,
+      'name="next" value="/poker/house/?%s#google-photos"' % tapped.replace('&', '&amp;'), page
     )
     self.assertIsNone(self.model.PokerHouses.get_by_id('poker'))
 
@@ -28765,7 +28770,7 @@ class AppTest(unittest.TestCase):
       return 'name="fire" value="fire" checked' in self.page(path)
 
     # A tap on the form, with the rest, by whoever lives there.
-    taps = {'rule': 'smoke-out', 'order': 'smoke-out'}
+    taps = {'rule': 'smoke-out', 'area': 'brooklyn'}
     self.login(self.alice)
     self.assertFalse(lit(mine))
     self.client.post(mine, data=taps)
@@ -28782,8 +28787,8 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.supplies_of(self.alice), [True, False, True])
     self.assertTrue(lit(mine))
     # Tapped and not saved yet, on the way to Google Photos and back.
-    self.assertFalse(lit(mine + '?order=smoke-out&deck=kem'))
-    self.assertTrue(lit(mine + '?order=&fire=fire'))
+    self.assertFalse(lit(mine + '?area=brooklyn&rule=smoke-out&deck=kem'))
+    self.assertTrue(lit(mine + '?area=brooklyn&fire=fire'))
 
     # Whoever runs the club puts it out, and takes that back.
     self.login(neo)
@@ -28793,7 +28798,8 @@ class AppTest(unittest.TestCase):
     self.client.post(url + 'back/')
     self.assertTrue(poker_house.of(self.alice).fire)
     # A place that has only that says so too.
-    self.client.post('/poker/house/%d/' % self.bob.key.id(), data={'order': '', 'fire': 'fire'})
+    bobs = '/poker/house/%d/' % self.bob.key.id()
+    self.client.post(bobs, data={'area': 'jersey', 'fire': 'fire'})
     night_db.place = 'Boboσπιτο'
     night_db.put()
     self.assertEqual(burning(self.alice, night), (['Boboσπιτο'], 0))
@@ -28852,6 +28858,50 @@ class AppTest(unittest.TestCase):
     self.assertIn('pets-cat fire', there)
     self.assertNotIn('pets-cat !fire', there + gone)
 
+  def table_on(self, page):
+    """The table of the place on a page: the rules on its cards, '' for a card without one,
+    and what is on each side of it that isn't waiting for a tap."""
+    cards = re.findall(r'<li class="house-card [^"]*" data-rule="(.*?)"', page)
+    sides = re.findall(r'(?s)<ul class="house-around">(.*?)</ul>', page)
+    around = r'<li class="house-(?:mini|pet )" data-(?:rule|home)="(.*?)"'
+    return cards, [re.findall(around, side) for side in sides]
+
+  def test_poker_house_has_five_cards_and_the_rest_around_the_table(self):
+    import house_rules
+    import poker_house
+
+    self.poker_players()
+    self.login(self.alice)
+    form, night = '/poker/house/', '/poker/%d/' % self.new_night(place='').key.id()
+    best = ['smoke-no', 'shoes-off', 'drinks-house', 'noise-ten', 'until-one']
+    rest = ['drinks-coaster', 'guests-ask', 'pets-dog', 'pets-cat', 'pets-feed', 'late-wait']
+    poker_house.save(self.alice, [*rest, *best])
+    # Half of the small ones on each side, with the cat over there and the dog in front. It has
+    # one of the shoes from the door.
+    sides = [
+      ['drinks-coaster', 'pets-feed', 'pets-cat'],
+      ['guests-ask', 'late-wait', 'pets-dog shoes-off'],
+    ]
+    for path in (form, night, '/clubs/poker/'):
+      page = self.page(path)
+      self.assertEqual(self.table_on(page), (best, sides), path)
+      for words in ('<small>Παρέα</small> <b>Ρώτα πρώτα</b>', 'Έχει γάτα</b>', 'Έχει σκύλο</b>'):
+        self.assertIn(words, page)
+    # The line that opens on a phone has all of them, the five first.
+    signs = re.findall(r'<img class="(.*?)" src="/p/img/house/(\S+)\.svg"', self.page(night))
+    self.assertEqual(signs, [('', rule) for rule in best] + [('is-small', rule) for rule in rest])
+    # On the form both animals are there to come with a tap, and it knows what goes along.
+    poker_house.save(self.alice, ['late-round'])
+    page = self.page(form)
+    self.assertEqual(self.table_on(page), (['late-round', '', '', '', ''], [[], []]))
+    self.assertEqual(page.count('class="house-pet is-off"'), 3)
+    along = re.findall(r'name="rule" value="(\S+)" (?:checked)? data-along>', page)
+    self.assertEqual(sorted(along), sorted(house_rules.ALONG))
+    # Everywhere else what isn't there is left out, with its side of the table.
+    self.assertEqual(self.table_on(self.page(night))[1], [])
+    poker_house.save(self.alice, ['pets-cat'])
+    self.assertEqual(self.table_on(self.page(night)), ([''] * 5, [['pets-cat']]))
+
   def stops_on(self, page):
     """The stops of the subway under the houses of a page: [(gang, area)], those that are
     there and those of the form that wait for a tap."""
@@ -28869,7 +28919,7 @@ class AppTest(unittest.TestCase):
     neo = self.member_of('neo', 'poker', owns=['poker'])
     mine, url = '/poker/house/', '/poker/house/%d/' % self.alice.key.id()
     night = '/poker/%d/' % self.new_night(place='').key.id()
-    taps = {'rule': 'pets-cat', 'order': 'pets-cat', 'chips': 'old'}
+    taps = {'rule': 'pets-cat', 'chips': 'old'}
 
     def gang():
       return poker_house.of(self.alice).gang
@@ -29404,7 +29454,7 @@ class AppTest(unittest.TestCase):
 
     self.poker_players()
     night = '/poker/%d/' % self.new_night(place='').key.id()
-    form, taps = '/poker/house/', {'rule': ['pets-cat', 'noise-eleven'], 'order': 'pets-cat'}
+    form, taps = '/poker/house/', {'rule': ['pets-cat', 'noise-eleven'], 'area': 'brooklyn'}
 
     def parts(page):
       return {part for part in self.home_on(page)[0] if re.search('kids|noise', part)}
@@ -30300,7 +30350,7 @@ class AppTest(unittest.TestCase):
     for user_db in (self.alice, self.bob):
       poker_house.save(user_db, ['pets-cat'])
       self.login(user_db)
-      felts += re.findall(r'<div class="house-felt" style="(.*?)">', self.page('/poker/house/'))
+      felts += re.findall(r'<div class="house-felt ?" style="(.*?)">', self.page('/poker/house/'))
     grounds = [ground for ground, _line, _signs in card_backs.GROUNDS.values()]
     for user_db, felt in zip((self.alice, self.bob), felts, strict=True):
       ground, line = re.fullmatch(r'--felt: (#\w{6}); --line: (#\w{6})', felt).groups()
@@ -37698,6 +37748,51 @@ class AppTest(unittest.TestCase):
     tap('ideas/%d/' % idea.key.id(), **{'is': 'gone'})
     self.assertIsNone(ideas.query().get())
     self.assertEqual(people.query(people.home == his.home).count(), 1)
+
+  def test_the_rules_of_the_head_of_the_families(self):
+    """In their list, with a line to the one who listens, and for that one in the admin too. The
+    other admins have never heard of it."""
+    opener = self.start_family()
+    hers = self.open_house(self.carol)
+    room, admin = '/family/homes/', '/admin/branches/families/'
+    say = lambda text='Hello?': self.client.post(
+      '/branches/families/say/', data={'text': text, 'next': room}
+    )
+    self.assertIn('Nobody yet, so it is yours to run.', self.page(admin))
+    self.login(self.carol)
+    self.assertEqual(say().status_code, 404)
+
+    # Whoever opens the houses ticks it on one, and nobody gives it from the admin.
+    self.login(opener)
+    self.client.post('/family/homes/%d/head/' % hers.key.id())
+    card = self.card(room)
+    self.assertIn('Αρχηγός των οικογενειών: οι κανόνες', card)
+    self.assertNotIn('<form', card)
+    self.assertIn('It goes with a house.', self.page(admin))
+    self.assertEqual(self.client.post(admin, data={'to': ''}).status_code, 404)
+
+    self.login(self.carol)
+    self.assertIn('<details class="branch-rules" open>', self.card(room))
+    self.client.post('/branches/families/read/', data={'next': room})
+    self.assertIn('Τους διάβασες στις', self.card(room))
+    self.assertTrue(say('A song for each house').location.endswith(room))
+    self.assertIn('A song for each house', self.card(room))
+
+    lists = ('/admin/branches/', '/admin/user/', '/admin/user/%d/update/' % self.carol.key.id())
+    for user_db, sees in ((opener, True), (self.admin, False)):
+      self.login(user_db)
+      self.assertEqual(self.client.get(admin).status_code, 200 if sees else 404)
+      for path in lists:
+        page = self.page(path)
+        self.assertEqual('The families' in page, sees, path)
+        self.assertEqual('A song for each house' in page, sees and path == lists[0], path)
+      self.assertEqual(say().status_code, 404)
+
+    # It is over with the tick.
+    self.login(opener)
+    self.client.post('/family/homes/%d/head/' % hers.key.id())
+    self.login(self.carol)
+    self.assertEqual(say().status_code, 404)
 
   def test_a_house_can_look_its_own_way(self):
     from unittest import mock

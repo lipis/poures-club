@@ -166,14 +166,10 @@ def poker_house_rules(user_id=None):
   rest = poker_house.missing(user_db.key) if poker_store.runs_club(me) and not back else []
   if form.validate_on_submit():
     data = flask.request.form
-    rules, more = None, {}  # the question on the Poker page is only about what the place has
-    if 'order' in data:
-      # The cards go in the order of the taps, which only the script knows.
-      tapped = data['order'].split(',')
-      rules = sorted(
-        data.getlist('rule'), key=lambda key: tapped.index(key) if key in tapped else len(tapped)
-      )
-      more = about(data)
+    rules, more = None, {}
+    # The question on the Poker page is only about what the place has, and not where it is.
+    if 'area' in data:
+      rules, more = data.getlist('rule'), about(data)
     dealt = poker_house.save(user_db, rules, house_rules.covered(data), **more)
     house = poker_house.of(user_db)
     new = bool(house.rules) and not (was or {}).get('rules')
@@ -187,10 +183,10 @@ def poker_house_rules(user_id=None):
       show_open(house, new)
     return flask.redirect(util.get_next_url(to or table_url()))
   house = poker_house.of(user_db)
-  if 'order' in flask.request.args:
+  if 'area' in flask.request.args:
     # Tapped and not saved yet: it was to Google Photos and back (site/house.ts).
     args = flask.request.args
-    taps = {**house_rules.covered(args), 'rules': args['order'].split(',')}
+    taps = {**house_rules.covered(args), 'rules': args.getlist('rule')}
     more = about(args)
     more['area'] = poker_turf.area_of(user_db.key.id(), more['area'])
     house = house._replace(
@@ -206,7 +202,7 @@ def poker_house_rules(user_id=None):
     # Whose turf it would be in each part of the city.
     turfs=[(area, poker_house.gang_in(user_db, area)) for area in poker_turf.AREAS],
     topics=house_rules.TOPICS,
-    most=house_rules.MOST,
+    along=house_rules.ALONG,
     form=form,
     back=back,
   )
