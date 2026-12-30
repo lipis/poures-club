@@ -297,7 +297,8 @@ export const initSanta = (): void => {
   const at = Number(hero.dataset.santa);
   const km = hero.querySelector('[data-santa-km]');
   const still = calm();
-  let now = 0;
+  // By the time of the day: the page is drawn again as he lands, and all goes on.
+  let now = still ? 0 : (Date.now() / 1000) % 3600;
   let said = Number.POSITIVE_INFINITY;
 
   let context: AudioContext | null = null;
@@ -316,7 +317,11 @@ export const initSanta = (): void => {
       // Then he only says it.
     }
   });
-  signal.addEventListener('abort', () => void context?.close());
+  // That new page doesn't cut the tune short.
+  signal.addEventListener('abort', () => {
+    const landed = Math.abs(at - Date.now()) < 5000;
+    window.setTimeout(() => void context?.close(), landed ? 9000 : 0);
+  });
 
   let landing = false;
   const show = (): void => {

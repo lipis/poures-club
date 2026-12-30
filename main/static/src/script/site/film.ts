@@ -121,10 +121,18 @@ export const playFilm = (root: HTMLElement, film: Film): void => {
       item.classList.toggle('is-past', i < index);
     });
     on = index;
-    if (byHand || !isStrip()) return;
+    if (byHand) return;
+    const {item} = steps[index];
+    const behavior = still ? 'auto' : 'smooth';
+    if (isStrip()) {
+      strip.scrollTo({left: placeOf(item), behavior});
+      return;
+    }
+    // On a computer it is a list, with the one that is on in the middle of it.
+    const above = item.offsetTop - steps[0].item.offsetTop;
     strip.scrollTo({
-      left: placeOf(steps[index].item),
-      behavior: still ? 'auto' : 'smooth',
+      top: above - (strip.clientHeight - item.offsetHeight) / 2,
+      behavior,
     });
   };
 
@@ -198,6 +206,21 @@ export const playFilm = (root: HTMLElement, film: Film): void => {
       jump(i);
     });
   });
+  // Once the hand is off it and it has stopped, the film goes on from where that is.
+  let settling = 0;
+  const settle = (): void => {
+    window.clearTimeout(settling);
+    settling = later(() => {
+      if (!byHand) return;
+      byHand = false;
+      if (!isStrip()) return;
+      const far = steps.map(({item}) =>
+        Math.abs(placeOf(item) - strip.scrollLeft),
+      );
+      const nearest = far.indexOf(Math.min(...far));
+      if (nearest !== on) jump(nearest);
+    }, SETTLED_MS);
+  };
   for (const touched of ['pointerdown', 'wheel', 'touchstart']) {
     strip.addEventListener(
       touched,
@@ -207,23 +230,9 @@ export const playFilm = (root: HTMLElement, film: Film): void => {
       {passive: true},
     );
   }
-  let settling = 0;
-  strip.addEventListener(
-    'scroll',
-    () => {
-      if (!byHand) return;
-      window.clearTimeout(settling);
-      settling = later(() => {
-        const far = steps.map(({item}) =>
-          Math.abs(placeOf(item) - strip.scrollLeft),
-        );
-        const nearest = far.indexOf(Math.min(...far));
-        if (nearest !== on && isStrip()) jump(nearest);
-        byHand = false;
-      }, SETTLED_MS);
-    },
-    {passive: true},
-  );
+  for (const moved of ['scroll', 'wheel', 'pointerup', 'touchend']) {
+    strip.addEventListener(moved, settle, {passive: true});
+  }
 
   // The picture ---------------------------------------------------------------------
   let seen = false;
