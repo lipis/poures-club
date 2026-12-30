@@ -42,7 +42,7 @@ Read that first: `branches.py`, `rating.py`, `live_score.py`, `match_story.py`, 
 `chess_profile.py`, `chess_tour.py`, `chess_title.py`, `camps.py`, `teams.py`, `academy.py`,
 `animals.py`, `push.py`, and `control/tv_spots.py` for the ads of Poures TV.
 
-The music of Poures TV is in `gigs.py`.
+The music of Poures TV is in `gigs.py`, and the T-shirt of the tour in `tour_shirt.py`.
 
 ## The data model
 
