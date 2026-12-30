@@ -312,8 +312,25 @@ their place, or it's a walkover.
 
 From January 1 to November 30 every set you win earns the Elo points it was
 worth, and a lost set costs nothing. A Slam gives a bonus: 150 to the champion,
-90 to the runner-up, 45 to each losing semi-finalist. In December the best 4 or
+90 to the runner-up, 45 to each losing semi-finalist. Once it closes the best 4 or
 8 play the Finals. The Race never touches anybody's Elo.
+
+The page of the Finals has a postcard from everybody who plays:
+
+- **Where they prepare:** the mountains, the city, the academy, the village, the couch or
+  retirement. They say it with one tap, and it is a joke, never an address. Of whoever
+  hasn't said the paparazzi have a rumour, another one every week.
+- **What they bring:** the flag they play for, which is on the stamp, their last five
+  matches and whoever sits in their box.
+- **Their coach is on the phone,** never in the picture. What a coach says about each of
+  the places is ours, not theirs, and there is a missed call for every day without a match.
+- **The page asks for one thing at a time,** and a tap does it: an answer to whoever wants a
+  seat in the box, the place, the flag, a coach. The rest of the players are asked too, and
+  for the last one they can take the seat of somebody's coach themselves.
+
+In the last two weeks before the draw the Finals are on the homepage of tennis as well, and
+whoever plays has them next to their name on their profile and in the teams, until they are
+out. After the draw the postcards are of whoever is still in.
 
 ## Poker nights
 
@@ -424,12 +441,13 @@ the whole career, the last matches, wins and losses on every surface, whoever th
 most, and who sits in their box. What else they do in the club is at the end of it.
 
 - **The player says the rest**, on a page that changes only that, with one tap each: a
-  tennis nationality, the hand, the backhand, and the shot they are proud of.
+  tennis nationality, the hand, the backhand, the shot they are proud of, and where they
+  prepare for the Finals.
 - **The nationality is any flag in the world,** for any reason or for none. It has nothing
   to do with where they live. Until they pick one they play for the club, whose flag is a
   potato.
-- **The flag is next to their name** in the ranking, in a head-to-head, in a live match and
-  in the teams.
+- **The flag is next to their name** in the ranking, in a head-to-head, in a live match, in
+  every draw and in the teams.
 - **Another player who opens it** sees how it goes between the two, and what the next set is
   worth to them.
 - **The box is on it too,** and the player fills it from there.

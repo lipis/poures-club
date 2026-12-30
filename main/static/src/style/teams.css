@@ -1356,10 +1356,21 @@ a.staff-name:hover {
 }
 .boxes-player {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  color: var(--ui-text);
-  > img {
+  gap: 8px 12px;
+  > :first-child {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--ui-text);
+    &:hover,
+    &:focus {
+      color: var(--ui-accent);
+      text-decoration: none;
+    }
+  }
+  img {
     flex: none;
     width: 56px;
     height: 56px;
@@ -1378,11 +1389,6 @@ a.staff-name:hover {
   small {
     color: var(--ui-muted);
     font-size: 14px;
-  }
-  &:hover,
-  &:focus {
-    color: var(--ui-accent);
-    text-decoration: none;
   }
 }
 
@@ -1841,9 +1847,12 @@ a.staff-name:hover {
     text-decoration: none;
   }
 }
-/* On court right now. */
-.athlete-live {
+/* On court right now, or with a place in the Poures Finals. */
+.athlete-live,
+.athlete .finals-chip {
   margin: 4px 0 2px;
+}
+.athlete-live {
   padding: 3px 10px;
   border-radius: 8px;
   background: var(--oc-red-7);

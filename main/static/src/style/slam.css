@@ -249,6 +249,7 @@ a.slam-kicker:focus {
   margin-bottom: 10px;
   h2 {
     margin: 0;
+    text-align: left;
   }
 }
 
@@ -730,6 +731,7 @@ a.slam-kicker:focus {
 /* "You're in", with the way out beside it. */
 .slam-join-in {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
@@ -1483,6 +1485,9 @@ a.slam-kicker:focus {
     margin: 0;
     color: var(--ui-muted);
     font-size: 14px;
+  }
+  .team-flag {
+    margin-left: 4px;
   }
 }
 
@@ -2321,6 +2326,10 @@ a.gt-player:focus {
     @media (--tablet-up) {
       font-size: 24px;
     }
+    .team-flag {
+      margin-left: 4px;
+      font-size: 0.8em;
+    }
   }
 }
 
@@ -2781,55 +2790,6 @@ a.gt-player:focus {
   line-height: 1;
 }
 
-/* A place: who holds it, then their answer. On a phone the answer goes */
-/* under the name, so every row reads the same way. */
-.slam-field {
-  > li {
-    position: relative;
-  }
-  /* Whoever runs it has the "no" of each place at the end of its first line. */
-  > li > .slam-action {
-    position: absolute;
-    top: 11px;
-    right: 0;
-    margin: 0;
-  }
-  &.slam-field-run > li {
-    padding-right: 34px;
-  }
-}
-
-.slam-field-main {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.slam-field-state {
-  display: flex;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-  min-width: 0;
-  @media (max-width: 479px) {
-    flex-basis: 100%;
-    padding-left: 36px;
-  }
-}
-
-.slam-field-next {
-  margin: 10px 0 0;
-  padding-top: 10px;
-  border-top: 1px dashed var(--ui-border-strong);
-  color: var(--ui-muted);
-  font-size: 13px;
-  b {
-    color: var(--ui-text);
-  }
-}
-
 .slam-field-title {
   margin: 16px 0 2px;
   color: var(--ui-muted);
@@ -3113,9 +3073,6 @@ a.gt-player:focus {
     width: 44px;
     padding: 0;
     margin: -6px -10px -6px 0;
-  }
-  .slam-field > li > .slam-action {
-    top: 8px;
   }
   .slam-seg span {
     min-height: 44px;

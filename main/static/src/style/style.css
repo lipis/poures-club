@@ -112,6 +112,7 @@
 @import './family-space.css';
 @import './family-cohorts.css';
 @import './family-homes.css';
+@import './family-crooked.css';
 @import './panta-rhei.css';
 @import './page-qr.css';
 @import './qr-card.css';
@@ -130,6 +131,7 @@
 @import './day-lewis.css';
 @import './teams.css';
 @import './tennis-profile.css';
+@import './camps.css';
 @import './eggs.css';
 @import './rally.css';
 @import './nav.css';

@@ -83,6 +83,10 @@ The short list. If you want to change something here, talk about it first.
 - **"What's your tennis nationality?"** The page of a player is about their tennis, as on
   the ATP's site, and what they say about it is for fun: any flag, one tap for everything,
   and nobody types. It changes on a page of its own that changes nothing else.
+- **Everybody is on the tour, wherever they are.** Before the Finals each of them is
+  somewhere, with a picture of the place and a joke: six places, one tap, and nobody types.
+  What nobody has said is always written as a rumour, and only a player can say that they
+  have retired. The coach is a voice on the phone and never a face.
 - **In a team a member is a member first.** They are the first ones to pick from, and what
   they do for another member is their second job: nothing else changes for them. Whoever is
   in one from outside only watches, and touches nothing but their own profile, their own

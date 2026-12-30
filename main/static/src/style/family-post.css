@@ -127,6 +127,14 @@
     font-weight: 400;
     text-wrap: balance;
   }
+  /* Next to the stamp and not over it. */
+  &.is-in-two {
+    left: 41%;
+    b {
+      font-size: min(12.5cqw, calc(96cqw / var(--letters)));
+      line-height: 1.02;
+    }
+  }
   svg {
     width: 100%;
     height: 2.8cqw;

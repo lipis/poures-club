@@ -34,6 +34,7 @@ import wtforms
 
 import auth
 import avatars
+import camps
 import clubs
 import config
 import flags
@@ -303,14 +304,20 @@ def seats_of(jobs, sport):
 
 
 def boxes(jobs):
-  """[(member, sport, their seats)] of everybody with somebody in their box, the fullest
-  first."""
+  """[(member, sport, their seats)] of everybody with somebody in their box: whoever plays
+  the Finals first (camps.py), and then the fullest."""
+  _finals, ids = camps.field()
   found = {}
   for job in jobs:
     if not job.is_over:
       found.setdefault((job.user.key, job.sport), []).append(job)
-  fullest = sorted(found.values(), key=lambda box: (-sum(job.is_on for job in box), -len(box)))
-  return [(box[0].user, box[0].sport_name, seats_of(box, box[0].sport)) for box in fullest]
+
+  def order(box):
+    plays = box[0].sport == clubs.TENNIS and box[0].user.key.id() in ids
+    return not plays, -sum(job.is_on for job in box), -len(box)
+
+  ordered = sorted(found.values(), key=order)
+  return [(box[0].user, box[0].sport, seats_of(box, box[0].sport)) for box in ordered]
 
 
 def stand_of(person, owner_db, mine):
@@ -765,16 +772,24 @@ def to_take(jobs):
   if not me or not (me.outsider or teams.can_hire(me)):
     return []
   jobs = [job for job in jobs if job.sport == clubs.TENNIS and not job.is_over]
+  _finals, ids = camps.field()
   theirs = [job for job in jobs if job.worker and job.worker.key == me.key]
   taken = {job.user.key for job in theirs + teams.applications(me, datetime.utcnow())}
   free = [db for db in model.User.players() if db.key not in taken and teams.can_work(me, db)]
   on = [job for job in jobs if job.is_on]
-  return scout.for_worker(free, on, local_date(datetime.utcnow()))
+  return scout.for_worker(free, on, local_date(datetime.utcnow()), ids)
+
+
+def way_back():
+  """What says where a tap comes back to, for the one that undoes it."""
+  return {key: flask.request.args.get(key) for key in ('at', 'next')}
 
 
 def back_to_work(user_db):
-  """The page that whoever works for a player was on (?at=): their own ('me'), the teams
-  ('teams'), or else that of the player."""
+  """The page that whoever works for a player was on (?next=, or ?at=): their own ('me'),
+  the teams ('teams'), or else that of the player."""
+  if flask.request.args.get('next'):
+    return util.get_next_url()
   at = flask.request.args.get('at')
   if at == 'teams':
     return flask.url_for('team_list', _anchor='take')
@@ -801,8 +816,8 @@ def team_apply():
   if contract_db and teams.state(contract_db) == teams.ON:  # they were wanted already
     flask.flash(_('Στο box: {name}', name=me.nickname), category='success')
   elif contract_db:
-    at = flask.request.args.get('at')
-    undo_url = flask.url_for('team_work', ref=contract_db.key.id(), step='withdraw', at=at)
+    ref = contract_db.key.id()
+    undo_url = flask.url_for('team_work', ref=ref, step='withdraw', **way_back())
     text = _('Το αίτημα έφυγε. Τώρα το σκέφτεται: {name}', name=user_db.nickname)
     util.flash_undo(text, _('Αναίρεση'), undo_url)
   return flask.redirect(back_to_work(user_db))
@@ -847,7 +862,7 @@ def team_answer(ref, said):
   owner_db, worker_db = member_of(contract_db), contract_db.worker_key.get()
   if not owner_db or not worker_db or not (me.admin or me.key == owner_db.key):
     flask.abort(404)
-  now, at = datetime.utcnow(), flask.request.args.get('at')
+  now, back = datetime.utcnow(), way_back()
   if not teams.is_application(contract_db):
     pass  # a second tap, or from another phone
   elif said == 'yes':
@@ -855,11 +870,13 @@ def team_answer(ref, said):
       flask.flash(_('Στο box: {name}', name=worker_db.nickname), category='success')
   elif said == 'no':
     if teams.say_no(ref, now):
-      undo_url = flask.url_for('team_answer', ref=ref, said='again', at=at)
+      undo_url = flask.url_for('team_answer', ref=ref, said='again', **back)
       util.flash_undo(_('Είπες όχι: {name}', name=worker_db.nickname), _('Αναίρεση'), undo_url)
   else:
     teams.take_back_no(ref, now)
-  if at == 'page':
+  if back['next']:
+    return flask.redirect(util.get_next_url())
+  if back['at'] == 'page':
     page = flask.url_for('player_profile', username=owner_db.username, _anchor='box')
     return flask.redirect(page)
   return flask.redirect(own_url(owner_db, sport=clubs.TENNIS))

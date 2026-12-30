@@ -15,6 +15,15 @@
 # endmacro
 
 
+## The Poures Finals, next to whoever has a place there (camps.py).
+# macro finals(user_db)
+  # set slam_db = finals_of(user_db)
+  # if slam_db
+    <a class="finals-chip" href="{{slam_url(slam_db)}}"><span class="bi bi-award-fill" aria-hidden="true"></span> {{slam_db.name}}</a>
+  # endif
+# endmacro
+
+
 ## The box of a player: a face each, with its flag on the corner. here: the ids of those
 ## who are in the stand of a live match.
 # macro faces(jobs, here=())
@@ -152,8 +161,9 @@
 # endmacro
 
 
-## Somebody asks for a seat in the box: for the player to say yes or no.
-# macro applicant(job, tap, at)
+## Somebody asks for a seat in the box: for the player to say yes or no. at, next: where the
+## answer comes back to (control/team.py, team_answer).
+# macro applicant(job, tap, at=None, next=None)
   <article class="team-ask">
     <a href="{{url_for('player_profile', username=job.worker.username)}}" tabindex="-1" aria-hidden="true"><img src="{{job.worker.avatar_url_size(128)}}" alt=""></a>
     <div class="team-ask-text">
@@ -162,8 +172,8 @@
       {{work(job)}}
     </div>
     <div class="team-ask-do">
-      {% call tap_form(url_for('team_answer', ref=job.ref, said='yes', at=at), tap, 'btn btn-primary') %}<span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Ναι')}}{% endcall %}
-      {% call tap_form(url_for('team_answer', ref=job.ref, said='no', at=at), tap) %}{{_('Όχι')}}{% endcall %}
+      {% call tap_form(url_for('team_answer', ref=job.ref, said='yes', at=at, next=next), tap, 'btn btn-primary') %}<span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Ναι')}}{% endcall %}
+      {% call tap_form(url_for('team_answer', ref=job.ref, said='no', at=at, next=next), tap) %}{{_('Όχι')}}{% endcall %}
     </div>
   </article>
 # endmacro
@@ -226,6 +236,8 @@
       <a class="athlete-name" href="{{url}}">{{name(job.user)}}</a>
       # if court
         <a class="athlete-live" href="{{court}}"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Παίζει τώρα')}}</a>
+      # elif job.is_on and job.sport == 'tennis'
+        {{finals(job.user)}}
       # endif
       {{work(job)}}
       {{days(job.periods)}}

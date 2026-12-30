@@ -1,5 +1,7 @@
 # extends 'base.html'
 # import 'macro/slam.html' as sl with context
+# import 'macro/camps.html' as camp with context
+# import 'macro/team.html' as team
 # from 'macro/founder_note.html' import founder_note with context
 
 # macro status_text()
@@ -351,7 +353,7 @@
       </div>
       <h1>{{slam_db.name}}</h1>
       # if slam_db.finals_year and slam_db.status != 'finished'
-        <p class="slam-hero-text">{{_('Το τουρνουά που κλείνει τη χρονιά, με τους καλύτερους του Race {year}.', year=slam_db.finals_year)}}</p>
+        <p class="slam-hero-text">{{_('Το τουρνουά που ανοίγει τη νέα σεζόν, με τους καλύτερους του Race {year}.', year=slam_db.finals_year) if opens_season else _('Το τουρνουά που κλείνει τη χρονιά, με τους καλύτερους του Race {year}.', year=slam_db.finals_year)}}</p>
       # endif
       # if drawn and slam_db.status == 'finished' and champion_db
         ## A champion who was deleted since has no page to link to.
@@ -451,9 +453,10 @@
     # if slam_db.status == 'open'
       ## All of it goes when the draw starts (site/slam.ts). Desktops: who's
       ## playing on the left, the countdown in a column on the right
-      ## (layout.css, .page-aside).
+      ## (layout.css, .page-aside). For the Finals the countdown is on top, and
+      ## the postcards under it are as wide as the page (camps.css).
       <div data-before-draw>
-      <div class="page-aside">
+      <div class="{{'finals-ahead' if finals else 'page-aside'}}">
         # if not signups_open
           <section class="slam-card slam-closed">
             <h2>{{_('Οι επιβεβαιώσεις έκλεισαν') if finals else _('Οι συμμετοχές έκλεισαν')}}</h2>
@@ -575,10 +578,15 @@
               _('Μένω μέσα'))}}
           # endif
         # endif
+        ## What it saves is real, so not in a demo.
+        # if finals and not slam_db.demo
+          # include 'bit/get_ready.html'
+        # endif
 
         # if finals
-        ## The Finals: the places in the order of the Race, each with its answer.
-        <section class="slam-card slam-entrants page-main" id="players">
+        ## The Finals: a postcard from everybody with a place, in the order of the Race, and
+        ## what they have answered.
+        <section class="camps" id="players">
           <div class="slam-card-head">
             <h2>{{_('Ποιοι προκρίθηκαν') if finals.closed else _('Ποιοι προκρίνονται')}} <span class="slam-count">{{finals.rows|length}}</span></h2>
             <span class="slam-hint">{{_('{a} από {b} επιβεβαίωσαν', a=signed_dbs|length, b=finals.rows|length)}}</span>
@@ -586,61 +594,59 @@
           # if not finals.closed
             <p class="slam-format-note"><span class="bi bi-hourglass-split"></span> {{_('Το Race κλείνει στις 30 Νοεμβρίου. Ως τότε οι θέσεις αλλάζουν χέρια: προκρίνεται όποιος είναι μέσα στους {n} εκείνο το βράδυ.', n=finals.places)}}</p>
           # endif
-          # if format_plan.note
-            <p class="slam-format-note"><span class="bi bi-diagram-3"></span> {{format_plan.note}}{{' ' + _('Οι 2 πρώτοι του Race μπαίνουν σε διαφορετικό Group και οι υπόλοιποι με κλήρωση.') if finals.rows|length > 5}}</p>
-          # endif
-          # if finals.rows
-            ## A row: who holds the place, then their answer. Whoever runs it
-            ## can answer for them, and the x at the end of the row is their "no".
-            <ol class="slam-people slam-field {{'slam-field-run' if manager and signups_open}}">
-              # for row in finals.rows
-                <li class="{{'slam-waiting' if not row.signed}}">
-                  <div class="slam-field-main">
-                    <span class="slam-field-place" title="{{_('Θέση στο Race')}}">{{row.place}}</span>
-                    {{sl.who(row.user_db)}}
-                    <span class="slam-people-meta">{{_('{n} πόντοι', n=row.points|num)}}</span>
-                  </div>
-                  <div class="slam-field-state">
-                    # if row.signed
+          # if contenders
+            <ol class="camp-cards">
+              # for one in contenders
+                {% call camp.card(one) %}
+                  ## Whoever runs it can answer for them, and the x at the end is their "no".
+                  <div class="camp-answer">
+                    # if one.confirmed
                       <span class="slam-chip slam-chip-ok"><span class="bi bi-check-lg"></span> {{_('Παίζει')}}</span>
                     # else
                       <span class="slam-chip slam-chip-wait">{{_('Περιμένουμε επιβεβαίωση')}}</span>
-                      # if manager and signups_open
-                        {{action('slam_join', _('Επιβεβαίωση'), 'check-lg', 'default btn-sm', {'user_id': row.user_db.key.id()})}}
+                    # endif
+                    # if manager and signups_open
+                      # if not one.confirmed
+                        {{action('slam_join', _('Επιβεβαίωση'), 'check-lg', 'default btn-sm', {'user_id': one.user_db.key.id()})}}
                       # endif
+                      {{action('slam_leave', '', 'x-lg', 'link btn-sm slam-remove', {'user_id': one.user_db.key.id()}, confirm=_('Να σημειωθεί ότι δεν παίζει; Η θέση πάει στον επόμενο του Race.'), title=_('Δεν θα παίξει'))}}
                     # endif
                   </div>
-                  # if manager and signups_open
-                    {{action('slam_leave', '', 'x-lg', 'link btn-sm slam-remove', {'user_id': row.user_db.key.id()}, confirm=_('Να σημειωθεί ότι δεν παίζει; Η θέση πάει στον επόμενο του Race.'), title=_('Δεν θα παίξει'))}}
-                  # endif
-                </li>
+                {% endcall %}
               # endfor
             </ol>
           # else
-            <p class="slam-empty">{{_('Κανείς δεν έχει πόντους ακόμα στο Race {year}.', year=finals.year)}}</p>
+            <p class="slam-card slam-empty">{{_('Κανείς δεν έχει πόντους ακόμα στο Race {year}.', year=finals.year)}}</p>
           # endif
-          # if finals.next_dbs
-            <p class="slam-field-next"><span class="bi bi-arrow-up-short"></span> {{_('Επόμενοι στη σειρά, αν κάποιος πει όχι')}}: {% for user_db in finals.next_dbs %}<b>{{user_db.nickname or user_db.name}}</b>{{', ' if not loop.last}}{% endfor %}</p>
-          # endif
+          <ul class="camp-notes">
+            # if format_plan.note
+              <li><span class="bi bi-diagram-3"></span> <span>{{format_plan.note}}{{' ' + _('Οι 2 πρώτοι του Race μπαίνουν σε διαφορετικό Group και οι υπόλοιποι με κλήρωση.') if finals.rows|length > 5}}</span></li>
+            # endif
+            # if finals.next_dbs
+              <li><span class="bi bi-arrow-up-short"></span> <span>{{_('Επόμενοι στη σειρά, αν κάποιος πει όχι')}}: {% for user_db in finals.next_dbs %}<b>{{user_db.nickname or user_db.name}}</b>{{', ' if not loop.last}}{% endfor %}</span></li>
+            # endif
+          </ul>
           # if finals.declined_dbs
-            <h3 class="slam-field-title">{{_('Είπαν όχι')}}</h3>
-            <ul class="slam-people">
-              # for user_db in finals.declined_dbs
-                <li>
-                  {{sl.who(user_db)}}
-                  # set why = (slam_db.left or {}).get(user_db.key.id()|string)
-                  # if why
-                    # set emoji, reason = slam_reason(why)
-                    <span class="slam-chip slam-chip-out">{{emoji}} {{_(reason)}}</span>
-                  # else
-                    <span class="slam-chip">{{_('Δεν θα παίξει')}}</span>
-                  # endif
-                  # if manager and signups_open
-                    {{action('slam_take_back', _('Αναίρεση'), 'arrow-counterclockwise', 'link btn-sm', {'user_id': user_db.key.id()})}}
-                  # endif
-                </li>
-              # endfor
-            </ul>
+            <div class="slam-card">
+              <h2>{{_('Είπαν όχι')}}</h2>
+              <ul class="slam-people">
+                # for user_db in finals.declined_dbs
+                  <li>
+                    {{sl.who(user_db)}}
+                    # set why = (slam_db.left or {}).get(user_db.key.id()|string)
+                    # if why
+                      # set emoji, reason = slam_reason(why)
+                      <span class="slam-chip slam-chip-out">{{emoji}} {{_(reason)}}</span>
+                    # else
+                      <span class="slam-chip">{{_('Δεν θα παίξει')}}</span>
+                    # endif
+                    # if manager and signups_open
+                      {{action('slam_take_back', _('Αναίρεση'), 'arrow-counterclockwise', 'link btn-sm', {'user_id': user_db.key.id()})}}
+                    # endif
+                  </li>
+                # endfor
+              </ul>
+            </div>
           # endif
         </section>
         # else
@@ -704,6 +710,21 @@
         # endif
       </div>
 
+        ## Everybody else prepares too: the next Race opens with the year.
+        # if finals and crew
+          <section class="camps camps-crew">
+            <div class="slam-card-head">
+              <h2>{{_('Και οι υπόλοιποι;')}}</h2>
+              <span class="slam-hint">{{_('Στο Race {year}, από την 1η Ιανουαρίου, ξεκινούν όλοι από το μηδέν.', year=finals.year + 1)}}</span>
+            </div>
+            <ul class="camp-rows">
+              # for one in crew
+                {{camp.row(one)}}
+              # endfor
+            </ul>
+          </section>
+        # endif
+
         ## Under both, as wide as the page: its steps sit side by side
         ## (slam.css, .slam-steps). In the side column it ran far below a
         ## short list of players and left a hole.
@@ -735,7 +756,7 @@
               <div class="slam-mine-who">
                 <img src="{{rival.avatar_url_size(128)}}" alt="">
                 <div>
-                  <h2>{{_('με {name}', name=rival.nickname or rival.name)}}</h2>
+                  <h2>{{_('με {name}', name=rival.nickname or rival.name)}} {{team.flag(rival)}}</h2>
                   # if my_slot.state == 'suspended'
                     # set mine_sets = my_slot.sets_a if my_slot.a == me else my_slot.sets_b
                     # set their_sets = my_slot.sets_b if my_slot.a == me else my_slot.sets_a
@@ -841,6 +862,19 @@
           # endfor
         </div>
       </section>
+      # if contenders
+        ## Until the next match everybody is somewhere.
+        <section class="camps">
+          <div class="slam-card-head">
+            <h2>{{_('Ανάμεσα στους αγώνες')}}</h2>
+          </div>
+          <ol class="camp-cards">
+            # for one in contenders
+              {{camp.card(one)}}
+            # endfor
+          </ol>
+        </section>
+      # endif
       {{result_boxes()}}
       # if manager and slam_db.status == 'playing'
         # for user_id in alive
