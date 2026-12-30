@@ -33,6 +33,7 @@ from og_scenes import mix
 from road_story import BLACK
 from road_story import BLUE_8
 from road_story import BLUE_9
+from road_story import GRAPE_9
 from road_story import GRAY_7
 from road_story import GRAY_9
 from road_story import GREEN_9
@@ -59,7 +60,6 @@ from run_story import SHARP
 from run_story import _jpeg
 
 RED_9 = (201, 42, 42)  # oc-red-9
-GRAPE_9 = (134, 46, 156)  # oc-grape-9
 GRAY_8 = (52, 58, 64)  # oc-gray-8
 SKIN = (255, 169, 77)  # oc-orange-4
 WINE = mix(ORANGE_9, RED_9, 0.22), mix(RED_9, BLACK, 0.42), mix(RED_9, BLACK, 0.72)
@@ -121,14 +121,13 @@ def _heading(draw, lines, top, end):
   return _title(draw, lines, top, size, WIDTH - PAD * 2)
 
 
-def _label(img, text, y, room, fill=YELLOW_5, ink=GRAY_9, size=32):
-  """What it is about, on a plate of its own. Returns where that ends."""
+def _label(img, text, y):
+  """What it is about, on a plate of its own."""
   draw, text = ImageDraw.Draw(img), og_image._caps(text)
-  text, font = og_image._fit(draw, text, 'bold', size, room - 36, 20)
+  text, font = og_image._fit(draw, text, 'bold', 32, WIDTH - PAD * 2 - 36, 20)
   wide, high = round(draw.textlength(text, font=font)) + 36, 60
-  img.paste(fill, (PAD, y), _rounded((wide, high), 14))
-  draw.text((PAD + 18, y + high / 2 + 1), text, ink, font, 'lm')
-  return PAD + wide
+  img.paste(YELLOW_5, (PAD, y), _rounded((wide, high), 14))
+  draw.text((PAD + 18, y + high / 2 + 1), text, GRAY_9, font, 'lm')
 
 
 def _in_lines(draw, text, font, room):
@@ -195,7 +194,7 @@ def toast_story(figure, label, title, says, year, cheers, name, line, brand, lin
   img = _glow(glass, [(0, WINE[0]), (760, WINE[1]), (1700, WINE[2])])
   draw = ImageDraw.Draw(img)
   _top(img, brand, link)
-  _label(img, label, 366, WIDTH - PAD * 2)
+  _label(img, label, 366)
   y = _heading(draw, title, 462, 800)
   _rays(img, glass, 190, 286, (YELLOW_3, ORANGE_5))
   _stand(img, figure, left, top)
@@ -220,7 +219,7 @@ def line_story(figure, label, day, text, turn, name, line, brand, link):
   img = _glow(middle, [(0, near), (760, away), (1700, end)])
   draw = ImageDraw.Draw(img)
   _top(img, brand, link)
-  _label(img, label, 366, WIDTH - PAD * 2)
+  _label(img, label, 366)
   draw.text((PAD, 482), day, WHITE, og_image._font('medium', 34), 'ls')
   _stand(img, figure, left, top)
   _said(img, text, (PAD, 530, WIDTH - PAD, top - 40), (middle[0], top + 30), 118)
