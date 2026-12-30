@@ -16385,7 +16385,7 @@ class AppTest(unittest.TestCase):
     annex.change(annex.say_yes, now.isoformat(), now)
     self.bob.founder = True
     self.bob.put()
-    secret = re.compile('φωλιά|δεντρ|βελανίδ|σκίουρ|annex|Χωρίς όνομα ακόμα|No name yet', re.I)
+    ours = re.compile('φωλιά|δεντρ|βελανίδ|σκίουρ|annex|Χωρίς όνομα ακόμα|No name yet', re.I)
     admin_pages = ['/admin/', '/admin/branches/', '/admin/hidden/', '/admin/user/']
     admin_pages += ['/admin/user/%d/update/' % spud.key.id()]
     pages = ['/spud/', '/chip/', '/sitemap.xml', *self.plain_pages(), *admin_pages]
@@ -16401,7 +16401,7 @@ class AppTest(unittest.TestCase):
         if response.status_code == 200 and response.mimetype.startswith(('text', 'application')):
           seen += 1
           said = re.sub(r'(?s)<(script|style)\b.*?</\1>|<link[^>]*>', ' ', response.text)
-          self.assertEqual(secret.findall(said), [], (url, who))
+          self.assertEqual(ours.findall(said), [], (url, who))
       self.assertGreater(seen, 30)
       for url in addresses:
         # Without an account the last two ask who it is, whatever is in the address.
@@ -16415,7 +16415,7 @@ class AppTest(unittest.TestCase):
     # The one who gives it does, so this would notice.
     self.login(listener)
     for url in ('/', '/admin/branches/', '/admin/hidden/'):
-      self.assertRegex(self.client.get(url).text, secret, url)
+      self.assertRegex(self.client.get(url).text, ours, url)
 
   def test_the_rules_are_in_every_language(self):
     import branches
