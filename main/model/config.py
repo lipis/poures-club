@@ -27,6 +27,9 @@ class Config(model.Base, model.ConfigAuth):
   smash_until = ndb.StringProperty(default='set', indexed=False)
   # The branches that look for somebody to run them, by key (hiring.py).
   jobs = ndb.StringProperty(repeated=True, indexed=False)
+  # The pub of the Bulldogs, its name and its street, as whoever runs that club has typed it
+  # (bulldogs.pub). It is for the members, so it is in here and not in the code.
+  bulldogs_pub = ndb.StringProperty(default='', indexed=False)
   # Last time the ranking was recalculated (daily cron or Admin > Run now)
   rank_calculated = ndb.DateTimeProperty(verbose_name='Ranking calculated')
   # Phone notifications (push.py): the club's own VAPID key pair, made on the

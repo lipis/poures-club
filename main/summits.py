@@ -49,6 +49,12 @@ def sort_key(summit):
   return summit.year, _ORDER.get(summit.period, 6.5), summit.name
 
 
+def numbers(summits):
+  """{key: which one it is}. The founding one is No. 1, whatever else was in the same year."""
+  in_order = sorted(summits, key=lambda summit: (not summit.founding, *sort_key(summit)))
+  return {summit.key.id(): at for at, summit in enumerate(in_order, 1)}
+
+
 def years(summit, _):
   """What everyone sees of when it was: '2025', '2002–03' for a winter,
   '2014–2017', 'Από το 2006'. `_` is i18n.gettext."""

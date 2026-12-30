@@ -1,10 +1,10 @@
+import logging
+
 import flask
-from authlib.integrations.flask_client import OAuthError
 
 import auth
 import config
 import model
-import util
 
 from main import app
 
@@ -39,13 +39,13 @@ def google_authorized():
       return flask.redirect(flask.url_for(back, **flask.request.args))
   try:
     token = google.authorize_access_token()
-  except OAuthError:
-    token = None
-  if not token:
-    flask.flash('You denied the request to sign in.')
-    return flask.redirect(flask.url_for('signin', next=util.get_next_url()))
+    me = token.get('userinfo') or google.userinfo(token=token)
+  except Exception as error:  # also when Google can't be reached
+    if flask.request.args.get('error') != 'access_denied':
+      logging.warning('google sign-in: %r', error)
+      return auth.not_signed_in('Η είσοδος δεν πέτυχε. Δοκίμασε ξανά.')
+    return auth.not_signed_in('Δεν μπήκες ακόμα. Όποτε θέλεις, πάτα ξανά το κουμπί του Google.')
 
-  me = token.get('userinfo') or google.userinfo(token=token)
   auth_id, email, verified = google_account(me)
   response = auth.guest_sign_in(auth_id, email, verified, google_name(me), google_picture(me))
   if response:

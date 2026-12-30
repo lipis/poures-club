@@ -86,6 +86,16 @@ const initRaces = (tour: HTMLElement): void => {
   }
 };
 
+// The week of the Bulldogs: a tap on a glass and you are in, another one and you are out.
+const initGlasses = (tour: HTMLElement): void => {
+  for (const glass of all('[data-tour-glass]', tour)) {
+    glass.addEventListener('click', () => {
+      const isIn = glass.getAttribute('aria-pressed') === 'true';
+      glass.setAttribute('aria-pressed', String(!isIn));
+    });
+  }
+};
+
 // The end of the tour: the clubs are buttons, a tap knocks at the door of one and
 // another takes it back (/profile/auto/). Whoever is in is offered the page that asks
 // for the rest, and whoever waits for a Garmin club the one their Garmin opens.
@@ -318,7 +328,11 @@ export const initTour = (): void => {
       stopCountdown();
     }
     // Trying a race on, or playing with a toy: time to look at it.
-    if (target.closest('[data-tour-race], [data-tour-try], .road-toy')) {
+    if (
+      target.closest(
+        '[data-tour-race], [data-tour-glass], [data-tour-try], .road-toy',
+      )
+    ) {
       startCountdown();
     }
     // Buttons and links do their own thing, and so does the top row.
@@ -354,6 +368,7 @@ export const initTour = (): void => {
   );
 
   initRaces(tour);
+  initGlasses(tour);
   initPicks(tour);
 
   setPaused(paused);

@@ -39,6 +39,7 @@ WHERE = {
   clubs.AGENTS: 'στους Agents',
   clubs.MARATHON: 'στον Μαραθώνιο',
   clubs.CYCLING: 'στο Ποδήλατο',
+  clubs.BULLDOGS: 'στους Bulldogs',
   clubs.WARCRAFT: 'στο Warcraft III',
   'padel': 'στο Padel',
   'beach-volley': 'στο Beach volley',

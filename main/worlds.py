@@ -415,6 +415,44 @@ def cycling_today(life):
 
 
 ###############################################################################
+# Bulldogs: dog years, and what a beer mat knows
+###############################################################################
+# Seven for each one of ours. They all have a birthday, so there is always one to drink to.
+DOG = 7
+DOG_YEAR = 365.25 / DOG  # days
+DOG_MARK = 25  # years of a dog, from one mark to the next
+BEER = [
+  (When(1516, 'weeks'), '1516, ο νόμος για την αγνή μπίρα'),
+  (When(1759, 'weeks'), '1759, η χρονιά πάνω στην Guinness'),
+  (When(1810, 'weeks'), '1810, το πρώτο Oktoberfest'),
+  (When(1842, 'weeks'), '1842, η πρώτη pilsner'),
+]
+
+
+def _dog(number):
+  """When a life comes to that many: the same seven days of every year."""
+  years, more = divmod(number, DOG)
+  return When(years, 'years', round(more * DOG_YEAR))
+
+
+def _dog_marks():
+  years = range(DOG_MARK, MOST_YEARS * DOG + 1, DOG_MARK)
+  return [*BEER, *((_dog(n), partial(_count, '{n} σκυλίσια χρόνια', n)) for n in years)]
+
+
+def bulldogs_today(life):
+  years = life.years * DOG
+  years += sum(life.at(_dog(years + more)) <= life.now for more in range(1, DOG))
+  number, what, line = _many(years, 'σκυλίσιος χρόνος', 'σκυλίσια χρόνια')
+  days = (panta_rhei.to_local(life.at(_dog(years + 1))).date() - life.today).days
+  note = 'Εφτά για κάθε δικό μας, άρα γενέθλια κάθε {n} μέρες. Τα επόμενα είναι σήμερα.'
+  if days:
+    note = 'Εφτά για κάθε δικό μας, άρα γενέθλια κάθε {n} μέρες. Τα επόμενα σε {days}.'
+  note = _(note, n=int(DOG_YEAR), days=amount(days, 'days'))
+  return Today(number, what, note, line)
+
+
+###############################################################################
 # Warcraft III: experience for every week, food for every year
 ###############################################################################
 # The experience a hero needs for level 2, 3... 10, and where the upkeep goes
@@ -540,6 +578,7 @@ WORLDS = {
   clubs.AGENTS: (_agents_marks(), agents_today),
   clubs.MARATHON: (_marathon_marks(), marathon_today),
   clubs.CYCLING: (_km_marks(), cycling_today),
+  clubs.BULLDOGS: (_dog_marks(), bulldogs_today),
   clubs.WARCRAFT: (WARCRAFT, warcraft_today),
   'padel': (_padel_marks(), padel_today),
   'beach-volley': (BEACH_VOLLEY, beach_volley_today),

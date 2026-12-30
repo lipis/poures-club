@@ -20,7 +20,7 @@
 # block content
   <main class="family-post" data-look="{{look}}">
     <label class="post-envelope" style="--letters: {{line}}">
-      <input type="checkbox" autocomplete="off" aria-label="{{_('Πάτα για να την ανοίξεις')}}">
+      <input type="checkbox" autocomplete="off"{{' checked' if get_flashed_messages()}} aria-label="{{_('Πάτα για να την ανοίξεις')}}">
       <span class="post-front">
         <span class="post-from">{{_('Από: {name}', name=sender.nickname)}}</span>
         <span class="post-stamp" aria-hidden="true">{{fam.face(sender)}}</span>
@@ -69,8 +69,12 @@
         # if helped
           <p class="post-help">🙋 {{_('Φώναξε έναν μεγάλο να σε βάλει μέσα.')}}</p>
         # endif
+        ## Back from Google without signing in: it is open already, and says so here.
+        # for message in get_flashed_messages()
+          <p class="auth-missed">{{message}}</p>
+        # endfor
         {{utils.signin_button('Google', 'google', signin_url)}}
-        <p class="post-small">{{_('Διάλεξε τον λογαριασμό του κινητού σου. Από εδώ και πέρα το σπίτι ανοίγει με αυτόν.')}}</p>
+        {{utils.signin_steps()}}
       # endif
     # endcall
 
