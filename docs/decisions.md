@@ -19,6 +19,8 @@ The short list. If you want to change something here, talk about it first.
 - **One small question a day, and "later" is an answer.** What somebody could still add to
   a page of theirs, a photo or a word, is asked for one thing at a time. Nobody counts what
   is left, nothing waits for it, and whatever they give finds its own place.
+- **Instagram is one question, once, for everything.** Yes or no, and never again for each
+  club or picture. Nobody is there to be tagged before they say yes.
 - **Undo instead of "are you sure?"** Only what is gone for good asks first.
 - **Ten minutes to change your mind.** Nobody hears that they are invited, or that
   somebody said no, before that. What was sent by a slip was never sent.
@@ -120,6 +122,8 @@ The short list. If you want to change something here, talk about it first.
   everybody else only by the name.
 - Phone numbers show only to the people who need them: tennis players, founders
   and admins, and a captain for their own club.
+- The Instagram name of a member is here only after their yes, and then everybody sees it.
+  Nothing of the poker club ever goes out with one.
 - Members see the day and month of a birthday, and new users don't. The year, and the
   hour if you gave it, are for you and the admins, unless you open your Panta Rhei page.
 - The notebook of a player is for them, for whoever sits in their box and for the admins.

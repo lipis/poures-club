@@ -9023,6 +9023,208 @@ class AppTest(unittest.TestCase):
     dan.put()
     self.assertNotIn('profile-nudge', self.as_seen_by(dan, '/'))
 
+  def instagram_of(self, user_db):
+    """(their name on Instagram, whether they said no to the question)."""
+    user_db = self.stored(user_db)
+    return user_db.instagram, user_db.instagram_no
+
+  def test_instagram_is_one_question_on_the_homepage(self):
+    from datetime import datetime
+
+    long_ago = datetime(2021, 3, 1)
+
+    def asked(user_db, path='/'):
+      """What their homepage asks for: 'instagram', 'profile' or nothing."""
+      page = self.as_seen_by(user_db, path)
+      found = [
+        name
+        for name, mark in (
+          ('instagram', 'data-instagram-ask'),
+          ('profile', 'action="/profile/photo/later/"'),
+        )
+        if mark in page
+      ]
+      self.assertLess(len(found), 2)  # one thing at a time
+      return found[0] if found else None
+
+    # In their first days a photo and a phone come first. After that this one does: a tap
+    # answers it for good, and the other may stay there for months.
+    self.assertEqual(asked(self.alice), 'profile')
+    self.alice.created = long_ago
+    self.alice.put()
+    self.assertEqual(asked(self.alice), 'instagram')
+    self.client.post('/profile/instagram/no/')
+    self.assertEqual(asked(self.alice), 'profile')
+    # With nothing missing on their profile it asks at once.
+    self.bob.photo, self.bob.phone = 1, '+306941234567'
+    self.bob.put()
+    self.assertEqual(asked(self.bob), 'instagram')
+    self.client.post('/profile/instagram/yes/', data={'name': 'bob'})
+    self.assertIsNone(asked(self.bob))
+    # Everybody else is asked too, on the homepage that they have, and nobody in the lobby.
+    dan = self.member_of('dan', 'chess', 'padel', created=long_ago)
+    self.assertEqual(asked(dan), 'instagram')
+    dan.clubs = []
+    dan.put()
+    self.assertIsNone(asked(dan))
+    self.client.get('/signout/')
+    self.assertNotIn('data-instagram-ask', self.page('/'))
+    self.assertIn('/signin/', self.client.post('/profile/instagram/no/').location)
+
+  def test_a_yes_and_a_no_to_instagram(self):
+    def answer(said, **data):
+      return self.client.post('/profile/instagram/%s/' % said, data=data, follow_redirects=True)
+
+    self.login(self.alice)
+    # What can't be a name is no answer.
+    for wrong in ('', '@', 'alice plays', 'alice..plays', 'https://www.instagram.com/p/C1a2B3/'):
+      self.assertIn('Δεν μοιάζει με όνομα του Instagram.', answer('yes', name=wrong).text, wrong)
+      self.assertEqual(self.instagram_of(self.alice), ('', False))
+    # A yes comes with their name, and then everybody sees it on their page.
+    page = answer('yes', name='https://www.instagram.com/Alice.Plays/?igsh=abc').text
+    self.assertIn('Έτοιμο, @alice.plays.', page)
+    self.assertEqual(self.instagram_of(self.alice), ('alice.plays', False))
+    self.client.get('/signout/')
+    self.assertIn('href="https://www.instagram.com/alice.plays/"', self.page('/alice/'))
+    self.assertNotIn('player-instagram', self.page('/bob/'))
+    # A no takes one tap, and another one brings the question back.
+    self.login(self.bob)
+    page = answer('no', name='bob').text
+    self.assertIn('action="/profile/instagram/undo/"', page)
+    self.assertNotIn('data-instagram-ask', page)
+    self.assertEqual(self.instagram_of(self.bob), ('', True))
+    answer('undo')
+    self.assertEqual(self.instagram_of(self.bob), ('', False))
+    # That is only for a no, also when it was open on another phone.
+    self.login(self.alice)
+    answer('undo')
+    self.assertEqual(self.instagram_of(self.alice), ('alice.plays', False))
+    self.assertEqual(self.client.get('/profile/instagram/no/').status_code, 405)
+    self.assertEqual(answer('maybe').status_code, 404)
+
+  def test_instagram_on_the_profile(self):
+    data = {'nickname': 'Ali', 'name': 'Alice', 'username': 'alice', 'phone': ''}
+
+    def save(name):
+      return self.client.post('/profile/', data=data | {'instagram': name})
+
+    def admins_see(user_db):
+      page = self.as_seen_by(self.admin, '/admin/user/%d/update/' % user_db.key.id())
+      return re.search('<dt>Instagram</dt><dd>(.*?)</dd>', page)[1]
+
+    self.login(self.alice)
+    # Nothing in it before they answer is no answer: the homepage still asks.
+    save('')
+    self.assertEqual(self.instagram_of(self.alice), ('', False))
+    self.assertNotIn('Έχεις πει όχι', self.page('/profile/'))
+    # A name is a yes, however it is typed.
+    save(' @Alice_Plays ')
+    self.assertEqual(self.instagram_of(self.alice), ('alice_plays', False))
+    self.assertIn('value="alice_plays"', self.page('/profile/'))
+    self.assertIn('Δεν μοιάζει με όνομα του Instagram.', save('alice!').text)
+    self.assertEqual(self.instagram_of(self.alice), ('alice_plays', False))
+    # So is a form that was open since before there was a field for it.
+    self.client.post('/profile/', data=data)
+    self.assertEqual(self.instagram_of(self.alice), ('alice_plays', False))
+    self.assertEqual(admins_see(self.alice), '@alice_plays')
+    # Without it, it is a no, until they write it again.
+    self.login(self.alice)
+    for _ in range(2):
+      save('')
+      self.assertEqual(self.instagram_of(self.alice), ('', True))
+    self.assertIn('Έχεις πει όχι', self.page('/profile/'))
+    self.assertEqual((admins_see(self.alice), admins_see(self.bob)), ('No', 'No answer yet'))
+    self.login(self.alice)
+    save('alice')
+    self.assertEqual(self.instagram_of(self.alice), ('alice', False))
+
+  def tags_on(self, path, box=None, by=None):
+    """Whom somebody can tag in a story of this page, from its box if it has one: '' for
+    nobody, None when they have no story there."""
+    self.client.get('/signout/')
+    if by:
+      self.login(by)
+    page = self.page(path)
+    if box:
+      self.assertEqual('data-ask="%s"' % box in page, 'id="%s"' % box in page)
+      if 'id="%s"' % box not in page:
+        return None
+      page = page.split('id="%s"' % box)[1].split('</dialog>')[0]
+    found = re.search('data-story-tags="([^"]*)"', page)
+    return found[1] if found else ''
+
+  def say_instagram(self, user_db, name='', no=False):
+    user_db = self.stored(user_db)
+    user_db.instagram, user_db.instagram_no = name, no
+    user_db.put()
+    return user_db
+
+  def test_the_names_on_instagram_go_with_the_story_of_a_match(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    match = '/match/%d/' % self.model.Match.query().get().key.id(), 'match-story'
+    # Nobody has answered: as if nobody had asked.
+    self.assertEqual(self.tags_on(*match), '')
+    # After a yes everybody has their name ready, but for them: nobody tags themselves.
+    self.say_instagram(self.alice, 'alice.plays')
+    self.assertEqual(self.tags_on(*match), '@alice.plays')
+    self.assertEqual(self.tags_on(*match, by=self.bob), '@alice.plays')
+    self.assertEqual(self.tags_on(*match, by=self.alice), '')
+    self.say_instagram(self.bob, 'b_o_b')
+    self.assertEqual(self.tags_on(*match, by=self.carol), '@alice.plays @b_o_b')
+    self.assertEqual(self.tags_on(*match, by=self.alice), '@b_o_b')
+    # After a no they have no story to make, and the rest have no name of theirs.
+    self.say_instagram(self.bob, no=True)
+    self.assertIsNone(self.tags_on(*match, by=self.bob))
+    self.assertEqual(self.tags_on(*match, by=self.carol), '@alice.plays')
+    # The same for somebody who is gone.
+    self.stored(self.alice).key.delete()
+    self.assertEqual(self.tags_on(*match), '')
+
+  def test_the_names_on_instagram_go_with_every_other_picture(self):
+    players = self.slam_players(4)
+    self.say_instagram(self.alice, 'alice.plays')
+    self.say_instagram(self.bob, 'b_o_b')
+    self.say_instagram(self.carol, no=True)
+    # A live match.
+    live = '/live/%s/' % self.open_live().ref, 'live-story'
+    self.assertEqual(self.tags_on(*live), '@alice.plays @b_o_b')
+    self.assertEqual(self.tags_on(*live, by=self.alice), '@b_o_b')
+    self.assertIsNone(self.tags_on(*live, by=self.carol))
+    # Somebody's year: whoever they met the most. The buttons are not only for Instagram, so
+    # after a no they stay.
+    self.submit(self.bob, self.bob, self.alice, 2, 1, day=date(2025, 5, 4))
+    self.submit(self.carol, self.carol, self.alice, 2, 1, day=date(2025, 5, 4))
+    with self.on_day(date(2025, 12, 26)):
+      self.assertEqual(self.tags_on('/2025/mine/', by=self.bob), '@alice.plays')
+      self.assertEqual(self.tags_on('/2025/bob/'), '@b_o_b @alice.plays')
+      self.assertEqual(self.tags_on('/2025/mine/', by=self.carol), '')
+      page = self.page('/2025/mine/')
+      self.assertIn('data-picture-share', page)
+      self.assertNotIn('αυτοκόλλητο Link', page)
+    # The poster of a draw has everybody who was in it.
+    slam_db = self.draw_slam(self.make_slam(players))
+    poster = '/slam/%s/' % slam_db.ref, 'slam-poster'
+    self.assertEqual(set(self.tags_on(*poster).split()), {'@alice.plays', '@b_o_b'})
+    self.assertEqual(self.tags_on(*poster, by=self.stored(self.alice)), '@b_o_b')
+    self.assertEqual(self.tags_on(*poster, by=self.stored(self.carol)), '')
+
+  def test_the_names_on_instagram_go_with_the_running_stories(self):
+    import secret_pages
+
+    maker = self.fill_the_pages()
+    rider = self.model.User.get_by('username', secret_pages.member_of('road'))
+    self.share('road')
+    self.say_instagram(maker, 'the.maker')
+    self.say_instagram(rider, 'the.rider')
+    page = self.as_seen_by(self.alice, self.at('road'))
+    boxes = re.findall(r'<dialog class="ask picture-box story-box" id="([^"]+)"', page)
+    self.assertGreater(len(boxes), 2)
+    for box in boxes:
+      self.assertIn('@the.rider', self.tags_on(self.at('road'), box, by=self.alice), box)
+      self.assertNotIn('@the.rider', self.tags_on(self.at('road'), box, by=rider), box)
+    self.say_instagram(self.alice, no=True)
+    self.assertNotIn('<dialog class="ask picture-box', self.as_seen_by(self.alice, self.at('road')))
+
   def test_whatsapp_only_for_club_members(self):
     import util
 
@@ -25735,6 +25937,11 @@ class AppTest(unittest.TestCase):
       self.assertEqual(response.headers['Content-Type'], 'image/jpeg')
       self.assertEqual(Image.open(BytesIO(response.data)).size, size)
       self.assertLess(len(response.data), 600 * 1000)  # WhatsApp
+    # Nothing of poker has a name to tag on it, and after a no the story goes from here too.
+    self.say_instagram(self.alice, 'alice.plays')
+    self.assertEqual(self.tags_on(story, 'gus-story', by=self.bob), '')
+    self.say_instagram(self.bob, no=True)
+    self.assertIsNone(self.tags_on(story, 'gus-story', by=self.bob))
     # The same door as the night's own.
     night_db = night_db.key.get(use_cache=False)
     night_db.private, night_db.special = True, 'new-year'
@@ -34473,6 +34680,14 @@ class AppTest(unittest.TestCase):
     self.assertIn('fi-gb-sct', self.page('/bob/'))
     self.client.post('/teams/details/', data=data | {'country': 'xx'})
     self.assertEqual(self.stored(kenji).country, 'gb-sct')
+    # Their Instagram, if they like, on their own page. Nobody asks them for it.
+    self.assertNotIn('player-instagram', self.page('/kenji.drop/'))
+    self.assertNotIn('data-instagram-ask', self.page('/'))
+    wrong = self.client.post('/teams/details/', data=data | {'instagram': 'kenji drop'})
+    self.assertIn('Δεν μοιάζει με όνομα του Instagram.', wrong.text)
+    self.client.post('/teams/details/', data=data | {'instagram': '@Kenji.Drop'})
+    self.assertEqual(self.instagram_of(kenji), ('kenji.drop', False))
+    self.assertIn('href="https://www.instagram.com/kenji.drop/"', self.page('/kenji.drop/'))
     # Their photo too, and nobody else's.
     photo = {'photo': (self._image((300, 200)), 'me.jpg')}
     self.assertEqual(self.client.post('/profile/photo/', data=photo).status_code, 302)
