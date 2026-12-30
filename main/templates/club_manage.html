@@ -103,7 +103,7 @@
                           <img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt="{{_(name)}}" title="{{_(name)}}">
                         # endfor
                         # if row.by
-                          · {{_('Πρόσκληση από: {name}', name=row.by.nickname or row.by.name)}}
+                          · {{_('Πρόσκληση από: {name}', name=row.by)}}
                         # endif
                       # endif
                     </small>

@@ -41,7 +41,7 @@
 # macro called(key, door)
   # set words = captain_words(key)
   <div class="club-invite-text">
-    <h2>{{_('{name} σε θέλει στο club {club}', name=door.by.nickname or door.by.name, club=door.name)}}</h2>
+    <h2>{{_('{name} σε θέλει στο club {club}', name=door.caller, club=door.name)}}</h2>
     <p>
       # if not door.captain
         {{_('Πες ναι και είσαι μέσα.')}}

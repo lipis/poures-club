@@ -30,6 +30,12 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
 | Team, from outside | not in the crew: signs a contract to be behind a player | watch, ask a player for a seat in their box, and build their own profile |
 
+**A founder always signs as one.** The Founder tag is on their page for good, and what they
+send to somebody else's club says that it's from a founder. Each of them also has a small
+badge of their own: what they were in 2002, what they are now, and a potato that says the same
+two things with its skin and its outfit. Nobody types it, it follows what they run and the
+clubs that they are in. From 1 February 2027 each of them can turn off their own.
+
 Sign-in is with Google only, and it puts nobody in a club. **Getting into one takes two:**
 whoever wants in, and whoever has the club.
 
