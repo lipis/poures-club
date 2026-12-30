@@ -56,7 +56,7 @@
               <button class="btn btn-primary btn-block" name="say" value="yes"{{' data-to-google' if not me}}>{{utils.brand_mark('google') if not me}} {{_('Ναι, έρχομαι')}}</button>
               {{utils.way_out() if not me}}
               # if not said_no
-                <button class="btn btn-default btn-block" name="say" value="no">{{_('Όχι αυτή τη φορά')}}</button>
+                <button class="btn btn-default btn-block" name="say" value="no">{{_('Άλλη φορά')}}</button>
               # endif
               # if not me
                 <p class="academy-small">{{_('Μπαίνεις με το Google σου. Στο club φαίνονται το όνομα και η φωτογραφία σου, και τα αλλάζεις όποτε θέλεις.')}} <a href="{{url_for('privacy')}}">{{_('Απόρρητο')}}</a></p>

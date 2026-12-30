@@ -7630,7 +7630,7 @@ EN = {
   '{name}, πάμε έξω;': '{name}, coming out with us?',
   '{name} σε περιμένει.': '{name} is waiting for you.',
   'Ναι, έρχομαι': 'Yes, I’m coming',
-  'Όχι αυτή τη φορά': 'Not this time',
+  'Άλλη φορά': 'Another time',
   'Μπαίνεις με το Google σου. Στο club φαίνονται το όνομα και η φωτογραφία σου, και τα αλλάζεις όποτε θέλεις.': 'You come in with your Google account. The club sees your name and your photo, and you change them whenever you like.',
   'Εντάξει, άλλη φορά. Αν αλλάξεις γνώμη, ο σύνδεσμος ανοίγει ως τις {day}.': 'All right, another time. If you change your mind, the link opens until {day}.',
   'Ξεκινάμε μαζί και γυρίζουμε μαζί.': 'We start together and we come back together.',

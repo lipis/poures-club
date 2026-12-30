@@ -7305,7 +7305,7 @@ DA = {
   '{name}, πάμε έξω;': '{name}, tager du med ud?',
   '{name} σε περιμένει.': '{name} venter på dig.',
   'Ναι, έρχομαι': 'Ja, jeg kommer',
-  'Όχι αυτή τη φορά': 'Ikke denne gang',
+  'Άλλη φορά': 'En anden gang',
   'Μπαίνεις με το Google σου. Στο club φαίνονται το όνομα και η φωτογραφία σου, και τα αλλάζεις όποτε θέλεις.': 'Du kommer ind med din Google-konto. I klubben ser man dit navn og dit billede, og du ændrer dem, når du vil.',
   'Εντάξει, άλλη φορά. Αν αλλάξεις γνώμη, ο σύνδεσμος ανοίγει ως τις {day}.': 'Fint, en anden gang. Hvis du ombestemmer dig, åbner linket indtil {day}.',
   'Ξεκινάμε μαζί και γυρίζουμε μαζί.': 'Vi starter sammen, og vi kommer hjem sammen.',

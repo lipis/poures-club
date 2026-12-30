@@ -7305,7 +7305,7 @@ ES = {
   '{name}, πάμε έξω;': '{name}, ¿te vienes?',
   '{name} σε περιμένει.': '{name} te espera.',
   'Ναι, έρχομαι': 'Sí, me apunto',
-  'Όχι αυτή τη φορά': 'Esta vez no',
+  'Άλλη φορά': 'Otra vez será',
   'Μπαίνεις με το Google σου. Στο club φαίνονται το όνομα και η φωτογραφία σου, και τα αλλάζεις όποτε θέλεις.': 'Entras con tu cuenta de Google. En el club se ven tu nombre y tu foto, y los cambias cuando quieras.',
   'Εντάξει, άλλη φορά. Αν αλλάξεις γνώμη, ο σύνδεσμος ανοίγει ως τις {day}.': 'De acuerdo, otra vez será. Si cambias de idea, el enlace se abre hasta el {day}.',
   'Ξεκινάμε μαζί και γυρίζουμε μαζί.': 'Salimos en grupo y volvemos en grupo.',

@@ -27,7 +27,7 @@
           <li class="{{'is-new' if one.is_new}}">
             <span class="call-who">
               <b>{{one.name}}</b>
-              <small>{{one.what}} · {{one.day|date_text('day')}}{% if one.said_no %} · {{_('Όχι αυτή τη φορά')}}{% endif %}</small>
+              <small>{{one.what}} · {{one.day|date_text('day')}}{% if one.said_no %} · {{_('Άλλη φορά')}}{% endif %}</small>
             </span>
             # if one.is_new
               <div class="call-bubble">

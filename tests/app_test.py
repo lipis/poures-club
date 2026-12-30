@@ -15956,7 +15956,7 @@ class AppTest(unittest.TestCase):
     # Nobody hears of it. It is in the card of whoever called them, and that is all.
     self.run_tasks()
     self.login(mia)
-    self.assertIn('Όχι αυτή τη φορά', self.calls_card())
+    self.assertIn('Άλλη φορά', self.calls_card())
     self.sign_out()
     self.assertEqual(self.comes_with_call(path, 'nikos@example.com'), path)
     [nikos] = self.model.User.with_email('nikos@example.com')
@@ -16188,7 +16188,7 @@ class AppTest(unittest.TestCase):
       (lambda: self.as_outsider(kenji), 302),
     ):
       come()
-      for path in (self.OUT, '/academy/', '/clubs/marathon/', '/clubs/cycling/'):
+      for path in (self.OUT, '/academy/', '/clubs/marathon/', '/clubs/cycling/', '/clubs/trails/'):
         self.assertEqual(places(path), [], path)
       self.assertIn(door, self.page(self.OUT))
       self.assertEqual(self.says_in(run).status_code, status)
@@ -16206,6 +16206,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(places('/academy/'), ['bridge', 'church'])
     self.assertEqual(places('/clubs/marathon/'), ['bridge', 'church'])
     self.assertEqual(places('/clubs/cycling/'), ['church'])
+    self.assertEqual(places('/clubs/trails/'), ['church'])
     self.login(both)
     self.assertEqual(places('/'), ['bridge'])
     # Without an Academy there is none of it.
@@ -16348,6 +16349,11 @@ class AppTest(unittest.TestCase):
       dict.fromkeys(('ann', 'una'), 'Άλλαξε το σχέδιο')
       | dict.fromkeys(('ian', 'rob', 'wil'), 'Πάμε με τα ποδήλατα;'),
     )
+    # And as a hike for whoever is on the trails.
+    self.member_of('pan', 'trails')
+    self.goes_out(clock='08:00', to=path, kind='hike')
+    self.assertEqual(self.wait(minutes=11), ['ann', 'pan', 'una'])
+    self.assertEqual({heard.to: heard.title for heard in self.heard}['pan'], 'Πάμε στο βουνό;')
 
   def test_an_outing_that_nobody_heard_of_yet(self):
     mia = self.runs_the_athletes()

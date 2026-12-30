@@ -56,8 +56,8 @@ KINDS = {
   HIKE: Kind(
     'Βουνό',
     'mountain',
-    '/p/img/academy/mountain.svg',
-    academy.CLUBS,
+    '/p/img/clubs/trails.svg',
+    (*academy.CLUBS, clubs.TRAILS),
     'πάμε στο βουνό',
     'Πάμε στο βουνό;',
   ),
