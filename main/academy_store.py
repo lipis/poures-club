@@ -17,7 +17,8 @@ def everybody():
 
 
 def branch():
-  """The one that is open, or None. Every page asks, for its footer, so memcache has the ids
+  """The one that is open, or None. It opens once its owner has signed for it (training.py), and
+  its co-owner is in it once they have. Every page asks, for its footer, so memcache has the ids
   until an admin changes something (forget)."""
   if 'academy_branch' not in flask.g:
     ids = memcache.get(WHO)
@@ -25,7 +26,8 @@ def branch():
       ids = [db.key.id() for db in everybody()]
       memcache.set(WHO, ids, time=KEEP)
     user_dbs = ndb.get_multi([ndb.Key(model.User, user_id) for user_id in ids])
-    flask.g.academy_branch = next(iter(academy.branches(filter(None, user_dbs))), None)
+    signed = [db for db in user_dbs if db and academy.has_signed(db)]
+    flask.g.academy_branch = next(iter(academy.branches(signed)), None)
   return flask.g.academy_branch
 
 

@@ -71,7 +71,7 @@ Everything is under **Admin** in the account menu.
 | --- | --- |
 | Admin | what the crew did lately, and what waits for you |
 | Members | add, edit, merge or delete a member; admins, founders, and who is in which club |
-| Branches | who runs what: every club, Stoixismash, the Academy. The rules of each, how far its owner is with the training, and one tap to give it, move it or take it back |
+| Branches | who runs what: every club, Stoixismash, the Academy. The contract of each, how far its owner is with the training, and one tap to give it, move it or take it back |
 | Notify | a message to the phones of whoever you pick, if they have notifications on |
 | Players | who is on the tennis ranking |
 | Slams & Finals | every tournament, and a new one |
@@ -96,18 +96,20 @@ Everything is under **Admin** in the account menu.
   missing has a button on their page too, and it never changes what is there. Google asks
   you first, and nothing else from your contacts is kept.
 - **A club needs a captain.** Open it in Admin > Branches and tap the face of whoever
-  gets it, one of its members. They hear it on the phone ten minutes later, so there is
-  time to undo it. Captains can hand over to somebody else themselves, with the same ten
-  minutes.
+  gets it, one of its members. That is their contract, ready to go on WhatsApp with one more
+  tap, and its link opens for nobody else. Their phone tells them too, ten minutes later, so
+  there is time to undo it. Captains can hand over to somebody else themselves, with the same
+  ten minutes.
 - **They have it, and it is still locked.** Whoever gets something to run does a few small
-  steps first and says yes to its rules, and that opens it. Until then it stays with you.
-  Admin > Branches says how far each of them is, and "See it as they do" is their page as it
-  is for them.
+  steps first and signs their contract, and that opens it. Until then it stays with you, and
+  the members don't see whose it is going to be. Admin > Branches says how far each of them
+  is, and "See it as they do" is their page as it is for them. If they would rather not have
+  it, it is nobody's again by itself.
 - **Something in a club needs you.** The back door on its page leads to the room that it is
   run from, whoever its captain is. The clubs without a page have theirs on the page of all
   the clubs.
-- **What may they do there?** The same page has the rules, as short as they are in the
-  captain's own room.
+- **What may they do there?** The same page has their contract, with everything that is in
+  their hands and everything that isn't.
 - **Two players agreed on a bet.** It waits on your homepage until you or the Tennis
   captain sets it.
 - **A match is wrong.** Open it and press Edit. The ranking follows by itself.

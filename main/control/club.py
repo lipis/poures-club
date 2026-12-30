@@ -91,8 +91,9 @@ def apply_action(member_db, key, action):
   if action == 'add' and key not in member_db.club_tags_keys():
     member_db.put_in(key)
     return tennis
-  elif action == 'remove' and key not in (member_db.owns or []):
-    # Owners always stay in the club they own.
+  elif action == 'remove' and key not in member_db.open_clubs:
+    # Whoever runs a club always stays in it. If they were only asked to, that goes with it.
+    branches.BRANCHES[key].put(member_db, False)
     if tennis:
       if member_db.is_player:
         member_db.take_off_ranking()
@@ -144,8 +145,9 @@ app.jinja_env.globals['as_founder'] = as_founder
 
 def hand_over_page(me, key, to_key):
   """The tap of whoever runs the club on "Make captain", after the confirm."""
-  # A captain gives away their own; founders and admins move it from whoever has it.
-  from_db = me if key in me.owns else captain_of(key)
+  # A captain gives away their own; founders and admins move it from whoever has it, also from
+  # somebody who hasn't signed for it yet.
+  from_db = me if key in me.owns else branches.BRANCHES[key].holder()
   from_key = from_db.key if from_db else None
   if hand_over(key, from_key, to_key):
     branch_talk.queue_given(branches.BRANCHES[key], to_key.get(), me)

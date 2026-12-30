@@ -63,7 +63,11 @@ PACES = 'pace', 'from', 'to'  # the values of coach.py that are seconds for a ki
 NEWS = 3  # people to send a word to, on top of each desk: the rest are further down
 SPORT_ICONS = {garmin_club.MARATHON: 'person-walking', garmin_club.CYCLING: 'bicycle'}
 
-app.jinja_env.globals.update(academy_branch=academy_store.branch, academy_title=academy.title)
+app.jinja_env.globals.update(
+  academy_branch=academy_store.branch,
+  academy_title=academy.title,
+  has_academy=academy.has_signed,
+)
 
 
 ###############################################################################

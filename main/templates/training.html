@@ -1,8 +1,9 @@
 ## The training for a part of the club (training.py): how far they are, the steps one under the
-## other, and at the end the yes to the rules. mine: for whoever has it. An admin sees it as it is
-## for them, and the taps do nothing.
+## other, and at the end the contract to sign (hiring.py). Once it is signed it goes on top of
+## them. mine: for whoever has it. An admin sees it as it is for them, and the taps do nothing.
 # extends 'base.html'
 # import 'macro/branch.html' as branch with context
+# import 'macro/hiring.html' as hiring with context
 
 # block head
   <meta name="robots" content="noindex, nofollow">
@@ -10,6 +11,7 @@
 
 # set all = seen.rows|length
 # set waits = seen.next and seen.next.key != 'rules'
+# set they = (boss.nickname or boss.name) if boss else ''
 
 # macro undo_tap()
   <button type="button" class="btn btn-default" data-try-undo><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Αναίρεση')}}</button>
@@ -66,7 +68,7 @@
   # set note = asked[step.key]
   # if note
     <div class="training-said">
-      {{branch.said(note, listener, of_step=true)}}
+      {{branch.said(note, boss, of_step=true)}}
       # if not note.answered
         # if is_fresh(note)
           <form method="POST" action="{{url_for('branch_note_back', note_id=note.key.id(), next=request.path)}}" hx-swap="innerHTML show:none">
@@ -78,7 +80,7 @@
       # endif
     </div>
   # endif
-  # if (listener or not mine) and not (note and not note.answered)
+  # if (boss or not mine) and not (note and not note.answered)
     <details class="training-ask">
       <summary class="btn btn-link">{{_('Δεν το κατάλαβα')}}</summary>
       <form method="POST" action="{{url_for('training_ask', key=one.key)}}" hx-swap="innerHTML show:none">
@@ -92,23 +94,49 @@
 
 # macro taps(step)
   <div class="training-taps">
-    # if step.key == 'rules'
-      <form method="POST" action="{{url_for('training_accept', key=one.key)}}">
-        {{undo_form().csrf_token}}
-        <button class="btn btn-primary btn-lg btn-loading" {{'disabled' if waits or not mine}}><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Δέχομαι')}}</button>
-      </form>
-      # if waits
-        # set left = all - seen.did - 1
-        <p>{{plural(left, 'Μένει 1 βήμα πριν από αυτό.', 'Μένουν {n} βήματα πριν από αυτό.').format(n=left)}}</p>
-      # endif
-    # else
-      <form method="POST" action="{{url_for('training_did', key=one.key)}}" hx-swap="innerHTML show:none" {{'data-step-phone' if step.key == 'phone' and mine}}>
-        {{hidden(step)}}
-        <button class="btn btn-lg btn-loading {{'btn-primary' if step.key == 'can' else 'btn-default'}}" {{'disabled' if not mine}}><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Το διάβασα') if step.key == 'can' else _('Το έκανα')}}</button>
-      </form>
-    # endif
+    <form method="POST" action="{{url_for('training_did', key=one.key)}}" hx-swap="innerHTML show:none" {{'data-step-phone' if step.key == 'phone' and mine}}>
+      {{hidden(step)}}
+      <button class="btn btn-default btn-lg btn-loading" {{'disabled' if not mine}}><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Το έκανα')}}</button>
+    </form>
     {{ask(step)}}
   </div>
+# endmacro
+
+## The contract, with what they do there in their own words, and their signature under it.
+# macro contract(row)
+  {% call(where) hiring.paper(one, _, boss, name, seen.signed, new) %}
+    # if where == 'words'
+      # if seen.over and wants
+        <blockquote class="hire-words">{{wants}}</blockquote>
+      # elif not seen.over and boss
+        <div class="hire-words">
+          <label for="hire-words">{{_('Με δικά σου λόγια')}}</label>
+          <textarea class="form-control" id="hire-words" name="text" form="hire-sign" rows="2" maxlength="{{longest}}" placeholder="{{_('Τι θέλεις να κάνεις σε αυτή τη θέση;')}}" {{'disabled' if not mine}}>{{wants}}</textarea>
+          <small>{{_('Αν θέλεις. Το βλέπετε μόνο εσύ και: {name}.', name=they)}}</small>
+        </div>
+      # endif
+    # elif not seen.signed
+      <div class="training-taps">
+        <form id="hire-sign" method="POST" action="{{url_for('training_sign', key=one.key)}}">
+          {{undo_form().csrf_token}}
+          <button class="btn btn-primary btn-lg btn-loading" {{'disabled' if waits or not mine}}><span class="bi bi-pen-fill" aria-hidden="true"></span> {{_('Υπογράφω ξανά') if seen.over else _('Υπογράφω')}}</button>
+        </form>
+        # if waits
+          # set left = all - seen.did - 1
+          <p>{{plural(left, 'Μένει 1 βήμα πριν από αυτό.', 'Μένουν {n} βήματα πριν από αυτό.').format(n=left)}}</p>
+        # endif
+        {{ask(row.step)}}
+        # if can_refuse
+          <form class="hire-no" method="POST" action="{{url_for('training_no', key=one.key, said='no')}}">
+            {{undo_form().csrf_token}}
+            <button class="btn btn-link">{{_('Όχι, ευχαριστώ')}}</button>
+          </form>
+        # endif
+      </div>
+    # elif asked[row.step.key]
+      <div class="training-taps">{{ask(row.step)}}</div>
+    # endif
+  {% endcall %}
 # endmacro
 
 # macro card(row, n)
@@ -131,12 +159,7 @@
               # include 'bit/push_box.html'
             # endwith
           # endif
-          # if step.key == 'can'
-            {{branch.rules(one, _, ('can',))}}
-          # elif step.key == 'rules'
-            {{branch.rules(one, _, ('cannot', 'asks'))}}
-          # endif
-          # if step.at and mine and not seen.locked
+          # if step.at and mine and not seen.locked and url
             <a class="training-place" href="{{one.place(step)}}">{{_('Πού είναι στ’ αλήθεια')}} <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
           # endif
         </div>
@@ -155,6 +178,13 @@
   </li>
 # endmacro
 
+## The rest of their contracts, for whoever runs more than one part of the club.
+# macro others()
+  # for other in rest
+    <a class="btn btn-default btn-lg" href="{{url_for('branch_training', key=other.key)}}"><span class="bi bi-file-earmark-text" aria-hidden="true"></span> {{_(other.title)}} · {{_(other.name)}}</a>
+  # endfor
+# endmacro
+
 # block content
   <div class="training">
     <div class="training-side">
@@ -163,35 +193,71 @@
           <p class="training-preview"><span class="bi bi-eye-fill" aria-hidden="true"></span> <span>{{_('Έτσι το βλέπει όποιος το έχει. Εσύ δεν έχεις τίποτα να κάνεις.')}}</span></p>
         # endif
         <p class="training-role">{{branch.icon(one, 'training-icon')}} <span>{{_(one.title)}} · {{_(one.name)}}</span></p>
-        <h1>{{_('Όλα στα χέρια σου') if seen.over else _('Η εκπαίδευσή σου')}}</h1>
-        <p>
-          # if seen.over
-            {{_('Τα έκανες όλα και είπες ναι στους κανόνες στις {date}.', date=seen.over|date_text('day'))}}
-          # elif seen.locked
-            {{_('Λίγα μικρά βήματα και ένα ναι στους κανόνες. Τότε ανοίγει η πίσω πόρτα, και είναι όλα στα χέρια σου.')}}
+        <h1>
+          # if seen.signed
+            {{_('Είσαι στην ομάδα')}}
+          # elif seen.over
+            {{_('Κάτι άλλαξε')}}
           # else
-            {{_('Η πίσω πόρτα σου είναι ήδη ανοιχτή και μένει ανοιχτή. Κάνε τα βήματα όποτε θέλεις.')}}
+            {{_('Σε θέλουμε στην ομάδα')}}
+          # endif
+        </h1>
+        <p>
+          # if seen.signed
+            {{_('Το συμβόλαιό σου είναι πάντα εδώ, αν ξεχάσεις τι υπέγραψες.')}}
+          # elif seen.over
+            {{_('Από τότε που υπέγραψες άλλαξαν κάποιοι κανόνες. Η πίσω πόρτα σου μένει ανοιχτή. Δες τι είναι νέο και υπόγραψε ξανά.')}}
+          # elif seen.locked
+            {{_('Λίγα μικρά βήματα και μια υπογραφή στο τέλος. Τότε ανοίγει η πίσω πόρτα, και είναι όλα στα χέρια σου.')}}
+          # else
+            {{_('Η πίσω πόρτα σου είναι ήδη ανοιχτή και μένει ανοιχτή. Κάνε τα βήματα όποτε θέλεις, και στο τέλος υπογράφεις.')}}
           # endif
         </p>
       </header>
-      <div class="training-far {{'is-open' if seen.over or not seen.locked}}">
-        <b>{{_('{n} από {all}', n=seen.did, all=all)}}</b>
-        {{branch.bar(seen)}}
-        <span class="bi bi-{{'lock-fill' if seen.locked and not seen.over else 'door-open-fill'}}" aria-hidden="true"></span>
-      </div>
       # if seen.over
         <div class="training-open">
-          <a class="btn btn-primary btn-lg" href="{{one.url()}}"><span class="bi bi-door-open-fill" aria-hidden="true"></span> {{_('Πέρνα μέσα')}}</a>
-          # for other in rest
-            <a class="btn btn-default btn-lg" href="{{url_for('branch_training', key=other.key)}}">{{_('Μένει και: {name}', name=_(other.name))}}</a>
-          # endfor
+          # if url
+            <a class="btn btn-primary btn-lg" href="{{url}}"><span class="bi bi-door-open-fill" aria-hidden="true"></span> {{_('Πέρνα μέσα')}}</a>
+          # endif
+          {{others()}}
         </div>
+      # else
+        <div class="training-far {{'is-open' if not seen.locked}}">
+          <b>{{_('{n} από {all}', n=seen.did, all=all)}}</b>
+          {{branch.bar(seen)}}
+          <span class="bi bi-{{'lock-fill' if seen.locked else 'door-open-fill'}}" aria-hidden="true"></span>
+        </div>
+        # if rest
+          <div class="training-open">{{others()}}</div>
+        # endif
       # endif
     </div>
-    <ol class="training-steps">
-      # for row in seen.rows
-        {{card(row, loop.index)}}
-      # endfor
-    </ol>
+    <div>
+      # if seen.over
+        <div id="step-rules">{{contract(seen.rows|last)}}</div>
+      # endif
+      <ol class="training-steps">
+        # for row in seen.rows if row.step.key != 'rules'
+          {{card(row, loop.index)}}
+        # endfor
+        # if not seen.over
+          # set last = seen.rows|last
+          <li class="training-contract" id="step-rules">
+            <header>
+              <span class="training-number">{{all}}</span>
+              <div>
+                <h2>{{_(last.step.title)}}</h2>
+                <p>{{_(last.step.text)}}</p>
+              </div>
+            </header>
+            {{contract(last)}}
+          </li>
+        # endif
+      </ol>
+    </div>
   </div>
+  # if is_new
+    ## Tells that it is in front of them, and not just fetched ahead (site/training.ts).
+    <form method="POST" action="{{url_for('training_opened', key=one.key)}}" data-contract-opened hidden>{{undo_form().csrf_token}}</form>
+  # endif
 # endblock

@@ -120,10 +120,11 @@ class User(model.Base):
   # The other branches that are theirs to run (branches.py), by key. The admins give them, and
   # the ones above and `owns` (control/branch.py).
   branches = ndb.StringProperty(repeated=True)
-  # When they read the rules of what they run: {key: [which rules, 'YYYY-MM-DD']}.
+  # When they last signed for what they run: {key: [which rules, 'YYYY-MM-DD', [each of them]]}.
   rules_read = ndb.JsonProperty(default={}, indexed=False)
   # How far they are with the training for it (training.py), by key: {given: when, for whoever
-  # got it since there is one, did: [steps], done: the day they said yes to its rules}. And the
+  # got it since there is one, opened: when they first saw their contract, did: [steps], no: when
+  # they said no to it, done: the day that they signed, wants: what they wrote on it}. And the
   # day that they put its line off.
   training = ndb.JsonProperty(default={}, indexed=False)
   training_hidden = ndb.DateProperty(indexed=False)
@@ -296,13 +297,14 @@ class User(model.Base):
 
   def in_training(self, key):
     """Whether something that is theirs (branches.py) is still locked for them: first come the
-    steps of its training, and a yes to its rules (training.py). An admin can do it anyway."""
+    steps of its training, and their signature (training.py). An admin can do it anyway."""
     entry = self.training.get(key) or {}
     return bool(entry.get('given') and not entry.get('done')) and not self.admin
 
   @property
   def open_clubs(self):
-    """The keys of the clubs that they run as their captain: a new one after its training."""
+    """The keys of the clubs that they run as their captain: a new one once they have signed for
+    it, and until then no page says that it is theirs."""
     return [key for key in clubs.clean(self.owns) if not self.in_training(key)]
 
   @property
@@ -312,8 +314,8 @@ class User(model.Base):
 
   @property
   def owned_clubs(self):
-    """[(key, icon, name)] of the clubs this member owns."""
-    keys = clubs.clean(self.owns)
+    """[(key, icon, name)] of the clubs that everybody knows as theirs."""
+    keys = self.open_clubs
     return [club for club in clubs.CLUBS if club[0] in keys]
 
   @property
@@ -324,7 +326,7 @@ class User(model.Base):
     manage every club, so their menus list the clubs they are in
     too and walk the same flow; the Clubs page links to the rest.
     """
-    owned = set(clubs.clean(self.owns))
+    owned = set(self.open_clubs)
     keys = owned | set(k for k in self.club_tags_keys() if self.admin or clubs.runs(self, k))
     return [club + (club[0] in owned,) for club in clubs.CLUBS if club[0] in keys]
 

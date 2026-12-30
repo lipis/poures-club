@@ -60,7 +60,11 @@ def runs(user_db, closed=()):
   return [
     one
     for key, one in branches.BRANCHES.items()
-    if key in WHERE and key not in closed and one.has(user_db) and one.url()
+    if key in WHERE
+    and key not in closed
+    and one.has(user_db)
+    and not user_db.in_training(key)
+    and one.url()
   ]
 
 

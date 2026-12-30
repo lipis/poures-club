@@ -2,17 +2,15 @@
 room and the taps of the card in there.
 
 /admin/branches/ has every branch with whoever runs it, and for the one who listens what the
-others said, which no other admin hears of. /admin/branches/<key>/ has the rules of one, how far
-they are with its training and the faces to give it to. One tap gives it, and the Undo on top of
-the page puts everybody back exactly as they were. A branch that isn't for the eyes of an admin
-(Branch.shows_to) is on neither."""
+others said, which no other admin hears of. /admin/branches/<key>/ has the contract of one, how
+far they are with its training and the faces to give it to. One tap gives it, with the link of
+the contract ready to send (control/hiring.py), and the Undo on top of the page puts everybody
+back exactly as they were. A branch that isn't for the eyes of an admin (Branch.shows_to) is on
+neither."""
 
 import collections
-import copy
-from datetime import datetime
 
 import flask
-from google.appengine.ext import ndb
 import wtforms
 
 import academy
@@ -20,6 +18,7 @@ import auth
 import branch_talk
 import branches
 import clubs
+import hiring
 import i18n
 import model
 import push
@@ -30,6 +29,7 @@ import util
 from i18n import gettext as _
 
 from main import app
+from .hiring import letter_of
 from .history import viewer
 from .team import TeamTapForm
 from .team import tapped_or_400
@@ -40,17 +40,17 @@ app.jinja_env.filters['local_day'] = slam_store.local_date
 app.jinja_env.globals['about_step'] = branch_talk.about
 
 # What the card needs. mine: whether it is theirs, or they are only an admin or a founder.
-# seen: how far they are with its training, None once that is over. read, before: when they read
-# these rules, and whether they had read the ones before them. listener: whom they can talk to, or
-# None. notes: what they have said. longest: how much of it fits.
-Card = collections.namedtuple('Card', 'branch mine seen read before listener notes longest')
+# seen: how far they are with its training, the contract at the end of it too, None for whoever
+# has none. listener: whom they can talk to, or None. notes: what they have said. longest: how
+# much of it fits.
+Card = collections.namedtuple('Card', 'branch mine seen listener notes longest')
 
 # The door on the page of a branch. locked: for whoever has it, until its training is over.
 Door = collections.namedtuple('Door', 'url locked')
 
-# A branch in the control room, with whoever has it, how far they are with its training and when
-# they read its rules.
-Row = collections.namedtuple('Row', 'branch holder seen read')
+# A branch in the control room, with whoever has it and how far they are with its training, None
+# when they have none. opened: whether they have seen their contract.
+Row = collections.namedtuple('Row', 'branch holder seen opened')
 
 
 class LineForm(TeamTapForm):
@@ -79,11 +79,9 @@ def card_of(key):
   return Card(
     branch,
     mine,
-    training.progress(branch, me) if training.waits(branch, me) else None,
-    branch.read_on(me),
-    branch.read_before(me),
+    training.progress(branch, me) if training.takes(branch, me) else None,
     listener_db,
-    branch_talk.last_of(branch, me) if listener_db else [],
+    branch_talk.last_of(key, me) if listener_db else [],
     branch_talk.LONGEST,
   )
 
@@ -110,17 +108,6 @@ def back_to(branch):
   return flask.redirect(util.get_next_url() or branch.url() or flask.url_for('welcome'))
 
 
-@app.route('/branches/<key>/read/', methods=['POST'])
-@auth.login_required
-def branch_read(key):
-  """They know the rules."""
-  branch, me = theirs_or_404(key)
-  tapped_or_400()
-  branch.read(me, slam_store.today())
-  me.put()
-  return back_to(branch)
-
-
 @app.route('/branches/<key>/say/', methods=['POST'])
 @auth.login_required
 def branch_say(key):
@@ -131,7 +118,7 @@ def branch_say(key):
   if not listener_db or listener_db.key == me.key:
     flask.abort(404)
   if form.validate():
-    note_db = branch_talk.say(branch, me, form.text.data)
+    note_db = branch_talk.say(key, me, form.text.data)
     undo = flask.url_for('branch_note_back', note_id=note_db.key.id(), next=util.param('next'))
     util.flash_undo(
       _('Έφυγε για: {name}.', name=branch_talk.name_of(listener_db)), _('Αναίρεση'), undo
@@ -178,18 +165,16 @@ def in_english(text):
 
 
 def everybody():
-  """The closed accounts too: one that opens again doesn't bring back what somebody else has
-  by then."""
+  """The closed accounts too (hiring.hand_to)."""
   return model.User.query().fetch()
 
 
 def row_of(branch, user_dbs, phones=None):
   holder_db = branch.holder(user_dbs)
-  if not holder_db:
-    return Row(branch, None, None, None)
-  has_it = training.takes(branch, holder_db)
-  seen = training.progress(branch, holder_db, phones) if has_it else None
-  return Row(branch, holder_db, seen, branch.read_on(holder_db))
+  if not holder_db or not training.takes(branch, holder_db):
+    return Row(branch, holder_db, None, False)
+  seen = training.progress(branch, holder_db, phones)
+  return Row(branch, holder_db, seen, bool(training.told(holder_db, branch).get('opened')))
 
 
 def by_name(user_dbs):
@@ -216,6 +201,8 @@ def admin_branches():
     admins=[db for db in active if db.admin],
     founders=[db for db in active if db.founder],
     notes=branch_talk.everything() if branches.listens(me) else None,
+    free=[row.branch for row in rows if not row.holder and hiring.can_open(row.branch)],
+    looks_for=hiring.looks_for(),
     longest=branch_talk.LONGEST,
   )
 
@@ -223,8 +210,8 @@ def admin_branches():
 @app.route('/admin/branches/<key>/', methods=['GET', 'POST'])
 @auth.admin_required
 def admin_branch(key):
-  """One of them: whose it is, whose it could be and its rules."""
-  branch, user_dbs = shown_or_404(key), everybody()
+  """One of them: whose it is, whose it could be and its contract."""
+  me, branch, user_dbs = auth.current_user_db(), shown_or_404(key), everybody()
   row = row_of(branch, user_dbs)
   heirs = by_name(branch.heirs(user_dbs))
   if flask.request.method == 'POST':
@@ -236,18 +223,28 @@ def admin_branch(key):
     if to_id and not to_db:
       flask.abort(400)
     return hand_to(branch, to_db, flask.request.form.get('detail', ''), user_dbs)
+  told = training.told(row.holder, branch) if row.holder else {}
   return flask.render_template(
     'admin/admin_branch.html',
     html_class='admin-branches',
     title=in_english(branch.name),
     back_url_for='admin_branches',
     row=row,
+    letter=letter_of(branch, row.holder) if row.seen and not row.seen.over else None,
+    wants=told.get('wants') if branches.listens(me) else '',
     heirs=[db for db in heirs if db is not row.holder],
+    asked=who_asked(branch, heirs) if branches.listens(me) and not row.holder else [],
     detail=branch.detail_of(user_dbs),
     longest=academy.LONGEST,
     steps=row.seen or training.progress(branch),
+    boss=branches.listener(),
     url=branch.url(),
   )
+
+
+def who_asked(branch, heirs):
+  """Whoever wants it and may have it, with what they said. Only for the one they said it to."""
+  return [(db, text) for db, text in hiring.who_want(branch) if db in heirs]
 
 
 def hand_to(branch, to_db, detail, user_dbs):
@@ -256,44 +253,22 @@ def hand_to(branch, to_db, detail, user_dbs):
   if to_db and branch.detail and not (detail.strip() or branch.detail_of(user_dbs)):
     flask.flash('%s first, please.' % branch.detail, category='danger')
     return here
-  had = {db.key.id(): fields_of(branch, db) for db in user_dbs}
   was_db = branch.holder(user_dbs)
-  branch.move(user_dbs, to_db, detail)
-  changed = {db.key.id(): fields_of(branch, db) for db in user_dbs}
-  changed = {user_id: fields for user_id, fields in changed.items() if fields != had[user_id]}
-  if not changed:
+  had = hiring.hand_to(branch, to_db, user_dbs, detail)
+  if not had:
     return here  # a second tap
-  is_new = bool(to_db) and to_db is not was_db
-  save(changed, (branch.key, to_db.key.id()) if is_new else None)
-  branch.moved()
-  if is_new:
+  if to_db and to_db is not was_db:
     branch_talk.queue_given(branch, to_db, auth.current_user_db())
-  flask.session[UNDO] = [branch.key, [[user_id, had[user_id]] for user_id in changed]]
+  flask.session[UNDO] = [branch.key, list(map(list, had.items()))]
   if to_db is was_db:
     text = 'Saved.'
+  elif to_db and training.takes(branch, to_db):
+    text = 'the contract of %s is ready.' % branch_talk.name_of(to_db)
   else:
     text = '%s has it now.' % branch_talk.name_of(to_db) if to_db else branch.nobody
   text = '%s: %s' % (in_english(branch.name), text)
   util.flash_undo(text, 'Undo', flask.url_for('admin_branch_undo', key=branch.key))
   return here
-
-
-def fields_of(branch, user_db):
-  """What says whether it is theirs, as it is now."""
-  return {name: copy.copy(getattr(user_db, name)) for name in branch.fields}
-
-
-@ndb.transactional(xg=True)
-def save(changed, given=None):
-  """{the id of a member: {field: value}}, over whatever else they have by now. given: the key
-  of a branch and the id of whoever just got it, who has its training in front of them."""
-  user_dbs = ndb.get_multi([ndb.Key(model.User, user_id) for user_id in changed])
-  for user_db in filter(None, user_dbs):
-    for name, value in changed[user_db.key.id()].items():
-      setattr(user_db, name, value)
-    if given and given[1] == user_db.key.id():
-      training.give(user_db, given[0], datetime.utcnow())
-  ndb.put_multi([db for db in user_dbs if db])
 
 
 @app.route('/admin/branches/<key>/undo/', methods=['POST'])
@@ -304,7 +279,7 @@ def admin_branch_undo(key):
   tapped_or_400()
   undone, before = flask.session.pop(UNDO, None) or (None, None)
   if undone == key:
-    save(dict(before))
+    hiring.save(dict(before))
     branch.moved()
   return flask.redirect(flask.url_for('admin_branch', key=key))
 

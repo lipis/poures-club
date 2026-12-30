@@ -1,10 +1,13 @@
-## One branch (control/branch.py): whoever has it, the faces to give it to, its training and its
-## rules.
+## One branch (control/branch.py): whoever has it, their contract ready to send, the faces to give
+## it to, its training and the contract itself.
 # extends 'admin/admin_base.html'
 # import 'macro/branch.html' as branch with context
+# import 'macro/hiring.html' as hiring with context
 
 # set one = row.branch
 # set holder = row.holder
+# set seen = row.seen
+# set they = (holder.nickname or holder.name) if holder else ''
 
 # block admin_actions
   # if url
@@ -24,16 +27,23 @@
       <div class="admin-action">
         <img class="admin-action-avatar" src="{{holder.avatar_url_size(96)}}" alt="">
         <div class="what">
-          <a href="{{url_for('user_update', user_id=holder.key.id())}}"><strong>{{holder.nickname or holder.name}}</strong></a>
+          <a href="{{url_for('user_update', user_id=holder.key.id())}}"><strong>{{they}}</strong></a>
           <small class="text-muted">
-            # if row.seen and not row.seen.over
-              {{row.seen.did}} of {{row.seen.rows|length}} steps. {{'The room is locked until the last one, and the admins run it.' if row.seen.locked else 'The room is open for them all along.'}}
-            # elif row.read
-              Read the rules on {{row.read|date_text('tiny')}}.
+            # if not seen
+              The CEO needs no contract.
+            # elif seen.signed
+              Signed on {{seen.signed|date_text('tiny')}}.
+            # elif seen.over
+              Signed on {{seen.over|date_text('tiny')}}, and a rule has changed since. The room stays open.
+            # elif not seen.locked
+              {{seen.did}} of {{seen.rows|length}} steps. The room is open for them all along.
             # else
-              Hasn’t read the rules yet.
+              {{'Has the contract open. %d of %d steps.'|format(seen.did, seen.rows|length) if row.opened else 'Hasn’t opened the contract yet.'}} Until it is signed nobody else hears of it, and the admins run it.
             # endif
           </small>
+          # if wants
+            <blockquote class="hire-words">{{wants}}</blockquote>
+          # endif
         </div>
         # if not one.fixed
           <form method="POST" action="{{request.path}}">
@@ -55,11 +65,35 @@
     # endif
   </section>
 
+  # if letter
+    <section class="admin-card">
+      <header class="branch-head">
+        <h2>{{'Send the contract' if not row.opened else 'Send it again'}}</h2>
+        <small class="text-muted">It is in the language of {{they}} and opens only for them.{% if letter.tells_at %} Their phone tells them too, at {{letter.tells_at.strftime('%H:%M')}}, unless they have opened it by then.{% endif %}</small>
+      </header>
+      <div class="hire-send">
+        ## As the chat shows it.
+        <div class="hire-chat">
+          <img src="{{letter.card}}" alt="" width="1200" height="630">
+          <p><b>{{letter.title}}</b> <span>{{letter.line}}</span> <small>{{letter.link.split('/')[2]}}</small></p>
+          <p>{{letter.text}} <u>{{letter.link}}</u></p>
+        </div>
+        <div>
+          <a class="btn btn-success btn-lg" href="{{letter.chat}}?text={{(letter.text ~ ' ' ~ letter.link)|urlencode}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> Send it on WhatsApp</a>
+          <button type="button" class="btn btn-default btn-lg" data-contract-send="{{letter.link}}" data-text="{{letter.text}}"><span class="bi bi-share" aria-hidden="true"></span> Share or copy the link</button>
+          # if not one.known
+            <p class="text-muted">Everybody in the chat sees the picture, so it doesn’t say which job it is.</p>
+          # endif
+        </div>
+      </div>
+    </section>
+  # endif
+
   <section class="admin-card">
     <header class="branch-head">
       <h2>{{'Give it to somebody else' if holder else 'Give it to'}}</h2>
       # if not one.fixed
-        <small class="text-muted">One tap. They hear it on the phone in ten minutes, so there is time to undo it.</small>
+        <small class="text-muted">One tap makes their contract. Their phone rings in ten minutes, so there is time to undo it.</small>
       # endif
     </header>
     # if heirs and not one.fixed
@@ -70,8 +104,12 @@
           <button disabled hidden></button>
           <div class="branch-detail">{{detail_field()}}</div>
         # endif
+        # for db, text in asked
+          <button class="hire-asks" name="to" value="{{db.key.id()}}"><img src="{{db.avatar_url_size(80)}}" alt=""> <span><b>{{db.nickname or db.name}}</b> wants the job{{': “%s”'|format(text) if text else '.'}}</span></button>
+        # endfor
+        # set wanted = asked|map(attribute=0)|list
         <div class="branch-faces">
-          # for db in heirs
+          # for db in heirs if db not in wanted
             <button name="to" value="{{db.key.id()}}"><img src="{{db.avatar_url_size(80)}}" alt=""> <span>{{db.nickname or db.name}}</span></button>
           # endfor
         </div>
@@ -84,9 +122,7 @@
   <section class="admin-card">
     <header class="branch-head">
       <h2>The training</h2>
-      # if url
-        <a href="{{url_for('branch_training', key=one.key)}}">See it as they do</a>
-      # endif
+      <a href="{{url_for('branch_training', key=one.key)}}">See it as they do</a>
     </header>
     <ol class="branch-steps">
       # for step in steps.rows
@@ -95,11 +131,5 @@
     </ol>
   </section>
 
-  <section class="admin-card">
-    <header>
-      <h2>The rules</h2>
-      <small class="text-muted">The same as in their room</small>
-    </header>
-    {{branch.rules(one, in_english)}}
-  </section>
+  <div class="hire-copy">{{hiring.paper(one, in_english, boss, they, seen.signed if seen)}}</div>
 # endblock

@@ -2,9 +2,9 @@
 page of its own and somebody who runs it.
 
 1. It has branches, and a branch is a place. An admin types the place when they give it to its
-   owner (Admin > Branches, branches.py), and that is all it takes to open one: the logo draws
-   itself from its name (macro/academy.html). It is one spelling for all the languages, and it
-   is nowhere in the code.
+   owner (Admin > Branches, branches.py), and it opens once the owner has signed for it: the
+   logo draws itself from its name (macro/academy.html). It is one spelling for all the
+   languages, and it is nowhere in the code.
 2. The owner has everybody who runs and rides. A branch may have a co-owner too, who has the
    tennis, and until then the admins have it. Both have a badge next to their other titles,
    whatever else they are in the clubs.
@@ -101,6 +101,12 @@ def runs_tennis(user_db):
     return False
   has_it = user_db.academy and user_db.academy_tennis
   return bool(user_db.admin or (has_it and not user_db.in_training('academy-tennis')))
+
+
+def has_signed(user_db):
+  """Whether they have a part of it, and everybody may know: once they have signed for it."""
+  part = 'academy-tennis' if user_db.academy_tennis else 'academy'
+  return bool(user_db.academy) and not user_db.in_training(part)
 
 
 def title(user_db):

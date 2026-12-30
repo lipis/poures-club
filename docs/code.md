@@ -36,11 +36,12 @@ few members, put them in Tennis and log some matches. Your data is in
     bin/             scripts you run by hand
 
 Every feature starts with a comment on top of its file that says how it works and why.
-Read that first: `branches.py`, `training.py`, `rating.py`, `live_score.py`, `match_story.py`,
-`press.py`, `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `chips.py`, `poker.py`,
-`poker_tour.py`, `poker_persona.py`, `poker_career.py`, `clubs.py`, `invites.py`,
-`tennis_profile.py`, `chess_profile.py`, `chess_tour.py`, `chess_title.py`, `camps.py`,
-`teams.py`, `academy.py`, `animals.py`, `instagram.py`, `push.py`, and `control/tv_spots.py`
+Read that first: `branches.py`, `training.py`, `hiring.py`, `rating.py`,
+`live_score.py`, `match_story.py`, `press.py`, `slams.py`, `slam_race.py`, `bets.py`,
+`slips.py`, `chips.py`, `poker.py`, `poker_tour.py`, `poker_persona.py`,
+`poker_career.py`, `clubs.py`, `invites.py`, `tennis_profile.py`, `chess_profile.py`,
+`chess_tour.py`, `chess_title.py`, `camps.py`, `teams.py`, `academy.py`, `animals.py`,
+`instagram.py`, `push.py`, and `control/tv_spots.py`
 for the ads of Poures TV.
 
 The music of Poures TV is in `gigs.py`, `tracks.py` and `flyers.py`, and `mp3.py` reads an MP3
@@ -168,14 +169,16 @@ anything that needs a manual step in the Google Cloud console.
 - **Nobody gets into a club by themselves**, only through `invites.py`, and not even
   there while the club is in `clubs.LOCKED`. Where somebody who runs a club puts a
   member in directly, `invites.forget()` goes with it.
-- **Whatever somebody runs without being an admin is a branch**: a class with its rules and
-  the `steps` of its training in `branches.py` or next to its pages, `{{branch.card(key)}}` in
-  the room that it is run from and `{{branch.door(key)}}` on its page. The admins give it in
-  Admin > Branches, so it needs no field and no page for that. When the code lets them do more
-  or less than before, their rules change with it.
+- **Whatever somebody runs without being an admin is a branch**: a class with its rules, the
+  `small` print of its contract and the `steps` of its training in `branches.py` or next to its
+  pages, `{{branch.card(key)}}` in the room that it is run from and `{{branch.door(key)}}` on
+  its page. The admins give it in Admin > Branches, so it needs no field and no page for that.
+  With `known` the share image of its contract says which job it is. When the code lets them do
+  more or less than before, their rules change with it, and they are asked to sign again.
 - **Who may do something there?** `branches.runs()`, never the field that says whose it is:
-  it is theirs before the training is over, and they can't do anything with it yet. For the
-  clubs that is `clubs.runs()`, for the poker nights `poker_store.runs_club()`.
+  it is theirs before they have signed for it, and they can't do anything with it yet. For the
+  clubs that is `clubs.runs()`, for the poker nights `poker_store.runs_club()`. A page that
+  says to the others whose it is asks `branches.runner()`, or `User.open_clubs`.
 - **A new club** needs its line in `clubs.py` and its sign for the back of the cards
   in `card_shapes.py`, and for the badge of a founder its line in `founders.py` and an outfit
   in `macro/potato.html`; one with a page also needs its icon in `club_home.py`, a stop in

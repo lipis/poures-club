@@ -257,7 +257,8 @@ def signin():
 
 
 def signin_page(next_url, **graph):
-  """graph: what a chat shows of a link that asks who it is (bit/graph.html)."""
+  """graph: what a chat shows of a link that asks who it is (bit/graph.html). picture: what goes
+  on top of the page as well."""
   return flask.render_template(
     'auth/auth.html',
     title='Είσοδος',

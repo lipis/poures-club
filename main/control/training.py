@@ -1,25 +1,27 @@
-"""The page of a training (training.py) and its taps, and its line on top of the other pages.
+"""The page of a training (training.py) with the contract at the end of it (hiring.py), and its
+line on top of the other pages.
 
-/branches/<key>/ is for whoever has the branch. The admins see there what it is like for them, and
-change nothing with it. While the room of a branch is locked, its address leads whoever has it to
-this page."""
+/branches/<key>/ is for whoever has the branch, before they sign and after. The admins see there
+what it is like for them, and change nothing with it. While the room of a branch is locked, its
+address leads whoever has it to this page."""
 
 from datetime import datetime
 
 import flask
-import wtforms
 
 import auth
 import branch_talk
 import branches
+import hiring
 import push
 import slam_store
 import training
 import util
 
 from main import app
+from .hiring import no_contract
+from .hiring import WantForm
 from .history import viewer
-from .team import TeamTapForm
 from .team import tapped_or_400
 
 # No line on these, by the first class of the page: somebody is in the middle of something there,
@@ -35,15 +37,6 @@ BUSY = {
   'training-page',
   'tv-page',
 }
-
-
-class AskForm(TeamTapForm):
-  """What they didn't get, as much as they say about it."""
-
-  text = wtforms.TextAreaField(
-    filters=[util.strip_filter],
-    validators=[wtforms.validators.Length(max=branch_talk.LONGEST)],
-  )
 
 
 ###############################################################################
@@ -76,6 +69,13 @@ def training_later():
   return flask.redirect(util.get_next_url() or flask.url_for('welcome'))
 
 
+@app.template_global('contracts')
+def my_contracts():
+  """The branches with a contract of whoever is looking, for the menu of their account."""
+  me = viewer()
+  return training.of(me, datetime.utcnow()) if me else []
+
+
 def rooms_here():
   """The branches that are run from the page that somebody opens, if it is a room at all."""
   endpoint, args = flask.request.endpoint, flask.request.view_args or {}
@@ -100,23 +100,33 @@ def locked_room():
 def branch_training(key):
   branch, me = branches.BRANCHES.get(key), auth.current_user_db()
   mine = bool(branch) and training.takes(branch, me)
-  if not branch or not (mine or (me.admin and branch.shows_to(me))) or not branch.url():
-    flask.abort(404)
-  seen = training.progress(branch, me if mine else None)
+  if not mine and not (branch and me.admin and branch.shows_to(me)):
+    return no_contract('gone') if branch and key in me.training else flask.abort(404)
+  told = training.told(me, branch) if mine else {}
+  if told.get('no'):
+    return no_contract('no', undo=flask.url_for('training_no', key=key, said='again'))
+  asked = hiring.asked_for(key, me) if mine else []
   return flask.render_template(
     'training.html',
     html_class='training-page',
-    title='Η εκπαίδευσή σου',
-    seen=seen,
+    title='Το συμβόλαιό σου',
+    seen=training.progress(branch, me if mine else None),
     one=branch,
     mine=mine,
-    name=(me.nickname or me.name) if mine else '',
+    name=branch_talk.name_of(me) if mine else '',
+    url=branch.url(),
+    boss=branches.listener(),
+    wants=told.get('wants') or next((note_db.text for note_db in asked), ''),
+    new=branch.new_lines(me) if mine else [],
+    can_refuse=mine and hiring.can_refuse(branch, me),
+    is_new=mine and branch.is_locked(me) and not told.get('opened'),
     asked=branch_talk.asked(branch, me) if mine else {},
     is_fresh=branch_talk.is_fresh,
-    listener=branches.listener(),
     longest=branch_talk.LONGEST,
     push_key=push.public_key(),
-    rest=[other for other in training.todo(me) if other is not branch] if mine else [],
+    rest=[other for other in training.of(me, datetime.utcnow()) if other is not branch]
+    if mine
+    else [],
   )
 
 
@@ -153,15 +163,39 @@ def training_did(key):
   return back_to(branch, step_key)
 
 
-@app.route('/branches/<key>/accept/', methods=['POST'])
+@app.route('/branches/<key>/opened/', methods=['POST'])
 @auth.login_required
-def training_accept(key):
-  """The yes to the rules, once everything else is done."""
+def training_opened(key):
+  """A contract is in front of whoever it is for (site/training.ts), and not just fetched
+  ahead."""
   branch, me = theirs_or_404(key)
-  waits = training.progress(branch, me).next
+  if branch.is_locked(me) and not training.told(me, branch).get('opened'):
+    training.change(me.key, branch, opened=datetime.utcnow().isoformat(timespec='seconds'))
+  return '', 204
+
+
+@app.route('/branches/<key>/sign/', methods=['POST'])
+@auth.login_required
+def training_sign(key):
+  """Their signature, once everything else is done, or once more after a rule has changed."""
+  branch, me = theirs_or_404(key)
+  waits, form = training.progress(branch, me).next, WantForm()
   if waits and waits.key != training.RULES:
     return back_to(branch, waits.key)
-  training.accept(me.key, branch, slam_store.today())
+  if form.validate():
+    hiring.sign(branch, me, slam_store.today(), form.text.data or '')
+  return back_to(branch)
+
+
+@app.route('/branches/<key>/<any(no, again):said>/', methods=['POST'])
+@auth.login_required
+def training_no(key, said):
+  """ "No, thanks", and its Undo."""
+  branch, me = theirs_or_404(key)
+  if said == 'again':
+    hiring.take_no_back(branch, me)
+  elif hiring.can_refuse(branch, me) and not training.told(me, branch).get('no'):
+    hiring.refuse(branch, me, datetime.utcnow())
   return back_to(branch)
 
 
@@ -170,9 +204,9 @@ def training_accept(key):
 def training_ask(key):
   """ "I didn't get it", to the one who listens."""
   branch, me = theirs_or_404(key)
-  step_key, form = step_or_400(branch), AskForm()
+  step_key, form = step_or_400(branch), WantForm()
   if not branches.listener():
     flask.abort(404)
   if form.validate():
-    branch_talk.say(branch, me, form.text.data or '', step=step_key)
+    branch_talk.say(key, me, form.text.data or '', step=step_key)
   return back_to(branch, step_key)

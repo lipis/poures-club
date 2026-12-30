@@ -63,18 +63,31 @@ it, they run it.
   it back as if nothing had happened. That goes for a captain who hands the club over to
   another of its members too, and for a poker night that gets another host, who hears it
   sooner when they are about to play.
-- **Every branch has its rules:** what they can do, what isn't theirs, and what we ask of
-  them. They are always there on top of the page that it is run from, and they open again
-  once one of them changes.
 - **It starts with a short training**, on one page that goes down with the thumb: the
-  notifications on their phone, what is in their hands, and one or two things to try on
-  somebody made up, so nothing can go wrong. After each step they say "I did it", or "I
-  didn't get it", and then somebody explains. The last step is a yes to the rules.
-- **That yes opens the back door**, and everything in their hands with it. Until then
-  whoever runs it while it is nobody's goes on running it, and a line on top of the site says
-  how far they are and what comes next. One tap puts it off for the day. Whoever had
-  something to run before there was a training keeps it, and does the steps when they like.
-- **Under the rules there is a box to talk to the one who runs the site:** what is missing,
+  notifications on their phone, and one or two things to try on somebody made up, so nothing
+  can go wrong. After each step they say "I did it", or "I didn't get it", and then somebody
+  explains.
+- **The last step is their contract.** The club plays a company here: whoever runs the site
+  is its CEO, a branch is a department, and a contract is one sheet of paper with the rules of
+  the branch: what they can do, what isn't theirs, and what we ask of them. It has a small
+  print of its own, room for what they would like to do in the job, and nothing about money.
+  The CEO has signed already.
+- **Their signature opens the back door**, and everything in their hands with it. Until then
+  nobody else sees whose it is going to be, whoever runs it while it is nobody's goes on
+  running it, and a line on top of the site says how far they are and what comes next. One tap
+  puts it off for the day. Whoever had something to run before there was a training keeps it
+  open, and signs when they like.
+- **Or they say "No, thanks".** They have ten minutes to change their mind, and then it is
+  nobody's again.
+- **The contract stays one tap away** for as long as they have the branch, in the room and in
+  the menu of their account. When a rule changes they sign again: what is new in it has a
+  mark, and nothing closes in the meantime.
+- **The admins have it ready to send**, as a link that opens only for that member. A chat
+  shows the paper with it, and nothing on it that isn't for everybody.
+- **Open positions** are on `/jobs/`, and the page of the clubs leads there while there is
+  one. Whoever may have it says "I want it", with a few words or with none, and anybody in the
+  crew can say what else they would like to run. The answer is a line, or the contract.
+- **In the room there is a box to talk to the one who runs the site:** what is missing,
   what happened. It rings on the phone, and an answer comes back. It stays between the two
   of them.
 
@@ -659,9 +672,9 @@ Running, cycling and tennis under one roof, with a page at `/academy/` and a sma
 at the bottom of every page.
 
 - **It has branches of its own, and each one is a place.** An admin writes the place when
-  they give it to whoever owns it, in Admin > Branches, and that is what opens it. The logo
-  draws itself: a potato that has come up, with a leaf for every letter. Without an owner
-  there is no Academy anywhere.
+  they give it to whoever owns it, in Admin > Branches, and the signature of the owner opens
+  it. The logo draws itself: a potato that has come up, with a leaf for every letter. Without
+  an owner there is no Academy anywhere.
 - **The owner has the runners and the riders.** Somebody else can co-own it and have the
   tennis, and until then the admins have it. Both have a badge next to their other titles,
   whatever else they are in the clubs, and it lets them change nothing on the site.

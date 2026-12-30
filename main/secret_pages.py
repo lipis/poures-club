@@ -117,14 +117,19 @@ def some_words(count):
   return ['%s-%s' % (secrets.choice(FIRST), secrets.choice(SECOND)) for _ in range(count)]
 
 
+def seal(secret, text, letters=SEAL_LETTERS):
+  """Some letters that stand for a text, and that nobody can make up without the secret key."""
+  number, found = _number(secret, 'seal:%s' % text), ''
+  for _ in range(letters):
+    number, letter = divmod(number, len(SEAL))
+    found += SEAL[letter]
+  return found
+
+
 def sealed(secret, part, words):
   """The words of an address and a seal, for a link that opens a private page. part: how
   the addresses that it opens start in the code, like /@road/."""
-  number, letters = _number(secret, 'seal:%s:%s' % (part, words)), ''
-  for _ in range(SEAL_LETTERS):
-    number, letter = divmod(number, len(SEAL))
-    letters += SEAL[letter]
-  return '%s-%s' % (words, letters)
+  return '%s-%s' % (words, seal(secret, '%s:%s' % (part, words)))
 
 
 def member_of(key):
