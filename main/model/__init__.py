@@ -22,6 +22,8 @@ from .slip import Slip
 from .slip import SlipGo
 from .chip_bet import ChipBet
 from .branch_note import BranchNote
+from .branch_desk import BranchDesk
+from .academy_call import AcademyCall
 from .contract import Contract
 from .contract import Period
 from .push_subscription import PushSubscription
@@ -36,6 +38,9 @@ from .poker_portrait import PokerPortrait
 from .poker_show import PokerShow
 from .meeting import Meeting
 from .evening import Evening
+from .outing import Outing
+from .blackboard import Blackboard
+from .blackboard import BlackboardImage
 from .club_invites import ClubInvites
 from .rule_change import RuleChange
 from .summit import Summit

@@ -48,8 +48,14 @@
     <span class="auth-provider-text">{{_('Συνέχεια με {brand}', brand=brand)}}</span>
     <span class="auth-provider-go bi bi-arrow-right" aria-hidden="true"></span>
   </a>
-  ## Google lets nobody in from a page that is open inside another app, like Instagram:
-  ## there this takes the place of the button (site/auth.ts).
+  {{way_out()}}
+# endmacro
+
+
+## Google lets nobody in from a page that is open inside another app, like Instagram: there this
+## takes the place of the button, or of any other that goes to Google (data-to-google, in
+## site/auth.ts).
+# macro way_out()
   <div class="auth-inside" hidden>
     <p>{{_('Αυτή η σελίδα άνοιξε μέσα σε άλλη εφαρμογή, και από εδώ το Google δεν αφήνει κανέναν να μπει.')}}</p>
     <a class="btn btn-lg btn-primary btn-block" data-way-out hx-boost="false">{{_('Άνοιξέ τη στον browser')}} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></a>

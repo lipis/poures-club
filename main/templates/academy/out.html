@@ -1,0 +1,39 @@
+## What we are going out for, and who is in (control/outings.py). Whoever isn't in the crew finds
+## a door: it doesn't say when we go or where, or if there is anything at all.
+# extends 'base.html'
+# import 'macro/academy_desk.html' as desk with context
+# import 'macro/outing.html' as out with context
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# block content
+  # set outings = outings_for()
+  <div class="row history-page">
+    <div class="col-xs-12 {{'join' if not is_crew}}">
+      <header class="academy-board {{'join-board' if not is_crew}}">
+        {{desk.chalk('running')}}
+        <div class="academy-board-text">
+          <a class="academy-board-home" href="{{url_for('academy_home')}}"><img src="/p/img/academy/mark.svg" alt=""> Poures Academy</a>
+          <h1>{{_('Πάμε έξω;')}}</h1>
+          # if not is_crew
+            <p>{{_('Το πού και το πότε το ξέρει μόνο η παρέα.')}}</p>
+          # elif outings
+            <p>{{description}}</p>
+          # else
+            <p>{{_('Τίποτα ακόμα. Μόλις βγει κάτι, θα το δεις εδώ.')}}</p>
+          # endif
+          # if runs
+            <a class="btn academy-board-call" href="{{url_for('academy_bench', _anchor='out')}}"><span class="bi bi-plus-lg" aria-hidden="true"></span> {{_('Πού πάμε;')}}</a>
+          # elif not me
+            <a class="btn academy-board-call" href="{{url_for('signin', next=request.path)}}">{{_('Είσοδος')}}</a>
+          # elif not is_crew
+            <a class="btn academy-board-call" href="{{url_for('academy_home')}}">Poures Academy <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+          # endif
+        </div>
+      </header>
+      {{out.cards(outings)}}
+    </div>
+  </div>
+# endblock

@@ -44,6 +44,11 @@ _SAME = [
 ]
 
 
+# For vocative(). Some names don't go by its rule, and some only when they lost their accent.
+_SYLLABLE = re.compile('[αεο][ιί]|[αεο][υύ]|υ[ιί]|[αεηιουωάέήίόύώϊϋΐΰ]')
+_CALLED = {'stelios': 'ο', 'alekos': 'ο', 'kyriakos': 'ο', 'marinos': 'ο', 'konstantinos': 'ε'}
+
+
 def _all(rules, text):
   for old, new in rules:
     text = re.sub(old, new, text)
@@ -74,6 +79,21 @@ def capitals(text):
 def shown(name, lang):
   """A Greek name in a text of that language: 'Χορτιάτης' is Chortiatis in all the others."""
   return latin(name).title() if lang != 'el' and re.search('[α-ω]', name.lower()) else name
+
+
+def vocative(name):
+  """How we call somebody: 'Νίκος' -> 'Νίκο', 'Αλέξανδρος' -> 'Αλέξανδρε', 'Γιάννης' -> 'Γιάννη'.
+  Also when it was typed without the accent. Every other name stays as it is."""
+  if re.search('[αάέηήιύ]ς$', name):
+    return name[:-1]
+  if re.search('ός$', name):
+    return name[:-2] + 'έ'
+  if not re.search('ος$', name):
+    return name
+  syllables = _SYLLABLE.findall(re.sub('^γι(?=[αεοωάέόώ])', 'γ', name.lower()))
+  # The accent is right before the end: in a name of two syllables it always is.
+  near = len(syllables) < 3 or re.search('[άέήίόύώΐΰ]', syllables[-2])
+  return name[:-2] + _CALLED.get(latin(name), 'ο' if near else 'ε')
 
 
 def sounds(text):

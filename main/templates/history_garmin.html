@@ -3,6 +3,7 @@
 # import 'macro/branch.html' as branch with context
 # import 'macro/club_join.html' as joining
 # import 'macro/one_of.html' as picks
+# import 'macro/outing.html' as out with context
 # import 'macro/team.html' as box
 # import 'macro/watch.html' as watch
 
@@ -36,6 +37,7 @@
           </a>
         # endif
       </header>
+      {{out.cards(outings_for(club))}}
 
       # if skyline
         # include 'bit/skyline.html'

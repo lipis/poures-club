@@ -25,6 +25,7 @@ runs(), or by User.in_training()."""
 
 import collections
 from datetime import date
+import importlib
 import zlib
 
 import flask
@@ -162,6 +163,26 @@ class Branch:
 
   def moved(self):
     """It is saved: whatever has to know."""
+
+  #############################################################################
+  # What there is to do (branch_desk.py)
+  #############################################################################
+  @property
+  def can_wait(self):
+    """Whether anything ever does. Every page asks, so the rest aren't asked any more."""
+    return type(self).waits is not Branch.waits
+
+  def waits(self, user_db):
+    """The branch_desk.Things that wait for user_db, who has it."""
+    return []
+
+  def waits_at(self):
+    """Where they are, in its room."""
+    return self.url()
+
+  def told_of(self, things):
+    """(title, body) of the one notification for all of them, in the language of the moment."""
+    raise NotImplementedError
 
   #############################################################################
   # The rules
@@ -475,17 +496,25 @@ class Academy(Branch, key='academy'):
     'Είσαι ο γενικός διευθυντής σε ό,τι τρέχει και ό,τι κάνει πετάλι.',
     'Έχεις ένα φύλλο για κάθε δρομέα και κάθε ποδηλάτη: ρυθμοί, ρεκόρ, επόμενος στόχος.',
     'Φτιάχνεις το προφίλ τους: username, όνομα, γενέθλια, κινητό και Garmin.',
+    'Βλέπεις ποιος ήρθε και πότε, και καλείς όποιον ταιριάζει στο τρέξιμο ή στο ποδήλατο.',
+    'Λες ναι ή όχι σε όποιον ζητάει να μπει σε αυτά τα δύο.',
+    'Φωνάζεις και όποιον δεν είναι εδώ, με μήνυμα στο WhatsApp. Ο σύνδεσμος ανοίγει για έναν μόνο, και όποιος πει ναι είναι μέσα.',
+    'Λες πού πάμε και πότε: τρέξιμο, ποδήλατο ή βουνό. Όποιος είναι μέσα το λέει με ένα πάτημα.',
+    'Γράφεις ό,τι θέλεις στον πίνακα της Academy, και βάζεις μια φωτογραφία της παρέας. Τα κατεβάζεις όποτε θέλεις.',
     'Τους στέλνεις μήνυμα στο WhatsApp, έτοιμο γραμμένο.',
   )
   cannot = (
     'Το τένις το έχει ο συνιδιοκτήτης, και όσο δεν υπάρχει, οι admin.',
-    'Το email, η φωτογραφία και τα club τους δεν αλλάζουν από εδώ.',
+    'Κανείς δεν μπαίνει σε club χωρίς το δικό του ναι. Για τα άλλα club αποφασίζουν οι αρχηγοί τους.',
+    'Το email και η φωτογραφία τους δεν αλλάζουν από εδώ.',
     'Τη χρονιά που γεννήθηκε κάποιος δεν τη βλέπεις ούτε εσύ.',
     'Τα ρεκόρ έρχονται από τα ρολόγια. Δεν τα γράφει κανείς.',
   )
   asks = (
     'Οι στόχοι βγαίνουν από τα ρεκόρ. Τον τελευταίο λόγο τον έχεις εσύ.',
-    'Όποιος κάνει ρεκόρ περιμένει ένα μπράβο.',
+    'Όποιος έρχεται πρώτη φορά περιμένει ένα γεια, και όποιος κάνει ρεκόρ ένα μπράβο.',
+    'Αν αλλάξει η ώρα ή το μέρος, άλλαξέ το εδώ. Το μαθαίνει όποιος είναι μέσα.',
+    'Τον πίνακα τον διαβάζουν και όσοι δεν είναι από εμάς. Γράψε ό,τι θα έλεγες και μπροστά τους.',
     'Στο προφίλ τους γράφεις μόνο ό,τι ξέρεις σίγουρα. Το μαθαίνουν, και το αλλάζουν αν θέλουν.',
     'Τα τηλέφωνα είναι για το club και για τίποτα άλλο.',
   )
@@ -496,6 +525,13 @@ class Academy(Branch, key='academy'):
       'Ρυθμοί, ρεκόρ, επόμενος στόχος: όλα σε μία σελίδα.',
       tap=Tap('Άνοιξε το φύλλο', 'Επόμενος στόχος: 3:59:59', ((SPUD, 'Μαραθώνιος σε 4:12:00.'),)),
       at='#runners',
+    ),
+    Step(
+      'hello',
+      'Πες ένα γεια σε κάποιον που ήρθε',
+      'Όποιος έρχεται πρώτη φορά σε περιμένει στην κορυφή. Διάλεξε πού ταιριάζει.',
+      tap=Tap('Στο τρέξιμο', 'Η πρόσκληση έφυγε', ((SPUD, 'Ήρθε σήμερα.'), (CHIP, 'Ήρθε χθες.'))),
+      at='#now',
     ),
     Step(
       'gaps',
@@ -537,6 +573,16 @@ class Academy(Branch, key='academy'):
   def moved(self):
     academy_store.forget()
 
+  # Its pages know what waits there, and they import this module.
+  def waits(self, user_db):
+    return importlib.import_module('control.academy_now').waits(user_db)
+
+  def waits_at(self):
+    return self.url() + '#now'
+
+  def told_of(self, things):
+    return importlib.import_module('control.academy_now').told_of(things)
+
 
 class AcademyTennis(Academy, key='academy-tennis'):
   """Its co-owner, with the tennis of the place that is open."""
@@ -556,6 +602,7 @@ class AcademyTennis(Academy, key='academy-tennis'):
     'Τη βαθμολογία και τα Slam τα έχει ο αρχηγός στο Τένις.',
   )
   asks = ('Όποιος λείπει καιρό από το γήπεδο θέλει ένα μήνυμα.',)
+  waits, waits_at, told_of = Branch.waits, Branch.waits_at, Branch.told_of
   steps = (
     Step(
       'missing',

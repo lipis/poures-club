@@ -1,0 +1,351 @@
+/* The calls to run or to ride: the card on the bench where they are written
+   (macro/academy_calls.html), and the page behind the link (academy/join.html). */
+.academy-desk .academy-call.story-card {
+  container-type: inline-size;
+}
+/* The way to it from the blackboard. */
+.academy-board-call {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 16px;
+  background: var(--oc-lime-3);
+  color: var(--oc-gray-9);
+  font-weight: 700;
+  &:hover,
+  &:focus {
+    background: var(--oc-lime-4);
+    color: var(--oc-gray-9);
+  }
+}
+/* All that they do from the bench, next to each other. On a phone each is a tile. */
+.academy-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  > .academy-board-call {
+    margin-top: 0;
+  }
+  @media (--phone) {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    > .academy-board-call {
+      flex-direction: column;
+      gap: 5px;
+      padding: 11px 6px 9px;
+      font-size: 13px;
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+      white-space: normal;
+      > .bi {
+        font-size: 20px;
+      }
+    }
+  }
+}
+.call-form {
+  display: grid;
+  gap: 12px;
+  .btn {
+    min-height: 44px;
+  }
+  .form-control {
+    height: 44px;
+  }
+}
+@container (min-width: 760px) {
+  .call-form {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    > .call-phone {
+      grid-row: 2;
+      grid-column: 1;
+    }
+  }
+}
+.call-phone {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--oc-gray-6);
+  &[hidden] {
+    display: none;
+  }
+}
+.call-sports {
+  display: flex;
+  gap: 8px;
+}
+.call-sport {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border: 2px solid var(--oc-gray-3);
+  border-radius: 10px;
+  color: var(--oc-gray-7);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  img {
+    width: 24px;
+    height: 24px;
+    opacity: 0.55;
+  }
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  &:has(:checked) {
+    border-color: var(--oc-teal-6);
+    background: var(--oc-teal-0);
+    color: var(--oc-teal-9);
+    img {
+      opacity: 1;
+    }
+  }
+  &:has(:focus-visible) {
+    outline: 3px solid var(--oc-teal-3);
+    outline-offset: 2px;
+  }
+}
+
+/* The ones that are out there. The new one has its message in it. */
+.call-sent {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 10px 10px 14px;
+    border-radius: 14px;
+    background: var(--oc-gray-0);
+    &.is-new {
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding: 14px;
+      background: var(--oc-gray-1);
+      > form {
+        grid-row: 1;
+        grid-column: 2;
+      }
+      > :not(.call-who, form) {
+        grid-column: 1 / -1;
+        max-width: 620px;
+      }
+      > .academy-send {
+        min-height: 48px;
+        font-size: 17px;
+      }
+    }
+    > .academy-small {
+      margin: 0;
+    }
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+  }
+}
+.call-who {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  > b {
+    display: block;
+    font-size: 17px;
+    line-height: 1.25;
+  }
+  > small {
+    color: var(--oc-gray-6);
+    font-size: 14px;
+  }
+}
+.call-off {
+  min-width: 44px;
+  color: var(--oc-gray-6);
+}
+/* Next to a name there is room for their signs only. */
+@container (max-width: 480px) {
+  .call-sent > li:not(.is-new) {
+    gap: 2px;
+    padding-right: 4px;
+    .btn {
+      min-width: 44px;
+      padding: 0;
+    }
+    .call-word {
+      display: none;
+    }
+  }
+}
+/* As it looks in the chat. */
+.call-bubble {
+  width: fit-content;
+  padding: 11px 14px;
+  border-radius: 14px 4px 14px 14px;
+  background: var(--oc-green-1);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--oc-gray-9) 22%, transparent);
+  color: var(--oc-gray-9);
+  font-size: 16px;
+  line-height: 1.4;
+  > p {
+    margin: 0;
+    + p {
+      margin-top: 12px;
+    }
+  }
+  span {
+    color: var(--oc-blue-8);
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Behind the link ----------------------------------------------------------- */
+.join {
+  max-width: 720px;
+  margin: 0 auto;
+  float: none;
+  > .btn {
+    display: block;
+    width: fit-content;
+    margin: 0 auto 24px;
+  }
+}
+/* The question has the whole width, and the plan is next to who asks. */
+.join-board {
+  @media (--tablet-up) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 24px;
+    > .academy-board-text {
+      display: contents;
+      > :is(.academy-board-home, h1) {
+        grid-column: 1 / -1;
+      }
+      > :is(.academy-board-home, h1, .btn) {
+        justify-self: start;
+      }
+    }
+    > .academy-chalk {
+      grid-row: 3;
+      width: 190px;
+      margin-top: 6px;
+    }
+  }
+}
+.academy-board > .academy-board-text > .join-by {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+.history-page .join-card.story-card {
+  --side: 28px;
+  overflow: hidden;
+  padding: 0 var(--side) 22px;
+  @media (--phone) {
+    --side: 16px;
+    padding-bottom: 14px;
+  }
+  > .academy-scene {
+    width: calc(100% + 2 * var(--side));
+    height: auto;
+    aspect-ratio: 400 / 150;
+    margin: 0 calc(-1 * var(--side)) 20px;
+    background: var(--oc-orange-1);
+    @media (--phone) {
+      margin-bottom: 16px;
+    }
+  }
+  &.is-riding > .academy-scene {
+    background: var(--oc-indigo-1);
+  }
+  /* What they answered, or what else there is to say. */
+  > .join-note {
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--oc-lime-1);
+    color: var(--oc-gray-9);
+    font-weight: 600;
+    text-align: center;
+  }
+  /* What they are among the animals until their watch says more. */
+  > .join-egg {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: fit-content;
+    max-width: 440px;
+    margin: 0 auto 18px;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.35;
+    > svg {
+      flex: none;
+      width: 96px;
+      height: auto;
+    }
+  }
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    font-size: 17px;
+    + .btn,
+    + .auth-inside + .btn {
+      margin-top: 8px;
+    }
+    /* Inside another app, where Google lets nobody in (site/auth.ts). */
+    &[hidden] {
+      display: none;
+    }
+  }
+  .auth-inside-hint {
+    margin-top: 12px;
+  }
+  .academy-small {
+    margin: 12px 0 0;
+    color: var(--oc-gray-7);
+    font-size: 14px;
+    text-align: center;
+  }
+  /* What it is like. */
+  > ul {
+    display: grid;
+    gap: 12px;
+    margin: 20px 0 0;
+    padding: 18px 0 0;
+    border-top: 1px solid var(--oc-gray-2);
+    list-style: none;
+    font-size: 17px;
+    line-height: 1.4;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 12px;
+    > .bi {
+      color: var(--oc-teal-7);
+      font-size: 21px;
+      line-height: 1.15;
+    }
+  }
+}

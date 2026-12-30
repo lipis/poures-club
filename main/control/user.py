@@ -6,9 +6,11 @@ import flask
 import flask_wtf
 import wtforms
 
+import academy_calls
 import academy_store
 import admins
 import auth
+import blackboard
 import branch_talk
 import bulldogs
 import chess_club
@@ -23,6 +25,7 @@ import invites
 import member_views
 import model
 import my_year
+import outings
 import poker_house
 import poker_online
 import poker_persona
@@ -494,6 +497,9 @@ def user_merge():
     merge_user_dbs(merged_user_db, deprecated_keys)
     academy_store.forget()
     teams.move(merged_user_db.key, deprecated_keys)
+    academy_calls.forget(deprecated_keys, kept=merged_user_db.key)
+    outings.forget(deprecated_keys, kept=merged_user_db.key)
+    blackboard.forget(deprecated_keys, kept=merged_user_db.key)
     bulldogs.move(merged_user_db.key, deprecated_keys)
     secret_pages.move(merged_user_db.key, deprecated_keys)
     summit_crew.move(merged_user_db.key, deprecated_keys)

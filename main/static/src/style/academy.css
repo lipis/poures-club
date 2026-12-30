@@ -582,12 +582,12 @@
   }
 }
 /* Who misses what: a row of faces that goes on to the next line. */
+:is(.academy-gaps, .academy-lobby) h2 > small {
+  color: var(--oc-gray-6);
+  font-size: 14px;
+  font-weight: 600;
+}
 .academy-gaps {
-  > h2 > small {
-    color: var(--oc-gray-6);
-    font-size: 14px;
-    font-weight: 600;
-  }
   > ul {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
