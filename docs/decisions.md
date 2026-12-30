@@ -163,6 +163,8 @@ The short list. If you want to change something here, talk about it first.
   their rides and the total of the rest leave it, never a route or a heart rate.
 - No map says where somebody lives: a route on it begins and ends a little way from the
   door (`doors.py`).
+- Which pub the Bulldogs go to, when, and who is in there is for them alone. Its name and its
+  street are typed on the site, and are nowhere in the code.
 - The photo of somebody's poker place is for whoever is invited to a night there, until
   it's over, and for whoever runs the club. The rest see that the place has rules, and no
   photo.
@@ -234,6 +236,7 @@ The short list. If you want to change something here, talk about it first.
 
 - Python, Flask and Google's datastore: boring, cheap and they work.
 - Pages from the server, swapped in place with htmx. No big front-end framework.
+- Whoever signs in stays in on that device: there is no box to tick for it.
 - Google is the only sign-in, and phone notifications are the only messages. No
   passwords, no email.
 - The CSS base and the scripts are our own and small. No jQuery, no Bootstrap.

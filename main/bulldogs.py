@@ -1,0 +1,406 @@
+"""The Bulldogs: the ones of us who are regulars at the same pub (Lipis, 2026-12-30: "we're
+regulars there, and friends of the bar. Special connection. We always celebrating stuff
+there, beers, meetings, summits, whatever. It's so they have a special dedicated thing").
+
+1. An evening is a get-together there, one a day at most. One tap on a day is all it takes:
+   whoever is first calls it, the next ones are in. Nobody is asked, not even whoever runs
+   the club.
+2. It needs no reason. The site has one: somebody's birthday, or else that it's a Thursday.
+   Whoever wants to says what it is (WHAT) and why.
+3. The others hear of it after QUIET, so a slip is never news. Whoever is in hears it when
+   the hour changes, and when it's off or back on (bulldogs_notify.py).
+4. The tap that puts somebody in takes them out too. An evening with nobody in it isn't one,
+   so when the last one leaves it is gone.
+5. The night belongs to the day before: until SMALL_HOURS tonight is still last night, and
+   its evening is still on. Till then any member changes its hour, what it is and why.
+6. Whoever called it and whoever runs the club call it off, and can take that back. From its
+   start on they also say who is there, and whoever is there writes on the back of its beer
+   mat what was said or decided.
+7. For LATE after it, whoever forgot says that they were there too. After that only the two
+   of rule 6 put it right.
+8. Everybody has a glass on the shelf. It is as full as the LAST evenings saw them.
+9. All of it is for the members, and for the admins who see everything. Where the pub is
+   too: whoever runs the club types that in its room, and it is nowhere in the code. The
+   rest of us, founders or not, find the front of a pub (control/bulldog.py)."""
+
+import collections
+from datetime import datetime
+from datetime import time
+from datetime import timedelta
+import urllib.parse
+
+from google.appengine.ext import ndb
+
+import clubs
+import i18n
+from i18n import gettext as _
+import meetings
+import model
+import slam_store
+import util
+
+CLUB = clubs.BULLDOGS
+OPENS = time(21, 0)  # the hour of the first one. The next ones learn theirs from it (usual).
+EVENING = time(18, 0)  # before that it is today and not tonight
+LAST_HOUR = time(23, 30)  # the latest that one of them starts
+WEEK = 7  # the days that are one tap away
+AHEAD = 366  # and how far the form goes, in days
+STILL_ON = timedelta(hours=6)  # after its start it is happening now
+SMALL_HOURS = slam_store.SMALL_HOURS
+QUIET = timedelta(minutes=2)
+LATE = timedelta(days=7)
+LAST = 10
+
+# What it can be, (key, name). The first one is what we do when nobody says.
+BEERS, PARTY, MEETING, SUMMIT = 'beers', 'party', 'meeting', 'summit'
+WHAT = ((BEERS, 'Μπίρες'), (PARTY, 'Γιορτή'), (MEETING, 'Meeting'), (SUMMIT, 'Summit'))
+WHY = 60  # letters
+NOTE = 120
+
+to_local = slam_store.to_local
+to_utc = slam_store.to_utc
+
+# A regular and their glass: came is how many of the last evenings they were at, of how many.
+Glass = collections.namedtuple('Glass', 'user came of')
+# Where it all happens. url: on Google Maps.
+Pub = collections.namedtuple('Pub', 'name url')
+
+
+###############################################################################
+# Who may do what
+###############################################################################
+def is_member(user_db):
+  return meetings.is_member(user_db, CLUB)
+
+
+def can_see(user_db):
+  return bool(user_db and user_db.active) and bool(user_db.admin or is_member(user_db))
+
+
+def runs(user_db):
+  """Whoever runs the club, and the admins. A founder too, but only one of us."""
+  return can_see(user_db) and meetings.runs(user_db, CLUB)
+
+
+def is_coming(evening_db, now):
+  """Ahead of us, or of this night, however long that gets."""
+  return day_of(evening_db) >= tonight(now)
+
+
+def has_started(evening_db, now):
+  return evening_db.starts_at <= now
+
+
+def can_answer(user_db, evening_db, now):
+  """In or out of one that is to come, or that was a few days ago. An old one that somebody
+  has just put up is as good as from yesterday."""
+  until = max(evening_db.starts_at, evening_db.created or now) + LATE
+  return is_member(user_db) and now <= until
+
+
+def can_fix(user_db, evening_db):
+  """Whoever called it, whoever runs the club and the admins."""
+  return runs(user_db) or (can_see(user_db) and evening_db.user_key == user_db.key)
+
+
+def can_change(user_db, evening_db, now):
+  """Its hour, what it is and why."""
+  if is_coming(evening_db, now):
+    return can_see(user_db)
+  return can_fix(user_db, evening_db)
+
+
+def can_tick(user_db, evening_db, now):
+  """Who is there, or was."""
+  return has_started(evening_db, now) and can_fix(user_db, evening_db)
+
+
+def can_write(user_db, evening_db, now):
+  """On the back of its beer mat."""
+  if not has_started(evening_db, now):
+    return False
+  return can_fix(user_db, evening_db) or (
+    is_member(user_db) and user_db.key in evening_db.going_keys
+  )
+
+
+###############################################################################
+# The book of the evenings
+###############################################################################
+def key_of(day):
+  return ndb.Key(model.Evening, day.isoformat())
+
+
+def day_of(evening_db):
+  return datetime.strptime(evening_db.key.id(), '%Y-%m-%d').date()
+
+
+class Book:
+  """Where they are kept, one page a day. A page that was called off is still in it, for
+  whoever takes that back."""
+
+  def get(self, day):
+    return key_of(day).get(use_cache=False)
+
+  def put(self, evening_db):
+    evening_db.put()
+
+  def drop(self, evening_db):
+    evening_db.key.delete()
+
+  def all(self):
+    return model.Evening.query().fetch()
+
+  def write(self, fn):
+    """All that fn does, or nothing. Two of them never write over each other."""
+    return ndb.transaction(fn)
+
+
+def everything(book):
+  """The ones that are on or were. They are one a week or so: sorted in Python."""
+  return [evening_db for evening_db in book.all() if not evening_db.off_key]
+
+
+def get(book, day):
+  """The evening of a day, None if there is none."""
+  evening_db = book.get(day)
+  return evening_db if evening_db and not evening_db.off_key else None
+
+
+def next_up(now):
+  """The one that is on or comes next, None when nobody has said anything."""
+  recent = model.Evening.query(model.Evening.starts_at > now - timedelta(days=2))
+  return next(iter(coming([db for db in recent if not db.off_key], now)), None)
+
+
+def coming(evening_dbs, now):
+  """The next one first."""
+  return sorted((db for db in evening_dbs if is_coming(db, now)), key=lambda db: db.starts_at)
+
+
+def older(evening_dbs, now):
+  """The last one first."""
+  found = (db for db in evening_dbs if not is_coming(db, now))
+  return sorted(found, key=lambda db: db.starts_at, reverse=True)
+
+
+def members():
+  return [user_db for user_db in model.User.query(model.User.clubs == CLUB) if user_db.active]
+
+
+###############################################################################
+# Calling one, in and out
+###############################################################################
+def tonight(now):
+  """The day whose evening it is."""
+  return to_local(now - SMALL_HOURS).date()
+
+
+def usual(evening_dbs, day):
+  """The hour that one starts, when nobody says: that of the last one on the same day of the
+  week, or else the one that most of the last ones had."""
+  last = sorted(evening_dbs, key=lambda db: db.starts_at, reverse=True)
+  hours = [to_local(db.starts_at).time() for db in last[:LAST]]
+  same = [db for db in last if day_of(db).weekday() == day.weekday()]
+  if same:
+    return to_local(same[0].starts_at).time()
+  return max(hours, key=hours.count, default=OPENS)
+
+
+def start_of(day, at, now):
+  """When the evening of a day starts (UTC). Later than that on the day itself, somebody is
+  there already: it is on since the last half hour."""
+  start = datetime.combine(day, at)
+  local = to_local(now).replace(tzinfo=None)
+  if day == tonight(now) and start < local:
+    half = local.replace(minute=local.minute // 30 * 30, second=0, microsecond=0)
+    start = max(start, min(half, datetime.combine(day, LAST_HOUR)))
+  return to_utc(start)
+
+
+def come(book, day, user_db, start, now, what='', why=''):
+  """They are in, and the first one calls it with these. Returns (the evening, whether they
+  called it), or (None, False) when it's too late for that one."""
+
+  def fn():
+    evening_db = get(book, day)
+    if not evening_db:
+      evening_db = model.Evening(
+        key=key_of(day),
+        user_key=user_db.key,
+        starts_at=start,
+        what=what,
+        why=why,
+        going_keys=[user_db.key],
+        created=now,
+      )
+      book.put(evening_db)
+      return evening_db, True
+    if user_db.key not in evening_db.going_keys:
+      if not can_answer(user_db, evening_db, now):
+        return None, False
+      evening_db.going_keys.append(user_db.key)
+      book.put(evening_db)
+    return evening_db, False
+
+  return book.write(fn)
+
+
+def leave(book, day, user_db, now):
+  """They are out. The last one takes the evening with them."""
+
+  def fn():
+    evening_db = get(book, day)
+    if not evening_db or user_db.key not in evening_db.going_keys:
+      return
+    if not can_answer(user_db, evening_db, now):
+      return
+    evening_db.going_keys.remove(user_db.key)
+    if evening_db.going_keys:
+      book.put(evening_db)
+    else:
+      book.drop(evening_db)
+
+  book.write(fn)
+
+
+def change(book, day, values, came=(), missed=()):
+  """The form: what it says now takes the place of what was there. came and missed: the keys
+  of whoever they have ticked and unticked. Somebody always stays. Returns (the evening, the
+  start it had), (None, None) when it is gone."""
+
+  def fn():
+    evening_db = get(book, day)
+    if not evening_db:
+      return None, None
+    started_at = evening_db.starts_at
+    evening_db.populate(**values)
+    keys = [key for key in evening_db.going_keys if key not in missed]
+    keys += [key for key in came if key not in keys]
+    evening_db.going_keys = keys or evening_db.going_keys
+    book.put(evening_db)
+    return evening_db, started_at
+
+  return book.write(fn)
+
+
+def call_off(book, day, user_db, now):
+  """It isn't there any more, until they take that back. Returns the evening, None if it was
+  gone already."""
+
+  def fn():
+    evening_db = get(book, day)
+    if evening_db:
+      evening_db.populate(off_key=user_db.key, off_at=now)
+      book.put(evening_db)
+    return evening_db
+
+  return book.write(fn)
+
+
+def back_on(book, day, user_db, now):
+  """The Undo of that, for whoever did it. Returns (the evening, whether the others have heard
+  by now that it was off), (None, False) when there is nothing to bring back."""
+
+  def fn():
+    evening_db = book.get(day)
+    if not evening_db or evening_db.off_key != user_db.key:
+      return None, False
+    heard = bool(evening_db.off_at) and now >= evening_db.off_at + QUIET
+    evening_db.populate(off_key=None, off_at=None)
+    book.put(evening_db)
+    return evening_db, heard
+
+  return book.write(fn)
+
+
+def move(kept_key, gone_keys):
+  """The accounts that were merged into another one: it was them all along."""
+  gone, moved = set(gone_keys), []
+  for evening_db in model.Evening.query():
+    if evening_db.user_key in gone or gone.intersection(evening_db.going_keys):
+      keys = [kept_key if key in gone else key for key in evening_db.going_keys]
+      evening_db.going_keys = list(dict.fromkeys(keys))
+      if evening_db.user_key in gone:
+        evening_db.user_key = kept_key
+      moved.append(evening_db)
+  ndb.put_multi(moved)
+
+
+###############################################################################
+# What the page makes of them
+###############################################################################
+def birthdays_on(day, member_dbs):
+  """Whoever of us has one that day."""
+  return [db for db in member_dbs if db.birthday and db.next_birthday(day) == day]
+
+
+def said(evening_db, hush=False):
+  """What they have said about it: (what, why, note). hush: for whoever doesn't hear of the
+  summits, so one that was about them is an evening like the rest."""
+  if hush and evening_db.what == SUMMIT:
+    return '', '', ''
+  return evening_db.what, evening_db.why, evening_db.note
+
+
+def kind_of(evening_db, member_dbs, hush=False):
+  """What it is. When nobody has said: a party on somebody's birthday, or else beers."""
+  what = said(evening_db, hush)[0]
+  if what:
+    return what
+  return PARTY if birthdays_on(day_of(evening_db), member_dbs) else BEERS
+
+
+def reason(evening_db, member_dbs, now, hush=False):
+  """Why we go, in their words, or else in ours. In the language of whoever reads it."""
+  what, why, _note = said(evening_db, hush)
+  if why:
+    return why
+  if what not in ('', BEERS):
+    return _(dict(WHAT)[what])
+  day = day_of(evening_db)
+  names = util.names_of(birthdays_on(day, member_dbs))
+  if names:
+    return _('Γενέθλια: {names}', names=names)
+  weekday = i18n.WEEKDAYS[i18n.get_lang()][day.weekday()]
+  if is_coming(evening_db, now):
+    return _('Επειδή είναι {weekday}', weekday=weekday)
+  return _('Επειδή ήταν {weekday}', weekday=weekday)
+
+
+def short_day(day):
+  """Fri, as the blackboard has it."""
+  return i18n.WEEKDAYS[i18n.get_lang()][day.weekday()][:3]
+
+
+def when_text(evening_db, now):
+  """The day, as somebody would say it: tonight, tomorrow, Friday 8 January."""
+  day, first = day_of(evening_db), tonight(now)
+  if evening_db.starts_at <= now < evening_db.starts_at + STILL_ON:
+    return _('Τώρα')
+  if day == first:
+    return _('Απόψε') if to_local(evening_db.starts_at).time() >= EVENING else _('Σήμερα')
+  if day == first + timedelta(days=1):
+    return _('Αύριο')
+  return i18n.format_date(day, 'weekday' if day.year == first.year or day > first else 'full')
+
+
+def shelf(member_dbs, older_dbs):
+  """A glass for everybody, in the order of the club: whoever runs it, the founders, the rest,
+  and among them the fullest first."""
+  last = older_dbs[:LAST]
+  came = {
+    user_db.key: sum(user_db.key in evening_db.going_keys for evening_db in last)
+    for user_db in member_dbs
+  }
+  order = clubs.member_order(member_dbs, CLUB, rank=lambda db: -came[db.key])
+  return [Glass(user_db, came[user_db.key], len(last)) for user_db in order]
+
+
+def pub(text=None):
+  """The pub, None until somebody has typed it: its name, a comma and where it is."""
+  text = model.Config.get_master_db().bulldogs_pub if text is None else text
+  if not text:
+    return None
+  url = 'https://www.google.com/maps/search/?api=1&query=' + urllib.parse.quote_plus(text)
+  return Pub(text.split(',')[0].strip(), url)
