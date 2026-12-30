@@ -36,6 +36,9 @@ import auth
 import bet_places
 import bets
 import chess_club
+import chess_store
+from chess_title import halves
+import chess_tour
 import club_elo
 import clubs
 import config
@@ -53,6 +56,9 @@ import slips
 import teams
 
 from .bet import bet_url
+from .chess_tour import reigning
+from .chess_tour import seen
+from .chess_tour import title_url
 from .club_home import birthday_rows
 from .club_home import url_of
 from .h2h import h2h_record
@@ -68,6 +74,7 @@ STREAK = 3  # wins in a row that make somebody wanted
 RIVALS = 4  # matches that two people need for a film about them
 SKY = 5  # people on the weather map
 CHESS_MOVES = 6
+TITLE_DAYS = 60  # after a chess tour, for as long as nobody makes the draw
 COUPONS = 3  # of a match in one ad, the biggest ones
 MOST = 16  # ads in one go; then the page asks for more
 
@@ -589,6 +596,76 @@ def chess(viewer):
     won=won,
     day=game['date'],
     end=end,
+  )
+
+
+@spot('champion', clubs.CHESS, 'AND STILL', 'Ο θρόνος')
+def champion(viewer):
+  """The World Champion of chess, with everything that they have won."""
+  now = reigning()
+  if not now:
+    return None
+  if viewer.is_me(now.user_db):
+    why = _('Το βλέπεις γιατί ο θρόνος είναι δικός σου. Κάτσε όσο προλαβαίνεις.')
+  elif clubs.CHESS in viewer.clubs:
+    why = _('Το βλέπεις γιατί είσαι στο club, κι ο θρόνος δεν παίρνεται από τον καναπέ.')
+  else:
+    why = _('Το βλέπεις γιατί κι εσύ κάθεσαι, αλλά όχι σε θρόνο.')
+  return dict(
+    near=viewer.near(now.user_db, club=clubs.CHESS),
+    url=flask.url_for('chess_championship'),
+    why=why,
+    news='%s: %s' % (_('Παγκόσμιος πρωταθλητής στο σκάκι'), now.user_db.nickname),
+    champion=now,
+  )
+
+
+@spot('title_match', clubs.CHESS, 'THE BIG ONE', 'Το μεγάλο ματς')
+def title_match(viewer):
+  """The World Championship of chess for as long as it is on: who comes for the title, and
+  then the match with the last move. It knows what its page knows, so no name comes out of
+  the draw earlier here."""
+  title_db = chess_store.of_year(chess_store.current_year(viewer.today))
+  phase, closed = chess_store.phase(title_db), chess_tour.window(title_db.year)[1]
+  is_old = phase == chess_store.FIELD and days_ago(viewer, closed) > TITLE_DAYS
+  if phase == chess_store.OVER or is_old:
+    return None
+  found = seen(title_db, None)
+  table = next(iter(found['tables']), None)
+  name = 'World Championship %d' % title_db.year
+  show = dict(name=name, score=None, stage='', games=None, is_live=False, starts=None)
+  if table:
+    sides = [[side['member']] for side in table['sides']]
+    match, score = table['match'], [halves(side['score']) for side in table['sides']]
+    show.update(score=score, stage=match.label, is_live=table['board']['is_live'])
+    show['games'] = (table['number'] or table['next']['number'], match.count)
+    one, other = [side['member'].nickname for side in table['sides']]
+    line = '%s, %s: %s %s, %s %s' % (name, match.label, one, score[0], other, score[1])
+  else:
+    field, people = found['field'], found['people']
+    comes = [people[user_id] for user_id in field.candidates]
+    if not comes:
+      return None
+    # With nobody to defend the title, half of them stand on each side.
+    half = (len(comes) + 1) // 2
+    sides = [[people[field.champion]], comes] if field.champion else [comes[:half], comes[half:]]
+    if phase == chess_store.COUNTDOWN:
+      show['starts'] = slam_store.to_local(title_db.draw_at)
+    line = '%s. %s' % (name, _('Ποιος θα πάρει τον τίτλο;'))
+  everybody = [user_db for side in sides for user_db in side]
+  if any(viewer.is_me(user_db) for user_db in everybody):
+    why = _('Το βλέπεις γιατί είσαι κι εσύ μέσα. Τα άλογα δεν προπονούνται μόνα τους.')
+  elif clubs.CHESS in viewer.clubs:
+    why = _('Το βλέπεις γιατί είσαι στο club του σκακιού, κι όποιος δεν παίζει βλέπει.')
+  else:
+    why = _('Το βλέπεις γιατί το τένις έχει διάλειμμα. Εδώ μια κίνηση κρατάει και τρεις μέρες.')
+  return dict(
+    show,
+    near=viewer.near(*everybody, club=clubs.CHESS),
+    url=title_url(title_db),
+    why=why,
+    news=line,
+    sides=sides,
   )
 
 

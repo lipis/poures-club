@@ -66,6 +66,11 @@ The short list. If you want to change something here, talk about it first.
   on the Greek pages and English on the others, and the screen writes it in English for
   everybody, as on the tour. After a game to love it has one word more: Πουρές! The page of
   the umpire never says a thing.
+- **"You have to beat the champ to be the champ."** The World Champion of chess has the
+  title until somebody wins it from them in a match. The points of the year only say who gets
+  to try, the Elo says nothing, and a level match changes nothing.
+- **Nobody sees a draw before the others,** not even whoever runs it. The names are decided
+  the moment that the button is pressed, and no page has one before its time.
 - **The headlines tease the match, not the person.** They come from the scores, so what
   they say is true, and they read right whoever the two are.
 - **The ads on Poures TV are ours.** They are news of the clubs, with no advertiser behind
@@ -157,6 +162,8 @@ The short list. If you want to change something here, talk about it first.
   they are fans with a number, and about a fan the site keeps nothing but that number and
   what they watched, until they sign in. Of an umpire who isn't on the site it keeps only
   the name, and not the number that the chair was sent to.
+- The same goes for the World Championship of chess: the members see who is watching, the
+  rest only how many, and whoever is signed in reads there that the members see them.
 - An ad on Poures TV says why you see it, and nothing that you can't find on the site
   yourself, unless whoever it is about put it there. What you skip or open stays in your
   browser.
@@ -172,6 +179,7 @@ The short list. If you want to change something here, talk about it first.
 
 - Every club has its own Elo and they never mix. All start at 1500 with K 32.
 - Nothing but a match changes the tennis Elo: no bonuses, no decay.
+- The points of the Poures Chess Tour are for the tour, and never touch the Elo.
 - Nobody disappears from the past. A member who leaves keeps their results; a
   deleted one shows as "Former member".
 - A face in a ranking opens the page of that member here, not on Garmin. We are a club:

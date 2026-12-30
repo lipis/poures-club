@@ -72,6 +72,8 @@ from .rule_change import *
 from .slam import *
 from .race import *
 from .live import *
+from .chess_tour import *
+from .chess_arbiter import *
 from .tv import *
 from .dinner_news import *
 from .gigs import *
