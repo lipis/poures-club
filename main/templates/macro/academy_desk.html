@@ -33,7 +33,7 @@
   <header class="academy-board">
     {{chalk(key)}}
     <div class="academy-board-text">
-      <a class="academy-board-home" href="{{url_for('academy_home')}}"><img src="/p/img/academy/mark.svg" alt=""> Poures Academy</a>
+      <a class="academy-board-home" href="{{url_for('academy_home')}}"><img src="/p/img/academy/mark.svg" alt=""> Poures Academy{{' · ' ~ _('Γενική διεύθυνση') if key == 'running'}}</a>
       <h1>{{_('Γεια σου, coach.')}}</h1>
       <p>{{_(line)}}</p>
       <ul class="academy-counts">
@@ -61,6 +61,11 @@
 
 # macro name(user_db)
   {{founder_name(user_db, user_db.nickname or user_db.name)}}
+# endmacro
+
+## To their everyday details (control/athlete_details.py), and back here afterwards.
+# macro pencil(user_db)
+  <a class="academy-pencil" href="{{url_for('athlete_edit', username=user_db.username, next=request.path)}}" title="{{_('Διόρθωση')}}" aria-label="{{_('Διόρθωση')}}: {{user_db.nickname or user_db.name}}"><span class="bi bi-pencil" aria-hidden="true"></span></a>
 # endmacro
 
 ## Everything that leaves the page goes to WhatsApp. url: '' when it would go to themselves.

@@ -151,6 +151,9 @@ anything that needs a manual step in the Google Cloud console.
   place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever had it.
   The links to order a deck, chips or a mat go to the page with the endpoint `poures_chips`,
   and without one they aren't there.
+- **The bottles that people bring to a poker night, their shop and its hours** are all in
+  `bags.py`. A day on which the shops close early goes in its `LAST_HOURS`, and without one
+  the page has only the hours of any week.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
 - **Whoever comes from outside for a team has an account too** (`User.outsider`), but is no
   member. Whatever goes through everybody asks `User.members()`, never all the users, and

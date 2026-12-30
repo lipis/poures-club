@@ -137,11 +137,11 @@
         </section>
       # endif
 
-      {{branch.card(key)}}
-
       # if key == 'bulldogs' and bulldogs_typed() is not none
         {{bulldogs_box()}}
       # endif
+
+      {{branch.card(key)}}
 
       # if hear or off_names
         ## It looks like the notification it becomes (push.club_signature).

@@ -1,5 +1,5 @@
-/* Sign in / sign up: one card with the logo, the provider buttons and a */
-/* "keep me signed in" switch (theme.css). Open Color only, rounded rectangles. */
+/* Sign in / sign up: one card with the logo and the button of Google. Open Color only,
+   rounded rectangles. */
 
 .auth-page {
   max-width: 420px;
@@ -123,29 +123,68 @@
   transition: transform 0.15s, color 0.15s;
 }
 
-/* Keep me signed in: a rounded-rectangle switch ------------------------------- */
+/* What comes next, for whoever is here for the first time ---------------------- */
 
-.auth-remember {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 20px 0 0;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--oc-gray-0);
+.auth-steps {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--oc-gray-7);
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: left;
+  li {
+    display: flex;
+    gap: 10px;
+  }
+  li + li {
+    margin-top: 10px;
+  }
+  .bi {
+    flex: none;
+    color: var(--oc-teal-7);
+    font-size: 18px;
+  }
+}
+
+/* The page is open inside another app: the way out of it instead of the button. */
+.auth-missed {
   color: var(--oc-gray-8);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
-  cursor: pointer;
-  user-select: none;
-  input {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
+  text-align: center;
+}
+.auth-inside {
+  text-align: center;
+  > p:first-child {
+    margin: 0;
   }
-  &:hover {
-    background: var(--oc-gray-1);
+  > [data-way-out] {
+    margin-top: 14px;
   }
+  p {
+    color: var(--oc-gray-8);
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .btn {
+    padding-inline: 10px;
+    white-space: normal;
+  }
+  .btn-block + .btn-block {
+    margin-top: 10px;
+  }
+  .auth-inside-hint {
+    margin: 12px 0 0;
+    color: var(--oc-gray-6);
+    font-size: 14px;
+  }
+}
+.auth-provider[hidden],
+.auth-inside[hidden],
+.auth-inside:not([hidden]) + .auth-steps,
+.auth-providers:has(.auth-inside:not([hidden])) + .auth-steps {
+  display: none;
 }
 
 .auth-note {

@@ -481,6 +481,14 @@ member can host.
   when somebody has a better one. Nobody has to confirm it.
 - The goal is that everybody ends up with their own. Next to what is missing there is a quiet
   link to order it online, for whoever lives there and for the host, until somebody brings it.
+- **When everybody brings their own drinks**, the page says where to buy them and until when
+  that is open on the day. There are rums, whiskeys and wines, three bottles of each with the
+  prices of the shop, and two taps say which one somebody brings. The others see it. Nothing
+  is ordered or paid on the site, and whoever says nothing brings whatever they like.
+- They can bring **a tablet** too, if they don't mind: one tap, and there is one more for the
+  clock and for Poures TV.
+- Whoever is coming hears it once on the day, while the shops are still open, with what they
+  said that they bring.
 - The five rules that matter most sit on five cards, on a felt with the two colours of the
   deck of whoever lives there: smoking, shoes, drinks, the quiet hours and until when it goes
   on. Where one of them has no answer, the next one of the form gets its card. **The rest are
@@ -684,9 +692,12 @@ at the bottom of every page.
   they give it to whoever owns it, in Admin > Branches, and that is what opens it. The logo
   draws itself: a potato that has come up, with a leaf for every letter. Without an owner
   there is no Academy anywhere.
-- **The owner has the runners and the riders.** Somebody else can co-own it and have the
-  tennis, and until then the admins have it. Both have a badge next to their other titles,
-  whatever else they are in the clubs, and it lets them change nothing on the site.
+- **The owner is the general manager of the runners and the riders,** and has a badge for
+  that too. They see what is missing from the profile of each one, fill it in or ask for it
+  on WhatsApp, and whoever it is about hears what changed.
+- **Somebody else can co-own it and have the tennis,** and until then the admins have it. Both
+  have the badge of the Academy next to their other titles, whatever else they are in the
+  clubs.
 - **The coach of the players** is whoever has the first seat in the box of the one who runs
   the tennis (Teams). Nobody picks them again.
 - **The page** has the three of them by name, and the rules of the house. Everybody else is a
