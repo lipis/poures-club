@@ -181,15 +181,16 @@ def pwa_install_picture(shape):
     flask.g.lang = lang
   year = config.FOUNDED_YEAR
   kicker = _('Από το {year}', year=year)
+  shown = [club for club in club_keys.CLUBS if club[0] in club_keys.in_public(club_keys.KEYS)]
   if shape == 'narrow':
-    clubs = [(icon, _(name)) for _key, icon, name in club_keys.CLUBS]
+    clubs = [(icon, _(name)) for _key, icon, name in shown]
     return png(og_image.club_screenshot(clubs, brand=brand(), kicker=kicker), 86400)
   return png(
     og_image.render(
       brand(),
       kicker=kicker,
       subtitle=_('Τένις με Elo και ό,τι άλλο παίζουμε μαζί από το {year}.', year=year),
-      icons=[icon for _key, icon, _name in club_keys.CLUBS],
+      icons=[icon for _key, icon, _name in shown],
       brand=brand(),
     ),
     86400,

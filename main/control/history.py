@@ -90,7 +90,7 @@ def history():
       '{years} χρόνια Poures: η ιστορία μας', years=config.founded_years(today)
     ),
     description=i18n.gettext(
-      'Η ιστορία του {brand}, est. {year}: από ένα internet café στη Ναυαρίνου μέχρι το τένις με Elo, το σκάκι, το πόκερ και ό,τι άλλο παίζεται.',
+      'Η ιστορία του {brand}, est. {year}: από ένα internet café στη Ναυαρίνου μέχρι το τένις με Elo, το σκάκι και ό,τι άλλο παίζεται.',
       brand=config.BRAND_NAME,
       year=config.FOUNDED_YEAR,
     ),
@@ -130,7 +130,7 @@ def clubs():
     title='Club',
     share_title=i18n.gettext('Τα club των Πουρέδων | {brand}', brand=config.BRAND_NAME),
     description=i18n.gettext(
-      'Τένις με Elo, σκάκι, πόκερ, Warcraft III, τρέξιμο και ό,τι άλλο παίζουμε από το {year}.',
+      'Τένις με Elo, σκάκι, Warcraft III, τρέξιμο και ό,τι άλλο παίζουμε από το {year}.',
       year=config.FOUNDED_YEAR,
     ),
     og_image_alt=i18n.gettext('Ένα κομμάτι από κάθε club των Πουρέδων, με το τένις πιο μεγάλο.'),
@@ -188,11 +188,12 @@ def viewer():
 
 
 def open_clubs(user_db=None, tennis=None):
-  """CLUBS as user_db sees it, tennis first.
+  """CLUBS as user_db sees it, tennis first, without the ones that they don't get to hear of.
   Agents stays faded with no link until someone joins (Lipis asked). tennis
   replaces tennis's link (History's own #tennis part)."""
-  key_of = {icon: key for key, icon, _ in club_keys.CLUBS}
-  cards = club_keys.ordered(CLUBS, key=lambda card: key_of.get(card[0]))
+  key_of = {icon: key for key, icon, _ in poker_store.known_clubs(user_db)}
+  cards = [card for card in CLUBS if card[0] in key_of]
+  cards = club_keys.ordered(cards, key=lambda card: key_of[card[0]])
   closed = set()
   if not agents_members():
     closed.add('agents')
@@ -399,7 +400,7 @@ def club_agents():
 # Poker: a closed club, with a door for everybody who isn't in it (poker_store.py)
 ###############################################################################
 def poker_door():
-  """What everybody else finds at the address of the club, and nothing more: a door under a
+  """What the rest of us find at the address of the club, and nothing more: a door under a
   pub in New York, the potato that says it is closed, what the owner of the place lets the
   paper say (poker_news.py), and the characters who play down there, by their Elo
   (poker_persona.py). Whoever is in can see it too (?view=door)."""
@@ -409,12 +410,6 @@ def poker_door():
     'poker/door.html',
     html_class='clubs-page',
     title='Πόκερ',
-    share_title=i18n.gettext('{name}, πόκερ στο υπόγειο', name=poker_club.PUB),
-    description=i18n.gettext(
-      'Η παμπ της γειτονιάς, στη Νέα Υόρκη. Από πάνω μπίρα, από κάτω πόκερ, κι έξω βγαίνει μόνο ό,τι θέλει το αφεντικό.'
-    ),
-    og_image=flask.url_for('og_poker_door', v=2),
-    og_image_alt=i18n.gettext('Μια παμπ στη Νέα Υόρκη, και από κάτω μια κλειστή σιδερένια πόρτα.'),
     me=me,
     is_in=poker_store.is_member(me),
     among=poker_persona.masked(among),
@@ -425,10 +420,11 @@ def poker_door():
 
 
 @app.route('/clubs/poker/')
+@auth.crew_required
 def club_poker():
   """The page of the club, for whoever is in it: the nights to come, the Elo, the
   money, the records, the nights that were played, who is in and the names the others
-  play with online. Everybody else gets its door."""
+  play with online. The rest of us get its door."""
   me = viewer()
   if not poker_store.is_member(me) or flask.request.args.get('view') == 'door':
     return poker_door()

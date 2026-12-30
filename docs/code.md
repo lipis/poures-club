@@ -107,11 +107,13 @@ anything that needs a manual step in the Google Cloud console.
 - **Ask before you show.** Use the check that exists: `sees_phone_of` for phones,
   `poker_store.is_member` for everything of the poker club, which is a closed one
   (`clubs.CLOSED`: where others see the clubs of a member, `User.public_club_keys`, and
-  where they see who plays, `poker_persona.masked()`),
+  where they see who plays, `poker_persona.masked()`). A visitor doesn't even hear of a
+  closed one: `poker_store.known_clubs()` for a list of the clubs, `unheard_clubs()` in a
+  template. Then `auth.crew_required` for a page of the crew,
   `show_slips()` for the money on a match (the free chips are for everybody), `show_poker_rules()` for the poker rules,
   `can_see`, `can_read` or `knows` for private pages. Whoever signed in may still be
-  new: `User.in_lobby`, and they see what a visitor does. Then make sure the sitemap,
-  the share pictures and What's new don't give it away.
+  new: `User.in_lobby`, and they see what a visitor does. The others are `User.in_crew`.
+  Then make sure the sitemap, the share pictures and What's new don't give it away.
 - **A share picture has the same door as its page**, and with it goes
   `jpg(..., private=True)`, so that nothing on the way keeps it. They are drawn in
   `og_image.py`, `og_cards.py` and `og_live.py`, 1200x630 and under 600 KB, or

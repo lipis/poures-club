@@ -8,7 +8,7 @@ Tennis always comes first; the rest are the undercard.
 | Club | What it has |
 | --- | --- |
 | Tennis | ranking, matches, live broadcasts, head-to-heads, records, bets, Slams, the Race |
-| Poker | live nights on everybody's phone, an Elo ranking and records. It is underground: all of it is for its members only, and everybody else gets as far as the pub upstairs, with its paper and the characters they are out there |
+| Poker | live nights on everybody's phone, an Elo ranking and records. It is underground: all of it is for its members only, the rest of the crew gets as far as the pub upstairs, with its paper and the characters they are out there, and whoever isn't signed in doesn't hear of it |
 | Chess | games between members on chess.com, refreshed every week |
 | Marathon, Cycling | rankings of the members' personal records, from their watches |
 | Agents | a page for the ones who play with AI, by invitation only |
@@ -22,7 +22,7 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | --- | --- | --- |
 | Visitor | not signed in | look at everything that is public |
 | Tennis fan | came to watch a live match | the same, and add a photo of it once they sign in |
-| New user | signed in, and in no club yet | the same, starting from the lobby: every club, with whoever is first in it |
+| New user | signed in, and in no club yet | the same, starting from the lobby: every club but Poker, with whoever is first in it |
 | Member | in a club | see what is only for the crew too, like the birthdays and Panta Rhei |
 | Player | a member of the Tennis club | log matches, bet, enter Slams, play for any country |
 | Captain | one per club | run that club: who gets in, its members, its events, a message to everybody |
@@ -343,17 +343,18 @@ out. After the draw the postcards are of whoever is still in.
 **The poker club plays underground.** It is New York in the first years of the century,
 everybody has just learned Texas Hold'em, and the old gang is back in the basement of the
 local pub, O'Poures. What goes on down there is for its members and the admins: the nights,
-who plays and who won, the stakes, the money, the places, the talk. Everybody else finds a
-steel door in the cellar, with a potato in a leather jacket in front of it that says they're
+who plays and who won, the stakes, the money, the places, the talk. The rest of the crew finds
+a steel door in the cellar, with a potato in a leather jacket in front of it that says they're
 closed tonight, and so does a founder who isn't in the club. Nothing comes out but the Elo
 and how a tournament ended for each of them, once it is over, and whatever the owner of the
-place lets the paper say.
+place lets the paper say. **And nothing of it leaves the crew:** whoever isn't signed in, or is
+still in the lobby, finds no page of it, no picture, no ad and no word.
 
 **Every big night makes the front page** of The Daily Peel, the paper on the bar: a
 tournament, or a night with a name of its own. Nobody writes it. The headline, the photo and
 what happened, line by line, come out of what everybody tapped at the table, about the
-characters and with no money in it. The club reads it as soon as the night is over. For
-everybody else it is there from the moment that the captain or an admin lets it out by the
+characters and with no money in it. The club reads it as soon as the night is over. For the
+rest of the crew it is there from the moment that the captain or an admin lets it out by the
 back door, with one tap, and gone with another. Then it doesn't say which day it was, nor who
 asked for more chips.
 
@@ -452,10 +453,10 @@ member can host.
 **The chips are our own**, the same on the site and, once somebody makes them, on the table:
 red 25, white and blue 100, green 500, black 1000. One side is the potato of the logo, the
 other one is purée. A night shows in piles what everybody starts with, and the free chips of
-Stoixismash lie in the same piles. They have a page for everybody, with a small link at the
-bottom of the site: each of them in 3D, to toss like a coin, all of them in their case and what
-each stack starts with. Whoever has a place without a deck, chips or a mat finds the shop for it
-there. How they are made is in [chips](chips/README.md).
+Stoixismash lie in the same piles. They have a page for whoever is signed in, with a small link
+at the bottom of the site: each of them in 3D, to toss like a coin, all of them in their case and
+what each stack starts with. Whoever has a place without a deck, chips or a mat finds the shop
+for it there. How they are made is in [chips](chips/README.md).
 
 The site only counts. The money is on the table, in real life.
 
