@@ -7117,6 +7117,105 @@ class AppTest(unittest.TestCase):
     for file in bad:
       self.assertIn('This is not a file', self.put_band(file).get_data(as_text=True))
 
+  # A file at the door of its page (control/page_files.py) -------------------------
+  def test_a_file_for_a_page_waits_there_for_one_tap(self):
+    from unittest import mock
+
+    import page_file
+    from page_file_test import a_key
+
+    maker, singer = self.with_a_band()
+    private, public = a_key()
+    patch = mock.patch.object(page_file, 'PUBLIC_KEY', public)
+    patch.start()
+    self.addCleanup(patch.stop)
+    clock = iter(range(int(datetime.now(UTC).timestamp()), 2**40))
+    first = self.model.RunLog.get_by_id('band').data
+    file = self.band_file(2) | {'name': 'Φοίβη Νότα', 'since': 1999}
+
+    def leave(page='band', file=file, key=private, raw=None, **more):
+      """What a program with the key hears, and nobody is signed in."""
+      signed = json.dumps(file).encode()
+      headers = page_file.headers(key, page, signed, 'Two <new> songs', next(clock)) | more
+      answer = self.app.test_client().post(
+        '/page-file/%s/' % page, data=signed if raw is None else raw, headers=headers
+      )
+      return answer.status_code
+
+    def on_the_page():
+      return self.model.RunLog.get_by_id('band', use_cache=False).data
+
+    def notes(user_db):
+      self.login(user_db)
+      return self.client.get('/admin/hidden/').text
+
+    self.assertEqual(leave(key=a_key()[0]), 404)
+    self.assertEqual(leave(page='nope'), 404)
+    self.assertEqual(leave(raw=b'{}'), 404)
+    self.assertEqual(leave(raw=b''), 404)
+    self.assertEqual(self.app.test_client().post('/page-file/band/', data=b'{}').status_code, 404)
+    self.assertNotIn('Put it on', notes(maker))
+    self.assertEqual(leave(), 204)
+    at = str(next(clock) - 1)
+    self.assertEqual(leave(**{'X-File-At': at}), 404)
+
+    # Nothing has changed yet, and only whoever may add the file hears of it.
+    self.assertEqual(on_the_page(), first)
+    self.assertNotIn('Put it on', notes(self.admin))
+    self.assertNotIn('waits for one of', self.client.get('/admin/').text)
+    page = notes(maker)
+    self.assertIn('<strong>New for The Band.</strong> Two &lt;new&gt; songs', page)
+    self.assertIn('waits for one of', self.client.get('/admin/').text)
+    tap = lambda what: self.client.post('/page-file/band/%s/' % what, follow_redirects=True)
+    for user_db in (None, self.alice, singer, self.admin):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      for what in ('on', 'undo'):
+        self.assertEqual(tap(what).status_code, 404, user_db and user_db.username)
+    self.login(maker)
+    with mock.patch.dict(self.app.config, WTF_CSRF_ENABLED=True):
+      self.assertEqual(tap('on').status_code, 400)
+
+    # One tap, and the way back.
+    page = tap('on').text
+    self.assertIn('The band is on stage.', page)
+    self.assertNotIn('Put it on', page)
+    second = on_the_page()
+    self.assertEqual((first['since'] != 1999, second['since']), (True, 1999))
+    self.assertNotIn('The band is on stage.', tap('on').text)  # the second tap of two
+    self.assertIn('action="/page-file/band/undo/"', page)
+    tap('undo')
+    self.assertEqual(on_the_page()['since'], first['since'])
+    tap('undo')
+    self.assertEqual(on_the_page()['since'], 1999)
+
+    # What isn't a file of that page changes nothing, and the next one takes its place.
+    self.assertEqual(leave(file={'name': 'Nobody'}), 204)
+    self.assertIn('This is not a file of a band.', tap('on').text)
+    self.assertEqual(on_the_page()['since'], 1999)
+    self.assertEqual(leave(file=file | {'since': 2001}), 204)
+    tap('on')
+    self.assertEqual(on_the_page()['since'], 2001)
+    files_db = self.model.PageFile.get_by_id('band')
+    kept = {file['version'] for file in (files_db.on, files_db.before)}
+    pieces = self.model.RunFilmPart.query().fetch(keys_only=True)
+    self.assertEqual({key.id().rsplit('-', 1)[0] for key in pieces}, kept)
+
+  def test_every_page_with_a_form_for_its_file_has_a_door(self):
+    import secret_pages
+
+    pages = importlib.import_module('control.page_files').PAGES
+    with_a_form = {
+      key
+      for key in secret_pages.PAGES
+      if any(
+        rule.rule == '/@%s/' % key and 'POST' in rule.methods
+        for rule in self.app.url_map.iter_rules()
+      )
+    }
+    self.assertEqual(set(pages), with_a_form)
+
   # What a band has on Poures TV (gigs.py, control/backstage.py) ------------------
   def with_a_band(self):
     """(whoever made the page of the band, the member it is about), once its file is in. The
@@ -7517,6 +7616,7 @@ class AppTest(unittest.TestCase):
 
   def test_a_song_leaves_and_comes_back(self):
     self.with_a_band()
+    others = self.model.RunFilmPart.query().count()  # the file of the band
     data = an_mp3(40, 'Mine')
     self.put_songs(data)
     [one] = self.tracks()
@@ -7541,7 +7641,7 @@ class AppTest(unittest.TestCase):
     self.put_songs(an_mp3(40, 'Another', number=1))
     self.assertEqual([row['title'] for row in self.tracks()], ['Another'])
     self.assertEqual(self.model.Track.query().count(), 1)
-    self.assertEqual(self.model.RunFilmPart.query().count(), 1)
+    self.assertEqual(self.model.RunFilmPart.query().count() - others, 1)
     # The same file once more is a new one, all of it, and waits again.
     self.put_songs(data)
     self.assertEqual([(row['title'], row['on']) for row in self.tracks()][0], ('Mine', False))

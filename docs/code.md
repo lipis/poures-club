@@ -185,6 +185,9 @@ anything that needs a manual step in the Google Cloud console.
   to its page says what goes in which field (`control/contact_pick.py`), and `pick()` of
   `macro/google_contacts.html` is the button next to the name.
 - **Private pages**: read the comment on top of the file before you touch one. Never
-  write in the repository whose it is or where it is.
+  write in the repository whose it is or where it is. What such a page says comes in a file,
+  from the form at the bottom of the page or with `bin/page_file.py`. The script only leaves
+  it at the door of the site, with a signature, and it goes on the page when whoever may add
+  it says so in the admin (`control/page_files.py`).
 - **What's new** is for things members will enjoy, not for admin work.
 - **Python packages**: `uv add`, then the `uv export` line in `pyproject.toml`.
