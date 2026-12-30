@@ -4,16 +4,6 @@
 # import 'macro/team.html' as box
 # import 'macro/watch.html' as watch
 
-## A row leads to where the record is on Garmin. What came in a file is nowhere else,
-## so it leads to whoever ran it.
-# macro row_to(row)
-  # if row.url
-href="{{row.url}}" target="_blank" rel="noopener"
-  # else
-href="{{url_for('player_profile', username=row.member.username)}}"
-  # endif
-# endmacro
-
 # block content
   <div class="row history-page garmin-page garmin-{{club}}">
     <div class="col-xs-12">
@@ -149,7 +139,7 @@ href="{{url_for('player_profile', username=row.member.username)}}"
               # if board.note
                 <p class="garmin-counts">{{_(board.note)}}</p>
               # endif
-              <a class="garmin-top" {{row_to(top)}}>
+              <a class="garmin-top" href="{{url_for('player_profile', username=top.member.username)}}">
                 {% call founder_avatar(top.member) %}<img class="garmin-avatar" src="{{top.member.avatar_url_size(96)}}" alt="" loading="lazy" {{'data-sub3' if top is sameas egg}}>{% endcall %}
                 <span class="garmin-who">
                   <span class="garmin-line"><b>{{founder_name(top.member, top.member.nickname or top.member.name)}}</b>
@@ -184,7 +174,7 @@ href="{{url_for('player_profile', username=row.member.username)}}"
                 <ol class="garmin-rows" start="2">
                   # for row in board.rows[1:]
                     <li>
-                      <a {{row_to(row)}} title="{{row.name or ''}}">
+                      <a href="{{url_for('player_profile', username=row.member.username)}}" title="{{row.name or ''}}">
                         <span class="garmin-rank">{{loop.index + 1}}</span>
                         {% call founder_avatar(row.member) %}<img class="garmin-avatar" src="{{row.member.avatar_url_size(48)}}" alt="" loading="lazy" {{'data-sub3' if row is sameas egg}}>{% endcall %}
                         <span class="garmin-name">{{founder_name(row.member, row.member.nickname or row.member.name)}}</span>
