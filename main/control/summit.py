@@ -5,6 +5,10 @@ knows they exist. Whoever runs them writes them, and so do the admins.
 One that is ahead of us (summits.is_ahead) has the same page, with who comes in
 the place of who was there, and the plan. Its photos wait for its first day.
 
+One that goes on over the years is told year by year (summits.by_year). On top of it is the
+photo of everybody from each year, side by side, and whoever was there gives those that are
+missing: one button for all of them, because each finds its own year.
+
 One can be `apart` (Lipis, 2026-12-27): the same page, but not called a summit,
 only for who was there and the admins. It isn't in the list, on the map or on
 History, only in the account menu of who was there, and being in it doesn't
@@ -40,7 +44,8 @@ from .og import drawn
 from .og import face
 from .og import jpg
 
-MOST_PHOTOS = 60  # of one summit, or of each time it was held
+MOST_PHOTOS = 60  # of one summit, or of each time or each year of one that goes on
+AT_ONCE = 200  # Google's permission is for an hour, and each takes a few seconds
 SIZES = ('full', 'thumb')
 
 
@@ -224,15 +229,19 @@ def summit_view(ref):
   summit_dbs = [] if summit_db.apart else all_summits()
   ids = [db.key.id() for db in summit_dbs]
   at = ids.index(ref) if ref in ids else 0
-  # Support Greece is held again and again: the others under the same name.
+  # One can be held again and again: the others under the same name.
   other_dbs = [
     db for db in reversed(summit_dbs) if db.name == summit_db.name and db.key != summit_db.key
   ]
   users = users_of([summit_db] + other_dbs)
   numbers = summits.numbers(summit_dbs)
   row = show(summit_db, users, numbers)
-  photo_dbs = photos_of(summit_db)
-  story = summits.story(summit_db, photo_dbs, slam_store.today(), row['days'])
+  photo_dbs, today = photos_of(summit_db), slam_store.today()
+  story = summits.story(summit_db, photo_dbs, today, row['days'])
+  by_year = summits.by_year(summit_db)
+  together = summits.together(summit_db, photo_dbs, today) if by_year else []
+  if len({one['year'] for one in together} - {None}) < 2:
+    together = []  # nothing to put side by side
   return flask.render_template(
     'summit.html',
     html_class='summit-apart' if summit_db.apart else 'summits-page',
@@ -242,7 +251,11 @@ def summit_view(ref):
     photos=photo_dbs,
     story=story,
     photos_in={one['held']['day']: len(one['photos']) for one in story if one.get('held')},
-    many_years=summits.goes_on(summit_db),
+    together=together,
+    missing=summits.missing(summit_db, together, today) if together else [],
+    spans=lambda years: i18n.listed(summits.spans(years)),
+    years=summits.years_of(summit_db, today) if by_year else [],
+    srcset=functools.partial(srcset, ref),
     # On a phone, and where there is more room.
     rows_of=[summits.in_a_row(len(row['people']), most) for most in (3, 5)],
     others=[show(db, users, numbers) for db in other_dbs],
@@ -254,7 +267,7 @@ def summit_view(ref):
     absent=absent_from(summit_db, me) if may_fix(me, summit_db) else [],
     form=SummitTapForm(),
     out_names=util.names_of(row['out']),
-    has_begun=summits.has_begun(summit_db, slam_store.today()),
+    has_begun=summits.has_begun(summit_db, today),
     has_room=room_for(summit_db) > 0,
   )
 
@@ -659,9 +672,9 @@ def drop_photo(photo_db):
   ndb.delete_multi([image_key(photo_db.key.id(), size) for size in SIZES] + [photo_db.key])
 
 
-def save_photo(summit_db, raw, taken, google_id=None):
-  """Raises photo.PhotoError. `taken` is what photo.taken says."""
-  full, thumb, (width, height) = photo.full_and_thumb(raw)
+def save_photo(summit_db, images, **about):
+  """images: what photo.full_and_thumb makes of it."""
+  full, thumb, (width, height) = images
   photo_id = model.SummitPhoto.allocate_ids(size=1)[0]
   # The images first: a photo that is listed can always be shown.
   ndb.put_multi(
@@ -670,22 +683,37 @@ def save_photo(summit_db, raw, taken, google_id=None):
       model.SummitImage(key=image_key(photo_id, 'thumb'), data=thumb),
     ]
   )
-  model.SummitPhoto(
+  photo_db = model.SummitPhoto(
     id=photo_id,
     summit=summit_db.key.id(),
     user_key=auth.current_user_key(),
     width=width,
     height=height,
-    taken=taken[0],
-    taken_hour=taken[1],
-    google_id=google_id,
-  ).put()
-  return photo_id
+    **about,
+  )
+  photo_db.put()
+  return photo_db
+
+
+def look_of(photo_db):
+  if not photo_db.look:
+    photo_db.look = photo.look(image_key(photo_db.key.id(), 'thumb').get().data)
+    photo_db.put()
+  return photo_db.look
+
+
+def srcset(ref, photo_db):
+  """Both sizes of it, for the browser to pick by how wide they are."""
+  width, height = photo_db.width or photo.FULL, photo_db.height or photo.FULL
+  narrow = round(width * min(1, photo.THUMB / max(width, height)))
+  url = functools.partial(flask.url_for, 'summit_photo', ref=ref, photo_id=photo_db.key.id())
+  return '%s %dw, %s %dw' % (url(size='thumb'), narrow, url(size='full'), width)
 
 
 def room_for(summit_db):
   """How many more photos fit."""
-  return MOST_PHOTOS * max(1, len(summit_db.days)) - len(photos_of(summit_db))
+  times = len(summit_db.days) or len(summits.years_of(summit_db, slam_store.today()))
+  return MOST_PHOTOS * times - len(photos_of(summit_db))
 
 
 class SummitPhotos(Place, name='summit'):
@@ -699,19 +727,28 @@ class SummitPhotos(Place, name='summit'):
     return can_open(auth.current_user_db(), self.summit_db)
 
   def room(self):
-    return room_for(self.summit_db)
+    return min(AT_ONCE, room_for(self.summit_db))
 
   def keep(self, picked):
-    """The id of its photo. One that is here already, from another tap or another
-    day, isn't added twice."""
-    for photo_db in photos_of(self.summit_db):
+    """Its photo. One that is here already isn't added twice, whether it is from another tap,
+    another day or somebody else who has it too."""
+    photo_dbs = photos_of(self.summit_db)
+    for photo_db in photo_dbs:
       if photo_db.google_id == picked.id:
-        return photo_db.key.id()
+        return photo_db
     if self.room() < 1:
       raise photo.PhotoError('no room')
-    return save_photo(
-      self.summit_db, picked.jpeg(), picked.taken(self.summit_db.lon), google_id=picked.id
-    )
+    images = photo.full_and_thumb(picked.jpeg())
+    look = photo.look(images[1])
+    taken, taken_hour = picked.taken(self.summit_db.lon)
+    photo_db = photo.copy_among(photo_dbs, look, taken, taken_hour, look_of)
+    if not photo_db:
+      about = {'taken': taken, 'taken_hour': taken_hour, 'look': look, 'google_id': picked.id}
+      return save_photo(self.summit_db, images, **about)
+    # The one of whoever took it knows when, and the one that came out of a chat doesn't.
+    if taken_hour and not photo_db.taken_hour:
+      date_again(self.summit_db, photo_db, taken=taken, taken_hour=True, year=None)
+    return photo_db
 
   def add(self, picked):
     self.keep(picked)
@@ -727,8 +764,111 @@ class SummitCover(SummitPhotos, name='cover'):
     return 1
 
   def add(self, picked):
-    self.summit_db.cover = self.keep(picked)
+    self.summit_db.cover = self.keep(picked).key.id()
     self.summit_db.put()
+
+
+###############################################################################
+# The photo of everybody from each year, side by side (summits.together)
+###############################################################################
+@ndb.transactional()
+def choose(summit_key, photo_id, on=True, first=True):
+  """Makes it the one of its year, or takes that back. Without `first` it is only the next one:
+  that of its year stays. Two may tap at the same moment."""
+  summit_db = summit_key.get()
+  groups = [one for one in summit_db.groups if one != photo_id]
+  if on:
+    groups.insert(len(groups) if first else 0, photo_id)
+  if groups != summit_db.groups:
+    summit_db.groups = groups
+    summit_db.put()
+
+
+def year_with(summit_db, photo_db):
+  """What there is of the year that it is of, or None when nobody knows that."""
+  photo_dbs = [photo_db] + [db for db in photos_of(summit_db) if db.key != photo_db.key]
+  years = summits.together(summit_db, photo_dbs, slam_store.today())
+  return next((one for one in years if one['year'] and photo_db in one['photos']), None)
+
+
+def put_in_row(summit_db, photo_db, first=False):
+  """One that came to be of everybody. '' or, when its year has another one already, that it is
+  only among the photos of that year. first: it takes the place of the other."""
+  its = year_with(summit_db, photo_db)
+  is_taken = bool(its) and its['chosen'] and its['photo'].key != photo_db.key and not first
+  choose(summit_db.key, photo_db.key.id(), first=not is_taken)
+  if not is_taken:
+    return ''
+  return _('Το {year} έχει ήδη ομαδική. Αυτή μπήκε στις φωτογραφίες του.', year=its['year'])
+
+
+def date_again(summit_db, photo_db, first=False, **about):
+  """Somebody knows when it was. (what put_in_row says, if one of everybody comes to another year
+  with that, whether it was the one of its year until now)."""
+  its = year_with(summit_db, photo_db)
+  photo_db.populate(**about)
+  photo_db.put()
+  was_first = bool(its) and its['photo'].key == photo_db.key
+  now, photo_id = year_with(summit_db, photo_db), photo_db.key.id()
+  is_same = bool(its and now) and its['year'] == now['year']
+  if is_same or photo_id not in summit_db.groups:
+    return '', was_first
+  summit_db.groups.remove(photo_id)  # there it is a new one
+  return put_in_row(summit_db, photo_db, first), was_first
+
+
+class SummitGroups(SummitPhotos, name='group'):
+  """Those of everybody, from as many years as they have, all at once."""
+
+  def may_add(self):
+    return super().may_add() and summits.by_year(self.summit_db)
+
+  def room(self):
+    return len(summits.years_of(self.summit_db, slam_store.today()))
+
+  def add(self, picked):
+    text = put_in_row(self.summit_db, self.keep(picked))
+    # The others that they picked may be of the same year.
+    if text and ('years', text) not in flask.session.get('_flashes', []):
+      flask.flash(text, category='years')
+
+
+@app.route('/summits/<ref>/photos/<int:photo_id>/group/', methods=['POST'])
+@readers_only
+def summit_photo_group(ref, photo_id):
+  """Makes one that is here already the one of its year. With `undo`, not any more."""
+  summit_db, photo_db = get_summit(ref), get_photo(ref, photo_id)
+  if not SummitTapForm().validate_on_submit():
+    flask.abort(400)
+  undo, its = bool(flask.request.args.get('undo')), year_with(summit_db, photo_db)
+  choose(summit_db.key, photo_id, on=not undo)
+  if its and not undo:
+    text = _('Αυτή είναι η ομαδική του {year}.', year=its['year'])
+    url = flask.url_for('summit_photo_group', ref=ref, photo_id=photo_id, undo=1)
+    util.flash_undo(text, _('Αναίρεση'), url, category='years')
+  return flask.redirect(flask.url_for('summit_view', ref=ref))
+
+
+@app.route('/summits/<ref>/photos/<int:photo_id>/year/', methods=['POST'])
+@readers_only
+def summit_photo_year(ref, photo_id):
+  """The year of one that doesn't say it, from whoever knows. Empty, nobody does. at: the part
+  of the page that asked, which also says what came of it."""
+  summit_db, photo_db = get_summit(ref), get_photo(ref, photo_id)
+  year, today = flask.request.values.get('year', type=int), slam_store.today()
+  years = summits.years_of(summit_db, today) if summits.by_year(summit_db) else []
+  is_known = summits.by_camera(summit_db, photo_db, today)
+  if not SummitTapForm().validate_on_submit() or is_known or year not in [None, *years]:
+    flask.abort(400)
+  before, first = photo_db.year, 'first' in flask.request.args
+  text, was_first = date_again(summit_db, photo_db, first, year=year)
+  if year:
+    at = 'photos' if flask.request.values.get('at') == 'photos' else 'years'
+    back = {'year': before or '', 'at': at, **({'first': 1} if was_first else {})}
+    url = flask.url_for('summit_photo_year', ref=ref, photo_id=photo_id, **back)
+    text = text or _('Μπήκε στο {year}.', year=year)
+    util.flash_undo(text, _('Αναίρεση'), url, category=at)
+  return flask.redirect(flask.url_for('summit_view', ref=ref))
 
 
 def get_photo(ref, photo_id):
@@ -765,6 +905,7 @@ def summit_photo_delete(ref, photo_id):
   if summit_db.cover == photo_id:
     summit_db.cover = None
     summit_db.put()
+  choose(summit_db.key, photo_id, on=False)
   drop_photo(photo_db)
   return '', 204
 

@@ -1,4 +1,5 @@
 # extends 'base.html'
+# from 'macro/notice.html' import notice
 # import 'macro/google_photos.html' as google with context
 # import 'macro/summit_shirts.html' as wear with context
 # import 'macro/summits.html' as cards with context
@@ -10,7 +11,7 @@
   </a>
 # endmacro
 
-## "Saturday 13 July", with the year when the summit goes on over many.
+## "Saturday 13 July", with its year where nothing else says it.
 # macro day_name(day, year)
   {{- day|date_text('full' if year else 'weekday') -}}
 # endmacro
@@ -18,37 +19,94 @@
 # macro chapter_name(chapter)
   {%- if chapter.held -%}
     {{chapter.held.name}} {{chapter.held.day.year}}
-  {%- elif row.days -%}
-    {{_('Άλλες στιγμές')}}
   {%- elif chapter.day -%}
-    {{(_('Μέρα {n}', n=chapter.number) ~ ' · ') if chapter.number}}{{day_name(chapter.day, many_years)}}
+    {{(_('Μέρα {n}', n=chapter.number) ~ ' · ') if chapter.number}}{{day_name(chapter.day, False)}}
+  {%- elif row.days or chapter.year -%}
+    {{_('Άλλες στιγμές')}}
+  {%- elif years -%}
+    {{_('Ποια χρονιά;')}}
   {%- else -%}
     {{_('Χωρίς ημερομηνία')}}
   {%- endif -%}
 # endmacro
 
-## What the big photo says. All of it when the heading has no day.
+## The year over its photos, and over all its days when there are more of them.
+# macro year_name(chapter)
+  # set its = together|selectattr('year', 'equalto', chapter.year)|first
+  <h3 class="summit-day" id="year-{{chapter.year}}"><b class="summit-year">{{chapter.year}}</b>
+    # if chapter.alone and chapter.day
+      <small>{{day_name(chapter.day, False)}}</small>
+    # endif
+    # if its and its.chosen and its.photos|length > 1
+      <button type="button" class="summit-choose" data-ask="group-{{chapter.year}}" aria-haspopup="dialog">{{_('Άλλαξε την ομαδική')}}</button>
+    # endif
+  </h3>
+# endmacro
+
+## What the big photo says. All of it when the heading has no day, or it is one of many years.
 # macro shot_name(chapter, photo_db, taken)
   {%- if chapter.held -%}
     {{chapter_name(chapter)}} · {{day_name(taken, False)}}
-  {%- elif chapter.day -%}
+  {%- elif chapter.day and not chapter.year -%}
     {{chapter_name(chapter)}}
   {%- elif taken -%}
     {{day_name(taken, True)}}
+  {%- elif chapter.year -%}
+    {{chapter.year}}
   {%- elif story|length > 1 -%}
     {{chapter_name(chapter)}}
   {%- endif -%}
   {{- (', ' ~ taken.strftime('%H:%M')) if taken and photo_db.taken_hour -}}
 # endmacro
 
-## What the film says before it: the day, or the year when there are no days.
+## What the film says before it: the day, or the year when there are many.
 # macro card_name(chapter, taken)
   {%- if chapter.held %} data-card="{{chapter_name(chapter)}}" data-card-small="{{day_name(chapter.held.day, False)}}"
   {%- elif row.days %} data-card="{{_('Άλλες στιγμές')}}"
-  {%- elif chapter.number %} data-card="{{_('Μέρα {n}', n=chapter.number)}}" data-card-small="{{day_name(chapter.day, many_years)}}"
-  {%- elif chapter.day %} data-card="{{day_name(chapter.day, many_years)}}"
+  {%- elif chapter.year %} data-card="{{chapter.year}}"
+  {%- elif chapter.number %} data-card="{{_('Μέρα {n}', n=chapter.number)}}" data-card-small="{{day_name(chapter.day, False)}}"
+  {%- elif chapter.day %} data-card="{{day_name(chapter.day, False)}}"
   {%- elif taken %} data-card="{{taken.year}}"
   {%- endif -%}
+# endmacro
+
+# macro photo_url(photo_db, size)
+  {{- url_for('summit_photo', ref=row.id, photo_id=photo_db.key.id(), size=size) -}}
+# endmacro
+
+## A photo that opens large (site/summit-film.ts).
+# macro shot(chapter, photo_db, taken)
+  # set is_cover = can_fix and photo_db.key.id() == row.db.cover
+  <a class="summit-photo {{'is-cover' if is_cover}}" href="{{photo_url(photo_db, 'full')}}" hx-boost="false" target="_blank" data-summit-photo="{{shot_name(chapter, photo_db, taken)}}"{{card_name(chapter, taken)}}>
+    {{caller()}}
+    # if is_cover
+      <span class="bi bi-star-fill" title="{{_('Εξώφυλλο')}}"></span>
+    # endif
+  </a>
+# endmacro
+
+## The year of a photo that doesn't say it for sure: whoever knows picks it. at: where on the page.
+# macro which_year(photo_db, year, at)
+  <form class="summit-which" method="POST" action="{{url_for('summit_photo_year', ref=row.id, photo_id=photo_db.key.id())}}" hx-swap="innerHTML show:none">
+    {{form.csrf_token}}
+    <input type="hidden" name="at" value="{{at}}">
+    <select name="year" class="{{'summit-year' if year else 'form-control'}}" aria-label="{{_('Χρονιά')}}">
+      # if not year
+        <option value="">{{_('Ποια χρονιά;')}}</option>
+      # endif
+      # for one in years
+        <option{{' selected' if one == year}}>{{one}}</option>
+      # endfor
+    </select>
+    <span class="bi bi-chevron-down" aria-hidden="true"></span>
+  </form>
+# endmacro
+
+## What was just done in this part of the page.
+# macro news(at)
+  # for message in get_flashed_messages(category_filter=[at])
+    {{notice(message, in_place=true)}}
+  # endfor
 # endmacro
 
 # block content
@@ -83,6 +141,66 @@
           # endif
         </div>
       </header>
+
+      ## One of everybody from each year, side by side (summits.together). Those that are
+      ## missing come from whoever has them.
+      # if together
+        <section class="story-card summit-years" id="years" data-album>
+          <div class="summit-years-head">
+            <h2>{{_('Χρονιά με τη χρονιά')}}</h2>
+            <button type="button" class="btn btn-default" data-summit-play><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Δες μας να μεγαλώνουμε')}}</button>
+          </div>
+          {{news('years')}}
+          <div class="summit-together is-{{[together|length, 4]|min}}">
+            <div class="summit-frames">
+              # for one in together
+                # set photo_db = one.photo
+                # set shape = [[(photo_db.width or 3) / (photo_db.height or 2), 0.6]|max, 1.9]|min
+                <figure class="summit-frame" data-frame="{{one.year}} {{photo_db.key.id()}}" style="--shape: {{shape|round(3)}}">
+                  # if one.sure
+                    <b class="summit-year">{{one.year}}</b>
+                  # else
+                    {{which_year(photo_db, one.year, 'years')}}
+                  # endif
+                  # call shot({'year': one.year}, photo_db, photo_db.taken if one.year and not photo_db.year else none)
+                    ## On a phone the small one is enough, whatever its screen is.
+                    <img src="{{photo_url(photo_db, 'thumb')}}" srcset="{{srcset(photo_db)}}" sizes="(min-width: 768px) {{(shape * (200 if together|length > 3 else 280))|int}}px, {{(shape * 110)|int}}px" alt="{{one.year or _('Ποια χρονιά;')}}" loading="lazy">
+                  # endcall
+                  # if not one.chosen and one.photos|length > 1
+                    <button type="button" class="summit-choose" data-ask="group-{{one.year}}" aria-haspopup="dialog">{{_('Διάλεξε την ομαδική από τις {n}', n=one.photos|length)}}</button>
+                  # endif
+                </figure>
+              # endfor
+            </div>
+            # if missing
+              <div class="summit-gives">
+                <div>
+                  <h3>{{_('Έχεις ομαδική από άλλη χρονιά;')}}</h3>
+                  ## The dash keeps its two years on one line.
+                  <p class="muted">{{_('Μας λείπουν: {years}.', years=spans(missing)|replace('–', '–\u2060'))}} {{_('Διάλεξε όσες θέλεις μαζί: κάθε μία πάει μόνη της στη χρονιά της.')}}</p>
+                </div>
+                <div class="summit-gives-how">
+                  {{google.button('group/' ~ row.id, _('Πρόσθεσε από το Google Photos'), hint=_('Εκεί ψάξε με τη χρονιά, π.χ. {year}.', year=missing[0]))}}
+                  <a class="btn btn-whatsapp" href="https://wa.me/?text={{(_('Μαζεύουμε μία φωτογραφία με όλους μας από κάθε χρονιά. Μας λείπουν: {years}. Έχεις καμία;', years=spans(missing)) ~ ' ' ~ url_for('summit_view', ref=row.id, _external=True, _anchor='years'))|urlencode}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> {{_('Ρώτα τους')}}</a>
+                </div>
+              </div>
+            # endif
+          </div>
+          # for one in together if one.year and one.photos|length > 1
+            <dialog class="ask summit-group" id="group-{{one.year}}">
+              <form method="POST" action="{{url_for('summit_photo_group', ref=row.id, photo_id=one.photo.key.id())}}" hx-swap="innerHTML show:none">
+                {{form.csrf_token}}
+                <p>{{_('Ποια είναι η ομαδική του {year};', year=one.year)}}</p>
+                <div class="summit-photos">
+                  # for photo_db in one.photos
+                    <button formaction="{{url_for('summit_photo_group', ref=row.id, photo_id=photo_db.key.id())}}" aria-pressed="{{'true' if one.chosen and photo_db.key == one.photo.key else 'false'}}"><img src="{{photo_url(photo_db, 'thumb')}}" alt="{{_('Φωτογραφία {n}', n=loop.index)}}" loading="lazy"></button>
+                  # endfor
+                </div>
+              </form>
+            </dialog>
+          # endfor
+        </section>
+      # endif
 
       <div class="{{'summit-wall' if row.number}}">
       <div class="summit-told">
@@ -188,28 +306,53 @@
       <section class="story-card" id="photos">
         <h2>{{_('Φωτογραφίες')}}</h2>
         <p class="muted">{{_('Τις βλέπουν, τις βάζουν και τις βγάζουν μόνο όσοι ήταν εκεί.') if db.apart else _('Τις βλέπουν, τις βάζουν και τις βγάζουν όσοι είναι μέσα στα summit.')}}</p>
+        # if not together
+          {{news('years')}}
+        # endif
         # if photos
           # set count = namespace(n=0)
+          # set some_ask = years and not story[-1].year
+          <div class="summit-told-in {{'is-by-year' if years}}">
+          <div class="{{'summit-parts' if years}}">
           # for chapter in story
-            # if chapter.held
-              <h3 class="summit-day" id="day-{{chapter.held.day.isoformat()}}"><b class="summit-year">{{chapter.held.day.year}}</b> {{chapter.held.name}} <small>{{day_name(chapter.held.day, False)}}</small></h3>
-            # elif chapter.day or story|length > 1
-              <h3 class="summit-day">{{chapter_name(chapter)}}</h3>
+            # set asks = some_ask and loop.last
+            # set one_of_days = chapter.year and not chapter.alone
+            # if one_of_days and loop.changed(chapter.year)
+              {{year_name(chapter)}}
             # endif
-            <div class="summit-photos">
-              # for photo_db, taken in chapter.photos
-                # set photo_id = photo_db.key.id()
-                # set count.n = count.n + 1
-                # set is_cover = can_fix and photo_id == db.cover
-                <a class="summit-photo {{'is-cover' if is_cover}}" href="{{url_for('summit_photo', ref=row.id, photo_id=photo_id, size='full')}}" hx-boost="false" target="_blank" data-summit-photo="{{shot_name(chapter, photo_db, taken)}}"{{card_name(chapter, taken)}}>
-                  <img src="{{url_for('summit_photo', ref=row.id, photo_id=photo_id, size='thumb')}}" alt="{{_('Φωτογραφία {n}', n=count.n)}}" loading="lazy">
-                  # if is_cover
-                    <span class="bi bi-star-fill" title="{{_('Εξώφυλλο')}}"></span>
-                  # endif
-                </a>
-              # endfor
+            # if asks
+              {{news('photos')}}
+            # endif
+            <div class="summit-part {{'is-whole' if asks}} {{'is-next' if loop.previtem and not loop.previtem.alone and loop.previtem.year != chapter.year}}" style="--n: {{chapter.photos|length}}">
+              # if chapter.held
+                <h3 class="summit-day" id="day-{{chapter.held.day.isoformat()}}"><b class="summit-year">{{chapter.held.day.year}}</b> {{chapter.held.name}} <small>{{day_name(chapter.held.day, False)}}</small></h3>
+              # elif one_of_days
+                <h4 class="summit-day">{{chapter_name(chapter)}}</h4>
+              # elif chapter.year
+                {{year_name(chapter)}}
+              # elif chapter.day or asks or story|length > 1
+                <h3 class="summit-day">{{chapter_name(chapter)}}</h3>
+              # endif
+              <div class="summit-photos">
+                # for photo_db, taken in chapter.photos
+                  # set count.n = count.n + 1
+                  <div>
+                    # call shot(chapter, photo_db, taken)
+                      <img src="{{photo_url(photo_db, 'thumb')}}" alt="{{_('Φωτογραφία {n}', n=count.n)}}" loading="lazy">
+                    # endcall
+                    # if asks
+                      {{which_year(photo_db, none, 'photos')}}
+                    # endif
+                  </div>
+                # endfor
+              </div>
             </div>
           # endfor
+          </div>
+          </div>
+          # if not some_ask
+            {{news('photos')}}
+          # endif
           <dialog class="summit-viewer" data-summit-viewer aria-label="{{_('Φωτογραφίες')}}">
             <div class="summit-shot" hidden><img class="summit-shot-back" alt=""><img alt=""></div>
             <div class="summit-shot" hidden><img class="summit-shot-back" alt=""><img alt=""></div>

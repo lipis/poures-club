@@ -52,7 +52,12 @@ export const initGooglePhotos = (): void => {
         await addPhoto(new Blob([bytes], {type: 'image/jpeg'}));
       }
     }
-    if (!signal.aborted) await refresh();
+    // They show over the button, in a part of the page with only such photos.
+    const part = form.closest('[data-album]')?.id;
+    if (!signal.aborted) {
+      await refresh();
+      if (part) document.getElementById(part)?.scrollIntoView();
+    }
     form.classList.remove('is-busy');
   };
 

@@ -15,8 +15,13 @@
   .muted + & {
     margin-top: 10px;
   }
+  .google-hint {
+    display: block;
+    margin-top: 6px;
+    color: var(--ui-muted);
+  }
   /* At the end of the photos: for whoever got there and has more. */
-  .summit-photos ~ &,
+  .summit-told-in ~ &,
   .family-timeline ~ & {
     margin-top: 28px;
     text-align: center;

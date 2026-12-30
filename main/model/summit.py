@@ -33,6 +33,9 @@ class Summit(model.Base):
   asked = ndb.DateProperty()  # the day that whoever hadn't said was asked on the phone
   # The photo on its card (a SummitPhoto id); only ever set by hand.
   cover = ndb.IntegerProperty()
+  # The photos of everybody that somebody has chosen for a year (summits.together), and of two
+  # for the same one the last counts.
+  groups = ndb.IntegerProperty(repeated=True)
 
 
 class SummitPhoto(ndb.Model):
@@ -47,6 +50,8 @@ class SummitPhoto(ndb.Model):
   # When it was taken, by the clock of whoever took it; none when it didn't say.
   taken = ndb.DateTimeProperty()
   taken_hour = ndb.BooleanProperty(default=False)  # `taken` has the hour too
+  year = ndb.IntegerProperty()  # of one that doesn't say, from somebody who knows it
+  look = ndb.StringProperty(indexed=False)  # photo.look, to know a copy of it
   created = ndb.DateTimeProperty(auto_now_add=True)
 
 
