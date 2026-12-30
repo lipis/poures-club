@@ -236,6 +236,7 @@ The short list. If you want to change something here, talk about it first.
 
 - Python, Flask and Google's datastore: boring, cheap and they work.
 - Pages from the server, swapped in place with htmx. No big front-end framework.
+- Whoever signs in stays in on that device: there is no box to tick for it.
 - Google is the only sign-in, and phone notifications are the only messages. No
   passwords, no email.
 - The CSS base and the scripts are our own and small. No jQuery, no Bootstrap.
