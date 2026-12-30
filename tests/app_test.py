@@ -15109,7 +15109,7 @@ class AppTest(unittest.TestCase):
       'tennis': [slam_store.is_captain, bets.can_set],
       'poker': [poker_store.runs_club, door],
       'stoixismash': [chips.runs_it, lambda user_db: user_db.runs_smash],
-      'academy': [academy.runs_garmin],
+      'academy': [academy.runs_garmin, academy.manages],
       'academy-tennis': [academy.runs_tennis],
     }
     one = self.member_of('one', *clubs.KEYS)
@@ -15576,9 +15576,10 @@ class AppTest(unittest.TestCase):
     self.alice.put()
     self.bob.founder = True
     self.bob.put()
-    given = ['tennis', 'chess', 'marathon', 'chess-tour', 'stoixismash']
-    paths = ['/', '/clubs/', '/alice/', '/clubs/chess/', '/clubs/marathon/', '/stoixismash/']
+    given = ['tennis', 'chess', 'marathon', 'bulldogs', 'chess-tour', 'stoixismash', 'academy']
+    paths = ['/', '/clubs/', '/alice/', '/clubs/chess/', '/clubs/marathon/', '/clubs/bulldogs/']
     paths += ['/clubs/chess/championship/', '/clubs/tennis/manage/', '/clubs/chess/manage/']
+    paths += ['/stoixismash/', '/academy/']
 
     def seen():
       found = []
@@ -15590,7 +15591,7 @@ class AppTest(unittest.TestCase):
     before = seen()
     self.login(self.admin)
     for key in given:
-      self.give(key, self.alice, learnt=False)
+      self.give(key, self.alice, 'Hilltown' if key == 'academy' else '', learnt=False)
     self.page('/admin/branches/')  # which has told the admin what they did
     for was, now in zip(before, seen()):
       self.assertEqual(now, was)
