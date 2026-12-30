@@ -17,8 +17,8 @@
       <b>{{inside.user.nickname}}</b>
     </a>
     <p><span class="bi bi-lock" aria-hidden="true"></span> {{_('Όλα αυτά τα βλέπει μόνο το club. Οι άλλοι βλέπουν την περσόνα και το Elo της.')}}</p>
-    # if one == chairman
-      <a class="elo-rules-link" href="{{url_for('poker_chairman')}}"><span class="bi bi-lightning-charge" aria-hidden="true"></span> {{_('Το προεδρικό γραφείο')}}</a>
+    # if one == owner
+      <a class="elo-rules-link" href="{{url_for('poker_office')}}"><span class="bi bi-lightning-charge" aria-hidden="true"></span> {{_('Το γραφείο του ιδιοκτήτη')}}</a>
     # endif
   </section>
 

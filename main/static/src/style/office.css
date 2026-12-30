@@ -1,6 +1,6 @@
-/* The office of the chairman (poker/chairman.html): the door of the casino (casino.css) from
+/* The office of the owner (poker/office.html): the door of the club (poker-door.css) from
    the inside. The room is one drawing, so its measures are parts of its width. */
-.history-page .chair-hero {
+.history-page .office-hero {
   --wood: color-mix(in srgb, var(--oc-orange-8) 46%, var(--oc-gray-8));
   --wood-light: color-mix(in srgb, var(--oc-orange-7) 58%, var(--oc-gray-7));
   --wood-dark: color-mix(in srgb, var(--oc-orange-9) 36%, var(--oc-gray-9));
@@ -13,7 +13,7 @@
     --panel: 92px;
   }
 }
-.chair-office {
+.office-office {
   container-type: inline-size;
   position: relative;
   display: grid;
@@ -28,7 +28,7 @@
   }
 }
 /* A frame as wide or as tall as the photo wants it, with a lamp of its own on top. */
-.chair-portrait {
+.office-portrait {
   position: relative;
   z-index: 1;
   margin: 34px 0 40px;
@@ -93,7 +93,7 @@
   }
 }
 /* One on each side of it, hanging from the pole in folds. */
-.chair-flag {
+.office-flag {
   position: absolute;
   bottom: 14cqw;
   left: 3cqw;
@@ -115,7 +115,7 @@
     width: 22.6cqw;
     height: 60cqw;
     background-size: cover;
-    clip-path: url('#chair-fold');
+    clip-path: url('#office-fold');
     &.fi-poures {
       background-position: 8% 56%;
       background-size: 62% auto;
@@ -129,30 +129,30 @@
       background: repeating-linear-gradient(82deg, transparent 0 9%, color-mix(in srgb, var(--oc-gray-9) 34%, transparent) 17%, transparent 25%);
     }
   }
-  + .chair-flag {
+  + .office-flag {
     right: 3cqw;
     left: auto;
     transform: scaleX(-1);
   }
 }
-.chair-desk {
+.office-desk {
   position: relative;
   z-index: 2;
   display: block;
   width: 100%;
   height: 26.8cqw;
 }
-.casino .chair-hero .casino-words {
+.office-page .office-hero .pdoor-words {
   /* They stay on the paint, over the wood. */
   @media (--laptop-up) {
     padding-bottom: calc(var(--panel) + 24px);
   }
 }
-.chair-hero .history-toc {
+.office-hero .history-toc {
   margin-top: 20px;
 }
-/* Who the chairman is for everybody else. */
-.chair-persona {
+/* Who the owner is for everybody else. */
+.office-persona {
   display: grid;
   grid-template-columns: 62px minmax(0, 1fr);
   align-items: center;
@@ -176,7 +176,7 @@
     font-size: 14px;
   }
 }
-.chair-hang {
+.office-hang {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -188,7 +188,7 @@
 }
 
 /* Whatever they can do from there, one tap each. */
-.chair-tools {
+.office-tools {
   > h2 {
     margin: 0 0 14px;
     font-size: 22px;

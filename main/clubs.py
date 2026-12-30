@@ -25,7 +25,7 @@ BY_INVITATION = (AGENTS,)
 # is the main event and always leads.
 CLUBS = [
   (TENNIS, 'tennis', 'Τένις'),
-  (POKER, 'poker', 'Καζίνο'),
+  (POKER, 'poker', 'Πόκερ'),
   (CHESS, 'chess', 'Σκάκι'),
   (AGENTS, 'agents', 'Agents'),
   (MARATHON, 'marathon', 'Μαραθώνιος'),
