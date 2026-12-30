@@ -595,7 +595,7 @@ ranking, the tables and every game.
   to beat them.
 - **The games that are on** are there live, as on the broadcast of a tour: both of them on
   camera, the board, and a clock that runs to the deadline of whoever is to move. It is at
-  most five minutes behind.
+  most five minutes behind, unless chess.com doesn't answer: then they stay as they were.
 - **Everybody plays under a flag,** any in the world. It starts as the one of their account
   on chess.com, and one tap changes it.
 - **Every Monday** the new games come in by themselves, and Stockfish reads every move of

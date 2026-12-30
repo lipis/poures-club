@@ -7862,7 +7862,7 @@ class AppTest(unittest.TestCase):
     ]
     with (
       mock.patch.object(chess_club, '_games', chess_club.parse(pgn)),
-      mock.patch.object(chess_club, 'running', lambda names: running),
+      mock.patch.object(chess_club, 'running', lambda names, before=(): running),
     ):
       page = self.client.get('/tv/backstage/').text
       games = self.client.get('/tv/backstage/chess/').text
@@ -12736,6 +12736,26 @@ class AppTest(unittest.TestCase):
     stage = on_air(until=None)
     self.assertNotIn('data-chess-clock', stage)
     self.assertIn('Σε διακοπές', stage)
+
+  def test_what_chess_com_said_last_is_kept_for_when_it_does_not_answer(self):
+    from unittest import mock
+    from google.appengine.api import memcache
+    from control.history import chess_running
+    import chess_club
+
+    knew = []
+
+    def running(names, before=()):
+      knew.append(list(before))
+      return ['game %d' % len(knew)]
+
+    names = ['trinity', 'neo']
+    with mock.patch.object(chess_club, 'running', running):
+      self.assertEqual(chess_running(names), ['game 1'])
+      self.assertEqual(chess_running(names), ['game 1'])  # not so soon again
+      self.assertTrue(memcache.delete('chess-running:neo,trinity'))
+      self.assertEqual(chess_running(names), ['game 2'])
+    self.assertEqual(knew, [[], ['game 1']])
 
   # The Poures Chess Tour and its World Championship ----------------------------
   def chess_crew(self, today=date(2026, 12, 30)):
