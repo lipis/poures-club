@@ -1,0 +1,863 @@
+/* Space (family_space.html), in the dark whatever the rest of the site is. */
+/* Nothing pops up over a film, or when Santa is about to land. */
+:is(.space-page, .santa-page) .install-sheet {
+  display: none;
+}
+.family-space {
+  margin: 12px 0 40px;
+  .space-top {
+    margin-bottom: 18px;
+    .room-back {
+      display: inline-block;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--oc-indigo-1);
+      color: var(--oc-indigo-9);
+      font-size: 16px;
+      font-weight: 600;
+    }
+    h1 {
+      margin: 12px 0 0;
+      font-size: 48px;
+      letter-spacing: -0.04em;
+      text-align: left;
+      @media (--phone) {
+        font-size: 34px;
+      }
+    }
+  }
+}
+.space-part {
+  margin-bottom: 48px;
+  scroll-margin-top: 4px;
+  > h2 {
+    margin: 0 0 6px;
+    font-size: 30px;
+    text-align: left;
+    @media (--phone) {
+      font-size: 25px;
+    }
+  }
+  > p {
+    max-width: 760px;
+    margin: 0 0 16px;
+    color: var(--oc-gray-8);
+    font-size: 17px;
+    text-wrap: pretty;
+  }
+}
+
+/* A film and its steps ------------------------------------------------------------ */
+.film {
+  --free: calc(100svh - var(--topbar-height) - env(safe-area-inset-top) - 24px);
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  @media (--tablet-down) {
+    container-type: inline-size;
+  }
+  @media (--laptop-up) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 30%, 460px);
+    height: clamp(520px, var(--free), 780px);
+  }
+}
+.film-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  @media (--tablet-down) {
+    height: clamp(280px, calc(var(--free) - var(--tabbar-height, 62px) - env(safe-area-inset-bottom) - 262px), 620px);
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+/* Our own house, as big as the film says (site/far.ts). */
+.film-stage .house-front {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  will-change: transform;
+  .front-window {
+    box-shadow: 0 0 22px 2px color-mix(in srgb, var(--oc-yellow-4) 60%, transparent);
+  }
+}
+/* What the webcast writes under its picture. */
+.film-numbers {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  left: 12px;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 7px 12px 8px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--oc-gray-9) 45%, transparent);
+  color: var(--oc-white);
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  b {
+    display: block;
+    font-family: var(--font-family-display);
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+    @media (--tablet-up) {
+      font-size: 32px;
+    }
+  }
+  span + span:not(:empty) {
+    margin-left: 8px;
+  }
+}
+/* The whole of the stage stops it and starts it. */
+.film-play {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-items: end center;
+  padding: 0 14px 26px;
+  border: 0;
+  background: none;
+  color: var(--oc-gray-9);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 56px;
+    padding: 10px 24px 10px 18px;
+    border-radius: 16px;
+    background: var(--oc-yellow-4);
+    box-shadow: 0 8px 26px -6px var(--oc-gray-9);
+    font-size: 19px;
+    transition: transform 160ms ease-out, opacity 160ms;
+    .bi {
+      font-size: 28px;
+    }
+  }
+  &:hover > span {
+    transform: scale(1.04);
+  }
+  &:focus-visible {
+    outline: 3px solid var(--oc-yellow-4);
+    outline-offset: -5px;
+  }
+  .bi-arrow-counterclockwise {
+    display: none;
+  }
+}
+.film[data-state='playing'] .film-play > span {
+  opacity: 0;
+}
+.film[data-state='over'] .film-play {
+  .bi-play-fill {
+    display: none;
+  }
+  .bi-arrow-counterclockwise {
+    display: inline;
+  }
+}
+/* How much of it is behind. */
+.film-line {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 5px;
+  background: color-mix(in srgb, var(--oc-white) 28%, transparent);
+  &::before {
+    content: '';
+    display: block;
+    height: 100%;
+    background: var(--oc-yellow-4);
+    transform: scaleX(var(--share, 0));
+    transform-origin: left;
+  }
+}
+.film-steps {
+  margin: 0;
+  padding: 10px;
+  list-style: none;
+  /* A strip to swipe, the one that is on first. The last one has to get there too. */
+  @media (--tablet-down) {
+    --card: min(84cqw, 440px);
+    display: grid;
+    grid-auto-columns: var(--card);
+    grid-auto-flow: column;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 12px calc(100cqw - var(--card) - 12px) 14px 12px;
+    scroll-padding-left: 12px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+  @media (--laptop-up) {
+    overflow-y: auto;
+  }
+}
+.film-step {
+  min-width: 0;
+  border-radius: 14px;
+  background: transparent;
+  cursor: pointer;
+  scroll-snap-align: start;
+  @media (--tablet-down) {
+    background: color-mix(in srgb, var(--oc-white) 7%, transparent);
+  }
+  &.is-on {
+    background: color-mix(in srgb, var(--oc-white) 14%, transparent);
+  }
+  button {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 14px 4px;
+    border: 0;
+    background: none;
+    color: var(--oc-white);
+    font-size: 19px;
+    text-align: left;
+    small {
+      margin-left: auto;
+      color: var(--oc-yellow-4);
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    &:focus-visible {
+      border-radius: 14px;
+      outline: 3px solid var(--oc-yellow-4);
+      outline-offset: -3px;
+    }
+  }
+  p {
+    margin: 0;
+    padding: 0 14px 10px;
+    font-size: 17px;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+  .film-fact {
+    color: var(--oc-gray-4);
+    font-size: 16px;
+  }
+  @media (--laptop-up) {
+    button {
+      padding-bottom: 11px;
+      font-size: 18px;
+    }
+    &:not(.is-on) > div {
+      display: none;
+    }
+    &:not(.is-on):hover {
+      background: color-mix(in srgb, var(--oc-white) 7%, transparent);
+    }
+    &.is-on button {
+      padding-bottom: 4px;
+      font-size: 21px;
+    }
+  }
+}
+
+/* The rockets, wherever they stand (site/rockets.ts) --------------------------------- */
+.rocket-pad {
+  position: relative;
+  min-width: 46px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  &:focus-visible {
+    border-radius: 10px;
+    outline: 3px solid var(--oc-yellow-4);
+    outline-offset: 2px;
+  }
+  /* In front of whatever it flies past. */
+  &.is-flying {
+    z-index: 60;
+  }
+}
+.pad-rocket {
+  position: relative;
+  display: block;
+  img {
+    display: block;
+    width: auto;
+    max-width: none;
+    height: calc(var(--metres) * var(--metre));
+    margin: 0 auto;
+  }
+  /* The two parts of Starship. */
+  &:has(img + img) img {
+    height: calc(53.25 * var(--metre));
+    + img {
+      height: calc(73.25 * var(--metre));
+      margin-top: calc(-2.1 * var(--metre));
+    }
+  }
+}
+.rocket-pad:hover:not(.is-flying) .pad-rocket {
+  animation: pad-shakes 0.14s linear infinite alternate;
+}
+@keyframes pad-shakes {
+  from {
+    rotate: -0.7deg;
+  }
+  to {
+    rotate: 0.7deg;
+  }
+}
+.pad-fire {
+  position: absolute;
+  top: calc(100% - 5px);
+  left: 50%;
+  width: 18px;
+  height: 58px;
+  border-radius: 30% 30% 50% 50% / 12% 12% 88% 88%;
+  background: linear-gradient(var(--oc-yellow-1), var(--oc-yellow-4) 24%, var(--oc-orange-5) 58%, transparent);
+  translate: -50% 0;
+  opacity: 0;
+  transform-origin: top;
+  .is-lit & {
+    opacity: 1;
+    animation: pad-burns 0.09s linear infinite alternate;
+  }
+}
+@keyframes pad-burns {
+  from {
+    scale: 0.9 0.82;
+  }
+  to {
+    scale: 1.12 1.06;
+  }
+}
+.pad-smoke {
+  position: absolute;
+  bottom: -8px;
+  left: calc(50% - 13px);
+  width: 26px;
+  border-radius: 44%;
+  background: linear-gradient(var(--oc-white), var(--oc-gray-4));
+  aspect-ratio: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+/* Which one it was, over the menu of a phone and out of the way of the page. */
+.rocket-note {
+  position: fixed;
+  z-index: 70;
+  bottom: calc(var(--tabbar-height, 0px) + env(safe-area-inset-bottom) + 14px);
+  left: 50%;
+  width: max-content;
+  max-width: min(100vw - 24px, 430px);
+  margin: 0;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: var(--oc-gray-9);
+  box-shadow: 0 10px 34px -8px var(--oc-gray-9);
+  color: var(--oc-white);
+  font-size: 17px;
+  line-height: 1.4;
+  text-wrap: pretty;
+  translate: -50% 0;
+  pointer-events: none;
+  b {
+    display: block;
+    font-family: var(--font-family-display);
+    font-size: 20px;
+  }
+  strong {
+    display: block;
+    margin-top: 4px;
+    color: var(--oc-yellow-4);
+    &:empty {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    animation: note-comes 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+}
+@keyframes note-comes {
+  from {
+    translate: -50% 40px;
+    opacity: 0;
+  }
+}
+
+/* All of them side by side, at one scale. The ground is the line over their names. */
+.rocket-park {
+  --metre: 1.75px;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  overflow: hidden;
+  padding-top: 46px;
+  border-radius: 22px;
+  background: url('/p/img/family/stars.svg') 0 0 / 150px, linear-gradient(var(--oc-gray-9), color-mix(in srgb, var(--oc-indigo-9) 80%, var(--oc-gray-9)));
+  color: var(--oc-white);
+  /* On the smallest phones to the very edges, or there is too little of each to tap. */
+  @media (max-width: 345px) {
+    margin-inline: -15px;
+    border-radius: 0;
+  }
+  @media (--tablet-up) {
+    --metre: 2.7px;
+  }
+  @media (--laptop-up) {
+    --metre: 3.4px;
+  }
+  .rocket-pad {
+    align-self: end;
+    justify-self: stretch;
+    min-width: 0;
+    padding: 0;
+  }
+  > p {
+    margin: 0;
+    padding: 8px 0 14px;
+    border-top: 9px solid var(--oc-lime-8);
+    background: var(--oc-gray-9);
+    font-size: 15px;
+    line-height: 1.35;
+    text-align: center;
+    b {
+      display: block;
+      font-family: var(--font-family-display);
+      font-size: 15px;
+      @media (--tablet-up) {
+        font-size: 19px;
+      }
+    }
+    span {
+      display: none;
+      @media (--tablet-up) {
+        display: block;
+      }
+    }
+  }
+  &.is-snowy > p {
+    border-top-color: var(--oc-white);
+  }
+}
+/* Something of here, to see how tall they are. On a phone there is no room for it. */
+.park-tower {
+  @media (--phone) {
+    display: none !important;
+  }
+  img {
+    height: calc(37.5 * var(--metre));
+  }
+}
+span.park-tower {
+  align-self: end;
+  text-align: center;
+}
+p.park-tower b {
+  font-size: 16px !important;
+}
+/* Where it is all going. */
+.park-mars {
+  position: absolute;
+  top: 26px;
+  left: 57%;
+  width: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, var(--oc-orange-4), var(--oc-red-8) 62%, color-mix(in srgb, var(--oc-red-9) 60%, var(--oc-gray-9)));
+  box-shadow: 0 0 34px color-mix(in srgb, var(--oc-red-6) 65%, transparent);
+  aspect-ratio: 1;
+  @media (--tablet-up) {
+    top: 36px;
+    width: 84px;
+  }
+}
+.rocket-steps {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  @media (--tablet-up) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (--laptop-up) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  li {
+    display: flex;
+    flex-direction: column;
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: var(--oc-white);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--oc-gray-9) 14%, transparent);
+  }
+  h3 {
+    margin: 0 0 4px;
+    font-size: 27px;
+    text-align: left;
+    small {
+      color: var(--oc-gray-7);
+      font-size: 16px;
+      font-weight: 600;
+    }
+  }
+  p {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+  .is-mars {
+    background: linear-gradient(160deg, var(--oc-orange-7), var(--oc-red-9));
+    color: var(--oc-white);
+    h3,
+    small {
+      color: var(--oc-white);
+    }
+  }
+}
+/* Those of us who were there already, with their age. */
+.step-us {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: auto !important;
+  padding-top: 12px;
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .family-face {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    margin: 0;
+    border-radius: 11px;
+    font-size: 17px;
+  }
+  b {
+    font-size: 18px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.space-expert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 28px;
+  margin-top: 18px;
+  padding: 20px 18px;
+  border-radius: 18px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  text-align: center;
+  p {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+  .family-uncles {
+    margin: 0;
+  }
+  .family-uncle {
+    --size: 104px;
+    b {
+      font-size: 19px;
+    }
+  }
+}
+
+/* Santa on his way, on top of the family page (site/santa.ts) ------------------------- */
+.family-hero.is-santa {
+  isolation: isolate;
+  background: linear-gradient(var(--oc-gray-9), var(--oc-indigo-9));
+  > canvas {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  h1,
+  > p {
+    margin-right: 0;
+  }
+  .family-ways a {
+    background: color-mix(in srgb, var(--oc-gray-9) 74%, transparent);
+    &:hover,
+    &:focus-visible {
+      background: var(--oc-gray-9);
+    }
+    &.is-fresh {
+      background: var(--oc-yellow-3);
+    }
+  }
+  @media (--tablet-up) {
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    min-height: 470px;
+    padding-bottom: 24px;
+    > :not(canvas) {
+      grid-column: 1;
+    }
+    .santa-stage {
+      grid-row: 1 / -1;
+      grid-column: 2;
+      margin: -36px -32px -24px 0;
+    }
+  }
+}
+.santa-news {
+  margin-top: 20px;
+  h2 {
+    margin: 0 0 2px;
+    color: var(--oc-white);
+    font-size: 27px;
+    text-align: left;
+    text-wrap: balance;
+    @media (--phone) {
+      font-size: 22px;
+    }
+  }
+  p {
+    margin: 0;
+    font-size: 17px;
+  }
+  .clock-left {
+    justify-content: start;
+    gap: 2px 14px;
+    padding: 8px 0;
+    color: var(--oc-yellow-3);
+    font-size: 20px;
+  }
+  .clock-days {
+    font-size: 60px;
+  }
+  .clock-time {
+    font-size: 26px;
+  }
+  .is-last-day .clock-time {
+    font-size: 48px;
+  }
+  .clock-word {
+    font-size: 18px;
+  }
+  .is-there {
+    display: none;
+  }
+  .moon-behind {
+    display: none;
+  }
+}
+.is-here .santa-news {
+  .is-coming {
+    display: none;
+  }
+  .is-there {
+    display: block;
+  }
+}
+.is-past-moon {
+  .moon-ahead {
+    display: none;
+  }
+  .moon-behind {
+    display: inline;
+  }
+}
+.santa-km {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.santa-watch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  margin-top: 14px;
+  padding: 8px 20px 8px 14px;
+  border-radius: 14px;
+  background: var(--oc-yellow-4);
+  color: var(--oc-gray-9);
+  font-size: 18px;
+  font-weight: 700;
+  .bi {
+    font-size: 26px;
+  }
+  &:hover,
+  &:focus-visible {
+    background: var(--oc-yellow-3);
+    color: var(--oc-gray-9);
+    text-decoration: none;
+  }
+}
+.santa-stage {
+  position: relative;
+  @media (--phone) {
+    height: 300px;
+    margin: 0 -18px;
+  }
+  /* Our house, as small as it is from up there. */
+  .house-front {
+    position: absolute;
+    bottom: 14px;
+    left: 34px;
+    transform: scale(0.32);
+    transform-origin: 0 100%;
+    pointer-events: none;
+    .front-window {
+      box-shadow: 0 0 34px 6px color-mix(in srgb, var(--oc-yellow-4) 60%, transparent);
+    }
+    &::after {
+      display: none;
+    }
+    @media (--laptop-up) {
+      transform: scale(0.42);
+    }
+  }
+}
+/* A tap anywhere on him. */
+.santa-ship {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--long, 120px) * 1.15);
+  height: calc(var(--long, 120px) * 1.15);
+  margin: calc(var(--long, 120px) * -0.575) 0 0 calc(var(--long, 120px) * -0.575);
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  &:focus-visible {
+    border-radius: 24px;
+    outline: 3px solid var(--oc-yellow-4);
+  }
+}
+
+/* And the rest of the page with it: snow on our roof, lights under it and a rocket at
+   every corner. */
+.roof-snow {
+  position: absolute;
+  top: 0;
+  right: -12px;
+  left: -12px;
+  height: 92px;
+  background: url('/p/img/family/roof-snow.svg') 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+  @media (--phone) {
+    right: -6px;
+    left: -6px;
+    height: 60px;
+  }
+}
+.roof-lights {
+  position: absolute;
+  z-index: 3;
+  top: 88px;
+  right: -4px;
+  left: -4px;
+  height: 46px;
+  margin: 0;
+  @media (--phone) {
+    top: 57px;
+    height: 34px;
+    background-size: auto 34px;
+  }
+}
+.rocket-pad {
+  &.is-by-roof {
+    --metre: 1.7px;
+    position: absolute;
+    bottom: calc(100% - 92px);
+    left: 0;
+    &.is-right {
+      right: 0;
+      left: auto;
+    }
+    @media (--phone) {
+      --metre: 1.2px;
+      bottom: calc(100% - 60px);
+    }
+  }
+  /* On the first card under it. */
+  &.is-by-title {
+    --metre: 1.45px;
+    position: absolute;
+    top: calc(84px - var(--metres) * var(--metre));
+    right: 14px;
+  }
+  &.is-on-fridge {
+    --metre: 1.3px;
+    position: absolute;
+    right: 34px;
+    bottom: calc(100% - 1px);
+    @media (--phone) {
+      --metre: 1px;
+    }
+  }
+}
+.family-ahead:has(.rocket-pad),
+.family-fridge:has(.rocket-pad) {
+  position: relative;
+}
+/* On the floor, next to the clock of its people. */
+.floor-rocket {
+  position: absolute;
+  z-index: 1;
+  right: 12px;
+  bottom: 9px;
+  .rocket-pad {
+    --metre: 1.2px;
+    padding: 0;
+  }
+  .rocket-pad[data-rocket='shuttle'] {
+    --metre: 1.7px;
+  }
+  @media (--phone) {
+    right: 0;
+    bottom: 7px;
+    .rocket-pad {
+      --metre: 1px;
+    }
+    .rocket-pad[data-rocket='shuttle'] {
+      --metre: 1.3px;
+    }
+  }
+}
+.last-rocket {
+  margin: 40px 0 -48px;
+  text-align: center;
+  .rocket-pad {
+    --metre: 2px;
+  }
+}

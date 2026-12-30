@@ -251,6 +251,12 @@
       line-height: 1;
     }
   }
+  /* All of them in one row, once there is an Elo. */
+  .staff-numbers > li {
+    @media (min-width: 768px) and (--tablet-down) {
+      flex-basis: 100px;
+    }
+  }
   /* A whole name, and it may be a long one. */
   .persona-idol > b {
     font-size: 19px;

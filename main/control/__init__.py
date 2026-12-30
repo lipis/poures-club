@@ -13,8 +13,10 @@ from .welcome import *
 from .birthday import *
 from .family import *
 from .family_bell import *
+from .family_cohorts import *
 from .family_contacts import *
 from .family_room import *
+from .family_space import *
 from .match_my import *
 from .player import *
 from .h2h import *
@@ -46,6 +48,7 @@ from .rafters import *
 from .band import *
 from .bet import *
 from .slip import *
+from .smash_office import *
 from .champ import *
 from .foodie import *
 from .secret_page import *
@@ -56,6 +59,7 @@ from .meeting import *
 from .invite import *
 from .team import *
 from .tennis import *
+from .academy import *
 from .page_qr import *
 from .rule_change import *
 from .slam import *
@@ -66,6 +70,7 @@ from .poker import *
 from .card_back import *
 from .poker_house import *
 from .poker_persona import *
+from .poker_cameras import *
 from .poker_office import *
 from .gus_story import *
 from .hidden_page import *

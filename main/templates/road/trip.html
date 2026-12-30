@@ -1,0 +1,99 @@
+## A trip of many days, on its map and from the side (site/road.ts plays it). tale: what else
+## there is to tell about it (road_life.py), or nothing.
+# set map = trip.map
+# set tale = (page.life.trips or {}).get(trip.first|string)
+<section class="road-trip{{' has-tale' if tale}}" id="trip-{{trip.first}}" data-road-trip data-days='{{trip.days|map(attribute='m')|list|tojson}}' data-unit="{{_('χλμ.')}}">
+  <div class="road-trip-text">
+    <div class="history-kicker">{{_('{n} μέρες στη σέλα', n=trip.days|length)}}</div>
+    <h2>{{tale.title if tale else '%s – %s' % (trip.names[0], trip.names[-1])}}</h2>
+    # if tale
+      <p>{{trip.names[0]}} – {{trip.names[-1]}}</p>
+    # endif
+    <b class="run-stage-big">{{(trip.ride.m / 1000)|num}} <small>{{_('χλμ.')}}</small></b>
+    <a {{activity.at(trip.ride)|trim|safe}}>{{trip.first|date_text}}</a>
+    <dl>
+      <div><dt>{{_('ανηφόρα')}}</dt><dd>{{trip.ride.up|num}} {{_('μ.')}}</dd></div>
+      <div><dt>{{_('ώρες στη σέλα')}}</dt><dd>{{(trip.ride.s / 3600)|num}}</dd></div>
+      <div><dt>{{_('η πιο μεγάλη μέρα')}}</dt><dd>{{(trip.best.m / 1000)|num}} {{_('χλμ.')}}</dd></div>
+    </dl>
+    {{share('trip-%s' % trip.first)}}
+  </div>
+  <div class="road-map" style="aspect-ratio: {{map.width}} / {{map.height}}" aria-hidden="true">
+    <svg viewBox="0 0 {{map.width}} {{map.height}}">
+      <path class="road-land" d="{{map.land}}"/>
+      <path class="road-ghost" d="{{map.whole}}"/>
+      # for day in map.days
+        <path class="road-line {{'is-even' if loop.index is even}}" d="{{day}}" pathLength="1" data-trip-line/>
+      # endfor
+      <rect class="run-me" x="-9" y="-9" width="18" height="18" rx="6" data-trip-me/>
+    </svg>
+    # for x, y in map.stops
+      # set name = trip.names[loop.index0]
+      <span class="is-{{trip.sides[loop.index0]}} {{'is-end' if loop.first or loop.last}}" style="--x: {{'%.1f' % x}}%; --y: {{'%.1f' % y}}%; --half: {{'%.1f' % (0.3 * name|length + 0.4)}}em">{{name}}</span>
+    # endfor
+  </div>
+  <div class="road-side">
+    <div class="run-stage-head">
+      <output data-trip-now aria-live="off">{{trip.names[-1]}}</output>
+      <div class="run-stage-player">
+        <output class="run-stage-side" data-trip-km aria-live="off">{{(trip.ride.m / 1000)|num}} {{_('χλμ.')}}</output>
+        <button type="button" class="run-play" data-trip-play><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> <span>{{_('Ξανά απ’ την αρχή')}}</span></button>
+      </div>
+    </div>
+    <div class="road-hills">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="{{trip.shape}}"/></svg>
+      <small>{{trip.high|num}} {{_('μ.')}}</small>
+      <img class="road-rider" src="{{url_for('static', filename='img/road/rider.svg')}}" alt="" width="52" height="47" data-trip-rider>
+    </div>
+    <ol class="road-stages">
+      # for day in trip.days
+        <li style="--wide: {{'%.3f' % day.wide}}" data-trip-day="{{day.start}} – {{day.stop}}">
+          <small>{{_('Μέρα {n}', n=loop.index)}}</small>
+          <b>{{(day.m / 1000)|num}}</b>
+          <span>{{day.stop}}</span>
+          <small>{{day.at[11:]}}–{{day.end[11:]}}</small>
+        </li>
+      # endfor
+    </ol>
+    # if trip.after
+      <p class="road-after">{{_('Την άλλη μέρα, για ξεκούραση:')}} <a {{activity.at(trip.after)|trim|safe}}>{{trip.after.name}}</a> <span>{{km(trip.after.m, 0)|trim}} · {{_('{n} μέτρα ανηφόρα', n=trip.after.up|num)}}</span></p>
+    # endif
+    # if tale
+      <div class="road-tale">
+        <div class="road-tale-text">
+          <p>{{tale.text}}</p>
+          # if tale.roots
+            <p><b>{{tale.roots}}</b></p>
+          # endif
+          # if tale.says
+            {{says(tale.says)}}
+          # endif
+        </div>
+        # if tale.pictures
+          <div class="road-tale-photos">
+            # for name in tale.pictures
+              # set one = page.pictures[name]
+              <span style="--wide: {{'%.3f' % (one.width / one.height)}}">{{drawn(name)}}</span>
+            # endfor
+          </div>
+        # endif
+        # if tale.dates
+          <ol class="road-dates">
+            # for one in tale.dates
+              <li><b>{{one.year}}</b> <span>{{one.text}}</span></li>
+            # endfor
+          </ol>
+        # endif
+        # if tale.quote
+          <figure class="road-quote">
+            <blockquote>{{_('«{line}»', line=tale.quote.text)}}</blockquote>
+            <figcaption><a href="{{tale.quote.link}}" target="_blank" rel="noopener">{{tale.quote.by}}</a></figcaption>
+          </figure>
+        # endif
+      </div>
+    # endif
+    # if trip.ride.id in page.of_trips
+      {{album(page.of_trips[trip.ride.id])}}
+    # endif
+  </div>
+</section>

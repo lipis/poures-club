@@ -1,0 +1,51 @@
+## The rockets of the family (family_space.py), and Santa in one of them.
+# import 'macro/family.html' as fam with context
+
+## One of them, wherever it stands. A tap sends it off, and what comes back does
+## (site/rockets.ts). As tall as --metres, by the --metre of the place.
+# macro pad(rocket, class='')
+  <button type="button" class="rocket-pad {{class}}" style="--metres: {{rocket.metres}}" data-rocket="{{rocket.key}}"{{' data-back' if rocket.back}} data-text="{{_(rocket.text)}}" aria-label="{{rocket.name}}, {{rocket.day.year}}">
+    <span class="pad-rocket">
+      # if rocket.key == 'starship'
+        <img src="/p/img/family/rockets/starship-ship.svg" alt=""><img src="/p/img/family/rockets/starship-booster.svg" alt="">
+      # else
+        <img src="/p/img/family/rockets/{{rocket.key}}.svg" alt="">
+      # endif
+      <i class="pad-fire" aria-hidden="true"></i>
+    </span>
+  </button>
+# endmacro
+
+
+## What the one that was tapped is, and what became of it. One for all of them.
+# macro note()
+  <p class="rocket-note" role="status" data-back="{{_('Γύρισε! Θέλει μόνο καύσιμα.')}}" data-gone="{{_('Αυτός δεν γυρίζει. Φτιάχνουμε άλλον!')}}" hidden><b></b> <span></span> <strong></strong></p>
+# endmacro
+
+
+## Santa on his way, live (site/santa.ts): the time and the kilometres that are left, and
+## under them, or next to them, where he is. The canvas is behind all of the top.
+# macro santa(santa, people)
+  # set days = santa.left.days
+  <div class="santa-news">
+    <h2 class="is-coming">{{_('Ο Άγιος Βασίλης έρχεται με Starship')}}</h2>
+    <h2 class="is-there">{{_('Ήρθε ο Άγιος Βασίλης!')}}</h2>
+    <div class="is-coming">
+      <p class="clock-left {{'is-last-day' if not days}}" role="timer" aria-live="off" data-clock="{{panta_rhei.stamp(santa.at)}}">
+        # if days
+          <span class="clock-digits clock-days">{{fam.digits(days|string)}}</span>
+          <span class="clock-word">{{plural(days, 'μέρα', 'μέρες')}}</span>
+        # endif
+        <span class="clock-digits clock-time">{{fam.digits(panta_rhei.countdown(santa.left))}}</span>
+      </p>
+      <p><b class="santa-km"><span data-santa-km>{{santa.km|num}}</span> km</b> {{_('δρόμος ακόμα')}}</p>
+      <p class="santa-moon"><span aria-hidden="true">🌙</span> <span class="moon-ahead">{{_('Το φεγγάρι το περνάει στις {when}.', when=panta_rhei.to_local(santa.moon)|date_text('day') ~ ', ' ~ panta_rhei.to_local(santa.moon).strftime('%H:%M'))}}</span><span class="moon-behind">{{_('Το φεγγάρι το πέρασε!')}}</span></p>
+    </div>
+    <p class="is-there">{{_('Τον έπιασαν τα ξυλάκια στον αέρα. Καλή χρονιά!')}}</p>
+    <a class="santa-watch" href="{{url_for('family_space_view')}}#flight"><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Δες πώς πετάει')}}</a>
+  </div>
+  <div class="santa-stage" data-word="{{_('Χο χο χο!')}}">
+    {{fam.front(people)}}
+    <button type="button" class="santa-ship" aria-label="{{_('Χο χο χο!')}}"></button>
+  </div>
+# endmacro

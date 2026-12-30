@@ -74,6 +74,48 @@
   }
 }
 
+/* Who watches, in one line: under the eye, and on a phone at the bottom, off the court. */
+.live-names {
+  position: absolute;
+  /* As much as the corner, which is as tall as its button. */
+  top: calc(20px + 2.35em);
+  right: 14px;
+  margin: 0;
+  font-size: clamp(12px, 1.25cqw, 20px);
+  &,
+  > * {
+    line-height: 1.35;
+  }
+  display: flex;
+  gap: 0.45em;
+  max-width: min(46%, 24em);
+  padding: 0.3em 0.7em;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--oc-gray-9) 78%, transparent);
+  font-weight: 600;
+  > span {
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  @media (--phone) {
+    position: relative;
+    top: auto;
+    right: auto;
+    grid-area: 1 / 1;
+    align-self: end;
+    justify-self: center;
+    max-width: calc(100% - 20px);
+    margin-bottom: 6px;
+    /* On its side the player stands in the middle of it. */
+    @media (orientation: landscape) {
+      justify-self: start;
+      margin-left: 10px;
+    }
+  }
+}
+
 /* The scoreboard ----------------------------------------------------------- */
 .lb {
   --cell: 2.3em;

@@ -2,11 +2,14 @@ import base64
 from datetime import date
 import json
 import os
+import re
 import sys
 import unittest
 
 MAIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main')
 sys.path.insert(0, MAIN)
+
+from PIL import Image
 
 from my_runs_test import line, run
 
@@ -17,7 +20,6 @@ from my_runs import encode
 # All made up, in the middle of the sea.
 SEA = (36.5, 18.5)
 HILL = [[0, 100], [500, 180], [1000, 300], [1500, 150], [2000, 100]]
-WORDS = {'kicker': 'K', 'letter': 'You had {n}', 'sign': 'S'}
 
 
 def ride(id, day, meters, pace=150, **more):
@@ -55,8 +57,7 @@ def photo(at, jpeg=b'\xff\xd8\xff and so on', **more):
 
 
 def file(runs, rides=(), **more):
-  words = {'el': WORDS, 'en': WORDS}
-  return {'until': '2026-12-31', 'runs': runs, 'rides': rides, 'words': words, **more}
+  return {'until': '2026-12-31', 'runs': runs, 'rides': rides, **more}
 
 
 def clean(runs, rides=(), **more):
@@ -96,9 +97,6 @@ class FileTest(unittest.TestCase):
       {'runs': [dict(runs[0], heights=[[0, 1]])]},
       {'runs': [dict(runs[0], heights=[[0, 1], [0, 2]])]},
       {'runs': [dict(runs[0], heights=[[5, 1], [0, 2]])]},
-      {'words': None},
-      {'words': {'el': WORDS}},
-      {'words': {'el': WORDS, 'en': {'letter': 'Only that'}}},
       {'trips': [dict(far, id=3)]},
       {'trips': [dict(far, days=[])]},
       {'trips': [dict(far, names=far['names'][1:])]},
@@ -128,13 +126,14 @@ class FileTest(unittest.TestCase):
       ],
       trips=[trip(4, '2026-01-04')],
       photos=[photo('2026-01-01 09:05')],
+      words='An older file has some',
     )
     self.assertEqual([row['id'] for row in runs], [1, 2])
     self.assertEqual([row['id'] for row in rides], [3, 4])
     self.assertEqual(rest['heights'], {'2': HILL})
     self.assertEqual(rest['photos'], [{'at': '2026-01-01 09:05', 'width': 30, 'height': 40}])
     self.assertEqual(jpegs, [b'\xff\xd8\xff and so on'])
-    self.assertEqual(rest['words']['en'], WORDS)
+    self.assertNotIn('words', rest)
 
   def test_a_trip_goes_there_before_it_comes_back(self):
     days = {1: '2024-08-01', 2: '2025-07-20', 3: '2025-08-02'}
@@ -542,29 +541,17 @@ class TwoTest(unittest.TestCase):
     self.assertEqual((race['run']['id'], race['other']['id'], race['years']), (1, 13, 10))
     self.assertEqual(len(race['routes']), 2)
 
-  def test_who_was_first(self):
-    runs = clean([run(n, '202%d-01-01' % n, 5000) for n in range(1, 6)])[0]
-    self.assertEqual(road.head_start(runs, clean([run(9, '2024-01-01', 5000)])[0]), 3)
-    self.assertEqual(road.head_start(runs, []), 0)
+  def test_the_year_that_comes(self):
+    for month, day, year in ((1, 1, 2026), (6, 30, 2026), (7, 1, 2027), (12, 31, 2027)):
+      self.assertEqual(road.season(date(2026, month, day)), year)
 
-  def test_the_year_of_catching_up(self):
-    runs = lambda *rows: clean([run(n, day, km * 1000) for n, (day, km) in enumerate(rows, 1)])[0]
-    until = date(2024, 12, 31)
-    before = runs(('2015-01-01', 500), ('2020-01-01', 100), ('2024-12-31', 100))
-    # 400 closer in five years, and 100 to go: a year and a quarter more.
-    after = runs(('2020-01-01', 100), ('2022-01-01', 200), ('2024-06-30', 300))
-    self.assertEqual(road.caught_in(before, after, until), 2026)
-    self.assertEqual(road.caught_in(before, after[:1] + runs(('2024-12-31', 200)), until), 2044)
-    # What only one of the two files can have doesn't count.
-    self.assertEqual(road.caught_in(before, after + runs(('2025-01-01', 900)), until), 2026)
-    # It doesn't close, it takes too long, it is closed, there is nobody.
-    for others in (after[:1] + runs(('2024-12-31', km)) for km in (50, 110)):
-      self.assertIsNone(road.caught_in(before, others, until))
-    self.assertIsNone(road.caught_in(after, before, until))
-    self.assertIsNone(road.caught_in(before, [], until))
-    self.assertIsNone(road.caught_in([], after, until))
-    # Their first run came after that day.
-    self.assertIsNone(road.caught_in(before, after, date(2019, 1, 1)))
+  def test_every_fan_is_drawn(self):
+    with open(os.path.join(MAIN, 'static', 'img', 'road', 'fans.svg'), encoding='utf-8') as svg:
+      wide, high = map(int, re.search(r'viewBox="0 0 (\d+) (\d+)"', svg.read()).groups())
+    self.assertEqual(wide, 112 * len(road.FANS))
+    with Image.open(os.path.join(MAIN, 'og', 'road', 'fans.png')) as picture:
+      self.assertAlmostEqual(picture.width / picture.height, wide / high, 1)
+      self.assertEqual(picture.width % len(road.FANS), 0)
 
   def test_the_photo_of_a_run(self):
     one, two = clean([run(1, '2026-01-01', 5000), run(2, '2026-02-01', 5000)])[0]

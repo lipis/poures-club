@@ -60,7 +60,7 @@
           </div>
         # endif
       # endfor
-      ## The team of each. Whoever is in the stand has a red line around them.
+      ## The team of each. Members see a red line around whoever is in the stand.
       # if boxes[0] or boxes[1]
         {{box.faces(boxes[0], seated)}}
         <span class="live-box">{{_('Στο box')}}</span>
@@ -78,7 +78,8 @@
       <span><b>{{crowd.views|num}}</b> {{_('προβολές')}}</span>
       <span><b>{{crowd.peak|num}}</b> {{_('το πολύ μαζί')}}</span>
     </p>
-    # if stand
+    ## Who they are is for the members. Everybody else has how many.
+    # if stand and sees_people
       <ul class="live-people">
         # for person in stand[:40]
           # if person.db

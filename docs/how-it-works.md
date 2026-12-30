@@ -115,10 +115,12 @@ ranking whoever is on court has a ball on their face.
    points, which deuce it is, the statistics and the chances of each from their Elo. In
    a break the screens change by themselves, and on a TV they fill it. When nobody is
    in the chair, the club's potato is.
-8. **The stands.** Whoever watches takes a seat. If they aren't in the Tennis club they
-   are a **tennis fan**: a ticket with a number of their own, in the order they came,
-   which stays theirs if they sign in. It makes nobody a member of anything. The team of
-   a player hears that they are on court, and has their box.
+8. **The stands.** Whoever watches takes a seat. Members see the names, on the
+   picture under the eye and in the list below it, and everybody else only how many they
+   are. If they aren't in the Tennis club they are a **tennis fan**: a ticket with a number
+   of their own, in the order they came, which stays theirs if they sign in. It makes
+   nobody a member of anything. The team of a player hears that they are on court, and has
+   their box.
 9. **The end.** The finished sets become a normal match, for the ranking, a bet or a
    Slam like any other. The broadcast stays, as it was counted. If it ended too early,
    one tap and it goes on. A match that everybody forgot ends by itself, three hours
@@ -211,9 +213,28 @@ dishes, the drinks and the prices, are in `main/bet_places.py`.
 
 ### Stoixismash
 
-Money on a match that is live, between two others. Every member can, whatever their club
-is, but never the two who play that match. Whoever is still in the lobby can't, and neither
-sees it nor can be asked.
+Who wins a match that is live. Anybody can play with free chips, without an account too, and
+members can also put money on it with each other. Never the two who play that match.
+Whoever isn't a member sees no euros, and can't be asked.
+
+**Free chips**
+
+1. **Everybody gets 100,** and plays against the house: a tap on whoever wins, how many
+   chips, and it's on. The till and the chances are the same as for the euros. Whoever runs
+   out gets 100 more. They are the chips of the poker nights: red 25, white and blue 100,
+   green 500, black 1000.
+2. **They are only for play.** Chips are never bought or sold, and never turn into money.
+3. **The roster.** Whoever makes an account can sign a contract. When the owner signs it too,
+   they get 900 more chips, and their name is on the table of who has the most. The members
+   are on it already. It doesn't open the euros to anybody.
+4. **The control room** at `/stoixismash/office/` is for the owner and the admins: who waits
+   for a signature, what is on each match, and everybody who is on the roster or off it.
+   Whoever comes off it plays on like a visitor, a member too.
+
+The way in is under every live match and on Poures TV. The rules are on top of
+`main/chips.py`.
+
+**Euros, between members**
 
 1. **The till opens with the match** and closes with it. No live match, no bets. It also
    shuts once one of the two is almost sure to win, at more than 95%.
@@ -233,8 +254,8 @@ sees it nor can be asked.
    with each other at a time.
 7. **It has an owner,** one member that an admin picks on their page in Admin > Members.
    Their name is at the end of the page, and they can
-   delete a coupon that was a mistake, like an admin, unless they are on it. Nothing else
-   in the admin is theirs.
+   delete a coupon that was a mistake, like an admin, unless they are on it. The control
+   room is theirs, and nothing else in the admin.
 
 The page ends like the one of a betting company, and says there that it isn't one. The two
 sides to tap are on everybody's homepage, on the page of the live match and under Poures
@@ -276,17 +297,27 @@ everybody has just learned Texas Hold'em, and the old gang is back in a basement
 shop that sells potatoes. What goes on down there is for its members and the admins: the
 nights, who plays and who won, the stakes, the money, the places, the talk. Everybody else
 finds a steel door, with a potato in a leather jacket in front of it that says they're
-closed tonight, and so does a founder who isn't in the club. Nothing comes out but the Elo,
-once a game is over.
+closed tonight, and so does a founder who isn't in the club. Nothing comes out but the Elo
+and how a tournament ended for each of them, once it is over.
 
 **Out there everybody who plays is somebody else**, as if they were Gus Hansen or Phil
 Hellmuth: a character from another country, with a stage name, a face, a flag and the hand
 they like the most. All of them hang next to the door with their Elo, and each has a page,
-as the tennis players do. They are dealt at random, and whoever wants another one picks it.
-Who is who is for the club to know: on the same page its members find the player behind the
-shades, with their year, their career and their last nights. Down there the captain of the
-club is the owner of the place, with an office and their portrait on its wall. If anybody
-outside asks, they import potatoes.
+as the tennis players do: how many times they finished first, second and third, the highest
+Elo they ever had, and their days at No. 1. They are dealt at random, and whoever wants
+another one picks it. Who is who is for the club to know: on the same page its members find
+the player behind the shades, with their year, their career and their last nights.
+
+Every one of them **holds a hand of seven cards**. Two are the ones they like the most, and the
+five on the table are their last five tournaments: a first place is an ace, a second one a
+king, a third one a queen, and so on. The place is skill, the suit is luck. A blackboard
+next to the door has the table of all time, and says who holds the best hand right now.
+
+Whoever is in the club comes down to the card room: a table under a green lamp, with the
+characters of those who play the next night on the other side of it, and a clock that runs
+down to that night. In the middle sits the owner, who is the captain of the club. Behind him
+is his back room, with their portrait on the wall and, for whoever runs the club, everything
+they can do for the others. If anybody outside asks, they import potatoes.
 
 The nights themselves are Texas Hold'em at home: cash games, freezeouts and rebuy tournaments. Any
 member can host.
@@ -417,6 +448,23 @@ member, with a second job, or somebody from outside.
     full support. When somebody goes, "We part as friends" stays up for a week.
 
 `/teams/` has all of it.
+
+## The Poures Academy
+
+Running, cycling and tennis under one roof, with a page at `/academy/` and a small link to it
+at the bottom of every page.
+
+- **It has branches, and a branch is a place.** An admin writes the place on the page of the
+  member who owns it, in Admin > Members, and that is what opens it. The logo draws itself:
+  a potato that has come up, with a leaf for every letter. Without a branch there is no
+  Academy anywhere.
+- **The owner has the runners and the riders.** Somebody else can co-own it and have the
+  tennis. Both have a badge next to their other titles, whatever else they are in the clubs,
+  and it lets them change nothing on the site.
+- **The coach of the players** is whoever has the first seat in the box of the one who runs
+  the tennis (Teams). Nobody picks them again.
+- **The page** has the three of them by name, and the rules of the house. Everybody else is a
+  number there: how many they are, how far they have been, and the best that they have done.
 
 ## The rest
 

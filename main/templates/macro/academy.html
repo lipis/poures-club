@@ -1,0 +1,45 @@
+## The logo of the Poures Academy: the potato has come up, and the branch really is one, with
+## a leaf for every letter of its place. A new branch draws itself from its name. Without a
+## place it has two leaves, as the small mark (static/img/academy/mark.svg) and the picture of
+## it (static/img/academy/logo.svg) have. The words take the colour of the text around them.
+# from 'macro/potato.html' import body
+
+## The ones of a sprout, with the potato at 32, 38.
+# macro sprout()
+  <path d="M31.5 38C31 31 31.5 26 32.5 19" fill="none" stroke-width="5.4"/><path d="M31.5 38C31 31 31.5 26 32.5 19" fill="none" stroke="#51cf66" stroke-width="2.2"/>
+  <path d="M31.5 27C20 28 11.5 21 9 8.5 22 6.5 31 14 31.5 27z" fill="#8ce99a"/><path d="M32.5 21C33 10.5 42 3.5 55 5.5 54.5 17 45 23.5 32.5 21z" fill="#69db7c"/>
+# endmacro
+
+## id: another one for each logo on a page.
+# macro logo(place='', words=true, id='academy')
+  # set letters = place|capitals|trim
+  # set step = [19.5, 112 / ([letters|length - 1, 1]|max)]|min
+  # set size = [1, step / 18]|min
+  # set wide = step * (letters|length - 1)
+  ## Room at the two sides for the outer leaves of a long place.
+  # set more = 14 if letters|length > 6 else 0
+  <svg class="academy-logo" viewBox="{{0 - more}} 0 {{260 + 2 * more}} {{208 if words else 164}}" role="img" aria-label="Poures Academy{{' ' + place if place}}">
+    <g stroke="#343a40" stroke-linecap="round" stroke-linejoin="round">
+      # if letters
+        # for ink, thick in [('#343a40', 9.6), ('#51cf66', 4)]
+          <circle cx="130" cy="172" r="118" pathLength="360" fill="none" stroke="{{ink}}" stroke-width="{{thick}}" stroke-dasharray="{{'%.1f' % (wide + 5)}} 360" transform="rotate({{'%.1f' % (-90 - wide / 2 - 2.5)}} 130 172)"/>
+          <path d="M130 54Q126 70 130 88" fill="none" stroke="{{ink}}" stroke-width="{{thick}}"/>
+        # endfor
+        # for letter in letters
+          # if letter != ' '
+            <g transform="rotate({{'%.1f' % (loop.index0 * step - wide / 2)}} 130 172) translate(130 54) scale({{'%.3f' % size}})">
+              <path d="M0 3C-21 -5 -23 -29 0 -51 23 -29 21 -5 0 3z" fill="{{loop.cycle('#8ce99a', '#69db7c')}}" stroke-width="{{'%.1f' % (3.6 / size)}}"/>
+              <text y="-13.5" text-anchor="middle" font-size="26" font-weight="800" fill="#212529" stroke="none">{{letter}}</text>
+            </g>
+          # endif
+        # endfor
+      # else
+        <g transform="translate(62.8 8.2) scale(2.1)" stroke-width="2">{{sprout()}}</g>
+      # endif
+    </g>
+    <g transform="translate(62.8 54.5) scale(2.1)">{{body(id)}}</g>
+    # if words
+      <text x="130" y="198" text-anchor="middle" font-size="31" font-weight="800" letter-spacing="-.6" fill="currentColor">Poures Academy</text>
+    # endif
+  </svg>
+# endmacro

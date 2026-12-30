@@ -7,9 +7,11 @@
 # import 'live/poster.html' as posters with context
 # import 'live/switch.html' as switches
 # import 'tv/screen.html' as tv
-# from 'macro/slip.html' import on_match, sign as smash_sign with context
+# from 'macro/slip.html' import on_match, sides as smash_sides, sign as smash_sign with context
 ## A Table (control/slip.py), or None.
 # set table = slips_on_match(sides[0].db, sides[1].db) if on and not live_db.demo else none
+## The same with free chips, for everybody else (chips.py).
+# set for_chips = chip_sides(live_db) if on and not table else none
 # set event = score.event or {}
 ## It closed by itself, and nobody has put it on again yet (live_store.close_if_quiet()).
 # set closed = not on and not show.over
@@ -67,6 +69,10 @@
         <span class="live-eyes" title="{{_('Προβολές')}}"><span class="bi bi-eye-fill" aria-hidden="true"></span> {{crowd.views|num}}</span>
       # endif
     </div>
+    # if watching
+      ## Only the members see who.
+      <p class="live-names"><span>{{watching[0]|join(', ')}}</span>{% if watching[1] > 0 %} <b>+{{watching[1]}}</b>{% endif %}</p>
+    # endif
     {{board.board(show)}}
     {{tv.window()}}
     # if on
@@ -125,6 +131,10 @@
   # if table and place != 'tv' and (table.sides or table.asks or table.shown)
     ## The money of the others on it, for whoever can see that (slips.py).
     <section class="live-smash" id="live-money">{{on_match(table, in_lines=true)}}</section>
+  # endif
+
+  # if for_chips and place in ('tv', 'watch')
+    <section class="live-smash" id="live-chips">{{smash_sides(for_chips, in_chips=true)}}</section>
   # endif
 
   # if place != 'tv'

@@ -661,18 +661,44 @@
 }
 .family-ways {
   flex-wrap: wrap;
-  /* One under the other, as wide as the hand that holds it. */
+  /* What comes next, with the button of the keeper beside it, and under them the pages, side
+     by side. */
   @media (--phone) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    a {
-      grid-column: 1 / -1;
+    gap: 6px;
+    .ways-next,
+    .is-fresh {
+      flex: 1 1 100%;
+      order: -2;
+      padding-inline: 11px;
     }
-    .ways-add:not(:first-child) {
-      grid-area: 1 / 2;
+    &:has(.ways-add) .ways-next {
+      flex-basis: calc(100% - 54px);
+      width: 0;
     }
-    &:has(.ways-add) a:first-child:not(.ways-add) {
-      grid-area: 1 / 1;
+    .ways-add {
+      order: -1;
+    }
+    .ways-page:not(.is-fresh) {
+      display: grid;
+      flex: 1 1 0;
+      align-content: center;
+      justify-items: center;
+      gap: 3px;
+      min-width: min-content;
+      padding: 10px 5px;
+      line-height: 1.2;
+      text-align: center;
+      text-wrap: balance;
+      > span {
+        font-size: 26px;
+        line-height: 1;
+      }
+      b {
+        white-space: normal;
+      }
+      .bi {
+        display: none;
+      }
     }
   }
   .is-fresh {

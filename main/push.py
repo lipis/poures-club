@@ -444,6 +444,30 @@ def slip_settled(shown, user_db):
   return send(user_db, title, body, url, tag=tag)
 
 
+def smash_signed(user_db, owner_db):
+  """To the owner of Stoixismash, or to the admins while it has none: somebody waits for a yes."""
+  _ = i18n.gettext
+  name, tag = user_db.nickname or user_db.name, 'smash-%d' % user_db.key.id()
+  if not owner_db:
+    text = 'Signed the contract, and waits for a yes.'
+    return to_admins('Stoixismash: %s' % name, text, '/stoixismash/office/', tag)
+  with in_lang(owner_db):
+    title = _('{name} θέλει να μπει στο ρόστερ', name=name)
+    body = _('Υπέγραψε το συμβόλαιο. Λείπει μόνο η δική σου υπογραφή.')
+    url = flask.url_for('smash_office')
+  return send(owner_db, title, body, url, tag=tag)
+
+
+def smash_agreed(user_db):
+  """To whoever the owner said yes to."""
+  _ = i18n.gettext
+  with in_lang(user_db):
+    title = _('Είσαι στο ρόστερ της Stoixismash')
+    body = _('Το συμβόλαιο έχει και τις δύο υπογραφές. Σε περιμένουν {n} μάρκες.', n=900)
+    url = flask.url_for('stoixismash')
+  return send(user_db, title, body, url, tag='smash')
+
+
 def new_captain_text(club_key, by_db):
   """(title, body, url) for the member who was just made a club's captain, in
   the current language."""

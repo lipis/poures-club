@@ -360,6 +360,23 @@ def slip_news(slip_key, news):
     push.slip_answered(shown)
 
 
+def queue_smash(user_db, news):
+  """Call when somebody has signed the contract ('asked'), and when they are on the roster
+  ('in')."""
+  deferred.defer(smash_news, user_db.key, news)
+
+
+def smash_news(user_key, news):
+  ensure_config()
+  user_db = user_key.get()
+  if not user_db or user_db.smash != news:
+    return
+  if news == 'asked':
+    push.smash_signed(user_db, slips.owner())
+  else:
+    push.smash_agreed(user_db)
+
+
 ###############################################################################
 # Birthdays a week ahead (admins only)
 ###############################################################################
