@@ -90,6 +90,11 @@ SIGNS = {
   % (1.8, 'M-6.6 3.6L-2.6-4H4.6L-.4 3.6zM-3.8-6.6L-.4 3.6M6.6 3.6L3.6-7H6.4M-5.6-6.6h3.4')
   + '<g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="-6.6" cy="3.6" r="4.8"/>'
   '<circle cx="6.6" cy="3.6" r="4.8"/></g>',
+  # Two mountains, with the snow a little apart.
+  clubs.TRAILS: (
+    '<path d="M-2.600-11.5L1.600-3.9-.5-5-2.600-2.4-4.700-5-6.800-3.900zM-7.700-2.200L-5.100-3.100-2.600-.2-.1-3.100'
+    ' 2.500-2.200 8.300 9.500H-13.500zM6.600-4.500L13.500 9.500H10.400L4.900-1.200z"/>'
+  ),
   clubs.WARCRAFT: ''.join(
     '<path transform="rotate(%d)" d="M-1.3-10.5L0-12.5 1.3-10.5V3h-2.6zM-4 3.6h8v1.9h-8z'
     'M-1 5.5h2V11h-2z"/>' % turn

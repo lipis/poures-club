@@ -4,11 +4,12 @@ colours that go with it (og_image.py puts the words and the photos on top).
 Tennis is a hard court with a racket and a ball on its way, Poker a felt
 table with a hand of Texas Hold'em, Warcraft III a night sky with the banners
 of its four races, the Marathon a bend of the track, Cycling a mountain stage,
-Chess the green board of chess.com and Agents a screen with a potato in dark
-glasses and one dead pixel. Every scene is
-drawn once per instance, at twice the size and scaled down so its edges come
-out smooth, with the art on the right and the left kept calm for the text. A
-member's card uses the scene of their first club, faded.
+Trails the map of a mountain with the shape of our potato, Chess the green
+board of chess.com and Agents a screen with a potato in dark glasses and one
+dead pixel. Every scene is drawn once per instance, at twice the size and
+scaled down so its edges come out smooth, with the art on the right and the
+left kept calm for the text. A member's card uses the scene of their first
+club, faded.
 """
 
 import collections
@@ -776,6 +777,121 @@ def _cycling_art(layer, draw):
 
 
 ###############################################################################
+# Trails: the map of a mountain, and the path up to the top of it
+###############################################################################
+# The mountain is the potato of the logo: its outline, as curves from a first point.
+SPUD = -22, 2
+SPUD_CURVES = (
+  ((-1.2, -9.5), (5, -18), (15, -19.5)),
+  ((6, -0.9), (9.5, 2.6), (14.5, 2.3)),
+  ((8.5, -0.5), (14.5, 5), (14.5, 13.2)),
+  ((0, 9.5), (-8, 16.5), (-18, 17.5)),
+  ((-6.5, 0.7), (-10, -1.3), (-15.5, -1.5)),
+  ((-6.3, -0.3), (-9.8, -5.5), (-10.5, -12)),
+)
+CONTOURS, THICK = 19, 5  # lines of the same height, and every which one is a thick one
+FOOT, PEAK = (908, 384), (998, 218)  # the middle of the lowest line and of the highest
+TRAIL = [
+  (740, 720), (812, 616), (900, 576), (992, 604), (1072, 554), (1062, 478), (968, 440), (872, 408),
+  (862, 340), (924, 308), (1006, 350), (1080, 320), (1066, 256), PEAK,
+]  # fmt: skip
+
+
+def _curve(points, steps=20):
+  """A smooth line through all of the points."""
+  line = []
+  for i in range(len(points) - 1):
+    a, b, c, d = (points[min(max(i + n, 0), len(points) - 1)] for n in (-1, 0, 1, 2))
+    for step in range(steps):
+      t = step / steps
+      line.append(
+        tuple(
+          0.5
+          * (
+            2 * q
+            + (r - p) * t
+            + (2 * p - 5 * q + 4 * r - w) * t**2
+            + (3 * q - p - 3 * r + w) * t**3
+          )
+          for p, q, r, w in zip(a, b, c, d)
+        )
+      )
+  return [*line, points[-1]]
+
+
+def _dashes(line, dash, gap):
+  """The line in pieces of dash, with a gap after each."""
+  pieces, piece, left, on = [], [line[0]], dash, True
+  for (x0, y0), (x1, y1) in zip(line, line[1:]):
+    length = gone = math.hypot(x1 - x0, y1 - y0)
+    while gone > left:
+      gone -= left
+      spot = x1 + (x0 - x1) * gone / length, y1 + (y0 - y1) * gone / length
+      if on:
+        pieces.append([*piece, spot])
+      piece, on = [spot], not on
+      left = dash if on else gap
+    left -= gone
+    piece.append((x1, y1))
+  return pieces + [piece] * on
+
+
+def _spud(middle, size, turn, steps=16):
+  """The outline of the potato around there, so many times its size."""
+  line, (x, y) = [], SPUD
+  for one, two, end in SPUD_CURVES:
+    for step in range(steps):
+      t = step / steps
+      parts = 3 * t * (1 - t) ** 2, 3 * t**2 * (1 - t), t**3
+      line.append(
+        tuple(
+          start + sum(part * point[n] for part, point in zip(parts, (one, two, end)))
+          for n, start in enumerate((x, y))
+        )
+      )
+    x, y = x + end[0], y + end[1]
+  cos, sin = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+  return [
+    (middle[0] + size * (x * cos - y * sin), middle[1] + size * (x * sin + y * cos))
+    for x, y in line
+  ]
+
+
+def _trails_base(size):
+  return _linear(size, mix(GREEN_9, GRAY_9, 0.5), mix(TEAL_9, GRAY_9, 0.15), diagonal=True)
+
+
+def _trails_art(layer, draw):
+  # From dark woods to snow, a lighter green on every line.
+  shades = [mix(TEAL_9, GRAY_9, 0.3), TEAL_9, TEAL_7, GREEN_2, WHITE]
+  for n in range(CONTOURS):
+    share = n / (CONTOURS - 1)
+    middle = [foot + (peak - foot) * share for foot, peak in zip(FOOT, PEAK)]
+    shape = _spud(middle, 26 * (1 - share) ** 1.25 + 0.9, 28 * share - 14)
+    # The first ones are only lines, far out behind the words.
+    if n > 2:
+      at = (n - 3) / (CONTOURS - 4) * (len(shades) - 1.001)
+      colour = mix(shades[int(at)], shades[int(at) + 1], at % 1)
+      draw.polygon(px(shape), fill=colour + (255,))
+    thick = n % THICK == THICK - 1
+    line = mix(TEAL_1, TEAL_9, share)
+    draw.line(
+      px([*shape, *shape[:2]]),
+      fill=line + ((44 if n < 3 else 80) + 50 * thick,),
+      width=(4 if thick else 2) * S,
+      joint='curve',
+    )
+  # The path, in the paint that marks one, and the flag at the end of it.
+  for piece in _dashes(_curve(TRAIL), 17, 14):
+    draw.line(px(piece), fill=mix(TEAL_9, GRAY_9, 0.55) + (255,), width=13 * S, joint='curve')
+  for piece in _dashes(_curve(TRAIL), 17, 14):
+    draw.line(px(piece), fill=YELLOW_4 + (255,), width=7 * S, joint='curve')
+  x, y = PEAK
+  draw.line(px(x, y + 4, x, y - 74), fill=GRAY_9 + (255,), width=5 * S)
+  draw.polygon(px([(x + 2, y - 74), (x + 58, y - 57), (x + 2, y - 38)]), fill=RED_7 + (255,))
+
+
+###############################################################################
 # Chess: the green board of chess.com up close, the way we play
 ###############################################################################
 SQUARE = 126  # a side on the card: five rows, with the h8 corner top right
@@ -843,6 +959,9 @@ LOOKS = {
   'cycling': Look(
     _cycling_base, _cycling_art, YELLOW_4, mix(INDIGO_9, GRAY_9, 0.4), WHITE, BLUE_1, 750
   ),
+  'trails': Look(
+    _trails_base, _trails_art, YELLOW_4, mix(GREEN_9, GRAY_9, 0.6), WHITE, GREEN_1, 760
+  ),
   'chess': Look(_chess_base, _chess_art, YELLOW_4, GRAY_9, WHITE, GRAY_3, 640),
 }
 
@@ -877,6 +996,7 @@ TILES = {
   'agents': (902, 308, 484),
   'marathon': (935, 465, 330),
   'cycling': (930, 260, 260),
+  'trails': (968, 292, 330),
   'warcraft3': (915, 165, 250),
 }
 

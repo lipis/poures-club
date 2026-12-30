@@ -12,9 +12,10 @@ AGENTS = 'agents'
 WARCRAFT = 'warcraft3'
 MARATHON = 'marathon'
 CYCLING = 'cycling'
+TRAILS = 'trails'
 POKER = 'poker'
-# Clubs with the personal records of their members' watches (garmin_club.py).
-GARMIN = (MARATHON, CYCLING)
+# Clubs with the personal records of their members' watches (garmin_club.py, trails.py).
+GARMIN = (MARATHON, CYCLING, TRAILS)
 # Nobody gets into these by themselves: a member invites them and the captain has
 # the last word (invites.py).
 BY_INVITATION = (AGENTS,)
@@ -30,6 +31,7 @@ CLUBS = [
   (AGENTS, 'agents', 'Agents'),
   (MARATHON, 'marathon', 'Μαραθώνιος'),
   (CYCLING, 'cycling', 'Ποδήλατο'),
+  (TRAILS, 'trails', 'Trails'),
   (WARCRAFT, 'warcraft', 'Warcraft III'),
   ('padel', 'padel', 'Padel'),
   ('beach-volley', 'beach-volley', 'Beach volley'),

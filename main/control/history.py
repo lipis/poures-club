@@ -1,4 +1,5 @@
 from datetime import datetime
+import importlib
 import time
 
 import flask
@@ -32,6 +33,7 @@ import poker_store
 import races
 import rule_changes
 import slam_store
+import trails
 import watches
 
 from main import app
@@ -60,6 +62,7 @@ CLUBS = [
   ('agents', 'Agents', 'Πληρώνεις για AI agent; Μπαίνεις μόνο με πρόσκληση.', '/clubs/agents/'),
   ('marathon', 'Μαραθώνιος', 'Τα ρεκόρ μας στο τρέξιμο, από τα ρολόγια μας', '/clubs/marathon/'),
   ('cycling', 'Ποδήλατο', 'Τα ρεκόρ μας στο ποδήλατο, από τα ρολόγια μας', '/clubs/cycling/'),
+  ('trails', 'Trails', 'Βουνά, trail και πεζοπορία. Μετράμε υψομετρικά.', '/clubs/trails/'),
   ('warcraft', 'Warcraft III', 'Εκεί που ξεκίνησαν όλα, το {year}', '/clubs/warcraft3/'),
   ('padel', 'Padel', '', None),
   ('beach-volley', 'Beach volley', '', None),
@@ -541,8 +544,8 @@ def player_name(player, users):
 
 
 ###############################################################################
-# Marathon and Cycling: personal records from the watches (garmin_club.py,
-# watches.py), one ranking per record
+# Marathon, Cycling and Trails: personal records from the watches (garmin_club.py,
+# trails.py, watches.py), one ranking per record
 ###############################################################################
 GARMIN_PAGES = {
   club_keys.MARATHON: {
@@ -551,6 +554,7 @@ GARMIN_PAGES = {
     'title': 'Μαραθώνιος',
     'kicker': 'Τρέξιμο',
     'intro': 'Τα ρεκόρ μας στο τρέξιμο, όπως τα γράφουν τα ρολόγια μας. Μια κατάταξη για πλάκα σε κάθε απόσταση.',
+    'ask': 'Κρατάς ρεκόρ; Μπες στο club!',
     'share': 'Μαραθώνιος: τα ρεκόρ μας στο τρέξιμο | {brand}',
     'picture': 'Ο Μαραθώνιος των Πουρέδων: η στροφή ενός στίβου και τα ρεκόρ του club.',
   },
@@ -560,8 +564,19 @@ GARMIN_PAGES = {
     'title': 'Ποδήλατο',
     'kicker': 'Ποδήλατο',
     'intro': 'Τα ρεκόρ μας στο ποδήλατο, όπως τα γράφουν τα ρολόγια μας. Μια κατάταξη για πλάκα σε κάθε ρεκόρ.',
+    'ask': 'Κρατάς ρεκόρ; Μπες στο club!',
     'share': 'Ποδήλατο: τα ρεκόρ μας | {brand}',
     'picture': 'Το Ποδήλατο των Πουρέδων: ορεινή ανάβαση με φουρκέτες και τα ρεκόρ του club.',
+  },
+  club_keys.TRAILS: {
+    'icon': 'trails',
+    'symbol': 'triangle-fill',
+    'title': 'Trails',
+    'kicker': 'Trail και πεζοπορία',
+    'intro': 'Όσοι βγαίνουμε στο βουνό, τρέχοντας ή περπατώντας. Εδώ μετράνε τα υψομετρικά, όπως τα γράφουν τα ρολόγια μας.',
+    'ask': 'Ανεβαίνεις βουνά; Μπες στο club!',
+    'share': 'Trails: τα βουνά μας | {brand}',
+    'picture': 'Τα Trails των Πουρέδων: ένας χάρτης με υψομετρικές καμπύλες, το μονοπάτι μέχρι την κορυφή και τα ρεκόρ του club.',
   },
 }
 
@@ -571,18 +586,26 @@ def garmin_members(club):
   return [db for db in model.User.query(model.User.clubs == club) if db.active]
 
 
+def face_url(user_db):
+  """Where the face of somebody leads: to all of their records, if they run or ride
+  (athletes.py), and to their own page if not."""
+  athletes = importlib.import_module('control.athletes')
+  if athletes.is_athlete(user_db):
+    return athletes.athlete_url(user_db)
+  return flask.url_for('player_profile', username=user_db.username)
+
+
 def club_garmin(club):
-  page = GARMIN_PAGES[club]
+  page, ranks = GARMIN_PAGES[club], watch_pages.ranks_of(club)
   member_dbs = garmin_members(club)
   linked, data = watch_pages.linked(member_dbs)
-  boards = garmin_club.rankings(club, linked, data)
-  total = garmin_club.total_board(linked, data)
+  boards = ranks.rankings(club, linked, data)
+  total = ranks.total_board(linked, data)
   ranked = {member.key for _, member in linked}
-  empty = garmin_club.hidden(club, linked, data)
+  empty = ranks.hidden(club, linked, data)
+  # A Garmin without records hides them. One without a mountain may just have none.
+  secret = [db for db in empty if db.watch == watches.GARMIN and club != club_keys.TRAILS]
   me = auth.current_user_db()
-  for row in total['rows']:
-    row['shown'] = i18n.format_number(row['value'])
-    row['earth'] = i18n.format_number(row['value'] / garmin_club.EARTH, 1)
   return flask.render_template(
     'history_garmin.html',
     html_class='clubs-page',
@@ -597,17 +620,19 @@ def club_garmin(club):
     boards=boards + [total],
     egg=my_runs.egg(boards) if eggs.is_on(me) else None,
     ranked=any(board['rows'] for board in boards + [total]),
-    hidden=club_keys.member_order([db for db in empty if db.watch == watches.GARMIN], club),
-    # Theirs are in, without a run, or a ride, that counts.
-    without=club_keys.member_order([db for db in empty if db.watch != watches.GARMIN], club),
-    pending=club_keys.member_order(garmin_club.pending(linked, data), club),
+    hidden=club_keys.member_order(secret, club),
+    # Theirs are in, without a run, a ride or a mountain that counts.
+    without=club_keys.member_order([db for db in empty if db not in secret], club),
+    pending=club_keys.member_order(ranks.pending(linked, data), club),
     unlinked=club_keys.member_order([db for db in member_dbs if db.key not in ranked], club),
     updated=garmin_club.updated(),
     owner=club_owners().get(page['icon']),
+    face_url=face_url,
     profile_url=garmin_club.profile_url,
-    garmin_missing=watch_pages.garmin_missing(me),
+    garmin_missing=watch_pages.garmin_missing(me, club),
     brought=watch_pages.just_brought(),
     my_places=places_of(me, boards + [total]) if me else [],
+    skyline=trails.skyline(boards[1]['rows']) if club == club_keys.TRAILS else None,
   )
 
 
@@ -632,12 +657,18 @@ def club_cycling():
   return club_garmin(club_keys.CYCLING)
 
 
+@app.route('/clubs/trails/')
+def club_trails():
+  return club_garmin(club_keys.TRAILS)
+
+
 @app.route('/clubs/garmin/ids.json')
 def club_garmin_ids():
-  # bin/garmin_snapshot.py: whose records to pull from Garmin Connect.
+  # bin/garmin_snapshot.py: whose records to pull from Garmin Connect, or only those of a club.
+  club = flask.request.args.get('club')
   member_dbs = [
     db
     for db in model.User.query(model.User.garmin > '')
-    if db.active and db.watch == watches.GARMIN
+    if db.active and db.watch == watches.GARMIN and (not club or club in db.club_tags_keys())
   ]
   return flask.jsonify(garmin_club.ids([(db.garmin, db) for db in member_dbs]))

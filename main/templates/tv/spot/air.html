@@ -1,0 +1,9 @@
+## The air of the highest place that one of us has been to, in a jar.
+# import 'tv/art.html' as art
+{{art.jar(show.value)}}
+<div class="ts-say">
+  <p class="ts-top">{{_('Καθαρός αέρας')}}</p>
+  <p class="ts-head">{{_('Από τα {n}', n=show.value)}}</p>
+  <p class="ts-line">{{_('Τον έφερε από εκεί πάνω: {name}', name=show.db.nickname)}}{% if show.day %}, {{show.day|date_text('short')|replace(' ', '\xa0')}}{% endif %}.</p>
+  <p class="ts-note">{{_('Συστατικά: αέρας. Μπορεί να περιέχει ίχνη από τυρόπιτα.')}}</p>
+</div>

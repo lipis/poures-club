@@ -15,7 +15,6 @@ import flask
 import chess_club
 import club_elo
 import clubs
-import garmin_club
 import i18n
 import invites
 import model
@@ -25,7 +24,7 @@ import poker_store
 from . import club_home
 from .history import CLUBS
 from .history import garmin_members
-from .watch import linked
+from .watch import rankings
 
 # Whoever is on top of a club, with the number that put them there and what it counts.
 # Of a closed club it is a poker_cast.Persona, and no member.
@@ -38,6 +37,7 @@ TOP = 3
 RECORDS = {
   clubs.MARATHON: ('marathon', 'half', '10k', '5k'),
   clubs.CYCLING: ('40k', 'climb', 'farthest'),
+  clubs.TRAILS: ('climb', 'top', 'hike', 'run'),
 }
 
 
@@ -63,7 +63,7 @@ def poker():
 
 def record(club):
   """Whoever has the record that says the most about one of the watches' clubs."""
-  boards = garmin_club.rankings(club, *linked(garmin_members(club)))
+  boards = rankings(club, garmin_members(club))
   found = {board['key']: board for board in boards if board['rows']}
   for key in RECORDS[club]:
     if key in found:
@@ -79,6 +79,7 @@ FIRST = {
   clubs.CHESS: chess,
   clubs.MARATHON: lambda: record(clubs.MARATHON),
   clubs.CYCLING: lambda: record(clubs.CYCLING),
+  clubs.TRAILS: lambda: record(clubs.TRAILS),
 }
 
 

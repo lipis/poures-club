@@ -89,19 +89,26 @@
             <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/chess.svg" alt=""> {{_('Σκάκι')}}</b>
             {{forms.text_field(form.chess, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='chess.com/member/', placeholder=_('το όνομά σου'))}}
           </div>
-          # elif key == garmin_clubs[-1]
+          # elif key == garmin_clubs[-1][0]
+          # set missing, misses = garmin_notice
           ## What they brought in a file stays theirs, to take away, also out of the clubs.
-          <div class="account-garmin club-box" id="garmin-box" data-box-of="{{garmin_clubs|join(' ')}}" data-box-at="in waits" {{'data-box-stays' if watch_file}} {{'hidden' if not watch_file and not (stands[garmin_clubs[0]].how in ('in', 'waits') or stand.how in ('in', 'waits'))}}>
-            <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/marathon.svg" alt=""> {{_('Μαραθώνιος')}} · <img class="club-svg" src="/p/img/clubs/cycling.svg" alt=""> {{_('Ποδήλατο')}}</b>
+          <div class="account-garmin club-box" id="garmin-box" data-box-of="{{garmin_clubs|map(attribute=0)|join(' ')}}" data-box-at="in waits" {{'data-box-stays' if watch_file}} {{'hidden' if not garmin_shows}}>
+            <b class="club-box-head">
+              # for _key, icon, name in garmin_clubs
+                <span class="text-nowrap"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}{{' ·' if not loop.last}}</span>
+              # endfor
+            </b>
             {% call picks.one_of('watch', _('Από πού έρχονται τα ρεκόρ σου'), watch_sources, form.watch.data or 'garmin', watch_waits) %}
               <div class="one-of-boxes">
                 <div>
                   {{forms.text_field(form.garmin, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='connect.garmin.com/modern/profile/', placeholder=_('το id σου'))}}
-                  # if garmin_missing
-                    <p class="garmin-missing"><b>{{joining.garmin_missing_title(garmin_missing)|trim}}.</b> {{joining.garmin_missing_text(garmin_missing)}}</p>
+                  # if missing
+                    <p class="garmin-missing"><b>{{joining.garmin_missing_title(missing)|trim}}.</b> {{joining.garmin_missing_text(missing, misses)}}</p>
                   # endif
-                  {{joining.garmin_steps(linked=garmin_missing != '', open=garmin_missing == 'records')}}
-                  {{joining.garmin_public()}}
+                  {{joining.garmin_steps(linked=missing != '', open=missing in ('records', 'outings'), club=misses)}}
+                  # for club in user_db.club_tags_keys()|select('in', garmin_clubs|map(attribute=0)|list)|map('replace', 'cycling', 'marathon')|unique|list or ['']
+                    {{joining.garmin_public(club)}}
+                  # endfor
                 </div>
                 # for source in ('apple', 'strava')
                   <div>
@@ -136,7 +143,7 @@
           {{_('Διάλεξε όσα παίζεις με την παρέα και σου ανοίγει ο αρχηγός του καθενός.')}}
         # endif
         # if garmin_opens() and not user_db.garmin
-          {{_('Στον Μαραθώνιο και στο Ποδήλατο μπαίνεις αμέσως με το Garmin σου.')}}
+          {{_('Στον Μαραθώνιο, στο Ποδήλατο και στα Trails μπαίνεις αμέσως με το Garmin σου.')}}
         # endif
         # if user_db.owns
           {{_('Εσύ τρέχεις το club: μένεις πάντα μέσα.')}}

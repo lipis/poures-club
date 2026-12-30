@@ -154,7 +154,9 @@ The short list. If you want to change something here, talk about it first.
   runs it knows of the others only what the site shows to everybody.
 - Garmin records count only if they are public there. No public, no data. The file
   of an Apple Watch or of Strava is read on the member's own device: only their runs,
-  their rides and the total of the rest leave it, never a route or a heart rate.
+  their rides, their hikes and the total of the rest leave it, never a route or a heart rate.
+  Of an outing in the mountains there is never the name either, which often says where
+  somebody lives.
 - No map says where somebody lives: a route on it begins and ends a little way from the
   door (`doors.py`).
 - The photo of somebody's poker place is for whoever is invited to a night there, until
@@ -195,9 +197,11 @@ The short list. If you want to change something here, talk about it first.
   the same numbers may be elsewhere, but we stay in here.
 - Whoever runs or rides is an animal, and no two are the same. It comes out of what they have
   done, so nobody chooses one, and the page about it has more love than numbers.
-- Everybody's running and cycling records come from one place, never two: Garmin,
-  unless they pick an Apple Watch or Strava. Those two let no site show somebody's
+- Everybody's records in running, in cycling and on the trails come from one place, never two:
+  Garmin, unless they pick an Apple Watch or Strava. Those two let no site show somebody's
   numbers to the others, so there the members bring their own file.
+- On the trails it's how much and how high, never how fast, and a hike is worth as much as a
+  run.
 
 ## The look
 

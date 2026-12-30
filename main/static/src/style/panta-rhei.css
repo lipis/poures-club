@@ -60,6 +60,14 @@
     --accent: var(--oc-violet-7);
     --pattern: repeating-conic-gradient(from 3deg at 92% 118%, var(--thread) 0 0.8deg, transparent 0.8deg 9deg);
   }
+  &[data-world='trails'] {
+    /* The lines of a map, higher and higher. */
+    --from: color-mix(in srgb, var(--oc-green-9) 60%, var(--oc-gray-9));
+    --to: var(--oc-teal-9);
+    --shine: var(--oc-yellow-4);
+    --accent: var(--oc-teal-8);
+    --pattern: repeating-radial-gradient(ellipse 120% 100% at 86% 112%, transparent 0 25px, var(--thread) 25px 27px);
+  }
   &[data-world='warcraft3'] {
     --from: color-mix(in srgb, var(--oc-gray-9) 58%, var(--oc-indigo-9));
     --to: var(--oc-gray-9);
