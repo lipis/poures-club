@@ -1,17 +1,39 @@
 // A member's own poker place (control/poker_house.py). On its form a rule that is
-// tapped is dealt on the next card of the hand, and tapped again it goes: one of
-// each subject, and as many as the cards. On the page of the swap, what the hand
-// would be with the two cards that are picked. Without scripts both forms work
-// the same, only blind.
+// tapped moves into the house and is dealt on the next card of the hand, and tapped
+// again it goes: one of each subject, and as many as the cards. On the page of the
+// swap, what the hand would be with the two cards that are picked. Without scripts
+// both forms work the same, only blind.
 import {all} from '../common/dom';
 import {becomePage} from '../common/nav';
 
+const ON_BALCONY = 'smoke-out';
+
 const subject = (rule: string): string => rule.split('-')[0];
+
+// The parts of the house that go with what is tapped (poker_home.shows()).
+const build = (form: HTMLFormElement): void => {
+  const tapped = all<HTMLInputElement>(':checked', form);
+  const holds = new Set(
+    tapped.flatMap((box) => [box.value, subject(box.value)]),
+  );
+  // What the house covers is there until they say that there is none.
+  for (const none of all<HTMLInputElement>('[value=none]', form)) {
+    if (!none.checked) holds.add(none.name);
+  }
+  for (const part of all<SVGGElement>('[data-home]')) {
+    const words = (part.dataset.home || '').split(' ');
+    const there = words.every(
+      (word) => word.startsWith('!') !== holds.has(word.replace('!', '')),
+    );
+    part.classList.toggle('is-off', !there);
+  }
+};
 
 const initRules = (form: HTMLFormElement): void => {
   const most = Number(form.dataset.house);
   const order = form.querySelector<HTMLInputElement>('[name=order]');
   const rules = all<HTMLInputElement>('[name=rule]', form);
+  const balcony = form.querySelector<HTMLInputElement>('[name=balcony]');
   const cards = all('.house-card');
   if (!order) return;
   let picked = order.value.split(',').filter(Boolean);
@@ -55,11 +77,12 @@ const initRules = (form: HTMLFormElement): void => {
     const {hash, href} = window.location;
     const url = new URL(href);
     url.searchParams.set('order', order.value);
-    url.searchParams.delete('has');
-    url.searchParams.delete('fire');
-    const more = '[name=has]:checked, [name=fire]:checked';
+    for (const box of all<HTMLInputElement>('[type=checkbox]', form)) {
+      url.searchParams.delete(box.name);
+    }
+    const more = ':checked:not([name=rule])';
     for (const box of all<HTMLInputElement>(more, form)) {
-      url.searchParams.append(box.name, box.value);
+      url.searchParams.set(box.name, box.value);
     }
     const here = url.pathname + url.search;
     becomePage(here + hash);
@@ -77,6 +100,14 @@ const initRules = (form: HTMLFormElement): void => {
       else picked[at] = box.value;
       update();
     }
+    // Whoever smokes on the balcony needs one.
+    if (balcony && box.value === ON_BALCONY && box.checked) {
+      balcony.checked = true;
+    } else if (box === balcony && !box.checked) {
+      picked = picked.filter((key) => key !== ON_BALCONY);
+      update();
+    }
+    build(form);
     keepTaps();
   });
   update();
@@ -99,7 +130,28 @@ const initSwap = (form: HTMLFormElement): void => {
   });
 };
 
+// The street of all the places (macro/poker_street.html) starts from its next stop, or
+// from one's own. A tap on a house opens its line in the table.
+const initStreet = (view: HTMLElement): void => {
+  const first =
+    view.querySelector('.is-stop') || view.querySelector('.is-mine');
+  if (first) {
+    const at = first.getBoundingClientRect();
+    const {left, width} = view.getBoundingClientRect();
+    view.scrollLeft += at.left + at.width / 2 - left - width / 2;
+  }
+  view.addEventListener('click', (event) => {
+    const link = (event.target as Element).closest('[href^="#"]');
+    if (!link) return;
+    const line = document.querySelector(link.getAttribute('href') || '');
+    const details = line?.querySelector('details');
+    if (details) details.open = true;
+  });
+};
+
 export const initHouse = (): void => {
+  const street = document.querySelector<HTMLElement>('[data-street]');
+  if (street) initStreet(street);
   const rules = document.querySelector<HTMLFormElement>('[data-house]');
   if (rules) initRules(rules);
   const swap = document.querySelector<HTMLFormElement>('[data-house-swap]');

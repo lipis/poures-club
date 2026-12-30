@@ -1,14 +1,16 @@
 # extends 'base.html'
 # import 'macro/google_photos.html' as google with context
 # import 'macro/poker_house.html' as cards
+# import 'macro/poker_home.html' as homes
 # from 'macro/founder_note.html' import founder_note with context
 
 # block head
   <meta name="robots" content="noindex, nofollow">
 # endblock
 
-## All of it with taps: every rule there is on one page, and each one that is
-## tapped is dealt on a card of the hand, which stays in sight (site/house.ts).
+## All of it with taps: every rule there is on one page, and each one that is tapped
+## moves into the house, which stays in sight, and is dealt on a card of the hand
+## (site/house.ts).
 ## Without scripts the hand changes with Save. Whoever runs the club has the same for
 ## anybody's place, with their face next to its name, and a button that also goes on to
 ## the next one that isn't set up. The photo comes and goes by itself, without Save.
@@ -20,7 +22,13 @@
         # if not mine
           {{founder_note('poker')}}
         # endif
-        <p class="house-lead">{{_('Έως {n} κανόνες, ένας σε κάθε φύλλο.', n=most)}}</p>
+        <p class="house-lead">{{_('Έως {n} κανόνες, ένας σε κάθε φύλλο. Ό,τι πατάς μπαίνει στο σπίτι.', n=most)}}</p>
+        <div class="home-view">
+          {{homes.home(house, every=True)}}
+          # for area, gang in turfs
+            {{homes.turf(house, area, gang)}}
+          # endfor
+        </div>
         <div class="house-felt" style="{{felt_css(house.user)}}">
           {{cards.hand(house, all_five=True)}}
         </div>
@@ -58,12 +66,16 @@
           <span class="control-label">{{_('Βάζει το σπίτι')}}</span>
           <div>
             {{cards.kit(house)}}
-            <p class="help-block">{{_('Κανονικά πράγματα, όχι φασόλια για μάρκες.')}} {{_('Ό,τι λείπει, σβήσ’ το: το φέρνει κάποιος άλλος.')}}</p>
+            <p class="help-block">{{_('Κανονικά πράγματα, όχι φασόλια για μάρκες.')}} {{_('Ό,τι λείπει το φέρνει κάποιος άλλος.')}}</p>
           </div>
         </div>
         <div class="house-topic">
-          <span class="control-label">{{_('Τζάκι')}}</span>
-          {{cards.hearth(house)}}
+          <span class="control-label">{{_('Έχει')}}</span>
+          {{cards.has(house)}}
+        </div>
+        <div class="house-topic">
+          <span class="control-label">{{_('Πού είναι')}}</span>
+          {{cards.where(house, turfs|map(attribute=0))}}
         </div>
         # for topic, name, options in topics
           <div class="house-topic">
