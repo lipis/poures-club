@@ -38157,6 +38157,8 @@ class AppTest(unittest.TestCase):
         model.FamilyPhoto(home=home, taken=datetime(2019, 7, 13), taken_hour=True).put().id()
       )
       model.FamilyImage(id='%d-full' % photo_id, data=self.jpeg()).put()
+      note = {'day': date(2027, 1, 3), 'spark': 'go', 'text': 'A secret of ' + name}
+      note_id = model.FamilyNote(home=home, person=kid.id(), **note).put().id()
       waiting = people(home=home, nickname='At ' + name, username='at', at_door=True).put()
       homes[home] = {
         'user_db': user_db,
@@ -38179,12 +38181,19 @@ class AppTest(unittest.TestCase):
           'surface': 'paper',
           'taken': now,
           'idea_id': 1,
+          'note_id': note_id,
         },
       }
 
     kept = lambda: {
       db.key: db.to_dict()
-      for kind in (people, model.FamilyDrawing, model.FamilyFace, model.FamilyPhoto)
+      for kind in (
+        people,
+        model.FamilyDrawing,
+        model.FamilyFace,
+        model.FamilyNote,
+        model.FamilyPhoto,
+      )
       for db in kind.query()
     }
     rules = [rule for rule in self.app.url_map.iter_rules() if rule.rule.startswith('/family/')]
@@ -38213,6 +38222,8 @@ class AppTest(unittest.TestCase):
         for name in homes[other]['names']:
           self.assertFalse(name in text, (home, path, name))
       text = self.client.get('/family/').get_data(as_text=True)
+      # What a kid writes to their uncles isn't there for a parent either.
+      self.assertNotIn('A secret of', text)
       for name in homes[home]['names'] - {'/family/%d/' % homes[home]['waits']}:
         self.assertTrue(name in text, (home, name))
       self.assertIn('At ' + homes[home]['kid'], text)
@@ -39142,6 +39153,7 @@ class AppTest(unittest.TestCase):
     clock = mock.Mock(time=lambda: now() + ahead.total_seconds())
     names = ('slam_store', 'family', 'model.family', 'control.family')
     names += ('control.family_midnight', 'control.family_morning', 'control.family_room')
+    names += ('control.family_box',)
     with contextlib.ExitStack() as stack:
       stack.enter_context(mock.patch.object(Later, 'ahead', ahead))
       for name in names:
@@ -39513,7 +39525,7 @@ class AppTest(unittest.TestCase):
   def test_the_good_morning_of_those_without_an_account_is_on_the_phone_of_a_parent(self):
     sent, model = self.mock_webpush(), self.model
     keeper = self.small_family()
-    bell = 'data-morning="/family/mornings/"'
+    bell = 'class="family-morning '
 
     def write(username, email):
       person_db = model.FamilyPerson.get_by('username', username)
@@ -39524,11 +39536,12 @@ class AppTest(unittest.TestCase):
       self.sign_out()
       self.login(keeper) if email == 'keeper' else self.google(email + '@example.com')
 
-    # They have one of their own, so it is for nobody else.
+    # They have one of their own, so it is for nobody else. Their uncles have another one.
     for email in ('keeper', 'sis', 'rena'):
       as_(email)
       self.assertNotIn(bell, self.page('/family/') + self.page('/family/@kid/'))
-      self.assertEqual(self.tap_bell('hers').status_code, 404)
+      if email != 'keeper':
+        self.assertEqual(self.tap_bell('hers').status_code, 404)
     write('kid', '')
     for email, hears in (('keeper', False), ('rena', False), ('sis', True)):
       as_(email)
@@ -39700,6 +39713,344 @@ class AppTest(unittest.TestCase):
     self.mock_webpush(status=410)
     self.at_ten(2027, 3, 2)
     self.assertEqual(model.FamilyDevice.query().count(), 0)
+
+  def drop(self, person, text, spark='year'):
+    """A paper goes in the box of a Sunday, for one of the small ones."""
+    person_db = self.model.FamilyPerson.get_by('username', person)
+    data = {'person': person_db and person_db.key.id(), 'spark': spark, 'text': text}
+    return self.client.post('/family/box/', json=data)
+
+  def test_the_small_ones_of_a_family_have_a_box_on_a_sunday(self):
+    self.small_family()
+    self.sign_out()
+    self.come_in('kid')
+    box = 'data-family-box="/family/box/"'
+    for when, is_open in (
+      ((2027, 1, 2, 23, 59), False),
+      ((2027, 1, 3, 0, 1), True),
+      ((2027, 1, 3, 23, 58), True),
+      ((2027, 1, 4, 0, 1), False),
+      ((2027, 1, 6, 12), False),
+    ):
+      with self.family_at(*when):
+        self.assertEqual(box in self.page('/family/'), is_open, when)
+    with self.family_at(2027, 1, 3, 10, 30):
+      page = self.page('/family/')
+      # Before anything else, and it says who is going to read it.
+      self.assertLess(page.index(box), page.index('<header class="family-hero'))
+      self.assertIn('Μόνο για: Lipis<', page)
+      self.assertIn('Έχεις μια ιδέα; <b>Τι να κάνουμε όλοι μαζί το 2027;</b>', page)
+      self.assertEqual((page.count('data-drop='), page.count('data-spark=')), (1, 5))
+      self.assertIn('data-state="asks" data-left="5"', page)
+      note_id = self.drop('kid', '  ένα βράδυ\n με σκηνές ').get_json()['note']
+      [note_db] = self.model.FamilyNote.query()
+      self.assertEqual((note_db.key.id(), note_db.text), (note_id, 'ένα βράδυ με σκηνές'))
+      self.assertEqual((note_db.day, note_db.spark), (date(2027, 1, 3), 'year'))
+      # A second tap is the same paper.
+      self.assertEqual(self.drop('kid', 'ένα βράδυ με σκηνές').get_json(), {'note': note_id})
+      page = self.page('/family/')
+      self.assertIn('data-state="asks" data-left="4"', page)
+      self.assertIn('Έχεις κι άλλη; <b>Τι να φτιάξουμε με τα χέρια μας;</b>', page)
+      # There are five of them, and no more.
+      for text in ('β', 'γ', 'δ'):
+        self.assertEqual(self.drop('kid', text, 'make').status_code, 200)
+      for text, spark, person, code in (
+        ('', 'go', 'kid', 400),
+        ('α', 'nope', 'kid', 400),
+        ('α', None, 'kid', 400),
+        ('α', 'go', 'teen', 404),
+        ('α', 'go', 'sis', 404),
+        ('α', 'go', 'nobody', 404),
+      ):
+        self.assertEqual(self.drop(person, text, spark).status_code, code, (text, spark, person))
+      self.assertEqual(self.client.post('/family/box/', data='x').status_code, 404)
+      self.assertEqual(self.drop('kid', 'ε' * 300).status_code, 200)
+      self.assertEqual(self.drop('kid', 'ζ').status_code, 409)
+      self.assertIn('data-state="full" data-left="0"', self.page('/family/'))
+      self.assertEqual(max(len(db.text) for db in self.model.FamilyNote.query()), 100)
+      # The others in the house have theirs, and whoever isn't small has none.
+      self.sign_out()
+      self.come_in('teen')
+      self.assertIn('data-state="asks" data-left="5"', self.page('/family/'))
+      for email in ('sis', 'rena'):
+        self.sign_out()
+        self.google(email + '@example.com')
+        self.assertNotIn('class="family-box"', self.page('/family/'))
+        self.assertEqual(self.drop('kid', 'α').status_code, 404)
+
+    # What was on the paper at midnight still goes in, and it is one of that Sunday's.
+    self.sign_out()
+    self.google('teen@example.com')
+    for when, code in (((2027, 1, 4, 0, 40), 200), ((2027, 1, 4, 1, 1), 409), ((2027, 1, 9), 409)):
+      with self.family_at(*when):
+        self.assertEqual(self.drop('teen', 'αργά').status_code, code, when)
+    [note_db] = [db for db in self.model.FamilyNote.query() if db.text == 'αργά']
+    self.assertEqual(note_db.day, date(2027, 1, 3))
+    # The next one is empty again.
+    with self.family_at(2027, 1, 10, 0, 1):
+      self.assertIn('data-state="asks" data-left="5"', self.page('/family/'))
+      self.assertEqual(self.drop('teen', 'νωρίς').status_code, 200)
+
+  def test_the_ideas_of_the_small_ones_are_only_for_their_uncles(self):
+    model, keeper = self.model, self.small_family()
+    sis = model.FamilyPerson.get_by('username', 'sis')
+    self.put_in_family(self.bob, 'brother')
+    self.client.post('/family/', data={'nickname': 'Gran', 'relation': 'mother'})
+    him = {'nickname': 'Ted', 'relation': 'sister-husband', 'sister_husband_of': sis.key.id()}
+    self.client.post('/family/', data=him)
+    for name in ('gran', 'ted'):
+      person_db = model.FamilyPerson.get_by('username', name)
+      person_db.email = name + '@example.com'
+      person_db.put()
+
+    def as_(who):
+      self.sign_out()
+      members = {'keeper': keeper, 'bob': self.bob, 'carol': self.carol}
+      self.login(members[who]) if who in members else self.google(who + '@example.com')
+      return self.page('/family/')
+
+    with self.family_at(2027, 1, 3, 12):
+      as_('kid')
+      self.drop('kid', 'να πάμε στο διάστημα')
+      # It is in the hand of who wrote it for another minute.
+      self.assertNotIn('διάστημα</p>', as_('keeper'))
+    with self.family_at(2027, 1, 3, 12, 2):
+      for who, reads in (
+        ('keeper', True),
+        ('bob', True),
+        ('sis', False),
+        ('ted', False),
+        ('gran', False),
+        ('rena', False),
+        ('kid', False),
+        ('teen', False),
+      ):
+        page = as_(who)
+        self.assertEqual('<p>να πάμε στο διάστημα</p>' in page, reads, who)
+        self.assertEqual('id="ideas"' in page, reads, who)
+        self.assertEqual('💡</span> <b>Καινούριες ιδέες: Kid' in page, reads, who)
+      # The box says the same.
+      self.assertRegex(as_('kid'), 'Μόνο για: (Lipis, Bob|Bob, Lipis)<')
+      as_('teen')
+      self.drop('teen', 'Home Alone', 'watch')
+
+    # They stay on the page until the first of the next Sunday, and then they are behind a tap.
+    with self.family_at(2027, 1, 9, 23):
+      page = as_('bob')
+      self.assertIn('<span>3 Ιανουαρίου</span>', page)
+      self.assertIn('<small>Ποια ταινία να δούμε;</small>', page)
+      self.assertNotIn('Παλιότερες ιδέες', page)
+      self.assertNotIn('Καινούριες ιδέες', page)
+    with self.family_at(2027, 1, 10, 9):
+      self.assertNotIn('Παλιότερες ιδέες', as_('bob'))
+      as_('kid')
+      self.drop('kid', 'πίτσα', 'eat')
+    with self.family_at(2027, 1, 10, 9, 2):
+      last, older = as_('bob').split('Παλιότερες ιδέες')
+      self.assertIn('<p>πίτσα</p>', last)
+      self.assertNotIn('<p>Home Alone</p>', last)
+      self.assertIn('<h3>3 Ιανουαρίου 2027</h3>', older)
+      self.assertLess(older.index('Home Alone'), older.index('διάστημα'))
+    # And without a new one it isn't the last one for ever.
+    with self.family_at(2027, 1, 18):
+      page = as_('bob')
+      self.assertLess(page.index('Παλιότερες ιδέες'), page.index('<p>πίτσα</p>'))
+      self.assertIn('Τις διαβάζουν μόνο:', page)
+
+    # In another house, only whoever is an uncle there: not its keeper, whose kid it is, and not
+    # who has a key to it. The keeper can try the box out, on any day.
+    house = self.open_house(self.carol)
+    as_('carol')
+    zoe = {'nickname': 'Zoe', 'relation': 'daughter', 'birthday': '2020-05-01'}
+    self.client.post('/family/', data=zoe)
+    with self.family_at(2027, 1, 17, 12):
+      self.assertNotIn('family-box', self.page('/family/'))
+      self.client.post('/family/', data={'nickname': 'Tom', 'relation': 'brother'})
+      page = self.page('/family/')
+      # Zoe is too small for an account, so she writes on this one, and there is no other.
+      self.assertIn('data-family-box="/family/box/"', page)
+      self.assertIn('Μόνο για: Tom<', page)
+      self.assertNotIn('id="ideas"', page)
+      self.drop('zoe', 'μια γάτα', 'animal')
+    tom = model.FamilyPerson.get_by('username', 'tom')
+    tom.email = 'tom@example.com'
+    tom.put()
+    with self.family_at(2027, 1, 18, 12):
+      page = as_('carol')
+      self.assertNotIn('γάτα', page)
+      self.assertNotIn('data-family-box="/family/box/"', page)
+      self.assertEqual(page.count('data-family-box=""'), 1)
+      self.assertIn('Πρόβα: δες το κουτί τους', page)
+      self.assertNotIn('Να χτυπάω εδώ όταν γράφουν;', page)
+      page = as_('tom')
+      self.assertIn('<p>μια γάτα</p>', page)
+      self.assertNotIn('Πρόβα', page)
+      self.assertNotIn('γάτα', as_('keeper') + as_('bob'))
+      as_('keeper')
+      self.client.post('/family/homes/enter/', data={'home': house.home})
+      page = self.page('/family/')
+      self.assertIn('Zoe', page)
+      self.assertNotIn('γάτα', page)
+    with self.family_at(2027, 1, 17, 12):
+      self.assertNotIn('data-family-box="/family/box/"', self.page('/family/'))
+      self.assertEqual(self.drop('zoe', 'α').status_code, 404)
+
+  def test_a_paper_can_be_taken_out_of_the_box_for_a_minute(self):
+    self.small_family()
+    notes, sent = self.model.FamilyNote, self.mock_webpush()
+    self.tap_bell('uncles')
+    del sent[:]
+    self.sign_out()
+    self.come_in('teen')
+    self.sign_out()
+    self.come_in('kid')
+    out = lambda note_id: self.client.post('/family/box/%d/out/' % note_id).status_code
+    with self.family_at(2027, 1, 3, 12):
+      note_id = self.drop('kid', 'λάθος').get_json()['note']
+      self.assertIn('data-left="4"', self.page('/family/'))
+      self.sign_out()
+      self.google('teen@example.com')
+      self.assertEqual(out(note_id), 404)
+      self.sign_out()
+      self.google('kid@example.com')
+      self.assertEqual((out(note_id), notes.query().count()), (200, 0))
+      self.assertEqual(out(note_id), 404)
+      self.assertIn('data-left="5"', self.page('/family/'))
+      # Nobody heard anything of it.
+      self.run_tasks()
+      self.assertEqual(sent, [])
+      note_id = self.drop('kid', 'σωστό').get_json()['note']
+    with self.family_at(2027, 1, 3, 12, 2):
+      self.assertEqual((out(note_id), notes.query().count()), (409, 1))
+
+  def test_an_idea_rings_on_the_phones_of_their_uncles(self):
+    sent, keeper = self.mock_webpush(), self.small_family()
+    self.put_in_family(self.bob, 'brother')
+    asks, place = 'Να χτυπάω εδώ όταν γράφουν;', 'class="ideas-bell '
+    # The keeper taps the bell for it, and the other one hears it with the rest of the club's.
+    self.assertIn(place + '" data-morning="/family/mornings/"', self.page('/family/'))
+    self.assertEqual(self.tap_bell('keepers').get_json(), {'on': True})
+    [(_endpoint, says, _how)] = sent
+    self.assertEqual(says['body'], 'Έτσι θα χτυπάω όταν τα παιδιά έχουν μια ιδέα.')
+    self.assertIn(place + 'is-quiet"', self.page('/family/'))
+    self.sign_out()
+    self.login(self.bob)
+    self.assertIn(asks, self.page('/family/'))
+    self.turn_on_push(self.bob)
+    self.assertNotIn(asks, self.page('/family/'))
+    # Of the others nobody hears it, also when their phone rings for something else.
+    self.sign_out()
+    self.come_in('teen')
+    self.tap_bell('teens')
+    self.sign_out()
+    self.come_in('kid')
+    del sent[:]
+
+    def heard():
+      self.run_tasks()
+      found = {endpoint: says for endpoint, says, _how in sent}
+      self.assertEqual(len(found), len(sent))
+      del sent[:]
+      return found
+
+    phones = {self.phone('keepers')['endpoint'], self.SUBSCRIPTION['endpoint']}
+    with self.family_at(2027, 1, 3, 12):
+      first = self.drop('kid', 'πίτσα', 'eat').get_json()['note']
+      found = heard()
+    self.assertEqual(set(found), phones)
+    for says in found.values():
+      self.assertEqual(says['title'], '💡 Kid έχει μια ιδέα!')
+      self.assertEqual(says['body'], 'Τι να φάμε την επόμενη φορά; πίτσα')
+      self.assertTrue(says['url'].endswith('/family/?idea=%d#ideas' % first), says['url'])
+      self.assertTrue(says['again'])
+    tag = found[self.SUBSCRIPTION['endpoint']]['tag']
+    # The next one takes the place of that, with both of them in it.
+    with self.family_at(2027, 1, 3, 12, 5):
+      self.drop('kid', 'ένα ρομπότ', 'make')
+      says = heard()[self.SUBSCRIPTION['endpoint']]
+    self.assertEqual((says['title'], says['tag']), ('💡 Kid έχει 2 ιδέες!', tag))
+    self.assertEqual(
+      says['body'].split('\n'),
+      ['Τι να φτιάξουμε με τα χέρια μας; ένα ρομπότ', 'Τι να φάμε την επόμενη φορά; πίτσα'],
+    )
+    # On another Sunday it is another one.
+    with self.family_at(2027, 1, 10, 12):
+      self.drop('kid', 'κάστρα', 'play')
+      says = heard()[self.SUBSCRIPTION['endpoint']]
+    self.assertEqual(says['title'], '💡 Kid έχει μια ιδέα!')
+    self.assertNotEqual(says['tag'], tag)
+
+    # In the language of each phone, and never in the morning, which is for the small ones.
+    self.sign_out()
+    self.login(keeper)
+    self.client.set_cookie('lang', 'en')
+    self.tap_bell('keepers')
+    self.client.set_cookie('lang', 'el')
+    del sent[:]
+    self.at_ten(2027, 1, 13)
+    self.assertEqual([one[0] for one in sent], [self.phone('teens')['endpoint']])
+    del sent[:]
+    self.sign_out()
+    self.google('kid@example.com')
+    with self.family_at(2027, 1, 17, 12):
+      self.drop('kid', 'βόλτα', 'go')
+      found = heard()
+    self.assertEqual(found[self.phone('keepers')['endpoint']]['title'], '💡 Kid has an idea!')
+    self.assertEqual(found[self.SUBSCRIPTION['endpoint']]['title'], '💡 Kid έχει μια ιδέα!')
+    # Once it is off it is off.
+    self.sign_out()
+    self.login(keeper)
+    self.assertEqual(self.tap_bell('keepers', on=False).get_json(), {'on': False, 'keeps': False})
+    self.sign_out()
+    self.google('kid@example.com')
+    with self.family_at(2027, 1, 24, 12):
+      self.drop('kid', 'βόλτα', 'go')
+      self.assertEqual(set(heard()), {self.SUBSCRIPTION['endpoint']})
+
+  def test_the_box_of_those_without_an_account_is_on_the_page_of_a_parent(self):
+    model, keeper = self.model, self.small_family()
+    for name in ('kid', 'teen'):
+      person_db = model.FamilyPerson.get_by('username', name)
+      person_db.email = ''
+      person_db.put()
+    self.sign_out()
+    self.google('sis@example.com')
+    with self.family_at(2027, 1, 3, 12):
+      page = self.page('/family/')
+      self.assertIn('Ποιος το έγραψε;', page)
+      self.assertEqual((page.count('data-drop='), page.count('data-left="5"')), (2, 2))
+      self.assertIn('data-state="asks" data-left="10"', page)
+      self.assertEqual(self.drop('kid', 'μια κούνια', 'make').status_code, 200)
+      self.assertEqual(self.drop('teen', 'κιθάρα', 'learn').status_code, 200)
+      self.assertEqual(self.drop('sis', 'ησυχία').status_code, 404)
+      self.assertNotIn('id="ideas"', self.page('/family/'))
+    self.sign_out()
+    self.login(keeper)
+    with self.family_at(2027, 1, 3, 12, 5):
+      page = self.page('/family/')
+      self.assertIn('Καινούριες ιδέες: Teen, Kid', page)
+      self.assertRegex(page, r'(?s)<p>μια κούνια</p>.{0,300} Kid</b>')
+      # In the end nothing is kept of whoever is out of the family.
+      ids = [model.FamilyPerson.get_by('username', name).key.id() for name in ('kid', 'teen')]
+      self.client.post('/family/%d/remove/' % ids[0])
+      self.assertNotIn('κούνια', self.page('/family/'))
+      self.client.post('/family/%d/remove/' % ids[1])
+      self.assertEqual([db.text for db in model.FamilyNote.query()], ['κιθάρα'])
+
+  def test_the_good_morning_of_a_sunday_leads_to_the_box(self):
+    sent = self.mock_webpush()
+    self.small_family()
+    self.sign_out()
+    self.come_in('kid')
+    self.tap_bell('kid')
+    del sent[:]
+    self.at_ten(2027, 1, 3)
+    [(_endpoint, says, _how)] = sent
+    asks = 'Τι να κάνουμε όλοι μαζί το 2027;'
+    self.assertEqual(says['body'].split('\n')[0], '💡 Το κουτί των ιδεών άνοιξε! ' + asks)
+    self.assertTrue(says['url'].endswith('/family/?morning=0103#box'), says['url'])
+    with self.family_at(2027, 1, 3, 10, 1):
+      self.assertIn('id="box"', self.page('/family/?morning=0103'))
 
   def test_whoever_the_keeper_lets_adds_family_photos_too(self):
     import slam_store
