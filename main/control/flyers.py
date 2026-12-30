@@ -27,6 +27,7 @@ from .band import PICTURE
 from .band import saved as band_file
 from .gigs import KEY
 from .gigs import about_band
+from .gigs import name_version
 from .gigs import on_tv
 from .gigs import part_sound
 from .gigs import picture_url
@@ -184,7 +185,24 @@ def tv_band_picture(name, version):
   picture_db = model.RunPicture.get_by_id(PICTURE % name)
   if not picture_db or picture_db.version[:12] != version:
     flask.abort(404)
-  response = flask.Response(picture_db.data, mimetype='image/jpeg')
+  return as_picture(picture_db.data, 'image/jpeg')
+
+
+@app.route('/tv/band/name-<version>.svg')
+def tv_band_name(version):
+  """The name of the band as they paint it (gigs.about_band())."""
+  file = band_file() if door() else on_tv()[1]
+  if not file or name_version(file) != version:
+    flask.abort(404)
+  painted = file['lettering']
+  page = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %s %s"><path id="name" d="%s"/></svg>'
+  )
+  return as_picture(page % (painted['width'], painted['height'], painted['path']), 'image/svg+xml')
+
+
+def as_picture(data, mimetype):
+  response = flask.Response(data, mimetype=mimetype)
   response.headers['X-Robots-Tag'] = 'noindex, nofollow'
   response.headers['Cache-Control'] = 'private, max-age=86400'
   return response
