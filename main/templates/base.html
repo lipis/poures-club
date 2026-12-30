@@ -34,6 +34,9 @@
     # block header
     # endblock
     <div class="{% block container_class %}container{% endblock %}">
+      # if other_houses
+        # include 'bit/house_bar.html'
+      # endif
       # include 'bit/notifications.html'
       ## The page of a member's only club is their homepage: dinners and birthdays on top,
       ## the rest of the homepage's cards under it.

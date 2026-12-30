@@ -1,5 +1,6 @@
 {%- import 'macro/team.html' as box -%}
 {%- set page = html_class or '' -%}
+{%- set in_family = page.split(' ')[0] == 'family-page' -%}
 {%- set sections = [
   ('welcome', page == 'welcome', 'Βαθμολογία', 'trophy'),
   ('clubs', page == 'clubs-page' or request.endpoint == 'club_manage', 'Club', 'dice-5'),
@@ -187,7 +188,7 @@
               <a class="account-item {{'active' if request.endpoint == desk.endpoint}}" href="{{url_for(desk.endpoint)}}"><span class="bi bi-fw bi-clipboard-check"></span> {{_(desk.whose)}}</a>
             # endif
             # if family_person()
-              <a class="account-item {{'active' if page == 'family-page'}}" href="{{url_for('family')}}"><span class="bi bi-fw bi-house-heart"></span> {{_('Η οικογένεια')}}</a>
+              <a class="account-item {{'active' if in_family}}" href="{{url_for('family')}}"><span class="bi bi-fw bi-house-heart"></span> {{_('Η οικογένεια')}}</a>
             # endif
             ## For some it is the only thing they are in, so it can't be only in History.
             # set my_summits = account_summits(me)
@@ -244,7 +245,7 @@
             <a class="account-item {{'active' if page == 'outsider-details'}}" href="{{url_for('outsider_details')}}"><span class="bi bi-fw bi-pencil"></span> {{_('Φτιάξε το προφίλ σου')}}</a>
             <a class="account-item {{'active' if page == 'teams-page'}}" href="{{url_for('team_list')}}"><span class="bi bi-fw bi-people"></span> {{_('Οι ομάδες')}}</a>
             # if family_person()
-              <a class="account-item {{'active' if page == 'family-page'}}" href="{{url_for('family')}}"><span class="bi bi-fw bi-house-heart"></span> {{_('Η οικογένεια')}}</a>
+              <a class="account-item {{'active' if in_family}}" href="{{url_for('family')}}"><span class="bi bi-fw bi-house-heart"></span> {{_('Η οικογένεια')}}</a>
             # endif
             <div class="account-row">
               <span><span class="bi bi-fw bi-globe2"></span> {{_('Γλώσσα')}}</span>
