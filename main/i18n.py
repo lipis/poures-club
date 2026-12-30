@@ -3953,7 +3953,8 @@ EN = {
   'Μπαίνει κάποιος και δεν ξέρει τι θέλει. Τι του λες;': 'Somebody walks in and doesn’t know what they want. What do you tell them?',
   'Μια κουβέντα για όποιον δεν έχει όρεξη σήμερα;': 'A word for whoever isn’t in the mood today?',
   'Η καθεμιά βρίσκει μόνη της τη μέρα της.': 'Each one finds its day by itself.',
-  'Άλλαξες γνώμη;': 'Changed your mind?',
+  'Όσα πρόσθεσες': 'What you added',
+  'Πάτα μια φωτογραφία και δες πού μπήκε.': 'Tap a photo to see where it went.',
   'Να φύγει η κουβέντα;': 'Take the line back?',
   # The special stories of that page (road_jokes.py)
   '{n} βουνά': '{n} mountains',

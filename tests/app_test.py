@@ -5312,6 +5312,12 @@ class AppTest(unittest.TestCase):
     self.assertEqual(album.count('<figcaption>'), 1)
     self.assertIn('>Run 1</a>', album)
 
+    # Those of today are listed at the end, each with the way to its place.
+    mine = page[page.index('id="own"') :].partition('</section>')[0]
+    self.assertIn('<details open>', mine)
+    ways = re.findall(r'href="#photo-(\w+)"', mine)
+    self.assertCountEqual(ways, [id for _part, id in shots()])
+
     # The same one again changes nothing, also from another account.
     google.pick('road', {'p1': self.a_shot(8), 'another': self.a_shot(5)})
     self.assertEqual(len(shots()), 7)
@@ -5338,6 +5344,8 @@ class AppTest(unittest.TestCase):
 
     # And one that they take back is gone, with its picture.
     self.login(rider)
+    today.return_value += timedelta(days=1)
+    self.assertRegex(self.client.get(self.at('road')).text, r'<details\s*>\s*<summary>Όσα')
     gone = re.search(r'own-(\w+)', urls[0])[1]
     self.client.post(self.at('road') + 'own/%s/delete/' % gone)
     self.assertNotIn(gone, self.client.get(self.at('road')).text)

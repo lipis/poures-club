@@ -1,5 +1,6 @@
 ## At the end of the page, only for whoever it is about and whoever made it: more photos, and
-## whatever they added themselves (road_own.py), to take back.
+## whatever they added themselves (road_own.py), to find or to take back. It is open on the day
+## that a photo came in, for whoever wonders where it went.
 # import 'macro/google_photos.html' as google with context
 
 # macro bin(what, sure)
@@ -13,12 +14,15 @@
   {{google.button('road', _('Πρόσθεσε κι άλλες φωτογραφίες'), look='btn-default')}}
   <p>{{_('Η καθεμιά βρίσκει μόνη της τη μέρα της.')}}</p>
   # if own.photos or own.lines or own.said
-    <details>
-      <summary>{{_('Άλλαξες γνώμη;')}}</summary>
+    <details {{'open' if own.photos|selectattr('added', 'equalto', today)|list}}>
+      <summary>{{_('Όσα πρόσθεσες')}} <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+      # if own.photos
+        <p>{{_('Πάτα μια φωτογραφία και δες πού μπήκε.')}}</p>
+      # endif
       <ul class="road-own-photos">
         # for one in own.photos|reverse
           <li>
-            <img src="{{url_for('road_own_photo', photo_id=one.id)}}" alt="" width="{{one.width}}" height="{{one.height}}" loading="lazy">
+            <a href="#photo-{{one.id}}"><img src="{{url_for('road_own_photo', photo_id=one.id)}}" alt="{{log.day_of(one)|date_text('short') if one.at else _('Φωτογραφία')}}" width="{{one.width}}" height="{{one.height}}" loading="lazy"></a>
             {{bin(one.id, _('Να διαγραφεί η φωτογραφία;'))}}
           </li>
         # endfor
