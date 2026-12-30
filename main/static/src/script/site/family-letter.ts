@@ -1,7 +1,6 @@
 // The desk of the family's keeper (family_letter.html). Their line in a letter
 // is kept as they write it, and a button that takes the letter to somebody
-// writes down that it went.
-import {all} from '../common/dom';
+// writes down that it went: WhatsApp, or the link for any other app.
 import {refresh} from '../common/nav';
 import {later, pageSignal} from '../common/page';
 import {savedNote} from '../common/saved';
@@ -43,7 +42,7 @@ export const initFamilyLetter = (): void => {
         method: 'POST',
         body: data,
         credentials: 'same-origin',
-        keepalive: true, // the mail that opens takes the screen
+        keepalive: true, // the chat that opens takes the screen
         signal: mine.signal,
       });
       // A signed-out session redirects to the sign-in page: not kept.
@@ -75,16 +74,28 @@ export const initFamilyLetter = (): void => {
   });
   form.addEventListener('submit', (event) => event.preventDefault());
 
-  const phone = window.matchMedia('(pointer: coarse)').matches;
-  for (const way of all<HTMLAnchorElement>('[data-letter-send]', form)) {
-    // A computer may have no program for mail, but Gmail is a page.
-    if (way.dataset.gmail && !phone) {
-      way.href = way.dataset.gmail;
-      way.target = '_blank';
-      way.rel = 'noopener';
+  const gone = async (then: number): Promise<void> => {
+    if (await keep(true)) later(() => void refresh(), then);
+  };
+  form
+    .querySelector('[data-letter-chat]')
+    ?.addEventListener('click', () => void gone(600));
+  const button = form.querySelector<HTMLElement>('[data-letter-link]');
+  button?.addEventListener('click', async () => {
+    const {letterLink: url = '', text, done = ''} = button.dataset;
+    const phone = window.matchMedia('(pointer: coarse)').matches;
+    try {
+      if (phone && navigator.share) {
+        await navigator.share({text, url});
+        void gone(600);
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      button.textContent = done;
+      void gone(1500); // time to read that
+    } catch (error) {
+      // They closed the list of apps. Without a clipboard the link is there to copy.
+      if ((error as Error).name !== 'AbortError') window.prompt('', url);
     }
-    way.addEventListener('click', async () => {
-      if (await keep(true)) later(() => void refresh(), 600);
-    });
-  }
+  });
 };

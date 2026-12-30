@@ -5998,7 +5998,7 @@ DA = {
   'Δες πώς ανοίγει': 'Se, hvordan den åbnes',
   'Στάλθηκε': 'Sendt',
   'Έφυγαν όλες!': 'De er alle på vej!',
-  'Εκεί πάει η πρόσκληση.': 'Det er her, invitationen sendes hen.',
+  'Ο λογαριασμός Google με τον οποίο θα μπει.': 'Den Google-konto, de skal logge ind med.',
   'Μετά τους στέλνεις την πρόσκλησή τους από την κάρτα τους. Μπαίνουν με το Google τους και βλέπουν μόνο την οικογένεια.': 'Bagefter sender du dem deres invitation fra deres kort. De logger ind med deres Google og ser kun familien.',
   'Ο λογαριασμός Google με τον οποίο μπαίνει. Αν τον σβήσεις, θέλει νέα πρόσκληση.': 'Den Google-konto, de logger ind med. Sletter du den, skal de have en ny invitation.',
   'Αυτή η πρόσκληση άνοιξε ήδη με άλλον λογαριασμό Google. Μπες με εκείνον.': 'Invitationen er allerede åbnet med en anden Google-konto. Log ind med den.',

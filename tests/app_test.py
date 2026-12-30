@@ -48523,33 +48523,39 @@ class AppTest(unittest.TestCase):
     add(nickname='Μαρίκα', relation='mother', birthday='1955-05-05')
 
     def ways(username):
-      """Where the two buttons lead: (who gets the mail, its title, what is in it), and
-      the chat."""
+      """How a letter goes: (the chat it opens in WhatsApp, what is written there), its link
+      for anywhere else, and whose hands it goes to when those aren't of who it is for."""
       text = html.unescape(page(desk(username)))
-      mail, chat = re.findall(r'href="([^"]+)"[^>]* data-letter-send', text)
-      mail = urlsplit(mail)
-      self.assertEqual(mail.scheme, 'mailto')
-      asked = parse_qs(mail.query)
-      return (mail.path, asked['subject'][0], asked['body'][0]), chat
+      chat = urlsplit(re.search(r'href="([^"]+)"[^>]* data-letter-chat', text)[1])
+      self.assertEqual(chat.netloc, 'wa.me')
+      link = re.search(r'data-letter-link="([^"]+)"', text)[1]
+      others = re.search(r'<p>📬 ([^<]+)</p>', text)
+      return (chat.path, parse_qs(chat.query)['text'][0]), link, others and others[1]
 
-    # The mail of the keeper opens with everything in it, and so does the chat.
-    link = 'http://localhost' + self.invitation('sis')
-    mail, chat = ways('sis')
-    text = 'Είναι μόνο για σένα. Πάτα για να την ανοίξεις. ' + link
-    self.assertEqual(mail, ('sis@example.com', 'Sis, έχεις πρόσκληση 💌', text))
-    self.assertEqual(parse_qs(urlsplit(chat).query)['text'], ['Sis 💌 ' + link])
-    # Without an address it asks. For a small one it goes to both the parents.
-    self.assertEqual(ways('marika')[0][:2], ('', 'Μαρίκα, έχεις πρόσκληση 💌'))
-    mail, _chat = ways('kid')
-    self.assertEqual(sorted(mail[0].split(',')), ['hus@example.com', 'sis@example.com'])
-    self.assertIn(self.invitation('kid'), mail[2])
-    # On a computer Gmail opens, for whoever has it.
-    self.assertIn('data-gmail=""', page(desk('sis')))
-    keeper.email = 'keeper@gmail.com'
-    keeper.put()
-    gmail = re.search(r'data-gmail="([^"]+)"', page(desk('sis')))[1]
-    self.assertIn('/mail/u/keeper@gmail.com/?', gmail)
-    self.assertEqual(parse_qs(urlsplit(html.unescape(gmail)).query)['to'], ['sis@example.com'])
+    # WhatsApp asks which chat it is for. Nothing opens a mail.
+    link_of = lambda username: 'http://localhost' + self.invitation(username)
+    self.assertEqual(ways('sis'), (('/', 'Sis 💌 ' + link_of('sis')), link_of('sis'), None))
+    for mail in ('mailto:', 'mail.google', 'sis@example.com'):
+      self.assertNotIn(mail, page(desk('sis')))
+    # That of a small one goes to the parents, to the one with a number.
+    chat, link, others = ways('kid')
+    self.assertEqual((chat, link), (('/', 'Kid 💌 ' + link_of('kid')), link_of('kid')))
+    self.assertEqual(sorted(others.split(', ')), ['Hus', 'Sis'])
+    hus = person('hus')
+    hus.phone = '+306940000002'
+    hus.put()
+    self.assertEqual(ways('kid')[0][0], '/306940000002')
+    # One with a number of their own gets it there, or with an account to come in with.
+    kid = person('kid')
+    for name, value, path in (
+      ('phone', '+306940000003', '/306940000003'),
+      ('email', 'kid@example.com', '/'),
+    ):
+      setattr(kid, name, value)
+      kid.put()
+      self.assertEqual(ways('kid')[::2], ((path, 'Kid 💌 ' + link_of('kid')), None), name)
+      setattr(kid, name, '')
+      kid.put()
 
     # The line is in their letter and nowhere else, however it was written.
     self.assertEqual(write('sis', ' Κάτσε\n<b>δίπλα</b>  μου ').status_code, 204)
@@ -48617,26 +48623,51 @@ class AppTest(unittest.TestCase):
     # Another account gets another letter, not sent to it yet.
     self.sign_out()
     self.login(keeper)
+    before = link_of('sis')
     data = {'nickname': 'Sis', 'relation': 'sister', 'email': 'new@example.com'}
     self.client.post('/family/%d/' % sis, data=data)
     self.assertIsNone(person('sis').sent)
-    self.assertEqual(ways('sis')[0][0], 'new@example.com')
+    self.assertNotEqual(link_of('sis'), before)
+    self.assertEqual(ways('sis')[1], link_of('sis'))
+
+  def test_nobody_is_asked_for_an_email(self):
+    # A letter lets in any account. An email is there for one out of the contacts.
+    self.start_family()
+    page = lambda path='/family/': self.client.get(path).get_data(as_text=True)
+    add = lambda **data: self.client.post('/family/', data={'relation': 'sister', **data})
+    card = lambda username: (
+      '/family/%d/' % self.model.FamilyPerson.get_by('username', username).key.id()
+    )
+    hidden = re.compile(r'<div hidden>(?:(?!</div>).)*id="email"', re.DOTALL)
+    self.assertRegex(page(), hidden)
+    add(nickname='Sis')
+    add(nickname='Lou', email='lou@example.com')
+    self.assertRegex(page(card('sis')), hidden)
+    self.assertNotRegex(page(card('lou')), hidden)
+    self.assertIn('Ο λογαριασμός Google με τον οποίο θα μπει.', page(card('lou')))
+    # What is wrong with it is there to read.
+    wrong = add(nickname='Mia', email='mia').get_data(as_text=True)
+    self.assertIn('Αυτό δεν μοιάζει με email.', wrong)
+    self.assertNotRegex(wrong, hidden)
 
   def test_a_letter_goes_out_in_the_language_of_whoever_gets_it(self):
-    import html
-    from urllib.parse import unquote
-
     self.start_family()
     self.carol.pick_lang('en')
     self.carol.put()
     self.put_in_family(self.carol, 'sister')
     person_db = self.model.FamilyPerson.get_by('user_key', self.carol.key)
-    page = self.client.get('/family/%d/letter/' % person_db.key.id()).get_data(as_text=True)
-    mail = unquote(html.unescape(re.search(r'href="(mailto:[^"]+)"', page)[1]))
-    # At the address of her account, that the keeper hasn't written anywhere.
-    self.assertIn('mailto:carol@example.com?', mail)
-    self.assertIn('you’re invited', mail)
-    # The rest of the page is still in that of the keeper.
+    desk = self.client.get('/family/%d/letter/' % person_db.key.id()).get_data(as_text=True)
+    link = re.search(r'data-letter-link="http://localhost([^"]+)"', desk)[1]
+    # What a chat shows of its link, before anybody has signed in.
+    self.sign_out()
+    page = self.client.get(link).get_data(as_text=True)
+    title, text = (
+      re.search(r'<meta property="og:%s" content="([^"]+)"' % name, page)[1]
+      for name in ('title', 'description')
+    )
+    self.assertIn('Carol, you’re invited', title)
+    self.assertIn('only for you', text)
+    # The rest of the page is in that of the device.
     self.assertIn('το σπίτι μας είναι έτοιμο', page)
 
   def test_everyone_in_the_family_gets_their_own_tour(self):

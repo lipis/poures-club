@@ -286,7 +286,9 @@ data-look="{{toy.look}}"{% if toy.hue %} data-hue="{{toy.hue}}"{% endif %}
   # endfor
   # if form.nickname
     # if form.email
-      {{forms.email_field(form.email, autocomplete='off')}}
+      <div {{'hidden' if form.hides_email}}>
+        {{forms.email_field(form.email, autocomplete='off')}}
+      </div>
     # endif
   # endif
   # if form.birthday
