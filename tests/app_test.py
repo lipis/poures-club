@@ -13638,6 +13638,11 @@ class AppTest(unittest.TestCase):
     page = self.page(club)
     self.assertNotIn('dogs-glass is-stein', page)
     self.assertEqual(page.count('dogs-glass is-long'), 1)
+    # An admin's, who sees all of it without being a regular: they have no glass on the shelf.
+    say('Cuba Admin')
+    page = self.page(club)
+    self.assertIn('Διάσημο το έκανε</small> <b>Admin</b>', page)
+    self.assertNotIn('is-long', page)
     # Nobody's: a drink all the same.
     say('Cuba Libre')
     page = self.page(club)
@@ -13650,6 +13655,29 @@ class AppTest(unittest.TestCase):
       self.assertEqual(self.model.Config.get_master_db().bulldogs_drink, 'Cuba Libre')
     say('')
     self.assertNotIn('dogs-drink', self.as_seen_by(self.fido, club))
+
+  def test_bulldogs_the_door_of_an_admin(self):
+    """They see all of it without being a regular, and get in like everybody."""
+    self.start_bulldogs()
+    club, door = '/clubs/bulldogs/', 'id="join"'
+    for user_db in (self.rex, self.fido):
+      self.assertNotIn(door, self.as_seen_by(user_db, club))
+    page = self.as_seen_by(self.admin, club)
+    for text in (door, 'Χτύπα και σου ανοίγει το αφεντικό.', 'Πότε πάμε;'):
+      self.assertIn(text, page)
+    self.client.post(club + 'join/')
+    self.assertIn('Περιμένεις στην πόρτα', self.page(club))
+    self.client.post(club + 'join/', data={'off': '1'})
+    # With nobody to ask it opens at once, and their glass is on the shelf.
+    self.rex.owns = []
+    self.rex.put()
+    self.assertIn('Χτύπα και σου ανοίγουμε.', self.page(club))
+    self.client.post(club + 'join/')
+    page = self.page(club)
+    self.assertIn('Είσαι μέσα στο club Bulldogs.', page)
+    self.assertNotIn(door, page)
+    self.assertRegex(page, r'<b>Admin</b>')
+    self.assertEqual(self.tap_glass(self.admin), (302, True))
 
   def test_bulldogs_in_the_morning(self):
     self.start_bulldogs()

@@ -202,6 +202,12 @@ def members():
   return [user_db for user_db in model.User.query(model.User.clubs == CLUB) if user_db.active]
 
 
+def admins():
+  """They see everything, so they are in there too."""
+  found = model.User.query(model.User.admin == True)  # noqa: E712
+  return [user_db for user_db in found if user_db.active]
+
+
 ###############################################################################
 # Calling one, in and out
 ###############################################################################
@@ -450,14 +456,15 @@ def pub(text=None):
 
 def drink(member_dbs, name=None, recipe=''):
   """Our own drink there, None until somebody has typed what it's called. What's in it is a line
-  each, or all in one with commas."""
+  each, or all in one with commas. It can have the name of an admin who isn't a regular in it."""
   if name is None:
     config_db = model.Config.get_master_db()
     name, recipe = config_db.bulldogs_drink, config_db.bulldogs_recipe
   if not name:
     return None
+  of = named_in(name, member_dbs) or named_in(name, admins())
   parts = recipe.splitlines() if '\n' in recipe else recipe.split(',')
-  return Drink(name, named_in(name, member_dbs), [part.strip() for part in parts if part.strip()])
+  return Drink(name, of, [part.strip() for part in parts if part.strip()])
 
 
 def named_in(text, member_dbs):

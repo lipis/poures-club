@@ -15,6 +15,11 @@
   }
 }
 
+/* The door, for whoever isn't a regular yet: as far from the rest as everything here. */
+.history-page.dogs-page .club-invite {
+  margin-bottom: 28px;
+}
+
 .dogs-says {
   margin: 4px 0 0;
   color: var(--ui-muted);

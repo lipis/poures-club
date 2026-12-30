@@ -8,6 +8,7 @@ from datetime import timedelta
 import os
 import sys
 import unittest
+from unittest import mock
 
 # config reads this once, when it is first imported: see tests/app_test.py.
 os.environ['POURES_TESTING'] = '1'
@@ -364,12 +365,16 @@ class PageTest(unittest.TestCase):
     self.assertEqual(bulldogs.pub('The Fox').name, 'The Fox')
     self.assertIsNone(bulldogs.pub(''))
 
+  @mock.patch.object(bulldogs, 'admins', lambda: [user(10, 'Laika', admin=True), ADMIN])
   def test_our_own_drink(self):
     crew = [user(8, '🐶'), user(9, 'Dr. Rex'), REX, LAIKA]
     of = lambda name: getattr(bulldogs.drink(crew, name).of, 'nickname', None)
     for name in ('Cuba Laika', 'cuba LAIKA', 'Κούμπα Λάικα', 'Laika’s own'):
       self.assertEqual(of(name), 'Laika', name)
     self.assertEqual((of('Cuba Rex'), of('Cuba Dr. Rex')), ('Rex', 'Dr. Rex'))
+    # An admin is in there too, after the regulars.
+    self.assertEqual(of('Cuba Root'), 'Root')
+    self.assertEqual(bulldogs.drink(crew, 'Cuba Laika').of, LAIKA)
     for name in ('Cuba Libre', 'Cuba Laikaki', '🐶'):
       self.assertIsNone(of(name), name)
     self.assertIsNone(bulldogs.drink(crew, ''))

@@ -334,11 +334,14 @@
         # endif
       </header>
 
-      # if not inside
+## The admins see all of it without being regulars, so the door is on their page as well.
+      # if not is_member
         {% call joining.door_card('bulldogs', 'bulldogs', room.me) %}
           <h2>{{_('Θαμώνας κι εσύ;')}}</h2>
           <p>{{_('Χτύπα και σου ανοίγει το αφεντικό.') if owner else _('Χτύπα και σου ανοίγουμε.')}}</p>
         {% endcall %}
+      # endif
+      # if not inside
         {{menu()}}
         {{the_shelf()}}
       # else
