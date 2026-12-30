@@ -8,6 +8,10 @@
     <div class="col-xs-12">
       {{desk.board('running', line, counts, desks)}}
 
+      # if own
+        # include 'academy/own.html'
+      # endif
+
       # if news or derby
         <div class="academy-row">
           # if news

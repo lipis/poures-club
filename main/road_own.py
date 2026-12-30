@@ -132,7 +132,7 @@ def is_big(row, on_wheels):
 def moments(data, today):
   """The big days of the page, the ones to ask for first on top: what is news, and then the
   steps of how it all went (road_life.py), the latest first, or the trips when there are none.
-  [{key, title or None, row: the run or the ride, first, last: its days}]"""
+  [{key, title or None, row: the run or the ride, on_wheels, first, last: its days}]"""
   rows = {row['id']: row for row in data['runs'] + data['rides']}
   wheels = {ride['id'] for ride in data['rides']}
   ends = {trip['id']: day_of(trip['days'][-1]['end']) for trip in data['trips']}
@@ -151,6 +151,7 @@ def moments(data, today):
       last = max(ends.get(row['id'], my_runs.day_of(row)) for row in some)
       key = DAY + first.isoformat()
       one = {'key': key, 'title': title, 'row': some[0], 'first': first, 'last': last}
+      one['on_wheels'] = one['row']['id'] in wheels
       told[key] = told.get(key, {}) | one  # a step has a better title than the news
   return list(told.values())
 
@@ -172,7 +173,7 @@ def of_photos(data, today):
     month = '%s %d' % (_(summits.MONTHS[last.month - 1]), last.year)
     when = i18n.format_date(first) if first == last else month
     hint = _('Στο Google Photos ψάξε «{day}».', day=when)
-    one = {key: moment[key] for key in ('key', 'title', 'row')}
+    one = {key: moment[key] for key in ('key', 'title', 'row', 'on_wheels')}
     return dict(one, text=text, day=first, hint=hint)
 
   waiting = [one for one in moments(data, today) if without_photo(one, data['photos'])]
@@ -225,8 +226,8 @@ def of_words(data, own, today):
 
 def asks(data, own, today):
   """All that there is to ask, in the reader's language, a photo and a line in turns:
-  [{key, kind: 'photo' or 'words', title, text}]. With a photo of a day its row, day and hint,
-  and with a line what is there now. data: put_together()."""
+  [{key, kind: 'photo' or 'words', title, text}]. With a photo of a day its row, whether that was
+  on_wheels, its day and a hint, and with a line what is there now. data: put_together()."""
   lang, found = i18n.get_lang(), []
   photos = [dict(one, kind='photo') for one in of_photos(data, today)]
   words = [dict(one, kind='words') for one in of_words(data, own, today)]
@@ -250,6 +251,11 @@ def is_over(own, today):
   return own.get('last', {}).get('day') == today.isoformat()
 
 
+def is_put_off(own, today):
+  """Whether "later" is what they said today."""
+  return any(day == today.isoformat() for day, _times in own.get('later', {}).values())
+
+
 def due(questions, own, today):
   """The one to ask today, or None. questions: dicts with a key."""
   if is_over(own, today):
@@ -260,6 +266,16 @@ def due(questions, own, today):
     return times and today - day_of(day) < REST * 4 ** (times - 1)
 
   return next((one for one in questions if not rests(one['key'])), None)
+
+
+def given(own, today):
+  """The photo or the line that they gave today, None for neither and once it is taken back."""
+  spot = own['last'].get('spot') if is_over(own, today) else None
+  if spot == 'today':
+    lines = [one for one in own.get('lines', []) if one['day'] == today.isoformat()]
+    return lines[-1] if lines else None
+  photos = {'photo-' + one['id']: one for one in own.get('photos', [])}
+  return (photos | own.get('said', {})).get(spot)
 
 
 ###############################################################################

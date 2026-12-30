@@ -61,9 +61,16 @@ def new_today():
   return '%s#%s' % (flask.url_for('road_page'), last['spot'])
 
 
-def over_for_today():
-  """They have answered something else."""
-  road_own_store.change(road_own.answered, slam_store.today())
+def given_today(user_db):
+  """(the photo or the line that they gave today, where it is on their page), or None."""
+  own = road_own_store.saved() if is_rider(user_db) else {}
+  one = road_own.given(own, slam_store.today())
+  return (one, new_today()) if one else None
+
+
+def is_put_off(user_db):
+  """Whether they said "later" today."""
+  return is_rider(user_db) and road_own.is_put_off(road_own_store.saved(), slam_store.today())
 
 
 def checked(may, *args):
