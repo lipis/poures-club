@@ -30,6 +30,13 @@ let elsewhere = false;
 
 const nav = window.navigator;
 
+// Who else shows how it stands on this device: the last step in the app (app-guide.ts).
+type Show = (now: State, busy: boolean) => void;
+const others: Show[] = [];
+export const onPush = (show: Show): void => {
+  others.push(show);
+};
+
 const parts = (): HTMLElement[] =>
   ['push', 'push-bell']
     .map((id) => document.getElementById(id))
@@ -47,6 +54,7 @@ const paint = (): void => {
     const button = part.querySelector<HTMLButtonElement>('[data-push-toggle]');
     if (button) button.disabled = busy;
   }
+  for (const show of others) show(state, busy);
   const bell = document.getElementById('push-bell');
   if (!bell) return;
   const label = bell.getAttribute(`data-label-${state}`) || '';
@@ -245,4 +253,10 @@ export const initPush = (): void => {
     },
     true,
   );
+};
+
+/** Turns them on from another button than the bell. In the tap itself. */
+export const pushOn = (): void => {
+  const key = document.getElementById('push-bell')?.dataset.key;
+  if (key && !busy) turnOn(key);
 };
