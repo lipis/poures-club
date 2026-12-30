@@ -1,19 +1,15 @@
-"""Where the share sheet has its "View More", and what it is in each language."""
+"""What the share sheet calls its "View More" in each language: the name is in its code, so
+here is every text of its tables that has to do with more."""
 
+import glob
 import os
 import plistlib
-import subprocess
+import re
 import sys
-import time
 
 root = sys.argv[1]
-STARTED = time.time()
-NAME = 'View More'
 LANGS = ('en', 'el', 'es', 'es_419', 'da', 'de', 'nl', 'fr', 'it', 'sv', 'nb', 'no', 'pt', 'pt_BR', 'pt_PT', 'pl', 'bg', 'ro', 'tr', 'ru', 'uk')
-
-
-def spent():
-  return time.time() - STARTED
+PLACES = ('ShareSheet', 'SharingUI', 'SharingUIServices', 'Sharing', 'ShareSheetUI')
 
 
 def read(path):
@@ -24,46 +20,15 @@ def read(path):
     return {}
 
 
-def walk(words, inside=''):
-  """Every text of a table, however deep."""
-  for key, text in (words.items() if isinstance(words, dict) else enumerate(words)):
-    where = '%s/%s' % (inside, key)
-    if isinstance(text, (dict, list)):
-      yield from walk(text, where)
-    elif isinstance(text, str):
-      yield where, text
-
-
-names = subprocess.run(
-  ['find', root, '-type', 'f', '-size', '-60000k', '(', '-ipath', '*shar*', '-o', '-ipath', '*activity*', '-o', '-ipath', '*uikit*', '-o', '-ipath', '*safari*', ')',
-   '(', '-path', '*/en.lproj/*', '-o', '-path', '*/Base.lproj/*', '-o', '-not', '-path', '*.lproj/*', ')', '-not', '-name', '*.car', '-not', '-name', '*.png', '-print'],
-  capture_output=True, text=True, timeout=150,
-).stdout.splitlines()
-print('LAB looks in %d files, %.0f seconds' % (len(names), spent()), flush=True)
-want = (NAME.encode(), NAME.encode('utf-16-le'), NAME.encode('utf-16-be'), b'VIEW_MORE', b'ViewMore', b'viewMore')
-hits = []
-for path in names:
-  if spent() > 300:
-    print('LAB stopped')
-    break
-  try:
-    with open(path, 'rb') as file:
-      data = file.read()
-  except OSError:
-    continue
-  found = [one for one in want if one in data]
-  if found:
-    hits.append(path)
-    print('LAB has %s: %s (%d KB)' % (sorted({one.decode('latin-1').replace('\0', '') for one in found}), path[len(root):], len(data) // 1024), flush=True)
-for path in hits:
-  if '/en.lproj/' not in path:
-    continue
-  keys = [key for key, text in walk(read(path)) if NAME in text]
-  for key in keys:
-    said = []
-    for lang in LANGS:
-      other = dict(walk(read(path.replace('/en.lproj/', '/%s.lproj/' % lang))))
-      if key in other:
-        said.append('%s=%s' % (lang, other[key]))
-    print('LAB words %s | %s\nLAB     %s' % (path[-90:], key[:90], '; '.join(said)))
-print('LAB words took %.0f seconds' % spent())
+for name in PLACES:
+  for folder in glob.glob('%s/System/Library/*Frameworks/%s.framework' % (root, name)):
+    tables = sorted({os.path.basename(path) for path in glob.glob(folder + '/*.lproj/*')})
+    print('LAB %s: %s' % (folder[len(root):], ', '.join(tables)[:600]))
+    for table in tables:
+      words = {lang: read('%s/%s.lproj/%s' % (folder, lang, table)) for lang in LANGS}
+      keys = {key for table in words.values() for key in table}
+      for key in sorted(keys):
+        said = {lang: words[lang].get(key) for lang in LANGS if isinstance(words[lang].get(key), str)}
+        text = '%s %s' % (key, said.get('en', ''))
+        if re.search(r'view.?more|\bmore\b|expand', text, re.I) and len(text) < 120:
+          print('LAB words %s %s | %s\nLAB     %s' % (name, table, key, '; '.join('%s=%s' % one for one in said.items())))
