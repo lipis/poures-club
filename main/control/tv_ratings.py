@@ -1,8 +1,9 @@
 """The numbers of Poures TV (tv_ratings.py) on a page: who watches right now, and how much it was
 watched by day, by hour, by channel, by show and by ad.
 
-A screen that has the TV on tells what was on it, once a minute (/tv/watched/). It has no name and
-no cookie in it, and a visitor without either counts as much as one of us.
+A screen that has the TV on tells what was on it, once a minute (/tv/watched/): which channels,
+shows and ads, for how many seconds, and nothing about whoever watches. A visitor counts as much
+as one of us.
 
 tv_ratings() is one section with all of it, for the page of whoever makes the programme. The admins
 have the same one (/admin/tv/), and who watches right now is on their first page too. What is only
