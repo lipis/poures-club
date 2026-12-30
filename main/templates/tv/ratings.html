@@ -74,7 +74,7 @@
           {{_('{n} μέρες', n=7)}} · {{_('σήμερα {time}', time=length(today.seconds))}}
         # endcall
         # call tile(_('Οι πιο πολλοί μαζί'), today.peak|num)
-          {{_('σήμερα στις {time}', time=clock(today.peak_at)) if today.peak else _('σήμερα')}} · {% if record_db.key == today.key %}{{_('ρεκόρ!')}}{% else %}{{_('ρεκόρ {n}, {day}', n=record_db.peak|num, day=record_day|date_text('tiny'))}}{% endif %}
+          {{_('σήμερα στις {time}', time=clock(today.peak_at)) if today.peak else _('σήμερα')}} · {% if record_db.key == today.key %}{{_('ρεκόρ!')}}{% else %}{{_('ρεκόρ {n} στις {day}', n=record_db.peak|num, day=record_day|date_text('tiny'))}}{% endif %}
         # endcall
       # endif
     </div>

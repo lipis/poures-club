@@ -1552,7 +1552,7 @@ EN = {
   'Οι πιο πολλοί μαζί': 'Most at once',
   'έως {n} μαζί': 'up to {n} at once',
   'ρεκόρ!': 'a record!',
-  'ρεκόρ {n}, {day}': 'record {n}, {day}',
+  'ρεκόρ {n} στις {day}': 'record {n} on {day}',
   'Ώρα με την ώρα': 'Hour by hour',
   'Εκπομπές': 'Shows',
   'Ζωντανός αγώνας': 'Live match',

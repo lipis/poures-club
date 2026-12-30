@@ -23602,7 +23602,7 @@ class AppTest(unittest.TestCase):
       words, page = self.numbers_of_tv(self.alice)
       self.assertIn('Σήμερα 2 θεατές · χθες 3 7 μέρες 6 θεατές · τις 7 πριν 4', words)
       self.assertIn('Χρόνος θέασης 1ω 10λ 7 μέρες · σήμερα 30λ', words)
-      self.assertIn('2 σήμερα στις 20:05 · ρεκόρ 9, 9 Μαρ', words)
+      self.assertIn('2 σήμερα στις 20:05 · ρεκόρ 9 στις 9 Μαρ', words)
       self.assertIn('Τρίτη 9 Μαρτίου 3 θεατές 30λ έως 9 μαζί', words)
       self.assertIn('Prime time 23:00', words)
       self.assertEqual(page.count('class="is-now'), 1)
@@ -23631,13 +23631,15 @@ class AppTest(unittest.TestCase):
       )
       self.assertEqual([one[2] for one in ranks['spots']], ['1'])
       self.assertRegex(words, r'ELO METEO Ο καιρός Την άνοιξαν: 7 Την παρέλειψαν: 14 1 Θεατής')
-      # The five best ones, and nobody else is told of a channel that they can't see.
+      # The six best ones, and nobody else is told of a channel that they can't see.
       for name in ('press', 'week', 'dinner', 'street'):
         put(10, 12, 3, 3, **{'show_' + name: 60, 'channel_new-york': 60})
       best = lambda user_db: re.findall(
         r'tn-name">(.*?)<', self.numbers_of_tv(user_db)[1].split('data-of="shows"')[1]
       )
-      self.assertIn('Avenue P', best(self.alice)[:5])
+      shows = best(self.alice)[:-1]  # and one ad after them
+      self.assertEqual((len(shows), shows[4], shows[5]), (6, 'Ζωντανός αγώνας', 'Οι ειδήσεις'))
+      self.assertIn('Avenue P', shows)
       self.assertIn('New York', self.numbers_of_tv(self.alice)[0])
       for user_db in (None, self.member_of('neo')):
         self.assertNotRegex(self.numbers_of_tv(user_db)[0], 'New York|Avenue P')

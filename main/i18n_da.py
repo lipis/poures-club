@@ -1303,7 +1303,7 @@ DA = {
   'Οι πιο πολλοί μαζί': 'Flest på én gang',
   'έως {n} μαζί': 'op til {n} på én gang',
   'ρεκόρ!': 'rekord!',
-  'ρεκόρ {n}, {day}': 'rekord {n}, {day}',
+  'ρεκόρ {n} στις {day}': 'rekord {n} den {day}',
   'Ώρα με την ώρα': 'Time for time',
   'Εκπομπές': 'Programmer',
   'Ζωντανός αγώνας': 'Livekamp',

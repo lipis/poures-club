@@ -35,7 +35,7 @@ from main import app
 
 MOST_TAPS = 50  # of one ad, in one go
 DAYS = 2 * tv_ratings.WEEK  # one next to the other, and the last seven against the ones before
-TOP = 5  # of the shows, and of the ads
+TOP = 6  # of the shows and of the ads: as many as the channels, next to them
 
 # Who watches one thing now. key: of its channel, for its colours. sign: its number, or an icon of
 # Bootstrap Icons. note: who plays on it.

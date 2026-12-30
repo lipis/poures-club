@@ -1303,7 +1303,7 @@ ES = {
   'Οι πιο πολλοί μαζί': 'Más a la vez',
   'έως {n} μαζί': 'hasta {n} a la vez',
   'ρεκόρ!': '¡récord!',
-  'ρεκόρ {n}, {day}': 'récord {n}, {day}',
+  'ρεκόρ {n} στις {day}': 'récord {n} el {day}',
   'Ώρα με την ώρα': 'Hora a hora',
   'Εκπομπές': 'Programas',
   'Ζωντανός αγώνας': 'Partido en directo',
