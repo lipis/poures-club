@@ -20,6 +20,9 @@ const REST = 6000; // ms of nothing, and the phone can stop thinking about it
 const LASTS = 128; // beats after a drop, and then it goes away by itself
 const AWAY = 8;
 
+const INSIDE = 0.76; // how loud all of it is
+const STREET = 0.5; // when they have left the floor
+
 // One chord, and a bass that walks under it: that is all that changes. A letter for each
 // sixteenth is how hard it is played, from 1 to 9.
 const CHORD = ['C4', 'E4', 'G4', 'B4'];
@@ -55,7 +58,7 @@ export class Rig {
     limit.attack.value = 0.002;
     limit.release.value = 0.12;
     this.out = context.createGain();
-    this.out.gain.value = 0.62;
+    this.out.gain.value = INSIDE;
     this.door = context.createBiquadFilter();
     this.door.type = 'lowpass';
     this.door.frequency.value = 18000;
@@ -86,7 +89,7 @@ export class Rig {
     const now = this.context.currentTime;
     this.door.frequency.cancelScheduledValues(now);
     this.door.frequency.setTargetAtTime(is ? 210 : 18000, now, 0.16);
-    this.out.gain.setTargetAtTime(is ? 0.42 : 0.62, now, 0.2);
+    this.out.gain.setTargetAtTime(is ? STREET : INSIDE, now, 0.2);
   }
 
   /** Whatever was on goes, and the next one begins. */
@@ -140,19 +143,21 @@ export class Rig {
     const [bar, step] = [Math.floor(n / 16), n % 16];
     const isLast = bar % 8 === 7 && step > 11; // of eight: a breath
     if (step % 4 === 0 && !isLast) {
-      this.kick(drums, at, 1);
+      this.kick(drums, at, 0.8);
       this.pump(at);
     }
-    if (step % 8 === 4) this.clap(drums, at, 0.5);
-    if (isLast) this.clap(drums, at, 0.22);
+    if (step % 8 === 4) this.clap(drums, at, 0.8);
+    if (isLast) this.clap(drums, at, 0.36);
     const hat = loudAt(LINES.hat, bar, step);
-    if (hat) this.hat(drums, at, hat * 0.2, step % 4 === 2 ? 0.17 : 0.045);
+    if (hat) this.hat(drums, at, hat * 0.38, step % 4 === 2 ? 0.17 : 0.045);
     const chord = loudAt(LINES.chord, bar, step);
-    if (chord) this.chord(music, at, chord * 0.11, 1500);
+    // It begins wide open, for whoever has just let it drop, and closes little by little.
+    const open = 1700 + 2300 * Math.max(1 - bar / 12, 0);
+    if (chord) this.chord(music, at, chord * 0.27, open);
     const low = loudAt(LINES.low, bar, step);
     if (low) {
       const root = hertz(BASS[Math.floor(bar / 2) % BASS.length]);
-      this.low(music, at, step === 13 ? root * 1.5 : root, low * 0.42);
+      this.low(music, at, step === 13 ? root * 1.5 : root, low * 0.31);
     }
   }
 
@@ -164,7 +169,7 @@ export class Rig {
     const [bar, step] = [Math.floor(n / 16), n % 16];
     if (beat < BUILD / 2) {
       if (step % 4 === 0) {
-        this.kick(drums, at, 0.85);
+        this.kick(drums, at, 0.7);
         this.pump(at);
         this.clap(drums, at, 0.16 + 0.3 * share);
       }
@@ -179,8 +184,8 @@ export class Rig {
     if (tired) return;
     const chord =
       beat < BUILD / 2 ? loudAt(LINES.chord, bar, step) : n % 2 ? 0 : 0.7;
-    if (chord) this.chord(music, at, chord * 0.1, 900 + 3200 * share);
-    if (step % 4 === 2) this.hat(drums, at, 0.15, 0.1);
+    if (chord) this.chord(music, at, chord * 0.13, 900 + 3200 * share);
+    if (step % 4 === 2) this.hat(drums, at, 0.2, 0.1);
   }
 
   /** The air that comes closer. */
@@ -278,7 +283,7 @@ export class Rig {
         ring(this.context, this.door, when, {
           from: 4350,
           seconds: 0.036,
-          loud: 0.09,
+          loud: 0.15,
         });
       }
     }
@@ -372,16 +377,16 @@ export class Rig {
     const soft = context.createBiquadFilter();
     soft.type = 'lowpass';
     soft.Q.value = 3;
-    soft.frequency.setValueAtTime(900, at);
-    soft.frequency.exponentialRampToValueAtTime(180, at + 0.16);
+    soft.frequency.setValueAtTime(1500, at);
+    soft.frequency.exponentialRampToValueAtTime(220, at + 0.16);
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.exponentialRampToValueAtTime(loud, at + 0.005);
     gain.gain.setValueAtTime(loud, at + STEP * 0.9);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + STEP * 1.7);
     // An octave up as well: a phone doesn't play what is under it.
     for (const [times, wave, part] of [
-      [1, 'sine', 0.9],
-      [2, 'sawtooth', 0.34],
+      [1, 'sine', 0.85],
+      [2, 'sawtooth', 0.5],
     ] as const) {
       const tone = context.createOscillator();
       const some = context.createGain();

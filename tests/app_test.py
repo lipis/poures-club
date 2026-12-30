@@ -4190,8 +4190,9 @@ class AppTest(unittest.TestCase):
     for key in secret_pages.PAGES:
       self.share(key)
     self.client.post('/admin/hidden/band/member/', data={'member': self.alice.key.id()})
+    self.client.post('/admin/hidden/dj/member/', data={'member': self.bob.key.id()})
     addresses = {self.at(key): name for key, name in secret_pages.members().items()}
-    self.assertEqual(addresses[self.at('band')], 'alice')
+    self.assertEqual([addresses[self.at(key)] for key in ('band', 'dj')], ['alice', 'bob'])
     seen = self.walk().values()
     self.assertGreater(len(seen), 30)
     for path, text in seen:
@@ -4211,6 +4212,7 @@ class AppTest(unittest.TestCase):
     self.fill_the_pages()
     links = self.links_to_the_pages()
     self.client.post('/admin/hidden/band/member/', data={'member': self.alice.key.id()})
+    self.client.post('/admin/hidden/dj/member/', data={'member': self.bob.key.id()})
     for key, username in secret_pages.members().items():
       page, member = self.at(key), self.model.User.get_by('username', username)
       with self.subTest(key=key):
@@ -6887,8 +6889,8 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(secret_pages.member_of('band'))
     # In the list it has the names of its file, and the member with that name is ready.
     listed = html('/admin/hidden/')
-    self.assertIn('<b>The Band <small>Φοίβη Νότα</small></b>', listed)
-    self.assertIn('<details open>', listed)
+    asks_whose = lambda name: listed.split('<b>The Band <small>%s<' % name)[1].split('</form>')[0]
+    self.assertIn('<details open>', asks_whose('Φοίβη Νότα'))
     self.assertIn('<option value="%d" selected>Phoebe</option>' % singer.key.id(), listed)
     self.assertNotIn('>Dora</option>', listed)
     self.assertIn('The Band', html('/admin/'))
@@ -6934,8 +6936,7 @@ class AppTest(unittest.TestCase):
         self.assertEqual(self.client.post('/profile/photo/phoebe/').json, {})
     self.login(maker)
     listed = html('/admin/hidden/')
-    self.assertIn('<b>The Band <small>Phoebe</small></b>', listed)
-    self.assertNotIn('<details open>', listed)
+    self.assertIn('<details >', asks_whose('Phoebe'))
 
     # They have the switch, and so does whoever made it. Nobody but them adds the file.
     page = html(url)
@@ -6973,7 +6974,8 @@ class AppTest(unittest.TestCase):
     singer.active = False
     singer.put()
     self.assertIsNone(secret_pages.member_of('band'))
-    self.assertIn('<details open>', html('/admin/hidden/'))
+    listed = html('/admin/hidden/')
+    self.assertIn('<details open>', asks_whose('Φοίβη Νότα'))
     self.client.post(pick, data={'member': self.alice.key.id()})
     self.assertIn('band-stage', html('/alice/'))
     self.client.post(pick, data={'member': ''})
@@ -35209,6 +35211,7 @@ class AppTest(unittest.TestCase):
         'owner',
         'house',
         'band-flyer',
+        'dj',
       },
     )
     self.poker_players()
@@ -35229,6 +35232,7 @@ class AppTest(unittest.TestCase):
       'dinner/%d' % bet_db.key.id(),
       'house/%d' % self.bob.key.id(),
       'band-flyer',
+      'dj',
       'match/%d' % match_id,
     ]
     for where in names:
@@ -35241,7 +35245,7 @@ class AppTest(unittest.TestCase):
     odd += ['match', 'match/x', 'match/0', 'match/' + '9' * 30, 'match/0%d' % match_id]
     odd += ['house', 'house/x', 'house/²', 'house/0', 'house/' + '9' * 30]
     odd += ['house/0%d' % self.bob.key.id(), 'house/%d' % self.carol.key.id()]  # not in the club
-    odd += ['road/x', 'road/day-', 'road/says-steps']
+    odd += ['road/x', 'road/day-', 'road/says-steps', 'dj/x']
     for where in names[:-1] + odd:
       self.assertEqual(google.ask(where).status_code, 404, where)
       self.assertEqual(google.add(where).status_code, 404, where)

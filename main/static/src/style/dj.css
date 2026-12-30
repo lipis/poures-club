@@ -59,7 +59,11 @@
     height: clamp(420px, 50vw, 76svh);
   }
   @media (--on-side) {
-    height: max(280px, 94svh);
+    /* All of it at once, between the bars. */
+    height: max(280px, 100svh - var(--topbar-height));
+  }
+  @media (--on-side) and (--phone) {
+    height: max(250px, 100svh - var(--topbar-height) - var(--tabbar-height));
   }
   canvas {
     position: absolute;
@@ -135,7 +139,7 @@
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
   @media (--on-side) {
-    --side: min(84px, 24svh);
+    --side: min(84px, 20svh);
     bottom: 6px;
   }
   span {
@@ -168,10 +172,11 @@
     filter: brightness(1.18);
   }
 }
+/* In the corner of the crowd: the words on the wall may need all of it. */
 .dj-sound {
   position: absolute;
-  top: 26px;
-  right: 14px;
+  bottom: 14px;
+  left: 14px;
   width: 44px;
   height: 44px;
   padding: 0;
@@ -758,7 +763,7 @@
         overflow-wrap: anywhere;
         line-height: 1.3;
       }
-      &.is-gone > span {
+      &.is-off > span {
         color: var(--oc-gray-6);
         text-decoration: line-through;
       }

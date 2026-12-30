@@ -98,7 +98,8 @@ def og_dj():
 
 def page(wrong=(), typed=None):
   """wrong: (which form of the desk, why). typed: what they had written in it."""
-  data, name = saved(), booth(saved())
+  data = saved()
+  name = booth(data)
   nights = dj.coming(data['nights'], tonight())
   photos = dj.there(data['photos'])
   at_the_desk = is_at_the_desk(viewer())

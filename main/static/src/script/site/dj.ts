@@ -37,6 +37,8 @@ const STILL: Record<'free' | 'held' | 'go' | 'drop', Mood> = {
 
 const ASKED = 14; // beats that a sign stays up
 const LEAVE_MS = 20000; // away from the floor, and the music stops
+const LOOK_MS = 1500; // how often it looks whether the phone keeps up
+const SLOW = 26; // frames a second. One that saves its battery has 30.
 
 /** In another order. */
 const shuffled = <T>(some: T[]): T[] =>
@@ -183,7 +185,15 @@ const initFloor = (
   const move = (): void => {
     if (isMoving || !isSeen) return;
     isMoving = true;
+    let [spent, frames, isNew] = [0, 0, true];
     animate((ms) => {
+      spent += ms;
+      frames += 1;
+      if (spent > LOOK_MS) {
+        // Not in the first moments, when the page is still coming.
+        if (!isNew && frames < (spent / 1000) * SLOW) floor.lighten();
+        [spent, frames, isNew] = [0, 0, false];
+      }
       const at = mood();
       if (down >= 0) showPad(at.held);
       if (!isCalm) floor.draw(at, ms);

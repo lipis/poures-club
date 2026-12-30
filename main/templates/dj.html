@@ -121,7 +121,7 @@
             # if saved.sets
               <ul>
                 # for one in saved.sets
-                  <li class="{{'is-gone' if one.gone}}">
+                  <li class="{{'is-off' if one.gone}}">
                     # if one.gone
                       <span>{{one.title}}</span>
                     # else
@@ -150,7 +150,7 @@
             # if saved.nights
               <ul>
                 # for one in saved.nights|sort(attribute='day')
-                  <li class="{{'is-gone' if one.gone}}"><span><b>{{day_of(one)|date_text('tiny')}}</b> {{one.where}}</span> {{off('nights', one, one.where)}}</li>
+                  <li class="{{'is-off' if one.gone}}"><span><b>{{day_of(one)|date_text('tiny')}}</b> {{one.where}}</span> {{off('nights', one, one.where)}}</li>
                 # endfor
               </ul>
             # endif
@@ -165,7 +165,7 @@
             # if saved.photos
               <ul class="dj-shots">
                 # for one in saved.photos
-                  <li class="{{'is-gone' if one.gone}}">
+                  <li class="{{'is-off' if one.gone}}">
                     # if not one.gone
                       <img src="{{url_for('dj_photo', id=one.id)}}" alt="" width="{{one.width}}" height="{{one.height}}" loading="lazy">
                     # endif

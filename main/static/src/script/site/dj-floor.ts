@@ -179,6 +179,7 @@ export class Floor {
   private sign = {text: '', from: 0, until: 0};
   private wide = 0;
   private tall = 0;
+  private most = 4e6; // pixels of each canvas
   private wallTall = 0;
   private lamp = 1; // pixels of the screen
   private gaps: CanvasPattern | null = null;
@@ -241,13 +242,27 @@ export class Floor {
   /** As big as the stage is now. */
   size(): void {
     const {clientWidth: wide, clientHeight: tall} = this.back;
-    if (!wide || !tall) return;
-    const isNew = wide !== this.wide || tall !== this.tall;
+    if (!wide || !tall || (wide === this.wide && tall === this.tall)) return;
     this.wide = wide;
     this.tall = tall;
-    const [paint] = sharpen(this.back, 4e6);
-    sharpen(this.front, 4e6);
-    if (!paint || !isNew) return;
+    this.measure();
+    this.crowd();
+  }
+
+  /** For a phone that can't keep up: half the pixels, as long as there is one for each of
+   * the page. */
+  lighten(): void {
+    const half = (this.back.width * this.back.height) / 2;
+    if (half < this.wide * this.tall * 0.7) return;
+    this.most = half;
+    this.measure();
+  }
+
+  private measure(): void {
+    const {wide} = this;
+    const [paint] = sharpen(this.back, this.most);
+    sharpen(this.front, this.most);
+    if (!paint) return;
     const ratio = this.back.width / wide;
     this.lamp = Math.max(1, Math.round(Math.min(LAMP, wide / LAMPS) * ratio));
     // Down to where the booth stands, and a little more.
@@ -259,7 +274,6 @@ export class Floor {
     this.soft.width = Math.max(4, Math.round(across / 6));
     this.soft.height = Math.max(4, Math.round(rows / 6));
     this.gaps = this.between(paint);
-    this.crowd();
   }
 
   /** How tall whoever is at the decks stands above them. */
@@ -817,7 +831,7 @@ export class Floor {
     const {text, from, until} = this.sign;
     if (!text || beat > until + 1) return;
     const up = smooth((beat - from) * 1.2) * smooth(until + 1 - beat);
-    const wide = clamp(this.wide * 0.36, 130, 250);
+    const wide = clamp(this.wide * 0.36, 130, Math.min(250, this.tall * 0.5));
     const tall = wide * 0.46;
     paint.save();
     paint.translate(0, fan.size * (1.4 - 2.7 * up));
