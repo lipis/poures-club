@@ -4965,7 +4965,6 @@ EN = {
   'ποδηλατάδες που δεν πήγαν πουθενά': 'rides that went nowhere',
   'Το αρχείο': 'The file',
   'Βάλ’ το': 'Add it',
-  'Λείπουν τα δικά σου τρεξίματα. Βάλ’ τα στο 42195, για να βγουν και όσα τρέξατε μαζί.': 'Your own runs are missing. Add them on 42195, and what you ran together comes out too.',
   'Σαν σήμερα': 'On this day',
   'Δεν υπάρχει μέρα του χρόνου χωρίς ένα τρέξιμο.': 'There is no day of the year without a run.',
   'ως τα {goal} με τα πόδια': 'to {goal} on foot',

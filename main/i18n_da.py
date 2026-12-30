@@ -4652,7 +4652,6 @@ DA = {
   'ποδηλατάδες που δεν πήγαν πουθενά': 'cykelture, der ikke førte nogen steder hen',
   'Το αρχείο': 'Filen',
   'Βάλ’ το': 'Tilføj den',
-  'Λείπουν τα δικά σου τρεξίματα. Βάλ’ τα στο 42195, για να βγουν και όσα τρέξατε μαζί.': 'Dine egne løbeture mangler. Tilføj dem på 42195, så kommer det, I løb sammen, også frem.',
   'Σαν σήμερα': 'På denne dag',
   'Δεν υπάρχει μέρα του χρόνου χωρίς ένα τρέξιμο.': 'Der er ingen dag på året uden en løbetur.',
   'ως τα {goal} με τα πόδια': 'til {goal} til fods',

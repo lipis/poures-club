@@ -147,6 +147,31 @@ class LogTest(unittest.TestCase):
     )
     self.assertEqual(both['until'], '2026-01-05')
 
+  def test_a_pull_has_everything_since_a_day(self):
+    old = log(
+      run(1, '2026-01-31', 5000),
+      run(2, '2026-02-01', 5000),
+      run(3, '2026-02-02', 5000, extra=300),
+      run(4, '2026-02-03', 5000),
+    )
+    new = log(run(5, '2026-02-04', 5000), run(3, '2026-02-02', 6000))
+    # Of those since that day the second isn't there any more, and neither is the one to keep.
+    both = my_runs.mix(old, new, '2026-02-01', keep={4})
+    self.assertEqual(
+      [(row['id'], row['m']) for row in both], [(1, 5000), (3, 6000), (4, 5000), (5, 5000)]
+    )
+    self.assertEqual(both[1]['extra'], 300)
+    ids = lambda rows: [row['id'] for row in rows]
+    self.assertEqual(ids(my_runs.mix(old, new, '')), [3, 5])  # since ever
+    self.assertEqual(ids(my_runs.mix(old, new)), [1, 2, 3, 4, 5])  # a file that only adds
+    data = my_runs.merge(
+      {'until': '2026-02-03', 'runs': old, 'squares': ['36.500 18.500']},
+      {'until': '2026-02-05', 'runs': new},
+      '2026-02-02',
+    )
+    self.assertEqual((data['until'], ids(data['runs'])), ('2026-02-05', [1, 2, 3, 5]))
+    self.assertEqual(data['squares'], ['36.500 18.500'])  # for doors.py
+
 
 class CountingTest(unittest.TestCase):
   def test_what_was_added_by_hand_stays(self):
@@ -201,6 +226,10 @@ class CountingTest(unittest.TestCase):
     self.assertTrue(now['running'])
     self.assertAlmostEqual(now['week'], 22 / 20 * 7)
     self.assertAlmostEqual(now['heading'], 22 / 20 * 365)
+    # A new year waits for its first run.
+    ahead = my_runs.years(runs, date(2028, 1, 2))
+    self.assertEqual([row['year'] for row in ahead], [2027, 2026, 2025])
+    self.assertFalse(ahead[0]['running'])
     whole = my_runs.total(runs, date(2027, 1, 20))
     self.assertAlmostEqual(whole['km'], 74.195)
     self.assertAlmostEqual(whole['day'], 74.195 / 387)

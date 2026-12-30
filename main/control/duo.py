@@ -113,6 +113,9 @@ def page_file(rider_db):
 def save(runs, rides, rest):
   """A new file in the place of the old one, all of it or nothing, with no door on its
   maps (doors.py)."""
+  old_db = model.RunLog.get_by_id(REST)
+  if old_db:  # a door keeps its circle
+    rest = {'squares': old_db.data.get('squares', [])} | rest
   duo.hide_doors(runs, rides, rest, config.SECRET_KEY)
   parts = {
     name: [list(some) for some in itertools.batched(rows, ROWS, strict=False)]
@@ -176,7 +179,7 @@ def page_data(rider_db):
       'hours': road.hours(every),
       'climbed': sum(row['up'] for row in every),
       'burned': sum(row['kcal'] for row in every),
-      'years': road.years(runs, rides, until),
+      'years': road.years(runs, rides),
     }
   return page
 
