@@ -1,10 +1,12 @@
 """The tour of the clubs: /tour/, full-screen story slides (tour.py)."""
 
 from datetime import datetime
+from datetime import timedelta
 
 import flask
 
 import auth
+import bulldogs
 import chess_club
 import clubs as club_keys
 import config
@@ -119,6 +121,8 @@ def club_tour():
     og_image=og_page_url('clubs-page'),
     slides=slides,
     summit_map=tour.SUMMIT_MAP,
+    week=[(slam_store.today() + timedelta(days=n), count) for n, count in enumerate(tour.WEEK)],
+    short_day=bulldogs.short_day,
     # The stops that are no club: what they are called, and what goes before it.
     others={tour.TEAMS: ('Ομάδες', '📋'), tour.SUMMITS: ('Summits', '⛰️')},
     staff=[

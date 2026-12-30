@@ -3,6 +3,7 @@
 ## script/site/tour.ts the tapping, style/tour.css the looks). Whoever is
 ## looking plays the member in every example; nothing in them is saved.
 # import 'macro/poker_door.html' as pdoor with context
+# import 'macro/bulldogs.html' as dogs
 
 # macro face(size=96)
   # if me
@@ -278,6 +279,25 @@
       ('Το πιο μεγάλο trail', 21.4|num(2), _('χλμ.')),
       ('Η πιο μεγάλη πεζοπορία', 17.8|num(2), _('χλμ.')),
     ])}}
+
+  # elif slide.id == 'bulldogs-glass'
+    ## The blackboard of their page (bulldogs.css), and your tap on it.
+    <div class="dogs-board tour-dogs">
+      {{example()}}
+      <b class="tour-dogs-title">{{_('Πότε πάμε;')}}</b>
+      <ol class="dogs-week">
+        # for day, count in week
+          <li class="{{'is-on' if count}}">
+            <button type="button" data-tour-glass aria-pressed="false" aria-label="{{day|date_text('weekday')}}">
+              <span class="dogs-day">{{short_day(day)}} <b>{{day.day}}</b></span>
+              <span class="dogs-glass" style="--was: {{(count / 6)|round(2)}}; --then: {{((count + 1.5) / 6.5)|round(2)}}" aria-hidden="true"></span>
+              <span class="dogs-count"><span class="tour-dogs-was">{{count or '+'}}</span><span class="tour-dogs-then"><span class="bi bi-check-lg"></span>{{count + 1}}</span></span>
+            </button>
+          </li>
+        # endfor
+      </ol>
+      <p class="tour-dogs-in"><b>{{_('Απόψε')}} 21:00</b> {{rival('Nadal')}}{{rival('Federer')}}{{rival('Gus')}}<span class="tour-dogs-me">{{face()}}</span></p>
+    </div>
 
   # elif slide.id == 'warcraft3-race'
     <div class="tour-gamer" data-tour-gamer style="--scene: url('/p/img/races/{{my_race[0]}}-scene.svg')">

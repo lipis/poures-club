@@ -151,6 +151,14 @@ STOPS = {
       'Trail και πεζοπορίες από το ρολόι σου: πόσα υψομετρικά έκανες, πόσο ψηλά έφτασες, πόσο μακριά πήγες.',
     ),
   ],
+  clubs.BULLDOGS: [
+    ('cover', 'Bulldogs', 'Για τους θαμώνες. Ένα μαγαζί μάς ξέρει όλους με το μικρό μας.'),
+    (
+      'glass',
+      'Πατάς ένα ποτήρι και είσαι μέσα',
+      'Όποιος πατήσει πρώτος ανοίγει τη βραδιά και οι άλλοι το μαθαίνουν στο κινητό τους. Λόγο δεν χρειάζεται, βρίσκουμε εμείς έναν.',
+    ),
+  ],
   clubs.WARCRAFT: [
     ('cover', 'Warcraft III', 'Εκεί που ξεκίνησαν όλα, το {year}.'),
     (
@@ -204,6 +212,10 @@ SPOTS = [
   Spot('Tokyo', 35.677, 139.650),
 ]
 SUMMIT_MAP = summits.chart(SPOTS, [spot.name for spot in SPOTS])
+
+
+# The week on the blackboard of the Bulldogs: how many are in on each day, from today on.
+WEEK = (3, 0, 5, 0, 0, 1, 0)
 
 
 def slides(open_keys, founder=False, new=False):

@@ -177,6 +177,10 @@
   --from: color-mix(in srgb, var(--oc-green-9) 50%, var(--oc-gray-9));
   --to: color-mix(in srgb, var(--oc-teal-9) 85%, var(--oc-gray-9));
 }
+.tour-bulldogs {
+  --from: color-mix(in srgb, var(--oc-red-9) 48%, var(--oc-gray-9));
+  --to: color-mix(in srgb, var(--oc-indigo-9) 30%, var(--oc-gray-9));
+}
 .tour-warcraft3 {
   --from: color-mix(in srgb, var(--oc-gray-9) 58%, var(--oc-indigo-9));
   --to: var(--oc-gray-9);
@@ -1717,5 +1721,59 @@ canvas.tour-scene {
   img {
     width: 30px;
     height: 30px;
+  }
+}
+
+/* The blackboard of the Bulldogs (bulldogs.css). --was is how full a glass is, --then with
+   yours in it. */
+.tour-dogs {
+  --wood: color-mix(in srgb, var(--oc-orange-9) 62%, var(--oc-gray-9));
+  --beer: var(--oc-yellow-6);
+  position: relative;
+  .dogs-glass {
+    --level: var(--was);
+  }
+  [aria-pressed='true'] .dogs-glass {
+    --level: var(--then);
+  }
+  .tour-example {
+    top: -21px;
+    font-family: var(--font-family-base);
+  }
+}
+.tour-dogs-title {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 30px;
+  font-weight: 400;
+  text-align: center;
+  @media (--phone) {
+    display: none;
+  }
+}
+.tour-dogs-then,
+[aria-pressed='true'] .tour-dogs-was,
+.tour-dogs-me {
+  display: none;
+}
+[aria-pressed='true'] .tour-dogs-then,
+.tour-dogs:has(li:first-child [aria-pressed='true']) .tour-dogs-me {
+  display: contents;
+}
+.tour-dogs-in {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 6px 0;
+  font-size: 18px;
+  b {
+    margin-right: 6px;
+    color: var(--oc-yellow-3);
+    font-weight: 400;
+  }
+  .tour-face {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
   }
 }

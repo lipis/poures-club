@@ -40,7 +40,8 @@ Read that first: `branches.py`, `rating.py`, `live_score.py`, `match_story.py`, 
 `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`,
 `poker_persona.py`, `poker_career.py`, `clubs.py`, `invites.py`, `tennis_profile.py`,
 `chess_profile.py`, `chess_tour.py`, `chess_title.py`, `camps.py`, `teams.py`, `academy.py`,
-`animals.py`, `trails.py`, `instagram.py`, `push.py`, and `control/tv_spots.py` for the ads of Poures TV.
+`animals.py`, `trails.py`, `bulldogs.py`, `instagram.py`, `push.py`, and
+`control/tv_spots.py` for the ads of Poures TV.
 
 The music of Poures TV is in `gigs.py`, `tracks.py` and `flyers.py`, and `mp3.py` reads an MP3
 without a library.
@@ -150,6 +151,9 @@ anything that needs a manual step in the Google Cloud console.
   place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever had it.
   The links to order a deck, chips or a mat go to the page with the endpoint `poures_chips`,
   and without one they aren't there.
+- **The bottles that people bring to a poker night, their shop and its hours** are all in
+  `bags.py`. A day on which the shops close early goes in its `LAST_HOURS`, and without one
+  the page has only the hours of any week.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
 - **Whoever comes from outside for a team has an account too** (`User.outsider`), but is no
   member. Whatever goes through everybody asks `User.members()`, never all the users, and
@@ -181,6 +185,9 @@ anything that needs a manual step in the Google Cloud console.
   to its page says what goes in which field (`control/contact_pick.py`), and `pick()` of
   `macro/google_contacts.html` is the button next to the name.
 - **Private pages**: read the comment on top of the file before you touch one. Never
-  write in the repository whose it is or where it is.
+  write in the repository whose it is or where it is. What such a page says comes in a file,
+  from the form at the bottom of the page or with `bin/page_file.py`. The script only leaves
+  it at the door of the site, with a signature, and it goes on the page when whoever may add
+  it says so in the admin (`control/page_files.py`).
 - **What's new** is for things members will enjoy, not for admin work.
 - **Python packages**: `uv add`, then the `uv export` line in `pyproject.toml`.

@@ -68,6 +68,15 @@
     --accent: var(--oc-teal-8);
     --pattern: repeating-radial-gradient(ellipse 120% 100% at 86% 112%, transparent 0 25px, var(--thread) 25px 27px);
   }
+  &[data-world='bulldogs'] {
+    /* The wall of a pub. */
+    --from: color-mix(in srgb, var(--oc-red-9) 64%, var(--oc-gray-9));
+    --to: color-mix(in srgb, var(--oc-indigo-9) 30%, var(--oc-gray-9));
+    --shine: var(--oc-yellow-4);
+    --accent: color-mix(in srgb, var(--oc-red-9) 84%, var(--oc-gray-9));
+    --brick: conic-gradient(from 270deg at 2px 50%, var(--thread) 90deg, transparent 0);
+    --pattern: repeating-linear-gradient(var(--thread) 0 2px, transparent 2px 20px), var(--brick) 0 0 / 52px 40px, var(--brick) 26px 20px / 52px 40px;
+  }
   &[data-world='warcraft3'] {
     --from: color-mix(in srgb, var(--oc-gray-9) 58%, var(--oc-indigo-9));
     --to: var(--oc-gray-9);

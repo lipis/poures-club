@@ -9,6 +9,7 @@ import flask
 import auth
 import clubs as club_keys
 import config
+import family
 import i18n
 import og_image
 import slam_store
@@ -25,14 +26,15 @@ def install_state():
   """Who sees the install prompts: signed-in members who haven't installed the
   app. show: the header chip and the menu item, always there until they install.
   auto: the homepage card and the phone popup, which stay away for
-  APP_HIDE_DAYS after they close one."""
+  APP_HIDE_DAYS after they close one. Nothing pops up in the house of a family."""
   if not auth.is_logged_in():
     return {'show': False, 'auto': False}
   user_db = auth.current_user_db()
   if not user_db or user_db.app_installed:
     return {'show': False, 'auto': False}
   hidden = user_db.app_hidden
-  return {'show': True, 'auto': not hidden or (slam_store.today() - hidden).days >= APP_HIDE_DAYS}
+  auto = not hidden or (slam_store.today() - hidden).days >= APP_HIDE_DAYS
+  return {'show': True, 'auto': auto and not flask.request.path.startswith(family.HOME)}
 
 
 app.jinja_env.globals['install_state'] = install_state

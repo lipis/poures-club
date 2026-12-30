@@ -5,11 +5,11 @@ Tennis is a hard court with a racket and a ball on its way, Poker a felt
 table with a hand of Texas Hold'em, Warcraft III a night sky with the banners
 of its four races, the Marathon a bend of the track, Cycling a mountain stage,
 Trails the map of a mountain with the shape of our potato, Chess the green
-board of chess.com and Agents a screen with a potato in dark glasses and one
-dead pixel. Every scene is drawn once per instance, at twice the size and
-scaled down so its edges come out smooth, with the art on the right and the
-left kept calm for the text. A member's card uses the scene of their first
-club, faded.
+board of chess.com, Agents a screen with a potato in dark glasses and one dead
+pixel and the Bulldogs a pub with its lights on. Every scene is drawn once per
+instance, at twice the size and scaled down so its edges come out smooth, with
+the art on the right and the left kept calm for the text. A member's card uses
+the scene of their first club, faded.
 """
 
 import collections
@@ -950,6 +950,36 @@ def _chess_art(layer, draw):
   layer.alpha_composite(board)
 
 
+###############################################################################
+# Bulldogs: a pub at night, with somebody in it already
+###############################################################################
+# The front of the pub on their page (static/img/bulldogs/): the house, the shadows and the
+# sign as one picture, twice its size.
+PUB = os.path.join(ASSETS, 'pub.png')
+PUB_TALL = 624  # on the card, where it stands on the bottom right corner
+PAVEMENT = 0.899  # where that begins, of its height
+
+
+def _bulldogs_base(size):
+  return _linear(size, mix(INDIGO_9, GRAY_9, 0.66), mix(RED_9, GRAY_9, 0.76), diagonal=True)
+
+
+def _bulldogs_art(layer, draw):
+  pub = Image.open(PUB).convert('RGBA')
+  wide, tall = round(PUB_TALL * pub.width / pub.height) * S, PUB_TALL * S
+  pub = pub.resize((wide, tall), Image.LANCZOS)
+  # Its left side goes into the dark, for the words. The street goes on.
+  fade = Image.new('L', (wide, 1))
+  for x in range(wide):
+    share = max(0, min(1, (x / wide - 0.3) / 0.24))
+    fade.putpixel((x, 0), round(255 * share * share * (3 - 2 * share)))
+  fade = fade.resize(pub.size, Image.BILINEAR)
+  pub.putalpha(ImageChops.multiply(pub.getchannel('A'), fade))
+  street = layer.height - round(tall * (1 - PAVEMENT))
+  draw.rectangle((0, street, layer.width, layer.height), fill=mix(GRAY_8, GRAY_9, 0.35) + (255,))
+  layer.alpha_composite(pub, (layer.width - wide, layer.height - tall))
+
+
 LOOKS = {
   'tennis': Look(_tennis_base, _tennis_art, LIME_4, TEAL_9, WHITE, TEAL_1, 650),
   'agents': Look(_agents_base, _agents_art, GREEN_4, GRAY_9, GREEN_4, GREEN_2, 626),
@@ -963,6 +993,7 @@ LOOKS = {
     _trails_base, _trails_art, YELLOW_4, mix(GREEN_9, GRAY_9, 0.6), WHITE, GREEN_1, 760
   ),
   'chess': Look(_chess_base, _chess_art, YELLOW_4, GRAY_9, WHITE, GRAY_3, 640),
+  'bulldogs': Look(_bulldogs_base, _bulldogs_art, YELLOW_4, GRAY_9, WHITE, GRAY_3, 640),
 }
 
 
@@ -998,6 +1029,7 @@ TILES = {
   'cycling': (930, 260, 260),
   'trails': (968, 292, 330),
   'warcraft3': (915, 165, 250),
+  'bulldogs': (1090, 292, 260),
 }
 
 # Another middle for a square tile, where the wide one would cut the summit.

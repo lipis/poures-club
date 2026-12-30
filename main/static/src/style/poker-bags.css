@@ -1,0 +1,301 @@
+/* What everybody brings to a night with their own drinks (bags.py): on their invitation,
+   which is paper, and on the page of the night, for its host. */
+
+/* Three kinds, and under them the bottles of the one that is open. */
+.bag-shelf {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  > input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  > label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 44px;
+    margin: 0;
+    padding: 4px;
+    border: 1.5px solid color-mix(in srgb, var(--oc-gray-9) 18%, transparent);
+    border-radius: 12px;
+    color: var(--oc-gray-8);
+    font-family: var(--font-family-base);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    &:hover {
+      border-color: var(--oc-gray-6);
+    }
+    .bi {
+      color: var(--oc-green-8);
+    }
+  }
+  > :checked + label {
+    border-color: var(--oc-gray-9);
+    background: var(--oc-gray-9);
+    color: var(--oc-white);
+    .bi {
+      color: var(--oc-green-3);
+    }
+  }
+  > :focus-visible + label {
+    outline: 3px solid var(--oc-blue-4);
+    outline-offset: 2px;
+  }
+}
+.bag-row {
+  display: none;
+  grid-column: 1 / -1;
+  gap: 6px;
+  margin: 0;
+  .bag-shelf:has(#bag-rum:checked) > &.bag-row-rum,
+  .bag-shelf:has(#bag-whiskey:checked) > &.bag-row-whiskey,
+  .bag-shelf:has(#bag-wine:checked) > &.bag-row-wine {
+    display: grid;
+  }
+}
+.bag-bottle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 62px;
+  padding: 6px 12px 6px 8px;
+  border: 1.5px solid color-mix(in srgb, var(--oc-gray-9) 14%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--oc-white) 72%, transparent);
+  color: var(--oc-gray-9);
+  font-family: var(--font-family-base);
+  line-height: 1.3;
+  text-align: left;
+  &:is(button) {
+    transition:
+      border-color 0.15s,
+      background 0.15s;
+    &:hover {
+      border-color: var(--oc-gray-6);
+    }
+    &:active {
+      transform: scale(0.985);
+    }
+  }
+  &.is-mine {
+    border-color: var(--oc-green-8);
+    background: var(--oc-green-0);
+    .bag-mark {
+      background: var(--oc-green-8);
+      color: var(--oc-white);
+    }
+  }
+}
+.bag-drawing {
+  flex: none;
+  width: 30px;
+  height: 48px;
+}
+.bag-name {
+  flex: 1;
+  min-width: 0;
+  b {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  small {
+    display: block;
+    color: var(--ui-muted);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .bag-love {
+    color: var(--oc-red-8);
+    font-weight: 700;
+    .bi {
+      font-size: 11px;
+    }
+  }
+}
+.bag-mark {
+  display: grid;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--oc-gray-9) 9%, transparent);
+  color: var(--oc-gray-7);
+  font-size: 15px;
+  place-items: center;
+}
+/* Whoever brings it, one on the other. */
+.bag-faces {
+  display: flex;
+  flex: none;
+  align-items: center;
+  .poker-avatar {
+    width: 26px;
+    height: 26px;
+    border: 2px solid var(--oc-white);
+    border-radius: 8px;
+    & + .poker-avatar {
+      margin-left: -9px;
+    }
+  }
+  b {
+    margin-left: 3px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+}
+
+/* Where to buy them and until when: the hours on the door of a shop. */
+.bag-hours {
+  padding: 10px 14px 6px;
+  border: 1.5px solid color-mix(in srgb, var(--oc-gray-9) 14%, transparent);
+  border-radius: 14px;
+  font-family: var(--font-family-base);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+  p {
+    margin: 0;
+    color: var(--ui-muted);
+    font-size: 13px;
+    /* The days of the week begin with a small letter in some languages. */
+    &::first-letter {
+      text-transform: uppercase;
+    }
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 7px 0;
+    & + li {
+      border-top: 1px dashed color-mix(in srgb, var(--oc-gray-9) 18%, transparent);
+    }
+    b {
+      flex: none;
+      font-size: 17px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  small {
+    display: block;
+    color: var(--ui-muted);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  a {
+    color: var(--oc-gray-9);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+}
+.bag-shop {
+  margin-right: 10px;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentcolor 35%, transparent);
+  text-underline-offset: 3px;
+  &:hover {
+    text-decoration-color: currentcolor;
+  }
+}
+.bag-phone {
+  text-decoration: none;
+  .bi {
+    color: var(--oc-green-8);
+    font-size: 13px;
+  }
+}
+
+/* A tablet: one tap, and how many there are. */
+.bag-tablet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  form {
+    margin: 0;
+  }
+  .btn {
+    min-height: 44px;
+    padding: 8px 18px;
+    border: 1.5px solid var(--oc-gray-9);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--oc-gray-9);
+    font-family: var(--font-family-base);
+    font-size: 15px;
+    font-weight: 700;
+    &:hover {
+      background: color-mix(in srgb, var(--oc-gray-9) 6%, transparent);
+    }
+    &.is-mine {
+      border-color: var(--oc-green-8);
+      background: var(--oc-green-8);
+      color: var(--oc-white);
+    }
+  }
+}
+.bag-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ui-muted);
+  font-family: var(--font-family-base);
+  font-size: 14px;
+  font-weight: 500;
+  > b {
+    color: var(--oc-gray-9);
+    font-size: 17px;
+    font-weight: 800;
+  }
+}
+
+/* On the page of the night: the tablets and the drinks next to each other where they fit. */
+.night-bags {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 18px 34px;
+  h2 {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    font-size: 17px;
+    img {
+      width: 34px;
+      height: 34px;
+    }
+    b {
+      color: var(--oc-red-8);
+    }
+  }
+  p {
+    margin: 0 0 10px;
+    color: var(--ui-muted);
+    font-size: 14px;
+  }
+  .bag-hours {
+    margin: 12px 0 0;
+  }
+}

@@ -48,6 +48,24 @@
     <span class="auth-provider-text">{{_('Συνέχεια με {brand}', brand=brand)}}</span>
     <span class="auth-provider-go bi bi-arrow-right" aria-hidden="true"></span>
   </a>
+  ## Google lets nobody in from a page that is open inside another app, like Instagram:
+  ## there this takes the place of the button (site/auth.ts).
+  <div class="auth-inside" hidden>
+    <p>{{_('Αυτή η σελίδα άνοιξε μέσα σε άλλη εφαρμογή, και από εδώ το Google δεν αφήνει κανέναν να μπει.')}}</p>
+    <a class="btn btn-lg btn-primary btn-block" data-way-out hx-boost="false">{{_('Άνοιξέ τη στον browser')}} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></a>
+    <button type="button" class="btn btn-default btn-block" data-copy-page data-copied="{{_('Αντιγράφηκε ✓')}}">{{_('Αντιγραφή συνδέσμου')}}</button>
+    <p class="auth-inside-hint">{{_('Αν δεν ανοίξει, αντίγραψε τον σύνδεσμο και βάλ’ τον στο Safari ή στο Chrome.')}}</p>
+  </div>
+# endmacro
+
+
+## Under the button, for whoever is here for the first time: what comes next, and what
+## Google tells us.
+# macro signin_steps()
+  <ul class="auth-steps">
+    <li><span class="bi bi-person-check" aria-hidden="true"></span> {{_('Διάλεξε τον λογαριασμό σου, πάτα «Συνέχεια» και μπήκες. Ούτε εγγραφή ούτε νέος κωδικός.')}}</li>
+    <li><span class="bi bi-shield-check" aria-hidden="true"></span> {{_('Το Google μας λέει μόνο το όνομα, το email και τη φωτογραφία σου.')}}</li>
+  </ul>
 # endmacro
 
 
