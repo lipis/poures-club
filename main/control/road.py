@@ -1,18 +1,15 @@
 """The runs and the rides of one member (road.py). A hidden page: only the list
 in the admin and their own profile (own_pages.py) lead to it. Its address is a
-secret, who gets in is in control/secret_page.py, and only the one who made it may add
-to it."""
+secret, who gets in is in control/secret_page.py, and what is on it comes from Garmin by
+itself (control/garmin_pull.py)."""
 
 import functools
 import itertools
-import json
 import uuid
 
 import flask
-import flask_wtf
 from google.appengine.ext import ndb
 
-import auth
 import avatars
 import config
 import doors
@@ -50,16 +47,16 @@ from .secret_page import TapForm
 from .secret_page import page_title
 from .secret_page import words_of
 
-MOST_BYTES = 16 * 1024 * 1024  # of the file
-
 # An entity holds 1 MB, so the runs, the rides and the photos are in many. They
 # belong to one version of the file, and the one with all the rest of it says
-# which: the page has either the old file or the new one, never some of each.
+# which: the page has either the old file or the new one, never some of each. A pull
+# makes a new one of the runs and the rides, and the photos stay in the `album` of the
+# version they came with.
 REST = 'road'
 PARTS = {'runs': model.RunLog, 'rides': model.RunLog, 'photos': model.RunFilmPart}
 ROWS = 1000  # runs or rides in one, a few hundred bytes each
 # Goes up with every change to what road.clean() makes of a file. The page then
-# waits for the file again, with the form there to add it.
+# waits for the file again.
 EDITION = 1
 
 # The lines on the picture of the link, as on that of /42195/ but with less of each
@@ -71,10 +68,6 @@ FAR = LONG[0], 0.3
 FOREST = (24, 71, 60)
 # Goes up when that picture changes, so that chat apps fetch the new one.
 PICTURE = 3
-
-
-class RoadForm(flask_wtf.FlaskForm):
-  """Only for the CSRF token: the file is read as it is."""
 
 
 def with_rider(f):
@@ -91,10 +84,16 @@ def with_rider(f):
   return decorated_function
 
 
+def album_of(rest):
+  """The version of the file that its photos came with."""
+  return rest.get('album', rest['version'])
+
+
 def part_keys(rest, name):
   """Where the 'runs', 'rides' or 'photos' of a file are."""
+  version = album_of(rest) if name == 'photos' else rest['version']
   return [
-    ndb.Key(PARTS[name], '%s-%s-%s-%d' % (REST, rest['version'], name, number))
+    ndb.Key(PARTS[name], '%s-%s-%s-%d' % (REST, version, name, number))
     for number in range(rest['parts'][name])
   ]
 
@@ -141,21 +140,40 @@ def hide_again():
   return rest_db
 
 
-def save(runs, rides, rest, jpegs):
-  """A new file in the place of the old one, with no door on its maps (doors.py)."""
+def save(runs, rides, rest, jpegs=None):
+  """A new file in the place of the old one, with no door on its maps (doors.py). Without
+  jpegs those of the old one stay."""
+  old_db = model.RunLog.get_by_id(REST)
+  if old_db:  # a door keeps its circle
+    rest = {'squares': old_db.data.get('squares', [])} | rest
   road.hide_doors(runs, rides, rest, config.SECRET_KEY)
   in_parts = lambda rows: list(itertools.batched(rows, ROWS, strict=False))
-  parts = {'runs': in_parts(runs), 'rides': in_parts(rides), 'photos': jpegs}
-  sizes = {name: len(some) for name, some in parts.items()}
-  rest = rest | {'edition': EDITION, 'version': uuid.uuid4().hex, 'parts': sizes}
-  rest['doors'] = doors.EDITION
+  parts, version = {'runs': in_parts(runs), 'rides': in_parts(rides)}, uuid.uuid4().hex
+  album = version if jpegs is not None else album_of(rest)
+  if jpegs is not None:
+    parts['photos'] = jpegs
+  rest = rest | {'edition': EDITION, 'version': version, 'album': album, 'doors': doors.EDITION}
+  rest['parts'] = rest.get('parts', {}) | {name: len(some) for name, some in parts.items()}
   for name, some in parts.items():
     for key, data in zip(part_keys(rest, name), some, strict=True):
       PARTS[name](key=key, data=data).put()
-  old_db = model.RunLog.get_by_id(REST)
   model.RunLog(id=REST, data=rest).put()
   if old_db:
-    ndb.delete_multi([key for name in PARTS for key in part_keys(old_db.data, name)])
+    old, new = (
+      {key for name in PARTS for key in part_keys(some, name)} for some in (old_db.data, rest)
+    )
+    ndb.delete_multi(old - new)
+
+
+def take_in(rider_db, file):
+  """What control/garmin_pull.py has for the page, the days since or a whole file: ({the ids
+  of what was there}, {of what is there now})."""
+  data = saved()
+  runs, rides, *rest = road.add(data, file) if data and 'since' in file else road.clean(file)
+  save(runs, rides, *rest)
+  picture(rider_db, page_file(rider_db))  # ready before a chat asks for it
+  before = data['runs'] + data['rides'] if data else []
+  return tuple({row['id'] for row in rows} for rows in (before, runs + rides))
 
 
 def picture_version(rider_db, data):
@@ -323,7 +341,7 @@ def page_data(rider_db, data):
   return {
     'share': story_link('road_story', fans_version(rider_db, data), '1.jpg'),
     'stories': stories,  # by the id of the part of the page that they are about
-    'version': data['version'],
+    'version': album_of(data),  # in the addresses of the photos
     'season': road.season(slam_store.today()),
     'life': life,
     'pictures': data.get('pictures', {}),
@@ -353,7 +371,7 @@ def page_data(rider_db, data):
     'together': both,
     'wins': sum(row['first'] == 'run' for row in both),
     'losses': sum(row['first'] == 'other' for row in both),
-    'years': road.years(runs, rides, until),
+    'years': road.years(runs, rides),
     'marathons': my_runs.wall(runs),
     'run_week': road.best_week(runs),
     'streak': my_runs.streak(rows),
@@ -371,38 +389,31 @@ def page_data(rider_db, data):
 @with_rider
 def road_page(rider_db):
   data = page_file(rider_db)
-  may_add = road.can_add(viewer())
-  if not data and not may_add:
+  if not data:
     flask.abort(404)
   theirs = secret_pages.always_sees('road', viewer())
-  page, link = {}, {'og_image': flask.url_for('og_road')}
-  if data:
-    page = page_data(rider_db, data)
-    link = {
-      'share_title': _(
-        '{name}: {km} χλμ. με τα πόδια και με το ποδήλατο',
-        name=rider_db.name,
-        km=i18n.format_number(page['run_km'] + page['ride_km']),
-      ),
-      'description': _(
-        '{runs} τρεξίματα και {rides} ποδηλατάδες από τις {date}, σε έναν χάρτη.',
-        runs=i18n.format_number(page['runs']),
-        rides=i18n.format_number(page['rides']),
-        date=i18n.format_date(page['first']),
-      ),
-      'og_image': flask.url_for('og_road', v=picture_version(rider_db, data)),
-      'og_image_alt': _('Όλες οι διαδρομές σε έναν χάρτη.'),
-    }
+  page = page_data(rider_db, data)
   return hidden(
     flask.render_template(
       'road.html',
       html_class='road-page',
       title=page_title('road'),
-      **link,
+      share_title=_(
+        '{name}: {km} χλμ. με τα πόδια και με το ποδήλατο',
+        name=rider_db.name,
+        km=i18n.format_number(page['run_km'] + page['ride_km']),
+      ),
+      description=_(
+        '{runs} τρεξίματα και {rides} ποδηλατάδες από τις {date}, σε έναν χάρτη.',
+        runs=i18n.format_number(page['runs']),
+        rides=i18n.format_number(page['rides']),
+        date=i18n.format_date(page['first']),
+      ),
+      og_image=flask.url_for('og_road', v=picture_version(rider_db, data)),
+      og_image_alt=_('Όλες οι διαδρομές σε έναν χάρτη.'),
       rider=rider_db,
-      form=RoadForm() if may_add else None,
       sees_doors=theirs,
-      own=road_own_store.saved() if data and theirs else None,
+      own=road_own_store.saved() if theirs else None,
       today=slam_store.today(),
       tap=TapForm(),
       log=my_runs,
@@ -477,33 +488,3 @@ def road_photo(rider_db, index, version, kind):
   # Every file has its own addresses.
   response.headers['Cache-Control'] = 'private, max-age=31536000, immutable'
   return response
-
-
-def read_file():
-  upload = flask.request.files.get('road')
-  raw = upload.read(MOST_BYTES + 1) if upload else b''
-  if not raw or len(raw) > MOST_BYTES:
-    raise ValueError('No file, or too big')
-  data = json.loads(raw)
-  if not isinstance(data, dict):
-    raise ValueError('Not a file of runs and rides')
-  return road.clean(data)
-
-
-@app.route('/@road/', methods=['POST'])
-@auth.login_required
-@with_rider
-def road_save(rider_db):
-  if not road.can_add(auth.current_user_db()):
-    flask.abort(404)
-  if not RoadForm().validate_on_submit():
-    flask.abort(400)
-  try:
-    runs, rides, rest, jpegs = read_file()
-  except ValueError:
-    flask.flash('This is not a file of runs and rides.', category='danger')
-    return flask.redirect(flask.url_for('road_page'))
-  save(runs, rides, rest, jpegs)
-  flask.flash('%d runs and %d rides are in.' % (len(runs), len(rides)), category='success')
-  picture(rider_db, page_file(rider_db))  # ready before a chat asks for it
-  return flask.redirect(flask.url_for('road_page'))

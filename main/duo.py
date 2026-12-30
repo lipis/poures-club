@@ -266,9 +266,10 @@ def clean(data):
 
 
 def hide_doors(runs, rides, rest, secret):
-  """doors.hide() for all of a file: the maps of the two days have the same roads in them.
-  As with a route, what loses something stays in `exact` as it was."""
-  circles = doors.hide(runs, rides, secret)
+  """doors.hide() for all of a file, which keeps the squares: the maps of the two days have
+  the same roads in them. As with a route, what loses something stays in `exact` as it was."""
+  circles = doors.hide(runs, rides, secret, rest.get('squares', ()))
+  rest['squares'] = list(circles)
   for row in runs + rides:
     drawn = rest['stages'].get(str(row['id']))
     if drawn:

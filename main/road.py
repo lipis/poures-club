@@ -9,7 +9,8 @@ trips of many days, the photos and all there is to say about them (road_life.py)
 clean() has what is in it and does the slow drawings, once and for all, and hide_doors()
 takes out of them where somebody lives (doors.py).
 
-A new file takes the place of the old one: it always has everything.
+A new file takes the place of the old one: it always has everything. Every pull from
+Garmin brings the days since: add().
 """
 
 import base64
@@ -76,11 +77,6 @@ SAME_LENGTH = 0.03
 FANS = 'sign', 'bell', 'scarf', 'phone', 'horn', 'flag', 'heart', 'arms'
 
 
-def can_add(user_db):
-  """Only the one who made it, who runs next to them on the page."""
-  return bool(user_db and user_db.active and user_db.admin and user_db.username == my_runs.OWNER)
-
-
 ###############################################################################
 # The file
 ###############################################################################
@@ -112,6 +108,15 @@ def clean_ride(row):
     path=clean_route(str(row.get('path') or '')),
   )
   return ride
+
+
+def clean_heights_of(rows):
+  """Those of the runs on a mountain, {id: heights}."""
+  return {str(int(row['id'])): clean_heights(row['heights']) for row in rows if row.get('heights')}
+
+
+def clean_rides(rows):
+  return [ride for ride in map(clean_ride, rows) if ride['s'] > 0]
 
 
 def clean_trip(row):
@@ -157,12 +162,8 @@ def clean(data):
   `pictures` are is in road_life.py."""
   try:
     found = my_runs.clean(data)
-    heights = {
-      str(int(row['id'])): clean_heights(row['heights'])
-      for row in data['runs']
-      if row.get('heights')
-    }
-    rides = [clean_ride(row) for row in data['rides']]
+    heights = clean_heights_of(data['runs'])
+    rides = clean_rides(data['rides'])
     trips = [clean_trip(row) for row in data.get('trips') or []]
     photos = [clean_photo(row) for row in data.get('photos') or []]
     pictures = {
@@ -175,8 +176,7 @@ def clean(data):
     raise ValueError('A trip that is not a ride')
   by_time = lambda row: (row['at'], row['id'])
   start = lambda trip: trip['days'][0]['at']
-  runs = sorted(found['runs'], key=by_time)
-  rides = sorted((ride for ride in rides if ride['s'] > 0), key=by_time)
+  runs, rides = sorted(found['runs'], key=by_time), sorted(rides, key=by_time)
   rest = {
     'until': found['until'],
     # The latest year first, but the way there before the way back.
@@ -195,6 +195,28 @@ def clean(data):
   return runs, rides, rest, [one for _, one in photos + list(pictures.values())]
 
 
+def add(data, new):
+  """The file of the page with a pull from Garmin in it (control/garmin_pull.py), as (runs,
+  rides, rest), or ValueError: my_runs.mix(). The words, the photos and the trips stay as
+  they are, and so do the rides of those."""
+  try:
+    since, until = new['since'], date.fromisoformat(new['until']).isoformat()
+    runs, rides = my_runs.clean_runs(new['runs']), clean_rides(new['rides'])
+    heights = clean_heights_of(new['runs'])
+  except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError) as error:
+    raise ValueError('Not a pull') from error
+  doors.whole(data['runs'] + data['rides'])
+  runs = my_runs.mix(data['runs'], runs, since)
+  rides = my_runs.mix(data['rides'], rides, since, {trip['id'] for trip in data['trips']})
+  known = {str(run['id']) for run in runs}
+  rest = {key: value for key, value in data.items() if key not in ('runs', 'rides')} | {
+    'until': max(until, data['until']),
+    'heights': {id: road for id, road in (data['heights'] | heights).items() if id in known},
+    'box': my_runs.map_box(runs),
+  }
+  return runs, rides, rest
+
+
 ###############################################################################
 # Feet and wheels
 ###############################################################################
@@ -211,12 +233,13 @@ def season(today):
   return today.year + (today.month > 6)
 
 
-def years(runs, rides, until):
-  """The kilometres of each year on foot and on wheels and the metres up on foot,
-  the latest first, with how much of the most each is, in %."""
-  first = min(my_runs.day_of(row).year for row in runs[:1] + rides[:1])
+def years(runs, rides):
+  """The kilometres of each year on foot and on wheels and the metres up on foot, the latest
+  first, with how much of the most each is, in %. A new year is there from its first run or
+  ride on."""
+  days = [my_runs.day_of(row) for rows in (runs, rides) for row in rows[:1] + rows[-1:]]
   rows = []
-  for year in range(until.year, first - 1, -1):
+  for year in range(max(days).year, min(days).year - 1, -1):
     mine = lambda ran, year=year: [row for row in ran if row['at'].startswith('%d-' % year)]
     up = sum(run['up'] for run in mine(runs))
     rows.append({'year': year, 'run': km(mine(runs)), 'ride': km(mine(rides)), 'up': up})
@@ -586,10 +609,11 @@ def series(rides):
 
 
 def hide_doors(runs, rides, rest, secret):
-  """doors.hide() for all of a file. The maps of the trips and the drawings of the long
-  rides have the same roads in them. As with a route, a map that loses something stays in
-  `exact` as it was."""
-  circles = doors.hide(runs, rides, secret)
+  """doors.hide() for all of a file, which keeps the squares. The maps of the trips and the
+  drawings of the long rides have the same roads in them. As with a route, a map that loses
+  something stays in `exact` as it was."""
+  circles = doors.hide(runs, rides, secret, rest.get('squares', ()))
+  rest['squares'] = list(circles)
   cut = {ride['id']: ride for ride in rides if 'exact' in ride}
   for trip in rest['trips']:
     trip['map'] = trip.pop('exact', trip['map'])
