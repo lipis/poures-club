@@ -2603,13 +2603,18 @@ class AppTest(unittest.TestCase):
       r'/og/player/fay.png\?v=([^"]+)', self.client.get('/fay/').get_data(as_text=True)
     ).group(1)
     fay_db = self.model.User.get_by('username', 'fay')
-    fay_db.clubs = ['padel', 'cycling']
+    fay_db.clubs = ['padel', 'chess']
     fay_db.put()
     after = re.search(
       r'/og/player/fay.png\?v=([^"]+)', self.client.get('/fay/').get_data(as_text=True)
     ).group(1)
     self.assertNotEqual(before, after)
-    self.assertEqual(card('fay')['theme'], 'cycling')
+    self.assertEqual(card('fay')['theme'], 'chess')
+    # Whoever runs or rides has the animal that they are on it (control/athletes.py).
+    fay_db.clubs = ['padel', 'cycling']
+    fay_db.put()
+    self.assertNotIn('/og/player/fay.png', self.page('/fay/'))
+    self.assertIn('/og/athlete/fay.jpg?v=', self.page('/fay/'))
 
   def test_every_club_icon_has_a_share_png(self):
     import clubs
@@ -2809,6 +2814,7 @@ class AppTest(unittest.TestCase):
         'href="/clubs/poker/"',
         'href="/clubs/chess/"',
         'href="/clubs/marathon/"',
+        'href="/athletes/"',
       )
     ]
     self.assertEqual(order, sorted(order))
@@ -4743,7 +4749,7 @@ class AppTest(unittest.TestCase):
       r'class="hidden-page">.*?<b>([^<]+?) *<', self.client.get('/admin/hidden/').text, re.S
     )
     alone = ['The family', 'The family in space', 'The generations of the family']
-    alone += ['The family tour']
+    alone += ['The family tour', 'The houses of the families']
     alone += ['Η Πρωτοχρονιάτικη Πόκα 2026', 'Easter eggs']
     self.assertEqual([name for name in listed if name not in self.sent_links()], alone)
 
@@ -10324,7 +10330,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/clubs/marathon/').get_data(as_text=True)
     self.assertIn('19:59', page)
     # Whoever set a record opens their own page here, never Garmin.
-    self.assertIn('<a class="garmin-top" href="/alice/">', page)
+    self.assertIn('<a class="garmin-top" href="/athletes/alice/">', page)
     self.assertNotIn('href="https://connect.garmin.com', page)
     self.assertNotIn('club-invite', page)
     self.assertEqual(self.client.get('/clubs/garmin/ids.json').get_json(), ['mcjojos'])
@@ -26053,6 +26059,7 @@ class AppTest(unittest.TestCase):
 
   def test_the_page_of_a_persona(self):
     import i18n
+    import markupsafe
     import poker_cast
 
     self.poker_players()
@@ -26063,7 +26070,7 @@ class AppTest(unittest.TestCase):
       page = self.page(url)
       page = page[page.index('persona-page') : page.index('class="footer"')]
       for word in (his.last, '“%s”' % his.nick, his.country, his.legend.split()[0], '#1', '1.516'):
-        self.assertIn(word, page)
+        self.assertIn(markupsafe.escape(word), page)  # one of them is Fish & Chips
       for word in ('Alice', 'Bob', '"/bob/', '€', 'Freezeout', 'Πίσω από', '/profile/', '<img'):
         self.assertNotIn(word, page)
       self.assertIn('/clubs/poker/players/%s/' % self.persona_of(self.alice), page)
@@ -31786,10 +31793,21 @@ class AppTest(unittest.TestCase):
       '/family/door/',
       '/family/contacts/',
       '/family/contacts/back/',
+      '/family/homes/',
+      '/family/homes/1/letter/',
     )
     posts = (
       '/family/',
       '/family/link/',
+      '/family/birthday/',
+      '/family/homes/who/',
+      '/family/homes/open/',
+      '/family/homes/1/letter/',
+      '/family/homes/1/close/',
+      '/family/homes/1/head/',
+      '/family/homes/key/',
+      '/family/homes/ideas/',
+      '/family/homes/ideas/1/',
       address,
       address + 'remove/',
       '/family/tour/seen/',
@@ -32957,16 +32975,23 @@ class AppTest(unittest.TestCase):
     self.client.post('/family/%d/remove/' % self.rena().key.id())
     self.assertEqual(drawings.sheets(teen), [])
 
+  def open_house(self, user_db, sex='f', came=True):
+    """A house for the family of a member, by the keeper of the first one."""
+    import family_homes
+
+    keeper_db = family_homes.open_home(family_homes.opener(), sex, user_db)
+    if came:
+      keeper_db.came = datetime.utcnow()
+      keeper_db.put()
+    return keeper_db
+
   def test_one_family_sees_nothing_of_another(self):
-    """There is no page that opens a second one yet, so it is made by hand."""
     model = self.model
     keeper = self.start_family()
     people, now = model.FamilyPerson, int(datetime.now().timestamp() * 1000) - 1000
-    people(
-      id='keeper-2', home='keeper-2', nickname='Carol', username='carol', user_key=self.carol.key
-    ).put()
+    second = self.open_house(self.carol).home
     homes = {}
-    for home, name, user_db in (('keeper', 'Kid', keeper), ('keeper-2', 'Zoe', self.carol)):
+    for home, name, user_db in (('keeper', 'Kid', keeper), (second, 'Zoe', self.carol)):
       born = date.fromisoformat(self.ago(5))
       theirs = {'home': home, 'relation': 'daughter', 'birthday': born}
       kid = people(nickname=name, username=name.lower(), **theirs).put()
@@ -33002,6 +33027,7 @@ class AppTest(unittest.TestCase):
           'sheet': sheet,
           'surface': 'paper',
           'taken': now,
+          'idea_id': 1,
         },
       }
 
@@ -33011,7 +33037,7 @@ class AppTest(unittest.TestCase):
       for db in kind.query()
     }
     rules = [rule for rule in self.app.url_map.iter_rules() if rule.rule.startswith('/family/')]
-    for home, other in (('keeper', 'keeper-2'), ('keeper-2', 'keeper')):
+    for home, other in (('keeper', second), (second, 'keeper')):
       self.login(homes[home]['user_db'])
       # Even the keeper finds nothing of the other, at any address.
       ndb.get_context().clear_cache()
@@ -33043,7 +33069,7 @@ class AppTest(unittest.TestCase):
     # Whom the second one adds is in it, and it is that keeper who invites them.
     self.client.post('/family/', data={'nickname': 'Mia', 'relation': 'mother'})
     mia = people.get_by('username', 'mia')
-    self.assertEqual(mia.home, 'keeper-2')
+    self.assertEqual(mia.home, second)
     self.sign_out()
     letter = self.client.get(self.invitation('mia')).get_data(as_text=True)
     self.assertIn('class="post-sign" style="--n: 0"><span>Carol</span>', letter)
@@ -33051,6 +33077,218 @@ class AppTest(unittest.TestCase):
     text = self.client.get('/family/').get_data(as_text=True)
     self.assertIn('Zoe', text)
     self.assertNotIn('Kid', text)
+
+  def test_a_house_for_another_family(self):
+    people = self.model.FamilyPerson
+    self.start_family()
+    opener = self.model.User.query(self.model.User.admin == True).filter(  # noqa: E712
+      self.model.User.username == 'lipis'
+    )
+    opener = opener.get()
+    page = lambda path='/family/': self.client.get(path).get_data(as_text=True)
+    tap = lambda path, **data: self.client.post('/family/homes/' + path, data=data)
+    listed = lambda html: set(re.findall(r'name="user_id" value="(\d+)"', html))
+    bob, alice = str(self.bob.key.id()), str(self.alice.key.id())
+
+    # Who has a family is said by hand, and so is whose is next.
+    self.assertIn('href="/family/homes/"', page())
+    self.assertNotIn(bob, listed(page('/family/homes/').split('id="who"')[0]))
+    self.assertIn(bob, listed(page('/family/homes/')))
+    tap('who/', user_id=bob)
+    tap('who/', user_id=alice)
+    tap('who/', user_id=alice)
+    nexts = page('/family/homes/').split('id="who"')[0]
+    self.assertEqual(listed(nexts), {bob})
+    self.assertNotIn('/family/homes/open/" class="list-open', nexts)
+    tap('who/', user_id=bob, **{'is': 'next'})
+    self.assertEqual(tap('who/', user_id='99999').status_code, 404)
+    self.assertEqual(tap('open/', user_id=bob).location, '/family/homes/#next')
+    letter = tap('open/', user_id=bob, sex='m').location
+    self.assertEqual(tap('open/', user_id=bob, sex='m').status_code, 404)
+    house = people.query(people.user_key == self.bob.key).get()
+    self.assertEqual(letter, '/family/homes/%d/letter/' % house.key.id())
+    self.assertEqual(house.home, str(house.key.id()))
+    # What else there is in it is said before they put anybody in.
+    self.assertIn('κι εγώ: έχω κλειδί', page(letter))
+    self.client.post(letter, data={'line': 'Hello', 'sent': '1'})
+    self.assertIn('Στάλθηκε', page('/family/homes/'))
+    self.assertNotIn(bob, listed(page('/family/homes/')))
+
+    # Until it is opened there is no sign of it.
+    invitation = self.invitation('bob')
+    self.login(self.bob)
+    self.assertNotIn('/family/', page('/'))
+    self.assertEqual(self.client.get('/family/').status_code, 404)
+    self.login(self.alice)
+    self.assertEqual(self.client.get(invitation).status_code, 404)
+    self.assertEqual(tap('enter/', home=house.home).status_code, 404)
+    self.sign_out()
+    self.assertIn('Bob, το σπίτι σας είναι έτοιμο', page(invitation))
+    self.assertIn('auth-google', page(invitation))
+    self.login(self.bob)
+    self.assertIn('Hello', page(invitation))
+    self.assertIsNone(house.key.get().came)
+    self.assertEqual(tap('enter/', home=house.home).location, '/family/')
+    self.assertIsNotNone(house.key.get().came)
+    # Theirs and only theirs, and it says who else has a key.
+    mine = page()
+    self.assertIn('έχει και: %s' % opener.nickname, mine)
+    self.assertNotIn('Ρένα', mine)
+    self.assertNotIn('/family/homes/"', mine)
+    self.assertEqual(self.client.get('/family/homes/').status_code, 404)
+    self.assertEqual(tap('enter/', home='keeper').status_code, 404)
+    self.assertEqual(self.client.get(invitation).location, '/family/')
+    self.client.post('/family/', data={'nickname': 'Zoe', 'relation': 'daughter'})
+    self.assertIn('Στην οικογένεια: Zoe.', page())
+    self.assertNotIn('Στην οικογένεια: Zoe.', page())
+    zoe = people.get_by('username', 'zoe')
+    self.assertEqual(zoe.home, house.home)
+    self.client.post('/family/birthday/', data={'birthday': self.ago(40)})
+    self.assertIsNone(self.bob.key.get().birthday)
+    self.assertEqual(house.key.get().birthday.isoformat(), self.ago(40))
+
+    # Whoever opened it comes in with the key, and helps. The invitations are the keeper's.
+    self.sign_out()
+    self.login(opener)
+    self.assertNotIn('Zoe', page())
+    self.assertNotIn('Zoe', page('/family/homes/'))
+    self.assertIn('2 άτομα, 1 μπήκε', page('/family/homes/'))
+    self.assertEqual(tap('enter/', home=house.home).location, '/family/')
+    helping = page()
+    self.assertIn('Βλέπεις το σπίτι: Bob', helping)
+    self.assertIn('Zoe', helping)
+    self.assertNotIn('Ρένα', helping)
+    self.client.post('/family/', data={'nickname': 'Mia', 'relation': 'mother'})
+    self.assertEqual(people.get_by('username', 'mia').home, house.home)
+    desk = '/family/%d/letter/' % people.get_by('username', 'mia').key.id()
+    self.assertNotIn('data-letter-send', page(desk))
+    self.assertEqual(self.client.post(desk, data={'sent': '1'}).status_code, 404)
+    self.assertEqual(self.client.post('/family/homes/key/').status_code, 404)
+    tap('enter/', home='keeper')
+    self.assertIn('Ρένα', page())
+    self.assertNotIn('Βλέπεις το σπίτι', page())
+    # One with people in it stays, and one that waits can be closed.
+    close = '%d/close/' % house.key.id()
+    self.assertEqual(tap(close).status_code, 400)
+    tap('open/', nickname='Dora', sex='f')
+    dora = people.get_by('username', 'dora')
+    tap('%d/close/' % dora.key.id())
+    self.assertTrue(dora.key.get().gone)
+    self.assertNotIn('Dora', page('/family/homes/'))
+
+  def test_the_head_of_the_families(self):
+    people, ideas = self.model.FamilyPerson, self.model.FamilyIdea
+    opener = self.start_family()
+    hers, his = self.open_house(self.carol), self.open_house(self.bob, 'm')
+    self.bob.phone = '+306900000009'
+    self.bob.put()
+    page = lambda path='/family/': self.client.get(path).get_data(as_text=True)
+    tap = lambda path, **data: self.client.post('/family/homes/' + path, data=data)
+    self.login(self.carol)
+    self.assertEqual(self.client.get('/family/homes/').status_code, 404)
+    self.assertEqual(tap('%d/head/' % hers.key.id()).status_code, 404)
+    self.login(opener)
+    tap('%d/head/' % hers.key.id())
+    homes = page('/family/homes/')
+    self.assertIn('Αρχηγός των οικογενειών: Carol', homes)
+    self.assertIn('2 άτομα', homes)
+
+    # The head has the same list, and no key to any house.
+    self.login(self.carol)
+    self.assertIn('href="/family/homes/"', page())
+    homes = page('/family/homes/')
+    for name in (opener.nickname, 'Carol', 'Bob'):
+      self.assertIn('<h3>%s</h3>' % name, homes)
+    for secret in ('Ρένα', '@example.com', 'name="home"', '/head/', '2 άτομα'):
+      self.assertNotIn(secret, homes)
+    self.assertEqual(tap('%d/head/' % his.key.id()).status_code, 404)
+    for home in ('keeper', his.home, '5', 'x', ''):
+      self.assertEqual(tap('enter/', home=home).status_code, 404, home)
+    # She opens one, and nothing in its letter is news to her but the name.
+    alice = self.alice.key.id()
+    letter = page(tap('open/', user_id=alice, sex='f').location)
+    self.assertIn('και με κλειδί, για να βοηθάει στο στήσιμο: %s.' % opener.nickname, letter)
+    self.assertNotIn('alice@example.com', letter)
+    self.sign_out()
+    self.assertIn('<span>Carol</span>', page(self.invitation('alice')))
+
+    # Whoever wants her help gives her a key, and takes it back.
+    self.login(self.bob)
+    self.assertIn('Να έχει κλειδί και: Carol', page())
+    tap('key/')
+    self.assertIn('έχει και: %s, Carol' % opener.nickname, page())
+    self.login(self.carol)
+    self.assertEqual(tap('enter/', home=his.home).location, '/family/')
+    self.assertIn('Βλέπεις το σπίτι: Bob', page())
+    self.assertIn('href="/family/homes/"', page())
+    self.login(self.bob)
+    tap('key/')
+    self.login(self.carol)
+    self.assertNotIn('Βλέπεις το σπίτι: Bob', page())
+    self.assertEqual(tap('enter/', home=his.home).status_code, 404)
+
+    # What the two of them don't want to forget.
+    tap('ideas/', text='  A song for each house  ')
+    tap('ideas/', text=' ')
+    self.assertEqual([db.text for db in ideas.query()], ['A song for each house'])
+    self.login(opener)
+    self.assertIn('A song for each house <small>Carol', page('/family/homes/'))
+    idea = ideas.query().get()
+    tap('ideas/%d/' % idea.key.id())
+    self.assertTrue(idea.key.get().done)
+    tap('ideas/%d/' % idea.key.id(), **{'is': 'gone'})
+    self.assertIsNone(ideas.query().get())
+    self.assertEqual(people.query(people.home == his.home).count(), 1)
+
+  def test_what_another_keeper_sees_of_a_member(self):
+    """Their name. The rest is on their profile, until they come in."""
+    self.start_family()
+    self.open_house(self.carol)
+    self.bob.birthday, self.bob.phone = date(1990, 5, 20), '+306900000009'
+    self.bob.auth_ids = ['google_bob']
+    self.bob.put()
+    self.login(self.carol)
+    self.assertEqual(self.put_in_family(self.bob, 'husband').location, '/family/')
+    page = lambda path='/family/': self.client.get(path).get_data(as_text=True)
+    him = self.model.FamilyPerson.get_by('username', 'bob')
+    card, desk = '/family/%d/' % him.key.id(), '/family/%d/letter/' % him.key.id()
+    for path in ('/family/', card, desk):
+      for secret in ('1990', '20 Μαΐου', '6900000009', 'bob@example.com'):
+        self.assertNotIn(secret, page(path), path)
+    # She can write the day herself, and it stays in here.
+    self.assertIn('name="birthday"', page(card))
+    self.client.post(card, data={'relation': 'husband', 'birthday': '1990-05-21'})
+    self.assertIn('21 Μαΐου', page())
+    self.assertEqual(self.bob.key.get().birthday, date(1990, 5, 20))
+    self.login(self.bob)
+    self.assertEqual(self.client.get('/family/').status_code, 200)
+    self.client.post('/family/tour/seen/')
+    self.login(self.carol)
+    self.assertIn('20 Μαΐου', page())
+    self.assertNotIn('name="birthday"', page(card))
+
+  def test_a_keeper_who_is_no_member(self):
+    import family
+
+    people = self.model.FamilyPerson
+    self.start_family()
+    self.client.post('/family/homes/open/', data={'nickname': 'Dora', 'sex': 'f'})
+    dora = people.get_by('username', 'dora')
+    self.sign_out()
+    members = self.model.User.query().count()
+    self.assertEqual(self.come_in('dora').location, family.BELL % ('dora', 'house'))
+    self.assertEqual(self.model.User.query().count(), members)
+    page = lambda path='/family/': self.client.get(path).get_data(as_text=True)
+    self.assertIn('Ντιν ντον', page(family.BELL % ('dora', 'house')))
+    self.assertIn('id="add"', page())
+    self.assertNotIn('Ρένα', page())
+    self.assertNotIn('data-contacts', page())
+    self.client.post('/family/', data={'nickname': 'Zoe', 'relation': 'daughter'})
+    self.assertEqual(people.get_by('username', 'zoe').home, dora.home)
+    # What is hers to do is said as it is said of a woman.
+    self.sign_out()
+    self.assertEqual(self.client.get('/family/').status_code, 302)
+    self.assertEqual(self.google('dora@example.com').location, '/family/')
 
   def test_the_classes_of_the_family(self):
     import family_clock
@@ -34314,6 +34552,156 @@ class AppTest(unittest.TestCase):
     self.assertIn('Γεια σου, coach.', self.main_of(self.COURTS))
     self.assertEqual(self.client.get(self.BENCH + 'alice/').status_code, 404)
     self.assert_in_every_language('/academy/', self.BENCH, self.COURTS)
+
+  ###############################################################################
+  # Whoever runs or rides, as an animal (animals.py)
+  ###############################################################################
+  def animals_of(self, page):
+    """{where the page of each one is: which animal} on the page of all of them."""
+    cards = re.findall(r'zoo-card" href="([^"]+)">.*?<small>(.*?)</small>', page, flags=re.S)
+    return dict(cards)
+
+  def test_the_page_of_an_athlete(self):
+    self.runners_and_riders(day_in_greece())
+    self.sign_out()
+    page = self.main_of('/mia/')
+    for text in ('<b>Αλεπού</b>', 'Patata vulpes', 'Δρομέας', '1.200', 'Τα κουλούρια των άλλων.'):
+      self.assertIn(text, page)
+    guide = page.split('zoo-guide')[1].split('</section>')[0]
+    enemy = guide.split('Φυσικός εχθρός')[1]
+    self.assertIn('href="/ann/"', enemy)
+    self.assertIn('5 χλμ.: 33 δευτ. διαφορά.', enemy)
+    # Of a club that they are not in there is nothing here either.
+    records = page.split('zoo-records')[1].split('</section>')[0]
+    self.assertEqual(records.count('<li>'), 2)
+    self.assertIn('href="/clubs/marathon/#5k"', records)
+    self.assertIn('#2 από 3', records)
+    self.assertNotIn('3.055', page)
+    # We stick to the club.
+    for name in ('mia', 'ann', 'rob', 'ian', 'hid'):
+      self.assertNotIn('garmin.com', self.main_of('/%s/' % name), name)
+    self.assertIn('Αετός', self.main_of('/ian/'))
+    # Somebody who does neither has the page that they had.
+    self.assertNotIn('zoo-', self.page('/tom/'))
+    self.assert_in_every_language(*('/%s/' % name for name in ('mia', 'ann', 'rob', 'ian')))
+
+  def test_a_tennis_player_who_runs_has_a_page_for_each(self):
+    self.runners_and_riders(day_in_greece())
+    self.play(self.alice, self.bob, 2, 1)
+    self.bob.clubs, self.bob.garmin = ['tennis', 'marathon'], 'tom-g'
+    self.bob.put()
+    self.assertNotIn('zoo-', self.page('/alice/'))
+    own = self.page('/bob/')
+    self.assertIn('tennis-hero', own)
+    self.assertNotIn('zoo-hero', own)
+    self.assertIn('zoo-card is-wide" href="/athletes/bob/"', own)
+    page = self.main_of('/athletes/bob/')
+    self.assertIn('zoo-hero', page)
+    self.assertIn('href="/bob/"', page)
+    self.assertRegex(self.page('/clubs/marathon/'), r'class="garmin-(top|name)"')
+    self.assertIn('href="/athletes/bob/"', self.page('/clubs/marathon/'))
+    self.assertIn('href="/mia/"', self.page('/clubs/marathon/'))
+    self.assert_in_every_language('/athletes/bob/')
+    # Everybody else has one page, and whoever does neither has none of these.
+    self.assertTrue(self.client.get('/athletes/mia/').location.endswith('/mia/'))
+    for name in ('tom', 'alice', 'nobody'):
+      self.assertEqual(self.client.get('/athletes/%s/' % name).status_code, 404, name)
+      self.assertEqual(self.client.get('/og/athlete/%s.jpg' % name).status_code, 404, name)
+
+  def test_whoever_shows_nothing_is_an_egg(self):
+    self.runners_and_riders(day_in_greece())
+    for name in ('hid', 'una', 'wil'):
+      user_db = self.model.User.get_by('username', name)
+      own = self.as_seen_by(user_db, '/%s/' % name)
+      self.sign_out()
+      page = self.main_of('/%s/' % name)
+      self.assertIn('<b>Αυγό</b>', page)
+      for part in ('zoo-numbers', 'zoo-guide', 'zoo-records', 'Πώς σπάει;'):
+        self.assertNotIn(part, page, name)
+      # What it takes, only for whoever is in there. The next pull does the rest.
+      waits = name == 'wil'
+      self.assertEqual('href="/clubs/marathon/#join">Πώς σπάει;' in own, not waits, name)
+      self.assertEqual('Ραγίζει.' in page, waits, name)
+    self.assert_in_every_language('/hid/', '/wil/')
+
+  def test_the_herd(self):
+    self.assertEqual(self.animals_of(self.page('/athletes/')), {})  # nobody yet
+    self.runners_and_riders(day_in_greece())
+    self.sign_out()
+    page = self.main_of('/athletes/')
+    found = self.animals_of(page)
+    self.assertEqual(sorted(found), ['/ann/', '/ian/', '/mia/', '/rob/'])
+    self.assertEqual(len(set(found.values())), 4)
+    self.assertIn('Και κανείς δεν έχει το ίδιο με άλλον.', page)
+    nest = page.split('zoo-nest')[1].split('</section>')[0]
+    self.assertEqual(sorted(re.findall(r'<a href="/(\w+)/"', nest)), ['hid', 'una', 'wil'])
+    self.assertNotIn('Tom', page)
+    for where, animal in found.items():
+      self.assertIn('<b>%s</b>' % animal, self.main_of(where))
+      self.assertEqual(self.main_of(where).count('aria-current="page"'), 1)
+    self.assertEqual(self.for_search('/athletes/'), (True, True))
+    self.assert_in_every_language('/athletes/')
+    # Who is in it can leave it.
+    ann = self.model.User.get_by('username', 'ann')
+    ann.active = False
+    ann.put()
+    self.assertNotIn('/ann/', self.animals_of(self.page('/athletes/')))
+
+  def test_what_the_coach_says_is_only_for_them(self):
+    self.runners_and_riders(day_in_greece())
+    mia, ann = (self.model.User.get_by('username', name) for name in ('mia', 'ann'))
+    says = lambda user_db: 'Τι λέει ο πάγκος για σένα' in self.as_seen_by(user_db, '/mia/')
+    self.assertFalse(says(mia))  # there is no bench yet
+    self.open_academy()
+    self.assertEqual([says(user_db) for user_db in (mia, ann, self.admin)], [True, False, False])
+    self.sign_out()
+    self.assertNotIn('πάγκος', self.main_of('/mia/'))
+    self.login(mia)
+    page = self.main_of('/mia/')
+    self.assertIn('Ο στόχος', page)
+    self.assertIn('Η βδομάδα', page)
+    self.assertNotIn('wa.me', page)
+    self.assert_in_every_language('/mia/')
+
+  def test_the_pictures_of_the_herd(self):
+    import io
+
+    from PIL import Image
+
+    self.runners_and_riders(day_in_greece())
+    self.sign_out()
+    address = lambda path: re.search(
+      r'property="og:image" content="([^"]+)"', self.page(path).replace('&amp;', '&')
+    )[1]
+    for path, wanted in (
+      ('/athletes/', '/og/athletes.jpg?v='),
+      ('/mia/', '/og/athlete/mia.jpg?v='),
+      ('/hid/', '/og/athlete/hid.jpg?v='),
+    ):
+      self.assertIn(wanted, address(path))
+      picture = self.client.get(address(path))
+      self.assertEqual(picture.headers['Content-Type'], 'image/jpeg')
+      self.assertLess(len(picture.data), 600 * 1024)
+      self.assertEqual(Image.open(io.BytesIO(picture.data)).size, (1200, 630))
+    # Chat apps ask for it again once it is another animal.
+    before = address('/mia/')
+    mia = self.model.User.get_by('username', 'mia')
+    mia.garmin = 'ian-g'
+    mia.put()
+    self.assertNotEqual(address('/mia/'), before)
+
+  def test_the_ways_to_the_herd(self):
+    link = 'href="/athletes/"'
+    for path in ('/clubs/marathon/', '/clubs/cycling/'):
+      self.assertNotIn(link, self.main_of(path))  # nobody to see
+    self.runners_and_riders(day_in_greece())
+    self.open_academy()
+    for path in ('/clubs/marathon/', '/clubs/cycling/', '/academy/', '/whats-new/', '/ann/'):
+      self.assertIn(link, self.page(path), path)
+    # From the sheet of the coach to what everybody sees.
+    self.login(self.alice)
+    sheet = self.main_of(self.BENCH + 'ann/')
+    self.assertRegex(sheet, r'class="academy-animal" href="/ann/"')
 
 
 def bet_path(bet_db):

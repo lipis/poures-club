@@ -477,7 +477,7 @@
 .academy-send:not(.btn-primary) > .bi {
   color: var(--oc-green-7);
 }
-.academy-desk p.academy-small {
+:is(.academy-desk, .zoo-coach) p.academy-small {
   margin: 0;
   color: var(--oc-gray-6);
   font-size: 13px;
@@ -495,7 +495,7 @@
     margin: 0;
   }
 }
-.academy-desk .story-card > h2 {
+:is(.academy-desk, .zoo-coach) .story-card > h2 {
   display: flex;
   align-items: center;
   gap: 10px;

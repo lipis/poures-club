@@ -147,6 +147,8 @@ The short list. If you want to change something here, talk about it first.
   deleted one shows as "Former member".
 - A face in a ranking opens the page of that member here, not on Garmin. We are a club:
   the same numbers may be elsewhere, but we stay in here.
+- Whoever runs or rides is an animal, and no two are the same. It comes out of what they have
+  done, so nobody chooses one, and the page about it has more love than numbers.
 - Everybody's running and cycling records come from one place, never two: Garmin,
   unless they pick an Apple Watch or Strava. Those two let no site show somebody's
   numbers to the others, so there the members bring their own file.
