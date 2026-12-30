@@ -31,6 +31,7 @@ from . import tv_programme
 from . import tv_spots
 from .history import viewer
 from .music import directs
+from .music import door as has_backstage
 from .music import Music
 from .music import shows_director
 from .secret_page import TapForm
@@ -84,12 +85,15 @@ def door():
 
 
 @app.template_global()
-def tv_title(user_db):
-  """What somebody is called on Poures TV, '' for whoever has nothing to do with it. Its director
-  is one like the captains, and the music has its own rules about who may know (music.py)."""
+def tv_tag(user_db):
+  """What somebody is called on Poures TV and the page that it opens, None for whoever has nothing
+  to do with it. Its director is one like the captains, and the music has its own rules about who
+  may know (music.py)."""
   if branches.BRANCHES['tv'].has(user_db):
-    return Tv.title
-  return Music.title if directs(user_db) and shows_director() else ''
+    return Tv.title, 'tv_control' if door() else 'tv_home'
+  if directs(user_db) and shows_director():
+    return Music.title, 'backstage' if has_backstage() else 'tv_home'
+  return None
 
 
 def owner_only(view):

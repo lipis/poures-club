@@ -78,6 +78,10 @@ The short list. If you want to change something here, talk about it first.
 - **The TV is on all day and has no remote.** Skip the ads, see more of them, or turn to
   another channel: that is all there is to press. What is on comes from the hour, from the
   season and from what has happened, so nobody has to fill it in.
+- **Poures TV has a director, and runs without one too.** They take a show or an ad off the
+  air, let it in again, or put it on now. There is no form to write one, and no list to keep
+  full: whatever they leave alone goes on by itself. It gives them the switches and nothing
+  else, so what each of us may see stays as it was.
 - **A replay has every point in it.** Of a match that nobody counted to the end there is a
   score, and that is news. It is never called a replay.
 - **A joke on Poures TV can't be taken for news.** What hurts somebody, why they stopped and

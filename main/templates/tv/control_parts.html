@@ -44,6 +44,13 @@
   # endif
 # endmacro
 
+## An old match on the shelf. The first one is whichever the channel takes by itself.
+# macro tape(one, say)
+  <button name="match" value="{{one.name}}" aria-pressed="{{'true' if one.is_on else 'false'}}">
+    <span class="tc-label"><b>{{one.title}}</b>{% if one.tag %}<small>{% if one.icon == 'trophy-fill' %}<i class="bi bi-trophy-fill" aria-hidden="true"></i> {% endif %}{{one.tag}}</small>{% else %}<small>{{say('Κάθε μέρα άλλος')}}</small>{% endif %}</span>
+  </button>
+# endmacro
+
 ## A court from above, in the colours of a mood (tv.css).
 # macro court()
   <svg viewBox="-34 -24 305.700 157.700" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="tv-court-in" d="M0 0h237.700v109.700H0z"/><path class="tv-court-mown" d="M0 0h29.700v109.700H0zM59.400 0h29.700v109.700H59.400zM118.850 0h29.700v109.700h-29.700zM178.300 0h29.700v109.700h-29.700z"/><path class="tv-court-line" d="M0 0h237.700v109.700H0zM0 13.700h237.700M0 96h237.700M54.850 13.700V96M182.850 13.700V96M54.850 54.850h128M0 54.850h3M237.700 54.850h-3"/><path class="tv-court-net" d="M118.850-9v127.700"/></svg>

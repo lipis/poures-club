@@ -3527,9 +3527,9 @@ class AppTest(unittest.TestCase):
       is_page = response.status_code in (200, 418) and '<html' in response.text
       if is_page and url not in listed and url + '</loc>' not in sitemap:
         forgotten.add(url)
-    # Nobody needs the first once they are in, and whoever runs the Slams, Stoixismash or the
-    # World Championship of chess finds the others.
-    rooms = {'/slam/new/', '/stoixismash/office/', '/clubs/chess/arbiter/'}
+    # Nobody needs the first once they are in, and whoever runs the Slams, Stoixismash, the
+    # World Championship of chess or Poures TV finds the others.
+    rooms = {'/slam/new/', '/stoixismash/office/', '/clubs/chess/arbiter/', '/tv/control/'}
     self.assertEqual(forgotten, {'/signin/'} | rooms)
 
   # Every run of one member -----------------------------------------------------
@@ -7108,6 +7108,225 @@ class AppTest(unittest.TestCase):
     for file in bad:
       self.assertIn('This is not a file', self.put_band(file).get_data(as_text=True))
 
+  # The control room of Poures TV (control/tv_owner.py) ---------------------------
+  def director(self):
+    """Somebody who isn't an admin and has Poures TV, signed in."""
+    user_db = self.member_of('dora', 'cycling', branches=['tv'])
+    self.login(user_db)
+    return user_db
+
+  def test_only_the_director_and_the_admins_run_poures_tv(self):
+    from unittest import mock
+
+    import branches
+
+    room, html = '/tv/control/', lambda path: self.client.get(path).text
+    looks = ('', 'look/show/news/', 'look/spot/weather/')
+    taps = (
+      *('turn/show/news/', 'turn/spot/weather/', 'now/news/', 'back/', 'mood/', 'again/'),
+      *('reset/', 'restore/'),
+    )
+    tag = '<li class="tag-director"><a href="%s">'
+    director = self.director()
+    self.assertIn('href="%s"' % room, html('/clubs/'))  # in their account menu
+    for user_db in (director, self.admin):
+      self.login(user_db)
+      for path in looks:
+        self.assertEqual(self.client.get(room + path).status_code, 200, path)
+      self.assertIn('Dora, διευθυντής του Poures TV', html(room))
+      self.assertIn('href="%s"' % room, html('/tv/'))
+      self.assertIn(tag % room, html('/dora/'))
+      with mock.patch.dict(self.app.config, WTF_CSRF_ENABLED=True):
+        for path in taps:
+          self.assertEqual(self.client.post(room + path).status_code, 400, path)
+    # The others hear that there is no such page, and everybody knows whose the channel is.
+    kenji, _contract = self.in_team(self.alice)
+    founder, neo = self.member_of('erin', 'tennis', founder=True), self.member_of('neo')
+    for user_db in (None, self.alice, founder, neo, kenji):
+      self.sign_out()
+      if user_db:
+        self.as_outsider(kenji) if user_db == kenji else self.login(user_db)
+      with self.subTest(who=user_db and user_db.username):
+        for path in looks:
+          self.assertEqual(self.client.get(room + path).status_code, 404, path)
+        for path in taps:  # whoever is from outside changes nothing anywhere (auth.py)
+          status = 302 if user_db == kenji else 404
+          self.assertEqual(self.client.post(room + path).status_code, status, path)
+        self.assertNotIn(room, html('/clubs/') + html('/tv/') + html('/dora/'))
+        self.assertIn(tag % '/tv/', html('/dora/'))
+    self.assertIsNone(self.model.TvDesk.get_by_id('tv'))
+    # It is for one of the crew.
+    heirs = branches.BRANCHES['tv'].heirs([self.alice, neo, kenji])
+    self.assertEqual([user_db.username for user_db in heirs], ['alice'])
+
+  def test_the_control_room_has_every_show_and_every_ad(self):
+    import tv_desk
+    import tv_guide
+
+    kinds = importlib.import_module('control.tv_spots').KINDS
+    self.everything_on_tv()
+    self.director()
+    guide = {name for channel in tv_guide.CHANNELS for zone in channel.zones for name in zone.shows}
+    everything = {'show/' + name for name in guide - set(tv_desk.ALWAYS)}
+    everything |= {'spot/' + kind.name for kind in kinds}
+
+    def seen(path, lang):
+      page = self.client.get('/tv/control/' + path).text
+      page = page.split('data-tv-control')[-1].split('</dialog>')[0]
+      self.assertNotIn('None', page, (path, lang))
+      # Nobody's browser has a reason to block it.
+      names = ' '.join(re.findall(r'(?:class|id|href|src|data-tc-[\w-]+)="([^"]*)"', page))
+      self.assertNotRegex(names, r'\b(ads?|banner|sponsor)\b', (path, lang))
+      if lang != 'el':
+        said = page.replace('Το σερβίς ήρθε. Εγώ ακόμα έρχομαι.', '')
+        self.assertEqual(re.findall(r'[^<>"]*[α-ωά-ώ][^<>"]*', said), [], (path, lang))
+      return page
+
+    for lang in ('el', 'en', 'es', 'da'):
+      self.client.get('/lang/%s/' % lang)
+      page = seen('', lang)
+      switches = re.findall(
+        r'aria-checked="(\w+)" data-tc-turn="/tv/control/turn/([\w/-]+)/"', page
+      )
+      self.assertEqual({what for _is_on, what in switches}, everything)
+      self.assertEqual({is_on for is_on, _what in switches}, {'true'})
+      self.assertNotIn('is-touched', page)
+    self.client.get('/lang/en/')
+    looks = {what: seen('look/%s/' % what, 'en') for what in everything}
+    for what, look in looks.items():
+      # Either its picture or that it has nothing to tell now.
+      self.assertNotEqual('data-tv-preview' in look, 'tc-snow' in look, what)
+      is_show = what.startswith('show/') and 'tc-snow' not in look
+      self.assertEqual('/tv/control/now/' in look, is_show, what)
+
+  def test_the_director_takes_a_show_and_an_ad_off_the_air(self):
+    self.everything_on_tv()
+    director = self.director()
+
+    def turn(what, **data):
+      self.login(director)
+      response = self.client.post('/tv/control/turn/%s/' % what, data=data)
+      return response.status_code
+
+    def seen():
+      """(the names of the shows, everything that is on) for a visitor."""
+      shows, rest = self.programme()
+      return set(shows), repr((shows, rest))
+
+    before = seen()[0]
+    self.assertIn('archive', before)
+    self.assertEqual((turn('show/archive'), turn('spot/weather')), (204, 204))
+    shows, text = seen()
+    self.assertEqual(before - shows, {'archive'})
+    self.assertNotIn('tv-weather', text)
+    self.login(director)
+    page = self.client.get('/tv/control/').text
+    off = re.findall(r'aria-checked="false" data-tc-turn="/tv/control/turn/([\w/-]+)/"', page)
+    self.assertEqual(set(off), {'show/archive', 'spot/weather'})
+    self.assertIn('is-touched', page)
+    for what in off:
+      look = self.client.get('/tv/control/look/%s/' % what).text
+      self.assertIn('Το έβγαλε: Dora', look)
+      self.assertIn('data-tv-preview', look)  # to see it before they let it in again
+    self.assertEqual((turn('show/archive', on=1), turn('spot/weather', on=1)), (204, 204))
+    self.assertEqual(seen()[0], before)
+    self.assertNotIn('is-touched', self.tv('/tv/control/', director).text)
+    # Without these two there would be nothing on the kids' channel.
+    for what in ('show/bed', 'show/midnight', 'show/nothing', 'spot/nothing', 'mood/finals'):
+      self.assertEqual(turn(what), 404, what)
+
+  def test_the_director_puts_a_show_on_the_air(self):
+    import tv_desk
+
+    self.everything_on_tv()
+    director = self.director()
+    show, elsewhere = 'archive', 'vhs'
+    self.assertEqual(
+      [tv_desk.channel_of(name).key for name in (show, elsewhere)], ['tennis', 'clubs']
+    )
+    room = '/tv/control/'
+
+    def press(path, **data):
+      """The page after that button."""
+      return self.client.post(room + path, data=data, follow_redirects=True).text
+
+    self.assertIn('data-tc-air="archive"', press('now/archive/'))
+    self.assertEqual(self.programme()[1]['special']['show'], 'archive')
+    self.login(director)
+    self.assertNotIn('data-tc-air', press('back/'))
+    self.assertIsNone(tv_desk.special())
+    # What is out doesn't go on.
+    press('turn/show/archive/')
+    press('now/archive/')
+    self.assertIsNone(tv_desk.special())
+    press('turn/show/archive/', on=1)
+    self.assertEqual(self.client.post(room + 'now/bed/').status_code, 404)
+    # Whatever has begun on the first channel is over with the first ball of a match.
+    press('now/archive/')
+    self.open_live()
+    self.login(director)
+    self.assertNotIn('data-tc-air', self.client.get(room).text)
+    press('back/')
+    look = self.client.get(room + 'look/show/archive/').text
+    self.assertIn('Τώρα παίζεται αγώνας', look)
+    self.assertNotIn('/tv/control/now/', look)
+    self.assertIn('Τώρα παίζεται αγώνας', press('now/archive/'))
+    self.assertIsNone(tv_desk.special())
+    # And the others go on.
+    self.assertIn('/tv/control/now/vhs/', self.client.get(room + 'look/show/vhs/').text)
+    self.assertIn('data-tc-air="vhs"', press('now/vhs/'))
+
+  def test_the_director_leaves_the_channels_alone_again(self):
+    import tv_desk
+
+    live_db = self.whole_match(self.alice, self.carol, 'grass')
+    self.director()
+    post = lambda path, **data: self.client.post('/tv/control/' + path, data=data)
+    self.assertEqual(post('mood/', mood='blue').status_code, 400)
+    self.assertEqual(post('again/', match='nothing').status_code, 404)
+    self.assertEqual(tv_desk.changes(), {})
+    post('mood/', mood='finals')
+    post('again/', match=live_db.ref)
+    self.assertEqual((tv_desk.mood(), tv_desk.replay()), ('finals', live_db.ref))
+    page = self.client.get('/tv/control/').text
+    self.assertIn('is-picked', page)
+    for name, value in (('mood', 'finals'), ('match', live_db.ref)):
+      self.assertIn('name="%s" value="%s" aria-pressed="true"' % (name, value), page)
+    changes = tv_desk.changes()
+    page = self.client.post('/tv/control/reset/', follow_redirects=True).text
+    self.assertEqual(tv_desk.changes(), {})
+    self.assertNotIn('is-touched', page)
+    undo = page.split('class="alert-undo"')[0].rsplit('action="', 1)[1].split('"')[0]
+    # A second tap on the same button forgets nothing, and neither does one on the undo.
+    post('reset/')
+    for _tap in range(2):
+      self.client.post(undo)
+      self.assertEqual(tv_desk.changes(), changes)
+    # Each of them can go back alone.
+    post('mood/')
+    post('again/')
+    self.assertEqual(tv_desk.changes(), {})
+
+  def test_the_control_room_says_nothing_of_what_is_only_for_some(self):
+    self.tv_night()
+    director = self.director()
+
+    def seen():
+      """The whole page of the director, and the room of an admin, who may know."""
+      pages = []
+      for user_db in (director, self.admin):
+        self.login(user_db)
+        pages += [self.client.get('/tv/control/' + path).text for path in ('', 'look/show/news/')]
+      pages[2] = pages[2].split('data-tv-control')[1]
+      return pages
+
+    with self.tv_at(20, 59):
+      before = seen()
+    with self.tv_at(21, 30):
+      self.assertTrue(self.watches(self.admin))
+      self.assertFalse(self.watches(director))
+      self.assertEqual(seen(), before)
+
   # What a band has on Poures TV (gigs.py, control/backstage.py) ------------------
   def with_a_band(self):
     """(whoever made the page of the band, the member it is about), once its file is in. The
@@ -7154,11 +7373,12 @@ class AppTest(unittest.TestCase):
     html = lambda path: self.client.get(path).text
     maker, singer = self.with_a_band()
     self.assertIn('href="%s"' % room, html('/'))  # in their account menu
-    for user_db in (singer, maker):
+    # An admin gets there from the control room of the whole channel.
+    for user_db, way in ((singer, '/tv/'), (maker, '/tv/control/')):
       self.login(user_db)
       self.assertEqual(self.client.get(room).status_code, 200)
       self.assertEqual(self.client.get(chess).status_code, 200)
-      for path in ('/tv/', self.at('band')):
+      for path in (way, self.at('band')):
         self.assertIn('href="%s"' % room, html(path))
       with mock.patch.dict(self.app.config, WTF_CSRF_ENABLED=True):
         self.assertEqual(self.client.post(room + 'halftime/', data={'on': '1'}).status_code, 400)
@@ -7181,7 +7401,7 @@ class AppTest(unittest.TestCase):
             '/',
             '/tv/',
             '/phoebe/',
-            *(['/admin/hidden/'] if user_db == self.admin else []),
+            *(['/admin/hidden/', '/tv/control/'] if user_db == self.admin else []),
           ):
             self.assertNotIn('ackstage', html(path), path)
     self.assertIsNone(self.model.Backstage.get_by_id('band'))
@@ -7189,7 +7409,7 @@ class AppTest(unittest.TestCase):
     self.login(maker)
     self.model.RunLog.get_by_id('band').key.delete()
     self.assertEqual(self.client.get(room).status_code, 404)
-    self.assertNotIn(room, html('/tv/'))
+    self.assertNotIn(room, html('/tv/') + html('/tv/control/'))
 
   def test_the_rules_of_the_music_director(self):
     """In the room, and for whoever made the page of the band in the admin too. The other

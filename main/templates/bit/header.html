@@ -187,6 +187,10 @@
             # if desk
               <a class="account-item {{'active' if request.endpoint == desk.endpoint}}" href="{{url_for(desk.endpoint)}}"><span class="bi bi-fw bi-clipboard-check"></span> {{_(desk.whose)}}</a>
             # endif
+            ## For an admin the way is on the channel itself.
+            # if tv_control_door() and not current_user.admin
+              <a class="account-item {{'active' if request.endpoint == 'tv_control'}}" href="{{url_for('tv_control')}}"><span class="bi bi-fw bi-tv"></span> {{_('Κοντρόλ')}}</a>
+            # endif
             # if directs(me)
               <a class="account-item {{'active' if page == 'backstage-page'}}" href="{{url_for('backstage')}}"><span class="bi bi-fw bi-sliders"></span> Backstage</a>
             # endif

@@ -1619,6 +1619,7 @@ ES = {
   'Δεν έχει κάτι να πει τώρα.': 'Ahora no tiene nada que decir.',
   'Η διάθεση': 'El ambiente',
   'Έτσι ντύνεται το πρώτο κανάλι.': 'Así se viste el primer canal.',
+  'Πιο παλιοί': 'Más antiguos',
   'Ο αγώνας που ξαναπαίζει': 'El partido que se repite',
   'Κάθε μέρα στο πρώτο κανάλι, από τον πρώτο πόντο.': 'Cada día en el primer canal, desde el primer punto.',
   'Κάθε μέρα άλλος': 'Cada día otro',

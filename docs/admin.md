@@ -71,7 +71,7 @@ Everything is under **Admin** in the account menu.
 | --- | --- |
 | Admin | what the crew did lately, and what waits for you |
 | Members | add, edit, merge or delete a member; admins, founders, and who is in which club |
-| Branches | who runs what: every club, Stoixismash, the Academy. The rules of each, and one tap to give it, move it or take it back |
+| Branches | who runs what: every club, Poures TV, Stoixismash, the Academy. The rules of each, and one tap to give it, move it or take it back |
 | Notify | a message to the phones of whoever you pick, if they have notifications on |
 | Players | who is on the tennis ranking |
 | Slams & Finals | every tournament, and a new one |

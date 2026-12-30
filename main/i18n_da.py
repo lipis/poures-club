@@ -1619,6 +1619,7 @@ DA = {
   'Δεν έχει κάτι να πει τώρα.': 'Det har ikke noget at sige lige nu.',
   'Η διάθεση': 'Stemningen',
   'Έτσι ντύνεται το πρώτο κανάλι.': 'Sådan er den første kanal klædt på.',
+  'Πιο παλιοί': 'Ældre',
   'Ο αγώνας που ξαναπαίζει': 'Kampen, der vises igen',
   'Κάθε μέρα στο πρώτο κανάλι, από τον πρώτο πόντο.': 'Hver dag på den første kanal, fra det første point.',
   'Κάθε μέρα άλλος': 'En ny hver dag',

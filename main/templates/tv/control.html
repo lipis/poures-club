@@ -92,13 +92,24 @@
       <section class="tc-desk" id="matches">
         <header><h2>{{_('Ο αγώνας που ξαναπαίζει')}}</h2></header>
         <p class="tc-note">{{_('Κάθε μέρα στο πρώτο κανάλι, από τον πρώτο πόντο.')}}</p>
-        <form class="tc-tapes" method="POST" action="{{url_for('tv_control_again')}}" hx-swap="innerHTML show:none">
+        <form method="POST" action="{{url_for('tv_control_again')}}" hx-swap="innerHTML show:none">
           {{form.csrf_token}}
-          # for one in matches
-            <button name="match" value="{{one.name}}" aria-pressed="{{'true' if one.is_on else 'false'}}">
-              <span class="tc-label"><b>{{one.title}}</b>{% if one.tag %}<small>{% if one.icon == 'trophy-fill' %}<i class="bi bi-trophy-fill" aria-hidden="true"></i> {% endif %}{{one.tag}}</small>{% else %}<small>{{_('Κάθε μέρα άλλος')}}</small>{% endif %}</span>
-            </button>
-          # endfor
+          <div class="tc-tapes">
+            # for one in matches[:8]
+              {{parts.tape(one, _)}}
+            # endfor
+          </div>
+          # set older = matches[8:]
+          # if older
+            <details class="tc-waiting" {{'open' if older|selectattr('is_on')|list}}>
+              <summary>{{_('Πιο παλιοί')}} <b>{{older|length}}</b> <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+              <div class="tc-tapes">
+                # for one in older
+                  {{parts.tape(one, _)}}
+                # endfor
+              </div>
+            </details>
+          # endif
         </form>
       </section>
     # endif

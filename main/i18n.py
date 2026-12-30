@@ -1878,6 +1878,7 @@ EN = {
   'Δεν έχει κάτι να πει τώρα.': 'It has nothing to say right now.',
   'Η διάθεση': 'The mood',
   'Έτσι ντύνεται το πρώτο κανάλι.': 'This is how the first channel dresses.',
+  'Πιο παλιοί': 'Older ones',
   'Ο αγώνας που ξαναπαίζει': 'The match that plays again',
   'Κάθε μέρα στο πρώτο κανάλι, από τον πρώτο πόντο.': 'Every day on the first channel, from the first point.',
   'Κάθε μέρα άλλος': 'Another one every day',

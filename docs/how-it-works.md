@@ -46,9 +46,9 @@ After a no you can ask again in a week. In Marathon and Cycling a Garmin opens i
 ## Who runs what
 
 A branch is a part of the site that somebody runs without being an admin: a club and its
-captain, Stoixismash, the World Championship of chess, the runners of the Academy. The admins
-give each one to one member, move it and take it back, in Admin > Branches. While nobody has
-it, they run it.
+captain, Poures TV and its director, Stoixismash, the World Championship of chess, the runners
+of the Academy. The admins give each one to one member, move it and take it back, in
+Admin > Branches. While nobody has it, they run it.
 
 - **Every branch has its rules:** what they can do, what isn't theirs, and what we ask of
   them. They are on top of the page that it is run from, open until whoever has it says that
@@ -191,6 +191,12 @@ thing on the front page for whoever visits.
    every time that it is midnight somewhere, so whoever sleeps early has had a new year too.
 9. **Every channel says how many are watching it.** The members see who as well, of the ones
    who have signed in, but not on the kids' channel. To everybody else they are a number.
+10. **It runs by itself, and it has a director,** who decides what goes in and what stays out.
+    In the control room every show and every ad has a small screen and a switch. A tap on the
+    screen opens it big, and from there a show goes on the air at once, for everybody together.
+    The director also picks what the first channel is dressed for, and which old match it plays.
+    One tap leaves all of it to itself again. What a show says is news, so nobody writes it, and
+    a match on court comes before the director too.
 
 ### Its ads
 
