@@ -40,8 +40,8 @@ Read that first: `branches.py`, `rating.py`, `live_score.py`, `match_story.py`, 
 `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`,
 `poker_persona.py`, `poker_career.py`, `clubs.py`, `invites.py`, `tennis_profile.py`,
 `chess_profile.py`, `chess_tour.py`, `chess_title.py`, `camps.py`, `teams.py`, `academy.py`,
-`animals.py`, `trails.py`, `bulldogs.py`, `instagram.py`, `push.py`, and
-`control/tv_spots.py` for the ads of Poures TV.
+`animals.py`, `bulldogs.py`, `instagram.py`, `push.py`, and `control/tv_spots.py` for the ads of
+Poures TV.
 
 The music of Poures TV is in `gigs.py`, `tracks.py` and `flyers.py`, and `mp3.py` reads an MP3
 without a library.
@@ -171,6 +171,8 @@ anything that needs a manual step in the Google Cloud console.
   contracts. It may also be no contract yet, when somebody has only asked for the seat
   (`Contract.applied`): that is for the two of them alone, in `teams.applicants()` and
   `teams.applications()`.
+- **The records of the clubs with a watch** are worked out in `garmin_club.py`, and those of
+  the mountains, which no watch keeps, in `trails.py`.
 - **The flag next to a name** is `teams.flag_of()`, whoever it is, and on the pages of chess
   `chess_profile.flag_of()`. `User.country` of a member is where they live, and nobody else
   sees it.
