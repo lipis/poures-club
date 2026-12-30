@@ -2,6 +2,7 @@
 ## out of it for their uncles. How they look is in family-box.css, and site/family-box.ts sends
 ## each paper.
 # import 'macro/family.html' as fam with context
+# import 'macro/family_morning.html' as rings with context
 
 ## Whoever goes along their road asks, and the paper stands in the slot until it is dropped in.
 ## With more of the small ones on the page of a parent, whoever wrote it taps their own face.
@@ -91,15 +92,7 @@
       <p>{{_('Τις γράφουν και τις ρίχνουν σε ένα κουτί, πάνω πάνω στη σελίδα τους. Τις διαβάζουν μόνο: {names}.', names=ideas.readers|map(attribute='nickname')|join(', '))}}</p>
     # endif
     # if bell
-      <div class="ideas-bell {{'is-quiet' if not bell.asks}}" data-morning="{{url_for('family_mornings')}}" data-key="{{bell.key}}" data-phones="{{bell.phones|join(' ')}}" data-failed="{{_('Δεν έγινε. Δοκίμασε ξανά.')}}" hidden>
-        <p class="morning-asks">{{_('Να χτυπάω εδώ όταν γράφουν;')}}</p>
-        <p class="morning-ios">{{_('Όταν γράφουν μπορώ να χτυπάω, αλλά εδώ μόνο από το εικονίδιο στην αρχική οθόνη.')}}</p>
-        <p class="morning-denied">{{_('Το κινητό δεν με αφήνει να χτυπάω. Άνοιξε τις ειδοποιήσεις για το {url} από τις ρυθμίσεις του.', url='poures.club')}}</p>
-        <p class="morning-rings morning-done">{{_('Χτυπάω εδώ όταν γράφουν.')}}</p>
-        <button type="button" class="morning-yes" data-morning-on><span class="bi bi-bell-fill" aria-hidden="true"></span> {{_('Ναι, χτύπα!')}}</button>
-        <a class="morning-yes" href="{{url_for('pwa_install_page')}}#ways">{{_('Δείξε μου πώς')}} <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
-        <button type="button" class="morning-no" data-morning-off>{{_('Μη χτυπάς')}}</button>
-      </div>
+      {{rings.grown(bell)}}
     # endif
     # if ideas.older
       <details class="ideas-more">

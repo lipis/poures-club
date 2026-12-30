@@ -365,6 +365,12 @@
   opacity: 0;
   pointer-events: none;
 }
+/* Some of it goes over the edge, and a phone's page is not to get wider from it. */
+.container:has(.rocket-pad) {
+  @media (--tablet-down) {
+    overflow-x: clip;
+  }
+}
 /* Which one it was, over the menu of a phone and out of the way of the page. */
 .rocket-note {
   position: fixed;

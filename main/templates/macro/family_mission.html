@@ -1,0 +1,187 @@
+## The mission of the small ones (family_patch.py): each of them in a suit, with the patch on it
+## as far as it is sewn. How it looks is in family-mission.css, and site/family-mission.ts sews.
+# import 'macro/family.html' as fam with context
+# import 'macro/family_morning.html' as morning with context
+
+## The one in thread, and over it the one in pencil, as much of it as is left.
+# macro patch(mission, one)
+  # set all = mission.patch.tasks|length
+  <span class="mission-patch" role="img" aria-label="{{_('Σήμα: {n} από {all}', n=one.done|length, all=all)}}" data-patch-of="{{one.person.id}}" style="--sewn: {{one.done|length}}; --all: {{all}}"><img src="/p/img/family/patches/{{mission.patch.key}}.svg" alt=""><img src="/p/img/family/patches/{{mission.patch.key}}-plan.svg" alt=""></span>
+# endmacro
+
+
+## The suit of the mission, with their face in the helmet. The stripes are in the colour of their
+## room, so that they can be told apart from far away.
+# macro suit(mission, one)
+  # set files = '/p/img/family/patches/' ~ mission.patch.key
+  <span class="mission-suit">
+    <img src="{{files}}-suit.svg" alt="">
+    <i class="suit-stripes" style="--stripes: url('{{files}}-stripes.svg')" aria-hidden="true"></i>
+    <span class="suit-face">{{fam.face(one.person)}}</span>
+    {{patch(mission, one)}}
+  </span>
+# endmacro
+
+
+# macro count(mission, one)
+{{_('{n} από {all}', n=one.done|length, all=mission.patch.tasks|length)}}
+# endmacro
+
+
+## What they did last, and on which day.
+# macro deed(one)
+  <small class="kid-deed">
+    # if one.deed
+      <b>{{_('Σήμερα') if not one.ago else _('Χθες') if one.ago == 1 else panta_rhei.to_local(one.deed.at).date()|date_text('day')}}</b> {{one.deed.icon}} {{one.deed.text}}
+    # else
+      {{_('Δεν ξεκίνησε ακόμα')}}
+    # endif
+  </small>
+# endmacro
+
+
+## All that there is to find: what they have is in its colours, and of the rest there is only
+## the shape. For whoever is on it each leads to where it is.
+# macro tasks(mission, one, linked=False)
+  <ul class="mission-tasks" data-tasks-of="{{one.person.id}}">
+    # for task in mission.patch.tasks
+      # set is_done = task.key in one.done
+      <li>
+        <{{'a href="%s#%s"'|safe|format(url_for(mission.patch.page), task.part) if linked else 'span'}} class="mission-task is-{{task.kind}}{{' is-done' if is_done}}" data-task="{{task.key}}" title="{{_(task.title)}}">
+          # if task.kind == 'film'
+            <span class="task-film" aria-hidden="true">{{'🔭' if task.key == 'far' else '🎬'}}</span>
+          # elif task.key == 'starship'
+            <img src="/p/img/family/rockets/starship-ship.svg" alt=""><img src="/p/img/family/rockets/starship-booster.svg" alt="">
+          # else
+            <img src="/p/img/family/rockets/{{task.key}}.svg" alt="">
+          # endif
+          <span class="sr-only">{{_(task.title)}}{% if is_done %} ✓{% endif %}</span>
+        </{{'a' if linked else 'span'}}>
+      </li>
+    # endfor
+  </ul>
+# endmacro
+
+
+## When the next one comes, and for whom it is still waiting. but: whoever is done by now.
+# macro next(mission, but=())
+  # set waits = mission.waits|rejectattr('person.id', 'in', but)|map(attribute='person.nickname')|list
+  <p class="mission-next">
+    <img src="/p/img/family/patches/next.svg" alt="" width="64" height="64">
+    <span>
+      # if mission.is_over or (but and not waits)
+        <b>{{_('Τελείωσαν όλοι! Ώρα για την επόμενη αποστολή.')}}</b>
+      # else
+        <b>{{_('Η επόμενη αποστολή έρχεται όταν τελειώσουν όλοι.')}}</b>
+        # if waits and mission.crew|length > 1
+          {{_('Ακόμα σε αποστολή: {names}.', names=waits|join(', '))}}
+        # endif
+      # endif
+    </span>
+  </p>
+# endmacro
+
+
+## On top of the house, in place of their faces only. Its title is what it is called with, in the
+## letters of the house. Whoever finds something from here comes first, with all that is left.
+# macro panel(mission, lives, me)
+  # set mine = mission.mine|map(attribute='person.id')|list
+  # set others = mission.crew|rejectattr('person.id', 'in', mine)|list
+  <section class="family-mission" id="mission" data-theme="{{mission.patch.key}}">
+    <div class="mission-says">
+      {{caller()}}
+      # if mine != [me.id]
+        <p>{{_(mission.patch.says)}}</p>
+      # elif mission.mine[0].left
+        <p>{{_(mission.patch.asks)}} {{_('Το βλέπουν όλοι στο σπίτι!')}}</p>
+      # else
+        <p>{{_('Όλο το σήμα είναι ραμμένο, και είναι δικό σου για πάντα.')}}</p>
+      # endif
+    </div>
+    <nav class="mission-crew" aria-label="{{_('Τα παιδιά')}}">
+      # if mission.mine
+        <div class="kids-mine">
+          # for one in mission.mine
+            <div class="mission-own">
+              {{kid(mission, one, lives)}}
+              {{tasks(mission, one, linked=true)}}
+            </div>
+          # endfor
+        </div>
+      # endif
+      # if others
+        <div class="family-kids" style="--phone: {{in_a_row(others|length, 2)}}; --wide: {{in_a_row(others|length, 4)}}">
+          # for one in others
+            {{kid(mission, one, lives)}}
+          # endfor
+        </div>
+      # endif
+    </nav>
+    {{next(mission)}}
+    # if mission.bell
+      {{morning.grown(mission.bell)}}
+    # endif
+  </section>
+# endmacro
+
+
+# macro kid(mission, one, lives)
+  # set toy = lives[one.person.id].toy
+  <a class="family-kid" {{fam.wall(toy)}} href="{{url_for('family_life', username=one.person.username)}}">
+    {{suit(mission, one)}}
+    <span class="kid-toy" aria-hidden="true">{{toy.figure}}</span>
+    <span class="kid-plate{{' is-done' if not one.left}}"><b>{{one.person.nickname}}</b> <span data-count-of="{{one.person.id}}">{{count(mission, one)}}</span></span>
+    {{deed(one)}}
+  </a>
+# endmacro
+
+
+## In their room, for everybody.
+# macro room(mission, one, linked)
+  <section class="room-mission" id="mission" data-theme="{{mission.patch.key}}">
+    {{suit(mission, one)}}
+    <div>
+      <h2>{{_('Αποστολή: {what}', what=_(mission.patch.title))}}</h2>
+      <p><b data-count-of="{{one.person.id}}">{{count(mission, one)}}</b></p>
+      {{tasks(mission, one, linked)}}
+    </div>
+  </section>
+# endmacro
+
+
+## The way to it from the page that has all of it, for whoever is on it.
+# macro bar(mission)
+  # for one in mission.mine
+    <div class="mission-bar" data-theme="{{mission.patch.key}}">
+      {{patch(mission, one)}}
+      <p><b>{{_('Σήμα: {name}', name=one.person.nickname) if mission.mine|length > 1 else _('Το σήμα σου')}}</b> <span data-count-of="{{one.person.id}}">{{count(mission, one)}}</span></p>
+      {{tasks(mission, one, linked=true)}}
+    </div>
+  # endfor
+# endmacro
+
+
+## The next stitch, right after they have found something, and what happens after the last one.
+# macro sews(mission)
+  # set left = mission.mine|sum(start=[], attribute='left')|map(attribute='key')|unique|list
+  # if left
+    # set mine = mission.mine|map(attribute='person.id')|list
+    <div class="mission-stitch" data-mission="{{url_for('family_mission')}}" data-left="{{left|join(' ')}}" data-count="{{_('{n} από {all}', n='{n}', all=mission.patch.tasks|length)}}" role="status" hidden>
+      # for one in mission.mine
+        {{patch(mission, one)}}
+      # endfor
+      <p><b>{{_('Καινούρια βελονιά!')}}</b> <span></span></p>
+    </div>
+    <dialog class="mission-won" data-theme="{{mission.patch.key}}" aria-label="{{_('Αποστολή εξετελέσθη!')}}">
+      <div class="won-crew">
+        # for one in mission.mine
+          {{suit(mission, one)}}
+        # endfor
+      </div>
+      <h2>{{_('Αποστολή εξετελέσθη!')}}</h2>
+      <p>{{_('Όλο το σήμα είναι ραμμένο, και είναι δικό σου για πάντα.')}}</p>
+      {{next(mission, but=mine)}}
+      <form method="dialog"><button>{{_('Τέλεια!')}}</button></form>
+    </dialog>
+  # endif
+# endmacro

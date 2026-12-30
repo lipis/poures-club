@@ -47449,7 +47449,7 @@ class AppTest(unittest.TestCase):
     self.sign_out()
     self.come_in('kid')
     text = page()
-    mine = text[text.index('class="family-mine"') : text.index('class="family-kids"')]
+    mine = text[text.index('class="family-mine"') : text.index('class="mission-crew"')]
     numbers = {'30690000000%d' % n for n in (1, 2, 3)}
     self.assertEqual({number for number, _chat in calls(mine)}, numbers)
     self.assertEqual({number for number, _chat in calls(page('/family/@kid/'))}, numbers)
@@ -48087,6 +48087,8 @@ class AppTest(unittest.TestCase):
       model.FamilyImage(id='%d-full' % photo_id, data=self.jpeg()).put()
       note = {'day': date(2027, 1, 3), 'spark': 'go', 'text': 'A secret of ' + name}
       note_id = model.FamilyNote(home=home, person=kid.id(), **note).put().id()
+      stitch = model.FamilyStitch.key_of(kid.id(), 'vostok')
+      model.FamilyStitch(key=stitch, home=home, person=kid.id(), what='vostok').put()
       big = {'day': date(2019, 7, 13), 'text': 'The first bike of ' + name}
       day_id = model.FamilyDay(home=home, whose=str(kid.id()), **big).put().id()
       waiting = people(home=home, nickname='At ' + name, username='at', at_door=True).put()
@@ -48103,6 +48105,7 @@ class AppTest(unittest.TestCase):
           '/family/photos/%d/' % photo_id,
           'The first bike of ' + name,
           '/family/days/%d/' % day_id,
+          'data-patch-of="%d" style="--sewn: 1;' % kid.id(),
         },
         'values': {
           'person_id': kid.id(),
@@ -48127,6 +48130,7 @@ class AppTest(unittest.TestCase):
         model.FamilyFace,
         model.FamilyNote,
         model.FamilyPhoto,
+        model.FamilyStitch,
       )
       for db in kind.query()
     }
@@ -49329,7 +49333,8 @@ class AppTest(unittest.TestCase):
     clock = mock.Mock(time=lambda: now() + ahead.total_seconds())
     names = ('slam_store', 'family', 'model.family', 'control.family', 'control.family_stage')
     names += ('control.family_midnight', 'control.family_morning', 'control.family_room')
-    names += ('control.family_box',)
+    names += ('control.family_box', 'control.family_mission', 'control.family_space')
+    names += ('family_missions',)
     with contextlib.ExitStack() as stack:
       stack.enter_context(mock.patch.object(Later, 'ahead', ahead))
       for name in names:
@@ -50121,7 +50126,7 @@ class AppTest(unittest.TestCase):
       self.assertNotIn('data-family-box="/family/box/"', page)
       self.assertEqual(page.count('data-family-box=""'), 1)
       self.assertIn('Πρόβα: δες το κουτί τους', page)
-      self.assertNotIn('Να χτυπάω εδώ όταν γράφουν;', page)
+      self.assertNotIn('Να χτυπάω εδώ όταν τα παιδιά έχουν νέα;', page)
       page = as_('tom')
       self.assertIn('<p>μια γάτα</p>', page)
       self.assertNotIn('Πρόβα', page)
@@ -50166,12 +50171,12 @@ class AppTest(unittest.TestCase):
   def test_an_idea_rings_on_the_phones_of_their_uncles(self):
     sent, keeper = self.mock_webpush(), self.small_family()
     self.put_in_family(self.bob, 'brother')
-    asks, place = 'Να χτυπάω εδώ όταν γράφουν;', 'class="ideas-bell '
+    asks, place = 'Να χτυπάω εδώ όταν τα παιδιά έχουν νέα;', 'class="ideas-bell '
     # The keeper taps the bell for it, and the other one hears it with the rest of the club's.
     self.assertIn(place + '" data-morning="/family/mornings/"', self.page('/family/'))
     self.assertEqual(self.tap_bell('keepers').get_json(), {'on': True})
     [(_endpoint, says, _how)] = sent
-    self.assertEqual(says['body'], 'Έτσι θα χτυπάω όταν τα παιδιά έχουν μια ιδέα.')
+    self.assertEqual(says['body'], 'Έτσι θα χτυπάω όταν τα παιδιά έχουν νέα.')
     self.assertIn(place + 'is-quiet"', self.page('/family/'))
     self.sign_out()
     self.login(self.bob)
@@ -50272,10 +50277,14 @@ class AppTest(unittest.TestCase):
       self.assertRegex(page, r'(?s)<p>μια κούνια</p>.{0,300} Kid</b>')
       # In the end nothing is kept of whoever is out of the family.
       ids = [model.FamilyPerson.get_by('username', name).key.id() for name in ('kid', 'teen')]
+      for one in ids:
+        stitch = model.FamilyStitch.key_of(one, 'vostok')
+        model.FamilyStitch(key=stitch, home='keeper', person=one, what='vostok').put()
       self.client.post('/family/%d/remove/' % ids[0])
       self.assertNotIn('κούνια', self.page('/family/'))
       self.client.post('/family/%d/remove/' % ids[1])
       self.assertEqual([db.text for db in model.FamilyNote.query()], ['κιθάρα'])
+      self.assertEqual([db.person for db in model.FamilyStitch.query()], ids[1:])
 
   def test_the_good_morning_of_a_sunday_leads_to_the_box(self):
     sent = self.mock_webpush()
@@ -50291,6 +50300,277 @@ class AppTest(unittest.TestCase):
     self.assertTrue(says['url'].endswith('/family/?morning=0103#box'), says['url'])
     with self.family_at(2027, 1, 3, 10, 1):
       self.assertIn('id="box"', self.page('/family/?morning=0103'))
+
+  def find(self, what):
+    """One of the small ones has found something of their mission (family_patch.py)."""
+    return self.client.post('/family/mission/', json={'found': what})
+
+  def as_in_family(self, who, keeper=None):
+    self.sign_out()
+    self.login(keeper) if keeper else self.google(who + '@example.com')
+
+  def test_the_small_ones_of_a_family_are_on_a_mission(self):
+    import family_patch
+
+    model, keeper = self.model, self.small_family()
+    keys = [task.key for task in family_patch.SPACE.tasks]
+    kid, teen = (model.FamilyPerson.get_by('username', name).key.id() for name in ('kid', 'teen'))
+    left = lambda found=(): 'data-left="%s"' % ' '.join(key for key in keys if key not in found)
+
+    def counts(page):
+      found = re.findall(r'data-count-of="(\d+)">\s*([^<]+?)\s*<', page)
+      return {int(one): count for one, count in found}
+
+    self.sign_out()
+    with self.family_at(2026, 12, 30, 12):
+      self.come_in('kid')
+      page = self.page('/family/')
+      self.assertIn('data-mission="/family/mission/" ' + left(), page)
+      self.assertEqual(counts(page), {kid: '0 από 9', teen: '0 από 9'})
+      # Only what there is to find, and the second time it is the same one.
+      for wrong in ('nope', '', None, ['vostok']):
+        self.assertEqual(self.find(wrong).status_code, 404, wrong)
+      self.assertEqual(self.client.post('/family/mission/', data='x').status_code, 404)
+      for _again in range(2):
+        self.assertEqual(self.find('vostok').get_json(), {'done': {str(kid): 1}})
+    with self.family_at(2026, 12, 30, 13):
+      self.assertEqual(self.find('far').get_json(), {'done': {str(kid): 2}})
+      page = self.page('/family/')
+      self.assertIn(left(('vostok', 'far')), page)
+      self.assertEqual(counts(page), {kid: '2 από 9', teen: '0 από 9'})
+      self.assertEqual(page.count('class="mission-task is-rocket is-done"'), 1)
+      self.assertIn('href="/family/space/#steps" class="mission-task is-rocket"', page)
+      self.assertIn('href="/family/space/#far" class="mission-task is-film is-done"', page)
+      # Also where all of it is, and in their room.
+      for path in ('/family/space/', '/family/@kid/'):
+        self.assertEqual(counts(self.page(path)), {kid: '2 από 9'}, path)
+      self.assertIn(left(('vostok', 'far')), self.page('/family/space/'))
+    stitches = lambda: {(db.person, db.what) for db in model.FamilyStitch.query()}
+    self.assertEqual(stitches(), {(kid, 'vostok'), (kid, 'far')})
+
+    # Everybody in the house sees how far they are and what they did last, and sews nothing.
+    for who in ('sis', 'rena', 'keeper'):
+      self.as_in_family(who, keeper if who == 'keeper' else None)
+      with self.family_at(2026, 12, 30, 20):
+        page = self.page('/family/')
+        self.assertEqual(counts(page), {kid: '2 από 9', teen: '0 από 9'}, who)
+        self.assertRegex(page, r'<b>Σήμερα</b> 🎬 Είδε ταινία: Πόσο μικροί είμαστε\s*</small>')
+        self.assertRegex(page, r'<small class="kid-deed">\s*Δεν ξεκίνησε ακόμα\s*</small>')
+        self.assertIn('Ακόμα σε αποστολή: Teen, Kid.', page)
+        self.assertNotIn('data-mission=', page + self.page('/family/space/'))
+        self.assertNotIn('class="mission-bar"', self.page('/family/space/'))
+        self.assertIn('class="room-mission"', self.page('/family/@kid/'))
+        self.assertNotIn('class="room-mission"', self.page('/family/@lipis/'))
+        self.assertEqual(self.find('soyuz').status_code, 404, who)
+      with self.family_at(2026, 12, 31, 9):
+        self.assertIn('<b>Χθες</b> 🎬', self.page('/family/'))
+      with self.family_at(2027, 1, 4):
+        self.assertIn('<b>30 Δεκεμβρίου</b> 🎬', self.page('/family/'))
+    # The other one has all of theirs in front of them.
+    self.sign_out()
+    self.come_in('teen')
+    with self.family_at(2026, 12, 31, 9):
+      self.assertIn(left(), self.page('/family/'))
+      self.assertEqual(self.find('vostok').get_json(), {'done': {str(teen): 1}})
+    self.assertEqual(len(stitches()), 3)
+    # Nobody else has one.
+    self.sign_out()
+    self.assertEqual(self.find('soyuz').status_code, 302)
+    self.login(self.carol)
+    self.assertEqual(self.find('soyuz').status_code, 404)
+
+  def test_the_rockets_stay_until_the_small_ones_are_done_with_them(self):
+    keeper = self.start_family()
+    around = lambda: {
+      key for key in ('vostok', 'falcon-9', 'starship') if 'data-rocket="%s"' % key in page
+    }
+    with self.family_at(2027, 1, 5):
+      page = self.page('/family/')
+      self.assertEqual(around(), set())
+      self.assertNotIn('id="mission"', page)
+    self.client.post(
+      '/family/', data={'nickname': 'Kid', 'relation': 'niece', 'birthday': '2020-05-01'}
+    )
+    for day in ((2026, 12, 30), (2027, 1, 5), (2027, 3, 1)):
+      with self.family_at(*day):
+        page = self.page('/family/')
+        self.assertEqual(around(), {'vostok', 'falcon-9', 'starship'}, day)
+        self.assertEqual('data-santa="' in page, day[0] == 2026)
+        self.assertIn('id="mission"', page)
+    # In a house with nobody small there is nothing to find.
+    self.assertEqual(self.find('vostok').status_code, 404)
+    self.login(keeper)
+
+  def test_the_grown_ups_hear_when_one_of_the_small_is_done_with_a_mission(self):
+    import family_patch
+
+    sent, keeper = self.mock_webpush(), self.small_family()
+    keys = [task.key for task in family_patch.SPACE.tasks]
+    self.put_in_family(self.bob, 'brother')
+    place = 'class="ideas-bell '
+
+    def heard():
+      self.run_tasks()
+      found = {endpoint.rsplit('/', 1)[1]: says for endpoint, says, _how in sent}
+      self.assertEqual(len(found), len(sent))
+      del sent[:]
+      return found
+
+    self.tap_bell('keepers')
+    self.turn_on_push(self.bob)
+    # Whoever has nobody's ideas to read has the bell with the mission.
+    for who in ('sis', 'rena'):
+      self.as_in_family(who)
+      page = self.page('/family/')
+      self.assertEqual(page.count(place), 1, who)
+      self.assertLess(page.index('id="mission"'), page.index(place))
+      self.client.set_cookie('lang', 'en' if who == 'rena' else 'el')
+      self.assertEqual(self.tap_bell(who).get_json(), {'on': True})
+      self.assertIn(place + 'is-quiet"', self.page('/family/'))
+    self.client.set_cookie('lang', 'el')
+    for who in ('teen', 'kid'):
+      self.sign_out()
+      self.come_in(who)
+      self.tap_bell(who)
+    kid = self.model.FamilyPerson.get_by('username', 'kid').key.id()
+    del sent[:]
+    with self.family_at(2026, 12, 31, 12):
+      for key in keys[:-1]:
+        self.find(key)
+      self.assertEqual(heard(), {})
+      for _again in range(2):
+        self.assertEqual(self.find(keys[-1]).get_json(), {'done': {str(kid): len(keys)}})
+      found = heard()
+      # All of the grown-ups, once each, and in the language of the phone.
+      self.assertEqual(set(found), {'keepers', 'bob-phone', 'sis', 'rena'})
+      says = found.pop('rena')
+      self.assertEqual(says['title'], '🧑‍🚀 Kid: mission accomplished!')
+      for says in found.values():
+        self.assertEqual(says['title'], '🧑‍🚀 Kid: αποστολή εξετελέσθη!')
+        self.assertEqual(says['body'], 'Όλο το σήμα είναι ραμμένο. Ακόμα σε αποστολή: Teen.')
+        self.assertTrue(says['url'].endswith('/family/?done=%d#mission' % kid), says['url'])
+      page = self.page('/family/')
+      self.assertIn('Όλο το σήμα είναι ραμμένο, και είναι δικό σου για πάντα.', page)
+      self.assertIn('Η επόμενη αποστολή έρχεται όταν τελειώσουν όλοι.', page)
+      self.assertNotIn('data-mission=', page)  # there is nothing more to sew
+    self.as_in_family('teen')
+    with self.family_at(2027, 1, 2, 12):
+      for key in keys:
+        self.find(key)
+      for says in heard().values():
+        self.assertRegex(says['title'], r'^🧑‍🚀 Teen: (αποστολή εξετελέσθη|mission accomplished)!$')
+        self.assertRegex(says['body'], '^(Τελείωσαν όλοι! Ώρα για|Everyone is done! Time for)')
+    # It is on top of the page for a few days, and then it is only on their suit.
+    self.as_in_family('sis')
+    for day, names in ((2, 'Teen, Kid'), (3, 'Teen'), (5, '')):
+      with self.family_at(2027, 1, day, 13):
+        page = self.page('/family/')
+        self.assertEqual(
+          re.findall('Αποστολή εξετελέσθη: ([^&<]+)', page), [names] if names else []
+        )
+        self.assertIn('Τελείωσαν όλοι!', page)
+        self.assertEqual(page.count('class="kid-plate is-done"'), 2)
+    # One that is off rings no more.
+    self.assertEqual(self.tap_bell('sis', on=False).get_json(), {'on': False, 'keeps': False})
+    self.login(keeper)
+
+  def test_a_mission_of_those_without_an_account_is_on_the_page_of_a_parent(self):
+    import family_patch
+
+    sent, model = self.mock_webpush(), self.model
+    keeper = self.small_family()
+    keys = [task.key for task in family_patch.SPACE.tasks]
+    self.tap_bell('keepers')
+    ids = {}
+    for name in ('kid', 'teen'):
+      person_db = model.FamilyPerson.get_by('username', name)
+      person_db.email = ''
+      person_db.put()
+      ids[name] = str(person_db.key.id())
+    # Nobody is waiting for them before they have started: they may never do.
+    with self.family_at(2026, 12, 30, 12):
+      page = self.page('/family/')
+      self.assertIn('Η επόμενη αποστολή έρχεται όταν τελειώσουν όλοι.', page)
+      self.assertNotIn('Ακόμα σε αποστολή', page)
+      self.assertNotIn('Τελείωσαν όλοι!', page)
+      self.assertNotIn('data-mission=', page)
+    self.as_in_family('sis')
+    self.tap_bell('sis')
+    del sent[:]
+    with self.family_at(2026, 12, 30, 12):
+      page = self.page('/family/')
+      self.assertIn('data-mission="/family/mission/"', page)
+      self.assertEqual(page.count('class="mission-own"'), 2)
+      # They look at it together, so it is a stitch for both.
+      self.assertEqual(self.find('vostok').get_json(), {'done': dict.fromkeys(ids.values(), 1)})
+      self.assertIn('Ακόμα σε αποστολή: Teen, Kid.', self.page('/family/'))
+      self.assertEqual(self.page('/family/space/').count('class="mission-bar"'), 2)
+      # What one of them has found already on another phone is there once.
+      extra = model.FamilyStitch.key_of(int(ids['kid']), 'soyuz')
+      model.FamilyStitch(key=extra, home='keeper', person=int(ids['kid']), what='soyuz').put()
+      self.assertEqual(self.find('far').get_json(), {'done': {ids['kid']: 3, ids['teen']: 2}})
+      for key in keys:
+        self.find(key)
+      self.run_tasks()
+    # It is not news to the parent in front of whom they finished.
+    self.assertEqual({one[0] for one in sent}, {self.phone('keepers')['endpoint']})
+    self.assertEqual(
+      {one[1]['title'] for one in sent},
+      {'🧑‍🚀 %s: αποστολή εξετελέσθη!' % name for name in ('Kid', 'Teen')},
+    )
+
+    # Whoever is in a house with a key only looks.
+    house = self.open_house(self.carol)
+    self.sign_out()
+    self.login(self.carol)
+    zoe = {'nickname': 'Zoe', 'relation': 'daughter', 'birthday': '2020-05-01'}
+    self.client.post('/family/', data=zoe)
+    self.assertIn('data-mission="/family/mission/"', self.page('/family/'))
+    self.login(keeper)
+    self.client.post('/family/homes/enter/', data={'home': house.home})
+    page = self.page('/family/')
+    self.assertIn('id="mission"', page)
+    self.assertIn('Zoe', page)
+    for never in ('data-mission=', 'class="mission-own"', 'class="ideas-bell '):
+      self.assertNotIn(never, page)
+    self.assertEqual(self.find('vostok').status_code, 404)
+
+  def test_what_the_small_ones_keep_to_themselves_is_not_in_their_mission(self):
+    keeper = self.small_family()
+
+    def deed(who):
+      """What the page of somebody says that the kid did last."""
+      self.as_in_family(who, keeper if who == 'keeper' else None)
+      page = self.page('/family/')
+      card = page[page.index('class="family-kid" data-look="rocket"') :]
+      return ' '.join(
+        re.sub('<[^>]+>', '', re.search(r'(?s)kid-deed">(.*?)</small>', card)[1]).split()
+      )
+
+    self.sign_out()
+    with self.family_at(2026, 12, 30, 12):
+      self.come_in('kid')
+    with self.family_at(2026, 12, 30, 18):
+      sheet = re.search(r'name="sheet" value="(\d+)"', self.page('/family/@kid/draw/?card=1'))[1]
+      data = {'sheet': sheet, 'lines': json.dumps([['red', 1, [100, 100, 900, 400]]])}
+      response = self.client.post(
+        '/family/@kid/draw/', data={**data, 'card': '2027'}, content_type='multipart/form-data'
+      )
+      self.assertEqual(response.status_code, 204)
+      for who in ('sis', 'rena', 'keeper'):
+        self.assertEqual(deed(who), 'Σήμερα 🤫 Έφτιαξε κάτι κρυφό', who)
+    with self.family_at(2027, 1, 1, 9):
+      self.assertEqual(deed('sis'), '30 Δεκεμβρίου 🖍️ Ζωγράφισε κάτι καινούριο')
+    # Only their uncles know of what they write on a Sunday, and they have it already.
+    with self.family_at(2027, 1, 3, 12):
+      before = [deed(who) for who in ('sis', 'rena', 'keeper')]
+      self.as_in_family('kid')
+      self.assertEqual(self.drop('kid', 'μια σκηνή').status_code, 200)
+    with self.family_at(2027, 1, 3, 12, 5):
+      self.assertEqual([deed(who) for who in ('sis', 'rena', 'keeper')], before)
+      for who in ('sis', 'rena'):
+        self.as_in_family(who)
+        self.assertNotIn('σκηνή', self.page('/family/') + self.page('/family/@kid/'))
 
   def test_whoever_the_keeper_lets_adds_family_photos_too(self):
     import slam_store

@@ -3,6 +3,7 @@
 // and stand where they were, and every other is gone, and a new one has to be built.
 import {all} from '../common/dom';
 import {later} from '../common/page';
+import {found} from './family-mission';
 import {clank, roar, speaker} from './film-sound';
 import {calm} from './my-runs';
 
@@ -71,6 +72,7 @@ export const initRockets = (): void => {
     const [away, home] = [{translate: `0 ${up}px`}, {translate: '0 0'}];
     pad.classList.add('is-flying', 'is-lit');
     say(pad);
+    const sew = found(pad.dataset.rocket || '');
     hear([
       0,
       roar((LEAVES + FLIES) / 1000, [0, 1.4, 1.8, 1.5, 0.8, 0.2, 0], 260),
@@ -123,6 +125,7 @@ export const initRockets = (): void => {
     }
     pad.classList.remove('is-flying');
     say(pad, (returns ? note?.dataset.back : note?.dataset.gone) || '');
+    sew();
     later(() => {
       if (note && last === pad && !pad.classList.contains('is-flying'))
         note.hidden = true;

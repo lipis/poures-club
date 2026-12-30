@@ -229,12 +229,14 @@ export const chime = async (notes: string, apart: number): Promise<void> => {
 const some = (low: number, high: number): number =>
   low + Math.random() * (high - low);
 
-/** They fly out of a point of the screen, and fall. */
+/** They fly out of a point of the screen, and fall. into: an open dialog, which is over all
+ *  the rest. */
 export const fly = (
   bits: string[],
   x: number,
   y: number,
   far: number,
+  into: HTMLElement = document.body,
 ): void => {
   for (const [n, text] of bits.entries()) {
     const bit = document.createElement('span');
@@ -242,7 +244,7 @@ export const fly = (
     bit.textContent = text;
     bit.style.left = `${x}px`;
     bit.style.top = `${y}px`;
-    document.body.append(bit);
+    into.append(bit);
     const way = (2 * Math.PI * (n + some(-0.3, 0.3))) / bits.length;
     const dx = Math.cos(way) * some(0.5, 1) * far;
     const dy = Math.sin(way) * some(0.5, 1) * far;

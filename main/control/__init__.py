@@ -19,6 +19,7 @@ from .family_contacts import *
 from .family_days import *
 from .family_homes import *
 from .family_midnight import *
+from .family_mission import *
 from .family_morning import *
 from .family_room import *
 from .family_space import *

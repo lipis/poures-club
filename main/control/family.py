@@ -31,7 +31,9 @@ import family_contacts
 import family_crooked
 import family_homes
 import family_midnight
+import family_missions
 import family_notes
+import family_patch
 import family_phones
 import family_room
 import family_space
@@ -624,6 +626,9 @@ def page(form=None, link=None):
   kids = [one for one in cast if family.has_room(one, today)]
   box = family_notes.box(me, people, now)
   ideas = family_notes.ideas(me, cast, now, has_box=bool(box))
+  bell = family_phones.bell(me, people, now)
+  asks = bool(bell or (ideas and ideas.bell))
+  mission = family_missions.mission(me, cast, now, bell=not asks)
   has_new = bool(ideas and ideas.last) and (today - ideas.day).days < FRESH
   return private(
     'family.html',
@@ -660,13 +665,17 @@ def page(form=None, link=None):
       for one in kids
       if eve and family.is_theirs(me, one, people, today)
     ],
-    bell=family_phones.bell(me, people, now),
+    bell=bell,
+    mission=mission,
     mornings=family_phones.mornings(cast, photo_dbs, now) if me.is_keeper else None,
     box=box,
     ideas=ideas,
     wrote=family_notes.whose(ideas.last) if has_new else [],
     family_box=family_box,
-    rockets=family_space.BY_KEY,
+    # Around the house: until Santa has come, and for as long as the small ones are after them.
+    rockets=family_space.BY_KEY
+    if santa or (mission and mission.patch == family_patch.SPACE)
+    else {},
     in_a_row=summits.in_a_row,
     tap=TapForm(),
     me=me,
@@ -835,7 +844,7 @@ def family_remove(person_id):
     if person_db.gone:
       theirs = [
         key
-        for kind in (model.FamilyDrawing, model.FamilyNote)
+        for kind in (model.FamilyDrawing, model.FamilyNote, model.FamilyStitch)
         for key in kind.query(kind.person == person_db.key.id()).fetch(keys_only=True)
       ]
       phones = model.FamilyDevice.query(model.FamilyDevice.person == person_db.key)
