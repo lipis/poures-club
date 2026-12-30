@@ -240,6 +240,7 @@ anything that needs a manual step in the Google Cloud console.
   `small` print of its contract and the `steps` of its training in `branches.py` or next to its
   pages, `{{branch.card(key)}}` in the room that it is run from and `{{branch.door(key)}}` on
   its page. The admins give it in Admin > Branches, so it needs no field and no page for that.
+  A step that they do for real right there has a template of its `own`, and no "I did it".
   With `known` everybody may hear of it: it can be an open position, and the share image of its
   contract says which job it is. When the code lets them do more or less than before, their
   rules change with it, and they are asked to sign again.

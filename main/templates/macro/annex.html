@@ -1,0 +1,43 @@
+## The door of a part of the club that is only beginning (annex.py), and what is on its plate. Until
+## the name has its yes it is only a piece of tape with somebody's handwriting. Import it with
+## context.
+# macro front(door, open=false)
+  # set text = door.name or (door.waits.text if door.waits else '')
+  <div class="annex-front {{'is-lit' if door.name}} {{'is-new' if door.is_new}} {{'is-open' if open}}" aria-hidden="true">
+    <span class="annex-lamp"><i></i></span>
+    <div class="annex-frame">
+      <div class="annex-leaf">
+        <span class="annex-panel"></span>
+        <span class="annex-plate {{'is-tape' if not door.name}} {{'is-empty' if not text}}" style="--letters: {{text|length or 1}}" data-annex-plate>{{text}}</span>
+        <span class="annex-panel"></span>
+        <span class="annex-handle"></span>
+      </div>
+    </div>
+    <span class="annex-step"></span>
+  </div>
+# endmacro
+
+## The names that it didn't get, with a line through them. undo: with the way back for the last.
+# macro turned(door, undo=false)
+  # if door.no
+    <section class="annex-turned">
+      <h3>{{_('Έφαγαν πόρτα')}}</h3>
+      <ul>
+        # for one in door.no
+          <li>
+            <s>{{one.text}}</s>
+            # if one.why
+              <small>{{one.why}}</small>
+            # endif
+            # if undo and loop.first and not door.waits and not door.name
+              <form method="POST" action="{{url_for('annex_answer', said='undo')}}" hx-swap="innerHTML show:none">
+                {{undo_form().csrf_token}}
+                <button class="btn btn-default btn-sm"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Αναίρεση')}}</button>
+              </form>
+            # endif
+          </li>
+        # endfor
+      </ul>
+    </section>
+  # endif
+# endmacro

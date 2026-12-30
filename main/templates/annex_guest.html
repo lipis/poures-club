@@ -1,0 +1,111 @@
+## What somebody who was asked in sees (annex_guests.py): one thing at a time, on the same door. In
+## the demo whoever is in on it walks the same way, and the night and the answer are a tap.
+# extends 'base.html'
+# import 'macro/annex.html' as annex with context
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# set home = 'annex_demo_tap' if demo else 'annex_guest_tap'
+
+## A button that goes on to the next thing.
+# macro tap(what, label, kind='primary', icon='')
+  <form method="POST" action="{{url_for(home, what=what)}}">
+    {{undo_form().csrf_token}}
+    <button class="btn btn-{{kind}} btn-lg btn-loading">
+      # if icon
+        <span class="bi bi-{{icon}}" aria-hidden="true"></span>
+      # endif
+      {{label}}
+    </button>
+  </form>
+# endmacro
+
+# macro answers()
+  <ol class="annex-answers">
+    # for text in guest.answers
+      <li><small>{{words.questions[loop.index0].ask if loop.index0 < words.questions|length}}</small> <b>{{text}}</b></li>
+    # endfor
+  </ol>
+# endmacro
+
+# block content
+  # if demo
+    <div class="annex-demo">
+      <b><span class="bi bi-play-circle" aria-hidden="true"></span> {{words.demo}}</b>
+      <span>{{words.demo_text}}</span>
+      # if guest.yes or guest.no
+        {{tap('again', words.demo_again, 'default', 'arrow-counterclockwise')}}
+      # endif
+    </div>
+  # endif
+  <div class="annex-hall annex-guest is-{{stage}}">
+    # if stage == 'check'
+      <div class="annex-line" data-annex-clear>
+        <p class="annex-hits" data-hits aria-hidden="true"><i></i><i></i><i></i></p>
+        <div class="annex-track">
+          <span class="annex-zone"></span>
+          <span class="annex-walker" data-walker><img src="/p/img/logo.svg" alt=""></span>
+        </div>
+        <p class="annex-said" data-said data-hit="{{words.hit}}" data-miss="{{words.miss}}" role="status">&nbsp;</p>
+        <button type="button" class="btn btn-primary btn-lg" data-stop>{{words.stop}}</button>
+        <div data-passed hidden>{{tap('clear', words.clear, icon='check-lg')}}</div>
+        <div data-lost hidden>{{tap('shut', words.next, 'default')}}</div>
+      </div>
+    # elif stage == 'let'
+      <div class="annex-towel" aria-hidden="true"><span style="--letters: {{[guest.answers[0]|length, 1]|max}}">{{guest.answers[0]}}</span></div>
+    # else
+      {{annex.front(door, open=stage == 'waits')}}
+    # endif
+    <div class="annex-words">
+      # if stage == 'ask'
+        <p class="annex-count">{{guest.answers|length + 1}} / {{words.questions|length}}</p>
+        <h1>{{question.ask}}</h1>
+        <form class="annex-reply" method="POST" action="{{url_for(home, what='answer')}}">
+          {{undo_form().csrf_token}}
+          # if question.picks
+            # for pick in question.picks
+              <button class="btn btn-default btn-lg {{'is-picked' if pick == guest.draft}}" name="text" value="{{pick}}">{{pick}}</button>
+            # endfor
+          # else
+            <textarea class="form-control" name="text" rows="3" maxlength="{{longest}}" required aria-label="{{question.ask}}">{{guest.draft}}</textarea>
+            <button class="btn btn-primary btn-lg btn-loading">{{words.next}}</button>
+          # endif
+        </form>
+        # if guest.answers
+          {{tap('back', words.back, 'default', 'arrow-left')}}
+        # endif
+      # else
+        <h1>{{words[stage ~ '_title']}}</h1>
+        <p class="annex-about">{{words[stage ~ '_text']}}</p>
+      # endif
+      # if stage == 'door'
+        <p class="annex-host"><img src="{{host.avatar_url_size(96)}}" alt=""> <span><small>{{words.ask}}</small> <b>{{host.nickname or host.name}}</b></span></p>
+        <div class="annex-taps">
+          {{tap('yes', words.yes, icon='door-open')}}
+          {{tap('no', words.no, 'default')}}
+        </div>
+      # elif stage in ('tomorrow', 'sleep')
+        # if demo
+          {{tap('morning', words.demo_morning, icon='sunrise')}}
+        # endif
+      # elif stage == 'send'
+        {{answers()}}
+        <div class="annex-taps">
+          {{tap('send', words.send, icon='send')}}
+          {{tap('redo', words.redo, 'default')}}
+        </div>
+      # elif stage == 'waits' and demo
+        <div class="annex-ask">
+          <p>{{words.demo_yours}}</p>
+          {{answers()}}
+          <div class="annex-taps">
+            {{tap('let', words.let, icon='check-lg')}}
+            {{tap('out', words.turn_away, 'default')}}
+          </div>
+        </div>
+      # endif
+    </div>
+  </div>
+# endblock

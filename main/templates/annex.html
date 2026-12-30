@@ -1,0 +1,84 @@
+## A part of the club that is only beginning (annex.py), for whoever is in it: its door, and until it
+## has a name the answer to the one that waits. gives: whether they are the one who answers.
+# extends 'base.html'
+# import 'macro/annex.html' as annex with context
+# import 'macro/branch.html' as branch with context
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# set chief = door.chief
+
+# macro person(user_db, title)
+  <li><img src="{{user_db.avatar_url_size(96)}}" alt=""> <span><b>{{user_db.nickname or user_db.name}}</b> <small>{{title}}</small></span></li>
+# endmacro
+
+# block content
+  <div class="annex-hall" data-annex="{{door.mark}}" data-url="{{url_for('annex_now')}}">
+    {{annex.front(door, open=door.name and door.signed)}}
+    <div class="annex-words">
+      <h1>{{door.name or _('Χωρίς όνομα ακόμα')}}</h1>
+      <p class="annex-about">{{file.about}}</p>
+      # if not chief
+        <p>{{_('Δεν το έχει κανείς ακόμα, οπότε δεν το ψάχνει και κανείς.')}}</p>
+        # if gives
+          <a class="btn btn-primary btn-lg" href="{{url_for('admin_branch', key=roles[0].key)}}"><span class="bi bi-person-plus-fill" aria-hidden="true"></span> {{_('Δώσ’ το σε κάποιον')}}</a>
+        # endif
+      # elif not door.name and not door.waits
+        <p>{{_('Το όνομα το ψάχνει: {name}.', name=chief.nickname)}}</p>
+      # elif door.waits
+        <div class="annex-ask">
+          <p>{{_('{name} προτείνει:', name=chief.nickname)}}</p>
+          <p class="annex-name">{{door.waits.text}}</p>
+          # if gives
+            <form method="POST" action="{{url_for('annex_answer', said='yes')}}" hx-swap="innerHTML show:none">
+              {{undo_form().csrf_token}}
+              <input type="hidden" name="at" value="{{door.waits.at}}">
+              <button class="btn btn-primary btn-lg btn-loading"><span class="bi bi-check-lg" aria-hidden="true"></span> OK</button>
+            </form>
+            <form class="annex-no" method="POST" action="{{url_for('annex_answer', said='no')}}" hx-swap="innerHTML show:none">
+              {{undo_form().csrf_token}}
+              <input type="hidden" name="at" value="{{door.waits.at}}">
+              <input class="form-control" name="why" maxlength="{{longest_why}}" autocomplete="off" aria-label="{{_('Γιατί όχι;')}}" placeholder="{{_('Γιατί όχι; Αν θέλεις.')}}">
+              <button class="btn btn-default btn-loading">{{_('Όχι, άλλο')}}</button>
+            </form>
+          # else
+            <p>{{_('Περιμένει το OK.')}}</p>
+          # endif
+        </div>
+      # elif not door.signed
+        <p>{{_('Πήρε το OK. Μένει η υπογραφή: {name}.', name=chief.nickname)}}</p>
+        # if gives
+          <form method="POST" action="{{url_for('annex_answer', said='undo')}}" hx-swap="innerHTML show:none">
+            {{undo_form().csrf_token}}
+            <button class="btn btn-default"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Πάρε πίσω το OK')}}</button>
+          </form>
+        # endif
+      # endif
+      {{annex.turned(door, undo=gives) if not door.signed}}
+      <ul class="annex-people">
+        {{person(giver, file.giver) if giver}}
+        {{person(chief, file.chief.title) if chief}}
+        # if door.adviser
+          {{person(door.adviser, file.adviser.title)}}
+        # elif gives
+          <li><a class="btn btn-default" href="{{url_for('admin_branch', key=roles[1].key)}}"><span class="bi bi-person-plus" aria-hidden="true"></span> {{file.adviser.title}}</a></li>
+        # endif
+      </ul>
+    </div>
+  </div>
+  # if words
+    <nav class="annex-ways">
+      <a class="btn btn-default btn-lg" href="{{url_for('annex_guests')}}"><span class="bi bi-people" aria-hidden="true"></span> {{words.people}}</a>
+      <a class="btn btn-default btn-lg" href="{{url_for('annex_demo')}}"><span class="bi bi-play-circle" aria-hidden="true"></span> {{words.demo}}</a>
+    </nav>
+  # endif
+  # if gives
+    {{branch.card(roles[0].key)}}
+  # else
+    # for one in roles if one.has(current_user.user_db)
+      {{branch.card(one.key)}}
+    # endfor
+  # endif
+# endblock

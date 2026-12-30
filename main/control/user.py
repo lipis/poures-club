@@ -7,6 +7,7 @@ import flask_wtf
 import wtforms
 
 import academy_calls
+import annex_guests
 import academy_store
 import admins
 import auth
@@ -505,6 +506,7 @@ def user_merge():
     bulldogs.move(merged_user_db.key, deprecated_keys)
     secret_pages.move(merged_user_db.key, deprecated_keys)
     summit_crew.move(merged_user_db.key, deprecated_keys)
+    annex_guests.merge(merged_user_db.key.id(), [k.id() for k in deprecated_keys])
     branch_talk.forget(deprecated_keys, kept=merged_user_db.key)
     support.forget(deprecated_keys, kept=merged_user_db.key)
     thoughts.forget(deprecated_keys, kept=merged_user_db.key)
