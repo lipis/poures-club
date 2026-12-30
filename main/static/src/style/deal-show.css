@@ -548,7 +548,7 @@
   justify-items: center;
   gap: 14px;
   padding: 20px;
-  background: color-mix(in srgb, var(--oc-black) 74%, transparent);
+  background: color-mix(in srgb, var(--oc-black) 86%, transparent);
   color: var(--oc-white);
   font-family: var(--font-family-display);
   font-size: clamp(20px, 5.4vmin, 40px);

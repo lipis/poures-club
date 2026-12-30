@@ -59,8 +59,8 @@
 <template data-deal-part="tells">
   <h2>{{_('Με το μεγάλο κουμπί')}}</h2>
   <ul>
-    <li><span class="bi bi-volume-up-fill" aria-hidden="true"></span> <div>{{_('Ακούγεται μόνο από τη συσκευή που το πάτησες. Πάτα το από εκείνη με τα πιο δυνατά ηχεία.')}}</div></li>
-    <li><span class="bi bi-tablet-landscape" aria-hidden="true"></span> <div>{{_('Όλα τα τάμπλετ γράφουν τα λόγια του με τεράστια γράμματα.')}}</div></li>
+    <li><span class="bi bi-volume-up-fill" aria-hidden="true"></span> <div>{{_('Ο Bruce Buffer ακούγεται μόνο από τη συσκευή που θα το πατήσεις. Σύνδεσέ τη με το πιο δυνατό ηχείο του σπιτιού.')}}</div></li>
+    <li><span class="bi bi-tablet-landscape" aria-hidden="true"></span> <div>{{_('Όλα τα τάμπλετ γράφουν ό,τι λέει, με τεράστια γράμματα.')}}</div></li>
     <li><span class="bi bi-phone-vibrate" aria-hidden="true"></span>
       <div>
         {{_('Στο «deal» χτυπάνε τα κινητά: {names}', names=start_check.rings|join(', ') or '–')}}
@@ -70,7 +70,14 @@
         # endif
       </div>
     </li>
-    <li><span class="bi bi-tv" aria-hidden="true"></span> <div>{{_('Το Poures TV δείχνει το ίδιο βίντεο και μετά γυρίζει ζωντανά στο τραπέζι.')}}</div></li>
+    <li><span class="bi bi-tv" aria-hidden="true"></span>
+      <div>
+        {{_('Το Poures TV δείχνει το ίδιο βίντεο και μετά γυρίζει ζωντανά στο τραπέζι.')}}
+        # if can_demo_night()
+          <form method="POST" action="{{url_for('tv_night_demo')}}" hx-boost="false">{{action_form.csrf_token}}<button type="submit" name="act" value="room" class="btn btn-default btn-sm"><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Δες το')}}</button></form>
+        # endif
+      </div>
+    </li>
     <li><span class="bi bi-suit-spade-fill" aria-hidden="true"></span> <div>{{_('Εδώ ανοίγει το τραπέζι, για τα πρώτα buy-in.')}}</div></li>
   </ul>
 </template>

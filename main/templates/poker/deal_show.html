@@ -6,7 +6,7 @@
 <dialog class="deal" data-deal="{{announcer.settings()|tojson|forceescape}}" aria-labelledby="deal-title">
   <canvas class="deal-sky" data-deal-sky aria-hidden="true"></canvas>
   <p class="deal-sign" id="deal-title"><span class="bi bi-suit-spade-fill" aria-hidden="true"></span> <b>Poures Club</b> <span class="bi bi-suit-heart-fill" aria-hidden="true"></span></p>
-  <p class="deal-try"><span class="bi bi-cone-striped" aria-hidden="true"></span> {{_('Πρόβα: δεν ξεκινάει τίποτα και δεν το ακούει κανείς.')}}</p>
+  <p class="deal-try"><span class="bi bi-cone-striped" aria-hidden="true"></span> {{_('Πρόβα: δεν ξεκινάει τίποτα και δεν χτυπάει κανένα κινητό.')}}</p>
   # call bulbs.frame()
     <div class="deal-screen" data-deal-screen></div>
   # endcall
@@ -24,7 +24,7 @@
   <section class="deal-card" data-deal-card hidden>
     <div data-deal-tells></div>
     <form method="dialog" class="ask-actions">
-      <button type="button" class="btn btn-default" data-deal-again><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Ξανά')}}</button>
+      <button type="button" class="btn btn-default" data-deal-again><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Δες το ξανά')}}</button>
       <button type="submit" class="btn btn-primary">{{_('Κλείσιμο')}}</button>
     </form>
   </section>
