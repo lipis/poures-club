@@ -1,0 +1,22 @@
+## Next to somebody who isn't in Tennis: one click calls them there, or lets them in if they
+## asked for it (control/admin.py). states: invites.states() of Tennis. next: where it goes
+## back to. short: the list is of nothing but Tennis.
+# macro to_tennis(user_db, states, next='', short=False)
+  # set state = states.get(user_db.key.id())
+  # if state == 'asked'
+    <small class="text-muted">{{'Invited' if short else 'Invited to Tennis'}}</small>
+  # else
+    <form action="{{url_for('admin_call_player', user_id=user_db.key.id())}}" method="POST">
+      # if next
+        <input type="hidden" name="next" value="{{next}}">
+      # endif
+      <button class="btn {{'btn-primary' if state == 'yes' else 'btn-default'}} btn-sm">
+        # if short
+          {{'Let in' if state == 'yes' else 'Invite'}}
+        # else
+          <img class="club-svg" src="/p/img/clubs/tennis.svg" alt=""> {{'Let into Tennis' if state == 'yes' else 'Invite to Tennis'}}
+        # endif
+      </button>
+    </form>
+  # endif
+# endmacro

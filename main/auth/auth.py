@@ -600,8 +600,8 @@ def create_user_db(auth_id, name, email='', verified=False, **props):
         task.new_user_notification(user_db, connected=True)
       return user_db
 
-  # New sign-ups are in the lobby (User.in_lobby), not players: whoever runs a club puts
-  # them in it. They still start from the club's initial Elo.
+  # New sign-ups are in the lobby (User.in_lobby), not players: they ask for a club, and its
+  # captain lets them in (invites.py). They still start from the club's initial Elo.
   props.setdefault('permissions', [])
   props.setdefault('elo', float(config.START_ELO))
   user_db = model.User(
