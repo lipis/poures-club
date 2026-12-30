@@ -7411,6 +7411,23 @@ class AppTest(unittest.TestCase):
       show = self.client.get('/tv/halftime/?live=%s' % ref).text
       self.assertEqual('HALF-TIME SHOW' in show, sees, user_db.username)
 
+  def test_the_broadcast_has_its_attributes_to_itself(self):
+    """A script that looks for one of them all over the page starts on a match too, and an error
+    in there stops the match."""
+    main = os.path.join(os.path.dirname(__file__), '..', 'main')
+    with open(os.path.join(main, 'templates', 'live', 'part.html'), encoding='utf-8') as part:
+      own = set(re.findall(r'\bdata-[a-z-]+', part.read()))
+    self.assertIn('data-show', own)
+    scripts = os.path.join(main, 'static', 'src', 'script', 'site')
+    for name in sorted(os.listdir(scripts)):
+      if name.startswith(('live', 'tv')):
+        continue
+      with open(os.path.join(scripts, name), encoding='utf-8') as script:
+        looks = re.findall(
+          r"document\s*\.querySelector.{0,40}?\(\s*'\[(data-[a-z-]+)\]", script.read()
+        )
+      self.assertEqual(own & set(looks), set(), name)
+
   def put_songs(self, *songs, file_name='song.mp3', loud=''):
     """MP3s that whoever is signed in puts in the room, and what is said about the last one."""
     import io
