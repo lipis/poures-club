@@ -4,6 +4,7 @@ pip install -r test-requirements.txt
 python -m unittest discover -s tests -p '*_test.py'
 """
 
+import contextlib
 import importlib
 import json
 import os
@@ -36832,6 +36833,246 @@ class AppTest(unittest.TestCase):
       self.assertIn('<b>2027</b>', wish)
     self.assertNotIn('summit-wish', film(2027, 1, 8))
 
+  @contextlib.contextmanager
+  def family_at(self, *when):
+    """As if it were then in Greece, in a winter, on every page of the family."""
+    from unittest import mock
+
+    from time import time as now
+
+    ahead = datetime(*when) - timedelta(hours=2) - datetime.utcnow()
+    clock = mock.Mock(time=lambda: now() + ahead.total_seconds())
+    names = ('slam_store', 'family', 'model.family', 'control.family')
+    names += ('control.family_midnight', 'control.family_room')
+    with contextlib.ExitStack() as stack:
+      stack.enter_context(mock.patch.object(Later, 'ahead', ahead))
+      for name in names:
+        stack.enter_context(mock.patch.object(sys.modules[name], 'datetime', Later))
+      stack.enter_context(mock.patch.object(sys.modules['control.family_room'], 'time', clock))
+      ndb.get_context().clear_cache()
+      yield
+
+  def small_family(self):
+    """Its keeper, signed in, with a sister of theirs and her two: one draws on paper and one
+    on the wall."""
+    keeper = self.start_family()
+    sis = {'nickname': 'Sis', 'relation': 'sister', 'email': 'sis@example.com'}
+    self.client.post('/family/', data=sis)
+    kids = {'nibling_of': self.model.FamilyPerson.get_by('username', 'sis').key.id()}
+    for nickname, born in (('Kid', '2020-05-01'), ('Teen', '2011-03-04')):
+      email = nickname.lower() + '@example.com'
+      data = {'nickname': nickname, 'relation': 'niece', 'birthday': born, 'email': email}
+      self.client.post('/family/', data={**data, **kids})
+    return keeper
+
+  def test_the_last_days_of_a_year_in_the_family(self):
+    import panta_rhei
+
+    keeper = self.small_family()
+
+    def page():
+      return self.client.get('/family/').get_data(as_text=True)
+
+    # It comes under the top of the page, and goes, by the date.
+    for when, opens, has_cards in (
+      ((2026, 12, 24, 12), False, False),
+      ((2026, 12, 27, 23), False, True),
+      ((2026, 12, 28), True, True),
+      ((2026, 12, 31, 23, 58), True, True),
+      ((2027, 1, 1), False, True),
+      ((2027, 1, 7, 23), False, True),
+      ((2027, 1, 8), False, False),
+    ):
+      with self.subTest(when), self.family_at(*when):
+        text = page()
+        self.assertEqual('id="eve"' in text, opens)
+        # There are no photos: then the film is only who is in it, for that night.
+        self.assertEqual('data-summit-viewer' in text, opens)
+        self.assertEqual('data-cards="/family/midnight/"' in text, opens and has_cards)
+        self.assertEqual(
+          self.client.get('/family/midnight/').status_code,
+          200 if when[0] == 2027 and when[2] < 8 else 204,
+        )
+    midnight = datetime(2026, 12, 31, 22)
+    with self.family_at(2026, 12, 30, 12):
+      text = page()
+      self.assertIn('data-midnight="%d"' % panta_rhei.stamp(midnight), text)
+      self.assertEqual(text.count('data-at="2026-12-31T22:00:00Z" data-year="2027"'), 1)
+      self.assertIn('<h3>Για τους μεγάλους</h3>', text)
+      self.assertIn('<h3>Για τα παιδιά</h3>', text)
+
+    # Whoever helps the small ones has an envelope for each of them, and they have their own.
+    # Only the keeper can rehearse.
+    for email, theirs, told in (
+      (None, {'Kid', 'Teen'}, 'ούτε εσύ'),
+      ('sis', {'Kid', 'Teen'}, 'ούτε εσύ'),
+      ('kid', {'Kid'}, 'Ζωγράφισε μια κάρτα για το 2027'),
+      ('rena', set(), None),
+    ):
+      if email:
+        self.sign_out()
+        self.google(email + '@example.com')
+      with self.subTest(email), self.family_at(2026, 12, 30, 12):
+        text = page()
+        envelopes = re.findall(r'data-envelope="\d+" href="/family/@(\w+)/draw/\?card=1"', text)
+        self.assertEqual(set(envelopes), {name.lower() for name in theirs})
+        self.assertEqual('id="eve"' in text, True)
+        self.assertEqual(text.count('="rehearsal"'), 0 if email else 2)
+        if told:
+          self.assertIn(told, text)
+        else:
+          self.assertNotIn('Μυστική αποστολή', text)
+
+    # With no small ones there is nothing for them.
+    self.sign_out()
+    self.login(keeper)
+    for username in ('kid', 'teen'):
+      person_db = self.model.FamilyPerson.get_by('username', username)
+      self.client.post('/family/%d/remove/' % person_db.key.id())
+    with self.family_at(2026, 12, 31, 20):
+      text = page()
+      self.assertIn('id="eve"', text)
+      for gone in ('Για τα παιδιά', 'kids-count', 'eve-envelope'):
+        self.assertNotIn(gone, text)
+
+    # Every house has its own, as soon as there is somebody in it to spend that night with.
+    self.open_house(self.carol)
+    self.sign_out()
+    self.login(self.carol)
+    with self.family_at(2026, 12, 31, 20):
+      self.assertNotIn('id="eve"', page())
+      zoe = {'nickname': 'Zoe', 'relation': 'daughter', 'birthday': '2020-05-01'}
+      self.client.post('/family/', data=zoe)
+      text = page()
+      self.assertIn('Για τα παιδιά', text)
+      self.assertEqual(re.findall(r'data-envelope="\d+" href="/family/@(\w+)/', text), ['zoe'])
+
+  def test_a_card_for_the_new_year_is_a_secret_until_midnight(self):
+    import family_room
+
+    keeper, drawings = self.small_family(), self.model.FamilyDrawing
+    person = lambda username: self.model.FamilyPerson.get_by('username', username)
+    page = lambda path='/family/': self.client.get(path).get_data(as_text=True)
+    fridge = lambda: re.findall(r'class="fridge-sheet is-\w+" data-sheet="([^"]+)"', page())
+    line = ['red', 1, [100, 100, 900, 400]]
+    other = ['blue', 1, [200, 200, 300, 300]]
+
+    def draw(username, line=line, card=True):
+      """The id that it has from now on."""
+      path = '/family/@%s/draw/' % username
+      table = page(path + ('?card=1' if card else ''))
+      # Its year is on the paper, to colour in.
+      self.assertEqual('id="year-2027"' in table, card)
+      self.assertEqual('name="card" value="2027"' in table, card)
+      sheet = re.search(r'name="sheet" value="(\d+)"', table)[1]
+      data = {'sheet': sheet, 'lines': json.dumps([line]), **({'card': '2027'} if card else {})}
+      response = self.client.post(path, data=data, content_type='multipart/form-data')
+      self.assertEqual(response.status_code, 204)
+      return '%d-%s%s' % (person(username).key.id(), sheet, '-2027' if card else '')
+
+    def come(email):
+      self.sign_out()
+      self.google(email + '@example.com')
+
+    # In June there are no cards, whatever the address says.
+    with self.family_at(2026, 12, 20):
+      self.assertNotIn('year-', page('/family/@kid/draw/?card=1'))
+    # The mother of the small one gives them her phone.
+    come('sis')
+    with self.family_at(2026, 12, 29, 18):
+      spoilt = draw('kid', other)
+    with self.family_at(2026, 12, 30, 18):
+      card = draw('kid')
+      self.assertEqual((person('kid').card, person('kid').drawing), (card, ''))
+      wall = draw('teen', other)
+      self.assertEqual(page().count('class="eve-envelope is-ready"'), 2)
+    with self.family_at(2026, 12, 31, 12):
+      plain = draw('kid', other, card=False)
+    self.assertEqual({one.key.id() for one in drawings.query()}, {spoilt, card, wall, plain})
+
+    # Until midnight nobody finds it at any address, not even they themselves.
+    def anywhere(sheet):
+      """Where it is, for whoever is looking."""
+      pages = ('', 'midnight/', 'midnight/?rehearsal', '@teen/', '@kid/', '@kid/?drawing=' + sheet)
+      art = ['drawings/%s/%s.svg' % (sheet, surface) for surface in family_room.SURFACES]
+      found = [path for path in art if self.client.get('/family/' + path).status_code != 404]
+      for path in pages:
+        text = page('/family/' + path)
+        if 'drawings/' + sheet in text or 'M100 100l800 300' in text:
+          found.append(path)
+      return found
+
+    for viewer in (None, 'sis', 'kid', 'teen', 'rena'):
+      if viewer:
+        come(viewer)
+      else:
+        self.sign_out()
+        self.login(keeper)
+      with self.subTest(viewer), self.family_at(2026, 12, 31, 23, 59):
+        self.assertEqual([anywhere(sheet) for sheet in (card, spoilt, wall)], [[], [], []])
+        self.assertEqual(fridge(), [plain])
+        for what in ('down', 'undo'):
+          path = '/family/drawings/%s/%s/' % (card, what)
+          self.assertEqual(self.client.post(path).status_code, 404)
+        # In a rehearsal the keeper has a drawing of nobody's.
+        response = self.client.get('/family/midnight/?rehearsal')
+        self.assertEqual(response.status_code, 204 if viewer else 200)
+        self.assertEqual(self.client.get('/family/midnight/').status_code, 204)
+        if not viewer:
+          text = response.get_data(as_text=True)
+          self.assertEqual(text.count('class="eve-card'), 2)
+          house = family_room.svg(family_room.SAMPLE_CARD, plays=True, year=2027)
+          self.assertIn(house, text)
+
+    # Then they come out for everybody, the oldest of them first, and draw themselves.
+    with self.family_at(2027, 1, 1):
+      response = self.client.get('/family/midnight/')
+      self.assertEqual(response.status_code, 200)
+      self.assertIn('no-store', response.headers['Cache-Control'])
+      text = response.get_data(as_text=True)
+      self.assertEqual(re.findall(r'class="eve-card is-(\w+)"', text), ['wall', 'paper'])
+      self.assertLess(text.index('Teen'), text.index('Kid'))
+      self.assertIn('d="M100 100l800 300"', text)
+      self.assertIn('style="--at:0.00s', text)
+      self.assertEqual(text.count('id="year-2027"'), 2)
+      # And from now on they are on the fridge, over what was drawn later than they were.
+      self.assertEqual(fridge(), [wall, card])
+      self.assertIn('Καινούρια ζωγραφιά: Teen, Kid', page())
+      self.assertIn('id="year-2027"', page('/family/drawings/%s/paper.svg' % card))
+      text = page('/family/@kid/')
+      for sheet in (spoilt, plain):
+        self.assertIn('/family/drawings/%s/paper.svg' % sheet, text)
+      self.assertIn('M100 100l800 300', text)
+    # The next thing they draw takes its place, but in the film it stays.
+    come('kid')
+    with self.family_at(2027, 1, 3, 12):
+      newest = draw('kid', other, card=False)
+      self.assertEqual(fridge(), [newest, wall])
+      film = lambda: page('/family/midnight/').count('class="eve-card')
+      self.assertEqual(film(), 2)
+      # Taken down it isn't there either, until it is up again.
+      self.client.post('/family/drawings/%s/down/' % card)
+      self.assertEqual((film(), person('kid').card), (1, ''))
+      self.client.post('/family/drawings/%s/undo/' % card)
+      self.assertEqual((film(), person('kid').card), (2, card))
+      self.assertEqual(fridge(), [newest, wall])
+    with self.family_at(2027, 12, 30):
+      # A year later there is another envelope, and it is empty.
+      self.assertIn('?card=1', page())
+      self.assertNotIn('is-ready', page())
+      self.assertEqual(self.client.get('/family/midnight/').status_code, 204)
+
+    # Another family has none of this, and whoever is in no family doesn't get in.
+    self.open_house(self.carol)
+    with self.family_at(2027, 1, 1):
+      for user_db, code in ((self.carol, 200), (self.bob, 404), (None, 404)):
+        self.sign_out()
+        if user_db:
+          self.login(user_db)
+        response = self.client.get('/family/midnight/')
+        self.assertIn(response.status_code, (code, 302) if code == 404 else (code,))
+        self.assertNotIn('eve-card', response.get_data(as_text=True))
+
   def test_whoever_the_keeper_lets_adds_family_photos_too(self):
     import slam_store
 
@@ -36940,6 +37181,8 @@ class AppTest(unittest.TestCase):
     self.assertEqual(photos.query().count(), 4)
 
   def test_a_birth_is_among_the_family_photos_of_its_year(self):
+    # The last days of a year have the film without a photo too.
+    self.enterContext(self.family_at(2026, 11, 10))
     keeper, model = self.start_family(), self.model
     keeper.nickname, keeper.birthday = 'Ερμής', date(1983, 6, 16)
     keeper.put()

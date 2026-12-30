@@ -14,6 +14,7 @@ from markupsafe import Markup
 
 import family
 import family_clock
+import family_midnight
 import family_room
 from i18n import gettext as _
 import kin
@@ -88,11 +89,11 @@ def family_life(username):
   )
 
 
-def art_of(drawing):
-  """A drawing on the page itself, for it to draw itself there."""
-  lines = json.loads(model.FamilyDrawing.get_by_id(drawing.sheet).lines)
-  night = family_room.SURFACES[drawing.surface]
-  return Markup(family_room.svg(lines, night, plays=len(lines) <= SLOW))
+def art_of(drawing, lines=None):
+  """A drawing on the page itself, for it to draw itself there. lines: not its own."""
+  lines = lines or json.loads(model.FamilyDrawing.get_by_id(drawing.sheet).lines)
+  night, year = family_room.SURFACES[drawing.surface], family_room.for_year(drawing.sheet)
+  return Markup(family_room.svg(lines, night, plays=len(lines) <= SLOW, year=year))
 
 
 def whose_room(username):
@@ -132,9 +133,18 @@ def family_room_pick(username):
 @small_too
 def family_draw(username):
   """The table with the crayons (site/family-easel.ts). Every time it opens there is a new
-  sheet on it, and that goes on the fridge once, however many times they press."""
+  sheet on it, and that goes on the fridge once, however many times they press. In the last
+  days of a year it can be a card for the new one (?card), and then it goes in an envelope
+  until midnight (family_midnight.py)."""
   person, life = whose_room(username)
   now = int(time.time() * 1000)
+
+  def for_year(sheet):
+    if 'card' not in flask.request.values:
+      return None
+    eve = family_midnight.eve(family_room.taken(family_room.name_of(person.id, sheet)))
+    return eve and eve.year
+
   if flask.request.method == 'POST':
     checked()
     sheet = flask.request.form.get('sheet', 0, type=int)
@@ -144,16 +154,17 @@ def family_draw(username):
       flask.abort(400)
     if not now - TapForm.Meta.csrf_time_limit * 1000 <= sheet <= now:
       flask.abort(400)
-    drawing_db = model.FamilyDrawing(
-      id='%s-%d' % (person.id, sheet),
+    year = for_year(sheet)
+    name = family_room.name_of(person.id, sheet, year)
+    model.FamilyDrawing(
+      id=name,
       home=person.home,
       person=person.id,
       lines=json.dumps(lines, ensure_ascii=False, separators=(',', ':')),
-    )
-    drawing_db.put()
-    keep(person.db, drawing=drawing_db.key.id())
+    ).put()
+    keep(person.db, **{'card' if year else 'drawing': name})
     return '', 204
-  night = family_room.SURFACES[family_room.surface(life.age)]
+  night, year = family_room.SURFACES[family_room.surface(life.age)], for_year(now)
   return private(
     'family_draw.html',
     'draw-page',
@@ -161,8 +172,9 @@ def family_draw(username):
     person=person,
     toy=life.toy,
     night=night,
-    blank=Markup(family_room.svg([], night)),
+    blank=Markup(family_room.svg([], night, year=year)),
     sheet=now,
+    year=year,
     room=family_room,
     tap=TapForm(),
   )
@@ -172,13 +184,14 @@ def family_draw(username):
 def family_drawing(sheet, surface):
   me = family_person()
   drawing_db = model.FamilyDrawing.get_by_id(sheet) if me else None
-  if not drawing_db or drawing_db.gone or drawing_db.home != me.home:
+  if not drawing_db or drawing_db.gone or drawing_db.is_secret or drawing_db.home != me.home:
     flask.abort(404)
   artist_db = model.FamilyPerson.get_by_id(drawing_db.person)
   if not artist_db or artist_db.gone:
     flask.abort(404)
-  lines = json.loads(drawing_db.lines)
-  response = flask.make_response(family_room.svg(lines, family_room.SURFACES[surface]))
+  lines, year = json.loads(drawing_db.lines), family_room.for_year(sheet)
+  art = family_room.svg(lines, family_room.SURFACES[surface], year=year)
+  response = flask.make_response(art)
   response.headers['Content-Type'] = 'image/svg+xml'
   # Never kept by a shared cache, and only ever a picture.
   response.headers['Cache-Control'] = 'private, max-age=86400'
@@ -193,6 +206,8 @@ def whose_drawing(sheet):
   artist = drawing_db and drawing_db.person
   person = next((one for one in people if one.id == artist), None)
   if not person or not family.is_theirs(me, person, people, slam_store.today()):
+    flask.abort(404)
+  if drawing_db.is_secret:
     flask.abort(404)
   return person, drawing_db
 
@@ -213,7 +228,8 @@ def family_drawing_down(sheet):
   drawing_db.gone = True
   drawing_db.put()
   left = [one for one in drawing_db.sheets(person.id) if one != sheet]
-  keep(person.db, drawing=left[0] if left else '')
+  card = '' if person.db.card == sheet else person.db.card
+  keep(person.db, drawing=left[0] if left else '', card=card)
   util.flash_undo(
     _('Κατέβηκε η ζωγραφιά.'),
     _('Αναίρεση'),
@@ -231,5 +247,6 @@ def family_drawing_undo(sheet):
   drawing_db.gone = False
   drawing_db.put()
   hung = {sheet, *drawing_db.sheets(person.id)}
-  keep(person.db, drawing=max(hung, key=family_room.taken))
+  card = person.db.card or (sheet if family_room.for_year(sheet) else '')
+  keep(person.db, drawing=max(hung, key=family_midnight.order), card=card)
   return back_to(person)
