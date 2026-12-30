@@ -21,10 +21,10 @@ import seasons
 import tv_desk
 import tv_guide
 
-from . import live
 from . import tv_programme
-from . import tv_replay
 from . import tv_spots
+from .live import show as show_of
+from .tv_replay import cup_of
 from .tv_shows import SHOWS
 
 # How the moods are called. The four of the seasons have the names of the Slams.
@@ -122,8 +122,8 @@ def repeats():
   for one in replays.known():
     live_db = live_store.by_ref(one.ref)
     if live_db and replays.is_one(live_db):
-      shown = live.show(live_db)
-      cup = tv_replay.cup_of(shown, one.cup)
+      shown = show_of(live_db)
+      cup = cup_of(shown, one.cup)
       tag = '%s · %s' % (cup['name'], cup['round']) if cup else format_date(one.day, 'long')
       icon = 'trophy-fill' if one.cup else 'rewind-fill'
       found.append((one.ref, ' – '.join(shown['names']), tag, icon))
