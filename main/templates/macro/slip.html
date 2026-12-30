@@ -276,7 +276,7 @@
 # macro chip_rules()
   <ul class="bet-rules">
     <li><span class="bi bi-gift" aria-hidden="true"></span> {{_('Ξεκινάς με {n} μάρκες δώρο, χωρίς λογαριασμό. Αν ξεμείνεις, παίρνεις κι άλλες.', n=chips.GUEST)}}</li>
-    <li><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Μόνο σε αγώνες που παίζονται live. Τελειώνει ο αγώνας, κλείνει και το ταμείο.')}}</li>
+    <li><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Μόνο σε αγώνες που παίζονται live.')}} {{slip_until()}}</li>
     <li><span class="bi bi-graph-up-arrow" aria-hidden="true"></span> {{_('Απέναντι είναι το μαγαζί: {a} μάρκες στο 33% είναι απέναντι σε {b}.', a=chips.LEAST, b=stakes.against(chips.LEAST, 33))}}</li>
     <li><span class="bi bi-pen" aria-hidden="true"></span> {{_('Με συμβόλαιο μπαίνεις στο ρόστερ: {n} μάρκες ακόμα, και το όνομά σου στον πίνακα.', n=chips.ROSTER - chips.GUEST)}}</li>
     <li><span class="bi bi-emoji-smile" aria-hidden="true"></span> {{_('Οι μάρκες είναι για παιχνίδι: δεν αγοράζονται, δεν πουλιούνται και δεν γίνονται λεφτά.')}}</li>
@@ -285,7 +285,7 @@
 
 # macro slip_rules()
   <ul class="bet-rules">
-    <li><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Μόνο σε αγώνες που παίζονται live. Τελειώνει ο αγώνας, κλείνει και το ταμείο.')}}</li>
+    <li><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Μόνο σε αγώνες που παίζονται live.')}} {{slip_until()}}</li>
     <li><span class="bi bi-people" aria-hidden="true"></span> {{_('Παίζουν δύο, ποντάρουν δύο άλλοι: εσύ με τον έναν, ένας φίλος με τον άλλον.')}}</li>
     <li><span class="bi bi-graph-up-arrow" aria-hidden="true"></span> {{_('Βάζεις ένα ποσό, και τα υπόλοιπα βγαίνουν από το Elo και το σκορ εκείνης της στιγμής: {a} € στο 33% είναι απέναντι σε {b} €.', a=10, b=stakes.against(10, 33))}}</li>
     <li><span class="bi bi-chat-left-dots" aria-hidden="true"></span> {{_('Ο άλλος λέει «Μέσα» ή «Πάσο». Μετά το «Μέσα» τα ποσά κλειδώνουν.')}}</li>

@@ -41,6 +41,8 @@ Read that first: `branches.py`, `rating.py`, `live_score.py`, `match_story.py`, 
 `poker_persona.py`, `poker_career.py`, `clubs.py`, `invites.py`, `tennis_profile.py`, `camps.py`,
 `teams.py`, `academy.py`, `animals.py`, `push.py`, and `control/tv_spots.py` for the ads of Poures TV.
 
+The music of Poures TV is in `gigs.py`.
+
 ## The data model
 
 [Open the drawing in Excalidraw](https://excalidraw.com/#url=https://raw.githubusercontent.com/lipis/poures-club/main/docs/data-model.excalidraw):
@@ -130,7 +132,11 @@ anything that needs a manual step in the Google Cloud console.
   `control/tv_spots.py`, a template in `tv/spot/` and its look in `tv-spots.css`, and it
   asks the same check as the page that it opens.
 - **A changed rule on the poker rules page** adds one to `rule_changes.EDITION`.
-  The rules of a member's own place are another thing: `house_rules.py`.
+  The rules of a member's own place are another thing: `house_rules.py`. A new one needs
+  its drawing in `img/house/`, and its spot in the house: `macro/poker_home.html`. The gang
+  of a place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever
+  had it. The links to order a deck, chips or a mat go to the page with the endpoint
+  `poures_chips`, and without one they aren't there.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
 - **Whoever comes from outside for a team has an account too** (`User.outsider`), but is no
   member. Whatever goes through everybody asks `User.members()`, never all the users, and
@@ -142,8 +148,9 @@ anything that needs a manual step in the Google Cloud console.
   contracts. It may also be no contract yet, when somebody has only asked for the seat
   (`Contract.applied`): that is for the two of them alone, in `teams.applicants()` and
   `teams.applications()`.
-- **The flag next to a name** is `teams.flag_of()`, whoever it is. `User.country` of a member
-  is where they live, and not for the pages of tennis.
+- **The flag next to a name** is `teams.flag_of()`, whoever it is, and on the pages of chess
+  `chess_profile.flag_of()`. `User.country` of a member is where they live, and nobody else
+  sees it.
 - **Nobody gets into a club by themselves**, only through `invites.py`, and not even
   there while the club is in `clubs.LOCKED`. Where somebody who runs a club puts a
   member in directly, `invites.forget()` goes with it.

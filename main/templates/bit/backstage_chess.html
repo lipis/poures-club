@@ -1,0 +1,24 @@
+## The games that the music director is playing now, each from their own side of the board, and a
+## tap away from the next move (control/backstage.py asks chess.com for them).
+# for game in games
+  <a class="bk-game {{'is-waiting' if game.waits}}" href="{{game.url}}" target="_blank" rel="noopener">
+    <span class="bk-chessboard" aria-hidden="true">
+      # for row in game.rows
+        # set rank = loop.index0
+        # for square in row
+          <i class="{{'is-dark' if (rank + loop.index0) % 2}}">{% if square %}<img src="/p/img/chess/{{square[0]}}.svg" alt="">{% endif %}</i>
+        # endfor
+      # endfor
+    </span>
+    <span class="bk-game-text">
+      # if game.waits
+        <b>{{_('Παίζεις εσύ')}}</b>
+        <span>{{_('Απέναντι: {name}', name=names[game.other])}}</span>
+        <span>{{_('Το ρολόι τρέχει. Πάλι.')}}</span>
+      # else
+        <b>{{_('Σκέφτεται: {name}', name=names[game.other])}}</b>
+      # endif
+      <small>{{_('Τελευταία κίνηση')}}: <span>{{moved_ago(game.moved)}}</span></small>
+    </span>
+  </a>
+# endfor

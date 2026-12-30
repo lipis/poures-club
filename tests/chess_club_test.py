@@ -7,6 +7,7 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'main'))
 
 import chess_club
+import flags
 
 PGN = """[Event "Let's Play!"]
 [White "Lipis"]
@@ -130,23 +131,32 @@ class ChessClubTest(unittest.TestCase):
     # Without games, no row.
     self.assertEqual(chess_club.table(chess_club.summary([]), players), [])
 
-  def test_lookup_keeps_the_chess_com_spelling(self):
+  def test_lookup_knows_the_spelling_and_the_flag_of_chess_com(self):
     from unittest import mock
     import requests
 
-    def answer(status, url=''):
+    def answer(status, name='', place=''):
       response = mock.Mock(status_code=status)
-      response.json.return_value = {'url': url}
+      url = 'https://www.chess.com/member/' + name
+      country = 'https://api.chess.com/pub/country/' + place
+      response.json.return_value = {'url': url, 'country': country}
       return mock.patch.object(requests, 'get', return_value=response)
 
-    with answer(200, 'https://www.chess.com/member/Chris-Top'):
-      self.assertEqual(chess_club.lookup('chris-top'), 'Chris-Top')
+    # The places with a code of chess.com's own have a flag too, and some codes are no place.
+    for place, flag in (('CH', 'ch'), ('XE', 'gb-eng'), ('XC', 'es-ct'), ('XX', ''), ('', '')):
+      with answer(200, 'Chris-Top', place):
+        self.assertEqual(chess_club.lookup('chris-top'), ('Chris-Top', flag))
     with answer(404):
       self.assertIsNone(chess_club.lookup('nobody'))
+    # It says nothing about their flag, which isn't the same as having none.
     with answer(503):
-      self.assertEqual(chess_club.lookup('chris-top'), 'chris-top')
+      self.assertEqual(chess_club.lookup('chris-top'), ('chris-top', None))
     with mock.patch.object(requests, 'get', side_effect=requests.ConnectionError()):
-      self.assertEqual(chess_club.lookup('Chris-top'), 'Chris-top')
+      self.assertEqual(chess_club.lookup('Chris-top'), ('Chris-top', None))
+
+  def test_every_place_of_chess_com_has_a_flag(self):
+    for key in chess_club.PLACES.values():
+      self.assertEqual(flags.clean(key), key)
 
   def test_results_of_each_of_them(self):
     with mock.patch.object(chess_club, '_games', chess_club.parse(PGN)):
@@ -161,6 +171,23 @@ class ChessClubTest(unittest.TestCase):
         'chris-top': [],  # theirs isn't over
       },
     )
+
+  def test_who_loses_to_the_clock(self):
+    game = '[White "%s"]\n[Black "%s"]\n[Result "%s"]\n[Termination "%s"]\n\n1. e4 *\n\n'
+    games = (
+      ('Lipis', 'samanat', '0-1', 'samanat won by checkmate'),
+      ('samanat', 'Lipis', '1-0', 'samanat won on time'),
+      ('trooper8', 'lipis', '1-0', 'trooper8 won on time'),
+      ('lipis', 'samanat', '1-0', 'Lipis won on time'),
+      ('lipis', 'samanat', '1/2-1/2', 'Game drawn by timeout vs insufficient material'),
+      ('lipis', 'stranger', '0-1', 'stranger won on time'),
+      ('lipis', 'samanat', '*', ''),
+    )
+    pgn = ''.join(game % one for one in games)
+    with mock.patch.object(chess_club, '_games', chess_club.parse(pgn)):
+      self.assertEqual(chess_club.defeats('lipis', NAMES), (1, 2))
+      self.assertEqual(chess_club.defeats('samanat', NAMES), (0, 1))
+      self.assertEqual(chess_club.defeats('itsouk', NAMES), (0, 0))
 
   def test_elo_rates_daily_games_one_at_a_time(self):
     def game(white, black, result, day, control='1/259200'):
@@ -244,11 +271,12 @@ class ChessClubTest(unittest.TestCase):
         {
           'white': 'https://api.chess.com/pub/player/samanat',
           'black': 'https://api.chess.com/pub/player/Lipis',
-          'fen': '8/8/8/8/8/8/8/K6k w - - 0 1',
+          'fen': '8/8/8/8/8/8/8/K6k w - - 0 31',
           'turn': 'white',
           'url': 'u1',
           'time_control': '1/259200',
           'start_time': 5,
+          'move_by': 1798600000,
         },
         {
           'white': 'https://api.chess.com/pub/player/samanat',
@@ -263,18 +291,37 @@ class ChessClubTest(unittest.TestCase):
     with mock.patch.object(requests, 'get', return_value=response):
       found = chess_club.running(['samanat', 'lipis'])
     self.assertEqual(
-      [(g['white'], g['black'], g['days']) for g in found], [('samanat', 'lipis', 3)]
+      [(g['white'], g['black'], g['days'], g['number'], g['until']) for g in found],
+      [('samanat', 'lipis', 3, 31, 1798600000)],
     )
+    # On vacation the clock stands still.
+    games['games'][0]['move_by'] = 0
+    with mock.patch.object(requests, 'get', return_value=response):
+      self.assertIsNone(chess_club.running(['samanat', 'lipis'])[0]['until'])
     with mock.patch.object(requests, 'get', side_effect=requests.ConnectionError()):
       self.assertEqual(chess_club.running(['samanat']), [])
 
   def test_recent_games_newest_first(self):
     games = chess_club.recent(['lipis', 'samanat', 'trooper8', 'chris-top', 'itsouk', 'dr_s_prime'])
-    self.assertEqual(len(games), 3)
+    self.assertEqual(len(games), 4)
     self.assertGreaterEqual(games[0]['date'], games[-1]['date'])
     self.assertTrue(chess_club.board(games[0]['fen']))
     self.assertTrue(all(g['last'] for g in games))
     self.assertTrue(all(g['eval'] for g in games))
+
+  def test_the_move_that_a_position_waits_for(self):
+    self.assertEqual(chess_club.move_number('8/8/8/8/8/8/8/K6k b - - 3 57'), 57)
+    for fen in ('', None, '8/8/8/8/8/8/8/K6k'):
+      self.assertIsNone(chess_club.move_number(fen))
+
+  def test_what_each_has_on_the_board(self):
+    start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+    self.assertEqual(chess_club.material(start), 0)
+    self.assertEqual(chess_club.material(start.replace('q', '1', 1)), 9)
+    self.assertEqual(chess_club.material(start.replace('RNBQ', '1N1Q')), -8)
+    self.assertEqual(chess_club.material(None), 0)
+    self.assertEqual(chess_club.share(0), 50)
+    self.assertAlmostEqual(chess_club.share(300) + chess_club.share(-300), 100)
 
   def test_eval_bar(self):
     self.assertIsNone(chess_club.eval_bar(None))

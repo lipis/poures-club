@@ -328,6 +328,21 @@
       font-weight: 600;
     }
   }
+  /* The music director of Poures TV (control/backstage.py). */
+  .tag-director {
+    background: var(--oc-grape-0);
+    &:hover {
+      background: var(--oc-grape-1);
+    }
+    a {
+      color: var(--oc-grape-9);
+      font-weight: 700;
+    }
+    .tag-owner-word {
+      color: var(--oc-grape-8);
+      font-weight: 600;
+    }
+  }
   .tag-owner {
     background: var(--oc-violet-0);
     &:hover {
@@ -376,6 +391,10 @@
   .tag-academy {
     border-color: var(--oc-teal-2);
     background: var(--oc-teal-0);
+  }
+  .tag-director {
+    border-color: var(--oc-grape-2);
+    background: var(--oc-grape-0);
   }
   .tag-owner {
     border-color: var(--oc-violet-2);

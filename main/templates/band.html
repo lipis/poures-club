@@ -4,7 +4,7 @@
 # import 'macro/qr_card.html' as qr with context
 
 ## The hidden page of band.py: everything it says comes from the file of the page, all
-## but the names of its buttons. site/band.ts drives the bus.
+## but the names of its buttons and the concerts (gigs.py). site/band.ts drives the bus.
 
 ## A door with a number, and whoever is behind it.
 # macro door(number, kind='')
@@ -93,6 +93,36 @@
           # endfor
         </div>
       </section>
+
+      ## What is coming, on the back of the T-shirt of the tour. An empty one is only for whoever
+      ## can write on it.
+      # if tour or backstage_door()
+        <section class="band-tour" id="tour">
+          <div>
+            <h2>On tour</h2>
+            <p>{{_('Όπως το γράφει το T-shirt στην πλάτη. Οι μέρες που δεν υπάρχουν είναι από άλλο σύμπαν.') if tour else _('Το T-shirt είναι ακόμα άδειο.')}}</p>
+            # if backstage_door()
+              <a class="btn btn-lg" href="{{url_for('backstage')}}"><span class="bi bi-sliders" aria-hidden="true"></span> Backstage</a>
+            # endif
+          </div>
+          <div class="band-shirt"><div>
+            <svg viewBox="0 0 620 330" aria-hidden="true"><path class="is-wire" d="M310 60V40Q310 32 318 28A12 12 0 1 0 301 17"/><path d="M212 44Q310 78 408 44L520 84 612 236 524 282 478 206V216H142V206L96 282 8 236 100 84z"/><path class="is-seam" d="M212 44Q310 78 408 44M222 60Q310 92 398 60M478 206Q486 150 470 110M142 206Q134 150 150 110M516 268L602 220M104 268L18 220"/></svg>
+            <svg class="band-shirt-name" viewBox="0 0 {{data.lettering.width}} {{data.lettering.height}}" role="img" aria-label="{{data.band}}"><path d="{{data.lettering.path}}"/></svg>
+            <ol>
+              # for when, one in tour
+                <li class="{{'is-dream' if not one.day}}">
+                  <span>{{when}}</span>
+                  # if one.url
+                    <a href="{{one.url}}" target="_blank" rel="noopener">{{one.where}} <span class="bi bi-ticket-perforated-fill" title="{{_('Εισιτήρια')}}"></span></a>
+                  # else
+                    <b>{{one.where}}</b>
+                  # endif
+                </li>
+              # endfor
+            </ol>
+          </div></div>
+        </section>
+      # endif
 
       <figure class="band-quote">
         {{art.picture(data, 'live', data.band)}}

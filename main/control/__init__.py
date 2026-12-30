@@ -29,6 +29,7 @@ from .og import *
 from .logo import *
 from .pwa import *
 from .history import *
+from .chess_profile import *
 from .tour import *
 from .google_photos import *
 from .summit import *
@@ -72,6 +73,8 @@ from .race import *
 from .live import *
 from .live_forgotten import *
 from .tv import *
+from .gigs import *
+from .backstage import *
 from .poker import *
 from .poures_chips import *
 from .card_back import *

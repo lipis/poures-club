@@ -117,7 +117,10 @@ def club_connect(key):
     flask.session['club-connect'] = {'key': key, 'value': typed[:200], 'error': error}
     return club_page(key)
   before = user_db.garmin
-  saved_db = save_need(user_db.key, field, value)
+  needed = {field: value}
+  if field == 'chess':
+    needed['chess_flag'] = user_db.chess_flag
+  saved_db = save_need(user_db.key, **needed)
   if field == 'garmin':
     push.queue_garmin(saved_db, before)
     say_in(invites.bring_key(saved_db, now, club=key))
@@ -165,10 +168,10 @@ def save_poker_online(user_key, site, username):
 
 
 @ndb.transactional()
-def save_need(user_key, field, value):
+def save_need(user_key, **needed):
   user_db = user_key.get(use_cache=False)
-  setattr(user_db, field, value)
-  if field == 'garmin':
+  user_db.populate(**needed)
+  if 'garmin' in needed:
     user_db.watch = watches.GARMIN
   user_db.put()
   return user_db

@@ -1,0 +1,233 @@
+## All the places of the club on one street (control/poker_house.street()), from New Jersey
+## through Manhattan to Brooklyn, and the subway that runs under it: the community of the
+## crew, before anybody played online (Lipis, 2026-12-30). A house has the build and the two
+## colours of the big one (macro/poker_home.html), in the height of its part of the city, and
+## the season is outside. The lights are on where a night is coming, and the train waits there
+## with whoever said yes. The looks and what moves are in poker-street.css.
+# from 'macro/poker_home.html' import prop, tree
+
+## What a window is like: `kind` of the house.
+# macro pane(x, y, kind)
+  # if kind in ('townhouse', 'temple')
+    M{{x}} {{y + 20}}V{{y + 9}}a9 9 0 0 1 18 0V{{y + 20}}z
+  # elif kind == 'castle'
+    M{{x}} {{y + 20}}V{{y + 9}}L{{x + 9}} {{y}} {{x + 18}} {{y + 9}}V{{y + 20}}z
+  # else
+    M{{x}} {{y}}h18v20h-18z
+  # endif
+# endmacro
+
+## On top of the walls, that end at `t`. The street is at 0 and everything is over it.
+# macro roof(kind, t)
+  # if kind == 'cottage'
+    <path class="home-felt" d="M3 {{t + 4}}L60 {{t - 34}} 117 {{t + 4}}z"/><path class="pstreet-light" d="M52 {{t - 4}}V{{t - 11}}a8 8 0 0 1 16 0V{{t - 4}}z"/>
+    <path class="home-snow" d="M6 {{t + 1}}L60 {{t - 35}} 114 {{t + 1}}"/>
+  # elif kind == 'chalet'
+    <path class="home-line" d="M14 {{t + 2}}L60 {{t - 28}} 106 {{t + 2}}z"/><path class="pstreet-light" d="M60 {{t - 3}}c-7-5-9-8-9-11 0-5 6-6 9-1 3-5 9-4 9 1 0 3-2 6-9 11z"/>
+    <path class="home-felt" d="M1 {{t + 8}}L60 {{t - 34}} 119 {{t + 8}} 114 {{t + 15}} 60 {{t - 23}} 6 {{t + 15}}z"/><path class="home-snow" d="M3 {{t + 5}}L60 {{t - 36}} 117 {{t + 5}}"/>
+  # elif kind == 'townhouse'
+    <path class="home-felt" d="M8 {{t + 1}}Q18 {{t - 14}} 21 {{t - 30}}H99Q102 {{t - 14}} 112 {{t + 1}}z"/><path class="home-line" d="M17 {{t - 34}}H103V{{t - 29}}H17z"/>
+    # for x in (32, 70)
+      <path class="home-line" d="M{{x}} {{t}}V{{t - 14}}a9 9 0 0 1 18 0V{{t}}z"/><path class="pstreet-light" d="M{{x + 4}} {{t - 2}}V{{t - 13}}a5 5 0 0 1 10 0V{{t - 2}}z" stroke-width="1.600"/>
+    # endfor
+    <path class="home-snow" d="M20 {{t - 35}}H100"/>
+  # elif kind == 'flats'
+    ## With a tank of water on it.
+    <path d="M72 {{t - 6}}V{{t - 20}}M94 {{t - 6}}V{{t - 20}}M72 {{t - 8}}L94 {{t - 18}}M94 {{t - 8}}L72 {{t - 18}}" fill="none"/><path d="M68 {{t - 20}}V{{t - 40}}H98V{{t - 20}}z" fill="#a47551"/><path d="M76 {{t - 40}}V{{t - 20}}M83 {{t - 40}}V{{t - 20}}M90 {{t - 40}}V{{t - 20}}" fill="none" stroke-width="1.300"/><path d="M65 {{t - 39}}L83 {{t - 52}} 101 {{t - 39}}z" fill="#868e96"/>
+    <path class="home-line" d="M7 {{t - 9}}H113V{{t + 1}}H7z"/><path class="home-felt" d="M7 {{t - 9}}H113V{{t - 5}}H7z"/>
+    <path class="home-snow" d="M10 {{t - 10}}H64M102 {{t - 10}}H110"/>
+  # elif kind == 'temple'
+    <path class="home-line" d="M5 {{t - 3}}L60 {{t - 33}} 115 {{t - 3}}z"/><path class="home-felt" d="M26 {{t - 6}}L60 {{t - 25}} 94 {{t - 6}}z"/><path d="M5 {{t - 5}}H115V{{t + 2}}H5z" fill="#fff"/>
+    <path d="M13 {{t + 3}}h8V-55h-8zM99 {{t + 3}}h8V-55h-8z" fill="#fff" stroke-width="1.800"/>
+    <path class="home-snow" d="M10 {{t - 7}}L60 {{t - 34}} 110 {{t - 7}}"/>
+  # elif kind == 'island'
+    <path class="home-felt" d="M36 {{t - 8}}a24 22 0 0 1 48 0z"/><path d="M60 {{t - 30}}v-7" fill="none"/>
+    <path class="home-line" d="M10 {{t + 1}}V{{t - 5}}Q10 {{t - 11}} 17 {{t - 11}}H103Q110 {{t - 11}} 110 {{t - 5}}V{{t + 1}}z"/>
+    <path class="home-snow" d="M14 {{t - 12}}H34M42 {{t - 25}}Q60 {{t - 36}} 78 {{t - 25}}M86 {{t - 12}}H106"/>
+  # else
+    <path d="M89 {{t - 14}}V{{t - 40}}" fill="none"/><path class="home-felt" d="M90 {{t - 40}}q6-3 11 0t10 0v10q-5 3-10 0t-11 0z"/>
+    <path class="home-line" d="M7 {{t + 1}}V{{t - 17}}H21V{{t - 9}}H33V{{t - 17}}H47V{{t - 9}}H59V{{t - 17}}H73V{{t - 9}}H85V{{t - 17}}H99V{{t - 9}}H113V{{t + 1}}z"/>
+    <path class="home-snow" d="M10 {{t - 18}}H18M36 {{t - 18}}H44M62 {{t - 18}}H70M88 {{t - 18}}H96"/>
+  # endif
+# endmacro
+
+## `floors`: how many are over the one where they play. `closed`: it isn't set up yet.
+## `corner`: with what the season has put between it and the one before it.
+# macro front(house, floors, closed, corner)
+  # set look = home_look(house)
+  # set kind, holds = look.kind, look.holds
+  # set top = -58 - 32 * floors
+  <svg viewBox="0 -216 120 216" aria-hidden="true" stroke="#343a40" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round">
+    # if 'fire' in holds
+      <g transform="translate(24 {{top - 30}})"><path class="home-smoke" d="M7-8v.1" stroke="#e9ecef" stroke-width="9"/><path class="home-smoke is-second" d="M10-9v.1" stroke="#e9ecef" stroke-width="7"/><path d="M0 0H14V34H0z" fill="#e8590c"/><path d="M-3-4h20v6H-3z" fill="#fff"/></g>
+    # endif
+    <path class="home-line" d="M12 0V{{top}}H108V0z"/>
+    # if kind in ('cottage', 'castle', 'townhouse')
+      <path class="home-grain" d="M18 {{top + 9}}h8M92 {{top + 16}}h9M16 {{top + 29}}h8M46 {{top + 28}}h10M96 -52h7M16 -6h9M72 -8h5"/>
+    # endif
+    {{roof(kind, top)}}
+    # for floor in range(floors)
+      # set y = top + 32 * floor + 8
+      <path class="pstreet-light" d="{% for x in (21, 51, 81) %}{{pane(x, y, kind)|trim}}{% endfor %}"/><path d="M30 {{y + 1}}v18M60 {{y + 1}}v18M90 {{y + 1}}v18" fill="none" stroke-width="1.300"/>
+    # endfor
+    # if 'pets-cat' in holds
+      ## Behind the glass, with its eyes open when it is dark.
+      <g transform="translate(90 -65)"><path d="M-6 1Q-7-6-5-9L-5-14-1.500-11.500H1.500L5-14 5-9Q7-6 6 1z" fill="#212529" stroke-width="1"/><path d="M-2.300-8v.1M2.300-8v.1" stroke="#ffe066" stroke-width="2.200"/></g>
+    # endif
+    # if 'balcony' in holds
+      # if house.area.key == 'jersey'
+        <path d="M44-68v12M52-68v12M60-68v12M68-68v12M76-68v12" fill="none" stroke-width="1.800"/><path d="M40-71H80V-67H40z" fill="#fff" stroke-width="1.800"/><path class="home-felt" d="M38-57H82V-52H38z" stroke-width="1.800"/>
+      # else
+        ## The fire escape, from the first floor to the last one.
+        # for floor in range(floors)
+          # set y = -58 - 32 * floor
+          <path d="M16 {{y - 11}}v11M23 {{y - 11}}v11M30 {{y - 11}}v11M37 {{y - 11}}v11M44 {{y - 11}}v11M51 {{y - 11}}v11M58 {{y - 11}}v11M65 {{y - 11}}v11M72 {{y - 11}}v11M14 {{y - 11}}H74" fill="none" stroke="#212529" stroke-width="1.700"/><path d="M13 {{y}}H75" stroke="#212529" stroke-width="3.600"/>
+          # if not loop.last
+            <path d="{{'M20 %d L44 %d M27 %d L51 %d'|format(y - 2, y - 32, y - 2, y - 32) if loop.index is odd else 'M66 %d L42 %d M59 %d L35 %d'|format(y - 2, y - 32, y - 2, y - 32)}}" fill="none" stroke="#212529" stroke-width="1.900"/>
+          # endif
+        # endfor
+      # endif
+    # endif
+    ## Where they play, with whoever lives there at the window.
+    <path class="pstreet-light" d="M20-49H72V-10H20z"/>
+    <image class="pstreet-owner" href="{{house.user.avatar_url_size(96)}}" x="30.500" y="-45" width="31" height="31" preserveAspectRatio="xMidYMid slice"/><rect x="30.500" y="-45" width="31" height="31" rx="6" fill="none" stroke-width="2"/>
+    <path d="M17-10H75V-5H17z" fill="#fff"/>
+    # if kind == 'flats'
+      <path class="home-felt" d="M18-54H74L78-44H14z"/><path d="M28-53l-3 8M41-53l-1 8M55-53l1 8M68-53l3 8" stroke="#fff" stroke-width="4" stroke-linecap="butt"/>
+    # else
+      <path class="home-felt" d="M17-54H75V-48H17z"/>
+    # endif
+    <path class="home-felt" d="M80 0V-36a10.500 10.500 0 0 1 21 0V0z"/><path class="pstreet-light" d="M85-22V-35a5.500 5.500 0 0 1 11 0v13z" stroke-width="1.800"/><path d="M97-15v.1" stroke="#ffd43b" stroke-width="3.500"/>
+    # if house.area.key == 'brooklyn'
+      <path d="M77 0V-4H104V0z" fill="#a47551" stroke-width="1.800"/>
+    # endif
+    # if closed
+      ## Boards on the door and on the first floor.
+      <g stroke="#343a40" stroke-width="1.500" fill="#c9995f"><path d="M75-30L104-19 102-14 73-25zM74-8L103-22 105-17 76-3zM15-82L77-66 76-60 14-76zM76-64L107-82 109-77 79-59z"/></g>
+    # endif
+    # if poker_christmas()
+      # for colour, x in (('#ff6b6b', 20), ('#ffd43b', 32), ('#74c0fc', 44), ('#51cf66', 56))
+        <path class="home-bulbs {{('', 'is-second', 'is-third', '')[loop.index0]}}" d="M{{x}} {{top + 4}}v1.500M{{x + 48}} {{top + 4}}v1.500" stroke="{{colour}}" stroke-width="4.500"/>
+      # endfor
+    # endif
+    # if corner and house.area.key == 'manhattan'
+      {{prop(0, 0, season_now(), true)}}
+    # elif corner
+      {{tree(1, 1, season_now(), 1.200)}}
+    # endif
+  </svg>
+# endmacro
+
+## Between New Jersey and Manhattan, with the Lady who looks after both.
+# macro hudson()
+  <li class="pstreet-river is-hudson" aria-hidden="true">
+    <svg viewBox="0 -150 90 150" stroke="#343a40" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M12 6V-6H22V-14H30V-40H60V-14H68V-6H78V6z" fill="#adb5bd"/><path d="M30-30H60M22-14H68" fill="none" stroke-width="1.500"/>
+      <path d="M34-40Q33-62 38-76L36-84Q45-90 54-84L52-76Q57-62 56-40z" fill="#63bfa5"/><path d="M42-42Q41-60 43-74M49-42Q49-60 48-74" fill="none" stroke-width="1.500"/>
+      <path d="M37-83L28-103 26-112 31-113 35-104 43-86z" fill="#63bfa5"/><path d="M24-113H34L32-118H26z" fill="#fcc419"/><path class="pstreet-torch" d="M29-119q-5-5 0-11 5 6 0 11z" fill="#ffe066" stroke-width="1.600"/>
+      <path d="M52-82L58-70 54-66 49-76z" fill="#63bfa5"/><path d="M53-77h8v11h-8z" fill="#8fd6c2" stroke-width="1.800"/>
+      <rect x="39.500" y="-99" width="12" height="14" rx="5" fill="#8fd6c2"/><path d="M38-97H53M39-98l-5-5M43-100l-2-7M48-100l2-7M52-98l5-5" fill="none" stroke-width="2"/>
+    </svg>
+  </li>
+# endmacro
+
+## Between Manhattan and Brooklyn, with the bridge.
+# macro east_river()
+  <li class="pstreet-river is-east" aria-hidden="true">
+    <svg viewBox="0 -170 120 170" stroke="#343a40" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M-40-52Q20-70 44-150M160-52Q100-70 76-150" fill="none" stroke="#c5b8a5" stroke-width="3"/><path d="M-20-54V-34M-6-60V-34M8-69V-34M22-86V-34M34-112V-34M140-54V-34M126-60V-34M112-69V-34M98-86V-34M86-112V-34" fill="none" stroke="#c5b8a5" stroke-width="1.300"/>
+      <path d="M40 6V-150H80V6H70V-96Q70-112 65-120 60-112 60-96V6H60V-96Q60-112 55-120 50-112 50-96V6z" fill="#b08a5b"/><path d="M36-158H84V-150H36z" fill="#d0ab7c"/><path d="M40-134H80M40-60H50M70-60H80M40-78H50M70-78H80" fill="none" stroke-width="1.400"/>
+      <path d="M-40-36H160V-27H-40z" fill="#8a5a34"/><path d="M-30-40v.1M0-40v.1M30-40v.1M90-40v.1M120-40v.1M150-40v.1" stroke="#ffe066" stroke-width="4"/>
+    </svg>
+  </li>
+# endmacro
+
+## The way down to the club, at the last stop.
+# macro last_stop()
+  <li class="pstreet-last" aria-hidden="true">
+    <svg viewBox="0 -120 84 120" stroke="#343a40" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M12 0V-108" stroke-width="6"/><path d="M12 0V-108" stroke="#868e96" stroke-width="2.400"/>
+      <path d="M4-104H82V-86H4z" fill="#2b8a3e"/><text class="pstreet-avenue" x="43" y="-91" text-anchor="middle" stroke="none">AVENUE P</text>
+      <path d="M22 0V-34H78V0z" fill="#212529"/><path d="M26 0L40-26H78V0z" fill="#ffd43b" opacity=".55" stroke="none"/><path d="M30-4H78M34-11H78M38-18H78" stroke="#212529"/>
+      <path d="M20-34V0M34-34V0M48-34V0M62-34V0M76-34V0" stroke="#2f9e44" stroke-width="3"/><path d="M18-36H80" stroke="#2f9e44" stroke-width="5"/>
+      <path d="M20-36V-58M76-36V-58" stroke-width="3"/><rect x="14" y="-68" width="12" height="12" rx="4" fill="#8ce99a"/><rect x="70" y="-68" width="12" height="12" rx="4" fill="#8ce99a"/>
+    </svg>
+  </li>
+# endmacro
+
+## The red train, with a window for each of `people`. `at`: how far along the street its stop
+## is, from 0 to 1, so that all of it is always on it. With no stop it just goes by.
+# macro train(people, at=0, passes=false)
+  <span class="pstreet-train {{'is-passing' if passes}}" style="--at: {{'%.2f'|format(at)}}">
+    # set empty = [6 - people|length, (3 - people|length % 3) % 3]|max
+    # for three in (people + [none] * empty)|batch(3)
+      <span class="pstreet-windows">
+        # for who in three
+          # if not who
+            <i></i>
+          # elif who.user_db
+            <img src="{{who.user_db.avatar_url_size(64)}}" alt="{{who.name}}" title="{{who.name}}">
+          # else
+            <i class="bi bi-person-fill" role="img" aria-label="{{who.name}}" title="{{who.name}}"></i>
+          # endif
+        # endfor
+      </span>
+    # endfor
+    <span class="pstreet-cab" aria-hidden="true"><b>P</b></span>
+  </span>
+# endmacro
+
+# macro street(view, my_id)
+  # set stop = view.stop
+  # set night = view.nights[stop.user.key.id()] if stop
+  <section class="pstreet is-{{season_now()}}" id="street">
+    <header>
+      <div>
+        <h2>{{_('Συμμορίες της Νέας Υόρκης')}}</h2>
+        <p>{{_('Παίζουμε από πριν το online και τα WhatsApp. Κάθε γιάφκα έχει τη γειτονιά της και τη συμμορία της, κι όπου έρχεται βραδιά ανάβουν τα φώτα.')}}</p>
+      </div>
+      # if stop
+        <a class="pstreet-next" href="{{url_for('poker_night', ref=night.ref)}}">
+          <b class="pstreet-line" aria-hidden="true"><span>P</span></b>
+          <span><small>{{_('Παίζεται τώρα') if night.status == 'live' else _('Επόμενη στάση')}}</small> <b>{{stop.name}}</b> <small>{{poker_when(night)}}</small></span>
+          <span class="bi bi-chevron-right" aria-hidden="true"></span>
+        </a>
+      # endif
+    </header>
+    <div class="pstreet-view" data-street tabindex="0" role="region" aria-label="{{_('Συμμορίες της Νέας Υόρκης')}}">
+      <ol class="pstreet-road">
+        # for area, houses in view.areas
+          <li class="pstreet-area is-{{area.key}} {{'is-empty' if not houses}}" style="--n: {{houses|length}}">
+            <h3>{{area.name}} <small>{{_(area.like)}}</small></h3>
+            <ul>
+              # for house in houses
+                # set user_id = house.user.key.id()
+                # set lit = user_id in view.nights
+                # set closed = not house.gang and not lit
+                # set url = '#house-%d' % user_id if house.gang else house_form_url(house.user)
+                <li class="pstreet-house {{'is-lit' if lit}} {{'is-mine' if user_id == my_id}} {{'is-stop' if house == stop}}" style="{{felt_css(house.user)}}">
+                  <{{'a href="%s"'|safe|format(url) if url else 'span'}} class="pstreet-door">
+                    {{front(house, {'jersey': 1, 'brooklyn': 2, 'manhattan': 3}[area.key], closed, corner=not loop.first)}}
+                    <span class="pstreet-sign"><b>{{house.name|e|replace('σπιτο', '<wbr>σπιτο'|safe)}}</b> <small>{{house.gang or _('Κλειστή ακόμα')}}</small></span>
+                  </{{'a' if url else 'span'}}>
+                  # if house == stop
+                    {{train(view.people, view.at)}}
+                  # endif
+                </li>
+              # endfor
+            </ul>
+          </li>
+          # if area.key == 'jersey'
+            {{hudson()}}
+          # elif area.key == 'manhattan'
+            {{east_river()}}
+          # endif
+        # endfor
+        {{last_stop()}}
+        # if not stop
+          <li class="pstreet-empty" aria-hidden="true">{{train([], passes=true)}}</li>
+        # endif
+      </ol>
+    </div>
+  </section>
+# endmacro

@@ -1,0 +1,181 @@
+## The room that a band runs its side of Poures TV from (backstage.html, control/backstage.py),
+## in the thick lines of the potato: it is night over New York, and the doctor is at the desk.
+## All that matters is in the 700 pixels in the middle, the only part that a phone shows. The
+## TV, its lamp and the clock are not here but between the two halves of the drawing
+## (backstage.css), since they are on.
+# import 'macro/gigs.html' as gigs
+
+## A pane of the checked floor: `row` counts from the wall, `at` from the left.
+# set rows = ((560, -60, 1660), (586, -140, 1740), (624, -260, 1860), (700, -500, 2100))
+
+# macro floor()
+  <path fill="var(--oc-gray-5)" stroke="none" d="M-60 560H1660L2100 700H-500z"/>
+  <path fill="var(--oc-violet-9)" stroke="none" d="{% for row in range(3) %}{% for at in range(22) if (row + at) % 2 %}{% set y1, l1, r1 = rows[row] %}{% set y2, l2, r2 = rows[row + 1] %}M{{(l1 + (r1 - l1) * at / 22)|round|int}} {{y1}}L{{(l1 + (r1 - l1) * (at + 1) / 22)|round|int}} {{y1}} {{(l2 + (r2 - l2) * (at + 1) / 22)|round|int}} {{y2}} {{(l2 + (r2 - l2) * at / 22)|round|int}} {{y2}}z{% endfor %}{% endfor %}"/>
+  <path class="is-limb" fill="none" d="M-60 560H1660"/><path fill="var(--oc-gray-8)" d="M-20 544H1620V562H-20z"/>
+# endmacro
+
+## A glass of the lab, 60 wide, with something in it that is best left alone.
+# macro flask(x, y, k, fill, n)
+  <g transform="translate({{x}} {{y}}) scale({{k}})">
+    <path class="gig-fumes is-limb" fill="none" stroke-width="8" stroke="var(--oc-{{fill}}-4)" opacity=".8" style="animation-delay: {{n * -0.5}}s" d="M-8-94q-12-14 0-28t0-28M10-100q-10-12 0-24t0-24"/>
+    <path fill="var(--oc-gray-0)" d="M-11-74h22v26L38-6Q40 2 32 2H-32Q-40 2-38-6L-11-48z"/><path class="th-brew" fill="var(--oc-{{fill}}-5)" stroke-width="3" d="M-22-30h44L34-9q2 5-4 5h-60q-6 0-4-5z"/><path class="is-limb" fill="none" stroke-width="5" d="M-16-76h32"/><path class="is-limb is-light" fill="none" stroke-width="3" d="M-12-19v1M4-13v1M14-23v1"/>
+  </g>
+# endmacro
+
+## The pieces, standing: 'k', 'q', 'n' and 'p'.
+# macro piece(what, x, y, k, fill)
+  <g transform="translate({{x}} {{y}}) scale({{k}})" fill="var(--oc-{{fill}})">
+    # if what == 'k'
+      <path d="M-14-12Q-6-40-12-66H12Q6-40 14-12z"/><path d="M-15-66L-11-84H11L15-66z"/><path d="M-3.5-84v-6h-6v-7h6v-6h7v6h6v7h-6v6z"/>
+    # elif what == 'q'
+      <path d="M-14-12Q-6-38-11-60H11Q6-38 14-12z"/><path d="M-13-60L-19-82-8-74 0-88 8-74 19-82 13-60z"/>
+    # elif what == 'n'
+      <path d="M-14-12Q-14-28-4-36L-18-34-22-42-8-58-6-68 2-62Q18-56 15-34 14-22 14-12z"/><path class="is-limb" fill="none" stroke-width="3.4" d="M-6-50h1"/>
+    # else
+      <path d="M-11-12Q-4-24-6-34H6Q4-24 11-12z"/><rect x="-10" y="-52" width="20" height="19" rx="8"/>
+    # endif
+    <path d="M-18-12H18Q22-12 21-4L20 2H-20L-21-4Q-22-12-18-12z"/>
+  </g>
+# endmacro
+
+## The window over the city, and the table with the game that waits.
+# macro window()
+  <g>
+    <path fill="var(--oc-gray-9)" d="M70 64H438V392H70z"/>
+    <svg x="84" y="78" width="340" height="300" viewBox="616 208 380 336" preserveAspectRatio="xMidYMid slice">
+      <path class="th-sky is-1" d="M600 200H1010V300H600z"/><path class="th-sky is-2" d="M600 300H1010V376H600z"/><path class="th-sky is-3" d="M600 376H1010V430H600z"/><path class="th-sky is-4" d="M600 430H1010V560H600z"/>
+      <path class="is-limb" fill="none" stroke="var(--oc-yellow-1)" stroke-width="3" d="M640 236v1M700 220v1M748 262v1M784 232v1M908 236v1M968 286v1M734 306v1M836 296v1"/>
+      <g transform="translate(828 214) rotate(-12 32 33) scale(1.1)">{{gigs.spud('fill="var(--oc-yellow-2)" stroke="none"')}}</g>
+      <g transform="translate(0 34)">{{gigs.city()}}</g>
+    </svg>
+    <path class="is-limb" fill="none" stroke-width="12" d="M254 74V384M76 226H432"/><path class="is-limb" fill="none" stroke="var(--oc-gray-7)" stroke-width="4" d="M254 78V380M80 226H428"/>
+    <path fill="none" stroke-width="7" d="M77 71H431V385H77z"/>
+    <path fill="var(--oc-gray-7)" d="M56 386H452L446 408H62z"/>
+    {{flask(118, 385, 0.62, 'cyan', 1)}}
+  </g>
+# endmacro
+
+# macro table()
+  <g>
+    <path class="is-limb" fill="none" stroke-width="15" d="M150 556L132 664M382 556L402 664"/><path class="is-limb is-in" fill="none" style="--in: var(--oc-orange-9)" stroke-width="8" d="M150 556L132 664M382 556L402 664"/>
+    <path fill="var(--oc-orange-8)" d="M104 548H430L438 566H96z"/><path fill="var(--oc-gray-3)" d="M140 500H396L430 548H104z"/>
+    # set edges = ((500, 140, 396), (510, 133, 403), (522, 124, 411), (534, 114, 420), (548, 104, 430))
+    <path fill="var(--oc-violet-9)" stroke="none" d="{% for row in range(4) %}{% for at in range(8) if (row + at) % 2 %}{% set y1, l1, r1 = edges[row] %}{% set y2, l2, r2 = edges[row + 1] %}M{{(l1 + (r1 - l1) * at / 8)|round|int}} {{y1}}L{{(l1 + (r1 - l1) * (at + 1) / 8)|round|int}} {{y1}} {{(l2 + (r2 - l2) * (at + 1) / 8)|round|int}} {{y2}} {{(l2 + (r2 - l2) * at / 8)|round|int}} {{y2}}z{% endfor %}{% endfor %}"/>
+    <path fill="none" d="M140 500H396L430 548H104z"/>
+    {{piece('p', 184, 516, 0.6, 'gray-8')}}{{piece('q', 252, 514, 0.8, 'gray-8')}}{{piece('n', 334, 518, 0.74, 'gray-8')}}
+    {{piece('p', 150, 538, 0.66, 'gray-0')}}{{piece('k', 292, 540, 0.9, 'gray-0')}}{{piece('n', 220, 542, 0.8, 'gray-0')}}{{piece('p', 378, 540, 0.66, 'gray-0')}}
+  </g>
+# endmacro
+
+## A small monitor of the studio, with a line that jumps or the lights of the sound.
+# macro monitor(x, y, kind)
+  <g transform="translate({{x}} {{y}})">
+    <path fill="var(--oc-gray-8)" d="M6 0H86Q92 0 92 6V62Q92 68 86 68H6Q0 68 0 62V6Q0 0 6 0z"/><path fill="var(--oc-{{'teal' if kind == 'wave' else 'indigo'}}-9)" stroke-width="3" d="M8 8H84V60H8z"/>
+    # if kind == 'wave'
+      <path class="bk-wave is-limb" fill="none" stroke="var(--oc-lime-4)" stroke-width="3.4" d="M14 34q5-26 10 0t10 0q4-36 9 0t9 0q5-22 9 0t9 0q3-10 8 0"/>
+    # else
+      # for n, fill in ((0, 'lime'), (1, 'lime'), (2, 'yellow'), (3, 'pink'), (4, 'pink'))
+        <path class="bk-level" style="--n: {{n}}" fill="var(--oc-{{fill}}-4)" stroke="none" d="M{{15 + n * 13}} 54v-{{(18, 32, 40, 26, 14)[n]}}h9v{{(18, 32, 40, 26, 14)[n]}}z"/>
+      # endfor
+    # endif
+  </g>
+# endmacro
+
+## What the doctor sits at: everything that has a button.
+# macro console()
+  <g>
+    <path fill="var(--oc-gray-8)" d="M470 440H1130L1144 474H456z"/>
+    # for at in range(26)
+      <path class="gig-bulb" style="--n: {{(at * 7) % 11}}" fill="var(--oc-{{('lime', 'lime', 'yellow', 'pink')[(at * 5) % 4]}}-4)" stroke="none" d="M{{486 + at * 24.6}} 451h14v12h-14z"/>
+    # endfor
+    <path fill="var(--oc-gray-7)" d="M456 474H1144L1216 574H384z"/>
+    # for at in range(13)
+      # set a, b = 484 + at * 52.6, 426 + at * 62.6
+      <path class="is-limb" fill="none" stroke="var(--oc-gray-9)" stroke-width="5" d="M{{a + (b - a) * 0.4}} {{514}}L{{a + (b - a) * 0.86}} 560"/>
+      # set k = ((at * 7) % 5) / 5
+      <g class="bk-fader" style="--n: {{(at * 3) % 7}}"><path fill="var(--oc-{{('lime', 'pink', 'cyan', 'yellow', 'grape')[at % 5]}}-4)" stroke-width="3" d="M{{(a + (b - a) * (0.46 + k * 0.3)) - 10}} {{518 + k * 28}}h20v11h-20z"/></g>
+      <path fill="var(--oc-gray-3)" stroke-width="2.6" d="M{{a + (b - a) * 0.14 - 6}} 484h12v8h-12zM{{a + (b - a) * 0.27 - 6}} 498h12v8h-12z"/>
+    # endfor
+    <path fill="var(--oc-gray-8)" d="M384 574H1216L1206 640H394z"/>
+    <path class="is-limb" fill="none" stroke="var(--oc-gray-6)" stroke-width="3" d="M404 590H1196"/>
+  </g>
+# endmacro
+
+## From behind, in the chair of every director: it says who.
+# macro doctor(name)
+  <g transform="translate(176 154) scale(.78)">
+    {{gigs.limb('M704 560Q640 560 596 522', 'var(--oc-white)', 26)}}{{gigs.limb('M596 522h1', 'var(--oc-orange-4)', 20)}}
+    {{gigs.limb('M896 560Q960 560 1004 522', 'var(--oc-white)', 26)}}{{gigs.limb('M1004 522h1', 'var(--oc-orange-4)', 20)}}
+    <g class="bk-nod">
+      <path fill="var(--oc-gray-1)" d="M716 470L668 466 700 442 656 414 704 408 676 366 726 376 730 332 766 356 790 314 816 352 850 318 862 360 908 342 898 384 946 384 914 418 952 444 906 456 928 488 878 484Q800 528 716 470z"/>
+      <path class="is-limb" fill="none" stroke="var(--oc-gray-5)" stroke-width="4" d="M736 436Q726 412 734 394M770 462Q750 420 764 380M804 470Q800 424 806 372M838 458Q850 416 842 384M870 432Q880 412 874 396"/>
+      <path class="is-limb" fill="none" stroke-width="22" d="M712 430Q706 344 800 340 894 344 888 430"/><path class="is-limb is-in" fill="none" style="--in: var(--oc-pink-5)" stroke-width="13" d="M712 430Q706 344 800 340 894 344 888 430"/>
+      <rect fill="var(--oc-pink-6)" x="690" y="408" width="38" height="66" rx="14"/><rect fill="var(--oc-pink-6)" x="872" y="408" width="38" height="66" rx="14"/>
+    </g>
+    <path fill="var(--oc-white)" d="M672 640Q666 538 742 516 800 500 858 516 934 538 928 640z"/><path fill="var(--oc-gray-1)" d="M740 518Q800 544 860 518L852 498Q800 516 748 498z"/><path class="is-limb" fill="none" stroke-width="3" d="M800 532V600"/>
+    <path class="is-limb" fill="none" stroke-width="22" d="M640 534V716M960 534V716"/><path class="is-limb is-in" fill="none" style="--in: var(--oc-orange-8)" stroke-width="14" d="M640 534V716M960 534V716"/>
+    <path fill="var(--oc-gray-9)" d="M630 560Q800 572 970 560V664Q800 676 630 664z"/><path fill="none" stroke="var(--oc-gray-6)" stroke-width="3" stroke-dasharray="9 8" d="M646 572Q800 583 954 572V653Q800 664 646 653z"/>
+    <text class="bk-chair" x="800" y="620" text-anchor="middle" font-size="{{[42, 430 // (name|length or 1)]|min}}">{{name}}</text>
+    <text class="bk-chair is-title" x="800" y="647" text-anchor="middle" font-size="19" textLength="240">MUSIC DIRECTOR</text>
+  </g>
+# endmacro
+
+## What is always written there, whatever else is.
+# macro sums()
+  <g>
+    <path fill="var(--oc-orange-8)" d="M1172 60H1544V304H1172z"/><path class="bk-slate" d="M1186 74H1530V288H1186z"/>
+    <g class="bk-chalk is-limb" fill="none">
+      <path d="M1206 132Q1216 96 1226 132T1246 132 1266 132 1286 132M1204 158H1292"/>
+      <path d="M1330 224Q1326 186 1362 180 1384 178 1402 186 1442 182 1446 216 1444 250 1396 254 1336 256 1330 224z"/><path d="M1360 206v10M1410 204v10M1366 230Q1388 246 1408 228M1456 218H1492M1484 210L1494 218 1484 226"/>
+      <path d="M1206 192V268H1300M1206 262Q1236 256 1250 226T1296 190"/>
+    </g>
+    <g class="bk-chalk"><text x="1312" y="128" font-size="38">E = m♪²</text><text x="1312" y="160" font-size="22">ψ(rock) &gt; 0</text><text x="1226" y="214" font-size="20">dB</text><text x="1500" y="226" font-size="24">?</text><text x="1340" y="278" font-size="20">1. e4!</text></g>
+    <path fill="var(--oc-orange-9)" d="M1180 304H1536V316H1180z"/><path fill="var(--oc-white)" stroke-width="3" d="M1226 296h34v8h-34z"/><path fill="var(--oc-gray-8)" stroke-width="3" d="M1430 288h48v16h-48z"/>
+  </g>
+# endmacro
+
+## A shelf with somebody who knew nothing, and something that hums. Under it, what makes the noise.
+# macro shelf(door)
+  <g>
+    <path fill="var(--oc-orange-9)" d="M1180 442H1552V458H1180z"/><path fill="var(--oc-gray-8)" d="M1210 458h16v28h-16zM1506 458h16v28h-16z"/>
+    <g transform="translate(1262 442)">
+      <path fill="var(--oc-gray-3)" d="M-30-14H30V0H-30z"/><path fill="var(--oc-gray-1)" d="M-36-14Q-34-34-14-38V-46H14V-38Q34-34 36-14z"/>
+      <g transform="translate(-36 -112) scale(1.12)"><g transform="rotate(-12 32 33)">{{gigs.spud('fill="var(--oc-gray-1)"')}}</g><path fill="var(--oc-gray-2)" stroke-width="3.4" d="M10 38Q14 66 33 68 52 66 55 36 48 46 33 45 18 46 10 38z"/><path class="is-limb" fill="none" stroke-width="3" d="M20 29q4 3 8 0M37 28q4 3 8 0M20 54q3 5 8 8M40 52q-1 6-4 9M26 41q7 3 13-1"/><path class="is-limb" fill="none" stroke-width="6.5" stroke="var(--oc-gray-9)" d="M7 34Q6 8 32 7 58 8 58 32"/><rect fill="var(--oc-lime-5)" stroke-width="3.4" x="0" y="26" width="13" height="22" rx="5"/><rect fill="var(--oc-lime-5)" stroke-width="3.4" x="52" y="24" width="13" height="22" rx="5"/></g>
+    </g>
+    {{flask(1358, 441, 0.72, 'pink', 2)}}
+    <g transform="translate(1458 442)">
+      <path class="bk-spark is-limb" fill="none" stroke="var(--oc-cyan-3)" stroke-width="4" d="M-20-100l-16-10 6-10-20-8M20-102l18-6-4-12 22-4M0-112l-4-14 10-6-4-16"/>
+      <path fill="var(--oc-gray-7)" d="M-30-12H30V0H-30z"/><path fill="var(--oc-orange-6)" d="M-14-84H14V-12H-14z"/><path class="is-limb" fill="none" stroke-width="3" d="M-14-74H14M-14-62H14M-14-50H14M-14-38H14M-14-26H14"/><rect fill="var(--oc-gray-4)" x="-30" y="-108" width="60" height="26" rx="13"/>
+    </g>
+    ## The box that has been on the road with them.
+    <path fill="var(--oc-gray-8)" d="M1346 520H1552V650H1346z"/><path fill="none" stroke="var(--oc-gray-5)" stroke-width="7" d="M1354 528H1544V642H1354z"/><path class="is-limb" fill="none" stroke="var(--oc-gray-5)" stroke-width="7" d="M1354 564H1544"/>
+    <path fill="var(--oc-gray-3)" d="M1346 520h30v24h-30zM1522 520h30v24h-30zM1346 626h30v24h-30zM1522 626h30v24h-30zM1430 554h38v20h-38z"/>
+    <text class="bk-stencil" x="1449" y="616" text-anchor="middle" font-size="40">{{door}} NYC</text>
+    ## A guitar that waits for the night.
+    <g transform="translate(1262 662) rotate(-7)">
+      <path fill="var(--oc-gray-9)" d="M-7-196h14v92h-14z"/><path fill="var(--oc-orange-8)" stroke-width="3" d="M-5-196h10v96H-5z"/><path class="is-limb" fill="none" stroke-width="2.4" stroke="var(--oc-gray-2)" d="M-5-180h10M-5-162h10M-5-146h10M-5-132h10M-5-118h10"/>
+      <path fill="var(--oc-red-7)" d="M-12-226L10-232 16-198H-8z"/><path class="is-limb" fill="none" stroke-width="5" d="M-15-220h1M-14-208h1"/>
+      <path fill="var(--oc-lime-5)" d="M-10-108Q-34-124-46-108-54-92-38-78-62-62-60-34-54 2-2 2 52 2 58-34 60-62 36-76 52-88 44-108 30-116 10-104z"/><path fill="var(--oc-white)" stroke-width="3" d="M-6-92Q-26-90-24-70-38-52-24-40L22-44Q32-66 14-78L10-92z"/>
+      <path fill="var(--oc-gray-9)" stroke="none" d="M-14-66h28v9h-28zM-14-50h28v9h-28zM-18-26h36v10h-36z"/><path class="is-limb" fill="none" stroke-width="1.6" stroke="var(--oc-gray-3)" d="M-3-100V-22M0-100V-22M3-100V-22"/><path fill="var(--oc-yellow-4)" stroke-width="3" d="M30-34h12v11h-12z"/>
+    </g>
+  </g>
+# endmacro
+
+## door: the number that is on their box.
+# macro room(door)
+  <svg class="bk-drawing gig-art" viewBox="0 0 1600 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    {{floor()}}
+    <a class="bk-spot" href="#chess" tabindex="-1">{{window()}}{{table()}}</a>
+    <a class="bk-spot" href="#board" tabindex="-1">{{sums()}}</a>
+    <a class="bk-spot" href="#gigs" tabindex="-1">{{shelf(door)}}</a>
+    {{monitor(450, 300, 'wave')}}{{monitor(1058, 300, 'levels')}}
+    {{console()}}
+    {{flask(500, 441, 0.7, 'lime', 0)}}
+    {{piece('k', 1096, 442, 0.8, 'gray-0')}}
+  </svg>
+# endmacro
+
+## name: on the chair.
+# macro at_the_desk(name)
+  <svg class="bk-drawing is-front gig-art" viewBox="0 0 1600 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">{{doctor(name)}}</svg>
+# endmacro
