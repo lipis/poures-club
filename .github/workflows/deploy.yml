@@ -85,6 +85,11 @@ jobs:
           echo "name=$name" >> "$GITHUB_OUTPUT"
           date -u +%Y%m%dt%H%M%S > main/deployed.txt
 
+      # App Engine can't save what Python makes of the code and the templates, so every
+      # new instance would make it again while its first visitor waits.
+      - name: Make the code and the templates ready
+        run: uv run --frozen python bin/ready.py
+
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v3
         with:

@@ -182,7 +182,7 @@ def money(cents, sign=False):
   return text + '\u00a0€'
 
 
-app.jinja_env.filters['poker_money'] = money
+app.jinja_env.filters['poker_money'] = i18n.as_filter(money)
 
 
 def hours(minutes):

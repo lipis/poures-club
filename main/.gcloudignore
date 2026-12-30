@@ -1,7 +1,6 @@
-# Files gcloud app deploy leaves out (replaces skip_files of the 2.7 runtime).
+# Files gcloud app deploy leaves out (replaces skip_files of the 2.7 runtime). What Python
+# made of the code (__pycache__) and of the templates (ready) goes up: see bin/ready.py.
 .gcloudignore
-*.pyc
-__pycache__/
 *~
 *.bak
 lib/

@@ -11,6 +11,7 @@ import former
 import i18n
 import og_image
 import poker_club
+import ready_made
 import recency
 import seasons
 import util
@@ -23,6 +24,8 @@ app.config.from_object(config)
 # much easier on the eye than {% %} everywhere; ## starts a comment.
 app.jinja_env.line_statement_prefix = '#'
 app.jinja_env.line_comment_prefix = '##'
+if config.PRODUCTION:
+  app.jinja_env.bytecode_cache = ready_made.ReadyMade()
 app.jinja_env.globals.update(
   check_form_fields=util.check_form_fields,
   _=i18n.gettext,
@@ -179,9 +182,9 @@ app.jinja_env.globals['year_now'] = year_now
 app.jinja_env.globals['founder_avatar'] = founder_avatar
 app.jinja_env.globals['founder_title'] = founder_title
 app.jinja_env.filters['capitals'] = og_image._caps
-app.jinja_env.filters['date_text'] = i18n.format_date
-app.jinja_env.filters['num'] = i18n.format_number
-app.jinja_env.filters['euros'] = i18n.format_euros
+app.jinja_env.filters['date_text'] = i18n.as_filter(i18n.format_date)
+app.jinja_env.filters['num'] = i18n.as_filter(i18n.format_number)
+app.jinja_env.filters['euros'] = i18n.as_filter(i18n.format_euros)
 app.jinja_env.filters['phone'] = util.phone_filter
 
 # Imported after app exists: each of these does `from main import app` to

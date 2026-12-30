@@ -139,7 +139,9 @@ who can't find how.
 ## Deploys
 
 Merging to `main` tests the code and puts it live in a few minutes. All the
-deploys of a week share one App Engine version, named like `2026-w52`.
+deploys of a week share one App Engine version, named like `2026-w52`. The code and the
+templates go up ready to run (`bin/ready.py`), or whoever comes first after a deploy, or
+after a quiet hour, waits for the server to make them.
 
 **To go back:** GitHub > Actions > Deploy, open the last good run and pick
 **Re-run all jobs**. GitHub allows it for 30 days after the run. Then revert the bad change on `main`, or the next merge
