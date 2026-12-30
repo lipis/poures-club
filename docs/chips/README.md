@@ -83,7 +83,8 @@ For 300, in December 2026. Nobody has asked for an offer yet.
 | At home, with the printer there already | €50 | 11 g: €25 to 30 of filament and €20 of washers. Six whole spools are about €100 |
 | A print shop | €160 to 230 | our own guess, from the price list of [one in Greece](https://www.printaris.gr/el/pricing) |
 
-What to play with until then, and where to buy it, is on the [page of the chips](https://poures.club/chips/).
+What to play with until then, and where to buy it, is on the
+[page of the chips](https://poures.club/chips/), for whoever is signed in.
 
 ## What nobody has tried
 
