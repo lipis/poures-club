@@ -56,6 +56,7 @@ import seasons
 import slam_notify
 import slam_store
 import teams
+import tv_follows
 import util
 
 from control import og
@@ -489,7 +490,8 @@ def tag_of(live_db, here, now, pulse):
 def part(live_db, user_db, now=None, here=None, place='watch', error=None, pulse=None):
   """The live part of a page: that of the match ('watch'), its chair ('chair') or the
   channel ('tv'), which has the screen and leaves everything under it to the page of the
-  match."""
+  match. The small window that stays on top of everything ('window') has only the screen, and
+  nobody keeps the score in there."""
   now = now or datetime.utcnow()
   here = audience.of_match(live_db) if here is None else here
   pulse = pulse or live_store.pulse(live_db)
@@ -507,10 +509,11 @@ def part(live_db, user_db, now=None, here=None, place='watch', error=None, pulse
     is_seated=pulse['chair'],
     counter_db=counter_db,
     helping=helping_text(live_db, not seen['over'], now, counter_db),
-    can_tap=live_store.can_tap(user_db, live_db),
+    can_tap=place != 'window' and live_store.can_tap(user_db, live_db),
     can_sit=live_store.can_sit(user_db, live_db),
     helps=only_helps(user_db, live_db),
-    again=again_text(user_db, live_db, seen['score']),
+    again=again_text(user_db, live_db, seen['score']) if place != 'window' else '',
+    bell=bell_of(user_db, live_db, seen['score']),
     is_fresh=is_fresh(user_db, live_db, now),
     has_replay=seen['over'] and not live_db.demo and replays.is_one(live_db),
     runs=live_store.runs_club(user_db),
@@ -595,6 +598,15 @@ def only_helps(user_db, live_db):
   if live_store.in_charge(user_db, live_db) or live_store.is_umpire(user_db, live_db):
     return False
   return live_store.can_help(user_db, live_db)
+
+
+def bell_of(user_db, live_db, score):
+  """What rings after every set of it (tv_follows.py), for whoever isn't there, or '' when there
+  is nothing more to hear."""
+  if live_db.status != 'on' or score.winner is not None:
+    return ''
+  is_there = bool(user_db) and user_db.key in tv_follows.in_it(live_db)
+  return '' if is_there else tv_follows.MATCH % live_db.ref
 
 
 def again_text(user_db, live_db, score):
@@ -1054,7 +1066,7 @@ def name_from(values):
 def place_of(values):
   """Which page asks for its live part."""
   place = values.get('as')
-  return place if place in ('chair', 'tv') else 'watch'
+  return place if place in ('chair', 'tv', 'window') else 'watch'
 
 
 def has_chair(user_db, live_db):

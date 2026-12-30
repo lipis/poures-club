@@ -90,9 +90,11 @@ import {initTeams} from './teams';
 import {initTour} from './tour';
 import {initTraining} from './training';
 import {initTuneIn} from './tune-in';
+import {initTvBells, initTvBellsOnce} from './tv-bells';
 import {initTvControl} from './tv-control';
 import {initTv} from './tv-programme';
 import {initWatching} from './tv-watching';
+import {initTvWindow, initTvWindowOnce} from './tv-window';
 import {initUserList, initUserMerge} from './user';
 import {initUsername} from './username';
 import {initWatch} from './watch';
@@ -197,6 +199,7 @@ export const initPage = (): void => {
   initHouse();
   initKidsCountdown();
   initListSearch();
+  initTvWindow();
   initCinema();
   initLive();
   initMatches();
@@ -238,6 +241,7 @@ export const initPage = (): void => {
   initTour();
   initTraining();
   initTuneIn();
+  initTvBells();
   initTv();
   initTvControl();
   initWatching();
@@ -259,6 +263,8 @@ export const initApp = (): void => {
   initSharePage();
   initBets();
   initPushOnce();
+  initTvWindowOnce();
+  initTvBellsOnce();
   initAuthOnce();
   initPage();
 };

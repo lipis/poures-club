@@ -1,0 +1,26 @@
+## The bells of Poures TV (control/tv_bells.py). site/tv-bells.ts lights them. Where nothing ever
+## rings they stay hidden.
+
+## One of them, for every match that is played.
+# macro live()
+  <button type="button" class="tv-bell" data-tv-bell="live" aria-pressed="false" hidden><span class="bi bi-bell" aria-hidden="true"></span></button>
+# endmacro
+
+## The one next to the name of the channel. When they turn to another channel the script makes it
+## the one of that.
+# macro of_channel(channel, bells)
+  <button type="button" class="tv-bell" id="tv-bell" data-tv-bell="{{channel.best|join(' ')}}" data-tv-off="{{bells|join(' ')}}" data-label="{{_(channel.name)}}" aria-pressed="false" hidden><span class="bi bi-bell" aria-hidden="true"></span></button>
+# endmacro
+
+## All that they say, once on every page that has one. {when} is one of the next four, or two.
+# macro words()
+  <div hidden data-tv-words data-url="{{url_for('tv_follow')}}" data-key="{{tv_bell_key()}}" data-app="{{url_for('pwa_install_page')}}"
+    data-rings="{{_('Χτυπάει {when}.')}}"
+    data-live="{{_('μόλις αρχίσει αγώνας')}}"
+    data-day="{{_('κάθε μέρα στις {time}, αν έχει κάτι νέο')}}"
+    data-week="{{_('κάθε {day} στις {time}, αν έχει κάτι νέο')}}"
+    data-match="{{_('σε κάθε σετ που τελειώνει και στο τέλος')}}"
+    data-off="{{_('Τσιμουδιά.')}}"
+    data-denied="{{push_denied()}}"
+    data-failed="{{_('Δεν έγινε. Δοκίμασε ξανά.')}}"></div>
+# endmacro

@@ -1,7 +1,7 @@
 # extends 'base.html'
 # import 'live/board.html' as board
-# import 'live/stage.html' as court
 # import 'macro/branch.html' as branch with context
+# import 'tv/bell.html' as bells
 ## A channel of Poures TV (control/tv.py): the match that is on, or its programme, and under it
 ## what it has all day. Under the first one is every other match as well.
 
@@ -14,6 +14,7 @@
 # block content
   <header class="tv-head">
     <h1><img src="/p/img/tv/logo.svg" alt="" width="54" height="54"> <span data-tv-name>{{_(tv.channel.name)}}</span></h1>
+    {{bells.of_channel(tv.channel, tv.bells)}}
     # set touring = on_tour()
     # set control = branch_door('tv')
     # if can_open or touring or can_demo_night() or control or backstage_door()
@@ -40,11 +41,7 @@
   </header>
 
   # if live_db
-    <div class="live {{'is-keeping' if is_keeping}}" id="live" data-live="watch" data-part="{{url_for('live_part', ref=live_db.ref, **{'as': 'tv'})}}" data-watch="{{url_for('live_seen', ref=live_db.ref)}}" data-claps="{{url_for('live_clap', ref=live_db.ref)}}" data-spots="{{url_for('tv_more', live=live_db.ref)}}" data-tally="{{tally_of(live_db)}}" data-camera="{{stage.CAMERA|join(',')}}" data-tv-now="{{url_for('tv_now')}}" data-on="{{live_db.ref}}">
-      {{form.csrf_token(id='live-csrf') if form.csrf_token}}
-      {{court.scenery(stage)}}
-      <div data-live-part>{{part}}</div>
-    </div>
+    # include 'tv/match.html'
     # include 'tv/channels.html'
   # else
     # include 'tv/set.html'
@@ -58,9 +55,10 @@
       <h3>{{_('Και μέσα στη βδομάδα')}}</h3>
       <ol></ol>
     </div>
-    <p class="tv-day-note">{{_('Μόλις ξεκινήσει ένας αγώνας, το κανάλι γυρίζει εκεί μόνο του.')}}</p>
+    <p class="tv-day-note">{{_('Μόλις ξεκινήσει ένας αγώνας, το κανάλι γυρίζει εκεί μόνο του.')}} {{bells.live()}}</p>
   </section>
 
+  {{bells.words()}}
   <div class="tv-rest">
   # if shows
     <h2>{{_('Παίζονται τώρα')}}</h2>

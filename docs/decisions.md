@@ -92,6 +92,12 @@ The short list. If you want to change something here, talk about it first.
   air, let it in again, or put it on now. There is no form to write one, and no list to keep
   full: whatever they leave alone goes on by itself. It gives them the switches and nothing
   else, so what each of us may see stays as it was.
+- **It is on while they do something else.** On a computer one tap takes it out of the
+  browser, on top of whatever they work on. In there is the picture and nothing else, and what
+  one can press shows only with the mouse.
+- **A bell of the TV is one tap, and it only rings with news.** There is nothing to set up and
+  nothing to choose, and nobody has one on without having tapped it. A show with nothing new
+  stays silent, however often it is on.
 - **How many watch is always on the screen, and it is always true.** "It always shows how many
   people are actually watching", also when it is only one. Nobody counts twice, and a robot
   doesn't count at all.
@@ -227,6 +233,8 @@ The short list. If you want to change something here, talk about it first.
   keeps of a day of Poures TV is how many watched, for how long and what, and never who.
 - And for a concert: the members see who is coming and who was there, the rest only how many.
   A T-shirt of the tour is only for whoever wears it.
+- Whoever follows something on Poures TV is a phone or a computer. The site keeps what it takes
+  to ring it, nobody sees whose it is, and with its last bell off there is nothing left of it.
 - Everybody gets the same shows on Poures TV, and they are made as for somebody without an
   account, so what isn't public can't be on. Whoever doesn't see the bets on the site has no
   bets on their TV either.

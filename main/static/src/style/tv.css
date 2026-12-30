@@ -725,6 +725,9 @@
 /* The channels: next to the set, and a strip under it where there is no room. */
 .tv-channels {
   min-width: 0;
+  .live + & {
+    margin-top: 16px;
+  }
   ul {
     display: grid;
     gap: 8px;
@@ -962,14 +965,19 @@
       time {
         color: var(--oc-lime-4);
       }
-      span {
+      > span {
         color: var(--oc-gray-4);
       }
     }
+    /* Its bell is for tomorrow. */
     &.is-over {
-      opacity: 0.55;
+      > :not(.tv-bell) {
+        opacity: 0.55;
+      }
       @media (--phone) {
-        display: none;
+        &:not(:has(> .tv-bell:not([hidden]))) {
+          display: none;
+        }
       }
     }
   }
@@ -984,7 +992,7 @@
   b {
     font-weight: 700;
   }
-  span {
+  li > span {
     grid-column: 2;
     color: var(--ui-muted);
     font-size: 13.5px;
@@ -1006,7 +1014,7 @@
       text-transform: uppercase;
     }
   }
-  span {
+  li > span {
     grid-column: 1;
   }
 }
