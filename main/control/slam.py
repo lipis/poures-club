@@ -24,6 +24,7 @@ import wtforms
 
 import auth
 import avatars
+import camps
 import club_notify
 import config
 import i18n
@@ -36,9 +37,11 @@ import slam_race
 import slam_store
 import slams
 import task
+import teams
 import util
 
 from main import app
+from .camps import finals_picture
 
 SCORES = [(2, 0), (2, 1), (1, 0), (1, 1), (0, 1), (1, 2), (0, 2)]  # a demo's pretend results
 SURFACES = ('hard', 'clay', 'grass')
@@ -190,6 +193,7 @@ def player_json(user_dbs, seeds=()):
       dict(
         nick=nick(user_db),
         avatar=user_db.avatar_url_size(96),
+        flag=teams.flag_of(user_db),
         seed=seeds.index(user_id) + 1 if user_id in seeds else 0,
       ),
     )
@@ -788,6 +792,7 @@ def slam_view(ref):
     finale_seconds=slams.FINALE,
     race_bonus=slam_race.BONUS,
     finals=None,
+    contenders=[],
     # The Finals and a Slam can be on side by side: each page links to the other.
     beside_db=None
     if slam_db.demo or slam_db.status == 'finished'
@@ -813,6 +818,8 @@ def slam_view(ref):
       )
     context.update(
       finals=field,
+      contenders=camps.contenders(slam_db),
+      crew=camps.others(slam_db),
       signed_dbs=signed_dbs,
       waiting_dbs=[waiting[user_id] for user_id in waiting_ids if user_id in waiting],
       left_out=', '.join(nick(waiting[user_id]) for user_id in waiting_ids if user_id in waiting),
@@ -856,6 +863,8 @@ def slam_view(ref):
     )
   elif slam_db.status in ('playing', 'finished'):
     context.update(bracket_context(slam_db, user_db, manager, now))
+    if slam_db.finals_year and slam_db.status == 'playing':
+      context.update(contenders=camps.contenders(slam_db))
     if slam_db.draw_done and slam_db.draw:
       context.update(
         poster_url=poster_url(slam_db),
@@ -868,9 +877,15 @@ def slam_view(ref):
       game=slam_db.game, format_plan=dict(name=_(slams.FORMAT_NAMES[slam_db.game]), note=None)
     )
 
+  # Drawn after New Year, the Finals of the old one are the first thing of the new season.
+  opens = bool(slam_db.finals_year) and (
+    slam_store.to_local(slam_db.draw_at or now).year > slam_db.finals_year
+  )
   if slam_db.finals_year:
     description = _(
-      '{name}: το τουρνουά που κλείνει τη χρονιά του {brand}, με τους καλύτερους του Race {year}.',
+      '{name}: το τουρνουά που ανοίγει τη νέα σεζόν του {brand}, με τους καλύτερους του Race {year}.'
+      if opens
+      else '{name}: το τουρνουά που κλείνει τη χρονιά του {brand}, με τους καλύτερους του Race {year}.',
       name=slam_db.name,
       brand=config.BRAND_NAME,
       year=slam_db.finals_year,
@@ -886,6 +901,8 @@ def slam_view(ref):
     html_class='slam-view',
     title=slam_db.name,
     description=description,
+    og_image=finals_picture(slam_db, context['contenders']),
+    opens_season=opens,
     **context,
   )
 

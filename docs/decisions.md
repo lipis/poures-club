@@ -73,11 +73,20 @@ The short list. If you want to change something here, talk about it first.
   charge. The same for the Google project that keeps the data.
 - **Captains run their club, founders back them up.** A founder can do all of it
   too, and the site says so whenever they act in somebody else's club.
+- **Whoever runs something gets rules, not settings.** What they can do, what isn't theirs
+  and what we ask of them: a few short lines on their own page, read once, and the same for
+  whoever has it next. Who runs what is given in one place.
+- **"Just a simple thing to talk to me."** Whoever runs something has one box to say what is
+  missing or what happened. Nothing else to fill in, and somebody answers.
 - **Whoever runs a club puts people in it.** Anybody can sign up and look around, and
   nobody gets into a club alone. For now they can't even ask: every club is locked.
 - **"What's your tennis nationality?"** The page of a player is about their tennis, as on
   the ATP's site, and what they say about it is for fun: any flag, one tap for everything,
   and nobody types. It changes on a page of its own that changes nothing else.
+- **Everybody is on the tour, wherever they are.** Before the Finals each of them is
+  somewhere, with a picture of the place and a joke: six places, one tap, and nobody types.
+  What nobody has said is always written as a rumour, and only a player can say that they
+  have retired. The coach is a voice on the phone and never a face.
 - **In a team a member is a member first.** They are the first ones to pick from, and what
   they do for another member is their second job: nothing else changes for them. Whoever is
   in one from outside only watches, and touches nothing but their own profile, their own
@@ -112,8 +121,10 @@ The short list. If you want to change something here, talk about it first.
   for its members and the admins, and nobody else hears a word of it, on no page, picture,
   ad or link. Only the game comes out, once it is over: the Elo and how they finished, next
   to the character that each of them is out there, never to their name or to the night it
-  was. A founder who isn't in it can put people in, and watch what the club puts on for
-  them, with the characters and without a name, an amount or a place.
+  was. The story of a night stays inside too, until the captain or an admin lets that one
+  out, with the characters in it, no money and no day. A founder who isn't in it can put
+  people in, and watch what the club puts on for them, with the characters and without a
+  name, an amount or a place.
 - What somebody puts on a bet, wins or owes is for signed-in tennis people, and what they
   put on a live match is for every signed-in member. The bill of
   a dinner is for whoever is at the table, and a guest sees only their own part.
@@ -129,6 +140,8 @@ The short list. If you want to change something here, talk about it first.
 - Private pages answer "not found", so nobody can even tell they exist.
 - What is about one person is theirs: they decide who else sees it, and they can
   change their mind.
+- What somebody says from the page of what they run is for whoever answers them, and the
+  other admins don't read it.
 - The photos of a match are for everybody, and so is what the two said after it. Whoever
   added one can take it down, and so can an admin. A deleted member's photos and words go
   with them.

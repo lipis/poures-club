@@ -146,6 +146,7 @@ def hero_of(user_db):
     'hand': tennis_profile.pick_of('hand', user_db.tennis_hand),
     'backhand': tennis_profile.pick_of('backhand', user_db.tennis_backhand),
     'shot': tennis_profile.pick_of('shot', user_db.tennis_shot),
+    'camp': tennis_profile.pick_of('camp', user_db.tennis_camp),
   }
 
 
@@ -294,6 +295,7 @@ def tennis_edit():
       ('hand', 'Χέρι', tennis_profile.HANDS),
       ('backhand', 'Μπακχάντ', tennis_profile.BACKHANDS),
       ('shot', 'Καλύτερο χτύπημα', tennis_profile.SHOTS),
+      ('camp', 'Πού ετοιμάζεσαι;', tennis_profile.CAMPS),
     ],
     **box_of(user_db, jobs, people, only=clubs.TENNIS),
   )
@@ -302,7 +304,8 @@ def tennis_edit():
 @app.route('/profile/tennis/save/', methods=['POST'])
 @auth.login_required
 def tennis_save():
-  """One tap: the flag, or one of tennis_profile.PICKS."""
+  """One tap: the flag, or one of tennis_profile.PICKS. With a page to go back to (?next=)
+  it is a plain form there (bit/get_ready.html), and otherwise tennis-profile.ts."""
   tapped_or_400()
   user_db, form = whose(), flask.request.form
   name = form.get('name')
@@ -312,6 +315,8 @@ def tennis_save():
   if not value or not user_db.plays_tennis:
     flask.abort(400)
   save(user_db.key, 'tennis_' + name, value)
+  if flask.request.args.get('next'):
+    return flask.redirect(util.get_next_url())
   return flask.jsonify(saved=True)
 
 

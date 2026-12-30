@@ -103,6 +103,7 @@ def family_homes_view(me):
   have = set(board_db.have)
   return private(
     'family_homes.html',
+    home='',  # of all of them
     title='Οι οικογένειες',
     og_image=flask.url_for('og_family'),
     me=me,
@@ -113,6 +114,7 @@ def family_homes_view(me):
     have=have,
     families=[db for db in members if db.key.id() in have],
     coming=next((db for db in members if db.key.id() == board_db.coming), None),
+    looks=family_homes.LOOKS,
     ideas=family_homes.ideas(),
     authors={home.keeper.db.key: home.keeper for home in homes},
     form=OpenForm(formdata=None),
@@ -186,6 +188,7 @@ def family_homes_letter(me, person_id):
   return private(
     'family_letter.html',
     'letter-page',
+    home=keeper.home,
     title='Πρόσκληση',
     letters=[],
     small=set(),
@@ -208,6 +211,17 @@ def family_homes_close(me, person_id):
     flask.abort(400)
   keep(keeper.db, gone=True)
   return to_list()
+
+
+@app.route('/family/homes/<int:person_id>/look/', methods=['POST'])
+@for_the_list
+def family_homes_look(me, person_id):
+  """How a house looks, for any of them but the first."""
+  person, look = house_of(person_id), flask.request.form.get('look')
+  if look not in family_homes.LOOKS_BY_KEY:
+    flask.abort(400)
+  keep(person.db, look=look)
+  return to_list('house-%d' % person_id)
 
 
 @app.route('/family/homes/<int:person_id>/head/', methods=['POST'])

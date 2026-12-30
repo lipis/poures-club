@@ -1,0 +1,206 @@
+## The crooked house (family_crooked.py): the house itself on top of the page, what it says, and
+## the odd things that are all over it. How they move is in family-crooked.css, and what they
+## do when they are tapped in site/family-crooked.ts.
+# import 'macro/family.html' as fam with context
+# import 'macro/family_space.html' as space with context
+
+## Where its windows are, on a drawing of 720 by 520: from the left, from the top, how wide, how
+## tall and how crooked. Whoever is first has the best one.
+# set windows = [
+  (342, 286, 38, 50, -2), (290, 288, 38, 50, -2), (240, 290, 38, 50, -2), (393, 284, 38, 50, -2),
+  (242, 372, 40, 52, -1), (392, 368, 40, 52, -1), (168, 284, 32, 44, -3), (462, 340, 34, 46, 3),
+  (174, 368, 34, 46, -3), (501, 336, 34, 46, 3), (316, 191, 32, 40, -3), (253, 194, 32, 40, -3),
+  (379, 188, 32, 40, -3),
+]
+## What wakes up with a tap: where it is, how wide and how tall what is tapped is.
+# set spots = {
+  'moon': (372, 14, 90, 92), 'cat': (284, 82, 86, 82), 'owl': (533, 218, 82, 84),
+  'clock': (136, 170, 84, 84), 'spider': (391, 300, 82, 84), 'chimney': (456, 100, 84, 104),
+  'door': (290, 360, 90, 98),
+}
+# set called = {
+  'moon': 'Το φεγγάρι', 'cat': 'Η γάτα', 'owl': 'Η κουκουβάγια', 'clock': 'Το ρολόι του πύργου',
+  'spider': 'Η αράχνη', 'chimney': 'Η καμινάδα', 'door': 'Η πόρτα',
+}
+
+## The house at night. people: at its windows, whoever is first in the best ones. now: for the
+## hands of the clock, which go on from there.
+# macro scene(people, santa, now)
+  <div class="crooked-scene" data-crooked>
+    <div class="crooked-view" style="--hour: {{now.hour % 12 + now.minute / 60}}; --minute: {{now.minute}}">
+      <svg class="crooked-art" viewBox="0 0 720 520" aria-hidden="true">
+        <defs>
+          <radialGradient id="cr-moon"><stop offset="0" stop-color="#fff9db"/><stop offset=".72" stop-color="#ffec99"/><stop offset="1" stop-color="#ffe066"/></radialGradient>
+          <linearGradient id="cr-wall" x1="0" x2="1"><stop offset="0" stop-color="#5b4a8a"/><stop offset=".5" stop-color="#443870"/><stop offset="1" stop-color="#352b59"/></linearGradient>
+          <linearGradient id="cr-roof" x1="0" x2="1"><stop offset="0" stop-color="#4b3b78"/><stop offset="1" stop-color="#241d3f"/></linearGradient>
+          <linearGradient id="cr-light" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#ff922b"/></linearGradient>
+          <clipPath id="cr-under"><path d="M370 262h130v260H370Z"/></clipPath>
+          <g id="cr-bat"><path class="c-wing" d="M-3 0C-9-11-18-15-34-9-27-7-25-3-24 4-19 0-14 1-12 7-9 3-6 3-3 7Z"/><path class="c-wing is-right" d="M3 0C9-11 18-15 34-9 27-7 25-3 24 4 19 0 14 1 12 7 9 3 6 3 3 7Z"/><path d="M-5-3-6-11-1-7H1L6-11 5-3C7 3 4 10 0 13-4 10-7 3-5-3Z"/><path fill="#ffe066" d="M-3.4-3.6h2.4v2.6h-2.4ZM1-3.6h2.4v2.6H1Z"/></g>
+        </defs>
+        <g class="c-moon"><circle cx="352" cy="116" r="150" fill="#ffec99" opacity=".07"/><circle cx="352" cy="116" r="122" fill="#ffec99" opacity=".1"/><circle cx="352" cy="116" r="96" fill="url(#cr-moon)"/><g fill="#fcc419" opacity=".35"><circle cx="318" cy="84" r="15"/><circle cx="386" cy="72" r="9"/><circle cx="296" cy="122" r="8"/><circle cx="404" cy="112" r="13"/><circle cx="346" cy="52" r="7"/></g></g>
+
+        # if santa
+          ## Whoever comes with the bats.
+          <g class="c-santa"><g class="c-sleigh">
+            <path fill="none" stroke="#fff3bf" stroke-width="1.4" d="M52 6C80-6 96-6 118 0M52 6c40-26 70-28 104-20M52 6c50-2 90 0 142-4"/>
+            <path fill="none" stroke="#fcc419" stroke-width="4" stroke-linecap="round" d="M-46 36h84c16 0 22-10 20-20M-30 36V24M22 36V24"/>
+            <path fill="#c92a2a" d="M-52-14C-46-20-38-18-36-8-32 6-20 8-6 6 14 4 24-2 34-12 40-16 48-14 46-4 44 14 36 26 20 26h-46C-44 26-56 8-52-14Z"/>
+            <path fill="#fcc419" d="M-52-14C-46-20-38-18-36-8-32 6-20 8-6 6 14 4 24-2 34-12 40-16 48-14 46-4l-6 0C41-8 38-9 35-6 24 5 12 10-6 12-24 14-38 10-42-6-43-12-46-14-51-9Z"/>
+            <path fill="#a9703e" d="M-34-2C-48-20-40-40-26-44l-4-8 14 2-2 8C-4-36 0-16-10 4Z"/>
+            <path fill="#e03131" d="M-6 4C-8-18 2-30 14-30c12 0 20 12 18 32C22 8 6 10-6 4Z"/>
+            <path fill="#fff" d="M4-20c2 14 20 14 24-2 2 12-4 24-14 24S2-8 4-20Z"/>
+            <circle cx="15" cy="-32" r="10" fill="#ffd8a8"/>
+            <path fill="#e03131" d="M4-36C6-54 24-56 32-40l10 6-10 0C22-44 12-42 4-36Z"/><circle cx="43" cy="-33" r="4.5" fill="#fff"/><path stroke="#fff" stroke-width="5" stroke-linecap="round" d="M4-35c6-6 16-8 25-4"/>
+            <circle cx="25" cy="-31" r="2.6" fill="#ff8787"/><path stroke="#212529" stroke-width="2.4" stroke-linecap="round" d="M19-33h.1"/>
+          </g>
+            <g fill="#120e22"><use href="#cr-bat" x="0" y="0" transform="translate(126 0)"/><use href="#cr-bat" transform="translate(166 -22)"/><use href="#cr-bat" transform="translate(206 0)"/></g><circle cx="209" cy="1" r="3.4" fill="#ff6b6b"/>
+          </g>
+        # endif
+        ## The hill.
+        <path fill="#1a2b2f" d="M-1400 520V486C-700 470-260 474 0 456 90 446 150 440 220 440h340c90 2 170 18 260 30 300 20 700 24 1100 20v40Z"/>
+        <path fill="#2b4a3f" d="M-1400 489C-700 473-260 477 0 459 90 449 150 443 220 443h340c90 2 170 18 260 30 300 20 700 24 1100 20v-5C1520 488 1120 484 820 464 730 452 650 436 560 434H220C150 434 90 440 0 450-260 468-700 466-1400 482Z"/>
+        <path fill="#2b4a3f" d="M292 458c-6 22-50 42-104 62h232c-30-20-40-40-34-62Z"/>
+
+        ## The chimney and its smoke.
+        <g class="c-smoke" fill="#b197fc"><circle cx="498" cy="128" r="9"/><circle cx="498" cy="128" r="9"/><circle cx="498" cy="128" r="9"/></g>
+        <path fill="#3a2f5f" d="M478 266 474 214 488 196 482 146 512 143 516 198 503 218 508 264Z"/><path fill="#574686" d="M478 266 474 214 488 196 482 146 491 145 496 198 483 216 487 265Z"/><path fill="#7a66b0" d="m476 146 42-5 1 9-42 5Z"/>
+
+        ## The wing on the right.
+        <path fill="#352b59" d="M444 446 438 316 528 306 542 446Z"/>
+        <path fill="#443870" d="M444 446 438 316 452 314 459 446Z"/>
+        <path fill="url(#cr-roof)" d="M426 324C442 300 448 282 447 258L520 250C523 274 532 292 548 308Z"/>
+        <path fill="#7a66b0" d="m426 324 122-16 1 7-122 16Z"/>
+
+        ## The main part.
+        <path fill="url(#cr-wall)" d="M224 446 219 262 440 252 448 446Z"/>
+        <g stroke="#2b2349" stroke-width="1.6" opacity=".55"><path d="m220 292 221-9M221 320l221-7M222 348l221-5M223 376l222-4M223 404l223-2M224 430l223-1"/></g>
+        <path fill="url(#cr-roof)" d="M204 268C230 242 238 202 234 158L422 148C424 192 434 230 458 254Z"/>
+        <g fill="none" stroke="#5f4f95" stroke-width="1.6" opacity=".6"><path d="M233 184q7 9 14-1 7 9 14-1 7 9 14-1 7 9 14-1 7 9 14-1 7 9 14-1 7 9 14-1 7 9 14-1 7 9 14-1 7 9 14-1 7 9 14-1 7 9 14-1 7 9 14-1M221 240q8 9 15-1 8 9 15-1 8 9 15-1 8 9 15-1 8 9 15-1 8 9 15-1 8 9 15-1 8 9 15-1 8 9 15-1 8 9 15-1 8 9 15-1 8 9 15-1 8 9 15-1 8 9 15-1 8 9 15-1"/></g>
+        <path fill="#7a66b0" d="m204 268 254-14 1 8-254 15Z"/>
+        <path fill="none" stroke="#7a66b0" stroke-width="3" d="M230 158 426 147"/>
+        <path fill="none" stroke="#7a66b0" stroke-width="2.6" stroke-linecap="round" d="M236 157v-13m16 12v-9m16 8v-13m16 12v-9m16 8v-13m16 12v-9m16 8v-13m16 12v-9m16 8v-13m16 12v-9m16 8v-13m16 12v-9"/>
+        ## The little roofs over the windows of the attic.
+        <g fill="#7a66b0"><path d="m246 194 22-30 24 27-4 4H250Z"/><path d="m309 191 22-30 24 27-4 4H313Z"/><path d="m372 188 22-30 24 27-4 4H376Z"/></g>
+
+        ## The tower with the clock.
+        <path fill="#6a589e" d="M152 446 136 176 214 166 230 446Z"/>
+        <path fill="#4a3d79" d="M190 446 178 171 214 166 230 446Z"/>
+        <path fill="#8a76c2" d="m122 182-3-13 107-14 2 13Z"/>
+        <path fill="#33285a" d="M112 170C150 120 162 84 150 44 146 28 132 18 116 14 150 6 174 22 184 54 194 96 208 128 236 154Z"/>
+        <path fill="#574686" d="M112 170C150 120 162 84 150 44 146 28 132 18 116 14c26 4 42 18 48 38 10 38-2 78-34 116Z"/>
+        <path fill="#8a76c2" d="m141 254 80-7 1 8-80 8Zm6 88 78-6 1 8-78 7Z"/>
+        <g class="c-clock"><circle cx="178" cy="212" r="29" fill="#241d3f"/><circle cx="178" cy="212" r="25" fill="#ffd43b"/><circle cx="178" cy="212" r="21.5" fill="#fff9db"/><path stroke="#241d3f" stroke-width="2.6" stroke-linecap="round" d="M178 193.500v3M178 227.500v3M159.5 212h3M193.5 212h3"/><path class="c-hour" stroke="#241d3f" stroke-width="4" stroke-linecap="round" d="M178 214v-13"/><path class="c-minute" stroke="#5f3dc4" stroke-width="2.6" stroke-linecap="round" d="M178 215v-18"/><circle cx="178" cy="212" r="3" fill="#241d3f"/></g>
+
+        ## The door with its steps.
+        <path fill="#7a66b0" d="M288 362q44-34 92-2l3 8q-50-20-98 1Z"/>
+        <path fill="#241d3f" d="M297 446v-62q0-23 37-25 39-1 40 23l1 64Z"/>
+        <path class="c-inside" fill="url(#cr-light)" d="M302 446v-60q0-19 32-21 34-1 35 19l1 62Z"/>
+        <g class="c-guest"><path fill="#ae3ec9" d="M313 446c-4-14-3-29 3-39l-5-7 9 2c2-6 6-9 10-10l0-8 6 6 6-6 1 8c5 2 8 6 9 11l9-3-5 8c6 11 7 25 4 38Z"/><g fill="none" stroke="#862e9c" stroke-width="1.6" stroke-linecap="round"><path d="M322 430l2 5M330 434l1 6M340 434l0 6M348 430l-1 5"/></g><path class="c-wave" fill="none" stroke="#ae3ec9" stroke-width="7" stroke-linecap="round" d="M355 424c5-2 7-7 6-14"/><g class="c-eyes"><circle cx="329" cy="408" r="6.4" fill="#fff"/><circle cx="343" cy="407" r="6.4" fill="#fff"/><circle cx="330.500" cy="409" r="2.8" fill="#212529"/><circle cx="343" cy="408" r="2.8" fill="#212529"/></g><path fill="#5f1a70" d="M327 420q9 8 19-1-3 11-10 11t-9-10Z"/><path fill="#fff" d="M333 422.500l5 .3-2.300 4.500Z"/></g>
+        <g class="c-door"><path fill="#2b8a3e" d="M302 446v-60q0-19 32-21 34-1 35 19l1 62Z"/><path fill="none" stroke="#1b5e2a" stroke-width="3" d="M310 440v-51q0-14 21-16v67ZM340 440v-67q21 0 21 14l1 53Z"/><path fill="none" stroke="#ffd43b" stroke-width="3" stroke-linecap="round" d="M335 400a6 6 0 1 0 1 0"/></g>
+        <g fill="#8a76c2"><path d="M286 446h100l3 7H283Z"/><path d="M280 453h112l4 8H276Z" opacity=".8"/></g>
+
+        ## The tree with its swings, and who sits on it.
+        <g fill="#120e22"><path d="M622 454C644 440 650 412 646 378 642 340 630 318 636 282 640 256 664 236 664 190 678 226 664 256 660 280 692 262 708 238 708 196 724 244 704 280 664 304 662 332 668 360 672 392 676 424 688 444 712 460 684 468 650 466 622 454Z"/><path d="M646 330C622 304 594 296 562 304 552 306 548 300 552 296 556 292 562 296 560 300 572 290 592 286 612 290 602 278 588 272 574 276 590 264 622 268 650 300Z"/></g>
+        <g class="c-swing" stroke="#120e22" stroke-width="2"><path fill="none" d="M584 292v112M604 291v113"/><path stroke="#8a5a2b" stroke-width="6" stroke-linecap="round" d="M581 405h26"/></g>
+        <g class="c-swing is-second" stroke="#120e22" stroke-width="2"><path fill="none" d="M618 296v122M638 304v114"/><path stroke="#8a5a2b" stroke-width="6" stroke-linecap="round" d="M615 419h26"/></g>
+        <g class="c-owl"><path fill="#6b4a2f" d="M556 276c-3-22 6-34 18-34s22 12 18 34c-3 14-11 20-18 20s-15-6-18-20Z"/><path fill="#a9764a" d="M563 280c0-10 5-14 11-14s11 4 11 14c-1 9-6 13-11 13s-10-4-11-13Z"/><path stroke="#6b4a2f" stroke-width="1.6" stroke-linecap="round" d="M569 277l2 2 2-2m2 0 2 2 2-2m-7 7 2 2 2-2"/>
+          <g class="c-owl-head"><path fill="#6b4a2f" d="M555 254c-3-10-2-16-1-19 5 4 9 5 12 5h16c3 0 7-1 12-5 1 3 2 9-1 19 0 9-9 13-19 13s-19-4-19-13Z"/><circle cx="566" cy="253" r="7.5" fill="#fff3bf"/><circle cx="582" cy="253" r="7.5" fill="#fff3bf"/><g class="c-eyes" fill="#212529"><circle cx="566" cy="253" r="3.6"/><circle cx="582" cy="253" r="3.6"/></g><path fill="#fcc419" d="m571 257 3-3 3 3-3 6Z"/></g>
+        </g>
+
+        ## The cat, in front of the moon.
+        <g class="c-cat" fill="#0f0b1d"><path class="c-tail" fill="none" stroke="#0f0b1d" stroke-width="5" stroke-linecap="round" d="M311 148c-16 0-22-10-18-20 3-8 10-8 12-4"/><path d="M306 150c-2-18 4-30 14-32l-3-16 8 6h8l8-6-1 16c4 6 4 12 3 18l1 13Z"/><g class="c-cat-eyes" fill="#c0eb75"><path d="M321.5 114.500q3.500-3 5 0-2 3-5 0ZM332 114.500q3.500-3 5 0-2 3-5 0Z"/></g></g>
+
+        ## The spider.
+        <g clip-path="url(#cr-under)"><g class="c-spider"><path stroke="#d0bfff" stroke-width="1.4" d="M432 60v266"/><g fill="none" stroke="#0f0b1d" stroke-width="2.2" stroke-linecap="round"><path d="M425 332c-8-5-12-4-14 2M425 336c-8 0-12 3-13 9M439 332c8-5 12-4 14 2M439 336c8 0 12 3 13 9M426 340c-4 3-6 8-5 13M438 340c4 3 6 8 5 13"/></g><path fill="#0f0b1d" d="M421 336c0-8 5-12 11-12s11 4 11 12-5 12-11 12-11-4-11-12Z"/><g fill="#fff"><circle cx="428.5" cy="334" r="3.2"/><circle cx="435.5" cy="334" r="3.2"/></g><g fill="#212529"><circle cx="428.800" cy="335" r="1.5"/><circle cx="435.2" cy="335" r="1.5"/></g><path fill="none" stroke="#ff8787" stroke-width="1.4" stroke-linecap="round" d="M429 341q3 2.5 6 0"/></g></g>
+
+        ## The fence and the gate.
+        <g fill="none" stroke="#0f0b1d" stroke-width="3" stroke-linecap="round"><path d="M-60 482v-44m18 43v-50m18 48v-42m18 41v-50m18 47v-42M-68 454l88-9M-68 472l88-7"/><path d="M96 458v-46m16 44v-50m16 49v-44M88 426l46-7M88 446l46-5"/><g class="c-gate"><path d="M24 474v-58q20-22 62 0v50M24 430h62M24 452l62-4M39 468v-61M54 465v-66M70 462v-60"/></g></g>
+
+        ## Those who fly around.
+        <g class="c-bats" fill="#120e22"><g class="c-bat"><use href="#cr-bat"/></g><g class="c-bat is-2"><use href="#cr-bat"/></g><g class="c-bat is-3"><use href="#cr-bat"/></g></g>
+      </svg>
+      # for x, y, wide, tall, turn in windows
+        # set person = people[loop.index0] if loop.index0 < people|length
+        ## Whoever has no face to show yet may be asleep, or only looking.
+        <span class="crooked-window{{' is-dark' if not person and loop.index % 2}}" style="--x: {{x}}; --y: {{y}}; --w: {{wide}}; --h: {{tall}}; --turn: {{turn}}deg; --n: {{loop.index0}}">{% if person %}{{fam.face(person)}}{% elif loop.index % 2 %}<i></i><i></i>{% endif %}</span>
+      # endfor
+      # for key, (x, y, wide, tall) in spots.items()
+        <button type="button" class="crooked-spot" data-secret="{{key}}" style="--x: {{x}}; --y: {{y}}; --w: {{wide}}; --h: {{tall}}" aria-label="{{_(called[key])}}"></button>
+      # endfor
+    </div>
+  </div>
+# endmacro
+
+
+## What it says today, or how far Santa still is, and how many of its secrets are out.
+# macro news(santa, today)
+  <div class="santa-news crooked-news"{% if santa %} data-flaps="{{panta_rhei.stamp(santa.at)}}" data-per="{{crooked.FLAPS}}"{% endif %}>
+    # if santa
+      <h2 class="is-coming">{{_('Ο Άγιος Βασίλης έρχεται με νυχτερίδες')}}</h2>
+      <h2 class="is-there">{{_('Ήρθε ο Άγιος Βασίλης!')}}</h2>
+      <div class="is-coming">
+        {{space.left(santa)}}
+        <p><b class="santa-km" data-flaps-left>{{crooked.flaps(santa.left)|num}}</b> {{_('φτερουγίσματα ακόμα')}}</p>
+      </div>
+      <p class="is-there">{{_('Μπήκε από το παράθυρο, γιατί η καμινάδα είναι στραβή. Καλή χρονιά!')}}</p>
+    # else
+      <p class="crooked-says">{{_(crooked.says(today))}}</p>
+    # endif
+    <p class="crooked-secrets" role="status" data-all="{{_('Τα βρήκες όλα! Τώρα το σπίτι σε ξέρει.')}}">
+      <span class="secrets-keys" aria-hidden="true">{% for _one in spots %}<i class="bi bi-key-fill"></i>{% endfor %}</span>
+      <span>{{_('Το σπίτι έχει {n} μυστικά. Πάτα να τα βρεις!', n=spots|length)}}</span>
+    </p>
+  </div>
+# endmacro
+
+
+## A title, as crooked as the house. What is read out loud is on the heading itself.
+# macro letters(text)
+  <span class="crooked-letters" aria-hidden="true">{% for word in text.split() %}<span>{% for letter in word %}<i>{{letter}}</i>{% endfor %}</span> {% endfor %}</span>
+# endmacro
+
+
+## One of the odd things that stand around. A tap wakes it up.
+# macro odd(key, class='')
+  <button type="button" class="crooked-odd is-{{key}} {{class}}" data-odd="{{key}}" aria-label="{{_(names[key])}}">{{drawings[key]()}}</button>
+# endmacro
+
+# set names = {
+  'armour': 'Η πανοπλία', 'plant': 'Το φυτό', 'candles': 'Τα κεριά', 'jar': 'Το βάζο',
+  'raven': 'Το κοράκι', 'glove': 'Το γάντι',
+}
+
+# macro armour()
+  <svg aria-hidden="true" viewBox="0 0 90 170"><g class="o-duster"><path stroke="#8a5a2b" stroke-width="4" stroke-linecap="round" d="M76 52v92"/><path fill="#b197fc" d="M76 54c-10-2-14-10-11-18-6-8-2-18 6-20 2-8 10-10 14-3 8 3 9 12 3 18 4 9-3 21-12 23Z"/><path fill="none" stroke="#7950f2" stroke-width="1.8" stroke-linecap="round" d="M76 50V24M70 40l6 5 7-7M71 28l5 5 6-6"/></g><g fill="#adb5bd"><path d="M22 118h18l-2 40H24ZM46 118h18l-2 40H48Z"/><path d="M18 156h22q3 8 0 11H12q0-8 6-11ZM46 156h22q6 3 6 11H46q-3-6 0-11Z" fill="#868e96"/><path fill="#ced4da" d="M16 66q27-14 54 0l-5 34H21Z"/><path fill="#868e96" d="M20 98h46l4 24H16Z"/><path d="M43 60v40" stroke="#868e96" stroke-width="2"/><path fill="#dee2e6" d="M8 64q10-10 18-2l-4 14q-8 4-14-2ZM60 62q8-8 18 2l0 10q-6 6-14 2Z"/><path d="M8 78l12-1-2 28q-6 4-11 0ZM66 77l12 1 2 24q-5 5-11 2Z"/><circle cx="12.5" cy="108" r="7" fill="#868e96"/><circle cx="76" cy="106" r="7" fill="#868e96"/></g><path stroke="#868e96" stroke-width="2" d="M17 107h52M18 114h50"/><path fill="#e64980" d="M43 12C36 2 46-4 54 2c10-4 16 6 8 12-4 4-14 4-19-2Z"/><path fill="#ced4da" d="M24 34c0-16 8-24 19-24s19 8 19 24v18q-19 12-38 0Z"/><path fill="#212529" d="M28 30h30v14H28Z"/><g class="o-look" fill="#ffe066"><circle cx="37" cy="37" r="3.4"/><circle cx="49" cy="37" r="3.4"/></g><path class="o-visor" fill="#adb5bd" d="M22 27q21-9 42 0v19q-21 8-42 0ZM29 34h28v3H29Zm3 7h22v2.400H32Z" fill-rule="evenodd"/><circle cx="24" cy="29" r="3" fill="#868e96"/><circle cx="62" cy="29" r="3" fill="#868e96"/></svg>
+# endmacro
+
+# macro plant()
+  <svg aria-hidden="true" viewBox="0 0 120 170"><path fill="none" stroke="#2f9e44" stroke-width="7" stroke-linecap="round" d="M60 128C62 104 44 96 52 74"/><path fill="#37b24d" d="M58 118C38 118 28 106 26 92c16-2 30 8 32 26ZM62 122c4-18 16-26 32-26-2 16-14 26-32 26Z"/><path fill="none" stroke="#2f9e44" stroke-width="4" stroke-linecap="round" d="M66 126c18-2 34-14 32-34-2-12-16-10-14 0"/><g class="o-head"><path class="o-jaw" fill="#74b816" d="M22 66c4 22 26 30 44 24 18-4 26-18 26-32Z"/><path fill="#a61e4d" d="M26 62c12 10 48 8 62-6l2 6C80 78 40 84 26 68Z"/><path class="o-top" fill="#94d82d" d="M20 62C14 36 36 20 58 24c20 2 34 16 36 34-20-2-52 2-74 4Z"/><path class="o-top" fill="#fff" d="m26 61 5 9 5-10 5 10 6-11 5 11 6-11 5 11 6-11 5 10 6-10 4 8 4-8Z"/><path class="o-jaw" fill="#fff" d="m34 78 4-8 5 9 5-9 5 10 5-10 5 9 5-10 4 8 4-8 3 6-6 7-10 5H48l-10-4Z"/><g class="o-top" fill="#5c940d"><circle cx="42" cy="40" r="4"/><circle cx="60" cy="35" r="3"/><circle cx="74" cy="44" r="4"/></g></g><path fill="#7048e8" d="M30 128h60l-8 40H38Z"/><path fill="#9775fa" d="M26 122h68v12H26Z"/><path fill="none" stroke="#d0bfff" stroke-width="2.4" stroke-linecap="round" d="M50 148h.1M68 148h.1M54 156q6 5 12 0"/></svg>
+# endmacro
+
+# macro candles()
+  <svg aria-hidden="true" viewBox="0 0 110 130"><g fill="none" stroke="#fab005" stroke-width="6" stroke-linecap="round"><path d="M55 118V56M19 58c0 22 14 28 36 28s36-6 36-28"/></g><path fill="#f59f00" d="M34 118h42l6 10H28ZM11 52h16l-2 8H13ZM47 46h16l-2 8H49ZM83 52h16l-2 8H85Z"/><circle cx="55" cy="86" r="7" fill="#f59f00"/><g fill="#f3f0ff"><path d="M13 26c4-2 8 2 12 0v26H13ZM49 18c4-2 8 2 12 0v28H49ZM85 26c4-2 8 2 12 0v26H85Z"/><path fill="#d0bfff" d="M13 30v14q3 3 4 0V30ZM49 22v16q3 3 4 0V22ZM85 30v14q3 3 4 0V30Z"/></g><g class="o-flames"><g><path fill="#ffa94d" d="M19 24c-7-4-4-12 0-18 4 6 7 14 0 18Z"/><path fill="#fff3bf" d="M19 23c-3-3-2-7 0-10 2 3 3 7 0 10Z"/></g><g><path fill="#ffa94d" d="M55 16c-7-4-4-12 0-18 4 6 7 14 0 18Z"/><path fill="#fff3bf" d="M55 15c-3-3-2-7 0-10 2 3 3 7 0 10Z"/></g><g><path fill="#ffa94d" d="M91 24c-7-4-4-12 0-18 4 6 7 14 0 18Z"/><path fill="#fff3bf" d="M91 23c-3-3-2-7 0-10 2 3 3 7 0 10Z"/></g></g></svg>
+# endmacro
+
+# macro jar()
+  <svg aria-hidden="true" viewBox="0 0 90 120"><path fill="#69db7c" fill-opacity=".85" d="M12 44h66v58q0 14-14 14H26q-14 0-14-14Z"/><path fill="#b2f2bb" fill-opacity=".5" d="M12 24q0-6 6-6h54q6 0 6 6v78q0 14-14 14H26q-14 0-14-14Z"/><path fill="none" stroke="#ebfbee" stroke-width="4" d="M12 24q0-6 6-6h54q6 0 6 6v78q0 14-14 14H26q-14 0-14-14Z"/><path fill="#7048e8" d="M10 6h70v14H10Z"/><path fill="#9775fa" d="M10 6h70v5H10Z"/><g class="o-look"><circle cx="34" cy="70" r="12" fill="#fff"/><circle cx="58" cy="66" r="10" fill="#fff"/><g class="o-pupils" fill="#212529"><circle cx="36" cy="71" r="5"/><circle cx="59" cy="67" r="4.2"/></g></g><path fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" d="M22 30v20"/><g class="o-bubbles" fill="#ebfbee"><circle cx="30" cy="98" r="4"/><circle cx="50" cy="102" r="3"/><circle cx="62" cy="94" r="4.5"/></g></svg>
+# endmacro
+
+# macro raven()
+  <svg aria-hidden="true" viewBox="0 0 110 100"><g class="o-hop"><path stroke="#f59f00" stroke-width="3.4" stroke-linecap="round" d="M48 76v18m-6 1h12M62 76v18m-6 1h12"/><path fill="#3b3358" stroke="#9775fa" stroke-opacity=".7" stroke-width="2" d="M4 78C18 70 24 58 34 46 44 32 54 26 68 26c4-12 26-14 30 2l1 6c0 28-18 46-42 48-12 1-20-2-26-6-8 4-18 6-27 2Z"/><path class="o-wing" fill="#5f4f95" d="M30 64c12-22 28-28 46-20-4 20-22 32-46 20Z"/><path fill="none" stroke="#3b3358" stroke-width="2" stroke-linecap="round" d="M40 64c8-2 18-6 24-12M48 68c6-1 12-4 17-8"/><path class="o-beak" fill="#f59f00" d="m97 27 12 6-12 5Z"/><circle cx="87" cy="28" r="5.6" fill="#ffe066"/><circle cx="88.5" cy="28" r="2.6" fill="#212529"/></g></svg>
+# endmacro
+
+# macro glove()
+  <svg aria-hidden="true" viewBox="0 0 130 150"><g class="o-hand"><path fill="#fff" stroke="#ced4da" stroke-width="2.4" stroke-linejoin="round" d="M46 122V84L30 66c-6-7 2-16 10-9l12 11-10-36c-2-9 10-12 13-4l10 30-3-38c0-9 13-10 14-1l4 37 8-32c3-8 14-5 12 4l-7 34 9-14c5-7 14-1 11 7L98 96l-4 26Z"/><path fill="none" stroke="#ced4da" stroke-width="2.4" stroke-linecap="round" d="M62 84v14M72 82v16M82 84v14"/><path fill="#7048e8" d="M42 112h56v16H42Z"/><circle cx="60" cy="120" r="2.6" fill="#ffd43b"/><circle cx="80" cy="120" r="2.6" fill="#ffd43b"/></g><path fill="#5f3dc4" d="M18 122h104v26H18Z"/><path fill="#7950f2" d="M12 116h116v10H12Z"/><path fill="#ffd43b" d="M64 126h12v10H64Z"/></svg>
+# endmacro
+
+# set drawings = {'armour': armour, 'plant': plant, 'candles': candles, 'jar': jar, 'raven': raven, 'glove': glove}
+
+
+## The end of the page: the lights go out with a tap, and whoever has eyes looks back.
+# macro goodnight()
+  <div class="crooked-end">
+    {{odd('glove')}}
+    <p>{{_('Κλακ κλακ με τα δάχτυλα, και σβήνουν τα φώτα.')}}</p>
+  </div>
+# endmacro

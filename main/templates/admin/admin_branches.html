@@ -1,0 +1,125 @@
+## The control room of who runs what (control/branch.py): what they told the one who listens, who
+## can do everything, and every branch with whoever has it.
+# extends 'admin/admin_base.html'
+# import 'macro/branch.html' as branch with context
+
+# block admin_header
+  <p class="text-muted">Who runs what, and what they can do. Tap one to see its rules, to give it to somebody or to take it back.</p>
+# endblock
+
+## Somebody who can do more than one branch.
+# macro level(title, text, user_dbs, url='')
+  <section class="admin-card">
+    <header>
+      <h2>{{title}}</h2>
+      # if url
+        <a href="{{url}}">Open</a>
+      # endif
+    </header>
+    <p>{{text}}</p>
+    <ul class="branch-people">
+      # for db in user_dbs
+        <li><img src="{{db.avatar_url_size(64)}}" alt=""> {{db.nickname or db.name}}</li>
+      # endfor
+    </ul>
+  </section>
+# endmacro
+
+## Something they said, with room for a line back.
+# macro note(one)
+  # set id = one.db.key.id()
+  <li class="branch-note" id="note-{{id}}">
+    <img src="{{one.user_db.avatar_url_size(96)}}" alt="">
+    <div>
+      <p class="branch-note-who">
+        <b>{{one.user_db.nickname or one.user_db.name}}</b>
+        <small>{% if one.branch %}<a href="{{url_for('admin_branch', key=one.branch.key)}}">{{in_english(one.branch.name)}}</a> · {% endif %}{{one.db.created|local_day|date_text('tiny')}}</small>
+      </p>
+      <p class="branch-note-text">{{one.db.text}}</p>
+      # if one.db.answered
+        <p class="branch-note-text is-answer"><span class="bi bi-reply-fill" aria-hidden="true"></span> {{one.db.answer}}</p>
+      # else
+        <div class="branch-note-answer">
+          <form method="POST" action="{{url_for('branch_note_answer', note_id=id)}}">
+            {{undo_form().csrf_token}}
+            <input class="form-control" name="text" maxlength="{{longest}}" required autocomplete="off" aria-label="Your answer" placeholder="Answer…">
+            <button class="btn btn-primary btn-loading"><span class="bi bi-send" aria-hidden="true"></span> Send</button>
+          </form>
+          <form method="POST" action="{{url_for('branch_note_answer', note_id=id)}}">
+            {{undo_form().csrf_token}}
+            <input type="hidden" name="text" value="👍">
+            <button class="btn btn-default" aria-label="Just a thumbs up">👍</button>
+          </form>
+        </div>
+      # endif
+    </div>
+  </li>
+# endmacro
+
+# block admin_content
+  # if notes is not none
+    # set waits = notes|rejectattr('db.answered')|list
+    # set done = notes|selectattr('db.answered')|list
+    <section class="admin-card branch-notes">
+      <header class="branch-head">
+        <h2><span class="bi bi-chat-left-heart" aria-hidden="true"></span> What they told you {% if waits %}<span class="badge">{{waits|length}}</span>{% endif %}</h2>
+        <small class="text-muted"><span class="bi bi-lock-fill" aria-hidden="true"></span> Only you see this</small>
+      </header>
+      # if waits
+        <ul>
+          # for one in waits
+            {{note(one)}}
+          # endfor
+        </ul>
+      # else
+        <p class="text-muted empty">{{'You have answered them all.' if done else 'Everybody who runs something has a box in their room to write to you. It rings on your phone and waits for you here.'}}</p>
+      # endif
+      # if done
+        <details>
+          <summary>Answered <span class="badge">{{done|length}}</span></summary>
+          <ul>
+            # for one in done
+              {{note(one)}}
+            # endfor
+          </ul>
+        </details>
+      # endif
+    </section>
+  # endif
+
+  <div class="branch-levels">
+    {{level('Admins', 'Everything, everywhere. Whatever has nobody is theirs to run.', admins, url_for('user_list', view='admins'))}}
+    {{level('Founders', 'What a captain can, in every club. In Poker once they are in it.', founders)}}
+  </div>
+
+  # for name, rows in groups if rows
+    <h2 class="admin-section">{{name}}</h2>
+    <ul class="branch-tiles">
+      # for row in rows
+        <li>
+          <a class="branch-tile {{'is-free' if not row.holder}}" href="{{url_for('admin_branch', key=row.branch.key)}}">
+            <span class="branch-tile-name">
+              {{branch.icon(row.branch)}}
+              <span><b>{{in_english(row.branch.name)}}</b> <small>{{in_english(row.branch.title)}}</small></span>
+            </span>
+            # if row.holder
+              <span class="branch-tile-who">
+                <img src="{{row.holder.avatar_url_size(80)}}" alt="">
+                <span>
+                  <b>{{row.holder.nickname or row.holder.name}}</b>
+                  # if row.read
+                    <small><span class="bi bi-check-lg" aria-hidden="true"></span> Knows the rules</small>
+                  # else
+                    <small class="is-new">Hasn’t read the rules yet</small>
+                  # endif
+                </span>
+              </span>
+            # else
+              <span class="branch-tile-who">{{row.branch.nobody}}</span>
+            # endif
+          </a>
+        </li>
+      # endfor
+    </ul>
+  # endfor
+# endblock

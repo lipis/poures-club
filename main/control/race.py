@@ -48,9 +48,9 @@ def race(year=None):
   first, last = slam_race.window(year)
   phase = slam_race.phase(year, today)
   slam_rows = []
-  for day, slam_db, places in slam_store.race_results():
+  for day, slam_db, placed in slam_store.race_results():
     if day and first <= day <= last:
-      order = sorted(places.items(), key=lambda item: -slam_race.BONUS[item[1]])
+      order = sorted(placed.items(), key=lambda item: -slam_race.BONUS[item[1]])
       slam_rows.append(
         dict(
           slam_db=slam_db,

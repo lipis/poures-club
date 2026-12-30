@@ -2,6 +2,7 @@
 ## these days, and who should play next. A card opens the tennis profile, at its notebook.
 # extends 'base.html'
 # import 'macro/academy_desk.html' as desk with context
+# import 'macro/branch.html' as branch with context
 
 ## Somebody who isn't on court, and a word to send them.
 # macro missing(row)
@@ -16,6 +17,7 @@
   <div class="row history-page academy-desk">
     <div class="col-xs-12">
       {{desk.board('tennis', line, counts, desks)}}
+      {{branch.card('academy-tennis')}}
 
       # if resting or pair
         <div class="academy-row">

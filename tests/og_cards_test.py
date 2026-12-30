@@ -17,6 +17,7 @@ import flags
 import og_cards
 import og_image
 import summits
+import tennis_profile
 from summit_samples import SAMPLES
 
 LONG = 'Κωνσταντίνος-Αλέξανδρος Παπαχατζηκωνσταντίνου'
@@ -149,6 +150,24 @@ class CardsTest(unittest.TestCase):
       nobody, og_cards.contract_card(LONG, LONG * 3, LONG, [], '', '', BRAND)
     )
     self.assertTrue(80 <= left < right < 700)
+
+  def test_the_postcards_of_the_finals(self):
+    draw = lambda people, line='Κλήρωση: Σάββατο 2 Ιανουαρίου στις 21:00': og_cards.finals_card(
+      'Poures Finals 2026', line, people, BRAND
+    )
+    camps = [camp.key for camp in tennis_profile.CAMPS]
+    crew = [
+      (None if n % 2 else photo(), LONG if n % 3 else 'Kei', camps[n % len(camps)], 'gb-sct')
+      for n in range(8)
+    ]
+    # Two are left after the groups, and at the start there are four or eight of them.
+    for many in (1, 2, 3, 4, 8):
+      self.opened(draw(crew[:many]))
+    self.opened(draw(crew[:4], LONG * 2))
+    # Somewhere else, or with another flag, it is another picture.
+    one = [(None, 'Kei', 'city', 'poures')]
+    self.assertTrue(self.changed(draw(one), draw([(None, 'Kei', 'couch', 'poures')])))
+    self.assertTrue(self.changed(draw(one), draw([(None, 'Kei', 'city', 'jp')])))
 
   def test_every_flag_is_there_to_draw(self):
     with zipfile.ZipFile(os.path.join(og_image.ASSETS, 'flags.zip')) as kept:

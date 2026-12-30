@@ -101,8 +101,8 @@ class ForSeatTest(unittest.TestCase):
 
 
 class ForWorkerTest(unittest.TestCase):
-  def why(self, user_db, *jobs):
-    ((_who, text),) = said(scout.for_worker([user_db], jobs, TODAY))
+  def why(self, user_db, *jobs, finalists=()):
+    ((_who, text),) = said(scout.for_worker([user_db], jobs, TODAY, finalists))
     return text
 
   def test_why_a_player(self):
@@ -118,6 +118,11 @@ class ForWorkerTest(unittest.TestCase):
     quiet = user(5, rank=4, seen=recent)
     self.assertIn('άδειο', self.why(quiet))
     self.assertIn('και για σένα', self.why(quiet, job(quiet, coach, 'press')))
+    # In the Finals, unless somebody shouts for them already.
+    self.assertIn('Πάει στα Finals', self.why(quiet, finalists={5}))
+    self.assertIn('Πάει στα Finals', self.why(quiet, job(quiet, coach, 'press'), finalists={5}))
+    self.assertNotIn('Finals', self.why(quiet, job(quiet, coach), finalists={5}))
+    self.assertNotIn('Finals', self.why(quiet, finalists={6}))
 
   def test_everybody_is_there_and_the_ones_in_need_first(self):
     seen = TODAY - timedelta(3)

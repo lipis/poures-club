@@ -292,14 +292,15 @@
     }
   }
   .family-name {
-    overflow: hidden;
     max-width: 100%;
     color: var(--oc-gray-9);
     font-size: 20px;
     font-weight: 700;
     line-height: 1.3;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+  }
+  &:has(> .family-edit) > .family-name {
+    max-width: calc(100% - 26px);
   }
   /* The whole card leads to their life. */
   a.family-name::after {
@@ -575,9 +576,7 @@
       display: block;
     }
     b {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
     }
   }
   small {
