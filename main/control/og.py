@@ -78,7 +78,7 @@ PAGE_CLUBS = {
   'poker-night-page': club_keys.POKER,
 }
 # Goes up when these pictures change, so chat apps fetch the new ones.
-PAGES_VERSION = 6
+PAGES_VERSION = 7
 
 
 @app.template_global()
