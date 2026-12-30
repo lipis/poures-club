@@ -1,0 +1,168 @@
+## The change of the year (control/poker_tv.py): the last minute at the top of the pole, the
+## potato in the pot, the lights that go out, somebody's hand on the switch, the new year in
+## neon and a show of about a minute. site/poker-tv.ts goes from one beat to the next.
+# import 'tv/night/art.html' as art
+# from 'tv/night/square.html' import crowd
+
+## A potato made of light bulbs, big: it comes down the pole in the last minute.
+# macro big_potato()
+  <svg class="nt-drop" viewBox="-150 -170 300 300" aria-hidden="true">
+    <path class="nt-glow" d="M-118 16C-134 -66 -72 -122 16 -126 86 -130 128 -86 122 -14 118 70 50 122 -32 116 -88 112 -112 76 -118 16z" fill="#ffd43b"/>
+    <g stroke="#212529" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M-100 14C-112 -58 -58 -106 14 -108 76 -110 112 -74 106 -12 102 60 42 104 -28 98 -76 94 -96 64 -100 14z" fill="#ffa94d"/>
+      <path d="M-26 -108V-150H26V-108" fill="#868e96"/>
+    </g>
+    # for x, y in [(-66, -34), (-38, -66), (0, -80), (40, -78), (74, -50), (86, -8), (76, 34), (44, 68), (4, 80), (-36, 74), (-68, 44), (-80, 4), (-44, -20), (-10, -44), (28, -40), (56, -14), (48, 26), (12, 44), (-26, 36), (-46, 12), (-12, -4), (18, 2)]
+      <rect class="nt-bulb is-{{loop.index % 3}}" x="{{x - 8}}" y="{{y - 8}}" width="16" height="16" rx="6" stroke="#e67700" stroke-width="2"/>
+    # endfor
+    <g stroke="#212529" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M-56 -26h46v12a18 18 0 0 1-18 18h-10a18 18 0 0 1-18-18zM12 -26h46v12a18 18 0 0 1-18 18h-10a18 18 0 0 1-18-18z" fill="#212529"/><path d="M-12 -20h26M-60 -26L-84 -34M60 -26L84 -34" fill="none"/>
+      <rect class="nt-gulp" x="-12" y="26" width="26" height="22" rx="10" fill="#c92a2a"/>
+    </g>
+  </svg>
+# endmacro
+
+## What waits for it at the bottom.
+# macro pot()
+  <svg class="nt-pot" viewBox="0 0 520 300" aria-hidden="true">
+    <g stroke="#212529" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M44 96H10Q-2 96 2 112L8 134Q12 146 28 146H50M476 96H510Q522 96 518 112L512 134Q508 146 492 146H470" fill="none" stroke-width="16"/>
+      <path d="M44 74H476L456 268Q452 294 424 294H96Q68 294 64 268z" fill="#adb5bd"/><path d="M80 100L94 262" fill="none" stroke="#f1f3f5" stroke-width="12"/>
+      <path d="M30 60Q30 46 46 46H474Q490 46 490 60T474 76H46Q30 76 30 60z" fill="#dee2e6"/>
+    </g>
+    <text x="262" y="204" font-size="62" text-anchor="middle" fill="#212529">POURES</text>
+  </svg>
+# endmacro
+
+## The last minute.
+# macro pole(show)
+  <div class="nt-set nt-pole">
+    <svg class="nt-art" viewBox="0 0 1600 900" aria-hidden="true">
+      {{art.sky('nt-sky-pole')}}
+      {{art.skyline('nt-far-pole')}}
+      <path d="M770 0h60v760h-60z" fill="#495057"/><path d="M782 0v760" stroke="#adb5bd" stroke-width="9"/>
+      # for y in range(40, 740, 58)
+        <path d="M770 {{y}}h60" stroke="#212529" stroke-width="5"/>
+      # endfor
+      <path d="M440 900V806L520 762H1080L1160 806V900z" fill="#212529"/>
+    </svg>
+    <div class="nt-fall">{{big_potato()}}</div>
+    <svg class="nt-mash" viewBox="-300 -260 600 300" aria-hidden="true">
+      <g stroke="#212529" stroke-width="7" stroke-linejoin="round">
+        # for x, y, size, turn in [(-210, -120, 1.1, 20), (-130, -196, 1.4, -14), (-40, -150, 0.9, 40), (46, -214, 1.3, 8), (130, -150, 1.5, -30), (216, -104, 1, 16), (-262, -44, 0.8, 60), (262, -30, 0.9, -50)]
+          <path class="nt-blob" style="--x: {{-x}}px; --y: {{-y}}px" transform="translate({{x}} {{y}}) rotate({{turn}}) scale({{size}})" d="M-22 4C-26 -12 -8 -22 6 -20 22 -18 28 -6 22 8 16 22 -18 22 -22 4z" fill="#ffd8a8"/>
+        # endfor
+        <path class="nt-heap" d="M-206 34C-214 0 -176 -30 -140 -26 -130 -64 -76 -72 -52 -52 -30 -92 40 -92 60 -56 94 -76 140 -56 142 -22 180 -26 212 4 206 34z" fill="#ffe8cc"/>
+        <path class="nt-heap" d="M-120 4Q-96 -18 -70 0M-20 -26Q8 -50 40 -28M84 2Q108 -16 134 4" fill="none" stroke="#e8590c" stroke-width="6"/>
+      </g>
+    </svg>
+    {{pot()}}
+  </div>
+# endmacro
+
+## Lights out: whoever is in the dark blinks.
+# macro dark(says)
+  <div class="nt-set nt-dark">
+    <svg class="nt-art" viewBox="0 0 1600 900" aria-hidden="true">
+      # for x, y, size in [(300, 640, 1), (452, 700, 1.3), (610, 610, 0.8), (700, 716, 1.2), (806, 640, 1), (930, 706, 1.4), (1040, 616, 0.9), (1172, 690, 1.2), (1310, 636, 1), (150, 706, 1.2), (1460, 716, 1.3), (540, 780, 1.6), (1010, 796, 1.7), (786, 800, 1.5)]
+        <g class="nt-eyes is-{{loop.index % 4}}" transform="translate({{x}} {{y}}) scale({{size}})"><rect x="-22" y="-12" width="19" height="24" rx="9" fill="#fff"/><rect x="3" y="-12" width="19" height="24" rx="9" fill="#fff"/><g><rect x="-15" y="-4" width="8" height="11" rx="4"/><rect x="10" y="-4" width="8" height="11" rx="4"/></g></g>
+      # endfor
+    </svg>
+    # for line in says
+      <p class="nt-whisper is-{{loop.index}}">{{line}}</p>
+    # endfor
+  </div>
+# endmacro
+
+## The switch, and an arm in a tracksuit that knows where it is.
+# macro switch(show)
+  <div class="nt-set nt-switch">
+    <svg class="nt-art" viewBox="0 0 1600 900" aria-hidden="true">
+      <defs>
+        <pattern id="nt-brick" class="nt-bricks" width="120" height="68" patternUnits="userSpaceOnUse"><rect width="120" height="68"/><rect class="is-1" x="3" y="3" width="114" height="28" rx="4"/><rect class="is-2" x="-57" y="37" width="114" height="28" rx="4"/><rect class="is-3" x="63" y="37" width="114" height="28" rx="4"/></pattern>
+        <radialGradient id="nt-torch"><stop offset="0" stop-color="#fff3bf" stop-opacity=".62"/><stop offset=".62" stop-color="#ffd43b" stop-opacity=".2"/><stop offset="1" stop-color="#ffd43b" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect x="-700" width="3000" height="900" fill="url(#nt-brick)"/><rect x="-700" width="3000" height="900" fill="#212529" opacity=".36"/>
+      <ellipse cx="800" cy="450" rx="640" ry="450" fill="url(#nt-torch)"/>
+      <g stroke="#212529" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M770 0h60v190h-60zM770 716h60v190h-60z" fill="#868e96"/>
+        <rect x="610" y="180" width="380" height="540" rx="26" fill="#ced4da"/><rect x="646" y="216" width="308" height="468" rx="14" fill="#868e96"/>
+        # for x, y in [(628, 198), (972, 198), (628, 702), (972, 702)]
+          <path d="M{{x - 5}} {{y}}h10" stroke-width="7"/>
+        # endfor
+        <rect x="676" y="236" width="248" height="86" rx="10" fill="#212529"/><rect x="676" y="578" width="248" height="86" rx="10" fill="#212529"/>
+        <path d="M740 336h26v34h-26zM834 336h26v34h-26zM740 530h26v34h-26zM834 530h26v34h-26z" fill="#fcc419"/>
+        <g class="nt-lever"><path d="M740 450V352h26v98zM834 450V352h26v98z" fill="#f08c00"/><path d="M728 340h144v34H728z" fill="#e03131"/><rect x="782" y="300" width="36" height="56" rx="12" fill="#212529"/></g>
+        <rect x="726" y="432" width="148" height="36" rx="10" fill="#495057"/>
+        <g class="nt-arm"><path d="M880 300L1000 246 1700 480V760L1010 400 900 366z" fill="#c92a2a"/><path d="M1010 270L1700 506M1006 298L1700 556" stroke="#fff" stroke-width="15"/><path d="M968 262L994 250 1012 398 986 388z" fill="#fcc419"/><path d="M770 316Q764 292 786 288L880 280Q936 272 974 264L990 384Q930 392 880 378L800 372Q776 372 776 352z" fill="#ffa94d"/><path d="M780 330H846M784 350H850" fill="none" stroke-width="6"/></g>
+      </g>
+      <text class="nt-lit is-old" x="800" y="299" font-size="64" text-anchor="middle">{{show.year - 1}}</text><text class="nt-lit is-new" x="800" y="641" font-size="64" text-anchor="middle">{{show.year}}</text>
+      <g class="nt-spark" fill="none" stroke="#ffe066" stroke-width="10" stroke-linecap="round"><path d="M700 520L640 480 660 540 590 540M900 520L960 480 940 540 1010 540M800 560V620"/></g>
+    </svg>
+  </div>
+# endmacro
+
+## One number as a glass tube, on 80 by 120.
+# macro tube(digit)
+  # set line = {
+    '0': 'M40 6Q8 6 8 60T40 114 72 60 40 6z', '1': 'M18 30L44 6V114', '2': 'M10 34Q10 6 40 6T70 36Q70 58 46 78L10 114H74', '3': 'M10 22Q20 6 40 6 68 6 68 32T34 58Q72 58 72 86T40 114Q16 114 8 96',
+    '4': 'M56 114V6L6 82H76', '5': 'M68 6H18L12 54Q24 46 42 46 74 46 74 80T40 114Q18 114 8 98', '6': 'M64 14Q52 6 40 6 8 6 8 66T40 114 72 80 40 48 10 72', '7': 'M8 8H74L32 114', '8': 'M40 56Q12 54 12 30T40 6 68 30 40 56Q8 58 8 86T40 114 72 86 40 56z', '9': 'M16 106Q28 114 40 114 72 114 72 54T40 6 8 40 40 72 70 48',
+  }[digit]
+  <path class="nt-gas" d="{{line}}"/><path class="nt-glass" d="{{line}}"/>
+# endmacro
+
+## The new year, the way they write it in the desert: a sign with a star on top.
+# macro neon(show)
+  <div class="nt-set nt-neon">
+    <svg class="nt-art" viewBox="0 0 1600 900" aria-hidden="true">
+      <g class="nt-sign">
+        <path class="nt-board" d="M800 120Q1130 132 1250 250 1330 350 1240 520 1130 690 800 706 470 690 360 520 270 350 350 250 470 132 800 120z"/>
+        <path class="nt-bulbs" d="M800 142Q1118 152 1232 262 1306 354 1222 510 1118 668 800 684 482 668 378 510 294 354 368 262 482 152 800 142z"/>
+        <path class="nt-board" d="M770 700h20v210h-20zM810 700h20v210h-20z"/>
+        <g class="nt-star" transform="translate(800 92)"><path d="M0 -88L20 -26 84 -28 32 10 54 72 0 34 -54 72 -32 10 -84 -28 -20 -26z"/></g>
+        # for letter in 'WELCOME'
+          <g class="nt-coin" style="--n: {{loop.index0}}"><rect x="{{562 + loop.index0 * 69}}" y="176" width="62" height="62" rx="27"/><text x="{{593 + loop.index0 * 69}}" y="222" font-size="44" text-anchor="middle">{{letter}}</text></g>
+        # endfor
+        <text class="nt-script" x="800" y="312" font-size="76" text-anchor="middle">to Fabulous</text>
+        <g class="nt-digits" transform="translate(462 336) scale(2.05)">
+          # for digit in show.year|string
+            <g class="nt-digit is-{{loop.index}}" transform="translate({{loop.index0 * 84}} 0)">{{tube(digit)}}</g>
+          # endfor
+        </g>
+        <text class="nt-place" x="800" y="640" font-size="33" text-anchor="middle">AVENUE P · NEW YORK</text>
+      </g>
+    </svg>
+  </div>
+# endmacro
+
+## One of the dancers: a chip out of its box.
+# macro fry(n)
+  <g class="nt-fry is-{{n % 2}}">
+    <g stroke="#212529" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+      <g class="nt-leg is-back"><path d="M16 196V282" stroke-width="22"/><path d="M16 196V282" stroke="#495057" stroke-width="13"/><path d="M8 274H28L46 292Q48 300 40 300H10z" fill="#e03131"/></g>
+      <g class="nt-leg is-front"><path d="M-14 196V282" stroke-width="22"/><path d="M-14 196V282" stroke="#495057" stroke-width="13"/><path d="M-22 274H-2L16 292Q18 300 10 300H-20z" fill="#e03131"/></g>
+      <path d="M-26 10L20 4 28 168 -20 170z" fill="#ffe066"/><path d="M-26 10L20 4 21 22 -25 28z" fill="#fff3bf"/>
+      <path d="M-21 52h18v8a8 8 0 0 1-8 8h-2a8 8 0 0 1-8-8zM2 50h18v8a8 8 0 0 1-8 8h-2a8 8 0 0 1-8-8z" fill="#212529"/><path d="M-12 84Q2 98 16 82" fill="none"/>
+      <path d="M-42 138L-26 126H28L44 138 34 204Q0 216 -32 204z" fill="#e03131"/><path d="M-42 138Q-34 152 -24 138 -12 152 0 138 12 152 24 138 34 152 44 138" fill="none" stroke="#fff"/>
+      <path d="M-20 8L-24 -38Q0 -46 22 -40L20 4z" fill="#343a40"/><path d="M-21 -8Q0 -2 21 -10L20 4Q0 10 -20 8z" fill="#fcc419"/><path d="M-36 8Q0 -4 36 4 40 14 30 14 0 8 -30 18 -40 16 -36 8z" fill="#343a40"/>
+    </g>
+  </g>
+# endmacro
+
+## The show of the first minute. names: whoever is in the square.
+# macro chorus(show, wishes)
+  <div class="nt-set nt-chorus">
+    <svg class="nt-art" viewBox="0 0 1600 900" aria-hidden="true">
+      <path class="nt-beam is-1" d="M200 -40L-80 900H420z"/><path class="nt-beam is-2" d="M800 -60L560 900H1040z"/><path class="nt-beam is-3" d="M1400 -40L1180 900H1680z"/>
+      <path d="M-700 834Q800 752 2300 834V900H-700z" fill="#862e9c"/><path d="M-700 834Q800 752 2300 834" fill="none" stroke="#fcc419" stroke-width="8"/>
+      # for n in range(9)
+        <g transform="translate({{800 + (n - 4) * 132}} {{520 - 4 * (4 - (n - 4)|abs)}})">{{fry(n)}}</g>
+      # endfor
+      # for n in range(-5, 22)
+        <rect class="nt-bulb is-{{n % 3}}" x="{{20 + n * 97}}" y="{{816 + 0.16 * (n - 8) ** 2}}" width="18" height="18" rx="7"/>
+      # endfor
+    </svg>
+    <p class="nt-happy">Happy New Year</p>
+    <p class="nt-wishes" aria-hidden="true">{% for wish in wishes %}<span style="--at: {{loop.index0}}">{{wish}}</span>{% endfor %}</p>
+  </div>
+# endmacro
