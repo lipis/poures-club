@@ -14687,6 +14687,9 @@ class AppTest(unittest.TestCase):
           with self.app.test_request_context('/'):
             place = branch.place(step)
           self.assertIn('id="%s"' % step.at[1:], self.page(place.split('#')[0]), place)
+      # What goes from their own WhatsApp looks like that, and the rest like a notification.
+      chats = any(step.chat for step in training.steps_of(branch))
+      self.assertEqual('role="img" aria-label="WhatsApp"' in self.training_page(branch.key), chats)
       for lang in i18n.LANGUAGES[1:]:
         self.client.get('/lang/%s/' % lang)
         page = self.training_page(branch.key)

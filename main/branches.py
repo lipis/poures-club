@@ -42,10 +42,11 @@ LISTENS = my_runs.OWNER
 BRANCHES = {}  # by key, in the order of the control room
 
 # A step of a training (training.py). key: saved, so it never changes. title: what to do. text:
-# a line about it. tap, say: what it is tried on, right there on the page. at: its place in the
+# a line about it. tap, say: what it is tried on, right there on the page. chat: whether what
+# they say goes from their own WhatsApp, and not as a notification of ours. at: its place in the
 # room, like '#members'. seen: for what the site finds out by itself, whether they have done it.
 Step = collections.namedtuple(
-  'Step', 'key title text tap say at seen', defaults=('', None, '', '', None)
+  'Step', 'key title text tap say chat at seen', defaults=('', None, '', False, '', None)
 )
 
 # Somebody made up, or two of them, as [(name, a line about them)], with a button `do` on each.
@@ -470,6 +471,7 @@ class Academy(Branch, key='academy'):
       'Στείλε ένα μπράβο',
       'Όποιος κάνει ρεκόρ περιμένει μια κουβέντα, και σε περιμένει ήδη γραμμένη.',
       say='Μπράβο για το ρεκόρ! Το είδα.',
+      chat=True,
     ),
   )
 
@@ -522,6 +524,7 @@ class AcademyTennis(Academy, key='academy-tennis'):
       'Γράψε σε κάποιον που λείπει',
       'Όποιος λείπει καιρό από το γήπεδο θέλει ένα μήνυμα.',
       say='Το γήπεδο ρωτάει πού είσαι. Παίζουμε;',
+      chat=True,
       at='#players',
     ),
   )

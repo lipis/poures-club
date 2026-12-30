@@ -110,6 +110,7 @@ def branch_training(key):
     seen=seen,
     one=branch,
     mine=mine,
+    name=(me.nickname or me.name) if mine else '',
     asked=branch_talk.asked(branch, me) if mine else {},
     is_fresh=branch_talk.is_fresh,
     listener=branches.listener(),

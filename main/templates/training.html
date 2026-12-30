@@ -36,16 +36,21 @@
   </div>
 # endmacro
 
-## The same for a message: what it looks like on a phone.
-# macro say_try(text)
-  # set signature = _(one.title) ~ ' · ' ~ _(one.name)
+## The same for a message: what it looks like on a phone, as a notification of ours or from their
+## own WhatsApp.
+# macro say_try(step)
+  # set signature = _(one.title) ~ '\u00a0· ' ~ _(one.name)
   <div class="try is-message" data-try>
     <p class="try-label">{{_('Δοκίμασέ το εδώ')}}</p>
-    <textarea class="form-control" rows="2" maxlength="300" aria-label="{{_('Το μήνυμά σου')}}" data-try-text>{{_(text)}}</textarea>
-    <button type="button" class="btn btn-default" data-try-do><span class="bi bi-send" aria-hidden="true"></span> {{_('Στείλε')}}</button>
+    <textarea class="form-control" rows="2" maxlength="300" aria-label="{{_('Το μήνυμά σου')}}" data-try-text>{{_(step.say)}}</textarea>
+    <button type="button" class="btn btn-default" data-try-do><span class="bi bi-{{'whatsapp' if step.chat else 'send'}}" aria-hidden="true"></span> {{_('Στείλε')}}</button>
     <div class="try-phone">
-      <img src="{{logo_url()}}" alt="">
-      <div><b>{{signature}}</b> <small>{{_('τώρα')}}</small> <p data-try-said></p></div>
+      # if step.chat
+        <span class="bi bi-whatsapp" role="img" aria-label="WhatsApp"></span>
+      # else
+        <img src="{{logo_url()}}" alt="">
+      # endif
+      <div><b>{{name if step.chat and name else signature}}</b> <small>{{_('τώρα')}}</small> <p data-try-said></p></div>
     </div>
     <p class="try-end" role="status"><span>{{_('Έτσι το βλέπουν στο κινητό τους. Αυτό εδώ δεν πήγε σε κανέναν.')}}</span> {{undo_tap()}}</p>
   </div>
@@ -138,7 +143,7 @@
         # if step.tap
           {{tap_try(step.tap)}}
         # elif step.say
-          {{say_try(step.say)}}
+          {{say_try(step)}}
         # endif
         # if not row.done
           {{taps(step)}}

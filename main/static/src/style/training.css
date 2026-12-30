@@ -459,16 +459,19 @@
   }
 }
 .try-end {
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
   .training-body & {
     margin-top: 12px;
     font-size: 15px;
     line-height: 1.4;
   }
+  > span {
+    flex: 1 1 190px;
+  }
   .btn {
-    flex: none;
+    margin-left: auto;
   }
 }
 /* A notification, as the others see it. */
@@ -480,21 +483,33 @@
   background: var(--oc-white);
   box-shadow: var(--ui-shadow-lg);
   line-height: 1.4;
-  img {
+  img,
+  > .bi {
     flex: none;
     width: 38px;
     height: 38px;
     border-radius: 9px;
   }
+  > .bi {
+    background: var(--oc-green-7);
+    color: var(--oc-white);
+    font-size: 23px;
+    line-height: 38px;
+    text-align: center;
+  }
   > div {
+    display: grid;
     flex: 1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    align-items: baseline;
     min-width: 0;
   }
   small {
-    float: right;
     color: var(--ui-muted);
   }
   p {
+    grid-column: 1 / -1;
     overflow-wrap: anywhere;
     white-space: pre-line;
   }
