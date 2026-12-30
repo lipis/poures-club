@@ -31805,6 +31805,7 @@ class AppTest(unittest.TestCase):
       '/family/homes/1/letter/',
       '/family/homes/1/close/',
       '/family/homes/1/head/',
+      '/family/homes/1/look/',
       '/family/homes/key/',
       '/family/homes/ideas/',
       '/family/homes/ideas/1/',
@@ -33239,6 +33240,75 @@ class AppTest(unittest.TestCase):
     tap('ideas/%d/' % idea.key.id(), **{'is': 'gone'})
     self.assertIsNone(ideas.query().get())
     self.assertEqual(people.query(people.home == his.home).count(), 1)
+
+  def test_a_house_can_look_its_own_way(self):
+    from unittest import mock
+
+    import family_card
+    import family_crooked
+    import family_homes
+    import family_space
+
+    opener = self.start_family()
+    hers, his = self.open_house(self.carol, came=False), self.open_house(self.bob, 'm')
+    page = lambda path='/family/': self.client.get(path).get_data(as_text=True)
+    look = lambda house, key: self.client.post('/family/homes/%s/look/' % house, data={'look': key})
+    crooked = lambda path='/family/': 'is-crooked' in re.search(r'<html[^>]*', page(path))[0]
+    self.assertEqual(set(family_card.PAINTS), set(family_homes.LOOKS_BY_KEY))
+    self.login(opener)
+    plain = self.client.get(self.invitation('carol') + 'card.jpg').data
+    self.assertEqual(
+      look(hers.key.id(), 'crooked').location, '/family/homes/#house-%d' % hers.key.id()
+    )
+    self.assertEqual(look(hers.key.id(), 'pink').status_code, 400)
+    self.assertEqual(look(5, 'crooked').status_code, 404)
+    self.assertEqual(look('keeper', 'crooked').status_code, 404)
+
+    # It is only that house, wherever it is seen: from the street, in its letter and in it.
+    street = page('/family/homes/')
+    self.assertEqual(street.count('street-front is-crooked'), 1)
+    self.assertFalse(crooked('/family/homes/'))
+    self.assertFalse(crooked())
+    desk = '/family/homes/%d/letter/' % hers.key.id()
+    self.assertTrue(crooked(desk))
+    self.assertIn('ΥΓ. Η πόρτα τρίζει.', page(desk))
+    self.sign_out()
+    self.assertTrue(crooked(self.invitation('carol')))
+    card = self.client.get(self.invitation('carol') + 'card.jpg').data
+    self.assertNotEqual(card, plain)
+    self.login(self.carol)
+    self.client.post('/family/homes/enter/', data={'home': hers.home})
+    data = {'nickname': 'Zoe', 'relation': 'daughter', 'birthday': self.ago(6)}
+    self.client.post('/family/', data=data)
+    paths = ['/family/', '/family/tour/', '/family/space/', '/family/generations/']
+    paths += ['/family/@zoe/' + rest for rest in ('', 'draw/', 'bell/')]
+    paths += ['/family/%d/' % self.model.FamilyPerson.get_by('username', 'zoe').key.id()]
+    for path in paths:
+      self.assertTrue(crooked(path), path)
+    with mock.patch.object(family_space, 'santa', return_value=None):
+      inside = page()
+    self.assertEqual(inside.count('data-secret='), 7)
+    self.assertTrue(any(said in inside for said in family_crooked.SAYINGS))
+    # How it looks is for those who keep the list.
+    self.assertEqual(look(hers.key.id(), '').status_code, 404)
+    self.login(self.bob)
+    self.assertFalse(crooked())
+    self.assertNotIn('data-secret=', page())
+    self.assertEqual(look(his.key.id(), 'crooked').status_code, 404)
+
+    # The head picks as well, and whoever has a key finds it as it is.
+    self.login(opener)
+    self.client.post('/family/homes/enter/', data={'home': hers.home})
+    self.assertTrue(crooked())
+    self.client.post('/family/homes/enter/', data={'home': 'keeper'})
+    self.assertFalse(crooked())
+    self.client.post('/family/homes/%d/head/' % hers.key.id())
+    self.login(self.carol)
+    self.assertEqual(look(his.key.id(), 'crooked').status_code, 302)
+    self.assertEqual(look(hers.key.id(), '').status_code, 302)
+    self.assertFalse(crooked())
+    self.login(self.bob)
+    self.assertTrue(crooked())
 
   def test_what_another_keeper_sees_of_a_member(self):
     """Their name. The rest is on their profile, until they come in."""

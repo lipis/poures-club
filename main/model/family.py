@@ -64,9 +64,10 @@ class FamilyPerson(AtHome, model.Base):
   face = ndb.IntegerProperty(default=0, indexed=False)
   # Taken out. Kept only so that it can be undone, until the next one.
   gone = ndb.BooleanProperty(default=False)
-  # Of a keeper (family_homes.py): whether they are the head of all the families, and
-  # whether the head may come into this house.
+  # Of a keeper (family_homes.py): whether they are the head of all the families, how their
+  # house looks, and whether the head may come into it.
   heads = ndb.BooleanProperty(default=False, indexed=False)
+  look = ndb.StringProperty(default='', indexed=False)  # of the house, family_homes.LOOKS
   lets_in = ndb.BooleanProperty(default=False, indexed=False)
 
   @property
