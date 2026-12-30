@@ -15,6 +15,7 @@ same every time, until settle() writes it down: every morning, and before anybod
 
 from collections import Counter
 from collections import namedtuple
+from datetime import datetime
 import hashlib
 import hmac
 
@@ -23,6 +24,7 @@ from google.appengine.ext import ndb
 import clubs
 import config
 import model
+import poker_career
 from poker_cast import BY_KEY
 from poker_cast import CAST
 import poker_stats
@@ -115,6 +117,32 @@ def owner(among):
 def masked(among):
   """The same players for whoever isn't in the club: what isn't there can't get out."""
   return [player._replace(user=None, stats=None) for player in among]
+
+
+# A line of the table of all time (macro/poker_career.html). user: only for the club.
+Great = namedtuple('Great', 'persona user career hand')
+
+
+def careers(nights, among):
+  """{key of a persona: poker_career.Career} of whoever among them has played a tournament.
+  nights: poker_store.played(). There is nothing in one that has to be masked()."""
+  keys = {player.user.key.id(): player.persona.key for player in among}
+  made = poker_career.careers(nights, poker_store.elo(nights)[1], keys, datetime.utcnow())
+  return {keys[user_id]: career for user_id, career in made.items()}
+
+
+def all_time(nights, among, inside=False):
+  """The table of all time. inside: whether it is for the club."""
+  greats = [
+    Great(
+      BY_KEY[key],
+      next(player.user for player in among if player.persona.key == key) if inside else None,
+      career,
+      poker_career.hand(BY_KEY[key].hand, career),
+    )
+    for key, career in careers(nights, among).items()
+  ]
+  return sorted(greats, key=lambda great: poker_career.greatness(great.career))
 
 
 # The card room as one of the club sees it (macro/poker_room.html). owner: 'there' when he

@@ -25295,6 +25295,57 @@ class AppTest(unittest.TestCase):
         page = page[page.index('persona-page') : page.index('class="footer"')]
         self.assertNotRegex(page, '[α-ωά-ώ]', (lang, path))
 
+  def test_the_career_of_a_persona(self):
+    import i18n
+    import poker_persona
+    import poker_store
+
+    self.poker_players()
+    alice, bob = [self.persona_of(db) for db in (self.alice, self.bob)]
+    url = '/clubs/poker/players/%s/' % bob
+    # Everybody has two cards from the start, and nobody is great yet.
+    for user_db in (self.alice, None):
+      self.login(user_db) if user_db else self.client.get('/signout/')
+      page = self.page(url)
+      self.assertIn('Το flop έρχεται με το πρώτο τουρνουά.', page)
+      self.assertIn('Το βάθρο περιμένει.', page)
+      self.assertEqual(page.count('aria-label="Κλειστό φύλλο"'), 5)
+      self.assertNotIn('id="all-time"', self.page('/clubs/poker/'))
+    self.tournament_of(self.bob, self.alice, at=datetime(2026, 1, 10, 20))
+    self.tournament_of(self.bob, self.alice, at=datetime(2026, 2, 10, 20))
+    self.tournament_of(self.alice, self.bob, at=datetime(2026, 3, 10, 20))
+    careers = poker_persona.careers(poker_store.played(), poker_persona.players())
+    self.assertEqual((careers[bob].podium, careers[alice].podium), ((2, 1, 0), (1, 2, 0)))
+    self.assertEqual((careers[bob].rank, careers[alice].rank, careers[alice].days), (1, 2, 0))
+    self.assertEqual(careers[bob].days, (datetime.utcnow() - datetime(2026, 1, 10, 20)).days + 1)
+
+    def board():
+      page = self.page('/clubs/poker/')
+      return re.search('<section class="career-ever" id="all-time">.*?</section>', page, re.S)[0]
+
+    for _user_db in self.outside_the_club():
+      page = self.page(url)
+      page = page[page.index('persona-page') : page.index('class="footer"')]
+      self.assertIn('aria-label="1η θέση: 2, 2η θέση: 1, 3η θέση: 0"', page)
+      self.assertEqual(re.findall(r'<b>(#\d)</b></li>', page), ['#1', '#1', '#2'])
+      self.assertEqual(page.count('aria-label="Κλειστό φύλλο"'), 2)
+      great = board()
+      self.assertLess(great.index(bob), great.index(alice))
+      self.assertEqual(great.count('Το καλύτερο χέρι τώρα'), 1)
+      # When it was, for how much and who they are is nobody's business.
+      for word in ('Alice', 'Bob', '€', 'Ιανουαρίου', 'Μαρτίου', '/poker/9', 'Freezeout'):
+        self.assertNotIn(word, page + great)
+    for lang in i18n.LANGUAGES[1:]:
+      self.client.get('/lang/%s/' % lang)
+      self.assertNotRegex(board(), '[α-ωά-ώ]', lang)
+    self.client.get('/lang/el/')
+    # The club knows who is great, and finds itself there.
+    self.login(self.alice)
+    great = board()
+    self.assertLess(great.index('<b>Bob</b>'), great.index('<b>Alice</b>'))
+    self.assertEqual(great.count('<li class="me">'), 1)
+    self.assertIn('<b>Alice</b>', great[great.index('<li class="me">') :])
+
   def test_poker_a_persona_is_picked_with_a_tap(self):
     import poker_cast
 
