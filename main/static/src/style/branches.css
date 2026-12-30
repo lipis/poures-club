@@ -419,6 +419,7 @@
 }
 .branch-note-answer {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   max-width: 760px;
   margin-top: 10px;
@@ -426,7 +427,7 @@
     display: flex;
     gap: 8px;
     margin: 0;
-    &:first-child {
+    &:has(.form-control) {
       flex: 1;
       min-width: 0;
     }
@@ -436,5 +437,11 @@
   }
   @media (--phone) {
     margin-left: -52px; /* under the face */
+    .is-hire {
+      flex: 1 0 100%;
+      .btn {
+        flex: 1;
+      }
+    }
   }
 }

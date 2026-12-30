@@ -52,7 +52,7 @@
       # else
         <div class="branch-note-answer">
           # if one.job and one.branch in free
-            <form method="POST" action="{{url_for('admin_branch', key=one.branch.key)}}">
+            <form class="is-hire" method="POST" action="{{url_for('admin_branch', key=one.branch.key)}}">
               {{undo_form().csrf_token}}
               <input type="hidden" name="to" value="{{one.user_db.key.id()}}">
               <button class="btn btn-primary"><span class="bi bi-pen-fill" aria-hidden="true"></span> Hire</button>
