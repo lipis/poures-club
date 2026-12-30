@@ -3,14 +3,15 @@ somebody plays (control/tv.py).
 
 There are no advertisers. An ad is the crew's own news dressed up as something from TV: a
 medicine for whoever just lost Elo, the place above yours as a flat for sale, the last
-game of chess, a shop with potatoes that knows nothing about its basement. Everything one
-of them says is true.
+game of chess, a pub that knows nothing about its basement. Everything one of them says is
+true.
 
 They are targeted. Each kind has a function here that takes a Viewer and answers with what
 the ad needs, or None when it has nothing to say to them, and each says on the screen why
 it is there. Nobody is asked what they like, and nothing about it is saved: the reasons
 are what the site knows anyway, their clubs, their last match and the two on the court.
-What somebody skips or opens stays in their own browser (site/tv.ts).
+What somebody skips or opens stays in their own browser (site/tv.ts). The music is another
+thing (gigs.py): somebody puts it on by hand, the same for everybody.
 
 They are called spots everywhere, also in the addresses and the classes: a browser that
 blocks ads would block these as well.
@@ -45,6 +46,7 @@ from i18n import gettext as _
 import live_store
 import match_cache
 import model
+import poker_club
 import rating
 import slam_store
 import slips
@@ -538,15 +540,15 @@ def food_of_place(key):
 ###############################################################################
 # The other clubs
 ###############################################################################
-@spot('potatoes', clubs.POKER, 'POURES POTATOES', 'Νυχτερινή ζώνη')
-def potatoes(viewer):
-  """The shop over a closed club: the same for everybody, whoever is in it too, who may not
-  be watching alone."""
+@spot('pub', clubs.POKER, poker_club.PUB.upper(), 'Νυχτερινή ζώνη')
+def pub(viewer):
+  """The pub over a closed club (poker_club.py): the same for everybody, whoever is in it too,
+  who may not be watching alone."""
   return dict(
     near=REST,
     url=flask.url_for('club_poker'),
-    why=_('Το βλέπεις γιατί από εκεί κάτω στην TV βγαίνει μόνο το μαγαζί.'),
-    news='Poures Potatoes: %s' % _('Για το υπόγειο δεν ξέρουμε τίποτα.'),
+    why=_('Το βλέπεις γιατί από εκεί κάτω στην TV βγαίνει μόνο η παμπ.'),
+    news='%s: %s' % (poker_club.PUB, _('Για το υπόγειο δεν ξέρουμε τίποτα.')),
   )
 
 

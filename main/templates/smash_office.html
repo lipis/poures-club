@@ -1,5 +1,6 @@
 # extends 'base.html'
 
+# import 'macro/branch.html' as branch with context
 # from 'macro/bet.html' import csrf with context
 # from 'live/board.html' import on_air
 # from 'macro/slip.html' import chip, coupon, sign, small_face with context
@@ -77,6 +78,21 @@
       <div><dt>{{_('Μάρκες στο ταμείο')}}</dt><dd>{{office.on|sum(attribute='db.chips')|num}}</dd></div>
       <div><dt>{{_('Ευρώ στα κουπόνια')}}</dt><dd>{{slips_on|sum(attribute='pot')}} €</dd></div>
     </dl>
+
+    {{branch.card('stoixismash')}}
+
+    <section>
+      <h2>{{_('Ως πότε ποντάρουν')}}</h2>
+      <div class="smash-ways office-until">
+        # for said, text in (('half', _('Μέση 1ου σετ')), ('set', _('Τέλος 1ου σετ')), ('match', _('Ώσπου να κριθεί')))
+          <form method="POST" action="{{url_for('smash_until', said=said)}}">
+            {{csrf()}}
+            <button type="submit" {{'aria-current="true"'|safe if until == said}}>{{text}}</button>
+          </form>
+        # endfor
+      </div>
+      <p class="office-none">{{slip_until()}} {{_('Ισχύει για τα ευρώ και τις μάρκες, και στον αγώνα που παίζεται τώρα.')}}</p>
+    </section>
 
     {{people(office.asked, _('Περιμένουν υπογραφή'), is_asking=true)}}
 

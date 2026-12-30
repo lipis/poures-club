@@ -16,11 +16,17 @@ The short list. If you want to change something here, talk about it first.
   a court or a table.
 - **Photos come from Google Photos, or not at all.** Nobody uploads them. The
   one exception is a profile picture taken with the phone there and then.
+- **One small question a day, and "later" is an answer.** What somebody could still add to
+  a page of theirs, a photo or a word, is asked for one thing at a time. Nobody counts what
+  is left, nothing waits for it, and whatever they give finds its own place.
 - **Undo instead of "are you sure?"** Only what is gone for good asks first.
 - **Ten minutes to change your mind.** Nobody hears that they are invited, or that
   somebody said no, before that. What was sent by a slip was never sent.
 - **Not everything is worth a notification.** The poker night happens anyway, so nobody
-  gets one about a missing deck. Whoever looks sees it, and one tap says who brings it.
+  gets one about a missing deck. Whoever looks sees it, and one tap says who brings it, theirs
+  or the host's.
+- **Everybody with their own deck, and nobody pushed.** What is missing has a link to where
+  to get it, and that's all: nobody counts who always comes without.
 - **Strict about results and money, easy about the rest.** The pot, the places
   and the scores must be right. The clock and the seats are up to the table.
 - **A bet is always for the same thing:** a dinner for two, up to 100 €. Enough to
@@ -70,11 +76,20 @@ The short list. If you want to change something here, talk about it first.
   charge. The same for the Google project that keeps the data.
 - **Captains run their club, founders back them up.** A founder can do all of it
   too, and the site says so whenever they act in somebody else's club.
+- **Whoever runs something gets rules, not settings.** What they can do, what isn't theirs
+  and what we ask of them: a few short lines on their own page, read once, and the same for
+  whoever has it next. Who runs what is given in one place.
+- **"Just a simple thing to talk to me."** Whoever runs something has one box to say what is
+  missing or what happened. Nothing else to fill in, and somebody answers.
 - **Whoever runs a club puts people in it.** Anybody can sign up and look around, and
   nobody gets into a club alone. For now they can't even ask: every club is locked.
 - **"What's your tennis nationality?"** The page of a player is about their tennis, as on
   the ATP's site, and what they say about it is for fun: any flag, one tap for everything,
   and nobody types. It changes on a page of its own that changes nothing else.
+- **Everybody is on the tour, wherever they are.** Before the Finals each of them is
+  somewhere, with a picture of the place and a joke: six places, one tap, and nobody types.
+  What nobody has said is always written as a rumour, and only a player can say that they
+  have retired. The coach is a voice on the phone and never a face.
 - **In a team a member is a member first.** They are the first ones to pick from, and what
   they do for another member is their second job: nothing else changes for them. Whoever is
   in one from outside only watches, and touches nothing but their own profile, their own
@@ -109,7 +124,10 @@ The short list. If you want to change something here, talk about it first.
   for its members and the admins, and nobody else hears a word of it, on no page, picture,
   ad or link. Only the game comes out, once it is over: the Elo and how they finished, next
   to the character that each of them is out there, never to their name or to the night it
-  was. A founder who isn't in it can put people in, and no more.
+  was. The story of a night stays inside too, until the captain or an admin lets that one
+  out, with the characters in it, no money and no day. A founder who isn't in it can put
+  people in, and watch what the club puts on for them, with the characters and without a
+  name, an amount or a place.
 - What somebody puts on a bet, wins or owes is for signed-in tennis people, and what they
   put on a live match is for every signed-in member. The bill of
   a dinner is for whoever is at the table, and a guest sees only their own part.
@@ -122,9 +140,16 @@ The short list. If you want to change something here, talk about it first.
   their rides and the total of the rest leave it, never a route or a heart rate.
 - No map says where somebody lives: a route on it begins and ends a little way from the
   door (`doors.py`).
+- The photo of somebody's poker place is for whoever is invited to a night there, until
+  it's over, and for whoever runs the club. The rest see that the place has rules, and no
+  photo.
+- Of the kids at a poker place the site knows only that there are some. It never asks how
+  many they are, how old, or what they are called.
 - Private pages answer "not found", so nobody can even tell they exist.
 - What is about one person is theirs: they decide who else sees it, and they can
   change their mind.
+- What somebody says from the page of what they run is for whoever answers them, and the
+  other admins don't read it.
 - The photos of a match are for everybody, and so is what the two said after it. Whoever
   added one can take it down, and so can an admin. A deleted member's photos and words go
   with them.
@@ -133,7 +158,8 @@ The short list. If you want to change something here, talk about it first.
   what they watched, until they sign in. Of an umpire who isn't on the site it keeps only
   the name, and not the number that the chair was sent to.
 - An ad on Poures TV says why you see it, and nothing that you can't find on the site
-  yourself. What you skip or open stays in your browser.
+  yourself, unless whoever it is about put it there. What you skip or open stays in your
+  browser.
 - A message to members isn't kept anywhere.
 - No member data in the repository: code, tests, issues, pictures, anything.
 - What is hidden on the site stays hidden in the docs, the issues and the pull
@@ -147,6 +173,8 @@ The short list. If you want to change something here, talk about it first.
   deleted one shows as "Former member".
 - A face in a ranking opens the page of that member here, not on Garmin. We are a club:
   the same numbers may be elsewhere, but we stay in here.
+- Whoever runs or rides is an animal, and no two are the same. It comes out of what they have
+  done, so nobody chooses one, and the page about it has more love than numbers.
 - Everybody's running and cycling records come from one place, never two: Garmin,
   unless they pick an Apple Watch or Strava. Those two let no site show somebody's
   numbers to the others, so there the members bring their own file.
@@ -155,11 +183,17 @@ The short list. If you want to change something here, talk about it first.
 
 - Greek, English, Spanish and Danish, everything in all four. Greek is the
   original. Admin pages are only in English.
-- One palette (Open Color), one icon set (Bootstrap Icons), no circles.
+- One palette (Open Color), one icon set (Bootstrap Icons), no circles. A poker chip is a
+  picture of something round, so it may be.
+- There is one set of chips, and one drawing of it, for every page and for whoever makes the
+  real ones. Its colours are the ones we play with.
 - A flag next to a name is that of whoever comes from outside for a team, or the tennis
   nationality of a member, in tennis and in the teams. The club has a flag too, a potato,
-  for whoever hasn't picked one. In poker it is the one of their character. Where a member
-  lives shows only in the chess club.
+  for whoever hasn't picked one. In poker it is the one of their character, and in chess
+  another one that they pick, which starts as the one of their account on chess.com. Where a
+  member lives shows nowhere.
+- Nothing says who stands better in a game of chess that is still being played. The bar next
+  to it is only the pieces on the board, and Stockfish gets to see it when it's over.
 - The logo is a potato. It belongs to all the clubs, so it carries nothing of
   any one of them. The one of the Academy has come up, and its branch has the name of the
   place on its leaves.

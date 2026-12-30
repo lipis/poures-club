@@ -1,6 +1,7 @@
 # extends 'base.html'
 # import 'macro/family.html' as fam with context
 # import 'macro/family_space.html' as space with context
+# import 'macro/family_crooked.html' as den with context
 # import 'macro/forms.html' as forms with context
 # import 'macro/google_contacts.html' as contacts with context
 # import 'macro/google_photos.html' as google with context
@@ -8,7 +9,8 @@
 ## The family (family.py): a house with a floor for each generation, what is
 ## coming to them (family_clock.py), and their photos by year. Only its keeper
 ## sees the forms. The way to change somebody and the one to invite them are for whoever
-## runs their card (family.runs): the keeper, and of a small one the parents.
+## runs their card (family.runs): the keeper, and of a small one the parents. Whoever is
+## in here with a key (family_homes.py) sees it all as the keeper does.
 
 ## Somebody at the year they were born. The whole of their card leads to their
 ## life, if the birthday is known. One of the small has a toy on it too: their
@@ -68,7 +70,7 @@
   # set hung = fridge|length + blank|length
   # if hung
     <section class="family-fridge" id="fridge" style="--phone: {{in_a_row(hung, 2)}}; --wide: {{in_a_row(hung, 4 if hung > 6 else 3)}}">
-      {{stands('sls', 'is-on-fridge')}}
+      {{stands('sls', 'is-on-fridge', odd='jar')}}
       # set title = _('Το ψυγείο μας')
       ## Letters of all colours, as the magnets they are.
       <h2 aria-label="{{title}}">
@@ -92,25 +94,39 @@
   # endif
 # endmacro
 
-## Until Santa comes there are rockets all around.
-# macro stands(key, class='')
-  # if santa
+## Until Santa comes there are rockets all around. In the crooked house there is always
+## something odd in the same places.
+# macro stands(key, class='', odd='')
+  # if crooked
+    {{den.odd(odd, class) if odd}}
+  # elif santa
     {{space.pad(rockets[key], class)}}
   # endif
+# endmacro
+
+# macro heading(text, tag='h2')
+  <{{tag}}{% if crooked %} aria-label="{{text}}"{% endif %}>{{den.letters(text) if crooked else text}}</{{tag}}>
 # endmacro
 
 # block content
   # set small = floors|map(attribute='small')|sum(start=[])
   # set own = lives[me.id].toy if me.id in lives
-  <header class="family-hero{{' is-santa' if santa}}{{' is-here' if santa and not santa.left}}"{% if own and own.hue %} data-hue="{{own.hue}}"{% endif %}{% if santa %} data-santa="{{panta_rhei.stamp(santa.at)}}"{% endif %}>
-    # if santa
+  <header class="family-hero{{' is-santa' if santa and not crooked}}{{' is-here' if santa and not santa.left}}"{% if own and own.hue %} data-hue="{{own.hue}}"{% endif %}{% if santa and not crooked %} data-santa="{{panta_rhei.stamp(santa.at)}}"{% endif %}>
+    # if crooked
+      {{den.scene(small|map(attribute='person')|list + floors|map(attribute='people')|sum(start=[]), santa, now)}}
+    # elif santa
       <canvas aria-hidden="true"></canvas>
     # else
       <div class="hero-art" aria-hidden="true">🏡</div>
     # endif
-    <h1>{{_('Η οικογένεια')}}</h1>
+    {{heading(_('Η οικογένεια'), 'h1')}}
     <p><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Μόνο όσοι είναι εδώ βλέπουν αυτή τη σελίδα.')}}</p>
-    # if santa
+    # if keys
+      <p class="hero-keys"><span class="bi bi-key-fill" aria-hidden="true"></span> {{_('Κλειδί, για να βοηθάει, έχει και: {names}', names=keys|map(attribute='nickname')|join(', '))}}</p>
+    # endif
+    # if crooked
+      {{den.news(santa, today)}}
+    # elif santa
       {{space.santa(santa, floors|map(attribute='people')|sum(start=[]) + small|map(attribute='person')|list)}}
     # endif
     <div class="family-ways">
@@ -127,6 +143,9 @@
       # endif
       <a class="ways-page" href="{{url_for('family_space_view')}}"><span aria-hidden="true">🪐</span> <b>{{_('Το διάστημα')}}&nbsp;<span class="bi bi-arrow-right" aria-hidden="true"></span></b></a>
       <a class="ways-page" href="{{url_for('family_cohorts_view')}}"><span aria-hidden="true">🪆</span> <b>{{_('Οι γενιές μας')}}&nbsp;<span class="bi bi-arrow-right" aria-hidden="true"></span></b></a>
+      # if keeps_the_list
+        <a class="ways-page" href="{{url_for('family_homes_view')}}"><span aria-hidden="true">🏘️</span> <b>{{_('Οι οικογένειες')}}&nbsp;<span class="bi bi-arrow-right" aria-hidden="true"></span></b></a>
+      # endif
       # if me.is_keeper
         <a class="ways-add" href="#add" hx-boost="false" title="{{_('Βάλε κάποιον στην οικογένεια')}}" aria-label="{{_('Βάλε κάποιον στην οικογένεια')}}"><span class="bi bi-person-plus-fill" aria-hidden="true"></span></a>
       # endif
@@ -182,16 +201,18 @@
     </a>
   # endif
 
-  <div class="{{'page-aside' if me.is_keeper or timeline}} family-home">
+  <div class="{{'page-aside' if me.is_keeper or timeline}} family-home{{' is-moving-in' if moves_in}}">
     <div class="page-main">
       <div class="family-house" data-lift="{{today.year}}">
         ## The lift goes down through the years, and everyone comes out at theirs
         ## (site/family.ts).
         <b class="family-lift" aria-hidden="true" hidden></b>
-        {{stands('vostok', 'is-by-roof')}}
+        {{stands('vostok', 'is-by-roof', odd='raven')}}
         {{stands('soyuz', 'is-by-roof is-right')}}
         # if santa
-          <i class="roof-snow" aria-hidden="true"></i>
+          # if not crooked
+            <i class="roof-snow" aria-hidden="true"></i>
+          # endif
           <i class="roof-lights xmas-lights" aria-hidden="true"></i>
         # endif
         # for floor in floors
@@ -205,9 +226,9 @@
             # for one in floor.small
               {{stop(one.person, one)}}
             # endfor
-            # if santa and floor.clock and loop.index <= 2
+            # if (santa or crooked) and floor.clock and loop.index <= 2
               ## The one that they saw leave. Next to a clock there is room for it.
-              <li class="floor-rocket">{{stands(('saturn-v', 'shuttle')[loop.index0], '')}}</li>
+              <li class="floor-rocket">{{stands(('saturn-v', 'shuttle')[loop.index0], odd=('armour', 'plant')[loop.index0])}}</li>
             # endif
           </ul>
         # endfor
@@ -217,8 +238,8 @@
 
     # if timeline
       <section class="family-ahead" id="ahead">
-        <h2>{{_('Έρχονται')}}</h2>
-        {{stands('falcon-9', 'is-by-title')}}
+        {{heading(_('Έρχονται'))}}
+        {{stands('falcon-9', 'is-by-title', odd='candles')}}
         # for year, marks in timeline
           <div class="family-year">
             <h3>{{year}}</h3>
@@ -234,14 +255,34 @@
 
     # if me.is_keeper
       <section class="account-panel family-form" id="add">
+        # if birthday_form
+          <form class="family-own" method="POST" action="{{url_for('family_birthday')}}" hx-swap="innerHTML show:none">
+            {{birthday_form.csrf_token}}
+            <label for="own-birthday">🎂 {{_('Πότε έχει γενέθλια: {name};', name=me.nickname) if me.guest else _('Πότε έχεις γενέθλια;')}}</label>
+            <input class="form-control" type="date" name="birthday" id="own-birthday" required>
+            <button class="btn btn-default">{{_('Αποθήκευση')}}</button>
+          </form>
+        # endif
+        # if added
+          <p class="family-added" role="status">{{fam.face(added)}} <span><b>{{_('Στην οικογένεια: {name}.', name=added.nickname)}}</b> {{_('Ποιος άλλος;')}}</span></p>
+        # endif
         <h2>{{_('Βάλε κάποιον στην οικογένεια')}}</h2>
-        # if config.CONFIG_DB.has_google
+        # if config.CONFIG_DB.has_google and current_user.id
           <div class="family-from-google">
             {{contacts.button(_('Από τις επαφές σου στο Google'), look='btn-primary', to='family_contacts_ask')}}
             <p class="help-block">{{_('Διάλεξε όσους θέλεις μαζί. Μετά λες τι σου είναι ο καθένας.')}}</p>
           </div>
         # endif
-        <form method="POST" action="{{url_for('family_add')}}">
+        ## Whoever comes in is on top of it, and it is there for the next one.
+        <form method="POST" action="{{url_for('family_add')}}" hx-swap="innerHTML show:#add:top">
+          # if picks
+            ## What most of them are, in one tap (site/family.ts). The list has them all.
+            <div class="family-picks" data-relations>
+              # for key, icon in picks
+                <button type="button" value="{{key}}" aria-pressed="false"><span aria-hidden="true">{{icon}}</span> {{_(relation_name(key))}}</button>
+              # endfor
+            </div>
+          # endif
           {{fam.fields(form, contacts=contacts.pick('family'))}}
           <button class="btn btn-primary btn-loading"><span class="bi bi-house-heart" aria-hidden="true"></span> {{_('Πρόσθεσε')}}</button>
         </form>
@@ -255,6 +296,16 @@
           </form>
           <p class="help-block">{{_('Βλέπει κι αυτή τη σελίδα. Στα club δεν αλλάζει τίποτα.')}}</p>
         </details>
+        # if heads
+          ## The head of the families comes in where they have been given a key.
+          <form method="POST" action="{{url_for('family_homes_key')}}" hx-swap="innerHTML show:none">
+            {{tap.csrf_token}}
+            <button class="family-key" aria-pressed="{{'true' if me.db.lets_in else 'false'}}">
+              <span class="bi bi-{{'check-square-fill' if me.db.lets_in else 'square'}}" aria-hidden="true"></span>
+              <span><b>🔑 {{_('Να έχει κλειδί και: {names}', names=heads|map(attribute='nickname')|join(', '))}}</b> <small>{{_('Μπαίνει και βοηθάει στο στήσιμο. Το βλέπετε όλοι, πάνω πάνω.')}}</small></span>
+            </button>
+          </form>
+        # endif
       </section>
     # endif
   </div>
@@ -263,7 +314,7 @@
     # set shots = years|sum(start=[], attribute='photos')
     <section class="family-photos summits" id="photos">
       <div class="family-photos-head">
-        <h2>{{_('Τα χρόνια μας')}}</h2>
+        {{heading(_('Τα χρόνια μας'))}}
         # if shots|length > 1
           <button type="button" class="btn btn-default" data-summit-play><span class="bi bi-play-fill"></span> {{_('Παίξε την ταινία')}}</button>
         # endif
@@ -368,7 +419,9 @@
     </section>
   # endif
 
-  # if santa
+  # if crooked
+    {{den.goodnight()}}
+  # elif santa
     ## And the one that it is all about at the end of the page, as big as it is.
     <div class="last-rocket">{{stands('starship')}}</div>
     {{space.note()}}

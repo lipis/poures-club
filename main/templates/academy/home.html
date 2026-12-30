@@ -1,9 +1,11 @@
 ## The page of the Poures Academy, for everybody (control/academy.py): its logo with the branch
-## that is open, the three sports, whoever runs it, and the rules on the wall.
+## that is open, the three sports, whoever runs or rides as the animals that they are, whoever
+## runs it, and the rules on the wall.
 # extends 'base.html'
 # import 'macro/academy.html' as art
 # import 'macro/academy_crew.html' as crew
 # import 'macro/academy_desk.html' as parts with context
+# import 'macro/athlete_animal.html' as zoo
 # import 'macro/team.html' as team
 
 # macro owner(user_db, area, line)
@@ -77,9 +79,24 @@
         # endfor
       </div>
 
+      # set animals = herd_animals()
+      # if animals
+        <a class="story-card zoo-band" href="{{url_for('athletes')}}">
+          <span class="zoo-band-text">
+            <b>{{_('Το κοπάδι')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></b>
+            <span>{{_('Όποιος τρέχει ή κάνει ποδήλατο έχει ένα ζώο μέσα του.')}}</span>
+          </span>
+          <span class="zoo-band-row" aria-hidden="true">
+            # for animal in animals
+              {{zoo.animal(animal.key, 'band-%d'|format(loop.index))}}
+            # endfor
+          </span>
+        </a>
+      # endif
+
       <div class="academy-house">
         <div class="academy-people">
-          {{owner(branch.owner, _('Τρέξιμο και ποδήλατο') if branch.tennis else _('Τρέξιμο, ποδήλατο και τένις'), _('Όποιος τρέχει ή κάνει ποδήλατο έχει ήδη σχέδιο. Μπορεί να μην το ξέρει ακόμα.'))}}
+          {{owner(branch.owner, _('Τρέξιμο και ποδήλατο'), _('Όποιος τρέχει ή κάνει ποδήλατο έχει ήδη σχέδιο. Μπορεί να μην το ξέρει ακόμα.'))}}
           # if branch.tennis
             {{owner(branch.tennis, _('Τένις'), _('Κρατάς ρακέτα; Ψάχνει ήδη με ποιον θα παίξεις.'))}}
           # endif

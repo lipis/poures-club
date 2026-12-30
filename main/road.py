@@ -697,14 +697,6 @@ def same_races(runs, others):
   return found
 
 
-def photo_of(photos, run):
-  """The index of the photo that was taken at that run, or None."""
-  for index, photo in enumerate(photos):
-    if my_runs.run_of(photo['at'], [run]):
-      return index
-  return None
-
-
 def days_from(trip, day):
   """How many days before a trip or after it, 0 for a day of it."""
   first, last = trip['days'][0]['at'], trip['days'][-1]['end']
@@ -713,18 +705,33 @@ def days_from(trip, day):
   )
 
 
-def album(photos, shown, trips, rows):
-  """A place for each photo that isn't one of the indexes in shown: with its trip,
-  {trip id: [(index, None)]}, also on the day before it or after it, or else in the
-  album, [(index, the run or ride of that day or None)]. All as they were taken."""
-  of_trips, others = {}, []
-  for index in sorted(set(range(len(photos))) - set(shown), key=lambda n: photos[n]['at']):
+def album(photos, shown, trips, rows, parts=()):
+  """A place for each photo that isn't one of the indexes in shown: with its trip, also on
+  the day before it or after it, or with the first of the parts [(name, its first day, its
+  last day)] that has its day, {trip id or name: [(index, None)]}, or else in the album,
+  [(index, the run or ride of that day or None)]. All as they were taken, and then those that
+  nobody knows the day of ('' for `at`)."""
+  of_parts, others = {}, []
+  by_time = lambda index: (not photos[index]['at'], photos[index]['at'])
+  for index in sorted(set(range(len(photos))) - set(shown), key=by_time):
+    if not photos[index]['at']:
+      others.append((index, None))
+      continue
     day = my_runs.day_of(photos[index])
     trip = min(trips, key=lambda trip: days_from(trip, day), default=None)
     if trip and days_from(trip, day) <= 1:
-      of_trips.setdefault(trip['id'], []).append((index, None))
+      part = trip['id']
+    else:
+      part = next((name for name, first, last in parts if first <= day <= last), None)
+    if part:
+      of_parts.setdefault(part, []).append((index, None))
       continue
     of_day = [row for row in rows if my_runs.day_of(row) == day]
     longest = max(of_day, key=lambda row: row['s'], default=None)
     others.append((index, my_runs.run_of(photos[index]['at'], of_day) or longest))
-  return of_trips, others
+  return of_parts, others
+
+
+def photo_of(album, run):
+  """The index of the first photo in the album that is from that run, or None."""
+  return next((index for index, row in album if row and row['id'] == run['id']), None)

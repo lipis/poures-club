@@ -1,0 +1,93 @@
+## How a game looks on the chess pages: as on the broadcast of a tour, with each player on
+## their own camera, the clock by the name and the board with the evaluation bar
+## (style/chess-stage.css). All of it goes in a .chess-stage, which is the dark hall. A clock
+## that runs is site/chess-clock.ts.
+
+# macro flag(member, mine=false)
+  {%- if member %}<span class="chess-flag fi fi-{{chess_flag(member)}}" {% if mine %}data-my-flag{% endif %} aria-hidden="true"></span>{% endif -%}
+# endmacro
+
+
+## The clock of a player. text: what it says when it doesn't run, such as '3 μέρες'.
+## until: when their time is up (seconds since 1970), and the clock runs to it. out_of: how
+## many seconds they had for this move, for the line under it.
+# macro clock(text='', until=none, out_of=none)
+  <span class="chess-clock {{'is-on' if until}}"{% if until %} data-chess-clock="{{until|int}}" data-out-of="{{(out_of or 0)|int}}" data-day="{{_('1 μέρα')}}" data-days="{{_('{n} μέρες')}}" data-over="{{_('Έπεσε η σημαία')}}" role="timer"{% endif %}>
+    <b data-chess-time>{{text}}</b>
+    {% if until %}<i aria-hidden="true"><i data-chess-left></i></i>{% endif %}
+  </span>
+# endmacro
+
+
+## A player on camera. side: 'white' or 'black', the pieces they have. elo: next to the name.
+## text, until, out_of: their clock, as above, and without any of them there is none. on: it
+## is their move. point: '1', '0' or '½' in the place of the clock, once it is over. note: a
+## few words under the name. href: where the name leads. mine: it follows the taps on
+## /profile/chess/.
+# macro camera(member, side='white', elo=none, text='', until=none, out_of=none, on=false, point='', note='', href='', mine=false)
+  <figure class="chess-cam is-{{side}} {{'is-on' if on}} {{'is-won' if point == '1'}}">
+    <img class="chess-cam-photo" src="{{member.avatar_url_size(336)}}" alt="" loading="lazy">
+    <figcaption>
+      <span class="chess-cam-who">
+        {{flag(member, mine)}}
+        <i class="chess-title" title="{{_('Ο τίτλος μας στο σκάκι')}}">{{_('ΘΕΟΣ')}}</i>
+        <{{'a' if href else 'b'}} class="chess-cam-name"{% if href %} href="{{href}}"{% endif %}>{{member.nickname}}</{{'a' if href else 'b'}}>
+        {% if elo is not none %}<small title="Elo">{{elo|round|int}}</small>{% endif %}
+      </span>
+      {% if note %}<span class="chess-cam-note">{{note}}</span>{% endif %}
+      # if point
+        <span class="chess-clock is-point"><b>{{point}}</b></span>
+      # elif text or until
+        {{clock(text, until, out_of)}}
+      # endif
+    </figcaption>
+  </figure>
+# endmacro
+
+
+## The board of a position (a FEN). last: (from, to, …), the last move (chess_club.last_move).
+## bar: {'white': how much of it is White's, of 100, 'text', 'title'}. It is Stockfish's only
+## for a game that is over (chess_club.eval_bar): in one that is still being played that would
+## be help, so there it is only what is on the board (chess_club.material_bar). flip: seen by
+## whoever has the black ones.
+# macro board(fen, last=none, bar=none, flip=false)
+  # set rows = chess_board(fen) or [[none] * 8] * 8
+  <div class="chess-board-row" aria-hidden="true">
+    # if bar
+      <div class="chess-eval {{'is-flipped' if flip}}" title="{{bar.title or 'Stockfish'}} {{bar.text}}"><span class="chess-eval-w" style="height: {{bar.white}}%"></span></div>
+    # endif
+    <div class="chess-board">
+      # for y in (range(7, -1, -1) if flip else range(8))
+        # for x in (range(7, -1, -1) if flip else range(8))
+          # set square = rows[y][x]
+          <span class="sq {{'dark' if (y + x) % 2 else 'light'}} {{'moved' if last and (y, x) in last[:2]}}">{% if square %}<img class="pc" src="/p/img/chess/{{square[0]}}.svg" alt="">{% endif %}</span>
+        # endfor
+      # endfor
+    </div>
+  </div>
+# endmacro
+
+
+## A game that is being played, one of chess_club.running(): the board, and the two of them on
+## camera with White under it. white, black: who they are. elos: of the two. moved: how long
+## ago the last move was.
+# macro live(one, white, black, elos=(none, none), moved='')
+  # set calm = (_('1 μέρα') if one.days == 1 else _('{n} μέρες', n=one.days)) if one.days else ''
+  # set on_board = chess_material(one.fen)
+  <article class="chess-live">
+    <div class="chess-live-table">
+    # for side, member, elo in [('black', black, elos[1]), ('white', white, elos[0])]
+      # set is_on = side == one.turn
+      {{camera(member, side, elo=elo, on=is_on, text=_('Σε διακοπές') if is_on and not one.until else calm, until=one.until if is_on, out_of=(one.days or 0) * 86400)}}
+      # if loop.first
+        <a class="chess-live-board" href="{{one.url}}" target="_blank" rel="noopener" aria-label="{{_('Η παρτίδα στο chess.com')}}">{{board(one.fen, one.last, on_board)}}</a>
+      # endif
+    # endfor
+    </div>
+    <p class="chess-live-now">
+      {% if one.number %}<b>{{_('Κίνηση {n}', n=one.number)}}</b>{% endif %}
+      <span>{{on_board.title}} {{on_board.text}}</span>
+      {% if moved %}<span title="{{_('Τελευταία κίνηση')}}"><span class="bi bi-clock-history" aria-hidden="true"></span> {{moved}}</span>{% endif %}
+    </p>
+  </article>
+# endmacro

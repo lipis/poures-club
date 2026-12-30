@@ -115,12 +115,17 @@ class User(model.Base):
   # it, or with the next one the branch that they co-own and run the tennis of. Admin only.
   academy = ndb.StringProperty(default='', verbose_name='Poures Academy')
   academy_tennis = ndb.BooleanProperty(default=False, verbose_name='Co-owner, runs the tennis')
+  # The other branches that are theirs to run (branches.py), by key. The admins give them, and
+  # the ones above and `owns` (control/branch.py).
+  branches = ndb.StringProperty(repeated=True)
+  # When they read the rules of what they run: {key: [which rules, 'YYYY-MM-DD']}.
+  rules_read = ndb.JsonProperty(default={}, indexed=False)
   # Warcraft III club members: their race (races.RACES key, '' for none),
   # picked on their profile or by the admin.
   race = ndb.StringProperty(default='', verbose_name='Η φυλή σου στο Warcraft III')
   # Club owners: keys from clubs.CLUBS. The admin picks them, and each club has one
   # owner at most; giving a club to a member takes it off the last one
-  # (control/user.py). An owner can hand theirs over (control/club.py). Owners are always in the clubs they own.
+  # (control/branch.py). An owner can hand theirs over (control/club.py). Owners are always in the clubs they own.
   owns = ndb.StringProperty(repeated=True, verbose_name='Owner of')
   # The members see the day and the month (birthdays.py). The year is
   # for the member and the admin, and for the others only when world_open.
@@ -132,9 +137,8 @@ class User(model.Base):
   # Panta Rhei (panta_rhei.py): they let the other members into their worlds,
   # where their age shows. Only they turn it on or off (control/world.py).
   world_open = ndb.BooleanProperty(default=False)
-  # Country of residence (countries.COUNTRIES key, Greece by default). Public only
-  # as a flag next to their name on the Chess page (Lipis asked). Of an outsider it is any
-  # flag (flags.WORLD), next to their name everywhere.
+  # Country of residence (countries.COUNTRIES key, Greece by default), which nobody else
+  # sees. Of an outsider it is any flag (flags.WORLD), next to their name everywhere.
   country = ndb.StringProperty(default=countries.DEFAULT, verbose_name='Χώρα διαμονής')
   # What a player says about their tennis, one tap each and only for fun: keys of
   # tennis_profile.PICKS, '' until they pick. The flag is any (flags.WORLD), or the
@@ -143,9 +147,13 @@ class User(model.Base):
   tennis_hand = ndb.StringProperty(default='', indexed=False)
   tennis_backhand = ndb.StringProperty(default='', indexed=False)
   tennis_shot = ndb.StringProperty(default='', indexed=False)
+  tennis_camp = ndb.StringProperty(default='', indexed=False)
   # chess.com username of a chess club member, as they typed it; matched in
   # lower case with the games on /clubs/chess/ (chess_club.py).
   chess = ndb.StringProperty(default='', verbose_name='Όνομα στο chess.com')
+  # Their flag on the chess pages: any (flags.WORLD) or the club's own. It starts as the one
+  # of their chess.com account, and from there it's up to them (control/chess_profile.py).
+  chess_flag = ndb.StringProperty(default='', indexed=False)
   # Marathon and Cycling clubs: where their records come from, 'garmin', 'apple' or
   # 'strava' (watches.py). One place, never two. Garmin is for whoever never picked, and
   # the other two only come with a file of theirs (model.Watch).

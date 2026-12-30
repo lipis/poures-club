@@ -35,11 +35,13 @@ from main import app
 from .academy import BENCH
 from .academy import COURTS
 from .academy import picture_url
+from .backstage import door as backstage_door
 from .band import band_share
 from .band import saved as band_file
 from .champ import champ_share
 from .club import captain_of
 from .family import family_person
+from .family_homes import list_keeper
 from .foodie import foodie_share
 from .history import viewer
 from .my_year import players_of
@@ -135,6 +137,13 @@ def personal(me):
     ways = ['the bus on the page of the band'] if sees_band else []
     url, image, link = flask.url_for('band_bus'), flask.url_for('og_bus'), link_to('band_bus', me)
     pages.append(Page('Inside the bus', url, 'bus-front', image, who=who, ways=ways, link=link))
+  if backstage_door():
+    runs = (people.get(username) for username in (secret_pages.member_of('band'), my_runs.OWNER))
+    who = 'Only %s' % ' and '.join(
+      [*(db.nickname for db in runs if db and db.key != me.key), 'you']
+    )
+    url, image, ways = flask.url_for('backstage'), flask.url_for('og_tv'), ['Poures TV']
+    pages.append(Page('Backstage', url, 'sliders', image, who=who, ways=ways, link=''))
   if bets.first():
     url, image = flask.url_for('bet_page'), flask.url_for('og_bet')
     pages.append(Page('The Bet', url, 'fork-knife', image, ways=['the list of the bets']))
@@ -194,6 +203,10 @@ def for_a_few(me):
     url, ways = flask.url_for('family_tour'), ['the invitations', 'the footer of its guests']
     name, icon = 'The family tour', 'signpost-split'
     pages.append(Page(name, url, icon, image, who=who, ways=ways, link=''))
+  if list_keeper():
+    url, ways = flask.url_for('family_homes_view'), ['the top of the family page']
+    name, who = 'The houses of the families', 'Only who opens them, and the head of the families'
+    pages.append(Page(name, url, 'houses', image, who=who, ways=ways, link=''))
   if can_see(me):
     pages.append(
       Page(

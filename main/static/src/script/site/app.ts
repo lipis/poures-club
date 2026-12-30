@@ -7,11 +7,13 @@ import {pageSignal} from '../common/page';
 import {initCommon, initCommonPage} from '../common/util';
 import {initAgents} from './agents';
 import {initAuth} from './auth';
+import {initBackstage} from './backstage';
 import {initBand} from './band';
 import {initBets, initPolaroid} from './bets';
 import {initBig3} from './big3';
 import {initChamp} from './champ';
 import {initCinema} from './cinema';
+import {initChessClocks} from './chess-clock';
 import {initClock24} from './clock24';
 import {initContactPick} from './contact-pick';
 import {initContacts} from './contacts';
@@ -35,9 +37,15 @@ import {initRoad} from './road';
 import {initRockets} from './rockets';
 import {initSanta} from './santa';
 import {initEggs, initEggsPage} from './eggs';
-import {initFamilyCalls, initFamilyClocks, initFamilyLift} from './family';
+import {
+  initFamilyCalls,
+  initFamilyClocks,
+  initFamilyLift,
+  initFamilyRelations,
+} from './family';
 import {initFamilyBell} from './family-bell';
 import {initFamilyCohorts} from './family-cohorts';
+import {initFamilyCrooked} from './family-crooked';
 import {initFamilyDoor} from './family-door';
 import {initFamilyEasel} from './family-easel';
 import {initFamilyLetter} from './family-letter';
@@ -54,8 +62,11 @@ import {initNightChip} from './night-chip';
 import {initOneOf} from './one-of';
 import {initPantaRhei} from './panta-rhei';
 import {initPicasso} from './picasso';
+import {initPicks} from './picks';
 import {initPoker, initPokerForm, initPokerNames} from './poker';
 import {initPokerDoor} from './poker-door';
+import {initPokerTv} from './poker-tv';
+import {initPouresChips} from './poures-chips';
 import {initProfile} from './profile';
 import {initPush, initPushOnce} from './push';
 import {initRuleChanges} from './rule-changes';
@@ -65,7 +76,6 @@ import {initSlam, initSlamForm} from './slam';
 import {initSmash} from './smash';
 import {initSummits} from './summits';
 import {initTeams} from './teams';
-import {initTennisProfile} from './tennis-profile';
 import {initTour} from './tour';
 import {initTuneIn} from './tune-in';
 import {initTv} from './tv';
@@ -132,10 +142,10 @@ export const initPage = (): void => {
   initAgents();
   initBig3();
   initPokerDoor();
+  initChessClocks();
   initClock24();
   initCtu();
   initTeams();
-  initTennisProfile();
   initContactPick();
   initContacts();
   initReplay();
@@ -145,10 +155,12 @@ export const initPage = (): void => {
   initFamilyCohorts();
   initFamilyCalls();
   initFamilyClocks();
+  initFamilyCrooked();
   initFamilyDoor();
   initFamilyEasel();
   initFamilyLetter();
   initFamilyLift();
+  initFamilyRelations();
   initFamilyRoom();
   initFamilyToys();
   initFar();
@@ -175,12 +187,14 @@ export const initPage = (): void => {
   initPhotoNudge();
   initPicasso();
   initDayLewis();
+  initPicks();
   initProfile();
   initPush();
   initPoker();
   initPokerForm();
   initPokerNames();
   initPolaroid();
+  initPouresChips();
   initDinner();
   initDuo();
   initRafters();
@@ -198,6 +212,8 @@ export const initPage = (): void => {
   initTour();
   initTuneIn();
   initTv();
+  initBackstage();
+  initPokerTv();
   initWatch();
 };
 

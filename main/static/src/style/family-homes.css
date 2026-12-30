@@ -1,0 +1,578 @@
+/* The houses of the families (family_homes.html): a street in the evening, where the
+   windows of whoever has come in are lit, and under it what is next. And what a house has
+   while its people move in (family.html), with the bar that says whose it is. */
+.family-list {
+  display: grid;
+  gap: 34px;
+  margin: 12px 0 40px;
+  @media (--laptop-up) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-auto-flow: dense;
+    align-items: start;
+    column-gap: 40px;
+    > :is(.list-top, .is-street, #who) {
+      grid-column: 1 / -1;
+    }
+  }
+  h1 {
+    margin: 14px 0 6px;
+    font-size: 40px;
+    letter-spacing: -0.03em;
+    text-align: left;
+    @media (--phone) {
+      font-size: 30px;
+    }
+  }
+  h2 {
+    margin: 0 0 4px;
+    font-size: 26px;
+    text-align: left;
+    @media (--phone) {
+      font-size: 23px;
+    }
+  }
+  p {
+    margin: 0 0 14px;
+    color: var(--oc-gray-7);
+    font-size: 17px;
+    text-wrap: pretty;
+  }
+  form {
+    margin: 0;
+  }
+  .btn {
+    min-height: 48px;
+    padding: 11px 16px;
+    border-radius: 12px;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 24px;
+    white-space: normal;
+  }
+  .form-control {
+    font-size: 17px;
+  }
+  .room-back {
+    display: inline-block;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--oc-indigo-1);
+    color: var(--oc-indigo-9);
+    font-size: 16px;
+    font-weight: 600;
+  }
+}
+.list-top p {
+  max-width: 640px;
+  margin: 0;
+}
+
+/* The street ----------------------------------------------------------------------- */
+.list-street {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  align-items: start;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.street-house {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  overflow: hidden;
+  padding: 0 14px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: 20px;
+  background: var(--oc-white);
+  scroll-margin-top: 76px;
+  > :is(.btn, form) .btn,
+  > .btn {
+    width: 100%;
+  }
+}
+.street-front {
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  overflow: hidden;
+  min-height: 216px;
+  margin: 0 -14px 4px;
+  padding-top: 12px;
+  /* The road, the pavement and the grass, and what is left of the day. */
+  background:
+    repeating-linear-gradient(90deg, var(--oc-yellow-4) 0 22px, transparent 22px 44px) 0 calc(100% - 9px) / 100% 3px no-repeat,
+    linear-gradient(var(--oc-gray-7), var(--oc-gray-8)) 0 100% / 100% 22px no-repeat,
+    linear-gradient(var(--oc-gray-4), var(--oc-gray-4)) 0 calc(100% - 22px) / 100% 6px no-repeat,
+    linear-gradient(var(--oc-green-8), var(--oc-green-8)) 0 calc(100% - 28px) / 100% 16px no-repeat,
+    url('/p/img/family/stars.svg') 0 0 / 130px,
+    linear-gradient(var(--oc-indigo-9), var(--oc-violet-7) 62%, var(--oc-pink-5));
+  .house-front {
+    --pane: 27px;
+    --wall: color-mix(in srgb, var(--oc-orange-2) 72%, var(--oc-indigo-9));
+    margin-bottom: 40px;
+    &::after {
+      display: none;
+    }
+  }
+  .front-window {
+    border-width: 2px;
+    box-shadow: 0 0 14px 1px color-mix(in srgb, var(--oc-yellow-4) 70%, transparent);
+    &.is-dark {
+      background: color-mix(in srgb, var(--oc-indigo-9) 70%, var(--oc-gray-9));
+      box-shadow: none;
+    }
+  }
+  .front-door {
+    border-width: 3px;
+  }
+  .front-wall {
+    border-width: 0 3px;
+  }
+  /* Nobody has been in yet: it is all closed. */
+  .street-house.is-waiting & {
+    .front-door > i {
+      transform: none;
+      animation: none;
+    }
+    .front-chimney::before,
+    .front-chimney::after {
+      display: none;
+    }
+  }
+}
+.street-who {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 12px;
+  margin-bottom: 2px;
+  .family-face {
+    grid-row: span 2;
+    display: flex;
+    width: 58px;
+    height: 58px;
+    margin: 0;
+    border-radius: 16px;
+    font-size: 26px;
+  }
+  h3 {
+    align-self: end;
+    margin: 0;
+    font-size: 21px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  p {
+    align-self: start;
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+}
+.street-state {
+  margin-right: 4px;
+  color: var(--oc-blue-8);
+  font-weight: 700;
+  &.is-in {
+    color: var(--oc-green-9);
+  }
+  &.is-ready {
+    color: var(--oc-orange-9);
+  }
+}
+/* How it looks inside and out. */
+.street-looks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 50px;
+    padding: 6px 10px;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: var(--oc-gray-1);
+    color: var(--oc-gray-8);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: left;
+    span {
+      font-size: 22px;
+      line-height: 1;
+    }
+    &[aria-pressed='true'] {
+      border-color: var(--oc-indigo-6);
+      background: var(--oc-indigo-0);
+      color: var(--oc-indigo-9);
+    }
+  }
+}
+.street-more {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--oc-gray-8);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  .bi-check-square-fill {
+    color: var(--oc-green-8);
+    font-size: 20px;
+  }
+  .bi-square {
+    color: var(--oc-gray-6);
+    font-size: 20px;
+  }
+}
+
+/* The members ----------------------------------------------------------------------- */
+.list-faces {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+  @media (--tablet-up) {
+    grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  }
+}
+.list-face {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 7px;
+  width: 100%;
+  height: 100%;
+  padding: 10px 1px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: var(--oc-gray-1);
+  color: var(--oc-gray-8);
+  font-size: 15px;
+  line-height: 1.25;
+  .family-face {
+    width: 60px;
+    height: 60px;
+    margin: 0;
+    border-radius: 17px;
+  }
+  b {
+    max-width: 100%;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  &[aria-pressed='true'] {
+    border-color: var(--oc-green-7);
+    background: var(--oc-green-1);
+    color: var(--oc-green-9);
+    &::after {
+      content: '🏠';
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      font-size: 20px;
+      line-height: 1;
+    }
+  }
+  &.is-next[aria-pressed='true'] {
+    border-color: var(--oc-indigo-6);
+    background: var(--oc-indigo-0);
+    color: var(--oc-indigo-9);
+    &::after {
+      content: '👉';
+    }
+  }
+}
+.list-open {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px !important;
+  padding: 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 18px;
+  background: var(--oc-white);
+  h3 {
+    margin: 0;
+    font-size: 19px;
+    line-height: 1.3;
+    text-align: left;
+  }
+  .form-control {
+    height: 48px;
+  }
+  .help-block {
+    margin: 0;
+    font-size: 16px;
+  }
+}
+.list-sex {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    margin: 0;
+    padding: 8px 14px;
+    border: 1px solid var(--ui-border);
+    border-radius: 12px;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    &:has(:checked) {
+      border-color: var(--oc-indigo-6);
+      background: var(--oc-indigo-0);
+    }
+  }
+  input {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--oc-indigo-7);
+  }
+}
+.family-list summary {
+  margin-top: 10px;
+  padding: 11px 0;
+  color: var(--oc-gray-8);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* What nobody wants to forget ------------------------------------------------------- */
+.list-idea {
+  display: grid;
+  gap: 10px;
+  textarea.form-control {
+    min-height: 76px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    line-height: 1.4;
+    field-sizing: content;
+  }
+}
+.list-ideas {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    border-radius: 14px;
+    background: var(--oc-yellow-0);
+    box-shadow: inset 0 0 0 1px var(--oc-yellow-3);
+  }
+  p {
+    margin: 0;
+    padding: 11px 0;
+    color: var(--oc-gray-9);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+  small {
+    display: block;
+    color: var(--oc-gray-7);
+    font-size: 15px;
+  }
+  button {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--oc-gray-6);
+    font-size: 19px;
+  }
+  .is-done {
+    background: var(--oc-gray-1);
+    box-shadow: none;
+    p {
+      color: var(--oc-gray-6);
+      text-decoration: line-through;
+    }
+    small {
+      display: inline-block;  /* no line through it */
+      width: 100%;
+      color: inherit;
+    }
+    .idea-done {
+      color: var(--oc-green-8);
+    }
+  }
+}
+
+/* The bar over the page of whoever is in more than one ------------------------------- */
+.house-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 12px 0 0;
+  padding: 7px 7px 7px 14px;
+  border-radius: 14px;
+  background: var(--oc-indigo-0);
+  color: var(--oc-indigo-9);
+  font-size: 16px;
+  p {
+    flex: 1 1 auto;
+    margin: 0;
+    font-weight: 700;
+  }
+  form {
+    margin: 0;
+  }
+  button {
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--oc-indigo-8);
+    color: var(--oc-white);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  /* The tour and the bell have the whole screen. */
+  :is(.tour-page, .invitation-page) & {
+    display: none;
+  }
+}
+
+/* A house while its people move in ---------------------------------------------------- */
+.family-hero .hero-keys {
+  margin-top: 6px;
+}
+.family-form {
+  scroll-margin-top: 76px;
+}
+/* Whoever comes in is what it is about, so the form is first, and on a phone over the house. */
+.is-moving-in {
+  @media (--tablet-down) {
+    display: flex;
+    flex-direction: column;
+  }
+  .family-form {
+    order: -1;
+  }
+}
+.family-own {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--ui-border);
+  label {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 17px;
+  }
+  .form-control {
+    height: 46px;
+    font-size: 17px;
+  }
+}
+.family-added {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 8px 14px 8px 8px;
+  border-radius: 14px;
+  background: var(--oc-green-1);
+  color: var(--oc-green-9);
+  font-size: 17px;
+  line-height: 1.35;
+  .family-face {
+    display: flex;
+    flex: none;
+    width: 46px;
+    height: 46px;
+    margin: 0;
+    border-radius: 13px;
+    font-size: 22px;
+  }
+}
+.family-picks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 16px;
+  button {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    min-height: 64px;
+    padding: 8px 2px;
+    border: 2px solid transparent;
+    border-radius: 13px;
+    background: var(--oc-gray-1);
+    color: var(--oc-gray-8);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.2;
+    span {
+      font-size: 24px;
+      line-height: 1.1;
+    }
+    &[aria-pressed='true'] {
+      border-color: var(--oc-teal-6);
+      background: var(--oc-teal-0);
+      color: var(--oc-teal-9);
+    }
+  }
+}
+.family-key {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: none;
+  font-size: 16px;
+  line-height: 1.35;
+  text-align: left;
+  > .bi {
+    color: var(--oc-gray-6);
+    font-size: 22px;
+    line-height: 1;
+  }
+  small {
+    display: block;
+    color: var(--oc-gray-7);
+    font-size: 15px;
+  }
+  &[aria-pressed='true'] {
+    border-color: var(--oc-teal-6);
+    background: var(--oc-teal-0);
+    > .bi {
+      color: var(--oc-teal-7);
+    }
+  }
+}
+.post-key {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--oc-yellow-3) 45%, transparent);
+  font-size: 17px;
+}

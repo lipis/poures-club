@@ -1,0 +1,177 @@
+# extends 'base.html'
+# import 'macro/family.html' as fam with context
+
+## The list of the houses of the families (family_homes.py), for the two who open them. On a
+## street each with how far it is: a light in a window for whoever has come in. Then whose is
+## next, who has a family at all, and what the two of them don't want to forget. What is
+## tapped here changes there and then.
+
+# macro button(url, text, icon='', class='', label='')
+  <form method="POST" action="{{url}}" hx-swap="innerHTML show:none">
+    {{tap.csrf_token}}
+    # for name, value in kwargs.items()
+      <input type="hidden" name="{{name}}" value="{{value}}">
+    # endfor
+    <button class="{{class}}"{% if label %} title="{{label}}" aria-label="{{label}}"{% endif %}>{% if icon %}<span class="bi bi-{{icon}}" aria-hidden="true"></span> {% endif %}{{text}}</button>
+  </form>
+# endmacro
+
+## A member of the club: their name and their picture, and nothing more.
+# macro member(db, class='', pressed=false)
+  <form method="POST" action="{{url_for('family_homes_who')}}" hx-swap="innerHTML show:none">
+    {{tap.csrf_token}}
+    <input type="hidden" name="user_id" value="{{db.key.id()}}">
+    # for name, value in kwargs.items()
+      <input type="hidden" name="{{name}}" value="{{value}}">
+    # endfor
+    <button class="list-face {{class}}" aria-pressed="{{'true' if pressed else 'false'}}">
+      <img class="family-face" src="{{db.avatar_url_size(96)}}" alt="" loading="lazy">
+      <b>{{db.nickname or db.name}}</b>
+    </button>
+  </form>
+# endmacro
+
+# macro house(home)
+  # set keeper, is_first = home.keeper, home.keeper.id == homes[0].keeper.id
+  # set letter = url_for('family_homes_letter', person_id=keeper.id) if not is_first
+  ## Not even how many live in the first one, without a key to it.
+  # set counted = opens or keeper.id in keys or not is_first
+  <li class="street-house{{' is-waiting' if home.state != 'in'}}" id="house-{{keeper.id}}">
+    <div class="street-front {{home.look.class_name}}">{{fam.front([], lit=[[home.people, 2]|max, 12]|min, on=home.came, look=home.look) if counted else fam.front([], look=home.look)}}</div>
+    <div class="street-who">
+      {{fam.face(keeper)}}
+      <h3>{{keeper.nickname}}</h3>
+      <p>
+        # if home.state == 'in'
+          <span class="street-state is-in"><span class="bi bi-door-open-fill" aria-hidden="true"></span> {{_('Μέσα')}}</span>
+        # elif home.state == 'sent'
+          <span class="street-state"><span class="bi bi-envelope-heart-fill" aria-hidden="true"></span> {{_('Στάλθηκε')}} {{panta_rhei.to_local(keeper.db.sent).date()|date_text('tiny')}}</span>
+        # else
+          <span class="street-state is-ready"><span class="bi bi-hourglass-split" aria-hidden="true"></span> {{_('Περιμένει την πρόσκληση')}}</span>
+        # endif
+        # if counted
+          {{home.people}} {{plural(home.people, 'άτομο', 'άτομα')}}{% if home.came %}, {{home.came}} {{plural(home.came, 'μπήκε', 'μπήκαν')}}{% endif %}
+        # endif
+      </p>
+    </div>
+    # if home.state != 'in'
+      <a class="btn {{'btn-primary' if home.state == 'ready' else 'btn-default'}}" href="{{letter}}"><span class="bi bi-envelope-heart" aria-hidden="true"></span> {{_('Στείλε πρόσκληση') if home.state == 'ready' else _('Η πρόσκληση')}}</a>
+    # endif
+    # if keeper.id in keys
+      <form method="POST" action="{{url_for('family_homes_enter')}}">
+        {{tap.csrf_token}}
+        <button class="btn btn-default" name="home" value="{{keeper.home}}"><span class="bi bi-key-fill" aria-hidden="true"></span> {{_('Μπες στο σπίτι')}}</button>
+      </form>
+    # endif
+    # if not is_first
+      <form class="street-looks" method="POST" action="{{url_for('family_homes_look', person_id=keeper.id)}}" hx-swap="innerHTML show:none">
+        {{tap.csrf_token}}
+        # for look in looks
+          <button name="look" value="{{look.key}}" aria-pressed="{{'true' if look == home.look else 'false'}}"><span aria-hidden="true">{{look.icon}}</span> {{_(look.name)}}</button>
+        # endfor
+      </form>
+      # if opens
+        {{button(url_for('family_homes_head', person_id=keeper.id), _('Αρχηγός των οικογενειών'), icon='check-square-fill' if keeper.db.heads else 'square', class='street-more')}}
+      # endif
+      # if home.state != 'in' and home.people == 1
+        {{button(url_for('family_homes_close', person_id=keeper.id), _('Κλείσε αυτό το σπίτι'), icon='x-lg', class='street-more')}}
+      # endif
+    # endif
+  </li>
+# endmacro
+
+# block content
+  <div class="family-list">
+    <header class="list-top">
+      <a class="room-back" href="{{url_for('family')}}"><span class="bi bi-arrow-left" aria-hidden="true"></span> {{_('Η οικογένεια')}}</a>
+      <h1>{{_('Οι οικογένειες')}}</h1>
+      <p>{{_('Κάθε οικογένεια έχει το δικό της σπίτι. Τι έχει μέσα το βλέπουν μόνο όσοι μένουν εκεί, κι όποιος έχει κλειδί.')}}</p>
+      # for home in homes if home.keeper.db.heads and home.state == 'in'
+        <p class="list-head"><span aria-hidden="true">👑</span> <b>{{_('Αρχηγός των οικογενειών: {name}', name=home.keeper.nickname)}}</b></p>
+      # endfor
+    </header>
+
+    <section class="list-part is-street" id="homes">
+      <ul class="list-street">
+        # for home in homes
+          {{house(home)}}
+        # endfor
+      </ul>
+    </section>
+
+    <section class="list-part" id="next">
+      <h2>{{_('Ποια είναι η επόμενη;')}}</h2>
+      # if families
+        <div class="list-faces">
+          # for db in families
+            {{member(db, 'is-next', coming and db.key == coming.key, **{'is': 'next'})}}
+          # endfor
+        </div>
+      # else
+        <p>{{_('Πες πρώτα από κάτω ποιος έχει οικογένεια.')}}</p>
+      # endif
+      # if coming
+        <form class="list-open" method="POST" action="{{url_for('family_homes_open')}}">
+          {{form.csrf_token}}
+          <input type="hidden" name="user_id" value="{{coming.key.id()}}">
+          <h3>{{_('Το σπίτι θα το κρατάει: {name}', name=coming.nickname or coming.name)}}</h3>
+          <div class="list-sex">
+            # for value, text, _on, _data in form.sex.iter_choices()
+              <label><input type="radio" name="sex" value="{{value}}" required> {{_(text)}}</label>
+            # endfor
+          </div>
+          <button class="btn btn-lg btn-primary btn-loading"><span class="bi bi-house-add-fill" aria-hidden="true"></span> {{_('Άνοιξε το σπίτι')}}</button>
+          <p class="help-block">{{_('Μετά γράφεις την πρόσκληση. Μέχρι να την ανοίξει, το σπίτι δεν φαίνεται πουθενά.')}}</p>
+        </form>
+      # endif
+      <details>
+        <summary>{{_('Κάποιος που δεν είναι στους Πουρέδες;')}} <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+        <form class="list-open" method="POST" action="{{url_for('family_homes_open')}}">
+          {{form.csrf_token}}
+          <input class="form-control" name="nickname" maxlength="30" required autocomplete="off" placeholder="{{_('Παρατσούκλι')}}" aria-label="{{_('Παρατσούκλι')}}">
+          <div class="list-sex">
+            # for value, text, _on, _data in form.sex.iter_choices()
+              <label><input type="radio" name="sex" value="{{value}}" required> {{_(text)}}</label>
+            # endfor
+          </div>
+          <button class="btn btn-default btn-loading"><span class="bi bi-house-add" aria-hidden="true"></span> {{_('Άνοιξε το σπίτι')}}</button>
+        </form>
+      </details>
+    </section>
+
+    <section class="list-part" id="who">
+      <h2>{{_('Ποιος έχει οικογένεια;')}}</h2>
+      <p>{{_('Πάτα όσους έχουν.')}}</p>
+      <div class="list-faces">
+        # for db in members
+          {{member(db, '', db.key.id() in have)}}
+        # endfor
+      </div>
+    </section>
+
+    <section class="list-part" id="ideas">
+      <h2>{{_('Ιδέες')}}</h2>
+      <p>{{_('Ό,τι σκεφτείτε για τις οικογένειες, για να μην ξεχαστεί.')}}</p>
+      <form class="list-idea" method="POST" action="{{url_for('family_homes_idea')}}" hx-swap="innerHTML show:none">
+        {{tap.csrf_token}}
+        <textarea class="form-control" name="text" rows="2" maxlength="{{longest}}" required placeholder="💡 {{_('Γράψε μια ιδέα')}}" aria-label="{{_('Γράψε μια ιδέα')}}"></textarea>
+        <button class="btn btn-primary">{{_('Κράτα την')}}</button>
+      </form>
+      # if ideas
+        <ul class="list-ideas">
+          # for idea in ideas
+            # set url = url_for('family_homes_idea_done', idea_id=idea.key.id())
+            <li class="{{'is-done' if idea.done}}">
+              {{button(url, '', icon='check-square-fill' if idea.done else 'square', class='idea-done', label=_('Έγινε αυτό'))}}
+              <p>{{idea.text}} <small>{{authors[idea.by].nickname if idea.by in authors}} · {{panta_rhei.to_local(idea.created).date()|date_text('tiny')}}</small></p>
+              ## Ticked first, so no idea is lost with one tap.
+              # if idea.done
+                {{button(url, '', icon='trash', class='idea-gone', label=_('Διαγραφή'), **{'is': 'gone'})}}
+              # endif
+            </li>
+          # endfor
+        </ul>
+      # endif
+    </section>
+  </div>
+# endblock

@@ -8,7 +8,7 @@ Tennis always comes first; the rest are the undercard.
 | Club | What it has |
 | --- | --- |
 | Tennis | ranking, matches, live broadcasts, head-to-heads, records, bets, Slams, the Race |
-| Poker | live nights on everybody's phone, an Elo ranking and records. It is underground: all of it is for its members only, and everybody else meets the characters they are out there |
+| Poker | live nights on everybody's phone, an Elo ranking and records. It is underground: all of it is for its members only, and everybody else gets as far as the pub upstairs, with its paper and the characters they are out there |
 | Chess | games between members on chess.com, refreshed every week |
 | Marathon, Cycling | rankings of the members' personal records, from their watches |
 | Agents | a page for the ones who play with AI, by invitation only |
@@ -42,6 +42,19 @@ captain, a founder or an admin. Two of them are special:
 The locked ones are in `LOCKED`, in `main/clubs.py`. A club that isn't there has a door:
 one tap on its page asks, and its captain hears it on the phone and says yes or no.
 After a no you can ask again in a week. In Marathon and Cycling a Garmin opens it at once.
+
+## Who runs what
+
+A branch is a part of the site that somebody runs without being an admin: a club and its
+captain, Stoixismash, the runners of the Academy. The admins give each one to one member,
+move it and take it back, in Admin > Branches. While nobody has it, they run it.
+
+- **Every branch has its rules:** what they can do, what isn't theirs, and what we ask of
+  them. They are on top of the page that it is run from, open until whoever has it says that
+  they have read them, and open again once one changes.
+- **Under the rules there is a box to talk to the one who runs the site:** what is missing,
+  what happened. It rings on the phone, and an answer comes back. It stays between the two
+  of them.
 
 ## The tennis ranking
 
@@ -115,7 +128,9 @@ code. In the ranking whoever is on court has a ball on their face.
 7. **The broadcast.** The court with the two on it, who serves, break, set and match
    points, which deuce it is, the statistics and the chances of each from their Elo. In
    a break the screens change by themselves, and on a TV they fill it. When nobody is
-   in the chair, the club's potato is.
+   in the chair, the club's potato is. Tennis has no half-time, so the channel made one:
+   the break after the first set can have a band on the court, silent until you tap its
+   song.
 8. **The stands.** Whoever watches takes a seat. Members see the names, on the
    picture under the eye and in the list below it, and everybody else only how many they
    are. If they aren't in the Tennis club they are a **tennis fan**: a ticket with a number
@@ -161,6 +176,9 @@ The crew's own channel, at `/tv/`. It's on all day, for everybody.
    anyway, and never money or an address, because a TV can hang on a wall. The one
    exception is what is on the match on court (Stoixismash): every member who
    is signed in sees who has put how much on whom, the two who play too.
+6. **It has music too.** A band puts its concerts on it, and sometimes a line on its
+   blackboard, the same for everybody. A poster with a day is a real concert: come. One
+   without a day is a concert in another universe, and it says so.
 
 ## Bets
 
@@ -235,8 +253,8 @@ Whoever isn't a member sees no euros, and can't be asked.
 3. **The roster.** Whoever makes an account can sign a contract. When the owner signs it too,
    they get 900 more chips, and their name is on the table of who has the most. The members
    are on it already. It doesn't open the euros to anybody.
-4. **The control room** at `/stoixismash/office/` is for the owner and the admins: who waits
-   for a signature, what is on each match, and everybody who is on the roster or off it.
+4. **The control room** at `/stoixismash/office/` is for the owner and the admins: until
+   when in a match the bets are open, who waits for a signature, what is on each match, and everybody who is on the roster or off it.
    Whoever comes off it plays on like a visitor, a member too.
 
 The way in is under every live match and on Poures TV. The rules are on top of
@@ -244,8 +262,10 @@ The way in is under every live match and on Poures TV. The rules are on top of
 
 **Euros, between members**
 
-1. **The till opens with the match** and closes with it. No live match, no bets. It also
-   shuts once one of the two is almost sure to win, at more than 95%.
+1. **The till opens with the match** and closes with the end of its first set. No live match,
+   no bets. The owner can make that the middle of the first set, or leave it open for as long
+   as neither of the two is almost sure to win, at more than 95%. It's the same for the chips.
+   What nobody has said yes to by then goes no further.
 2. **Say who wins.** On `/stoixismash/` the match is a court from above: tap the half of
    whoever wins, say how many euros, and pick a friend for the other half. It starts at
    10 €.
@@ -260,10 +280,9 @@ The way in is under every live match and on Poures TV. The rules are on top of
    the match is never saved.
 6. **One bet, not many:** somebody has one coupon on a match, and two people have one
    with each other at a time.
-7. **It has an owner,** one member that an admin picks on their page in Admin > Members.
-   Their name is at the end of the page, and they can
-   delete a coupon that was a mistake, like an admin, unless they are on it. The control
-   room is theirs, and nothing else in the admin.
+7. **It has an owner,** one member that an admin picks in Admin > Branches. Their name is at
+   the end of the page, and they can delete a coupon that was a mistake, like an admin,
+   unless they are on it. The control room is theirs, and nothing else in the admin.
 
 The page ends like the one of a betting company, and says there that it isn't one. The two
 sides to tap are on everybody's homepage, on the page of the live match and under Poures
@@ -295,18 +314,44 @@ their place, or it's a walkover.
 
 From January 1 to November 30 every set you win earns the Elo points it was
 worth, and a lost set costs nothing. A Slam gives a bonus: 150 to the champion,
-90 to the runner-up, 45 to each losing semi-finalist. In December the best 4 or
+90 to the runner-up, 45 to each losing semi-finalist. Once it closes the best 4 or
 8 play the Finals. The Race never touches anybody's Elo.
+
+The page of the Finals has a postcard from everybody who plays:
+
+- **Where they prepare:** the mountains, the city, the academy, the village, the couch or
+  retirement. They say it with one tap, and it is a joke, never an address. Of whoever
+  hasn't said the paparazzi have a rumour, another one every week.
+- **What they bring:** the flag they play for, which is on the stamp, their last five
+  matches and whoever sits in their box.
+- **Their coach is on the phone,** never in the picture. What a coach says about each of
+  the places is ours, not theirs, and there is a missed call for every day without a match.
+- **The page asks for one thing at a time,** and a tap does it: an answer to whoever wants a
+  seat in the box, the place, the flag, a coach. The rest of the players are asked too, and
+  for the last one they can take the seat of somebody's coach themselves.
+
+In the last two weeks before the draw the Finals are on the homepage of tennis as well, and
+whoever plays has them next to their name on their profile and in the teams, until they are
+out. After the draw the postcards are of whoever is still in.
 
 ## Poker nights
 
 **The poker club plays underground.** It is New York in the first years of the century,
-everybody has just learned Texas Hold'em, and the old gang is back in a basement under a
-shop that sells potatoes. What goes on down there is for its members and the admins: the
-nights, who plays and who won, the stakes, the money, the places, the talk. Everybody else
-finds a steel door, with a potato in a leather jacket in front of it that says they're
+everybody has just learned Texas Hold'em, and the old gang is back in the basement of the
+local pub, O'Poures. What goes on down there is for its members and the admins: the nights,
+who plays and who won, the stakes, the money, the places, the talk. Everybody else finds a
+steel door in the cellar, with a potato in a leather jacket in front of it that says they're
 closed tonight, and so does a founder who isn't in the club. Nothing comes out but the Elo
-and how a tournament ended for each of them, once it is over.
+and how a tournament ended for each of them, once it is over, and whatever the owner of the
+place lets the paper say.
+
+**Every big night makes the front page** of The Daily Peel, the paper on the bar: a
+tournament, or a night with a name of its own. Nobody writes it. The headline, the photo and
+what happened, line by line, come out of what everybody tapped at the table, about the
+characters and with no money in it. The club reads it as soon as the night is over. For
+everybody else it is there from the moment that the captain or an admin lets it out by the
+back door, with one tap, and gone with another. Then it doesn't say which day it was, nor who
+asked for more chips.
 
 **Out there everybody who plays is somebody else**, as if they were Gus Hansen or Phil
 Hellmuth: a character from another country, with a stage name, a face, a flag and the hand
@@ -325,7 +370,8 @@ Whoever is in the club comes down to the card room: a table under a green lamp, 
 characters of those who play the next night on the other side of it, and a clock that runs
 down to that night. In the middle sits the owner, who is the captain of the club. Behind him
 is his back room, with their portrait on the wall and, for whoever runs the club, everything
-they can do for the others. If anybody outside asks, they import potatoes.
+they can do for the others. The back door is there too, and only the captain and the admins
+have the key: who gets in, and what gets out. If anybody outside asks, they import potatoes.
 
 The nights themselves are Texas Hold'em at home: cash games, freezeouts and rebuy tournaments. Any
 member can host.
@@ -357,14 +403,54 @@ member can host.
 - The club's house rules are for its members, who can suggest a change and
   vote on it.
 - Every member's own place has rules too: smoking, shoes, pets and so on, five
-  at most, because it's poker. Whoever lives there taps them in once and they
-  show on every night there.
-- Next to them is what the house covers: **a proper deck, chips and a poker mat**. If
-  something is missing, whoever is coming can tap that they bring it, on the page of the
-  night. From then on everybody sees that it's covered, and nobody is asked any more.
-- The five rules sit on five cards. All the places share one deck, so no two
-  have the same card, and a table ranks them by their hand. The first hand is a
-  poor one and nobody picks it: a card changes only when they beat Gus Hansen.
+  at most, because it's poker. What there is to eat isn't one of them, as that is something
+  else every time. Whoever lives there taps them in once and they show on every night there.
+  The captain, the founders who are in the club and the admins can do it for anybody, one
+  place after the other, and change what is there, with an Undo.
+- A place can have one small photo too, from Google Photos. Whoever is invited there
+  finds it next to its name on the page of the night, until it's over.
+- And a place says whether it has a balcony, and **a fireplace**, because everybody likes
+  them. Where there is one it burns next to the name, and its light is on the felt.
+- It says whether there are **kids at home**, and no more about them, so that whoever comes
+  knows. From what time it has to be **quiet** is one of the rules: after 10, 11, 12 or 1, or
+  never.
+- All that a place says of itself is also drawn, as **a house of its own**. No two are the
+  same: it is built in one of seven ways, in the colours of its owner's deck, and
+  everything they tap has its spot in it. The shoes are at the door, whoever smokes is on
+  the balcony, and the cat sleeps by the fire, or sits on the roof where there is none. The
+  kids have the room with the star, and its light goes off where it has to be quiet.
+- The house is in the New York of the club, before anybody played online: in Manhattan when
+  the real one is in the centre of a city, in Brooklyn when it is in a neighbourhood, in New
+  Jersey when it is in the suburbs. There it has **a gang of its own**, like the Bowery
+  Bluffers, on the sign of its subway stop, and nobody else gets the same one. The season
+  outside is the one of the day.
+- On the Poker page all the members' places are on **one street**, from New Jersey to
+  Brooklyn, with the subway under it. The lights are on where a night is coming, and the
+  train waits at the first of them with everybody who said yes. A place that isn't set up yet
+  is boarded up.
+- On a night there **the house fills up**. Whoever says yes is inside with their face,
+  around the table or on the roof when that is full, and whoever hasn't yet finds the
+  chair that is waiting for them.
+- Next to them is what the house covers: **a proper deck, chips and a poker mat**, and which
+  kind: a KEM deck, like the one that the club plays with, or another, and new chips or old
+  ones. If something is missing, whoever is coming can tap that they bring it, on the page of
+  the night. From then on everybody sees that it's covered, and nobody is asked any more.
+- **The host can say who brings what** too, as they have talked about it already: one tap on
+  a face. Whoever has a good one at home is first, and the same goes for a deck that is there
+  when somebody has a better one. Nobody has to confirm it.
+- The goal is that everybody ends up with their own. Next to what is missing there is a quiet
+  link to order it online, for whoever lives there and for the host, until somebody brings it.
+- The five rules sit on five cards, on a felt with the two colours of the deck of
+  whoever lives there. All the places share one deck, so no two have the same card, and
+  a table ranks them by their hand. The first hand is a poor one and nobody picks it: a
+  card changes only when they beat Gus Hansen.
+
+**The chips are our own**, the same on the site and, once somebody makes them, on the table:
+red 25, white and blue 100, green 500, black 1000. One side is the potato of the logo, the
+other one is purée. They have a page for everybody, with a small link at the bottom of the
+site: each of them in 3D, to toss like a coin, all of them in their case and what each stack
+starts with. Whoever has a place without a deck, chips or a mat finds the shop for it there.
+How they are made is in [chips](chips/README.md).
 
 The site only counts. The money is on the table, in real life.
 
@@ -389,6 +475,17 @@ records come from:
   record.
 - **You can delete all of it**, from the same place.
 
+**Whoever runs or rides is an animal**, and `/athletes/` has all of them:
+
+- **No two are the same.** Which one it is comes out of their records, and the strongest claim
+  is heard first. Nobody picks one, and it changes hands once somebody goes further.
+- **Their page is a guide to the animal** with their own numbers in it: where it lives, what it
+  eats, how fast it goes and who its natural enemy is. Their records follow, each with its
+  place among ours. Whoever plays tennis has it next to their tennis profile.
+- **Whoever shows no records is an egg.** It has no numbers, and nobody knows what will come out.
+- **What the bench of the Academy says** about somebody, a goal and a week, is on their page
+  too, and only they see it.
+
 ## The tennis profile
 
 Whoever plays has a page about their tennis, like the ATP's: the flag, this year next to
@@ -396,17 +493,31 @@ the whole career, the last matches, wins and losses on every surface, whoever th
 most, and who sits in their box. What else they do in the club is at the end of it.
 
 - **The player says the rest**, on a page that changes only that, with one tap each: a
-  tennis nationality, the hand, the backhand, and the shot they are proud of.
+  tennis nationality, the hand, the backhand, the shot they are proud of, and where they
+  prepare for the Finals.
 - **The nationality is any flag in the world,** for any reason or for none. It has nothing
   to do with where they live. Until they pick one they play for the club, whose flag is a
   potato.
-- **The flag is next to their name** in the ranking, in a head-to-head, in a live match and
-  in the teams.
+- **The flag is next to their name** in the ranking, in a head-to-head, in a live match, in
+  every draw and in the teams.
 - **Another player who opens it** sees how it goes between the two, and what the next set is
   worth to them.
 - **The box is on it too,** and the player fills it from there.
 - **The notebook** is for the player and whoever sits in the box: what the matches say,
   each with a word from the coach. Whoever leaves the box doesn't see it any more.
+
+## Chess
+
+We play on chess.com, mostly with days for each move, and the page of the club has the
+ranking, the tables and every game.
+
+- **The games that are on** are there live, as on the broadcast of a tour: both of them on
+  camera, the board, and a clock that runs to the deadline of whoever is to move. It is at
+  most five minutes behind.
+- **Everybody plays under a flag,** any in the world. It starts as the one of their account
+  on chess.com, and one tap changes it.
+- **Every Monday** the new games come in by themselves, with Stockfish's opinion on how each
+  of them ended.
 
 ## Teams
 
@@ -462,17 +573,18 @@ member, with a second job, or somebody from outside.
 Running, cycling and tennis under one roof, with a page at `/academy/` and a small link to it
 at the bottom of every page.
 
-- **It has branches, and a branch is a place.** An admin writes the place on the page of the
-  member who owns it, in Admin > Members, and that is what opens it. The logo draws itself:
-  a potato that has come up, with a leaf for every letter. Without a branch there is no
-  Academy anywhere.
+- **It has branches of its own, and each one is a place.** An admin writes the place when
+  they give it to whoever owns it, in Admin > Branches, and that is what opens it. The logo
+  draws itself: a potato that has come up, with a leaf for every letter. Without an owner
+  there is no Academy anywhere.
 - **The owner has the runners and the riders.** Somebody else can co-own it and have the
-  tennis. Both have a badge next to their other titles, whatever else they are in the clubs,
-  and it lets them change nothing on the site.
+  tennis, and until then the admins have it. Both have a badge next to their other titles,
+  whatever else they are in the clubs, and it lets them change nothing on the site.
 - **The coach of the players** is whoever has the first seat in the box of the one who runs
   the tennis (Teams). Nobody picks them again.
 - **The page** has the three of them by name, and the rules of the house. Everybody else is a
-  number there: how many they are, how far they have been, and the best that they have done.
+  number there, or an animal: how many they are, how far they have been, and the best that they
+  have done.
 
 ## The rest
 

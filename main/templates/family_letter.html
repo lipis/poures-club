@@ -10,9 +10,16 @@
 # block content
   <div class="family-room family-desk" data-look="{{look}}">
     <header>
-      <a class="room-back" href="{{url_for('family')}}"><span class="bi bi-arrow-left" aria-hidden="true"></span> {{_('Η οικογένεια')}}</a>
+      # if person.is_keeper
+        ## Of a new house (control/family_homes.py).
+        <a class="room-back" href="{{url_for('family_homes_view')}}"><span class="bi bi-arrow-left" aria-hidden="true"></span> {{_('Οι οικογένειες')}}</a>
+      # else
+        <a class="room-back" href="{{url_for('family')}}"><span class="bi bi-arrow-left" aria-hidden="true"></span> {{_('Η οικογένεια')}}</a>
+      # endif
       <a class="family-edit desk-look" href="{{invitation_url}}" title="{{_('Δες πώς ανοίγει')}}" aria-label="{{_('Δες πώς ανοίγει')}}"><span class="bi bi-eye"></span></a>
-      {{fam.pencil(person)}}
+      # if not person.is_keeper
+        {{fam.pencil(person)}}
+      # endif
     </header>
     # if letters|length > 1
       <nav class="desk-faces" aria-label="{{_('Προσκλήσεις')}}">
@@ -28,10 +35,10 @@
         # endfor
       </nav>
     # endif
-    <form method="POST" action="{{url_for('family_letter', person_id=person.id)}}" data-letter data-saved="{{_('Αποθηκεύτηκε.')}}" data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}">
+    <form method="POST" action="{{request.path}}" data-letter data-saved="{{_('Αποθηκεύτηκε.')}}" data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}">
       {{form.csrf_token}}
       # set line
-        <textarea class="post-line" name="line" rows="1" maxlength="140" autocomplete="off" enterkeyhint="done" aria-label="{{_('Η γραμμή σου')}}" placeholder="✍️ {{_('Γράψε μια γραμμή')}}">{{form.line.data}}</textarea>
+        <textarea class="post-line" name="line" rows="1"{{' readonly' if me.guest}} maxlength="140" autocomplete="off" enterkeyhint="done" aria-label="{{_('Η γραμμή σου')}}" placeholder="✍️ {{_('Γράψε μια γραμμή')}}">{{form.line.data}}</textarea>
       # endset
       # call fam.letter(person, toy, line)
         # if person.db.sent
@@ -44,13 +51,17 @@
         # if mails or receivers[0].id != person.id
           <p>📬 {{mails or receivers|map(attribute='nickname')|join(', ')}}</p>
         # endif
-        <a class="btn btn-lg btn-primary" href="{{ways.mail}}" data-gmail="{{ways.gmail}}" data-letter-send><span class="bi bi-envelope-fill" aria-hidden="true"></span> Email</a>
-        <a class="btn btn-lg desk-chat" href="{{ways.chat}}" target="_blank" rel="noopener" data-letter-send><span class="bi bi-whatsapp" aria-hidden="true"></span> WhatsApp</a>
+        # if me.guest
+          <p>💌 {{_('Την πρόσκληση τη στέλνει: {name}', name=sender.nickname)}}</p>
+        # else
+          <a class="btn btn-lg btn-primary" href="{{ways.mail}}" data-gmail="{{ways.gmail}}" data-letter-send><span class="bi bi-envelope-fill" aria-hidden="true"></span> Email</a>
+          <a class="btn btn-lg desk-chat" href="{{ways.chat}}" target="_blank" rel="noopener" data-letter-send><span class="bi bi-whatsapp" aria-hidden="true"></span> WhatsApp</a>
+        # endif
       </div>
     </form>
     # if next_one
       <a class="desk-next {{'is-now' if person.db.sent}}" href="{{url_for('family_letter', person_id=next_one.id)}}">{{_('Επόμενο')}}: {{fam.face(next_one)}} {{next_one.nickname}} <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
-    # elif person.db.sent
+    # elif person.db.sent and not person.is_keeper
       <a class="desk-next is-now" href="{{url_for('family')}}">🎉 {{_('Έφυγαν όλες!')}}</a>
     # endif
   </div>

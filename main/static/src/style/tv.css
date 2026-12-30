@@ -82,6 +82,14 @@
     width: 54px;
     height: 54px;
   }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  form {
+    margin: 0;
+  }
   .btn {
     border-radius: 13px;
     font-weight: 700;

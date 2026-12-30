@@ -1,0 +1,52 @@
+## What whoever looks can still do before the Finals, one thing at a time (control/camps.py,
+## step_ahead). A tap, and the page comes back with the next one. contenders: whoever plays.
+# import 'macro/team.html' as team
+# import 'macro/camps.html' as camp with context
+# set step = step_ahead(contenders)
+# set here = request.full_path if request.query_string else request.path
+# if step
+  <section class="ready" id="ready">
+    # if step.what == 'answer'
+      # for job in step.about
+        {{team.applicant(job, step.tap, next=here)}}
+      # endfor
+    # elif step.what in ('camp', 'flag')
+      # set saved_url = url_for('tennis_save', next=here)
+      # if step.what == 'camp'
+        <h2>{{_('Πού ετοιμάζεσαι;')}}</h2>
+        <p>{{_('Οι παπαράτσι σε είδαν {place}.', place=camp_name(camp_of(step.me).camp, inside=true))}}</p>
+        <form class="ready-camps" method="POST" action="{{saved_url}}" hx-swap="show:none">
+          {{step.tap.csrf_token}}
+          <input type="hidden" name="name" value="camp">
+          # for one in step.about
+            <button type="submit" name="value" value="{{one.key}}">{{camp.view(one)}} <span>{{camp_name(one)}}</span></button>
+          # endfor
+        </form>
+      # else
+        <h2>{{_('Ποια είναι η τενιστική σου εθνικότητα;')}}</h2>
+        <p>{{_('Ως τώρα παίζεις με τη σημαία του club.')}} <a href="{{url_for('tennis_edit')}}">{{_('Όλες οι σημαίες')}}</a></p>
+        <form class="ready-flags" method="POST" action="{{saved_url}}" hx-swap="show:none">
+          {{step.tap.csrf_token}}
+          <input type="hidden" name="name" value="flag">
+          # for key, name in step.about
+            <button type="submit" class="nation" name="value" value="{{key}}"><span class="fi fi-{{key}}" aria-hidden="true"></span> <span data-nation="{{key}}">{{name}}</span></button>
+          # endfor
+        </form>
+      # endif
+    # elif step.about
+      <h2>{{_('Ζητείται προπονητής')}}</h2>
+      <p>{{_('Πάνε στα Finals και δεν έχουν ποιον να κοιτάξουν στην κερκίδα.')}}</p>
+      <form class="ready-seats" method="POST" action="{{url_for('team_apply', next=here)}}">
+        {{step.tap.csrf_token}}
+        <input type="hidden" name="role" value="main">
+        # for one in step.about
+          <button type="submit" name="player" value="{{one.user_db.username}}"><img src="{{one.user_db.avatar_url_size(96)}}" alt=""> <b>{{one.user_db.nickname}}</b> {{team.flag(one.user_db)}} <span>{{_('Αναλαμβάνω')}}</span></button>
+        # endfor
+      </form>
+    # else
+      <h2>{{_('Πας στα Finals χωρίς προπονητή')}}</h2>
+      <p>{{_('Κάποιον πρέπει να κοιτάς στην κερκίδα όταν χάνεις τον πόντο.')}}</p>
+      <a class="btn btn-default" href="{{coach_seat_url(step.me)}}"><span class="bi bi-clipboard2-plus" aria-hidden="true"></span> {{_('Βρες προπονητή')}}</a>
+    # endif
+  </section>
+# endif

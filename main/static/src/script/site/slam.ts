@@ -13,6 +13,7 @@ import {every, later, pageSignal} from '../common/page';
 interface Person {
   nick: string;
   avatar: string;
+  flag: string;
   seed: number;
 }
 type Step = [number, string][];
@@ -103,11 +104,15 @@ export const initSlam = (): void => {
     let data = {size: 0, steps: []} as Draw;
 
     const person = (id: string): Person =>
-      data.players?.[id] || {nick: '?', avatar: '', seed: 0};
+      data.players?.[id] || {nick: '?', avatar: '', flag: '', seed: 0};
+    const flag = (p: Person): string =>
+      p.flag
+        ? `<i class="team-flag fi fi-${esc(p.flag)}" aria-hidden="true"></i>`
+        : '';
     const face = (id: string): string => {
       const p = person(id);
       return (
-        `<img src="${esc(p.avatar)}" alt=""><span class="stage-name">${esc(p.nick)}</span>` +
+        `<img src="${esc(p.avatar)}" alt=""><span class="stage-name">${esc(p.nick)}</span>${flag(p)}` +
         (p.seed
           ? `<span class="slam-seed" title="${esc(t('seed', {n: p.seed}))}">${p.seed}</span>`
           : '')
@@ -209,7 +214,7 @@ export const initSlam = (): void => {
       }
       spot.innerHTML =
         `<div class="spot${animate ? ' spot-in' : ''}"><img src="${esc(p.avatar)}" alt="">` +
-        `<div><small>${esc(small)}</small><b>${esc(p.nick)}</b><span>${esc(note)}</span></div></div>`;
+        `<div><small>${esc(small)}</small><b>${esc(p.nick)} ${flag(p)}</b><span>${esc(note)}</span></div></div>`;
     };
 
     return {

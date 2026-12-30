@@ -64,13 +64,35 @@ class FamilyPerson(AtHome, model.Base):
   face = ndb.IntegerProperty(default=0, indexed=False)
   # Taken out. Kept only so that it can be undone, until the next one.
   gone = ndb.BooleanProperty(default=False)
+  # Of a keeper (family_homes.py): whether they are the head of all the families, how their
+  # house looks, and whether the head may come into it.
+  heads = ndb.BooleanProperty(default=False, indexed=False)
+  look = ndb.StringProperty(default='', indexed=False)  # of the house, family_homes.LOOKS
+  lets_in = ndb.BooleanProperty(default=False, indexed=False)
 
   @property
   def is_keeper(self):
-    return self.key.id() == self.home
+    return str(self.key.id()) == self.home
 
   def _pre_put_hook(self):
     self.phone = util.phone_filter(self.phone)  # as a member's
+
+
+class FamilyBoard(ndb.Model):
+  """What whoever opens the houses of the families keeps in mind (family_homes.py). There is
+  only one."""
+
+  have = ndb.IntegerProperty(repeated=True, indexed=False)  # the members with a family
+  coming = ndb.IntegerProperty(indexed=False)  # whose is the next one
+
+
+class FamilyIdea(ndb.Model):
+  """An idea for the families, or something to put right, on the same board."""
+
+  text = ndb.TextProperty(required=True)
+  by = ndb.KeyProperty(kind=FamilyPerson)
+  done = ndb.BooleanProperty(default=False)
+  created = ndb.DateTimeProperty(auto_now_add=True)
 
 
 class FamilyDrawing(AtHome, ndb.Model):

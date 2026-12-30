@@ -93,7 +93,7 @@ RUN_STEPS = 1, 21000, 42000, 50000  # metres: each is one step further than the 
 RIDE_STEPS = 40000, 100000, 150000, 200000  # less than the first is a ride to the shops
 
 
-def _far(records):
+def furthest(records):
   """The most they have run at once, from whichever record says so."""
   known = [LENGTHS[type_id] for type_id in RUNS if type_id in records and type_id in LENGTHS]
   return max([*known, records[FAR_RUN].value if FAR_RUN in records else 0])
@@ -110,7 +110,7 @@ def _value(records, type_id):
 def _running(athlete):
   """What kinds of a runner, the first one first."""
   records = athlete.records
-  far = _far(records)
+  far = furthest(records)
   if not far:
     return []
   found = []
@@ -143,7 +143,7 @@ def kinds(athlete):
   on_foot, on_wheels = _running(athlete), _riding(records)
   if not on_foot or not on_wheels:
     return [KINDS[key] for key in (on_foot or on_wheels)[:2]]
-  run, ride = _step(_far(records), RUN_STEPS), _step(_value(records, FAR_RIDE), RIDE_STEPS)
+  run, ride = _step(furthest(records), RUN_STEPS), _step(_value(records, FAR_RIDE), RIDE_STEPS)
   if athlete.log:
     run, ride = athlete.log.runs, athlete.log.rides
   first, second = (on_foot, on_wheels) if run >= ride else (on_wheels, on_foot)
@@ -185,7 +185,7 @@ def why(athlete):
   if type_id not in records:
     if key in ON_WHEELS:
       return 'Ποδήλατο, από {what} και πάνω.', {'what': NAMES[FORTY_K]}
-    return 'Ως {shown} χλμ. τη φορά.', {'shown': _shown(FAR_RUN, _far(records))}
+    return 'Ως {shown} χλμ. τη φορά.', {'shown': _shown(FAR_RUN, furthest(records))}
   return text, _told(type_id, records[type_id])
 
 
@@ -372,7 +372,7 @@ def goal(athlete, today):
     return _nearest(theirs, RIDES, 'next')[1] or _nearest(records, RIDES, 'next')[1]
   first = {'half': MARATHON, 'runner': HALF}.get(next((kind.key for kind in kinds(athlete)), ''))
   if first:
-    return Goal('first', first, now=_far(records))
+    return Goal('first', first, now=furthest(records))
   if not form:
     return Goal('test', FIVE_K)
   # How far they go is still theirs, however long ago it was. How fast isn't.
@@ -505,7 +505,7 @@ def _balance(athlete, today):
 
 
 def _missing(athlete):
-  far, rides = _far(athlete.records), _riding(athlete.records)
+  far, rides = furthest(athlete.records), _riding(athlete.records)
   if not far:
     yield Note('eyeglasses', 'Τρέξιμο δεν έχει.', 'Παπούτσια έχει; Δέκα λεπτά και βλέπουμε.', {})
   elif far < 21000:
@@ -536,7 +536,7 @@ def _age(athlete, today):
 
 
 def _big(athlete):
-  far, climb = _far(athlete.records), _value(athlete.records, CLIMB)
+  far, climb = furthest(athlete.records), _value(athlete.records, CLIMB)
   if far >= SHOWN_OFF:
     text = '{km} χλμ. με τα πόδια, σε μία έξοδο.'
     yield Note('trophy', text, 'Με τέτοιο κεφάλι δεν μαλώνεις.', {'km': round(far / 1000, 1)})
@@ -599,11 +599,11 @@ LONGEST_RIDE = 150  # km
 def _long_run(athlete, form):
   """Kilometres."""
   most = LONGEST_RUN / pace(form.worth, sum(EASY) / 2) if form else START_AGAIN
-  return max(round(min(LONG_RUN * _far(athlete.records) / 1000, most, 30)), 3)
+  return max(round(min(LONG_RUN * furthest(athlete.records) / 1000, most, 30)), 3)
 
 
 def _easy_run(athlete):
-  return round(min(max(0.35 * _far(athlete.records) / 1000, 4), 10))
+  return round(min(max(0.35 * furthest(athlete.records) / 1000, 4), 10))
 
 
 def _easy(form):
@@ -673,7 +673,7 @@ def week(athlete, today):
     return []
   if is_rider(athlete):
     days = list(_ride_week(athlete))
-    if _far(athlete.records):
+    if furthest(athlete.records):
       text = '{km} χλμ. τρέξιμο, χαλαρά. Για αλλαγή.'
       values = {'km': _easy_run(athlete)}
       days[2] = Session(SATURDAY, 'cup-hot', 'Χαλαρά', text, values)

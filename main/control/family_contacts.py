@@ -17,7 +17,6 @@ import flask
 from google.appengine.ext import ndb
 import wtforms
 
-import auth
 import config
 import family
 import family_contacts
@@ -79,7 +78,8 @@ def known_ones():
   """Everybody in the house and at the door, to tell who of the contacts they are."""
   members = google_contacts.Members(model.User.query())
   people, me = at_home()
-  return family_contacts.Family(people + family.waiting(me.home), members)
+  everybody = people + family.waiting(me.home)
+  return family_contacts.Family(everybody, members, is_first=me.home == family.KEEPER)
 
 
 def labels_of_family():
@@ -94,8 +94,8 @@ def labels_of_family():
 def groups_of(contacts, known):
   """[(title, [(contact, who they are in the family, the member they are, what would come
   in)], whether one tick is for all)], whoever the keeper is here for on top."""
-  labels = labels_of_family() if contacts else set()
-  surname = auth.current_user_db().name.split(' ')[-1]
+  labels, me = labels_of_family() if contacts else set(), family_person()
+  surname = (me.user_db.name if me.user_db else me.nickname).split(' ')[-1]
   likely, rest, more, here = [], [], [], []
   for contact in contacts:
     person = known.who(contact)
@@ -103,7 +103,7 @@ def groups_of(contacts, known):
     row = contact, person, user_db, known.news(contact, person)
     if person:
       (more if row[-1] else here).append(row)
-    elif user_db and family_contacts.written_down(user_db):
+    elif user_db and known.is_first and family_contacts.written_down(user_db):
       likely.append(row)
     else:
       ours = family_contacts.looks_like_family(contact, surname, labels)
@@ -121,7 +121,7 @@ def groups_of(contacts, known):
 def family_contacts_view():
   if not config.CONFIG_DB.has_google:
     flask.abort(404)
-  asked = allowed()
+  asked, known = allowed(), known_ones()
   contacts, off = contacts_now()
   if asked and contacts is None and not off:
     flask.flash(_('Οι επαφές σου δεν άνοιξαν. Δοκίμασε ξανά.'), category='danger')
@@ -129,8 +129,8 @@ def family_contacts_view():
     'family_contacts.html',
     title='Ποιοι είναι οικογένεια;',
     contacts=contacts,
-    groups=groups_of(contacts or [], known_ones()),
-    written_down=family_contacts.written_down,
+    groups=groups_of(contacts or [], known),
+    written_down=lambda user_db: known.is_first and family_contacts.written_down(user_db),
     off=off,
   )
 

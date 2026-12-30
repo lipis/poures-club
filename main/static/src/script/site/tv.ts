@@ -139,7 +139,7 @@ const isOut = (text: HTMLElement): boolean => {
 
 /** Every ad is made for a screen of any size, and the names in it are as long as they
  * are: its letters get smaller until all of it is in. */
-const fit = (spot: HTMLElement): void => {
+export const fit = (spot: HTMLElement): void => {
   const inside = spot.querySelector<HTMLElement>('.ts-in');
   if (!inside?.clientWidth) return;
   const words = all('p, li, figcaption', inside).filter(
@@ -234,6 +234,23 @@ export class Tube {
     start(spot);
   }
 }
+
+/** The song of whoever is on the stage (tv/spot/halftime.html), from YouTube, which hears of
+ * nobody before they want to listen. It comes in the place of the button, and this is how
+ * many seconds it takes. */
+export const sing = (button: HTMLElement): number => {
+  const {tvSong, seconds} = button.dataset;
+  const player = document.createElement('iframe');
+  player.className = 'th-song';
+  player.src = `https://www.youtube-nocookie.com/embed/${tvSong}?autoplay=1&playsinline=1&rel=0`;
+  player.title = button.textContent.trim();
+  player.allow = 'autoplay; encrypted-media; picture-in-picture';
+  player.allowFullscreen = true;
+  // It doesn't play for a page that won't say where it is.
+  player.referrerPolicy = 'strict-origin-when-cross-origin';
+  button.replaceWith(player);
+  return Number(seconds);
+};
 
 ///////////////////////////////////////////////////////////////////////////////
 // Which match is on the channel
@@ -338,7 +355,12 @@ const initProgramme = (root: HTMLElement): void => {
   root.addEventListener('click', (event) => {
     const target = event.target as Element;
     const spot = target.closest<HTMLElement>('.tv-spot');
-    if (target.closest('[data-tv-skip]')) {
+    const song = target.closest<HTMLElement>('[data-tv-song]');
+    if (song) {
+      event.preventDefault();
+      until = Date.now() + sing(song) * 1000;
+      writeGuide();
+    } else if (target.closest('[data-tv-skip]')) {
       if (!spot) learn(tube.spot, -1);
       next();
     } else if (spot) learn(spot, 1);

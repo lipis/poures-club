@@ -3,11 +3,14 @@
 # extends 'base.html'
 # import 'macro/team.html' as box
 # import 'macro/tennis.html' as pro
+# import 'macro/camps.html' as camp with context
 # from 'macro/bet.html' import bet_button, stage_text with context
 
 # set chip
   # if court_url
     <a class="history-kicker tennis-live" href="{{court_url}}"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Παίζει τώρα')}}</a>
+  # elif finals_of(user_db)
+    {{box.finals(user_db)}}
   # elif user_db.sets_total and not user_db.is_player
     <span class="history-kicker player-retired" title="{{_('Δεν είναι πια στην κατάταξη. Οι αγώνες του μένουν στην ιστορία.')}}">🏁 {{_('Αποσυρμένος')}}</span>
   # elif match_dbs and not user_db.place
@@ -140,8 +143,15 @@
           # endif
         </div>
 
-        # if facts or is_me
+        # set postcard = postcard_of(user_db)
+        # if facts or is_me or postcard
           <section class="story-card tennis-facts">
+            # if postcard
+              <div class="tennis-camp">
+                {{camp.picture(postcard, camp_edit_url(user_db))}}
+                {{camp.place(postcard.where)}}
+              </div>
+            # endif
             <h2>{{_('Στοιχεία')}}</h2>
             <dl>
               # for what, answer, url in facts
@@ -202,6 +212,7 @@
         # set tennis_profile = true
         # include 'bit/user_tags.html'
         # include 'bit/own_pages.html'
+        # include 'bit/athlete_card.html'
         # include 'bit/team.html'
       # endset
       # if off_court|trim
