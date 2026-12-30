@@ -169,7 +169,7 @@ def back():
   return flask.redirect(flask.url_for('dj_page'))
 
 
-@app.route('/@dj/', methods=['POST'])
+@app.route('/@dj/name/', methods=['POST'])
 def dj_name():
   change(dj.named, checked())
   return back()

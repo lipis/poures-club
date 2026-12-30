@@ -12,7 +12,7 @@
         <div class="academy-sheet-photo">{{desk.face(member, 384)}}</div>
         <div class="academy-board-text">
           <a class="academy-board-home" href="{{url_for('academy_bench')}}">&larr; {{_('Όλοι οι αθλητές')}}</a>
-          <h1>{{member.nickname or member.name}}</h1>
+          <h1>{{member.nickname or member.name}} {{desk.pencil(member) if not is_me}}</h1>
           {{desk.chips(kinds)}}
           <p>{{why}}{{' ' ~ _('Ποιος προπονεί τον προπονητή;') if is_me}}</p>
           # if km
@@ -22,6 +22,9 @@
           # set card = athlete_card(member)
           # if card
             <a class="academy-animal" href="{{card.url}}">{{zoo.animal(card.animal.key)}} <span><small>{{_('Στο κοπάδι')}}</small> <b>{{_(card.animal.name)}}</b></span> <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+          # endif
+          # if gaps
+            <a class="academy-gap" href="{{url_for('athlete_edit', username=member.username, next=request.path)}}"><span class="bi bi-pencil-fill" aria-hidden="true"></span> {{_('Λείπουν ακόμα: {what}', what=gaps)}}</a>
           # endif
         </div>
         ## From one to the other with one tap.

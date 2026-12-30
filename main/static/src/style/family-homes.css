@@ -323,7 +323,7 @@
     font-size: 16px;
   }
 }
-.list-sex {
+.list-pick {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
@@ -349,6 +349,26 @@
     height: 20px;
     margin: 0;
     accent-color: var(--oc-indigo-7);
+  }
+  &.is-look label {
+    position: relative;
+    min-height: 58px;
+    padding: 8px 12px;
+    font-size: 16px;
+    line-height: 1.2;
+    span {
+      font-size: 24px;
+      line-height: 1;
+    }
+    /* What is picked shows on the box, so there is room for the name. */
+    input {
+      position: absolute;
+      opacity: 0;
+    }
+    &:has(:focus-visible) {
+      outline: 2px solid var(--oc-indigo-6);
+      outline-offset: 2px;
+    }
   }
 }
 .list-part summary {
