@@ -81,8 +81,8 @@ class Branch:
   fixed = False
   # Nothing about it is said outside its own room, not even on their own pages.
   quiet = False
-  # Everybody may hear that there is such a job. It says so on the picture that a chat shows of
-  # its contract (hiring.py). For the rest that picture says nothing.
+  # Everybody may hear that there is such a job (hiring.py): it says so on the picture that a chat
+  # shows of its contract, and it can be an open position. For the rest that picture says nothing.
   known = False
 
   def __init_subclass__(cls, key=None):

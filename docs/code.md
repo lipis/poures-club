@@ -173,8 +173,9 @@ anything that needs a manual step in the Google Cloud console.
   `small` print of its contract and the `steps` of its training in `branches.py` or next to its
   pages, `{{branch.card(key)}}` in the room that it is run from and `{{branch.door(key)}}` on
   its page. The admins give it in Admin > Branches, so it needs no field and no page for that.
-  With `known` the share image of its contract says which job it is. When the code lets them do
-  more or less than before, their rules change with it, and they are asked to sign again.
+  With `known` everybody may hear of it: it can be an open position, and the share image of its
+  contract says which job it is. When the code lets them do more or less than before, their
+  rules change with it, and they are asked to sign again.
 - **Who may do something there?** `branches.runs()`, never the field that says whose it is:
   it is theirs before they have signed for it, and they can't do anything with it yet. For the
   clubs that is `clubs.runs()`, for the poker nights `poker_store.runs_club()`. A page that

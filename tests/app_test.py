@@ -15139,9 +15139,23 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('/jobs/chess-tour/', self.page('/jobs/'))
 
   def test_who_may_see_the_open_positions(self):
-    listener = self.the_listener()
+    from unittest import mock
+
+    import branches
+
+    listener, looks = self.the_listener(), '/admin/branches/chess-tour/job/'
     self.login(listener)
-    self.client.post('/admin/branches/chess-tour/job/', data={'on': '1'})
+    self.client.post(looks, data={'on': '1'})
+    self.assertIn(looks, self.page('/admin/branches/'))
+    # A job that not everybody may know of is never one of them.
+    with mock.patch.object(branches.BRANCHES['chess-tour'], 'known', False):
+      self.assertNotIn(looks, self.page('/admin/branches/'))
+      self.login(self.alice)
+      self.assertNotIn('Poures Chess Tour', self.page('/jobs/'))
+      self.client.post('/jobs/chess-tour/')
+      self.assertEqual(self.model.BranchNote.query().count(), 0)
+    self.assertIn('Poures Chess Tour', self.page('/jobs/'))
+    self.login(listener)
     # The one who gives them has nobody to ask.
     page = self.page('/jobs/')
     self.assertRegex(page, r'<button class="btn btn-primary btn-loading" disabled>')

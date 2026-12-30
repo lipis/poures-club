@@ -18,7 +18,8 @@ And I'm giving contracts to the different departments").
    if everybody may know that there is one (Branch.known).
 6. An open position is a branch with nobody that the CEO looks for somebody for (Config.jobs).
    Whoever may have it finds it in /jobs/ and says "I want it", in as many words as they like, or
-   tells the CEO about a job that nobody has thought of yet."""
+   tells the CEO about a job that nobody has thought of yet. One that not everybody may know of
+   is never there."""
 
 import copy
 from datetime import datetime
@@ -30,6 +31,7 @@ from google.appengine.ext import ndb
 import branch_talk
 import branches
 import club_notify
+import clubs
 import config
 import model
 import push
@@ -156,8 +158,9 @@ def is_for(ref, branch, user_db):
 # The open positions
 ###############################################################################
 def can_open(branch):
-  """Whether the CEO may look for somebody for it, once it is nobody's."""
-  return not (branch.fixed or branch.quiet)
+  """Whether the CEO may look for somebody for it, once it is nobody's. A club is shown only to
+  its own members, who know of it."""
+  return (branch.known or branch.key in clubs.KEYS) and not branch.fixed
 
 
 def looks_for():
