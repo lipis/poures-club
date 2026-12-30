@@ -402,7 +402,7 @@ def road_page(rider_db):
       form=RoadForm() if may_add else None,
       sees_doors=theirs,
       own=road_own_store.saved() if data and theirs else None,
-      today=slam_store.today().isoformat(),
+      today=slam_store.today(),
       tap=TapForm(),
       log=my_runs,
       road=road,

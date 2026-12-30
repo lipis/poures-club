@@ -14,7 +14,7 @@
   {{google.button('road', _('Πρόσθεσε κι άλλες φωτογραφίες'), look='btn-default')}}
   <p>{{_('Η καθεμιά βρίσκει μόνη της τη μέρα της.')}}</p>
   # if own.photos or own.lines or own.said
-    <details {{'open' if own.photos|selectattr('added', 'equalto', today)|list}}>
+    <details {{'open' if own.photos|selectattr('added', 'equalto', today|string)|list}}>
       <summary>{{_('Όσα πρόσθεσες')}} <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
       # if own.photos
         <p>{{_('Πάτα μια φωτογραφία και δες πού μπήκε.')}}</p>
