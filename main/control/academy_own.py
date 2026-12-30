@@ -5,7 +5,8 @@ themselves: a better way to look after a profile than its page with all the fiel
 1. One small thing a day, a photo or a line for their own page (control/road_own.py). Before
    those comes a photo of them for their profile, if the one there is only what their account
    came with. "Later" puts it off for weeks and all they hear is not to worry. On a day with
-   nothing to ask there is no card at all, and nothing says how much is left.
+   nothing to ask, or until they have read the rules of the room (branches.py), there is no
+   card at all, and nothing says how much is left.
 2. Until they give something, its place has what we have: a potato that does what they did that
    day, or the line that came with the page. What they give takes that place at once, and stays
    there until the day is over with the way to where it went.
@@ -17,6 +18,7 @@ from datetime import datetime
 
 import flask
 
+import branches
 import my_runs
 import road
 import road_own
@@ -78,9 +80,10 @@ def page_of(me):
   athlete = card_of(me)
   profile = athlete['url'] if athlete else flask.url_for('player_profile', username=me.username)
   done = given(me, profile)
+  waits = done or not branches.BRANCHES['academy'].read_on(me)
   return {
     'given': done,
-    'asked': None if done else asked(me),
+    'asked': None if waits else asked(me),
     'later': not done and is_put_off(me),
     'athlete': athlete,
     'profile': profile,

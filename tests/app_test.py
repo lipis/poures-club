@@ -35983,7 +35983,7 @@ class AppTest(unittest.TestCase):
     trips = [self.a_trip(3, '2022-08-01')]
     life = dict(life=made_up.LIFE, pictures=made_up.PICTURES)
     self.put_road(runs=made_up.RUNS, rides=made_up.RIDES, trips=trips, **life)
-    self.save_member(owner, clubs=['marathon'], garmin='two-g', academy='Hilltown')
+    self.give('academy', self.stored(owner), 'Hilltown')
     page = lambda: self.main_of(self.BENCH)
     self.assertNotIn('bench-row', page())  # nobody else sees any of it
     self.login(self.stored(owner))
@@ -36000,7 +36000,10 @@ class AppTest(unittest.TestCase):
 
     day = made_up.ANY_DAY
     with self.on_day(day):
-      # A photo of them comes before the rest.
+      # The rules of the room come before any question, and a photo of them before the rest.
+      self.assertIn('bench-me', page())
+      self.assertIsNone(card())
+      self.client.post('/branches/academy/read/')
       asked = card()
       self.assertIn('value="photo/%d"' % owner.key.id(), asked)
       self.assertIn('data-photo-upload="#bench-now"', asked)
