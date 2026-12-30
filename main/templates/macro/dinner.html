@@ -93,6 +93,53 @@
   # endif
 # endmacro
 
+## What somebody said to the paparazzi, in a word. two: about the dinner, and not only about
+## their own name.
+# macro to_press(said, two)
+  {{(_('Ας έρθουν') if two else _('Ας το πουν')) if said else _('Ουδέν σχόλιο')}}
+# endmacro
+
+## The paparazzi outside the restaurant, who ask if they may come in (bets.meets_press), and
+## what Poures TV does with what everybody has said so far. The way back is the other button.
+# macro paparazzi(shown, ref, who, two)
+  # set said, comment = bets.said_to_press(shown, who), bets.comment(shown)
+  <form class="bet-press" method="POST" action="{{url_for('bet_press', ref=ref)}}">
+    {{csrf()}}
+    <img src="/p/img/tv/paparazzo.svg" alt="">
+    <p>
+      # if not two
+        # if said is none
+          {{_('Χωρίς το ναι σου, είσαι «άγνωστο πρόσωπο με μαύρα γυαλιά».')}}
+        # elif said
+          {{_('Το Poures TV λέει και το όνομά σου. Αλλάζεις γνώμη εδώ, όποτε θέλεις.')}}
+        # else
+          {{_('Στην TV είσαι «άγνωστο πρόσωπο με μαύρα γυαλιά», και η φωτογραφία του δείπνου δεν βγαίνει.')}}
+        # endif
+      # elif said is none
+        {{_('Με δύο ναι, το Poures TV λέει σε όλους πού τρώτε και με ποιους. Με ένα όχι, μόνο μια θολή φωτογραφία.')}}
+      # elif not said
+        {{_('Στην TV βγαίνει μόνο μια θολή φωτογραφία, χωρίς ονόματα και χωρίς το μέρος.')}}
+      # elif comment
+        {{_('Το λέει το Poures TV, από την προηγούμενη μέρα ως την επόμενη. Αλλάζεις γνώμη εδώ, όποτε θέλεις.')}}
+      # else
+        # set other = shown.players|rejectattr('key', 'equalto', me_db.key)|first
+        # if comment is none
+          {{_('Μένει το ναι από: {name}.', name=other.nickname)}}
+        # else
+          {{_('{name}: «Ουδέν σχόλιο». Στην TV βγαίνει μόνο μια θολή φωτογραφία.', name=other.nickname)}}
+        # endif
+      # endif
+      # if comment and bets.news_of(shown.table)
+        <a href="{{url_for('tv_home')}}">Poures TV <span class="bi bi-chevron-right"></span></a>
+      # endif
+    </p>
+    <div>
+      <button type="submit" class="btn btn-default" name="said" value="yes" aria-pressed="{{'true' if said else 'false'}}"><span class="bi bi-camera-fill"></span> {{to_press(true, two)}}</button>
+      <button type="submit" class="btn btn-default" name="said" value="no" aria-pressed="{{'true' if said is sameas false else 'false'}}"><span class="bi bi-eye-slash-fill"></span> {{to_press(false, two)}}</button>
+    </div>
+  </form>
+# endmacro
+
 ## Why somebody puts that much, when it isn't only their own dinner (bets.Share).
 # macro why(shown, share)
   # if share.why == 'two'

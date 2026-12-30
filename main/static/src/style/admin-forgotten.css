@@ -1,0 +1,269 @@
+/* Admin > Forgotten matches: the live matches that closed by themselves, each a row that opens
+   to what happened and what to do about it (admin/admin_forgotten.html). */
+.forgot-card {
+  padding: 0;
+  > header {
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 14px 18px 12px;
+  }
+}
+.forgot {
+  border-top: 1px solid var(--ui-border);
+  > summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(120px, 0.7fr) minmax(0, 1.4fr) 104px 16px;
+    align-items: center;
+    gap: 0 20px;
+    padding: 12px 18px;
+    list-style: none;
+    cursor: pointer;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &:hover {
+      background: var(--oc-gray-0);
+    }
+    > .bi {
+      color: var(--oc-gray-6);
+    }
+  }
+  &[open] > summary > .bi {
+    transform: rotate(180deg);
+  }
+  h3 {
+    margin: 0 0 8px;
+    color: var(--oc-gray-6);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  form {
+    margin: 0;
+  }
+}
+.forgot-who {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  img {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    &:first-child {
+      margin-right: -8px;
+    }
+    &:nth-child(2) {
+      box-shadow: 0 0 0 2px var(--ui-card);
+    }
+  }
+  > span {
+    min-width: 0;
+    margin-left: 12px;
+  }
+  strong,
+  small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  small {
+    color: var(--ui-muted);
+  }
+}
+.forgot-score {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The tape: as long as the match, with a line for every tap. */
+.tape {
+  display: flex;
+  gap: 2px;
+  height: 22px;
+  > span {
+    display: block;
+    min-width: 3px;
+    /* However short it was. */
+    flex-basis: 3px;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  /* They had ended it, and went on later. */
+  > .tape-cut {
+    flex: none !important;
+    width: 6px;
+    background: none;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  path {
+    stroke: var(--oc-green-8);
+    vector-effect: non-scaling-stroke;
+  }
+}
+.tape-warm {
+  background: var(--oc-green-1);
+}
+.tape-play {
+  background: var(--oc-green-4);
+}
+.tape-quiet {
+  background: var(--oc-yellow-4);
+}
+.tape-hold {
+  background: var(--oc-gray-4);
+}
+.tape-key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ui-muted);
+  white-space: nowrap;
+  > span {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    &:not(:first-child) {
+      margin-left: 8px;
+    }
+  }
+}
+
+.forgot-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px 40px;
+  padding: 4px 18px 20px;
+  @media (--tablet-down) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.forgot-log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0 12px;
+    padding: 6px 0;
+    border-top: 1px solid var(--oc-gray-2);
+    &.forgot-day {
+      display: block;
+      padding: 10px 0 6px;
+      border-top: 0;
+      color: var(--oc-gray-6);
+      font-size: 12px;
+      font-weight: 700;
+      + li {
+        border-top: 0;
+      }
+    }
+    &:first-child {
+      padding-top: 0;
+    }
+  }
+  time {
+    color: var(--ui-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  small {
+    display: block;
+    color: var(--ui-muted);
+  }
+  b {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  /* Nobody did it. */
+  .is-alone > span {
+    font-weight: 700;
+    small {
+      font-weight: 400;
+    }
+  }
+  .is-next > * {
+    color: var(--ui-muted);
+    font-weight: 400;
+  }
+}
+.forgot-do {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 40px;
+    white-space: normal;
+  }
+}
+.forgot-ask {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px;
+  h3 {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+}
+
+@media (--tablet-down) {
+  .forgot > summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 14px;
+    > .bi {
+      grid-area: 1 / 2;
+      justify-self: end;
+    }
+  }
+  .forgot-who {
+    grid-column: 1 / -1;
+    padding-right: 24px;
+  }
+  .forgot-score,
+  .forgot-state {
+    grid-row: 2;
+  }
+  .tape {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    height: 18px;
+  }
+}
+@media (--phone) {
+  .forgot-card > header,
+  .forgot > summary,
+  .forgot-in {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
+
+/* The Admin home: what waits, one tap from it. */
+.admin-forgotten-card {
+  .forgot-who {
+    padding: 9px 0;
+    border-top: 1px solid var(--ui-border);
+    color: var(--ui-text);
+    &:hover,
+    &:focus {
+      text-decoration: none;
+      strong {
+        color: var(--ui-accent);
+      }
+    }
+  }
+  header + .forgot-who {
+    border-top: 0;
+  }
+}

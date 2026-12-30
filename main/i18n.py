@@ -153,6 +153,13 @@ def plural(count, one, many):
   return gettext(one if abs(count or 0) == 1 else many)
 
 
+def listed(names):
+  """'a, b και c', in the current language."""
+  if len(names) < 2:
+    return ''.join(names)
+  return gettext('{names} και {last}', names=', '.join(names[:-1]), last=names[-1])
+
+
 def format_date(value, style='long'):
   """long: 20 Μαΐου 2026 / 20 May 2026; short: 20 Μάι 26 / 20 May 26;
   weekday: Τετάρτη 20 Μαΐου / Wednesday 20 May, and full with its year;
@@ -827,8 +834,26 @@ EN = {
   'Από το 2021, με βαθμολογία Elo': 'Since 2021, with an Elo ranking',
   # Profile tags
   'Ιδρυτής': 'Founder',
-  'Ιδρυτής των Πουρέδων': 'Poures founder',
   'Ιδρυτής των Πουρέδων, εκεί από το {year}': 'Poures founder, there since {year}',
+  # The badge of a founder (founders.py), and how they sign (push.signed)
+  'Ιδρυτής, {race} στο Dec': 'Founder, {race} at Dec',
+  'Ιδρυτής, στο Dec': 'Founder, at Dec',
+  'Ακόμα εδώ': 'Still here',
+  'Ακόμα εδώ: {clubs}': 'Still here: {clubs}',
+  'Ακόμα εδώ, σε {n} club': 'Still here, in {n} clubs',
+  'Ακόμα {race}': 'Still {race}',
+  'στο Τένις': 'of Tennis',
+  'στο Πόκερ': 'of Poker',
+  'στους Agents': 'of the Agents',
+  'στον Μαραθώνιο': 'of Marathon',
+  'στο Ποδήλατο': 'of Cycling',
+  'στο Warcraft III': 'of Warcraft III',
+  'στο Padel': 'of Padel',
+  'στο Beach volley': 'of Beach volley',
+  'στο 3 on 3': 'of 3 on 3',
+  'στην Poures Academy': 'of the Poures Academy',
+  'Το βλέπουν και οι άλλοι': 'Others see it too',
+  '{name}, ιδρυτής': '{name}, founder',
   'Φυλή στο Warcraft III': 'Warcraft III race',
   'Η φυλή σου στο Warcraft III': 'Your Warcraft III race',
   'Φαίνεται στη σελίδα του Warcraft III και στο προφίλ σου.': 'Shows on the Warcraft III page and your profile.',
@@ -840,7 +865,6 @@ EN = {
   'Κανείς ακόμα. Οι ιδρυτές έρχονται σύντομα.': 'Nobody yet. The founders are on their way.',
   'Warcraft III: εκεί που ξεκίνησαν όλα | {brand}': 'Warcraft III: where it all started | {brand}',
   'Οι Πουρέδες ξεκίνησαν το {year} σε ένα internet café, με το Warcraft III. Και η φυλή του καθενός.': "Poures started in {year} at an internet café, with Warcraft III. And everyone's race.",
-  'Στο Warcraft III: {race}': 'In Warcraft III: {race}',
   'Αρχηγός': 'Captain',
   'Πρώτη σκακιέρα': 'First board',
   'Προπονητής': 'Coach',
@@ -898,10 +922,8 @@ EN = {
   'Στη βαθμολογία, χωρίς αγώνα ακόμα': 'On the ranking, no match yet',
   'Το τένις είναι η βαθμολογία: είσαι μέσα.': 'Tennis is the ranking: you are on it.',
   'Με το Τένις μπαίνεις στη βαθμολογία.': 'Tennis puts you on the ranking.',
-  'Οι ιδρυτές έχουν σήμα στη φωτογραφία τους, και όσοι δεν παίζουν τένις έχουν στη σελίδα τους και κάρτα με τα χρόνια τους στην παρέα.': "Founders have a badge on their photo, and the ones who don't play tennis also get a card on their page with their years in the crew.",
+  'Μια μικρή πατάτα στη φωτογραφία λέει ποιοι ήταν εκεί από την αρχή. Στη σελίδα του ο καθένας έχει τη δική του, με το τι ήταν το 2002 και τι είναι σήμερα.': 'A little potato on a photo says who was there from the start. On their page each of them has one of their own, with what they were in 2002 and what they are today.',
   'Γνώρισε τους ιδρυτές': 'Meet the founders',
-  '{n} χρόνια': '{n} years',
-  'Ένας από την παρέα που τα ξεκίνησε όλα στο Dec, στη Ναυαρίνου, όταν μόλις είχε βγει το Warcraft III.': 'One of the crew that started it all at Dec on Navarinou, when Warcraft III had just come out.',
   'Αποσυρμένος': 'Retired',
   'Δεν είναι πια στην κατάταξη. Οι αγώνες του μένουν στην ιστορία.': 'Not on the ranking any more. Their matches stay in the history.',
   'Αυτή η διεύθυνση είναι σελίδα του site. Διάλεξε άλλη.': 'That address is a page of the site. Pick another one.',
@@ -1440,6 +1462,9 @@ EN = {
   'Αν συνεχίσουν, θα το δεις εδώ.': "If they go on, you'll see it here.",
   'Παίζετε ακόμα;': 'Are you still playing?',
   'Παίζουν ακόμα;': 'Are they still playing?',
+  '{names}: {score}. Παίζετε ακόμα; {url}': '{names}: {score}. Are you still playing? {url}',
+  '{names}: {score}. Πώς τελείωσε;': '{names}: {score}. How did it end?',
+  '{names}: παίξατε τελικά; Στο live δεν γράφτηκε σκορ.': '{names}: did you play after all? Nobody kept the score live.',
   '{names}: {score}. Έκλεισε μόνος του, πάτα εδώ και συνεχίζει.': '{names}: {score}. It closed by itself, tap here and it goes on.',
   'Αποθήκευσε τον αγώνα': 'Save the match',
   'Όποιος το σκανάρει κάθεται στην καρέκλα': 'Whoever scans it sits in the chair',
@@ -4885,7 +4910,7 @@ EN = {
   # The bets (bets.py)
   'Στοιχήματα': 'Bets',
   'Στοίχημα': 'Bet',
-  'Στη θέση των προκλήσεων: τόσα σετ εσύ, τόσα εγώ. Ο άλλος δέχεται, κάνει αντιπρόταση ή γίνεται Κότα για μια εβδομάδα. Όποιος κερδίσει κερνάει δείπνο για δύο, ως 100 €, κι όποιος χάσει αφήνει το φιλοδώρημα. Και το δείπνο το κανονίζει το club: εσύ λες μόνο τι πίνεις.': 'In place of the challenges: so many sets for you, so many for me. The other one accepts, makes a counter-offer or is the Chicken for a week. Whoever wins buys dinner for two, up to 100 €, and whoever loses leaves the tip. And the club takes care of the dinner: you only say what you drink.',
+  'Στη θέση των προκλήσεων: τόσα σετ εσύ, τόσα εγώ. Ο άλλος δέχεται, κάνει αντιπρόταση ή γίνεται Κότα για μια εβδομάδα. Όποιος κερδίσει κερνάει δείπνο για δύο, ως 100 €, κι όποιος χάσει αφήνει το φιλοδώρημα. Και το δείπνο το κανονίζει το club: εσύ λες μόνο τι πίνεις, κι αν θέλεις παπαράτσι.': 'In place of the challenges: so many sets for you, so many for me. The other one accepts, makes a counter-offer or is the Chicken for a week. Whoever wins buys dinner for two, up to 100 €, and whoever loses leaves the tip. And the club takes care of the dinner: you only say what you drink, and if you want paparazzi.',
   'Δες τα στοιχήματα': 'See the bets',
   'Με ποιον να βάλεις στοίχημα': 'Who to bet with',
   'Έχεις ήδη {n} προτάσεις που περιμένουν απάντηση.': 'You already have {n} offers waiting for an answer.',
@@ -5073,6 +5098,39 @@ EN = {
   'Λες ναι ή όχι;': 'Do you say yes or no?',
   'Δεν χωράει άλλος στο δείπνο αυτή τη φορά.': 'There is no more room at the dinner this time.',
   '{name} δεν μπορεί να έρθει στο δείπνο': "{name} can't come to the dinner",
+  # The paparazzi at the dinner, and what they have on Poures TV (control/dinner_news.py)
+  'Στο ίδιο τραπέζι!': 'At the same table!',
+  'Κερνάει: {name}.': '{name} is buying.',
+  'Φήμες': 'Rumours',
+  'Μάρτυρες': 'Witnesses',
+  'Λένε ότι έρχονται και:': 'Also said to be coming:',
+  'Στο τραπέζι είδαμε και:': 'Also seen at the table:',
+  'άγνωστα πρόσωπα με μαύρα γυαλιά': 'unknown faces in dark glasses',
+  'Μόνο οι δύο τους, και ένα κερί.': 'Just the two of them, and a candle.',
+  'Αποκλειστικό': 'Exclusive',
+  '«Ουδέν σχόλιο.»': '“No comment.”',
+  'Κάποιοι, κάπου, κάτι έφαγαν.': 'Somebody, somewhere, ate something.',
+  'Η φωτογραφία είναι αυθεντική. Η πατάτα έτρεχε.': 'The photo is genuine. The potato was running.',
+  'Το βλέπεις γιατί είπαν ναι στους παπαράτσι.': "You're seeing this because they said yes to the paparazzi.",
+  'Το βλέπεις γιατί κάποιοι δεν ήθελαν να το δεις.': "You're seeing this because somebody didn't want you to.",
+  'όταν ένα δείπνο έχει παπαράτσι': 'when a dinner has paparazzi',
+  'Παπαράτσι;': 'Paparazzi?',
+  'Μαθεύτηκε! Θα μαζευτούν παπαράτσι έξω από το εστιατόριο. Να μπουν;': 'Word got out! There will be paparazzi outside the restaurant. Shall I let them in?',
+  'Καλή όρεξη! Το QR είναι για τον σερβιτόρο.': 'Enjoy your meal! The QR is for the waiter.',
+  'Έξω μαζεύτηκαν παπαράτσι: να μπουν;': 'There are paparazzi outside: shall I let them in?',
+  'Έρχονται και παπαράτσι. Να πουν και το δικό σου όνομα;': 'The paparazzi are coming too. May they say your name as well?',
+  'Ας έρθουν': 'Let them in',
+  'Ας το πουν': 'Let them say it',
+  'Ουδέν σχόλιο': 'No comment',
+  'Με δύο ναι, το Poures TV λέει σε όλους πού τρώτε και με ποιους. Με ένα όχι, μόνο μια θολή φωτογραφία.': "With two yeses, Poures TV tells everybody where you're eating and with whom. With one no, it's just a blurry photo.",
+  'Στην TV βγαίνει μόνο μια θολή φωτογραφία, χωρίς ονόματα και χωρίς το μέρος.': 'All that goes on TV is a blurry photo, without names and without the place.',
+  'Μένει το ναι από: {name}.': 'Still waiting for a yes from {name}.',
+  '{name}: «Ουδέν σχόλιο». Στην TV βγαίνει μόνο μια θολή φωτογραφία.': '{name}: “No comment”. All that goes on TV is a blurry photo.',
+  'Το λέει το Poures TV, από την προηγούμενη μέρα ως την επόμενη. Αλλάζεις γνώμη εδώ, όποτε θέλεις.': "It's on Poures TV, from the day before until the day after. Change your mind here, whenever you like.",
+  'Χωρίς το ναι σου, είσαι «άγνωστο πρόσωπο με μαύρα γυαλιά».': 'Without your yes, you are “an unknown face in dark glasses”.',
+  'Το Poures TV λέει και το όνομά σου. Αλλάζεις γνώμη εδώ, όποτε θέλεις.': 'Poures TV says your name too. Change your mind here, whenever you like.',
+  'Στην TV είσαι «άγνωστο πρόσωπο με μαύρα γυαλιά», και η φωτογραφία του δείπνου δεν βγαίνει.': 'On TV you are “an unknown face in dark glasses”, and the photo of the dinner stays off it.',
+  'Το λέει και το Poures TV. Εκεί είσαι «άγνωστο πρόσωπο με μαύρα γυαλιά».': "It's on Poures TV too. There you are “an unknown face in dark glasses”.",
   # The drinks, the bill and the tip
   'Τι ήπιες;': 'What did you drink?',
   'Κάτι άλλο': 'Something else',

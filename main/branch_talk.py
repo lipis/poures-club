@@ -58,7 +58,7 @@ def given(key, user_key, by_key):
       title, body = push.new_captain_text(key, by_db)
     else:
       title = '%s: %s' % (i18n.gettext(branch.title), i18n.gettext(branch.name))
-      body = i18n.gettext('Σου το έδωσε: {name}.', name=name_of(by_db))
+      body = i18n.gettext('Σου το έδωσε: {name}.', name=push.signed(by_db))
     url = branch.url()
     if branch.is_locked(user_db):
       body += ' ' + i18n.gettext('Πρώτα λίγα βήματα: με το τελευταίο ανοίγει η πίσω πόρτα.')
