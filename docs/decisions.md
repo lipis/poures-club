@@ -214,8 +214,6 @@ The short list. If you want to change something here, talk about it first.
   original. Admin pages are only in English.
 - One palette (Open Color), one icon set (Bootstrap Icons), no circles. A poker chip is a
   picture of something round, so it may be.
-- Every summit has a poster, and the site draws it: the real mountains of the place, the
-  colours of its season, and as many potatoes as were there. Nobody picks how it looks.
 - There is one set of chips, and one drawing of it, for every page and for whoever makes the
   real ones. Its colours are the ones we play with.
 - A flag next to a name is that of whoever comes from outside for a team, or the tennis
