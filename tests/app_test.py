@@ -1777,10 +1777,12 @@ class AppTest(unittest.TestCase):
     self.client.set_cookie('lang', 'en')
     page = self.client.get('/clubs/chess/').get_data(as_text=True)
     self.assertIn('Stavros', page)
-    self.assertIn('href="https://www.chess.com/member/Dr_S_prime"', page)
+    self.assertIn('href="/clubs/chess/players/chess-dr-s-prime/"', page)
     self.assertIn('As of ', page)  # when the games were last refreshed
     self.assertIn('Latest games', page)
-    self.assertIn('href="/clubs/chess/"', self.client.get('/whats-new/').get_data(as_text=True))
+    self.assertIn(
+      'href="/clubs/chess/#gods"', self.client.get('/whats-new/').get_data(as_text=True)
+    )
     self.assertEqual(page.count('class="chess-board"'), 4)
     self.assertEqual(page.count(' moved"'), 8)  # last move: from and to, on each board
     self.assertEqual(page.count('<em class="pt">'), 8)  # a point for both players on each board
@@ -2806,7 +2808,7 @@ class AppTest(unittest.TestCase):
         'href="/profile/"',
         'href="/birthdays/"',
         'href="/clubs/poker/"',
-        'href="/clubs/chess/"',
+        'href="/clubs/chess/#gods"',
         'href="/clubs/chess/tour/"',
         'href="/clubs/marathon/"',
         'href="/athletes/"',
@@ -9855,7 +9857,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(order('/clubs/warcraft3/', 'wc-cards'), wanted)
     self.assertEqual(order('/clubs/marathon/', 'garmin-waiting'), wanted)
     self.assertEqual(order('/clubs/chess/', 'chess-elo-list'), wanted)
-    self.assertEqual(order('/clubs/chess/', 'chess-profiles'), wanted)
+    self.assertEqual(order('/clubs/chess/', 'id="gods"'), wanted)
     self.login(self.admin)
     self.assertEqual(order('/clubs/poker/', 'id="members"'), wanted)
     self.assertEqual(order('/clubs/poker/manage/', 'cm-list'), wanted)
@@ -12157,6 +12159,38 @@ class AppTest(unittest.TestCase):
     self.assertEqual((ann.place, ann.points), (None, 0))
     self.assertEqual((ann.champion, ann.titles, ann.years), (True, 0, []))
 
+  def test_chess_tour_on_the_page_of_a_player(self):
+    from unittest import mock
+    import chess_tour
+
+    crew = self.chess_crew()
+
+    def top_of(name):
+      page = self.page('/clubs/chess/players/%s/' % name)
+      return page.split('class="chess-hero-text"')[1].split('</header>')[0]
+
+    # The World Champion has the title over the name, and no place in the tour.
+    top = top_of('ann')
+    self.assertIn('<a href="/clubs/chess/championship/">', top)
+    self.assertNotIn('στο Tour', top)
+    # Everybody else has their points, and the way to the tour.
+    top = top_of('ben')
+    self.assertNotIn('/championship/', top)
+    self.assertIn('href="/clubs/chess/tour/2026/"><b>15</b> <span>πόντοι στο Tour</span>', top)
+    self.assertIn('<small>#1 · 2026</small>', top)
+    # What somebody has won stays there when somebody else has the title.
+    with self.app.test_request_context('/'):
+      had = chess_tour.of(crew['ben'])._replace(titles=2, years=[2024, 2025])
+    with mock.patch.object(chess_tour, 'of', return_value=had):
+      top = top_of('ben')
+    self.assertIn('<b>2</b> <span>τίτλοι</span> <small>2024 · 2025</small>', top)
+    # The king is on the poster of the champion alone, and the names of the tour lead here.
+    posters = self.page('/clubs/chess/').split('id="gods"')[1].split('</section>')[0]
+    self.assertEqual(posters.count('gm-king'), 1)
+    self.assertIn(
+      'class="gm-who" href="/clubs/chess/players/ben/"', self.page('/clubs/chess/tour/2026/')
+    )
+
   def test_chess_champion_is_first_in_the_elo_until_somebody_plays_for_it(self):
     import chess_store
 
@@ -12987,7 +13021,7 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('opponent=trooper8"', page)
     page = self.client.get('/clubs/chess/').get_data(as_text=True)
     self.assertNotIn('/clubs/chess/connect/', page)
-    self.assertIn('<a href="/alice/">', page)  # trooper8's row links to Alice's page
+    self.assertIn('<a href="/clubs/chess/players/alice/">', page)  # her row leads to her page
     self.assertIn('chess-flag fi fi-no', page)  # the one she has on chess.com
     # Where she lives says nothing, here or on her own page.
     self.client.post('/profile/', data=dict(data, chess='trooper8', country='ch'))
@@ -13014,6 +13048,8 @@ class AppTest(unittest.TestCase):
     self.assertEqual(fresh(self.bob).chess, 'BobPlays')
     self.assertIn('bobplays', self.client.get('/clubs/chess/usernames.json').get_json())
     page = self.client.get('/clubs/chess/').get_data(as_text=True)
+    self.assertIn('<a href="/clubs/chess/players/bob/">', page)
+    page = self.client.get('/clubs/chess/players/bob/').get_data(as_text=True)
     self.assertIn('href="https://www.chess.com/member/BobPlays"', page)
     self.assertEqual(fresh(self.bob).chess_flag, '')  # chess.com didn't say
     # Leaving the chess club drops the username.
@@ -13021,7 +13057,7 @@ class AppTest(unittest.TestCase):
     self.tap_club('chess', on=False)
     self.client.post('/profile/', data=dict(data, chess='trooper8'))
     self.assertEqual(fresh(self.alice).chess, '')
-    self.assertNotIn('<a href="/alice/">', self.client.get('/clubs/chess/').get_data(as_text=True))
+    self.assertNotIn('/players/alice/', self.client.get('/clubs/chess/').get_data(as_text=True))
 
   def test_next_birthday(self):
     user = self.model.User(name='X', nickname='X', username='x', birthday=date(1980, 2, 29))
@@ -29819,7 +29855,7 @@ class AppTest(unittest.TestCase):
     his = poker_cast.BY_KEY[self.persona_of(self.bob)]
     url = '/clubs/poker/players/%s/' % his.key
     for _user_db in self.outside_the_club():
-      page = html.unescape(self.page(url))
+      page = html.unescape(self.page(url))  # one of them is Fish & Chips
       page = page[page.index('persona-page') : page.index('class="footer"')]
       for word in (his.last, '“%s”' % his.nick, his.country, his.legend.split()[0], '#1', '1.516'):
         self.assertIn(word, page)
@@ -35789,6 +35825,184 @@ class AppTest(unittest.TestCase):
     self.sign_out()
     self.assertIn('/signin/', pick('es').location)
     self.assertIn('chess-flag fi fi-ch', self.page('/clubs/chess/'))
+
+  def chess_club_of(self, *games):
+    """Four who play chess and a fifth who hasn't played yet, with these games between them
+    (chess_profile_test.played()) as all there is, until the test ends."""
+    from unittest import mock
+
+    import chess_club
+    import chess_gods
+    import chess_style
+
+    texts, lines = [], {}
+    for number, (text, line) in enumerate(games):
+      link = 'https://www.chess.com/game/daily/%d' % number
+      texts.append(dict(text, Link=link))
+      lines[link] = line
+    for name, value in (('_games', texts), ('_evals', lines), ('_summaries', {})):
+      patch = mock.patch.object(chess_club, name, value)
+      patch.start()
+      self.addCleanup(patch.stop)
+    for cache in (chess_style.everything, chess_style.book, chess_gods.of):
+      cache.cache_clear()
+      self.addCleanup(cache.cache_clear)
+    names = {'neo': 'TheOne', 'trinity': 'Trinity', 'tank': 'Tank', 'switch': 'Switch'}
+    return [
+      self.member_of(username, 'chess', chess=handle, chess_flag='no')
+      for username, handle in names.items()
+    ]
+
+  def chess_games(self):
+    """Neo beats Tank, Trinity draws with Neo and beats Tank, and Switch only watches."""
+    from chess_profile_test import BAIT, BAIT_EVALS, EVEN, OPERA, OPERA_EVALS, played
+
+    return self.chess_club_of(
+      *[played('TheOne', 'Tank', OPERA, OPERA_EVALS)] * 6,
+      *[played('Trinity', 'TheOne', EVEN)] * 3,
+      *[played('Tank', 'Trinity', BAIT, BAIT_EVALS)] * 3,
+    )
+
+  def test_every_chess_player_is_a_god_with_a_page(self):
+    neo, trinity, tank, switch = self.chess_games()
+    self.member_of('mouse', 'chess')  # hasn't said who he is on chess.com
+    address = lambda user_db: '/clubs/chess/players/%s/' % user_db.username
+    # For everybody, and what's only for the club isn't there.
+    page = self.page(address(neo))
+    for text in ('Ο Magnus των Πουρέδων', 'Γιατί Magnus;', 'id="immortal"', 'fi-no', '6·3·0'):
+      self.assertIn(text, page)
+    self.assertIn('/p/img/chess/gods/magnus.jpg', page)
+    self.assertIn('Frans Peeters', page)  # who took the photo
+    self.assertNotIn('Πώς κερδίζεται', self.page(address(tank)))
+    self.assertNotIn('opponent=', page)
+    for username in ('mouse', 'alice', 'nobody'):
+      path = '/clubs/chess/players/%s/' % username
+      self.assertEqual(self.client.get(path).status_code, 404, username)
+    # Whoever hasn't played yet is still a pawn, and the page says for how long.
+    page = self.page(address(switch))
+    self.assertIn('Ποιος θεός είναι;', page)
+    self.assertIn('Θα το πουν οι επόμενες 5 παρτίδες με την παρέα.', page)
+    self.assertIn('class="chess-hero-god is-pawn" src="/p/img/chess/wP.svg"', page)
+    for text in ('id="immortal"', 'chess-style', 'Οι τελευταίες'):
+      self.assertNotIn(text, page)
+    # The posters of all of them, the highest Elo first, on the chess page.
+    page = self.page('/clubs/chess/')
+    posters = page.split('id="gods"')[1].split('</section>')[0]
+    found = re.findall(r'class="chess-poster" href="([^"]*)"', posters)
+    self.assertEqual(found, [address(one) for one in (neo, trinity, tank, switch)])
+    self.assertIn('Ο Magnus μας', posters)
+    self.assertIn('Σε 5 παρτίδες μαθαίνουμε', posters)
+    self.assertEqual(posters.count('chess-poster-god is-pawn'), 1)
+    # Their page on the site has a card that leads there, and the name leads back.
+    for user_db, texts in (
+      (neo, ('gods/magnus.jpg', 'Ο Magnus των Πουρέδων', 'ακρίβεια στην κάθε κίνηση, η παρέα')),
+      (switch, ('is-pawn', 'Παίζει σκάκι με τους Πουρέδες', 'Σε 5 παρτίδες μαθαίνουμε.')),
+    ):
+      home = '/%s/' % user_db.username
+      card = self.page(home).split('class="chess-card" href="%s"' % address(user_db))[1]
+      for text in texts:
+        self.assertIn(text, card.split('</a>')[0])
+      self.assertIn('<a href="%s">' % home, self.page(address(user_db)))
+    # It is off the court for whoever plays tennis too, and nobody else has one.
+    neo.clubs = ['chess', 'tennis']
+    neo.put()
+    self.assertIn('class="chess-card"', self.page('/neo/').split('id="off-court"')[1])
+    self.assertNotIn('chess-card', self.page('/alice/'))
+    self.assertNotIn('chess-card', self.page('/mouse/'))
+
+  def test_a_chess_player_whose_numbers_say_nothing_yet(self):
+    from unittest import mock
+
+    import chess_gods
+
+    self.chess_games()
+    real = chess_gods.of
+    silent = lambda order: {
+      name: school._replace(why=[], misses=None) for name, school in real(order).items()
+    }
+    with mock.patch.object(chess_gods, 'of', side_effect=silent):
+      why = self.page('/clubs/chess/players/neo/').split('chess-why">')[1].split('</section>')[0]
+      card = self.page('/neo/').split('class="chess-card"')[1].split('</a>')[0]
+    self.assertIn('Γιατί Magnus;', why)
+    self.assertNotIn('<ol>', why)
+    self.assertIn('Παίρνει μια ίση θέση', card)
+    # Two of them with the same name on chess.com: the games are of one, and only that one has
+    # a page.
+    self.member_of('smith', 'chess', chess='TheOne')
+    pages = [self.client.get('/clubs/chess/players/%s/' % name) for name in ('neo', 'smith')]
+    self.assertEqual(sorted(page.status_code for page in pages), [200, 404])
+
+  def test_a_chess_club_without_a_game_yet(self):
+    self.chess_club_of()
+    page = self.page('/clubs/chess/players/neo/')
+    self.assertIn('Ποιος θεός είναι;', page)
+    self.assertNotIn('id="immortal"', page)
+    self.assertEqual(self.page('/clubs/chess/').count('chess-poster-god is-pawn'), 4)
+    self.assertIn('Σε 5 παρτίδες μαθαίνουμε.', self.page('/neo/'))
+    self.assertEqual(self.client.get('/og/chess/neo.jpg').status_code, 200)
+
+  def test_the_club_sees_how_to_beat_a_chess_player(self):
+    neo, trinity, tank, _switch = self.chess_games()
+    page_of = lambda user_db: self.page('/clubs/chess/players/%s/' % user_db.username)
+    self.login(trinity)
+    page = page_of(tank)
+    self.assertIn('Πώς κερδίζεται', page)
+    self.assertIn('1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5', page)  # the trap
+    self.assertIn('Έχει πιάσει 6 φορές.', page)
+    self.assertIn('Έχεις το πάνω χέρι.', page)
+    self.assertIn('https://www.chess.com/play/online/new?opponent=Tank', page)
+    self.assertIn('Είστε ισόπαλοι.', page_of(neo))
+    self.assertNotIn('/profile/chess/', page)
+    # Their own: how the others beat them, and the flag to change.
+    self.login(tank)
+    page = page_of(tank)
+    self.assertIn('Πώς σε κερδίζουν', page)
+    self.assertIn('href="/profile/chess/"', page)
+    self.assertNotIn('chess-versus', page)
+    self.assertNotIn('opponent=', page)
+    # Whoever isn't in the club doesn't see it, but for an admin.
+    self.login(self.alice)
+    self.assertNotIn('Πώς κερδίζεται', page_of(tank))
+    self.login(self.admin)
+    page = page_of(tank)
+    self.assertIn('Πώς κερδίζεται', page)
+    self.assertIn('href="/profile/chess/?of=tank"', page)
+
+  def test_a_chess_player_in_every_language(self):
+    neo, trinity, tank, switch = self.chess_games()
+    self.login(trinity)
+    for language in ('en', 'es', 'da'):
+      self.client.set_cookie('lang', language)
+      for user_db in (neo, trinity, tank, switch):
+        page = self.page('/clubs/chess/players/%s/' % user_db.username)
+        page = page.split('chess-player">')[1].split('<footer')[0]
+        self.assertEqual(re.findall('.*[Α-Ωα-ωά-ώ].*', page), [], (language, user_db.username))
+
+  def test_a_chess_player_shares_the_god_that_they_are(self):
+    from unittest import mock
+
+    import chess_gods
+    import og_cards
+
+    self.chess_games()
+    page = self.page('/clubs/chess/players/neo/')
+    shown = re.search(r'<meta property="og:image" content="([^"]*)"', page).group(1)
+    self.assertIn('/og/chess/neo.jpg?v=magnus-', shown)
+    response = self.client.get('/og/chess/neo.jpg')
+    self.assertEqual((response.status_code, response.mimetype), (200, 'image/jpeg'))
+    self.assertLess(len(response.data), 600 * 1024)  # what WhatsApp takes
+    draw = og_cards.god_card
+    with mock.patch.object(og_cards, 'god_card', autospec=True, side_effect=draw) as card:
+      self.client.get('/og/chess/trinity.jpg')
+      self.client.get('/og/chess/switch.jpg')
+    trinity, switch = [call.args for call in card.call_args_list]
+    self.assertEqual((trinity[0], switch[0]), ('Trinity', 'Switch'))
+    self.assertIn(trinity[5], [god.key for god in chess_gods.OTHERS])
+    self.assertIsNone(switch[5])  # not a god yet
+    self.assertEqual(self.client.get('/og/chess/alice.jpg').status_code, 404)
+    listed = self.client.get('/sitemap.xml').text
+    self.assertIn('<loc>http://localhost/clubs/chess/players/neo/</loc>', listed)
+    self.assertNotIn('players/alice/', listed)
 
   def test_whoever_was_in_the_chess_club_gets_the_flag_of_their_account(self):
     from unittest import mock

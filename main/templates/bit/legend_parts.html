@@ -24,7 +24,7 @@
       # if now.white is not none
         <div class="legend-eval {{'legend-eval-flip' if game.side == 'b'}}"><span data-replay-white style="height: {{now.white}}%"></span></div>
       # endif
-      <div class="legend-board">
+      <div class="legend-board" data-replay-board>
         # for piece in now.board
           # set rank = loop.index0 // 8
           <span class="{{'dark' if (rank + loop.index0) % 2 else 'light'}} {{'moved' if loop.index0 in now.moved}} {{'check' if loop.index0 == now.check}} {{'fell' if loop.index0 == now.fell}} {{'good' if now.good and loop.index0 == now.moved[1]}}">
