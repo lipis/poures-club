@@ -517,6 +517,7 @@ details.house-supply.has-picks {
       display: none;
     }
     .bi-caret-down-fill {
+      display: inline-block; /* or it doesn't turn */
       margin-left: 2px;
       font-size: 9px;
       opacity: 0.6;
