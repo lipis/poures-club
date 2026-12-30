@@ -8,6 +8,7 @@
 import {all} from '../common/dom';
 import {musicStarts} from '../common/music';
 import {later, pageSignal} from '../common/page';
+import {found} from './family-mission';
 import {animate, calm} from './my-runs';
 import {type Colors, clamp, ocColors, sharpen} from './paint';
 
@@ -248,7 +249,10 @@ export const playFilm = (root: HTMLElement, film: Film): void => {
       const before = at;
       at = Math.min(at + ms / 1000, total);
       hear(before, at);
-      if (at >= total) stand('over');
+      if (at >= total) {
+        stand('over');
+        found(root.dataset.film || '')();
+      }
     }
     show();
     running = seen;

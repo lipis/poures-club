@@ -19,6 +19,7 @@ from .family_contacts import *
 from .family_days import *
 from .family_homes import *
 from .family_midnight import *
+from .family_mission import *
 from .family_morning import *
 from .family_room import *
 from .family_space import *
@@ -126,5 +127,6 @@ from .stream import *
 from .hidden_page import *
 from .tv_crazy import *
 from .tv_figures import *
+from .tv_gallery import *
 from .robots import *
 from . import notify

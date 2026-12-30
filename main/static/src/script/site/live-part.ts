@@ -152,22 +152,3 @@ export class LivePart {
     this.tick();
   }
 }
-
-/** Keeps the screen on for as long as the page is open. */
-export const stayAwake = (): void => {
-  const lock = async (): Promise<void> => {
-    try {
-      await navigator.wakeLock?.request('screen');
-    } catch {
-      // Not allowed now (battery saver, hidden tab): the screen may sleep.
-    }
-  };
-  void lock();
-  document.addEventListener(
-    'visibilitychange',
-    () => {
-      if (!document.hidden) void lock();
-    },
-    {signal: pageSignal()},
-  );
-};

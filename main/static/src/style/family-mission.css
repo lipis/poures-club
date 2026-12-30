@@ -1,0 +1,595 @@
+/* The mission of the small ones (family_patch.py, macro/family_mission.html): the patch, the
+   suit that they wear it on, all of the crew on top of the house, and what happens with every
+   stitch. */
+@property --sewn {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+/* Every mission has a sky of its own. There is text on it, so the stars are only dust. */
+[data-theme='space'] {
+  --dust: color-mix(in srgb, var(--oc-white) 55%, transparent) 1px, transparent 1.6px;
+  --sky:
+    radial-gradient(circle at 23% 31%, var(--dust)) 0 0 / 97px 89px,
+    radial-gradient(circle at 71% 64%, var(--dust)) 0 0 / 131px 113px,
+    radial-gradient(circle at 44% 82%, var(--oc-yellow-2) 1.4px, transparent 2px) 0 0 / 211px 173px,
+    linear-gradient(160deg, color-mix(in srgb, var(--oc-indigo-9) 42%, var(--oc-gray-9)), color-mix(in srgb, var(--oc-violet-9) 70%, var(--oc-gray-9)));
+}
+
+/* The one in thread, and over it what is still in pencil, which goes away clockwise. */
+.mission-patch {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--oc-gray-9) 45%, transparent));
+  transition: --sewn 1s cubic-bezier(0.5, 0, 0.2, 1);
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    + img {
+      mask-image: conic-gradient(transparent calc(var(--sewn) / var(--all) * 1turn), var(--oc-black) 0);
+    }
+  }
+}
+
+/* The suit ---------------------------------------------------------------------- */
+/* A face goes in the helmet, and the patch on the chest. */
+.mission-suit {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 240 / 280;
+  /* What is under the patch goes off into the dark. */
+  mask-image: linear-gradient(var(--oc-black) 84%, transparent 99%);
+  > img,
+  .suit-stripes {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .suit-stripes {
+    background: var(--hue, var(--oc-red-6));
+    mask: var(--stripes) 0 0 / 100% 100% no-repeat;
+  }
+  .suit-face {
+    position: absolute;
+    top: 6.1%;
+    left: 27%;
+    overflow: hidden;
+    width: 46%;
+    height: 34.6%;
+    border-radius: 42% / 46%;
+    container-type: size;
+    .family-face {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      font-size: 58cqw;
+      object-fit: cover;
+    }
+    /* The glass. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(118deg, color-mix(in srgb, var(--oc-white) 55%, transparent) 9%, color-mix(in srgb, var(--oc-white) 16%, transparent) 0 17%, transparent 0 24%, color-mix(in srgb, var(--oc-white) 18%, transparent) 0 28%, transparent 0);
+      box-shadow: inset 0 -8px 16px -6px color-mix(in srgb, var(--oc-gray-9) 60%, transparent);
+    }
+  }
+  .mission-patch {
+    position: absolute;
+    top: 53.5%;
+    left: 31%;
+    width: 38%;
+  }
+}
+
+/* The crew ---------------------------------------------------------------------- */
+.family-mission {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 24px;
+  padding: 20px 16px 16px;
+  border-radius: 22px;
+  background: var(--sky);
+  color: var(--oc-white);
+  scroll-margin-top: 12px;
+  @media (--tablet-up) {
+    padding: 26px 30px 24px;
+  }
+  /* On a computer what it is about stands next to them. */
+  @media (--laptop-up) {
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    grid-template-columns: minmax(300px, 34%) minmax(0, 1fr);
+    align-items: start;
+    gap: 18px 34px;
+    .mission-crew {
+      grid-row: 1 / -1;
+      grid-column: 2;
+      align-self: center;
+      margin: 0;
+    }
+  }
+}
+.mission-says {
+  h2 {
+    margin: 0 0 6px;
+    color: inherit;
+    font-size: 25px;
+    text-align: left;
+    @media (--tablet-up) {
+      font-size: 30px;
+    }
+  }
+  p {
+    max-width: 700px;
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.45;
+    text-wrap: pretty;
+    @media (--tablet-up) {
+      font-size: 17px;
+    }
+  }
+}
+.mission-crew {
+  display: flex;
+  container-type: inline-size;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 22px 24px;
+  margin: 18px 0;
+}
+/* The faces are bigger than anything written: not everybody can read yet. */
+.family-kids {
+  --in-a-row: var(--phone);
+  --gap: 12px;
+  display: flex;
+  flex: 0 1 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 22px var(--gap);
+  @media (--tablet-up) {
+    --in-a-row: var(--wide);
+    --gap: 24px;
+  }
+}
+.family-kid {
+  --most: 168px;
+  position: relative;
+  display: grid;
+  flex: 0 0 calc((100% - (var(--in-a-row) - 1) * var(--gap)) / var(--in-a-row));
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+  color: var(--oc-white);
+  text-align: center;
+  touch-action: manipulation;
+  @media (--tablet-up) {
+    --most: 210px;
+    max-width: 300px;
+  }
+  &:hover,
+  &:focus-visible {
+    color: var(--oc-white);
+    text-decoration: none;
+  }
+  &:focus-visible {
+    border-radius: 18px;
+    outline: 3px solid var(--oc-yellow-4);
+    outline-offset: 4px;
+  }
+  .mission-suit {
+    max-width: var(--most);
+    transition: scale 160ms cubic-bezier(0.2, 2, 0.5, 1);
+    transform-origin: 50% 100%;
+  }
+  &:hover .mission-suit {
+    scale: 1.04;
+  }
+  &:active .mission-suit {
+    scale: 0.95;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .mission-suit {
+      animation: mission-floats 3.4s ease-in-out infinite alternate;
+    }
+    &:nth-child(even) .mission-suit {
+      animation-delay: -1.9s;
+    }
+  }
+}
+@keyframes mission-floats {
+  from {
+    translate: 0 4px;
+  }
+  to {
+    translate: 0 -5px;
+  }
+}
+/* It floats next to the helmet, and stands on its own two feet nowhere. */
+.kid-toy {
+  position: absolute;
+  top: 8px;
+  left: min(calc(50% + var(--most) * 0.28), calc(100% - 36px));
+  font-size: 34px;
+  line-height: 1;
+  animation: family-bob 1.4s ease-in-out infinite alternate;
+  .family-kid:nth-child(even) & {
+    animation-delay: -0.7s;
+  }
+  @media (--tablet-up) {
+    font-size: 42px;
+  }
+}
+/* Their name, over where the suit ends. */
+.kid-plate {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  max-width: 100%;
+  margin-top: -16px;
+  padding: 6px 14px 7px;
+  border-radius: 12px;
+  background: var(--oc-white);
+  box-shadow: 0 6px 14px -6px var(--oc-gray-9);
+  color: var(--oc-gray-9);
+  font-size: 16px;
+  line-height: 1.25;
+  &.is-done {
+    background: var(--oc-yellow-4);
+  }
+  b {
+    overflow: hidden;
+    font-family: var(--font-family-display);
+    font-size: 18px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    @media (--tablet-up) {
+      font-size: 20px;
+    }
+  }
+}
+.kid-deed {
+  max-width: 230px;
+  margin-top: 8px;
+  color: var(--oc-indigo-1);
+  font-size: 15px;
+  line-height: 1.35;
+  text-wrap: balance;
+  b {
+    display: block;
+    color: var(--oc-white);
+  }
+}
+/* Whoever is on it has all that is left next to them. */
+.mission-own {
+  display: grid;
+  grid-template-columns: minmax(0, 42fr) minmax(148px, 58fr); /* three to tap */
+  align-items: center;
+  gap: 14px;
+}
+.kids-mine {
+  display: grid;
+  flex: 0 0 100%;
+  gap: 22px;
+  @container (min-width: 500px) {
+    flex-basis: 390px;
+  }
+  /* The others are there too, but it is about them: two next to each other at their side if
+     there is room, or under them. */
+  + .family-kids {
+    --one: 130px;
+    .family-kid {
+      --most: var(--one);
+    }
+    @container (min-width: 500px) {
+      flex-basis: calc(var(--in-a-row) * var(--one) + (var(--in-a-row) - 1) * var(--gap));
+    }
+    @container (698px <= width < 1006px) {
+      --in-a-row: min(var(--wide), 2);
+    }
+  }
+}
+
+/* What there is to find --------------------------------------------------------- */
+.mission-tasks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(44px, 1fr));
+  gap: 8px;
+  max-width: 260px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mission-task {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  height: 64px;
+  border: 2px dashed color-mix(in srgb, var(--oc-white) 42%, transparent);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--oc-white) 7%, transparent);
+  touch-action: manipulation;
+  img {
+    width: auto;
+    height: 48px;
+    filter: brightness(0) invert(1);
+    opacity: 0.6;
+    + img {
+      margin-top: -1px;
+    }
+  }
+  /* The two parts of Starship. */
+  &:has(img + img) img {
+    height: 20px;
+    + img {
+      height: 28px;
+    }
+  }
+  .task-film {
+    font-size: 30px;
+    line-height: 1;
+    filter: grayscale(1) brightness(1.7);
+    opacity: 0.7;
+  }
+  &.is-done {
+    border: 2px solid var(--oc-yellow-5);
+    background: color-mix(in srgb, var(--oc-yellow-4) 26%, transparent);
+    img,
+    .task-film {
+      filter: none;
+      opacity: 1;
+    }
+  }
+  &:is(a):is(:hover, :focus-visible) {
+    border-color: var(--oc-white);
+    outline: none;
+    text-decoration: none;
+  }
+}
+.mission-next {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 10px 14px 10px 10px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--oc-white) 11%, transparent);
+  font-size: 16px;
+  line-height: 1.4;
+  text-wrap: pretty;
+  img {
+    flex: none;
+    rotate: -4deg;
+  }
+}
+.family-mission .ideas-bell {
+  padding: 16px 0 0;
+}
+
+/* In their room, and over the page that has all of it. */
+.room-mission {
+  display: grid;
+  grid-template-columns: minmax(0, 150px) minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  overflow: hidden;
+  margin: 0 0 18px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--sky);
+  color: var(--oc-white);
+  scroll-margin-top: 12px;
+  h2 {
+    margin: 0;
+    color: inherit;
+    font-size: 21px;
+    text-align: left;
+  }
+  p {
+    margin: 2px 0 10px;
+    font-size: 17px;
+  }
+  @media (--tablet-up) {
+    .mission-tasks {
+      grid-template-columns: repeat(5, minmax(44px, 84px));
+      max-width: none;
+    }
+  }
+  @media (max-width: 420px) {
+    grid-template-columns: minmax(0, 112px) minmax(148px, 1fr);
+    gap: 12px;
+    padding: 14px 12px;
+  }
+}
+.mission-bar {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 16px;
+  margin-bottom: 28px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--sky);
+  color: var(--oc-white);
+  p {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.35;
+    b {
+      display: block;
+      font-family: var(--font-family-display);
+      font-size: 22px;
+    }
+  }
+  .mission-tasks {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(5, minmax(44px, 1fr));
+    max-width: none;
+  }
+  @media (--laptop-up) {
+    grid-template-columns: 84px max-content minmax(0, 1fr);
+    gap: 20px;
+    .mission-tasks {
+      grid-column: auto;
+      grid-template-columns: repeat(9, minmax(44px, 74px));
+      justify-content: end;
+    }
+  }
+}
+
+/* The next stitch --------------------------------------------------------------- */
+/* What they haven't found yet has some thread on it, only for them (site/family-mission.ts). */
+.is-wanted {
+  &.rocket-pad:not(.is-flying)::before {
+    content: '🧵';
+    position: absolute;
+    z-index: 1;
+    bottom: calc(100% + 2px);
+    left: calc(50% - 13px);
+    font-size: 24px;
+    line-height: 1;
+    animation: family-bob 1.1s ease-in-out infinite alternate;
+  }
+  .film-play b::after {
+    content: ' 🧵';
+  }
+}
+.mission-stitch {
+  position: fixed;
+  z-index: 75;
+  top: calc(var(--topbar-height, 0px) + env(safe-area-inset-top) + 12px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 12px 20px 12px 12px;
+  border-radius: 22px;
+  background: var(--oc-white);
+  box-shadow: 0 14px 40px -10px var(--oc-gray-9);
+  color: var(--oc-gray-9);
+  translate: -50% 0;
+  pointer-events: none;
+  &[hidden] {
+    display: none;
+  }
+  .mission-patch {
+    flex: none;
+    width: 92px;
+  }
+  p {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.35;
+  }
+  b {
+    display: block;
+    font-family: var(--font-family-display);
+    font-size: 20px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    animation: stitch-comes 0.45s cubic-bezier(0.2, 1.5, 0.4, 1);
+  }
+}
+@keyframes stitch-comes {
+  from {
+    translate: -50% calc(-100% - 40px);
+  }
+}
+.mission-won {
+  width: min(440px, 100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 26px 20px 22px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--sky);
+  color: var(--oc-white);
+  text-align: center;
+  &::backdrop {
+    background: color-mix(in srgb, var(--oc-gray-9) 82%, transparent);
+  }
+  .won-crew {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 5px solid var(--oc-yellow-5);
+    border-radius: 6px;
+  }
+  /* All of it fits on a small phone too. */
+  .mission-suit {
+    max-width: min(230px, 32dvh);
+  }
+  h2 {
+    margin: 18px 0 4px;
+    color: var(--oc-yellow-4);
+    font-size: 30px;
+    text-align: center;
+  }
+  > p:not(.mission-next) {
+    margin: 0 0 16px;
+    font-size: 18px;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+  .mission-next {
+    text-align: left;
+  }
+  button {
+    min-height: 54px;
+    margin-top: 18px;
+    padding: 10px 34px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+    font-size: 20px;
+    font-weight: 700;
+    touch-action: manipulation;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &[open] {
+      animation: won-comes 0.6s cubic-bezier(0.2, 1.4, 0.4, 1);
+    }
+    /* The last stitch, and then it is pressed on for good. */
+    &[open] .mission-patch {
+      animation: won-lands 0.7s 0.5s cubic-bezier(0.5, 0, 0.3, 1.4) backwards;
+    }
+  }
+}
+@keyframes won-comes {
+  from {
+    scale: 0.6;
+    opacity: 0;
+  }
+}
+@keyframes won-lands {
+  from {
+    scale: 3.6;
+    rotate: -30deg;
+    opacity: 0;
+  }
+  60% {
+    scale: 0.9;
+    opacity: 1;
+  }
+}
+
+/* A picture in a frame, in the crooked house. */
+.is-crooked :is(.family-mission, .room-mission) {
+  box-shadow: 0 0 0 4px var(--gilt), 0 0 0 7px var(--timber);
+}

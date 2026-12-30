@@ -983,8 +983,11 @@ def spot_of(kind, viewer, anyway=False):
   except Exception:
     logging.exception('tv.spot failed kind=%s', kind.name)
     return None
-  if not found:
-    return None
+  return ready(kind, found) if found else None
+
+
+def ready(kind, found):
+  """An ad, out of what the function of its kind has found."""
   about = {name: found.pop(name) for name in ('near', 'url', 'why', 'news')}
   about['url'] = about['url'] or ''
   return Spot(

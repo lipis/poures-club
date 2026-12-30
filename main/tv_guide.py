@@ -30,6 +30,10 @@ running all the time").
 8. When nobody plays there is somebody to look up to (Lipis, 2026-12-30: "when nothing is
    running": "the crazy ones!" and "especially the poures public figures"). They have no hour
    of their own: they are in between, from the morning to the night.
+9. And now and then there is a work of art (Lipis, 2026-12-30, before the holiday table: "don't
+   forget to put in a bit of Picasso, some work of art, irrelevant"). Every second break ends
+   with one, wherever there are breaks (site/tv-programme.ts), and nothing says so before. A few
+   together are a show, at the hours when people sit around a table.
 
 What is in a show is in control/tv_shows.py and control/tv_kids.py. One with nothing to tell
 isn't on, and nobody notices: the programme closes the gap by itself. So a show that is only
@@ -72,7 +76,7 @@ CHANNELS = (
       Zone(6, 'Πρωινό με πατάτα', ('morning', 'news', 'archive'), 2),
       Zone(9, 'Άγρια ζωή', ('wild', 'crazy', 'cats', 'archive'), 2),
       Zone(11, 'Πριν από το φαγητό', ('courts', 'figures', 'wild', 'paparazzi')),
-      Zone(13, 'Στο τραπέζι', ('dinner', 'crazy', 'news', 'rivals')),
+      Zone(13, 'Στο τραπέζι', ('dinner', 'gallery', 'crazy', 'news', 'rivals')),
       Zone(
         15,
         'Απόγευμα με παπαράτσι',
@@ -106,6 +110,7 @@ CHANNELS = (
           'highlights',
           'figures',
           'camps',
+          'gallery',
           'courts',
           'event',
           'paparazzi',
@@ -129,7 +134,7 @@ CHANNELS = (
         needs='classics',
         bell='classics',
       ),
-      Zone(23, 'Singles & Mingles', ('mingles', 'music', 'press', 'music'), 4),
+      Zone(23, 'Singles & Mingles', ('mingles', 'gallery', 'music', 'press', 'music'), 4),
       Zone(23, 'Πάρτι', ('music', 'mingles', 'music', 'cats'), 3, WEEKEND, bell='music'),
     ),
     best=(LIVE, 'week'),
@@ -149,9 +154,9 @@ CHANNELS = (
         (SUNDAY,),
         bell='riding',
       ),
-      Zone(12, 'Χωρίς ιδρώτα', ('chess', 'champion', 'riding')),
+      Zone(12, 'Χωρίς ιδρώτα', ('chess', 'gallery', 'champion', 'riding')),
       Zone(17, 'Όλα τα club', ('running', 'chess', 'crazy', 'riding', 'champion', 'vhs')),
-      Zone(21, 'Βραδιά σκάκι', ('champion', 'chess', 'vhs'), bell='chess'),
+      Zone(21, 'Βραδιά σκάκι', ('champion', 'gallery', 'chess', 'vhs'), bell='chess'),
     ),
     best=('chess',),
   ),

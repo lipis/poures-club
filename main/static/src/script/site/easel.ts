@@ -1,4 +1,4 @@
-// The canvas of /picasso/ whose strokes walk from one picture to the next. How a stroke
+// The canvas whose strokes walk from one picture of main/picasso.py to the next. How a stroke
 // looks is in brush.ts.
 import {pageSignal} from '../common/page';
 import {chance, paint, type Rgb, type Ribbon, SIDE, type Stroke} from './brush';
@@ -29,20 +29,29 @@ export class Easel {
   private frame = 0;
   private arrived: (() => void) | undefined;
   private dry: HTMLCanvasElement | null = null;
+  private readonly watch = new ResizeObserver(() => this.fit());
+  private readonly signal = pageSignal();
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
-    const fit = new ResizeObserver(() => this.fit());
-    fit.observe(canvas);
-    pageSignal().addEventListener('abort', () => {
-      fit.disconnect();
-      cancelAnimationFrame(this.frame);
-    });
+    this.watch.observe(canvas);
+    this.signal.addEventListener('abort', this.close);
   }
+
+  // Nobody looks at it any more, and nothing of it stays behind.
+  private readonly close = (): void => {
+    this.watch.disconnect();
+    cancelAnimationFrame(this.frame);
+    this.signal.removeEventListener('abort', this.close);
+  };
 
   // As many pixels as the screen has, up to twice as many as the canvas is.
   private fit(): void {
+    if (!this.canvas.isConnected) {
+      this.close();
+      return;
+    }
     const width = Math.min(
       SIDE * 2,
       Math.round(this.canvas.clientWidth * Math.min(2, devicePixelRatio)),

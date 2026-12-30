@@ -170,6 +170,28 @@ class FamilyNote(AtHome, ndb.Model):
   created = ndb.DateTimeProperty(auto_now_add=True)
 
 
+class FamilyStitch(AtHome, ndb.Model):
+  """What one of the small ones has found on a mission (family_patch.py): a stitch of their
+  patch. The id is '<who>-<what>', so everything is there once."""
+
+  home = ndb.StringProperty(default=KEEPER)
+  person = ndb.IntegerProperty(required=True)
+  what = ndb.StringProperty(required=True)  # family_patch.Task.key
+  created = ndb.DateTimeProperty(auto_now_add=True)
+
+  @classmethod
+  def key_of(cls, person_id, what):
+    return ndb.Key(cls, '%s-%s' % (person_id, what))
+
+  @classmethod
+  def by_person(cls, home):
+    """{who: {what they have found: when}}."""
+    found = {}
+    for stitch_db in cls.of(home, cls.home == home):
+      found.setdefault(stitch_db.person, {})[stitch_db.what] = stitch_db.created
+    return found
+
+
 class FamilyPhoto(AtHome, ndb.Model):
   """A photo of the family's timeline. The images are apart (FamilyImage), so
   listing the photos doesn't load them."""

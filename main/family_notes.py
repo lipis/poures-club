@@ -43,11 +43,6 @@ def reads(me, people):
   return [one for one in people if me.id in {it.id for it in kin.uncles_of(one, people)}]
 
 
-def hears(me, people, day):
-  """Whether it rings for somebody: one of theirs is still small."""
-  return any(family.has_room(one, day) for one in reads(me, people))
-
-
 def writers(me, people, day):
   """Who writes on the page of somebody: whoever is small, or their kids without an account."""
   kids = [] if me.guest else family.wakes(me, people, day)

@@ -8,6 +8,7 @@
 // for them. Those change as soon as a tap has counted: they don't wait for the ball. On a
 // phone the page of the chair is better for whoever keeps it, and whoever becomes the umpire
 // while they watch goes there by themselves. Somebody who only helps goes on watching.
+import {keepAwake} from '../common/awake';
 import {all} from '../common/dom';
 import {parse} from '../common/morph';
 import {refresh, visit} from '../common/nav';
@@ -17,7 +18,7 @@ import {initChair} from './live-chair';
 import {Claps} from './live-claps';
 import {Director} from './live-director';
 import {Pad} from './live-pad';
-import {ask, change, LivePart, stayAwake} from './live-part';
+import {ask, change, LivePart} from './live-part';
 import {applaud, clap, wakeHands} from './live-sound';
 import {Stage} from './live-stage';
 import {findVoices, hush, say} from './live-voice';
@@ -243,7 +244,7 @@ const initWatch = (root: HTMLElement): void => {
   findVoices();
   live.tick();
   stage.rest();
-  stayAwake();
+  keepAwake();
   every(() => {
     listen();
     if (live.tick()) {

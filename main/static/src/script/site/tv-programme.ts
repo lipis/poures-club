@@ -2,11 +2,13 @@
 // show and what each channel has at every hour (/tv/programme/, tv_guide.py), and from there
 // on the set plays it by itself, by the clock of whoever watches: a show, its ads (tv.ts),
 // the name of the channel and the next show, round and round, until the hour brings something
-// else. So whoever turns it on at the same time sees the same thing, as on every TV.
+// else. So whoever turns it on at the same time sees the same thing, as on every TV. Every second
+// break ends with a work of art (tv-gallery.ts), and it is on nobody's programme.
 //
 // One can skip the ads, ask for more of them or turn to another channel. The channel that they
 // were on is kept in their own browser, and their TV opens there the next time. Every few
 // seconds the set asks who else is watching and whether a match has begun (/tv/room/).
+import {keepAwake} from '../common/awake';
 import {all} from '../common/dom';
 import {becomePage, refresh, visit} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
@@ -18,7 +20,7 @@ import {prepare, Replay} from './tv-replay';
 import {hush, playIn} from './tv-sound';
 import {see} from './tv-tally';
 import {seatOf, showWatching} from './tv-watching';
-import {connect, isOut} from './tv-window';
+import {connect, isOut, isWindow} from './tv-window';
 
 const TENNIS = 'tennis';
 const KIDS = 'kids';
@@ -67,8 +69,8 @@ type Show = {
   scenes: HTMLElement[];
   seconds: number;
 };
-/** A show with the ads after it, and how long all of it takes. */
-type Slot = {show: Show; seconds: number};
+/** A show with the break after it, and how long all of it takes. */
+type Slot = {show: Show; seconds: number; hasArt?: boolean};
 /** What is on: which of the shows of the zone, and how far into its slot. */
 type Now = {
   zone: Zone;
@@ -91,6 +93,12 @@ const sum = (numbers: number[]): number =>
 
 const after = (slots: Slot[], index: number): Show =>
   slots[(index + 1) % slots.length].show;
+
+const isArt = (spot: HTMLElement): boolean => spot.matches('.tv-painting');
+
+/** Its picture, and so which one it is. Ours has none. */
+const pictureOf = (spot: HTMLElement): string =>
+  spot.querySelector('img')?.getAttribute('src') ?? '';
 
 /** Which of its scenes is a match that is played again. */
 const filmOf = ({scenes}: Show): number =>
@@ -117,6 +125,7 @@ class Programme {
   readonly channels: Channel[];
   readonly tickers: Record<string, [string, string][]>;
   readonly repeats: string[]; // ads that are scenes of a show as well
+  readonly art: HTMLElement[]; // for the end of a break
   readonly since = Date.now();
   private readonly shows = new Map<string, Show>();
   private readonly midnights: Midnight[];
@@ -144,6 +153,9 @@ class Programme {
       })) || onPage;
     this.tickers = tickers || {};
     this.repeats = repeats || [];
+    const art =
+      page.content.querySelector<HTMLTemplateElement>('[data-tv-art]');
+    this.art = art ? all('.tv-spot', art.content) : [];
     this.midnights = this.withOurs(midnights || []);
     this.special = special && {...special, at: Date.parse(`${special.start}Z`)};
   }
@@ -242,10 +254,15 @@ class Programme {
       const once = {...zone, title: slot.show.title, ads: 0};
       return {zone: once, slots: [slot], index: 0, into, isSpecial: true};
     }
-    const slots = zone.shows.flatMap((name) => {
-      const show = this.show(name);
-      if (!show) return [];
-      return [{show, seconds: show.seconds + zone.ads * AD + IDENT}];
+    const shows = zone.shows.flatMap((name) => this.show(name) ?? []);
+    const slots = shows.map((show, index) => {
+      const hasArt =
+        zone.ads > 0 &&
+        this.art.length > 0 &&
+        index % 2 === 0 &&
+        !show.scenes.some(isArt);
+      const seconds = show.seconds + this.breakAfter({hasArt}, zone) + IDENT;
+      return {show, seconds, hasArt};
     });
     const began = new Date(at).setHours(zone.start, 0, 0, 0);
     const round = sum(slots.map(({seconds}) => seconds));
@@ -256,6 +273,11 @@ class Programme {
       index += 1;
     }
     return {zone, slots, index, into};
+  }
+
+  /** How many seconds the ads take, with what comes after them. */
+  breakAfter({hasArt}: Pick<Slot, 'hasArt'>, {ads}: Zone): number {
+    return ads * AD + (hasArt ? secondsOf(this.art[0]) : 0);
   }
 
   /** What the guide says of a channel that nobody is watching here. */
@@ -281,6 +303,7 @@ class Programme {
 type Mode = 'show' | 'ads' | 'ident' | 'midnight' | 'match';
 
 let sofa = 0; // since when they are sitting there, from one page to the next
+const seen = new Set<string>(); // the works of art that they have had, the last one at the end
 let turned = 0; // when the page came again by itself, because somebody plays
 
 class Player {
@@ -293,9 +316,11 @@ class Player {
   private readonly ident: HTMLElement | null;
   private now: Now;
   private scene = 0; // of the show, the next one
+  private next: HTMLElement | null = null; // it. Its pictures come while the one before is on.
   // The scene to go back to after the ads they asked for, and how much of it they had seen.
   private back: {scene: number; late: number} | null = null;
   private ads = 0; // still to come in this break
+  private art: HTMLElement | null = null; // and then this
   private began = 0; // the show, or the break
   private ends = 0;
   private until = 0; // this picture
@@ -352,6 +377,7 @@ class Player {
     const old = slots[index]?.show;
     this.programme = programme;
     this.channel = channel;
+    this.next = null;
     if (channel.key === KIDS) this.spots.queue.length = 0;
     else void this.spots.fill(true);
     if (this.isAsked) return;
@@ -475,7 +501,10 @@ class Player {
     if (this.mode === 'show') this.step();
     if (this.mode !== 'ads') return;
     learn(this.tube.spot, -1);
-    if (this.now.slots.length) this.ads = 0;
+    if (this.now.slots.length) {
+      this.ads = 0;
+      this.art = null;
+    }
     this.step();
   }
 
@@ -511,7 +540,9 @@ class Player {
       title: isAds ? this.words : slots[index].show.title,
       done: Math.max(0, Math.min(1, done || 0)),
       next: slots.length > 1 || isAds ? next.title : undefined,
-      at: this.ends + (isAds ? 0 : zone.ads * AD * 1000),
+      at:
+        this.ends +
+        (isAds ? 0 : this.programme.breakAfter(slots[index], zone) * 1000),
     };
   }
 
@@ -528,8 +559,9 @@ class Player {
     if (mode === 'show' && this.scene < this.show.scenes.length)
       this.playScene();
     else if (mode === 'show' && this.now.zone.ads)
-      this.startAds(this.now.zone.ads);
+      this.startAds(this.now.zone.ads, this.now.slots[this.now.index].hasArt);
     else if (mode === 'ads' && this.ads > 0) this.playAd();
+    else if (mode === 'ads' && this.art) this.hang(this.art);
     else if (mode === 'ads' && back) {
       this.back = null;
       this.startShow(back.scene, back.late);
@@ -563,6 +595,10 @@ class Player {
     this.stop = null;
     this.replay = null;
     this.tube.play(spot);
+    if (spot && isArt(spot)) {
+      seen.delete(pictureOf(spot));
+      seen.add(pictureOf(spot));
+    }
     const kids = spot?.querySelector<HTMLElement>('.kids-count');
     if (kids) this.stop = runKidsCountdown(kids);
     const again = spot?.querySelector<HTMLElement>('[data-replay]');
@@ -574,9 +610,13 @@ class Player {
     this.say();
   }
 
+  /** What it says of a break. A work of art in it is no ad, and says so itself. */
   private get words(): string {
     const list = this.root.querySelector<HTMLElement>('[data-tv-list]');
-    return list?.dataset.ads || '';
+    const {spot} = this.tube;
+    return (
+      (spot && isArt(spot) && spot.dataset.title) || list?.dataset.ads || ''
+    );
   }
 
   /** What is on, in words, and the buttons that make sense with it. */
@@ -616,6 +656,7 @@ class Player {
     const {scenes, seconds} = this.show;
     const scene = Math.min(from, scenes.length - 1);
     this.scene = scene;
+    this.next = null;
     this.late = late;
     prepare(scenes);
     this.began = Date.now() - sum(scenes.slice(0, scene).map(secondsOf)) * 1000;
@@ -623,8 +664,25 @@ class Player {
     this.playScene();
   }
 
+  /** The next scene. A work of art that they have had is another one now, for as long. */
+  private bring(): HTMLElement {
+    const {scenes} = this.show;
+    const scene = scenes[this.scene];
+    const isOld = isArt(scene) && seen.has(pictureOf(scene));
+    const found = isOld
+      ? this.pick(
+          (one) =>
+            secondsOf(one) <= secondsOf(scene) &&
+            !scenes.some((other) => pictureOf(other) === pictureOf(one)),
+        )
+      : null;
+    const next = document.importNode(found ?? scene, true);
+    next.dataset.seconds = scene.dataset.seconds;
+    return next;
+  }
+
   private playScene(): void {
-    const scene = this.show.scenes[this.scene].cloneNode(true) as HTMLElement;
+    const scene = this.next ?? this.bring();
     this.scene += 1;
     this.setMode('show');
     this.until = Date.now() + secondsOf(scene) * 1000;
@@ -636,14 +694,46 @@ class Player {
       if (Number(minutes) > 1)
         line.textContent = String(line.dataset.tvSofa).replace('{n}', minutes);
     this.put(scene);
+    this.next = this.scene < this.show.scenes.length ? this.bring() : null;
   }
 
-  private startAds(count: number): void {
+  private startAds(count: number, hasArt = false): void {
     this.setMode('ads');
     this.ads = count;
+    this.art = hasArt ? this.pick() : null;
     this.began = Date.now();
-    this.ends = this.began + count * AD * 1000;
+    const rest = this.art ? secondsOf(this.art) : 0;
+    this.ends = this.began + (count * AD + rest) * 1000;
     this.playAd();
+  }
+
+  /** The next work of art: ours first, and then any that they haven't had. Once they have had
+   * them all, the ones from longest ago come again. It is on in half a minute, and its picture
+   * comes in the meantime. */
+  private pick(
+    isFit: (one: HTMLElement) => boolean = () => true,
+  ): HTMLElement | null {
+    const art = this.programme.art.filter(isFit);
+    const isNew = (one: HTMLElement): boolean => !seen.has(pictureOf(one));
+    if (!art.some(isNew))
+      for (const one of [...seen].slice(0, Math.ceil(seen.size / 2)))
+        seen.delete(one);
+    const left = art.filter(isNew);
+    const ours = left.find((one) => !pictureOf(one));
+    const one = ours ?? left[Math.floor(Math.random() * left.length)];
+    return one ? document.importNode(one, true) : null;
+  }
+
+  /** It comes out of nowhere, for no reason at all. */
+  private hang(spot: HTMLElement): void {
+    this.art = null;
+    const image = spot.querySelector('img');
+    if (image && !image.naturalWidth) {
+      this.step(); // there is no signal, or not much of it
+      return;
+    }
+    this.until = Date.now() + secondsOf(spot) * 1000;
+    this.put(spot);
   }
 
   /** The next one, without what the shows have already. */
@@ -656,6 +746,7 @@ class Player {
     if (!spot) {
       // They are on their way, or there is no signal: the name of the channel stays.
       this.ads = 0;
+      this.art = null;
       this.step();
       return;
     }
@@ -1170,6 +1261,8 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
   );
   eye.observe(screen);
   signal.addEventListener('abort', () => eye.disconnect());
+  // A TV stays on, and this one may be a laptop at the end of a table.
+  keepAwake(() => isWatching() && (isPage || isCinema() || isWindow()));
 
   root.addEventListener('click', (event) => {
     const target = event.target as Element;

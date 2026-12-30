@@ -1,12 +1,13 @@
 // The page of the chair of a live match (live/chair.html), where the score is kept with two
 // halves as big as the phone: they change places when the players do.
+import {keepAwake} from '../common/awake';
 import {all} from '../common/dom';
 import {parse} from '../common/morph';
 import {visit} from '../common/nav';
 import {every, pageSignal} from '../common/page';
 import {Claps} from './live-claps';
 import {Pad} from './live-pad';
-import {ask, LivePart, stayAwake} from './live-part';
+import {ask, LivePart} from './live-part';
 import {applaud, clap, wakeHands} from './live-sound';
 
 const EVERY = 3000;
@@ -126,7 +127,7 @@ export const initChair = (root: HTMLElement): void => {
   window.addEventListener('hashchange', openHash, {signal: pageSignal()});
 
   live.tick();
-  stayAwake();
+  keepAwake();
   every(() => {
     listen();
     if (live.tick()) navigator.vibrate?.([200, 100, 200]);

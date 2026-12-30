@@ -1,6 +1,6 @@
 /* A big day among the years of the family (family_years.py): a page of an album. What
    happened is written by hand, under its sticker, and the photos of that day are taped next to
-   it. No text under 15px here either. */
+   it as Polaroids. No text under 15px here either. */
 .family-day {
   --page: color-mix(in srgb, var(--oc-orange-1) 42%, var(--oc-yellow-0));
   --line: color-mix(in srgb, var(--oc-orange-9) 9%, transparent);
@@ -156,6 +156,7 @@
   }
 }
 .family-day .family-photo {
+  container-type: inline-size;
   &:first-child,
   .is-pair & {
     grid-column: span 2;
@@ -163,15 +164,32 @@
   }
 }
 .family-timeline .family-day .summit-photo {
+  --edge: clamp(8px, 5.5cqi, 16px);
   display: block;
-  padding: 7px;
+  /* More paper under the picture than around it, as a Polaroid has. */
+  padding: var(--edge) var(--edge) max(42px, 3.2 * var(--edge));
   border-radius: 3px;
-  background: var(--oc-white);
+  background: color-mix(in srgb, var(--oc-yellow-0) 18%, var(--oc-white));
   box-shadow: 0 2px 7px -1px color-mix(in srgb, var(--oc-gray-9) 40%, transparent);
   rotate: var(--tilt, -0.9deg);
   transition: rotate 160ms ease-out, scale 160ms ease-out;
   img {
-    border-radius: 2px;
+    border-radius: 0;
+    outline: 1px solid color-mix(in srgb, var(--oc-black) 12%, transparent);
+    outline-offset: -1px;
+  }
+  .day-hour {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    height: max(42px, 3.2 * var(--edge));
+    color: var(--ink);
+    font-family: var(--font-family-hand);
+    font-size: clamp(17px, 8cqi, 27px);
+    line-height: 1;
+    place-items: center;
   }
   &:hover,
   &:focus-visible {

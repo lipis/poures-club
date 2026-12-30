@@ -4,4 +4,12 @@
 # for item in ready
   # include 'tv/ready.html'
 # endfor
+## The works of art (control/tv_gallery.py): one of them at the end of every second break.
+# if pictures
+  <template data-tv-art>
+    # with spots = pictures
+      # include 'tv/spots.html'
+    # endwith
+  </template>
+# endif
 <script type="application/json" data-tv-channels>{{ {'tag': tag, 'channels': channels, 'tickers': tickers, 'midnights': midnights, 'repeats': repeats, 'special': special}|tojson }}</script>

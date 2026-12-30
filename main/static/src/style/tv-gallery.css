@@ -1,0 +1,187 @@
+/* The works of art on Poures TV (templates/tv/spot/painting.html): a wall in the evening, one
+   lamp on the picture and a label next to it. While the camera is close to the picture
+   (site/tv-gallery.ts) there is nothing else. */
+.sh[data-of='gallery'] {
+  --one: color-mix(in srgb, var(--oc-teal-9) 62%, var(--oc-black));
+  --two: var(--oc-gray-9);
+  --hot: var(--oc-yellow-3);
+}
+
+.tv-painting {
+  --gold: color-mix(in srgb, var(--oc-yellow-6) 72%, var(--oc-gray-8));
+  --fan-wide: 17cqw;
+  background: var(--oc-gray-9);
+  .ts-in {
+    --lamp: 34% 34%;
+    grid-template-columns: auto minmax(0, 17em);
+    justify-content: center;
+    gap: 0 5cqw;
+    padding: 7cqh 4cqw;
+    background:
+      radial-gradient(ellipse 60cqw 84cqh at var(--lamp), color-mix(in srgb, var(--oc-yellow-1) 44%, transparent), transparent 92%),
+      linear-gradient(color-mix(in srgb, var(--oc-teal-9) 58%, var(--oc-black)), color-mix(in srgb, var(--oc-teal-9) 30%, var(--oc-black)));
+  }
+  .ts-say {
+    z-index: 3;
+    gap: 0.45em;
+    padding: 1.2em 1.3em 1.3em;
+    border-radius: 0.2em;
+    background: var(--oc-gray-0);
+    box-shadow: 0 0.2em 1.2em color-mix(in srgb, var(--oc-black) 45%, transparent);
+    color: var(--oc-gray-9);
+    transition: opacity 0.9s;
+  }
+  .ts-top {
+    font-size: 1em;
+  }
+  .ts-head {
+    font-size: 1.65em;
+    line-height: 1.1;
+  }
+  .ts-note {
+    font-size: 0.8em;
+  }
+  .ts-line {
+    margin-top: 0.6em;
+    font-size: 1.15em;
+  }
+  /* In front of the picture, as always, and not of the label. */
+  .bb-fans {
+    z-index: 2;
+    right: auto;
+    left: -8cqw;
+    width: 60cqw;
+    transition: transform 0.9s 0.9s, opacity 0.3s 0.9s;
+  }
+  &.is-near {
+    .ts-say,
+    .bb-fans {
+      opacity: 0;
+      transition: none;
+    }
+    .bb-fans {
+      transform: translateY(60%);
+    }
+  }
+}
+
+.ga-frame {
+  position: relative;
+  z-index: 1;
+  width: min(52cqw, 78cqh * var(--ratio));
+  background: var(--oc-gray-8);
+  box-shadow:
+    0 0 0 0.18cqw color-mix(in srgb, var(--gold) 34%, var(--oc-black)),
+    0 0 0 0.5cqw color-mix(in srgb, var(--gold) 78%, var(--oc-white)),
+    0 0 0 1.15cqw var(--gold),
+    0 0 0 1.3cqw color-mix(in srgb, var(--gold) 82%, var(--oc-white)),
+    0 0 0 1.5cqw color-mix(in srgb, var(--gold) 50%, var(--oc-black)),
+    0 2cqw 3cqw 1.2cqw color-mix(in srgb, var(--oc-black) 62%, transparent);
+  aspect-ratio: var(--ratio);
+  transform-origin: 0 0;
+  img,
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  /* Ours has no frame yet. */
+  &.is-ours {
+    background: var(--oc-orange-0);
+    box-shadow: 0 0.2cqw 0 var(--oc-gray-5), 0 1.6cqw 2.6cqw color-mix(in srgb, var(--oc-black) 60%, transparent);
+  }
+}
+/* The weave goes over the paint. A small screen doesn't show anything as fine. */
+@container spot (min-width: 900px) {
+  .ga-frame.is-ours::after {
+    position: absolute;
+    inset: 0;
+    background:
+      repeating-linear-gradient(to right, color-mix(in srgb, var(--oc-gray-7) 9%, transparent) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(to bottom, color-mix(in srgb, var(--oc-gray-7) 9%, transparent) 0 1px, transparent 1px 3px);
+    mix-blend-mode: multiply;
+    content: '';
+  }
+}
+
+/* What it says of each picture: as much room as the longest one needs. */
+.ga-lines {
+  display: grid;
+  span {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transition: opacity 0.25s;
+    /* After the one before it has left. */
+    &.is-on {
+      opacity: 1;
+      transition: opacity 0.5s 0.3s;
+    }
+  }
+}
+
+@container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+  .tv-painting {
+    .ts-in {
+      grid-template-columns: auto minmax(0, 9.5em);
+      gap: 0 4.5cqw;
+      padding: 6cqh 4cqw;
+    }
+    .ts-say {
+      gap: 0.25em;
+      padding: 0.7em 0.8em 0.8em;
+    }
+    .ts-top {
+      font-size: 0.75em;
+    }
+    .ts-head {
+      font-size: 1.15em;
+    }
+    .ts-line {
+      margin-top: 0.3em;
+      font-size: 0.85em;
+    }
+  }
+  .ga-frame {
+    width: min(50cqw, 80cqh * var(--ratio));
+  }
+}
+
+@container spot (max-aspect-ratio: 3/2) {
+  .tv-painting {
+    .ts-in {
+      --lamp: 50% 22%;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) 35cqh;
+      gap: 3cqh 0;
+      padding: 4cqh 5cqw 2cqh;
+    }
+    .ts-say {
+      justify-self: center;
+      gap: 0.2em;
+      padding: 0.6em 1.3em 0.7em;
+    }
+    .ts-top {
+      font-size: 0.85em;
+    }
+    .ts-head {
+      font-size: 1.3em;
+    }
+    .ts-note {
+      font-size: 0.75em;
+    }
+    .ts-line {
+      margin-top: 0.3em;
+      font-size: 0.95em;
+    }
+    .bb-fans {
+      right: 0;
+      bottom: 37cqh;
+      left: 0;
+      width: auto;
+    }
+  }
+  .ga-frame {
+    justify-self: center;
+    width: min(86cqw, 53cqh * var(--ratio));
+  }
+}

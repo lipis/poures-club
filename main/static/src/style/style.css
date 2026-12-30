@@ -95,6 +95,7 @@
 @import './tv-shows.css';
 @import './tv-crazy.css';
 @import './tv-figures.css';
+@import './tv-gallery.css';
 @import './tv-replay.css';
 @import './tv-control.css';
 @import './tv-ratings.css';
@@ -153,6 +154,7 @@
 @import './family-cohorts.css';
 @import './family-homes.css';
 @import './family-midnight.css';
+@import './family-mission.css';
 @import './family-morning.css';
 @import './family-box.css';
 @import './family-crooked.css';
