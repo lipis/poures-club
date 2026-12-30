@@ -38918,8 +38918,14 @@ class AppTest(unittest.TestCase):
     # One with people in it stays, and one that waits can be closed.
     close = '%d/close/' % house.key.id()
     self.assertEqual(tap(close).status_code, 400)
-    tap('open/', nickname='Dora', sex='f')
+    # How it looks is picked with it, so the letter is of that house already.
+    self.assertEqual(
+      tap('open/', nickname='Dora', sex='f', look='igloo').location, '/family/homes/#next'
+    )
+    letter = tap('open/', nickname='Dora', sex='f', look='crooked').location
     dora = people.get_by('username', 'dora')
+    self.assertEqual((house.key.get().look, dora.look), ('', 'crooked'))
+    self.assertIn('is-crooked', page(letter))
     tap('%d/close/' % dora.key.id())
     self.assertTrue(dora.key.get().gone)
     self.assertNotIn('Dora', page('/family/homes/'))
@@ -39101,6 +39107,104 @@ class AppTest(unittest.TestCase):
     self.assertFalse(crooked())
     self.login(self.bob)
     self.assertTrue(crooked())
+
+  def test_whoever_signs_in_from_their_letter_is_in(self):
+    """It was open in front of them, so it doesn't close again."""
+    self.start_family()
+    for user_db in (self.carol, self.bob):
+      user_db.auth_ids = []  # neither has been here before
+      user_db.put()
+    self.open_house(self.carol, came=False)
+    letter = self.invitation('carol')
+    came = lambda username: self.model.FamilyPerson.get_by('username', username).came
+
+    def sign_in(email):
+      """With the button in the letter. Where they are after it."""
+      return self.google(email, next_url=letter).location.removeprefix('http://localhost')
+
+    # Not with another account: hers is the one she has in the club, and it still opens then.
+    self.sign_out()
+    members = self.model.User.query().count()
+    self.assertEqual(sign_in('x@example.com'), '/signin/?next=' + letter)
+    self.assertIn('για τον λογαριασμό σου στο club', self.page('/signin/?next=' + letter))
+    self.assertEqual(self.model.User.query().count(), members)
+    self.assertIsNone(came('carol'))
+    # Straight into her house, and not to the tour of the clubs first.
+    self.assertEqual(sign_in(self.carol.email), letter)
+    self.assertEqual(self.client.get(letter).location, '/family/')
+    self.assertIsNotNone(came('carol'))
+    house = self.page('/family/')
+    self.assertIn('id="add"', house)
+    # Nothing pops up over it to install the app, as it does on the rest of the site.
+    self.assertIn('data-auto="0" data-signed-in="1"', house)
+    self.assertIn('data-auto="1" data-signed-in="1"', self.page('/clubs/chess/'))
+
+    # Everybody else has a tour of it to see.
+    self.put_in_family(self.bob, 'husband')
+    letter = self.invitation('bob')
+    self.sign_out()
+    self.assertEqual(sign_in(self.bob.email), letter)
+    self.assertEqual(self.client.get(letter).location, '/family/tour/')
+    # Whoever is signed in already hasn't read it yet.
+    self.assertEqual(self.client.get(letter).status_code, 200)
+    # And from the letter of another one they aren't in as them.
+    self.sign_out()
+    self.assertEqual(sign_in(self.carol.email), letter)
+    self.assertIn('href="/family/@bob/tour/"', self.page(letter))
+    self.assertIsNone(came('bob'))
+
+  def test_the_children_of_a_keeper_are_of_both(self):
+    self.start_family()
+    self.open_house(self.carol)
+    self.login(self.carol)
+    parent = lambda name: self.model.FamilyPerson.get_by('username', name).parent
+
+    def chosen():
+      """The other parent in the form for the next one: None while there is nobody to ask of."""
+      field = re.search(r'<select[^>]*name="child_of".*?</select>', self.page('/family/'), re.S)
+      found = field and re.search(r'<option selected value="(\d+)">', field[0])
+      return found and int(found[1])
+
+    self.client.post('/family/', data={'nickname': 'Zoe', 'relation': 'daughter'})
+    self.client.post('/family/', data={'nickname': 'Gran', 'relation': 'mother'})
+    self.assertEqual((parent('zoe'), chosen()), (None, None))
+    # Whoever was here before him couldn't say, and after him it is the first answer.
+    self.put_in_family(self.bob, 'husband')
+    him = self.model.FamilyPerson.get_by('username', 'bob').key.id()
+    self.assertEqual((parent('zoe'), parent('gran'), chosen()), (him, None, him))
+    # It can be another one too.
+    self.client.post('/family/', data={'nickname': 'Max', 'relation': 'son', 'child_of': ''})
+    self.assertIsNone(parent('max'))
+    self.client.post('/family/', data={'nickname': 'Pop', 'relation': 'father'})
+    self.assertIsNone(parent('max'))
+    self.assertIn(
+      'value="">–',
+      self.page('/family/%d/' % self.model.FamilyPerson.get_by('username', 'max').key.id()),
+    )
+    # They are his daughter, and the son of his wife.
+    self.login(self.bob)
+    page = self.page('/family/')
+    seen = dict(
+      re.findall(r'data-name="(\w+)".*?<div class="family-tags">\s*<[^>]+>(.*?)</', page, re.S)
+    )
+    self.assertEqual((seen['zoe'], seen['carol']), ('Κόρη', 'Γυναίκα'))
+    self.assertNotEqual(seen['max'], 'Γιος')
+
+  def test_a_house_is_nowhere_to_be_seen_until_its_keeper_is_in(self):
+    """Whoever opened it can put others in before."""
+    opener = self.start_family()
+    house = self.open_house(self.carol, came=False)
+    self.login(opener)
+    self.client.post('/family/homes/enter/', data={'home': house.home})
+    self.put_in_family(self.bob, 'husband')
+    self.login(self.bob)
+    self.assertEqual(self.client.get('/family/').status_code, 404)
+    self.assertNotIn('href="/family/"', self.page('/clubs/'))
+    self.login(self.carol)
+    self.client.post('/family/homes/enter/', data={'home': house.home})
+    self.login(self.bob)
+    self.assertEqual(self.client.get('/family/').status_code, 200)
+    self.assertIn('href="/family/"', self.page('/clubs/'))
 
   def test_what_another_keeper_sees_of_a_member(self):
     """Their name. The rest is on their profile, until they come in."""

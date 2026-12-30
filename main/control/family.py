@@ -108,6 +108,13 @@ def lives_in(home):
   return next((one for one in people if one.home == home), None)
 
 
+def move_into(me):
+  """From here on they are in that house of theirs. The first time its keeper has come in."""
+  if family.is_new(me.db):
+    keep(me.db, came=datetime.utcnow())
+  flask.session[HOUSE] = me.home
+
+
 def has_key(keeper):
   """Whether the one looking may go into the house of that keeper, who isn't them."""
   people = family.everywhere_of(auth.current_user_db()) if auth.is_logged_in() else []
@@ -283,6 +290,9 @@ class RelationForm(flask_wtf.FlaskForm):
       if person and not self.is_submitted() and kin.question(person.relation) == asked:
         known = kin.parent_of(person, people) or kin.married_to(person, people)
         field.data = known and known.id
+      # Nobody has to say that the keeper's children are of whoever they are married to.
+      if asked == 'child' and len(one_of) == 1 and not person and not self.is_submitted():
+        field.data = one_of[0].id
 
   def answer(self, asked):
     return self[kept_in(asked)]
@@ -706,6 +716,7 @@ def family_add():
   family.settle(people)
   begin()
   person_db.put()
+  family.give_children(person_db, people)
   # The page says so next to the form, where they are, for the next one.
   flask.session[ADDED] = person_db.key.id()
   return back()
@@ -769,6 +780,7 @@ def family_edit(person_id):
   if person.user_db and not me.is_keeper:
     flask.abort(404)
   form = MemberForm(people, person) if person.user_db else EditForm(people, person, me)
+  was = person.db.relation
   if form.validate_on_submit():
     family.settle(people)
     if person.user_db:
@@ -780,6 +792,8 @@ def family_edit(person_id):
     if 'adds_photos' in form:
       person.db.adds_photos = form.adds_photos.data
     person.db.put()
+    if person.db.relation != was:
+      family.give_children(person.db, people)
     flask.flash(_('Αποθηκεύτηκε: {name}.', name=person.nickname), category='success')
     return back()
   return private(
@@ -949,6 +963,10 @@ def family_invitation(token):
   if not person:
     return back()
   me, today = lives_in(person.home), slam_store.today()
+  # Signed in from this very letter: on inside, as those who are only in the family.
+  if flask.session.pop(auth.LETTER, None) == token and me and me.id == person.id:
+    move_into(me)
+    return back() if me.is_keeper else flask.redirect(flask.url_for('family_tour'))
   here = family_person()
   if not me and here and here.home == person.home:
     me = here  # with a key, as its keeper

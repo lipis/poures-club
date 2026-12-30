@@ -367,6 +367,9 @@ def signin_oauth(oauth_app, scheme=None):
 # The family (family.py): they are not members, so flask-login never knows them
 ###############################################################################
 FAMILY = 'family'  # flask.session[FAMILY]: [the id of their FamilyPerson, their Google account]
+# flask.session[LETTER]: the invitation that a member has signed in from. It was open in front
+# of them, so it doesn't close again (control/family.py).
+LETTER = 'family_letter'
 
 
 def leave_family():
@@ -388,16 +391,24 @@ def family_sign_in(auth_id, email, verified, picture=''):
   if to:  # a member of the club: the sign-in goes on, and then there
     flask.session['auth-params'] = {**flask.session['auth-params'], 'next': to}
     return None
+  opened = family.INVITATION.match(path)
   # Somebody from the family with another Google account than the one they came in
   # with must not become a member of the club, where everyone sees them.
   if path.startswith(family.HOME) and not (
     model.User.get_by('auth_ids', auth_id) or (verified and email and model.User.with_email(email))
   ):
-    message = 'Αυτός ο λογαριασμός δεν μπορεί να μπει.'
-    if family.INVITATION.match(path):
+    message, then = 'Αυτός ο λογαριασμός δεν μπορεί να μπει.', family.HOME
+    asked = opened and family.invited(family.everywhere(), opened[1])
+    if asked and asked.user_key:
+      # It still opens, with the right one.
+      message = 'Αυτή η πρόσκληση είναι για τον λογαριασμό σου στο club. Μπες με εκείνον.'
+      then = path
+    elif opened:
       message = 'Αυτή η πρόσκληση άνοιξε ήδη με άλλον λογαριασμό Google. Μπες με εκείνον.'
     flask.flash(i18n.gettext(message), category='danger')
-    return flask.redirect(flask.url_for('signin', next=family.HOME))
+    return flask.redirect(flask.url_for('signin', next=then))
+  if opened:
+    flask.session[LETTER] = opened[1]
   return None
 
 
@@ -620,8 +631,9 @@ def signin_user_db(user_db):
     user_db.put_async()
     task.sign_in_notification(user_db)
     next_url = util.get_next_url(auth_params['next'])
-    # The first time in opens the tour of the clubs; closing it goes on.
-    if is_first:
+    # The first time in opens the tour of the clubs; closing it goes on. Whoever is on the way
+    # to the family finds the one of the house there, and this one on the homepage.
+    if is_first and not urlsplit(next_url).path.startswith(family.HOME):
       return flask.redirect(flask.url_for('club_tour', first=1, next=next_url))
     return flask.redirect(next_url)
   flask.flash(i18n.gettext('Αυτός ο λογαριασμός δεν μπορεί να μπει.'), category='danger')
