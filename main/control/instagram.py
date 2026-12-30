@@ -43,10 +43,8 @@ def asks_instagram(user_db, today=None):
   """Whether the homepage has the question for this member. It goes before the card about
   their photo and their phone (photo.py): one tap answers it for good, and that card may be
   there for months. Only in somebody's first days the photo and the phone come first. Nobody
-  asks whoever is in the lobby."""
-  if not user_db or not user_db.active or user_db.in_lobby:
-    return False
-  if not instagram.unanswered(user_db):
+  asks whoever isn't one of us yet."""
+  if not user_db or not user_db.in_crew or not instagram.unanswered(user_db):
     return False
   days = ((today or slam_store.today()) - user_db.created.date()).days
   return days >= FIRST_DAYS or not profile_missing(user_db)

@@ -62,8 +62,12 @@
       font-weight: 700;
     }
   }
-  .profile-nudge-private {
+  .photo-nudge-text p {
+    font-size: 14px;
+  }
+  .photo-nudge-text .profile-nudge-private {
     margin-bottom: 0;
+    font-size: 12px;
   }
 
   /* On a phone the answers have the whole width, under the story and the question. */
