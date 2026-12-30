@@ -613,6 +613,7 @@ def page(form=None, link=None):
   now, today = datetime.utcnow(), slam_store.today()
   lives = family.lives(people, me, now)
   photo_dbs = model.FamilyPhoto.of(me.home)
+  day_dbs = [db for db in model.FamilyDay.of(me.home) if not db.gone]
   generations = family.generations(people)
   fridge = family.fridge(people, today)
   santa = family_space.santa(now)
@@ -643,7 +644,8 @@ def page(form=None, link=None):
     birthday_form=BirthdayForm(formdata=None) if me.is_keeper and not me.birthday else None,
     picks=picks_for(me) if me.is_keeper and me.home != family.KEEPER else (),
     relation_name=lambda key: kin.BY_KEY[key].name,
-    years=family_years.history(photo_dbs, people, now),
+    years=family_years.history(photo_dbs, people, now, day_dbs),
+    family_years=family_years,
     adds_photos=family.adds_photos(me, today),
     may_change={db.key.id() for db in photo_dbs if family.may_change(me, db, today)},
     cast=cast,

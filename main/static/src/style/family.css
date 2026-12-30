@@ -697,6 +697,7 @@ a.family-mark {
 .family-save {
   display: none;
   position: sticky;
+  align-self: end; /* not as tall as the years next to it */
   width: fit-content;
   margin-left: auto; /* clear of the box above the photos */
   bottom: 12px;

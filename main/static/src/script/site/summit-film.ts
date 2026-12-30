@@ -13,12 +13,13 @@
 //
 // One at a time, a photo can also be deleted, and an admin can make it the
 // cover. The photos stay open; the page behind them catches up when they close.
+// In the family the keeper goes from a photo to the big day that it is of.
 //
 // Everything that moves is an animation of the browser, and so is the clock
 // that brings the next photo. That way pausing stops it all where it is, and
 // the speed is changed in the middle of anything.
 import {all} from '../common/dom';
-import {refresh} from '../common/nav';
+import {refresh, visit} from '../common/nav';
 import {every, pageSignal} from '../common/page';
 import {askFirst} from '../common/util';
 import {nightOf, TEN} from './family-midnight';
@@ -32,6 +33,9 @@ const STILL_MS = 180;
 // The name of a day comes in, stays, and leaves the photo that was behind it.
 const CARD_IN_MS = 500;
 const CARD_STAY_MS = 1300;
+// One with more than so many letters stays until it is read.
+const CARD_LETTERS = 24;
+const LETTER_MS = 45;
 const CARD_OUT_MS = 1100;
 // The credits roll up the height of the screen in this, from this far down it.
 const ROLL_MS = 8000;
@@ -109,6 +113,13 @@ const setIcon = (button: Element | null, name: string): void => {
   if (icon) icon.className = `bi bi-${name}`;
 };
 
+/** How long the name before a photo stays there. */
+const stays = ({dataset}: HTMLElement): number => {
+  const {card = '', cardSmall = ''} = dataset;
+  const more = card.length + cardSmall.length - CARD_LETTERS;
+  return CARD_STAY_MS + Math.max(0, more) * LETTER_MS;
+};
+
 /** Takes back every animation of a part of the film. */
 const clear = (element: Element): void => {
   for (const animation of element.getAnimations({subtree: true})) {
@@ -131,6 +142,7 @@ export const initViewer = (box: HTMLDialogElement): void => {
   const tools = part<HTMLFormElement>('.summit-viewer-tools');
   const star = box.querySelector('[data-viewer="cover"]');
   const bin = box.querySelector<HTMLElement>('[data-viewer="delete"]');
+  const flag = box.querySelector('[data-viewer="day"]');
   const signal = pageSignal();
   const quiet = box.animate(null, QUIET_MS);
   const latestFirst = box.hasAttribute('data-latest-first');
@@ -209,7 +221,7 @@ export const initViewer = (box: HTMLDialogElement): void => {
       i = i < last ? Math.min(i + by, last) : i + 1
     ) {
       const next = links[i].dataset.card || title;
-      if (!i || next !== title) total += CARD_IN_MS + CARD_STAY_MS;
+      if (!i || next !== title) total += CARD_IN_MS + stays(links[i]);
       total += SHOT_MS + LATE_MS;
       title = next;
     }
@@ -402,6 +414,9 @@ export const initViewer = (box: HTMLDialogElement): void => {
     star?.setAttribute('aria-pressed', String(full));
     setIcon(star, full ? 'star-fill' : 'star');
     bin?.toggleAttribute('hidden', Boolean(seen?.matches('.is-others')));
+    // Of an old print nobody knows the day.
+    flag?.toggleAttribute('hidden', !seen?.dataset.bigDay);
+    setIcon(flag, seen?.closest('.family-day') ? 'star-fill' : 'star');
   };
 
   /** By hand it goes straight to the photo, without the name of its day. */
@@ -497,7 +512,7 @@ export const initViewer = (box: HTMLDialogElement): void => {
       swap.onfinish = swapped;
     }
 
-    const wait = named ? CARD_STAY_MS : 0;
+    const wait = named ? stays(link) : 0;
     if (named) {
       const leaves = run(card, FADE_OUT, {delay: wait, duration: CARD_OUT_MS});
       leaves.onfinish = () => {
@@ -736,6 +751,9 @@ export const initViewer = (box: HTMLDialogElement): void => {
       } catch {
         // Private browsing: it is only for now.
       }
+    } else if (what === 'day') {
+      box.close();
+      void visit(seen?.dataset.bigDay ?? '');
     } else if (tools.contains(button)) {
       // Not before there is a photo, or while the last tap is being saved.
       if (seen && !tools.matches('.is-busy')) {

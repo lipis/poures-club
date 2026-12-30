@@ -1,0 +1,258 @@
+/* A big day among the years of the family (family_years.py): a page of an album. What
+   happened is written by hand, under its sticker, and the photos of that day are taped next to
+   it. No text under 15px here either. */
+.family-day {
+  --page: color-mix(in srgb, var(--oc-orange-1) 42%, var(--oc-yellow-0));
+  --line: color-mix(in srgb, var(--oc-orange-9) 9%, transparent);
+  --ink: color-mix(in srgb, var(--oc-indigo-9) 52%, var(--oc-gray-9));
+  --tape: var(--oc-teal-3);
+  position: relative;
+  container-type: inline-size;
+  grid-column: span 2;
+  min-height: 176px;
+  scroll-margin-top: 84px;
+  border-radius: 6px 14px 14px 6px;
+  /* Paper with squares, and the fold on the left. */
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--oc-orange-9) 16%, transparent), transparent 16px),
+    linear-gradient(var(--line) 1px, transparent 0) 0 0 / 100% 22px,
+    linear-gradient(90deg, var(--line) 1px, transparent 0) 0 0 / 22px 100%,
+    var(--page);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--oc-gray-9) 22%, transparent);
+  color: var(--ink);
+  &.has-photos {
+    margin: 12px 0 16px;
+    /* Its mark on the line of the years. */
+    &::before {
+      content: '';
+      position: absolute;
+      top: 30px;
+      left: -32px;
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      background: var(--oc-yellow-5);
+      rotate: 45deg;
+      @media (--phone) {
+        left: -24px;
+      }
+    }
+    @media (--tablet-up) {
+      --prints: calc(var(--columns) * clamp(184px, 13vw, 260px));
+      display: grid;
+      grid-template-columns: minmax(230px, 1fr) minmax(0, var(--prints));
+      /* No more paper than what is on it needs. */
+      max-width: calc(480px + var(--prints));
+    }
+  }
+}
+.day-words {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 8px;
+  padding: 18px 20px 20px 28px;
+  font-family: var(--font-family-hand);
+  h4 {
+    margin: 0;
+    font-family: inherit;
+    font-size: clamp(23px, 7.4cqi, 30px);
+    font-weight: 400;
+    line-height: 1.16;
+    letter-spacing: 0;
+    text-align: left;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  p {
+    margin: 0;
+  }
+  .family-edit {
+    font-family: var(--font-family-base);
+  }
+  /* With no photos next to them they have the whole card. */
+  .family-day:not(.has-photos) > & {
+    height: 100%;
+  }
+  .has-photos > & {
+    @media (--tablet-up) {
+      align-content: start;
+      gap: 12px;
+      padding: 34px 20px 28px 36px;
+      h4 {
+        font-size: clamp(26px, 3.4vw, 42px);
+        line-height: 1.12;
+      }
+    }
+  }
+  /* In the middle, while they are as tall as the first photo. */
+  .has-photos.is-low > & {
+    align-content: center;
+  }
+}
+/* Cut out, with a white edge around it. */
+.day-sticker {
+  --edge: var(--oc-white);
+  font-family: var(--font-family-base);
+  font-size: 46px;
+  line-height: 1.1;
+  rotate: -8deg;
+  filter: drop-shadow(2px 0 0 var(--edge)) drop-shadow(-2px 0 0 var(--edge)) drop-shadow(0 2px 0 var(--edge)) drop-shadow(0 -2px 0 var(--edge))
+    drop-shadow(0 3px 3px color-mix(in srgb, var(--oc-gray-9) 34%, transparent));
+  .has-photos & {
+    @media (--tablet-up) {
+      font-size: 68px;
+    }
+  }
+}
+.day-when {
+  padding: 1px 8px 2px;
+  margin-left: -8px !important;
+  border-radius: 3px 9px 4px 8px;
+  background: color-mix(in srgb, var(--oc-yellow-4) 62%, transparent);
+  font-size: 19px;
+  line-height: 1.35;
+}
+.day-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  color: inherit;
+  font-size: 19px;
+  &:hover,
+  &:focus-visible {
+    color: inherit;
+  }
+  b {
+    font-weight: 400;
+  }
+  .family-face {
+    display: flex;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    margin: 0;
+    border: 3px solid var(--oc-white);
+    border-radius: 5px;
+    box-shadow: 0 1px 4px color-mix(in srgb, var(--oc-gray-9) 38%, transparent);
+    font-family: var(--font-family-base);
+    font-size: 21px;
+    rotate: 3deg;
+  }
+}
+
+/* The prints: the first is as large as four, and of two both are. */
+.family-timeline .family-day .summit-photos {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0 16px 20px;
+  @media (--tablet-up) {
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    align-content: center;
+    padding: 22px 22px 24px 10px;
+  }
+}
+.family-day .family-photo {
+  &:first-child,
+  .is-pair & {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+}
+.family-timeline .family-day .summit-photo {
+  display: block;
+  padding: 7px;
+  border-radius: 3px;
+  background: var(--oc-white);
+  box-shadow: 0 2px 7px -1px color-mix(in srgb, var(--oc-gray-9) 40%, transparent);
+  rotate: var(--tilt, -0.9deg);
+  transition: rotate 160ms ease-out, scale 160ms ease-out;
+  img {
+    border-radius: 2px;
+  }
+  &:hover,
+  &:focus-visible {
+    z-index: 2;
+    scale: 1.02;
+    rotate: 0deg;
+  }
+  /* The tape, torn at both ends. */
+  &::after {
+    content: '';
+    position: absolute;
+    top: -11px;
+    left: calc(50% - 34px);
+    width: 68px;
+    height: 22px;
+    background: repeating-linear-gradient(115deg, transparent 0 7px, color-mix(in srgb, var(--oc-white) 46%, transparent) 7px 12px), color-mix(in srgb, var(--tape) 76%, transparent);
+    clip-path: polygon(0 0, 100% 0, 97% 17%, 100% 34%, 97% 50%, 100% 67%, 97% 84%, 100% 100%, 0 100%, 3% 84%, 0 67%, 3% 50%, 0 34%, 3% 17%);
+    rotate: -3deg;
+  }
+}
+.family-day .family-photo {
+  &:nth-child(2n) {
+    --tilt: 1.2deg;
+    --tape: var(--oc-pink-3);
+  }
+  &:nth-child(3n) {
+    --tilt: -1.6deg;
+    --tape: var(--oc-yellow-4);
+  }
+  &:nth-child(5n) {
+    --tilt: 0.6deg;
+    --tape: var(--oc-indigo-3);
+  }
+}
+
+/* To write one, where the photos end. */
+.family-new-day {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 46px;
+  margin: 8px auto 0;
+  padding: 8px 16px;
+  color: var(--oc-gray-8);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* In the crooked house the page is as old as the house, a spider lives on it, and nothing on
+   it hangs straight. */
+.is-crooked.family-page {
+  .family-day {
+    --page: var(--parchment);
+    --line: transparent;
+    --ink: color-mix(in srgb, var(--oc-grape-9) 58%, var(--oc-gray-9));
+    --tape: var(--oc-grape-5);
+    box-shadow: 0 0 0 3px var(--timber), 0 10px 18px -8px var(--oc-black);
+    &.has-photos::before {
+      background: var(--oc-yellow-4);
+    }
+  }
+  .day-when {
+    background: color-mix(in srgb, var(--oc-lime-4) 60%, transparent);
+  }
+  .family-day .family-photo {
+    --tilt: -1.8deg;
+    &:nth-child(2n) {
+      --tilt: 2.2deg;
+      --tape: var(--oc-lime-5);
+    }
+    &:nth-child(3n) {
+      --tilt: -2.8deg;
+      --tape: var(--oc-orange-5);
+    }
+    &:nth-child(5n) {
+      --tilt: 1.2deg;
+      --tape: var(--oc-violet-4);
+    }
+  }
+  .family-new-day {
+    color: var(--oc-violet-0);
+  }
+}
