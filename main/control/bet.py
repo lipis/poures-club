@@ -257,6 +257,7 @@ def _says(shown, who, stands, may_ask):
   """What the club, who is the maître of the dinner, says to whoever is looking: the one thing
   that it needs from them next, or that there is nothing."""
   phase, people = bets.phase(shown), 2 + bets.coming(shown)
+  waits = bets.press_waits(shown, who)
   if phase == bets.PAID:
     treat = bets.treat_of(shown)
     if not bets.seat_of(shown, who):
@@ -267,6 +268,11 @@ def _says(shown, who, stands, may_ask):
       return _('{name} κερνάει όλο το τραπέζι!', name=bets.name_of(shown, treat))
     return _('Ορίστε ο λογαριασμός, μοιρασμένος.')
   if stands == bet_order.TWO:
+    if phase == bets.ON and waits:
+      return '%s %s' % (
+        _('Καλή όρεξη! Το QR είναι για τον σερβιτόρο.'),
+        bets.press_asks(shown, who),
+      )
     if phase == bets.ON:
       return _('Καλή όρεξη! Δείξτε το QR στον σερβιτόρο, και τα υπόλοιπα είναι δικά μου.')
     needs = bets.next_step(shown, who)
@@ -285,9 +291,12 @@ def _says(shown, who, stands, may_ask):
       bets.GUESTS: _('Το σημείωσα. Ποιους να καλέσω;'),
       bets.TIME: _('Μου λείπει μόνο η μέρα.'),
       bets.TABLE: _('Μένει ένα τηλέφωνο στο εστιατόριο, και τα υπόλοιπα είναι δικά μου.'),
+      bets.PRESS: bets.press_asks(shown, who),
       bets.WAITER: _('Όλα έτοιμα. Εκεί δείχνεις το QR στον σερβιτόρο, και ξέρει τι να φέρει.'),
     }[needs]
   if stands == bet_guests.YES:
+    if waits:
+      return '%s %s' % (_('Είσαι στο τραπέζι!'), bets.press_asks(shown, who))
     if phase == bets.ON:
       return _('Καλή όρεξη! Πίνεις κι άλλο; Πες το εδώ, και το βλέπει ο σερβιτόρος.')
     if phase == bets.SET:
@@ -570,6 +579,7 @@ def _step(shown):
   if not table:
     return ''
   state = [table.at, table.changes, table.booked, table.bill, table.tip, table.treat]
+  state.append(table.press)
   state += [table.version, bets.phase(shown), bets.is_going(shown), shown.now['winner']]
   for guest in shown.guests:
     state.append((guest.id, bets.as_two(shown, guest), bets.stand(shown, guest.id)))
@@ -837,6 +847,20 @@ def bet_treat(ref):
   bets.set_treat(ref, me, off)
   if not off:
     club_notify.queue_treat(ref, me)
+  return _again(ref)
+
+
+@app.route('/bets/dinner/<ref>/press/', methods=['POST'])
+@auth.login_required
+def bet_press(ref):
+  """What somebody says to the paparazzi of Poures TV: the two about the dinner, and a guest
+  about themselves (bets.meets_press). They can change their mind for as long as it's news."""
+  _check_form()
+  shown, me = _seen(ref)
+  said = flask.request.form.get('said')
+  if not bets.meets_press(shown, me) or said not in ('yes', 'no'):
+    flask.abort(404)
+  bets.tell_press(ref, me, said == 'yes')
   return _again(ref)
 
 

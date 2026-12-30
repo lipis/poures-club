@@ -18,7 +18,10 @@ where your mouth is. We talk on the court"). They took the place of the challeng
    (bet_guests.py).
 6. What the table orders, for the waiter with no prices, and who pays what of the bill is
    worked out in bet_order.py. Somebody at the table may take all of the bill.
-7. The last thing is one picture of the dinner. Until it is there, everybody sees who
+7. The two also say if they want paparazzi (Lipis, 2026-12-30), and Poures TV is for
+   everybody. With a yes of both it says where the dinner is and who is said to come. With
+   one no it has nothing but a blurry photo and "no comment" (control/dinner_news.py).
+8. The last thing is one picture of the dinner. Until it is there, everybody sees who
    owes it, and after LATE_DAYS in red.
 
 Two people have one bet at a time: they finish it, dinner and all, before the next one. The
@@ -790,7 +793,9 @@ def book(shown, off=False):
   _change_dinner(ref_of(shown.db), change)
 
 
-STEPS = DRINK, GUESTS, TIME, TABLE, WAITER = 'drink', 'guests', 'time', 'table', 'waiter'
+DRINK, GUESTS, TIME, TABLE, PRESS = 'drink', 'guests', 'time', 'table', 'press'
+WAITER = 'waiter'
+STEPS = DRINK, GUESTS, TIME, TABLE, PRESS, WAITER
 
 
 def steps(shown, who):
@@ -802,6 +807,7 @@ def steps(shown, who):
     GUESTS: is_set or any(as_two(shown, guest) in bet_guests.KEEPS for guest in shown.guests),
     TIME: is_set,
     TABLE: is_set and booking(shown) == 2 + coming(shown),
+    PRESS: said_to_press(shown, who) is not None,
     WAITER: False,
   }
 
@@ -812,6 +818,98 @@ def next_step(shown, who):
   if shown.at and phase(shown) == PLAN:
     return TIME
   return next(step for step, done in steps(shown, who).items() if not done)
+
+
+###############################################################################
+# The paparazzi: whether it's on Poures TV (control/dinner_news.py)
+###############################################################################
+NOW, SOON, PAST = 'now', 'soon', 'past'
+LASTS = timedelta(hours=3)  # they are still at the table, unless the bill came before that
+
+
+def news_of(dinner_db):
+  """What a dinner is for the TV: SOON from the day before, NOW from its start, and PAST from
+  the bill on until a day after the start. None when it has nothing to say about it."""
+  at, now = dinner_db.at, datetime.utcnow()
+  if not at or now >= at + timedelta(NEWS_DAYS):
+    return None
+  if now < at:
+    return SOON if (slam_store.local_date(at) - slam_store.today()).days <= 1 else None
+  return PAST if dinner_db.bill or now >= at + LASTS else NOW
+
+
+def said_to_press(shown, who):
+  """What somebody at the table told the paparazzi, True or False, and None until they do."""
+  return shown.table.press.get(who)
+
+
+def comment(shown):
+  """What the two say about their dinner together: True once both want it on TV, False as soon
+  as one of them doesn't, and None until then."""
+  said = [said_to_press(shown, id_of(player_db)) for player_db in shown.players]
+  return False if False in said else True if all(said) else None
+
+
+def is_on_tv(shown):
+  """Whether the TV may say where the dinner is. They change their mind whenever they like,
+  so this is only true for now: ask again, and don't keep it."""
+  return bool(shown.table and comment(shown))
+
+
+def is_picture_on_tv(shown):
+  """Whether it may show the picture of the dinner: when nobody who came said no, because they
+  may be in it."""
+  if not is_on_tv(shown) or not shown.dinner:
+    return False
+  came = [guest.id for guest in shown.guests if comes(shown, guest)]
+  return not any(said_to_press(shown, who) is False for who in came)
+
+
+def guest_list(shown):
+  """What the TV knows of the guests who come: (the members who said that it may name them,
+  whether there is anybody else). The rest look all the same: whoever said no, whoever hasn't
+  answered and whoever isn't on the site."""
+  come = [guest for guest in shown.guests if comes(shown, guest)]
+  named = [guest.user for guest in come if guest.user and said_to_press(shown, guest.id)]
+  return named, len(named) < len(come)
+
+
+def has_press(shown):
+  """Whether there is anything for the paparazzi: until it's old news."""
+  return phase(shown) in (PLAN, SET) or bool(phase(shown) and news_of(shown.table))
+
+
+def meets_press(shown, who):
+  """Whether they ask somebody: the two about the dinner, and once both have said yes every
+  member at the table about themselves."""
+  seat = seat_of(shown, who)
+  if not seat or not has_press(shown):
+    return False
+  return seat == bet_order.TWO or (seat.isdecimal() and is_on_tv(shown))
+
+
+def press_waits(shown, who):
+  """Whether they still have to answer."""
+  return meets_press(shown, who) and said_to_press(shown, who) is None
+
+
+def press_asks(shown, who):
+  """What they want to know from whoever still has to answer."""
+  if seat_of(shown, who) != bet_order.TWO:
+    return i18n.gettext('Έρχονται και παπαράτσι. Να πουν και το δικό σου όνομα;')
+  # They are out there a little before the start, and the notification of it may be too.
+  if phase(shown, datetime.utcnow() + timedelta(minutes=5)) == ON:
+    return i18n.gettext('Έξω μαζεύτηκαν παπαράτσι: να μπουν;')
+  return i18n.gettext('Μαθεύτηκε! Θα μαζευτούν παπαράτσι έξω από το εστιατόριο. Να μπουν;')
+
+
+def tell_press(ref, who, said):
+  """said: whether they want to be on TV."""
+
+  def change(dinner_db):
+    dinner_db.press = {**dinner_db.press, who: said}
+
+  _change_dinner(ref, change)
 
 
 ###############################################################################
@@ -920,9 +1018,10 @@ def forget_guests(user_ids):
       guest_id: one for guest_id, one in dinner_db.guests.items() if guest_id not in guest_ids
     }
     dinner_db.changes = [one for one in dinner_db.changes if one['who'] not in guest_ids]
+    dinner_db.press = {who: yes for who, yes in dinner_db.press.items() if who not in guest_ids}
 
   for dinner_db in model.BetDinner.query().fetch():
-    if guest_ids & set(dinner_db.guests):
+    if guest_ids & {*dinner_db.guests, *dinner_db.press}:
       _change_dinner(dinner_db.key.id(), change)
 
 
