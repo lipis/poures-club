@@ -1,6 +1,7 @@
 ## The potato of the logo, dressed for a page: it stands in the middle of its QR code
 ## (bit/page_qr.html, macro/qr_card.html). dress is the key of a club, or of a page with
-## a look of its own (control/page_qr.py).
+## a look of its own (control/page_qr.py). A founder's badge has the skin of their race of
+## Warcraft III too, and sometimes its hat (founders.py).
 
 ## A crown with a cross on top, as a king has it on the board: its left side, its right one
 ## and their stones.
@@ -62,12 +63,17 @@
     <use href="#{{id}}-spud" fill="none" stroke="#343a40" stroke-width="3" stroke-linejoin="round"/></g>
 # endmacro
 
-# macro dressed(dress, id)
-  # set skin = ('#69db7c', '#8ce99a', '#2b8a3e') if dress == 'agents' else ('#ffa94d', '#ffc078', '#e8590c')
+# set SKINS = {'agents': ('#69db7c', '#8ce99a', '#2b8a3e'), 'orc': ('#82c91e', '#a9e34b', '#5c940d'), 'undead': ('#ced4da', '#e9ecef', '#868e96'), 'nightelf': ('#b197fc', '#d0bfff', '#7048e8')}
+
+# macro dressed(dress, id, race='')
+  # set skin = SKINS[race] or SKINS[dress] or ('#ffa94d', '#ffc078', '#e8590c')
   <svg viewBox="3 {{'2' if dress in ('', 'agents') else '-5'}} 58 58" aria-hidden="true">
     # if dress == 'band'
       ## The long hair at the back.
       <path d="M9 24L1 40l7-1-3 11 9-5 2 8 7-9zM54 20l8 17-7-1 4 11-9-4-3 7-6-9z" fill="#e64980" stroke="#343a40" stroke-width="2" stroke-linejoin="round"/>
+    # elif dress == 'nightelf'
+      ## The ears.
+      <path d="M17 33Q5 27 3.500 9 14 13 21 22zM47 27Q50 13 60.500 4 62 21 50 33z" fill="{{skin[0]}}" stroke="#343a40" stroke-width="2.400" stroke-linejoin="round"/>
     # elif dress == 'teapot'
       <g stroke="#343a40" stroke-width="2" stroke-linejoin="round" fill="#ffa94d"><path d="M13 30Q6 30 5 22 4 17-1 16l1-3q8 0 10 8 1 4 6 4z"/><path d="M51 25q12-3 12 7t-14 9l1-5q8-1 8-5t-6-2z"/></g>
     # endif
@@ -90,6 +96,36 @@
       # elif dress == 'warcraft3'
         ## The horns of the Horde.
         <path d="M15 20Q4 17 6 3 11 11 21 12zM45 10Q55 8 54 -4 63 9 51 18z" fill="#f1f3f5"/><path d="M12 25Q14 6 32 5 50 5 53 20 32 13 12 25z" fill="#868e96"/><path d="M29 5.5l6-.5 1 9-6 .5z" fill="#fcc419"/>
+      # elif dress == 'padel'
+        {{headband('#3bc9db', '')}}
+        <g transform="translate(53 39.500) rotate(24) scale(.9)"><path d="M0 9.500V17" stroke-width="6"/><path d="M0 9.500V17" stroke="#fff" stroke-width="2.200"/><path d="M0-11Q9.500-11 9.500-1 9.500 6.500 3 10.500H-3Q-9.500 6.500-9.500-1-9.500-11 0-11z" fill="#3bc9db"/><path d="M-3.500-5.500v0M3.500-5.500v0M0-1.500v0M-4.500 2v0M4.500 2v0M0 5.500v0" stroke="#fff" stroke-width="2.800"/></g>
+      # elif dress == 'beach-volley'
+        ## A hat of straw.
+        <path d="M18 17Q18 1 24 -.500 34-4 43-2.500 47.500-1 48.500 12 33 8 18 17z" fill="#ffe066"/><path d="M18 13.500Q33 5 48 8.500L48.500 12Q33 8 18 17.500z" fill="#f06595"/><path d="M3.500 25Q29 5 61 13.500 62.500 18 56 18.500 31 13 10.500 27.500 3.500 29.500 3.500 25z" fill="#ffe066"/>
+        <rect x="43" y="35" width="17" height="17" rx="8.500" fill="#fff"/><path d="M49.500 35.500Q46 41 49.500 45.500M60 43Q54 41 49.500 45.500M46 50Q46.500 47 49.500 45.500" fill="none" stroke="#4dabf7"/>
+      # elif dress == '3on3'
+        ## The hair of the nineties.
+        <path d="M14 20L10.500 2.500 15 1 17.500-1.500 22-1 25.500-3.500 30-2.500 34-4.500 38.500-3 43-4.500 47-2.500 52-2.500 52 16Q32 10 14 20z" fill="#343a40"/><path d="M18 6l1 5M25 3.500l.500 5M32.500 2.500v5M40 2.500v5M47 4l-.500 5" fill="none" stroke="#868e96" stroke-width="1.600"/>{{headband('#fa5252', '')}}
+        <rect x="43" y="35" width="17" height="17" rx="8.500" fill="#ff922b"/><path d="M43.500 43.500H59.500M51.500 35.500V51.500M46 37.500Q50 43.500 46 49.500M57 37.500Q53 43.500 57 49.500" fill="none" stroke-width="1.400"/>
+
+      ## The races.
+      # elif dress == 'human'
+        ## The helmet of a knight, with its feathers.
+        <path d="M30 6Q28-5 41-5 56-5 60 10 50 3 43 6 36 8.500 30 6z" fill="#4c6ef5"/><path d="M11.500 26Q12 5 32 4.500 52 4.500 54 20.500 32 13 11.500 26z" fill="#dee2e6"/><path d="M29.500 5l6-.500 1 9.500-6 .500z" fill="#fcc419"/>
+      # elif dress == 'orc'
+        ## A knot on top.
+        <path d="M26 11Q19-1 29-4.500 33-6 36-4.500 46-1 38.500 10 32 8 26 11z" fill="#343a40"/><path d="M26 10.500Q32 7 39 9.500L38.500 13Q32 11.500 26.500 14z" fill="#fa5252"/>
+      # elif dress == 'undead'
+        ## A crown of ice.
+        <path d="M14 23L9.500 8 17.500 13 20.500-1 28 9 34.500-5 39.500 8 49-1.500 48 11.500 57 7 51.500 19.500Q32 11.500 14 23z" fill="#99e9f2"/><path d="M20.500 5l1.500 6M34.500 1.500v6.500M47 4l-2 6" fill="none" stroke="#fff"/>
+      # elif dress == 'nightelf'
+        ## The hair, and the moon.
+        <path d="M12.500 27Q8 6 28 2.500 48-1 53.500 13 55 18 53 24 46 13.500 33 14.500 20 15.500 12.500 27z" fill="#364fc7"/><path d="M34-3.500Q28-1 29.500 5 31.500 10 38 8.500 32.500 6.500 32 2 31.800-1 34-3.500z" fill="#ffe066" stroke-width="1.500"/>
+      # elif dress == 'random'
+        ## Whichever comes out.
+        <path d="M12 26Q12 11 3.500 9.500 13 1 24 9L33-4.500 42.500 8Q53-1 61 7 53 9 53.500 21 32 12 12 26z" fill="#4c6ef5"/><path d="M24 9L33-4.500 42.500 8 41 14.500Q33 13 25 17z" fill="#82c91e"/><path d="M42.500 8Q53-1 61 7 53 9 53.500 21 48 17 41 14.500z" fill="#be4bdb"/>
+        <rect x="0.500" y="7.500" width="5.500" height="5.500" rx="2.500" fill="#fcc419"/><rect x="30.200" y="-7" width="5.500" height="5.500" rx="2.500" fill="#fcc419"/><rect x="58" y="4.500" width="5.500" height="5.500" rx="2.500" fill="#fcc419"/>
+        <rect x="43" y="36" width="15" height="15" rx="4" fill="#fff" transform="rotate(10 50 43)"/><path d="M47 39.500v0M54.500 41v0M50.500 43.500v0M46.500 46v0M53.500 47.500v0" stroke-width="2.600"/>
 
       ## The personal pages.
       # elif dress == 'runs'
@@ -225,10 +261,17 @@
       # elif dress == 'vote'
         <path d="M42 31l14-3 4 18-14 3z" fill="#fff"/><path d="M46.5 38.5l3.5 3.5 5.5-7.5" fill="none" stroke="#37b24d" stroke-width="2.8"/>{{headband('#1c7ed6', '#ffd43b')}}
       # endif
+
+      ## The tusks of an orc and the stitches of an undead, whatever they wear.
+      # if 'orc' in (race, dress)
+        <path d="M25 41.500Q23.300 38.500 24.300 35.800 27.800 37.500 29.500 41.800zM35.700 41Q36.500 37 39.300 34.800 41 37.500 40 40z" fill="#fff" stroke-width="1.700"/>
+      # elif 'undead' in (race, dress)
+        <path d="M29 39.700v4M32.500 40v4M35.500 38.600l1 3.600" fill="none" stroke-width="1.500"/>
+      # endif
     </g>
   </svg>
 # endmacro
 
-# macro potato(dress='', id='qr')
-  {{cubist() if dress == 'picasso' else dressed(dress, id)}}
+# macro potato(dress='', id='qr', race='')
+  {{cubist() if dress == 'picasso' else dressed(dress, id, race)}}
 # endmacro

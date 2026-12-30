@@ -20,30 +20,17 @@
   }
 }
 
-/* A match that is on, as a TV with its scoreboard. */
+/* A match that is on, as a TV with its scoreboard. Its colours are in courts.css. */
 .ll-tv {
   --side-0: var(--oc-cyan-6);
   --side-1: var(--oc-pink-5);
-  --ct-in: var(--oc-blue-7);
-  --ct-out: var(--oc-blue-9);
-  --ct-art: url('/p/img/court-hard.svg');
   position: relative;
   display: block;
   padding: 16px 18px 18px;
   overflow: hidden;
   border-radius: 18px;
-  background: linear-gradient(160deg, var(--ct-in), var(--ct-out));
+  background: linear-gradient(160deg, var(--ct-in), var(--ct-end, var(--ct-out)));
   color: var(--oc-white);
-  &[data-surface='clay'] {
-    --ct-in: var(--oc-orange-8);
-    --ct-out: var(--oc-orange-9);
-    --ct-art: url('/p/img/court-clay.svg');
-  }
-  &[data-surface='grass'] {
-    --ct-in: var(--oc-green-8);
-    --ct-out: var(--oc-green-9);
-    --ct-art: url('/p/img/court-grass.svg');
-  }
   &:hover,
   &:focus {
     color: var(--oc-white);
@@ -52,7 +39,7 @@
   .lb {
     padding-bottom: 14px;
     border-radius: 13px;
-    background: var(--oc-gray-9);
+    background: var(--tv-paper);
     font-size: 21px;
     @media (--phone) {
       --cell: 2.05em;
@@ -415,6 +402,13 @@
     background: var(--ct-art) center 62% / cover no-repeat;
     content: '';
     mask-image: linear-gradient(90deg, transparent 35%, black 62%, black 70%, transparent);
+  }
+  /* In a Slam it is all of it: the court, its wall and the city behind them. */
+  &[data-look]:not([data-look=''])::before {
+    background:
+      linear-gradient(0deg, var(--ct-in) 9px, var(--oc-white) 0 12px, var(--ct-out) 0 24px, var(--ct-wall) 0 46px, transparent 0),
+      var(--ct-art) left calc(200px + 29%) bottom 46px / auto 165px repeat-x var(--ct-sky);
+    mask-image: none;
   }
   > * {
     position: relative;

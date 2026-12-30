@@ -32,8 +32,13 @@
     # if is_end
       <p class="card-by">{{_('Σκηνοθεσία: {name}', name=keeper.nickname)}}</p>
       <div class="card-ways">
+        # if film_is_next
+          <a class="btn" href="{{url_for('family', _anchor='eve')}}"><span aria-hidden="true">🍿</span> {{_('Και τώρα η ταινία')}}</a>
+        # endif
         <button type="button" class="btn show-again"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Ξανά από την αρχή')}}</button>
-        <a class="btn" href="{{url_for('family_stage')}}">{{_('Στο καμαρίνι')}}</a>
+        # if not film_is_next
+          <a class="btn" href="{{url_for('family_stage')}}">{{_('Στο καμαρίνι')}}</a>
+        # endif
       </div>
     # else
       <div class="card-ways">
