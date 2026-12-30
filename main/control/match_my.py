@@ -13,7 +13,6 @@ from i18n import gettext as _
 import live_store
 import match_cache
 import model
-import push
 import slam_notify
 import slam_store
 import slams
@@ -141,6 +140,8 @@ def match_submit(match_id=0):
   # "Log the match" on a Slam's page says which Slam it is for: it matters
   # when the same two players are due to meet in another one as well.
   slam_id = flask.request.values.get('slam_id', type=int)
+  # From Admin > Forgotten matches: the live match that it is about.
+  forgotten_db = forgotten()
   if match_id:
     match_db = model.Match.get_by_id(match_id)
     if not match_db:
@@ -172,6 +173,11 @@ def match_submit(match_id=0):
     versus = flask.request.args.get('vs', type=int)
     if versus and versus != me.id():
       match_db.player2_key = ndb.Key(model.User, versus)
+    if forgotten_db:
+      match_db.player1_key, match_db.player2_key = forgotten_db.player_keys
+      match_db.date = slam_store.local_date(forgotten_db.created)
+      match_db.surface = forgotten_db.surface
+      match_db.player1_sets, match_db.player2_sets = live_store.score_of(forgotten_db).sets_won
 
   form = MatchUpdateForm(obj=match_db)
 
@@ -245,27 +251,23 @@ def match_submit(match_id=0):
         counts = None if match_id else True
       if is_now:
         return go_live(match_db, slam_id, counts)
-      left_db = None if match_id else live_store.written_down(match_db, datetime.utcnow())
-      if left_db:
-        # The two had it live, and nobody counted it to the end: this is how it ended.
-        remember_surface(auth.current_user_key(), match_db.surface)
-        match_db, in_slam, _error = live_store.finish(
-          left_db, auth.current_user_key(), match_db, counts
-        )
-      else:
+      if match_id:
         match_db.put()
-        if not match_id:
-          tell_match_logged(match_db)
+        live_store.put_right(match_db, live_store.by_of(auth.current_user_db()))
         task.task_calculate_day(match_db.date, old_date)
         in_slam = slam_store.safely(
           slam_store.match_saved, match_db, counts, delay=club_notify.MATCH_DELAY, prefer=slam_id
         )
+      else:
+        match_db, in_slam = write_down(match_db, counts, slam_id, forgotten_db)
       flask.flash(
         _('Ο αγώνας καταγράφηκε. Η βαθμολογία ενημερώνεται σε λίγα δευτερόλεπτα.'),
         category='success',
       )
       if in_slam:
         flask.flash(slam_notify.saved_text(in_slam), category='info')
+      if forgotten_db:
+        return flask.redirect(flask.url_for('admin_forgotten'))
       return flask.redirect(flask.url_for('welcome', match_id=match_db.key.id()))
 
   title = 'Νέος αγώνας'
@@ -285,6 +287,7 @@ def match_submit(match_id=0):
     max_sets=config.MAX_SETS,
     slam_box=slam_box(match_id, slam_id),
     slam_id=slam_id,
+    forgotten_id=forgotten_db.key.id() if forgotten_db else None,
     is_now=is_now or (not match_id and bool(flask.request.args.get('now'))),
   )
 
@@ -303,11 +306,31 @@ def go_live(match_db, slam_id, counts):
   return flask.redirect(flask.url_for('live_chair', ref=live_db.ref))
 
 
-def tell_match_logged(match_db):
-  """What follows a new match, from the form or from a Slam's page."""
-  remember_surface(auth.current_user_key(), match_db.surface)
-  club_notify.queue_match_logged(match_db)
-  push.queue_club_match(match_db)
+def forgotten():
+  """The live match that an admin follows up in the form, from Admin > Forgotten matches, or
+  None."""
+  live_id = flask.request.values.get('forgotten', type=int)
+  return model.LiveMatch.get_by_id(live_id) if live_id and auth.current_user_db().admin else None
+
+
+def write_down(match_db, counts, slam_id=None, live_db=None):
+  """A new match, from the form or from a Slam's page. If the two had it live and nobody
+  counted it to its end, this is how it ended. live_db: the one that an admin says it is.
+  Returns (match_db, the Slam place it counted for)."""
+  user_db = auth.current_user_db()
+  by = live_store.by_of(user_db)
+  left_db = live_store.written_down(match_db, datetime.utcnow(), live_db)
+  if left_db:
+    match_db, in_slam, _error = live_store.finish(left_db, by, match_db, counts, slam_id)
+    remember_surface(user_db.key, match_db.surface)
+    return match_db, in_slam
+  match_db.put()
+  # After the match, which writes on both players too.
+  remember_surface(user_db.key, match_db.surface)
+  live_store.tell_saved(match_db)
+  live_store.answered(match_db, by, live_db)
+  task.task_calculate_day(match_db.date)
+  return match_db, live_store.count_for_slam(match_db, counts, slam_id)
 
 
 def slam_box(match_id, prefer=None):
@@ -370,7 +393,8 @@ def match_delete(match_id):
     flask.flash(message, category='danger')
     return flask.redirect(flask.url_for('welcome'))
   match_db.key.delete()
+  live_store.dropped(match_db, live_store.by_of(auth.current_user_db()))
   task.task_calculate_day(match_db.date)
   slam_store.safely(slam_store.match_deleted, match_id, delay=club_notify.MATCH_DELAY)
   flask.flash(_('Το ματς διαγράφτηκε.'), category='success')
-  return flask.redirect(flask.url_for('welcome'))
+  return flask.redirect(flask.url_for('admin_forgotten' if forgotten() else 'welcome'))

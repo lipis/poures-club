@@ -694,16 +694,18 @@ def club_match(match_key):
 def tell_of_live(live_key, find, text, url, again=False):
   """The members that find(live_db) names hear something about a live match that isn't
   over: text(live_db, names) in their language, a title and what goes under it, and
-  url(ref) opens. again: their phone rings even with the one before it still there."""
+  url(ref) opens. again: their phone rings even with the one before it still there. Returns
+  those whose phone took it."""
   import club_notify
 
   club_notify.ensure_config()
   live_db = live_key.get()
   if not live_db or not live_db.is_open:
-    return
+    return []
   player_dbs = ndb.get_multi(live_db.player_keys)
   if not all(player_dbs):
-    return
+    return []
+  heard = []
   for user_db in ndb.get_multi(find(live_db)):
     if not user_db or not user_db.active:
       continue
@@ -711,7 +713,9 @@ def tell_of_live(live_key, find, text, url, again=False):
       title, body = text(live_db, ' – '.join(player_db.nickname for player_db in player_dbs))
       where = url(live_db.ref)
     tag = 'live-chair-%s' % live_db.ref
-    send(user_db, title, body, where, tag=tag, ttl=1800, again=again)
+    if send(user_db, title, body, where, tag=tag, ttl=1800, again=again):
+      heard.append(user_db)
+  return heard
 
 
 def live_opened(live_key):
@@ -776,7 +780,8 @@ def live_silent(live_key):
 
 def live_closed(live_key):
   """Everybody forgot about it, and it has closed by itself (live_store.close_if_quiet()).
-  Whoever is in it hears where it stopped: the first tap on the score puts it on again."""
+  Whoever is in it hears where it stopped: the first tap on the score puts it on again.
+  Returns those whose phone took it."""
   import live_store
 
   def text_for(question):
@@ -793,17 +798,19 @@ def live_closed(live_key):
     keys = dict.fromkeys(filter(None, (live_db.umpire_key, live_db.user_key)))
     return [key for key in keys if key not in live_db.player_keys]
 
+  heard = []
   for find, question in (
     (lambda live_db: live_db.player_keys, 'Παίζετε ακόμα;'),
     (others, 'Παίζουν ακόμα;'),
   ):
-    tell_of_live(
+    heard += tell_of_live(
       live_key,
       find,
       text_for(question),
       lambda ref: flask.url_for('live_chair', ref=ref),
       again=True,
     )
+  return heard
 
 
 def live_match(live_key):

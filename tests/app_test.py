@@ -19773,6 +19773,7 @@ class AppTest(unittest.TestCase):
       if action.get('back'):
         action['back'] = [action['back'][0], before(action['back'][1])]
     live_db.actions = list(live_db.actions)
+    live_db.log = [dict(one, at=before(one['at'])) for one in live_db.log]
     live_db.touched = (live_db.touched or datetime.utcnow()) - gap
     live_db.created -= gap
     if live_db.ended:
@@ -21109,11 +21110,15 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.fresh(decided).status, 'over')
     # Its own task closes one that everybody forgot, and this does if that got lost.
     self.assertEqual([self.fresh(db).status for db in (empty, played)], ['on', 'closed'])
-    self.assertEqual(said, 'cron.live-forgotten saved=1 deleted=0')
+    self.assertEqual(said, 'cron.live-forgotten saved=1 cancelled=0')
     for live_db in (empty, played):
       self.live_ago(live_db, hours=4)
-    self.client.get(path, headers=cron)
-    self.assertIsNone(self.fresh(empty))
+    said = self.client.get(path, headers=cron).text
+    self.assertEqual(said, 'cron.live-forgotten saved=1 cancelled=1')
+    # They never started this one, so it is as if it never was (but for the admins).
+    self.assertEqual(self.fresh(empty).status, 'cancelled')
+    self.assertEqual(self.client.get('/live/%s/' % empty.ref).status_code, 404)
+    self.assertNotIn('/live/%s/' % empty.ref, self.page('/live/'))
     self.assertEqual(self.fresh(played).status, 'over')
     self.run_tasks()
     sets = sorted((db.player1_sets, db.player2_sets) for db in self.model.Match.query())
@@ -21525,6 +21530,425 @@ class AppTest(unittest.TestCase):
     self.submit(self.carol, self.admin, self.carol, 0, 2)
     self.assertEqual(self.fresh(live_db).status, 'over')
     self.assertEqual(len(self.saved_matches()), 3)
+
+  # The admins follow up the ones that nobody closed (control/live_forgotten.py) --
+  def end_by_itself(self, live_db):
+    """Nobody touches a live match for hours: it closes, and then it ends or is cancelled. As
+    it is then."""
+    self.forget_live(live_db)
+    self.live_ago(live_db, hours=3)
+    cron = {'X-Appengine-Cron': 'true'}
+    self.client.get('/admin/cron/live-forgotten/', headers=cron)
+    self.run_tasks()
+    return self.fresh(live_db)
+
+  def forgotten(self, live_db):
+    """What Admin > Forgotten matches says of a live match: [(what happened, the score if that
+    changed it)], and its whole piece of the page."""
+    self.login(self.admin)
+    page = self.page('/admin/forgotten/')
+    piece = page.split('id="m%d"' % live_db.key.id())[1].split('</details>')[0]
+    rows = re.findall(r'<time>[\d:]+</time>\s*<span>(.*?)</span>\s*<b>(.*?)</b>', piece, re.S)
+    return [(re.sub(r'<[^>]+>', '', text).strip(), score) for text, score in rows], piece
+
+  def follow_up(self, live_db, what, by=None):
+    self.login(by or self.admin)
+    return self.client.post('/admin/forgotten/%d/' % live_db.key.id(), data={'do': what})
+
+  def live_day(self, live_db):
+    import slam_store
+
+    return slam_store.local_date(self.fresh(live_db).created)
+
+  def test_an_admin_sees_what_a_forgotten_live_match_did(self):
+    self.mock_webpush()
+    self.subscribe(self.alice, self.carol)
+    live_db = self.open_live(by=self.carol)
+    self.live_ago(live_db, minutes=5)
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 6, by=self.alice)
+    self.live_ago(live_db, minutes=20)
+    self.live_tap(live_db, 'game-1', 'point-0', by=self.alice)
+    captain = self.make_user('erin')
+    self.make_captain(captain)
+    for user_db in (self.alice, captain):
+      self.login(user_db)
+      self.assertEqual(self.client.get('/admin/forgotten/').status_code, 403, user_db.username)
+    self.assertIn('/signin/', self.app.test_client().get('/admin/forgotten/').location)
+    # Somebody still counts it.
+    self.login(self.admin)
+    self.assertIn('Nobody has forgotten a match lately.', self.page('/admin/forgotten/'))
+    self.assertNotIn('admin-forgotten-card', self.page('/admin/'))
+
+    self.assertEqual(self.forget_live(live_db), 'closed')
+    rows, piece = self.forgotten(live_db)
+    so_far = [
+      ('Opened by Carol', ''),
+      ('First tap, by Alice', ''),
+      ('Alice wins the set', '6–0'),
+      ('Last tap, by Alice', '6–0 0–1 15–0'),
+      ('Closed by itself Half an hour without a tap. Asked on their phone: Alice, Carol.', ''),
+    ]
+    to_come = ('Ends by itself, if nobody taps by then Saved as 1–0.', '')
+    self.assertEqual(rows, [*so_far, to_come])
+    self.assertIn('>On hold<', piece)
+    self.assertNotIn('All good', piece)
+    self.assertEqual(re.findall(r'class="tape-(\w+)"', piece), ['warm', 'play', 'quiet', 'hold'])
+    home = self.page('/admin/')
+    self.assertIn('href="/admin/forgotten/#m1"', home)
+    self.assertIn('On hold · 6–0 0–1 15–0', home)
+
+    self.live_ago(live_db, hours=3)
+    self.client.get('/admin/cron/live-forgotten/', headers={'X-Appengine-Cron': 'true'})
+    self.run_tasks()
+    rows, piece = self.forgotten(live_db)
+    self.assertEqual(rows, [*so_far, ('Ended by itself Saved as 1–0.', '')])
+    self.assertIn('>Ended by itself<', piece)
+    self.assertIn('All good', piece)
+    # Its admins read English.
+    self.assertIsNone(re.search('[Ͱ-Ͽ]', piece))
+
+  def test_a_live_match_that_never_started_is_cancelled(self):
+    live_db = self.open_live()
+    self.assertEqual(self.forget_live(live_db), 'closed')
+    rows, piece = self.forgotten(live_db)
+    said = 'Half an hour without a tap. They had not started, so no phone rang.'
+    closed = ('Closed by itself ' + said, '')
+    self.assertEqual(
+      rows, [('Opened by Alice', ''), closed, ('Cancelled, if nobody taps by then', '')]
+    )
+    self.assertIn('no score', piece)
+    live_db = self.end_by_itself(live_db)
+    self.assertEqual((live_db.status, live_db.unsettled), ('cancelled', True))
+    rows, piece = self.forgotten(live_db)
+    self.assertEqual(rows[2:], [('Cancelled by itself They never started.', '')])
+    self.assertIn('Write it down', piece)
+    # For everybody else it's gone, and so is every page of it.
+    for client in (self.client, self.app.test_client()):
+      for path in ('', 'tv/', 'chair/', 'live/', 'share.jpg', 'story.jpg', 'qr.svg'):
+        self.assertEqual(client.get('/live/1/' + path).status_code, 404, path)
+      self.assertNotIn('/live/1/', client.get('/live/').text + client.get('/tv/').text)
+    self.assertEqual(self.on_the_channel(), '')
+    # Its number isn't free yet, so nobody opens the wrong one with an old link.
+    self.assertEqual(self.open_live().key.id(), 2)
+    # A month later it's gone for good, and what they did play stays.
+    self.live_ago(live_db, days=31)
+    self.client.get('/admin/cron/live-forgotten/', headers={'X-Appengine-Cron': 'true'})
+    self.assertIsNone(self.fresh(live_db))
+
+  def test_an_admin_ends_a_forgotten_live_match_or_puts_it_on(self):
+    live_db = self.open_live()
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 6, 'game-1')
+    self.forget_live(live_db)
+    path = '/admin/forgotten/1/'
+    for what in ('on', 'over', 'settle'):
+      self.assertEqual(self.follow_up(live_db, what, by=self.alice).status_code, 403)
+    self.assertEqual(self.follow_up(live_db, 'dance').status_code, 400)
+    self.assertEqual(self.client.get(path).status_code, 405)
+    self.assertEqual(self.fresh(live_db).status, 'closed')
+    # It's on the air again, and they land on it.
+    self.assertEqual(self.follow_up(live_db, 'on').location, '/live/1/')
+    live_db = self.fresh(live_db)
+    self.assertEqual((live_db.status, live_db.unsettled), ('on', False))
+    self.assertIn('>On again<', self.forgotten(live_db)[1])
+    self.assertNotIn('admin-forgotten-card', self.page('/admin/'))
+    # Or it's over, with the sets that they finished.
+    self.forget_live(live_db)
+    self.assertEqual(self.follow_up(live_db, 'over').location, '/admin/forgotten/')
+    self.assertEqual(self.flashes(), ['Alice – Bob is over. It is saved as 1–0.'])
+    self.follow_up(live_db, 'over')
+    self.assertEqual(self.flashes(), [])  # a second tap changes nothing
+    self.run_tasks()
+    live_db = self.fresh(live_db)
+    self.assertEqual((live_db.status, live_db.unsettled), ('over', False))
+    self.assertEqual(self.saved_matches(), ['Alice 1–0 Bob'])
+    self.assertEqual(live_db.match_key.get().user_key, self.admin.key)
+    rows = [text for text, _score in self.forgotten(live_db)[0]]
+    self.assertEqual(rows[-3], 'On again, by Admin')
+    self.assertTrue(rows[-2].startswith('Closed by itself'))
+    self.assertEqual(rows[-1], 'Ended by Admin Saved as 1–0.')
+    # Two that never started, and one without a finished set: there is nothing to save.
+    for taps, said, status in (
+      ([], 'They never started, so nothing is saved.', 'cancelled'),
+      (['serve-0', 'game-0'], 'No set was finished, so nothing is saved.', 'over'),
+    ):
+      live_db = self.open_live(players=(self.carol, self.bob))
+      if taps:
+        self.live_tap(live_db, *taps)
+      self.forget_live(live_db)
+      self.follow_up(live_db, 'over')
+      self.assertIn('Carol – Bob is over. ' + said, self.flashes())
+      self.assertEqual(self.fresh(live_db).status, status)
+    self.assertEqual(len(self.saved_matches()), 1)
+    self.assertNotIn('admin-forgotten-card', self.page('/admin/'))
+    # A tap on a page that is older than the match is no accident.
+    self.client.post('/live/1/act/', data={'do': 'still'})
+    self.fresh(live_db).key.delete()
+    self.follow_up(live_db, 'over')
+    self.assertIn('That match is gone.', self.flashes())
+
+  def test_an_admin_says_that_a_forgotten_live_match_is_fine(self):
+    live_db = self.open_live()
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 6, 'game-1')
+    # Not while it's on hold: it may be on again.
+    self.forget_live(live_db)
+    self.follow_up(live_db, 'settle')
+    self.assertTrue(self.fresh(live_db).unsettled)
+    live_db = self.end_by_itself(live_db)
+    self.assertIn('admin-forgotten-card', self.page('/admin/'))
+    page = self.client.post(
+      '/admin/forgotten/1/', data={'do': 'settle'}, follow_redirects=True
+    ).text
+    self.assertIn('Alice – Bob: all good.', page)
+    self.assertNotIn('To follow up', page)
+    self.assertNotIn('admin-forgotten-card', self.page('/admin/'))
+    self.assertEqual(self.forgotten(live_db)[0][-1], ('All good, says Admin', ''))
+    # One tap takes it back.
+    undo = re.search(r'action="(/admin/forgotten/1/\?do=unsettle)"', page).group(1)
+    self.assertEqual(self.client.get(undo).status_code, 405)
+    self.client.post(undo)
+    self.assertTrue(self.fresh(live_db).unsettled)
+    self.assertEqual(self.forgotten(live_db)[0][-1], ('Ended by itself Saved as 1–0.', ''))
+    self.assertIn('admin-forgotten-card', self.page('/admin/'))
+    # Two of them tap at the same time.
+    self.follow_up(live_db, 'settle')
+    self.follow_up(live_db, 'settle')
+    self.assertEqual([one['what'] for one in self.fresh(live_db).log][-2:], ['over', 'settled'])
+
+  def test_a_forgotten_live_match_that_somebody_has_won(self):
+    """Everybody knows how it went, so there is nothing to follow up."""
+    live_db = self.open_live()
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 12)
+    self.assertEqual(self.forget_live(live_db, minutes=16), 'over')
+    self.assertFalse(self.fresh(live_db).unsettled)
+    rows, piece = self.forgotten(live_db)
+    self.assertEqual(
+      rows[-2:],
+      [('Game, set and match Alice', '6–0 6–0'), ('Ended by itself Saved as 2–0.', '')],
+    )
+    self.assertNotIn('All good', piece)
+    self.assertNotIn('admin-forgotten-card', self.page('/admin/'))
+    # And one that they ended is none of these.
+    other = self.open_live(players=(self.carol, self.bob))
+    self.live_tap(other, 'serve-0', *['game-0'] * 6)
+    self.client.post('/live/2/act/', data={'do': 'save'})
+    self.login(self.admin)
+    self.assertNotIn('id="m2"', self.page('/admin/forgotten/'))
+
+  def test_an_admin_writes_down_how_a_forgotten_live_match_went(self):
+    live_db = self.open_live(by=self.carol, surface='grass')
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 3, by=self.alice)
+    live_db = self.end_by_itself(live_db)
+    self.assertEqual((live_db.status, self.saved_matches()), ('over', []))
+    rows, piece = self.forgotten(live_db)
+    self.assertEqual(rows[-1], ('Ended by itself No set was finished: nothing saved.', ''))
+    self.assertIn('href="/submit/?forgotten=1"', piece)
+    # Everything that is known is in the form.
+    form = self.page('/submit/?forgotten=1')
+    self.assertIn('name="forgotten" value="1"', form)
+    day = self.live_day(live_db)
+    self.assertRegex(form, r'name="date"[^>]*value="%s"' % day.isoformat())
+    self.assertIn('data-surface="grass"', form)
+    for user_db in (self.alice, self.bob):
+      self.assertRegex(form, r'value="%s"' % user_db.key.urlsafe().decode())
+    # For whoever isn't an admin it's the form as always.
+    self.login(self.bob)
+    self.assertNotIn('name="forgotten"', self.page('/submit/?forgotten=1'))
+    response = self.submit(
+      self.admin, self.alice, self.bob, 1, 2, day=day, surface='grass', forgotten=1
+    )
+    self.assertEqual(response.location, '/admin/forgotten/')
+    self.assertEqual(self.saved_matches(), ['Bob 2–1 Alice'])
+    live_db = self.fresh(live_db)
+    match_db = live_db.match_key.get()
+    self.assertEqual((match_db.live_key, match_db.date), (live_db.key, day))
+    self.assertEqual((live_db.status, live_db.unsettled), ('over', False))
+    rows, piece = self.forgotten(live_db)
+    self.assertEqual(rows[-1], ('Result written down by Admin', '1–2'))
+    self.assertIn('href="/%d/update/?forgotten=1"' % match_db.key.id(), piece)
+    self.assertEqual(self.client.get('/live/1/').status_code, 200)
+    # The two of them hear of it as of any other.
+    self.assertIn('/match/%d/' % match_db.key.id(), [told.url for told in self.heard])
+
+  def test_what_an_admin_writes_down_wins_over_what_was_counted(self):
+    """Whoever counted it had the two of them the other way round."""
+    for number, end in enumerate((self.forget_live, self.end_by_itself), 1):
+      with self.subTest(end.__name__):
+        live_db = self.open_live()
+        self.live_tap(live_db, 'serve-0', *['game-0'] * 6, 'game-1')
+        end(live_db)
+        # On hold nothing is saved yet, and then the set that they counted is.
+        match_db = self.fresh(live_db).match_key
+        self.assertEqual(bool(match_db), end == self.end_by_itself)
+        self.submit(
+          self.admin,
+          self.alice,
+          self.bob,
+          0,
+          2,
+          day=self.live_day(live_db),
+          match_id=match_db and match_db.id(),
+          forgotten=live_db.key.id(),
+        )
+        self.assertEqual(self.saved_matches(), ['Bob 2–0 Alice'] * number)
+        live_db = self.fresh(live_db)
+        self.assertEqual((live_db.status, live_db.unsettled), ('over', False))
+        self.assertEqual(self.live_score(live_db), '0–2')
+
+  def test_a_result_written_down_later_that_day_counts_once(self):
+    """The live match has ended by itself by then, with the only set that they counted."""
+    live_db = self.open_live()
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 6, 'game-1')
+    live_db = self.end_by_itself(live_db)
+    self.assertEqual(self.saved_matches(), ['Alice 1–0 Bob'])
+    day, match_id = self.live_day(live_db), live_db.match_key.id()
+    self.heard.clear()
+    # The next day it's another one, and so is one that this can't have become.
+    self.submit(self.bob, self.bob, self.alice, 2, 0, day=day - timedelta(days=1))
+    self.submit(self.bob, self.bob, self.alice, 2, 0, day=day)
+    self.assertEqual(len(self.saved_matches()), 3)
+    self.assertTrue(self.fresh(live_db).unsettled)
+    # The admin sees that there is one more for that day.
+    piece = self.forgotten(live_db)[1]
+    self.assertIn('Also saved for that day', piece)
+    self.assertEqual(re.findall(r'Alice <b>(\d–\d)</b> Bob', piece), ['1–0', '0–2'])
+    response = self.submit(
+      self.bob, self.bob, self.alice, 1, 2, day=day, comments='Στην τσίχλα', surface='clay'
+    )
+    self.assertEqual(response.location, '/?match_id=%d' % match_id)
+    self.assertEqual(
+      sorted(self.saved_matches()), ['Alice 2–1 Bob', 'Bob 2–0 Alice', 'Bob 2–0 Alice']
+    )
+    match_db = self.model.Match.get_by_id(match_id)
+    self.assertEqual((match_db.comments, match_db.surface), ('Στην τσίχλα', 'clay'))
+    live_db = self.fresh(live_db)
+    self.assertEqual((live_db.unsettled, self.live_score(live_db)), (False, '6–0 1–1'))
+    self.assertEqual(self.forgotten(live_db)[0][-1][0], 'Result written down by Bob')
+    # From here on they can play another one that day.
+    self.submit(self.bob, self.bob, self.alice, 1, 2, day=day)
+    self.assertEqual(len(self.saved_matches()), 4)
+
+  def test_an_admin_never_ends_a_live_match_that_goes_on_again(self):
+    """They had the form open, and by the time they save it the two are on court again."""
+    live_db = self.open_live()
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 6, 'game-1')
+    self.forget_live(live_db)
+    self.live_tap(live_db, 'game-1', by=self.bob)
+    day = self.live_day(live_db)
+    self.submit(self.admin, self.alice, self.bob, 0, 2, day=day, forgotten=1)
+    self.assertEqual(self.fresh(live_db).status, 'on')
+    self.assertEqual(self.saved_matches(), ['Bob 2–0 Alice'])
+
+  def test_a_cancelled_live_match_that_they_did_play(self):
+    live_db = self.end_by_itself(self.open_live())
+    self.submit(self.bob, self.carol, self.bob, 1, 2, day=self.live_day(live_db))
+    self.assertTrue(self.fresh(live_db).unsettled)
+    self.submit(self.bob, self.alice, self.bob, 1, 2, day=self.live_day(live_db))
+    live_db = self.fresh(live_db)
+    self.assertEqual((live_db.status, live_db.unsettled), ('cancelled', False))
+    rows, piece = self.forgotten(live_db)
+    self.assertEqual(rows[-1], ('Result written down by Bob', ''))
+    self.assertIn('Alice <b>1–2</b> Bob', piece)
+    self.assertEqual(self.client.get('/live/1/').status_code, 404)
+
+  def test_a_saved_match_changed_by_hand_while_it_is_on_hold(self):
+    """What somebody says about a saved match stands, and isn't saved over later."""
+    self.submit(self.alice, self.alice, self.bob, 1, 0)
+    [match_db] = self.model.Match.query()
+    match_id = match_db.key.id()
+    self.login(self.admin)
+    self.client.post('/%d/live/' % match_id)
+    live_db = self.model.LiveMatch.get_by_id(1)
+    self.live_tap(live_db, 'serve-0', 'game-0', **{'as': 'watch'})
+    self.assertEqual(self.forget_live(live_db), 'closed')
+    self.assertIn('Alice <b>1–0</b> Bob', self.forgotten(live_db)[1])
+    self.submit(self.admin, self.alice, self.bob, 1, 1, match_id=match_id, forgotten=1)
+    self.assertEqual(self.fresh(live_db).status, 'over')
+    self.end_by_itself(live_db)
+    self.assertEqual(self.saved_matches(), ['Alice 1–1 Bob'])
+
+    # And one that somebody deletes isn't saved again, on hold or not.
+    for end, status in ((self.forget_live, 'cancelled'), (self.end_by_itself, 'over')):
+      with self.subTest(status):
+        self.submit(self.carol, self.carol, self.bob, 1, 0)
+        [match_db] = [db for db in self.model.Match.query() if db.player1_key == self.carol.key]
+        self.login(self.admin)
+        self.client.post('/%d/live/' % match_db.key.id())
+        live_db = self.fresh(match_db).live_key.get()
+        self.live_tap(live_db, 'serve-0', 'game-0', **{'as': 'watch'})
+        end(live_db)
+        self.login(self.admin)
+        page = self.page('/%d/update/?forgotten=%d' % (match_db.key.id(), live_db.key.id()))
+        where = re.search(r'id="match-delete" action="([^"]*)"', page).group(1)
+        self.assertEqual(self.client.post(where).location, '/admin/forgotten/')
+        self.run_tasks()
+        live_db = self.fresh(live_db)
+        self.assertEqual((live_db.status, live_db.unsettled), (status, False))
+        self.end_by_itself(live_db)
+        self.assertEqual(self.saved_matches(), ['Alice 1–1 Bob'])
+        self.assertIn('by Admin', self.forgotten(live_db)[0][-1][0])
+
+  def test_the_result_of_a_slam_match_that_was_live(self):
+    slam_db, _players = self.playing_slam(4)
+    one, two = self.slam_pair(slam_db, '0-0')
+    live_db = self.open_live(players=(one, two))
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 6, by=one)
+    self.assertEqual(self.forget_live(live_db), 'closed')
+    self.assertIn(slam_db.name, self.forgotten(live_db)[1])
+    # They write it down on the page of the Slam: it's the same match, and it counts once.
+    self.login(one)
+    self.client.post(
+      '/slam/%s/log/' % slam_db.key.id(), data={'slot': '0-0', 'score': '2-0', 'sides': 'slot'}
+    )
+    self.run_tasks()
+    live_db = self.fresh(live_db)
+    self.assertEqual((live_db.status, live_db.unsettled), ('over', False))
+    self.assertEqual(self.model.Match.query().count(), 1)
+    self.assertEqual(self.slam_slots(slam_db)[1]['0-0']['winner'], one.key.id())
+
+  def test_an_admin_asks_the_two_on_whatsapp(self):
+    self.alice.phone, self.alice.lang = '+30 694 111 1111', 'en'
+    self.alice.put()
+    self.admin.phone = '+30 694 333 3333'
+    self.admin.put()
+    live_db = self.open_live()
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 6)
+
+    def asked():
+      from urllib.parse import unquote
+
+      piece = self.forgotten(live_db)[1]
+      return [unquote(link) for link in re.findall(r'href="(https://wa\.me/[^"]*)"', piece)], piece
+
+    self.forget_live(live_db)
+    links, piece = asked()
+    said = 'Alice – Bob: 6–0 0–0. Are you still playing? '
+    [link] = links
+    self.assertTrue(link.startswith('https://wa.me/306941111111?text=' + said), link)
+    self.assertTrue(link.endswith('/live/1/chair/'))
+    self.assertIn('Bob has no phone here', piece)
+    self.end_by_itself(live_db)
+    [link] = asked()[0]
+    self.assertTrue(link.endswith('?text=Alice – Bob: 6–0 0–0. How did it end?'), link)
+    # Each in their own language, and nobody asks themselves.
+    self.alice.lang = 'el'
+    self.alice.put()
+    self.assertTrue(asked()[0][0].endswith('Πώς τελείωσε;'))
+    live_db = self.end_by_itself(self.open_live(players=(self.alice, self.admin)))
+    [link] = asked()[0]
+    self.assertTrue(link.endswith('Alice – Admin: παίξατε τελικά; Στο live δεν γράφτηκε σκορ.'))
+
+  def test_a_forgotten_live_match_of_somebody_who_left(self):
+    live_db = self.open_live(by=self.carol)
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 6, by=self.alice)
+    live_db = self.end_by_itself(live_db)
+    self.login(self.admin)
+    keys = ','.join(db.key.urlsafe().decode() for db in (self.bob, self.carol))
+    self.client.delete('/api/v1/admin/user/?user_keys=%s' % keys)
+    self.run_tasks()
+    rows, piece = self.forgotten(live_db)
+    self.assertIn('Alice <b>1–0</b> Πρώην μέλος', piece.replace('Former member', 'Πρώην μέλος'))
+    self.assertEqual(rows[1], ('First tap, by Alice', ''))
+    self.assertEqual(self.client.get('/admin/').status_code, 200)
 
   def test_the_bets_wait_for_a_match_that_has_closed(self):
     dave = self.slip_players()
