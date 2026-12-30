@@ -130,6 +130,8 @@ The short list. If you want to change something here, talk about it first.
 - Private pages answer "not found", so nobody can even tell they exist.
 - What is about one person is theirs: they decide who else sees it, and they can
   change their mind.
+- What somebody says from the page of what they run is for whoever answers them, and the
+  other admins don't read it.
 - The photos of a match are for everybody, and so is what the two said after it. Whoever
   added one can take it down, and so can an admin. A deleted member's photos and words go
   with them.
@@ -139,8 +141,7 @@ The short list. If you want to change something here, talk about it first.
   the name, and not the number that the chair was sent to.
 - An ad on Poures TV says why you see it, and nothing that you can't find on the site
   yourself. What you skip or open stays in your browser.
-- A message to members isn't kept anywhere. What somebody says from the page of what they
-  run is kept for them and for whoever answers, and the other admins don't read it.
+- A message to members isn't kept anywhere.
 - No member data in the repository: code, tests, issues, pictures, anything.
 - What is hidden on the site stays hidden in the docs, the issues and the pull
   requests too.
@@ -153,6 +154,8 @@ The short list. If you want to change something here, talk about it first.
   deleted one shows as "Former member".
 - A face in a ranking opens the page of that member here, not on Garmin. We are a club:
   the same numbers may be elsewhere, but we stay in here.
+- Whoever runs or rides is an animal, and no two are the same. It comes out of what they have
+  done, so nobody chooses one, and the page about it has more love than numbers.
 - Everybody's running and cycling records come from one place, never two: Garmin,
   unless they pick an Apple Watch or Strava. Those two let no site show somebody's
   numbers to the others, so there the members bring their own file.

@@ -15,6 +15,7 @@ from .family import *
 from .family_bell import *
 from .family_cohorts import *
 from .family_contacts import *
+from .family_homes import *
 from .family_room import *
 from .family_space import *
 from .match_my import *
@@ -55,12 +56,13 @@ from .secret_page import *
 from .whats_new import *
 from .club import *
 from .club_join import *
+from .branch import *
 from .meeting import *
 from .invite import *
 from .team import *
 from .tennis import *
 from .academy import *
-from .branch import *
+from .athletes import *
 from .page_qr import *
 from .rule_change import *
 from .slam import *

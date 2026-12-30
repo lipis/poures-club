@@ -170,17 +170,18 @@ def waiting(me):
 
 def from_member(user_db, home, taken):
   """A member of the club, for the door of a home. What their profile says stays there. It
-  is copied only for whoever leaves the members as they go in. taken: as above."""
+  is copied only for whoever leaves the members as they go in, and in the house of an
+  admin. taken: as above."""
   person_db = model.FamilyPerson(
     home=home,
     nickname=user_db.nickname or user_db.name,
     username=user_db.username,
     user_key=user_db.key,
     # For the day they are not in the club any more.
-    email=user_db.email if user_db.email_locked else '',
+    email=user_db.email if user_db.email_locked and home == family.KEEPER else '',
     at_door=True,
   )
-  if written_down(user_db):
+  if home == family.KEEPER and written_down(user_db):
     person_db.birthday, person_db.phone = user_db.birthday, user_db.phone
     person_db.email = user_db.email
     username = family.username_of(person_db.nickname)
@@ -215,15 +216,19 @@ class Family:
   of them. members: google_contacts.Members, for those who are in the club too.
 
   An email or a phone isn't enough, as it is in the club: small ones have those of
-  their parents. The first name has to be the same as well."""
+  their parents. The first name has to be the same as well.
 
-  def __init__(self, people, members):
+  is_first: whether it is the house of the first keeper, an admin. In the others a member is
+  known only by their name, and nothing says which email or phone a member has."""
+
+  def __init__(self, people, members, is_first=True):
     self.people = list(people)
     self.members = members
+    self.is_first = is_first
 
   def member(self, contact):
     """The member of the club that a contact is, or None."""
-    user_db = self.members.who(contact)
+    user_db = self.members.who(contact) if self.is_first else self.members.called(contact)
     if not user_db or user_db.outsider or not user_db.active:
       return None
     known = {'google_' + id for id in contact.accounts} & set(user_db.auth_ids)
@@ -272,6 +277,8 @@ class Family:
   def _email_for(self, contact):
     """Where their invitation can go: an email that isn't somebody else's."""
     ours = {person.db.email for person in self.people}
+    if not self.is_first:
+      return next((email for email in contact.emails if email not in ours), '')
     user_db = self.member(contact)
     if user_db and user_db.email and user_db.email not in ours:
       return user_db.email

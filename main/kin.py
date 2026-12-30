@@ -51,6 +51,7 @@ RELATIONS = (
 )
 BY_KEY = {relation.key: relation for relation in RELATIONS}
 KEEPER = Relation('', '', 'keeper', 'm', 0)
+KEEPER_F = Relation('keeper-f', '', 'keeper', 'f', 0)  # when it is a woman
 UNKNOWN = Relation('', '', '', '', 0)  # of whoever waits at the door (family.waiting)
 
 # {a kind or a relation: the relations of whoever they can be family through}.
@@ -144,6 +145,7 @@ SEES = {
     'child of an in-law': 'grandchild',
   },
   'sibling of the wife': {'keeper': 'sibling-spouse'},
+  'sibling of the husband': {'keeper': 'sibling-spouse'},
   'sibling-in-law': {
     'keeper': 'sibling-in-law',
     'sibling-in-law': 'sibling',
@@ -232,6 +234,11 @@ def known_as(person, people):
   """All that SEES can go by for somebody, the most exact first."""
   relation, parent = person.relation, parent_of(person, people)
   through = parent.relation.kind if parent else None
+  # A wife of him, or a husband of her: theirs call the keeper what Greek calls that.
+  has = lambda spouse, sex: (
+    any(one.relation.key == spouse for one in people)
+    and any(one.relation.kind == 'keeper' and one.relation.sex == sex for one in people)
+  )
   son, wife = their_son(people)
   known = {
     'his parent': bool(son) and relation.kind == 'sibling-parent-in-law',
@@ -241,8 +248,8 @@ def known_as(person, people):
     'their child': bool(parent) and parent.id in (son, wife),
     'wife': relation.key == 'wife',
     'spouse of one here': bool(married_to(person, people)),
-    'sibling of the wife': relation.kind == 'sibling-in-law'
-    and any(one.relation.key == 'wife' for one in people),
+    'sibling of the wife': relation.kind == 'sibling-in-law' and has('wife', 'm'),
+    'sibling of the husband': relation.kind == 'sibling-in-law' and has('husband', 'f'),
     'child of the couple': through in ('spouse', 'partner'),
     'child of one here': through == 'sibling',
     # Also of somebody's husband, when it isn't known whose he is.
