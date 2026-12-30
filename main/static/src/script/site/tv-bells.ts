@@ -154,9 +154,11 @@ const tap = async (bell: HTMLElement): Promise<void> => {
     else follows = [];
     light();
     say(out.length ? off : sentence(bell));
-  } catch {
-    if (inTheWay()) say(denied, true);
-    else if (Notification.permission === 'granted') say(failed, true);
+  } catch (error) {
+    // Their answer, when it isn't a yes (subscribe()). Whoever has only closed the question knows.
+    const {message} = error as Error;
+    if (message === 'denied') say(denied, true);
+    else if (message !== 'default') say(failed, true);
   } finally {
     isBusy = false;
     bell.classList.remove('is-busy');

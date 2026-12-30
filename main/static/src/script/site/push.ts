@@ -45,6 +45,9 @@ const keepElsewhere = (is: boolean): void => {
   }
 };
 
+// They have said yes in this page. Safari 27 can go on reading "denied" in it after that.
+let saidYes = false;
+
 const nav = window.navigator;
 
 // Who else shows how it stands on this device: the last step in the app (app-guide.ts).
@@ -157,7 +160,9 @@ export const inTheWay = (): 'ios' | 'denied' | '' | null => {
     'PushManager' in window &&
     'Notification' in window;
   if (!supported) return isIOS && !standalone ? 'ios' : null;
-  return window.Notification.permission === 'denied' ? 'denied' : '';
+  return window.Notification.permission === 'denied' && !saidYes
+    ? 'denied'
+    : '';
 };
 
 /** What the browser has given to this device, if it rings for anything. */
@@ -169,7 +174,8 @@ export const subscription = (): Promise<PushSubscription | null> =>
 export const subscribe = (key: string): Promise<PushSubscription> =>
   window.Notification.requestPermission()
     .then((permission) => {
-      if (permission !== 'granted') throw new Error(permission);
+      saidYes = permission === 'granted';
+      if (!saidYes) throw new Error(permission);
       return registration();
     })
     .then(async (reg) => {
