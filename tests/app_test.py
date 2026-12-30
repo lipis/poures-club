@@ -25596,9 +25596,11 @@ class AppTest(unittest.TestCase):
     return [supply.kind or supply.has for supply in poker_house.of(user_db).supplies]
 
   def supplies_on(self, page):
-    """What the page of a night says of the three, as it reads."""
+    """What the page of a night says of the three, as it reads, without the way to the shops:
+    that is there only when the page of the chips is."""
     part = re.search(r'(?sm)<div class="house-supplies">(.*?)^</div>', page)
-    return ' '.join(re.sub(r'<[^>]+>', ' ', part[1]).split()) if part else None
+    said = part and re.sub(r'(?s)<span class="house-order">.*?</a>.*?</span>', '', part[1])
+    return ' '.join(re.sub(r'<[^>]+>', ' ', said).split()) if part else None
 
   def test_poker_house_rules_are_set_with_taps(self):
     import poker_house
