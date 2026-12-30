@@ -13,6 +13,7 @@ import flask_wtf
 from google.appengine.ext import ndb
 
 import band
+import gigs
 import i18n
 import model
 import og_cards
@@ -50,11 +51,24 @@ def saved():
   return file_db.data if file_db and file_db.data['edition'] == EDITION else None
 
 
+def concerts():
+  """What the band has coming (gigs.py), the real ones first."""
+  room_db = model.Backstage.get_by_id('band')
+  return gigs.coming(room_db.gigs, slam_store.today()) if room_db else []
+
+
 def band_stage():
   """For the small stage on the profile of whoever the page is about
   (bit/band_stage.html), or None before the page has its file."""
   data = saved()
-  return data and {'data': data, 'words': band.told(data['words'], i18n.get_lang())}
+  if not data:
+    return None
+  real = next((one for one in concerts() if one['day']), None)
+  return {
+    'data': data,
+    'words': band.told(data['words'], i18n.get_lang()),
+    'next': real and dict(real, day=gigs.day_of(real)),
+  }
 
 
 app.jinja_env.globals['band_stage'] = band_stage
@@ -122,6 +136,7 @@ def band_page():
       'words': words,
       'waited': max(0, slam_store.today().year - data['since']),
       'username': secret_pages.member_of('band'),
+      'tour': gigs.tour(concerts(), slam_store.today()),
       'description': words['motto'],
       'og_image_alt': data['band'],
     }

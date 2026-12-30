@@ -20,13 +20,15 @@
 ## Their branch of the Poures Academy (academy.py): on every page of theirs too, and while
 ## there is an Academy to go to.
 # set academy_tag = user_db.academy and academy_branch()
+## The music director of Poures TV (control/backstage.py), for whoever may know who that is.
+# set director_tag = directs(user_db) and shows_director()
 ## Found half of the easter eggs (eggs.py): only they see it, it's the way into the
 ## hidden page.
 # set egg_tag = eggs_opened(user_db) and user_db.key and current_user.id == user_db.key.id() and eggs_on()
 ## They came to watch a live match, and they aren't in the Tennis club: a fan, with
 ## the number of their ticket (live_store.py).
 # set fan_tag = user_db.fan and not user_db.is_player
-# if fan_tag or egg_tag or founder_tag or mentor_tag or academy_tag or godfather_tag or club_tags or owned_clubs
+# if fan_tag or egg_tag or founder_tag or mentor_tag or academy_tag or director_tag or godfather_tag or club_tags or owned_clubs
   # set history_url = url_for('history')
   # set club_links = {'tennis': history_url + '#tennis', 'chess': chess_url(user_db) or url_for('club_chess'), 'agents': url_for('club_agents'), 'warcraft3': url_for('club_warcraft'), 'marathon': url_for('club_marathon'), 'cycling': url_for('club_cycling'), 'poker': persona_url(user_db) or url_for('club_poker')}
   <ul class="user-tags {{tags_class}}">
@@ -41,6 +43,9 @@
     # endif
     # if academy_tag
       <li class="tag-academy"><a href="{{url_for('academy_home')}}"><img class="club-svg" src="/p/img/academy/mark.svg" alt=""> Poures Academy {{user_db.academy}} <span class="tag-owner-word">{{_(academy_title(user_db))}}</span></a></li>
+    # endif
+    # if director_tag
+      <li class="tag-director"><a href="{{url_for('backstage' if backstage_door() else 'tv_home')}}"><span class="bi bi-sliders"></span> Poures TV <span class="tag-owner-word">{{_('Μουσικός διευθυντής')}}</span></a></li>
     # endif
     # if race
       <li class="tag-race race-{{race[0]}}" title="{{_('Φυλή στο Warcraft III')}}"><a href="{{url_for('club_warcraft')}}"><span class="bi bi-{{race[1]}}"></span> {{race[2]}}</a></li>

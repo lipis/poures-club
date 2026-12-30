@@ -18,7 +18,7 @@
       # if gus
         {{table.recap(gus)}}
       # endif
-      <div class="house-felt">
+      <div class="house-felt {{'has-fire' if house.fire}}" style="{{felt_css(house.user)}}">
         <div class="house-hand" role="radiogroup" aria-label="{{_('Φεύγει')}}">
           # for card in house.cards
             # set face = card|poker_card

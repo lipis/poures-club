@@ -34,6 +34,7 @@ import avatars
 import bet_places
 import bets
 import former
+import gigs
 import greek
 import i18n
 from i18n import gettext as _
@@ -543,6 +544,7 @@ def part(live_db, user_db, now=None, here=None, place='watch', error=None, pulse
     line=chance_line(score),
     longest=live_score.longest_game(score),
     before=before(live_db),
+    half_time=seen['on'] and gigs.is_half_time(score),
     match_db=live_db.match_key.get() if live_db.match_key else None,
     story=story_of(live_db, now, len(here)),
     ticket_db=ticket_of(user_db),

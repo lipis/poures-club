@@ -7,6 +7,7 @@ import {pageSignal} from '../common/page';
 import {initCommon, initCommonPage} from '../common/util';
 import {initAgents} from './agents';
 import {initAuth} from './auth';
+import {initBackstage} from './backstage';
 import {initBand} from './band';
 import {initBets, initPolaroid} from './bets';
 import {initBig3} from './big3';
@@ -211,6 +212,7 @@ export const initPage = (): void => {
   initTour();
   initTuneIn();
   initTv();
+  initBackstage();
   initPokerTv();
   initWatch();
 };

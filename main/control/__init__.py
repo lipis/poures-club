@@ -72,6 +72,8 @@ from .slam import *
 from .race import *
 from .live import *
 from .tv import *
+from .gigs import *
+from .backstage import *
 from .poker import *
 from .poures_chips import *
 from .card_back import *

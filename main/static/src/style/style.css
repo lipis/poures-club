@@ -80,6 +80,8 @@
 @import './live-home.css';
 @import './tv.css';
 @import './tv-spots.css';
+@import './gigs.css';
+@import './backstage.css';
 @import './poker-tv.css';
 @import './poker-tv-spots.css';
 @import './poker-tv-page.css';
@@ -89,6 +91,8 @@
 @import './poker-letter.css';
 @import './poures-chips.css';
 @import './poker-house.css';
+@import './poker-home.css';
+@import './poker-street.css';
 @import './poker-door.css';
 @import './poker-room.css';
 @import './clock24.css';

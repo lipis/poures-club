@@ -42,6 +42,8 @@ Read that first: `branches.py`, `rating.py`, `live_score.py`, `match_story.py`, 
 `chess_profile.py`, `chess_gods.py`, `chess_style.py`,
 `teams.py`, `academy.py`, `animals.py`, `push.py`, and `control/tv_spots.py` for the ads of Poures TV.
 
+The music of Poures TV is in `gigs.py`.
+
 ## The data model
 
 [Open the drawing in Excalidraw](https://excalidraw.com/#url=https://raw.githubusercontent.com/lipis/poures-club/main/docs/data-model.excalidraw):
@@ -130,7 +132,11 @@ anything that needs a manual step in the Google Cloud console.
   `control/tv_spots.py`, a template in `tv/spot/` and its look in `tv-spots.css`, and it
   asks the same check as the page that it opens.
 - **A changed rule on the poker rules page** adds one to `rule_changes.EDITION`.
-  The rules of a member's own place are another thing: `house_rules.py`.
+  The rules of a member's own place are another thing: `house_rules.py`. A new one needs
+  its drawing in `img/house/`, and its spot in the house: `macro/poker_home.html`. The gang
+  of a place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever
+  had it. The links to order a deck, chips or a mat go to the page with the endpoint
+  `poures_chips`, and without one they aren't there.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
 - **Whoever comes from outside for a team has an account too** (`User.outsider`), but is no
   member. Whatever goes through everybody asks `User.members()`, never all the users, and
