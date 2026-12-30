@@ -11,6 +11,7 @@ const LOOK = 5; // seconds of something, and they have seen it
 const FIRST = 6000; // ms until it says so for the first time
 const EVERY = 60_000;
 const GAP = 2000; // after more than that nobody was looking in between
+const MOST = 900; // seconds in one go, as many as the server takes: there was no signal for longer
 const HAD = 'tv-had'; // in localStorage
 const ZONE = 'Europe/Athens'; // where the day of the channels begins
 
@@ -18,6 +19,7 @@ type Seconds = Record<string, number>;
 
 let to = ''; // where it goes
 let last = 0; // when something was on
+let isCounted = false; // and whether it was something that counts
 let timer = 0;
 let isFirst = true;
 let watched: Record<string, number> = {}; // ms, since it last said so
@@ -70,7 +72,7 @@ const tell = async (): Promise<void> => {
   timer = 0;
   const seconds: Seconds = {};
   for (const [name, ms] of Object.entries(watched))
-    if (ms >= 500) seconds[name] = Math.round(ms / 1000);
+    if (ms >= 500) seconds[name] = Math.min(MOST, Math.round(ms / 1000));
   const tapped = taps;
   if (!Object.keys({...seconds, ...tapped}).length) return;
   watched = {};
@@ -116,6 +118,7 @@ export const see = (address: string | undefined, names: string[]): void => {
   const now = Date.now();
   const gone = now - last;
   last = now;
+  isCounted = Boolean(address);
   if (!address || document.hidden) return;
   if (!to) listen();
   to = address;
@@ -125,9 +128,9 @@ export const see = (address: string | undefined, names: string[]): void => {
   wait();
 };
 
-/** They have opened an ad (1), or skipped it (-1). */
+/** They have opened an ad (1), or skipped it (-1). It counts where the ad itself does. */
 export const tap = (kind: string, by: 1 | -1): void => {
-  if (!to) return;
+  if (!isCounted || Date.now() - last > GAP) return;
   const [opened, skipped] = taps[kind] || [0, 0];
   taps[kind] = by > 0 ? [opened + 1, skipped] : [opened, skipped + 1];
   wait();

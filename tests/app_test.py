@@ -23562,6 +23562,7 @@ class AppTest(unittest.TestCase):
 
   def numbers_of_tv(self, user_db=None, **how):
     """The section with the numbers, as somebody gets it: all its words, and the page."""
+    import html
     from unittest import mock
 
     live = importlib.import_module('control.live')
@@ -23569,7 +23570,7 @@ class AppTest(unittest.TestCase):
     with self.app.test_request_context('/'):
       with mock.patch.object(live, 'me_db', return_value=user_db):
         section = str(page.ratings(**how))
-    return ' '.join(re.sub(r'<[^>]+>', ' ', section).split()), section
+    return ' '.join(html.unescape(re.sub(r'<[^>]+>', ' ', section)).split()), section
 
   def test_the_numbers_of_poures_tv(self):
     import tv_ratings

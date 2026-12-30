@@ -65,16 +65,16 @@
       {{right_now if not is_admin}}
       # if week
         # call tile(_('Σήμερα'), today.people|num)
-          {{plural(today.people, 'θεατής', 'θεατές')}}{% if yesterday.people %} · {{_('χθες {n}', n=yesterday.people|num)}}{% endif %}
+          {{plural(today.people, 'θεατής', 'θεατές')}}{% if yesterday.people %}&nbsp;· {{_('χθες {n}', n=yesterday.people|num)}}{% endif %}
         # endcall
         # call tile(_('{n} μέρες', n=7), week|num)
-          {{plural(week, 'θεατής', 'θεατές')}}{% if before %} · {{_('τις 7 πριν {n}', n=before|num)}}{% endif %}
+          {{plural(week, 'θεατής', 'θεατές')}}{% if before %}&nbsp;· {{_('τις 7 πριν {n}', n=before|num)}}{% endif %}
         # endcall
         # call tile(_('Χρόνος θέασης'), length(seconds))
-          {{_('{n} μέρες', n=7)}} · {{_('σήμερα {time}', time=length(today.seconds))}}
+          {{_('{n} μέρες', n=7)}}&nbsp;· {{_('σήμερα {time}', time=length(today.seconds))}}
         # endcall
         # call tile(_('Οι πιο πολλοί μαζί'), today.peak|num)
-          {{_('σήμερα στις {time}', time=clock(today.peak_at)) if today.peak else _('σήμερα')}} · {% if record_db.key == today.key %}{{_('ρεκόρ!')}}{% else %}{{_('ρεκόρ {n} στις {day}', n=record_db.peak|num, day=record_day|date_text('tiny'))}}{% endif %}
+          {{_('σήμερα στις {time}', time=clock(today.peak_at)) if today.peak else _('σήμερα')}}&nbsp;· {% if record_db.key == today.key %}{{_('ρεκόρ!')}}{% else %}{{_('ρεκόρ {n} στις {day}', n=record_db.peak|num, day=record_day|date_text('tiny'))}}{% endif %}
         # endcall
       # endif
     </div>
