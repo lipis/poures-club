@@ -46,7 +46,7 @@ Poures TV is many small files. `tv_guide.py` has the channels and what is on at 
 `control/tv_shows.py` the shows, `control/tv_kids.py` the ones for the kids, `replays.py` and
 `control/tv_replay.py` the matches that are played again, and `control/tv_spots.py` the ads.
 `control/tv_programme.py` puts all of it on a page, and `tv_desk.py` is what somebody has
-changed by hand. The music is in `gigs.py`, `tracks.py` and `flyers.py`, and `mp3.py` reads an
+changed by hand. `site/tv-window.ts` takes it out of the browser. The music is in `gigs.py`, `tracks.py` and `flyers.py`, and `mp3.py` reads an
 MP3 without a library.
 
 The T-shirt of the tour is in `tour_shirt.py`.
@@ -147,6 +147,10 @@ anything that needs a manual step in the Google Cloud console.
   spots, in the addresses and the classes too. A new one is a function in
   `control/tv_spots.py`, a template in `tv/spot/` and its look in `tv-spots.css`, and it
   asks the same check as the page that it opens.
+- **Whatever is on the screen of Poures TV is also in a window of 432 by 270**, that somebody
+  sees from the corner of an eye. It is the same template, so look at it there too:
+  `/tv/window/`. A match in it is `live/part.html` with `alone`, and what is under the
+  screen of a match goes in `live/under.html`, which isn't in there.
 - **The court of a live match has a look**, once it is of a Slam: that of the real one, from
   `seasons.LOOKS`. Everything that shows a match says its `data-surface` and its `data-look`,
   and has the colours of `courts.css`. The pictures have the same ones in `og_courts.py`, and

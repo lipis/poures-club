@@ -3535,10 +3535,10 @@ class AppTest(unittest.TestCase):
       is_page = response.status_code in (200, 418) and '<html' in response.text
       if is_page and url not in listed and url + '</loc>' not in sitemap:
         forgotten.add(url)
-    # Nobody needs the first once they are in, and whoever runs the Slams, Stoixismash or the
-    # World Championship of chess finds the others.
+    # Nobody needs the first once they are in, the second is what a button of Poures TV opens, and
+    # whoever runs the Slams, Stoixismash or the World Championship of chess finds the others.
     rooms = {'/slam/new/', '/stoixismash/office/', '/clubs/chess/arbiter/'}
-    self.assertEqual(forgotten, {'/signin/'} | rooms)
+    self.assertEqual(forgotten, {'/signin/', '/tv/window/'} | rooms)
 
   # Every run of one member -----------------------------------------------------
   def a_run(self, id, day, meters, pace=300, laps=True, **more):

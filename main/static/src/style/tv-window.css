@@ -24,6 +24,12 @@
       display: flex;
     }
   }
+  /* An old match has one button more, and what is on needs some room too. */
+  @media (max-width: 1199px) {
+    .tv-under:has([data-tv-fast]:not([hidden])) & span:last-child {
+      display: none;
+    }
+  }
 }
 
 /* Its place, until it is back. */

@@ -80,6 +80,9 @@ The short list. If you want to change something here, talk about it first.
 - **The TV is on all day and has no remote.** Skip the ads, see more of them, or turn to
   another channel: that is all there is to press. What is on comes from the hour, from the
   season and from what has happened, so nobody has to fill it in.
+- **It is on while they do something else.** On a computer one tap takes it out of the
+  browser, on top of whatever they work on. In there is the picture and nothing else, and what
+  one can press shows only with the mouse.
 - **A replay has every point in it.** Of a match that nobody counted to the end there is a
   score, and that is news. It is never called a replay.
 - **A joke on Poures TV can't be taken for news.** What hurts somebody, why they stopped and
