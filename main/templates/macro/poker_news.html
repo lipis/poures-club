@@ -3,23 +3,30 @@
 # import 'macro/persona.html' as cast with context
 # from 'macro/poker_door.html' import sign, street
 
-## The photo. Whoever won stands in front, and without a winner they are in two rows. The one
-## of the pub is the pub.
+## The photo. Whoever won stands in front with half of the others on each side, and without a
+## winner they are in two rows. A tall one has room for the sign of the pub over their heads. The
+## one of the pub is the pub.
 # macro photo(paper)
   # set others = paper.faces|reject('eq', paper.star)|list
-  # set front = [paper.star] if paper.star else others[:(others|length + 1) // 2] if others|length > 3 else others
-  # set back = others if paper.star else others[front|length:]
+  # set half = (others|length + 1) // 2
   <div class="peel-photo {{'is-pub' if not paper.date}}" aria-hidden="true">
-    # if paper.date
-      # for row in [back, front]
-        # if row
-          ## The ones at the back leave some space for whoever stands in front of them.
-          <span class="peel-row {{'is-star' if paper.star and loop.last}}" style="--faces: {{row|length}}">{% for persona in row %}{{cast.face(persona)}}{% if paper.star and loop.index == (row|length + 1) // 2 and row|length > 1 %}<i></i>{% endif %}{% endfor %}</span>
-        # endif
-      # endfor
-      # if not paper.faces
-        <span class="peel-nobody bi bi-camera-video-off-fill"></span>
+    # if paper.faces
+      {{sign()}}
+    # endif
+    # if paper.star
+      # if others
+        <span class="peel-crowd" style="--faces: {{half}}">
+          <span>{% for persona in others[:half] %}{{cast.face(persona)}}{% endfor %}</span>
+          <span>{% for persona in others[half:] %}{{cast.face(persona)}}{% endfor %}</span>
+        </span>
       # endif
+      <span class="peel-row is-star">{{cast.face(paper.star)}}</span>
+    # elif paper.faces
+      # for row in ([others[half:], others[:half]] if others|length > 3 else [others])
+        <span class="peel-row" style="--faces: {{row|length}}">{% for persona in row %}{{cast.face(persona)}}{% endfor %}</span>
+      # endfor
+    # elif paper.date
+      <span class="peel-nobody bi bi-camera-video-off-fill"></span>
     # else
       <svg class="pdoor-scene" viewBox="72 -26 354 221" preserveAspectRatio="xMidYMax slice">{{street()}}</svg>
       {{sign()}}
@@ -38,7 +45,12 @@
     # else
       <h1 class="peel-head">{{paper.head}}</h1>
     # endif
-    {{photo(paper)}}
+    <div class="peel-figure">
+      {{photo(paper)}}
+      # if paper.names and not url
+        <p class="peel-names"><b>{{_('Στη φωτογραφία')}}:</b> {{paper.names}}.</p>
+      # endif
+    </div>
     <div class="peel-text">
       <p class="peel-lead">{{paper.lead}}</p>
       # if big
@@ -54,9 +66,6 @@
               <li><b>{{number}}</b> {{what}}</li>
             # endfor
           </ul>
-        # endif
-        # if paper.names and not url
-          <p class="peel-names"><b>{{_('Στη φωτογραφία')}}:</b> {{paper.names}}.</p>
         # endif
       # endif
       # if url and paper.lines
