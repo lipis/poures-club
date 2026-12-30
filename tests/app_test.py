@@ -16107,6 +16107,7 @@ class AppTest(unittest.TestCase):
 
   def test_the_chances_follow_the_score(self):
     dave = self.slip_players()
+    self.bets_until('match')
     self.ask(self.carol, dave, self.bob, self.alice, 40)
     [slip_db] = self.saved_slips()
     first = self.shown_slip(slip_db)
@@ -16134,6 +16135,7 @@ class AppTest(unittest.TestCase):
   def test_nobody_ends_up_over_the_limit(self):
     """The offer was fine, and the score took what the friend puts in over 100 €."""
     dave = self.slip_players()
+    self.bets_until('match')
     self.ask(self.carol, dave, self.bob, self.alice, 45)
     [slip_db] = self.saved_slips()
     self.live_tap(self.live_db, 'set-0-60', by=self.alice)
@@ -16172,6 +16174,50 @@ class AppTest(unittest.TestCase):
     self.assertEqual(len(self.saved_slips()), 1)
     for path in ('/', '/alice/bob/', bet_path(self.saved_bets()[0]), '/live/1/'):
       self.assertNotIn('/stoixismash/alice/bob/', self.page(path), path)
+
+  def bets_until(self, said):
+    config_db = self.model.Config.get_master_db()
+    config_db.smash_until = said
+    config_db.put()
+
+  def test_the_owner_says_until_when_they_bet(self):
+    dave, erin, owner = self.slip_players(), self.make_user('erin'), self.make_user('trinity')
+    owner.owns_smash = True
+    owner.put()
+    self.ask(self.carol, dave, self.alice, self.bob)
+    [slip_db] = self.saved_slips()
+    visitor = self.app.test_client()
+    self.assertIn('με το τέλος του 1ου σετ', visitor.get('/stoixismash/').text)
+
+    # With the first set the till shuts for everybody, and also for a yes.
+    self.live_tap(self.live_db, 'set-1-64', by=self.alice)
+    self.assertTrue(self.shown_slip(slip_db).is_shut)
+    self.tap(dave, slip_db, 'yes')
+    self.assertEqual(self.slip_stage(slip_db), 'asked')
+    self.ask(erin, self.admin, self.alice, self.bob)
+    self.put_chips(self.alice, self.bob, 25, client=visitor)
+    self.assertEqual((len(self.saved_slips()), self.chip_bets()), (1, []))
+    self.assertIn('Το ταμείο έκλεισε', visitor.get('/stoixismash/').text)
+    self.assertNotIn('/stoixismash/alice/bob/', visitor.get('/live/1/').text)
+
+    # Only whoever runs it changes that, and it counts at once.
+    later = '/stoixismash/office/until/match/'
+    self.login(erin)
+    self.assertEqual(self.client.post(later).status_code, 404)
+    self.login(owner)
+    self.assertIn(later, self.page('/stoixismash/office/'))
+    self.assertEqual(self.client.post('/stoixismash/office/until/never/').status_code, 404)
+    self.client.post(later)
+    self.assertFalse(self.shown_slip(slip_db).is_shut)
+    self.tap(dave, slip_db, 'yes')
+    self.assertEqual(self.slip_stage(slip_db), 'on')
+    self.put_chips(self.alice, self.bob, 25, client=visitor)
+    self.assertEqual(len(self.chip_bets()), 1)
+
+    # What is agreed stays, whatever the owner says next.
+    self.login(owner)
+    self.client.post('/stoixismash/office/until/half/')
+    self.assertEqual(self.slip_stage(slip_db), 'on')
 
   def test_one_bet_and_not_many(self):
     dave = self.slip_players()

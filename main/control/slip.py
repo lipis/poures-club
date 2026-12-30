@@ -55,6 +55,15 @@ def coins(euros):
   return min(max(1, round(euros / COIN)), MOST_COINS)
 
 
+def until_text(until=None):
+  """When the till shuts, in words."""
+  return {
+    stakes.HALF: _('Το ταμείο κλείνει στη μέση του 1ου σετ.'),
+    stakes.SET: _('Το ταμείο κλείνει με το τέλος του 1ου σετ.'),
+    stakes.MATCH: _('Το ταμείο κλείνει όταν ο αγώνας έχει σχεδόν κριθεί.'),
+  }[until or slips.until()]
+
+
 def piles(amount):
   """[(chip, how many)] of an amount, as the page draws them: a pile of each of the poker chips,
   the biggest first."""
@@ -136,6 +145,7 @@ app.jinja_env.globals.update(
   slip_url=slip_url,
   slip_coins=coins,
   slip_piles=piles,
+  slip_until=until_text,
   slip_score=score_text,
   slip_whatsapp=whatsapp,
   slips_on_homepage=on_homepage,

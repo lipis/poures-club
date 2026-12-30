@@ -22,6 +22,9 @@ class Config(model.Base, model.ConfigAuth):
   chess_flags_done = ndb.BooleanProperty(default=False, indexed=False)
   # The personal pages that a deploy has made public for their member (migrate.SAID_YES)
   said_yes = ndb.StringProperty(repeated=True, indexed=False)
+  # Until when in a live match the till of Stoixismash is open: one of stakes.UNTIL. Its owner
+  # says so in their control room (control/smash_office.py).
+  smash_until = ndb.StringProperty(default='set', indexed=False)
   # Last time the ranking was recalculated (daily cron or Admin > Run now)
   rank_calculated = ndb.DateTimeProperty(verbose_name='Ranking calculated')
   # Phone notifications (push.py): the club's own VAPID key pair, made on the
