@@ -1,0 +1,35 @@
+## The score of a Slam match again (control/score_replay.py), in the box that
+## site/score-replay.ts opens over the page and then plays: the scoreboard of the broadcast in
+## front of the city of that Slam, whoever was in the chair, and what one can do with it.
+# import 'live/again.html' as again
+# import 'live/looks.html' as looks
+# import 'live/stage.html' as court
+<div class="rs" data-surface="{{slam.surface}}" data-look="{{slam.look}}" data-title="{{sides|map(attribute='name')|join(' – ')}} · {{slam.name}}">
+  <div class="rs-scene" data-rs-scene>
+    <div class="rs-city"></div>
+    {{again.board('rs-board', sides, slam, film.moments[-1].sets|length, clock=true)}}
+    <div class="rs-court" style="--letters: {{sign|length}}"><span aria-hidden="true">{{sign}}</span></div>
+    <svg class="rs-chair ct-chair" viewBox="-52 -242 140 252" aria-hidden="true">
+      <defs>
+        <g id="ct-hat">{{looks.hat(slam.look)}}</g>
+        <clipPath id="ct-umpire"><rect x="4" y="3" width="58" height="58" rx="14"/></clipPath>
+      </defs>
+      {{court.high_chair(umpire_db, umpire, slam.look)}}
+    </svg>
+    <p class="rs-says" data-rs-says hidden></p>
+    <div class="live-confetti" aria-hidden="true" data-rs-party hidden>{% for piece in range(28) %}<i style="--n: {{piece}}"></i>{% endfor %}</div>
+  </div>
+  # if on_tv
+    ## The same match on Poures TV, with the two of them and the ball on the court.
+    <a class="rs-tv" href="{{on_tv}}" title="{{_('Με το γήπεδο')}}"><span class="bi bi-tv" aria-hidden="true"></span> <span>{{_('Με το γήπεδο')}}</span></a>
+  # endif
+
+  <div class="rs-desk">
+    <button type="button" class="rs-play" data-rs-play data-pause="{{_('Παύση')}}" data-play="{{_('Συνέχεια')}}" data-again="{{_('Από την αρχή')}}"><span class="bi bi-play-fill" aria-hidden="true"></span></button>
+    {{again.line(film.parts, film.moments|length - 1)}}
+    <span class="rs-left" data-rs-left></span>
+    <button type="button" class="rs-speed" data-rs-speed title="{{_('Ταχύτητα')}}">1×</button>
+    <button type="button" class="rs-key" data-rs-key aria-pressed="false"><span class="bi bi-lightning-charge-fill" aria-hidden="true"></span> <span>{{_('Κρίσιμες στιγμές')}}</span></button>
+  </div>
+  <script type="application/json" data-rs-film>{{film|tojson}}</script>
+</div>

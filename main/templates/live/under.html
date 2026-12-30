@@ -1,5 +1,6 @@
 ## What is under the screen of a live match (live/part.html): what whoever watches can do, their
 ## ticket, and on the page of the match all of its numbers.
+# import 'live/again.html' as replay
 # import 'live/switch.html' as switches
 # import 'tv/screen.html' as tv
 # from 'macro/slip.html' import on_match, sides as smash_sides, sign as smash_sign with context
@@ -14,7 +15,11 @@
   # if place == 'tv'
     <a class="btn btn-default" id="live-in" href="{{live_url(live_db)}}"><span class="bi bi-bar-chart-fill" aria-hidden="true"></span> {{_('Όλος ο αγώνας')}}</a>
   # endif
-  # if has_replay
+  # if score_replay
+    ## A Slam match has its score again right here, and from there it goes to Poures TV
+    ## (control/score_replay.py).
+    {{replay.button(score_replay, 'btn btn-primary', 'live-again')}}
+  # elif has_replay
     ## Somebody counted all of it, so Poures TV can play it again (replays.py).
     <a class="btn btn-primary" id="live-again" href="{{url_for('tv_again', ref=live_db.ref)}}"><span class="bi bi-rewind-fill" aria-hidden="true"></span> Replay</a>
   # endif

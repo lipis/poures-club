@@ -524,7 +524,12 @@ Tennis captain, a founder or an admin.
    are in.
 3. **The matches.** No deadlines. Best of three at least. They are normal
    matches and count for the ranking like any other.
-4. **The end.** The site says who pays whom, in as few payments as possible.
+4. **The score again.** When somebody has counted every point of a match, its place in the
+   bracket has a replay of the score, and so does the match itself: the scoreboard and nothing
+   else, in front of the city of that Slam, with the umpire in the chair. It goes two or four
+   times as fast, or only through the key moments: every break, set and match point, and what
+   came of it.
+5. **The end.** The site says who pays whom, in as few payments as possible.
    The winner takes it all, or 70/30 with the runner-up.
 
 Whoever runs it can hand out wildcards. Someone drops out? An alternate takes

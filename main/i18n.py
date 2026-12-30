@@ -1661,7 +1661,7 @@ EN = {
   'Μεγάλοι τελικοί': 'Great finals',
   'Χωρίς κύπελλο': 'No trophy',
   'Μόνο του': 'By itself',
-  # A match that is played again (control/tv_replay.py)
+  # A match that is played again (control/tv_replay.py, control/score_replay.py)
   'Στα γήπεδα': 'On the courts',
   'Όπως παίχτηκε': 'As it was played',
   'Μόνο οι πόντοι που έκριναν τον αγώνα.': 'Only the points that decided the match.',
@@ -1669,6 +1669,8 @@ EN = {
   'Από τον πρώτο πόντο ως τον τελευταίο. Ποιος κέρδισε, δεν το λέμε.': 'From the first point to the last. We’re not saying who won.',
   'Γρήγορα': 'Faster',
   'Πήγαινε πίσω ή μπροστά': 'Go back or ahead',
+  'Κρίσιμες στιγμές': 'Key moments',
+  'Με το γήπεδο': 'With the court',
   # Its shows (control/tv_shows.py, templates/tv/show/)
   'Οι ειδήσεις': 'The news',
   'Η κατάταξη σήμερα': 'The ranking today',
@@ -2622,7 +2624,7 @@ EN = {
   'Καινούριο club, για όσους βγαίνουν στο βουνό, τρέχοντας ή περπατώντας. Μετράνε τα υψομετρικά, και στη σελίδα του κάθε κορυφή είναι ένας από εμάς, όσο ψηλά έχει φτάσει.': 'A new club, for those who head for the mountains, running or walking. What counts is the climbing, and on its page every peak is one of us, as high as they have been.',
   'Δες την οροσειρά μας': 'See our mountain range',
   'Τι καινούριο έχει το {brand}: Slam, φωτογραφίες, σελίδες αγώνων, κάρτες για share, head-to-head και άλλα.': "What's new in {brand}: Slams, photos, match pages, share cards, head-to-head and more.",
-  'Τα κανονικά μας τουρνουά. Δήλωσε συμμετοχή, δες την κλήρωση ζωντανά και κανόνισε τους αγώνες σου όποτε μπορείς: χωρίς προθεσμίες, και το ταμπλό προχωράει μόνο του.': 'Our proper tournaments. Sign up, watch the draw live and arrange your matches whenever you can: no deadlines, and the bracket moves on by itself.',
+  'Τα κανονικά μας τουρνουά. Δήλωσε συμμετοχή, δες την κλήρωση ζωντανά και κανόνισε τους αγώνες σου όποτε μπορείς: χωρίς προθεσμίες, και το ταμπλό προχωράει μόνο του. Κι αν κάποιος κράτησε κάθε πόντο, πάτα Replay στο ταμπλό: το σκορ παίζεται ξανά, όσο γρήγορα θες ή μόνο στις κρίσιμες στιγμές.': 'Our proper tournaments. Sign up, watch the draw live and arrange your matches whenever you can: no deadlines, and the bracket moves on by itself. And if somebody kept every point, tap Replay in the bracket: the score plays again, as fast as you like or only through the key moments.',
   'Ο δρόμος για τα Poures Finals. Κάθε σετ που κερδίζεις μέσα στη χρονιά δίνει πόντους, και κάθε Slam μπόνους. Το Elo δεν επηρεάζεται.': 'The road to the Poures Finals. Every set you win during the year earns points, and every Slam a bonus. Your Elo is not affected.',
   'Οι καλύτεροι του Race, 4 ή 8, σε Groups και μετά στο Final, με δική τους ζωντανή κλήρωση. Ως τότε όλοι στέλνουν καρτ ποστάλ από εκεί που ετοιμάζονται, και ο προπονητής παίρνει τηλέφωνο.': 'The best of the Race, 4 or 8 of them, in groups and then the final, with a live draw of their own. Until then everybody sends a postcard from where they are getting ready, and the coach keeps calling.',
   'Δες τις καρτ ποστάλ': 'See the postcards',

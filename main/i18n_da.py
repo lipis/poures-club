@@ -1320,7 +1320,7 @@ DA = {
   'Μεγάλοι τελικοί': 'Store finaler',
   'Χωρίς κύπελλο': 'Uden pokal',
   'Μόνο του': 'Af sig selv',
-  # A match that is played again (control/tv_replay.py)
+  # A match that is played again (control/tv_replay.py, control/score_replay.py)
   'Στα γήπεδα': 'På banerne',
   'Όπως παίχτηκε': 'Som den blev spillet',
   'Μόνο οι πόντοι που έκριναν τον αγώνα.': 'Kun de point, der afgjorde kampen.',
@@ -1328,6 +1328,8 @@ DA = {
   'Από τον πρώτο πόντο ως τον τελευταίο. Ποιος κέρδισε, δεν το λέμε.': 'Fra første til sidste point. Hvem der vandt, siger vi ikke.',
   'Γρήγορα': 'Hurtigt',
   'Πήγαινε πίσω ή μπροστά': 'Gå tilbage eller frem',
+  'Κρίσιμες στιγμές': 'Nøgleøjeblikke',
+  'Με το γήπεδο': 'Med banen',
   # Its shows (control/tv_shows.py, templates/tv/show/)
   'Οι ειδήσεις': 'Nyhederne',
   'Η κατάταξη σήμερα': 'Ranglisten i dag',
@@ -2267,7 +2269,7 @@ DA = {
   'Καινούριο club, για όσους βγαίνουν στο βουνό, τρέχοντας ή περπατώντας. Μετράνε τα υψομετρικά, και στη σελίδα του κάθε κορυφή είναι ένας από εμάς, όσο ψηλά έχει φτάσει.': 'En ny klub for dem, der tager i bjergene, i løb eller til fods. Det er højdemeterne, der tæller, og på klubbens side er hver top en af os, så høj som vedkommende har været.',
   'Δες την οροσειρά μας': 'Se vores bjergkæde',
   'Τι καινούριο έχει το {brand}: Slam, φωτογραφίες, σελίδες αγώνων, κάρτες για share, head-to-head και άλλα.': 'Nyt hos {brand}: Slams, billeder, kampsider, delekort, indbyrdes opgør og mere.',
-  'Τα κανονικά μας τουρνουά. Δήλωσε συμμετοχή, δες την κλήρωση ζωντανά και κανόνισε τους αγώνες σου όποτε μπορείς: χωρίς προθεσμίες, και το ταμπλό προχωράει μόνο του.': 'Vores rigtige turneringer. Tilmeld dig, se lodtrækningen live og aftal dine kampe, når du kan: ingen frister, og skemaet rykker selv videre.',
+  'Τα κανονικά μας τουρνουά. Δήλωσε συμμετοχή, δες την κλήρωση ζωντανά και κανόνισε τους αγώνες σου όποτε μπορείς: χωρίς προθεσμίες, και το ταμπλό προχωράει μόνο του. Κι αν κάποιος κράτησε κάθε πόντο, πάτα Replay στο ταμπλό: το σκορ παίζεται ξανά, όσο γρήγορα θες ή μόνο στις κρίσιμες στιγμές.': 'Vores rigtige turneringer. Tilmeld dig, se lodtrækningen live og aftal dine kampe, når du kan: ingen frister, og skemaet rykker selv videre. Og har nogen talt hvert eneste point, så tryk på Replay i skemaet: stillingen spilles igen, så hurtigt du vil eller kun nøgleøjeblikkene.',
   'Ο δρόμος για τα Poures Finals. Κάθε σετ που κερδίζεις μέσα στη χρονιά δίνει πόντους, και κάθε Slam μπόνους. Το Elo δεν επηρεάζεται.': 'Vejen til Poures Finals. Hvert sæt, du vinder i løbet af året, giver point, og hver Slam en bonus. Din Elo påvirkes ikke.',
   'Οι καλύτεροι του Race, 4 ή 8, σε Groups και μετά στο Final, με δική τους ζωντανή κλήρωση. Ως τότε όλοι στέλνουν καρτ ποστάλ από εκεί που ετοιμάζονται, και ο προπονητής παίρνει τηλέφωνο.': 'De bedste fra Race, 4 eller 8, i grupper og så finalen, med deres egen lodtrækning live. Indtil da sender alle et postkort derfra, hvor de gør sig klar, og træneren bliver ved med at ringe.',
   'Δες τις καρτ ποστάλ': 'Se postkortene',

@@ -40,6 +40,7 @@ import tv_guide
 
 from . import live
 from . import poker_tv
+from . import score_replay
 from . import tv_programme
 from . import tv_replay
 from . import tv_shows
@@ -247,6 +248,7 @@ def channel_page(channel, again_db=None):
   others = [db for db in live_store.on() if not live_db or db.key != live_db.key]
   again = tv_replay.shelf()
   told = {show['one'].ref for show in again} | {live_db.ref if live_db else ''}
+  demo_db = live_store.demo() if runs else None
   return flask.render_template(
     'tv/home.html',
     html_class='tv-page live-page' if live_db else 'tv-page',
@@ -264,7 +266,8 @@ def channel_page(channel, again_db=None):
       if db.ref not in told
     ],
     can_open=live_store.is_member(user_db),
-    demo_db=live_store.demo() if runs else None,
+    demo_db=demo_db,
+    demo_replay=score_replay.address(demo_db),
     runs=runs,
     fans=fan_dbs,
     fan_users={db.key: db for db in ndb.get_multi(keys) if db},

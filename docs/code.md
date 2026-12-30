@@ -64,6 +64,9 @@ takes the picture out of the browser. `tv_follows.py` is who follows what, and
 Who comes to its concerts is in `control/band_tour.py`, and the T-shirt of whoever was there in
 `tour_shirt.py`.
 
+The score of a Slam match that is played again, over the page that somebody is on, is in
+`control/score_replay.py`, and `site/score-replay.ts` plays it.
+
 The contract at the end of a training is in `hiring.py`, with the jobs that are open.
 
 How the app gets on an iPhone is in `iphone.py`.

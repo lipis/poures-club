@@ -39,6 +39,7 @@ import teams
 import util
 
 from main import app
+from . import score_replay
 from .camps import finals_picture
 
 SCORES = [(2, 0), (2, 1), (1, 0), (1, 1), (0, 1), (1, 2), (0, 2)]  # a demo's pretend results
@@ -918,6 +919,7 @@ def box_view(slot, me=None):
     can_score=False,
     can_log=False,
     can_give=False,
+    replay='',
     mine=me is not None and me in (slot['a'], slot['b']),
     # Also a place in a group whose player came after the draw, while the
     # replay is still before that.
@@ -1049,10 +1051,14 @@ def bracket_context(slam_db, user_db, manager, now):
       return None
     return max((now - datetime.fromisoformat(since)).days, 0)
 
+  # The score of a match again, where somebody counted all of it.
+  replays = score_replay.of_slam(slam_db, rounds, by_id)
+
   def box(slot):
     is_open = slot['state'] in slams.OPEN_STATES
     return dict(
       box_view(slot, me),
+      replay=replays.get(slot['key'], ''),
       days=days(slot),
       matches=[by_id[match_id] for match_id in slot['match_ids'] if match_id in by_id],
       candidates=slam_store.candidates(slam_db, slot) if manager and is_open else [],

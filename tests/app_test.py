@@ -17677,7 +17677,7 @@ class AppTest(unittest.TestCase):
   def newcomer(self, name, days=0, *club_keys, **values):
     """Somebody who came in with their Google account so many days ago. In no club: they are
     in the lobby."""
-    came = datetime.utcnow() - timedelta(days=days, minutes=5)
+    came = datetime.utcnow() - timedelta(days=days)
     return self.member_of(name, *club_keys, created=came, **values)
 
   def who_waits(self, part='now'):
@@ -32070,7 +32070,6 @@ class AppTest(unittest.TestCase):
 
   def test_the_finals_of_the_slams_are_played_again_first(self):
     import replays
-    import slam_store
     import tv_desk
 
     desk = importlib.import_module('control.tv_desk')
@@ -32081,9 +32080,8 @@ class AppTest(unittest.TestCase):
       [(found.ref, found.cup) for found in replays.known()],
       [(final.ref, slam_db.name), (two.ref, ''), (one.ref, '')],
     )
-    of = lambda days, is_final=False: (
-      replays.of_the_day(slam_store.today() + timedelta(days), is_final).ref
-    )
+    played = replays.known()[0].day  # the evening before, when these tests run after midnight
+    of = lambda days, is_final=False: replays.of_the_day(played + timedelta(days), is_final).ref
     # One that was only just played is on for three days, and then each of them has its turn.
     self.assertEqual([of(day) for day in range(3)], [two.ref] * 3)
     self.assertEqual({of(3), of(4)}, {one.ref, two.ref})
@@ -32117,8 +32115,12 @@ class AppTest(unittest.TestCase):
     self.assertEqual(tv_desk.changes(), {})
 
   def test_a_demo_is_played_again_only_for_whoever_runs_tennis(self):
+    import live_store
+
     self.login(self.admin)
     ref = self.client.post('/live/demo/').location.split('/')[2]
+    # On the court of a Slam its button is for the score alone (control/score_replay.py).
+    live_store.move_demo(live_store.demo(), '', live_store.by_of(self.admin))
     path = '/tv/replay/%s/' % ref
     self.assertIn('noindex', self.tv(path, self.admin).text)
     self.assertEqual(self.client.get(path + 'film/').status_code, 200)
@@ -32166,6 +32168,216 @@ class AppTest(unittest.TestCase):
           self.assertEqual(page.status_code, 200)
           self.assertTrue(page.text == text)
       self.assertEqual(written.call_count, times)
+
+  # The score of a Slam match again (control/score_replay.py) --------------------------------
+  def score_again(self, path, user_db=None):
+    """(what the box with the score of a match plays, all that is in it)."""
+    page = self.tv(path, user_db).text
+    return json.loads(re.search(r'data-rs-film>(.*?)</script>', page, re.S)[1]), page
+
+  def again_on(self, path, user_db=None):
+    """Where the buttons of a page go that play the score of a match again."""
+    return re.findall(r'data-score-replay="(.*?)"', self.tv(path, user_db).text)
+
+  def test_only_a_slam_match_with_every_point_has_its_score_again(self):
+    import live_store
+
+    slam_db, final = self.slam_with_a_final()
+    bracket, url = '/slam/%s/' % slam_db.ref, '/live/%s/replay/' % final.ref
+
+    def check(live_db, in_match, in_bracket, status):
+      """On the page of the match, the one with all of its numbers, in the bracket, and there."""
+      for path in ('/match/%d/' % live_db.match_key.id(), '/live/%s/' % live_db.ref):
+        self.assertEqual(self.again_on(path), in_match, path)
+      self.assertEqual(self.again_on(bracket), in_bracket)
+      self.assertEqual(self.client.get('/live/%s/replay/' % live_db.ref).status_code, status)
+
+    # Nobody counted the semi-finals.
+    check(final, [url], [url], 200)
+    # Out of a Slam there is only the one on Poures TV, with the court.
+    other = self.whole_match(self.alice, self.carol)
+    check(other, [], [url], 404)
+    self.assertIn('/tv/replay/%s/' % other.ref, self.tv('/live/%s/' % other.ref).text)
+
+    # Somebody puts the score right by hand: then the points don't add up to it any more.
+    match_db = final.match_key.get()
+    sets = match_db.player1_sets, match_db.player2_sets
+    match_db.player1_sets, match_db.player2_sets = 3, 0
+    match_db.put()
+    check(final, [], [], 404)
+    match_db.player1_sets, match_db.player2_sets = sets
+    match_db.put()
+    check(final, [url], [url], 200)
+
+    # It counts for the Slam when whoever runs it says so, also much later.
+    data = {'match_id': match_db.key.id(), 'slot': '1-0'}
+    self.login(self.admin)
+    self.client.post(bracket + 'link/', data={**data, 'unlink': '1'})
+    self.run_tasks()
+    check(final, [], [], 404)
+    self.login(self.admin)
+    self.client.post(bracket + 'link/', data=data)
+    self.run_tasks()
+    check(final, [url], [url], 200)
+
+    # Deleted, it takes its score along, and both come back together.
+    deleted_db = live_store.delete(final, self.admin)
+    self.run_tasks()
+    self.assertEqual(self.again_on(bracket), [])
+    self.assertEqual(self.client.get(url).status_code, 404)
+    live_store.restore(deleted_db)
+    self.run_tasks()
+    check(final, [url], [url], 200)
+
+    # They are on court again, so it isn't over yet.
+    live_store.restart(final, live_store.by_of(self.admin))
+    check(final, [], [], 404)
+
+  def test_the_score_of_a_match_again_point_by_point(self):
+    import live_score
+
+    again = importlib.import_module('control.score_replay')
+    for seed in (2, 5, 11):
+      live_db = self.whole_match(self.alice, self.bob, seed=seed)
+      score = live_score.replay(live_db.actions)
+      played = [point for game in score.book for point in game['points']]
+      with self.subTest(seed=seed), self.app.test_request_context('/'):
+        film = again.film(live_db)
+        moments = film['moments']
+        # The board before the first point, and after each of them.
+        self.assertEqual(
+          [one['took'] for one in moments], [None, *(point['side'] for point in played)]
+        )
+        self.assertEqual((moments[0]['points'], moments[0]['clock']), (['0', '0'], '0:00'))
+        self.assertEqual(moments[-1]['won'], [one['winner'] for one in score.sets])
+        self.assertEqual(moments[-1]['tag'], ['GAME, SET & MATCH', 'over'])
+        self.assertEqual(film['winner'], score.winner)
+        # Each of them long enough to be read, and all of it a few minutes.
+        length = sum(one['lasts'] for one in moments)
+        self.assertGreaterEqual(min(one['lasts'] for one in moments), again.POINT)
+        self.assertTrue(120 < length < 480, length)
+        # It says what a point could decide before they play it.
+        big = [(point['big'], point['big_side']) for point in played] + [(None, None)]
+        self.assertEqual(
+          [(one['big'] is not None and one['tag'][1] or None, one['big']) for one in moments], big
+        )
+        # The key moments: every one of these, what came of it, and how the match ended.
+        is_key = [
+          bool(what or big[n - 1][0] or n == len(played)) for n, (what, _side) in enumerate(big)
+        ]
+        self.assertEqual([one['key'] > 0 for one in moments], is_key)
+        self.assertLess(sum(one['key'] for one in moments), length / 2)
+        # On the line a set is as long as its points were, with a mark for each of those.
+        sets = [
+          [point for game in score.book if game['set'] == number for point in game['points']]
+          for number in range(len(score.sets))
+        ]
+        self.assertEqual(
+          [(number, long, [what for _at, what in marks]) for number, long, marks in film['parts']],
+          [
+            (number, len(points), [point['big'] for point in points if point['big']])
+            for number, points in enumerate(sets, 1)
+          ],
+        )
+        marks = [at for _number, _long, marks in film['parts'] for at, _what in marks]
+        self.assertTrue(all(0 <= at < 100 for at in marks))
+
+  def test_the_box_with_the_score_of_a_final(self):
+    import flask
+    import i18n
+
+    again = importlib.import_module('control.score_replay')
+    slam_db, final = self.slam_with_a_final()
+    url = '/live/%s/replay/' % final.ref
+    # Whoever counted it didn't know that it was for a Slam: somebody said so later.
+    final.slam = None
+    final.put()
+    film, page = self.score_again(url)
+    self.assertTrue(film['final'])
+    tags = [one['tag'][0] for one in film['moments'] if one['tag']]
+    self.assertIn('CHAMPIONSHIP POINT', tags)
+    self.assertNotIn('MATCH POINT', tags)
+    # It is on the court of that Slam, and with its ball too, on Poures TV.
+    self.assertIn('data-surface="clay" data-look="paris"', page)
+    self.assertIn('%s · Final' % slam_db.name, page)
+    self.assertIn('href="/tv/replay/%s/"' % final.ref, page)
+    self.assertEqual(page.count('data-rp-set'), 2 * len(film['moments'][-1]['sets']))
+
+    # Whoever was in the chair is in it again, or else the potato of the club.
+    box = lambda: again.box(final, '/tv/').get_data(as_text=True)
+    chair = lambda: re.search(r'<svg class="rs-chair.*?</svg>', box(), re.S)[0]
+    with self.app.test_request_context('/'):
+      self.assertNotIn('ct-frame', chair())
+      final.umpire = 'Zoe'
+      self.assertRegex(chair(), r'ct-umpire-letter"[^>]*>Z<')
+      final.umpire_key = self.carol.key
+      self.assertIn(self.carol.avatar_url_size(160).replace('&', '&amp;'), chair())
+    for lang in i18n.LANGUAGES:
+      with self.app.test_request_context('/'):
+        flask.g.lang = lang
+        self.assertEqual(bool(re.search('[α-ωά-ώ]', box())), lang == 'el', lang)
+
+  def test_a_slam_match_that_stopped_has_no_winner_in_its_score_again(self):
+    """Its place in the bracket waits for the rest of it, and then it has the score of that."""
+    import live_demo
+    import live_store
+
+    slam_db, _players = self.playing_slam(4)
+    one, other = self.slam_pair(slam_db, '0-0')
+    for is_done in (False, True):
+      live_db = self.fresh(self.open_live(players=(one, other)))
+      live_db.actions = live_demo.match_of([1, 0], datetime.utcnow() - timedelta(hours=1))
+      live_db.put()
+      match_db, _slam, _error = live_store.finish(live_db, live_store.by_of(one))
+      self.run_tasks()
+      url = '/live/%s/replay/' % live_db.ref
+      self.assertEqual(self.again_on('/match/%d/' % match_db.key.id()), [url])
+      self.assertEqual(self.again_on('/slam/%s/' % slam_db.ref), [url] if is_done else [])
+      film, _page = self.score_again(url)
+      self.assertEqual((film['winner'], film['final']), (None, False))
+      self.assertEqual((film['moments'][-1]['tag'][0], len(film['parts'])), ('SET', 1))
+
+  def test_a_demo_has_its_score_again_only_for_whoever_runs_tennis(self):
+    import live_store
+
+    self.login(self.admin)
+    ref = self.client.post('/live/demo/').location.split('/')[2]
+    url, by = '/live/%s/replay/' % ref, live_store.by_of(self.admin)
+    live_store.move_demo(live_store.demo(), 'london', by)
+    self.assertEqual(self.again_on('/tv/', self.admin), [url])
+    self.assertIn('data-look="london"', self.score_again(url, self.admin)[1])
+    for user_db in (self.alice, None):
+      self.assertEqual(self.again_on('/tv/', user_db), [])
+      self.assertEqual(self.client.get(url).status_code, 404)
+    # On the normal court it is no Slam.
+    live_store.move_demo(live_store.demo(), '', by)
+    self.assertEqual(self.again_on('/tv/', self.admin), [])
+    self.assertEqual(self.client.get(url).status_code, 404)
+
+  def test_the_results_of_a_demo_slam_have_points_that_nobody_has_played(self):
+    import slam_store
+
+    real_db, players = self.playing_slam(4)
+    one, other = self.slam_pair(real_db, '0-0')
+    self.submit(one, one, other, 2, 1)
+    slam_db = self.draw_slam(self.make_slam(players, demo=True))
+    one, other = self.slam_pair(slam_db, '0-0')
+    slam_store.pretend(slam_db.key, '0-0', one.key.id(), other.key.id(), 1, 2)
+    path = '/slam/%s/' % slam_db.ref
+    url = path + 'replay/0-0/'
+    self.assertEqual(self.again_on(path), [url])
+    film, page = self.score_again(url)
+    self.assertEqual((film['winner'], film['final']), (1, False))
+    self.assertEqual(sorted(film['moments'][-1]['won']), [0, 1, 1])
+    # They are the same points every time, and nowhere else.
+    self.assertEqual(
+      [moment['took'] for moment in self.score_again(url)[0]['moments']],
+      [moment['took'] for moment in film['moments']],
+    )
+    self.assertNotIn('/tv/replay/', page)
+    # A place that nobody has played yet, one that there isn't, and a Slam that is real.
+    for wrong in (path + 'replay/0-1/', path + 'replay/7-7/', '/slam/%s/replay/0-0/' % real_db.ref):
+      self.assertEqual(self.client.get(wrong).status_code, 404, wrong)
 
   # Slam ------------------------------------------------------------------------
   def slam_players(self, count):
@@ -47522,17 +47734,18 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.days_of(contract_db), [first])
 
   def test_we_part_as_friends(self):
+    from slam_store import local_date
     import teams
 
     self.stop_the_clock(teams, 'control.team')
     kenji, contract_db = self.in_team(self.bob)
     self.later()
-    today = day_in_greece().isoformat()
-    started = (day_in_greece() - timedelta(days=300)).isoformat()
+    today = local_date(self.now)
+    started = (today - timedelta(days=300)).isoformat()
     self.login(self.bob)
     self.set_days(contract_db, (started, ''))
     self.step(contract_db, 'end')
-    self.assertEqual(self.days_of(contract_db), [(started, today)])
+    self.assertEqual(self.days_of(contract_db), [(started, today.isoformat())])
     self.assertIn('Χωρίζουμε σαν φίλοι.', self.page('/bob/'))
     self.assertIn('Χωρίζουμε σαν φίλοι.', self.page('/kenji.drop/'))
     self.assertNotIn('Kenji', self.box_on('/bob/'))
@@ -47541,6 +47754,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.days_of(contract_db), [(started, '')])
     self.assertEqual(self.later(minutes=11), [])
     self.step(contract_db, 'end')
+    ended = local_date(self.now).isoformat()  # tomorrow, when these tests run at midnight
     self.assertEqual(self.later(minutes=11), [('kenji.drop', 'Χωρίζουμε σαν φίλοι.')])
     # A week later there is only the line of the past, and a way back.
     self.now += timedelta(days=8)
@@ -47551,9 +47765,9 @@ class AppTest(unittest.TestCase):
       self.assertIn(seat, self.page(path), path)
       self.assertNotIn(seat, self.app.test_client().get(path).text, path)
     self.step(contract_db, 'back')
-    back = (self.now + timedelta(hours=3)).date().isoformat()
-    self.assertEqual(self.days_of(contract_db)[0], (started, today))
-    self.assertIn(self.days_of(contract_db)[1][0], (back, self.now.date().isoformat()))
+    back = local_date(self.now).isoformat()
+    self.assertEqual(self.days_of(contract_db)[0], (started, ended))
+    self.assertEqual(self.days_of(contract_db)[1][0], back)
     self.assertEqual(self.later(minutes=11), [('kenji.drop', 'Bob σε θέλει πίσω')])
     # Off the site for good, with one tap to take it back.
     self.step(contract_db, 'remove')

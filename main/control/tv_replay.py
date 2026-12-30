@@ -11,7 +11,8 @@ Fast forward is for whoever has seen it: the points fly by, and the ones that de
 are still played as they were. The highlights are those alone.
 
 The court and the scoreboard are the ones of the broadcast (templates/live/), so a final on clay
-is on clay again."""
+is on clay again. A match of a Slam has its score again as well, without the court
+(score_replay.py)."""
 
 import statistics
 
@@ -45,6 +46,7 @@ LENGTH = 480  # in all: a longer match is played a little faster
 SHOTS = 6  # in a rally, at most
 CLIPS = 14  # points in the highlights, at most
 BIG = ('match', 'set', 'break')  # what a point can decide, the most first
+OURS = ('benches', 'gap', 'is_new', 'news', 'played')  # of a moment, and nothing for the screen
 KEPT = 3600
 ON_THE_SHELF = 12
 
@@ -53,10 +55,11 @@ ON_THE_SHELF = 12
 # The match, every time that the score stood still
 ###############################################################################
 def moments(live_db):
-  """[{'sets', 'ties', 'won', 'points', 'serves', 'tag': the board, 'big': what the next point is
-  worth, 'says': the umpire, 'spots': where they stand, 'benches': and where they sit, after a
-  set, 'set': its number, from 0, 'over', 'is_new': a game begins, 'wins': who wins the next
-  point, 'gap': the seconds that it took, or None}]"""
+  """[{'sets', 'ties', 'won', 'points', 'serves', 'tag': the board, 'news': what has just happened,
+  'big': what the next point is worth, 'says': the umpire, 'spots': where they stand, 'benches':
+  and where they sit, after a set, 'set': its number, from 0, 'over', 'is_new': a game begins,
+  'played': the seconds since the first serve, 'wins': who wins the next point, 'gap': the
+  seconds that it took, or None}]"""
   names = [db.nickname for db in former.members(live_db.player_keys)]
   score, found, before = live_score.Score(), [], None
   for action in live_score.live_actions(live_db.actions):
@@ -64,7 +67,8 @@ def moments(live_db):
     score.apply(action)
     if not score.started:
       continue
-    now, at = moment(live_db, score, names), live_score.parse(action['at'])
+    at = live_score.parse(action['at'])
+    now = moment(live_db, score, names, at)
     if sum(score.count['points']) == count:
       # Nobody has won anything: somebody said who serves, or that they play on.
       found[-1:] = [now]
@@ -76,7 +80,7 @@ def moments(live_db):
   return found
 
 
-def moment(live_db, score, names):
+def moment(live_db, score, names, at):
   columns, pause, is_new = live.columns(score), score.pause, not any(score.points)
   is_break = bool(pause and pause['kind'] == 'set')
   benches = live_stage.spots(score) if is_break else None
@@ -92,12 +96,14 @@ def moment(live_db, score, names):
     'serves': score.serving,
     'big': live.big_text(live_db, score),
     'tag': tag_of(score),
+    'news': live.news_text(score) or '',
     'says': live_score.call(score, names),
     'spots': spots,
     'benches': benches,
     'set': min(len(score.sets), len(columns) - 1),
     'over': score.winner is not None,
     'is_new': is_new,
+    'played': live_score.seconds_played(score, at),
     'wins': None,
     'gap': None,
   }
@@ -183,10 +189,7 @@ def film(live_db, is_short=False):
       'length': round(sum(one['lasts'] for one in shown), 2),
       'pace': round(pace, 3),
       'places': places,
-      'moments': [
-        {what: one[what] for what in one if what not in ('benches', 'gap', 'is_new')}
-        for one in shown
-      ],
+      'moments': [{what: one[what] for what in one if what not in OURS} for one in shown],
       'parts': [
         (number, round(seconds, 2), [(round(100 * at / seconds, 2), what) for at, what in marks])
         for number, seconds, marks in parts

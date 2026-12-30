@@ -1743,6 +1743,31 @@ a.slam-kicker:focus {
   }
 }
 
+/* The score of the match again (live/again.html), in a box over the page. */
+.bm-again {
+  position: relative;
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ui-accent) 11%, transparent);
+  color: var(--ui-accent);
+  font-weight: 800;
+  line-height: 16px;
+  white-space: nowrap;
+  &:hover,
+  &:focus-visible {
+    background: var(--ui-accent);
+    color: var(--oc-white);
+  }
+  /* As tall as the line that it is on. */
+  &::after {
+    position: absolute;
+    inset: -6px -10px;
+    content: '';
+  }
+}
+
 .bm-foot-mid {
   background: var(--oc-orange-0);
   color: var(--oc-orange-9);
@@ -3131,6 +3156,12 @@ a.gt-player:focus {
     padding-bottom: 0;
     a {
       padding: 9px 12px 9px 0;
+    }
+  }
+  .bm-again {
+    margin-block: 7px;
+    &::after {
+      inset-block: -7px;
     }
   }
   .slam-who {

@@ -105,7 +105,9 @@ The short list. If you want to change something here, talk about it first.
   people are actually watching", also when it is only one. Nobody counts twice, and a robot
   doesn't count at all.
 - **A replay has every point in it.** Of a match that nobody counted to the end there is a
-  score, and that is news. It is never called a replay.
+  score, and that is news. It is never called a replay. The one next to the result of a match
+  is only for the Slams, and it is the score and nothing else: with the court and the ball a
+  match is on Poures TV.
 - **A joke on Poures TV can't be taken for news.** What hurts somebody, why they stopped and
   where they are is what they have said themselves, or a rumour that says so.
 - **The crazy ones are laughed with.** It takes something that nobody in their right mind does,

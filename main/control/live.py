@@ -326,10 +326,13 @@ def slam_text(live_db):
 
 
 def sign_of(live_db):
-  """What the boards behind the court say: the Slam without its year, or the club."""
-  if not live_db.look:
-    return 'POURES CLUB'
-  return greek.capitals(re.sub(r'\s*\d{4}$', '', live_db.slam['name']))
+  """What the boards behind the court say: the Slam, or the club."""
+  return sign(live_db.slam['name']) if live_db.look else 'POURES CLUB'
+
+
+def sign(slam_name):
+  """The Slam without its year."""
+  return greek.capitals(re.sub(r'\s*\d{4}$', '', slam_name))
 
 
 def stat_rows(score, number=None):
@@ -497,6 +500,7 @@ def part(live_db, user_db, now=None, here=None, place='watch', error=None, pulse
   pulse = pulse or live_store.pulse(live_db)
   seen = show(live_db, now, place == 'chair')
   counter_db = counter_of(live_db)
+  score_replay = importlib.import_module('control.score_replay')
   values = dict(
     seen,
     show=seen,
@@ -516,6 +520,7 @@ def part(live_db, user_db, now=None, here=None, place='watch', error=None, pulse
     bell=bell_of(user_db, live_db, seen['score']),
     is_fresh=is_fresh(user_db, live_db, now),
     has_replay=seen['over'] and not live_db.demo and replays.is_one(live_db),
+    score_replay=score_replay.address(live_db) if seen['over'] else '',
     runs=live_store.runs_club(user_db),
     form=LiveForm(),
     error=words(error, live_db, seen['names']) if error else None,
