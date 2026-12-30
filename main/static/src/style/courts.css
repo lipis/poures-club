@@ -170,7 +170,7 @@
   stop-color: var(--oc-black);
   stop-opacity: 0.2;
 }
-[data-look='finals'] {
+.live-screen[data-look='finals'] {
   .ct-lamps-on {
     stop-opacity: 0.2;
   }
