@@ -1437,7 +1437,7 @@ ES = {
   'Στη Νέα Υόρκη δεν κοιμάται κανείς. Ούτε το σερβίς.': 'En Nueva York no duerme nadie. Ni el saque.',
   'Ένας φεύγει με το κύπελλο. Οι άλλοι με ταξί.': 'Uno se va con el trofeo. Los demás, en taxi.',
   'Το επόμενο κύπελλο': 'El próximo trofeo',
-  'Παίζεται τώρα.': 'Se juega ahora.',
+  'Ως τον τελικό.': 'Hasta la final.',
   'Το σίκουελ': 'La secuela',
   'Η παλιά συμμορία': 'La vieja banda',
   'Στην επιφάνεια σερβίρουν μπίρες.': 'En la superficie sirven cerveza.',

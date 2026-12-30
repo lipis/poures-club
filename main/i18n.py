@@ -1678,7 +1678,7 @@ EN = {
   'Στη Νέα Υόρκη δεν κοιμάται κανείς. Ούτε το σερβίς.': 'Nobody sleeps in New York. Not even the serve.',
   'Ένας φεύγει με το κύπελλο. Οι άλλοι με ταξί.': 'One leaves with the trophy. The others leave by taxi.',
   'Το επόμενο κύπελλο': 'The next trophy',
-  'Παίζεται τώρα.': 'Being played now.',
+  'Ως τον τελικό.': 'All the way to the final.',
   'Το σίκουελ': 'The sequel',
   'Η παλιά συμμορία': 'The old gang',
   'Στην επιφάνεια σερβίρουν μπίρες.': 'On the surface, they serve beer.',

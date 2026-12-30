@@ -22943,6 +22943,19 @@ class AppTest(unittest.TestCase):
       with self.assertRaises(ValueError):
         tv_desk.set_mood('blue', self.carol)
 
+  def test_a_cup_that_is_being_played_isnt_coming_soon(self):
+    slam_db = self.make_slam([self.alice, self.bob, self.carol])
+
+    def said():
+      """What stands over its name at the end of the trailer, and along the bottom."""
+      shows, rest = self.programme()
+      along = [tag for tag, text in rest['tickers']['cinema'] if text == slam_db.name]
+      return re.findall(r'class="ts-top">([^<]+)<', shows['event'])[-1:] + along
+
+    self.assertEqual(said(), ['Σύντομα'] * 2)
+    self.draw_slam(slam_db)
+    self.assertEqual(said(), ['Παίζεται τώρα'] * 2)
+
   def test_the_shows_ask_the_table_every_time(self):
     """Where a dinner is and how it goes is on only with a yes, and they may change their mind
     in the middle of it."""

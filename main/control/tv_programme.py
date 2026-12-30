@@ -173,7 +173,10 @@ def ticker(viewer, ready):
     ][:8]
   # The last scene of a trailer has the name of the film.
   found[tv_guide.CINEMA] = [
-    (_('Σύντομα'), one.scenes[-1].show.get('title') or _(one.show.title))
+    (
+      one.scenes[-1].show.get('when') or _('Σύντομα'),
+      one.scenes[-1].show.get('title') or _(one.show.title),
+    )
     for one in ready
     if one.show.is_film
   ]
