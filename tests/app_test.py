@@ -13307,6 +13307,46 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.evening().starts_at, datetime(2027, 1, 7, 21, 30))
     self.assertIn('<b>Τώρα</b> <span>23:30</span>', self.page('/clubs/bulldogs/'))
 
+  def test_bulldogs_have_seven_birthdays_a_year(self):
+    self.start_bulldogs()
+    self.laika.birthday = date(1990, 11, 18)  # 52 days before that Saturday
+    self.laika.put()
+    page = self.as_seen_by(self.fido, '/clubs/bulldogs/')
+    line, seven = 'Σάββατο: σκυλίσια γενέθλια έχει Laika', 'Εφτά τον χρόνο ο καθένας.'
+    self.assertIn(line, page)
+    self.assertEqual(page.count(seven), 1)
+    self.assertEqual(page.count('is-bone'), 2)  # the day and the line
+    self.assertNotIn('1990', page)
+    # Whoever hasn't said when theirs is can do that from there.
+    self.assertIn('href="/profile/#birthday"', page)
+    self.assertNotIn('href="/profile/#birthday"', self.as_seen_by(self.laika, '/clubs/bulldogs/'))
+    # Outside nobody hears of it.
+    self.assertNotIn('σκυλίσια', self.as_seen_by(self.neo, '/clubs/bulldogs/'))
+    # It is the reason, for as long as nobody has another.
+    self.assertEqual(self.tap_glass(self.fido, '2027-01-09'), (302, True))
+    page = self.page('/clubs/bulldogs/')
+    self.assertNotIn(line, page)
+    self.assertNotIn(seven, page)
+    self.assertIn('Σκυλίσια γενέθλια: Laika', page)
+    self.assertEqual(self.later(minutes=2), [('laika', 'Fido: πάμε;'), ('rex', 'Fido: πάμε;')])
+    self.assertEqual(self.heard[0].body, 'Σάββατο 9 Ιανουαρίου, 21:00. Σκυλίσια γενέθλια: Laika')
+    # The form says so too, and whatever else they change leaves that as it is.
+    page = self.page('/clubs/bulldogs/evenings/2027-01-09/')
+    self.assertIn('placeholder="Σκυλίσια γενέθλια: Laika"', page)
+    self.assertIn('value="beers" checked', page)
+    self.send_evening(self.fido, '2027-01-09', at='22:00')
+    self.assertIn('Σκυλίσια γενέθλια: Laika', self.page('/clubs/bulldogs/'))
+    # What is left of it is a beer mat with a bone, if the dog was there.
+    self.tap_glass(self.laika, '2027-01-09')
+    self.now += timedelta(days=3)
+    page = self.page('/clubs/bulldogs/')
+    self.assertIn('dogs-mat is-bone', page)
+    self.assertIn('/p/img/bulldogs/bone.svg', page)
+    self.tap_glass(self.laika, '2027-01-09', out=True)
+    page = self.page('/clubs/bulldogs/')
+    self.assertNotIn('is-bone', page)
+    self.assertIn('Επειδή ήταν Σάββατο', page)
+
   def test_bulldogs_another_hour(self):
     self.start_bulldogs()
     self.tap_glass(self.fido)
@@ -13620,6 +13660,10 @@ class AppTest(unittest.TestCase):
       page = self.page(demo)
       self.assertIn('6 μέσα', page)
       self.assertIn('Η Πατάτα και το Βαρέλι', page)
+      # Two of them have a birthday as a dog: one is coming, one has left its beer mat.
+      self.assertIn('Κυριακή: σκυλίσια γενέθλια έχει Γκρατέν', page)
+      self.assertIn('Σκυλίσια γενέθλια: Γιαχνί', page)
+      self.assertNotIn('/profile/#birthday', page)
       # Nobody of ours, and nothing about where we really go.
       for secret in ('Fido', 'Laika', 'The Fox', 'google.com/maps'):
         self.assertNotIn(secret, page)
@@ -13670,7 +13714,8 @@ class AppTest(unittest.TestCase):
     self.tap_glass(self.fido)
     self.tap_glass(self.fido, '2027-01-09')
     self.laika.birthday = date(1990, 1, 10)
-    self.laika.put()
+    self.fido.birthday = date(1990, 11, 21)
+    ndb.put_multi([self.laika, self.fido])
     self.now += timedelta(days=1)
     self.tap_glass(self.rex, '2027-01-08')
     page, demo = '/clubs/bulldogs/', '/clubs/bulldogs/demo/'
@@ -28484,7 +28529,7 @@ class AppTest(unittest.TestCase):
     # Nobody plays: its programme, with the first ads in it already.
     self.assertEqual(self.on_the_channel(visitor), '')
     page = visitor.get('/tv/').text
-    self.assertIn('class="tv-spot tv-winner"', page)
+    self.assertIn('class="tv-spot tv-', page)
     self.assertIn('http://localhost/og/tv.jpg', page)
     self.assertEqual(visitor.get('/og/tv.jpg').headers['Content-Type'], 'image/jpeg')
     # Somebody does: their match, and the header has no need to say it again.
@@ -28572,7 +28617,9 @@ class AppTest(unittest.TestCase):
     found['gig'] = []
     for stage, day in (('pub', ''), ('festival', ''), ('stadium', str(self.tv_viewer().today))):
       self.backstage('gig/', stage=stage, where='The cellar', day=day)
-      found['gig'].append(self.ads_for()['gig'])
+      ads = self.ads_for()
+      found['gig'].append(ads['gig'])
+      found['shirt'].append(ads['shirt'])
       self.backstage('gig/%s/' % self.wall()[-1]['id'])
     self.put_songs(an_mp3(60, 'New one'))
     self.client.post('/tv/backstage/track/%s/' % self.tracks()[0]['id'], data={'on': '1'})
@@ -28602,6 +28649,11 @@ class AppTest(unittest.TestCase):
     self.dinner_tap(self.alice, form, 'press', said='no')
     found['dinner_news'].append(self.ads_for()['dinner_news'])
     self.dinner_tap(self.alice, form, 'time', off=1)
+    # The poster of a draw that is ahead, and of the same one once everybody is on it.
+    slam_db = self.make_slam(self.slam_players(4))
+    found['print'] = [self.ads_for()['print']]
+    self.draw_slam(slam_db)
+    found['print'].append(self.ads_for()['print'])
     self.assertEqual(set(found), {kind.name for kind in tv_spots.KINDS})
     for kind, ads in found.items():
       for one in ads:
@@ -28633,7 +28685,9 @@ class AppTest(unittest.TestCase):
     everybody = {'news', 'movie', 'weather', 'wanted', 'watch', 'perfume', 'archive'}
     everybody |= {'chess', 'run', 'ride', 'air', 'vhs', 'agents', 'winner', 'poures', 'smash'}
     everybody |= {'champion', 'title_match', 'regulars', 'crazy', 'figure', 'painting'}
-    crew = everybody | {'birthday', 'pub'}
+    everybody |= {'tonight', 'yacht', 'shine', 'shirt'}
+    priced = {'deck', 'mat', 'spare'}
+    crew = everybody | {'birthday', 'pub', 'crisps', 'case'} | priced
     for user_db, wanted in (
       (None, everybody | {'bet'}),
       (neo, everybody | {'bet'}),
@@ -28651,8 +28705,9 @@ class AppTest(unittest.TestCase):
       name = user_db.username if user_db else 'visitor'
       ads = self.ads_for(user_db)
       self.assertEqual(set(ads), wanted, name)
-      for one in ads.values():
-        self.assertNotIn('€', self.ad(one), name)
+      # No money, except for what a thing costs in a shop.
+      with_euros = {kind for kind, one in ads.items() if '€' in self.ad(one)}
+      self.assertEqual(with_euros, priced & wanted, name)
     # Each says why, and leads to a page that its viewer can open.
     whys = {name: self.ads_for(getattr(self, name)) for name in ('alice', 'bob', 'carol')}
     self.assertIn('το No. 1 είσαι εσύ', whys['alice']['estate'].why)
@@ -28668,20 +28723,21 @@ class AppTest(unittest.TestCase):
       ads = self.ads_for(user_db)
       self.login(user_db) if user_db else self.client.get('/signout/')
       for one in ads.values():
-        if one.url:
+        if one.url.startswith('/'):
           status = self.client.get(one.url, follow_redirects=True).status_code
           self.assertEqual(status, 200, (one.kind, one.url))
 
   def test_what_is_a_secret_is_on_no_ad(self):
     poker, _runner, _founder = self.news_of_every_club()
-    # Of a closed club there is its sign and nothing else: not who won, nor when and where
-    # the next night is, and it says the same to whoever is in it. A visitor gets no sign of it.
+    # Of a closed club there is its sign, what a card table needs and nothing else: not who won,
+    # nor when and where the next night is, and it says the same to whoever is in it. A visitor
+    # gets no sign of it.
     self.assertNotIn('poker', [one.club for one in self.ads_for().values()])
-    signs = set()
+    signs, theirs = set(), {'pub', 'crisps', 'case', 'deck', 'mat', 'spare'}
     for user_db in (self.bob, poker, self.admin):
       ads = self.ads_for(user_db)
-      self.assertEqual([one.kind for one in ads.values() if one.club == 'poker'], ['pub'])
-      signs.add(self.ad(ads['pub']) + ads['pub'].why + ads['pub'].news)
+      self.assertEqual({one.kind for one in ads.values() if one.club == 'poker'}, theirs)
+      signs.add(''.join(self.ad(ads[kind]) + ads[kind].news for kind in sorted(theirs)))
       for one in ads.values():
         self.assertNotIn('Kitchen', self.ad(one), one.kind)
     [sign] = signs
@@ -28698,9 +28754,10 @@ class AppTest(unittest.TestCase):
       viewer = self.tv_viewer(self.bob, live_db)
       for seed in range(12):
         ads = tv_spots.spots(viewer, Random(seed))
-        # One about them, one of their clubs, one of the two on court and one of the rest.
+        # One about them, one of their clubs, one of the two on court, one of what is for sale
+        # and one of the rest.
         near = [one.near for one in ads]
-        self.assertEqual(near[:4], ['me', 'mine', 'court', 'rest'], seed)
+        self.assertEqual(near[:5], ['me', 'mine', 'court', 'sale', 'rest'], seed)
         self.assertEqual(len({one.kind for one in ads}), len(ads))
         self.assertLessEqual(len(ads), tv_spots.MOST)
       # What runs along the bottom, and never a word about the one that isn't there.
@@ -28735,12 +28792,175 @@ class AppTest(unittest.TestCase):
         self.assertEqual(found.show['exact'], is_exact, today)
         self.assertIn(line, self.ad(found))
 
+  def test_the_shop_of_poures_tv(self):
+    """It has nothing to sell: each thing says what can be done about it. What is for a card
+    table is only for us."""
+    from unittest import mock
+    import i18n
+    import poures_chips
+    import slam_store
+    import tv_desk
+    import tv_guide
+
+    shop = importlib.import_module('control.tv_shop')
+
+    def words(one):
+      return ' '.join(re.sub('<[^>]*>', ' ', self.ad(one)).split())
+
+    def states(user_db=None):
+      ads = self.ads_for(user_db)
+      return {name: ads[name].show['state'] for name in shop.THINGS if name in ads}
+
+    # Our own chips are on their way, and the rest is in a shop somewhere.
+    ours = {'crisps': 'soon', 'case': 'soon', 'deck': 'now', 'mat': 'now', 'spare': 'now'}
+    self.assertEqual(states(), {'shirt': 'soon'})
+    self.assertEqual(states(self.alice), ours | {'shirt': 'soon'})
+    ads = self.ads_for(self.alice)
+    for name in ('crisps', 'case'):  # not how many, nor who begins with which
+      self.assertNotRegex(words(ads[name]), r'\d', name)
+    prices = {thing.key: '%d €' % thing.shop.euros for thing in poures_chips.MISSING}
+    for name, key in (('deck', 'deck'), ('mat', 'mat'), ('spare', 'chips')):
+      self.assertIn('περίπου ' + prices[key], words(ads[name]).replace('\xa0', ' '))
+    # A tap opens our own page, where that thing is.
+    page = self.as_seen_by(self.alice, '/chips/')
+    self.assertEqual(ads['crisps'].url, '/chips/')
+    for name in ('case', 'deck', 'mat', 'spare'):
+      path, _hash, where = ads[name].url.partition('#')
+      self.assertEqual(path, '/chips/')
+      self.assertIn('id="%s"' % where, page)
+
+    # All of them together are the show of the shop channel, and nobody else has them for news.
+    for user_db, wanted in ((None, ['shirt']), (self.alice, [*ours, 'shirt'])):
+      told, rest = self.programme(user_db)
+      self.assertEqual(re.findall(r'class="tv-spot tv-(\w+)', told['sale']), wanted)
+      self.assertFalse({*shop.THINGS} & {*rest['repeats']})  # they are between the shows as well
+      for channel, lines in rest['tickers'].items():
+        found = {sign for sign, _line in lines} & {'SUPER JUMBO', 'ONE NIGHT ONLY'}
+        self.assertEqual(bool(found), channel == tv_guide.SHOP, channel)
+    [zone] = tv_guide.BY_KEY[tv_guide.SHOP].zones
+    self.assertEqual(zone.shows, ('sale',))
+
+    # The poster is ready with the draw, and then it has everybody on it.
+    slam_db = self.make_slam(self.slam_players(4))
+    one = self.ads_for()['print']
+    day = i18n.format_date(slam_store.local_date(slam_db.draw_at), 'day')
+    self.assertEqual((one.show['state'], one.show['lines']), ('soon', ['?'] * 4))
+    self.assertIn(day + ', μαζί με την κλήρωση.', words(one))
+    slam_db = self.draw_slam(slam_db)
+    one = self.ads_for()['print']
+    names = {user_db.nickname for user_db in self.slam_players(4)}
+    self.assertEqual((one.show['state'], set(one.show['lines'])), ('now', names))
+    self.assertEqual(one.url, '/slam/%s/' % slam_db.ref)
+    with mock.patch.object(shop, 'NAMES', 2):  # more than the paper has room for
+      self.assertEqual(self.ads_for()['print'].show['lines'], ['', ''])
+
+    # Nobody buys the T-shirt, once there is a night to have been to.
+    self.with_a_band()
+    self.backstage('gig/', stage='pub', where='The cellar', day=str(slam_store.today()))
+    one = self.ads_for()['shirt']
+    self.assertEqual((one.show['state'], one.url), ('never', '/tv/tour/#shirt'))
+    self.assertIn('id="shirt"', self.page('/tv/tour/'))
+
+    # What whoever runs the channel takes out is out of the show too.
+    tv_desk.turn('spot', 'deck', False, self.carol)
+    self.assertNotIn('tv-deck', self.programme(self.alice)[0]['sale'])
+
+  def test_the_real_ads_of_poures_tv(self):
+    """Each says that it is one. The site of the company opens next to the TV, in the language
+    that it has."""
+    import flask
+
+    tv_spots = importlib.import_module('control.tv_spots')
+    kinds = [kind for kind in tv_spots.KINDS if kind.sign == 'EVERCRAFT']
+    self.assertEqual([kind.name for kind in kinds], ['yacht', 'shine'])
+    for lang, address, says in (
+      ('el', 'https://evercraft.gr/', 'Αληθινή διαφήμιση'),
+      ('en', 'https://evercraft.gr/en/', 'A real ad'),
+      ('ru', 'https://evercraft.gr/en/', 'Настоящая реклама'),
+    ):
+      with self.app.test_request_context('/'):
+        flask.g.lang = lang
+        viewer = self.tv_viewer()
+        ads = [tv_spots.spot_of(kind, viewer) for kind in kinds]
+      for one in ads:
+        page = self.ad(one, lang)
+        self.assertIn('href="%s" target="_blank" rel="noopener"' % address, page)
+        self.assertIn(says, page)
+        self.assertIn('evercraft.gr', page)
+        self.assertEqual(one.news, '')
+    # Everything else stays in the window that it is in.
+    self.assertNotIn('target=', self.ad(self.ads_for()['regulars']))
+
+  def test_the_blackboard_outside_the_pub(self):
+    """Whoever may see the evenings of the Bulldogs reads the next one. All the others read
+    what no pub has ever had."""
+    from unittest import mock
+
+    board = importlib.import_module('control.tv_board')
+    self.start_bulldogs()
+    self.name_the_pub()
+    clock = mock.patch.object(board, 'datetime', wraps=datetime)
+    clock.start().utcnow.side_effect = lambda: self.now
+    self.addCleanup(clock.stop)
+
+    def board_of(user_db=None):
+      one = self.ads_for(user_db)['tonight']
+      return self.ad(one) + one.why + one.news
+
+    def reads(user_db, *texts, never=()):
+      said = board_of(user_db)
+      name = user_db.username if user_db else 'visitor'
+      for text in texts:
+        self.assertIn(text, said, name)
+      for text in never:
+        self.assertNotIn(text, said, name)
+
+    # One for each day of the week, with the one of tomorrow under it, and the two big nights.
+    monday = date(2027, 2, 1)
+    days = [monday + timedelta(n) for n in range(7)]
+    days += [date(2026, 12, 31), date(2027, 1, 1)]
+    seen = set()
+    for day in days:
+      with self.on_day(day):
+        _drawn, special, line = board.special_of(day)
+        after = board.special_of(day + timedelta(1))[1]
+        reads(None, 'Απόψε', special, line, 'Αύριο: ' + after)
+      seen.add(special)
+    self.assertEqual(len(seen), 9)
+
+    # Somebody calls an evening. It isn't on the board while it can be a slip.
+    self.tap_glass(self.fido)
+    self.send_evening(self.fido, why='Red bones')
+    founder = self.member_of('founder', 'chess', founder=True)
+    reads(self.laika, 'Τίποτα ακόμα', never=['Red bones'])
+    self.later(minutes=3)
+    never = ['Fido', 'The Fox', 'Made-up']  # who comes and where it is, for nobody
+    reads(self.laika, 'Απόψε', '21:00', 'Red bones', 'Πάτα το ποτήρι σου', never=never)
+    reads(self.fido, 'Red bones', 'Είσαι μέσα.', never=never)
+    reads(self.admin, 'Red bones', never=[*never, 'ποτήρι'])
+    for user_db in (None, self.neo, self.alice, founder):
+      reads(user_db, 'Αύριο: ', never=[*never, 'Red bones', '21:00', 'Τίποτα ακόμα'])
+    # What is made once for every TV is made for the ones outside.
+    told, rest = self.programme(self.fido)
+    self.assertNotIn('Red bones', ' '.join(told.values()) + repr(rest))
+
+    # One about a summit is an evening like the rest, for whoever knows better too.
+    self.model.Summit(name='Somewhere', year=2024, user_keys=[self.fido.key]).put()
+    self.send_evening(self.fido, what='summit', why='The next peak')
+    self.assertEqual(self.evening().what, 'summit')
+    reads(self.fido, 'Επειδή είναι Πέμπτη', never=['The next peak', 'Summit', 'summit'])
+
+    # And when it is off, so is the board.
+    self.tap_glass(self.fido, out=True)
+    reads(self.fido, 'Τίποτα ακόμα', never=['Επειδή είναι'])
+
   def test_an_empty_club_has_a_channel_too(self):
     for user_db in (self.admin, self.alice, self.carol):
       user_db.key.delete()
     self.bob.elo = float(self.config.START_ELO)
     self.bob.put()
     always = {'watch', 'vhs', 'agents', 'regulars', 'winner', 'poures', 'smash', 'painting'}
+    always |= {'tonight', 'yacht', 'shine', 'shirt'}
     self.assertEqual(set(self.ads_for()), always)
     self.assertEqual(self.on_the_channel(self.app.test_client()), '')
 
@@ -41464,7 +41684,7 @@ class AppTest(unittest.TestCase):
           mock.patch.object(page, broken, side_effect=ValueError),
           self.assertLogs(level='ERROR'),
         ):
-          self.assertIn('class="tv-spot tv-winner"', self.client.get('/tv/').text)
+          self.assertIn('class="tv-spot tv-', self.client.get('/tv/').text)
 
   def test_whoever_watches_a_poker_night_hears_of_it_twice(self):
     from unittest import mock
@@ -51118,7 +51338,12 @@ class AppTest(unittest.TestCase):
 
     # There is no photo yet, and this is there for everybody.
     page = photos()
-    self.assertEqual(re.findall(r'<h3>(.+)</h3>', page), ['1983', '1952'])
+    # Under the oldest one it goes on, long before anybody.
+    self.assertEqual(re.findall(r'<h3>(.+)</h3>', page), ['1983', '1952', 'Πολύ πριν από εμάς'])
+    self.assertEqual(
+      re.findall(r'data-dinosaur="(.+?)"', page),
+      ['bird', 't-rex', 'triceratops', 'brachiosaurus', 'stegosaurus', 'eoraptor'],
+    )
     self.assertIn('Γεννήθηκες εσύ!', page)
     self.assertIn('Γεννήθηκε η Θεία Ρένα στοπ', page)
     self.assertNotIn('Ίρις', page)
@@ -51133,7 +51358,7 @@ class AppTest(unittest.TestCase):
       },
     )
     page = photos()
-    self.assertEqual(re.findall(r'<h3>(.+)</h3>', page), ['2023', '2012', '1983', '1952'])
+    self.assertEqual(re.findall(r'<h3>(.+)</h3>', page)[:-1], ['2023', '2012', '1983', '1952'])
     # Both photos of that day say whose birthday it is when they are large, and the first
     # on the page too.
     self.assertEqual(page.count('data-summit-photo="8 Μαρτίου 2012 · 🎂 Θεία Ρένα, 60"'), 2)

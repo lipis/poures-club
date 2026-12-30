@@ -41,6 +41,7 @@ from . import tv_spots
 from .bet import bet_url
 from .secret_page import open_keys
 from .secret_page import words_of
+from .tv_shop import THINGS
 from .tv_shows import CLUB_NAMES
 from .tv_shows import name_of
 from .tv_shows import on_the_wall
@@ -55,12 +56,13 @@ MOVING = ('dinner_news', 'board', 'halftime', 'champion', 'title_match')
 DINNER = 'dinner_news'
 # Ads that are no news: they are about whoever watches, or about nothing at all, or somebody else
 # is in them every time.
-NO_NEWS = ('agents', 'pub', 'winner', 'poures', 'crazy', 'figure', tv_gallery.NAME)
+NO_NEWS = ('agents', 'pub', 'winner', 'poures', 'crazy', 'figure', tv_gallery.NAME, *THINGS)
 # Shows that say on the first of their posters who they are about today.
 WHO = ('crazy', 'figures')
 # Ads that are on between the shows as well, though a show has them: they can't be on enough.
-AGAIN = (DINNER, 'gig', 'track', 'flyer', 'crazy', 'figure')
-SHOPPING = ('perfume', 'watch', 'bet', 'pub', 'wanted')
+AGAIN = (DINNER, 'gig', 'track', 'flyer', 'crazy', 'figure', *THINGS)
+# What runs along the bottom of the shop channel.
+SHOPPING = (*THINGS, 'perfume', 'watch', 'bet', 'pub', 'wanted')
 
 # When something happens, every set that is on asks for the next programme in the same seconds.
 # One of them writes it and the rest wait for that one.

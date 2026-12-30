@@ -17,6 +17,8 @@ sys.path.insert(0, MAIN)
 import bulldogs  # noqa: E402
 import i18n  # noqa: E402
 import model  # noqa: E402
+import panta_rhei  # noqa: E402
+import worlds  # noqa: E402
 
 THURSDAY = date(2027, 1, 7)
 FRIDAY = THURSDAY + timedelta(days=1)
@@ -259,6 +261,62 @@ class PageTest(unittest.TestCase):
     evening_db.what, evening_db.why = bulldogs.BEERS, ''
     self.assertEqual(self.why(evening_db), 'Επειδή είναι Πέμπτη')
 
+  def test_as_dogs_we_have_seven_a_year(self):
+    born = user(7, 'Balto', birthday=date(1990, 1, 7))
+    first = date(2027, 1, 1)
+    year = [first + timedelta(days=n) for n in range(365)]
+    found = [day for day in year if bulldogs.dog_birthdays_on(day, [born, REX])]
+    self.assertEqual(
+      [(day.month, day.day) for day in found],
+      [(2, 28), (4, 21), (6, 13), (8, 4), (9, 25), (11, 16)],
+    )
+    # On the seventh, their real one, they are one of us.
+    self.assertEqual(bulldogs.birthdays_on(THURSDAY, [born, REX]), [born])
+    self.assertEqual(bulldogs.dog_birthdays_on(THURSDAY, [born, REX]), [])
+
+  def test_the_days_are_those_of_their_own_page(self):
+    """Everybody's own worlds count the years of a dog too (worlds.py)."""
+    for birthday in (date(1990, 1, 7), date(1988, 2, 29), date(1979, 12, 31)):
+      born = user(7, 'Balto', birthday=birthday)
+      life = worlds.Life(datetime.combine(birthday, time(12)), NOW)
+      theirs = {
+        panta_rhei.to_local(life.at(worlds._dog(years))).date()
+        for years in range(1, 60 * worlds.DOG)
+      }
+      for n in range(3 * 366):
+        day = THURSDAY + timedelta(days=n)
+        ours = [*bulldogs.birthdays_on(day, [born]), *bulldogs.dog_birthdays_on(day, [born])]
+        self.assertEqual(len(ours), day in theirs, (birthday, day))
+
+  def test_the_reason_can_be_a_dog(self):
+    def label(*regulars, now=NOW, **said):
+      evening_db.populate(**{'what': '', 'why': '', **said})
+      return bulldogs.label(evening_db, [*self.regulars, *regulars], now)
+
+    evening_db = evening(THURSDAY, REX)
+    balto = user(7, 'Balto', birthday=date(1990, 11, 16))
+    togo = user(8, 'Togo', birthday=date(1985, 8, 3))
+    hachi = user(9, 'Hachi', birthday=date(1980, 1, 7))
+    both = (bulldogs.BONE, 'Σκυλίσια γενέθλια: Balto, Togo')
+    self.assertEqual(label(balto, togo), both)
+    self.assertEqual(label(balto, hachi), (bulldogs.PARTY, 'Γενέθλια: Hachi'))
+    # They can make it a party, and it is still for the same two. The form starts with beers.
+    self.assertEqual(label(balto, togo, what=bulldogs.PARTY), both)
+    self.assertEqual(label(what=bulldogs.PARTY), (bulldogs.PARTY, 'Γιορτή'))
+    self.assertEqual(bulldogs.kind_of(evening(THURSDAY, REX), [balto]), bulldogs.BEERS)
+    # Any other reason comes first, and has the beer mat of what they said it is.
+    self.assertEqual(label(balto, why='It rained'), (bulldogs.BEERS, 'It rained'))
+    self.assertEqual(label(balto, what=bulldogs.MEETING), (bulldogs.MEETING, 'Meeting'))
+    # The morning after, only those who were there have had one.
+    after = at(FRIDAY, 12)
+    self.assertEqual(label(balto, togo, now=after), (bulldogs.BEERS, 'Επειδή ήταν Πέμπτη'))
+    evening_db.going_keys.append(togo.key)
+    self.assertEqual(label(balto, togo, now=after), (bulldogs.BONE, 'Σκυλίσια γενέθλια: Togo'))
+
+  def test_the_days_ahead_at_the_start_of_a_line(self):
+    said = [bulldogs.day_text(THURSDAY + timedelta(days=n), NOW) for n in range(4)]
+    self.assertEqual(said, ['Απόψε', 'Αύριο', 'Σάββατο', 'Κυριακή'])
+
   def test_whoever_doesnt_hear_of_the_summits(self):
     evening_db = evening(THURSDAY, REX, what=bulldogs.SUMMIT, why='The next one', note='Far away')
     self.assertEqual(bulldogs.said(evening_db), (bulldogs.SUMMIT, 'The next one', 'Far away'))
@@ -307,7 +365,7 @@ class PageTest(unittest.TestCase):
     self.assertIsNone(bulldogs.pub(''))
 
   def test_all_that_it_can_be_is_drawn_and_in_every_language(self):
-    for key, name in bulldogs.WHAT:
+    for key, name in (*bulldogs.WHAT, (bulldogs.BONE, '')):
       self.assertTrue(
         os.path.exists(os.path.join(MAIN, 'static', 'img', 'bulldogs', key + '.svg')), key
       )

@@ -129,14 +129,15 @@ def day_or_404(text):
 def row(evening_db, room, people):
   """An evening, as the page shows it to this member."""
   day, me, now = bulldogs.day_of(evening_db), room.me, room.now
+  mat, title = bulldogs.label(evening_db, room.members, now, room.hush)
   return {
     'day': day,
     'when': bulldogs.when_text(evening_db, now),
     'at': bulldogs.to_local(evening_db.starts_at),
     'coming': bulldogs.is_coming(evening_db, now),
     'by': people.get(evening_db.user_key),
-    'kind': bulldogs.kind_of(evening_db, room.members, room.hush),
-    'title': bulldogs.reason(evening_db, room.members, now, room.hush),
+    'mat': mat,
+    'title': title,
     'note': bulldogs.said(evening_db, room.hush)[2],
     'going': [people[key] for key in evening_db.going_keys if key in people],
     'is_in': me.key in evening_db.going_keys,
@@ -158,11 +159,13 @@ def week(room, by_day):
     cells.append(
       {
         'day': day,
+        'when': bulldogs.day_text(day, room.now),
         'short': bulldogs.short_day(day),
         'count': count,
         'level': round(max(0.25, min(1, count / max(1, len(room.members)))), 2) if count else 0,
         'is_in': bool(one) and one['is_in'],
         'birthday': util.names_of(bulldogs.birthdays_on(day, room.members)),
+        'dog': util.names_of(bulldogs.dog_birthdays_on(day, room.members)),
       }
     )
   return cells

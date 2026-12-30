@@ -48,7 +48,10 @@ Poures TV is many small files. `tv_guide.py` has the channels and what is on at 
 `crazy.py` is what it takes to be one of the crazy ones, and they (`control/tv_crazy.py`) and
 the public figures (`control/tv_figures.py`) are a show and an ad each. So are the works of
 art of `paintings.py` (`control/tv_gallery.py`), and at the end of every second break the
-browser puts one more of them on by itself (`site/tv-programme.ts`).
+browser puts one more of them on by itself (`site/tv-programme.ts`). What the shop has is in
+`control/tv_shop.py`, the blackboard of the pub in `control/tv_board.py` and the real ads in
+`control/tv_friends.py`. What is for sale is never on twice in a row: the browser keeps it apart
+(`site/tv-turns.ts`), because only the browser knows what has really been on.
 `control/tv_programme.py` puts all of it on a page, `tv_desk.py` is what somebody has changed
 by hand, and `control/tv_owner.py` the control room that they do it from. `site/tv-window.ts`
 takes the picture out of the browser. `tv_follows.py` is who follows what, and
@@ -182,7 +185,9 @@ anything that needs a manual step in the Google Cloud console.
 - **Nothing in the browser is called an ad**, or a blocker hides it. On Poures TV they are
   spots, in the addresses and the classes too. A new one is a function in
   `control/tv_spots.py`, a template in `tv/spot/` and its look in `tv-spots.css`, and it
-  asks the same check as the page that it opens.
+  asks the same check as the page that it opens. A new thing in the shop is one in
+  `control/tv_shop.py`, with its name in `THINGS`, its picture in `tv/goods.html` and its stage
+  in `tv-shop.css`.
 - **Whatever is on the screen of Poures TV is also in a window of 432 by 270**, that somebody
   sees from the corner of an eye. It is the same template, so look at it there too:
   `/tv/window/`. A match in it is `live/part.html` with `alone`, and what is under the

@@ -20,8 +20,8 @@
 
 ## One that is over, on the wall.
 # macro souvenir(one)
-  <li class="dogs-mat is-{{one.kind}}">
-    {{mat(one.kind)}}
+  <li class="dogs-mat is-{{one.mat}}">
+    {{mat(one.mat)}}
     <span class="dogs-date">{{one.day|date_text('short')}}</span>
     <h3>{{one.title}}</h3>
     # if one.note
@@ -80,14 +80,15 @@
 # endmacro
 
 ## The week on the blackboard: a glass for every day, as full as the pub will be. A tap on one
-## and they are in, another one and they are out.
+## and they are in, another one and they are out. Under it is whose birthday it is on a day that
+## nobody has called yet, as one of us or as a dog.
 # macro board()
   <section class="dogs-board" id="when">
     <h2>{{_('Πότε πάμε;')}}</h2>
     <ol class="dogs-week">
       # for cell in week
         # set says = cell.day|date_text('weekday') ~ ': ' ~ plural(cell.count, '1 μέσα', '{n} μέσα').format(n=cell.count)
-        <li class="{{'is-in' if cell.is_in}} {{'is-on' if cell.count}} {{'is-party' if cell.birthday}}">
+        <li class="{{'is-in' if cell.is_in}} {{'is-on' if cell.count}} {{'is-party' if cell.birthday else 'is-bone' if cell.dog}}">
           # if is_member
             <form method="POST" action="{{room.url('bulldogs_in', day=cell.day.isoformat())}}" hx-swap="innerHTML show:none">
               {{tap.csrf_token}}
@@ -103,7 +104,18 @@
       # endfor
     </ol>
     # for cell in week if cell.birthday and not cell.count
-      <p class="dogs-cake"><span class="bi bi-cake2-fill" aria-hidden="true"></span> {{cell.day|date_text('weekday')}}: {{_('γενέθλια έχει {names}', names=cell.birthday)}}</p>
+      <p class="dogs-cake"><span class="bi bi-cake2-fill" aria-hidden="true"></span> {{cell.when}}: {{_('γενέθλια έχει {names}', names=cell.birthday)}}</p>
+    # endfor
+    # for cell in week if cell.dog and not cell.count
+      <p class="dogs-cake is-bone">{{dogs.bone()}} {{cell.when}}: {{_('σκυλίσια γενέθλια έχει {names}', names=cell.dog)}}</p>
+      # if loop.last
+        <p class="dogs-seven">
+          {{_('Εφτά τον χρόνο ο καθένας. Έτσι μετράνε οι σκύλοι.')}}
+          # if is_member and not room.me.birthday and not room.demo
+            <a href="{{url_for('profile')}}#birthday">{{_('Βάλε τα γενέθλιά σου')}}</a>
+          # endif
+        </p>
+      # endif
     # endfor
     # if plans
       <ul class="dogs-plans">

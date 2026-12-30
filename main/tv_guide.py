@@ -34,6 +34,9 @@ running all the time").
    forget to put in a bit of Picasso, some work of art, irrelevant"). Every second break ends
    with one, wherever there are breaks (site/tv-programme.ts), and nothing says so before. A few
    together are a show, at the hours when people sit around a table.
+10. The shop has the things of the club, and says of each what can be done about it (Lipis, the
+   same day: "put the chips and the new set and everything as a buy now, coming soon and stuff
+   like that in the TV").
 
 What is in a show is in control/tv_shows.py and control/tv_kids.py. One with nothing to tell
 isn't on, and nobody notices: the programme closes the gap by itself. So a show that is only
@@ -205,7 +208,7 @@ CHANNELS = (
     best=('event',),
   ),
   # The one for whoever wants more ads.
-  Channel(SHOP, 'Τηλεαγορά', 'shop', (Zone(0, 'Ανοιχτά όλο το 24ωρο', ()),)),
+  Channel(SHOP, 'Τηλεαγορά', 'shop', (Zone(0, 'Ανοιχτά όλο το 24ωρο', ('sale',), 5),)),
   Channel(
     NEW_YORK,
     'New York',

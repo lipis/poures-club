@@ -109,8 +109,13 @@ The short list. If you want to change something here, talk about it first.
   with a number that is on the site already. Of a match that nobody expected only the one who
   won has a name.
 - **The kids' channel asks for nothing.** No ads, no bets, no names, and nobody has to read.
-- **The ads on Poures TV are ours.** They are news of the clubs, with no advertiser behind
-  them. They are picked for whoever watches, and nobody fills in what they like.
+- **The ads on Poures TV are ours.** They are news of the clubs, and nobody has paid for one.
+  They are picked for whoever watches, and nobody fills in what they like. The few real ones are
+  for the work of somebody from the club. They say so on the screen, and they say what the
+  company says of itself: no offer, no price and nobody's opinion.
+- **The shop of Poures TV takes no money.** "Buy now" leads to a page of ours that says who has
+  the thing, and the club gets nothing for it. What isn't ready says "coming soon", without a
+  day that nobody has promised.
 - **A work of art on Poures TV needs no reason.** It has nothing to do with us, and it says so.
   All of them belong to everybody: whoever painted them died more than seventy years ago. Of
   Picasso's there is nothing before 2044, only a canvas of ours in his manner.
@@ -273,7 +278,9 @@ The short list. If you want to change something here, talk about it first.
   bets on their TV either.
 - An ad on Poures TV says why you see it, and nothing that you can't find on the site
   yourself, unless whoever it is about put it there. What you skip or open stays in your
-  browser, and the site only counts how many did.
+  browser, and the site only counts how many did. A real one doesn't say whose company it is.
+- The blackboard of the pub says the next evening to whoever sees it on the site, and never who
+  comes. The others get a joke, the same one whether there is an evening or not.
 - The paparazzi of Poures TV need a yes, because everybody watches it. The two of a bet have
   to agree about their dinner, and whoever joins them speaks for their own name. No answer is
   not a yes, and everybody can change their mind.

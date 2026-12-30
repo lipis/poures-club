@@ -1,0 +1,234 @@
+/* Long before the oldest year of a family (family_deep.py). The line of the years goes on,
+   dotted, and the ground gets darker the deeper it goes. No text under 15px here either. */
+.family-deep {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 4px 0 26px;
+  padding: 26px 0 0 24px;
+  scroll-margin-top: 84px;
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    border-left: 3px dotted var(--oc-teal-5);
+  }
+  h3,
+  h4,
+  h5,
+  p {
+    margin: 0;
+    text-align: left;
+  }
+}
+.deep-guide {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  h3 {
+    color: inherit;
+    font-size: 25px;
+  }
+  p {
+    font-size: 17px;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+}
+.deep-bird {
+  flex: none;
+  width: 92px;
+  padding: 0;
+  border: 0;
+  background: none;
+  touch-action: manipulation;
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}
+.deep-age {
+  --ground-color: var(--oc-lime-6);
+  --sky-color: color-mix(in srgb, var(--oc-cyan-1) 80%, var(--oc-white));
+  --earth: color-mix(in srgb, var(--oc-orange-9) 38%, var(--oc-gray-8));
+  padding: 16px 14px 14px;
+  border-radius: 20px;
+  background: var(--earth);
+  color: var(--oc-white);
+  &[data-depth='2'] {
+    --ground-color: var(--oc-green-6);
+    --sky-color: color-mix(in srgb, var(--oc-yellow-1) 80%, var(--oc-white));
+    --earth: color-mix(in srgb, var(--oc-orange-9) 30%, var(--oc-gray-9));
+  }
+  &[data-depth='3'] {
+    --ground-color: var(--oc-orange-6);
+    --sky-color: color-mix(in srgb, var(--oc-orange-1) 80%, var(--oc-white));
+    --earth: color-mix(in srgb, var(--oc-red-9) 22%, var(--oc-gray-9));
+  }
+  h4 {
+    color: inherit;
+    font-size: 21px;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  @media (--tablet-up) {
+    padding: 22px 22px 20px;
+    h4 {
+      font-size: 26px;
+    }
+  }
+}
+.deep-remark {
+  max-width: 640px;
+  padding-top: 4px;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.deep-row {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+  @media (--tablet-up) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+.deep-card {
+  display: grid;
+  grid-template-rows: 1fr auto auto auto;
+  gap: 2px;
+  max-width: 760px;
+  container-type: inline-size;
+  h5 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 10px;
+    margin-top: 10px;
+    color: inherit;
+    font-size: 21px;
+    line-height: 1.3;
+    span {
+      color: var(--oc-yellow-3);
+      font-size: 17px;
+    }
+  }
+  p {
+    font-size: 16px;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+  .deep-means {
+    color: var(--oc-yellow-1);
+    font-family: var(--font-family-hand);
+    font-size: 19px;
+    line-height: 1.3;
+  }
+}
+/* A metre is as wide everywhere on it. */
+.deep-stage {
+  --metre: calc(100cqw / var(--ground));
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  overflow: hidden;
+  width: 100%;
+  min-height: 170px;
+  padding: 26px calc(0.35 * var(--metre)) 12px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(transparent calc(100% - 20px), var(--ground-color) 0), var(--sky-color);
+  touch-action: manipulation;
+  &:focus-visible {
+    outline: 3px solid var(--oc-yellow-4);
+    outline-offset: 3px;
+  }
+  > img {
+    display: block;
+    flex: none;
+    width: calc(var(--long) * var(--metre));
+    height: auto;
+    transform-origin: 40% 100%;
+  }
+  @media (hover: hover) {
+    &:hover > img {
+      rotate: -1deg;
+    }
+  }
+}
+/* Whoever is looking: their own face, and as tall as they are. */
+.deep-me {
+  --size: calc(var(--tall) * var(--metre));
+  display: grid;
+  flex: none;
+  justify-items: center;
+  width: calc(0.42 * var(--size));
+  height: var(--size);
+  grid-template-rows: 42% 58%;
+  .family-face {
+    z-index: 1;
+    width: calc(0.42 * var(--size));
+    height: calc(0.42 * var(--size));
+    margin: 0;
+    border: 0;
+    border-radius: 26%;
+    box-shadow: 0 0 0 max(1px, 0.012 * var(--size)) var(--oc-white);
+    font-size: calc(0.24 * var(--size));
+    line-height: calc(0.42 * var(--size));
+  }
+  /* The shirt, and two legs. */
+  i {
+    width: 74%;
+    height: 100%;
+    background:
+      linear-gradient(var(--oc-red-6), var(--oc-red-6)) 0 0 / 100% 56% no-repeat,
+      linear-gradient(90deg, var(--oc-indigo-8) 42%, transparent 0 58%, var(--oc-indigo-8) 0) 0 100% / 100% 46% no-repeat;
+    border-radius: 24% 24% 0 0 / 14% 14% 0 0;
+  }
+}
+.deep-day {
+  align-content: center;
+  grid-template-rows: auto auto;
+  dl {
+    display: grid;
+    gap: 6px;
+    margin: 8px 0 0;
+  }
+  dl > div {
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr);
+    align-items: baseline;
+    gap: 12px;
+    padding: 9px 14px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--oc-white) 10%, transparent);
+    font-size: 16px;
+    line-height: 1.4;
+    &.is-us {
+      background: var(--oc-yellow-4);
+      color: var(--oc-gray-9);
+      font-weight: 700;
+    }
+  }
+  dt {
+    font-family: var(--font-family-display);
+    font-size: 21px;
+    font-variant-numeric: tabular-nums;
+  }
+  dd {
+    margin: 0;
+  }
+}
+.is-crooked .family-deep {
+  .deep-guide {
+    color: var(--oc-violet-0);
+  }
+  &::before {
+    border-color: var(--oc-violet-5);
+  }
+}

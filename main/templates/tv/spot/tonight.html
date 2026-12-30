@@ -1,0 +1,16 @@
+## The blackboard outside the pub of the Bulldogs (control/tv_board.py), next to the dog.
+# import 'tv/chalk.html' as chalk
+<div class="ts-say ts-box pb-board is-{{show.drawn}}">
+  # if show.lights
+    {{chalk.lights()}}
+  # endif
+  <p class="pb-when">{{show.when}} <b>{{show.hour}}</b></p>
+  <p class="ts-head">{{show.title}}</p>
+  # if show.line
+    <p class="ts-line">{{show.line}}</p>
+  # endif
+  {{chalk.doodle(show.drawn)}}
+  # if show.foot
+    <p class="pb-foot">{{show.foot}}</p>
+  # endif
+</div>

@@ -42,6 +42,7 @@ import {initRally} from './rally';
 import {initRain} from './rain';
 import {initRoad} from './road';
 import {initRockets} from './rockets';
+import {initDinosaurs} from './dinosaurs';
 import {initSanta} from './santa';
 import {initEggs, initEggsPage} from './eggs';
 import {
@@ -204,6 +205,7 @@ export const initPage = (): void => {
   initFar();
   initFlight();
   initRockets();
+  initDinosaurs();
   initSanta();
   initGooglePhotos();
   initGusStory();
