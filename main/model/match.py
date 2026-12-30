@@ -95,10 +95,10 @@ class Match(model.Base):
 
   @property
   def is_on(self):
-    """It ended too early and they play on (live_store.go_on()), so nobody hears how it
-    went yet."""
+    """It was saved too early and they play on, live (live_store.restart()), so nobody hears
+    how it went yet."""
     live_db = self.live_key.get() if self.live_key else None
-    return bool(live_db and live_db.status == 'on')
+    return bool(live_db and live_db.is_open)
 
   FIELDS = {
     'user_key': fields.Key,

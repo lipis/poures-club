@@ -106,6 +106,11 @@ class User(model.Base):
   named_poures = ndb.BooleanProperty(default=False, verbose_name='Godfather')
   # The owner of Stoixismash (slips.py). Admin only, and one member at a time, like the last one.
   owns_smash = ndb.BooleanProperty(default=False, verbose_name='Owner of Stoixismash')
+  # The roster of Stoixismash (chips.py): '' for whoever has nothing to do with it and for a
+  # member who is on it as such, 'asked' once they signed, and 'in' or 'out' by its owner.
+  smash = ndb.StringProperty(default='')
+  smash_signed = ndb.DateTimeProperty(indexed=False)
+  smash_agreed = ndb.DateTimeProperty(indexed=False)
   # The Poures Academy (academy.py): the place of the branch that they own, as an admin typed
   # it, or with the next one the branch that they co-own and run the tennis of. Admin only.
   academy = ndb.StringProperty(default='', verbose_name='Poures Academy')

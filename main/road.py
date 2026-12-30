@@ -1,13 +1,13 @@
 """The runs and the rides of one member, on a hidden page (secret_pages.py), next to those of
 the one who has /42195/ (my_runs.py). As over there, whoever has the address may
-look, so its words never say "you": only the letter on top does, to the one who
-rides.
+look, so its words are about the one who rides and never say "you". On top they are for
+the fans, who get ready for the year that comes: season().
 
 As over there, nothing of it is in the code. All of it comes in one file that the
 page takes and keeps in the datastore (control/road.py): the runs, the rides, the
-trips of many days, the photos and the few words on top. clean() has what is in it
-and does the slow drawings, once and for all, and hide_doors() takes out of them where
-somebody lives (doors.py).
+trips of many days, the photos and all there is to say about them (road_life.py).
+clean() has what is in it and does the slow drawings, once and for all, and hide_doors()
+takes out of them where somebody lives (doors.py).
 
 A new file takes the place of the old one: it always has everything.
 """
@@ -22,6 +22,7 @@ import re
 import doors
 import greek
 import my_runs
+import road_life
 
 RIDER = 'lypis'  # whose they are
 
@@ -32,7 +33,6 @@ SERIES = 200000, 300000, 400000, 600000
 PHOTO_BYTES = 1000 * 1000  # the most of a photo, as an entity holds 1 MB
 STEEP = 1000  # metres up in a day that make it a day on a mountain
 REST_DAYS = 1  # between two trips that are one journey
-CHASE = timedelta(days=50 * 365)  # nobody runs after somebody for longer
 RIDGES = 40  # mountains in the picture of them all
 JUMP = 150  # metres up at once that are a mistake
 EVERY_DAY = 366  # of the calendar, with the one of the leap years
@@ -72,7 +72,8 @@ SAME_TIME = timedelta(minutes=5)
 SIDE_BY_SIDE = 60
 SAME_LENGTH = 0.03
 
-WORDS = ('kicker', 'letter', 'sign')
+# The fans, as they are next to each other in img/road/fans.svg.
+FANS = 'sign', 'bell', 'scarf', 'phone', 'horn', 'flag', 'heart', 'arms'
 
 
 def can_add(user_db):
@@ -146,13 +147,14 @@ def clean_photo(row):
 
 
 def clean(data):
-  """An uploaded file as (runs, rides, rest, JPEGs of the photos), or ValueError.
+  """An uploaded file as (runs, rides, rest, all the photos and then the pictures), or
+  ValueError.
 
   Runs are those of my_runs.clean(). The ones on a mountain come with their
   `heights`, that go in the rest: {id: heights}. A trip is a ride of many days:
   each day with its part of the road, names (Greek, English) of where each began
-  and of where the last one ended, and land, the coast around it. Words are
-  {language: {kicker, letter, sign}}."""
+  and of where the last one ended, and land, the coast around it. What `life` and
+  `pictures` are is in road_life.py."""
   try:
     found = my_runs.clean(data)
     heights = {
@@ -163,9 +165,10 @@ def clean(data):
     rides = [clean_ride(row) for row in data['rides']]
     trips = [clean_trip(row) for row in data.get('trips') or []]
     photos = [clean_photo(row) for row in data.get('photos') or []]
-    words = {
-      lang: {key: str(data['words'][lang][key])[:400] for key in WORDS} for lang in ('el', 'en')
+    pictures = {
+      str(name): road_life.clean_picture(row) for name, row in (data.get('pictures') or {}).items()
     }
+    life = road_life.clean(data.get('life'), pictures, found['runs'] + rides)
   except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError) as error:
     raise ValueError('Not a file of runs and rides') from error
   if {trip['id'] for trip in trips} - {ride['id'] for ride in rides}:
@@ -180,11 +183,16 @@ def clean(data):
     'trips': sorted(trips, key=lambda trip: (-int(start(trip)[:4]), start(trip))),
     'long': long_rides(rides, trips),
     'photos': [photo for photo, _ in photos],
-    'words': words,
+    # They are kept behind the photos: index is where.
+    'pictures': {
+      name: dict(one, index=index)
+      for index, (name, (one, _)) in enumerate(pictures.items(), len(photos))
+    },
+    'life': life,
     'heights': heights,
     'box': my_runs.map_box(runs),
   }
-  return runs, rides, rest, [jpeg for _, jpeg in photos]
+  return runs, rides, rest, [one for _, one in photos + list(pictures.values())]
 
 
 ###############################################################################
@@ -196,6 +204,11 @@ def km(rows):
 
 def hours(rows):
   return sum(row['s'] for row in rows) / 3600
+
+
+def season(today):
+  """The year that the fans get ready for: this one until the summer, and then the next."""
+  return today.year + (today.month > 6)
 
 
 def years(runs, rides, until):
@@ -682,30 +695,6 @@ def same_races(runs, others):
         }
       )
   return found
-
-
-def head_start(runs, others):
-  """How many runs there were before the first one of the other."""
-  return sum(run['at'] < others[0]['at'] for run in runs) if others else 0
-
-
-def caught_in(runs, others, until):
-  """The year in which the other will have run as many kilometres, if the distance
-  goes on closing as it has since the other's first run. None if it doesn't close,
-  if it already has or if it takes too long. Until is the last day that is known
-  of both: weeks without a run count too."""
-  if not others:
-    return None
-  first = others[0]['at']
-  meters = lambda ran, since='': sum(
-    run['m'] for run in ran if since <= run['at'] and my_runs.day_of(run) <= until
-  )
-  left = meters(runs) - meters(others)
-  closed = meters(others) - meters(runs, first)
-  if left <= 0 or closed <= 0:
-    return None
-  days = (until - my_runs.day_of(others[0])).days * left / closed
-  return (until + timedelta(days=days)).year if days <= CHASE.days else None
 
 
 def photo_of(photos, run):

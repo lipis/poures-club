@@ -37,8 +37,8 @@ cron:
   - description: poker-forgotten
     url: /admin/cron/poker-forgotten/
     schedule: every 1 hours
-  # The live tennis matches nobody has touched for hours are saved, or go away
-  # when no set was finished (live_store.close_forgotten). Quiet otherwise.
+  # The live tennis matches nobody has touched for hours are over, and saved if a set
+  # was finished (live_store.close_forgotten). Quiet otherwise.
   - description: live-forgotten
     url: /admin/cron/live-forgotten/
     schedule: every 1 hours

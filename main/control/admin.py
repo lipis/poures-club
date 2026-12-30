@@ -448,9 +448,8 @@ def admin_cron_poker_forgotten():
 @app.route('/admin/cron/live-forgotten/')
 @auth.cron_required
 def admin_cron_live_forgotten():
-  """Every hour: the live tennis matches nobody has touched for a while. With a
-  finished set they are saved, without one they go away
-  (live_store.close_forgotten)."""
+  """Every hour: the live tennis matches that nobody has touched for so long that nobody
+  still plays them. With a finished set they are saved (live_store.close_forgotten)."""
   import live_store
 
   line = 'cron.live-forgotten saved=%d deleted=%d' % live_store.close_forgotten(datetime.utcnow())

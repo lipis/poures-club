@@ -42,6 +42,9 @@ who took it back and when, 'gone': True if something else took its place} and, b
 - fix: the score by hand: 'sets' (the games of every set, the one they play
   last) and, when somebody counts them, 'points' and 'server'. It can be the first
   tap too, of a match that was on before anybody opened it here.
+- had: the 'sets' that each has won by now, out of a match that somebody wrote down by hand
+  (live_store.py). Nobody knows the games of the ones that weren't counted here. 'on': and
+  they still play, so nobody has won it yet, however many they are.
 The matches of the first evening have three more, from when the serve counted too:
 see do_fault().
 
@@ -58,6 +61,7 @@ import functools
 SERVE, POINT, GAME, SET = 'serve', 'point', 'game', 'set'
 ENDS, SUPER, MORE, FIX = 'ends', 'super', 'more', 'fix'
 KINDS = [SERVE, POINT, GAME, SET, ENDS, SUPER, MORE, FIX]
+HAD = 'had'  # no button says it
 
 CHANGEOVER = 60  # seconds of rest at a change of ends (Lipis, 2026-12-27)
 SET_BREAK = 180  # and after a set (Lipis, 2026-12-27)
@@ -79,6 +83,7 @@ TIME_FORMAT = '%Y-%m-%dT%H:%M:%S'
 # `side` as in an action, and `kind`, or UNDO.
 Already = collections.namedtuple('Already', 'by kind side')
 UNDO, REDO = 'undo', 'redo'
+NOBODY = -1  # see shown_sets()
 
 
 def stamp(value):
@@ -102,10 +107,11 @@ def set_winner(games):
 
 
 def typed_winner(sets, number, games):
-  """set_winner() of a set typed by hand. A super tie-break has the games of none,
-  1-0, so it counts only as the one that was played."""
-  if number < len(sets) and sets[number]['super'] and sets[number]['games'] == list(games):
-    return sets[number]['winner']
+  """set_winner() of a set typed by hand. A super tie-break has the games of none, 1-0, and
+  so has a set that nobody counted, so it counts only as the one that was played."""
+  one = sets[number] if number < len(sets) else None
+  if one and (one['super'] or one['bare']) and one['games'] == list(games):
+    return one['winner']
   return set_winner(games)
 
 
@@ -141,7 +147,9 @@ class Score:
     self.by = None  # what they count: every POINT, GAME or SET, as the last tap did
     self.server = None  # who serves this game (a tie-break: who started it)
     self.left = 0  # who plays on the left of the chair
-    self.sets = []  # the finished ones: games, tiebreak, winner, seconds
+    # The finished ones: games, tiebreak, super, winner, seconds, and bare when nobody knows
+    # its games (do_had()).
+    self.sets = []
     self.games = [0, 0]
     self.points = [0, 0]
     self.super = False  # this set is a super tie-break
@@ -152,7 +160,7 @@ class Score:
     self.book = []  # every game with its points, for "point by point"
     self.line = []  # side 0's chance to win, from the first serve on, tap by tap
     self.trail = []  # and what the score was then
-    self.marks = []  # where on that line each set ended
+    self.marks = []  # where on that line each set began: (the step, its number)
     self.count = new_count()
     self.set_counts = collections.defaultdict(new_count)  # the same for each set
     self.runs = {POINT: [0, 0], GAME: [0, 0]}  # in a row, now
@@ -221,20 +229,20 @@ class Score:
 
   def all_games(self):
     """How many games they have played, a tie-break is one too."""
-    return sum(sum(one['games']) for one in self.sets) + sum(self.games)
+    return sum(sum(games_of(one)) for one in self.sets) + sum(self.games)
 
   def changes(self):
     """How many times they have changed ends, by the score alone."""
-    played = [one['games'] for one in self.sets] + [self.games]
+    played = [games_of(one) for one in self.sets] + [self.games]
     ties = [sum(one['tiebreak']) - 1 for one in self.sets if one['tiebreak']]
     ties += [sum(self.points)] if self.tiebreak else []
     count = sum((sum(games) + 1) // 2 for games in played) + sum(points // 6 for points in ties)
     # Nobody walks to the other side once it is over.
-    return count - (self.winner is not None and sum(self.sets[-1]['games']) % 2)
+    return count - (self.winner is not None and sum(games_of(self.sets[-1])) % 2)
 
   def text(self):
     """'6–4 3–2 40–30', side 0's numbers first."""
-    sets = ['%d–%d' % set_result(one, 0) for one in self.sets]
+    sets = ['%d–%d' % tuple(numbers) for numbers, _one, _side in shown_sets(self)]
     if self.winner is None:
       sets += ['%d–%d' % tuple(self.games)] if self.has_games and not self.super else []
       sets += ['–'.join(self.shown_points())] if any(self.points) else []
@@ -279,7 +287,7 @@ class Score:
   def apply(self, action):
     at = parse(action['at'])
     kind = action['kind']
-    if self.started is None and kind not in (SERVE, SET, ENDS, FIX):
+    if self.started is None and kind not in (SERVE, SET, ENDS, FIX, HAD):
       return
     if kind in (POINT, GAME, SET, MORE):
       # They play again, so the break is over.
@@ -406,6 +414,7 @@ class Score:
         'games': self.games,
         'tiebreak': tiebreak,
         'super': self.super,
+        'bare': False,
         'winner': side,
         'seconds': int((at - self.set_at).total_seconds()),  # 0: nobody knows
       }
@@ -428,7 +437,7 @@ class Score:
     if self.can_go_on:
       self.to_win += 1
       self.winner = None
-      if sum(self.sets[-1]['games']) % 2:
+      if sum(games_of(self.sets[-1])) % 2:
         self.left, self.turned = other(self.left), True
       self.pause = {'kind': 'set', 'at': at, 'seconds': SET_BREAK}
       self.event = {'kind': MORE}
@@ -456,6 +465,7 @@ class Score:
           'games': list(games),
           'tiebreak': None,
           'super': False,
+          'bare': False,
           'winner': side,
           'seconds': old[number]['seconds'] if number < len(old) else 0,
         }
@@ -479,6 +489,39 @@ class Score:
     if self.all_games() != played:
       # They have played since the break they were in.
       self.pause, self.turned = None, False
+    self.event = {'kind': FIX} if self.winner is None else {'kind': 'match', 'side': self.winner}
+
+  def do_had(self, action, at):
+    """By now each of them has so many sets, says somebody who wrote the match down by hand.
+    The ones that nobody has counted here go in without their games, and the set that they
+    were in is one of them. With 'on' they play at least one more."""
+    if self.started is None:
+      self.started = self.set_at = at
+      self.timed = False
+    sets = action['sets']
+    missing = [max(0, many - won) for many, won in zip(sets, self.sets_won)]
+    if any(missing):
+      self.leave_game()
+      self.games, self.super = [0, 0], False
+      self.pause, self.turned = None, False
+      self.set_at = at
+    # Whoever is ahead took the last one.
+    ahead = 0 if sets[0] > sets[1] else 1
+    for side in (other(ahead), ahead):
+      for _set in range(missing[side]):
+        self.sets.append(
+          {
+            'games': [int(side == 0), int(side == 1)],
+            'tiebreak': None,
+            'super': False,
+            'bare': True,
+            'winner': side,
+            'seconds': 0,
+          }
+        )
+    high, low = max(self.sets_won), min(self.sets_won)
+    self.to_win = max(self.to_win, high + 1 if action.get('on') else high, low + 1)
+    self.winner = ahead if self.sets_won[ahead] == self.to_win else None
     self.event = {'kind': FIX} if self.winner is None else {'kind': 'match', 'side': self.winner}
 
   def leave_game(self):
@@ -554,7 +597,7 @@ def replay(actions, now=None, chance=None):
       score.line.append(win_chance(score, point))
       score.trail.append(score.text())
       if len(score.sets) > sets:
-        score.marks.append(len(score.line) - 1)
+        score.marks.append((len(score.line) - 1, len(score.sets) + 1))
       if score.book and score.book[-1]['winner'] is not None:
         score.book[-1].setdefault('chance', score.line[-1])
   return score
@@ -823,7 +866,7 @@ def stats(score, number=None):
 
 
 def games_won(score, number=None):
-  played = [[0, 0] if one['super'] else one['games'] for one in score.sets] + [score.games]
+  played = [[0, 0] if one['super'] else games_of(one) for one in score.sets] + [score.games]
   if number is not None:
     return played[number]
   return [sum(games[side] for games in played) for side in (0, 1)]
@@ -865,7 +908,7 @@ UMPIRE = {
       'fifteen sixteen seventeen eighteen nineteen twenty'
     ).split(),
     'points': ['love', 'fifteen', 'thirty', 'forty'],
-    'nth': ['first', 'second', 'third', 'fourth', 'fifth'],
+    'nth': 'first second third fourth fifth sixth seventh eighth ninth tenth'.split(),
     'start': '{nth} set.{serves} Play.',
     'more': '{nth} set.{serves}',
     'super': 'Super tie-break.{serves}',
@@ -881,6 +924,7 @@ UMPIRE = {
     'games-all': '{number} {games} all, {nth} set.',
     'set': 'Game and {nth} set, {name}, {high} games to {low}.',
     'sets-all': ' {number} {sets} all.',
+    'sets': '{name} leads, {high} {sets} to {low}.',
     'match': 'Game, set and match, {name}. {results}.',
     'mash': 'Mashed!',
     'quiet': 'Quiet, please.',
@@ -893,7 +937,7 @@ UMPIRE = {
       'δεκατέσσερα δεκαπέντε δεκαέξι δεκαεπτά δεκαοκτώ δεκαεννέα είκοσι'
     ).split(),
     'points': ['μηδέν', 'δεκαπέντε', 'τριάντα', 'σαράντα'],
-    'nth': ['πρώτο', 'δεύτερο', 'τρίτο', 'τέταρτο', 'πέμπτο'],
+    'nth': 'πρώτο δεύτερο τρίτο τέταρτο πέμπτο έκτο έβδομο όγδοο ένατο δέκατο'.split(),
     'start': '{nth} σετ.{serves} Παίξτε.',
     'more': '{nth} σετ.{serves}',
     'super': 'Σούπερ τάι μπρέικ.{serves}',
@@ -909,6 +953,7 @@ UMPIRE = {
     'games-all': '{number} όλα, {nth} σετ.',
     'set': 'Γκέιμ και {nth} σετ, {name}, {high} {low}.',
     'sets-all': ' {number} όλα στα σετ.',
+    'sets': 'Προηγείται {name}, {high} {low} στα σετ.',
     'match': 'Γκέιμ, σετ και ματς, {name}. {results}.',
     'mash': 'Πουρές!',
     'quiet': 'Ησυχία, παρακαλώ.',
@@ -925,7 +970,7 @@ def call(score, names, lang='en'):
   kind, side = event.get('kind'), event.get('side')
   serves = '' if score.serving is None else says['serves'].format(name=names[score.serving])
   if kind in ('start', MORE):
-    nth = says['nth'][0 if kind == 'start' else min(len(score.sets), 4)]
+    nth = nth_set(0 if kind == 'start' else len(score.sets), lang)
     return says[kind].format(nth=nth.capitalize(), serves=serves)
   if kind == SUPER:
     return says[kind].format(serves=serves)
@@ -956,6 +1001,12 @@ def aloud(score, names, lang):
 def spoken(number, lang):
   numbers = UMPIRE[lang]['numbers']
   return numbers[number] if number < len(numbers) else str(number)
+
+
+def nth_set(number, lang):
+  """The first set is number 0. Nobody has ever played more than ten."""
+  words = UMPIRE[lang]['nth']
+  return words[min(number, len(words) - 1)]
 
 
 def call_typed(score, names, lang):
@@ -991,7 +1042,7 @@ def call_games(score, names, lang):
   if score.tiebreak:
     return says['tie-break']
   high, low = max(mine, theirs), min(mine, theirs)
-  words = {'nth': says['nth'][min(len(score.sets), 4)], 'games': 'game' if high == 1 else 'games'}
+  words = {'nth': nth_set(len(score.sets), lang), 'games': 'game' if high == 1 else 'games'}
   if high == low:
     return says['games-all'].format(number=spoken(high, lang).capitalize(), **words)
   leader = names[0 if mine > theirs else 1]
@@ -1000,16 +1051,21 @@ def call_games(score, names, lang):
 
 def call_set(score, names, lang):
   says = UMPIRE[lang]
-  last = score.sets[-1]
+  last, won = score.sets[-1], score.sets_won
   side = last['winner']
   high, low = last['games'][side], last['games'][other(side)]
-  nth = says['nth'][len(score.sets) - 1]
-  text = says['set'].format(nth=nth, name=names[side], high=spoken(high, lang), low=lost(low, lang))
-  won = score.sets_won
+  nth = nth_set(len(score.sets) - 1, lang)
+  words = {'name': names[side], 'high': spoken(high, lang), 'low': lost(low, lang)}
+  text = '' if last['bare'] else says['set'].format(nth=nth, **words)
   if won[0] == won[1]:
     number = spoken(won[0], lang).capitalize()
     text += says['sets-all'].format(number=number, sets='set' if won[0] == 1 else 'sets')
-  return text
+  elif last['bare']:
+    # Nobody knows how it went, only how they stand.
+    high, low = max(won), min(won)
+    words = {'name': names[won.index(high)], 'sets': 'set' if high == 1 else 'sets'}
+    text = says['sets'].format(high=spoken(high, lang), low=lost(low, lang), **words)
+  return text.strip()
 
 
 def lost(games, lang):
@@ -1019,8 +1075,11 @@ def lost(games, lang):
 
 def call_results(score, side, lang):
   """The sets as the umpire reads them, the winner's games first. The English ones are for
-  the screen too, in numbers."""
+  the screen too, in numbers. When nobody knows the games of them all, it is how many each
+  has won."""
   results = [set_result(one, side) for one in score.sets]
+  if any(one['bare'] for one in score.sets):
+    results = [(score.sets_won[side], score.sets_won[other(side)])]
   if lang == 'en':
     return ['%d–%d' % result for result in results]
   return [' '.join(spoken(number, lang) for number in result) for result in results]
@@ -1030,3 +1089,24 @@ def set_result(one, side):
   """The two numbers of a set, `side` first; a super tie-break shows its points."""
   numbers = one['tiebreak'] if one['super'] and one['tiebreak'] else one['games']
   return numbers[side], numbers[other(side)]
+
+
+def games_of(one):
+  """The games of a finished set, for a sum: none when nobody knows them."""
+  return [0, 0] if one['bare'] else one['games']
+
+
+def shown_sets(score):
+  """The finished sets as a scoreboard has them, in order: [(the two numbers, the set, who
+  won it)]. Those that nobody knows the games of are one of them, with how many each has won,
+  and it belongs to whoever has more, or to NOBODY."""
+  found, bare = [], [0, 0]
+  for one in score.sets:
+    if not one['bare']:
+      found.append((set_result(one, 0), one, one['winner']))
+      continue
+    if not any(bare):
+      found.append((bare, one, NOBODY))
+    bare[one['winner']] += 1
+  winner = NOBODY if bare[0] == bare[1] else bare.index(max(bare))
+  return [(numbers, one, winner if numbers is bare else side) for numbers, one, side in found]
