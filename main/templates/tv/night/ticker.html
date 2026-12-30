@@ -1,0 +1,10 @@
+## What runs along the bottom: the news of the city, and in the game what just happened.
+# set lines = []
+# for one in show.told[:6]
+  # set _none = lines.append(one.who ~ ' ' ~ one.word|lower)
+# endfor
+# set lines = (lines or show.zipper)
+<div class="tv-ticker nt-ticker" id="nt-ticker">
+  <b>{{'AVE P' if show.act in ('room', 'over') else 'NEW YORK'}}</b>
+  <div class="tv-lines"><p style="--letters: {{lines|map('length')|sum}}">{% for line in lines %}<span>{{line}}</span>{% endfor %}</p></div>
+</div>

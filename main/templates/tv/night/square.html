@@ -1,0 +1,179 @@
+## Times Square on the last night of the year (control/poker_tv.py), from an hour before
+## midnight. The tower in the middle has the clock, and after midnight the new year in
+## neon; the signs around it are the ones of those years, more or less.
+# import 'tv/night/art.html' as art
+# from 'tv/night/room.html' import owner
+
+## One of the crowd, from behind. hat: which one, 0 for none.
+# macro body(x, y, size, coat, hat, seed)
+  <g transform="translate({{x}} {{y}}) scale({{size}})">
+      <path d="M-40 70Q-42 20 -14 14H14Q42 20 40 70z" fill="{{coat}}"/>
+      <path d="M-17 -4Q-17 -28 0 -28T17 -4Q17 20 0 20T-17 -4z" fill="{{['#ffa94d', '#ffd8a8', '#e67700', '#ffc078'][seed % 4]}}"/>
+      # if hat == 1
+        <path d="M-18 -10L2 -66 20 -12Q0 -22 -18 -10z" fill="{{['#f06595', '#22b8cf', '#fcc419'][seed % 3]}}"/><path d="M-11 -30L10 -38M-16 -16L17 -24" stroke="#fff" stroke-width="4"/>
+      # elif hat == 2
+        <path d="M-19 -6Q-20 -36 0 -36T19 -6Q0 -12 -19 -6z" fill="{{['#4c6ef5', '#f03e3e', '#12b886'][seed % 3]}}"/><path d="M-5 -36h10v-8H-5z" fill="#fff"/>
+      # elif hat == 3
+        <path d="M-15 -14L-17 -50Q0 -55 17 -50L15 -14z" fill="#495057"/><path d="M-26 -12Q0 -20 26 -12 28 -5 22 -5 0 -13 -22 -5 -28 -5 -26 -12z" fill="#495057"/><path d="M-15 -26Q0 -22 15 -26V-18Q0 -14 -15 -18z" fill="#fcc419"/>
+      # else
+        <path d="M-19 0Q-22 -32 0 -32T19 0Q12 -10 0 -10T-19 0z" fill="{{['#343a40', '#e67700', '#868e96', '#d9480f'][seed % 4]}}"/>
+      # endif
+      # if seed % 5 == 2
+        <path d="M34 30Q52 10 46 -40" fill="none" stroke="{{coat}}" stroke-width="13" stroke-linecap="round"/><path d="M38 -44L64 -58 60 -30z" fill="#f06595"/><path d="M46 -34V-60" stroke="#dee2e6" stroke-width="4"/>
+      # endif
+  </g>
+# endmacro
+
+## Three rows of them. Every row is two pictures, and it is the pictures that hop: a phone
+## has to show it for an hour.
+# macro crowd()
+  # for y, size, step, coats in [
+    (742, 0.62, 47, ['#3b5bdb', '#5f3dc4', '#1864ab', '#862e9c']),
+    (790, 0.84, 64, ['#364fc7', '#862e9c', '#0b7285', '#a61e4d', '#495057']),
+    (852, 1.15, 88, ['#343a40', '#5f3dc4', '#c2255c', '#1864ab', '#d9480f', '#2b8a3e']),
+  ]
+    # set row = loop.index0
+    # for half in (0, 1)
+      <svg class="nt-art nt-crowd is-{{row}}{{half}}" viewBox="0 0 1600 900" aria-hidden="true">
+        <g id="nt-crowd-{{row}}{{half}}">
+        # for n in range(half, 1660 // step + 1, 2)
+          # set seed = n * 5 + row * 3 + n * n
+          {{body(n * step + (row * 21) % 40 - 20 + (seed * 7) % 13, y + (seed * 11) % 17, size, coats[(n + seed) % coats|length], seed % 4, seed)}}
+        # endfor
+        </g>
+        <use href="#nt-crowd-{{row}}{{half}}" x="-1626"/><use href="#nt-crowd-{{row}}{{half}}" x="1626"/>
+      </svg>
+    # endfor
+  # endfor
+# endmacro
+
+# macro tower()
+  <g class="nt-tower">
+    ## The pole, and on it what comes down.
+    <path d="M800 26V206" stroke="#868e96" stroke-width="7"/><path d="M800 26V206" stroke="#dee2e6" stroke-width="2.500"/>
+    <g class="nt-ball">{{potato_ball()}}</g>
+    <path d="M664 900V214L692 196H908L936 214V900z" fill="#343a40"/>
+    <path d="M664 214L692 196V900H664z" fill="#212529"/><path d="M936 214L908 196V900H936z" fill="#495057"/>
+    <path d="M664 214L692 196H908L936 214" fill="none" stroke="#868e96" stroke-width="4"/>
+    ## The cup that steams all year.
+    <g transform="translate(700 474)">
+      <rect width="200" height="112" fill="#c92a2a"/>
+      <g class="nt-steam" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M34 14q-10-14 0-28t0-28"/><path d="M52 14q-10-14 0-28t0-28"/><path d="M70 14q-10-14 0-28t0-28"/></g>
+      <path d="M18 24H88L78 100H28z" fill="#fff9db" stroke="#212529" stroke-width="3"/><path d="M14 22Q53 6 92 22L90 32H16z" fill="#ffd43b" stroke="#212529" stroke-width="3"/><path d="M22 52H85L82 74H25z" fill="#e03131"/>
+      <text x="53" y="69" font-size="17" text-anchor="middle" fill="#fff">MASH</text>
+      <text x="146" y="40" font-size="22" text-anchor="middle" fill="#fff">CUP</text><text x="146" y="66" font-size="24" text-anchor="middle" fill="#ffd43b">O’MASH</text><text x="146" y="90" font-size="14" text-anchor="middle" fill="#fff">Just add gravy</text>
+    </g>
+    <rect x="700" y="640" width="96" height="104" fill="#1864ab"/><text x="748" y="676" font-size="20" text-anchor="middle" fill="#fff">CHESS</text><text x="748" y="702" font-size="13" text-anchor="middle" fill="#a5d8ff">5 minutes.</text><text x="748" y="720" font-size="13" text-anchor="middle" fill="#a5d8ff">No small talk.</text>
+    <rect x="804" y="640" width="96" height="104" fill="#2b8a3e"/><text x="852" y="672" font-size="17" text-anchor="middle" fill="#fff">TENNIS</text><rect x="838" y="684" width="28" height="28" rx="13" fill="#c0eb75"/><path d="M843 688q9 10 1 20M861 688q-9 10-1 20" fill="none" stroke="#fff" stroke-width="2.500"/><text x="852" y="732" font-size="13" text-anchor="middle" fill="#d8f5a2">Tonight. Always.</text>
+  </g>
+# endmacro
+
+## The potato that the city drops instead of a ball: it is all made of light bulbs.
+# macro potato_ball()
+  <g transform="translate(800 60)">
+    <path class="nt-glow" d="M-46 6C-52 -26 -28 -48 6 -50 34 -52 50 -34 48 -6 46 28 20 48 -12 46 -34 44 -44 30 -46 6z" fill="#ffd43b"/>
+    <path d="M-34 4C-38 -20 -20 -36 4 -38 26 -39 38 -25 36 -4 34 21 14 36 -10 35 -26 33 -33 22 -34 4z" fill="#ffa94d" stroke="#212529" stroke-width="4"/>
+    # for x, y in [(-20, -14), (-4, -26), (14, -26), (26, -12), (26, 6), (14, 22), (-4, 26), (-20, 18), (-26, 2), (-10, -6), (6, -10), (12, 6), (-2, 10)]
+      <rect class="nt-bulb is-{{loop.index % 3}}" x="{{x - 3.5}}" y="{{y - 3.5}}" width="7" height="7" rx="3"/>
+    # endfor
+  </g>
+# endmacro
+
+## The street, with everything on its two sides.
+# macro street()
+  <svg class="nt-art" viewBox="0 0 1600 900" aria-hidden="true">
+    <defs>
+      <linearGradient id="nt-road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f3dc4"/><stop offset="1" stop-color="#212529"/></linearGradient>
+    </defs>
+    {{art.sky('nt-sky-square')}}
+    {{art.skyline('nt-far-square')}}
+    ## The left side, down to the corner.
+    <g transform="skewY(5)">
+      <path d="M-700 -60H-60V960H-700z" fill="#364fc7"/>{{art.windows(-680, 10, 28, 20, 4)}}
+      <rect x="-420" y="330" width="250" height="250" fill="#212529" stroke="#ff922b" stroke-width="6"/><text x="-295" y="410" font-size="42" text-anchor="middle" fill="#ff922b">EAT</text><text x="-295" y="462" font-size="42" text-anchor="middle" fill="#fff">AT DIMA’S</text><text x="-295" y="520" font-size="24" text-anchor="middle" fill="#ffd43b">Potatoes. Nothing else.</text>
+      <path d="M396 250H566V900H396z" fill="#364fc7"/>{{art.windows(408, 268, 7, 12, 3)}}
+      <rect x="410" y="400" width="142" height="92" fill="#f59f00" stroke="#212529" stroke-width="4"/><text x="481" y="437" font-size="25" text-anchor="middle" fill="#212529">1-800</text><text x="481" y="469" font-size="29" text-anchor="middle" fill="#212529">SPUDS</text>
+      <rect x="410" y="506" width="142" height="110" fill="#fff" stroke="#212529" stroke-width="4"/><text x="481" y="546" font-size="20" text-anchor="middle" fill="#c92a2a">BE KIND</text><text x="481" y="572" font-size="20" text-anchor="middle" fill="#c92a2a">REWIND</text><text x="481" y="600" font-size="13" text-anchor="middle" fill="#495057">Late fees: yes</text>
+      <path d="M206 130H396V900H206z" fill="#5f3dc4"/>{{art.windows(220, 150, 8, 14, 5)}}
+      ## The café where it all began has a sign here too.
+      <g class="nt-blade"><rect x="352" y="196" width="66" height="290" rx="10" fill="#212529" stroke="#66d9e8" stroke-width="5"/>{% for letter in 'DEC' %}<text x="385" y="{{262 + loop.index0 * 62}}" font-size="58" text-anchor="middle" fill="#99e9f2">{{letter}}</text>{% endfor %}<text x="385" y="424" font-size="13" text-anchor="middle" fill="#fcc419">INTERNET</text><text x="385" y="442" font-size="13" text-anchor="middle" fill="#fcc419">CAFE</text><text x="385" y="468" font-size="15" text-anchor="middle" fill="#fff">24 HRS</text></g>
+      <rect x="222" y="520" width="164" height="118" fill="#1864ab" stroke="#ffd43b" stroke-width="7"/><text x="304" y="566" font-size="24" text-anchor="middle" fill="#ffd43b">BLOCK</text><text x="304" y="592" font-size="24" text-anchor="middle" fill="#ffd43b">MASHER</text><text x="304" y="620" font-size="15" text-anchor="middle" fill="#fff">VIDEO</text>
+      <path d="M-60 20H206V900H-60z" fill="#862e9c"/>
+      {{les_frites(-24, 96)}}
+      <rect x="-60" y="560" width="266" height="96" fill="#fff9db" stroke="#212529" stroke-width="4"/><text x="76" y="600" font-size="25" text-anchor="middle" fill="#c92a2a">CHIPS!</text><text x="76" y="624" font-size="14" text-anchor="middle" fill="#212529">THE MUSICAL · 2ND YEAR</text><text x="76" y="644" font-size="12" text-anchor="middle" fill="#495057">“I re-bought twice”</text>
+    </g>
+    ## The right side.
+    <g transform="translate(0 140) skewY(-5)">
+      <path d="M1034 250H1204V900H1034z" fill="#0b7285"/>{{art.windows(1048, 268, 7, 12, 6)}}
+      <rect x="1048" y="392" width="142" height="132" fill="#212529" stroke="#c0eb75" stroke-width="5"/><text x="1119" y="430" font-size="17" text-anchor="middle" fill="#c0eb75">NIGHT SESSION</text><path d="M1064 500L1088 448H1150L1174 500zM1074 478H1164M1119 448V500" fill="#1c7ed6" stroke="#fff" stroke-width="3"/><text x="1119" y="516" font-size="11" text-anchor="middle" fill="#fff">QUEENS, 2002</text>
+      <rect x="1048" y="540" width="142" height="84" fill="#e64980" stroke="#212529" stroke-width="4"/><text x="1119" y="577" font-size="21" text-anchor="middle" fill="#fff">SPUDIA</text><text x="1119" y="604" font-size="13" text-anchor="middle" fill="#fff">It has Snake</text>
+      <path d="M1204 130H1394V900H1204z" fill="#1864ab"/>{{art.windows(1218, 150, 8, 4, 2)}}
+      ## The wall of numbers.
+      <g><path d="M1196 268Q1299 240 1402 268V524Q1299 552 1196 524z" fill="#212529" stroke="#adb5bd" stroke-width="5"/><text x="1299" y="312" font-size="30" text-anchor="middle" fill="#fff">SPUDAQ</text>
+        # for name, move, up in [('MASH', '+2.7', 1), ('CHIP', '-0.4', 0), ('FRY', '+8.1', 1), ('PEEL', '-1.9', 0), ('BOIL', '+0.3', 1)]
+          <text x="1218" y="{{350 + loop.index0 * 36}}" font-size="24" fill="#ffd43b">{{name}}</text><text class="nt-quote is-{{loop.index % 3}}" x="1380" y="{{350 + loop.index0 * 36}}" font-size="24" text-anchor="end" fill="{{'#69db7c' if up else '#ff8787'}}">{{'▲' if up else '▼'}} {{move[1:]}}</text>
+        # endfor
+      </g>
+      <path d="M1660 -60H2300V960H1660z" fill="#5f3dc4"/>{{art.windows(1680, 10, 28, 20, 7)}}
+      <rect x="1790" y="330" width="250" height="250" fill="#fff9db" stroke="#212529" stroke-width="6"/><text x="1915" y="404" font-size="38" text-anchor="middle" fill="#c92a2a">PAGERS</text><text x="1915" y="452" font-size="38" text-anchor="middle" fill="#212529">FAXES</text><text x="1915" y="500" font-size="38" text-anchor="middle" fill="#c92a2a">BEEPERS</text><text x="1915" y="548" font-size="22" text-anchor="middle" fill="#495057">The future, today</text>
+      <path d="M1394 20H1660V900H1394z" fill="#a61e4d"/>
+      {{hairspud(1420, 92)}}
+      <rect x="1394" y="560" width="266" height="96" fill="#212529"/><text x="1524" y="602" font-size="27" text-anchor="middle" fill="#ffd43b">HOT MASH</text><text x="1524" y="632" font-size="16" text-anchor="middle" fill="#fff">On a bun. Don’t ask.</text>
+    </g>
+    {{tower()}}
+    <path d="M-700 706Q800 664 2300 706V900H-700z" fill="url(#nt-road)"/>
+    <path d="M-700 742Q800 700 2300 742" fill="none" stroke="#ffd43b" stroke-width="4" stroke-dasharray="70 46" opacity=".7"/>
+  </svg>
+# endmacro
+
+## Two musicals that every critic has seen by now.
+# macro les_frites(x, y)
+  <g transform="translate({{x}} {{y}})">
+    <rect width="204" height="430" fill="#c92a2a" stroke="#ffd43b" stroke-width="7"/>
+    <path d="M12 300Q100 250 192 300V418H12z" fill="#a61e4d"/>
+    <path d="M150 60V300M150 62L62 82 150 142z" fill="#1c7ed6" stroke="#212529" stroke-width="4"/><path d="M150 62L121 69V122L150 142z" fill="#e03131"/><path d="M121 69L92 75V102L121 122z" fill="#fff"/>
+    <g stroke="#212529" stroke-width="4" stroke-linejoin="round">
+      <path d="M78 150L122 146 126 330 82 334z" fill="#ffe066"/><path d="M78 150L122 146 122 160 78 164z" fill="#fff3bf"/>
+      <path d="M72 152Q64 124 102 120 136 118 132 142 128 152 78 156z" fill="#495057"/><path d="M104 121V110" fill="none"/>
+      <path d="M84 192h16v7a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7zM105 190h16v7a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7z" fill="#212529"/><path d="M94 226Q104 220 113 225" fill="none"/>
+      <path d="M124 220Q142 206 148 180" fill="none" stroke-width="8"/>
+    </g>
+    <text x="102" y="378" font-size="50" text-anchor="middle" fill="#fff">LES</text><text x="102" y="416" font-size="41" text-anchor="middle" fill="#ffd43b">FRITES</text>
+  </g>
+# endmacro
+
+# macro hairspud(x, y)
+  <g transform="translate({{x}} {{y}})">
+    <rect width="204" height="430" fill="#f783ac" stroke="#fff" stroke-width="7"/>
+    <g stroke="#212529" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M48 214Q18 130 60 78 90 30 134 62 184 96 160 214 104 180 48 214z" fill="#e67700"/><path d="M66 176Q60 110 98 84M92 172Q92 124 126 104M122 174Q128 140 144 130" fill="none" stroke="#d9480f"/>
+      <path d="M48 232C44 194 68 172 106 170 144 170 166 192 162 230 158 270 132 290 98 288 66 286 52 266 48 232z" fill="#ffa94d"/>
+      <path d="M66 214h32v10a12 12 0 0 1-12 12h-8a12 12 0 0 1-12-12zM110 214h32v10a12 12 0 0 1-12 12h-8a12 12 0 0 1-12-12z" fill="#212529"/><path d="M62 212L50 204M146 212L158 204M98 218h12" fill="none"/>
+      <path d="M88 258Q104 270 122 256" fill="none"/><path d="M58 280Q104 312 152 278" fill="none" stroke="#fff" stroke-width="9" stroke-dasharray="1 14"/>
+    </g>
+    <text x="102" y="356" font-size="37" text-anchor="middle" fill="#fff">HAIR</text><text x="102" y="398" font-size="45" text-anchor="middle" fill="#ffd43b">SPUD</text>
+  </g>
+# endmacro
+
+## All of it, and over it what moves: the clock on the tower, the news that run around it,
+## the taxis and everybody who is watching.
+# macro square(show)
+  <div class="nt-set nt-square">
+    {{street()}}
+    <div class="nt-year" aria-hidden="true"><b class="nt-old">{{show.year - 1}}</b><b class="nt-new">{{show.year}}</b></div>
+    <div class="nt-jumbo">
+      # if show.act == 'spots'
+        <p class="nt-hooray">{% for word in ('HAPPY', 'NEW', 'YEAR') %}<span>{{word}}</span>{% endfor %}</p>
+      # else
+        <p>{{'NEW YEAR IN'}}</p>
+        <time class="clock24" data-nt-clock="midnight"></time>
+      # endif
+    </div>
+    <div class="nt-zipper" aria-hidden="true"><p>{% for line in show.zipper %}<span>{{line}}</span>{% endfor %}</p></div>
+    <div class="nt-cabs" aria-hidden="true">{{art.taxi('POURES')}}{{art.taxi('1-800')}}{{art.taxi('AVE P')}}</div>
+    {{crowd()}}
+    # if show.cookie and show.cookie.out and show.cookie.out.place == 'crowd'
+      <button type="button" class="nt-owner is-crowd" data-nt-owner aria-label="?" tabindex="-1">{{owner('nt-boss-out')}}</button>
+    # endif
+  </div>
+# endmacro

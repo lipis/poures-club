@@ -30,6 +30,7 @@ from .deleted_night import DeletedNight
 from .poker_houses import PokerHouses
 from .poker_personas import PokerPersonas
 from .poker_portrait import PokerPortrait
+from .poker_show import PokerShow
 from .meeting import Meeting
 from .club_invites import ClubInvites
 from .rule_change import RuleChange
