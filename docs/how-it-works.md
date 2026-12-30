@@ -284,9 +284,13 @@ Hellmuth: a character from another country, with a stage name, a face, a flag an
 they like the most. All of them hang next to the door with their Elo, and each has a page,
 as the tennis players do. They are dealt at random, and whoever wants another one picks it.
 Who is who is for the club to know: on the same page its members find the player behind the
-shades, with their year, their career and their last nights. Down there the captain of the
-club is the owner of the place, with an office and their portrait on its wall. If anybody
-outside asks, they import potatoes.
+shades, with their year, their career and their last nights.
+
+Whoever is in the club comes down to the card room: a table under a green lamp, with the
+characters of those who play the next night on the other side of it, and a clock that runs
+down to that night. In the middle sits the owner, who is the captain of the club. Behind him
+is his back room, with their portrait on the wall and, for whoever runs the club, everything
+they can do for the others. If anybody outside asks, they import potatoes.
 
 The nights themselves are Texas Hold'em at home: cash games, freezeouts and rebuy tournaments. Any
 member can host.
