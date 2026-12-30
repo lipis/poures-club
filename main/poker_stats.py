@@ -140,8 +140,8 @@ def bubbles(nights, user_id):
 
 
 def money_table(nights):
-  """[{'user', 'nights', 'in', 'net', 'wins', 'paid', 'bubbles', 'best'}] of
-  the members, best net result first."""
+  """[{'user', 'nights', 'tournaments', 'in', 'net', 'wins', 'paid', 'bubbles',
+  'best'}] of the members, best net result first."""
   rows = {}
   for night_db in nights:
     money = money_of(night_db)
@@ -156,6 +156,7 @@ def money_table(nights):
         {
           'user': player['user'],
           'nights': 0,
+          'tournaments': 0,
           'in': 0,
           'net': 0,
           'wins': 0,
@@ -170,6 +171,7 @@ def money_table(nights):
       if row['best'] is None or took - put > row['best']:
         row['best'] = took - put
       if night_db.tournament:
+        row['tournaments'] += 1
         row['wins'] += 1 if player['id'] in won else 0
         row['paid'] += 1 if took > 0 and not undecided(night_db) else 0
         row['bubbles'] += 1 if player['id'] == bubble else 0

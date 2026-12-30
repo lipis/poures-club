@@ -1,0 +1,540 @@
+/* The characters of the casino (poker_persona.py): their picture wherever it shows, the wall
+   with all of them, the page of each one, and the one that picks another. The top of a page
+   is the one of the staff (teams.css) at night (casino.css). */
+
+/* A face over its flag, as big as its place ---------------------------------- */
+.persona {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 18%;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--oc-gray-9) 16%, transparent);
+  &::before {
+    content: none;
+  }
+  /* The sun is behind the head: it rises on the side of it. */
+  &.fi-jp {
+    background-position: 0;
+  }
+}
+.persona-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 1px var(--oc-white));
+}
+/* One of the two cards they like the most, in words. */
+.persona-card {
+  white-space: nowrap;
+  > .bi {
+    margin-left: 1px;
+    font-size: 0.8em;
+  }
+}
+
+/* On the wall of the casino -------------------------------------------------- */
+.persona-hall {
+  margin: 0 0 28px;
+  padding: 26px 32px 32px;
+  border-radius: 22px;
+  background:
+    radial-gradient(60% 40% at 50% 0, color-mix(in srgb, var(--oc-yellow-5) 24%, transparent), transparent),
+    linear-gradient(180deg, color-mix(in srgb, var(--oc-pink-9) 46%, var(--oc-gray-9)), color-mix(in srgb, var(--oc-grape-9) 34%, var(--oc-gray-9)));
+  color: var(--oc-white);
+  h2 {
+    margin: 0 0 6px;
+    color: var(--oc-white);
+    font-size: 26px;
+    text-align: left;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  > p {
+    margin: 0;
+    color: color-mix(in srgb, var(--oc-white) 78%, transparent);
+    font-size: 16px;
+  }
+  @media (--phone) {
+    padding: 20px 14px 22px;
+  }
+}
+.persona-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(168px, 46%), 1fr));
+  gap: 28px 24px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+  @media (--phone) {
+    gap: 18px 12px;
+  }
+  a {
+    display: block;
+    color: var(--oc-white);
+    text-decoration: none;
+  }
+  .persona {
+    border: 7px solid var(--oc-yellow-6);
+    border-radius: 14px;
+    background-origin: border-box;
+    box-shadow:
+      inset 0 0 0 2px var(--oc-yellow-9),
+      0 0 0 2px var(--oc-yellow-9),
+      0 16px 24px -10px var(--oc-black);
+    @media (--phone) {
+      border-width: 5px;
+    }
+  }
+  a:is(:hover, :focus-visible) .persona-frame {
+    transform: rotate(-1.6deg) scale(1.03);
+  }
+}
+.persona-frame {
+  position: relative;
+  display: block;
+  transition: transform 0.18s;
+  /* The chairman, on a plate of the frame. */
+  > em {
+    position: absolute;
+    bottom: -9px;
+    left: 50%;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: linear-gradient(180deg, var(--oc-yellow-3), var(--oc-yellow-6));
+    box-shadow: 0 0 0 2px var(--oc-yellow-9);
+    color: var(--oc-gray-9);
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transform: translateX(-50%);
+  }
+}
+.persona-place {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  min-width: 34px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--oc-gray-9);
+  box-shadow: 0 0 0 2px var(--oc-yellow-6);
+  color: var(--oc-yellow-4);
+  font-family: var(--font-family-display);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+}
+.persona-plate {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 4px 0;
+  @media (--phone) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+}
+.persona-name {
+  min-width: 0;
+  line-height: 1.2;
+  > .staff-first {
+    display: block;
+    color: color-mix(in srgb, var(--oc-white) 78%, transparent);
+    font-size: 13px;
+  }
+  > b {
+    display: block;
+    font-family: var(--font-family-display);
+    font-size: 18px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
+}
+.persona-elo {
+  color: var(--oc-yellow-4);
+  font-family: var(--font-family-display);
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+/* On the page of the club ----------------------------------------------------- */
+.persona-mine {
+  > a:first-of-type {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 12px;
+    color: var(--ui-text);
+    &:hover,
+    &:focus {
+      color: var(--ui-accent);
+      text-decoration: none;
+    }
+  }
+  .persona-name {
+    > .staff-first {
+      color: var(--ui-muted);
+      font-size: 15px;
+    }
+    > b {
+      font-size: 24px;
+      line-height: 1.1;
+    }
+  }
+}
+/* A seat with the flag of its persona, on the corner of the photo. */
+.persona-seat {
+  position: relative;
+  flex: none;
+  > .team-flag {
+    position: absolute;
+    right: -5px;
+    bottom: -3px;
+    width: 20px;
+    border-radius: 3px;
+    box-shadow: 0 0 0 1.5px var(--oc-white);
+    line-height: 15px;
+  }
+}
+
+/* The page of one of them ----------------------------------------------------- */
+.persona-page {
+  --navy: color-mix(in srgb, var(--oc-grape-9) 50%, var(--oc-gray-9));
+  --navy-deep: var(--oc-gray-9);
+  .story-card > h2 {
+    margin: 0 0 12px;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+}
+.persona-hero {
+  .history-kicker > .bi {
+    margin-right: 2px;
+  }
+  .tennis-do {
+    gap: 8px 18px;
+  }
+  .staff-numbers .persona-card {
+    display: inline;
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: 1;
+    > .bi {
+      display: inline;
+      color: inherit;
+      font-size: 0.8em;
+      line-height: 1;
+    }
+  }
+  /* A whole name, and it may be a long one. */
+  .persona-idol > b {
+    font-size: 19px;
+    line-height: 32px;
+    @media (--phone) {
+      font-size: 15px;
+      line-height: 1.2;
+      white-space: normal;
+    }
+  }
+}
+/* It stands on the numbers, as the photo of a player does. */
+.persona-big {
+  width: 236px;
+  border-radius: 28px 28px 0 0;
+  box-shadow: none;
+  @media (--phone) {
+    grid-row: 1 / span 2;
+    width: 112px;
+    border-radius: 24px;
+  }
+}
+.persona-back {
+  padding: 8px 0;
+  color: var(--oc-white);
+  font-weight: 600;
+  &:hover,
+  &:focus {
+    color: var(--oc-yellow-4);
+  }
+}
+/* What they like to be dealt, on the side where the flag of a player would be. */
+.persona-fond {
+  position: absolute;
+  top: 34px;
+  right: 48px;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  width: 270px;
+  @media (--tablet-down) {
+    display: none;
+  }
+  > span:last-child {
+    color: var(--oc-yellow-4);
+    font-family: var(--font-family-hand);
+    font-size: 25px;
+    line-height: 1.1;
+    text-align: center;
+    rotate: -3deg;
+  }
+}
+.persona-hand {
+  display: flex;
+  .house-card {
+    --top: 42px;
+    width: 118px;
+    border-radius: 13px;
+    rotate: -9deg;
+    + .house-card {
+      margin-left: -26px;
+      rotate: 7deg;
+      translate: 0 8px;
+    }
+  }
+  .house-card-mark {
+    top: 11px;
+    left: 11px;
+    gap: 3px;
+    b {
+      font-size: 27px;
+    }
+    .bi {
+      font-size: 20px;
+    }
+  }
+  .house-card-pip {
+    font-size: 50px;
+    opacity: 1;
+  }
+}
+/* Who it is, for the club. */
+.persona-real {
+  > a:first-of-type {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 12px;
+    color: var(--ui-text);
+    font-size: 20px;
+    &:hover,
+    &:focus {
+      color: var(--ui-accent);
+      text-decoration: none;
+    }
+    > img {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      background: var(--oc-gray-2);
+      object-fit: cover;
+    }
+  }
+  > p {
+    margin: 0;
+    color: var(--ui-muted);
+    font-size: 14px;
+  }
+}
+.persona-nights {
+  > a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 11px 0;
+    border-top: 1px solid var(--ui-border);
+    color: var(--ui-text);
+    &:first-of-type {
+      border-top: 0;
+    }
+    &:hover,
+    &:focus {
+      color: var(--ui-accent);
+      text-decoration: none;
+    }
+    > .bi {
+      color: var(--ui-subtle);
+      font-size: 20px;
+    }
+    > b {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+  }
+  small {
+    display: block;
+    color: var(--ui-muted);
+    font-size: 14px;
+  }
+}
+.persona-page .tennis-around {
+  .persona {
+    flex: none;
+    width: 48px;
+    @media (--phone) {
+      width: 38px;
+    }
+  }
+  /* Whole names, in two lines when they have to. */
+  a > span:last-child > b {
+    line-height: 1.2;
+    white-space: normal;
+  }
+}
+
+/* Picking another ------------------------------------------------------------- */
+.persona-tables {
+  > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+    margin-bottom: 18px;
+  }
+  h2 {
+    margin: 0 0 4px;
+    font-size: 24px;
+    text-align: left;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  p {
+    margin: 0;
+    color: var(--ui-muted);
+  }
+}
+.persona-countries {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
+  gap: 18px;
+  .history-page & > .story-card {
+    margin: 0;
+    padding: 16px 16px 14px;
+  }
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 0 12px;
+    font-size: 17px;
+    font-weight: 800;
+    > .team-flag {
+      width: 28px;
+      border-radius: 4px;
+      line-height: 21px;
+    }
+    > small {
+      margin-left: auto;
+      color: var(--ui-subtle);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.2;
+      text-align: right;
+      text-wrap: balance;
+    }
+  }
+  section > div {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+.persona-option {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  padding: 6px 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: none;
+  color: var(--ui-text);
+  font-size: 15px;
+  line-height: 1.25;
+  text-align: center;
+  > .persona {
+    margin-bottom: 8px;
+    transition: transform 0.18s;
+  }
+  > small {
+    color: var(--ui-muted);
+    font-size: 12px;
+    text-wrap: balance;
+    @media (max-width: 359px) {
+      margin: 0 -6px;
+      font-size: 11px;
+    }
+  }
+  &:not(:disabled):hover > .persona {
+    transform: rotate(-2deg) scale(1.04);
+  }
+  &[aria-pressed='true'] {
+    border-color: var(--oc-teal-6);
+    background: var(--oc-teal-0);
+    box-shadow: inset 0 0 0 1px var(--oc-teal-6);
+  }
+  &:disabled {
+    > .persona {
+      filter: grayscale(1);
+      opacity: 0.45;
+    }
+    > b,
+    > small {
+      opacity: 0.5;
+    }
+  }
+}
+/* Who has it already. */
+.persona-holder {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  padding: 3px 7px 3px 3px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  > img {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    object-fit: cover;
+  }
+  /* The faces are small there: only the name. */
+  @media (--phone) {
+    top: 10px;
+    right: 8px;
+    left: 8px;
+    display: block;
+    max-width: calc(100% - 16px);
+    padding: 3px 6px;
+    text-overflow: ellipsis;
+    > img {
+      display: none;
+    }
+  }
+}

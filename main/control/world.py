@@ -14,6 +14,7 @@ import clubs
 import i18n
 import model
 import panta_rhei
+import poker_store
 import push
 import worlds
 
@@ -36,24 +37,30 @@ def insiders_only(f):
   return auth.login_required(decorated_function)
 
 
-def crowned(user_dbs, now):
+def keys_of(user_db, viewer_db):
+  """The clubs of a member that this visitor may know of."""
+  hidden = poker_store.closed_clubs(viewer_db)
+  return [key for key in user_db.club_tags_keys() if key not in hidden]
+
+
+def crowned(user_dbs, viewer_db, now):
   """Whoever has the best poker hand right now, out of the poker players who
-  let the others see theirs."""
+  let the others see theirs. Only for the poker players."""
   players = [
     (user_db, panta_rhei.born(user_db))
     for user_db in user_dbs
     if user_db.world_open
     and panta_rhei.has_world(user_db)
-    and clubs.POKER in user_db.club_tags_keys()
+    and clubs.POKER in keys_of(user_db, viewer_db)
   ]
   return worlds.best_hands(players, now)
 
 
-def glance(user_db, crowned_dbs, now):
+def glance(user_db, viewer_db, crowned_dbs, now):
   """(world, line) for somebody's card: the world their page opens on and what
   it sees in today. It is the Poker one while they hold the best hand, and
   just their days when they are in no club."""
-  keys = user_db.club_tags_keys()
+  keys = keys_of(user_db, viewer_db)
   if any(user_db.key == crowned_db.key for crowned_db in crowned_dbs):
     keys = [clubs.POKER]
   born = panta_rhei.born(user_db)
@@ -69,7 +76,7 @@ def neighbours(viewer_db, user_dbs, crowned_dbs, now):
   """[(member, world, line)] of everybody the viewer may visit. Whose number
   comes up today first, and last the ones only an admin opens."""
   found = [
-    (user_db, *glance(user_db, crowned_dbs, now))
+    (user_db, *glance(user_db, viewer_db, crowned_dbs, now))
     for user_db in user_dbs
     if user_db.key != viewer_db.key and panta_rhei.can_visit(viewer_db, user_db)
   ]
@@ -93,14 +100,14 @@ def life_page(user_db):
   born = panta_rhei.born(user_db)
   start, found, shown = None, [], None
   if born:
-    keys = user_db.club_tags_keys()
+    keys = keys_of(user_db, viewer_db)
     start = panta_rhei.to_utc(born)
     found = worlds.of(born, keys, now)
     shown = flask.request.args.get('club')
     if shown not in [world.key for world in found]:
       shown = worlds.front(born, keys, now).key if found else None
   user_dbs = model.User.members()
-  crowned_dbs = crowned(user_dbs, now)
+  crowned_dbs = crowned(user_dbs, viewer_db, now)
   best_hand = ''
   if crowned_dbs:
     best_hand = worlds.hand(worlds.Life(panta_rhei.born(crowned_dbs[0]), now).days)
@@ -121,7 +128,9 @@ def life_page(user_db):
     crowned_dbs=crowned_dbs,
     best_hand=best_hand,
     # The way back to their own, on somebody else's page.
-    my_card=glance(viewer_db, crowned_dbs, now) if viewer_db.birthday and not mine else None,
+    my_card=glance(viewer_db, viewer_db, crowned_dbs, now)
+    if viewer_db.birthday and not mine
+    else None,
     told=mine and push.has_devices(viewer_db),
     panta_rhei=panta_rhei,
   )

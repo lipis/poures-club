@@ -8,7 +8,7 @@ Tennis always comes first; the rest are the undercard.
 | Club | What it has |
 | --- | --- |
 | Tennis | ranking, matches, live broadcasts, head-to-heads, records, bets, Slams, the Race |
-| Poker | live nights on everybody's phone, an Elo ranking, records |
+| Poker | a closed casino: live nights on everybody's phone, an Elo ranking and records, all of it for its members only, and the characters they are for everybody else |
 | Chess | games between members on chess.com, refreshed every week |
 | Marathon, Cycling | rankings of the members' personal records, from their watches |
 | Agents | a page for the ones who play with AI, by invitation only |
@@ -26,7 +26,7 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Member | in a club | see what is only for the crew too, like the birthdays and Panta Rhei |
 | Player | a member of the Tennis club | log matches, bet, enter Slams, play for any country |
 | Captain | one per club | run that club: who gets in, its members, its events, a message to everybody |
-| Founder | was there at the start | whatever a captain can, in every club |
+| Founder | was there at the start | whatever a captain can, in every club (in the casino, once they are in it) |
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
 | Team, from outside | not in the crew: signs a contract to be behind a player | watch, ask a player for a seat in their box, and build their own profile |
 
@@ -271,15 +271,31 @@ worth, and a lost set costs nothing. A Slam gives a bonus: 150 to the champion,
 
 ## Poker nights
 
-Texas Hold'em at home: cash games, freezeouts and rebuy tournaments. Any poker
+**The poker club is a closed casino.** What goes on in it is for its members and the
+admins: the nights, who plays and who won, the stakes, the money, the places, the talk.
+Everybody else finds its door, with a potato in front of it that says they're closed
+tonight, and so does a founder who isn't in the club. Nothing comes out but the Elo, once
+a game is over.
+
+**Out there everybody who plays is somebody else**, as if they were Gus Hansen or Phil
+Hellmuth: a character from another country, with a stage name, a face, a flag and the hand
+they like the most. All of them hang next to the door with their Elo, and each has a page,
+as the tennis players do. They are dealt at random, and whoever wants another one picks it.
+Who is who is for the club to know: on the same page its members find the player behind the
+shades, with their year, their career and their last nights. The chairman has an office in
+there too, with their portrait on the wall.
+
+Inside it's Texas Hold'em at home: cash games, freezeouts and rebuy tournaments. Any
 member can host.
 
 - Everyone at the table follows the night on their phone and taps for
   themselves. The host can tap for anyone.
-- So can the captain, the founders and the admins. Until a night closes they can
-  also give it to another host, link a guest to the account they made, and delete
-  it, with money in it too.
-- Friends without an account join as guests, from a link or a QR code.
+- So can the captain, the founders who are in the club and the admins. Until a night
+  closes they can also give it to another host, link a guest to the account they made,
+  and delete it, with money in it too.
+- Friends without an account join as guests, from a link or a QR code. It opens that one
+  night, and once the night is over nothing any more. Whoever sat at the table can still
+  see how it ended, without the money.
 - The site keeps the pot, the clock, the blinds, who is out and who gets paid.
   A night closes only when the money adds up. One that everybody forgot closes
   by itself a day after the last tap.
@@ -287,23 +303,21 @@ member can host.
   host when it was nobody's place: a real hand of the 2007 Aussie Millions, in the seat
   of whoever was up against him, with their cards and chips. One move, and Gus plays
   what he played then. The rest of the table watches it live and shouts what to do.
-  It's all chips and no money, and there is a story to share.
+  It's all chips and no money, and the club can watch it again as a story.
 - They play it with **a deck of their own**. Nobody picks its back: the site draws it from
-  what they have done in the club, with the signs of their clubs, a star for every title
+  what they have done in the club, with the signs of their open clubs, a star for every title
   and every year they ended in the top three, a pearl for every ten tennis matches, a
-  crown if they run a club and a potato if they are a founder. No two are the same, and
+  crown if they run one of those and a potato if they are a founder. No two are the same, and
   Gus holds two of its cards face down.
 - Only tournaments count for the poker Elo. The money never does.
-- Everyone can see who played and who won. Amounts are for the poker club.
 - Whoever plays online too says where, PokerStars or GGPoker, never both, and their
-  name there, so that the others find them. The names are for the same eyes as the
-  amounts.
+  name there, so that the others in the club find them.
 - The club's house rules are for its members, who can suggest a change and
   vote on it.
 - Every member's own place has rules too: smoking, shoes, pets and so on, five
   at most, because it's poker. Whoever lives there taps them in once and they
-  show on every night there. The captain, the founders and the admins can do it for
-  anybody, one place after the other, and change what is there, with an Undo.
+  show on every night there. The captain, the founders who are in the club and the admins
+  can do it for anybody, one place after the other, and change what is there, with an Undo.
 - A place can have one small photo too, from Google Photos. Whoever is invited there
   finds it next to its name on the page of the night, until it's over.
 - And a place says whether it has **a fireplace**, because everybody likes them. Where
