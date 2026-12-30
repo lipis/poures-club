@@ -36768,6 +36768,7 @@ class AppTest(unittest.TestCase):
         'owner',
         'house',
         'band-flyer',
+        'blackboard',
       },
     )
     self.poker_players()
@@ -36788,6 +36789,7 @@ class AppTest(unittest.TestCase):
       'dinner/%d' % bet_db.key.id(),
       'house/%d' % self.bob.key.id(),
       'band-flyer',
+      'blackboard',
       'match/%d' % match_id,
     ]
     for where in names:
