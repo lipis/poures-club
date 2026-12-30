@@ -2,6 +2,7 @@
 ## start line, as the animal that they are. Import it with context.
 # import 'macro/academy_crew.html' as crew
 # import 'macro/athlete_animal.html' as zoo
+# import 'macro/google_photos.html' as google with context
 
 ## Somebody who neither runs nor rides comes as the potato that we all are, as big as an animal.
 # macro potato(scene, id)
@@ -124,6 +125,8 @@
           <h3>{{_('Πώς πήγε;')}}</h3>
           <p class="outing-where">{{desk.over.where}}</p>
           <a class="btn btn-default academy-send" href="{{desk.over.bravo}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> {{_('Πες ένα μπράβο σε όλους')}}</a>
+          ## It goes up on the blackboard of the Academy (macro/blackboard.html).
+          {{google.button('blackboard', _('Βάλε την παρέα'), look='btn-default', back=url_for('academy_home'))}}
         </div>
         {{start_line(desk.over)}}
       </article>

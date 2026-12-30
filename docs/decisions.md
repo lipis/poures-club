@@ -178,6 +178,8 @@ The short list. If you want to change something here, talk about it first.
   in a month at the latest.
 - Where we go out to run, to ride or to hike, and when, is only for the crew: everybody else
   finds a door that says nothing about it. Who came is forgotten in a month.
+- What the blackboard of the Academy says is for everybody. The photo on it is of the crew and
+  for the crew, and nobody else hears that there is one.
 - Garmin records count only if they are public there. No public, no data. The file
   of an Apple Watch or of Strava is read on the member's own device: only their runs,
   their rides and the total of the rest leave it, never a route or a heart rate.

@@ -10,6 +10,7 @@ import academy_calls
 import academy_store
 import admins
 import auth
+import blackboard
 import branch_talk
 import chess_club
 import clubs
@@ -507,6 +508,7 @@ def user_merge():
     branch_talk.forget(deprecated_keys, kept=merged_user_db.key)
     academy_calls.forget(deprecated_keys, kept=merged_user_db.key)
     outings.forget(deprecated_keys, kept=merged_user_db.key)
+    blackboard.forget(deprecated_keys, kept=merged_user_db.key)
     task.task_calculate_rank()
     return flask.redirect(
       flask.url_for('user_update', user_id=merged_user_db.key.id()),

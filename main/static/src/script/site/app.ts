@@ -30,6 +30,7 @@ import {initGooglePhotos} from './google-photos';
 import {initGusStory} from './gus';
 import {initHand} from './hand';
 import {initHouse} from './house';
+import {initIdeas} from './ideas';
 import {initHundred} from './hundred';
 import {initReplay} from './replay';
 import {initRafters} from './rafters';
@@ -229,6 +230,7 @@ export const initPage = (): void => {
   initTuneIn();
   initTv();
   initBackstage();
+  initIdeas();
   initPokerTv();
   initWatch();
 };

@@ -9,6 +9,7 @@ import admins
 import auth
 import bet
 import bets
+import blackboard
 import branch_talk
 import invites
 import match_photos
@@ -111,6 +112,7 @@ def delete_user_dbs(user_db_keys):
   branch_talk.forget(user_db_keys)
   academy_calls.forget(user_db_keys)
   outings.forget(user_db_keys)
+  blackboard.forget(user_db_keys)
 
 
 @ndb.transactional(xg=True)

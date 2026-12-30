@@ -38,6 +38,8 @@ from .poker_portrait import PokerPortrait
 from .poker_show import PokerShow
 from .meeting import Meeting
 from .outing import Outing
+from .blackboard import Blackboard
+from .blackboard import BlackboardImage
 from .club_invites import ClubInvites
 from .rule_change import RuleChange
 from .summit import Summit

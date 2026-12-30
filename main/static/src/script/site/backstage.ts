@@ -87,19 +87,6 @@ const helpFlyer = (form: HTMLFormElement): void => {
   change();
 };
 
-const helpBoard = (form: HTMLFormElement): void => {
-  const text = form.elements.namedItem('text') as HTMLTextAreaElement;
-  const ideas: string[] = JSON.parse(form.dataset.ideas || '[]');
-  let at = 0;
-  form.querySelector('[data-room-idea]')?.addEventListener('click', () => {
-    // What they had written themselves comes round again.
-    const theirs = text.value.trim();
-    if (theirs && !ideas.includes(theirs)) ideas.push(theirs);
-    text.value = ideas[at++ % ideas.length];
-    text.focus();
-  });
-};
-
 /** The games that they are playing now, once chess.com has said which. */
 const askChess = async (url: string, host: Element): Promise<void> => {
   try {
@@ -130,8 +117,6 @@ export const initBackstage = (): void => {
   if (flyer) helpFlyer(flyer);
   const tracks = find<HTMLElement>('tracks');
   if (tracks) initTracks(tracks);
-  const board = find<HTMLFormElement>('board');
-  if (board) helpBoard(board);
   const song = find<HTMLFormElement>('song');
   song?.addEventListener('change', () => song.requestSubmit());
   const chess = find('chess');

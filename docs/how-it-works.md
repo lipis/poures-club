@@ -681,6 +681,9 @@ at the bottom of every page.
   minutes, and there is a message for WhatsApp too. "I'm in" is one tap, for anybody in the
   crew, and whoever is in stands at the start line as their animal. If it moves or it is off,
   only they hear of it, and they get a reminder the evening before.
+- **Its page has a blackboard.** The owner writes on it, right there on the page, or puts up one
+  of our ideas, and it wipes itself in two weeks. It has room for one photo of the crew too, from
+  Google Photos, and only the crew sees that one.
 - **Somebody else can co-own it and have the tennis,** and until then the admins have it. Both
   have the badge of the Academy next to their other titles, whatever else they are in the
   clubs.

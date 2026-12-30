@@ -1,10 +1,11 @@
 ## The page of the Poures Academy, for everybody (control/academy.py): its logo with the branch
-## that is open, the three sports, whoever runs or rides as the animals that they are, whoever
-## runs it, and the rules on the wall.
+## that is open, its blackboard, the three sports, whoever runs or rides as the animals that they
+## are, whoever runs it, and the rules on the wall.
 # extends 'base.html'
 # import 'macro/academy.html' as art
 # import 'macro/academy_crew.html' as crew
 # import 'macro/academy_desk.html' as parts with context
+# import 'macro/blackboard.html' as chalk with context
 # import 'macro/athlete_animal.html' as zoo
 # import 'macro/outing.html' as out with context
 # import 'macro/team.html' as team
@@ -61,6 +62,7 @@
           # endif
         </div>
       </header>
+      {{chalk.board(blackboard())}}
       {{out.cards(outings_for())}}
 
       <div class="academy-sports">

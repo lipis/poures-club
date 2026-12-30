@@ -15450,6 +15450,235 @@ class AppTest(unittest.TestCase):
     self.login(self.newcomer('zoe'))
     self.assert_in_every_language(self.OUT)
 
+  CHALK = '/academy/board/'
+
+  def chalk(self, text='', do=''):
+    """Whoever is signed in writes on the blackboard of the Academy, or does that to it."""
+    response = self.client.post(self.CHALK + do, data={'text': text})
+    self.assertEqual(response.location, '/academy/#board')
+
+  def on_the_board(self):
+    """What whoever is signed in reads on it, None when there is no blackboard for them."""
+    page = self.main_of('/academy/')
+    if ' id="board"' not in page:
+      return None
+    board = page.split(' id="board"')[1].split('</section>')[0]
+    lines = re.findall(r'<p class="chalk-(line|by)[^>]*>(.*?)</p>', board, re.S)
+    words = [(part, re.sub('<[^>]+>', '', line)) for part, line in lines]
+    return [' '.join(line.split()) if part == 'by' else line for part, line in words]
+
+  def board_photos(self):
+    """The addresses of its photo that they get: in full, and on the page."""
+    page = self.main_of('/academy/')
+    found = re.search(r'href="(/academy/board/\w+-full.jpg)".*?src="(.*?)"', page, re.S)
+    return found.groups() if found else None
+
+  def test_whoever_runs_the_academy_writes_on_its_blackboard(self):
+    import i18n
+
+    mia = self.runs_the_athletes()
+    self.give('academy-tennis', self.bob)
+    self.give('marathon', self.carol)
+    self.run_tasks()
+    self.heard.clear()
+    ann = self.model.User.get_by('username', 'ann')
+    field = '<textarea name="text"'
+    # Until there is something on it, only they see that there is one.
+    for user_db, writes in (
+      (None, 0),
+      (ann, 0),
+      (self.bob, 0),
+      (self.carol, 0),
+      (mia, 1),
+      (self.admin, 1),
+    ):
+      if user_db:
+        self.login(user_db)
+      else:
+        self.sign_out()
+      self.assertEqual(self.on_the_board(), [] if writes else None)
+      self.assertEqual(self.page('/academy/').count(field), writes)
+      self.assertIn(self.client.get(self.CHALK).status_code, (404, 405))
+      if not writes:
+        for do in ('', 'wipe/', 'bring_back/', 'photo/down/'):
+          status = self.client.post(self.CHALK + do, data={'text': 'I was here'}).status_code
+          self.assertEqual(status, 404, do)
+    self.login(mia)
+    self.chalk('  Every   step \r\n\r\n counts, <b>Bob</b>. ')
+    day = i18n.format_date(day_in_greece(), 'day')
+    said = ['Every step\ncounts, &lt;b&gt;Bob&lt;/b&gt;.', 'Mia · ' + day]
+    for come in (lambda: None, lambda: self.login(ann), self.sign_out):
+      come()
+      self.assertEqual(self.on_the_board(), said)
+    self.assertNotIn(field, self.page('/academy/'))
+    # Nothing to write leaves it as it is, and what is too long is cut.
+    self.login(mia)
+    self.chalk(' \n ')
+    self.assertEqual(self.on_the_board(), said)
+    self.chalk('\n'.join('12345'))
+    self.assertEqual(self.on_the_board()[0], '1\n2\n3\n4')
+    self.chalk('7' * 200)
+    self.assertEqual(self.on_the_board()[0], '7' * 160)
+    # It has the name of whoever wrote it, and nobody's phone rings.
+    self.login(self.admin)
+    self.chalk('Back in five')
+    self.assertEqual(self.on_the_board(), ['Back in five', 'Admin · ' + day])
+    self.run_tasks()
+    self.assertEqual(self.heard, [])
+
+  def test_what_the_blackboard_says_comes_off(self):
+    mia = self.runs_the_athletes()
+    self.start_clock('control.blackboard')
+    undo = 'action="%sbring_back/"' % self.CHALK
+    self.login(mia)
+    self.assertNotIn(undo, self.page('/academy/'))
+    self.chalk('See you at the bridge')
+    said = self.on_the_board()
+    self.assertNotIn(undo, self.page('/academy/'))
+    self.chalk(do='wipe/')
+    self.assertEqual(self.on_the_board(), [])
+    self.assertIn(undo, self.page('/academy/'))
+    self.sign_out()
+    self.assertIsNone(self.on_the_board())
+    # Back, a day later, with the day that it had.
+    self.wait(days=1)
+    self.login(mia)
+    self.chalk(do='bring_back/')
+    self.assertEqual(self.on_the_board(), said)
+    self.wait(days=12, hours=23)
+    self.sign_out()
+    self.assertEqual(self.on_the_board(), said)
+    # After two weeks nobody reads it, and there is nothing to bring back.
+    self.wait(hours=2)
+    self.assertIsNone(self.on_the_board())
+    self.login(mia)
+    self.assertEqual(self.on_the_board(), [])
+    self.chalk(do='wipe/')
+    self.assertNotIn(undo, self.page('/academy/'))
+    self.chalk('A new one')
+    self.assertEqual(self.on_the_board()[0], 'A new one')
+
+  def test_the_photo_on_the_blackboard_is_for_the_crew(self):
+    import io
+    from PIL import Image
+
+    mia = self.runs_the_athletes()
+    ann, zoe = self.model.User.get_by('username', 'ann'), self.newcomer('zoe')
+    google = GooglePhotos(self)
+    self.login(ann)
+    self.assertEqual(google.ask('blackboard').status_code, 404)
+    self.login(mia)
+    self.assertIn('name="where" value="blackboard"', self.page('/academy/'))
+    google.pick('blackboard', {'a': self.jpeg()})
+    missing = ['Όποιος λείπει, την άλλη φορά.']
+    full, small = self.board_photos()
+    self.assertIn('14 Ιουλίου 2014', self.main_of('/academy/'))
+    there = lambda url: self.client.get(url).status_code
+    # The rest hear nothing of it, not even that it is there.
+    for come, sees in (
+      (lambda: self.login(ann), True),
+      (lambda: self.login(self.bob), True),
+      (lambda: self.login(zoe), False),
+      (self.sign_out, False),
+    ):
+      come()
+      self.assertEqual(self.board_photos(), (full, small) if sees else None)
+      self.assertEqual(self.on_the_board(), missing if sees else None)
+      self.assertEqual((there(full), there(small)), (200, 200) if sees else (404, 404))
+    self.login(ann)
+    for url, most in ((full, 1800), (small, 720)):
+      response = self.client.get(url)
+      self.assertEqual(max(Image.open(io.BytesIO(response.data)).size), most)
+      self.assertIn('noindex', response.headers['X-Robots-Tag'])
+      self.assertIn('private', response.headers['Cache-Control'])
+    # Next to something to read, and then those who don't see it read that.
+    self.login(mia)
+    self.chalk('What a day')
+    self.sign_out()
+    self.assertEqual((self.on_the_board()[0], self.board_photos()), ('What a day', None))
+    # The next one takes its place.
+    self.login(mia)
+    google.pick('blackboard', {'b': self.jpeg(size=(600, 800))})
+    other, _small = self.board_photos()
+    self.assertEqual([there(full), there(other)], [404, 200])
+    self.assertEqual(self.model.BlackboardImage.query().count(), 2)
+    self.assertEqual(self.on_the_board()[0], 'What a day')
+    self.chalk(do='photo/down/')
+    self.assertEqual((self.board_photos(), there(other)), (None, 404))
+    self.assertEqual(self.model.BlackboardImage.query().count(), 0)
+    # Without an Academy there is none of it.
+    google.pick('blackboard', {'c': self.jpeg()})
+    full, _small = self.board_photos()
+    self.login(self.admin)
+    self.give('academy', None)
+    self.assertEqual((there(full), google.ask('blackboard').status_code), (404, 404))
+
+  def test_the_room_leads_to_the_blackboard(self):
+    mia = self.runs_the_athletes()
+    GooglePhotos(self)
+    self.login(mia)
+    self.assertIn('href="/academy/#board"', self.page(self.BENCH))
+    button = 'name="next" value="/academy/#google-photos"'
+    self.assertNotIn(button, self.page(self.BENCH))
+    # Once they are back from a run together, it has room for a photo of whoever came.
+    out = self.goes_out()
+    self.login(self.bob)
+    self.says_in(out)
+    out = out.key.get(use_cache=False)
+    out.starts_at = datetime.utcnow() - timedelta(hours=5)
+    out.put()
+    self.login(mia)
+    self.assertIn(button, self.page(self.BENCH))
+
+  def test_the_blackboard_forgets_with_a_member(self):
+    from api.v1.user import delete_user_dbs
+
+    mia = self.runs_the_athletes()
+    google = GooglePhotos(self)
+    self.login(mia)
+    self.chalk('Mine')
+    google.pick('blackboard', {'a': self.jpeg()})
+    # Two accounts of the same member are one, and it is still theirs.
+    self.login(self.admin)
+    data = {
+      'user_keys': ','.join(u.key.urlsafe().decode() for u in (self.carol, mia)),
+      'user_key': self.carol.key.urlsafe().decode(),
+      'name': 'Carol',
+      'username': 'carol',
+      'email': 'carol@example.com',
+    }
+    self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
+    self.assertEqual(self.on_the_board()[0], 'Mine')
+    self.assertIn('Carol · ', self.on_the_board()[1])
+    # Somebody else goes, and nothing happens to it.
+    delete_user_dbs([self.bob.key])
+    self.assertIsNotNone(self.board_photos())
+    self.give('academy', self.model.User.get_by('username', 'ann'), 'Hilltown')
+    delete_user_dbs([self.carol.key])
+    self.assertEqual((self.on_the_board(), self.board_photos()), ([], None))
+    self.assertEqual(self.model.BlackboardImage.query().count(), 0)
+
+  def test_the_blackboard_in_every_language(self):
+    import blackboard
+
+    mia = self.runs_the_athletes()
+    google = GooglePhotos(self)
+    self.login(mia)
+    self.assert_in_every_language('/academy/', self.BENCH)
+    # An idea of ours is in the language of whoever reads it.
+    for idea in blackboard.IDEAS:
+      self.assertLess(len(idea), blackboard.LINE)
+    self.chalk(blackboard.IDEAS[0])
+    google.pick('blackboard', {'a': self.jpeg()})
+    self.assert_in_every_language('/academy/')
+    self.sign_out()
+    self.assert_in_every_language('/academy/')
+    self.login(mia)
+    self.chalk(do='wipe/')
+    self.assert_in_every_language('/academy/')
+    self.login(self.bob)
+    self.assert_in_every_language('/academy/')
+
   def test_what_they_run_and_said_goes_with_a_member(self):
     import branches
 

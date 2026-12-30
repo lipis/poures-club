@@ -19,6 +19,33 @@
     color: var(--oc-gray-9);
   }
 }
+/* All that they do from the bench, next to each other. On a phone each is a tile. */
+.academy-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  > .academy-board-call {
+    margin-top: 0;
+  }
+  @media (--phone) {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    > .academy-board-call {
+      flex-direction: column;
+      gap: 5px;
+      padding: 11px 6px 9px;
+      font-size: 13px;
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+      white-space: normal;
+      > .bi {
+        font-size: 20px;
+      }
+    }
+  }
+}
 .call-form {
   display: grid;
   gap: 12px;
