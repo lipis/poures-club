@@ -49275,6 +49275,10 @@ class AppTest(unittest.TestCase):
     self.assertIn('<h4>Πήρε πτυχίο!</h4>', album)
     self.assertIn('Θεία Ρένα</b>', album)
     self.assertEqual(goes(album), [address] * 2)
+    # As Polaroids, with the hour under each. The rest of the photos have none.
+    hours = re.findall(r'class="day-hour">(.*?)<', html)
+    self.assertEqual(hours, ['01:00', '12:00'])
+    self.assertEqual(album.count('class="day-hour"'), 2)
     self.assertEqual(
       re.findall(r'data-card="(.*?)" data-card-small="(.*?)"', html),
       [*[('🎓 Πήρε πτυχίο!', '13 Ιουλίου 2019 · Θεία Ρένα')] * 2],
