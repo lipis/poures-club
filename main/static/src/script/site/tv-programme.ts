@@ -100,11 +100,6 @@ const isArt = (spot: HTMLElement): boolean => spot.matches('.tv-painting');
 const pictureOf = (spot: HTMLElement): string =>
   spot.querySelector('img')?.getAttribute('src') ?? '';
 
-/** The pictures of what is on next come while something else is. */
-const warm = (spot?: HTMLElement): void => {
-  for (const image of spot ? all('img', spot) : []) document.importNode(image);
-};
-
 /** Which of its scenes is a match that is played again. */
 const filmOf = ({scenes}: Show): number =>
   scenes.findIndex((one) => one.querySelector('[data-replay]'));
@@ -308,7 +303,7 @@ class Programme {
 type Mode = 'show' | 'ads' | 'ident' | 'midnight' | 'match';
 
 let sofa = 0; // since when they are sitting there, from one page to the next
-const seen = new Set<string>(); // the works of art that they have had since
+const seen = new Set<string>(); // the works of art that they have had, the last one at the end
 let turned = 0; // when the page came again by itself, because somebody plays
 
 class Player {
@@ -321,6 +316,7 @@ class Player {
   private readonly ident: HTMLElement | null;
   private now: Now;
   private scene = 0; // of the show, the next one
+  private next: HTMLElement | null = null; // it. Its pictures come while the one before is on.
   // The scene to go back to after the ads they asked for, and how much of it they had seen.
   private back: {scene: number; late: number} | null = null;
   private ads = 0; // still to come in this break
@@ -381,6 +377,7 @@ class Player {
     const old = slots[index]?.show;
     this.programme = programme;
     this.channel = channel;
+    this.next = null;
     if (channel.key === KIDS) this.spots.queue.length = 0;
     else void this.spots.fill(true);
     if (this.isAsked) return;
@@ -598,7 +595,10 @@ class Player {
     this.stop = null;
     this.replay = null;
     this.tube.play(spot);
-    if (spot && isArt(spot)) seen.add(pictureOf(spot));
+    if (spot && isArt(spot)) {
+      seen.delete(pictureOf(spot));
+      seen.add(pictureOf(spot));
+    }
     const kids = spot?.querySelector<HTMLElement>('.kids-count');
     if (kids) this.stop = runKidsCountdown(kids);
     const again = spot?.querySelector<HTMLElement>('[data-replay]');
@@ -656,6 +656,7 @@ class Player {
     const {scenes, seconds} = this.show;
     const scene = Math.min(from, scenes.length - 1);
     this.scene = scene;
+    this.next = null;
     this.late = late;
     prepare(scenes);
     this.began = Date.now() - sum(scenes.slice(0, scene).map(secondsOf)) * 1000;
@@ -663,10 +664,26 @@ class Player {
     this.playScene();
   }
 
+  /** The next scene. A work of art that they have had is another one now, for as long. */
+  private bring(): HTMLElement {
+    const {scenes} = this.show;
+    const scene = scenes[this.scene];
+    const isOld = isArt(scene) && seen.has(pictureOf(scene));
+    const found = isOld
+      ? this.pick(
+          (one) =>
+            secondsOf(one) <= secondsOf(scene) &&
+            !scenes.some((other) => pictureOf(other) === pictureOf(one)),
+        )
+      : null;
+    const next = document.importNode(found ?? scene, true);
+    next.dataset.seconds = scene.dataset.seconds;
+    return next;
+  }
+
   private playScene(): void {
-    const scene = this.show.scenes[this.scene].cloneNode(true) as HTMLElement;
+    const scene = this.next ?? this.bring();
     this.scene += 1;
-    warm(this.show.scenes[this.scene]);
     this.setMode('show');
     this.until = Date.now() + secondsOf(scene) * 1000;
     const next = this.programme.midnight(Date.now());
@@ -677,6 +694,7 @@ class Player {
       if (Number(minutes) > 1)
         line.textContent = String(line.dataset.tvSofa).replace('{n}', minutes);
     this.put(scene);
+    this.next = this.scene < this.show.scenes.length ? this.bring() : null;
   }
 
   private startAds(count: number, hasArt = false): void {
@@ -689,12 +707,17 @@ class Player {
     this.playAd();
   }
 
-  /** The next work of art: ours first, and then any that they haven't had, until they have had
-   * them all. It is on in half a minute, and its picture comes in the meantime. */
-  private pick(): HTMLElement | null {
-    const {art} = this.programme;
+  /** The next work of art: ours first, and then any that they haven't had. Once they have had
+   * them all, the ones from longest ago come again. It is on in half a minute, and its picture
+   * comes in the meantime. */
+  private pick(
+    isFit: (one: HTMLElement) => boolean = () => true,
+  ): HTMLElement | null {
+    const art = this.programme.art.filter(isFit);
     const isNew = (one: HTMLElement): boolean => !seen.has(pictureOf(one));
-    if (!art.some(isNew)) seen.clear();
+    if (!art.some(isNew))
+      for (const one of [...seen].slice(0, Math.ceil(seen.size / 2)))
+        seen.delete(one);
     const left = art.filter(isNew);
     const ours = left.find((one) => !pictureOf(one));
     const one = ours ?? left[Math.floor(Math.random() * left.length)];
