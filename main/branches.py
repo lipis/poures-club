@@ -84,6 +84,9 @@ class Branch:
   # Everybody may hear that there is such a job (hiring.py): it says so on the picture that a chat
   # shows of its contract, and it can be an open position. For the rest that picture says nothing.
   known = False
+  # Others may be looking at a phone, or at the top of a page. There its name isn't said, only
+  # its title.
+  secret = False
 
   def __init_subclass__(cls, key=None):
     super().__init_subclass__()

@@ -77,7 +77,6 @@ Everything is under **Admin** in the account menu.
 | Slams & Finals | every tournament, and a new one |
 | Forgotten matches | the live tennis matches that closed by themselves: what happened, and how they went |
 | Poker | every night: fix the date and place, delete it, bring it back |
-| Summits | the crew's trips: who was there, the photos |
 | TV | the ratings of Poures TV: how many are watching each channel now, each live match and the World Championship of chess, and how much the TV was watched by day, hour, show and ad |
 | Sign-in | the Google keys |
 | Elo check | whether the ranking adds up |

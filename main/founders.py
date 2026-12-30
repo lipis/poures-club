@@ -3,8 +3,9 @@ card, the same one for all of them (Lipis, 2026-12-30: "let's get every founder 
 "depending on what they are, where their current position. So let them know that they are
 founders and also in charge or active ... And make it smaller").
 
-1. The first line is of 2002: a founder, with the race that they played at Dec. The second one is
-   of this year: what they run, or else the clubs that they are in.
+1. The first line is of 2002: a founder, with the race that they played at Dec. The last one is
+   of this year: what they run, or else the clubs that they are in. Between the two goes a
+   marathon under three hours, for whoever has one, with its year ("founder and sub-3").
 2. Nobody types any of it. What they run is in Admin > Branches (branches.py), and when that
    changes, so does the badge.
 3. The potato says the same two things. Its skin is that of their race, and it wears what they
@@ -53,7 +54,7 @@ WHERE = {
 WEARS = {**{key: key for key in clubs.KEYS}, 'academy': 'academy', 'academy-tennis': 'academy'}
 MOST = 4  # clubs by name. For whoever is in more, it says how many.
 
-# lines: (year, text). off: they have turned it off, so only they see it.
+# lines: [(year, text)], what they are now last. off: they have turned it off, so only they see it.
 Badge = collections.namedtuple('Badge', 'wears race lines off')
 
 
@@ -119,12 +120,16 @@ def now(user_db, closed=()):
   return _('Ακόμα {race}', race=race[2]) if race else _('Ακόμα εδώ')
 
 
-def badge(user_db, founder_dbs, today, closed=()):
-  """founder_dbs: all of them, for what each potato wears."""
+def badge(user_db, founder_dbs, today, closed=(), sub_3=None):
+  """founder_dbs: all of them, for what each potato wears. sub_3: their row in the ranking of
+  the marathon, if it is under three hours (garmin_club.sub_3())."""
+  lines = [(config.FOUNDED_YEAR, then(user_db)), (today.year, now(user_db, closed))]
+  if sub_3 and sub_3['date']:
+    lines.insert(1, (sub_3['date'].year, _('Sub-3 στον μαραθώνιο, {time}', time=sub_3['shown'])))
   return Badge(
     wears=wardrobe(founder_dbs, closed).get(user_db.key.id(), ''),
     race=user_db.wc3_race[0] if user_db.wc3_race else '',
-    lines=[(config.FOUNDED_YEAR, then(user_db)), (today.year, now(user_db, closed))],
+    lines=lines,
     off=user_db.founder_badge_off,
   )
 

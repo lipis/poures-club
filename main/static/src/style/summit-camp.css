@@ -1,0 +1,910 @@
+/* The back room of whoever runs the summits (summit_camp.html): the hut under the top at night
+   (macro/summit_camp.html) with the next one, and under it the people. And the word that
+   everybody in there gives (summit_omerta.html), on a sheet of paper under a lamp. */
+
+/* The hut ---------------------------------------------------------------------- */
+.hut-top {
+  --night: color-mix(in srgb, var(--oc-indigo-9) 42%, var(--oc-gray-9));
+  --rock: color-mix(in srgb, var(--oc-indigo-9) 62%, var(--oc-gray-8));
+  --snow: color-mix(in srgb, var(--oc-indigo-1) 88%, var(--oc-indigo-5));
+  --wood: color-mix(in srgb, var(--oc-orange-8) 46%, var(--oc-gray-8));
+  --wood-dark: color-mix(in srgb, var(--oc-orange-9) 36%, var(--oc-gray-9));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  margin: 12px 0 18px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, var(--night) 0%, color-mix(in srgb, var(--oc-indigo-8) 70%, var(--night)) 58%, color-mix(in srgb, var(--oc-violet-5) 62%, var(--night)) 100%);
+  color: var(--oc-white);
+  @media (--phone) {
+    margin: 0 -15px 14px;
+    border-radius: 0;
+  }
+}
+/* The drawing covers all of its place and stands on the ground. --k is one pixel of it, and
+   --mid the one that is in the middle. */
+.hut-scene {
+  container-type: size;
+  position: relative;
+  height: 250px;
+  --mid: 800;
+  > * {
+    --k: max(100cqw / 1200, 100cqh / 400);
+    position: absolute;
+  }
+  @media (--tablet-down) {
+    order: 1;
+  }
+  @media (--laptop-up) {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    --mid: 600;
+  }
+}
+.hut-land {
+  bottom: 0;
+  left: calc(50cqw - var(--mid) * var(--k));
+  width: calc(1200 * var(--k));
+  height: calc(400 * var(--k));
+  .hut-scene & {
+    overflow: visible;
+  }
+}
+.hut-north-0,
+.hut-north-2 {
+  stop-color: var(--oc-teal-4);
+  stop-opacity: 0;
+}
+.hut-north-1 {
+  stop-color: var(--oc-teal-4);
+  stop-opacity: 0.34;
+}
+.hut-warm-0 {
+  stop-color: var(--oc-yellow-4);
+  stop-opacity: 0.62;
+}
+.hut-warm-1 {
+  stop-color: var(--oc-orange-5);
+  stop-opacity: 0;
+}
+.hut-rock-0 {
+  stop-color: color-mix(in srgb, var(--oc-indigo-5) 64%, var(--rock));
+}
+.hut-rock-1 {
+  stop-color: var(--rock);
+}
+.hut-stars {
+  fill: var(--oc-white);
+}
+.hut-moon {
+  fill: var(--oc-yellow-1);
+}
+.hut-far {
+  fill: color-mix(in srgb, var(--oc-violet-6) 40%, var(--night));
+}
+.hut-mid {
+  fill: color-mix(in srgb, var(--oc-indigo-7) 46%, var(--night));
+}
+.hut-dark {
+  fill: color-mix(in srgb, var(--night) 74%, transparent);
+}
+.hut-ridge {
+  fill: none;
+  stroke: color-mix(in srgb, var(--night) 58%, transparent);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.hut-snow {
+  fill: var(--snow);
+}
+.hut-trail {
+  fill: none;
+  stroke: var(--oc-yellow-4);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 9;
+}
+.hut-pole {
+  fill: none;
+  stroke: var(--oc-gray-9);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.hut-hill {
+  fill: var(--snow);
+}
+.hut-trunk {
+  fill: var(--wood-dark);
+}
+.hut-fir {
+  fill: color-mix(in srgb, var(--oc-green-9) 52%, var(--night));
+}
+.hut-wood {
+  fill: var(--wood);
+}
+.hut-plank {
+  fill: none;
+  stroke: var(--wood-dark);
+  stroke-width: 1.6;
+}
+.hut-roof,
+.hut-door {
+  fill: var(--wood-dark);
+}
+.hut-stone {
+  fill: var(--oc-gray-7);
+}
+.hut-window {
+  fill: var(--oc-yellow-4);
+}
+.hut-frame {
+  fill: none;
+  stroke: var(--wood-dark);
+  stroke-width: 2;
+}
+.hut-smoke {
+  fill: none;
+  stroke: var(--oc-gray-4);
+  stroke-width: 5;
+  stroke-linecap: round;
+  path {
+    opacity: 0.4;
+  }
+}
+.hut-line {
+  fill: none;
+  stroke: var(--oc-gray-5);
+  stroke-width: 1.4;
+}
+.hut-prayer {
+  &.is-blue {
+    fill: var(--oc-blue-6);
+  }
+  &.is-white {
+    fill: var(--oc-white);
+  }
+  &.is-red {
+    fill: var(--oc-red-6);
+  }
+  &.is-green {
+    fill: var(--oc-green-6);
+  }
+  &.is-yellow {
+    fill: var(--oc-yellow-4);
+  }
+}
+/* The flag of the country of the next one, or a white one with a question mark. */
+.hut-flag {
+  top: calc(100cqh - 370 * var(--k));
+  left: calc(50cqw + (868 - var(--mid)) * var(--k));
+  font-size: calc(30 * var(--k));
+  line-height: 1;
+  transform-origin: 0 50%;
+  .fi {
+    display: block;
+    width: 1.4em;
+    border-radius: 2px;
+    font-size: inherit;
+    line-height: 1em;
+  }
+  b {
+    display: block;
+    width: 1.4em;
+    height: 1em;
+    border-radius: 2px;
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+    font-size: inherit;
+    text-align: center;
+  }
+}
+/* Its feet are on the way. */
+.hut-potato {
+  top: calc(100cqh - (400 - var(--y) + 54) * var(--k));
+  left: calc(50cqw + (var(--x) - 32 - var(--mid)) * var(--k));
+  width: calc(64 * var(--k));
+  pointer-events: none;
+  svg {
+    display: block;
+    overflow: visible;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hut-stars rect:nth-child(3n) {
+    animation: hut-twinkle 3.4s calc(var(--n) * -0.7s) ease-in-out infinite alternate;
+  }
+  .hut-smoke path {
+    animation: hut-smoke 5s linear infinite;
+    + path {
+      animation-delay: -2.5s;
+    }
+  }
+  .hut-window {
+    animation: hut-fire 2.6s steps(7) infinite alternate;
+  }
+  .hut-flag {
+    animation: hut-wind 1.8s ease-in-out infinite alternate;
+  }
+  .hut-potato {
+    animation: hut-breath 2.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes hut-twinkle {
+  to {
+    opacity: 0.25;
+  }
+}
+@keyframes hut-smoke {
+  from {
+    opacity: 0;
+    transform: none;
+  }
+  30% {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 0;
+    transform: translate(16px, -44px);
+  }
+}
+@keyframes hut-fire {
+  to {
+    opacity: 0.8;
+  }
+}
+@keyframes hut-wind {
+  from {
+    transform: perspective(90px) rotateY(6deg);
+  }
+  to {
+    transform: perspective(90px) rotateY(-14deg);
+  }
+}
+@keyframes hut-breath {
+  to {
+    transform: translateY(-3%);
+  }
+}
+
+.hut-words {
+  position: relative;
+  padding: 18px 15px 6px;
+  h1 {
+    margin: 8px 0;
+    color: var(--oc-white);
+    font-size: 40px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+  p {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.4;
+  }
+  .summit-back {
+    padding: 4px 0;
+  }
+  @media (--laptop-up) {
+    box-sizing: border-box;
+    width: 45%;
+    min-height: 420px;
+    padding: 26px 0 26px 32px;
+    h1 {
+      font-size: 54px;
+    }
+  }
+}
+.hut-words .hut-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  > b {
+    color: var(--oc-yellow-4);
+    font-family: var(--font-family-display);
+    font-size: 68px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  > span {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+}
+/* Planks on a post, each with its number. */
+.hut-signs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 16px;
+  a {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    min-height: 44px;
+    padding: 8px 22px 8px 12px;
+    @media (--phone) {
+      padding: 8px 20px 8px 10px;
+      font-size: 15px;
+    }
+    background: linear-gradient(180deg, color-mix(in srgb, var(--oc-orange-3) 34%, var(--wood)), var(--wood));
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
+    color: var(--oc-white);
+    font-weight: 700;
+    line-height: 28px;
+    &:hover,
+    &:focus-visible {
+      background: color-mix(in srgb, var(--oc-orange-3) 50%, var(--wood));
+      color: var(--oc-white);
+      text-decoration: none;
+    }
+  }
+  b {
+    font-family: var(--font-family-display);
+    font-size: 22px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Under it --------------------------------------------------------------------- */
+.hut {
+  .story-card {
+    h2 {
+      margin-top: 0;
+      small {
+        color: var(--ui-muted);
+        font-size: 0.7em;
+      }
+    }
+    h4 {
+      margin: 18px 0 8px;
+      font-size: 16px;
+      font-weight: 800;
+      b {
+        color: var(--ui-muted);
+      }
+    }
+    > p {
+      margin: 0 0 12px;
+    }
+    .hut-taps p {
+      margin: 0;
+    }
+    header p {
+      margin: 2px 0 0;
+    }
+    .hut-send > p,
+    .btn + p {
+      margin: 12px 0 0;
+    }
+  }
+  form {
+    margin: 0;
+  }
+}
+.hut-taps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  .btn {
+    min-height: 44px;
+  }
+  p {
+    flex: 1 1 220px;
+  }
+}
+/* Where, when and with whom. */
+.hut-votes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 10px;
+  margin: 12px 0 0;
+}
+.hut-vote {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--oc-gray-0);
+  small,
+  > span {
+    color: var(--ui-muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  > b {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    font-family: var(--font-family-display);
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+  }
+  &.is-final {
+    border-color: var(--oc-orange-4);
+    background: var(--oc-orange-0);
+    > span {
+      color: var(--oc-orange-9);
+    }
+  }
+  @media (--phone) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 10px 14px;
+    > span {
+      grid-area: 1 / 2 / 3;
+    }
+  }
+}
+.hut-next > form {
+  margin-top: 16px;
+  p {
+    margin: 0 0 12px;
+  }
+}
+
+/* A face for each, and what can be done about them once it is open. */
+.hut-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 8px;
+  @media (--phone) {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+}
+.hut-who {
+  min-width: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-card);
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 6px 10px;
+    border-radius: inherit;
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &:hover {
+      background: var(--ui-hover);
+    }
+    > span {
+      min-width: 0;
+      line-height: 1.25;
+    }
+    b,
+    small {
+      display: block;
+      overflow-wrap: anywhere;
+    }
+    small {
+      color: var(--ui-muted);
+      font-size: 13px;
+    }
+  }
+  .avatar {
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+  }
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px 10px;
+    > span {
+      flex-basis: 100%;
+      color: var(--ui-muted);
+      font-size: 14px;
+    }
+  }
+  .btn {
+    min-height: 44px;
+  }
+  &[open] {
+    grid-column: 1 / -1;
+    border-color: var(--oc-blue-3);
+  }
+  &.is-silent summary small {
+    color: var(--oc-orange-9);
+  }
+}
+.hut-add {
+  margin-top: 14px;
+  summary {
+    min-height: 44px;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+  .summit-pick {
+    margin: 12px 0 0;
+  }
+  .summit-person {
+    min-height: 44px;
+  }
+  /* In reach under a long list, and only with somebody ticked. */
+  .summit-pick .btn {
+    position: sticky;
+    bottom: 12px;
+    min-height: 44px;
+    margin-top: 10px;
+    @media (--phone) {
+      bottom: calc(var(--tabbar-height, 62px) + 12px + env(safe-area-inset-bottom));
+    }
+  }
+  .summit-pick:not(:has(:checked)) .btn {
+    display: none;
+  }
+}
+
+.hut-ahead > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  > div {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+  h2 {
+    margin: 0;
+    overflow-wrap: anywhere;
+    a {
+      color: inherit;
+    }
+  }
+  p {
+    color: var(--ui-muted);
+    font-weight: 600;
+  }
+  .btn {
+    min-height: 44px;
+  }
+}
+.hut-picture {
+  position: relative;
+  display: block;
+  flex: none;
+  overflow: hidden;
+  width: 96px;
+  aspect-ratio: 3 / 2;
+  border-radius: 10px;
+}
+.hut-plan {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 20px !important;
+  label {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+  }
+  label,
+  textarea.form-control {
+    grid-column: 1 / -1;
+  }
+  textarea.form-control {
+    height: auto;
+    min-height: 84px;
+    max-height: 420px;
+    field-sizing: content;
+  }
+  .btn {
+    min-height: 44px;
+  }
+}
+
+.hut-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--ui-radius);
+  background: var(--oc-gray-1);
+  img {
+    flex: none;
+    width: 40px;
+    height: 40px;
+  }
+  > div {
+    flex: 1;
+    min-width: 0;
+  }
+  b {
+    display: block;
+    margin-bottom: 6px;
+  }
+  textarea {
+    resize: vertical;
+  }
+}
+.hut-past {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    + li {
+      border-top: 1px solid var(--ui-border);
+    }
+  }
+  li > a:first-child {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 12px;
+    min-width: 0;
+    color: var(--ui-text);
+  }
+  .hut-picture {
+    width: 66px;
+    border-radius: 8px;
+  }
+  .btn {
+    flex: none;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 10px;
+  }
+}
+/* On a phone what it has goes under its name. */
+.hut-name {
+  flex: 1 1 calc(100% - 78px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  b,
+  small {
+    display: block;
+  }
+  small {
+    color: var(--ui-muted);
+  }
+}
+.hut-has {
+  color: var(--ui-muted);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  .hut-name + & {
+    margin-left: 78px;
+  }
+  &.is-none {
+    color: var(--oc-orange-9);
+  }
+}
+@media (--tablet-up) {
+  .hut-name {
+    flex-basis: 200px;
+  }
+  .hut-has,
+  .hut-name + .hut-has {
+    min-width: 44px;
+    margin-left: 0;
+    font-size: 16px;
+    text-align: right;
+  }
+}
+
+/* The word --------------------------------------------------------------------- */
+.omerta {
+  --table: color-mix(in srgb, var(--oc-orange-9) 26%, var(--oc-gray-9));
+  --wax: color-mix(in srgb, var(--oc-red-9) 84%, var(--oc-gray-9));
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  margin: 12px 0 18px;
+  padding: 44px 20px;
+  border-radius: 22px;
+  background:
+    radial-gradient(560px 520px at 50% 34%, color-mix(in srgb, var(--oc-orange-4) 62%, transparent), transparent),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--oc-black) 26%, transparent) 0 2px, transparent 2px 138px),
+    var(--table);
+  @media (--phone) {
+    margin: 0 -15px 14px;
+    padding: 26px 12px 30px;
+    border-radius: 0;
+  }
+}
+.omerta-paper {
+  position: relative;
+  width: min(100%, 640px);
+  padding: 34px 40px 30px;
+  border-radius: 4px 6px 3px 7px;
+  background: linear-gradient(160deg, var(--oc-yellow-0), color-mix(in srgb, var(--oc-yellow-2) 62%, var(--oc-orange-1)));
+  box-shadow: 0 24px 44px -12px var(--oc-black), inset 0 0 60px color-mix(in srgb, var(--oc-orange-4) 30%, transparent);
+  color: color-mix(in srgb, var(--oc-orange-9) 24%, var(--oc-gray-9));
+  rotate: -0.8deg;
+  h1 {
+    margin: 0 0 14px;
+    font-family: var(--font-family-hand);
+    font-size: 50px;
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: 0;
+    text-align: center;
+  }
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: omerta;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 26px 1fr;
+    padding: 9px 0;
+    font-family: var(--font-family-hand);
+    font-size: 23px;
+    line-height: 1.32;
+    counter-increment: omerta;
+    &::before {
+      content: counter(omerta) '.';
+      color: var(--wax);
+    }
+  }
+  @media (--phone) {
+    padding: 24px 20px 22px;
+    h1 {
+      font-size: 42px;
+    }
+    li {
+      font-size: 20px;
+    }
+  }
+}
+.omerta-word {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 18px 0 0;
+  font-family: var(--font-family-hand);
+  font-size: 22px;
+  line-height: 1.25;
+  button {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 6px 20px 6px 6px;
+    border: 0;
+    border-radius: 22px;
+    background: none;
+    color: var(--wax);
+    font-family: var(--font-family-hand);
+    font-size: 28px;
+    line-height: 1.15;
+    text-align: left;
+    /* Where one signs. */
+    > span {
+      padding: 0 6px 3px;
+      border-bottom: 2px solid;
+    }
+    &:hover,
+    &:focus-visible {
+      background: color-mix(in srgb, var(--oc-red-9) 9%, transparent);
+    }
+    &:active .omerta-seal {
+      transform: scale(0.9);
+    }
+  }
+}
+.omerta-seal {
+  flex: none;
+  width: 104px;
+  filter: drop-shadow(0 4px 4px color-mix(in srgb, var(--oc-gray-9) 42%, transparent));
+  transform: rotate(-7deg);
+  transition: transform 0.12s;
+  .is-given & {
+    width: 84px;
+  }
+}
+.omerta-wax {
+  fill: var(--wax);
+}
+.omerta-ring {
+  fill: color-mix(in srgb, var(--oc-black) 14%, var(--wax));
+  stroke: color-mix(in srgb, var(--oc-red-4) 42%, var(--wax));
+  stroke-width: 2.4;
+}
+.omerta-spud {
+  fill: color-mix(in srgb, var(--oc-red-5) 44%, var(--wax));
+}
+.omerta-look {
+  fill: none;
+  stroke: color-mix(in srgb, var(--oc-black) 44%, var(--wax));
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  .is-dark {
+    fill: color-mix(in srgb, var(--oc-black) 44%, var(--wax));
+  }
+}
+.omerta-rules {
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+    gap: 4px 32px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    gap: 12px;
+    padding: 6px 0;
+    line-height: 1.45;
+    .bi {
+      flex: none;
+      color: var(--oc-teal-7);
+    }
+  }
+}
+.omerta-rules .clubs-more {
+  margin-top: 16px;
+}
+.omerta-sherpa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ui-border);
+  .avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+  }
+  > span {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
+  small,
+  b {
+    display: block;
+  }
+  small {
+    color: var(--ui-muted);
+  }
+  b {
+    font-size: 18px;
+    overflow-wrap: anywhere;
+  }
+  .btn {
+    min-height: 44px;
+  }
+}

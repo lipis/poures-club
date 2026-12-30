@@ -132,6 +132,18 @@ class CardsTest(unittest.TestCase):
     for name in ('Al', LONG):
       self.opened(og_cards.foodie_card(name, 'Το τραπέζι στρώνεται.', BRAND))
 
+  def test_somebody_at_the_decks(self):
+    draw = lambda name='.', flag='es': og_cards.dj_card(name, flag)
+    # Any name is in the lamps of the wall and on the booth, and all of it is in the picture.
+    for name in ('DJ', 'Ο Κάποιος', 'Konstantinos Maximilianos', 'W' * 24, LONG):
+      left, top, right, bottom = self.changed(draw(), draw(name))
+      self.assertTrue(10 < left < right < 1190 and top < 80 and 400 < bottom < 483, name)
+    # A flag is only on the booth.
+    x, y, to_x, to_y = og_cards.BOOTH
+    for flag in ('gr', 'poures', 'gb-wls'):
+      left, top, right, bottom = self.changed(draw(), draw(flag=flag))
+      self.assertTrue(x < left < right < to_x and y < top < bottom < to_y, flag)
+
   def test_the_contract_of_a_team(self):
     draw = lambda people, name='', signed='': og_cards.contract_card(
       LONG, 'Συμβόλαιο', LONG, people, name, signed, BRAND

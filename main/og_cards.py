@@ -9,6 +9,7 @@ all JPEGs: a chat shows nothing over 600 KB. drawn() in control/og.py keeps each
 """
 
 import io
+import itertools
 import os
 import zipfile
 
@@ -60,6 +61,7 @@ ORANGE_6 = (253, 126, 20)  # oc-orange-6
 RED_8 = (224, 49, 49)  # oc-red-8
 BLUE_9 = (24, 100, 171)  # oc-blue-9
 GRAPE_8 = (156, 54, 181)  # oc-grape-8
+ORANGE_7 = (247, 103, 7)  # oc-orange-7
 ORANGE_9 = (217, 72, 15)  # oc-orange-9
 
 
@@ -826,6 +828,92 @@ def foodie_card(name, line, brand):
     _shapes((long + 110, 88), ((0, 0, long + 110, 88), 22, WHITE)), (PAD - 18, 36)
   )
   _header(img, brand, GRAY_9)
+  return og_image.jpeg(img)
+
+
+###############################################################################
+# A DJ: the stage of the page (site/dj-floor.ts) without a name on it. The alpha of
+# og/pages/dj.webp says how much of what is on the wall and on the booth gets past the people
+# and the lights. It is one browser screenshot with all of that white, less one with it black.
+###############################################################################
+LAMP = 10  # pixels
+OVERHEAD = 19  # rows of lamps, down to the head of whoever is at the decks
+BOOTH = 336, 387, 864, 483  # left, top, right, bottom
+# What a lamp looks like, from one that is off to one that hurts: heat() in site/dj-wall.ts.
+HEAT = (
+  (0, BLACK),
+  (56, mix(BLACK, RED_9, 0.45)),
+  (115, RED_8),
+  (163, ORANGE_7),
+  (209, YELLOW_5),
+  (255, YELLOW_0),
+)
+
+
+def _hot(level):
+  """The colour of every lamp, from how hot it is."""
+  colors = []
+  for n in range(256):
+    (low, one), (high, other) = next(two for two in itertools.pairwise(HEAT) if n <= two[1][0])
+    colors.append(mix(one, other, (n - low) / (high - low)))
+  return Image.merge('RGB', [level.point([color[c] for color in colors]) for c in range(3)])
+
+
+def _in_lamps(name):
+  """The name over their head, one dot for each lamp, on one line or on two: as big as it
+  gets."""
+  wide, fine = WIDTH // LAMP, 8  # drawn so many times bigger: small letters come out uneven
+  wall = Image.new('L', (wide * fine, (HEIGHT // LAMP) * fine), 0)
+  draw, words = ImageDraw.Draw(wall), og_image._caps(name).split()
+  halves = ([' '.join(words[:n]), ' '.join(words[n:])] for n in range(1, len(words)))
+
+  def size(rows):
+    long = max(draw.textlength(row, font=og_image._font('bold', 100)) for row in rows)
+    return min(wide * 94 / long, OVERHEAD / len(rows))
+
+  rows = max([[' '.join(words)], *halves], key=size)
+  big = size(rows) * fine
+  top = (OVERHEAD * 1.08 * fine - 0.9 * big * len(rows)) / 2
+  for n, row in enumerate(rows):
+    at = wall.width / 2, top + (0.9 * n + 0.81) * big
+    draw.text(at, row, 255, og_image._font('bold', big), 'ms')
+  wall = wall.resize((wide, HEIGHT // LAMP), Image.BOX)
+  up = Image.new('L', wall.size)
+  for y in range(wall.height):
+    up.paste(round(255 * max(0.97 - 0.34 * y / OVERHEAD, 0)), (0, y, wide, y + 1))
+  return _hot(ImageChops.multiply(wall, up))
+
+
+def _on_the_booth(name, flag):
+  left, top, right, bottom = BOOTH
+  wide, tall = right - left, bottom - top
+  text = Image.new('L', (wide, tall), 0)
+  draw = ImageDraw.Draw(text)
+  name, font = og_image._fit(draw, name, 'bold', 56, wide - 130, 20)
+  flag = _flag(flag, round(font.size * 1.1))
+  long = draw.textlength(name, font=font)
+  start, middle = (wide - long - flag.width - 14) / 2, tall * 0.46
+  draw.text((start, middle), name, 255, font, 'lm')
+  sign = Image.new('RGB', text.size, BLACK)
+  sign.paste(ORANGE_6, (0, 0), text.filter(ImageFilter.GaussianBlur(10)))
+  sign.paste(WHITE, (0, 0), text)
+  sign.paste(flag, (round(start + long + 14), round(middle - flag.height * 0.46)), flag)
+  return sign
+
+
+def dj_card(name, flag):
+  """Whoever is at the decks, with everybody's hands in the air: their name in the lamps
+  behind them, and on the booth with their flag."""
+  stage = _open('dj.webp')
+  img, seen = stage.convert('RGB'), stage.getchannel('A')
+  lamps = _in_lamps(name)
+  # The light that is in the air around them, and nothing of it on whoever is in front.
+  glow = lamps.resize(SIZE, Image.BICUBIC).filter(ImageFilter.GaussianBlur(24))
+  past = seen.filter(ImageFilter.MaxFilter(5))
+  img = ImageChops.add(img, ImageChops.multiply(glow, Image.merge('RGB', [past] * 3)))
+  light = lamps.resize(SIZE, Image.NEAREST)
+  light.paste(_on_the_booth(name, flag), BOOTH[:2])
+  img = ImageChops.add(img, ImageChops.multiply(light, Image.merge('RGB', [seen] * 3)))
   return og_image.jpeg(img)
 
 

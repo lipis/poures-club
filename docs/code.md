@@ -49,9 +49,11 @@ Poures TV is many small files. `tv_guide.py` has the channels and what is on at 
 changed by hand. `site/tv-window.ts` takes it out of the browser. `tv_follows.py` is who follows
 what, and `control/tv_bells.py` is what their phones say. `audience.py` counts who is watching
 now, and `tv_ratings.py` keeps how many they were on each day. The music is in `gigs.py`,
-`tracks.py` and `flyers.py`, and `mp3.py` reads an MP3 without a library.
+`tracks.py` and `flyers.py`, `band_story.py` draws it for Instagram, and `mp3.py` reads an MP3
+without a library.
 
-The T-shirt of the tour is in `tour_shirt.py`.
+Who comes to its concerts is in `control/band_tour.py`, and the T-shirt of whoever was there in
+`tour_shirt.py`.
 
 The contract at the end of a training is in `hiring.py`, with the jobs that are open.
 

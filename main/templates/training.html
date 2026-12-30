@@ -181,7 +181,7 @@
 ## The rest of their contracts, for whoever runs more than one part of the club.
 # macro others()
   # for other in rest
-    <a class="btn btn-default btn-lg" href="{{url_for('branch_training', key=other.key)}}"><span class="bi bi-file-earmark-text" aria-hidden="true"></span> {{_(other.title)}} · {{_(other.name)}}</a>
+    <a class="btn btn-default btn-lg" href="{{url_for('branch_training', key=other.key)}}"><span class="bi bi-file-earmark-text" aria-hidden="true"></span> {{_(other.title)}}{{' · ' ~ _(other.name) if not other.secret}}</a>
   # endfor
 # endmacro
 

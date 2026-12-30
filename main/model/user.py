@@ -129,6 +129,7 @@ class User(model.Base):
   # the ones above and `owns` (control/branch.py).
   branches = ndb.StringProperty(repeated=True)
   # When they last signed for what they run: {key: [which rules, 'YYYY-MM-DD', [each of them]]}.
+  # And when they gave their word (summit_crew.WORD).
   rules_read = ndb.JsonProperty(default={}, indexed=False)
   # How far they are with the training for it (training.py), by key: {given: when, for whoever
   # got it since there is one, opened: when they first saw their contract, did: [steps], no: when
@@ -136,6 +137,9 @@ class User(model.Base):
   # day that they put its line off.
   training = ndb.JsonProperty(default={}, indexed=False)
   training_hidden = ndb.DateProperty(indexed=False)
+  # The summits (summit_crew.py): 'in' or 'out' by whoever runs them, and '' for the rest, who
+  # are in if they have been to one.
+  summits = ndb.StringProperty(default='', indexed=False)
   # Warcraft III club members: their race (races.RACES key, '' for none),
   # picked on their profile or by the admin.
   race = ndb.StringProperty(default='', verbose_name='Η φυλή σου στο Warcraft III')

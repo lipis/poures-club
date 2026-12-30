@@ -49,6 +49,7 @@ def about_flyer(flyer, room_db, file):
     flyer=flyer,
     picture=picture_url(flyer.picture, file),
     sound=song and part_sound(song),
+    instagram=room_db.instagram,
   )
   if flyer.kind == 'record':
     songs = row['songs']

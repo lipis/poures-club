@@ -1,0 +1,86 @@
+/* The last metres of whoever has run a marathon under three hours (macro/sub_3.html): asphalt,
+   the finish line across it, the clock, and what somebody has written on the road in chalk. */
+.sub-3 {
+  --square: 14px;
+  position: relative;
+  overflow: hidden;
+  margin: 0 0 18px;
+  padding: 26px 30px 24px calc(var(--square) * 4 + 30px);
+  border-radius: 22px;
+  background: linear-gradient(115deg, var(--oc-gray-8), var(--oc-gray-9) 60%);
+  color: var(--oc-gray-4);
+  font-size: 15px;
+  line-height: 1.4;
+  @media (--phone) {
+    --square: 9px;
+    padding: calc(var(--square) * 3 + 18px) 18px 18px;
+  }
+  /* The line: four squares wide, or three tall on a phone. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(var(--square) * 4);
+    background: conic-gradient(var(--oc-gray-9) 25%, var(--oc-white) 0 50%, var(--oc-gray-9) 0 75%, var(--oc-white) 0) 0 0 / calc(var(--square) * 2) calc(var(--square) * 2);
+    @media (--phone) {
+      inset: 0 0 auto;
+      width: auto;
+      height: calc(var(--square) * 3);
+    }
+  }
+  h2 {
+    margin: 0 0 6px;
+    color: var(--oc-yellow-4);
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1.2;
+    text-align: left;
+    @media (--phone) {
+      margin-bottom: 4px;
+      font-size: 26px;
+    }
+  }
+  p {
+    margin: 0;
+  }
+  > a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 16px 24px;
+    align-items: center;
+    color: inherit;
+    text-decoration: none;
+    @media (--phone) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+.sub-3-race {
+  overflow-wrap: anywhere;
+}
+.sub-3-clock {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  > .clock24 {
+    font-size: clamp(56px, 6.4vw, 92px);
+    @media (--phone) {
+      font-size: min((100vw - 66px) / 4.7, 84px); /* from side to side */
+    }
+  }
+}
+.sub-3 > .sub-3-chalk {
+  margin-top: 16px;
+  color: var(--oc-gray-2);
+  font-family: var(--font-family-hand);
+  font-size: 24px;
+  line-height: 1.2;
+  text-wrap: balance;
+  transform: rotate(-1deg);
+  transform-origin: left;
+  @media (--phone) {
+    font-size: 21px;
+    text-align: center;
+    transform-origin: center;
+  }
+}

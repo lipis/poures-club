@@ -30,6 +30,7 @@ import races
 import secret_pages
 import slam_store
 import stream_store
+import summit_crew
 import task
 import teams
 import tour
@@ -495,7 +496,9 @@ def user_merge():
     teams.move(merged_user_db.key, deprecated_keys)
     bulldogs.move(merged_user_db.key, deprecated_keys)
     secret_pages.move(merged_user_db.key, deprecated_keys)
+    summit_crew.move(merged_user_db.key, deprecated_keys)
     branch_talk.forget(deprecated_keys, kept=merged_user_db.key)
+    model.Backstage.forget(deprecated_keys, kept=merged_user_db.key)
     stream_store.forget([k.id() for k in deprecated_keys], kept=merged_user_db.key.id())
     task.task_calculate_rank()
     return flask.redirect(
@@ -536,6 +539,8 @@ def merge_user_dbs(user_db, deprecated_keys):
     user_db.rules_read = {**deprecated_db.rules_read, **user_db.rules_read}
     training.merge(user_db, deprecated_db)
     deprecated_db.branches = []
+    user_db.summits = user_db.summits or deprecated_db.summits
+    deprecated_db.summits = ''
     deprecated_db.clubs = []
     deprecated_db.auth_ids = []
     deprecated_db.active = False

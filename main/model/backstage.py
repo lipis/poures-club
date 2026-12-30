@@ -1,5 +1,6 @@
 from google.appengine.ext import ndb
 
+import gigs
 import model
 
 
@@ -9,7 +10,7 @@ class Backstage(model.Base):
   with 'gone' for when that was, for as long as it can be put back."""
 
   # The concerts: [{'id', 'stage', 'where', 'day': '' in another universe, 'url', 'at': when it
-  # was put up}]
+  # was put up, 'fans': the ids of whoever is coming, or was there}]
   gigs = ndb.JsonProperty(default=[])
   # In chalk: {'text', 'at', 'own': by whoever the page of the band is about, 'gone'}
   line = ndb.JsonProperty(default={})
@@ -20,6 +21,23 @@ class Backstage(model.Base):
   flyers = ndb.JsonProperty(default=[])  # and so does flyers.py
   # Theirs from Google Photos, for the flyers: [{'name', 'at'}], the newest first
   pictures = ndb.JsonProperty(default=[])
+  instagram = ndb.StringProperty(default='')  # their name there, as instagram.clean() has it
+
+  @classmethod
+  def forget(cls, user_keys, kept=None):
+    """Somebody who goes to the concerts is deleted, or two members are one from now on: kept is
+    that one's key."""
+    gone = {user_key.id() for user_key in user_keys}
+    for room_db in cls.query():
+      if any(gone & set(one.get('fans', ())) for one in room_db.gigs):
+        cls._leave(room_db.key, gone, kept and kept.id())
+
+  @staticmethod
+  @ndb.transactional()
+  def _leave(key, gone, kept):
+    room_db = key.get()
+    room_db.gigs = gigs.without(room_db.gigs, gone, kept)
+    room_db.put()
 
 
 class Track(ndb.Model):

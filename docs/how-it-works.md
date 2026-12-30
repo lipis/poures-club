@@ -35,8 +35,9 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 **A founder always signs as one.** The Founder tag is on their page for good, and what they
 send to somebody else's club says that it's from a founder. Each of them also has a small
 badge of their own: what they were in 2002, what they are now, and a potato that says the same
-two things with its skin and its outfit. Nobody types it, it follows what they run and the
-clubs that they are in. From 1 February 2027 each of them can turn off their own.
+two things with its skin and its outfit. A marathon under three hours is one more line on it.
+Nobody types it, it follows what they run and the clubs that they are in. From 1 February 2027
+each of them can turn off their own.
 
 Sign-in is with Google only, and it puts nobody in a club. **Getting into one takes two:**
 whoever wants in, and whoever has the club.
@@ -288,10 +289,14 @@ thing on the front page for whoever visits.
    is signed in sees who has put how much on whom, the two who play too. The other is the
    dinner of a bet with paparazzi (Bets), and only as much of it as they want.
 5. **There is music too.** A band puts its concerts on it, its songs, flyers with what it has
-   to say, and sometimes a line on its blackboard, the same for everybody. A poster with a
-   day is a real concert: come. One without a day is a concert in another universe, and it
-   says so. A song is silent until you tap it. Then half a minute of it plays, and so does
-   the next one that comes on, until you stop it.
+   to say, and sometimes a line on its blackboard, the same for everybody. The strips at the
+   foot of a flyer have its Instagram, so you know whom to follow. A song is silent until you
+   tap it. Then half a minute of it plays, and so does the next one that comes on, until you
+   stop it. A poster without a day is a concert in another universe, and it says so. One with a
+   day is real: come. It leads to the page of the tour, where one tap says that you're coming.
+   Once the night is over the same tap says that you were there, also for the ones from before
+   the site. Every night that you were at is on the back of your own T-shirt, which comes as a
+   PDF for a print shop and as a story. Nobody has one before their first night.
 
 ## Bets
 
@@ -641,6 +646,8 @@ point, the longest trail run, the longest hike, and all the climbing together.
 - **Their page is a guide to the animal** with their own numbers in it: where it lives, what it
   eats, how fast it goes and who its natural enemy is. Their records follow, each with its
   place among ours. Whoever plays tennis has it next to their tennis profile.
+- **A marathon under three hours** has the finish line on that page, with the clock stopped at
+  their time, and a tag that leads to it.
 - **Whoever shows no records is an egg.** It has no numbers, and nobody knows what will come out.
 - **What the bench of the Academy says** about somebody, a goal and a week, is on their page
   too, and only they see it.
@@ -819,8 +826,6 @@ at the bottom of every page.
 - **Year in review**, for the club and for each player, from Christmas Day.
 - **Birthdays**, day and month, for the members.
 - **Panta Rhei**, your own life counted in seconds, weeks and club numbers.
-- **Summits**, the crew's trips, with a map and photos. Only for those who have
-  been to one, and the admins.
 - **A tour** of the clubs, and pictures to share of matches, draws and players.
 - **Instagram**, one question on the homepage for the whole site. With a yes the name of a
   member is on their page, and in the box of every story that they are in, ready for a tag.

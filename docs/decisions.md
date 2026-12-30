@@ -107,6 +107,8 @@ The short list. If you want to change something here, talk about it first.
 - **Music is of whoever made it.** A song is on Poures TV only once they have said yes to that
   one song, nobody can say it in their place, and they can take it back. The channel plays 30
   seconds of it, and only for whoever has tapped it.
+- **The T-shirt of the tour is not for sale.** The only way to have a night on it is to have
+  been there. Nobody checks: we know each other.
 - **Small and quiet decoration.** Seasons and holidays are a touch, not a
   costume. Everything Christmas ends on January 7.
 - **Two admins at least, never more than three.** The club goes on whoever is in
@@ -117,6 +119,9 @@ The short list. If you want to change something here, talk about it first.
   wonders who came into their club and why. Everything else about founders is quiet, because
   everybody knows already: one small badge, not the same for any two, and it is up to each of
   them to keep it.
+- **A marathon under three hours is worth a finish line.** It's on their own page of the
+  Marathon club and in a tag, for whoever does it, founder or not. The time is the one on
+  their watch, like every record there.
 - **Whoever runs something gets rules, not settings.** What they can do, what isn't theirs
   and what we ask of them: a few short lines on their contract, and the same for whoever has
   it next. Who runs what is given in one place.
@@ -229,6 +234,8 @@ The short list. If you want to change something here, talk about it first.
   members see who is watching, the rest only how many, and whoever is signed in reads there
   that the members see them. On the kids' channel everybody is only a number. What the site
   keeps of a day of Poures TV is how many watched, for how long and what, and never who.
+- And for a concert: the members see who is coming and who was there, the rest only how many.
+  A T-shirt of the tour is only for whoever wears it.
 - Whoever follows something on Poures TV is a phone or a computer. The site keeps what it takes
   to ring it, nobody sees whose it is, and with its last bell off there is nothing left of it.
 - Everybody gets the same shows on Poures TV, and they are made as for somebody without an

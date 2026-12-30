@@ -1,6 +1,6 @@
 """Where to next: /summits/vote/, where the founders and one guest star decide on the
-next summit (Lipis, 2026-12-26 and 27). Only they and the admins see the page; for
-everybody else it doesn't exist.
+next summit (Lipis, 2026-12-26 and 27). Only they and whoever runs the summits
+(summit_crew.py) see the page; for everybody else it doesn't exist.
 
 They put cities on the ballot (summit_cities.py) and each votes for as many as they
 like: a tap votes for a city, another one takes it back. Everyone sees who voted for
@@ -14,18 +14,21 @@ first hand is dealt on the Thursday of the one ahead, and the page counts down t
 it. The voters' header counts down to the end of the vote, brighter until they
 have voted for both, and after that to the first hand.
 
-The guest star is somebody else every time. An admin picks them on the page, and there
+The guest star is somebody else every time. Whoever runs the summits picks them, and there
 is no summit without them: their no, to a city or to a weekend, is a veto. The others
 can still vote for it, but it is never ahead, and a tie goes to what the guest star
 wants. They hear of it after invites.QUIET, so that a slip is taken back and nobody
 knows; for a link sent by hand the page opens at once. They can leave with one tap, no
-questions asked: what they had said no longer counts and nobody hears of it. Only the
-admins see it on the page, where they can pick somebody else.
+questions asked: what they had said no longer counts and nobody hears of it. Only whoever
+can pick somebody else sees it on the page.
 
 Each vote closes after LAST_DAY, unless it is a tie: then it goes on until
-somebody changes their mind. But the votes only advise. Any admin, a voter or not, has
-the last word: what one makes final is where or when we go, whatever the votes and the
-veto say, and it closes that vote whenever it is."""
+somebody changes their mind. But the votes only advise. Whoever runs the summits, a voter
+or not, has the last word: what they make final is where or when we go, whatever the votes
+and the veto say, and it closes that vote whenever it is.
+
+Out of the two comes a summit (make): whoever could on that weekend is in it. From then on
+it has a page of its own, and the vote stays as it was left."""
 
 import collections
 import datetime
@@ -37,26 +40,37 @@ from google.appengine.ext import deferred
 from google.appengine.ext import ndb
 
 import auth
+import avatars
 import club_notify
 import countries
 import i18n
 from i18n import gettext as _
 import invites
 import model
+import og_image
 import push
 import slam_store
 import summit_cities
+import summit_crew
 import summit_shirt_store
 import summits
 import util
 
 from main import app
 
+from .history import founder_members
+from .og import brand
+from .og import face
+from .og import png
 from .summit import SummitTapForm
 from .summit import all_summits
 from .summit import can_read
+from .summit import in_city
+from .summit import new_id
+from .summit import on_days
 from .summit import people
 from .summit import span
+from .summit import word_first
 
 BALLOT = summit_shirt_store.BALLOT
 LAST_DAY = datetime.date(2027, 1, 31)  # to vote, in Greece
@@ -95,12 +109,22 @@ def can_vote(user_db):
   return user_db.founder or user_db.key == ballot().star_key
 
 
-def is_admin(user_db):
-  return bool(user_db and user_db.active and user_db.admin)
+decides = summit_crew.runs
 
 
 def can_see(user_db):
-  return is_admin(user_db) or can_vote(user_db)
+  return decides(user_db) or can_vote(user_db)
+
+
+def made():
+  """The summit that came out of the vote, None until then."""
+  ref = ballot().summit
+  return model.Summit.get_by_id(ref) if ref else None
+
+
+def asks(user_db):
+  """Whether the page of the summits sends them to vote."""
+  return finds(user_db) and not made()
 
 
 def is_or_was_star(user_db):
@@ -143,8 +167,8 @@ def all_votes():
 
 
 def count_up(votes, keys, field, final):
-  """One of the two votes, for the cities or for the weekends. `final` is what an
-  admin decided, if one did."""
+  """One of the two votes, for the cities or for the weekends. `final` is what whoever
+  runs the summits decided, if they did."""
   wants = {
     key: [db for db, vote_db in votes if vote_db and key in getattr(vote_db, field)] for key in keys
   }
@@ -170,7 +194,7 @@ def count_up(votes, keys, field, final):
     'waiting': waiting,
     'final': final in keys,
     'closed': final in keys or (late and len(first) == 1),
-    # Only an admin's word is missing.
+    # Only the last word is missing.
     'ready': final not in keys and len(first) == 1 and (late or not waiting),
   }
 
@@ -198,7 +222,7 @@ def next_year():
 
 def ahead():
   """What the next summit would be if the vote ended now. In a tie it is the first of them, and it
-  is final once an admin has had the last word on both."""
+  is final once somebody has had the last word on both."""
   votes = all_votes()
   cities, weekends = count_cities(votes), count_weekends(votes)
   city = next(iter(cities['first']), None)
@@ -318,7 +342,7 @@ def tally(me):
     'star': star,
     'is_star': me == star,
     'can_vote': can_vote(me),
-    'can_decide': is_admin(me),
+    'can_decide': decides(me),
   }
 
 
@@ -330,6 +354,7 @@ def stars():
 
 @app.route('/summits/vote/')
 @only_for(can_see)
+@word_first
 def summit_vote():
   me = auth.current_user_db()
   vote = tally(me)
@@ -363,7 +388,24 @@ def summit_vote():
     silent=owes(star, vote['cities'], vote['dates']),
     deaf=vote['can_decide'] and not push.has_devices(star),
     link=flask.url_for('summit_vote', _external=True),
+    made=made() if can_read(me) else None,
   )
+
+
+@app.route('/summits/vote/link.png')
+@only_for(can_see)
+def og_vote():
+  """The picture of its link, for whoever opens the page: the founders' faces."""
+  founder_dbs = people(founder_members())
+  photos = avatars.many(founder_dbs)
+  picture = og_image.render(
+    'Ψηφίζουμε',
+    kicker='Οι ιδρυτές',
+    subtitle='Η γνώμη σου μετράει.',
+    faces=[dict(name=db.nickname or db.name, photo=face(photos, db)) for db in founder_dbs],
+    brand=brand(),
+  )
+  return png(picture, 3600, private=True)
 
 
 @app.route('/summits/vote/live/')
@@ -475,7 +517,7 @@ def summit_vote_weekend():
 
 
 @app.route('/summits/vote/final/', methods=['POST'])
-@only_for(is_admin)
+@only_for(decides)
 def summit_vote_final():
   """The last word, on a city or on a weekend, or its taking back."""
   cities = tapped()
@@ -489,7 +531,7 @@ def summit_vote_final():
 
 
 @app.route('/summits/vote/star/', methods=['POST'])
-@only_for(is_admin)
+@only_for(decides)
 def summit_vote_star():
   """Picks the guest star, takes it back, or brings back who it was: what they had
   heard by then, or were about to, is as it was."""
@@ -544,7 +586,58 @@ def invite_star(user_id, invited):
     push.summit_star(star)
 
 
-app.jinja_env.globals['finds_summit_vote'] = finds
+###############################################################################
+# What the room of the summits does with it (summit_camp.py)
+###############################################################################
+def waiting(*counts):
+  """Whoever has something left to vote for, but not a guest star who hasn't heard yet."""
+  keys = {db.key for count in counts if not count['closed'] for db in count['waiting']}
+  if leaves():
+    keys.discard(ballot().star_key)
+  return [db for db, _vote in all_votes() if db.key in keys]
+
+
+@ndb.transactional()
+def first_today():
+  """Whether nobody has reminded them today."""
+  ballot_db = model.SummitBallot.get_or_insert(BALLOT)
+  today = slam_store.today()
+  if ballot_db.nudged == today:
+    return False
+  ballot_db.nudged = today
+  ballot_db.put()
+  return True
+
+
+def who_could(count):
+  """Whoever could on the final weekend."""
+  key = next(iter(count['first'])) if count['final'] else None
+  return count['people'].get(key, [])
+
+
+@ndb.transactional(xg=True)
+def make(by_key, user_keys):
+  """The summit of the final city and weekend. A tap that arrives twice makes one. None while
+  either is still open."""
+  ballot_db = model.SummitBallot.get_by_id(BALLOT)
+  city = summit_cities.BY_KEY.get(ballot_db.city) if ballot_db else None
+  if not city or not ballot_db.weekend:
+    return None
+  summit_db = model.Summit.get_by_id(ballot_db.summit) if ballot_db.summit else None
+  if summit_db:
+    return summit_db
+  day = datetime.date.fromisoformat(ballot_db.weekend)
+  summit_db = model.Summit(
+    id=new_id(city.name, day.year), name=city.name, user_key=by_key, user_keys=user_keys
+  )
+  on_days(summit_db, day)
+  in_city(summit_db, city)
+  ballot_db.summit = summit_db.put().id()
+  ballot_db.put()
+  return summit_db
+
+
+app.jinja_env.globals['asks_where_next'] = asks
 app.jinja_env.globals['votes_for_summit'] = can_vote
 app.jinja_env.globals['first_hand'] = first_hand
 app.jinja_env.globals['last_vote'] = last_vote
