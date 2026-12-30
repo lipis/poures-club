@@ -1,0 +1,65 @@
+name: iPhone lab
+
+# Temporary: tries the steps of the installation on a simulated iPhone.
+
+on:
+  push:
+    branches: [iphone-install]
+    paths: ['lab/**', '.github/workflows/iphone-lab.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  lab:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, xcode-27]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      LAB_OUT: /tmp/lab
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: What is here
+        run: |
+          mkdir -p $LAB_OUT
+          (sw_vers; ls -d /Applications/Xcode*; xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices available) | tee $LAB_OUT/here.txt
+
+      - name: Boot an iPhone
+        run: |
+          read UDID IOS ROOT NAME < <(python3 lab/pick.py)
+          echo "UDID=$UDID" >> $GITHUB_ENV
+          echo "ROOT=$ROOT" >> $GITHUB_ENV
+          echo "$NAME iOS $IOS" | tee $LAB_OUT/phone.txt
+          xcrun simctl boot "$UDID"
+          (brew list xcodegen >/dev/null 2>&1 || brew install xcodegen) 2>&1 | tail -1 &
+          xcrun simctl bootstatus "$UDID" -b | tail -2
+          wait
+
+      - name: The page
+        run: |
+          python3 lab/server.py $LAB_OUT > /dev/null 2>&1 &
+          sleep 1
+          curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8123/
+
+      - name: Drive it
+        run: |
+          cd lab && xcodegen generate --quiet
+          TEST_RUNNER_LAB_OUT=$LAB_OUT xcodebuild test -project Lab.xcodeproj -scheme Lab \
+            -destination "id=$UDID" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO \
+            > $LAB_OUT/xcodebuild.log 2>&1 || tail -60 $LAB_OUT/xcodebuild.log
+          grep '^LAB' $LAB_OUT/xcodebuild.log || true
+
+      - name: What iOS calls things
+        if: always()
+        run: python3 lab/strings.py "$ROOT" $LAB_OUT/strings.json || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lab-${{ matrix.runner }}
+          path: /tmp/lab
+          retention-days: 3

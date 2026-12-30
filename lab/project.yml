@@ -1,0 +1,31 @@
+name: Lab
+options:
+  bundleIdPrefix: club.poures.lab
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  LabApp:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+      INFOPLIST_KEY_UILaunchScreen_Generation: YES
+      PRODUCT_BUNDLE_IDENTIFIER: club.poures.lab.app
+  LabUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+      PRODUCT_BUNDLE_IDENTIFIER: club.poures.lab.uitests
+    dependencies:
+      - target: LabApp
+schemes:
+  Lab:
+    build:
+      targets:
+        LabApp: all
+        LabUITests: [test]
+    test:
+      targets: [LabUITests]

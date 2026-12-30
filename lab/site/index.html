@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Poures Lab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lab">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="manifest" href="/manifest.json">
+<style>
+  :root { --t: env(safe-area-inset-top); --b: env(safe-area-inset-bottom); }
+  body { font: 15px system-ui; margin: 0; padding: calc(12px + var(--t)) 12px 1200px; background: #e6fcf5; }
+  button, a.go { display: block; width: 100%; margin: 6px 0; padding: 12px; font: 600 16px system-ui; box-sizing: border-box; text-align: center; border: 1px solid #087f5b; border-radius: 10px; background: #fff; color: #087f5b; }
+  pre { white-space: pre-wrap; font: 11px ui-monospace, monospace; }
+  .edge { position: fixed; left: 0; right: 0; height: 2px; background: red; }
+  #top { top: 0 } #bottom { bottom: 0 }
+  .probe { position: fixed; visibility: hidden; width: 0; }
+  #svh { height: 100svh } #lvh { height: 100lvh } #dvh { height: 100dvh }
+  #sat { height: env(safe-area-inset-top) } #sab { height: env(safe-area-inset-bottom) }
+</style>
+</head>
+<body>
+<div class="edge" id="top"></div><div class="edge" id="bottom"></div>
+<i class="probe" id="svh"></i><i class="probe" id="lvh"></i><i class="probe" id="dvh"></i><i class="probe" id="sat"></i><i class="probe" id="sab"></i>
+<button id="one">Share address</button>
+<button id="two">Share title and address</button>
+<button id="three">Share words</button>
+<a class="go" id="four" href="x-safari-https://poures.club/">Open x-safari</a>
+<button id="five">Ask for notifications</button>
+<pre id="cookies">cookies: COOKIES</pre>
+<pre id="geo"></pre>
+<script>
+const say = (text) => fetch('/log?' + encodeURIComponent(text), {keepalive: true}).catch(() => {});
+const height = (id) => document.getElementById(id).getBoundingClientRect().height;
+const geometry = () => ({
+  screen: [screen.width, screen.height], avail: screen.availHeight,
+  inner: [innerWidth, innerHeight], outer: outerHeight,
+  visual: visualViewport.height, client: document.documentElement.clientHeight,
+  svh: height('svh'), lvh: height('lvh'), dvh: height('dvh'), sat: height('sat'), sab: height('sab'),
+  dpr: devicePixelRatio, standalone: navigator.standalone,
+  mode: ['standalone', 'fullscreen', 'browser', 'minimal-ui'].filter((m) => matchMedia(`(display-mode: ${m})`).matches).join(),
+  y: Math.round(scrollY),
+});
+let last = '';
+const measure = (why) => {
+  const now = JSON.stringify(geometry());
+  if (now === last) return;
+  last = now;
+  document.getElementById('geo').textContent = now.replaceAll(',"', ',\n"');
+  say(`${why} ${now}`);
+};
+say(`hello ${navigator.userAgent} | ${navigator.languages} | secure=${isSecureContext} share=${typeof navigator.share} push=${'PushManager' in window} notification=${'Notification' in window} install=${typeof navigator.install} ls=${localStorage.getItem('kept')}`);
+localStorage.setItem('kept', 'yes');
+measure('load');
+setTimeout(() => measure('later'), 1500);
+for (const type of ['blur', 'focus', 'pagehide', 'pageshow', 'resize', 'touchstart', 'touchend', 'touchcancel', 'pointercancel'])
+  addEventListener(type, () => { say(`event ${type}`); measure(type); });
+document.addEventListener('visibilitychange', () => say(`event visibility ${document.visibilityState}`));
+visualViewport.addEventListener('resize', () => measure('visual'));
+addEventListener('scroll', () => measure('scroll'), {passive: true});
+let focused = document.hasFocus(), ticks = Date.now();
+setInterval(() => {
+  if (document.hasFocus() !== focused) { focused = !focused; say(`hasFocus ${focused}`); }
+  if (Date.now() - ticks > 700) say(`paused ${Date.now() - ticks}`);
+  ticks = Date.now();
+}, 200);
+const share = (id, data) => document.getElementById(id).addEventListener('click', () => {
+  say(`share ${id}`);
+  navigator.share(data()).then(() => say(`share ${id} done`), (e) => say(`share ${id} ${e.name}: ${e.message}`));
+});
+share('one', () => ({url: location.href}));
+share('two', () => ({title: document.title, url: location.href}));
+share('three', () => ({text: 'words'}));
+document.getElementById('five').addEventListener('click', () => {
+  if (!('Notification' in window)) return say('no Notification');
+  Notification.requestPermission().then((p) => say(`permission ${p}`));
+});
+navigator.serviceWorker?.register('/sw.js').then(() => say('sw ok'), (e) => say(`sw ${e}`));
+</script>
+</body>
+</html>
