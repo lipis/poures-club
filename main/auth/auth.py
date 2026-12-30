@@ -146,6 +146,21 @@ def account_required(f):
   return decorated_function
 
 
+def crew_required(f):
+  """One of us (User.in_crew). For whoever is still in the lobby the page isn't there."""
+  decorator_order_guard(f, 'auth.crew_required')
+
+  @functools.wraps(f)
+  def decorated_function(*args, **kwargs):
+    if not is_logged_in():
+      return flask.redirect(flask.url_for('signin', next=flask.request.url))
+    if not current_user_db().in_crew:
+      flask.abort(404)
+    return f(*args, **kwargs)
+
+  return decorated_function
+
+
 def admin_required(f):
   decorator_order_guard(f, 'auth.admin_required')
 

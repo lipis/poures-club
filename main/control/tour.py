@@ -14,6 +14,7 @@ import invites
 import match_cache
 import meetings
 import og_scenes
+import poker_store
 import races
 import rating
 import slam_store
@@ -123,7 +124,7 @@ def club_tour():
     scenes=og_scenes.LOOKS,
     me=me,
     you=(me.nickname or me.name) if me else i18n.gettext('Εσύ'),
-    all_clubs=club_keys.CLUBS,
+    all_clubs=poker_store.known_clubs(me),
     club_of={club[0]: club for club in club_keys.CLUBS},
     founder=founder,
     founders=founder_members() if founder else [],
