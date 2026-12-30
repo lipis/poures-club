@@ -44,6 +44,7 @@ import {
 } from './family';
 import {initFamilyBell} from './family-bell';
 import {initFamilyCohorts} from './family-cohorts';
+import {initFamilyCrooked} from './family-crooked';
 import {initFamilyDoor} from './family-door';
 import {initFamilyEasel} from './family-easel';
 import {initFamilyLetter} from './family-letter';
@@ -64,6 +65,7 @@ import {initPicks} from './picks';
 import {initPoker, initPokerForm, initPokerNames} from './poker';
 import {initPokerDoor} from './poker-door';
 import {initPokerTv} from './poker-tv';
+import {initPouresChips} from './poures-chips';
 import {initProfile} from './profile';
 import {initPush, initPushOnce} from './push';
 import {initRuleChanges} from './rule-changes';
@@ -152,6 +154,7 @@ export const initPage = (): void => {
   initFamilyCohorts();
   initFamilyCalls();
   initFamilyClocks();
+  initFamilyCrooked();
   initFamilyDoor();
   initFamilyEasel();
   initFamilyLetter();
@@ -190,6 +193,7 @@ export const initPage = (): void => {
   initPokerForm();
   initPokerNames();
   initPolaroid();
+  initPouresChips();
   initDinner();
   initDuo();
   initRafters();

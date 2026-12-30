@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/branch.html' as branch with context
 # import 'macro/forms.html' as forms
 # from 'macro/founder_note.html' import founder_note with context
 
@@ -62,6 +63,7 @@
           {{founder_note(key)}}
         </div>
       </header>
+      {{branch.card(key)}}
 
       ## Whoever asks to get in (invites.py). A no is theirs to take back for ten minutes.
       # if door

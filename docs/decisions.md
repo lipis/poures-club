@@ -73,6 +73,11 @@ The short list. If you want to change something here, talk about it first.
   charge. The same for the Google project that keeps the data.
 - **Captains run their club, founders back them up.** A founder can do all of it
   too, and the site says so whenever they act in somebody else's club.
+- **Whoever runs something gets rules, not settings.** What they can do, what isn't theirs
+  and what we ask of them: a few short lines on their own page, read once, and the same for
+  whoever has it next. Who runs what is given in one place.
+- **"Just a simple thing to talk to me."** Whoever runs something has one box to say what is
+  missing or what happened. Nothing else to fill in, and somebody answers.
 - **Whoever runs a club puts people in it.** Anybody can sign up and look around, and
   nobody gets into a club alone. For now they can't even ask: every club is locked.
 - **"We are the chess gods."** Which one somebody is comes out of their games, and nobody
@@ -119,8 +124,10 @@ The short list. If you want to change something here, talk about it first.
   for its members and the admins, and nobody else hears a word of it, on no page, picture,
   ad or link. Only the game comes out, once it is over: the Elo and how they finished, next
   to the character that each of them is out there, never to their name or to the night it
-  was. A founder who isn't in it can put people in, and watch what the club puts on for
-  them, with the characters and without a name, an amount or a place.
+  was. The story of a night stays inside too, until the captain or an admin lets that one
+  out, with the characters in it, no money and no day. A founder who isn't in it can put
+  people in, and watch what the club puts on for them, with the characters and without a
+  name, an amount or a place.
 - What somebody puts on a bet, wins or owes is for signed-in tennis people, and what they
   put on a live match is for every signed-in member. The bill of
   a dinner is for whoever is at the table, and a guest sees only their own part.
@@ -136,6 +143,8 @@ The short list. If you want to change something here, talk about it first.
 - Private pages answer "not found", so nobody can even tell they exist.
 - What is about one person is theirs: they decide who else sees it, and they can
   change their mind.
+- What somebody says from the page of what they run is for whoever answers them, and the
+  other admins don't read it.
 - The photos of a match are for everybody, and so is what the two said after it. Whoever
   added one can take it down, and so can an admin. A deleted member's photos and words go
   with them.
@@ -168,7 +177,10 @@ The short list. If you want to change something here, talk about it first.
 
 - Greek, English, Spanish and Danish, everything in all four. Greek is the
   original. Admin pages are only in English.
-- One palette (Open Color), one icon set (Bootstrap Icons), no circles.
+- One palette (Open Color), one icon set (Bootstrap Icons), no circles. A poker chip is a
+  picture of something round, so it may be.
+- There is one set of chips, and one drawing of it, for every page and for whoever makes the
+  real ones. Its colours are the ones we play with.
 - A flag next to a name is that of whoever comes from outside for a team, or the tennis
   nationality of a member, in tennis and in the teams. The club has a flag too, a potato,
   for whoever hasn't picked one. In poker it is the one of their character, and in chess

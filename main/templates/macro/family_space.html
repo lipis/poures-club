@@ -23,21 +23,27 @@
 # endmacro
 
 
+## How long Santa is still on his way for.
+# macro left(santa)
+  # set days = santa.left.days
+  <p class="clock-left {{'is-last-day' if not days}}" role="timer" aria-live="off" data-clock="{{panta_rhei.stamp(santa.at)}}">
+    # if days
+      <span class="clock-digits clock-days">{{fam.digits(days|string)}}</span>
+      <span class="clock-word">{{plural(days, 'μέρα', 'μέρες')}}</span>
+    # endif
+    <span class="clock-digits clock-time">{{fam.digits(panta_rhei.countdown(santa.left))}}</span>
+  </p>
+# endmacro
+
+
 ## Santa on his way, live (site/santa.ts): the time and the kilometres that are left, and
 ## under them, or next to them, where he is. The canvas is behind all of the top.
 # macro santa(santa, people)
-  # set days = santa.left.days
   <div class="santa-news">
     <h2 class="is-coming">{{_('Ο Άγιος Βασίλης έρχεται με Starship')}}</h2>
     <h2 class="is-there">{{_('Ήρθε ο Άγιος Βασίλης!')}}</h2>
     <div class="is-coming">
-      <p class="clock-left {{'is-last-day' if not days}}" role="timer" aria-live="off" data-clock="{{panta_rhei.stamp(santa.at)}}">
-        # if days
-          <span class="clock-digits clock-days">{{fam.digits(days|string)}}</span>
-          <span class="clock-word">{{plural(days, 'μέρα', 'μέρες')}}</span>
-        # endif
-        <span class="clock-digits clock-time">{{fam.digits(panta_rhei.countdown(santa.left))}}</span>
-      </p>
+      {{left(santa)}}
       <p><b class="santa-km"><span data-santa-km>{{santa.km|num}}</span> km</b> {{_('δρόμος ακόμα')}}</p>
       <p class="santa-moon"><span aria-hidden="true">🌙</span> <span class="moon-ahead">{{_('Το φεγγάρι το περνάει στις {when}.', when=panta_rhei.to_local(santa.moon)|date_text('day') ~ ', ' ~ panta_rhei.to_local(santa.moon).strftime('%H:%M'))}}</span><span class="moon-behind">{{_('Το φεγγάρι το πέρασε!')}}</span></p>
     </div>

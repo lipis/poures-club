@@ -3,11 +3,12 @@
 # import 'macro/poker_door.html' as pdoor with context
 # import 'macro/persona.html' as cast with context
 # import 'macro/poker_career.html' as careers with context
+# from 'macro/poker_news.html' import bar with context
 
 ## The address of the Poker club, for everybody who isn't in it (control/history.poker_door()):
-## a shop with potatoes, the closed door under it with somebody in front, and the characters who
-## play down there with their Elo. Nothing here says who they are, or anything else of what
-## goes on.
+## the local pub, the closed door under it with somebody in front, what the owner of the place
+## lets the paper say, and the characters who play down there with their Elo. Nothing here says
+## who they are, or anything else of what goes on.
 # block content
   <div class="row history-page">
     <div class="col-xs-12">
@@ -18,9 +19,9 @@
           # include 'poker/letter.html'
         # endif
         <div class="pdoor-words">
-          <div class="history-kicker"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Κάπου κάτω από τη Νέα Υόρκη')}}</div>
-          <h1>{{_('Πόκερ')}}</h1>
-          <p>{{_('Από πάνω πουλάμε πατάτες. Ό,τι γίνεται από κάτω μένει από κάτω, κι έξω βγαίνει μόνο το Elo, αφού τελειώσει το παιχνίδι.')}}</p>
+          <div class="history-kicker"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Πόκερ στο υπόγειο')}}</div>
+          {{pdoor.title()}}
+          <p>{{_('Η παμπ της γειτονιάς, στη Νέα Υόρκη. Από πάνω μπίρα, από κάτω πόκερ, κι έξω βγαίνει μόνο ό,τι θέλει το αφεντικό.')}}</p>
           <nav class="history-toc">
             # if is_in
               <a href="{{url_for('club_poker')}}"><span class="bi bi-door-open"></span> {{_('Μπες μέσα')}}</a>
@@ -41,6 +42,8 @@
           _('Καληνύχτα.'),
         ])}}
       </header>
+
+      {{bar(papers)}}
 
       # if among
         <section class="persona-hall" id="players">

@@ -22,6 +22,7 @@ import match_cache
 import model
 import og_cards
 import og_image
+import poker_club
 import races
 import slam_store
 import teams
@@ -541,8 +542,8 @@ def og_agents():
 @app.route('/og/poker-door.jpg')
 def og_poker_door():
   """Its door. Anyone can see this picture, so there is nobody on it and no number."""
-  line = 'Τι γίνεται κάτω μένει κάτω. Έξω βγαίνει μόνο το Elo.'
-  words = 'Πόκερ', 'Κάπου κάτω από τη Νέα Υόρκη', line
+  line = 'Η παμπ της γειτονιάς, στη Νέα Υόρκη. Από πάνω μπίρα, από κάτω πόκερ.'
+  words = poker_club.PUB, 'Πόκερ στο υπόγειο', line
   return jpg(drawn(og_cards.poker_door_card, *words, brand()), 86400)
 
 

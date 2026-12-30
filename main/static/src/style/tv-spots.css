@@ -1308,12 +1308,11 @@
 }
 
 /* Poker -------------------------------------------------------------------------- */
-.tv-potatoes {
-  --glow: var(--oc-pink-5);
+.tv-pub {
   --brick: color-mix(in srgb, var(--oc-orange-9) 30%, var(--oc-gray-9));
   --mortar: color-mix(in srgb, var(--oc-orange-9) 9%, var(--oc-gray-9));
   background:
-    radial-gradient(70% 90% at 70% 0, color-mix(in srgb, var(--oc-pink-5) 22%, transparent), transparent),
+    radial-gradient(70% 90% at 70% 0, color-mix(in srgb, var(--oc-yellow-5) 26%, transparent), transparent),
     linear-gradient(var(--mortar) 0.7cqh, transparent 0.7cqh) 0 0 / 100% 7.4cqh,
     conic-gradient(at 0.7cqh 7.4cqh, transparent 270deg, var(--mortar) 0) 0 0 / 24cqh 14.8cqh,
     conic-gradient(at 0.7cqh 7.4cqh, transparent 270deg, var(--mortar) 0) 12cqh 7.4cqh / 24cqh 14.8cqh,
@@ -1329,38 +1328,32 @@
     align-items: center;
     text-align: center;
   }
-  .ts-head,
+  /* Its neon, as over its door (poker-door.css). */
+  .ts-head {
+    display: flex;
+    align-items: center;
+    gap: 0.1em;
+    font-size: 3.9em;
+    line-height: 1;
+    white-space: nowrap;
+    animation: ts-flicker 5s linear infinite;
+  }
   .ts-top {
+    --glow: var(--oc-cyan-5);
     color: var(--oc-white);
+    font-size: 1.6em;
     text-shadow:
       0 0 0.06em var(--glow),
       0 0 0.18em var(--glow),
       0 0 0.5em var(--glow);
   }
-  .ts-head {
-    font-size: 3.4em;
-    font-weight: 700;
-    line-height: 1;
-    animation: ts-flicker 5s linear infinite;
-    i {
-      --glow: var(--oc-yellow-5);
-      display: block;
-      font-family: var(--font-family-hand);
-      font-style: normal;
-      font-weight: 400;
-      text-shadow:
-        0 0 0.06em var(--glow),
-        0 0 0.18em var(--glow),
-        0 0 0.5em var(--glow);
-    }
-  }
-  .ts-top {
-    --glow: var(--oc-cyan-5);
-    font-size: 1.6em;
-  }
   @container spot (max-width: 420px) {
+    .pdoor-bouncer {
+      height: 36cqh;
+      margin-bottom: 0;
+    }
     .ts-head {
-      font-size: 2.7em;
+      font-size: 3.1em;
     }
     .ts-top {
       font-size: 1.3em;

@@ -58,6 +58,7 @@ from .secret_page import *
 from .whats_new import *
 from .club import *
 from .club_join import *
+from .branch import *
 from .meeting import *
 from .invite import *
 from .team import *
@@ -72,10 +73,12 @@ from .race import *
 from .live import *
 from .tv import *
 from .poker import *
+from .poures_chips import *
 from .card_back import *
 from .poker_house import *
 from .poker_persona import *
 from .poker_cameras import *
+from .poker_news import *
 from .poker_office import *
 from .gus_story import *
 from .hidden_page import *
