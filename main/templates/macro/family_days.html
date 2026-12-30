@@ -3,7 +3,8 @@
 # import 'macro/family.html' as fam with context
 
 ## A photo. Whoever may change it can write the year of an old print. card: what the film says
-## before it (site/summit-film.ts), and small: under that. Only the keeper goes from here to a
+## before it (site/summit-film.ts), and small: under that. In a big day it is a Polaroid, with the
+## hour by hand under it, when the camera has said it. Only the keeper goes from here to a
 ## big day: the one that it is in, or a new one on its date.
 # macro photo(one, year, card='', small='', day=none)
   # set db = one.db
@@ -15,6 +16,9 @@
   <div class="family-photo {{'is-party' if one.is_first}}">
     <a class="summit-photo {{'is-others' if not own}}" href="{{url_for('family_photo', photo_id=db.key.id(), size='full')}}" hx-boost="false" target="_blank" data-summit-photo="{{when}}{{' · ' ~ whose if whose}}"{% if card %} data-card="{{card}}" data-card-small="{{small}}"{% endif %}{% if goes and me.is_keeper %} data-big-day="{{goes}}"{% endif %}>
       <img src="{{url_for('family_photo', photo_id=db.key.id(), size='thumb')}}" alt="{{when or _('Φωτογραφίες')}}" loading="lazy">
+      # if day and db.taken_hour and not one.is_first
+        <span class="day-hour">{{'{:%H:%M}'.format(db.taken)}}</span>
+      # endif
       # if one.is_first
         <b class="family-cake">{{whose}}</b>
       # endif
