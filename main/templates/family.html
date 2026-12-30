@@ -3,6 +3,7 @@
 # import 'macro/family_midnight.html' as midnight with context
 # import 'macro/family_space.html' as space with context
 # import 'macro/family_crooked.html' as den with context
+# import 'macro/family_stage.html' as stage with context
 # import 'macro/forms.html' as forms with context
 # import 'macro/google_contacts.html' as contacts with context
 # import 'macro/google_photos.html' as google with context
@@ -160,6 +161,9 @@
   # if eve
     # call midnight.eve(eve, shots, cast, kids, missions, me)
       {{heading(_('Παραμονή Πρωτοχρονιάς'))}}
+      # if bill
+        {{stage.tonight(bill, me)}}
+      # endif
     # endcall
   # endif
 
