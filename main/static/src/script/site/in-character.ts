@@ -71,6 +71,11 @@ export const initInCharacter = (box: HTMLElement): void => {
     box.dataset.state = 'rolling';
     tick();
     clock = every(tick, 100);
+    // Whoever comes to talk to him stands over his head, and nobody can scroll there now.
+    button.parentElement?.scrollIntoView({
+      behavior: still() ? 'instant' : 'smooth',
+      block: 'nearest',
+    });
     // Nobody touches the screen, and it would go dark. Not every browser has it.
     light = navigator.wakeLock?.request('screen').catch(() => null);
   });
