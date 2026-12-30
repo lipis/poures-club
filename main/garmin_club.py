@@ -294,11 +294,10 @@ def places(boards, member, keys):
 
 
 def sub_3(boards):
-  """Whoever has run a marathon under three hours, as their rows of the ranking and in the order
-  that they did it. As the page rounds it: what shows as 3:00:00 isn't one."""
+  """Whoever has run a marathon under three hours, as their rows of the ranking. As the page
+  rounds it: what shows as 3:00:00 isn't one."""
   rows = [row for board in boards if board['key'] == 'marathon' for row in board['rows']]
-  rows = [row for row in rows if round(row['value']) < THREE_HOURS]
-  return sorted(rows, key=lambda row: row['date'] or date.max)
+  return [row for row in rows if round(row['value']) < THREE_HOURS]
 
 
 def pending(members, data=None):

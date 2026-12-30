@@ -1,43 +1,24 @@
-## The last metres of whoever has run a marathon under three hours (garmin_club.sub_3()): the
-## finish line, the clock next to it, and what somebody has written on the road.
+## The last metres of whoever has run a marathon under three hours (garmin_club.sub_3()), on their
+## own page: the finish line, the clock next to it, and what somebody has written on the road.
 
-## rows: theirs in the ranking. alone: nobody else has done it. egg: the row whose face is one
-## (eggs.py). own: on the page of one of them, where their face and their name are already.
-# macro finish(rows, alone, egg=none, own=false)
-  <section class="sub-3{{' is-own' if own}}" id="sub-3">
-    # if rows|length > 1
-      <h2>{{_('Τα sub-3 των Πουρέδων')}}</h2>
-    # endif
-    # for row in rows
-      <a href="{{url_for('club_marathon') ~ '#marathon' if own else athlete_url(row.member)}}">
-        # if not own
-          {% call founder_avatar(row.member) %}<img class="sub-3-face" src="{{row.member.avatar_url_size(320)}}" alt="" {{'data-sub3' if row is sameas egg}}>{% endcall %}
+## row: theirs in the ranking. alone: nobody else has done it.
+# macro finish(row, alone)
+  <section class="sub-3" id="sub-3">
+    <a href="{{url_for('club_marathon')}}#marathon">
+      <div class="sub-3-race">
+        <h2>{{_('Ιδρυτής και sub-3') if row.member.founder else 'Sub-3'}}</h2>
+        # if row.name
+          <p>{{row.name}}</p>
         # endif
-        <div class="sub-3-who">
-          # if own
-            <h2>{{_('Ιδρυτής και sub-3') if row.member.founder else 'Sub-3'}}</h2>
-          # else
-            # if rows|length == 1
-              <h2>{{_('Το sub-3 των Πουρέδων')}}</h2>
-            # endif
-            <b>{{founder_name(row.member, row.member.nickname or row.member.name)}}</b>
-            # if row.member.founder
-              <strong>{{_('Ιδρυτής και sub-3')}}</strong>
-            # endif
-          # endif
-          # if row.name
-            <p>{{row.name}}</p>
-          # endif
-          # if row.date
-            <p>{{row.date|date_text}}</p>
-          # endif
-        </div>
-        <div class="sub-3-clock">
-          {{clock(row.shown)}}
-          <p>{{_('{time} κάτω από τις τρεις ώρες', time=sub_3_spare(row))}}</p>
-        </div>
-      </a>
-    # endfor
+        # if row.date
+          <p>{{row.date|date_text}}</p>
+        # endif
+      </div>
+      <div class="sub-3-clock">
+        {{clock(row.shown)}}
+        <p>{{_('{time} κάτω από τις τρεις ώρες', time=sub_3_spare(row))}}</p>
+      </div>
+    </a>
     # if alone
       <p class="sub-3-chalk">{{_('Κανείς άλλος από εμάς δεν έχει σπάσει το τρίωρο. Ακόμα.')}}</p>
     # endif

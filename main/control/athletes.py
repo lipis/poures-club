@@ -207,7 +207,7 @@ def page_of(user_db, viewer_db):
     ],
     'rival': rival_of(one, found.boards),
     'records': records,
-    'sub_3': [row for row in under_three if row['member'].key == user_db.key],
+    'sub_3': next((row for row in under_three if row['member'].key == user_db.key), None),
     'sub_3_alone': len(under_three) == 1,
     'bench': coach_says(one, viewer_db, today),
     'description': '%s %s' % (line_of(one), why(one.claim)),

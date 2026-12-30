@@ -2419,8 +2419,6 @@ DA = {
   'Χωρίς δημόσια ρεκόρ, δεν μπαίνεις στην κατάταξη.': 'Ingen offentlige rekorder, ingen rangliste.',
   'Δεν μοιάζει με σύνδεσμο προφίλ του Garmin Connect.': 'Det ligner ikke et link til en Garmin Connect-profil.',
   'Αυτό το προφίλ το έχει βάλει ήδη άλλο μέλος.': 'Et andet medlem har allerede tilføjet denne profil.',
-  'Το sub-3 των Πουρέδων': 'Poures’ sub-3',
-  'Τα sub-3 των Πουρέδων': 'Poures’ sub-3-løbere',
   'Ιδρυτής και sub-3': 'Stifter og sub-3',
   '{time} κάτω από τις τρεις ώρες': '{time} under tre timer',
   'Κανείς άλλος από εμάς δεν έχει σπάσει το τρίωρο. Ακόμα.': 'Ingen af os andre er kommet under tre timer. Endnu.',

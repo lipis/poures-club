@@ -2692,8 +2692,6 @@ EN = {
   'Δεν μοιάζει με σύνδεσμο προφίλ του Garmin Connect.': "That doesn't look like a Garmin Connect profile link.",
   'Αυτό το προφίλ το έχει βάλει ήδη άλλο μέλος.': 'Another member has already put this profile.',
   # Whoever has run a marathon under three hours (macro/sub_3.html)
-  'Το sub-3 των Πουρέδων': 'The sub-3 of the Poures',
-  'Τα sub-3 των Πουρέδων': 'The sub-3s of the Poures',
   'Ιδρυτής και sub-3': 'Founder and sub-3',
   '{time} κάτω από τις τρεις ώρες': '{time} under three hours',
   'Κανείς άλλος από εμάς δεν έχει σπάσει το τρίωρο. Ακόμα.': 'None of the rest of us has broken three hours. Yet.',

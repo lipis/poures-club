@@ -40,7 +40,7 @@
       <li class="tag-founder"><a href="{{history_url}}#founders"><img class="club-svg" src="/p/img/clubs/everything.svg" alt=""> {{_('Ιδρυτής')}}</a></li>
     # endif
     # if sub_3_tag
-      <li class="tag-sub-3" title="{{_('Μαραθώνιος')}}: {{sub_3_tag.shown}}"><a href="{{url_for('club_marathon')}}#sub-3"><span class="bi bi-stopwatch-fill"></span> Sub-3</a></li>
+      <li class="tag-sub-3" title="{{_('Μαραθώνιος')}}: {{sub_3_tag.shown}}"><a href="{{athlete_url(user_db)}}#sub-3"><span class="bi bi-stopwatch-fill"></span> Sub-3</a></li>
     # endif
     # if egg_tag
       <li class="tag-egg"><a href="{{url_for('egg_page')}}"><img class="club-svg" src="/p/img/potato-wink.svg?{{config.CURRENT_VERSION_ID}}" alt=""> Easter eggs</a></li>

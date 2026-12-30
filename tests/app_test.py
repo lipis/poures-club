@@ -3758,19 +3758,17 @@ class AppTest(unittest.TestCase):
       user_db.put()
 
     def egg():
-      """The parts of the page with the egg in them, each of them once: the finish line and
-      the board."""
+      """The board with the egg in it, on a page that has it once or not at all."""
       page = self.client.get('/clubs/marathon/').get_data(as_text=True)
-      parts = re.split(r'<section class="(?:sub-3|story-card garmin-board garmin-\w+)" id="', page)
-      found = [part.split('"')[0] for part in parts[1:] if 'data-sub3' in part]
-      self.assertEqual(page.count('data-sub3'), len(found))
-      return found
+      self.assertLessEqual(page.count('data-sub3'), 1)
+      boards = re.split(r'garmin-board garmin-\w+" id="', page)[1:]
+      return [board.split('"')[0] for board in boards if 'data-sub3' in board]
 
-    self.assertEqual(egg(), ['sub-3', 'marathon'])
+    self.assertEqual(egg(), ['marathon'])
     self.assertNotIn('data-sub3', self.client.get('/clubs/cycling/').get_data(as_text=True))
     # Second in the ranking, it is still theirs and not the face at the top.
     people['bob-g'] = {'6': {'value': 10000}}
-    self.assertEqual(egg(), ['sub-3', 'marathon'])
+    self.assertEqual(egg(), ['marathon'])
     page = self.client.get('/clubs/marathon/').get_data(as_text=True)
     self.assertIn('data-sub3', page[page.index('garmin-rows') :])
     # It goes by the rule of all the eggs, and there is none over three hours.
@@ -3780,7 +3778,7 @@ class AppTest(unittest.TestCase):
     self.eggs_for_admins_only()
     self.assertEqual(egg(), [])
     self.login(owner)
-    self.assertEqual(egg(), ['sub-3', 'marathon'])
+    self.assertEqual(egg(), ['marathon'])
     self.assertEqual(self.client.post('/profile/egg/sub3/').get_json(), {})
 
   def test_my_runs(self):
@@ -11898,37 +11896,29 @@ class AppTest(unittest.TestCase):
       found = re.search(r'<section class="sub-3.*?</section>', self.page(path), re.S)
       return found and found[0]
 
-    page = line('/clubs/marathon/')
-    self.assertIn('href="/ann/"', page)
-    for text in ('Το sub-3 των Πουρέδων', 'Ιδρυτής και sub-3', 'Lake &lt;Marathon&gt;'):
-      self.assertIn(text, page)
+    page = line('/ann/')
+    self.assertIn('<h2>Ιδρυτής και sub-3</h2>', page)
+    self.assertIn('Lake &lt;Marathon&gt;', page)
     self.assertIn('datetime="PT2H58M56S" aria-label="2:58:56"', page)
     self.assertEqual(''.join(re.findall(r'data-led>(\d)<', page)), '25856')
     self.assertIn('1:04 κάτω από τις τρεις ώρες', page)
     self.assertIn('Κανείς άλλος από εμάς δεν έχει σπάσει το τρίωρο. Ακόμα.', page)
-    self.assertIsNone(line('/clubs/cycling/'))
-    # Their own page has it too, next to the tag and with one more line on the badge.
-    page = line('/ann/')
-    self.assertIn('href="/clubs/marathon/#marathon"', page)
-    self.assertIn('<h2>Ιδρυτής και sub-3</h2>', page)
-    self.assertIn('href="/clubs/marathon/#sub-3"', self.page('/ann/'))
+    # A tag that leads to it, and one more line on the badge.
+    self.assertIn('href="/ann/#sub-3"', self.page('/ann/'))
     self.assertEqual(
       [year for year, _text in self.badge(ann)], ['2002', '2025', str(day_in_greece().year)]
     )
     self.assertEqual(self.badge(ann)[1][1], 'Sub-3 στον μαραθώνιο, 2:58:56')
-    self.assert_in_every_language('/clubs/marathon/', '/ann/')
-    for path in ('/bob/', '/athletes/bob/'):
-      self.assertNotIn('sub-3', self.page(path))
+    self.assert_in_every_language('/ann/')
+    for path in ('/bob/', '/athletes/bob/', '/clubs/marathon/'):
+      self.assertNotIn('class="sub-3', self.page(path))
+      self.assertNotIn('tag-sub-3', self.page(path))
 
-    # Somebody else goes under it, faster and not a founder: whoever was first stays on top.
+    # Somebody else goes under it too, and isn't a founder.
     people['bob-g']['6'] = {'value': 10000, 'date': '2026-11-08'}
-    page = line('/clubs/marathon/')
-    self.assertIn('Τα sub-3 των Πουρέδων', page)
-    self.assertEqual(re.findall(r'<a href="(.*?)"', page), ['/ann/', '/athletes/bob/'])
-    self.assertEqual(page.count('Ιδρυτής και sub-3'), 1)
-    self.assertNotIn('Ακόμα.', page + line('/ann/'))
     self.assertIn('<h2>Sub-3</h2>', line('/athletes/bob/'))
-    self.assertIn('class="tag-sub-3"', self.page('/bob/'))
+    self.assertIn('href="/athletes/bob/#sub-3"', self.page('/bob/'))
+    self.assertNotIn('Ακόμα.', line('/ann/') + line('/athletes/bob/'))
 
     # It's for as long as they are in the club, and three hours sharp is no sub-3.
     self.bob.clubs = ['tennis', 'cycling']
@@ -11936,7 +11926,6 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('sub-3', self.page('/bob/'))
     people['ann-g']['6']['value'] = 10799.6
     self.assertIn('3:00:00', self.page('/clubs/marathon/'))
-    self.assertIsNone(line('/clubs/marathon/'))
     self.assertNotIn('sub-3', self.page('/ann/'))
     self.assertEqual(len(self.badge(ann)), 2)
 

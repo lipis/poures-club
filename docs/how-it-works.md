@@ -10,7 +10,7 @@ Tennis always comes first; the rest are the undercard.
 | Tennis | ranking, matches, live broadcasts, head-to-heads, records, bets, Slams, the Race |
 | Poker | live nights on everybody's phone, an Elo ranking and records. It is underground: all of it is for its members only, the rest of the crew gets as far as the pub upstairs, with its paper and the characters they are out there, and whoever isn't signed in doesn't hear of it |
 | Chess | games between members on chess.com, refreshed every week |
-| Marathon, Cycling | rankings of the members' personal records, from their watches; whoever has run a marathon under three hours has the finish line on top |
+| Marathon, Cycling | rankings of the members' personal records, from their watches |
 | Agents | a page for the ones who play with AI, by invitation only |
 | Bulldogs | the regulars of a pub: who is in tonight, and a beer mat from every evening. Which pub it is, only they know |
 | Warcraft III | where it all started, in 2002 |
@@ -602,6 +602,8 @@ records come from:
 - **Their page is a guide to the animal** with their own numbers in it: where it lives, what it
   eats, how fast it goes and who its natural enemy is. Their records follow, each with its
   place among ours. Whoever plays tennis has it next to their tennis profile.
+- **A marathon under three hours** has the finish line on that page, with the clock stopped at
+  their time, and a tag that leads to it.
 - **Whoever shows no records is an egg.** It has no numbers, and nobody knows what will come out.
 - **What the bench of the Academy says** about somebody, a goal and a week, is on their page
   too, and only they see it.

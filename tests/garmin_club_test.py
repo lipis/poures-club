@@ -142,15 +142,12 @@ class GarminClubTest(unittest.TestCase):
       # They show as 2:59:59, 3:00:00 and 2:51:00.
       'a': {'6': {'value': 10799.4, 'date': '2025-05-11'}},
       'b': {'6': {'value': 10799.6, 'date': '2024-05-11'}},
-      'c': {'6': {'value': 10260, 'date': '2026-11-08'}},
-      'd': {'6': {'value': 10500}},
-      'e': {'5': {'value': 5000, 'date': '2020-03-15'}},
+      'c': {'6': {'value': 10260}},
+      'd': {'5': {'value': 5000, 'date': '2020-03-15'}},
     }
     members = [(name, name) for name in people]
     boards = garmin_club.rankings(garmin_club.MARATHON, members, {'people': people})
-    # Whoever did it first is on top, and not the fastest.
-    self.assertEqual([row['member'] for row in garmin_club.sub_3(boards)], ['a', 'c', 'd'])
-    self.assertEqual([row['member'] for row in boards[5]['rows']], ['c', 'd', 'a', 'b'])
+    self.assertEqual([row['member'] for row in garmin_club.sub_3(boards)], ['c', 'a'])
     cycling = garmin_club.rankings(garmin_club.CYCLING, members, {'people': people})
     self.assertEqual(garmin_club.sub_3(cycling), [])
 

@@ -2419,8 +2419,6 @@ ES = {
   'Χωρίς δημόσια ρεκόρ, δεν μπαίνεις στην κατάταξη.': 'Sin récords públicos, no hay ranking.',
   'Δεν μοιάζει με σύνδεσμο προφίλ του Garmin Connect.': 'Eso no parece un enlace a un perfil de Garmin Connect.',
   'Αυτό το προφίλ το έχει βάλει ήδη άλλο μέλος.': 'Otro miembro ya ha puesto este perfil.',
-  'Το sub-3 των Πουρέδων': 'El sub-3 de los Poures',
-  'Τα sub-3 των Πουρέδων': 'Los sub-3 de los Poures',
   'Ιδρυτής και sub-3': 'Fundador y sub-3',
   '{time} κάτω από τις τρεις ώρες': '{time} por debajo de las tres horas',
   'Κανείς άλλος από εμάς δεν έχει σπάσει το τρίωρο. Ακόμα.': 'Ninguno de los demás ha bajado de las tres horas. Todavía.',
