@@ -1,0 +1,22 @@
+## A work of art (control/tv_gallery.py) on a wall, with its label. site/tv-gallery.ts begins from so
+## close that nobody knows what it is, and paints the canvas that is ours.
+<figure class="ga-frame {{'is-ours' if show.canvas}}" style="--ratio: {{show.ratio}}" {% if show.at %}data-ga-at="{{show.at[0]}} {{show.at[1]}}"{% endif %} aria-hidden="true">
+  # if show.canvas
+    <canvas data-ga-canvas="{{show.canvas|tojson|forceescape}}"></canvas>
+  # else
+    <img src="{{show.picture}}.webp" srcset="{{show.picture}}-small.webp {{show.small}}w, {{show.picture}}.webp {{show.size[0]}}w" sizes="(max-width: 767px) 50vw, 100vw" width="{{show.size[0]}}" height="{{show.size[1]}}" alt="">
+  # endif
+</figure>
+<div class="ts-say">
+  <p class="ts-top">{{show.painter}}</p>
+  <p class="ts-head">{{show.name}}</p>
+  <p class="ts-note">{{show.when}}</p>
+  <p class="ts-line ga-lines">{% for line in show.lines %}<span {% if loop.first %}class="is-on"{% endif %}>{{line}}</span>{% endfor %}</p>
+</div>
+# if show.fans
+  <div class="bb-fans" aria-hidden="true">
+    # for fan in show.fans
+      <i style="--fan: {{fan}}; --n: {{loop.index0}}"></i>
+    # endfor
+  </div>
+# endif

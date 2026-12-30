@@ -8,6 +8,7 @@ import {all} from '../common/dom';
 import {ledDigit, lightLeds} from '../common/led';
 import {musicStarts} from '../common/music';
 import {every, later, pageSignal} from '../common/page';
+import {openGallery} from './tv-gallery';
 import {hush, toggle} from './tv-sound';
 import {tap} from './tv-tally';
 
@@ -214,6 +215,7 @@ const start = (spot: HTMLElement): void => {
   }
   for (const board of all('[data-steps]', spot)) playChess(board);
   for (const clock of all('[data-finish]', spot)) finish(clock, spot);
+  openGallery(spot);
 };
 
 /** Something that plays one ad at a time, with the reason for it under it. */

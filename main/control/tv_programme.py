@@ -35,6 +35,7 @@ import slam_store
 import tv_desk
 import tv_guide
 
+from . import tv_gallery
 from . import tv_kids
 from . import tv_spots
 from .bet import bet_url
@@ -54,7 +55,7 @@ MOVING = ('dinner_news', 'board', 'halftime', 'champion', 'title_match')
 DINNER = 'dinner_news'
 # Ads that are no news: they are about whoever watches, or about nothing at all, or somebody else
 # is in them every time.
-NO_NEWS = ('agents', 'pub', 'winner', 'poures', 'crazy', 'figure')
+NO_NEWS = ('agents', 'pub', 'winner', 'poures', 'crazy', 'figure', tv_gallery.NAME)
 # Shows that say on the first of their posters who they are about today.
 WHO = ('crazy', 'figures')
 # Ads that are on between the shows as well, though a show has them: they can't be on enough.
@@ -263,6 +264,7 @@ def written(viewer, tag):
       {scene.show['spot'] for one in ready for scene in one.scenes if scene.kind == 'spot'}
       - {*AGAIN}
     ),
+    pictures=(tv_gallery.pictures(viewer) if tv_desk.is_on(tv_desk.SPOT, tv_gallery.NAME) else []),
     special=special and {name: special[name] for name in ('show', 'channel', 'start')},
   )
 
