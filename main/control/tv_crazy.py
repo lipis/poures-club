@@ -99,31 +99,35 @@ def said(feat, dbs):
     return Said(km, _('χλμ. με το ποδήλατο'), text, theirs)
   if kind == crazy.CLIMB:
     text = _('Ένας Όλυμπος και κάτι, με το ποδήλατο. Οι θεοί άκουσαν κουδουνάκι.')
-    return Said(number, _('μέτρα ανηφόρα'), text, theirs)
+    return Said(number, _('μέτρα ανηφόρα', n=number), text, theirs)
   if kind == crazy.TOP:
     text = _('Στο σπίτι των θεών. Δεν ήταν κανείς μέσα.')
     if value > crazy.OLYMPUS:
       text = _('Πιο ψηλά από τους θεούς. Παραπονέθηκαν για τη φασαρία.')
-    return Said(number, _('μέτρα πάνω από τη θάλασσα'), text, theirs)
+    return Said(number, _('μέτρα πάνω από τη θάλασσα', n=number), text, theirs)
   if kind == crazy.EARTH:
     laps = format_number(value / garmin_club.EARTH, 1)
     text = _('{n} φορές ο γύρος της Γης. Ακόμα ψάχνει πού πάρκαρε.', n=laps)
     return Said(number, _('χλμ. συνολικά'), text, theirs)
   if kind == crazy.STREAK:
     text = _('Οι αντίπαλοι λένε ότι ήταν προπόνηση.')
-    return Said(number, _('νίκες στη σειρά'), text, flask.url_for('records') + '#win_streak')
+    return Said(
+      number, _('νίκες στη σειρά', n=number), text, flask.url_for('records') + '#win_streak'
+    )
   if kind == crazy.UPSET:
     text = _('{n} Elo πιο κάτω, και κέρδισε. Η ρακέτα δεν ξέρει μαθηματικά.', n=number)
     url = match_url(match_cache.matches()[feat.more])
     chance = round(100 * rating.probability(value, 0))
-    return Said(chance, _('τοις εκατό να κερδίσει'), text, url)
+    return Said(chance, _('τοις εκατό να κερδίσει', n=chance), text, url)
   if kind == crazy.COURT:
     text = _('Το γήπεδο έχει ακόμα το χρώμα του. Τα παπούτσια όχι.')
-    return Said(number, _('μέρες στο γήπεδο'), text, flask.url_for('records') + '#days_played')
+    return Said(
+      number, _('μέρες στο γήπεδο', n=number), text, flask.url_for('records') + '#days_played'
+    )
   text = _('Στο τέλος κάποιος βαρέθηκε πρώτος.')
   if feat.more:
     text = _('Και στο τέλος, ισοπαλία.')
-  return Said(number, _('μέρες για μία παρτίδα'), text, flask.url_for('club_chess'))
+  return Said(number, _('μέρες για μία παρτίδα', n=number), text, flask.url_for('club_chess'))
 
 
 def shown(feat, people, is_alone):

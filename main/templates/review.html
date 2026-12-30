@@ -47,15 +47,15 @@
         <h1>{{year}}</h1>
         <p>{{_('Η χρονιά μας στο τένις: βραβεία, μονομαχίες και η χρονιά κάθε παίχτη.')}}</p>
         <div class="yr-totals">
-          <div><b>{{totals.matches|num}}</b><span>{{_('αγώνες')}}</span></div>
-          <div><b>{{totals.sets|num}}</b><span>{{_('σετ')}}</span></div>
-          <div><b>{{totals.days|num}}</b><span>{{_('μέρες τένις')}}</span></div>
+          <div><b>{{totals.matches|num}}</b><span>{{_('αγώνες', n=totals.matches)}}</span></div>
+          <div><b>{{totals.sets|num}}</b><span>{{_('σετ', n=totals.sets)}}</span></div>
+          <div><b>{{totals.days|num}}</b><span>{{_('μέρες τένις', n=totals.days)}}</span></div>
           # if totals.tournaments
-            <div><b>{{totals.tournaments|num}}</b><span>{{_('τουρνουά')}}</span></div>
+            <div><b>{{totals.tournaments|num}}</b><span>{{_('τουρνουά', n=totals.tournaments)}}</span></div>
           # endif
-          <div><b>{{totals.players|num}}</b><span>{{_('παίχτες')}}</span></div>
+          <div><b>{{totals.players|num}}</b><span>{{_('παίχτες', n=totals.players)}}</span></div>
           # if totals.new_players
-            <div><b>{{totals.new_players|num}}</b><span>{{_('νέοι παίχτες')}}</span></div>
+            <div><b>{{totals.new_players|num}}</b><span>{{_('νέοι παίχτες', n=totals.new_players)}}</span></div>
           # endif
         </div>
         <div class="yr-actions">
@@ -189,8 +189,8 @@
                   </div>
                 </header>
                 <div class="yr-p-stats">
-                  <div><b>{{st.matches}}</b><span>{{_('αγώνες')}}</span></div>
-                  <div><b>{{st.wins}}&ndash;{{st.losses}}</b><span>{{_('νίκες')}}&ndash;{{_('ήττες')}}</span></div>
+                  <div><b>{{st.matches}}</b><span>{{_('αγώνες', n=st.matches)}}</span></div>
+                  <div><b>{{st.wins}}&ndash;{{st.losses}}</b><span>{{_('νίκες')}}&ndash;<wbr>{{_('ήττες')}}</span></div>
                   <div><b>{{st.win_rate|num}}%</b><span>{{_('ποσοστό νικών')}}</span></div>
                   <div><b>{{st.sets_won}}&ndash;{{st.sets_lost}}</b><span>{{_('σετ')}}</span></div>
                 </div>

@@ -90,7 +90,7 @@
           # set words
             # if till
               <b>{{_('{money} πέρασαν από δω το {year}', money=till.money|poker_money, year=till.year)}}</b>
-              <span>{{till.nights}} {{plural(till.nights, 'βραδιά', 'βραδιές')}} · {{till.seconds|poker_time}} {{_('ώρες')}} · {{_('Το μεγαλύτερο pot')}} {{till.biggest|poker_money}}</span>
+              <span>{{till.nights}} {{plural(till.nights, 'βραδιά', 'βραδιές')}} · {{till.seconds|poker_time}} {{_('ώρες', n=till.seconds|poker_time)}} · {{_('Το μεγαλύτερο pot')}} {{till.biggest|poker_money}}</span>
             # else
               <b>{{_('Ούτε ένα ευρώ ακόμα. Ύποπτο.')}}</b>
             # endif
@@ -177,7 +177,7 @@
                 </span>
               # endif
             # endfor
-            <span class="ctu-took is-night"><span>{{poker_day(before.night)}} <b>{{before.players}} {{_('παίχτες')}} · {{before.seconds|poker_time}} {{_('ώρες')}} · Pot {{before.pot|poker_money}}</b></span></span>
+            <span class="ctu-took is-night"><span>{{poker_day(before.night)}} <b>{{before.players}} {{_('παίχτες', n=before.players)}} · {{before.seconds|poker_time}} {{_('ώρες', n=before.seconds|poker_time)}} · Pot {{before.pot|poker_money}}</b></span></span>
           </a>
         # endif
       </section>

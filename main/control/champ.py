@@ -15,6 +15,7 @@ from google.appengine.ext import ndb
 from PIL import Image
 
 import avatars
+import band
 import bets
 import champ
 import config
@@ -139,11 +140,18 @@ def axe_says(numbers):
   number, day = i18n.format_number, i18n.format_date
   streak, quiet, (won, lost, _level) = numbers['streak'], numbers['unbeaten'], numbers['answers']
   says = [
-    (number(numbers['won']), _('νίκες σε {n} αγώνες.', n=number(numbers['matches']))),
+    (
+      number(numbers['won']),
+      _('νίκες σε {n} αγώνες.', n=number(numbers['matches']), count=numbers['won']),
+    ),
     ('2', _('μισά μπαλάκια. Και τα δύο μέσα.')),
     (
       number(numbers['clean_days']),
-      _('από τις {n} μέρες στο γήπεδο δεν με κέρδισε κανείς.', n=number(numbers['court_days'])),
+      _(
+        'από τις {n} μέρες στο γήπεδο δεν με κέρδισε κανείς.',
+        n=number(numbers['court_days']),
+        count=numbers['clean_days'],
+      ),
     ),
   ]
   if len(streak) > 1:
@@ -154,13 +162,16 @@ def axe_says(numbers):
           'νίκες στη σειρά, από τις {since} ως τις {until}.',
           since=day(streak[0].day),
           until=day(streak[-1].day),
+          count=len(streak),
         ),
       )
     )
   if numbers['whitewashes']:
-    says.append((number(numbers['whitewashes']), _('φορές 3–0. Δεν το κάνω επίτηδες.')))
+    count = numbers['whitewashes']
+    says.append((number(count), _('φορές 3–0. Δεν το κάνω επίτηδες.', count=count)))
   if quiet['end']:
-    says.append((number(quiet['days']), _('μέρες χωρίς ήττα. Μετά αφαιρέθηκα.')))
+    count = quiet['days']
+    says.append((number(count), _('μέρες χωρίς ήττα. Μετά αφαιρέθηκα.', count=count)))
   if won > lost:
     says.append(('%d–%d' % (won, lost), _('με όποιον μόλις με είχε κερδίσει. Δεν ξεχνάω.')))
   says.append(('1', _('ρακέτα. Την έχω στο σπίτι, για τα δύσκολα.')))
@@ -261,7 +272,7 @@ def champ_page():
   page = page_data(champ_db, file, all_bets)
   if not page:
     flask.abort(404)
-  words = file['words'][i18n.get_lang()] if file else None
+  words = band.told(file['words'], i18n.get_lang()) if file else None
   days = i18n.format_number(page['days'])
   return hidden(
     flask.render_template(

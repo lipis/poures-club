@@ -283,7 +283,7 @@ class WordsTest(unittest.TestCase):
       for text, values in said:
         texts.add(text)
         for words in i18n.WORDS.values():
-          words.get(text, text).format(**values)
+          i18n.filled(words.get(text, text), values)
     for words in i18n.WORDS.values():
       self.assertEqual(texts - words.keys(), set())
 

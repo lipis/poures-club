@@ -183,10 +183,19 @@
     flex-direction: column;
     gap: 2px;
   }
+  /* One line: a tag with no room next to the name goes to the second one, where nobody sees it. */
   .mp-nick {
     overflow: hidden;
+    height: 1.45em;
     font-size: 19px;
     font-weight: 700;
+    line-height: 1.45;
+  }
+  .mp-name {
+    display: inline-block;
+    overflow: hidden;
+    max-width: 100%;
+    vertical-align: top;
     white-space: nowrap;
     text-overflow: ellipsis;
   }

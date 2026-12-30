@@ -26,6 +26,7 @@ import greek
 import i18n
 import my_runs
 import road
+import road_life
 import seasons
 import summits
 
@@ -235,8 +236,9 @@ def asks(data, own, today):
   turns = (words, photos) if own.get('last', {}).get('kind') == 'photo' else (photos, words)
   for pair in itertools.zip_longest(*turns):
     for one in filter(None, pair):
-      title = one['title'][lang] if one['title'] else name_of(one['row'], lang)
-      found.append(dict(one, title=title, now=one['now'][lang] if one.get('now') else None))
+      title = road_life.in_lang(one['title'], lang) if one['title'] else name_of(one['row'], lang)
+      now = road_life.in_lang(one['now'], lang) if one.get('now') else None
+      found.append(dict(one, title=title, now=now))
   return found
 
 

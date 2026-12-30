@@ -54,8 +54,8 @@
           <p class="history-asof"><span class="bi bi-arrow-repeat"></span> {{_('Ενημέρωση στις {date}', date=updated|date_text)}}</p>
         # endif
         <div class="history-totals">
-          <div><b>{{games|num}}</b><span>{{_('παρτίδες')}}</span></div>
-          <div><b>{{player_count}}</b><span>{{_('παίχτες')}}</span></div>
+          <div><b>{{games|num}}</b><span>{{_('παρτίδες', n=games)}}</span></div>
+          <div><b>{{player_count}}</b><span>{{_('παίχτες', n=player_count)}}</span></div>
         </div>
         <nav class="history-toc">
           <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>

@@ -1205,12 +1205,16 @@
     gap: 8px;
     margin: 0;
     .btn {
-      padding: 9px 6px;
+      padding: 9px 3px;
       line-height: 1.25;
     }
     b,
     small {
       display: block;
+    }
+    /* Their Monday is a long word. */
+    b:lang(ru) {
+      font-size: 13px;
     }
     small {
       font-size: 14px;
@@ -1329,6 +1333,7 @@
       padding: 9px 4px;
       border-color: transparent;
       line-height: 1.2;
+      white-space: normal;
       @media (--phone) {
         font-size: 15px;
       }

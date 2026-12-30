@@ -65,7 +65,7 @@ class PicksTest(unittest.TestCase):
       self.assertEqual(len({pick.key for pick in picks}), len(picks))
       for pick in picks:
         for text in (pick.name, pick.says):
-          for words in (i18n.EN, i18n.ES, i18n.DA):
+          for words in i18n.WORDS.values():
             self.assertIn(text, words)
     self.assertEqual(tennis_profile.pick_of('hand', 'left').says, 'Αριστερόχειρας')
     self.assertIsNone(tennis_profile.pick_of('hand', ''))
@@ -198,14 +198,14 @@ class NotebookTest(unittest.TestCase):
     self.assertNotIn('Πάρε τηλέφωνο.', dict(told([one('2-0', day=None)] * 6)).values())
 
   def test_every_line_has_its_words(self):
-    """In the four languages, with the same values in them."""
+    """In every language, with the same values in them."""
     notes = many_notes()
     self.assertEqual(len({note.icon for note in notes}), 7)
     for note in notes:
-      for words in (i18n.EN, i18n.ES, i18n.DA):
+      for words in i18n.WORDS.values():
         self.assertIn(note.advice, words)
         if note.icon != 'layers':  # the names of two surfaces and nothing to translate
-          self.assertTrue(words[note.text].format(name='x', **note.values))
+          self.assertTrue(i18n.filled(words[note.text], {'name': 'x', **note.values}))
 
 
 Person = namedtuple('Person', 'key elo')
@@ -234,7 +234,7 @@ class CourtsTest(unittest.TestCase):
 
   def test_every_kind_has_its_words(self):
     for kind in tennis_profile.KINDS.values():
-      for words in (i18n.EN, i18n.ES, i18n.DA):
+      for words in i18n.WORDS.values():
         self.assertIn(kind.name, words)
 
   def test_who_should_play_next(self):

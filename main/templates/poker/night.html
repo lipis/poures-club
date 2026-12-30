@@ -49,7 +49,7 @@
         # endif
         ## No money here either for whoever doesn't see it below.
         # if night_db.tournament
-          <li><span class="bi bi-coin"></span> {{('Buy-in %s € · ' % night_db.setup.buy_in) if sees_money}}{{night_db.setup.stack|num}} {{_('μάρκες')}}</li>
+          <li><span class="bi bi-coin"></span> {{('Buy-in %s € · ' % night_db.setup.buy_in) if sees_money}}{{night_db.setup.stack|num}} {{_('μάρκες', n=night_db.setup.stack)}}</li>
           <li><span class="bi bi-stopwatch"></span> {{_('{n} λεπτά το level', n=night_db.setup.minutes)}}</li>
           # if night_db.kind == 'rebuy' and night_db.setup.addon
             <li><span class="bi bi-plus-circle"></span> Add-on {{night_db.setup.addon|num}}</li>

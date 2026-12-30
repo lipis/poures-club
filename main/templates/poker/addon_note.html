@@ -4,7 +4,7 @@
   <div class="poker-addon-note" role="status">
     # if addon_left
       <b><span class="bi bi-bell-fill"></span> {{_('Τελευταία ευκαιρία για add-on')}}</b>
-      <span>{{setup.buy_in}}&nbsp;€ = {{setup.addon|num}} {{_('μάρκες')}}</span>
+      <span>{{setup.buy_in}}&nbsp;€ = {{setup.addon|num}} {{_('μάρκες', n=setup.addon)}}</span>
       <small>{{_('Δεν πήραν ακόμα')}}: {{addon_left|map(attribute='name')|join(', ')}}</small>
     # else
       <b><span class="bi bi-check-circle-fill"></span> {{_('Όλοι πήραν add-on')}}</b>

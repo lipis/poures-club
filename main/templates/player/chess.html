@@ -143,7 +143,7 @@
                   <dt>{{_(bar.name)}} <small>#{{bar.place}}</small></dt>
                   <dd>
                     <span class="chess-bar" aria-hidden="true"><i style="width: {{bar.at}}%"></i></span>
-                    <span>{{value}} {{_(bar.trait.text)}}</span>
+                    <span>{{value}} {{_(bar.trait.text, n=value)}}</span>
                   </dd>
                 </div>
               # endfor

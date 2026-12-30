@@ -6,7 +6,8 @@ All of it comes in the same file, as its `life`, with the drawings and the photo
 to it as its `pictures`. Nothing of it is in the code, that only knows its shape: SHAPE. Every
 part of it may be missing, and then the page doesn't have it.
 
-A text is there in every language of the site. In some of them a number goes, by its name:
+A text is there in the LANGS at least, and in one that it hasn't the page has the English.
+In some of them a number goes, by its name:
 {km} and {up} are the kilometres and the metres up of what it is about, {time} is how long that
 took and {year} the one that everybody wishes for.
 """
@@ -22,6 +23,7 @@ import seasons
 
 PICTURE_BYTES = 1000 * 1000  # the most of one, as an entity holds 1 MB
 LETTERS = 800  # the most of a text
+LANGS = {'el', 'en', 'es', 'da'}  # what every text of a file needs, and it may have more
 # {how the name of a picture ends: (its type, how it begins)}
 KINDS = {
   'jpg': ('image/jpeg', re.compile(rb'\xff\xd8\xff')),
@@ -65,11 +67,21 @@ DAY = matching(r'\d{4}-\d\d-\d\d( \d\d:\d\d)?')
 SPOT = matching(r'[a-z][a-z0-9-]{0,40}')  # the id of a part of the page
 
 
+def is_words(value):
+  """Whether it is the same text in some languages."""
+  return isinstance(value, dict) and LANGS <= value.keys() <= set(i18n.LANGUAGES)
+
+
 def words(value, known):
   """The same in every language."""
-  if not isinstance(value, dict) or set(value) != set(i18n.LANGUAGES):
+  if not is_words(value):
     raise ValueError('Not in every language: %r' % (value,))
-  return {lang: TEXT(value[lang], known) for lang in i18n.LANGUAGES}
+  return {lang: TEXT(text, known) for lang, text in value.items()}
+
+
+def in_lang(value, lang):
+  """The one for this language, or the English."""
+  return value.get(lang) or value['en']
 
 
 def picture(value, known):
@@ -234,8 +246,8 @@ def clean(life, pictures, rows):
 def spoken(value, lang):
   """All of it in one language."""
   if isinstance(value, dict):
-    if value.keys() == set(i18n.LANGUAGES):
-      return value[lang]
+    if is_words(value):
+      return in_lang(value, lang)
     return {key: spoken(one, lang) for key, one in value.items()}
   if isinstance(value, list):
     return [spoken(one, lang) for one in value]

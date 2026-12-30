@@ -3,14 +3,17 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
 - `Inter-Medium.ttf`, `Inter-ExtraBold.ttf`: Inter by Rasmus Andersson,
   SIL Open Font License 1.1 (https://rsms.me/inter, https://openfontlicense.org).
 - `Mansalva-Regular.ttf`: Mansalva by Carolina Short, SIL Open Font License 1.1
-  (https://fonts.google.com/specimen/Mansalva), for what is written by hand.
+  (https://fonts.google.com/specimen/Mansalva), for what is written by hand. It has no
+  Cyrillic, so those letters are of Shantell Sans Medium by the Shantell Sans Project Authors
+  (https://github.com/arrowtype/shantell-sans), under the same licence, at 90% and put in it
+  with `fonttools`.
 - `SofiaSansExtraCondensed-Black.ttf`: Sofia Sans by the Sofia Sans Project Authors
   (https://github.com/lettersoup/Sofia-Sans), SIL Open Font License 1.1, for the headline
   on the story of a match (`match_story.py`).
 - `JetBrainsMono-Bold.ttf`: JetBrains Mono by JetBrains, SIL Open Font License 1.1
   (https://github.com/JetBrains/JetBrainsMono), for what a machine has printed
-  (`road_story.py`). It has only the Latin and the Greek letters, the punctuation and the
-  euro, cut out of the whole font with `fonttools`.
+  (`road_story.py`). It has only the Latin, the Greek and the Cyrillic letters, the
+  punctuation and the euro, cut out of the whole font with `fonttools`.
 - `logo.png`: `static/img/logo.svg` rendered at 512px. Static files are not
   readable by the app on App Engine, so the copy lives here.
 - `clubs/*.png`: the club icons in `static/img/clubs/*.svg` rendered at

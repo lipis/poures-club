@@ -235,7 +235,9 @@ def keeper_only(f):
 # The forms
 ###############################################################################
 def relations():
-  return [('', '–')] + [(one.key, _(one.name)) for one in kin.RELATIONS]
+  me = family_person()
+  sex = me.relation.sex if me else None  # some in-laws have another name for a man, i18n.py
+  return [('', '–')] + [(one.key, _(one.name, sex=sex)) for one in kin.RELATIONS]
 
 
 def through(label, description=''):

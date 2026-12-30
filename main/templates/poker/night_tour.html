@@ -68,9 +68,9 @@
           {{hidden('buy', p)}}
           <span class="poker-money-label">{{'Rebuy' if p.line.entries else 'Buy-in'}}</span>
           <div class="poker-buys">
-            <button type="submit" name="times" value="1" class="btn btn-default poker-buy"><b>{{setup.buy_in}}&nbsp;€</b> {{('<small>%s</small> ' % _('Μονό'))|safe if p.can_double}}<small>{{setup.stack|num}} {{_('μάρκες')}}</small></button>
+            <button type="submit" name="times" value="1" class="btn btn-default poker-buy"><b>{{setup.buy_in}}&nbsp;€</b> {{('<small>%s</small> ' % _('Μονό'))|safe if p.can_double}}<small>{{setup.stack|num}} {{_('μάρκες', n=setup.stack)}}</small></button>
             # if p.can_double
-              <button type="submit" name="times" value="2" class="btn btn-default poker-buy"><b>{{setup.buy_in * 2}}&nbsp;€</b> <small>{{_('Διπλό')}}</small> <small>{{(setup.stack * 2)|num}} {{_('μάρκες')}}</small></button>
+              <button type="submit" name="times" value="2" class="btn btn-default poker-buy"><b>{{setup.buy_in * 2}}&nbsp;€</b> <small>{{_('Διπλό')}}</small> <small>{{(setup.stack * 2)|num}} {{_('μάρκες', n=setup.stack * 2)}}</small></button>
             # endif
           </div>
         </form>
@@ -82,7 +82,7 @@
         <form method="POST" action="{{act_url}}" data-poker-form class="poker-quick">
           {{hidden('addon', p)}}
           <span class="poker-money-label">Add-on</span>
-          <div class="poker-buys"><button type="submit" class="btn btn-default poker-buy"><b>{{setup.buy_in}}&nbsp;€</b> <small>{{setup.addon|num}} {{_('μάρκες')}}</small></button></div>
+          <div class="poker-buys"><button type="submit" class="btn btn-default poker-buy"><b>{{setup.buy_in}}&nbsp;€</b> <small>{{setup.addon|num}} {{_('μάρκες', n=setup.addon)}}</small></button></div>
         </form>
       # endif
       ## Mine is on top, under the add-on button, while I'm still in.

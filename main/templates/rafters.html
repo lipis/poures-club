@@ -181,7 +181,7 @@
         </div>
         <div class="rafters-days">
           <b>{{page.days|num}}</b>
-          <span>{{_('μέρα χωρίς μαραθώνιο') if page.days == 1 else _('μέρες χωρίς μαραθώνιο')}}</span>
+          <span>{{plural(page.days, 'μέρα χωρίς μαραθώνιο', 'μέρες χωρίς μαραθώνιο')}}</span>
           <p>{{words.promise}}</p>
         </div>
       </header>
@@ -204,7 +204,7 @@
         </div>
         <div class="rafters-now">
           <output data-line-run aria-live="off" data-none="{{_('Διάλεξε ένα')}}">{{_('Διάλεξε ένα')}}</output>
-          <span><b data-line-count>{{page.runs|num}}</b> {{_('τρεξίματα')}}</span>
+          <span><b data-line-count>{{page.runs|num}}</b> <span data-line-word data-words='{{counted('τρεξίματα', 'τρεξίματα')|tojson}}'>{{_('τρεξίματα', n=page.runs)}}</span></span>
           <span><b data-line-km>{{page.km|num}}</b> {{_('χλμ.')}}</span>
         </div>
         <input type="range" min="0" max="{{page.runs}}" value="{{page.runs}}" data-line-seek aria-label="{{_('Από το πρώτο ως το τελευταίο')}}">
@@ -285,9 +285,9 @@
         <h2>{{_('Από τις {date} ως σήμερα', date=page.first|date_text)}}</h2>
         <dl>
           <div><dt>{{_('χλμ.')}}</dt><dd>{{page.km|num}}</dd></div>
-          <div><dt>{{_('τρεξίματα')}}</dt><dd>{{page.runs|num}}</dd></div>
-          <div><dt>{{_('μέρες στον δρόμο')}}</dt><dd>{{(page.hours / 24)|num}}</dd></div>
-          <div><dt>{{_('πατάτες, όλες καμένες')}}</dt><dd>{{(page.burned / log.POTATO)|num}}</dd></div>
+          <div><dt>{{_('τρεξίματα', n=page.runs)}}</dt><dd>{{page.runs|num}}</dd></div>
+          <div><dt>{{_('μέρες στον δρόμο', n=(page.hours / 24)|num)}}</dt><dd>{{(page.hours / 24)|num}}</dd></div>
+          <div><dt>{{_('πατάτες, όλες καμένες', n=(page.burned / log.POTATO)|num)}}</dt><dd>{{(page.burned / log.POTATO)|num}}</dd></div>
         </dl>
         <p>{{words.end}}</p>
       </section>

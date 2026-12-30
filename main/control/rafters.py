@@ -21,6 +21,7 @@ import road
 import slam_store
 
 from i18n import gettext as _
+from i18n import plural
 
 from main import app
 from . import page_files
@@ -160,7 +161,7 @@ def rafters_page():
   page = page_data(data) if data else None
   link = {}
   if page:
-    since = _('μέρα χωρίς μαραθώνιο') if page['days'] == 1 else _('μέρες χωρίς μαραθώνιο')
+    since = plural(page['days'], 'μέρα χωρίς μαραθώνιο', 'μέρες χωρίς μαραθώνιο')
     link = {
       'share_title': '%s: %s %s' % (rider_db.name, i18n.format_number(page['days']), since),
       'description': page['words']['title'],

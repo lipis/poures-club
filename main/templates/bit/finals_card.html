@@ -22,8 +22,8 @@
           <strong><span class="bi bi-clipboard2-check" aria-hidden="true"></span> {{_('Στο box: {name}', name=ahead.boxes|map(attribute='nickname')|join(', '))}}</strong>
         # endif
       </span>
-      ## An LED clock (common/led.ts), with [one, many] of each part of it.
-      # set units = [[_('μέρα'), _('μέρες')], [_('ώρα'), _('ώρες')], [_('λεπτό'), _('λεπτά')], [_('δεύτερο'), _('δεύτερα')]]
+      ## An LED clock (common/led.ts), with the words for each part of it.
+      # set units = [counted('μέρα', 'μέρες'), counted('ώρα', 'ώρες'), counted('λεπτό', 'λεπτά'), counted('δεύτερο', 'δεύτερα')]
       <span class="finals-card-clock" data-countdown="{{ahead.stamp}}" data-units='{{units|tojson}}' data-counts>{{_('Κλήρωση τώρα')}}</span>
     </a>
     <ol class="finals-card-field">

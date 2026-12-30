@@ -76,6 +76,20 @@
           <li>Tie break: den næste i serven server 1 point, derefter 2 hver, sideskift for hver 6 point, og den første til 7 med 2 points forskel vinder.</li>
         </ul>
       </details>
+      # elif get_lang() == 'ru'
+      <ol class="rule-list">
+        <li>Обычные сеты до <strong>6 геймов</strong> с разницей в 2 и <strong>тай-брейк до 7</strong> при 6-6.</li>
+        <li>Матч — это самое большее <strong>best of five</strong>. Если играете дальше, это уже новый матч.</li>
+        <li>Сначала крутим ракетку: победитель выбирает подачу или приём, а другой — сторону.</li>
+      </ol>
+      <details>
+        <summary>Напоминание: подача, смена сторон, тай-брейк</summary>
+        <ul class="rule-list">
+          <li>Подают из <strong>правого квадрата</strong>, когда сумма очков чётная (0-0, 15-15, 30-0, ровно), и из <strong>левого</strong>, когда она нечётная.</li>
+          <li>Сторонами меняются, когда сумма геймов нечётная (1-0, 2-1, 3-2…).</li>
+          <li>Тай-брейк: следующий на подаче подаёт 1 раз, дальше по 2 подачи каждый, смена сторон каждые 6 очков, а выигрывает тот, кто первым наберёт 7 с разницей в 2.</li>
+        </ul>
+      </details>
       # else
       <ol class="rule-list">
         <li>Κανονικά σετ στα <strong>6 games</strong> με διαφορά 2, και <strong>tie break στα 7</strong> στο 6-6.</li>
@@ -139,6 +153,18 @@
         <li><strong>Serveren</strong> siger stillingen før hver førsteserv. Er I uenige, går I tilbage til den sidste stilling, I er enige om.</li>
         <li>En bold, der ruller ind på banen, eller andet, der forstyrrer ved et uheld: råb <strong>"let"</strong> med det samme, og pointet spilles om.</li>
       </ol>
+      # elif get_lang() == 'ru'
+      <ol class="rule-list">
+        <li>Каждый судит линии <strong>на своей стороне</strong> сетки, и на подаче тоже. За сторону соперника решаешь не ты.</li>
+        <li>Если уверенности нет, мяч <strong>в корте</strong>. Любое сомнение — в пользу соперника.</li>
+        <li>Мяч, который хоть немного задел линию, <strong>в корте</strong>.</li>
+        <li>Кричи <strong>«аут»</strong> или <strong>«фолт»</strong> сразу, так, чтобы услышал соперник, и с поднятым пальцем. Крик с опозданием значит, что мяч был хороший.</li>
+        <li>Соперник может спросить «точно?», но твоё решение остаётся в силе. Если крикнуть «аут», а потом понять, что мяч был в корте, очко получает соперник.</li>
+        <li>На <strong>грунте</strong> решает след. Можно попросить соперника показать след на его стороне.</li>
+        <li>Свои ошибки каждый называет сам: касание сетки, мяч попал в тебя, двойной отскок или «пронос».</li>
+        <li><strong>Подающий</strong> называет счёт перед каждой первой подачей. Если вы не согласны, возвращайтесь к последнему счёту, в котором уверены оба.</li>
+        <li>На корт выкатился мяч или случайно помешало что-то ещё: сразу кричи <strong>«лет»</strong>, и очко переигрывают.</li>
+      </ol>
       # else
       <ol class="rule-list">
         <li>Ο καθένας αποφασίζει για τις γραμμές <strong>στη δική του μεριά</strong> του φιλέ, και στο σερβίς. Για τη μεριά του αντιπάλου δεν αποφασίζεις εσύ.</li>
@@ -180,6 +206,12 @@
         <li>Efter kampen indtaster vi de <strong>sæt</strong>, hver spiller vandt (f.eks. 2-1). Uafgjort (1-1) tæller som normalt.</li>
         <li>Kun de to spillere eller den, der indtastede kampen, kan rette eller slette den, i <strong>{{edit_days()}} {{'dag' if edit_days() == 1 else 'dage'}}</strong>, medregnet den dag, den blev spillet. Dine seneste kampe er på forsiden med en Ret-knap. Ældre kampe kan kun ændres af en admin.</li>
         <li>Ranglisten opdaterer sig selv få sekunder senere.</li>
+      </ol>
+      # elif get_lang() == 'ru'
+      <ol class="rule-list">
+        <li>После матча мы записываем <strong>сеты</strong>, которые выиграл каждый (например, 2-1). Ничья (1-1) считается как обычно.</li>
+        <li>Исправить или удалить матч могут только два его игрока или тот, кто его записал, в течение <strong>{{edit_days()}} {{'дня' if edit_days() == 1 else 'дней'}}</strong>, считая день матча. Твои недавние матчи — на главной, с кнопкой «Изменить». Более старые меняет только админ.</li>
+        <li>Рейтинг обновляется сам через несколько секунд.</li>
       </ol>
       # else
       <ol class="rule-list">
@@ -229,6 +261,15 @@
         <li>Alle dagens kampe beregnes med den Elo, vi havde <strong>ved dagens begyndelse</strong>, så kampenes rækkefølge er ligegyldig.</li>
         <li>Den, der ikke har spillet i <strong>{{config.ACTIVE_DAYS}} dage</strong>, bliver inaktiv, til de spiller igen. Deres Elo forbliver den samme.</li>
       </ol>
+      # elif get_lang() == 'ru'
+      <p class="rules-text rules-intro" id="pourelo">У нашего рейтинга есть имя: <strong>PourElo</strong>. Это классический шахматный Elo с его обычным коэффициентом K = <strong>{{config.K_FACTOR}}</strong> и двумя нашими правилами для тенниса: считается каждый сет, и весь день считается сразу. У каждого клуба он свой. Во всех остальных местах сайта мы говорим просто Elo.</p>
+      <ol class="rule-list">
+        <li>Каждый новый игрок начинает с <strong>{{config.START_ELO}} Elo</strong>.</li>
+        <li>Каждый <strong>сет</strong> считается отдельной победой или поражением. Счёт 2-1 даёт очки за победу два раза, а за поражение один раз.</li>
+        <li>Чем больше ты фаворит, тем меньше выигрываешь и тем больше теряешь. Очки за победу и за поражение в одном сете вместе всегда дают <strong>{{config.K_FACTOR}}</strong>.</li>
+        <li>Все матчи дня считаются по тому Elo, который был у нас <strong>в начале дня</strong>, так что порядок матчей неважен.</li>
+        <li>Кто не играл <strong>{{config.ACTIVE_DAYS}} дней</strong>, уходит в неактивные, пока не сыграет снова. Elo при этом остаётся прежним.</li>
+      </ol>
       # else
       <p class="rules-text rules-intro" id="pourelo">Η βαθμολογία μας έχει όνομα: <strong>PourElo</strong>. Είναι το κλασικό Elo του σκακιού, με τον συνηθισμένο του συντελεστή K = <strong>{{config.K_FACTOR}}</strong>, και δύο δικούς μας κανόνες για το τένις: μετράει κάθε σετ, και όλη η μέρα υπολογίζεται μαζί. Κάθε club έχει το δικό του. Σε όλο το υπόλοιπο site το λέμε απλά Elo.</p>
       <ol class="rule-list">
@@ -272,6 +313,12 @@
           Se det live: <a href="{{url_for('h2h', username1=no1.username, username2=no2.username)}}">No. 1 vs No. 2</a>,
           <a href="{{url_for('h2h', username1=no1.username, username2=last.username)}}">No. 1 vs No. {{total}}</a>,
           eller hele <a href="{{url_for('progress')}}">udviklingen</a>.
+        </p>
+        # elif get_lang() == 'ru'
+        <p class="rules-text">
+          Смотри вживую: <a href="{{url_for('h2h', username1=no1.username, username2=no2.username)}}">№&nbsp;1 против №&nbsp;2</a>,
+          <a href="{{url_for('h2h', username1=no1.username, username2=last.username)}}">№&nbsp;1 против №&nbsp;{{total}}</a>
+          или весь <a href="{{url_for('progress')}}">прогресс</a>.
         </p>
         # else
         <p class="rules-text">

@@ -1,5 +1,5 @@
 ## The text font: preload the cuts nearly every page needs, so text does not
 ## jump when it swaps in. Headings (Manrope) load with the stylesheet.
-<link rel="preload" href="{{asset('inter-greek-opsz-normal')}}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{asset('inter-cyrillic-opsz-normal' if get_lang() == 'ru' else 'inter-greek-opsz-normal')}}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{{asset('inter-latin-opsz-normal')}}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{asset('style.css')}}">

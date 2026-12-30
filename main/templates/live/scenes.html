@@ -84,7 +84,7 @@
         # endfor
         <div><b>{{live_clock(show.played)}}</b><span>MATCH</span></div>
         # if longest
-          <div><b>{{longest.points|length}}</b><span>{{_('πόντοι στο πιο μακρύ game')}}</span></div>
+          <div><b>{{longest.points|length}}</b><span>{{_('πόντοι στο πιο μακρύ game', n=longest.points|length)}}</span></div>
         # endif
         # if score.deuces
           <div><b>{{score.deuces}}</b><span>DEUCES</span></div>

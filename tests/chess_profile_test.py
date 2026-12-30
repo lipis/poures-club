@@ -16,8 +16,6 @@ import chess_profile
 import chess_reading
 import chess_style
 import i18n
-import i18n_da
-import i18n_es
 import legends
 
 # The Opera Game of 1858 and a draw that never got going, with what Stockfish says about every
@@ -372,7 +370,7 @@ class ChessWordsTest(unittest.TestCase):
     for star in chess_community.STARS:
       texts += [star.line, star.photo.alt]
     for text in texts:
-      for words in (i18n.EN, i18n_es.ES, i18n_da.DA):
+      for words in i18n.WORDS.values():
         self.assertIn(text, words)
         self.assertFalse(re.search('[Α-Ωα-ω]', words[text]), words[text])
 
