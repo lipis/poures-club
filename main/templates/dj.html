@@ -41,6 +41,7 @@
       'good': _('Έτσι. Το πάτωμα το ένιωσε.'),
       'late': _('Τους παίδεψες. Σου αξίζει.'),
       'bar': _('Κάποιοι πήγαν για ποτό.'),
+      'stuck': _('Αυτή δεν ξεκολλάει.'),
     },
   }
   <div class="dj" data-dj='{{show|tojson}}'>
@@ -59,6 +60,9 @@
 
     <section class="dj-bar">
       <p class="dj-said" data-dj-said aria-live="polite">{{_('Κράτα το πλήθος. Άφησέ το όταν δεν αντέχει άλλο.')}}</p>
+      # if bio
+        {{art.paper(bio)}}
+      # endif
       <form class="dj-ask" hx-boost="false" data-dj-ask>
         <label for="dj-song">{{_('Παραγγελιές')}}</label>
         <span><input id="dj-song" name="song" maxlength="40" autocomplete="off" enterkeyhint="send" placeholder="{{_('Ποιο τραγούδι θες;')}}"><button aria-label="{{_('Ζήτα το')}}"><span class="bi bi-hand-index-thumb-fill" aria-hidden="true"></span></button></span>
@@ -205,6 +209,16 @@
                   </select>
                 </span>
               </label>
+              <button class="btn btn-primary btn-loading">{{_('Αποθήκευση')}}</button>
+            </form>
+          </div>
+
+          <div class="dj-card">
+            <h3 id="dj-bio">{{_('Βιογραφικό')}}</h3>
+            <p>{{_('Μία γραμμή για το καθένα. Ό,τι γράψεις μετά την άνω κάτω τελεία το κρύβει μαύρη ταινία, και κάθε καλό drop ξεκολλάει μία. Αν δεν γράψεις τίποτα, δεν ξεκολλάει ποτέ.')}}</p>
+            <form method="POST" action="{{url_for('dj_bio')}}" hx-push-url="false">
+              {{form.csrf_token}}
+              <textarea class="form-control" aria-labelledby="dj-bio" name="bio" rows="6" autocomplete="off" placeholder="{{_('Πόλη: Λισαβόνα')}}&#10;{{_('Όνομα')}}:">{{saved.bio|join('\n')}}</textarea>
               <button class="btn btn-primary btn-loading">{{_('Αποθήκευση')}}</button>
             </form>
           </div>

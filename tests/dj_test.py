@@ -120,6 +120,24 @@ class DjTest(unittest.TestCase):
         self.assertEqual(len(gone[what]), len(data[what]) - 1)
         self.assertEqual(dj.put_back(gone, what, id), gone)
 
+  def test_what_is_on_the_paper(self):
+    typed = '  Nothing   to see \r\n\n City: Lisbon: the port \nDoors 23:00\nName:\n Shoes : \n'
+    data = dj.with_bio(dj.EMPTY, typed)
+    self.assertEqual(
+      [dj.taped(line) for line in data['bio']],
+      [
+        ('Nothing to see', None),
+        ('City', 'Lisbon: the port'),
+        ('Doors 23:00', None),  # a clock is no reason for tape
+        ('Name', ''),
+        ('Shoes ', ''),
+      ],
+    )
+    self.assertEqual(dj.with_bio(data, '\n'.join(data['bio'])), data)
+    self.assertEqual(dj.with_bio(data, None)['bio'], [])
+    full = dj.with_bio(data, '\n'.join(['x' * 999] * 99))['bio']
+    self.assertEqual((len(full), len(full[0])), (dj.BIO, dj.LINE))
+
   def test_a_photo_is_only_dots(self):
     """As many as there are lamps, without its colours or anything else that it says."""
     exif = Image.Exif()
