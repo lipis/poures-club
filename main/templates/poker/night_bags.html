@@ -1,0 +1,18 @@
+## What everybody brings to a night with their own drinks, on its own page: for its host and
+## for the admins (control/poker.bag_context). The rest have it on their invitation.
+# import 'macro/poker_bags.html' as cards
+<section class="poker-panel night-bags" id="bag" data-bag>
+  <h2>{{_('Τι φέρνει ο καθένας')}}</h2>
+  <div class="night-bags-part">
+    <h3><img src="/p/img/house/tablet.svg" alt=""> {{_('Τάμπλετ')}}</h3>
+    <p>{{_('Για το ρολόι και το Poures TV. Όσο πιο πολλά, τόσο το καλύτερο.')}}</p>
+    # include 'poker/bag_tablet.html'
+  </div>
+  <div class="night-bags-part">
+    <h3><img src="/p/img/house/drinks-bring.svg" alt=""> {{_('Ποτά')}} <b>×{{drinks}}</b></h3>
+    # include 'poker/bag_drinks.html'
+    # if shop
+      {{cards.where(shop, shop_closes, shop_day, last_hours)}}
+    # endif
+  </div>
+</section>

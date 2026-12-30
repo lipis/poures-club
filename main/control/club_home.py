@@ -36,6 +36,7 @@ ICONS = {
   clubs.AGENTS: 'terminal',
   clubs.MARATHON: 'stopwatch',
   clubs.CYCLING: 'bicycle',
+  clubs.BULLDOGS: 'cup-straw',
   clubs.WARCRAFT: 'controller',
 }
 ENDPOINTS = {key: 'club_%s' % key for key in ICONS}
@@ -144,6 +145,10 @@ def whats_on(user_db, key):
   if academy_store.branch() and (outing_db := outings.next_up(now, key)):
     what = '%s: %s' % (_(outings.KINDS[outing_db.kind].name), outing_db.where)
     return (what, outings.when_text(outing_db, now))
+  if key == clubs.BULLDOGS:
+    from .bulldog import next_line  # it imports the ones that import this module
+
+    return next_line()
   return None
 
 

@@ -59,6 +59,12 @@ cron:
     url: /admin/cron/dinners/
     schedule: every day 11:00
     timezone: Europe/Athens
+  # The evening of the Bulldogs that is today, for whoever is in (bulldogs_notify.today).
+  # Quiet on most days.
+  - description: bulldogs
+    url: /admin/cron/bulldogs/
+    schedule: every day 11:00
+    timezone: Europe/Athens
   # Good morning to the small ones who have tapped the bell for it (family_morning.py).
   - description: family
     url: /admin/cron/family/

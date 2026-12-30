@@ -12,6 +12,7 @@ import admins
 import auth
 import blackboard
 import branch_talk
+import bulldogs
 import chess_club
 import clubs
 import countries
@@ -504,6 +505,7 @@ def user_merge():
     merge_user_dbs(merged_user_db, deprecated_keys)
     academy_store.forget()
     teams.move(merged_user_db.key, deprecated_keys)
+    bulldogs.move(merged_user_db.key, deprecated_keys)
     secret_pages.move(merged_user_db.key, deprecated_keys)
     branch_talk.forget(deprecated_keys, kept=merged_user_db.key)
     academy_calls.forget(deprecated_keys, kept=merged_user_db.key)

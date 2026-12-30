@@ -94,6 +94,9 @@
       # endif
       # if waits_start
         <small class="poker-said is-in"><span class="bi bi-hand-thumbs-up-fill"></span> {{_('έρχεται')}}{{' · ' ~ _('χωρίς ειδοποιήσεις στο κινητό') if p.user in deaf}}</small>
+        # if p.bag
+          <small>{{p.bag}}</small>
+        # endif
       # else
         <small>
           # if p.line.playing
@@ -311,6 +314,9 @@
       # include 'poker/night_add.html'
     # endif
   </section>
+  # if shelf
+    # include 'poker/night_bags.html'
+  # endif
   # if shows_list and not waits_start
     # include 'poker/night_invited.html'
   # endif

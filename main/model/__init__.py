@@ -37,6 +37,7 @@ from .poker_personas import PokerPersonas
 from .poker_portrait import PokerPortrait
 from .poker_show import PokerShow
 from .meeting import Meeting
+from .evening import Evening
 from .outing import Outing
 from .blackboard import Blackboard
 from .blackboard import BlackboardImage

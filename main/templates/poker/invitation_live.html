@@ -1,4 +1,5 @@
 ## What the invitation says and asks (poker/invitation.html, control/poker.py).
+# import 'macro/poker_bags.html' as cards
 # import 'macro/poker_house.html' as places
 # import 'macro/poker_home.html' as homes
 # macro answer(what, label, icon, class, ask='')
@@ -67,8 +68,30 @@
         </dd></div>
         <div><dt>Buy-in</dt><dd>{{_('έως {max} €', max=max_now)}} <small>{{_('έως {max} € μετά από {n} ώρες', max=later_max, n=later_hours) if later_max}}</small></dd></div>
         <div><dt>Blinds</dt><dd>{{night_db.blinds.replace('/', ' / ')}} €</dd></div>
+        ## Their own drinks, and a tablet if they have one. Once they said yes they also say
+        ## which, with a tap: whoever opened it before finds it here (site/night-chip.ts).
         # if drinks
-          <div class="invite-drinks"><dt>{{_('Ποτά')}}</dt><dd>{{_('Φέρε τα δικά σου')}} <b>×{{drinks}}</b> <small>{{_('Ξέρεις πόσα πίνεις.')}}</small><img src="/p/img/house/drinks-bring.svg" alt="" width="64" height="64"></dd></div>
+          <div class="invite-drinks"><dt>{{_('Ποτά')}}</dt><dd>{{_('Φέρε τα δικά σου')}} <b>×{{drinks}}</b> <small>{{_('Ξέρεις πόσα πίνεις.')}}</small><img src="/p/img/house/drinks-bring.svg" alt="" width="64" height="64"></dd>
+            # if shop
+              <dd>{{cards.where(shop, shop_closes, shop_day, last_hours)}}</dd>
+            # endif
+          </div>
+          # if shelf
+            <div class="invite-bag" id="bag" data-bag><dt>{{_('Τι θα φέρεις;')}}</dt>
+              <dd>
+                # include 'poker/bag_drinks.html'
+              </dd>
+            </div>
+          # endif
+          # if state != 'again'
+            <div class="invite-tablet"><dt>{{_('Τάμπλετ')}}</dt><dd>{{_('Αν έχεις, φέρ’ το')}} <small>{{_('Αν δεν σε πειράζει. Για το ρολόι και το Poures TV, όσο πιο πολλά τόσο το καλύτερο.')}}</small><img src="/p/img/house/tablet.svg" alt="" width="64" height="64"></dd>
+              # if shelf
+                <dd>
+                  # include 'poker/bag_tablet.html'
+                </dd>
+              # endif
+            </div>
+          # endif
         # endif
       </dl>
       ## The first rule comes first (Lipis, 2026-12-27).
@@ -110,6 +133,9 @@
               <span class="poker-avatar poker-avatar-guest" aria-hidden="true"><span class="bi bi-person"></span></span>
             # endif
             <b>{{p.name}}</b>
+            # if p.bag
+              <small>{{p.bag}}</small>
+            # endif
           </li>
         # endfor
       </ul>
