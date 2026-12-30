@@ -124,7 +124,7 @@ class GoogleContacts:
 
   def ask(self, **here):
     """The button, up to Google or straight to the contacts."""
-    return self.client.post(self.at + 'ask/', data=here)
+    return self.client.post(self.at + 'ask/', data={'told': 1, **here})
 
   def allow(self, response, **answer):
     """Google's permission, all the way back to the contacts."""

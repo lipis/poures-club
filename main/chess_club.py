@@ -7,10 +7,13 @@ What Stockfish says about every position of the games that are over is in chess/
 """
 
 import collections
+import concurrent.futures
 import json
+import logging
 import math
 import os
 import re
+import time
 from datetime import date
 
 import requests
@@ -394,6 +397,8 @@ def elo_table(players=None, everyone=False):
 
 
 GAMES_API = 'https://api.chess.com/pub/player/%s/games'
+AT_ONCE = 4  # players that chess.com is asked about at the same time
+REFUSED = 429  # that was too many for it: whoever gets this is asked about once more
 # FEN letter -> piece image name in static/img/chess/ (e.g. wN.svg).
 PIECES = {p: ('w' if p.isupper() else 'b') + p.upper() for p in 'KQRBNPkqrbnp'}
 
@@ -419,24 +424,47 @@ def move_number(fen):
   return int(number) if number.isdigit() else None
 
 
-def running(names, timeout=5):
+def playing(name, timeout):
+  """What a player has on now, as chess.com gives it, or None when it doesn't answer."""
+  try:
+    for wait in (0, 0.5):
+      time.sleep(wait)
+      response = requests.get(
+        GAMES_API % name, timeout=timeout, headers={'User-Agent': 'poures.club'}
+      )
+      if response.status_code != REFUSED:
+        break
+    if response.status_code == 200:
+      return response.json().get('games', [])
+    if response.status_code in (404, 410):  # nobody has that name any more
+      return []
+    reason = response.status_code
+  except (requests.RequestException, ValueError) as error:
+    reason = type(error).__name__
+  logging.warning('chess.no_answer reason=%s', reason)
+  return None
+
+
+def running(names, timeout=5, before=()):
   """Daily games between us still being played, from the chess.com API,
   newest first: dicts with white, black (lower-case usernames), fen, number (of the move),
   turn, url, moved (epoch of the last move), days (per move) and until (epoch, when whoever
   is to move runs out of time: None while they are on vacation, where the clock stops).
-  The API never lists live games (rapid, blitz) while they are played. Players chess.com
-  can't answer for are skipped."""
-  names = set(names)
-  found = {}
-  for name in sorted(names):
-    try:
-      response = requests.get(
-        GAMES_API % name, timeout=timeout, headers={'User-Agent': 'poures.club'}
-      )
-      games = response.json().get('games', []) if response.status_code == 200 else []
-    except requests.RequestException, ValueError:
-      continue
-    for game in games:
+  The API never lists live games (rapid, blitz) while they are played.
+
+  before: what this said the last time. A game is in the answer for each of its two players,
+  so it is over once chess.com leaves it out for one of them. When it answers for neither,
+  the game stays as it was."""
+  names = sorted(set(names))
+  with concurrent.futures.ThreadPoolExecutor(AT_ONCE) as pool:
+    said = dict(zip(names, pool.map(lambda name: playing(name, timeout), names)))
+  found = {
+    game['url']: game
+    for game in before
+    if all(said.get(name, ()) is None for name in (game['white'], game['black']))
+  }
+  for games in said.values():
+    for game in games or ():
       white = (game.get('white') or '').rstrip('/').split('/')[-1].lower()
       black = (game.get('black') or '').rstrip('/').split('/')[-1].lower()
       if (

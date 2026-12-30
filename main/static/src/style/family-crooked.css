@@ -473,6 +473,9 @@ svg.crooked-art {
   .cohorts-top {
     background: linear-gradient(160deg, color-mix(in srgb, var(--oc-violet-9) 80%, var(--oc-gray-9)), color-mix(in srgb, var(--oc-grape-9) 70%, var(--oc-gray-9)));
   }
+  .family-panel {
+    background: var(--timber);
+  }
   .family-form.account-panel {
     border-color: transparent;
     background: var(--parchment);

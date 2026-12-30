@@ -164,6 +164,10 @@ anything that needs a manual step in the Google Cloud console.
 - **The bottles that people bring to a poker night, their shop and its hours** are all in
   `bags.py`. A day on which the shops close early goes in its `LAST_HOURS`, and without one
   the page has only the hours of any week.
+- **The clock for the tablets of a poker night** (`templates/poker/room.html`) is a page on its
+  own, written the way it was in 2015: old tablets have to run it. No arrow functions, no `let`,
+  no `gap` in there, and a test looks. It takes nothing from the rest of the site, so a change
+  to the styles doesn't reach it either.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
 - **Whoever comes from outside for a team has an account too** (`User.outsider`), but is no
   member. Whatever goes through everybody asks `User.members()`, never all the users, and
