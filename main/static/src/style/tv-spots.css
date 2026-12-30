@@ -1308,13 +1308,17 @@
 }
 
 /* Poker -------------------------------------------------------------------------- */
-.tv-casino {
+.tv-potatoes {
   --glow: var(--oc-pink-5);
+  --brick: color-mix(in srgb, var(--oc-orange-9) 30%, var(--oc-gray-9));
+  --mortar: color-mix(in srgb, var(--oc-orange-9) 9%, var(--oc-gray-9));
   background:
-    linear-gradient(color-mix(in srgb, var(--oc-black) 45%, transparent), color-mix(in srgb, var(--oc-black) 70%, transparent)),
-    repeating-linear-gradient(transparent 0 6.6cqh, var(--oc-gray-9) 6.6cqh 7.4cqh),
-    repeating-linear-gradient(90deg, var(--oc-grape-9) 0 11.6cqw, var(--oc-gray-9) 11.6cqw 12cqw);
-  .casino-bouncer {
+    radial-gradient(70% 90% at 70% 0, color-mix(in srgb, var(--oc-pink-5) 22%, transparent), transparent),
+    linear-gradient(var(--mortar) 0.7cqh, transparent 0.7cqh) 0 0 / 100% 7.4cqh,
+    conic-gradient(at 0.7cqh 7.4cqh, transparent 270deg, var(--mortar) 0) 0 0 / 24cqh 14.8cqh,
+    conic-gradient(at 0.7cqh 7.4cqh, transparent 270deg, var(--mortar) 0) 12cqh 7.4cqh / 24cqh 14.8cqh,
+    var(--brick);
+  .pdoor-bouncer {
     align-self: end;
     width: auto;
     height: 78cqh;
@@ -1352,14 +1356,14 @@
   }
   .ts-top {
     --glow: var(--oc-cyan-5);
-    font-size: 1.9em;
+    font-size: 1.6em;
   }
   @container spot (max-width: 420px) {
     .ts-head {
       font-size: 2.7em;
     }
     .ts-top {
-      font-size: 1.4em;
+      font-size: 1.3em;
     }
   }
 }

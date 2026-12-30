@@ -1,4 +1,4 @@
-"""The characters of the casino (Lipis, 2026-12-30): "in public only our personas, as if we
+"""The characters of the Poker club (Lipis, 2026-12-30): "in public only our personas, as if we
 were Gus Hansen, Daniel Negreanu, Phil Hellmuth". Whoever plays poker with us is one of
 these for the rest of the world: a flag, a name with its nickname, a face and the hand they
 like the most.

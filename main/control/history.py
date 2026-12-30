@@ -48,7 +48,12 @@ from . import watch as watch_pages
 # Icons are main/static/img/clubs/<icon>.svg.
 CLUBS = [
   ('tennis', 'Τένις', 'Από το 2021, με βαθμολογία Elo', '#tennis'),
-  ('poker', 'Καζίνο', 'Κλειστή λέσχη. Τι γίνεται εκεί μέσα μένει εκεί μέσα.', '/clubs/poker/'),
+  (
+    'poker',
+    'Πόκερ',
+    'Κάπου κάτω από τη Νέα Υόρκη. Ό,τι γίνεται εκεί κάτω μένει εκεί κάτω.',
+    '/clubs/poker/',
+  ),
   ('chess', 'Σκάκι', 'Στο chess.com από το 2012', '/clubs/chess/'),
   ('agents', 'Agents', 'Πληρώνεις για AI agent; Μπαίνεις μόνο με πρόσκληση.', '/clubs/agents/'),
   ('marathon', 'Μαραθώνιος', 'Τα ρεκόρ μας στο τρέξιμο, από τα ρολόγια μας', '/clubs/marathon/'),
@@ -389,38 +394,40 @@ def club_agents():
 
 
 ###############################################################################
-# Poker: a closed casino, with a door for everybody who isn't in it (poker_store.py)
+# Poker: a closed club, with a door for everybody who isn't in it (poker_store.py)
 ###############################################################################
-def casino_door():
-  """What everybody else finds at the address of the club, and nothing more: a door, the
-  potato that says it is closed, and the characters who play inside, by their Elo
-  (poker_persona.py). Whoever is in can see it too (?view=door)."""
+def poker_door():
+  """What everybody else finds at the address of the club, and nothing more: a door under a
+  shop in New York, the potato that says it is closed, and the characters who play down
+  there, by their Elo (poker_persona.py). Whoever is in can see it too (?view=door)."""
   me, among = viewer(), poker_persona.players()
   return flask.render_template(
-    'casino.html',
-    html_class='clubs-page casino-page',
-    title='Καζίνο Πουρές',
-    share_title=i18n.gettext('Καζίνο Πουρές | {brand}', brand=config.BRAND_NAME),
+    'poker/door.html',
+    html_class='clubs-page',
+    title='Πόκερ',
+    share_title=i18n.gettext('Πόκερ στο υπόγειο | {brand}', brand=config.BRAND_NAME),
     description=i18n.gettext(
-      'Κλειστή λέσχη. Ό,τι γίνεται εδώ μέσα μένει εδώ μέσα, και έξω βγαίνει μόνο το Elo.'
+      'Από πάνω πουλάμε πατάτες. Ό,τι γίνεται από κάτω μένει από κάτω, κι έξω βγαίνει μόνο το Elo.'
     ),
-    og_image=flask.url_for('og_casino', v=1),
-    og_image_alt=i18n.gettext('Το πόκερ των Πουρέδων: τσόχα, ένα χέρι Texas Hold’em και μάρκες.'),
+    og_image=flask.url_for('og_poker_door', v=1),
+    og_image_alt=i18n.gettext(
+      'Ένα μαγαζί με πατάτες στη Νέα Υόρκη, και από κάτω μια κλειστή σιδερένια πόρτα.'
+    ),
     me=me,
     is_in=poker_store.is_member(me),
     among=poker_persona.masked(among),
-    chairman=poker_persona.chairman(among),
+    owner=poker_persona.owner(among),
   )
 
 
 @app.route('/clubs/poker/')
 def club_poker():
-  """The page of the casino, for whoever is in it: the nights to come, the Elo, the
+  """The page of the club, for whoever is in it: the nights to come, the Elo, the
   money, the records, the nights that were played, who is in and the names the others
   play with online. Everybody else gets its door."""
   me = viewer()
   if not poker_store.is_member(me) or flask.request.args.get('view') == 'door':
-    return casino_door()
+    return poker_door()
   owner = club_owners().get('poker')
   played = poker_store.played()
   can_demo = poker_store.can_demo(me)
@@ -497,7 +504,7 @@ def club_poker():
     poker_name=poker_store.name_text,
     poker_place=poker_store.place_text,
     html_class='clubs-page',
-    title='Καζίνο Πουρές',
+    title='Πόκερ',
     peek=peek,
     suit=poker_club.SUIT,
     members=members,
