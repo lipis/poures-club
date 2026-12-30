@@ -97,7 +97,7 @@
 ## mark: a picture that goes in the room next to the last of them.
 # macro rules(branch, say, new=(), mark='')
   <div class="branch-lists">
-    # for what, icon, title, lines in [('can', 'check-lg', 'Στα χέρια σου', branch.can), ('cannot', 'x-lg', 'Όχι στα χέρια σου', branch.cannot), ('asks', 'heart-fill', 'Τι σου ζητάμε', branch.asks)] if lines
+    # for what, icon, title, lines in branch.lists if lines
       <section class="is-{{what}}">
         <h3>{{say(title)}}</h3>
         <ul>

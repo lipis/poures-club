@@ -1,5 +1,5 @@
-## The address of a private personal page is nobody else's business.
-# if not current_user.admin and 'family-page' not in (html_class or '') and not secret_private() and config.ANALYTICS_ID
+## The address of a private personal page is nobody else's business. quiet: nor that of this one.
+# if not current_user.admin and 'family-page' not in (html_class or '') and not secret_private() and not quiet and config.ANALYTICS_ID
   <script async src="https://www.googletagmanager.com/gtag/js?id={{config.ANALYTICS_ID}}"></script>
   <script>
     window.dataLayer = window.dataLayer || [];

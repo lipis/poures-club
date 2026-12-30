@@ -47,8 +47,10 @@ BRANCHES = {}  # by key, in the order of the control room
 # a line about it. tap, say: what it is tried on, right there on the page. chat: whether what
 # they say goes from their own WhatsApp, and not as a notification of ours. at: its place in the
 # room, like '#members'. seen: for what the site finds out by itself, whether they have done it.
+# own: the template with the taps of one that is done for real, right there, where nobody says "I
+# did it".
 Step = collections.namedtuple(
-  'Step', 'key title text tap say chat at seen', defaults=('', None, '', False, '', None)
+  'Step', 'key title text tap say chat at seen own', defaults=('', None, '', False, '', None, '')
 )
 
 # Somebody made up, or two of them, as [(name, a line about them)], with a button `do` on each.
@@ -193,8 +195,17 @@ class Branch:
   # The rules
   #############################################################################
   @property
+  def lists(self):
+    """How they stand on the contract: (what they are, icon, title, the rules) of each list."""
+    return [
+      ('can', 'check-lg', 'Στα χέρια σου', self.can),
+      ('cannot', 'x-lg', 'Όχι στα χέρια σου', self.cannot),
+      ('asks', 'heart-fill', 'Τι σου ζητάμε', self.asks),
+    ]
+
+  @property
   def lines(self):
-    return [*self.can, *self.cannot, *self.asks]
+    return [line for *_list, lines in self.lists for line in lines]
 
   @property
   def edition(self):
