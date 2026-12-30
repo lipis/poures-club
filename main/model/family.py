@@ -134,6 +134,20 @@ class FamilyFace(ndb.Model):
   data = ndb.BlobProperty(required=True)
 
 
+class FamilyDevice(ndb.Model):
+  """A phone that rings with the good morning of the small ones (family_morning.py). The id
+  is that of its subscription (push.subscription_id), so it is saved once, for whoever was
+  the last to tap the bell on it. Not one of the club's (model.PushSubscription): nothing that
+  is for the members ever gets here."""
+
+  person = ndb.KeyProperty(kind=FamilyPerson, required=True)
+  lang = ndb.StringProperty(default='', indexed=False)  # as the page was when they did
+  endpoint = ndb.StringProperty(required=True, indexed=False)
+  p256dh = ndb.StringProperty(required=True, indexed=False)
+  auth = ndb.StringProperty(required=True, indexed=False)
+  created = ndb.DateTimeProperty(auto_now_add=True, indexed=False)
+
+
 class FamilyPhoto(AtHome, ndb.Model):
   """A photo of the family's timeline. The images are apart (FamilyImage), so
   listing the photos doesn't load them."""
