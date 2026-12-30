@@ -71,6 +71,7 @@ from .club import *
 from .club_join import *
 from .hiring import *
 from .branch import *
+from .branch_desk import *
 from .training import *
 from .meeting import *
 from .invite import *
@@ -80,8 +81,12 @@ from .team import *
 from .tennis import *
 from .camps import *
 from .academy import *
+from .academy_now import *
+from .academy_calls import *
 from .athletes import *
 from .athlete_details import *
+from .outings import *
+from .blackboard import *
 from .username import *
 from .page_qr import *
 from .rule_change import *

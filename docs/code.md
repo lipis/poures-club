@@ -59,6 +59,9 @@ The contract at the end of a training is in `hiring.py`, with the jobs that are 
 
 How the app gets on an iPhone is in `iphone.py`.
 
+What whoever runs the Academy has in their room is in `branch_desk.py`, `newcomers.py`,
+`academy_calls.py`, `outings.py` and `blackboard.py`.
+
 ## The data model
 
 [Open the drawing in Excalidraw](https://excalidraw.com/#url=https://raw.githubusercontent.com/lipis/poures-club/main/docs/data-model.excalidraw):

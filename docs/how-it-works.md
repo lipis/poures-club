@@ -48,7 +48,8 @@ whoever wants in, and whoever has the club.
   week.
 - **Or they call you**, from the same page, and you say yes or no. A no changes nothing. The
   captain's own call needs only your yes. The founders and the admins can call you too, and
-  answer in the captain's place.
+  answer in the captain's place. For Marathon and Cycling the owner of the Academy is as good
+  as the captain, and can also call somebody who isn't on the site yet.
 - **There is no other way in.** Nobody is put in a club, nobody answers for themselves, and
   a watch opens nothing: its records come after. While a club has no captain, its door is for
   the founders and the admins.
@@ -104,6 +105,9 @@ it, they run it.
 - **In the room there is a box to talk to the one who runs the site:** what is missing,
   what happened. It rings on the phone, and an answer comes back. It stays between the two
   of them.
+- **When something waits for them there,** one sign in the bar on top of the site says how
+  many things there are and leads straight to them. It goes away when they are done. The
+  phone says it once, with everything in one notification.
 
 ## The tennis ranking
 
@@ -807,6 +811,23 @@ at the bottom of every page.
 - **The owner is the general manager of the runners and the riders,** and has a badge for
   that too. They see what is missing from the profile of each one, fill it in or ask for it
   on WhatsApp, and whoever it is about hears what changed.
+- **Whoever is new waits there,** with the day they came. The owner invites them to run or
+  to ride, or leaves them for later, and answers whoever asks to get into Marathon or
+  Cycling. Nobody is put in a club from there: they get in with a yes of their own. A new
+  record waits there too, for a good word.
+- **Somebody who isn't here yet is called on WhatsApp.** The owner says who, by name or out of
+  their Google Contacts, and what for, and the message is written for them. They change it as
+  they like and send it by hand. The link in it opens for one person, for a month, and whoever
+  says yes there with their Google account is in. It can be taken back, and a no needs no
+  reason.
+- **It gets everybody out.** The owner says what it is (a run, a ride or a hike), when and from
+  where. The same one a week later takes one tap. The clubs it is for hear of it after ten
+  minutes, and there is a message for WhatsApp too. "I'm in" is one tap, for anybody in the
+  crew, and whoever is in stands at the start line as their animal. If it moves or it is off,
+  only they hear of it, and they get a reminder the evening before.
+- **Its page has a blackboard.** The owner writes on it, right there on the page, or puts up one
+  of our ideas, and it wipes itself in two weeks. It has room for one photo of the crew too, from
+  Google Photos, and only the crew sees that one.
 - **Somebody else can co-own it and have the tennis,** and until then the admins have it. Both
   have the badge of the Academy next to their other titles, whatever else they are in the
   clubs.

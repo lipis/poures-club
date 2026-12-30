@@ -276,12 +276,12 @@
 
           <section class="bk-desk" id="board">
             <h2>{{_('Ο πίνακας')}}</h2>
-            <form method="POST" action="{{url_for('backstage_line')}}" data-room-board data-ideas="{{ideas|tojson|forceescape}}">
+            <form method="POST" action="{{url_for('backstage_line')}}" data-ideas="{{ideas|tojson|forceescape}}">
               {{form.csrf_token}}
               <textarea class="bk-chalkboard" name="text" rows="4" maxlength="{{rules.LINE}}" required placeholder="{{ideas[0]}}" aria-label="{{_('Τι γράφει ο πίνακας')}}">{{line.text if line}}</textarea>
               <div class="bk-row">
                 <button class="btn btn-primary btn-loading"><span class="bi bi-pencil-fill" aria-hidden="true"></span> {{_('Γράψε το')}}</button>
-                <button type="button" class="btn btn-default" data-room-idea><span class="bi bi-lightbulb" aria-hidden="true"></span> {{_('Δώσε μου ιδέα')}}</button>
+                <button type="button" class="btn btn-default" data-idea><span class="bi bi-lightbulb" aria-hidden="true"></span> {{_('Δώσε μου ιδέα')}}</button>
               </div>
             </form>
             <div class="bk-row">
