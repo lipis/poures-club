@@ -30,6 +30,7 @@ import task
 from main import app
 from . import club_home
 from .letter import sealed_for
+from .live_forgotten import waiting as forgotten_matches
 from .poker import admin_name
 from .poker import day_time
 
@@ -187,6 +188,7 @@ def admin():
     activity=activity_dbs,
     users=users,
     lobby_dbs=lobby_dbs,
+    forgotten=forgotten_matches(),
     birthday_dbs=birthday_dbs,
     admins_note=admins.note(user_dbs),
     seal=sealed_for(auth.current_user_db()),
@@ -449,10 +451,25 @@ def admin_cron_poker_forgotten():
 @auth.cron_required
 def admin_cron_live_forgotten():
   """Every hour: the live tennis matches that nobody has touched for so long that nobody
-  still plays them. With a finished set they are saved (live_store.close_forgotten)."""
+  still plays them. With a finished set they are saved, and the rest are what
+  Admin > Forgotten matches is about (live_store.close_forgotten)."""
   import live_store
 
-  line = 'cron.live-forgotten saved=%d deleted=%d' % live_store.close_forgotten(datetime.utcnow())
+  done = live_store.close_forgotten(datetime.utcnow())
+  line = 'cron.live-forgotten saved=%d cancelled=%d' % done
+  logging.info(line)
+  return line
+
+
+@app.route('/admin/cron/chess/')
+@auth.cron_required
+def admin_cron_chess():
+  """Every hour: the games of the World Championship that ended while nobody was watching
+  (chess_store.look), and once a year the end of the tour, for whoever plays for the title
+  (chess_notify.tour_is_over)."""
+  import chess_store
+
+  line = 'cron.chess games=%d told=%d' % chess_store.hourly()
   logging.info(line)
   return line
 

@@ -18,7 +18,7 @@
 # set token = form.csrf_token(id=False) if form.csrf_token else ''
 # set act = url_for('live_act', ref=live_db.ref)
 <div class="live-part" data-tag="{{tag}}" data-now="{{now}}" data-number="{{number}}" data-step="{{live_db.step}}" data-event="{{event.kind or '' if not event.old}}" data-side="{{event.side if event.side is defined}}" data-by="{{score.by or ''}}" {{'data-over' if show.over}} {{'data-closed' if closed}} {{'data-umpire' if live_db.has_umpire}} data-pace="{{pace}}" data-aloud="{{aloud|tojson|forceescape}}" data-silent="{{silent_at or ''}}" {{('data-chair="%s"' % url_for('live_chair', ref=live_db.ref))|safe if umpire and on}}>
-  <section class="live-screen" data-surface="{{live_db.surface}}" data-state="{{'hold' if closed else 'over' if score.winner is not none else 'rest' if pause else 'play' if score.started else 'warm'}}" {{('data-big="%s"' % big.what)|safe if big}} {{('data-show="%s"' % url_for('tv_halftime', live=live_db.ref))|safe if half_time}}>
+  <section class="live-screen" data-surface="{{live_db.surface}}" data-look="{{live_db.look}}" data-state="{{'hold' if closed else 'over' if score.winner is not none else 'rest' if pause else 'play' if score.started else 'warm'}}" {{('data-big="%s"' % big.what)|safe if big}} {{('data-show="%s"' % url_for('tv_halftime', live=live_db.ref))|safe if half_time}}>
     <div class="live-stage">
       {{court.court(stage, show, spots, stand, umpire_db)}}
       <p class="live-call {{'is-quiet' if not call}}" id="live-call-{{number}}"><span>{{call or '…'}}</span></p>
@@ -103,7 +103,9 @@
     # endif
     # if place != 'tv'
       <button type="button" class="btn btn-default" id="live-invite" data-live-share><span class="bi bi-qr-code" aria-hidden="true"></span> {{_('Κάλεσε κόσμο')}}</button>
-      <button type="button" class="btn btn-default" id="live-publish" data-ask="live-story" data-picture-open data-picture="{{story.url}}" aria-haspopup="dialog"><span class="bi bi-instagram" aria-hidden="true"></span> Story</button>
+      # if has_stories()
+        <button type="button" class="btn btn-default" id="live-publish" data-ask="live-story" data-picture-open data-picture="{{story.url}}" aria-haspopup="dialog"><span class="bi bi-instagram" aria-hidden="true"></span> Story</button>
+      # endif
     # endif
     # if not show.over
       ## The script keeps it as it is.

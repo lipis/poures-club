@@ -25,7 +25,6 @@ import wtforms
 import auth
 import avatars
 import camps
-import club_notify
 import config
 import i18n
 from i18n import gettext as _
@@ -36,7 +35,6 @@ import slam_notify
 import slam_race
 import slam_store
 import slams
-import task
 import teams
 import util
 
@@ -871,6 +869,7 @@ def slam_view(ref):
         poster_download=poster_url(slam_db, download=1),
         poster_file=poster_file(slam_db),
         poster_page=flask.url_for('slam_view', ref=slam_db.ref, _external=True),
+        poster_dbs=slam_store.people(slam_db.draw['lines']).values(),
       )
   if slam_db.draw:
     context.update(
@@ -1822,16 +1821,7 @@ def slam_log(ref):
     player2_sets=theirs,
     surface=surface,
   )
-  match_db.put()
-  match_my.tell_match_logged(match_db)
-  task.task_calculate_day(match_db.date, None)
-  found = slam_store.safely(
-    slam_store.match_saved,
-    match_db,
-    True,
-    delay=club_notify.MATCH_DELAY,
-    prefer=slam_db.key.id(),
-  )
+  _match_db, found = match_my.write_down(match_db, True, slam_db.key.id())
   flask.flash(
     _('Ο αγώνας καταγράφηκε. Η βαθμολογία ενημερώνεται σε λίγα δευτερόλεπτα.'), category='success'
   )

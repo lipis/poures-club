@@ -1,0 +1,180 @@
+## The pieces of the Poures Chess Tour and of the World Championship (control/chess_tour.py):
+## the World Champion, the ways to the title, a match as on the broadcast, and the bracket. The
+## cameras, the clocks and the board are the ones of macro/chess.html. The looks are in
+## style/chess-tour.css.
+# import 'macro/chess.html' as stage
+
+# macro king(is_black=false)
+  <img class="gm-king" src="/p/img/chess/{{'b' if is_black else 'w'}}K.svg" alt="">
+# endmacro
+
+
+## A player in a list, with something about them under the name. A member who was deleted since
+## has no page to link to.
+# macro who(member, size=80, note='')
+  <{{'a' if member.username else 'span'}} class="gm-who"{{chess_href(member)}}>
+    {% call founder_avatar(member) %}<img src="{{member.avatar_url_size(size)}}" alt="" loading="lazy">{% endcall %}
+    <span class="gm-who-name">{{stage.flag(member)}}{{founder_name(member, member.nickname)}}{% if note %}<small>{{note}}</small>{% endif %}</span>
+  </{{'a' if member.username else 'span'}}>
+# endmacro
+
+
+## The World Champion (chess_store.Champion), on a camera of their own.
+# macro champion(one, label=none)
+  # set member = one.user_db
+  <{{'a' if member.username else 'div'}} class="gm-champ"{{chess_href(member)}}>
+    <img class="gm-champ-photo" src="{{member.avatar_url_size(480)}}" alt="">
+    <span class="gm-champ-plate">
+      <small>{{king()}} {{label or _('Παγκόσμιος πρωταθλητής')}}</small>
+      <b>{{stage.flag(member)}}{{member.nickname}}</b>
+      <span>{{chess_titles(one)}}</span>
+      # if one.years
+        <span class="gm-years">{% for year in one.years %}<i>{{year}}</i>{% endfor %}</span>
+      # endif
+    </span>
+  </{{'a' if member.username else 'div'}}>
+# endmacro
+
+
+## The games of a match as small chips: how each one ended, as its first player saw it, and the
+## one that is being played. The ones that chess.com has open there.
+# macro chips(games)
+  <ol class="gm-chips">
+    # for chip in games if not chip.is_off
+      # set tag = 'a' if chip.url else 'span'
+      <li>
+        <{{tag}} class="gm-chip {{'is-on' if chip.running}} {{'is-over' if chip.game}}"{% if chip.url %} href="{{chip.url}}" target="_blank" rel="noopener"{% endif %}>
+          <small>{{chip.number}}</small>
+          <b>{{chip.text or ('LIVE' if chip.running else '–')}}</b>
+        </{{tag}}>
+      </li>
+    # endfor
+  </ol>
+# endmacro
+
+
+## What there is on the board of a match (control/chess_tour.on_board). It leads to the game.
+# macro board(one)
+  # if one.game and one.game.url
+    <a href="{{one.game.url}}" target="_blank" rel="noopener" aria-label="{{_('Η παρτίδα στο chess.com')}}">{{stage.board(one.fen, one.last, one.bar)}}</a>
+  # else
+    {{stage.board(one.fen, one.last, one.bar)}}
+  # endif
+# endmacro
+
+
+## A match that is open, as on the broadcast (control/chess_tour.table_of): the score, the two
+## of them on camera with their clocks, and the board between them.
+# macro table(one)
+  # set match, on = one.match, one.board
+  <article class="gm-table {{'is-title' if match.is_title}}" id="gm-table-{{match.key}}">
+    <header class="gm-table-head">
+      <h2>{{king() if match.is_title}} {{match.label}}</h2>
+      # if on.is_live
+        <span class="chess-on-air"><span class="live-dot" aria-hidden="true"></span>LIVE</span>
+      # endif
+      <span class="gm-table-game">{{_('Παρτίδα {n} από {count}', n=one.number or one.next.number, count=match.count)}}</span>
+    </header>
+    <div class="gm-score">
+      <span class="gm-score-name">{{one.sides[0].member.nickname}}</span>
+      <b>{{one.sides[0].score|halves}}</b><i>–</i><b>{{one.sides[1].score|halves}}</b>
+      <span class="gm-score-name">{{one.sides[1].member.nickname}}</span>
+    </div>
+    <div class="gm-set">
+      # for side in one.sides
+        # if loop.last
+          <div class="gm-board">{{board(on)}}</div>
+        # endif
+        <div class="gm-cam is-{{side.color}} is-{{'first' if loop.first else 'last'}}">
+          {{stage.camera(side.member, side.color, elo=side.elo, text=side.text, until=side.until, out_of=side.out_of, on=side.is_on, point=side.point, note=_('Υπερασπίζεται τον τίτλο') if side.is_champion else _('Διεκδικεί τον τίτλο') if match.is_title else '')}}
+        </div>
+      # endfor
+    </div>
+    <p class="chess-live-now">
+      # if on.is_live
+        {% if on.game.number %}<b>{{_('Κίνηση {n}', n=on.game.number)}}</b>{% endif %}
+        <span>{{on.bar.title}} {{on.bar.text}}</span>
+        {% if on.moved %}<span title="{{_('Τελευταία κίνηση')}}"><span class="bi bi-clock-history" aria-hidden="true"></span> {{on.moved}}</span>{% endif %}
+      # else
+        <span>{{_('Χρειάζονται ακόμα: {a} {n}, {b} {m}', a=one.sides[0].member.nickname, n=one.sides[0].needs|halves, b=one.sides[1].member.nickname, m=one.sides[1].needs|halves)}}</span>
+      # endif
+    </p>
+    {{chips(one.chips)}}
+    # if one.next
+      <div class="gm-next">
+        # if one.next.is_mine
+          <p><b>{{_('Παρτίδα {n}: έχεις τα λευκά.', n=one.next.number) if one.next.has_white else _('Παρτίδα {n}: έχεις τα μαύρα.', n=one.next.number)}}</b>
+            {{_('Παίξτε την στο chess.com, daily ή rapid, και μπαίνει εδώ μόνη της.')}}</p>
+          # if one.next.url
+            <a class="btn" href="{{one.next.url}}" target="_blank" rel="noopener"><span class="bi bi-lightning-charge-fill" aria-hidden="true"></span> {{_('Πρόκληση στο chess.com')}}</a>
+          # endif
+        # else
+          <p>{{_('Παρτίδα {n}: τα λευκά έχει {name}. Περιμένουμε την πρώτη κίνηση.', n=one.next.number, name=one.next.white.nickname)}}</p>
+        # endif
+      </div>
+    # endif
+  </article>
+# endmacro
+
+
+## The draw with the matches as they stand (control/chess_tour.bracket).
+# macro bracket(rounds)
+  <div class="gm-bracket is-{{rounds|length}}">
+    # for boxes in rounds
+      <div class="gm-round is-{{boxes|length}}">
+        # for box in boxes
+          <section class="gm-box {{'is-on' if box.is_on}} {{'is-title' if box.match.is_title}}">
+            <h3>{{king() if box.match.is_title}} {{box.match.label}}</h3>
+            # for row in box.rows
+              <div class="gm-row {{'is-won' if row.won}} {{'is-lost' if row.lost}} {{'is-next' if row.is_next}} {{'is-out' if row.member}}">
+                # if row.member
+                  <img src="{{row.member.avatar_url_size(64)}}" alt="" loading="lazy">
+                  <a class="gm-row-name"{{chess_href(row.member)}}>{{stage.flag(row.member)}}{{row.member.nickname}}</a>
+                  # if row.is_champion
+                    <span class="gm-row-mark" title="{{_('Υπερασπίζεται τον τίτλο')}}"><span class="bi bi-shield-fill" aria-hidden="true"></span></span>
+                  # endif
+                # elif row.is_hidden
+                  <span class="gm-blank" aria-hidden="true">?</span>
+                  <span class="gm-row-wait"></span>
+                # else
+                  <span class="gm-blank" aria-hidden="true"></span>
+                  <span class="gm-row-name gm-row-from">{{row.text}}</span>
+                # endif
+                <b>{{row.score|halves if row.score is not none}}</b>
+              </div>
+            # endfor
+            # if box.chips
+              {{chips(box.chips)}}
+            # endif
+            # if box.note
+              <p class="gm-box-note">{{box.note}}</p>
+            # endif
+          </section>
+        # endfor
+      </div>
+    # endfor
+  </div>
+# endmacro
+
+
+## How a year goes, from the first game to the title. now: 0 the tour, 1 the candidates, 2 the
+## title match, 3 it is over.
+# macro way(places, match_games, title_games, now=0)
+  # set steps = [
+    ('bar-chart-steps', 'Tour', _('1 Δεκεμβρίου ως 30 Νοεμβρίου'), _('Κάθε daily παρτίδα μεταξύ μας δίνει πόντους.')),
+    ('diagram-3', 'Candidates', _('Οι {n} πρώτοι', n=places), _('Κλήρωση, και {n} παρτίδες σε κάθε αγώνα.', n=match_games)),
+    ('trophy', 'Title match', _('Εναντίον του πρωταθλητή'), _('{n} παρτίδες. Στην ισοπαλία ο τίτλος μένει εκεί που είναι.', n=title_games)),
+  ]
+  <ol class="gm-way">
+    # for icon, name, when, what in steps
+      <li class="{{'is-now' if now == loop.index0}} {{'is-done' if now > loop.index0}}">
+        <span class="bi bi-{{'check-lg' if now > loop.index0 else icon}}" aria-hidden="true"></span>
+        <div>
+          <b>{{name}}</b>
+          <small>{{when}}</small>
+          <p>{{what}}</p>
+        </div>
+      </li>
+    # endfor
+  </ol>
+# endmacro

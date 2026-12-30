@@ -142,7 +142,7 @@ QUOTES = (
   'Chips; Φυσικά και έχουμε. Με αλάτι ή με ξίδι;',
 )
 
-# The first edition is about the pub itself, and it is for everybody.
+# The first edition is about the pub itself, and it is for all of us.
 PUB_HEAD = 'Η παμπ άλλαξε χέρια. Οι πατάτες μένουν.'
 PUB_LEAD = 'Το {pub} στην Avenue P έχει καινούριο ιδιοκτήτη. Κανείς στην μπάρα δεν έχει γνωρίσει ποτέ κάποιον O’Poure, και τώρα δεν ξέρει κανείς ούτε τι κάνει ο καινούριος στο υπόγειο.'
 PUB_TEXT = (

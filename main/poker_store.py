@@ -296,6 +296,18 @@ def closed_clubs(user_db):
   return () if is_member(user_db) else clubs.CLOSED
 
 
+def unheard_clubs(user_db):
+  """The clubs that this visitor doesn't even hear of: the closed ones, for whoever isn't one
+  of us (User.in_crew)."""
+  return () if user_db and user_db.in_crew else clubs.CLOSED
+
+
+def known_clubs(user_db):
+  """clubs.CLUBS, without the ones that this visitor doesn't hear of."""
+  unheard = unheard_clubs(user_db)
+  return [club for club in clubs.CLUBS if club[0] not in unheard]
+
+
 def can_host(user_db):
   """Any Poker member can set a night up and host it."""
   return is_member(user_db)

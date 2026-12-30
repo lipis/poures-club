@@ -19,6 +19,8 @@ The short list. If you want to change something here, talk about it first.
 - **One small question a day, and "later" is an answer.** What somebody could still add to
   a page of theirs, a photo or a word, is asked for one thing at a time. Nobody counts what
   is left, nothing waits for it, and whatever they give finds its own place.
+- **Instagram is one question, once, for everything.** Yes or no, and never again for each
+  club or picture. Nobody is there to be tagged before they say yes.
 - **Undo instead of "are you sure?"** Only what is gone for good asks first.
 - **Ten minutes to change your mind.** Nobody hears that they are invited, or that
   somebody said no, before that. What was sent by a slip was never sent.
@@ -51,7 +53,9 @@ The short list. If you want to change something here, talk about it first.
 - **A live match that everybody forgot closes, and doesn't end.** The site can't know if they
   still play, so for three hours it saves nothing and says nothing to the rest. To go on
   takes one tap, and nobody has to ask for it: the two put their own match on again, and
-  whoever runs Tennis any.
+  whoever runs Tennis any. When it ends with nobody there, the site saves the sets that were
+  counted and guesses nothing more: whatever somebody says later about it stands, and an
+  admin sees whom to ask.
 - **Nobody has to learn how to be an umpire.** It takes somebody who knows the rules of
   tennis and has never seen the page. They are in the chair at once, the next thing to tap
   is always there in words, nothing on the page moves, and every tap can be taken back.
@@ -66,16 +70,28 @@ The short list. If you want to change something here, talk about it first.
   on the Greek pages and English on the others, and the screen writes it in English for
   everybody, as on the tour. After a game to love it has one word more: Πουρές! The page of
   the umpire never says a thing.
+- **"You have to beat the champ to be the champ."** The World Champion of chess has the
+  title until somebody wins it from them in a match. The points of the year only say who gets
+  to try, the Elo says nothing, and a level match changes nothing.
+- **Nobody sees a draw before the others,** not even whoever runs it. The names are decided
+  the moment that the button is pressed, and no page has one before its time.
 - **The headlines tease the match, not the person.** They come from the scores, so what
   they say is true, and they read right whoever the two are.
 - **The ads on Poures TV are ours.** They are news of the clubs, with no advertiser behind
   them. They are picked for whoever watches, and nobody fills in what they like.
+- **Music is of whoever made it.** A song is on Poures TV only once they have said yes to that
+  one song, nobody can say it in their place, and they can take it back. The channel plays 30
+  seconds of it, and only for whoever has tapped it.
 - **Small and quiet decoration.** Seasons and holidays are a touch, not a
   costume. Everything Christmas ends on January 7.
 - **Two admins at least, never more than three.** The club goes on whoever is in
   charge. The same for the Google project that keeps the data.
 - **Captains run their club, founders back them up.** A founder can do all of it
   too, and the site says so whenever they act in somebody else's club.
+- **"We always sign with the founder."** The tag of a founder never goes away, so nobody
+  wonders who came into their club and why. Everything else about founders is quiet, because
+  everybody knows already: one small badge, not the same for any two, and it is up to each of
+  them to keep it.
 - **Whoever runs something gets rules, not settings.** What they can do, what isn't theirs
   and what we ask of them: a few short lines on their own page, read once, and the same for
   whoever has it next. Who runs what is given in one place.
@@ -83,6 +99,9 @@ The short list. If you want to change something here, talk about it first.
   missing or what happened. Nothing else to fill in, and somebody answers.
 - **Whoever runs a club puts people in it.** Anybody can sign up and look around, and
   nobody gets into a club alone. For now they can't even ask: every club is locked.
+- **"We are the chess gods."** Which one somebody is comes out of their games, and nobody
+  chooses it. Every number that says why is one that anybody can count again. What we write
+  about the real ones, and about whoever we watch, is their chess and nothing else.
 - **"What's your tennis nationality?"** The page of a player is about their tennis, as on
   the ATP's site, and what they say about it is for fun: any flag, one tap for everything,
   and nobody types. It changes on a page of its own that changes nothing else.
@@ -115,6 +134,8 @@ The short list. If you want to change something here, talk about it first.
   everybody else only by the name.
 - Phone numbers show only to the people who need them: tennis players, founders
   and admins, and a captain for their own club.
+- The Instagram name of a member is here only after their yes, and then everybody sees it.
+  Nothing of the poker club ever goes out with one.
 - Members see the day and month of a birthday, and new users don't. The year, and the
   hour if you gave it, are for you and the admins, unless you open your Panta Rhei page.
 - The notebook of a player is for them, for whoever sits in their box and for the admins.
@@ -125,7 +146,9 @@ The short list. If you want to change something here, talk about it first.
   ad or link. Only the game comes out, once it is over: the Elo and how they finished, next
   to the character that each of them is out there, never to their name or to the night it
   was. The story of a night stays inside too, until the captain or an admin lets that one
-  out, with the characters in it, no money and no day. A founder who isn't in it can put
+  out, with the characters in it, no money and no day. All that comes out is for the crew:
+  nobody tells a visitor, or whoever is still in the lobby, that there is a club like that,
+  and that goes for its chips too. A founder who isn't in it can put
   people in, and watch what the club puts on for them, with the characters and without a
   name, an amount or a place.
 - What somebody puts on a bet, wins or owes is for signed-in tennis people, and what they
@@ -157,9 +180,14 @@ The short list. If you want to change something here, talk about it first.
   they are fans with a number, and about a fan the site keeps nothing but that number and
   what they watched, until they sign in. Of an umpire who isn't on the site it keeps only
   the name, and not the number that the chair was sent to.
+- The same goes for the World Championship of chess: the members see who is watching, the
+  rest only how many, and whoever is signed in reads there that the members see them.
 - An ad on Poures TV says why you see it, and nothing that you can't find on the site
   yourself, unless whoever it is about put it there. What you skip or open stays in your
   browser.
+- The paparazzi of Poures TV need a yes, because everybody watches it. The two of a bet have
+  to agree about their dinner, and whoever joins them speaks for their own name. No answer is
+  not a yes, and everybody can change their mind.
 - A message to members isn't kept anywhere.
 - No member data in the repository: code, tests, issues, pictures, anything.
 - What is hidden on the site stays hidden in the docs, the issues and the pull
@@ -169,6 +197,7 @@ The short list. If you want to change something here, talk about it first.
 
 - Every club has its own Elo and they never mix. All start at 1500 with K 32.
 - Nothing but a match changes the tennis Elo: no bonuses, no decay.
+- The points of the Poures Chess Tour are for the tour, and never touch the Elo.
 - Nobody disappears from the past. A member who leaves keeps their results; a
   deleted one shows as "Former member".
 - A face in a ranking opens the page of that member here, not on Garmin. We are a club:
@@ -194,6 +223,9 @@ The short list. If you want to change something here, talk about it first.
   member lives shows nowhere.
 - Nothing says who stands better in a game of chess that is still being played. The bar next
   to it is only the pieces on the board, and Stockfish gets to see it when it's over.
+- On Poures TV a Slam looks like the real one of its ground and its season, and the Finals
+  have an arena that nothing else has. That is for them only: on any other day clay is just
+  clay.
 - The logo is a potato. It belongs to all the clubs, so it carries nothing of
   any one of them. The one of the Academy has come up, and its branch has the name of the
   place on its leaves.
