@@ -4,8 +4,10 @@ nothing needs a manual step."""
 from datetime import datetime
 import logging
 
+from google.appengine.ext import deferred
 from google.appengine.ext import ndb
 
+import chess_club
 import clubs
 import model
 import secret_pages
@@ -91,3 +93,43 @@ def said_yes(config_db):
       page_db.put()
   config_db.said_yes += keys
   config_db.put()
+
+
+def chess_flags(config_db):
+  """Whoever was in the chess club before it had flags of its own gets the one of their
+  chess.com account. That is a question to chess.com for each of them, so it goes on by
+  itself after the request."""
+  if config_db.chess_flags_done:
+    return
+  if no_chess_flag():
+    deferred.defer(ask_chess_flags)
+  config_db.chess_flags_done = True
+  config_db.put()
+
+
+def no_chess_flag():
+  found = model.User.query(model.User.clubs == clubs.CHESS)
+  return [user_db for user_db in found if user_db.chess and not user_db.chess_flag]
+
+
+def ask_chess_flags():
+  """When chess.com doesn't answer for somebody, the queue does it again later for whoever is
+  left."""
+  waiting = []
+  for user_db in no_chess_flag():
+    account = chess_club.lookup(user_db.chess)
+    if account and account.flag is None:
+      waiting.append(user_db.chess)
+    elif account and account.flag:
+      give_chess_flag(user_db.key, account.flag)
+  if waiting:
+    raise ConnectionError('chess.com says nothing about %s' % ', '.join(waiting))
+
+
+@ndb.transactional()
+def give_chess_flag(user_key, flag):
+  """Whoever has picked one in the meantime keeps it."""
+  user_db = user_key.get(use_cache=False)
+  if user_db and not user_db.chess_flag:
+    user_db.chess_flag = flag
+    user_db.put()

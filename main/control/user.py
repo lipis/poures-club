@@ -226,12 +226,14 @@ def take_name_off_others(user_db):
   ndb.put_multi(others)
 
 
-def chess_spelling(form):
-  """Check the username on chess.com and keep their spelling; False if missing."""
-  spelled = chess_club.lookup(form.chess.data)
-  if spelled:
-    form.chess.data = spelled
-  return bool(spelled)
+def chess_spelling(form, user_db):
+  """Check the username on chess.com and keep their spelling, and the flag they have there
+  if they have none here yet; False if missing."""
+  account = chess_club.lookup(form.chess.data)
+  if account:
+    form.chess.data = account.name
+    user_db.chess_flag = user_db.chess_flag or account.flag or ''
+  return bool(account)
 
 
 class MemberPicker(Picker, name='member'):
@@ -314,7 +316,7 @@ def user_update(user_id=0):
       form.chess.errors.append('Not a chess.com username.')
     elif form.chess.data and not model.User.is_chess_available(form.chess.data, user_db.key):
       form.chess.errors.append('Another member already has this chess.com username.')
-    elif form.chess.data and form.chess.data != user_db.chess and not chess_spelling(form):
+    elif form.chess.data and form.chess.data != user_db.chess and not chess_spelling(form, user_db):
       form.chess.errors.append('No such player on chess.com.')
     elif form.garmin.data and not garmin_club.is_valid_id(form.garmin.data):
       form.garmin.errors.append('Not a Garmin Connect profile link.')

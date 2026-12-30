@@ -41,6 +41,8 @@ Read that first: `branches.py`, `rating.py`, `live_score.py`, `match_story.py`, 
 `poker_persona.py`, `poker_career.py`, `clubs.py`, `invites.py`, `tennis_profile.py`, `camps.py`,
 `teams.py`, `academy.py`, `animals.py`, `push.py`, and `control/tv_spots.py` for the ads of Poures TV.
 
+The music of Poures TV is in `gigs.py`.
+
 ## The data model
 
 [Open the drawing in Excalidraw](https://excalidraw.com/#url=https://raw.githubusercontent.com/lipis/poures-club/main/docs/data-model.excalidraw):
@@ -145,8 +147,9 @@ anything that needs a manual step in the Google Cloud console.
   contracts. It may also be no contract yet, when somebody has only asked for the seat
   (`Contract.applied`): that is for the two of them alone, in `teams.applicants()` and
   `teams.applications()`.
-- **The flag next to a name** is `teams.flag_of()`, whoever it is. `User.country` of a member
-  is where they live, and not for the pages of tennis.
+- **The flag next to a name** is `teams.flag_of()`, whoever it is, and on the pages of chess
+  `chess_profile.flag_of()`. `User.country` of a member is where they live, and nobody else
+  sees it.
 - **Nobody gets into a club by themselves**, only through `invites.py`, and not even
   there while the club is in `clubs.LOCKED`. Where somebody who runs a club puts a
   member in directly, `invites.forget()` goes with it.

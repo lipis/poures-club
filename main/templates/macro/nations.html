@@ -1,0 +1,35 @@
+## Any flag in the world with one tap (flags.py): a few first, all of them with a search under
+## those, and a dice for whoever can't decide. site/picks.ts saves the tap at once and puts the
+## flag on the top of the page. first, world: [(key, name)]. mine: the one they have.
+# macro nation(key, name, mine)
+  <button type="button" class="nation" data-pick="flag" value="{{key}}" aria-pressed="{{'true' if key == mine else 'false'}}"><span class="fi fi-{{key}}" aria-hidden="true"></span> <span data-nation="{{key}}">{{name}}</span></button>
+# endmacro
+
+# macro picker(title, first, world, mine)
+  <section class="story-card nations">
+    <header>
+      <h2>{{title}}</h2>
+      <button type="button" class="btn btn-default" data-any-flag><span class="bi bi-dice-5" aria-hidden="true"></span> {{_('Πρότεινέ μου μία')}}</button>
+    </header>
+    <div class="nations-first">
+      # for key, name in first
+        {{nation(key, name, mine)}}
+      # endfor
+    </div>
+    <details>
+      <summary>{{_('Όλες οι σημαίες')}} <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+      <input class="form-control" type="search" data-find-flag placeholder="{{_('Ψάξε χώρα')}}" aria-label="{{_('Ψάξε χώρα')}}" autocomplete="off" spellcheck="false">
+      <div class="nations-all">
+        # for key, name in world
+          {{nation(key, name, mine)}}
+        # endfor
+      </div>
+    </details>
+  </section>
+# endmacro
+
+
+## What goes on the form of a page with taps like these, so that each one is saved at once.
+# macro saves_at(url)
+  data-picks-save="{{url}}" data-saved="{{_('Αποθηκεύτηκε.')}}" data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}"
+# endmacro

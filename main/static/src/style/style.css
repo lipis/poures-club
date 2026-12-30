@@ -36,6 +36,7 @@
 @import './rule-changes.css';
 @import './install.css';
 @import './history.css';
+@import './chess-stage.css';
 @import './records.css';
 @import './review.css';
 @import './admin.css';
@@ -78,6 +79,8 @@
 @import './live-home.css';
 @import './tv.css';
 @import './tv-spots.css';
+@import './gigs.css';
+@import './backstage.css';
 @import './poker-tv.css';
 @import './poker-tv-spots.css';
 @import './poker-tv-page.css';
