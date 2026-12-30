@@ -13,6 +13,7 @@ from .welcome import *
 from .birthday import *
 from .family import *
 from .family_bell import *
+from .family_box import *
 from .family_cohorts import *
 from .family_contacts import *
 from .family_homes import *
