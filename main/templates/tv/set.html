@@ -24,7 +24,7 @@
     <div class="tv-tube" data-tv-tube>
       # if tv.live
         ## A match is on, and this is not its page: the first channel shows its score.
-        <a class="ll-tv home-live tv-match" href="{{tv.live.url}}" data-surface="{{tv.live.live_db.surface}}" data-live-tv="{{url_for('live_tv', ref=tv.live.live_db.ref)}}">
+        <a class="ll-tv home-live tv-match" href="{{tv.live.url}}" data-surface="{{tv.live.live_db.surface}}" data-look="{{tv.live.live_db.look}}" data-live-tv="{{url_for('live_tv', ref=tv.live.live_db.ref)}}">
           {{live_board.board(tv.live)}}
           <span class="home-live-in">
             # if tv.is_on

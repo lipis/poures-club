@@ -358,32 +358,33 @@
   );
 }
 /* The first one when something is played for a cup: its court from above, and its name. in,
-   out: the two colours of the ground. glow: what goes with them. */
+   out: the two colours of the ground, as on the court of its matches (courts.css). glow: what
+   goes with them. */
 .tv {
   &[data-look='finals'] {
-    --in: var(--oc-blue-8);
-    --out: var(--oc-indigo-9);
-    --glow: var(--oc-cyan-3);
+    --in: color-mix(in srgb, var(--oc-indigo-7) 50%, var(--oc-blue-7));
+    --out: color-mix(in srgb, var(--oc-indigo-9) 58%, var(--oc-black));
+    --glow: var(--oc-grape-2);
   }
-  &[data-look='winter'] {
-    --in: var(--oc-blue-6);
-    --out: var(--oc-cyan-7);
+  &[data-look='melbourne'] {
+    --in: var(--oc-blue-8);
+    --out: color-mix(in srgb, var(--oc-blue-4) 72%, var(--oc-cyan-6));
     --glow: var(--oc-yellow-4);
   }
-  &[data-look='spring'] {
-    --in: var(--oc-orange-8);
-    --out: var(--oc-orange-9);
+  &[data-look='paris'] {
+    --in: color-mix(in srgb, var(--oc-orange-8) 84%, var(--oc-gray-6));
+    --out: color-mix(in srgb, var(--oc-orange-9) 84%, var(--oc-gray-6));
     --glow: var(--oc-orange-1);
   }
-  &[data-look='summer'] {
-    --in: var(--oc-green-7);
-    --out: var(--oc-green-9);
-    --glow: var(--oc-grape-2);
-    --mown: var(--oc-green-8);
+  &[data-look='london'] {
+    --in: color-mix(in srgb, var(--oc-green-8) 76%, var(--oc-lime-9));
+    --out: color-mix(in srgb, var(--oc-green-9) 76%, var(--oc-lime-9));
+    --glow: var(--oc-violet-2);
+    --mown: color-mix(in srgb, var(--oc-green-7) 74%, var(--oc-lime-7));
   }
-  &[data-look='autumn'] {
-    --in: var(--oc-blue-8);
-    --out: var(--oc-green-9);
+  &[data-look='new-york'] {
+    --in: color-mix(in srgb, var(--oc-blue-9) 74%, var(--oc-gray-6));
+    --out: color-mix(in srgb, var(--oc-lime-9) 48%, var(--oc-gray-6));
     --glow: var(--oc-yellow-4);
   }
 }
@@ -425,7 +426,7 @@
     animation: tv-court 2.2s cubic-bezier(0.2, 0.7, 0.3, 1) both;
   }
 }
-.tv:is([data-look='winter'], [data-look='spring'], [data-look='summer']) .tv-ident::before {
+.tv:is([data-look='melbourne'], [data-look='paris'], [data-look='london']) .tv-ident::before {
   background: linear-gradient(115deg, color-mix(in srgb, var(--oc-yellow-1) 46%, transparent), transparent 46%) !important;
 }
 .tv-court-in {

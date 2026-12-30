@@ -1933,17 +1933,11 @@ ul.sh-brief {
   gap: 2cqh 0;
 }
 .sh-sets:not(.tv-spot) {
-  --court: var(--oc-blue-7);
+  --court: var(--ct-in);
   display: grid;
   align-self: center;
   gap: 0.5em;
   width: 100%;
-  &[data-surface='clay'] {
-    --court: var(--oc-orange-8);
-  }
-  &[data-surface='grass'] {
-    --court: var(--oc-green-8);
-  }
 }
 .sh-sets-row {
   display: flex;
@@ -2426,6 +2420,33 @@ ul.sh-brief {
     .ts-in {
       grid-template-columns: minmax(0, 1fr);
     }
+  }
+}
+/* The cup of a Slam stands in front of its city, and that of the Finals in the arena. */
+.sh-film[data-look] {
+  --city: url('/p/img/courts/paris.svg');
+  --sky: var(--oc-blue-3);
+  background:
+    linear-gradient(color-mix(in srgb, var(--oc-black) 82%, transparent) 30%, color-mix(in srgb, var(--oc-black) 38%, transparent) 88%),
+    var(--city) 50% 100% / auto 58cqh repeat-x,
+    var(--sky);
+  &[data-look='melbourne'] {
+    --city: url('/p/img/courts/melbourne.svg');
+    --sky: var(--oc-blue-5);
+  }
+  &[data-look='london'] {
+    --city: url('/p/img/courts/london.svg');
+    --sky: var(--oc-blue-2);
+  }
+  &[data-look='new-york'] {
+    --city: url('/p/img/nyc/manhattan.svg');
+    --sky: var(--oc-indigo-9);
+  }
+  &[data-look='finals'] {
+    background:
+      linear-gradient(color-mix(in srgb, var(--oc-black) 40%, transparent), color-mix(in srgb, var(--oc-black) 72%, transparent)),
+      url('/p/img/courts/finals.svg') 50% 0 / auto 100cqh repeat-x,
+      var(--oc-black);
   }
 }
 .sh-name {
