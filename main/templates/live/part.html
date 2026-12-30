@@ -45,6 +45,10 @@
         <span class="live-eyes" title="{{_('Προβολές')}}"><span class="bi bi-eye-fill" aria-hidden="true"></span> {{crowd.views|num}}</span>
       # endif
     </div>
+    # if watching
+      ## Only the members see who.
+      <p class="live-names"><span>{{watching[0]|join(', ')}}</span>{% if watching[1] > 0 %} <b>+{{watching[1]}}</b>{% endif %}</p>
+    # endif
     {{board.board(show)}}
     {{tv.window()}}
     # if on
