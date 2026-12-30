@@ -1,9 +1,37 @@
 # extends 'base.html'
+# import 'macro/club_join.html' as joining
 # from 'macro/persona.html' import portrait
 
 ## The homepage of whoever is in no club, so of every new user (control/lobby.py): where
-## they are, and the clubs with whoever is first in each. Tennis leads, with its first
-## three.
+## they are, whoever wants them in a club, and all the clubs with whoever is first in each.
+## Tennis leads, with its first three.
+
+## One tap asks for a club and another takes it back, and the lobby stays where it is. A yes
+## that is all theirs to give (opens) takes them to the club.
+# macro door(club)
+  # if club.how == 'called'
+    <a class="lobby-door my-club-when" href="{{url_for('club_invitation', key=club.key)}}"><span class="bi bi-envelope-fill" aria-hidden="true"></span> {{_('Έχεις πρόσκληση')}}</a>
+  # elif club.key in by_invitation
+    # if club.how == 'waits'
+      <a class="lobby-door my-club-when" href="{{url_for('club_invitation', key=club.key)}}"><span class="bi bi-door-closed" aria-hidden="true"></span> {{_('Περιμένεις στην πόρτα')}}</a>
+    # endif
+  # elif club.how == 'shut'
+    <span class="lobby-door">{{_('Μπορείς να ξαναζητήσεις στις {date}.', date=club.again|date_text('day'))}}</span>
+  # elif club.how in ('out', 'waits')
+    <form class="lobby-door" method="POST" action="{{url_for('club_join', key=club.key)}}"{% if not club.opens %} hx-swap="innerHTML show:none"{% endif %}>
+      {{club_tap_form().csrf_token}}
+      <input type="hidden" name="back" value="lobby">
+      # if club.how == 'waits'
+        <span class="my-club-when" role="status"><span class="bi bi-door-closed" aria-hidden="true"></span> {{_('Περιμένεις στην πόρτα')}}</span>
+        <button type="submit" class="btn btn-default" name="off" value="1" aria-label="{{_(club.name)}}: {{_('Τελικά όχι')}}">{{_('Τελικά όχι')}}</button>
+      # else
+        # set says = _('Μπες στο club') if club.opens else _('Ζήτα να μπεις')
+        <button type="submit" class="btn {{'btn-primary' if club.key == 'tennis' else 'btn-default'}}" aria-label="{{_(club.name)}}: {{says}}">{{says}}</button>
+      # endif
+    </form>
+  # endif
+# endmacro
+
 # block content
   # include 'live/on_homepage.html'
   <section class="home-me">
@@ -11,10 +39,17 @@
       <img src="{{viewer_db.avatar_url_size(96)}}" alt="">
       <span>
         <span class="hello">{{_('Γεια σου, {name}', name=viewer_db.nickname or viewer_db.name)}}</span>
-        <span class="lobby-where">{{_('Είσαι στο lobby. Διάλεξε ένα club και ζήτα να μπεις.') if clubs_open() else _('Είσαι στο lobby. Τα club είναι κλειδωμένα προς το παρόν, αλλά κοιτάς όσο θες.')}}</span>
+        <span class="lobby-where">{{_('Είσαι στο lobby. Ζήτα να μπεις σε όποιο club θέλεις και ο αρχηγός του αποφασίζει.') if clubs_open() else _('Είσαι στο lobby. Τα club είναι κλειδωμένα προς το παρόν, αλλά κοιτάς όσο θες.')}}</span>
       </span>
     </a>
   </section>
+
+  # for key, icon, door in called
+    <section class="home-door club-invite">
+      {{joining.sign(icon, door.by)}}
+      {{joining.called(key, door)}}
+    </section>
+  # endfor
 
   # if birthday_rows
     <aside class="club-home-cards">
@@ -29,10 +64,11 @@
     # for club in rows
       # set first = club.first[0] if club.first|length == 1
       # set top = club.first if club.first|length > 1
-      <a class="my-club {{'lobby-main' if loop.first}}" href="{{club.url}}">
+      ## All of the card opens the page of the club, but for the button.
+      <div class="my-club {{'lobby-main' if loop.first}}">
         <img class="club-icon" src="/p/img/clubs/{{club.icon}}.svg" alt="">
         <span class="my-club-text">
-          <b class="my-club-name">{{_(club.name)}}</b>
+          <b class="my-club-name">{% if club.url %}<a class="my-club-link" href="{{club.url}}">{{_(club.name)}}</a>{% else %}{{_(club.name)}}{% endif %}</b>
           # if first
             <span class="lobby-first">
               # if first.persona
@@ -43,9 +79,6 @@
             </span>
           # else
             <span class="my-club-on">{{_(club.detail, year=config.FOUNDED_YEAR)}}</span>
-          # endif
-          # if club.waits
-            <span class="my-club-when"><span class="bi bi-door-closed" aria-hidden="true"></span> {{_('Περιμένεις στην πόρτα')}}</span>
           # endif
         </span>
         # if first
@@ -64,8 +97,11 @@
             # endfor
           </span>
         # endif
-        <span class="bi bi-chevron-right my-club-go" aria-hidden="true"></span>
-      </a>
+        # if club.url
+          <span class="bi bi-chevron-right my-club-go" aria-hidden="true"></span>
+        # endif
+        {{door(club)}}
+      </div>
     # endfor
   </div>
 

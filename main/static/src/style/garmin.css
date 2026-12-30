@@ -349,10 +349,6 @@
   color: var(--oc-gray-6);
   font-size: 13px;
 }
-/* It says what comes after the tap over it. */
-.history-page .club-invite .club-join + .garmin-public {
-  margin-top: 0;
-}
 .garmin-missing {
   margin: 8px 0;
   padding: 10px 12px;

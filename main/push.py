@@ -474,14 +474,9 @@ def new_captain_text(club_key, by_db):
   _ = i18n.gettext
   name = next(name for key, _icon, name in clubs.CLUBS if key == club_key)
   body = _(
-    'Το club ήρθε σε σένα από: {name}. Από εδώ και πέρα εσύ βάζεις και βγάζεις μέλη.',
+    'Το club ήρθε σε σένα από: {name}. Από εδώ και πέρα εσύ αποφασίζεις ποιος μπαίνει.',
     name=by_db.nickname or by_db.name,
   )
-  if club_key in clubs.BY_INVITATION:
-    body = _(
-      'Το club ήρθε σε σένα από: {name}. Από εδώ και πέρα εσύ αποφασίζεις ποιος μπαίνει.',
-      name=by_db.nickname or by_db.name,
-    )
   title = _('Είσαι {new}: {club}', club=_(name), **captains.words(club_key))
   return title, body, flask.url_for('club_manage', key=club_key)
 

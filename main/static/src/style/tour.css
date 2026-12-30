@@ -551,6 +551,7 @@ canvas.tour-scene {
       background: color-mix(in srgb, var(--oc-white) 22%, transparent);
     }
     &:not([data-stand='out']) .tour-tile-out,
+    &:not([data-stand='called']) .tour-tile-called,
     &:not([data-stand='waits']) .tour-tile-waits,
     &:not([data-stand='in']) .tour-tile-in {
       display: none;
@@ -561,6 +562,10 @@ canvas.tour-scene {
     small {
       color: var(--oc-lime-3);
     }
+  }
+  /* Somebody wants them in, and a tap says yes. */
+  &[data-stand='called'] {
+    box-shadow: inset 0 0 0 2px var(--oc-white);
   }
   &[data-stand='waits'] {
     box-shadow: inset 0 0 0 2px var(--oc-yellow-4);
@@ -590,6 +595,7 @@ canvas.tour-scene {
       font-size: 11px;
     }
     /* The word alone fills the tile. */
+    .tour-tile-called .bi,
     .tour-tile-waits .bi {
       display: none;
     }

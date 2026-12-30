@@ -8,8 +8,8 @@ Google Photos (model.PokerPortrait). Whoever runs the club finds on the desk wha
 do for the others, all in one place.
 
 The back door is the owner's alone, and the admins' (control/poker_news.py): who gets in, which
-is the page where members are put in and out (control/club.py), and what gets out, the story of
-each big night with one tap."""
+is the page where whoever asks finds a yes or a no (control/club.py), and what gets out, the story
+of each big night with one tap."""
 
 import uuid
 
