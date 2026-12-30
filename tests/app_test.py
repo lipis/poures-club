@@ -11476,10 +11476,11 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.alice.country, 'gr')  # Greece unless they pick another
     page = self.client.get('/profile/').get_data(as_text=True)
     self.assertIn('name="country" value="gr" checked', page)
-    for key in ('gr', 'cy', 'dk', 'de', 'ch', 'es'):
+    for key in ('gr', 'cy', 'dk', 'de', 'ch', 'es', 'sg'):
       self.assertIn('name="country" value="%s"' % key, page)
     self.assertIn('Danmark', page)  # in their own language
     self.assertRegex(page, r'<span lang="es"><span class="fi fi-es"></span> España')
+    self.assertRegex(page, r'<span lang="en"><span class="fi fi-sg"></span> Singapore')
     data = {
       'nickname': 'Alice',
       'name': 'Alice',
