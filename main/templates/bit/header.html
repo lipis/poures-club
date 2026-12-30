@@ -182,6 +182,10 @@
             # if own_room()
               <a class="account-item" href="{{own_room()}}"><span class="bi bi-fw bi-palette"></span> {{_('Το δωμάτιό μου')}}</a>
             # endif
+            # set desk = academy_desk()
+            # if desk
+              <a class="account-item {{'active' if request.endpoint == desk.endpoint}}" href="{{url_for(desk.endpoint)}}"><span class="bi bi-fw bi-clipboard-check"></span> {{_(desk.whose)}}</a>
+            # endif
             # if family_person()
               <a class="account-item {{'active' if page == 'family-page'}}" href="{{url_for('family')}}"><span class="bi bi-fw bi-house-heart"></span> {{_('Η οικογένεια')}}</a>
             # endif

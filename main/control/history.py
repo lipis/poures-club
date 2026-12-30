@@ -400,7 +400,8 @@ def poker_door():
   """What everybody else finds at the address of the club, and nothing more: a door under a
   shop in New York, the potato that says it is closed, and the characters who play down
   there, by their Elo (poker_persona.py). Whoever is in can see it too (?view=door)."""
-  me, among = viewer(), poker_persona.players()
+  me, nights = viewer(), poker_store.played()
+  among = poker_persona.players(nights)
   return flask.render_template(
     'poker/door.html',
     html_class='clubs-page',
@@ -416,6 +417,7 @@ def poker_door():
     me=me,
     is_in=poker_store.is_member(me),
     among=poker_persona.masked(among),
+    greats=poker_persona.all_time(nights, among),
     owner=poker_persona.owner(among),
   )
 
@@ -432,8 +434,10 @@ def club_poker():
   played = poker_store.played()
   can_demo = poker_store.can_demo(me)
   new_year = poker_store.new_year_start(me)
+  coming = poker_store.upcoming_for(me)
   nights = {
-    'upcoming': poker_store.rehearsals(me) + poker_store.upcoming_for(me),
+    'upcoming': poker_store.rehearsals(me) + coming,
+    'next': coming[0] if coming else None,
     'demo': poker_store.demo() if can_demo else None,
     'can_demo': can_demo,
     # The year that is ending, as in the night's name.
@@ -477,7 +481,9 @@ def club_poker():
   peek = None if past or nights['upcoming'] else poker_club.PEEK
   members = poker_club.seats(poker_store.members(), [row['user'] for row in elo_rows])
   # Who they are for everybody outside (poker_persona.py).
-  personas = {one.user.key.id(): one.persona for one in poker_persona.players(played)}
+  among = poker_persona.players(played)
+  personas = {one.user.key.id(): one.persona for one in among}
+  come = [p['user'] for p in coming[0].players or []] if coming else []
   return flask.render_template(
     'history_poker.html',
     rule_ideas=rule_changes.waiting(me),
@@ -491,7 +497,12 @@ def club_poker():
     past=past,
     users=users,
     my_id=me.key.id(),
+    my_key=me.key,
     personas=personas,
+    greats=poker_persona.all_time(played, among, inside=True),
+    table=poker_persona.across(among, me, come),
+    # Behind the camera of the card room (poker_cameras.py).
+    watches=bool(owner) and (me.admin or me.key == owner.key),
     totals={
       'nights': len(played),
       'tournaments': len([1 for night_db in played if night_db.tournament]),

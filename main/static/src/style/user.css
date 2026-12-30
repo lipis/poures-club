@@ -272,6 +272,24 @@
     }
   }
 
+  .user-edit-academy {
+    margin-bottom: 16px;
+    padding: 12px;
+    border: 1px solid var(--ui-border);
+    border-radius: 12px;
+    > label:first-child {
+      margin-bottom: 8px;
+    }
+    small {
+      display: block;
+      color: var(--oc-gray-6);
+      font-weight: 400;
+    }
+    .account-switch {
+      margin: 10px 0 0;
+    }
+  }
+
   .account-actions {
     gap: 8px;
     .btn-default {

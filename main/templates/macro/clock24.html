@@ -1,0 +1,7 @@
+## The clock of 24 (site/clock24.ts, clock24.css): yellow digits in a black box, as tall as
+## the letters of its place. until: the moment that it counts down to, as an ISO time.
+## zone: where it says what time it is. With neither of them it stays black, until some
+## script draws on it with showClock().
+# macro clock(until='', zone='')
+  <time class="clock24" role="timer"{% if until %} data-clock24 data-until="{{until}}"{% elif zone %} data-clock24 data-zone="{{zone}}"{% endif %}></time>
+# endmacro

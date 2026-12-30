@@ -56,6 +56,7 @@ from .meeting import *
 from .invite import *
 from .team import *
 from .tennis import *
+from .academy import *
 from .page_qr import *
 from .rule_change import *
 from .slam import *
@@ -66,6 +67,7 @@ from .poker import *
 from .card_back import *
 from .poker_house import *
 from .poker_persona import *
+from .poker_cameras import *
 from .poker_office import *
 from .gus_story import *
 from .hidden_page import *
