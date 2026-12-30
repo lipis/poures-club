@@ -93,6 +93,9 @@ The short list. If you want to change something here, talk about it first.
   missing or what happened. Nothing else to fill in, and somebody answers.
 - **Whoever runs a club puts people in it.** Anybody can sign up and look around, and
   nobody gets into a club alone. For now they can't even ask: every club is locked.
+- **"We are the chess gods."** Which one somebody is comes out of their games, and nobody
+  chooses it. Every number that says why is one that anybody can count again. What we write
+  about the real ones, and about whoever we watch, is their chess and nothing else.
 - **"What's your tennis nationality?"** The page of a player is about their tennis, as on
   the ATP's site, and what they say about it is for fun: any flag, one tap for everything,
   and nobody types. It changes on a page of its own that changes nothing else.
@@ -176,6 +179,9 @@ The short list. If you want to change something here, talk about it first.
 - An ad on Poures TV says why you see it, and nothing that you can't find on the site
   yourself, unless whoever it is about put it there. What you skip or open stays in your
   browser.
+- The paparazzi of Poures TV need a yes, because everybody watches it. The two of a bet have
+  to agree about their dinner, and whoever joins them speaks for their own name. No answer is
+  not a yes, and everybody can change their mind.
 - A message to members isn't kept anywhere.
 - No member data in the repository: code, tests, issues, pictures, anything.
 - What is hidden on the site stays hidden in the docs, the issues and the pull
@@ -211,6 +217,9 @@ The short list. If you want to change something here, talk about it first.
   member lives shows nowhere.
 - Nothing says who stands better in a game of chess that is still being played. The bar next
   to it is only the pieces on the board, and Stockfish gets to see it when it's over.
+- On Poures TV a Slam looks like the real one of its ground and its season, and the Finals
+  have an arena that nothing else has. That is for them only: on any other day clay is just
+  clay.
 - The logo is a potato. It belongs to all the clubs, so it carries nothing of
   any one of them. The one of the Academy has come up, and its branch has the name of the
   place on its leaves.

@@ -144,12 +144,6 @@
     stroke-linejoin: round;
   }
 
-  .install-hint {
-    display: block;
-    font-size: 13px;
-    color: var(--oc-gray-6);
-  }
-
   .install-btn-light {
     margin-top: 10px;
     background: var(--oc-gray-1);
@@ -495,11 +489,6 @@
           text-align: center;
         }
       }
-    }
-    .install-hint {
-      display: block;
-      font-size: 13px;
-      color: var(--oc-gray-6);
     }
   }
 

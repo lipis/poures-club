@@ -341,7 +341,7 @@ class ChessClubTest(unittest.TestCase):
     done = {
       g['Link'] for g in games if g.get('Link') and g.get('Result') in ('1-0', '0-1', '1/2-1/2')
     }
-    missing = done - set(chess_club.evals())
+    missing = done - set(chess_club.readings())
     self.assertLessEqual(len(missing), 1, 'run bin/chess_evals.py')
 
   def test_repo_pgn_is_consistent(self):

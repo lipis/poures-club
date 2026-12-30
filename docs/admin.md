@@ -106,7 +106,9 @@ Everything is under **Admin** in the account menu.
 - **The Elo looks odd.** Look at Admin > Elo check, then run the recalibration from
   the Admin home. It takes a while and changes nothing that was right.
 
-Turn on notifications on your phone, or you won't hear when someone signs up.
+Turn on notifications on your phone, or you won't hear when someone signs up. An iPhone
+has them only in the app: open poures.club/app on it, and send the same link to anybody
+who can't find how.
 
 ## Deploys
 

@@ -175,14 +175,21 @@ The crew's own channel, at `/tv/`. It's on all day, for everybody.
    and then, because there is something new every minute. With nobody in the chair the
    score takes its time, so they never stop.
 5. **An ad gives nothing away.** It says what whoever watches can find on the site
-   anyway, and never money or an address, because a TV can hang on a wall. The one
-   exception is what is on the match on court (Stoixismash): every member who
-   is signed in sees who has put how much on whom, the two who play too.
+   anyway, and never money or an address, because a TV can hang on a wall. There are two
+   exceptions. One is what is on the match on court (Stoixismash): every member who
+   is signed in sees who has put how much on whom, the two who play too. The other is the
+   dinner of a bet with paparazzi (Bets), and only as much of it as they want.
 6. **It has music too.** A band puts its concerts on it, its songs, flyers with what it has
    to say, and sometimes a line on its blackboard, the same for everybody. A poster with a
    day is a real concert: come. One without a day is a concert in another universe, and it
    says so. A song is silent until you tap it. Then half a minute of it plays, and so does
    the next one that comes on, until you stop it.
+7. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
+   a hard court in Melbourne from the winter on, in New York from the summer on: the ground,
+   the walls, the city behind the stand and the hat of the potato in the chair. The Poures
+   Finals are in a dark arena with rings of light, and the crown that hangs in them comes
+   down on whoever wins. The scoreboard, the homepage, the header and the pictures go with
+   it. Any other match is on a normal court.
 
 ## Bets
 
@@ -209,8 +216,8 @@ leaves the tip.
    keeps the score and the date of that day, whatever they play afterwards.
 7. **The dinner runs itself.** From here the club is the maître. It asks everybody at the
    table one thing, what they drink: wine, beer or no alcohol. The two also say whom they
-   invite, when it is, and that they called the restaurant. Its page asks for one thing at
-   a time, and the phones hear what they need to.
+   invite, when it is, that they called the restaurant, and if they want paparazzi. Its page
+   asks for one thing at a time, and the phones hear what they need to.
 8. **Who comes.** The two can invite as soon as the bet is over, before the dinner has a
    day. A member is a tap on a face. Somebody who isn't on the site is typed in, or picked
    from Google Contacts, and gets a link of their own, which opens this dinner and nothing
@@ -226,7 +233,13 @@ leaves the tip.
     to make the total round. They also pay what the two had over the 100 €, if there is
     any. Every guest pays for themselves: a part of the food, and what they drank. And
     whoever feels like it takes the whole bill with one tap.
-11. **The picture.** One of the dinner, as a Polaroid, is the last thing of a bet.
+11. **The paparazzi.** With a yes of both of the two their dinner is on Poures TV, for
+    everybody: which day, where, and who is said to come. A guest is there by name only with
+    a yes of their own. The rest are unknown faces in dark glasses. With one no there is only
+    a blurry photo and "no comment", which says nothing of who or where. They are asked before
+    the dinner and again when it starts, and they can change their mind. It's on from the day
+    before until the day after.
+12. **The picture.** One of the dinner, as a Polaroid, is the last thing of a bet.
     One of the two adds it, or whoever sets the bets. Until then a dark one says
     who owes the dinner and for how many days. `/bets/` has them all on a wall.
 
@@ -521,13 +534,25 @@ most, and who sits in their box. What else they do in the club is at the end of 
 We play on chess.com, mostly with days for each move, and the page of the club has the
 ranking, the tables and every game.
 
+- **Each of us is one of the gods.** Whoever leads the Elo of the club is our Magnus, and the
+  others are the champion of the world that they play like: Kasparov, Karpov, Fischer,
+  Kramnik, Anand, Gukesh or Sindarov, no two of us the same. Nobody picks one. It comes out of
+  all the games between us, so it can change on a Monday. It takes five games to get one, and
+  until then you are a pawn.
+- **They have a page,** which says why that one, with the average of all of us next to each
+  number, how they play, their openings, whoever they meet and their points in the tour. The
+  nicest game that they've won is their Immortal, to play again move by move, with the time
+  that each of the two took. The posters of all of us on the page of the club lead there, and
+  so does a card on their own page.
+- **Whoever is in the chess club** also sees there how it goes between the two of them, and how
+  to beat them.
 - **The games that are on** are there live, as on the broadcast of a tour: both of them on
   camera, the board, and a clock that runs to the deadline of whoever is to move. It is at
   most five minutes behind.
 - **Everybody plays under a flag,** any in the world. It starts as the one of their account
   on chess.com, and one tap changes it.
-- **Every Monday** the new games come in by themselves, with Stockfish's opinion on how each
-  of them ended.
+- **Every Monday** the new games come in by themselves, and Stockfish reads every move of
+  them.
 
 ### The Poures Chess Tour
 
@@ -624,8 +649,10 @@ at the bottom of every page.
 
 ## The rest
 
-- **An app on your phone**: the site installs from the browser, no store.
-- **Phone notifications**, for whoever turns them on. The site sends no email.
+- **An app on your phone**: the site installs from the browser, no store. On an iPhone
+  poures.club/app shows the buttons to tap, one by one and in the language of the phone.
+- **Phone notifications**, for whoever turns them on. The site sends no email. An iPhone
+  has them only in the app, so the app asks the first time that it opens.
 - **Four languages**: Greek, English, Spanish and Danish.
 - **Year in review**, for the club and for each player, from Christmas Day.
 - **Birthdays**, day and month, for the members.

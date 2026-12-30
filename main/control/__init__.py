@@ -17,8 +17,10 @@ from .family_cohorts import *
 from .family_contacts import *
 from .family_homes import *
 from .family_midnight import *
+from .family_morning import *
 from .family_room import *
 from .family_space import *
+from .family_stage import *
 from .match_my import *
 from .player import *
 from .h2h import *
@@ -76,6 +78,7 @@ from .live import *
 from .chess_tour import *
 from .chess_arbiter import *
 from .tv import *
+from .dinner_news import *
 from .gigs import *
 from .music import *
 from .tracks import *

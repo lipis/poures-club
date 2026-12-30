@@ -11,7 +11,18 @@ import itertools
 import random
 
 import live_score
+import seasons
 
+# Where it can be: the final of the Poures Finals, or of a Slam that looks like each of the
+# real ones (seasons.py, LOOKS), on the surface that it has. '' is the normal court.
+COURTS = {
+  '': None,
+  seasons.FINALS: seasons.HARD,
+  'melbourne': seasons.HARD,
+  'paris': seasons.CLAY,
+  'london': seasons.GRASS,
+  'new-york': seasons.HARD,
+}
 SERVE_EDGE = 0.07  # what the serve adds to the chance of a point
 
 # Seconds: how long things take in a match that plays itself, a good deal
