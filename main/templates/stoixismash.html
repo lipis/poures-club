@@ -37,6 +37,13 @@
 # endmacro
 
 ## One of the two halves of the court: who plays there, and whoever is with them.
+## An amount in the club's poker chips, each with its colour.
+# macro pieces(amount)
+  # for value in slip_pile(amount)
+    <i class="chip-{{value}}"></i>
+  # endfor
+# endmacro
+
 # macro half(side, n)
   # set puts = against if n else euros
   <label class="smash-half">
@@ -44,12 +51,16 @@
     <img class="smash-face" src="{{side.player.avatar_url_size(192)}}" alt="">
     <b>{{side.player.nickname}}</b>
     <small data-chance>{{side.percent}}% {{role(side.percent)|trim}}</small>
-    <span class="smash-coins" aria-hidden="true">
-      # for _coin in range(slip_coins(puts))
-        <i></i>
-      # endfor
+    <span class="smash-coins{{' is-chips' if in_chips}}" aria-hidden="true">
+      # if in_chips
+        {{pieces(puts)}}
+      # else
+        # for _coin in range(slip_coins(puts))
+          <i></i>
+        # endfor
+      # endif
     </span>
-    <strong><span data-puts>{{puts}}</span> {{chip() if in_chips else '€'}}</strong>
+    <strong><span data-puts>{{puts}}</span> {{chip(puts) if in_chips else '€'}}</strong>
     <span class="smash-with is-me">{{small_face(me_db) if me_db else guest_face()}} <span>{{_('Εσύ')}}</span></span>
     # if in_chips
       <span class="smash-with is-friend">{{house_face()}} <span>{{_('Το μαγαζί')}}</span></span>
@@ -124,7 +135,7 @@
 
 ## How many chips they have.
 # macro wallet()
-  <p class="smash-wallet"><span>{{_('Οι μάρκες σου')}}</span> <strong>{{have|num}} {{chip()}}</strong></p>
+  <p class="smash-wallet"><span>{{_('Οι μάρκες σου')}}</span> <span class="smash-coins is-chips" aria-hidden="true">{{pieces(have)}}</span> <strong>{{have|num}} {{chip(have)}}</strong></p>
 # endmacro
 
 ## The way on to the roster, as a ticket: for whoever isn't on it.
@@ -159,7 +170,7 @@
             <span>{{loop.index}}</span>
             {{small_face(row.user)}}
             <span class="slip-who"><b>{{row.user.nickname or row.user.name}}</b>{% if row.over %}<small>{{_('{won} στα {over} σωστά', won=row.won, over=row.over)}}</small>{% endif %}</span>
-            <strong>{{row.chips|num}} {{chip()}}</strong>
+            <strong>{{row.chips|num}} {{chip(row.chips)}}</strong>
           </li>
         # endfor
       </ol>
@@ -186,7 +197,7 @@
       # endif
       {{pick_match()}}
       # if sides
-        <form class="smash-form" method="POST" action="{{url_for('stoixismash_chips') if in_chips else url_for('stoixismash')}}" hx-boost="false" data-smash>
+        <form class="smash-form" method="POST" action="{{url_for('stoixismash_chips') if in_chips else url_for('stoixismash')}}" hx-boost="false" data-smash="{{'chips' if in_chips else 'euros'}}">
           {{csrf()}}
           <input type="hidden" name="player1" value="{{players[0].username}}">
           <input type="hidden" name="player2" value="{{players[1].username}}">
@@ -202,10 +213,10 @@
             <label for="smash-euros">{{_('Πόσα βάζεις;')}}</label>
             <div class="smash-euros">
               <button type="button" class="btn btn-default" data-by="-1" aria-label="{{_('Λιγότερα')}}"><span class="bi bi-dash-lg"></span></button>
-              <span><input id="smash-euros" name="euros" type="number" inputmode="numeric" min="1" max="{{have if in_chips else stakes.most(sides[0].percent)}}" required value="{{euros}}"> {{chip() if in_chips else '€'}}</span>
+              <span><input id="smash-euros" name="euros" type="number" inputmode="numeric" min="1" max="{{have if in_chips else stakes.most(sides[0].percent)}}" required value="{{euros}}"> {{chip(euros) if in_chips else '€'}}</span>
               <button type="button" class="btn btn-default" data-by="1" aria-label="{{_('Περισσότερα')}}"><span class="bi bi-plus-lg"></span></button>
             </div>
-            <p aria-live="polite">{{_('Ο νικητής παίρνει')}} <strong><span data-pot>{{euros + against}}</span> {{chip() if in_chips else '€'}}</strong></p>
+            <p aria-live="polite">{{_('Ο νικητής παίρνει')}} <strong><span data-pot>{{euros + against}}</span> {{chip(euros + against) if in_chips else '€'}}</strong></p>
           </div>
           # if in_chips
             <div class="smash-go">

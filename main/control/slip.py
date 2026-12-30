@@ -53,6 +53,11 @@ def coins(euros):
   return min(max(1, round(euros / COIN)), MOST_COINS)
 
 
+def pile(amount):
+  """The poker chips of an amount, as the page draws them."""
+  return chips.pieces(amount)[:MOST_COINS]
+
+
 def chip_sides(live_db):
   """The two sides of a live match for whoever has only the chips, or None."""
   user_db = auth.current_user_db()
@@ -126,6 +131,7 @@ app.jinja_env.globals.update(
   show_slips=show_slips,
   slip_url=slip_url,
   slip_coins=coins,
+  slip_pile=pile,
   slip_score=score_text,
   slip_whatsapp=whatsapp,
   slips_on_homepage=on_homepage,
@@ -179,7 +185,7 @@ def stoixismash(username1=None, username2=None):
   live_db = slips.live_of(players) if players else None
   problem = why_not(players, live_db) if players else slips.OFF
   sides = None if problem else slips.sides(live_db, players)
-  euros = flask.request.args.get('euros', type=int) or stakes.START
+  euros = flask.request.args.get('euros', type=int) or (chips.LEAST if in_chips else stakes.START)
   have = chips.count(me_db, my_chips)
   if sides:
     euros = min(max(euros, 1), have if in_chips else stakes.most(sides[0].percent))

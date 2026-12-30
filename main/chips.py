@@ -9,7 +9,8 @@ waters", and its owner "has the upper hand"). The euros between two members are 
    owner, and with a yes they are on the roster: 900 more chips, and their name on the table.
    The members of the clubs are on it already. Nobody gets to the euros this way: those stay
    between members.
-4. Whoever has fewer than 10 left gets 100 from the house.
+4. They are the chips of the club's poker, with the same colours: red 25, white and blue 100,
+   green 500, black 1000. So whoever has fewer than 25 left gets 100 from the house.
 5. The owner of Stoixismash, whoever that is, runs the roster from the control room
    (/stoixismash/office/), and so do the admins. Whoever the owner takes off it plays as a
    visitor does, and a member can't put euros on anything either.
@@ -25,6 +26,7 @@ from datetime import timedelta
 from google.appengine.ext import ndb
 
 import model
+import poker_tour
 import slam_store
 import slips
 import stakes
@@ -32,7 +34,7 @@ import util
 
 GUEST = 100  # what a visitor starts with, and what the house gives to whoever runs out
 ROSTER = 1000  # what somebody on the roster starts with
-LEAST = 10  # with fewer than these they have run out
+LEAST = poker_tour.CHIPS[0]  # with fewer than the smallest chip they have run out
 SHOWN = 3  # of the last ones of somebody, on the page
 TABLE = 10  # places of the table
 RECENT_DAYS = 30  # who the control room counts as somebody that plays
@@ -55,6 +57,16 @@ class Chip(collections.namedtuple('Chip', 'db stage ends match score players liv
 ###############################################################################
 # The numbers
 ###############################################################################
+def pieces(amount):
+  """The chips of an amount, the biggest first. What is left under the smallest one is one more
+  of those, so nothing goes missing. The same as in smash.ts."""
+  found = []
+  for value in reversed(poker_tour.CHIPS):
+    found += [value] * (amount // value)
+    amount %= value
+  return found + [poker_tour.CHIPS[0]] * bool(amount)
+
+
 def purse(start, rows):
   """How many chips somebody has. rows: (chips, what the house put in, stage) of all their bets,
   oldest first."""

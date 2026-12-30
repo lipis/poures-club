@@ -15465,6 +15465,20 @@ class AppTest(unittest.TestCase):
     ):
       self.assertEqual(chips.purse(start, rows), have, rows)
 
+  def test_chips_are_the_ones_of_the_poker_nights(self):
+    import chips
+
+    for amount, pieces in (
+      (25, [25]),
+      (100, [100]),
+      (940, [500, 100, 100, 100, 100, 25, 25]),  # the 15 that are left are one more red
+      (2600, [1000, 1000, 500, 100]),
+      (13, [25]),
+    ):
+      self.assertEqual(chips.pieces(amount), pieces)
+    page = self.app.test_client().get('/stoixismash/').text
+    self.assertIn('chip-100', page)
+
   def test_a_visitor_plays_with_free_chips(self):
     self.slip_players()
     visitor, other = self.app.test_client(), self.app.test_client()

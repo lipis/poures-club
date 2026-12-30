@@ -456,6 +456,17 @@
     }
   }
 }
+/* The same with poker chips, seen from the side: the marks of the rim run over the edge. */
+.smash-coins.is-chips i {
+  width: 32px;
+  border-color: color-mix(in srgb, var(--chip) 60%, var(--oc-gray-9));
+  background: repeating-linear-gradient(90deg, var(--chip) 0 5px, var(--chip-mark) 5px 10px) -2px 0;
+}
+.smash-wallet .smash-coins {
+  align-self: center;
+  height: 25px;
+  margin: 0 0 0 auto;
+}
 @keyframes coin {
   from {
     opacity: 0;
@@ -1205,16 +1216,17 @@
   }
 }
 
-/* A free chip (chips.py), where the money has its €. */
+/* A free chip (chips.py), where the money has its €: the poker chips, with their colours from
+   poker.css. */
 .smash-chip {
   display: inline-block;
   width: 0.74em;
   height: 0.74em;
   margin-inline: 0.14em 0.09em;
-  border: 0.15em dashed var(--oc-white);
+  border: 0.15em dashed var(--chip-mark);
   border-radius: 0.24em;
-  background: var(--oc-teal-7);
-  outline: 0.09em solid var(--oc-teal-9);
+  background: var(--chip);
+  outline: 0.09em solid color-mix(in srgb, var(--chip) 65%, var(--oc-gray-9));
   vertical-align: -0.04em;
 }
 .slip-head small {

@@ -7,6 +7,8 @@ import {morph} from '../common/morph';
 import {every, pageSignal} from '../common/page';
 
 const COIN = 5; // euros, as in control/slip.py
+const CHIPS = [1000, 500, 100, 25]; // the poker chips, as in poker_tour.py
+const CHIP = 25; // the smallest
 const EVERY = 8000; // the next look at the score
 const MOST_COINS = 20; // of a pile, also there
 
@@ -16,12 +18,47 @@ const against = (euros: number, percent: number): number =>
     Math.floor((2 * euros * (100 - percent) + percent) / (2 * percent)),
   );
 
-/** One euro at a time up to 10, and five after that. */
-const step = (euros: number, by: number): number => {
+/** One euro at a time up to 10, and five after that. Or one chip. */
+const step = (euros: number, by: number, inChips: boolean): number => {
+  if (inChips) {
+    const chips =
+      by > 0 ? Math.floor(euros / CHIP) + 1 : Math.ceil(euros / CHIP) - 1;
+    return Math.max(1, chips) * CHIP;
+  }
   if (euros < 10 || (euros === 10 && by < 0)) return euros + by;
   return by > 0
     ? (Math.floor(euros / COIN) + 1) * COIN
     : (Math.ceil(euros / COIN) - 1) * COIN;
+};
+
+/** The chips of an amount, as pieces() in chips.py. */
+const pieces = (amount: number): number[] => {
+  const found: number[] = [];
+  let left = amount;
+  for (const value of CHIPS) {
+    for (; left >= value; left -= value) found.push(value);
+  }
+  return left ? [...found, CHIP] : found;
+};
+
+/** The same pile in poker chips. One that stays the same doesn't drop again. */
+const pileChips = (box: Element, amount: number): void => {
+  const values = pieces(amount).slice(0, MOST_COINS);
+  while (box.childElementCount > values.length) box.lastElementChild?.remove();
+  for (const [n, value] of values.entries()) {
+    const old = box.children[n];
+    if (old?.className === `chip-${value}`) continue;
+    const chip = document.createElement('i');
+    chip.className = `chip-${value}`;
+    if (old) old.replaceWith(chip);
+    else box.append(chip);
+  }
+};
+
+/** The chip next to a number has the colour of the biggest that fits. */
+const paint = (number: Element | null | undefined, amount: number): void => {
+  const sign = number?.parentElement?.querySelector('.smash-chip');
+  if (sign) sign.className = `smash-chip chip-${pieces(amount)[0]}`;
 };
 
 /** The pile grows and shrinks from the top. */
@@ -38,6 +75,7 @@ const pile = (box: Element, euros: number): void => {
 /** The buttons and the sums. */
 const play = (form: HTMLFormElement): void => {
   const signal = pageSignal();
+  const inChips = form.dataset.smash === 'chips';
   const input = form.querySelector<HTMLInputElement>('[name=euros]');
   const other = form.querySelector<HTMLInputElement>('[name=percent]');
   const pot = form.querySelector('[data-pot]');
@@ -57,13 +95,18 @@ const play = (form: HTMLFormElement): void => {
     const theirs = against(euros, Number(percent));
     other.value = String(percent);
     pot.textContent = String(euros + theirs);
+    if (inChips) {
+      paint(input, euros);
+      paint(pot, euros + theirs);
+    }
     for (const one of picks) {
       const half = one.closest('.smash-half');
       const puts = one === pick ? euros : theirs;
       const text = half?.querySelector('[data-puts]');
       const coins = half?.querySelector('.smash-coins');
       if (text) text.textContent = String(puts);
-      if (coins) pile(coins, puts);
+      if (coins) (inChips ? pileChips : pile)(coins, puts);
+      if (inChips) paint(text, puts);
     }
   };
 
@@ -84,8 +127,10 @@ const play = (form: HTMLFormElement): void => {
   const random = (): void => {
     const pick = picks[Math.floor(Math.random() * picks.length)];
     pick.checked = true;
-    const half = Math.max(1, Math.floor(Number(pick.dataset.most) / 2));
-    input.value = String(1 + Math.floor(Math.random() * half));
+    const half = Math.floor(Number(pick.dataset.most) / 2 / CHIP);
+    input.value = String(
+      CHIP * (1 + Math.floor(Math.random() * Math.max(1, half))),
+    );
     show();
   };
 
@@ -94,7 +139,7 @@ const play = (form: HTMLFormElement): void => {
     'change',
     () => {
       ask();
-      if (!input.value) input.value = '1';
+      if (!input.value) input.value = inChips ? String(CHIP) : '1';
       show();
     },
     {signal},
@@ -110,7 +155,9 @@ const play = (form: HTMLFormElement): void => {
       const button = target instanceof Element && target.closest('[data-by]');
       if (!(button instanceof HTMLElement)) return;
       const euros = Math.round(Number(input.value)) || 1;
-      input.value = String(Math.max(1, step(euros, Number(button.dataset.by))));
+      input.value = String(
+        Math.max(1, step(euros, Number(button.dataset.by), inChips)),
+      );
       show();
     },
     {signal},

@@ -219,7 +219,8 @@ Whoever isn't a member sees no euros, and can't be asked.
 
 1. **Everybody gets 100,** and plays against the house: a tap on whoever wins, how many
    chips, and it's on. The till and the chances are the same as for the euros. Whoever runs
-   out gets 100 more.
+   out gets 100 more. They are the chips of the poker nights: red 25, white and blue 100,
+   green 500, black 1000.
 2. **They are only for play.** Chips are never bought or sold, and never turn into money.
 3. **The roster.** Whoever makes an account can sign a contract. When the owner signs it too,
    they get 900 more chips, and their name is on the table of who has the most. The members

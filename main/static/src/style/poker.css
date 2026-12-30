@@ -2379,31 +2379,37 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+/* The club's own chips (Lipis, 2026-12-21): red 25, white and blue 100, green 500, black 1000.
+   The free chips of Stoixismash are the same ones (slip.css). */
+.chip-25 {
+  --chip: var(--oc-red-7);
+  --chip-mark: var(--oc-white);
+  --chip-ink: var(--oc-white);
+}
+.chip-100 {
+  --chip: var(--oc-white);
+  --chip-mark: var(--oc-blue-6);
+  --chip-ink: var(--oc-blue-8);
+}
+.chip-500 {
+  --chip: var(--oc-green-7);
+  --chip-mark: var(--oc-white);
+  --chip-ink: var(--oc-white);
+}
+.chip-1000 {
+  --chip: var(--oc-gray-9);
+  --chip-mark: var(--oc-white);
+  --chip-ink: var(--oc-white);
+}
 .poker-pile-chip {
   padding: 3px 8px;
-  border: 2px dashed color-mix(in srgb, var(--oc-white) 55%, transparent);
+  border: 2px dashed var(--chip-mark);
   border-radius: 9px;
-  color: var(--oc-white);
+  background: var(--chip);
+  color: var(--chip-ink);
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
-  /* The club's own chips (Lipis, 2026-12-21): red 25, white and blue
-     100, green 500, black 1000. */
-  &.chip-25 {
-    background: var(--oc-red-7);
-  }
-  &.chip-100 {
-    border-color: var(--oc-blue-6);
-    background: var(--oc-white);
-    color: var(--oc-blue-8);
-  }
-  &.chip-500 {
-    background: var(--oc-green-7);
-  }
-  &.chip-1000 {
-    border-color: color-mix(in srgb, var(--oc-white) 40%, transparent);
-    background: var(--oc-gray-9);
-  }
 }
 
 /* An admin links a guest to the member they became. */
