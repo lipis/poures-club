@@ -86,6 +86,20 @@ class ChampTest(unittest.TestCase):
     self.assertEqual((ann['who'], ann['matches'], ann['sets']), (ANN, 6, 10))
     self.assertEqual([match.index for match in ann['wins']], [3, 7])
     self.assertEqual((ben['who'], ben['matches'], ben['wins']), (BEN, 2, []))
+    # What each of them took home, and it adds up to all that the champion won.
+    self.assertEqual((ann['given'], ben['given']), (3, 2))
+    self.assertEqual(ann['given'] + ben['given'], self.numbers()['won'])
+
+  def test_the_shelves_of_the_garage(self):
+    given = {'a': 2, 'b': 0, 'c': 9, 'd': 1, 'e': 4}
+    rows = [{'who': who, 'given': cars} for who, cars in given.items()]
+    for me, shown in (
+      (None, 'cead'),  # the most cars first, and none for whoever never lost
+      ('d', 'dcea'),  # whoever is looking has theirs in front
+      ('b', 'cead'),
+    ):
+      with self.subTest(me=me):
+        self.assertEqual(''.join(row['who'] for row in champ.shelves(rows, me)), shown)
 
   def test_weeks(self):
     visits = self.numbers()['visits']

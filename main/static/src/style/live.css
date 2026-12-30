@@ -540,13 +540,18 @@
       flex-basis: 100%;
     }
     .live-again,
-    .live-switch {
+    .live-switch,
+    .live-drop {
       flex: 1 1 calc(50% - 4px);
     }
   }
 }
+.live-drop .btn {
+  color: var(--oc-red-8);
+}
 /* They still play (live/switch.html). On the page of the saved match too. */
-.live-again {
+.live-again,
+.live-drop {
   display: flex;
   margin: 0;
   .btn {

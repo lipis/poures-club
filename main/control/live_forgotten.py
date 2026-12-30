@@ -4,9 +4,11 @@ because everybody forgot about them (live_store.py), for the admins to follow up
 nice control to see what happened to follow up").
 
 What happened to each comes from live_tape.py. What to do about it is here: ask the two, put
-the result right or write it down, put the match on again or end it, or say that it's fine.
-Nobody has to say anything about one that somebody has won, or that went on. English only, as
-all of the admin."""
+the result right or write it down, put the match on again or end it, delete it, or say that it's
+fine. Nobody has to say anything about one that somebody has won, or that went on.
+
+The live matches that somebody has deleted are under them, for as long as they can come back
+(live_store.delete()). English only, as all of the admin."""
 
 from datetime import datetime
 from urllib.parse import quote
@@ -73,6 +75,7 @@ def admin_forgotten():
   ndb.get_multi([db.match_key for db in live_dbs if db.match_key])  # all at once, to the cache
   with i18n.speaking('en'):
     shown = [look(live_db, now) for live_db in live_dbs]
+    deleted = [gone(deleted_db, now) for deleted_db in live_store.deleted(now)]
   return flask.render_template(
     'admin/admin_forgotten.html',
     html_class='admin-forgotten',
@@ -82,6 +85,7 @@ def admin_forgotten():
       [one for one in shown if one['db'].unsettled],
       [one for one in shown if not one['db'].unsettled],
     ],
+    deleted=deleted,
     kept=live_store.KEPT.days,
     form=live.LiveForm(),
   )
@@ -90,15 +94,20 @@ def admin_forgotten():
 @app.route('/admin/forgotten/<int:live_id>/', methods=['POST'])
 @auth.admin_required
 def admin_forgotten_do(live_id):
-  """One tap on one of them: `do` is on, over, settle or its Undo."""
+  """One tap on one of them: `do` is on, over, settle, delete, or the Undo of those two."""
   if not live.LiveForm().validate_on_submit():
     flask.abort(400)
-  live_db = model.LiveMatch.get_by_id(live_id)
+  me, what = auth.current_user_db(), flask.request.values.get('do')
   back = flask.redirect(flask.url_for('admin_forgotten'))
+  if what == 'restore':
+    deleted_db = model.DeletedLive.get_by_id(live_id)
+    if deleted_db and live_store.restore(deleted_db):
+      flask.flash('%s is back.' % names_of(deleted_db.live), category='success')
+    return back
+  live_db = model.LiveMatch.get_by_id(live_id)
   if not live_db:
     flask.flash('That match is gone.', category='warning')
     return back
-  me, what = auth.current_user_db(), flask.request.values.get('do')
   by, names = live_store.by_of(me), names_of(live_db)
   if what == 'on':
     live.act(live_db, me, 'still', '', {})
@@ -113,6 +122,18 @@ def admin_forgotten_do(live_id):
       util.flash_undo('%s: all good.' % names, 'Undo', undo_url)
   elif what == 'unsettle':
     live_store.unsettle(live_db.key)
+  elif what == 'delete' and live_db.demo:
+    live_store.erase(live_db)
+    flask.flash('The demo is deleted.', category='success')
+  elif what == 'delete':
+    deleted_db = live_store.delete(live_db, me)
+    said = '%s is deleted.'
+    if deleted_db and deleted_db.stays:
+      said = '%s is deleted. The result is what it was before.'
+    elif deleted_db and deleted_db.match:
+      said = '%s is deleted, with its result.'
+    undo_url = flask.url_for('admin_forgotten_do', live_id=live_id, do='restore')
+    util.flash_undo(said % names, 'Undo', undo_url)
   else:
     flask.abort(400)
   return back
@@ -167,6 +188,22 @@ def look(live_db, now):
     'result': saved(result_db) if result_db else None,
     'others': [saved(match_db) for match_db in others_of(live_db, result_db)],
     'asks': asks(live_db, dbs, score),
+  }
+
+
+def gone(deleted_db, now):
+  """And of one that somebody has deleted."""
+  live_db = deleted_db.live
+  dbs = former.members(live_db.player_keys)
+  return {
+    'db': live_db,
+    'players': dbs,
+    'names': [db.nickname for db in dbs],
+    'score': text_of(live_store.score_of(live_db)),
+    'when': day_time(live_db.created, now),
+    'by': former.member(deleted_db.user_key).nickname if deleted_db.user_key else 'the umpire',
+    'stays': deleted_db.stays,
+    'left': live_store.days_left(deleted_db, now),
   }
 
 

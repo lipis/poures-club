@@ -44,7 +44,8 @@ who took it back and when, 'gone': True if something else took its place} and, b
   tap too, of a match that was on before anybody opened it here.
 - had: the 'sets' that each has won by now, out of a match that somebody wrote down by hand
   (live_store.py). Nobody knows the games of the ones that weren't counted here. 'on': and
-  they still play, so nobody has won it yet, however many they are.
+  they still play, so nobody has won it yet, however many they are. The one that a match began
+  with has its 'surface' too.
 The matches of the first evening have three more, from when the serve counted too:
 see do_fault().
 

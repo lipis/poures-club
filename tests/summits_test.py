@@ -4,6 +4,7 @@ import collections
 import io
 import os
 import sys
+import types
 import unittest
 from datetime import date, datetime
 
@@ -105,7 +106,15 @@ class SummitsTest(unittest.TestCase):
       self.assertGreaterEqual(chart['left'] + chart['width'], 99.9)
 
 
-Photo = collections.namedtuple('Photo', 'name taken taken_hour created')
+class Photo(collections.namedtuple('Photo', 'name taken taken_hour created year')):
+  """Its id is its name."""
+
+  def __new__(cls, name, taken, taken_hour, created, year=None):
+    return super().__new__(cls, name, taken, taken_hour, created, year)
+
+  @property
+  def key(self):
+    return types.SimpleNamespace(id=lambda: self.name)
 
 
 class StoryTest(unittest.TestCase):
@@ -159,7 +168,7 @@ class StoryTest(unittest.TestCase):
     self.assertEqual(summits.story(goes_on, [], date(2024, 1, 2), held), [])
 
   def test_only_the_photos_say_if_it_is_day_by_day(self):
-    # The same for one that goes on over the years and for one that was once.
+    # The same for one that was once and for a year of one that goes on.
     for ref, year in (('stockholm', 2016), ('tokyo', 2016), ('camp-2014', 2014)):
       first, tenth = ('a', datetime(year, 7, 3, 9, 0), True), datetime(year, 7, 12, 23, 0)
       self.assertEqual(
@@ -167,28 +176,18 @@ class StoryTest(unittest.TestCase):
         [(1, date(year, 7, 3), 'a'), (10, date(year, 7, 12), 'b')],
       )
       # A day more and it is a stream, still in order.
+      later = ('c', datetime(year, 7, 13, 1, 0), True)
       self.assertEqual(
-        self.tell(
-          sample(ref),
-          ('x', None, False),
-          ('c', datetime(year, 7, 13, 1, 0), True),
-          ('b', tenth, True),
-          first,
-        ),
-        [(None, None, 'abcx')],
+        self.tell(sample(ref), later, ('b', tenth, True), first), [(None, None, 'abc')]
       )
 
-  def test_years_apart_are_a_stream(self):
+  def test_the_undated_end_a_stream(self):
     photos = [
-      Photo('b', datetime(2022, 1, 2, 9, 0), True, 0),
-      Photo('a', datetime(2013, 7, 12, 9, 0), True, 1),
-      Photo('x', datetime(2024, 9, 1, 9, 0), True, 2),  # not yet, so not true
+      ('x', None, False),
+      ('b', datetime(2014, 7, 20), True),
+      ('a', datetime(2014, 7, 1), True),
     ]
-    (part,) = summits.story(sample('stockholm'), photos, date(2024, 6, 1))
-    self.assertEqual(
-      [(photo.name, taken and taken.year) for photo, taken in part['photos']],
-      [('a', 2013), ('b', 2022), ('x', None)],
-    )
+    self.assertEqual(self.tell(sample('camp-2014'), *photos), [(None, None, 'abx')])
 
   def test_one_day_alone_is_not_day_1(self):
     at = datetime(2014, 7, 12, 9, 0)
@@ -203,6 +202,99 @@ class StoryTest(unittest.TestCase):
   def test_no_dates_or_no_photos(self):
     self.assertEqual(self.tell(sample('malta')), [])
     self.assertEqual(self.tell(sample('malta'), ('a', None, False)), [(None, None, 'a')])
+
+  def told_by_year(self, summit, *photos, today=date(2024, 6, 1)):
+    return [
+      (part.get('year'), part.get('alone'), ''.join(photo.name for photo, _ in part['photos']))
+      for part in summits.story(summit, photos, today)
+    ]
+
+  def test_one_that_goes_on_is_told_year_by_year(self):
+    came = datetime(2024, 5, 1)
+    photos = [
+      Photo('c', datetime(2022, 7, 2, 9, 0), True, came),
+      Photo('b', datetime(2013, 7, 13, 9, 0), True, came),
+      Photo('a', datetime(2013, 7, 12, 9, 0), True, came),
+      Photo('x', datetime(2024, 9, 1, 9, 0), True, came),  # not yet, so not true
+      Photo('y', None, False, came),
+      Photo('d', None, False, came, year=2013),  # somebody knew
+      Photo('e', datetime(2005, 1, 1), True, came, year=2015),  # and better than the camera
+    ]
+    story = summits.story(sample('stockholm'), photos, date(2024, 6, 1))
+    self.assertEqual(
+      self.told_by_year(sample('stockholm'), *photos),
+      [
+        (2013, False, 'a'),
+        (2013, False, 'b'),
+        (2013, False, 'd'),
+        (2015, True, 'e'),
+        (2022, True, 'c'),
+        (None, None, 'xy'),
+      ],
+    )
+    # Each year has its own days, and a photo with only its year has none.
+    self.assertEqual([part['number'] for part in story[:3]], [1, 2, None])
+    self.assertEqual([taken for _, taken in story[3]['photos']], [None])
+    # Somebody has written down each time that it was held: those say it instead.
+    held = sample('stockholm')._replace(days=['2013-07-12 se Stockholm'])
+    self.assertEqual([year for year, _, _ in self.told_by_year(held, *photos)], [None])
+
+  def test_one_that_was_just_saved_does_not_know_its_year(self):
+    came, stockholm = datetime(2024, 5, 20, 21, 0), sample('stockholm')
+    years = lambda *photos: [
+      (year, ''.join(photo.name for photo in group))
+      for year, group in summits.in_years(stockholm, photos, date(2024, 6, 1))
+    ]
+    out_of_a_chat = Photo('a', datetime(2024, 5, 20), False, came)
+    long_ago = Photo('b', datetime(2016, 7, 12), False, came)
+    self.assertEqual(years(out_of_a_chat, long_ago), [(2016, 'b'), (None, 'a')])
+    self.assertEqual(years(out_of_a_chat._replace(year=2014)), [(2014, 'a')])
+    # A camera means it, and so does everybody else on the day that it is held.
+    camera = Photo('c', datetime(2024, 5, 18, 12, 0), True, came)
+    self.assertEqual(years(camera), [(2024, 'c')])
+    self.assertEqual(years(out_of_a_chat, camera), [(2024, 'ac')])
+    # A year that isn't one of its own any more.
+    self.assertEqual(years(out_of_a_chat._replace(year=2012)), [(None, 'a')])
+    # After midnight on New Year's Eve it is still the last one.
+    tokyo, party = sample('tokyo'), Photo('d', datetime(2019, 1, 1, 0, 5), True, came)
+    self.assertEqual(summits.in_years(tokyo, [party], date(2024, 6, 1)), [(2018, [party])])
+
+  def test_one_of_everybody_from_each_year(self):
+    came = lambda day: datetime(2024, 5, day)
+    a = Photo('a', datetime(2013, 7, 12, 9, 0), True, came(2))
+    b = Photo('b', datetime(2013, 7, 11, 9, 0), True, came(1))
+    c = Photo('c', datetime(2016, 7, 2), False, came(3))
+    x, y = Photo('x', None, False, came(4)), Photo('y', None, False, came(5))
+    stockholm, today = sample('stockholm'), date(2024, 6, 1)
+
+    def row(**more):
+      row = summits.together(stockholm._replace(**more), [a, b, c, x, y], today)
+      return [(one['year'], one['photo'].name, one['chosen']) for one in row]
+
+    # The first that came, and it stays that when more come.
+    self.assertEqual(row(), [(2013, 'b', False), (2016, 'c', False)])
+    self.assertEqual(row(cover='a')[0], (2013, 'a', False))
+    # The last that they chose. One that nobody knows the year of asks for it at the end.
+    self.assertEqual(row(cover='a', groups=['a', 'b'])[0], (2013, 'b', True))
+    self.assertEqual(row(groups=['b', 'a', 'y'])[0], (2013, 'a', True))
+    self.assertEqual(row(groups=['y'])[2:], [(None, 'y', True)])
+    first, second = summits.together(stockholm, [a, b, c, x, y], today)
+    self.assertEqual([photo.name for photo in first['photos']], ['b', 'a'])
+    self.assertEqual([first['sure'], second['sure']], [True, False])
+
+    self.assertEqual(
+      summits.missing(stockholm, [first, second], today),
+      [2014, 2015, *range(2017, 2024)],
+    )
+    # In June it may still be to come. In December it isn't.
+    self.assertEqual(summits.missing(stockholm, [first], date(2024, 12, 1))[-1], 2024)
+    self.assertEqual(summits.missing(sample('tokyo'), [], today), [2015, 2016, 2017, 2018])
+
+  def test_the_years_in_a_few_words(self):
+    self.assertEqual(
+      summits.spans([2016, 2013, 2014, 2018, 2019]), ['2013–2014', '2016', '2018–2019']
+    )
+    self.assertEqual(summits.spans([]), [])
 
   def test_a_winter_ends_in_the_next_year(self):
     self.assertTrue(summits.belongs(sample('davos'), date(2011, 2, 20), date(2024, 1, 1)))

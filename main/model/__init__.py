@@ -12,6 +12,7 @@ from .match_quote import MatchQuote
 from .live_match import LiveMatch
 from .live_match import LiveCrowd
 from .live_match import Fan
+from .deleted_live import DeletedLive
 from .day import Day
 from .elo import Elo
 from .user_photo import UserPhoto
@@ -27,6 +28,7 @@ from .academy_call import AcademyCall
 from .support_talk import SupportDevice
 from .support_talk import SupportTalk
 from .thoughts import Thoughts
+from .pact import Pact
 from .contract import Contract
 from .contract import Period
 from .push_subscription import PushSubscription

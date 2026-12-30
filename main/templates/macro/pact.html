@@ -1,0 +1,90 @@
+## The pieces of a word for two (pacts.py): the potato that is cut in two, and the paper.
+# import 'macro/potato.html' as potato
+{%- set CUT = 'M31 4L36 14.5 28.5 20.5 32.5 25 31.5 35.5 36.5 41 28.5 46.5 32.5 60' -%}
+{%- set SPUD = 'M10.5 34c-1.2-9.5 5-18 15-19.5 6-.9 9.5 2.6 14.5 2.3 8.5-.5 14.5 5 14.5 13.2 0 9.5-8 16.5-18 17.5-6.5.7-10-1.3-15.5-1.5-6.3-.3-9.8-5.5-10.5-12z' -%}
+
+# macro half(id, side, is_open)
+  <g class="pact-half is-{{side}} {{'is-open' if is_open}}">
+    # if is_open
+      <g transform="rotate(-12 32 33)"><clipPath id="{{id}}-{{side}}-gap"><path d="{{SPUD}}"/></clipPath></g>
+      <g clip-path="url(#{{id}}-{{side}})"><path class="pact-gap" transform="rotate(-12 32 33)" d="{{SPUD}}"/></g>
+    # else
+      <g clip-path="url(#{{id}}-{{side}})">{{potato.body('%s-%s-of' % (id, side))}}</g>
+    # endif
+    ## The cut itself, no further than the potato goes: what is inside, and its line.
+    <g clip-path="url(#{{id}}-{{side}})"><g transform="rotate(-12 32 33)"><g clip-path="url(#{{id}}-{{side}}-{{'gap' if is_open else 'of-clip'}})"><g transform="rotate(12 32 33)">
+      # if is_open
+        <path class="pact-gap" d="{{CUT}}"/>
+      # else
+        <path class="pact-flesh" d="{{CUT}}"/><path class="pact-edge" d="{{CUT}}"/>
+      # endif
+    </g></g></g></g>
+  </g>
+# endmacro
+
+## The potato of the club: each of the two has half of it, with one side of the shades. left,
+## right: who has signed. The half of whoever hasn't is only a line.
+# macro halves(id, left=true, right=true)
+  <svg class="pact-halves" viewBox="3 11 58 43" aria-hidden="true">
+    <defs>
+      <clipPath id="{{id}}-left"><path d="{{CUT}}L-20 80V-20H31z"/></clipPath>
+      <clipPath id="{{id}}-right"><path d="{{CUT}}L90 80V-20H31z"/></clipPath>
+    </defs>
+    {{half(id, 'left', not left)}}
+    {{half(id, 'right', not right)}}
+  </svg>
+# endmacro
+
+# macro rules()
+  <ol class="pact-rules">
+    <li>{{_('Η λέξη είναι μία, και την ξέρετε μόνο εσείς οι δύο.')}}</li>
+    <li>{{_('Όποιος την πει, όλα ανάμεσά σας σταματάνε εκείνη τη στιγμή.')}}</li>
+    <li>{{_('Κανείς δεν ρωτάει γιατί, και κανείς δεν μετράει πόσες φορές.')}}</li>
+    <li>{{_('Συνεχίζετε όταν το πει όποιος σταμάτησε.')}}</li>
+    <li>{{_('Δεν λήγει και δεν σπάει. Κρατάει για πάντα.')}}</li>
+  </ol>
+# endmacro
+
+## day: when they signed. here: it is theirs to sign, and it is them who is looking.
+# macro signature(user_db, name, day, here)
+  <div class="{{'is-open' if not day}} {{'is-here' if here and not day}}">
+    # if day
+      <small>&nbsp;</small>
+      <span class="hire-hand">{{name}}</span>
+      <small>{{day|date_text('short')}}</small>
+    # else
+      <small>{{name}}</small>
+      <span class="hire-hand"><b>×</b>{% if here %} <span>{{name}}</span>{% endif %}</span>
+      <small>&nbsp;</small>
+      # if here
+        <i aria-hidden="true">{{_('Εδώ')}}</i>
+      # endif
+    # endif
+  </div>
+# endmacro
+
+## The paper as both of them have it: whoever began it is on the left. me, they: (user, name, the
+## day they signed). caller: what they sign with, for whoever has to.
+# macro paper(me, they, began, holds)
+  <article class="hire-paper pact-paper">
+    <header class="hire-head">
+      <img src="{{logo_url()}}" alt="">
+      <b>{{config.BRAND_NAME}}</b>
+      <span>{{_('Συμβόλαιο')}}</span>
+    </header>
+    <h2>{{_('Μία λέξη για δύο')}}</h2>
+    # set two = [(me, true), (they, false)] if began else [(they, false), (me, true)]
+    <p class="hire-between">{{_('Από τη μία {one}, από την άλλη {other}.', one=two[0][0][1], other=two[1][0][1])}}</p>
+    {{rules()}}
+    <p class="hire-small">{{_('Το Poures δεν κρατάει τη λέξη, οπότε δεν μπορεί να σας τη θυμίσει: όποιος την ξεχάσει, ρωτάει τον άλλον. Στο τένις δεν αλλάζει το σκορ.')}}</p>
+    <div class="hire-signatures">
+      # for (user_db, name, day), is_me in two
+        {{signature(user_db, name, day, is_me)}}
+      # endfor
+      # if holds
+        <span class="contract-stamp" aria-hidden="true">{{_('Υπογράφηκε')}}</span>
+      # endif
+    </div>
+    {{caller() if caller}}
+  </article>
+# endmacro

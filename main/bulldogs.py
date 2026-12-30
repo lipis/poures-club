@@ -21,9 +21,13 @@ there, beers, meetings, summits, whatever. It's so they have a special dedicated
 7. For LATE after it, whoever forgot says that they were there too. After that only the two
    of rule 6 put it right.
 8. Everybody has a glass on the shelf. It is as full as the LAST evenings saw them.
-9. All of it is for the members, and for the admins who see everything. Where the pub is
-   too: whoever runs the club types that in its room, and it is nowhere in the code. The
-   rest of us, founders or not, find the front of a pub (control/bulldog.py)."""
+9. The pub has a drink of ours, with one of us in its name. Whoever runs the club types what
+   it's called and, as soon as somebody tells us, what's in it. It is on a poster there, and
+   whoever has their name in it has that on the shelf in the place of a beer.
+10. All of it is for the members, and for the admins who see everything. Where the pub is
+   too: whoever runs the club types that in its room, and it is nowhere in the code, and
+   nor is the drink. The rest of us, founders or not, find the front of a pub
+   (control/bulldog.py)."""
 
 import collections
 from datetime import datetime
@@ -34,6 +38,7 @@ import urllib.parse
 from google.appengine.ext import ndb
 
 import clubs
+import greek
 import i18n
 from i18n import gettext as _
 import meetings
@@ -60,6 +65,8 @@ WHAT = ((BEERS, 'Μπίρες'), (PARTY, 'Γιορτή'), (MEETING, 'Meeting'), 
 BONE = 'bone'  # the beer mat of somebody's birthday as a dog
 WHY = 60  # letters
 NOTE = 120
+DRINK = 60
+RECIPE = 400
 
 to_local = slam_store.to_local
 to_utc = slam_store.to_utc
@@ -68,6 +75,9 @@ to_utc = slam_store.to_utc
 Glass = collections.namedtuple('Glass', 'user came of')
 # Where it all happens. url: on Google Maps.
 Pub = collections.namedtuple('Pub', 'name url')
+# Our own drink there. of: whoever of us has their name in it, None when it's nobody's.
+# inside: what's in it, one by one. Nothing for as long as we don't know.
+Drink = collections.namedtuple('Drink', 'name of inside')
 
 
 ###############################################################################
@@ -190,6 +200,12 @@ def older(evening_dbs, now):
 
 def members():
   return [user_db for user_db in model.User.query(model.User.clubs == CLUB) if user_db.active]
+
+
+def admins():
+  """They see everything, so they are in there too."""
+  found = model.User.query(model.User.admin == True)  # noqa: E712
+  return [user_db for user_db in found if user_db.active]
 
 
 ###############################################################################
@@ -436,3 +452,26 @@ def pub(text=None):
     return None
   url = 'https://www.google.com/maps/search/?api=1&query=' + urllib.parse.quote_plus(text)
   return Pub(text.split(',')[0].strip(), url)
+
+
+def drink(member_dbs, name=None, recipe=''):
+  """Our own drink there, None until somebody has typed what it's called. What's in it is a line
+  each, or all in one with commas. It can have the name of an admin who isn't a regular in it."""
+  if name is None:
+    config_db = model.Config.get_master_db()
+    name, recipe = config_db.bulldogs_drink, config_db.bulldogs_recipe
+  if not name:
+    return None
+  of = named_in(name, member_dbs) or named_in(name, admins())
+  parts = recipe.splitlines() if '\n' in recipe else recipe.split(',')
+  return Drink(name, of, [part.strip() for part in parts if part.strip()])
+
+
+def named_in(text, member_dbs):
+  """Whoever of us has their name in it, however each of the two is written: Λάικα is Laika."""
+  words = greek.sounds(text)
+  for user_db in member_dbs:
+    name = greek.sounds(user_db.nickname)
+    if name and name <= words:
+      return user_db
+  return None

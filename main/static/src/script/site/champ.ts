@@ -1,6 +1,7 @@
 // The hidden page of champ.py: the axe cuts every ball in two and says another
-// word, a walk along the days on the mountain, the climb up the weeks at No. 1,
-// and a match against the champion with the chances that everybody has.
+// word, the lights of the garage, a walk along the days on the mountain, the climb
+// up the weeks at No. 1, and a match against the champion with the chances that
+// everybody has.
 import {all} from '../common/dom';
 import {later, whenSeen} from '../common/page';
 import {GOLD, storm} from './eggs';
@@ -241,6 +242,16 @@ const initLadder = (root: HTMLElement): void => {
   whenSeen(list, 0.6, climb);
 };
 
+/** The lamps of the car and then the lights of its garage, once somebody is there. */
+const initGarage = (root: HTMLElement): void => {
+  const garage = root.querySelector<HTMLElement>('[data-champ-garage]');
+  if (!garage?.firstElementChild || calm()) return;
+  garage.classList.add('is-dark');
+  whenSeen(garage.firstElementChild, 0.6, () =>
+    garage.classList.replace('is-dark', 'is-lit'),
+  );
+};
+
 const initTry = (root: HTMLElement): void => {
   const box = root.querySelector<HTMLElement>('[data-champ-try]');
   const mine = box?.querySelector<HTMLElement>('[data-champ-mine]');
@@ -287,6 +298,7 @@ export const initChamp = (): void => {
   const root = document.querySelector<HTMLElement>('.champ');
   if (!root) return;
   initAxe(root);
+  initGarage(root);
   initView(root);
   initLadder(root);
   initTry(root);

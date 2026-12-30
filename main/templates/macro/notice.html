@@ -1,0 +1,16 @@
+## What was just done: a message of flask.flash(), or of util.flash_undo(), with the one tap that
+## takes it back. in_place: it is said where it was done, and the page stays there.
+# macro notice(message, category='success', in_place=false)
+  <div class="alert alert-dismissable alert-{{category}}">
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+    # if message is mapping
+      <form method="POST" action="{{message.url}}" class="alert-undo"{% if in_place %} hx-swap="innerHTML show:none"{% endif %}>
+        {{undo_form().csrf_token}}
+        <span>{{message.text}}</span>
+        <button class="btn btn-default btn-sm btn-loading"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{message.label}}</button>
+      </form>
+    # else
+      {{message}}
+    # endif
+  </div>
+# endmacro

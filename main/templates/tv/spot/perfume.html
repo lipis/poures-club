@@ -1,9 +1,17 @@
-## No. 1, and whoever wears it.
-# import 'tv/art.html' as art
-<img class="ts-back" src="{{show.db.avatar_url_size(640)}}" alt="">
-{{art.bottle()}}
+## No. 1, and whoever wears it. The bottle stands in the dark until the light comes through it.
+# import 'tv/film.html' as film
+# if show.face
+  <img class="ts-back" src="{{show.face}}" alt="">
+# endif
+<div class="pe-bottle" aria-hidden="true">
+  {{film.shot('bottle-dark', 1100, 1408, 560)}}
+  {{film.shot('bottle', 1100, 1408, 560, 'pe-lit')}}
+  # for x, y, big, after in ((57.5, 17.4, 9, 2.6), (24.2, 35.6, 12, 3.3), (74.2, 38.6, 8, 5.1), (46.8, 28.6, 7, 6.4))
+    <i class="fi-glint" style="left: {{x}}%; top: {{y}}%; width: {{big}}%; --after: {{after}}s"></i>
+  # endfor
+</div>
 <div class="ts-say">
-  <p class="ts-head">No. 1</p>
+  <p class="ts-head fi-gold">No. 1</p>
   <p class="ts-top">Eau de tennis</p>
   <p class="ts-line">{{_('Νότες από χώμα, γρασίδι και {elo} Elo.', elo=show.db.elo|num)}}</p>
   <p class="ts-note">{{_('Το φοράει: {name}', name=show.db.nickname)}}</p>

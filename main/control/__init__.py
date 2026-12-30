@@ -80,6 +80,7 @@ from .branch_desk import *
 from .training import *
 from .support import *
 from .thoughts import *
+from .pact import *
 from .meeting import *
 from .invite import *
 from .tracer import *
@@ -132,6 +133,7 @@ from .hidden_page import *
 from .tv_crazy import *
 from .tv_figures import *
 from .tv_board import *
+from .tv_number_one import *
 from .tv_friends import *
 from .tv_shop import *
 from .tv_gallery import *

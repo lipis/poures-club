@@ -52,9 +52,9 @@ class LiveMatch(model.Base):
   step = ndb.IntegerProperty(default=0)
   touched = ndb.DateTimeProperty()  # the last tap
   # What else happened to it, the oldest first (live_store.happened()): [{'what': 'closed',
-  # 'on' again, 'over', 'cancelled', 'fixed', 'deleted' or 'settled', 'at': ISO time in UTC,
-  # 'by': as in the actions, None when it happened by itself}] and, by kind: 'rang', the ids of
-  # the members whose phone asked them if they still play, 'sets' and 'match'.
+  # 'on' again, 'over', 'cancelled', 'fixed', 'settled' or, in the first ones, 'deleted', 'at':
+  # ISO time in UTC, 'by': as in the actions, None when it happened by itself}] and, by kind:
+  # 'rang', the ids of the members whose phone asked them if they still play, 'sets' and 'match'.
   log = ndb.JsonProperty(default=[])
   # The last of these happened by itself, and nobody has said since how it really went.
   unsettled = ndb.BooleanProperty(default=False)

@@ -1,8 +1,9 @@
 // Live matches (control/live.py): the broadcast. The page of the chair is in live-chair.ts.
 //
-// The page asks /live/<ref>/live/?tag=... every few seconds. 204 means nothing has changed;
-// anything else is the live part again, and morph() makes the page look like it. What has
-// just happened is played on the court first, and then the score changes.
+// The page asks /live/<ref>/live/?tag=... every few seconds. 204 means nothing has changed, and
+// 404 that the match is gone: somebody has deleted it. Anything else is the live part again, and
+// morph() makes the page look like it. What has just happened is played on the court first, and
+// then the score changes.
 //
 // Whoever may keep the score has the buttons right under it (live/strip.html), once they ask
 // for them. Those change as soon as a tap has counted: they don't wait for the ball. On a
@@ -44,6 +45,7 @@ const initWatch = (root: HTMLElement): void => {
   let isCounted = false;
   let isAsking = false;
   let askedAt = 0;
+  let isGone = false;
   let isLoud = false;
   let wasSilent = false;
   let turn = 0; // the answers so far: a new one takes the place of what is still on its way
@@ -116,8 +118,17 @@ const initWatch = (root: HTMLElement): void => {
     }
   };
 
+  /** The match is gone. Its own page goes to the channel, and the channel to what else there
+   * is: with no signal right now, a little later (watchChannel() below). */
+  const leave = (): void => {
+    if (isGone) return;
+    isGone = true;
+    if (root.dataset.gone) void visit(root.dataset.gone);
+    else void refresh(true);
+  };
+
   const poll = async (isNew = false): Promise<void> => {
-    if (isAsking || pad.isBusy || document.hidden) return;
+    if (isGone || isAsking || pad.isBusy || document.hidden) return;
     const {over, closed} = live.part.dataset;
     if (over !== undefined && !isNew) return;
     const isEarly = Date.now() - askedAt < ON_HOLD - EVERY / 2;
@@ -131,13 +142,17 @@ const initWatch = (root: HTMLElement): void => {
     root.classList.toggle('is-lost', !answer);
     if (answer) claps.hear(answer.claps);
     if (answer?.status === 200) await news(answer.html);
+    if (answer?.status === 404) leave();
     isAsking = false;
   };
 
   const pad = new Pad({
     root,
     show: (html) => void news(html),
-    leave: () => window.location.reload(),
+    leave: (status) => {
+      if (status === 404) leave();
+      else window.location.reload();
+    },
     again: () => void poll(true),
   });
 
@@ -263,10 +278,10 @@ const initWatch = (root: HTMLElement): void => {
   // the last point, and soon when this one has been called off.
   let turnsAt = 0;
   watchChannel(root, (on) => {
-    const isOver = live.part.dataset.over !== undefined;
+    const isOver = isGone || live.part.dataset.over !== undefined;
     if (!isOver && on) return; // more people are at another match, and we stay here
     turnsAt ||= Date.now() + (isOver ? LINGER : 2 * EVERY);
-    if (Date.now() >= turnsAt || (isOver && on)) void refresh(true);
+    if (isGone || Date.now() >= turnsAt || (isOver && on)) void refresh(true);
   });
 };
 

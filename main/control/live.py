@@ -666,7 +666,7 @@ def pad_of(live_db, user_db, seen, now):
   taps = live_store.so_far(live_db, now)
   return {
     'can_appoint': live_store.can_appoint(user_db, live_db),
-    'can_drop': live_store.in_charge(user_db, live_db),
+    'can_delete': live_store.can_delete(user_db, live_db),
     'can_save': live_store.can_save(user_db, live_db),
     'who_sits': live_store.who_sits(live_db),
     'offer_db': offer_for(user_db, live_db),
@@ -1025,9 +1025,10 @@ def share_text(live_db):
 @app.route('/live/<ref>/live/')
 def live_part(ref):
   """The live part of a page that is open: 204 while nothing has changed."""
-  live_db = get_live(ref)
-  user_db = me_db()
+  live_db, user_db = live_store.by_ref(ref), me_db()
   now, place = datetime.utcnow(), place_of(flask.request.args)
+  if not live_db:
+    return say_gone(ref, place)
   is_chair = place == 'chair'
   if is_chair and not has_chair(user_db, live_db):
     say_who_counts(live_db)
@@ -1039,6 +1040,15 @@ def live_part(ref):
   else:
     response = no_store(part(live_db, user_db, now, here, place, pulse=pulse))
   return with_claps(response, pulse['claps'])
+
+
+def say_gone(ref, place):
+  """For a page that is open when somebody else deletes its match. It gets a 404 and goes to
+  Poures TV, which says why. The small window has nowhere to say it."""
+  deleted_db, user_db = live_store.deleted_at(ref), me_db()
+  if deleted_db and deleted_db.user_key != (user_db and user_db.key) and place != 'window':
+    flask.flash(_('Το ματς διαγράφτηκε.'), category='info')
+  return no_store(('', 404))
 
 
 def with_claps(response, claps):
@@ -1450,6 +1460,9 @@ def likely_umpires(user_db, live_db):
 def live_act(ref):
   """A tap. The script gets the live part of its page back, a browser without it goes back
   to the page."""
+  is_script = bool(flask.request.headers.get('X-Live'))
+  if is_script and not live_store.by_ref(ref):
+    return say_gone(ref, place_of(flask.request.form))
   live_db = get_live(ref)
   user_db = me_db()
   if not LiveForm().validate_on_submit():
@@ -1464,7 +1477,7 @@ def live_act(ref):
   is_there = has_chair(user_db, live_db)
   if was_umpire and only_helps(user_db, live_db):
     is_there = False  # they could still help, but they have just left
-  if flask.request.headers.get('X-Live'):
+  if is_script:
     place = place_of(flask.request.form)
     if place == 'chair' and not is_there:
       say_who_counts(live_db)
@@ -1552,22 +1565,19 @@ def typed_score(form, score):
 
 
 def end_match(live_db, user_db, what):
-  """Saves the match as it stands, or forgets that it ever started."""
+  """Saves the match as it stands, or deletes it."""
+  if what == 'drop' and live_store.can_delete(user_db, live_db):
+    return drop(live_db, user_db)
+  if what == 'drop' and live_store.in_charge(user_db, live_db):
+    # Somebody has counted a whole set since they opened the page.
+    flask.flash(_('Έχει ήδη τελειωμένο σετ. Αποθήκευσέ τον.'), category='warning')
+    return flask.redirect(flask.url_for('live_chair', ref=live_db.ref))
   if not live_db.is_open:
     return flask.redirect(live_url(live_db))
-  can_end = live_store.in_charge if what == 'drop' else live_store.can_save
-  if not can_end(user_db, live_db):
+  if what == 'drop' or not live_store.can_save(user_db, live_db):
     flask.abort(403)
   if not live_store.score_of(live_db, datetime.utcnow()).started and not live_db.match_key:
-    what = 'drop'  # there is nothing to save, or to look at
-  if what == 'drop':
-    is_saved = live_db.match_key or live_store.score_of(live_db, datetime.utcnow()).sets
-    if is_saved and not live_db.demo:
-      flask.flash(_('Έχει ήδη τελειωμένο σετ. Αποθήκευσέ τον.'), category='warning')
-      return flask.redirect(flask.url_for('live_chair', ref=live_db.ref))
-    live_store.delete(live_db)
-    flask.flash(_('Ο αγώνας έφυγε, σαν να μην ξεκίνησε ποτέ.'), category='info')
-    return flask.redirect(flask.url_for('tv_home'))
+    return drop(live_db, user_db)  # there is nothing to save, or to look at
   match_db, found, error = live_store.finish(live_db, live_store.by_of(user_db))
   if match_db and not match_db.live_key:
     # It was only put on, and nobody counted anything: it is what it was before.
@@ -1579,6 +1589,53 @@ def end_match(live_db, user_db, what):
     flask.flash(text, category='success')
   if found:
     flask.flash(slam_notify.saved_text(found), category='info')
+  return flask.redirect(live_url(live_db))
+
+
+###############################################################################
+# Deleting one
+###############################################################################
+def drop(live_db, user_db):
+  """It is off the air, and whoever did it goes on to what else there is."""
+  if live_db.demo:
+    live_store.erase(live_db)  # there is always another one
+    flask.flash(_('Το ματς διαγράφτηκε.'), category='success')
+  else:
+    delete(live_db, user_db)
+  return flask.redirect(flask.url_for('tv_home'))
+
+
+def delete(live_db, user_db, with_match=False):
+  """Deletes a match, and says so with the one tap that brings it back. An umpire without an
+  account has none."""
+  deleted_db = live_store.delete(live_db, user_db, with_match)
+  text = _('Το ματς διαγράφτηκε.')
+  if deleted_db and deleted_db.stays:
+    text = _('Η μετάδοση διαγράφτηκε. Το αποτέλεσμα είναι όπως ήταν πριν.')
+  elif deleted_db and deleted_db.match:
+    text = _('Το ματς διαγράφτηκε, μαζί με το αποτέλεσμα.')
+  if deleted_db and user_db:
+    undo_url = flask.url_for('live_restore', live_id=live_db.key.id())
+    util.flash_undo(text, _('Αναίρεση'), undo_url)
+  else:
+    flask.flash(text, category='success')
+
+
+@app.route('/live/<int:live_id>/restore/', methods=['POST'])
+@auth.login_required
+def live_restore(live_id):
+  """The Undo of whoever deleted a match. Later the admins can still do it, from Admin >
+  Forgotten matches."""
+  if not LiveForm().validate_on_submit():
+    flask.abort(400)
+  user_db, deleted_db = me_db(), model.DeletedLive.get_by_id(live_id)
+  if deleted_db:  # or else it's a second tap
+    if not user_db.admin and deleted_db.user_key != user_db.key:
+      flask.abort(403)
+    live_store.restore(deleted_db)
+  live_db = get_live(str(live_id))
+  if is_keeper(user_db, live_db):
+    return flask.redirect(flask.url_for('live_chair', ref=live_db.ref))
   return flask.redirect(live_url(live_db))
 
 

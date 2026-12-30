@@ -165,10 +165,10 @@ def jsonpify(*args, **kwargs):
 ###############################################################################
 # Helpers
 ###############################################################################
-def flash_undo(text, label, url):
+def flash_undo(text, label, url, category='success'):
   """Says what was just deleted, next to the one tap that brings it back: a
-  button that posts to `url` (bit/notifications.html)."""
-  flask.flash({'text': text, 'label': label, 'url': url}, category='success')
+  button that posts to `url` (macro/notice.html)."""
+  flask.flash({'text': text, 'label': label, 'url': url}, category=category)
 
 
 def names_of(user_dbs):

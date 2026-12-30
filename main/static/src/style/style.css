@@ -50,6 +50,7 @@
 @import './annex.css';
 @import './support.css';
 @import './thoughts.css';
+@import './pact.css';
 @import './whats-new.css';
 @import './hero-art.css';
 @import './chart.css';
@@ -80,6 +81,7 @@
 @import './bet.css';
 @import './slip.css';
 @import './champ.css';
+@import './champ-garage.css';
 @import './foodie.css';
 @import './dj.css';
 @import './radio.css';
@@ -99,6 +101,7 @@
 @import './tv-figures.css';
 @import './tv-gallery.css';
 @import './tv-friends.css';
+@import './tv-number-one.css';
 @import './tv-board.css';
 @import './tv-shop.css';
 @import './tv-replay.css';

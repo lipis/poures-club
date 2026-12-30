@@ -60,6 +60,13 @@
     ## Only on the page of the match.
   # elif runs
     {{switches.switch(act, act, on, show.over, token, place, in_place=true)}}
+    # if not live_db.demo
+      ## Also when it is over, with all that it counted for. One more tap brings it back.
+      <form class="live-drop" method="POST" action="{{act}}" hx-boost="false">
+        {{token}}
+        <button class="btn btn-default btn-loading" name="do" value="drop"><span class="bi bi-trash3" aria-hidden="true"></span> {{_('Διαγραφή')}}</button>
+      </form>
+    # endif
   # elif is_fresh
     {{switches.again(act, again, token, place, in_place=true)}}
   # endif

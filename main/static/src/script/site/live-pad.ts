@@ -27,7 +27,8 @@ interface Page {
   root: HTMLElement;
   /** The page as it is after a tap. */
   show: (html: string) => void;
-  /** Something else came back: it isn't theirs any more (403), or the page is too old. */
+  /** Something else came back: it isn't theirs any more (403), the match is gone (404), or
+   * the page is too old. */
   leave: (status: number) => void;
   /** Asks for the page again, whatever it has now. */
   again: () => void;

@@ -76,7 +76,7 @@ Everything is under **Admin** in the account menu.
 | Support | whoever wrote to the support, in the order that they get an answer: what they said, who they are and what else they have asked |
 | Players | who is on the tennis ranking |
 | Slams & Finals | every tournament, and a new one |
-| Forgotten matches | the live tennis matches that closed by themselves: what happened, and how they went |
+| Forgotten matches | the live tennis matches that closed by themselves: what happened, and how they went. Under them are the deleted ones, to bring back |
 | Poker | every night: fix the date and place, delete it, bring it back |
 | TV | the ratings of Poures TV: how many are watching each channel now, each live match and the World Championship of chess, and how much the TV was watched by day, hour, show and ad |
 | Sign-in | the Google keys |
@@ -124,6 +124,9 @@ Everything is under **Admin** in the account menu.
 - **Two players agreed on a bet.** It waits on your homepage until you or the Tennis
   captain sets it.
 - **A match is wrong.** Open it and press Edit. The ranking follows by itself.
+- **A live match shouldn't be there.** It was a test, or a mistake: Delete is right under its
+  broadcast, for you and for whoever runs Tennis, also when it is over. The result, the Elo
+  and the bets go with it. It can come back for 30 days, from Admin > Forgotten matches.
 - **Everybody forgot a live match.** It waits on the Admin home, with the time of the last
   tap and of everything after it. Ask the two on WhatsApp, then write down how it went, put
   the saved result right, or say **All good**. One that never started stays there for 30
