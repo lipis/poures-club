@@ -1,3 +1,56 @@
+/* The club's own poker chips, wherever there are some: red 25, white and blue 100, green 500,
+   black 1000 (Lipis, 2026-12-21). All their drawings are made by bin/poker_chips.py. */
+.chip-25 {
+  --chip-face: url('/p/img/chips/25-small.svg');
+  --chip-lying: url('/p/img/chips/25-lying.svg');
+}
+.chip-100 {
+  --chip-face: url('/p/img/chips/100-small.svg');
+  --chip-lying: url('/p/img/chips/100-lying.svg');
+}
+.chip-500 {
+  --chip-face: url('/p/img/chips/500-small.svg');
+  --chip-lying: url('/p/img/chips/500-lying.svg');
+}
+.chip-1000 {
+  --chip-face: url('/p/img/chips/1000-small.svg');
+  --chip-lying: url('/p/img/chips/1000-lying.svg');
+}
+
+/* A pile of one of them (macro/chips.html), from the bottom up. It stands on its head, because
+   whatever comes later has to be on top, and a column-reverse paints them the other way round. */
+.chip-pile {
+  display: flex;
+  flex-direction: column;
+  width: var(--chip-wide, 48px);
+  scale: 1 -1;
+  &:empty {
+    display: none;
+  }
+  /* Four turns of a chip are in the drawing, so no two on top of each other lie the same. */
+  i {
+    flex: none;
+    aspect-ratio: 2;
+    background: var(--chip-lying) 0 0 / 100% 400%;
+    scale: 1 -1;
+    + i {
+      margin-top: -37.5%;
+    }
+    &:nth-child(4n + 2) {
+      background-position-y: 33.333%;
+    }
+    &:nth-child(4n + 3) {
+      background-position-y: 66.667%;
+    }
+    &:nth-child(4n) {
+      background-position-y: 100%;
+    }
+    &:last-child {
+      background-position-y: 0;
+    }
+  }
+}
+
 /* Poures Chips (poures_chips.html): an advert for crisps, as yellow as its pictures
    (bin/poker_chips_scene.py), and under it what is in the case and what is missing. */
 

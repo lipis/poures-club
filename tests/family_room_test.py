@@ -148,7 +148,21 @@ class FamilyRoomTest(unittest.TestCase):
     self.assertEqual(family_room.taken('123-%d' % ms), datetime(2026, 12, 27, 18, 32, 9))
 
   def test_the_house_is_a_drawing_like_any(self):
-    self.assertEqual(read(*family_room.SAMPLE), family_room.SAMPLE)
+    for sample in (family_room.SAMPLE, family_room.SAMPLE_CARD):
+      self.assertEqual(read(*sample), sample)
+
+  def test_a_card_has_its_year_along_the_top(self):
+    self.assertEqual(set(family_room.NUMBERS), set('0123456789'))
+    for night in (False, True):
+      card = ElementTree.fromstring(family_room.svg([LINE], night, plays=True, year=2027))
+      mask = card.find(SVG + 'mask')
+      pens = [pen.attrib['d'] for pen in mask]
+      # Four fat ones, and the same less fat inside of them.
+      self.assertEqual(pens, [family_room.NUMBERS[one] for one in '2027'] * 2)
+      self.assertEqual(card[-1].attrib['mask'], 'url(#%s)' % mask.attrib['id'])
+      # Only what somebody drew draws itself: that is what is in a group (family-room.css).
+      self.assertEqual(len(card.findall('.//%sg' % SVG)), 1)
+    self.assertNotIn('mask', family_room.svg([LINE]))
 
 
 if __name__ == '__main__':

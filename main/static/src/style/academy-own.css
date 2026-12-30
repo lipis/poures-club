@@ -1,0 +1,363 @@
+/* What the bench of the Academy has for whoever it belongs to, about themselves
+   (academy/own.html): the one thing they are asked today, and how the others see them. */
+
+.bench-row {
+  @media (--laptop-up) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    &:not(:has(> .bench-today)) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+/* What is asked, next to what we have until then ---------------------------- */
+.history-page .bench-today.story-card {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 16px 30px;
+  align-content: center;
+  overflow: hidden;
+  padding: 26px 28px 26px 30px;
+  @media (--phone) {
+    grid-template-columns: min(33vw, 124px) minmax(0, 1fr);
+    gap: 14px 18px;
+    padding: 22px 16px 16px 18px;
+    &.is-words {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+.bench-shown {
+  align-self: center;
+  container-type: inline-size;
+  @media (--tablet-up) {
+    grid-row: span 2;
+  }
+  .polaroid {
+    rotate: -2.4deg;
+    /* A strip of tape. */
+    &::before {
+      content: '';
+      position: absolute;
+      top: -5.5cqi;
+      left: 50%;
+      width: 42cqi;
+      height: 11cqi;
+      background: color-mix(in srgb, var(--oc-yellow-2) 72%, transparent);
+      box-shadow: 0 1px 2px color-mix(in srgb, var(--oc-black) 14%, transparent);
+      rotate: 2.6deg;
+      translate: -50%;
+    }
+  }
+  .polaroid-picture:has(> .academy-scene) {
+    background: linear-gradient(var(--oc-cyan-3), var(--oc-cyan-0));
+  }
+  .academy-scene {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .polaroid-words {
+    min-height: 3.4em;
+  }
+}
+/* The bar of a photo on its way (site/photo.ts). */
+.bench-now {
+  position: relative;
+  display: block;
+  > .photo-progress {
+    border-radius: 0;
+  }
+}
+/* It just came out of the camera. */
+.polaroid.is-new > .polaroid-picture {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: bench-develop 5s cubic-bezier(0.3, 0.4, 0.3, 1);
+  }
+}
+@keyframes bench-develop {
+  0%,
+  12% {
+    filter: brightness(0.2) contrast(0.7) saturate(0.3) sepia(0.45);
+  }
+}
+
+.bench-says {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+  > svg {
+    flex: none;
+    width: 62%;
+    height: auto;
+    overflow: visible;
+  }
+  @media (--phone) {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    > svg {
+      width: 76px;
+    }
+  }
+}
+.bench-bubble {
+  position: relative;
+  padding: 11px 15px 12px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--oc-orange-2) 45%, var(--oc-white));
+  color: var(--oc-gray-9);
+  font-family: var(--font-family-hand);
+  font-size: 18px;
+  line-height: 1.28;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: -9px;
+    left: calc(50% - 9px);
+    width: 18px;
+    height: 18px;
+    background: inherit;
+    clip-path: polygon(20% 40%, 100% 40%, 60% 100%);
+    @media (--phone) {
+      bottom: calc(50% - 9px);
+      left: -9px;
+      clip-path: polygon(0 70%, 60% 0, 60% 70%);
+    }
+  }
+}
+
+.bench-text {
+  align-self: end;
+  min-width: 0;
+  @media (--phone) {
+    align-self: center;
+  }
+  > small {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--oc-teal-9);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  > h2 {
+    margin: 0 0 8px;
+    font-size: clamp(20px, 2.1vw, 26px);
+    font-weight: 800;
+    line-height: 1.18;
+    overflow-wrap: anywhere;
+    > small {
+      display: block;
+      margin-top: 4px;
+      color: var(--oc-gray-6);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0;
+    }
+  }
+  > p {
+    margin: 0;
+    font-size: 19px;
+    line-height: 1.35;
+    text-wrap: pretty;
+    @media (--phone) {
+      font-size: 17px;
+    }
+  }
+}
+/* What they answer with, and "later" next to it while there is room. */
+.bench-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-content: start;
+  align-items: center;
+  min-width: 0;
+  @media (--phone) {
+    grid-column: 1 / -1;
+  }
+  form {
+    margin: 0;
+  }
+  .photo-actions {
+    justify-content: flex-start;
+    .photo-pick {
+      padding: 9px 12px;
+      border-color: var(--oc-blue-7);
+      background: var(--oc-blue-7);
+      color: var(--oc-white);
+      font-size: 14px;
+      @media (--tablet-up) {
+        padding: 10px 18px;
+        font-size: 15px;
+      }
+      &:hover {
+        border-color: var(--oc-blue-8);
+        background: var(--oc-blue-8);
+      }
+    }
+  }
+  > small {
+    flex: 1 0 100%;
+    margin-top: 4px;
+    color: var(--oc-gray-6);
+    font-size: 13px;
+  }
+}
+/* The line has all of the width, and its button is next to "later". */
+.bench-say {
+  display: contents;
+  > .form-control {
+    flex: 1 0 100%;
+    margin-bottom: 8px;
+  }
+}
+.bench-later.btn {
+  padding-right: 0;
+  padding-left: 0;
+  color: var(--oc-gray-7);
+  font-weight: 600;
+  &:hover,
+  &:focus {
+    color: var(--oc-gray-9);
+    text-decoration: none;
+  }
+}
+
+/* How the others see them: the top of their page, small ---------------------- */
+.history-page .bench-me.story-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  /* On a day with nothing to ask it has all of the row. */
+  &:only-child {
+    @media (--laptop-up) {
+      flex-direction: row;
+      > .bench-me-top {
+        display: grid;
+        flex: 1;
+        grid-template-columns: 42% minmax(0, 1fr);
+        > .zoo-cover {
+          height: 100%;
+          &:has(> .bench-bubble) > .animal {
+            left: 34%;
+          }
+          > .bench-bubble {
+            left: calc(34% + 50px);
+          }
+        }
+      }
+      .bench-me-who {
+        padding: 0 22px;
+      }
+      .bench-me-face {
+        margin-top: 0;
+      }
+      > .bench-me-more {
+        flex: none;
+        width: 400px;
+        margin: 0;
+        padding: 18px 22px 18px 0;
+      }
+    }
+  }
+}
+.bench-me-top {
+  display: block;
+  color: var(--ui-text);
+  &:hover,
+  &:focus {
+    color: var(--oc-teal-9);
+    text-decoration: none;
+  }
+  > .zoo-cover {
+    height: 132px;
+    @media (--phone) {
+      height: 104px;
+    }
+    /* What it says to "later". */
+    > .bench-bubble {
+      position: absolute;
+      top: 14px;
+      left: calc(50% + 50px);
+      width: min-content;
+      padding: 6px 13px 7px;
+      background: var(--oc-white);
+      line-height: 1.12;
+      text-align: center;
+      overflow-wrap: normal;
+      &::after {
+        bottom: 2px;
+        left: -8px;
+        clip-path: polygon(0 80%, 60% 0, 60% 80%);
+      }
+    }
+  }
+}
+.bench-me-who {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 22px 0;
+  @media (--phone) {
+    padding: 10px 16px 0;
+  }
+  > .bi {
+    color: var(--oc-gray-5);
+  }
+}
+.bench-me-face {
+  position: relative;
+  display: block;
+  width: 84px;
+  height: 84px;
+  .zoo-cover + .bench-me-who > & {
+    margin-top: -34px;
+  }
+  > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 4px solid var(--oc-white);
+    border-radius: 20px;
+    background: var(--oc-gray-2);
+    object-fit: cover;
+  }
+}
+.bench-me-name {
+  min-width: 0;
+  > small {
+    display: block;
+    color: var(--oc-gray-6);
+    font-size: 14px;
+  }
+  > b {
+    display: block;
+    font-family: var(--font-family-display);
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+}
+.bench-me-more {
+  display: grid;
+  gap: 12px;
+  margin-top: auto;
+  padding: 14px 22px 20px;
+  @media (--phone) {
+    padding: 12px 16px 16px;
+  }
+  > .photo-actions {
+    justify-content: flex-start;
+  }
+  > .own-page {
+    max-width: none;
+    margin: 0;
+  }
+}

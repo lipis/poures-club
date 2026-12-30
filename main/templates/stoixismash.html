@@ -2,6 +2,7 @@
 
 # from 'macro/bet.html' import csrf with context
 # from 'live/board.html' import on_air
+# from 'macro/chips.html' import pile
 # from 'macro/slip.html' import chip, chip_coupon, chip_rules, coupon, guest_face, house_face, name, role, sign, slip_rules, small_face with context
 
 # block head
@@ -37,10 +38,11 @@
 # endmacro
 
 ## One of the two halves of the court: who plays there, and whoever is with them.
-## An amount in the club's poker chips, each with its colour.
-# macro pieces(amount)
-  # for value in slip_pile(amount)
-    <i class="chip-{{value}}"></i>
+## An amount in the club's poker chips, a pile of each. The ones it has none of are there for
+## smash.ts to fill.
+# macro piles(amount)
+  # for value, count in slip_piles(amount)
+    {{pile(value, count)}}
   # endfor
 # endmacro
 
@@ -53,7 +55,7 @@
     <small data-chance>{{side.percent}}% {{role(side.percent)|trim}}</small>
     <span class="smash-coins{{' is-chips' if in_chips}}" aria-hidden="true">
       # if in_chips
-        {{pieces(puts)}}
+        {{piles(puts)}}
       # else
         # for _coin in range(slip_coins(puts))
           <i></i>
@@ -135,7 +137,7 @@
 
 ## How many chips they have.
 # macro wallet()
-  <p class="smash-wallet"><span>{{_('Οι μάρκες σου')}}</span> <span class="smash-coins is-chips" aria-hidden="true">{{pieces(have)}}</span> <strong>{{have|num}} {{chip(have)}}</strong></p>
+  <p class="smash-wallet"><span>{{_('Οι μάρκες σου')}}</span> <span class="smash-coins is-chips" aria-hidden="true">{{piles(have)}}</span> <strong>{{have|num}} {{chip(have)}}</strong></p>
 # endmacro
 
 ## The way on to the roster, as a ticket: for whoever isn't on it.

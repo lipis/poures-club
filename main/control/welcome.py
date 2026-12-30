@@ -189,12 +189,12 @@ def tennis_home(user_db, own_home=True):
     birthday_rows=club_home.birthday_rows(user_db) if own_home else [],
     viewer_db=user_db,
     share_title=i18n.gettext(
-      '{brand}, est. {year}: τένις, πόκερ, σκάκι κι άλλα',
+      '{brand}, est. {year}: τένις, σκάκι κι άλλα',
       brand=config.BRAND_NAME,
       year=config.FOUNDED_YEAR,
     ),
     description=i18n.gettext(
-      'Μια παρέα που παίζει μαζί από το {year}: τένις με Elo, πόκερ, σκάκι, τρέξιμο, ποδήλατο, Warcraft III και ό,τι άλλο βρεθεί.',
+      'Μια παρέα που παίζει μαζί από το {year}: τένις με Elo, σκάκι, τρέξιμο, ποδήλατο, Warcraft III και ό,τι άλλο βρεθεί.',
       year=config.FOUNDED_YEAR,
     ),
     og_image_alt=i18n.gettext('Ένα κομμάτι από κάθε club των Πουρέδων γύρω από την πατάτα.'),

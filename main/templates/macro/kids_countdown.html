@@ -1,0 +1,122 @@
+## Midnight for small children, who don't have to know how to read: a page puts it in a box of
+## any size, and everything in it is as big as the box allows (kids-countdown.css). The potato
+## climbs a ladder to a star for the whole of the last hour, and Άγιος Βασίλης goes by. Then
+## come the last ten seconds, each with as many things to count as its number, the fireworks
+## with the new year, and after a while the potato is in bed. Nothing in it says so, but
+## whatever they touch does something. site/kids-countdown.ts turns it, by the clock of the
+## device.
+# from 'macro/potato.html' import body, dressed
+
+## The cap that it sleeps with.
+# macro nightcap()
+  <path d="M14 23Q17 1 36 -3 58 -5 63 15 55 5 45 6 51 10 52.500 18 32 11 14 23z" fill="#4dabf7"/><path d="M20.500 12.500Q33 4 48 9M28.500 1.500Q36 -.500 42.500 .500" fill="none" stroke="#fff" stroke-width="3"/><path d="M14 23Q17 1 36 -3 58 -5 63 15 55 5 45 6 51 10 52.500 18 32 11 14 23z" fill="none"/>
+  <path d="M12.500 23Q31 9 52.500 15.500 58 18.500 53.500 23 32 16 14.500 29.500 8 29.500 12.500 23z" fill="#fff"/><rect x="57.500" y="12" width="10" height="10" rx="4" fill="#ffe066"/>
+# endmacro
+
+## A present, 30 wide and 30 tall.
+# macro present(x, y, paper, ribbon)
+  <g transform="translate({{x}} {{y}})"><path d="M2 9h26v21H2z" fill="{{paper}}"/><path d="M0 5h30v8H0z" fill="{{paper}}"/><path d="M12 5h6v25h-6z" fill="{{ribbon}}" stroke="none"/><path d="M15 5Q5 5 6-1 9-5 15 5 21-5 24-1 25 5 15 5z" fill="{{ribbon}}"/></g>
+# endmacro
+
+## He comes tonight, and not at Christmas: a potato with a beard, his sack and the one who
+## knows the way.
+# macro sleigh(id)
+  <svg class="kc-santa" viewBox="-4 -8 256 112" aria-hidden="true">
+    <g stroke="#343a40" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M12 52Q2 14 32 10l3-10 11 2-2 9q18 8 15 42z" fill="#f08c00"/><path d="M29 12q9 4 17 0" fill="none"/>
+      <svg x="42" y="-6" width="66" height="66" viewBox="3 -5 58 58">{{body(id ~ '-santa')}}<g stroke="#343a40" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M13 23Q8 4 30 0 48-4 56 12 60 17 66 15 60 24 53.500 19 32 11 13 23z" fill="#fa5252" transform="translate(66 0) scale(-1 1)"/><path d="M11.500 23.500Q31 9 53 15.500 58 18.500 54 23 32 16 14 30 7.500 29.500 11.500 23.500z" fill="#fff"/>
+        <path d="M10.500 34Q18 40 27 37.500q5-2.500 10 0Q46 39 54 31 58 47 47 55 32 63 19 56 8 49 10.500 34z" fill="#fff"/><path d="M27 43q5 3 9 0" fill="none"/>
+      </g></svg>
+      <path d="M8 98h96q18 0 18-16" fill="none" stroke-width="9"/><path d="M8 98h96q18 0 18-16" fill="none" stroke="#ffd43b" stroke-width="3.500"/><path d="M34 97V84M86 97V84" fill="none" stroke-width="5"/>
+      <path d="M4 40q12-5 16 8 4 12 18 12h42q12 0 14-12 1-9 10-9t10 10q-1 38-38 38H42Q6 87 1 50 0 42 4 40z" fill="#e03131"/><path d="M17 66q12 10 30 10h30q14 0 20-10" fill="none" stroke="#ffd43b"/>
+      <path d="M104 58Q140 78 176 56" fill="none" stroke="#ffd43b"/>
+      <path d="M168 72l-12 16M178 74l-6 20M200 72l8 18M208 68l17 10" fill="none" stroke-width="9.500"/><path d="M168 72l-12 16M178 74l-6 20M200 72l8 18M208 68l17 10" fill="none" stroke="#d9480f" stroke-width="3.500"/>
+      <path d="M161 50l-9-6 2 11z" fill="#fff"/><path d="M212 18q-7-7-4-18M208 9l-9-3M221 16q0-9 7-15M223 7l10 1" fill="none" stroke-width="7.500"/><path d="M212 18q-7-7-4-18M208 9l-9-3M221 16q0-9 7-15M223 7l10 1" fill="none" stroke="#ffd8a8" stroke-width="3"/>
+      <path d="M158 60q0-15 16-15h22q5-9 9-21 4-9 14-7l16 5q9 3 7 9-2 6-9 6h-9q-3 9-5 17-2 20-21 21h-26q-14-1-14-15z" fill="#e8590c"/><path d="M200 44l12 5" fill="none" stroke="#fa5252" stroke-width="5"/>
+      <rect x="216" y="23" width="4.500" height="6.500" rx="2.200" fill="#343a40" stroke="none"/><rect x="235" y="21" width="11" height="11" rx="4.500" fill="#fa5252"/>
+    </g>
+  </svg>
+# endmacro
+
+## Asleep, with everything up to the nose under the covers. It keeps its shades on. has_gifts:
+## he has been here.
+# macro in_bed(id, has_gifts=false)
+  <svg class="kc-bed" viewBox="0 0 240 150" aria-hidden="true">
+    <g stroke="#343a40" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M14 142V40q0-14 14-14h8q12 0 12 14v102z" fill="#d9480f"/><path d="M194 142V76q0-10 10-10h10q12 0 12 12v64z" fill="#d9480f"/>
+      <path d="M44 112h154v22H44z" fill="#e8590c"/>
+      <path d="M46 78q-2-18 18-18h40q16 0 14 20l-4 32H46z" fill="#fff"/>
+    </g>
+    <svg x="46" y="14" width="92" height="92" viewBox="3 -5 58 58"><g transform="rotate(-8 32 33)">{{body(id ~ '-bed')}}<g stroke="#343a40" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{nightcap()}}</g></g></svg>
+    <g class="kc-quilt" stroke="#343a40" stroke-width="4" stroke-linejoin="round">
+      <path d="M58 92q10-10 34-9 26 3 44-3 34-10 58 6 6 6 6 20v18H52v-18q0-8 6-14z" fill="#f783ac"/>
+      <path d="M58 92q10-10 34-9 26 3 44-3 34-10 58 6 4 4 5 12-30-14-66-5-22 5-46 2-20-1-33 9 1-8 6-12z" fill="#fff0f6"/>
+      <path d="M84 104l2.600 5.300 5.800.800-4.200 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800-4.200-4.100 5.800-.800zM128 100l2.600 5.300 5.800.800-4.200 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800-4.200-4.100 5.800-.800zM172 100l2.600 5.300 5.800.800-4.200 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800-4.200-4.100 5.800-.800z" fill="#ffe066" stroke="none"/>
+    </g>
+    # if has_gifts
+      <g stroke="#343a40" stroke-width="3.500" stroke-linejoin="round">{{present(6, 116, '#38d9a9', '#fff')}}{{present(198, 114, '#ff6b6b', '#ffe066')}}{{present(168, 120, '#748ffc', '#ffd43b')}}</g>
+    # endif
+  </svg>
+  <p class="kc-zzz" aria-hidden="true"><b>z</b><b>z</b><b>z</b></p>
+# endmacro
+
+# macro burst(turns=12)
+  <svg class="kc-burst" viewBox="-50 -50 100 100" aria-hidden="true">
+    # for turn in range(turns)
+      <path transform="rotate({{turn * 360 / turns}})" d="M0 -9V-{{46 if loop.index % 2 else 34}}"/>
+    # endfor
+  </svg>
+# endmacro
+
+## at: the moment itself, as 2026-12-31T22:00:00Z, or nothing for midnight where they are.
+## year: the one that comes. label: all of it in words, for whoever can't see it. now: only
+## this one part of it ('bed'), and no clock. is_green: no snow, for the rest of the year. What
+## a page has to say on top of it, such as a flag, goes in the call.
+# macro countdown(year, at='', label='', now='', is_green=false, id='kc')
+  <div class="kids-count {{'is-green' if is_green}}" {{'data-kids-countdown' if not now}} data-at="{{at}}" data-year="{{year}}" data-now="{{now or 'wait'}}" role="img" aria-label="{{label or year}}">
+    <div class="kc-sky" aria-hidden="true">
+      <svg class="kc-stars" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice">
+        # for x, y, size in [(18, 20, 3), (52, 44, 2), (88, 14, 2.5), (121, 52, 2), (150, 22, 3), (187, 40, 2), (214, 12, 2.5), (246, 48, 3), (281, 18, 2), (305, 58, 2.5), (30, 86, 2), (104, 92, 2.5), (170, 80, 2), (226, 90, 2.5), (292, 100, 2), (66, 118, 2)]
+          <path transform="translate({{x}} {{y}}) scale({{size}})" d="M0-2L.6-.6 2 0 .6.6 0 2-.6.6-2 0-.6-.6z"/>
+        # endfor
+      </svg>
+      <svg class="kc-moon" viewBox="0 0 64 64"><path d="M10.500 34c-1.200-9.500 5-18 15-19.500 6-.900 9.500 2.600 14.500 2.300 8.500-.500 14.500 5 14.500 13.200 0 9.500-8 16.500-18 17.500-6.500.700-10-1.300-15.500-1.500-6.300-.300-9.800-5.500-10.500-12z"/><path d="M24 27q3 2 6 0M40 34q2.500 1.800 5 0M27 39q2 1.500 4 0"/></svg>
+    </div>
+    {{sleigh(id)}}
+    <div class="kc-works" aria-hidden="true">{% for n in range(6) %}{{burst(12 if n % 2 else 14)}}{% endfor %}</div>
+    <svg class="kc-town" viewBox="0 0 400 130" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <path class="kc-far" d="M0 78Q60 48 130 70 210 92 290 62 350 42 400 66V130H0z"/>
+      <g stroke="#343a40" stroke-width="2.500" stroke-linejoin="round">
+        # for x, y, wall, roof in [(24, 58, '#ff8787', '#c92a2a'), (232, 56, '#ffd43b', '#e67700'), (284, 44, '#63e6be', '#087f5b'), (338, 50, '#faa2c1', '#a61e4d')]
+          <path d="M{{x + 27}} {{y - 14}}v-16h8v22z" fill="{{roof}}"/><path d="M{{x}} {{y}}h44v44H{{x}}z" fill="{{wall}}"/><path d="M{{x - 5}} {{y + 1}}L{{x + 22}} {{y - 22}} {{x + 49}} {{y + 1}}z" fill="{{roof}}"/><path d="M{{x + 5}} {{y - 7.500}}L{{x + 22}} {{y - 22}} {{x + 39}} {{y - 7.500}}q-6 5-10 0-5 5-9 0-5 5-9 0-3 3-6 0z" class="kc-cap"/>
+          <path class="kc-window" d="M{{x + 7}} {{y + 9}}h11v12H{{x + 7}}zM{{x + 26}} {{y + 9}}h11v12H{{x + 26}}z"/><path d="M{{x + 17}} {{y + 27}}h11v17H{{x + 17}}z" fill="{{roof}}"/>
+        # endfor
+      </g>
+      <path class="kc-hill" d="M0 104Q90 74 190 94 300 116 400 88V130H0z"/><path class="kc-near" d="M0 116Q120 98 230 112 320 122 400 106V130H0z"/>
+    </svg>
+
+    <div class="kc-climb" aria-hidden="true">
+      <svg class="kc-star" viewBox="0 0 100 100"><path d="M50 8L61.800 35.800 91.800 38.400 69 58.200 75.900 87.600 50 72 24.100 87.600 31 58.200 8.200 38.400 38.200 35.800z"/><path d="M50 8L61.800 35.800 91.800 38.400 69 58.200 75.900 87.600 50 72 24.100 87.600 31 58.200 8.200 38.400 38.200 35.800z"/><rect x="39" y="42" width="6" height="9" rx="3"/><rect x="55" y="42" width="6" height="9" rx="3"/><path d="M42 57q8 7 16 0"/></svg>
+      <i class="kc-ladder"></i>
+      <div class="kc-potato"><svg viewBox="0 -8 68 62">{{body(id ~ '-up')}}<g stroke="#343a40" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{nightcap()}}</g></svg></div>
+    </div>
+    <p class="kc-clock" aria-hidden="true"></p>
+
+    <div class="kc-ten" aria-hidden="true">
+      <b class="kc-number"></b>
+      <div class="kc-things"></div>
+      <div class="kc-one">{{dressed('', id ~ '-one')}}</div>
+    </div>
+
+    <div class="kc-party" aria-hidden="true">
+      <p class="kc-year">{% for digit in year ~ '' %}<b>{{digit}}</b>{% endfor %}</p>
+      <div class="kc-jump">{{dressed('year', id ~ '-party')}}</div>
+    </div>
+    <div class="kc-night" aria-hidden="true">{{in_bed(id, not now)}}</div>
+    <div class="kc-snow" aria-hidden="true">{% for n in range(18) %}<i></i>{% endfor %}</div>
+    # if caller
+      <div class="kc-where">{{caller()}}</div>
+    # endif
+  </div>
+# endmacro

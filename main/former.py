@@ -32,6 +32,7 @@ class FormerMember:
   streak = 0
   seen = None
   country = ''  # no flag next to them
+  chess_flag = ''  # and in chess the one of the club
 
   def __init__(self, key=None):
     self.key = key

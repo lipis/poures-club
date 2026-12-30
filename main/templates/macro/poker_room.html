@@ -1,6 +1,7 @@
 ## The card room under the pub, from the chair of whoever looks (Lipis, 2026-12-30): the
 ## others at the table as their characters, the owner in the middle, and in their own hands
 ## the last hand of Rounders, 8♠ 9♠ on 6♦ 7♠ 10♥ 2♣ A♠. The looks are in poker-room.css.
+# from 'macro/chips.html' import INKS
 # from 'macro/persona.html' import face with context
 # from 'macro/poker_boss.html' import boss
 # from 'macro/poker_door.html' import sign, street, taxi
@@ -22,11 +23,12 @@
   </g>
 # endmacro
 
-## Chips, one on the other, seen from a little higher than the table.
-# macro chips(x, y, tall, fill, wide=26)
+## The club's own chips (poures_chips.py), one on the other, seen from a little higher than the table.
+# macro chips(x, y, tall, value, wide=26)
+  # set fill, mark = INKS[value]
   <g stroke="#212529" stroke-width="2.200" stroke-linejoin="round">
     # for n in range(tall)
-      <rect x="{{x}}" y="{{y - 6 * n}}" width="{{wide}}" height="7" rx="3" fill="{{fill}}"/><path d="M{{x + wide * 0.26}} {{y - 6 * n}}v7M{{x + wide * 0.74}} {{y - 6 * n}}v7" stroke="#fff" stroke-width="{{wide * 0.13}}"/>
+      <rect x="{{x}}" y="{{y - 6 * n}}" width="{{wide}}" height="7" rx="3" fill="{{fill}}"/><path d="M{{x + wide * 0.26}} {{y - 6 * n}}v7M{{x + wide * 0.74}} {{y - 6 * n}}v7" stroke="{{mark}}" stroke-width="{{wide * 0.13}}"/>
     # endfor
     <path d="M{{x}} {{y + 3.500 - 6 * (tall - 1)}}q0-6 6-6h{{wide - 12}}q6 0 6 6z" fill="{{fill}}"/>
   </g>
@@ -95,7 +97,7 @@
       </g>
       <path d="M-30 520V436Q-22 352 80 338 180 326 280 326T480 338Q582 352 590 436V520" fill="none" stroke="#8ce99a" stroke-width="2" opacity=".5"/>
       ## What everybody has in front of them.
-      {{chips(118, 322, 4, '#f03e3e')}}{{chips(148, 326, 2, '#228be6')}}{{chips(398, 322, 5, '#212529')}}{{chips(368, 326, 3, '#f03e3e')}}{{chips(4, 366, 3, '#228be6', 30)}}{{chips(38, 372, 5, '#212529', 30)}}{{chips(524, 366, 4, '#f03e3e', 30)}}{{chips(490, 372, 2, '#7048e8', 30)}}
+      {{chips(118, 322, 4, 25)}}{{chips(148, 326, 2, 100)}}{{chips(398, 322, 5, 1000)}}{{chips(368, 326, 3, 25)}}{{chips(4, 366, 3, 100, 30)}}{{chips(38, 372, 5, 1000, 30)}}{{chips(524, 366, 4, 25, 30)}}{{chips(490, 372, 2, 500, 30)}}
       # if owner
         ## His crisps.
         <g transform="translate(300 262) rotate(9)" stroke="#212529" stroke-width="2.600" stroke-linejoin="round"><path d="M0 4l5-4 5 4 5-4 5 4 5-4 5 4 3 44H-3z" fill="#fcc419"/><path d="M4 16H28V34H3z" fill="#e03131"/></g>
@@ -108,11 +110,11 @@
         # endfor
       </g>
       ## In his place he splashes the pot whenever he likes.
-      # for x, y, fill in [(118, 398, '#212529'), (166, 402, '#228be6'), (92, 410, '#f03e3e'), (140, 412, '#f03e3e'), (188, 416, '#212529'), (112, 424, '#7048e8'), (158, 426, '#f03e3e'), (386, 398, '#f03e3e'), (420, 406, '#212529'), (368, 412, '#228be6'), (400, 420, '#7048e8')]
-        {{chips(x, y, 1, fill)}}
+      # for x, y, value in [(118, 398, 1000), (166, 402, 100), (92, 410, 25), (140, 412, 25), (188, 416, 1000), (112, 424, 500), (158, 426, 25), (386, 398, 25), (420, 406, 1000), (368, 412, 100), (400, 420, 500)]
+        {{chips(x, y, 1, value)}}
       # endfor
       ## What whoever looks has in front of them, and their hands.
-      {{chips(448, 446, 6, '#fcc419', 34)}}{{chips(488, 452, 4, '#f03e3e', 34)}}{{chips(528, 448, 7, '#212529', 34)}}
+      {{chips(448, 446, 6, 500, 34)}}{{chips(488, 452, 4, 25, 34)}}{{chips(528, 448, 7, 1000, 34)}}
       <g class="proom-mine">
         <g class="proom-cards is-big">
           {{card('8', 'spade', 'translate(216 414) rotate(-9) scale(1.560)')}}{{card('9', 'spade', 'translate(272 404) rotate(7) scale(1.560)')}}

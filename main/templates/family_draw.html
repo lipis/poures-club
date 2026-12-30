@@ -4,7 +4,8 @@
 ## The table where a small one draws (family_room.py): the sheet of paper, or a wall for a
 ## teenager, and next to it all there is to draw with. No words for what a picture says, as
 ## not everybody here reads. It moves in site/family-easel.ts, and what they draw hangs on
-## the fridge with one button.
+## the fridge with one button. A card for the new year goes in its envelope with it, until
+## midnight (family_midnight.py).
 
 # block head
   <meta name="robots" content="noindex, nofollow">
@@ -21,11 +22,15 @@
 }
 
 # block content
-  <main class="easel is-{{'wall' if night else 'paper'}}" {{fam.wall(toy)}}>
-    <form class="easel-table" method="POST" hx-boost="false" data-easel='{{table|tojson}}' data-artist="{{person.id}}" data-to="{{url_for('family')}}#fridge" data-theirs data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}" data-full="{{_('Γέμισε το χαρτί!')}}">
+  # set home = url_for('family') ~ ('#eve' if year else '#fridge')
+  <main class="easel is-{{'wall' if night else 'paper'}} {{'is-card' if year}}" {{fam.wall(toy)}}>
+    <form class="easel-table" method="POST" hx-boost="false" data-easel='{{table|tojson}}' data-artist="{{person.id}}" {% if year %}data-card="{{year}}"{% endif %} data-to="{{home}}" data-theirs data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}" data-full="{{_('Γέμισε το χαρτί!')}}">
       {{tap.csrf_token}}
       <input type="hidden" name="sheet" value="{{sheet}}">
-      <a class="easel-key easel-close" href="{{url_for('family_life', username=person.username)}}" title="{{_('Κλείσιμο')}}" aria-label="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></a>
+      # if year
+        <input type="hidden" name="card" value="{{year}}">
+      # endif
+      <a class="easel-key easel-close" href="{{home if year else url_for('family_life', username=person.username)}}" title="{{_('Κλείσιμο')}}" aria-label="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></a>
       # include 'bit/tune_in_slot.html'
       <div class="easel-stand">
         <div class="easel-sheet" role="img" aria-label="{{_('Ζωγραφιά: {name}', name=person.nickname)}}">{{blank}}</div>
@@ -43,7 +48,11 @@
           <button type="button" class="crayon" data-tool="{{key}}" data-hue="{{key}}" data-ink="{{room.ink_of(key, night)}}" aria-pressed="false" title="{{name}}" aria-label="{{name}}"></button>
         # endfor
       </div>
-      <button type="submit" class="easel-hang" title="{{_('Κρέμασέ την στο ψυγείο')}}" disabled><span aria-hidden="true">🧲</span> {{_('Στο ψυγείο!')}}</button>
+      # if year
+        <button type="submit" class="easel-hang" title="{{_('Κρύψε την ως τα μεσάνυχτα')}}" disabled><span aria-hidden="true">💌</span> {{_('Στον φάκελο!')}}</button>
+      # else
+        <button type="submit" class="easel-hang" title="{{_('Κρέμασέ την στο ψυγείο')}}" disabled><span aria-hidden="true">🧲</span> {{_('Στο ψυγείο!')}}</button>
+      # endif
     </form>
   </main>
 # endblock

@@ -461,6 +461,19 @@ def admin_cron_live_forgotten():
   return line
 
 
+@app.route('/admin/cron/chess/')
+@auth.cron_required
+def admin_cron_chess():
+  """Every hour: the games of the World Championship that ended while nobody was watching
+  (chess_store.look), and once a year the end of the tour, for whoever plays for the title
+  (chess_notify.tour_is_over)."""
+  import chess_store
+
+  line = 'cron.chess games=%d told=%d' % chess_store.hourly()
+  logging.info(line)
+  return line
+
+
 @app.route('/admin/cron/panta-rhei/')
 @auth.cron_required
 def admin_cron_panta_rhei():
