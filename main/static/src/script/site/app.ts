@@ -16,6 +16,7 @@ import {initClock24} from './clock24';
 import {initContactPick} from './contact-pick';
 import {initContacts} from './contacts';
 import {initCtu} from './ctu';
+import {initDayLewis} from './day-lewis';
 import {initDinner} from './dinner';
 import {initDuo} from './duo';
 import {initFar} from './far';
@@ -34,7 +35,12 @@ import {initRoad} from './road';
 import {initRockets} from './rockets';
 import {initSanta} from './santa';
 import {initEggs, initEggsPage} from './eggs';
-import {initFamilyCalls, initFamilyClocks, initFamilyLift} from './family';
+import {
+  initFamilyCalls,
+  initFamilyClocks,
+  initFamilyLift,
+  initFamilyRelations,
+} from './family';
 import {initFamilyBell} from './family-bell';
 import {initFamilyCohorts} from './family-cohorts';
 import {initFamilyDoor} from './family-door';
@@ -148,6 +154,7 @@ export const initPage = (): void => {
   initFamilyEasel();
   initFamilyLetter();
   initFamilyLift();
+  initFamilyRelations();
   initFamilyRoom();
   initFamilyToys();
   initFar();
@@ -173,6 +180,7 @@ export const initPage = (): void => {
   initPantaRhei();
   initPhotoNudge();
   initPicasso();
+  initDayLewis();
   initProfile();
   initPush();
   initPoker();

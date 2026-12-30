@@ -1,18 +1,9 @@
 # extends 'base.html'
+# import 'macro/athlete_animal.html' as zoo
 # import 'macro/club_join.html' as joining
 # import 'macro/one_of.html' as picks
 # import 'macro/team.html' as box
 # import 'macro/watch.html' as watch
-
-## A row leads to where the record is on Garmin. What came in a file is nowhere else,
-## so it leads to whoever ran it.
-# macro row_to(row)
-  # if row.url
-href="{{row.url}}" target="_blank" rel="noopener"
-  # else
-href="{{url_for('player_profile', username=row.member.username)}}"
-  # endif
-# endmacro
 
 # block content
   <div class="row history-page garmin-page garmin-{{club}}">
@@ -149,7 +140,7 @@ href="{{url_for('player_profile', username=row.member.username)}}"
               # if board.note
                 <p class="garmin-counts">{{_(board.note)}}</p>
               # endif
-              <a class="garmin-top" {{row_to(top)}}>
+              <a class="garmin-top" href="{{athlete_url(top.member)}}">
                 {% call founder_avatar(top.member) %}<img class="garmin-avatar" src="{{top.member.avatar_url_size(96)}}" alt="" loading="lazy" {{'data-sub3' if top is sameas egg}}>{% endcall %}
                 <span class="garmin-who">
                   <span class="garmin-line"><b>{{founder_name(top.member, top.member.nickname or top.member.name)}}</b>
@@ -184,7 +175,7 @@ href="{{url_for('player_profile', username=row.member.username)}}"
                 <ol class="garmin-rows" start="2">
                   # for row in board.rows[1:]
                     <li>
-                      <a {{row_to(row)}} title="{{row.name or ''}}">
+                      <a href="{{athlete_url(row.member)}}" title="{{row.name or ''}}">
                         <span class="garmin-rank">{{loop.index + 1}}</span>
                         {% call founder_avatar(row.member) %}<img class="garmin-avatar" src="{{row.member.avatar_url_size(48)}}" alt="" loading="lazy" {{'data-sub3' if row is sameas egg}}>{% endcall %}
                         <span class="garmin-name">{{founder_name(row.member, row.member.nickname or row.member.name)}}</span>
@@ -228,28 +219,28 @@ href="{{url_for('player_profile', username=row.member.username)}}"
           # if hidden
             <p><span class="bi bi-eye-slash"></span> {{_('Κρυφά ρεκόρ')}}:
               # for member in hidden
-                <a href="{{url_for('player_profile', username=member.username)}}">{{member.nickname or member.name}}</a>{{', ' if not loop.last}}
+                <a href="{{athlete_url(member)}}">{{member.nickname or member.name}}</a>{{', ' if not loop.last}}
               # endfor
             </p>
           # endif
           # if pending
             <p><span class="bi bi-hourglass-split"></span> {{_('Περιμένουν το επόμενο τράβηγμα από το Garmin')}}:
               # for member in pending
-                <a href="{{url_for('player_profile', username=member.username)}}">{{member.nickname or member.name}}</a>{{', ' if not loop.last}}
+                <a href="{{athlete_url(member)}}">{{member.nickname or member.name}}</a>{{', ' if not loop.last}}
               # endfor
             </p>
           # endif
           # if without
             <p><span class="bi bi-slash-square"></span> {{_('Χωρίς ρεκόρ ακόμα')}}:
               # for member in without
-                <a href="{{url_for('player_profile', username=member.username)}}">{{member.nickname or member.name}}</a>{{', ' if not loop.last}}
+                <a href="{{athlete_url(member)}}">{{member.nickname or member.name}}</a>{{', ' if not loop.last}}
               # endfor
             </p>
           # endif
           # if unlinked
             <p><span class="bi bi-smartwatch"></span> {{_('Δεν έχουν πει ακόμα από πού έρχονται τα δικά τους')}}:
               # for member in unlinked
-                <a href="{{url_for('player_profile', username=member.username)}}">{{member.nickname or member.name}}</a>{{', ' if not loop.last}}
+                <a href="{{athlete_url(member)}}">{{member.nickname or member.name}}</a>{{', ' if not loop.last}}
               # endfor
             </p>
           # endif
@@ -269,6 +260,17 @@ href="{{url_for('player_profile', username=row.member.username)}}"
             <span class="bi bi-chevron-right"></span>
           </a>
         # endfor
+        # set animals = herd_animals()
+        # if animals
+          <a href="{{url_for('athletes')}}">
+            <span class="zoo-mark">{{zoo.animal(animals[0].key)}}</span>
+            <span class="clubs-next-text">
+              <b>{{_('Το κοπάδι')}}</b>
+              <small>{{_('Τι ζώο είναι ο καθένας')}}</small>
+            </span>
+            <span class="bi bi-chevron-right"></span>
+          </a>
+        # endif
       </nav>
     </div>
   </div>

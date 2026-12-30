@@ -57,7 +57,12 @@
       # endif
     # endset
     # call fam.letter(person, toy, line, words|length)
-      # if opens
+      # if moves_in
+        <form method="POST" action="{{url_for('family_homes_enter')}}">
+          {{undo_form().csrf_token}}
+          <button class="btn btn-lg btn-primary btn-block post-in" name="home" value="{{moves_in}}">{{_('Πάμε μέσα')}} <span class="bi bi-door-open-fill" aria-hidden="true"></span></button>
+        </form>
+      # elif opens
         <a class="btn btn-lg btn-primary btn-block post-in" href="{{opens}}">{{_('Πάμε μέσα')}} <span class="bi bi-door-open-fill" aria-hidden="true"></span></a>
       # else
         # if helped

@@ -2,7 +2,8 @@
 exists, the admins and the other families too: signed out they lead to the sign-in,
 whatever they are, and signed in they are not found. Only an invitation opens before
 that. The rooms of the small ones are in control/family_room.py, space is in
-control/family_space.py, and the generations by name are in control/family_cohorts.py."""
+control/family_space.py, the generations by name are in control/family_cohorts.py, and
+the list of all the houses is in control/family_homes.py."""
 
 from datetime import datetime
 from datetime import timedelta
@@ -25,6 +26,7 @@ import family_card
 import family_clock
 import family_cohorts
 import family_contacts
+import family_homes
 import family_room
 import family_space
 import family_tour
@@ -68,15 +70,53 @@ def family_guest():
   return family.Person(person_db)
 
 
+# flask.session[HOUSE]: the house that a member is in, when there is more than one for them:
+# another family they are in too, or one they have a key to (family_homes.py).
+HOUSE = 'family_house'
+
+
 def family_person():
-  """Who the one looking is in the family, or None."""
+  """Who the one looking is in the family, or None. In a house of others, with a key, that is
+  its keeper, and `guest` is who they are."""
 
   def find():
-    if auth.is_logged_in():
-      return family.of_member(auth.current_user_db())
-    return family_guest()
+    if not auth.is_logged_in():
+      return family_guest()
+    home, people = flask.session.get(HOUSE), family.everywhere_of(auth.current_user_db())
+    if home and people and not any(one.home == home for one in people):
+      keeper = family_homes.keeper_of(home)
+      guest = next((one for one in people if family_homes.has_key(one, keeper)), None)
+      if guest:
+        keeper.guest = guest
+        return keeper
+    return next((one for one in people if one.home == home), next(iter(people), None))
 
   return once('family_person', auth.current_user_id(), find)
+
+
+def lives_in(home):
+  """Who the one looking is in that house, or None. Its keeper is one of them before they have
+  come in, too."""
+  if auth.is_logged_in():
+    people = family.everywhere_of(auth.current_user_db(), new=True)
+  else:
+    people = [one for one in [family_guest()] if one]
+  return next((one for one in people if one.home == home), None)
+
+
+def has_key(keeper):
+  """Whether the one looking may go into the house of that keeper, who isn't them."""
+  people = family.everywhere_of(auth.current_user_db()) if auth.is_logged_in() else []
+  return any(family_homes.has_key(one, keeper) for one in people)
+
+
+def other_houses(me):
+  """The keepers of the houses that they can go to from this one: of the other families they
+  are in, or back to their own."""
+  if not auth.is_logged_in():
+    return []
+  homes = [one.home for one in family.everywhere_of(auth.current_user_db())]
+  return [family_homes.keeper_of(home) for home in homes if home != me.home]
 
 
 def looked_after():
@@ -147,7 +187,10 @@ def only_looking():
   if rule.endpoint == 'profile' and own_room():
     return flask.redirect(own_room())
   keeper = family.keeper(family.everyone(person.home))
-  flask.flash(_('Αυτό το κάνει για σένα ο {name}.', name=keeper.nickname), category='info')
+  text = 'Αυτό το κάνει για σένα ο {name}.'
+  if keeper.relation.sex == 'f':
+    text = 'Αυτό το κάνει για σένα η {name}.'
+  flask.flash(_(text, name=keeper.nickname), category='info')
   return back()
 
 
@@ -313,6 +356,22 @@ class PersonForm(RelationForm):
       raise wtforms.validators.ValidationError('Αυτή η ημερομηνία δεν γίνεται.')
 
 
+class BirthdayForm(flask_wtf.FlaskForm):
+  """Of whoever has none on their profile, for this house only. It changes nothing there."""
+
+  birthday = wtforms.DateField('Γενέθλια', [wtforms.validators.Optional()])
+  validate_birthday = PersonForm.validate_birthday
+
+
+class MemberForm(RelationForm, BirthdayForm):
+  """A member of the club, who has the rest on their profile."""
+
+  def __init__(self, people, person, **kwargs):
+    super().__init__(people, person, **kwargs)
+    if person.keeps_birthday:
+      del self.birthday
+
+
 class EditForm(PersonForm):
   """What somebody's own page or a small one's asks for, so not while adding them. A
   parent has all of it, but for what the keeper says: who is who in the family."""
@@ -352,13 +411,14 @@ class ContactPicker(Picker, name='family'):
   def __init__(self):
     members = google_contacts.Members(model.User.query())
     people, me = at_home()
-    self.known = family_contacts.Family(people + family.waiting(me.home), members)
+    everybody, is_first = people + family.waiting(me.home), me.home == family.KEEPER
+    self.known = family_contacts.Family(everybody, members, is_first=is_first)
     self.taken = {person.username for person in self.known.people}
 
   @staticmethod
   def may_pick():
     person = family_person()
-    return bool(person and person.is_keeper)
+    return bool(person and person.is_keeper and auth.is_logged_in())
 
   def row(self, contact):
     person = self.known.who(contact)
@@ -446,18 +506,27 @@ def at_home():
   people = family.everyone(me.home)
   if not any(person.is_keeper for person in people):
     people.append(me)
-  return people, next(person for person in people if person.id == me.id)
+  here = next(person for person in people if person.id == me.id)
+  here.guest = me.guest
+  return people, here
 
 
 ###############################################################################
 # The page
 ###############################################################################
 def private(template, html_class='', **values):
-  """A page that nothing on the way keeps a copy of."""
-  html_class = ('family-page ' + html_class).strip()
+  """A page that nothing on the way keeps a copy of. With more than one house for them, it
+  says on top in which they are (bit/house_bar.html)."""
+  me = family_person()
   response = flask.make_response(
     flask.render_template(
-      template, html_class=html_class, panta_rhei=panta_rhei, cohorts=family_cohorts, **values
+      template,
+      html_class=('family-page ' + html_class).strip(),
+      panta_rhei=panta_rhei,
+      cohorts=family_cohorts,
+      in_house=family_homes.keeper_of(me.home) if me else None,
+      other_houses=other_houses(me) if me else [],
+      **values,
     )
   )
   response.headers['Cache-Control'] = 'private, no-store'
@@ -476,9 +545,35 @@ def cards_of(me, people, today):
 FRESH = 3  # days that a new drawing is on top of the page for
 
 
+# {a relation: what is next to it}, those that fill most of a new house.
+PICKS = (
+  ('daughter', '👧'),
+  ('son', '👦'),
+  ('husband', '👨'),
+  ('wife', '👩'),
+  ('mother', '👵'),
+  ('father', '👴'),
+  ('mother-in-law', '🧓'),
+  ('father-in-law', '👨‍🦳'),
+  ('sister', '👱‍♀️'),
+  ('brother', '👱‍♂️'),
+)
+
+
+def picks_for(keeper):
+  """PICKS without the one of the two that they don't have."""
+  other = 'wife' if keeper.relation.sex == 'f' else 'husband'
+  return [(key, icon) for key, icon in PICKS if key != other]
+
+
+ADDED = 'family_added'  # in flask.session: whom the keeper has just put in
+MOVES_IN = 7  # days that whoever has a new house is busy putting people in it
+
+
 def page(form=None, link=None):
   people, me = at_home()
   waiting = family_contacts.waiting(me)[0] if me.is_keeper else []
+  added = flask.session.pop(ADDED, None)
   if me.is_keeper:
     form = form or PersonForm(people, formdata=None)
     link = link or LinkForm(formdata=None)
@@ -491,6 +586,7 @@ def page(form=None, link=None):
   generations = family.generations(people)
   fridge = family.fridge(people, today)
   santa = family_space.santa(now)
+  keeper, keepers = family.keeper(people), family_homes.everyone()
   return private(
     'family.html',
     'santa-page' if santa else '',
@@ -501,7 +597,15 @@ def page(form=None, link=None):
     lives=lives,
     uncles=family.uncles(people, lives),
     seen={person.id: kin.seen_by(me, person, people) for person in people},
-    keeper=family.keeper(people),
+    keeper=keeper,
+    keys=family_homes.keys(keeper, keepers),
+    heads=family_homes.heads(me, keepers) if me.is_keeper and not me.guest else [],
+    keeps_the_list=family_homes.keeps_the_list(me.guest or me),
+    moves_in=me.is_keeper and bool(me.db.came) and (now - me.db.came).days < MOVES_IN,
+    added=next((person for person in people if person.id == added), None),
+    birthday_form=BirthdayForm(formdata=None) if me.is_keeper and not me.birthday else None,
+    picks=picks_for(me) if me.is_keeper and me.home != family.KEEPER else (),
+    relation_name=lambda key: kin.BY_KEY[key].name,
     years=family_years.history(photo_dbs, people, now),
     adds_photos=family.adds_photos(me, today),
     may_change={db.key.id() for db in photo_dbs if family.may_change(me, db, today)},
@@ -513,7 +617,7 @@ def page(form=None, link=None):
     tap=TapForm(),
     me=me,
     look=family_clock.LOOKS[me.relation.row],
-    rings=family.rings(me, me, people, today),
+    rings=family.rings(me, me, people, today) and not me.guest,
     runs=cards_of(me, people, today),
     fridge=fridge,
     fresh=[one for one in fridge if one.person.id != me.id and (today - one.day).days < FRESH],
@@ -578,7 +682,22 @@ def family_add():
   family.settle(people)
   begin()
   person_db.put()
-  flask.flash(_('Στην οικογένεια: {name}.', name=person_db.nickname), category='success')
+  # The page says so next to the form, where they are, for the next one.
+  flask.session[ADDED] = person_db.key.id()
+  return back()
+
+
+@app.route('/family/birthday/', methods=['POST'])
+@keeper_only
+def family_birthday():
+  """Of the keeper, who has no card to write on."""
+  form = BirthdayForm()
+  me = family_person()
+  if form.validate_on_submit() and form.birthday.data and not me.keeps_birthday:
+    begin()
+    keep(me.db, birthday=form.birthday.data)
+  elif form.birthday.errors:
+    flask.flash(_('Αυτή η ημερομηνία δεν γίνεται.'), category='danger')
   return back()
 
 
@@ -625,11 +744,13 @@ def family_edit(person_id):
   # The rest of a member is theirs, on their own profile. For a parent that is all.
   if person.user_db and not me.is_keeper:
     flask.abort(404)
-  form = RelationForm(people, person) if person.user_db else EditForm(people, person, me)
+  form = MemberForm(people, person) if person.user_db else EditForm(people, person, me)
   if form.validate_on_submit():
     family.settle(people)
     if person.user_db:
       form.relate(person.db)
+      if 'birthday' in form:
+        person.db.birthday = form.birthday.data
     else:
       fill(person.db, form)
     if 'adds_photos' in form:
@@ -722,9 +843,13 @@ def letter_of(person, people, sender=None):
   life = family.life_of(person)
   toy = life and life.toy
   wrote = (one for one in people if one.id == person.db.sender)
+  opener = None
+  if person.is_keeper:  # a house of their own
+    sender, opener = sender or family_homes.sender_of(person), family_homes.opener()
   return {
     'person': person,
     'sender': sender or next(wrote, None) or family.keeper(people),
+    'opener': opener,  # who else has a key to it
     'toy': toy,
     'look': toy.look if toy else family_clock.LOOKS[person.relation.row],
     'in_a_row': summits.in_a_row,
@@ -747,6 +872,9 @@ def family_letter(person_id):
   people, me, person = whose_card(person_id)
   today = slam_store.today()
   if flask.request.method == 'POST':
+    # It is from the keeper, whoever else has a key.
+    if me.guest:
+      flask.abort(404)
     form = LetterForm()
     if not form.validate_on_submit():
       flask.abort(400)
@@ -795,14 +923,20 @@ def family_invitation(token):
   people, person = invited(token)
   if not person:
     return back()
-  me, today = family_person(), slam_store.today()
-  if me and me.home != person.home:
-    me = None
+  me, today = lives_in(person.home), slam_store.today()
+  here = family_person()
+  if not me and here and here.home == person.home:
+    me = here  # with a key, as its keeper
+  with_key = person.is_keeper and has_key(person)
   # Somebody else's, and they are in the club with another account.
-  if not me and auth.is_logged_in() and not family.unopened(person.db):
+  if not me and not with_key and auth.is_logged_in() and not family.unopened(person.db):
     flask.abort(404)
   small = family.younger(person, family_clock.GROWN, today)
-  if me and me.id == person.id:
+  if person.is_keeper:
+    if here and here.id == person.id and not here.guest and person.db.came:
+      return back()
+    opens = None  # the door of a new house is another one: moves_in
+  elif me and me.id == person.id:
     if person.db.came:
       return back()
     opens = flask.url_for('family_tour')  # a member of the club, signed in already
@@ -810,7 +944,7 @@ def family_invitation(token):
     # They open it with a child, or the keeper sees what goes out.
     opens = flask.url_for('family_tour_of', username=person.username)
     if family.rings(me, person, people, today) and not person.db.face:
-      opens = family.BELL % person.username
+      opens = family.BELL % (person.username, 'tour')
   elif me and not family.younger(me, family_clock.GROWN, today):
     return back()
   else:
@@ -825,6 +959,8 @@ def family_invitation(token):
     og_image=flask.url_for('family_invitation_card', token=token),
     helped=family.younger(person, family.ALONE, today),
     opens=opens,
+    # The house is theirs, or whoever has a key to it sees what goes out.
+    moves_in=person.home if person.is_keeper and (me or with_key) else '',
     signin_url=flask.url_for('signin_%s' % service, next=flask.request.path, remember='true'),
     **letter_of(person, people),
   )
@@ -903,7 +1039,8 @@ def tour_of(person, people, me):
     ),
     words={
       'name': person.called,
-      'keeper': keeper.nickname,
+      # Of the club next door, whoever's house this is.
+      'keeper': (family_homes.opener() or keeper).nickname,
       'founded': config.FOUNDED_YEAR,
     },
     person=person,

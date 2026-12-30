@@ -79,9 +79,10 @@ worked out again. The rules on court are on the site, at `/rules/`.
 ## Live matches
 
 Two of the players are on court, and everybody else is in the stands. Any member can
-open the match on their phone, and anybody watches, with no account: from the header of
-every page, which has the score while they play, from `/tv/`, or with the QR code. In the
-ranking whoever is on court has a ball on their face.
+open the match on their phone, also from the form for a new match: "now" is next to
+"today", and what they fill in is how it stands. Anybody watches, with no account: from
+the header of every page, which has the score while they play, from `/tv/`, or with the QR
+code. In the ranking whoever is on court has a ball on their face.
 
 1. **The score.** There are three ways to keep it: point by point, game by game or set
    by set, always in the order they were played. Anybody can switch between them in the
@@ -123,9 +124,16 @@ ranking whoever is on court has a ball on their face.
    their box.
 9. **The end.** The finished sets become a normal match, for the ranking, a bet or a
    Slam like any other. The broadcast stays, as it was counted. If it ended too early,
-   one tap and it goes on. A match that everybody forgot ends by itself, three hours
-   after the last tap.
-10. **The pictures.** Anybody can publish the match as it is at that moment, as a story
+   one tap of a player and it goes on.
+10. **Forgotten.** After half an hour without a tap a match closes by itself, whatever the
+    score is. It is off the air and nothing is saved yet, and a notification asks the two if
+    they still play. The next tap on the score puts it on again, from where it was. After
+    three hours without one it is over.
+11. **Live or over.** Whoever runs Tennis has a switch for it on every live match, however
+    long ago it was. A match that was only written down can go live too: with one tap of its
+    players for the first three hours, and of an admin at any time. If nobody counts
+    anything, the other side of the switch leaves it as it was.
+12. **The pictures.** Anybody can publish the match as it is at that moment, as a story
     or a post, and afterwards the final score with who won in front. It is the front page
     instead when the match was for a bet, or once somebody adds a photo or talks to the
     press. The link has a poster of the two, and the score only once it is final.
@@ -391,6 +399,17 @@ records come from:
   record.
 - **You can delete all of it**, from the same place.
 
+**Whoever runs or rides is an animal**, and `/athletes/` has all of them:
+
+- **No two are the same.** Which one it is comes out of their records, and the strongest claim
+  is heard first. Nobody picks one, and it changes hands once somebody goes further.
+- **Their page is a guide to the animal** with their own numbers in it: where it lives, what it
+  eats, how fast it goes and who its natural enemy is. Their records follow, each with its
+  place among ours. Whoever plays tennis has it next to their tennis profile.
+- **Whoever shows no records is an egg.** It has no numbers, and nobody knows what will come out.
+- **What the bench of the Academy says** about somebody, a goal and a week, is on their page
+  too, and only they see it.
+
 ## The tennis profile
 
 Whoever plays has a page about their tennis, like the ATP's: the flag, this year next to
@@ -474,7 +493,8 @@ at the bottom of every page.
 - **The coach of the players** is whoever has the first seat in the box of the one who runs
   the tennis (Teams). Nobody picks them again.
 - **The page** has the three of them by name, and the rules of the house. Everybody else is a
-  number there: how many they are, how far they have been, and the best that they have done.
+  number there, or an animal: how many they are, how far they have been, and the best that they
+  have done.
 
 ## The rest
 

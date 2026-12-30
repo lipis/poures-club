@@ -1,9 +1,11 @@
 ## The scoreboard of the match that is on, for the homepages where tennis comes first: that
 ## of tennis, where only an unfinished bet goes above it, and the lobby. The score is in the
 ## header of every page too (bit/tune_in.html).
+# import 'live/board.html' as live_board
+# import 'live/switch.html' as switches
+# from 'macro/bet.html' import csrf with context
 # set live = live_now()
-# if live
-  # import 'live/board.html' as live_board
+# if live and live.on
   <a class="ll-tv home-live" href="{{live.url}}" data-surface="{{live.live_db.surface}}" data-live-tv="{{url_for('live_tv', ref=live.live_db.ref)}}">
     {{live_board.board(live)}}
     <span class="home-live-in">
@@ -12,3 +14,19 @@
     </span>
   </a>
 # endif
+
+## The ones that everybody forgot, and so have closed by themselves (live_store.py), for
+## whoever can say if they still play: their own, and all of them for whoever runs Tennis.
+# for hold in live_holds()
+  <section class="ll-tv home-live home-hold" data-surface="{{hold.live_db.surface}}" aria-label="{{hold.names|join(' – ')}}">
+    <a href="{{live_url(hold.live_db)}}">{{live_board.board(hold)}}</a>
+    <form class="home-live-in" method="POST" action="{{url_for('live_act', ref=hold.live_db.ref)}}" hx-boost="false">
+      {{csrf()}}
+      <p><b>{{_('Έκλεισε μόνος του')}}</b> <span>{{switches.why(hold.live_db)}}</span></p>
+      <span>
+        <button class="home-live-go btn-loading" name="do" value="still">{{_('Παίζουμε ακόμα') if hold.theirs else _('Παίζουν ακόμα')}}</button>
+        <button class="home-live-go is-end btn-loading" name="do" value="save">{{_('Τελείωσε')}}</button>
+      </span>
+    </form>
+  </section>
+# endfor
