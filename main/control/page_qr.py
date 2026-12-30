@@ -78,8 +78,8 @@ VOTE = ('vote', 'check2-square', '')
 LONGEST = 500  # letters of an address: a longer one is too fine to scan
 
 
-def first_words():
-  return (flask.request.path.strip('/').split('/') + [''])[:2]
+def first_words(path=None):
+  return ((path or flask.request.path).strip('/').split('/') + [''])[:2]
 
 
 def page_club(member=None):
@@ -90,7 +90,12 @@ def page_club(member=None):
     return clubs.TENNIS
   if key := key_of(flask.request.endpoint):
     return CLUB_OF_SECRET.get(key, '')
-  first, second = first_words()
+  return club_at()
+
+
+def club_at(path=None):
+  """The key of the club that an address of the site belongs to by its first words, or ''."""
+  first, second = first_words(path)
   if first in ('clubs', 'club'):
     return second if second in clubs.KEYS else ''
   if (first, second) == ('rules', 'poker'):

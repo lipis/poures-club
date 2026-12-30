@@ -214,6 +214,7 @@ def load_config_db():
   migrate.one_username(config.CONFIG_DB)
   migrate.said_yes(config.CONFIG_DB)
   migrate.chess_flags(config.CONFIG_DB)
+  migrate.rule_ideas(config.CONFIG_DB)
   app.config.update(
     CONFIG_DB=config.CONFIG_DB,
     SECRET_KEY=config.SECRET_KEY,

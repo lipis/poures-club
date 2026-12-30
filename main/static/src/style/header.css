@@ -142,7 +142,7 @@ html {
     color: var(--oc-gray-7);
     font-size: 22px;
   }
-  /* How many wait for whoever has to see to them. */
+  /* How many wait for whoever has to see to them, or for an answer. */
   b {
     position: absolute;
     top: -6px;

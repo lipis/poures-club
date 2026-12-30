@@ -1,0 +1,17 @@
+## Where the support answers (support.py): whoever has it, and the admins.
+# extends 'base.html'
+# import 'macro/branch.html' as branch with context
+
+# block head
+  <meta name="robots" content="noindex">
+# endblock
+
+# block content
+  <div class="support is-desk">
+    <h1><span class="bi bi-headset" aria-hidden="true"></span> Support</h1>
+    <div data-support-desk="{{url_for('support_desk_live')}}">
+      {{rows}}
+    </div>
+    {{branch.card('support')}}
+  </div>
+# endblock

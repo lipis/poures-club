@@ -1,8 +1,8 @@
 # extends 'base.html'
-# import 'macro/rule_changes.html' as rc with context
+# import 'macro/support.html' as support with context
 ## The poker house rules, numbered like the tennis rules on /rules/. Lipis
-## settled them in the "Discuss the poker rules" thread (2026-12-21).
-## Changing a rule here? Add one to EDITION in rule_changes.py.
+## settled them in the "Discuss the poker rules" thread (2026-12-21). Whoever wants one of
+## them changed says so to the support (support.py).
 # set brand = config.BRAND_NAME
 # block content
   <div class="row rules-page poker-rules">
@@ -23,9 +23,6 @@
           <a href="#manners">🤝 {{_('Τρόποι')}}</a>
           <a href="#phone">📱 {{_('Κινητό')}}</a>
           <a href="#elo">📈 Elo</a>
-          # if changes
-            <a href="#changes">✍️ {{_('Αλλαγές')}}</a>
-          # endif
         </nav>
       </header>
 
@@ -330,8 +327,8 @@
       </div>
 
       ## The club's own business: not for the guests of a game.
-      # if changes
-        {{rc.changes_section(changes, form)}}
+      # if show_poker_rules()
+        {{support.ask('poker', _('Θες να αλλάξει κάτι;'), _('Πες το στο support.'))}}
       # endif
     </div>
   </div>

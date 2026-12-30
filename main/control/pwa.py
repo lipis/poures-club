@@ -27,11 +27,17 @@ _ = i18n.gettext
 APP_HIDE_DAYS = 7
 
 
+def nothing_opens():
+  """Whether this is no page for anything that opens by itself: in the house of a family, and
+  over what somebody is writing to the support."""
+  return flask.request.path.startswith((family.HOME, '/support/'))
+
+
 def install_state():
   """Who sees the install prompts: signed-in members who haven't installed the
   app. show: the header chip and the menu item, always there until they install.
   auto: the homepage card and the phone popup, which stay away for
-  APP_HIDE_DAYS after they close one. Nothing pops up in the house of a family."""
+  APP_HIDE_DAYS after they close one, and where nothing_opens()."""
   if not auth.is_logged_in():
     return {'show': False, 'auto': False}
   user_db = auth.current_user_db()
@@ -39,7 +45,7 @@ def install_state():
     return {'show': False, 'auto': False}
   hidden = user_db.app_hidden
   auto = not hidden or (slam_store.today() - hidden).days >= APP_HIDE_DAYS
-  return {'show': True, 'auto': auto and not flask.request.path.startswith(family.HOME)}
+  return {'show': True, 'auto': auto and not nothing_opens()}
 
 
 app.jinja_env.globals['install_state'] = install_state
@@ -79,8 +85,7 @@ def app_last():
   if not iphone.maybe_app(flask.request.user_agent.string):
     return ''
   # Not over a page that asks for something itself.
-  asks = flask.request.endpoint in ('signin', 'club_tour')
-  if asks or flask.request.path.startswith(family.HOME):
+  if flask.request.endpoint in ('signin', 'club_tour') or nothing_opens():
     return ''
   if app_rings():
     return 'push'

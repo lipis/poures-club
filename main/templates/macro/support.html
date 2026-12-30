@@ -1,0 +1,134 @@
+## What the pages of the support are made of (control/support.py), and the way to it from the
+## other pages. Import it with context.
+# from 'macro/potato.html' import potato
+
+## Whoever picks up, once on a page that has them in it: green for the Agents, like everything of
+## theirs. It is as large as a dot, and face() shows it.
+# macro drawing()
+  <svg class="support-drawing" aria-hidden="true"><g id="support-potato">{{potato('support', 'support', race='agents' if is_agent else '')}}</g></svg>
+# endmacro
+
+# macro face()
+  <svg class="support-face" aria-hidden="true"><use href="#support-potato"/></svg>
+# endmacro
+
+# macro icon(topic)
+  # if topic.icon.startswith('/')
+    <img class="support-icon" src="{{topic.icon}}" alt="">
+  # else
+    <span class="support-icon bi bi-{{topic.icon}}" aria-hidden="true"></span>
+  # endif
+# endmacro
+
+## On another page: `about` is what it leads to, and code the error that they are looking at.
+# macro ask(about, title, text, code=none)
+  <a class="support-ask" href="{{url_for('support_home', about=about, code=code)}}">
+    <span class="support-face">{{potato('support', 'support-ask')}}</span>
+    <span><b>{{title}}</b> <small>{{text}}</small></span>
+    <span class="bi bi-chevron-right" aria-hidden="true"></span>
+  </a>
+# endmacro
+
+## Something that the potato says by itself.
+# macro says(look='')
+  <div class="support-said {{look}}">
+    {{face()}}
+    <div class="support-words">{{caller()}}</div>
+  </div>
+# endmacro
+
+## Where they write: "If you're an agent, write a prompt. If everybody else, write simple words".
+# macro box(says)
+  <div class="support-box {{'is-agent' if is_agent}}">
+    # if is_agent
+      <span class="support-prompt" aria-hidden="true">❯</span>
+    # endif
+    <textarea class="form-control" name="text" rows="1" maxlength="{{longest}}" required aria-label="{{says}}" placeholder="{{says}}" data-support-text></textarea>
+    <button class="btn btn-primary" data-support-send><span class="bi bi-send-fill" aria-hidden="true"></span> <span>{{_('Στείλε')}}</span></button>
+  </div>
+# endmacro
+
+## The display of the phone: who calls. it: a support.Caller, or None for somebody without an
+## account. name: what the desk calls them. calls: how many of theirs there are.
+# macro display(it, name='', calls=0)
+  <div class="support-display">
+    <p class="support-display-top">
+      <span>{{_('Καλεί')}}</span>
+      <span aria-hidden="true"><span class="bi bi-reception-4"></span> <span class="bi bi-battery-full"></span></span>
+    </p>
+    # if it
+      <b>{{name}}</b>
+      <p>
+        # if it.user_db.founder
+          {{_('Ιδρυτής, από το {year}', year=it.since)}}
+        # elif it.user_db.outsider
+          {{_('Από τις ομάδες')}}
+        # elif it.user_db.in_crew
+          {{_('Στην παρέα από το {year}', year=it.since)}}
+        # else
+          {{_('Στο lobby από τις {date}', date=it.user_db.created|local_day|date_text('day'))}}
+        # endif
+        # if it.place
+          · {{_('Νο {n} στο τένις', n=it.place)}}
+        # endif
+      </p>
+      # if it.doors
+        <p>{{_('Στην πόρτα: {clubs}', clubs=it.doors|join(', '))}}</p>
+      # endif
+      # if it.clubs or calls
+        <p class="support-display-end">
+          <span class="support-display-clubs">
+            # for club in it.clubs
+              <img src="{{club.icon}}" alt="{{_(club.name)}}" title="{{_(club.name)}}">
+            # endfor
+          </span>
+          # if calls
+            <span>{{plural(calls, '1 κλήση', '{n} κλήσεις').format(n=calls)}}</span>
+          # endif
+        </p>
+      # endif
+    # else
+      {{caller() if caller else ''}}
+    # endif
+  </div>
+# endmacro
+
+## The language that somebody reads the site in, for whoever answers.
+# macro lang(flag)
+  # if flag
+    <span class="fi fi-{{flag[0]}}" role="img" aria-label="{{flag[1]}}" title="{{flag[1]}}"></span>
+  # endif
+# endmacro
+
+## A conversation in a list. url: where it opens. who: what the desk calls them, '' in the list
+## of whoever wrote it.
+# macro card(it, url, who='', flag=none)
+  <a class="support-card {{'is-waiting' if it.waits}} {{'is-new' if it.talk.unread and not who}} {{'is-here' if it.here and who}}" id="talk-{{it.talk.number}}" href="{{url}}">
+    # if not who
+      {{icon(it.topic)}}
+    # elif it.user_db
+      <img class="support-card-face" src="{{it.user_db.avatar_url_size(96)}}" alt="">
+    # else
+      <span class="support-card-face bi bi-person-fill" aria-hidden="true"></span>
+    # endif
+    <span class="support-card-text">
+      <b>
+        # if who
+          <span>{{who}}</span> <small>{{icon(it.topic)}} {{_(it.topic.name)}} {{lang(flag)}}</small>
+        # else
+          <span>{{_(it.topic.name)}}</span>
+        # endif
+      </b>
+      <span>{{it.text}}</span>
+    </span>
+    <small class="support-card-end">
+      # if it.talk.unread and not who
+        <b class="support-new">{{_('Απάντηση')}}</b>
+      # elif it.waits
+        <span class="support-wait"><span class="bi bi-hourglass-split" aria-hidden="true"></span> {{it.waits}}</span>
+      # else
+        {{it.at}}
+      # endif
+    </small>
+  </a>
+# endmacro

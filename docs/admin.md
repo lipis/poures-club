@@ -72,6 +72,7 @@ Everything is under **Admin** in the account menu.
 | Admin | what the crew did lately, how many are watching Poures TV, and what waits for you |
 | Members | add, edit, merge or delete a member; admins, founders, and who is in which club |
 | Branches | who runs what: every club, Stoixismash, the Academy. The rules of each, how far its owner is with the training, and one tap to give it, move it or take it back |
+| Support | whoever wrote to the support, in the order that they get an answer: what they said, who they are and what else they have asked |
 | Notify | a message to the phones of whoever you pick, if they have notifications on |
 | Players | who is on the tennis ranking |
 | Slams & Finals | every tournament, and a new one |
@@ -113,6 +114,11 @@ Everything is under **Admin** in the account menu.
   the clubs.
 - **What may they do there?** The same page has the rules, as short as they are in the
   captain's own room.
+- **Somebody wrote to the support.** It rings on your phone, and the headset on top of the site
+  says how many wait. Answer in simple words, and say that it's solved when it is. They hear it
+  on their own phone. What you don't know, ask another admin. Is there somebody who likes to
+  talk? Give them the Support in Admin > Branches, and from then on it rings for them. What is
+  about Poker still comes to you, unless they are in it.
 - **Two players agreed on a bet.** It waits on your homepage until you or the Tennis
   captain sets it.
 - **A match is wrong.** Open it and press Edit. The ranking follows by itself.

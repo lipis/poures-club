@@ -33,7 +33,6 @@
 @import './match-page.css';
 @import './header.css';
 @import './rules.css';
-@import './rule-changes.css';
 @import './install.css';
 @import './app-guide.css';
 @import './history.css';
@@ -47,6 +46,7 @@
 @import './admin-forgotten.css';
 @import './branches.css';
 @import './training.css';
+@import './support.css';
 @import './whats-new.css';
 @import './hero-art.css';
 @import './chart.css';

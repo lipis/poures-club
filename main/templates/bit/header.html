@@ -65,6 +65,10 @@
   # endif
 # endmacro
 
+# macro support_item()
+  <a class="account-item {{'active' if page.startswith('support-page')}}" href="{{url_for('support_home')}}"><span class="bi bi-fw bi-headset"></span> Support</a>
+# endmacro
+
 # macro manage_links(managed, manages_slam, short=False)
   # for key, icon, name, owner in managed
     <a class="account-item {{'active' if request.endpoint == 'club_manage' and request.view_args.key == key}}" href="{{url_for('club_manage', key=key)}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name) if short else _('Διαχείριση: {club}', club=_(name))}}
@@ -103,11 +107,12 @@
       # endif
       ## Getting into a club, for whoever has to answer: the two pills for whoever is
       ## invited, and for a captain how many are at the door (control/invite.py). It
-      ## takes the place of the Agents' meeting, as a phone has room for one sign.
+      ## takes the place of the ones under it, as a phone has room for one sign.
       # set door = header_door()
       # set contract = header_contract() if not door
-      # set waiting = header_waits() if not door and not contract
-      # set coming = header_meeting() if not door and not contract and not waiting
+      # set help = support_sign() if not door and not contract
+      # set waiting = header_waits() if not door and not contract and not help
+      # set coming = header_meeting() if not door and not contract and not help and not waiting
       # if door
         <a class="meeting-sign" href="{{door.url}}" title="{{door.label}}" aria-label="{{door.label}}"><img src="/p/img/clubs/{{door.icon}}.svg" alt="">{% if door.waiting %}<b>{{door.waiting}}</b>{% endif %}</a>
       # endif
@@ -115,6 +120,11 @@
       ## box (teams.py).
       # if contract
         <a class="meeting-sign" href="{{contract.url}}" title="{{contract.text}}" aria-label="{{contract.text}}"><img src="/p/img/contract.svg" alt=""></a>
+      # endif
+      ## How many wait for an answer of the support, for whoever gives them, and for whoever
+      ## asked, with an account or without one, that theirs is here (control/support.py).
+      # if help
+        <a class="meeting-sign support-sign" href="{{help.url}}" title="{{help.label}}" aria-label="{{help.label}}"><span class="bi bi-headset" aria-hidden="true"></span><b>{{help.count}}</b></a>
       # endif
       ## What there is to do for whoever runs a part of the club (branch_desk.py).
       # if waiting
@@ -229,6 +239,7 @@
             # else
               {{manage_links(managed, manages_slam)}}
             # endif
+            {{support_item()}}
             <div class="account-row">
               <span><span class="bi bi-fw bi-globe2"></span> {{_('Γλώσσα')}}</span>
               {{lang_switch()}}
@@ -259,6 +270,7 @@
             # if family_person()
               <a class="account-item {{'active' if in_family}}" href="{{url_for('family')}}"><span class="bi bi-fw bi-house-heart"></span> {{_('Η οικογένεια')}}</a>
             # endif
+            {{support_item()}}
             <div class="account-row">
               <span><span class="bi bi-fw bi-globe2"></span> {{_('Γλώσσα')}}</span>
               {{lang_switch()}}

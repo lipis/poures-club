@@ -45,6 +45,16 @@
     </div>
   # endif
 
+  ## Whoever wrote to the support and has no answer yet (control/support.py).
+  # set asked = support_waiting()
+  # if asked
+    <div class="admin-note">
+      <span class="bi bi-headset"></span>
+      <span><strong>{{'1 person' if asked == 1 else '%d people' % asked}}</strong> {{'waits' if asked == 1 else 'wait'}} for an answer of the support.</span>
+      <a href="{{url_for('support_desk')}}">Answer</a>
+    </div>
+  # endif
+
   ## Only shows while this device is off (site/push.ts, admin.css).
   <div class="account-push admin-push" id="push" data-key="{{push_key}}" data-state="on" hidden>
     <div class="push-row">
