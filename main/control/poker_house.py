@@ -236,6 +236,9 @@ class PhotoOfHouse(Place, name='house'):
     mine = self.user_db and self.user_db.key == me.key
     return poker_store.can_host(self.user_db) and (mine or poker_store.runs_club(me))
 
+  def about(self):
+    return [self.user_db.key.id()]
+
   def add(self, picked):
     full, thumb, _size = photo.full_and_thumb(picked.jpeg())
     images = full, photo.smaller(thumb, poker_house.SMALL)

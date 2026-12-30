@@ -1,0 +1,38 @@
+## A member on the wall (control/stream.py). While there is no name under it the picture is dark,
+## and that is where to write one. The arrow is for their album, and the rest for their page in
+## here. is_new: they have just got a name (site/streams.ts).
+# set user_id = card.user.key.id()
+<li class="stream-card {{'is-dark' if not card.up}} {{'is-new' if is_new}}" id="s{{user_id}}">
+  # if card.up
+    <div class="polaroid">
+      <div class="stream-picture">
+        <img class="polaroid-picture" src="{{card.face}}" alt="" loading="lazy">
+        # if card.count
+          <img class="stream-face" src="{{card.user.avatar_url_size(96)}}" alt="" loading="lazy">
+          <span class="stream-count"><span class="bi bi-images" aria-hidden="true"></span> {{card.count}}</span>
+        # endif
+        # if card.url
+          <a class="stream-out" href="{{card.url}}" target="_blank" rel="noopener noreferrer" title="Open in Google Photos" aria-label="{{card.name or card.called}} in Google Photos"><span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></a>
+        # endif
+      </div>
+      <div class="polaroid-words">
+        <a href="{{url_for('stream_page', user_id=user_id)}}">{{card.name or card.called}}</a>
+        # if card.name and card.name != card.called
+          <small>{{card.called}}</small>
+        # endif
+      </div>
+    </div>
+  # else
+    <form class="polaroid" method="POST" action="{{url_for('stream_call', user_id=user_id)}}" hx-boost="false" data-stream>
+      {{tap.csrf_token(id=False) if tap.csrf_token}}
+      <div class="stream-picture">
+        <label for="name-{{user_id}}"><img class="polaroid-picture" src="{{card.face}}" alt="{{card.called}}" loading="lazy"></label>
+        <button tabindex="-1" aria-label="{{card.called}}, the same as here"><span class="bi bi-check-lg" aria-hidden="true"></span></button>
+      </div>
+      <div class="polaroid-words">
+        <input id="name-{{user_id}}" name="name" maxlength="{{longest}}" placeholder="{{card.called}}" autocomplete="off" spellcheck="false" enterkeyhint="next" aria-label="{{card.called}} in Google Photos">
+        <small class="stream-failed">Not saved. Try again.</small>
+      </div>
+    </form>
+  # endif
+</li>

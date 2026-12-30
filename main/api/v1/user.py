@@ -15,6 +15,7 @@ import model
 import poker_house
 import poker_persona
 import press
+import stream_store
 import teams
 import util
 
@@ -106,6 +107,7 @@ def delete_user_dbs(user_db_keys):
   teams.forget(user_db_keys)
   bets.forget_guests([user_key.id() for user_key in user_db_keys])
   branch_talk.forget(user_db_keys)
+  stream_store.forget([user_key.id() for user_key in user_db_keys])
 
 
 @ndb.transactional(xg=True)
