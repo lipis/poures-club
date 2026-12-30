@@ -25657,6 +25657,147 @@ class AppTest(unittest.TestCase):
     )
     self.assertNotEqual(dans, bob)
 
+  def test_the_cameras_of_the_owner(self):
+    import i18n
+    import slam_store
+
+    url, today = '/clubs/poker/office/cameras/', slam_store.today()
+
+    def beats(winner_db, loser_db, *days):
+      for ago in days:
+        self.model.Match(
+          user_key=winner_db.key,
+          player1_key=winner_db.key,
+          player2_key=loser_db.key,
+          player1_sets=2,
+          player2_sets=1,
+          date=today - timedelta(days=ago),
+        ).put()
+
+    def file_of(user_db):
+      files = re.findall(r'<li class="is-(\w+)"(.*?)</li>', self.page(url), re.S)
+      return next((state, text) for state, text in files if '<b>%s</b>' % user_db.nickname in text)
+
+    self.poker_players()
+    for user_db in (self.alice, self.bob, self.admin):
+      self.login(user_db)
+      self.assertEqual(self.client.get(url).status_code, 404)  # nobody owns the place
+    self.alice.owns = ['poker']
+    self.alice.put()
+    self.bob.phone, self.bob.lang = '+306941234567', 'en'
+    self.bob.put()
+    # Before the first night there is nothing in the till, and nobody to miss.
+    self.login(self.alice)
+    page = self.page(url)
+    for text in ('Ούτε ένα ευρώ ακόμα', 'Δεν λείπει κανείς', 'Υπερβολικά ήσυχα', 'New_York'):
+      self.assertIn(text, page)
+    self.assertEqual(file_of(self.bob)[0], 'gone')
+    self.assertNotIn('ctu-before', page)
+    # Bob loses at tennis, a lot, and doesn't come to the next night.
+    beats(self.carol, self.bob, 1, 2, 3)
+    self.tournament_of(self.alice, self.bob, at=datetime.utcnow() - timedelta(days=40))
+    night_db = self.new_night(starts_at=(today + timedelta(days=3)).isoformat() + 'T21:00')
+    state, text = file_of(self.bob)
+    self.assertEqual(state, 'mash')
+    self.assertIn('4 ήττες στη σειρά', text)
+    self.assertIn('88%', text)
+    # The code words are in his language, and say nothing.
+    self.assertIn('https://wa.me/306941234567?text=Fresh%20potatoes', text)
+    self.assertNotIn('wa.me', file_of(self.alice)[1])
+    page = self.page(url)
+    self.assertIn('Bob: 4 ήττες στη σειρά', page)
+    self.assertIn('Bob: 40 μέρες μακριά', page)
+    self.assertRegex(page, r'40\s€ πέρασαν από δω')
+    self.assertIn('data-until="%sZ"' % night_db.starts_at.isoformat(), page)
+    self.assertIn('<b>21:00</b>', page)
+    self.assertRegex(page, r'Alice <b class="up">\+20\s€')
+    self.assertRegex(page, r'Bob <b class="down">−20\s€')
+    # Until he is in.
+    night_db.players = night_db.players + [
+      {
+        'id': 'u%d' % self.bob.key.id(),
+        'user': self.bob.key.id(),
+        'name': '',
+        'seat': None,
+        'at': '',
+      }
+    ]
+    night_db.put()
+    self.assertIn('ctu-in', file_of(self.bob)[1])
+    self.assertNotIn('wa.me', self.page(url))
+    self.assertIn('Δεν λείπει κανείς', self.page(url))
+    # The camera in the card room and the screens in the back room lead there, for the owner
+    # and the admins. Everybody else finds nothing, whatever they try.
+    paths = ('/clubs/poker/', '/clubs/poker/office/')
+    for user_db in (self.alice, self.admin):
+      self.login(user_db)
+      self.assertEqual(self.client.get(url).status_code, 200)
+      for path in paths:
+        self.assertIn('href="%s"' % url, self.page(path))
+    self.assertIn('href="%s"' % url, self.page('/admin/hidden/'))
+    self.login(self.bob)
+    self.assertEqual(self.client.get(url).status_code, 404)
+    for path in paths:
+      self.assertNotIn('cameras', self.page(path))
+    for _user_db in self.outside_the_club():
+      self.assertEqual(self.client.get(url).status_code, 404)
+    # A night by invitation only isn't there for an owner who has no place in it.
+    night_db.private, night_db.user_key = True, self.bob.key
+    night_db.players = [one for one in night_db.players if one['user'] == self.bob.key.id()]
+    night_db.put()
+    self.login(self.alice)
+    page = self.page(url)
+    for word in ('data-until', 'ctu-in', '/poker/%s/' % night_db.ref, 'δεν είπαν ακόμα'):
+      self.assertNotIn(word, page)
+    for lang in i18n.LANGUAGES[1:]:
+      self.client.get('/lang/%s/' % lang)
+      page = self.page(url)
+      page = page[page.index('ctu-page') : page.index('class="footer"')]
+      self.assertNotRegex(page, '[α-ωά-ώ]', lang)
+    self.client.get('/lang/en/')
+    self.assertIn('between <b>1:00 A.M.</b> and', self.page(url))
+
+  def test_the_card_room_of_the_club(self):
+    import poker_persona
+
+    self.poker_players()
+    others = [self.member_of('m%d' % n, 'poker') for n in range(6)]
+    among = poker_persona.players()
+    personas = {one.user.key: one.persona for one in among}
+    # Nobody owns the place: five of the others sit there.
+    table = poker_persona.across(among, self.alice)
+    self.assertEqual((table.owner, len(table.seats)), ('', 5))
+    self.assertEqual(table.me, personas[self.alice.key])
+    self.assertNotIn(table.me, table.seats)
+    # The owner has a face of his own, and whoever comes to the next night sits close to him.
+    self.bob.owns = ['poker']
+    self.bob.put()
+    among = poker_persona.players()
+    late = others[-1]
+    table = poker_persona.across(among, self.alice, [late.key.id()])
+    self.assertEqual((table.owner, len(table.seats)), ('there', 4))
+    self.assertEqual(table.seats[0], personas[late.key])
+    self.assertNotIn(personas[self.bob.key], table.seats)
+    self.assertEqual(poker_persona.across(among, self.bob)[0], 'me')
+    # An admin who doesn't play sees the same, with no character of their own.
+    self.assertIsNone(poker_persona.across(among, self.admin).me)
+    # On the page he leads to his back room. The next night has a clock that runs down to it.
+    self.login(self.alice)
+    page = self.page('/clubs/poker/')
+    self.assertIn('class="proom-owner" href="/clubs/poker/office/"', page)
+    self.assertNotIn('proom-next', page)
+    night_db = self.new_night()
+    self.assertRegex(
+      self.page('/clubs/poker/'),
+      r'class="proom-next" href="/poker/%s/">\s*<time[^>]+data-until="%sZ"'
+      % (night_db.ref, night_db.starts_at.isoformat()),
+    )
+    # Nobody hears from here of a night by invitation only.
+    night_db.private = True
+    night_db.put()
+    self.login(others[0])
+    self.assertNotIn('proom-next', self.page('/clubs/poker/'))
+
   def test_the_office_of_the_owner(self):
     import i18n
 
@@ -25680,7 +25821,7 @@ class AppTest(unittest.TestCase):
     # The club finds it, with the photo of their profile. Only they and the admins change it.
     self.assertIn('href="%s"' % url, self.page('/clubs/poker/'))
     page = self.page(url)
-    self.assertRegex(page, r'<b>Alice</b>\s*Ιδιοκτήτης')
+    self.assertRegex(page, r'<b>Alice</b>\s*Dmitry “Kartoshka” Pureyev')
     self.assertIn('/clubs/poker/players/%s/' % self.persona_of(self.alice), page)
     for word in ('value="owner"', 'office-tools', 'take-down'):
       self.assertNotIn(word, page)
