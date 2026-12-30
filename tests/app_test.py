@@ -19628,6 +19628,17 @@ class AppTest(unittest.TestCase):
     self.submit(self.bob, self.bob, self.alice, 1, 2, day=day)
     self.assertEqual(len(self.saved_matches()), 4)
 
+  def test_an_admin_never_ends_a_live_match_that_goes_on_again(self):
+    """They had the form open, and by the time they save it the two are on court again."""
+    live_db = self.open_live()
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 6, 'game-1')
+    self.forget_live(live_db)
+    self.live_tap(live_db, 'game-1', by=self.bob)
+    day = self.live_day(live_db)
+    self.submit(self.admin, self.alice, self.bob, 0, 2, day=day, forgotten=1)
+    self.assertEqual(self.fresh(live_db).status, 'on')
+    self.assertEqual(self.saved_matches(), ['Bob 2–0 Alice'])
+
   def test_a_cancelled_live_match_that_they_did_play(self):
     live_db = self.end_by_itself(self.open_live())
     self.submit(self.bob, self.carol, self.bob, 1, 2, day=self.live_day(live_db))
