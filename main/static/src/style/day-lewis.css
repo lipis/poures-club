@@ -474,10 +474,8 @@
     justify-items: center;
     gap: 4px;
     width: min(360px, 100%);
-    @media (--on-side) {
-      width: 296px;
-    }
-    min-height: 118px;
+    /* As high as the highest of them, so that nothing else moves. */
+    min-height: 138px;
     margin-bottom: 14px;
     font-size: clamp(16px, 1.25vw, 19px);
     font-weight: 600;
@@ -496,6 +494,9 @@
     }
     > [hidden] {
       display: none;
+    }
+    @media (--on-side) {
+      width: 296px;
     }
   }
   .dl-lure {
