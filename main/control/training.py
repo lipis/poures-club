@@ -168,7 +168,7 @@ def training_did(key):
 @app.route('/branches/<key>/opened/', methods=['POST'])
 @auth.login_required
 def training_opened(key):
-  """A contract is in front of whoever it is for (site/training.ts), and not just fetched
+  """A contract is in front of whoever it is for (site/opened.ts), and not just fetched
   ahead."""
   branch, me = theirs_or_404(key)
   if branch.is_locked(me) and not training.told(me, branch).get('opened'):

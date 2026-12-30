@@ -1,0 +1,19 @@
+## On top of the pages for whoever was asked for ten thoughts, on a day without one so far
+## (control/thoughts.py). "Later" is for today. It looks like the line of a training, and there is
+## room for one of the two. Needs asked.
+# import 'macro/branch.html' as branch with context
+<div class="training-line">
+  <a href="{{url_for('thoughts_box')}}">
+    <span class="training-line-icon bi bi-chat-quote-fill" aria-hidden="true"></span>
+    <span>
+      <b>{{_('Ο πρόεδρος ακούει')}}</b>
+      <small>{{asked.text}}</small>
+    </span>
+    <span class="btn btn-primary">{{_('Γράψε μία')}}</span>
+  </a>
+  <form method="POST" action="{{url_for('thoughts_later')}}">
+    {{branch.back()}}
+    <button aria-label="{{_('Αργότερα')}}" title="{{_('Αργότερα')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>
+  </form>
+  <span class="training-bar" aria-hidden="true">{% for n in range(10) %}<i {{'class="is-done"'|safe if n < asked.week.said}}></i>{% endfor %}</span>
+</div>

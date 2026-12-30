@@ -6,7 +6,7 @@
 // Whatever somebody has written and not sent is there when they come back to the page, also in
 // another language.
 import {again} from '../common/again';
-import {all} from '../common/dom';
+import {all, fit} from '../common/dom';
 import {morph, parse} from '../common/morph';
 import {visit} from '../common/nav';
 import {later, pageSignal} from '../common/page';
@@ -31,13 +31,6 @@ const readDraft = (): string => {
   } catch {
     return '';
   }
-};
-
-/** As tall as what is in it, where the browser doesn't do that by itself (field-sizing). */
-const fit = (text: HTMLTextAreaElement): void => {
-  if (CSS.supports('field-sizing', 'content')) return;
-  text.style.height = 'auto';
-  text.style.height = `${text.scrollHeight}px`;
 };
 
 const write = (text: HTMLTextAreaElement, value: string): void => {

@@ -19,6 +19,13 @@ export const all = <T extends Element = HTMLElement>(
 export const isCovered = (): boolean =>
   document.querySelector('dialog[open]') !== null;
 
+/** As tall as what is in it, where the browser doesn't do that by itself (field-sizing). */
+export const fit = (text: HTMLTextAreaElement): void => {
+  if (CSS.supports('field-sizing', 'content')) return;
+  text.style.height = 'auto';
+  text.style.height = `${text.scrollHeight}px`;
+};
+
 /**
  * Calls handler for clicks (or another event) on elements that match
  * selector, also ones added to the page later.

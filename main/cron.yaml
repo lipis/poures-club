@@ -99,6 +99,12 @@ cron:
     url: /admin/cron/support/
     schedule: every day 12:00
     timezone: Europe/Athens
+  # Whoever was asked for ten thoughts and hasn't said one today, and the week of somebody that
+  # ended yesterday (thoughts.remind_all). Quiet on most days.
+  - description: thoughts
+    url: /admin/cron/thoughts/
+    schedule: every day 19:00
+    timezone: Europe/Athens
   # Half an hour before the Agents' slot (meetings.SLOTS): quiet unless a
   # meeting is on.
   - description: meetings-soon

@@ -1,0 +1,116 @@
+## For the one who listens (thoughts.py), and for no other admin: how each week goes with all that
+## was said in it, and the faces to ask.
+# extends 'admin/admin_base.html'
+# import 'macro/thoughts.html' as ten
+
+# block admin_header
+  <p class="text-muted">Ask somebody for ten thoughts in a week, about anything here. They write whenever they like, and the site reminds them in the evening. <span class="thoughts-private"><span class="bi bi-lock-fill" aria-hidden="true"></span> Only you see this page.</span></p>
+# endblock
+
+# macro thought(line, user_id, is_new)
+  # set url = url_for('thoughts_answer', user_id=user_id, line_id=line.id)
+  <li class="thought {{'is-new' if is_new}}" id="t-{{line.id}}">
+    # if line.number
+      <span class="thought-number">{{line.number}}</span>
+    # endif
+    <div>
+      <div>
+        <small>{% if is_new %}<b>New</b> {% endif %}{{line.at|local_day|date_text('tiny')}}{{' · ' ~ asks_of(line.spark) if line.spark}}</small>
+        <p>{{line.text}}</p>
+      </div>
+      # if line.answer
+        <p class="thought-answer"><span class="bi bi-reply-fill" aria-hidden="true"></span> <span>{{line.answer}}</span></p>
+      # else
+        <div class="branch-note-answer">
+          <form method="POST" action="{{url}}">
+            {{undo_form().csrf_token}}
+            <input class="form-control" name="text" maxlength="{{longest}}" required autocomplete="off" aria-label="Your answer" placeholder="Answer, if you like…">
+            <button class="btn btn-default btn-loading" aria-label="Send"><span class="bi bi-send" aria-hidden="true"></span><span class="thoughts-word"> Send</span></button>
+          </form>
+          <form method="POST" action="{{url}}">
+            {{undo_form().csrf_token}}
+            <input type="hidden" name="text" value="👍">
+            <button class="btn btn-default" aria-label="Just a thumbs up">👍</button>
+          </form>
+        </div>
+      # endif
+    </div>
+  </li>
+# endmacro
+
+# macro card(week, user_db, way)
+  # set they = user_db.nickname or user_db.name
+  <section class="admin-card thoughts-card" id="of-{{week.user_id}}">
+    <header>
+      <img src="{{user_db.avatar_url_size(128)}}" alt="">
+      <div>
+        <h2>{{they}}</h2>
+        <small class="text-muted">
+          # if week.is_on
+            {{'Today is the last day' if week.days == 1 else 'Until %s' % week.until.strftime('%A %-d %B')}}{% if week.left and week.quiet %} · {{'nothing since yesterday' if week.quiet == 1 else 'nothing for %d days' % week.quiet}}{% endif %}
+          # else
+            The week is over
+          # endif
+        </small>
+      </div>
+      <b class="thoughts-count">{{week.said}} of 10</b>
+      {{ten.potatoes(week)}}
+    </header>
+    # if way
+      <div class="thoughts-way">
+        <a class="btn btn-success" href="{{way.chat}}?text={{(way.text ~ ' ' ~ way.link)|urlencode}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> Send the link</a>
+        <form method="POST" action="{{url_for('thoughts_stop', user_id=week.user_id, do='stop')}}">
+          {{undo_form().csrf_token}}
+          <button class="btn btn-default">Stop</button>
+        </form>
+        # if way.off
+          <p><span class="bi bi-bell-slash-fill" aria-hidden="true"></span> Their notifications are off, so the evening reminder can’t reach them. The page asks them to turn them on.</p>
+        # endif
+      </div>
+    # endif
+    # if week.lines
+      <ol class="thoughts-list">
+        # for line in week.lines|reverse
+          {{thought(line, week.user_id, line in week.new)}}
+        # endfor
+      </ol>
+    # else
+      <p class="text-muted empty">{{'Nothing yet.' if week.is_on else 'Nothing at all.'}}</p>
+    # endif
+    # if week.older
+      <details class="thoughts-older">
+        <summary>From before <span class="badge">{{week.older|length}}</span></summary>
+        <ol class="thoughts-list">
+          # for line in week.older|reverse
+            {{thought(line, week.user_id, false)}}
+          # endfor
+        </ol>
+      </details>
+    # endif
+  </section>
+# endmacro
+
+# block admin_content
+  # for week, user_db, way in rows
+    {{card(week, user_db, way)}}
+  # endfor
+
+  <section class="admin-card">
+    <header class="branch-head">
+      <h2>{{'Ask somebody else' if rows else 'Ask somebody'}}</h2>
+      <small class="text-muted">One tap, and their week begins. Their phone says so in a minute, so there is time to undo it.</small>
+    </header>
+    <div class="branch-faces">
+      # for db in free
+        <form method="POST" action="{{url_for('thoughts_ask', user_id=db.key.id())}}">
+          {{undo_form().csrf_token}}
+          <button><img src="{{db.avatar_url_size(80)}}" alt="" loading="lazy"> <span>{{db.nickname or db.name}}</span></button>
+        </form>
+      # endfor
+    </div>
+  </section>
+  # if thoughts_new()
+    ## Says that they are in front of them, and weren't just fetched ahead (site/opened.ts).
+    <form method="POST" action="{{url_for('thoughts_read')}}" data-opened hidden>{{undo_form().csrf_token}}<input type="hidden" name="until" value="{{until}}"></form>
+  # endif
+# endblock

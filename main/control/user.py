@@ -38,6 +38,7 @@ import summit_crew
 import support
 import task
 import teams
+import thoughts
 import tour
 import training
 import util
@@ -508,6 +509,7 @@ def user_merge():
     annex_guests.merge(merged_user_db.key.id(), [k.id() for k in deprecated_keys])
     branch_talk.forget(deprecated_keys, kept=merged_user_db.key)
     support.forget(deprecated_keys, kept=merged_user_db.key)
+    thoughts.forget(deprecated_keys, kept=merged_user_db.key)
     model.Backstage.forget(deprecated_keys, kept=merged_user_db.key)
     stream_store.forget([k.id() for k in deprecated_keys], kept=merged_user_db.key.id())
     task.task_calculate_rank()

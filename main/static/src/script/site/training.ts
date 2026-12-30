@@ -1,7 +1,6 @@
 // The training for a part of the club (training.html). Every step is tried on somebody who
 // doesn't exist: a tap shows what it does, the Undo takes it back, and none of it leaves the
-// page. The step about the notifications is done by itself once they are on (push.ts). And the
-// one who gave them the contract at the end of it sees that they have opened it.
+// page. The step about the notifications is done by itself once they are on (push.ts).
 import {all} from '../common/dom';
 import {later, pageSignal} from '../common/page';
 
@@ -62,25 +61,9 @@ const initPhone = (): void => {
   look();
 };
 
-const initOpened = (): void => {
-  const form = document.querySelector<HTMLFormElement>(
-    '[data-contract-opened]',
-  );
-  if (!form) return;
-  window
-    .fetch(form.action, {
-      method: 'POST',
-      body: new FormData(form),
-      credentials: 'same-origin',
-      keepalive: true,
-    })
-    .catch(() => {});
-};
-
 export const initTraining = (): void => {
   for (const box of all('[data-try]')) initTry(box);
   initPhone();
-  initOpened();
   // A notification that leads to a step that is folded.
   const step = document.getElementById(window.location.hash.slice(1));
   const fold = step?.matches('.training-step')

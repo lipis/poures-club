@@ -26,6 +26,7 @@ from .branch_desk import BranchDesk
 from .academy_call import AcademyCall
 from .support_talk import SupportDevice
 from .support_talk import SupportTalk
+from .thoughts import Thoughts
 from .contract import Contract
 from .contract import Period
 from .push_subscription import PushSubscription

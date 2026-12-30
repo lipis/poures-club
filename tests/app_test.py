@@ -18833,10 +18833,10 @@ class AppTest(unittest.TestCase):
     self.assertIn('Their phone tells them too, at %s' % at, page)
     # Once she has it open nothing has to tell her, and it can still go out again.
     self.login(self.alice)
-    self.assertIn('data-contract-opened', self.training_page('tennis'))
+    self.assertIn('data-opened', self.training_page('tennis'))
     for _ in range(2):
       self.assertEqual(self.client.post('/branches/tennis/opened/').status_code, 204)
-    self.assertNotIn('data-contract-opened', self.training_page('tennis'))
+    self.assertNotIn('data-opened', self.training_page('tennis'))
     self.login(self.admin)
     page = self.page('/admin/branches/tennis/')
     self.assertIn('Send it again', page)
@@ -53050,6 +53050,285 @@ class AppTest(unittest.TestCase):
       self.assertIn('Τι είπε το club:', page)
       self.assertRegex(page, r'aria-label="Ναι"></span> 2 .*aria-label="Όχι"></span> 1<')
       self.assertIn('<b>Bob</b> Μόνο στα τουρνουά', page)
+
+  ###############################################################################
+  # Ten thoughts in a week (thoughts.py)
+  ###############################################################################
+  THOUGHTS = '/admin/thoughts/'
+
+  def thoughts_clock(self, *asked):
+    """Nothing rings by itself from now on, and these members have a week. Returns the one who
+    listens, signed in."""
+    import thoughts
+
+    self.stop_the_clock(thoughts, 'control.thoughts')
+    self.now = self.now.replace(hour=15)  # far from midnight, there and here
+    listener = self.the_listener()
+    self.login(listener)
+    for user_db in asked:
+      self.ask_thoughts(user_db)
+    self.later(minutes=2)
+    return listener
+
+  def ask_thoughts(self, user_db, do='ask'):
+    return self.client.post('%s%d/%s/' % (self.THOUGHTS, user_db.key.id(), do))
+
+  def think(self, user_db, text, **more):
+    self.login(user_db)
+    return self.client.post('/thoughts/', data={'text': text, **more})
+
+  def thoughts_of(self, user_db):
+    thoughts_db = ndb.Key(self.model.Thoughts, user_db.key.id()).get(use_cache=False)
+    return thoughts_db and [line['text'] for line in thoughts_db.lines]
+
+  def closed_to(self, path, *user_dbs):
+    for user_db in user_dbs:
+      self.login(user_db)
+      self.assertEqual(self.client.get(path).status_code, 404, (path, user_db.username))
+
+  def undo_of(self, page):
+    """Where the Undo on a page leads."""
+    return re.search(r'action="([^"]*)" class="alert-undo"', page)[1].replace('&amp;', '&')
+
+  def test_somebody_is_asked_for_ten_thoughts(self):
+    listener = self.thoughts_clock()
+    page = self.page(self.THOUGHTS)
+    self.assertIn('Only you see this page', page)
+    self.assertIn('<span>Alice</span>', page)
+    self.assertNotIn('of 10', page)
+    # A slip is taken back, and nobody hears of it.
+    self.ask_thoughts(self.alice)
+    self.client.post(self.undo_of(self.page(self.THOUGHTS)))
+    self.assertEqual(self.later(minutes=2), [])
+    self.assertNotIn('of 10', self.page(self.THOUGHTS))
+    self.closed_to('/thoughts/', self.alice)
+    # The second tap is the same one.
+    self.login(listener)
+    for _ in range(2):
+      self.assertEqual(self.ask_thoughts(self.alice).location, self.THOUGHTS)
+    self.assertEqual(self.later(minutes=2), [('alice', 'Ο πρόεδρος ακούει')])
+    self.assertEqual(self.heard[0].url, '/thoughts/')
+    self.assertIn('Πες μου δέκα πράγματα μέσα στην εβδομάδα.', self.heard[0].body)
+    page = self.page(self.THOUGHTS)
+    self.assertIn('0 of 10', page)
+    self.assertNotIn('<span>Alice</span>', page)
+    self.assertIn('Their notifications are off', page)
+    self.assertRegex(page, r'href="https://wa.me/\?text=[^"]*localhost/thoughts/"')
+    # It is on top of every page of hers, and in the menu.
+    text = 'Δέκα σκέψεις: Μένουν 10 σκέψεις και 7 μέρες.'
+    self.assertEqual(self.sign_of(self.alice), (10, text, '/thoughts/'))
+    page = self.page('/')
+    self.assertIn('Μένουν 10 σκέψεις και 7 μέρες.', page)
+    self.assertIn('</span> Δέκα σκέψεις</a>', page)
+    page = self.page('/thoughts/')
+    self.assertIn('Τι σου άρεσε από την πρώτη στιγμή;', page)
+    self.assertNotIn('meeting-sign', page)
+    self.assertNotIn('class="training-line"', page)
+
+  def test_the_ten_thoughts_stay_between_the_two(self):
+    listener = self.thoughts_clock(self.alice)
+    self.think(self.alice, 'Beers')
+    self.closed_to('/thoughts/', self.bob, self.admin)
+    self.closed_to(self.THOUGHTS, self.admin)
+    line_id = ndb.Key(self.model.Thoughts, self.alice.key.id()).get().lines[0]['id']
+    of = '%s%d/' % (self.THOUGHTS, self.alice.key.id())
+    for tap in ('ask/', 'stop/', 'undo/', 'on/', line_id + '/answer/'):
+      self.assertEqual(self.client.post(of + tap, data={'text': 'No'}).status_code, 404, tap)
+    self.assertEqual(self.client.post(self.THOUGHTS + 'read/').status_code, 404)
+    for tap in ('', 'back/?id=' + line_id, 'later/'):
+      self.assertEqual(self.client.post('/thoughts/' + tap).status_code, 404, tap)
+    # The other admins don't even see that there is such a thing.
+    self.assertIsNone(self.sign_of(self.admin))
+    for path in ('/', '/admin/', '/alice/', '/admin/user/%d/update/' % self.alice.key.id()):
+      page = self.page(path)
+      self.assertNotIn('Beers', page, path)
+      self.assertNotIn('thoughts', page, path)
+    self.assertEqual({heard.to for heard in self.heard} - {'alice'}, set())
+    self.assertEqual([to for to, _title in self.later(minutes=2)], [listener.username])
+    self.login(self.bob)
+    self.assertNotIn('thoughts', self.page('/'))
+
+  def test_ten_thoughts_are_said(self):
+    listener = self.thoughts_clock(self.alice)
+    back = self.think(self.alice, 'Beers', spark='missing')
+    self.assertEqual(back.location, '/thoughts/')
+    self.think(self.alice, 'Beers', spark='missing')  # the same tap again
+    self.assertEqual(self.thoughts_of(self.alice), ['Beers'])
+    page = self.page('/thoughts/')
+    self.assertIn('Το έχω! 1 από τις 10.', page)
+    self.assertIn('Τι λείπει;</small>', page)
+    self.assertEqual(page.count('spud is-in'), 1)
+    # Nothing is on top of the pages for the rest of the day but how many are left.
+    self.assertNotIn('class="training-line"', self.page('/'))
+    self.assertEqual(self.sign_of(self.alice)[0], 9)
+    # A list is as many as it has, and all of it goes with one Undo.
+    self.think(self.alice, '- Fries\n- Rain\n- Sun')
+    page = self.page('/thoughts/')
+    self.assertIn('Το έχω! 4 από τις 10.', page)
+    self.client.post(self.undo_of(page))
+    self.assertEqual(self.thoughts_of(self.alice), ['Beers'])
+    self.think(self.alice, '- Fries\n- Rain')
+    # A few in a row ring once.
+    self.assertEqual(self.later(minutes=2), [(listener.username, 'Alice · 3/10')])
+    self.assertEqual(self.heard[0].body, 'Τι λείπει; Beers • Fries • Rain')
+    self.assertIn('/admin/thoughts/#t-', self.heard[0].url)
+    self.assertEqual(self.later(minutes=2), [])
+    self.assertEqual(self.sign_of(listener), (3, '3 νέες σκέψεις', self.THOUGHTS))
+    self.assertIn('<strong>3 new thoughts</strong>', self.page('/admin/'))
+    # They are read once they are in front of somebody.
+    page = self.page(self.THOUGHTS)
+    self.assertEqual(page.count('<b>New</b>'), 3)
+    until = re.search(r'name="until" value="([^"]+)"', page)[1]
+    self.assertEqual(self.sign_of(listener)[0], 3)
+    self.now += timedelta(seconds=5)
+    self.think(self.alice, 'Snow')
+    self.login(listener)
+    self.assertEqual(self.client.post(self.THOUGHTS + 'read/').status_code, 400)
+    for _ in range(2):
+      read = self.client.post(self.THOUGHTS + 'read/', data={'until': until})
+      self.assertEqual(read.status_code, 204)
+    self.assertEqual(self.sign_of(listener)[:2], (1, '1 νέα σκέψη'))
+    # An empty one is nothing, and neither is a book.
+    for text in ('', ' \n ', 'α' * 3001):
+      self.think(self.alice, text)
+    self.assertEqual(len(self.thoughts_of(self.alice)), 4)
+
+  def test_a_thought_has_an_answer(self):
+    listener = self.thoughts_clock(self.alice)
+    self.think(self.alice, '- Beers\n- Fries')
+    self.later(minutes=2)
+    self.login(listener)
+    ids = re.findall(r'id="t-(\w+)"', self.page(self.THOUGHTS))
+    answer = '%s%d/%s/answer/' % (self.THOUGHTS, self.alice.key.id(), ids[0])
+    self.assertEqual(self.client.post(answer).location, self.THOUGHTS)
+    self.client.post(answer, data={'text': 'Never'})
+    self.client.post(self.undo_of(self.page(self.THOUGHTS)))
+    self.assertEqual(self.later(minutes=2), [])
+    self.client.post(answer, data={'text': 'Tomorrow'})
+    self.assertIn('<span>Tomorrow</span>', self.page(self.THOUGHTS))
+    self.assertEqual(self.later(minutes=2), [('alice', 'Ο πρόεδρος απάντησε')])
+    self.assertEqual(self.heard[0].body, 'Tomorrow «Fries»')
+    self.assertEqual(self.heard[0].url, '/thoughts/#t-' + ids[0])
+    self.assertIn('<span>Tomorrow</span>', self.as_seen_by(self.alice, '/thoughts/'))
+    # What has an answer stays.
+    self.client.post('/thoughts/back/?id=%s&id=%s' % tuple(ids))
+    self.assertEqual(self.thoughts_of(self.alice), ['Fries'])
+    self.login(listener)
+    nobodys = self.client.post(answer.replace(ids[0], 'nope'), data={'text': 'A'})
+    self.assertEqual(nobodys.status_code, 404)
+
+  def reminded(self, days=1):
+    """What the phones say so many evenings later."""
+    self.later(minutes=60 * 24 * days)
+    self.heard.clear()
+    for _ in range(2):  # it may run twice
+      path, headers = '/admin/cron/thoughts/', {'X-Appengine-Cron': 'true'}
+      self.assertEqual(self.client.get(path, headers=headers).status_code, 200)
+    return [(heard.to, heard.title) for heard in self.heard]
+
+  def test_the_ten_thoughts_are_reminded(self):
+    listener = self.thoughts_clock(self.alice, self.bob)
+    line = 'class="training-line"'
+    self.login(self.alice)
+    self.assertEqual(self.client.get('/admin/cron/thoughts/').status_code, 403)
+    # On the first day they have just heard of it.
+    self.assertEqual(self.reminded(days=0), [])
+    calls = [('alice', 'Ο πρόεδρος ακούει'), ('bob', 'Ο πρόεδρος ακούει')]
+    self.assertEqual(sorted(self.reminded()), calls)
+    self.assertIn('Μένουν 10 σκέψεις και 7 μέρες. ', self.heard[0].body)
+    self.assertEqual(self.heard[0].url, '/thoughts/')
+    # "Later" is for today.
+    self.assertIn(line, self.as_seen_by(self.alice, '/'))
+    self.client.post('/thoughts/later/')
+    self.assertNotIn(line, self.page('/'))
+    self.think(self.bob, 'Beers')
+    calls = [('alice', '2 μέρες χωρίς σκέψη'), ('bob', 'Ο πρόεδρος ακούει')]
+    self.assertEqual(sorted(self.reminded()), calls)
+    self.assertIn(line, self.as_seen_by(self.alice, '/'))
+    # Nothing on a day with a thought, or after the tenth.
+    self.think(self.alice, '\n'.join('- %d beers' % n for n in range(2, 12)))
+    self.assertIn('Δέκα στις δέκα!', self.page('/thoughts/'))
+    self.assertIsNone(self.sign_of(self.alice))
+    self.think(self.bob, 'Fries')
+    self.assertEqual(self.reminded(days=0), [])
+    self.assertEqual(self.reminded(), [('bob', 'Ο πρόεδρος ακούει')])
+    # More are welcome.
+    self.think(self.alice, 'And a wine')
+    self.assertIn('Το έχω! 11, κι ας ζήτησα δέκα.', self.page('/thoughts/'))
+    # Or until they are left alone.
+    self.login(listener)
+    self.ask_thoughts(self.bob, 'stop')
+    self.assertEqual(self.reminded(), [])
+    self.login(listener)
+    self.client.post(self.undo_of(self.page(self.THOUGHTS)))
+    self.assertEqual(self.reminded(days=3), [('bob', 'Τελευταία μέρα')])
+    self.assertIn('Μένουν 8, και σήμερα είναι η τελευταία μέρα.', self.heard[0].body)
+    # The day after, the one who listens hears that it is over, and nobody else does.
+    over = [(listener.username, 'Alice · 11/10'), (listener.username, 'Bob · 2/10')]
+    self.assertEqual(sorted(self.reminded()), over)
+    self.assertEqual(self.reminded(), [])
+    self.assertIsNone(self.sign_of(self.bob))
+    page = self.page('/thoughts/')
+    self.assertIn('Ευχαριστώ!', page)
+    self.assertIn('</span> Δέκα σκέψεις</a>', page)
+    self.think(self.bob, 'One more')
+    self.assertEqual(self.later(minutes=2), [(listener.username, 'Bob · 3/10')])
+    # They can be asked again, and what they had said is still there.
+    self.login(listener)
+    self.assertIn('The week is over', self.page(self.THOUGHTS))
+    self.ask_thoughts(self.bob)
+    self.assertEqual(self.sign_of(self.bob)[0], 10)
+    self.assertIn('One more', self.page('/thoughts/'))
+    self.assertIn('Παλιότερες', self.page('/thoughts/'))
+
+  def test_a_week_without_a_thought(self):
+    listener = self.thoughts_clock(self.alice)
+    self.assertEqual(self.reminded(days=8), [(listener.username, 'Alice · 0/10')])
+    self.assertEqual(self.heard[0].body, 'Η εβδομάδα τελείωσε χωρίς ούτε μία σκέψη.')
+    self.assertIn('Nothing at all.', self.page(self.THOUGHTS))
+    # What the site had told her leads to the box, and it is still open.
+    page = self.as_seen_by(self.alice, '/thoughts/')
+    self.assertIn('Ο πρόεδρος ακούει', page)
+    self.assertIn('το κουτί μένει εδώ', page)
+    self.think(self.alice, 'Better late')
+    self.assertIn('Ευχαριστώ!', self.page('/thoughts/'))
+
+  def test_the_ten_thoughts_speak_every_language(self):
+    import i18n
+
+    def box():
+      page = self.page('/thoughts/')
+      said = ' '.join(re.findall(r'<span>([^<]*)</span>', page.split('id="notifications"')[1]))
+      self.assertNotRegex(said + page.split('<div class="thoughts">')[1], '[α-ωά-ώ]')
+
+    listener = self.thoughts_clock()
+    for lang in i18n.LANGUAGES[1:]:
+      with self.subTest(lang):
+        user_db = self.member_of('of-' + lang, 'tennis', lang=lang, lang_picked=True)
+        self.login(listener)
+        self.ask_thoughts(user_db)
+        self.later(minutes=2)
+        self.login(user_db)
+        for text in ('Beers', '- 1\n- 2', '\n'.join('- %d' % n for n in range(9))):
+          box()
+          self.think(user_db, text)
+        box()
+
+  def test_the_thoughts_of_whoever_leaves(self):
+    listener = self.thoughts_clock(self.alice, self.bob)
+    self.think(self.alice, 'Beers')
+    self.now += timedelta(minutes=1)
+    self.think(self.bob, 'Fries')
+    import thoughts
+
+    # Two members who are one from now on have said what both did.
+    thoughts.forget([self.alice.key], kept=self.bob.key)
+    self.assertEqual(self.thoughts_of(self.bob), ['Beers', 'Fries'])
+    self.assertIsNone(self.thoughts_of(self.alice))
+    self.login(listener)
+    self.client.delete('/api/v1/admin/user/?user_keys=%s' % self.bob.key.urlsafe().decode())
+    self.assertIsNone(self.thoughts_of(self.bob))
+    self.assertNotIn('of 10', self.page(self.THOUGHTS))
 
   def test_the_way_to_the_support(self):
     self.support_clock()

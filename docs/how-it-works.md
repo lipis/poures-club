@@ -136,6 +136,21 @@ didn't work. The club's potato picks up an old phone, and a person answers.
   answer. One more word opens it again.
 - **What is about Poker stays among its members**, on both sides of the line.
 
+## Ten thoughts
+
+The one who runs the site can ask somebody in the crew what they think of it: ten thoughts, in
+a week.
+
+- **They have a box, and it asks something easy**, another thing every time. What they write
+  can be about anything. A list with a dash in front of each line is as many thoughts as it
+  has.
+- **All ten at once, or a few at a time.** How many are left is on top of every page, and on a
+  day without one their phone says so at seven in the evening. After the tenth, or after the
+  week, nothing reminds them any more, and the box stays open.
+- **A potato wakes up with each of them,** and ten potatoes make a mash.
+- **It stays between the two of them.** What they say rings on one phone, and an answer, or
+  just a thumbs up, on the other.
+
 ## The tennis ranking
 
 It's the classic Elo of chess with two rules of our own:

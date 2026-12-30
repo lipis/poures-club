@@ -112,7 +112,8 @@
       # set contract = header_contract() if not door
       # set help = support_sign() if not door and not contract
       # set waiting = header_waits() if not door and not contract and not help
-      # set coming = header_meeting() if not door and not contract and not help and not waiting
+      # set listens = thoughts_sign() if not door and not contract and not help and not waiting
+      # set coming = header_meeting() if not door and not contract and not help and not waiting and not listens
       # if door
         <a class="meeting-sign" href="{{door.url}}" title="{{door.label}}" aria-label="{{door.label}}"><img src="/p/img/clubs/{{door.icon}}.svg" alt="">{% if door.waiting %}<b>{{door.waiting}}</b>{% endif %}</a>
       # endif
@@ -129,6 +130,11 @@
       ## What there is to do for whoever runs a part of the club (branch_desk.py).
       # if waiting
         <a class="meeting-sign" href="{{waiting.url}}" title="{{waiting.text}}" aria-label="{{waiting.text}}">{{branch.icon(waiting.branch, 'meeting-sign-icon')}}<b>{{waiting.count}}</b></a>
+      # endif
+      ## How many thoughts somebody still has to say, and for the one who listens how many are new
+      ## (control/thoughts.py).
+      # if listens
+        <a class="meeting-sign" href="{{listens.url}}" title="{{listens.label}}" aria-label="{{listens.label}}"><span class="bi bi-chat-quote-fill" aria-hidden="true"></span><b>{{listens.count}}</b></a>
       # endif
       ## The Agents' coming meeting, once somebody asked for it: only its members get the sign.
       ## The rain of its icon falls until they say "I'm in"; then it is still, with a green mark.
@@ -194,6 +200,9 @@
             # set jobs = contracts()
             # if jobs
               <a class="account-item {{'active' if request.endpoint == 'branch_training'}}" href="{{url_for('branch_training', key=jobs[0].key)}}"><span class="bi bi-fw bi-file-earmark-text"></span> {{_('Το συμβόλαιό μου') if jobs|length == 1 else _('Τα συμβόλαιά μου')}}</a>
+            # endif
+            # if has_thoughts()
+              <a class="account-item {{'active' if page == 'thoughts-page'}}" href="{{url_for('thoughts_box')}}"><span class="bi bi-fw bi-chat-quote"></span> {{_('Δέκα σκέψεις')}}</a>
             # endif
             # if has_years(me)
               <a class="account-item {{'active' if page == 'my-years'}}" href="{{url_for('my_years')}}"><span class="bi bi-fw bi-calendar-heart"></span> {{_('Οι χρονιές σου')}}</a>

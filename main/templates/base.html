@@ -37,7 +37,13 @@
       # if other_houses
         # include 'bit/house_bar.html'
       # endif
-      # include 'bit/training_line.html'
+      # with asked = thoughts_line(html_class)
+        # if asked
+          # include 'bit/thoughts_line.html'
+        # else
+          # include 'bit/training_line.html'
+        # endif
+      # endwith
       # include 'bit/notifications.html'
       ## The page of a member's only club is their homepage: dinners and birthdays on top,
       ## the rest of the homepage's cards under it.

@@ -150,6 +150,9 @@ The short list. If you want to change something here, talk about it first.
   then it stays between the two who sign and the admins, so that nobody has to explain a no.
 - **"Just a simple thing to talk to me."** Whoever runs something has one box to say what is
   missing or what happened. Nothing else to fill in, and somebody answers.
+- **"As many as you like, and one every two days at the least."** Whoever is asked what they
+  think of the site has ten things to say in a week, one box for them, and something easy to
+  start from. The site does the reminding, and the eleventh is as welcome as the first.
 - **"If you're an agent, write a prompt. If everybody else, write simple words."** The support
   asks for nothing more: no form, no account, no email. The potato only picks up. A person
   answers, and it says so from the start.
@@ -256,8 +259,8 @@ The short list. If you want to change something here, talk about it first.
 - Private pages answer "not found", so nobody can even tell they exist.
 - What is about one person is theirs: they decide who else sees it, and they can
   change their mind.
-- What somebody says from the page of what they run is for whoever answers them, and the
-  other admins don't read it.
+- What somebody says from the page of what they run, or when they are asked for ten thoughts,
+  is for whoever answers them, and the other admins don't read it.
 - The photos of a match are for everybody, and so is what the two said after it. Whoever
   added one can take it down, and so can an admin. A deleted member's photos and words go
   with them.
