@@ -7167,7 +7167,7 @@ class AppTest(unittest.TestCase):
     _maker, url = self.at_the_decks()
     page = self.page(url)
     # Their own name and an empty stage, until they put something on it.
-    self.assertIn('>Alice <span class="fi fi-es"', page)
+    self.assertIn('>Alice <span class="fi fi-br"', page)
     self.assertNotIn('data-dj-sets', page)
     self.assertNotIn('id="nights"', page)
 
@@ -7306,7 +7306,7 @@ class AppTest(unittest.TestCase):
     with mock.patch.object(importlib.import_module('control.dj'), 'datetime', Later):
       self.addCleanup(setattr, Later, 'ahead', timedelta(0))
       Later.ahead = timedelta(minutes=61)
-      self.client.post(url + 'name/', data={'name': '', 'flag': 'es'})
+      self.client.post(url + 'name/', data={'name': '', 'flag': 'br'})
     self.assertEqual([one['google'] for one in self.dj_data()['photos']], ['three'])
     self.assertEqual(pictures(), before - 1)
 

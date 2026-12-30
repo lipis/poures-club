@@ -29,7 +29,7 @@ import gigs
 
 NAME = 24  # letters, as many as go on the booth
 # On the booth until they pick another one. The sun is up when these nights end.
-FLAG = 'es'
+FLAG = 'br'
 FLAGS = {flags.OURS, *(key for key, _name in flags.WORLD)}
 SETS = 60  # at once
 NIGHTS = 20
