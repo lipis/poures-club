@@ -1,6 +1,6 @@
 /* The hidden /picasso/, on top of legends.css: a dark studio with an easel, his life
-   with a canvas that stays while the text goes by, and his name round another one.
-   site/picasso.ts paints them. */
+   with a canvas that stays while the text goes by (.legend-walk there), and his name round
+   another one. site/picasso.ts paints them. */
 
 .legend-look-paint {
   --look: var(--oc-gray-9);
@@ -9,11 +9,6 @@
   --paper: var(--oc-orange-0);
   --wall: var(--oc-gray-9);
   --light: var(--oc-gray-0);
-  /* As high as something can be between the bars of the site. */
-  --free: calc(100svh - var(--topbar-height) - env(safe-area-inset-top));
-  @media (--phone) {
-    --free: calc(100svh - var(--topbar-height) - var(--tabbar-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  }
   /* The wall, seen from everywhere at once. */
   --hero:
     conic-gradient(from 196deg at 61% -12%, transparent 16deg, color-mix(in srgb, var(--oc-blue-9) 42%, transparent) 16deg 50deg, transparent 50deg),
@@ -243,91 +238,12 @@
     }
   }
 
-  /* His life: the canvas stays, and what is read goes by next to it, or under it on a
-     phone that stands up. */
-  .pic-story {
-    margin: 44px 0 32px;
-    @media (--laptop-up) {
-      display: grid;
-      grid-template: 'intro steps' auto 'stay steps' 1fr / minmax(0, 1fr) minmax(0, 0.8fr);
-      column-gap: clamp(32px, 5vw, 96px);
-    }
-    @media (--on-side) {
-      display: grid;
-      grid-template: 'intro intro' auto 'stay steps' auto / calc(var(--free) - 56px) minmax(0, 1fr);
-      column-gap: 28px;
-    }
-  }
-  .pic-intro {
-    grid-area: intro;
-    margin-bottom: 18px;
-    h2 {
-      margin-bottom: 6px;
-      font-size: clamp(28px, 3.4vw, 52px);
-    }
-    p {
-      color: var(--oc-gray-7);
-      font-size: clamp(16px, 1.3vw, 19px);
-    }
-  }
-  .pic-stay {
-    grid-area: stay;
-    position: sticky;
-    z-index: 1;
-    top: calc(var(--topbar-height) + env(safe-area-inset-top) + 20px);
-    align-self: start;
-    .pic-canvas {
-      max-width: calc(var(--free) - 56px);
-    }
+  /* His life, next to the canvas that stays. */
+  .legend-walk-stay .pic-canvas {
+    max-width: calc(var(--free) - 56px);
     @media (--tablet-down) and (min-height: 481px), (max-width: 559px) {
-      top: calc(var(--topbar-height) + env(safe-area-inset-top));
-      padding: 10px 0 14px;
-      background: var(--ui-bg);
-      .pic-canvas {
-        max-width: 46svh;
-        margin: 0 auto;
-      }
-    }
-  }
-  .pic-steps {
-    grid-area: steps;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    li {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      min-height: 66svh;
-      opacity: 0.4;
-      transition: opacity 0.4s;
-      &.is-on {
-        opacity: 1;
-      }
-      @media (--tablet-down) and (min-height: 481px), (max-width: 559px) {
-        justify-content: start;
-        min-height: 46svh;
-        padding: 16px 0 40px;
-      }
-    }
-    b {
-      align-self: start;
-      font-family: var(--font-family-display);
-      font-size: clamp(44px, 5.4vw, 88px);
-      letter-spacing: -0.05em;
-      line-height: 1;
-      /* A brush stroke in the paint of those years. */
-      background: linear-gradient(var(--paint), var(--paint)) 0 92% / 100% 0.22em no-repeat;
-    }
-    h3 {
-      margin: 10px 0 6px;
-      font-size: clamp(22px, 2vw, 32px);
-    }
-    p,
-    blockquote {
-      max-width: 36em;
-      color: var(--oc-gray-8);
-      font-size: clamp(16px, 1.25vw, 20px);
+      max-width: 46svh;
+      margin: 0 auto;
     }
   }
 

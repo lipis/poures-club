@@ -66,6 +66,7 @@ LOOKS = {
   'big3': ('big3', 'trophy-fill', '%d Grand Slam' % sum(legends.SLAM_TITLES.values())),
   'crossover': ('crossover', '', '♔ × ♚'),
   'picasso': ('picasso', 'palette-fill', '¡Olé!'),
+  'day-lewis': ('film', 'film', 'Cut!'),
   '418': TEAPOT,
   'coffee': TEAPOT,
   'potato': ('eggs', 'egg-fill', 'Shh…'),

@@ -29,16 +29,19 @@
 
 # block content
   # set yesterday = today.fromordinal(today.toordinal() - 1)
-  <form method="POST" action="." novalidate class="log-match" id="log-match" data-surface="{{form.surface.data or 'hard'}}">
+  <form method="POST" action="." novalidate class="log-match {{'is-now' if is_now}}" id="log-match" data-surface="{{form.surface.data or 'hard'}}">
     {{form.csrf_token}}
 
     <div class="log-main">
-      # if not match_db.key
-        <a class="log-live" href="{{url_for('live_new', slam_id=slam_id or none)}}"><i class="live-dot" aria-hidden="true"></i> <span>{{_('Παίζετε τώρα; Κάντε το live')}}</span> <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
-      # endif
       <div class="log-card log-board">
         # set date_value = form.date.data.strftime('%Y-%m-%d') if form.date.data else today.isoformat()
         <div class="log-dates">
+          # if not match_db.key
+            ## They play it right now: it goes live with whatever is filled in, and the sets are
+            ## those that they have so far (control/match_my.go_live()).
+            <button type="button" class="chip log-now" data-now><i class="live-dot" aria-hidden="true"></i> {{_('Τώρα')}}</button>
+            <input type="hidden" name="now" value="{{1 if is_now}}">
+          # endif
           <button type="button" class="chip" data-date="{{today.isoformat()}}">{{_('Σήμερα')}}</button>
           <button type="button" class="chip" data-date="{{yesterday.isoformat()}}">{{_('Χθες')}}</button>
           <button type="button" class="chip chip-earlier" data-earlier aria-expanded="false" aria-controls="log-cal">
@@ -54,7 +57,10 @@
 
         <div class="board-head">
           <span>{{_('Παίχτες')}}</span>
-          <span>{{_('Σετ')}}</span>
+          <span>
+            <span class="log-if-over">{{_('Σετ')}}</span>
+            <span class="log-if-now">{{_('Σετ μέχρι τώρα')}}</span>
+          </span>
         </div>
         {{board_row('player1_key', form.player1_sets)}}
         {{board_row('player2_key', form.player2_sets)}}
@@ -63,8 +69,8 @@
         # endfor
 
         <div class="log-quick">
-          # for a, b in [(2, 0), (2, 1), (1, 0), (1, 1), (0, 1), (1, 2), (0, 2)]
-            <button type="button" class="chip" data-score="{{a}}-{{b}}">{{a}}–{{b}}</button>
+          # for a, b in [(0, 0), (2, 0), (2, 1), (1, 0), (1, 1), (0, 1), (1, 2), (0, 2)]
+            <button type="button" class="chip {{'log-if-over' if a == 2 or b == 2 else 'log-if-now' if a + b == 0}}" data-score="{{a}}-{{b}}">{{a}}–{{b}}</button>
           # endfor
         </div>
 
@@ -94,7 +100,7 @@
             </label>
           # endfor
         </div>
-        <details class="log-comments" {{'open' if form.comments.data}}>
+        <details class="log-comments log-if-over" {{'open' if form.comments.data}}>
           <summary><span class="bi bi-chat"></span> {{_('Σχόλιο (προαιρετικό)')}}</summary>
           <textarea class="form-control" name="comments" rows="2" maxlength="500">{{form.comments.data or ''}}</textarea>
         </details>
@@ -106,7 +112,8 @@
           # if match_db.key
             {{_('Αποθήκευση')}}
           # else
-            {{_('Καταγραφή αγώνα')}}
+            <span class="log-if-over">{{_('Καταγραφή αγώνα')}}</span>
+            <span class="log-if-now"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Κάν’ το live')}}</span>
           # endif
         </button>
       </div>
@@ -154,6 +161,10 @@
   var picker = form.querySelector('.log-picker');
   var SIDES = ['player1_key', 'player2_key'];
   var MAX_SETS = {{max_sets}};
+  // They play it right now (data-now), and then nobody has won it yet.
+  var nowInput = form.querySelector('input[name=now]');
+  function isNow() { return !!nowInput && nowInput.value === '1'; }
+  function most() { return isNow() ? MAX_SETS - 1 : MAX_SETS; }
   var PLACEHOLDER = {{_('Διάλεξε παίχτη')|tojson}};
 
   function keyOf(side) { return form.querySelector('input[name=' + side + ']').value; }
@@ -254,21 +265,32 @@
     }
     var day = e.target.closest('[data-cal-date]');
     if (day && !day.disabled) {
-      dateInput.value = day.getAttribute('data-cal-date');
+      setDate(day.getAttribute('data-cal-date'), false);
       openCal(false);
       update();
     }
   });
   earlier.addEventListener('click', function () { openCal(cal.hidden); });
   form.querySelectorAll('[data-date]').forEach(function (b) {
-    b.addEventListener('click', function () { dateInput.value = b.getAttribute('data-date'); openCal(false); update(); });
+    b.addEventListener('click', function () { setDate(b.getAttribute('data-date'), false); openCal(false); update(); });
   });
+  var nowChip = form.querySelector('[data-now]');
+  if (nowChip) nowChip.addEventListener('click', function () { setDate(TODAY, true); openCal(false); update(); });
+
+  function setDate(value, now) {
+    dateInput.value = value;
+    if (!nowInput) return;
+    nowInput.value = now ? '1' : '';
+    form.querySelectorAll('.board-sets input').forEach(function (input) {
+      input.value = Math.min(most(), parseInt(input.value, 10) || 0);
+    });
+  }
 
   // Score
   form.querySelectorAll('.board-sets .step').forEach(function (b) {
     b.addEventListener('click', function () {
       var input = b.parentNode.querySelector('input');
-      input.value = Math.max(0, Math.min(MAX_SETS, (parseInt(input.value, 10) || 0) + parseInt(b.getAttribute('data-step'), 10)));
+      input.value = Math.max(0, Math.min(most(), (parseInt(input.value, 10) || 0) + parseInt(b.getAttribute('data-step'), 10)));
       update();
     });
   });
@@ -304,12 +326,17 @@
 
   function update() {
     updateSlam();
+    form.classList.toggle('is-now', isNow());
+    if (nowChip) nowChip.classList.toggle('active', isNow());
     form.querySelectorAll('[data-date]').forEach(function (b) {
-      b.classList.toggle('active', b.getAttribute('data-date') === dateInput.value);
+      b.classList.toggle('active', !isNow() && b.getAttribute('data-date') === dateInput.value);
     });
     var isEarlier = !quick(dateInput.value);
     earlier.classList.toggle('active', isEarlier);
-    earlierLabel.textContent = isEarlier ? fmt(parseISO(dateInput.value), {weekday: 'short', day: 'numeric', month: 'short'}) : EARLIER;
+    // On a phone without the day of the week, for the four of them to fit in one row.
+    var isPhone = window.matchMedia('(max-width: 767px)').matches;
+    var asDay = {weekday: isPhone ? undefined : 'short', day: 'numeric', month: 'short'};
+    earlierLabel.textContent = isEarlier ? fmt(parseISO(dateInput.value), asDay) : EARLIER;
     var s1 = parseInt(form.querySelector('input[name=player1_sets]').value, 10) || 0;
     var s2 = parseInt(form.querySelector('input[name=player2_sets]').value, 10) || 0;
     SIDES.forEach(function (side, i) {
@@ -332,8 +359,8 @@
     var p1 = keyOf(SIDES[0]), p2 = keyOf(SIDES[1]);
     var surface = form.querySelector('input[name=surface]:checked');
     if (surface) form.setAttribute('data-surface', surface.value);
-    var tooLong = Math.max(s1, s2) > MAX_SETS || (s1 === MAX_SETS && s2 === MAX_SETS);
-    var ok = p1 && p2 && p1 !== p2 && !(s1 === 0 && s2 === 0) && !tooLong;
+    var tooLong = Math.max(s1, s2) > most() || (s1 === MAX_SETS && s2 === MAX_SETS);
+    var ok = p1 && p2 && p1 !== p2 && (isNow() || s1 + s2 > 0) && !tooLong;
     summary.innerHTML = tooLong ? esc({{_('Το πολύ best of five: αν συνεχίσατε, είναι νέος αγώνας')|tojson}}) : p1 && p2
       ? '<strong>' + esc(nick(SIDES[0])) + '</strong> ' + s1 + '–' + s2 + ' <strong>' + esc(nick(SIDES[1])) + '</strong>' +
         (surface ? ' · ' + esc(surface.parentNode.textContent.trim()) : '')

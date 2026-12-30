@@ -493,23 +493,56 @@
   gap: 8px;
   font-weight: 700;
 }
-/* And on the page that logs one. */
-.log-live {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 11px 16px;
-  border-radius: 13px;
-  background: var(--oc-gray-9);
-  color: var(--oc-white);
-  font-weight: 700;
-  .bi {
-    margin-left: auto;
+/* One that closed by itself, for whoever can say if they still play. */
+.home-hold {
+  &::before {
+    filter: grayscale(0.7);
+    opacity: 0.6;
   }
-  &:hover,
-  &:focus {
-    background: var(--oc-gray-8);
-    color: var(--oc-white);
+  > a {
+    color: inherit;
     text-decoration: none;
+  }
+  .home-live-in {
+    margin: 0;
+    > span {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    @media (--phone) {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+  }
+  p {
+    margin: 0;
+    text-align: right;
+    line-height: 1.3;
+    @media (--phone) {
+      text-align: left;
+    }
+  }
+  p b {
+    display: block;
+    font-family: var(--font-family-display);
+    font-size: 18px;
+  }
+  p span {
+    font-weight: 600;
+    opacity: 0.85;
+  }
+  .home-live-go {
+    border: 0;
+    justify-content: center;
+    @media (--phone) {
+      flex: 1;
+    }
+    &.is-end {
+      background: color-mix(in srgb, var(--oc-white) 18%, transparent);
+      box-shadow: none;
+      color: var(--oc-white);
+    }
   }
 }

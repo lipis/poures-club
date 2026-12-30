@@ -76,7 +76,6 @@ ERRORS = {
   'not-started': 'Πρώτα διάλεξε ποιος σερβίρει.',
   'no-undo': 'Δεν υπάρχει κάτι να πάρεις πίσω.',
   'no-redo': 'Δεν υπάρχει κάτι να ξαναβάλεις.',
-  'no-set': 'Δεν έχει τελειώσει κανένα σετ ακόμα.',
   'score': 'Αυτό το σκορ δεν βγαίνει στο τένις. Ρίξε του άλλη μια ματιά.',
   'taken': 'Αυτός ο κωδικός έληξε. Ζήτα να σου δείξουν τον καινούργιο.',
   'gone': 'Αυτός ο αγώνας δεν υπάρχει πια.',
@@ -97,6 +96,7 @@ TAPS = {
   live_score.SUPER: 'Super tie break',
   live_score.MORE: 'Κι άλλο σετ',
   live_score.FIX: 'Σκορ με το χέρι',
+  live_score.HAD: 'Σκορ με το χέρι',
 }
 
 # And when somebody else has just said the same (live_score.Already).
@@ -223,7 +223,8 @@ def show(live_db, now=None, as_chair=False):
     }
     for side, db in enumerate(dbs)
   ]
-  is_on = live_db.status == 'on'
+  is_on, is_over = live_db.status == 'on', live_db.status == 'over'
+  ended = None if is_on else live_db.ended if is_over else score.at
   taps = live_score.live_actions(live_db.actions, now if live_db.demo else None)
   return {
     'live_db': live_db,
@@ -232,12 +233,13 @@ def show(live_db, now=None, as_chair=False):
     'names': names,
     'columns': columns(score),
     'on': is_on,
+    'over': is_over,  # neither: it closed by itself, and nobody has put it on again yet
     'number': taps[-1]['n'] if taps else 0,
     'call': live_score.call(score, names),
     'big': big_text(live_db, score),
     'news': news_text(score),
     'started': epoch(score.started) if score.timed else None,
-    'played': live_score.seconds_played(score, now, None if is_on else live_db.ended or score.at),
+    'played': live_score.seconds_played(score, now, ended or score.at if not is_on else None),
     'pause': pause_of(score) if is_on else None,
     'warm_until': epoch(live_db.created) + live_score.WARM_UP,
     'slam': slam_text(live_db),
@@ -258,13 +260,11 @@ def columns(score):
   """The sets of the scoreboard: (the two numbers, the small ones of a tie-break,
   who won it), the one they play last, unless nobody knows its games."""
   found = []
-  for one in score.sets:
-    numbers = live_score.set_result(one, 0)
+  for numbers, one, winner in live_score.shown_sets(score):
     small = one['tiebreak'] if one['tiebreak'] and not one['super'] else None
     # The tour writes the tie-break next to the games of whoever lost it.
-    loser = live_score.other(one['winner'])
-    small = [small[side] if small and side == loser else None for side in (0, 1)]
-    found.append((numbers, small, one['winner']))
+    small = [small[side] if small and side != winner else None for side in (0, 1)]
+    found.append((numbers, small, winner))
   if score.winner is None and not score.super and score.has_games:
     found.append((score.games, [None, None], None))
   return found
@@ -379,19 +379,19 @@ def book_of(score):
 
 def chance_line(score, wide=600, high=160):
   """Side 0's chance to win, from the first point to the last: an SVG path in a box
-  of wide x high, where each set ended on it, in percent, and every step for whoever
+  of wide x high, where each set began on it, in percent, and every step for whoever
   points at one."""
   line = score.line
   if len(line) < 5:
     return None
-  step = wide / (len(line) - 1)
-  spots = [(index * step, high * (1 - chance)) for index, chance in enumerate(line)]
+  last = len(line) - 1
+  spots = [(wide * index / last, high * (1 - chance)) for index, chance in enumerate(line)]
   path = 'M' + 'L'.join('%.1f %.1f' % spot for spot in spots)
-  starts = [0] + score.marks
+  starts = {0: 1, **dict(score.marks)}
   return {
     'path': path,
     'area': path + 'V%d H0Z' % (high / 2),
-    'sets': [100 * mark / (len(line) - 1) for mark in starts if mark < len(line) - 1],
+    'sets': [(number, 100 * step / last) for step, number in starts.items() if step < last],
     'chance': round(100 * line[-1]),
     'steps': [[round(100 * chance), text] for chance, text in zip(line, score.trail)],
     'wide': wide,
@@ -503,10 +503,14 @@ def part(live_db, user_db, now=None, here=None, place='watch', error=None, pulse
     umpire_db=umpire_of(live_db),
     is_seated=pulse['chair'],
     counter_db=counter_db,
-    helping=helping_text(live_db, seen['on'], now, counter_db),
+    helping=helping_text(live_db, not seen['over'], now, counter_db),
     can_tap=live_store.can_tap(user_db, live_db),
     can_sit=live_store.can_sit(user_db, live_db),
     helps=only_helps(user_db, live_db),
+    again=again_text(user_db, live_db, seen['score']),
+    is_fresh=is_fresh(user_db, live_db, now),
+    runs=live_store.runs_club(user_db),
+    form=LiveForm(),
     error=words(error, live_db, seen['names']) if error else None,
     already=error if isinstance(error, live_score.Already) else None,
   )
@@ -518,12 +522,12 @@ def part(live_db, user_db, now=None, here=None, place='watch', error=None, pulse
   tabs = stat_tabs(score)
   crowd = live_store.crowd(live_db)
   # When it is over, everybody who was there takes a seat again.
-  people = here if seen['on'] else set(crowd.people)
+  people = set(crowd.people) if seen['over'] else here
   seats = stand(people, user_db)
   return flask.render_template(
     'live/part.html',
     stage=live_stage,
-    spots=live_stage.spots(score),
+    spots=live_stage.spots(score, is_closed=live_db.status == 'closed'),
     stand=seats,
     watching=names_of(seats, user_db) if seen['on'] else None,
     sees_people=live_store.is_member(user_db),
@@ -589,6 +593,24 @@ def only_helps(user_db, live_db):
   return live_store.can_help(user_db, live_db)
 
 
+def again_text(user_db, live_db, score):
+  """The button that puts the match on again, for whoever may, or '' while it is on."""
+  if live_db.status == 'on' or not live_store.keeps(user_db, live_db):
+    return ''
+  is_theirs = user_db and user_db.key in live_db.player_keys and not live_db.demo
+  if score.winner is not None:
+    return _('Παίζουμε κι άλλο σετ') if is_theirs else _('Παίζουν κι άλλο σετ')
+  return _('Παίζουμε ακόμα') if is_theirs else _('Παίζουν ακόμα')
+
+
+def is_fresh(user_db, live_db, now):
+  """It has just ended, and the two may still be playing: the button is there without asking
+  for it. Later it is with the ones that put the score right."""
+  if live_db.status != 'over' or not live_store.keeps(user_db, live_db):
+    return False
+  return now - live_db.ended < live_store.STILL
+
+
 def offer_for(user_db, live_db):
   """Whoever counts for the two players, for one of them to make the umpire with one
   tap."""
@@ -622,7 +644,6 @@ def pad_of(live_db, user_db, seen, now):
   by = counts_by(user_db, live_db, score)
   taps = live_store.so_far(live_db, now)
   return {
-    'form': LiveForm(),
     'can_appoint': live_store.can_appoint(user_db, live_db),
     'can_drop': live_store.in_charge(user_db, live_db),
     'can_save': live_store.can_save(user_db, live_db),
@@ -638,7 +659,6 @@ def pad_of(live_db, user_db, seen, now):
     'last_db': last_tapper(taps, user_db),
     'can_undo': bool(seen['number']),
     'can_redo': bool(live_score.undone(taps)),
-    'still_on': live_store.can_go_on(live_db, now),
     'plays_itself': len(taps) < len(live_db.actions),
     'fix_sets': fix_sets(score),
     'fix_points': fix_points(score),
@@ -790,9 +810,7 @@ def live_new():
     if len(set(ids)) != 2 or not set(ids) <= set(known) or surface not in SURFACES:
       flask.abort(400)
     keys = [known[user_id].key for user_id in ids]
-    live_db = live_store.of_players(keys) or live_store.create(
-      user_db, keys, surface, flask.request.form.get('slam_id', type=int)
-    )
+    live_db = open_live(user_db, keys, surface, flask.request.form.get('slam_id', type=int))
     return flask.redirect(flask.url_for('live_chair', ref=live_db.ref))
   return flask.render_template(
     'live/new.html',
@@ -804,6 +822,82 @@ def live_new():
     surface=user_db.last_surface or 'hard',
     slam_id=flask.request.args.get('slam_id', type=int),
   )
+
+
+def open_live(user_db, player_keys, surface, slam_id=None, counts=True, sets=(0, 0)):
+  """These two play now. If they have a match on already it is that one, and if everybody had
+  forgotten about it, it goes on. counts: False when they said that it isn't for the Slam.
+  sets: those that each has won by now."""
+  live_db = live_store.of_players(player_keys)
+  if live_db:
+    won = dict(zip(player_keys, sets))
+    return live_store.restart(live_db, [won[key] for key in live_db.player_keys])[0]
+  slam = slam_store.safely(live_store.slam_due, player_keys, slam_id) if counts else {}
+  return live_store.create(user_db, player_keys, surface, slam, sets)
+
+
+@app.route('/<int:match_id>/live/', methods=['POST'])
+@auth.login_required
+def live_match(match_id):
+  """A match that is saved already, and they still play it (switch_of())."""
+  match_db = model.Match.get_by_id(match_id)
+  if not match_db:
+    flask.abort(404)
+  user_db = me_db()
+  if not can_put_on(user_db, match_db):
+    flask.abort(403)
+  if not LiveForm().validate_on_submit():
+    flask.abort(400)
+  live_db = live_store.convert(match_db, user_db)
+  if is_keeper(user_db, live_db):
+    return flask.redirect(flask.url_for('live_chair', ref=live_db.ref))
+  return flask.redirect(live_url(live_db))
+
+
+def can_put_on(user_db, match_db):
+  """Whoever may put its score right: of one that somebody kept live that is live_store.keeps(),
+  and of the rest whoever can edit it."""
+  if not all(ndb.get_multi([match_db.player1_key, match_db.player2_key])):
+    return False  # one of the two has left
+  live_db = match_db.live_key.get() if match_db.live_key else None
+  if live_db:
+    return live_store.keeps(user_db, live_db)
+  return importlib.import_module('control.match_my').can_change_match(match_db, user_db)[0]
+
+
+def switch_of(match_db):
+  """How a saved match goes on live, on its own page, or None for whoever has no say in it:
+  {'live', 'end': where the buttons go, 'on', 'over'}, and 'text' for the one button of a
+  player, for as long as they may still be playing."""
+  user_db = me_db()
+  if not user_db or not can_put_on(user_db, match_db):
+    return None
+  live_db = match_db.live_key.get() if match_db.live_key else None
+  is_open = bool(live_db and live_db.is_open)
+  text = ''
+  if not live_store.runs_club(user_db):
+    if is_open or datetime.utcnow() - match_db.created > live_store.STILL:
+      return None
+    is_won = max(match_db.player1_sets, match_db.player2_sets) >= live_score.SETS
+    text = _('Παίζουμε κι άλλο σετ') if is_won else _('Παίζουμε ακόμα')
+  never_stored()
+  return {
+    'live': flask.url_for('live_match', match_id=match_db.key.id()),
+    'end': flask.url_for('live_act', ref=live_db.ref) if is_open else '',
+    'on': is_open and live_db.status == 'on',
+    'over': not is_open,
+    'text': text,
+    'form': LiveForm(),
+  }
+
+
+def never_stored():
+  """The page that is asked for has a button that puts a match on. Whoever comes back to it
+  sees how things are now, and not how they were when they tapped."""
+
+  @flask.after_this_request
+  def fresh(response):
+    return no_store(response)
 
 
 @app.route('/live/demo/', methods=['POST'])
@@ -874,20 +968,20 @@ def keeps_from_the_start(user_db, live_db):
 
 
 def share_title(live_db, names, score):
-  if live_db.status == 'on':
+  if live_db.is_open:
     return 'LIVE: %s – %s' % tuple(names)
   return '%s %d–%d %s' % (names[0], *score.sets_won, names[1])
 
 
 def share_mark(live_db, score):
   """Changes when the picture of a new link does: once, when there is a final score."""
-  if live_db.status == 'on' and score.winner is None:
+  if live_db.is_open and score.winner is None:
     return 'on'
   return 'over-' + '-'.join('%d.%d' % tuple(numbers) for numbers, _small, _side in columns(score))
 
 
 def share_text(live_db):
-  if live_db.status == 'on':
+  if live_db.is_open:
     return _('Παίζουν τώρα. Μπες στην κερκίδα και δες το σκορ live.')
   return _('Όλος ο αγώνας, με όλα τα νούμερα.')
 
@@ -945,9 +1039,9 @@ def place_of(values):
 
 
 def has_chair(user_db, live_db):
-  """The page of the chair is there while they play. Afterwards the score is put right on
-  the page of the match."""
-  return live_db.status == 'on' and live_store.can_tap(user_db, live_db)
+  """The page of the chair is there while they play, and until somebody puts on again a match
+  that has closed by itself. Afterwards the score is put right on the page of the match."""
+  return live_db.is_open and live_store.can_tap(user_db, live_db)
 
 
 @app.route('/live/<ref>/tv/')
@@ -1047,7 +1141,7 @@ def short_link(live_db):
 
 
 def is_over(seen):
-  return seen['score'].winner is not None or not seen['on']
+  return seen['score'].winner is not None or seen['over']
 
 
 @app.route('/live/<ref>/share.jpg')
@@ -1174,7 +1268,7 @@ def live_chair(ref):
       flask.flash(_(ERRORS['taken']), category='info')
       return flask.redirect(live_url(live_db))
     return flask.redirect(flask.url_for('live_chair', ref=ref, name=name or None))
-  if live_db.status != 'on':
+  if not live_db.is_open:
     return flask.redirect(live_url(live_db))
   can_tap = live_store.can_tap(user_db, live_db)
   has_come_to_sit = live_store.has_link(live_db) or not can_tap
@@ -1334,6 +1428,8 @@ def live_act(ref):
     flask.flash(words(error, live_db, player_names(live_db)), category='danger')
   elif had_chair and not is_there:
     say_who_counts(live_db)
+  if what == 'still' and not is_keeper(user_db, live_db):
+    is_there = False  # whoever runs Tennis has put it on for others, and goes to see it
   url = flask.url_for('live_chair', ref=ref) if is_there else live_url(live_db)
   return flask.redirect(url)
 
@@ -1363,7 +1459,9 @@ def act(live_db, user_db, what, side, form):
   if what == 'surface':
     return live_store.set_surface(live_db, side)[1] if side in SURFACES else 'not-yours'
   if what == 'still':
-    return live_store.go_on(live_db)[1]
+    if live_db.demo:
+      flask.session[DEMO] = live_db.ref
+    return live_store.restart(live_db)[1]
   if what == 'alone' and live_db.demo:
     return live_store.play_on(live_db)[1]
   press = live_store.Press(
@@ -1404,11 +1502,13 @@ def typed_score(form, score):
 
 def end_match(live_db, user_db, what):
   """Saves the match as it stands, or forgets that it ever started."""
-  if live_db.status != 'on':
+  if not live_db.is_open:
     return flask.redirect(live_url(live_db))
   can_end = live_store.in_charge if what == 'drop' else live_store.can_save
   if not can_end(user_db, live_db):
     flask.abort(403)
+  if not live_store.score_of(live_db, datetime.utcnow()).started and not live_db.match_key:
+    what = 'drop'  # there is nothing to save, or to look at
   if what == 'drop':
     is_saved = live_db.match_key or live_store.score_of(live_db, datetime.utcnow()).sets
     if is_saved and not live_db.demo:
@@ -1418,6 +1518,9 @@ def end_match(live_db, user_db, what):
     flask.flash(_('Ο αγώνας έφυγε, σαν να μην ξεκίνησε ποτέ.'), category='info')
     return flask.redirect(flask.url_for('tv_home'))
   match_db, found, error = live_store.finish(live_db, user_db.key if user_db else None)
+  if match_db and not match_db.live_key:
+    # It was only put on, and nobody counted anything: it is what it was before.
+    return flask.redirect(flask.url_for('match_view', match_id=match_db.key.id()))
   if error:
     flask.flash(_(ERRORS[error]), category='warning')
   elif match_db:
@@ -1450,16 +1553,16 @@ def _live_now():
   if not live_dbs:
     live_dbs = [live_db for live_db in [my_demo()] if live_db and live_db.ref != here]
   if not live_dbs:
+    # Theirs, that everybody forgot: it is one tap away from going on.
+    live_dbs = [live_db for live_db in on_hold(only_mine=True) if live_db.ref != here]
+  if not live_dbs:
     return None
   counts = {live_db.key: len(live_store.here(live_db)) for live_db in live_dbs}
   live_db = max(live_dbs, key=lambda live_db: counts[live_db.key])
   user_db = me_db()
   now = datetime.utcnow()
   # It opens the chair for whoever keeps the score, and the stand for the rest.
-  counters = [] if live_db.has_umpire else [live_db.user_key, live_store.counter_key(live_db)]
-  keepers = live_db.player_keys + counters
-  is_mine = live_store.is_umpire(user_db, live_db) or bool(user_db and user_db.key in keepers)
-  is_mine = is_mine and not live_db.demo
+  is_mine = is_keeper(user_db, live_db)
   url = flask.url_for('live_chair', ref=live_db.ref) if is_mine else live_url(live_db)
   seen = show(live_db, now)
   playing = playing_in(live_dbs, now)
@@ -1470,7 +1573,7 @@ def _live_now():
     url=url,
     mine=is_mine,
     more=len(live_dbs) - 1,
-    stake=stake(seen['score'], seen['pause']),
+    stake=stake(seen['score'], seen['pause']) if seen['on'] else None,
     playing=playing,
     tag='.'.join(parts),
     here=here,
@@ -1487,7 +1590,40 @@ def playing_in(live_dbs, now):
 
 
 def undecided(live_dbs, now):
-  return [live_db for live_db in live_dbs if live_store.score_of(live_db, now).winner is None]
+  on_dbs = [live_db for live_db in live_dbs if live_db.status == 'on']
+  return [live_db for live_db in on_dbs if live_store.score_of(live_db, now).winner is None]
+
+
+def is_keeper(user_db, live_db):
+  """The score of this match is theirs to keep: the two players, the umpire or, with nobody in
+  the chair, whoever opened it or counts."""
+  if live_db.demo:
+    return False
+  counters = [] if live_db.has_umpire else [live_db.user_key, live_store.counter_key(live_db)]
+  keys = live_db.player_keys + counters
+  return live_store.is_umpire(user_db, live_db) or bool(user_db and user_db.key in keys)
+
+
+def on_hold(only_mine=False):
+  """The matches that have closed by themselves, for whoever can put them on again with one
+  tap: their own, and for whoever runs Tennis every one of them."""
+  user_db = me_db()
+  can = is_keeper if only_mine else live_store.keeps
+  return [live_db for live_db in live_store.closed() if can(user_db, live_db)]
+
+
+def holds():
+  """The same as show() has them, for the homepage. Never breaks it."""
+  try:
+    user_db, now = me_db(), datetime.utcnow()
+    my_key = user_db and user_db.key  # an umpire may have no account
+    found = [dict(show(db, now), theirs=my_key in db.player_keys) for db in on_hold()]
+    if found:
+      never_stored()
+    return found
+  except Exception:
+    app.logger.exception('live.holds failed')
+    return []
 
 
 def on_court():
@@ -1521,10 +1657,10 @@ def my_demo(encore=False):
   if not ref:
     return None
   live_db, now = live_store.by_ref(ref), datetime.utcnow()
-  if live_db and live_db.status == 'on' and live_store.runs_club(me_db()):
+  if live_db and live_db.is_open and live_store.runs_club(me_db()):
     score = live_store.score_of(live_db, now)
     if score.winner is None:
-      return live_db
+      return live_db if live_db.status == 'on' or not encore else None
     if now - score.at < live_store.ENCORE:
       return live_db if encore else None
   flask.session.pop(DEMO)
@@ -1554,6 +1690,8 @@ def stake(score, pause):
 
 app.jinja_env.globals.update(
   live_now=live_now,
+  live_holds=holds,
+  live_switch_of=switch_of,
   live_here=seen_here,
   live_clock=clock_text,
   live_url=live_url,

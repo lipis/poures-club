@@ -27,6 +27,7 @@ const RESTING: Shot[] = ['spot', 'scene', 'scene', 'spot', 'scene', 'court'];
 const ORDERS: Record<string, Shot[]> = {
   play: ['spot', 'court', 'scene', 'court'],
   over: ['scene', 'scene', 'spot', 'court'],
+  hold: ['court'], // everybody forgot about it: whoever still plays says so there
 };
 const FIRST: Record<string, number> = {
   play: COURT,

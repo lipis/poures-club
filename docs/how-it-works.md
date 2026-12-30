@@ -79,9 +79,10 @@ worked out again. The rules on court are on the site, at `/rules/`.
 ## Live matches
 
 Two of the players are on court, and everybody else is in the stands. Any member can
-open the match on their phone, and anybody watches, with no account: from the header of
-every page, which has the score while they play, from `/tv/`, or with the QR code. In the
-ranking whoever is on court has a ball on their face.
+open the match on their phone, also from the form for a new match: "now" is next to
+"today", and what they fill in is how it stands. Anybody watches, with no account: from
+the header of every page, which has the score while they play, from `/tv/`, or with the QR
+code. In the ranking whoever is on court has a ball on their face.
 
 1. **The score.** There are three ways to keep it: point by point, game by game or set
    by set, always in the order they were played. Anybody can switch between them in the
@@ -125,9 +126,16 @@ ranking whoever is on court has a ball on their face.
    their box.
 9. **The end.** The finished sets become a normal match, for the ranking, a bet or a
    Slam like any other. The broadcast stays, as it was counted. If it ended too early,
-   one tap and it goes on. A match that everybody forgot ends by itself, three hours
-   after the last tap.
-10. **The pictures.** Anybody can publish the match as it is at that moment, as a story
+   one tap of a player and it goes on.
+10. **Forgotten.** After half an hour without a tap a match closes by itself, whatever the
+    score is. It is off the air and nothing is saved yet, and a notification asks the two if
+    they still play. The next tap on the score puts it on again, from where it was. After
+    three hours without one it is over.
+11. **Live or over.** Whoever runs Tennis has a switch for it on every live match, however
+    long ago it was. A match that was only written down can go live too: with one tap of its
+    players for the first three hours, and of an admin at any time. If nobody counts
+    anything, the other side of the switch leaves it as it was.
+12. **The pictures.** Anybody can publish the match as it is at that moment, as a story
     or a post, and afterwards the final score with who won in front. It is the front page
     instead when the match was for a bet, or once somebody adds a photo or talks to the
     press. The link has a poster of the two, and the score only once it is final.
