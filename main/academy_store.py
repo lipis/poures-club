@@ -1,0 +1,34 @@
+"""The members who have the Poures Academy (academy.py), from the datastore."""
+
+import flask
+from google.appengine.api import memcache
+from google.appengine.ext import ndb
+
+import academy
+import model
+
+WHO = 'academy:who'  # in memcache: whoever has something of it
+KEEP = 3600  # seconds
+
+
+def everybody():
+  """Whoever has a branch, or the tennis of one."""
+  return model.User.query(model.User.academy > '').fetch()
+
+
+def branch():
+  """The one that is open, or None. Every page asks, for its footer, so memcache has the ids
+  until an admin changes something (forget)."""
+  if 'academy_branch' not in flask.g:
+    ids = memcache.get(WHO)
+    if ids is None:
+      ids = [db.key.id() for db in everybody()]
+      memcache.set(WHO, ids, time=KEEP)
+    user_dbs = ndb.get_multi([ndb.Key(model.User, user_id) for user_id in ids])
+    flask.g.academy_branch = next(iter(academy.branches(filter(None, user_dbs))), None)
+  return flask.g.academy_branch
+
+
+def forget():
+  memcache.delete(WHO)
+  flask.g.pop('academy_branch', None)

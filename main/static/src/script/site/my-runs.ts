@@ -66,7 +66,8 @@ export const animate = (step: (ms: number) => boolean): void => {
   requestAnimationFrame(frame);
 };
 
-const decode = (path: string): Route => {
+/** The points of a path that is written as an encoded polyline. */
+export const decode = (path: string): Route => {
   const points: Route = [];
   for (const piece of path.split(' ')) {
     const spot: Point = [0, 0];

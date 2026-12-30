@@ -166,6 +166,7 @@ app.jinja_env.globals['season_now'] = season_now
 app.jinja_env.globals['year_now'] = year_now
 app.jinja_env.globals['founder_avatar'] = founder_avatar
 app.jinja_env.globals['founder_title'] = founder_title
+app.jinja_env.filters['capitals'] = og_image._caps
 app.jinja_env.filters['date_text'] = i18n.format_date
 app.jinja_env.filters['num'] = i18n.format_number
 app.jinja_env.filters['euros'] = i18n.format_euros

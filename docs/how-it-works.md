@@ -115,10 +115,12 @@ ranking whoever is on court has a ball on their face.
    points, which deuce it is, the statistics and the chances of each from their Elo. In
    a break the screens change by themselves, and on a TV they fill it. When nobody is
    in the chair, the club's potato is.
-8. **The stands.** Whoever watches takes a seat. If they aren't in the Tennis club they
-   are a **tennis fan**: a ticket with a number of their own, in the order they came,
-   which stays theirs if they sign in. It makes nobody a member of anything. The team of
-   a player hears that they are on court, and has their box.
+8. **The stands.** Whoever watches takes a seat. Members see the names, on the
+   picture under the eye and in the list below it, and everybody else only how many they
+   are. If they aren't in the Tennis club they are a **tennis fan**: a ticket with a number
+   of their own, in the order they came, which stays theirs if they sign in. It makes
+   nobody a member of anything. The team of a player hears that they are on court, and has
+   their box.
 9. **The end.** The finished sets become a normal match, for the ranking, a bet or a
    Slam like any other. The broadcast stays, as it was counted. If it ended too early,
    one tap and it goes on. A match that everybody forgot ends by itself, three hours
@@ -276,15 +278,21 @@ everybody has just learned Texas Hold'em, and the old gang is back in a basement
 shop that sells potatoes. What goes on down there is for its members and the admins: the
 nights, who plays and who won, the stakes, the money, the places, the talk. Everybody else
 finds a steel door, with a potato in a leather jacket in front of it that says they're
-closed tonight, and so does a founder who isn't in the club. Nothing comes out but the Elo,
-once a game is over.
+closed tonight, and so does a founder who isn't in the club. Nothing comes out but the Elo
+and how a tournament ended for each of them, once it is over.
 
 **Out there everybody who plays is somebody else**, as if they were Gus Hansen or Phil
 Hellmuth: a character from another country, with a stage name, a face, a flag and the hand
 they like the most. All of them hang next to the door with their Elo, and each has a page,
-as the tennis players do. They are dealt at random, and whoever wants another one picks it.
-Who is who is for the club to know: on the same page its members find the player behind the
-shades, with their year, their career and their last nights.
+as the tennis players do: how many times they finished first, second and third, the highest
+Elo they ever had, and their days at No. 1. They are dealt at random, and whoever wants
+another one picks it. Who is who is for the club to know: on the same page its members find
+the player behind the shades, with their year, their career and their last nights.
+
+Every one of them **holds a hand of seven cards**. Two are the ones they like the most, and the
+five on the table are their last five tournaments: a first place is an ace, a second one a
+king, a third one a queen, and so on. The place is skill, the suit is luck. A blackboard
+next to the door has the table of all time, and says who holds the best hand right now.
 
 Whoever is in the club comes down to the card room: a table under a green lamp, with the
 characters of those who play the next night on the other side of it, and a clock that runs
@@ -443,6 +451,23 @@ member, with a second job, or somebody from outside.
     full support. When somebody goes, "We part as friends" stays up for a week.
 
 `/teams/` has all of it.
+
+## The Poures Academy
+
+Running, cycling and tennis under one roof, with a page at `/academy/` and a small link to it
+at the bottom of every page.
+
+- **It has branches, and a branch is a place.** An admin writes the place on the page of the
+  member who owns it, in Admin > Members, and that is what opens it. The logo draws itself:
+  a potato that has come up, with a leaf for every letter. Without a branch there is no
+  Academy anywhere.
+- **The owner has the runners and the riders.** Somebody else can co-own it and have the
+  tennis. Both have a badge next to their other titles, whatever else they are in the clubs,
+  and it lets them change nothing on the site.
+- **The coach of the players** is whoever has the first seat in the box of the one who runs
+  the tennis (Teams). Nobody picks them again.
+- **The page** has the three of them by name, and the rules of the house. Everybody else is a
+  number there: how many they are, how far they have been, and the best that they have done.
 
 ## The rest
 

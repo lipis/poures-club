@@ -145,6 +145,9 @@
                 # if user_db.owns_smash
                   <span class="ul-badge named" title="Owner of Stoixismash"><span class="bi bi-shop"></span> Stoixismash</span>
                 # endif
+                # if user_db.academy
+                  <span class="ul-badge named" title="{{'Co-owner' if user_db.academy_tennis else 'Owner'}} of the Poures Academy"><img class="club-svg" src="/p/img/academy/mark.svg" alt=""> Academy</span>
+                # endif
                 # for key, icon, name in user_db.owned_clubs
                   <span class="ul-badge owner" title="Owner of {{_(name)}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> Owner</span>
                 # endfor

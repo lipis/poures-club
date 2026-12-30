@@ -401,7 +401,8 @@ def poker_door():
   """What everybody else finds at the address of the club, and nothing more: a door under a
   shop in New York, the potato that says it is closed, and the characters who play down
   there, by their Elo (poker_persona.py). Whoever is in can see it too (?view=door)."""
-  me, among = viewer(), poker_persona.players()
+  me, nights = viewer(), poker_store.played()
+  among = poker_persona.players(nights)
   return flask.render_template(
     'poker/door.html',
     html_class='clubs-page',
@@ -417,6 +418,7 @@ def poker_door():
     me=me,
     is_in=poker_store.is_member(me),
     among=poker_persona.masked(among),
+    greats=poker_persona.all_time(nights, among),
     owner=poker_persona.owner(among),
   )
 
@@ -503,7 +505,9 @@ def club_poker():
     past=past,
     users=users,
     my_id=me.key.id(),
+    my_key=me.key,
     personas=personas,
+    greats=poker_persona.all_time(played, among, inside=True),
     table=poker_persona.across(among, me, come),
     # Behind the camera of the card room (poker_cameras.py).
     watches=bool(owner) and (me.admin or me.key == owner.key),
