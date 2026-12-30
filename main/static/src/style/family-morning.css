@@ -1,0 +1,347 @@
+/* The good morning of the small ones (macro/family_morning.html): their animal asks whether
+   to ring, on the walls of their room, and the keeper of the house sees what the next one
+   says, as a phone would show it. No text under 15px, and nothing to tap under 44. */
+.family-morning {
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  margin-bottom: 20px;
+  border-radius: 18px;
+  background: var(--room);
+  color: var(--ink);
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--paper) 0 0 / var(--paper-size);
+    opacity: 0.5;
+  }
+  &[hidden],
+  /* It rings since they tapped it: the page was kept by the browser. */
+  &[data-state='on']:not(.is-in-room) {
+    display: none;
+  }
+}
+.morning-ask {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px 20px;
+  padding: 18px 14px 20px;
+  @container (max-width: 300px) {
+    column-gap: 16px;
+    padding-inline: 12px;
+  }
+  @container (min-width: 620px) {
+    grid-template-columns: auto minmax(0, auto) auto;
+    justify-content: center;
+    gap: 16px 26px;
+    padding: 20px 26px 24px;
+  }
+}
+.morning-who {
+  position: relative;
+  font-size: clamp(58px, 18cqw, 88px);
+  line-height: 1;
+  > span {
+    display: block;
+  }
+  > i {
+    position: absolute;
+    top: -0.24em;
+    right: -0.34em;
+    font-size: 0.52em;
+    font-style: normal;
+    transform-origin: 50% 10%;
+  }
+}
+.morning-says {
+  position: relative;
+  min-width: 0;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--oc-white);
+  color: var(--oc-gray-9);
+  font-size: clamp(18px, 5.2cqw, 23px);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+  @container (max-width: 300px) {
+    padding: 10px 11px;
+  }
+  /* Out of the mouth of whoever says it. */
+  &::before {
+    content: '';
+    position: absolute;
+    top: calc(50% - 10px);
+    left: -12px;
+    border: 10px solid transparent;
+    border-right: 13px solid var(--oc-white);
+    border-left: 0;
+  }
+  p {
+    display: none;
+    margin: 0;
+    text-wrap: pretty;
+  }
+}
+.morning-yes,
+.morning-no {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 10px 24px;
+  border: 0;
+  border-radius: 18px;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+  touch-action: manipulation;
+  @container (max-width: 619px) {
+    grid-column: 1 / -1;
+  }
+  &:focus-visible {
+    outline: 3px solid var(--oc-yellow-4);
+    outline-offset: 3px;
+  }
+}
+.morning-yes {
+  background: var(--oc-yellow-4);
+  box-shadow: 0 6px 0 var(--oc-yellow-7);
+  color: var(--oc-gray-9);
+  &:hover,
+  &:focus-visible {
+    background: var(--oc-yellow-3);
+    color: var(--oc-gray-9);
+    text-decoration: none;
+  }
+  &:active {
+    box-shadow: 0 2px 0 var(--oc-yellow-7);
+    translate: 0 4px;
+  }
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+.morning-no {
+  min-height: 48px;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+}
+/* What it says, by what the phone answers (site/family-morning.ts). */
+.family-morning[data-state='off'] .morning-asks,
+.family-morning[data-state='ios'] .morning-ios,
+.family-morning[data-state='denied'] .morning-denied,
+.family-morning[data-state='on'] .morning-rings,
+.family-morning[data-state='done'] .morning-done {
+  display: block;
+}
+.family-morning[data-state='off'] button.morning-yes,
+.family-morning[data-state='ios'] a.morning-yes,
+.family-morning.is-in-room:is([data-state='on'], [data-state='done']) .morning-no {
+  display: inline-flex;
+}
+.family-morning[data-state='done'] .morning-says {
+  font-size: clamp(22px, 6.4cqw, 28px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .family-morning[data-state='off'] .morning-who > i {
+    animation: bell-swings 1.8s ease-in-out infinite;
+  }
+  .family-morning[data-state='done'] .morning-who > span {
+    animation: morning-hops 0.5s ease-out 3;
+  }
+}
+@keyframes morning-hops {
+  40% {
+    translate: 0 -26%;
+    rotate: 8deg;
+  }
+}
+/* In their room the walls are there already, and so is their animal. */
+.family-morning.is-in-room {
+  background: var(--glass);
+  &::before {
+    content: none;
+  }
+  &[data-state='on'] {
+    .morning-ask {
+      gap: 10px 14px;
+      padding: 12px 14px;
+    }
+    .morning-who {
+      font-size: 34px;
+      > span {
+        display: none;
+      }
+      > i {
+        position: static;
+        font-size: inherit;
+      }
+    }
+    .morning-says {
+      padding: 0;
+      background: none;
+      color: inherit;
+      font-size: 18px;
+      &::before {
+        content: none;
+      }
+    }
+  }
+}
+
+/* What the next one says, for the keeper ----------------------------------------------- */
+.family-mornings {
+  margin-bottom: 24px;
+  border-radius: 18px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+    position: relative;
+    min-height: 56px;
+    padding: 14px 52px 14px 18px;
+    border-radius: inherit;
+    font-size: 16px;
+    line-height: 1.35;
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &:focus-visible {
+      outline: 3px solid var(--oc-yellow-4);
+      outline-offset: 3px;
+    }
+    > b {
+      font-size: 18px;
+    }
+    > .bi {
+      position: absolute;
+      top: calc(50% - 10px);
+      right: 20px;
+      font-size: 20px;
+      line-height: 1;
+      transition: rotate 0.2s;
+    }
+  }
+  &[open] summary > .bi {
+    rotate: 180deg;
+  }
+  > p {
+    max-width: 70ch;
+    margin: 0;
+    padding: 0 18px 4px;
+    font-size: 16px;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+    gap: 20px;
+    margin: 0;
+    padding: 14px 18px 20px;
+    list-style: none;
+  }
+  li {
+    max-width: 480px;
+  }
+  @media (--phone) {
+    ul {
+      padding: 12px 12px 16px;
+    }
+    > p,
+    summary {
+      padding-left: 14px;
+    }
+  }
+}
+.mornings-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--oc-gray-4);
+  &.is-on {
+    color: var(--oc-green-3);
+  }
+  .family-face {
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    border-radius: 9px;
+    font-size: 17px;
+  }
+}
+/* As it comes on the front of a phone. */
+.morning-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--oc-white) 94%, transparent);
+  color: var(--oc-gray-9);
+  img {
+    flex: none;
+    border-radius: 10px;
+  }
+  > div {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 12px;
+    min-width: 0;
+  }
+  b {
+    font-size: 17px;
+    line-height: 1.3;
+  }
+  small {
+    color: var(--oc-gray-7);
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  p {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.4;
+    white-space: pre-line;
+  }
+}
+.morning-try {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 6px 14px;
+  border: 1px solid color-mix(in srgb, var(--oc-white) 45%, transparent);
+  border-radius: 12px;
+  background: none;
+  color: var(--oc-white);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  &:hover,
+  &:focus-visible {
+    background: color-mix(in srgb, var(--oc-white) 14%, transparent);
+  }
+  &:disabled {
+    opacity: 0.6;
+  }
+}

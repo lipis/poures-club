@@ -1,7 +1,8 @@
 """The family: /family/ (family.py). For everybody else none of these addresses
 exists, the admins and the other families too: signed out they lead to the sign-in,
 whatever they are, and signed in they are not found. Only an invitation opens before
-that. The rooms of the small ones are in control/family_room.py, space is in
+that. The rooms of the small ones are in control/family_room.py, what rings on their phones
+every morning is in control/family_morning.py, space is in
 control/family_space.py, the generations by name are in control/family_cohorts.py, and
 the list of all the houses is in control/family_homes.py."""
 
@@ -29,6 +30,7 @@ import family_contacts
 import family_crooked
 import family_homes
 import family_midnight
+import family_phones
 import family_room
 import family_space
 import family_tour
@@ -597,7 +599,8 @@ def page(form=None, link=None):
   keeper, keepers = family.keeper(people), family_homes.everyone()
   # Whoever is alone in a new house has people to put in it first.
   eve = family_midnight.eve(now) if len(people) > 1 else None
-  kids = [one for one in itertools.chain(*generations) if family.has_room(one, today)]
+  cast = [*itertools.chain(*generations)]
+  kids = [one for one in cast if family.has_room(one, today)]
   return private(
     'family.html',
     'santa-page' if santa else '',
@@ -620,7 +623,7 @@ def page(form=None, link=None):
     years=family_years.history(photo_dbs, people, now),
     adds_photos=family.adds_photos(me, today),
     may_change={db.key.id() for db in photo_dbs if family.may_change(me, db, today)},
-    cast=[*itertools.chain(*generations)],
+    cast=cast,
     new_year=seasons.new_year(today),
     santa=santa,
     eve=eve,
@@ -631,6 +634,8 @@ def page(form=None, link=None):
       for one in kids
       if eve and family.is_theirs(me, one, people, today)
     ],
+    bell=family_phones.bell(me, people, now),
+    mornings=family_phones.mornings(cast, photo_dbs, now) if me.is_keeper else None,
     rockets=family_space.BY_KEY,
     in_a_row=summits.in_a_row,
     tap=TapForm(),
@@ -796,8 +801,9 @@ def family_remove(person_id):
     if person_db.gone:
       theirs = model.FamilyDrawing.person == person_db.key.id()
       drawings = model.FamilyDrawing.query(theirs).fetch(keys_only=True)
+      phones = model.FamilyDevice.query(model.FamilyDevice.person == person_db.key)
       face = ndb.Key(model.FamilyFace, person_db.key.id())
-      ndb.delete_multi([*drawings, face, person_db.key])
+      ndb.delete_multi([*drawings, *phones.fetch(keys_only=True), face, person_db.key])
   person.db.gone = True
   person.db.put()
   util.flash_undo(
