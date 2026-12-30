@@ -26,18 +26,13 @@
     <header class="theatre-front">
       <a class="room-back" href="{{url_for('family')}}"><span class="bi bi-arrow-left" aria-hidden="true"></span> {{_('Η οικογένεια')}}</a>
       <h1 aria-label="{{_('Το θέατρο')}}">{{den.letters(_('Το θέατρο'))}}</h1>
-      <div class="front-stage" data-set="parlour" style="--many: {{stars|length + 1}}">
-        <i class="act-wall"></i><i class="act-floor"></i>
-        <div class="front-cast">
-          # for star in stars
-            <button type="button" data-doll="{{star.person.id}}" aria-label="{{star.person.nickname}}" style="--n: {{loop.index0}}">{{stage.puppet(star)}}</button>
-          # endfor
-          <button type="button" data-doll="guest" aria-label="{{_('Ο φουντωτός')}}" style="--n: {{stars|length}}">{{stage.guest()}}</button>
-        </div>
-        <i class="front-side" aria-hidden="true"></i><i class="front-side is-right" aria-hidden="true"></i>
-        <i class="front-top" aria-hidden="true"></i>
-        <i class="front-lights" aria-hidden="true"></i>
-      </div>
+      # call(star) stage.front(stars)
+        # if star
+          <button type="button" data-doll="{{star.person.id}}" aria-label="{{star.person.nickname}}">{{stage.puppet(star)}}</button>
+        # else
+          <button type="button" data-doll="guest" aria-label="{{_('Ο φουντωτός')}}">{{stage.guest()}}</button>
+        # endif
+      # endcall
       <p class="front-play">{{play.title}}</p>
       <a class="btn front-opens" href="{{url_for('family_show')}}"><span aria-hidden="true">🎬</span> {{_('Ανοίγει η αυλαία')}}</a>
     </header>

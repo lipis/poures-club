@@ -6,7 +6,6 @@ the form at the bottom."""
 import base64
 from datetime import datetime
 import io
-import json
 import re
 import uuid
 
@@ -31,6 +30,7 @@ import slam_store
 from i18n import gettext as _
 
 from main import app
+from . import page_files
 from .bet import ticket_with
 from .history import viewer
 from .og import brand
@@ -314,6 +314,12 @@ def champ_picture(name, version, kind):
   return response
 
 
+@page_files.takes('champ', champ.can_add, MOST_BYTES, 'This is not a file of a champion.')
+def put_champ(file):
+  save(champ.clean(file), pictures_in(file))
+  return 'The champion is in.'
+
+
 @app.route('/@champ/', methods=['POST'])
 def champ_save():
   champ_or_404()
@@ -321,18 +327,7 @@ def champ_save():
     flask.abort(404)
   if not ChampForm().validate_on_submit():
     flask.abort(400)
-  upload = flask.request.files.get('champ')
-  raw = upload.read(MOST_BYTES + 1) if upload else b''
-  try:
-    if len(raw) > MOST_BYTES:
-      raise ValueError('Too big')
-    file = json.loads(raw)
-    data, found = champ.clean(file), pictures_in(file)
-  except ValueError:
-    flask.flash('This is not a file of a champion.', category='danger')
-  else:
-    save(data, found)
-    flask.flash('The champion is in.', category='success')
+  page_files.from_form('champ')
   return flask.redirect(flask.url_for('champ_page'))
 
 

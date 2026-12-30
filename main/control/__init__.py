@@ -37,6 +37,7 @@ from .chess_profile import *
 from .tour import *
 from .google_photos import *
 from .summit import *
+from .summit_posters import *
 from .summit_vote import *
 from .world import *
 from .legend import *
@@ -66,11 +67,15 @@ from .club_join import *
 from .branch import *
 from .meeting import *
 from .invite import *
+from .bulldog import *
+from .bulldog_demo import *
 from .team import *
 from .tennis import *
 from .camps import *
 from .academy import *
 from .athletes import *
+from .athlete_details import *
+from .username import *
 from .page_qr import *
 from .rule_change import *
 from .slam import *

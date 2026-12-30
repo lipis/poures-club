@@ -234,26 +234,6 @@ def profile():
   )
 
 
-@app.route('/profile/username/')
-@auth.account_required
-def username_check():
-  """Asked while somebody types a username (site/username.ts): what the address of their
-  page will be, and what is wrong with it if it can't be. user: the id of whoever it is
-  for, or 0 for somebody new, when an admin types it. l: the language of that page."""
-  me, user_id = auth.account_db(), flask.request.args.get('user', type=int)
-  user_key = me.key
-  if me.admin and user_id is not None:
-    user_key = ndb.Key(model.User, user_id) if user_id else None
-  name = util.strip_filter(flask.request.args.get('name'))
-  problem = model.User.name_problem(name, user_key) if name else None
-  with i18n.speaking(flask.request.args.get('l') or i18n.get_lang()):
-    response = flask.jsonify(
-      link=model.User.link_of(name), problem=i18n.gettext(problem) if problem else ''
-    )
-  response.headers['Cache-Control'] = 'private, no-store'
-  return response
-
-
 class ProfileAutoForm(flask_wtf.FlaskForm):
   pass  # only the CSRF token
 

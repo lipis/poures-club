@@ -1,0 +1,271 @@
+# extends 'base.html'
+# import 'macro/bulldogs.html' as dogs
+# import 'macro/club_join.html' as joining
+
+## What we do there. Whoever is outside reads it on the door, and so does whoever is in until
+## there is something to hang on the wall.
+# set MENU = [
+  ('beers', _('Μπίρες'), _('Κάθε βδομάδα. Λόγο δεν ζητάει κανείς.')),
+  ('party', _('Γιορτές'), _('Γενέθλια, νίκες, ήττες, Πέμπτες.')),
+  ('meeting', 'Meeting', _('Με θέμα. Το θυμόμαστε μέχρι τη δεύτερη μπίρα.')),
+  ('summit', _('Μεγάλες αποφάσεις'), _('Τις παίρνουμε όλοι μαζί. Το πρωί τις ξαναλέμε.')),
+]
+
+# set HUSH = _('Οι άλλοι το μαθαίνουν σε δύο λεπτά. Αν το ξαναπατήσεις πιο πριν, δεν έγινε ποτέ.')
+
+# macro mat(kind)
+  <img class="dogs-mat-art" src="/p/img/bulldogs/{{kind}}.svg" alt="" loading="lazy">
+# endmacro
+
+## One that is over, on the wall.
+# macro souvenir(one)
+  <li class="dogs-mat is-{{one.kind}}">
+    {{mat(one.kind)}}
+    <span class="dogs-date">{{one.day|date_text('short')}}</span>
+    <h3>{{one.title}}</h3>
+    # if one.note
+      <p class="dogs-note">{{one.note}}</p>
+    # endif
+    <div class="dogs-mat-who" title="{{dogs.names(one.going)}}">
+      # for who in one.going[:most_faces]
+        {{dogs.face(who, 64)}}
+      # endfor
+      # if one.going|length > most_faces
+        <b>+{{one.going|length - most_faces}}</b>
+      # endif
+      <span class="sr-only">{{dogs.names(one.going)}}</span>
+    </div>
+    # if one.can_answer and not one.is_in
+      {{dogs.answer(room, one, tap, _('Ήμουν κι εγώ'), look='btn btn-default btn-sm')}}
+    # endif
+    {{dogs.pencil(room, one)}}
+  </li>
+# endmacro
+
+## The next one, and the one button that matters.
+# macro next_card()
+  <section class="dogs-next">
+    # if next
+      <p class="dogs-when"><b>{{next.when}}</b> <span>{{next.at.strftime('%H:%M')}}</span></p>
+      <h2>{{next.title}}</h2>
+      <p class="dogs-in"><b>{{plural(next.going|length, '1 μέσα', '{n} μέσα').format(n=next.going|length)}}</b> {{dogs.names(next.going)}}</p>
+      # if next.note
+        <p class="dogs-note">{{next.note}}</p>
+      # endif
+      # if next.can_answer or next.can_change
+        <div class="dogs-taps">
+          # if next.can_answer
+            {{dogs.answer(room, next, tap, _('Μέσα!'), look='btn dogs-go', on='btn dogs-go')}}
+          # endif
+          {{dogs.pencil(room, next)}}
+        </div>
+      # endif
+      # if next.fresh
+        <p class="dogs-hush">{{HUSH}}</p>
+      # endif
+    # else
+      <h2>{{_('Κανείς δεν έχει πει τίποτα για απόψε')}}</h2>
+      # if is_member
+        <div class="dogs-taps">
+          <form method="POST" action="{{room.url('bulldogs_in', day=tonight.isoformat())}}" hx-swap="innerHTML show:none">
+            {{tap.csrf_token}}
+            <input type="hidden" name="going" value="1">
+            <button class="btn dogs-go">{{_('Πάμε απόψε;')}}</button>
+          </form>
+        </div>
+      # endif
+    # endif
+  </section>
+# endmacro
+
+## The week on the blackboard: a glass for every day, as full as the pub will be. A tap on one
+## and they are in, another one and they are out.
+# macro board()
+  <section class="dogs-board" id="when">
+    <h2>{{_('Πότε πάμε;')}}</h2>
+    <ol class="dogs-week">
+      # for cell in week
+        # set says = cell.day|date_text('weekday') ~ ': ' ~ plural(cell.count, '1 μέσα', '{n} μέσα').format(n=cell.count)
+        <li class="{{'is-in' if cell.is_in}} {{'is-on' if cell.count}} {{'is-party' if cell.birthday}}">
+          # if is_member
+            <form method="POST" action="{{room.url('bulldogs_in', day=cell.day.isoformat())}}" hx-swap="innerHTML show:none">
+              {{tap.csrf_token}}
+              # if not cell.is_in
+                <input type="hidden" name="going" value="1">
+              # endif
+              <button aria-pressed="{{'true' if cell.is_in else 'false'}}" aria-label="{{says}}" title="{{says}}">{{day_glass(cell)}}</button>
+            </form>
+          # else
+            <span class="dogs-cell" title="{{says}}">{{day_glass(cell)}}</span>
+          # endif
+        </li>
+      # endfor
+    </ol>
+    # for cell in week if cell.birthday and not cell.count
+      <p class="dogs-cake"><span class="bi bi-cake2-fill" aria-hidden="true"></span> {{cell.day|date_text('weekday')}}: {{_('γενέθλια έχει {names}', names=cell.birthday)}}</p>
+    # endfor
+    # if plans
+      <ul class="dogs-plans">
+        # for one in plans
+          <li>
+            <p><b>{{one.when}}</b> {{one.at.strftime('%H:%M')}} <span>{{one.title}}</span></p>
+            <p class="dogs-in">{{dogs.names(one.going)}}</p>
+            # if one.fresh
+              <p class="dogs-hush">{{HUSH}}</p>
+            # endif
+            {{dogs.pencil(room, one)}}
+            # if one.can_answer
+              {{dogs.answer(room, one, tap, _('Μέσα!'), look='dogs-chalk', on='dogs-chalk')}}
+            # endif
+          </li>
+        # endfor
+      </ul>
+    # endif
+    # if is_member
+      <a class="dogs-other" href="{{room.url('bulldogs_new')}}"><span class="bi bi-plus-lg" aria-hidden="true"></span> {{_('Άλλη μέρα')}}</a>
+    # endif
+  </section>
+# endmacro
+
+# macro day_glass(cell)
+  <span class="dogs-day">{{cell.short}} <b>{{cell.day.day}}</b></span>
+  {{dogs.glass(cell.level)}}
+  <span class="dogs-count">{% if cell.is_in %}<span class="bi bi-check-lg"></span>{% endif %}{{cell.count or '+'}}</span>
+# endmacro
+
+## A glass for each of the regulars. Whoever is outside sees them all full.
+# macro the_shelf()
+  # if shelf
+    <section class="dogs-shelf" id="shelf">
+      <h2>{{_('Το ράφι μας')}}</h2>
+      <p class="dogs-says">
+        # if not inside
+          {{_('Ο καθένας έχει το ποτήρι του. Πόσο γεμάτο είναι στ’ αλήθεια, το ξέρουμε μόνο εμείς.')}}
+        # elif older
+          {{_('Όσο πιο συχνά έρχεσαι, τόσο πιο γεμάτο είναι.')}}
+        # else
+          {{_('Γεμίζουν από την πρώτη μάζωξη.')}}
+        # endif
+      </p>
+      <ul>
+        # for one in shelf
+          # set boss = owner and one.user.key == owner.key
+          <li>
+            <{{'a' if one.user.username else 'span'}} class="dogs-regular"{% if one.user.username %} href="{{url_for('player_profile', username=one.user.username)}}"{% endif %}>
+              <span class="dogs-stand">{{dogs.glass(one.came / one.of if inside and one.of else (0 if inside else 1), stein=boss)}}{{dogs.face(one.user)}}</span>
+              # set name = one.user.nickname or one.user.name
+              <b{% if name.split()|map('length')|max > 10 %} class="is-long"{% endif %}>{{name}}</b>
+              # if boss
+                <small class="dogs-boss">{{captain_title('bulldogs')}}</small>
+              # endif
+              # if inside and one.of
+                <small>{{_('{n} στις {of}', n=one.came, of=one.of)}}</small>
+              # endif
+            </{{'a' if one.user.username else 'span'}}>
+          </li>
+        # endfor
+      </ul>
+    </section>
+  # endif
+# endmacro
+
+# macro menu()
+  <ul class="dogs-mats dogs-menu">
+    # for kind, name, text in MENU
+      <li class="dogs-mat is-{{kind}}">{{mat(kind)}}<h3>{{name}}</h3><p>{{text}}</p></li>
+    # endfor
+  </ul>
+# endmacro
+
+## All that we have been to: a beer mat from each one.
+# macro wall()
+  <section class="dogs-wall" id="mats">
+    <div class="dogs-wall-head">
+      <h2>{{_('Τα σουβέρ')}}</h2>
+      <p class="dogs-says">{{_('Από κάθε μάζωξη κρατάμε ένα.') if older else _('Το πρώτο κρεμιέται μετά την πρώτη μάζωξη.')}}</p>
+      # if is_member
+        <a href="{{room.url('bulldogs_new', old=1)}}"><span class="bi bi-plus-lg" aria-hidden="true"></span> {{_('Βάλε μια παλιά')}}</a>
+      # endif
+    </div>
+    # if older
+      <ul class="dogs-mats">
+        # for one in older[:shown]
+          {{souvenir(one)}}
+        # endfor
+      </ul>
+      # if older|length > shown
+        <details class="dogs-rest">
+          <summary>{{plural(older|length - shown, 'Και το πρώτο πρώτο', 'Και τα υπόλοιπα {n}').format(n=older|length - shown)}}</summary>
+          <ul class="dogs-mats">
+            # for one in older[shown:]
+              {{souvenir(one)}}
+            # endfor
+          </ul>
+        </details>
+      # endif
+    # else
+      {{menu()}}
+    # endif
+  </section>
+# endmacro
+
+# block content
+  <div class="row history-page dogs-page">
+    <div class="col-xs-12">
+      # if room.demo
+        {{dogs.sprites(room.members)}}
+      # endif
+      <header class="history-hero dogs-hero">
+        <div class="dogs-hello">
+          <div class="history-kicker">{{_('Οι θαμώνες')}}</div>
+          <h1>Bulldogs</h1>
+          # if not inside
+            <p>{{_('Υπάρχει ένα μαγαζί που μας ξέρει όλους με το μικρό μας. Εκεί γιορτάζουμε, εκεί κάνουμε τα meeting μας και εκεί παίρνουμε τις μεγάλες αποφάσεις. Πού είναι; Το λέμε μόνο μέσα.')}}</p>
+          # else
+            {{next_card()}}
+          # endif
+          <nav class="history-toc">
+            # if room.demo
+              <a href="{{url_for('club_bulldogs')}}">&larr; Bulldogs</a>
+            # else
+              <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
+            # endif
+            # if inside and room.pub and room.pub.url
+              <a href="{{room.pub.url}}" target="_blank" rel="noopener"><span class="bi bi-geo-alt-fill" aria-hidden="true"></span> {{_('Πού είναι')}}</a>
+            # endif
+            # if inside and runs and not room.demo
+              <a href="{{url_for('bulldogs_demo')}}"><span class="bi bi-cone-striped" aria-hidden="true"></span> Demo</a>
+            # endif
+          </nav>
+          # if room.demo
+            <form class="dogs-demo" method="POST" action="{{url_for('bulldogs_demo_again')}}">
+              {{tap.csrf_token}}
+              <span>{{_('Demo: οι θαμώνες είναι πατάτες, και ό,τι κάνεις εδώ δεν το μαθαίνει κανείς.')}}</span>
+              <button><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Από την αρχή')}}</button>
+            </form>
+          # endif
+        </div>
+        # if inside
+          {{dogs.front(room.pub.name if room.pub else 'Bulldogs', seen, more)}}
+        # else
+          {{dogs.front('Bulldogs', shadows=true)}}
+        # endif
+      </header>
+
+      # if not inside
+        {% call joining.door_card('bulldogs', 'bulldogs', room.me) %}
+          <h2>{{_('Θαμώνας κι εσύ;')}}</h2>
+          <p>{{_('Χτύπα και σου ανοίγει το αφεντικό.') if owner else _('Χτύπα και σου ανοίγουμε.')}}</p>
+        {% endcall %}
+        {{menu()}}
+        {{the_shelf()}}
+      # else
+        <div class="dogs-room">
+          {{board()}}
+          {{the_shelf()}}
+        </div>
+        {{wall()}}
+      # endif
+    </div>
+  </div>
+# endblock

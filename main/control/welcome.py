@@ -24,6 +24,7 @@ import slam_store
 from main import app
 from . import club_home
 from .family import family_guest
+from .family import family_person
 from .rally import rally_of
 
 RECENT_MATCHES = 30
@@ -114,9 +115,10 @@ def rank_moves(player_dbs, history, since=None):
 ###############################################################################
 @app.route('/')
 def welcome():
-  if family_guest():
-    return flask.redirect(flask.url_for('family'))
   user_db = auth.current_user_db()
+  # Whoever is in no club and lives in a house of a family is at home there.
+  if family_guest() or (user_db and user_db.in_lobby and family_person()):
+    return flask.redirect(flask.url_for('family'))
   if club_home.is_theirs(user_db):
     return club_home.show(user_db)
   return tennis_home(user_db)

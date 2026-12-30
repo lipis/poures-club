@@ -5,7 +5,6 @@ in is in control/secret_page.py, and only the one who made it may add to it."""
 import functools
 import hashlib
 import itertools
-import json
 import uuid
 
 import flask
@@ -29,6 +28,7 @@ import secret_pages
 from i18n import gettext as _
 
 from main import app
+from . import page_files
 from . import watch
 from .google_photos import Place
 from .history import viewer
@@ -309,6 +309,13 @@ def og_duo(rider_db):
   return picture_response(drawn)
 
 
+@page_files.takes('duo', duo.can_add, MOST_BYTES, 'This is not a file of runs and rides.')
+def put_duo(file):
+  runs, rides, rest = duo.clean(file)
+  save(runs, rides, rest)
+  return '%d runs and %d rides are in.' % (len(runs), len(rides))
+
+
 @app.route('/@duo/', methods=['POST'])
 @with_rider
 def duo_save(rider_db):
@@ -317,17 +324,7 @@ def duo_save(rider_db):
     flask.abort(404)
   if not DuoForm().validate_on_submit():
     flask.abort(400)
-  upload = flask.request.files.get('duo')
-  raw = upload.read(MOST_BYTES + 1) if upload else b''
-  try:
-    if len(raw) > MOST_BYTES:
-      raise ValueError('Too big')
-    runs, rides, rest = duo.clean(json.loads(raw))
-  except ValueError:
-    flask.flash('This is not a file of runs and rides.', category='danger')
-  else:
-    save(runs, rides, rest)
-    flask.flash('%d runs and %d rides are in.' % (len(runs), len(rides)), category='success')
+  page_files.from_form('duo')
   return flask.redirect(flask.url_for('duo_page'))
 
 

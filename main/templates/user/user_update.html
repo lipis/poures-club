@@ -109,7 +109,7 @@
         <fieldset class="account-panel">
           <legend>Member</legend>
           <div class="account-pair">
-            {{forms.username_field(form.nickname, user_db, label='Username', beside=google.pick('member', english='Contacts') if not user_db.key else '', autocomplete='off', autofocus=not user_db.key)}}
+            {{forms.username_field(form.nickname, user_db, label='Username', says='What everybody sees. Their page:', beside=google.pick('member', english='Contacts') if not user_db.key else '', autocomplete='off', autofocus=not user_db.key)}}
             {{forms.text_field(form.name, autocomplete='off', **{'data-preview-input': 'name'})}}
           </div>
           <div class="account-pair">

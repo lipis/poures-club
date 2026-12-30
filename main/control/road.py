@@ -5,7 +5,6 @@ to it."""
 
 import functools
 import itertools
-import json
 import uuid
 
 import flask
@@ -35,6 +34,7 @@ from i18n import gettext as _
 from road_story import fans_story
 
 from main import app
+from . import page_files
 from . import watch
 from .history import viewer
 from .my_runs import LINE
@@ -479,15 +479,13 @@ def road_photo(rider_db, index, version, kind):
   return response
 
 
-def read_file():
-  upload = flask.request.files.get('road')
-  raw = upload.read(MOST_BYTES + 1) if upload else b''
-  if not raw or len(raw) > MOST_BYTES:
-    raise ValueError('No file, or too big')
-  data = json.loads(raw)
-  if not isinstance(data, dict):
-    raise ValueError('Not a file of runs and rides')
-  return road.clean(data)
+@page_files.takes('road', road.can_add, MOST_BYTES, 'This is not a file of runs and rides.')
+@with_rider
+def put_road(rider_db, file):
+  runs, rides, rest, jpegs = road.clean(file)
+  save(runs, rides, rest, jpegs)
+  picture(rider_db, page_file(rider_db))  # ready before a chat asks for it
+  return '%d runs and %d rides are in.' % (len(runs), len(rides))
 
 
 @app.route('/@road/', methods=['POST'])
@@ -498,12 +496,5 @@ def road_save(rider_db):
     flask.abort(404)
   if not RoadForm().validate_on_submit():
     flask.abort(400)
-  try:
-    runs, rides, rest, jpegs = read_file()
-  except ValueError:
-    flask.flash('This is not a file of runs and rides.', category='danger')
-    return flask.redirect(flask.url_for('road_page'))
-  save(runs, rides, rest, jpegs)
-  flask.flash('%d runs and %d rides are in.' % (len(runs), len(rides)), category='success')
-  picture(rider_db, page_file(rider_db))  # ready before a chat asks for it
+  page_files.from_form('road')
   return flask.redirect(flask.url_for('road_page'))

@@ -3,7 +3,6 @@ page: only the list in the admin and their own profile (own_pages.py) lead to it
 Its address is a secret, and who gets in is in control/secret_page.py."""
 
 import base64
-import json
 import uuid
 
 import flask
@@ -24,6 +23,7 @@ import slam_store
 from i18n import gettext as _
 
 from main import app
+from . import page_files
 from . import watch
 from .history import viewer
 from .my_runs import lap_tips
@@ -222,6 +222,16 @@ def rafters_photo(version):
   return response
 
 
+NOT_OURS = 'This is not a file of runs with a marathon.'
+
+
+@page_files.takes('rafters', rafters.can_add, MOST_BYTES, NOT_OURS)
+def put_rafters(file):
+  data = rafters.clean(file)
+  save(data, photo_in(file))
+  return '%d runs are in.' % len(data['runs'])
+
+
 @app.route('/@rafters/', methods=['POST'])
 def rafters_save():
   rider_or_404()
@@ -229,16 +239,5 @@ def rafters_save():
     flask.abort(404)
   if not RaftersForm().validate_on_submit():
     flask.abort(400)
-  upload = flask.request.files.get('rafters')
-  raw = upload.read(MOST_BYTES + 1) if upload else b''
-  try:
-    if len(raw) > MOST_BYTES:
-      raise ValueError('Too big')
-    file = json.loads(raw)
-    data, found = rafters.clean(file), photo_in(file)
-  except ValueError:
-    flask.flash('This is not a file of runs with a marathon.', category='danger')
-  else:
-    save(data, found)
-    flask.flash('%d runs are in.' % len(data['runs']), category='success')
+  page_files.from_form('rafters')
   return flask.redirect(flask.url_for('rafters_page'))
