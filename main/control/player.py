@@ -45,9 +45,9 @@ def founder_line(user_db):
 
 def player_description(user_db, match_dbs=None, tennis=True):
   text = _player_description(user_db, match_dbs, tennis)
-  # A tennis player's page is about their tennis, not the club's story.
+  # Last, and not at all for a tennis player: that one is about their tennis.
   founder = '' if tennis else founder_line(user_db)
-  return '%s %s' % (founder, text) if founder else text
+  return '%s %s' % (text, founder) if founder else text
 
 
 def _player_description(user_db, match_dbs, tennis):
@@ -192,11 +192,6 @@ def poker_badges(user_db, viewer_db):
 ###############################################################################
 # Profile View
 ###############################################################################
-def founder_years(today):
-  """Full years since Poures started (config.FOUNDED)."""
-  return config.founded_years(today)
-
-
 @app.route('/<username>/')
 def player_profile(username):
   user_db = model.User.get_by('username', username)
@@ -215,9 +210,8 @@ def player_profile(username):
 
   # Members who don't play tennis (no Tennis club, not on the ranking, no
   # matches) get a page with their tags and clubs. Everyone who does, on the
-  # ranking, inactive or retired, gets a tennis profile (control/tennis.py):
-  # nothing about the Poures themselves, like Founder or Godfather (Lipis,
-  # 2026-12-22).
+  # ranking, inactive or retired, gets a tennis profile (control/tennis.py), with
+  # what they are among the Poures at the end of it.
   tennis = bool(match_dbs) or user_db.plays_tennis
   viewer_db = auth.current_user_db()
   today = slam_store.today()
@@ -240,7 +234,6 @@ def player_profile(username):
     more = {'team': team_module.team(user_db)}
   page = dict(
     title=user_db.name,
-    founder_years=founder_years(today),
     html_class='player-view',
     description=player_description(user_db, match_dbs, tennis),
     share_title=player_share_title(user_db),

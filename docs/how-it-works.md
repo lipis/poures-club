@@ -30,6 +30,12 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
 | Team, from outside | not in the crew: signs a contract to be behind a player | watch, ask a player for a seat in their box, and build their own profile |
 
+**A founder always signs as one.** The Founder tag is on their page for good, and what they
+send to somebody else's club says that it's from a founder. Each of them also has a small
+badge of their own: what they were in 2002, what they are now, and a potato that says the same
+two things with its skin and its outfit. Nobody types it, it follows what they run and the
+clubs that they are in. From 1 February 2027 each of them can turn off their own.
+
 Sign-in is with Google only, and it puts nobody in a club. **All of them are locked for
 now**: nobody can ask to get in, and only whoever runs a club puts somebody in it, so its
 captain, a founder or an admin. Two of them are special:
@@ -151,7 +157,10 @@ code. In the ranking whoever is on court has a ball on their face.
 10. **Forgotten.** After half an hour without a tap a match closes by itself, whatever the
     score is. It is off the air and nothing is saved yet, and a notification asks the two if
     they still play. The next tap on the score puts it on again, from where it was. After
-    three hours without one it is over.
+    three hours without one it is over, or cancelled if they never started. If somebody
+    writes down later how it went, that is what counts, and it counts once. Until then it
+    waits for the admins, in Admin > Forgotten matches: who tapped last, when it closed,
+    whose phone rang.
 11. **Live or over.** Whoever runs Tennis has a switch for it on every live match, however
     long ago it was. A match that was only written down can go live too: with one tap of its
     players for the first three hours, and of an admin at any time. If nobody counts
@@ -182,9 +191,10 @@ The crew's own channel, at `/tv/`. It's on all day, for everybody.
    and then, because there is something new every minute. With nobody in the chair the
    score takes its time, so they never stop.
 5. **An ad gives nothing away.** It says what whoever watches can find on the site
-   anyway, and never money or an address, because a TV can hang on a wall. The one
-   exception is what is on the match on court (Stoixismash): every member who
-   is signed in sees who has put how much on whom, the two who play too.
+   anyway, and never money or an address, because a TV can hang on a wall. There are two
+   exceptions. One is what is on the match on court (Stoixismash): every member who
+   is signed in sees who has put how much on whom, the two who play too. The other is the
+   dinner of a bet with paparazzi (Bets), and only as much of it as they want.
 6. **It has music too.** A band puts its concerts on it, its songs, flyers with what it has
    to say, and sometimes a line on its blackboard, the same for everybody. A poster with a
    day is a real concert: come. One without a day is a concert in another universe, and it
@@ -222,8 +232,8 @@ leaves the tip.
    keeps the score and the date of that day, whatever they play afterwards.
 7. **The dinner runs itself.** From here the club is the maître. It asks everybody at the
    table one thing, what they drink: wine, beer or no alcohol. The two also say whom they
-   invite, when it is, and that they called the restaurant. Its page asks for one thing at
-   a time, and the phones hear what they need to.
+   invite, when it is, that they called the restaurant, and if they want paparazzi. Its page
+   asks for one thing at a time, and the phones hear what they need to.
 8. **Who comes.** The two can invite as soon as the bet is over, before the dinner has a
    day. A member is a tap on a face. Somebody who isn't on the site is typed in, or picked
    from Google Contacts, and gets a link of their own, which opens this dinner and nothing
@@ -239,7 +249,13 @@ leaves the tip.
     to make the total round. They also pay what the two had over the 100 €, if there is
     any. Every guest pays for themselves: a part of the food, and what they drank. And
     whoever feels like it takes the whole bill with one tap.
-11. **The picture.** One of the dinner, as a Polaroid, is the last thing of a bet.
+11. **The paparazzi.** With a yes of both of the two their dinner is on Poures TV, for
+    everybody: which day, where, and who is said to come. A guest is there by name only with
+    a yes of their own. The rest are unknown faces in dark glasses. With one no there is only
+    a blurry photo and "no comment", which says nothing of who or where. They are asked before
+    the dinner and again when it starts, and they can change their mind. It's on from the day
+    before until the day after.
+12. **The picture.** One of the dinner, as a Polaroid, is the last thing of a bet.
     One of the two adds it, or whoever sets the bets. Until then a dark one says
     who owes the dinner and for how many days. `/bets/` has them all on a wall.
 
