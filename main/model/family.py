@@ -1,6 +1,8 @@
+from datetime import datetime
+
 from google.appengine.ext import ndb
 
-import family_room
+import family_midnight
 import model
 import util
 
@@ -60,6 +62,9 @@ class FamilyPerson(AtHome, model.Base):
   hue = ndb.StringProperty(default='', indexed=False)
   animal = ndb.StringProperty(default='', indexed=False)
   drawing = ndb.StringProperty(default='', indexed=False)
+  # And their latest card for a new year, that nobody sees before it is here
+  # (family_midnight.py).
+  card = ndb.StringProperty(default='', indexed=False)
   # When they took the selfie that is in their window, in ms (FamilyFace), or 0.
   face = ndb.IntegerProperty(default=0, indexed=False)
   # Taken out. Kept only so that it can be undone, until the next one.
@@ -96,8 +101,8 @@ class FamilyIdea(ndb.Model):
 
 
 class FamilyDrawing(AtHome, ndb.Model):
-  """Something a small one has drawn (family_room.py). The id is that of the sheet of paper,
-  '<their id>-<when they took it, in ms>', so the same one is never hung twice."""
+  """Something a small one has drawn (family_room.py). The id is that of the sheet of paper
+  (family_room.name_of)."""
 
   home = ndb.StringProperty(default=KEEPER)
   person = ndb.IntegerProperty()
@@ -108,10 +113,16 @@ class FamilyDrawing(AtHome, ndb.Model):
 
   @classmethod
   def sheets(cls, person_id, gone=False):
-    """The ids of all that somebody has drawn, the latest first."""
-    query = cls.query(cls.person == person_id, cls.gone == gone)
+    """The ids of all that somebody has drawn, the latest first. Not of a card that is
+    still a secret."""
+    query, now = cls.query(cls.person == person_id, cls.gone == gone), datetime.utcnow()
     ids = [key.id() for key in query.fetch(keys_only=True)]
-    return sorted(ids, key=family_room.taken, reverse=True)
+    shown = [one for one in ids if not family_midnight.is_secret(one, now)]
+    return sorted(shown, key=family_midnight.order, reverse=True)
+
+  @property
+  def is_secret(self):
+    return family_midnight.is_secret(self.key.id(), datetime.utcnow())
 
 
 class FamilyFace(ndb.Model):

@@ -56,12 +56,13 @@ const fewer = (path: number[]): number[] => {
   return [...keep].sort((a, b) => a - b).flatMap((n) => [path[n], path[n + 1]]);
 };
 
-// The one that has just left the table: on the fridge it comes in from above.
+// Where the one that has just left the table is: on the fridge it comes in from above, and
+// a card for the new year is in its envelope.
 let hung = '';
 
 export const initFamilyEasel = (): void => {
   if (hung) {
-    const arrives = document.querySelector(`[data-sheet="${hung}"]`);
+    const arrives = document.querySelector(hung);
     arrives?.classList.add('is-landing');
     hung = '';
   }
@@ -79,7 +80,8 @@ export const initFamilyEasel = (): void => {
   const hang = find<HTMLButtonElement>('.easel-hang');
   const say = savedNote(form);
   const signal = pageSignal();
-  const draft = `drawing-${form.dataset.artist}`;
+  const {artist, card} = form.dataset;
+  const draft = `${card ? `card-${card}` : 'drawing'}-${artist}`;
 
   const inks = new Map(
     all('[data-ink]', form).map((one) => [
@@ -321,7 +323,9 @@ export const initFamilyEasel = (): void => {
       }
       await flown;
       localStorage.removeItem(draft);
-      hung = `${form.dataset.artist}-${data.get('sheet')}`;
+      hung = card
+        ? `[data-envelope="${artist}"]`
+        : `[data-sheet="${artist}-${data.get('sheet')}"]`;
       if (!signal.aborted) await visit(form.dataset.to || '/family/');
     } catch {
       if (signal.aborted) return;

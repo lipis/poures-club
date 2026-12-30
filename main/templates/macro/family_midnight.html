@@ -1,0 +1,118 @@
+## New Year's Eve in the family (family_midnight.py), right under Santa: on one side the film
+## of the grown-ups, and on the other what the small ones have to do. How they look is in
+## family-midnight.css, and site/family-midnight.ts knows what time it is.
+# import 'macro/family.html' as fam with context
+# from 'macro/kids_countdown.html' import countdown
+
+## A picture to press, with what happens under it.
+# macro screen(what, title)
+  <button type="button" class="eve-screen" {{what}}>
+    {{caller()}}
+    <span class="eve-go"><span class="bi bi-play-fill" aria-hidden="true"></span> {{title}}</span>
+  </button>
+# endmacro
+
+
+## Its title is what it is called with, in the letters of the house.
+# macro eve(eve, shots, cast, kids, missions, me)
+  <section class="family-eve" id="eve">
+    {{caller()}}
+    <div class="eve-both{{' is-one' if not kids}}">
+      <div class="eve-grown">
+        <h3>{{_('Για τους μεγάλους')}}</h3>
+        # call screen('data-summit-play', _('Παίξε την ταινία'))
+          ## From the first year to the last, or whoever is in it.
+          # if shots
+            <span class="eve-years" aria-hidden="true">
+              # set last = shots|length - 1
+              # for n in range([last, 3]|min, -1, -1)
+                <img src="{{url_for('family_photo', photo_id=shots[(last * n / ([last, 3]|min or 1))|round|int].db.key.id(), size='thumb')}}" alt="">
+              # endfor
+            </span>
+          # else
+            # set faces = cast[:12]
+            # set row = in_a_row(faces|length, 6)
+            <span class="eve-faces" style="--row: {{row}}; --rows: {{(faces|length / row)|round(0, 'ceil')|int}}" aria-hidden="true">{% for person in faces %}{{fam.face(person)}}{% endfor %}</span>
+          # endif
+        # endcall
+        <p>{{_('Παίζει όλο το βράδυ της 31ης, με το ρολόι στη γωνία. Ο τελευταίος γύρος τελειώνει ακριβώς στις 12, με το 10, 9, 8…')}}</p>
+        # if me.is_keeper
+          <button type="button" class="eve-try" data-summit-play="rehearsal"><span class="bi bi-eye" aria-hidden="true"></span> {{_('Πρόβα: το τελευταίο λεπτό')}}</button>
+        # endif
+      </div>
+
+      # if kids
+        <div class="eve-small">
+          <h3>{{_('Για τα παιδιά')}}</h3>
+          # call screen('data-eve-kids', _('Πόσο θέλει ακόμα;'))
+            <span class="eve-potato" aria-hidden="true">{{countdown(eve.year, now='wait', id='kc-still')}}</span>
+          # endcall
+          <p>{{_('Η πατάτα ανεβαίνει ως το αστέρι της, και στο τέλος μετράτε μαζί: 10 αστέρια, 9 δώρα, 8 χιονονιφάδες…')}}</p>
+          # if me.is_keeper
+            <button type="button" class="eve-try" data-eve-kids="rehearsal"><span class="bi bi-eye" aria-hidden="true"></span> {{_('Πρόβα: τα τελευταία δευτερόλεπτα')}}</button>
+          # endif
+        </div>
+      # endif
+    </div>
+    # if missions
+      {{secret(eve, missions, me)}}
+    # endif
+    # if kids
+      <dialog class="eve-kids" aria-label="{{_('Πόσο θέλει ακόμα;')}}">
+        {{countdown(eve.year, eve.at.isoformat() ~ 'Z', _('Αντίστροφη μέτρηση για το {year}', year=eve.year))}}
+        <button type="button" title="{{_('Κλείσιμο')}}" aria-label="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>
+      </dialog>
+    # endif
+  </section>
+# endmacro
+
+
+## The cards for the new year, one for each of the small ones that whoever is looking helps,
+## or their own. Of one that is ready there is only the envelope.
+# macro secret(eve, missions, me)
+  # set is_own = missions|length == 1 and missions[0][0].id == me.id
+  <div class="eve-secret">
+    <h3><span aria-hidden="true">🤫</span> {{_('Μυστική αποστολή')}}</h3>
+    <p>
+      # if is_own
+        {{_('Ζωγράφισε μια κάρτα για το {year}. Δεν τη βλέπει κανείς ως τα μεσάνυχτα.', year=eve.year)}}
+      # else
+        {{_('Δώσε στα παιδιά το κινητό σου, να ζωγραφίσουν μια κάρτα για το {year}. Δεν τη βλέπει κανείς ως τα μεσάνυχτα, ούτε εσύ.', year=eve.year)}}
+      # endif
+      {{_('Τότε ζωγραφίζεται μόνη της στο τέλος της ταινίας, μπροστά σε όλους!')}}
+    </p>
+    <div class="eve-envelopes">
+      # for person, is_ready in missions
+        <a class="eve-envelope {{'is-ready' if is_ready}}" {{fam.wall(lives[person.id].toy)}} data-envelope="{{person.id}}" href="{{url_for('family_draw', username=person.username, card=1)}}">
+          <i class="envelope-flap" aria-hidden="true"></i>
+          <span class="envelope-seal" aria-hidden="true">{{'💌' if is_ready else lives[person.id].toy.figure}}</span>
+          <b>{{person.nickname}}</b>
+          <span class="envelope-says">
+            # if is_ready
+              <span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Ανοίγει τα μεσάνυχτα')}}
+            # else
+              <span class="bi bi-pencil-fill" aria-hidden="true"></span> {{_('Φτιάξε την κάρτα')}}
+            # endif
+          </span>
+        </a>
+      # endfor
+    </div>
+  </div>
+# endmacro
+
+
+## What the film has over the photos while a year ends: how much of it is left, in a corner,
+## and the last ten seconds.
+# macro clocks(eve)
+  <p class="eve-corner" aria-hidden="true">{{_('Το {year} σε', year=eve.year)}} <b></b></p>
+  <div class="eve-count" aria-hidden="true"><b></b></div>
+# endmacro
+
+
+## And after the faces: the large clock between two rounds, and room for the cards.
+# macro after(eve)
+  # if eve
+    <p class="eve-big"><span>{{_('Το {year} έρχεται σε', year=eve.year)}}</span> <b></b></p>
+  # endif
+  <section class="eve-cards"></section>
+# endmacro

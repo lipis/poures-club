@@ -15,14 +15,15 @@
 //   once the app is installed or opened as an app, everything stops for good.
 // - New versions apply on their own, with no prompt: the next page load is the new
 //   version, and an app left open in the background reloads when it comes back,
-//   unless the player has started filling in a form or is watching a chess game.
+//   unless the player has started filling in a form, is watching a chess game or has
+//   something open over the page.
 // Nothing install-related shows inside the installed app.
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
   userChoice: Promise<{outcome: 'accepted' | 'dismissed'}>;
 }
 
-import {on} from '../common/dom';
+import {isCovered, on} from '../common/dom';
 
 // Shows the right install buttons on a page that htmx just swapped in.
 let refreshInstall = (): void => {};
@@ -111,7 +112,7 @@ export const initInstall = (): void => {
     );
     let returnedAt = 0;
     const reloadIfIdle = () => {
-      if (!inUse) window.location.reload();
+      if (!inUse && !isCovered()) window.location.reload();
     };
     nav.serviceWorker.addEventListener('controllerchange', () => {
       // The first install also claims the page: that is not an update.
