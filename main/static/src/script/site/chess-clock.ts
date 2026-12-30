@@ -32,8 +32,9 @@ export const showChessClocks = (): void =>
   all('[data-chess-clock]').forEach(show);
 
 export const initChessClocks = (): void => {
-  // The page of the World Championship can get one later (site/chess-title.ts).
-  if (!document.querySelector('[data-chess-clock], #chess-title')) return;
+  // Some pages can get one later (site/chess-now.ts, site/chess-title.ts).
+  const those = '[data-chess-clock], [data-chess-now], #chess-title';
+  if (!document.querySelector(those)) return;
   showChessClocks();
   every(showChessClocks, 1000);
 };

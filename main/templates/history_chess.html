@@ -94,20 +94,8 @@
           # endif
         </section>
       # endif
-      # if running
-        <section class="chess-stage" id="games">
-          <header class="chess-stage-head">
-            <span class="chess-on-air"><span class="live-dot" aria-hidden="true"></span>LIVE</span>
-            <h2>{{_('Παίζονται τώρα')}}</h2>
-          </header>
-          <div class="chess-lives is-{{running|length}}">
-            # for game in running
-              {{tour.live(game, by_handle[game.white][2], by_handle[game.black][2], (elo_of[game.white], elo_of[game.black]), moved_ago(game.moved))}}
-            # endfor
-          </div>
-          <p class="chess-stage-note">{{_('Μόνο οι daily, ως 5 λεπτά πίσω. Τις rapid και τις blitz το chess.com δεν τις δίνει όσο παίζονται: μπαίνουν όταν τελειώσουν, με την εβδομαδιαία ενημέρωση.')}}</p>
-        </section>
-      # endif
+      # set stage = chess_stage()
+      # include 'bit/chess_now.html'
 
       # set gods = chess_roster()
       # if gods

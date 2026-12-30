@@ -231,13 +231,25 @@ def club_owners(but=()):
 chess_members = club_elo.chess_members
 
 
+def chess_key(names):
+  return 'chess-running:' + ','.join(sorted(names))
+
+
+def chess_known(names):
+  """(the running games between us as chess.com gave them last, whether it's time to ask it
+  again). It takes a second or two to answer, so no page waits for it: the page has them as
+  they were, and asks once it is there (chess_profile.stage())."""
+  key = chess_key(names)
+  known = memcache.get_multi([key, key + ':last'])
+  return known.get(key, known.get(key + ':last', [])), key not in known
+
+
 def chess_running(names):
-  """Running games between us, asked from chess.com at most every 5 minutes. For when it
-  doesn't answer, what it said last is kept for a day."""
-  key = 'chess-running:' + ','.join(sorted(names))
-  games = memcache.get(key)
-  if games is None:
-    games = chess_club.running(names, before=memcache.get(key + ':last') or ())
+  """The same games, asked from chess.com at most every 5 minutes. For when it doesn't
+  answer, what it said last is kept for a day."""
+  games, is_old = chess_known(names)
+  if is_old:
+    games, key = chess_club.running(names, before=games), chess_key(names)
     memcache.set(key, games, time=5 * 60)
     memcache.set(key + ':last', games, time=24 * 60 * 60)
   return games
@@ -287,9 +299,7 @@ def club_chess():
     top=chess_club.TOP,
     elo_rows=elo_rows,
     challenge_url=chess_club.CHALLENGE_URL,
-    running=chess_running(names)[:4],
     recent=chess_club.recent(names),
-    elo_of={row['username']: row['elo'] for row in elo_rows},
     moved_ago=moved_ago,
     by_handle={handle.lower(): (handle, name, member) for handle, name, member in players},
     games=stats['games'],

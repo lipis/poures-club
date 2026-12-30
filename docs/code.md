@@ -112,6 +112,8 @@ anything that needs a manual step in the Google Cloud console.
 - **A GET never changes anything.** Pages are fetched ahead, as soon as a link is
   touched. Saving is always a POST.
 - **Never query all the matches.** Use `match_cache`.
+- **No page waits for chess.com**, which takes a second or two to answer. It shows what we
+  know and asks once it is there: `chess_profile.stage()` and `site/chess-now.ts`.
 - **Today is the day in Greece**: `slam_store.today()`, never `date.today()`. The server's
   clock is on UTC, where it's still yesterday for two or three hours after midnight. The
   day of a saved time is `slam_store.local_date()`.

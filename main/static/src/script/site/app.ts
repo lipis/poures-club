@@ -15,6 +15,7 @@ import {initBig3} from './big3';
 import {initChamp} from './champ';
 import {initCinema} from './cinema';
 import {initChessClocks} from './chess-clock';
+import {initChessNow} from './chess-now';
 import {initChessTitle} from './chess-title';
 import {initClock24} from './clock24';
 import {initContactPick} from './contact-pick';
@@ -165,6 +166,7 @@ export const initPage = (): void => {
   initBig3();
   initPokerDoor();
   initChessClocks();
+  void initChessNow();
   initChessTitle();
   initClock24();
   initCtu();

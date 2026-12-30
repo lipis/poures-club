@@ -9,7 +9,10 @@
    the broadcast (macro/chess.html), so it changes while they look. Their name on chess.com and
    the rest stay where they are, on /profile/.
 3. The posters of all of us (roster()) hang on the chess page and at the end of every profile,
-   the highest Elo first."""
+   the highest Elo first.
+4. The games that are being played (stage()) are on both, as they were the last time that
+   somebody looked. When that is more than five minutes ago the page asks chess.com once it is
+   there (site/chess-now.ts), because it takes a second or two to answer."""
 
 import collections
 
@@ -37,9 +40,11 @@ import model
 
 from main import app
 from main import player_href
+from .history import chess_known
 from .history import chess_running
 from .history import moved_ago
 from .history import viewer
+from .live import no_store
 from .team import TeamTapForm
 from .team import tapped_or_400
 from .tennis import nation
@@ -53,6 +58,12 @@ LAST = 6  # games on the page of a player
 # Somebody on the posters: the member, their name on chess.com, their Elo there and their place
 # (None before a daily game), and their chess_gods.School.
 Poster = collections.namedtuple('Poster', 'user name elo peak place school')
+
+# The games that are being played, for bit/chess_now.html. games: [(one of
+# chess_club.running(), White, Black)]. elo_of: {username: Elo}. whose: the Poster of whoever
+# the page is about, None on the page of the club. url: where to ask for them once more, None
+# when they are as chess.com has them.
+Stage = collections.namedtuple('Stage', 'games elo_of whose url')
 
 
 ###############################################################################
@@ -334,7 +345,7 @@ def chess_player(username):
     rivals=[(one, user_of[one.username]) for one in chess_profile.rivals(seats)],
     last=[last_game(seat, user_of) for seat in reversed(seats[-LAST:])],
     immortal=immortal(seats, elos, user_of),
-    running=running_of(name, user_of),
+    stage=stage(mine),
     elo_of=elos,
     moved_ago=moved_ago,
     versus=versus(me, name, book),
@@ -345,14 +356,37 @@ def chess_player(username):
   )
 
 
-def running_of(name, user_of):
-  """Up to four of their games that are on now, whoever waits for them to move first."""
-  games = [one for one in chess_running(list(user_of)) if name in (one['white'], one['black'])]
-  mine = lambda one: one['turn'] == ('white' if one['white'] == name else 'black')
-  return [
-    (one, user_of[one['white']], user_of[one['black']])
-    for one in sorted(games, key=lambda one: (not mine(one), one['until'] or 0))[:4]
-  ]
+@app.template_global('chess_stage')
+def stage(whose=None, asks=False):
+  """The Stage with up to four of the games that are on: the ones that started last, or on the
+  page of a player only theirs, with those that wait for them to move first. asks: whether
+  chess.com says how they stand now, which takes its time, or they are as we know them."""
+  user_of = {one.name.lower(): one.user for one in roster()}
+  names = list(user_of)
+  games, is_old = (chess_running(names), False) if asks else chess_known(names)
+  if whose:
+    name = whose.name.lower()
+    waits = lambda one: one['turn'] == ('white' if one['white'] == name else 'black')
+    games = [one for one in games if name in (one['white'], one['black'])]
+    games.sort(key=lambda one: (not waits(one), one['until'] or 0))
+  return Stage(
+    games=[(one, user_of[one['white']], user_of[one['black']]) for one in games[:4]],
+    elo_of={one.name.lower(): one.elo for one in roster() if one.elo},
+    whose=whose,
+    url=flask.url_for('chess_now', username=whose and whose.user.username) if is_old else None,
+  )
+
+
+@app.route('/clubs/chess/now/')
+@app.route('/clubs/chess/players/<username>/now/')
+def chess_now(username=None):
+  """The games that are on, for a page that is there already and has them as they were."""
+  whose = poster_of(model.User.get_by('username', username)) if username else None
+  if username and not whose:
+    flask.abort(404)
+  return no_store(
+    flask.render_template('bit/chess_now.html', stage=stage(whose, asks=True), moved_ago=moved_ago)
+  )
 
 
 def versus(me, name, book):

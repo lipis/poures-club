@@ -751,8 +751,10 @@ ranking, the tables and every game.
 - **Whoever is in the chess club** also sees there how it goes between the two of them, and how
   to beat them.
 - **The games that are on** are there live, as on the broadcast of a tour: both of them on
-  camera, the board, and a clock that runs to the deadline of whoever is to move. It is at
-  most five minutes behind, unless chess.com doesn't answer: then they stay as they were.
+  camera, the board, and a clock that runs to the deadline of whoever is to move. The page
+  opens with them as they were the last time that somebody looked, and when that was more
+  than five minutes ago it asks chess.com, and the new moves come in a second or two later.
+  If it doesn't answer, they stay as they were.
 - **Everybody plays under a flag,** any in the world. It starts as the one of their account
   on chess.com, and one tap changes it.
 - **Every Monday** the new games come in by themselves, and Stockfish reads every move of
