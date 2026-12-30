@@ -49,6 +49,7 @@ import clubs
 import i18n
 import match_cache
 import model
+from once import once
 import rating
 import slam_store
 
@@ -233,12 +234,23 @@ def by_ref(ref):
   return shown if shown and ref_of(shown.db) == ref else None
 
 
+@once
+def _saved():
+  return model.Bet.query().fetch()
+
+
+@once
+def dinners():
+  return model.BetDinner.query().fetch()
+
+
+@once
 def everything():
   """Every bet there is, the newest first, with the first of all at the end."""
-  bet_dbs = sorted(model.Bet.query().fetch(), key=lambda bet_db: bet_db.offered, reverse=True)
+  bet_dbs = sorted(_saved(), key=lambda bet_db: bet_db.offered, reverse=True)
   keys = list({key for bet_db in bet_dbs for key in (bet_db.challenger_key, bet_db.challenged_key)})
   user_dbs = dict(zip(keys, ndb.get_multi(keys)))
-  dinner_dbs = {dinner_db.key.id(): dinner_db for dinner_db in model.BetDinner.query().fetch()}
+  dinner_dbs = {dinner_db.key.id(): dinner_db for dinner_db in dinners()}
   found = [
     one(bet_db, [user_dbs[bet_db.challenger_key], user_dbs[bet_db.challenged_key]], dinner_dbs)
     for bet_db in bet_dbs
@@ -447,7 +459,7 @@ def _on(keys, at, day):
   all, also when they are over: [(the two in the order of the bet, their goals, its place)]."""
   had = [
     ([bet_db.challenger_key, bet_db.challenged_key], bet_db.goals, bet_db.place)
-    for bet_db in model.Bet.query().fetch()
+    for bet_db in _saved()
     if {bet_db.challenger_key, bet_db.challenged_key} == set(keys)
     and bet_db.put_on
     and bet_db.put_on < at
