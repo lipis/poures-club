@@ -28257,7 +28257,6 @@ class AppTest(unittest.TestCase):
   def test_the_page_of_a_persona(self):
     import html
     import i18n
-    import markupsafe
     import poker_cast
 
     self.poker_players()
@@ -28265,10 +28264,10 @@ class AppTest(unittest.TestCase):
     his = poker_cast.BY_KEY[self.persona_of(self.bob)]
     url = '/clubs/poker/players/%s/' % his.key
     for _user_db in self.outside_the_club():
-      page = html.unescape(self.page(url))
+      page = html.unescape(self.page(url))  # one of them is Fish & Chips
       page = page[page.index('persona-page') : page.index('class="footer"')]
       for word in (his.last, '“%s”' % his.nick, his.country, his.legend.split()[0], '#1', '1.516'):
-        self.assertIn(markupsafe.escape(word), page)  # one of them is Fish & Chips
+        self.assertIn(word, page)
       for word in ('Alice', 'Bob', '"/bob/', '€', 'Freezeout', 'Πίσω από', '/profile/', '<img'):
         self.assertNotIn(word, page)
       self.assertIn('/clubs/poker/players/%s/' % self.persona_of(self.alice), page)
