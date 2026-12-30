@@ -168,7 +168,6 @@ td {
   vertical-align: middle !important;
 }
 
-.form-control[name='username'],
 .form-control[name='email'] {
   text-transform: lowercase;
 }

@@ -23,6 +23,7 @@ import bet
 import champ
 import duo
 import foodie
+import mentors
 import my_runs
 import rafters
 import road
@@ -30,7 +31,7 @@ import secret_pages
 
 # Not even the admins hear of these there: finding the way in is a game (band.py).
 UNTOLD = ('band_bus',)
-PAGES = {  # username: the endpoints of their pages
+PAGES = {  # User.known_as: the endpoints of their pages
   my_runs.OWNER: ['my_runs_page', 'band_bus'],
   road.RIDER: ['road_page'],
   duo.RIDER: ['duo_page'],
@@ -40,6 +41,9 @@ PAGES = {  # username: the endpoints of their pages
 }
 for side in bet.SIDES:
   PAGES.setdefault(side.username, []).append('bet_page')
+# Everybody that the code calls by name. They keep what is theirs when they pick another
+# username (User.rename), because User.known() still finds them.
+NAMES = {*PAGES, mentors.USERNAME}
 GIVEN = {
   'band': 'band_page',
   'dj': 'dj_page',
@@ -49,7 +53,7 @@ GIVEN = {
 def pages_of(user_db):
   """The endpoints of the pages of somebody."""
   given = [page for key, page in GIVEN.items() if secret_pages.is_about(key, user_db)]
-  return PAGES.get(user_db.username, []) + given
+  return PAGES.get(user_db.known_as, []) + given
 
 
 def on_profile(user_db, viewer_db, is_public):

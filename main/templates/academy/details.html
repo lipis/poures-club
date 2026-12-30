@@ -39,7 +39,7 @@
       <form class="account-panel academy-details" method="POST" action="{{url_for('athlete_edit', username=member.username)}}" novalidate>
         {{form.csrf_token}}
         <input type="hidden" name="next" value="{{back}}">
-        {{field(form.nickname, maxlength=40)}}
+        {{forms.username_field(form.nickname, member, says=_('Αυτό βλέπουν όλοι. Η σελίδα τους:'), autocomplete='off', maxlength=40)}}
         {{field(form.name, maxlength=80)}}
         <fieldset class="form-group academy-born {{'has-error' if form.day.errors}}">
           <span class="control-label" id="born">{{_('Γενέθλια')}}</span>

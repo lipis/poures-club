@@ -23,6 +23,7 @@ import {Stage} from './live-stage';
 import {findVoices, hush, say} from './live-voice';
 import {wakeSound} from './pock';
 import {watchChannel} from './tv';
+import {seatOf} from './tv-watching';
 
 const EVERY = 3000;
 const ON_HOLD = 9000; // when it has closed by itself: they still have their seat in the stand
@@ -36,7 +37,7 @@ const initWatch = (root: HTMLElement): void => {
   const live = new LivePart(root);
   const stage = new Stage(root);
   // For a browser that keeps no cookies, and so never shows its ticket again.
-  const visitor = Math.random().toString(36).slice(2, 12);
+  const visitor = seatOf();
   let isCounted = false;
   let isAsking = false;
   let askedAt = 0;

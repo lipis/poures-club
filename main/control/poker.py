@@ -145,7 +145,7 @@ class GuestPicker(Picker, name='poker'):
   def row(self, contact):
     user_db = self.members.called(contact)
     if user_db:
-      return Row({'name': user_db.nickname}, '@' + user_db.username)
+      return Row({'name': user_db.nickname}, '@' + user_db.nickname)
     return Row({'name': poker.guest_name(contact.nickname or contact.first_name)})
 
 

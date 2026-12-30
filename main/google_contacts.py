@@ -203,12 +203,12 @@ class Members:
     self._by_key = {}  # a Google account, an email or a phone: whose it is
     self._by_name = {}  # the words of a full name: who has it
     self._called = set()  # the words of what each one is called
-    self.usernames = set()
+    self.taken = set()  # for User.free_name()
     for user_db in sorted(user_dbs, key=lambda user_db: not user_db.active):
       self.add(user_db)
 
   def add(self, user_db):
-    self.usernames.add(user_db.username)
+    self.taken |= user_db.known_names
     if not user_db.active and user_db.username.startswith('_'):
       return  # merged into another member
     for key in [*user_db.auth_ids, user_db.email, user_db.phone]:

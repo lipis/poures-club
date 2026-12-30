@@ -4,6 +4,14 @@
   <button type="button" class="tv-full" id="tv-full" data-cinema><span class="tv-in"><span class="bi bi-arrows-angle-expand" aria-hidden="true"></span> {{_('Δες το μεγάλο')}}</span><span class="tv-out"><span class="bi bi-x-lg" aria-hidden="true"></span> {{_('Κλείσιμο')}}</span></button>
 # endmacro
 
+## How many watch it right now, on the screen itself. Everybody sees it, and it is always there: on
+## a phone, on the whole screen and with only one of them (Lipis, 2026-12-30: "it always shows how
+## many people are actually watching"). It is the real number (audience.py), so whoever is alone
+## has the place to themselves. count: when the page knows it already.
+# macro watching(count=none)
+  <span class="tv-watching" data-tv-watching title="{{_('Βλέπουν τώρα')}}" data-one="{{_('ιδιωτική προβολή')}}" data-many="{{_('βλέπουν τώρα')}}"><span class="bi bi-eye-fill" aria-hidden="true"></span> <b>{{count if count is not none}}</b> <small>{{(_('ιδιωτική προβολή') if count == 1 else _('βλέπουν τώρα')) if count is not none}}</small></span>
+# endmacro
+
 ## What plays the ads (site/tv.ts fills it in): a small TV in a corner, and half of the
 ## big screen. The script keeps both as they are when the match changes.
 # macro why()

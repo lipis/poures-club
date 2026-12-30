@@ -62,7 +62,7 @@ def log(*rows, until='2026-12-31'):
 
 
 class Member:
-  username, admin, active = my_runs.OWNER, True, True
+  known_as, admin, active = my_runs.OWNER, True, True
 
 
 class LogTest(unittest.TestCase):
@@ -70,14 +70,14 @@ class LogTest(unittest.TestCase):
     owner = Member()
     self.assertTrue(my_runs.is_owner(owner))
     self.assertFalse(my_runs.is_owner(None))
-    for name, value in (('username', 'somebody'), ('admin', False), ('active', False)):
+    for name, value in (('known_as', 'somebody'), ('admin', False), ('active', False)):
       other = Member()
       setattr(other, name, value)
       self.assertFalse(my_runs.is_owner(other), name)
 
   def test_the_egg_is_the_sub_3_of_the_owner(self):
     owner, other = Member(), Member()
-    other.username = 'somebody'
+    other.known_as = 'somebody'
 
     def boards(*rows, key='marathon'):
       rows = [{'member': member, 'value': value} for member, value in rows]

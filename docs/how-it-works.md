@@ -223,8 +223,15 @@ thing on the front page for whoever visits.
    nine. There are no ads on it, no bets and nobody by name, nobody has to know how to read,
    and nothing asks them for anything. On the last day of the year it counts down to midnight
    every time that it is midnight somewhere, so whoever sleeps early has had a new year too.
-10. **Every channel says how many are watching it.** The members see who as well, of the ones
-    who have signed in, but not on the kids' channel. To everybody else they are a number.
+10. **The screen says how many are watching it right now**, to everybody: next to the clock,
+    on the page, on a phone and on the whole screen. It is always the real number, so whoever
+    is alone with it reads that it is a private screening. Somebody who has the channel and
+    the page of the match open is one. The members see who as well, of the ones who have
+    signed in, but not on the kids' channel. To everybody else they are a number.
+11. **It has ratings.** The site keeps how many watched on each day, for how long, at what
+    hour, and which channel, show and ad. A viewer is somebody who stayed for five seconds,
+    once a day. It is how many and never who: a day is a handful of numbers. The admins have
+    them on a page, with how many are watching each channel now.
 
 ### Its ads
 
@@ -718,7 +725,7 @@ member, with a second job, or somebody from outside.
 8. **From outside they only watch.** Their page says how their players are doing and when
    one of them is on court. With notifications on they hear about them, and about nobody
    else.
-9. **Their profile** is what they do change: name, nickname, photo and flag, what they
+9. **Their profile** is what they do change: username, name, photo and flag, what they
    do and since when, their athletes and their best days. The flag is next to their name
    everywhere. A member in a team has the one of their tennis nationality.
 10. **The days.** Hired, gone and maybe back again: the member keeps the dates, as many
