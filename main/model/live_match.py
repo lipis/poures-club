@@ -31,8 +31,9 @@ class LiveMatch(model.Base):
   # Player 1's chance to win a set by the Elo of the two when it was opened, for
   # the line of chances: it mustn't move once the match has changed their Elo.
   chance = ndb.FloatProperty(default=0.5)
-  # on (from the warm-up) -> closed (everybody forgot about it, live_store.QUIET) -> over
-  status = ndb.StringProperty(default='on', choices=['on', 'closed', 'over'])
+  # on (from the warm-up) -> closed (everybody forgot about it, live_store.QUIET) -> over, or
+  # cancelled if they never started: then only the admins still see it.
+  status = ndb.StringProperty(default='on', choices=['on', 'closed', 'over', 'cancelled'])
   ended = ndb.DateTimeProperty()
   # The umpire's chair: a member, or only a name for somebody without an account.
   umpire_key = ndb.KeyProperty(kind=model.User)
@@ -50,6 +51,13 @@ class LiveMatch(model.Base):
   actions = ndb.JsonProperty(default=[])
   step = ndb.IntegerProperty(default=0)
   touched = ndb.DateTimeProperty()  # the last tap
+  # What else happened to it, the oldest first (live_store.happened()): [{'what': 'closed',
+  # 'on' again, 'over', 'cancelled', 'fixed', 'deleted' or 'settled', 'at': ISO time in UTC,
+  # 'by': as in the actions, None when it happened by itself}] and, by kind: 'rang', the ids of
+  # the members whose phone asked them if they still play, 'sets' and 'match'.
+  log = ndb.JsonProperty(default=[])
+  # The last of these happened by itself, and nobody has said since how it really went.
+  unsettled = ndb.BooleanProperty(default=False)
 
   @property
   def ref(self):
@@ -63,7 +71,7 @@ class LiveMatch(model.Base):
   @property
   def is_open(self):
     """On, or closed by itself: whoever keeps its score can go on at any moment."""
-    return self.status != 'over'
+    return self.status in ('on', 'closed')
 
   @property
   def look(self):
