@@ -374,6 +374,9 @@
   .is-party .dogs-day {
     color: var(--oc-pink-3);
   }
+  .is-bone .dogs-day {
+    color: var(--oc-orange-3);
+  }
 }
 
 .dogs-board {
@@ -405,6 +408,31 @@
   margin: 12px 6px 0;
   color: var(--oc-pink-2);
   font-size: 17px;
+  & + & {
+    margin-top: 5px;
+  }
+  &.is-bone {
+    color: var(--oc-orange-2);
+  }
+}
+
+.dogs-bone {
+  width: 1.1em;
+  height: 1.1em;
+  fill: currentcolor;
+  vertical-align: -0.16em;
+  transform: rotate(-35deg);
+}
+
+/* How come somebody has seven birthdays a year. */
+.dogs-seven {
+  margin: 2px 6px 0;
+  color: color-mix(in srgb, var(--oc-white) 74%, transparent);
+  font-size: 15px;
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
 }
 
 /* The rest of them, a line each. */
@@ -671,6 +699,11 @@
     --mat: var(--oc-pink-0);
     --rim: var(--oc-pink-5);
     --ink: var(--oc-pink-9);
+  }
+  &.is-bone {
+    --mat: var(--oc-orange-1);
+    --rim: var(--oc-orange-6);
+    --ink: color-mix(in srgb, var(--oc-orange-9) 80%, var(--oc-gray-9));
   }
   &.is-meeting {
     --mat: var(--oc-blue-0);

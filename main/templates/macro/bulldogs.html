@@ -44,6 +44,11 @@
   <span class="dogs-glass{{' is-stein' if stein}}" style="--level: {{level}}" aria-hidden="true"></span>
 # endmacro
 
+## Next to whoever has a birthday as a dog.
+# macro bone()
+  <svg class="dogs-bone" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.3h7a2.1 2.1 0 1 1 2.5 1.7 2.1 2.1 0 1 1-2.5 1.7h-7a2.1 2.1 0 1 1-2.5-1.7 2.1 2.1 0 1 1 2.5-1.7z"/></svg>
+# endmacro
+
 ## The tap that puts them in one, and out of it again. look: the classes of the button.
 # macro answer(room, one, tap, yes, look='btn btn-primary', on='btn btn-default')
   <form class="dogs-answer" method="POST" action="{{room.url('bulldogs_in', day=one.day.isoformat())}}" hx-swap="innerHTML show:none">

@@ -19,6 +19,7 @@ import auth
 import bulldogs
 from i18n import gettext as _
 import model
+import worlds
 
 from main import app
 from .bulldog import Room
@@ -45,6 +46,7 @@ CREW = (
   (9, 'Ψητή', 'bus'),
 )
 BIRTHDAYS = {3: 2, 7: 5}  # days from tonight
+DOG_BIRTHDAYS = {8: 3, 5: -4}  # one of the seven that they have as a dog, days from tonight too
 
 # What is on: (days from tonight, the hour, what, why, who is in).
 AHEAD = (
@@ -198,9 +200,10 @@ class Rehearsal(Room):
   @functools.cached_property
   def members(self):
     first = bulldogs.tonight(self.now)
+    away = BIRTHDAYS | {number: days - worlds.DOG_DAYS[1] for number, days in DOG_BIRTHDAYS.items()}
     crew = []
     for number, name, dress in CREW:
-      days = BIRTHDAYS.get(number)
+      days = away.get(number)
       birthday = None if days is None else (first + timedelta(days=days)).replace(year=1996)
       crew.append(Regular(key_of(number), _(name), dress, birthday=birthday))
     return [self.me, *crew]
