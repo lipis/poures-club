@@ -15,6 +15,9 @@
       grid-area: 1 / 2;
       margin: 0;
     }
+    .proom {
+      grid-column: 1 / -1;
+    }
     /* Its corner is taken: no tree there (christmas.css). */
     &::after {
       display: none;

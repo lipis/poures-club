@@ -1,5 +1,5 @@
-"""The hands of the poker places (poker_house.py): what five cards are worth,
-how they are shown, and the weak ones a place starts with.
+"""The hands of the poker places (poker_house.py) and of the personas (poker_career.py):
+what five cards are worth, how they are shown, and the weak ones a place starts with.
 
 A card is its rank and the first letter of its suit: 'As', '10h', '7c'.
 Plain module: no App Engine imports. Tests in tests/poker_hands_test.py.
@@ -73,7 +73,7 @@ def _read(cards):
     reverse=True,
   )
   ranks = [rank for rank, _many in groups]
-  shape = [many for _rank, many in groups]
+  shape = tuple(many for _rank, many in groups if many > 1)
   if len(ranks) == HAND:
     suited = len(set(card[-1] for card in cards)) == 1
     if ranks == WHEEL:
@@ -83,15 +83,22 @@ def _read(cards):
     if not suited:
       return STRAIGHT, ranks
     return ROYAL if ranks[0] == ACE else STRAIGHT_FLUSH, ranks
-  kind = {(4, 1): FOUR, (3, 2): FULL, (3, 1, 1): THREE, (2, 2, 1): TWO_PAIR}
-  return kind.get(tuple(shape), PAIR), ranks
+  kind = {(2,): PAIR, (2, 2): TWO_PAIR, (3,): THREE, (3, 2): FULL, (4,): FOUR}
+  return kind.get(shape, HIGH), ranks
 
 
 def worth(cards):
-  """The better of two hands is the bigger of these."""
+  """The better of two hands is the bigger of these. Fewer than five cards can't be a
+  straight or a flush yet."""
   kind, ranks = _read(cards)
   # Two straights are told apart by the card on top.
   return kind, tuple(ranks[:1] if kind in (STRAIGHT, STRAIGHT_FLUSH) else ranks)
+
+
+def best(cards):
+  """The best hand in these, as at a table: five of them, or all while there aren't more."""
+  hands = itertools.combinations(cards, min(HAND, len(cards)))
+  return in_order(max(hands, key=worth))
 
 
 def in_order(cards):
@@ -109,7 +116,7 @@ def name(cards):
   kind, ranks = _read(cards)
   if kind == HIGH:
     return i18n.gettext(NAMES[HIGH], a=i18n.gettext(RANK_NAMES[ranks[0]][0]))
-  a, b = [i18n.gettext(RANK_NAMES[rank][1]) for rank in ranks[:2]]
+  a, b = ([i18n.gettext(RANK_NAMES[rank][1]) for rank in ranks[:2]] + [''])[:2]
   # Greek counts the people of the deck another way than its numbers.
   text = 'Τρεις {a}' if kind == THREE and ranks[0] >= JACK else NAMES[kind]
   return i18n.gettext(text, a=a, b=b)

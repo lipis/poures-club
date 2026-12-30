@@ -294,17 +294,27 @@ everybody has just learned Texas Hold'em, and the old gang is back in a basement
 shop that sells potatoes. What goes on down there is for its members and the admins: the
 nights, who plays and who won, the stakes, the money, the places, the talk. Everybody else
 finds a steel door, with a potato in a leather jacket in front of it that says they're
-closed tonight, and so does a founder who isn't in the club. Nothing comes out but the Elo,
-once a game is over.
+closed tonight, and so does a founder who isn't in the club. Nothing comes out but the Elo
+and how a tournament ended for each of them, once it is over.
 
 **Out there everybody who plays is somebody else**, as if they were Gus Hansen or Phil
 Hellmuth: a character from another country, with a stage name, a face, a flag and the hand
 they like the most. All of them hang next to the door with their Elo, and each has a page,
-as the tennis players do. They are dealt at random, and whoever wants another one picks it.
-Who is who is for the club to know: on the same page its members find the player behind the
-shades, with their year, their career and their last nights. Down there the captain of the
-club is the owner of the place, with an office and their portrait on its wall. If anybody
-outside asks, they import potatoes.
+as the tennis players do: how many times they finished first, second and third, the highest
+Elo they ever had, and their days at No. 1. They are dealt at random, and whoever wants
+another one picks it. Who is who is for the club to know: on the same page its members find
+the player behind the shades, with their year, their career and their last nights.
+
+Every one of them **holds a hand of seven cards**. Two are the ones they like the most, and the
+five on the table are their last five tournaments: a first place is an ace, a second one a
+king, a third one a queen, and so on. The place is skill, the suit is luck. A blackboard
+next to the door has the table of all time, and says who holds the best hand right now.
+
+Whoever is in the club comes down to the card room: a table under a green lamp, with the
+characters of those who play the next night on the other side of it, and a clock that runs
+down to that night. In the middle sits the owner, who is the captain of the club. Behind him
+is his back room, with their portrait on the wall and, for whoever runs the club, everything
+they can do for the others. If anybody outside asks, they import potatoes.
 
 The nights themselves are Texas Hold'em at home: cash games, freezeouts and rebuy tournaments. Any
 member can host.
