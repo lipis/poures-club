@@ -16,6 +16,9 @@ The short list. If you want to change something here, talk about it first.
   a court or a table.
 - **Photos come from Google Photos, or not at all.** Nobody uploads them. The
   one exception is a profile picture taken with the phone there and then.
+- **One small question a day, and "later" is an answer.** What somebody could still add to
+  a page of theirs, a photo or a word, is asked for one thing at a time. Nobody counts what
+  is left, nothing waits for it, and whatever they give finds its own place.
 - **Undo instead of "are you sure?"** Only what is gone for good asks first.
 - **Ten minutes to change your mind.** Nobody hears that they are invited, or that
   somebody said no, before that. What was sent by a slip was never sent.

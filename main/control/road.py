@@ -25,6 +25,8 @@ import og_image
 import road
 import road_jokes
 import road_life
+import road_own
+import road_own_store
 import seasons
 import secret_pages
 import slam_store
@@ -44,6 +46,7 @@ from .my_runs import story_lang
 from .my_runs import story_link
 from .og import brand
 from .og import png
+from .secret_page import TapForm
 from .secret_page import page_title
 from .secret_page import words_of
 
@@ -113,12 +116,13 @@ def saved():
 
 
 def page_file(rider_db):
-  """The same with what came since from their watch, if it isn't a Garmin (watches.py)."""
+  """The same with what came since from their watch, if it isn't a Garmin (watches.py), and
+  with what they added themselves (road_own.py)."""
   data = watch.fresh(rider_db, saved())
   if data and data.get('more'):
     since = [ride for ride in data['rides'] if ride['id'] < 0]
     data['long'] = road.long_rides(since, data['trips']) + data['long']
-  return data
+  return road_own.put_together(data, road_own_store.saved()) if data else None
 
 
 @ndb.transactional(xg=True)
@@ -273,20 +277,23 @@ def friend_runs():
   return friend_db, data['runs'], my_runs.date.fromisoformat(data['until'])
 
 
+def places(mountain_days, life):
+  """The parts of the page for the photos of their days, as road.album() wants them: each of
+  the mountains and each of the steps."""
+  days = [my_runs.day_of(row['run']) for row in mountain_days]
+  steps = life['steps']['rows'] if 'steps' in life else []
+  return [('day-%d' % n, day, day) for n, day in enumerate(days)] + [
+    ('step-%d' % n, *step['days']) for n, step in enumerate(steps) if step['days']
+  ]
+
+
 def page_data(rider_db, data):
   runs, rides, trips, photos = (data[key] for key in ('runs', 'rides', 'trips', 'photos'))
   until = my_runs.date.fromisoformat(data['until'])
   friend = friend_runs()
   friend_db, others = friend[:2]
   lang = i18n.get_lang()
-  both = road.together(runs, others)
-  for row in both:
-    row['photo'] = road.photo_of(photos, row['run'])
-  races = road.same_races(runs, others)
-  for row in races:
-    row['photo'] = road.photo_of(photos, row['run'])
-  shown = {row['photo'] for row in both + races}
-  of_trips, album = road.album(photos, shown, trips, runs + rides)
+  both, races = road.together(runs, others), road.same_races(runs, others)
   climbed = sum(run['up'] for run in runs)
   rows = sorted(runs + rides, key=lambda row: row['at'])
   by_id = {ride['id']: ride for ride in rides}
@@ -299,6 +306,14 @@ def page_data(rider_db, data):
   mountain_days = road.mountain_days(runs, data['heights'])
   for row in mountain_days:
     row['name'] = greek.shown(row['name'], lang)
+  of_shop = [n for n, one in enumerate(photos) if 'shop' in life and road_own.is_of_shop(one)]
+  of_parts, album = road.album(photos, of_shop, trips, rows, places(mountain_days, life))
+  of_parts['shop'] = [(index, None) for index in of_shop]
+  for n, row in enumerate(mountain_days):
+    row['photos'] = of_parts.get('day-%d' % n, [])
+  for row in both + races:
+    row['photo'] = road.photo_of(album, row['run'])
+  shown = {row['photo'] for row in both + races}
   told = [road.tell_trip(trip, rides, lang) for trip in trips]
   for trip, one in zip(trips, told, strict=True):
     after = road.day_after(trip, trips, rides)
@@ -312,8 +327,8 @@ def page_data(rider_db, data):
     'life': life,
     'pictures': data.get('pictures', {}),
     'photos': photos,
-    'of_trips': of_trips,
-    'album': album,
+    'of_parts': of_parts,
+    'album': [one for one in album if one[0] not in shown],
     'friend': friend_db,
     'until': until,
     'watch': data['watch'],
@@ -358,6 +373,7 @@ def road_page(rider_db):
   may_add = road.can_add(viewer())
   if not data and not may_add:
     flask.abort(404)
+  theirs = secret_pages.always_sees('road', viewer())
   page, link = {}, {'og_image': flask.url_for('og_road')}
   if data:
     page = page_data(rider_db, data)
@@ -384,7 +400,9 @@ def road_page(rider_db):
       **link,
       rider=rider_db,
       form=RoadForm() if may_add else None,
-      sees_doors=secret_pages.always_sees('road', viewer()),
+      sees_doors=theirs,
+      own=road_own_store.saved() if data and theirs else None,
+      tap=TapForm(),
       log=my_runs,
       road=road,
       garmin=garmin_club,

@@ -13,26 +13,35 @@
 {{user_db.nickname or user_db.name}}
 # endmacro
 
+## One of the file, or one that they added themselves (road_own.py).
 # macro photo(index, alt)
   # set one = page.photos[index]
-  <img class="road-photo" src="{{url_for('road_photo', index=index, version=page.version, kind='jpg')}}" alt="{{alt}}" width="{{one.width}}" height="{{one.height}}" loading="lazy">
+  # set at = url_for('road_own_photo', photo_id=one.id) if one.id else url_for('road_photo', index=index, version=page.version, kind='jpg')
+  <img class="road-photo" {{'id=photo-%s' % one.id if one.id}} src="{{at}}" alt="{{alt}}" width="{{one.width}}" height="{{one.height}}" loading="lazy">
 # endmacro
 
-# macro album(rows)
-  <div class="road-album">
-    # for index, run in rows
-      # set one = page.photos[index]
-      <figure style="--wide: {{'%.3f' % (one.width / one.height)}}">
-        {{photo(index, run.name if run else '')}}
+# macro shots(rows, dated=true, column=1)
+  # for index, run in rows
+    # set one = page.photos[index]
+    <figure style="--wide: {{'%.3f' % (one.width / one.height)}}; --column: {{column}}">
+      {{photo(index, run.name if run else '')}}
+      # if run or (dated and one.at)
         <figcaption>
           # if run
             <a {{activity.at(run)|trim|safe}}>{{run.name}}</a>
           # endif
           <small>{{log.day_of(one)|date_text('short')}}</small>
         </figcaption>
-      </figure>
-    # endfor
-  </div>
+      # endif
+    </figure>
+  # endfor
+# endmacro
+
+## The photos that have their place in a part of the page, if there are any.
+# macro photos_of(part, dated=true)
+  # if page.of_parts[part]
+    <div class="road-album">{{shots(page.of_parts[part], dated)}}</div>
+  # endif
 # endmacro
 
 ## A picture that came with the words (road_life.py).
@@ -270,6 +279,14 @@
                 </li>
               # endfor
             </ol>
+            ## Each photo is under its mountain, unless the screen is too narrow for that.
+            # if page.mountain_days|selectattr('photos')|list
+              <div class="road-album" style="--days: {{page.mountain_days|length}}">
+                # for row in page.mountain_days
+                  {{shots(row.photos, column=loop.index)}}
+                # endfor
+              </div>
+            # endif
           </section>
         # endif
 
@@ -382,7 +399,7 @@
         # if page.album
           <section class="story-card">
             <h2>{{_('Φωτογραφίες')}}</h2>
-            {{album(page.album)}}
+            <div class="road-album">{{shots(page.album)}}</div>
           </section>
         # endif
 
@@ -456,6 +473,9 @@
         # endif
       # endif
 
+      # if own is not none
+        # include 'road/own.html'
+      # endif
       # if form
         <details class="story-card run-update" {{'open' if not page or not page.friend}}>
           <summary><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Από το {watch}, στις {date}', watch=page.watch, date=page.until|date_text) if page else '1'}}</summary>
