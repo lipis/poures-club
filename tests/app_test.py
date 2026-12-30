@@ -6938,6 +6938,46 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get(room).status_code, 404)
     self.assertNotIn(room, html('/tv/'))
 
+  def test_the_rules_of_the_music_director(self):
+    """In the room, and for whoever made the page of the band in the admin too. The other
+    admins have never heard of it."""
+    import branches
+
+    room, admin = '/tv/backstage/', '/admin/branches/music/'
+    maker, singer = self.with_a_band()
+    self.assertEqual(branches.holder('music').key, singer.key)
+    card = self.card(room)
+    self.assertIn('<details class="branch-rules" open>', card)
+    self.assertIn('/branches/music/say/', card)
+    self.client.post('/branches/music/read/', data={'next': room})
+    self.assertIn('Τους διάβασες στις', self.card(room))
+    self.login(maker)
+    card = self.card(room)
+    self.assertIn('Μουσικός διευθυντής: οι κανόνες', card)
+    self.assertNotIn('<form', card)
+    page = self.page(admin)
+    for text in ('href="%s"' % room, 'Read the rules on', 'It goes with the page of the band.'):
+      self.assertIn(text, page)
+    self.assertNotIn('Take it back', page)
+    self.assertEqual(self.client.post(admin, data={'to': ''}).status_code, 404)
+    edit = '/admin/user/%d/update/' % singer.key.id()
+    lists, name = ('/admin/branches/', '/admin/user/', edit), 'The music of Poures TV'
+    for path in lists:
+      self.assertIn(name, self.page(path), path)
+    for opened in (False, True):
+      self.open_the_band(opened)
+      self.login(self.admin)
+      self.assertEqual(self.client.get(admin).status_code, 404)
+      for path in lists:
+        self.assertNotIn(name, self.page(path), path)
+      self.login(self.alice)
+      for path in ('/branches/music/read/', '/branches/music/say/'):
+        self.assertEqual(self.client.post(path, data={'text': 'Hello?'}).status_code, 404)
+    # Without its file there is no room to open.
+    self.login(maker)
+    self.model.RunLog.get_by_id('band').key.delete()
+    self.assertNotIn('Open the room', self.page(admin))
+
   def test_a_concert_goes_on_poures_tv(self):
     from unittest import mock
     import my_runs

@@ -1223,6 +1223,7 @@ ES = {
   'Όπως το γράφει το T-shirt στην πλάτη. Οι μέρες που δεν υπάρχουν είναι από άλλο σύμπαν.': 'Tal como lo pone en la espalda de la camiseta. Los días que no existen son de otro universo.',
   'Το T-shirt είναι ακόμα άδειο.': 'La camiseta aún está en blanco.',
   'Εισιτήρια': 'Entradas',
+  'Η μουσική της Poures TV': 'La música de Poures TV',
   'Μουσικός διευθυντής': 'Director musical',
   'Βάζεις συναυλίες στην Poures TV, αληθινές και από άλλα σύμπαντα.': 'Pones conciertos en Poures TV, de verdad y de otros universos.',
   'Ανοίγεις και κλείνεις το show του ημιχρόνου, και διαλέγεις το τραγούδι.': 'Enciendes y apagas el show del intermedio, y eliges la canción.',

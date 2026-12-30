@@ -6,11 +6,8 @@ at half-time and the blackboard. Whatever is done there goes on the channel at o
 taken down comes back with one tap. The fourth desk is their chess, for a music director who
 plays in the club.
 
-runs_it() says who the music director is. Everybody else hears that there is no such page, the
-admins too: what they need to know of it is on the channel.
-
-CAN, CANNOT and ASKS are what comes with the title, for a card with the rules of everybody who
-runs something here. Its place is under the drawing, on top of the desks."""
+Music says who the music director is and what comes with the title. Everybody else hears that
+there is no such page, the admins too: what they need to know of it is on the channel."""
 
 import collections
 from datetime import datetime
@@ -20,6 +17,7 @@ import random
 import flask
 from google.appengine.ext import ndb
 
+import branches
 import chess_club
 import club_elo
 import gigs
@@ -45,31 +43,54 @@ from .secret_page import is_open
 
 from main import app
 
-CAN = (
-  'Βάζεις συναυλίες στην Poures TV, αληθινές και από άλλα σύμπαντα.',
-  'Ανοίγεις και κλείνεις το show του ημιχρόνου, και διαλέγεις το τραγούδι.',
-  'Γράφεις στον πίνακα ό,τι σκεφτείς.',
-)
-CANNOT = (
-  'Το υπόλοιπο κανάλι παίζει μόνο του, και κάθε αγώνας είναι των παιχτών του.',
-  'Τα κουμπιά του admin τα έχουν οι admin. Κανένας rock star δεν τα ζήτησε ποτέ.',
-)
-ASKS = (
-  'Μέρα βάζουμε μόνο σε συναυλία που θα γίνει. Κάποιος μπορεί να έρθει.',
-  'Για τους άλλους γράφουμε μόνο ό,τι θα τους λέγαμε και μπροστά τους.',
-)
 
+class Music(branches.Branch, key='music'):
+  """It goes with the page of the band: whoever that one is about has it, and it is there only
+  for those who see the page while it is private."""
 
-def runs_it(user_db):
-  """Whether somebody is the music director: whoever says if the page of the band is public."""
-  return secret_pages.has_switch(KEY, user_db)
+  name = 'Η μουσική της Poures TV'
+  icon = 'sliders'
+  title = 'Μουσικός διευθυντής'
+  room = 'backstage'
+  nobody = 'Nobody with an account yet, so it is yours to run.'
+  first = 'It goes with the page of the band. Pick whose that is in Hidden pages.'
+  fixed = True
+  can = (
+    'Βάζεις συναυλίες στην Poures TV, αληθινές και από άλλα σύμπαντα.',
+    'Ανοίγεις και κλείνεις το show του ημιχρόνου, και διαλέγεις το τραγούδι.',
+    'Γράφεις στον πίνακα ό,τι σκεφτείς.',
+  )
+  cannot = (
+    'Το υπόλοιπο κανάλι παίζει μόνο του, και κάθε αγώνας είναι των παιχτών του.',
+    'Τα κουμπιά του admin τα έχουν οι admin. Κανένας rock star δεν τα ζήτησε ποτέ.',
+  )
+  asks = (
+    'Μέρα βάζουμε μόνο σε συναυλία που θα γίνει. Κάποιος μπορεί να έρθει.',
+    'Για τους άλλους γράφουμε μόνο ό,τι θα τους λέγαμε και μπροστά τους.',
+  )
+
+  def url(self):
+    """Without the file of the band there is nothing to run."""
+    return super().url() if band_file() else ''
+
+  def has(self, user_db):
+    return secret_pages.is_about(KEY, user_db)
+
+  def query(self):
+    return [user_db] if (user_db := director()) else []
+
+  def is_run_by(self, user_db):
+    return secret_pages.has_switch(KEY, user_db)
+
+  def shows_to(self, admin_db):
+    return secret_pages.always_sees(KEY, admin_db)
 
 
 @app.template_global('backstage_door')
 def door():
   """Whether whoever is looking has a way into the room."""
   me = viewer()
-  return bool(me and runs_it(me) and band_file())
+  return bool(me and branches.runs(me, 'music') and band_file())
 
 
 @app.template_global()
@@ -86,8 +107,6 @@ def shows_director():
 
 
 def director_only(view):
-  """Without the file of the band there is nothing to run either."""
-
   @functools.wraps(view)
   def wrapper(*args, **kwargs):
     if not door():

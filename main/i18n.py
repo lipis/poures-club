@@ -1471,6 +1471,7 @@ EN = {
   'Το T-shirt είναι ακόμα άδειο.': 'The T-shirt is still blank.',
   'Εισιτήρια': 'Tickets',
   # The room of the music director (control/backstage.py)
+  'Η μουσική της Poures TV': 'The music of Poures TV',
   'Μουσικός διευθυντής': 'Music Director',
   'Βάζεις συναυλίες στην Poures TV, αληθινές και από άλλα σύμπαντα.': 'You put concerts on Poures TV, real ones and some from other universes.',
   'Ανοίγεις και κλείνεις το show του ημιχρόνου, και διαλέγεις το τραγούδι.': 'You turn the half-time show on and off, and you pick the song.',

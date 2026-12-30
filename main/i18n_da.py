@@ -1223,6 +1223,7 @@ DA = {
   'Όπως το γράφει το T-shirt στην πλάτη. Οι μέρες που δεν υπάρχουν είναι από άλλο σύμπαν.': 'Som der står på ryggen af T-shirten. De dage, der ikke findes, er fra et andet univers.',
   'Το T-shirt είναι ακόμα άδειο.': 'T-shirten er stadig tom.',
   'Εισιτήρια': 'Billetter',
+  'Η μουσική της Poures TV': 'Musikken på Poures TV',
   'Μουσικός διευθυντής': 'Musikchef',
   'Βάζεις συναυλίες στην Poures TV, αληθινές και από άλλα σύμπαντα.': 'Du sætter koncerter på Poures TV, både ægte og fra andre universer.',
   'Ανοίγεις και κλείνεις το show του ημιχρόνου, και διαλέγεις το τραγούδι.': 'Du tænder og slukker for showet ved halvtid, og du vælger sangen.',

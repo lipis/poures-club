@@ -3,6 +3,7 @@
 ## site/backstage.ts turns it on.
 # extends 'base.html'
 # import 'macro/backstage.html' as art
+# import 'macro/branch.html' as branch with context
 # import 'macro/gigs.html' as gigs
 
 ## A spot as it is on the channel, only that it stands still.
@@ -33,6 +34,8 @@
           # include 'tv/spots.html'
         </template>
       </section>
+
+      {{branch.card('music')}}
 
       <p class="bk-lead">{{_('Ό,τι κάνεις εδώ βγαίνει αμέσως στην Poures TV.')}} {{_('Το κανάλι λέει και ποιος γράφει στον πίνακα, γιατί η σελίδα της μπάντας είναι δημόσια.') if named else _('Το κανάλι λέει μόνο το όνομα της μπάντας, ποτέ ποιος την έχει.')}} <a href="{{url_for('tv_home')}}">{{_('Άνοιξε την τηλεόραση')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a></p>
 
