@@ -7,7 +7,7 @@
 // - his life, where the canvas stays and the text next to it says which picture.
 // - his name, all twenty words of it, with less and less room for the painting.
 import {all} from '../common/dom';
-import {later, pageSignal, whenSeen} from '../common/page';
+import {later, whenSeen} from '../common/page';
 import {
   type Point,
   paint,
@@ -20,6 +20,7 @@ import {
 import {cubist, type Drawn, strokeOf} from './cubist';
 import {Easel} from './easel';
 import {still} from './eggs';
+import {readAlong} from './steps';
 
 type Picture = (name: string) => Stroke[];
 type Way = 'yours' | 'his';
@@ -366,8 +367,6 @@ const initStory = (box: HTMLElement, picture: Picture): void => {
   if (!canvas || !steps.length) return;
   const easel = new Easel(canvas);
   const {after, stop} = queue();
-  let on = -1;
-  let frame = 0;
   easel.put(picture('his'));
 
   const play = (names: string[]): void => {
@@ -376,30 +375,10 @@ const initStory = (box: HTMLElement, picture: Picture): void => {
       if (rest.length) after(650, () => play(rest));
     });
   };
-  // The one whose top has passed the line where the eye is: over the middle of the
-  // room there is for the text, which on a phone starts under the canvas.
-  const read = (): void => {
-    frame = 0;
-    const {right, bottom} = canvas.getBoundingClientRect();
-    const rects = steps.map((step) => step.getBoundingClientRect());
-    const from = rects[0].left > right ? 0 : Math.min(bottom, innerHeight);
-    const line = from + (innerHeight - from) * 0.62;
-    const last = rects.filter(({top}) => top < line).length - 1;
-    const next = Math.max(0, last);
-    // Not before the canvas itself is here.
-    if (next === on || (on < 0 && last < 0)) return;
-    on = next;
-    steps.forEach((step, i) => step.classList.toggle('is-on', i === on));
+  readAlong(canvas, steps, (step) => {
     stop();
-    play((steps[on].dataset.picStep ?? '').split(' '));
-  };
-  const soon = (): void => {
-    if (!frame) frame = requestAnimationFrame(read);
-  };
-  const signal = pageSignal();
-  window.addEventListener('scroll', soon, {passive: true, signal});
-  window.addEventListener('resize', soon, {signal});
-  soon();
+    play((step.dataset.picStep ?? '').split(' '));
+  });
 };
 
 ///////////////////////////////////////////////////////////////////////////////

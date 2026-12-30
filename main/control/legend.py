@@ -1,8 +1,9 @@
 """The hidden tributes: /rafa/, /roger/, /nole/, /fedal/, for chess /magnus/,
 /kasparov/ and /crossover/, the two together, for poker /gus/, for the marathon
-/kipchoge/ (legends.py), /big3/, the three against each other (big3.py), and
-/picasso/ (picasso.py). Nothing on the site links to them but the players' photos in
-the tour. Search engines find them in the sitemap (Lipis, 2026-12-28)."""
+/kipchoge/ (legends.py), /big3/, the three against each other (big3.py), /picasso/
+(picasso.py), and for the cinema /day-lewis/ (day_lewis.py). Nothing on the site links
+to them but the players' photos in the tour. Search engines find them in the sitemap
+(Lipis, 2026-12-28)."""
 
 import uuid
 
@@ -11,6 +12,7 @@ import flask
 import auth
 import big3
 import config
+import day_lewis
 import i18n
 import legends
 import match_cache
@@ -241,3 +243,26 @@ def legend_pablo():
 @app.route('/og/legend/picasso.jpg')
 def og_picasso():
   return jpg(drawn(og_cards.picasso_card, 'Pablo Picasso', '¡Olé!', config.BRAND_NAME), 86400)
+
+
+@app.route('/day-lewis/')
+def legend_day_lewis():
+  return flask.render_template(
+    'day_lewis.html',
+    html_class='legend-page',
+    title=day_lewis.NAME,
+    description='%s. %s' % (i18n.gettext(day_lewis.TITLE), i18n.gettext(day_lewis.LINE)),
+    og_image=flask.url_for('og_day_lewis'),
+    day_lewis=day_lewis,
+    legends=legends,
+  )
+
+
+@app.route('/ddl/')
+def legend_ddl():
+  return flask.redirect(flask.url_for('legend_day_lewis'))
+
+
+@app.route('/og/legend/day-lewis.jpg')
+def og_day_lewis():
+  return jpg(drawn(og_cards.day_lewis_card, day_lewis.NAME, 'Cut!', config.BRAND_NAME), 86400)
