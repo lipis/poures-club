@@ -14,7 +14,10 @@
 6. Whoever is in has one week a month, whenever they want, for as long as they have paid. There
    is one guest at a time and four a month, so a week is free or it is taken, and nobody but the
    ones who run it sees by whom. For one more in the same month they say why, once.
-7. While their week lasts there is a mark next to their name on every page (marks()), for them
+7. They ring for one of CALLS. Without a subscription it still rings, and the bill is double.
+8. The bill comes after their stay, with everything in it. Nobody gets another month before
+   they have paid it, so the door closes by itself.
+9. While their week lasts there is a mark next to their name on every page (marks()), for them
    and for whoever runs it."""
 
 from calendar import monthrange
@@ -38,6 +41,9 @@ LONGEST = 300  # letters of an answer
 MOST = 4  # guests a month
 AHEAD = 10  # weeks that they can see
 FREE = 2  # months for the first one
+CALLS = ('come', 'talk')
+LINES = ('asked', 'got', 'did', 'helped', 'they')  # what a bill is about
+BOTTLE = 2  # times that one of them has to pay, and it is open
 
 # by: who asked them. at: when. yes, no: when they said so. clear: when they last won the game.
 # shut: when they lost it. answers: in the order of the questions. draft: the one that they went
@@ -45,6 +51,9 @@ FREE = 2  # months for the first one
 # or didn't. before: the times that they were asked and it came to nothing.
 # fee: when they paid to be written in. until: the last day that is paid for. weeks: the Mondays
 # of theirs. more: {week, why, at}, one more in the same month, which has no answer yet.
+# pays: the days that they paid for something. call: {what, at, late, seen}, the bell that they rang
+# last, while it is on, and calls the ones before it. bills: [{at, who, level, lines, total, late,
+# happy, paid}], the last one last.
 EMPTY = {
   'by': 0,
   'at': '',
@@ -63,6 +72,10 @@ EMPTY = {
   'until': '',
   'weeks': [],
   'more': None,
+  'pays': [],
+  'call': None,
+  'calls': [],
+  'bills': [],
 }
 
 
@@ -325,9 +338,79 @@ def paid(guest, what, before, today):
     return guest | {'fee': '' if guest['fee'] else today.isoformat()}
   last = date.fromisoformat(before) if before else None
   if what == 'back':
-    return guest | {'until': month_after(last, -1).isoformat()} if last else None
+    if not last:
+      return None
+    return guest | {'until': month_after(last, -1).isoformat(), 'pays': guest['pays'][:-1]}
+  if owes(guest):
+    return None
   start = last if last and last >= today else today
-  return guest | {'until': month_after(start, FREE if what == 'free' else 1).isoformat()}
+  if what == 'free':
+    return guest | {'until': month_after(start, FREE).isoformat()}
+  pays = [*guest['pays'], today.isoformat()]
+  return guest | {'until': month_after(start).isoformat(), 'pays': pays}
+
+
+def owes(guest):
+  return any(not bill['paid'] for bill in guest['bills'])
+
+
+def is_bottle_open(guests):
+  return any(len(guest['pays']) >= BOTTLE for guest in guests.values())
+
+
+###############################################################################
+# The bell and the bill
+###############################################################################
+def rung(guest, what, today, now):
+  """One at a time. off: they took it back, or it is over."""
+  if not guest or not guest['let'] or guest['out']:
+    return None
+  if what == 'off':
+    call = guest['call']
+    return guest | {'call': None, 'calls': [*guest['calls'], call]} if call else None
+  if guest['call'] or what not in CALLS:
+    return None
+  late = not has_paid(guest, today)
+  return guest | {'call': {'what': what, 'at': now.isoformat(), 'late': late, 'seen': ''}}
+
+
+def answered(guest, now):
+  if not guest or not guest['call'] or guest['call']['seen']:
+    return None
+  return guest | {'call': guest['call'] | {'seen': now.isoformat()}}
+
+
+def billed(guest, who, lines, total, now):
+  """who: which of the characters of the file they were. The level goes up with every stay. It is
+  double if any bell since the last one was without a subscription."""
+  if not guest or not guest['let'] or owes(guest):
+    return None
+  calls = [*guest['calls'], *([guest['call']] if guest['call'] else [])]
+  last = guest['bills'][-1]['at'] if guest['bills'] else ''
+  bill = {
+    'at': now.isoformat(),
+    'who': who,
+    'level': len(guest['bills']),
+    'lines': {name: lines.get(name, '').strip()[:LONGEST] for name in LINES},
+    'total': total.strip()[:40],
+    'late': any(call['late'] and call['at'] > last for call in calls),
+    'happy': '',
+    'paid': '',
+  }
+  return guest | {'bills': [*guest['bills'], bill], 'call': None, 'calls': calls}
+
+
+def bill_said(guest, what, today):
+  """yes or no from the guest, paid or unbill from whoever runs it, about the last one."""
+  if not guest or not guest['bills'] or guest['bills'][-1]['paid']:
+    return None
+  *rest, bill = guest['bills']
+  if what == 'unbill':
+    return guest | {'bills': rest} if not bill['happy'] else None
+  if what == 'paid':
+    day = today.isoformat()
+    return guest | {'bills': [*rest, bill | {'paid': day}], 'pays': [*guest['pays'], day]}
+  return guest | {'bills': [*rest, bill | {'happy': what}]}
 
 
 def merge(user_id, others):

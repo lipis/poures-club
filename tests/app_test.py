@@ -16161,6 +16161,9 @@ class AppTest(unittest.TestCase):
             **{name: 'Λόγια ' + name for name in annex.GUEST_TEXTS},
             **{'%s_title' % stage: 'Τίτλος ' + stage for stage in annex.STAGES},
             'push_title': 'Τοκ τοκ.',
+            'characters': [{'name': 'Το Κλαδί', 'room': 'Κουνιέται.'}],
+            'levels': ['Λίγο', 'Πολύ'],
+            'papers': [{'title': 'Χαρτί', 'text': 'Λευκό.'}],
             'questions': [{'ask': 'Τι τρως;'}, {'ask': 'Πού;', 'picks': ['Ψηλά', 'Χαμηλά']}]
             + [{'ask': 'Σίγουρα;'}],
           },
@@ -16478,6 +16481,70 @@ class AppTest(unittest.TestCase):
     book('2026-03-16')
     self.assertIn('2026-03-16', guest('alice')['weeks'])
 
+  def test_a_guest_rings_and_gets_a_bill(self):
+    import annex_guests
+    import branch_talk
+
+    listener, spud, chip = self.an_open_annex()
+    self.learn('annex-adviser', chip)
+    today = day_in_greece().isoformat()
+    self.a_guest(self.alice, until='2026-01-01')
+    self.a_guest(self.bob, until=today)
+    self.stop_the_clock(branch_talk, 'control.annex_guests')
+    ids = {'alice': self.alice.key.id(), 'bob': self.bob.key.id()}
+    guest = lambda name: annex_guests.kept()[ids[name]]
+    post = lambda url, **data: self.client.post(url, data=data).status_code
+    bill = lambda name, what, **data: post(
+      '/annex/guests/%d/bill/%s/' % (ids[name], what), who=0, **data
+    )
+
+    self.login(self.bob)
+    self.assertEqual(self.client.get('/annex/files/').status_code, 200)
+    post('/annex/guest/bell/come/')
+    post('/annex/guest/bell/talk/')  # one at a time
+    self.assertEqual((guest('bob')['call']['what'], guest('bob')['call']['late']), ('come', False))
+    heard = [who for who, _title in self.later(seconds=5)]
+    self.assertEqual(sorted(heard), sorted([listener.username, 'spud', 'chip']))
+    self.login(chip)
+    post('/annex/guests/%d/bell/' % ids['bob'])
+    self.assertIn('Λόγια bell_seen', self.client.get('/annex/guests/').text)
+    self.assertEqual([who for who, _title in self.later(seconds=5)], ['bob'])
+    self.assertEqual(bill('bob', 'send'), 404)
+
+    # Without a subscription it is double.
+    self.login(self.alice)
+    self.assertIn('Λόγια bell_late', self.client.get('/annex/guest/').text)
+    post('/annex/guest/bell/talk/')
+    post('/annex/guest/bell/off/')
+    self.login(spud)
+    self.assertEqual(bill('alice', 'send', asked='Ένα φύλλο', total='3 βελανίδια'), 302)
+    self.assertTrue(guest('alice')['bills'][0]['late'])
+    bill('bob', 'send', asked='Σκιά')
+    self.assertFalse(guest('bob')['bills'][0]['late'])
+    self.assertIsNone(guest('bob')['call'])
+
+    # No other month before it is paid, and two payments of one of them open the bottle.
+    keep = '/annex/guests/%d/month/' % ids['bob']
+    post(keep, until=today)
+    self.assertEqual(guest('bob')['until'], today)
+    self.login(self.bob)
+    page = self.client.get('/annex/guest/').text
+    for text in ('Το Κλαδί', 'Λίγο', 'Σκιά', 'Λόγια bill_owes'):
+      self.assertIn(text, page)
+    post('/annex/guest/bill/yes/')
+    self.assertIn('Λόγια bill_thanks', self.client.get('/annex/guest/').text)
+    self.login(spud)
+    bill('bob', 'unbill')  # they have answered
+    bill('bob', 'paid')
+    bill('bob', 'paid')
+    self.assertEqual(len(guest('bob')['pays']), 1)
+    self.assertFalse(annex_guests.is_bottle_open(annex_guests.kept()))
+    post(keep, until=today)
+    self.assertGreater(guest('bob')['until'], today)
+    self.assertIn('Λόγια bottle_open', self.client.get('/annex/').text)
+    self.login(self.carol)
+    self.assertEqual(post('/annex/guest/bell/come/'), 404)
+
   def test_the_first_guest_has_two_months(self):
     import annex_guests
 
@@ -16575,7 +16642,14 @@ class AppTest(unittest.TestCase):
     admin_pages = ['/admin/', '/admin/branches/', '/admin/hidden/', '/admin/user/']
     admin_pages += ['/admin/user/%d/update/' % spud.key.id()]
     pages = ['/spud/', '/chip/', '/sitemap.xml', *self.plain_pages(), *admin_pages]
-    addresses = ['/annex/', '/annex/now/', '/annex/guest/', '/annex/guests/', '/annex/demo/']
+    addresses = [
+      '/annex/files/',
+      '/annex/',
+      '/annex/now/',
+      '/annex/guest/',
+      '/annex/guests/',
+      '/annex/demo/',
+    ]
     addresses += ['/branches/annex/', '/admin/branches/annex/']
     for user_db in (None, self.admin, self.bob, self.alice):
       self.client.get('/signout/')

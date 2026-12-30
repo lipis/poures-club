@@ -57,6 +57,11 @@ GUEST_TEXTS = (
   *('hear_soon', 'demo', 'demo_text', 'demo_morning', 'demo_yours', 'demo_again', 'closed'),
   *('weeks', 'week_mine', 'week_taken', 'week_free', 'week_waits', 'week_more', 'week_why'),
   *('week_ask', 'week_back', 'more_yes', 'more_no', 'more_push'),
+  *('bell', 'bell_come', 'bell_talk', 'bell_late', 'bell_on', 'bell_seen', 'bell_off'),
+  *('bell_push', 'bell_go', 'bell_note', 'bill', 'bill_who', 'bill_asked', 'bill_got', 'bill_did'),
+  *('bill_helped', 'bill_they', 'bill_total', 'bill_double', 'bill_send', 'bill_back'),
+  *('bill_happy', 'bill_yes', 'bill_no', 'bill_thanks', 'bill_paid', 'bill_owes', 'bill_push'),
+  *('bottle', 'bottle_open', 'files', 'files_text', 'files_clean'),
   *(
     'fee',
     'fee_paid',
@@ -110,14 +115,22 @@ def _contract(data):
 
 def _guest(data):
   """What whoever is asked in reads (annex_guests.py): questions, [{ask, picks}] with picks for
-  the ones that are a tap, and every other text by its name."""
+  the ones that are a tap, characters, [{name, room}] for the bill, with its levels, papers,
+  [{title, text}] in the folder, and every other text by its name."""
   questions = [
     {'ask': _text(one['ask']), 'picks': _texts(one['picks']) if one.get('picks') else []}
     for one in data['questions']
   ]
   if not questions:
     raise ValueError('No questions')
-  return {**{name: _text(data[name]) for name in GUEST_TEXTS}, 'questions': questions}
+  pairs = lambda name, *keys: [{key: _text(one[key]) for key in keys} for one in data[name]]
+  return {
+    **{name: _text(data[name]) for name in GUEST_TEXTS},
+    'questions': questions,
+    'characters': pairs('characters', 'name', 'room'),
+    'levels': _texts(data['levels']),
+    'papers': pairs('papers', 'title', 'text'),
+  }
 
 
 def clean(data):

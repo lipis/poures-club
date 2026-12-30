@@ -1,0 +1,25 @@
+## What a guest gets after their stay (annex_guests.billed()): what they were in there, and all that
+## there was.
+# macro bill(bill, words)
+  # set who = words.characters[bill.who] if bill.who < words.characters|length
+  <div class="annex-bill">
+    <h3>{{words.bill}}</h3>
+    # if who
+      <p><b>{{who.name}}</b> <span>{{words.levels[[bill.level, words.levels|length - 1]|min]}}</span></p>
+      <p>{{who.room}}</p>
+    # endif
+    <dl>
+      # for name in ('asked', 'got', 'did', 'helped', 'they') if bill.lines[name]
+        <dt>{{words['bill_' ~ name]}}</dt>
+        <dd>{{bill.lines[name]}}</dd>
+      # endfor
+      # if bill.total
+        <dt>{{words.bill_total}}</dt>
+        <dd><b>{{bill.total}}</b></dd>
+      # endif
+    </dl>
+    # if bill.late
+      <p><b>{{words.bill_double}}</b></p>
+    # endif
+  </div>
+# endmacro

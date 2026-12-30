@@ -568,3 +568,96 @@
     font-size: 18px;
   }
 }
+.annex-bell {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  small {
+    color: var(--ui-muted);
+    font-size: 14px;
+  }
+}
+.annex-bill {
+  max-width: 440px;
+  padding: 18px;
+  border-top: 6px dashed var(--oc-gray-4);
+  border-bottom: 6px dashed var(--oc-gray-4);
+  background: var(--oc-yellow-0);
+  color: var(--oc-gray-9);
+  h3 {
+    margin: 0 0 10px;
+    text-align: left;
+  }
+  p,
+  dd {
+    margin: 0 0 8px;
+    overflow-wrap: anywhere;
+  }
+  dt {
+    color: var(--oc-gray-7);
+    font-size: 14px;
+    font-weight: 400;
+  }
+}
+.annex-bottle {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  text-align: left;
+  i {
+    position: relative;
+    flex: none;
+    width: 26px;
+    height: 56px;
+    margin-top: 26px;
+    border-radius: 7px 7px 4px 4px;
+    background: linear-gradient(var(--oc-green-9) 40%, var(--oc-yellow-1) 40% 76%, var(--oc-green-9) 76%);
+    &::before {
+      content: "";
+      position: absolute;
+      bottom: 100%;
+      left: 8px;
+      width: 10px;
+      height: 22px;
+      background: linear-gradient(var(--oc-yellow-6) 40%, var(--oc-green-9) 40%);
+    }
+  }
+  &.is-open i::before {
+    background: linear-gradient(transparent 40%, var(--oc-green-9) 40%);
+  }
+}
+.annex-crumb {
+  display: block;
+  width: fit-content;
+  margin-left: auto;
+  padding: 10px;
+  color: var(--oc-gray-6);
+  opacity: 0.6;
+}
+.annex-papers {
+  .annex-card {
+    display: block;
+    margin: 0 0 10px;
+  }
+  p {
+    margin: 10px 0 0;
+    text-align: left;
+  }
+}
+.annex-stamp {
+  width: fit-content;
+  margin: 26px auto;
+  padding: 10px 20px;
+  border: 4px solid var(--oc-green-7);
+  border-radius: 8px;
+  color: var(--oc-green-7);
+  font-family: var(--font-family-display);
+  font-size: 26px;
+  font-weight: 800;
+  rotate: -5deg;
+}
+.annex-card label {
+  display: block;
+  width: 100%;
+  font-weight: 600;
+}

@@ -180,6 +180,39 @@ def annex_demo_tap(what):
 ###############################################################################
 # Whoever asks them
 ###############################################################################
+def runs_or_404():
+  """Whoever runs it, or gave it out."""
+  me = in_or_404()
+  words_or_404()
+  tapped_or_400()
+  if not branches.listens(me) and not annex.ROLES[0].has(me):
+    flask.abort(404)
+
+
+@app.route('/annex/files/')
+def annex_files():
+  """For whoever runs it, and the guests who are in."""
+  me = viewer()
+  guest, now = annex_guests.guest_of(me), datetime.utcnow()
+  is_guest = annex_guests.has_heard(guest, now) and annex_guests.seen_by_guest(guest, now)['let']
+  if not is_guest and not annex.is_in(me):
+    flask.abort(404)
+  return hidden(
+    flask.render_template(
+      'annex_files.html',
+      html_class='annex-page',
+      title='Η πόρτα',
+      quiet=True,
+      words=words_or_404(),
+    )
+  )
+
+
+@app.template_global('annex_bottle')
+def bottle():
+  return annex_guests.is_bottle_open(annex_guests.kept())
+
+
 def is_open():
   """Nobody is asked into something without a name."""
   door = annex.door()
@@ -217,7 +250,9 @@ def annex_guests_page():
       weeks=weeks_of(kept, None, slam_store.today(), user_dbs),
       is_first=not any(guest['until'] for guest in kept.values()),
       today=slam_store.today().isoformat(),
-      day=lambda text: text and date.fromisoformat(text),
+      day=lambda text: text and date.fromisoformat(text[:10]),
+      lines=annex_guests.LINES,
+      owes=annex_guests.owes,
     )
   )
 
@@ -255,12 +290,9 @@ def annex_judge(user_id, what):
   methods=['POST'],
 )
 def annex_keep(user_id, what):
-  """One more week, and what they have paid: for whoever runs it and the one who gave it out."""
-  me, today, log = in_or_404(), slam_store.today(), annex_guests.GUESTS
-  words_or_404()
-  tapped_or_400()
-  if not branches.listens(me) and not annex.ROLES[0].has(me):
-    flask.abort(404)
+  """One more week, and what they have paid."""
+  runs_or_404()
+  today, log = slam_store.today(), annex_guests.GUESTS
   if what in ('more-yes', 'more-no'):
     if annex_guests.change(log, user_id, annex_guests.more_said, what):
       deferred.defer(more_told, user_id, _countdown=branch_talk.SLIP)
@@ -269,6 +301,56 @@ def annex_keep(user_id, what):
       flask.abort(400)
     before = flask.request.form.get('until', '')
     annex_guests.change(log, user_id, annex_guests.paid, what, before, today)
+  return flask.redirect(flask.url_for('annex_guests'))
+
+
+@app.route('/annex/guest/bell/<any(come, talk, off):what>/', methods=['POST'])
+def annex_bell(what):
+  me, guest, _words = guest_or_404()
+  tapped_or_400()
+  if not guest['let']:
+    flask.abort(404)
+  today, now, how = slam_store.today(), datetime.utcnow(), annex_guests.rung
+  if annex_guests.change(annex_guests.GUESTS, me.key.id(), how, what, today, now) and what != 'off':
+    deferred.defer(rang, me.key.id(), now.isoformat())
+  return flask.redirect(flask.url_for('annex_guest'))
+
+
+@app.route('/annex/guest/bill/<any(yes, no):what>/', methods=['POST'])
+def annex_bill_said(what):
+  me, _guest, _words = guest_or_404()
+  tapped_or_400()
+  today, how = slam_store.today(), annex_guests.bill_said
+  annex_guests.change(annex_guests.GUESTS, me.key.id(), how, what, today)
+  return flask.redirect(flask.url_for('annex_guest'))
+
+
+@app.route('/annex/guests/<int:user_id>/bell/', methods=['POST'])
+def annex_bell_seen(user_id):
+  """Any of them can go."""
+  in_or_404()
+  words_or_404()
+  tapped_or_400()
+  how = annex_guests.answered
+  if annex_guests.change(annex_guests.GUESTS, user_id, how, datetime.utcnow()):
+    deferred.defer(more_told, user_id, 'bell_push')
+  return flask.redirect(flask.url_for('annex_guests'))
+
+
+@app.route('/annex/guests/<int:user_id>/bill/<any(send, unbill, paid):what>/', methods=['POST'])
+def annex_bill(user_id, what):
+  runs_or_404()
+  form, log = flask.request.form, annex_guests.GUESTS
+  if what == 'send':
+    who, now = form.get('who', -1, int), datetime.utcnow()
+    if who not in range(len(annex_guests.words()['characters'])):
+      flask.abort(400)
+    how, total = annex_guests.billed, form.get('total', '')
+    if annex_guests.change(log, user_id, how, who, form.to_dict(), total, now):
+      wait = annex_guests.QUIET.total_seconds()
+      deferred.defer(bill_told, user_id, now.isoformat(), _countdown=wait)
+  else:
+    annex_guests.change(log, user_id, annex_guests.bill_said, what, slam_store.today())
   return flask.redirect(flask.url_for('annex_guests'))
 
 
@@ -311,11 +393,30 @@ def wants_more(user_id, at):
     tell_hosts('Κάτι περιμένει το OK σου.')
 
 
-def more_told(user_id):
+def more_told(user_id, text='more_push'):
   """That there is an answer, not which."""
   club_notify.ensure_config()
   user_db, words = model.User.get_by_id(user_id), annex_guests.words()
   if words:
     with push.in_lang(user_db):
       url = flask.url_for('annex_guest')
-      push.send(user_db, words['push_title'], words['more_push'], url, tag='annex')
+      push.send(user_db, words['push_title'], words[text], url, tag='annex')
+
+
+def rang(user_id, at):
+  """At once, to all of them. It doesn't say who it is."""
+  club_notify.ensure_config()
+  guest, words = annex_guests.kept().get(user_id), annex_guests.words()
+  if not guest or not words or not guest['call'] or guest['call']['at'] != at:
+    return
+  for host_db in filter(None, (branches.listener(), *(role.holder() for role in annex.ROLES))):
+    with push.in_lang(host_db):
+      url = flask.url_for('annex_guests')
+      push.send(host_db, words['push_title'], '', url, tag='annex-bell', again=True)
+
+
+def bill_told(user_id, at):
+  club_notify.ensure_config()
+  guest = annex_guests.kept().get(user_id)
+  if guest and guest['bills'] and guest['bills'][-1]['at'] == at:
+    more_told(user_id, 'bill_push')

@@ -1,0 +1,20 @@
+## The folder that everybody looks for (control/annex_guests.py), and what is in it.
+# extends 'base.html'
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# block content
+  <div class="annex-top"><h1>{{words.files}}</h1></div>
+  <p class="annex-about">{{words.files_text}}</p>
+  <div class="annex-papers">
+    # for paper in words.papers
+      <details class="annex-card">
+        <summary><span class="bi bi-folder2" aria-hidden="true"></span> {{paper.title}}</summary>
+        <p>{{paper.text}}</p>
+      </details>
+    # endfor
+  </div>
+  <p class="annex-stamp">{{words.files_clean}}</p>
+# endblock

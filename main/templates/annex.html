@@ -69,9 +69,14 @@
     </div>
   </div>
   # if words
+    # if door.name and door.signed
+      # set is_poured = annex_bottle()
+      <p class="annex-bottle {{'is-open' if is_poured}}"><i aria-hidden="true"></i> {{words.bottle_open if is_poured else words.bottle}}</p>
+    # endif
     <nav class="annex-ways">
       <a class="btn btn-default btn-lg" href="{{url_for('annex_guests')}}"><span class="bi bi-people" aria-hidden="true"></span> {{words.people}}</a>
       <a class="btn btn-default btn-lg" href="{{url_for('annex_demo')}}"><span class="bi bi-play-circle" aria-hidden="true"></span> {{words.demo}}</a>
+      <a class="annex-crumb" href="{{url_for('annex_files')}}" aria-label="{{words.files}}"><span class="bi bi-folder2" aria-hidden="true"></span></a>
     </nav>
   # endif
   # if gives

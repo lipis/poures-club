@@ -2,6 +2,7 @@
 ## the demo whoever is in on it walks the same way, and the night and the answer are a tap.
 # extends 'base.html'
 # import 'macro/annex.html' as annex with context
+# import 'macro/annex_bill.html' as paper with context
 
 # block head
   <meta name="robots" content="noindex, nofollow">
@@ -28,6 +29,25 @@
       <li><small>{{words.questions[loop.index0].ask if loop.index0 < words.questions|length}}</small> <b>{{text}}</b></li>
     # endfor
   </ol>
+# endmacro
+
+# macro bell(what, label, kind='default', icon='')
+  <form method="POST" action="{{url_for('annex_bell', what=what)}}" hx-swap="innerHTML show:none">
+    {{undo_form().csrf_token}}
+    <button class="btn btn-{{kind}} btn-lg btn-loading">
+      # if icon
+        <span class="bi bi-{{icon}}" aria-hidden="true"></span>
+      # endif
+      {{label}}
+    </button>
+  </form>
+# endmacro
+
+# macro said(what, label, kind='default')
+  <form method="POST" action="{{url_for('annex_bill_said', what=what)}}" hx-swap="innerHTML show:none">
+    {{undo_form().csrf_token}}
+    <button class="btn btn-{{kind}} btn-loading">{{label}}</button>
+  </form>
 # endmacro
 
 # macro week_tap(week, what, label, kind='default')
@@ -89,6 +109,21 @@
         <p class="annex-about">{{words[stage ~ '_text']}}</p>
       # endif
       # if stage == 'let' and not demo
+        <div class="annex-bell">
+          # if guest.call
+            <p><b>{{words.bell_seen if guest.call.seen else words.bell_on}}</b></p>
+            {{bell('off', words.bell_off)}}
+          # else
+            <div class="annex-taps">
+              {{bell('come', words.bell_come, 'primary', 'bell-fill')}}
+              {{bell('talk', words.bell_talk, 'default', 'chat-heart')}}
+            </div>
+            # if not has_paid
+              <small>{{words.bell_late}}</small>
+            # endif
+          # endif
+          <small>{{words.bell_note}}</small>
+        </div>
         # if not has_paid
           <p class="annex-ask">{{words.over if guest.until else words.unpaid}}</p>
         # else
@@ -123,6 +158,24 @@
       # endif
     </div>
   </div>
+  # if stage == 'let' and guest.bills and not demo
+    # set bill = guest.bills[-1]
+    <section class="annex-card">
+      {{paper.bill(bill, words)}}
+      # if not bill.happy
+        <p><b>{{words.bill_happy}}</b></p>
+        <div class="annex-taps">
+          {{said('yes', words.bill_yes, 'primary')}}
+          {{said('no', words.bill_no)}}
+        </div>
+      # elif bill.happy == 'yes'
+        <p>{{words.bill_thanks}}</p>
+      # endif
+      # if not bill.paid
+        <p class="annex-about">{{words.bill_owes}}</p>
+      # endif
+    </section>
+  # endif
   # if weeks
     <section class="annex-card" id="weeks">
       <h2>{{words.weeks}}</h2>
@@ -152,5 +205,8 @@
         # endfor
       </ul>
     </section>
+  # endif
+  # if stage == 'let' and not demo
+    <a class="annex-crumb" href="{{url_for('annex_files')}}" aria-label="{{words.files}}"><span class="bi bi-folder2" aria-hidden="true"></span></a>
   # endif
 # endblock

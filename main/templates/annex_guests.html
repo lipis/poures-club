@@ -1,6 +1,7 @@
 ## Who was asked in, for whoever asks them (annex_guests.py): how far each of them is, what they
 ## answered, and whom else there is to ask.
 # extends 'base.html'
+# import 'macro/annex_bill.html' as paper with context
 
 # block head
   <meta name="robots" content="noindex, nofollow">
@@ -8,6 +9,13 @@
 
 # macro tap(user_db, what, label, kind='default')
   <form method="POST" action="{{url_for('annex_judge', user_id=user_db.key.id(), what=what)}}" hx-swap="innerHTML show:none">
+    {{undo_form().csrf_token}}
+    <button class="btn btn-{{kind}} btn-loading">{{label}}</button>
+  </form>
+# endmacro
+
+# macro bill_tap(user_db, what, label, kind='default')
+  <form method="POST" action="{{url_for('annex_bill', user_id=user_db.key.id(), what=what)}}" hx-swap="innerHTML show:none">
     {{undo_form().csrf_token}}
     <button class="btn btn-{{kind}} btn-loading">{{label}}</button>
   </form>
@@ -44,6 +52,19 @@
         </details>
       # endif
       # if stage == 'let'
+        # if guest.call
+          <div class="annex-ask">
+            <p><b><span class="bi bi-bell-fill" aria-hidden="true"></span> {{words['bell_' ~ guest.call.what]}}</b> {{words.bill_double if guest.call.late}}</p>
+            # if guest.call.seen
+              <p>{{words.bell_seen}}</p>
+            # else
+              <form method="POST" action="{{url_for('annex_bell_seen', user_id=user_db.key.id())}}" hx-swap="innerHTML show:none">
+                {{undo_form().csrf_token}}
+                <button class="btn btn-primary btn-loading">{{words.bell_go}}</button>
+              </form>
+            # endif
+          </div>
+        # endif
         <p>
           # if not guest.until
             {{words.unpaid}}
@@ -70,6 +91,43 @@
             {{keep(user_db, guest, 'month', words.month)}}
             {{keep(user_db, guest, 'back', words.month_back) if guest.until}}
           </div>
+        # endif
+      # endif
+      # if stage == 'let' and guest.bills
+        # set bill = guest.bills[-1]
+        <details {{'open' if not bill.paid}}>
+          <summary>{{words.bill}} {{day(bill.at)|date_text('day')}}{{' ✓' if bill.paid}}</summary>
+          {{paper.bill(bill, words)}}
+          # if bill.happy
+            <p>{{words.bill_happy}} <b>{{words['bill_' ~ bill.happy]}}</b></p>
+          # endif
+        </details>
+      # endif
+      # if stage == 'let' and (gives or runs)
+        # if owes(guest)
+          <div class="annex-taps">
+            {{bill_tap(user_db, 'paid', words.bill_paid, 'primary')}}
+            {{bill_tap(user_db, 'unbill', words.bill_back) if not guest.bills[-1].happy}}
+          </div>
+        # else
+          <details>
+            <summary>{{words.bill_send}}</summary>
+            <form class="annex-reply" method="POST" action="{{url_for('annex_bill', user_id=user_db.key.id(), what='send')}}" hx-swap="innerHTML show:none">
+              {{undo_form().csrf_token}}
+              <label>{{words.bill_who}}
+                <select class="form-control" name="who">
+                  # for one in words.characters
+                    <option value="{{loop.index0}}">{{one.name}}</option>
+                  # endfor
+                </select>
+              </label>
+              # for name in lines
+                <label>{{words['bill_' ~ name]}} <input class="form-control" name="{{name}}" maxlength="300" autocomplete="off"></label>
+              # endfor
+              <label>{{words.bill_total}} <input class="form-control" name="total" maxlength="40" autocomplete="off"></label>
+              <button class="btn btn-primary btn-loading">{{words.bill_send}}</button>
+            </form>
+          </details>
         # endif
       # endif
       <div class="annex-taps">
