@@ -19613,7 +19613,7 @@ class AppTest(unittest.TestCase):
     self.later(minutes=11)
     for path in ('/clubs/poker/invitation/', '/clubs/poker/'):
       page = self.as_seen_by(self.trinity, path)
-      self.assertIn('Carol σε θέλει στο club Πόκερ', page, path)
+      self.assertIn('Carol, ιδρυτής, σε θέλει στο club Πόκερ', page, path)
       self.assertIn('Αν πεις ναι, τον τελευταίο λόγο τον έχει ο ιδιοκτήτης.', page, path)
       self.assertNotIn('Alice', page, path)
 
