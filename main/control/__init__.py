@@ -66,7 +66,7 @@ from .poker import *
 from .card_back import *
 from .poker_house import *
 from .poker_persona import *
-from .poker_chairman import *
+from .poker_office import *
 from .gus_story import *
 from .hidden_page import *
 from .robots import *

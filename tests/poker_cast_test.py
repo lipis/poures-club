@@ -1,4 +1,4 @@
-"""Tests for main/poker_cast.py: the characters of the casino, their drawings
+"""Tests for main/poker_cast.py: the characters of the Poker club, their drawings
 (macro/persona.html) and the pictures of them for the links (og/personas.zip)."""
 
 from collections import Counter

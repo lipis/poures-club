@@ -2,7 +2,7 @@
 ## The tour of the clubs: full-screen story slides (tour.py has the words,
 ## script/site/tour.ts the tapping, style/tour.css the looks). Whoever is
 ## looking plays the member in every example; nothing in them is saved.
-# import 'macro/casino.html' as casino with context
+# import 'macro/poker_door.html' as pdoor with context
 
 # macro face(size=96)
   # if me
@@ -108,7 +108,7 @@
 
 # macro picture(slide, club)
   # if slide.id == 'poker-cover'
-    {{casino.front([_('Απόψε έχουμε κλειστά.')])}}
+    {{pdoor.front([_('Απόψε έχουμε κλειστά.')])}}
 
   # elif slide.art == 'cover'
     <div class="tour-member">

@@ -1,5 +1,5 @@
-// What a live match sounds like: the hands of the people. The ball is in pock.ts. What the
-// umpire says is only written, and no voice reads it out (Lipis, 2026-12-29).
+// What a live match sounds like: the hands of the people. The ball is in pock.ts, and the
+// voice of the umpire in live-voice.ts.
 let audio: AudioContext | null = null;
 let clapping: AudioBuffer | null = null;
 let one: AudioBuffer | null = null;

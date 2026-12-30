@@ -1,4 +1,4 @@
-"""Which character of the casino (poker_cast.py) each of its players is. It is all that the
+"""Which character of the Poker club (poker_cast.py) each of its players is. It is all that the
 rest of the world gets to see of them: a persona, its Elo and its place (Lipis, 2026-12-30).
 
 Everybody who plays has one: the members of the Poker club, and whoever has a poker Elo
@@ -30,7 +30,7 @@ import poker_store
 
 
 class Player(namedtuple('Player', 'persona elo place user stats')):
-  """One of the casino. elo and place are None until they have played a tournament. For
+  """One of the players. elo and place are None until they have played a tournament. For
   the club alone: user, whose persona it is, and stats, their row of poker_stats.elo_table()."""
 
 
@@ -82,7 +82,7 @@ def _users(table):
 # Reading them
 ###############################################################################
 def players(nights=None):
-  """Everybody in the casino, the highest Elo first, as in poker_stats.elo_table(), and then
+  """Everybody who plays, the highest Elo first, as in poker_stats.elo_table(), and then
   whoever has none yet, by the name of their persona. nights: poker_store.played(), for
   whoever has them already."""
   nights = poker_store.played() if nights is None else nights
@@ -105,8 +105,9 @@ def of(user_db, among=None):
   return next((player for player in among if player.user.key == user_db.key), None)
 
 
-def chairman(among):
-  """The persona of the captain of the club, None while there is none."""
+def owner(among):
+  """The persona of the owner of the place, who is the captain of the club. None while there
+  is none."""
   players_of = (player for player in among if clubs.POKER in player.user.owns)
   return next((player.persona for player in players_of), None)
 
