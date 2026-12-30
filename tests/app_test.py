@@ -16609,8 +16609,9 @@ class AppTest(unittest.TestCase):
       (13, [25]),
     ):
       self.assertEqual(chips.pieces(amount), pieces)
+    # The page has a pile of each, for its script to fill: a visitor starts with one of the 100.
     page = self.app.test_client().get('/stoixismash/').text
-    self.assertIn('chip-100', page)
+    self.assertEqual(piles_of(page), [(1000, 0), (500, 0), (100, 1), (25, 0)])
 
   def test_a_visitor_plays_with_free_chips(self):
     self.slip_players()
@@ -31186,7 +31187,8 @@ class AppTest(unittest.TestCase):
     self.assertIn(url + 'clock/', page)
     self.assertIn('Με 4 παίχτες κρατάει', page)
     self.assertIn('<b>8</b> × 25', page)  # 1500 = 8 × 25, 8 × 100, 1 × 500
-    self.assertEqual(page.count('class="poker-pile"'), 1)  # on the felt, and only there
+    self.assertEqual(page.count('class="poker-piles"'), 1)  # on the felt, and only there
+    self.assertEqual(piles_of(page), [(25, 8), (100, 8), (500, 1)])
     big = self.client.get(url + 'clock/').get_data(as_text=True)
     self.assertIn('poker-big-page', big)
     self.assertIn('poker-big-blinds', big)
@@ -38032,6 +38034,12 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     sheet = self.main_of(self.BENCH + 'ann/')
     self.assertRegex(sheet, r'class="academy-animal" href="/ann/"')
+
+
+def piles_of(page):
+  """[(which chip, how many)] of the piles of poker chips on a page (macro/chips.html)."""
+  piles = re.findall(r'class="chip-pile chip-(\d+)" aria-hidden="true">((?:<i></i>)*)</span>', page)
+  return [(int(chip), pile.count('<i>')) for chip, pile in piles]
 
 
 def bet_path(bet_db):
