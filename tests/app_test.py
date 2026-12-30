@@ -36639,7 +36639,9 @@ class AppTest(unittest.TestCase):
           self.assertEqual(re.findall('€|cents|Alice|Bob|Nikos|Kitchen|/poker/', page), [], path)
           # The channel has nothing to press, and nothing of whoever is at home.
           if path:
-            self.assertEqual(re.findall(r'<(?:a|form|button)\b|nt-side|nt-ask', page), [], path)
+            self.assertEqual(
+              re.findall(r'<(?:a|form|button)\b|nt-side|nt-ask|tv-watching', page), [], path
+            )
         page = client.get(root + 'tv/').get_data(as_text=True)
         self.assertIn('data-tv-night=', page)
         self.assertIn('data-act="', page)
