@@ -22710,6 +22710,71 @@ class AppTest(unittest.TestCase):
     for user_db in (None, self.alice):
       self.assertNotIn(seen, self.tv('/tv/cinema/', user_db).text)
 
+  def test_how_many_watch_is_on_every_screen(self):
+    """The number is part of the picture, for everybody, and not only in the list next to it."""
+    neo = self.member_of('neo')
+    for path, user_db in (
+      ('/', None),
+      ('/', neo),
+      ('/tv/', None),
+      ('/tv/', self.alice),
+      ('/tv/2/', neo),
+      ('/tv/kids/', None),
+      ('/tv/new-york/', self.alice),
+    ):
+      page = self.tv(path, user_db).text
+      screen = re.search(r'<section class="tv-screen".*?</section>', page, re.S)[0]
+      self.assertEqual(screen.count('data-tv-watching'), 1, path)
+      # Next to the clock, where nothing of a show ever comes over it.
+      self.assertRegex(screen, r'<time data-clock></time>\s*<span class="tv-watching"')
+    # Whoever watches alone has it to themselves.
+    self.assertIn('data-one="ιδιωτική προβολή" data-many="βλέπουν τώρα"', screen)
+    self.assertEqual(self.room(c='tennis', v='one')['counts']['tennis'], 1)
+
+  def test_whoever_watches_a_match_is_counted_once(self):
+    import audience
+
+    def picture():
+      """The number on the match itself, as the page of the channel shows it."""
+      page = self.client.get('/live/%s/live/?as=tv' % live_db.ref).text
+      return int(re.search(r'data-viewers>(\d+)<', page)[1])
+
+    live_db, other_db = self.open_live(), None
+    # She has the page of the match open, and the first channel in another window.
+    self.login(self.carol)
+    self.assertEqual(picture(), 1)
+    found = self.room(self.carol, c='tennis')
+    self.assertEqual((found['counts']['tennis'], found['names']), (1, ['Carol']))
+    self.assertEqual(picture(), 1)
+    # Somebody has it on the homepage, where the channel shows the score.
+    self.assertEqual(self.room(v='one', c='tennis')['counts']['tennis'], 2)
+    self.login(self.carol)
+    self.assertEqual(picture(), 2)
+    self.assertIn('</span> 2</small>', self.client.get('/rules/').text)
+    # The names under the list are of everybody who watches the match, wherever they are.
+    self.assertEqual(self.room(self.member_of('neo'))['counts']['tennis'], 2)
+    found = self.room(self.admin, c='tennis')
+    self.assertEqual((found['counts']['tennis'], found['more']), (3, 1))
+    # Another match is on at the same time, and it isn't the one on the channel.
+    other_db = self.open_live(players=(self.make_user('dave'), self.make_user('erin')))
+    self.assertEqual(len(audience.of_match(self.fresh(other_db))), 0)
+    self.assertEqual(len(audience.of_match(self.fresh(live_db))), 3)
+
+  def test_a_robot_watches_nothing(self):
+    import audience
+
+    for agent, is_one in (
+      ('Mozilla/5.0 (compatible; Googlebot/2.1)', True),
+      ('WhatsApp/2.23 LinkPreview', True),
+      ('Mozilla/5.0 (Linux; Android 13; CUBOT P80) Chrome/120 Mobile Safari/537.36', False),
+      ('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Safari/604.1', False),
+    ):
+      with self.app.test_request_context('/?v=me', headers={'User-Agent': agent}):
+        self.assertEqual(audience.is_robot(), is_one, agent)
+        self.assertEqual(audience.who_asks(None), None if is_one else 'v:me')
+        # Whoever has signed in is somebody.
+        self.assertTrue(audience.who_asks(self.alice))
+
   def test_every_channel_has_a_page(self):
     import tv_guide
 
@@ -22750,10 +22815,14 @@ class AppTest(unittest.TestCase):
         self.assertIn('data-on="night"', page)
       found = self.room(dave, c='kids')
       self.assertEqual((found['on'], found['live'], found['match']), ('night', True, 'New York'))
-      # To anybody else nothing is on.
+      # How many watch it is on its own screen, and to them that is the first channel.
+      self.assertEqual(found['counts']['tennis'], 1)
+      self.assertRegex(self.tv('/tv/', dave).text, r'data-tv-watching.*?<b>1</b>')
+      # To anybody else nothing is on, and nobody watches.
       for user_db in (None, self.member_of('neo'), self.carol):
         found = self.room(user_db)
         self.assertEqual((found['on'], found['live'], found['match']), ('', False, ''))
+        self.assertEqual(found['counts']['tennis'], 0)
         self.assertIn('data-on=""', self.tv('/tv/2/', user_db).text)
 
   def test_the_kids_have_a_channel_of_their_own(self):

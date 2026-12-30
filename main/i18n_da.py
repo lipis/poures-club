@@ -1101,6 +1101,8 @@ DA = {
   'Ανοιχτά όλο το 24ωρο': 'Døgnåbent',
   'Τα κανάλια της παρέας. Αγώνες ζωντανά, εκπομπές όλο το 24ωρο και διαφημίσεις που δεν πουλάνε τίποτα.': 'Bandens egne kanaler. Livekampe, programmer døgnet rundt og reklamer, der ikke sælger noget.',
   'Τα κανάλια': 'Kanalerne',
+  'βλέπουν τώρα': 'ser med nu',
+  'ιδιωτική προβολή': 'privatvisning',
   'Τα μέλη βλέπουν ότι είσαι εδώ.': 'Medlemmerne kan se, at du er her.',
   'Πολύ τένις;': 'For meget tennis?',
   'Σου έλειψε το τένις;': 'Savner du tennis?',

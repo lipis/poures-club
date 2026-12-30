@@ -61,6 +61,7 @@
     </div>
     <div class="tv-ticker">
       <time data-clock></time>
+      {{screen.watching()}}
       <div class="tv-lines">
         <p style="--letters: {{tv.headlines|map('length')|sum}}">{% for line in tv.headlines %}<span>{{line}}</span>{% endfor %}</p>
         <p class="tv-parade" aria-hidden="true">{% for icon in tv.parade %}<i class="bi bi-{{icon}}"></i>{% endfor %}</p>
