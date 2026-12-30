@@ -8549,7 +8549,7 @@ class AppTest(unittest.TestCase):
     # In English too.
     self.client.get('/lang/en/')
     page = self.page('/clubs/poker/')
-    self.assertIn('Somewhere under New York', page)
+    self.assertIn('Underground poker', page)
     self.assertIn('Three kinds of night', page)
     self.assertIn('Who&#39;s in', page)
 
@@ -25621,6 +25621,139 @@ class AppTest(unittest.TestCase):
       '/api/v1/admin/user/', query_string={'user_keys': self.alice.key.urlsafe().decode()}
     )
     self.assertEqual(self.model.PokerPortrait.query().count(), 0)
+
+  def test_a_story_stays_inside_until_the_owner_lets_it_out(self):
+    import i18n
+    import poker_cast
+    import poker_club
+
+    self.poker_players()
+    self.alice.owns = ['poker']
+    self.alice.put()
+    ref = self.tournament_of(self.bob, self.alice, self.carol).ref
+    pub, story = '/clubs/poker/news/pub/', '/clubs/poker/news/%s/' % ref
+    door, picture = story + 'door/', '/og/poker/news/%s.jpg' % ref
+    codes = lambda *urls: [self.client.get(url).status_code for url in urls]
+    # The first edition is about the pub, and it is for everybody.
+    for _user_db in self.outside_the_club():
+      self.assertEqual(codes(pub, story, picture), [200, 404, 404])
+      self.assertIn(poker_club.PUB, self.page(pub))
+      page = self.page('/clubs/poker/')
+      self.assertIn('Η παμπ άλλαξε χέρια', page)
+      self.assertNotIn(story, page)
+    self.assertEqual(codes('/clubs/poker/news/nothing/', '/og/poker/news/pub.jpg'), [404, 404])
+    # The club has read it already. Whoever runs the club with the owner doesn't hold the door.
+    his = poker_cast.BY_KEY[self.persona_of(self.bob)]
+    self.client.get('/signout/')
+    self.assertIn('/signin/', self.client.post(door, data={'out': '1'}).location)
+    for user_db in (self.bob, self.member_of('petra', 'poker', founder=True)):
+      self.login(user_db)
+      page = self.page(story)
+      for word in (his.last, '10 Ιανουαρίου 2026', '#3'):
+        self.assertIn(word, page)
+      self.assertNotIn(door, page)
+      self.assertEqual(self.client.post(door, data={'out': '1'}).status_code, 404)
+    self.login(self.carol)
+    self.assertEqual(self.client.post(door, data={'out': '1'}).status_code, 404)
+    self.assertEqual(codes(story, picture), [404, 404])
+    # One tap and it is out, with the characters and the month, and nothing else.
+    self.login(self.alice)
+    self.assertIn('action="%s"' % door, self.page(story))
+    self.assertTrue(self.client.post(door, data={'out': '1'}).location.endswith(story))
+    for _user_db in self.outside_the_club():
+      self.assertIn('href="%s"' % story, self.page('/clubs/poker/'))
+      page = self.page(story)
+      self.assertRegex(page, r'property="og:image" content="[^"]*%s\?v=' % re.escape(picture))
+      page = page[page.index('peel-page') : page.index('class="footer"')]
+      for word in (his.last, 'Ιανουάριος 2026', '#3'):
+        self.assertIn(word, page)
+      for word in ('Alice', 'Bob', 'Carol', '€', '10 Ιαν', '/poker/%s/' % ref, door):
+        self.assertNotIn(word, page)
+      image = self.client.get(picture)
+      self.assertEqual((image.status_code, image.mimetype), (200, 'image/jpeg'))
+      self.assertLess(len(image.data), 600 * 1000)  # WhatsApp
+    for lang in i18n.LANGUAGES[1:]:
+      self.client.get('/lang/%s/' % lang)
+      for url in (pub, story):
+        page = self.page(url)
+        page = page[page.index('peel-page') : page.index('class="footer"')]
+        self.assertNotRegex(page, '[α-ωά-ώ]', (lang, url))
+    self.client.get('/lang/el/')
+    # And back in with another, by an admin too.
+    self.login(self.admin)
+    self.client.post(door)
+    for _user_db in self.outside_the_club():
+      self.assertEqual(codes(story, picture), [404, 404])
+
+  def test_the_owner_holds_the_back_door(self):
+    import i18n
+
+    url, members = '/clubs/poker/office/', 'href="/clubs/poker/manage/"'
+    self.poker_players()
+    self.alice.owns = ['poker']
+    self.alice.put()
+    self.login(self.alice)
+    self.assertIn('Τίποτα μεγάλο ακόμα', self.page(url))
+    first, last = (
+      self.tournament_of(self.bob, self.alice, at=datetime(2026, 1, day, 20)).ref
+      for day in (10, 17)
+    )
+    self.played_at(self.alice, self.bob, day=18)  # nothing to write about
+    founder = self.member_of('petra', 'poker', founder=True)
+    # Who gets in is on the door. A founder of the club has that on the desk, and no door.
+    for user_db, door, desk in (
+      (self.alice, 1, 0),
+      (self.admin, 1, 0),
+      (founder, 0, 1),
+      (self.bob, 0, 0),
+    ):
+      self.login(user_db)
+      page = self.page(url)
+      page = page[page.index('office-page') :]
+      self.assertEqual(page.count('id="door"'), door, user_db.username)
+      self.assertEqual(page.count(members), door + desk, user_db.username)
+      self.assertEqual(re.findall(r'/news/(\w+)/door/', page), [last, first] * door)
+    # What gets out does it with one tap, and they stay where they were.
+    self.login(self.alice)
+    response = self.client.post(
+      '/clubs/poker/news/%s/door/' % first, data={'out': '1', 'at': 'office'}
+    )
+    self.assertTrue(response.location.endswith(url + '#door'))
+    out = lambda: re.findall(
+      r'<li class="is-out">\s*<a href="/clubs/poker/news/(\w+)/"', self.page(url)
+    )
+    self.assertEqual(out(), [first])
+    # The last ones are enough.
+    for day in range(18, 24):
+      self.tournament_of(self.bob, self.alice, at=datetime(2026, 1, day, 20))
+    self.assertEqual((self.page(url).count('/door/"'), out()), (6, []))
+    for lang in i18n.LANGUAGES[1:]:
+      self.client.get('/lang/%s/' % lang)
+      page = self.page(url)
+      page = page[page.index('id="door"') : page.index('class="footer"')]
+      self.assertNotRegex(page, '[α-ωά-ώ]', lang)
+
+  def test_a_big_night_is_on_the_front_page(self):
+    self.poker_players()
+    cash = self.played_at(self.alice, self.bob, day=9)
+    freezeout = self.tournament_of(self.alice, self.bob)
+    front = lambda night_db: 'href="/clubs/poker/news/%s/"' % night_db.ref
+    self.login(self.bob)
+    self.assertIn(front(freezeout), self.page('/poker/%s/' % freezeout.ref))
+    self.assertNotIn(front(cash), self.page('/poker/%s/' % cash.ref))
+    page = self.page('/clubs/poker/')
+    self.assertIn(front(freezeout), page)
+    self.assertNotIn(front(cash), page)
+    self.assertEqual(self.client.get('/clubs/poker/news/%s/' % cash.ref).status_code, 404)
+    # The front page waits for a night that has a name. Only whoever hears of it knows why.
+    self.special_days()
+    night_db = self.new_year_night(self.alice)
+    self.assertNotIn('HOLD THE FRONT PAGE', self.page('/clubs/poker/'))
+    self.login(self.alice)
+    page = self.page('/clubs/poker/')
+    self.assertIn('HOLD THE FRONT PAGE', page)
+    self.assertLess(page.index('HOLD THE FRONT PAGE'), page.index(front(freezeout)))
+    self.assertIn('href="/poker/%s/"' % night_db.ref, page)
 
   def back_of(self, user_db):
     """The back of this member's cards: where the picture is, and the picture itself."""

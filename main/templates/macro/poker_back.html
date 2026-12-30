@@ -7,7 +7,7 @@
   <rect x="{{x}}" y="{{y}}" width="{{wide}}" height="{{wide * 0.66}}" rx="{{wide * 0.33}}" fill="{{fill}}" stroke-width="2.400" transform="rotate({{turn}} {{x + wide / 2}} {{y + wide * 0.33}})"/>
 # endmacro
 
-## A crate of the shop, 92 wide. text: what is burned into the wood.
+## A crate, 92 wide. text: what is burned into the wood.
 # macro crate(x, y, text, high=74)
   <rect x="{{x}}" y="{{y}}" width="92" height="{{high}}" rx="3" fill="var(--wood-dark)"/>
   # for n in range(3)
@@ -51,7 +51,7 @@
     </defs>
     <path d="M-80 -60H660V500H-80z" fill="url(#oroom-brick)"/><path d="M-80 -60H660V500H-80z" fill="url(#oroom-light)"/>
     <g stroke="#212529" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
-      ## The card of the shop, and what else it brings in.
+      ## What he does for a living, if anybody asks.
       <g transform="rotate(-4 44 96)"><rect x="-8" y="52" width="108" height="86" rx="3" fill="#fff9db"/><path d="M-6 54h104v22H-6z" fill="#e03131" stroke="none"/><path d="M-8 76h108" stroke-width="2.400"/><text class="office-poster is-top" x="46" y="70.500" text-anchor="middle">PUREYEV</text><text class="office-poster" x="46" y="94" text-anchor="middle">IMPORTS<tspan x="46" dy="17">POTATOES</tspan><tspan x="46" dy="15">&amp; SONS</tspan></text><path d="M40 47l12-1 1 11-12 1z" fill="#ffd43b" stroke-width="2"/></g>
       ## Crates of potatoes. The ones on the top are the reason for the others.
       {{crate(-50, 318, 'KARTOSHKA')}}{{crate(46, 318, 'N.Y. 11229')}}
