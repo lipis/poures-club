@@ -27405,14 +27405,16 @@ class AppTest(unittest.TestCase):
     before, text, tag = seen()
     self.assertIn('archive', before)
     self.assertIn('tv-weather', text)
-    self.assertEqual(item('show', 'archive')[-4:-1], (True, True, None))
+    one = item('show', 'archive')
+    self.assertEqual((one.is_on, one.is_ready, one.turned), (True, True, None))
     # A show that is out is on no channel at any hour, and every set hears of it.
     tv_desk.turn('show', 'archive', False, self.carol)
     names, text, now = seen()
     self.assertEqual(before - names, {'archive'})
     self.assertNotIn("'archive'", text)
     self.assertNotEqual(now, tag)
-    is_on, is_ready, (user_db, when) = item('show', 'archive')[-4:-1]
+    one = item('show', 'archive')
+    is_on, is_ready, (user_db, when) = one.is_on, one.is_ready, one.turned
     self.assertEqual((is_on, is_ready, user_db.username), (False, True, 'carol'))
     self.assertLess(datetime.utcnow() - when, timedelta(minutes=1))
     # Whoever says the same again changes nothing.
@@ -27422,7 +27424,8 @@ class AppTest(unittest.TestCase):
     # An ad that is out is in no break, in no show and in no line.
     tv_desk.turn('spot', 'weather', False, self.carol)
     self.assertNotIn('tv-weather', seen()[1] + self.tv('/tv/spots/').text)
-    self.assertEqual(item('spot', 'weather')[-4:-2], (False, True))
+    one = item('spot', 'weather')
+    self.assertEqual((one.is_on, one.is_ready), (False, True))
     with self.app.test_request_context('/'):
       for kind, name in (('show', 'archive'), ('spot', 'weather')):
         self.assertIn('data-tv-preview', desk.preview(kind, name))
