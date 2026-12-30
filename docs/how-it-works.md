@@ -240,10 +240,14 @@ thing on the front page for whoever visits.
    is signed in sees who has put how much on whom, the two who play too. The other is the
    dinner of a bet with paparazzi (Bets), and only as much of it as they want.
 5. **There is music too.** A band puts its concerts on it, its songs, flyers with what it has
-   to say, and sometimes a line on its blackboard, the same for everybody. A poster with a
-   day is a real concert: come. One without a day is a concert in another universe, and it
-   says so. A song is silent until you tap it. Then half a minute of it plays, and so does
-   the next one that comes on, until you stop it.
+   to say, and sometimes a line on its blackboard, the same for everybody. The strips at the
+   foot of a flyer have its Instagram, so you know whom to follow. A song is silent until you
+   tap it. Then half a minute of it plays, and so does the next one that comes on, until you
+   stop it. A poster without a day is a concert in another universe, and it says so. One with a
+   day is real: come. It leads to the page of the tour, where one tap says that you're coming.
+   Once the night is over the same tap says that you were there, also for the ones from before
+   the site. Every night that you were at is on the back of your own T-shirt, which comes as a
+   PDF for a print shop and as a story. Nobody has one before their first night.
 
 ## Bets
 

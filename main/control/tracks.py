@@ -51,6 +51,7 @@ def about_track(track, file):
   record = tracks.record_of(track['title'], file)
   return dict(
     about_band(file),
+    id=track['id'],
     near=tv_spots.REST,
     url='',
     why=_('Το βλέπεις γιατί κάτι πρέπει να σου κολλήσει σήμερα.'),

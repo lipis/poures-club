@@ -75,6 +75,9 @@
   .ts-note {
     font-style: italic;
   }
+  .tf-hear {
+    max-width: 100%;
+  }
   .sg-play {
     background: var(--oc-gray-9);
     color: var(--paper);
@@ -150,7 +153,7 @@
     &.is-gone {
       margin: 0.2cqw 0 -0.2cqw;
       background: var(--oc-gray-8);
-      .gig-name {
+      :is(.gig-name, b) {
         display: none;
       }
     }
@@ -159,6 +162,18 @@
     flex: none;
     width: 10.4cqh;
     transform: rotate(-90deg);
+  }
+  /* With a name to follow, of --n letters, they are wide enough to read it from the sofa. */
+  &.is-wide {
+    --strip: 21.5cqw;
+  }
+  b {
+    font-family: var(--font-family-display);
+    font-size: min(5cqh, 0.92 * var(--strip) / (var(--n) * 0.58));
+    font-style: normal;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
   }
 }
 @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
@@ -231,8 +246,12 @@
   }
   .tf-strips {
     margin: 0 -5cqw;
-    i:nth-child(n + 8) {
+    i:nth-child(n + 8),
+    &.is-wide i:nth-child(n + 4) {
       display: none;
+    }
+    &.is-wide {
+      --strip: 29.3cqw;
     }
     .gig-name {
       width: 7.4cqh;
@@ -369,6 +388,12 @@
         font-size: 13px;
       }
     }
+  }
+  /* Over the switch, which is as big as all of it. */
+  .bk-story {
+    position: relative;
+    display: block;
+    margin-left: auto;
   }
   li:not(.is-up) .bk-screen {
     filter: grayscale(1) opacity(0.5);

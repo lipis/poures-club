@@ -52,9 +52,9 @@ def saved():
 
 
 def concerts():
-  """What the band has coming (gigs.py), the real ones first."""
+  """All the concerts of the band (gigs.py), and today."""
   room_db = model.Backstage.get_by_id('band')
-  return gigs.coming(room_db.gigs, slam_store.today()) if room_db else []
+  return room_db.gigs if room_db else [], slam_store.today()
 
 
 def band_stage():
@@ -63,7 +63,7 @@ def band_stage():
   data = saved()
   if not data:
     return None
-  real = next((one for one in concerts() if one['day']), None)
+  real = next((one for one in gigs.coming(*concerts()) if one['day']), None)
   return {
     'data': data,
     'words': band.told(data['words'], i18n.get_lang()),
@@ -136,7 +136,7 @@ def band_page():
       'words': words,
       'waited': max(0, slam_store.today().year - data['since']),
       'username': secret_pages.member_of('band'),
-      'tour': gigs.tour(concerts(), slam_store.today()),
+      'tour': gigs.tour(*concerts()),
       'description': words['motto'],
       'og_image_alt': data['band'],
     }

@@ -4,7 +4,8 @@ On top is the room itself, and on its TV all that the band has on the channel no
 changed last before the rest. Under it is a desk for each thing: their songs (tracks.py), the
 concerts, what the band says about itself (flyers.py), the show at half-time and the
 blackboard. Whatever is done there goes on the channel at once, and what is taken down comes
-back with one tap. The last desk is their chess, for a music director who plays in the club.
+back with one tap. What is on the channel can go to their Instagram as well (band_story.py). The
+last desk is their chess, for a music director who plays in the club.
 
 Who gets in is in music.py."""
 
@@ -27,8 +28,14 @@ import slam_store
 import tracks
 import util
 
+from . import og
 from . import tv_spots
 from .band import saved as band_file
+from .band_story import drawing
+from .band_story import known_name
+from .band_story import picture_of
+from .band_story import stories_of
+from .band_story import story_of
 from .flyers import about_flyer
 from .flyers import change_flyers
 from .flyers import choices
@@ -157,6 +164,8 @@ def room(typed=None, wrong='', flyer_typed=None, flyer_wrong=''):
     songs=track_rows(room_db),
     says_yes=is_director(),
     wall=wall,
+    past=gigs.past(room_db.gigs, slam_store.today()),
+    known=gigs.known(file, room_db.gigs),
     stages=gigs.STAGES.values(),
     flyers=[
       (one, flyer_spot(one, room_db, file), one.id in up)
@@ -169,6 +178,9 @@ def room(typed=None, wrong='', flyer_typed=None, flyer_wrong=''):
     song=song,
     song_sound=show_sound(song, room_db.halftime),
     halftime=bool(room_db.halftime.get('on')),
+    instagram=room_db.instagram,
+    known_name=known_name(file),
+    stories=stories_of(playing, file, room_db.instagram),
     show=spot_by('halftime', lambda viewer: about_show(file, room_db.halftime, room_db.tracks)),
     line=line,
     hours=max(1, round(gigs.hours_left(line, now))) if line else 0,
@@ -218,24 +230,41 @@ def backstage_chess():
   )
 
 
+@app.route('/tv/backstage/story/<id>.jpg')
+@director_only
+def backstage_story(id):
+  """The story of something that the band has on the channel now."""
+  room_db, file = model.Backstage.get_by_id(KEY), band_file()
+  spots = on_air(room_db, file)[0] if room_db and room_db.instagram else []
+  spot = next((spot for spot in spots if drawing(spot, file).id == id), None)
+  if not spot:
+    flask.abort(404)
+  response = og.jpg(picture_of(spot, file, room_db.instagram), 86400, private=True)
+  if flask.request.args.get('download'):
+    name = story_of(spot, file, room_db.instagram).file
+    response.headers['Content-Disposition'] = 'attachment; filename="%s"' % name
+  return response
+
+
 ###############################################################################
 # What they do in it
 ###############################################################################
 @app.route('/tv/backstage/gig/', methods=['POST'])
 @director_only
 def backstage_gig():
-  values = flask.request.form
+  values, today = flask.request.form, slam_store.today()
 
   def put_up(room_db):
-    today = slam_store.today()
-    there = gigs.swept(room_db.gigs, today, datetime.utcnow())
-    room_db.gigs = gigs.added(there, gigs.clean(values, today) | {'at': stamp()})
+    there = gigs.swept(room_db.gigs, datetime.utcnow())
+    room_db.gigs = gigs.added(there, one, today)
 
   try:
+    one = gigs.clean(values, today) | {'at': stamp()}
     change(put_up)
   except gigs.Wrong as wrong:
     return room(values, _(str(wrong)))
-  flask.flash(_('Βγήκε στον αέρα: {where}', where=values['where'].strip()), category='success')
+  says = 'Έγραψε ιστορία: {where}' if gigs.is_over(one, today) else 'Βγήκε στον αέρα: {where}'
+  flask.flash(_(says, where=one['where']), category='success')
   return back()
 
 
@@ -244,13 +273,15 @@ def backstage_gig():
 def backstage_gig_down(id):
   def take_down(room_db):
     room_db.gigs = gigs.taken_down(room_db.gigs, id, datetime.utcnow())
-    where.extend(one['where'] for one in room_db.gigs if one['id'] == id)
+    found.extend(one for one in room_db.gigs if one['id'] == id)
 
-  where = []
+  found = []
   change(take_down)
-  if not where:
+  if not found:
     flask.abort(404)
-  text = _('Κατέβηκε η αφίσα: {where}', where=where[-1])
+  is_over = gigs.is_over(found[-1], slam_store.today())
+  says = 'Βγήκε από την ιστορία: {where}' if is_over else 'Κατέβηκε η αφίσα: {where}'
+  text = _(says, where=found[-1]['where'])
   util.flash_undo(text, _('Αναίρεση'), flask.url_for('backstage_gig_up', id=id))
   return back()
 

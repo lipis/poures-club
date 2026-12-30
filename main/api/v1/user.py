@@ -108,6 +108,7 @@ def delete_user_dbs(user_db_keys):
   teams.forget(user_db_keys)
   bets.forget_guests([user_key.id() for user_key in user_db_keys])
   branch_talk.forget(user_db_keys)
+  model.Backstage.forget(user_db_keys)
   stream_store.forget([user_key.id() for user_key in user_db_keys])
 
 
