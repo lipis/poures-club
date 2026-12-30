@@ -135,7 +135,8 @@ The short list. If you want to change something here, talk about it first.
   never written over. An admin sees which of them are members by email and phone too,
   everybody else only by the name.
 - Phone numbers show only to the people who need them: tennis players, founders
-  and admins, and a captain for their own club.
+  and admins, a captain for their own club, and the owner of the Academy for whoever
+  runs or rides.
 - The Instagram name of a member is here only after their yes, and then everybody sees it.
   Nothing of the poker club ever goes out with one.
 - Members see the day and month of a birthday, and new users don't. The year, and the
@@ -159,12 +160,18 @@ The short list. If you want to change something here, talk about it first.
 - Whoever comes to a dinner without being on the site has a link that opens that dinner
   and nothing else. Their phone is for the two who invited them, and goes when it's over.
 - The page of the Academy has nobody by name but whoever runs it and their coach. Whoever
-  runs it knows of the others only what the site shows to everybody.
+  runs it knows how the others run and ride only from what the site shows to everybody.
+- The owner of the Academy fills in the everyday details of its athletes: what we call them,
+  their birthday, their phone and their Garmin. Never how they sign in, their photo, their
+  address or their clubs. The year of a birthday stays hidden there too, and the one it is
+  about hears of every change and has the last word.
 - Garmin records count only if they are public there. No public, no data. The file
   of an Apple Watch or of Strava is read on the member's own device: only their runs,
   their rides and the total of the rest leave it, never a route or a heart rate.
 - No map says where somebody lives: a route on it begins and ends a little way from the
   door (`doors.py`).
+- Which pub the Bulldogs go to, when, and who is in there is for them alone. Its name and its
+  street are typed on the site, and are nowhere in the code.
 - The photo of somebody's poker place is for whoever is invited to a night there, until
   it's over, and for whoever runs the club. The rest see that the place has rules, and no
   photo.
@@ -238,6 +245,7 @@ The short list. If you want to change something here, talk about it first.
 
 - Python, Flask and Google's datastore: boring, cheap and they work.
 - Pages from the server, swapped in place with htmx. No big front-end framework.
+- Whoever signs in stays in on that device: there is no box to tick for it.
 - Google is the only sign-in, and phone notifications are the only messages. No
   passwords, no email.
 - The CSS base and the scripts are our own and small. No jQuery, no Bootstrap.

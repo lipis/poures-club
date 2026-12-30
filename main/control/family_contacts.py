@@ -299,6 +299,8 @@ def let_in(people, rows, leaving):
         left.append(leaving[person.id])
   ndb.put_multi([person.db for person, _form in rows if person.db.key not in gone])
   ndb.delete_multi(gone)
+  for person_db in came:
+    family.give_children(person_db, people)
   # They were on the list of the members only until they had a place of their own.
   if left:
     from api.v1.user import delete_user_dbs  # the API loads after the pages
