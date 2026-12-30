@@ -76,8 +76,16 @@ it, they run it.
   another of its members too, and for a poker night that gets another host, who hears it
   sooner when they are about to play.
 - **Every branch has its rules:** what they can do, what isn't theirs, and what we ask of
-  them. They are on top of the page that it is run from, open until whoever has it says that
-  they have read them, and open again once one changes.
+  them. They are always there on top of the page that it is run from, and they open again
+  once one of them changes.
+- **It starts with a short training**, on one page that goes down with the thumb: the
+  notifications on their phone, what is in their hands, and one or two things to try on
+  somebody made up, so nothing can go wrong. After each step they say "I did it", or "I
+  didn't get it", and then somebody explains. The last step is a yes to the rules.
+- **That yes opens the back door**, and everything in their hands with it. Until then
+  whoever runs it while it is nobody's goes on running it, and a line on top of the site says
+  how far they are and what comes next. One tap puts it off for the day. Whoever had
+  something to run before there was a training keeps it, and does the steps when they like.
 - **Under the rules there is a box to talk to the one who runs the site:** what is missing,
   what happened. It rings on the phone, and an answer comes back. It stays between the two
   of them.

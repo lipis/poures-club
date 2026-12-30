@@ -114,6 +114,10 @@ The short list. If you want to change something here, talk about it first.
 - **Whoever runs something gets rules, not settings.** What they can do, what isn't theirs
   and what we ask of them: a few short lines on their own page, read once, and the same for
   whoever has it next. Who runs what is given in one place.
+- **"You have to read the rules and say accept."** Whoever gets something to run learns it
+  first, in a few steps on one page, and it opens when they say yes. They try it on somebody
+  who doesn't exist. Nobody has a date for it, "I didn't get it" is an answer, and nobody
+  loses what they run already.
 - **"Just a simple thing to talk to me."** Whoever runs something has one box to say what is
   missing or what happened. Nothing else to fill in, and somebody answers.
 - **"The owner has to approve. There's no other way to get in."** Anybody can sign up and

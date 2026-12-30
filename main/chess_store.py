@@ -318,6 +318,21 @@ class Arbiter(branches.Branch, key='chess-tour'):
     'Τις αποφάσεις σου τις διαβάζουν όλοι. Αν άλλαξες γνώμη, πάτα Αναίρεση.',
     'Κάνε την κλήρωση μια ώρα που μπορούν να τη δουν όλοι.',
   )
+  steps = (
+    branches.Step(
+      'result',
+      'Γράψε ένα αποτέλεσμα',
+      'Για τον αγώνα που δεν ήρθε από το chess.com. Αν μετανιώσεις, το γυρίζεις πίσω.',
+      tap=branches.Tap(
+        'Κέρδισε',
+        'Νικητής',
+        (
+          (branches.SPUD, 'Με τα λευκά. Έφαγε τη βασίλισσα, στ’ αλήθεια.'),
+          (branches.CHIP, 'Με τα μαύρα. Σκέφτεται ακόμα.'),
+        ),
+      ),
+    ),
+  )
 
   def is_run_by(self, user_db):
     return super().is_run_by(user_db) or clubs.runs(user_db, clubs.CHESS)
