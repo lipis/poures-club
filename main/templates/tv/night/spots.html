@@ -1,0 +1,29 @@
+## The next minutes of the programme (poker_press.py): each of them with the moment that it
+## goes on. The square and the split screen have nothing of their own here, but for the line
+## under them.
+# import 'tv/night/ads.html' as ads
+# import 'tv/night/press.html' as papers
+# for slot in slots
+  # set why = whys[slot.key] or whys[slot.kind] or ''
+  # set attrs = 'data-kind="%s" data-at="%d" data-seconds="%.2f"'|format(slot.kind, epoch(slot.at), slot.seconds)
+  # if slot.kind in ('square', 'split')
+    <i class="tv-spot" {{attrs|safe}} data-why="{{why}}"></i>
+  # else
+    # set url = urls.get(slot.key, '') if slot.kind == 'club' else url_for('persona', key=slot.key) if slot.kind in ('page', 'post') else ''
+    <{{'a href="%s"'|format(url)|safe if url else 'div'}} class="tv-spot tv-nt is-{{slot.kind}} is-{{slot.key if slot.kind in ('sale', 'club') else ''}}" {{attrs|safe}} data-why="{{why}}" draggable="false">
+      <div class="ts-in">
+        # if slot.kind in ('sale', 'club')
+          {{ads.of(slot.key, pub)}}
+        # elif slot.kind == 'page'
+          {{papers.page(cast[slot.key], press.GANG[slot.key][0])}}
+        # elif slot.kind == 'post'
+          {{papers.post(cast[slot.key].nick, cast[slot.key].last, press.GANG[slot.key][1], slot.key)}}
+        # elif slot.kind == 'voice'
+          {{papers.post(slot.key, '', press.said(slot.key), slot.key)}}
+        # else
+          {{papers.front(*press.paper(slot.key))}}
+        # endif
+      </div>
+    </{{'a' if url else 'div'}}>
+  # endif
+# endfor

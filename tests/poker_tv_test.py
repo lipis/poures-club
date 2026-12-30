@@ -1,0 +1,322 @@
+"""Tests for a poker night on Poures TV: what is on when (main/poker_tv.py), the papers and
+the programme (poker_press.py), the hidden game (poker_cookies.py) and the demo
+(poker_tv_demo.py). Who sees it is in tests/app_test.py."""
+
+from collections import Counter
+from datetime import datetime
+from datetime import timedelta
+import os
+import re
+import sys
+import unittest
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+sys.path.insert(0, os.path.join(ROOT, 'main'))
+
+import poker  # noqa: E402
+import poker_cast  # noqa: E402
+import poker_cookies  # noqa: E402
+import poker_press as press  # noqa: E402
+import poker_tv  # noqa: E402
+import poker_tv_demo as demo  # noqa: E402
+
+MIDNIGHT = datetime(2026, 12, 31, 22)  # UTC
+STARTS = MIDNIGHT + timedelta(hours=1)
+TIMES = poker_tv.Times(MIDNIGHT, STARTS)
+EVE = MIDNIGHT - poker_tv.EVE
+IN, MORE, OUT = poker.BUY_IN, poker.TOP_UP, poker.OUT
+
+
+def minutes(count):
+  return timedelta(minutes=count)
+
+
+def taps(*list_of):
+  """The taps of a table: (minutes into the game, what, who, cents)."""
+  return [
+    dict(n=n, at=poker.stamp(STARTS + minutes(at)), kind=kind, player=who, cents=cents)
+    for n, (at, kind, who, cents) in enumerate(list_of, start=1)
+  ]
+
+
+def table(*names):
+  return [{'id': name, 'user': None} for name in names]
+
+
+class ActsTest(unittest.TestCase):
+  def test_the_clock_moves_it_on(self):
+    act = lambda at, status='open', closed=None: poker_tv.act_at(at, TIMES, status, closed)  # noqa: E731
+    second = timedelta(seconds=1)
+    self.assertIsNone(act(EVE - second))
+    self.assertEqual(act(EVE), poker_tv.SQUARE)
+    self.assertEqual(act(MIDNIGHT - second), poker_tv.SQUARE)
+    self.assertEqual(act(MIDNIGHT), poker_tv.CHANGE)
+    self.assertEqual(act(MIDNIGHT + poker_tv.MINUTE - second), poker_tv.CHANGE)
+    self.assertEqual(act(MIDNIGHT + poker_tv.MINUTE), poker_tv.SPOTS)
+    # The hour of the start changes nothing: the first chips do.
+    self.assertEqual(act(STARTS), poker_tv.SPOTS)
+    self.assertEqual(act(STARTS + minutes(40)), poker_tv.SPOTS)
+    self.assertEqual(act(STARTS + minutes(40), 'live'), poker_tv.ROOM)
+    # Nobody waits for a table that never sits down.
+    self.assertIsNone(act(STARTS + poker_tv.LATE))
+    # The last one has left: the end, until everybody is awake.
+    closed = STARTS + minutes(400)
+    self.assertEqual(act(closed, 'closed', closed), poker_tv.OVER)
+    self.assertIsNone(act(closed + poker_tv.AFTER, 'closed', closed))
+    self.assertIsNone(act(closed, 'closed'))
+
+  def test_the_year_changes_for_whoever_plays_already_too(self):
+    early = poker_tv.Times(MIDNIGHT, MIDNIGHT - minutes(60))
+    act = lambda at: poker_tv.act_at(at, early, 'live')  # noqa: E731
+    self.assertEqual(act(MIDNIGHT - minutes(1)), poker_tv.ROOM)
+    self.assertEqual(act(MIDNIGHT), poker_tv.CHANGE)
+    self.assertEqual(act(MIDNIGHT + poker_tv.MINUTE), poker_tv.ROOM)
+
+  def test_a_game_long_after_midnight_has_a_programme_before_it(self):
+    later = poker_tv.Times(MIDNIGHT, MIDNIGHT + timedelta(hours=20))
+    act = lambda at: poker_tv.act_at(at, later, 'open')  # noqa: E731
+    self.assertIsNone(act(MIDNIGHT + timedelta(hours=10)))
+    self.assertEqual(act(later.starts - poker_tv.LEAD), poker_tv.SPOTS)
+    # One that only begins late in the same night leaves no hole behind the fireworks.
+    late = poker_tv.Times(MIDNIGHT, MIDNIGHT + timedelta(hours=3))
+    self.assertEqual(poker_tv.act_at(MIDNIGHT + minutes(5), late, 'open'), poker_tv.SPOTS)
+
+
+class RoomTest(unittest.TestCase):
+  def test_what_the_taps_look_like_from_outside(self):
+    actions = taps(
+      (0, IN, 'ann', 2000),
+      (1, IN, 'ben', 2000),
+      (20, MORE, 'ann', 2000),
+      (30, OUT, 'ben', 0),
+      (35, IN, 'ben', 5000),
+      (40, IN, 'cat', 2000),
+      (90, OUT, 'cat', 1500),
+    )
+    actions[5]['undone'] = True  # a wrong tap, and the one that needs it
+    actions[6]['undone'] = True
+    events = poker_tv.events(actions)
+    self.assertEqual(
+      [(event.what, event.who) for event in events],
+      [('sits', 'ann'), ('sits', 'ben'), ('more', 'ann'), ('busted', 'ben'), ('again', 'ben')],
+    )
+    # Nothing says how much, to anybody who watches.
+    self.assertNotIn('2000', str(events) + str(poker_tv.seats([], actions)))
+    self.assertEqual(
+      [
+        (seat.who, seat.state, seat.bullets)
+        for seat in poker_tv.seats(table('ann', 'ben', 'dan'), actions)
+      ],
+      [('ann', 'in', 2), ('ben', 'in', 2), ('dan', 'due', 0)],
+    )
+
+  def test_the_stars_go_up_with_the_game(self):
+    lit = lambda *more: poker_tv.heat(  # noqa: E731
+      taps(*[(0, IN, who, 2000) for who in 'abcd'], *[(9, MORE, 'a', 2000)] * len(more))
+    )
+    self.assertEqual(poker_tv.heat([]), 0)
+    self.assertEqual([lit(*range(more)) for more in (0, 1, 2, 4, 6, 8, 40)], [1, 1, 2, 3, 4, 5, 5])
+
+  def test_who_goes_home_with_everything(self):
+    people = table('ann', 'ben')
+    actions = taps((0, IN, 'ann', 2000), (0, IN, 'ben', 2000), (60, OUT, 'ann', 0))
+    self.assertIsNone(poker_tv.champion(people, actions))  # one is still there
+    self.assertEqual(poker_tv.champion(people, actions + taps((70, OUT, 'ben', 4000))), 'ben')
+    even = taps(
+      (0, IN, 'ann', 2000), (0, IN, 'ben', 2000), (9, OUT, 'ann', 2000), (9, OUT, 'ben', 2000)
+    )
+    self.assertIsNone(poker_tv.champion(people, even))
+
+  def test_the_line(self):
+    seats = lambda *bullets: [  # noqa: E731
+      poker_tv.Seat(who, 'in' if many else 'out', many or 1, None)
+      for who, many in zip('abcd', bullets)
+    ]
+    even = poker_tv.line(seats(1, 1, 1, 1), {}, STARTS)
+    self.assertEqual(even, dict.fromkeys('abcd', '3/1'))
+    # A higher Elo pays less, somebody who keeps taking chips pays more, and nobody pays
+    # for one who has left.
+    line = poker_tv.line(seats(1, 5, 1, 0), {'a': 1700, 'b': 1500, 'c': 1500}, STARTS)
+    order = [text for _least, text in poker_tv.FRACTIONS]
+    self.assertEqual(sorted(line, key=lambda who: order.index(line[who])), ['a', 'c', 'b'])
+    self.assertEqual(poker_tv.line(seats(1, 0), {}, STARTS), {'a': '1/2'})
+
+  def test_luck_is_the_same_for_everybody(self):
+    self.assertEqual(poker_tv.luck('a', 1), poker_tv.luck('a', 1))
+    self.assertNotEqual(poker_tv.luck('a', 1), poker_tv.luck('a', 2))
+    self.assertTrue(all(0 <= poker_tv.luck(n) < 1 for n in range(200)))
+
+
+class PressTest(unittest.TestCase):
+  def programme(self, tonight=(), night='2027', ends=None):
+    return press.programme(night, EVE, MIDNIGHT, STARTS, ends or STARTS + minutes(20), tonight)
+
+  def test_every_character_is_in_the_papers(self):
+    self.assertEqual(set(press.GANG), set(poker_cast.BY_KEY))
+    for at in (0, 1):
+      said = Counter(one[at] for one in press.GANG.values())
+      self.assertEqual([text for text, times in said.items() if times > 1], [])
+    # Nobody else is, and the game has no price.
+    papers = str([press.GANG, press.TIMES, press.SEEN, press.BACK, press.VOICES, press.ZIPPER])
+    for name in poker_cast.COUNTRIES.values():
+      self.assertNotRegex(papers, r'(?i)\b%s\b' % name.split()[-1])
+    self.assertNotRegex(papers, r'[€$£]|\bbucks?\b')
+
+  def test_every_second_has_something_on(self):
+    slots = self.programme()
+    self.assertEqual(slots, self.programme())
+    self.assertNotEqual(slots, self.programme(night='2028'))
+    self.assertEqual(slots[0].at, EVE)
+    for slot, after in zip(slots, slots[1:]):
+      ends = slot.at + timedelta(seconds=slot.seconds)
+      if after.at != ends:
+        # The only gap: the potato comes down, and the year changes.
+        self.assertEqual(after.at, MIDNIGHT + poker_tv.MINUTE)
+        self.assertGreaterEqual(ends, MIDNIGHT - poker_tv.CLOSE)
+        self.assertLess(ends, MIDNIGHT)
+        self.assertEqual(slot.kind, press.SQUARE)
+    # It goes on for as long as they are late.
+    self.assertGreaterEqual(slots[-1].at + minutes(1), STARTS + minutes(20))
+
+  def test_everything_that_is_on_is_there_to_be_shown(self):
+    keys = {
+      press.SQUARE: {''}, press.SPLIT: {''}, press.AD: set(press.ADS), press.CLUB: set(press.CLUBS),
+      press.PAGE: set(press.GANG), press.POST: set(press.GANG),
+      press.PAPER: {one[2] for one in press.TIMES + press.SEEN + press.BACK},
+      press.VOICE: {who for who, _said in press.VOICES},
+    }  # fmt: skip
+    self.assertEqual(set(keys), set(press.KINDS))
+    for slot in self.programme() + demo.programme(TIMES):
+      self.assertIn(slot.key, keys[slot.kind])
+    with open(os.path.join(ROOT, 'main/templates/tv/night/ads.html'), encoding='utf-8') as page:
+      drawn = set(re.findall(r"key == '(\w+)'", page.read()))
+    self.assertLessEqual(set(press.ADS) | set(press.CLUBS), drawn)
+
+  def test_whoever_the_papers_write_about_answers(self):
+    slots = [slot for slot in self.programme() if slot.kind in (press.PAGE, press.POST)]
+    self.assertGreater(len(slots), 50)
+    for page, post in zip(slots[::2], slots[1::2]):
+      self.assertEqual((page.kind, post.kind), (press.PAGE, press.POST))
+      self.assertEqual(page.key, post.key)
+    # Whoever is expected tonight is the news of the last half.
+    tonight = ['mads-allinsen', 'freja-riverdal', 'tex-holden']
+    late = [
+      slot.key for slot in self.programme(tonight)
+      if slot.kind == press.PAGE and slot.at > MIDNIGHT + (STARTS - MIDNIGHT) * 0.55
+    ]  # fmt: skip
+    self.assertLessEqual(set(tonight), set(late))
+
+  def test_first_the_times_and_at_the_end_the_gang(self):
+    papers = [slot for slot in self.programme() if slot.kind == press.PAPER]
+    self.assertEqual(papers[0].key, 'TV IS THE NEW MOVIES')
+    self.assertIn(papers[-1].key, [one[2] for one in press.BACK])
+    for one in press.TIMES + press.SEEN + press.BACK:
+      self.assertEqual(press.paper(one[2]), one)
+
+  def test_the_clubs_that_they_hear_about(self):
+    """Tennis first, and chess too. Of Warcraft there isn't much (Lipis, 2026-12-30)."""
+    clubs = Counter(slot.key for slot in self.programme() if slot.kind == press.CLUB)
+    tennis = clubs['tennis'] + clubs['open'] + clubs['live']
+    self.assertGreater(tennis, clubs['chess'] + clubs['park'])
+    self.assertGreater(clubs['chess'] + clubs['park'], clubs['warcraft'])
+
+
+class CookiesTest(unittest.TestCase):
+  def rounds(self, now, began=STARTS, night='2027'):
+    return poker_cookies.rounds(night, TIMES, began, now)
+
+  def test_he_comes_and_goes_the_same_for_everybody(self):
+    self.assertEqual(self.rounds(MIDNIGHT + minutes(5), None), [])
+    late = STARTS + timedelta(hours=5)
+    found = self.rounds(late)
+    self.assertEqual(found, self.rounds(late))
+    self.assertEqual([one.n for one in found], list(range(len(found))))
+    # Once before the game, and then about four times an hour... at most.
+    self.assertEqual(found[0].asks, poker_cookies.START)
+    self.assertIn(found[0].place, poker_cookies.OUTSIDE)
+    self.assertTrue(10 <= len(found) - 1 <= 20, len(found))
+    for one, after in zip(found[1:], found[2:]):
+      self.assertIn(one.place, poker_cookies.INSIDE)
+      self.assertEqual(one.shuts - one.opens, poker_cookies.SEEN)
+      # One at a time, and the table has answered before the next one.
+      self.assertGreater(after.opens, one.ends)
+    # What has been asked doesn't change as the night goes on.
+    self.assertEqual(
+      self.rounds(late - timedelta(hours=2)), found[: len(self.rounds(late - timedelta(hours=2)))]
+    )
+
+  def test_the_table_answers_without_knowing(self):
+    one = poker_cookies.Round(
+      1, poker_cookies.MORE, 'tree', STARTS + minutes(6), STARTS + minutes(7), STARTS + minutes(17)
+    )
+    events = lambda *of: poker_tv.events(taps((0, IN, 'a', 1), (0, IN, 'b', 1), *of))  # noqa: E731
+    answer = lambda one, events, at: poker_cookies.answer(one, events, STARTS, STARTS + minutes(at))  # noqa: E731
+    self.assertIsNone(answer(one, events(), 12))
+    self.assertEqual(answer(one, events(), 18), poker_cookies.NYET)
+    self.assertEqual(answer(one, events((9, MORE, 'a', 1)), 10), poker_cookies.DA)
+    # Too early, too late, or something else.
+    for at, kind in ((6.5, MORE), (17.5, MORE), (9, OUT)):
+      self.assertEqual(answer(one, events((at, kind, 'a', 0)), 18), poker_cookies.NYET, (at, kind))
+    gone = one._replace(asks=poker_cookies.GONE)
+    self.assertEqual(answer(gone, events((9, OUT, 'a', 0)), 10), poker_cookies.DA)
+    self.assertEqual(answer(gone, events((9, MORE, 'a', 1)), 18), poker_cookies.NYET)
+    # On time, which for people who play poker is a few minutes later.
+    start = self.rounds(MIDNIGHT + minutes(20), None)[0]
+    for began, true in ((STARTS + minutes(4), 'da'), (STARTS + minutes(9), 'nyet')):
+      self.assertEqual(poker_cookies.answer(start, [], began, began), true)
+    self.assertIsNone(poker_cookies.answer(start, [], None, STARTS))
+
+  def test_whose_cookie_it_is(self):
+    late = STARTS + timedelta(hours=1)
+    found = self.rounds(late)[1:4]
+    events = poker_tv.events(
+      taps((0, IN, 'a', 1), ((found[0].shuts - STARTS).total_seconds() / 60 + 1, MORE, 'a', 1))
+    )
+    picks = {
+      str(found[0].n): {'x': 'da', 'y': 'da', 'z': 'nyet'},  # most of them saw it coming
+      str(found[1].n): {'x': 'da', 'y': 'nyet'},  # half isn't most
+    }
+    self.assertEqual(poker_cookies.score(found, picks, events, STARTS, late), (1, 1))
+    self.assertEqual(poker_cookies.score(found, {}, events, STARTS, late), (0, 0))
+
+
+class DemoTest(unittest.TestCase):
+  def test_the_whole_night_in_a_few_minutes(self):
+    start = datetime(2026, 12, 30, 9)
+    long = demo.ends(start) - start
+    self.assertTrue(minutes(6) < long < minutes(8.5), long)
+    seen, at = [], start
+    while at < demo.ends(start):
+      night = demo.at(start, at)
+      act = poker_tv.act_at(at, night.times, night.status, night.closed)
+      self.assertIsNotNone(act, at - start)
+      if act not in seen:
+        # A jump to it starts there.
+        self.assertEqual(demo.start_of(act, at), start)
+        seen.append(act)
+      at += timedelta(seconds=1)
+    self.assertEqual(seen, list(poker_tv.ACTS))
+
+  def test_its_game_has_everything(self):
+    start = datetime(2026, 12, 30, 9)
+    end = demo.at(start, demo.ends(start) - timedelta(seconds=1))
+    self.assertEqual(
+      {event.what for event in poker_tv.events(end.actions)},
+      {poker_tv.SITS, poker_tv.MORE, poker_tv.BUSTED, poker_tv.LEAVES},
+    )
+    self.assertTrue(poker_tv.champion(end.players, end.actions))
+    self.assertTrue(all(seat.state == 'out' for seat in poker_tv.seats(end.players, end.actions)))
+    self.assertLessEqual({key for key, _elo in demo.TABLE}, set(poker_cast.BY_KEY))
+    # Every act of it has its cookie, or nobody would find the one of the night.
+    found = poker_cookies.rounds('demo', end.times, end.times.starts, end.closed, demo.PACE)
+    self.assertGreater(len(found), 3)
+    # The clock on the wall only goes forward.
+    walls = [second for second, _wall in demo.CHAPTERS]
+    self.assertEqual(walls, sorted(walls))
+    self.assertEqual(
+      [wall for _s, wall in demo.CHAPTERS], sorted(wall for _s, wall in demo.CHAPTERS)
+    )
+
+
+if __name__ == '__main__':
+  unittest.main()

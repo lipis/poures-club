@@ -29,6 +29,7 @@ from .og import *
 from .logo import *
 from .pwa import *
 from .history import *
+from .chess_profile import *
 from .tour import *
 from .google_photos import *
 from .summit import *
@@ -44,6 +45,7 @@ from .review import *
 from .my_year import *
 from .my_runs import *
 from .road import *
+from .road_own import *
 from .duo import *
 from .rafters import *
 from .band import *
@@ -60,7 +62,7 @@ from .meeting import *
 from .invite import *
 from .team import *
 from .tennis import *
-from .chess_profile import *
+from .camps import *
 from .academy import *
 from .athletes import *
 from .page_qr import *

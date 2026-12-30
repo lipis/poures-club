@@ -1,0 +1,280 @@
+## The cellar under the pub, and what else its cameras see (control/poker_tv.py):
+## the table, the back door with everybody who keeps watch, the street, the board with the
+## odds and the file of each of the old gang. The pictures are as in tv/night/art.html, and
+## which of them show at which moment is up to site/poker-tv.ts.
+# import 'macro/persona.html' as cast
+# import 'tv/night/art.html' as art
+# from 'macro/poker_boss.html' import boss
+
+# set INK = '#212529'
+# set LINE = 'stroke="#212529" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"'
+
+## A wall that nobody has painted since it was built.
+# macro wall(id, height=900)
+  <defs><pattern id="{{id}}" class="nt-bricks" width="104" height="60" patternUnits="userSpaceOnUse"><rect width="104" height="60"/><rect class="is-1" x="3" y="3" width="98" height="24" rx="4"/><rect class="is-2" x="-49" y="33" width="98" height="24" rx="4"/><rect class="is-3" x="55" y="33" width="98" height="24" rx="4"/></pattern></defs>
+  <rect x="-900" width="3400" height="{{height}}" fill="url(#{{id}})"/>
+# endmacro
+
+## The one who owns the place, with what he always has in his hand.
+# macro owner(id='nt-boss')
+  {{boss(id, crisp=false)}}
+  <svg class="nt-bite" viewBox="0 0 60 60" aria-hidden="true"><g {{LINE|safe}} stroke-width="3"><path d="M8 30Q8 8 30 8 40 8 42 15 50 14 50 23 56 34 48 45 38 54 26 52 8 50 8 30z" fill="#e8590c" stroke-width="3.500"/><path d="M22 22h1M34 28h1M22 38h1M36 42h1M29 32h1" stroke-width="6"/></g></svg>
+# endmacro
+
+## What is behind the table. pub: what is over it.
+# macro cellar(pub)
+  <svg class="nt-art" viewBox="0 0 1600 900" aria-hidden="true">
+    {{wall('nt-wall-table', 660)}}
+    <path d="M-900 640H2500V900H-900z" fill="#343a40"/><path d="M-900 640H2500" stroke="{{INK}}" stroke-width="10"/>
+    <path d="M-900 70H2500" stroke="{{INK}}" stroke-width="30"/><path d="M-900 70H2500" stroke="#868e96" stroke-width="20"/><path d="M-900 65H2500" stroke="#ced4da" stroke-width="5"/>
+    <path d="M250 0V70M1310 0V70" stroke="{{INK}}" stroke-width="34"/><path d="M250 0V70M1310 0V70" stroke="#868e96" stroke-width="24"/>
+    ## The garland hangs from the pipe since some Christmas or other.
+    # for n in range(-6, 14)
+      <path d="M{{n * 170}} 84Q{{n * 170 + 85}} 142 {{n * 170 + 170}} 84" fill="none" stroke="#2b8a3e" stroke-width="13"/><rect class="nt-bulb is-{{n % 3}}" x="{{n * 170 + 34}}" y="112" width="14" height="19" rx="7"/><rect class="nt-bulb is-{{(n + 1) % 3}}" x="{{n * 170 + 79}}" y="118" width="14" height="19" rx="7"/><rect class="nt-bulb is-{{(n + 2) % 3}}" x="{{n * 170 + 122}}" y="112" width="14" height="19" rx="7"/>
+    # endfor
+    <g {{LINE|safe}}>
+      ## The stairs, and the only way in.
+      <path d="M-900 640V176H-70V234H-6V292H58V350H122V408H186V466H250V524H314V582H378V640z" fill="#495057"/><path d="M-900 176H-70V234H-6V292H58V350H122V408H186V466H250V524H314V582H378" fill="none" stroke="#adb5bd" stroke-width="7"/>
+      <path d="M-160 54L330 478M330 478V640M120 296V350M-70 132V176" fill="none" stroke-width="16"/><path d="M-160 54L330 478M330 478V630" fill="none" stroke="#868e96" stroke-width="7"/>
+      ## The fridge.
+      <path d="M404 640V258Q404 236 426 236H528Q550 236 550 258V640z" fill="#e9ecef"/><path d="M404 366H550" fill="none"/><path d="M420 316V348M420 388V440" fill="none" stroke-width="10"/><path d="M424 640v14h18v-14M512 640v14h18v-14" fill="{{INK}}"/>
+      <path d="M452 268L528 262 532 330 456 336z" fill="#fff3bf" stroke-width="4"/><path d="M486 254h14v14h-14z" fill="#e03131" stroke-width="4"/>
+      ## The house rules, on the wall.
+      <path d="M598 176L716 170 722 330 604 336z" fill="#fff9db" stroke-width="5"/>
+      ## The switch of midnight.
+      <path d="M940 140V206M940 316V360H1016" fill="none" stroke-width="15"/><path d="M940 140V206M940 316V360H1016" fill="none" stroke="#868e96" stroke-width="7"/><rect x="894" y="206" width="92" height="112" rx="9" fill="#ced4da"/><rect x="908" y="288" width="64" height="20" rx="4" fill="#212529" stroke-width="3"/><path d="M926 274V240M954 274V240" stroke="#f08c00" stroke-width="9"/><path d="M918 276h44" stroke="#e03131" stroke-width="15"/>
+      ## Their TV.
+      <path d="M1010 640L1022 548H1168L1180 640z" fill="#d9480f"/><path d="M1016 594H1174M1095 548V640" fill="none" stroke-width="5"/>
+      <path d="M1086 404L1050 346M1100 404L1146 340" fill="none"/><rect x="1006" y="404" width="178" height="144" rx="18" fill="#868e96"/><rect x="1022" y="420" width="116" height="106" rx="16" fill="#1864ab"/><path d="M1158 438h2M1158 462h2M1152 492h14M1152 506h14" stroke-width="9"/>
+      ## The tree, in a sack.
+      <path d="M1300 196L1240 316H1268L1216 420H1254L1194 544H1406L1346 420H1384L1332 316H1360z" fill="#2b8a3e"/><path d="M1300 176l8 17 19 2-14 13 4 19-17-10-17 10 4-19-14-13 19-2z" fill="#ffd43b" stroke-width="4"/>
+      <path d="M1244 540Q1300 520 1356 540L1370 640H1230z" fill="#e67700"/><path d="M1250 556Q1300 572 1350 556" fill="none" stroke="#ffd43b" stroke-width="7"/>
+      ## What the shop upstairs says that it sells.
+      <path d="M1424 520H1590V640H1424z" fill="#d9480f"/><path d="M1424 560H1590M1424 600H1590" fill="none" stroke-width="5"/><path d="M1448 400H1614V520H1448z" fill="#e8590c"/><path d="M1448 440H1614M1448 480H1614" fill="none" stroke-width="5"/>
+      <path d="M1612 520H1778V640H1612z" fill="#e8590c"/><path d="M1612 560H1778M1612 600H1778" fill="none" stroke-width="5"/>
+      <path d="M1462 402Q1458 372 1482 368 1502 356 1514 378 1530 362 1552 374 1572 366 1580 386 1598 390 1596 402z" fill="#ffa94d"/>
+      <path d="M1860 640V230Q1860 200 1890 200H2010Q2040 200 2040 230V640z" fill="#868e96"/><path d="M1950 200V70M1890 300H2010M1890 340H2010" fill="none" stroke-width="18"/>
+    </g>
+    # for x, y in [(1296, 258), (1262, 300), (1330, 298), (1290, 356), (1246, 398), (1340, 392), (1296, 440), (1232, 508), (1290, 512), (1360, 500)]
+      <rect class="nt-bulb is-{{loop.index % 3}}" x="{{x}}" y="{{y}}" width="14" height="17" rx="7"/>
+    # endfor
+    <text x="492" y="293" font-size="17" text-anchor="middle" transform="rotate(-4 492 293)">NOT</text><text x="493" y="312" font-size="17" text-anchor="middle" transform="rotate(-4 493 312)">YOUR</text><text x="494" y="330" font-size="17" text-anchor="middle" transform="rotate(-4 494 330)">BEER</text>
+    <g transform="rotate(-3 660 252)"><text x="660" y="204" font-size="15" text-anchor="middle" fill="#c92a2a">HOUSE RULES</text>{% for line in ['1. No names', '2. No phones', '3. No ketchup', '4. See rule 1'] %}<text x="614" y="{{234 + loop.index0 * 26}}" font-size="14">{{line}}</text>{% endfor %}</g>
+    <text class="nt-lit is-now" x="940" y="304" font-size="17" text-anchor="middle">2027</text>
+    <text class="nt-tv-clock" data-nt-clock="text" x="1080" y="482" font-size="23" text-anchor="middle"></text>
+    <text x="1507" y="592" font-size="25" text-anchor="middle" fill="#fff3bf">{{pub|upper}}</text><text x="1531" y="472" font-size="25" text-anchor="middle" fill="#fff3bf">POTATOES</text><text x="1695" y="592" font-size="25" text-anchor="middle" fill="#fff3bf">CHIPS (REAL)</text>
+  </svg>
+# endmacro
+
+## The table, over the knees of everybody who sits at it, and who deals.
+# macro felt()
+  <svg class="nt-art" viewBox="0 0 1600 900" aria-hidden="true">
+    <g stroke="{{INK}}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+      <ellipse cx="800" cy="950" rx="830" ry="286" class="nt-rail"/><path d="M12 880Q120 672 800 672T1588 880" fill="none" stroke="#e8590c" stroke-width="7"/>
+      <ellipse cx="800" cy="962" rx="762" ry="236" class="nt-felt"/><ellipse cx="800" cy="970" rx="640" ry="176" fill="none" stroke="#8ce99a" stroke-width="4" opacity=".5"/>
+    </g>
+    ## Whatever is in the middle: nobody at home knows how much, and nobody asks.
+    <g stroke="{{INK}}" stroke-width="4" stroke-linejoin="round">
+      # for x, y, fill in [(700, 822, '#e03131'), (736, 838, '#1c7ed6'), (664, 844, '#f8f9fa'), (890, 826, '#212529'), (926, 846, '#e03131'), (858, 846, '#fcc419')]
+        # for n in range(3 + loop.index0 % 3)
+          <path d="M{{x - 20}} {{y - n * 8}}v7Q{{x}} {{y + 16 - n * 8}} {{x + 20}} {{y + 7 - n * 8}}v-7" fill="{{fill}}"/><ellipse cx="{{x}}" cy="{{y - n * 8}}" rx="20" ry="8.500" fill="{{fill}}"/><path d="M{{x - 9}} {{y - n * 8}}h18" stroke="{{'#495057' if fill == '#f8f9fa' else '#fff'}}" stroke-width="3" stroke-dasharray="4 5"/>
+        # endfor
+      # endfor
+      # for n in range(5)
+        <g transform="translate({{732 + n * 34}} 790) skewX(-6)"><path d="M0 0h28l3 30H-3z" fill="#fff"/><path d="M4 4h20l2 22H2z" fill="#e03131" stroke="none"/><path d="M10 15q4-7 8 0-4 7-8 0z" fill="#ffd43b" stroke="none"/></g>
+      # endfor
+    </g>
+    ## The dealer, from behind: a potato that has seen everything and says nothing.
+    <g class="nt-dealer" stroke="{{INK}}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M690 960Q684 886 744 878H856Q916 886 910 960z" fill="#212529"/>
+      <path d="M740 866C734 816 762 786 804 786 848 786 868 820 862 866 856 900 832 912 800 912 764 912 744 896 740 866z" fill="#ffa94d"/>
+      <path d="M738 832Q800 802 864 832L862 850Q800 822 740 850z" fill="#2b8a3e"/><path d="M776 880q6-6 14-4M822 874q8 2 10 8" fill="none" stroke="#e8590c" stroke-width="5"/>
+    </g>
+  </svg>
+# endmacro
+
+## A plate at the table: who it is, how often they went for more, and what they pay.
+# macro plate(row)
+  <span class="nt-plate" style="--letters: {{row.persona.nick.split()|map('length')|max}}"><b>{{row.persona.nick}}</b>{% if row.state == 'in' and row.odds %}<small>{{row.odds}}</small>{% endif %}</span>
+# endmacro
+
+# macro bullets(row)
+  <span class="nt-bullets" aria-hidden="true">{% for n in range([row.bullets, 7]|min) %}<i class="is-{{(row.n + loop.index0) % 4}}"></i>{% endfor %}</span>
+# endmacro
+
+## Everybody at the table. cookie: where the owner is right now, if anywhere.
+# macro table(show)
+  <div class="nt-set nt-table" style="--of: {{show.table|length or 1}}">
+    {{cellar(show.pub)}}
+    # if show.cookie and show.cookie.out and show.cookie.out.place != 'crowd'
+      <button type="button" class="nt-owner is-{{show.cookie.out.place}}" data-nt-owner aria-label="?" tabindex="-1">{{owner()}}</button>
+    # endif
+    <ol class="nt-seats">
+      # for row in show.table
+        <li class="nt-seat is-{{row.state}}" id="nt-seat-{{row.n}}" style="--at: {{loop.index0}}">
+          <span class="nt-head">{{cast.face(row.persona)}}</span>
+          # if row.state == 'out'
+            <em>{{'MASHED' if row.mashed else 'GONE HOME'}}</em>
+          # elif row.state == 'due'
+            <em class="is-due">ON THE WAY</em>
+          # endif
+        </li>
+      # endfor
+    </ol>
+    {{felt()}}
+    <ol class="nt-seats is-front" aria-hidden="true">
+      # for row in show.table
+        <li class="nt-seat is-{{row.state}}" id="nt-plate-{{row.n}}" style="--at: {{loop.index0}}">{{bullets(row)}}{{plate(row)}}</li>
+      # endfor
+    </ol>
+    <div class="nt-lamp" aria-hidden="true"><svg viewBox="0 0 460 260"><path d="M230 0V96" stroke="{{INK}}" stroke-width="7"/><g {{LINE|safe}}><path d="M196 96h68l12 26h-92z" fill="#495057"/><path d="M184 122h92q94 26 112 92H72q18-66 112-92z" fill="#2b8a3e"/><path d="M72 214h316v14H72z" fill="#ffd43b"/></g><path d="M196 142q-52 20-70 54" fill="none" stroke="#8ce99a" stroke-width="7" stroke-linecap="round"/></svg></div>
+  </div>
+# endmacro
+
+## The back door. Whoever watches from home keeps watch here, around the fire.
+# macro door(show)
+  <div class="nt-set nt-door">
+    <svg class="nt-art" viewBox="0 0 1600 900" aria-hidden="true">
+      {{wall('nt-wall-door', 700)}}
+      <path d="M-900 690H2500V900H-900z" fill="#495057"/><path d="M-900 690H2500" stroke="{{INK}}" stroke-width="10"/><path class="nt-snow" d="M-900 714Q-300 690 300 712T1300 706 2500 712V742Q1700 722 1100 744T-100 736 -900 744z" fill="#f8f9fa"/>
+      {{art.pub(show.pub)}}
+      <g {{LINE|safe}}>
+        ## The door, with its slot.
+        <path d="M640 690V232H960V690z" fill="#343a40"/><path d="M668 690V260H932V690z" fill="#868e96"/>
+        # for y in (284, 470, 664)
+          <path d="M690 {{y}}h2M800 {{y}}h2M908 {{y}}h2" stroke="#ced4da" stroke-width="11"/>
+        # endfor
+        <rect x="726" y="330" width="148" height="46" rx="6" fill="#212529"/><path d="M892 482v56" stroke-width="14"/><path d="M770 176h60l22 34H748z" fill="#495057"/>
+        ## The way down from the roof, and what nobody took out.
+        <path d="M1130 0V430H1420V0M1130 210H1420M1130 420H1420M1160 210L1330 0M1390 420L1220 210" fill="none" stroke-width="13"/><path d="M1182 420V600M1246 420V600M1182 460H1246M1182 506H1246M1182 552H1246" fill="none" stroke-width="9"/>
+        <path d="M1290 690L1276 530H1530L1516 690z" fill="#2b8a3e"/><path d="M1264 500H1542V532H1264z" fill="#37b24d"/><path d="M1340 500Q1336 466 1370 470 1390 442 1420 466 1456 456 1458 500z" fill="#343a40"/>
+      </g>
+      <g class="nt-peep"><rect x="752" y="341" width="30" height="24" rx="11" fill="#fff"/><rect x="818" y="341" width="30" height="24" rx="11" fill="#fff"/><g><rect x="762" y="348" width="11" height="13" rx="5"/><rect x="828" y="348" width="11" height="13" rx="5"/></g></g>
+      <path class="nt-cone" d="M770 208H830L1010 700H590z"/>
+      <text x="1403" y="620" font-size="33" text-anchor="middle" fill="#fff">AVENUE P</text>
+    </svg>
+    <ol class="nt-gang" style="--of: {{[show.lookouts|length, 12]|min or 1}}">
+      # for one in show.lookouts[:12]
+        <li class="nt-look {{'is-me' if one.me}}" id="nt-look-{{one.id}}" style="--at: {{loop.index0}}" {% if one.whistle %}data-whistle="{{one.whistle}}"{% endif %}>{{lookout(one)}}</li>
+      # endfor
+    </ol>
+    <svg class="nt-barrel" viewBox="0 0 220 260" aria-hidden="true">
+      <g class="nt-fire"><path d="M40 118Q26 72 62 52 60 26 88 6 92 36 116 44 118 20 140 12 138 44 166 58 196 78 180 118z" fill="#f76707"/><path d="M66 118Q58 84 86 72 90 48 108 40 112 66 136 74 160 90 150 118z" fill="#ffd43b"/></g>
+      <g {{LINE|safe}}><path d="M34 112H186L176 252H44z" fill="#495057"/><ellipse cx="110" cy="112" rx="76" ry="15" fill="#fd7e14"/><path d="M38 160H182M41 208H179" fill="none"/><path d="M84 176h14v14H84zM122 224h14v12h-14z" fill="#fd7e14" stroke-width="4"/></g>
+    </svg>
+  </div>
+# endmacro
+
+## One of those outside: the face of their account, or a potato for whoever isn't to know.
+# macro lookout(one)
+  <span class="nt-coat" aria-hidden="true"><svg viewBox="0 0 120 130"><g {{LINE|safe}}><path d="M6 134Q0 60 34 44H86Q120 60 114 134z" class="nt-coat-{{one.n % 5}}"/><path d="M30 46Q60 66 90 46L94 62Q60 84 26 62z" class="nt-scarf-{{one.n % 4}}"/></g></svg></span>
+  # if one.photo
+    <img src="{{one.photo}}" alt="" width="64" height="64">
+  # else
+    <span class="nt-spud" aria-hidden="true"></span>
+  # endif
+  {{art.hat(one.hat)}}
+  # if one.name
+    <b>{{one.name}}</b>
+  # endif
+  <span class="nt-note bi bi-music-note-beamed" aria-hidden="true"></span>
+# endmacro
+
+## The way there: a bridge, a taxi and very little snow. dawn: the same, hours later.
+# macro street(id='night', who=none)
+  <div class="nt-set nt-street is-{{id}}">
+    <svg class="nt-art" viewBox="0 0 1600 900" aria-hidden="true">
+      {{art.sky('nt-sky-street-' ~ id)}}
+      <rect class="nt-moon" x="930" y="90" width="104" height="104" rx="46"/>
+      {{art.skyline('nt-far-street-' ~ id)}}
+      <path class="nt-water" d="M-900 700H2500V900H-900z"/>
+      <g stroke="{{INK}}" stroke-linejoin="round" stroke-linecap="round" fill="none">
+        # for n in (-1, 0, 1, 2)
+          # set x = 330 + n * 940
+          <path d="M{{x}} 210Q{{x + 470}} 690 {{x + 940}} 210" stroke-width="13"/>
+          # for step in range(1, 12)
+            # set part = step / 12
+            # set y = 210 + 960 * part * (1 - part)
+            <path d="M{{x + part * 940}} {{y}}V640" stroke-width="4"/><rect class="nt-bulb is-{{step % 3}}" stroke="none" x="{{x + part * 940 - 5}}" y="{{y - 5}}" width="11" height="11" rx="5"/>
+          # endfor
+          <path d="M{{x - 58}} 900V190H{{x + 58}}V900" fill="#495057" stroke-width="10"/><path d="M{{x - 30}} 640V300Q{{x - 30}} 262 {{x - 4}} 246 V640zM{{x + 30}} 640V300Q{{x + 30}} 262 {{x + 4}} 246V640z" class="nt-arch" stroke-width="8"/><path d="M{{x - 72}} 190H{{x + 72}}V168H{{x - 72}}z" fill="#868e96" stroke-width="9"/>
+        # endfor
+        <path d="M-900 640H2500V736H-900z" fill="#343a40" stroke-width="10"/>
+      </g>
+      <path d="M-900 688H2500" stroke="#ffd43b" stroke-width="6" stroke-dasharray="80 56"/>
+      <g {{LINE|safe}}><path d="M684 552V452H996V552z" fill="#2b8a3e"/><path d="M764 552V640M916 552V640" stroke-width="14"/></g>
+      <text x="840" y="494" font-size="35" text-anchor="middle" fill="#fff">BROOKLYN</text><text x="840" y="530" font-size="19" text-anchor="middle" fill="#d3f9d8">They know that you’re coming</text>
+    </svg>
+    <div class="nt-ride" aria-hidden="true">
+      # if who
+        <span class="nt-rider">{{cast.face(who)}}</span>
+      # endif
+      {{art.taxi('AVE P')}}
+    </div>
+  </div>
+# endmacro
+
+## How it looks for everybody, the way that they write it on a wall.
+# macro board(show)
+  <div class="nt-board-in">
+    <p class="nt-title">THE LINE</p>
+    <ol>
+      # for row in show.line
+        <li class="is-{{row.state}}"><b>{{row.persona.nick}}</b><i></i><span>{{row.odds if row.state == 'in' else '–' if row.state == 'due' else 'MASHED' if row.mashed else 'HOME'}}</span></li>
+      # endfor
+    </ol>
+    <p class="nt-heat" role="img" aria-label="{{show.heat}}/5">{% for n in range(5) %}<svg viewBox="0 0 40 40" class="{{'is-lit' if n < show.heat}}" aria-hidden="true"><path d="M20 3l5 12 13 1-10 8 3 13-11-7-11 7 3-13L2 16l13-1z"/></svg>{% endfor %}</p>
+  </div>
+# endmacro
+
+## What they have on one of them, in a drawer downtown.
+# macro file(row)
+  <article class="nt-file" id="nt-file-{{row.n}}" data-nt-file>
+    <div class="nt-mug" style="--letters: {{row.persona.nick.split()|map('length')|max}}"><span>{{cast.face(row.persona)}}</span><p><b>{{row.persona.nick}}</b></p><em aria-hidden="true">{{{'in': 'BACK IN TOWN', 'due': 'WANTED', 'out': 'MASHED' if row.mashed else 'GONE HOME'}[row.state]}}</em></div>
+    <div class="nt-facts">
+      <p class="nt-case">FILE No. {{row.case}}</p>
+      <p class="nt-name">{{row.persona.first}} {{row.persona.last}}</p>
+      <p class="nt-from"><small>FROM</small> <span class="fi fi-{{row.persona.flag}}" aria-hidden="true"></span> {{row.country}}</p>
+      <p class="nt-holds"><small>HAND</small> {% for card in row.persona.cards %}<span class="nt-card {{'is-red' if card.red}}" role="img" aria-label="{{card.name}}">{{card.rank}}<span class="bi bi-suit-{{card.suit}}-fill" aria-hidden="true"></span></span>{% endfor %} <i>{{row.persona.called}}</i></p>
+      <p class="nt-press">{{row.press[0]}}</p>
+    </div>
+  </article>
+# endmacro
+
+## The end. Everybody plays themselves.
+# macro credits(show)
+  <div class="nt-roll" style="--long: {{28 + 2 * show.table|length + show.watched|length}}s">
+    <p class="nt-champ">THE REUNION</p>
+    <h3>{{'LAST SEEN IN A TAXI, WITH ALL THE CHIPS'}}</h3>
+    <p class="nt-champ">{{'%s “%s” %s'|format(show.champion.persona.first, show.champion.persona.nick, show.champion.persona.last) if show.champion else 'NOBODY'}}</p>
+    # if not show.champion
+      <p>They all went home even. It has never happened before.</p>
+    # endif
+    <h3>THE OLD GANG</h3>
+    # for row in show.table if row.state != 'due'
+      <p>{{row.persona.nick}} <b>as {{'themselves' if loop.index is odd else 'usual'}}</b></p>
+    # endfor
+    <h3>LOOKOUTS</h3>
+    # for name in show.watched
+      <p>{{name}}</p>
+    # else
+      <p>You</p>
+    # endfor
+    # if show.peak > 1
+      <p><b>{{show.peak}}</b> at the same time, and nobody was caught</p>
+    # endif
+    # if show.cookie and show.cookie.score
+      <h3>COOKIES</h3>
+      <p>Us <b>{{show.cookie.score[0]}}</b> · The table <b>{{show.cookie.score[1]}}</b></p>
+      <p>They still don’t know.</p>
+    # endif
+    <h3>DRINKS BY</h3>
+    <p>{{show.pub}}, on Avenue P. Nobody has paid.</p>
+    <h3>POTATOES BY</h3>
+    <p>{{show.owner.first}} “{{show.owner.nick}}” {{show.owner.last}}</p>
+    <h3>NO POTATO WAS HARMED</h3>
+    <p>One was mashed, at midnight.</p>
+    <h3>HAPPY {{show.year}}</h3>
+    <p>For the good old times.</p>
+  </div>
+# endmacro
