@@ -52,6 +52,17 @@
     padding: 0;
     font-size: 23px;
   }
+  &.is-dealt {
+    align-content: center;
+    gap: 1px;
+    color: var(--oc-yellow-4);
+    font-size: 15px;
+    line-height: 1.05;
+    white-space: nowrap;
+    b {
+      font-weight: 800;
+    }
+  }
 }
 
 /* The first time that somebody sees this match, it comes in from the left. */
@@ -373,5 +384,8 @@
 @container tune-in (max-width: 149px) {
   .tune-in-go {
     display: none;
+  }
+  .tune-in-clock.is-dealt {
+    font-size: 13px;
   }
 }

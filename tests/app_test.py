@@ -35432,16 +35432,21 @@ class AppTest(unittest.TestCase):
       self.assertEqual((fresh().status, fresh().actions), ('open', []))
       self.run_tasks()
       del sent[:]
-      # From there on everybody who is coming hears it, once, and sees the table.
+      # From there on everybody who is coming hears it, once, and sees the table. The host
+      # too: the button may be on another screen than their phone.
       self.login(self.alice)
       self.assertIn('Έρχονται 2: Alice, Bob', read())
       self.act(url, do='begin')
       self.act(url, do='begin')
       self.run_tasks()
       self.assertEqual(fresh().status, 'live')
-      ((where, data, _more),) = sent
-      self.assertTrue(where.endswith('/bob'))
-      self.assertEqual((data['title'], data['body']), ('Shuffle up and deal!', 'Ξεκινήσαμε'))
+      self.assertEqual(
+        [(where.split('/')[-1], data['title'], data['body']) for where, data, _more in sent],
+        [
+          (name.lower(), 'Shuffle up and deal!', 'Καλή τύχη, %s!' % name)
+          for name in ('Alice', 'Bob')
+        ],
+      )
       self.act(url, do='buy', player=alice, amount='20')
       self.assertEqual(fresh().pot, 2000)
       self.login(self.bob)
@@ -35450,6 +35455,87 @@ class AppTest(unittest.TestCase):
       self.login(self.carol)
       self.assertIn('Επίσημη πρόσκληση', read())
       self.assertIn('class="poker-table', self.act(url, do='yes'))
+
+  def test_poker_the_announcer_comes_before_a_special_night(self):
+    from importlib import import_module
+    from unittest import mock
+
+    import announcer
+
+    sent = self.mock_webpush()
+    self.poker_players()
+    self.special_days()
+    self.subscribe(self.alice, self.bob)
+    night_db = self.new_year_night()
+    url = '/poker/2026/'
+    self.login(self.alice)
+    for user_db in (self.bob, self.carol):
+      self.act(url, do='guest', user=user_db.key.id())
+    self.send_news(night_db)
+    self.act(url, do='yes', user=self.bob.key.id())
+    self.run_tasks()
+    del sent[:]
+    when = lambda: self.fresh(night_db).curtain  # noqa: E731
+    room = '/room/%s/now/' % self.room_key(night_db)
+
+    def finds(user_db):
+      self.login(user_db)
+      response = self.client.get(url)
+      self.assertEqual(response.status_code, 200)
+      return [what in response.text for what in ('data-deal-try', 'class="deal"', announcer.VIDEO)]
+
+    # Whoever runs it can see before the night how it will start, and that tells nobody.
+    for user_db, sees in ((self.alice, True), (self.admin, True), (self.bob, False)):
+      self.assertEqual(finds(user_db), [sees] * 3, user_db.username)
+    self.login(self.alice)
+    page = self.page(url)
+    self.assertIn('Στο «deal» χτυπάνε τα κινητά: Alice, Bob', page)
+    self.assertIn('href="%s"' % announcer.URL, page)
+    self.assertIn('World Series of Poker, YouTube', page)
+
+    with mock.patch.object(import_module('control.poker'), 'datetime', wraps=datetime) as clock:
+      # Nobody announces a night that can't start yet, or one of somebody else.
+      clock.utcnow.return_value = datetime(2026, 12, 31, 23, 59)
+      self.act(url, do='curtain', gone='0')
+      self.assertIsNone(when())
+      now = clock.utcnow.return_value = datetime(2027, 1, 1, 0, 3)
+      self.login(self.bob)
+      self.act(url, do='curtain', gone='0')
+      self.assertIsNone(when())
+      # The screens in the room go by the moment that he began, as the host's screen has it.
+      self.login(self.alice)
+      for gone, seconds in (('0', 0), ('1.5', 1.5), ('-3', 0), ('4000', 60)):
+        self.act(url, do='curtain', gone=gone)
+        self.assertEqual(when(), now - timedelta(seconds=seconds))
+      with self.room_at(2027, 1, 1, 0, 3):
+        says = self.client.get(room).get_json()
+        self.assertEqual((says['status'], says['began']), ('open', None))
+        self.assertEqual(says['now'] - says['curtain'], 60 * 1000)
+      # They stop him, and nothing has happened.
+      self.act(url, do='curtain', gone='')
+      self.assertIsNone(when())
+      self.run_tasks()
+      self.assertEqual((self.fresh(night_db).status, sent), ('open', []))
+      # His last words are the start of it, and only they ring.
+      self.act(url, do='curtain', gone='0.4')
+      clock.utcnow.return_value = began = now + timedelta(seconds=40)
+      self.act(url, do='begin')
+      self.run_tasks()
+      self.assertEqual(self.fresh(night_db).began, began)
+      self.assertEqual(
+        sorted(where.split('/')[-1] for where, _data, _more in sent), ['alice', 'bob']
+      )
+      # From there on he has nothing to say, and there is nothing to rehearse.
+      self.act(url, do='curtain', gone='0')
+      self.assertEqual(when(), now - timedelta(seconds=0.4))
+      self.assertEqual(finds(self.alice), [False] * 3)
+      # Every page of the night that is open gets its confetti, with good luck by name.
+      epoch = int(began.replace(tzinfo=UTC).timestamp() * 1000)
+      for user_db, luck in ((self.bob, 'Καλή τύχη, Bob!'), (self.admin, 'Καλή τύχη σε όλους!')):
+        self.login(user_db)
+        self.assertIn(
+          'data-began="%d" data-now="%d" data-luck="%s"' % (epoch, epoch, luck), self.page(url)
+        )
 
   def test_poker_the_seats_and_the_max_of_a_special_night_are_behind_the_edit_button(self):
     self.poker_players()
@@ -36236,11 +36322,62 @@ class AppTest(unittest.TestCase):
     with self.tv_at(22, 30):
       self.assertEqual(clock(dave), '2027-01-01T00:00:00Z')
       self.assertEqual(asks(tag)[0], 200)
-    # The table has the night itself on its phones.
+      _status, tag = asks()
+    # The game comes in as something new, with the words that it began with for a while. The
+    # table has the night itself on its phones.
+    night_db = self.tv_tap(night_db)
+    night_db.began = datetime(2027, 1, 1, 0, 2)
+    night_db.put()
+    dealt = lambda: re.findall(r'<b>(SHUFFLE UP|AND DEAL!)</b>', self.page('/clubs/'))  # noqa: E731
+    with self.tv_at(0, 2, 30, day=32):
+      self.login(dave)
+      self.assertEqual(dealt(), ['SHUFFLE UP', 'AND DEAL!'])
+      self.assertIn('data-ref="night-2027-on"', self.page('/clubs/'))
+      status, fresh = asks(tag)
+      self.assertEqual((status, asks(fresh)), (200, (204, None)))
+      self.assertIsNone(clock(self.bob))
+      self.assertEqual(dealt(), [])
+      self.assertIsNone(clock(self.carol))
     self.tv_tap(night_db, (0, 'buy', 0), (1, 'buy', 1))
     with self.tv_at(1, day=32):
       self.assertEqual(clock(dave), '')
+      self.assertEqual((dealt(), asks(fresh)[0]), ([], 200))
       self.assertIsNone(clock(self.bob))
+
+  def test_the_announcer_comes_before_the_table_on_the_channel(self):
+    import html
+
+    import announcer
+
+    night_db = self.tv_night('Nikos')
+    dave = self.member_of('dave', 'poker')
+    room = '/room/%s/tv/' % self.room_key(night_db)
+
+    def settings(path='/tv/'):
+      page = self.page(path)
+      return page, json.loads(html.unescape(re.search(r'data-tv-night="([^"]*)"', page)[1]))
+
+    self.login(dave)
+    with self.tv_at(22, 30):
+      page, says = settings()
+      self.assertEqual((says['deal']['video'], says['opened']), (announcer.VIDEO, None))
+      # The player is there only once he is on, and the link to his video under it.
+      self.assertNotIn('<iframe', page)
+      self.assertIn('data-nt-final', page)
+      self.assertIn('href="%s"' % announcer.URL, page)
+      self.assertIn('data-opened=""', self.page('/tv/night/'))
+    night_db = self.tv_tap(night_db)
+    night_db.began = began = datetime(2027, 1, 1, 0, 2)
+    night_db.put()
+    epoch = int(began.replace(tzinfo=UTC).timestamp() * 1000)
+    with self.tv_at(0, 3, day=32):
+      self.assertEqual(settings()[1]['opened'], epoch)
+      self.assertIn('data-opened="%d"' % epoch, self.page('/tv/night/'))
+    # A screen in the room has the real one next to it.
+    with self.tv_at(0, 3, day=32), self.room_at(2027, 1, 1, 0, 3):
+      page, says = settings(room)
+      self.assertIsNone(says['deal'])
+      self.assertEqual(re.findall('data-nt-final|youtube', page), [])
 
   def test_what_only_the_viewers_of_a_poker_night_find(self):
     import poker_cookies
@@ -36311,6 +36448,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('<b>1:00 AM AND SUNRISE</b>', self.page('/tv/'))
       self.assertEqual(self.client.get('/tv/night/').status_code, 200)
       self.assertEqual('is-night is-demo' in self.page('/clubs/'), act != 'over')
+      self.assertEqual('SHUFFLE UP' in self.page('/clubs/'), act == 'room')
       self.assertEqual('data-at=' in self.page('/tv/night/spots/'), act not in ('room', 'over'))
       # Their other browser and everybody else have the usual programme.
       self.assertFalse(self.watches())
@@ -36439,6 +36577,7 @@ class AppTest(unittest.TestCase):
           'starts': epoch(2027, 1, 1),
           'zone': 2 * 60 * 60 * 1000,
           'status': 'open',
+          'curtain': None,
           'began': None,
           'tv': False,
           'airs': epoch(2026, 12, 31, 21),

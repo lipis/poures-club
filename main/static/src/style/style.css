@@ -96,6 +96,7 @@
 @import './poker-tv.css';
 @import './poker-tv-spots.css';
 @import './poker-tv-page.css';
+@import './poker-tv-final.css';
 @import './kids-countdown.css';
 @import './tv-window.css';
 @import './tv-bells.css';
@@ -103,6 +104,7 @@
 @import './poker.css';
 @import './poker-invite.css';
 @import './poker-bags.css';
+@import './deal-show.css';
 @import './poker-letter.css';
 @import './poures-chips.css';
 @import './poker-house.css';
