@@ -5370,6 +5370,7 @@ DA = {
   'Το συμβόλαιο το έγραψε AI. Το υπογράφει άνθρωπος.': 'Kontrakten er skrevet af en AI. Et menneske skriver under.',
   'Το συμβόλαιο έχει 42.195 λέξεις. Οι υπόλοιπες είναι στη διαδρομή.': 'Kontrakten er på 42.195 ord. Resten af dem er ude på ruten.',
   'Στην ανηφόρα αλλάζεις ταχύτητα, όχι γνώμη.': 'På bakken skifter man gear, ikke mening.',
+  'Το μονοπάτι βγάζει κάπου. Συνήθως.': 'Stien fører et sted hen. Som regel.',
   'Τον πρώτο γύρο τον κερνάει η διοίκηση. Η διοίκηση είσαι εσύ.': 'Første omgang er på ledelsens regning. Ledelsen er dig.',
   'Όταν τελειώνεις κάτι, λες «Job’s done!».': 'Når du er færdig med noget, siger du “Job’s done!”.',
   'Αν κάτι πάει στον τοίχο, συνεχίζουμε.': 'Hvis noget rammer væggen, spiller vi videre.',

@@ -6023,6 +6023,7 @@ EN = {
   'Το συμβόλαιο το έγραψε AI. Το υπογράφει άνθρωπος.': 'An AI wrote this contract. A human signs it.',
   'Το συμβόλαιο έχει 42.195 λέξεις. Οι υπόλοιπες είναι στη διαδρομή.': 'This contract has 42,195 words. The rest of them are out on the course.',
   'Στην ανηφόρα αλλάζεις ταχύτητα, όχι γνώμη.': 'On a climb you change gears, not your mind.',
+  'Το μονοπάτι βγάζει κάπου. Συνήθως.': 'The path leads somewhere. Usually.',
   'Τον πρώτο γύρο τον κερνάει η διοίκηση. Η διοίκηση είσαι εσύ.': 'The first round is on the management. The management is you.',
   'Όταν τελειώνεις κάτι, λες «Job’s done!».': 'When you finish something, you say “Job’s done!”.',
   'Αν κάτι πάει στον τοίχο, συνεχίζουμε.': 'If something hits the wall, we play on.',

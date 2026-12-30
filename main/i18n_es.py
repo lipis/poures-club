@@ -5370,6 +5370,7 @@ ES = {
   'Το συμβόλαιο το έγραψε AI. Το υπογράφει άνθρωπος.': 'Este contrato lo escribió una IA. Lo firma una persona.',
   'Το συμβόλαιο έχει 42.195 λέξεις. Οι υπόλοιπες είναι στη διαδρομή.': 'Este contrato tiene 42.195 palabras. Las demás están en el recorrido.',
   'Στην ανηφόρα αλλάζεις ταχύτητα, όχι γνώμη.': 'En la subida se cambia de marcha, no de idea.',
+  'Το μονοπάτι βγάζει κάπου. Συνήθως.': 'El sendero lleva a algún sitio. Normalmente.',
   'Τον πρώτο γύρο τον κερνάει η διοίκηση. Η διοίκηση είσαι εσύ.': 'La primera ronda la paga la dirección. La dirección eres tú.',
   'Όταν τελειώνεις κάτι, λες «Job’s done!».': 'Cuando terminas algo, dices «Job’s done!».',
   'Αν κάτι πάει στον τοίχο, συνεχίζουμε.': 'Si algo da en la pared, seguimos.',
