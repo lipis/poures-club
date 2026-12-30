@@ -729,6 +729,21 @@ def ride(viewer):
   )
 
 
+@spot('regulars', clubs.BULLDOGS, 'THE USUAL', 'Μετά τη δουλειά')
+def regulars(viewer):
+  """The pub of the Bulldogs, that isn't on any map here. The same for all of us: nothing of
+  who is in there, or when."""
+  why = _('Το βλέπεις γιατί όλοι έχουν ένα τέτοιο μαγαζί. Αυτό είναι των Bulldogs.')
+  if clubs.BULLDOGS in viewer.clubs:
+    why = _('Το βλέπεις γιατί το ποτήρι σου σε περιμένει στο ράφι.')
+  return dict(
+    near=viewer.near(club=clubs.BULLDOGS),
+    url=flask.url_for('club_bulldogs'),
+    why=why,
+    news='Bulldogs: %s' % _('Τα συνηθισμένα;'),
+  )
+
+
 @spot('vhs', clubs.WARCRAFT, 'WORK WORK', 'Από το αρχείο')
 def vhs(viewer):
   founder = bool(viewer.member_db and viewer.member_db.founder)
