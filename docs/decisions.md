@@ -111,6 +111,9 @@ The short list. If you want to change something here, talk about it first.
 - **The kids' channel asks for nothing.** No ads, no bets, no names, and nobody has to read.
 - **The ads on Poures TV are ours.** They are news of the clubs, with no advertiser behind
   them. They are picked for whoever watches, and nobody fills in what they like.
+- **A work of art on Poures TV needs no reason.** It has nothing to do with us, and it says so.
+  All of them belong to everybody: whoever painted them died more than seventy years ago. Of
+  Picasso's there is nothing before 2044, only a canvas of ours in his manner.
 - **Music is of whoever made it.** A song is on Poures TV only once they have said yes to that
   one song, nobody can say it in their place, and they can take it back. The channel plays 30
   seconds of it, and only for whoever has tapped it.

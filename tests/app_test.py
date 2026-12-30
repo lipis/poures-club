@@ -7444,11 +7444,14 @@ class AppTest(unittest.TestCase):
     self.assertEqual(tv_desk.changes(), {})
 
   def test_the_control_room_says_nothing_of_what_is_only_for_some(self):
+    import random
+
     self.tv_night()
     director = self.director()
 
     def seen():
       """The whole page of the director, and the room of an admin, who may know."""
+      random.seed(7)  # an ad that is another one every time is the same one here
       pages = []
       for user_db in (director, self.admin):
         self.login(user_db)
@@ -28298,7 +28301,7 @@ class AppTest(unittest.TestCase):
     neo = self.member_of('neo')  # signed in, and in no club
     everybody = {'news', 'movie', 'weather', 'wanted', 'watch', 'perfume', 'archive'}
     everybody |= {'chess', 'run', 'ride', 'air', 'vhs', 'agents', 'winner', 'poures', 'smash'}
-    everybody |= {'champion', 'title_match', 'regulars', 'crazy', 'figure'}
+    everybody |= {'champion', 'title_match', 'regulars', 'crazy', 'figure', 'painting'}
     crew = everybody | {'birthday', 'pub'}
     for user_db, wanted in (
       (None, everybody | {'bet'}),
@@ -28406,7 +28409,7 @@ class AppTest(unittest.TestCase):
       user_db.key.delete()
     self.bob.elo = float(self.config.START_ELO)
     self.bob.put()
-    always = {'watch', 'vhs', 'agents', 'regulars', 'winner', 'poures', 'smash'}
+    always = {'watch', 'vhs', 'agents', 'regulars', 'winner', 'poures', 'smash', 'painting'}
     self.assertEqual(set(self.ads_for()), always)
     self.assertEqual(self.on_the_channel(self.app.test_client()), '')
 
@@ -28755,6 +28758,64 @@ class AppTest(unittest.TestCase):
     legends = {'/rafa/', '/roger/', '/nole/', '/magnus/', '/kipchoge/'}
     self.assertEqual(seen[False], {self.at('foodie'), *legends})
     self.assertEqual(seen[True], {*seen[False], '/gus/'})
+
+  def test_the_works_of_art_of_poures_tv(self):
+    """They come out of nowhere at the end of a break, and none is like the rest of it."""
+    import flask
+    import i18n
+    import paintings
+    import tv_desk
+
+    def names(text):
+      return re.findall(r'<p class="ts-head">(.*?)</p>', text)
+
+    def at_the_breaks(user_db=None):
+      with self.nobody_has_asked():
+        text = self.tv('/tv/programme/', user_db).text
+      found = re.search(r'<template data-tv-art>(.*?)</template>', text, re.S)
+      return names(found[1]) if found else []
+
+    ours = 'Πατάτα σε λάδι'
+    titles = [one.title for one in paintings.ALL]
+    [closed] = [one.title for one in paintings.ALL if one.is_closed]
+    [carols] = [one.title for one in paintings.ALL if one.is_christmas]
+    with self.on_day(date(2026, 12, 30)):
+      self.assertEqual(at_the_breaks(self.alice), [ours, *titles])
+      self.assertEqual(at_the_breaks(), [ours, *(one for one in titles if one != closed)])
+    with self.on_day(date(2027, 1, 8)):
+      self.assertEqual(at_the_breaks(self.alice), [ours, *(one for one in titles if one != carols)])
+
+    # A few together are a show: the same all day long, and others the next day.
+    days = []
+    for day in (date(2027, 1, 8), date(2027, 1, 8), date(2027, 1, 9)):
+      with self.on_day(day):
+        first, *others = names(self.programme()[0]['gallery'])
+      self.assertEqual(first, ours)
+      self.assertEqual(len(set(others)), 4)
+      days.append(others)
+    self.assertEqual(days[0], days[1])
+    self.assertNotEqual(days[1], days[2])
+
+    # Whatever the label says is in every language. There is no reason and no link, and nothing
+    # of Picasso's own: only the manner is his.
+    gallery = importlib.import_module('control.tv_gallery')
+    for lang in i18n.LANGUAGES:
+      with self.app.test_request_context('/'), self.on_day(date(2026, 12, 30)):
+        flask.g.lang = lang
+        pictures = gallery.pictures(self.tv_viewer(self.alice))
+        page = flask.render_template('tv/spots.html', spots=pictures)
+      self.assertEqual(len(names(page)), len(paintings.ALL) + 1)
+      self.assertNotRegex(page, r'None|href=', lang)
+      self.assertEqual(page.count('Picasso') + page.count('Πικάσο') + page.count('Пикассо'), 1)
+      if lang != 'el':
+        self.assertEqual(re.findall('[α-ωά-ώ]+', page), [], lang)
+
+    # Whoever runs the channel can do without them, one way or the other.
+    tv_desk.turn('spot', 'painting', False, self.carol)
+    self.assertEqual(at_the_breaks(), [])
+    self.assertIn('gallery', self.programme()[0])
+    tv_desk.turn('show', 'gallery', False, self.carol)
+    self.assertNotIn('gallery', self.programme()[0])
 
   def test_poker_is_on_no_tv_but_ours(self):
     """Not the channel, not one of its shows, and not a word anywhere else."""
