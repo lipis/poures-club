@@ -7398,6 +7398,12 @@ class AppTest(unittest.TestCase):
       # It says no more about the band than the channel does.
       for name in ('hoebe', 'οίβη', self.at('band'), 'Backstage'):
         self.assertNotIn(name, page)
+      # Whoever gets the link sees the T-shirt before they open it.
+      page = self.signed_in(None).get('/tv/tour/').text
+      self.assertIn('og:image" content="http://localhost/tv/tour/link.jpg"', page)
+      picture = self.client.get('/tv/tour/link.jpg')
+      self.assertEqual(picture.mimetype, 'image/jpeg')
+      self.assertLess(len(picture.data), 300_000)
       self.assertEqual(self.client.get('/tv/tour/%s/' % id).status_code, 405)
       self.signed_in(singer)
       self.backstage('gig/%s/' % id)

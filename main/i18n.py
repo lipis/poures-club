@@ -1897,6 +1897,7 @@ EN = {
   'Έρχονται {n} από εμάς': '{n} of us are coming',
   'Ήταν εκεί 1 από εμάς': '1 of us was there',
   'Ήταν εκεί {n} από εμάς': '{n} of us were there',
+  'Θα έρθω': "I'm joining",
   'Ήμουν εκεί': 'I was there',
   'Αυτή η συναυλία κατέβηκε.': 'That concert has been taken down.',
   'Το T-shirt σου': 'Your T-shirt',

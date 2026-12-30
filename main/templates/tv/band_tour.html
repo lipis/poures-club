@@ -14,8 +14,9 @@
   </form>
 # endmacro
 
-# macro face(user_db)
-  <img class="avatar" src="{{user_db.avatar_url_size(64)}}" alt="{{user_db.nickname}}" title="{{user_db.nickname}}" width="32" height="32" loading="lazy">
+## alt: who it is, but for where their name is next to it.
+# macro face(user_db, alt)
+  <img class="avatar" src="{{user_db.avatar_url_size(64)}}" alt="{{alt}}" title="{{user_db.nickname}}" width="32" height="32" loading="lazy">
 # endmacro
 
 # block content
@@ -36,9 +37,9 @@
                     {{still(one.spot)}}
                     <div class="ot-under">
                       # if me and not plays
-                        {{tap(one, _('Έρχομαι'))}}
+                        {{tap(one, _('Θα έρθω'))}}
                       # elif is_visitor
-                        <a class="btn ot-tap" href="{{url_for('signin', next=url_for('band_tour'))}}" hx-boost="false"><span class="bi bi-plus-lg" aria-hidden="true"></span> {{_('Έρχομαι')}}</a>
+                        <a class="btn ot-tap" href="{{url_for('signin', next=url_for('band_tour'))}}" hx-boost="false"><span class="bi bi-plus-lg" aria-hidden="true"></span> {{_('Θα έρθω')}}</a>
                       # endif
                       # if one.gig.url
                         <a class="btn ot-tickets" href="{{one.gig.url}}" target="_blank" rel="noopener"><span class="bi bi-ticket-perforated-fill" aria-hidden="true"></span> {{_('Εισιτήρια')}}</a>
@@ -50,7 +51,7 @@
                     # if one.fans and me
                       <ul class="ot-people" aria-label="{{_('Ποιοι έρχονται')}}">
                         # for fan in one.fans
-                          <li>{{face(fan)}} {{fan.nickname}}</li>
+                          <li>{{face(fan, '')}} {{fan.nickname}}</li>
                         # endfor
                       </ul>
                     # endif
@@ -69,7 +70,7 @@
                     <span class="ot-when">{{one.day.strftime('%d.%m.%y')}}</span>
                     <b>{{one.gig.where}}</b>
                     # if one.fans and me
-                      <span class="ot-faces" aria-label="{{_('Ποιοι ήταν εκεί')}}">{% for fan in one.fans[:8] %}{{face(fan)}}{% endfor %}{% if one.fans|length > 8 %}<small>+{{one.fans|length - 8}}</small>{% endif %}</span>
+                      <span class="ot-faces" aria-label="{{_('Ποιοι ήταν εκεί')}}">{% for fan in one.fans[:8] %}{{face(fan, fan.nickname)}}{% endfor %}{% if one.fans|length > 8 %}<small>+{{one.fans|length - 8}}</small>{% endif %}</span>
                     # endif
                     # if me and not plays
                       {{tap(one, _('Ήμουν εκεί'))}}

@@ -1641,6 +1641,7 @@ ES = {
   'Έρχονται {n} από εμάς': 'Vienen {n} de nosotros',
   'Ήταν εκεί 1 από εμάς': 'Estuvo 1 de nosotros',
   'Ήταν εκεί {n} από εμάς': 'Estuvieron {n} de nosotros',
+  'Θα έρθω': 'Me apunto',
   'Ήμουν εκεί': 'Estuve allí',
   'Αυτή η συναυλία κατέβηκε.': 'Ese concierto ya no está.',
   'Το T-shirt σου': 'Tu camiseta',

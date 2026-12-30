@@ -1641,6 +1641,7 @@ DA = {
   'Έρχονται {n} από εμάς': '{n} af os kommer',
   'Ήταν εκεί 1 από εμάς': '1 af os var der',
   'Ήταν εκεί {n} από εμάς': '{n} af os var der',
+  'Θα έρθω': 'Jeg kommer',
   'Ήμουν εκεί': 'Jeg var der',
   'Αυτή η συναυλία κατέβηκε.': 'Den koncert er taget ned.',
   'Το T-shirt σου': 'Din T-shirt',
