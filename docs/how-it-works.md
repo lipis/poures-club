@@ -379,6 +379,19 @@ most, and who sits in their box. What else they do in the club is at the end of 
 - **The notebook** is for the player and whoever sits in the box: what the matches say,
   each with a word from the coach. Whoever leaves the box doesn't see it any more.
 
+## Chess
+
+We play on chess.com, mostly with days for each move, and the page of the club has the
+ranking, the tables and every game.
+
+- **The games that are on** are there live, as on the broadcast of a tour: both of them on
+  camera, the board, and a clock that runs to the deadline of whoever is to move. It is at
+  most five minutes behind.
+- **Everybody plays under a flag,** any in the world. It starts as the one of their account
+  on chess.com, and one tap changes it.
+- **Every Monday** the new games come in by themselves, with Stockfish's opinion on how each
+  of them ended.
+
 ## Teams
 
 Any member can have a team behind them, for tennis, running or cycling. It sits in a

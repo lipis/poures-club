@@ -1,0 +1,395 @@
+/* The chess pages as on the broadcast of a tour (templates/macro/chess.html): a dark hall with
+   a chessboard for a floor, the players on camera with their clocks, and the board with the
+   evaluation bar. .chess-stage is the hall. The board and the flags are the same all over the
+   chess pages. */
+
+/* chess.com's default "Green" board (Lipis asked: it should remind us of the game there). The
+   one exception to Open Color on the site. */
+.chess-board {
+  display: grid;
+  grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 4px;
+  .sq {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+    &.light {
+      background: #eeeed2;
+    }
+    &.dark {
+      background: #769656;
+    }
+    /* The last move, tinted yellow like on chess.com. */
+    &.light.moved {
+      background: #f5f682;
+    }
+    &.dark.moved {
+      background: #b9ca43;
+    }
+  }
+  .pc {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+.chess-board-row {
+  display: flex;
+  gap: 3px;
+  .chess-board {
+    flex: 1;
+    min-width: 0;
+  }
+}
+/* The evaluation of the position: White's share from below, or from the top for whoever looks
+   from the side of Black. */
+.chess-eval {
+  position: relative;
+  flex: 0 0 9px;
+  overflow: hidden;
+  border: 1px solid var(--oc-gray-4);
+  border-radius: 3px;
+  background: var(--oc-gray-8);
+}
+.chess-eval-w {
+  position: absolute;
+  inset: auto 0 0;
+  background: var(--oc-gray-0);
+  .is-flipped > & {
+    inset: 0 0 auto;
+  }
+}
+/* What they play under (chess_profile.flag_of). */
+.chess-flag {
+  width: 16px;
+  height: 12px;
+  margin-right: 5px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--oc-gray-9) 12%, transparent);
+  vertical-align: 0;
+}
+
+.chess-stage {
+  --hall: color-mix(in srgb, var(--oc-teal-9) 26%, var(--oc-gray-9));
+  --lit: var(--oc-lime-4);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 18px;
+  padding: 24px;
+  border-radius: 22px;
+  background:
+    radial-gradient(60% 90% at 12% -20%, color-mix(in srgb, var(--oc-teal-4) 38%, transparent), transparent),
+    radial-gradient(60% 90% at 88% -20%, color-mix(in srgb, var(--oc-lime-4) 22%, transparent), transparent),
+    var(--hall);
+  color: var(--oc-white);
+  /* The floor. */
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    right: -30%;
+    bottom: 0;
+    left: -30%;
+    height: 340px;
+    background: repeating-conic-gradient(color-mix(in srgb, var(--oc-white) 9%, transparent) 0 25%, transparent 0 50%) 50% 100% / 132px 132px;
+    transform: perspective(520px) rotateX(62deg);
+    transform-origin: 50% 100%;
+    mask-image: linear-gradient(transparent, var(--oc-black) 90%);
+  }
+  @media (--phone) {
+    padding: 18px 12px;
+    border-radius: 18px;
+  }
+}
+.chess-stage .btn {
+  border: 1px solid color-mix(in srgb, var(--oc-white) 34%, transparent);
+  background: color-mix(in srgb, var(--oc-white) 12%, transparent);
+  color: var(--oc-white);
+  &:hover,
+  &:focus {
+    border-color: var(--lit);
+    background: color-mix(in srgb, var(--oc-white) 20%, transparent);
+    color: var(--oc-white);
+  }
+}
+.chess-stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-bottom: 16px;
+  h2 {
+    margin: 0;
+    color: inherit;
+    font-size: 22px;
+    font-weight: 900;
+  }
+}
+/* On air. */
+.chess-on-air {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--oc-red-8);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  .live-dot {
+    background: var(--oc-white);
+  }
+}
+.chess-stage-note {
+  margin: 14px 0 0;
+  color: color-mix(in srgb, var(--oc-white) 66%, transparent);
+  font-size: 13px;
+}
+
+/* A player on camera: the picture, and under it the plate with the name, white for White and
+   black for Black, and their clock. */
+.chess-cam {
+  --plate: var(--oc-gray-0);
+  --ink: var(--oc-gray-9);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--plate);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--oc-white) 18%, transparent), 0 14px 30px -14px var(--oc-black);
+  color: var(--ink);
+  &.is-black {
+    --plate: var(--oc-gray-9);
+    --ink: var(--oc-gray-0);
+  }
+  &.is-on {
+    box-shadow: 0 0 0 2px var(--lit), 0 14px 34px -12px color-mix(in srgb, var(--lit) 60%, transparent);
+  }
+  > figcaption {
+    display: grid;
+    gap: 6px;
+    align-content: center;
+    min-width: 0;
+    padding: 8px 10px 10px;
+  }
+}
+.chess-cam-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: 50% 28%;
+  background: var(--oc-gray-3);
+}
+.chess-cam-who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  .chess-flag {
+    flex: none;
+    margin: 0;
+  }
+  small {
+    margin-left: auto;
+    color: color-mix(in srgb, var(--ink) 66%, var(--plate));
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+/* What stands there on chess.com is GM. */
+.chess-title {
+  flex: none;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--oc-red-9);
+  color: var(--oc-white);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+}
+.chess-cam-name {
+  overflow: hidden;
+  color: inherit;
+  font-family: var(--font-family-display);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  &:is(a):hover,
+  &:is(a):focus {
+    color: inherit;
+    text-decoration: underline;
+  }
+}
+.chess-cam-note {
+  color: color-mix(in srgb, var(--ink) 66%, var(--plate));
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+/* The clock runs for whoever is to move, with how much is left under it, and stands still for
+   the other. */
+.chess-clock {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ink) 9%, var(--plate));
+  color: color-mix(in srgb, var(--ink) 62%, var(--plate));
+  font-family: var(--font-family-display);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  text-align: right;
+  white-space: nowrap;
+  > b {
+    font-weight: 700;
+  }
+  &.is-on {
+    background: var(--lit);
+    color: var(--oc-gray-9);
+    > b {
+      font-weight: 800;
+    }
+  }
+  &.is-late {
+    background: var(--oc-red-7);
+    color: var(--oc-white);
+  }
+  &.is-point {
+    font-size: 20px;
+    text-align: center;
+  }
+  > i {
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    background: color-mix(in srgb, currentcolor 18%, transparent);
+    > i {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: currentcolor;
+      transform-origin: 0 50%;
+    }
+  }
+}
+.is-won > figcaption > .is-point {
+  background: var(--lit);
+  color: var(--oc-gray-9);
+}
+
+/* The games that are on, up to four. */
+.chess-lives {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 26px 20px;
+  &.is-1 {
+    grid-template-columns: minmax(0, 860px);
+    justify-content: center;
+  }
+  &.is-4 {
+    @media (--tablet-up) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @media (--wide-up) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+}
+.chess-live {
+  container: chess-live / inline-size;
+  min-width: 0;
+}
+/* Where there is no room, a camera is a strip over the board and one under it. With more, the
+   board has both of them next to it, as tall as itself. */
+.chess-live-table {
+  display: grid;
+  gap: 8px;
+  .chess-cam {
+    grid-template: auto / 76px minmax(0, 1fr);
+  }
+  .chess-cam-photo {
+    height: 76px;
+    aspect-ratio: auto;
+  }
+  @container chess-live (min-width: 470px) {
+    grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1.75fr) minmax(0, 1fr);
+    gap: 10px;
+    .chess-cam {
+      grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    }
+    .chess-cam-photo {
+      height: 100%;
+    }
+  }
+}
+.chess-live-board {
+  display: block;
+  border-radius: 4px;
+  box-shadow: 0 18px 40px -18px var(--oc-black);
+  @container chess-live (min-width: 470px) {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+}
+.chess-live-now {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 8px 0 0;
+  color: color-mix(in srgb, var(--oc-white) 78%, transparent);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The page where they pick their flag. */
+.chess-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  align-items: center;
+  gap: 32px;
+  margin-top: 12px;
+  h1 {
+    margin: 8px 0 4px;
+    color: inherit;
+    font-size: 48px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+  }
+  p {
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .chess-cam .chess-flag {
+    width: 24px;
+    height: 18px;
+  }
+  @media (--phone) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    h1 {
+      font-size: 34px;
+    }
+    .chess-cam-photo {
+      aspect-ratio: 16 / 9;
+    }
+  }
+}

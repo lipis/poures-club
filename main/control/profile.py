@@ -102,7 +102,8 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
 
 def check_chess(name, user_db):
   """(chess.com username, error): spelled as on chess.com, or what is wrong
-  with it. Also for the box on the Chess page (control/club_join.py)."""
+  with it. Whoever has no flag for chess yet gets the one of that account on user_db,
+  which the caller saves. Also for the box on the Chess page (control/club_join.py)."""
   if not name:
     return name, None
   if not util.is_valid_chess(name):
@@ -111,10 +112,11 @@ def check_chess(name, user_db):
     return name, i18n.gettext('Αυτό το όνομα το έχει βάλει ήδη άλλο μέλος.')
   if name != user_db.chess:
     # Check it on chess.com and keep their spelling (e.g. Chris-Top).
-    spelled = chess_club.lookup(name)
-    if not spelled:
+    account = chess_club.lookup(name)
+    if not account:
       return name, i18n.gettext('Δεν βρήκαμε αυτό το όνομα στο chess.com.')
-    name = spelled
+    name = account.name
+    user_db.chess_flag = user_db.chess_flag or account.flag or ''
   return name, None
 
 

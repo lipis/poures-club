@@ -1,14 +1,9 @@
 # extends 'base.html'
 # import 'macro/club_join.html' as joining
+# import 'macro/chess.html' as tour
 
 # macro chess_name(name, member)
   {{_(name) if name else member.nickname}}
-# endmacro
-
-# macro chess_flag(member)
-  # if member and member.country
-    <span class="fi fi-{{member.country}} chess-flag"></span>
-  # endif
 # endmacro
 
 # macro chess_who(username)
@@ -20,42 +15,19 @@
   # endif
 # endmacro
 
-# macro board_card(game, status, kind)
-  <a class="chess-game {{kind}}" href="{{game.url}}" target="_blank" rel="noopener">
-    <div class="chess-board-row">
-      {# Stockfish's evaluation of the last position, White from below like
-         on chess.com (bin/chess_evals.py). #}
-      # if game.eval
-        <div class="chess-eval" title="Stockfish {{game.eval.text}}" aria-hidden="true">
-          <span class="chess-eval-w" style="height: {{game.eval.white}}%"></span>
-        </div>
-      # endif
-      <div class="chess-board" aria-hidden="true">
-        # for row in chess_board(game.fen) or []
-          # set rank = loop.index0
-          # for square in row
-            <span class="sq {{'dark' if (rank + loop.index0) % 2 else 'light'}} {{'moved' if game.last and (rank, loop.index0) in game.last[:2]}}">
-              # if square
-                <img class="pc" src="/p/img/chess/{{square[0]}}.svg" alt="">
-              # endif
-            </span>
-          # endfor
-        # endfor
-      </div>
-    </div>
-    {# TV scoreboard rows: the winner in green with their point, and in
-       running games a pawn marks who is to move (like the serve ball). #}
+# macro board_card(game, status)
+  <a class="chess-game" href="{{game.url}}" target="_blank" rel="noopener">
+    {# With Stockfish's evaluation of the last position, once it is over, like on chess.com
+       (bin/chess_evals.py). #}
+    {{tour.board(game.fen, game.last, game.eval)}}
+    {# TV scoreboard rows: the winner in green with their point. #}
     <div class="chess-game-who">
       # for side, username in [('w', game.white), ('b', game.black)]
-        # set point = {'1-0': {'w': '1', 'b': '0'}, '0-1': {'w': '0', 'b': '1'}}.get(game.result, {'w': '½', 'b': '½'})[side] if game.result else ''
+        # set point = {'1-0': {'w': '1', 'b': '0'}, '0-1': {'w': '0', 'b': '1'}}.get(game.result, {'w': '½', 'b': '½'})[side]
         <span class="row-{{side}} {{'won' if point == '1'}} {{'lost' if point == '0'}}">
           <i class="side {{side}}"></i>
           <b class="nm">{{chess_who(username)}}</b>
-          # if game.turn and game.turn[0] == side
-            <img class="turn" src="/p/img/chess/{{side}}P.svg" alt="">
-          # elif point
-            <em class="pt">{{point}}</em>
-          # endif
+          <em class="pt">{{point}}</em>
         </span>
       # endfor
     </div>
@@ -63,8 +35,6 @@
       <span>{{status}}</span>
       # if game.eval
         <span class="chess-eval-text" title="Stockfish">{{game.eval.text}}</span>
-      # elif game.moved
-        <span class="chess-moved" title="{{_('Τελευταία κίνηση')}}"><span class="bi bi-clock-history"></span> {{moved_ago(game.moved)}}</span>
       # endif
     </div>
   </a>
@@ -120,6 +90,21 @@
           # endif
         </section>
       # endif
+      # if running
+        <section class="chess-stage" id="games">
+          <header class="chess-stage-head">
+            <span class="chess-on-air"><span class="live-dot" aria-hidden="true"></span>LIVE</span>
+            <h2>{{_('Παίζονται τώρα')}}</h2>
+          </header>
+          <div class="chess-lives is-{{running|length}}">
+            # for game in running
+              {{tour.live(game, by_handle[game.white][2], by_handle[game.black][2], (elo_of[game.white], elo_of[game.black]), moved_ago(game.moved))}}
+            # endfor
+          </div>
+          <p class="chess-stage-note">{{_('Μόνο οι daily, ως 5 λεπτά πίσω. Τις rapid και τις blitz το chess.com δεν τις δίνει όσο παίζονται: μπαίνουν όταν τελειώσουν, με την εβδομαδιαία ενημέρωση.')}}</p>
+        </section>
+      # endif
+
       ## Laptops and up: the ranking next to the boards (history.css).
       <div class="chess-top">
       # if elo_rows
@@ -131,7 +116,7 @@
                 <span class="chess-elo-rank">{{loop.index if row.games else '–'}}</span>
                 <span class="chess-elo-who">
                   # if row.member
-                    <a href="{{url_for('player_profile', username=row.member.username)}}">{{chess_flag(row.member)}}{{founder_name(row.member, chess_name(row.name, row.member))}}</a>
+                    <a href="{{url_for('player_profile', username=row.member.username)}}">{{tour.flag(row.member)}}{{founder_name(row.member, chess_name(row.name, row.member))}}</a>
                   # else
                     <a href="https://www.chess.com/member/{{row.handle}}" target="_blank" rel="noopener">{{chess_name(row.name, row.member)}}</a>
                   # endif
@@ -141,7 +126,11 @@
                     <small>{{_('Καμία daily παρτίδα μαζί μας ακόμα')}}</small>
                   # endif
                 </span>
-                # if my_chess and row.username != my_chess
+                # if row.username == my_chess
+                  <a class="chess-challenge" href="{{url_for('chess_edit')}}" title="{{_('Άλλαξε σημαία')}}">
+                    <span class="bi bi-flag"></span><span class="chess-challenge-text"> {{_('Άλλαξε σημαία')}}</span>
+                  </a>
+                # elif my_chess
                   <a class="chess-challenge" href="{{challenge_url % row.handle}}" target="_blank" rel="noopener" title="{{_('Πρόκληση στο chess.com')}}">
                     <span class="bi bi-lightning-charge"></span><span class="chess-challenge-text"> {{_('Πρόκληση')}}</span>
                   </a>
@@ -159,26 +148,14 @@
         </section>
       # endif
 
-      # if running or recent
-        <section class="story-card chess-games" id="games">
-          # if running
-            <h3 class="club-group">{{_('Παίζονται τώρα')}}</h3>
-            <div class="chess-game-grid">
-              # for game in running
-                # set mover = game.white if game.turn == 'white' else game.black
-                {{board_card(game, (_('Σειρά: {name}')|e).format(name=chess_who(mover)|trim), 'live')}}
-              # endfor
-            </div>
-            <p class="chess-note">{{_('Μόνο οι daily, ως 5 λεπτά πίσω. Τις rapid και τις blitz το chess.com δεν τις δίνει όσο παίζονται: μπαίνουν όταν τελειώσουν, με την εβδομαδιαία ενημέρωση.')}}</p>
-          # endif
-          # if recent
-            <h3 class="club-group">{{_('Οι τελευταίες')}}</h3>
-            <div class="chess-game-grid">
-              # for game in recent
-                {{board_card(game, game.date|date_text if game.date else '', 'done')}}
-              # endfor
-            </div>
-          # endif
+      # if recent
+        <section class="story-card chess-games">
+          <h3 class="club-group">{{_('Οι τελευταίες')}}</h3>
+          <div class="chess-game-grid">
+            # for game in recent
+              {{board_card(game, game.date|date_text if game.date else '')}}
+            # endfor
+          </div>
         </section>
       # endif
       </div>
@@ -204,7 +181,7 @@
                     # else
                     <a href="https://www.chess.com/member/{{row.handle}}" target="_blank" rel="noopener">
                     # endif
-                      <span class="chess-name">{{chess_flag(row.member)}}{{founder_name(row.member, chess_name(row.name, row.member))}}</span>
+                      <span class="chess-name">{{tour.flag(row.member)}}{{founder_name(row.member, chess_name(row.name, row.member))}}</span>
                       <span class="chess-handle">{{row.handle}}</span>
                     </a>
                   </th>
@@ -245,7 +222,7 @@
                 # endif
               </span>
               <span class="chess-profile-text">
-                <span class="chess-profile-name">{{chess_flag(member)}}{{founder_name(member, member.nickname)}}</span>
+                <span class="chess-profile-name">{{tour.flag(member)}}{{founder_name(member, member.nickname)}}</span>
                 <span class="chess-profile-handle">{{handle}}</span>
               </span>
               <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span>

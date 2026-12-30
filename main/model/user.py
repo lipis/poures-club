@@ -127,9 +127,8 @@ class User(model.Base):
   # Panta Rhei (panta_rhei.py): they let the other members into their worlds,
   # where their age shows. Only they turn it on or off (control/world.py).
   world_open = ndb.BooleanProperty(default=False)
-  # Country of residence (countries.COUNTRIES key, Greece by default). Public only
-  # as a flag next to their name on the Chess page (Lipis asked). Of an outsider it is any
-  # flag (flags.WORLD), next to their name everywhere.
+  # Country of residence (countries.COUNTRIES key, Greece by default), which nobody else
+  # sees. Of an outsider it is any flag (flags.WORLD), next to their name everywhere.
   country = ndb.StringProperty(default=countries.DEFAULT, verbose_name='Χώρα διαμονής')
   # What a player says about their tennis, one tap each and only for fun: keys of
   # tennis_profile.PICKS, '' until they pick. The flag is any (flags.WORLD), or the
@@ -141,6 +140,9 @@ class User(model.Base):
   # chess.com username of a chess club member, as they typed it; matched in
   # lower case with the games on /clubs/chess/ (chess_club.py).
   chess = ndb.StringProperty(default='', verbose_name='Όνομα στο chess.com')
+  # Their flag on the chess pages: any (flags.WORLD) or the club's own. It starts as the one
+  # of their chess.com account, and from there it's up to them (control/chess_profile.py).
+  chess_flag = ndb.StringProperty(default='', indexed=False)
   # Marathon and Cycling clubs: where their records come from, 'garmin', 'apple' or
   # 'strava' (watches.py). One place, never two. Garmin is for whoever never picked, and
   # the other two only come with a file of theirs (model.Watch).
