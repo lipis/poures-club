@@ -41,6 +41,8 @@ Read that first: `branches.py`, `rating.py`, `live_score.py`, `match_story.py`, 
 `poker_persona.py`, `poker_career.py`, `clubs.py`, `invites.py`, `tennis_profile.py`, `camps.py`,
 `teams.py`, `academy.py`, `animals.py`, `push.py`, and `control/tv_spots.py` for the ads of Poures TV.
 
+The music of Poures TV is in `gigs.py`.
+
 ## The data model
 
 [Open the drawing in Excalidraw](https://excalidraw.com/#url=https://raw.githubusercontent.com/lipis/poures-club/main/docs/data-model.excalidraw):

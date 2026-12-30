@@ -228,6 +228,19 @@ def results(names):
   return found
 
 
+def defeats(name, names):
+  """(on the board, on the clock): how many games somebody has lost to the rest of these
+  lower-case usernames, and in how many of them it was their time that ran out."""
+  load()
+  names, found = set(names), [0, 0]
+  for game in _games:
+    white, black = game.get('White', '').lower(), game.get('Black', '').lower()
+    if name in (white, black) and white != black and {white, black} <= names:
+      if game.get('Result') == ('0-1' if name == white else '1-0'):
+        found['on time' in game.get('Termination', '')] += 1
+  return tuple(found)
+
+
 ELO_START = 1500
 TOP = 6  # players in the head-to-head table, by club Elo
 ELO_K = 32

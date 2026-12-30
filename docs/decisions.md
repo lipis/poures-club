@@ -158,7 +158,8 @@ The short list. If you want to change something here, talk about it first.
   what they watched, until they sign in. Of an umpire who isn't on the site it keeps only
   the name, and not the number that the chair was sent to.
 - An ad on Poures TV says why you see it, and nothing that you can't find on the site
-  yourself. What you skip or open stays in your browser.
+  yourself, unless whoever it is about put it there. What you skip or open stays in your
+  browser.
 - A message to members isn't kept anywhere.
 - No member data in the repository: code, tests, issues, pictures, anything.
 - What is hidden on the site stays hidden in the docs, the issues and the pull
