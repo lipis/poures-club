@@ -56,6 +56,8 @@ from .watch import Watch
 from .secret_page import SecretPage
 from .admin_letter import AdminLetter
 from .legend_photo import LegendPhoto
+from .stream import Stream
+from .stream import StreamImage
 from .family import FamilyBoard
 from .family import FamilyDevice
 from .family import FamilyDrawing

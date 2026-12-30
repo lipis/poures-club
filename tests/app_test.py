@@ -22,6 +22,7 @@ from datetime import time
 from datetime import timedelta
 from urllib.parse import parse_qs
 from urllib.parse import unquote
+from urllib.parse import urljoin
 from urllib.parse import urlsplit
 
 warnings.simplefilter('ignore')
@@ -2906,8 +2907,8 @@ class AppTest(unittest.TestCase):
       if url not in cards and 'data-share-page' in page and 'data-share-code' not in page:
         worlds[url] = re.search(r'id="page-qr" data-world="([^"]*)"', page)[1]
     # A demo or the trip of a club looks like the club, what is behind the channel like the
-    # channel, and nobody is brought to the family.
-    like_others = ('/poker/', '/slam/', '/clubs/', '/tv/', '/family/')
+    # channel, and nobody is brought to the family or the admin.
+    like_others = ('/poker/', '/slam/', '/clubs/', '/tv/', '/family/', '/admin/')
     like_others += ('/summits/race/', '/summits/shirts/')
     worlds = {url: world for url, world in worlds.items() if not url.startswith(like_others)}
     self.assertGreater(len(worlds), 12)
@@ -3325,7 +3326,7 @@ class AppTest(unittest.TestCase):
     self.new_year_night(maker)
     self.model.Summit(id='race', name='Race', year=2021, apart=True, user_keys=[maker.key]).put()
     personal = [self.at(key) for key in secret_pages.PAGES]
-    return maker, ['/family/', '/poker/2026/', *personal]
+    return maker, ['/family/', '/poker/2026/', '/admin/streams/', *personal]
 
   def test_hidden_pages_only_for_whoever_may_open_them(self):
     maker, private = self.private_pages()
@@ -3349,6 +3350,7 @@ class AppTest(unittest.TestCase):
         'the band',
         'New Year',
         'Πρωτοχρονιάτικη',
+        'Google Photos',
         'bi-lock-fill" role',
       ):
         self.assertNotIn(word, page, (path, word))
@@ -4757,7 +4759,8 @@ class AppTest(unittest.TestCase):
       r'class="hidden-page">.*?<b>([^<]+?) *<', self.client.get('/admin/hidden/').text, re.S
     )
     alone = ['Backstage', 'The family', 'The family in space', 'The generations of the family']
-    alone += ['The family tour', 'The houses of the families', 'The T-shirts to order']
+    alone += ['The family tour', 'The houses of the families']
+    alone += ['Google Photos', 'The T-shirts to order']
     alone += ['Η Πρωτοχρονιάτικη Πόκα 2026', 'The Bulldogs with potatoes', 'Easter eggs']
     self.assertEqual([name for name in listed if name not in self.sent_links()], alone)
 
@@ -9629,19 +9632,92 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('install-footer', home)
     self.assertEqual(self.client.post('/app/state/', json={'state': 'nope'}).status_code, 400)
 
-  def test_install_steps_for_every_iphone_browser(self):
+  IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)'
+  SAFARI_27 = IPHONE + ' Version/27.2 Mobile/15E148 Safari/604.1'
+  INSIDE = IPHONE + ' Mobile/15E148'  # the browser of another app
+
+  def guide_of(self, agent, url='/app/', phone='el-GR,el;q=0.9'):
+    """What /app/ shows instead of the page that computers have. '' if it is hidden."""
+    headers = {'User-Agent': agent, 'Accept-Language': phone}
+    page = self.client.get(url, headers=headers).get_data(as_text=True)
+    [(tag, guide)] = re.findall(r'<main class="guide"([^>]*)>(.*?)</main>', page, re.S)
+    return '' if 'hidden' in tag else guide
+
+  def test_app_page_on_an_iphone(self):
+    # First they sign in, because the app takes that along.
+    guide = self.guide_of(self.SAFARI_27)
+    [link] = re.findall(r'class="guide-btn" href="([^"]+)"', guide)
+    self.assertEqual(
+      parse_qs(urlsplit(link.replace('&amp;', '&')).query),
+      {'next': ['/app/'], 'remember': ['true']},
+    )
+    self.assertNotIn('guide-taps', guide)
+    [without] = re.findall(r'class="guide-quiet" href="([^"]+)"', guide)
+    self.assertIn('guide-taps', self.guide_of(self.SAFARI_27, without))
+    # Then the buttons of the phone, by the names that they have there.
     self.login(self.alice)
-    source = os.path.join(os.path.dirname(__file__), '../main/static/src/script/site/install.ts')
-    with open(source, encoding='utf-8') as script:
-      picks = script.read().split('const iosBrowser =')[1].split(';')[0]
-    browsers = sorted(re.findall(r"[?:] '(\w+)'", picks))
-    home = self.client.get('/').get_data(as_text=True)
-    self.assertEqual(sorted(re.findall(r'data-install-share="(\w+)"', home)), browsers)
-    # Each one has a drawing of its bar, but Edge: its menu's place isn't known.
-    self.assertEqual(home.count('class="install-bar"'), len(browsers) - 1)
-    # "All the ways to install" lands on the guides.
-    self.assertIn('href="/app/#ways"', home)
-    self.assertIn('id="ways"', self.client.get('/app/').get_data(as_text=True))
+    tiles = re.compile(r'<b class="guide-tile[^>]*>.*?</b>', re.S)
+    for phone, names in (('el-GR', self.iphone_names('el')), ('en-GB,el', self.iphone_names('en'))):
+      guide = self.guide_of(self.SAFARI_27, phone=phone)
+      taps = [re.sub(r'<[^>]+>', '', tile).strip() for tile in tiles.findall(guide)]
+      self.assertEqual(taps, ['', *names])
+      self.assertIn('guide-here', guide)
+    # A browser inside another app can't do it, whoever is looking.
+    self.assertIn('href="x-safari-https://localhost/app/"', self.guide_of(self.INSIDE))
+    # Everything else has the page with all the ways.
+    for agent in ('Mozilla/5.0 (Linux; Android 16; K) Chrome/143.0.0.0 Mobile Safari/537.36', ''):
+      self.assertEqual(self.guide_of(agent), '')
+    self.assertIn('id="ways"', self.page('/app/'))
+    self.assertIn('href="/app/"', self.page('/').split('data-install-mode="ios"')[1][:200])
+
+  @staticmethod
+  def iphone_names(lang):
+    import iphone
+
+    return list(iphone.NAMES[lang])
+
+  def test_first_sign_in_on_the_way_to_the_app_goes_straight_there(self):
+    import auth
+
+    with self.app.test_request_context('/?next=/app/'):
+      auth.save_request_params()
+      user_db = auth.create_user_db(
+        'google_h1', 'Hugo', 'hugo@example.com', 'hugo@example.com', True
+      )
+      self.assertEqual(urlsplit(auth.signin_user_db(user_db).headers['Location']).path, '/app/')
+    # The tour of the clubs is still there for them on the homepage.
+    self.login(user_db)
+    self.assertIn('data-tour-card', self.page('/'))
+
+  def test_what_is_left_in_the_app_of_an_iphone(self):
+    def left(agent, url='/'):
+      page = self.client.get(url, headers={'User-Agent': agent}).get_data(as_text=True)
+      return re.findall(r'id="app-last" data-left="(\w+)"', page)
+
+    # The app says that it is Safari, so the page has it for both, and the phone knows which
+    # of them it is (app-guide.ts). Nobody is in there yet: the sign-in, but not over a page
+    # that has begun something.
+    app, android = self.SAFARI_27, 'Mozilla/5.0 (Linux; Android 16; K) Chrome/143.0.0.0'
+    self.assertEqual(left(app), ['signin'])
+    self.assertEqual(left(app, '/signin/') + left(app, '/tour/') + left(android), [])
+    self.login(self.bob)
+    self.assertEqual(left(app), ['push'])
+    self.assertEqual(left(android), [])
+    # And not whoever is too young for them.
+    self.start_family()
+    self.bob.birthday = date(2010, 3, 4)
+    self.bob.put()
+    self.put_in_family(self.bob, 'nephew')
+    self.sign_out()
+    self.login(self.bob)
+    for year, asks in ((2026, []), (2027, ['push'])):
+      with self.family_at(year, 3, 1):
+        self.assertEqual(left(app), asks)
+        self.assertEqual(left(app, '/family/'), [])
+    # And it says where they open again, for whoever said no.
+    for agent, where in ((app, 'Γνωστοποιήσεις › Poures'), (android, 'browser')):
+      page = self.client.get('/profile/', headers={'User-Agent': agent}).get_data(as_text=True)
+      self.assertIn(where, page.split('class="push-denied"')[1][:200])
 
   def test_install_card_for_signed_in_non_players(self):
     user_db = self.model.User(
@@ -14819,6 +14895,65 @@ class AppTest(unittest.TestCase):
       back = self.client.post('/branches/%s/read/' % key, data={'next': room})
       self.assertTrue(back.location.endswith(room), (key, back.location))
 
+  def doors(self, path):
+    """The back doors on a page of the site, by where they lead."""
+    page = self.client.get(path, follow_redirects=True)
+    self.assertEqual(page.status_code, 200, path)
+    return re.findall(r'href="([^"]*)"><span class="bi bi-door-open-fill"', page.text)
+
+  def test_every_club_has_its_back_door_on_its_page(self):
+    import branches
+    import clubs
+    from control import club_home
+
+    with self.app.test_request_context('/'):
+      pages = {key: club_home.url_of(key) for key in clubs.KEYS}
+    names = [key for key in pages if pages[key] == '/clubs/']  # no more than that so far
+    pages = {key: page for key, page in pages.items() if key not in names}
+    pages['stoixismash'] = '/stoixismash/'
+    self.assertEqual(pages['tennis'], '/')
+
+    def room(key):
+      with self.app.test_request_context('/'):
+        return branches.BRANCHES[key].url() + ('#door' if key == 'poker' else '')
+
+    # The admins have the key to all of them, also when there is somebody else who runs it.
+    founder = self.member_of('founder', *clubs.KEYS, founder=True)
+    owners = {key: self.member_of('of-%s' % key, *clubs.KEYS) for key in pages}
+    for owned in (False, True):
+      self.login(self.admin)
+      for key, page in pages.items():
+        if owned:
+          self.give(key, owners[key])
+        self.assertEqual(self.doors(page), [room(key)], (key, owned))
+        self.assertEqual(self.client.get(room(key)).status_code, 200, key)
+      page = self.page('/clubs/')
+      for key in names:
+        self.assertIn('href="%s"' % room(key), page)
+    # Whoever runs one has one door. Nobody else sees any of them.
+    for key, owner in owners.items():
+      self.login(owner)
+      for other, page in pages.items():
+        self.assertEqual(self.doors(page), [room(key)] if other == key else [], (key, other))
+    for user_db in (founder, self.alice):
+      self.login(user_db)
+      for page in pages.values():
+        self.assertEqual(self.doors(page), [], page)
+    with self.client.session_transaction() as session:
+      session.clear()
+    for page in pages.values():
+      self.assertEqual(self.doors(page), [], page)
+
+  def test_the_room_of_a_club_leads_back_to_its_page(self):
+    self.login(self.admin)
+    for key, page, name in (
+      ('tennis', '/', 'Τένις'),
+      ('chess', '/clubs/chess/', 'Σκάκι'),
+      ('padel', '/clubs/', 'Τα club μας'),
+    ):
+      link = '<a class="cm-back" href="%s">&larr; %s</a>' % (page, name)
+      self.assertIn(link, self.page('/clubs/%s/manage/' % key))
+
   def test_the_admins_say_who_runs_what(self):
     import branches
 
@@ -15288,7 +15423,7 @@ class AppTest(unittest.TestCase):
     self.bob.owns = ['poker']
     self.bob.put()
     kicker = re.compile(r'<div class="cm-kicker">(.*?)</div>', re.S)
-    for user_db, title in ((self.bob, 'Ιδιοκτήτης'), (self.admin, 'Διαχείριση')):
+    for user_db, title in ((self.bob, 'Ιδιοκτήτης'), (self.admin, 'Το πίσω δωμάτιο')):
       self.login(user_db)
       page = self.client.get('/clubs/poker/manage/').get_data(as_text=True)
       self.assertIn(title, kicker.search(page).group(1))
@@ -15398,13 +15533,13 @@ class AppTest(unittest.TestCase):
     self.assertEqual(fresh(self.carol).owns, ['poker'])
     self.assertEqual(fresh(self.bob).owns, ['tennis'])
     self.assertIn('poker', fresh(self.bob).clubs)
-    self.assertEqual(self.client.get('/clubs/poker/manage/').status_code, 403)
-    self.assertEqual(give('poker', self.alice).status_code, 403)
+    self.assertTrue(give('poker', self.alice).location.endswith('/clubs/'))  # it is not his
+    self.assertEqual(fresh(self.alice).owns, [])
     self.run_tasks()
     [(_, payload, _)] = sent
     self.assertEqual(payload['title'], 'Είσαι ο νέος ιδιοκτήτης: Πόκερ')
     self.assertIn('Bob', payload['body'])
-    self.assertEqual(payload['url'], '/clubs/poker/manage/')
+    self.assertEqual(payload['url'], '/clubs/poker/office/')
 
     give('tennis', self.alice)
     self.run_tasks()
@@ -15423,6 +15558,120 @@ class AppTest(unittest.TestCase):
       give('tennis', new)
       self.assertEqual(fresh(old).owns, [])
       self.assertEqual(fresh(new).owns, ['tennis'])
+
+  def hand(self, key, user_db):
+    """The tap of whoever runs a club on another member of it, who runs it from now on.
+    Returns where it leads."""
+    data = {'user_id': user_db.key.id(), 'action': 'captain'}
+    return self.client.post('/clubs/%s/manage/' % key, data=data).location
+
+  def holder(self, key):
+    """The username of a club's captain, None for nobody."""
+    names = [db.username for db in self.model.User.query() if key in self.stored(db).owns]
+    self.assertLess(len(names), 2)
+    return names[0] if names else None
+
+  def test_a_captain_has_ten_minutes_to_take_the_club_back(self):
+    import branch_talk
+    import slam_store
+
+    room, back = '/clubs/poker/manage/', '/clubs/poker/manage/captain/back/'
+    undo = 'action="%s"' % back
+    for user_db in (self.alice, self.bob, self.carol):
+      user_db.clubs = ['tennis', 'poker']
+      user_db.owns = ['poker'] if user_db is self.bob else []
+      user_db.put()
+    self.subscribe(self.carol)
+    self.stop_the_clock(branch_talk, 'control.club')
+
+    # The page says who has it now, when they hear of it and how to take it back, not only
+    # once. What was their room leads there too.
+    self.login(self.bob)
+    self.assertEqual(self.hand('poker', self.carol), '/clubs/')
+    at = slam_store.to_local(self.now + timedelta(minutes=10)).strftime('%H:%M')
+    self.assertEqual(self.later(minutes=9), [])
+    for _ in range(2):
+      page = self.page('/clubs/')
+      said = 'Ο νέος ιδιοκτήτης στο club Πόκερ: Carol. Θα το μάθει στις %s.' % at
+      self.assertIn(said, page)
+      self.assertIn(undo, page)
+    self.assertEqual(self.client.get(room).location, '/clubs/')
+    # It is only for whoever gave it away, on the same phone too.
+    for user_db in (self.alice, self.carol, self.admin):
+      self.login(user_db)
+      self.assertNotIn(undo, self.page('/clubs/'))
+      self.client.post(back)
+      self.assertEqual(self.holder('poker'), 'carol')
+    self.login(self.bob)
+    self.assertEqual(self.client.post(back).location, room)
+    self.assertEqual(self.holder('poker'), 'bob')
+    self.assertNotIn(undo, self.page(room) + self.page('/clubs/'))
+    self.assertEqual(self.later(minutes=11), [])  # she never knew
+
+    # Once she has heard of it, it is hers to give.
+    self.hand('poker', self.carol)
+    self.assertEqual(self.later(minutes=11), [('carol', 'Είσαι ο νέος ιδιοκτήτης: Πόκερ')])
+    self.assertNotIn(undo, self.page('/clubs/'))
+    self.assertEqual(self.client.get(room).status_code, 403)
+    self.assertEqual(self.client.post(back).location, '/clubs/')
+    late = 'Δεν παίρνεται πια πίσω: το γυρίζουν μόνο ο νέος ιδιοκτήτης, οι ιδρυτές ή ο admin.'
+    self.assertIn(late, self.page('/clubs/'))
+    self.client.post(back)  # a second tap has nothing to say
+    self.assertNotIn(late, self.page('/clubs/'))
+    self.assertEqual(self.holder('poker'), 'carol')
+
+    # Or sooner, when she gave it to somebody else. Only who has it in the end hears of it, and
+    # without their notifications on it says so.
+    self.login(self.carol)
+    self.hand('poker', self.bob)
+    self.assertIn('Δεν έχει ειδοποιήσεις στο κινητό, οπότε πες το εσύ.', self.page('/clubs/'))
+    hers, self.client = self.client, self.app.test_client()
+    self.login(self.bob)
+    self.hand('poker', self.alice)
+    self.client = hers
+    self.assertNotIn(undo, self.page('/clubs/'))
+    self.client.post(back)
+    self.assertIn(late, self.page('/clubs/'))
+    self.assertEqual(self.holder('poker'), 'alice')
+    self.assertEqual(self.later(minutes=11), [('alice', 'Είσαι ο νέος ιδιοκτήτης: Πόκερ')])
+
+  def test_whoever_moves_a_club_has_the_same_ten_minutes(self):
+    """A founder or an admin, who stay in the room."""
+    import branch_talk
+
+    room, back = '/clubs/%s/manage/', '/clubs/%s/manage/captain/back/'
+    self.carol.founder = True
+    for user_db in (self.alice, self.bob, self.carol):
+      user_db.clubs = ['tennis', 'chess']
+      user_db.put()
+    self.alice.owns = ['tennis']
+    self.alice.put()
+    self.stop_the_clock(branch_talk, 'control.club')
+    for user_db in (self.carol, self.admin):
+      self.login(user_db)
+      # Chess was nobody's, and is nobody's again.
+      for key, was in (('tennis', 'alice'), ('chess', None)):
+        self.assertEqual(self.hand(key, self.bob), room % key)
+        self.assertEqual(self.holder(key), 'bob')
+        self.assertIn('Bob', self.page(room % key))
+      page = self.page('/clubs/')
+      for key, was in (('tennis', 'alice'), ('chess', None)):
+        undo = 'action="%s"' % (back % key)
+        self.assertIn(undo, page)
+        self.assertIn(undo, self.page(room % key))
+        self.assertNotIn(undo, self.page(room % 'padel'))
+        self.assertEqual(self.client.post(back % key).location, room % key)
+        self.assertEqual(self.holder(key), was)
+        self.assertNotIn(undo, self.page('/clubs/'))
+      self.assertEqual(self.later(minutes=11), [])
+    # Whoever takes it themselves has nobody to tell.
+    self.login(self.carol)
+    self.hand('tennis', self.carol)
+    page = self.page(room % 'tennis')
+    self.assertIn('Ο νέος αρχηγός στο club Τένις: Carol.', page)
+    self.assertNotIn('πες το εσύ', page)
+    self.assertIn('action="%s"' % (back % 'tennis'), page)
+    self.assertEqual(self.later(minutes=11), [])
 
   def test_every_club_names_its_captain(self):
     import captains
@@ -29659,7 +29908,9 @@ class AppTest(unittest.TestCase):
     night_db.place = 'Alicoσπιτο'
     night_db.put()
     give(self.alice)
-    self.assertIn('Νέος οικοδεσπότης: Alice.</span>', take_back())
+    page = take_back()
+    self.assertIn('Νέος οικοδεσπότης: Alice.', page)
+    self.assertNotIn('Γιάφκα: Alicoσπιτο.', page)
     self.assertEqual((night().user_key, night().place), (self.bob.key, 'Alicoσπιτο'))
     self.run_tasks()
     self.assertEqual(self.heard[heard:], [])
@@ -29690,6 +29941,43 @@ class AppTest(unittest.TestCase):
     self.assertEqual(night().user_key, captain.key)
     self.login(self.alice)
     self.assertEqual(give(self.bob).status_code, 403)
+
+  def test_poker_a_new_host_hears_it_in_time_for_the_night(self):
+    """Ten minutes later, like whoever gets anything else to run. Sooner when it is about to
+    start, and within a minute when they are all at the table."""
+    import club_notify
+    import slam_store
+
+    captain = self.poker_captain()
+    self.subscribe(self.bob)
+    night_db = self.new_night()
+    url = '/poker/%s/' % night_db.ref
+    self.stop_the_clock(club_notify)
+    self.login(captain)
+    news = [('bob', 'Είσαι ο οικοδεσπότης στο πόκερ')]
+    for left, status, quiet in (
+      (timedelta(hours=5), '', 10 * 60),
+      (timedelta(minutes=8), '', 4 * 60),
+      (timedelta(seconds=30), '', 60),
+      (timedelta(minutes=-20), '', 60),  # they are late
+      (timedelta(minutes=-20), 'live', 60),
+      (timedelta(hours=5), 'live', 60),  # they couldn't wait
+    ):
+      with self.subTest(left=left, status=status):
+        night_db = night_db.key.get(use_cache=False)
+        night_db.user_key, night_db.starts_at = self.alice.key, self.now + left
+        night_db.status = status or night_db.status
+        night_db.put()
+        self.client.post(url + 'host/', data={'user': self.bob.key.id()})
+        at = slam_store.to_local(self.now + timedelta(seconds=quiet)).strftime('%H:%M')
+        self.assertIn('Θα το μάθει στις %s.' % at, self.page(url))
+        self.assertEqual(self.later(seconds=quiet - 1), [])
+        self.assertEqual(self.later(seconds=1), news)
+    # Whoever takes it themselves has nobody to tell, and no phone means that you say it.
+    self.client.post(url + 'host/', data={'user': captain.key.id()})
+    self.assertNotIn('Θα το μάθει', self.page(url))
+    self.client.post(url + 'host/', data={'user': self.alice.key.id()})
+    self.assertIn('Δεν έχει ειδοποιήσεις στο κινητό, οπότε πες το εσύ.', self.page(url))
 
   def test_poker_who_can_give_a_night_away(self):
     import poker_store
@@ -37435,6 +37723,7 @@ class AppTest(unittest.TestCase):
         'owner',
         'house',
         'band-flyer',
+        'stream',
       },
     )
     self.poker_players()
@@ -37455,6 +37744,7 @@ class AppTest(unittest.TestCase):
       'dinner/%d' % bet_db.key.id(),
       'house/%d' % self.bob.key.id(),
       'band-flyer',
+      'stream/%d' % self.bob.key.id(),
       'match/%d' % match_id,
     ]
     for where in names:
@@ -37468,6 +37758,7 @@ class AppTest(unittest.TestCase):
     odd += ['house', 'house/x', 'house/²', 'house/0', 'house/' + '9' * 30]
     odd += ['house/0%d' % self.bob.key.id(), 'house/%d' % self.carol.key.id()]  # not in the club
     odd += ['road/x', 'road/day-', 'road/says-steps']
+    odd += ['stream', 'stream/x', 'stream/0', 'stream/%d' % self.bob.key.id()]
     for where in names[:-1] + odd:
       self.assertEqual(google.ask(where).status_code, 404, where)
       self.assertEqual(google.add(where).status_code, 404, where)
@@ -37481,6 +37772,254 @@ class AppTest(unittest.TestCase):
     # Nothing takes a file any more.
     for path in ('/summits/vienna/photos/', '/family/photos/', '/gus/'):
       self.assertIn(self.client.post(path).status_code, (404, 405), path)
+
+  def stream_of(self, user_db):
+    return '/admin/streams/%d/' % user_db.key.id()
+
+  def on_the_wall(self):
+    """[(what is under each picture, the way to the album)], and who is still in the dark."""
+    page = self.client.get('/admin/streams/').get_data(as_text=True)
+    cards = page.split('<li class="stream-card')[1:]
+    up = [
+      (
+        re.findall(r'<(?:a href="/admin/streams/\d+/"|small)>(.*?)<', card),
+        re.findall(r'class="stream-out" href="(.*?)"', card),
+      )
+      for card in cards
+      if 'data-stream>' not in card
+    ]
+    dark = [re.search(r'placeholder="(.*?)"', card)[1] for card in cards if 'data-stream>' in card]
+    return up, dark
+
+  def test_the_streams_have_one_key(self):
+    import my_runs
+
+    owner = self.make_user(my_runs.OWNER, admin=True)
+    self.login(owner)
+    google = GooglePhotos(self)
+    google.pick('stream/%d' % self.bob.key.id(), {'one': self.jpeg()})
+    self.client.post(self.stream_of(self.bob), data={'name': 'Bob the builder'})
+    page = self.client.get(self.stream_of(self.bob)).get_data(as_text=True)
+    [full] = re.findall(r'href="(.*?)"[^>]* data-summit-photo', page)
+    self.assertEqual(self.client.get(full).mimetype, 'image/jpeg')
+    self.assertIn('private', self.client.get(full).headers['Cache-Control'])
+    pages = ['/admin/streams/', self.stream_of(self.bob), full, full.replace('full', 'thumb')]
+    doors = ['/bob/', '/admin/', '/admin/hidden/', '/profile/']
+    for path in doors:
+      self.assertIn('/admin/streams/', self.client.get(path).get_data(as_text=True), path)
+
+    # For everybody else there is no such thing, and nothing says so anywhere.
+    for user_db in (self.admin, self.bob, None):
+      self.login(user_db) if user_db else self.client.get('/signout/')
+      for path in pages:
+        self.assertEqual(self.client.get(path).status_code, 404, (user_db, path))
+      for path in (self.stream_of(self.bob), urljoin(full, 'delete/')):
+        self.assertEqual(self.client.post(path, data={'name': 'x'}).status_code, 404, path)
+      for path in ('/', *doors):
+        page = self.client.get(path, follow_redirects=True).get_data(as_text=True)
+        self.assertNotIn('/admin/streams/', page, (user_db, path))
+        self.assertNotIn('Bob the builder', page, (user_db, path))
+    [stream_db] = self.model.Stream.query()
+    self.assertEqual((stream_db.name, len(stream_db.photos)), ('Bob the builder', 1))
+    # Whoever has it loses it with the rest of what an admin can.
+    owner.admin = False
+    owner.put()
+    self.login(owner)
+    for path in pages:
+      self.assertEqual(self.client.get(path).status_code, 404, path)
+
+  def test_a_name_takes_a_picture_out_of_the_dark(self):
+    import my_runs
+
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    neo = self.member_of('neo')  # in no club yet, so after everybody else
+    everybody = ['Admin', 'Alice', 'Bob', 'Carol', my_runs.OWNER.title(), 'Neo']
+    self.assertEqual(self.on_the_wall(), ([], everybody))
+    search = 'https://photos.google.com/search/'
+    album = 'https://photos.google.com/album/x?a=1&b=2'
+
+    # The tick takes the name they have in here.
+    answer = self.client.post(self.stream_of(self.alice), data={'name': '', 'card': '1'})
+    self.assertIn('class="stream-card  is-new"', answer.get_data(as_text=True))
+    self.assertNotIn('<html', answer.get_data(as_text=True))
+    # Without the script it opens their page, and a link is as good as a name.
+    answer = self.client.post(self.stream_of(self.carol), data={'name': ' <Carol>  & Co '})
+    self.assertEqual(answer.location, self.stream_of(self.carol))
+    self.client.post(self.stream_of(neo), data={'name': album, 'card': '1'})
+    escaped = album.replace('&', '&amp;')
+    self.assertEqual(
+      self.on_the_wall(),
+      (
+        [
+          (['Alice'], [search + 'Alice']),
+          (['&lt;Carol&gt; &amp; Co', 'Carol'], [search + '%3CCarol%3E%20%26%20Co']),
+          (['Neo'], [escaped]),
+        ],
+        [name for name in everybody if name not in ('Alice', 'Carol', 'Neo')],
+      ),
+    )
+
+    def save(name, url):
+      page = self.client.post(
+        self.stream_of(neo), data={'name': name, 'url': url}, follow_redirects=True
+      ).get_data(as_text=True)
+      return (
+        re.search(r'<h1>(.*?)</h1>', page)[1],
+        re.search(r'name="url"[^>]* value="(.*?)"', page)[1],
+        'isn’t the link of an album' in page,
+      )
+
+    # On their page both can change. What is no album changes nothing about the link.
+    self.assertEqual(save('The One', 'https://example.com/album'), ('The One', escaped, True))
+    self.assertEqual(save('The One', ''), ('The One', '', False))
+    self.assertEqual(save('', 'photos.app.goo.gl/x')[1:], ('https://photos.app.goo.gl/x', False))
+    self.assertEqual(save('', ''), ('Neo', '', False))
+    self.assertIn('Neo', self.on_the_wall()[1])
+    # Whoever isn't one of us has no place there.
+    outsider = self.make_user('zelda')
+    outsider.outsider = True
+    outsider.put()
+    self.bob.active = False
+    self.bob.put()
+    for user_db in (outsider, self.bob):
+      self.assertEqual(self.client.get(self.stream_of(user_db)).status_code, 404)
+    self.assertFalse({'Zelda', 'Bob'} & set(self.on_the_wall()[1]))
+    self.assertEqual(self.client.get('/admin/streams/x/').status_code, 404)
+
+  def test_photos_of_a_stream(self):
+    from unittest import mock
+
+    import my_runs
+    import streams
+
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    google = GooglePhotos(self)
+    google.created = ''
+    where, address = 'stream/%d' % self.bob.key.id(), self.stream_of(self.bob)
+    self.client.post(address, data={'name': 'Bobby'})
+
+    def shown():
+      """[(the year, the days of its photos)], and how many are kept in all sizes."""
+      page = self.client.get(address).get_data(as_text=True)
+      years = [
+        (year.split('<')[0], re.findall(r'data-summit-photo="(.*?)"', year))
+        for year in page.split('<div class="stream-year">\n            <h2>')[1:]
+      ]
+      return years, self.model.StreamImage.query().count()
+
+    self.assertEqual(shown(), ([], 0))
+    may, june = self.a_shot(1, '2026:05:01 09:30:15'), self.a_shot(2, '2026:06:02 10:00:00')
+    google.pick(where, {'a': may, 'b': self.a_shot(3), 'c': self.a_shot(4, '2019:08:03 10:00:00')})
+    years = [('2026', ['1 May 2026']), ('2019', ['3 August 2019']), ('Some day', [''])]
+    self.assertEqual(shown(), (years, 6))
+    # The same one, and a copy of it from another picking, don't come in again.
+    google.pick(where, {'a': may, 'again': may, 'd': june})
+    years[0] = ('2026', ['2 June 2026', '1 May 2026'])
+    self.assertEqual(shown(), (years, 8))
+    page = self.client.get(address).get_data(as_text=True)
+    self.assertIn('4 photos, from 2019 to 2026', page)
+    self.assertIn('data-summit-play', page)
+    # The latest is the picture on the wall, with how many there are behind it.
+    wall = self.client.get('/admin/streams/').get_data(as_text=True)
+    [latest, *_rest] = re.findall(r'href="(/admin/streams/[^"]*full\.jpg)"', page)
+    self.assertIn('src="%s"' % latest.replace('full', 'thumb'), wall)
+    self.assertIn('</span> 4</span>', wall)
+
+    # One goes from here for good, once. That of somebody else can't go by this address.
+    drop = urljoin(latest, 'delete/')
+    other = drop.replace(str(self.bob.key.id()), str(self.alice.key.id()))
+    self.assertEqual(self.client.post(other).status_code, 404)
+    self.assertEqual(shown(), (years, 8))
+    self.assertEqual([self.client.post(drop).status_code for _ in range(2)], [204, 404])
+    years[0] = ('2026', ['1 May 2026'])
+    self.assertEqual(shown(), (years, 6))
+    self.assertEqual(self.client.get(latest).status_code, 404)
+
+    # Only so many fit, and then there is no button for more.
+    with mock.patch.object(streams, 'MOST', 3):
+      self.assertNotIn('name="where"', self.client.get(address).get_data(as_text=True))
+      self.assertTrue(google.allow(google.ask(where, address)).location.endswith(address))
+      self.assertNotIn('id=google-photos', self.client.get(address).get_data(as_text=True))
+
+  def test_what_they_are_called_is_next_to_what_asks_for_a_photo(self):
+    import my_runs
+
+    owner = self.make_user(my_runs.OWNER, admin=True)
+    self.login(owner)
+    for user_db, name in ((owner, 'Me'), (self.bob, 'Bob & Co')):
+      self.client.post(self.stream_of(user_db), data={'name': name})
+    google = GooglePhotos(self)
+    self.submit(owner, owner, self.bob, 2, 1)
+    self.submit(self.admin, self.alice, self.bob, 2, 1)
+    first, second = sorted(match_db.key.id() for match_db in self.model.Match.query())
+
+    def names(where, path):
+      """What the button that opens Google's page copies, and each of the names next to it."""
+      before = self.client.get(path).get_data(as_text=True)
+      self.assertNotIn('data-called-there', before)
+      google.allow(google.ask(where, path))
+      page = self.client.get(path).get_data(as_text=True)
+      form = page.split('id=google-photos>')[1].split('</form>')[0]
+      return re.findall(r'data-called-there="(.*?)"', form)
+
+    match = 'match/%d', '/match/%d/'
+    for user_db, me in ((owner, 'Me'), (self.admin, None)):
+      self.login(user_db)
+      for match_id in (first, second):
+        with self.subTest(user=user_db.username, match=match_id):
+          called = names(*(one % match_id for one in match))
+          if not me:
+            self.assertEqual(called, [])
+          elif match_id == first:
+            # Whoever isn't them comes first.
+            self.assertEqual(called, ['Bob &amp; Co', 'Bob &amp; Co', 'Me'])
+          else:
+            self.assertEqual(called, ['Bob &amp; Co', 'Bob &amp; Co'])
+    self.login(owner)
+    photo = 'photo/%d' % self.bob.key.id()
+    edit = '/admin/user/%d/update/' % self.bob.key.id()
+    self.assertEqual(names(photo, edit), ['Bob &amp; Co', 'Bob &amp; Co'])
+    self.assertEqual(names('stream/%d' % self.alice.key.id(), self.stream_of(self.alice)), [])
+
+  def test_a_stream_goes_with_its_member(self):
+    import my_runs
+
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    google = GooglePhotos(self)
+    google.created = ''
+    shots = {n: self.a_shot(n, '202%d:05:01 09:30:15' % n) for n in range(1, 5)}
+    for user_db, name, numbers in (
+      (self.alice, '', (1, 2)),
+      (self.bob, 'Bobby', (2, 3)),
+      (self.carol, 'C', (4,)),
+    ):
+      if name:
+        self.client.post(self.stream_of(user_db), data={'name': name})
+      google.pick('stream/%d' % user_db.key.id(), {'%s%d' % (name, n): shots[n] for n in numbers})
+    self.assertEqual(
+      (self.model.Stream.query().count(), self.model.StreamImage.query().count()), (3, 10)
+    )
+
+    # Two that turn out to be one: what there is of both, without what both have.
+    keys = [user_db.key.urlsafe().decode() for user_db in (self.alice, self.bob)]
+    data = {'user_keys': ','.join(keys), 'user_key': keys[0], 'name': 'Alice'}
+    data.update(username='alice', email='alice@example.com')
+    self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
+    stream_db = self.model.Stream.get_by_id(self.alice.key.id())
+    self.assertEqual(stream_db.name, 'Bobby')
+    self.assertEqual([one['at'][:4] for one in stream_db.photos], ['2023', '2022', '2021'])
+    self.assertEqual(
+      (self.model.Stream.query().count(), self.model.StreamImage.query().count()), (2, 8)
+    )
+    page = self.client.get(self.stream_of(self.alice)).get_data(as_text=True)
+    for full in re.findall(r'href="(/admin/streams/[^"]*full\.jpg)"', page):
+      self.assertEqual(self.client.get(full).status_code, 200)
+
+    # Whoever is deleted takes it along.
+    response = self.client.delete('/api/v1/admin/user/?user_keys=%s' % keys[0])
+    self.assertEqual(response.status_code, 200)
+    self.assertEqual([db.name for db in self.model.Stream.query()], ['C'])
+    self.assertEqual(self.model.StreamImage.query().count(), 2)
 
   def test_a_profile_photo_from_google_photos(self):
     google = GooglePhotos(self)

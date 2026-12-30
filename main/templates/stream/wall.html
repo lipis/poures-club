@@ -1,0 +1,31 @@
+## Everybody on the wall of the dark room (control/stream.py): first whoever has a name there, and
+## then the rest, with a place to write one.
+# extends 'base.html'
+
+# macro hang(cards)
+  <ul class="stream-wall">
+    # for card in cards
+      # include 'stream/card.html'
+    # endfor
+  </ul>
+# endmacro
+
+# block content
+  <section class="darkroom">
+    <a class="darkroom-back" href="{{url_for('admin')}}"><span class="bi bi-arrow-left" aria-hidden="true"></span> Admin</a>
+    <header class="darkroom-head">
+      <h1>Google Photos <span>by {{current_user.user_db.nickname or current_user.user_db.name}} &amp; the members</span></h1>
+      <p><span class="bi bi-lock-fill" aria-hidden="true"></span> Only you have the key to this room.</p>
+    </header>
+    # if up
+      {{hang(up)}}
+    # endif
+    # if dark
+      <header class="darkroom-head">
+        <h2>Still in the dark</h2>
+        <p>Write the name you have them under in Google Photos, and their picture comes out. The tick takes the name you see. Whoever isn’t in there stays as they are.</p>
+      </header>
+      {{hang(dark)}}
+    # endif
+  </section>
+# endblock
