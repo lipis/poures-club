@@ -2,8 +2,9 @@
 /kasparov/ and /crossover/, the two together, for poker /gus/, for the marathon
 /kipchoge/ (legends.py), /big3/, the three against each other (big3.py), /picasso/
 (picasso.py), and for the cinema /day-lewis/ (day_lewis.py). Nothing on the site links
-to them but the players' photos in the tour. Search engines find them in the sitemap
-(Lipis, 2026-12-28)."""
+to them but the players' photos in the tour, and for the same ones a billboard on Poures TV
+(Lipis, 2026-12-30: tv_figures.py). Search engines find them in the sitemap (Lipis,
+2026-12-28)."""
 
 import uuid
 

@@ -3338,7 +3338,7 @@ class AppTest(unittest.TestCase):
     self.share('road')
     for user_db in (maker, rider, self.admin):
       card = about_road(user_db)
-      self.assertIn('Public, on the profile of %s and for search engines<' % names[1], card)
+      self.assertIn('Public, on the profile of %s, Poures TV and search engines<' % names[1], card)
       self.assertIn('Also from three taps on the photo of %s<' % names[1], card)
       self.assertNotIn('bi-lock', card)
     # The one on nobody's profile is their maker's to open, and stays so on somebody's.
@@ -4091,7 +4091,8 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(page_db())
 
   def test_a_public_page_is_only_on_the_profile_of_its_member(self):
-    """Nothing else on the site says where it is, but the sitemap to search engines."""
+    """Nothing else on the site says where it is, but Poures TV, and the sitemap to search
+    engines."""
     import secret_pages
 
     self.fill_the_pages()
@@ -4103,9 +4104,11 @@ class AppTest(unittest.TestCase):
     self.assertEqual([addresses[self.at(key)] for key in ('band', 'dj')], ['alice', 'bob'])
     seen = self.walk().values()
     self.assertGreater(len(seen), 30)
+    channels = [path for path, text in seen if ' data-tv-page' in text]
+    self.assertIn('/tv/', channels)
     for path, text in seen:
       for page, name in addresses.items():
-        if not path.startswith(page) and path != '/%s/' % name:
+        if not path.startswith(page) and path not in ('/%s/' % name, *channels):
           self.assertNotIn(page, text, path)
 
   def test_search_engines_find_a_page_while_it_is_public(self):
@@ -6999,7 +7002,9 @@ class AppTest(unittest.TestCase):
     self.login(singer)
     page = html(url)
     self.assertIn('Ιδιωτική: τη βλέπεις εσύ, όποιος την έφτιαξε', page)
-    self.assertIn('aria-checked="false">Δημόσια, στο προφίλ μου και στο Google <', page)
+    self.assertIn(
+      'aria-checked="false">Δημόσια, στο προφίλ μου, στο Poures TV και στο Google <', page
+    )
     self.assertNotIn('name="band"', page)
     self.assertNotIn('Lipis', page)
     self.assertEqual(self.client.post(save, data={'open': '1'}).location, url)
@@ -7017,7 +7022,7 @@ class AppTest(unittest.TestCase):
     self.login(maker)
     self.assertIn('Δημόσια: την έχει στο προφίλ Φοίβη Νότα', html(url))
     self.assertIn(
-      'Public, on the profile of Phoebe and for search engines<', html('/admin/hidden/')
+      'Public, on the profile of Phoebe, Poures TV and search engines<', html('/admin/hidden/')
     )
     page = self.client.post(pick, data=member, follow_redirects=True).get_data(as_text=True)
     self.assertIn('Here it is, on the profile of Phoebe, and everyone sees it.', page)
@@ -7305,7 +7310,7 @@ class AppTest(unittest.TestCase):
     for path in ('', 'look/show/news/', 'look/spot/weather/'):
       with self.nobody_has_asked(), self.questions() as asked:
         self.assertEqual(self.client.get('/tv/control/' + path).status_code, 200)
-      self.assertLess(sum(asked.values()), 45, path)
+      self.assertLess(sum(asked.values()), 50, path)
       # Nothing for each of them: only who listens (branches.py) is asked for once more.
       self.assertLessEqual(max(asked.values()), 2, path)
 
@@ -12643,8 +12648,8 @@ class AppTest(unittest.TestCase):
     import garmin_club
 
     people = {
-      'ann-g': {'6': {'value': 10736.3, 'date': '2025-05-11', 'name': 'Lake <Marathon>'}},
-      'bob-g': {'6': {'value': 11709.3, 'date': '2020-04-12'}},
+      'ann-g': {'6': {'value': 10642.2, 'date': '2024-04-14', 'name': 'Lake <Marathon>'}},
+      'bob-g': {'6': {'value': 12345.6, 'date': '2022-10-02'}},
     }
     self.addCleanup(garmin_club._cache.clear)
     garmin_club._cache[garmin_club.RECORDS_PATH] = {'updated': '2026-12-19', 'people': people}
@@ -12660,16 +12665,16 @@ class AppTest(unittest.TestCase):
     page = line('/ann/')
     self.assertIn('<h2>Ιδρυτής και sub-3</h2>', page)
     self.assertIn('Lake &lt;Marathon&gt;', page)
-    self.assertIn('datetime="PT2H58M56S" aria-label="2:58:56"', page)
-    self.assertEqual(''.join(re.findall(r'data-led>(\d)<', page)), '25856')
-    self.assertIn('1:04 κάτω από τις τρεις ώρες', page)
+    self.assertIn('datetime="PT2H57M22S" aria-label="2:57:22"', page)
+    self.assertEqual(''.join(re.findall(r'data-led>(\d)<', page)), '25722')
+    self.assertIn('2:38 κάτω από τις τρεις ώρες', page)
     self.assertIn('Κανείς άλλος από εμάς δεν έχει σπάσει το τρίωρο. Ακόμα.', page)
     # A tag that leads to it, and one more line on the badge.
     self.assertIn('href="/ann/#sub-3"', self.page('/ann/'))
     self.assertEqual(
-      [year for year, _text in self.badge(ann)], ['2002', '2025', str(day_in_greece().year)]
+      [year for year, _text in self.badge(ann)], ['2002', '2024', str(day_in_greece().year)]
     )
-    self.assertEqual(self.badge(ann)[1][1], 'Sub-3 στον μαραθώνιο, 2:58:56')
+    self.assertEqual(self.badge(ann)[1][1], 'Sub-3 στον μαραθώνιο, 2:57:22')
     self.assert_in_every_language('/ann/')
     for path in ('/bob/', '/athletes/bob/', '/clubs/marathon/'):
       self.assertNotIn('class="sub-3', self.page(path))
@@ -27732,6 +27737,13 @@ class AppTest(unittest.TestCase):
       flask.g.lang = lang
       return flask.render_template('tv/spots.html', spots=[one])
 
+  def public_figure(self):
+    """A member with a page of their own that everybody may open."""
+    import foodie
+
+    self.share('foodie')
+    return self.member_of(foodie.FOODIE, 'warcraft3')
+
   def news_of_every_club(self):
     """Something for every ad: (the poker player, the runner, a founder). Alice wins and
     wins, so she owes Bob a dinner, and Carol hasn't played for weeks."""
@@ -27802,12 +27814,14 @@ class AppTest(unittest.TestCase):
       'totals': {},
       'trails': {'ron-g': trails.best_of([hike | {'up': 1400, 'top': 2912}])},
     }
+    self.public_figure()
     return poker, runner, founder
 
   def everything_on_tv(self):
     """news_of_every_club() and what only the shows tell: matches of more of us, what
     somebody said after theirs, a match that was live, a dinner that is paid, with its
-    picture, a tournament of three more, and a second runner and rider."""
+    picture, a tournament of three more, a second runner and rider, and a founder who has run
+    a marathon under three hours."""
     import bets
     import garmin_club
     import match_cache
@@ -27846,6 +27860,8 @@ class AppTest(unittest.TestCase):
       number: dict(record, value=record['value'] * 1.1)
       for number, record in records['ron-g'].items()
     }
+    self.founder('ann', 'marathon', garmin='ann-g')
+    records['ann-g'] = {'6': {'value': 10642.2, 'date': '2024-04-14', 'name': 'Lake Marathon'}}
     return dave, erin, sam
 
   def test_the_channel_is_always_on(self):
@@ -28002,7 +28018,7 @@ class AppTest(unittest.TestCase):
     neo = self.member_of('neo')  # signed in, and in no club
     everybody = {'news', 'movie', 'weather', 'wanted', 'watch', 'perfume', 'archive'}
     everybody |= {'chess', 'run', 'ride', 'air', 'vhs', 'agents', 'winner', 'poures', 'smash'}
-    everybody |= {'champion', 'title_match', 'regulars'}
+    everybody |= {'champion', 'title_match', 'regulars', 'crazy', 'figure'}
     crew = everybody | {'birthday', 'pub'}
     for user_db, wanted in (
       (None, everybody | {'bet'}),
@@ -28330,6 +28346,135 @@ class AppTest(unittest.TestCase):
       for one in (first, *others):
         one.join()
     self.assertEqual((texts, written.call_count), (['Το πρόγραμμα'] * 4, 1))
+
+  def posters(self, told, name):
+    """The scenes of a show between its first and its last words, each as HTML."""
+    return re.findall(r'<a class="tv-spot tv-(?:crazy|figure)".*?</a>', told.get(name, ''), re.S)
+
+  def test_the_crazy_ones_of_poures_tv(self):
+    """Whoever has run a marathon under three hours is the first one, every day."""
+    import match_cache
+
+    _dave, _erin, sam = self.everything_on_tv()
+    visitor = self.app.test_client()
+    for days in range(5):
+      with self.on_day(date(2026, 12, 20) + timedelta(days)):
+        told, rest = self.programme()
+      first, *others = self.posters(told, 'crazy')
+      self.assertIn('<p class="ts-head">Ann</p>', first)
+      self.assertIn('Ιδρυτής και sub\u20113', first)
+      self.assertIn('4:12 το χιλιόμετρο.', first)
+      self.assertIn('Lake Marathon', first)
+      self.assertIn('data-finish="10642"', first)
+      self.assertEqual(re.findall(r'data-led>(\d)<', first), [*'25722'])
+      self.assertIn('Κανείς άλλος από εμάς δεν έχει σπάσει το τρίωρο. Ακόμα.', first)
+      self.assertIn('href="/ann/#sub-3"', first)
+      # One more place of the TV has it all day, and no other clock runs.
+      line = 'Ann: Ιδρυτής και sub\u20113, 2:57:22'
+      self.assertIn(['MASH DIFFERENT', line], rest['tickers']['tennis'])
+      self.assertTrue(others)
+      self.assertNotIn('data-finish', ''.join(others))
+    self.assertEqual(visitor.get('/ann/').status_code, 200)
+
+    # On its own it is as often on as all the others together, and whoever did something sees
+    # what they did.
+    def ad(user_db=None):
+      return self.ads_for(user_db)['crazy']
+
+    names = [ad().show['names'] for _ in range(60)]
+    self.assertGreater(names.count('Ann'), 10)
+    self.assertGreater(len(set(names)), 1)
+    self.assertEqual({ad(sam).show['names'] for _ in range(8)}, {'Sam'})
+    self.assertIn('το έκανες εσύ', ad(sam).why)
+    self.assertNotIn('το έκανες εσύ', ad(self.alice).why)
+
+    # Of a match that nobody expected only the one who won has a name.
+    match_db = match_cache.matches()[-1]
+    match_db.elo1, match_db.elo2 = 1200.0, 1700.0
+    match_db.player1_sets, match_db.player2_sets = 2, 0
+    match_db.put()
+    loser = match_db.player2_key.get().nickname
+    [upset] = [one for one in self.posters(self.programme()[0], 'crazy') if '500 Elo' in one]
+    self.assertIn('τοις εκατό να κερδίσει', upset)
+    self.assertNotIn(loser, upset)
+    [url] = re.findall(r'href="([^"]*)"', upset)
+    self.assertEqual(visitor.get(url).status_code, 200)
+
+    # Two of them, and nobody is alone any more. Out of the club, and it's on no more.
+    self.bob.clubs, self.bob.garmin = ['tennis', 'marathon'], 'sam-g'
+    self.bob.put()
+    import garmin_club
+
+    people = garmin_club._cache[garmin_club.RECORDS_PATH]['people']
+    people['sam-g']['6'] = {'value': 10000, 'date': '2026-11-08'}
+    first, second, *_rest = self.posters(self.programme()[0], 'crazy')
+    self.assertNotIn('Ακόμα.', first + second)
+    self.assertIn('data-finish="10642"', first)
+    ann = self.model.User.get_by('username', 'ann')
+    ann.clubs = []
+    ann.put()
+    self.assertNotIn('data-finish="10642"', self.programme()[0]['crazy'])
+
+  def test_the_public_figures_of_poures_tv(self):
+    """A page is on a billboard while everybody may open it, and not a second longer than it
+    takes a TV to hear of it."""
+    import foodie
+
+    self.everything_on_tv()
+    star = self.model.User.get_by('username', foodie.FOODIE)
+    where, name = self.at('foodie'), star.nickname
+    told, rest = self.programme()
+    first, *legends = self.posters(told, 'figures')
+    self.assertIn('<p class="ts-head">%s</p>' % name, first)
+    self.assertIn('href="%s"' % where, first)
+    self.assertIn('bi-patch-check-fill', first)
+    [picture] = re.findall(r'class="bb-board".*?src="([^"]*)"', first)
+    visitor = self.app.test_client()
+    self.assertTrue(visitor.get(picture).headers['Content-Type'].startswith('image/'))
+    self.assertEqual(visitor.get(where).status_code, 200)
+    self.assertRegex(dict(rest['tickers']['tennis'])['PUBLIC FIGURES'], '^%s: ' % name)
+    # Two of the world outside after ours, with whoever took their photo.
+    self.assertEqual(len(legends), 2)
+    for one in legends:
+      [url] = re.findall(r'href="([^"]*)"', one)
+      self.assertEqual(visitor.get(url).status_code, 200)
+      self.assertRegex(one, r'class="bb-credit">Φωτογραφία: [^<]+, [^<]+<')
+    # As an ad only ours, and whoever it is about knows it.
+    self.assertIn('Χαμογέλα', self.ads_for(star)['figure'].why)
+    self.assertNotIn('Χαμογέλα', self.ads_for(self.alice)['figure'].why)
+
+    # It isn't public any more: the sets that are on hear of it, and nothing says it was there.
+    tag = self.room()['tag']
+    self.assertEqual(self.room()['tag'], tag)
+    self.share('foodie', opened=False)
+    self.assertNotEqual(self.room()['tag'], tag)
+    for user_db in (None, self.alice, self.admin, star):
+      page = self.tv('/tv/programme/', user_db).text
+      self.assertNotIn(where, page)
+      figures = self.programme(user_db)[0]['figures']
+      self.assertNotIn('Δημόσιο πρόσωπο', figures)
+      self.assertNotIn(name, figures)
+      self.assertNotIn('figure', self.ads_for(user_db))
+    # On with another address, which is another programme too.
+    tags = {tag, self.room()['tag']}
+    for words in ('fluffy-moose', 'loud-llama'):
+      self.model.SecretPage(id='foodie', open=True, words=words).put()
+      tags.add(self.room()['tag'])
+      self.assertIn('href="/%s/"' % words, self.programme()[0]['figures'])
+    self.assertEqual(len(tags), 4)
+
+  def test_a_legend_of_poker_is_a_public_figure_only_for_us(self):
+    figures = importlib.import_module('control.tv_shows').SHOWS['figures']
+    viewer_of = importlib.import_module('control.tv_programme').viewer_of
+    self.public_figure()
+    seen = {False: set(), True: set()}
+    for in_crew, found in seen.items():
+      for days in range(40):
+        with self.on_day(date(2026, 12, 1) + timedelta(days)), self.app.test_request_context('/'):
+          found.update(one.url for one in figures.build(viewer_of(False, in_crew)))
+    legends = {'/rafa/', '/roger/', '/nole/', '/magnus/', '/kipchoge/'}
+    self.assertEqual(seen[False], {self.at('foodie'), *legends})
+    self.assertEqual(seen[True], {*seen[False], '/gus/'})
 
   def test_poker_is_on_no_tv_but_ours(self):
     """Not the channel, not one of its shows, and not a word anywhere else."""

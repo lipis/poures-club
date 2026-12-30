@@ -1,0 +1,25 @@
+## One of the crazy ones (control/tv_crazy.py): their face in black and white, as big as the
+## screen, and what they did in lights. A race still runs its last seconds, and at the finish line
+## its runner gets their colours back (site/tv.ts).
+# import 'macro/clock24.html' as led
+<div class="tc-faces" aria-hidden="true">
+  # for user_db in show.dbs
+    <img src="{{user_db.avatar_url_size(640)}}" alt="">
+  # endfor
+</div>
+# if show.finish
+  <div class="tc-faces tc-colours" aria-hidden="true"><img src="{{show.dbs[0].avatar_url_size(640)}}" alt=""></div>
+  <i class="tc-tape" aria-hidden="true"></i>
+# endif
+<div class="ts-say">
+  <p class="ts-head">{{show.names}}</p>
+  <p class="tc-number" style="--wide: {{show.number|replace(':', '')|replace(' ', '')|length}}; --thin: {{show.number|replace(':', ' ')|wordcount - 1}}"><span class="clock24" {% if show.finish %}data-finish="{{show.finish}}"{% endif %}>{{led.digits(show.number)}}</span></p>
+  <p class="ts-top">{{show.unit}}</p>
+  <p class="ts-line">{{show.text}}</p>
+  # if show.when
+    <p class="ts-note">{% for part in show.when %}<span>{{part}}{% if not loop.last %}, {% endif %}</span>{% endfor %}</p>
+  # endif
+</div>
+# if show.is_alone
+  <p class="tc-chalk">{{_('Κανείς άλλος από εμάς δεν έχει σπάσει το τρίωρο. Ακόμα.')}}</p>
+# endif

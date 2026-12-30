@@ -668,11 +668,7 @@ def og_bulldogs():
 @app.route('/og/records.png')
 def og_records():
   records = importlib.import_module('control.records')
-  story = match_cache.cached(
-    'records',
-    lambda: records.all_records(slam_store.today(), config.ACTIVE_DAYS),
-    extra=(slam_store.today(), config.ACTIVE_DAYS),
-  )
+  story = records.kept_records()
   no1 = next((r for _, group in story['groups'] for r in group if r['key'] == 'no1_days'), None)
   top = [entry['players'][0] for entry in (no1['top'] if no1 else [])]
   player_dbs = dict(zip(top, ndb.get_multi(top)))

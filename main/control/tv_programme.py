@@ -38,6 +38,8 @@ import tv_guide
 from . import tv_kids
 from . import tv_spots
 from .bet import bet_url
+from .secret_page import open_keys
+from .secret_page import words_of
 from .tv_shows import CLUB_NAMES
 from .tv_shows import name_of
 from .tv_shows import on_the_wall
@@ -50,10 +52,13 @@ MOMENT = 20  # seconds, for what can't wait
 # Ads that come and go by the hour, or because somebody said so.
 MOVING = ('dinner_news', 'board', 'halftime', 'champion', 'title_match')
 DINNER = 'dinner_news'
-# Ads that are no news: they are about whoever watches, or about nothing at all.
-NO_NEWS = ('agents', 'pub', 'winner', 'poures')
+# Ads that are no news: they are about whoever watches, or about nothing at all, or somebody else
+# is in them every time.
+NO_NEWS = ('agents', 'pub', 'winner', 'poures', 'crazy', 'figure')
+# Shows that say on the first of their posters who they are about today.
+WHO = ('crazy', 'figures')
 # Ads that are on between the shows as well, though a show has them: they can't be on enough.
-AGAIN = (DINNER, 'gig', 'track', 'flyer')
+AGAIN = (DINNER, 'gig', 'track', 'flyer', 'crazy', 'figure')
 SHOPPING = ('perfume', 'watch', 'bet', 'pub', 'wanted')
 
 # When something happens, every set that is on asks for the next programme in the same seconds.
@@ -116,6 +121,8 @@ def pulse():
     # Of a dinner there is a picture too, for as long as nobody at the table minds.
     told += [str(one.show.get('picture')) for one in moving if one and one.kind == DINNER]
     told += [(slam_db.ref, slam_db.status, slam_db.draw_at) for slam_db in slam_store.real_slams()]
+    # Whoever makes their page private again is off the air, and so is an address that moved.
+    told += [(key, words_of(key)) for key in open_keys()]
     if sees_bets:
       told += [
         (bets.ref_of(one.db), one.stage, one.now['left'], bool(one.dinner), *on_air(one))
@@ -173,6 +180,10 @@ def ticker(viewer, ready):
     if one and one.news:
       where = tv_guide.TENNIS if one.club in (None, clubs.TENNIS) else tv_guide.CLUBS
       found[where].append(piece(_(CLUB_NAMES[one.club]) if one.club else '', one.news))
+  for one in ready:
+    if one.show.name in WHO:
+      first = next(scene for scene in one.scenes if scene.kind == 'spot')
+      found[tv_guide.TENNIS].append((one.show.tag, first.line))
   top = ' · '.join('%d. %s' % (db.place, name_of(db)) for db in ranked()[:3])
   if top:
     found[tv_guide.TENNIS].append(('No. 1', top))

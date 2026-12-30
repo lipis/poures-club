@@ -14,8 +14,8 @@ it can't be the page of one.
 Every page starts private: only the one it is about and the one who made it see it, the
 other admins neither. Whoever it is about has one switch on top of it that makes it
 public, and private again (Lipis, 2026-12-27; `open` in model/secret_page.py). A public one
-is there for everybody, search engines too (Lipis, 2026-12-28), and only the profile of its
-member leads to it (own_pages.py).
+is there for everybody, search engines too (Lipis, 2026-12-28), and the profile of its
+member leads to it (own_pages.py), and Poures TV (Lipis, 2026-12-30).
 
 Whoever it is about is in PAGES. One that can't say it there goes to the member with the
 name in its file (give()), and the one who made it can pick somebody else in Admin > Hidden
