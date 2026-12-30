@@ -23164,6 +23164,25 @@ class AppTest(unittest.TestCase):
       for address in (path, path + 'film/'):
         self.assertEqual(self.client.get(address).status_code, 404)
 
+  def test_a_replay_is_on_the_court_of_its_slam(self):
+    """And nothing on it tells who is going to win."""
+    import live_store
+
+    slam_db, final = self.slam_with_a_final()
+    self.assertIn('data-look="paris"', self.programme()[0]['classics'])
+    self.assertIn('data-look="paris"', self.tv('/tv/').text.split('class="tv-again"')[1])
+    path = '/tv/replay/%s/film/' % final.ref
+    self.assertIn('id="ct-look-paris"', self.tv(path).text)
+    # In the arena of the Finals the crown stays up there until the last point.
+    final.slam, final.surface = live_store.demo_court('finals')
+    final.put()
+    page = self.tv(path).text
+    self.assertNotIn('style', re.search(r'<g class="ct-crown"[^>]*>', page)[0])
+    self.assertRegex(page, r'style="--crown: translate\(')
+    # Any other match is on a normal court.
+    other = self.whole_match(self.alice, self.carol)
+    self.assertNotIn('ct-look', self.tv('/tv/replay/%s/film/' % other.ref).text)
+
   # Slam ------------------------------------------------------------------------
   def slam_players(self, count):
     """The first `count` of alice, bob, carol, dave... ranked in that order."""

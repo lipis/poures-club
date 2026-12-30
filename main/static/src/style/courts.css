@@ -280,7 +280,7 @@
     }
   }
 }
-.live-cinema .live-screen:where([data-look]:not([data-look=''])) .live-stage {
+:is(.live-cinema .live-screen, .rp):where([data-look]:not([data-look=''])) .live-stage {
   --middle: 475;
   --more: 130;
   @media (--phone) {

@@ -305,6 +305,13 @@
   .tv[data-channel='tennis'] & {
     display: grid;
   }
+  /* There is room for the whole court, on a phone too, from closer. */
+  &::before {
+    display: block;
+    background-position: 54% 58%;
+    background-size: auto 250%;
+    mask-image: none;
+  }
   @media (--phone) {
     grid-template-columns: minmax(0, 1fr);
     align-content: center;

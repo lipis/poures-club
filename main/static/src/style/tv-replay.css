@@ -38,6 +38,17 @@
   &[data-state='over'] .ct-fan > * {
     animation: live-wave 3s ease-in-out infinite;
   }
+  /* That of the Finals comes down on whoever has won them, once they stand still. */
+  .ct-crown {
+    transition: transform 1.6s cubic-bezier(0.5, 0, 0.25, 1) 1.8s;
+  }
+  &:not([data-state='over']) .ct-crown {
+    transition-duration: 0s;
+    transition-delay: 0s;
+  }
+  &[data-state='over'] .ct-crown {
+    transform: var(--crown);
+  }
   .live-call {
     padding: 0.5em 0.8em;
     animation-duration: 2.6s;

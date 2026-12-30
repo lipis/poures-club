@@ -2,7 +2,7 @@
 ## (templates/live/), and all that happened on them, which site/tv-replay.ts plays. It comes
 ## when its turn does, into the scene that is on (tv/show/replay.html).
 # import 'live/stage.html' as court
-<div class="rp-in" data-camera="{{stage.CAMERA|join(',')}}">
+<div class="rp-in" data-camera="{{stage.CAMERA|join(',')}}" style="--crown: {{crown}}">
   {{court.scenery(stage)}}
   <div class="live-stage">
     {{court.court(stage, show, spots, stand, umpire_db)}}
