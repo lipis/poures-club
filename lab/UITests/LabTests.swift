@@ -111,15 +111,37 @@ final class LabTests: XCTestCase {
   }
 
   func signIn(_ app: XCUIApplication) {
-    find(app, "Συνέχεια με Google")?.tap()
-    // The form of the local site stands in for Google.
-    if wait(25, { app.webViews.buttons["Sign in"].exists }) {
-      app.webViews.buttons["Sign in"].tap()
-    } else {
-      note("NO FORM to sign in")
-      tell("no-form", app)
-    }
     pause(3)
+    // The form of the local site stands in for Google.
+    for turn in 1...3 {
+      find(app, "Συνέχεια με Google")?.tap()
+      if wait(12, { app.webViews.buttons["Sign in"].exists }) {
+        note("FORM after tap \(turn)")
+        app.webViews.buttons["Sign in"].tap()
+        pause(3)
+        return
+      }
+      note("NO FORM to sign in after tap \(turn)")
+      tell("no-form-\(turn)", app)
+    }
+  }
+
+  /// The words of the page from the top down, all of them from the same moment.
+  func words(_ app: XCUIApplication) -> [String] {
+    var found: [(label: String, top: Double)] = []
+    func look(_ one: any XCUIElementSnapshot) {
+      if one.elementType == .staticText { found.append((one.label, Double(one.frame.minY))) }
+      one.children.forEach(look)
+    }
+    for turn in 1...3 {
+      if let page = try? app.webViews.firstMatch.snapshot() {
+        look(page)
+        break
+      }
+      note("no snapshot, turn \(turn)")
+      pause(2)
+    }
+    return found.filter { !$0.label.isEmpty && Int($0.label) == nil }.sorted { $0.top < $1.top }.map(\.label)
   }
 
   func test3Real() {
@@ -133,13 +155,11 @@ final class LabTests: XCTestCase {
     tell("steps", safari)
 
     // What the page says to tap.
-    let words = safari.webViews.staticTexts.allElementsBoundByIndex
-      .map { (label: $0.label, top: $0.frame.minY) }
-      .filter { !$0.label.isEmpty && Int($0.label) == nil }
-      .sorted { $0.top < $1.top }.map(\.label)
+    let words = words(safari)
     note("WORDS \(words)")
+    if let trouble = words.first(where: { $0.contains("reloaded") }) { note("TROUBLE \(trouble)") }
     let others = ["Κλείσιμο", "Πάτα με τη σειρά", "πάνω δεξιά"]
-    let names = Array(words.filter { !others.contains($0) && !$0.hasPrefix("Μετά") && !$0.hasPrefix("Ξεκίνα") }.prefix(4))
+    let names = Array(words.filter { !others.contains($0) && !$0.hasPrefix("Μετά") && !$0.hasPrefix("Ξεκίνα") && !$0.contains("reloaded") }.prefix(4))
     note("NAMES \(names)")
 
     guard let menu = real(safari, "MoreMenuButton") else {

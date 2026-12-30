@@ -71,9 +71,11 @@ class IphoneTest(unittest.TestCase):
       self.assertTrue(all(names), names)
 
   def test_the_app_itself(self):
-    pad = MAC.split(' Version/')[0]
-    self.assertTrue(iphone.maybe_app(PLAIN) and iphone.maybe_app(pad))
-    self.assertFalse(any(map(iphone.maybe_app, (SAFARI % '27.2', CHROME, MAC, ANDROID, ''))))
+    # It says that it is Safari (tried on iOS 26.5), and on an iPad that it is one of a Mac.
+    self.assertTrue(all(map(iphone.maybe_app, (SAFARI % '26.5', PLAIN, MAC))))
+    chrome = MAC.replace('Version/27.0 Safari/605.1.15', 'Chrome/143.0.0.0 Safari/537.36')
+    firefox = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:146.0) Gecko/20100101 Firefox/146.0'
+    self.assertFalse(any(map(iphone.maybe_app, (chrome, firefox, ANDROID, ''))))
 
 
 if __name__ == '__main__':

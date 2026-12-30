@@ -793,7 +793,7 @@ DA = {
   'Ένα τελευταίο': 'En sidste ting',
   'Άνοιξε τις ειδοποιήσεις, και θα τα μαθαίνεις όταν γίνονται.': 'Slå notifikationer til, så hører du om tingene, når de sker.',
   'Έμειναν κλειστές': 'De er stadig slået fra',
-  'Ανοίγουν όποτε θες από τις Ρυθμίσεις του iPhone: Γνωστοποιήσεις › Poures.': 'Du kan altid slå dem til i Indstillinger på din iPhone: Notifikationer › Poures.',
+  'Ανοίγουν όποτε θες από τις Ρυθμίσεις: Γνωστοποιήσεις › Poures.': 'Du kan altid slå dem til i Indstillinger: Notifikationer › Poures.',
   'Εντάξει': 'OK',
   'Έτοιμο!': 'Færdig!',
   'Άνοιξε το {url} στο Chrome.': 'Åbn {url} i Chrome.',

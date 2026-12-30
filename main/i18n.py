@@ -1030,7 +1030,7 @@ EN = {
   'Ένα τελευταίο': 'One last thing',
   'Άνοιξε τις ειδοποιήσεις, και θα τα μαθαίνεις όταν γίνονται.': "Turn on notifications, and you'll hear about things as they happen.",
   'Έμειναν κλειστές': 'They stayed off',
-  'Ανοίγουν όποτε θες από τις Ρυθμίσεις του iPhone: Γνωστοποιήσεις › Poures.': 'You can turn them on any time in the iPhone Settings: Notifications › Poures.',
+  'Ανοίγουν όποτε θες από τις Ρυθμίσεις: Γνωστοποιήσεις › Poures.': 'You can turn them on any time in Settings: Notifications › Poures.',
   'Εντάξει': 'OK',
   'Έτοιμο!': 'Done!',
   'Άνοιξε το {url} στο Chrome.': 'Open {url} in Chrome.',

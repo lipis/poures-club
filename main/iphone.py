@@ -48,13 +48,12 @@ NAMES = {
 Guide = namedtuple('Guide', 'browser menu place folded names')
 
 # The browsers inside other apps, which can't install anything. Theirs have no
-# "Safari/" in what they say, and these few have it.
+# "Safari/" in what they say, and these few have it. Our own app has it too.
 INSIDE = re.compile(r'FBAN|FBAV|Instagram|GSA/|LinkedInApp|Snapchat|TikTok|Twitter|Line/')
 
 
 def browser_of(agent):
-  """safari, chrome, other, inside (another app, or our own one from the Home Screen), or
-  '' when it is no iPhone."""
+  """safari, chrome, other, inside (another app), or '' when it is no iPhone."""
   if not re.search(r'iPhone|iPod', agent):
     return ''
   if 'Safari/' not in agent or INSIDE.search(agent):
@@ -65,9 +64,9 @@ def browser_of(agent):
 
 
 def maybe_app(agent):
-  """Is this the app from the Home Screen, on an iPhone or an iPad? The browsers inside other
-  apps say the same about themselves, so app-guide.ts has the last word."""
-  return bool(re.search(r'iPhone|iPod|iPad|Macintosh', agent)) and 'Safari/' not in agent
+  """Could this be the app from the Home Screen? It says the same about itself as Safari, and
+  an iPad says that it is a Mac, so app-guide.ts has the last word."""
+  return bool(re.search(r'iPhone|iPod|iPad|Macintosh(?!.*(Chrome|Firefox)/)', agent))
 
 
 def safari_of(agent):

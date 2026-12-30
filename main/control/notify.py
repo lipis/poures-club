@@ -28,10 +28,11 @@ def push_hears():
   return push.hears(auth.account_db()) if push_bell_key() else ''
 
 
-def push_denied():
-  """Where they open again, for whoever has said no to them on this device."""
-  if iphone.maybe_app(flask.request.user_agent.string):
-    return i18n.gettext('Ανοίγουν όποτε θες από τις Ρυθμίσεις του iPhone: Γνωστοποιήσεις › Poures.')
+def push_denied(in_app=False):
+  """Where they open again, for whoever has said no to them on this device. in_app: in the app
+  of an iPhone or an iPad."""
+  if in_app or iphone.browser_of(flask.request.user_agent.string):
+    return i18n.gettext('Ανοίγουν όποτε θες από τις Ρυθμίσεις: Γνωστοποιήσεις › Poures.')
   return i18n.gettext('Είναι κλειστές για το site στις ρυθμίσεις του browser. Άνοιξέ τες από εκεί.')
 
 

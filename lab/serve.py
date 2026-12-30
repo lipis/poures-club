@@ -23,7 +23,7 @@ class Handler(WSGIRequestHandler):
     if self.path.startswith('/p/'):
       return
     names = sorted(part.split('=')[0].strip() for part in self.headers.get('Cookie', '').split(';'))
-    where = 'app' if 'Safari/' not in self.headers.get('User-Agent', '') else 'safari'
+    where = self.headers.get('User-Agent', '').split('like Gecko) ')[-1].replace(' ', '_')[:60]
     with open(os.path.join(OUT, 'site.log'), 'a') as log:
       log.write('SITE %s %s %s %s cookies=%s\n' % (where, self.command, self.path[:90], code, ','.join(names)))
 

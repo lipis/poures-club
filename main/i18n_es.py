@@ -793,7 +793,7 @@ ES = {
   'Ένα τελευταίο': 'Una última cosa',
   'Άνοιξε τις ειδοποιήσεις, και θα τα μαθαίνεις όταν γίνονται.': 'Activa las notificaciones y te enterarás de todo cuando pase.',
   'Έμειναν κλειστές': 'Siguen desactivadas',
-  'Ανοίγουν όποτε θες από τις Ρυθμίσεις του iPhone: Γνωστοποιήσεις › Poures.': 'Puedes activarlas cuando quieras en los Ajustes del iPhone: Notificaciones › Poures.',
+  'Ανοίγουν όποτε θες από τις Ρυθμίσεις: Γνωστοποιήσεις › Poures.': 'Puedes activarlas cuando quieras en Ajustes: Notificaciones › Poures.',
   'Εντάξει': 'Vale',
   'Έτοιμο!': '¡Listo!',
   'Άνοιξε το {url} στο Chrome.': 'Abre {url} en Chrome.',

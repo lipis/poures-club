@@ -9291,7 +9291,7 @@ class AppTest(unittest.TestCase):
 
   IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)'
   SAFARI_27 = IPHONE + ' Version/27.2 Mobile/15E148 Safari/604.1'
-  IPHONE_APP = IPHONE + ' Mobile/15E148'  # and a browser inside another app
+  INSIDE = IPHONE + ' Mobile/15E148'  # the browser of another app
 
   def guide_of(self, agent, url='/app/', phone='el-GR,el;q=0.9'):
     """What /app/ shows instead of the page that computers have. '' if it is hidden."""
@@ -9320,7 +9320,7 @@ class AppTest(unittest.TestCase):
       self.assertEqual(taps, ['', *names])
       self.assertIn('guide-here', guide)
     # A browser inside another app can't do it, whoever is looking.
-    self.assertIn('href="x-safari-https://localhost/app/"', self.guide_of(self.IPHONE_APP))
+    self.assertIn('href="x-safari-https://localhost/app/"', self.guide_of(self.INSIDE))
     # Everything else has the page with all the ways.
     for agent in ('Mozilla/5.0 (Linux; Android 16; K) Chrome/143.0.0.0 Mobile Safari/537.36', ''):
       self.assertEqual(self.guide_of(agent), '')
@@ -9351,13 +9351,15 @@ class AppTest(unittest.TestCase):
       page = self.client.get(url, headers={'User-Agent': agent}).get_data(as_text=True)
       return re.findall(r'id="app-last" data-left="(\w+)"', page)
 
-    # Nobody is in there yet: the sign-in, but not over a page that has begun something.
-    self.assertEqual(left(self.IPHONE_APP), ['signin'])
-    self.assertEqual(left(self.IPHONE_APP, '/signin/') + left(self.IPHONE_APP, '/tour/'), [])
+    # The app says that it is Safari, so the page has it for both, and the phone knows which
+    # of them it is (app-guide.ts). Nobody is in there yet: the sign-in, but not over a page
+    # that has begun something.
+    app, android = self.SAFARI_27, 'Mozilla/5.0 (Linux; Android 16; K) Chrome/143.0.0.0'
+    self.assertEqual(left(app), ['signin'])
+    self.assertEqual(left(app, '/signin/') + left(app, '/tour/') + left(android), [])
     self.login(self.bob)
-    self.assertEqual(left(self.IPHONE_APP), ['push'])
-    # Only the app can turn them on.
-    self.assertEqual(left(self.SAFARI_27) + left('Mozilla/5.0 (Linux; Android 16; K)'), [])
+    self.assertEqual(left(app), ['push'])
+    self.assertEqual(left(android), [])
     # And not whoever is too young for them.
     self.start_family()
     self.bob.birthday = date(2010, 3, 4)
@@ -9367,10 +9369,10 @@ class AppTest(unittest.TestCase):
     self.login(self.bob)
     for year, asks in ((2026, []), (2027, ['push'])):
       with self.family_at(year, 3, 1):
-        self.assertEqual(left(self.IPHONE_APP), asks)
-        self.assertEqual(left(self.IPHONE_APP, '/family/'), [])
+        self.assertEqual(left(app), asks)
+        self.assertEqual(left(app, '/family/'), [])
     # And it says where they open again, for whoever said no.
-    for agent, where in ((self.IPHONE_APP, 'Ρυθμίσεις του iPhone'), (self.SAFARI_27, 'browser')):
+    for agent, where in ((app, 'Γνωστοποιήσεις › Poures'), (android, 'browser')):
       page = self.client.get('/profile/', headers={'User-Agent': agent}).get_data(as_text=True)
       self.assertIn(where, page.split('class="push-denied"')[1][:200])
 
