@@ -4721,7 +4721,8 @@ class AppTest(unittest.TestCase):
     listed = re.findall(
       r'class="hidden-page">.*?<b>([^<]+?) *<', self.client.get('/admin/hidden/').text, re.S
     )
-    alone = ['The family', 'The family tour', 'Η Πρωτοχρονιάτικη Πόκα 2026', 'Easter eggs']
+    alone = ['The family', 'The family in space', 'The family tour']
+    alone += ['Η Πρωτοχρονιάτικη Πόκα 2026', 'Easter eggs']
     self.assertEqual([name for name in listed if name not in self.sent_links()], alone)
 
   def test_every_link_an_admin_sends_has_a_picture(self):
@@ -30982,6 +30983,7 @@ class AppTest(unittest.TestCase):
       '/family/123/',
       '/family/@theia.rena/',
       '/family/@nobody/',
+      '/family/space/',
       '/family/tour/',
       '/family/@theia.rena/tour/',
       '/family/@theia.rena/bell/',
@@ -32252,6 +32254,70 @@ class AppTest(unittest.TestCase):
     self.assertIn('Πρώτη μέρα στο νηπιαγωγείο', page('/family/@baby/'))
     self.assertEqual(steps(page('/family/@baby/')), [[]])
     self.assertNotIn('Πρώτη μέρα στο νηπιαγωγείο', house)
+
+  def test_the_family_in_space(self):
+    import family_space
+
+    keeper = self.start_family()
+    keeper.birthday = date(1985, 2, 3)
+    keeper.phone = '+306900000001'
+    keeper.put()
+    add = lambda **data: self.client.post('/family/', data=data)
+    add(nickname='Sis', relation='sister', birthday='1980-05-05', email='sis@example.com')
+    add(nickname='Kid', relation='niece', birthday=self.ago(9), email='kid@example.com')
+    page = lambda path='/family/space/': self.client.get(path).get_data(as_text=True)
+    text = page()
+    for step in family_space.FAR + family_space.FLIGHT:
+      self.assertIn('data-step="%s"' % step.key, text)
+    for rocket in family_space.ROCKETS:
+      self.assertIn('data-rocket="%s"' % rocket.key, text)
+    # Ten months old when the first Shuttle left, and those without a birthday are nowhere.
+    ages = lambda text: re.findall('<b aria-label="([^"]+)">', text)
+    self.assertEqual(ages(text)[0], 'Sis: 0')
+    self.assertNotIn('Ρένα: ', text)
+    # Who goes to Mars. A kid may call the keeper to ask, and nobody else needs to.
+    mars = lambda text: text[text.index('class="is-mars"') :]
+    self.assertIn('Kid;', mars(text))
+    asks = 'Κάλεσε έναν ειδικό'
+    self.assertNotIn(asks, text)
+    for username, may_ask in (('sis', False), ('kid', True)):
+      self.come_in(username)
+      self.assertEqual(asks in page(), may_ask, username)
+    self.assertIn('Εσύ;', mars(page()))
+    self.assertIn('https://wa.me/', page()[page().index(asks) :])
+    keeper.phone = ''
+    keeper.put()
+    self.assertNotIn(asks, page())
+
+  def test_santa_comes_to_the_family_in_a_starship(self):
+    from unittest import mock
+
+    import family_space
+
+    self.start_family()
+    where, midnight = family_space.santa, datetime(2026, 12, 31, 22)
+    page = lambda path='/family/': self.client.get(path).get_data(as_text=True)
+    for left, comes, here in (
+      (timedelta(days=1, hours=2), True, False),
+      (timedelta(minutes=1), True, False),
+      (timedelta(), True, True),
+      (timedelta(days=-2), False, False),
+      (timedelta(days=-150), False, False),
+    ):
+      with (
+        self.subTest(left),
+        mock.patch.object(
+          family_space, 'santa', side_effect=lambda _now, then=midnight - left: where(then)
+        ),
+      ):
+        text, space = page(), page('/family/space/')
+        self.assertEqual('data-santa="' in text, comes)
+        self.assertEqual('is-here' in text, here)
+        self.assertEqual('data-rocket="starship"' in text, comes)
+        self.assertEqual('data-festive' in space, comes)
+        # What stays for the rest of the year.
+        self.assertIn('href="/family/space/"', text)
+        self.assertIn('data-rocket="starship"', space)
 
   def test_an_invitation_lets_in_whoever_comes_first(self):
     keeper = self.start_family()
