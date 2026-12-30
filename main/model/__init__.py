@@ -46,6 +46,7 @@ from .run_log import RunLog
 from .run_film import RunFilm
 from .run_film import RunFilmPart
 from .run_picture import RunPicture
+from .page_file import PageFile
 from .backstage import Backstage
 from .backstage import Track
 from .watch import Watch
