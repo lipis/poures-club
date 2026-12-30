@@ -37647,6 +37647,51 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(ideas.query().get())
     self.assertEqual(people.query(people.home == his.home).count(), 1)
 
+  def test_the_rules_of_the_head_of_the_families(self):
+    """In their list, with a line to the one who listens, and for that one in the admin too. The
+    other admins have never heard of it."""
+    opener = self.start_family()
+    hers = self.open_house(self.carol)
+    room, admin = '/family/homes/', '/admin/branches/families/'
+    say = lambda text='Hello?': self.client.post(
+      '/branches/families/say/', data={'text': text, 'next': room}
+    )
+    self.assertIn('Nobody yet, so it is yours to run.', self.page(admin))
+    self.login(self.carol)
+    self.assertEqual(say().status_code, 404)
+
+    # Whoever opens the houses ticks it on one, and nobody gives it from the admin.
+    self.login(opener)
+    self.client.post('/family/homes/%d/head/' % hers.key.id())
+    card = self.card(room)
+    self.assertIn('Αρχηγός των οικογενειών: οι κανόνες', card)
+    self.assertNotIn('<form', card)
+    self.assertIn('It goes with a house.', self.page(admin))
+    self.assertEqual(self.client.post(admin, data={'to': ''}).status_code, 404)
+
+    self.login(self.carol)
+    self.assertIn('<details class="branch-rules" open>', self.card(room))
+    self.client.post('/branches/families/read/', data={'next': room})
+    self.assertIn('Τους διάβασες στις', self.card(room))
+    self.assertTrue(say('A song for each house').location.endswith(room))
+    self.assertIn('A song for each house', self.card(room))
+
+    lists = ('/admin/branches/', '/admin/user/', '/admin/user/%d/update/' % self.carol.key.id())
+    for user_db, sees in ((opener, True), (self.admin, False)):
+      self.login(user_db)
+      self.assertEqual(self.client.get(admin).status_code, 200 if sees else 404)
+      for path in lists:
+        page = self.page(path)
+        self.assertEqual('The families' in page, sees, path)
+        self.assertEqual('A song for each house' in page, sees and path == lists[0], path)
+      self.assertEqual(say().status_code, 404)
+
+    # It is over with the tick.
+    self.login(opener)
+    self.client.post('/family/homes/%d/head/' % hers.key.id())
+    self.login(self.carol)
+    self.assertEqual(say().status_code, 404)
+
   def test_a_house_can_look_its_own_way(self):
     from unittest import mock
 
