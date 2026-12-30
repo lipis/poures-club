@@ -23159,14 +23159,27 @@ class AppTest(unittest.TestCase):
       name for channel in tv_guide.CHANNELS for zone in channel.zones for name in zone.shows
     }
     self.assertEqual(in_guide, set(shows))
-    found, typed = set(), ('Το σερβίς ήρθε. Εγώ ακόμα έρχομαι.',)
+    found, typed = set(), ('Το σερβίς ήρθε. Εγώ ακόμα έρχομαι.', '7 Θάλασσες')
 
-    def look(day=None):
-      """At every show of that day, in every language."""
+    def in_greek(text):
+      for one in typed:
+        text = text.replace(one, '')
+      return re.findall(r'[^<>"]*[α-ωά-ώ][^<>"]*', text)
+
+    def look():
+      """At every show of that day, the line under them and the guide, in every language."""
       for lang in i18n.LANGUAGES:
         with self.app.test_request_context('/'), self.assertNoLogs(level='ERROR'):
           flask.g.lang = lang
-          for one in programme.shows(programme.viewer_of(True, True)):
+          viewer = programme.viewer_of(True, True)
+          ready = programme.shows(viewer)
+          lines = [one for each in programme.ticker(viewer, ready).values() for one in each]
+          self.assertTrue(lines)
+          guide = tv_guide.for_page(tv_guide.CHANNELS, bool, i18n.gettext, lambda one: one.key)
+          if lang != 'el':
+            self.assertEqual([line for line in lines if in_greek(' '.join(line))], [], lang)
+            self.assertEqual(in_greek(json.dumps(guide, ensure_ascii=False)), [], lang)
+          for one in ready:
             page = flask.render_template('tv/ready.html', item=one)
             what = (one.show.name, lang)
             found.add(one.show.name)
@@ -23174,10 +23187,8 @@ class AppTest(unittest.TestCase):
             # Nobody's browser has a reason to block it.
             names = ' '.join(re.findall(r'(?:class|id|href|src)="([^"]*)"', page))
             self.assertNotRegex(names, r'\b(ads?|banner|sponsor)\b', what)
-            for text in typed:
-              page = page.replace(text, '')
-            left = re.findall(r'[^<>"]*[α-ωά-ώ][^<>"]*', page) if lang != 'el' else []
-            self.assertEqual(left, [], what)
+            if lang != 'el':
+              self.assertEqual(in_greek(page), [], what)
 
     # A Slam with its final, a match of the others, who said what, a dinner that is owed and a
     # bet that the next match can end, a band with a song, and the news of every club.
