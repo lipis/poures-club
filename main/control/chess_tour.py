@@ -479,6 +479,15 @@ def room_of(title_db):
   return 'chess:' + title_db.ref
 
 
+def championship_now():
+  """(its address, who is watching it), for as long as there is something of it to watch: from the
+  countdown of its draw to the last game. None before that and after."""
+  title_db = chess_store.of_year(chess_store.current_year())
+  if chess_store.phase(title_db) in (chess_store.FIELD, chess_store.OVER):
+    return None
+  return title_url(title_db), audience.here(room_of(title_db))
+
+
 ###############################################################################
 # The page
 ###############################################################################

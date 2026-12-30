@@ -507,9 +507,16 @@
       background: var(--oc-yellow-0);
       color: var(--ui-text);
     }
+    /* Somebody wants them in, and a tap says yes. */
+    &[data-stand='called'] span {
+      border-color: var(--oc-green-6);
+      background: var(--oc-green-0);
+    }
+    .club-pick-called,
     .club-pick-waits {
       text-transform: lowercase;
     }
+    &:not([data-stand='called']) .club-pick-called,
     &:not([data-stand='waits']) .club-pick-waits {
       display: none;
     }

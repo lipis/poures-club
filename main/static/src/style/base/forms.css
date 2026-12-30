@@ -399,6 +399,10 @@ select[multiple].input-lg {
   margin-top: 5px;
   margin-bottom: 10px;
   color: var(--oc-gray-6);
+  overflow-wrap: break-word;
+  &[hidden] {
+    display: none;
+  }
 }
 @media (min-width: 768px) {
   .form-inline .form-group {

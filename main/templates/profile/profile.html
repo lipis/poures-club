@@ -8,8 +8,8 @@
   <form class="account-panel account-form" data-auto="{{url_for('profile_auto')}}" data-saving="{{_('Αποθηκεύεται…')}}" data-saved="{{_('Αποθηκεύτηκε.')}}" data-knocked="{{_('Περιμένεις στην πόρτα')}}" data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}" method="POST" action="{{url_for('profile')}}" novalidate>
     {{form.csrf_token}}
     <div class="account-pair">
+      {{forms.username_field(form.nickname, user_db, autocomplete='nickname')}}
       {{forms.text_field(form.name, autocomplete='name', **{'data-preview-input': 'name'})}}
-      {{forms.text_field(form.nickname, autocomplete='nickname', **{'data-preview-input': 'nickname'})}}
     </div>
     <div class="account-pair">
       ## The email is the one of their Google account: shown, never changed.
@@ -26,7 +26,6 @@
       </div>
       {{forms.input_field(form.phone, value=form.phone.data|phone, type='tel', autocomplete='tel', inputmode='tel')}}
     </div>
-    {{forms.text_field(form.username, autocomplete='off', autocapitalize='none', spellcheck='false', prefix=request.host + '/', **{'data-preview-input': 'username'})}}
     <div class="account-pair">
       {{forms.date_field(form.birthday, autocomplete='bday', max=today.isoformat(), min='%d-01-01' % (today.year - 110))}}
       {{forms.text_field(form.instagram, autocomplete='off', autocapitalize='none', autocorrect='off', spellcheck='false', prefix='@')}}
@@ -45,9 +44,9 @@
       {{forms.field_errors(form.country)}}
     </fieldset>
 
-    ## A tap on a club knocks at its door, another one takes it back or leaves the club
-    ## (site/profile.ts). data-stand: how they stand with it (invites.py). A locked one
-    ## they are not in is no choice, so it isn't there.
+    ## A tap on a club knocks at its door, or says yes to whoever called them there. Another
+    ## one takes it back or leaves the club (site/profile.ts). data-stand: how they stand with
+    ## it (invites.py). A locked one they are not in is no choice, so it isn't there.
     <fieldset class="form-group account-clubs" id="clubs">
       <legend class="control-label">{{_('Τα club σου')}}</legend>
       <div class="club-picks">
@@ -59,7 +58,7 @@
           ## Only whoever runs the ranking takes a player off it.
           # set fixed = owned or stand.how == 'shut' or (stand.how == 'in' if key == tennis else closed and stand.how != 'in')
           <label class="club-pick" data-stand="{{stand.how}}" {% if owned %}title="{{_('Εσύ τρέχεις το club: μένεις πάντα μέσα.')}}"{% elif closed and fixed %}title="{{_('Με πρόσκληση')}}"{% endif %}>
-            <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if stand.how in ('in', 'waits')}} {{'disabled' if fixed}} {% if closed %}data-leave="{{_('Να βγεις από το club {club}; Ξαναμπαίνεις μόνο με πρόσκληση.', club=_(name))}}" data-gone{% elif is_locked(key) %}data-leave="{{_('Να βγεις από το club {club}; Ξαναμπαίνεις μόνο αν σε βάλει ο αρχηγός του.', club=_(name))}}" data-gone{% elif not has_key(key) %}data-leave="{{_('Να βγεις από το club {club}; Για να ξαναμπείς, το ζητάς από την αρχή.', club=_(name))}}"{% endif %} data-yes="{{_('Βγαίνω')}}">
+            <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if stand.how in ('in', 'waits')}} {{'disabled' if fixed}} {% if closed %}data-leave="{{_('Να βγεις από το club {club}; Ξαναμπαίνεις μόνο με πρόσκληση.', club=_(name))}}" data-gone{% elif is_locked(key) %}data-leave="{{_('Να βγεις από το club {club}; Ξαναμπαίνεις μόνο αν σε καλέσει ο αρχηγός του.', club=_(name))}}" data-gone{% else %}data-leave="{{_('Να βγεις από το club {club}; Για να ξαναμπείς, το ζητάς από την αρχή.', club=_(name))}}"{% endif %} data-yes="{{_('Βγαίνω')}}">
             <span><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}
               # if owned
                 <span class="bi bi-lightning-charge-fill club-owner-mark"></span>
@@ -68,15 +67,15 @@
               # elif stand.again
                 <small>{{_('ξανά στις {date}', date=to_local(stand.again)|date_text('tiny'))}}</small>
               # endif
+              <small class="club-pick-called">{{_('Σε θέλουν')}}</small>
               <small class="club-pick-waits">{{_('Περιμένεις')}}</small>
             </span>
           </label>
           # endif
-          ## What a club asks for sits right under it, once they are in. A Garmin also
-          ## opens the doors of its clubs.
+          ## What a club asks for sits right under it, once they are in.
           # if key == tennis
           # elif key == poker
-          <div class="account-poker club-box" id="poker-box" data-box-of="{{poker}}" data-box-at="in" {{'hidden' if stand.how != 'in'}}>
+          <div class="account-poker club-box" id="poker-box" data-box-of="{{poker}}" {{'hidden' if stand.how != 'in'}}>
             <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/poker.svg" alt=""> {{_('Πόκερ')}}</b>
             {% call picks.one_of('poker_site', _(form.poker_site.label.text), poker_sites, form.poker_site.data, waits=poker_sites|map(attribute=0)|list) %}
               <div class="one-of-box">
@@ -85,13 +84,13 @@
             {% endcall %}
           </div>
           # elif key == chess
-          <div class="account-chess club-box" id="chess-box" data-box-of="{{chess}}" data-box-at="in" {{'hidden' if stand.how != 'in'}}>
+          <div class="account-chess club-box" id="chess-box" data-box-of="{{chess}}" {{'hidden' if stand.how != 'in'}}>
             <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/chess.svg" alt=""> {{_('Σκάκι')}}</b>
             {{forms.text_field(form.chess, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='chess.com/member/', placeholder=_('το όνομά σου'))}}
           </div>
           # elif key == garmin_clubs[-1]
           ## What they brought in a file stays theirs, to take away, also out of the clubs.
-          <div class="account-garmin club-box" id="garmin-box" data-box-of="{{garmin_clubs|join(' ')}}" data-box-at="in waits" {{'data-box-stays' if watch_file}} {{'hidden' if not watch_file and not (stands[garmin_clubs[0]].how in ('in', 'waits') or stand.how in ('in', 'waits'))}}>
+          <div class="account-garmin club-box" id="garmin-box" data-box-of="{{garmin_clubs|join(' ')}}" {{'data-box-stays' if watch_file}} {{'hidden' if not watch_file and stands[garmin_clubs[0]].how != 'in' and stand.how != 'in'}}>
             <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/marathon.svg" alt=""> {{_('Μαραθώνιος')}} · <img class="club-svg" src="/p/img/clubs/cycling.svg" alt=""> {{_('Ποδήλατο')}}</b>
             {% call picks.one_of('watch', _('Από πού έρχονται τα ρεκόρ σου'), watch_sources, form.watch.data or 'garmin', watch_waits) %}
               <div class="one-of-boxes">
@@ -115,7 +114,7 @@
             {% endcall %}
           </div>
           # elif key == warcraft
-          <fieldset class="form-group account-race club-box" id="race-box" data-box-of="{{warcraft}}" data-box-at="in" {{'hidden' if stand.how != 'in'}}>
+          <fieldset class="form-group account-race club-box" id="race-box" data-box-of="{{warcraft}}" {{'hidden' if stand.how != 'in'}}>
             <legend class="control-label"><img class="club-svg" src="/p/img/clubs/warcraft.svg" alt=""> {{_(form.race.label.text)}}</legend>
             <div class="club-picks">
               # for key, icon, name, colour in races
@@ -134,9 +133,6 @@
       <p class="help-block">
         # if clubs_open()
           {{_('Διάλεξε όσα παίζεις με την παρέα και σου ανοίγει ο αρχηγός του καθενός.')}}
-        # endif
-        # if garmin_opens() and not user_db.garmin
-          {{_('Στον Μαραθώνιο και στο Ποδήλατο μπαίνεις αμέσως με το Garmin σου.')}}
         # endif
         # if user_db.owns
           {{_('Εσύ τρέχεις το club: μένεις πάντα μέσα.')}}
@@ -174,20 +170,4 @@
       <span class="bi bi-fw bi-box-arrow-right"></span> {{_('Έξοδος')}}
     </a>
   </nav>
-# endblock
-
-# block scripts
-<script>
-(function () {
-  // Live preview: the card follows what you type.
-  document.querySelectorAll('[data-preview-input]').forEach(function (input) {
-    var target = document.querySelector('[data-preview="' + input.dataset.previewInput + '"]');
-    if (!target) return;
-    var original = target.textContent;
-    input.addEventListener('input', function () {
-      target.textContent = input.value.trim() || original;
-    });
-  });
-})();
-</script>
 # endblock

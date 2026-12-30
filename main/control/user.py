@@ -1,4 +1,5 @@
 import copy
+from datetime import datetime
 
 from google.appengine.ext import ndb
 import flask
@@ -17,7 +18,7 @@ import config
 import eggs
 import garmin_club
 import google_contacts
-import greek
+import i18n
 import invites
 import member_views
 import model
@@ -28,9 +29,11 @@ import poker_persona
 import races
 import secret_pages
 import slam_store
+import stream_store
 import task
 import teams
 import tour
+import training
 import util
 
 from main import app
@@ -82,6 +85,7 @@ def user_list():
     total=len(user_dbs),
     player_view=member_views.player_view(view),
     addable_dbs=member_views.addable(user_dbs, view),
+    to_tennis=invites.states(clubs.TENNIS, datetime.utcnow()),
     view=view,
     order=order,
     main_chips=main_chips,
@@ -105,18 +109,13 @@ def user_list():
 ###############################################################################
 class UserUpdateForm(flask_wtf.FlaskForm):
   # Admin pages stay in English, so the labels here are English.
-  username = wtforms.StringField(
+  nickname = wtforms.StringField(
     'Username',
-    [wtforms.validators.DataRequired(), wtforms.validators.Length(min=2)],
-    filters=[util.email_filter],
-  )
-  name = wtforms.StringField(
-    'Name',
     [wtforms.validators.DataRequired()],
     filters=[util.strip_filter],
   )
-  nickname = wtforms.StringField(
-    'Nickname',
+  name = wtforms.StringField(
+    'Name',
     [wtforms.validators.DataRequired()],
     filters=[util.strip_filter],
   )
@@ -160,7 +159,7 @@ class UserUpdateForm(flask_wtf.FlaskForm):
     model.User.clubs._verbose_name,
     choices=clubs.choices(),
     validate_choice=False,
-    description='Tennis is the ranking: tick it to put them on, untick it to take them off (matches and Elo stay).',
+    description='To put right who is where, or for somebody who has never signed in: nobody is asked. The rest get in with a request that the owner of the club says yes to. Tennis is the ranking, and whoever comes off it keeps their matches and Elo.',
   )
   chess = wtforms.StringField(
     'chess.com username',
@@ -258,13 +257,12 @@ class MemberPicker(Picker, name='member'):
       news = self.members.news(contact, user_db) if user_db.active else {}
       user_id = user_db.key.id()
       url = flask.url_for('user_update', user_id=user_id) if news else ''
-      return Row(news, '@' + user_db.username, user_id, url)
+      return Row(news, '@' + user_db.nickname, user_id, url)
     nickname = self.members.nickname_for(contact)
     return Row(
       {
-        'nickname': nickname,
+        'nickname': model.User.free_name(nickname, self.members.taken),
         'name': contact.name,
-        'username': model.User.free_username(greek.latin(nickname), self.members.usernames),
         'country': contact.country,
         **self.members.news(contact, self.nobody),
       }
@@ -329,12 +327,8 @@ def user_update(user_id=0):
       form.poker_site.data, form.poker_username.data, user_db.key
     ):
       form.poker_username.errors.append('Another member already has this name there.')
-    elif not util.is_valid_username(form.username.data):
-      form.username.errors.append('This username is invalid.')
-    elif model.User.is_username_reserved(form.username.data):
-      form.username.errors.append('This is the address of a site page.')
-    elif not model.User.is_username_available(form.username.data, user_db.key):
-      form.username.errors.append('This username is already taken.')
+    elif problem := model.User.name_problem(form.nickname.data, user_db.key):
+      form.nickname.errors.append(i18n.EN[problem])
     elif (
       not email_locked
       and form.email.data
@@ -351,6 +345,7 @@ def user_update(user_id=0):
         user_db, form.poker_site.data, form.poker_username.data
       )
       form.populate_obj(user_db)
+      user_db.rename(form.nickname.data)
       if not email_locked and (user_db.active or user_db.email != old_email):
         # The admin's word is enough until they sign in with Google.
         user_db.verified = bool(user_db.email)
@@ -377,8 +372,7 @@ def user_update(user_id=0):
         take_name_off_others(user_db)
       if was_player != is_player:
         task.task_calculate_rank()
-      # Opened from the player page: back there (under the new username if
-      # it changed).
+      # Opened from the player page: back there, wherever it is by now.
       if from_player:
         return flask.redirect(flask.url_for('player_profile', username=user_db.username))
       return flask.redirect(
@@ -420,7 +414,6 @@ def user_update(user_id=0):
 class UserMergeForm(flask_wtf.FlaskForm):
   user_key = wtforms.StringField('User Key', [wtforms.validators.DataRequired()])
   user_keys = wtforms.StringField('User Keys', [wtforms.validators.DataRequired()])
-  username = wtforms.StringField('Username', [wtforms.validators.Optional()])
   name = wtforms.StringField(
     'Name (merged)',
     [wtforms.validators.DataRequired()],
@@ -503,6 +496,7 @@ def user_merge():
     bulldogs.move(merged_user_db.key, deprecated_keys)
     secret_pages.move(merged_user_db.key, deprecated_keys)
     branch_talk.forget(deprecated_keys, kept=merged_user_db.key)
+    stream_store.forget([k.id() for k in deprecated_keys], kept=merged_user_db.key.id())
     task.task_calculate_rank()
     return flask.redirect(
       flask.url_for('user_update', user_id=merged_user_db.key.id()),
@@ -540,11 +534,15 @@ def merge_user_dbs(user_db, deprecated_keys):
     deprecated_db.academy, deprecated_db.academy_tennis = '', False
     user_db.branches = list(dict.fromkeys([*user_db.branches, *deprecated_db.branches]))
     user_db.rules_read = {**deprecated_db.rules_read, **user_db.rules_read}
+    training.merge(user_db, deprecated_db)
     deprecated_db.branches = []
     deprecated_db.clubs = []
     deprecated_db.auth_ids = []
     deprecated_db.active = False
     deprecated_db.verified = False
+    # Their username is free again, and what the code has for them goes with the person.
+    user_db.code_name = user_db.code_name or deprecated_db.code_name
+    deprecated_db.code_name = ''
     if not deprecated_db.username.startswith('_'):
       deprecated_db.username = '_%s' % deprecated_db.username
   ndb.put_multi(deprecated_dbs + [user_db])

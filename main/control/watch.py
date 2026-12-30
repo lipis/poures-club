@@ -92,7 +92,7 @@ def name_of(run):
 
 def page_of(user_db):
   """The endpoint of such a page of theirs, or None."""
-  return next((page for page in own_pages.PAGES.get(user_db.username, []) if page in PAGES), None)
+  return next((page for page in own_pages.PAGES.get(user_db.known_as, []) if page in PAGES), None)
 
 
 def garmin_missing(user_db):

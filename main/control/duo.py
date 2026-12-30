@@ -63,7 +63,7 @@ def with_rider(f):
 
   @functools.wraps(f)
   def decorated_function(*args, **kwargs):
-    rider_db = model.User.get_by('username', duo.RIDER)
+    rider_db = model.User.known(duo.RIDER)
     if not rider_db or not rider_db.active:
       flask.abort(404)
     return f(rider_db, *args, **kwargs)
@@ -113,6 +113,9 @@ def page_file(rider_db):
 def save(runs, rides, rest):
   """A new file in the place of the old one, all of it or nothing, with no door on its
   maps (doors.py)."""
+  old_db = model.RunLog.get_by_id(REST)
+  if old_db:  # a door keeps its circle
+    rest = {'squares': old_db.data.get('squares', [])} | rest
   duo.hide_doors(runs, rides, rest, config.SECRET_KEY)
   parts = {
     name: [list(some) for some in itertools.batched(rows, ROWS, strict=False)]
@@ -176,7 +179,7 @@ def page_data(rider_db):
       'hours': road.hours(every),
       'climbed': sum(row['up'] for row in every),
       'burned': sum(row['kcal'] for row in every),
-      'years': road.years(runs, rides, until),
+      'years': road.years(runs, rides),
     }
   return page
 
@@ -224,7 +227,7 @@ def duo_page(rider_db):
       form=DuoForm() if duo.can_add(viewer()) else None,
       sees_doors=secret_pages.always_sees('duo', viewer()),
       log=my_runs,
-      maker=model.User.get_by('username', my_runs.OWNER) if page['other'] else None,
+      maker=model.User.known(my_runs.OWNER) if page['other'] else None,
       garmin=garmin_club,
       page=page,
     )
@@ -333,6 +336,10 @@ class DuoPhoto(Place, name='duo'):
 
   def may_add(self):
     return duo.can_add(auth.current_user_db())
+
+  def about(self):
+    user_db = secret_pages.person_of('duo')
+    return [user_db.key.id()] if user_db else []
 
   def add(self, picked):
     full = photo.full_and_thumb(picked.jpeg())[0]

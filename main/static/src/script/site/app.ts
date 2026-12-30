@@ -83,12 +83,16 @@ import {initSecretPages} from './secret';
 import {initSharePage} from './share-page';
 import {initSlam, initSlamForm} from './slam';
 import {initSmash} from './smash';
+import {initStreams} from './streams';
 import {initSummits} from './summits';
 import {initTeams} from './teams';
 import {initTour} from './tour';
+import {initTraining} from './training';
 import {initTuneIn} from './tune-in';
-import {initTv} from './tv';
+import {initTv} from './tv-programme';
+import {initWatching} from './tv-watching';
 import {initUserList, initUserMerge} from './user';
+import {initUsername} from './username';
 import {initWatch} from './watch';
 
 // Homepage "+" button on phones: it steps aside while the big "Log a match"
@@ -157,6 +161,7 @@ export const initPage = (): void => {
   initClock24();
   initCtu();
   initTeams();
+  initUsername(); // before what the contacts write in the same form
   initContactPick();
   initContacts();
   initReplay();
@@ -226,10 +231,13 @@ export const initPage = (): void => {
   initSlam();
   initSlamForm();
   initSmash();
+  initStreams();
   initSummits();
   initTour();
+  initTraining();
   initTuneIn();
   initTv();
+  initWatching();
   initBackstage();
   initPokerTv();
   initWatch();

@@ -24,6 +24,9 @@ class Member:
   def id(self):
     return self.number
 
+  def in_training(self, key):
+    return False
+
 
 def has(user_db):
   return user_db.academy, user_db.academy_tennis
@@ -110,6 +113,13 @@ class AcademyTest(unittest.TestCase):
       self.assertEqual(
         (academy.runs_garmin(user_db), academy.runs_tennis(user_db)), (garmin, tennis)
       )
+
+  def test_nobody_runs_it_before_the_end_of_the_training(self):
+    keys = []
+    for user_db in self.both:
+      user_db.in_training = lambda key: bool(keys.append(key) or True)
+      self.assertFalse(academy.runs_garmin(user_db) or academy.runs_tennis(user_db))
+    self.assertEqual(keys, ['academy', 'academy-tennis'])
 
   def test_their_titles(self):
     titles = [academy.title(user_db) for user_db in self.both]

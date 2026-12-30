@@ -34,8 +34,50 @@
       <input type="hidden" name="do" value="begin">
       <button type="submit" class="btn btn-lg poker-start-button" {{'disabled' if start_check.coming|length < 2}}><span class="bi bi-suit-spade-fill"></span> Shuffle up and deal! <span class="bi bi-suit-heart-fill"></span></button>
     </form>
-    <p>{{_('Στο demo ξεκινάει όποτε θες και μόνο για σένα. Στην κανονική το κουμπί βγαίνει στις {time}.', time=start_check.time) if night_db.rehearsal else _('Ανοίγει το τραπέζι και το ακούν στο κινητό όλοι όσοι έρχονται.')}}</p>
+    <p>{{_('Στο demo ξεκινάει όποτε θες και μόνο για σένα. Στην κανονική το κουμπί βγαίνει στις {time}.', time=start_check.time) if night_db.rehearsal else _('Ο Bruce Buffer ακούγεται δυνατά από εδώ. Στο τέλος ανοίγει το τραπέζι και χτυπάνε όλα τα κινητά.')}}</p>
   # else
     <p>{{_('Δεν ξεκινάει μόνη της. Στις {time} βγαίνει εδώ το μεγάλο κουμπί.', time=start_check.time)}}</p>
   # endif
+  ## Whoever runs it can see before the night what the button does (Lipis, 2026-12-30).
+  <button type="button" class="btn btn-default poker-start-try" data-deal-try><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Δες πώς θα ξεκινήσει')}}</button>
 </div>
+
+## For the show (poker/deal_show.html), as it is at that moment: who plays, and what else
+## happens in the room while it is on.
+<template data-deal-part="table">
+  # for p in players
+    <li>
+      # if p.user_db
+        <img src="{{p.user_db.avatar_url_size(192)}}" alt="" width="96" height="96">
+      # else
+        <span class="deal-guest bi bi-person-fill" aria-hidden="true"></span>
+      # endif
+      <b>{{p.name}}</b>
+    </li>
+  # endfor
+</template>
+<template data-deal-part="tells">
+  <h2>{{_('Με το μεγάλο κουμπί')}}</h2>
+  <ul>
+    <li><span class="bi bi-volume-up-fill" aria-hidden="true"></span> <div>{{_('Ο Bruce Buffer ακούγεται μόνο από τη συσκευή που θα το πατήσεις. Σύνδεσέ τη με το πιο δυνατό ηχείο του σπιτιού.')}}</div></li>
+    <li><span class="bi bi-tablet-landscape" aria-hidden="true"></span> <div>{{_('Όλα τα τάμπλετ γράφουν ό,τι λέει, με τεράστια γράμματα.')}}</div></li>
+    <li><span class="bi bi-phone-vibrate" aria-hidden="true"></span>
+      <div>
+        {{_('Στο «deal» χτυπάνε τα κινητά: {names}', names=start_check.rings|join(', ') or '–')}}
+        <p class="deal-ping"><img src="{{logo_url('icon', 192)}}" alt="" width="34" height="34"> <span><b>Shuffle up and deal!</b> {{_('Καλή τύχη, {name}!', name=(start_check.rings or start_check.coming)|first)}}</span></p>
+        # if start_check.quiet
+          <small class="is-missing"><span class="bi bi-bell-slash" aria-hidden="true"></span> {{_('Χωρίς ειδοποιήσεις, πες τους το εσύ: {names}', names=start_check.quiet|join(', '))}}</small>
+        # endif
+      </div>
+    </li>
+    <li><span class="bi bi-tv" aria-hidden="true"></span>
+      <div>
+        {{_('Το Poures TV δείχνει το ίδιο βίντεο και μετά γυρίζει ζωντανά στο τραπέζι.')}}
+        # if can_demo_night()
+          <form method="POST" action="{{url_for('tv_night_demo')}}" hx-boost="false">{{action_form.csrf_token}}<button type="submit" name="act" value="room" class="btn btn-default btn-sm"><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Δες το')}}</button></form>
+        # endif
+      </div>
+    </li>
+    <li><span class="bi bi-suit-spade-fill" aria-hidden="true"></span> <div>{{_('Εδώ ανοίγει το τραπέζι, για τα πρώτα buy-in.')}}</div></li>
+  </ul>
+</template>

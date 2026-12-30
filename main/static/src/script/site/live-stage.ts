@@ -31,6 +31,7 @@ export class Stage {
   private ending: number | null = null; // who wins the point, once we know
   private playing: Promise<void> | null = null;
   sound = false;
+  pace = 1; // how much faster everything goes, when a match is played again (tv-replay.ts)
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -82,6 +83,11 @@ export class Stage {
     );
   }
 
+  /** A ball is in the air. */
+  get isBusy(): boolean {
+    return this.playing !== null;
+  }
+
   /** The ball waits next to whoever serves, or goes away when nobody does. */
   rest(): void {
     if (this.playing) return;
@@ -92,7 +98,8 @@ export class Stage {
     this.draw({x: spot.x + (spot.y < 0 ? 0.95 : 1.1), y: spot.y, z: 0.35});
   }
 
-  private frames(ms: number, step: (part: number) => void): Promise<void> {
+  private frames(time: number, step: (part: number) => void): Promise<void> {
+    const ms = time / this.pace;
     return new Promise((resolve) => {
       const start = performance.now();
       const signal = pageSignal();
@@ -145,7 +152,8 @@ export class Stage {
     later(() => player?.classList.remove('is-hitting'), 220);
   }
 
-  private async rally(shots: number): Promise<void> {
+  /** isExact: so many shots, and not one more. */
+  private async rally(shots: number, isExact = false): Promise<void> {
     this.root.classList.add('has-ball');
     const server = this.server();
     const serve = this.spot(server);
@@ -165,7 +173,7 @@ export class Stage {
         end !== null &&
         !isServe &&
         shot >= shots - 1 &&
-        (end === hitter || Math.random() < 0.6);
+        (end === hitter || isExact || Math.random() < 0.6);
       const ms = isServe ? SERVE_MS : SHOT_MS;
       if (isLast && end !== hitter) {
         await this.fly(from, null, {x: from.x * 0.6, y: 0, z: 0.35}, ms * 0.6);
@@ -207,8 +215,9 @@ export class Stage {
     });
   }
 
-  /** The point is over. Resolves when it is also over on the court. */
-  async finish(side: number): Promise<void> {
+  /** The point is over. Resolves when it is also over on the court. shots: how many it took,
+   * when somebody knows. */
+  async finish(side: number, shots = 0): Promise<void> {
     if (reduced() || document.hidden) return;
     this.ending = side;
     if (this.playing) {
@@ -216,7 +225,9 @@ export class Stage {
       return;
     }
     if (!this.isOnCourt()) return;
-    this.playing = this.rally(Math.ceil(random(1, LONGEST)));
+    this.playing = shots
+      ? this.rally(shots, true)
+      : this.rally(Math.ceil(random(1, LONGEST)));
     await this.playing;
     this.playing = null;
   }

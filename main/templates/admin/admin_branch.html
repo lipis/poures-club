@@ -1,4 +1,5 @@
-## One branch (control/branch.py): whoever has it, the faces to give it to, and its rules.
+## One branch (control/branch.py): whoever has it, the faces to give it to, its training and its
+## rules.
 # extends 'admin/admin_base.html'
 # import 'macro/branch.html' as branch with context
 
@@ -24,7 +25,15 @@
         <img class="admin-action-avatar" src="{{holder.avatar_url_size(96)}}" alt="">
         <div class="what">
           <a href="{{url_for('user_update', user_id=holder.key.id())}}"><strong>{{holder.nickname or holder.name}}</strong></a>
-          <small class="text-muted">{{'Read the rules on %s.' % row.read|date_text('tiny') if row.read else 'Hasn’t read the rules yet.'}}</small>
+          <small class="text-muted">
+            # if row.seen and not row.seen.over
+              {{row.seen.did}} of {{row.seen.rows|length}} steps. {{'The room is locked until the last one, and the admins run it.' if row.seen.locked else 'The room is open for them all along.'}}
+            # elif row.read
+              Read the rules on {{row.read|date_text('tiny')}}.
+            # else
+              Hasn’t read the rules yet.
+            # endif
+          </small>
         </div>
         # if not one.fixed
           <form method="POST" action="{{request.path}}">
@@ -70,6 +79,20 @@
     # else
       <p class="text-muted empty">{{one.first}}</p>
     # endif
+  </section>
+
+  <section class="admin-card">
+    <header class="branch-head">
+      <h2>The training</h2>
+      # if url
+        <a href="{{url_for('branch_training', key=one.key)}}">See it as they do</a>
+      # endif
+    </header>
+    <ol class="branch-steps">
+      # for step in steps.rows
+        <li {{'class="is-done"'|safe if step.done}}><span class="bi bi-{{'check-lg' if step.done else 'dash-lg'}}" {{'aria-label="Done"'|safe if step.done else 'aria-hidden="true"'|safe}}></span> {{in_english(step.step.title)}}</li>
+      # endfor
+    </ol>
   </section>
 
   <section class="admin-card">

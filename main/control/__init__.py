@@ -54,6 +54,7 @@ from .my_year import *
 from .my_runs import *
 from .road import *
 from .road_own import *
+from .garmin_pull import *
 from .duo import *
 from .rafters import *
 from .band import *
@@ -67,6 +68,7 @@ from .whats_new import *
 from .club import *
 from .club_join import *
 from .branch import *
+from .training import *
 from .meeting import *
 from .invite import *
 from .bulldog import *
@@ -77,6 +79,7 @@ from .camps import *
 from .academy import *
 from .athletes import *
 from .athlete_details import *
+from .username import *
 from .page_qr import *
 from .rule_change import *
 from .slam import *
@@ -86,6 +89,8 @@ from .live_forgotten import *
 from .chess_tour import *
 from .chess_arbiter import *
 from .tv import *
+from .tv_replay import *
+from .tv_ratings import *
 from .dinner_news import *
 from .gigs import *
 from .music import *
@@ -102,6 +107,7 @@ from .poker_cameras import *
 from .poker_news import *
 from .poker_office import *
 from .gus_story import *
+from .stream import *
 from .hidden_page import *
 from .robots import *
 from . import notify

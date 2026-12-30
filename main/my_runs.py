@@ -4,10 +4,9 @@ finds it looks around, only its owner adds to it.
 
 The runs come from Garmin Connect and only the ones that are public there. The
 repository is public as well and a route starts at somebody's door, so they are
-never in the code: bin/my_runs.js pulls them into a file, and the page itself
-takes that file and keeps it in the datastore (model/run_log.py). A file with
-only the latest runs adds to the ones already there. The maps don't say which
-door it is either (doors.py).
+never in the code: every pull brings the new ones straight to the datastore
+(control/garmin_pull.py, model/run_log.py). The maps don't say which door it is
+either (doors.py).
 
 A distance counts by what is in the legs: a marathon is also two halves, and a
 run of 100 km is two marathons and four halves. The chart, the calendar and the
@@ -91,7 +90,7 @@ PICTURES = ('cover', 'medals')
 
 
 def is_owner(user_db):
-  return bool(user_db and user_db.active and user_db.admin and user_db.username == OWNER)
+  return bool(user_db and user_db.active and user_db.admin and user_db.known_as == OWNER)
 
 
 def egg(boards):
@@ -104,6 +103,37 @@ def egg(boards):
 ###############################################################################
 # The log
 ###############################################################################
+def clean_runs(rows):
+  """The runs of clean(), which knows what it means when this can't read one."""
+  runs = []
+  for row in rows:
+    run = {
+      'id': int(row['id']),
+      'at': datetime.strptime(row['at'], '%Y-%m-%d %H:%M').strftime('%Y-%m-%d %H:%M'),
+      'm': int(row['m']),
+      's': int(row['s']),
+      'name': str(row.get('name') or '')[:120],
+      'place': str(row.get('place') or '')[:60],
+      'path': str(row.get('path') or ''),
+      'best': {str(int(m)): int(s) for m, s in (row.get('best') or {}).items() if s},
+      'laps': [[float(value) for value in lap] for lap in row.get('laps') or []],
+    }
+    for key in ('up', 'hr', 'kcal', 'steps'):
+      run[key] = int(row.get(key) or 0)
+    for key in EXTRAS:
+      if row.get(key):
+        run[key] = str(row[key]) if key == 'video' else int(row[key])
+    if not re.fullmatch(r'[\w-]{11}', run.get('video', '-' * 11), re.ASCII):
+      raise ValueError('Not a video')
+    decode(run['path'])
+    for lap in run['laps']:
+      if len(lap) != 6 or not all(map(math.isfinite, lap)) or min(lap[:2]) <= 0:
+        raise ValueError('Not a lap')
+    if run['m'] > 0 and run['s'] > 0:
+      runs.append(run)
+  return runs
+
+
 def clean(data):
   """The runs of an uploaded file, or ValueError. A run is {id, at, m, s} and
   whatever else Garmin knew: up, hr, kcal, steps, place, name, best {metres:
@@ -111,32 +141,7 @@ def clean(data):
   its laps too: [metres, seconds, seconds with the stops, heart rate, metres up,
   metres down]. And see EXTRAS."""
   try:
-    runs = []
-    for row in data['runs']:
-      run = {
-        'id': int(row['id']),
-        'at': datetime.strptime(row['at'], '%Y-%m-%d %H:%M').strftime('%Y-%m-%d %H:%M'),
-        'm': int(row['m']),
-        's': int(row['s']),
-        'name': str(row.get('name') or '')[:120],
-        'place': str(row.get('place') or '')[:60],
-        'path': str(row.get('path') or ''),
-        'best': {str(int(m)): int(s) for m, s in (row.get('best') or {}).items() if s},
-        'laps': [[float(value) for value in lap] for lap in row.get('laps') or []],
-      }
-      for key in ('up', 'hr', 'kcal', 'steps'):
-        run[key] = int(row.get(key) or 0)
-      for key in EXTRAS:
-        if row.get(key):
-          run[key] = str(row[key]) if key == 'video' else int(row[key])
-      if not re.fullmatch(r'[\w-]{11}', run.get('video', '-' * 11), re.ASCII):
-        raise ValueError('Not a video')
-      decode(run['path'])
-      for lap in run['laps']:
-        if len(lap) != 6 or not all(map(math.isfinite, lap)) or min(lap[:2]) <= 0:
-          raise ValueError('Not a lap')
-      if run['m'] > 0 and run['s'] > 0:
-        runs.append(run)
+    runs = clean_runs(data['runs'])
     until = date.fromisoformat(data['until']).isoformat()
   except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError) as error:
     raise ValueError('Not a file of runs') from error
@@ -145,16 +150,24 @@ def clean(data):
   return {'until': until, 'runs': runs}
 
 
-def merge(old, new):
-  """The new file on top of what is already there, oldest run first. A run that
-  comes again straight from Garmin keeps its EXTRAS."""
+def mix(old, new, since=None, keep=()):
+  """The rows of a file on top of those that are there, oldest first. A run that
+  comes again straight from Garmin keeps its EXTRAS. A pull from there has
+  everything `since` a day: what is not in it from then on isn't there any more,
+  or not for everybody, so it goes, unless its id is one to keep."""
+  gone = lambda row: since is not None and row['at'][:10] >= since and row['id'] not in keep
+  rows = {row['id']: row for row in old}
+  extras = {id: {key: row[key] for key in EXTRAS if key in row} for id, row in rows.items()}
+  rows = {id: row for id, row in rows.items() if not gone(row)}
+  rows.update((row['id'], extras.get(row['id'], {}) | row) for row in new)
+  return sorted(rows.values(), key=lambda row: (row['at'], row['id']))
+
+
+def merge(old, new, since=None):
+  """The new file on top of what is already there: mix()."""
   old = old or {'until': '', 'runs': []}
-  runs = {run['id']: run for run in old['runs']}
-  for run in new['runs']:
-    before = runs.get(run['id'], {})
-    runs[run['id']] = {key: before[key] for key in EXTRAS if key in before} | run
-  found = sorted(runs.values(), key=lambda run: (run['at'], run['id']))
-  return {'until': max(new['until'], old['until'], found[-1]['at'][:10]), 'runs': found}
+  runs = mix(old['runs'], new['runs'], since)
+  return old | {'until': max(new['until'], old['until'], runs[-1]['at'][:10]), 'runs': runs}
 
 
 def day_of(run):
@@ -207,9 +220,9 @@ def next_round(value, step):
 
 def years(runs, until):
   """A row per year, the latest first. The year that is still running counts
-  only its days so far."""
+  only its days so far, and is there from its first run on."""
   rows = []
-  for year in range(day_of(runs[0]).year, until.year + 1):
+  for year in range(day_of(runs[0]).year, day_of(runs[-1]).year + 1):
     last = min(date(year, 12, 31), until)
     days = (last - date(year, 1, 1)).days + 1
     row = count([run for run in runs if run['at'].startswith('%d-' % year)])

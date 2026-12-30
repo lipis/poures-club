@@ -16,8 +16,8 @@ BULLDOGS = 'bulldogs'
 POKER = 'poker'
 # Clubs with the personal records of their members' watches (garmin_club.py).
 GARMIN = (MARATHON, CYCLING)
-# Nobody gets into these by themselves: a member invites them and the captain has
-# the last word (invites.py).
+# Nobody can ask to get into these: a member invites them and the captain has the last
+# word (invites.py).
 BY_INVITATION = (AGENTS,)
 
 # (key, icon, name); icon is main/static/img/clubs/<icon>.svg
@@ -52,10 +52,10 @@ def in_public(keys):
   return [key for key in keys if key not in CLOSED]
 
 
-# Nobody can ask to get into these and no Garmin opens them: whoever runs one puts its
-# members in (Lipis, 2026-12-27: "lock all the clubs right now", and what comes after that
-# is still to be decided). A key that leaves this list gets its door back (invites.py).
-LOCKED = tuple(KEYS)
+# Nobody can ask to get into these either, for as long as they are in here: they were all
+# locked for three days, and since 2026-12-30 anybody asks and the captain says yes or no
+# (invites.py). LOCKED = tuple(KEYS) shuts every door again.
+LOCKED = ()
 
 
 def is_locked(key):
@@ -65,11 +65,6 @@ def is_locked(key):
 def any_open():
   """Whether there is a club somebody can ask to get into."""
   return any(not is_locked(key) and key not in BY_INVITATION for key in KEYS)
-
-
-def garmin_opens():
-  """Whether a Garmin is the key to its clubs."""
-  return not any(is_locked(key) for key in GARMIN)
 
 
 def ordered(items, key=lambda item: item[0]):
@@ -88,13 +83,14 @@ def clean(keys, owns=()):
 
 
 def runs(user_db, key):
-  """Does this member run the club like its captain? Its owner does, and so
-  does every founder, for every club, in it or not: whatever a captain can do,
-  a founder can do too (Lipis, 2026-12-25). What only the admins do is not
-  part of it. Admins can do anything anyway: that's for the caller to add."""
+  """Does this member run the club like its captain? Its owner does, a new one once
+  their training is over (training.py), and so does every founder, for every
+  club, in it or not: whatever a captain can do, a founder can do too (Lipis,
+  2026-12-25). What only the admins do is not part of it. Admins can do anything
+  anyway: that's for the caller to add."""
   if not user_db or not user_db.active or key not in KEYS:
     return False
-  return bool(user_db.founder or key in (user_db.owns or []))
+  return bool(user_db.founder or key in user_db.open_clubs)
 
 
 def owners(user_dbs):

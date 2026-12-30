@@ -1,34 +1,34 @@
-"""Who gets into a club, and who says so (Lipis, 2026-12-27). Nobody does by
-themselves: they stand at its door until its captain opens. There are two ways there.
+"""Who gets into a club, and who says so (Lipis, 2026-12-27 and 30: "the owner has to
+approve. There's no other way to get in"). It takes two: whoever wants in, and whoever has
+the club. Nobody gets in alone, and nobody is put in. There are two ways to start.
 
-They knock, with one tap on the club's page, on their profile or at the end of the
-tour. The captain hears after SLIP, so that a club tapped by a slip is no news. The
-door opens at once for whoever has the key: a Garmin, in the clubs of its records
-(clubs.GARMIN). It does too for whoever runs a club that has no captain.
+They knock, with one tap on the club's page, in the lobby, on their profile or at the end
+of the tour. The captain hears after SLIP, so that a club tapped by a slip is no news, and
+opens or not. Nothing else opens a door. The one exception is whoever runs a club that has
+no captain: there is nobody else to ask.
 
-Or somebody calls them, which is the only way into the clubs by invitation
-(clubs.BY_INVITATION), the Agents:
+Or somebody calls them: whoever runs the club, and in the clubs by invitation
+(clubs.BY_INVITATION), the Agents, every member. There it is the only way in, so nobody
+knocks.
 
-1. A member invites somebody. They hear of it after QUIET, so what was sent by a
-   slip is taken back and nobody ever knows.
-2. They read the rules and say yes or no. A no needs no reason and leaves them
-   exactly as they were.
-3. With a yes they are at the door, and the captain hears at once. The captain's
-   own invitation needs only the first yes.
+1. They hear of it after QUIET, so what was sent by a slip is taken back and nobody ever
+   knows.
+2. They say yes or no. A no needs no reason and leaves them exactly as they were. Whoever
+   knocks after they were called has said yes.
+3. With a yes to the captain they are in. With a yes to anybody else they are at the door,
+   and the captain hears at once.
 
-At the door it is the same for everybody. The captain says yes or no too. Founders
-and admins can answer in the captain's place, but nobody answers for themselves; the
-admins hear of it when no captain does. A no, of either, can be taken back for QUIET.
-Then the others hear.
+At the door it is the same for everybody. The captain says yes or no. Founders and admins
+can answer in the captain's place, but nobody answers for themselves; the admins hear of it
+when no captain does. A no, of either, can be taken back for QUIET. Then the others hear.
 
 In each club a person has one invitation at a time, and a knock is one from
 themselves. Once it is answered it is forgotten after KEPT, and until then only
 whoever sent it or runs the club sees how it went. After the captain's no they knock
 again when that time is over, and only whoever runs the club asks them before that.
 
-For now every club is locked (clubs.LOCKED): nobody knocks and no key opens. Whoever was
-at a door already still gets their answer, the Agents still call theirs, and whoever runs
-a club puts in anybody they want from its own page (control/club.py).
+While a club is locked (clubs.LOCKED) nobody knocks. Whoever was at its door already still
+gets their answer, and it still calls whom it wants.
 
 The pages are in control/invite.py, and the knock is in control/club_join.py."""
 
@@ -62,10 +62,10 @@ GONE = 'gone'
 # state. told: whoever had to hear of it has.
 Invite = collections.namedtuple('Invite', 'by state at told')
 
-# How a member stands with a club, as far as they know: 'in', 'waits' at its door,
-# 'locked' (there is no door to knock at), 'shut' (it was a no, and they can knock again
-# at `again`) or 'out'.
-Stand = collections.namedtuple('Stand', 'how again', defaults=(None,))
+# How a member stands with a club, as far as they know: 'in', 'called' (the member with the
+# id `by` wants them in, and they haven't answered), 'waits' at its door, 'locked' (there is
+# no door to knock at), 'shut' (it was a no, and they can knock again at `again`) or 'out'.
+Stand = collections.namedtuple('Stand', 'how again by', defaults=(None, None))
 
 
 ###############################################################################
@@ -75,23 +75,34 @@ def is_member(user_db, club):
   return bool(user_db and user_db.active and club in user_db.club_tags_keys())
 
 
+def keeps(user_db, club):
+  """Whether this member has the last word on who gets in: the captain, a new one at the end
+  of their training."""
+  return bool(user_db and user_db.active and club in user_db.open_clubs)
+
+
+def keepers(club):
+  """Everybody who does, to hear who is at the door. Nobody in a club without a captain:
+  there whoever decides() is as good."""
+  captain_db = captain(club)
+  return [captain_db] if captain_db else []
+
+
 def decides(user_db, club):
-  """The captain, and the founders and the admins in the captain's place."""
-  return bool(user_db and user_db.active and (user_db.admin or clubs.runs(user_db, club)))
-
-
-def has_key(user_db, club):
-  """Whether they bring what opens this club by itself."""
-  return bool(club in clubs.GARMIN and not clubs.is_locked(club) and user_db and user_db.garmin)
+  """Whoever has the last word, and the founders and the admins in their place."""
+  if not user_db or not user_db.active:
+    return False
+  return bool(user_db.admin or keeps(user_db, club) or clubs.runs(user_db, club))
 
 
 def opens(user_db, club):
-  """Whether they get in with the knock: nobody else has to say yes."""
-  return has_key(user_db, club) or (decides(user_db, club) and not captain(club))
+  """Whether they get in with the knock: there is nobody else to say yes."""
+  return decides(user_db, club) and all(db.key == user_db.key for db in keepers(club))
 
 
 def can_invite(user_db, club):
-  return is_member(user_db, club) or decides(user_db, club)
+  """Whoever runs the club, and where that is the only way in every member."""
+  return decides(user_db, club) or (club in clubs.BY_INVITATION and is_member(user_db, club))
 
 
 def can_ask(user_db, club, invite, now):
@@ -125,19 +136,29 @@ def known(invite, now):
   return {NO: ASKED, REFUSED: YES}.get(invite.state, invite.state)
 
 
+def reads(invite, now):
+  """The state they know of themselves: what they said they know."""
+  return invite.state if invite.state == NO else known(invite, now)
+
+
+def is_open(invite, now):
+  """Whether they can say yes: also after a no that can still be taken back."""
+  return invite.state == ASKED or (invite.state == NO and not is_out(invite, now))
+
+
 def captain(club):
-  """The club's captain, None while it has none."""
+  """The club's captain, None while it has none. One who is still at their training
+  (training.py) opens to nobody yet, so until then it is as if it had none."""
   owner_dbs = [db for db in model.User.query(model.User.owns == club) if db.active]
-  return clubs.owners(owner_dbs).get(club)
+  captain_db = clubs.owners(owner_dbs).get(club)
+  return captain_db if captain_db and club in captain_db.open_clubs else None
 
 
 def needs_captain(club, by_id):
-  """Whether a yes to an invitation of this member waits for one more: not when
-  the captain sent it. With no captain, whoever runs the club is as good."""
-  captain_db = captain(club)
-  if captain_db:
-    return captain_db.key.id() != by_id
-  return not decides(model.User.get_by_id(by_id), club)
+  """Whether a yes to an invitation of this member waits for one more: not when whoever
+  sent it has the last word."""
+  by_db = model.User.get_by_id(by_id)
+  return not (keeps(by_db, club) if keepers(club) else decides(by_db, club))
 
 
 ###############################################################################
@@ -182,12 +203,14 @@ def stand(user_db, club, invite, now):
   """How they stand with a club where this is their invitation (None: they have none)."""
   if is_member(user_db, club):
     return Stand('in')
-  state = known(invite, now) if invite else None
+  state = reads(invite, now) if invite else None
+  if state == ASKED and is_out(invite, now):
+    return Stand('called', by=invite.by)
   if state == YES:
     return Stand('waits')
   if clubs.is_locked(club):
     return Stand('locked')
-  return Stand('shut', invite.at + KEPT) if state == REFUSED else Stand('out')
+  return Stand('shut', again=invite.at + KEPT) if state == REFUSED else Stand('out')
 
 
 def stands(user_db, now):
@@ -196,6 +219,21 @@ def stands(user_db, now):
     club: stand(user_db, club, _standing(invites.get(user_db.key.id()), user_db, club), now)
     for club, invites in _every_club(now)
   }
+
+
+def states(club, now):
+  """{member id: the state of their invitation to it}, for the admins."""
+  return {db.key.id(): invite.state for db, invite in everyone(club, now)}
+
+
+def asking(now):
+  """{member id: the clubs that they are at the door of}, for the admins."""
+  found = collections.defaultdict(list)
+  for club, invites in _every_club(now):
+    for user_id, invite in invites.items():
+      if invite.state == YES:
+        found[user_id].append(club)
+  return found
 
 
 def waiting(user_db, now):
@@ -270,17 +308,21 @@ def _knocked(invite, user_id, did_id):
 
 
 def knock(club, user_db, now):
-  """They want in: at the door, or straight in if it opens to them."""
-  if club not in clubs.KEYS or club in clubs.BY_INVITATION or clubs.is_locked(club):
+  """They want in: at the door, or straight in if it opens to them. For whoever was called
+  it is their yes."""
+  if club not in clubs.KEYS or club in clubs.BY_INVITATION or is_member(user_db, club):
     return None
-  if is_member(user_db, club):
-    return None
+  read = of(user_db, club, now)
+  if read and is_open(read, now):
+    return answer(club, user_db, True, now)
+  if clubs.is_locked(club) or (club in clubs.CLOSED and not user_db.in_crew):
+    return None  # there is no door, or none that they know of
   user_id = user_db.key.id()
   state = IN if opens(user_db, club) else YES
 
   def step(invite):
-    if invite and (invite.state, state) != (YES, IN):
-      return None  # they are there already, or it was a no
+    if invite and invite.state != NO and (invite.state, state) != (YES, IN):
+      return None  # they are there already, or it was the captain's no
     return Invite(user_id, state, now, False)
 
   return _change(club, user_id, step, now, user_db)
@@ -289,6 +331,9 @@ def knock(club, user_db, now):
 def walk_away(club, user_db, now):
   """They don't want in after all."""
   user_id = user_db.key.id()
+  read = of(user_db, club, now)
+  if read and read.state == YES and read.by != user_id:
+    return answer(club, user_db, False, now)  # whoever called them hears
 
   def step(invite):
     return GONE if invite and invite.by == user_id and known(invite, now) == YES else None
@@ -296,16 +341,9 @@ def walk_away(club, user_db, now):
   return _change(club, user_id, step, now, user_db)
 
 
-def bring_key(user_db, now, club=None):
-  """They just put in their Garmin: it opens the doors they are waiting at, and the
-  one of the club whose page they are on. Returns the clubs they got into."""
-  how = {key: one.how for key, one in stands(user_db, now).items()}
-  at = [key for key in clubs.GARMIN if how[key] == 'waits' or (key == club and how[key] == 'out')]
-  return [key for key in at if has_key(user_db, key) and knock(key, user_db, now)]
-
-
 def ask(club, by_db, user_id, now):
-  """A member invites somebody."""
+  """A member calls somebody. For whoever is at the door already it is the yes they wait
+  for, if it comes from somebody who can open."""
 
   def step(invite):
     if not can_ask(by_db, club, invite, now):
@@ -315,7 +353,8 @@ def ask(club, by_db, user_id, now):
   user_db = model.User.get_by_id(user_id)
   if not user_db or user_db.outsider or user_db.key == by_db.key or is_member(user_db, club):
     return None
-  return _change(club, user_id, step, now, by_db)
+  came = decide(club, by_db, user_id, True, now)
+  return came or _change(club, user_id, step, now, by_db)
 
 
 def take_back(club, by_db, user_id, now):
@@ -334,7 +373,9 @@ def answer(club, user_db, yes, now):
   said = NO if not yes else YES if needs_captain(club, read.by) else IN
 
   def step(invite):
-    if not invite or invite.by != read.by or invite.state not in ((ASKED,) if yes else WAITS):
+    if not invite or invite.by != read.by:
+      return None
+    if not (is_open(invite, now) if yes else invite.state in WAITS):
       return None
     return invite._replace(state=said, at=now, told=False)
 
@@ -383,8 +424,8 @@ def decide_again(club, by_db, user_id, now):
 
 @ndb.transactional(xg=True)
 def forget(user_ids, keys=clubs.KEYS):
-  """These members are gone, or got into these clubs some other way: an invitation
-  they had is nothing any more."""
+  """These members are gone, or an admin fixed which clubs they are in: an invitation they
+  had is nothing any more."""
   for club_db in ndb.get_multi([_key(club) for club in keys], use_cache=False):
     if club_db and any(str(user_id) in club_db.people for user_id in user_ids):
       club_db.people = {key: one for key, one in club_db.people.items() if int(key) not in user_ids}
@@ -413,16 +454,16 @@ def news(club, user_id, at, did_id, now=None):
     if not memcache.add(_knock_tag(club, user_id, invite.state), 1, time=push.JOINED_QUIET):
       return 0
   user_db, by_db = ndb.get_multi([ndb.Key(model.User, key) for key in (user_id, invite.by)])
-  captain_db = captain(club) if invite.state in AT_ONCE else None
+  keeper_dbs = keepers(club) if invite.state in AT_ONCE else []
   to_dbs = {
     ASKED: [user_db],
-    YES: [captain_db],
+    YES: keeper_dbs,
     NO: [by_db],
     REFUSED: [user_db, by_db],
-    IN: [user_db, by_db, captain_db],
+    IN: [user_db, by_db, *keeper_dbs],
   }[invite.state]
   people = {db.key.id(): db for db in to_dbs if db and db.key.id() != did_id}
-  heard = sum(_send(to_db, club, invite, user_db) for to_db in people.values())
+  heard = sum(_send(to_db, club, invite, user_db, by_db) for to_db in people.values())
   if invite.state == YES and not heard:
     # Somebody has to open the door.
     with push.in_lang(user_db):
@@ -434,22 +475,33 @@ def news(club, user_id, at, did_id, now=None):
   return heard
 
 
-def _send(to_db, club, invite, user_db):
+def _send(to_db, club, invite, user_db, by_db):
   mine = to_db.key == user_db.key
   with push.in_lang(to_db):
-    title, body = text(club, invite.state, user_db, mine)
+    title, body = text(club, invite.state, user_db, mine, by_db)
     url = _url(club, invite, user_db, mine)
   return push.send(to_db, title, body, url, tag=_tag(club, user_db), again=True)
 
 
-def text(club, state, user_db, mine):
-  """(title, body) in the language of the moment, for the invited one (mine) or
-  for whoever else hears of it."""
+def text(club, state, user_db, mine, by_db=None):
+  """(title, body) in the language of the moment, for the invited one (mine) or for whoever
+  else hears of it. by_db: whoever sent it."""
   _ = i18n.gettext
   name = user_db.nickname or user_db.name
   if club not in clubs.BY_INVITATION:
+    if state == ASKED:
+      if club in clubs.CLOSED or not by_db:
+        # Not a word about the club: it shows on a locked screen.
+        return _('Έχεις πρόσκληση'), _('Εδώ δεν λέμε για τι. Άνοιξέ τη να δεις.')
+      who = caller(club, by_db)
+      return club_name(club), _('{name} σε θέλει στο club. Μπαίνεις;', name=who)
     if state == YES:
       return name, _('Θέλει να μπει στο club {club}. Εγκρίνεις;', club=club_name(club))
+    if state == NO:
+      return name, _('Είπε όχι στο club {club}. Όλα είναι όπως πριν.', club=club_name(club))
+    if state == REFUSED and not mine:
+      said = _('Η πόρτα στο club {club} έμεινε κλειστή αυτή τη φορά.', club=club_name(club))
+      return name, said
     if state == REFUSED:
       said = _('Η πόρτα έμεινε κλειστή αυτή τη φορά. Όλα είναι όπως πριν.')
       return club_name(club), said
@@ -472,6 +524,13 @@ def text(club, state, user_db, mine):
   return _('{name} είναι μέσα.', name=name), 'Access granted'
 
 
+def caller(club, by_db):
+  """Whoever calls somebody, to start a sentence with. A founder signs as one (push.signed),
+  and that goes between commas."""
+  name = push.signed(by_db, club)
+  return name if name == (by_db.nickname or by_db.name) else name + ','
+
+
 def _name(club):
   return next(name for key, _icon, name in clubs.CLUBS if key == club)
 
@@ -488,8 +547,13 @@ def _url(club, invite, user_db, mine):
       return flask.url_for('club_invitation', key=club)
     return flask.url_for(page_of(club)) + ('#requests' if invite.state == YES else '#invite')
   if mine:
-    return flask.url_for(page_of(club))
-  part = 'requests' if invite.state == YES else 'm%d' % user_db.key.id()
+    # Not every club has a page, or one that they can open while they are out of it.
+    return (
+      flask.url_for(page_of(club))
+      if invite.state == IN
+      else flask.url_for('club_invitation', key=club)
+    )
+  part = {YES: 'requests', IN: 'm%d' % user_db.key.id()}.get(invite.state, 'invite')
   return flask.url_for('club_manage', key=club) + '#' + part
 
 

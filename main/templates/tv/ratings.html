@@ -1,0 +1,98 @@
+## The numbers of Poures TV (control/tv_ratings.py): who watches right now, and how much it was
+## watched. It takes all the width that it gets. The admins have every channel next to the first
+## number. Whoever makes the programme has that on the list of the channels, and here only the sum.
+# macro tile(label, value)
+  <p class="tn-card tn-tile"><span>{{label}}</span> <b>{{value}}</b> <small>{{caller()}}</small></p>
+# endmacro
+
+
+## For whoever can't see the bars it is a list, and each line says all of it.
+# macro chart(name, title, note, bars)
+  <figure class="tn-card tn-chart" data-of="{{name}}">
+    <figcaption>{{title}} <small>{{note}}</small></figcaption>
+    <ol>
+      # for bar in bars
+        <li tabindex="-1" class="{{'is-now' if bar.is_now}} {{'is-late' if loop.index0 >= bars|length / 2}}" style="--part: {{bar.part|round(3)}}">
+          <i>{% if bar.value %}<b aria-hidden="true">{{bar.value}}</b>{% endif %}</i>
+          <small aria-hidden="true">{{bar.label}}</small>
+          <span class="tn-tip"><b>{{bar.words[0]}}</b>{% for word in bar.words[1:] %} <span>{{word}}</span>{% endfor %}</span>
+        </li>
+      # endfor
+    </ol>
+  </figure>
+# endmacro
+
+
+# macro ranks(name, title, lines)
+  <div class="tn-card tn-ranks" data-of="{{name}}">
+    <h3>{{title}} <small>{{_('{n} μέρες', n=7)}}</small></h3>
+    <ol>
+      # for line in lines
+        <li {% if line.key %}data-tv-channel="{{line.key}}"{% endif %} style="--part: {{line.part|round(3)}}">
+          # if line.key
+            <b class="tv-key">{{line.sign}}</b>
+          # elif line.sign
+            <span class="tn-icon bi bi-{{line.sign}}" aria-hidden="true"></span>
+          # endif
+          <span class="tn-name">{{line.name}}{% if line.note %} <small>{{line.note}}</small>{% endif %}</span>
+          # if line.row.opened or line.row.skipped
+            <span class="tn-taps">
+              # if line.row.opened
+                <span title="{{_('Την άνοιξαν')}}"><span class="bi bi-hand-index-thumb-fill" aria-hidden="true"></span><span class="sr-only">{{_('Την άνοιξαν')}}:</span> {{line.row.opened|num}}</span>
+              # endif
+              # if line.row.skipped
+                <span title="{{_('Την παρέλειψαν')}}"><span class="bi bi-skip-forward-fill" aria-hidden="true"></span><span class="sr-only">{{_('Την παρέλειψαν')}}:</span> {{line.row.skipped|num}}</span>
+              # endif
+            </span>
+          # endif
+          <b class="tn-value">{{line.value}}</b>
+          <i aria-hidden="true"></i>
+        </li>
+      # endfor
+    </ol>
+  </div>
+# endmacro
+
+
+<section class="tn {{'is-all' if is_admin}}" aria-labelledby="tv-numbers">
+  <h2 id="tv-numbers">{{_('Τα νούμερα')}}</h2>
+  <div class="tn-in">
+    # set right_now
+      <div class="tn-card tn-now {{'tn-tile' if not is_admin}}" data-tv-again="{{again}}">{{now}}</div>
+    # endset
+    {{right_now if is_admin}}
+    <div class="tn-tiles">
+      {{right_now if not is_admin}}
+      # if week
+        # call tile(_('Σήμερα'), today.people|num)
+          {{plural(today.people, 'θεατής', 'θεατές')}}{% if yesterday.people %}&nbsp;· {{_('χθες {n}', n=yesterday.people|num)}}{% endif %}
+        # endcall
+        # call tile(_('{n} μέρες', n=7), week|num)
+          {{plural(week, 'θεατής', 'θεατές')}}{% if before %}&nbsp;· {{_('τις 7 πριν {n}', n=before|num)}}{% endif %}
+        # endcall
+        # call tile(_('Χρόνος θέασης'), length(seconds))
+          {{_('{n} μέρες', n=7)}}&nbsp;· {{_('σήμερα {time}', time=length(today.seconds))}}
+        # endcall
+        # call tile(_('Οι πιο πολλοί μαζί'), today.peak|num)
+          {{_('σήμερα στις {time}', time=clock(today.peak_at)) if today.peak else _('σήμερα')}}&nbsp;· {% if record_db.key == today.key %}{{_('ρεκόρ!')}}{% else %}{{_('ρεκόρ {n} στις {day}', n=record_db.peak|num, day=record_day|date_text('tiny'))}}{% endif %}
+        # endcall
+      # endif
+    </div>
+    # if days
+      {{chart('days', _('Μέρα με τη μέρα'), _('θεατές'), days)}}
+    # endif
+    # if hours
+      {{chart('hours', _('Ώρα με την ώρα'), 'Prime time ' + prime, hours)}}
+    # endif
+    # if channels
+      {{ranks('channels', _('Τα κανάλια'), channels)}}
+    # endif
+    # if shows
+      {{ranks('shows', _('Εκπομπές'), shows)}}
+    # endif
+    # if spots
+      {{ranks('spots', _('Διαφημίσεις'), spots)}}
+    # endif
+  </div>
+  <p class="tn-note">{{_('Θεατής είναι όποιος έμεινε πέντε δευτερόλεπτα και πάνω, μία φορά τη μέρα. Μετράμε πόσοι, ποτέ ποιοι.')}}</p>
+</section>

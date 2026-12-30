@@ -23,6 +23,7 @@ import flask_wtf
 from google.appengine.ext import ndb
 import wtforms
 
+import announcer
 import auth
 import bags
 import club_notify
@@ -144,7 +145,7 @@ class GuestPicker(Picker, name='poker'):
   def row(self, contact):
     user_db = self.members.called(contact)
     if user_db:
-      return Row({'name': user_db.nickname}, '@' + user_db.username)
+      return Row({'name': user_db.nickname}, '@' + user_db.nickname)
     return Row({'name': poker.guest_name(contact.nickname or contact.first_name)})
 
 
@@ -707,19 +708,24 @@ def can_leave(night_db, player_id, own):
   return poker.can_leave(night_db.players, night_db.actions, player_id)
 
 
-def start_check(night_db, rows):
+def start_check(night_db, rows, on_keys):
   """What the host looks over before the big button: where and when, who is
-  coming, who hasn't said, and who won't hear it."""
+  coming, who hasn't said, and who won't hear it. on_keys: whose phone rings."""
   local = poker_store.to_local(night_db.starts_at)
   user_dbs = poker_store.user_dbs(night_db)
+  coming = [player_view(player, user_dbs) for player in night_db.players]
+  members = [view for view in coming if view['user_db']]
   return {
     'time': local.strftime('%H:%M'),
     'day': '%s %d' % (i18n.format_date(local.date(), 'weekday'), local.year),
     'late': poker_store.small_hours(local)[0],
     'place': poker_store.place_name(night_db),
-    'coming': [player_view(player, user_dbs)['name'] for player in night_db.players],
+    'coming': [view['name'] for view in coming],
     'silent': [row['name'] for row in rows if row['state'] == 'asked'],
     'deaf': [row['name'] for row in rows if row['state'] == 'in' and row['deaf']],
+    # Everybody's phone at the start, the host's own too.
+    'rings': [view['name'] for view in members if view['user_db'].key in on_keys],
+    'quiet': [view['name'] for view in members if view['user_db'].key not in on_keys],
   }
 
 
@@ -729,7 +735,7 @@ def host_context(night_db):
   it on."""
   news = poker_notify.waiting(night_db)
   rows = poker_store.invited_rows(night_db, off=news.get('out', ()))
-  on_keys = push.on_keys() if rows else ()
+  on_keys = push.on_keys()
   for row in rows:
     row['name'] = row['user'].nickname or row['user'].name
     row['deaf'] = row['user'].key not in on_keys
@@ -753,7 +759,7 @@ def host_context(night_db):
     'script': poker_notify.script(night_db, next(iter(names.items()), ('', '…')))
     if night_db.rehearsal
     else None,
-    'start_check': start_check(night_db, rows),
+    'start_check': start_check(night_db, rows, on_keys),
   }
 
 
@@ -987,6 +993,7 @@ def live_context(night_db, user_db, error=None):
     'seconds': None if open_night else poker_stats.seconds(night_db),
     'can_delete': host and not has_money(night_db),
     'waits_start': poker_store.waits_start(night_db),
+    'announcer': announcer,
     'drinks': poker_store.own_drinks(night_db),
     'ready': poker_notify.ready(night_db, now),
     'place_open': bool(poker_store.place_by(night_db)),
@@ -1311,6 +1318,19 @@ def sealed_invitation_card(token):
   return jpg(drawn(og_cards.sealed_card, *words, wears_lights()), 3600, private=True)
 
 
+def just_began(night_db, me):
+  """For the confetti on every page of a special night that is open when it begins, or
+  opens right after (site/deal-show.ts): when that was and what time it is, in milliseconds,
+  and good luck to whoever plays."""
+  if night_db.status != 'live' or not night_db.began:
+    return None
+  began, now = (
+    int(at.replace(tzinfo=UTC).timestamp() * 1000) for at in (night_db.began, datetime.utcnow())
+  )
+  luck = _('Καλή τύχη, {name}!', name=me['name']) if me else _('Καλή τύχη σε όλους!')
+  return {'began': began, 'now': now, 'luck': luck}
+
+
 @app.route('/poker/<ref>/')
 def poker_night(ref):
   night_db = get_night(ref)
@@ -1359,6 +1379,7 @@ def poker_night(ref):
     title=poker_store.name_text(night_db) or _('Βραδιά πόκερ'),
     og_image=night_picture(night_db),
     host_db=host_db,
+    fresh=just_began(night_db, context['me']),
     when=poker_store.when_text(night_db),
     name=poker_store.name_text(night_db),
     place=poker_store.place_text(night_db) if shows_place else '',
@@ -1770,9 +1791,10 @@ def tap(night_db, user_db, what, form, host, now):
     said = 'in' if what == 'yes' else what
     return poker_store.answer(night_db, member_id, said, now, by_host=host, own=own)
 
-  if what in ('official', 'rehearsal', 'over', 'begin'):
+  if what in ('official', 'rehearsal', 'over', 'curtain', 'begin'):
     # A special night: its host's switch between the rehearsal and the real one,
-    # the rehearsal from its beginning, and the big start button.
+    # the rehearsal from its beginning, and the big start button: first the announcer
+    # begins, then the night.
     if not host or not night_db.special:
       return 'not-host'
     if what == 'official':
@@ -1781,6 +1803,8 @@ def tap(night_db, user_db, what, form, host, now):
       return poker_notify.go_back(night_db)
     if what == 'over':
       return poker_notify.start_over(night_db)
+    if what == 'curtain':
+      return poker_notify.curtain(night_db, now, form.get('gone', type=float))
     return poker_notify.start(night_db, now)
 
   if what == 'in':

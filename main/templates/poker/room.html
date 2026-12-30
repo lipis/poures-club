@@ -2,7 +2,7 @@
 ## The clock of a special night for the tablets in the room (control/room_screen.py), as big as
 ## the screen is. Its page has nothing of the rest of the site, and the script is written the
 ## way it was in 2015, because the tablet that somebody finds in a drawer is from then: no
-## let, no arrows, no gap, no min(). tests/room_screen_test.py checks that.
+## let, no arrows, no gap, no min(). tests/app_test.py checks that.
 ##
 ## A line can't begin with a # here (that is a statement), so everything goes by its class.
 # macro icon(name, look='')
@@ -79,6 +79,16 @@
     .is-tall .is-year .big { font-size: 4.6rem; }
     .c0 { color: #f783ac; } .c1 { color: #3bc9db; } .c2 { color: #a9e34b; } .c3 { color: #ffd43b; }
 
+    /* What the announcer says, as he says it, on every screen of the house. */
+    .voice { display: flex; flex-direction: column; align-items: center; justify-content: center; background: #000; color: #ffd43b; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+    .voice b { display: block; padding: .04em 0; font-weight: 800; white-space: nowrap; text-shadow: 0 0 .3em rgba(250, 176, 5, .55); }
+    .voice svg { width: 1.9rem; height: 1.9rem; margin: .16rem; fill: #fff; opacity: .1; }
+    .voice .red { fill: #ff6b6b; }
+    .voice .on { opacity: 1; filter: drop-shadow(0 0 .2rem currentColor); }
+    .voice p { display: flex; flex-wrap: wrap; justify-content: center; }
+    .is-tall .voice p { width: 8.6rem; }
+    .is-tall .voice svg { width: 3.6rem; height: 3.6rem; margin: .3rem; }
+
     /* Shuffle up and deal */
     .words { display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; }
     .words .suits { font-size: .9rem; line-height: 1; margin-bottom: .3rem; }
@@ -90,10 +100,12 @@
 
     @keyframes beat { from { transform: scale(1.12); } to { transform: none; } }
     @keyframes blink { 50% { opacity: .35; } }
+    @keyframes slam { from { transform: scale(1.6); opacity: 0; } 70% { transform: scale(.97); opacity: 1; } to { transform: none; } }
     @media (prefers-reduced-motion: no-preference) {
       .is-ten .beat { animation: beat .4s ease-out; }
       .is-ready .says { animation: blink 1.6s ease-in-out infinite; }
       .words b, .words .suits { animation: beat .5s ease-out; }
+      .voice b { animation: slam .34s ease-out; }
     }
 
     /* The channel, over the clock, and nothing on it to press. */
@@ -142,8 +154,15 @@
     <p class="says"></p>
     <div class="small led"></div>
   </main>
+  # set suits
+    {% for suit in ('spade', 'heart', 'club', 'diamond') %}{{icon(suit, 'red' if suit in ('heart', 'diamond') else '')}}{% endfor %}
+  # endset
+  <section class="voice layer off">
+    <div class="line"></div>
+    <p class="turns off">{{suits}}</p>
+  </section>
   <section class="words layer off">
-    <p class="suits">{% for suit in ('spade', 'heart', 'club', 'diamond') %}{{icon(suit, 'red' if suit in ('heart', 'diamond') else '')}}{% endfor %}</p>
+    <p class="suits">{{suits}}</p>
     <b>SHUFFLE UP</b><b>AND DEAL!</b>
     <p>{{_('Καλή τύχη σε όλους!')}}</p>
   </section>
@@ -170,7 +189,7 @@
   # endif
 
   <script type="application/json" class="data">{{{
-    'state': state, 'year': year, 'demo': is_demo,
+    'state': state, 'year': year, 'demo': is_demo, 'deal': deal,
     'now': url_for('room_now', key=key), 'tv': url_for('room_tv', key=key), 'film': '/p/img/awake.mp4',
     'words': {
       'year': _('Το {year} σε', year=year),
@@ -193,6 +212,7 @@
       var state = data.state;
       var clock = one('clock'), topline = one('top'), beat = one('beat'), big = one('big'), says = one('says');
       var small = one('small'), sky = one('sky'), shuffle = one('words'), touch = one('touch'), hint = one('hint');
+      var voice = one('voice'), said = one('line'), turns = one('turns'), deal = data.deal;
       var start = one('start'), note = one('note'), tools = one('next'), turn = one('to-tv'), lost = one('lost');
       var seconds = one('bar').children;
 
@@ -200,6 +220,7 @@
       var NEAR = 10 * MINUTE; // before something, and the countdown is what is big
       var PARTY = 3 * MINUTE; // of the new year
       var DEAL = 45 * SECOND; // that the first words stay
+      var FIRST = 10 * SECOND; // of them, and the channel comes back to a screen that had it
       var LOOK = 9 * SECOND; // that the tools stay after a touch
       var READ = 20 * SECOND; // for the first tap, and for what it says after it
       var QUIET = 40 * SECOND; // without an answer, and it says so
@@ -232,21 +253,24 @@
         call.send();
       }
 
-      // The demo: the whole night in a minute, again and again. [its second, from which moment
-      // the time goes on, as milliseconds after another one].
+      // The demo: the whole night in less than two minutes, again and again. [its second, from
+      // which moment the time goes on, as milliseconds after another one]. Of what the
+      // announcer says it has the best: up to the crowd, "it's time", and the end.
       var opened = Date.now();
       function demo() {
+        var curtain = state.starts + 4 * SECOND, began = saidAt(deal.deal);
+        function saidAt(second) { return curtain + (second - deal.from) * SECOND; }
         var steps = [
           [0, state.midnight - 97 * MINUTE], [6, state.midnight - 4 * MINUTE], [12, state.midnight - 14 * SECOND],
-          [42, state.starts - 22 * MINUTE], [48, state.starts - 7 * SECOND], [71, state.starts + 84 * MINUTE], [79, state.starts + 5 * HOUR], [86, 0]
+          [42, state.starts - 22 * MINUTE], [48, state.starts - 7 * SECOND], [69, saidAt(61)], [76, saidAt(84)],
+          [90, state.starts + 84 * MINUTE], [98, state.starts + 5 * HOUR], [105, 0]
         ];
-        var began = state.starts + 5 * SECOND;
-        var second = (Date.now() - opened) / SECOND % 86, n = 0;
+        var second = (Date.now() - opened) / SECOND % 105, n = 0;
         while (steps[n + 1][0] <= second) n += 1;
         var at = steps[n][1] + (second - steps[n][0]) * SECOND;
         return { at: at, night: {
-          midnight: state.midnight, starts: state.starts, zone: state.zone, began: at < began ? null : began,
-          status: n === 6 ? 'closed' : at < began ? 'open' : 'live'
+          midnight: state.midnight, starts: state.starts, zone: state.zone, curtain: at < curtain ? null : curtain,
+          began: at < began ? null : began, status: n === 8 ? 'closed' : at < began ? 'open' : 'live'
         } };
       }
 
@@ -304,6 +328,39 @@
         shot = name;
       }
 
+      // Every screen hears of the announcer from the server, a moment after he began, and goes
+      // by the seconds of his video from then on. One who never got to the end is forgotten.
+      function secondOf(night, at) {
+        var second = night.curtain && night.status === 'open' ? deal.from + (at - night.curtain) / SECOND : 0;
+        return second < deal.until ? second : 0;
+      }
+      var saying = '';
+      function speak(second) {
+        var text = '', n;
+        for (n = 0; n < deal.says.length; n++) if (deal.says[n][0] <= second) text = deal.says[n][1];
+        var isTurns = !text && second > deal.table[0] && second < deal.table[1];
+        show(turns, isTurns);
+        for (n = 0; n < 4; n++) {
+          var is = (n % 2 ? 'red' : '') + (Math.floor(second / .55) % 4 === n ? ' on' : '');
+          if (turns.children[n].getAttribute('class') !== is) turns.children[n].setAttribute('class', is);
+        }
+        if (saying === text) return;
+        saying = text;
+        // Two words on a line, or one on an upright screen, and each line as wide as it lets it.
+        said.innerHTML = '';
+        var parts = text ? text.split(' ') : [], rem = parseFloat(root.style.fontSize);
+        var isTall = root.className === 'is-tall', each = isTall ? 1 : 2, lines = Math.ceil(parts.length / each);
+        for (n = 0; n < parts.length; n += each) {
+          var line = document.createElement('b');
+          line.style.fontSize = '1rem';
+          line.style.position = 'absolute';
+          line.appendChild(document.createTextNode(parts.slice(n, n + each).join(' ')));
+          said.appendChild(line);
+          line.style.fontSize = Math.min(9.4 * rem / line.offsetWidth, (isTall ? 10.4 : 4.8) / lines) + 'rem';
+          line.style.position = '';
+        }
+      }
+
       function draw() {
         var at = Date.now() + ahead, night = state;
         if (data.demo) { night = demo(); at = night.at; night = night.night; }
@@ -315,7 +372,8 @@
 
         var time = dayTime(at, night), isOver = night.status === 'closed';
         var isNew = at >= night.midnight && at < night.midnight + PARTY && !isOver;
-        var isDeal = night.status === 'live' && night.began && at < night.began + DEAL;
+        var spoken = secondOf(night, at);
+        var isDeal = spoken >= deal.deal || (night.status === 'live' && night.began && at < night.began + DEAL);
         // What comes next: the new year, whatever they are doing, and the first hand.
         var next = 0, word = '';
         if (at < night.midnight && !isOver) { next = night.midnight; word = words.year; }
@@ -323,7 +381,8 @@
         var left = Math.ceil((next - at) / SECOND);
         var head = word === words.year ? String(data.year) : 'Shuffle up and deal';
 
-        if (isDeal && !isNew) shot = 'deal';
+        if (spoken && !isDeal) shot = 'voice';
+        else if (isDeal && !isNew) shot = 'deal';
         else if (isNew) scene('year', '', String(data.year), words.wish, '');
         else if (isOver) scene('', '', time, words.over, '');
         else if (next && left <= 10) scene('last ten', head, String(left), '', '');
@@ -333,12 +392,15 @@
         else if (next) scene('', '', time, word, length(left, true));
         else scene('ready', 'Shuffle up and deal', time, words.ready, '');
 
-        show(clock, shot !== 'deal');
+        show(clock, shot !== 'deal' && shot !== 'voice');
         show(shuffle, shot === 'deal');
+        show(voice, shot === 'voice');
+        if (shot === 'voice') speak(spoken);
+        else saying = '';
         if (shot === 'year') paint(at);
         else if (big.getAttribute('data-paint')) paint(-1);
         play(shot === 'year' ? 'fireworks' : shot === 'deal' ? 'paper' : '');
-        dress(night, at);
+        dress(night, at, shot === 'voice' || (shot === 'deal' && at < (night.began || at) + FIRST));
       }
 
       // The digits of the year change colours, all of them at the same moment on every screen.
@@ -408,7 +470,7 @@
       // The channel needs a browser of these years. On an older one this is only a clock.
       var canTv = !!(window.CSS && CSS.supports && CSS.supports('selector(:has(a))') && CSS.supports('color', 'color-mix(in srgb, red, blue)'));
 
-      function dress(night, at) {
+      function dress(night, at, isAll) {
         var hasTv = canTv && isTv && state.tv && !data.demo;
         if (hasTv && !frameOfTv) {
           frameOfTv = document.createElement('iframe');
@@ -420,6 +482,8 @@
           document.body.removeChild(frameOfTv);
           frameOfTv = null;
         }
+        // The announcer is for all of the screens.
+        if (frameOfTv) show(frameOfTv, !isAll);
         var isOpen = Date.now() - touched < LOOK;
         show(tools, isOpen);
         show(turn, canTv && !data.demo && !!state.airs && night.status !== 'closed');
@@ -428,7 +492,7 @@
         // Nobody there for the first tap, as after the browser has opened the page again: then
         // it is a clock all the same.
         show(start, !lit && Date.now() - opened < READ);
-        show(note, !!lit && !lock && !isOpen && Date.now() - lit < READ);
+        show(note, !!lit && !lock && !isOpen && !isAll && Date.now() - lit < READ);
         write(hint, isTv && !hasTv && state.airs > at && !data.demo ? words.airs.replace('%s', dayTime(state.airs, state)) : '');
       }
 
@@ -501,11 +565,11 @@
       draw();
       setInterval(draw, 100);
       // More often when something is about to happen.
-      var turns = 0;
+      var asks = 0;
       setInterval(function () {
         var at = Date.now() + ahead, isNear = state.status === 'open' && at > state.starts - 5 * MINUTE;
-        turns += 1;
-        if (!document.hidden && !data.demo && (isNear || turns % 3 === 0)) ask();
+        asks += 1;
+        if (!document.hidden && !data.demo && (isNear || asks % 3 === 0)) ask();
       }, 2 * SECOND);
     })();
   </script>

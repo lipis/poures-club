@@ -979,8 +979,10 @@ label.ul-link {
     font-weight: 500;
   }
 }
+/* At the end of its line, also when it has one to itself: the menu opens to the left. */
 .ul-add {
   position: relative;
+  margin-left: auto;
   > summary {
     display: inline-flex;
     align-items: center;

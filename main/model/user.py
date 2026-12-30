@@ -10,6 +10,7 @@ import academy
 import model
 import clubs
 import countries
+import greek
 import i18n
 import mentors
 import races
@@ -33,8 +34,14 @@ class Career(ndb.Model):
 
 class User(model.Base):
   name = ndb.StringProperty(required=True, verbose_name='Όνομα')
+  # A member has one username, and it is here twice. The nickname is how they wrote it,
+  # Νίκος Π., and what everybody sees. The username is made from it for the address of their
+  # page, /nikos.p/, and nobody types that one. They change together, in rename().
   nickname = ndb.StringProperty(required=True)
   username = ndb.StringProperty(required=True)
+  # Only of the few that the code calls by name (own_pages.NAMES), once they have picked
+  # another username: the name that it knows them by. Nobody's old address is kept.
+  code_name = ndb.StringProperty(default='')
   email = ndb.StringProperty(default='')
   phone = ndb.StringProperty(default='', verbose_name='Τηλέφωνο')
   # One per account they sign in with ('google_123'; 'federated_456' is Google
@@ -123,6 +130,11 @@ class User(model.Base):
   branches = ndb.StringProperty(repeated=True)
   # When they read the rules of what they run: {key: [which rules, 'YYYY-MM-DD']}.
   rules_read = ndb.JsonProperty(default={}, indexed=False)
+  # How far they are with the training for it (training.py), by key: {given: when, for whoever
+  # got it since there is one, did: [steps], done: the day they said yes to its rules}. And the
+  # day that they put its line off.
+  training = ndb.JsonProperty(default={}, indexed=False)
+  training_hidden = ndb.DateProperty(indexed=False)
   # Warcraft III club members: their race (races.RACES key, '' for none),
   # picked on their profile or by the admin.
   race = ndb.StringProperty(default='', verbose_name='Η φυλή σου στο Warcraft III')
@@ -208,7 +220,7 @@ class User(model.Base):
     Academy for whoever runs or rides."""
     if self.is_club_member():
       return True
-    theirs = set(clubs.clean(self.owns)) | set(academy.CLUBS if academy.manages(self) else ())
+    theirs = set(self.open_clubs) | set(academy.CLUBS if academy.manages(self) else ())
     return bool(self.active and theirs & set(user_db.club_tags_keys()))
 
   def whatsapp_url(self):
@@ -292,6 +304,22 @@ class User(model.Base):
     allowed = races.can_have(self.club_tags_keys())
     return races.get(races.clean(self.race, allowed))
 
+  def in_training(self, key):
+    """Whether something that is theirs (branches.py) is still locked for them: first come the
+    steps of its training, and a yes to its rules (training.py). An admin can do it anyway."""
+    entry = self.training.get(key) or {}
+    return bool(entry.get('given') and not entry.get('done')) and not self.admin
+
+  @property
+  def open_clubs(self):
+    """The keys of the clubs that they run as their captain: a new one after its training."""
+    return [key for key in clubs.clean(self.owns) if not self.in_training(key)]
+
+  @property
+  def runs_smash(self):
+    """The owner of Stoixismash, a new one after their training, and the admins."""
+    return self.admin or (self.owns_smash and not self.in_training('stoixismash'))
+
   @property
   def owned_clubs(self):
     """[(key, icon, name)] of the clubs this member owns."""
@@ -328,8 +356,8 @@ class User(model.Base):
   def in_lobby(self):
     """A new user: they have an account, and that is all. In no club, never on the
     ranking, neither a founder nor an admin. They open on the lobby
-    (control/lobby.py) and see what a visitor does, until somebody puts them in a
-    club (Lipis, 2026-12-27)."""
+    (control/lobby.py) and see what a visitor does, until a club that they ask for lets
+    them in (invites.py; Lipis, 2026-12-27 and 30)."""
     return not (
       self.outsider or self.admin or self.founder or self.club_tags_keys() or self.tennis_first
     )
@@ -442,12 +470,19 @@ class User(model.Base):
       **kwargs,
     )
 
-  # Player pages live at /<username>/, so a username can't be the first part
-  # of any other page's address. Most come from the app's own routes; these
-  # are served before Flask sees them (app.yaml, the old site), or they are pages of
-  # the Chess club, next to the ones of its players.
+  # Player pages live at /<username>/, so it can't be the first part of any other page's
+  # address. Most come from the app's own routes; these are served before Flask sees
+  # them (app.yaml, the old site), or they are pages of the Chess club, next to the
+  # ones of its players.
   RESERVED_USERNAMES = {'old', 'p', 'favicon.ico', 'championship', 'arbiter'}
   _route_usernames = None
+
+  @staticmethod
+  def link_of(name):
+    """What the address of somebody's page is made of: Νίκος Π. has /nikos.p/. '' when
+    there is no letter in it, because /<number>/ is a match page."""
+    link = util.to_username(greek.latin(name or ''))
+    return link if re.search('[a-z]', link) else ''
 
   @classmethod
   def is_username_reserved(cls, username):
@@ -467,30 +502,66 @@ class User(model.Base):
   def is_username_available(cls, username, self_key=None):
     if cls.is_username_reserved(username):
       return False
-    if self_key is None:
-      return cls.get_by('username', username) is None
-    user_keys, _ = util.get_keys(cls.query(), username=username, limit=2)
-    return not user_keys or self_key in user_keys and not user_keys[1:]
+    user_db = cls.known(username)
+    return user_db is None or user_db.key == self_key
 
   @classmethod
-  def free_username(cls, name, taken=None):
-    """A username out of a name that nobody has: nikos, then nikos1. taken: everybody's,
-    for whoever asks for many names at once."""
+  def name_problem(cls, name, self_key=None):
+    """What is wrong with a username that somebody wants, in Greek, or None. Two that
+    make the same address are the same one: Νίκος Π. and nikos.p."""
+    link = cls.link_of(name)
+    if not link:
+      return 'Θέλει τουλάχιστον ένα γράμμα.'
+    if not cls.is_username_available(link, self_key):
+      return 'Αυτό το username είναι πιασμένο. Διάλεξε άλλο.'
+    return None
 
-    def is_free(username):
+  @classmethod
+  def free_name(cls, name, taken=None, self_key=None):
+    """A username for whoever hasn't picked one yet: their name, and Nikos 2 when there is
+    a Nikos already. taken: the known_names of all the others, for whoever asks for many
+    at once."""
+
+    def is_free(name):
+      link = cls.link_of(name)
       if taken is None:
-        return cls.is_username_available(username)
-      return username not in taken and not cls.is_username_reserved(username)
+        return cls.is_username_available(link, self_key)
+      return link not in taken and not cls.is_username_reserved(link)
 
-    username = util.to_username(name) or 'player'
-    if username.isdigit():
-      # /<number>/ is a match page, so page addresses need a letter.
-      username = 'player.' + username
-    free, n = username, 0
+    if not cls.link_of(name):
+      name = ('Player %s' % name).strip()
+    free, n = name, 1
     while not is_free(free):
       n += 1
-      free = '%s%d' % (username, n)
+      free = '%s %d' % (name, n)
     return free
+
+  def rename(self, name):
+    """Their username, with the address of their page. Whoever calls it has asked
+    name_problem() or free_name(), and saves."""
+    import own_pages  # it needs the models
+
+    link = self.link_of(name)
+    if self.username in own_pages.NAMES and link != self.username and not self.code_name:
+      self.code_name = self.username
+    self.nickname, self.username = name, link
+
+  @property
+  def known_as(self):
+    """What the code calls them, whatever username they have today."""
+    return self.code_name or self.username
+
+  @property
+  def known_names(self):
+    """What nobody else can have for an address."""
+    return {self.username, self.known_as}
+
+  @classmethod
+  def known(cls, name):
+    """The member that the code calls by this name (own_pages.NAMES), or None."""
+    if not name:  # for the rest code_name says nothing
+      return None
+    return cls.get_by('username', name) or cls.get_by('code_name', name)
 
   @classmethod
   def is_garmin_available(cls, garmin_id, self_key=None):

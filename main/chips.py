@@ -99,7 +99,7 @@ def is_on_roster(user_db):
 
 
 def runs_it(user_db):
-  return bool(user_db and user_db.active and (user_db.owns_smash or user_db.admin))
+  return bool(user_db and user_db.active and user_db.runs_smash)
 
 
 def who_is(user_db, guest):
