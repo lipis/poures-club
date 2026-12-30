@@ -25,7 +25,7 @@ BY_INVITATION = (AGENTS,)
 # is the main event and always leads.
 CLUBS = [
   (TENNIS, 'tennis', 'Τένις'),
-  (POKER, 'poker', 'Πόκερ'),
+  (POKER, 'poker', 'Καζίνο'),
   (CHESS, 'chess', 'Σκάκι'),
   (AGENTS, 'agents', 'Agents'),
   (MARATHON, 'marathon', 'Μαραθώνιος'),
@@ -37,6 +37,17 @@ CLUBS = [
 ]
 
 KEYS = [key for key, _, _ in CLUBS]
+
+# What goes on in these stays in them (Lipis, 2026-12-30: "very private, only for those
+# who play"). Who is in, what they call them there and how they do is only for whoever is
+# in too, and everybody else finds a door (poker_store.py).
+CLOSED = (POKER,)
+
+
+def in_public(keys):
+  """What of somebody's clubs everybody may know: all but the closed ones."""
+  return [key for key in keys if key not in CLOSED]
+
 
 # Nobody can ask to get into these and no Garmin opens them: whoever runs one puts its
 # members in (Lipis, 2026-12-27: "lock all the clubs right now", and what comes after that

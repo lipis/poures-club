@@ -32,9 +32,9 @@ def display_name(user_db):
 
 
 def club_names(user_db):
-  """The member's clubs in History order, in the page language."""
+  """The member's clubs that everybody may know, in History order, in the page language."""
   names = {key: name for key, _icon, name in clubs.CLUBS}
-  return [_(names[key]) for key in clubs.clean(user_db.clubs, user_db.owns)]
+  return [_(names[key]) for key in user_db.public_club_keys]
 
 
 def founder_line(user_db):
@@ -107,7 +107,7 @@ def share_version(*user_dbs):
 def clubs_version(user_db):
   """Changes when the member's card would change its look or its icons: the
   clubs they are in, or their Warcraft III race."""
-  text = '%s:%s' % (','.join(clubs.clean(user_db.clubs, user_db.owns)), user_db.race or '')
+  text = '%s:%s' % (','.join(user_db.public_club_keys), user_db.race or '')
   return '%x' % (zlib.crc32(text.encode('utf-8')) & 0xFFFF)
 
 

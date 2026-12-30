@@ -59,9 +59,9 @@ def is_admin(user_db):
 
 
 def can_join(user_db):
-  """Who sees the poker rules and puts ideas, comments and votes: every Poker
-  member, the founders and the admins (Lipis, 2026-12-23)."""
-  return bool(poker_store.is_member(user_db) or is_founder(user_db))
+  """Who sees the poker rules and puts ideas, comments and votes: the club, so its
+  members, the founders who are in it and the admins (Lipis, 2026-12-30)."""
+  return poker_store.is_member(user_db)
 
 
 def can_comment(user_db, change_db):

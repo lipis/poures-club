@@ -1,0 +1,377 @@
+## The characters of the casino (poker_cast.py), out of the parts that their look names:
+## behind the head, the shoulders, the face, and what is on it. What a part looks like is
+## the same for all of them, and the colours are theirs. Under the drawings is whatever
+## their pages share (control/poker_persona.py). The looks are in persona.css.
+
+## Something on the left of the face, and on the right of it.
+# macro pair(path, fill='none', more='')
+  <path d="{{path}}" fill="{{fill}}" {{more|safe}}/><path d="{{path}}" fill="{{fill}}" transform="matrix(-1 0 0 1 100 0)" {{more|safe}}/>
+# endmacro
+
+## Behind the head.
+# macro behind(hair, hat, skin)
+  # if hair
+    # if hair.kind == 'long'
+      <path d="M27 40Q18 82 30 91H70Q82 82 73 40z" fill="{{hair.shade}}"/>
+    # elif hair.kind in ('wavy', 'big')
+      <path d="{{'M26 36Q12 46 19 60 10 74 21 86 30 97 38 88H62Q70 97 79 86 90 74 81 60 88 46 74 36z' if hair.kind == 'wavy' else 'M50 6Q22 2 18 28 4 40 13 56 4 72 20 82 34 90 40 80H60Q66 90 80 82 96 72 87 56 96 40 82 28 78 2 50 6z'}}" fill="{{hair.shade}}"/>
+    # elif hair.kind == 'afro'
+      <path d="M50 4Q34 0 27 12 13 14 15 29 6 40 16 50 18 63 33 61H67Q82 63 84 50 94 40 85 29 87 14 73 12 66 0 50 4z" fill="{{hair.fill}}"/>
+    # elif hair.kind == 'fringe'
+      <path d="M25 40Q20 66 28 76H72Q80 66 75 40z" fill="{{hair.shade}}"/>
+    # elif hair.kind == 'mullet'
+      <path d="M28 40Q20 74 27 87L38 81H62L73 87Q80 74 72 40z" fill="{{hair.shade}}"/>
+    # elif hair.kind == 'ponytail'
+      <path d="M68 24Q92 22 90 50 88 72 76 77 81 58 70 46z" fill="{{hair.shade}}"/>
+    # elif hair.kind == 'bun'
+      <path d="M38 16Q36 1 50 1T62 16 50 22 38 16z" fill="{{hair.shade}}"/>
+    # endif
+  # endif
+  # if hat and hat.kind == 'hood'
+    <path d="M50 7Q16 7 19 50 20 76 34 86H66Q80 76 81 50 84 7 50 7z" fill="{{hat.shade}}"/>
+  # endif
+# endmacro
+
+## The shoulders, with what they wear.
+# macro shoulders(wear, skin)
+  # set body = 'M5 104Q6 85 28 80L41 76Q50 84 59 76L72 80Q94 85 95 104z'
+  # set kind, one, two, other = wear
+  # set second, dark = other or ('#f8f9fa', '#ced4da')
+  # if kind == 'fur'
+    <path d="M4 104L9 91 13 93 16 84 23 87 28 78 35 82 40 74 50 84 60 74 65 82 72 78 77 87 84 84 87 93 91 91 96 104z" fill="{{one}}"/><path d="M22 92l3 6M34 90l2 6M66 90l-2 6M78 92l-3 6M46 92l1 5M55 92l-1 5" fill="none" stroke="{{two}}"/>
+  # elif kind == 'bare'
+    <path d="{{body}}" fill="{{skin[0]}}"/><path d="M42 68V80Q50 86 58 80V68z" fill="{{skin[1]}}" stroke="none"/><path d="M40 89Q46 91 48 88M60 89Q54 91 52 88" fill="none"/>
+    {{pair('M26 81Q32 72 41 74L38 104H20z', second)}}
+  # elif kind == 'shawl'
+    <path d="{{body}}" fill="{{skin[0]}}"/><path d="M42 68V80Q50 86 58 80V68z" fill="{{skin[1]}}" stroke="none"/><path d="M8 104Q10 88 24 83L50 97 76 83Q90 88 92 104z" fill="{{one}}"/><path d="M39 80Q50 93 61 80" fill="none" stroke="{{second}}" stroke-width="3"/>
+  # else
+    <path d="{{body}}" fill="{{one}}"/>
+    # if kind == 'jersey'
+      <path d="M41 76Q50 84 59 76V68H41z" fill="{{skin[1]}}" stroke="none"/><path d="M38 77Q50 92 62 77" fill="none" stroke="{{second}}" stroke-width="4"/>{{pair('M22 83L17 104', more='stroke="%s" stroke-width="4"'|format(second))}}
+    # elif kind == 'nordic'
+      <path d="M38 73Q50 80 62 73L65 81Q50 91 35 81z" fill="{{second}}"/><path d="M12 92l6 5 6-6 6 6 6-6 6 7 8-3 8 3 6-7 6 6 6-6 6 6 6-5" fill="none" stroke="{{second}}" stroke-width="3"/>
+    # elif kind == 'turtleneck'
+      <path d="M39 68Q50 74 61 68L63 80Q50 88 37 80z" fill="{{one}}"/><path d="M39 74Q50 81 61 74" fill="none" stroke="{{two}}"/>
+    # else
+      <path d="M42 68V79Q50 86 58 79V68z" fill="{{skin[1]}}" stroke="none"/>
+    # endif
+    # if kind == 'hoodie'
+      <path d="M27 81Q33 70 42 74L50 85 58 74Q67 70 73 81 62 95 50 95T27 81z" fill="{{two}}"/><path d="M43 90V101M57 90V101" fill="none" stroke="{{second}}" stroke-width="3"/>
+    # elif kind == 'leather'
+      <path d="M42 77Q50 84 58 77L56 104H44z" fill="{{second}}"/>{{pair('M41 75L29 81 37 91 33 94 45 104 50 90z', two)}}
+    # elif kind == 'suit'
+      <path d="M41 77Q50 84 59 77L57 104H43z" fill="#f8f9fa"/><path d="M47 85h6l-1 5 3 14h-10l3-14z" fill="{{second}}"/>{{pair('M41 76L31 81 36 90 32 93 45 104 48 104z', two)}}
+    # elif kind == 'traje'
+      <path d="M41 77Q50 84 59 77L57 104H43z" fill="#f8f9fa"/><path d="M48 85h4l1 19h-6z" fill="#212529"/>{{pair('M41 76L33 80 41 104H46z', second)}}{{pair('M7 96Q8 85 26 81L25 96z', second)}}
+    # elif kind == 'stripes'
+      <path d="M26 82Q50 94 74 82M14 88Q50 104 86 88M8 97Q22 103 34 105M92 97Q78 103 66 105" fill="none" stroke="{{second}}" stroke-width="4"/>
+    # elif kind in ('shirt', 'hawaii', 'plaid')
+      # if kind == 'plaid'
+        <path d="M24 83V104M36 81V104M64 81V104M76 83V104M10 92H90" fill="none" stroke="{{second}}" stroke-width="4" opacity=".75"/>
+      # elif kind == 'hawaii'
+        # for x, y in [(18, 91), (31, 97), (69, 97), (82, 91), (28, 86), (72, 86)]
+          <path d="M{{x - 4}} {{y}}h8M{{x}} {{y - 4}}v8" fill="none" stroke="{{second}}" stroke-width="3.6"/>
+        # endfor
+      # endif
+      <path d="M42 77L50 92 58 77Q50 84 42 77z" fill="{{skin[0]}}"/>{{pair('M41 75L31 80 38 93 50 91z', one)}}
+      # if kind == 'shirt'
+        <path d="M43 83Q50 95 57 83" fill="none" stroke="{{second}}" stroke-width="2.600"/>
+      # endif
+    # elif kind == 'scarf'
+      <path d="M36 70Q50 80 64 70L69 82Q50 96 31 82z" fill="{{second}}"/><path d="M54 88L67 84 70 104H57z" fill="{{second}}"/>
+    # elif kind == 'gi'
+      {{pair('M41 75L30 80 46 104H56z', two)}}<path d="M59 75L70 80 54 104H44z" fill="{{two}}"/><path d="M38 77L55 104M62 77L56.500 87" fill="none" stroke="{{second}}" stroke-width="2.600"/>
+    # endif
+  # endif
+# endmacro
+
+## The hair, on the face.
+# macro front(hair)
+  # set line = {
+    'short': 'M28 45Q24 15 50 15T72 45Q71 35 64 31 50 36 37 31 30 35 28 45z',
+    'spiky': 'M28 45L22 32 30 31 27 18 38 22 42 9 50 19 59 8 62 21 73 17 70 31 78 32 72 45Q70 36 63 33 50 37 37 33 30 36 28 45z',
+    'slick': 'M28 43Q25 14 53 14 75 15 72 43 70 30 57 25 42 26 33 31 29 36 28 43z',
+    'curly': 'M27 46Q18 40 25 32 19 23 30 21 30 11 42 14 50 5 58 14 70 11 70 21 81 23 75 32 82 40 73 46 71 35 63 33 56 38 50 32 44 38 37 33 29 35 27 46z',
+    'fringe': 'M25 58Q20 13 50 13T75 58L70 57V42Q50 46 30 42V57z',
+    'einstein': 'M30 44Q12 46 18 34 6 26 21 20 20 6 36 13 48 1 60 12 78 5 78 20 94 25 82 34 88 46 70 44 69 31 50 32 31 31 30 44z',
+    'quiff': 'M28 45Q23 32 31 24 28 5 56 6 80 6 71 24 77 32 72 45 70 34 61 31 45 34 36 29 30 35 28 45z',
+    'flat': 'M28 45L27 13Q50 7 73 13L72 45Q70 34 63 32H37Q30 34 28 45z',
+    'mohawk': 'M41 28Q33 4 50 -3 67 4 59 28 50 32 41 28z',
+    'afro': 'M28 45Q28 30 40 28 50 32 60 28 72 30 72 45 77 20 50 18 23 20 28 45z',
+    'big': 'M27 47Q20 22 37 17 50 24 63 17 80 22 73 47 70 34 59 32 50 38 41 32 30 34 27 47z',
+  }.get(hair.kind, 'M27 52Q22 15 50 15T73 52Q73 37 62 31 53 29 50 21 47 29 38 31 27 37 27 52z')
+  <path d="{{line}}" fill="{{hair.fill}}"/>
+  # if hair.kind in ('slick', 'quiff')
+    <path d="M37 25Q46 18 62 19" fill="none" stroke="{{'#868e96' if hair.fill == '#343a40' else hair.shade}}" stroke-width="2"/>
+  # elif hair.kind == 'mohawk'
+    <path d="M33 30l2-4M67 30l-2-4M31 36l1.500-3M69 36l-1.500-3" fill="none" stroke="{{hair.shade}}" stroke-width="2"/>
+  # endif
+# endmacro
+
+## Two braids, in front of the shoulders.
+# macro braids(hair)
+  {{pair('M24 42Q31 38 32 50 34 57 30 62 35 69 30 75 34 82 29 88L27 99 21 88Q17 82 22 75 17 69 22 62 18 52 24 42z', hair.fill)}}{{pair('M22 62Q26 65 30 62M22 75Q26 78 30 75M21 88Q25 90 29 88', more='stroke="%s" stroke-width="2.200"'|format(hair.shade))}}
+# endmacro
+
+# macro beard(one)
+  # if one.kind == 'stubble'
+    <path d="M30 56Q31 74 50 76T70 56Q66 62 59 62 50 58 41 62 34 62 30 56z" fill="{{one.fill}}" stroke="none" opacity=".42"/>
+  # elif one.kind == 'pencil'
+    <path d="M41.500 62Q46 59 50 61.500 54 59 58.500 62" fill="none" stroke-width="2.200"/>
+  # else
+    <path d="{{{
+      'full': 'M29 50Q26 82 50 86T71 50Q68 60 60 60 50 56 40 60 32 60 29 50z',
+      'braided': 'M29 50Q26 82 50 86T71 50Q68 60 60 60 50 56 40 60 32 60 29 50z',
+      'goatee': 'M41 62Q50 57 59 62 62 77 50 82 38 77 41 62z',
+      'chin': 'M29 54Q27 82 50 86T71 54Q67 70 50 71 33 70 29 54z',
+      'moustache': 'M50 60Q41 54 34 63 41 68 50 64 59 68 66 63 59 54 50 60z',
+      'handlebar': 'M50 60Q42 54 34 60 28 62 26 55 23 67 35 68 45 68 50 64 55 68 65 68 77 67 74 55 72 62 66 60 58 54 50 60z',
+    }[one.kind]}}" fill="{{one.fill}}"/>
+    # if one.kind == 'braided'
+      <path d="M43 83H57L55 93 50 102 45 93z" fill="{{one.fill}}"/><path d="M44.500 89.500H55.500" fill="none" stroke="#fcc419" stroke-width="3.400"/>
+    # endif
+  # endif
+# endmacro
+
+## On a black beard it's a light one.
+# macro mouth(kind, bearded)
+  # set line = '#adb5bd' if bearded and bearded.kind in ('full', 'goatee') and bearded.fill == '#343a40' else '#212529'
+  # if kind in ('grin', 'gap')
+    <path d="M41 64Q50 76 59 64z" fill="#fff"/>
+    # if kind == 'gap'
+      <path d="M51 65h4.500v4.500h-4.500z" fill="#212529" stroke="none"/>
+    # endif
+  # elif kind in ('lips', 'zinc')
+    <path d="M42.500 66.500Q46.500 63 50 65 53.500 63 57.500 66.500 50 73 42.500 66.500z" fill="#e03131" stroke-width="1.800"/>
+  # elif kind == 'smirk'
+    <path d="M43 67Q53 70 58.500 63.500" fill="none" stroke="{{line}}"/>
+  # else
+    <path d="M44 67h12" fill="none" stroke="{{line}}"/>
+    # if kind == 'toothpick'
+      <path d="M55 67L69 72" stroke="#e67700" stroke-width="2.400"/>
+    # endif
+  # endif
+# endmacro
+
+# macro eyes(one)
+  # set kind, fill, shade, other = one
+  # if kind == 'closed'
+    <path d="M33 48.500Q39.500 53.500 46 48.500M54 48.500Q60.500 53.500 67 48.500" fill="none"/><path d="M32 42.500Q39 39.500 46 43M68 42.500Q61 39.500 54 43" fill="none" stroke-width="2"/>
+  # elif kind == 'blindfold'
+    <path d="M25 41Q50 36 75 41L76 54Q50 60 24 54z" fill="{{fill}}"/><path d="M34 47Q39.500 52 45 47M55 47Q60.500 52 66 47" fill="none" stroke="#fff"/>
+  # elif kind == 'wrap'
+    <path d="M26 42Q50 36 74 42 75 55 61 56 53 55 50 51 47 55 39 56 25 55 26 42z" fill="{{fill}}"/><path d="M33 51l5-8M41 50l3-5" stroke="#fff" stroke-width="2.400" opacity=".85"/>
+  # elif kind == 'goggles'
+    <path d="M22 47H78" stroke="#212529" stroke-width="7"/><path d="M27 39Q50 34 73 39 78 57 62 58 54 57 50 53 46 57 38 58 22 57 27 39z" fill="#f8f9fa"/><path d="M31 43Q50 39 69 43 72 53 62 54 55 53 50 49 45 53 38 54 28 53 31 43z" fill="{{fill}}" stroke-width="1.800"/><path d="M36 51l4-6" stroke="#fff" stroke-width="2.400"/>
+  # elif kind in ('glasses', 'monocle')
+    # if kind == 'glasses'
+      <path d="M31 48L26 46M69 48L74 46M47.500 48Q50 46 52.500 48" fill="none"/>
+      <rect x="31.500" y="41.500" width="16" height="14" rx="6" fill="#fff" fill-opacity=".85"/>
+    # endif
+    <rect x="52.500" y="41.500" width="16" height="14" rx="6" fill="#fff" fill-opacity=".85"/>
+    # if kind == 'monocle'
+      <path d="M67 54Q75 64 68 80" fill="none" stroke="#fab005" stroke-width="1.800"/><path d="M34 42Q39 39 45 41.500M53 36.500Q60 33 67 37" fill="none"/>
+    # endif
+    <rect x="37.500" y="45.500" width="5" height="6.500" rx="2.400" fill="#212529" stroke="none"/><rect x="58" y="45.500" width="5" height="6.500" rx="2.400" fill="#212529" stroke="none"/>
+  # else
+    # set lens = {
+      'aviator': 'M30.500 42.500Q40 39.500 48 43.500 49.500 55 41 57 31 57 30.500 42.500z',
+      'cat': 'M30 47Q28 41 25 38 38 38.500 48 43 49.500 55 40 56 31 55.500 30 47z',
+      'upside': 'M30.500 56H48.500V50Q48.500 41 39.500 41T30.500 50z',
+    }.get(kind, 'M30.500 42H48.500V48Q48.500 56.500 39.500 56.500T30.500 48z')
+    <path d="{{'M31 54L25 48M69 54L75 48M48 53.500Q50 55 52 53.500' if kind == 'upside' else 'M31 44L25 45.500M69 44L75 45.500M48 45Q50 43.500 52 45'}}" fill="none"/>
+    {{pair(lens, fill)}}
+    <path d="M34.500 52l5.500-6.500M55.500 52l5.500-6.500" stroke="#fff" stroke-width="2.200" opacity=".8"/>
+  # endif
+# endmacro
+
+# macro hat(one)
+  # set kind, fill, shade, other = one
+  # set second, dark = other or ('#f8f9fa', '#ced4da')
+  # if kind == 'beanie'
+    <path d="M42 10Q39 0 50 0T58 10 50 14 42 10z" fill="{{second}}"/><path d="M27 37Q24 8 50 8T73 37z" fill="{{fill}}"/><path d="M25 30Q50 24 75 30V40Q50 34 25 40z" fill="{{second}}"/>
+  # elif kind in ('cap', 'shark')
+    # if kind == 'shark'
+      <path d="M39 15Q42 2 60 0 55 7 61 16z" fill="{{fill}}"/>
+    # endif
+    <path d="M27 36Q26 10 50 10T73 36Q50 29 27 36z" fill="{{fill}}"/>
+    # if kind == 'shark'
+      <path d="M26 40l5-8 5 6 5-7 4.500 6 4.500-6.500 4.500 6.500 4.500-6 5 7 5-6 5 8Q50 27 26 40z" fill="#fff" stroke-width="1.800"/><path d="M23 38Q50 24 77 38 81 43 75 43 50 34 25 43 19 43 23 38z" fill="{{shade}}"/><path d="M36 22h.1M64 22h.1" stroke-width="5"/>
+    # else
+      <path d="M46 16h8v8h-8z" fill="{{second}}" stroke-width="1.800"/><path d="M23 38Q50 24 77 38 81 43 75 43 50 34 25 43 19 43 23 38z" fill="{{shade}}"/>
+    # endif
+  # elif kind == 'bandana'
+    <path d="M72 31L86 25 82 34 90 40 73 39z" fill="{{shade}}"/><path d="M27 39Q25 13 50 13T73 39Q50 31 27 39z" fill="{{fill}}"/>
+    # for x, y in [(36, 27), (45, 20), (55, 28), (64, 24), (47, 30)]
+      <path d="M{{x}} {{y}}h.1" stroke="{{second}}" stroke-width="3.400"/>
+    # endfor
+  # elif kind == 'cowboy'
+    <path d="M33 29Q29 6 41 5 46 5 50 10 54 5 59 5 71 6 67 29z" fill="{{fill}}"/><path d="M32 21Q50 27 68 21L67 29Q50 34 33 29z" fill="{{second}}"/><path d="M4 23Q17 32 33 27 50 33 67 27 83 32 96 23 95 41 50 38 5 41 4 23z" fill="{{fill}}"/>
+  # elif kind == 'straw'
+    <path d="M33 29Q31 7 50 7T67 29z" fill="{{fill}}"/><path d="M32 21Q50 26 68 21L67 29Q50 34 33 29z" fill="{{second}}"/><path d="M7 31Q50 18 93 31 96 40 86 39 50 29 14 39 4 40 7 31z" fill="{{fill}}"/><path d="M20 33.500Q50 24 80 33.500" fill="none" stroke="{{shade}}" stroke-width="2"/>
+  # elif kind == 'towel'
+    <path d="M25 40Q18 9 50 6 82 9 75 40 50 30 25 40z" fill="{{fill}}"/><path d="M29 31Q46 12 71 14M31 37Q54 19 75 26" fill="none" stroke="{{second}}" stroke-width="3"/>
+  # elif kind in ('phones', 'catphones')
+    # if kind == 'catphones'
+      {{pair('M25 26L22 4 41 13z', fill)}}{{pair('M28 20L27 11 34 15z', second, 'stroke="none"')}}
+    # endif
+    <path d="M23 46Q18 9 50 9T77 46" fill="none" stroke-width="8"/><path d="M23 46Q18 9 50 9T77 46" fill="none" stroke="{{fill}}" stroke-width="3.400"/>{{pair('M17 47Q17 41 23 41T29 47V57Q29 63 23 63T17 57z', fill)}}
+  # elif kind == 'viking'
+    {{pair('M29 32Q5 30 5 3 14 17 33 18z', '#f8f9fa')}}<path d="M27 38Q24 8 50 8T73 38Q50 31 27 38z" fill="{{fill}}"/><path d="M46 8.500h8V32h-8z" fill="{{second}}"/><path d="M25 31Q50 25 75 31V41Q50 35 25 41z" fill="{{second}}"/>
+  # elif kind == 'headband'
+    <path d="M27 31Q50 25 73 31V40Q50 34 27 40z" fill="{{fill}}"/>
+  # elif kind == 'flatcap'
+    <path d="M23 38Q18 14 48 10 80 9 79 33 79 38 73 38 50 27 29 41 23 44 23 38z" fill="{{fill}}"/><path d="M26 32Q48 18 77 29M50 10Q46 16 48 21" fill="none" stroke="{{shade}}" stroke-width="2"/>
+  # elif kind == 'tophat'
+    <path d="M33 31L30 -1Q50 -6 70 -1L67 31z" fill="{{fill}}"/><path d="M32 20Q50 26 68 20L67 30Q50 35 33 30z" fill="{{second}}"/><path d="M18 30Q50 23 82 30 88 39 76 39 50 32 24 39 12 39 18 30z" fill="{{fill}}"/>
+    # if fill == '#40c057'
+      <path d="M44 21.500h12v9.500h-12z" fill="#212529" stroke="#fff"/>
+    # endif
+  # elif kind == 'clover'
+    <path d="M73 30L78 42" stroke="{{shade}}" stroke-width="3"/>
+    # for turn in (0, 90, 180, 270)
+      <path d="M72 25Q63 22 65 16 69 12 72 16 75 12 79 16 81 22 72 25z" fill="{{fill}}" stroke-width="1.800" transform="rotate({{turn + 20}} 72 25)"/>
+    # endfor
+  # elif kind == 'tulip'
+    <path d="M75 26Q74 40 68 45" fill="none" stroke="#2b8a3e" stroke-width="3.600"/><path d="M66 24Q64 12 67 7L72 13 76 5 80 13 85 8Q88 20 84 26 76 32 66 24z" fill="{{fill}}"/>
+  # elif kind == 'racer'
+    <path d="M26 62Q18 10 50 10T74 62L69 60Q71 46 68 37 50 30 32 37 29 46 31 60z" fill="{{fill}}"/><path d="M50 10V31" fill="none" stroke="{{shade}}" stroke-width="2"/>
+  # elif kind == 'beret'
+    <path d="M52 9L55 2" fill="none" stroke-width="3.600"/><path d="M25 35Q12 14 44 9 86 4 86 24 84 35 66 32 44 28 30 39 25 40 25 35z" fill="{{fill}}"/><path d="M27 34Q44 25 66 28" fill="none" stroke="{{shade}}" stroke-width="2"/>
+  # elif kind == 'chef'
+    <path d="M32 38V22Q16 18 23 6 32 -4 41 3 50 -7 59 3 68 -4 77 6 84 18 68 22V38Q50 31 32 38z" fill="{{fill}}"/><path d="M41 13V24M50 11V24M59 13V24" fill="none" stroke="{{shade}}" stroke-width="2"/>
+  # elif kind == 'montera'
+    <path d="M27 38Q12 32 17 20 23 11 33 18 50 10 67 18 77 11 83 20 88 32 73 38 50 30 27 38z" fill="{{fill}}"/>
+    # for x, y in [(24, 24), (34, 26), (43, 21), (50, 26), (57, 21), (66, 26), (76, 24)]
+      <path d="M{{x}} {{y}}h.1" stroke="#868e96" stroke-width="3"/>
+    # endfor
+  # elif kind == 'flower'
+    # for turn in (0, 72, 144, 216, 288)
+      <path d="M73 27Q65 21 69 14 73 10 77 14 81 21 73 27z" fill="{{fill}}" stroke-width="1.800" transform="rotate({{turn}} 73 27)"/>
+    # endfor
+    <path d="M73 27h.1" stroke="#ffd43b" stroke-width="6"/>
+  # elif kind == 'captain'
+    <path d="M20 24Q17 7 50 6 83 7 80 24 66 31 50 30 34 31 20 24z" fill="{{fill}}"/><path d="M27 27Q50 34 73 27V36Q50 42 27 36z" fill="{{second}}"/><path d="M27 36Q50 43 73 36 73 45 50 43 27 45 27 36z" fill="#212529"/><path d="M50 14V24M45.500 20Q46 24 50 24.500 54 24 54.500 20" fill="none" stroke="#f59f00"/>
+  # elif kind == 'nightcap'
+    <path d="M27 38Q24 11 50 10 76 10 82 22 95 26 95 46 95 54 89 54 84 53 86 46 85 35 73 38 50 30 27 38z" fill="{{fill}}"/><path d="M25 31Q50 25 75 31V40Q50 34 25 40z" fill="{{second}}"/>
+  # elif kind == 'feathers'
+    # for turn in (-56, 56, -28, 28, 0)
+      <path d="M50 31Q39 8 50 -5 61 8 50 31z" fill="{{second if loop.index in (3, 4) else fill}}" transform="rotate({{turn}} 50 44)"/><path d="M50 26V8" fill="none" stroke-width="1.600" transform="rotate({{turn}} 50 44)"/>
+    # endfor
+    <path d="M27 31Q50 24 73 31V39Q50 33 27 39z" fill="#e64980"/><path d="M38 33h.1M50 31.500h.1M62 33h.1" stroke="#ffe066" stroke-width="4"/>
+  # elif kind == 'hood'
+    <path d="M50 6Q15 6 18 50 20 76 36 86 26 62 30 42 34 27 50 27T70 42Q74 62 64 86 80 76 82 50 85 6 50 6z" fill="{{fill}}"/>
+  # elif kind == 'visor'
+    <path d="M27 31Q50 25 73 31V38Q50 32 27 38z" fill="{{shade}}"/><path d="M22 37Q50 24 78 37 84 45 74 44 50 35 26 44 16 45 22 37z" fill="{{fill}}"/>
+  # elif kind == 'helmet'
+    <path d="M29 38L35 70M71 38L65 70" fill="none" stroke-width="2"/><path d="M23 38Q19 7 50 6T77 38Q50 27 23 38z" fill="{{fill}}"/><path d="M33 28Q36 14 44 11M50 26V10M67 28Q64 14 56 11" fill="none" stroke="{{second}}" stroke-width="4"/>
+  # elif kind == 'wreath'
+    # for x, y, turn in [(27, 38, -70), (31, 29, -45), (40, 23, -20), (60, 23, 20), (69, 29, 45), (73, 38, 70)]
+      <path transform="translate({{x}} {{y}}) rotate({{turn}})" d="M-7 0Q0 -7 7 0 0 7 -7 0z" fill="{{fill}}" stroke-width="1.800"/>
+    # endfor
+    # for x, y, petal in [(36, 26, '#fff'), (50, 21, '#ffd43b'), (64, 26, '#fff')]
+      <path d="M{{x - 4}} {{y - 4}}h8v8h-8z" fill="{{petal}}" stroke-width="1.800" transform="rotate(12 {{x}} {{y}})"/>
+    # endfor
+  # elif kind == 'ninja'
+    <path d="M74 33L90 27 86 36 93 43 74 40z" fill="{{second}}"/><path d="M50 12Q22 12 24 48 25 80 50 85T76 48Q78 12 50 12zM29 41Q50 36 71 41V56Q50 61 29 56z" fill="{{fill}}" fill-rule="evenodd"/><path d="M25 30Q50 24 75 30V38Q50 32 25 38z" fill="{{second}}"/>
+  # endif
+# endmacro
+
+# macro face(persona)
+  # set skin = persona.skin
+  # set hair, on, beard_of, wear = persona.part('hair'), persona.part('hat'), persona.part('beard'), persona.part('wear')
+  <svg class="persona-face" viewBox="0 0 100 100" aria-hidden="true">
+    <g stroke="#212529" stroke-width="2.600" stroke-linejoin="round" stroke-linecap="round">
+      {{behind(hair, on, skin)}}
+      {{shoulders(wear, skin)}}
+      {{pair('M30 45Q21 43 22.500 51T31 57z', skin[0])}}
+      <path d="M29 44Q29 21 50 21T71 44V52Q71 74 50 77 29 74 29 52z" fill="{{skin[0]}}"/>
+      # if beard_of
+        {{beard(beard_of)}}
+      # endif
+      # if persona.look.mouth == 'zinc'
+        <path d="M45 52Q50 48 55 52L56 58Q50 62 44 58z" fill="#fff" stroke="none"/>
+      # endif
+      <path d="M50 53Q54 58.500 48.500 59.500" fill="none" stroke-width="2.200"/>
+      # if not (on and on.kind == 'ninja')
+        {{mouth(persona.look.mouth, beard_of)}}
+      # endif
+      # if hair
+        {{front(hair)}}
+      # endif
+      # if on and on.kind == 'ninja'
+        {{hat(on)}}
+      # endif
+      {{eyes(persona.part('eyes'))}}
+      # if on and on.kind != 'ninja'
+        {{hat(on)}}
+      # endif
+      # if hair and hair.kind == 'braids'
+        {{braids(hair)}}
+      # endif
+    </g>
+  </svg>
+# endmacro
+
+## Their picture: the face over the flag, in a frame of any size.
+# macro portrait(persona, look='')
+  <span class="persona fi fi-{{persona.flag}} {{look}}" aria-hidden="true">{{face(persona)}}</span>
+# endmacro
+
+# macro stage_name(persona)
+  <span class="staff-first">{{persona.first}} “{{persona.nick}}”</span> <b>{{persona.last}}</b>
+# endmacro
+
+## The two cards they like the most.
+# macro hand(persona)
+  <span class="persona-hand">
+    # for card in persona.cards
+      <span class="house-card is-bare {{'is-red' if card.red}}" role="img" aria-label="{{card.name}}"><span class="house-card-mark" aria-hidden="true"><b>{{card.rank}}</b><span class="bi bi-suit-{{card.suit}}-fill"></span></span> <span class="house-card-pip bi bi-suit-{{card.suit}}-fill" aria-hidden="true"></span></span>
+    # endfor
+  </span>
+# endmacro
+
+## The top of the page of one of them, and of the one that picks another. chip: what there
+## is over the name. caller() has the buttons, and numbers the row at the bottom.
+# macro hero(persona, chip='', numbers='')
+  <header class="history-hero staff-hero casino-night persona-hero">
+    <div class="persona-fond" aria-hidden="true">{{hand(persona)}}<span>{{persona.called}}</span></div>
+    {{portrait(persona, 'persona-big')}}
+    <div class="staff-hero-text">
+      {{chip}}
+      <h1 class="staff-name">{{stage_name(persona)}}</h1>
+      <p><span class="team-flag fi fi-{{persona.flag}}" aria-hidden="true"></span> <span data-nation="{{persona.flag}}">{{persona.country}}</span></p>
+      {{caller()}}
+    </div>
+    {{numbers}}
+  </header>
+# endmacro
+
+## All of them on the wall of the casino, the highest Elo first. among: a list of
+## poker_persona.Player, masked for whoever isn't in the club. chairman: the
+## persona of the captain.
+# macro wall(among, chairman=none)
+  <ol class="persona-wall">
+    # for player in among
+      # set one = player.persona
+      <li>
+        <a href="{{url_for('persona', key=one.key)}}">
+          <span class="persona-frame">{{portrait(one)}}
+            # if player.place
+              <span class="persona-place">{{player.place}}</span>
+            # endif
+            # if one == chairman
+              <em>{{captain_title('poker')}}</em>
+            # endif
+          </span>
+          <span class="persona-plate">
+            <span class="persona-name">{{stage_name(one)}}</span>
+            # if player.elo is not none
+              <span class="persona-elo" title="Elo">{{player.elo|num}}</span>
+            # endif
+          </span>
+        </a>
+      </li>
+    # endfor
+  </ol>
+# endmacro

@@ -2,6 +2,7 @@
 ## The tour of the clubs: full-screen story slides (tour.py has the words,
 ## script/site/tour.ts the tapping, style/tour.css the looks). Whoever is
 ## looking plays the member in every example; nothing in them is saved.
+# import 'macro/casino.html' as casino with context
 
 # macro face(size=96)
   # if me
@@ -105,12 +106,11 @@
   </div>
 # endmacro
 
-# macro playing_card(rank, suit)
-  <span class="tour-playing {{'red' if suit in ('heart', 'diamond')}}"><b>{{rank}}</b><span class="bi bi-suit-{{suit}}-fill"></span></span>
-# endmacro
-
 # macro picture(slide, club)
-  # if slide.art == 'cover'
+  # if slide.id == 'poker-cover'
+    {{casino.front([_('Απόψε έχουμε κλειστά.')])}}
+
+  # elif slide.art == 'cover'
     <div class="tour-member">
       {{face(160)}}
       <span class="tour-member-text">
@@ -191,32 +191,6 @@
         # endfor
       </div>
     </div>
-
-  # elif slide.id == 'poker-night'
-    <div class="tour-felt">
-      {{example()}}
-      <span class="tour-felt-label">Pot</span>
-      <b class="tour-pot">160 €</b>
-      <span class="tour-felt-meta"><span class="bi bi-clock"></span> 12:40 · Blinds 50 / 100</span>
-      <div class="tour-seats">
-        <span class="me">{{face()}}</span>
-        # for _i in range(2)
-          <span class="tour-back"><span class="bi bi-suit-spade-fill"></span></span>
-        # endfor
-        {{rival('Gus')}}
-        # for _i in range(2)
-          <span class="tour-back"><span class="bi bi-suit-spade-fill"></span></span>
-        # endfor
-      </div>
-      <div class="tour-felt-buttons"><span>Buy-in</span><span>Rebuy</span><span>{{_('Έξω')}}</span></div>
-    </div>
-
-  # elif slide.id == 'poker-elo'
-    <div class="tour-hand">
-      {{playing_card('A', 'spade')}}
-      {{playing_card('K', 'spade')}}
-    </div>
-    <p class="tour-under">{{_('Με 8 παίχτες ίδιου Elo, ο πρώτος παίρνει {first} και ο δεύτερος {second}.', first='%+d' % poker_example[0]|round, second='%+d' % poker_example[1]|round)}}</p>
 
   # elif slide.id == 'chess-board'
     <div class="tour-board">
@@ -450,7 +424,7 @@
           <canvas class="tour-scene" data-rain aria-hidden="true"></canvas>
         # elif slide.art == 'cover' and slide.club == 'tennis'
           <img class="tour-scene" src="/p/img/tour/tennis.svg?{{config.CURRENT_VERSION_ID}}" alt="" loading="lazy">
-        # elif slide.art == 'cover' and slide.club in scenes
+        # elif slide.art == 'cover' and slide.club in scenes and slide.club != 'poker'
           <img class="tour-scene" src="/p/img/tour/{{slide.club}}.jpg?{{config.CURRENT_VERSION_ID}}" alt="" loading="lazy">
         # elif slide.id == 'summits-film'
           <div class="tour-film" aria-hidden="true">

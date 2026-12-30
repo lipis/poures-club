@@ -1,7 +1,8 @@
 """The lobby: where the site opens for whoever is in no club, so for every new user
 (Lipis, 2026-12-27: "just have one dashboard for the new users, and we'll decide later").
 It says where they are, and has every club with a page of its own next to whoever is
-first in it. All of it is on those pages too, for everybody.
+first in it, or for a closed one the character that they are out here (poker_persona.py).
+All of it is on those pages too, for everybody.
 
 User.in_lobby says who is new. A founder or an admin who is in no club lands here as
 well."""
@@ -10,7 +11,6 @@ import collections
 from datetime import datetime
 
 import flask
-from google.appengine.ext import ndb
 
 import chess_club
 import club_elo
@@ -19,8 +19,7 @@ import garmin_club
 import i18n
 import invites
 import model
-import poker_stats
-import poker_store
+import poker_persona
 
 from . import club_home
 from .history import CLUBS
@@ -28,7 +27,8 @@ from .history import garmin_members
 from .watch import linked
 
 # Whoever is on top of a club, with the number that put them there and what it counts.
-First = collections.namedtuple('First', 'member value what')
+# Of a closed club it is a poker_cast.Persona, and no member.
+First = collections.namedtuple('First', 'member value what persona', defaults=(None,))
 
 # Tennis is the main event, so it shows its first three.
 TOP = 3
@@ -50,16 +50,14 @@ def tennis():
   return by_elo([(db, db.elo) for db in ranked])[:TOP]
 
 
-def poker():
-  played = poker_store.played()
-  rows = poker_stats.elo_table(played, *poker_store.elo(played))
-  user_dbs = ndb.get_multi([ndb.Key(model.User, row['user']) for row in rows])
-  return by_elo([(db, row['elo']) for db, row in zip(user_dbs, rows)])[:1]
-
-
 def chess():
   rows = chess_club.elo_table(chess_club.handles(club_elo.chess_members()))
   return by_elo([(row['member'], row['elo']) for row in rows])[:1]
+
+
+def poker():
+  top = [player for player in poker_persona.players()[:1] if player.place]
+  return [First(None, i18n.format_number(one.elo), 'Elo', one.persona) for one in top]
 
 
 def record(club):

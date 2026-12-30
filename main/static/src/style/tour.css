@@ -158,7 +158,7 @@
   --to: var(--oc-indigo-9);
 }
 .tour-poker {
-  --from: var(--oc-green-9);
+  --from: color-mix(in srgb, var(--oc-grape-9) 60%, var(--oc-gray-9));
   --to: var(--oc-gray-9);
 }
 .tour-agents {
@@ -822,101 +822,10 @@ canvas.tour-scene {
   }
 }
 
-/* Poker -------------------------------------------------------------------- */
-.tour-felt {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 26px 18px 20px;
-  border: 8px solid var(--oc-gray-9);
-  border-radius: 34px;
-  background: radial-gradient(var(--oc-green-8), var(--oc-green-9));
-  box-shadow: 0 30px 60px -24px var(--oc-black);
-}
-.tour-felt-label {
-  color: var(--oc-green-2);
-  font-size: 13px;
-  font-weight: 800;
-}
-.tour-pot {
-  font-family: var(--font-family-display);
-  font-size: 60px;
-  font-weight: 800;
-  line-height: 1.1;
-}
-.tour-felt-meta {
-  color: var(--oc-green-1);
-  font-size: 15px;
-}
-.tour-seats {
-  display: flex;
-  justify-content: center;
-  width: 100%;
-  gap: 8px;
-  margin: 18px 0;
-  .me {
-    display: flex;
-    border-radius: 11px;
-    box-shadow: 0 0 0 3px var(--oc-yellow-4);
-  }
-}
-.tour-back {
-  display: grid;
-  flex: 0 1 40px;
-  place-items: center;
-  min-width: 0;
-  height: 40px;
-  border: 3px solid var(--oc-white);
-  border-radius: 11px;
-  background: repeating-linear-gradient(45deg, var(--oc-red-6) 0 4px, var(--oc-red-7) 4px 8px);
-  font-size: 14px;
-}
-.tour-felt-buttons {
-  display: flex;
-  gap: 8px;
-  width: 100%;
-  span {
-    flex: 1;
-    padding: 10px 6px;
-    border-radius: 12px;
-    background: var(--oc-white);
-    color: var(--oc-green-9);
-    font-weight: 800;
-    text-align: center;
-  }
-}
-.tour-hand {
-  display: flex;
-  justify-content: center;
-}
-.tour-playing {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: clamp(124px, 14vw, 200px);
-  aspect-ratio: 5 / 7;
-  border-radius: 18px;
-  background: var(--oc-white);
-  box-shadow: 0 24px 44px -16px var(--oc-black);
-  color: var(--oc-gray-9);
-  font-size: clamp(56px, 6.4vw, 92px);
-  line-height: 1;
-  transform: rotate(-8deg) translateX(12px);
-  & + .tour-playing {
-    transform: rotate(8deg) translateX(-12px);
-  }
-  &.red {
-    color: var(--oc-red-7);
-  }
-  b {
-    font-family: var(--font-family-display);
-    font-weight: 800;
-  }
-  .bi {
-    font-size: 0.7em;
-  }
+/* Poker: only the door (casino.css) ---------------------------------------- */
+.tour-poker .casino-front {
+  margin: 0;
+  max-width: min(560px, 62vh);
 }
 
 /* Chess: a finished game the way chess.com shows it (its colours, like the --- */

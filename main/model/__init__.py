@@ -27,6 +27,8 @@ from .slam import Slam
 from .poker_night import PokerNight
 from .deleted_night import DeletedNight
 from .poker_houses import PokerHouses
+from .poker_personas import PokerPersonas
+from .poker_portrait import PokerPortrait
 from .meeting import Meeting
 from .club_invites import ClubInvites
 from .rule_change import RuleChange
