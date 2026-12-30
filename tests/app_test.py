@@ -15924,8 +15924,8 @@ class AppTest(unittest.TestCase):
         'c5': {'name': 'Somebody Else'},
       },
     )
-    self.assertEqual(google.page().count('>@ian<'), 1)
-    self.assertNotIn('@tom', google.page())
+    self.assertEqual(google.page().count('>@Ian<'), 1)
+    self.assertNotIn('@Tom', google.page())
     self.login(self.bob)
     self.assertEqual(self.client.get('/contacts/athlete/').status_code, 404)
 

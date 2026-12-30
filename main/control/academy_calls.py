@@ -61,7 +61,7 @@ class AthletePicker(Picker, name='athlete'):
   def row(self, contact):
     user_db = self.members.called(contact)
     if user_db and set(academy.CLUBS) <= set(user_db.club_tags_keys()):
-      return Row({}, '@' + user_db.username)
+      return Row({}, '@' + user_db.nickname)
     # The message calls them by the first word of it.
     starts = contact.name.startswith(contact.first_name)
     name = contact.nickname or (contact.name if starts else contact.first_name)
