@@ -32222,6 +32222,15 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     check(final, [url], [url], 200)
 
+    # Deleted, it takes its score along, and both come back together.
+    deleted_db = live_store.delete(final, self.admin)
+    self.run_tasks()
+    self.assertEqual(self.again_on(bracket), [])
+    self.assertEqual(self.client.get(url).status_code, 404)
+    live_store.restore(deleted_db)
+    self.run_tasks()
+    check(final, [url], [url], 200)
+
     # They are on court again, so it isn't over yet.
     live_store.restart(final, live_store.by_of(self.admin))
     check(final, [], [], 404)
