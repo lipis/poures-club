@@ -63,9 +63,11 @@
         <li>
           <div class="morning-note">
             <img src="{{logo_url('icon', 192)}}" alt="" width="40" height="40">
-            <b>{{one.says.title}}</b>
-            <small>{{_('Σήμερα') if mornings.day == today else _('Αύριο')}}, 10:00</small>
-            <p>{{one.says.body}}</p>
+            <div>
+              <b>{{one.says.title}}</b>
+              <small>{{_('Σήμερα') if mornings.day == today else _('Αύριο')}}, 10:00</small>
+              <p>{{one.says.body}}</p>
+            </div>
           </div>
           <button type="button" class="morning-try" data-morning-try="{{url_for('family_mornings_try')}}" data-key="{{mornings.key}}" data-person="{{one.person.id}}"><span class="bi bi-eye" aria-hidden="true"></span> {{_('Πρόβα: χτύπα εδώ')}}</button>
         </li>
