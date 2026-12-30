@@ -13726,7 +13726,7 @@ class AppTest(unittest.TestCase):
     name = r'<b>\s*(?:<a[^>]*>)?([^<]+)<'
     return [(re.search(name, row)[1].strip(), say) for row, say in zip(rows, words)]
 
-  def tap_on(self, user_db, do):
+  def tap_newcomer(self, user_db, do):
     """What whoever is signed in does with somebody who is new."""
     path = '%snew/%d/' % (self.BENCH, user_db.key.id())
     return self.client.post(path, data={'do': do}).status_code
@@ -13772,7 +13772,7 @@ class AppTest(unittest.TestCase):
     for user_db in (self.bob, self.model.User.get_by('username', 'zoe')):
       self.assertIsNone(self.sign_of(user_db))
       self.assertEqual(self.client.get(self.BENCH).status_code, 404)
-      self.assertEqual(self.tap_on(self.model.User.get_by('username', 'leo'), 'later'), 404)
+      self.assertEqual(self.tap_newcomer(self.model.User.get_by('username', 'leo'), 'later'), 404)
 
   def day_words(self, at):
     import i18n
@@ -13790,22 +13790,22 @@ class AppTest(unittest.TestCase):
     names = lambda part='now': [name for name, _say in self.who_waits(part)]
     self.login(mia)
     # For later: they are further down, and nothing calls for them.
-    self.assertEqual(self.tap_on(leo, 'later'), 302)
+    self.assertEqual(self.tap_newcomer(leo, 'later'), 302)
     self.assertEqual((names(), names('lobby')), (['Zoe', 'Ann'], ['Leo']))
     self.assertEqual(self.sign_of(mia)[0], 2)
-    self.tap_on(leo, 'later')
+    self.tap_newcomer(leo, 'later')
     self.undo_tap()
     self.assertEqual((names(), names('lobby')), (['Zoe', 'Leo', 'Ann'], []))
     # To run. Nobody is put in: it is an invitation, and it can be taken back.
-    self.assertEqual(self.tap_on(zoe, 'call-marathon'), 302)
+    self.assertEqual(self.tap_newcomer(zoe, 'call-marathon'), 302)
     self.assertEqual((state('marathon'), state('cycling')), (invites.ASKED, None))
     self.assertEqual(self.stored(zoe).clubs, [])
     self.assertEqual(self.sign_of(mia)[0], 2)
     self.assertEqual(names(), ['Leo', 'Ann', 'Zoe'])  # done, until the day is over
     self.assertIn('Έχει πρόσκληση: τρέξιμο', dict(self.who_waits())['Zoe'])
-    self.tap_on(zoe, 'call-marathon')  # once is enough
+    self.tap_newcomer(zoe, 'call-marathon')  # once is enough
     self.assertIn('Κάποιος πρόλαβε', self.page(self.BENCH))
-    self.tap_on(zoe, 'call-cycling')
+    self.tap_newcomer(zoe, 'call-cycling')
     self.undo_tap()
     self.assertEqual((state('marathon'), state('cycling')), (invites.ASKED, None))
     row = self.page(self.BENCH).split('<b>Zoe</b>')[1].split('</li>')[0]
@@ -13814,9 +13814,9 @@ class AppTest(unittest.TestCase):
     self.assertIn('Έλα μαζί μας: τρέξιμο.', link)
     # Only these two clubs, and only somebody who can be there.
     for do in ('call-tennis', 'yes-poker', 'no-chess', 'call-', 'dance', ''):
-      self.assertEqual(self.tap_on(leo, do), 400, do)
+      self.assertEqual(self.tap_newcomer(leo, do), 400, do)
     guest = self.newcomer('guest', outsider=True)
-    self.assertEqual(self.tap_on(guest, 'call-marathon'), 404)
+    self.assertEqual(self.tap_newcomer(guest, 'call-marathon'), 404)
 
   def test_whoever_asks_to_run_waits_for_a_yes(self):
     import branch_desk
@@ -13838,29 +13838,29 @@ class AppTest(unittest.TestCase):
     # It is the one sign on top, also for the captain of that club.
     self.assertEqual(self.sign_of(mia)[::2], (3, self.BENCH + '#now'))
     self.assertNotIn('clubs/marathon/manage/#requests', self.page('/rules/'))
-    self.assertEqual(self.tap_on(leo, 'yes-marathon'), 302)
+    self.assertEqual(self.tap_newcomer(leo, 'yes-marathon'), 302)
     self.assertEqual(self.stored(leo).clubs, ['marathon'])
     self.assertIn('Θέλει να μπει: ποδήλατο', dict(self.who_waits())['Leo'])
-    self.tap_on(leo, 'no-cycling')
+    self.tap_newcomer(leo, 'no-cycling')
     self.undo_tap()
     self.assertIn('Θέλει να μπει: ποδήλατο', dict(self.who_waits())['Leo'])
-    self.tap_on(leo, 'no-cycling')
+    self.tap_newcomer(leo, 'no-cycling')
     self.assertEqual(self.stored(leo).clubs, ['marathon'])
     row = self.page(self.BENCH).split('<b>Leo</b>')[1].split('</li>')[0]
     self.assertIn('/clubs/marathon/#join', unquote(row))
     self.assertIn('Πες ένα γεια', row)
     self.assertEqual(self.sign_of(mia)[0], 2)
-    self.tap_on(leo, 'yes-marathon')
+    self.tap_newcomer(leo, 'yes-marathon')
     self.assertIn('Κάποιος πρόλαβε', self.page(self.BENCH))
     # A no leaves them in the lobby, for another time.
-    self.tap_on(zoe, 'no-cycling')
+    self.tap_newcomer(zoe, 'no-cycling')
     self.assertEqual([name for name, _say in self.who_waits('lobby')], ['Zoe'])
     # An admin answers in their place, and it is done for both.
     invites.knock('marathon', zoe, now)
     branch_desk.count_again('academy')  # it does so by itself every two minutes
     self.assertEqual(self.sign_of(mia)[0], 2)
     self.login(self.admin)
-    self.tap_on(zoe, 'yes-marathon')
+    self.tap_newcomer(zoe, 'yes-marathon')
     self.assertEqual(self.stored(zoe).clubs, ['marathon'])
     self.assertEqual(self.sign_of(mia)[0], 1)
 
@@ -13919,10 +13919,8 @@ class AppTest(unittest.TestCase):
     ann = self.model.User.get_by('username', 'ann')
     day = day_in_greece() - timedelta(9)
     self.client.post('%sbravo/%d/%s/' % (self.BENCH, ann.key.id(), day))
-    self.tap_on(self.model.User.get_by('username', 'zoe'), 'later')
-    self.assertEqual(
-      came('leo'), [('Leo ήρθε στους Πουρέδες', 'Τρέξιμο, ποδήλατο ή αργότερα;', now)]
-    )
+    self.tap_newcomer(self.model.User.get_by('username', 'zoe'), 'later')
+    self.assertEqual(came('leo'), [('Leo ήρθε στους Πουρέδες', 'Τρέξιμο, ποδήλατο ή αργότερα;', now)])
     mia = self.stored(mia)
     mia.lang = 'en'
     mia.put()
@@ -13954,7 +13952,7 @@ class AppTest(unittest.TestCase):
     # With her own call their yes is enough.
     leo = self.newcomer('leo')
     self.login(mia)
-    self.tap_on(leo, 'call-cycling')
+    self.tap_newcomer(leo, 'call-cycling')
     invites.answer('cycling', leo, True, datetime.utcnow())
     self.assertEqual(self.stored(leo).clubs, ['cycling'])
     self.assertIn('Μέσα: ποδήλατο', dict(self.who_waits())['Leo'])
@@ -33816,6 +33814,13 @@ class AppTest(unittest.TestCase):
     self.assertEqual(response.status_code, 302)
     self.assertTrue(response.location.startswith('/teams/contract/'), response.location)
     return response.location
+
+  def tap_on(self, user_db, who, **seat):
+    """They hire somebody of the list: whoever has an account, or has a contract waiting
+    at this address. seat: the sport and the role, if they had tapped one before."""
+    self.login(user_db)
+    person = who.split('/')[-2] if isinstance(who, str) else 'u%d' % who.key.id()
+    return self.client.post('/teams/hire/', data={'person': person, **seat})
 
   def sign(self, address, name='Kenji Drop', **google):
     """Where somebody from outside lands, who agrees to it and goes through Google."""
