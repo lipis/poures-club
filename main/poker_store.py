@@ -2,10 +2,10 @@
 changing one safely while every phone at the table taps at once. The rules
 are in poker.py, the pages in control/poker.py.
 
-The club is a closed casino: whatever happens in it is for those who play (Lipis,
+The club is a closed one: whatever happens in it is for those who play (Lipis,
 2026-12-30). Inside are its members and the admins (is_member()), and nobody else: a
 founder who isn't in the club sees what every visitor does, its door
-(templates/casino.html).
+(templates/poker/door.html).
 
 Who is who on a night:
 - Poker members (and admins) see the nights that are coming or on, and any

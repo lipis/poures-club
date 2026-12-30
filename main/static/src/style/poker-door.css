@@ -1,18 +1,19 @@
-/* The door of the casino (casino.html, macro/casino.html): night outside, a neon sign,
-   and a potato in a suit in front of a door that stays shut. The same bouncer stands in
-   the tour of the clubs and on the TV. */
-.history-page .casino-night {
+/* Where the Poker club plays, for the rest of the world (poker/door.html,
+   macro/poker_door.html): New York at night, a shop with potatoes, and under it a steel
+   door that stays shut, with a potato in leather in front of it. The same bouncer stands
+   in the tour of the clubs and on the TV. */
+.history-page .pdoor-night {
   overflow: hidden;
   background:
-    radial-gradient(120% 90% at 78% 108%, color-mix(in srgb, var(--oc-yellow-6) 30%, transparent), transparent 60%),
-    linear-gradient(165deg, var(--oc-gray-9), color-mix(in srgb, var(--oc-grape-9) 55%, var(--oc-gray-9)) 70%, var(--oc-gray-9));
+    radial-gradient(90% 70% at 74% 108%, color-mix(in srgb, var(--oc-yellow-6) 24%, transparent), transparent 62%),
+    linear-gradient(170deg, color-mix(in srgb, var(--oc-indigo-9) 45%, var(--oc-black)), var(--oc-gray-9) 62%, color-mix(in srgb, var(--oc-orange-9) 22%, var(--oc-gray-9)));
   .history-kicker {
-    background: var(--oc-pink-6);
-    color: var(--oc-white);
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
   }
 }
 /* Its members have the same sign over their own page (history_poker.html). */
-.poker-hero > .casino-sign {
+.poker-hero > .pdoor-sign {
   top: 50%;
   right: 56px;
   left: auto;
@@ -23,16 +24,16 @@
     display: none;
   }
 }
-.poker-hero:has(> .casino-sign) > .hero-art {
+.poker-hero:has(> .pdoor-sign) > .hero-art {
   @media (--laptop-up) {
     display: none;
   }
 }
-.poker-hero:has(.poker-letter) > .casino-sign {
+.poker-hero:has(.poker-letter) > .pdoor-sign {
   display: none;
 }
 
-.casino .casino-hero {
+.history-page .pdoor-hero {
   display: grid;
   gap: 30px;
   align-items: center;
@@ -40,7 +41,7 @@
     text-wrap: balance;
   }
   p {
-    text-wrap: pretty;
+    text-wrap: balance;
   }
   .history-toc {
     margin-bottom: 0;
@@ -49,10 +50,10 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
     gap: 40px;
     padding: 40px 48px 0;
-    .casino-words {
+    .pdoor-words {
       padding-bottom: 40px;
     }
-    .casino-front {
+    .pdoor-front {
       grid-row: 1 / span 2;
       grid-column: 2;
       align-self: end;
@@ -63,7 +64,7 @@
       align-self: end;
       margin-inline: 0 auto;
     }
-    &:not(:has(.poker-letter)) .casino-words {
+    &:not(:has(.poker-letter)) .pdoor-words {
       grid-row: 1 / span 2;
     }
   }
@@ -73,25 +74,74 @@
 }
 
 /* All of it is one drawing: every measure is a part of its width. */
-.casino-front {
+.pdoor-front {
   position: relative;
   width: 100%;
   max-width: 560px;
   margin: 0 auto;
-  aspect-ratio: 56 / 47;
+  aspect-ratio: 56 / 50;
   container-type: inline-size;
 }
-.casino-sign {
+.pdoor-scene {
+  --far: color-mix(in srgb, var(--oc-indigo-9) 62%, var(--oc-black));
+  --near: color-mix(in srgb, var(--oc-indigo-9) 30%, var(--oc-black));
+  --glow-top: var(--oc-red-5);
+  --brick: color-mix(in srgb, var(--oc-orange-9) 38%, var(--oc-gray-9));
+  --mortar: color-mix(in srgb, var(--oc-orange-9) 14%, var(--oc-gray-9));
+  --brick-light: color-mix(in srgb, var(--oc-orange-9) 62%, var(--oc-gray-8));
+  /* The street goes on, on both sides: into the dark, or to the edge of the box. */
   position: absolute;
   top: 0;
-  left: 2%;
-  z-index: 2;
+  left: -10%;
+  width: 120%;
+  height: 100%;
+  mask-image: linear-gradient(90deg, transparent, var(--oc-black) 9%, var(--oc-black) 91%, transparent);
+  @media (--laptop-up) {
+    mask-image: linear-gradient(90deg, transparent, var(--oc-black) 9%);
+  }
+  @media (--phone) {
+    mask-image: none;
+  }
+  text {
+    font-family: var(--font-family-display);
+    font-weight: 800;
+  }
+}
+.pdoor-plate {
+  fill: var(--oc-red-8);
+  font-family: var(--font-family-display);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.pdoor-avenue {
+  fill: var(--oc-white);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+.pdoor-open {
+  fill: var(--oc-red-7);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+}
+/* It is somebody else's ride: it never stops here. */
+.pdoor-taxi {
+  transform: translate(236px, 147px);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: pdoor-ride 13s linear infinite;
+  }
+}
+.pdoor-sign {
+  position: absolute;
+  top: -1.2cqw;
+  left: 14%;
+  z-index: 1;
   display: grid;
   justify-items: center;
-  width: 62%;
+  width: 49%;
   color: var(--oc-white);
   font-family: var(--font-family-display);
-  font-size: 13.5cqw;
+  font-size: 7.6cqw;
   line-height: 1;
   text-shadow:
     0 0 0.04em var(--glow, var(--oc-pink-5)),
@@ -101,13 +151,13 @@
     font-weight: 800;
     letter-spacing: 0.03em;
     text-transform: uppercase;
-    animation: casino-flicker 6s linear infinite;
+    animation: pdoor-flicker 6s linear infinite;
   }
   > span {
     --glow: var(--oc-yellow-5);
-    margin-top: -0.145em;
+    margin-bottom: -0.2em;
     font-family: var(--font-family-hand);
-    font-size: 0.815em;
+    font-size: 0.72em;
     font-weight: 400;
     rotate: -5deg;
     text-shadow:
@@ -116,11 +166,11 @@
       0 0 0.42em var(--glow);
   }
 }
-.casino-door {
+.pdoor-door {
   position: absolute;
-  bottom: 0;
-  left: 4%;
-  width: 58%;
+  bottom: 1.2%;
+  left: 20.7%;
+  width: 36.4%;
   padding: 0;
   border: 0;
   background: none;
@@ -128,32 +178,32 @@
   &:focus-visible {
     outline: 3px solid var(--oc-yellow-4);
     outline-offset: 2px;
-    border-radius: 12px;
+    border-radius: 6px;
   }
-  &.is-knocked .casino-door-leaves {
-    animation: casino-knock 0.32s ease-out;
+  &.is-knocked .pdoor-leaf {
+    animation: pdoor-knock 0.32s ease-out;
   }
-  &.is-open .casino-shutter {
+  &.is-open .pdoor-shutter {
     transform: scaleX(0.04);
   }
 }
-.casino-door-leaves {
+.pdoor-leaf {
   display: block;
   width: 100%;
   overflow: visible;
 }
-.casino-shutter {
+.pdoor-shutter {
   transform-box: fill-box;
   transform-origin: right;
   transition: transform 0.18s ease-in;
 }
-.casino-pupil {
-  animation: casino-look 2.4s steps(1) infinite;
+.pdoor-pupil {
+  animation: pdoor-look 2.4s steps(1) infinite;
 }
-.casino-shut {
+.pdoor-shut {
   position: absolute;
-  top: 45%;
-  left: 50%;
+  top: 49.5%;
+  left: 46%;
   padding: 0.5em 0.9em 0.45em;
   border: 0.18em solid var(--oc-gray-9);
   border-radius: 0.45em;
@@ -161,7 +211,7 @@
   box-shadow: 0 0.35em 0.7em color-mix(in srgb, var(--oc-black) 45%, transparent);
   color: var(--oc-gray-9);
   font-family: var(--font-family-display);
-  font-size: 4.2cqw;
+  font-size: 3cqw;
   font-weight: 800;
   line-height: 1;
   letter-spacing: 0.06em;
@@ -169,25 +219,16 @@
   white-space: nowrap;
   transform: translateX(-50%) rotate(-3deg);
 }
-.casino-rope {
-  position: absolute;
-  bottom: -1.5cqw;
-  left: 0;
-  width: 66%;
-  height: 27cqw;
-  overflow: visible;
-  pointer-events: none;
-}
-.casino-guard {
+.pdoor-guard {
   position: absolute;
   right: 0;
   bottom: 0;
-  width: 42%;
+  width: 41%;
   display: grid;
   justify-items: center;
   isolation: isolate; /* the tail of what he says is behind it, not behind the night */
 }
-.casino-front .casino-guard .casino-says {
+.pdoor-front .pdoor-guard .pdoor-says {
   position: relative;
   justify-self: end;
   max-width: 100%;
@@ -217,19 +258,19 @@
     display: none;
   }
 }
-.casino-bouncer {
+.pdoor-bouncer {
   position: relative;
   display: block;
   width: 100%;
   aspect-ratio: 120 / 134;
 }
-.casino-suit {
+.pdoor-body {
   position: absolute;
   bottom: 0;
   left: 0;
   width: 100%;
 }
-.casino-head {
+.pdoor-head {
   position: absolute;
   top: 0;
   left: 14%;
@@ -241,7 +282,7 @@
   }
 }
 
-@keyframes casino-flicker {
+@keyframes pdoor-flicker {
   0%, 41%, 43%, 46%, 48%, 100% {
     opacity: 1;
   }
@@ -249,7 +290,16 @@
     opacity: 0.35;
   }
 }
-@keyframes casino-knock {
+@keyframes pdoor-ride {
+  0% {
+    transform: translate(-190px, 147px);
+  }
+  46%,
+  100% {
+    transform: translate(620px, 147px);
+  }
+}
+@keyframes pdoor-knock {
   0%, 100% {
     transform: none;
   }
@@ -260,7 +310,7 @@
     transform: translate(-1.2px, 1px);
   }
 }
-@keyframes casino-look {
+@keyframes pdoor-look {
   0%, 100% {
     transform: none;
   }
@@ -272,9 +322,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .casino-sign b,
-  .casino-pupil,
-  .casino-door.is-knocked .casino-door-leaves {
+  .pdoor-sign b,
+  .pdoor-pupil,
+  .pdoor-door.is-knocked .pdoor-leaf {
     animation: none;
   }
 }

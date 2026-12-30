@@ -10,7 +10,7 @@
 ## A Table (control/slip.py), or None.
 # set table = slips_on_match(sides[0].db, sides[1].db) if on and not live_db.demo else none
 # set event = score.event or {}
-<div class="live-part" data-tag="{{tag}}" data-now="{{now}}" data-number="{{number}}" data-step="{{live_db.step}}" data-event="{{event.kind or ''}}" data-side="{{event.side if event.side is defined}}" data-by="{{score.by or ''}}" {{'data-over' if not on}} {{'data-umpire' if live_db.has_umpire}} data-pace="{{pace}}" data-silent="{{silent_at or ''}}" {{('data-chair="%s"' % url_for('live_chair', ref=live_db.ref))|safe if umpire and on}}>
+<div class="live-part" data-tag="{{tag}}" data-now="{{now}}" data-number="{{number}}" data-step="{{live_db.step}}" data-event="{{event.kind or '' if not event.old}}" data-side="{{event.side if event.side is defined}}" data-by="{{score.by or ''}}" {{'data-over' if not on}} {{'data-umpire' if live_db.has_umpire}} data-pace="{{pace}}" data-aloud="{{aloud|tojson|forceescape}}" data-silent="{{silent_at or ''}}" {{('data-chair="%s"' % url_for('live_chair', ref=live_db.ref))|safe if umpire and on}}>
   <section class="live-screen" data-surface="{{live_db.surface}}" data-state="{{'over' if score.winner is not none else 'rest' if pause else 'play' if score.started else 'warm'}}" {{('data-big="%s"' % big.what)|safe if big}}>
     <div class="live-stage">
       {{court.court(stage, show, spots, stand, umpire_db)}}

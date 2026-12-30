@@ -1,23 +1,23 @@
 # extends 'base.html'
 # import 'macro/club_join.html' as joining
-# import 'macro/casino.html' as casino with context
+# import 'macro/poker_door.html' as pdoor with context
 # import 'macro/persona.html' as cast with context
 
 # block content
   <div class="row history-page poker-page">
     <div class="col-xs-12">
-      <header class="history-hero poker-hero casino-night">
+      <header class="history-hero poker-hero pdoor-night">
         ## An invitation comes before anything else, for whoever is asked.
         # set letter = poker_letter()
         # if letter
           # include 'poker/letter.html'
         # endif
         <div class="hero-art" aria-hidden="true"><img src="/p/img/clubs/poker.svg" alt=""></div>
-        {{casino.sign()}}
+        {{pdoor.sign()}}
         <div class="poker-hero-words">
+          <div class="history-kicker">{{_('Κάπου κάτω από τη Νέα Υόρκη')}}</div>
+          <h1>{{_('Πόκερ')}}</h1>
           # if launched
-            <div class="history-kicker">{{_('Home games από το {year}', year=first_year)}}</div>
-            <h1>{{_('Καζίνο Πουρές')}}</h1>
             <p>{{_('Τα home games μας, κάθε βραδιά ζωντανά από το κινητό του καθενός. Εδώ μένουν το Elo, οι θέσεις και οι βραδιές που παίχτηκαν.')}}</p>
             <div class="history-totals">
               <div><b>{{totals.nights|num}}</b><span>{{_('βραδιές')}}</span></div>
@@ -28,8 +28,6 @@
               # endif
             </div>
           # else
-            <div class="history-kicker">{{_('Έρχεται σύντομα')}}</div>
-            <h1>{{_('Καζίνο Πουρές')}}</h1>
             <p>{{_('Τα home games μας μπαίνουν στο site. Κάθε βραδιά ζωντανά, από το κινητό του καθενός.')}}</p>
           # endif
           <nav class="history-toc">
@@ -128,7 +126,7 @@
         <section class="story-card persona-mine" id="persona">
           <h2>{{_('Η περσόνα σου')}}</h2>
           <a href="{{url_for('persona', key=mine.key)}}">{{cast.portrait(mine)}} <span class="persona-name">{{cast.stage_name(mine)}}</span></a>
-          <p>{{_('Έτσι σε ξέρουν έξω από το καζίνο, με το Elo σου και τίποτα άλλο.')}}</p>
+          <p>{{_('Έτσι σε ξέρουν εκεί έξω, με το Elo σου και τίποτα άλλο.')}}</p>
           <a class="btn btn-default" href="{{url_for('persona_pick')}}"><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Άλλη περσόνα')}}</a>
         </section>
       # endif
@@ -319,7 +317,7 @@
             # endfor
           </ul>
           # if owner
-            <a class="elo-rules-link" href="{{url_for('poker_chairman')}}"><span class="bi bi-lightning-charge" aria-hidden="true"></span> {{_('Το προεδρικό γραφείο')}}</a>
+            <a class="elo-rules-link" href="{{url_for('poker_office')}}"><span class="bi bi-lightning-charge" aria-hidden="true"></span> {{_('Το γραφείο του ιδιοκτήτη')}}</a>
           # endif
         # else
           <p class="soon">{{_('Κανείς ακόμα.')}}</p>

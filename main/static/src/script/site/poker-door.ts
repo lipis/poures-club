@@ -1,13 +1,13 @@
-// The door of the casino (macro/casino.html): a knock shakes it, somebody has a look
+// The door of the Poker club (macro/poker_door.html): a knock shakes it, somebody has a look
 // through the slot, and the bouncer has another answer.
 import {later} from '../common/page';
 
 const LOOK = 1900; // how long the slot stays open
 
-export const initCasino = (): void => {
-  for (const front of document.querySelectorAll<HTMLElement>('[data-casino]')) {
-    const door = front.querySelector<HTMLElement>('[data-casino-door]');
-    const says = [...front.querySelectorAll<HTMLElement>('[data-casino-says]')];
+export const initPokerDoor = (): void => {
+  for (const front of document.querySelectorAll<HTMLElement>('[data-pdoor]')) {
+    const door = front.querySelector<HTMLElement>('[data-pdoor-door]');
+    const says = [...front.querySelectorAll<HTMLElement>('[data-pdoor-says]')];
     if (!door || !says.length) continue;
     let said = 0;
     let knocks = 0;
