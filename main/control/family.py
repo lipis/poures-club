@@ -590,6 +590,8 @@ def page(form=None, link=None):
     link.user_id.choices = [('', '–')] + [
       (str(db.key.id()), db.nickname or db.name) for db in outsiders(people + waiting)
     ]
+  from .family_stage import bill  # all of it is made of what is in here
+
   now, today = datetime.utcnow(), slam_store.today()
   lives = family.lives(people, me, now)
   photo_dbs = model.FamilyPhoto.of(me.home)
@@ -627,6 +629,7 @@ def page(form=None, link=None):
     new_year=seasons.new_year(today),
     santa=santa,
     eve=eve,
+    bill=bill(me, people) if eve else None,
     kids=kids,
     # Who has a card to make for the new year, and whether it is in its envelope.
     missions=[
