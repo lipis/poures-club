@@ -800,6 +800,202 @@
   }
 }
 
+/* The T-shirts of a summit, on its page and where the next one is decided, and the list for
+   whoever orders them (macro/summit_shirts.html). */
+.summits {
+  .shirts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    @media (--tablet-up) {
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+    }
+  }
+  .shirt {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--oc-gray-3);
+    border-radius: 16px;
+    background: var(--oc-white);
+  }
+  .shirt-mine {
+    border-color: var(--oc-teal-6);
+    box-shadow: 0 0 0 1px var(--oc-teal-6);
+  }
+  .shirt-photo {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: var(--oc-gray-1);
+    cursor: zoom-in;
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+      transition: opacity 0.4s ease;
+    }
+  }
+  .shirt-poster {
+    align-self: start;
+    border-radius: 6px;
+    @media (--phone) {
+      &:nth-child(odd) {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+  .shirt-words {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px 12px;
+    h3 {
+      margin: 0;
+      font-size: 17px;
+      text-align: left;
+    }
+    form {
+      margin: 0;
+    }
+    .btn {
+      width: 100%;
+      min-height: 44px;
+      padding-inline: 4px;
+      font-weight: 700;
+    }
+  }
+  /* Its height stays with nobody in it, so the buttons are on one line. */
+  .shirt-faces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-height: 30px;
+    margin-bottom: auto;
+    .avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+    }
+  }
+  .shirt-more {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 12px;
+    font-size: 13px;
+    > * {
+      padding: 4px 0;
+      border: 0;
+      background: none;
+      color: var(--oc-gray-7);
+      font-weight: 600;
+    }
+    > :is(a, button):is(:hover, :focus-visible) {
+      color: var(--oc-blue-7);
+    }
+  }
+  /* With no other next to it, there is room for its print too. */
+  .shirts-one {
+    grid-template-columns: minmax(0, 1fr);
+    .shirt-print {
+      display: none;
+    }
+    @media (--tablet-up) {
+      .shirt-photo {
+        display: flex;
+        img {
+          flex: 7 1 0;
+          width: 0;
+        }
+        .shirt-print {
+          display: block;
+          flex-grow: 5;
+        }
+      }
+      .shirt-words {
+        flex-direction: row;
+        align-items: center;
+        gap: 14px;
+      }
+      .shirt-faces {
+        margin: 0 auto 0 0;
+      }
+      .shirt-more {
+        gap: 0 18px;
+      }
+      .btn {
+        width: auto;
+        padding-inline: 28px;
+      }
+    }
+  }
+  .ask > [autofocus] {
+    outline: 0;
+  }
+  .shirt-sizes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+    .btn {
+      min-height: 52px;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+  }
+  .shirt-orders {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 6px 0;
+    font-weight: 700;
+  }
+  .shirt-line {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+    padding: 14px 0;
+    border-top: 1px solid var(--oc-gray-2);
+    > img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
+      background: var(--oc-gray-1);
+    }
+    h3,
+    p {
+      margin: 0 0 6px;
+      text-align: left;
+    }
+    p {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px 14px;
+    }
+    small {
+      color: var(--oc-gray-7);
+      font-size: 14px;
+      font-weight: 400;
+    }
+    @media (--tablet-up) {
+      grid-template-columns: 150px minmax(0, 1fr);
+    }
+  }
+  .shirt-count {
+    font-size: 20px;
+    b {
+      font-family: var(--font-family-display);
+      font-size: 24px;
+    }
+  }
+}
+
 /* The vote for the next summit (/summits/vote/) and its door on /summits/. The guest
    star's own color is grape, and red their veto. */
 .summits {
