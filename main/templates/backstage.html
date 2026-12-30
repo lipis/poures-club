@@ -1,0 +1,163 @@
+## The room of the music director (control/backstage.py): the drawing, with a TV that plays what
+## their band has on the channel, and under it a desk for each thing that they can put there.
+## site/backstage.ts turns it on.
+# extends 'base.html'
+# import 'macro/backstage.html' as art
+# import 'macro/branch.html' as branch with context
+# import 'macro/gigs.html' as gigs
+
+## A spot as it is on the channel, only that it stands still.
+# macro still(one)
+  # set show = one.show
+  <div class="bk-screen"><div class="tv-spot tv-{{one.kind}} is-on" data-kind="{{one.kind}}">
+    <div class="ts-in">
+      # include 'tv/spot/' ~ one.kind ~ '.html'
+    </div>
+  </div></div>
+# endmacro
+
+# block content
+  <div class="row backstage" data-backstage data-chess="{{url_for('backstage_chess') if chess}}">
+    <div class="col-xs-12">
+      <section class="bk-room" aria-label="Backstage">
+        <div class="bk-wall"></div>
+        {{art.room(door)}}
+        <h1 class="bk-name">Backstage</h1>
+        <div class="bk-tv" data-room-tv>
+          <p class="bk-nothing">{{_('Τίποτα στον αέρα')}}</p>
+          <div class="tv-tube" data-tv-tube></div>
+        </div>
+        <span class="bk-clock" title="New York">NY <time data-room-clock></time></span>
+        <span class="bk-air">ON AIR</span>
+        {{art.at_the_desk(name)}}
+        <template data-room-spots>
+          # include 'tv/spots.html'
+        </template>
+      </section>
+
+      {{branch.card('music')}}
+
+      <p class="bk-lead">{{_('Ό,τι κάνεις εδώ βγαίνει αμέσως στην Poures TV.')}} {{_('Το κανάλι λέει και ποιος γράφει στον πίνακα, γιατί η σελίδα της μπάντας είναι δημόσια.') if named else _('Το κανάλι λέει μόνο το όνομα της μπάντας, ποτέ ποιος την έχει.')}} <a href="{{url_for('tv_home')}}">{{_('Άνοιξε την τηλεόραση')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a></p>
+
+      <div class="bk-desks">
+        <section class="bk-desk" id="gigs">
+          <h2>{{_('Συναυλίες')}}</h2>
+          <form class="bk-gig" method="POST" action="{{url_for('backstage_gig')}}" data-room-gig>
+            {{form.csrf_token}}
+            # if wrong
+              <p class="bk-wrong" role="alert"><span class="bi bi-exclamation-triangle-fill" aria-hidden="true"></span> {{wrong}}</p>
+            # endif
+            <div class="bk-stages" role="radiogroup" aria-label="{{_('Πού παίζετε')}}">
+              # for one in stages
+                <label>
+                  <input type="radio" name="stage" value="{{one.key}}" data-example="{{_(one.example)}}" {{'checked' if typed.stage == one.key or (not typed.stage and loop.first)}}>
+                  <span class="bk-screen" aria-hidden="true"><span class="tv-spot tv-gig is-on"><span class="tg-wall is-{{one.key}}"></span>{{gigs.art(one.key)}}</span></span>
+                  <b>{{_(one.name)}}</b>
+                </label>
+              # endfor
+            </div>
+            <div class="bk-fields">
+              <label class="is-where"><span>{{_('Πού')}}</span> <input class="form-control" name="where" maxlength="{{rules.WHERE}}" required autocomplete="off" value="{{typed.where}}"></label>
+              <label><span>{{_('Πότε')}}</span> <input class="form-control" type="date" name="day" min="{{today}}" value="{{typed.day}}"></label>
+              <label data-room-tickets {{'hidden' if not typed.day}}><span>{{_('Link για τα εισιτήρια')}}</span> <input class="form-control" name="url" inputmode="url" autocomplete="off" placeholder="https://" value="{{typed.url}}"></label>
+              <button class="btn btn-primary btn-loading"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Στον αέρα')}}</button>
+            </div>
+            <p class="bk-note">{{_('Με μέρα η συναυλία είναι αληθινή, και η αφίσα κατεβαίνει μόνη της μόλις περάσει. Χωρίς μέρα παίζετε σε άλλο σύμπαν, και το λέει.')}}</p>
+          </form>
+          # if wall
+            <ul class="bk-posters">
+              # for one, spot in wall
+                <li>
+                  {{still(spot)}}
+                  <form method="POST" action="{{url_for('backstage_gig_down', id=one.id)}}">
+                    {{form.csrf_token}}
+                    <button class="btn btn-default btn-sm btn-loading" aria-label="{{_('Κατέβασε την αφίσα: {where}', where=one.where)}}"><span class="bi bi-x-lg" aria-hidden="true"></span> {{_('Κατέβασέ την')}}</button>
+                  </form>
+                </li>
+              # endfor
+            </ul>
+          # endif
+        </section>
+
+        <div class="bk-more">
+          <section class="bk-desk" id="halftime">
+            <h2>{{_('Ημίχρονο')}}</h2>
+            {{still(show)}}
+            <form method="POST" action="{{url_for('backstage_halftime')}}">
+              {{form.csrf_token}}
+              <button class="bk-switch" name="on" value="{{0 if halftime else 1}}" role="switch" aria-checked="{{'true' if halftime else 'false'}}">{{_('Παίζουμε στο ημίχρονο')}} <span class="switch" aria-hidden="true"></span></button>
+            </form>
+            <p class="bk-note">{{_('Μία φορά σε κάθε live αγώνα, στο διάλειμμα μετά το πρώτο σετ, σε όλη την οθόνη.')}}</p>
+            <form method="POST" action="{{url_for('backstage_halftime')}}" data-room-song>
+              {{form.csrf_token}}
+              <label><span>{{_('Το τραγούδι')}}</span>
+                <select class="form-control" name="song">
+                  # for record, tracks in songs
+                    # if tracks|length > 1
+                      <optgroup label="{{record}}">
+                    # endif
+                    # for one in tracks
+                      <option value="{{one.video}}" {{'selected' if one.video == song.video}}>{{one.title}}</option>
+                    # endfor
+                    # if tracks|length > 1
+                      </optgroup>
+                    # endif
+                  # endfor
+                </select>
+              </label>
+            </form>
+            <button type="button" class="btn btn-default" data-tv-song="{{song.video}}" data-seconds="{{song.s}}"><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Άκουσέ το')}}</button>
+            <p class="bk-note">{{_('Στο show ακούγεται μόνο αν το πατήσει όποιος βλέπει.')}}</p>
+          </section>
+
+          <section class="bk-desk" id="board">
+            <h2>{{_('Ο πίνακας')}}</h2>
+            <form method="POST" action="{{url_for('backstage_line')}}" data-room-board data-ideas="{{ideas|tojson|forceescape}}">
+              {{form.csrf_token}}
+              <textarea class="bk-chalkboard" name="text" rows="4" maxlength="{{rules.LINE}}" required placeholder="{{ideas[0]}}" aria-label="{{_('Τι γράφει ο πίνακας')}}">{{line.text if line}}</textarea>
+              <div class="bk-row">
+                <button class="btn btn-primary btn-loading"><span class="bi bi-pencil-fill" aria-hidden="true"></span> {{_('Γράψε το')}}</button>
+                <button type="button" class="btn btn-default" data-room-idea><span class="bi bi-lightbulb" aria-hidden="true"></span> {{_('Δώσε μου ιδέα')}}</button>
+              </div>
+            </form>
+            <div class="bk-row">
+              <p class="bk-note">{{_('Σβήνει μόνο του σε {n} {hours}.', n=hours, hours=plural(hours, 'ώρα', 'ώρες')) if line else _('Μένει στο κανάλι 24 ώρες, και μετά σβήνει μόνο του.')}}</p>
+              # if line
+                <form method="POST" action="{{url_for('backstage_line')}}">
+                  {{form.csrf_token}}
+                  <button class="btn btn-default btn-sm btn-loading"><span class="bi bi-eraser-fill" aria-hidden="true"></span> {{_('Σβήσε το')}}</button>
+                </form>
+              # endif
+            </div>
+          </section>
+
+          # if chess
+            <section class="bk-desk bk-chess" id="chess">
+              <h2>{{_('Η σκακιέρα')}}</h2>
+              <div class="bk-chess-top">
+                <img src="/p/img/chess/{{'wK' if chess.place == 1 else 'wN'}}.svg" alt="">
+                <p>
+                  <b>No. {{chess.place}}</b>
+                  # if chess.place == 1
+                    <span>{{_('Ο Magnus Carlsen της παρέας')}}</span>
+                  # endif
+                </p>
+              </div>
+              <dl class="bk-numbers">
+                <div><dt>Elo</dt><dd>{{chess.elo|num}}</dd></div>
+                <div><dt>{{_('Νίκες')}}</dt><dd>{{chess.won}}</dd></div>
+                <div><dt>{{_('Ισοπαλίες')}}</dt><dd>{{chess.drawn}}</dd></div>
+                <div><dt>{{_('Ήττες')}}</dt><dd>{{chess.lost}}</dd></div>
+              </dl>
+              # if chess.clock > chess.board
+                <p>{{_('Ο πιο δύσκολος αντίπαλός σου είναι το ρολόι: σε κέρδισε {n} {times}. Όλοι οι άλλοι μαζί: {others}.', n=chess.clock, times=plural(chess.clock, 'φορά', 'φορές'), others=chess.board)}}</p>
+              # endif
+              <div class="bk-games" data-room-chess></div>
+              <a class="btn btn-default" href="{{url_for('club_chess')}}">{{_('Όλο το σκάκι')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+            </section>
+          # endif
+        </div>
+      </div>
+    </div>
+  </div>
+# endblock

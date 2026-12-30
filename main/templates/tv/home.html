@@ -14,14 +14,21 @@
 # block content
   <header class="tv-head">
     <h1><img src="/p/img/tv/logo.svg" alt="" width="54" height="54"> Poures TV</h1>
-    # if can_demo_night()
-      <form method="POST" action="{{url_for('tv_night_demo')}}">
-        {{form.csrf_token(id='tv-demo-csrf') if form.csrf_token}}
-        <button class="btn btn-default btn-lg"><span class="bi bi-suit-spade-fill" aria-hidden="true"></span> Demo</button>
-      </form>
-    # endif
-    # if can_open
-      <a class="btn btn-primary btn-lg" href="{{url_for('live_new')}}"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Ξεκίνα έναν αγώνα')}}</a>
+    # if can_open or can_demo_night() or backstage_door()
+      <nav>
+        # if backstage_door()
+          <a class="btn btn-default btn-lg" href="{{url_for('backstage')}}"><span class="bi bi-sliders" aria-hidden="true"></span> Backstage</a>
+        # endif
+        # if can_demo_night()
+          <form method="POST" action="{{url_for('tv_night_demo')}}">
+            {{form.csrf_token(id='tv-demo-csrf') if form.csrf_token}}
+            <button class="btn btn-default btn-lg"><span class="bi bi-suit-spade-fill" aria-hidden="true"></span> Demo</button>
+          </form>
+        # endif
+        # if can_open
+          <a class="btn btn-primary btn-lg" href="{{url_for('live_new')}}"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Ξεκίνα έναν αγώνα')}}</a>
+        # endif
+      </nav>
     # endif
   </header>
 

@@ -23,7 +23,10 @@ The short list. If you want to change something here, talk about it first.
 - **Ten minutes to change your mind.** Nobody hears that they are invited, or that
   somebody said no, before that. What was sent by a slip was never sent.
 - **Not everything is worth a notification.** The poker night happens anyway, so nobody
-  gets one about a missing deck. Whoever looks sees it, and one tap says who brings it.
+  gets one about a missing deck. Whoever looks sees it, and one tap says who brings it, theirs
+  or the host's.
+- **Everybody with their own deck, and nobody pushed.** What is missing has a link to where
+  to get it, and that's all: nobody counts who always comes without.
 - **Strict about results and money, easy about the rest.** The pot, the places
   and the scores must be right. The clock and the seats are up to the table.
 - **A bet is always for the same thing:** a dinner for two, up to 100 €. Enough to
@@ -137,6 +140,11 @@ The short list. If you want to change something here, talk about it first.
   their rides and the total of the rest leave it, never a route or a heart rate.
 - No map says where somebody lives: a route on it begins and ends a little way from the
   door (`doors.py`).
+- The photo of somebody's poker place is for whoever is invited to a night there, until
+  it's over, and for whoever runs the club. The rest see that the place has rules, and no
+  photo.
+- Of the kids at a poker place the site knows only that there are some. It never asks how
+  many they are, how old, or what they are called.
 - Private pages answer "not found", so nobody can even tell they exist.
 - What is about one person is theirs: they decide who else sees it, and they can
   change their mind.
@@ -150,7 +158,8 @@ The short list. If you want to change something here, talk about it first.
   what they watched, until they sign in. Of an umpire who isn't on the site it keeps only
   the name, and not the number that the chair was sent to.
 - An ad on Poures TV says why you see it, and nothing that you can't find on the site
-  yourself. What you skip or open stays in your browser.
+  yourself, unless whoever it is about put it there. What you skip or open stays in your
+  browser.
 - A message to members isn't kept anywhere.
 - No member data in the repository: code, tests, issues, pictures, anything.
 - What is hidden on the site stays hidden in the docs, the issues and the pull
@@ -180,8 +189,11 @@ The short list. If you want to change something here, talk about it first.
   real ones. Its colours are the ones we play with.
 - A flag next to a name is that of whoever comes from outside for a team, or the tennis
   nationality of a member, in tennis and in the teams. The club has a flag too, a potato,
-  for whoever hasn't picked one. In poker it is the one of their character. Where a member
-  lives shows only in the chess club.
+  for whoever hasn't picked one. In poker it is the one of their character, and in chess
+  another one that they pick, which starts as the one of their account on chess.com. Where a
+  member lives shows nowhere.
+- Nothing says who stands better in a game of chess that is still being played. The bar next
+  to it is only the pieces on the board, and Stockfish gets to see it when it's over.
 - The logo is a potato. It belongs to all the clubs, so it carries nothing of
   any one of them. The one of the Academy has come up, and its branch has the name of the
   place on its leaves.

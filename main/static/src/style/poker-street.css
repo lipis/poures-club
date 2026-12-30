@@ -1,0 +1,462 @@
+/* The street with all the poker places, and the subway under it (macro/poker_street.html).
+   From the top: the sky with the city behind the houses, the pavement, the wall of the
+   station with a black sign under each house, and the tunnel with the train. */
+.pstreet {
+  --pavement: 10px;
+  --wall: 84px;
+  --tunnel: 78px;
+  --under: calc(var(--wall) + var(--tunnel));
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 18px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--oc-indigo-9) 42%, var(--oc-gray-9));
+  color: var(--oc-white);
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px 40px;
+    padding: 24px 28px 0;
+    > div {
+      flex: 1 1 380px;
+    }
+  }
+  h2 {
+    margin: 0 0 6px;
+    color: var(--oc-white);
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-align: left;
+  }
+  p {
+    max-width: 620px;
+    margin: 0;
+    color: color-mix(in srgb, var(--oc-white) 78%, transparent);
+  }
+  @media (--phone) {
+    header {
+      padding: 18px 16px 0;
+    }
+    h2 {
+      font-size: 24px;
+    }
+  }
+}
+/* The next stop, on a sign like those down there: black, with a white line. */
+.pstreet-next {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  padding: 13px 14px 10px 12px;
+  border-radius: 8px;
+  background: linear-gradient(var(--oc-gray-1) 0 0) 0 4px / 100% 2px no-repeat, var(--oc-black);
+  color: var(--oc-white);
+  text-decoration: none;
+  &:is(:hover, :focus-visible) {
+    background-color: var(--oc-gray-9);
+    color: var(--oc-white);
+  }
+  > span:not(.bi) {
+    flex: 1 1 auto;
+    min-width: 0;
+    > * {
+      display: block;
+      line-height: 1.25;
+    }
+  }
+  b {
+    font-size: 18px;
+    font-weight: 700;
+  }
+  small {
+    color: var(--oc-gray-4);
+    font-size: 13px;
+  }
+  @media (--phone) {
+    flex: 1 1 100%;
+  }
+}
+/* The line of the club, in a diamond: it is an express. */
+.pstreet-next .pstreet-line {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: 6px 8px;
+  border-radius: 4px;
+  background: var(--oc-red-7);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  rotate: 45deg;
+  span {
+    rotate: -45deg;
+  }
+}
+
+/* As much of it as fits: it gets narrower first, and then it goes on to the side. */
+.pstreet-view {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--oc-gray-6) var(--oc-gray-9);
+  /* The stars, from under the names of the areas. */
+  background:
+    radial-gradient(1.6px 1.6px at 31px 18px, var(--oc-white) 60%, transparent) 0 54px / 211px 90px repeat-x,
+    radial-gradient(1.2px 1.2px at 97px 74px, var(--oc-white) 60%, transparent) 0 54px / 163px 90px repeat-x,
+    radial-gradient(1.4px 1.4px at 143px 42px, var(--oc-indigo-1) 60%, transparent) 0 54px / 257px 90px repeat-x;
+  &:focus-visible {
+    outline: 3px solid var(--oc-yellow-5);
+    outline-offset: -3px;
+  }
+}
+.pstreet-road {
+  position: relative;
+  isolation: isolate;
+  /* Not hidden, or the names of the areas wouldn't stay in sight. */
+  overflow: clip;
+  display: flex;
+  width: 100%;
+  min-width: min-content;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  > li {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+  }
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    bottom: 0;
+    left: 0;
+    right: 0;
+  }
+  /* The pavement and the white tiles under it. */
+  &::before {
+    height: calc(var(--under) + var(--pavement));
+    border-top: var(--pavement) solid var(--oc-gray-6);
+    background:
+      linear-gradient(var(--oc-gray-9) 0 3px, var(--oc-indigo-8) 0 9px, var(--oc-gray-6) 0 10px, transparent 0) 0 0 / 100% 14px no-repeat,
+      conic-gradient(from 90deg at 1px 1px, transparent 90deg, var(--oc-gray-2) 0) 0 10px / 22px 11px,
+      var(--oc-gray-4);
+  }
+  /* The tunnel: the yellow edge of the platform, pillars, and the rails. */
+  &::after {
+    height: var(--tunnel);
+    background:
+      linear-gradient(var(--oc-gray-9) 0 2px, var(--oc-yellow-5) 0 6px, var(--oc-gray-9) 0 9px, transparent 0) 0 0 / 100% 10px no-repeat,
+      linear-gradient(var(--oc-gray-5) 0 2px, transparent 0) 0 100% / 100% 11px no-repeat,
+      repeating-linear-gradient(90deg, var(--oc-gray-7) 0 10px, transparent 0 22px) 0 100% / 100% 7px no-repeat,
+      repeating-linear-gradient(90deg, transparent 0 128px, var(--oc-gray-7) 0 131px, var(--oc-gray-6) 0 139px, var(--oc-gray-7) 0 142px),
+      linear-gradient(var(--oc-gray-9), var(--oc-black));
+  }
+}
+.pstreet.is-winter .pstreet-road::before {
+  border-top-color: var(--oc-indigo-0);
+}
+/* A part of the city, with its own skyline behind its houses. */
+.pstreet-road > .pstreet-area {
+  display: grid;
+  flex: var(--n) 1 calc(var(--n) * 116px);
+  min-width: calc(var(--n) * 84px);
+  background: repeat-x 50% calc(100% - var(--under) - var(--pavement) + 1px) / auto 172px;
+  &.is-empty {
+    flex: 1 0 124px;
+  }
+  @media (--phone) {
+    min-width: calc(var(--n) * 102px);
+  }
+  &.is-manhattan {
+    background-image: url('/p/img/nyc/manhattan.svg');
+  }
+  &.is-brooklyn {
+    background-image: url('/p/img/nyc/brooklyn.svg');
+  }
+  &.is-jersey {
+    background-image: url('/p/img/nyc/jersey.svg');
+  }
+  > * {
+    grid-area: 1 / 1;
+  }
+  /* In the middle, or at the edge of what is on the screen. */
+  h3 {
+    position: sticky;
+    left: 14px;
+    right: 14px;
+    justify-self: center;
+    align-self: start;
+    margin: 16px 0 0;
+    color: color-mix(in srgb, var(--oc-white) 88%, transparent);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    line-height: 1.3;
+    text-align: center;
+    text-transform: uppercase;
+    white-space: nowrap;
+    small {
+      display: block;
+      color: color-mix(in srgb, var(--oc-white) 62%, transparent);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+  }
+  ul {
+    display: flex;
+    align-items: flex-end;
+    align-self: end;
+    justify-content: space-evenly;
+    margin: 0;
+    padding: 54px 0 0;
+    list-style: none;
+  }
+}
+.pstreet-house {
+  position: relative;
+  display: flex;
+  flex: 0 1 116px;
+  min-width: 0;
+  padding-bottom: var(--tunnel);
+}
+.pstreet-door {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  color: var(--oc-white);
+  text-decoration: none;
+  > svg {
+    display: block;
+    width: 100%;
+    margin-bottom: calc(var(--pavement) - 2px);
+    overflow: visible;
+    transition: translate 0.15s;
+  }
+}
+a.pstreet-door:is(:hover, :focus-visible) {
+  color: var(--oc-white);
+  text-decoration: none;
+  > svg {
+    translate: 0 -4px;
+  }
+  .pstreet-sign {
+    background-color: var(--oc-indigo-9);
+  }
+}
+.pstreet-sign {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--wall) - 20px);
+  margin: 14px 3px 6px;
+  padding: 6px 2px 2px;
+  border-radius: 4px;
+  background: linear-gradient(var(--oc-gray-1) 0 0) 0 3px / 100% 1.5px no-repeat, var(--oc-gray-9);
+  text-align: center;
+  b {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  small {
+    color: var(--oc-gray-4);
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .is-mine & {
+    background: linear-gradient(var(--oc-gray-9) 0 0) 0 3px / 100% 1.5px no-repeat, var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+    small {
+      color: var(--oc-gray-8);
+    }
+  }
+}
+.pstreet-light {
+  fill: color-mix(in srgb, var(--oc-indigo-9) 70%, var(--oc-gray-9));
+  .is-lit & {
+    fill: var(--oc-yellow-4);
+  }
+}
+.pstreet-owner {
+  clip-path: inset(0 round 6px);
+}
+/* Nothing on there, and everybody asleep. */
+.pstreet-house:not(.is-lit) svg {
+  filter: brightness(0.76) saturate(0.9);
+  * {
+    animation: none;
+  }
+}
+/* The light of a house where they play comes out to the street. */
+.pstreet-house.is-lit::before {
+  content: '';
+  position: absolute;
+  inset: 30px -16% calc(var(--under) + var(--pavement));
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--oc-yellow-5) 62%, transparent), transparent);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: home-glow 3.4s ease-in-out infinite alternate;
+  }
+}
+
+.pstreet-river {
+  flex: none;
+  > svg {
+    display: block;
+    width: 100%;
+    margin-bottom: calc(var(--under) + var(--pavement) - 8px);
+    overflow: visible;
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: var(--tunnel);
+    left: 0;
+    right: 0;
+    height: calc(var(--wall) + var(--pavement) - 3px);
+    background:
+      linear-gradient(color-mix(in srgb, var(--oc-white) 40%, transparent) 0 0) 0 0 / 100% 2px no-repeat,
+      linear-gradient(var(--oc-blue-7), var(--oc-indigo-9));
+  }
+  &.is-hudson {
+    width: 84px;
+  }
+  &.is-east {
+    width: 112px;
+  }
+}
+.pstreet-torch {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: home-glow 1.4s ease-in-out infinite alternate;
+  }
+}
+.pstreet-last {
+  flex: none;
+  width: 86px;
+  > svg {
+    display: block;
+    width: 100%;
+    margin-bottom: calc(var(--under) + var(--pavement) - 2px);
+  }
+}
+.pstreet-avenue {
+  fill: var(--oc-white);
+  font: 700 12px / 1 'Inter Variable', sans-serif;
+  letter-spacing: 0.04em;
+}
+
+/* The red train of those years. */
+.pstreet-train {
+  position: absolute;
+  z-index: 2;
+  bottom: 11px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 50px;
+  padding: 0 7px 5px 12px;
+  border: 2.5px solid var(--oc-gray-9);
+  border-radius: 9px 15px 5px 5px;
+  background:
+    linear-gradient(var(--oc-gray-3) 0 0) 0 100% / 100% 7px no-repeat,
+    linear-gradient(color-mix(in srgb, var(--oc-red-9) 70%, var(--oc-black)) 0 6px, var(--oc-red-9) 0);
+  translate: calc(var(--at) * -100%);
+  /* The wheels, and the light in front of it. */
+  &::before {
+    content: '';
+    position: absolute;
+    right: 14px;
+    bottom: -9px;
+    left: 14px;
+    height: 7px;
+    background: repeating-linear-gradient(90deg, var(--oc-gray-6) 0 13px, transparent 0 21px, var(--oc-gray-6) 0 34px, transparent 0 74px);
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    top: 4px;
+    left: 100%;
+    width: 90px;
+    height: 46px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--oc-yellow-3) 65%, transparent), transparent);
+    clip-path: polygon(0 44%, 100% 0, 100% 100%, 0 62%);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    animation: pstreet-arrive 2.6s cubic-bezier(0.1, 0.7, 0.2, 1) both;
+  }
+}
+.pstreet-windows {
+  display: flex;
+  gap: 4px;
+  padding-right: 7px;
+  border-right: 9px solid color-mix(in srgb, var(--oc-red-9) 55%, var(--oc-black));
+  :is(img, i) {
+    display: grid;
+    place-items: center;
+    width: 27px;
+    height: 27px;
+    border: 1.5px solid var(--oc-gray-9);
+    border-radius: 5px;
+    background: var(--oc-yellow-2);
+    color: var(--oc-gray-7);
+    font-size: 19px;
+    object-fit: cover;
+  }
+}
+.pstreet-cab {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 27px;
+  border: 1.5px solid var(--oc-gray-9);
+  border-radius: 4px 10px 4px 4px;
+  background: var(--oc-gray-2);
+  b {
+    color: var(--oc-red-9);
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1;
+  }
+}
+@keyframes pstreet-arrive {
+  from {
+    transform: translateX(-90vw);
+  }
+}
+/* With no night to come it stops nowhere. */
+.pstreet-empty.pstreet-empty {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  .pstreet-train {
+    left: auto;
+    right: 0;
+    translate: none;
+    animation: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    animation: pstreet-pass 16s linear infinite;
+  }
+}
+@keyframes pstreet-pass {
+  from {
+    transform: translateX(-104%);
+  }
+  to {
+    transform: translateX(110%);
+  }
+}

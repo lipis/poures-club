@@ -1,0 +1,17 @@
+## The poster of a concert (macro/gigs.html). A real one has its day. One without a day is the
+## plan of a concert in another universe.
+# import 'macro/gigs.html' as gigs
+# set plan = not show.day
+<div class="tg-wall is-{{show.stage.key}} {{'is-plan' if plan}}" aria-hidden="true"></div>
+{{gigs.art(show.stage.key)}}
+<div class="ts-say">
+  <p class="ts-top">{{_('Σε άλλο σύμπαν') if plan else _(show.stage.kind)}}</p>
+  {{gigs.lettering(show.lettering, show.band)}}
+  <p class="ts-head">{{show.gig.where}}</p>
+  # if plan
+    <p class="ts-note">{{_('Εκεί έγινε sold out. Εδώ δεν το έχουμε κλείσει ακόμα.')}}</p>
+  # else
+    <p class="tg-day {{'is-near' if show.left < 2}}">{{_('Απόψε') if show.left == 0 else _('Αύριο') if show.left == 1 else show.day|date_text('weekday')}}</p>
+    <p class="ts-note">{{_(show.stage.note)}}</p>
+  # endif
+</div>

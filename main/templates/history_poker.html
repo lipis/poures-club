@@ -3,6 +3,7 @@
 # from 'macro/poker_room.html' import room with context
 # from 'macro/clock24.html' import clock
 # import 'macro/persona.html' as cast with context
+# from 'macro/poker_street.html' import street as street_of with context
 # import 'macro/poker_career.html' as careers with context
 # from 'macro/poker_door.html' import title as pub_name
 # from 'macro/poker_news.html' import bar with context
@@ -95,6 +96,8 @@
           <span class="bi bi-chevron-right" aria-hidden="true"></span>
         </a>
       # endif
+
+      {{street_of(street, my_id)}}
 
       ## Dealt into as many columns as fit the window (layout.css).
       <div class="page-columns poker-columns">

@@ -1,0 +1,30 @@
+## A player's flag on the chess pages, to change it: a tap on one, and the camera on the top is
+## how they look on the broadcast (control/chess_profile.py, site/picks.ts).
+# extends 'base.html'
+# import 'macro/chess.html' as tour
+# import 'macro/nations.html' as nations
+
+# block content
+  <div class="row history-page tennis-page">
+    <div class="col-xs-12">
+      <header class="chess-stage chess-edit">
+        {{tour.camera(user_db, elo=elo, mine=true)}}
+        <div class="chess-edit-text">
+          <span class="history-kicker">{{_('Σκακιστικό προφίλ')}}</span>
+          <h1>{{user_db.nickname}}</h1>
+          <p><span data-nation="{{mine}}" data-my-nation>{{nation}}</span></p>
+          <a class="btn" href="{{url_for('club_chess')}}">{{_('Στη σκακιέρα')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+        </div>
+      </header>
+
+      <form {{nations.saves_at(url_for('chess_save', of=of))}}>
+        {{tap.csrf_token}}
+        {{nations.picker(_('Με ποια σημαία παίζεις σκάκι;') if is_me else _('Σημαία στο σκάκι'), first, world, mine)}}
+      </form>
+
+      # if is_me
+        <a class="team-start" href="{{url_for('profile')}}"><span class="bi bi-person-gear" aria-hidden="true"></span> <span>{{_('Φωτογραφία, όνομα και club')}}</span> <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+      # endif
+    </div>
+  </div>
+# endblock

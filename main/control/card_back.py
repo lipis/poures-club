@@ -1,6 +1,7 @@
 """The back of a member's deck of cards (card_backs.py), as a picture that browsers keep
 until something on it changes. It shows only when they play: Gus Hansen holds two of
-their cards face down (macro/gus_table.html).
+their cards face down (macro/gus_table.html). The felt of their poker place
+(macro/poker_house.html) has its two colours.
 
 Their own page is public and has all that is on it. Nothing that isn't may get in here."""
 
@@ -75,7 +76,16 @@ def card_back_css(user_db):
   return 'url(%s) center / cover border-box %s' % (address, ground)
 
 
-app.jinja_env.globals.update(card_back_css=card_back_css)
+def felt_css(user_db):
+  """The two colours for the felt of their place: the cloth and the line around it. A page
+  with many of them looks the colours up once."""
+  if 'deck_colours' not in flask.g:
+    flask.g.deck_colours = _colours()
+  ground, second = flask.g.deck_colours[user_db.key.id()]
+  return '--felt: %s; --line: %s' % (card_backs.GROUNDS[ground][0], card_backs.SECONDS[second])
+
+
+app.jinja_env.globals.update(card_back_css=card_back_css, felt_css=felt_css)
 
 
 @app.route('/deck/<username>.svg')

@@ -8,13 +8,16 @@
 // time, a whole game or a few: the small TV is always on, half of the screen goes to an ad
 // every now and then, and the two keep playing rallies that count for nothing.
 //
+// Tennis has no half-time, so the break after the first set has a show, when there is one
+// (gigs.py): all of the court's place is its stage.
+//
 // When somebody counts every point, the next rally starts by itself about when they must be
 // playing it, and it goes on until we hear who won.
 import {all} from '../common/dom';
 import {later} from '../common/page';
 import {isCinema} from './cinema';
 import type {Stage} from './live-stage';
-import {learn, Spots, Tube} from './tv';
+import {learn, Spots, sing, Tube} from './tv';
 
 type Shot = 'court' | 'scene' | 'spot';
 
@@ -33,6 +36,8 @@ const FIRST: Record<string, number> = {
 };
 const LAST_SECONDS = 4; // of a break: the court is back for them
 const SHORT = 9; // seconds of a break that are too few for an ad
+const SHOW = 45; // seconds of the show at half-time, and with its song all of the song
+const SHOW_SHORT = 20;
 
 const SET_FIRST = 6000; // before the small TV comes on
 const SET_EVERY = 40_000; // with an umpire
@@ -54,6 +59,7 @@ export class Director {
   private readonly spots: Spots;
   private set: Tube | null = null;
   private half: Tube | null = null;
+  private show: Spots | null = null;
   private shot: Shot = 'court';
   private state = '';
   private until = 0;
@@ -120,12 +126,19 @@ export class Director {
   }
 
   tick(): void {
-    const {state = '', big = ''} =
-      this.root.querySelector<HTMLElement>('.live-screen')?.dataset ?? {};
+    const {
+      state = '',
+      big = '',
+      show,
+    } = this.root.querySelector<HTMLElement>('.live-screen')?.dataset ?? {};
     if (state !== this.state) {
       this.state = state;
       this.turn = 0;
       this.cut('court', FIRST[state] ?? FIRST.rest);
+    }
+    if (show && this.half && !this.show) {
+      this.show = new Spots(show);
+      void this.show.fill();
     }
     const isBig = ['break', 'set', 'match'].includes(big) && state === 'play';
     const left = this.breakLeft();
@@ -155,6 +168,15 @@ export class Director {
   }
 
   private next(left: number | null): void {
+    // Once in a match, and only when there is time for it.
+    if (left !== null && left > SHOW_SHORT) {
+      const show = this.show?.queue.shift();
+      if (show) {
+        this.turn = 1; // and the statistics after it
+        this.cut('spot', Math.min(SHOW, left - LAST_SECONDS) * 1000, show);
+        return;
+      }
+    }
     const order = ORDERS[this.state] ?? RESTING;
     let shot = order[this.turn % order.length];
     this.turn += 1;
@@ -221,7 +243,8 @@ export class Director {
     const back = this.root.querySelector<HTMLElement>('[data-tv-back]');
     if (!back || !this.half?.spot) return;
     const left = Math.max(0, Math.ceil((this.until - Date.now()) / 1000));
-    const text = `0:${String(left).padStart(2, '0')}`;
+    const seconds = String(left % 60).padStart(2, '0');
+    const text = `${Math.floor(left / 60)}:${seconds}`;
     if (back.textContent !== text) back.textContent = text;
   }
 
@@ -247,6 +270,14 @@ export class Director {
 
   private click(event: Event): void {
     const target = event.target as Element;
+    const song = target.closest<HTMLElement>('[data-tv-song]');
+    if (song) {
+      event.preventDefault();
+      const left = this.breakLeft() ?? Number.POSITIVE_INFINITY;
+      const seconds = Math.min(sing(song), left - LAST_SECONDS);
+      this.until = Date.now() + seconds * 1000;
+      return;
+    }
     const spot = target.closest<HTMLElement>('.tv-spot');
     if (!target.closest('[data-tv-skip]')) {
       if (spot) learn(spot, 1);

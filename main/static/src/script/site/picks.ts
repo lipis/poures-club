@@ -1,6 +1,6 @@
-// The page that changes a tennis profile (/profile/tennis/). A tap picks, the top of the
-// page shows it at once, as their profile will, and it is saved. The dice goes through a
-// few flags before it stops at one.
+// The pages that change the profile of a player (/profile/tennis/, /profile/chess/). A tap
+// picks, the top of the page shows it at once, as their profile will, and it is saved. The
+// dice goes through a few flags before it stops at one.
 import {all} from '../common/dom';
 import {later} from '../common/page';
 import {savedNote} from '../common/saved';
@@ -49,18 +49,18 @@ const initWorld = (form: HTMLFormElement): void => {
   input?.closest('details')?.addEventListener('toggle', () => input.focus());
 };
 
-export const initTennisProfile = (): void => {
-  const form = document.querySelector<HTMLFormElement>('[data-tennis-save]');
+export const initPicks = (): void => {
+  const form = document.querySelector<HTMLFormElement>('[data-picks-save]');
   if (!form) return;
   const say = savedNote(form);
-  const {tennisSave = '', saved = '', failed = ''} = form.dataset;
+  const {picksSave = '', saved = '', failed = ''} = form.dataset;
 
   const save = async (pick: HTMLButtonElement): Promise<void> => {
     const data = new FormData(form);
     data.set('name', pick.dataset.pick || '');
     data.set('value', pick.value);
     try {
-      const response = await fetch(tennisSave, {
+      const response = await fetch(picksSave, {
         method: 'POST',
         body: data,
         credentials: 'same-origin',

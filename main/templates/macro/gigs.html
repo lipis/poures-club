@@ -1,0 +1,252 @@
+## The band on Poures TV (gigs.py), in the thick lines of the potato: who plays, their three
+## stages, and the poster of a concert. gigs.css has the looks. A poster of another universe
+## is the plan of one: the same drawing, white lines on blue. So whatever is only a line has
+## the class is-limb, and is-in is the inside of a line that has two.
+##
+## Nothing here has an id: the same one can be on the page twice.
+
+# macro spud(attrs='')
+  <path {{attrs|safe}} d="M10.5 34c-1.2-9.5 5-18 15-19.5 6-.9 9.5 2.6 14.5 2.3 8.5-.5 14.5 5 14.5 13.2 0 9.5-8 16.5-18 17.5-6.5.7-10-1.3-15.5-1.5-6.3-.3-9.8-5.5-10.5-12z"/>
+# endmacro
+
+## The hair of each, behind the head and over it.
+# macro hair_back(who)
+  # if who == 'voice'
+    <path fill="var(--oc-pink-6)" d="M9 24L1 40l7-1-3 11 9-5 2 8 7-9zM54 20l8 17-7-1 4 11-9-4-3 7-6-9z"/>
+  # elif who == 'bass'
+    <path fill="var(--oc-gray-8)" d="M12 18Q0 22 3 32-3 38 3 44 1 52 10 53 16 58 22 52L46 50Q54 56 58 48 66 44 62 36 66 28 58 24 56 16 48 16z"/>
+  # elif who == 'drums'
+    <path fill="var(--oc-teal-5)" d="M12 16Q2 26 4 40 0 48 8 56 18 54 20 46L46 44Q50 54 60 54 64 46 60 38 62 24 52 16z"/>
+  # elif who == 'keys'
+    <path fill="var(--oc-gray-1)" d="M12 34L-1 38l6-8-10-3 10-4-6-9 11 2L52 14l12-3-5 9 9 3-9 4 6 8-12-1z"/>
+  # endif
+# endmacro
+
+# macro hair_front(who)
+  # if who == 'voice'
+    <path fill="var(--oc-pink-6)" d="M9 27L2 19l8-1L5 7l11 5L18 -4l8 11L35 -6l4 12L52 -3l-2 12 11-3-6 9 6 5-8 3Q32 10 9 27z"/>
+    <path class="is-limb" fill="none" stroke="var(--oc-cyan-3)" stroke-width="2.4" d="M17 15l2-9 6 7M34 9l1-7 4 7M47 12l3-6 0 8"/>
+  # elif who == 'bass'
+    ## The hat of whoever never says a word.
+    <path fill="var(--oc-gray-9)" d="M19 14L16-11Q32-17 48-11L45 13Q32 8 19 14z"/><path fill="var(--oc-red-7)" d="M18.5 8.5Q32 3 45.5 7.5L45 13Q32 8 19 14z"/><path fill="var(--oc-gray-9)" d="M4 19Q32 4 60 17 58 22 52 21 32 13 12 24 5 24 4 19z"/>
+  # elif who == 'drums'
+    <path fill="var(--oc-teal-5)" d="M10 26Q8 8 24 5 44 0 54 12 57 20 54 24 32 14 10 26z"/><path fill="var(--oc-yellow-4)" d="M11.5 24.5Q31 11 53 17.5L53.5 23Q32 17 11.5 30.5z"/>
+  # elif who == 'keys'
+    ## The doctor, straight from the lab.
+    <path fill="var(--oc-gray-1)" d="M10 28L1 21l8-2-7-10 11 3-1-14 11 9 5-14 7 12 9-12 1 14 12-7-4 12 9 1-8 7 5 6-7 1Q32 10 10 28z"/>
+  # endif
+# endmacro
+
+## A head, 64 by 64. sings: with its mouth open.
+# macro head(who, sings=false)
+  {{hair_back(who)}}
+  <g transform="rotate(-12 32 33)">{{spud('fill="var(--oc-orange-4)"')}}{{spud('fill="var(--oc-orange-3)" stroke="none" class="is-lit" transform="translate(1.2 1.4) scale(.9)"')}}</g>
+  <path class="is-limb is-light" fill="none" stroke-width="2.6" d="M15 27q1.5-4.5 6-6.5"/>
+  <path class="is-limb" fill="none" stroke-width="2.4" d="M8.5 25.5l11 2M55.5 25.5l-11 2M29.5 28.5q2.5-1.5 5 0"/>
+  <path fill="var(--oc-gray-9)" stroke-width="1.6" d="M18.5 26h11.5v4.5a4.5 4.5 0 0 1-4.5 4.5h-2.5a4.5 4.5 0 0 1-4.5-4.5zM34 26h11.5v4.5a4.5 4.5 0 0 1-4.5 4.5h-2.5a4.5 4.5 0 0 1-4.5-4.5z"/>
+  <path class="is-limb is-light" fill="none" stroke-width="1.5" d="M21.5 31.5l3-3.5M37 31.5l3-3.5"/>
+  # if sings
+    <path fill="var(--oc-red-9)" stroke-width="2" d="M26 40.5q6.5-3.5 13-1 .5 9.5-6.5 9.8-6.5.2-6.5-8.8z"/><path fill="var(--oc-red-5)" stroke="none" d="M29 46.8q3.5-2.5 7-.4-1.5 2-3.8 2-2.2 0-3.2-1.6z"/>
+  # else
+    <path class="is-limb" fill="none" stroke-width="2.2" d="M27 40.5c3.5 2.4 8 1.8 10.5-1.5"/>
+  # endif
+  {{hair_front(who)}}
+# endmacro
+
+## A line with an outline: arms, legs, the neck of a guitar.
+# macro limb(d, fill, wide=11)
+  <path class="is-limb" fill="none" stroke-width="{{wide + 6}}" d="{{d}}"/><path class="is-limb is-in" fill="none" style="--in: {{fill}}" stroke-width="{{wide}}" d="{{d}}"/>
+# endmacro
+
+# macro legs(fill)
+  {{limb('M-17-62L-25-12M17-62L25-12', fill, 13)}}
+  <path fill="var(--oc-gray-8)" d="M-46 1q-1-15 17-15h12v15zM46 1q1-15-17-15h-12v15z"/>
+# endmacro
+
+# macro shirt(fill)
+  <path fill="{{fill}}" d="M-35-130Q0-144 35-130L41-60Q0-50-41-60z"/>
+# endmacro
+
+## An electric guitar, or the bass, from its body to its head.
+# macro guitar(fill, plate, neck=84)
+  <path fill="var(--oc-yellow-9)" d="M20-5h{{neck}}v10H20z"/><path class="is-limb" fill="none" stroke-width="1.6" d="M{{20 + neck * 0.3}}-5v10M{{20 + neck * 0.5}}-5v10M{{20 + neck * 0.68}}-5v10M{{20 + neck * 0.84}}-5v10"/>
+  <path fill="{{plate}}" d="M{{18 + neck}}-7l24-7q6 2 4 8l-6 13H{{18 + neck}}z"/>
+  <path fill="{{fill}}" d="M-44 6Q-50-20-26-24-14-26-8-19 0-34 18-32 27-30 26-24 12-24 17-11 19-6 26-5V6Q14 6 18 16 12 28-4 21-12 32-28 29-42 26-44 6z"/>
+  <path fill="{{plate}}" stroke-width="2" d="M-14-13Q0-22 10-17 6-10 11-3 12 8 4 13-8 10-16 10z"/><path class="is-limb" fill="none" stroke-width="3.4" d="M-30-5v12M-9-7v14M2-6v13"/>
+# endmacro
+
+# macro player(who, x, y, k, dance=0)
+  <g transform="translate({{x}} {{y}}) scale({{k}})"><g class="gig-dance" style="--n: {{dance}}">
+    {{caller()}}
+  </g></g>
+# endmacro
+
+# macro face(who, sings=false)
+  <g class="gig-head"><g transform="translate(-84.5 -262) scale(2.6)" stroke-width="{{4 / 2.6}}">{{head(who, sings)}}</g></g>
+# endmacro
+
+## Voice and guitar, at the microphone.
+# macro voice(x, y, k=1, dance=0)
+  # call player('voice', x, y, k, dance)
+    {{legs('var(--oc-indigo-7)')}}{{shirt('var(--oc-gray-9)')}}
+    <path fill="var(--oc-yellow-4)" stroke-width="2" d="M4-122l-14 24h10l-6 18 20-26H4l8-16z"/>
+    {{limb('M34-120Q62-104 66-118', 'var(--oc-orange-4)')}}
+    {{face('voice', true)}}
+    <path class="is-limb" fill="none" stroke-width="7" d="M-60 0L-36-152"/><path class="is-limb" fill="none" stroke-width="5" d="M-78 1h36"/><path fill="var(--oc-gray-4)" d="M-41-150l-9-22q2-12 14-12 11 2 9 14l-4 21z"/>
+    <g transform="translate(-6 -84) rotate(-22)">{{guitar('var(--oc-red-7)', 'var(--oc-gray-0)')}}</g>
+    <g class="gig-strum">{{limb('M-34-120Q-62-98-12-84', 'var(--oc-orange-4)')}}</g>
+    {{limb('M66-118l4 2', 'var(--oc-orange-4)', 14)}}
+  # endcall
+# endmacro
+
+# macro bass(x, y, k=1, dance=1)
+  # call player('bass', x, y, k, dance)
+    {{legs('var(--oc-gray-8)')}}{{shirt('var(--oc-grape-8)')}}
+    {{limb('M-34-120Q-62-104-72-112', 'var(--oc-orange-4)')}}
+    {{face('bass')}}
+    <g transform="translate(8 -82) scale(-1 1) rotate(-18)">{{guitar('var(--oc-cyan-6)', 'var(--oc-gray-9)', 104)}}</g>
+    <g class="gig-strum">{{limb('M34-120Q62-98 14-82', 'var(--oc-orange-4)')}}</g>
+    {{limb('M-72-112l-4 1', 'var(--oc-orange-4)', 14)}}
+  # endcall
+# endmacro
+
+## The doctor on the keys, with something that boils on them.
+# macro keys(x, y, k=1, dance=2)
+  # call player('keys', x, y, k, dance)
+    {{legs('var(--oc-gray-7)')}}
+    <path fill="var(--oc-white)" d="M-38-130Q0-144 38-130L52-36Q0-26-52-36z"/><path class="is-limb" fill="none" stroke-width="3" d="M-14-136L0-104 14-136M0-104V-33"/>
+    {{face('keys')}}
+    <path class="is-limb" fill="none" stroke-width="8" d="M-62 0L58-66M62 0L-58-66"/>
+    <path fill="var(--oc-gray-8)" d="M-84-90H84V-66H-84z"/><path fill="var(--oc-white)" stroke-width="2" d="M-78-85H78V-73H-78z"/>
+    <path class="is-limb" fill="none" stroke-width="5" stroke-linecap="butt" d="M-60-85v7M-46-85v7M-24-85v7M-10-85v7M4-85v7M26-85v7M40-85v7M62-85v7"/>
+    <g class="gig-type">{{limb('M-36-118Q-66-106-42-90', 'var(--oc-white)')}}{{limb('M36-118Q66-106 42-90', 'var(--oc-white)')}}</g>
+    <g transform="translate(66 -92)"><path fill="var(--oc-gray-0)" d="M-7-40h14v14L22-2Q22 2 18 2H-18Q-22 2-22-2L-7-26z"/><path fill="var(--oc-lime-5)" stroke-width="2.4" d="M-12-17h24l8 14q0 3-3 3h-34q-3 0-3-3z"/><path class="is-limb" fill="none" d="M-10-41h20"/><path class="gig-fumes is-limb" fill="none" stroke-width="4" stroke="var(--oc-lime-4)" d="M-4-50q-6-7 0-13t0-13M7-54q-5-6 0-11t0-11"/></g>
+  # endcall
+# endmacro
+
+## Behind the drums. word: what is on the big one.
+# macro drums(x, y, k=1, dance=3)
+  # call player('drums', x, y, k, dance)
+    <path fill="var(--oc-orange-6)" d="M-34-130Q0-144 34-130L40-60H-40z"/>
+    {{face('drums')}}
+    <g class="gig-hit">{{limb('M-34-120Q-78-128-72-152', 'var(--oc-orange-4)')}}<path class="is-limb" fill="none" stroke-width="6" d="M-76-150L-40-186"/></g>
+    <g class="gig-hit is-other">{{limb('M34-120Q78-128 72-152', 'var(--oc-orange-4)')}}<path class="is-limb" fill="none" stroke-width="6" d="M76-150L40-186"/></g>
+    ## The cymbals, the three on the top, the one at the side and the big one.
+    <path class="is-limb" fill="none" stroke-width="5" d="M-112 0L-104-128M112 0L104-128"/><path class="gig-ring" fill="var(--oc-yellow-5)" d="M-146-124Q-104-142-62-128-62-122-68-120-104-128-140-116-147-118-146-124z"/><path class="gig-ring" fill="var(--oc-yellow-5)" d="M146-124Q104-142 62-128 62-122 68-120 104-128 140-116 147-118 146-124z"/>
+    <rect fill="var(--oc-red-7)" x="-56" y="-112" width="52" height="40" rx="8"/><rect fill="var(--oc-red-7)" x="4" y="-112" width="52" height="40" rx="8"/><path fill="var(--oc-gray-0)" d="M-58-112q28-9 56 0v7h-56zM2-112q28-9 56 0v7H2z"/>
+    <rect fill="var(--oc-red-7)" x="-116" y="-64" width="58" height="46" rx="8"/><path fill="var(--oc-gray-0)" d="M-118-66q31-9 62 0v8h-62z"/>
+    <rect fill="var(--oc-red-7)" x="-54" y="-86" width="108" height="92" rx="34"/><rect fill="var(--oc-gray-0)" x="-44" y="-77" width="88" height="74" rx="27"/>
+    <g transform="translate(-29 -69) scale(.9)" stroke-width="3"><path fill="var(--oc-pink-6)" d="M32 56Q6 38 8 20 10 6 22 6q8 0 11 9Q37 6 45 7 57 9 56 22 54 40 32 56z"/></g>
+  # endcall
+# endmacro
+
+## Somebody at the bar of a pub: no instrument, no microphone, one beer.
+# macro singer(who, x, y, k=1, shirt_fill='var(--oc-gray-9)', side=1, dance=0)
+  # call player(who, x, y, k, dance)
+    {{shirt(shirt_fill)}}
+    {{limb('M%d-118Q%d-96 %d-72'|format(-34 * side, -58 * side, -30 * side), 'var(--oc-orange-4)')}}
+    {{face(who, true)}}
+    <g class="gig-cheers">
+      {{limb('M%d-118Q%d-112 %d-140'|format(34 * side, 74 * side, 74 * side), 'var(--oc-orange-4)')}}
+      <g transform="translate({{74 * side}} -146) scale({{side}} 1)"><path class="is-limb" fill="none" stroke-width="7" d="M16-34q18 0 16 14-1 14-16 13"/><path fill="var(--oc-yellow-5)" d="M-18-44h36l-3 46h-30z"/><path fill="var(--oc-white)" d="M-21-38q-7-11 4-14 4-10 14-6 12-7 18 3 12 1 7 14-5 7-12 2-6 6-12 1-9 7-19 0z"/></g>
+      {{limb('M%d-142h1'|format(74 * side), 'var(--oc-orange-4)', 14)}}
+    </g>
+  # endcall
+# endmacro
+
+###############################################################################
+## The three stages. Each fills its half of a poster.
+###############################################################################
+## Around the corner: a sign, a lamp, and three of them behind the bar.
+# macro pub()
+  <svg class="ts-pic gig-art" viewBox="-300 -330 600 440" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    # for x in (-150, 150)
+      <path class="gig-glow" fill="var(--oc-yellow-3)" stroke="none" opacity=".3" d="M{{x - 38}}-276h76L{{x + 132}} 20H{{x - 132}}z"/>
+      <path class="is-limb gig-cord" fill="none" stroke-width="6" d="M{{x}}-900V-306"/><path class="is-limb" fill="none" stroke-width="6" d="M{{x}}-330V-306"/><path fill="var(--oc-yellow-5)" d="M{{x - 46}}-270q4-36 46-36t46 36z"/>
+    # endfor
+    {{singer('bass', -184, 18, 0.94, 'var(--oc-grape-8)', -1, 2)}}
+    {{singer('keys', 184, 18, 0.94, 'var(--oc-white)', 1, 3)}}
+    {{singer('voice', 0, 10, 1.1, 'var(--oc-gray-9)', 1, 0)}}
+    <path fill="var(--oc-orange-9)" d="M-900 14H296V300H-900z"/><path fill="var(--oc-orange-7)" d="M-900-16H308V20H-900z"/><g class="gig-more"><path fill="var(--oc-orange-9)" d="M290 14H900V300H290z"/><path fill="var(--oc-orange-7)" d="M290-16H900V20H290z"/><path fill="var(--oc-orange-7)" stroke="none" d="M270-13h40v30h-40z"/></g>
+    <path class="is-limb" fill="none" stroke-width="3" d="M-272 36H272V160H-272z"/><text x="0" y="82" text-anchor="middle" font-size="44" letter-spacing="7" fill="var(--oc-yellow-3)">A CAPPELLA</text>
+    <path fill="var(--oc-yellow-5)" d="M-108-58h28l-3 42h-22z"/><path fill="var(--oc-white)" d="M-111-52q-6-9 4-12 5-7 12-3 10-5 14 3 9 2 5 11-9 6-15 1-9 6-20 0z"/>
+  </svg>
+# endmacro
+
+## A small stage in a field, between two flags.
+# macro festival()
+  <svg class="ts-pic gig-art" viewBox="-310 -330 620 440" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    # for x, fill, side in ((-286, 'var(--oc-pink-5)', 1), (286, 'var(--oc-cyan-5)', -1))
+      <path class="is-limb" fill="none" stroke-width="7" d="M{{x}} 84V-296"/><path class="gig-flag" fill="{{fill}}" d="M{{x}}-296q{{24 * side}}-12 {{42 * side}} 4t{{40 * side}} 2l{{ -14 * side}} 19 {{14 * side}} 19q{{ -20 * side}} 12 {{ -40 * side}} 2t{{ -42 * side}} 0z"/>
+    # endfor
+    <path fill="var(--oc-indigo-8)" d="M-232-196H232V40H-232z"/>
+    <path class="gig-beam" fill="var(--oc-yellow-2)" stroke="none" opacity=".34" d="M-150-196h24l70 226h-150z"/><path class="gig-beam is-other" fill="var(--oc-pink-3)" stroke="none" opacity=".34" d="M126-196h24l56 226H56z"/>
+    {{drums(66, -8, 0.7)}}
+    {{bass(-168, 40, 0.86)}}
+    {{keys(170, 44, 0.86)}}
+    {{voice(-36, 58, 0.98)}}
+    <path fill="var(--oc-orange-5)" d="M-262-186Q-200-306 0-318 200-306 262-186L212-206Q172-184 130-206 86-184 44-206 0-184-44-206-86-184-130-206-172-184-212-206z"/><path class="is-limb" fill="none" stroke-width="3" d="M-130-206Q-104-284 0-318-14-262-44-206M130-206Q104-284 0-318 14-262 44-206"/>
+    <path fill="var(--oc-gray-8)" d="M-248 40H248V72H-248z"/>
+    # for x in range(-224, 225, 56)
+      <rect class="gig-bulb" style="--n: {{loop.index0}}" fill="var(--oc-yellow-3)" stroke-width="2" x="{{x - 7}}" y="49" width="14" height="14" rx="5"/>
+    # endfor
+    ## Whoever came early.
+    # for x, y, fill in ((-262, 108, 'var(--oc-gray-9)'), (-150, 118, 'var(--oc-gray-8)'), (-40, 110, 'var(--oc-gray-9)'), (70, 120, 'var(--oc-gray-8)'), (178, 108, 'var(--oc-gray-9)'), (268, 118, 'var(--oc-gray-8)'))
+      <g class="gig-fan" style="--n: {{loop.index0}}">{{limb('M%d %dL%d %dM%d %dL%d %d'|format(x - 26, y, x - 38, y - 62, x + 26, y, x + 38, y - 62), fill, 10)}}<path fill="{{fill}}" d="M{{x - 36}} {{y + 60}}q-6-88 36-90t36 90z"/></g>
+    # endfor
+  </svg>
+# endmacro
+
+## As big as it gets: towers of light, a screen each side, and the band in the middle.
+# macro stadium()
+  <svg class="ts-pic gig-art" viewBox="-310 -330 620 440" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    # for x in (-268, 268)
+      <path class="is-limb" fill="none" stroke-width="9" d="M{{x}} 60V-250"/><path class="is-limb" fill="none" stroke-width="4" d="M{{x - 14}} 60V-250M{{x + 14}} 60V-250M{{x - 14}}-230l28 40-28 40 28 40-28 40 28 40-28 40"/>
+      <path fill="var(--oc-gray-3)" d="M{{x - 40}}-318h80v66h-80z"/>
+      # for left, top in ((-32, -311), (-9, -311), (14, -311), (-32, -289), (-9, -289), (14, -289))
+        <rect class="gig-lamp" style="--n: {{loop.index0}}" fill="var(--oc-yellow-1)" stroke-width="2" x="{{x + left}}" y="{{top}}" width="18" height="16" rx="5"/>
+      # endfor
+    # endfor
+    <path fill="var(--oc-gray-8)" d="M-214-290H214V-262H-214z"/><path class="is-limb" fill="none" stroke-width="3" d="M-200-264l20-24 20 24 20-24 20 24 20-24 20 24 20-24 20 24 20-24 20 24 20-24 20 24 20-24 20 24 20-24 20 24 20-24 20 24 20-24 20 24"/>
+    <path fill="var(--oc-violet-9)" d="M-204-262H204V44H-204z"/>
+    # for x, turn, fill in ((-150, 24, 'cyan'), (-76, 10, 'pink'), (0, 0, 'yellow'), (76, -10, 'cyan'), (150, -24, 'pink'))
+      <g transform="translate({{x}} -258) rotate({{turn}})"><path class="gig-beam {{'is-other' if loop.index0 % 2}}" fill="var(--oc-{{fill}}-3)" stroke="none" opacity=".36" d="M-7 0h14l42 288h-98z"/></g>
+    # endfor
+    {{drums(66, -14, 0.7)}}
+    {{bass(-160, 34, 0.86)}}
+    {{keys(164, 38, 0.86)}}
+    {{voice(-36, 52, 0.98)}}
+    <path fill="var(--oc-gray-9)" d="M-232 34H232L250 66H-250z"/><path fill="var(--oc-cyan-4)" stroke-width="2" d="M-228 43H228L232 53H-232z"/>
+    # for x, y in ((-280, 104), (-214, 116), (-148, 104), (-82, 116), (-16, 104), (50, 116), (116, 104), (182, 116), (248, 104), (302, 116))
+      <g class="gig-fan" style="--n: {{loop.index0}}">{{limb('M%d %dL%d %d'|format(x + 18, y, x + 24, y - 50), 'var(--oc-gray-9)', 8)}}<rect class="gig-bulb" style="--n: {{loop.index0}}" fill="var(--oc-yellow-2)" stroke-width="2" x="{{x + 17}}" y="{{y - 66}}" width="15" height="18" rx="4"/><path fill="var(--oc-gray-9)" d="M{{x - 28}} {{y + 60}}q-5-80 28-82t28 82z"/></g>
+    # endfor
+  </svg>
+# endmacro
+
+## The city that the band comes from, at night: what is behind its big stage, and out of the
+## window of its room (macro/backstage.html).
+# macro city()
+  <path class="th-far" d="M414 512V340h30v-34h34v52h30v-62h40v40h44v-24h30v52h44v-78h36v52h42v-36h44v46h40v-70h40v44h40v-24h36v42h34v-66h30v36h40v-40h38v58h36v-34h40v220z"/>
+  <path class="th-near" d="M414 512V384h26v-56h24v44h40v40h60v-60h44v-20h10v-26h10v-22h8l4-46 4 46h8v22h10v26h12v44h40v40h36v-70h24v-26h20v26h24v84h44v-60h36v-28h16v-34h12v-20q4-34 14-66 10 32 14 66v20h12v34h16v50h40v36h44v-52h38v-34h12v178z"/>
+  <path class="th-windows is-limb" fill="none" d="M452 340v5M452 364v5M428 398v5M474 392v5M474 430v5M520 430v5M582 376v5M596 400v5M628 330v5M646 300v5M664 330v5M640 356v5M656 384v5M632 408v5M700 404v5M716 440v5M766 366v5M784 330v5M800 352v5M790 392v5M812 420v5M860 402v5M884 420v5M914 372v5M930 340v5M950 300v5M966 330v5M952 360v5M974 392v5M940 412v5M1010 400v5M1030 430v5M1096 430v5M1130 402v5M1160 372v5M1174 340v5M1176 420v5"/>
+# endmacro
+
+## The name of the band as they paint it, the outline from their file (band.py).
+# macro lettering(one, name)
+  <svg class="gig-name" viewBox="-14 -14 {{one.width + 28}} {{one.height + 28}}" role="img" aria-label="{{name}}"><path d="{{one.path}}"/></svg>
+# endmacro
+
+# macro art(stage)
+  {{pub() if stage == 'pub' else festival() if stage == 'festival' else stadium()}}
+# endmacro
+
+## The doctor again, at the blackboard.
+# macro teacher()
+  <g class="gig-dance" style="--n: 0">
+    {{legs('var(--oc-gray-7)')}}
+    <path fill="var(--oc-white)" d="M-38-130Q0-144 38-130L52-36Q0-26-52-36z"/><path class="is-limb" fill="none" stroke-width="3" d="M-14-136L0-104 14-136M0-104V-33M16-92h18"/>
+    {{limb('M36-118Q60-90 44-60', 'var(--oc-white)')}}
+    {{face('keys')}}
+    {{limb('M-36-118Q-72-124-78-158', 'var(--oc-white)')}}{{limb('M-78-158h1', 'var(--oc-orange-4)', 13)}}<path fill="var(--oc-gray-0)" stroke-width="3" d="M-86-184l8-3 6 18-8 3z"/>
+  </g>
+# endmacro

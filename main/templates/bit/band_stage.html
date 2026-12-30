@@ -12,6 +12,9 @@
     <span class="band-stage-love"><span class="bi bi-heart" aria-hidden="true"></span> {{_('Με αγάπη, από τους μεγαλύτερους fans')}}</span>
     <b>{{stage.words.kicker}}</b>
     <span class="band-stage-name">{{stage.data.band}} <span class="bi bi-chevron-right" aria-hidden="true"></span></span>
+    # if stage.next
+      <span class="band-stage-next"><span class="bi bi-ticket-perforated-fill" aria-hidden="true"></span> {{stage.next.day|date_text('tiny')}} · {{stage.next.where}}</span>
+    # endif
     <span class="band-stage-state">
       # if new
         <span class="own-page-new">{{_('Νέα')}}</span>

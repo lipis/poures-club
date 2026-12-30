@@ -1,12 +1,9 @@
 ## A player's tennis profile, to change it: a tap on something, and the top of the page is
-## what their profile will look like (control/tennis.py, site/tennis-profile.ts). Then the
+## what their profile will look like (control/tennis.py, site/picks.ts). Then the
 ## box, the same one as in /teams/.
 # extends 'base.html'
 # import 'macro/tennis.html' as pro
-
-# macro nation_pick(key, name)
-  <button type="button" class="nation" data-pick="flag" value="{{key}}" aria-pressed="{{'true' if key == hero.flag else 'false'}}"><span class="fi fi-{{key}}" aria-hidden="true"></span> <span data-nation="{{key}}">{{name}}</span></button>
-# endmacro
+# import 'macro/nations.html' as nations
 
 # set chip
   <span class="history-kicker">{{_('Τενιστικό προφίλ')}}</span>
@@ -21,28 +18,9 @@
         </div>
       {% endcall %}
 
-      <form class="tennis-picks" data-tennis-save="{{url_for('tennis_save', of=of)}}" data-saved="{{_('Αποθηκεύτηκε.')}}" data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}">
+      <form class="tennis-picks" {{nations.saves_at(url_for('tennis_save', of=of))}}>
         {{tap.csrf_token}}
-        <section class="story-card nations">
-          <header>
-            <h2>{{_('Ποια είναι η τενιστική σου εθνικότητα;') if is_me else _('Τενιστική εθνικότητα')}}</h2>
-            <button type="button" class="btn btn-default" data-any-flag><span class="bi bi-dice-5" aria-hidden="true"></span> {{_('Πρότεινέ μου μία')}}</button>
-          </header>
-          <div class="nations-first">
-            # for key, name in first
-              {{nation_pick(key, name)}}
-            # endfor
-          </div>
-          <details>
-            <summary>{{_('Όλες οι σημαίες')}} <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
-            <input class="form-control" type="search" data-find-flag placeholder="{{_('Ψάξε χώρα')}}" aria-label="{{_('Ψάξε χώρα')}}" autocomplete="off" spellcheck="false">
-            <div class="nations-all">
-              # for key, name in world
-                {{nation_pick(key, name)}}
-              # endfor
-            </div>
-          </details>
-        </section>
+        {{nations.picker(_('Ποια είναι η τενιστική σου εθνικότητα;') if is_me else _('Τενιστική εθνικότητα'), first, world, hero.flag)}}
         <section class="story-card tennis-style">
           # for field, label, options in picks
             <h2 id="{{field}}">{{_(label)}}</h2>
