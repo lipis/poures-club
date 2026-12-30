@@ -54,6 +54,7 @@ from .my_year import *
 from .my_runs import *
 from .road import *
 from .road_own import *
+from .garmin_pull import *
 from .duo import *
 from .rafters import *
 from .band import *

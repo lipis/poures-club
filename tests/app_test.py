@@ -3424,6 +3424,7 @@ class AppTest(unittest.TestCase):
 
     maker, _private = self.private_pages()
     self.put_runs(self.a_run(1, '2026-06-01', 5000))
+    self.put_road([self.a_run(1, '2026-06-01', 5000)])
     self.put_duo(json.dumps(self.duo_file()).encode())
     self.put_rafters(json.dumps(self.rafters_file()).encode())
     self.make_slam(self.slam_players(4), demo=True, name='Demo Open')
@@ -3521,6 +3522,7 @@ class AppTest(unittest.TestCase):
   def test_every_link_to_a_hidden_page_opens(self):
     maker, _private = self.private_pages()
     self.put_runs(self.a_run(1, '2026-06-01', 5000))
+    self.put_road([self.a_run(1, '2026-06-01', 5000)])
     for user_db in (maker, self.admin):
       self.login(user_db)
       for url in self.hidden_links():
@@ -3599,7 +3601,7 @@ class AppTest(unittest.TestCase):
 
   # Every run of one member -----------------------------------------------------
   def a_run(self, id, day, meters, pace=300, laps=True, **more):
-    """A made-up run in the middle of the sea, as bin/my_runs.js has it."""
+    """A made-up run in the middle of the sea, as bin/garmin_pages.js has it."""
     parts = [1000] * (meters // 1000) + ([meters % 1000] if meters % 1000 else [])
     return {
       'id': id,
@@ -3643,7 +3645,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(len(near), count)
     self.assertTrue(doors.PLACE - 5 < min(near) < 1000, near)
     for text in (replay.text, self.client.get(url).text):
-      self.assertNotIn('exact', text)
+      self.assertNotRegex(text, 'exact|squares')
 
   def before_doors(self, rows):
     """The rows of a page, as they were before doors.py went through them."""
@@ -4066,15 +4068,21 @@ class AppTest(unittest.TestCase):
 
   # The runs and the rides of one, next to those of the other ------------------
   def put_road(self, runs, rides=(), **more):
-    """The form of that page, with a file of runs and rides."""
+    """That page with a file of runs and rides, as whoever is in sees it."""
+    data = {'until': '2026-06-30', 'runs': runs, 'rides': rides, **more}
+    with self.app.test_request_context():
+      sys.modules['control.page_files'].PAGES['road'].take(json.loads(json.dumps(data)))
+    return self.client.get(self.at('road'))
+
+  def pull(self, page, file, key):
+    """What the pull from Garmin brings to a page (control/garmin_pull.py)."""
     import io
 
-    data = {'until': '2026-06-30', 'runs': runs, 'rides': rides, **more}
+    raw = file if isinstance(file, bytes) else json.dumps(file).encode()
     return self.client.post(
-      self.at('road'),
-      data={'road': (io.BytesIO(json.dumps(data).encode()), 'road.json')},
+      '/clubs/garmin/pull/',
+      data={'pass': key, 'page': page, 'file': (io.BytesIO(raw), 'file.json')},
       content_type='multipart/form-data',
-      follow_redirects=True,
     )
 
   def a_ride(self, id, day, meters, **more):
@@ -4576,7 +4584,7 @@ class AppTest(unittest.TestCase):
           # It is theirs to look at: they don't make it public, fill it or send it on.
           for tap in ('secret-bar', 'data-share-link', 'data-share-page', 'type="file"'):
             self.assertNotIn(tap, page)
-          self.assertEqual(self.client.post(link).status_code, 404)
+          self.assertIn(self.client.post(link).status_code, (404, 405))
     # A picture to post has the address of the page on it, not the link to it.
     with mock.patch.object(control, 'fans_story', wraps=control.fans_story) as story:
       self.assertEqual(self.client.get(links['road'] + 'story.jpg').status_code, 200)
@@ -5008,16 +5016,12 @@ class AppTest(unittest.TestCase):
     for url in urls:
       self.assertEqual(self.client.get(url).status_code, 404, url)  # nothing there yet
     self.login(friend)
-    page = self.client.get(self.at('road')).get_data(as_text=True)
-    self.assertIn('name="road"', page)
-    self.assertNotIn('data-run-replay', page)
-    page = self.put_road([self.a_run(1, '2025-06-01', 5000)], photos=[self.ROAD_PHOTO])
-    self.assertIn('1 runs and 0 rides are in.', page.get_data(as_text=True))
+    self.assertEqual(self.client.get(self.at('road')).status_code, 404)
+    self.put_road([self.a_run(1, '2025-06-01', 5000)], photos=[self.ROAD_PHOTO])
     [photo] = [name for name in self.road_parts() if '-photos-' in name]
     urls[2] = self.at('road') + '0-%s.jpg' % photo.split('-')[1]
-    self.assertIn('name="road"', self.client.get(self.at('road')).get_data(as_text=True))
 
-    # Once shared everybody looks, and nobody else adds to it: not an admin and not the rider.
+    # Once shared everybody looks, and nobody has a file to bring.
     self.share('road')
     self.client.get('/signout/')
     for user_db in (None, self.alice, self.admin, rider):
@@ -5029,10 +5033,9 @@ class AppTest(unittest.TestCase):
         self.assertEqual('X-Robots-Tag' in response.headers, url != self.at('road'), url)
       page = self.client.get(self.at('road')).get_data(as_text=True)
       self.assertIn('class="run-owner" href="/%s/"' % road.RIDER, page)
-      self.assertNotIn('name="road"', page)
-      response = self.put_road([self.a_run(2, '2026-06-01', 5000)])
-      self.assertEqual(response.status_code, 404 if user_db else 200)  # 200: the sign-in
-    self.assertEqual(len(self.client.get(self.at('road') + 'replay.json').json['runs']), 1)
+      self.assertIn('Από το Garmin, στις 30 Ιουνίου 2026', page)
+      self.assertNotIn('type="file"', page)
+      self.assertEqual(self.client.post(self.at('road')).status_code, 405)
 
     # Nothing leads to it but the list in the admin and their profile.
     self.login(self.admin)
@@ -5077,11 +5080,9 @@ class AppTest(unittest.TestCase):
     )
     # Without the runs of the other there is nothing to say about the two.
     page = self.put_road(**file).get_data(as_text=True)
-    self.assertIn('4 runs and 3 rides are in.', page)
     main = page[page.index('data-road') : page.index('class="footer"')]
     for part in ('road-races', 'road-together'):
       self.assertNotIn(part, main)
-    self.assertIn('Λείπουν τα δικά σου τρεξίματα', main)
 
     self.put_runs(
       self.a_run(11, '2025-06-01', 10000),
@@ -5154,8 +5155,7 @@ class AppTest(unittest.TestCase):
       self.assertNotIn(part, ids(page))
     self.assertNotIn('data-road-nudge', page)
 
-    page = self.put_road(**file, life=made_up.LIFE, pictures=made_up.PICTURES).text
-    self.assertIn('2 runs and 2 rides are in.', page)
+    self.put_road(**file, life=made_up.LIFE, pictures=made_up.PICTURES)
     self.share('road')
     self.client.get('/signout/')
     for lang in ('el', 'en'):
@@ -5517,6 +5517,22 @@ class AppTest(unittest.TestCase):
     self.assert_no_door(self.at('road'), 4)
     self.assertEqual({name: db.data for name, db in stored().items()}, data)
 
+    # Neither a pull with more of them, from further down the street, nor a new file moves the
+    # circle of a door.
+    street = [(lat + 0.0008, lon + 0.0006) for lat, lon in self.out_and_back(0.02, 0.01)]
+    path = my_runs.encode(street)
+    more = [self.a_run(n, '2025-09-0%d' % n, 5000, path=path) for n in range(5, 10)]
+    [door] = data['road']['squares']
+    with self.app.test_request_context():
+      sys.modules['control.road'].take_in(
+        rider, {'since': '2025-09-01', 'until': '2025-09-10', 'runs': more, 'rides': []}
+      )
+    self.assertEqual(stored()['road'].data['squares'], [door])
+    self.assert_no_door(self.at('road'), 4 + 5)
+    self.put_road(more)
+    self.assertEqual(stored()['road'].data['squares'], [door])
+    self.assert_no_door(self.at('road'), 5)
+
   def test_stories_of_the_hidden_pages(self):
     import importlib
     import io
@@ -5653,7 +5669,6 @@ class AppTest(unittest.TestCase):
 
   def test_road_keeps_one_file(self):
     import importlib
-    import io
     from unittest import mock
 
     import my_runs
@@ -5676,32 +5691,165 @@ class AppTest(unittest.TestCase):
     )
     self.assertAlmostEqual(sum(row['km'] for row in runs_and_rides), 5 * 5.003 + 9)
 
-    # What is not such a file changes nothing.
-    for raw in (b'', b'not json', b'[]', b'{"runs": []}', b'\xff\xfe'):
-      page = self.client.post(
-        self.at('road'),
-        data={'road': (io.BytesIO(raw), 'road.json')},
-        content_type='multipart/form-data',
-        follow_redirects=True,
-      ).get_data(as_text=True)
-      self.assertIn('This is not a file of runs and rides.', page, raw)
-    self.assertIn(
-      'This is not a file of runs and rides.',
-      self.client.post(self.at('road'), follow_redirects=True).get_data(as_text=True),
-    )
-    self.assertEqual(self.road_parts(), parts)
-
     # A new one takes the place of all of it.
     self.put_road(runs[:1])
     self.assertEqual([name.split('-', 2)[2] for name in self.road_parts()], ['runs-0'])
     self.assertFalse(set(self.road_parts()) & set(parts))
     self.assertEqual(len(self.client.get(self.at('road') + 'replay.json').json['runs']), 1)
-    # And when the code expects something else of it, the page asks for it again.
+    # And when the code expects something else of it, the page waits for it again.
     with mock.patch.object(control, 'EDITION', control.EDITION + 1):
-      page = self.client.get(self.at('road'))
-      self.assertEqual(page.status_code, 200)
-      self.assertIn('name="road"', page.get_data(as_text=True))
-      self.assertEqual(self.client.get(self.at('road') + 'replay.json').status_code, 404)
+      for url in (self.at('road'), self.at('road') + 'replay.json'):
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+  def test_the_pull_from_garmin_has_a_pass(self):
+    from unittest import mock
+
+    import itsdangerous
+    import my_runs
+    import road
+    import watches
+
+    owner = self.make_user(my_runs.OWNER, admin=True)
+    rider = self.member_of(road.RIDER, 'marathon', garmin='them')
+    ask = '/clubs/garmin/pull.json'
+    for user_db in (None, self.alice, self.admin, rider):
+      if user_db:
+        self.login(user_db)
+      self.assertEqual(self.client.get(ask).status_code, 404)
+
+    # Whose runs come from Garmin, and since when.
+    self.put_road([self.a_run(1, '2026-05-01', 5000)])
+    self.login(owner)
+    asked = self.client.get(ask)
+    self.assertEqual(asked.headers['Cache-Control'], 'private, no-store')
+    self.assertEqual(asked.json['to'], 'http://localhost/clubs/garmin/pull/')
+    them = {
+      'page': 'road',
+      'id': 'them',
+      'since': '2026-05-31',
+      'sports': {'runs': 1, 'rides': 2},
+    }
+    self.assertEqual(asked.json['pages'], [them])
+    owner.garmin = 'me'
+    owner.put()
+    me = {'page': 'runs', 'id': 'me', 'since': '', 'sports': {'runs': 1}}
+    self.assertEqual(self.client.get(ask).json['pages'], [me, them])
+
+    # It opens the door to whoever shows it, signed in or not, and to nobody else.
+    key, file = asked.json['pass'], {'since': '2026-05-31', 'until': '2026-07-01'}
+    file |= {'runs': [self.a_run(2, '2026-06-30', 6000)], 'rides': []}
+    how_many = lambda: len(self.client.get(self.at('road') + 'replay.json').json['runs'])
+    closed = lambda key, page='road': self.assertEqual(self.pull(page, file, key).status_code, 403)
+    self.share('road')
+    self.client.get('/signout/')
+    for wrong in ('', 'x', key[:-1], key + 'x'):
+      closed(wrong)
+    closed(key, 'another')
+    self.assertEqual(self.client.post('/clubs/garmin/pull/').status_code, 403)
+    now = itsdangerous.timed.time.time()
+    with mock.patch.object(itsdangerous.timed.time, 'time', return_value=now + 15 * 60 + 2):
+      closed(key)
+    for user_db, name, value in (
+      (owner, 'admin', False),
+      (rider, 'garmin', ''),
+      (rider, 'watch', next(iter(watches.FILES))),
+    ):
+      before = getattr(user_db, name)
+      setattr(user_db, name, value)
+      user_db.put()
+      closed(key)
+      setattr(user_db, name, before)
+      user_db.put()
+    self.assertEqual(how_many(), 1)
+    # What is not from there changes nothing.
+    for raw in (b'', b'not json', b'[]', b'{}', b'{"runs": []}', b'\xff\xfe', b'{"since": "x"}'):
+      answer = self.pull('road', raw, key)
+      self.assertEqual((answer.status_code, set(answer.json)), (400, {'error'}), raw)
+    self.assertEqual(self.pull('road', file | {'rides': None}, key).status_code, 400)
+    self.assertEqual(how_many(), 1)
+
+    answer = self.pull('road', file, key)
+    self.assertEqual((answer.status_code, answer.json), (200, {'new': 1, 'gone': 0}))
+    self.assertEqual(answer.headers['Access-Control-Allow-Origin'], 'https://connect.garmin.com')
+    self.assertEqual(how_many(), 2)
+
+  def test_the_pull_brings_what_is_new(self):
+    from unittest import mock
+
+    import my_runs
+    import og_image
+    import road
+    import road_life_test as made_up
+
+    self.member_of(road.RIDER, 'marathon', garmin='them')
+    self.login(self.member_of(my_runs.OWNER, 'marathon', admin=True, garmin='me'))
+    key = lambda: self.client.get('/clubs/garmin/pull.json').json['pass']
+
+    def on_the_map():
+      """The days, and the kilometres of them all."""
+      runs = self.client.get(self.at('road') + 'replay.json').json['runs']
+      return [run['day'] for run in runs], round(sum(run['km'] for run in runs))
+
+    trip = self.a_trip(4, '2026-06-20')
+    self.put_road(
+      [self.a_run(1, '2026-05-01', 5000), self.a_run(2, '2026-06-10', 5000)],
+      [self.a_ride(3, '2026-06-11', 20000), self.a_ride(4, '2026-06-20', 303000)],
+      trips=[trip],
+      photos=[self.ROAD_PHOTO],
+      pictures=made_up.PICTURES,
+    )
+    parts = self.road_parts()
+    photos = [name for name in parts if '-photos-' in name]
+    pull = {
+      'since': '2026-05-31',
+      'until': '2026-07-20',
+      'runs': [self.a_run(5, '2026-07-19', 8000)],
+      'rides': [self.a_ride(3, '2026-06-11', 21000), self.a_ride(6, '2026-07-20', 210000)],
+    }
+    with mock.patch.object(og_image, 'routes_card', wraps=og_image.routes_card) as card:
+      answer = self.pull('road', pull, key())
+      # The second run is not there any more, and the ride that is changed.
+      self.assertEqual(answer.json, {'new': 2, 'gone': 1})
+      then = ['2026-05-01', '2026-06-11', '2026-06-20', '2026-07-19', '2026-07-20']
+      self.assertEqual(on_the_map(), (then, 5 + 21 + 303 + 8 + 210))
+      # The picture of the link is ready with the new numbers on it.
+      self.assertEqual(card.call_args.kwargs['line'], '2 τρεξίματα, 3 ποδηλατάδες')
+    page = self.client.get(self.at('road')).text
+    self.assertIn('Από το Garmin, στις 20 Ιουλίου 2026', page)
+    self.assertIn('Ride &lt;6&gt;', page)  # one of the long ones now
+    # The photos are where they were, and nothing is left of the runs from before.
+    now = self.road_parts()
+    self.assertEqual([name for name in now if '-photos-' in name], photos)
+    self.assertFalse((set(now) - set(photos)) & set(parts))
+    self.assertEqual(len(now), len(parts))
+    for name in photos[:1]:
+      self.assertEqual(
+        self.client.get(self.at('road') + '0-%s.jpg' % name.split('-')[1]).status_code, 200
+      )
+
+    # The same again is nothing new, and one with nothing in it changes nothing.
+    self.assertEqual(self.pull('road', pull, key()).json, {'new': 0, 'gone': 0})
+    nothing = pull | {'until': '2026-08-20', 'runs': [], 'rides': []}
+    self.assertEqual(self.pull('road', nothing, key()).json, {'new': 0, 'gone': 0})
+    self.assertEqual(on_the_map()[0], then)
+    # A file with other words or photos leaves the runs alone if it was made before the pull,
+    # and the rides of its trips.
+    old = [self.a_run(1, '2026-05-01', 5000), self.a_run(2, '2026-06-10', 5000)]
+    self.put_road(old, [self.a_ride(4, '2026-06-20', 303000)], trips=[trip])
+    self.assertEqual(on_the_map(), (then, 5 + 21 + 303 + 8 + 210))
+    self.assertFalse([name for name in self.road_parts() if '-photos-' in name])
+    self.assertIn('Από το Garmin, στις 20 Ιουλίου 2026', self.client.get(self.at('road')).text)
+    # And a newer one takes the place of all of it.
+    self.put_road(pull['runs'], until='2026-08-20')
+    self.assertEqual(on_the_map(), (['2026-07-19'], 8))
+    self.assertEqual([name.split('-', 2)[2] for name in self.road_parts()], ['runs-0'])
+
+    # The other page, from its first run on.
+    first = {'since': '', 'until': '2026-07-20', 'runs': [self.a_run(7, '2026-01-01', 42200)]}
+    self.assertEqual(self.pull('runs', first, key()).json, {'new': 1, 'gone': 0})
+    self.assertEqual(len(self.client.get('/42195/replay.json').json['runs']), 1)
+    asked = self.client.get('/clubs/garmin/pull.json').json['pages']
+    self.assertEqual([one['since'] for one in asked], ['2026-06-20', '2026-07-21'])
 
   # The two big days of one member ---------------------------------------------
   def put_duo(self, raw):
@@ -7271,7 +7419,8 @@ class AppTest(unittest.TestCase):
         for rule in self.app.url_map.iter_rules()
       )
     }
-    self.assertEqual(set(pages), with_a_form)
+    # The runs on that page come from Garmin (control/garmin_pull.py), so it has only the door.
+    self.assertEqual(set(pages), with_a_form | {'road'})
 
   # What a band has on Poures TV (gigs.py, control/backstage.py) ------------------
   def with_a_band(self):

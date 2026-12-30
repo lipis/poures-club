@@ -4668,7 +4668,6 @@ ES = {
   'ποδηλατάδες που δεν πήγαν πουθενά': 'salidas que no fueron a ninguna parte',
   'Το αρχείο': 'El archivo',
   'Βάλ’ το': 'Añadirlo',
-  'Λείπουν τα δικά σου τρεξίματα. Βάλ’ τα στο 42195, για να βγουν και όσα τρέξατε μαζί.': 'Faltan tus carreras. Añádelas en 42195, y sale también lo que corristeis juntos.',
   'Σαν σήμερα': 'Un día como hoy',
   'Δεν υπάρχει μέρα του χρόνου χωρίς ένα τρέξιμο.': 'No hay día del año sin una carrera.',
   'ως τα {goal} με τα πόδια': 'para los {goal} a pie',
