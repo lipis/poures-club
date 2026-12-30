@@ -691,9 +691,12 @@ at the bottom of every page.
   they give it to whoever owns it, in Admin > Branches, and that is what opens it. The logo
   draws itself: a potato that has come up, with a leaf for every letter. Without an owner
   there is no Academy anywhere.
-- **The owner has the runners and the riders.** Somebody else can co-own it and have the
-  tennis, and until then the admins have it. Both have a badge next to their other titles,
-  whatever else they are in the clubs, and it lets them change nothing on the site.
+- **The owner is the general manager of the runners and the riders,** and has a badge for
+  that too. They see what is missing from the profile of each one, fill it in or ask for it
+  on WhatsApp, and whoever it is about hears what changed.
+- **Somebody else can co-own it and have the tennis,** and until then the admins have it. Both
+  have the badge of the Academy next to their other titles, whatever else they are in the
+  clubs.
 - **The coach of the players** is whoever has the first seat in the box of the one who runs
   the tennis (Teams). Nobody picks them again.
 - **The page** has the three of them by name, and the rules of the house. Everybody else is a

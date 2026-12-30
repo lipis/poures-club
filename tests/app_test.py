@@ -7117,6 +7117,105 @@ class AppTest(unittest.TestCase):
     for file in bad:
       self.assertIn('This is not a file', self.put_band(file).get_data(as_text=True))
 
+  # A file at the door of its page (control/page_files.py) -------------------------
+  def test_a_file_for_a_page_waits_there_for_one_tap(self):
+    from unittest import mock
+
+    import page_file
+    from page_file_test import a_key
+
+    maker, singer = self.with_a_band()
+    private, public = a_key()
+    patch = mock.patch.object(page_file, 'PUBLIC_KEY', public)
+    patch.start()
+    self.addCleanup(patch.stop)
+    clock = iter(range(int(datetime.now(UTC).timestamp()), 2**40))
+    first = self.model.RunLog.get_by_id('band').data
+    file = self.band_file(2) | {'name': 'Φοίβη Νότα', 'since': 1999}
+
+    def leave(page='band', file=file, key=private, raw=None, **more):
+      """What a program with the key hears, and nobody is signed in."""
+      signed = json.dumps(file).encode()
+      headers = page_file.headers(key, page, signed, 'Two <new> songs', next(clock)) | more
+      answer = self.app.test_client().post(
+        '/page-file/%s/' % page, data=signed if raw is None else raw, headers=headers
+      )
+      return answer.status_code
+
+    def on_the_page():
+      return self.model.RunLog.get_by_id('band', use_cache=False).data
+
+    def notes(user_db):
+      self.login(user_db)
+      return self.client.get('/admin/hidden/').text
+
+    self.assertEqual(leave(key=a_key()[0]), 404)
+    self.assertEqual(leave(page='nope'), 404)
+    self.assertEqual(leave(raw=b'{}'), 404)
+    self.assertEqual(leave(raw=b''), 404)
+    self.assertEqual(self.app.test_client().post('/page-file/band/', data=b'{}').status_code, 404)
+    self.assertNotIn('Put it on', notes(maker))
+    self.assertEqual(leave(), 204)
+    at = str(next(clock) - 1)
+    self.assertEqual(leave(**{'X-File-At': at}), 404)
+
+    # Nothing has changed yet, and only whoever may add the file hears of it.
+    self.assertEqual(on_the_page(), first)
+    self.assertNotIn('Put it on', notes(self.admin))
+    self.assertNotIn('waits for one of', self.client.get('/admin/').text)
+    page = notes(maker)
+    self.assertIn('<strong>New for The Band.</strong> Two &lt;new&gt; songs', page)
+    self.assertIn('waits for one of', self.client.get('/admin/').text)
+    tap = lambda what: self.client.post('/page-file/band/%s/' % what, follow_redirects=True)
+    for user_db in (None, self.alice, singer, self.admin):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      for what in ('on', 'undo'):
+        self.assertEqual(tap(what).status_code, 404, user_db and user_db.username)
+    self.login(maker)
+    with mock.patch.dict(self.app.config, WTF_CSRF_ENABLED=True):
+      self.assertEqual(tap('on').status_code, 400)
+
+    # One tap, and the way back.
+    page = tap('on').text
+    self.assertIn('The band is on stage.', page)
+    self.assertNotIn('Put it on', page)
+    second = on_the_page()
+    self.assertEqual((first['since'] != 1999, second['since']), (True, 1999))
+    self.assertNotIn('The band is on stage.', tap('on').text)  # the second tap of two
+    self.assertIn('action="/page-file/band/undo/"', page)
+    tap('undo')
+    self.assertEqual(on_the_page()['since'], first['since'])
+    tap('undo')
+    self.assertEqual(on_the_page()['since'], 1999)
+
+    # What isn't a file of that page changes nothing, and the next one takes its place.
+    self.assertEqual(leave(file={'name': 'Nobody'}), 204)
+    self.assertIn('This is not a file of a band.', tap('on').text)
+    self.assertEqual(on_the_page()['since'], 1999)
+    self.assertEqual(leave(file=file | {'since': 2001}), 204)
+    tap('on')
+    self.assertEqual(on_the_page()['since'], 2001)
+    files_db = self.model.PageFile.get_by_id('band')
+    kept = {file['version'] for file in (files_db.on, files_db.before)}
+    pieces = self.model.RunFilmPart.query().fetch(keys_only=True)
+    self.assertEqual({key.id().rsplit('-', 1)[0] for key in pieces}, kept)
+
+  def test_every_page_with_a_form_for_its_file_has_a_door(self):
+    import secret_pages
+
+    pages = importlib.import_module('control.page_files').PAGES
+    with_a_form = {
+      key
+      for key in secret_pages.PAGES
+      if any(
+        rule.rule == '/@%s/' % key and 'POST' in rule.methods
+        for rule in self.app.url_map.iter_rules()
+      )
+    }
+    self.assertEqual(set(pages), with_a_form)
+
   # What a band has on Poures TV (gigs.py, control/backstage.py) ------------------
   def with_a_band(self):
     """(whoever made the page of the band, the member it is about), once its file is in. The
@@ -7517,6 +7616,7 @@ class AppTest(unittest.TestCase):
 
   def test_a_song_leaves_and_comes_back(self):
     self.with_a_band()
+    others = self.model.RunFilmPart.query().count()  # the file of the band
     data = an_mp3(40, 'Mine')
     self.put_songs(data)
     [one] = self.tracks()
@@ -7541,7 +7641,7 @@ class AppTest(unittest.TestCase):
     self.put_songs(an_mp3(40, 'Another', number=1))
     self.assertEqual([row['title'] for row in self.tracks()], ['Another'])
     self.assertEqual(self.model.Track.query().count(), 1)
-    self.assertEqual(self.model.RunFilmPart.query().count(), 1)
+    self.assertEqual(self.model.RunFilmPart.query().count() - others, 1)
     # The same file once more is a new one, all of it, and waits again.
     self.put_songs(data)
     self.assertEqual([(row['title'], row['on']) for row in self.tracks()][0], ('Mine', False))
@@ -35461,6 +35561,98 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     self.assertEqual(self.client.get('/summits/nowhere/link.jpg').status_code, 404)
 
+  def test_every_summit_has_a_poster(self):
+    from unittest import mock
+
+    from PIL import Image
+    import requests
+    import terrain
+
+    posters = sys.modules['control.summit_posters']
+    asked = []
+
+    def draw(said, ground, wide):
+      asked.append(said)
+      return b'%d wide' % wide
+
+    fakes = {kind: (draw, wide) for kind, (_, wide) in posters.KINDS.items()}
+    self.enterContext(mock.patch.dict(posters.KINDS, fakes))
+    flat = Image.new('F', (terrain.CELLS, terrain.CELLS), 100)
+    ground = self.enterContext(mock.patch.object(terrain, 'ground', return_value=flat))
+    self.add_summits()
+    vienna = self.model.Summit.get_by_id('vienna')
+    vienna.user_keys = [self.bob.key, self.alice.key]
+    vienna.put()
+    self.bob.clubs = ['tennis', 'poker', 'chess']
+    self.bob.put()
+
+    def pictures(path):
+      """{what it is: its address} of everything that is drawn for the page."""
+      urls = re.findall(r'"(/summits/\w+/\w+\.jpg\?v=\w+)"', self.client.get(path).text)
+      return {re.split('[/.]', url)[3]: url for url in urls}
+
+    # Where there is no photo, a drawing is on the card and on top of the page.
+    self.login(self.bob)
+    self.assertIn('/summits/vienna/card.jpg', self.client.get('/summits/').text)
+    found = pictures('/summits/vienna/')
+    self.assertEqual(set(found), {'hero', 'poster', 'print'})
+    for kind, url in found.items():
+      for _ in range(2):
+        answer = self.client.get(url)
+        self.assertEqual((answer.status_code, answer.mimetype), (200, 'image/jpeg'))
+        self.assertEqual(answer.headers['Cache-Control'], 'private, max-age=31536000')
+        self.assertEqual('attachment' in str(answer.headers), kind == 'print')
+    # Each is drawn once, but for the big one to print, and the ground comes once for them all.
+    self.assertEqual(len(asked), 4)
+    self.assertEqual(ground.call_count, 1)
+    said = asked[0]
+    self.assertEqual((said.number, said.name, said.when, said.people), (8, 'Vienna', '2020', 2))
+    # What poker is to anybody is not for a poster to say.
+    self.assertEqual(said.clubs, ('tennis', 'chess'))
+    self.client.get('/summits/davos/poster.jpg')
+    self.assertEqual(asked[-1][:4], ('davos', 1, 'Davos', 'Winter 2010–11'))
+    self.assertTrue(asked[-1].first)
+
+    # One more was there, so it is another poster. The old address has it too, but not for long.
+    vienna.user_keys = [*vienna.user_keys, self.admin.key]
+    vienna.put()
+    self.assertNotEqual(pictures('/summits/vienna/')['poster'], found['poster'])
+    answer = self.client.get(found['poster'])
+    self.assertEqual(answer.headers['Cache-Control'], 'private, max-age=60')
+    self.assertEqual(asked[-1].people, 3)
+
+    # With a photo of its own only the poster is left.
+    photo_db = self.model.SummitPhoto(summit='vienna')
+    photo_db.put()
+    vienna.cover = photo_db.key.id()
+    vienna.put()
+    self.assertNotIn('/summits/vienna/card.jpg', self.client.get('/summits/').text)
+    self.assertEqual(set(pictures('/summits/vienna/')), {'poster', 'print'})
+
+    # They open for whoever opens the page.
+    everything = ['/summits/vienna/%s.jpg' % kind for kind in posters.KINDS]
+    self.login(self.carol)
+    for path in everything:
+      self.assertEqual(self.client.get(path).status_code, 404, path)
+    self.client.get('/signout/')
+    for path in everything:
+      self.assertIn('/signin/', self.client.get(path).location)
+    # One apart is no summit and has none, not even for an admin.
+    self.login(self.admin)
+    for path in ('vienna/other', 'nowhere/poster'):
+      self.assertEqual(self.client.get('/summits/%s.jpg' % path).status_code, 404)
+    porto = self.model.Summit.get_by_id('porto')
+    porto.apart = True
+    porto.put()
+    self.assertEqual(self.client.get('/summits/porto/poster.jpg').status_code, 404)
+    self.assertEqual(pictures('/summits/porto/'), {})
+
+    # No ground today: nothing is kept, and it comes the next time.
+    path = '/summits/malta/poster.jpg'
+    with mock.patch.object(terrain, 'ground', side_effect=requests.ConnectionError):
+      self.assertEqual(self.client.get(path).status_code, 503)
+    self.assertEqual(self.client.get(path).status_code, 200)
+
   def test_one_apart_is_only_for_who_was_there(self):
     self.add_summits()
     model = self.model
@@ -41891,7 +42083,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('Hilltown', page)
     self.assertIn('href="/alice/"', page)
     # The tennis has nobody yet, and it isn't hers.
-    self.assertIn('Τρέξιμο και ποδήλατο', page)
+    self.assertIn('Γενικός διευθυντής', page)
     self.assertNotIn('Κρατάς ρακέτα;', page)
     # Of the rest only how many they are and how far they have been.
     for name in ('ann', 'rob', 'ian', 'mia', 'hid', 'una', 'bob', 'carol'):
@@ -42019,6 +42211,236 @@ class AppTest(unittest.TestCase):
       self.assertIn(switch, self.page(path))
       self.assertEqual(self.hidden_links().count(path), 1)
       self.assertTrue(self.hidden_pictures()[path].startswith('/og/academy.jpg'))
+
+  def runs_the_athletes(self):
+    """Mia has the Academy, and she doesn't play tennis, so that nothing else opens doors."""
+    self.runners_and_riders(day_in_greece())
+    self.login(self.admin)
+    mia = self.model.User.get_by('username', 'mia')
+    self.give('academy', mia, 'Hilltown')
+    return mia
+
+  def fill_details(self, who, **changes):
+    """Their details, saved with these in the place of what was there."""
+    user_db = self.model.User.get_by('username', who)
+    born = user_db.birthday
+    data = {'nickname': user_db.nickname, 'name': user_db.name, 'phone': user_db.phone}
+    data.update({'garmin': user_db.garmin}, **changes)
+    if born:
+      data = {'day': born.day, 'month': born.month, **data}
+    return self.client.post('%s%s/details/' % (self.BENCH, who), data=data)
+
+  def test_who_fills_in_the_details_of_an_athlete(self):
+    mia = self.runs_the_athletes()
+    self.give('academy-tennis', self.bob)
+    ann = self.model.User.get_by('username', 'ann')
+    self.save_member(self.carol, clubs=['marathon', 'tennis'])
+    self.give('marathon', self.carol)
+    # Whoever shows nothing yet as well, and nobody who neither runs nor rides.
+    paths = [
+      '%s%s/details/' % (self.BENCH, name) for name in ('ann', 'hid', 'una', 'tom', 'nobody')
+    ]
+    for user_db, codes in (
+      (None, [404] * 5),
+      (self.bob, [404] * 5),  # he has the tennis
+      (self.carol, [404] * 5),  # the captain of the runners
+      (ann, [404] * 5),  # there is a profile for that
+      (mia, [200, 200, 200, 404, 404]),
+      (self.admin, [200, 200, 200, 404, 404]),
+    ):
+      self.login(user_db) if user_db else self.sign_out()
+      self.assertEqual([self.client.get(path).status_code for path in paths], codes, user_db)
+      self.assertEqual(
+        self.fill_details('ann', nickname='Annie').status_code, 302 if 200 in codes else 404
+      )
+      self.assertEqual(self.stored(ann).nickname, 'Annie' if 200 in codes else 'Ann', user_db)
+    self.login(mia)
+    self.assertEqual(self.client.get('%smia/details/' % self.BENCH).location, '/profile/')
+    self.login(self.admin)
+    self.give('academy', None)
+    self.assertEqual(self.client.get(paths[0]).status_code, 404)
+
+  def test_the_details_of_an_athlete(self):
+    mia = self.runs_the_athletes()
+    self.login(mia)
+    ann = self.model.User.get_by('username', 'ann')
+    kept = ('username', 'email', 'auth_ids', 'clubs', 'owns', 'admin', 'founder', 'elo', 'active')
+    before = [getattr(ann, name) for name in kept]
+    answer = self.fill_details(
+      'ann',
+      nickname=' Annie ',
+      name='Ann Hill',
+      day=12,
+      month=5,
+      year='1985',
+      phone='694 123 4567',
+      garmin='https://connect.garmin.com/modern/profile/ann-new',
+      # None of these is in there.
+      username='boss',
+      email='boss@example.com',
+      clubs='poker',
+      admin='y',
+      elo='2000',
+      next='/ann/',
+    )
+    self.assertEqual(answer.location, '/ann/')
+    ann = self.stored(ann)
+    self.assertEqual(
+      (ann.nickname, ann.name, ann.birthday), ('Annie', 'Ann Hill', date(1985, 5, 12))
+    )
+    self.assertEqual((ann.phone, ann.garmin), ('+306941234567', 'ann-new'))
+    self.assertEqual([getattr(ann, name) for name in kept], before)
+    # Back to the bench from anywhere else.
+    self.assertEqual(self.fill_details('ann', next='//evil.com/').location, self.BENCH)
+
+    for wrong, says in (
+      ({'nickname': ' '}, 'form-group has-error'),
+      ({'phone': '12'}, 'Δεν μοιάζει με κινητό.'),
+      ({'garmin': 'not an id!'}, 'Δεν μοιάζει με σύνδεσμο προφίλ του Garmin Connect.'),
+      ({'garmin': 'rob-g'}, 'Αυτό το προφίλ το έχει βάλει ήδη άλλο μέλος.'),
+      ({'day': 31, 'month': 2}, 'Έλεγξε την ημερομηνία.'),
+      ({'day': 'x'}, 'has-error'),
+    ):
+      answer = self.fill_details('ann', **wrong)
+      self.assertEqual(answer.status_code, 200, wrong)
+      self.assertIn(says, answer.text)
+    self.assertEqual(self.stored(ann).name, 'Ann Hill')
+
+    # Whoever has their runs in a file doesn't need a Garmin.
+    una = self.model.User.get_by('username', 'una')
+    self.assertIn('name="garmin"', self.page(self.BENCH + 'una/details/'))
+    una.watch = 'apple'
+    una.put()
+    self.assertNotIn('name="garmin"', self.page(self.BENCH + 'una/details/'))
+    self.fill_details('una', garmin='una-g')
+    self.assertEqual(self.stored(una).garmin, '')
+
+  def test_the_year_of_an_athlete_stays_hidden(self):
+    mia = self.runs_the_athletes()
+    ann, rob = (self.model.User.get_by('username', name) for name in ('ann', 'rob'))
+    ann.birthday = date(1985, 5, 12)
+    ann.put()
+    self.login(mia)
+    page = self.main_of(self.BENCH + 'ann/details/')
+    self.assertNotIn('1985', page)
+    self.assertNotIn('name="year"', page)
+    self.assertRegex(page, r'<option selected>12</option>')
+    self.assertRegex(page, r'<option value="5" selected>')
+    self.fill_details('ann', day=13, year='1999')
+    self.assertEqual(self.stored(ann).birthday, date(1985, 5, 13))
+    # There is no 29 February in it.
+    self.assertEqual(self.fill_details('ann', day=29, month=2).status_code, 200)
+    self.assertEqual(self.stored(ann).birthday, date(1985, 5, 13))
+
+    for year in ('', '85', '2999', '1066', 'x'):
+      answer = self.fill_details('rob', day=1, month=2, year=year)
+      self.assertEqual(answer.status_code, 200, year)
+      self.assertIn('Έλεγξε την ημερομηνία.' if year else 'Χρειάζεται και η χρονιά.', answer.text)
+    self.assertIsNone(self.stored(rob).birthday)
+    self.fill_details('rob', day=1, month=2, year='1990')
+    self.assertEqual(self.stored(rob).birthday, date(1990, 2, 1))
+    self.fill_details('una', nickname='Una')  # with nothing picked
+    self.assertIsNone(self.model.User.get_by('username', 'una').birthday)
+
+  def test_an_athlete_hears_what_changed(self):
+    sent = self.mock_webpush()
+    mia = self.runs_the_athletes()
+    ann = self.model.User.get_by('username', 'ann')
+    self.run_tasks()
+    self.subscribe(ann)
+    self.login(mia)
+    self.fill_details('ann', day=12, month=5, year='1985', phone='6941234567', garmin='ann-new')
+    self.run_tasks()
+    [push] = self.pushes(sent, 'ann')
+    self.assertEqual(push['title'], 'Mia έφτιαξε το προφίλ σου')
+    self.assertEqual(
+      push['body'], 'Γενέθλια, κινητό, Garmin. Αν κάτι δεν είναι σωστό, το αλλάζεις εσύ.'
+    )
+    self.assertTrue(push['url'].endswith('/profile/'))
+    # Two changes in ten minutes are one piece of news.
+    sent.clear()
+    self.testbed.init_memcache_stub()  # ten minutes later
+    self.fill_details('ann', nickname='Annie')
+    self.fill_details('ann', nickname='Annie', garmin='ann-2')
+    self.run_tasks()
+    self.assertEqual(
+      [push['body'].partition('.')[0] for push in self.pushes(sent, 'ann')], ['Παρατσούκλι, Garmin']
+    )
+    # What is back to what it was is no news, and neither is a save with nothing new in it.
+    sent.clear()
+    self.testbed.init_memcache_stub()  # ten minutes later
+    self.fill_details('ann', nickname='Ann the Great')
+    self.fill_details('ann', nickname='Annie')
+    self.fill_details('ann')
+    self.run_tasks()
+    self.assertEqual(self.pushes(sent, 'ann'), [])
+
+  def test_what_is_missing_from_the_athletes(self):
+    mia = self.runs_the_athletes()
+    self.login(mia)
+    edit = '%s%%s/details/?next=%s' % (self.BENCH, self.BENCH)
+    gaps = lambda: re.findall(
+      r'<li><a href="([^"]+)" title="([^"]+)">', self.main_of(self.BENCH).partition('id="gaps"')[2]
+    )
+    # All of them but herself, with what each of them needs.
+    self.assertEqual(len(gaps()), 6)
+    self.assertIn((edit % 'una', 'γενέθλια, κινητό, Garmin'), gaps())
+    self.assertIn((edit % 'ann', 'γενέθλια, κινητό'), gaps())
+    # The ones who show nothing yet have a pencil there too, and she has none on her sheet.
+    waiting = self.main_of(self.BENCH).partition('id="waiting"')[2].partition('</section>')[0]
+    self.assertIn('class="academy-pencil" href="%s"' % (edit % 'hid'), waiting)
+    self.assertNotIn('/details/', self.main_of(self.BENCH + 'mia/'))
+    sheet = self.main_of(self.BENCH + 'ann/')
+    self.assertIn('Λείπουν ακόμα: γενέθλια, κινητό', sheet)
+    self.assertIn('%sann/details/?next=%sann/' % (self.BENCH, self.BENCH), sheet)
+    # They are asked with the message written.
+    ask = lambda: re.findall(r'href="(https://wa.me/[^"]*)"', self.main_of(edit % 'ann'))
+    [url] = ask()
+    self.assertIn('μου λείπουν: γενέθλια, κινητό.', unquote(url))
+    self.assertIn('/profile/', unquote(url))
+    self.fill_details('ann', day=12, month=5, year='1985', phone='6941234567')
+    self.assertEqual(ask(), [])
+    self.assertNotIn('Λείπουν ακόμα', self.main_of(self.BENCH + 'ann/'))
+    self.assertNotIn(edit % 'ann', [url for url, _what in gaps()])
+    # The phone is for whoever has them as athletes, and theirs only.
+    self.assertIn('https://wa.me/306941234567', self.main_of(self.BENCH + 'ann/'))
+    tom = self.model.User.get_by('username', 'tom')
+    self.assertFalse(self.stored(mia).sees_phone_of(tom))
+    self.assert_in_every_language(self.BENCH, self.BENCH + 'ann/', edit % 'ann', edit % 'una')
+
+  def test_the_pencil_on_the_page_of_an_athlete(self):
+    mia = self.runs_the_athletes()
+    self.save_member(self.carol, clubs=['marathon', 'tennis'])
+    pencil = lambda path: re.findall(r'player-admin-edit" href="([^"]+)"', self.page(path))
+    self.assertIn('/admin/user/', pencil('/ann/')[0])
+    for user_db in (self.bob, None):
+      self.login(user_db) if user_db else self.sign_out()
+      self.assertEqual(pencil('/ann/') + pencil('/carol/') + pencil('/athletes/carol/'), [])
+    self.login(mia)
+    for path in ('/ann/', '/carol/', '/athletes/carol/'):
+      name = path.strip('/').rpartition('/')[2]
+      self.assertEqual(pencil(path), ['%s%s/details/?next=%s' % (self.BENCH, name, path)])
+    self.assertEqual(pencil('/mia/') + pencil('/tom/') + pencil('/bob/'), [])
+
+  def test_the_general_manager_of_whoever_runs_and_rides(self):
+    title = '<span class="tag-owner-word">Γενικός διευθυντής</span>'
+    mia = self.runs_the_athletes()
+    self.give('academy-tennis', self.bob)
+    self.sign_out()
+    tag = lambda path: re.findall(r'<li class="tag-manager".*?</li>', self.page(path), flags=re.S)
+    [own] = tag('/mia/')
+    self.assertIn(title, own)
+    self.assertIn('href="/athletes/"', own)
+    self.assertEqual(tag('/bob/') + tag('/ann/'), [])
+    self.assertIn('Ιδιοκτήτης · Γενικός διευθυντής', self.main_of('/academy/'))
+    boss = r'class="zoo-boss" href="/mia/"'
+    self.assertRegex(self.main_of('/athletes/'), boss)
+    self.assert_in_every_language('/academy/', '/athletes/')
+    self.login(self.admin)
+    self.give('academy', None)
+    self.assertEqual(tag('/mia/'), [])
+    self.assertNotIn('zoo-boss', self.main_of('/athletes/'))
+    self.assertFalse(self.stored(mia).academy)
 
   def test_the_bench_shows_what_the_clubs_show(self):
     today = day_in_greece()
@@ -42248,22 +42670,21 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="/alice/"', page)
 
   def test_the_phone_of_an_athlete(self):
-    """The same rule as for the WhatsApp button everywhere else."""
+    """Whoever has them sees it, whatever club they are in themselves, for as long as they do."""
     self.runners_and_riders(day_in_greece())
     ann = self.model.User.get_by('username', 'ann')
     ann.phone = '+306900000000'
     ann.put()
     self.open_academy()
-    for clubs, chat in (
-      ([], 'https://wa.me/?text='),
-      (['tennis'], 'https://wa.me/306900000000?text='),
-    ):
-      self.login(self.admin)
-      self.save_member(self.alice, clubs=clubs)
-      self.login(self.alice)
-      for path in (self.BENCH, self.BENCH + 'ann/'):
-        self.assertIn('href="%s' % chat, self.page(path))
-        self.assertEqual('306900000000' in self.page(path), bool(clubs))
+    self.save_member(self.alice, clubs=[])
+    self.login(self.alice)
+    for path in (self.BENCH, self.BENCH + 'ann/'):
+      self.assertIn('href="https://wa.me/306900000000?text=', self.page(path))
+    self.login(self.admin)
+    self.give('academy', None)
+    self.login(self.alice)
+    self.assertFalse(self.stored(self.alice).sees_phone_of(ann))
+    self.assertNotIn('306900000000', self.page('/ann/'))
 
   def test_a_closed_page_tells_the_bench_nothing(self):
     """Only a log that anybody may open says who runs on a mountain."""
