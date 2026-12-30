@@ -1,0 +1,151 @@
+## THE DAILY PEEL (poker_news.py, control/poker_news.py): a sheet of it, the ones on the bar of
+## the pub, and what happened on a night, line by line. The looks are in poker-news.css.
+# import 'macro/persona.html' as cast with context
+# from 'macro/poker_door.html' import sign, street
+
+## The photo. Whoever won stands in front, and without a winner they are in two rows. The one
+## of the pub is the pub.
+# macro photo(paper)
+  # set others = paper.faces|reject('eq', paper.star)|list
+  # set front = [paper.star] if paper.star else others[:(others|length + 1) // 2] if others|length > 3 else others
+  # set back = others if paper.star else others[front|length:]
+  <div class="peel-photo {{'is-pub' if not paper.date}}" aria-hidden="true">
+    # if paper.date
+      # for row in [back, front]
+        # if row
+          <span class="peel-row {{'is-star' if paper.star and loop.last}}" style="--faces: {{row|length}}">{% for persona in row %}{{cast.face(persona)}}{% endfor %}</span>
+        # endif
+      # endfor
+      # if not paper.faces
+        <span class="peel-nobody bi bi-camera-video-off-fill"></span>
+      # endif
+    # else
+      <svg class="pdoor-scene" viewBox="72 -26 354 221" preserveAspectRatio="xMidYMax slice">{{street()}}</svg>
+      {{sign()}}
+    # endif
+  </div>
+# endmacro
+
+## One sheet. url: where a tap on it leads, for a paper on the bar. big: with all that it says,
+## and then there is nothing more to read in one with no lines.
+# macro sheet(paper, url='', big=false)
+  <article class="peel {{'is-big' if big}}">
+    <p class="peel-mast"><b>The Daily Peel</b> <span>{{paper.over}}</span></p>
+    <p class="peel-line"><span>New York</span> {% if paper.date %}<span>{{paper.date}}</span> {% endif %}<span>25¢</span></p>
+    # if url
+      <h3 class="peel-head">{% if big and not paper.lines %}{{paper.head}}{% else %}<a href="{{url}}">{{paper.head}}</a>{% endif %}</h3>
+    # else
+      <h1 class="peel-head">{{paper.head}}</h1>
+    # endif
+    {{photo(paper)}}
+    <div class="peel-text">
+      <p class="peel-lead">{{paper.lead}}</p>
+      # if big
+        # for text in paper.text
+          <p>{{text}}</p>
+        # endfor
+        # if paper.quote
+          <blockquote><q>{{paper.quote}}</q> <cite>{{poker_owner}}</cite></blockquote>
+        # endif
+        # if paper.facts
+          <ul class="peel-facts">
+            # for number, what in paper.facts
+              <li><b>{{number}}</b> {{what}}</li>
+            # endfor
+          </ul>
+        # endif
+        # if paper.names and not url
+          <p class="peel-names"><b>{{_('Στη φωτογραφία')}}:</b> {{paper.names}}.</p>
+        # endif
+      # endif
+      # if url and paper.lines
+        <p class="peel-more" aria-hidden="true">{{_('Διάβασε τι έγινε')}} <span class="bi bi-arrow-right"></span></p>
+      # endif
+    </div>
+  </article>
+# endmacro
+
+## The big night that is still to come, for whoever has a place in it: its front page is kept
+## for what is going to happen.
+# macro held(night, name, when)
+  <article class="peel is-big is-held">
+    <p class="peel-mast"><b>The Daily Peel</b> <span>HOLD THE FRONT PAGE</span></p>
+    <p class="peel-line"><span>New York</span> <span>{{when}}</span> <span>25¢</span></p>
+    <h3 class="peel-head"><a href="{{url_for('poker_night', ref=night.ref)}}">{{_('Ξανά μαζί. Δεν νοιάζει κανέναν.')}}</a></h3>
+    <div class="peel-photo" aria-hidden="true"><span class="peel-nobody">PHOTO TO COME</span></div>
+    <div class="peel-text">
+      <p class="peel-lead">{{_('Μετά από τόσα χρόνια, η παλιοπαρέα κατεβαίνει τα ίδια σκαλιά. Το πρωτοσέλιδο μένει κενό, μέχρι να τα ξανανέβει και ο τελευταίος.')}}</p>
+      <ul class="peel-facts"><li><b>{{night.players|length}}</b> {{_('μέσα')}}</li></ul>
+      <p class="peel-more" aria-hidden="true">{{_('Παίζεται τώρα') if night.status == 'live' else name}} <span class="bi bi-arrow-right"></span></p>
+    </div>
+  </article>
+# endmacro
+
+## All of them on the bar: the last one is spread open, and the others are next to each other.
+# macro bar(papers, coming=none, name='', when='')
+  <section class="peel-bar" id="news">
+    <h2>{{_('Τα νέα στην μπάρα')}}</h2>
+    # if coming
+      {{held(coming, name, when)}}
+    # else
+      {{sheet(papers[0], url_for('poker_edition', ref=papers[0].ref), big=true)}}
+    # endif
+    # set rest = papers if coming else papers[1:]
+    # if rest
+      <div class="peel-rest">
+        # for paper in rest
+          {{sheet(paper, url_for('poker_edition', ref=paper.ref))}}
+        # endfor
+      </div>
+    # endif
+  </section>
+# endmacro
+
+## A time in the digits of 24, that stands still.
+# macro led(time)
+  <time class="clock24" datetime="{{time}}" aria-label="{{time}}"><span data-led>{{time[:2]}}</span><i></i><span data-led>{{time[3:]}}</span></time>
+# endmacro
+
+## What happened, the way that a day goes by in 24.
+# macro log(paper)
+  <section class="peel-log">
+    <h2>{{_('Όπως έγινε')}}</h2>
+    <p class="peel-hours">{{_('Όλα έγιναν από τις')}} {{led(paper.hours[0])}} {{_('ως τις')}} {{led(paper.hours[1])}}</p>
+    <ol>
+      # for line in paper.lines
+        <li class="is-{{line.kind}}">
+          {{led(line.time)}}
+          <p>{{line.text}}</p>
+          # if line.place
+            <b class="peel-place">#{{line.place}}</b>
+          # endif
+          # if line.faces
+            <span class="peel-who" aria-hidden="true">{% for persona in line.faces %}{{cast.face(persona)}}{% endfor %}</span>
+          # endif
+        </li>
+      # endfor
+    </ol>
+  </section>
+# endmacro
+
+## How a tournament ended.
+# macro table(paper)
+  <section class="story-card peel-table">
+    <h2>{{_('Πώς τερμάτισαν')}}</h2>
+    <ol>
+      # for row in paper.table
+        <li>
+          <b>{{row.place}}</b>
+          # if row.face
+            <a href="{{url_for('persona', key=row.face.key)}}">{{cast.portrait(row.face)}} <span>{{row.name}}</span></a>
+          # else
+            <span class="peel-stranger"><span class="bi bi-person-fill" aria-hidden="true"></span> <span>{{row.name}}</span></span>
+          # endif
+          # if row.change is not none and row.face
+            <em class="{{'is-up' if row.change > 0 else 'is-down' if row.change < 0}}">{{'%+d'|format(row.change)}} Elo</em>
+          # endif
+        </li>
+      # endfor
+    </ol>
+  </section>
+# endmacro

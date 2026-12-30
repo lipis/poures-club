@@ -543,6 +543,15 @@ def reopen(night_db):
   night_db.closed = None
 
 
+def let_out(night_db, out):
+  """Whether everybody can read the story of a night from now on (poker_news.py)."""
+
+  def write(db):
+    db.leaked = out
+
+  save_change(night_db.key, write)
+
+
 ###############################################################################
 # Nights nobody closed (Lipis, 2026-12-25: "if nobody touches the thing, they
 # just assume that everything ended")
