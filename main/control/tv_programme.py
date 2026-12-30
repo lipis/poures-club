@@ -158,7 +158,7 @@ def ticker(viewer, ready):
     one = tv_spots.spot_of(kind, viewer)
     if one and one.news:
       where = tv_guide.TENNIS if one.club in (None, clubs.TENNIS) else tv_guide.CLUBS
-      found[where].append((CLUB_NAMES.get(one.club, ''), one.news))
+      found[where].append((_(CLUB_NAMES[one.club]) if one.club else '', one.news))
   top = ' · '.join('%d. %s' % (db.place, name_of(db)) for db in ranked()[:3])
   if top:
     found[tv_guide.TENNIS].append(('No. 1', top))
