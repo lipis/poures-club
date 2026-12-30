@@ -83,9 +83,11 @@ def say_in(key):
 
 def take_out(member_db, key):
   """The caller saves. Out of Tennis they are off the ranking too, and their matches and
-  Elo stay. Owners always stay in the club they own."""
-  if key in member_db.owns:
+  Elo stay. Whoever runs a club always stays in it. If they were only asked to, that goes with
+  it."""
+  if key in member_db.open_clubs:
     return
+  branches.BRANCHES[key].put(member_db, False)
   if key == clubs.TENNIS:
     member_db.take_off_ranking()
   else:
@@ -134,8 +136,9 @@ app.jinja_env.globals['as_founder'] = as_founder
 
 def hand_over_page(me, key, to_key):
   """The tap of whoever runs the club on "Make captain", after the confirm."""
-  # A captain gives away their own; founders and admins move it from whoever has it.
-  from_db = me if key in me.owns else captain_of(key)
+  # A captain gives away their own; founders and admins move it from whoever has it, also from
+  # somebody who hasn't signed for it yet.
+  from_db = me if key in me.owns else branches.BRANCHES[key].holder()
   from_key = from_db.key if from_db else None
   if hand_over(key, from_key, to_key):
     branch_talk.queue_given(branches.BRANCHES[key], to_key.get(), me)

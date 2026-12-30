@@ -3612,6 +3612,7 @@ class AppTest(unittest.TestCase):
     rooms = {'/slam/new/', '/stoixismash/office/', '/clubs/chess/arbiter/'}
     rooms.add('/clubs/bulldogs/demo/evenings/new/')
     rooms.add('/summits/new/')  # and whoever runs the summits finds this one
+    rooms.add('/jobs/')  # the page of the clubs has the way there while there is an open position
     self.assertEqual(forgotten, {'/signin/', '/tv/window/'} | rooms)
 
   # Every run of one member -----------------------------------------------------
@@ -7789,19 +7790,19 @@ class AppTest(unittest.TestCase):
     maker, singer = self.with_a_band()
     self.assertEqual(branches.holder('music').key, singer.key)
     card = self.card(room)
-    self.assertIn('Λες ναι στο τέλος της εκπαίδευσης.', card)
+    self.assertIn('Το συμβόλαιό σου', card)
     self.assertIn('/branches/music/#step-phone', card)
     self.assertIn('/branches/music/say/', card)
     self.learn('music', singer)
     card = self.card(room)
-    self.assertIn('Τους διάβασες στις', card)
+    self.assertIn('Το υπέγραψες στις', card)
     self.assertNotIn('/branches/music/#', card)
     self.login(maker)
     card = self.card(room)
     self.assertIn('Μουσικός διευθυντής: οι κανόνες', card)
     self.assertNotIn('<form', card)
     page = self.page(admin)
-    for text in ('href="%s"' % room, 'Read the rules on', 'It goes with the page of the band.'):
+    for text in ('href="%s"' % room, 'Signed on', 'It goes with the page of the band.'):
       self.assertIn(text, page)
     self.assertNotIn('Take it back', page)
     self.assertEqual(self.client.post(admin, data={'to': ''}).status_code, 404)
@@ -7816,7 +7817,7 @@ class AppTest(unittest.TestCase):
       for path in lists:
         self.assertNotIn(name, self.page(path), path)
       self.login(self.alice)
-      for path in ('/branches/music/read/', '/branches/music/say/'):
+      for path in ('/branches/music/sign/', '/branches/music/say/'):
         self.assertEqual(self.client.post(path, data={'text': 'Hello?'}).status_code, 404)
     # Without its file there is no room to open.
     self.login(maker)
@@ -11107,8 +11108,8 @@ class AppTest(unittest.TestCase):
     self.addCleanup(clock.stop)
 
   def stop_the_clock(self, rules, *pages):
-    """From now on only later() moves it, for a module and those with its pages: what it
-    has to say goes out when it is due."""
+    """From now on only later() moves it, for a module and those with its pages: what they
+    have to say goes out when it is due."""
     from unittest import mock
 
     self.now, self.due = datetime.utcnow(), []
@@ -11120,9 +11121,10 @@ class AppTest(unittest.TestCase):
       clock = mock.patch.object(module, 'datetime', wraps=datetime)
       clock.start().utcnow.side_effect = lambda: self.now
       self.addCleanup(clock.stop)
-    tasks = mock.patch.object(rules, 'deferred')
-    tasks.start().defer.side_effect = defer
-    self.addCleanup(tasks.stop)
+      if hasattr(module, 'deferred'):
+        tasks = mock.patch.object(module, 'deferred')
+        tasks.start().defer.side_effect = defer
+        self.addCleanup(tasks.stop)
 
   def later(self, minutes=0, seconds=0):
     """The time moves on. Returns who heard what in the meantime."""
@@ -13207,7 +13209,7 @@ class AppTest(unittest.TestCase):
     say = lambda pub: self.client.post('/clubs/bulldogs/pub/', data={'pub': pub})
     typed = lambda: self.model.Config.get_master_db().bulldogs_pub
     self.assertIn(box, self.as_seen_by(self.rex, room))
-    self.assertIn('Το βλέπουν μόνο τα μέλη.', self.page(room))
+    self.assertIn('Το βλέπουν μόνο τα μέλη.', self.page('/branches/bulldogs/'))
     self.assertTrue(say('  %s ' % self.PUB).location.endswith(room + '#pub'))
     self.assertEqual(typed(), self.PUB)
     self.assertIn('value="The Fox &amp; the Barrel, Made-up Street 12"', self.page(room))
@@ -15717,7 +15719,7 @@ class AppTest(unittest.TestCase):
     greek = '[α-ωά-ώΑ-ΩΆ-Ώ]'
     for branch in branches.BRANCHES.values():
       self.assertTrue(branch.can and branch.cannot and branch.asks, branch.key)
-      for text in (branch.name, branch.title, *branch.can, *branch.cannot, *branch.asks):
+      for text in (branch.name, branch.title, branch.small, *branch.lines):
         if re.search(greek, text):
           for lang in i18n.LANGUAGES[1:]:
             with self.app.test_request_context(headers={'Cookie': 'lang=%s' % lang}):
@@ -15725,12 +15727,13 @@ class AppTest(unittest.TestCase):
       for text in (branch.nobody, branch.first, branch.detail):  # for the admins
         self.assertNotRegex(text, greek)
 
-  def test_the_rules_are_in_the_room_of_every_branch(self):
+  def test_the_contract_is_in_the_room_of_every_branch(self):
+    """For whoever has it. Whoever else may do the same has the rules in there."""
     import branches
     import clubs
 
     self.the_listener()
-    self.login(self.admin)
+    self.give_word(self.admin)
     for key, branch in branches.BRANCHES.items():
       if not branch.shows_to(self.admin):
         continue
@@ -15743,14 +15746,22 @@ class AppTest(unittest.TestCase):
         room = branch.url()
       self.login(user_db)
       card = self.card(room)
-      self.assertIn('Οι κανόνες σου', card, key)
+      self.assertIn('Το συμβόλαιό σου', card, key)
+      self.assertIn('href="/branches/%s/"' % key, card, key)
+      self.assertNotIn('branch-lists', card, key)
       self.assertIn('name="text"', card, key)
       self.client.get('/lang/en/')
       self.assertNotRegex(self.card(room), '[α-ωά-ώ]', key)
       self.client.get('/lang/el/')
       # And from there back to it.
-      back = self.client.post('/branches/%s/read/' % key, data={'next': room})
+      said = {'text': 'Hello', 'next': room}
+      back = self.client.post('/branches/%s/say/' % key, data=said)
       self.assertTrue(back.location.endswith(room), (key, back.location))
+      self.login(self.admin)
+      card = self.card(room)
+      self.assertIn(': οι κανόνες', card, key)
+      self.assertIn('branch-lists', card, key)
+      self.assertNotIn('Το συμβόλαιό σου', card, key)
 
   def doors(self, path):
     """The back doors on a page of the site, by where they lead."""
@@ -15828,9 +15839,9 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.stored(self.alice).branches, ['cafe'])
     self.assertEqual((holder(), runs(self.alice), runs(self.admin)), ('alice', True, True))
     page = self.page('/admin/branches/cafe/')
-    self.assertIn('Alice has it now.', page)
-    self.assertIn('Read the rules on', page)
-    self.assertIn('Knows the rules', self.page('/admin/branches/'))
+    self.assertIn('Το καφενείο: the contract of Alice is ready.', page)
+    self.assertIn('Signed on', page)
+    self.assertIn('Signed on', self.page('/admin/branches/'))
     self.assertIn('href="/admin/branches/cafe/"', self.page('/admin/user/2/update/'))
     # It moves, and never doubles. The Undo puts both of them back.
     self.give('cafe', self.bob)
@@ -15878,18 +15889,25 @@ class AppTest(unittest.TestCase):
     import branch_talk
 
     self.a_branch()
-    self.stop_the_clock(branch_talk)
+    self.stop_the_clock(branch_talk, 'hiring', 'control.training')
     self.bob.lang = 'en'
     self.bob.put()
     self.login(self.admin)
     self.give('cafe', self.alice, learnt=False)
     self.assertEqual(self.later(minutes=9), [])
     self.assertEqual(self.later(minutes=2), [('alice', 'Ιδιοκτήτης: Το καφενείο')])
-    self.assertIn('Σου το έδωσε: Admin. Πρώτα λίγα βήματα', self.heard[0].body)
+    waits = 'Σου το έδωσε: Admin. Το συμβόλαιό σου σε περιμένει για υπογραφή.'
+    self.assertEqual(self.heard[0].body, waits)
     self.assertEqual(self.heard[0].url, '/branches/cafe/')
-    # Whoever knows it already goes straight in.
-    self.give('cafe', None)
-    self.learn('cafe', self.alice)
+    # Whoever has opened it by then, or said no to it, got there from its link.
+    for tap in ('opened/', 'no/'):
+      self.give('cafe', None)
+      self.give('cafe', self.alice, learnt=False)
+      self.login(self.alice)
+      self.client.post('/branches/cafe/' + tap)
+      self.login(self.admin)
+      self.assertEqual(self.later(minutes=11), [], tap)
+    # Whoever has nothing to sign first goes straight in.
     self.give('cafe', self.alice)
     self.assertEqual(self.later(minutes=11), [('alice', 'Ιδιοκτήτης: Το καφενείο')])
     self.assertEqual(self.heard[0].body, 'Σου το έδωσε: Admin.')
@@ -15911,64 +15929,69 @@ class AppTest(unittest.TestCase):
     self.assertIn('νέος αρχηγός', self.heard[0].title)
     self.assertEqual(self.heard[0].url, '/clubs/tennis/manage/')
 
-  def test_the_rules_are_open_until_they_are_read(self):
+  def test_a_new_rule_asks_for_another_signature(self):
+    """What is new in it has a mark, and nothing closes until they sign again."""
     from unittest import mock
 
     import branches
 
-    room, read = '/clubs/tennis/manage/', '/branches/tennis/read/'
-    # Whoever wrote them has no training to say yes in.
-    listener = self.the_listener()
-    self.login(self.admin)
-    self.give('tennis', listener, learnt=False)
-    self.login(listener)
-    card = self.card(room)
-    self.assertIn('<details class="branch-rules" open>', card)
-    self.assertIn('Διάβασέ τους μία φορά', card)
-    self.client.post(read, data={'next': room})
-    self.assertNotIn(read, self.card(room))
-    # For the rest that is where they read them.
+    room, path = '/clubs/tennis/manage/', '/branches/tennis/'
+    self.the_listener()
     self.login(self.admin)
     self.give('tennis', self.alice)
     self.login(self.alice)
-    card = self.card(room)
-    self.assertIn('Τρέχεις τα Slam', card)
-    self.assertNotIn('open>', card)
-    self.assertNotIn(read, card)
-    self.assertIn('Τους διάβασες στις', card)
-    self.login(self.admin)
-    self.assertIn('Knows the rules', self.page('/admin/branches/'))
-    self.assertIn('Read the rules on', self.page('/admin/branches/tennis/'))
-    # Another rule, and they are open again.
-    tennis = branches.BRANCHES['tennis']
-    self.login(self.alice)
-    with mock.patch.object(tennis, 'asks', (*tennis.asks, 'Τα δίχτυα τα πληρώνει ο αρχηγός.')):
-      card = self.card(room)
-      self.assertIn('open>', card)
-      self.assertIn('Κάτι άλλαξε από την τελευταία φορά.', card)
-      self.assertIn('Τα δίχτυα', card)
-      self.login(self.admin)
-      self.assertIn('Hasn’t read the rules yet', self.page('/admin/branches/'))
-      self.assertIn('Hasn’t read the rules yet', self.page('/admin/branches/tennis/'))
-      self.login(self.alice)
-      self.client.post(read, data={'next': room})
-      self.assertNotIn('open>', self.card(room))
+    self.assertIn('Το υπέγραψες στις', self.card(room))
+    page = self.training_page('tennis')
+    for text in ('Είσαι στην ομάδα', 'Τρέχεις τα Slam', 'hire-hand">Alice<', 'Υπογράφηκε'):
+      self.assertIn(text, page)
+    self.assertNotIn('Υπογράφω', page)
 
-    # Who can do the same without being the captain has them folded, with nothing to say yes to.
+    tennis = branches.BRANCHES['tennis']
+    rule = 'Τα δίχτυα τα πληρώνει ο αρχηγός.'
+    self.run_tasks()
+    self.heard.clear()
+    with mock.patch.object(tennis, 'asks', (*tennis.asks, rule)):
+      self.assertIn('Κάτι άλλαξε από τότε που υπέγραψες.', self.card(room))
+      page = self.training_page('tennis')
+      self.assertIn('Κάτι άλλαξε', page)
+      self.assertEqual(re.findall('<b>Νέο</b> (.*?)</span>', page), [rule])
+      self.assertIn('Υπογράφω ξανά', page)
+      self.assertNotIn('Όχι, ευχαριστώ', page)
+      self.assertIsNone(self.line())
+      self.assertTrue(branches.runs(self.stored(self.alice), 'tennis'))
+      self.login(self.admin)
+      self.assertIn('Has to sign again', self.page('/admin/branches/'))
+      self.assertIn('a rule has changed since. The room stays open.', self.page('/admin' + path))
+      self.login(self.alice)
+      self.client.post(path + 'sign/')
+      page = self.training_page('tennis')
+      self.assertIn('Είσαι στην ομάδα', page)
+      self.assertNotIn('<b>Νέο</b>', page)
+    self.run_tasks()
+    self.assertEqual(self.heard, [])  # nobody has to know
+    # One rule less has nothing to mark, but it isn't what they signed.
+    with mock.patch.object(tennis, 'asks', tennis.asks[1:]):
+      page = self.training_page('tennis')
+      self.assertIn('Υπογράφω ξανά', page)
+      self.assertNotIn('<b>Νέο</b>', page)
+
+  def test_the_rules_for_whoever_has_no_contract(self):
+    """The one who gives them, and who can do the same without being the captain."""
+    room = '/clubs/tennis/manage/'
+    listener = self.the_listener()
+    self.login(self.admin)
+    self.give('tennis', listener, learnt=False)
     self.bob.founder = True
     self.bob.put()
-    for user_db in (self.bob, self.admin):
+    for user_db in (listener, self.bob, self.admin):
       self.login(user_db)
       card = self.card(room)
       self.assertIn('Αρχηγός: οι κανόνες', card)
-      self.assertNotIn('open>', card)
+      self.assertIn('Τρέχεις τα Slam', card)
       self.assertNotIn('<form', card)
-      self.assertEqual(self.client.post(read).status_code, 404)
+      self.assertEqual('το μπορείς κι εσύ' in card, user_db is not listener)
+    # They are nobody's business outside of it.
     self.login(self.carol)
-    self.assertEqual(self.client.post(read).status_code, 404)
-    self.assertEqual(self.client.post('/branches/nope/read/').status_code, 404)
-    self.assertEqual(self.stored(self.carol).rules_read, {})
-    # The rules of a branch are nobody's business outside of it.
     self.a_branch()
     self.assertNotIn('branch-card', self.page('/clubs/'))
 
@@ -17563,7 +17586,7 @@ class AppTest(unittest.TestCase):
     self.give('cafe', self.alice)
     self.give('tennis', self.alice, learnt=False)
     self.login(self.alice)
-    self.did('tennis', 'can')
+    self.did('tennis', 'members')
     self.client.post('/branches/cafe/say/', data={'text': 'The coffee is cold.'})
     # One account of two: the other one has them from now on.
     self.login(self.admin)
@@ -17579,7 +17602,7 @@ class AppTest(unittest.TestCase):
     # With what she knows by now, and nothing locks.
     training = self.stored(self.carol).training
     self.assertIn('done', training['cafe'])
-    self.assertEqual(training['tennis'], {'did': ['can']})
+    self.assertEqual(training['tennis'], {'did': ['members']})
     self.assertTrue(branches.runs(self.stored(self.carol), 'tennis'))
     [note_db] = self.model.BranchNote.query()
     self.assertEqual(note_db.user_key, self.carol.key)
@@ -17618,7 +17641,7 @@ class AppTest(unittest.TestCase):
     found = re.search(r'<div class="training-line">.*?</form>', page.text, flags=re.S)
     return found and found[0]
 
-  def test_a_new_role_opens_with_the_yes_to_its_rules(self):
+  def test_a_new_role_opens_with_a_signature(self):
     import clubs
 
     room, path = '/clubs/tennis/manage/', '/branches/tennis/'
@@ -17628,20 +17651,20 @@ class AppTest(unittest.TestCase):
     runs = lambda: clubs.runs(self.stored(self.alice), 'tennis')
     out = {'user_id': self.carol.key.id(), 'action': 'remove'}
     steps = self.steps_of('tennis')
-    self.assertEqual(steps, ['phone', 'can', 'members', 'message', 'umpire', 'rules'])
-    # The yes is the last one, and until then every way in leads to the training.
+    self.assertEqual(steps, ['phone', 'members', 'message', 'umpire', 'rules'])
+    # The contract is the last one, and until it is signed every way in leads to the training.
     for done, step in enumerate(steps[:-1]):
       self.assertFalse(runs(), step)
       self.assertEqual(self.client.get(room).location, path)
       self.assertEqual(self.client.post(room, data=out).status_code, 403)
       self.assertIn('href="%s"><span class="bi bi-lock-fill"' % path, self.page('/'))
       page = self.training_page('tennis')
-      self.assertIn('%d από 6' % done, page)
-      left = 5 - done
+      self.assertIn('%d από 5' % done, page)
+      left = 4 - done
       say = 'Μένουν %d βήματα πριν' % left if left > 1 else 'Μένει 1 βήμα πριν'
       self.assertIn(say, page)
       self.assertNotIn('Πού είναι στ’ αλήθεια', page)
-      back = self.client.post(path + 'accept/')
+      back = self.client.post(path + 'sign/', data={'text': 'Now?'})
       self.assertEqual(back.location, '%s#step-%s' % (path, step))
       self.did('tennis', step, step)  # the second one is a slow phone
       done_already = 'training-step is-done [^"]*" id="step-%s"' % step
@@ -17649,32 +17672,37 @@ class AppTest(unittest.TestCase):
     for wrong in ('rules', 'nope', ''):
       response = self.client.post(path + 'did/', data={'step': wrong})
       self.assertEqual(response.status_code, 400, wrong)
-    self.assertNotIn('πριν από αυτό', self.training_page('tennis'))
+    page = self.training_page('tennis')
+    self.assertNotIn('πριν από αυτό', page)
+    self.assertIn('Σε θέλουμε στην ομάδα', page)
     self.assertFalse(runs())
-    self.client.post(path + 'accept/')
+    self.client.post(path + 'sign/')
 
-    # All of it opens, and the rules are read.
+    # All of it opens.
     self.assertTrue(runs())
     page = self.training_page('tennis')
-    self.assertIn('Όλα στα χέρια σου', page)
+    self.assertIn('Είσαι στην ομάδα', page)
     self.assertIn('href="%s"><span class="bi bi-door-open-fill"' % room, page)
     self.assertIn('href="%s#send">Πού είναι στ’ αλήθεια' % room, page)
-    self.assertNotIn('Δέχομαι', page)
+    self.assertNotIn('Υπογράφω', page)
     card = self.card(room)
-    self.assertIn('Τους διάβασες στις', card)
-    self.assertNotIn('Η εκπαίδευσή σου', card)
+    self.assertIn('Το υπέγραψες στις', card)
     self.assertEqual(self.doors('/'), [room])
     day = day_in_greece().isoformat()
     self.assertEqual(self.stored(self.alice).training['tennis']['done'], day)
     self.assertEqual(self.client.post(room, data=out).status_code, 302)
-    # Whoever loses it and gets it again knows it already.
+    # Whoever loses it and gets it again knows it already, and has only to sign.
     self.login(self.admin)
     self.give('tennis', None)
     self.assertFalse(runs())
     self.give('tennis', self.alice, learnt=False)
+    self.assertFalse(runs())
+    self.login(self.alice)
+    self.assertIn('4 από 5', self.training_page('tennis'))
+    self.client.post(path + 'sign/')
     self.assertTrue(runs())
 
-  def test_nothing_of_a_role_is_theirs_before_the_yes(self):
+  def test_nothing_of_a_role_is_theirs_before_they_sign(self):
     """All of them, by their own room and by whatever else asks whether it is theirs."""
     import academy
     import bets
@@ -17690,7 +17718,7 @@ class AppTest(unittest.TestCase):
       'tennis': [slam_store.is_captain, bets.can_set],
       'poker': [poker_store.runs_club, door],
       'stoixismash': [chips.runs_it, lambda user_db: user_db.runs_smash],
-      'academy': [academy.runs_garmin],
+      'academy': [academy.runs_garmin, academy.manages],
       'academy-tennis': [academy.runs_tennis],
     }
     one = self.member_of('one', *clubs.KEYS)
@@ -17711,19 +17739,26 @@ class AppTest(unittest.TestCase):
       self.login(self.admin)
       self.assertEqual(self.give(key, user_db, 'Hilltown', learnt=False).status_code, 302, key)
       may = [branch.is_run_by, *rights.get(key, [])]
-      with self.app.test_request_context('/'):
-        room = branch.url()
+
+      def room(branch=branch):
+        with self.app.test_request_context('/'):
+          return branch.url()
+
       with self.subTest(branch=key):
         self.assertEqual([right(now()) for right in may], [False] * len(may))
         self.assertTrue(branch.is_locked(now()))
         self.assertIsNone(branches.runner(key))
         self.login(user_db)
-        self.assertEqual(self.client.get(room).location, '/branches/%s/' % key)
+        # The Academy itself opens with the signature.
+        locked = room()
+        self.assertEqual(bool(locked), key != 'academy')
+        if locked:
+          self.assertEqual(self.client.get(locked).location, '/branches/%s/' % key)
         self.learn(key, user_db)
         self.assertEqual([right(now()) for right in may], [True] * len(may))
         self.assertFalse(branch.is_locked(now()))
         self.assertEqual(branches.runner(key).key, user_db.key)
-        self.assertEqual(self.client.get(room).status_code, 200)
+        self.assertEqual(self.client.get(room()).status_code, 200)
 
   def test_whoever_had_a_role_before_keeps_it_open(self):
     """Nobody loses what they run in the middle of something, and there is no hurry."""
@@ -17738,17 +17773,18 @@ class AppTest(unittest.TestCase):
     page = self.training_page('poker')
     self.assertIn('Η πίσω πόρτα σου είναι ήδη ανοιχτή και μένει ανοιχτή.', page)
     self.assertIn('href="%s#send">Πού είναι στ’ αλήθεια' % room, page)
-    self.assertIn('Η εκπαίδευσή σου', self.card(room))
-    self.assertIn('6 βήματα. Πρώτα: Άνοιξε τις ειδοποιήσεις', self.line())
+    self.assertIn('Το συμβόλαιό σου', self.card(room))
+    self.assertIn('5 βήματα. Πρώτα: Άνοιξε τις ειδοποιήσεις', self.card(room))
+    self.assertIn('5 βήματα. Πρώτα: Άνοιξε τις ειδοποιήσεις', self.line())
     steps = self.steps_of('poker')
-    self.did('poker', *steps[:2])
-    self.assertIn('2 από 6. Μετά: Πες ναι σε κάποιον στην πόρτα', self.line())
+    self.did('poker', *steps[:1])
+    self.assertIn('1 από 5. Μετά: Πες ναι σε κάποιον στην πόρτα', self.line())
     self.assertEqual(self.client.get(room).status_code, 200)
-    self.did('poker', *steps[2:-1])
-    self.assertIn('5 από 6. Μετά: Πες ναι στους κανόνες', self.line())
-    self.client.post('/branches/poker/accept/')
+    self.did('poker', *steps[1:-1])
+    self.assertIn('4 από 5. Μετά: Υπόγραψε το συμβόλαιο', self.line())
+    self.client.post('/branches/poker/sign/')
     self.assertIsNone(self.line())
-    self.assertIn('Τα έκανες όλα', self.training_page('poker'))
+    self.assertIn('Είσαι στην ομάδα', self.training_page('poker'))
     # Nor does it lock for whoever gets it back with an Undo.
     self.bob.clubs = ['poker']
     self.bob.owns = ['chess']
@@ -17780,7 +17816,7 @@ class AppTest(unittest.TestCase):
     import slam_store
 
     listener = self.the_listener()
-    self.stop_the_clock(branch_talk, 'control.branch', 'control.training')
+    self.stop_the_clock(branch_talk, 'hiring', 'control.training')
     self.login(self.admin)
     self.give('tennis', self.alice, learnt=False)
     self.give('stoixismash', listener, learnt=False)
@@ -17805,7 +17841,7 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(self.line())
     tomorrow = day_in_greece() + timedelta(days=1)
     with mock.patch.object(slam_store, 'today', return_value=tomorrow):
-      self.assertIn('1 από 6', self.line())
+      self.assertIn('1 από 5', self.line())
     # Nobody else has one, the one who wrote the rules too.
     for user_db in (listener, self.admin, self.bob):
       self.login(user_db)
@@ -17836,14 +17872,17 @@ class AppTest(unittest.TestCase):
     self.alice.owns = ['tennis', 'chess', 'agents']
     self.alice.put()
     self.login(self.alice)
-    self.did('tennis', 'phone', 'can', 'members', 'message', 'umpire')
-    self.client.post('/branches/tennis/accept/')
-    self.assertIn('2 από 5', self.training_page('chess'))
-    self.assertIn('1 από 5', self.training_page('agents'))  # they come with an invitation
-    self.assertIn('Μένει και: Agents', self.training_page('tennis').replace('Σκάκι', 'Agents'))
-    self.did('chess', 'phone', 'can')
-    self.client.post('/branches/chess/accept/')
-    self.assertIn('Όλα στα χέρια σου', self.training_page('chess'))
+    self.did('tennis', 'phone', 'members', 'message', 'umpire')
+    self.client.post('/branches/tennis/sign/')
+    self.assertIn('2 από 4', self.training_page('chess'))
+    self.assertIn('1 από 4', self.training_page('agents'))  # they come with an invitation
+    # From one contract to the others.
+    page = self.training_page('tennis')
+    for key, name in (('chess', 'Πρώτη σκακιέρα · Σκάκι'), ('agents', 'Root · Agents')):
+      self.assertRegex(page, r'href="/branches/%s/">.*?</span> %s</a>' % (key, name))
+    self.did('chess', 'phone')
+    self.client.post('/branches/chess/sign/')
+    self.assertIn('Είσαι στην ομάδα', self.training_page('chess'))
 
   def test_a_phone_that_rings_is_a_step_already(self):
     self.alice.owns = ['tennis']
@@ -17852,10 +17891,10 @@ class AppTest(unittest.TestCase):
     self.assertIn('data-step-phone', self.training_page('tennis'))
     self.subscribe(self.alice)
     page = self.training_page('tennis')
-    self.assertIn('1 από 6', page)
+    self.assertIn('1 από 5', page)
     self.assertNotIn('data-step-phone', page)
     self.login(self.admin)
-    self.assertIn('1 of 6 steps', self.page('/admin/branches/'))
+    self.assertIn('1 of 5 steps', self.page('/admin/branches/'))
 
   def test_a_step_that_somebody_did_not_get(self):
     import branch_talk
@@ -17910,28 +17949,30 @@ class AppTest(unittest.TestCase):
     import branches
 
     self.a_branch(shows_to=lambda self, admin_db: branches.listens(admin_db))
-    path, taps = '/branches/tennis/', ('did/', 'accept/', 'ask/')
+    path, taps = '/branches/tennis/', ('did/', 'opened/', 'sign/', 'no/', 'again/', 'ask/')
     self.login(self.admin)
     page = self.training_page('tennis')  # it is nobody's yet
     self.assertIn('Έτσι το βλέπει όποιος το έχει.', page)
     self.give('tennis', self.alice, learnt=False)
-    self.assertIn('0 από 6', self.training_page('tennis'))
+    self.assertIn('0 από 5', self.training_page('tennis'))
     for tap in taps:
-      response = self.client.post(path + tap, data={'step': 'can'})
+      response = self.client.post(path + tap, data={'step': 'members'})
       self.assertEqual(response.status_code, 404, tap)
     self.assertEqual(self.client.get('/branches/cafe/').status_code, 404)
     self.assertEqual(self.client.get('/branches/nope/').status_code, 404)
     page = self.page('/admin/branches/tennis/')
-    self.assertIn('0 of 6 steps. The room is locked until the last one', page)
+    self.assertIn('Hasn’t opened the contract yet. Until it is signed nobody else', page)
     self.assertIn('href="%s">See it as they do' % path, page)
     self.assertIn('Name an umpire in a live match', page)
-    self.assertIn('0 of 6 steps', self.page('/admin/branches/'))
+    self.assertIn('Hasn’t opened it yet', self.page('/admin/branches/'))
     self.login(self.alice)
-    self.did('tennis', 'can')
+    self.client.post(path + 'opened/')
+    self.did('tennis', 'members')
     self.assertEqual(self.client.get('/branches/chess/').status_code, 404)
     self.login(self.admin)
+    self.assertIn('1 of 5 steps', self.page('/admin/branches/'))
     page = self.page('/admin/branches/tennis/')
-    self.assertIn('1 of 6 steps', page)
+    self.assertIn('Has the contract open. 1 of 5 steps. Until it is signed', page)
     self.assertEqual(page.count('aria-label="Done"'), 1)
     # For the rest there is no such page.
     self.bob.founder = True
@@ -17940,7 +17981,8 @@ class AppTest(unittest.TestCase):
       self.login(user_db)
       self.assertEqual(self.client.get(path).status_code, 404)
       for tap in taps:
-        self.assertEqual(self.client.post(path + tap, data={'step': 'can'}).status_code, 404)
+        response = self.client.post(path + tap, data={'step': 'members'})
+        self.assertEqual(response.status_code, 404, tap)
     self.sign_out()
     self.assertIn('/signin/', self.client.get(path).location)
 
@@ -18007,6 +18049,449 @@ class AppTest(unittest.TestCase):
         main = page[page.index('<div class="training">') : page.index('<footer')]
         self.assertNotRegex(main, '[α-ωά-ώ]', (branch.key, lang))
       self.client.get('/lang/el/')
+
+  ###############################################################################
+  # Their contract, and the open positions (hiring.py)
+  ###############################################################################
+  def contract_link(self, key):
+    """The one that the admin, who is signed in, has ready to send, None when there is none."""
+    page = self.page('/admin/branches/%s/' % key)
+    found = re.search(r'data-contract-send="http://localhost([^"]+)"', page)
+    return found and found[1]
+
+  def test_a_contract_is_ready_to_send(self):
+    import branch_talk
+    import slam_store
+
+    listener = self.the_listener()
+    self.stop_the_clock(branch_talk, 'hiring', 'control.training', 'control.hiring')
+    self.alice.lang, self.alice.phone = 'en', '+306941234567'
+    self.alice.put()
+    self.login(self.admin)
+    self.assertIsNone(self.contract_link('tennis'))
+    self.give('tennis', self.alice, learnt=False)
+    link = self.contract_link('tennis')
+    self.assertRegex(link, '^/contract/[a-z0-9]{13}/$')
+    # In her language, for her own chat, with what is in it as the chat will show it.
+    page = self.page('/admin/branches/tennis/')
+    said = 'https://wa.me/306941234567?text=I%20have%20a%20contract%20for%20you.'
+    self.assertIn(said, page)
+    self.assertIn(link.replace('/', '%2F').rstrip('%2F'), page.replace('/', '%2F'))
+    self.assertIn('You have a contract', page)
+    self.assertIn('src="%scard.jpg?v=' % link, page)
+    at = slam_store.to_local(self.now + timedelta(minutes=10)).strftime('%H:%M')
+    self.assertIn('Their phone tells them too, at %s' % at, page)
+    # Once she has it open nothing has to tell her, and it can still go out again.
+    self.login(self.alice)
+    self.assertIn('data-contract-opened', self.training_page('tennis'))
+    for _ in range(2):
+      self.assertEqual(self.client.post('/branches/tennis/opened/').status_code, 204)
+    self.assertNotIn('data-contract-opened', self.training_page('tennis'))
+    self.login(self.admin)
+    page = self.page('/admin/branches/tennis/')
+    self.assertIn('Send it again', page)
+    self.assertNotIn('Their phone tells them too', page)
+    self.assertEqual(self.contract_link('tennis'), link)
+    self.assertEqual(self.later(minutes=11), [])
+    # It isn't there once it is signed, nor for the one who gives them.
+    self.learn('tennis', self.alice)
+    self.assertIsNone(self.contract_link('tennis'))
+    self.give('tennis', listener, learnt=False)
+    self.assertIn('The CEO needs no contract', self.page('/admin/branches/tennis/'))
+    self.assertIsNone(self.contract_link('tennis'))
+
+  def test_the_link_of_a_contract_opens_for_one(self):
+    self.the_listener()
+    self.login(self.admin)
+    self.give('tennis', self.alice, learnt=False)
+    link, path = self.contract_link('tennis'), '/branches/tennis/'
+    self.bob.founder = True
+    self.bob.put()
+
+    def main(page):
+      return page[page.index('<section class="contract-nothing">') : page.index('</section>')]
+
+    # Before they sign and after, and the admins see what it is.
+    for user_db in (self.alice, self.admin):
+      self.login(user_db)
+      self.assertEqual(self.client.get(link).location, path)
+    self.learn('tennis', self.alice)
+    self.login(self.alice)
+    self.assertEqual(self.client.get(link).location, path)
+    # For everybody else it is somebody else's, and it doesn't say whose or which one.
+    for user_db in (self.bob, self.carol):
+      self.login(user_db)
+      page = main(self.page(link))
+      self.assertIn('Αυτό το συμβόλαιο γράφει άλλο όνομα', page)
+      self.assertNotIn('Alice', page)
+      self.assertNotIn('Τένις', page)
+      self.assertIn('href="/signout/?next=%s"' % link, page)
+
+    # Whoever isn't signed in is asked who they are, and a chat has something to show.
+    self.sign_out()
+    response = self.client.get(link)
+    page = response.text
+    self.assertEqual(response.headers['Cache-Control'], 'private, no-store')
+    self.assertIn('noindex', response.headers['X-Robots-Tag'])
+    self.assertIn('og:title" content="Έχεις ένα συμβόλαιο"', page)
+    card = re.search(r'og:image" content="http://localhost([^"]+)"', page)[1]
+    self.assertTrue(card.startswith(link + 'card.jpg?v='), card)
+    self.assertIn('<img class="auth-picture" src="%s"' % card, page)
+    self.assertRegex(page, r'href="/signin/\w+/\?[^"]*next=http://localhost%s"' % link)
+    self.assertNotIn('Alice', page)
+    self.assertNotIn('Αρχηγός', page)
+
+    # It isn't theirs any more.
+    self.login(self.admin)
+    self.give('tennis', None)
+    self.login(self.alice)
+    for address in (link, path):
+      self.assertIn('Αυτό το συμβόλαιο δεν ισχύει πια', main(self.page(address)))
+    # Nobody makes up another one.
+    for wrong in ('/contract/x/', '/contract/%s/' % ('a' * 13), link[:-1] + 'a/'):
+      self.assertEqual(self.client.get(wrong).status_code, 404, wrong)
+      self.assertEqual(self.client.get(wrong + 'card.jpg').status_code, 404, wrong)
+
+  def test_the_picture_of_a_contract_says_only_what_everybody_may_know(self):
+    import branches
+    import clubs
+    import hiring
+    import og_cards
+    import og_image
+
+    drawn, logo = {}, og_image._logo(240).tobytes()
+    for key, branch in branches.BRANCHES.items():
+      if branch.known:  # its picture has a copy in main/og/
+        mark = og_cards._mark_of(('', '', branch.icon))
+        self.assertNotEqual(mark.tobytes(), logo, key)
+      with self.app.test_request_context('/'):
+        ref = hiring.ref_of(branch, self.alice)
+      response = self.client.get('/contract/%s/card.jpg' % ref)
+      self.assertEqual(response.mimetype, 'image/jpeg', key)
+      self.assertLess(len(response.data), 200000, key)  # WhatsApp takes up to 600 KB
+      drawn[key] = response.data
+    secret = {key for key, branch in branches.BRANCHES.items() if not branch.known}
+    self.assertLessEqual(set(clubs.CLOSED), secret)
+    self.assertIn('poker', secret)
+    # Of the others there is one picture, so nobody can tell which it is.
+    self.assertEqual(len({drawn[key] for key in secret}), 1)
+    self.assertEqual(len(set(drawn.values())), len(drawn) - len(secret) + 1)
+
+  def test_nobody_sees_whose_it_is_before_they_sign(self):
+    """Not even who has just been given it, and by whom: they can still say no."""
+    import clubs
+
+    self.the_listener()
+    self.alice.clubs = ['tennis', *clubs.KEYS[1:]]
+    self.alice.put()
+    self.bob.founder = True
+    self.bob.put()
+    given = ['tennis', 'chess', 'marathon', 'bulldogs', 'chess-tour', 'stoixismash', 'academy']
+    paths = ['/', '/clubs/', '/alice/', '/clubs/chess/', '/clubs/marathon/', '/clubs/bulldogs/']
+    paths += ['/clubs/chess/championship/', '/clubs/tennis/manage/', '/clubs/chess/manage/']
+    paths += ['/stoixismash/', '/academy/']
+
+    def seen():
+      found = []
+      for user_db in (self.bob, self.carol, None):
+        self.login(user_db) if user_db else self.sign_out()
+        found += [self.client.get(path, follow_redirects=True).text for path in paths]
+      return found
+
+    before = seen()
+    self.login(self.admin)
+    for key in given:
+      self.give(key, self.alice, 'Hilltown' if key == 'academy' else '', learnt=False)
+    self.page('/admin/branches/')  # which has told the admin what they did
+    for was, now in zip(before, seen()):
+      self.assertEqual(now, was)
+    for key in given:
+      self.learn(key, self.alice)
+    self.login(self.carol)
+    self.assertIn('tag-owner', self.page('/alice/'))
+    self.assertIn('<span class="sr-only">Αρχηγός:</span> Alice', self.page('/clubs/'))
+
+  def test_no_thanks(self):
+    """Ten minutes to think again, and then the job is nobody's."""
+    import branch_talk
+
+    listener = self.the_listener()
+    self.stop_the_clock(branch_talk, 'hiring', 'control.training')
+    path, no = '/branches/tennis/', 'Όχι, ευχαριστώ'
+    self.login(self.admin)
+    self.give('tennis', self.alice, learnt=False)
+    self.login(self.alice)
+    self.assertIn(no, self.training_page('tennis'))
+    self.client.post(path + 'opened/')
+    self.client.post(path + 'no/')
+    page = self.training_page('tennis')
+    self.assertIn('Χωρίς παρεξήγηση', page)
+    self.assertIn('action="%sagain/"' % path, page)
+    self.assertNotIn('hire-paper', page)
+    self.assertNotIn('Το συμβόλαιό μου', page)
+    self.later(minutes=9)
+    self.assertIsNone(self.line())
+    # They think again in time.
+    self.client.post(path + 'again/')
+    self.assertIn('hire-paper', self.training_page('tennis'))
+    self.assertEqual(self.later(minutes=5), [])
+    self.assertEqual(self.holder('tennis'), 'alice')
+    # Or they mean it.
+    for _ in range(2):
+      self.client.post(path + 'no/')
+    self.later(minutes=11)
+    self.assertIsNone(self.holder('tennis'))
+    self.assertEqual(self.later(minutes=2), [(listener.username, 'Alice · Τένις')])
+    self.assertEqual(self.heard[0].body, 'Όχι, ευχαριστώ.')
+    self.assertIn('Αυτό το συμβόλαιο δεν ισχύει πια', self.page(path))
+    self.assertEqual(self.client.post(path + 'again/').status_code, 404)
+    self.assertIsNone(self.line())
+    for user_db, sees in ((listener, True), (self.admin, False)):
+      self.login(user_db)
+      self.assertEqual('Said no to the contract.' in self.page('/admin/branches/'), sees)
+
+    # The next one hears nothing of it, and the same one starts again.
+    self.give('tennis', self.alice, learnt=False)
+    self.assertEqual(self.later(minutes=11), [('alice', 'Είσαι ο νέος αρχηγός: Τένις')])
+    self.login(self.alice)
+    self.assertIn('hire-paper', self.training_page('tennis'))
+    # Somebody else gets it in the meantime, and it is theirs.
+    self.client.post(path + 'no/')
+    self.login(self.admin)
+    self.give('tennis', self.bob)
+    self.later(minutes=11)
+    self.assertEqual(self.holder('tennis'), 'bob')
+    self.assertEqual([heard.to for heard in self.heard], ['bob'])
+    # Whoever runs something already hands it over instead.
+    self.login(self.bob)
+    self.assertNotIn(no, self.training_page('tennis'))
+    self.client.post(path + 'no/')
+    self.later(minutes=11)
+    self.assertEqual(self.holder('tennis'), 'bob')
+
+  def test_no_thanks_to_every_branch(self):
+    import branch_talk
+    import branches
+    import clubs
+
+    self.the_listener()
+    self.stop_the_clock(branch_talk, 'hiring', 'control.training')
+    for key, branch in branches.BRANCHES.items():
+      if branch.fixed:
+        continue
+      if key == 'academy-tennis':  # that one is only for an Academy that is open
+        self.login(self.admin)
+        self.give('academy', self.member_of('owner', *clubs.KEYS), 'Hilltown')
+      user_db = self.member_of('of-%s' % key, *clubs.KEYS)
+      self.login(self.admin)
+      self.assertEqual(self.give(key, user_db, 'Hilltown', learnt=False).status_code, 302, key)
+      self.login(user_db)
+      self.client.post('/branches/%s/no/' % key)
+      self.later(minutes=11)
+      self.assertIsNone(branches.holder(key), key)
+      self.assertFalse(branch.has(self.stored(user_db)), key)
+      self.assertEqual(self.stored(user_db).training[key], {'did': []}, key)
+
+  def test_what_they_write_on_their_contract(self):
+    """What they want to do there, for the two of them."""
+    import branch_talk
+
+    listener = self.the_listener()
+    path, words = '/branches/tennis/', 'A net without holes.'
+    self.login(self.admin)
+    for user_db in (self.alice, self.bob):
+      user_db.clubs = ['tennis', 'chess']
+      user_db.put()
+    self.give('tennis', self.alice, learnt=False)
+    self.give('chess', self.bob, learnt=False)
+    self.stop_the_clock(branch_talk, 'hiring', 'control.training')
+    self.login(self.alice)
+    self.did('tennis', *self.steps_of('tennis')[:-1])
+    self.client.post(path + 'sign/', data={'text': ' %s ' % words})
+    self.assertIn('<blockquote class="hire-words">%s<' % words, self.training_page('tennis'))
+    self.assertEqual(self.later(seconds=61), [(listener.username, 'Alice · Τένις')])
+    self.assertEqual(self.heard[0].body, 'Υπέγραψα το συμβόλαιο. %s' % words)
+    self.assertIn('Υπέγραψα το συμβόλαιο. %s' % words, self.card('/clubs/tennis/manage/'))
+    # Without a word it only says so on the phone: there is nothing to answer.
+    self.login(self.bob)
+    self.did('chess', *self.steps_of('chess')[:-1])
+    self.client.post('/branches/chess/sign/')
+    self.assertNotIn('hire-words', self.training_page('chess'))
+    self.assertEqual(self.later(), [(listener.username, 'Bob · Σκάκι')])
+    self.assertEqual(self.heard[0].body, 'Υπέγραψα το συμβόλαιο.')
+    self.assertEqual(self.heard[0].url, '/admin/branches/chess/')
+    self.assertEqual(self.model.BranchNote.query().count(), 1)
+
+    for user_db, sees in ((listener, True), (self.admin, False)):
+      self.login(user_db)
+      for page in ('/admin/branches/', '/admin/branches/tennis/'):
+        self.assertEqual(words in self.page(page), sees, page)
+    # It goes with the job.
+    self.give('tennis', None)
+    self.give('tennis', self.alice, learnt=False)
+    self.login(listener)
+    self.assertNotIn(words, self.page('/admin/branches/tennis/'))
+
+  def test_somebody_asks_for_an_open_position(self):
+    import branch_talk
+
+    self.stop_the_clock(branch_talk, 'hiring', 'control.training', 'control.hiring')
+    self.alice.clubs = ['tennis', 'padel']
+    self.alice.put()
+    self.login(self.alice)
+    self.assertEqual(self.client.get('/jobs/').status_code, 404)  # nobody gives any
+    listener = self.the_listener()
+    self.assertNotIn('Προσλαμβάνουμε', self.page('/clubs/'))
+
+    # Only for the one who gives them. The other admins never see what is open.
+    looks = '/admin/branches/%s/job/'
+    self.login(self.admin)
+    self.assertNotIn('Open positions', self.page('/admin/branches/'))
+    self.assertEqual(self.client.post(looks % 'padel', data={'on': '1'}).status_code, 404)
+    self.login(listener)
+    for key in ('padel', 'chess-tour', 'poker', 'nope'):
+      self.client.post(looks % key, data={'on': '1'})
+    page = self.page('/admin/branches/')
+    self.assertEqual(page.count('aria-pressed="true"'), 3)
+    self.client.post(looks % 'poker', data={'on': ''})
+    self.assertEqual(self.page('/admin/branches/').count('aria-pressed="true"'), 2)
+
+    # Whoever may have one finds it from the page of the clubs. A captain is one of the club.
+    for user_db, jobs in ((self.alice, ['chess-tour', 'padel']), (self.bob, ['chess-tour'])):
+      self.login(user_db)
+      say = '%d ανοιχτές θέσεις' % len(jobs) if len(jobs) > 1 else '1 ανοιχτή θέση'
+      self.assertIn(say, self.page('/clubs/'))
+      asks = re.findall(r'action="/jobs/([\w-]+)/"', self.page('/jobs/'))
+      self.assertEqual(sorted(asks), sorted([*jobs, 'idea']))
+    self.client.post('/jobs/padel/')
+    self.assertIn('Αυτή η θέση πιάστηκε.', self.page('/jobs/'))
+    self.client.post('/jobs/idea/')  # an idea without a word isn't one
+    self.assertEqual(self.model.BranchNote.query().count(), 0)
+
+    # As many words as they like, once, and they can take it back.
+    self.login(self.alice)
+    self.client.post('/jobs/chess-tour/', data={'text': 'I have a whistle.'})
+    self.client.post('/jobs/chess-tour/', data={'text': 'And a clock.'})
+    self.client.post('/jobs/padel/')
+    page = self.page('/jobs/')
+    self.assertIn('Θέλω τη θέση. I have a whistle.', page)
+    self.assertIn('Το έχει: %s.' % listener.nickname, page)
+    padel = self.model.BranchNote.query(self.model.BranchNote.branch == 'padel').get()
+    self.client.post('/branches/notes/%d/back/' % padel.key.id())
+    self.assertEqual(self.later(seconds=61), [(listener.username, 'Alice · Poures Chess Tour')])
+    self.assertEqual(self.heard[0].body, 'Θέλω τη θέση. I have a whistle.')
+    self.login(self.bob)
+    self.client.post('/jobs/idea/', data={'text': 'Somebody has to bring the music.'})
+    self.assertEqual(self.later(seconds=61), [(listener.username, 'Bob')])
+    self.assertEqual(
+      self.heard[0].body, 'Έχω μια ιδέα για δουλειά. Somebody has to bring the music.'
+    )
+
+    # An answer in a line, or the job itself.
+    self.login(self.admin)
+    for path in ('/admin/branches/', '/admin/branches/chess-tour/'):
+      self.assertNotIn('whistle', self.page(path))
+    self.login(listener)
+    page = self.page('/admin/branches/')
+    for text in ('Wants the job.', 'Has an idea for a job.', 'I have a whistle.'):
+      self.assertIn(text, page)
+    idea = self.model.BranchNote.query(self.model.BranchNote.branch == 'idea').get()
+    answer = '/admin/branches/notes/%d/answer/' % idea.key.id()
+    self.client.post(answer, data={'text': 'You are the music.'})
+    self.assertEqual(self.later(seconds=61), [('bob', listener.nickname)])
+    self.assertEqual(self.heard[0].url, '/jobs/')
+    self.assertIn(
+      'Alice</b> wants the job: “I have a whistle.”', self.page('/admin/branches/chess-tour/')
+    )
+    self.give('chess-tour', self.alice, learnt=False)
+    self.assertNotIn('I have a whistle.', self.page('/admin/branches/').split('Answered')[0])
+    self.login(self.bob)
+    self.assertNotIn('/jobs/chess-tour/', self.page('/jobs/'))
+    # What they said is on their contract already, and is not said again.
+    self.login(self.alice)
+    self.assertIn('>I have a whistle.</textarea>', self.training_page('chess-tour'))
+    self.did('chess-tour', *self.steps_of('chess-tour')[:-1])
+    self.later(minutes=11)
+    self.client.post('/branches/chess-tour/sign/', data={'text': 'I have a whistle.'})
+    self.assertEqual(self.later(seconds=61), [(listener.username, 'Alice · Poures Chess Tour')])
+    self.assertEqual(self.heard[0].body, 'Υπέγραψα το συμβόλαιο.')
+    self.assertEqual(self.model.Config.get_master_db().jobs, ['padel'])
+    # It is over for whoever gives it back: it isn't looked for until somebody says so.
+    self.login(listener)
+    self.give('chess-tour', None)
+    self.login(self.bob)
+    self.assertNotIn('/jobs/chess-tour/', self.page('/jobs/'))
+
+  def test_who_may_see_the_open_positions(self):
+    from unittest import mock
+
+    import branches
+
+    listener, looks = self.the_listener(), '/admin/branches/chess-tour/job/'
+    self.login(listener)
+    self.client.post(looks, data={'on': '1'})
+    self.assertIn(looks, self.page('/admin/branches/'))
+    # A job that not everybody may know of is never one of them.
+    with mock.patch.object(branches.BRANCHES['chess-tour'], 'known', False):
+      self.assertNotIn(looks, self.page('/admin/branches/'))
+      self.login(self.alice)
+      self.assertNotIn('Poures Chess Tour', self.page('/jobs/'))
+      self.client.post('/jobs/chess-tour/')
+      self.assertEqual(self.model.BranchNote.query().count(), 0)
+    self.assertIn('Poures Chess Tour', self.page('/jobs/'))
+    self.login(listener)
+    # The one who gives them has nobody to ask.
+    page = self.page('/jobs/')
+    self.assertRegex(page, r'<button class="btn btn-primary btn-loading" disabled>')
+    self.client.post('/jobs/chess-tour/')
+    self.assertEqual(self.model.BranchNote.query().count(), 0)
+    # Somebody new isn't in the crew yet, and a visitor hears only that we look for people.
+    eve = self.member_of('eve')
+    self.login(eve)
+    self.assertEqual(self.client.get('/jobs/').status_code, 404)
+    self.assertNotIn('Προσλαμβάνουμε', self.page('/clubs/'))
+    self.sign_out()
+    page = self.client.get('/jobs/').text
+    self.assertIn('og:title" content="Προσλαμβάνουμε"', page)
+    self.assertNotIn('Poures Chess Tour', page)
+    self.assertEqual(self.client.get('/jobs/card.jpg').mimetype, 'image/jpeg')
+    self.assertNotIn('Προσλαμβάνουμε', self.page('/clubs/'))
+    self.assertEqual(self.client.post('/jobs/chess-tour/').status_code, 302)  # to sign in
+
+  def test_the_contracts_are_in_the_menu_of_their_account(self):
+    import branch_talk
+
+    self.the_listener()
+    self.stop_the_clock(branch_talk, 'hiring', 'control.training')
+    row = lambda: re.findall(
+      r'href="(/branches/[^"]+)">.*?(Τ\S+ συμβόλαι\S+ μου)', self.page('/rules/')
+    )
+    self.login(self.admin)
+    self.give('tennis', self.alice, learnt=False)
+    self.login(self.alice)
+    self.assertEqual(row(), [])  # she doesn't know of it for ten minutes
+    self.later(minutes=11)
+    one = [('/branches/tennis/', 'Το συμβόλαιό μου')]
+    self.assertEqual(row(), one)
+    self.learn('tennis', self.alice)
+    self.assertEqual(row(), one)
+    # A new one is the first, and leads to the other.
+    self.login(self.admin)
+    self.give('stoixismash', self.alice, learnt=False)
+    self.login(self.alice)
+    self.later(minutes=11)
+    self.assertEqual(row(), [('/branches/stoixismash/', 'Τα συμβόλαιά μου')])
+    self.assertIn('href="/branches/tennis/"', self.training_page('stoixismash'))
+    self.assertIn('href="/branches/stoixismash/"', self.training_page('tennis'))
+    # Nobody else has one, nor whoever it was.
+    for user_db in (self.admin, self.bob):
+      self.login(user_db)
+      self.assertEqual(row(), [], user_db.username)
+    self.login(self.admin)
+    self.give('tennis', None)
+    self.give('stoixismash', None)
+    self.login(self.alice)
+    self.assertEqual(row(), [])
 
   def test_account_menu_links_to_managed_clubs(self):
     self.bob.owns = ['poker']
@@ -18314,7 +18799,7 @@ class AppTest(unittest.TestCase):
     [(_, payload, _)] = sent
     self.assertEqual(payload['title'], 'Είσαι ο νέος ιδιοκτήτης: Πόκερ')
     self.assertIn('Bob', payload['body'])
-    self.assertIn('Πρώτα λίγα βήματα', payload['body'])
+    self.assertIn('Το συμβόλαιό σου σε περιμένει για υπογραφή.', payload['body'])
     self.assertEqual(payload['url'], '/branches/poker/')
 
     give('tennis', self.alice)
@@ -24115,11 +24600,11 @@ class AppTest(unittest.TestCase):
     return response
 
   def learn(self, key, user_db):
-    """The training of a branch is behind them, with the yes to its rules (training.py)."""
+    """The training of a branch is behind them, with their signature at the end (training.py)."""
     import branches
     import training
 
-    training.accept(user_db.key, branches.BRANCHES[key], day_in_greece())
+    training.sign(user_db.key, branches.BRANCHES[key], day_in_greece())
     if key == 'summits':  # their room wants one more yes
       self.give_word(self.stored(user_db))
 
@@ -42137,7 +42622,7 @@ class AppTest(unittest.TestCase):
     """On a phone and on top of the other pages there is only what they are called."""
     import branch_talk
 
-    self.stop_the_clock(branch_talk, 'control.branch', 'control.training')
+    self.stop_the_clock(branch_talk, 'hiring', 'control.training')
     listener = self.the_listener()
     self.login(self.admin)
     self.give('summits', self.carol, learnt=False)
@@ -42148,6 +42633,12 @@ class AppTest(unittest.TestCase):
     self.assertIn('<b>Σέρπα</b>', line)
     self.assertNotIn('Summits', line)
     self.learn('summits', self.carol)
+    # Nor next to the contract of something else that they run.
+    self.login(self.admin)
+    self.give('tennis', self.carol)
+    self.login(self.carol)
+    only_title = r'href="/branches/summits/"><span [^>]*></span> Σέρπα</a>'
+    self.assertRegex(self.training_page('tennis'), only_title)
     self.client.post('/branches/summits/say/', data={'text': 'We need a bigger bus.'})
     self.assertEqual(self.later(minutes=2), [(listener.username, 'Carol · Σέρπα')])
     [note_db] = self.model.BranchNote.query().fetch()
@@ -47364,10 +47855,10 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="/branches/families/#step-phone"', self.card(room))
     self.assertIn('Η πίσω πόρτα σου είναι ήδη ανοιχτή', self.training_page('families'))
     self.assertIsNone(self.line())
-    self.did('families', 'phone', 'can', 'open')
-    self.client.post('/branches/families/accept/')
+    self.did('families', 'phone', 'open')
+    self.client.post('/branches/families/sign/')
     self.assertNotIn('/branches/families/#', self.card(room))
-    self.assertIn('Τους διάβασες στις', self.card(room))
+    self.assertIn('Το υπέγραψες στις', self.card(room))
     self.assertTrue(say('A song for each house').location.endswith(room))
     self.assertIn('A song for each house', self.card(room))
 

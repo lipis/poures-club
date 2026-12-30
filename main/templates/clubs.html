@@ -51,6 +51,17 @@
             </span>
             <span class="bi bi-chevron-right"></span>
           </a>
+          # set jobs_now = open_jobs()
+          # if jobs_now
+            <a href="{{url_for('jobs')}}">
+              <span class="bi bi-megaphone"></span>
+              <span class="clubs-next-text">
+                <b>{{_('Προσλαμβάνουμε')}}</b>
+                <small>{{plural(jobs_now, '1 ανοιχτή θέση', '{n} ανοιχτές θέσεις').format(n=jobs_now)}}</small>
+              </span>
+              <span class="bi bi-chevron-right"></span>
+            </a>
+          # endif
           # if current_user.id > 0 and clubs_open()
             <a href="{{url_for('profile')}}#clubs">
               <span class="bi bi-plus-lg"></span>

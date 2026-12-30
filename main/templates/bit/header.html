@@ -69,7 +69,7 @@
   # for key, icon, name, owner in managed
     <a class="account-item {{'active' if request.endpoint == 'club_manage' and request.view_args.key == key}}" href="{{url_for('club_manage', key=key)}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name) if short else _('Διαχείριση: {club}', club=_(name))}}
       # if owner
-        <span class="bi bi-{{'lock-fill' if me.in_training(key) else 'lightning-charge-fill'}} account-owner"></span>
+        <span class="bi bi-lightning-charge-fill account-owner"></span>
       # endif
     </a>
   # endfor
@@ -180,6 +180,11 @@
             # endif
             <a class="account-item" href="{{url_for('player_profile', username=me.username)}}"><span class="bi bi-fw bi-person"></span> {{_('Η σελίδα μου')}}</a>
             <a class="account-item {{'active' if 'profile' in page}}" href="{{url_for('profile')}}"><span class="bi bi-fw bi-sliders"></span> {{_('Ρυθμίσεις προφίλ')}}</a>
+            ## What they signed for (hiring.py), for as long as they have it.
+            # set jobs = contracts()
+            # if jobs
+              <a class="account-item {{'active' if request.endpoint == 'branch_training'}}" href="{{url_for('branch_training', key=jobs[0].key)}}"><span class="bi bi-fw bi-file-earmark-text"></span> {{_('Το συμβόλαιό μου') if jobs|length == 1 else _('Τα συμβόλαιά μου')}}</a>
+            # endif
             # if has_years(me)
               <a class="account-item {{'active' if page == 'my-years'}}" href="{{url_for('my_years')}}"><span class="bi bi-fw bi-calendar-heart"></span> {{_('Οι χρονιές σου')}}</a>
             # endif
