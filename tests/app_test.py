@@ -7465,6 +7465,17 @@ class AppTest(unittest.TestCase):
     for what, number in (*said.items(), ('show/week', []), ('spot/bet', [])):
       self.assertEqual(count(self.client.get('/tv/control/look/%s/' % what).text), number, what)
 
+  def test_the_control_room_opens_quickly(self):
+    """It has every show and every ad on it, and each of them looks up whatever it needs."""
+    self.everything_on_tv()
+    self.director()
+    for path in ('', 'look/show/news/', 'look/spot/weather/'):
+      with self.nobody_has_asked(), self.questions() as asked:
+        self.assertEqual(self.client.get('/tv/control/' + path).status_code, 200)
+      self.assertLess(sum(asked.values()), 45, path)
+      # Nothing for each of them: only who listens (branches.py) is asked for once more.
+      self.assertLessEqual(max(asked.values()), 2, path)
+
   def test_the_director_takes_a_show_and_an_ad_off_the_air(self):
     self.everything_on_tv()
     director = self.director()

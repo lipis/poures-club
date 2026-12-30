@@ -22,6 +22,7 @@ import flask
 import branches
 from i18n import gettext as _
 import model
+from once import asking_once
 import slam_store
 import tv_desk
 import tv_guide
@@ -173,6 +174,7 @@ def is_taken(name):
 
 @app.route('/tv/control/')
 @owner_only
+@asking_once()
 def tv_control(me_db):
   walls, spots, matches = channels(), ads(), repeats()
   shows = {one.name: one for _channel, items in walls for one in items}
@@ -201,6 +203,7 @@ def tv_control(me_db):
 
 @app.route('/tv/control/look/<any(show, spot):kind>/<name>/')
 @owner_only
+@asking_once()
 def tv_control_look(me_db, kind, name):
   """One of them on the big screen, with all that can be done with it."""
   one = item(kind, name)
