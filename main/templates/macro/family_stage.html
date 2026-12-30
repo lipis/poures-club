@@ -1,0 +1,216 @@
+## The theatre of the crooked house (family_stage.py): the costumes, whoever wears them, and
+## the scenes. How they move is in family-stage.css.
+# import 'macro/family.html' as fam with context
+
+## Every costume, once in the page: who wears which one is picked in the browser, with <use>.
+## All are cut out of paper at the same size, 220 by 330, with the hole for the face at 64, 64
+## and 92 wide. --cloth is the colour of whoever wears it. What they hold is around the hand.
+# macro wardrobe()
+  <svg class="stage-wardrobe" width="0" height="0" aria-hidden="true">
+    <defs>
+      <path id="s-hood" fill-rule="evenodd" d="M90 46h40q40 0 40 40v42q0 40-40 40H90q-40 0-40-40V86q0-40 40-40ZM88 64q-24 0-24 24v44q0 24 24 24h44q24 0 24-24V88q0-24-24-24Z"/>
+
+      ## Who they are: what is behind them, and what is around the face.
+      <g id="s-bat-back" fill="#7356bf"><path class="s-wing" d="M88 178C62 150 30 130 0 126c9 13 11 24 8 38 13-3 22 2 28 13 9-4 19-2 25 9 9-4 17-4 27 4Z"/><path class="s-wing is-right" d="M132 178c26-28 58-48 88-52-9 13-11 24-8 38-13-3-22 2-28 13-9-4-19-2-25 9-9-4-17-4-27 4Z"/></g>
+      <g id="s-bat"><path fill="#4a3d79" d="M56 88C42 62 42 30 48 6 70 18 90 34 100 54ZM164 88C178 62 178 30 172 6 150 18 130 34 120 54Z"/><path fill="#9775fa" d="M61 72C52 54 51 38 54 24 67 32 78 42 85 54ZM159 72C168 54 169 38 166 24 153 32 142 42 135 54Z"/><use href="#s-hood" fill="#5b4a8a"/><path fill="#fff" d="M90 63h12l-6 12ZM118 63h12l-6 12Z"/><path fill="none" stroke="#2b2349" stroke-width="3" stroke-linecap="round" d="M88 54q5 5 10 0M122 54q5 5 10 0"/></g>
+
+      <g id="s-cat-back"><path class="s-tail" fill="none" stroke="#212529" stroke-width="12" stroke-linecap="round" d="M140 262C188 266 208 238 198 208 193 192 204 180 212 190"/></g>
+      <g id="s-cat"><path fill="#212529" d="M53 90C44 66 46 42 50 22 72 28 90 40 98 52ZM167 90C176 66 174 42 170 22 148 28 130 40 122 52Z"/><path fill="#f783ac" d="M60 70C56 57 57 46 59 38 70 41 79 47 85 54ZM160 70C164 57 163 46 161 38 150 41 141 47 135 54Z"/><use href="#s-hood" fill="#343a40"/><g fill="#a9e34b"><path d="M84 55q9-10 18 0-9 9-18 0ZM118 55q9-10 18 0-9 9-18 0Z"/></g><path stroke="#212529" stroke-width="3" stroke-linecap="round" d="M93 51v8M127 51v8"/><path stroke="#f8f9fa" stroke-width="3" stroke-linecap="round" d="M57 122H30M57 132l-25 7M163 122h27M163 132l25 7"/></g>
+
+      <g id="s-witch-back" fill="#e8590c"><path d="M62 90C44 122 38 168 46 206c10-8 18-6 24 3 6-34 6-78 2-119Z"/><path d="M158 90c18 32 24 78 16 116-10-8-18-6-24 3-6-34-6-78-2-119Z"/><path fill="none" stroke="#d9480f" stroke-width="2.500" stroke-linecap="round" d="M58 118c-6 24-8 48-6 72M162 118c6 24 8 48 6 72"/></g>
+      <g id="s-witch"><path fill="#2b2349" d="M58 70C72 46 84 24 98 8c10-12 34-14 52-2-15 3-18 12-14 23 5 14 14 28 26 41Z"/><path fill="var(--cloth)" d="m66 56 88-2 9 16-107 2Z"/><path fill="#2b2349" d="M10 80C36 62 74 60 110 60s76 4 100 22c-28 7-62 1-100 1S40 90 10 80Z"/><path fill="none" stroke="#fcc419" stroke-width="5" stroke-linejoin="round" d="M97 50h24v19H97Z"/><path fill="none" stroke="#5f4f95" stroke-width="2.500" stroke-linecap="round" d="M100 20c-7 9-13 18-18 27"/></g>
+
+      <g id="s-owl-back" fill="#6b4a2f"><path class="s-wing" d="M86 172C52 178 34 208 40 250c10-3 16-8 20-15 4 0 8-3 11-8 5 0 9-3 13-9Z"/><path class="s-wing is-right" d="M134 172c34 6 52 36 46 78-10-3-16-8-20-15-4 0-8-3-11-8-5 0-9-3-13-9Z"/></g>
+      <g id="s-owl"><path fill="#6b4a2f" d="M53 92C42 66 40 38 44 18c18 10 36 22 48 36ZM167 92c11-26 13-54 9-74-18 10-36 22-48 36Z"/><use href="#s-hood" fill="#a9764a"/><path fill="none" stroke="#6b4a2f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M53 104l4 5 4-5M53 118l4 5 4-5M53 132l4 5 4-5M159 104l4 5 4-5M159 118l4 5 4-5M159 132l4 5 4-5"/><circle cx="88" cy="44" r="19" fill="#fcc419"/><circle cx="132" cy="44" r="19" fill="#fcc419"/><circle cx="88" cy="44" r="14" fill="#fff9db"/><circle cx="132" cy="44" r="14" fill="#fff9db"/><g class="s-eyes" fill="#212529"><circle cx="90" cy="46" r="7"/><circle cx="130" cy="46" r="7"/></g><path fill="#fd7e14" d="M100 54h20l-10 19Z"/></g>
+
+      <g id="s-monster-back" fill="#862e9c"><path d="m46 60-14 14 8 6-14 16 11 4-10 18 12 2-8 18 13 0-4 18 14-4 4 16 10-9h72l10 9 4-16 14 4-4-18 13 0-8-18 12-2-10-18 11-4-14-16 8-6-14-14Z"/></g>
+      <g id="s-monster"><path fill="#fff3bf" d="M66 58C50 46 44 30 48 14c10 14 24 22 40 32ZM154 58c16-12 22-28 18-44-10 14-24 22-40 32Z"/><use href="#s-hood" fill="#be4bdb"/><path fill="none" stroke="#862e9c" stroke-width="3" stroke-linecap="round" d="m55 100 3 8m-3 8 3 8m-3 8 3 8M165 100l-3 8m3 8-3 8m3 8-3 8"/><path fill="none" stroke="#be4bdb" stroke-width="7" stroke-linecap="round" d="M84 50 80 32M110 48V22M136 50l4-18"/><g fill="#fff"><circle cx="80" cy="30" r="11"/><circle cx="110" cy="18" r="13"/><circle cx="140" cy="30" r="11"/></g><g class="s-eyes" fill="#212529"><circle cx="82" cy="32" r="5"/><circle cx="110" cy="21" r="6"/><circle cx="138" cy="32" r="5"/></g><path fill="#fff" d="M76 63h68l-6 11-6-11-6 11-6-11-7 11-6-11-6 11-6-11-7 11-6-11Z"/></g>
+
+      <g id="s-spider-back"><g fill="none" stroke="#212529" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path class="s-wing" d="M86 182C60 158 40 146 18 158L10 178M84 198C56 190 34 194 16 208l-6 20M86 214C64 220 46 234 38 252l-4 20"/><path class="s-wing is-right" d="M134 182c26-24 46-36 68-24l8 20M136 198c28-8 50-4 68 10l6 20M134 214c22 6 40 20 48 38l4 20"/></g><path stroke="var(--cloth)" stroke-width="11" stroke-linecap="round" d="M13 170l-3 8M12 220l-2 8M36 264l-2 8M207 170l3 8M208 220l2 8M184 264l2 8"/></g>
+      <g id="s-spider"><use href="#s-hood" fill="#343a40"/><g fill="#fff"><circle cx="92" cy="48" r="12"/><circle cx="128" cy="48" r="12"/><circle cx="68" cy="58" r="6"/><circle cx="152" cy="58" r="6"/><circle cx="110" cy="38" r="6"/></g><g class="s-eyes" fill="#212529"><circle cx="94" cy="50" r="6"/><circle cx="126" cy="50" r="6"/><circle cx="69" cy="59" r="3"/><circle cx="151" cy="59" r="3"/><circle cx="110" cy="39" r="3"/></g><path fill="#fff" d="M98 63h10l-4 11ZM112 63h10l-6 11Z"/></g>
+
+      <g id="s-queen-back"><path fill="#e5dbff" d="M60 184C26 150 14 106 26 62l22 16 14-20h96l14 20 22-16c12 44 0 88-34 122Z"/><path fill="none" stroke="#b197fc" stroke-width="3" stroke-linecap="round" d="M66 176C44 148 36 112 40 82M154 176c22-28 30-64 26-94M80 180C58 156 50 120 52 90M140 180c22-24 30-60 28-90"/></g>
+      <g id="s-queen"><path fill="#fcc419" d="m56 70-12-50 32 22L92 8l20 32L132 6l14 36 32-22-14 50Z"/><path fill="#f59f00" d="M56 70 53 57q57-9 114 0l-3 13q-54-8-108 0Z"/><g fill="#fff3bf"><circle cx="44" cy="19" r="5"/><circle cx="92" cy="7" r="5"/><circle cx="132" cy="5" r="5"/><circle cx="178" cy="19" r="5"/></g><path fill="#e03131" d="m110 53 7 8-7 8-7-8Z"/><circle cx="80" cy="61" r="4" fill="#15aabf"/><circle cx="140" cy="61" r="4" fill="#15aabf"/><g fill="#f8f9fa" stroke="#ced4da"><circle cx="60" cy="148" r="6"/><circle cx="160" cy="148" r="6"/></g></g>
+
+      <g id="s-pumpkin-back"><path class="s-tail" fill="none" stroke="#2f9e44" stroke-width="5" stroke-linecap="round" d="M160 60c26-10 40 6 32 20-6 10-20 4-14-5"/></g>
+      <g id="s-pumpkin"><path fill="#2f9e44" d="M98 50C98 34 92 24 82 16l18-8c12 10 19 24 20 42Z"/><path fill="#40c057" d="M118 36c10-19 32-24 48-14-9 18-30 25-48 14Z"/><path fill="none" stroke="#2f9e44" stroke-width="2.500" stroke-linecap="round" d="M122 34q18-2 36-10"/><path fill="#fd7e14" fill-rule="evenodd" d="M84 44q12-6 26-2 14-4 26 2 44 2 44 62 0 64-44 66-12 6-26 2-14 4-26-2-44-2-44-66 0-60 44-62ZM88 64q-24 0-24 24v44q0 24 24 24h44q24 0 24-24V88q0-24-24-24Z"/><path fill="none" stroke="#d9480f" stroke-width="3" stroke-linecap="round" d="M86 46q-8 6-12 14M134 46q8 6 12 14M52 74q-6 32 0 66M168 74q6 32 0 66M110 44v16M110 160v10"/><path fill="#fd7e14" d="M78 63h20l-10 12ZM122 63h20l-10 12Z"/></g>
+
+      ## Who is in every play and has no part: furry, hungry and afraid of the dark.
+      <g id="s-guest"><path fill="#862e9c" d="M52 310c-6 10 6 14 18 12 14 2 26-2 24-14ZM168 310c6 10-6 14-18 12-14 2-26-2-24-14Z"/><path fill="none" stroke="#9c36b5" stroke-width="24" stroke-linecap="round" d="M52 196C30 206 22 224 22 240M168 196c16-4 24-16 28-34"/><path fill="#ae3ec9" d="M110 60c-10 0-16 8-22 8-8-4-16 2-20 10-8 0-14 8-14 16-8 4-10 14-6 22-6 6-6 16-2 22-6 8-6 18 0 24-6 8-6 18 0 26-6 8-6 20 0 26-6 8-4 20 2 26-4 8-2 20 4 26-2 10 4 20 12 22 6 10 18 14 28 10 10 8 26 8 36 0 10 4 22 0 28-10 8-2 14-12 12-22 6-6 8-18 4-26 6-6 8-18 2-26 6-6 6-18 0-26 6-8 6-18 0-26 6-6 6-16 0-24 4-6 4-16-2-22 4-8 2-18-6-22 0-8-6-16-14-16-4-8-12-14-20-10-6 0-12-8-22-8Z"/><path fill="#cc5de8" d="M110 196c-30 0-42 26-42 56 0 32 18 48 42 48s42-16 42-48c0-30-12-56-42-56Z"/><g fill="none" stroke="#862e9c" stroke-width="3" stroke-linecap="round"><path d="M64 200l4 9M58 226l5 9M60 256l5 8M156 200l-4 9M162 226l-5 9M160 256l-5 8M96 222l3 8M122 222l-3 8M110 240v8"/></g><path fill="#fff3bf" d="M74 74C58 62 52 44 58 28c8 16 22 24 38 32ZM146 74c16-12 22-30 16-46-8 16-22 24-38 32Z"/><circle cx="84" cy="124" r="27" fill="#fff"/><circle cx="138" cy="122" r="21" fill="#fff"/><g class="s-eyes" fill="#212529"><circle cx="90" cy="127" r="12"/><circle cx="134" cy="125" r="9"/></g><circle cx="94" cy="122" r="4" fill="#fff"/><circle cx="137" cy="121" r="3" fill="#fff"/><path fill="#5f1a72" d="M78 162q34 14 66 0-2 26-32 26-32 0-34-26Z"/><path fill="#fff" d="M88 165l6 12 8-9ZM134 165l-6 12-8-9Z"/><path fill="#fcc419" d="m110 200-26-12v26l26-12 26 12v-26Z"/><circle cx="110" cy="201" r="6" fill="#f59f00"/></g>
+
+      ## What they do. The right hand is at 176, 198 and holds something.
+      <g id="s-ballet"><g class="s-leg"><path fill="none" stroke="#fcc2d7" stroke-width="12" stroke-linecap="round" d="M101 232 94 304"/><path fill="none" stroke="var(--cloth)" stroke-width="3" d="m89 280 12 8m-13 2 12 8"/><path fill="var(--cloth)" d="M78 318c-2-10 8-14 22-13v13Z"/></g><g class="s-leg is-right"><path fill="none" stroke="#fcc2d7" stroke-width="12" stroke-linecap="round" d="m119 232 9 72"/><path fill="none" stroke="var(--cloth)" stroke-width="3" d="M121 280l12 8m-10 2 12 8"/><path fill="var(--cloth)" d="M142 318c2-10-6-14-20-13v13Z"/></g><path fill="none" stroke="var(--cloth)" stroke-width="13" stroke-linecap="round" d="M88 174C68 184 54 198 46 212M132 174c18 12 32 20 42 24"/><path fill="#fff" fill-opacity=".85" d="M18 232q92-66 184 0-9 14-23 4-9 14-23 4-10 13-23 3-11 12-23 2-12 10-23-2-13 10-23-3-14 10-23-4-14 10-23-4Z"/><path fill="var(--cloth)" d="M30 222q80-56 160 0-8 13-20 4-8 13-20 4-9 12-20 3-10 11-20 2-10 9-20-2-11 9-20-3-12 9-20-4-12 9-20-4Z"/><path fill="var(--cloth)" d="M84 156h52l-8 52H92Z"/><path fill="#fff" fill-opacity=".35" d="M84 156h52l-3 14q-23 10-46 0Z"/><path fill="#ffe066" d="m110 176 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/></g>
+
+      <g id="s-detective"><g class="s-leg"><path fill="none" stroke="#343a40" stroke-width="16" stroke-linecap="round" d="M95 262v40"/><path fill="#212529" d="M78 318c0-10 8-14 26-13v13Z"/></g><g class="s-leg is-right"><path fill="none" stroke="#343a40" stroke-width="16" stroke-linecap="round" d="M125 262v40"/><path fill="#212529" d="M142 318c0-10-8-14-26-13v13Z"/></g><path fill="none" stroke="#d9b382" stroke-width="19" stroke-linecap="round" d="M86 174C66 184 56 198 49 210M134 174c16 12 28 18 38 22"/><path fill="#d9b382" d="M78 158q32-12 64 0l20 114q-52 14-104 0Z"/><path fill="#b98d57" d="M110 214v62h-3v-62ZM66 214h88l2 12H64Z"/><path fill="none" stroke="#fcc419" stroke-width="4" d="M101 212h18v16h-18Z"/><path fill="#fff" d="M94 154h32l-16 40Z"/><path fill="var(--cloth)" d="M105 160h10l4 28-9 10-9-10Z"/><path fill="#c49a62" d="m92 152 18 44-6 14-26-50ZM128 152l-18 44 6 14 26-50Z"/><g fill="#8a5a2b"><circle cx="94" cy="240" r="3.500"/><circle cx="126" cy="240" r="3.500"/><circle cx="94" cy="256" r="3.500"/><circle cx="126" cy="256" r="3.500"/></g></g>
+
+      <g id="s-chef"><g class="s-leg"><path fill="none" stroke="#495057" stroke-width="17" stroke-linecap="round" d="M95 244v58"/><path fill="none" stroke="#ced4da" stroke-width="3" stroke-dasharray="6 7" d="M91 280v26M99 277v26"/><path fill="#212529" d="M78 318c0-10 8-14 26-13v13Z"/></g><g class="s-leg is-right"><path fill="none" stroke="#495057" stroke-width="17" stroke-linecap="round" d="M125 244v58"/><path fill="none" stroke="#ced4da" stroke-width="3" stroke-dasharray="6 7" d="M121 280v26M129 277v26"/><path fill="#212529" d="M142 318c0-10-8-14-26-13v13Z"/></g><path fill="none" stroke="#f1f3f5" stroke-width="19" stroke-linecap="round" d="M86 174C66 184 56 198 49 210M134 174c16 12 28 18 38 22"/><path fill="#f8f9fa" d="M78 158q32-12 64 0l8 88H70Z"/><path fill="#dee2e6" d="M76 214h68l5 62H71Z"/><path fill="none" stroke="#adb5bd" stroke-width="3" d="M94 236h32v18H94Z"/><g fill="var(--cloth)"><path d="M86 152q24 14 48 0l-5 17-19 10-19-10Z"/><circle cx="98" cy="190" r="4"/><circle cx="122" cy="190" r="4"/><circle cx="98" cy="204" r="4"/><circle cx="122" cy="204" r="4"/></g><path fill="#ff922b" d="M133 262q10-6 9 6-9 4-9-6Z"/></g>
+
+      <g id="s-maestro"><path fill="#212529" d="M78 210 58 292l26-9 26-37 26 37 26 9-20-82Z"/><g class="s-leg"><path fill="none" stroke="#495057" stroke-width="15" stroke-linecap="round" d="M97 238v64"/><path fill="#212529" d="M80 318c0-10 8-14 26-13v13Z"/></g><g class="s-leg is-right"><path fill="none" stroke="#495057" stroke-width="15" stroke-linecap="round" d="M123 238v64"/><path fill="#212529" d="M140 318c0-10-8-14-26-13v13Z"/></g><path fill="none" stroke="#212529" stroke-width="18" stroke-linecap="round" d="M86 174C66 184 56 198 49 210M134 174c16 12 28 18 38 22"/><path fill="#212529" d="M78 158q32-12 64 0l6 78H72Z"/><path fill="#fff" d="M92 152h36l-8 68h-20Z"/><path fill="var(--cloth)" d="M84 216q26 8 52 0l2 16q-28 7-56 0ZM91 157l19 8 19-8v21l-19-8-19 8Z"/><g fill="#212529"><circle cx="110" cy="188" r="2.500"/><circle cx="110" cy="202" r="2.500"/></g><path fill="#343a40" d="m92 152-14 7 14 56 6-4ZM128 152l14 7-14 56-6-4Z"/></g>
+
+      <g id="s-astronaut"><g class="s-leg"><path fill="none" stroke="#e9ecef" stroke-width="25" stroke-linecap="round" d="M93 240v54"/><path fill="#868e96" d="M70 318v-14q0-8 8-8h26v22Z"/></g><g class="s-leg is-right"><path fill="none" stroke="#e9ecef" stroke-width="25" stroke-linecap="round" d="M127 240v54"/><path fill="#868e96" d="M150 318v-14q0-8-8-8h-26v22Z"/></g><g fill="none" stroke-linecap="round"><path stroke="#e9ecef" stroke-width="25" d="M82 176C66 186 58 196 52 206M138 176c12 10 24 16 32 20"/><path stroke="var(--cloth)" stroke-width="25" stroke-linecap="butt" d="m68 185-7 8M150 185l8 5"/></g><path fill="#f8f9fa" d="M70 162q40-16 80 0 12 44 2 86-42 12-84 0-10-42 2-86Z"/><path fill="var(--cloth)" d="M66 232q44 12 88 0l-2 12q-42 12-84 0Z"/><rect x="66" y="150" width="88" height="16" rx="8" fill="#adb5bd"/><rect x="88" y="184" width="44" height="32" rx="6" fill="#495057"/><circle cx="99" cy="194" r="4" fill="#ff6b6b"/><circle cx="110" cy="194" r="4" fill="#ffe066"/><circle cx="121" cy="194" r="4" fill="#69db7c"/><path stroke="#a5d8ff" stroke-width="4" stroke-linecap="round" d="M96 207h28"/></g>
+
+      <g id="s-rock"><g class="s-leg"><path fill="none" stroke="#3b5bdb" stroke-width="16" stroke-linecap="round" d="M95 238v62"/><path stroke="#dbe4ff" stroke-width="3" stroke-linecap="round" d="M90 268h9M91 274h8"/><path fill="#212529" d="M78 318c0-16 4-22 26-22v22Z"/></g><g class="s-leg is-right"><path fill="none" stroke="#3b5bdb" stroke-width="16" stroke-linecap="round" d="M125 238v62"/><path stroke="#dbe4ff" stroke-width="3" stroke-linecap="round" d="M121 258h8"/><path fill="#212529" d="M142 318c0-16-4-22-26-22v22Z"/></g><path fill="var(--cloth)" d="M84 156h52l2 82H82Z"/><path fill="#ffe066" d="m110 176 6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2Z"/><path fill="none" stroke="#212529" stroke-width="19" stroke-linecap="round" d="M86 174C66 184 56 198 49 210M134 174c16 12 28 18 38 22"/><path fill="#212529" d="M76 160q10-6 22-6l-7 84H71ZM144 160q-10-6-22-6l7 84h20Z"/><path fill="#495057" d="M96 154l8 4-14 40-6-34ZM124 154l-8 4 14 40 6-34Z"/><path fill="#343a40" d="M80 232h60v10H80Z"/><path fill="#fcc419" d="M102 230h16v14h-16Z"/><g fill="#ffe066"><circle cx="80" cy="166" r="2.500"/><circle cx="74" cy="173" r="2.500"/><circle cx="68" cy="180" r="2.500"/><circle cx="140" cy="166" r="2.500"/><circle cx="146" cy="172" r="2.500"/><circle cx="153" cy="178" r="2.500"/></g></g>
+
+      <g id="s-acrobat"><g class="s-leg"><path fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" d="M100 232 92 304"/><path fill="none" stroke="var(--cloth)" stroke-width="14.500" stroke-dasharray="9 9" d="M100 236 92 304"/><path fill="var(--cloth)" d="M78 318c-2-10 8-14 20-13v13Z"/></g><g class="s-leg is-right"><path fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" d="m120 232 9 72"/><path fill="none" stroke="var(--cloth)" stroke-width="14.500" stroke-dasharray="9 9" d="M120 236l9 68"/><path fill="var(--cloth)" d="M142 318c2-10-6-14-18-13v13Z"/></g><g fill="none"><path stroke="#fff" stroke-width="14" stroke-linecap="round" d="M88 174C68 184 54 198 47 211M132 174c18 12 32 20 41 24"/><path stroke="var(--cloth)" stroke-width="14.500" stroke-dasharray="9 9" d="M88 174C68 184 54 198 47 211M132 174c18 12 32 20 41 24"/></g><path fill="var(--cloth)" d="M84 156h52l-5 56 5 32q-26 8-52 0l5-32Z"/><path fill="#fff" d="M94 156h9l-2 90-9-1ZM117 156h9l2 89-9 1Z"/><path fill="#fcc419" d="M87 208h46v12H87Z"/><path fill="#fff" d="m110 202 4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1Z"/><path fill="#fff" d="M74 160q36-14 72 0-4 10-12 4-6 9-12 1-6 9-12 1-6 8-12 0-6 8-12-1-8 6-12-5Z"/></g>
+
+      <g id="s-director"><g class="s-leg"><path fill="none" stroke="#6b4a2f" stroke-width="16" stroke-linecap="round" d="M95 262v38"/><path fill="#5c3d25" d="M78 318c0-10 8-14 26-13v13Z"/></g><g class="s-leg is-right"><path fill="none" stroke="#6b4a2f" stroke-width="16" stroke-linecap="round" d="M125 262v38"/><path fill="#5c3d25" d="M142 318c0-10-8-14-26-13v13Z"/></g><path fill="#d9b382" d="M80 226h60c16 14 18 34 4 46l-24 2-10-28-10 28-24-2c-14-12-12-32 4-46Z"/><path fill="none" stroke="#212529" stroke-width="18" stroke-linecap="round" d="M86 174C66 184 56 198 49 210M134 174c16 12 28 18 38 22"/><path fill="#212529" d="M78 158q32-12 64 0l2 76H76Z"/><path fill="var(--cloth)" d="M78 148q32 18 64 0l3 17q-35 17-70 0Z"/><path fill="var(--cloth)" d="m92 166 20 2-3 74-20-2Z"/><path stroke="#fff" stroke-opacity=".7" stroke-width="5" d="m90 184 21 1M89 206l21 1M88 226l21 1"/><path stroke="var(--cloth)" stroke-width="3" stroke-linecap="round" d="M91 240v10M97 241v10M103 241v10"/></g>
+
+      ## What they hold, around the hand that holds it.
+      <g id="s-broom"><path stroke="#a9703e" stroke-width="7" stroke-linecap="round" d="M12-104-7 48"/><path fill="#f59f00" d="m-18 48 22 3 13 54q-24 6-48-2Z"/><path fill="none" stroke="#e67700" stroke-width="2.500" stroke-linecap="round" d="M-13 60l-7 40M-6 60l-2 44M1 60l6 42"/><path stroke="var(--cloth)" stroke-width="7" stroke-linecap="round" d="m-17 52 20 3"/></g>
+      <g id="s-ladle"><path stroke="#adb5bd" stroke-width="7" stroke-linecap="round" d="M-2 44 8-66"/><path fill="#ced4da" d="M-20-92h56q0 32-28 32t-28-32Z"/><path fill="#51cf66" d="M-17-92q0-9 25-9t25 9-25 8-25-8Z"/><path fill="#51cf66" d="M28-92h9v18q0 6-4.500 6T28-74Z"/><circle cx="2" cy="-108" r="5" fill="#8ce99a"/><circle cx="16" cy="-118" r="3.500" fill="#8ce99a"/></g>
+      <g id="s-torch"><path class="s-beam" fill="#ffec99" fill-opacity=".55" d="M10-40 40-152q36 6 56 36L26-30Z"/><g transform="rotate(32)"><path fill="#495057" d="M-8-22H8v52q0 6-6 6h-4q-6 0-6-6Z"/><path fill="#868e96" d="M-13-44h26l-5 22H-8Z"/><path fill="#fff3bf" d="M-13-50h26v7h-26Z"/><path fill="var(--cloth)" d="M-4-12h8v9h-8Z"/></g></g>
+      <g id="s-wand"><path stroke="#212529" stroke-width="7" stroke-linecap="round" d="M-6 36 10-48"/><path stroke="#fff" stroke-width="7" stroke-linecap="round" d="m8-38 2-10"/><path fill="#fcc419" d="m14-104 9 19 21 3-15 15 4 21-19-10-19 10 4-21-15-15 21-3Z"/><g class="s-sparks" fill="#fff3bf"><path d="m-22-108 3 7 7 3-7 3-3 7-3-7-7-3 7-3ZM48-122l3 7 7 3-7 3-3 7-3-7-7-3 7-3ZM52-62l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/></g></g>
+      <g id="s-umbrella"><path fill="none" stroke="#a9703e" stroke-width="6" stroke-linecap="round" d="M4-96V34c0 12-18 12-18 0"/><path fill="#343a40" d="M-66-62C-60-112-30-128 4-128S68-112 74-62q-11-11-23 0-12-11-24 0-11-11-23 0-12-11-23 0-12-11-24 0-12-11-23 0Z"/><path fill="var(--cloth)" d="M-19-62C-18-104-6-122 4-128c10 6 22 24 23 66q-11-11-23 0-12-11-23 0Z"/><path stroke="#343a40" stroke-width="5" stroke-linecap="round" d="M4-128v-10"/></g>
+      <g id="s-violin"><g transform="rotate(24)"><path stroke="#5c3d25" stroke-width="8" stroke-linecap="round" d="M0-28v-62"/><path fill="#5c3d25" d="M-7-104q7-9 14 0v16H-7Z"/><path fill="#c76b2f" d="M0-34c-17 0-22 13-17 23 4 8 1 13-5 18-11 12-3 34 22 34s33-22 22-34c-6-5-9-10-5-18 5-10 0-23-17-23Z"/><path fill="none" stroke="#5c3d25" stroke-width="2.500" stroke-linecap="round" d="M-10 0q-3 8 1 15M10 0q3 8-1 15"/><path stroke="#fff3bf" stroke-width="1.500" d="M-3-88v116M0-88v116M3-88v116"/></g><path class="s-bow" stroke="#a9703e" stroke-width="4" stroke-linecap="round" d="M-46-34 46-2"/></g>
+      <g id="s-clapper"><g transform="rotate(-8)"><path fill="#212529" d="M-26-66h76v58q0 5-5 5h-66q-5 0-5-5Z"/><path stroke="#fff" stroke-width="3" stroke-linecap="round" d="M-16-48h56M-16-34h34M-16-20h44"/><g class="s-clap"><path fill="#212529" d="M-26-84h76v16h-76Z"/><path fill="#fff" d="M-18-84h14l-9 16h-13ZM10-84h14l-9 16H1ZM38-84h12v3l-7 13H29Z"/></g></g></g>
+      <g id="s-frog"><g class="s-hops"><path fill="#40c057" d="M-30 2c-9-3-10-14-2-18-2-20 12-34 32-34s34 14 32 34c8 4 7 15-2 18Z"/><path fill="#2f9e44" d="M-30 2c0-8 8-13 15-9 3 2 4 6 3 9ZM30 2c0-8-8-13-15-9-3 2-4 6-3 9Z"/><circle cx="-16" cy="-48" r="12" fill="#40c057"/><circle cx="16" cy="-48" r="12" fill="#40c057"/><circle cx="-16" cy="-49" r="8" fill="#fff"/><circle cx="16" cy="-49" r="8" fill="#fff"/><g class="s-eyes" fill="#212529"><circle cx="-15" cy="-48" r="4"/><circle cx="15" cy="-48" r="4"/></g><path fill="none" stroke="#2b8a3e" stroke-width="3" stroke-linecap="round" d="M-16-24q16 13 32 0"/><path fill="#fcc419" d="m-12-60-3-16 9 7 6-10 6 10 9-7-3 16Z"/></g></g>
+    </defs>
+  </svg>
+# endmacro
+
+
+## Somebody on stage, with their own face. The three of the costume are changed in the dressing
+## room (site/family-stage.ts) by where each <use> looks.
+# macro puppet(star)
+  <span class="stage-puppet" style="--cloth: {{star.cloth}}"><span class="puppet-doll">
+    <svg viewBox="0 0 220 330" aria-hidden="true">
+      <use data-row="who" data-end="-back" href="#s-{{star.costume.who}}-back"/>
+      <use data-row="what" href="#s-{{star.costume.what}}"/>
+      <g transform="translate(176 198)"><use data-row="holds" href="#s-{{star.costume.holds}}"/></g>
+      <g fill="#fff" stroke="#ced4da" stroke-width="2"><circle cx="176" cy="198" r="11"/><circle cx="46" cy="213" r="11"/></g>
+    </svg>
+    <span class="puppet-face">{{fam.face(star.person)}}</span>
+    <svg viewBox="0 0 220 330" aria-hidden="true"><use data-row="who" href="#s-{{star.costume.who}}"/></svg>
+  </span></span>
+# endmacro
+
+
+## Who is in every play (family_stage.GUEST).
+# macro guest()
+  <span class="stage-puppet is-guest"><span class="puppet-doll">
+    <svg viewBox="0 0 220 330" aria-hidden="true"><use href="#s-guest"/></svg>
+  </span></span>
+# endmacro
+
+
+## What a part is called: what they have called it themselves, and what it is.
+# macro part(star)
+  # if star.called
+    <b class="part-called">{{star.called}}</b>
+  # endif
+  {{called(star.words)}}
+# endmacro
+
+
+## The three of a costume as one name, each in the order of the language. Its first letter is a
+## capital one in the CSS, since any of the three can be first.
+# macro called(words)
+  <span class="part-is">{% for bit in _('{who} {what} {holds}').replace('}', '{').split('{') if bit %}{% if bit in words %}<span data-row="{{bit}}">{{_(words[bit])}}</span>{% else %}{{bit}}{% endif %}{% endfor %}</span>
+# endmacro
+
+
+## The dressing room (site/family-stage.ts): each pair of arrows is as high as what it changes.
+# macro mirror(star, rows)
+  # set tag = 'form' if star.picks else 'div'
+  <{{tag}} class="dressing"{% if star.picks %} method="post" action="{{url_for('family_costume', username=star.person.username)}}" hx-boost="false" autocomplete="off" data-dressing="{{star.person.id}}" data-saved="{{_('Αποθηκεύτηκε')}}" data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}"{% endif %}>
+    # if star.picks
+      {{tap.csrf_token}}
+    # endif
+    <div class="dressing-top">
+      <h3>{{star.person.nickname}}</h3>
+      # if star.picks
+        <button type="button" class="dress-dice"><span aria-hidden="true">🎲</span> {{_('Στην τύχη')}}</button>
+      # endif
+    </div>
+    <div class="dressing-mirror"><div class="mirror-glass">
+      <span data-doll="{{star.person.id}}">{{puppet(star)}}</span>
+      # if star.picks
+        # for row, before, after in rows
+          <button type="button" class="dress-way" data-row="{{row}}" data-by="-1" aria-label="{{_(before)}}"><span class="bi bi-chevron-left" aria-hidden="true"></span></button>
+          <button type="button" class="dress-way is-after" data-row="{{row}}" data-by="1" aria-label="{{_(after)}}"><span class="bi bi-chevron-right" aria-hidden="true"></span></button>
+          <input type="hidden" name="{{row}}" value="{{star.costume[row]}}">
+        # endfor
+      # endif
+    </div></div>
+    # if star.picks
+      {{called(star.words)}}
+      <label class="dressing-name"><span>{{_('Όνομα στο έργο')}}</span> <input class="form-control" name="part" value="{{star.called or ''}}" maxlength="{{pieces.CALLED}}" placeholder="{{_('Κόμισσα Κουκουβάγια')}}" enterkeyhint="done"></label>
+    # else
+      {{part(star)}}
+    # endif
+  </{{tag}}>
+# endmacro
+
+
+## A scene of the play, small, with the next one in its door. The drawings are once in the page.
+# macro picture(place, inner)
+  <span class="act-picture" aria-hidden="true"{% if place.door %} style="--x: {{place.door.x}}; --y: {{place.door.y}}; --w: {{place.door.wide}}; --h: {{place.door.tall}}; --r: {{place.door.round}}"{% endif %}>
+    <i class="act-wall"></i><i class="act-floor"></i>
+    <svg class="act-art" viewBox="-750 -460 1500 460"><use data-picture href="#set-{{place.key}}"/></svg>
+    <svg class="act-inner" data-inner="{{inner}}" viewBox="-330 -470 660 540" preserveAspectRatio="xMidYMid slice"><rect x="-750" y="-900" width="1500" height="900"/><rect class="inner-floor" x="-750" width="1500" height="400"/><use href="#set-{{inner or 'theatre'}}"/></svg>
+  </span>
+# endmacro
+
+
+## A line of it, on the desk of whoever writes it. who: as in family_stage.py.
+# macro line(who, what)
+  <li class="play-line{{' is-dance' if who == pieces.DANCE}}" data-who="{{who}}" data-what="{{what if who == pieces.DANCE}}">
+    # if who == pieces.DANCE
+      <span class="line-who bi bi-music-note-beamed" aria-hidden="true"></span>
+      <span class="line-dances" role="group" aria-label="{{_('Χορός')}}">
+        # for dance in pieces.DANCES
+          <button type="button" data-dance="{{dance.key}}" aria-pressed="{{'true' if dance.key == what else 'false'}}" title="{{_(dance.name)}}" aria-label="{{_(dance.name)}}"><span aria-hidden="true">{{dance.icon}}</span> <b>{{_(dance.name)}}</b></button>
+        # endfor
+      </span>
+    # else
+      <button type="button" class="line-who" title="{{_('Ποιος το λέει')}}" aria-label="{{_('Ποιος το λέει')}}">{{who_says(who)}}</button>
+      <textarea class="form-control" rows="1" maxlength="{{pieces.SAID}}" aria-label="{{_('Ατάκα')}}" enterkeyhint="next">{{what}}</textarea>
+    # endif
+    <button type="button" class="line-out" title="{{_('Διαγραφή')}}" aria-label="{{_('Διαγραφή')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>
+  </li>
+# endmacro
+
+
+# macro who_says(who)
+  # if who == pieces.GUEST
+    <svg class="family-face" viewBox="38 26 146 146" aria-hidden="true"><use href="#s-guest"/></svg>
+  # elif who == pieces.ALL
+    <span class="family-face is-all bi bi-people-fill" aria-hidden="true"></span>
+  # else
+    # for star in stars if star.person.id|string == who
+      {{fam.face(star.person)}}
+    # endfor
+  # endif
+# endmacro
+
+
+## An act of it, on the desk. The last one is always the theatre.
+# macro act(act, inner)
+  # set place = pieces.SETS_BY_KEY.get(act.set, pieces.THEATRE)
+  <li class="play-act" data-set="{{place.key}}">
+    {{picture(place, inner)}}
+    <div class="act-tools">
+      # if place.door
+        <button type="button" class="act-up" title="{{_('Πιο πάνω')}}" aria-label="{{_('Πιο πάνω')}}"><span class="bi bi-arrow-up" aria-hidden="true"></span></button>
+        <button type="button" class="act-out" title="{{_('Διαγραφή')}}" aria-label="{{_('Διαγραφή')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>
+      # endif
+    </div>
+    <h3>{{_(place.name)}}</h3>
+    # if place.door
+      <div class="act-sets" role="group" aria-label="{{_('Σκηνικό')}}">
+        # for one in pieces.SETS
+          <button type="button" data-place="{{one.key}}" data-name="{{_(one.name)}}" aria-pressed="{{'true' if one.key == place.key else 'false'}}" title="{{_(one.name)}}" aria-label="{{_(one.name)}}"><span aria-hidden="true">{{one.icon}}</span></button>
+        # endfor
+      </div>
+    # endif
+    <ol class="act-lines">
+      # for who, what in act.lines
+        {{line(who, what)}}
+      # endfor
+    </ol>
+    <div class="act-adds">
+      <button type="button" data-adds="line"><span class="bi bi-plus-lg" aria-hidden="true"></span> {{_('Ατάκα')}}</button>
+      <button type="button" data-adds="dance"><span class="bi bi-plus-lg" aria-hidden="true"></span> {{_('Χορός')}}</button>
+    </div>
+  </li>
+# endmacro
