@@ -17,6 +17,7 @@ import util
 
 from main import app
 from .family import family_guest
+from .family import looked_after
 from .logo import logo_url
 from .notify import push_bell_key
 
@@ -71,7 +72,7 @@ def app_last():
   """The step that is left in the app of an iPhone (bit/app_last.html): 'signin', 'push' or ''."""
   if not iphone.maybe_app(flask.request.user_agent.string):
     return ''
-  if push_bell_key():
+  if push_bell_key() and not looked_after():
     return 'push'
   # The sign-in page asks for that itself, and the tour has only just begun.
   busy = flask.request.endpoint in ('signin', 'club_tour')
