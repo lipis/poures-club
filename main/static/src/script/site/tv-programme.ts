@@ -652,7 +652,7 @@ type Room = {
 
 /** The list next to the set, and under a live match, where there is no set: what is on, what
  * comes next and who watches. */
-class Guide {
+export class Guide {
   programme: Programme;
   match = ''; // who plays on the first channel
   private readonly list: HTMLElement;
@@ -767,7 +767,7 @@ class Guide {
 ///////////////////////////////////////////////////////////////////////////////
 // The set
 ///////////////////////////////////////////////////////////////////////////////
-const ask = async (list: HTMLElement): Promise<Programme> => {
+export const ask = async (list: HTMLElement): Promise<Programme> => {
   let html = '';
   try {
     const response = await fetch(list.dataset.programme || '', {
@@ -1032,7 +1032,7 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
 
 /** One show or one ad on a small screen, round and round, for whoever decides if it goes on
  * (templates/tv/preview.html). */
-const initPreview = (root: HTMLElement): void => {
+export const initPreview = (root: HTMLElement): void => {
   const tube = new Tube(root);
   const inside = root.querySelector<HTMLTemplateElement>('template');
   const scenes = inside ? all('.tv-spot', inside.content) : [];
@@ -1040,6 +1040,7 @@ const initPreview = (root: HTMLElement): void => {
   let until = 0;
   const play = (): void => {
     if (!scenes.length || document.hidden || Date.now() < until) return;
+    if (!root.isConnected) return; // it was in a box that they have shut
     const scene = scenes[next % scenes.length].cloneNode(true) as HTMLElement;
     next += 1;
     until = Date.now() + secondsOf(scene) * 1000;

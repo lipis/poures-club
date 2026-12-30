@@ -1,0 +1,50 @@
+## What the control room of Poures TV is made of (tv/control.html, tv/look.html). one: a
+## control/tv_desk.Item. say: _() of the page.
+
+## A small screen with its switch. An ad has its picture here already, and the script takes the
+## one of a show from the programme.
+# macro tile(one, say, screen='')
+  <li class="tc-tile {{'is-out' if not one.is_on}}" data-tc-tile="{{one.kind}}/{{one.name}}">
+    <div class="tc-set">
+      <div class="tc-glass" aria-hidden="true" inert><div class="tv-tube" data-tv-tube></div></div>
+      <span class="tc-dark" aria-hidden="true">{% if one.icon %}<i class="bi bi-{{one.icon}}"></i>{% else %}{{one.tag}}{% endif %}</span>
+      <button type="button" class="tc-open" data-tc-open="{{url_for('tv_control_look', kind=one.kind, name=one.name)}}" aria-label="{{say('Δες το: {title}', title=one.title)}}"></button>
+    </div>
+    {{turn(one)}}
+    # if screen
+      <template data-tc-still>{{screen}}</template>
+    # endif
+  </li>
+# endmacro
+
+# macro turn(one)
+  <button type="button" class="tc-turn" role="switch" aria-checked="{{'true' if one.is_on else 'false'}}" data-tc-turn="{{url_for('tv_control_turn', kind=one.kind, name=one.name)}}"><span>{{one.title}}</span> <span class="switch" aria-hidden="true"></span></button>
+# endmacro
+
+## What has something to tell now, and the rest, whose time comes. screens: {name: HTML}.
+# macro wall(items, say, screens={})
+  # set ready = items|selectattr('is_ready')|list
+  # set waiting = items|rejectattr('is_ready')|list
+  # if ready
+    <ul class="tc-wall">
+      # for one in ready
+        {{tile(one, say, screens.get(one.name))}}
+      # endfor
+    </ul>
+  # endif
+  # if waiting
+    <details class="tc-waiting">
+      <summary>{{say('Δεν έχουν κάτι να πουν τώρα')}} <b>{{waiting|length}}</b> <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+      <ul class="tc-wall">
+        # for one in waiting
+          {{tile(one, say)}}
+        # endfor
+      </ul>
+    </details>
+  # endif
+# endmacro
+
+## A court from above, in the colours of a mood (tv.css).
+# macro court()
+  <svg viewBox="-34 -24 305.700 157.700" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="tv-court-in" d="M0 0h237.700v109.700H0z"/><path class="tv-court-mown" d="M0 0h29.700v109.700H0zM59.400 0h29.700v109.700H59.400zM118.850 0h29.700v109.700h-29.700zM178.300 0h29.700v109.700h-29.700z"/><path class="tv-court-line" d="M0 0h237.700v109.700H0zM0 13.700h237.700M0 96h237.700M54.850 13.700V96M182.850 13.700V96M54.850 54.850h128M0 54.850h3M237.700 54.850h-3"/><path class="tv-court-net" d="M118.850-9v127.700"/></svg>
+# endmacro

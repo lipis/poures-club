@@ -1,0 +1,97 @@
+# extends 'base.html'
+# import 'macro/branch.html' as branch with context
+# import 'tv/control_parts.html' as parts
+## The control room of Poures TV (control/tv_owner.py): what is on every channel, a wall of small
+## screens with a switch under each, and the mood. Its script is site/tv-control.ts.
+
+# block content
+  <header class="tv-head">
+    <h1><img src="/p/img/tv/logo.svg" alt="" width="54" height="54"> {{_('Κοντρόλ')}}</h1>
+    <nav>
+      # if backstage_door()
+        <a class="btn btn-default btn-lg" href="{{url_for('backstage')}}"><span class="bi bi-music-note-beamed" aria-hidden="true"></span> Backstage</a>
+      # endif
+      <a class="btn btn-default btn-lg" href="{{url_for('tv_home')}}"><span class="bi bi-tv" aria-hidden="true"></span> Poures TV</a>
+    </nav>
+  </header>
+
+  {{branch.card('tv')}}
+
+  <div class="tc" data-tv-control {{'data-dressed' if is_dressed}}>
+    {{form.csrf_token}}
+
+    # if special
+      <section class="tc-air" data-tc-air="{{special.show}}" data-at="{{special.start}}Z">
+        <b class="tc-lamp">ON AIR</b>
+        <p><b>{{special.title}}</b> <span data-tc-when></span></p>
+        <form method="POST" action="{{url_for('tv_control_back')}}">
+          {{form.csrf_token}}
+          <button class="btn btn-default">{{_('Πίσω στο πρόγραμμα')}}</button>
+        </form>
+      </section>
+    # endif
+
+    ## The same list as next to the set, and here a tap opens the wall of the channel.
+    <nav class="tv-channels tc-channels" data-tc-list data-programme="{{url_for('tv_programme_page')}}" data-room="{{url_for('tv_room')}}" hx-boost="false" aria-label="{{_('Τα κανάλια')}}">
+      <ul>
+        # for number, one, url, shows in walls
+          <li>
+            <a class="tv-channel" href="#{{one.key}}" data-tv-channel="{{one.key}}" {% if loop.first %}aria-current="true"{% endif %}>
+              <b class="tv-key">{{number}}</b>
+              <span class="tv-name">{{_(one.name)}}</span>
+              <span class="tv-eyes" data-tv-count hidden><span class="bi bi-eye-fill" aria-hidden="true"></span> <span></span></span>
+              <span class="tv-on" data-tv-on>&nbsp;</span>
+              <span class="tv-bar" aria-hidden="true"><i data-tv-bar></i></span>
+              <span class="tv-live-sign">LIVE</span>
+              <span class="tv-then" data-tv-then>&nbsp;</span>
+            </a>
+          </li>
+        # endfor
+      </ul>
+    </nav>
+
+    ## By themselves, or not all of them.
+    <form class="tc-state {{'is-touched' if is_touched}}" method="POST" action="{{url_for('tv_control_reset')}}" data-tc-state>
+      {{form.csrf_token}}
+      <p class="is-own"><i aria-hidden="true"></i> {{_('Όλα παίζουν μόνα τους. Αν δεν πειράξεις τίποτα, έτσι θα συνεχίσουν.')}}</p>
+      <p class="is-hand"><i aria-hidden="true"></i> {{_('Κάτι έχει αλλάξει με το χέρι.')}}</p>
+      <button class="btn btn-default"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Άσ’ τα όλα μόνα τους')}}</button>
+    </form>
+
+    # for number, one, url, shows in walls
+      <section class="tc-desk" id="{{one.key}}" data-tc-wall data-tv-channel="{{one.key}}" {{'hidden' if not loop.first}}>
+        <header>
+          <h2>{{_(one.name)}}</h2>
+          <a href="{{url}}">{{_('Δες το')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+        </header>
+        # if shows
+          {{parts.wall(shows, _)}}
+        # else
+          <p class="tc-note">{{_('Εδώ παίζουν μόνο διαφημίσεις, όλο το 24ωρο.')}}</p>
+        # endif
+      </section>
+    # endfor
+
+    <section class="tc-desk" id="mood">
+      <header><h2>{{_('Η διάθεση')}}</h2></header>
+      <p class="tc-note">{{_('Έτσι ντύνεται το πρώτο κανάλι.')}}</p>
+      <form class="tc-moods" method="POST" action="{{url_for('tv_control_mood')}}">
+        {{form.csrf_token}}
+        # for one in moods
+          <button name="mood" value="{{one.name}}" aria-pressed="{{'true' if one.is_on else 'false'}}">
+            <span class="tc-court" data-look="{{one.name or own_look}}">{{parts.court()}}{% if not one.name %}<i class="bi bi-arrow-repeat" aria-hidden="true"></i>{% endif %}</span>
+            {{one.title}}
+          </button>
+        # endfor
+      </form>
+    </section>
+
+    <section class="tc-desk" id="ads">
+      <header><h2>{{_('Οι διαφημίσεις')}}</h2></header>
+      <p class="tc-note">{{_('Παίζουν ανάμεσα στις εκπομπές. Στα παιδιά δεν παίζει καμία.')}}</p>
+      {{parts.wall(ads, _, screens)}}
+    </section>
+
+    <dialog class="ask tc-monitor" data-tc-monitor aria-labelledby="tc-monitor-title"></dialog>
+  </div>
+# endblock

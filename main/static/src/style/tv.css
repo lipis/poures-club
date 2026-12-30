@@ -359,7 +359,7 @@
 }
 /* The first one when something is played for a cup: its court from above, and its name. in,
    out: the two colours of the ground. glow: what goes with them. */
-.tv {
+:is(.tv, .tc-court) {
   &[data-look='finals'] {
     --in: var(--oc-blue-8);
     --out: var(--oc-indigo-9);

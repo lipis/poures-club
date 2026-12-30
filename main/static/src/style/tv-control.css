@@ -1,0 +1,469 @@
+/* The control room of Poures TV (templates/tv/control.html, site/tv-control.ts). */
+.tc {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 44px;
+  > * {
+    min-width: 0;
+    margin: 0;
+  }
+}
+/* The channels: the same as next to the set, all of them at once also on a phone. */
+.tc-channels ul {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  @media (--tablet-down) {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    li {
+      width: auto;
+    }
+  }
+  @media (--phone) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+.tc-channels .tv-channel {
+  height: 100%;
+  &:hover {
+    transform: none;
+    background: color-mix(in srgb, var(--chan) 14%, var(--ui-card));
+  }
+  &[aria-current],
+  &[aria-current]:hover {
+    background: var(--oc-gray-9);
+  }
+  @media (--phone) {
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    gap: 0 8px;
+    padding: 8px 10px 7px 6px;
+    font-size: 13px;
+    .tv-key {
+      height: 34px;
+      font-size: 18px;
+    }
+    .tv-name {
+      font-size: 14.5px;
+    }
+  }
+}
+
+/* By themselves, or not all of them ------------------------------------------ */
+.tc-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: 44px;
+  p {
+    display: flex;
+    gap: 9px;
+    margin: 0;
+    color: var(--ui-muted);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  /* The lamp of the desk. */
+  i {
+    flex: 0 0 11px;
+    height: 11px;
+    margin-top: 0.38em;
+    border-radius: 4px;
+    background: var(--oc-green-6);
+    box-shadow: 0 0 9px color-mix(in srgb, var(--oc-green-5) 70%, transparent);
+  }
+  .is-hand i {
+    background: var(--oc-orange-6);
+    box-shadow: 0 0 9px color-mix(in srgb, var(--oc-orange-5) 70%, transparent);
+  }
+  &:not(.is-touched) :is(.is-hand, .btn),
+  &.is-touched .is-own {
+    display: none;
+  }
+  .btn {
+    min-height: 42px;
+    border-radius: 12px;
+    font-weight: 700;
+  }
+}
+/* A show that somebody has put on. */
+.tc-air {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  &[hidden] {
+    display: none;
+  }
+  p {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 17px;
+    b {
+      margin-right: 0.4em;
+      font-weight: 800;
+    }
+    span {
+      color: var(--oc-gray-4);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  form {
+    margin: 0;
+  }
+  .btn {
+    min-height: 42px;
+    border-radius: 12px;
+    font-weight: 700;
+  }
+}
+.tc-lamp {
+  padding: 0.3em 0.7em;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--oc-red-9) 46%, var(--oc-gray-9));
+  color: color-mix(in srgb, var(--oc-white) 60%, var(--oc-red-9));
+  font-family: var(--font-family-display);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  .is-on & {
+    background: var(--oc-red-7);
+    box-shadow: 0 0 22px color-mix(in srgb, var(--oc-red-6) 80%, transparent);
+    color: var(--oc-white);
+  }
+}
+
+/* A wall of small screens ---------------------------------------------------- */
+.tc-desk {
+  &[hidden] {
+    display: none;
+  }
+  > header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    margin: 14px 0 10px;
+  }
+  .tv-page & h2 {
+    margin: 0;
+  }
+  > header a {
+    font-weight: 700;
+    white-space: nowrap;
+    .bi {
+      font-size: 0.8em;
+    }
+  }
+}
+.tc-note {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 1.4;
+  .tc-desk > & {
+    margin: -6px 0 12px;
+  }
+}
+.tc-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(214px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  list-style: none;
+  @media (--phone) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-inline: calc(50% - 50vw);
+    padding: 10px 12px;
+    border-radius: 0;
+  }
+}
+.tc-set {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--oc-black);
+  box-shadow: 0 0 0 2px var(--oc-gray-8);
+  &:hover,
+  &:has(:focus-visible) {
+    box-shadow: 0 0 0 3px var(--oc-lime-4);
+  }
+  /* What is on it right now, as on the cameras of a real one. */
+  &::after {
+    position: absolute;
+    right: 8px;
+    bottom: 7px;
+    width: 9px;
+    height: 6px;
+    border-radius: 2px;
+    background: var(--oc-lime-4);
+    box-shadow: 0 0 8px var(--oc-lime-4);
+    content: '';
+    pointer-events: none;
+  }
+  .is-out &::after {
+    background: var(--oc-red-7);
+    box-shadow: none;
+  }
+}
+/* An old set: the picture falls to a line, and the line goes out. */
+.tc-glass {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transition:
+    transform 0.24s cubic-bezier(0.3, 1.2, 0.5, 1),
+    opacity 0.06s;
+  .tv-tube {
+    position: absolute;
+    inset: 0;
+    border-radius: 0;
+  }
+  .is-out & {
+    filter: brightness(2.6);
+    opacity: 0;
+    transform: scaleY(0.008);
+    transition:
+      transform 0.17s cubic-bezier(0.6, 0, 1, 0.5),
+      filter 0.17s,
+      opacity 0.16s 0.2s;
+  }
+  .is-still:not(:hover) & * {
+    animation-play-state: paused !important;
+  }
+}
+/* Nothing on it: whatever it is, in the dark. */
+.tc-dark {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 10px;
+  color: var(--oc-gray-7);
+  font-family: var(--font-family-display);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-align: center;
+  .bi {
+    font-size: 34px;
+  }
+}
+.tc-open {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  outline: 0;
+  background: none;
+}
+.tc-turn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  .is-out & > span:first-child {
+    opacity: 0.6;
+  }
+}
+.tc-waiting {
+  margin-top: 8px;
+  > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    color: var(--ui-muted);
+    font-size: 15px;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    .bi {
+      font-size: 0.8em;
+      transition: transform 0.15s;
+    }
+  }
+  &[open] > summary .bi {
+    transform: rotate(180deg);
+  }
+}
+
+/* The mood ------------------------------------------------------------------- */
+.tc-moods {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  @media (--tablet-down) {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  }
+  button {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ui-text);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+  }
+}
+.tc-court {
+  position: relative;
+  display: block;
+  aspect-ratio: 5 / 3;
+  margin-bottom: 7px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--out);
+  [aria-pressed='true'] & {
+    box-shadow: 0 0 0 3px var(--oc-white), 0 0 0 6px var(--oc-lime-6);
+  }
+  button:not([aria-pressed='true']):hover & {
+    box-shadow: 0 0 0 3px var(--oc-gray-4);
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  &[data-look='plain'] {
+    background: var(--tv-bars);
+    svg {
+      display: none;
+    }
+  }
+  .bi {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: var(--oc-lime-4);
+    color: var(--oc-gray-9);
+    font-size: 15px;
+  }
+}
+
+/* The big screen ------------------------------------------------------------- */
+.tc-monitor {
+  width: min(720px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  overflow-y: auto;
+  h2 {
+    margin: 16px 18px 6px;
+    font-size: 23px;
+  }
+}
+.tc-screen {
+  position: relative;
+  background: var(--oc-black);
+  .tv-preview .tv-tube {
+    border-radius: 0;
+  }
+}
+.tc-snow {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  margin: 0;
+  padding: 0 20px;
+  color: var(--oc-gray-5);
+  text-align: center;
+}
+.tc-shut {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--oc-gray-9) 76%, transparent);
+  color: var(--oc-white);
+  font-size: 18px;
+}
+.tc-look {
+  padding-bottom: 18px;
+  > :not(.tc-screen) {
+    margin-inline: 18px;
+  }
+  .ask & .tc-where {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-bottom: 6px;
+    font-size: 15px;
+    font-weight: 600;
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .tv-key {
+      width: 26px;
+      height: 22px;
+      font-size: 13px;
+    }
+  }
+  .tc-turn {
+    width: calc(100% - 36px);
+    min-height: 50px;
+    font-size: 16px;
+  }
+  form {
+    margin-top: 8px;
+  }
+  .btn-block {
+    border-radius: 13px;
+    font-weight: 700;
+  }
+  .ask & .tc-note {
+    margin: 8px 0 0;
+    font-weight: 400;
+    text-align: center;
+  }
+  /* It has to be in before it goes on. */
+  &.is-out form {
+    display: none;
+  }
+}

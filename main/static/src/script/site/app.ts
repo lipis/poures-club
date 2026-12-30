@@ -81,6 +81,7 @@ import {initSummits} from './summits';
 import {initTeams} from './teams';
 import {initTour} from './tour';
 import {initTuneIn} from './tune-in';
+import {initTvControl} from './tv-control';
 import {initTv} from './tv-programme';
 import {initUserList, initUserMerge} from './user';
 import {initWatch} from './watch';
@@ -218,6 +219,7 @@ export const initPage = (): void => {
   initTour();
   initTuneIn();
   initTv();
+  initTvControl();
   initBackstage();
   initPokerTv();
   initWatch();
