@@ -1,6 +1,7 @@
 <div id="notifications">
-  ## A 'house' message is not for here: the table of the poker places has it (poker/houses.html).
-  # for category, message in get_flashed_messages(with_categories=True) if category != 'house'
+  ## These are not for here: the table of the poker places has its own (poker/houses.html), and
+  ## so does the card of the outings (macro/outing.html).
+  # for category, message in get_flashed_messages(with_categories=True) if category not in ('house', 'outing')
     <div class="alert alert-dismissable alert-{{'warning' if category == 'message' else category}}">
       <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
       # if message is mapping

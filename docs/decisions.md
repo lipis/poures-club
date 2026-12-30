@@ -124,6 +124,8 @@ The short list. If you want to change something here, talk about it first.
   and nobody types one: that is also fewer taps.
 - **The Academy starts small.** One quiet link at the bottom, and only what is really there:
   no list of branches before there is a second one.
+- **"Get off your phones, let's go for a run or a hike."** The page of an outing has one
+  button. It never says who isn't coming, and nobody is asked why.
 
 ## Privacy
 
@@ -174,6 +176,8 @@ The short list. If you want to change something here, talk about it first.
 - Of somebody who is called to run or to ride before they are on the site, the name and the
   phone are for whoever wrote them, and not even for the admins. Both go when they say yes, and
   in a month at the latest.
+- Where we go out to run, to ride or to hike, and when, is only for the crew: everybody else
+  finds a door that says nothing about it. Who came is forgotten in a month.
 - Garmin records count only if they are public there. No public, no data. The file
   of an Apple Watch or of Strava is read on the member's own device: only their runs,
   their rides and the total of the rest leave it, never a route or a heart rate.

@@ -2,6 +2,7 @@
 # import 'macro/athlete_animal.html' as zoo
 # import 'macro/club_join.html' as joining
 # import 'macro/one_of.html' as picks
+# import 'macro/outing.html' as out with context
 # import 'macro/team.html' as box
 # import 'macro/watch.html' as watch
 
@@ -34,6 +35,7 @@
           </a>
         # endif
       </header>
+      {{out.cards(outings_for(club))}}
 
       # set me = current_user.user_db
       # set joined = me and club in me.club_tags_keys()

@@ -23,6 +23,7 @@ import invites
 import member_views
 import model
 import my_year
+import outings
 import poker_house
 import poker_online
 import poker_persona
@@ -505,6 +506,7 @@ def user_merge():
     secret_pages.move(merged_user_db.key, deprecated_keys)
     branch_talk.forget(deprecated_keys, kept=merged_user_db.key)
     academy_calls.forget(deprecated_keys, kept=merged_user_db.key)
+    outings.forget(deprecated_keys, kept=merged_user_db.key)
     task.task_calculate_rank()
     return flask.redirect(
       flask.url_for('user_update', user_id=merged_user_db.key.id()),

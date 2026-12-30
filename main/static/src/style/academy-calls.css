@@ -209,6 +209,8 @@
       display: contents;
       > :is(.academy-board-home, h1) {
         grid-column: 1 / -1;
+      }
+      > :is(.academy-board-home, h1, .btn) {
         justify-self: start;
       }
     }

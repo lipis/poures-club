@@ -6,6 +6,7 @@
 # import 'macro/academy_crew.html' as crew
 # import 'macro/academy_desk.html' as parts with context
 # import 'macro/athlete_animal.html' as zoo
+# import 'macro/outing.html' as out with context
 # import 'macro/team.html' as team
 
 # macro owner(user_db, area, line)
@@ -60,6 +61,7 @@
           # endif
         </div>
       </header>
+      {{out.cards(outings_for())}}
 
       <div class="academy-sports">
         # for sport in sports

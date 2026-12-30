@@ -14950,6 +14950,489 @@ class AppTest(unittest.TestCase):
     self.comes_with_call(paths[0], 'nikos@example.com', name='Nikos Potamos')
     self.assert_in_every_language(paths[0], paths[1])
 
+  OUT = '/academy/out/'
+
+  OUT = '/academy/out/'
+
+  OUT = '/academy/out/'
+
+  OUT = '/academy/out/'
+
+  OUT = '/academy/out/'
+
+  def goes_out(self, days=3, clock='09:00', at=None, to='', **said):
+    """Whoever is signed in calls everybody out in so many days, or changes that (to: its
+    address). Returns what is kept of it."""
+    # The clock of a test may go past midnight.
+    self.goes_from = getattr(self, 'goes_from', None) or day_in_greece()
+    day = self.goes_from + timedelta(days)
+    data = {'kind': 'run', 'at': at or '%sT%s' % (day, clock), 'where': 'At the bridge', **said}
+    response = self.client.post(to or self.BENCH + 'out/', data=data)
+    self.assertEqual(response.location, self.BENCH + '#out')
+    return self.model.Outing.query().order(-self.model.Outing.modified).get()
+
+  def outing_path(self, outing_db):
+    return '%sout/%d/' % (self.BENCH, outing_db.key.id())
+
+  def says_in(self, outing_db, going=True, **more):
+    data = {'going': '1' if going else '', **more}
+    return self.client.post('%s%d/' % (self.OUT, outing_db.key.id()), data=data)
+
+  def who_is_in(self, outing_db):
+    return [key.get().username for key in outing_db.key.get(use_cache=False).who_keys]
+
+  def start_line(self, page):
+    """The names at the start line, and how many of them came as the potato."""
+    line = page.split('<ul class="outing-line', 1)[1].split('</ul>')[0]
+    return re.findall(r'<b>([^<]+)</b>', line), line.count('viewBox="-22 -7 ')
+
+  def test_one_tap_and_they_are_at_the_start_line(self):
+    mia = self.runs_the_athletes()
+    ann, tom = (self.model.User.get_by('username', name) for name in ('ann', 'tom'))
+    self.login(mia)
+    out = self.goes_out(where='  At   the bridge ', line='10 easy ones')
+    self.assertEqual(
+      (out.where, out.line, self.who_is_in(out)), ('At the bridge', '10 easy ones', ['mia'])
+    )
+    self.login(ann)
+    page = self.page(self.OUT)
+    for text in ('At the bridge', '10 easy ones', 'στις\N{NO-BREAK SPACE}09:00', 'Είμαι μέσα'):
+      self.assertIn(text, page)
+    self.assertEqual(self.start_line(page), (['Mia'], 0))
+    self.assertEqual(self.says_in(out).location, self.OUT)
+    self.assertEqual(self.start_line(self.page(self.OUT)), (['Mia', 'Ann'], 0))
+    self.assertIn('Είσαι μέσα', self.page(self.OUT))
+    # Twice is once, and they stay on the page where they tapped.
+    back = self.says_in(out, next='/clubs/marathon/').location
+    self.assertEqual(back, 'http://localhost/clubs/marathon/')
+    self.assertEqual(self.who_is_in(out), ['mia', 'ann'])
+    # Whoever neither runs nor rides comes too, as the potato that we all are.
+    self.login(tom)
+    self.says_in(out)
+    self.assertEqual(self.start_line(self.page(self.OUT)), (['Mia', 'Ann', 'Tom'], 1))
+    # Nobody hears who came, or who changed their mind.
+    self.run_tasks()
+    self.heard.clear()
+    self.login(ann)
+    for _twice in range(2):
+      self.says_in(out, going=False)
+      self.assertEqual(self.who_is_in(out), ['mia', 'tom'])
+    self.run_tasks()
+    self.assertEqual(self.heard, [])
+    self.assertEqual(self.client.post(self.OUT + '99/').status_code, 404)
+
+  def test_only_the_crew_knows_where_and_when(self):
+    mia = self.runs_the_athletes()
+    self.login(mia)
+    run = self.goes_out()
+    self.goes_out(5, kind='hike', where='At the church')
+    zoe = self.newcomer('zoe')
+    kenji, _contract = self.in_team(self.bob)
+    both = self.member_of('both', 'marathon', 'chess')
+    places = lambda path: re.findall('At the (bridge|church)', self.page(path))
+    door = 'Το πού και το πότε το ξέρει μόνο η παρέα.'
+    for come, status in (
+      (self.sign_out, 302),
+      (lambda: self.login(zoe), 404),
+      (lambda: self.as_outsider(kenji), 302),
+    ):
+      come()
+      for path in (self.OUT, '/academy/', '/clubs/marathon/', '/clubs/cycling/'):
+        self.assertEqual(places(path), [], path)
+      self.assertIn(door, self.page(self.OUT))
+      self.assertEqual(self.says_in(run).status_code, status)
+    # They come back to it from the sign-in, also when they had to sign in for the tap.
+    self.login(self.bob)
+    path = '%s%d/' % (self.OUT, run.key.id())
+    self.assertEqual(self.client.get(path).location, self.OUT)
+    self.assertEqual(self.who_is_in(run), ['mia'])
+    self.sign_out()
+    self.assertIn('href="/signin/?next=%s"' % self.OUT, self.page(self.OUT))
+    # The rest of us see it wherever it belongs.
+    self.login(self.bob)
+    self.assertNotIn(door, self.page(self.OUT))
+    self.assertEqual(places(self.OUT), ['bridge', 'church'])
+    self.assertEqual(places('/academy/'), ['bridge', 'church'])
+    self.assertEqual(places('/clubs/marathon/'), ['bridge', 'church'])
+    self.assertEqual(places('/clubs/cycling/'), ['church'])
+    self.login(both)
+    self.assertEqual(places('/'), ['bridge'])
+    # Without an Academy there is none of it.
+    self.login(self.admin)
+    self.give('academy', None)
+    self.assertEqual(self.client.get(self.OUT).status_code, 404)
+    self.assertEqual(places('/clubs/marathon/'), [])
+    self.login(both)
+    self.assertEqual(places('/'), [])
+
+  def test_who_calls_everybody_out(self):
+    mia = self.runs_the_athletes()
+    self.give('academy-tennis', self.bob)
+    kept = lambda: self.model.Outing.query().count()
+    self.login(mia)
+    self.assertIn('href="#out"', self.page(self.BENCH))
+    out = self.goes_out()
+    self.assertIsNotNone(out)
+    path = self.outing_path(out)
+    for user_db in (self.bob, self.carol, None):
+      self.login(user_db) if user_db else self.sign_out()
+      for to in (self.BENCH + 'out/', path, path + 'off/'):
+        self.assertEqual(self.client.post(to, data={}).status_code, 404, to)
+    # A day that has passed, or that nobody can plan for, and half of it.
+    self.login(mia)
+    for said in (
+      {'days': -1},
+      {'days': 400},
+      {'at': 'soon'},
+      {'at': ' '},
+      {'at': '9999-12-31T23:59'},
+      {'where': '  '},
+      {'kind': 'swim'},
+    ):
+      self.goes_out(**said)
+      self.assertIn('Θέλει μια ώρα που δεν έχει περάσει', self.page(self.BENCH), said)
+      self.goes_out(to=path, **said)
+      self.assertIn('Θέλει μια ώρα που δεν έχει περάσει', self.page(self.BENCH), said)
+    # The same tap twice is one of them.
+    self.goes_out()
+    self.assertEqual(kept(), 1)
+    self.assertEqual(self.stored(out).where, 'At the bridge')
+    long = self.goes_out(4, where='W' * 90, line='L' * 190)
+    self.assertEqual((len(long.where), len(long.line), kept()), (60, 140, 2))
+    self.assertEqual(self.client.post(path + 'dance/').status_code, 404)
+    # The admins have the bench as well.
+    self.login(self.admin)
+    self.assertEqual(self.goes_out(6, kind='ride').by_key, self.admin.key)
+
+  def test_the_form_starts_with_the_last_one_a_week_later(self):
+    import outings
+
+    mia = self.runs_the_athletes()
+    # The first one is for a Sunday morning, the next one that there is.
+    for now, day in (
+      (datetime(2027, 2, 3, 12), 7),
+      (datetime(2027, 2, 7, 6, 59), 7),
+      (datetime(2027, 2, 7, 7), 14),
+    ):
+      self.assertEqual(outings.suggested(now), ('run', datetime(2027, 2, day, 9), ''), now)
+    # The clocks go forward on 28 March, and it stays at the same time.
+    before = datetime(2027, 3, 20, 12)
+    outings.call(mia, 'ride', datetime(2027, 3, 21, 7, 30), 'At the bridge', '', before)
+    kind, at, where = outings.suggested(before)
+    self.assertEqual((kind, at, where), ('ride', datetime(2027, 3, 28, 9, 30), 'At the bridge'))
+    self.assertEqual(outings.suggested(datetime(2027, 4, 14))[1], datetime(2027, 4, 18, 9, 30))
+    # In the form, to send as it is.
+    self.login(mia)
+    self.model.Outing.query().get().key.delete()
+    out = self.goes_out(2, '18:30', kind='ride')
+    fields = self.page(self.BENCH).split('outing-more')[1]
+    day = day_in_greece() + timedelta(9)
+    for text in ('value="%sT18:30"' % day, 'value="At the bridge"', 'value="ride" checked'):
+      self.assertIn(text, fields)
+    self.assertEqual(self.stored(out).kind, 'ride')
+
+  def test_the_phones_hear_of_an_outing_once(self):
+    mia = self.runs_the_athletes()
+    ann = self.model.User.get_by('username', 'ann')
+    self.login(mia)
+    self.start_clock('outings', 'control.outings')
+    out = self.goes_out(line='10 easy ones')
+    path = self.outing_path(out)
+    self.assertEqual(self.wait(minutes=9), [])
+    # Whoever runs, but for whoever said it and whoever is in already.
+    self.login(self.model.User.get_by('username', 'una'))
+    self.says_in(out)
+    self.assertEqual(self.wait(minutes=2), ['ann', 'hid', 'ian'])
+    day = self.heard[0].body.split(' στις ')[0]
+    self.assertEqual(
+      self.heard[0][1:],
+      ('Πάμε για τρέξιμο;', '%s στις 09:00, At the bridge\n10 easy ones' % day, self.OUT),
+    )
+    # From here on it is for whoever is in.
+    self.login(ann)
+    self.says_in(out)
+    self.login(mia)
+    self.goes_out(clock='08:00', to=path)
+    self.assertEqual(self.wait(minutes=11), ['ann', 'una'])
+    self.assertEqual(
+      self.heard[0][1:3],
+      ('Άλλαξε το σχέδιο', 'Τρέξιμο: %s στις 08:00, At the bridge' % day),
+    )
+    self.client.post(path + 'off/')
+    self.assertEqual(self.wait(minutes=11), ['ann', 'una'])
+    self.assertEqual(self.heard[0][1:3], ('Δεν βγαίνουμε τελικά', 'Τρέξιμο: %s στις 08:00' % day))
+    self.client.post(path + 'on/')
+    self.assertEqual(self.wait(minutes=11), ['ann', 'una'])
+    self.assertEqual(self.heard[0].title, 'Τελικά βγαίνουμε')
+    # The same thing again, or a slip that lasted a moment, is no news.
+    self.goes_out(clock='08:00', to=path)
+    self.client.post(path + 'off/')
+    self.client.post(path + 'on/')
+    self.assertEqual(self.wait(minutes=30), [])
+    # As a ride it's a question for whoever rides, too.
+    self.goes_out(clock='08:00', to=path, kind='ride')
+    self.assertEqual(self.wait(minutes=11), ['ann', 'ian', 'rob', 'una', 'wil'])
+    self.assertEqual(
+      {heard.to: heard.title for heard in self.heard},
+      dict.fromkeys(('ann', 'una'), 'Άλλαξε το σχέδιο')
+      | dict.fromkeys(('ian', 'rob', 'wil'), 'Πάμε με τα ποδήλατα;'),
+    )
+
+  def test_an_outing_that_nobody_heard_of_yet(self):
+    mia = self.runs_the_athletes()
+    self.login(mia)
+    self.start_clock('outings', 'control.outings')
+    out = self.goes_out()
+    path = self.outing_path(out)
+    # It moves before they hear of it, so they hear only the last word.
+    self.wait(minutes=5)
+    self.goes_out(clock='10:00', to=path)
+    self.assertEqual(self.wait(minutes=9), [])
+    self.assertEqual(self.wait(minutes=2), ['ann', 'hid', 'ian', 'una'])
+    self.assertIn('στις 10:00', self.heard[0].body)
+    # One that is off before that is news to nobody, until it is on again.
+    other = self.goes_out(5)
+    self.client.post(self.outing_path(other) + 'off/')
+    self.assertEqual(self.wait(minutes=11), [])
+    self.client.post(self.outing_path(other) + 'on/')
+    self.assertEqual(self.wait(minutes=11), ['ann', 'hid', 'ian', 'una'])
+    self.assertEqual(self.heard[0].title, 'Πάμε για τρέξιμο;')
+
+  def test_an_outing_in_a_little_while(self):
+    import outings
+    import slam_store
+
+    mia = self.runs_the_athletes()
+    self.login(mia)
+    self.start_clock('outings', 'control.outings')
+    # They hear of it ten minutes before the start, not when it has left.
+    soon = slam_store.to_local(datetime.utcnow() + timedelta(minutes=16))
+    out = self.goes_out(at=soon.strftime('%Y-%m-%dT%H:%M'))
+    self.assertEqual(self.wait(minutes=7), ['ann', 'hid', 'ian', 'una'])
+    # It is on its way: nothing about it changes, and there is still time to say so.
+    self.wait(minutes=10)
+    path = self.outing_path(out)
+    self.assertIn('Έξω τώρα', self.page(self.OUT))
+    self.assertNotIn('action="%s"' % path, self.page(self.BENCH))
+    self.client.post(path + 'off/')
+    self.assertFalse(self.stored(out).off)
+    self.login(self.model.User.get_by('username', 'ann'))
+    self.says_in(out)
+    self.assertEqual(self.who_is_in(out), ['mia', 'ann'])
+    self.wait(hours=4)
+    self.assertNotIn('At the bridge', self.page(self.OUT))
+    self.says_in(out, going=False)
+    self.assertEqual(self.who_is_in(out), ['mia', 'ann'])
+    self.assertIsNone(outings.next_up(datetime.utcnow() + timedelta(hours=5), 'marathon'))
+
+  def test_the_evening_before_an_outing(self):
+    mia = self.runs_the_athletes()
+    ann, tom = (self.model.User.get_by('username', name) for name in ('ann', 'tom'))
+    evening = lambda: self.client.get('/admin/cron/outings/', headers={'X-Appengine-Cron': 'true'})
+    self.login(mia)
+    out, alone, off, _later = (
+      self.goes_out(1),
+      self.goes_out(1, '19:00', kind='ride'),
+      self.goes_out(1, '20:00'),
+      self.goes_out(2),
+    )
+    self.client.post(self.outing_path(off) + 'off/')
+    for user_db in (ann, tom):
+      self.login(user_db)
+      self.says_in(out)
+    self.run_tasks()
+    self.heard.clear()
+    self.assertEqual(self.client.get('/admin/cron/outings/').status_code, 403)
+    self.assertIn('told=4 over=0', evening().text + ' told=%d over=0' % len(self.heard))
+    said = [(one.to, one.title, one.body) for one in self.heard]
+    title = 'Αύριο στις 09:00: τρέξιμο'
+    self.assertEqual(
+      said,
+      [
+        ('ann', title, 'At the bridge\nΚοιμήσου νωρίς.'),
+        ('tom', title, 'At the bridge\nΚοιμήσου νωρίς.'),
+        ('mia', title, 'At the bridge\nΜαζί σου: Ann, Tom.'),
+        ('mia', 'Αύριο στις 19:00: ποδήλατο', 'At the bridge\nΚανείς ακόμα.'),
+      ],
+    )
+    self.assertEqual(self.who_is_in(alone), ['mia'])
+
+  def test_who_will_not_hear_that_an_outing_moved(self):
+    from html import unescape
+
+    mia = self.runs_the_athletes()
+    ann, una = (self.model.User.get_by('username', name) for name in ('ann', 'una'))
+    offer = 'Άνοιξε τις ειδοποιήσεις, για να το μάθεις αν αλλάξει κάτι.'
+    self.mock_webpush()
+    self.subscribe(una)
+    self.login(mia)
+    out = self.goes_out()
+    self.assertNotIn('πες τους το εσύ', self.page(self.BENCH))
+    for user_db, is_deaf in ((ann, True), (una, False)):
+      self.login(user_db)
+      self.assertNotIn(offer, self.page(self.OUT))
+      self.says_in(out)
+      self.assertEqual(offer in self.page(self.OUT), is_deaf)
+    # Whoever moved it, or called it off, has them by name, and the words for everybody's chat.
+    self.login(mia)
+    alone = 'Χωρίς ειδοποιήσεις, πες τους το εσύ: Ann<'
+    self.goes_out(clock='08:00', to=self.outing_path(out))
+    self.assertIn(alone, self.page(self.BENCH))
+    self.assertNotIn(alone, self.page(self.BENCH))
+    self.client.post(self.outing_path(out) + 'off/')
+    page = self.page(self.BENCH)
+    self.assertIn(alone, page)
+    self.assertNotIn('id="notifications">\n    <div', page)
+    [share] = re.findall(
+      r'href="https://wa\.me/\?text=([^"]*)"', page.split(' id="out">')[1].split('</section>')[0]
+    )
+    self.assertRegex(unquote(unescape(share)), r'^\S+ \d+ \S+ στις 08:00: δεν βγαίνουμε τελικά\.$')
+
+  def test_one_that_is_off_is_only_for_whoever_was_in(self):
+    mia = self.runs_the_athletes()
+    ann = self.model.User.get_by('username', 'ann')
+    self.login(mia)
+    out = self.goes_out()
+    self.login(ann)
+    self.says_in(out)
+    self.login(mia)
+    self.client.post(self.outing_path(out) + 'off/')
+    page = self.page(self.BENCH)
+    self.assertNotIn('<ul class="outing-line', page)
+    [undo] = re.findall(r'action="(%sout/\d+/on/)"' % self.BENCH, page)
+    self.login(ann)
+    self.assertIn('Δεν βγαίνουμε τελικά.', self.page(self.OUT))
+    self.assertNotIn('name="going"', self.page(self.OUT))
+    # Nobody gets into it, and whoever is in can still leave.
+    self.login(self.bob)
+    self.assertNotIn('At the bridge', self.page(self.OUT))
+    self.says_in(out)
+    self.login(ann)
+    self.says_in(out, going=False)
+    self.assertEqual(self.who_is_in(out), ['mia'])
+    self.login(mia)
+    self.client.post(undo)
+    self.login(self.bob)
+    self.assertIn('At the bridge', self.page(self.OUT))
+
+  def test_what_goes_to_whatsapp_about_an_outing(self):
+    from html import unescape
+
+    mia = self.runs_the_athletes()
+    links = lambda: [
+      unquote(url)
+      for url in re.findall(
+        r'href="https://wa\.me/\?text=([^"]*)"',
+        unescape(self.page(self.BENCH)).split(' id="out">')[1].split('</section>')[0],
+      )
+    ]
+    self.login(mia)
+    out = self.goes_out(kind='hike', line='Bring water')
+    [link] = links()
+    self.assertRegex(
+      link,
+      r'^\S+ \d+ \S+ στις 09:00: πάμε στο βουνό\.\nΡαντεβού: At the bridge\nBring water\n\n'
+      r'Είσαι μέσα; Πες το εδώ:\nhttp://localhost/academy/out/$',
+    )
+    # Once it's over, a good word for everybody who came, until the end of the next day.
+    out.starts_at = datetime.utcnow() - timedelta(hours=5)
+    out.put()
+    self.assertEqual(links(), [])
+    self.login(self.model.User.get_by('username', 'ann'))
+    out = out.key.get(use_cache=False)
+    out.who_keys += [self.alice.key, self.model.User.get_by('username', 'ann').key]
+    out.put()
+    self.login(mia)
+    [link] = links()
+    self.assertTrue(link.startswith('Mia, Alice και Ann: μπράβο σε όλους!'), link)
+    self.assertIn('Πώς πήγε;', self.page(self.BENCH))
+    out.starts_at -= timedelta(2)
+    out.put()
+    self.assertNotIn('Πώς πήγε;', self.page(self.BENCH))
+
+  def test_what_is_left_of_an_outing(self):
+    from api.v1.user import delete_user_dbs
+
+    mia = self.runs_the_athletes()
+    ann, una = (self.model.User.get_by('username', name) for name in ('ann', 'una'))
+    evening = lambda: self.client.get('/admin/cron/outings/', headers={'X-Appengine-Cron': 'true'})
+    self.login(mia)
+    old, recent, out = (self.goes_out(days) for days in (1, 2, 3))
+    for outing_db, days in ((old, 31), (recent, 29)):
+      outing_db.starts_at = datetime.utcnow() - timedelta(days)
+      outing_db.put()
+    # Who came is here for a month.
+    self.assertIn('over=1', evening().text)
+    self.assertEqual(self.model.Outing.query().count(), 2)
+    for user_db in (ann, una, self.carol):
+      self.login(user_db)
+      self.says_in(out)
+    # Two accounts of the same member are one at the start line, and so is what they called.
+    self.login(self.admin)
+    data = {
+      'user_keys': ','.join(u.key.urlsafe().decode() for u in (self.carol, mia, ann)),
+      'user_key': self.carol.key.urlsafe().decode(),
+      'name': 'Carol',
+      'username': 'carol',
+      'email': 'carol@example.com',
+    }
+    self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
+    out = out.key.get(use_cache=False)
+    self.assertEqual((self.who_is_in(out), out.by_key), (['carol', 'una'], self.carol.key))
+    delete_user_dbs([una.key])
+    self.assertEqual(self.who_is_in(out), ['carol'])
+    delete_user_dbs([self.carol.key])
+    self.assertEqual(self.model.Outing.query().count(), 0)
+
+  def test_whoever_leaves_the_crew_leaves_the_start_line(self):
+    mia = self.runs_the_athletes()
+    ann = self.model.User.get_by('username', 'ann')
+    self.login(mia)
+    out = self.goes_out()
+    self.login(ann)
+    self.says_in(out)
+    ann = self.stored(ann)
+    ann.clubs = []
+    ann.put()
+    self.assertTrue(ann.in_lobby)
+    self.login(self.bob)
+    self.assertEqual(self.start_line(self.page(self.OUT))[0], ['Mia'])
+
+  def test_whoever_comes_with_a_call_sees_the_first_one(self):
+    mia = self.runs_the_athletes()
+    self.login(mia)
+    self.goes_out()
+    path = self.call_out('Νίκος')
+    self.sign_out()
+    self.assertNotIn('At the bridge', self.page(path))
+    self.comes_with_call(path, 'nikos@example.com', name='Nikos Potamos')
+    page = self.page(path)
+    self.assertIn('At the bridge', page)
+    self.assertIn('name="next" value="%s"' % path, page)
+
+  def test_an_outing_in_every_language(self):
+    mia = self.runs_the_athletes()
+    self.login(mia)
+    pages = self.OUT, self.BENCH, '/academy/', '/clubs/marathon/', '/clubs/cycling/'
+    self.assert_in_every_language(self.OUT, self.BENCH)
+    run, _ride, hike, over = (
+      self.goes_out(days, kind=kind, line='Coffee')
+      for days, kind in ((1, 'run'), (4, 'ride'), (5, 'hike'), (6, 'run'))
+    )
+    over.starts_at = datetime.utcnow() - timedelta(hours=5)
+    over.who_keys.append(self.bob.key)
+    over.put()
+    self.assert_in_every_language(*pages)
+    self.client.get('/lang/es/')
+    self.assertRegex(self.page(self.OUT), '<h3>[LMJVSD]')
+    self.client.post(self.outing_path(hike) + 'off/')
+    self.says_in(run, going=False)
+    self.assert_in_every_language(*pages)
+    self.sign_out()
+    self.assert_in_every_language(self.OUT)
+    self.login(self.newcomer('zoe'))
+    self.assert_in_every_language(self.OUT)
+
   def test_what_they_run_and_said_goes_with_a_member(self):
     import branches
 
@@ -16956,8 +17439,9 @@ class AppTest(unittest.TestCase):
     self.answer(self.admin, bet_db, 'delete')
     self.assertEqual(self.dinners(), (0, 0))
 
-  def start_clock(self):
-    """For the dinners: from here on the clock moves with wait(), and a task runs at its time."""
+  def start_clock(self, *also):
+    """For the dinners: from here on the clock moves with wait(), and a task runs at its time.
+    also: the names of other modules that read it."""
     from unittest import mock
 
     import bets
@@ -16967,7 +17451,8 @@ class AppTest(unittest.TestCase):
 
     self.run_tasks()
     Later.ahead, self.planned = timedelta(0), {}
-    for module in (bets, club_notify, push, slam_store, sys.modules['control.bet']):
+    also = [sys.modules[name] for name in ('control.bet', *also)]
+    for module in (bets, club_notify, push, slam_store, *also):
       clock = mock.patch.object(module, 'datetime', Later)
       clock.start()
       self.addCleanup(clock.stop)

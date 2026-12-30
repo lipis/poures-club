@@ -1,0 +1,300 @@
+/* Going out together (macro/outing.html): what, when and from where, next to whoever is in, at
+   the start line. */
+.outing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  @media (--tablet-up) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+.history-page .outing.story-card {
+  margin: 0 0 18px;
+  padding: 0;
+}
+.outing-words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 20px;
+  @media (--tablet-up) {
+    padding: 26px 24px;
+  }
+  > :is(h3, p) {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  > h3 {
+    font-size: clamp(24px, 3.2vw, 32px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+  > p {
+    font-size: 17px;
+    line-height: 1.4;
+  }
+  > .outing-what {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--oc-gray-7);
+    font-weight: 600;
+    > img {
+      width: 26px;
+      height: 26px;
+    }
+  }
+  > .outing-where {
+    font-weight: 600;
+    > .bi {
+      color: var(--oc-red-7);
+    }
+  }
+  > .btn {
+    margin-top: 12px;
+  }
+}
+.outing .academy-send {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.outing-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 14px;
+  > .btn-primary {
+    min-width: 200px;
+    min-height: 48px;
+    font-size: 18px;
+    @media (--phone) {
+      width: 100%;
+    }
+  }
+  > .btn-link {
+    min-height: 44px;
+    padding-right: 4px;
+    padding-left: 4px;
+    color: var(--oc-gray-7);
+  }
+  @media (--phone) {
+    align-self: stretch;
+  }
+}
+/* Nothing rings for them. */
+:is(.outing-news, .outing-answer) > .outing-deaf {
+  color: var(--oc-gray-7);
+  font-size: 14px;
+  font-weight: 500;
+}
+.outing-said {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--oc-teal-0);
+  color: var(--oc-teal-9);
+  font-size: 17px;
+  font-weight: 700;
+}
+.outing-words > .outing-said.is-off {
+  margin-top: 12px;
+  background: var(--oc-gray-2);
+  color: var(--oc-gray-8);
+}
+
+/* The start line ------------------------------------------------------------ */
+/* Every row of them stands on its own piece of ground, as wide as the picture. */
+.outing-line {
+  --sky: var(--oc-orange-1);
+  --ground: var(--oc-orange-7);
+  --edge: var(--oc-white);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-end;
+  justify-content: space-evenly;
+  overflow: hidden;
+  margin: 0;
+  padding: 18px 20px 0 4px;
+  background: linear-gradient(to top, var(--sky), var(--oc-white));
+  list-style: none;
+  /* The line itself, from the ground to the sky. */
+  &::after {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 16px;
+    background: repeating-conic-gradient(var(--oc-gray-9) 0 25%, var(--oc-white) 0 50%) 0 0 / 16px 16px;
+    content: '';
+  }
+  &.is-ride {
+    --sky: var(--oc-indigo-1);
+    --ground: var(--oc-gray-7);
+    --edge: var(--oc-yellow-4);
+  }
+  &.is-hike {
+    --sky: var(--oc-cyan-1);
+    --ground: var(--oc-green-6);
+    --edge: var(--oc-green-8);
+  }
+  > li {
+    position: relative;
+    flex: 0 1 100px;
+    min-width: 0;
+    padding-bottom: 9px;
+    text-align: center;
+    @media (--phone) {
+      flex-basis: 78px;
+    }
+    &::before {
+      position: absolute;
+      z-index: -1;
+      inset: auto -100vw 0;
+      height: 48px;
+      border-top: 3px solid var(--edge);
+      background: var(--ground);
+      content: '';
+    }
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-bottom: 2px;
+  }
+  /* Their number, with a name on it. */
+  b {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto;
+    overflow: hidden;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+    font-size: 13px;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    @media (--phone) {
+      padding: 2px 5px;
+      font-size: 12px;
+    }
+  }
+}
+.outing.is-off > .outing-line {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+/* On the bench --------------------------------------------------------------- */
+/* What was just done, right where it was done. */
+.outing-news {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--oc-teal-0);
+  color: var(--oc-teal-9);
+  font-weight: 600;
+  &.is-bad {
+    background: var(--oc-yellow-1);
+    color: var(--oc-gray-9);
+  }
+  > p {
+    margin: 0;
+  }
+  > form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .btn {
+    min-height: 44px;
+  }
+}
+.academy-desk .outing-desk > .outing {
+  margin: 0 0 14px;
+  border-radius: 14px;
+  background: var(--oc-gray-0);
+}
+.outing-desk summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 44px;
+  color: var(--oc-blue-8);
+  font-weight: 600;
+  cursor: pointer;
+}
+.outing-change {
+  grid-column: 1 / -1;
+  padding: 0 24px;
+  border-top: 1px solid var(--oc-gray-2);
+  &[open] {
+    padding-bottom: 20px;
+  }
+  .btn-link {
+    min-height: 44px;
+    margin-top: 6px;
+    padding: 0;
+    color: var(--oc-red-8);
+  }
+}
+.outing-more[open] > summary {
+  margin-bottom: 6px;
+}
+.outing-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  /* Three of them next to each other, on any phone. */
+  .call-sport {
+    min-width: 0;
+    padding: 0 6px;
+    @media (--phone) {
+      flex-direction: column;
+      gap: 2px;
+      padding: 8px 2px;
+      font-size: 15px;
+    }
+  }
+  > label:not(.call-sport) {
+    margin: 0;
+    color: var(--oc-gray-7);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .form-control {
+    height: 44px;
+    margin-top: 4px;
+    color: var(--ui-text);
+    font-weight: 400;
+  }
+  > .btn {
+    min-height: 44px;
+  }
+  @media (--tablet-up) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    > .call-sports {
+      grid-column: 1 / -1;
+    }
+    > label {
+      grid-column: span 3;
+    }
+    > label:last-of-type {
+      grid-column: 1 / -1;
+    }
+    > .btn {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+  }
+}

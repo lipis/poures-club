@@ -4,6 +4,7 @@
 # import 'macro/academy_crew.html' as crew
 # import 'macro/academy_desk.html' as desk with context
 # import 'macro/athlete_animal.html' as zoo
+# import 'macro/outing.html' as out with context
 # import 'macro/utils.html' as utils
 
 # block head
@@ -67,6 +68,8 @@
             <li><span class="bi bi-phone" aria-hidden="true"></span> {{_('Το κινητό μένει στην τσέπη.')}}</li>
           </ul>
         </div>
+        ## The first one to come to.
+        {{out.cards(outings_for(call.clubs[0])) if is_inside}}
       # elif branch
         <a class="btn btn-default" href="{{url_for('academy_home')}}">Poures Academy <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
       # endif

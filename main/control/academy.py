@@ -328,6 +328,7 @@ def academy_bench():
   calls = importlib.import_module('control.academy_calls')
   own = importlib.import_module('control.academy_own')
   details = importlib.import_module('control.athlete_details')
+  out = importlib.import_module('control.outings')
   waiting = [
     ('eye-slash', 'Κρυφά στο Garmin', found.hidden),
     ('smartwatch', 'Χωρίς ρολόι ακόμα', found.unlinked),
@@ -352,6 +353,7 @@ def academy_bench():
     ],
     front=front.card_of(me, found.entries, today),
     calls=calls.card_of(me) if academy.manages(me) else None,
+    outing=out.desk_of(me),
     derby=derby(me, found.boards),
     waiting=[
       (icon, text, [(db, remind(me, db)) for db in member_dbs])
