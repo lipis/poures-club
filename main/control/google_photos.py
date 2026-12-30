@@ -61,6 +61,10 @@ class Place:
     """How many more fit. One that takes the place of another always does."""
     return 1
 
+  def about(self):
+    """The ids of the members who are going to be in it, where that is known."""
+    return []
+
   def add(self, picked):
     """Keeps a google_photos.Photo. Returned, a JPEG goes to the page instead: it
     isn't kept yet."""
@@ -92,9 +96,13 @@ def signed_in(f):
   return decorated_function
 
 
-def place_or_404(where):
+def place_of(where):
   name, _slash, ref = (where or '').partition('/')
-  place = PLACES[name](ref) if name in PLACES else None
+  return PLACES[name](ref) if name in PLACES else None
+
+
+def place_or_404(where):
+  place = place_of(where)
   if not place or not (auth.is_logged_in() or place.guests) or not place.may_add():
     flask.abort(404)
   return place
