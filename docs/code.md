@@ -118,7 +118,14 @@ anything that needs a manual step in the Google Cloud console.
   recalibration from Admin.
 - **Scripts live across pages.** Start things in `initPage()`, use `every()`,
   `later()` and `pageSignal()` so they stop, and open pages with `visit()`.
-  Sign-in, downloads and live tables need `hx-boost="false"`.
+  Sign-in, downloads and live tables need `hx-boost="false"`. What has to go on while
+  the page changes is next to the `<body>`, not in it, and never moves from there: an
+  `<iframe>` that is moved starts again.
+- **One thing with music at a time.** Whatever starts to play says `musicStarts()`
+  (`common/music.ts`), and what was on before it stops.
+- **What floats at the bottom of a phone stands on `--tabbar-height`**, never on a number:
+  there may be more than the tabs there. A page without tabs says `--tabs-height: 0px`
+  (`header.css`).
 - **Ask before you show.** Use the check that exists: `sees_phone_of` for phones,
   `poker_store.is_member` for everything of the poker club, which is a closed one
   (`clubs.CLOSED`: where others see the clubs of a member, `User.public_club_keys`, and

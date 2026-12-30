@@ -2257,6 +2257,7 @@
 
 /* Step 4 extras. The big clock: a dark screen with only the clock on it. */
 .poker-big-page {
+  --tabs-height: 0px;
   .topbar,
   .tabbar,
   .footer,
@@ -2266,15 +2267,15 @@
   }
   body {
     padding-top: env(safe-area-inset-top);
-    padding-bottom: 0;
+    padding-bottom: var(--tabbar-height);
     background: var(--oc-gray-9);
   }
 }
 .poker-big {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: calc(100vh - var(--tabbar-height));
+  min-height: calc(100dvh - var(--tabbar-height));
   padding: 16px 0;
   background: var(--oc-gray-9);
   color: var(--oc-white);

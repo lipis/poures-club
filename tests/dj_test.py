@@ -256,7 +256,9 @@ class DjSetsTest(unittest.TestCase):
         found = dj_sets.player(self.told(text, down=True))
         self.assertTrue(found.startswith(player), found)
         self.assertRegex(found, 'auto_?play=(1|true)')  # they have tapped already
-    self.assertIn('feed=%2Fx%2Fy%2F', dj_sets.player(self.told('mixcloud.com/x/y/', down=True)))
+    found = dj_sets.player(self.told('mixcloud.com/x/y/', down=True))
+    self.assertIn('feed=%2Fx%2Fy%2F', found)
+    self.assertIn('mini=1', found)  # as low as the bar that goes around the site with it
 
 
 if __name__ == '__main__':
