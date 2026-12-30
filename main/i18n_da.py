@@ -7295,7 +7295,6 @@ DA = {
   'Το ’χεις. Κι αν δεν το ’χεις, το ’χουμε μαζί.': 'Du kan godt. Og kan du ikke, så kan vi sammen.',
   'Ποιον φωνάζουμε;': 'Hvem skal vi invitere?',
   'Φτιάξε το μήνυμα': 'Skriv beskeden',
-  'Στείλε το': 'Send den',
   'Το αλλάζεις όπως θες πριν φύγει. Ο σύνδεσμος ανοίγει για έναν μόνο.': 'Ret den, som du vil, før den bliver sendt. Linket åbner kun for én.',
   'Γράψε ποιον καλείς, και διάλεξε τρέξιμο ή ποδήλατο.': 'Skriv, hvem du inviterer, og vælg løb eller cykling.',
   '{name}: ο σύνδεσμος δεν ανοίγει πια.': '{name}: linket åbner ikke længere.',

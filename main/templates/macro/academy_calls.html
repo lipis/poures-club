@@ -35,7 +35,7 @@
                 <p>{{calls.way_in}}<br><span>{{one.link}}</span></p>
               </div>
             # endif
-            <a class="btn {{'btn-primary' if one.is_new else 'btn-default'}} academy-send" href="{{one.chat}}" target="_blank" rel="noopener"{% if not one.is_new %} aria-label="WhatsApp: {{one.name}}"{% endif %}><span class="bi bi-whatsapp" aria-hidden="true"></span> <span class="call-word">{{_('Στείλε το') if one.is_new else 'WhatsApp'}}</span></a>
+            <a class="btn {{'btn-primary' if one.is_new else 'btn-default'}} academy-send" href="{{one.chat}}" target="_blank" rel="noopener"{% if not one.is_new %} aria-label="WhatsApp: {{one.name}}"{% endif %}><span class="bi bi-whatsapp" aria-hidden="true"></span> <span class="call-word">{{_('Στείλε') if one.is_new else 'WhatsApp'}}</span></a>
             <form method="POST" action="{{url_for('academy_call_off', secret=one.secret)}}">
               {{calls.tap.csrf_token}}
               <button class="btn btn-link call-off" title="{{_('Ακύρωση')}}" aria-label="{{_('Ακύρωση')}}: {{one.name}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>

@@ -7295,7 +7295,6 @@ ES = {
   'Το ’χεις. Κι αν δεν το ’χεις, το ’χουμε μαζί.': 'Tú puedes. Y si no puedes, podemos juntos.',
   'Ποιον φωνάζουμε;': '¿A quién invitamos?',
   'Φτιάξε το μήνυμα': 'Crear el mensaje',
-  'Στείλε το': 'Envíalo',
   'Το αλλάζεις όπως θες πριν φύγει. Ο σύνδεσμος ανοίγει για έναν μόνο.': 'Cámbialo como quieras antes de enviarlo. El enlace se abre para una sola persona.',
   'Γράψε ποιον καλείς, και διάλεξε τρέξιμο ή ποδήλατο.': 'Escribe a quién invitas, y elige correr o ciclismo.',
   '{name}: ο σύνδεσμος δεν ανοίγει πια.': '{name}: el enlace ya no se abre.',

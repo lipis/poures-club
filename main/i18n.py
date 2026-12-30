@@ -7620,7 +7620,6 @@ EN = {
   'Το ’χεις. Κι αν δεν το ’χεις, το ’χουμε μαζί.': 'You’ve got this. And if you don’t, we’ve got it together.',
   'Ποιον φωνάζουμε;': 'Who shall we invite?',
   'Φτιάξε το μήνυμα': 'Write the message',
-  'Στείλε το': 'Send it',
   'Το αλλάζεις όπως θες πριν φύγει. Ο σύνδεσμος ανοίγει για έναν μόνο.': 'Change it as you like before it goes. The link opens for one person only.',
   'Γράψε ποιον καλείς, και διάλεξε τρέξιμο ή ποδήλατο.': 'Write who you’re inviting, and pick running or cycling.',
   '{name}: ο σύνδεσμος δεν ανοίγει πια.': '{name}: the link doesn’t open any more.',
