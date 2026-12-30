@@ -121,7 +121,9 @@ class Programme {
       for (const spot of all('.tv-spot', template.content)) {
         const at = Number(spot.dataset.at);
         const until = at + Number(spot.dataset.seconds) * 1000;
-        if (at >= end - 500) this.slots.push({at, until, spot});
+        if (at < end - 500) continue;
+        // Out of the template, so that its pictures are here by the time that it goes on.
+        this.slots.push({at, until, spot: document.adoptNode(spot)});
       }
     } catch {
       // No signal: what is on stays on.
