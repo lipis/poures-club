@@ -10300,7 +10300,9 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).garmin, 'MCJojos')
     page = self.client.get('/clubs/marathon/').get_data(as_text=True)
     self.assertIn('19:59', page)
-    self.assertIn('https://connect.garmin.com/modern/activity/20728345514', page)
+    # Whoever set a record opens their own page here, never Garmin.
+    self.assertIn('<a class="garmin-top" href="/alice/">', page)
+    self.assertNotIn('href="https://connect.garmin.com', page)
     self.assertNotIn('club-invite', page)
     self.assertEqual(self.client.get('/clubs/garmin/ids.json').get_json(), ['mcjojos'])
     # Someone not pulled yet is waiting, not hidden.
@@ -10494,7 +10496,7 @@ class AppTest(unittest.TestCase):
     five = page[page.index('id="5k"') :]
     self.assertLess(five.index('23:20'), five.index('25:00'))
     self.assertRegex(five, r'class="garmin-top" \s*href="/neo/"')
-    self.assertIn('href="https://connect.garmin.com/modern/activity/7"', five)
+    self.assertIn('href="/bob/"', five)
     self.assertIn('5.500', page[page.index('id="total"') :])
     self.assertNotIn('data-watch', page)
     self.assertNotIn('data-watch-forget', page)
