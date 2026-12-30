@@ -33030,6 +33030,30 @@ class AppTest(unittest.TestCase):
     self.assertFalse(any(name == after for name, after in following.items()))
     self.assert_in_every_language(self.BENCH, *('%s%s/' % (self.BENCH, name) for name in names))
 
+  def test_nobody_writes_to_themselves_from_the_bench(self):
+    """Whoever runs it is an athlete too, and an admin may have nothing to show yet."""
+    self.runners_and_riders(day_in_greece())
+    ann, una = (self.model.User.get_by('username', name) for name in ('ann', 'una'))
+    self.login(self.admin)
+    self.save_member(ann, clubs=['marathon'], garmin='ann-g', academy='Hilltown')
+    una.admin = True
+    una.put()
+    row = lambda page, part, name: next(
+      row for row in page.split(part)[1].split('</section>')[0].split('<li>') if name in row
+    )
+    self.login(self.stored(ann))
+    page = self.page(self.BENCH)
+    self.assertNotIn('wa.me', row(page, 'academy-news"', 'Ann'))
+    self.assertIn('wa.me', row(page, 'id="waiting"', 'Una'))
+    own, other = (self.main_of('%s%s/' % (self.BENCH, name)) for name in ('ann', 'mia'))
+    self.assertIn('Ποιος προπονεί τον προπονητή;', own)
+    self.assertNotIn('wa.me', own)
+    self.assertIn('wa.me', other)
+    self.login(una)
+    page = self.page(self.BENCH)
+    self.assertIn('wa.me', row(page, 'academy-news"', 'Ann'))
+    self.assertNotIn('wa.me', row(page, 'id="waiting"', 'Una'))
+
   def test_the_phone_of_an_athlete(self):
     """The same rule as for the WhatsApp button everywhere else."""
     self.runners_and_riders(day_in_greece())

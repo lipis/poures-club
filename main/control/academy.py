@@ -118,7 +118,7 @@ Squad = collections.namedtuple('Squad', 'members entries boards hidden pending u
 
 def log_of(member, today):
   """The coach.Log of somebody whose runs and rides are all on a page that anybody may open. It
-  takes a while to read, so it is there for the day."""
+  takes a while to read, so it is there for the day once it is found."""
   if member.username == road.RIDER and is_open('road'):
     page_file = road_file
   elif member.username == my_runs.OWNER:
@@ -126,12 +126,11 @@ def log_of(member, today):
   else:
     return None
   key = 'academy:log:%s:%s' % (member.key.id(), today)
-  found = memcache.get(key)
-  if found is None:
-    data = page_file(member)
-    found = [coach.log_of(data['runs'], data.get('rides') or [], today)] if data else [None]
-    memcache.set(key, found, time=DAY)
-  return found[0]
+  log = memcache.get(key)
+  if log is None and (data := page_file(member)):
+    log = coach.log_of(data['runs'], data.get('rides') or [], today)
+    memcache.set(key, log, time=DAY)
+  return log
 
 
 def in_order(member_dbs):
@@ -226,7 +225,10 @@ def name_of(user_db):
 
 def whatsapp(me, user_db, *lines):
   """Opens the chat with somebody, or WhatsApp to pick it when whoever is looking doesn't see
-  their phone, with the message written in it. user_db: None to pick it there."""
+  their phone, with the message written in it. user_db: None to pick it there. '' for whoever
+  is looking: nobody needs a button to write to themselves."""
+  if user_db and user_db.key == me.key:
+    return ''
   chat = user_db.whatsapp_url() if user_db and me.sees_phone_of(user_db) else ''
   text = urllib.parse.quote('\n'.join(lines), safe='')
   return '%s?text=%s' % (chat or 'https://wa.me/', text)
